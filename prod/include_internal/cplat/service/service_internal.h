@@ -74,14 +74,14 @@ extern "C"
     /**
      *  @brief          サービス名の妥当性を検査します。
      *  @param[in]      name  サービス名。
-     *  @return         妥当な場合は @ref CPLAT_OK 、不正な場合は @ref CPLAT_ERR_INVALID_ARGUMENT。
+     *  @return         妥当な場合は @ref CPLAT_OK 、不正な場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      */
     int cplat_internal_service_validate_name(const char *name);
 
     /**
      *  @brief          起動引数文字列の妥当性 (改行文字の有無) を検査します。
      *  @param[in]      run_args  起動引数文字列 (NULL 可)。
-     *  @return         妥当な場合は @ref CPLAT_OK 、改行を含む場合は @ref CPLAT_ERR_INVALID_ARGUMENT。
+     *  @return         妥当な場合は @ref CPLAT_OK 、改行を含む場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      */
     int cplat_internal_service_validate_run_args(const char *run_args);
 
@@ -96,7 +96,7 @@ extern "C"
      *  @brief          コンソール初期化と停止要求登録を行い、ライフサイクル コールバックを駆動します。
      *  @param[in]      def            サービス定義。NULL 不可。
      *  @param[out]     exit_code_out  コールバック終了コードの格納先。NULL 可。
-     *  @return         API 自体の成否 (@ref CPLAT_OK / @ref CPLAT_ERR_*)。
+     *  @return         API 自体の成否 (@ref CPLAT_OK / `CPLAT_ERR_*`)。
      */
     int cplat_internal_service_run_lifecycle(const cplat_service_definition *def, int *exit_code_out);
 
