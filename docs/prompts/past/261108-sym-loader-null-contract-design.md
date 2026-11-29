@@ -6,7 +6,7 @@
 再開手順: agree-before-implement スキルを読み込み、上流文書がある場合は作業 WBS と承認状況を確認してください。上流文書がない場合は、この文書を単体の最終仕様として扱います。
 -->
 
-# sym_loader の不正引数と資源の寿命 最終仕様
+# 261108 sym_loader 不正引数と資源寿命 最終仕様
 
 検討 ID: `sym-loader-null-contract-20261108`  
 検討用 Markdown の合意版: 9  

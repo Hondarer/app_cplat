@@ -7,7 +7,7 @@
 再開手順: agree-before-implement スキルを読み込み、保存された最新版と関連文書を確認してください。作業 WBS の `← **CURRENT**` から再開し、対象成果物と差分を確認して実施済みの範囲を特定してください。セッション情報が利用できなくても文書に基づいて継続してください。
 -->
 
-# sym_loader の NULL 引数を安全に扱うための検討
+# 261108 sym_loader 不正引数と資源寿命 検討
 
 ## 検討の識別
 
@@ -65,7 +65,7 @@
 - 現在の複数先契約: [複数コールバック先の最終仕様](261108-sym-loader-multi-target-design.md)、[公開ヘッダー](../../../prod/include/cplat/runtime/sym_loader.h)
 - 現在の実装: [取得・診断](../../../prod/libsrc/cplat/runtime/sym_loader_resolve.c)、[明示的既定値](../../../prod/libsrc/cplat/runtime/sym_loader_is_default.c)、[内部失敗](../../../prod/libsrc/cplat/runtime/sym_loader_is_failed.c)、[解放](../../../prod/libsrc/cplat/runtime/sym_loader_dispose.c)、[表示](../../../prod/libsrc/cplat/runtime/sym_loader_info.c)、[初期化](../../../prod/libsrc/cplat/runtime/sym_loader_init.c)
 - 共通規範: [引数の異常入力対応](../../../../general/docs/coding-guideline.md#関数引数の異常入力対応)、[エラー処理と戻り値規約](../../../../general/docs/coding-guideline.md#エラー処理と戻り値規約)、[cplat の結果コード](../../coding-guideline.md#エラー処理と戻り値規約)
-- 重複課題と別の対策記録: [ソース コメントの残課題 BL-013](../../../../general/docs/prompts/past/261108-source-comment-mechanical-backlog.md#bl-013-動作上の不具合の可能性がある箇所がある)、[正しさの対処の最終仕様](../../../../general/docs/prompts/current/261108-source-comment-correctness-design.md#シンボル解決-api-を結果コード化する)
+- 重複課題と別の対策記録: [ソース コメントの残課題 BL-013](../../../../general/docs/prompts/past/261108-source-comment-mechanical-backlog.md#bl-013-動作上の不具合の可能性がある箇所がある)、[正しさの対処の最終仕様](../../../../general/docs/prompts/past/261108-source-comment-correctness-design.md#シンボル解決-api-を結果コード化する)
 - 利用側とテスト: [base_calc.c](../../../../override-sample/prod/libsrc/base/base_calc.c)、`app/cplat/test/src/libcplatTest/runtime/symLoader*Test/`、`app/cplat/test/src/libcplatTest/exportTest/`、`app/cplat/test/libsrc/mock_cplat/`
 
 調査時の cplat のコミットは `1cd66b9b61ce8727f2d1d359d2135e70f5c76d28`、上位リポジトリは `208655bd1bbbb7fe1733d1296ce487a22a6ab87f` です。  
