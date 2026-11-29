@@ -8,7 +8,7 @@
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
 
-# service-sample の共通化可能部分の cplat 取り込み 全体管理
+# 261127 service-sample 共通化 全体管理
 
 ファイル名: `261127-service-commonization-overview.md`
 
@@ -106,7 +106,7 @@ Table: 調査時に参照した主要資料と対象ファイル
 | [framework/testfw/AGENTS.md](../../../../../framework/testfw/AGENTS.md) | `testfw` の構成 (`include/`、`include_override/`、`libsrc/`、`lib/`) と作業規則 |
 | [framework/testfw/include/mock_libssh.h](../../../../../framework/testfw/include/mock_libssh.h) | 独立モック ライブラリ (`libmock_libssh.a`) の既存構成例 |
 | [framework/testfw/include/mock_dlfcn.h](../../../../../framework/testfw/include/mock_dlfcn.h) | `dlopen` / `dlsym` の既存モック定義 |
-| [cplat-account-session-discussion.md](cplat-account-session-discussion.md) | 並行検討中の `account` / `session` 案件 (`libsystemd` の `dlopen` 案 Q-017 を含む) |
+| [../current/cplat-account-session-discussion.md](../current/cplat-account-session-discussion.md) | 並行検討中の `account` / `session` 案件 (`libsystemd` の `dlopen` 案 Q-017 を含む) |
 
 ## 観点別の確認
 

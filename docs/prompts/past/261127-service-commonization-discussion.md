@@ -9,7 +9,7 @@
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。ユーザーが編集した最新版を読み直し、上流文書の全体管理文書が存在する場合は、その再開手順に従って作業 WBS の `← **CURRENT**` の項目から再開します。存在しない場合は、各 Q の **Status** から未回答と未解決の Q を特定し、扱いをユーザーに確認してください。この文書には Q&A の本文だけを置き、新しい Q は末尾へ追記します。作業 WBS、質問一覧、観点別の確認などの管理情報をこの文書へ追加しないでください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
-# service-sample の共通化可能部分の cplat 取り込み 検討
+# 261127 service-sample 共通化 検討
 
 ファイル名: `261127-service-commonization-discussion.md`
 
@@ -219,7 +219,7 @@ Linux 実装が使用する `libsystemd` (`sd_notify`、`sd_watchdog_enabled`、
 
 **Context**
 
-- **経緯と背景**: 現行の `app/service-sample` は `LIBS += systemd` で `libsystemd` に直接リンクし、ビルド時に `pkg-config --exists libsystemd` を必須にしています。しかし `app/cplat` は単一の共有ライブラリ (`libcplat.so` / `libcplat.dll`) だけを生成し (`docs/link-policy.md`)、サービスを使わない CLI ツール、ライブラリ、テスト、コンテナーを含む全 app が `libcplat.so` をリンクします。`libcplat.so` に直接 `LIBS += systemd` を追加すると、`libsystemd.so.0` がない最小コンテナー等で `libcplat.so` 全体がロード不能になり、すべての `cplat` ビルド環境で `systemd-devel` / `libsystemd-dev` が必須になります。なお、同じディレクトリで並行検討中の [cplat-account-session-discussion.md](cplat-account-session-discussion.md) の Q-017 でも `dlopen()` による実行時読み込みが推奨案として提示されています。
+- **経緯と背景**: 現行の `app/service-sample` は `LIBS += systemd` で `libsystemd` に直接リンクし、ビルド時に `pkg-config --exists libsystemd` を必須にしています。しかし `app/cplat` は単一の共有ライブラリ (`libcplat.so` / `libcplat.dll`) だけを生成し (`docs/link-policy.md`)、サービスを使わない CLI ツール、ライブラリ、テスト、コンテナーを含む全 app が `libcplat.so` をリンクします。`libcplat.so` に直接 `LIBS += systemd` を追加すると、`libsystemd.so.0` がない最小コンテナー等で `libcplat.so` 全体がロード不能になり、すべての `cplat` ビルド環境で `systemd-devel` / `libsystemd-dev` が必須になります。なお、同じディレクトリで並行検討中の [../current/cplat-account-session-discussion.md](../current/cplat-account-session-discussion.md) の Q-017 でも `dlopen()` による実行時読み込みが推奨案として提示されています。
 - **根拠資料**: [app/cplat/docs/link-policy.md](../../link-policy.md)、[app/cplat/prod/libsrc/cplat/makepart.mk](../../../prod/libsrc/cplat/makepart.mk)、[app/service-sample/prod/src/cmd/makepart.mk](../../../../service-sample/prod/src/cmd/makepart.mk)、[mock_systemd.h](../../../../service-sample/test/include/mock_systemd.h)
 - **各案の具体例とトレードオフ**:
 
@@ -724,12 +724,12 @@ cplat_service_run(&def, &exit_code);
 
 **Question**
 
-同じ `app/cplat/docs/prompts/current/` にある並行検討中の [cplat-account-session-discussion.md](cplat-account-session-discussion.md) との関係を、本案件でどう扱いますか。
+同じ `app/cplat/docs/prompts/current/` にある並行検討中の [../current/cplat-account-session-discussion.md](../current/cplat-account-session-discussion.md) との関係を、本案件でどう扱いますか。
 
 **Context**
 
 - **経緯と背景**: `app/cplat/docs/prompts/current/cplat-account-session-discussion.md` は現在未回答・検討中ですが、`systemd-logind` (`libsystemd`) の利用方針 (Q-017) やセッション変化イベント (`SessionNew` / `SessionRemoved` / `WTS_SESSION_LOGON` / `WTS_SESSION_LOGOFF`) が、`service-sample` の `SVC_EVENT_SESSION_LOGON` / `SVC_EVENT_SESSION_LOGOFF` および `libsystemd` 利用と領域的に近接しています。一方、サービス側のイベント監視は Linux の `sd_event` ループおよび Windows の `ServiceCtrlHandler` (`SERVICE_CONTROL_SESSIONCHANGE`) と一体で動作するため、サービス機能単独で完結した実装として成立します。
-- **根拠資料**: [cplat-account-session-discussion.md](cplat-account-session-discussion.md)
+- **根拠資料**: [../current/cplat-account-session-discussion.md](../current/cplat-account-session-discussion.md)
 
 **Answer**
 
