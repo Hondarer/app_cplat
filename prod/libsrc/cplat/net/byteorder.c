@@ -13,7 +13,7 @@
 #include <cplat/net/byteorder.h>
 #include <string.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint16_t cplat_hton16(const uint16_t value)
 {
@@ -27,7 +27,7 @@ uint16_t cplat_hton16(const uint16_t value)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint16_t cplat_ntoh16(const uint16_t value)
 {
@@ -38,7 +38,7 @@ uint16_t cplat_ntoh16(const uint16_t value)
     return (uint16_t)(((uint16_t)bytes[0] << 8) | (uint16_t)bytes[1]);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint32_t cplat_hton32(const uint32_t value)
 {
@@ -54,7 +54,7 @@ uint32_t cplat_hton32(const uint32_t value)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint32_t cplat_ntoh32(const uint32_t value)
 {
@@ -65,7 +65,7 @@ uint32_t cplat_ntoh32(const uint32_t value)
     return (((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) | ((uint32_t)bytes[2] << 8) | (uint32_t)bytes[3]);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint64_t cplat_hton64(const uint64_t value)
 {
@@ -85,7 +85,7 @@ uint64_t cplat_hton64(const uint64_t value)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint64_t cplat_ntoh64(const uint64_t value)
 {

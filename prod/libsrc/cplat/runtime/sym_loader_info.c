@@ -18,7 +18,7 @@
 
 #include "sym_loader_internal.h"
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_info(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_length)
 {

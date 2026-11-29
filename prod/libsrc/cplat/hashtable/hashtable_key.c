@@ -23,7 +23,7 @@
 /* djb2 ハッシュ関数の乗数 33 (= 2^5 + 1) を構成する左シフト量 [bit] */
 #define HASHTABLE_DJB2_SHIFT 5U
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t hashtable_hash_key(const cplat_hashtable *ht, const void *key, size_t key_length)
 {
@@ -54,7 +54,7 @@ size_t hashtable_hash_key(const cplat_hashtable *ht, const void *key, size_t key
     return (size_t)hash % ht->hdr->config.capacity;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_key_equal(const cplat_hashtable *ht, size_t rec, const void *key, size_t key_length)
 {
@@ -74,7 +74,7 @@ int hashtable_key_equal(const cplat_hashtable *ht, size_t rec, const void *key, 
     return memcmp(stored_key, key, key_length) == 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_key_fits(const cplat_hashtable *ht, const void *key, size_t key_length)
 {
@@ -91,7 +91,7 @@ int hashtable_key_fits(const cplat_hashtable *ht, const void *key, size_t key_le
     return memchr(key, '\0', ht->hdr->config.key_size) != NULL;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t hashtable_field_input_size(cplat_hashtable_field_type type, size_t fixed_size, const void *value)
 {
@@ -103,7 +103,7 @@ size_t hashtable_field_input_size(cplat_hashtable_field_type type, size_t fixed_
     return fixed_size;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_fixed_string_fits(cplat_hashtable_field_type type, size_t fixed_size, const void *value)
 {

@@ -25,16 +25,51 @@
 #define HASHTABLE_GROWTH_FACTOR (2U)
 static_assert(HASHTABLE_GROWTH_FACTOR >= 2U, "cplat: growth factor must expand capacity");
 
+/**
+ *  @brief          設定のうち、伸長・縮小で変えてよい項目以外が一致するかを判定します。
+ *  @param[in]      current  現在の設定。NULL を渡してはなりません。
+ *  @param[in]      next     移行後の設定。NULL を渡してはなりません。
+ *  @return         一致すれば 1、異なれば 0 です。
+ *
+ *  変えてよいのは capacity、key_storage_size、value_storage_size の 3 つだけです。
+ *  フィールド形式やレイアウト要件まで変えるのは create と insert_direct の役割です。
+ */
 static int hashtable_config_is_compatible(const cplat_hashtable_config *current, const cplat_hashtable_config *next);
+
+/**
+ *  @brief          移行で残すレコードを決めます。
+ *  @param[in]      src         移行元。NULL を渡してはなりません。
+ *  @param[in]      new_config  移行後の設定。NULL を渡してはなりません。
+ *  @param[out]     keep_out    capacity 個のマスクの格納先。成功時は呼び出し側が解放します。
+ *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
+ *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_STORAGE_FULL 。
+ *
+ *  移行元を変更しません。移行を始める前に、収まるかどうかだけを判定します。\n
+ *  使用中のレコードは必ず残します。削除済みのレコードは、reuse_deleted が 0 なら
+ *  必ず残し、収まらなければ失敗します。reuse_deleted が非 0 なら、add の追い出しと
+ *  同じ規則で古い順に除外します。
+ */
 static int hashtable_plan_migration(const cplat_hashtable *src, const cplat_hashtable_config *new_config,
                                     unsigned char **keep_out);
+
+/**
+ *  @brief          決めたレコードを移行先へ書き込みます。
+ *  @param[in]      src   移行元。NULL を渡してはなりません。
+ *  @param[in,out]  dst   移行先。構築直後の空テーブルを渡してください。
+ *  @param[in]      keep  @ref hashtable_plan_migration が決めたマスク。
+ *  @return         @ref CPLAT_OK 、または @ref cplat_hashtable_insert_direct の失敗値。
+ *
+ *  拡大 (移行先の capacity が移行元以上) ではレコード番号をそのまま写します。\n
+ *  縮小では 1 から順に詰めて番号を振り直します。\n
+ *  変更時刻と世代カウンターは、レコードもテーブルも移行元の値を引き継ぎます。
+ */
 static int hashtable_apply_migration(const cplat_hashtable *src, cplat_hashtable *dst, const unsigned char *keep);
 static int hashtable_growth_target(size_t current, size_t minimum, size_t maximum, size_t *target_out);
 static int hashtable_stage_growth(const cplat_hashtable *src, const struct hashtable_growth_request *growth,
                                   int pressure_error, cplat_hashtable **staged_out);
 static void hashtable_commit_staged(cplat_hashtable *ht, cplat_hashtable *staged);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_put_with_growth(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
                               cplat_hashtable_add_deleted_policy deleted_policy, int allow_update, int *inserted_out)
@@ -66,7 +101,7 @@ int hashtable_put_with_growth(cplat_hashtable *ht, const void *key, size_t key_l
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_update_with_growth(cplat_hashtable *ht, const void *key, size_t key_length, const void *value)
 {
@@ -97,7 +132,7 @@ int hashtable_update_with_growth(cplat_hashtable *ht, const void *key, size_t ke
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_update_rec_with_growth(cplat_hashtable *ht, uint64_t record, const void *value)
 {
@@ -128,7 +163,7 @@ int hashtable_update_rec_with_growth(cplat_hashtable *ht, uint64_t record, const
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_resize(cplat_hashtable *ht, const cplat_hashtable_config *new_config)
 {
@@ -203,7 +238,7 @@ int cplat_hashtable_resize(cplat_hashtable *ht, const cplat_hashtable_config *ne
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_rebuild_into(const cplat_hashtable *src, const cplat_hashtable_config *new_config, void *buf_mgmt,
                                  size_t buf_mgmt_size, void *buf_data, size_t buf_data_size, cplat_hashtable **ht_out)
@@ -259,7 +294,7 @@ int cplat_hashtable_rebuild_into(const cplat_hashtable *src, const cplat_hashtab
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_compact(cplat_hashtable *ht)
 {
@@ -287,7 +322,7 @@ int cplat_hashtable_compact(cplat_hashtable *ht)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_clear(cplat_hashtable *ht)
 {
@@ -327,15 +362,8 @@ int cplat_hashtable_clear(cplat_hashtable *ht)
     return CPLAT_OK;
 }
 
-/**
- *  @brief          設定のうち、伸長・縮小で変えてよい項目以外が一致するかを判定します。
- *  @param[in]      current  現在の設定。NULL を渡してはなりません。
- *  @param[in]      next     移行後の設定。NULL を渡してはなりません。
- *  @return         一致すれば 1、異なれば 0 です。
- *
- *  変えてよいのは capacity、key_storage_size、value_storage_size の 3 つだけです。
- *  フィールド形式やレイアウト要件まで変えるのは create と insert_direct の役割です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int hashtable_config_is_compatible(const cplat_hashtable_config *current, const cplat_hashtable_config *next)
 {
     if ((current->key_type != next->key_type) || (current->value_type != next->value_type))
@@ -361,19 +389,8 @@ static int hashtable_config_is_compatible(const cplat_hashtable_config *current,
     return 1;
 }
 
-/**
- *  @brief          移行で残すレコードを決めます。
- *  @param[in]      src         移行元。NULL を渡してはなりません。
- *  @param[in]      new_config  移行後の設定。NULL を渡してはなりません。
- *  @param[out]     keep_out    capacity 個のマスクの格納先。成功時は呼び出し側が解放します。
- *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
- *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_STORAGE_FULL 。
- *
- *  移行元を変更しません。移行を始める前に、収まるかどうかだけを判定します。\n
- *  使用中のレコードは必ず残します。削除済みのレコードは、reuse_deleted が 0 なら
- *  必ず残し、収まらなければ失敗します。reuse_deleted が非 0 なら、add の追い出しと
- *  同じ規則で古い順に除外します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int hashtable_plan_migration(const cplat_hashtable *src, const cplat_hashtable_config *new_config,
                                     unsigned char **keep_out)
 {
@@ -462,17 +479,8 @@ static int hashtable_plan_migration(const cplat_hashtable *src, const cplat_hash
     return CPLAT_OK;
 }
 
-/**
- *  @brief          決めたレコードを移行先へ書き込みます。
- *  @param[in]      src   移行元。NULL を渡してはなりません。
- *  @param[in,out]  dst   移行先。構築直後の空テーブルを渡してください。
- *  @param[in]      keep  @ref hashtable_plan_migration が決めたマスク。
- *  @return         @ref CPLAT_OK 、または @ref cplat_hashtable_insert_direct の失敗値。
- *
- *  拡大 (移行先の capacity が移行元以上) ではレコード番号をそのまま写します。\n
- *  縮小では 1 から順に詰めて番号を振り直します。\n
- *  変更時刻と世代カウンターは、レコードもテーブルも移行元の値を引き継ぎます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int hashtable_apply_migration(const cplat_hashtable *src, cplat_hashtable *dst, const unsigned char *keep)
 {
     size_t src_capacity = src->hdr->config.capacity;

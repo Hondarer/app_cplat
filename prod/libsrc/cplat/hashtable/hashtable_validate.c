@@ -18,10 +18,26 @@
 
 #include <cplat/crt/stdlib.h>
 
+/**
+ *  @brief          格納済みのバイナリ キーの有効長と 0 埋めを検査します。
+ *  @param[in]      ht   対象。NULL を渡してはなりません。
+ *  @param[in]      rec  0 相対のスロット インデックス。capacity 未満であること。
+ *  @return         整合なら 0、破損なら -1 です。
+ *
+ *  有効長が key_size 以下で、有効長より後ろがすべて 0 であることを確かめます。
+ *  バイナリ キー以外では常に 0 を返します。
+ */
 static int validate_binary_key(const cplat_hashtable *ht, size_t rec);
+
+/**
+ *  @brief          チェーンと空きヒントの整合を検査します。
+ *  @param[in]      ht       対象。NULL を渡してはなりません。
+ *  @param[in,out]  visited  capacity バイトの作業領域。呼び出し側が 0 埋めします。
+ *  @return         整合なら 0、破損なら -1 です。
+ */
 static int hashtable_validate_impl(const cplat_hashtable *ht, unsigned char *visited);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_validate(const cplat_hashtable *ht)
 {
@@ -50,15 +66,8 @@ int cplat_hashtable_validate(const cplat_hashtable *ht)
     return CPLAT_ERR_CORRUPT_DESCRIPTOR;
 }
 
-/**
- *  @brief          格納済みのバイナリ キーの有効長と 0 埋めを検査します。
- *  @param[in]      ht   対象。NULL を渡してはなりません。
- *  @param[in]      rec  0 相対のスロット インデックス。capacity 未満であること。
- *  @return         整合なら 0、破損なら -1 です。
- *
- *  有効長が key_size 以下で、有効長より後ろがすべて 0 であることを確かめます。
- *  バイナリ キー以外では常に 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int validate_binary_key(const cplat_hashtable *ht, size_t rec)
 {
     const unsigned char *stored_key;
@@ -89,12 +98,8 @@ static int validate_binary_key(const cplat_hashtable *ht, size_t rec)
     return 0;
 }
 
-/**
- *  @brief          チェーンと空きヒントの整合を検査します。
- *  @param[in]      ht       対象。NULL を渡してはなりません。
- *  @param[in,out]  visited  capacity バイトの作業領域。呼び出し側が 0 埋めします。
- *  @return         整合なら 0、破損なら -1 です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int hashtable_validate_impl(const cplat_hashtable *ht, unsigned char *visited)
 {
     size_t capacity = ht->hdr->config.capacity;

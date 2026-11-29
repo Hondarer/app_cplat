@@ -40,13 +40,44 @@ static_assert(LANGUAGE_LENGTH_MIN <= LANGUAGE_LENGTH_MAX, "cplat: language lengt
 static_assert(LANGUAGE_LENGTH_MAX + SCRIPT_LENGTH + REGION_DIGIT_LENGTH + 3U <= (size_t)CPLAT_UI_LANGUAGE_TAG_MAX,
               "cplat: tag max");
 
+/**
+ *  @brief          指定された範囲がすべて英字かどうかを判定します。
+ *  @param[in]      text    判定する文字列。NULL を渡してはなりません。
+ *  @param[in]      length  判定する文字数。
+ *  @return         すべて英字の場合は 1、それ以外は 0 を返します。
+ */
 static int is_alpha_text(const char *const text, const size_t length);
+
+/**
+ *  @brief          指定された範囲がすべて数字かどうかを判定します。
+ *  @param[in]      text    判定する文字列。NULL を渡してはなりません。
+ *  @param[in]      length  判定する文字数。
+ *  @return         すべて数字の場合は 1、それ以外は 0 を返します。
+ */
 static int is_digit_text(const char *const text, const size_t length);
+
+/**
+ *  @brief          区切り文字または終端までの文字数を返します。
+ *  @param[in]      text  走査する文字列。NULL を渡してはなりません。
+ *  @return         区切り文字 (`_` または `-`) または終端までの文字数を返します。
+ */
 static size_t subtag_length(const char *const text);
+
+/**
+ *  @brief          区別を言語タグへ追加します。
+ *  @param[out]     tag                 言語タグの組み立て先。NULL を渡してはなりません。
+ *  @param[in,out]  tag_length_inout    組み立て済みの文字数。追加した文字数を加えて返します。
+ *  @param[in]      text                追加する区別。NULL を渡してはなりません。
+ *  @param[in]      length              @p text の文字数。
+ *  @param[in]      upper_length        先頭から大文字にする文字数。残りは小文字にします。
+ *
+ *  すでに区別が 1 つ以上ある場合は、区切りのハイフンを先に追加します。\n
+ *  呼び出し側は、追加後の文字数が @p tag の容量に収まることを保証してください。
+ */
 static void append_subtag(char *const tag, size_t *const tag_length_inout, const char *const text, const size_t length,
                           const size_t upper_length);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_ui_language_normalize(const char *const value, char *const tag_out, const size_t tag_size)
 {
@@ -135,12 +166,8 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
     return cplat_strcpy(tag_out, tag_size, tag);
 }
 
-/**
- *  @brief          指定された範囲がすべて英字かどうかを判定します。
- *  @param[in]      text    判定する文字列。NULL を渡してはなりません。
- *  @param[in]      length  判定する文字数。
- *  @return         すべて英字の場合は 1、それ以外は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_alpha_text(const char *const text, const size_t length)
 {
     size_t index;
@@ -160,12 +187,8 @@ static int is_alpha_text(const char *const text, const size_t length)
     return 1;
 }
 
-/**
- *  @brief          指定された範囲がすべて数字かどうかを判定します。
- *  @param[in]      text    判定する文字列。NULL を渡してはなりません。
- *  @param[in]      length  判定する文字数。
- *  @return         すべて数字の場合は 1、それ以外は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_digit_text(const char *const text, const size_t length)
 {
     size_t index;
@@ -185,11 +208,8 @@ static int is_digit_text(const char *const text, const size_t length)
     return 1;
 }
 
-/**
- *  @brief          区切り文字または終端までの文字数を返します。
- *  @param[in]      text  走査する文字列。NULL を渡してはなりません。
- *  @return         区切り文字 (`_` または `-`) または終端までの文字数を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t subtag_length(const char *const text)
 {
     size_t length = 0U;
@@ -202,17 +222,8 @@ static size_t subtag_length(const char *const text)
     return length;
 }
 
-/**
- *  @brief          区別を言語タグへ追加します。
- *  @param[out]     tag                 言語タグの組み立て先。NULL を渡してはなりません。
- *  @param[in,out]  tag_length_inout    組み立て済みの文字数。追加した文字数を加えて返します。
- *  @param[in]      text                追加する区別。NULL を渡してはなりません。
- *  @param[in]      length              @p text の文字数。
- *  @param[in]      upper_length        先頭から大文字にする文字数。残りは小文字にします。
- *
- *  すでに区別が 1 つ以上ある場合は、区切りのハイフンを先に追加します。\n
- *  呼び出し側は、追加後の文字数が @p tag の容量に収まることを保証してください。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_subtag(char *const tag, size_t *const tag_length_inout, const char *const text, const size_t length,
                           const size_t upper_length)
 {

@@ -597,7 +597,7 @@ struct cplat_regex
     std::size_t group_count; /**< 捕捉グループ数に全体マッチの 1 を加えた値。 */
 };
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_regex_create(const char *pattern, const unsigned int flags, cplat_regex **regex_out, cplat_error *detail_out)
 {
@@ -656,7 +656,7 @@ int cplat_regex_create(const char *pattern, const unsigned int flags, cplat_rege
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_regex_dispose(cplat_regex *regex)
 {
@@ -674,7 +674,7 @@ void cplat_regex_dispose(cplat_regex *regex)
 #endif /* !CPLAT_REGEX_NO_EXCEPTIONS */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_regex_get_group_count(const cplat_regex *regex)
 {
@@ -794,7 +794,7 @@ int execute(const cplat_regex *regex, const char *text, std::size_t text_len, st
 
 } /* namespace */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_regex_search(const cplat_regex *regex, const char *text, const size_t text_len, const size_t start_offset,
                        const unsigned int match_flags, cplat_regex_match *matches_out, const size_t matches_capacity,
@@ -804,7 +804,7 @@ int cplat_regex_search(const cplat_regex *regex, const char *text, const size_t 
                    detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_regex_matches(const cplat_regex *regex, const char *text, const size_t text_len,
                         const unsigned int match_flags, cplat_regex_match *matches_out, const size_t matches_capacity,
@@ -813,7 +813,7 @@ int cplat_regex_matches(const cplat_regex *regex, const char *text, const size_t
     return execute(regex, text, text_len, 0, match_flags, true, matches_out, matches_capacity, matched_out, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_regex_replace(const cplat_regex *regex, const char *text, const size_t text_len, const char *replacement,
                         const unsigned int flags, char *result_out, const size_t result_size, size_t *required_size_out,
@@ -997,7 +997,7 @@ std::size_t advance_position(const std::wstring &units, std::size_t position)
 
 } /* namespace */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_regex_iter_create(const cplat_regex *regex, const char *text, const size_t text_len,
                             const unsigned int match_flags, cplat_regex_iter **iter_out, cplat_error *detail_out)
@@ -1049,7 +1049,7 @@ int cplat_regex_iter_create(const cplat_regex *regex, const char *text, const si
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_regex_iter_next(cplat_regex_iter *iter, cplat_regex_match *matches_out, const size_t matches_capacity,
                           int *has_match_out, cplat_error *detail_out)
@@ -1113,7 +1113,7 @@ int cplat_regex_iter_next(cplat_regex_iter *iter, cplat_regex_match *matches_out
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_regex_iter_dispose(cplat_regex_iter *iter)
 {
@@ -1131,7 +1131,7 @@ void cplat_regex_iter_dispose(cplat_regex_iter *iter)
 #endif /* !CPLAT_REGEX_NO_EXCEPTIONS */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_regex_split(const cplat_regex *regex, const char *text, const size_t text_len, const size_t max_parts,
                       const unsigned int match_flags, cplat_regex_match *parts_out, const size_t parts_capacity,

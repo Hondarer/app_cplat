@@ -41,9 +41,38 @@
 /** --worker モード起動時の argc 期待値 (args[] の並びに対応) です。 */
 #define BENCH_TRACER_WORKER_ARGC 5
 
+/**
+ *  @brief          単調増加時計をナノ秒で取得します。
+ *  @param[out]     nanoseconds_out ナノ秒時刻の格納先。
+ *  @return         成功時は CPLAT_OK、失敗時は共通結果コードを返します。
+ */
 static int monotonic_ns(uint64_t *nanoseconds_out);
+
+/**
+ *  @brief          worker として共有ファイルへ出力します。
+ *  @param[in]      path       出力先。
+ *  @param[in]      messages   出力行数。
+ *  @param[in]      buffered   OS バッファーを使う場合は 1。
+ *  @return         成功時は 0、失敗時は 1 を返します。
+ */
 static int run_worker(const char *path, int messages, int buffered);
+
+/**
+ *  @brief          出力先がない tracer の破棄経路を測定します。
+ *  @param[in]      messages  呼び出し回数。
+ *  @return         成功時は 0、失敗時は 1 を返します。
+ */
 static int measure_filtered(int messages);
+
+/**
+ *  @brief          worker 群を起動し、終了までの時間を測定します。
+ *  @param[in]      executable  この実行ファイルのパス。
+ *  @param[in]      path        共有ログのパス。
+ *  @param[in]      processes   worker 数。
+ *  @param[in]      messages    worker ごとの出力行数。
+ *  @param[in]      buffered    OS バッファーを使う場合は 1。
+ *  @return         成功時は 0、失敗時は 1 を返します。
+ */
 static int measure_files(char *executable, char *path, int processes, int messages, int buffered);
 
 /**
@@ -125,11 +154,8 @@ int main(int argc, char **argv)
     return 0;
 }
 
-/**
- *  @brief          単調増加時計をナノ秒で取得します。
- *  @param[out]     nanoseconds_out ナノ秒時刻の格納先。
- *  @return         成功時は CPLAT_OK、失敗時は共通結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int monotonic_ns(uint64_t *nanoseconds_out)
 {
     cplat_timespec value;
@@ -145,13 +171,8 @@ static int monotonic_ns(uint64_t *nanoseconds_out)
     return CPLAT_OK;
 }
 
-/**
- *  @brief          worker として共有ファイルへ出力します。
- *  @param[in]      path       出力先。
- *  @param[in]      messages   出力行数。
- *  @param[in]      buffered   OS バッファーを使う場合は 1。
- *  @return         成功時は 0、失敗時は 1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int run_worker(const char *path, int messages, int buffered)
 {
     int flags = CPLAT_TRACE_FILE_SINK_SHARED;
@@ -184,11 +205,8 @@ static int run_worker(const char *path, int messages, int buffered)
     return 0;
 }
 
-/**
- *  @brief          出力先がない tracer の破棄経路を測定します。
- *  @param[in]      messages  呼び出し回数。
- *  @return         成功時は 0、失敗時は 1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int measure_filtered(int messages)
 {
     cplat_tracer *tracer = cplat_tracer_create(CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED);
@@ -247,15 +265,8 @@ static int measure_filtered(int messages)
     return 0;
 }
 
-/**
- *  @brief          worker 群を起動し、終了までの時間を測定します。
- *  @param[in]      executable  この実行ファイルのパス。
- *  @param[in]      path        共有ログのパス。
- *  @param[in]      processes   worker 数。
- *  @param[in]      messages    worker ごとの出力行数。
- *  @param[in]      buffered    OS バッファーを使う場合は 1。
- *  @return         成功時は 0、失敗時は 1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int measure_files(char *executable, char *path, int processes, int messages, int buffered)
 {
     cplat_process **children;

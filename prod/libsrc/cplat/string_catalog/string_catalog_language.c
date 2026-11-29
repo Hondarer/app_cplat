@@ -69,7 +69,7 @@ static const struct
 /** `s_language_map` の要素数です。 */
 #define LANGUAGE_MAP_COUNT ((size_t)(sizeof(s_language_map) / sizeof(s_language_map[0])))
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_set_language(const cplat_string_catalog_language language)
 {
@@ -85,7 +85,7 @@ int cplat_string_catalog_set_language(const cplat_string_catalog_language langua
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_string_catalog_language cplat_string_catalog_get_language(void)
 {
@@ -115,7 +115,7 @@ cplat_string_catalog_language cplat_string_catalog_get_language(void)
     return (cplat_string_catalog_language)current;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_language_from_tag(const char *const tag, cplat_string_catalog_language *const language_out)
 {
@@ -153,7 +153,7 @@ int cplat_string_catalog_language_from_tag(const char *const tag, cplat_string_c
     return CPLAT_ERR_NOT_FOUND;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_string_catalog_language_reset_for_test(void)
 {

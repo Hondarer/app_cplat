@@ -118,7 +118,7 @@ static long sched_setattr_call(const pid_t os_thread_id, process_priority_sched_
 static long sched_getattr_call(const pid_t os_thread_id, process_priority_sched_attr *attr, const unsigned int size);
 static int is_utilization_clamp_available(void);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_set_policy(const uint32_t thread_id, const cplat_process_priority_linux_policy policy,
                                             const int static_priority, const int reset_on_fork, cplat_error *detail_out)
@@ -149,7 +149,7 @@ int cplat_process_priority_linux_set_policy(const uint32_t thread_id, const cpla
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_get_policy(const uint32_t thread_id, cplat_process_priority_linux_policy *policy_out,
                                             int *static_priority_out, int *reset_on_fork_out, cplat_error *detail_out)
@@ -188,7 +188,7 @@ int cplat_process_priority_linux_get_policy(const uint32_t thread_id, cplat_proc
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_set_deadline(const uint32_t thread_id,
                                               const cplat_process_priority_linux_deadline *deadline,
@@ -219,7 +219,7 @@ int cplat_process_priority_linux_set_deadline(const uint32_t thread_id,
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_get_deadline(const uint32_t thread_id,
                                               cplat_process_priority_linux_deadline *deadline_out,
@@ -246,7 +246,7 @@ int cplat_process_priority_linux_get_deadline(const uint32_t thread_id,
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_set_nice(const uint32_t thread_id, const int nice_value, cplat_error *detail_out)
 {
@@ -269,7 +269,7 @@ int cplat_process_priority_linux_set_nice(const uint32_t thread_id, const int ni
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_get_nice(const uint32_t thread_id, int *nice_value_out, cplat_error *detail_out)
 {
@@ -298,7 +298,7 @@ int cplat_process_priority_linux_get_nice(const uint32_t thread_id, int *nice_va
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_set_io_priority(const uint32_t thread_id,
                                                  const cplat_process_priority_linux_io_class io_class, const int level,
@@ -342,7 +342,7 @@ int cplat_process_priority_linux_set_io_priority(const uint32_t thread_id,
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_get_io_priority(const uint32_t thread_id,
                                                  cplat_process_priority_linux_io_class *io_class_out, int *level_out,
@@ -381,7 +381,7 @@ int cplat_process_priority_linux_get_io_priority(const uint32_t thread_id,
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_set_utilization_clamp(const uint32_t thread_id, const uint32_t minimum,
                                                        const uint32_t maximum, cplat_error *detail_out)
@@ -422,7 +422,7 @@ int cplat_process_priority_linux_set_utilization_clamp(const uint32_t thread_id,
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_linux_get_utilization_clamp(const uint32_t thread_id, uint32_t *minimum_out,
                                                        uint32_t *maximum_out, cplat_error *detail_out)

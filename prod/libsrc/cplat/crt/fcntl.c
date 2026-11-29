@@ -23,7 +23,7 @@
     #include <share.h>
 #endif /* PLATFORM_ */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_open(const char *path, const int flags, const int mode, cplat_error *detail_out)
 {

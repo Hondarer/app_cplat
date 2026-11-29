@@ -93,6 +93,16 @@ static constant_class class_of_constant(const uint8_t kind);
 static bool is_argument_field(const uint8_t field);
 static bool is_pattern_operator(const uint8_t operator_kind);
 static bool is_string_operator(const uint8_t operator_kind);
+
+/**
+ *  @brief          フィールド、判定演算子、定数の区分の組み合わせが成立し得るかを判定します。
+ *  @param[in]      field          比較するフィールド。
+ *  @param[in]      operator_kind  判定演算子。
+ *  @param[in]      constant_kind  定数の区分。
+ *  @return         成立し得る場合は true、成立しない場合は false。
+ *
+ *  コンパイルと検証の双方が使用します。コンパイルで拒否した組み合わせを、検証でも拒否するためです。
+ */
 static bool is_constant_allowed(const uint8_t field, const uint8_t operator_kind, const uint8_t constant_kind);
 static bool is_operand_count_valid(const uint8_t operator_kind, const uint16_t operand_count);
 static int check_predicate(const string_catalog_filter_instruction *instruction,
@@ -105,25 +115,47 @@ static void write_constant(text_writer *writer, const string_catalog_filter_cons
 static const char *operator_text(const uint8_t operator_kind);
 static void write_predicate(decompile_context *context, const string_catalog_filter_instruction *instruction);
 static int precedence_of(const uint8_t opcode);
+
+/**
+ *  @brief          命令の木を中置記法で書き出します。
+ *  @param[in,out]  context            デコンパイル中の 1 行の状態。
+ *  @param[in]      node               書き出す命令のインデックス。
+ *  @param[in]      parent_precedence  親の演算子の優先順位。
+ *  @param[in]      is_right_operand   2 項演算子の右辺である場合は true。
+ *
+ *  2 項演算子の右側に同じ優先順位の演算子がある場合は括弧を付けます。
+ *  構文解析は左結合で木を作るため、括弧を省くと再コンパイルで木の形が変わるためです。
+ *
+ *  `!` の対象が判定要素の場合も括弧を付けます。`!key == 1` は構文上 `!(key == 1)` ですが、
+ *  C の読み方では `(!key) == 1` と誤読されるためです。括弧は命令を生成しないため、再コンパイルの結果は変わりません。
+ */
 static void write_node(decompile_context *context, const uint16_t node, const int parent_precedence,
                        const bool is_right_operand);
 
 /* ===== レイアウトの読み書き ===== */
+
+/* Doxygen コメントは、宣言に記載 */
 
 uint32_t string_catalog_filter_instruction_capacity(const uint32_t line_width)
 {
     return line_width;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 uint32_t string_catalog_filter_constant_capacity(const uint32_t line_width)
 {
     return STRING_CATALOG_FILTER_CONSTANT_BYTES_PER_WIDTH * line_width;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 unsigned char *string_catalog_filter_record_address(void *image, const uint32_t record_size, const uint32_t line_index)
 {
     return (unsigned char *)image + CPLAT_STRING_CATALOG_FILTER_HEADER_SIZE + ((size_t)record_size * line_index);
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 const unsigned char *string_catalog_filter_record_address_const(const void *image, const uint32_t record_size,
                                                                 const uint32_t line_index)
@@ -167,11 +199,15 @@ void string_catalog_filter_write_instruction(unsigned char *record, const uint32
            instruction, sizeof(*instruction));
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 const unsigned char *string_catalog_filter_record_constants(const unsigned char *record, const uint32_t line_width)
 {
     return record + CPLAT_STRING_CATALOG_FILTER_RECORD_HEADER_SIZE +
            ((size_t)string_catalog_filter_instruction_capacity(line_width) * sizeof(string_catalog_filter_instruction));
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_filter_read_constant(const unsigned char *constants, const uint32_t constant_size,
                                         const uint32_t offset, string_catalog_filter_constant *constant_out)
@@ -316,6 +352,8 @@ int string_catalog_filter_read_constant(const unsigned char *constants, const ui
 
 /* ===== ハッシュ ===== */
 
+/* Doxygen コメントは、宣言に記載 */
+
 uint64_t string_catalog_filter_hash_bytes(uint64_t hash, const void *data, const size_t size)
 {
     const unsigned char *bytes = (const unsigned char *)data;
@@ -328,6 +366,8 @@ uint64_t string_catalog_filter_hash_bytes(uint64_t hash, const void *data, const
 
     return hash;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 uint64_t string_catalog_filter_compute_line_hash(const unsigned char *record, const uint32_t line_width)
 {
@@ -348,6 +388,8 @@ uint64_t string_catalog_filter_compute_line_hash(const unsigned char *record, co
     return hash;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 uint64_t string_catalog_filter_compute_content_hash(const void *image, const string_catalog_filter_image_header *header)
 {
     uint64_t hash = STRING_CATALOG_FILTER_FNV1A_64_OFFSET_BASIS;
@@ -362,6 +404,8 @@ uint64_t string_catalog_filter_compute_content_hash(const void *image, const str
     return hash;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 void string_catalog_filter_update_content_hash(void *image, string_catalog_filter_image_header *header)
 {
     header->content_hash = string_catalog_filter_compute_content_hash(image, header);
@@ -369,6 +413,8 @@ void string_catalog_filter_update_content_hash(void *image, string_catalog_filte
 }
 
 /* ===== 検証 ===== */
+
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_filter_check_header(const void *image, const size_t image_size,
                                        string_catalog_filter_image_header *header_out)
@@ -420,12 +466,15 @@ int string_catalog_filter_check_header(const void *image, const size_t image_siz
     return CPLAT_OK;
 }
 
-/* コンパイラから同じ規則を使用するための入口である。 */
+/* Doxygen コメントは、宣言に記載 */
+
 int string_catalog_filter_is_constant_allowed(const uint8_t field, const uint8_t operator_kind,
                                               const uint8_t constant_kind)
 {
     return is_constant_allowed(field, operator_kind, constant_kind);
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_filter_check_record(const unsigned char *record, const uint32_t line_width)
 {
@@ -586,7 +635,7 @@ int string_catalog_filter_check_record(const unsigned char *record, const uint32
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_validate(const void *image, const size_t image_size)
 {
@@ -622,7 +671,7 @@ int cplat_string_catalog_filter_validate(const void *image, const size_t image_s
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_get_info(const void *image, const size_t image_size,
                                          cplat_string_catalog_filter_info *info_out)
@@ -652,7 +701,7 @@ int cplat_string_catalog_filter_get_info(const void *image, const size_t image_s
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_remove_line(void *image, const size_t image_size, const size_t line_index)
 {
@@ -691,7 +740,7 @@ int cplat_string_catalog_filter_remove_line(void *image, const size_t image_size
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint16_t string_catalog_filter_build_tree(const unsigned char *record, uint16_t *left, uint16_t *right)
 {
@@ -732,7 +781,7 @@ uint16_t string_catalog_filter_build_tree(const unsigned char *record, uint16_t 
     return stack[0];
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_filter_format_constant(const string_catalog_filter_constant *constant, char *dest,
                                           const size_t dest_size)
@@ -751,7 +800,7 @@ int string_catalog_filter_format_constant(const string_catalog_filter_constant *
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_decompile_line(const void *image, const size_t image_size, const size_t line_index,
                                                char *dest, const size_t dest_size)
@@ -839,11 +888,8 @@ static bool is_string_operator(const uint8_t operator_kind)
            (operator_kind <= (uint8_t)STRING_CATALOG_FILTER_OPERATOR_CONTAINS_I);
 }
 
-/**
- *  @brief          フィールド、判定演算子、定数の区分の組み合わせが成立し得るかを判定します。
- *
- *  コンパイルと検証の双方が使用します。コンパイルで拒否した組み合わせを、検証でも拒否するためです。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_constant_allowed(const uint8_t field, const uint8_t operator_kind, const uint8_t constant_kind)
 {
     const constant_class kind_class = class_of_constant(constant_kind);
@@ -1302,15 +1348,8 @@ static int precedence_of(const uint8_t opcode)
     }
 }
 
-/**
- *  @brief          命令の木を中置記法で書き出します。
- *
- *  2 項演算子の右側に同じ優先順位の演算子がある場合は括弧を付けます。
- *  構文解析は左結合で木を作るため、括弧を省くと再コンパイルで木の形が変わるためです。
- *
- *  `!` の対象が判定要素の場合も括弧を付けます。`!key == 1` は構文上 `!(key == 1)` ですが、
- *  C の読み方では `(!key) == 1` と誤読されるためです。括弧は命令を生成しないため、再コンパイルの結果は変わりません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void write_node(decompile_context *context, const uint16_t node, const int parent_precedence,
                        const bool is_right_operand)
 {

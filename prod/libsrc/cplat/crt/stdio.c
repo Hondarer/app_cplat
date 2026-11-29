@@ -34,7 +34,7 @@
     #include <wchar.h>
 #endif /* PLATFORM_ */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 FILE *cplat_fopen(const char *path, const char *modes, cplat_error *detail_out)
 {
@@ -106,7 +106,7 @@ FILE *cplat_fopen(const char *path, const char *modes, cplat_error *detail_out)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 FILE *cplat_freopen(const char *path, const char *modes, FILE *stream, cplat_error *detail_out)
 {
@@ -204,7 +204,7 @@ FILE *cplat_freopen(const char *path, const char *modes, FILE *stream, cplat_err
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_fclose(FILE *stream, cplat_error *detail_out)
 {
@@ -238,7 +238,7 @@ int cplat_fclose(FILE *stream, cplat_error *detail_out)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_fflush(FILE *stream, cplat_error *detail_out)
 {
@@ -266,7 +266,7 @@ int cplat_fflush(FILE *stream, cplat_error *detail_out)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_fread(void *buffer, const size_t size, const size_t count, FILE *stream, cplat_error *detail_out)
 {
@@ -319,7 +319,7 @@ size_t cplat_fread(void *buffer, const size_t size, const size_t count, FILE *st
     return read_count;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_fwrite(const void *buffer, const size_t size, const size_t count, FILE *stream, cplat_error *detail_out)
 {
@@ -366,7 +366,7 @@ size_t cplat_fwrite(const void *buffer, const size_t size, const size_t count, F
     return written_count;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_remove(const char *path, cplat_error *detail_out)
 {
@@ -411,7 +411,7 @@ int cplat_remove(const char *path, cplat_error *detail_out)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_rename(const char *oldpath, const char *newpath, cplat_error *detail_out)
 {
@@ -472,7 +472,7 @@ int cplat_rename(const char *oldpath, const char *newpath, cplat_error *detail_o
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_scanf(const char *format, ...)
 {
@@ -486,7 +486,7 @@ int cplat_scanf(const char *format, ...)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vscanf(const char *format, va_list args)
 {
@@ -496,7 +496,7 @@ int cplat_vscanf(const char *format, va_list args)
     return vscanf(format, args);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_fscanf(FILE *stream, const char *format, ...)
 {
@@ -510,7 +510,7 @@ int cplat_fscanf(FILE *stream, const char *format, ...)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vfscanf(FILE *stream, const char *format, va_list args)
 {
@@ -520,7 +520,7 @@ int cplat_vfscanf(FILE *stream, const char *format, va_list args)
     return vfscanf(stream, format, args);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_fprintf(FILE *stream, const char *format, ...)
 {
@@ -534,7 +534,7 @@ int cplat_fprintf(FILE *stream, const char *format, ...)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vfprintf(FILE *stream, const char *format, va_list args)
 {
@@ -545,7 +545,7 @@ int cplat_vfprintf(FILE *stream, const char *format, va_list args)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_fseek(FILE *stream, const int64_t offset, const int whence)
 {
@@ -556,7 +556,7 @@ int cplat_fseek(FILE *stream, const int64_t offset, const int whence)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int64_t cplat_ftell(FILE *stream)
 {
@@ -567,7 +567,7 @@ int64_t cplat_ftell(FILE *stream)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_snprintf(char *dest, const size_t dest_size, const char *format, ...)
 {
@@ -581,7 +581,7 @@ int cplat_snprintf(char *dest, const size_t dest_size, const char *format, ...)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vsnprintf(char *dest, const size_t dest_size, const char *format, va_list args)
 {
@@ -617,7 +617,7 @@ int cplat_vsnprintf(char *dest, const size_t dest_size, const char *format, va_l
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_fgets(char *dest, const size_t dest_size, FILE *stream, cplat_error *detail_out)
 {

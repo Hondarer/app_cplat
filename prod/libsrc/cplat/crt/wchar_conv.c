@@ -27,11 +27,34 @@
     #include <limits.h>
     #include <string.h>
 
+/**
+ *  @brief          Win32 の文字コード変換失敗を共通結果コードへ分類します。
+ *  @return         `GetLastError()` に対応する共通結果コードを返します。
+ *
+ *  @details        不正な入力と出力容量の不足を一般的な Win32 エラー分類より優先して扱います。
+ */
 static int conversion_result_from_last_error(void);
+
+/**
+ *  @brief          UTF-8 を指定された長さで厳密にワイド文字列へ変換します。
+ *  @param[out]     dest       変換先。
+ *  @param[in]      dest_size  変換先の要素数。
+ *  @param[in]      src        変換元。
+ *  @param[in]      src_len    入力バイト数。-1 は NUL 終端を含めた変換です。
+ *  @return         成功時は CPLAT_OK、失敗時は共通結果コードを返します。
+ */
 static int utf8_to_wide(wchar_t *dest, const size_t dest_size, const char *src, const int src_len);
+
+/**
+ *  @brief          ワイド文字列を UTF-8 へ厳密に変換します。
+ *  @param[out]     dest       変換先。
+ *  @param[in]      dest_size  変換先のバイト数。
+ *  @param[in]      wtext      変換元。
+ *  @return         成功時は CPLAT_OK、失敗時は共通結果コードを返します。
+ */
 static int wide_to_utf8(char *dest, const size_t dest_size, const wchar_t *wtext);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_utf8_to_wide_n(wchar_t **wtext_out, int *count_out, const char *src, const int src_len)
 {
@@ -88,7 +111,7 @@ int cplat_internal_utf8_to_wide_n(wchar_t **wtext_out, int *count_out, const cha
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_utf8_to_wstr(wchar_t *dest, const size_t dest_size, size_t *count_out, const char *utf8_text)
 {
@@ -108,7 +131,7 @@ int cplat_utf8_to_wstr(wchar_t *dest, const size_t dest_size, size_t *count_out,
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_wstr_to_utf8(char *dest, const size_t dest_size, size_t *count_out, const wchar_t *wtext)
 {
@@ -128,14 +151,14 @@ int cplat_wstr_to_utf8(char *dest, const size_t dest_size, size_t *count_out, co
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_utf8_to_wpath(wchar_t *dest, const size_t dest_size, size_t *count_out, const char *utf8_path)
 {
     return cplat_utf8_to_wstr(dest, dest_size, count_out, utf8_path);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_wpath_to_utf8(char *dest, const size_t dest_size, size_t *count_out, const wchar_t *wpath)
 {
@@ -159,14 +182,14 @@ int cplat_wpath_to_utf8(char *dest, const size_t dest_size, size_t *count_out, c
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_utf8_to_wstr_alloc(wchar_t **wtext_out, const char *utf8_text)
 {
     return cplat_internal_utf8_to_wide_n(wtext_out, NULL, utf8_text, -1);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_wstr_to_utf8_alloc(char **utf8_text_out, const wchar_t *wtext)
 {
@@ -214,12 +237,8 @@ int cplat_wstr_to_utf8_alloc(char **utf8_text_out, const wchar_t *wtext)
     return CPLAT_OK;
 }
 
-/**
- *  @brief          Win32 の文字コード変換失敗を共通結果コードへ分類します。
- *  @return         `GetLastError()` に対応する共通結果コードを返します。
- *
- *  不正な入力と出力容量の不足を一般的な Win32 エラー分類より優先して扱います。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int conversion_result_from_last_error(void)
 {
     const DWORD error_code = GetLastError();
@@ -237,14 +256,8 @@ static int conversion_result_from_last_error(void)
     return cplat_internal_result_from_windows_error(error_code);
 }
 
-/**
- *  @brief          UTF-8 を指定された長さで厳密にワイド文字列へ変換します。
- *  @param[out]     dest       変換先。
- *  @param[in]      dest_size  変換先の要素数。
- *  @param[in]      src        変換元。
- *  @param[in]      src_len    入力バイト数。-1 は NUL 終端を含めた変換です。
- *  @return         成功時は CPLAT_OK、失敗時は共通結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int utf8_to_wide(wchar_t *dest, const size_t dest_size, const char *src, const int src_len)
 {
     int converted;
@@ -275,13 +288,8 @@ static int utf8_to_wide(wchar_t *dest, const size_t dest_size, const char *src, 
     return CPLAT_OK;
 }
 
-/**
- *  @brief          ワイド文字列を UTF-8 へ厳密に変換します。
- *  @param[out]     dest       変換先。
- *  @param[in]      dest_size  変換先のバイト数。
- *  @param[in]      wtext      変換元。
- *  @return         成功時は CPLAT_OK、失敗時は共通結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wide_to_utf8(char *dest, const size_t dest_size, const wchar_t *wtext)
 {
     int converted;

@@ -143,23 +143,179 @@ struct sink_registry
 };
 
 static void init_sink_registry_lock(void);
+
+/**
+ *  @brief  sink レジストリの排他ロックを取得します。
+ *  @return 成功時は @ref CPLAT_OK 、ロックの初期化に失敗した場合はその結果コードを返します。
+ */
 static int sink_registry_lock(void);
+
+/**
+ *  @brief  sink レジストリの排他ロックを解放します。
+ */
 static void sink_registry_unlock(void);
+
+/**
+ *  @brief          レジストリ キー用にパスを正規化した文字列を確保します。
+ *  @param[in]      path  対象のファイル パス。
+ *  @return         ヒープ確保された正規化済みパス。呼び出し元が free すること。失敗時 NULL。
+ *
+ *  cplat_path_get_full で絶対化する。絶対化に失敗した場合は元のパス文字列をそのまま使用します。
+ */
 static char *build_registry_key(const char *path);
+
+/**
+ *  @brief          レジストリ キー同士を比較します。
+ *  @param[in]      lhs  比較する 1 つ目のキー。
+ *  @param[in]      rhs  比較する 2 つ目のキー。
+ *  @return         一致時 1、不一致時 0。
+ *
+ *  Windows ではファイル システムの慣習に合わせて大文字小文字を区別しません。
+ */
 static int registry_key_equals(const char *lhs, const char *rhs);
+
+/**
+ *  @brief          キーが一致するレジストリ エントリを検索する (ロック保持中) です。
+ *  @param[in]      key  検索する正規化済みパス。
+ *  @return         一致したエントリ。見つからない場合 NULL。
+ */
 static struct sink_registry_entry *sink_registry_find_by_key_locked(const char *key);
+
+/**
+ *  @brief          sink ポインターが一致するレジストリ エントリを検索する (ロック保持中) です。
+ *  @param[in]      sink  検索する sink。
+ *  @return         一致したエントリ。見つからない場合 NULL。
+ */
 static struct sink_registry_entry *sink_registry_find_by_sink_locked(const cplat_trace_file_sink *sink);
+
+/**
+ *  @brief          sink をレジストリへ登録する (ロック保持中) です。
+ *  @param[in]      key   正規化済みパス。成功時はレジストリが所有権を持つ。
+ *  @param[in]      sink  登録する sink。
+ *  @return         成功時 0、メモリ確保失敗時 -1。
+ */
 static int sink_registry_register_locked(char *key, cplat_trace_file_sink *sink);
+
+/**
+ *  @brief          レジストリ エントリを削除する (ロック保持中)。key の解放は呼び出し元が行います。
+ *  @param[in]      entry  削除するエントリ (レジストリ配列内を指すこと)。
+ */
 static void sink_registry_remove_locked(struct sink_registry_entry *entry);
+
+/**
+ *  @brief  基本オープン フラグを返します。
+ *  @return `CPLAT_FILE_OPEN_CREATE` と `CPLAT_FILE_OPEN_APPEND` を組み合わせた値を返します。
+ *
+ *  `cplat_file_open()` は排他的オープンを提供しません。
+ *  単一プロセス モードではプロセス間の調停を行わないため、呼び出し側が他プロセスから
+ *  同一パスへ書き込まないことを保証する必要があります。
+ */
 static int base_open_flags(void);
+
+/**
+ *  @brief  ファイルを追記モードで 1 回だけ開き current_bytes を初期サイズで初期化します。
+ *  @param[in,out]  p  ファイル sink。
+ *  @return 成功 0 / 失敗 -1。
+ *
+ *  親ディレクトリの生成は、初回に呼び出し元が行います。\n
+ *  共有モードではオープンしたファイルの同一性を self_id にキャッシュする
+ *  (取得失敗時は self_id_valid = 0 とし、次回書き込み時に開き直す)。
+ */
 static int open_file(cplat_trace_file_sink *p);
+
+/**
+ *  @brief  ファイルを追記モードで開き、失敗時は一定間隔で再試行します。
+ *  @param[in,out]  p  ファイル sink。
+ *  @return 成功 0 / 失敗 -1。
+ *
+ *  sink の生成中だけ使用し、生成後のローカル mutex を保持した処理からは呼び出しません。
+ */
 static int open_file_with_retry(cplat_trace_file_sink *p);
+
+/**
+ *  @brief  ローテーション後の新規ファイルを空で作成して 1 回だけ開く (単一プロセス モード用) です。
+ *  @param[in,out]  p  ファイル sink。
+ *  @return 成功 0 / 失敗 -1。
+ *
+ *  current_bytes は必ず 0 に設定されます。
+ */
 static int open_file_truncate(cplat_trace_file_sink *p);
+
+/**
+ *  @brief  オープン中のファイルが path の現在の実体を指しているか判定する (共有モード用) です。
+ *  @param[in] p  判定するファイル sink。
+ *  @return 一致 1 / 不一致または判定不能 0。
+ *
+ *  他プロセスのローテーションで path がリネームされると、自ハンドルは旧世代を指したままになる。\n
+ *  パスの現在の同一性とオープン時にキャッシュした self_id を比較して検出します。
+ */
 static int sink_points_to_current_file(const cplat_trace_file_sink *p);
+
+/**
+ *  @brief  開いているファイルを閉じます。未開の場合は何もしません (べき等です)。
+ *  @param[in,out] p  対象のファイル sink。
+ *  @return 閉じる処理が失敗した場合は @ref CPLAT_ERR_UNKNOWN 、それ以外の場合は @ref CPLAT_OK を返します。
+ *
+ *  cplat_file_close() は閉じる前にハンドルを無効な値へ書き換えるため、失敗した後も続けて開き直せます。\n
+ *  失敗した場合は、成功を返した過去の行が保存されていない可能性があります。
+ */
 static int close_file(cplat_trace_file_sink *p);
+
+/**
+ *  @brief  トレース ファイルをローテーションします。
+ *  @param[in,out] p  対象のファイル sink。
+ *
+ *  ローカル mutex 保持中から呼び出される。ファイルの再オープンは 1 回だけ試行する。\n
+ *  世代パス生成、最古世代の削除 (`CPLAT_ERR_NOT_FOUND` 以外)、または名前変更 (`CPLAT_ERR_NOT_FOUND` 以外) が
+ *  失敗した場合は、後続の世代移動と新しいファイルの open を行わず、sink を未オープンのままにして
+ *  @ref CPLAT_ERR_UNKNOWN を返す (単一プロセス モードでは旧 path を切り詰めない)。\n
+ *  `CPLAT_ERR_NOT_FOUND` は削除対象または移動元がない正常な状態として続行する。\n
+ *  閉じる処理が失敗しても世代の移動と新しいファイルを開く処理は続け、最後に閉じる処理の失敗を返す。\n
+ *  全世代の処理が成功した後に新しい現在ファイルを開き、その open だけが単独で失敗した場合は、
+ *  未オープンのまま次の書き込みで開き直すため結果を破棄する。
+ *
+ *  @return 閉じる処理、世代パス生成、削除、名前変更のいずれかが失敗した場合は @ref CPLAT_ERR_UNKNOWN 、
+ *          それ以外の場合は @ref CPLAT_OK を返します。
+ */
 static int rotate_file(cplat_trace_file_sink *p);
+
+/**
+ *  @brief          共有モードのローテーション判定と実行を行います。
+ *  @param[in,out]  p   ローテーション対象の出力先。
+ *  @return         ファイル サイズの取得、非ブロッキングのロック取得 (@ref CPLAT_ERR_BUSY 以外)、
+ *                  ファイルを閉じる処理、世代パス生成、削除/名前変更、プロセス間ロック解放のいずれかが
+ *                  失敗した場合は @ref CPLAT_ERR_UNKNOWN 、それ以外の場合は @ref CPLAT_OK を返します。
+ *
+ *  ローカル mutex 保持中、書き込み成功直後に呼び出される。\n
+ *  全プロセス合計の実サイズ (ハンドル基準) が max_bytes 未満なら何もしない。\n
+ *  しきい値以上の場合はプロセス間ロックの取得を非ブロッキングで試行し、ロック下で同一性と実サイズを
+ *  再確認してからローテーションする。他プロセスがローテーション済みの場合は
+ *  再度開くだけにとどめる。\n
+ *  プロセス間ロックの取得が @ref CPLAT_ERR_BUSY で失敗した場合はローテーションを見送る
+ *  (次回書き込み時に再試行するため、肥大化は一時的に留まる)。\n
+ *  プロセス間ロックの解放に失敗した場合は、新しい現在ファイルの open 失敗より優先して
+ *  @ref CPLAT_ERR_UNKNOWN を返す。
+ */
 static int check_rotate_shared(cplat_trace_file_sink *p);
+
+/**
+ *  @brief  ハンドルが保持する資源を解放します。
+ *  @param[in] p  解放するファイル sink。
+ *
+ *  create 失敗時と dispose 系の共通処理。\n
+ *  未確保 (NULL) のメンバーは何もしません。
+ */
 static void free_sink(cplat_trace_file_sink *p);
+
+/**
+ *  @brief          新規 sink を生成してファイルを開く (レジストリ登録は行わない) です。
+ *  @param[in]      path         出力ファイル パス。
+ *  @param[in]      path_len     path のバイト数。
+ *  @param[in]      max_bytes    1 ファイルあたりの最大バイト数。0 で既定値を使用。
+ *  @param[in]      generations  保持する旧世代数。0 以下で既定値を使用。
+ *  @param[in]      flags        動作フラグ。
+ *  @return         成功時: ハンドル。失敗時: NULL。
+ */
 static cplat_trace_file_sink *create_new_sink(const char *path, const size_t path_len, const size_t max_bytes,
                                               const int generations, const int flags);
 
@@ -170,7 +326,7 @@ static cplat_once_flag s_sink_registry_lock_once = {0};
 
 /* ===== 公開 API ===== */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size_t max_bytes, const int generations,
                                                     const int flags)
@@ -254,7 +410,7 @@ cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size
     return handle;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, const int level,
                                               const cplat_timespec *timestamp, const char *timestamp_text,
@@ -350,7 +506,7 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_trace_file_sink_write(cplat_trace_file_sink *handle, const int level, const cplat_timespec *timestamp,
                                 const char *message)
@@ -384,7 +540,7 @@ int cplat_trace_file_sink_write(cplat_trace_file_sink *handle, const int level, 
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_trace_file_sink_dispose(cplat_trace_file_sink *handle)
 {
@@ -428,7 +584,7 @@ void cplat_trace_file_sink_dispose(cplat_trace_file_sink *handle)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_trace_file_sink_dispose_on_shutdown(cplat_trace_file_sink *handle)
 {
@@ -462,9 +618,8 @@ static void init_sink_registry_lock(void)
     s_sink_registry_lock_result = cplat_local_lock_create(&s_sink_registry_lock);
 }
 
-/**
- *  @brief  sink レジストリの排他ロックを取得します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int sink_registry_lock(void)
 {
     cplat_call_once(&s_sink_registry_lock_once, init_sink_registry_lock);
@@ -479,21 +634,15 @@ static int sink_registry_lock(void)
     return CPLAT_OK;
 }
 
-/**
- *  @brief  sink レジストリの排他ロックを解放します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void sink_registry_unlock(void)
 {
     cplat_local_lock_unlock(s_sink_registry_lock);
 }
 
-/**
- *  @brief          レジストリ キー用にパスを正規化した文字列を確保します。
- *  @param[in]      path  対象のファイル パス。
- *  @return         ヒープ確保された正規化済みパス。呼び出し元が free すること。失敗時 NULL。
- *
- *  cplat_path_get_full で絶対化する。絶対化に失敗した場合は元のパス文字列をそのまま使用します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static char *build_registry_key(const char *path)
 {
     char full[PLATFORM_PATH_UTF8_MAX];
@@ -518,14 +667,8 @@ static char *build_registry_key(const char *path)
     return key;
 }
 
-/**
- *  @brief          レジストリ キー同士を比較します。
- *  @param[in]      lhs  比較する 1 つ目のキー。
- *  @param[in]      rhs  比較する 2 つ目のキー。
- *  @return         一致時 1、不一致時 0。
- *
- *  Windows ではファイル システムの慣習に合わせて大文字小文字を区別しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int registry_key_equals(const char *lhs, const char *rhs)
 {
 #if defined(PLATFORM_WINDOWS)
@@ -535,11 +678,8 @@ static int registry_key_equals(const char *lhs, const char *rhs)
 #endif /* PLATFORM_WINDOWS */
 }
 
-/**
- *  @brief          キーが一致するレジストリ エントリを検索する (ロック保持中) です。
- *  @param[in]      key  検索する正規化済みパス。
- *  @return         一致したエントリ。見つからない場合 NULL。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static struct sink_registry_entry *sink_registry_find_by_key_locked(const char *key)
 {
     size_t i;
@@ -555,11 +695,8 @@ static struct sink_registry_entry *sink_registry_find_by_key_locked(const char *
     return NULL;
 }
 
-/**
- *  @brief          sink ポインターが一致するレジストリ エントリを検索する (ロック保持中) です。
- *  @param[in]      sink  検索する sink。
- *  @return         一致したエントリ。見つからない場合 NULL。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static struct sink_registry_entry *sink_registry_find_by_sink_locked(const cplat_trace_file_sink *sink)
 {
     size_t i;
@@ -575,12 +712,8 @@ static struct sink_registry_entry *sink_registry_find_by_sink_locked(const cplat
     return NULL;
 }
 
-/**
- *  @brief          sink をレジストリへ登録する (ロック保持中) です。
- *  @param[in]      key   正規化済みパス。成功時はレジストリが所有権を持つ。
- *  @param[in]      sink  登録する sink。
- *  @return         成功時 0、メモリ確保失敗時 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int sink_registry_register_locked(char *key, cplat_trace_file_sink *sink)
 {
     if (s_sink_registry.count == s_sink_registry.capacity)
@@ -617,10 +750,8 @@ static int sink_registry_register_locked(char *key, cplat_trace_file_sink *sink)
     return 0;
 }
 
-/**
- *  @brief          レジストリ エントリを削除する (ロック保持中)。key の解放は呼び出し元が行います。
- *  @param[in]      entry  削除するエントリ (レジストリ配列内を指すこと)。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void sink_registry_remove_locked(struct sink_registry_entry *entry)
 {
     s_sink_registry.count--;
@@ -633,27 +764,15 @@ static void sink_registry_remove_locked(struct sink_registry_entry *entry)
 
 /* ===== 内部ヘルパー関数 ===== */
 
-/**
- *  @brief  基本オープン フラグを返します。
- *
- *  `cplat_file_open()` は排他的オープンを提供しません。
- *  単一プロセス モードではプロセス間の調停を行わないため、呼び出し側が他プロセスから
- *  同一パスへ書き込まないことを保証する必要があります。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int base_open_flags(void)
 {
     return CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_APPEND;
 }
 
-/**
- *  @brief  ファイルを追記モードで 1 回だけ開き current_bytes を初期サイズで初期化します。
- *  @param[in,out]  p  ファイル sink。
- *  @return 成功 0 / 失敗 -1。
- *
- *  親ディレクトリの生成は、初回に呼び出し元が行います。\n
- *  共有モードではオープンしたファイルの同一性を self_id にキャッシュする
- *  (取得失敗時は self_id_valid = 0 とし、次回書き込み時に開き直す)。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int open_file(cplat_trace_file_sink *p)
 {
     int flags = base_open_flags();
@@ -690,13 +809,8 @@ static int open_file(cplat_trace_file_sink *p)
     return 0;
 }
 
-/**
- *  @brief  ファイルを追記モードで開き、失敗時は一定間隔で再試行します。
- *  @param[in,out]  p  ファイル sink。
- *  @return 成功 0 / 失敗 -1。
- *
- *  sink の生成中だけ使用し、生成後のローカル mutex を保持した処理からは呼び出しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int open_file_with_retry(cplat_trace_file_sink *p)
 {
     int retry_count;
@@ -719,13 +833,8 @@ static int open_file_with_retry(cplat_trace_file_sink *p)
     return -1;
 }
 
-/**
- *  @brief  ローテーション後の新規ファイルを空で作成して 1 回だけ開く (単一プロセス モード用) です。
- *  @param[in,out]  p  ファイル sink。
- *  @return 成功 0 / 失敗 -1。
- *
- *  current_bytes は必ず 0 に設定されます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int open_file_truncate(cplat_trace_file_sink *p)
 {
     int flags = base_open_flags() | CPLAT_FILE_OPEN_TRUNCATE;
@@ -748,13 +857,8 @@ static int open_file_truncate(cplat_trace_file_sink *p)
     return 0;
 }
 
-/**
- *  @brief  オープン中のファイルが path の現在の実体を指しているか判定する (共有モード用) です。
- *  @return 一致 1 / 不一致または判定不能 0。
- *
- *  他プロセスのローテーションで path がリネームされると、自ハンドルは旧世代を指したままになる。\n
- *  パスの現在の同一性とオープン時にキャッシュした self_id を比較して検出します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int sink_points_to_current_file(const cplat_trace_file_sink *p)
 {
     cplat_file_id path_id;
@@ -777,13 +881,8 @@ static int sink_points_to_current_file(const cplat_trace_file_sink *p)
     return 0;
 }
 
-/**
- *  @brief  開いているファイルを閉じます。未開の場合は何もしません (べき等です)。
- *  @return 閉じる処理が失敗した場合は @ref CPLAT_ERR_UNKNOWN 、それ以外の場合は @ref CPLAT_OK を返します。
- *
- *  cplat_file_close() は閉じる前にハンドルを無効な値へ書き換えるため、失敗した後も続けて開き直せます。\n
- *  失敗した場合は、成功を返した過去の行が保存されていない可能性があります。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int close_file(cplat_trace_file_sink *p)
 {
     int result = CPLAT_OK;
@@ -798,21 +897,8 @@ static int close_file(cplat_trace_file_sink *p)
     return result;
 }
 
-/**
- *  @brief  トレース ファイルをローテーションします。
- *
- *  ローカル mutex 保持中から呼び出される。ファイルの再オープンは 1 回だけ試行する。\n
- *  世代パス生成、最古世代の削除 (`CPLAT_ERR_NOT_FOUND` 以外)、または名前変更 (`CPLAT_ERR_NOT_FOUND` 以外) が
- *  失敗した場合は、後続の世代移動と新しいファイルの open を行わず、sink を未オープンのままにして
- *  @ref CPLAT_ERR_UNKNOWN を返す (単一プロセス モードでは旧 path を切り詰めない)。\n
- *  `CPLAT_ERR_NOT_FOUND` は削除対象または移動元がない正常な状態として続行する。\n
- *  閉じる処理が失敗しても世代の移動と新しいファイルを開く処理は続け、最後に閉じる処理の失敗を返す。\n
- *  全世代の処理が成功した後に新しい現在ファイルを開き、その open だけが単独で失敗した場合は、
- *  未オープンのまま次の書き込みで開き直すため結果を破棄する。
- *
- *  @return 閉じる処理、世代パス生成、削除、名前変更のいずれかが失敗した場合は @ref CPLAT_ERR_UNKNOWN 、
- *          それ以外の場合は @ref CPLAT_OK を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int rotate_file(cplat_trace_file_sink *p)
 {
     char old_path[PLATFORM_PATH_UTF8_MAX];
@@ -895,23 +981,8 @@ static int rotate_file(cplat_trace_file_sink *p)
     return close_ret;
 }
 
-/**
- *  @brief          共有モードのローテーション判定と実行を行います。
- *  @param[in,out]  p   ローテーション対象の出力先。
- *  @return         ファイル サイズの取得、非ブロッキングのロック取得 (@ref CPLAT_ERR_BUSY 以外)、
- *                  ファイルを閉じる処理、世代パス生成、削除/名前変更、プロセス間ロック解放のいずれかが
- *                  失敗した場合は @ref CPLAT_ERR_UNKNOWN 、それ以外の場合は @ref CPLAT_OK を返します。
- *
- *  ローカル mutex 保持中、書き込み成功直後に呼び出される。\n
- *  全プロセス合計の実サイズ (ハンドル基準) が max_bytes 未満なら何もしない。\n
- *  しきい値以上の場合はプロセス間ロックの取得を非ブロッキングで試行し、ロック下で同一性と実サイズを
- *  再確認してからローテーションする。他プロセスがローテーション済みの場合は
- *  再度開くだけにとどめる。\n
- *  プロセス間ロックの取得が @ref CPLAT_ERR_BUSY で失敗した場合はローテーションを見送る
- *  (次回書き込み時に再試行するため、肥大化は一時的に留まる)。\n
- *  プロセス間ロックの解放に失敗した場合は、新しい現在ファイルの open 失敗より優先して
- *  @ref CPLAT_ERR_UNKNOWN を返す。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int check_rotate_shared(cplat_trace_file_sink *p)
 {
     size_t real_bytes;
@@ -967,12 +1038,8 @@ static int check_rotate_shared(cplat_trace_file_sink *p)
     return ret;
 }
 
-/**
- *  @brief  ハンドルが保持する資源を解放します。
- *
- *  create 失敗時と dispose 系の共通処理。\n
- *  未確保 (NULL) のメンバーは何もしません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void free_sink(cplat_trace_file_sink *p)
 {
     (void)close_file(p); /* 破棄の後に失敗を受けても、呼び出し元が取れる行動がないため、戻り値は明示的に破棄する */
@@ -994,15 +1061,8 @@ static void free_sink(cplat_trace_file_sink *p)
     cplat_free(p);
 }
 
-/**
- *  @brief          新規 sink を生成してファイルを開く (レジストリ登録は行わない) です。
- *  @param[in]      path         出力ファイル パス。
- *  @param[in]      path_len     path のバイト数。
- *  @param[in]      max_bytes    1 ファイルあたりの最大バイト数。0 で既定値を使用。
- *  @param[in]      generations  保持する旧世代数。0 以下で既定値を使用。
- *  @param[in]      flags        動作フラグ。
- *  @return         成功時: ハンドル。失敗時: NULL。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_trace_file_sink *create_new_sink(const char *path, const size_t path_len, const size_t max_bytes,
                                               const int generations, const int flags)
 {

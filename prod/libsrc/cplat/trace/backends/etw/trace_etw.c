@@ -36,9 +36,19 @@ struct cplat_etw_provider
     cplat_etw_provider_ref_t provider_ref;
 };
 
+/**
+ *  @brief          ETW イベントを書き込む内部関数です。
+ *
+ *  service が NULL の場合は Service フィールドを含めありません。
+ *
+ *  @param[in]      ref     TraceLogging プロバイダー参照。
+ *  @param[in]      level   トレース レベル (1=Critical 〜 5=Verbose)。
+ *  @param[in]      service サービス名 (NULL 可)。NULL の場合 Service フィールドを省略。
+ *  @param[in]      message メッセージ文字列。
+ */
 static void write_trace_event(cplat_etw_provider_ref_t ref, const int level, const char *service, const char *message);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_etw_provider *cplat_etw_provider_create(cplat_etw_provider_ref_t provider_ref)
 {
@@ -68,7 +78,7 @@ cplat_etw_provider *cplat_etw_provider_create(cplat_etw_provider_ref_t provider_
     return handle;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_etw_provider_write(cplat_etw_provider *handle, const int level, const char *service, const char *message)
 {
@@ -82,7 +92,7 @@ int cplat_etw_provider_write(cplat_etw_provider *handle, const int level, const 
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_etw_provider_dispose(cplat_etw_provider *handle)
 {
@@ -95,7 +105,7 @@ void cplat_etw_provider_dispose(cplat_etw_provider *handle)
     cplat_free(handle);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_etw_provider_dispose_on_shutdown(cplat_etw_provider *handle, const cplat_shutdown_event *event)
 {
@@ -112,16 +122,8 @@ void cplat_internal_etw_provider_dispose_on_shutdown(cplat_etw_provider *handle,
     cplat_free(handle);
 }
 
-/**
- *  @brief          ETW イベントを書き込む内部関数です。
- *
- *  service が NULL の場合は Service フィールドを含めありません。
- *
- *  @param[in]      ref     TraceLogging プロバイダー参照。
- *  @param[in]      level   トレース レベル (1=Critical 〜 5=Verbose)。
- *  @param[in]      service サービス名 (NULL 可)。NULL の場合 Service フィールドを省略。
- *  @param[in]      message メッセージ文字列。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void write_trace_event(cplat_etw_provider_ref_t ref, const int level, const char *service, const char *message)
 {
     uint32_t process_id = (uint32_t)GetCurrentProcessId();

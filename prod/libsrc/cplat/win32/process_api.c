@@ -23,7 +23,7 @@
     #include <cplat/win32/wchar_conv_internal.h>
     #include <stdlib.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 BOOL CreateProcessU(const char *lpApplicationName, const char *lpCommandLine, LPSECURITY_ATTRIBUTES lpProcessAttributes,
                     LPSECURITY_ATTRIBUTES lpThreadAttributes, BOOL bInheritHandles, DWORD dwCreationFlags,

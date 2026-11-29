@@ -3,7 +3,7 @@
 
 #if defined(PLATFORM_LINUX)
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_syslog_test_fd_write(const char *buf, const size_t nbytes)
 {

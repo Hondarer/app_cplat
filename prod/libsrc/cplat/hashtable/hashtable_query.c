@@ -17,6 +17,16 @@
 
 #include <string.h>
 
+/**
+ *  @brief          キーで使用中のレコードを探します。
+ *  @param[in]      ht          対象。NULL を渡してはなりません。
+ *  @param[in]      key         キー。NULL を渡してはなりません。
+ *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[out]     rec_out     0 相対のスロット インデックスの格納先。成功時だけ書きます。
+ *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 。
+ *
+ *  削除済みは見つからない扱いです。キーは残っていても返しません。
+ */
 static int hashtable_lookup(const cplat_hashtable *ht, const void *key, size_t key_length, size_t *rec_out);
 static int find_value_ref(const cplat_hashtable *ht, const void *key, size_t key_length, const void **value_out);
 static size_t stored_value_size(const cplat_hashtable *ht, size_t rec);
@@ -32,14 +42,14 @@ static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t
                               cplat_timespec *timestamp_out);
 static int find_generation(const cplat_hashtable *ht, const void *key, size_t key_length, uint64_t *generation_out);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_value_ref(const cplat_hashtable *ht, const void *key, const void **value_out)
 {
     return find_value_ref(ht, key, hashtable_default_key_length(ht), value_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_value_ref_with_key_length(const cplat_hashtable *ht, const void *key, size_t key_length,
                                                    const void **value_out)
@@ -52,7 +62,7 @@ int cplat_hashtable_find_value_ref_with_key_length(const cplat_hashtable *ht, co
     return find_value_ref(ht, key, key_length, value_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_value_copy(const cplat_hashtable *ht, const void *key, void *dest, size_t dest_size,
                                     size_t *required_size_out)
@@ -60,7 +70,7 @@ int cplat_hashtable_find_value_copy(const cplat_hashtable *ht, const void *key, 
     return find_value_copy(ht, key, hashtable_default_key_length(ht), dest, dest_size, required_size_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_value_copy_with_key_length(const cplat_hashtable *ht, const void *key, size_t key_length,
                                                     void *dest, size_t dest_size, size_t *required_size_out)
@@ -73,14 +83,14 @@ int cplat_hashtable_find_value_copy_with_key_length(const cplat_hashtable *ht, c
     return find_value_copy(ht, key, key_length, dest, dest_size, required_size_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_recno(const cplat_hashtable *ht, const void *key, uint64_t *record_out)
 {
     return find_recno(ht, key, hashtable_default_key_length(ht), record_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_recno_with_key_length(const cplat_hashtable *ht, const void *key, size_t key_length,
                                                uint64_t *record_out)
@@ -93,14 +103,14 @@ int cplat_hashtable_find_recno_with_key_length(const cplat_hashtable *ht, const 
     return find_recno(ht, key, key_length, record_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_timestamp_ref(const cplat_hashtable *ht, const void *key, const cplat_timespec **timestamp_out)
 {
     return find_timestamp_ref(ht, key, hashtable_default_key_length(ht), timestamp_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_timestamp_ref_with_key_length(const cplat_hashtable *ht, const void *key, size_t key_length,
                                                        const cplat_timespec **timestamp_out)
@@ -113,14 +123,14 @@ int cplat_hashtable_find_timestamp_ref_with_key_length(const cplat_hashtable *ht
     return find_timestamp_ref(ht, key, key_length, timestamp_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_timestamp_val(const cplat_hashtable *ht, const void *key, cplat_timespec *timestamp_out)
 {
     return find_timestamp_val(ht, key, hashtable_default_key_length(ht), timestamp_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_timestamp_val_with_key_length(const cplat_hashtable *ht, const void *key, size_t key_length,
                                                        cplat_timespec *timestamp_out)
@@ -133,14 +143,14 @@ int cplat_hashtable_find_timestamp_val_with_key_length(const cplat_hashtable *ht
     return find_timestamp_val(ht, key, key_length, timestamp_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_generation(const cplat_hashtable *ht, const void *key, uint64_t *generation_out)
 {
     return find_generation(ht, key, hashtable_default_key_length(ht), generation_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_generation_with_key_length(const cplat_hashtable *ht, const void *key, size_t key_length,
                                                     uint64_t *generation_out)
@@ -153,7 +163,7 @@ int cplat_hashtable_find_generation_with_key_length(const cplat_hashtable *ht, c
     return find_generation(ht, key, key_length, generation_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_key_ref(const cplat_hashtable *ht, uint64_t record, const void **key_out,
                                 size_t *key_length_out)
@@ -188,7 +198,7 @@ int cplat_hashtable_get_key_ref(const cplat_hashtable *ht, uint64_t record, cons
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_key_copy(const cplat_hashtable *ht, uint64_t record, void *dest, size_t dest_size,
                                  size_t *required_size_out)
@@ -211,7 +221,7 @@ int cplat_hashtable_get_key_copy(const cplat_hashtable *ht, uint64_t record, voi
     return copy_field(src, key_length, dest, dest_size, required_size_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_value_ref(const cplat_hashtable *ht, uint64_t record, const void **value_out)
 {
@@ -240,7 +250,7 @@ int cplat_hashtable_get_value_ref(const cplat_hashtable *ht, uint64_t record, co
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_value_copy(const cplat_hashtable *ht, uint64_t record, void *dest, size_t dest_size,
                                    size_t *required_size_out)
@@ -262,7 +272,7 @@ int cplat_hashtable_get_value_copy(const cplat_hashtable *ht, uint64_t record, v
     return copy_field(src, stored_value_size(ht, (size_t)(record - 1)), dest, dest_size, required_size_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_status(const cplat_hashtable *ht, uint64_t record, int *status_out)
 {
@@ -281,7 +291,7 @@ int cplat_hashtable_get_status(const cplat_hashtable *ht, uint64_t record, int *
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_next_record(const cplat_hashtable *ht, uint64_t from, unsigned int status_mask,
                                 uint64_t *record_out, int *has_record_out)
@@ -337,7 +347,7 @@ int cplat_hashtable_next_record(const cplat_hashtable *ht, uint64_t from, unsign
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_timestamp_ref(const cplat_hashtable *ht, uint64_t record, const cplat_timespec **timestamp_out)
 {
@@ -371,7 +381,7 @@ int cplat_hashtable_get_timestamp_ref(const cplat_hashtable *ht, uint64_t record
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_timestamp_val(const cplat_hashtable *ht, uint64_t record, cplat_timespec *timestamp_out)
 {
@@ -394,7 +404,7 @@ int cplat_hashtable_get_timestamp_val(const cplat_hashtable *ht, uint64_t record
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_generation(const cplat_hashtable *ht, uint64_t record, uint64_t *generation_out)
 {
@@ -428,7 +438,7 @@ int cplat_hashtable_get_generation(const cplat_hashtable *ht, uint64_t record, u
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_table_timestamp_ref(const cplat_hashtable *ht, const cplat_timespec **timestamp_out)
 {
@@ -442,7 +452,7 @@ int cplat_hashtable_get_table_timestamp_ref(const cplat_hashtable *ht, const cpl
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_table_timestamp_val(const cplat_hashtable *ht, cplat_timespec *timestamp_out)
 {
@@ -465,7 +475,7 @@ int cplat_hashtable_get_table_timestamp_val(const cplat_hashtable *ht, cplat_tim
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_table_generation(const cplat_hashtable *ht, uint64_t *generation_out)
 {
@@ -479,7 +489,7 @@ int cplat_hashtable_get_table_generation(const cplat_hashtable *ht, uint64_t *ge
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_count_status(const cplat_hashtable *ht, size_t *in_use_out, size_t *deleted_out, size_t *empty_out)
 {
@@ -507,7 +517,7 @@ int cplat_hashtable_count_status(const cplat_hashtable *ht, size_t *in_use_out, 
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_count(const cplat_hashtable *ht, size_t *count_out)
 {
@@ -519,7 +529,7 @@ int cplat_hashtable_count(const cplat_hashtable *ht, size_t *count_out)
     return cplat_hashtable_count_status(ht, count_out, NULL, NULL);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_deleted_count(const cplat_hashtable *ht, size_t *count_out)
 {
@@ -531,7 +541,7 @@ int cplat_hashtable_deleted_count(const cplat_hashtable *ht, size_t *count_out)
     return cplat_hashtable_count_status(ht, NULL, count_out, NULL);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_empty_count(const cplat_hashtable *ht, size_t *count_out)
 {
@@ -543,16 +553,8 @@ int cplat_hashtable_empty_count(const cplat_hashtable *ht, size_t *count_out)
     return cplat_hashtable_count_status(ht, NULL, NULL, count_out);
 }
 
-/**
- *  @brief          キーで使用中のレコードを探します。
- *  @param[in]      ht          対象。NULL を渡してはなりません。
- *  @param[in]      key         キー。NULL を渡してはなりません。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
- *  @param[out]     rec_out     0 相対のスロット インデックスの格納先。成功時だけ書きます。
- *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 。
- *
- *  削除済みは見つからない扱いです。キーは残っていても返しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int hashtable_lookup(const cplat_hashtable *ht, const void *key, size_t key_length, size_t *rec_out)
 {
     uint64_t cur;

@@ -27,9 +27,19 @@
 #include <stddef.h>
 
 static bool is_valid_argument_kind(const cplat_string_catalog_argument_kind kind);
+
+/**
+ *  @brief          言語別リソースから、指定した言語の要素を選びます。
+ *  @param[in]      localized 言語をインデックスとするリソースの配列。NULL を渡してはなりません。
+ *  @param[in]      language  出力する言語。範囲内の値を渡してください。
+ *  @return         使用するリソースです。ニュートラル言語の要素も未設定の場合は NULL を返します。
+ *
+ *  指定した言語のリソースが未設定の場合は、ニュートラル言語の要素を代替として使用します。\n
+ *  翻訳が完了していない言語であっても、文字列を出力できます。
+ */
 static const char *select_localized(const char *const *localized, const cplat_string_catalog_language language);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_string_catalog_prepare_format(const cplat_string_catalog *const catalog, const int string_key,
                                                  va_list args, const cplat_string_catalog_entry **entry_out,
@@ -75,7 +85,7 @@ int cplat_internal_string_catalog_prepare_format(const cplat_string_catalog *con
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_vformat(const cplat_string_catalog *const catalog, char *dest, const size_t dest_size,
                                  const int string_key, va_list args)
@@ -101,7 +111,7 @@ int cplat_string_catalog_vformat(const cplat_string_catalog *const catalog, char
     return cplat_internal_string_catalog_render_text(dest, dest_size, text, values, entry->argument_count);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_format(const cplat_string_catalog *const catalog, char *dest, const size_t dest_size,
                                 const int string_key, ...)
@@ -116,7 +126,7 @@ int cplat_string_catalog_format(const cplat_string_catalog *const catalog, char 
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_verify(const cplat_string_catalog *const catalog, int *string_key_out,
                                 cplat_string_catalog_language *language_out)
@@ -223,7 +233,7 @@ int cplat_string_catalog_verify(const cplat_string_catalog *const catalog, int *
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_get_category(const cplat_string_catalog *const catalog, const int string_key)
 {
@@ -238,7 +248,7 @@ int cplat_string_catalog_get_category(const cplat_string_catalog *const catalog,
     return entry->category;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_string_catalog_get_id(const cplat_string_catalog *const catalog, const int string_key)
 {
@@ -253,7 +263,7 @@ const char *cplat_string_catalog_get_id(const cplat_string_catalog *const catalo
     return entry->id;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_string_catalog_get_note(const cplat_string_catalog *const catalog, const int string_key)
 {
@@ -275,15 +285,8 @@ static bool is_valid_argument_kind(const cplat_string_catalog_argument_kind kind
            (kind <= CPLAT_STRING_CATALOG_ARGUMENT_KIND_ERROR_CODE);
 }
 
-/**
- *  @brief          言語別リソースから、指定した言語の要素を選びます。
- *  @param[in]      localized 言語をインデックスとするリソースの配列。NULL を渡してはなりません。
- *  @param[in]      language  出力する言語。範囲内の値を渡してください。
- *  @return         使用するリソースです。ニュートラル言語の要素も未設定の場合は NULL を返します。
- *
- *  指定した言語のリソースが未設定の場合は、ニュートラル言語の要素を代替として使用します。\n
- *  翻訳が完了していない言語であっても、文字列を出力できます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *select_localized(const char *const *localized, const cplat_string_catalog_language language)
 {
     const char *text = localized[(unsigned int)language];

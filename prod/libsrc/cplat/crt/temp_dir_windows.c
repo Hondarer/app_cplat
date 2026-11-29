@@ -34,7 +34,7 @@ static cplat_once_flag s_resolve_once = {CPLAT_ATOMIC_INIT(0)};
 static cplat_internal_temp_path_w_fn s_resolved_fn = NULL;
 static cplat_internal_temp_path_w_fn s_test_resolver = NULL;
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_temp_dir_set_resolver_for_test(cplat_internal_temp_path_w_fn resolver)
 {
@@ -42,6 +42,8 @@ void cplat_internal_temp_dir_set_resolver_for_test(cplat_internal_temp_path_w_fn
     s_resolved_fn = NULL;
     cplat_atomic_store_i32(&s_resolve_once.state, 0, CPLAT_MEMORY_ORDER_RELAXED);
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_error *detail_out)
 {

@@ -5,7 +5,12 @@ extern "C"
 #include "bench_case.h"
 }
 
-// 読み取り終了処理だけを検証するため、書き込み用の依存関数を fake として定義する。
+/* Doxygen コメントは、宣言に記載 */
+
+/**
+ *  @details
+ *  読み取り終了処理だけを検証するため、書き込み用の依存関数を fake として定義する。
+ */
 extern "C" void bench_fill_record(size_t, bench_record *)
 {
     ADD_FAILURE() << "unexpected record write";

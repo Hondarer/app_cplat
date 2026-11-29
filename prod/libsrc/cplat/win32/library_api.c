@@ -22,7 +22,7 @@
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/win32/wchar_conv_internal.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 HMODULE LoadLibraryU(const char *lpLibFileName)
 {

@@ -23,7 +23,7 @@
     #include <cplat/base/result.h>
     #include <cplat/crypto/random.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_random_bytes(void *dest, const size_t dest_size)
 {

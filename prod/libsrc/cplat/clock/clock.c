@@ -48,7 +48,7 @@ static int clock_format_iso8601_utc_from_tm(char *buf, const size_t buf_size, co
 static int clock_format_iso8601_local_from_tm(char *buf, const size_t buf_size, const struct tm *local_tm,
                                               const int64_t tv_nsec, const int offset_minutes);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_clock_get_monotonic_ms(uint64_t *milliseconds_out)
 {
@@ -71,7 +71,7 @@ int cplat_clock_get_monotonic_ms(uint64_t *milliseconds_out)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_clock_get_monotonic(cplat_timespec *timestamp_out)
 {
@@ -123,7 +123,7 @@ int cplat_clock_get_monotonic(cplat_timespec *timestamp_out)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_clock_get_realtime(cplat_timespec *timestamp_out)
 {
@@ -150,7 +150,7 @@ int cplat_clock_get_realtime(cplat_timespec *timestamp_out)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_clock_get_realtime_utc(struct tm *utc_tm_out, int32_t *nanoseconds_out)
 {
@@ -187,7 +187,7 @@ int cplat_clock_get_realtime_utc(struct tm *utc_tm_out, int32_t *nanoseconds_out
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_clock_format_realtime_iso8601_local(char *buf, const size_t buf_size, const cplat_timespec *timestamp)
 {
@@ -218,7 +218,7 @@ int cplat_clock_format_realtime_iso8601_local(char *buf, const size_t buf_size, 
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_clock_format_realtime_iso8601_utc(char *buf, const size_t buf_size, const cplat_timespec *timestamp)
 {
@@ -240,7 +240,7 @@ int cplat_clock_format_realtime_iso8601_utc(char *buf, const size_t buf_size, co
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_clock_get_realtime_deadline_ms(const uint64_t timeout_ms, struct timespec *deadline_out)
 {

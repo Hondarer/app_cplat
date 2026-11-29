@@ -83,18 +83,83 @@ typedef struct render_buffer
     unsigned char pad[7]; /**< 明示的アラインメントです。0 を指定します。 */
 } render_buffer;
 
+/**
+ *  @brief          符号なし整数を 10 進数へ変換します。
+ *  @param[out]     out   書き込み先。@ref DECIMAL_DIGITS_MAX バイト以上の空きが必要です。
+ *  @param[in]      value 変換する値。
+ *  @return         書き込んだバイト数を返します。NUL 終端しません。
+ *
+ *  `snprintf` を使用しないのは、1 引数あたりの変換コストが数倍になるためです。\n
+ *  書き込み先の容量は呼び出し側が確保するため、本関数では確認しません。
+ */
 static size_t decimal_from_uint64(char *const out, uint64_t value);
+
+/**
+ *  @brief          符号付き整数を 10 進数へ変換します。
+ *  @param[out]     out   書き込み先。@ref DECIMAL_DIGITS_MAX に 1 を加えたバイト数以上の空きが必要です。
+ *  @param[in]      value 変換する値。
+ *  @return         書き込んだバイト数を返します。NUL 終端しません。
+ */
 static size_t decimal_from_int64(char *const out, const int64_t value);
+
+/**
+ *  @brief          符号なし整数を、桁数を固定した 16 進数へ変換します。
+ *  @param[out]     out    書き込み先。@p digits に 2 を加えたバイト数以上の空きが必要です。
+ *  @param[in]      value  変換する値。
+ *  @param[in]      digits 出力する桁数。16 以下を指定してください。
+ *  @return         書き込んだバイト数を返します。`0x` の 2 [byte] を含みます。NUL 終端しません。
+ *
+ *  英小文字で出力します。@p digits に収まらない上位の桁は出力しません。
+ */
 static size_t hex_from_uint64(char *const out, const uint64_t value, const size_t digits);
+
+/**
+ *  @brief          指定した長さの文字列を書き込み先へ追加します。
+ *  @param[in,out]  buffer 書き込み先と経過。NULL を渡してはなりません。
+ *  @param[in]      text   追加する文字列。NULL を渡してはなりません。
+ *  @param[in]      length @p text から追加するバイト数。
+ *
+ *  容量が不足する場合は入るところまで書き込み、切り詰めを記録します。\n
+ *  書き込みを行った場合は常に NUL 終端します。
+ */
 static void render_buffer_append(render_buffer *buffer, const char *text, const size_t length);
+
+/**
+ *  @brief          NUL 終端の文字列を書き込み先へ追加します。
+ *  @param[in,out]  buffer 書き込み先と経過。NULL を渡してはなりません。
+ *  @param[in]      text   追加する文字列。NULL を渡してはなりません。
+ */
 static void render_buffer_append_string(render_buffer *buffer, const char *text);
+
+/**
+ *  @brief          引数 1 個の文字列表現を書き込み先へ追加します。
+ *  @param[in,out]  buffer 書き込み先と経過。NULL を渡してはなりません。
+ *  @param[in]      value  追加する値。NULL を渡してはなりません。
+ *  @return         成功時は @ref CPLAT_OK を返します。
+ *  @return         引数種別が未知の場合、または引数を割り当てないインデックスを指す場合は
+ *                  @ref CPLAT_ERR_MALFORMED_DEFINITION を返します。
+ */
 static int render_buffer_append_argument(render_buffer *buffer,
                                          const cplat_internal_string_catalog_argument_value *value);
+
+/**
+ *  @brief          書式を走査し、位置指定を展開します。
+ *  @param[in,out]  buffer      書き込み先と経過。NULL を渡してはなりません。
+ *  @param[in]      text        走査する書式。NULL を渡してはなりません。
+ *  @param[in]      values      展開に使用する値の配列。NULL のときは構文確認だけを行います。
+ *  @param[in]      arguments   引数の定義配列。NULL 以外のときは、引数を割り当てないインデックスを
+ *                              参照していないことも確認します。
+ *  @param[in]      value_count 位置指定が指してよい引数の個数。
+ *  @return         成功時は @ref CPLAT_OK を返します。
+ *  @return         構文が不正な場合、位置指定が @p value_count 以上のインデックスを指す場合、
+ *                  または引数を割り当てないインデックスを指す場合は
+ *                  @ref CPLAT_ERR_MALFORMED_DEFINITION を返します。
+ */
 static int render_scan_text(render_buffer *buffer, const char *text,
                             const cplat_internal_string_catalog_argument_value *values,
                             const cplat_string_catalog_argument *arguments, const int value_count);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_string_catalog_render_text(char *dest, const size_t dest_size, const char *text,
                                               const cplat_internal_string_catalog_argument_value *values,
@@ -121,7 +186,7 @@ int cplat_internal_string_catalog_render_text(char *dest, const size_t dest_size
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_validate_text(const char *text, const cplat_string_catalog_argument *arguments,
                                  const int value_count)
@@ -131,15 +196,8 @@ int string_catalog_validate_text(const char *text, const cplat_string_catalog_ar
     return render_scan_text(&buffer, text, NULL, arguments, value_count);
 }
 
-/**
- *  @brief          符号なし整数を 10 進数へ変換します。
- *  @param[out]     out   書き込み先。@ref DECIMAL_DIGITS_MAX バイト以上の空きが必要です。
- *  @param[in]      value 変換する値。
- *  @return         書き込んだバイト数を返します。NUL 終端しません。
- *
- *  `snprintf` を使用しないのは、1 引数あたりの変換コストが数倍になるためです。\n
- *  書き込み先の容量は呼び出し側が確保するため、本関数では確認しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t decimal_from_uint64(char *const out, uint64_t value)
 {
     char digits[DECIMAL_DIGITS_MAX];
@@ -162,12 +220,8 @@ static size_t decimal_from_uint64(char *const out, uint64_t value)
     return count;
 }
 
-/**
- *  @brief          符号付き整数を 10 進数へ変換します。
- *  @param[out]     out   書き込み先。@ref DECIMAL_DIGITS_MAX に 1 を加えたバイト数以上の空きが必要です。
- *  @param[in]      value 変換する値。
- *  @return         書き込んだバイト数を返します。NUL 終端しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t decimal_from_int64(char *const out, const int64_t value)
 {
     if (value < 0)
@@ -181,15 +235,8 @@ static size_t decimal_from_int64(char *const out, const int64_t value)
     return decimal_from_uint64(out, (uint64_t)value);
 }
 
-/**
- *  @brief          符号なし整数を、桁数を固定した 16 進数へ変換します。
- *  @param[out]     out    書き込み先。@p digits に 2 を加えたバイト数以上の空きが必要です。
- *  @param[in]      value  変換する値。
- *  @param[in]      digits 出力する桁数。16 以下を指定してください。
- *  @return         書き込んだバイト数を返します。`0x` の 2 [byte] を含みます。NUL 終端しません。
- *
- *  英小文字で出力します。@p digits に収まらない上位の桁は出力しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t hex_from_uint64(char *const out, const uint64_t value, const size_t digits)
 {
     static const char table[] = "0123456789abcdef";
@@ -207,15 +254,8 @@ static size_t hex_from_uint64(char *const out, const uint64_t value, const size_
     return HEX_PREFIX_LEN + digits;
 }
 
-/**
- *  @brief          指定した長さの文字列を書き込み先へ追加します。
- *  @param[in,out]  buffer 書き込み先と経過。NULL を渡してはなりません。
- *  @param[in]      text   追加する文字列。NULL を渡してはなりません。
- *  @param[in]      length @p text から追加するバイト数。
- *
- *  容量が不足する場合は入るところまで書き込み、切り詰めを記録します。\n
- *  書き込みを行った場合は常に NUL 終端します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void render_buffer_append(render_buffer *buffer, const char *text, const size_t length)
 {
     size_t capacity;
@@ -241,24 +281,15 @@ static void render_buffer_append(render_buffer *buffer, const char *text, const 
     buffer->dest[buffer->length] = '\0';
 }
 
-/**
- *  @brief          NUL 終端の文字列を書き込み先へ追加します。
- *  @param[in,out]  buffer 書き込み先と経過。NULL を渡してはなりません。
- *  @param[in]      text   追加する文字列。NULL を渡してはなりません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void render_buffer_append_string(render_buffer *buffer, const char *text)
 {
     render_buffer_append(buffer, text, strlen(text));
 }
 
-/**
- *  @brief          引数 1 個の文字列表現を書き込み先へ追加します。
- *  @param[in,out]  buffer 書き込み先と経過。NULL を渡してはなりません。
- *  @param[in]      value  追加する値。NULL を渡してはなりません。
- *  @return         成功時は @ref CPLAT_OK を返します。
- *  @return         引数種別が未知の場合、または引数を割り当てないインデックスを指す場合は
- *                  @ref CPLAT_ERR_MALFORMED_DEFINITION を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int render_buffer_append_argument(render_buffer *buffer,
                                          const cplat_internal_string_catalog_argument_value *value)
 {
@@ -404,19 +435,8 @@ static int render_buffer_append_argument(render_buffer *buffer,
     return CPLAT_OK;
 }
 
-/**
- *  @brief          書式を走査し、位置指定を展開します。
- *  @param[in,out]  buffer      書き込み先と経過。NULL を渡してはなりません。
- *  @param[in]      text        走査する書式。NULL を渡してはなりません。
- *  @param[in]      values      展開に使用する値の配列。NULL のときは構文確認だけを行います。
- *  @param[in]      arguments   引数の定義配列。NULL 以外のときは、引数を割り当てないインデックスを
- *                              参照していないことも確認します。
- *  @param[in]      value_count 位置指定が指してよい引数の個数。
- *  @return         成功時は @ref CPLAT_OK を返します。
- *  @return         構文が不正な場合、位置指定が @p value_count 以上のインデックスを指す場合、
- *                  または引数を割り当てないインデックスを指す場合は
- *                  @ref CPLAT_ERR_MALFORMED_DEFINITION を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int render_scan_text(render_buffer *buffer, const char *text,
                             const cplat_internal_string_catalog_argument_value *values,
                             const cplat_string_catalog_argument *arguments, const int value_count)

@@ -52,6 +52,8 @@ namespace cplat
 namespace regex_detail
 {
 
+/* Doxygen コメントは、宣言に記載 */
+
 bool cplat_internal_regex_utf8_decode(const char *text, std::size_t text_len, std::wstring &units_out,
                                       std::vector<std::size_t> &offsets_out)
 {
@@ -62,6 +64,8 @@ bool cplat_internal_regex_utf8_decode(const char *text, std::size_t text_len, st
     }
     return cplat_internal_regex_utf8_decode_real(text, text_len, units_out, offsets_out);
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 bool cplat_internal_regex_utf8_encode(const std::wstring &units, std::string &text_out)
 {

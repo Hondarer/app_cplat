@@ -187,60 +187,336 @@ static const char s_hex_chars[] = "0123456789ABCDEF";
 static void init_registry_lock(void);
 static void register_trace_shutdown_callback(void);
 static void trace_shutdown_callback(const cplat_shutdown_event *event, void *context);
+
+/**
+ *  @brief          レジストリの排他ロックを取得します。
+ *  @return         成功時は 0、ロックを初期化できない場合は -1 を返します。
+ */
 static int registry_lock(void);
+
+/**
+ *  @brief          レジストリの排他ロックを解放します。
+ */
 static void registry_unlock(void);
+
+/**
+ *  @brief          レジストリを拡張する (ロック保持中) です。
+ *  @return         成功時 0、メモリ確保失敗時 -1。
+ */
 static int registry_expand_locked(void);
 #if defined(PLATFORM_WINDOWS)
 static int windows_backend_acquire_locked(void);
 static void windows_backend_release_locked(void);
 #endif /* PLATFORM_WINDOWS */
+
+/**
+ *  @brief          ハンドルをレジストリに登録します。
+ *  @param[in]      handle  登録するトレース プロバイダー ハンドル。
+ *  @return         成功時 0、シャットダウン中またはメモリ不足時 -1。
+ */
 static int registry_register_handle(cplat_tracer *handle);
+
+/**
+ *  @brief          ハンドルをレジストリから削除します。
+ *  @param[in]      handle  削除するトレース プロバイダー ハンドル。
+ *  @return         削除できた場合は 0、ロックを取得できない場合、または未登録の場合は -1 を返します。
+ */
 static int registry_unregister_handle(cplat_tracer *handle);
+
+/**
+ *  @brief          ハンドルがアクティブか判定します。
+ *  @param[in]      handle  判定対象のトレース プロバイダー ハンドル。
+ *  @return         アクティブの場合 1、それ以外 0。
+ */
 static int handle_is_active(const cplat_tracer *handle);
+
+/**
+ *  @brief          解放処理を開始します。
+ *  @param[in]      handle  解放対象のトレース プロバイダー ハンドル。
+ *  @return         成功時 0、ハンドルが NULL またはアクティブでない場合 -1。
+ */
 static int begin_dispose(cplat_tracer *handle);
 #if defined(PLATFORM_LINUX)
+
+/**
+ *  @brief          トレース レベルを syslog レベルに変換します。
+ *  @param[in]      lv  変換元のトレース レベル。
+ *  @return         対応する syslog レベル値。
+ */
 static int to_syslog_level(const cplat_trace_level lv);
 #elif defined(PLATFORM_WINDOWS)
+
+/**
+ *  @brief          トレース レベルを ETW レベルに変換します。
+ *  @param[in]      lv  変換元のトレース レベル。
+ *  @return         対応する ETW レベル値。
+ */
 static int to_etw_level(const cplat_trace_level lv);
+
+/**
+ *  @brief          トレース レベルを EventLog のレベルへ変換します。
+ *  @param[in]      lv  変換元のトレース レベル。
+ *  @return         対応する EventLog のレベル値 (0 から 5)。定義されていない値はそのまま返します。
+ */
 static int to_eventlog_level(const cplat_trace_level lv);
 #endif /* PLATFORM_ */
+
+/**
+ *  @brief          プロセスの実行ファイル パスからベース名を取得します。
+ *  @param[in,out]  buf       パス文字列を格納するバッファー。
+ *  @param[in]      buf_size  バッファーのバイト数。
+ *  @return         ベース名へのポインター。失敗時は FALLBACK_NAME。
+ *
+ *  cplat_process_get_executable_path() で取得したパスは UTF-8 で
+ *  セパレーターが '/' に統一されるため、プラットフォーム非依存で処理できます。
+ */
 static const char *get_process_basename(char *buf, const size_t buf_size);
+
+/**
+ *  @brief          設定の排他ロック (書き込みロック) を取得します。
+ *  @param[in]      handle  ロック対象のトレース プロバイダー ハンドル。
+ */
 static void config_lock_exclusive(cplat_tracer *handle);
+
+/**
+ *  @brief          設定の排他ロック (書き込みロック) を解放します。
+ *  @param[in]      handle  ロック解放対象のトレース プロバイダー ハンドル。
+ */
 static void config_unlock_exclusive(cplat_tracer *handle);
+
+/**
+ *  @brief          タイムアウト付きで設定の共有ロック (読み取りロック) を取得します。
+ *  @param[in]      handle  ロック対象のトレース プロバイダー ハンドル。
+ *  @return         成功時 0、タイムアウト時 -1。
+ */
 static int config_lock_shared_timed(cplat_tracer *handle);
+
+/**
+ *  @brief          設定の共有ロック (読み取りロック) を解放します。
+ *  @param[in]      handle  ロック解放対象のトレース プロバイダー ハンドル。
+ */
 static void config_unlock_shared(cplat_tracer *handle);
+
+/**
+ *  @brief          アクティブ検証と設定の共有ロック取得をまとめて行います。
+ *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
+ *  @return         成功時 0、失敗時 -1。
+ *
+ *  ロック取得前後の 2 回、ハンドルがアクティブであることを検証します
+ *  (ロック待機中に dispose が進行した場合を検出するため)。\n
+ *  成功時は共有ロックを保持したまま戻るため、呼び出し元は
+ *  config_unlock_shared() で解放すること。失敗時はロックを保持しません。
+ */
 static int tracer_enter_shared(cplat_tracer *handle);
+
+/**
+ *  @brief          started 状態を要求する共有ロック取得を行います。
+ *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
+ *  @return         成功時 0、失敗時 (非アクティブまたは stopped) -1。
+ *
+ *  tracer_enter_shared() の検証に加えて running であることを要求します。
+ *  成功時は共有ロックを保持したまま戻ります。失敗時はロックを保持しません。
+ */
 static int tracer_enter_shared_running(cplat_tracer *handle);
+
+/**
+ *  @brief          アクティブ検証と設定の排他ロック取得をまとめて行います。
+ *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
+ *  @return         成功時 0、失敗時 -1。
+ *
+ *  ロック取得前後の 2 回、ハンドルがアクティブであることを検証します
+ *  (ロック待機中に dispose が進行した場合を検出するため)。\n
+ *  成功時は排他ロックを保持したまま戻るため、呼び出し元は
+ *  config_unlock_exclusive() で解放すること。失敗時はロックを保持しません。
+ */
 static int tracer_enter_exclusive(cplat_tracer *handle);
+
+/**
+ *  @brief          stopped 状態を要求する排他ロック取得を行います。
+ *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
+ *  @return         成功時 0、失敗時 (非アクティブまたは started) -1。
+ *
+ *  tracer_enter_exclusive() の検証に加えて stopped であることを要求します
+ *  (started 中の変更を許可しない設定 API 向け)。\n
+ *  成功時は排他ロックを保持したまま戻ります。失敗時はロックを保持しません。
+ */
 static int tracer_enter_exclusive_stopped(cplat_tracer *handle);
+
+/**
+ *  @brief          識別子を付加した有効名の文字列を構築します。
+ *  @param[in]      name        サービス名 (NULL の場合はプロセス ベース名を使用)。
+ *  @param[in]      identifier  識別子 (0 の場合はサフィックスなし)。
+ *  @return         ヒープ確保された有効名文字列。呼び出し元が free すること。
+ *                  失敗時は NULL。
+ */
 static char *build_effective_name(const char *name, const int64_t identifier);
 #if defined(PLATFORM_WINDOWS)
+
+/**
+ *  @brief          EventLog に渡す元のインスタンス名を構築します。
+ *  @param[in]      name  インスタンス名。NULL の場合はプロセス ベース名を使用。
+ *  @return         ヒープ確保されたインスタンス名。呼び出し元が free すること。
+ */
 static char *build_eventlog_instance_name(const char *name);
 #endif /* PLATFORM_WINDOWS */
+
+/**
+ *  @brief          ハンドルが保持する有効名を取得します。
+ *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
+ *  @return         有効名文字列へのポインター。
+ */
 static const char *tracer_effective_name(const cplat_tracer *handle);
 #if defined(PLATFORM_WINDOWS)
+
+/**
+ *  @brief          名前の末尾にある ".exe" を除去する (インプレース) です。
+ *  @param[in,out]  name  対象の名前文字列。
+ *
+ *  Windows ではプロセス名 (実行ファイルのベース名) が ".exe" で終わるため、
+ *  トレース ファイル名からは除去する。大文字小文字は区別しません。
+ */
 static void strip_exe_suffix(char *name);
 #endif /* PLATFORM_WINDOWS */
+
+/**
+ *  @brief          トレース ファイル名 (ファイル識別込み) を解決します。
+ *  @param[in]      handle          対象のトレース プロバイダー ハンドル。
+ *  @param[out]     file_name_out   解決した名前を格納するバッファー。
+ *  @param[in]      file_name_size  バッファーのバイト数。
+ *  @return         成功時 0、失敗時 (バッファー不足) -1。
+ *
+ *  ファイル名が未設定 (NULL) の場合はプロセス名 (実行ファイルのベース名) を使用します。
+ *  Windows ではプロセス名末尾の ".exe" を除去する (明示設定された名前には適用しない)。\n
+ *  ファイル識別が 0 以外の場合は "_{ファイル識別}" を付加します。
+ */
 static int resolve_file_name(const cplat_tracer *handle, char *file_name_out, const size_t file_name_size);
+
+/**
+ *  @brief          ファイル トレースの既定パスを構築します。
+ *  @param[in]      handle     対象のトレース プロバイダー ハンドル。
+ *  @param[out]     path_out   構築したパスを格納するバッファー。
+ *  @param[in]      path_size  バッファーのバイト数。
+ *  @return         成功時 0、失敗時 -1。
+ *
+ *  実行ファイルのディレクトリ配下の log/{ファイル名}.log を構築する
+ *  (ファイル名は resolve_file_name で解決する)。\n
+ *  実行ファイル パスの取得に失敗した場合はカレント ディレクトリ相対の
+ *  log/{ファイル名}.log にフォールバックします。
+ */
 static int build_default_file_path(const cplat_tracer *handle, char *path_out, const size_t path_size);
+
+/**
+ *  @brief          指定パラメーターでファイル トレース sink を開いて返します。
+ *  @param[in]      handle       既定パス解決に用いるハンドル (file_name 等を参照)。
+ *  @param[in]      path         出力ファイル パス。NULL の場合は既定パスを解決します。
+ *  @param[in]      max_bytes    1 ファイルあたりの最大バイト数。
+ *  @param[in]      generations  保持する旧世代数。
+ *  @param[in]      flags        動作フラグ。
+ *  @return         生成した sink。失敗時 NULL。
+ *
+ *  呼び出し側で config の排他ロックを保持していることを前提とします。
+ *  cplat_tracer_start と cplat_tracer_set_file_level の双方から使用します。
+ */
 static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, const char *path, const size_t max_bytes,
                                                   const int generations, const int flags);
+
+/**
+ *  @brief          クリーンアップのためハンドルのトレース出力を停止します。
+ *  @param[in]      handle  停止対象のトレース プロバイダー ハンドル。
+ *  @return         常に 0。
+ *
+ *  ファイル トレースが開いていた場合はトレース ファイルを閉じます。
+ *  ファイル トレースの設定は保持され、次回の start で改めてファイルを開きます。
+ */
 static int stop_handle_for_cleanup(cplat_tracer *handle);
+
+/**
+ *  @brief          通常のハンドル解放処理を行います。
+ *  @param[in]      handle  解放対象のトレース プロバイダー ハンドル。
+ */
 static void trace_handle_release_normal(cplat_tracer *handle);
+
+/**
+ *  @brief          アンロード時のハンドル解放処理を行います。
+ *  @param[in]      handle  解放対象のトレース プロバイダー ハンドル。
+ */
 static void trace_handle_release_on_shutdown(cplat_tracer *handle);
+
+/**
+ *  @brief          UTF-8 文字境界を考慮して文字列を切り詰める位置を返します。
+ *  @param[in]      s    切り詰め対象の UTF-8 文字列。
+ *  @param[in]      pos  切り詰め開始位置 [byte]。
+ *  @return         文字境界に合わせた切り詰め位置。
+ */
 static size_t utf8_safe_truncate(const char *s, const size_t pos);
 static int has_output_target(const cplat_tracer *handle, const cplat_trace_level level);
+
+/**
+ *  @brief          OS ネイティブのバックエンドにメッセージを書き込みます。
+ *  @param[in]      handle      書き込み先のトレース プロバイダー ハンドル。
+ *  @param[in]      level       トレース レベル。
+ *  @param[in]      timestamp   書き込みに使用する実時刻。NULL の場合は内部で現在時刻を取得。
+ *  @param[in]      msg         書き込むメッセージ文字列。
+ *  @return         成功時 0、失敗時 -1。
+ *
+ *  Linux では os_level で syslog をゲートします。\n
+ *  Windows では ETW を etw_level で、EventLog を os_level で独立してゲートします。
+ *  各レベル判定を内部で行うため、本関数は常に呼び出せます。
+ */
 static int write_os_backends(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                              const char *msg);
+
+/**
+ *  @brief          メッセージを出力すべきか判定します。
+ *  @param[in]      msg_level   出力するメッセージのトレース レベル。
+ *  @param[in]      threshold   出力閾値となるトレース レベル。
+ *  @return         出力すべき場合 1、出力不要の場合 0。
+ */
 static int should_output(const cplat_trace_level msg_level, const cplat_trace_level threshold);
+
+/**
+ *  @brief          スレッショルド レベルとして指定できる値かどうかを判定します。
+ *  @param[in]      level 判定するトレース レベル。
+ *  @return         指定できる場合は 0 以外、指定できない場合は 0 を返します。
+ *
+ *  強制出力のレベルは、どの通常のスレッショルド レベルよりも小さい値です。\n
+ *  スレッショルド レベルとして指定すると、強制出力の要求だけが通る状態になるため受け付けません。
+ */
 static int is_valid_threshold(const cplat_trace_level level);
+
+/**
+ *  @brief          タイムスタンプとトレース レベルを付加して stderr にエントリを書き込みます。
+ *  @param[in]      level  トレース レベル。
+ *  @param[in]      timestamp_text  事前整形済みタイムスタンプ文字列。
+ *  @param[in]      msg    書き込むメッセージ文字列。
+ */
 static void write_stderr_entry(const cplat_trace_level level, const char *timestamp_text, const char *msg);
+
+/**
+ *  @brief          OS プロバイダ・ファイル・stderr の各出力先にメッセージを書き込みます。
+ *  @param[in]      handle  書き込み先のトレース プロバイダー ハンドル。
+ *  @param[in]      level   トレース レベル。
+ *  @param[in]      timestamp  書き込みに使用する実時刻。NULL の場合は内部で現在時刻を取得。
+ *  @param[in]      msg        書き込むメッセージ文字列。
+ *  @return         全出力先で成功時 0、いずれかで失敗時 -1。
+ */
 static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                       const char *msg);
+
+/**
+ *  @brief          16 進ダンプ メッセージを構築して出力先に書き込む内部実装です。
+ *  @param[in]      handle      書き込み先のトレース プロバイダー ハンドル。
+ *  @param[in]      level       トレース レベル。
+ *  @param[in]      timestamp   書き込みに使用する実時刻。NULL の場合は内部で現在時刻を取得。
+ *  @param[in]      data        ダンプ対象のバイト列。
+ *  @param[in]      size        バイト列のサイズ。
+ *  @param[in]      label       メッセージに付加するラベル (NULL 可)。
+ *  @return         成功時 0、失敗時 -1。
+ */
 static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                           const void *data, const size_t size, const char *label);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_trace_registry_count(void)
 {
@@ -257,7 +533,7 @@ size_t cplat_internal_trace_registry_count(void)
     return count;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_trace_registry_capacity(void)
 {
@@ -274,7 +550,7 @@ size_t cplat_internal_trace_registry_capacity(void)
     return capacity;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrency_mode)
 {
@@ -434,7 +710,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
     return handle;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_start(cplat_tracer *handle)
 {
@@ -471,7 +747,7 @@ int cplat_tracer_start(cplat_tracer *handle)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_stop(cplat_tracer *handle)
 {
@@ -483,7 +759,7 @@ int cplat_tracer_stop(cplat_tracer *handle)
     return stop_handle_for_cleanup(handle);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_tracer_state cplat_tracer_get_state(cplat_tracer *handle)
 {
@@ -508,7 +784,7 @@ cplat_tracer_state cplat_tracer_get_state(cplat_tracer *handle)
     return state;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                           const char *message)
@@ -553,7 +829,7 @@ int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, c
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_vwritef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                             const char *format, va_list args)
@@ -591,7 +867,7 @@ int cplat_tracer_vwritef_at(cplat_tracer *handle, const cplat_trace_level level,
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_writef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                            const char *format, ...)
@@ -606,7 +882,7 @@ int cplat_tracer_writef_at(cplat_tracer *handle, const cplat_trace_level level, 
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_tracer_hex_sep(const char *message)
 {
@@ -618,7 +894,7 @@ const char *cplat_tracer_hex_sep(const char *message)
     return "";
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_tracer_hex_msg(const char *message)
 {
@@ -630,7 +906,7 @@ const char *cplat_tracer_hex_msg(const char *message)
     return "";
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_write_with_source(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                                    const char *file, const int line, const char *message)
@@ -643,7 +919,7 @@ int cplat_tracer_write_with_source(cplat_tracer *handle, const cplat_trace_level
     return cplat_tracer_writef_at(handle, level, timestamp, "[%s:%d]", file, line);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_write_hex_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                               const void *data, const size_t size, const char *message)
@@ -673,7 +949,7 @@ int cplat_tracer_write_hex_at(cplat_tracer *handle, const cplat_trace_level leve
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                                 const void *data, const size_t size, const char *format, va_list args)
@@ -719,7 +995,7 @@ int cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, const cplat_trace_level le
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_write_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                                const void *data, const size_t size, const char *format, ...)
@@ -734,7 +1010,7 @@ int cplat_tracer_write_hexf_at(cplat_tracer *handle, const cplat_trace_level lev
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_set_name(cplat_tracer *handle, const char *name, const int64_t identifier)
 {
@@ -796,7 +1072,7 @@ int cplat_tracer_set_name(cplat_tracer *handle, const char *name, const int64_t 
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_get_name(cplat_tracer *handle, char *name_out, const size_t name_size)
 {
@@ -823,7 +1099,7 @@ int cplat_tracer_get_name(cplat_tracer *handle, char *name_out, const size_t nam
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int64_t cplat_tracer_get_identifier(cplat_tracer *handle)
 {
@@ -840,7 +1116,7 @@ int64_t cplat_tracer_get_identifier(cplat_tracer *handle)
     return identifier;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_set_file_name(cplat_tracer *handle, const char *name, const int64_t identifier)
 {
@@ -880,7 +1156,7 @@ int cplat_tracer_set_file_name(cplat_tracer *handle, const char *name, const int
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_get_file_name(cplat_tracer *handle, char *file_name_out, const size_t file_name_size)
 {
@@ -902,7 +1178,7 @@ int cplat_tracer_get_file_name(cplat_tracer *handle, char *file_name_out, const 
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int64_t cplat_tracer_get_file_identifier(cplat_tracer *handle)
 {
@@ -919,7 +1195,7 @@ int64_t cplat_tracer_get_file_identifier(cplat_tracer *handle)
     return identifier;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_trace_level cplat_tracer_get_os_level(cplat_tracer *handle)
 {
@@ -936,7 +1212,7 @@ cplat_trace_level cplat_tracer_get_os_level(cplat_tracer *handle)
     return lv;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_set_os_level(cplat_tracer *handle, const cplat_trace_level level)
 {
@@ -956,7 +1232,7 @@ int cplat_tracer_set_os_level(cplat_tracer *handle, const cplat_trace_level leve
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_trace_level cplat_tracer_get_etw_level(cplat_tracer *handle)
 {
@@ -978,7 +1254,7 @@ cplat_trace_level cplat_tracer_get_etw_level(cplat_tracer *handle)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_set_etw_level(cplat_tracer *handle, const cplat_trace_level level)
 {
@@ -1005,7 +1281,7 @@ int cplat_tracer_set_etw_level(cplat_tracer *handle, const cplat_trace_level lev
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_trace_level cplat_tracer_get_file_level(cplat_tracer *handle)
 {
@@ -1022,7 +1298,7 @@ cplat_trace_level cplat_tracer_get_file_level(cplat_tracer *handle)
     return lv;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cplat_trace_level level,
                                 const size_t max_bytes, const int generations, const int flags)
@@ -1141,7 +1417,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_trace_level cplat_tracer_get_stderr_level(cplat_tracer *handle)
 {
@@ -1158,7 +1434,7 @@ cplat_trace_level cplat_tracer_get_stderr_level(cplat_tracer *handle)
     return lv;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_set_stderr_level(cplat_tracer *handle, const cplat_trace_level level)
 {
@@ -1178,7 +1454,7 @@ int cplat_tracer_set_stderr_level(cplat_tracer *handle, const cplat_trace_level 
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_tracer_dispose(cplat_tracer **handle)
 {
@@ -1212,7 +1488,7 @@ void cplat_tracer_dispose(cplat_tracer **handle)
     *handle = NULL;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_trace_registry_dispose_all_on_shutdown(const cplat_shutdown_event *event)
 {
@@ -1287,7 +1563,7 @@ void cplat_internal_trace_registry_dispose_all_on_shutdown(const cplat_shutdown_
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_tracer_hook_entry *cplat_tracer_set_hook(cplat_tracer *handle, cplat_tracer_hook_fn fn, void *context)
 {
@@ -1320,7 +1596,7 @@ cplat_tracer_hook_entry *cplat_tracer_set_hook(cplat_tracer *handle, cplat_trace
     return entry;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_tracer_remove_hook(cplat_tracer *handle, cplat_tracer_hook_entry *hook_entry)
 {
@@ -1350,7 +1626,7 @@ void cplat_tracer_remove_hook(cplat_tracer *handle, cplat_tracer_hook_entry *hoo
     config_unlock_exclusive(handle);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle, const cplat_trace_level level,
                                  const cplat_timespec *timestamp, const char *message)
@@ -1363,7 +1639,7 @@ void cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cplat_tracer *ha
     prev->fn(prev->next, handle, level, timestamp, message, prev->context);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_write_hex_with_source(cplat_tracer *handle, const cplat_trace_level level,
                                        const cplat_timespec *timestamp, const void *data, const size_t size,
@@ -1389,9 +1665,8 @@ static void trace_shutdown_callback(const cplat_shutdown_event *event, void *con
     cplat_internal_trace_registry_dispose_all_on_shutdown(event);
 }
 
-/**
- *  @brief          レジストリの排他ロックを取得します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int registry_lock(void)
 {
     cplat_call_once(&s_registry_lock_once, init_registry_lock);
@@ -1406,18 +1681,15 @@ static int registry_lock(void)
     return 0;
 }
 
-/**
- *  @brief          レジストリの排他ロックを解放します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void registry_unlock(void)
 {
     cplat_local_lock_unlock(s_registry_lock);
 }
 
-/**
- *  @brief          レジストリを拡張する (ロック保持中) です。
- *  @return         成功時 0、メモリ確保失敗時 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int registry_expand_locked(void)
 {
     cplat_tracer **new_items;
@@ -1502,11 +1774,8 @@ static void windows_backend_release_locked(void)
 }
 #endif /* PLATFORM_WINDOWS */
 
-/**
- *  @brief          ハンドルをレジストリに登録します。
- *  @param[in]      handle  登録するトレース プロバイダー ハンドル。
- *  @return         成功時 0、シャットダウン中またはメモリ不足時 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int registry_register_handle(cplat_tracer *handle)
 {
     int rc = 0;
@@ -1545,10 +1814,8 @@ static int registry_register_handle(cplat_tracer *handle)
     return rc;
 }
 
-/**
- *  @brief          ハンドルをレジストリから削除します。
- *  @param[in]      handle  削除するトレース プロバイダー ハンドル。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int registry_unregister_handle(cplat_tracer *handle)
 {
     size_t i;
@@ -1585,21 +1852,15 @@ static int registry_unregister_handle(cplat_tracer *handle)
     return -1;
 }
 
-/**
- *  @brief          ハンドルがアクティブか判定します。
- *  @param[in]      handle  判定対象のトレース プロバイダー ハンドル。
- *  @return         アクティブの場合 1、それ以外 0。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int handle_is_active(const cplat_tracer *handle)
 {
     return handle != NULL && handle->lifecycle_state == TRACE_HANDLE_ACTIVE && !s_trace_registry.shutdown_started;
 }
 
-/**
- *  @brief          解放処理を開始します。
- *  @param[in]      handle  解放対象のトレース プロバイダー ハンドル。
- *  @return         成功時 0、ハンドルが NULL またはアクティブでない場合 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int begin_dispose(cplat_tracer *handle)
 {
     if (handle == NULL || handle->lifecycle_state != TRACE_HANDLE_ACTIVE)
@@ -1614,11 +1875,8 @@ static int begin_dispose(cplat_tracer *handle)
 
 #if defined(PLATFORM_LINUX)
 
-/**
- *  @brief          トレース レベルを syslog レベルに変換します。
- *  @param[in]      lv  変換元のトレース レベル。
- *  @return         対応する syslog レベル値。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int to_syslog_level(const cplat_trace_level lv)
 {
     switch (lv)
@@ -1653,11 +1911,8 @@ static int to_syslog_level(const cplat_trace_level lv)
 
 #elif defined(PLATFORM_WINDOWS)
 
-/**
- *  @brief          トレース レベルを ETW レベルに変換します。
- *  @param[in]      lv  変換元のトレース レベル。
- *  @return         対応する ETW レベル値。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int to_etw_level(const cplat_trace_level lv)
 {
     switch (lv)
@@ -1689,11 +1944,8 @@ static int to_etw_level(const cplat_trace_level lv)
     }
 }
 
-/**
- *  @brief          トレース レベルを EventLog のレベルへ変換します。
- *  @param[in]      lv  変換元のトレース レベル。
- *  @return         対応する EventLog のレベル値 (0 から 5)。定義されていない値はそのまま返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int to_eventlog_level(const cplat_trace_level lv)
 {
     switch (lv)
@@ -1724,15 +1976,8 @@ static int to_eventlog_level(const cplat_trace_level lv)
 
 #endif /* PLATFORM_ */
 
-/**
- *  @brief          プロセスの実行ファイル パスからベース名を取得します。
- *  @param[in,out]  buf       パス文字列を格納するバッファー。
- *  @param[in]      buf_size  バッファーのバイト数。
- *  @return         ベース名へのポインター。失敗時は FALLBACK_NAME。
- *
- *  cplat_process_get_executable_path() で取得したパスは UTF-8 で
- *  セパレーターが '/' に統一されるため、プラットフォーム非依存で処理できます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *get_process_basename(char *buf, const size_t buf_size)
 {
     if (cplat_process_get_executable_path(buf, buf_size) != CPLAT_OK)
@@ -1743,10 +1988,8 @@ static const char *get_process_basename(char *buf, const size_t buf_size)
     return cplat_path_basename(buf);
 }
 
-/**
- *  @brief          設定の排他ロック (書き込みロック) を取得します。
- *  @param[in]      handle  ロック対象のトレース プロバイダー ハンドル。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void config_lock_exclusive(cplat_tracer *handle)
 {
     if (handle->concurrency_mode == CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED)
@@ -1757,10 +2000,8 @@ static void config_lock_exclusive(cplat_tracer *handle)
     cplat_local_rwlock_lock_exclusive(handle->config_rwlock);
 }
 
-/**
- *  @brief          設定の排他ロック (書き込みロック) を解放します。
- *  @param[in]      handle  ロック解放対象のトレース プロバイダー ハンドル。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void config_unlock_exclusive(cplat_tracer *handle)
 {
     if (handle->concurrency_mode == CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED)
@@ -1769,11 +2010,8 @@ static void config_unlock_exclusive(cplat_tracer *handle)
     }
 }
 
-/**
- *  @brief          タイムアウト付きで設定の共有ロック (読み取りロック) を取得します。
- *  @param[in]      handle  ロック対象のトレース プロバイダー ハンドル。
- *  @return         成功時 0、タイムアウト時 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int config_lock_shared_timed(cplat_tracer *handle)
 {
     if (handle->concurrency_mode == CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED)
@@ -1791,10 +2029,8 @@ static int config_lock_shared_timed(cplat_tracer *handle)
     }
 }
 
-/**
- *  @brief          設定の共有ロック (読み取りロック) を解放します。
- *  @param[in]      handle  ロック解放対象のトレース プロバイダー ハンドル。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void config_unlock_shared(cplat_tracer *handle)
 {
     if (handle->concurrency_mode == CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED)
@@ -1803,16 +2039,8 @@ static void config_unlock_shared(cplat_tracer *handle)
     }
 }
 
-/**
- *  @brief          アクティブ検証と設定の共有ロック取得をまとめて行います。
- *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
- *  @return         成功時 0、失敗時 -1。
- *
- *  ロック取得前後の 2 回、ハンドルがアクティブであることを検証します
- *  (ロック待機中に dispose が進行した場合を検出するため)。\n
- *  成功時は共有ロックを保持したまま戻るため、呼び出し元は
- *  config_unlock_shared() で解放すること。失敗時はロックを保持しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int tracer_enter_shared(cplat_tracer *handle)
 {
     if (!handle_is_active(handle))
@@ -1834,14 +2062,8 @@ static int tracer_enter_shared(cplat_tracer *handle)
     return 0;
 }
 
-/**
- *  @brief          started 状態を要求する共有ロック取得を行います。
- *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
- *  @return         成功時 0、失敗時 (非アクティブまたは stopped) -1。
- *
- *  tracer_enter_shared() の検証に加えて running であることを要求します。
- *  成功時は共有ロックを保持したまま戻ります。失敗時はロックを保持しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int tracer_enter_shared_running(cplat_tracer *handle)
 {
     if (tracer_enter_shared(handle) != 0)
@@ -1858,16 +2080,8 @@ static int tracer_enter_shared_running(cplat_tracer *handle)
     return 0;
 }
 
-/**
- *  @brief          アクティブ検証と設定の排他ロック取得をまとめて行います。
- *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
- *  @return         成功時 0、失敗時 -1。
- *
- *  ロック取得前後の 2 回、ハンドルがアクティブであることを検証します
- *  (ロック待機中に dispose が進行した場合を検出するため)。\n
- *  成功時は排他ロックを保持したまま戻るため、呼び出し元は
- *  config_unlock_exclusive() で解放すること。失敗時はロックを保持しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int tracer_enter_exclusive(cplat_tracer *handle)
 {
     if (!handle_is_active(handle))
@@ -1886,15 +2100,8 @@ static int tracer_enter_exclusive(cplat_tracer *handle)
     return 0;
 }
 
-/**
- *  @brief          stopped 状態を要求する排他ロック取得を行います。
- *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
- *  @return         成功時 0、失敗時 (非アクティブまたは started) -1。
- *
- *  tracer_enter_exclusive() の検証に加えて stopped であることを要求します
- *  (started 中の変更を許可しない設定 API 向け)。\n
- *  成功時は排他ロックを保持したまま戻ります。失敗時はロックを保持しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int tracer_enter_exclusive_stopped(cplat_tracer *handle)
 {
     if (tracer_enter_exclusive(handle) != 0)
@@ -1911,13 +2118,8 @@ static int tracer_enter_exclusive_stopped(cplat_tracer *handle)
     return 0;
 }
 
-/**
- *  @brief          識別子を付加した有効名の文字列を構築します。
- *  @param[in]      name        サービス名 (NULL の場合はプロセス ベース名を使用)。
- *  @param[in]      identifier  識別子 (0 の場合はサフィックスなし)。
- *  @return         ヒープ確保された有効名文字列。呼び出し元が free すること。
- *                  失敗時は NULL。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static char *build_effective_name(const char *name, const int64_t identifier)
 {
     char path_buf[PLATFORM_PATH_UTF8_MAX];
@@ -1964,11 +2166,9 @@ static char *build_effective_name(const char *name, const int64_t identifier)
 }
 
 #if defined(PLATFORM_WINDOWS)
-/**
- *  @brief          EventLog に渡す元のインスタンス名を構築します。
- *  @param[in]      name  インスタンス名。NULL の場合はプロセス ベース名を使用。
- *  @return         ヒープ確保されたインスタンス名。呼び出し元が free すること。
- */
+
+/* Doxygen コメントは、宣言に記載 */
+
 static char *build_eventlog_instance_name(const char *name)
 {
     char path_buf[PLATFORM_PATH_UTF8_MAX];
@@ -1987,11 +2187,8 @@ static char *build_eventlog_instance_name(const char *name)
 }
 #endif /* PLATFORM_WINDOWS */
 
-/**
- *  @brief          ハンドルが保持する有効名を取得します。
- *  @param[in]      handle  対象のトレース プロバイダー ハンドル。
- *  @return         有効名文字列へのポインター。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *tracer_effective_name(const cplat_tracer *handle)
 {
 #if defined(PLATFORM_LINUX)
@@ -2002,13 +2199,9 @@ static const char *tracer_effective_name(const cplat_tracer *handle)
 }
 
 #if defined(PLATFORM_WINDOWS)
-/**
- *  @brief          名前の末尾にある ".exe" を除去する (インプレース) です。
- *  @param[in,out]  name  対象の名前文字列。
- *
- *  Windows ではプロセス名 (実行ファイルのベース名) が ".exe" で終わるため、
- *  トレース ファイル名からは除去する。大文字小文字は区別しません。
- */
+
+/* Doxygen コメントは、宣言に記載 */
+
 static void strip_exe_suffix(char *name)
 {
     size_t name_len = strlen(name);
@@ -2020,17 +2213,8 @@ static void strip_exe_suffix(char *name)
 }
 #endif /* PLATFORM_WINDOWS */
 
-/**
- *  @brief          トレース ファイル名 (ファイル識別込み) を解決します。
- *  @param[in]      handle          対象のトレース プロバイダー ハンドル。
- *  @param[out]     file_name_out   解決した名前を格納するバッファー。
- *  @param[in]      file_name_size  バッファーのバイト数。
- *  @return         成功時 0、失敗時 (バッファー不足) -1。
- *
- *  ファイル名が未設定 (NULL) の場合はプロセス名 (実行ファイルのベース名) を使用します。
- *  Windows ではプロセス名末尾の ".exe" を除去する (明示設定された名前には適用しない)。\n
- *  ファイル識別が 0 以外の場合は "_{ファイル識別}" を付加します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int resolve_file_name(const cplat_tracer *handle, char *file_name_out, const size_t file_name_size)
 {
     char name_buf[TRACER_PROCESS_NAME_BUF_SIZE];
@@ -2075,18 +2259,8 @@ static int resolve_file_name(const cplat_tracer *handle, char *file_name_out, co
     return CPLAT_OK;
 }
 
-/**
- *  @brief          ファイル トレースの既定パスを構築します。
- *  @param[in]      handle     対象のトレース プロバイダー ハンドル。
- *  @param[out]     path_out   構築したパスを格納するバッファー。
- *  @param[in]      path_size  バッファーのバイト数。
- *  @return         成功時 0、失敗時 -1。
- *
- *  実行ファイルのディレクトリ配下の log/{ファイル名}.log を構築する
- *  (ファイル名は resolve_file_name で解決する)。\n
- *  実行ファイル パスの取得に失敗した場合はカレント ディレクトリ相対の
- *  log/{ファイル名}.log にフォールバックします。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int build_default_file_path(const cplat_tracer *handle, char *path_out, const size_t path_size)
 {
     char exe_path[PLATFORM_PATH_UTF8_MAX];
@@ -2118,18 +2292,8 @@ static int build_default_file_path(const cplat_tracer *handle, char *path_out, c
     return cplat_path_join(path_out, path_size, NULL, "log", log_file_name);
 }
 
-/**
- *  @brief          指定パラメーターでファイル トレース sink を開いて返します。
- *  @param[in]      handle       既定パス解決に用いるハンドル (file_name 等を参照)。
- *  @param[in]      path         出力ファイル パス。NULL の場合は既定パスを解決します。
- *  @param[in]      max_bytes    1 ファイルあたりの最大バイト数。
- *  @param[in]      generations  保持する旧世代数。
- *  @param[in]      flags        動作フラグ。
- *  @return         生成した sink。失敗時 NULL。
- *
- *  呼び出し側で config の排他ロックを保持していることを前提とします。
- *  cplat_tracer_start と cplat_tracer_set_file_level の双方から使用します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, const char *path, const size_t max_bytes,
                                                   const int generations, const int flags)
 {
@@ -2152,14 +2316,8 @@ static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, co
     return cplat_trace_file_sink_create(eff_path, max_bytes, generations, flags);
 }
 
-/**
- *  @brief          クリーンアップのためハンドルのトレース出力を停止します。
- *  @param[in]      handle  停止対象のトレース プロバイダー ハンドル。
- *  @return         常に 0。
- *
- *  ファイル トレースが開いていた場合はトレース ファイルを閉じます。
- *  ファイル トレースの設定は保持され、次回の start で改めてファイルを開きます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int stop_handle_for_cleanup(cplat_tracer *handle)
 {
     config_lock_exclusive(handle);
@@ -2183,10 +2341,8 @@ static int stop_handle_for_cleanup(cplat_tracer *handle)
     return CPLAT_OK;
 }
 
-/**
- *  @brief          通常のハンドル解放処理を行います。
- *  @param[in]      handle  解放対象のトレース プロバイダー ハンドル。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void trace_handle_release_normal(cplat_tracer *handle)
 {
     cplat_tracer_hook_entry *hook;
@@ -2233,10 +2389,8 @@ static void trace_handle_release_normal(cplat_tracer *handle)
     cplat_free(handle);
 }
 
-/**
- *  @brief          アンロード時のハンドル解放処理を行います。
- *  @param[in]      handle  解放対象のトレース プロバイダー ハンドル。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void trace_handle_release_on_shutdown(cplat_tracer *handle)
 {
     cplat_tracer_hook_entry *hook;
@@ -2278,12 +2432,8 @@ static void trace_handle_release_on_shutdown(cplat_tracer *handle)
     cplat_free(handle);
 }
 
-/**
- *  @brief          UTF-8 文字境界を考慮して文字列を切り詰める位置を返します。
- *  @param[in]      s    切り詰め対象の UTF-8 文字列。
- *  @param[in]      pos  切り詰め開始位置 [byte]。
- *  @return         文字境界に合わせた切り詰め位置。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t utf8_safe_truncate(const char *s, const size_t pos)
 {
     size_t result = pos;
@@ -2318,18 +2468,8 @@ static int has_output_target(const cplat_tracer *handle, const cplat_trace_level
 #endif /* PLATFORM_ */
 }
 
-/**
- *  @brief          OS ネイティブのバックエンドにメッセージを書き込みます。
- *  @param[in]      handle      書き込み先のトレース プロバイダー ハンドル。
- *  @param[in]      level       トレース レベル。
- *  @param[in]      timestamp   書き込みに使用する実時刻。NULL の場合は内部で現在時刻を取得。
- *  @param[in]      msg         書き込むメッセージ文字列。
- *  @return         成功時 0、失敗時 -1。
- *
- *  Linux では os_level で syslog をゲートします。\n
- *  Windows では ETW を etw_level で、EventLog を os_level で独立してゲートします。
- *  各レベル判定を内部で行うため、本関数は常に呼び出せます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int write_os_backends(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                              const char *msg)
 {
@@ -2367,12 +2507,8 @@ static int write_os_backends(cplat_tracer *handle, const cplat_trace_level level
 #endif /* PLATFORM_ */
 }
 
-/**
- *  @brief          メッセージを出力すべきか判定します。
- *  @param[in]      msg_level   出力するメッセージのトレース レベル。
- *  @param[in]      threshold   出力閾値となるトレース レベル。
- *  @return         出力すべき場合 1、出力不要の場合 0。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int should_output(const cplat_trace_level msg_level, const cplat_trace_level threshold)
 {
     if (threshold == CPLAT_TRACE_LEVEL_NONE)
@@ -2383,39 +2519,23 @@ static int should_output(const cplat_trace_level msg_level, const cplat_trace_le
     return (int)msg_level <= (int)threshold;
 }
 
-/**
- *  @brief          スレッショルド レベルとして指定できる値かどうかを判定します。
- *  @param[in]      level 判定するトレース レベル。
- *  @return         指定できる場合は 0 以外、指定できない場合は 0 を返します。
- *
- *  強制出力のレベルは、どの通常のスレッショルド レベルよりも小さい値です。\n
- *  スレッショルド レベルとして指定すると、強制出力の要求だけが通る状態になるため受け付けません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_valid_threshold(const cplat_trace_level level)
 {
     return ((int)level >= (int)CPLAT_TRACE_LEVEL_CRITICAL) && ((int)level <= (int)CPLAT_TRACE_LEVEL_NONE);
 }
 
-/**
- *  @brief          タイムスタンプとトレース レベルを付加して stderr にエントリを書き込みます。
- *  @param[in]      level  トレース レベル。
- *  @param[in]      timestamp_text  事前整形済みタイムスタンプ文字列。
- *  @param[in]      msg    書き込むメッセージ文字列。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void write_stderr_entry(const cplat_trace_level level, const char *timestamp_text, const char *msg)
 {
     /* 標準エラー出力はトレースの出力先の 1 つであり、ほかに失敗を伝える先がないため、戻り値は明示的に破棄する。 */
     (void)cplat_fprintf(stderr, "%s %c %s\n", timestamp_text, cplat_internal_trace_level_char(level), msg);
 }
 
-/**
- *  @brief          OS プロバイダ・ファイル・stderr の各出力先にメッセージを書き込みます。
- *  @param[in]      handle  書き込み先のトレース プロバイダー ハンドル。
- *  @param[in]      level   トレース レベル。
- *  @param[in]      timestamp  書き込みに使用する実時刻。NULL の場合は内部で現在時刻を取得。
- *  @param[in]      msg        書き込むメッセージ文字列。
- *  @return         全出力先で成功時 0、いずれかで失敗時 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                       const char *msg)
 {
@@ -2483,16 +2603,8 @@ static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const
     }
 }
 
-/**
- *  @brief          16 進ダンプ メッセージを構築して出力先に書き込む内部実装です。
- *  @param[in]      handle      書き込み先のトレース プロバイダー ハンドル。
- *  @param[in]      level       トレース レベル。
- *  @param[in]      timestamp   書き込みに使用する実時刻。NULL の場合は内部で現在時刻を取得。
- *  @param[in]      data        ダンプ対象のバイト列。
- *  @param[in]      size        バイト列のサイズ。
- *  @param[in]      label       メッセージに付加するラベル (NULL 可)。
- *  @return         成功時 0、失敗時 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
                           const void *data, const size_t size, const char *label)
 {

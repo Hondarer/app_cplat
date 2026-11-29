@@ -20,14 +20,64 @@
 
 #include <stdint.h>
 
+/**
+ *  @brief          乗算のあふれを検出します。
+ *  @param[in]      a    乗数。
+ *  @param[in]      b    乗数。
+ *  @param[out]     product_out  積の格納先。あふれ時は書きません。
+ *  @return         成功なら 0、あふれなら 1 です。
+ */
 static int mul_checked(size_t a, size_t b, size_t *product_out);
+
+/**
+ *  @brief          エントリ先頭からキーまでのオフセットを返します。
+ *  @param[in]      config  設定。NULL を渡してはなりません。
+ *  @return         キーのバイト オフセットです。
+ *
+ *  SCOPE_RECORD では next + status + pad + timespec + generation のあとです。\n
+ *  SCOPE_TABLE では next + status の直後です。\n
+ *  バイナリ キーは status 直後に有効長を置くため、SCOPE_TABLE では有効長の直後へ移します。
+ *  SCOPE_RECORD では有効長が詰め物に収まるため、オフセットは変わりません。\n
+ *  可変長キーは 16 [byte] の永続 descriptor を置くため、uint64_t 境界へ切り上げます。
+ *  切り上げないと descriptor が境界から外れ、未整列アクセスになります。
+ */
 static size_t entry_key_offset(const cplat_hashtable_config *config);
 static size_t key_slot_size(const cplat_hashtable_config *config);
+
+/**
+ *  @brief          固定長値 1 件が占めるバイト数を求めます。
+ *  @param[in]      config      設定。NULL を渡してはなりません。
+ *  @param[out]     stride_out  ストライドの格納先。あふれ時は書きません。
+ *  @return         成功なら 0、あふれなら 1 です。
+ *
+ *  value_align が 0 のときは value_size をそのまま返し、値を隙間なく並べます。\n
+ *  非 0 のときは value_size をその境界へ切り上げ、各値を境界へ整列させます。
+ */
 static int value_stride_checked(const cplat_hashtable_config *config, size_t *stride_out);
+
+/**
+ *  @brief          1 エントリのストライドを求めます。
+ *  @param[in]      config  設定。NULL を渡してはなりません。
+ *  @param[out]     stride_out  ストライドの格納先。あふれ時は書きません。
+ *  @return         成功なら 0、あふれなら 1 です。
+ *
+ *  中身は next + status + (SCOPE_RECORD なら pad と timespec) + key を
+ *  uint64_t 境界へ切り上げた値です。
+ */
 static int entry_stride_checked(const cplat_hashtable_config *config, size_t *stride_out);
+
+/**
+ *  @brief          空きリストのバイト数を求めます。
+ *  @param[in]      config    設定。NULL を渡してはなりません。
+ *  @param[out]     size_out  バイト数の格納先。NULL を渡してはなりません。
+ *  @return         成功なら 0、あふれなら -1 です。
+ *
+ *  空きブロックは使用中ブロックで区切られるため、個数の上限は capacity + 1 です。\n
+ *  可変長フィールドのときだけ領域を確保します。
+ */
 static int hashtable_free_list_region_size(const cplat_hashtable_config *config, size_t *size_out);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_add_checked(size_t a, size_t b, size_t *sum_out)
 {
@@ -41,7 +91,7 @@ int hashtable_add_checked(size_t a, size_t b, size_t *sum_out)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_align_up_checked(size_t offset, size_t alignment, size_t *aligned_out)
 {
@@ -60,7 +110,7 @@ int hashtable_align_up_checked(size_t offset, size_t alignment, size_t *aligned_
     return hashtable_add_checked(offset, pad, aligned_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t hashtable_data_region_align(const cplat_hashtable_config *config)
 {
@@ -77,7 +127,7 @@ size_t hashtable_data_region_align(const cplat_hashtable_config *config)
     return config->value_align;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_mgmt_layout(const cplat_hashtable_config *config, size_t *off_bucket_head_out, size_t *off_entries_out,
                           size_t *mgmt_size_out)
@@ -167,7 +217,7 @@ int hashtable_mgmt_layout(const cplat_hashtable_config *config, size_t *off_buck
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_data_region_size(const cplat_hashtable_config *config, size_t *data_size_out)
 {
@@ -215,7 +265,7 @@ int hashtable_data_region_size(const cplat_hashtable_config *config, size_t *dat
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_refresh_layout(cplat_hashtable *ht)
 {
@@ -241,13 +291,8 @@ void hashtable_refresh_layout(cplat_hashtable *ht)
     ht->value_is_variable = (unsigned char)(hashtable_field_is_variable(config->value_type) != 0);
 }
 
-/**
- *  @brief          乗算のあふれを検出します。
- *  @param[in]      a    乗数。
- *  @param[in]      b    乗数。
- *  @param[out]     product_out  積の格納先。あふれ時は書きません。
- *  @return         成功なら 0、あふれなら 1 です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int mul_checked(size_t a, size_t b, size_t *product_out)
 {
     /* a が 0 なら積は 0 で、SIZE_MAX / a は未定義になるため検査しない。 */
@@ -261,18 +306,8 @@ static int mul_checked(size_t a, size_t b, size_t *product_out)
     return 0;
 }
 
-/**
- *  @brief          エントリ先頭からキーまでのオフセットを返します。
- *  @param[in]      config  設定。NULL を渡してはなりません。
- *  @return         キーのバイト オフセットです。
- *
- *  SCOPE_RECORD では next + status + pad + timespec + generation のあとです。\n
- *  SCOPE_TABLE では next + status の直後です。\n
- *  バイナリ キーは status 直後に有効長を置くため、SCOPE_TABLE では有効長の直後へ移します。
- *  SCOPE_RECORD では有効長が詰め物に収まるため、オフセットは変わりません。\n
- *  可変長キーは 16 [byte] の永続 descriptor を置くため、uint64_t 境界へ切り上げます。
- *  切り上げないと descriptor が境界から外れ、未整列アクセスになります。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t entry_key_offset(const cplat_hashtable_config *config)
 {
     size_t off = sizeof(uint64_t) + sizeof(unsigned char);
@@ -324,15 +359,8 @@ static size_t key_slot_size(const cplat_hashtable_config *config)
     }
 }
 
-/**
- *  @brief          固定長値 1 件が占めるバイト数を求めます。
- *  @param[in]      config      設定。NULL を渡してはなりません。
- *  @param[out]     stride_out  ストライドの格納先。あふれ時は書きません。
- *  @return         成功なら 0、あふれなら 1 です。
- *
- *  value_align が 0 のときは value_size をそのまま返し、値を隙間なく並べます。\n
- *  非 0 のときは value_size をその境界へ切り上げ、各値を境界へ整列させます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int value_stride_checked(const cplat_hashtable_config *config, size_t *stride_out)
 {
     if (config->value_align == 0)
@@ -344,15 +372,8 @@ static int value_stride_checked(const cplat_hashtable_config *config, size_t *st
     return hashtable_align_up_checked(config->value_size, config->value_align, stride_out);
 }
 
-/**
- *  @brief          1 エントリのストライドを求めます。
- *  @param[in]      config  設定。NULL を渡してはなりません。
- *  @param[out]     stride_out  ストライドの格納先。あふれ時は書きません。
- *  @return         成功なら 0、あふれなら 1 です。
- *
- *  中身は next + status + (SCOPE_RECORD なら pad と timespec) + key を
- *  uint64_t 境界へ切り上げた値です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int entry_stride_checked(const cplat_hashtable_config *config, size_t *stride_out)
 {
     size_t raw;
@@ -365,15 +386,8 @@ static int entry_stride_checked(const cplat_hashtable_config *config, size_t *st
     return hashtable_align_up_checked(raw, _Alignof(uint64_t), stride_out);
 }
 
-/**
- *  @brief          空きリストのバイト数を求めます。
- *  @param[in]      config    設定。NULL を渡してはなりません。
- *  @param[out]     size_out  バイト数の格納先。NULL を渡してはなりません。
- *  @return         成功なら 0、あふれなら -1 です。
- *
- *  空きブロックは使用中ブロックで区切られるため、個数の上限は capacity + 1 です。\n
- *  可変長フィールドのときだけ領域を確保します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int hashtable_free_list_region_size(const cplat_hashtable_config *config, size_t *size_out)
 {
     size_t count;

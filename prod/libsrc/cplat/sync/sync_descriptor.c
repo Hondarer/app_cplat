@@ -48,7 +48,7 @@ static const char DESCRIPTOR_MAGIC[4] = {'C', 'U', 'L', 'K'};
 static_assert((SYNC_DESC_OFFSET_RESERVED2 + SYNC_DESC_RESERVED2_SIZE) == CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE,
               "cplat: sync descriptor header layout must match header size");
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_interprocess_sync_descriptor_export(const char *identity, const uint8_t kind, const uint8_t backend,
                                                        void *descriptor, size_t *descriptor_size)
@@ -89,7 +89,7 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity, con
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, const size_t descriptor_size,
                                                        const uint8_t kind, const uint8_t backend, char **identity_out)

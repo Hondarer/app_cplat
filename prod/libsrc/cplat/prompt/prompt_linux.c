@@ -39,7 +39,7 @@ static int prompt_linux_read_byte(prompt_platform_context *context, const int ti
 
 static prompt_linux_pipe2_fn s_pipe2_fn = prompt_linux_default_pipe2;
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_os_get_size(int *cols_out, int *rows_out)
 {
@@ -59,7 +59,7 @@ int prompt_platform_os_get_size(int *cols_out, int *rows_out)
     return -1;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_os_enter_raw(prompt_platform_context *context)
 {
@@ -114,7 +114,7 @@ int prompt_platform_os_enter_raw(prompt_platform_context *context)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_os_leave_raw(prompt_platform_context *context)
 {
@@ -155,7 +155,7 @@ int prompt_platform_os_leave_raw(prompt_platform_context *context)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_init_cancelable(prompt_platform_context *context)
 {
@@ -188,7 +188,7 @@ int prompt_platform_init_cancelable(prompt_platform_context *context)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void prompt_platform_dispose(prompt_platform_context *context)
 {
@@ -208,7 +208,7 @@ void prompt_platform_dispose(prompt_platform_context *context)
     context->cancel_pipe_active = 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_is_input_canceled(const prompt_platform_context *context)
 {
@@ -220,7 +220,7 @@ int prompt_platform_is_input_canceled(const prompt_platform_context *context)
     return cplat_atomic_load_i32(&context->cancel_requested, CPLAT_MEMORY_ORDER_ACQUIRE) != 0 ? 1 : 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_stop_input(prompt_platform_context *context)
 {
@@ -269,21 +269,21 @@ int prompt_platform_stop_input(prompt_platform_context *context)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_read_char(prompt_platform_context *context)
 {
     return prompt_linux_read_byte(context, -1, 1);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_read_char_nb(prompt_platform_context *context)
 {
     return prompt_linux_read_byte(context, PROMPT_PLATFORM_SHORT_WAIT_MS, 1);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_read_line(prompt_platform_context *context, char *buf, const size_t buf_size)
 {

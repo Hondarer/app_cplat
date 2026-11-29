@@ -29,7 +29,11 @@ using testing::Return;
     #include <thread>
     #include <vector>
 
-// このテストでは process_internal の実体を持たないため、リンク用の fake として非 null の偽ポインターを返す。
+/* Doxygen コメントは、宣言に記載 */
+
+/**
+ *  @details        このテストでは process_internal の実体を持たないため、リンク用の fake として非 null の偽ポインターを返します。
+ */
 extern "C" cplat_process *cplat_internal_process_adopt_native(intptr_t native_handle)
 {
     (void)native_handle;

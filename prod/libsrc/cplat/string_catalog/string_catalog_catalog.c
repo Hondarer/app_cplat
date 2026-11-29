@@ -27,7 +27,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 bool cplat_internal_string_catalog_is_usable(const cplat_string_catalog *const catalog)
 {
@@ -44,7 +44,7 @@ bool cplat_internal_string_catalog_is_usable(const cplat_string_catalog *const c
     return true;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_string_catalog_entry_count(const cplat_string_catalog *const catalog)
 {
@@ -56,7 +56,7 @@ int cplat_internal_string_catalog_entry_count(const cplat_string_catalog *const 
     return catalog->entry_count;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const cplat_string_catalog_entry *cplat_internal_string_catalog_entry_at(const cplat_string_catalog *const catalog,
                                                                          const int index)
@@ -74,7 +74,7 @@ const cplat_string_catalog_entry *cplat_internal_string_catalog_entry_at(const c
     return &catalog->entries[index];
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const cplat_string_catalog_entry *cplat_internal_string_catalog_find_entry(const cplat_string_catalog *const catalog,
                                                                            const int string_key)
@@ -111,7 +111,7 @@ const cplat_string_catalog_entry *cplat_internal_string_catalog_find_entry(const
     return NULL;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const cplat_string_catalog_entry *cplat_string_catalog_get_entry(const cplat_string_catalog *const catalog,
                                                                  const int string_key)

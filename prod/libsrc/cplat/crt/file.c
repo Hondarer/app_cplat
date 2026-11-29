@@ -31,7 +31,7 @@
 
 static int file_is_open(const cplat_file *file);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_file_init(cplat_file *file)
 {
@@ -48,7 +48,7 @@ void cplat_file_init(cplat_file *file)
     file->writable = 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *detail_out)
 {
@@ -257,7 +257,7 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_write(cplat_file *file, const void *buf, size_t len, cplat_error *detail_out)
 {
@@ -345,7 +345,7 @@ int cplat_file_write(cplat_file *file, const void *buf, size_t len, cplat_error 
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_set_size(cplat_file *file, size_t size, cplat_error *detail_out)
 {
@@ -384,7 +384,7 @@ int cplat_file_set_size(cplat_file *file, size_t size, cplat_error *detail_out)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_read(cplat_file *file, void *buf, const size_t len, size_t *read_out, cplat_error *detail_out)
 {
@@ -444,7 +444,7 @@ int cplat_file_read(cplat_file *file, void *buf, const size_t len, size_t *read_
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_get_size(const cplat_file *file, size_t *size_out, cplat_error *detail_out)
 {
@@ -480,7 +480,7 @@ int cplat_file_get_size(const cplat_file *file, size_t *size_out, cplat_error *d
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_get_id(const cplat_file *file, cplat_file_id *id_out, cplat_error *detail_out)
 {
@@ -518,7 +518,7 @@ int cplat_file_get_id(const cplat_file *file, cplat_file_id *id_out, cplat_error
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error *detail_out)
 {
@@ -582,7 +582,7 @@ int cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error 
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_flush(cplat_file *file, cplat_error *detail_out)
 {
@@ -610,7 +610,7 @@ int cplat_file_flush(cplat_file *file, cplat_error *detail_out)
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_close(cplat_file *file, cplat_error *detail_out)
 {

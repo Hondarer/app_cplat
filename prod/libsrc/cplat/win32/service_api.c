@@ -23,7 +23,7 @@
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/win32/wchar_conv_internal.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 SC_HANDLE OpenSCManagerU(const char *lpMachineName, const char *lpDatabaseName, DWORD dwDesiredAccess)
 {
@@ -56,7 +56,7 @@ SC_HANDLE OpenSCManagerU(const char *lpMachineName, const char *lpDatabaseName, 
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 SC_HANDLE CreateServiceU(SC_HANDLE hSCManager, const char *lpServiceName, const char *lpDisplayName,
                          DWORD dwDesiredAccess, DWORD dwServiceType, DWORD dwStartType, DWORD dwErrorControl,
@@ -129,7 +129,7 @@ SC_HANDLE CreateServiceU(SC_HANDLE hSCManager, const char *lpServiceName, const 
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 SC_HANDLE OpenServiceU(SC_HANDLE hSCManager, const char *lpServiceName, DWORD dwDesiredAccess)
 {
@@ -150,7 +150,7 @@ SC_HANDLE OpenServiceU(SC_HANDLE hSCManager, const char *lpServiceName, DWORD dw
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 BOOL ChangeServiceConfig2U(SC_HANDLE hService, DWORD dwInfoLevel, LPVOID lpInfo)
 {
@@ -184,7 +184,7 @@ BOOL ChangeServiceConfig2U(SC_HANDLE hService, DWORD dwInfoLevel, LPVOID lpInfo)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 SERVICE_STATUS_HANDLE RegisterServiceCtrlHandlerExU(const char *lpServiceName, LPHANDLER_FUNCTION_EX lpHandlerProc,
                                                     LPVOID lpContext)
@@ -206,7 +206,7 @@ SERVICE_STATUS_HANDLE RegisterServiceCtrlHandlerExU(const char *lpServiceName, L
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 BOOL StartServiceCtrlDispatcherU(const SERVICE_TABLE_ENTRYU *lpServiceStartTable)
 {

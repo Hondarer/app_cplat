@@ -24,7 +24,7 @@ static int prompt_windows_end_sync_input(prompt_platform_context *context);
 
 static prompt_windows_cancel_sync_io_fn s_cancel_sync_io_fn = prompt_windows_default_cancel_sync_io;
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_init_cancelable(prompt_platform_context *context)
 {
@@ -54,7 +54,7 @@ int prompt_platform_init_cancelable(prompt_platform_context *context)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void prompt_platform_dispose(prompt_platform_context *context)
 {
@@ -86,7 +86,7 @@ void prompt_platform_dispose(prompt_platform_context *context)
     context->input_active = 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_is_input_canceled(const prompt_platform_context *context)
 {
@@ -98,7 +98,7 @@ int prompt_platform_is_input_canceled(const prompt_platform_context *context)
     return cplat_atomic_load_i32(&context->cancel_requested, CPLAT_MEMORY_ORDER_ACQUIRE) != 0 ? 1 : 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_stop_input(prompt_platform_context *context)
 {
@@ -152,7 +152,7 @@ int prompt_platform_stop_input(prompt_platform_context *context)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_os_get_size(int *cols_out, int *rows_out)
 {
@@ -173,7 +173,7 @@ int prompt_platform_os_get_size(int *cols_out, int *rows_out)
     return -1;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_os_enter_raw(prompt_platform_context *context)
 {
@@ -215,7 +215,7 @@ int prompt_platform_os_enter_raw(prompt_platform_context *context)
     return -1;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_os_leave_raw(prompt_platform_context *context)
 {
@@ -236,7 +236,7 @@ int prompt_platform_os_leave_raw(prompt_platform_context *context)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_read_char(prompt_platform_context *context)
 {
@@ -324,7 +324,7 @@ int prompt_platform_read_char(prompt_platform_context *context)
     return (int)input->bytes[input->offset++];
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_read_char_nb(prompt_platform_context *context)
 {
@@ -359,7 +359,7 @@ int prompt_platform_read_char_nb(prompt_platform_context *context)
     return prompt_platform_read_char(context);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_read_line(prompt_platform_context *context, char *buf, const size_t buf_size)
 {

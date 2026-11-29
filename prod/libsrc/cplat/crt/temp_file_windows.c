@@ -39,15 +39,44 @@
     /* 拡張パスの接頭辞の最大の文字数 [wchar_t] (`\\?\UNC\` の 8 文字)。 */
     #define TEMP_FILE_EXTENDED_PREFIX_MAX 8U
 
+/**
+ *  @brief          接頭辞のうち、名前に採用する文字数を数えます。
+ *  @param[in]      prefix 接頭辞。NULL 可。
+ *  @return         NUL の前までの文字数と `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX` の小さいほうを返します。
+ *                  @p prefix が NULL の場合は 0 を返します。
+ */
 static size_t count_prefix_chars(const wchar_t *prefix);
+
+/**
+ *  @brief          パスの区切りの '/' を '\\' へそろえます。
+ *  @param[in,out]  path 対象のパス (NUL 終端)。
+ *
+ *  @details        拡張パスの接頭辞を付けたパスは OS が区切りを変換しないため、接頭辞を付ける前にそろえます。
+ */
 static void normalize_separators(wchar_t *path);
+
+/**
+ *  @brief          完全なパスの長さから、前置する拡張パスの接頭辞を選びます。
+ *  @param[in]      dir         区切りを '\\' へそろえた一時ディレクトリ。
+ *  @param[in]      full_length 接頭辞を付けない場合の完全なパスの長さ (NUL を含まない) [wchar_t]。
+ *  @param[out]     skip_out    @p dir の先頭から読み飛ばす文字数の格納先。
+ *  @return         前置する接頭辞を返します。付けない場合は空文字列を返します。
+ *
+ *  @details        UNC のパスは先頭の `\\` を `\\?\UNC\` へ置き換えるため、@p skip_out に 2 を格納します。
+ */
 static const wchar_t *select_extended_prefix(const wchar_t *dir, size_t full_length, size_t *skip_out);
+
+/**
+ *  @brief          乱数のバイト列を、小文字の 16 進表記で書き込みます。
+ *  @param[out]     dest         書き込み先。`TEMP_FILE_RANDOM_CHARS` 文字の領域が必要です (NUL は書き込まない)。
+ *  @param[in]      random_bytes `TEMP_FILE_RANDOM_BYTES` バイトの乱数。
+ */
 static void write_random_name(wchar_t *dest, const uint8_t *random_bytes);
 
 /* ファイル名の末尾に付ける拡張子。 */
 static const wchar_t s_temp_file_suffix[] = L".tmp";
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out, cplat_error *detail_out)
 {
@@ -177,12 +206,8 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     return cplat_internal_error_report_windows_error(detail_out, last_error);
 }
 
-/**
- *  @brief          接頭辞のうち、名前に採用する文字数を数えます。
- *  @param[in]      prefix 接頭辞。NULL 可。
- *  @return         NUL の前までの文字数と `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX` の小さいほうを返します。
- *                  @p prefix が NULL の場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t count_prefix_chars(const wchar_t *prefix)
 {
     size_t count = 0U;
@@ -200,12 +225,8 @@ static size_t count_prefix_chars(const wchar_t *prefix)
     return count;
 }
 
-/**
- *  @brief          パスの区切りの '/' を '\\' へそろえます。
- *  @param[in,out]  path 対象のパス (NUL 終端)。
- *
- *  拡張パスの接頭辞を付けたパスは OS が区切りを変換しないため、接頭辞を付ける前にそろえる。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void normalize_separators(wchar_t *path)
 {
     for (wchar_t *p = path; *p != L'\0'; ++p)
@@ -217,15 +238,8 @@ static void normalize_separators(wchar_t *path)
     }
 }
 
-/**
- *  @brief          完全なパスの長さから、前置する拡張パスの接頭辞を選びます。
- *  @param[in]      dir         区切りを '\\' へそろえた一時ディレクトリ。
- *  @param[in]      full_length 接頭辞を付けない場合の完全なパスの長さ (NUL を含まない) [wchar_t]。
- *  @param[out]     skip_out    @p dir の先頭から読み飛ばす文字数の格納先。
- *  @return         前置する接頭辞を返します。付けない場合は空文字列を返します。
- *
- *  UNC のパスは先頭の `\\` を `\\?\UNC\` へ置き換えるため、@p skip_out に 2 を格納する。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const wchar_t *select_extended_prefix(const wchar_t *dir, const size_t full_length, size_t *skip_out)
 {
     *skip_out = 0U;
@@ -250,11 +264,8 @@ static const wchar_t *select_extended_prefix(const wchar_t *dir, const size_t fu
     return L"\\\\?\\";
 }
 
-/**
- *  @brief          乱数のバイト列を、小文字の 16 進表記で書き込みます。
- *  @param[out]     dest         書き込み先。`TEMP_FILE_RANDOM_CHARS` 文字の領域が必要です (NUL は書き込まない)。
- *  @param[in]      random_bytes `TEMP_FILE_RANDOM_BYTES` バイトの乱数。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void write_random_name(wchar_t *dest, const uint8_t *random_bytes)
 {
     static const wchar_t hex_digits[] = L"0123456789abcdef";

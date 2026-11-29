@@ -43,9 +43,39 @@
 /* see: https://learn.microsoft.com/en-us/windows/win32/menurc/resource-types */
     #define EVENTLOG_MESSAGETABLE_TYPE_ID 11
 
+/**
+ *  @brief          管理者権限を保証します。必要なら UAC 昇格して再実行します。
+ *  @param[in]      command  昇格再実行するサブコマンド ("install" / "uninstall")。
+ *  @param[out]     handled  昇格プロセスで処理済みの場合は 0 以外を格納します。
+ *  @return         継続可能な場合は 0、異常時は 0 以外を返します。
+ *
+ *  昇格プロセスの標準出力と標準エラー出力は名前付きパイプで受け取り、本プロセスの
+ *  標準出力と標準エラー出力へそのまま書き込みます。
+ */
 static int ensure_elevated(const char *command, int *handled);
+
+/**
+ *  @brief          イベント ソース API のステータスを表示します。
+ *  @param[in]      ret                cplat_eventlog_register_source / unregister_source の戻り値。
+ *  @param[in]      action             操作名 ("登録" / "削除")。
+ *  @param[in]      message_file_path  表示するメッセージ DLL のパス。NULL の場合はパスを表示しません。
+ *  @return         正常終了時は 0、異常終了時は 0 以外を返します。
+ *
+ *  本プロセスが昇格ワーカーの場合、標準出力と標準エラー出力は呼び出し元プロセスのパイプへ
+ *  接続済みのため、呼び出し元のコンソールに表示されます。
+ */
 static int report_status(const int ret, const char *action, const char *message_file_path);
+
+/**
+ *  @brief          共通イベント ソースを登録します。
+ *  @return         正常終了時は 0、異常終了時は 0 以外を返します。
+ */
 static int do_install(void);
+
+/**
+ *  @brief          共通イベント ソースの登録を削除します。
+ *  @return         正常終了時は 0、異常終了時は 0 以外を返します。
+ */
 static int do_uninstall(void);
 #endif /* PLATFORM_ */
 
@@ -144,7 +174,7 @@ int main(int argc, char *argv[])
 
 #if defined(PLATFORM_WINDOWS)
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int eventlog_register_run(const char *command)
 {
@@ -164,7 +194,7 @@ int eventlog_register_run(const char *command)
 
 #else /* PLATFORM_LINUX */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int eventlog_register_run(const char *command)
 {
@@ -180,15 +210,8 @@ int eventlog_register_run(const char *command)
 
 #if defined(PLATFORM_WINDOWS)
 
-/**
- *  @brief          管理者権限を保証します。必要なら UAC 昇格して再実行します。
- *  @param[in]      command  昇格再実行するサブコマンド ("install" / "uninstall")。
- *  @param[out]     handled  昇格プロセスで処理済みの場合は 0 以外を格納します。
- *  @return         継続可能な場合は 0、異常時は 0 以外を返します。
- *
- *  昇格プロセスの標準出力と標準エラー出力は名前付きパイプで受け取り、本プロセスの
- *  標準出力と標準エラー出力へそのまま書き込みます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int ensure_elevated(const char *command, int *handled)
 {
     int exit_code;
@@ -222,15 +245,8 @@ static int ensure_elevated(const char *command, int *handled)
     return 0;
 }
 
-/**
- *  @brief          イベント ソース API のステータスを表示します。
- *  @param[in]      ret     cplat_eventlog_register_source / unregister_source の戻り値。
- *  @param[in]      action  操作名 ("登録" / "削除")。
- *  @return         正常終了時は 0、異常終了時は 0 以外を返します。
- *
- *  本プロセスが昇格ワーカーの場合、標準出力と標準エラー出力は呼び出し元プロセスのパイプへ
- *  接続済みのため、呼び出し元のコンソールに表示されます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int report_status(const int ret, const char *action, const char *message_file_path)
 {
     if (ret == CPLAT_OK)
@@ -281,10 +297,8 @@ static int report_status(const int ret, const char *action, const char *message_
     return -1;
 }
 
-/**
- *  @brief          共通イベント ソースを登録します。
- *  @return         正常終了時は 0、異常終了時は 0 以外を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int do_install(void)
 {
     int handled = 0;
@@ -370,10 +384,8 @@ static int do_install(void)
     return report_status(ret, "登録", NULL);
 }
 
-/**
- *  @brief          共通イベント ソースの登録を削除します。
- *  @return         正常終了時は 0、異常終了時は 0 以外を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int do_uninstall(void)
 {
     int handled = 0;

@@ -124,16 +124,46 @@ struct cplat_syslog_sink
     uint16_t pad_end;
 };
 
+/**
+ *  @brief  バックオフ値を次段階に進めます。ロック保持中に呼び出してください。
+ *  @param[in,out] h  対象の syslog sink。
+ */
 static void advance_backoff(cplat_syslog_sink *h);
+
+/**
+ *  @brief  fd を閉じてバックオフを進めます。ロック保持中に呼び出してください。
+ *  @param[in,out] h  対象の syslog sink。
+ *  @return 時刻の取得に失敗した場合は @ref CPLAT_ERR_UNKNOWN 、それ以外は @ref CPLAT_OK を返します。
+ */
 static int close_and_backoff_locked(cplat_syslog_sink *h);
+
+/**
+ *  @brief  バックオフ期間を経過していればソケットを開く試みを行います。
+ *          ロック保持中に呼び出すこと。
+ *  @param[in,out] h  対象の syslog sink。
+ *  @return 時刻の取得に失敗した場合は @ref CPLAT_ERR_UNKNOWN 、それ以外は @ref CPLAT_OK を返します。
+ */
 static int try_open_socket_locked(cplat_syslog_sink *h);
+
+/**
+ *  @brief  環境変数 SYSLOG_TEST_FD の有無とテスト用 FD を取得します。
+ *  @param[out] exists_out  設定されている場合は 1、未設定の場合は 0 を格納します。
+ *  @param[out] fd_out      解釈した FD を格納します。未設定または解釈できない場合は -1 を格納します。
+ */
 static void read_test_fd(int *exists_out, int *fd_out);
+
+/**
+ *  @brief  テスト用 FD へバッファーを書き込みます。FD が負の場合は何もしません。
+ *  @param[in]  test_fd  書き込み先の FD。
+ *  @param[in]  buf      書き込むバッファー。
+ *  @param[in]  nbytes   書き込むバイト数。
+ */
 static void write_test_fd(const int test_fd, const char *buf, const size_t nbytes);
 static int write_locked(cplat_syslog_sink *handle, const int level, const cplat_timespec *timestamp,
                         const char *message);
 static void dispose_sink(cplat_syslog_sink *handle);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_syslog_sink *cplat_syslog_sink_create(const char *ident, const int facility)
 {
@@ -199,7 +229,8 @@ cplat_syslog_sink *cplat_syslog_sink_create(const char *ident, const int facilit
     return handle;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_syslog_sink_write(cplat_syslog_sink *handle, const int level, const cplat_timespec *timestamp,
                             const char *message)
 {
@@ -215,14 +246,14 @@ int cplat_syslog_sink_write(cplat_syslog_sink *handle, const int level, const cp
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_syslog_sink_dispose(cplat_syslog_sink *handle)
 {
     dispose_sink(handle);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_syslog_sink_rename(cplat_syslog_sink *handle, const char *new_ident)
 {
@@ -252,16 +283,15 @@ int cplat_syslog_sink_rename(cplat_syslog_sink *handle, const char *new_ident)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_syslog_sink_dispose_on_shutdown(cplat_syslog_sink *handle)
 {
     dispose_sink(handle);
 }
 
-/**
- *  @brief  バックオフ値を次段階に進めます。ロック保持中に呼び出してください。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void advance_backoff(cplat_syslog_sink *h)
 {
     int next = h->backoff_sec * BACKOFF_MULTIPLIER;
@@ -276,9 +306,8 @@ static void advance_backoff(cplat_syslog_sink *h)
     }
 }
 
-/**
- *  @brief  fd を閉じてバックオフを進めます。ロック保持中に呼び出してください。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int close_and_backoff_locked(cplat_syslog_sink *h)
 {
     cplat_timespec now;
@@ -298,10 +327,8 @@ static int close_and_backoff_locked(cplat_syslog_sink *h)
     return CPLAT_OK;
 }
 
-/**
- *  @brief  バックオフ期間を経過していればソケットを開く試みを行います。
- *          ロック保持中に呼び出すこと。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int try_open_socket_locked(cplat_syslog_sink *h)
 {
     cplat_timespec now;
@@ -331,11 +358,8 @@ static int try_open_socket_locked(cplat_syslog_sink *h)
     return CPLAT_OK;
 }
 
-/**
- *  @brief  環境変数 SYSLOG_TEST_FD の有無とテスト用 FD を取得します。
- *  @param[out] exists_out  設定されている場合は 1、未設定の場合は 0 を格納します。
- *  @param[out] fd_out      解釈した FD を格納します。未設定または解釈できない場合は -1 を格納します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void read_test_fd(int *exists_out, int *fd_out)
 {
     char value[SYSLOG_TEST_FD_TEXT_SIZE];
@@ -355,12 +379,8 @@ static void read_test_fd(int *exists_out, int *fd_out)
     }
 }
 
-/**
- *  @brief  テスト用 FD へバッファーを書き込みます。FD が負の場合は何もしません。
- *  @param[in]  test_fd  書き込み先の FD。
- *  @param[in]  buf      書き込むバッファー。
- *  @param[in]  nbytes   書き込むバイト数。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void write_test_fd(const int test_fd, const char *buf, const size_t nbytes)
 {
     ssize_t written;
@@ -374,8 +394,6 @@ static void write_test_fd(const int test_fd, const char *buf, const size_t nbyte
     written = write(test_fd, buf, nbytes);
     (void)written;
 }
-
-/* Doxygen コメントは、ヘッダーに記載 */
 
 static int write_locked(cplat_syslog_sink *handle, const int level, const cplat_timespec *timestamp,
                         const char *message)

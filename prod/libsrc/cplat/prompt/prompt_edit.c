@@ -62,7 +62,7 @@ static_assert(PROMPT_EDIT_CAPACITY_GROWTH_FACTOR >= 2U, "cplat: growth factor mu
 
 static int utf8_is_continuation(unsigned char c);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_utf8_prev_boundary(const char *buf, size_t pos)
 {
@@ -81,7 +81,7 @@ size_t cplat_internal_prompt_edit_utf8_prev_boundary(const char *buf, size_t pos
     return pos;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_utf8_next_boundary(const char *buf, size_t len, size_t pos)
 {
@@ -100,7 +100,7 @@ size_t cplat_internal_prompt_edit_utf8_next_boundary(const char *buf, size_t len
     return pos;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_utf8_sanitize_boundary(const char *buf, size_t len, size_t pos)
 {
@@ -116,7 +116,7 @@ size_t cplat_internal_prompt_edit_utf8_sanitize_boundary(const char *buf, size_t
     return pos;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t max_bytes, size_t required)
 {
@@ -166,7 +166,7 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, size_t requested_initial_capacity,
                                                 size_t requested_max_bytes, size_t initial_capacity_default,
@@ -225,7 +225,7 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, size_t max_bytes, size_t *length_out)
 {
@@ -267,7 +267,7 @@ int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, s
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_char_display_width(const char *buf, size_t len, size_t pos)
 {
@@ -375,7 +375,7 @@ size_t cplat_internal_prompt_edit_char_display_width(const char *buf, size_t len
     return 1U;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_sgr_sequence_len(const char *buf, size_t len, size_t pos)
 {
@@ -412,7 +412,7 @@ size_t cplat_internal_prompt_edit_sgr_sequence_len(const char *buf, size_t len, 
     return 0U;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_visible_bytes_from(const char *buf, size_t len, size_t start, size_t max_cols)
 {
@@ -452,7 +452,7 @@ size_t cplat_internal_prompt_edit_visible_bytes_from(const char *buf, size_t len
     return pos - start;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_display_width_between(const char *buf, size_t len, size_t start, size_t end)
 {
@@ -485,7 +485,7 @@ size_t cplat_internal_prompt_edit_display_width_between(const char *buf, size_t 
     return width;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_display_width(const char *text)
 {
@@ -499,7 +499,7 @@ size_t cplat_internal_prompt_edit_display_width(const char *text)
     return cplat_internal_prompt_edit_display_width_between(text, len, 0U, len);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_adjust_view_start(const char *buf, size_t len, size_t cursor, size_t view_start,
                                                     size_t input_cols)
@@ -521,7 +521,7 @@ size_t cplat_internal_prompt_edit_adjust_view_start(const char *buf, size_t len,
     return view_start;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_prompt_edit_utf8_complete(const char *buf, size_t len)
 {
@@ -562,7 +562,7 @@ int cplat_internal_prompt_edit_utf8_complete(const char *buf, size_t len)
     return len - pos == required;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_completions_reset(cplat_prompt_completions *completions, const char *line,
                                                   size_t cursor, size_t max_bytes)
@@ -574,7 +574,7 @@ void cplat_internal_prompt_edit_completions_reset(cplat_prompt_completions *comp
     completions->start = 0U;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_completions_dispose(cplat_prompt_completions *completions)
 {
@@ -584,7 +584,7 @@ void cplat_internal_prompt_edit_completions_dispose(cplat_prompt_completions *co
     completions->count = 0U;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_internal_prompt_edit_completion_suffix(const cplat_prompt_completions *completions)
 {
@@ -604,7 +604,7 @@ const char *cplat_internal_prompt_edit_completion_suffix(const cplat_prompt_comp
     return suffix;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_prompt_completions_add(cplat_prompt_completions *completions, size_t start, const char *candidate)
 {
@@ -661,7 +661,7 @@ int cplat_prompt_completions_add(cplat_prompt_completions *completions, size_t s
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_complete(cplat_prompt_completions *completions, cplat_prompt_completion_fn fn,
                                          void *user_data, const char *line, size_t len, size_t cursor, size_t max_bytes)
@@ -674,7 +674,7 @@ void cplat_internal_prompt_edit_complete(cplat_prompt_completions *completions, 
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_prompt_edit_completion_accept(cplat_prompt_completions *completions, char **buf, size_t *cap,
                                                  size_t max_bytes, size_t *len, size_t *cursor)
@@ -701,7 +701,7 @@ int cplat_internal_prompt_edit_completion_accept(cplat_prompt_completions *compl
     return 1;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_utf16_feed(cplat_internal_prompt_utf16_input *input, unsigned int unit)
 {

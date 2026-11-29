@@ -165,29 +165,161 @@ typedef struct elevated_pipe_channel
     cplat_elevated_process_stream stream; /**< コールバックへ渡すストリームの種別です。 */
 } elevated_pipe_channel;
 
+/**
+ *  @brief          現在のプロセスが対話セッションで動作しているかを確認します。
+ *
+ *  Windows のサービス プロセスはセッション 0 に隔離され、UAC (User Account Control)
+ *  ダイアログを表示できる対話デスクトップを持ちません。セッション 0 で未昇格のまま
+ *  `ShellExecuteExW` の `runas` verb を呼び出すと、対話デスクトップが無いために
+ *  昇格が失敗または応答不能になるおそれがあるため、事前にセッション ID で判定します。\n
+ *  判定は、セッション ID が 0 かどうかだけで行います。
+ *  see: https://learn.microsoft.com/windows/win32/services/interactive-services
+ *
+ *  @return         対話セッションの場合は非 0、非対話セッション (セッション 0) の場合は 0、
+ *                  判定に失敗した場合は -1 を返します。
+ */
 static int is_current_session_interactive(void);
+
+/**
+ *  @brief          UAC を要求して、現在の実行ファイルを非表示で起動します。
+ *  @param[in]      arguments      実行ファイルへ渡す引数文字列 (UTF-8)。NULL を渡してはなりません。
+ *  @param[out]     child_out      起動したプロセスの格納先。失敗時は NULL を格納します。
+ *  @param[out]     child_pid_out  起動したプロセスの ID の格納先。失敗時は 0 を格納します。
+ *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+ */
 static int start_elevated_self(const char *arguments, cplat_process **child_out, DWORD *child_pid_out);
+
+/**
+ *  @brief          昇格プロセスの出力を、呼び出し元の標準出力または標準エラー出力へ書き込みます。
+ *  @param[in]      stream   書き込み先のストリーム種別です。
+ *  @param[in]      data     書き込む内容です。
+ *  @param[in]      size     書き込むバイト数です。
+ *  @param[in]      context  呼び出し元が渡す任意の値です。本関数では使いません。
+ *
+ *  cplat_elevated_process_run_piped() に @p output_fn として NULL を渡した場合の既定の処理です。
+ *  昇格プロセス側はバイナリ モードで書き込むため、改行コードの変換は呼び出し元の CRT に任せます。
+ */
 static void write_to_own_std_stream(cplat_elevated_process_stream stream, const char *data, size_t size, void *context);
+
+/**
+ *  @brief          名前付きパイプのトークンが仕様の文字種と長さ上限を満たすかを検証します。
+ *  @param[in]      token    検査するトークン文字列です。
+ *  @return         文字種と長さ上限を満たす場合は 1、満たさない場合は 0 を返します。
+ */
 static int is_valid_pipe_token(const char *token);
+
+/**
+ *  @brief          呼び出し元 PID と暗号論的乱数からパイプ名のトークンを生成します。
+ *  @param[out]     token_out       生成したトークンの格納先です。
+ *  @param[in]      token_out_size  @p token_out のサイズ [byte] です。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int generate_pipe_token(char *token_out, const size_t token_out_size);
+
+/**
+ *  @brief          トークンと接尾辞から名前付きパイプのワイド文字列パスを組み立てます。
+ *  @param[out]     pipe_name_out          組み立てたパイプ名の格納先です。
+ *  @param[in]      pipe_name_cap          @p pipe_name_out の要素数です。
+ *  @param[in]      token                  パイプ名に含めるトークンです。
+ *  @param[in]      suffix                 パイプ名の接尾辞です。
+ *  @param[in]      suffix_chars_with_nul  終端 NUL を含む @p suffix の文字数です。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int build_pipe_name(wchar_t *pipe_name_out, const size_t pipe_name_cap, const char *token, const wchar_t *suffix,
                            const size_t suffix_chars_with_nul);
+
+/**
+ *  @brief          名前付きパイプに設定する DACL と SECURITY_ATTRIBUTES を破棄します。
+ *  @param[in,out]  sec 破棄するアクセス許可です。
+ */
 static void dispose_pipe_security(elevated_pipe_security *sec);
+
+/**
+ *  @brief          LocalSystem、Administrators、呼び出し元ユーザーへ許可を与える DACL を構築します。
+ *  @param[out]     sec      構築したアクセス許可の格納先です。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int init_pipe_security(elevated_pipe_security *sec);
+
+/**
+ *  @brief          重複 I/O の取り消しと完了待機を行ってから、パイプとイベントを閉じます。
+ *  @param[in,out]  ch 閉じるパイプです。
+ */
 static void cancel_and_close_pipe_channel(elevated_pipe_channel *ch);
+
+/**
+ *  @brief          名前付きパイプと重複 I/O 用イベントを作成し、非同期で接続待機を開始します。
+ *  @param[out]     ch         初期化するパイプです。
+ *  @param[in]      stream     コールバックへ渡すストリームの種別です。
+ *  @param[in]      pipe_name  作成する名前付きパイプのパスです。
+ *  @param[in]      sec_attr   CreateNamedPipeW() へ渡すセキュリティ属性です。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int init_pipe_channel(elevated_pipe_channel *ch, const cplat_elevated_process_stream stream,
                              const wchar_t *pipe_name, LPSECURITY_ATTRIBUTES sec_attr);
+
+/**
+ *  @brief          接続したパイプのクライアント PID が起動した昇格プロセスの PID と一致するか照合します。
+ *  @param[in,out]  ch         照合するパイプです。
+ *  @param[in]      child_pid  起動した昇格プロセスの ID です。
+ *  @return         一致する場合、または照合済みの場合は 0、一致しない場合は -1 を返します。
+ */
 static int verify_pipe_client_pid(elevated_pipe_channel *ch, const DWORD child_pid);
+
+/**
+ *  @brief          出力パイプから、現時点で読み取れる内容をすべて読み取ってコールバックへ渡します。
+ *  @param[in,out]  ch         読み取る出力パイプです。
+ *  @param[in]      output_fn  読み取った内容を渡すコールバックです。
+ *  @param[in]      context    コールバックへ渡す任意の値です。
+ *  @return         成功時、またはパイプの終端の場合は 0、それ以外のエラーの場合は -1 を返します。
+ *
+ *  読み取れる量を PeekNamedPipe で確認してから OVERLAPPED を指定して ReadFile を呼ぶため、
+ *  パイプが空でも待機しません。PeekNamedPipe または ReadFile が ERROR_BROKEN_PIPE を返した
+ *  場合は終端として正常に終了します。それ以外のエラーは異常として -1 を返します。
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-peeknamedpipe
+ */
 static int pump_output_pipe(elevated_pipe_channel *ch, cplat_elevated_process_output_fn output_fn, void *context);
+
+/**
+ *  @brief          出力パイプの接続完了確認、クライアント PID 照合、読み取りを行います。
+ *  @param[in,out]  ch         処理する出力パイプです。
+ *  @param[in]      child_pid  起動した昇格プロセスの ID です。
+ *  @param[in]      output_fn  読み取った内容を渡すコールバックです。
+ *  @param[in]      context    コールバックへ渡す任意の値です。
+ *  @return         エラーがない場合は 0、失敗した場合は -1 を返します。
+ */
 static int process_pipe_channel(elevated_pipe_channel *ch, const DWORD child_pid,
                                 cplat_elevated_process_output_fn output_fn, void *context);
+
+/**
+ *  @brief          CRT の標準ストリームと Win32 の標準ハンドルを、指定したハンドルへ付け替えます。
+ *  @param[in]      stream         対象ストリーム (stdin / stdout / stderr)。
+ *  @param[in]      handle         付け替え先のハンドル。成否にかかわらず本関数が所有権を持ちます。
+ *  @param[in]      open_flags     `_open_osfhandle` へ渡すフラグ。
+ *  @param[in]      std_handle_id  `SetStdHandle` へ渡す標準ハンドルの種別。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ *
+ *  付け替え後の Win32 標準ハンドルには、fd が所有するハンドルをそのまま設定します。
+ *  fd を閉じるとハンドルも閉じられるため、別に複製したハンドルを設定しません。
+ */
 static int reopen_std_stream(FILE *stream, HANDLE handle, int open_flags, DWORD std_handle_id);
+
+/**
+ *  @brief          argv から出力パイプ フラグを取り除き、トークン文字列を検証して取り出します。
+ *  @param[in,out]  argc            引数の数へのポインター。
+ *  @param[in,out]  argv            引数配列。
+ *  @param[out]     token_out       検証済みトークン文字列の格納先。
+ *  @param[in]      token_out_size  @p token_out のバイト数。
+ *  @return         フラグがない場合は 0、値が正しい場合は 1、値が不正な場合は -1 を返します。
+ *
+ *  値が不正な場合も、フラグは argv から取り除きます。
+ */
 static int extract_output_pipes_arg(int *argc, char **argv, char *token_out, const size_t token_out_size);
 
 static char s_result_target_path[PLATFORM_PATH_UTF8_MAX] = {0};
 #endif /* PLATFORM_ */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_elevated_process_is_elevated(int *elevated_out)
 {
@@ -237,7 +369,7 @@ int cplat_elevated_process_is_elevated(int *elevated_out)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_out, int *handled_out)
 {
@@ -533,7 +665,7 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code_out, int *handled_out,
                                            char *result_message, size_t result_message_size)
@@ -791,7 +923,7 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_elevated_process_extract_result_target(int *argc, char **argv, int *detected_out)
 {
@@ -862,7 +994,7 @@ int cplat_elevated_process_extract_result_target(int *argc, char **argv, int *de
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_elevated_process_report_result(const char *message)
 {
@@ -907,7 +1039,7 @@ int cplat_elevated_process_report_result(const char *message)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_process_output_fn output_fn, void *context,
                                      int *exit_code_out, int *handled_out)
@@ -1157,7 +1289,7 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_elevated_process_attach_output_pipes(int *argc, char **argv, int *attached_out)
 {
@@ -1286,19 +1418,8 @@ int cplat_elevated_process_attach_output_pipes(int *argc, char **argv, int *atta
 
 #if defined(PLATFORM_LINUX)
 #elif defined(PLATFORM_WINDOWS)
-/**
- *  @brief          現在のプロセスが対話セッションで動作しているかを確認します。
- *
- *  Windows のサービス プロセスはセッション 0 に隔離され、UAC (User Account Control)
- *  ダイアログを表示できる対話デスクトップを持ちません。セッション 0 で未昇格のまま
- *  `ShellExecuteExW` の `runas` verb を呼び出すと、対話デスクトップが無いために
- *  昇格が失敗または応答不能になるおそれがあるため、事前にセッション ID で判定します。\n
- *  判定は、セッション ID が 0 かどうかだけで行います。
- *  see: https://learn.microsoft.com/windows/win32/services/interactive-services
- *
- *  @return         対話セッションの場合は非 0、非対話セッション (セッション 0) の場合は 0、
- *                  判定に失敗した場合は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_current_session_interactive(void)
 {
     DWORD session_id = 0;
@@ -1311,13 +1432,8 @@ static int is_current_session_interactive(void)
     return (session_id != 0);
 }
 
-/**
- *  @brief          UAC を要求して、現在の実行ファイルを非表示で起動します。
- *  @param[in]      arguments      実行ファイルへ渡す引数文字列 (UTF-8)。NULL を渡してはなりません。
- *  @param[out]     child_out      起動したプロセスの格納先。失敗時は NULL を格納します。
- *  @param[out]     child_pid_out  起動したプロセスの ID の格納先。失敗時は 0 を格納します。
- *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int start_elevated_self(const char *arguments, cplat_process **child_out, DWORD *child_pid_out)
 {
     SHELLEXECUTEINFOW exec_info;
@@ -1385,12 +1501,8 @@ static int start_elevated_self(const char *arguments, cplat_process **child_out,
     return CPLAT_OK;
 }
 
-/**
- *  @brief          昇格プロセスの出力を、呼び出し元の標準出力または標準エラー出力へ書き込みます。
- *
- *  cplat_elevated_process_run_piped() に @p output_fn として NULL を渡した場合の既定の処理です。
- *  昇格プロセス側はバイナリ モードで書き込むため、改行コードの変換は呼び出し元の CRT に任せます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void write_to_own_std_stream(cplat_elevated_process_stream stream, const char *data, size_t size, void *context)
 {
     FILE *fp;
@@ -1412,9 +1524,8 @@ static void write_to_own_std_stream(cplat_elevated_process_stream stream, const 
     (void)fflush(fp);
 }
 
-/**
- *  @brief          名前付きパイプのトークンが仕様の文字種と長さ上限を満たすかを検証します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_valid_pipe_token(const char *token)
 {
     size_t len = 0;
@@ -1446,9 +1557,8 @@ static int is_valid_pipe_token(const char *token)
     return 1;
 }
 
-/**
- *  @brief          呼び出し元 PID と暗号論的乱数からパイプ名のトークンを生成します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int generate_pipe_token(char *token_out, const size_t token_out_size)
 {
     static const char hex_digits[] = "0123456789abcdef";
@@ -1478,9 +1588,8 @@ static int generate_pipe_token(char *token_out, const size_t token_out_size)
     return 0;
 }
 
-/**
- *  @brief          トークンと接尾辞から名前付きパイプのワイド文字列パスを組み立てます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int build_pipe_name(wchar_t *pipe_name_out, const size_t pipe_name_cap, const char *token, const wchar_t *suffix,
                            const size_t suffix_chars_with_nul)
 {
@@ -1518,9 +1627,8 @@ static int build_pipe_name(wchar_t *pipe_name_out, const size_t pipe_name_cap, c
     return 0;
 }
 
-/**
- *  @brief          名前付きパイプに設定する DACL と SECURITY_ATTRIBUTES を破棄します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void dispose_pipe_security(elevated_pipe_security *sec)
 {
     if (sec->dacl != NULL)
@@ -1530,9 +1638,8 @@ static void dispose_pipe_security(elevated_pipe_security *sec)
     }
 }
 
-/**
- *  @brief          LocalSystem、Administrators、呼び出し元ユーザーへ許可を与える DACL を構築します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int init_pipe_security(elevated_pipe_security *sec)
 {
     BYTE system_sid_buf[SECURITY_MAX_SID_SIZE];
@@ -1621,9 +1728,8 @@ static int init_pipe_security(elevated_pipe_security *sec)
     return 0;
 }
 
-/**
- *  @brief          重複 I/O の取り消しと完了待機を行ってから、パイプとイベントを閉じます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void cancel_and_close_pipe_channel(elevated_pipe_channel *ch)
 {
     if (ch->pipe != INVALID_HANDLE_VALUE && ch->pending_connect != 0 && ch->connected == 0)
@@ -1656,9 +1762,8 @@ static void cancel_and_close_pipe_channel(elevated_pipe_channel *ch)
     }
 }
 
-/**
- *  @brief          名前付きパイプと重複 I/O 用イベントを作成し、非同期で接続待機を開始します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int init_pipe_channel(elevated_pipe_channel *ch, const cplat_elevated_process_stream stream,
                              const wchar_t *pipe_name, LPSECURITY_ATTRIBUTES sec_attr)
 {
@@ -1714,9 +1819,8 @@ static int init_pipe_channel(elevated_pipe_channel *ch, const cplat_elevated_pro
     return 0;
 }
 
-/**
- *  @brief          接続したパイプのクライアント PID が起動した昇格プロセスの PID と一致するか照合します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int verify_pipe_client_pid(elevated_pipe_channel *ch, const DWORD child_pid)
 {
     ULONG client_pid = 0;
@@ -1735,14 +1839,8 @@ static int verify_pipe_client_pid(elevated_pipe_channel *ch, const DWORD child_p
     return 0;
 }
 
-/**
- *  @brief          出力パイプから、現時点で読み取れる内容をすべて読み取ってコールバックへ渡します。
- *
- *  読み取れる量を PeekNamedPipe で確認してから OVERLAPPED を指定して ReadFile を呼ぶため、
- *  パイプが空でも待機しません。PeekNamedPipe または ReadFile が ERROR_BROKEN_PIPE を返した
- *  場合は終端として正常に終了します。それ以外のエラーは異常として -1 を返します。
- *  see: https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-peeknamedpipe
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int pump_output_pipe(elevated_pipe_channel *ch, cplat_elevated_process_output_fn output_fn, void *context)
 {
     char buffer[CPLAT_PROCESS_OUTPUT_CHUNK_SIZE];
@@ -1827,9 +1925,8 @@ static int pump_output_pipe(elevated_pipe_channel *ch, cplat_elevated_process_ou
     }
 }
 
-/**
- *  @brief          出力パイプの接続完了確認、クライアント PID 照合、読み取りを行います。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int process_pipe_channel(elevated_pipe_channel *ch, const DWORD child_pid,
                                 cplat_elevated_process_output_fn output_fn, void *context)
 {
@@ -1859,17 +1956,8 @@ static int process_pipe_channel(elevated_pipe_channel *ch, const DWORD child_pid
     return pump_output_pipe(ch, output_fn, context);
 }
 
-/**
- *  @brief          CRT の標準ストリームと Win32 の標準ハンドルを、指定したハンドルへ付け替えます。
- *  @param[in]      stream         対象ストリーム (stdin / stdout / stderr)。
- *  @param[in]      handle         付け替え先のハンドル。成否にかかわらず本関数が所有権を持ちます。
- *  @param[in]      open_flags     `_open_osfhandle` へ渡すフラグ。
- *  @param[in]      std_handle_id  `SetStdHandle` へ渡す標準ハンドルの種別。
- *  @return         成功時は 0、失敗時は -1 を返します。
- *
- *  付け替え後の Win32 標準ハンドルには、fd が所有するハンドルをそのまま設定します。
- *  fd を閉じるとハンドルも閉じられるため、別に複製したハンドルを設定しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int reopen_std_stream(FILE *stream, HANDLE handle, int open_flags, DWORD std_handle_id)
 {
     int expected_fd;
@@ -1926,16 +2014,8 @@ static int reopen_std_stream(FILE *stream, HANDLE handle, int open_flags, DWORD 
     return 0;
 }
 
-/**
- *  @brief          argv から出力パイプ フラグを取り除き、トークン文字列を検証して取り出します。
- *  @param[in,out]  argc            引数の数へのポインター。
- *  @param[in,out]  argv            引数配列。
- *  @param[out]     token_out       検証済みトークン文字列の格納先。
- *  @param[in]      token_out_size  @p token_out のバイト数。
- *  @return         フラグがない場合は 0、値が正しい場合は 1、値が不正な場合は -1 を返します。
- *
- *  値が不正な場合も、フラグは argv から取り除きます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int extract_output_pipes_arg(int *argc, char **argv, char *token_out, const size_t token_out_size)
 {
     const char *prefix = CPLAT_PROCESS_OUTPUT_PIPES_FLAG "=";

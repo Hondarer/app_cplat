@@ -65,7 +65,7 @@ static int s_shutdown_request_started = 0;
 static cplat_atomic_i32 s_exit_code = CPLAT_ATOMIC_INIT(0);
 static cplat_atomic_i32 s_exit_code_valid = CPLAT_ATOMIC_INIT(0);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_shutdown_register(cplat_shutdown_fn callback, void *context)
 {
@@ -113,7 +113,7 @@ int cplat_shutdown_register(cplat_shutdown_fn callback, void *context)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_exit(const int code)
 {
@@ -129,7 +129,7 @@ void cplat_exit(const int code)
     exit(effective_code);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_shutdown_request_register(cplat_shutdown_fn callback, void *context)
 {
@@ -177,7 +177,7 @@ int cplat_shutdown_request_register(cplat_shutdown_fn callback, void *context)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_shutdown_invoke_for_test(const cplat_shutdown_event *event, int *invoked_out)
 {
@@ -203,7 +203,7 @@ int cplat_shutdown_invoke_for_test(const cplat_shutdown_event *event, int *invok
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_shutdown_request_invoke_for_test(const cplat_shutdown_event *event, int *invoked_out)
 {
@@ -229,7 +229,7 @@ int cplat_shutdown_request_invoke_for_test(const cplat_shutdown_event *event, in
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_shutdown_reset_for_test(void)
 {

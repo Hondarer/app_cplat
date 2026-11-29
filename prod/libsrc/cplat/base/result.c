@@ -19,7 +19,7 @@
     #include <cplat/base/windows_sdk.h>
 #endif
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_result_from_errno(const int errno_value)
 {
@@ -87,7 +87,7 @@ int cplat_internal_result_from_errno(const int errno_value)
 }
 
 #if defined(PLATFORM_WINDOWS)
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_result_from_winsock_error(const unsigned long error_code)
 {
@@ -134,7 +134,7 @@ int cplat_internal_result_from_winsock_error(const unsigned long error_code)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_result_from_windows_error(const unsigned long error_code)
 {
@@ -184,7 +184,7 @@ int cplat_internal_result_from_windows_error(const unsigned long error_code)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_errno_from_windows_error(const unsigned long error_code)
 {

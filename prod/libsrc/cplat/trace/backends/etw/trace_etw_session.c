@@ -83,26 +83,123 @@ struct cplat_etw_session
     int pad;
 };
 
+/**
+ *  @brief  構築途中のセッションが確保した資源を解放します。
+ *  @param[in] session  解放するセッション。NULL の場合は何もしません。
+ *
+ *  トレース ハンドル、セッション ハンドル、ワイド文字列、プロパティ領域の順に解放する。\n
+ *  未確保のメンバーは初期値のまま解放をスキップするため、構築のどの段階からでも呼び出せる。
+ */
 static void dispose_session(cplat_etw_session *session);
+
+/**
+ *  @brief  GUID 文字列 "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" をパースします。
+ *  @param[in]  str   解析する GUID 文字列。NULL の場合は失敗します。
+ *  @param[out] guid  解析結果の書き込み先。NULL の場合は失敗します。
+ *  @return 成功 0 / 失敗 -1。
+ */
 static int parse_guid(const char *str, GUID *guid);
+
+/**
+ *  @brief  GUID 一致判定です。
+ *  @param[in] a  比較する 1 つ目の GUID。
+ *  @param[in] b  比較する 2 つ目の GUID。
+ *  @return 一致する場合は 1、一致しない場合は 0 を返します。
+ */
 static int guid_equal(const GUID *a, const GUID *b);
+
+/**
+ *  @brief  TRACE_EVENT_INFO を取得します。
+ *  @param[in] pEvent  対象のイベント レコード。
+ *  @return 成功時は確保済みポインター。失敗時は NULL。呼び出し元が `cplat_free` で解放します。
+ */
 static TRACE_EVENT_INFO *get_trace_event_info(PEVENT_RECORD pEvent);
+
+/**
+ *  @brief  TRACE_EVENT_INFO からイベント名を取得します。
+ *  @param[in] info  対象のイベント情報。NULL の場合は NULL を返します。
+ *  @return イベント名。取得できない場合は NULL。
+ */
 static const wchar_t *get_event_name(const TRACE_EVENT_INFO *info);
+
+/**
+ *  @brief  UserData 上の null 終端 ANSI 文字列を 1 つ読み取ります。
+ *  @param[in]  cursor        読み取り開始位置。NULL の場合は失敗します。
+ *  @param[in]  remaining     読み取り可能な残りサイズ [byte]。
+ *  @param[out] text_out      読み取った文字列の書き込み先。cursor 内を指します。NULL の場合は失敗します。
+ *  @param[out] consumed_out  消費したサイズ [byte] の書き込み先。終端の NUL を含みます。NULL の場合は失敗します。
+ *  @return 成功 0 / 失敗 -1。
+ */
 static int read_ansi_string_field(const unsigned char *cursor, const USHORT remaining, const char **text_out,
                                   USHORT *consumed_out);
+
+/**
+ *  @brief  UserData 上の uint32 値を 1 つ読み取ります。
+ *  @param[in]  cursor        読み取り開始位置。NULL の場合は失敗します。
+ *  @param[in]  remaining     読み取り可能な残りサイズ [byte]。4 [byte] 未満の場合は失敗します。
+ *  @param[out] value_out     読み取った値の書き込み先。NULL の場合は失敗します。
+ *  @param[out] consumed_out  消費したサイズ [byte] の書き込み先。NULL の場合は失敗します。
+ *  @return 成功 0 / 失敗 -1。
+ */
 static int read_uint32_field(const unsigned char *cursor, const USHORT remaining, uint32_t *value_out,
                              USHORT *consumed_out);
+
+/**
+ *  @brief  TraceLogging payload から Service / Message を復元します。
+ *  @param[in]  pEvent          対象のイベント レコード。NULL の場合は復元しません。
+ *  @param[in]  info            イベント情報。NULL の場合は復元しません。
+ *  @param[out] service_out     Service 文字列の書き込み先。引数が NULL のときは書き込みません。
+ *  @param[out] message_out     Message 文字列の書き込み先。引数が NULL のときは復元しません。
+ *  @param[out] process_id_out  ProcessId の書き込み先。引数が NULL のときは書き込みません。
+ *
+ *  TdhGetEventInformation で得たプロパティ順に ANSI 文字列を読み進める。
+ *  Service / Message が存在しないイベントは out_* を NULL のまま返します。
+ */
 static void extract_event_fields(PEVENT_RECORD pEvent, const TRACE_EVENT_INFO *info, const char **service_out,
                                  const char **message_out, uint32_t *process_id_out);
+
+/**
+ *  @brief  ETW イベント レコード コールバック (ProcessTrace から呼び出される) です。
+ *  @param[in] pEvent  対象のイベント レコード。NULL の場合は何もしません。
+ *
+ *  プロバイダー GUID でフィルタリングし、UserData を null 終端文字列として読み取ります。
+ *  TraceLoggingString は UserData に null 終端 ANSI 文字列を直接格納します。
+ */
 static VOID WINAPI event_record_callback(PEVENT_RECORD pEvent);
+
+/**
+ *  @brief  停止が処理スレッドを切り離していなければ、利用側のコールバックを呼び出します。
+ *  @param[in,out] session  対象のセッション。
+ *  @param[in]     event    渡すイベント。
+ *
+ *  実行中の数を増やしてから停止の印を読み、停止側は印を立ててから実行中の数を読む。\n
+ *  どちらも逐次一貫の順序で行うため、停止側が実行中の数を 0 と読んだ後に、利用側のコールバックが始まることはない。
+ */
 static void deliver_event(cplat_etw_session *session, const cplat_etw_event *event);
+
+/**
+ *  @brief  ProcessTrace ワーカー スレッド関数です。
+ *  @param[in] param  セッションを指す引数。
+ */
 static void trace_thread_proc(void *param);
+
+/**
+ *  @brief  トレース ハンドルを一度だけ閉じます。
+ *  @param[in,out] session  対象のセッション。NULL、未オープン、または閉じ済みの場合は成功を返します。
+ *  @return 成功またはすでに閉じ済みの場合は @ref CPLAT_OK 、失敗時は @ref CPLAT_ERR_UNKNOWN 。
+ *
+ *  別スレッドで ProcessTrace() が &session->trace_handle を参照しているため、
+ *  session->trace_handle 自体は書き換えず、trace_closed フラグで二重クローズを防ぎます。\n
+ *  リアルタイム トレースの実行中に呼んだ場合、CloseTrace() は ERROR_CTX_CLOSE_PENDING を返しますが、
+ *  これは成功を表します。
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/evntrace/nf-evntrace-closetrace
+ */
 static int close_trace_handle(cplat_etw_session *session);
 
 /** 停止の要求とトレースを閉じる処理の両方が失敗した場合に、処理スレッドの終了を待つ上限 [ms]。単体テストは短くする。 */
 static int s_stop_abandon_timeout_ms = STOP_ABANDON_TIMEOUT_MS;
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_etw_session_check_access(void)
 {
@@ -153,7 +250,7 @@ int cplat_etw_session_check_access(void)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_etw_session_start(const char *session_name, const char *provider_guid_str, cplat_etw_event_fn callback,
                             void *context, cplat_etw_session **session_out)
@@ -311,7 +408,7 @@ int cplat_etw_session_start(const char *session_name, const char *provider_guid_
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_etw_session_stop(cplat_etw_session *session)
 {
@@ -382,12 +479,8 @@ void cplat_etw_session_stop(cplat_etw_session *session)
     cplat_free(session);
 }
 
-/**
- *  @brief  構築途中のセッションが確保した資源を解放します。
- *
- *  トレース ハンドル、セッション ハンドル、ワイド文字列、プロパティ領域の順に解放する。\n
- *  未確保のメンバーは初期値のまま解放をスキップするため、構築のどの段階からでも呼び出せる。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void dispose_session(cplat_etw_session *session)
 {
     if (session != NULL)
@@ -412,10 +505,8 @@ static void dispose_session(cplat_etw_session *session)
     }
 }
 
-/**
- *  @brief  GUID 文字列 "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" をパースします。
- *  @return 成功 0 / 失敗 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int parse_guid(const char *str, GUID *guid)
 {
     unsigned int d[GUID_FIELD_COUNT];
@@ -449,9 +540,8 @@ static int parse_guid(const char *str, GUID *guid)
     return 0;
 }
 
-/**
- *  @brief  GUID 一致判定です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int guid_equal(const GUID *a, const GUID *b)
 {
     return a->Data1 == b->Data1 && a->Data2 == b->Data2 && a->Data3 == b->Data3 && a->Data4[0] == b->Data4[0] &&
@@ -460,10 +550,8 @@ static int guid_equal(const GUID *a, const GUID *b)
            a->Data4[7] == b->Data4[7];
 }
 
-/**
- *  @brief  TRACE_EVENT_INFO を取得します。
- *  @return 成功時は確保済みポインター。失敗時は NULL。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static TRACE_EVENT_INFO *get_trace_event_info(PEVENT_RECORD pEvent)
 {
     TRACE_EVENT_INFO *info = NULL;
@@ -496,10 +584,8 @@ static TRACE_EVENT_INFO *get_trace_event_info(PEVENT_RECORD pEvent)
     return info;
 }
 
-/**
- *  @brief  TRACE_EVENT_INFO からイベント名を取得します。
- *  @return イベント名。取得できない場合は NULL。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const wchar_t *get_event_name(const TRACE_EVENT_INFO *info)
 {
     if (info == NULL || info->EventNameOffset == 0)
@@ -510,10 +596,8 @@ static const wchar_t *get_event_name(const TRACE_EVENT_INFO *info)
     return (const wchar_t *)((const unsigned char *)info + info->EventNameOffset);
 }
 
-/**
- *  @brief  UserData 上の null 終端 ANSI 文字列を 1 つ読み取ります。
- *  @return 成功 0 / 失敗 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int read_ansi_string_field(const unsigned char *cursor, const USHORT remaining, const char **text_out,
                                   USHORT *consumed_out)
 {
@@ -537,10 +621,8 @@ static int read_ansi_string_field(const unsigned char *cursor, const USHORT rema
     return -1;
 }
 
-/**
- *  @brief  UserData 上の uint32 値を 1 つ読み取ります。
- *  @return 成功 0 / 失敗 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int read_uint32_field(const unsigned char *cursor, const USHORT remaining, uint32_t *value_out,
                              USHORT *consumed_out)
 {
@@ -560,12 +642,8 @@ static int read_uint32_field(const unsigned char *cursor, const USHORT remaining
     return 0;
 }
 
-/**
- *  @brief  TraceLogging payload から Service / Message を復元します。
- *
- *  TdhGetEventInformation で得たプロパティ順に ANSI 文字列を読み進める。
- *  Service / Message が存在しないイベントは out_* を NULL のまま返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void extract_event_fields(PEVENT_RECORD pEvent, const TRACE_EVENT_INFO *info, const char **service_out,
                                  const char **message_out, uint32_t *process_id_out)
 {
@@ -689,12 +767,8 @@ static void extract_event_fields(PEVENT_RECORD pEvent, const TRACE_EVENT_INFO *i
     }
 }
 
-/**
- *  @brief  ETW イベント レコード コールバック (ProcessTrace から呼び出される) です。
- *
- *  プロバイダー GUID でフィルタリングし、UserData を null 終端文字列として読み取ります。
- *  TraceLoggingString は UserData に null 終端 ANSI 文字列を直接格納します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static VOID WINAPI event_record_callback(PEVENT_RECORD pEvent)
 {
     cplat_etw_session *session;
@@ -770,12 +844,8 @@ static VOID WINAPI event_record_callback(PEVENT_RECORD pEvent)
     cplat_free(event_name_utf8);
 }
 
-/**
- *  @brief  停止が処理スレッドを切り離していなければ、利用側のコールバックを呼び出します。
- *
- *  実行中の数を増やしてから停止の印を読み、停止側は印を立ててから実行中の数を読む。\n
- *  どちらも逐次一貫の順序で行うため、停止側が実行中の数を 0 と読んだ後に、利用側のコールバックが始まることはない。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void deliver_event(cplat_etw_session *session, const cplat_etw_event *event)
 {
     /* 戻り値は加算前の値であり、失敗を表さないため、戻り値は明示的に破棄する。 */
@@ -790,9 +860,8 @@ static void deliver_event(cplat_etw_session *session, const cplat_etw_event *eve
     (void)cplat_atomic_fetch_sub_i32(&session->callback_active, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
 }
 
-/**
- *  @brief  ProcessTrace ワーカー スレッド関数です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void trace_thread_proc(void *param)
 {
     cplat_etw_session *session = (cplat_etw_session *)param;
@@ -803,16 +872,8 @@ static void trace_thread_proc(void *param)
     return;
 }
 
-/**
- *  @brief  トレース ハンドルを一度だけ閉じます。
- *  @return 成功またはすでに閉じ済みの場合は @ref CPLAT_OK 、失敗時は @ref CPLAT_ERR_UNKNOWN 。
- *
- *  別スレッドで ProcessTrace() が &session->trace_handle を参照しているため、
- *  session->trace_handle 自体は書き換えず、trace_closed フラグで二重クローズを防ぎます。\n
- *  リアルタイム トレースの実行中に呼んだ場合、CloseTrace() は ERROR_CTX_CLOSE_PENDING を返しますが、
- *  これは成功を表します。
- *  see: https://learn.microsoft.com/en-us/windows/win32/api/evntrace/nf-evntrace-closetrace
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int close_trace_handle(cplat_etw_session *session)
 {
     ULONG close_status;

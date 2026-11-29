@@ -68,13 +68,56 @@ static_assert(((CPLAT_SERVICE_DEFAULT_START_LIMIT_BURST - 1U) * CPLAT_SERVICE_DE
                   CPLAT_SERVICE_DEFAULT_START_LIMIT_INTERVAL_SEC,
               "default start limit must be reachable with default restart delay");
 
+/**
+ *  @brief          StartLimitBurst / RestartSec / StartLimitIntervalSec の到達可能性を検査します。
+ *  @param[in]      burst         期間内最大起動回数 (1 以上)。
+ *  @param[in]      delay_sec     再起動遅延 [s]。
+ *  @param[in]      interval_sec  集計期間 [s]。
+ *  @return         到達可能な場合は @ref CPLAT_OK 、到達不能またはオーバーフロー時は @ref CPLAT_ERR_INVALID_ARGUMENT。
+ */
 static int validate_start_limit(const unsigned int burst, const unsigned int delay_sec,
                                 const unsigned int interval_sec);
+
+/**
+ *  @brief          root 権限があるかを確認します (自動昇格は行いません)。
+ *  @param[in]      operation_name  操作名 (トレース出力用)。
+ *  @return         root の場合は @ref CPLAT_OK 、非 root は @ref CPLAT_ERR_PERMISSION_DENIED。
+ */
 static int check_root_privilege(const char *operation_name);
+
+/**
+ *  @brief          外部コマンドを同期実行します。
+ *  @param[in]      argv  コマンドと引数の配列 (NULL 終端)。
+ *  @return         コマンドの終了コード。実行失敗時は -1。
+ */
 static int run_command(char *const argv[]);
+
+/**
+ *  @brief          "systemd 248" 形式のバージョン行から major version を取得します。
+ *  @param[in]      version_line  systemctl --version の 1 行目。
+ *  @return         取得できた major version。失敗時は -1。
+ */
 static int parse_systemd_major_version(const char *version_line);
+
+/**
+ *  @brief          systemd の major version を取得します。
+ *  @return         取得できた major version。失敗時は -1。
+ */
 static int get_systemd_major_version(void);
+
+/**
+ *  @brief          errno 値から人間可読メッセージを生成します。
+ *  @param[in]      err_num   errno の値。
+ *  @param[out]     buf       格納先バッファー。
+ *  @param[in]      buf_size  バッファー サイズ [byte]。
+ */
 static void format_errno_message(const int err_num, char *buf, const size_t buf_size);
+
+/**
+ *  @brief          sd_notify(3) の失敗をトレースへ記録します。
+ *  @param[in]      message  通知名。
+ *  @param[in]      result   sd_notify(3) の戻り値。
+ */
 static void trace_notify_failure(const char *message, const int result);
 
 /*
@@ -83,7 +126,7 @@ static void trace_notify_failure(const char *message, const int result);
  * ============================================================
  */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_linux_sd_notify_send(const char *message)
 {
@@ -96,7 +139,7 @@ int cplat_internal_service_linux_sd_notify_send(const char *message)
  * ============================================================
  */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_os_prepare_run(void)
 {
@@ -126,7 +169,7 @@ int cplat_internal_service_os_prepare_run(void)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_os_notify_ready(void)
 {
@@ -158,7 +201,7 @@ void cplat_internal_service_os_notify_ready(void)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_os_notify_stopping(void)
 {
@@ -172,7 +215,7 @@ void cplat_internal_service_os_notify_stopping(void)
     trace_notify_failure("STOPPING=1", result);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_os_notify_reloading(void)
 {
@@ -202,7 +245,7 @@ void cplat_internal_service_os_notify_reloading(void)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_os_notify_status(const char *text)
 {
@@ -222,7 +265,7 @@ void cplat_internal_service_os_notify_status(const char *text)
     (void)cplat_internal_service_linux_sd_notify_send(message);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit_code_out)
 {
@@ -253,7 +296,7 @@ int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_os_install(const cplat_service_definition *def, const cplat_service_install_options *options)
 {
@@ -485,7 +528,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
 {
@@ -561,13 +604,8 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
  * ============================================================
  */
 
-/**
- *  @brief          StartLimitBurst / RestartSec / StartLimitIntervalSec の到達可能性を検査します。
- *  @param[in]      burst         期間内最大起動回数 (1 以上)。
- *  @param[in]      delay_sec     再起動遅延 [s]。
- *  @param[in]      interval_sec  集計期間 [s]。
- *  @return         到達可能な場合は @ref CPLAT_OK 、到達不能またはオーバーフロー時は @ref CPLAT_ERR_INVALID_ARGUMENT。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int validate_start_limit(const unsigned int burst, const unsigned int delay_sec, const unsigned int interval_sec)
 {
     uint64_t restarts = (uint64_t)(burst - 1U);
@@ -587,11 +625,8 @@ static int validate_start_limit(const unsigned int burst, const unsigned int del
     return CPLAT_OK;
 }
 
-/**
- *  @brief          root 権限があるかを確認します (自動昇格は行いません)。
- *  @param[in]      operation_name  操作名 (トレース出力用)。
- *  @return         root の場合は @ref CPLAT_OK 、非 root は @ref CPLAT_ERR_PERMISSION_DENIED。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int check_root_privilege(const char *operation_name)
 {
     int elevated = 0;
@@ -613,11 +648,8 @@ static int check_root_privilege(const char *operation_name)
     return CPLAT_OK;
 }
 
-/**
- *  @brief          外部コマンドを同期実行します。
- *  @param[in]      argv  コマンドと引数の配列 (NULL 終端)。
- *  @return         コマンドの終了コード。実行失敗時は -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int run_command(char *const argv[])
 {
     int exit_code = -1;
@@ -638,11 +670,8 @@ static int run_command(char *const argv[])
     return exit_code;
 }
 
-/**
- *  @brief          "systemd 248" 形式のバージョン行から major version を取得します。
- *  @param[in]      version_line  systemctl --version の 1 行目。
- *  @return         取得できた major version。失敗時は -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int parse_systemd_major_version(const char *version_line)
 {
     const char prefix[] = "systemd ";
@@ -674,10 +703,8 @@ static int parse_systemd_major_version(const char *version_line)
     return version;
 }
 
-/**
- *  @brief          systemd の major version を取得します。
- *  @return         取得できた major version。失敗時は -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int get_systemd_major_version(void)
 {
     char line[SYSTEMCTL_VERSION_LINE_SIZE];
@@ -710,12 +737,8 @@ static int get_systemd_major_version(void)
     return version;
 }
 
-/**
- *  @brief          errno 値から人間可読メッセージを生成します。
- *  @param[in]      err_num   errno の値。
- *  @param[out]     buf       格納先バッファー。
- *  @param[in]      buf_size  バッファー サイズ [byte]。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void format_errno_message(const int err_num, char *buf, const size_t buf_size)
 {
     cplat_error err;
@@ -726,11 +749,8 @@ static void format_errno_message(const int err_num, char *buf, const size_t buf_
     }
 }
 
-/**
- *  @brief          sd_notify(3) の失敗をトレースへ記録します。
- *  @param[in]      message  通知名。
- *  @param[in]      result   sd_notify(3) の戻り値。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void trace_notify_failure(const char *message, const int result)
 {
     if (result < 0)

@@ -49,6 +49,13 @@ static_assert(CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE <= SIZE_MAX, "展開後長さ
 static_assert(COMPRESS_CLI_CAPACITY_FACTOR >= 2U, "capacity factor must be at least 2");
 static_assert(COMPRESS_CLI_MIN_CAPACITY >= 256U, "minimum capacity must be at least 256");
 
+/**
+ *  @brief          詳細エラーを人間可読の文字列へ変換します。
+ *  @param[in]      error    変換する詳細エラー。
+ *  @param[out]     buf      メッセージの格納先。
+ *  @param[in]      buf_size @p buf のバイト数。
+ *  @return         @p buf を返します。変換できない場合は代替の静的文字列を返します。
+ */
 static const char *compress_cli_error_text(const cplat_error *error, char *buf, size_t buf_size);
 static uint64_t compress_cli_read_u64_be(const uint8_t *data);
 static int compress_cli_read_file_fail(FILE *file, uint8_t *data);
@@ -198,13 +205,8 @@ void compress_cli_options_init(compress_cli_options *options)
     options->output_path = NULL;
 }
 
-/**
- *  @brief          詳細エラーを人間可読の文字列へ変換します。
- *  @param[in]      error    変換する詳細エラー。
- *  @param[out]     buf      メッセージの格納先。
- *  @param[in]      buf_size @p buf のバイト数。
- *  @return         @p buf を返します。変換できない場合は代替の静的文字列を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *compress_cli_error_text(const cplat_error *error, char *buf, size_t buf_size)
 {
     if (cplat_error_message(buf, buf_size, error) != CPLAT_OK)

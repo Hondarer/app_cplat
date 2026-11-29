@@ -14,7 +14,7 @@
 #include <cplat/crt/path_format.h>
 #include <cplat/base/error_internal.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vopen_fmt(const int flags, const int mode, cplat_error *detail_out, const char *format, va_list args)
 {
@@ -30,7 +30,7 @@ int cplat_vopen_fmt(const int flags, const int mode, cplat_error *detail_out, co
     return cplat_open(filename, flags, mode, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_open_fmt(const int flags, const int mode, cplat_error *detail_out, const char *format, ...)
 {

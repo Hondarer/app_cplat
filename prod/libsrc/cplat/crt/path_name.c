@@ -19,7 +19,7 @@
 static int path_is_sep(const char c);
 static int copy_path_name_text(char *path_out, const size_t path_size, cplat_error *detail_out, const char *text);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_path_basename(const char *path)
 {
@@ -47,7 +47,7 @@ const char *cplat_path_basename(const char *path)
     return last_sep + 1;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_path_dirname(char *path_out, const size_t path_size, cplat_error *detail_out, const char *path)
 {
@@ -113,7 +113,7 @@ int cplat_path_dirname(char *path_out, const size_t path_size, cplat_error *deta
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_path_extension(const char *path)
 {
@@ -145,7 +145,7 @@ const char *cplat_path_extension(const char *path)
     return dot;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_path_strip_extension(char *path_out, const size_t path_size, cplat_error *detail_out, const char *path)
 {
@@ -172,7 +172,7 @@ int cplat_path_strip_extension(char *path_out, const size_t path_size, cplat_err
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vpath_join_n(char *path_out, const size_t path_size, cplat_error *detail_out, const size_t part_count,
                        va_list args)
@@ -300,7 +300,7 @@ int cplat_vpath_join_n(char *path_out, const size_t path_size, cplat_error *deta
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_path_join_n(char *path_out, const size_t path_size, cplat_error *detail_out, const size_t part_count, ...)
 {

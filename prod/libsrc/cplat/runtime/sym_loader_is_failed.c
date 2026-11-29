@@ -16,7 +16,7 @@
 
 #include "sym_loader_internal.h"
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_is_failed(cplat_sym_loader_entry *fobj, int *value_out)
 {

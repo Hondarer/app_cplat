@@ -16,7 +16,7 @@
 
 #include <errno.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 FILE *cplat_vfopen_fmt(const char *modes, cplat_error *detail_out, const char *format, va_list args)
 {
@@ -38,7 +38,7 @@ FILE *cplat_vfopen_fmt(const char *modes, cplat_error *detail_out, const char *f
     return cplat_fopen(filename, modes, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 FILE *cplat_fopen_fmt(const char *modes, cplat_error *detail_out, const char *format, ...)
 {
@@ -52,7 +52,7 @@ FILE *cplat_fopen_fmt(const char *modes, cplat_error *detail_out, const char *fo
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vremove_fmt(cplat_error *detail_out, const char *format, va_list args)
 {
@@ -68,7 +68,7 @@ int cplat_vremove_fmt(cplat_error *detail_out, const char *format, va_list args)
     return cplat_remove(filename, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_remove_fmt(cplat_error *detail_out, const char *format, ...)
 {

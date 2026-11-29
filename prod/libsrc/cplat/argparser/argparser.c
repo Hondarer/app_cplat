@@ -143,48 +143,309 @@ typedef struct argparser_usage_writer
     size_t needed;      /* NUL 終端を除く必要サイズ [byte] (書き込み済みとは限らない) */
 } argparser_usage_writer;
 
+/**
+ *  @brief          文字列を複製します。
+ *  @param[in]      text  複製する文字列。NULL の場合は NULL を返します。
+ *  @return         複製した文字列。メモリを確保できない場合は NULL を返します。
+ *
+ *  strdup は Windows (MSVC) では _strdup となるため、malloc ベースで自前実装します。
+ */
 static char *argparser_strdup(const char *text);
+
+/**
+ *  @brief          短いオプション名 ("-x" 形式) かどうかを検証します。
+ *  @param[in]      name  検証する名前。
+ *  @return         有効な場合は 1、無効な場合は 0 を返します。
+ */
 static int argparser_is_valid_short_name(const char *name);
+
+/**
+ *  @brief          長いオプション名 ("--xxx" 形式) かどうかを検証します。
+ *  @param[in]      name  検証する名前。
+ *  @return         有効な場合は 1、無効な場合は 0 を返します。
+ */
 static int argparser_is_valid_long_name(const char *name);
+
+/**
+ *  @brief          登録項目が位置引数かどうかを判定します。
+ *  @param[in]      spec  判定する登録項目。
+ *  @return         位置引数の場合は 1、それ以外の場合は 0 を返します。
+ */
 static int argparser_spec_is_positional(const argparser_spec *spec);
+
+/**
+ *  @brief          登録項目が可変長位置引数かどうかを判定します。
+ *  @param[in]      spec  判定する登録項目。
+ *  @return         可変長位置引数の場合は 1、それ以外の場合は 0 を返します。
+ */
 static int argparser_spec_is_positional_array(const argparser_spec *spec);
+
+/**
+ *  @brief          登録項目が値付きオプションかどうかを判定します。
+ *  @param[in]      spec  判定する登録項目。
+ *  @return         値付きオプションの場合は 1、それ以外の場合は 0 を返します。
+ */
 static int argparser_spec_takes_value(const argparser_spec *spec);
+
+/**
+ *  @brief          登録項目の代表名 (long 優先) を取得します。
+ *  @param[in]      spec  対象の登録項目。
+ *  @return         代表名を返します。
+ */
 static const char *argparser_spec_display_name(const argparser_spec *spec);
+
+/**
+ *  @brief          登録項目が保持する文字列を解放します。
+ *  @param[in,out]  spec  解放する登録項目。
+ */
 static void argparser_free_spec(argparser_spec *spec);
+
+/**
+ *  @brief          エラー状態をクリアします。
+ *  @param[in,out]  parser  対象のハンドル。
+ */
 static void argparser_clear_error(cplat_argparser *parser);
+
+/**
+ *  @brief          独自の検証エラーとして記録できる誤りの種別かを判定します。
+ *  @param[in]      error  判定する結果コード。
+ *  @return         記録可能な種別であれば 1、それ以外は 0 を返します。
+ */
 static int argparser_is_valid_validation_error(const int error);
+
+/**
+ *  @brief          解析エラーの詳細をハンドルに記録します。
+ *  @param[in,out]  parser  対象のハンドル。
+ *  @param[in]      error   エラー種別。
+ *  @param[in]      target  エラー対象名。NULL 可。複製して保持します。
+ *  @param[in]      index   エラーを起こした argv インデックス。該当なしは -1。
+ *  @return         @p error をそのまま返します。呼び出し元は解析関数の戻り値として伝播します。
+ */
 static int argparser_set_error(cplat_argparser *parser, int error, const char *target, const int index);
+
+/**
+ *  @brief          register 系呼び出しのエラーをハンドルへ積み上げます。
+ *  @param[in,out]  parser              対象のハンドル。NULL の場合は何もしません。
+ *  @param[in]      result              register 呼び出しの結果。@ref CPLAT_OK の場合は何もしません。
+ *  @param[in]      short_name_or_name  短いオプション名、または位置引数名。NULL 可。
+ *  @param[in]      long_name           長いオプション名。位置引数では使用しません。NULL 可。
+ *
+ *  失敗するたびに 1 件ずつ配列へ追記します。記録用メモリを確保できない場合は記録を諦めます
+ *  (呼び出し元へは result をそのまま返しているため、呼び出し元の動作に影響しません)。
+ */
 static void argparser_record_register_result(cplat_argparser *parser, int result, const char *short_name_or_name,
                                              const char *long_name);
+
+/**
+ *  @brief          登録名の重複を検査し、登録配列に空きを確保します。
+ *  @param[in,out]  parser      対象のハンドル。
+ *  @param[in]      short_name  検査する短い名前。NULL 可。
+ *  @param[in]      long_name   検査する長い名前。NULL 可。
+ *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+ *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+ */
 static int argparser_prepare_spec_slot(cplat_argparser *parser, const char *short_name, const char *long_name);
+
+/**
+ *  @brief          登録項目の名前・説明文を複製して格納します。
+ *  @param[in,out]  spec         格納先の登録項目。
+ *  @param[in]      short_name   短い名前。NULL 可。
+ *  @param[in]      long_name    長い名前 (位置引数では名前)。NULL 可。
+ *  @param[in]      value_name   値表示名。NULL 可。
+ *  @param[in]      description  説明文。NULL 可。
+ *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_OUT_OF_MEMORY を返します。
+ *
+ *  失敗した場合は複製済みの文字列を解放してから返します。
+ */
 static int argparser_copy_spec_strings(argparser_spec *spec, const char *short_name, const char *long_name,
                                        const char *value_name, const char *description);
+
+/**
+ *  @brief          オプション (フラグ・値付き) の共通登録処理です。
+ *  @param[in,out]  parser       対象のハンドル。
+ *  @param[in]      kind         登録項目の種別。
+ *  @param[in]      short_name   短いオプション名。NULL 可。
+ *  @param[in]      long_name    長いオプション名。NULL 可。
+ *  @param[in]      value_name   値表示名。値付きオプションで NULL の場合は既定名を使用します。
+ *  @param[in]      description  説明文。NULL 可。
+ *  @param[in]      flags        登録フラグ。
+ *  @param[out]     registered   登録した項目の格納先。
+ *  @return         登録結果を返します。
+ */
 static int argparser_register_option_core(cplat_argparser *parser, argparser_spec_kind kind, const char *short_name,
                                           const char *long_name, const char *value_name, const char *description,
                                           const unsigned int flags, argparser_spec **registered);
+
+/**
+ *  @brief          位置引数の共通登録処理です。
+ *  @param[in,out]  parser       対象のハンドル。
+ *  @param[in]      kind         登録項目の種別。
+ *  @param[in]      name         位置引数の名前。
+ *  @param[in]      description  説明文。NULL 可。
+ *  @param[in]      flags        登録フラグ。
+ *  @param[out]     registered   登録した項目の格納先。
+ *  @return         登録結果を返します。
+ */
 static int argparser_register_positional_core(cplat_argparser *parser, argparser_spec_kind kind, const char *name,
                                               const char *description, const unsigned int flags,
                                               argparser_spec **registered);
+
+/**
+ *  @brief          長いオプション名でトークンに一致する登録項目を検索します。
+ *  @param[in]      parser    対象のハンドル。
+ *  @param[in]      name      トークンの名前部分 (先頭)。
+ *  @param[in]      name_len  名前部分の長さ。
+ *  @return         一致した登録項目。見つからない場合は NULL を返します。
+ */
 static argparser_spec *argparser_find_long(const cplat_argparser *parser, const char *name, const size_t name_len);
+
+/**
+ *  @brief          短いオプション名でトークンに一致する登録項目を検索します。
+ *  @param[in]      parser      対象のハンドル。
+ *  @param[in]      token       トークン ("-x" 形式の名前部分を含む文字列)。
+ *  @param[in]      name_len    トークンのうちオプション名として扱う長さ。
+ *  @return         一致した登録項目。見つからない場合は NULL を返します。
+ */
 static argparser_spec *argparser_find_short(const cplat_argparser *parser, const char *token, size_t name_len);
+
+/**
+ *  @brief          値付きオプションの値を登録項目の格納先へ書き込みます。
+ *  @param[in,out]  parser  対象のハンドル。
+ *  @param[in,out]  spec    対象の登録項目。
+ *  @param[in]      value   書き込む値の文字列。
+ *  @param[in]      index   値を取得した argv インデックス。
+ *  @return         成功時は @ref CPLAT_OK 、
+ *                  失敗時は解析エラーの種別に対応する結果コードを返します。
+ */
 static int argparser_store_option_value(cplat_argparser *parser, argparser_spec *spec, const char *value,
                                         const int index);
+
+/**
+ *  @brief          位置引数トークンを次の未割当の位置引数へ書き込みます。
+ *  @param[in,out]  parser            対象のハンドル。
+ *  @param[in]      token             位置引数トークン。
+ *  @param[in]      index             トークンの argv インデックス。
+ *  @param[in,out]  positional_index  次に割り当てる位置引数の検索開始位置。
+ *  @return         成功時は @ref CPLAT_OK 、
+ *                  失敗時は解析エラーの種別に対応する結果コードを返します。
+ */
 static int argparser_store_positional(cplat_argparser *parser, const char *token, const int index,
                                       size_t *positional_index);
+
+/**
+ *  @brief          argv[0] からベース名を求めてハンドルに保持します。
+ *  @param[in,out]  parser  対象のハンドル。
+ *  @param[in]      argv0   argv[0] の文字列。NULL 可。
+ *
+ *  Linux と Windows で同じ名前を表示するため、末尾の ".exe" は大文字小文字を区別せずに
+ *  除去します。ベース名が ".exe" だけの場合は除去しません。\n
+ *  複製に失敗した場合は前回値を維持します (usage 表示のみに影響するため)。
+ */
 static void argparser_resolve_program_name(cplat_argparser *parser, const char *argv0);
+
+/**
+ *  @brief          usage 文字列に文字列を追記します。
+ *  @param[in,out]  writer  書き込み状態。
+ *  @param[in]      text    追記する文字列。
+ *
+ *  バッファーに収まらない部分は破棄し、必要バイト数の計測のみ継続します。
+ */
 static void argparser_usage_write(argparser_usage_writer *writer, const char *text);
+
+/**
+ *  @brief          usage 文字列に空白を追記します。
+ *  @param[in,out]  writer  書き込み状態。
+ *  @param[in]      count   追記する空白の数。
+ */
 static void argparser_usage_write_spaces(argparser_usage_writer *writer, size_t count);
+
+/**
+ *  @brief          登録項目の値表示名を取得します。
+ *  @param[in]      spec  対象の登録項目。
+ *  @return         値表示名を返します。未指定の場合は既定名を返します。
+ */
 static const char *argparser_spec_value_name(const argparser_spec *spec);
+
+/**
+ *  @brief          usage の 1 項目分 (左列ラベルと説明文) を追記します。
+ *  @param[in,out]  writer       書き込み状態。
+ *  @param[in]      label_start  左列ラベルの書き込み開始時点の必要バイト数。
+ *  @param[in]      spec         対象の登録項目。
+ */
 static void argparser_usage_write_description(argparser_usage_writer *writer, const size_t label_start,
                                               const argparser_spec *spec);
+
+/**
+ *  @brief          usage 文字列全体を組み立てます。
+ *  @param[in]      parser  対象のハンドル。
+ *  @param[in,out]  writer  書き込み状態。
+ */
 static void argparser_usage_build(const cplat_argparser *parser, argparser_usage_writer *writer);
+
+/**
+ *  @brief          パーサー ハンドルが所有する領域を解放します。
+ *  @param[in]      parser  対象のパーサー ハンドル。NULL を渡してはなりません。
+ *
+ *  ハンドル自身は解放しません。メンバーの値も初期化しません。\n
+ *  呼び出し側が、破棄なら `argparser_dispose_core` 、
+ *  再初期化なら `argparser_reset_core` として後続を行います。
+ */
 static void argparser_release_members(cplat_argparser *parser);
+
+/**
+ *  @brief          パーサー ハンドルが保持するリソースを解放します。
+ *  @param[in]      parser  解放するパーサー ハンドル。
+ */
 static void argparser_dispose_core(cplat_argparser *parser);
+
+/**
+ *  @brief          パーサー ハンドルを生成直後と同じ状態へ戻します。
+ *  @param[in,out]  parser  対象のパーサー ハンドル。NULL を渡してはなりません。
+ *
+ *  登録済みのオプション、解析結果、エラー情報をすべて捨てます。\n
+ *  ハンドルは作り直さないため、すでに取得済みのポインターは有効なままです。\n
+ *  所有区分 (library_owned) は引き継ぎます。
+ */
 static void argparser_reset_core(cplat_argparser *parser);
+
+/**
+ *  @brief          生成オプションをパーサー ハンドルへ適用します。
+ *  @param[in,out]  parser   対象のパーサー ハンドル。NULL を渡してはなりません。
+ *  @param[in]      options  生成オプション。NULL のときは何もしません。
+ *  @return         成功なら 0、複製に失敗したら -1 です。
+ *
+ *  呼び出し前に、対象メンバーが NULL であること (生成直後または
+ *  `argparser_reset_core` 直後) を前提とします。
+ */
 static int argparser_apply_options(cplat_argparser *parser, const cplat_argparser_options *options);
+
+/**
+ *  @brief          解析対象のコマンド ライン引数をパーサー ハンドルへ適用します。
+ *  @param[in,out]  parser  対象のパーサー ハンドル。NULL を渡してはなりません。
+ *  @param[in]      argc    argv の要素数。1 未満も指定できます。
+ *  @param[in]      argv    コマンド ライン引数の配列。NULL も指定できます。
+ *
+ *  @p argv は複製せず、ポインターをそのまま保持します。\n
+ *  @p argc と @p argv が解析できる組み合わせの場合に限り、
+ *  usage 用のプログラム名を argv[0] から求めます。\n
+ *  不正な組み合わせはここでは通知せず、
+ *  cplat_argparser_handle_parse() が CPLAT_ERR_INVALID_ARGUMENT を返します。
+ */
 static void argparser_apply_args(cplat_argparser *parser, int argc, char *const *argv);
 static void argparser_default_dispose_on_shutdown(const cplat_shutdown_event *event, void *context);
 static void argparser_default_initialize(void);
+
+/**
+ *  @brief          プロセス共有の既定パーサーを取得します。
+ *  @param[in]      argc            解析対象の argv の要素数。適用しない場合は 0 を指定します。
+ *  @param[in]      argv            解析対象のコマンド ライン引数。適用しない場合は NULL を指定します。
+ *  @param[in]      options         生成オプション。NULL も指定できます。
+ *  @param[in]      reset_existing  0 以外なら、既存インスタンスを生成直後の状態へ戻して
+ *                                  @p argc 、@p argv 、@p options を適用し直します。
+ *  @return         既定パーサー。生成に失敗した場合は NULL です。
+ *
+ *  生成と再初期化を同じロック区間で行い、取得と初期化の競合を避けます。
+ */
 static cplat_argparser *argparser_default_acquire(const int argc, char *const *argv,
                                                   const cplat_argparser_options *options, int reset_existing);
 
@@ -195,7 +456,7 @@ static cplat_argparser *s_default_parser = NULL;
 static cplat_local_lock *s_default_lock = NULL;
 static cplat_once_flag s_default_initialize_once = {0};
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_argparser *cplat_argparser_handle_create(const int argc, char *const *argv,
                                                const cplat_argparser_options *options)
@@ -219,7 +480,7 @@ cplat_argparser *cplat_argparser_handle_create(const int argc, char *const *argv
     return parser;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_argparser_handle_dispose(cplat_argparser *parser)
 {
@@ -231,7 +492,7 @@ void cplat_argparser_handle_dispose(cplat_argparser *parser)
     argparser_dispose_core(parser);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_init(const int argc, char *const *argv, const char *description)
 {
@@ -244,7 +505,7 @@ int cplat_argparser_init(const int argc, char *const *argv, const char *descript
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_flag(cplat_argparser *parser, const char *short_name, const char *long_name,
                                          const char *description, int *storage)
@@ -268,7 +529,7 @@ int cplat_argparser_handle_register_flag(cplat_argparser *parser, const char *sh
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_flag(const char *short_name, const char *long_name, const char *description, int *storage)
 {
@@ -276,7 +537,7 @@ int cplat_argparser_register_flag(const char *short_name, const char *long_name,
                                                 description, storage);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_option_int(cplat_argparser *parser, const char *short_name, const char *long_name,
                                                const char *value_name, const char *description,
@@ -301,7 +562,7 @@ int cplat_argparser_handle_register_option_int(cplat_argparser *parser, const ch
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_option_int(const char *short_name, const char *long_name, const char *value_name,
                                         const char *description, const unsigned int flags, int *storage)
@@ -310,7 +571,7 @@ int cplat_argparser_register_option_int(const char *short_name, const char *long
                                                       long_name, value_name, description, flags, storage);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_option_string(cplat_argparser *parser, const char *short_name,
                                                   const char *long_name, const char *value_name,
@@ -336,7 +597,7 @@ int cplat_argparser_handle_register_option_string(cplat_argparser *parser, const
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_option_string(const char *short_name, const char *long_name, const char *value_name,
                                            const char *description, const unsigned int flags, const char **storage)
@@ -345,7 +606,7 @@ int cplat_argparser_register_option_string(const char *short_name, const char *l
                                                          long_name, value_name, description, flags, storage);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_option_int_array(cplat_argparser *parser, const char *short_name,
                                                      const char *long_name, const char *value_name,
@@ -373,7 +634,7 @@ int cplat_argparser_handle_register_option_int_array(cplat_argparser *parser, co
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_option_int_array(const char *short_name, const char *long_name, const char *value_name,
                                               const char *description, const unsigned int flags, int *storage,
@@ -384,7 +645,7 @@ int cplat_argparser_register_option_int_array(const char *short_name, const char
                                                             capacity, count_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_option_string_array(cplat_argparser *parser, const char *short_name,
                                                         const char *long_name, const char *value_name,
@@ -412,7 +673,7 @@ int cplat_argparser_handle_register_option_string_array(cplat_argparser *parser,
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_option_string_array(const char *short_name, const char *long_name, const char *value_name,
                                                  const char *description, const unsigned int flags,
@@ -423,7 +684,7 @@ int cplat_argparser_register_option_string_array(const char *short_name, const c
                                                                capacity, count_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_positional_int(cplat_argparser *parser, const char *name, const char *description,
                                                    const unsigned int flags, int *storage)
@@ -447,7 +708,7 @@ int cplat_argparser_handle_register_positional_int(cplat_argparser *parser, cons
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_positional_int(const char *name, const char *description, const unsigned int flags,
                                             int *storage)
@@ -456,7 +717,7 @@ int cplat_argparser_register_positional_int(const char *name, const char *descri
                                                           description, flags, storage);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_positional_string(cplat_argparser *parser, const char *name,
                                                       const char *description, const unsigned int flags,
@@ -481,7 +742,7 @@ int cplat_argparser_handle_register_positional_string(cplat_argparser *parser, c
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_positional_string(const char *name, const char *description, const unsigned int flags,
                                                const char **storage)
@@ -490,7 +751,7 @@ int cplat_argparser_register_positional_string(const char *name, const char *des
                                                              description, flags, storage);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_positional_int_array(cplat_argparser *parser, const char *name,
                                                          const char *description, const unsigned int flags,
@@ -517,7 +778,7 @@ int cplat_argparser_handle_register_positional_int_array(cplat_argparser *parser
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_positional_int_array(const char *name, const char *description, const unsigned int flags,
                                                   int *storage, const size_t capacity, size_t *count_out)
@@ -526,7 +787,7 @@ int cplat_argparser_register_positional_int_array(const char *name, const char *
                                                                 description, flags, storage, capacity, count_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_register_positional_string_array(cplat_argparser *parser, const char *name,
                                                             const char *description, const unsigned int flags,
@@ -554,7 +815,7 @@ int cplat_argparser_handle_register_positional_string_array(cplat_argparser *par
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_register_positional_string_array(const char *name, const char *description,
                                                      const unsigned int flags, const char **storage,
@@ -564,7 +825,7 @@ int cplat_argparser_register_positional_string_array(const char *name, const cha
                                                                    description, flags, storage, capacity, count_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_parse(cplat_argparser *parser)
 {
@@ -807,14 +1068,14 @@ int cplat_argparser_handle_parse(cplat_argparser *parser)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_parse(void)
 {
     return cplat_argparser_handle_parse(argparser_default_acquire(0, NULL, NULL, 0));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_get_error(const cplat_argparser *parser)
 {
@@ -826,14 +1087,14 @@ int cplat_argparser_handle_get_error(const cplat_argparser *parser)
     return parser->last_error;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_get_error(void)
 {
     return cplat_argparser_handle_get_error(argparser_default_acquire(0, NULL, NULL, 0));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_argparser_handle_get_error_target(const cplat_argparser *parser)
 {
@@ -845,14 +1106,14 @@ const char *cplat_argparser_handle_get_error_target(const cplat_argparser *parse
     return parser->last_error_target;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_argparser_get_error_target(void)
 {
     return cplat_argparser_handle_get_error_target(argparser_default_acquire(0, NULL, NULL, 0));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_get_error_index(const cplat_argparser *parser)
 {
@@ -864,14 +1125,14 @@ int cplat_argparser_handle_get_error_index(const cplat_argparser *parser)
     return parser->last_error_index;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_get_error_index(void)
 {
     return cplat_argparser_handle_get_error_index(argparser_default_acquire(0, NULL, NULL, 0));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_get_error_message(const cplat_argparser *parser, char *buffer, const size_t buffer_size)
 {
@@ -958,14 +1219,14 @@ int cplat_argparser_handle_get_error_message(const cplat_argparser *parser, char
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_get_error_message(char *buffer, const size_t buffer_size)
 {
     return cplat_argparser_handle_get_error_message(argparser_default_acquire(0, NULL, NULL, 0), buffer, buffer_size);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_set_validation_error(cplat_argparser *parser, const int error, const char *target,
                                                 const char *message)
@@ -1015,7 +1276,7 @@ int cplat_argparser_handle_set_validation_error(cplat_argparser *parser, const i
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_set_validation_error(const int error, const char *target, const char *message)
 {
@@ -1023,7 +1284,7 @@ int cplat_argparser_set_validation_error(const int error, const char *target, co
                                                      message);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_argparser_handle_get_program_name(const cplat_argparser *parser)
 {
@@ -1040,14 +1301,14 @@ const char *cplat_argparser_handle_get_program_name(const cplat_argparser *parse
     return parser->resolved_program_name;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_argparser_get_program_name(void)
 {
     return cplat_argparser_handle_get_program_name(argparser_default_acquire(0, NULL, NULL, 0));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_get_usage(const cplat_argparser *parser, char *buffer, const size_t buffer_size,
                                      size_t *required_size_out)
@@ -1098,7 +1359,7 @@ int cplat_argparser_handle_get_usage(const cplat_argparser *parser, char *buffer
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_get_usage(char *buffer, const size_t buffer_size, size_t *required_size_out)
 {
@@ -1106,7 +1367,7 @@ int cplat_argparser_get_usage(char *buffer, const size_t buffer_size, size_t *re
                                             required_size_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_print_usage(const cplat_argparser *parser, FILE *stream)
 {
@@ -1140,14 +1401,14 @@ int cplat_argparser_handle_print_usage(const cplat_argparser *parser, FILE *stre
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_print_usage(FILE *stream)
 {
     return cplat_argparser_handle_print_usage(argparser_default_acquire(0, NULL, NULL, 0), stream);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_print_error_messages(const cplat_argparser *parser, FILE *stream)
 {
@@ -1174,14 +1435,14 @@ int cplat_argparser_handle_print_error_messages(const cplat_argparser *parser, F
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_print_error_messages(FILE *stream)
 {
     return cplat_argparser_handle_print_error_messages(argparser_default_acquire(0, NULL, NULL, 0), stream);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_argparser_handle_get_register_error_count(const cplat_argparser *parser)
 {
@@ -1193,14 +1454,14 @@ size_t cplat_argparser_handle_get_register_error_count(const cplat_argparser *pa
     return parser->register_error_count;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_argparser_get_register_error_count(void)
 {
     return cplat_argparser_handle_get_register_error_count(argparser_default_acquire(0, NULL, NULL, 0));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_get_register_error(const cplat_argparser *parser, const size_t index)
 {
@@ -1212,14 +1473,14 @@ int cplat_argparser_handle_get_register_error(const cplat_argparser *parser, con
     return parser->register_errors[index].result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_get_register_error(size_t index)
 {
     return cplat_argparser_handle_get_register_error(argparser_default_acquire(0, NULL, NULL, 0), index);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_argparser_handle_get_register_error_target(const cplat_argparser *parser, const size_t index)
 {
@@ -1231,14 +1492,14 @@ const char *cplat_argparser_handle_get_register_error_target(const cplat_argpars
     return parser->register_errors[index].target;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_argparser_get_register_error_target(size_t index)
 {
     return cplat_argparser_handle_get_register_error_target(argparser_default_acquire(0, NULL, NULL, 0), index);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_get_register_error_message(const cplat_argparser *parser, const size_t index, char *buffer,
                                                       const size_t buffer_size)
@@ -1298,7 +1559,7 @@ int cplat_argparser_handle_get_register_error_message(const cplat_argparser *par
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_get_register_error_message(const size_t index, char *buffer, const size_t buffer_size)
 {
@@ -1306,7 +1567,7 @@ int cplat_argparser_get_register_error_message(const size_t index, char *buffer,
                                                              buffer_size);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_handle_print_register_error_messages(const cplat_argparser *parser, FILE *stream)
 {
@@ -1340,7 +1601,7 @@ int cplat_argparser_handle_print_register_error_messages(const cplat_argparser *
     return first_failure;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_argparser_print_register_error_messages(FILE *stream)
 {
@@ -1353,13 +1614,8 @@ int cplat_argparser_print_register_error_messages(FILE *stream)
  * ================================================================
  */
 
-/**
- *  @brief          文字列を複製します。
- *  @param[in]      text  複製する文字列。NULL の場合は NULL を返します。
- *  @return         複製した文字列。メモリを確保できない場合は NULL を返します。
- *
- *  strdup は Windows (MSVC) では _strdup となるため、malloc ベースで自前実装します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static char *argparser_strdup(const char *text)
 {
     if (text == NULL)
@@ -1379,11 +1635,8 @@ static char *argparser_strdup(const char *text)
     return copied;
 }
 
-/**
- *  @brief          短いオプション名 ("-x" 形式) かどうかを検証します。
- *  @param[in]      name  検証する名前。
- *  @return         有効な場合は 1、無効な場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_is_valid_short_name(const char *name)
 {
     if (name == NULL)
@@ -1409,11 +1662,8 @@ static int argparser_is_valid_short_name(const char *name)
     return 1;
 }
 
-/**
- *  @brief          長いオプション名 ("--xxx" 形式) かどうかを検証します。
- *  @param[in]      name  検証する名前。
- *  @return         有効な場合は 1、無効な場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_is_valid_long_name(const char *name)
 {
     if (name == NULL)
@@ -1439,11 +1689,8 @@ static int argparser_is_valid_long_name(const char *name)
     return 1;
 }
 
-/**
- *  @brief          登録項目が位置引数かどうかを判定します。
- *  @param[in]      spec  判定する登録項目。
- *  @return         位置引数の場合は 1、それ以外の場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_spec_is_positional(const argparser_spec *spec)
 {
     if (spec->kind == ARGPARSER_SPEC_POSITIONAL_INT || spec->kind == ARGPARSER_SPEC_POSITIONAL_STRING ||
@@ -1455,11 +1702,8 @@ static int argparser_spec_is_positional(const argparser_spec *spec)
     return 0;
 }
 
-/**
- *  @brief          登録項目が可変長位置引数かどうかを判定します。
- *  @param[in]      spec  判定する登録項目。
- *  @return         可変長位置引数の場合は 1、それ以外の場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_spec_is_positional_array(const argparser_spec *spec)
 {
     if (spec->kind == ARGPARSER_SPEC_POSITIONAL_INT_ARRAY || spec->kind == ARGPARSER_SPEC_POSITIONAL_STRING_ARRAY)
@@ -1470,11 +1714,8 @@ static int argparser_spec_is_positional_array(const argparser_spec *spec)
     return 0;
 }
 
-/**
- *  @brief          登録項目が値付きオプションかどうかを判定します。
- *  @param[in]      spec  判定する登録項目。
- *  @return         値付きオプションの場合は 1、それ以外の場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_spec_takes_value(const argparser_spec *spec)
 {
     if (spec->kind == ARGPARSER_SPEC_OPTION_INT || spec->kind == ARGPARSER_SPEC_OPTION_STRING ||
@@ -1486,11 +1727,8 @@ static int argparser_spec_takes_value(const argparser_spec *spec)
     return 0;
 }
 
-/**
- *  @brief          登録項目の代表名 (long 優先) を取得します。
- *  @param[in]      spec  対象の登録項目。
- *  @return         代表名を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *argparser_spec_display_name(const argparser_spec *spec)
 {
     if (spec->long_name != NULL)
@@ -1501,10 +1739,8 @@ static const char *argparser_spec_display_name(const argparser_spec *spec)
     return spec->short_name;
 }
 
-/**
- *  @brief          登録項目が保持する文字列を解放します。
- *  @param[in,out]  spec  解放する登録項目。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_free_spec(argparser_spec *spec)
 {
     cplat_free(spec->short_name);
@@ -1517,10 +1753,8 @@ static void argparser_free_spec(argparser_spec *spec)
     spec->description = NULL;
 }
 
-/**
- *  @brief          エラー状態をクリアします。
- *  @param[in,out]  parser  対象のハンドル。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_clear_error(cplat_argparser *parser)
 {
     parser->last_error = CPLAT_OK;
@@ -1531,11 +1765,8 @@ static void argparser_clear_error(cplat_argparser *parser)
     parser->last_error_index = -1;
 }
 
-/**
- *  @brief          独自の検証エラーとして記録できる誤りの種別かを判定します。
- *  @param[in]      error  判定する結果コード。
- *  @return         記録可能な種別であれば 1、それ以外は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_is_valid_validation_error(const int error)
 {
     switch (error)
@@ -1555,14 +1786,8 @@ static int argparser_is_valid_validation_error(const int error)
     }
 }
 
-/**
- *  @brief          解析エラーの詳細をハンドルに記録します。
- *  @param[in,out]  parser  対象のハンドル。
- *  @param[in]      error   エラー種別。
- *  @param[in]      target  エラー対象名。NULL 可。複製して保持します。
- *  @param[in]      index   エラーを起こした argv インデックス。該当なしは -1。
- *  @return         @p error をそのまま返します。呼び出し元は解析関数の戻り値として伝播します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_set_error(cplat_argparser *parser, int error, const char *target, const int index)
 {
     argparser_clear_error(parser);
@@ -1575,16 +1800,8 @@ static int argparser_set_error(cplat_argparser *parser, int error, const char *t
     return error;
 }
 
-/**
- *  @brief          register 系呼び出しのエラーをハンドルへ積み上げます。
- *  @param[in,out]  parser              対象のハンドル。NULL の場合は何もしません。
- *  @param[in]      result              register 呼び出しの結果。@ref CPLAT_OK の場合は何もしません。
- *  @param[in]      short_name_or_name  短いオプション名、または位置引数名。NULL 可。
- *  @param[in]      long_name           長いオプション名。位置引数では使用しません。NULL 可。
- *
- *  失敗するたびに 1 件ずつ配列へ追記します。記録用メモリを確保できない場合は記録を諦めます
- *  (呼び出し元へは result をそのまま返しているため、呼び出し元の動作に影響しません)。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_record_register_result(cplat_argparser *parser, int result, const char *short_name_or_name,
                                              const char *long_name)
 {
@@ -1629,14 +1846,8 @@ static void argparser_record_register_result(cplat_argparser *parser, int result
     parser->register_error_count++;
 }
 
-/**
- *  @brief          登録名の重複を検査し、登録配列に空きを確保します。
- *  @param[in,out]  parser      対象のハンドル。
- *  @param[in]      short_name  検査する短い名前。NULL 可。
- *  @param[in]      long_name   検査する長い名前。NULL 可。
- *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_DUPLICATE_DEFINITION 、
- *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_prepare_spec_slot(cplat_argparser *parser, const char *short_name, const char *long_name)
 {
     /* 既存の登録項目と短い名前または長い名前が重複していないか検査する。 */
@@ -1676,17 +1887,8 @@ static int argparser_prepare_spec_slot(cplat_argparser *parser, const char *shor
     return CPLAT_OK;
 }
 
-/**
- *  @brief          登録項目の名前・説明文を複製して格納します。
- *  @param[in,out]  spec         格納先の登録項目。
- *  @param[in]      short_name   短い名前。NULL 可。
- *  @param[in]      long_name    長い名前 (位置引数では名前)。NULL 可。
- *  @param[in]      value_name   値表示名。NULL 可。
- *  @param[in]      description  説明文。NULL 可。
- *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_OUT_OF_MEMORY を返します。
- *
- *  失敗した場合は複製済みの文字列を解放してから返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_copy_spec_strings(argparser_spec *spec, const char *short_name, const char *long_name,
                                        const char *value_name, const char *description)
 {
@@ -1725,18 +1927,8 @@ static int argparser_copy_spec_strings(argparser_spec *spec, const char *short_n
     return CPLAT_OK;
 }
 
-/**
- *  @brief          オプション (フラグ・値付き) の共通登録処理です。
- *  @param[in,out]  parser       対象のハンドル。
- *  @param[in]      kind         登録項目の種別。
- *  @param[in]      short_name   短いオプション名。NULL 可。
- *  @param[in]      long_name    長いオプション名。NULL 可。
- *  @param[in]      value_name   値表示名。値付きオプションで NULL の場合は既定名を使用します。
- *  @param[in]      description  説明文。NULL 可。
- *  @param[in]      flags        登録フラグ。
- *  @param[out]     registered   登録した項目の格納先。
- *  @return         登録結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_register_option_core(cplat_argparser *parser, argparser_spec_kind kind, const char *short_name,
                                           const char *long_name, const char *value_name, const char *description,
                                           const unsigned int flags, argparser_spec **registered)
@@ -1788,16 +1980,8 @@ static int argparser_register_option_core(cplat_argparser *parser, argparser_spe
     return result;
 }
 
-/**
- *  @brief          位置引数の共通登録処理です。
- *  @param[in,out]  parser       対象のハンドル。
- *  @param[in]      kind         登録項目の種別。
- *  @param[in]      name         位置引数の名前。
- *  @param[in]      description  説明文。NULL 可。
- *  @param[in]      flags        登録フラグ。
- *  @param[out]     registered   登録した項目の格納先。
- *  @return         登録結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_register_positional_core(cplat_argparser *parser, argparser_spec_kind kind, const char *name,
                                               const char *description, const unsigned int flags,
                                               argparser_spec **registered)
@@ -1868,13 +2052,8 @@ static int argparser_register_positional_core(cplat_argparser *parser, argparser
     return result;
 }
 
-/**
- *  @brief          長いオプション名でトークンに一致する登録項目を検索します。
- *  @param[in]      parser    対象のハンドル。
- *  @param[in]      name      トークンの名前部分 (先頭)。
- *  @param[in]      name_len  名前部分の長さ。
- *  @return         一致した登録項目。見つからない場合は NULL を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static argparser_spec *argparser_find_long(const cplat_argparser *parser, const char *name, const size_t name_len)
 {
     for (size_t i = 0; i < parser->spec_count; i++)
@@ -1894,13 +2073,8 @@ static argparser_spec *argparser_find_long(const cplat_argparser *parser, const 
     return NULL;
 }
 
-/**
- *  @brief          短いオプション名でトークンに一致する登録項目を検索します。
- *  @param[in]      parser      対象のハンドル。
- *  @param[in]      token       トークン ("-x" 形式の名前部分を含む文字列)。
- *  @param[in]      name_len    トークンのうちオプション名として扱う長さ。
- *  @return         一致した登録項目。見つからない場合は NULL を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static argparser_spec *argparser_find_short(const cplat_argparser *parser, const char *token, size_t name_len)
 {
     for (size_t i = 0; i < parser->spec_count; i++)
@@ -1920,15 +2094,8 @@ static argparser_spec *argparser_find_short(const cplat_argparser *parser, const
     return NULL;
 }
 
-/**
- *  @brief          値付きオプションの値を登録項目の格納先へ書き込みます。
- *  @param[in,out]  parser  対象のハンドル。
- *  @param[in,out]  spec    対象の登録項目。
- *  @param[in]      value   書き込む値の文字列。
- *  @param[in]      index   値を取得した argv インデックス。
- *  @return         成功時は @ref CPLAT_OK 、
- *                  失敗時は解析エラーの種別に対応する結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_store_option_value(cplat_argparser *parser, argparser_spec *spec, const char *value,
                                         const int index)
 {
@@ -1984,15 +2151,8 @@ static int argparser_store_option_value(cplat_argparser *parser, argparser_spec 
     return CPLAT_OK;
 }
 
-/**
- *  @brief          位置引数トークンを次の未割当の位置引数へ書き込みます。
- *  @param[in,out]  parser            対象のハンドル。
- *  @param[in]      token             位置引数トークン。
- *  @param[in]      index             トークンの argv インデックス。
- *  @param[in,out]  positional_index  次に割り当てる位置引数の検索開始位置。
- *  @return         成功時は @ref CPLAT_OK 、
- *                  失敗時は解析エラーの種別に対応する結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_store_positional(cplat_argparser *parser, const char *token, const int index,
                                       size_t *positional_index)
 {
@@ -2057,15 +2217,8 @@ static int argparser_store_positional(cplat_argparser *parser, const char *token
     return argparser_set_error(parser, CPLAT_ERR_TOO_MANY_ARGUMENTS, token, index);
 }
 
-/**
- *  @brief          argv[0] からベース名を求めてハンドルに保持します。
- *  @param[in,out]  parser  対象のハンドル。
- *  @param[in]      argv0   argv[0] の文字列。NULL 可。
- *
- *  Linux と Windows で同じ名前を表示するため、末尾の ".exe" は大文字小文字を区別せずに
- *  除去します。ベース名が ".exe" だけの場合は除去しません。\n
- *  複製に失敗した場合は前回値を維持します (usage 表示のみに影響するため)。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_resolve_program_name(cplat_argparser *parser, const char *argv0)
 {
     if (argv0 == NULL)
@@ -2095,13 +2248,8 @@ static void argparser_resolve_program_name(cplat_argparser *parser, const char *
     parser->resolved_program_name = copied;
 }
 
-/**
- *  @brief          usage 文字列に文字列を追記します。
- *  @param[in,out]  writer  書き込み状態。
- *  @param[in]      text    追記する文字列。
- *
- *  バッファーに収まらない部分は破棄し、必要バイト数の計測のみ継続します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_usage_write(argparser_usage_writer *writer, const char *text)
 {
     size_t length = strlen(text);
@@ -2120,11 +2268,8 @@ static void argparser_usage_write(argparser_usage_writer *writer, const char *te
     writer->needed += length;
 }
 
-/**
- *  @brief          usage 文字列に空白を追記します。
- *  @param[in,out]  writer  書き込み状態。
- *  @param[in]      count   追記する空白の数。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_usage_write_spaces(argparser_usage_writer *writer, size_t count)
 {
     for (size_t i = 0; i < count; i++)
@@ -2133,11 +2278,8 @@ static void argparser_usage_write_spaces(argparser_usage_writer *writer, size_t 
     }
 }
 
-/**
- *  @brief          登録項目の値表示名を取得します。
- *  @param[in]      spec  対象の登録項目。
- *  @return         値表示名を返します。未指定の場合は既定名を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *argparser_spec_value_name(const argparser_spec *spec)
 {
     if (spec->value_name != NULL)
@@ -2148,12 +2290,8 @@ static const char *argparser_spec_value_name(const argparser_spec *spec)
     return s_default_value_name;
 }
 
-/**
- *  @brief          usage の 1 項目分 (左列ラベルと説明文) を追記します。
- *  @param[in,out]  writer       書き込み状態。
- *  @param[in]      label_start  左列ラベルの書き込み開始時点の必要バイト数。
- *  @param[in]      spec         対象の登録項目。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_usage_write_description(argparser_usage_writer *writer, const size_t label_start,
                                               const argparser_spec *spec)
 {
@@ -2187,11 +2325,8 @@ static void argparser_usage_write_description(argparser_usage_writer *writer, co
     argparser_usage_write(writer, "\n");
 }
 
-/**
- *  @brief          usage 文字列全体を組み立てます。
- *  @param[in]      parser  対象のハンドル。
- *  @param[in,out]  writer  書き込み状態。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_usage_build(const cplat_argparser *parser, argparser_usage_writer *writer)
 {
     int has_option = 0;
@@ -2337,14 +2472,8 @@ static void argparser_usage_build(const cplat_argparser *parser, argparser_usage
  * ================================================================
  */
 
-/**
- *  @brief          パーサー ハンドルが所有する領域を解放します。
- *  @param[in]      parser  対象のパーサー ハンドル。NULL を渡してはなりません。
- *
- *  ハンドル自身は解放しません。メンバーの値も初期化しません。\n
- *  呼び出し側が、破棄なら @ref argparser_dispose_core 、
- *  再初期化なら @ref argparser_reset_core として後続を行います。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_release_members(cplat_argparser *parser)
 {
     for (size_t i = 0; i < parser->spec_count; i++)
@@ -2367,24 +2496,16 @@ static void argparser_release_members(cplat_argparser *parser)
     cplat_free(parser->register_errors);
 }
 
-/**
- *  @brief          パーサー ハンドルが保持するリソースを解放します。
- *  @param[in]      parser  解放するパーサー ハンドル。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_dispose_core(cplat_argparser *parser)
 {
     argparser_release_members(parser);
     cplat_free(parser);
 }
 
-/**
- *  @brief          パーサー ハンドルを生成直後と同じ状態へ戻します。
- *  @param[in,out]  parser  対象のパーサー ハンドル。NULL を渡してはなりません。
- *
- *  登録済みのオプション、解析結果、エラー情報をすべて捨てます。\n
- *  ハンドルは作り直さないため、すでに取得済みのポインターは有効なままです。\n
- *  所有区分 (library_owned) は引き継ぎます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_reset_core(cplat_argparser *parser)
 {
     int library_owned = parser->library_owned;
@@ -2397,15 +2518,8 @@ static void argparser_reset_core(cplat_argparser *parser)
     parser->library_owned = library_owned;
 }
 
-/**
- *  @brief          生成オプションをパーサー ハンドルへ適用します。
- *  @param[in,out]  parser   対象のパーサー ハンドル。NULL を渡してはなりません。
- *  @param[in]      options  生成オプション。NULL のときは何もしません。
- *  @return         成功なら 0、複製に失敗したら -1 です。
- *
- *  呼び出し前に、対象メンバーが NULL であること (生成直後または
- *  @ref argparser_reset_core 直後) を前提とします。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int argparser_apply_options(cplat_argparser *parser, const cplat_argparser_options *options)
 {
     if (options == NULL)
@@ -2428,18 +2542,8 @@ static int argparser_apply_options(cplat_argparser *parser, const cplat_argparse
     return 0;
 }
 
-/**
- *  @brief          解析対象のコマンド ライン引数をパーサー ハンドルへ適用します。
- *  @param[in,out]  parser  対象のパーサー ハンドル。NULL を渡してはなりません。
- *  @param[in]      argc    argv の要素数。1 未満も指定できます。
- *  @param[in]      argv    コマンド ライン引数の配列。NULL も指定できます。
- *
- *  @p argv は複製せず、ポインターをそのまま保持します。\n
- *  @p argc と @p argv が解析できる組み合わせの場合に限り、
- *  usage 用のプログラム名を argv[0] から求めます。\n
- *  不正な組み合わせはここでは通知せず、
- *  cplat_argparser_handle_parse() が CPLAT_ERR_INVALID_ARGUMENT を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void argparser_apply_args(cplat_argparser *parser, int argc, char *const *argv)
 {
     parser->argc = argc;
@@ -2503,17 +2607,8 @@ static void argparser_default_initialize(void)
     }
 }
 
-/**
- *  @brief          プロセス共有の既定パーサーを取得します。
- *  @param[in]      argc            解析対象の argv の要素数。適用しない場合は 0 を指定します。
- *  @param[in]      argv            解析対象のコマンド ライン引数。適用しない場合は NULL を指定します。
- *  @param[in]      options         生成オプション。NULL も指定できます。
- *  @param[in]      reset_existing  0 以外なら、既存インスタンスを生成直後の状態へ戻して
- *                                  @p argc 、@p argv 、@p options を適用し直します。
- *  @return         既定パーサー。生成に失敗した場合は NULL です。
- *
- *  生成と再初期化を同じロック区間で行い、取得と初期化の競合を避けます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_argparser *argparser_default_acquire(const int argc, char *const *argv,
                                                   const cplat_argparser_options *options, int reset_existing)
 {

@@ -77,6 +77,8 @@ static void publish_resolved(cplat_sym_loader_entry *fobj, cplat_sym_loader_usab
 static int classify_pending(cplat_sym_loader_entry *fobj);
 static void fail_locked(cplat_sym_loader_entry *fobj);
 
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_sym_loader_ensure(cplat_sym_loader_entry *fobj)
 {
     int result;
@@ -181,7 +183,7 @@ unlock:
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_count(cplat_sym_loader_entry *fobj, size_t *count_out)
 {
@@ -198,7 +200,7 @@ int cplat_sym_loader_count(cplat_sym_loader_entry *fobj, size_t *count_out)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_get(cplat_sym_loader_entry *fobj, size_t index, void **address_out)
 {
@@ -220,7 +222,7 @@ int cplat_sym_loader_get(cplat_sym_loader_entry *fobj, size_t index, void **addr
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_reject_count(cplat_sym_loader_entry *fobj, size_t *count_out)
 {
@@ -237,7 +239,7 @@ int cplat_sym_loader_reject_count(cplat_sym_loader_entry *fobj, size_t *count_ou
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_reject_get(cplat_sym_loader_entry *fobj, size_t index, const char **lib_name,
                                 const char **func_name, int *reason)

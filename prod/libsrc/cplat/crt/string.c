@@ -13,13 +13,47 @@
 #include <stdio.h>
 #include <string.h>
 
+/**
+ *  @brief          ASCII の大文字を小文字へ畳みます。
+ *  @param[in]      c  対象のバイト。
+ *  @return         `A` から `Z` なら対応する小文字、それ以外は元の値です。
+ */
 static int ascii_tolower(const unsigned char c);
+
+/**
+ *  @brief          非 0 の差分を -1 / 1 へ正規化します。
+ *  @param[in]      diff  減算による差分。0 以外であること。
+ *  @return         負なら -1、正なら 1 です。
+ */
 static int cmp_sign(const int diff);
+
+/**
+ *  @brief          1 [byte] を ASCII 大小無視で比較し、比較を終えるかどうかを判定します。
+ *  @param[in]      lhs_char  1 つ目の文字列のバイト。
+ *  @param[in]      rhs_char  2 つ目の文字列のバイト。
+ *  @param[out]     result    比較を終える場合の結果。@p lhs_char 側が小さいとき -1、一致するとき 0、大きいとき 1 です。
+ *  @return         差分があるか終端に達したため比較を終える場合は 1、次のバイトへ進む場合は 0 です。
+ */
 static int ascii_casecmp_byte(const char lhs_char, const char rhs_char, int *result);
+
+/**
+ *  @brief          非 NULL の 2 文字列を、終端まで ASCII 大小無視で比較します。
+ *  @param[in]      lhs  比較する 1 つ目の文字列。
+ *  @param[in]      rhs  比較する 2 つ目の文字列。
+ *  @return         @p lhs が小さいとき -1、一致するとき 0、@p lhs が大きいとき 1 です。
+ */
 static int ascii_casecmp(const char *lhs, const char *rhs);
+
+/**
+ *  @brief          非 NULL の 2 文字列を、最大 count バイトまで ASCII 大小無視で比較します。
+ *  @param[in]      lhs    比較する 1 つ目の文字列。
+ *  @param[in]      rhs    比較する 2 つ目の文字列。
+ *  @param[in]      count  比較する最大バイト数。
+ *  @return         @p lhs が小さいとき -1、一致するとき 0、@p lhs が大きいとき 1 です。
+ */
 static int ascii_casecmp_bounded(const char *lhs, const char *rhs, const size_t count);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_strcpy(char *dest, const size_t dest_size, const char *src)
 {
@@ -42,7 +76,7 @@ int cplat_strcpy(char *dest, const size_t dest_size, const char *src)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_strncpy(char *dest, const size_t dest_size, const char *src, const size_t count)
 {
@@ -70,7 +104,7 @@ int cplat_strncpy(char *dest, const size_t dest_size, const char *src, const siz
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_strcat(char *dest, const size_t dest_size, const char *src)
 {
@@ -105,7 +139,7 @@ int cplat_strcat(char *dest, const size_t dest_size, const char *src)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_strncat(char *dest, const size_t dest_size, const char *src, const size_t count)
 {
@@ -147,7 +181,7 @@ int cplat_strncat(char *dest, const size_t dest_size, const char *src, const siz
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 char *cplat_strtok_r(char *str, const char *delim, char **saveptr)
 {
@@ -167,7 +201,7 @@ char *cplat_strtok_r(char *str, const char *delim, char **saveptr)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_wcscpy(wchar_t *dest, const size_t dest_size, const wchar_t *src)
 {
@@ -190,14 +224,14 @@ int cplat_wcscpy(wchar_t *dest, const size_t dest_size, const wchar_t *src)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vsscanf(const char *buffer, const char *format, va_list args)
 {
     return vsscanf(buffer, format, args);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sscanf(const char *buffer, const char *format, ...)
 {
@@ -211,7 +245,7 @@ int cplat_sscanf(const char *buffer, const char *format, ...)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 char *cplat_strdup(const char *src)
 {
@@ -231,7 +265,7 @@ char *cplat_strdup(const char *src)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_strcasecmp(const char *lhs, const char *rhs)
 {
@@ -253,7 +287,7 @@ int cplat_strcasecmp(const char *lhs, const char *rhs)
     return ascii_casecmp(lhs, rhs);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_strncasecmp(const char *lhs, const char *rhs, const size_t count)
 {
@@ -280,11 +314,8 @@ int cplat_strncasecmp(const char *lhs, const char *rhs, const size_t count)
     return ascii_casecmp_bounded(lhs, rhs, count);
 }
 
-/**
- *  @brief          ASCII の大文字を小文字へ畳みます。
- *  @param[in]      c  対象のバイト。
- *  @return         `A` から `Z` なら対応する小文字、それ以外は元の値です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int ascii_tolower(const unsigned char c)
 {
     if ((c >= (unsigned char)'A') && (c <= (unsigned char)'Z'))
@@ -295,11 +326,8 @@ static int ascii_tolower(const unsigned char c)
     return (int)c;
 }
 
-/**
- *  @brief          非 0 の差分を -1 / 1 へ正規化します。
- *  @param[in]      diff  減算による差分。0 以外であること。
- *  @return         負なら -1、正なら 1 です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int cmp_sign(const int diff)
 {
     if (diff < 0)
@@ -310,13 +338,8 @@ static int cmp_sign(const int diff)
     return 1;
 }
 
-/**
- *  @brief          1 [byte] を ASCII 大小無視で比較し、比較を終えるかどうかを判定します。
- *  @param[in]      lhs_char  1 つ目の文字列のバイト。
- *  @param[in]      rhs_char  2 つ目の文字列のバイト。
- *  @param[out]     result    比較を終える場合の結果。@p lhs_char 側が小さいとき -1、一致するとき 0、大きいとき 1 です。
- *  @return         差分があるか終端に達したため比較を終える場合は 1、次のバイトへ進む場合は 0 です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int ascii_casecmp_byte(const char lhs_char, const char rhs_char, int *result)
 {
     const unsigned char left = (unsigned char)lhs_char;
@@ -338,12 +361,8 @@ static int ascii_casecmp_byte(const char lhs_char, const char rhs_char, int *res
     return 0;
 }
 
-/**
- *  @brief          非 NULL の 2 文字列を、終端まで ASCII 大小無視で比較します。
- *  @param[in]      lhs  比較する 1 つ目の文字列。
- *  @param[in]      rhs  比較する 2 つ目の文字列。
- *  @return         @p lhs が小さいとき -1、一致するとき 0、@p lhs が大きいとき 1 です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int ascii_casecmp(const char *lhs, const char *rhs)
 {
     size_t i;
@@ -358,13 +377,8 @@ static int ascii_casecmp(const char *lhs, const char *rhs)
     return result;
 }
 
-/**
- *  @brief          非 NULL の 2 文字列を、最大 count バイトまで ASCII 大小無視で比較します。
- *  @param[in]      lhs    比較する 1 つ目の文字列。
- *  @param[in]      rhs    比較する 2 つ目の文字列。
- *  @param[in]      count  比較する最大バイト数。
- *  @return         @p lhs が小さいとき -1、一致するとき 0、@p lhs が大きいとき 1 です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int ascii_casecmp_bounded(const char *lhs, const char *rhs, const size_t count)
 {
     size_t i;

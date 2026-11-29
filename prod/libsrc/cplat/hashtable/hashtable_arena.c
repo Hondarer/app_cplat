@@ -18,15 +18,64 @@
 
 #include <string.h>
 
+/**
+ *  @brief          空きリストを未使用の初期状態へ戻します。
+ *  @param[in,out]  arena  操作対象。NULL を渡してはなりません。
+ *
+ *  @details        ストレージ全体が 1 個の空きブロックになります。
+ */
 static void arena_reset(struct hashtable_arena *arena);
+
+/**
+ *  @brief          指定の空きブロックが、置き換え対象ブロックと隣接するかを判定します。
+ *  @param[in]      arena       操作対象。NULL を渡してはなりません。
+ *  @param[in]      index       空きブロックのインデックス。
+ *  @param[in]      own_offset  置き換え対象ブロックの先頭オフセット。
+ *  @param[in]      own_length  置き換え対象ブロックのバイト数。0 なら対象なしです。
+ *  @return         隣接するなら 1、しないなら 0 です。
+ */
 static int arena_free_block_adjoins(const struct hashtable_arena *arena, uint64_t index, uint64_t own_offset,
                                     uint64_t own_length);
+
+/**
+ *  @brief          先着適合で空き領域を探します。
+ *  @param[in]      arena       操作対象。NULL を渡してはなりません。
+ *  @param[in]      own_offset  置き換え対象ブロックの先頭オフセット。
+ *  @param[in]      own_length  置き換え対象ブロックのバイト数。0 なら対象なしです。
+ *  @param[in]      needed      必要バイト数。0 を渡してはなりません。
+ *  @param[out]     offset_out  見つかった先頭オフセットの格納先。
+ *  @return         見つかれば 1、見つからなければ 0 です。
+ *
+ *  @details        空きリストを変更しません。@p own_length が非 0 のときは、その区間を
+ *                  前後の隣接する空きブロックと結合したうえで空きとみなします。\n
+ *                  結合した空きも、オフセットの昇順の位置で評価します。
+ */
 static int arena_find_fit(const struct hashtable_arena *arena, uint64_t own_offset, uint64_t own_length, size_t needed,
                           size_t *offset_out);
+
+/**
+ *  @brief          指定区間を空きリストから取り除きます。
+ *  @param[in,out]  arena   操作対象。NULL を渡してはなりません。
+ *  @param[in]      offset  取り除く区間の先頭オフセット。
+ *  @param[in]      length  取り除く区間のバイト数。0 を渡してはなりません。
+ *
+ *  @details        区間全体が 1 個の空きブロックに収まっていることが前提です。\n
+ *                  途中を取り除く場合は空きブロックが 2 個へ分かれますが、同時に使用中ブロックが 1 個増えるため、
+ *                  要素数の上限 capacity + 1 は超えません。
+ */
 static void arena_take(struct hashtable_arena *arena, size_t offset, size_t length);
+
+/**
+ *  @brief          指定区間を空きリストへ返します。
+ *  @param[in,out]  arena   操作対象。NULL を渡してはなりません。
+ *  @param[in]      offset  返す区間の先頭オフセット。
+ *  @param[in]      length  返す区間のバイト数。0 なら何もしません。
+ *
+ *  @details        前後に隣接する空きブロックがあれば結合し、空きブロックが常に極大であるように保ちます。
+ */
 static void arena_give(struct hashtable_arena *arena, size_t offset, size_t length);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_key_arena(const cplat_hashtable *ht, struct hashtable_arena *arena)
 {
@@ -36,7 +85,7 @@ void hashtable_key_arena(const cplat_hashtable *ht, struct hashtable_arena *aren
     arena->storage_size = ht->hdr->config.key_storage_size;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_value_arena(const cplat_hashtable *ht, struct hashtable_arena *arena)
 {
@@ -46,7 +95,7 @@ void hashtable_value_arena(const cplat_hashtable *ht, struct hashtable_arena *ar
     arena->storage_size = ht->hdr->config.value_storage_size;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_arena_compact(cplat_hashtable *ht, struct hashtable_arena *arena, hashtable_ref_fn get_ref,
                              uint64_t used)
@@ -131,7 +180,7 @@ void hashtable_arena_compact(cplat_hashtable *ht, struct hashtable_arena *arena,
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_release_key(cplat_hashtable *ht, size_t rec)
 {
@@ -158,7 +207,7 @@ void hashtable_release_key(cplat_hashtable *ht, size_t rec)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_release_value(cplat_hashtable *ht, size_t rec)
 {
@@ -180,7 +229,7 @@ void hashtable_release_value(cplat_hashtable *ht, size_t rec)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_key_store(cplat_hashtable *ht, size_t rec, const void *key, size_t key_length, size_t storage_offset)
 {
@@ -219,7 +268,7 @@ void hashtable_key_store(cplat_hashtable *ht, size_t rec, const void *key, size_
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_value_store(cplat_hashtable *ht, size_t rec, const void *value, size_t storage_offset)
 {
@@ -250,7 +299,7 @@ void hashtable_value_store(cplat_hashtable *ht, size_t rec, const void *value, s
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_arena_validate(const struct hashtable_arena *arena, uint64_t used, size_t capacity)
 {
@@ -300,7 +349,7 @@ int hashtable_arena_validate(const struct hashtable_arena *arena, uint64_t used,
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_arena_validate_used_block(const struct hashtable_arena *arena, uint64_t offset, uint64_t length)
 {
@@ -336,7 +385,7 @@ int hashtable_arena_validate_used_block(const struct hashtable_arena *arena, uin
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_reset_arenas(cplat_hashtable *ht)
 {
@@ -355,7 +404,7 @@ void hashtable_reset_arenas(cplat_hashtable *ht)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_key_storage_find_free(const cplat_hashtable *ht, size_t rec, int replace, const void *key,
                                     size_t *offset_out)
@@ -385,7 +434,7 @@ int hashtable_key_storage_find_free(const cplat_hashtable *ht, size_t rec, int r
     return arena_find_fit(&arena, own_offset, own_length, needed, offset_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_value_storage_find_free(const cplat_hashtable *ht, size_t rec, int replace, const void *value,
                                       size_t *offset_out)
@@ -415,12 +464,8 @@ int hashtable_value_storage_find_free(const cplat_hashtable *ht, size_t rec, int
     return arena_find_fit(&arena, own_offset, own_length, needed, offset_out);
 }
 
-/**
- *  @brief          空きリストを未使用の初期状態へ戻します。
- *  @param[in,out]  arena  操作対象。NULL を渡してはなりません。
- *
- *  ストレージ全体が 1 個の空きブロックになります。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void arena_reset(struct hashtable_arena *arena)
 {
     arena->free_list[0].offset = 0;
@@ -428,14 +473,8 @@ static void arena_reset(struct hashtable_arena *arena)
     *arena->free_count = 1;
 }
 
-/**
- *  @brief          指定の空きブロックが、置き換え対象ブロックと隣接するかを判定します。
- *  @param[in]      arena       操作対象。NULL を渡してはなりません。
- *  @param[in]      index       空きブロックのインデックス。
- *  @param[in]      own_offset  置き換え対象ブロックの先頭オフセット。
- *  @param[in]      own_length  置き換え対象ブロックのバイト数。0 なら対象なしです。
- *  @return         隣接するなら 1、しないなら 0 です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int arena_free_block_adjoins(const struct hashtable_arena *arena, uint64_t index, uint64_t own_offset,
                                     uint64_t own_length)
 {
@@ -455,19 +494,8 @@ static int arena_free_block_adjoins(const struct hashtable_arena *arena, uint64_
     }
 }
 
-/**
- *  @brief          先着適合で空き領域を探します。
- *  @param[in]      arena       操作対象。NULL を渡してはなりません。
- *  @param[in]      own_offset  置き換え対象ブロックの先頭オフセット。
- *  @param[in]      own_length  置き換え対象ブロックのバイト数。0 なら対象なしです。
- *  @param[in]      needed      必要バイト数。0 を渡してはなりません。
- *  @param[out]     offset_out  見つかった先頭オフセットの格納先。
- *  @return         見つかれば 1、見つからなければ 0 です。
- *
- *  空きリストを変更しません。@p own_length が非 0 のときは、その区間を
- *  前後の隣接する空きブロックと結合したうえで空きとみなします。\n
- *  結合した空きも、オフセットの昇順の位置で評価します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int arena_find_fit(const struct hashtable_arena *arena, uint64_t own_offset, uint64_t own_length, size_t needed,
                           size_t *offset_out)
 {
@@ -538,16 +566,8 @@ static int arena_find_fit(const struct hashtable_arena *arena, uint64_t own_offs
     return 0;
 }
 
-/**
- *  @brief          指定区間を空きリストから取り除きます。
- *  @param[in,out]  arena   操作対象。NULL を渡してはなりません。
- *  @param[in]      offset  取り除く区間の先頭オフセット。
- *  @param[in]      length  取り除く区間のバイト数。0 を渡してはなりません。
- *
- *  区間全体が 1 個の空きブロックに収まっていることが前提です。\n
- *  途中を取り除く場合は空きブロックが 2 個へ分かれますが、同時に使用中ブロックが 1 個増えるため、
- *  要素数の上限 capacity + 1 は超えません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void arena_take(struct hashtable_arena *arena, size_t offset, size_t length)
 {
     uint64_t count = *arena->free_count;
@@ -595,14 +615,8 @@ static void arena_take(struct hashtable_arena *arena, size_t offset, size_t leng
     }
 }
 
-/**
- *  @brief          指定区間を空きリストへ返します。
- *  @param[in,out]  arena   操作対象。NULL を渡してはなりません。
- *  @param[in]      offset  返す区間の先頭オフセット。
- *  @param[in]      length  返す区間のバイト数。0 なら何もしません。
- *
- *  前後に隣接する空きブロックがあれば結合し、空きブロックが常に極大であるように保ちます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void arena_give(struct hashtable_arena *arena, size_t offset, size_t length)
 {
     uint64_t count = *arena->free_count;

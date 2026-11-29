@@ -94,39 +94,201 @@ typedef enum socket_watch_direction
     SOCKET_WATCH_CONNECT
 } socket_watch_direction;
 
+/**
+ *  @brief          解除状態を Interlocked 操作で acquire します。
+ *  @param[in]      cancel  解除オブジェクト。NULL 可。
+ *  @return         解除されている場合は 1、それ以外は 0 を返します。
+ */
 static int cancel_is_signaled(const cplat_socket_wait_cancel *cancel);
+
+/**
+ *  @brief          共有状態のロックを取得します。
+ *  @param[in,out]  watch  対象の登録。
+ */
 static void watch_lock(cplat_socket_watch *watch);
+
+/**
+ *  @brief          共有状態のロックを解放します。
+ *  @param[in,out]  watch  対象の登録。
+ */
 static void watch_unlock(cplat_socket_watch *watch);
+
+/**
+ *  @brief          Winsock エラーを登録へ保存し、両方向の待機者を起床させます。
+ *  @param[in,out]  watch          対象の登録。呼び出し側がロックを保持しています。
+ *  @param[in]      winsock_error  保存する Winsock エラー。
+ */
 static void store_internal_error_locked(cplat_socket_watch *watch, const int winsock_error);
+
+/**
+ *  @brief          受信と送信の状態から、それぞれの待機イベントを通知します。
+ *  @param[in,out]  watch  対象の登録。呼び出し側がロックを保持しています。
+ */
 static void signal_directions_locked(cplat_socket_watch *watch);
+
+/**
+ *  @brief          ネットワーク通知の全方向状態をロック内で取り込みます。
+ *  @param[in,out]  watch   対象の登録。呼び出し側がロックを保持しています。
+ *  @return         成功時は CPLAT_OK、失敗時は保存した共通結果コードを返します。
+ *
+ *  WSAEnumNetworkEvents は記録の取り出しとネットワーク イベントのリセットを不可分に行います。
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsaenumnetworkevents
+ */
 static int enumerate_network_events_locked(cplat_socket_watch *watch);
+
+/**
+ *  @brief          共有ネットワーク イベントが通知済みならロック内で取り込みます。
+ *  @param[in,out]  watch      対象の登録。
+ *  @param[out]     wait_error Winsock の待機失敗。NULL 可。
+ *  @return         取り込んだ場合は 1、通知なしは 0、待機失敗は -1 を返します。
+ */
 static int process_shared_event(cplat_socket_watch *watch, int *wait_error);
+
+/**
+ *  @brief          WSAPoll の即時確認結果をロック内の共有状態へ反映します。
+ *  @param[in,out]  watch             対象の登録。
+ *  @param[in]      requested_events  確認するイベント。
+ *  @param[out]     detail_out        エラー詳細。NULL 可。
+ *  @return         成功時は CPLAT_OK、失敗時は対応する結果コードを返します。
+ */
 static int poll_current_state(cplat_socket_watch *watch, const short requested_events, cplat_error *detail_out);
+
+/**
+ *  @brief          登録の状態から待機条件を取り込み、必要なら方向イベントをリセットします。
+ *  @param[in,out]  watch     対象の登録。
+ *  @param[in]      direction 確認する方向。
+ *  @param[out]     ready_out 終了条件が成立した場合に 1 を格納します。
+ *  @param[out]     terminal_out 終了またはエラー状態を格納します。NULL 可。
+ *  @param[out]     connect_error_out FD_CONNECT のエラー。NULL 可。
+ *  @param[out]     detail_out 失敗詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int inspect_direction(cplat_socket_watch *watch, const socket_watch_direction direction, int *ready_out,
                              int *terminal_out, int *connect_error_out, cplat_error *detail_out);
+
+/**
+ *  @brief          相対タイムアウトから絶対期限と残り時間を扱います。
+ *  @param[in]      timeout_ms    元のタイムアウト時間 [ms]。
+ *  @param[in]      deadline_ms   絶対期限 [ms]。無期限と待機なしでは参照しません。
+ *  @param[out]     remaining_ms  残り時間 [ms] の格納先。
+ *  @return         待機を続けられる場合は 1、期限切れまたは待機なしは 0、時計の失敗は -1 を返します。
+ */
 static int get_deadline_remaining(const int timeout_ms, const uint64_t deadline_ms, uint64_t *remaining_ms);
+
+/**
+ *  @brief          Windows の通知イベントを最大 50 [ms] 待ちます。
+ *  @param[in]      events       待つイベントの配列。
+ *  @param[in]      count        @p events の要素数。0 も指定できます。
+ *  @param[in]      cancel       解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms   全体のタイムアウト時間 [ms]。
+ *  @param[in]      deadline_ms  正のタイムアウトに対する絶対期限 [ms]。
+ *  @param[out]     detail_out   エラー詳細。NULL 可。
+ *  @return         成功時は CPLAT_OK、失敗時は共通結果コードを返します。
+ *
+ *  WSAWaitForMultipleEvents は最小インデックスの通知だけを返すため、復帰後に全登録を再検査します。
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsawaitformultipleevents
+ */
 static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_wait_cancel *cancel,
                               const int timeout_ms, const uint64_t deadline_ms, cplat_error *detail_out);
+
+/**
+ *  @brief          受信待機の対象イベントを組み立てます。
+ *  @param[in]      watches  対象の登録の配列。要素は NULL 可。
+ *  @param[in]      count    @p watches の要素数。
+ *  @param[in]      cancel   解除オブジェクト。NULL 可。
+ *  @param[out]     events   組み立てたイベントの格納先。
+ *  @return         格納したイベント数を返します。
+ */
 static DWORD make_read_wait_events(cplat_socket_watch *const *watches, const size_t count,
                                    cplat_socket_wait_cancel *cancel, WSAEVENT *events);
+
+/**
+ *  @brief          送信または接続待機の対象イベントを組み立てます。
+ *  @param[in]      watch   対象の登録。
+ *  @param[in]      cancel  解除オブジェクト。NULL 可。
+ *  @param[out]     events  組み立てたイベントの格納先。
+ *  @return         格納したイベント数を返します。
+ */
 static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
                                   WSAEVENT *events);
+
+/**
+ *  @brief          受信可能な登録を待機します。
+ *  @param[in,out]  watches     対象の登録の配列。要素は NULL 可。
+ *  @param[in]      count       @p watches の要素数。
+ *  @param[in]      cancel      解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms  タイムアウト時間 [ms]。
+ *  @param[out]     ready_out   受信可能なら 1 を格納する配列。
+ *  @param[out]     detail_out  エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int wait_readable_many(cplat_socket_watch *const *watches, const size_t count,
                               cplat_socket_wait_cancel *cancel, const int timeout_ms,
                               unsigned char *ready_out, cplat_error *detail_out);
+
+/**
+ *  @brief          送信可能または接続完了まで 1 件の登録を待機します。
+ *  @param[in,out]  watch         対象の登録。
+ *  @param[in]      cancel        解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms    全体のタイムアウト時間 [ms]。
+ *  @param[in]      deadline_ms   正のタイムアウトに対する絶対期限 [ms]。
+ *  @param[in]      direction     待機する方向。
+ *  @param[out]     terminal_out  終了またはエラー状態の格納先。NULL 可。
+ *  @param[out]     detail_out    エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
                                             const int timeout_ms, const uint64_t deadline_ms,
                                             const socket_watch_direction direction, int *terminal_out,
                                             cplat_error *detail_out);
+
+/**
+ *  @brief          相対タイムアウトから絶対期限を一度だけ求めて待機します。
+ *  @param[in,out]  watch         対象の登録。
+ *  @param[in]      cancel        解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms    タイムアウト時間 [ms]。
+ *  @param[in]      direction     待機する方向。
+ *  @param[out]     terminal_out  終了またはエラー状態の格納先。NULL 可。
+ *  @param[out]     detail_out    エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, const int timeout_ms,
                               const socket_watch_direction direction, int *terminal_out, cplat_error *detail_out);
+
+/**
+ *  @brief          送信可能の世代を記録して、非ブロッキング送信を行います。
+ *  @param[in,out]  watch            対象の登録。
+ *  @param[in]      buf              送信するデータ。
+ *  @param[in]      len              @p buf のバイト数。
+ *  @param[out]     sent_out         送信したバイト数の格納先。
+ *  @param[in]      use_sendto       0 以外のときは sendto を、0 のときは send を使います。
+ *  @param[in]      address          sendto の送信先アドレス。
+ *  @param[in]      address_len      @p address のバイト数。
+ *  @param[in]      retry_eintr      0 以外のときは WSAEINTR を再試行します。
+ *  @param[out]     interrupted_out  中断したとき 1 を格納します。NULL 可。
+ *  @param[out]     detail_out       エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int send_once(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
                      const int use_sendto, const struct sockaddr *address, const int address_len,
                      const int retry_eintr, int *interrupted_out, cplat_error *detail_out);
+
+/**
+ *  @brief          送受信の全量を解除と期限を確認しながら転送します。
+ *  @param[in,out]  watch            対象の登録。
+ *  @param[in,out]  buf              送受信に使う領域。
+ *  @param[in]      len              転送するバイト数。
+ *  @param[in]      cancel           解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms       タイムアウト時間 [ms]。
+ *  @param[out]     transferred_out  転送したバイト数の格納先。
+ *  @param[in]      sending          0 以外のときは送信、0 のときは受信です。
+ *  @param[out]     detail_out       エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, cplat_socket_wait_cancel *cancel,
                         const int timeout_ms, size_t *transferred_out, const int sending, cplat_error *detail_out);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat_error *detail_out)
 {
@@ -160,7 +322,7 @@ int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_cancel_signal(cplat_socket_wait_cancel *cancel, cplat_error *detail_out)
 {
@@ -178,7 +340,7 @@ int cplat_socket_wait_cancel_signal(cplat_socket_wait_cancel *cancel, cplat_erro
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel, cplat_error *detail_out)
 {
@@ -200,7 +362,7 @@ int cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel, cplat_error
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_socket_wait_cancel_dispose(cplat_socket_wait_cancel *cancel)
 {
@@ -217,7 +379,7 @@ void cplat_socket_wait_cancel_dispose(cplat_socket_wait_cancel *cancel)
     cplat_error_set_last(&saved);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watch_out, cplat_error *detail_out)
 {
@@ -310,7 +472,7 @@ cleanup:
     return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)last_error);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_socket_watch_detach(cplat_socket_watch *watch)
 {
@@ -331,7 +493,7 @@ void cplat_socket_watch_detach(cplat_socket_watch *watch)
     cplat_error_set_last(&saved);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, const size_t count,
                                            cplat_socket_wait_cancel *cancel, const int timeout_ms,
@@ -362,7 +524,7 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
     return wait_readable_many(watches, count, cancel, timeout_ms, ready_out, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
                                      const int timeout_ms, cplat_error *detail_out)
@@ -376,7 +538,7 @@ int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wai
     return wait_one_direction(watch, cancel, timeout_ms, SOCKET_WATCH_WRITE, &terminal, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
                             cplat_error *detail_out)
@@ -390,7 +552,7 @@ int cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, const si
     return send_once(watch, buf, len, sent_out, 0, NULL, 0, 1, NULL, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const size_t len,
                               const cplat_ipv4_endpoint *endpoint, size_t *sent_out, cplat_error *detail_out)
@@ -419,7 +581,7 @@ int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const 
  * see: https://learn.microsoft.com/en-us/windows/win32/api/mswsock/nc-mswsock-lpfn_riocreaterequestqueue
  */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socket_datagram *datagrams,
                                     const size_t count, size_t *sent_count_out, cplat_error *detail_out)
@@ -482,7 +644,7 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, const size_t len,
                                 cplat_socket_wait_cancel *cancel, const int timeout_ms, size_t *sent_out,
@@ -497,7 +659,7 @@ int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, cons
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, const size_t len,
                                 cplat_socket_wait_cancel *cancel, const int timeout_ms, size_t *received_out,
@@ -512,7 +674,7 @@ int cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, const size
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpoint *endpoint,
                                cplat_socket_wait_cancel *cancel, const int timeout_ms, cplat_error *detail_out)
@@ -556,33 +718,29 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
     return wait_one_direction(watch, cancel, timeout_ms, SOCKET_WATCH_CONNECT, NULL, detail_out);
 }
 
-/**
- *  @brief          解除状態を Interlocked 操作で acquire します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int cancel_is_signaled(const cplat_socket_wait_cancel *cancel)
 {
     return (cancel != NULL) && (InterlockedCompareExchange((volatile LONG *)&cancel->signaled, 0, 0) != 0);
 }
 
-/**
- *  @brief          共有状態のロックを取得します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void watch_lock(cplat_socket_watch *watch)
 {
     EnterCriticalSection(&watch->lock);
 }
 
-/**
- *  @brief          共有状態のロックを解放します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void watch_unlock(cplat_socket_watch *watch)
 {
     LeaveCriticalSection(&watch->lock);
 }
 
-/**
- *  @brief          Winsock エラーを登録へ保存し、両方向の待機者を起床させます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void store_internal_error_locked(cplat_socket_watch *watch, const int winsock_error)
 {
     watch->internal_result = cplat_internal_error_report_winsock_error(&watch->internal_detail,
@@ -601,9 +759,8 @@ static void store_internal_error_locked(cplat_socket_watch *watch, const int win
     }
 }
 
-/**
- *  @brief          受信と送信の状態から、それぞれの待機イベントを通知します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void signal_directions_locked(cplat_socket_watch *watch)
 {
     const int read_ready = (watch->pending != 0) || (watch->closed != 0) || (watch->event_error != 0) ||
@@ -624,13 +781,8 @@ static void signal_directions_locked(cplat_socket_watch *watch)
     }
 }
 
-/**
- *  @brief          ネットワーク通知の全方向状態をロック内で取り込みます。
- *  @return         成功時は CPLAT_OK、失敗時は保存した共通結果コードを返します。
- *
- *  WSAEnumNetworkEvents は記録の取り出しとネットワーク イベントのリセットを不可分に行います。
- *  see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsaenumnetworkevents
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int enumerate_network_events_locked(cplat_socket_watch *watch)
 {
     WSANETWORKEVENTS events;
@@ -700,11 +852,8 @@ static int enumerate_network_events_locked(cplat_socket_watch *watch)
     return CPLAT_OK;
 }
 
-/**
- *  @brief          共有ネットワーク イベントが通知済みならロック内で取り込みます。
- *  @param[out]     wait_error Winsock の待機失敗。NULL 可。
- *  @return         取り込んだ場合は 1、通知なしは 0、待機失敗は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int process_shared_event(cplat_socket_watch *watch, int *wait_error)
 {
     DWORD wait_result;
@@ -732,10 +881,8 @@ static int process_shared_event(cplat_socket_watch *watch, int *wait_error)
     return 1;
 }
 
-/**
- *  @brief          WSAPoll の即時確認結果をロック内の共有状態へ反映します。
- *  @return         成功時は CPLAT_OK、失敗時は対応する結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int poll_current_state(cplat_socket_watch *watch, const short requested_events, cplat_error *detail_out)
 {
     WSAPOLLFD descriptor;
@@ -776,14 +923,8 @@ static int poll_current_state(cplat_socket_watch *watch, const short requested_e
     return CPLAT_OK;
 }
 
-/**
- *  @brief          登録の状態から待機条件を取り込み、必要なら方向イベントをリセットします。
- *  @param[out]     ready_out 終了条件が成立した場合に 1 を格納します。
- *  @param[out]     terminal_out 終了またはエラー状態を格納します。NULL 可。
- *  @param[out]     connect_error_out FD_CONNECT のエラー。NULL 可。
- *  @param[out]     detail_out 失敗詳細。NULL 可。
- *  @return         共通結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int inspect_direction(cplat_socket_watch *watch, const socket_watch_direction direction, int *ready_out,
                              int *terminal_out, int *connect_error_out, cplat_error *detail_out)
 {
@@ -868,9 +1009,8 @@ static int inspect_direction(cplat_socket_watch *watch, const socket_watch_direc
     return result;
 }
 
-/**
- *  @brief          相対タイムアウトから絶対期限と残り時間を扱います。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int get_deadline_remaining(const int timeout_ms, const uint64_t deadline_ms, uint64_t *remaining_ms)
 {
     uint64_t now;
@@ -898,13 +1038,8 @@ static int get_deadline_remaining(const int timeout_ms, const uint64_t deadline_
     return 1;
 }
 
-/**
- *  @brief          Windows の通知イベントを最大 50 [ms] 待ちます。
- *  @return         成功時は CPLAT_OK、失敗時は共通結果コードを返します。
- *
- *  WSAWaitForMultipleEvents は最小インデックスの通知だけを返すため、復帰後に全登録を再検査します。
- *  see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsawaitformultipleevents
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_wait_cancel *cancel,
                               const int timeout_ms, const uint64_t deadline_ms, cplat_error *detail_out)
 {
@@ -957,9 +1092,8 @@ static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_
     return cplat_internal_error_report_success(detail_out);
 }
 
-/**
- *  @brief          受信待機の対象イベントを組み立てます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static DWORD make_read_wait_events(cplat_socket_watch *const *watches, const size_t count,
                                    cplat_socket_wait_cancel *cancel, WSAEVENT *events)
 {
@@ -1001,9 +1135,8 @@ static DWORD make_read_wait_events(cplat_socket_watch *const *watches, const siz
     return used;
 }
 
-/**
- *  @brief          送信または接続待機の対象イベントを組み立てます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
                                   WSAEVENT *events)
 {
@@ -1023,9 +1156,8 @@ static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_c
     return used;
 }
 
-/**
- *  @brief          受信可能な登録を待機します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_readable_many(cplat_socket_watch *const *watches, const size_t count,
                               cplat_socket_wait_cancel *cancel, const int timeout_ms,
                               unsigned char *ready_out, cplat_error *detail_out)
@@ -1162,9 +1294,8 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
     }
 }
 
-/**
- *  @brief          送信可能または接続完了まで 1 件の登録を待機します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
                                             const int timeout_ms, const uint64_t deadline_ms,
                                             const socket_watch_direction direction, int *terminal_out,
@@ -1277,9 +1408,8 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
     }
 }
 
-/**
- *  @brief          相対タイムアウトから絶対期限を一度だけ求めて待機します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, const int timeout_ms,
                               const socket_watch_direction direction, int *terminal_out, cplat_error *detail_out)
 {
@@ -1303,9 +1433,8 @@ static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cance
                                             detail_out);
 }
 
-/**
- *  @brief          送信可能の世代を記録して、非ブロッキング送信を行います。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int send_once(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
                      const int use_sendto, const struct sockaddr *address, const int address_len,
                      const int retry_eintr, int *interrupted_out, cplat_error *detail_out)
@@ -1377,9 +1506,8 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
     }
 }
 
-/**
- *  @brief          送受信の全量を解除と期限を確認しながら転送します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, cplat_socket_wait_cancel *cancel,
                         const int timeout_ms, size_t *transferred_out, const int sending, cplat_error *detail_out)
 {

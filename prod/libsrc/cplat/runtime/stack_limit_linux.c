@@ -39,7 +39,7 @@
 
 static uint64_t to_limit_bytes(rlim_t os_limit);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_stack_limit_linux_get(uint64_t *soft_limit_bytes_out, uint64_t *hard_limit_bytes_out, cplat_error *detail_out)
 {
@@ -61,7 +61,7 @@ int cplat_stack_limit_linux_get(uint64_t *soft_limit_bytes_out, uint64_t *hard_l
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_bytes_out, cplat_error *detail_out)
 {

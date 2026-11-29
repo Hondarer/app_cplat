@@ -77,15 +77,53 @@ static_assert(MODULE_PATH_UTF8_CAP_MAX >= PLATFORM_PATH_UTF8_MAX, "work area lim
 /** macOS の共有ライブラリの拡張子です。 */
 #define MODULE_DYLIB_EXT ".dylib"
 
+/**
+ *  @brief          共有ライブラリ特有の拡張子 (Linux の .so 系) の切り出し位置を求めます。
+ *
+ *  - ".so." が含まれる場合はその位置 (例: libx.so.1.2.3 -> "libx" の直後)
+ *  - 末尾が ".so" の場合はその位置 (例: libx.so -> "libx" の直後)
+ *  - 末尾が ".dylib" の場合はその位置
+ *  - いずれにも該当しない場合は NULL (汎用の cplat_path_strip_extension() に委譲する)
+ *
+ *  @param[in]      s 対象文字列 (basename 済み、NULL 終端)。
+ *  @return         切り出し位置 (@p s 内を指す) または NULL。
+ */
 static const char *find_shared_lib_extension_cut(const char *s);
 #if defined(PLATFORM_LINUX)
+/**
+ *  @brief          .so 自身の絶対パスを取得します (Linux/Unix)。
+ *
+ *  dladdr() に指定された関数アドレスを渡して所属共有オブジェクトを取得し、\n
+ *  realpath() で可能な限り絶対化・正規化します。
+ *
+ *  @param[out]     path_out    出力 (UTF-8、NULL 終端)。
+ *  @param[in]      path_size   出力バッファーのサイズ [byte]。
+ *  @param[in]      func_addr   所属モジュールを特定するための関数アドレス。
+ *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
+ *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれか。
+ */
 static int get_self_path_posix(char *path_out, size_t path_size, const void *func_addr);
 #elif defined(PLATFORM_WINDOWS)
+/**
+ *  @brief          DLL 自身のワイド文字列パスをヒープへ取得します。
+ *
+ *  @param[in]      func_addr   所属モジュールを特定するための関数アドレス。
+ *  @param[out]     wpath_out   ヒープ確保した UTF-16 パスの格納先。呼び出し元が cplat_free() で解放すること。
+ *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
+ *                  @ref CPLAT_ERR_UNKNOWN のいずれか。
+ */
 static int get_self_path_w_alloc(const void *func_addr, wchar_t **wpath_out);
 #endif /* PLATFORM_ */
+/**
+ *  @brief          パスの basename から共有ライブラリ拡張子または通常拡張子を除去します。
+ *  @param[out]     basename_out   basename の出力先。
+ *  @param[in]      basename_size  出力先のサイズ。
+ *  @param[in]      path           basename を取得するパス。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ */
 static int get_basename_from_path(char *basename_out, size_t basename_size, const char *path);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_module_get_path(char *path_out, const size_t path_size, const void *func_addr)
 {
@@ -155,7 +193,7 @@ int cplat_module_get_path(char *path_out, const size_t path_size, const void *fu
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_module_get_basename(char *basename_out, const size_t basename_size, const void *func_addr)
 {
@@ -210,17 +248,8 @@ int cplat_module_get_basename(char *basename_out, const size_t basename_size, co
     }
 }
 
-/**
- *  @brief          共有ライブラリ特有の拡張子 (Linux の .so 系) の切り出し位置を求めます。
- *
- *  - ".so." が含まれる場合はその位置 (例: libx.so.1.2.3 -> "libx" の直後)
- *  - 末尾が ".so" の場合はその位置 (例: libx.so -> "libx" の直後)
- *  - 末尾が ".dylib" の場合はその位置
- *  - いずれにも該当しない場合は NULL (汎用の cplat_path_strip_extension() に委譲する)
- *
- *  @param[in]      s 対象文字列 (basename 済み、NULL 終端)。
- *  @return         切り出し位置 (@p s 内を指す) または NULL。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *find_shared_lib_extension_cut(const char *s)
 {
 #if defined(PLATFORM_LINUX)
@@ -252,18 +281,8 @@ static const char *find_shared_lib_extension_cut(const char *s)
 
 #if defined(PLATFORM_LINUX)
 
-/**
- *  @brief          .so 自身の絶対パスを取得します (Linux/Unix)。
- *
- *  dladdr() に指定された関数アドレスを渡して所属共有オブジェクトを取得し、\n
- *  realpath() で可能な限り絶対化・正規化します。
- *
- *  @param[out]     path_out    出力 (UTF-8、NULL 終端)。
- *  @param[in]      path_size   出力バッファーのサイズ [byte]。
- *  @param[in]      func_addr   所属モジュールを特定するための関数アドレス。
- *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
- *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれか。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int get_self_path_posix(char *path_out, size_t path_size, const void *func_addr)
 {
     Dl_info info = {0};
@@ -310,14 +329,8 @@ static int get_self_path_posix(char *path_out, size_t path_size, const void *fun
 
 #elif defined(PLATFORM_WINDOWS)
 
-/**
- *  @brief          DLL 自身のワイド文字列パスをヒープへ取得します。
- *
- *  @param[in]      func_addr   所属モジュールを特定するための関数アドレス。
- *  @param[out]     wpath_out   ヒープ確保した UTF-16 パスの格納先。呼び出し元が cplat_free() で解放すること。
- *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
- *                  @ref CPLAT_ERR_UNKNOWN のいずれか。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int get_self_path_w_alloc(const void *func_addr, wchar_t **wpath_out)
 {
     HMODULE hm = NULL;
@@ -359,13 +372,8 @@ static int get_self_path_w_alloc(const void *func_addr, wchar_t **wpath_out)
 
 #endif /* PLATFORM_ */
 
-/**
- *  @brief          パスの basename から共有ライブラリ拡張子または通常拡張子を除去します。
- *  @param[out]     basename_out   basename の出力先。
- *  @param[in]      basename_size  出力先のサイズ。
- *  @param[in]      path           basename を取得するパス。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int get_basename_from_path(char *basename_out, size_t basename_size, const char *path)
 {
     const char *fname = cplat_path_basename(path);

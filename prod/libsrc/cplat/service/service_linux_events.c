@@ -185,14 +185,14 @@ static svc_linux_events_ctx s_ctx = {NULL,
 static cplat_atomic_i32 s_loop_failed = CPLAT_ATOMIC_INIT(0);
 static svc_linux_events_phase s_phase = SVC_LINUX_EVENTS_PHASE_STARTING;
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_linux_events_loop_failed(void)
 {
     return (cplat_atomic_load_i32(&s_loop_failed, CPLAT_MEMORY_ORDER_ACQUIRE) != 0) ? 1 : 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_linux_events_notify_lock(void)
 {
@@ -202,7 +202,7 @@ void cplat_internal_service_linux_events_notify_lock(void)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_linux_events_notify_unlock(void)
 {
@@ -212,7 +212,7 @@ void cplat_internal_service_linux_events_notify_unlock(void)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_linux_events_enter_running(void)
 {
@@ -222,28 +222,28 @@ void cplat_internal_service_linux_events_enter_running(void)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_linux_events_enter_stopping(void)
 {
     s_phase = SVC_LINUX_EVENTS_PHASE_STOPPING;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_linux_events_is_running(void)
 {
     return (s_phase == SVC_LINUX_EVENTS_PHASE_RUNNING) ? 1 : 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_linux_events_is_stopping(void)
 {
     return (s_phase == SVC_LINUX_EVENTS_PHASE_STOPPING) ? 1 : 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_linux_events_start(const cplat_service_definition *def)
 {
@@ -328,7 +328,7 @@ int cplat_internal_service_linux_events_start(const cplat_service_definition *de
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_linux_events_stop(void)
 {

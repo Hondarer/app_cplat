@@ -37,7 +37,17 @@ typedef struct argparser_sample_options
     int pad; /* 明示パディング (-Wpadded 対応) */
 } argparser_sample_options;
 
+/**
+ *  @brief          オプションをパーサーへ登録します。
+ *  @param[in,out]  options  解析結果の格納先として各メンバーのアドレスを登録するオプションです。
+ *  @return         成功時は 0、登録に失敗した場合は -1 を返します。
+ */
 static int register_argparser(argparser_sample_options *options);
+
+/**
+ *  @brief          解析結果を標準出力へ表示します。
+ *  @param[in]      options  表示する解析結果。
+ */
 static void print_result(const argparser_sample_options *options);
 
 int main(int argc, char *argv[])
@@ -92,11 +102,8 @@ int main(int argc, char *argv[])
     return EXIT_SUCCESS;
 }
 
-/**
- *  @brief          オプションをパーサーへ登録します。
- *  @param[in,out]     options  解析結果の格納先として各メンバーのアドレスを登録するオプションです。
- *  @return         成功時は 0、登録に失敗した場合は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int register_argparser(argparser_sample_options *options)
 {
     /*
@@ -125,10 +132,8 @@ static int register_argparser(argparser_sample_options *options)
     return 0;
 }
 
-/**
- *  @brief          解析結果を標準出力へ表示します。
- *  @param[in]      options  表示する解析結果。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void print_result(const argparser_sample_options *options)
 {
     /*

@@ -30,7 +30,7 @@ static_assert(CPLAT_HOST_NAME_MAX >= DNS_MAX_NAME_BUFFER_LENGTH, "cplat: host na
 
 static_assert(CPLAT_HOST_NAME_MAX <= (unsigned int)INT_MAX, "cplat: host name limit must fit in int");
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_host_get_name(char *name_out, const size_t name_size)
 {

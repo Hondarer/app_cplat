@@ -14,14 +14,14 @@
 /* 端末サイズを取得できない場合の既定の端末行数 [行] */
 #define PROMPT_PLATFORM_DEFAULT_ROWS 24
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_is_tty(void)
 {
     return cplat_isatty(CPLAT_STREAM_STDIN) && cplat_isatty(CPLAT_STREAM_STDOUT);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void prompt_platform_get_size(int *cols_out, int *rows_out)
 {
@@ -45,7 +45,7 @@ void prompt_platform_get_size(int *cols_out, int *rows_out)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_enter_raw(prompt_platform_context *context)
 {
@@ -70,7 +70,7 @@ int prompt_platform_enter_raw(prompt_platform_context *context)
     return 1;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int prompt_platform_leave_raw(prompt_platform_context *context)
 {

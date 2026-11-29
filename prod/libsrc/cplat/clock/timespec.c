@@ -57,7 +57,7 @@ static void split_nanoseconds(const int64_t value, int64_t *carry_out, int64_t *
 static int combine_timespec(const cplat_timespec *a, const cplat_timespec *b, const int subtract,
                             cplat_timespec *value_out);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_timespec_normalize(cplat_timespec *ts)
 {
@@ -83,21 +83,21 @@ int cplat_timespec_normalize(cplat_timespec *ts)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_timespec_add(const cplat_timespec *a, const cplat_timespec *b, cplat_timespec *sum_out)
 {
     return combine_timespec(a, b, 0, sum_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_timespec_sub(const cplat_timespec *a, const cplat_timespec *b, cplat_timespec *difference_out)
 {
     return combine_timespec(a, b, 1, difference_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_timespec_cmp(const cplat_timespec *a, const cplat_timespec *b)
 {
@@ -129,7 +129,7 @@ int cplat_timespec_cmp(const cplat_timespec *a, const cplat_timespec *b)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_timespec_add_ms(const cplat_timespec *ts, const uint64_t timeout_ms, cplat_timespec *sum_out)
 {
@@ -140,7 +140,7 @@ int cplat_timespec_add_ms(const cplat_timespec *ts, const uint64_t timeout_ms, c
     return combine_timespec(ts, &interval, 0, sum_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_timespec_diff_ms(const cplat_timespec *end, const cplat_timespec *start, int64_t *milliseconds_out)
 {
@@ -191,7 +191,7 @@ int cplat_timespec_diff_ms(const cplat_timespec *end, const cplat_timespec *star
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_timespec_to_native(const cplat_timespec *ts, struct timespec *native)
 {
@@ -209,7 +209,7 @@ void cplat_timespec_to_native(const cplat_timespec *ts, struct timespec *native)
     native->tv_nsec = (long)ts->tv_nsec;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_timespec_from_native(const struct timespec *native, cplat_timespec *ts)
 {

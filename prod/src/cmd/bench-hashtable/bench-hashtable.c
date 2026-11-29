@@ -136,16 +136,92 @@ typedef struct bench_hashtable_options
     int need_help;        /**< ヘルプ表示が指定された場合は 1 です。 */
 } bench_hashtable_options;
 
+/**
+ *  @brief          測定対象の操作の表示名を返します。
+ *  @param[in]      scenario  測定対象の操作。
+ *  @return         表示名を指すポインターです。
+ */
 static const char *bench_scenario_name(bench_scenario scenario);
+
+/**
+ *  @brief          測定対象の操作が 1 反復で扱う件数を返します。
+ *  @param[in]      scenario  測定対象の操作。
+ *  @param[in]      capacity  スロット数。
+ *  @return         1 反復で扱う件数です。
+ *
+ *  1 件あたりの所要時間を求めるための除数です。@ref BENCH_SCENARIO_COMPACT と
+ *  @ref BENCH_SCENARIO_RESIZE はテーブル全体を 1 回操作するため capacity を返します。
+ */
 static size_t bench_scenario_units(bench_scenario scenario, size_t capacity);
+
+/**
+ *  @brief          測定用のキーを組み立てます。
+ *  @param[in]      index  レコード番号。
+ *  @param[out]     dest   組み立て先。NULL を渡してはなりません。
+ */
 static void bench_make_key(size_t index, char *dest);
+
+/**
+ *  @brief          測定用の値を組み立てます。
+ *  @param[in]      index  レコード番号。
+ *  @param[out]     dest   組み立て先。NULL を渡してはなりません。
+ *
+ *  長さを一定にし、更新で確保量が変わらないようにします。
+ */
 static void bench_make_value(size_t index, char *dest);
+
+/**
+ *  @brief          可変長キーと可変長値を持つ設定を組み立てます。
+ *  @param[in]      capacity    スロット数。
+ *  @param[out]     config_out  組み立て先。NULL を渡してはなりません。
+ */
 static void bench_make_config(size_t capacity, cplat_hashtable_config *config_out);
+
+/**
+ *  @brief          指定した件数を追加します。
+ *  @param[in,out]  ht     対象。NULL を渡してはなりません。
+ *  @param[in]      from   追加を始めるレコード番号。
+ *  @param[in]      count  追加する件数。
+ *  @param[in]      step   レコード番号の増分。1 以上を指定します。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int bench_add_range(cplat_hashtable *ht, size_t from, size_t count, size_t step);
+
+/**
+ *  @brief          1 件おきに削除し、回収して空きブロックを作ります。
+ *  @param[in,out]  ht        対象。NULL を渡してはなりません。
+ *  @param[in]      capacity  スロット数。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int bench_fragment_storage(cplat_hashtable *ht, size_t capacity);
+
+/**
+ *  @brief          測定の直前に、対象テーブルを所定の状態へ用意します。
+ *  @param[in,out]  arg  @ref bench_state を指すポインター。NULL を渡してはなりません。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int bench_prepare(void *arg);
+
+/**
+ *  @brief          測定対象の操作を 1 反復ぶん実行します。
+ *  @param[in,out]  arg  @ref bench_state を指すポインター。NULL を渡してはなりません。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int bench_iterate(void *arg);
+
+/**
+ *  @brief          1 ケースを測定し、結果を 1 行で出力します。
+ *  @param[in,out]  csv   CSV の出力先。NULL の場合は CSV を出力しません。
+ *  @param[in]      item  測定条件。NULL を渡してはなりません。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int bench_run_case(FILE *csv, const bench_hashtable_case *item);
+
+/**
+ *  @brief          コマンド ライン オプションを登録します。
+ *  @param[in,out]  options  解析結果の格納先として各メンバーのアドレスを登録するオプションです。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int register_options(bench_hashtable_options *options);
 
 int main(int argc, char **argv)
@@ -273,11 +349,8 @@ int main(int argc, char **argv)
     return EXIT_FAILURE;
 }
 
-/**
- *  @brief          測定対象の操作の表示名を返します。
- *  @param[in]      scenario  測定対象の操作。
- *  @return         表示名を指すポインターです。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *bench_scenario_name(bench_scenario scenario)
 {
     switch (scenario)
@@ -298,15 +371,8 @@ static const char *bench_scenario_name(bench_scenario scenario)
     }
 }
 
-/**
- *  @brief          測定対象の操作が 1 反復で扱う件数を返します。
- *  @param[in]      scenario  測定対象の操作。
- *  @param[in]      capacity  スロット数。
- *  @return         1 反復で扱う件数です。
- *
- *  1 件あたりの所要時間を求めるための除数です。@ref BENCH_SCENARIO_COMPACT と
- *  @ref BENCH_SCENARIO_RESIZE はテーブル全体を 1 回操作するため capacity を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t bench_scenario_units(bench_scenario scenario, size_t capacity)
 {
     if (scenario == BENCH_SCENARIO_CHURN)
@@ -317,11 +383,8 @@ static size_t bench_scenario_units(bench_scenario scenario, size_t capacity)
     return capacity;
 }
 
-/**
- *  @brief          測定用のキーを組み立てます。
- *  @param[in]      index  レコード番号。
- *  @param[out]     dest   組み立て先。NULL を渡してはなりません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void bench_make_key(size_t index, char *dest)
 {
     /*
@@ -331,13 +394,8 @@ static void bench_make_key(size_t index, char *dest)
     (void)snprintf(dest, BENCH_TEXT_SIZE, "k%08zu", index);
 }
 
-/**
- *  @brief          測定用の値を組み立てます。
- *  @param[in]      index  レコード番号。
- *  @param[out]     dest   組み立て先。NULL を渡してはなりません。
- *
- *  長さを一定にし、更新で確保量が変わらないようにします。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void bench_make_value(size_t index, char *dest)
 {
     /*
@@ -347,11 +405,8 @@ static void bench_make_value(size_t index, char *dest)
     (void)snprintf(dest, BENCH_TEXT_SIZE, "value-%010zu", index);
 }
 
-/**
- *  @brief          可変長キーと可変長値を持つ設定を組み立てます。
- *  @param[in]      capacity    スロット数。
- *  @param[out]     config_out  組み立て先。NULL を渡してはなりません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void bench_make_config(size_t capacity, cplat_hashtable_config *config_out)
 {
     memset(config_out, 0, sizeof(*config_out));
@@ -363,14 +418,8 @@ static void bench_make_config(size_t capacity, cplat_hashtable_config *config_ou
     config_out->lifetime = (unsigned char)BENCH_LIFETIME;
 }
 
-/**
- *  @brief          指定した件数を追加します。
- *  @param[in,out]  ht     対象。NULL を渡してはなりません。
- *  @param[in]      from   追加を始めるレコード番号。
- *  @param[in]      count  追加する件数。
- *  @param[in]      step   レコード番号の増分。1 以上を指定します。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int bench_add_range(cplat_hashtable *ht, size_t from, size_t count, size_t step)
 {
     size_t i;
@@ -392,12 +441,8 @@ static int bench_add_range(cplat_hashtable *ht, size_t from, size_t count, size_
     return 0;
 }
 
-/**
- *  @brief          1 件おきに削除し、回収して空きブロックを作ります。
- *  @param[in,out]  ht        対象。NULL を渡してはなりません。
- *  @param[in]      capacity  スロット数。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int bench_fragment_storage(cplat_hashtable *ht, size_t capacity)
 {
     size_t i;
@@ -422,11 +467,8 @@ static int bench_fragment_storage(cplat_hashtable *ht, size_t capacity)
     return -1;
 }
 
-/**
- *  @brief          測定の直前に、対象テーブルを所定の状態へ用意します。
- *  @param[in,out]  arg  @ref bench_state を指すポインター。NULL を渡してはなりません。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int bench_prepare(void *arg)
 {
     bench_state *state = (bench_state *)arg;
@@ -479,11 +521,8 @@ static int bench_prepare(void *arg)
     return 0;
 }
 
-/**
- *  @brief          測定対象の操作を 1 反復ぶん実行します。
- *  @param[in,out]  arg  @ref bench_state を指すポインター。NULL を渡してはなりません。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int bench_iterate(void *arg)
 {
     bench_state *state = (bench_state *)arg;
@@ -534,12 +573,8 @@ static int bench_iterate(void *arg)
     }
 }
 
-/**
- *  @brief          1 ケースを測定し、結果を 1 行で出力します。
- *  @param[in,out]  csv   CSV の出力先。NULL の場合は CSV を出力しません。
- *  @param[in]      item  測定条件。NULL を渡してはなりません。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int bench_run_case(FILE *csv, const bench_hashtable_case *item)
 {
     bench_state state = {0};
@@ -592,11 +627,8 @@ static int bench_run_case(FILE *csv, const bench_hashtable_case *item)
     return 0;
 }
 
-/**
- *  @brief          コマンド ライン オプションを登録します。
- *  @param[in,out]  options  解析結果の格納先として各メンバーのアドレスを登録するオプションです。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int register_options(bench_hashtable_options *options)
 {
     char max_cap_desc[BENCH_HELP_DESC_BYTES];

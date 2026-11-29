@@ -32,10 +32,28 @@ static_assert(LLONG_MIN == INT64_MIN && LLONG_MAX == INT64_MAX && ULLONG_MAX == 
               "cplat: long long must be 64-bit");
 
 static int env_name_is_valid(const char *name);
+
+/**
+ *  @brief          strtoll 系へ渡す基数として妥当かを判定します。
+ *  @param[in]      base 判定する基数。
+ *  @return         妥当な場合は 1、そうでない場合は 0 を返します。
+ *
+ *  0 (接頭辞による自動判別) と 2 から 36 を妥当とします。
+ *  これ以外の値に対する strtoll 系の動作は未定義であるため、変換前に弾きます。
+ */
 static int parse_base_is_valid(const int base);
+
+/**
+ *  @brief          要素数と要素サイズの乗算が size_t を回り込むかを検査します。
+ *  @param[in]      count  要素数。
+ *  @param[in]      size   要素 1 個あたりのバイト数。
+ *  @return         確保してはならない場合は 1、確保してよい場合は 0 を返します。
+ *
+ *  いずれかが 0 の場合も、長さ 0 の確保を行わないため 1 を返します。
+ */
 static int alloc_size_rejects(const size_t count, const size_t size);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_getenv(const char *name, char *buf, const size_t buf_size, int *exists_out, cplat_error *detail_out)
 {
@@ -124,7 +142,7 @@ int cplat_getenv(const char *name, char *buf, const size_t buf_size, int *exists
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_setenv(const char *name, const char *value, const int overwrite, cplat_error *detail_out)
 {
@@ -176,7 +194,7 @@ int cplat_setenv(const char *name, const char *value, const int overwrite, cplat
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_unsetenv(const char *name, cplat_error *detail_out)
 {
@@ -221,7 +239,7 @@ int cplat_unsetenv(const char *name, cplat_error *detail_out)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_int64(int64_t *value_out, const char *text, const int base)
 {
@@ -253,7 +271,7 @@ int cplat_parse_int64(int64_t *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_uint64(uint64_t *value_out, const char *text, const int base)
 {
@@ -300,7 +318,7 @@ int cplat_parse_uint64(uint64_t *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_int8(int8_t *value_out, const char *text, const int base)
 {
@@ -328,7 +346,7 @@ int cplat_parse_int8(int8_t *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_int16(int16_t *value_out, const char *text, const int base)
 {
@@ -356,7 +374,7 @@ int cplat_parse_int16(int16_t *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_int32(int32_t *value_out, const char *text, const int base)
 {
@@ -384,7 +402,7 @@ int cplat_parse_int32(int32_t *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_uint8(uint8_t *value_out, const char *text, const int base)
 {
@@ -412,7 +430,7 @@ int cplat_parse_uint8(uint8_t *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_uint16(uint16_t *value_out, const char *text, const int base)
 {
@@ -440,7 +458,7 @@ int cplat_parse_uint16(uint16_t *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_uint32(uint32_t *value_out, const char *text, const int base)
 {
@@ -468,7 +486,7 @@ int cplat_parse_uint32(uint32_t *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_char(char *value_out, const char *text, const int base)
 {
@@ -492,7 +510,7 @@ int cplat_parse_char(char *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_schar(signed char *value_out, const char *text, const int base)
 {
@@ -516,7 +534,7 @@ int cplat_parse_schar(signed char *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_uchar(unsigned char *value_out, const char *text, const int base)
 {
@@ -540,7 +558,7 @@ int cplat_parse_uchar(unsigned char *value_out, const char *text, const int base
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_short(short *value_out, const char *text, const int base)
 {
@@ -564,7 +582,7 @@ int cplat_parse_short(short *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_ushort(unsigned short *value_out, const char *text, const int base)
 {
@@ -588,7 +606,7 @@ int cplat_parse_ushort(unsigned short *value_out, const char *text, const int ba
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_int(int *value_out, const char *text, const int base)
 {
@@ -612,7 +630,7 @@ int cplat_parse_int(int *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_uint(unsigned int *value_out, const char *text, const int base)
 {
@@ -636,7 +654,7 @@ int cplat_parse_uint(unsigned int *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_longlong(long long *value_out, const char *text, const int base)
 {
@@ -660,7 +678,7 @@ int cplat_parse_longlong(long long *value_out, const char *text, const int base)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_ulonglong(unsigned long long *value_out, const char *text, const int base)
 {
@@ -684,7 +702,7 @@ int cplat_parse_ulonglong(unsigned long long *value_out, const char *text, const
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_parse_double(double *value_out, const char *text)
 {
@@ -719,7 +737,7 @@ int cplat_parse_double(double *value_out, const char *text)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void *cplat_malloc(const size_t size)
 {
@@ -731,7 +749,7 @@ void *cplat_malloc(const size_t size)
     return malloc(size); /* ラッパーの実体であり置換対象外 */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void *cplat_malloc_zerofill(const size_t size)
 {
@@ -747,7 +765,7 @@ void *cplat_malloc_zerofill(const size_t size)
     return ptr;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void *cplat_calloc(const size_t count, const size_t size)
 {
@@ -759,7 +777,7 @@ void *cplat_calloc(const size_t count, const size_t size)
     return calloc(count, size); /* ラッパーの実体であり置換対象外 */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void *cplat_realloc(void *ptr, const size_t count, const size_t size)
 {
@@ -771,7 +789,7 @@ void *cplat_realloc(void *ptr, const size_t count, const size_t size)
     return realloc(ptr, count * size); /* ラッパーの実体であり置換対象外 */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void *cplat_realloc_zerofill(void *ptr, const size_t old_count, const size_t count, const size_t size)
 {
@@ -801,7 +819,7 @@ void *cplat_realloc_zerofill(void *ptr, const size_t old_count, const size_t cou
     return new_ptr;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_free(void *ptr)
 {
@@ -828,14 +846,8 @@ static int env_name_is_valid(const char *name)
     return 1;
 }
 
-/**
- *  @brief          strtoll 系へ渡す基数として妥当かを判定します。
- *  @param[in]      base 判定する基数。
- *  @return         妥当な場合は 1、そうでない場合は 0 を返します。
- *
- *  0 (接頭辞による自動判別) と 2 から 36 を妥当とします。
- *  これ以外の値に対する strtoll 系の動作は未定義であるため、変換前に弾きます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int parse_base_is_valid(const int base)
 {
     if (base == 0)
@@ -858,14 +870,8 @@ static int parse_base_is_valid(const int base)
  * ラッパーが元関数へ委譲するための意図的な例外であり、置換対象外とする。
  */
 
-/**
- *  @brief          要素数と要素サイズの乗算が size_t を回り込むかを検査します。
- *  @param[in]      count  要素数。
- *  @param[in]      size   要素 1 個あたりのバイト数。
- *  @return         確保してはならない場合は 1、確保してよい場合は 0 を返します。
- *
- *  いずれかが 0 の場合も、長さ 0 の確保を行わないため 1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int alloc_size_rejects(const size_t count, const size_t size)
 {
     if ((count == 0U) || (size == 0U))

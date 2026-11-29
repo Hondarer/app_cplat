@@ -22,7 +22,7 @@
 static int growth_config_is_valid(const cplat_hashtable_config *initial_config,
                                   const cplat_hashtable_growth_config *growth_config);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_validate_config(const cplat_hashtable_config *config)
 {
@@ -89,7 +89,7 @@ int hashtable_validate_config(const cplat_hashtable_config *config)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_required_size(const cplat_hashtable_config *config, size_t *mgmt_size_out, size_t *data_size_out)
 {
@@ -129,7 +129,7 @@ int cplat_hashtable_required_size(const cplat_hashtable_config *config, size_t *
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_create(const cplat_hashtable_config *config, void *buf_mgmt, size_t buf_mgmt_size, void *buf_data,
                            size_t buf_data_size, cplat_hashtable **ht_out)
@@ -274,7 +274,7 @@ int cplat_hashtable_create(const cplat_hashtable_config *config, void *buf_mgmt,
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_create_growable(const cplat_hashtable_config *initial_config,
                                     const cplat_hashtable_growth_config *growth_config, cplat_hashtable **ht_out)
@@ -311,7 +311,7 @@ int cplat_hashtable_create_growable(const cplat_hashtable_config *initial_config
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_config_ref(const cplat_hashtable *ht, const cplat_hashtable_config **config_out)
 {
@@ -325,7 +325,7 @@ int cplat_hashtable_get_config_ref(const cplat_hashtable *ht, const cplat_hashta
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_get_config_val(const cplat_hashtable *ht, cplat_hashtable_config *config_out)
 {
@@ -348,7 +348,7 @@ int cplat_hashtable_get_config_val(const cplat_hashtable *ht, cplat_hashtable_co
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_buffer_size(const cplat_hashtable *ht, size_t *mgmt_size_out, size_t *data_size_out)
 {
@@ -372,7 +372,7 @@ int cplat_hashtable_buffer_size(const cplat_hashtable *ht, size_t *mgmt_size_out
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_buffer_ref(const cplat_hashtable *ht, const void **mgmt_out, const void **data_out)
 {
@@ -394,7 +394,7 @@ int cplat_hashtable_buffer_ref(const cplat_hashtable *ht, const void **mgmt_out,
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_attach(void *buf_mgmt, size_t buf_mgmt_size, void *buf_data, size_t buf_data_size,
                            cplat_hashtable **ht_out)
@@ -519,7 +519,7 @@ int cplat_hashtable_attach(void *buf_mgmt, size_t buf_mgmt_size, void *buf_data,
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_hashtable_dispose(cplat_hashtable *ht)
 {

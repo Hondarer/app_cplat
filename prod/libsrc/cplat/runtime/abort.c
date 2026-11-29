@@ -46,6 +46,8 @@ static cplat_atomic_ptr s_abort_callbacks = CPLAT_ATOMIC_INIT(NULL);
 static cplat_atomic_i32 s_abort_started = CPLAT_ATOMIC_INIT(0);
 static THREAD_LOCAL int s_abort_running_on_this_thread = 0;
 
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_abort_register(cplat_abort_fn callback, void *context)
 {
     abort_callback_entry *entry;
@@ -78,6 +80,8 @@ int cplat_abort_register(cplat_abort_fn callback, void *context)
 
     return CPLAT_OK;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_abort_at(const cplat_abort_kind kind, const char *message, const char *file, const int line,
                     const char *function)

@@ -12,12 +12,23 @@ extern "C"
     #include "bench_case.h"
 }
 
-// 環境収集だけを検証するため、表の行出力が参照する依存関数を fake として定義する。
+/* Doxygen コメントは、宣言に記載 */
+
+/**
+ *  @details
+ *  環境収集だけを検証するため、表の行出力が参照する依存関数を fake として定義する。
+ */
 extern "C" const char *bench_api_name(bench_api, int)
 {
     return "fake-api";
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
+/**
+ *  @details
+ *  環境収集だけを検証するため、表の行出力が参照する依存関数を fake として定義する。
+ */
 extern "C" const char *bench_pattern_name(bench_pattern)
 {
     return "fake-pattern";

@@ -22,7 +22,7 @@
     #include <cplat/base/result.h>
     #include <cplat/net/endpoint.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_ipv4_parse(const char *text, uint32_t *address_out)
 {
@@ -47,7 +47,7 @@ int cplat_ipv4_parse(const char *text, uint32_t *address_out)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_ipv4_resolve(const char *text, uint32_t *address_out, cplat_error *detail_out)
 {
@@ -103,7 +103,7 @@ int cplat_ipv4_resolve(const char *text, uint32_t *address_out, cplat_error *det
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_ipv4_to_string(const uint32_t address, char *buffer, const size_t buffer_size, cplat_error *detail_out)
 {

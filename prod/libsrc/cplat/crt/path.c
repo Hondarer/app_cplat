@@ -39,7 +39,7 @@ static int normalize_absolute_posix_path(char *path);
 static int build_absolute_posix_path(char *path_out, const size_t path_size, cplat_error *detail_out, const char *path);
 #endif /* PLATFORM_LINUX */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vpath_concat_n(char *path_out, const size_t path_size, cplat_error *detail_out, const size_t part_count,
                          va_list args)
@@ -94,7 +94,7 @@ int cplat_vpath_concat_n(char *path_out, const size_t path_size, cplat_error *de
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 char *cplat_path_normalize_sep(char *path)
 {
@@ -111,7 +111,7 @@ char *cplat_path_normalize_sep(char *path)
     return path;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_path_get_full(char *path_out, const size_t path_size, cplat_error *detail_out, const char *path)
 {
@@ -218,7 +218,7 @@ int cplat_path_get_full(char *path_out, const size_t path_size, cplat_error *det
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_path_equal(const char *lhs, const char *rhs, int *equal_out, cplat_error *detail_out)
 {
@@ -246,7 +246,7 @@ int cplat_path_equal(const char *lhs, const char *rhs, int *equal_out, cplat_err
     return compare_normalized_paths(lhs_full, rhs_full, equal_out, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_path_get_temp_dir(char *path_out, const size_t path_size, cplat_error *detail_out)
 {
@@ -328,7 +328,7 @@ int cplat_path_get_temp_dir(char *path_out, const size_t path_size, cplat_error 
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_path_concat_n(char *path_out, const size_t path_size, cplat_error *detail_out, const size_t part_count, ...)
 {

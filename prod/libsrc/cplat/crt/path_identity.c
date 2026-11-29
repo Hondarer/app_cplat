@@ -46,7 +46,7 @@ static int report_query_windows_error(cplat_error *detail_out, DWORD error_code)
 #endif /* PLATFORM_ */
 static int is_reported_query_result(int result);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_path_is_same_file(const char *lhs, const char *rhs, int *same_out, cplat_error *detail_out)
 {

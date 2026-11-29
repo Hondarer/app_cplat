@@ -51,12 +51,75 @@ static_assert(CONSOLE_DIAG_MESSAGE_BYTES < CONSOLE_DIAG_LINE_BYTES,
               "cplat: diag message buffer must be smaller than line buffer");
 
 static void register_console_shutdown_callback(void);
+
+/**
+ *  @brief          ストリームの fd を、いったん閉じてから同じ番号へ直接再オープンします。
+ *  @param[in]      handle      再接続先の Win32 ハンドル (CONOUT$ / CONIN$)。
+ *  @param[in]      stream      対象ストリーム (stdout / stderr / stdin)。
+ *  @param[in]      name        診断ログに記録するストリーム名。
+ *  @param[in]      open_flags  `_open_osfhandle` へ渡すフラグ (`_O_TEXT` に加え `_O_RDWR` 等)。
+ *  @return         成功時は @ref CPLAT_OK 、引数が不正な場合は @ref CPLAT_ERR_INVALID_ARGUMENT 、
+ *                  fd の取得、開き直し、番号の一致のいずれかに失敗した場合は @ref CPLAT_ERR_UNKNOWN を返します。
+ *
+ *  `freopen` (内部で fd の閉じ直しを行う) や `_dup2` (別の一時 fd を経由する) は、
+ *  いずれも実機調査で原因不明の失敗 (`EACCES` / 2 本目以降の `EBADF`) が再現した。
+ *  本関数は `_close()` で対象 fd を解放した直後に、その場で `_open_osfhandle()` を
+ *  呼ぶだけで `_dup2` を経由しない。fd 解放直後に呼ぶため、CRT の fd 割り当てが
+ *  最小番号から再利用する前提で、解放した番号がそのまま戻ることを期待し、
+ *  異なる番号が返った場合は、診断ログに記録して失敗を返す。\n
+ *  @p handle は `DuplicateHandle()` で複製せず、そのまま `_open_osfhandle()` に渡す
+ *  (複製したハンドルでは書き込みが `EACCES` で拒否される事象が実機調査で再現したため)。
+ *  そのため呼び出し後は fd がこのハンドルの所有権を持つことになり、@p handle を
+ *  呼び出し元で別用途に使い続けてはならない。\n
+ *  なお、対象 fd の解放を呼び出し元側でこの関数より早いタイミングに前倒しする変更を
+ *  実機検証したところ、`CreateFileW(CONOUT$)` 自体が全試行で `ERROR_INVALID_HANDLE` に
+ *  なる、より重い回帰が再現したため、解放はこの関数内でこのタイミングのまま行います。
+ */
 static int reopen_crt_std_fd(HANDLE handle, FILE *stream, const char *name, int open_flags);
 static int console_diag_enabled(void);
 static int build_console_diag_log_path(wchar_t *path_out, size_t path_len);
+
+/**
+ *  @brief          `%TEMP%` 配下の診断ログへ書式化した 1 行を追記します。
+ *  @param[in]      fmt   `printf` 互換の書式文字列です。
+ *  @param[in]      args  書式引数です。
+ */
 static void console_diag_write_v(const char *fmt, va_list args);
+
+/**
+ *  @brief          呼び出し元が判定済みの有効状態に基づき、診断ログへ 1 行追記します。
+ *  @param[in]      enabled  診断ログが有効な場合は非 0、無効な場合は 0 です。
+ *  @param[in]      fmt      `printf` 互換の書式文字列です。
+ *
+ *  環境変数を再照会せず、@p enabled が 0 の場合は直ちに戻ります。\n
+ *  診断出力の内部で呼ぶ Win32 API によって呼び出し元から見える `GetLastError()` の値が変わらないよう、
+ *  出力前の `GetLastError()` を保存し、出力後に `SetLastError()` で復元します。
+ */
 static void console_diag_logf_enabled(int enabled, const char *fmt, ...);
+
+/**
+ *  @brief          `%TEMP%` 配下の診断ログへ 1 行追記します。
+ *  @param[in]      fmt `printf` 互換の書式文字列です。
+ *
+ *  `CPLAT_CONSOLE_ATTACH_DIAG` が未設定、空文字、または `"0"` の場合は何もしません。\n
+ *  診断出力の内部で呼ぶ Win32 API によって呼び出し元から見える `GetLastError()` の値が変わらないよう、
+ *  出力前の `GetLastError()` を保存し、出力後に `SetLastError()` で復元します。
+ */
 static void console_diag_logf(const char *fmt, ...);
+
+/**
+ *  @brief          argv から親コンソール引き継ぎフラグを取り出して除去します。
+ *  @param[in,out]  argc        引数の数へのポインター。
+ *  @param[in,out]  argv        引数配列。
+ *  @param[out]     pid_out     取り出した親プロセス ID の格納先。
+ *  @param[out]     window_out  取り出した親コンソール window ハンドルの格納先 (省略時は NULL)。
+ *  @return         有効なフラグを検出した場合は 1、そうでない場合は 0 を返します。
+ *
+ *  フラグの値は `{PID}` または `{PID}:{HWND}` 形式です。@p window_out には HWND を
+ *  復元して格納し、HWND が無い・不正な場合は NULL を格納します。\n
+ *  フラグを検出した場合は、値の解析可否にかかわらず @p argv から取り除き、
+ *  @p argc を 1 減らします。PID が不正な場合は 0 を返します。
+ */
 static int extract_handover_args(int *argc, char **argv, DWORD *pid_out, HWND *window_out);
 static int extract_diag_arg(int *argc, char **argv);
 
@@ -73,7 +136,7 @@ static cplat_once_flag s_console_shutdown_once = {0};
 
 /* ===== 公開 API ===== */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_console_init(void)
 {
@@ -171,7 +234,7 @@ void cplat_console_init(void)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_console_dispose(void)
 {
@@ -230,7 +293,7 @@ void cplat_console_dispose(void)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
 {
@@ -496,7 +559,7 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_console_dispose_on_shutdown(const cplat_shutdown_event *event, void *context)
 {
@@ -562,7 +625,7 @@ void cplat_internal_console_dispose_on_shutdown(const cplat_shutdown_event *even
     console_diag_logf("dispose_on_shutdown end");
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_console_write(cplat_stream stream, const char *text)
 {
@@ -670,29 +733,8 @@ static void register_console_shutdown_callback(void)
     }
 }
 
-/**
- *  @brief          ストリームの fd を、いったん閉じてから同じ番号へ直接再オープンします。
- *  @param[in]      handle      再接続先の Win32 ハンドル (CONOUT$ / CONIN$)。
- *  @param[in]      stream      対象ストリーム (stdout / stderr / stdin)。
- *  @param[in]      name        診断ログに記録するストリーム名。
- *  @param[in]      open_flags  `_open_osfhandle` へ渡すフラグ (`_O_TEXT` に加え `_O_RDWR` 等)。
- *  @return         成功時は @ref CPLAT_OK 、引数が不正な場合は @ref CPLAT_ERR_INVALID_ARGUMENT 、
- *                  fd の取得、開き直し、番号の一致のいずれかに失敗した場合は @ref CPLAT_ERR_UNKNOWN を返します。
- *
- *  `freopen` (内部で fd の閉じ直しを行う) や `_dup2` (別の一時 fd を経由する) は、
- *  いずれも実機調査で原因不明の失敗 (`EACCES` / 2 本目以降の `EBADF`) が再現した。
- *  本関数は `_close()` で対象 fd を解放した直後に、その場で `_open_osfhandle()` を
- *  呼ぶだけで `_dup2` を経由しない。fd 解放直後に呼ぶため、CRT の fd 割り当てが
- *  最小番号から再利用する前提で、解放した番号がそのまま戻ることを期待し、
- *  異なる番号が返った場合は、診断ログに記録して失敗を返す。\n
- *  @p handle は `DuplicateHandle()` で複製せず、そのまま `_open_osfhandle()` に渡す
- *  (複製したハンドルでは書き込みが `EACCES` で拒否される事象が実機調査で再現したため)。
- *  そのため呼び出し後は fd がこのハンドルの所有権を持つことになり、@p handle を
- *  呼び出し元で別用途に使い続けてはならない。\n
- *  なお、対象 fd の解放を呼び出し元側でこの関数より早いタイミングに前倒しする変更を
- *  実機検証したところ、`CreateFileW(CONOUT$)` 自体が全試行で `ERROR_INVALID_HANDLE` に
- *  なる、より重い回帰が再現したため、解放はこの関数内でこのタイミングのまま行います。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int reopen_crt_std_fd(HANDLE handle, FILE *stream, const char *name, int open_flags)
 {
     int expected_fd;
@@ -800,11 +842,8 @@ static int build_console_diag_log_path(wchar_t *path_out, size_t path_len)
     return 0;
 }
 
-/**
- *  @brief          `%TEMP%` 配下の診断ログへ書式化した 1 行を追記します。
- *  @param[in]      fmt   `printf` 互換の書式文字列です。
- *  @param[in]      args  書式引数です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void console_diag_write_v(const char *fmt, va_list args)
 {
     wchar_t path[PLATFORM_PATH_MAX];
@@ -866,15 +905,8 @@ static void console_diag_write_v(const char *fmt, va_list args)
     (void)CloseHandle(handle);
 }
 
-/**
- *  @brief          呼び出し元が判定済みの有効状態に基づき、診断ログへ 1 行追記します。
- *  @param[in]      enabled  診断ログが有効な場合は非 0、無効な場合は 0 です。
- *  @param[in]      fmt      `printf` 互換の書式文字列です。
- *
- *  環境変数を再照会せず、@p enabled が 0 の場合は直ちに戻ります。\n
- *  診断出力の内部で呼ぶ Win32 API によって呼び出し元から見える `GetLastError()` の値が変わらないよう、
- *  出力前の `GetLastError()` を保存し、出力後に `SetLastError()` で復元します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void console_diag_logf_enabled(int enabled, const char *fmt, ...)
 {
     DWORD saved_error;
@@ -899,14 +931,8 @@ static void console_diag_logf_enabled(int enabled, const char *fmt, ...)
     SetLastError(saved_error);
 }
 
-/**
- *  @brief          `%TEMP%` 配下の診断ログへ 1 行追記します。
- *  @param[in]      fmt `printf` 互換の書式文字列です。
- *
- *  `CPLAT_CONSOLE_ATTACH_DIAG` が未設定、空文字、または `"0"` の場合は何もしません。\n
- *  診断出力の内部で呼ぶ Win32 API によって呼び出し元から見える `GetLastError()` の値が変わらないよう、
- *  出力前の `GetLastError()` を保存し、出力後に `SetLastError()` で復元します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void console_diag_logf(const char *fmt, ...)
 {
     DWORD saved_error;
@@ -931,19 +957,8 @@ static void console_diag_logf(const char *fmt, ...)
     SetLastError(saved_error);
 }
 
-/**
- *  @brief          argv から親コンソール引き継ぎフラグを取り出して除去します。
- *  @param[in,out]  argc        引数の数へのポインター。
- *  @param[in,out]  argv        引数配列。
- *  @param[out]     pid_out     取り出した親プロセス ID の格納先。
- *  @param[out]     window_out  取り出した親コンソール window ハンドルの格納先 (省略時は NULL)。
- *  @return         有効なフラグを検出した場合は 1、そうでない場合は 0 を返します。
- *
- *  フラグの値は `{PID}` または `{PID}:{HWND}` 形式です。@p window_out には HWND を
- *  復元して格納し、HWND が無い・不正な場合は NULL を格納します。\n
- *  フラグを検出した場合は、値の解析可否にかかわらず @p argv から取り除き、
- *  @p argc を 1 減らします。PID が不正な場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int extract_handover_args(int *argc, char **argv, DWORD *pid_out, HWND *window_out)
 {
     const char *prefix = CPLAT_CONSOLE_HANDOVER_FLAG "=";
@@ -1068,15 +1083,15 @@ static int extract_diag_arg(int *argc, char **argv)
 
 /* ===== Linux 実装 (no-op) ===== */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_console_init(void) {}
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_console_dispose(void) {}
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
 {
@@ -1091,7 +1106,7 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_console_dispose_on_shutdown(const cplat_shutdown_event *event, void *context)
 {
@@ -1099,7 +1114,7 @@ void cplat_internal_console_dispose_on_shutdown(const cplat_shutdown_event *even
     (void)context;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_console_write(cplat_stream stream, const char *text)
 {

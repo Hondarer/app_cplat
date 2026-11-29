@@ -1582,35 +1582,35 @@ static cplat_tracer *s_tracer = NULL;
 /** 本カタログの出力に使用する条件式フィルターです。@ref @MODULE@_set_filter で設定します。 */
 static @LIBRARY@_filter_slot *s_filter = NULL;
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void @MODULE@_set_tracer(cplat_tracer *tracer)
 {
     s_tracer = tracer;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_tracer *@MODULE@_get_tracer(void)
 {
     return s_tracer;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const @LIBRARY@_filter_key_name *@MODULE@_key_names(void)
 {
     return s_key_names;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t @MODULE@_key_name_count(void)
 {
     return sizeof(s_key_names) / sizeof(s_key_names[0]);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_create_filter(const @LIBRARY@_filter_category_names *category_names, const size_t line_capacity,
                            const size_t line_width, @LIBRARY@_filter_slot **slot_out)
@@ -1619,7 +1619,7 @@ int @MODULE@_create_filter(const @LIBRARY@_filter_category_names *category_names
                                         line_capacity, line_width, slot_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_set_filter(@LIBRARY@_filter_slot *slot)
 {
@@ -1632,14 +1632,14 @@ int @MODULE@_set_filter(@LIBRARY@_filter_slot *slot)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 @LIBRARY@_filter_slot *@MODULE@_get_filter(void)
 {
     return s_filter;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_write(const int string_key, ...)
 {
@@ -1685,28 +1685,28 @@ int @MODULE@_write(const int string_key, ...)
 
 
 SOURCE_TAIL = """\
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const @LIBRARY@_entry *@MODULE@_entries(void)
 {
     return s_entries;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_entry_count(void)
 {
     return @MODULE_UPPER@_ENTRY_COUNT;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const int *@MODULE@_key_index(void)
 {
     return s_key_index;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_key_index_count(void)
 {
@@ -1722,28 +1722,28 @@ int @MODULE@_key_index_count(void)
 static const @LIBRARY@ s_catalog = {
     s_entries, s_key_index, @MODULE_UPPER@_ENTRY_COUNT, @MODULE_UPPER@_KEY_INDEX_COUNT};
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const @LIBRARY@ *@MODULE@_catalog(void)
 {
     return &s_catalog;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const @LIBRARY@_entry *@MODULE@_entry(const int string_key)
 {
     return @LIBRARY@_get_entry(&s_catalog, string_key);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_vformat(char *dest, const size_t dest_size, const int string_key, va_list args)
 {
     return @LIBRARY@_vformat(&s_catalog, dest, dest_size, string_key, args);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_format(char *dest, const size_t dest_size, const int string_key, ...)
 {
@@ -1757,28 +1757,28 @@ int @MODULE@_format(char *dest, const size_t dest_size, const int string_key, ..
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_verify(int *string_key_out, @LIBRARY@_language *language_out)
 {
     return @LIBRARY@_verify(&s_catalog, string_key_out, language_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_category(const int string_key)
 {
     return @LIBRARY@_get_category(&s_catalog, string_key);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *@MODULE@_id(const int string_key)
 {
     return @LIBRARY@_get_id(&s_catalog, string_key);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *@MODULE@_note(const int string_key)
 {

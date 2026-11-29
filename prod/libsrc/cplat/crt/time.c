@@ -16,7 +16,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_gmtime(struct tm *utc_tm, const time_t *timep)
 {
@@ -44,7 +44,7 @@ int cplat_gmtime(struct tm *utc_tm, const time_t *timep)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_localtime(struct tm *local_tm, const time_t *timep)
 {
@@ -72,7 +72,7 @@ int cplat_localtime(struct tm *local_tm, const time_t *timep)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_ctime(char *buf, const size_t buf_size, const time_t *timep)
 {

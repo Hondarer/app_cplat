@@ -12,7 +12,7 @@
 
 #include <cplat/base/char_code.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_utf8_trimmed_length(const char *text, const size_t len)
 {

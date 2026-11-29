@@ -143,12 +143,29 @@ typedef struct evaluation_context
 } evaluation_context;
 
 static argument_class class_of_argument(const cplat_string_catalog_argument_kind kind);
+
+/**
+ *  @brief          文字列カタログが取り出した値を、比較の区分ごとに正規化します。
+ *  @param[in]      entry  カタログの 1 件。
+ *  @param[in]      shared 文字列カタログが取り出した値の配列。
+ *  @param[out]     values 正規化した値の格納先。
+ *  @return         すべての値を正規化できた場合は true、未知の種別があった場合は false。
+ *
+ *  可変長引数の取り出しは cplat_internal_string_catalog_prepare_format() が行い、判定と書式展開で同じ値を使用します。
+ */
 static bool normalize_arguments(const cplat_string_catalog_entry *entry,
                                 const cplat_internal_string_catalog_argument_value *shared, argument_value *values);
 static number number_from_signed(const int64_t value);
 static number number_from_unsigned(const uint64_t value);
 static number number_from_real(const double value);
 static double real_of_number(const number *value);
+
+/**
+ *  @brief          2 つの数値を数学的な大小で比較します。
+ *  @param[in]      left   比較する左側の数値。
+ *  @param[in]      right  比較する右側の数値。
+ *  @return         -1、0、1、または NaN を含む場合は ORDER_UNORDERED。
+ */
 static int compare_numbers(const number *left, const number *right);
 static bool is_order_accepted(const uint8_t operator_kind, const int order);
 static number number_from_constant(const evaluation_context *context, const string_catalog_filter_constant *constant);
@@ -156,6 +173,17 @@ static unsigned char to_lower_ascii(const unsigned char character);
 static bool equals_bytes(const char *left, const char *right, const size_t length, const bool ignores_case);
 static bool match_string(const uint8_t operator_kind, const char *subject, const char *pattern,
                          const size_t pattern_length);
+
+/**
+ *  @brief          文字列の一部が正規表現に一致するかを照合します。
+ *  @param[in]      regex    照合する正規表現。NULL の場合は不一致とします。
+ *  @param[in]      subject  照合する文字列。NULL を渡してはなりません。
+ *  @return         一致する場合は true。不一致、または照合しない場合は false。
+ *
+ *  @ref CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX を超える文字列は照合せず、不一致とします。
+ *  バックトラッキングの照合が、長い文字列で時間やスタックを消費しないようにするためです。\n
+ *  照合に失敗した場合 (不正な UTF-8、メモリ不足など) も不一致とします。判定の失敗でトレースの出力を止めないためです。
+ */
 static bool match_pattern(const cplat_regex *regex, const char *subject);
 static truth_value evaluate_string(const evaluation_context *context,
                                    const string_catalog_filter_instruction *instruction, uint32_t offset,
@@ -163,12 +191,33 @@ static truth_value evaluate_string(const evaluation_context *context,
 static truth_value evaluate_number(const evaluation_context *context,
                                    const string_catalog_filter_instruction *instruction, uint32_t offset,
                                    const number *subject);
+
+/**
+ *  @brief          引数の型区分と、比較対象の定数の種類が組み合わせとして成立するかを判定します。
+ *  @param[in]      kind_class     引数の型区分。
+ *  @param[in]      constant_kind  比較対象の定数の種類。
+ *  @return         組み合わせが成立する場合は true、成立しない場合は false。
+ *
+ *  成立しない組み合わせは、その項目では偽とします (設計資料「引数のデータ型と比較規則」)。
+ */
 static bool is_argument_comparable(const argument_class kind_class, const uint8_t constant_kind);
 static truth_value evaluate_predicate(const evaluation_context *context,
                                       const string_catalog_filter_instruction *instruction);
 static truth_value truth_not(const truth_value value);
 static truth_value truth_and(const truth_value left, const truth_value right);
 static truth_value truth_or(const truth_value left, const truth_value right);
+
+/**
+ *  @brief          1 行の命令列を評価します。
+ *  @param[in]      context      評価する行と文字列カタログ項目。
+ *  @param[in]      honors_jumps 短絡評価のジャンプに従う場合は true。
+ *                               事前計算では false とし、結合の命令で 3 値の論理演算を行います。
+ *  @return         評価結果の 3 値の論理値を返します。
+ *
+ *  命令列は、未使用の面へ複製したあとで適用の時点に検証済みです。\n
+ *  未知の命令や、評価を終えたスタックの深さが 1 でない状態は、面の内容が壊れたことを意味するため、
+ *  判定を続けずにプロセスを異常終了させます。
+ */
 static truth_value evaluate_line(const evaluation_context *context, const bool honors_jumps);
 static uint8_t *line_states_of(const cplat_string_catalog_filter_slot *slot, filter_plane *plane,
                                const uint32_t line_index);
@@ -182,21 +231,80 @@ static cplat_regex **patterns_of(filter_plane *plane, const uint32_t line_index)
 static void dispose_patterns(const cplat_string_catalog_filter_slot *slot, filter_plane *plane);
 static void free_plane(const cplat_string_catalog_filter_slot *slot, filter_plane *plane);
 static bool allocate_plane(const cplat_string_catalog_filter_slot *slot, filter_plane *plane);
+
+/**
+ *  @brief          名前解決テーブルがカタログと整合することを確認します。
+ *  @param[in]      catalog        カタログ。
+ *  @param[in]      key_names      名前解決テーブル。@p key_name_count が 0 の場合は NULL を指定できます。
+ *  @param[in]      key_name_count @p key_names の要素数。
+ *  @return         すべての名前が NULL でなく、名前が重複せず、文字列キーがカタログに存在する場合は true を返します。
+ *
+ *  同じ名前が複数あると、どちらの値へ解決するかが決まらないため拒否します。\n
+ *  異なる名前が同じ文字列キーを指すことは許可します。
+ */
 static bool is_key_name_table_valid(const cplat_string_catalog *catalog,
                                     const cplat_string_catalog_filter_key_name *key_names, size_t key_name_count);
+
+/**
+ *  @brief          分類値の名前の設定が正しいことを確認します。
+ *  @param[in]      category_names 分類値の名前。NULL を指定できます。
+ *  @return         NULL、またはすべての項目が設定されている場合は true を返します。
+ */
 static bool is_category_names_valid(const cplat_string_catalog_filter_category_names *category_names);
 static const cplat_string_catalog_filter_key_name *find_key_name(const cplat_string_catalog_filter_slot *slot,
                                                                  const char *name);
+
+/**
+ *  @brief          分類値と比較する定数 1 個を、分類値の名前の範囲で確かめ、識別子なら名前で解決します。
+ *  @param[in]      names                   分類値の名前。
+ *  @param[in]      constant                確かめる定数。
+ *  @param[in,out]  identifiers             識別子の解決先。名前が一致した要素だけを書き込みます。
+ *  @param[in,out]  is_category_identifier  分類値の名前へ解決した識別子の記録。該当する要素だけを true にします。
+ *  @return         受け入れられる場合は CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE、それ以外は無効にする原因。
+ */
 static cplat_string_catalog_filter_line_error
 resolve_category_constant(const cplat_string_catalog_filter_category_names *names,
                           const string_catalog_filter_constant *constant, int64_t *identifiers,
                           bool *is_category_identifier);
+
+/**
+ *  @brief          分類値の比較に現れる定数を確かめます。分類値の名前が設定されている場合に限ります。
+ *  @param[in]      slot                    フィルター スロット。
+ *  @param[in]      record                  対象行のレコード。
+ *  @param[in]      constants               行の定数領域。
+ *  @param[in]      header                  行レコードの見出し。
+ *  @param[in,out]  identifiers             識別子の解決先。
+ *  @param[in,out]  is_category_identifier  分類値の名前へ解決した識別子の記録。
+ *  @return         受け入れられる場合は CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE、それ以外は無効にする原因。
+ *
+ *  分類値の意味と範囲を決めるのは利用側です。名前が設定されていなければ、分類値の定数を確かめません。
+ */
 static cplat_string_catalog_filter_line_error
 resolve_category_predicates(const cplat_string_catalog_filter_slot *slot, const unsigned char *record,
                             const unsigned char *constants, const string_catalog_filter_record_header *header,
                             int64_t *identifiers, bool *is_category_identifier);
+
+/**
+ *  @brief          行の正規表現のパターンをコンパイルし、面へ保持します。
+ *  @param[in]      slot        フィルター スロット。
+ *  @param[in,out]  plane       コンパイルした正規表現の格納先の面。
+ *  @param[in]      line_index  対象行のインデックス。
+ *  @return         すべてコンパイルできた場合は @ref CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE 。
+ *                  できないパターンがある場合は @ref CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN 。
+ *
+ *  フィルター オブジェクトはポインターを含まないため、コンパイルした正規表現は面ごとに保持します。\n
+ *  別の版のライブラリでコンパイルした条件式は、構文の確認を通っていても、この版で解釈できない場合があります。
+ */
 static cplat_string_catalog_filter_line_error compile_line_patterns(const cplat_string_catalog_filter_slot *slot,
                                                                     filter_plane *plane, const uint32_t line_index);
+
+/**
+ *  @brief          1 行の名前を解決し、項目ごとの判定結果を事前計算します。
+ *  @param[in]      slot       フィルター スロット。
+ *  @param[in,out]  plane      名前解決と事前計算の格納先の面。
+ *  @param[in]      line_index 対象行のインデックス。
+ *  @return         解決できた場合は CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE、それ以外は無効にする原因。
+ */
 static cplat_string_catalog_filter_line_error resolve_line(const cplat_string_catalog_filter_slot *slot,
                                                            filter_plane *plane, const uint32_t line_index);
 static bool find_reusable_line(const cplat_string_catalog_filter_slot *slot, const filter_plane *current,
@@ -206,25 +314,92 @@ static void build_plane(const cplat_string_catalog_filter_slot *slot, filter_pla
                         size_t *invalid_count);
 static bool find_entry_index(const cplat_string_catalog_filter_slot *slot, const int string_key,
                              size_t *entry_index_out);
+
+/**
+ *  @brief          未使用の面へ複製したフィルター オブジェクトを検証します。
+ *  @param[in]      slot   フィルター スロット。
+ *  @param[in]      target 複製先の面。
+ *
+ *  行数の上限と行幅がスロットと一致することを確かめます。
+ *  @return         `CPLAT_OK`、形式版が異なる場合は `CPLAT_ERR_VERSION_MISMATCH`、それ以外は `CPLAT_ERR_CORRUPT_DESCRIPTOR`。
+ */
 static int validate_copied_image(const cplat_string_catalog_filter_slot *slot, const filter_plane *target);
+
+/**
+ *  @brief          apply_lock を保持した状態で、フィルター オブジェクトを未使用の面へ構築して切り替えます。
+ *  @param[in,out]  slot                フィルター スロット。
+ *  @param[in]      image               適用するフィルター オブジェクト。
+ *  @param[in]      image_size          @p image のバイト数。
+ *  @param[out]     diagnostics         無効にした行の診断の格納先。不要な場合は NULL。
+ *  @param[in]      diagnostic_capacity @p diagnostics の要素数。
+ *  @param[out]     invalid_count_out   無効にした行数の格納先。不要な場合は NULL。
+ *  @param[in]      source    読み取り元のソース領域。@p image がソース領域内にない場合は NULL。
+ *  @param[in]      revision @p source の読み取りを始めたときの版番号。
+ *  @param[in]      writer_lock 取得済みの書き込み側の排他。複製を終えた時点で解放します。保持していない場合は NULL。
+ *  @param[out]     torn_out  複製の間にソース領域が書き換えられた場合は true の格納先。
+ *  @return         戻り値は @ref cplat_string_catalog_filter_slot_apply と同じです。
+ *                  @p torn_out へ true を格納した場合は、面を切り替えずに `CPLAT_ERR_CORRUPT_DESCRIPTOR` を返します。
+ */
 static int apply_image_locked(cplat_string_catalog_filter_slot *slot, const void *image, const size_t image_size,
                               cplat_string_catalog_filter_diagnostic *diagnostics, const size_t diagnostic_capacity,
                               size_t *invalid_count_out, const void *source, const uint64_t revision,
                               const cplat_string_catalog_filter_source_lock *writer_lock, bool *torn_out);
 static void add_warning(cplat_string_catalog_filter_warning *warnings, const size_t capacity, size_t *count,
                         const cplat_string_catalog_filter_warning *warning);
+
+/**
+ *  @brief          構築した面の 1 行について、型の不一致と型区分の混在の警告を集めます。
+ *  @param[in]      slot        フィルター スロット。
+ *  @param[in]      plane       構築した面。
+ *  @param[in]      line_index  対象行のインデックス。
+ *  @param[out]     warnings    警告の格納先。NULL の場合は格納しません。
+ *  @param[in]      capacity    @p warnings に格納できる要素数。
+ *  @param[in,out]  count       数えた警告の件数。見つかった件数を加えます。
+ *
+ *  名前の解決が済んだ行だけを対象とします。項目ごとの引数の位置は、適用時に解決した対応表を使います。\n
+ *  比較の可否は、判定と同じ `is_argument_comparable` で決めます。
+ */
 static void collect_line_warnings(const cplat_string_catalog_filter_slot *slot, filter_plane *plane,
                                   const uint32_t line_index, cplat_string_catalog_filter_warning *warnings,
                                   const size_t capacity, size_t *count);
+
+/**
+ *  @brief          ソース領域の版番号が変わっていれば、フィルター オブジェクトを取り込みます。
+ *  @param[in,out]  slot  フィルター スロット。
+ *
+ *  版番号の読み取りは 1 回のアトミックな読み取りで、変化がなければロックを取らずに戻ります (緩いチェック)。\n
+ *  ほかのスレッドが取り込み中または適用中の場合は待たずに戻り、適用済みの条件で判定を続けます。
+ *
+ *  書き込み側の排他を結び付けている場合は、その排他を取ってから版番号を読み直し (最終チェック)、
+ *  取り込み済みでなければ複製します。排他は複製を終えた時点で解放します。\n
+ *  結び付けていない場合は、ロックを取らずに複製し、複製の後に版番号を読み直します。
+ *  複製の間に公開が重なった場合は記録せず、次の判定で改めて取り込みます。
+ *
+ *  ファイルをマップした領域は、異なる版のライブラリや異なる行数の上限と行幅で書かれた内容を残している場合があります。
+ *  ヘッダーの形式と大きさがスロットと一致しない公開内容は、フィルター オブジェクトを読まずに記録します。
+ *  形式版の不一致は `CPLAT_ERR_VERSION_MISMATCH`、別のカタログ向けの公開内容は `CPLAT_ERR_IDENTITY_MISMATCH`、
+ *  そのほかの不一致は `CPLAT_ERR_CORRUPT_DESCRIPTOR` です。
+ */
 static void refresh_from_source(cplat_string_catalog_filter_slot *slot);
 static bool is_line_matched(const cplat_string_catalog_filter_slot *slot, filter_plane *plane, const size_t entry_index,
                             const uint32_t line_index, const argument_value *values);
+
+/**
+ *  @brief          参照中の面で 1 項目の一致を判定します。
+ *  @param[in]      slot        フィルター スロット。
+ *  @param[in]      plane       参照中の面。
+ *  @param[in]      entry_index 対象項目のインデックス。
+ *  @param[in]      shared      判定に使う引数の値。
+ *  @return         一致する場合は true、それ以外は false を返します。
+ *
+ *  共有モードのロックの下で呼び出します。
+ */
 static bool is_matched(const cplat_string_catalog_filter_slot *slot, filter_plane *plane, const size_t entry_index,
                        const cplat_internal_string_catalog_argument_value *shared);
 
 /* ===== 公開関数 ===== */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_create(const cplat_string_catalog *catalog,
                                             const cplat_string_catalog_filter_key_name *key_names,
@@ -323,7 +498,7 @@ int cplat_string_catalog_filter_slot_create(const cplat_string_catalog *catalog,
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_string_catalog_filter_slot_dispose(cplat_string_catalog_filter_slot **slot)
 {
@@ -348,7 +523,7 @@ void cplat_string_catalog_filter_slot_dispose(cplat_string_catalog_filter_slot *
     *slot = NULL;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const cplat_string_catalog *cplat_string_catalog_filter_slot_get_catalog(const cplat_string_catalog_filter_slot *slot)
 {
@@ -360,7 +535,7 @@ const cplat_string_catalog *cplat_string_catalog_filter_slot_get_catalog(const c
     return slot->catalog;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_apply(cplat_string_catalog_filter_slot *slot, const void *image,
                                            const size_t image_size, cplat_string_catalog_filter_diagnostic *diagnostics,
@@ -383,7 +558,7 @@ int cplat_string_catalog_filter_slot_apply(cplat_string_catalog_filter_slot *slo
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_check(cplat_string_catalog_filter_slot *slot, const void *image,
                                            const size_t image_size, cplat_string_catalog_filter_diagnostic *diagnostics,
@@ -446,7 +621,7 @@ int cplat_string_catalog_filter_slot_check(cplat_string_catalog_filter_slot *slo
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_attach_source(cplat_string_catalog_filter_slot *slot, const void *source,
                                                    const size_t source_size,
@@ -494,7 +669,7 @@ int cplat_string_catalog_filter_slot_attach_source(cplat_string_catalog_filter_s
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_get_source_status(cplat_string_catalog_filter_slot *slot,
                                                        cplat_string_catalog_filter_source_status *status_out)
@@ -518,7 +693,7 @@ int cplat_string_catalog_filter_slot_get_source_status(cplat_string_catalog_filt
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_snapshot(cplat_string_catalog_filter_slot *slot, void *image_out,
                                               const size_t image_size)
@@ -545,7 +720,7 @@ int cplat_string_catalog_filter_slot_snapshot(cplat_string_catalog_filter_slot *
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_get_line_error(cplat_string_catalog_filter_slot *slot, const size_t line_index,
                                                     cplat_string_catalog_filter_line_error *error_out)
@@ -575,7 +750,7 @@ int cplat_string_catalog_filter_slot_get_line_error(cplat_string_catalog_filter_
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_test(cplat_string_catalog_filter_slot *slot, const int string_key,
                                           cplat_string_catalog_filter_state *state_out)
@@ -600,7 +775,7 @@ int cplat_string_catalog_filter_slot_test(cplat_string_catalog_filter_slot *slot
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_describe_line(cplat_string_catalog_filter_slot *slot, const size_t line_index,
                                                    char *dest, const size_t dest_size)
@@ -665,7 +840,7 @@ int cplat_string_catalog_filter_slot_describe_line(cplat_string_catalog_filter_s
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_vformat(cplat_string_catalog_filter_slot *slot, char *dest, const size_t dest_size,
                                              int *matched_out, const int string_key, va_list args)
@@ -709,7 +884,7 @@ int cplat_string_catalog_filter_slot_vformat(cplat_string_catalog_filter_slot *s
     return cplat_internal_string_catalog_render_text(dest, dest_size, text, values, entry->argument_count);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_slot_format(cplat_string_catalog_filter_slot *slot, char *dest, const size_t dest_size,
                                             int *matched_out, const int string_key, ...)
@@ -760,15 +935,8 @@ static argument_class class_of_argument(const cplat_string_catalog_argument_kind
     }
 }
 
-/**
- *  @brief          文字列カタログが取り出した値を、比較の区分ごとに正規化します。
- *  @param[in]      entry  カタログの 1 件。
- *  @param[in]      shared 文字列カタログが取り出した値の配列。
- *  @param[out]     values 正規化した値の格納先。
- *  @return         すべての値を正規化できた場合は true、未知の種別があった場合は false。
- *
- *  可変長引数の取り出しは cplat_internal_string_catalog_prepare_format() が行い、判定と書式展開で同じ値を使用します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool normalize_arguments(const cplat_string_catalog_entry *entry,
                                 const cplat_internal_string_catalog_argument_value *shared, argument_value *values)
 {
@@ -892,10 +1060,8 @@ static double real_of_number(const number *value)
     return (double)value->magnitude;
 }
 
-/**
- *  @brief          2 つの数値を数学的な大小で比較します。
- *  @return         -1、0、1、または NaN を含む場合は ORDER_UNORDERED。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int compare_numbers(const number *left, const number *right)
 {
     if (left->is_real || right->is_real)
@@ -1067,13 +1233,8 @@ static bool match_string(const uint8_t operator_kind, const char *subject, const
     }
 }
 
-/**
- *  @brief          文字列の一部が正規表現に一致するかを照合します。
- *
- *  @ref CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX を超える文字列は照合せず、不一致とします。
- *  バックトラッキングの照合が、長い文字列で時間やスタックを消費しないようにするためです。\n
- *  照合に失敗した場合 (不正な UTF-8、メモリ不足など) も不一致とします。判定の失敗でトレースの出力を止めないためです。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool match_pattern(const cplat_regex *regex, const char *subject)
 {
     const size_t subject_length = strlen(subject);
@@ -1204,11 +1365,8 @@ static truth_value evaluate_number(const evaluation_context *context,
     return TRUTH_VALUE_FALSE;
 }
 
-/**
- *  @brief          引数の型区分と、比較対象の定数の種類が組み合わせとして成立するかを判定します。
- *
- *  成立しない組み合わせは、その項目では偽とします (設計資料「引数のデータ型と比較規則」)。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_argument_comparable(const argument_class kind_class, const uint8_t constant_kind)
 {
     switch (constant_kind)
@@ -1396,16 +1554,8 @@ static truth_value truth_or(const truth_value left, const truth_value right)
     return TRUTH_VALUE_UNKNOWN;
 }
 
-/**
- *  @brief          1 行の命令列を評価します。
- *  @param[in]      context      評価する行と文字列カタログ項目。
- *  @param[in]      honors_jumps 短絡評価のジャンプに従う場合は true。
- *                               事前計算では false とし、結合の命令で 3 値の論理演算を行います。
- *
- *  命令列は、未使用の面へ複製したあとで適用の時点に検証済みです。\n
- *  未知の命令や、評価を終えたスタックの深さが 1 でない状態は、面の内容が壊れたことを意味するため、
- *  判定を続けずにプロセスを異常終了させます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static truth_value evaluate_line(const evaluation_context *context, const bool honors_jumps)
 {
     string_catalog_filter_record_header header;
@@ -1564,16 +1714,8 @@ static bool allocate_plane(const cplat_string_catalog_filter_slot *slot, filter_
     return true;
 }
 
-/**
- *  @brief          名前解決テーブルがカタログと整合することを確認します。
- *  @param[in]      catalog        カタログ。
- *  @param[in]      key_names      名前解決テーブル。@p key_name_count が 0 の場合は NULL を指定できます。
- *  @param[in]      key_name_count @p key_names の要素数。
- *  @return         すべての名前が NULL でなく、名前が重複せず、文字列キーがカタログに存在する場合は true を返します。
- *
- *  同じ名前が複数あると、どちらの値へ解決するかが決まらないため拒否します。\n
- *  異なる名前が同じ文字列キーを指すことは許可します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_key_name_table_valid(const cplat_string_catalog *catalog,
                                     const cplat_string_catalog_filter_key_name *key_names, size_t key_name_count)
 {
@@ -1596,11 +1738,8 @@ static bool is_key_name_table_valid(const cplat_string_catalog *catalog,
     return true;
 }
 
-/**
- *  @brief          分類値の名前の設定が正しいことを確認します。
- *  @param[in]      category_names 分類値の名前。NULL を指定できます。
- *  @return         NULL、またはすべての項目が設定されている場合は true を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_category_names_valid(const cplat_string_catalog_filter_category_names *category_names)
 {
     if (category_names == NULL)
@@ -1639,10 +1778,8 @@ static const cplat_string_catalog_filter_key_name *find_key_name(const cplat_str
     return NULL;
 }
 
-/**
- *  @brief          分類値と比較する定数 1 個を、分類値の名前の範囲で確かめ、識別子なら名前で解決します。
- *  @return         受け入れられる場合は CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE、それ以外は無効にする原因。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_string_catalog_filter_line_error
 resolve_category_constant(const cplat_string_catalog_filter_category_names *names,
                           const string_catalog_filter_constant *constant, int64_t *identifiers,
@@ -1686,11 +1823,8 @@ resolve_category_constant(const cplat_string_catalog_filter_category_names *name
     }
 }
 
-/**
- *  @brief          分類値の比較に現れる定数を確かめます。分類値の名前が設定されている場合に限ります。
- *
- *  分類値の意味と範囲を決めるのは利用側です。名前が設定されていなければ、分類値の定数を確かめません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_string_catalog_filter_line_error
 resolve_category_predicates(const cplat_string_catalog_filter_slot *slot, const unsigned char *record,
                             const unsigned char *constants, const string_catalog_filter_record_header *header,
@@ -1737,14 +1871,8 @@ resolve_category_predicates(const cplat_string_catalog_filter_slot *slot, const 
     return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
 }
 
-/**
- *  @brief          行の正規表現のパターンをコンパイルし、面へ保持します。
- *  @return         すべてコンパイルできた場合は @ref CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE 。
- *                  できないパターンがある場合は @ref CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN 。
- *
- *  フィルター オブジェクトはポインターを含まないため、コンパイルした正規表現は面ごとに保持します。\n
- *  別の版のライブラリでコンパイルした条件式は、構文の確認を通っていても、この版で解釈できない場合があります。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_string_catalog_filter_line_error compile_line_patterns(const cplat_string_catalog_filter_slot *slot,
                                                                     filter_plane *plane, const uint32_t line_index)
 {
@@ -1793,13 +1921,8 @@ static cplat_string_catalog_filter_line_error compile_line_patterns(const cplat_
     return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
 }
 
-/**
- *  @brief          1 行の名前を解決し、項目ごとの判定結果を事前計算します。
- *  @param[in]      slot       フィルター スロット。
- *  @param[in,out]  plane      名前解決と事前計算の格納先の面。
- *  @param[in]      line_index 対象行のインデックス。
- *  @return         解決できた場合は CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE、それ以外は無効にする原因。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_string_catalog_filter_line_error resolve_line(const cplat_string_catalog_filter_slot *slot,
                                                            filter_plane *plane, const uint32_t line_index)
 {
@@ -2066,14 +2189,8 @@ static bool find_entry_index(const cplat_string_catalog_filter_slot *slot, const
     return true;
 }
 
-/**
- *  @brief          未使用の面へ複製したフィルター オブジェクトを検証します。
- *  @param[in]      slot   フィルター スロット。
- *  @param[in]      target 複製先の面。
- *
- *  行数の上限と行幅がスロットと一致することを確かめます。
- *  @return         `CPLAT_OK`、形式版が異なる場合は `CPLAT_ERR_VERSION_MISMATCH`、それ以外は `CPLAT_ERR_CORRUPT_DESCRIPTOR`。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int validate_copied_image(const cplat_string_catalog_filter_slot *slot, const filter_plane *target)
 {
     string_catalog_filter_image_header header;
@@ -2093,22 +2210,8 @@ static int validate_copied_image(const cplat_string_catalog_filter_slot *slot, c
     return ret;
 }
 
-/**
- *  @brief          apply_lock を保持した状態で、フィルター オブジェクトを未使用の面へ構築して切り替えます。
- *  @param[in,out]  slot                フィルター スロット。
- *  @param[in]      image               適用するフィルター オブジェクト。
- *  @param[in]      image_size          @p image のバイト数。
- *  @param[out]     diagnostics         無効にした行の診断の格納先。不要な場合は NULL。
- *  @param[in]      diagnostic_capacity @p diagnostics の要素数。
- *  @param[out]     invalid_count_out   無効にした行数の格納先。不要な場合は NULL。
- *  @param[in]      source    読み取り元のソース領域。@p image がソース領域内にない場合は NULL。
- *  @param[in]      revision @p source の読み取りを始めたときの版番号。
- *  @param[in]      writer_lock 取得済みの書き込み側の排他。複製を終えた時点で解放します。保持していない場合は NULL。
- *  @param[out]     torn_out  複製の間にソース領域が書き換えられた場合は true の格納先。
- *
- *  戻り値は @ref cplat_string_catalog_filter_slot_apply と同じです。\n
- *  @p torn_out へ true を格納した場合は、面を切り替えずに `CPLAT_ERR_CORRUPT_DESCRIPTOR` を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int apply_image_locked(cplat_string_catalog_filter_slot *slot, const void *image, const size_t image_size,
                               cplat_string_catalog_filter_diagnostic *diagnostics, const size_t diagnostic_capacity,
                               size_t *invalid_count_out, const void *source, const uint64_t revision,
@@ -2195,12 +2298,8 @@ static void add_warning(cplat_string_catalog_filter_warning *warnings, const siz
     (*count)++;
 }
 
-/**
- *  @brief          構築した面の 1 行について、型の不一致と型区分の混在の警告を集めます。
- *
- *  名前の解決が済んだ行だけを対象とします。項目ごとの引数の位置は、適用時に解決した対応表を使います。\n
- *  比較の可否は、判定と同じ @ref is_argument_comparable で決めます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void collect_line_warnings(const cplat_string_catalog_filter_slot *slot, filter_plane *plane,
                                   const uint32_t line_index, cplat_string_catalog_filter_warning *warnings,
                                   const size_t capacity, size_t *count)
@@ -2323,22 +2422,8 @@ static void collect_line_warnings(const cplat_string_catalog_filter_slot *slot, 
     }
 }
 
-/**
- *  @brief          ソース領域の版番号が変わっていれば、フィルター オブジェクトを取り込みます。
- *
- *  版番号の読み取りは 1 回のアトミックな読み取りで、変化がなければロックを取らずに戻ります (緩いチェック)。\n
- *  ほかのスレッドが取り込み中または適用中の場合は待たずに戻り、適用済みの条件で判定を続けます。
- *
- *  書き込み側の排他を結び付けている場合は、その排他を取ってから版番号を読み直し (最終チェック)、
- *  取り込み済みでなければ複製します。排他は複製を終えた時点で解放します。\n
- *  結び付けていない場合は、ロックを取らずに複製し、複製の後に版番号を読み直します。
- *  複製の間に公開が重なった場合は記録せず、次の判定で改めて取り込みます。
- *
- *  ファイルをマップした領域は、異なる版のライブラリや異なる行数の上限と行幅で書かれた内容を残している場合があります。
- *  ヘッダーの形式と大きさがスロットと一致しない公開内容は、フィルター オブジェクトを読まずに記録します。
- *  形式版の不一致は `CPLAT_ERR_VERSION_MISMATCH`、別のカタログ向けの公開内容は `CPLAT_ERR_IDENTITY_MISMATCH`、
- *  そのほかの不一致は `CPLAT_ERR_CORRUPT_DESCRIPTOR` です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void refresh_from_source(cplat_string_catalog_filter_slot *slot)
 {
     const cplat_string_catalog_filter_source_lock *writer_lock = NULL;
@@ -2486,16 +2571,8 @@ static bool is_line_matched(const cplat_string_catalog_filter_slot *slot, filter
     return evaluate_line(&context, true) == TRUTH_VALUE_TRUE;
 }
 
-/**
- *  @brief          参照中の面で 1 項目の一致を判定します。
- *  @param[in]      slot        フィルター スロット。
- *  @param[in]      plane       参照中の面。
- *  @param[in]      entry_index 対象項目のインデックス。
- *  @param[in]      shared      判定に使う引数の値。
- *  @return         一致する場合は true、それ以外は false を返します。
- *
- *  共有モードのロックの下で呼び出します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_matched(const cplat_string_catalog_filter_slot *slot, filter_plane *plane, const size_t entry_index,
                        const cplat_internal_string_catalog_argument_value *shared)
 {

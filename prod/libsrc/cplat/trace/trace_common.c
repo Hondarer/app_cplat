@@ -10,9 +10,14 @@
 
 #include <cplat/trace/trace_common.h>
 
+/**
+ *  @brief          タイムスタンプが有効範囲か判定します。
+ *  @param[in]      timestamp  判定対象のタイムスタンプです。NULL も指定できます。
+ *  @return         有効な場合は 1、NULL または範囲外の場合は 0 を返します。
+ */
 static int trace_timestamp_is_valid(const cplat_timespec *timestamp);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_trace_resolve_timestamp(const cplat_timespec *timestamp, cplat_timespec *resolved_out,
                                            int *fallback_used_out)
@@ -60,7 +65,7 @@ int cplat_internal_trace_resolve_timestamp(const cplat_timespec *timestamp, cpla
     return CPLAT_ERR_UNKNOWN;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_size, const cplat_timespec *timestamp)
 {
@@ -72,7 +77,7 @@ int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_si
     return cplat_clock_format_realtime_iso8601_local(dest, dest_size, timestamp);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 char cplat_internal_trace_level_char(const cplat_trace_level level)
 {
@@ -107,11 +112,8 @@ char cplat_internal_trace_level_char(const cplat_trace_level level)
     }
 }
 
-/**
- *  @brief          タイムスタンプが有効範囲か判定します。
- *  @param[in]      timestamp  判定対象のタイムスタンプです。NULL も指定できます。
- *  @return         有効な場合は 1、NULL または範囲外の場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int trace_timestamp_is_valid(const cplat_timespec *timestamp)
 {
     return timestamp != NULL && timestamp->tv_nsec >= 0 && timestamp->tv_nsec < 1000000000; /* tv_nsec は 1 [s] 未満 */

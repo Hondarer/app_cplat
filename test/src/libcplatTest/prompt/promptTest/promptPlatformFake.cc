@@ -76,15 +76,22 @@ void promptFakeReset(void)
 
 extern "C"
 {
+    /* Doxygen コメントは、宣言に記載 */
+
     int prompt_platform_is_tty(void)
     {
         return cplat_isatty(CPLAT_STREAM_STDIN) && cplat_isatty(CPLAT_STREAM_STDOUT);
     }
+
+    /* Doxygen コメントは、宣言に記載 */
+
     void prompt_platform_get_size(int *cols, int *rows)
     {
         *cols = (int)g_columns;
         *rows = 24;
     }
+
+    /* Doxygen コメントは、宣言に記載 */
 
     int prompt_platform_enter_raw(prompt_platform_context *p)
     {
@@ -93,6 +100,8 @@ extern "C"
         return g_enter_result;
     }
 
+    /* Doxygen コメントは、宣言に記載 */
+
     int prompt_platform_leave_raw(prompt_platform_context *p)
     {
         (void)p;
@@ -100,17 +109,23 @@ extern "C"
         return g_leave_result;
     }
 
+    /* Doxygen コメントは、宣言に記載 */
+
     int prompt_platform_read_char(prompt_platform_context *p)
     {
         (void)p;
         return next_byte();
     }
 
+    /* Doxygen コメントは、宣言に記載 */
+
     int prompt_platform_read_char_nb(prompt_platform_context *p)
     {
         (void)p;
         return next_byte();
     }
+
+    /* Doxygen コメントは、宣言に記載 */
 
     int prompt_platform_read_line(prompt_platform_context *p, char *buf, const size_t buf_size)
     {

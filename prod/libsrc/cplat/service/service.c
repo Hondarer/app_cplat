@@ -21,7 +21,19 @@
 #include <cplat/sync/atomic.h>
 #include <cplat/sync/sync.h>
 
+/**
+ *  @brief          `cplat_service_wait_for_stop()` の待機本体です。
+ *  @param[in]      timeout_ms  タイムアウト [ms] (0 以上)。
+ *  @return         停止要求到達時は @ref CPLAT_OK 、時間切れは @ref CPLAT_ERR_TIMEOUT 、
+ *                  待機失敗時は条件変数待機のエラー コード。
+ */
 static int wait_for_stop_body(const int timeout_ms);
+
+/**
+ *  @brief          終了要求 callback (`cplat_shutdown_request_register()` 経由)。
+ *  @param[in]      event    終了イベント情報 (未使用)。
+ *  @param[in]      context  未使用。
+ */
 static void shutdown_request_callback(const cplat_shutdown_event *event, void *context);
 
 /*
@@ -54,14 +66,14 @@ static cplat_atomic_i32 s_wait_depth = CPLAT_ATOMIC_INIT(0);
  * ============================================================
  */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_service_prepare_run(void)
 {
     return cplat_internal_service_os_prepare_run();
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_service_install(const cplat_service_definition *def,
                                                  const cplat_service_install_options *options)
@@ -90,7 +102,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_install(const cplat_service_definition 
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_service_uninstall(const cplat_service_definition *def)
 {
@@ -113,7 +125,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_uninstall(const cplat_service_definitio
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_service_run(const cplat_service_definition *def, int *exit_code_out)
 {
@@ -146,7 +158,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_run(const cplat_service_definition *def
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_service_run_console(const cplat_service_definition *def, int *exit_code_out)
 {
@@ -179,7 +191,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_run_console(const cplat_service_definit
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(const int timeout_ms)
 {
@@ -210,7 +222,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(const int timeout_ms)
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_service_stop_requested(void)
 {
@@ -228,7 +240,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_stop_requested(void)
     return requested;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT void CPLAT_API cplat_service_request_stop(void)
 {
@@ -243,7 +255,7 @@ CPLAT_EXPORT void CPLAT_API cplat_service_request_stop(void)
     cplat_condvar_broadcast(s_stop_cv);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT void CPLAT_API cplat_service_set_status_text(const char *text)
 {
@@ -264,7 +276,7 @@ CPLAT_EXPORT void CPLAT_API cplat_service_set_status_text(const char *text)
  * ============================================================
  */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_stop_init(void)
 {
@@ -299,7 +311,7 @@ int cplat_internal_service_stop_init(void)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_stop_dispose(void)
 {
@@ -318,7 +330,7 @@ void cplat_internal_service_stop_dispose(void)
     s_stop_requested = 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_on_run_made_progress(uint32_t *seen_count)
 {
@@ -340,14 +352,14 @@ int cplat_internal_service_on_run_made_progress(uint32_t *seen_count)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_tracer *cplat_internal_service_get_tracer(void)
 {
     return s_tracer;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_validate_name(const char *name)
 {
@@ -370,7 +382,7 @@ int cplat_internal_service_validate_name(const char *name)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_validate_run_args(const char *run_args)
 {
@@ -392,7 +404,7 @@ int cplat_internal_service_validate_run_args(const char *run_args)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_run_callbacks(const cplat_service_definition *def)
 {
@@ -450,7 +462,7 @@ int cplat_internal_service_run_callbacks(const cplat_service_definition *def)
     return callback_rc;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_run_lifecycle(const cplat_service_definition *def, int *exit_code_out)
 {
@@ -477,7 +489,7 @@ int cplat_internal_service_run_lifecycle(const cplat_service_definition *def, in
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_dispatch_event(const cplat_service_definition *def, const cplat_service_event_info *info)
 {
@@ -492,7 +504,7 @@ void cplat_internal_service_dispatch_event(const cplat_service_definition *def, 
     def->on_event(info, def->user_data);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_dispatch_reload(const cplat_service_definition *def)
 {
@@ -515,12 +527,8 @@ void cplat_internal_service_dispatch_reload(const cplat_service_definition *def)
  * ============================================================
  */
 
-/**
- *  @brief          `cplat_service_wait_for_stop()` の待機本体です。
- *  @param[in]      timeout_ms  タイムアウト [ms] (0 以上)。
- *  @return         停止要求到達時は @ref CPLAT_OK 、時間切れは @ref CPLAT_ERR_TIMEOUT 、
- *                  待機失敗時は条件変数待機のエラー コード。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_for_stop_body(const int timeout_ms)
 {
     int requested;
@@ -553,11 +561,8 @@ static int wait_for_stop_body(const int timeout_ms)
     return CPLAT_ERR_TIMEOUT;
 }
 
-/**
- *  @brief          終了要求 callback (`cplat_shutdown_request_register()` 経由)。
- *  @param[in]      event    終了イベント情報 (未使用)。
- *  @param[in]      context  未使用。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void shutdown_request_callback(const cplat_shutdown_event *event, void *context)
 {
     (void)event;

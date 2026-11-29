@@ -99,11 +99,15 @@ extern "C"
         g_calls.push_back("on_reload");
     }
 
+    /* Doxygen コメントは、宣言に記載 */
+
     int cplat_internal_service_os_prepare_run(void)
     {
         g_calls.push_back("os_prepare_run");
         return g_os_prepare_ret;
     }
+
+    /* Doxygen コメントは、宣言に記載 */
 
     int cplat_internal_service_os_install(const cplat_service_definition *def,
                                           const cplat_service_install_options *options)
@@ -114,12 +118,16 @@ extern "C"
         return g_os_install_ret;
     }
 
+    /* Doxygen コメントは、宣言に記載 */
+
     int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
     {
         (void)def;
         g_calls.push_back("os_uninstall");
         return g_os_uninstall_ret;
     }
+
+    /* Doxygen コメントは、宣言に記載 */
 
     int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit_code_out)
     {
@@ -132,20 +140,28 @@ extern "C"
         return g_os_run_ret;
     }
 
+    /* Doxygen コメントは、宣言に記載 */
+
     void cplat_internal_service_os_notify_ready(void)
     {
         g_calls.push_back("notify_ready");
     }
+
+    /* Doxygen コメントは、宣言に記載 */
 
     void cplat_internal_service_os_notify_stopping(void)
     {
         g_calls.push_back("notify_stopping");
     }
 
+    /* Doxygen コメントは、宣言に記載 */
+
     void cplat_internal_service_os_notify_reloading(void)
     {
         g_calls.push_back("notify_reloading");
     }
+
+    /* Doxygen コメントは、宣言に記載 */
 
     void cplat_internal_service_os_notify_status(const char *text)
     {

@@ -126,6 +126,12 @@ static bool is_identifier_part(const char character);
 static int hex_value(const char character);
 static bool fail(compiler *state, const cplat_string_catalog_filter_line_error error, const size_t column);
 static char peek_at(const compiler *state, const size_t position);
+
+/**
+ *  @brief          引用符の内側の 1 文字を復号します。
+ *  @param[in,out]  state  コンパイル状態。読み取り位置を進めます。
+ *  @return         復号したバイト。誤りの場合は -1。
+ */
 static int read_quoted_byte(compiler *state);
 static bool lex_string(compiler *state, token *token_out);
 static bool lex_character(compiler *state, token *token_out);
@@ -135,33 +141,91 @@ static bool is_word(const compiler *state, const char *word);
 static bool expect(compiler *state, const token_kind kind);
 static bool emit_instruction(compiler *state, const string_catalog_filter_instruction *instruction, uint32_t *index_out);
 static bool emit_logical(compiler *state, const string_catalog_filter_opcode opcode);
+
+/**
+ *  @brief          定数を定数領域の末尾へ追加します。
+ *  @param[in,out]  state        コンパイル状態。
+ *  @param[in]      header       定数の見出し。
+ *  @param[in]      payload      値。NULL の場合は値を持ちません。
+ *  @param[in]      payload_size 値のバイト数。文字列系は NUL を含めない長さを渡し、NUL と切り上げは本関数が行います。
+ *  @param[out]     offset_out   追加した定数のオフセット。
+ *  @return         追加できた場合は true、容量を超えた場合は false。
+ */
 static bool emit_constant(compiler *state, const string_catalog_filter_constant_header *header, const void *payload,
                           const uint32_t payload_size, uint32_t *offset_out);
+
+/**
+ *  @brief          現在の字句を比較対象の定数として追加します。
+ *  @param[in,out]  state    コンパイル状態。
+ *  @param[out]     kind_out 追加した定数の種類。
+ *  @return         追加できた場合は true、失敗した場合は false。
+ */
 static bool parse_literal(compiler *state, uint8_t *kind_out);
 static bool parse_argument_reference(compiler *state, string_catalog_filter_instruction *instruction);
 static bool parse_operator(compiler *state, string_catalog_filter_instruction *instruction);
 static bool parse_checked_literal(compiler *state, const string_catalog_filter_instruction *instruction,
                                   uint8_t *kind_out);
+
+/**
+ *  @brief          正規表現のパターンを 1 個読み、構文を確かめて、行内のパターンの番号を割り当てます。
+ *  @param[in,out]  state        コンパイル状態。
+ *  @param[in]      instruction  判定要素。
+ *  @return         割り当てられた場合は true、失敗した場合は false。
+ *
+ *  パターンは文字列の字句で書きます。定数はパターンの種類として格納し、番号を見出しの slot へ記録します。\n
+ *  構文は、ここで一度コンパイルして確かめます。コンパイルしたハンドルは保持せず、適用の時点でコンパイルし直します。
+ *  フィルター オブジェクトはポインターを含まない領域であるためです。
+ */
 static bool parse_pattern(compiler *state, const string_catalog_filter_instruction *instruction);
 static bool is_same_class(const uint8_t first_kind, const uint8_t kind);
 static bool parse_predicate(compiler *state);
 static bool enter_nesting(compiler *state);
 static bool parse_unary(compiler *state);
+
+/**
+ *  @brief          `&&` または `||` で結ばれた並びを読みます。
+ *  @param[in,out]  state          コンパイル状態。
+ *  @param[in]      operator_token 結合の字句。
+ *  @param[in]      jump_opcode    短絡評価のジャンプ命令。
+ *  @param[in]      join_opcode    結合の命令。
+ *  @param[in]      parse_operand  被演算子を読む関数。
+ *  @return         読み終えた場合は true、失敗した場合は false。
+ */
 static bool parse_binary(compiler *state, const token_kind operator_token,
                          const string_catalog_filter_opcode jump_opcode, const string_catalog_filter_opcode join_opcode,
                          bool (*parse_operand)(compiler *));
 static bool parse_and(compiler *state);
 static bool parse_or(compiler *state);
+
+/**
+ *  @brief          固定長の行から、前後の空白を除いた範囲を求めます。
+ *  @param[in]      row         固定長の行。
+ *  @param[in]      width       行の幅 [byte]。
+ *  @param[out]     start_out   空白を除いた先頭の位置。
+ *  @param[out]     length_out  空白を除いた長さ [byte]。
+ *  @return         判定に使用する行なら true、空行とコメント行なら false。
+ */
 static bool trim_line(const char *row, const size_t width, size_t *start_out, size_t *length_out);
 static void record_diagnostic(cplat_string_catalog_filter_diagnostic *diagnostics, const size_t diagnostic_capacity,
                               const size_t invalid_count, const size_t line_index, const size_t column,
                               const cplat_string_catalog_filter_line_error error);
+
+/**
+ *  @brief          1 行の条件式を作業領域へコンパイルします。
+ *  @param[in]      text            条件式の 1 行。
+ *  @param[in]      line_width      行の幅 [byte]。
+ *  @param[out]     record          作業領域の行レコード。
+ *  @param[out]     diagnostic_out  診断情報の格納先。NULL の場合は記録しません。
+ *  @return         コンパイルできた場合は `CPLAT_OK` 、それ以外は `CPLAT_ERR_MALFORMED_DEFINITION` 。
+ *
+ *  失敗した場合にフィルター オブジェクトを変更しないよう、作業領域を使用します。
+ */
 static int compile_text(const char *text, const uint32_t line_width, unsigned char *record,
                         cplat_string_catalog_filter_diagnostic *diagnostic_out);
 static int prepare_edit(void *image, const size_t image_size, const char *text,
                         string_catalog_filter_image_header *header);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_filter_compile_record(const char *text, const size_t text_length, const uint32_t line_width,
                                          unsigned char *record, cplat_string_catalog_filter_line_error *error_out,
@@ -220,7 +284,7 @@ int string_catalog_filter_compile_record(const char *text, const size_t text_len
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_compile(const char *lines, const size_t line_count, const size_t line_width,
                                         const size_t line_capacity, void *image_out, const size_t image_size,
@@ -297,7 +361,7 @@ int cplat_string_catalog_filter_compile(const char *lines, const size_t line_cou
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_compile_line(void *image, const size_t image_size, const size_t line_index,
                                              const char *text, cplat_string_catalog_filter_diagnostic *diagnostic_out)
@@ -334,7 +398,7 @@ int cplat_string_catalog_filter_compile_line(void *image, const size_t image_siz
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_insert_line(void *image, const size_t image_size, const size_t line_index,
                                             const char *text, cplat_string_catalog_filter_diagnostic *diagnostic_out)
@@ -381,7 +445,7 @@ int cplat_string_catalog_filter_insert_line(void *image, const size_t image_size
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_filter_create_pattern(const char *pattern, const uint8_t operator_kind, cplat_regex **regex_out)
 {
@@ -469,10 +533,8 @@ static char peek_at(const compiler *state, const size_t position)
     return state->text[position];
 }
 
-/**
- *  @brief          引用符の内側の 1 文字を復号します。
- *  @return         復号したバイト。誤りの場合は -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int read_quoted_byte(compiler *state)
 {
     const char character = peek_at(state, state->position);
@@ -960,14 +1022,8 @@ static bool emit_logical(compiler *state, const string_catalog_filter_opcode opc
     return emit_instruction(state, &instruction, NULL);
 }
 
-/**
- *  @brief          定数を定数領域の末尾へ追加します。
- *  @param[in,out]  state        コンパイル状態。
- *  @param[in]      header       定数の見出し。
- *  @param[in]      payload      値。NULL の場合は値を持ちません。
- *  @param[in]      payload_size 値のバイト数。文字列系は NUL を含めない長さを渡し、NUL と切り上げは本関数が行います。
- *  @param[out]     offset_out   追加した定数のオフセット。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool emit_constant(compiler *state, const string_catalog_filter_constant_header *header, const void *payload,
                           const uint32_t payload_size, uint32_t *offset_out)
 {
@@ -1008,11 +1064,8 @@ static bool emit_constant(compiler *state, const string_catalog_filter_constant_
     return true;
 }
 
-/**
- *  @brief          現在の字句を比較対象の定数として追加します。
- *  @param[in,out]  state    コンパイル状態。
- *  @param[out]     kind_out 追加した定数の種類。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool parse_literal(compiler *state, uint8_t *kind_out)
 {
     string_catalog_filter_constant_header header = {0};
@@ -1289,13 +1342,8 @@ static bool parse_checked_literal(compiler *state, const string_catalog_filter_i
     return true;
 }
 
-/**
- *  @brief          正規表現のパターンを 1 個読み、構文を確かめて、行内のパターンの番号を割り当てます。
- *
- *  パターンは文字列の字句で書きます。定数はパターンの種類として格納し、番号を見出しの slot へ記録します。\n
- *  構文は、ここで一度コンパイルして確かめます。コンパイルしたハンドルは保持せず、適用の時点でコンパイルし直します。
- *  フィルター オブジェクトはポインターを含まない領域であるためです。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool parse_pattern(compiler *state, const string_catalog_filter_instruction *instruction)
 {
     string_catalog_filter_constant_header header;
@@ -1559,14 +1607,8 @@ static bool parse_unary(compiler *state)
     return parse_predicate(state);
 }
 
-/**
- *  @brief          `&&` または `||` で結ばれた並びを読みます。
- *  @param[in,out]  state          コンパイル状態。
- *  @param[in]      operator_token 結合の字句。
- *  @param[in]      jump_opcode    短絡評価のジャンプ命令。
- *  @param[in]      join_opcode    結合の命令。
- *  @param[in]      parse_operand  被演算子を読む関数。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool parse_binary(compiler *state, const token_kind operator_token,
                          const string_catalog_filter_opcode jump_opcode, const string_catalog_filter_opcode join_opcode,
                          bool (*parse_operand)(compiler *))
@@ -1617,10 +1659,8 @@ static bool parse_or(compiler *state)
 
 /* ===== 公開関数 ===== */
 
-/**
- *  @brief          固定長の行から、前後の空白を除いた範囲を求めます。
- *  @return         判定に使用する行なら true、空行とコメント行なら false。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool trim_line(const char *row, const size_t width, size_t *start_out, size_t *length_out)
 {
     const char *terminator = (const char *)memchr(row, '\0', width);
@@ -1661,11 +1701,8 @@ static void record_diagnostic(cplat_string_catalog_filter_diagnostic *diagnostic
     }
 }
 
-/**
- *  @brief          1 行の条件式を作業領域へコンパイルします。
- *
- *  失敗した場合にフィルター オブジェクトを変更しないよう、作業領域を使用します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int compile_text(const char *text, const uint32_t line_width, unsigned char *record,
                         cplat_string_catalog_filter_diagnostic *diagnostic_out)
 {

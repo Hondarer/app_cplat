@@ -29,7 +29,7 @@ struct cplat_mmap
 static int open_backing_file(const char *path, cplat_mmap_access access, size_t create_size, cplat_file *file,
                              size_t *size_out, cplat_error *detail_out);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_mmap_attach(const char *path, cplat_mmap_access access, size_t create_size, cplat_mmap **map_out,
                       cplat_error *detail_out)
@@ -105,7 +105,7 @@ int cplat_mmap_attach(const char *path, cplat_mmap_access access, size_t create_
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void *cplat_mmap_get_address(const cplat_mmap *map)
 {
@@ -117,7 +117,7 @@ void *cplat_mmap_get_address(const cplat_mmap *map)
     return map->address;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_mmap_get_size(const cplat_mmap *map)
 {
@@ -129,7 +129,7 @@ size_t cplat_mmap_get_size(const cplat_mmap *map)
     return map->size;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_mmap_flush(cplat_mmap *map, void *address, size_t length, cplat_error *detail_out)
 {
@@ -160,7 +160,7 @@ int cplat_mmap_flush(cplat_mmap *map, void *address, size_t length, cplat_error 
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_mmap_detach(cplat_mmap *map, cplat_error *detail_out)
 {

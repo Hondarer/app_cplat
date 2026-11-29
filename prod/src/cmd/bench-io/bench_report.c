@@ -34,15 +34,49 @@
 /** /proc/cpuinfo の 1 行を読む配列の大きさ [byte] (終端を含む) です。 */
 #define BENCH_CPUINFO_LINE_SIZE 256U
 
+/**
+ *  @brief          文字列に含まれるカンマを空白へ置き換えます。
+ *  @param[in,out]  text  対象の文字列。NULL を渡してはなりません。
+ *
+ *  Windows の `PROCESSOR_IDENTIFIER` は "Intel64 Family 6 Model 85 Stepping 7, GenuineIntel" のように
+ *  カンマを含みます。CSV では引用符で囲んでいても、awk などの単純な分割で列位置に不整合が生じるため、
+ *  環境情報を格納する時点でカンマを取り除きます。\n
+ *  環境情報を @ref bench_environment へ格納する経路はすべて本関数を経由してください。
+ */
 static void sanitize_commas(char *text);
+
+/**
+ *  @brief          文字列を上限付きで複製します。
+ *  @param[out]     dest  格納先。NULL を渡してはなりません。
+ *  @param[in]      size  @p dest のサイズ [byte]。1 以上を指定します。
+ *  @param[in]      text  複製する文字列。NULL の場合は "unknown" を格納します。
+ *
+ *  格納する文字列に含まれるカンマは `sanitize_commas()` により空白へ置き換えます。
+ */
 static void copy_text(char *dest, size_t size, const char *text);
 #if defined(PLATFORM_LINUX)
+
+/**
+ *  @brief          文字列の末尾から改行と空白を取り除きます。
+ *  @param[in,out]  text  対象の文字列。NULL を渡してはなりません。
+ */
 static void trim_trailing(char *text);
 #endif /* PLATFORM_LINUX */
+
+/**
+ *  @brief          CPU の型名を収集します。
+ *  @param[out]     env  格納先。NULL を渡してはなりません。
+ */
 static void collect_cpu_model(bench_environment *env);
+
+/**
+ *  @brief          対象ディレクトリのファイル システム種別を収集します。
+ *  @param[in]      dir  対象ディレクトリのパス。NULL を渡してはなりません。
+ *  @param[out]     env  格納先。NULL を渡してはなりません。
+ */
 static void collect_fs_type(const char *dir, bench_environment *env);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void bench_report_collect_environment(const char *dir, bench_environment *env)
 {
@@ -64,7 +98,7 @@ void bench_report_collect_environment(const char *dir, bench_environment *env)
     copy_text(env->cache_state, sizeof(env->cache_state), "warm");
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void bench_report_begin_csv(FILE *csv, const bench_environment *env)
 {
@@ -86,7 +120,7 @@ void bench_report_begin_csv(FILE *csv, const bench_environment *env)
                              "ns_per_record,mib_per_sec\n");
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void bench_report_begin_table(const bench_environment *env)
 {
@@ -104,7 +138,7 @@ void bench_report_begin_table(const bench_environment *env)
                  "ns/record", "MiB/s");
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void bench_report_row(FILE *csv, const bench_environment *env, const bench_case *item, const bench_context *ctx,
                       const bench_timing *timing)
@@ -161,15 +195,8 @@ void bench_report_row(FILE *csv, const bench_environment *env, const bench_case 
                         mib_per_sec);
 }
 
-/**
- *  @brief          文字列に含まれるカンマを空白へ置き換えます。
- *  @param[in,out]  text  対象の文字列。NULL を渡してはなりません。
- *
- *  Windows の `PROCESSOR_IDENTIFIER` は "Intel64 Family 6 Model 85 Stepping 7, GenuineIntel" のように
- *  カンマを含みます。CSV では引用符で囲んでいても、awk などの単純な分割で列位置に不整合が生じるため、
- *  環境情報を格納する時点でカンマを取り除きます。\n
- *  環境情報を @ref bench_environment へ格納する経路はすべて本関数を経由してください。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void sanitize_commas(char *text)
 {
     size_t index;
@@ -183,14 +210,8 @@ static void sanitize_commas(char *text)
     }
 }
 
-/**
- *  @brief          文字列を上限付きで複製します。
- *  @param[out]     dest  格納先。NULL を渡してはなりません。
- *  @param[in]      size  @p dest のサイズ [byte]。1 以上を指定します。
- *  @param[in]      text  複製する文字列。NULL の場合は "unknown" を格納します。
- *
- *  格納する文字列に含まれるカンマは `sanitize_commas()` により空白へ置き換えます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void copy_text(char *dest, size_t size, const char *text)
 {
     const char *source = text;
@@ -214,10 +235,8 @@ static void copy_text(char *dest, size_t size, const char *text)
 }
 
 #if defined(PLATFORM_LINUX)
-/**
- *  @brief          文字列の末尾から改行と空白を取り除きます。
- *  @param[in,out]  text  対象の文字列。NULL を渡してはなりません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void trim_trailing(char *text)
 {
     size_t length = strlen(text);
@@ -238,10 +257,8 @@ static void trim_trailing(char *text)
 
 #endif /* PLATFORM_LINUX */
 
-/**
- *  @brief          CPU の型名を収集します。
- *  @param[out]     env  格納先。NULL を渡してはなりません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void collect_cpu_model(bench_environment *env)
 {
 #if defined(PLATFORM_LINUX)
@@ -298,11 +315,8 @@ static void collect_cpu_model(bench_environment *env)
 #endif /* PLATFORM_ */
 }
 
-/**
- *  @brief          対象ディレクトリのファイル システム種別を収集します。
- *  @param[in]      dir  対象ディレクトリのパス。NULL を渡してはなりません。
- *  @param[out]     env  格納先。NULL を渡してはなりません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void collect_fs_type(const char *dir, bench_environment *env)
 {
 #if defined(PLATFORM_LINUX)

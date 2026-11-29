@@ -41,22 +41,98 @@ struct cplat_socket_watch
     cplat_socket sock;
 };
 
+/**
+ *  @brief          解除通知が保持されているかを acquire で取得します。
+ *  @param[in]      cancel  解除オブジェクト。NULL 可。
+ *  @return         解除通知が保持されている場合は 1、それ以外は 0 を返します。
+ */
 static int cancel_is_signaled(const cplat_socket_wait_cancel *cancel);
+
+/**
+ *  @brief          指定した待機期限の残り時間を計算します。
+ *  @param[in]      deadline_ms 絶対期限。無期限は 0。
+ *  @param[in]      timeout_ms  元のタイムアウト。
+ *  @param[out]     remaining_ms 残り時間。
+ *  @return         期限まで待機できる場合は 1、期限切れは 0、時計の失敗は -1 を返します。
+ */
 static int deadline_remaining(const uint64_t deadline_ms, const int timeout_ms, uint64_t *remaining_ms);
+
+/**
+ *  @brief          指定した解除状態と絶対期限で poll を実行します。
+ *  @param[in]      fds         poll の対象。
+ *  @param[in]      count       対象数。
+ *  @param[in]      cancel      解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms  全体の期限。
+ *  @param[in]      deadline_ms 正のタイムアウトに対する絶対期限。
+ *  @return         poll の結果、タイムアウトは 0、失敗は -1 を返します。
+ *
+ *  解除通知の検出と 50 [ms] ごとの確認を poll の EINTR 再試行より優先します。
+ *  see: https://man7.org/linux/man-pages/man2/eventfd.2.html
+ */
 static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_socket_wait_cancel *cancel,
                             const int timeout_ms, const uint64_t deadline_ms);
+
+/**
+ *  @brief          ソケットを受信または送信可能になるまで待ちます。
+ *  @param[in]      watch       対象の登録。
+ *  @param[in]      cancel      解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms  全体の期限。
+ *  @param[in]      deadline_ms 正のタイムアウトに対する絶対期限。
+ *  @param[in]      events      poll へ渡す方向。
+ *  @param[out]     terminal_out 終了またはエラーで起床したことを格納します。
+ *  @param[out]     detail_out  エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int wait_one_with_deadline(const cplat_socket_watch *watch, const cplat_socket_wait_cancel *cancel,
                                   const int timeout_ms, const uint64_t deadline_ms, const short events,
                                   int *terminal_out, cplat_error *detail_out);
+
+/**
+ *  @brief          相対タイムアウトから絶対期限を一度だけ求めてソケットを待ちます。
+ *  @param[in]      watch         対象の登録。
+ *  @param[in]      cancel        解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms    タイムアウト時間 [ms]。
+ *  @param[in]      events        poll へ渡す方向。
+ *  @param[out]     terminal_out  終了またはエラーで起床したことを格納します。
+ *  @param[out]     detail_out    エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int wait_one(const cplat_socket_watch *watch, const cplat_socket_wait_cancel *cancel, const int timeout_ms,
                     const short events, int *terminal_out, cplat_error *detail_out);
+
+/**
+ *  @brief          登録済みソケットへ送信を 1 回実行し、送信可能の競合状態を報告します。
+ *  @param[in]      watch       対象の登録。
+ *  @param[in]      buf         送信するデータ。
+ *  @param[in]      len         @p buf のバイト数。
+ *  @param[out]     sent_out    送信したバイト数の格納先。
+ *  @param[out]     detail_out  エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int send_once(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
                      cplat_error *detail_out);
+
+/**
+ *  @brief          解除、完了、期限の順で全量送受信の各確認点を処理します。
+ *  @param[in]      watch            対象の登録。
+ *  @param[in]      send_buf         送信するデータ。受信時は NULL。
+ *  @param[out]     recv_buf         受信したデータの格納先。送信時は NULL。
+ *  @param[in]      len              転送するバイト数。
+ *  @param[in]      cancel           解除オブジェクト。NULL 可。
+ *  @param[in]      timeout_ms       タイムアウト時間 [ms]。
+ *  @param[out]     transferred_out  転送したバイト数の格納先。
+ *  @param[in]      sending          0 以外のときは送信、0 のときは受信です。
+ *  @param[out]     detail_out       エラー詳細。NULL 可。
+ *  @return         共通結果コードを返します。
+ *
+ *  送信では send_buf、受信では recv_buf を使います。使わない側には NULL を渡します。
+ *  送信の領域の const を保つため、領域の引数を送信用と受信用に分けています。
+ */
 static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *recv_buf, const size_t len,
                         cplat_socket_wait_cancel *cancel, const int timeout_ms, size_t *transferred_out,
                         const int sending, cplat_error *detail_out);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat_error *detail_out)
 {
@@ -90,7 +166,7 @@ int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_cancel_signal(cplat_socket_wait_cancel *cancel, cplat_error *detail_out)
 {
@@ -116,7 +192,7 @@ int cplat_socket_wait_cancel_signal(cplat_socket_wait_cancel *cancel, cplat_erro
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel, cplat_error *detail_out)
 {
@@ -142,7 +218,7 @@ int cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel, cplat_error
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_socket_wait_cancel_dispose(cplat_socket_wait_cancel *cancel)
 {
@@ -160,7 +236,7 @@ void cplat_socket_wait_cancel_dispose(cplat_socket_wait_cancel *cancel)
     cplat_error_set_last(&saved);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watch_out, cplat_error *detail_out)
 {
@@ -198,7 +274,7 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_socket_watch_detach(cplat_socket_watch *watch)
 {
@@ -214,7 +290,7 @@ void cplat_socket_watch_detach(cplat_socket_watch *watch)
     cplat_error_set_last(&saved);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, const size_t count,
                                           cplat_socket_wait_cancel *cancel, const int timeout_ms,
@@ -314,7 +390,7 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
                        cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
                                      const int timeout_ms, cplat_error *detail_out)
@@ -323,7 +399,7 @@ int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wai
     return wait_one(watch, cancel, timeout_ms, POLLOUT, &terminal, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
                             cplat_error *detail_out)
@@ -337,7 +413,7 @@ int cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, const si
     return send_once(watch, buf, len, sent_out, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const size_t len,
                               const cplat_ipv4_endpoint *endpoint, size_t *sent_out, cplat_error *detail_out)
@@ -372,7 +448,7 @@ int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const 
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socket_datagram *datagrams,
                                     const size_t count, size_t *sent_count_out, cplat_error *detail_out)
@@ -451,7 +527,7 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, const size_t len,
                                 cplat_socket_wait_cancel *cancel, const int timeout_ms, size_t *sent_out,
@@ -466,7 +542,7 @@ int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, cons
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, const size_t len,
                                 cplat_socket_wait_cancel *cancel, const int timeout_ms, size_t *received_out,
@@ -481,7 +557,7 @@ int cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, const size
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpoint *endpoint,
                                cplat_socket_wait_cancel *cancel, const int timeout_ms, cplat_error *detail_out)
@@ -538,21 +614,15 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
     return cplat_internal_error_report_success(detail_out);
 }
 
-/**
- *  @brief          解除通知が保持されているかを acquire で取得します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int cancel_is_signaled(const cplat_socket_wait_cancel *cancel)
 {
     return (cancel != NULL) && (atomic_load_explicit(&cancel->signaled, memory_order_acquire) != 0);
 }
 
-/**
- *  @brief          指定した待機期限の残り時間を計算します。
- *  @param[in]      deadline_ms 絶対期限。無期限は 0。
- *  @param[in]      timeout_ms  元のタイムアウト。
- *  @param[out]     remaining_ms 残り時間。
- *  @return         期限まで待機できる場合は 1、期限切れは 0、時計の失敗は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int deadline_remaining(const uint64_t deadline_ms, const int timeout_ms, uint64_t *remaining_ms)
 {
     uint64_t now;
@@ -578,18 +648,8 @@ static int deadline_remaining(const uint64_t deadline_ms, const int timeout_ms, 
     return 1;
 }
 
-/**
- *  @brief          指定した解除状態と絶対期限で poll を実行します。
- *  @param[in]      fds         poll の対象。
- *  @param[in]      count       対象数。
- *  @param[in]      cancel      解除オブジェクト。NULL 可。
- *  @param[in]      timeout_ms  全体の期限。
- *  @param[in]      deadline_ms 正のタイムアウトに対する絶対期限。
- *  @return         poll の結果、タイムアウトは 0、失敗は -1 を返します。
- *
- *  解除通知の検出と 50 [ms] ごとの確認を poll の EINTR 再試行より優先します。
- *  see: https://man7.org/linux/man-pages/man2/eventfd.2.html
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_socket_wait_cancel *cancel,
                             const int timeout_ms, const uint64_t deadline_ms)
 {
@@ -671,16 +731,8 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
     }
 }
 
-/**
- *  @brief          ソケットを受信または送信可能になるまで待ちます。
- *  @param[in]      watch       対象の登録。
- *  @param[in]      cancel      解除オブジェクト。NULL 可。
- *  @param[in]      timeout_ms  全体の期限。
- *  @param[in]      events      poll へ渡す方向。
- *  @param[out]     terminal_out 終了またはエラーで起床したことを格納します。
- *  @param[out]     detail_out  エラー詳細。NULL 可。
- *  @return         共通結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_one_with_deadline(const cplat_socket_watch *watch, const cplat_socket_wait_cancel *cancel,
                                   const int timeout_ms, const uint64_t deadline_ms, const short events,
                                   int *terminal_out, cplat_error *detail_out)
@@ -752,9 +804,8 @@ static int wait_one_with_deadline(const cplat_socket_watch *watch, const cplat_s
     }
 }
 
-/**
- *  @brief          相対タイムアウトから絶対期限を一度だけ求めてソケットを待ちます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_one(const cplat_socket_watch *watch, const cplat_socket_wait_cancel *cancel, const int timeout_ms,
                     const short events, int *terminal_out, cplat_error *detail_out)
 {
@@ -777,9 +828,8 @@ static int wait_one(const cplat_socket_watch *watch, const cplat_socket_wait_can
     return wait_one_with_deadline(watch, cancel, timeout_ms, deadline_ms, events, terminal_out, detail_out);
 }
 
-/**
- *  @brief          登録済みソケットへ送信を 1 回実行し、送信可能の競合状態を報告します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int send_once(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
                      cplat_error *detail_out)
 {
@@ -802,12 +852,8 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
     return cplat_internal_error_report_success(detail_out);
 }
 
-/**
- *  @brief          解除、完了、期限の順で全量送受信の各確認点を処理します。
- *
- *  送信では send_buf、受信では recv_buf を使います。使わない側には NULL を渡します。
- *  送信の領域の const を保つため、領域の引数を送信用と受信用に分けています。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *recv_buf, const size_t len,
                         cplat_socket_wait_cancel *cancel, const int timeout_ms, size_t *transferred_out,
                         const int sending, cplat_error *detail_out)

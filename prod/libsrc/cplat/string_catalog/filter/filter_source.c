@@ -46,12 +46,26 @@ static_assert(REVISION_WRAPPED != 0ULL && (REVISION_WRAPPED & REVISION_WRITING_B
 #define REVISION_STEP 2ULL
 
 static int check_known_header(const string_catalog_filter_source_header *header);
+
+/**
+ *  @brief          前回の版番号から、新しい版番号を求めます。
+ *  @param[in]      base 前回の版番号 (偶数)。未公開の場合は 0。
+ *  @return         0 でない偶数で、@p base と異なる値。
+ *
+ *  前回の値に 2 を加えます。書き込み側どうしは排他で直列化するため、同じ版番号を 2 回公開しません。\n
+ *  ファイルをマップした領域は OS の再起動を越えて残りますが、版番号は時刻に依存しないため、前回の値から増やし続けます。
+ *
+ *  前回の値に 2 を加えると 64 ビットを超える場合は、@ref REVISION_WRAPPED へ戻します。\n
+ *  読み取り側は大小ではなく不一致で変化を判定するため、戻った値でも取り込みます。
+ *  1 [s] に 10 億回公開しても上限に届くには約 292 年かかるため、
+ *  通常は、壊れた値や意図的に大きくした値でだけ起こります。
+ */
 static uint64_t next_revision(const uint64_t base);
 static uint64_t hash_bytes(uint64_t hash, const unsigned char *bytes, const size_t length);
 static uint64_t hash_u32(const uint64_t hash, const uint32_t value);
 static uint64_t hash_text(const uint64_t hash, const char *text);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_filter_source_check_header(const string_catalog_filter_source_header *header)
 {
@@ -74,7 +88,7 @@ int string_catalog_filter_source_check_header(const string_catalog_filter_source
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_get_catalog_id(const cplat_string_catalog *catalog, uint64_t *catalog_id_out)
 {
@@ -128,7 +142,7 @@ int cplat_string_catalog_filter_get_catalog_id(const cplat_string_catalog *catal
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 bool string_catalog_filter_source_is_region_valid(const void *source, const size_t source_size, const size_t image_size)
 {
@@ -141,7 +155,7 @@ bool string_catalog_filter_source_is_region_valid(const void *source, const size
            ((source_size - CPLAT_STRING_CATALOG_FILTER_SOURCE_HEADER_SIZE) >= image_size);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint64_t string_catalog_filter_source_begin_read(const void *source)
 {
@@ -150,7 +164,7 @@ uint64_t string_catalog_filter_source_begin_read(const void *source)
     return cplat_atomic_load_u64(&header->published_revision, CPLAT_MEMORY_ORDER_ACQUIRE);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 bool string_catalog_filter_source_end_read(const void *source, const uint64_t revision)
 {
@@ -162,7 +176,7 @@ bool string_catalog_filter_source_end_read(const void *source, const uint64_t re
     return cplat_atomic_load_u64(&header->published_revision, CPLAT_MEMORY_ORDER_RELAXED) == revision;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_source_publish(void *source, const size_t source_size, const void *image,
                                                const size_t image_size, const uint64_t catalog_id,
@@ -267,7 +281,7 @@ int cplat_string_catalog_filter_source_publish(void *source, const size_t source
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_string_catalog_filter_source_get_info(const void *source, const size_t source_size,
                                                 cplat_string_catalog_filter_source_info *info_out)
@@ -330,19 +344,8 @@ static int check_known_header(const string_catalog_filter_source_header *header)
     return string_catalog_filter_source_check_header(header);
 }
 
-/**
- *  @brief          前回の版番号から、新しい版番号を求めます。
- *  @param[in]      base 前回の版番号 (偶数)。未公開の場合は 0。
- *  @return         0 でない偶数で、@p base と異なる値。
- *
- *  前回の値に 2 を加えます。書き込み側どうしは排他で直列化するため、同じ版番号を 2 回公開しません。\n
- *  ファイルをマップした領域は OS の再起動を越えて残りますが、版番号は時刻に依存しないため、前回の値から増やし続けます。
- *
- *  前回の値に 2 を加えると 64 ビットを超える場合は、@ref REVISION_WRAPPED へ戻します。\n
- *  読み取り側は大小ではなく不一致で変化を判定するため、戻った値でも取り込みます。
- *  1 [s] に 10 億回公開しても上限に届くには約 292 年かかるため、
- *  通常は、壊れた値や意図的に大きくした値でだけ起こります。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static uint64_t next_revision(const uint64_t base)
 {
     if (base <= (UINT64_MAX - (REVISION_STEP + REVISION_WRITING_BIT)))

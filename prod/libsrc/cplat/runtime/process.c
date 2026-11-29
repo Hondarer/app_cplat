@@ -90,7 +90,7 @@ enum process_stdio_index
     PROCESS_STDIO_INDEX_STDERR = 2
 };
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 struct cplat_process
 {
@@ -204,6 +204,20 @@ static int setup_child_stdio(const cplat_process_options *options);
  *  @brief          PATH を探索して、子プロセスの実行ファイルを実行します。
  *  @param[in]      argv 実行ファイルと引数の配列 (NULL 終端)。
  *  @param[in]      envp 環境変数の配列。
+ *
+ *  PATH 環境変数から実行ファイルを探索して execve を試行する (Linux 子プロセス専用)。
+ *  async-signal-safe な関数のみで実装するため、ヒープ確保は行わない。
+ *
+ *  探索規則は glibc の execvp (execvpe.c) に準拠するが、次の 3 点を意図的に異ならせる。
+ *  - PATH は呼び出し元の環境ではなく子プロセス用の環境 (envp) から取得する
+ *    (起動する環境と探索する環境を一致させるため)。
+ *  - PATH が未設定の場合だけでなく空文字列の場合も既定値 "/bin:/usr/bin" を使う
+ *    (空の PATH でカレント ディレクトリから予期せず実行しないため)。
+ *  - ENOEXEC の場合に "/bin/sh" で再実行せず、そのまま ENOEXEC を報告する
+ *    (シェルの解釈を意図せず起こさないため)。
+ *
+ *  see: https://raw.githubusercontent.com/bminor/glibc/master/posix/execvpe.c
+ *  see: https://man7.org/linux/man-pages/man3/exec.3.html
  */
 static void exec_with_path(char *const *argv, char *const *envp);
 
@@ -214,6 +228,10 @@ static void exec_with_path(char *const *argv, char *const *envp);
  *  @param[in]      len      追記前の文字列の長さ [byte]。
  *  @param[in]      text     追記する文字列。
  *  @return         追記後の文字列の長さ [byte] を返します。
+ *
+ *  fork 後の子プロセスでは、親の他スレッドが保持していたロックが解放されないまま複製される。
+ *  stdio や strerror は内部でロックやロケールを使うため、非同期シグナル安全な関数だけで組み立てる。
+ *  see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html
  */
 static size_t child_append_text(char *buf, const size_t buf_size, size_t len, const char *text);
 
@@ -294,6 +312,9 @@ static int wide_buffer_append_text(wide_buffer *buf, const wchar_t *text);
  *  @param[in,out]  buf 追記先のバッファー。
  *  @param[in]      arg 引用する引数。
  *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ *
+ *  Windows のコマンド ライン解析規則に従い、引数をエスケープして引用符で囲む。
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-commandlinetoargvw
  */
 static int append_windows_quoted_arg(wide_buffer *buf, const wchar_t *arg);
 
@@ -385,7 +406,9 @@ static void close_stdio_handles(HANDLE handles[PROCESS_STDIO_COUNT]);
 
 /**
  *  @brief          子プロセスの起動のために確保した資源を解放します。
- *  @param[in,out]  res 起動のために確保した資源。
+ *  @param[in,out]  res 起動のために確保した資源。未確保メンバーは 0/NULL であること。
+ *
+ *  cplat_process_start (Windows) の一時リソースをすべて解放します。
  */
 static void release_process_start_resources(struct process_start_resources *res);
 #endif /* PLATFORM_ */
@@ -394,6 +417,12 @@ static void release_process_start_resources(struct process_start_resources *res)
  *  @brief          待たずに子プロセスの終了を確かめ、終了していれば回収します。
  *  @param[in,out]  process 対象のプロセス ハンドル。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  WNOHANG で対象子プロセスの終了状態を回収する。
+ *  回収できた場合および ECHILD (SIGCHLD = SIG_IGN などで自動回収済み) の場合は CPLAT_OK、
+ *  まだ実行中の場合は CPLAT_ERR_BUSY、その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
+ *  WNOHANG を付けない waitpid() は SIGCHLD = SIG_IGN の場合に他の子プロセス終了まで戻らないため使わない。
+ *  see: https://man7.org/linux/man-pages/man2/waitpid.2.html
  */
 static int reap_child_nowait(cplat_process *process);
 
@@ -430,7 +459,7 @@ static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD w
  */
 static int process_wait_internal(cplat_process *process, const int timeout_ms);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_get_executable_path(char *path_out, const size_t path_size)
 {
@@ -524,7 +553,7 @@ int cplat_process_get_executable_path(char *path_out, const size_t path_size)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint32_t cplat_process_get_pid(void)
 {
@@ -537,7 +566,7 @@ uint32_t cplat_process_get_pid(void)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint32_t cplat_process_get_tid(void)
 {
@@ -555,7 +584,7 @@ uint32_t cplat_process_get_tid(void)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_start(const cplat_process_options *options, cplat_process **process_out)
 {
@@ -739,21 +768,21 @@ int cplat_process_start(const cplat_process_options *options, cplat_process **pr
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_wait(cplat_process *process)
 {
     return process_wait_internal(process, CPLAT_WAIT_FOREVER);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_timed_wait(cplat_process *process, const int timeout_ms)
 {
     return process_wait_internal(process, timeout_ms);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_get_exit_code(cplat_process *process, int *exit_code_out)
 {
@@ -772,7 +801,7 @@ int cplat_process_get_exit_code(cplat_process *process, int *exit_code_out)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_get_child_pid(cplat_process *process, uint32_t *pid_out)
 {
@@ -804,7 +833,7 @@ int cplat_process_get_child_pid(cplat_process *process, uint32_t *pid_out)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_terminate(cplat_process *process)
 {
@@ -841,7 +870,7 @@ int cplat_process_terminate(cplat_process *process)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_process_dispose(cplat_process *process)
 {
@@ -859,7 +888,7 @@ void cplat_process_dispose(cplat_process *process)
     cplat_free(process);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_process *cplat_internal_process_adopt_native(const intptr_t native_handle)
 {
@@ -883,14 +912,14 @@ cplat_process *cplat_internal_process_adopt_native(const intptr_t native_handle)
     return new_process;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_run_sync(const cplat_process_options *options, int *exit_code_out)
 {
     return cplat_process_timed_run_sync(options, CPLAT_WAIT_FOREVER, exit_code_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_timed_run_sync(const cplat_process_options *options, const int timeout_ms, int *exit_code_out)
 {
@@ -948,6 +977,8 @@ int cplat_process_timed_run_sync(const cplat_process_options *options, const int
     return result;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static int has_valid_argv(char *const *argv)
 {
     if (argv == NULL)
@@ -968,6 +999,8 @@ static int has_valid_argv(char *const *argv)
     return 1;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static void process_set_exit_code(cplat_process *process, const int exit_code)
 {
     process->exited = 1;
@@ -976,11 +1009,15 @@ static void process_set_exit_code(cplat_process *process, const int exit_code)
 }
 
 #if defined(PLATFORM_LINUX)
+/* Doxygen コメントは、宣言に記載 */
+
 static void process_set_exited_without_code(cplat_process *process)
 {
     process->exited = 1;
     process->exit_code_available = 0;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static uint64_t monotonic_ms(void)
 {
@@ -995,6 +1032,8 @@ static uint64_t monotonic_ms(void)
 
     return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)ts.tv_nsec / 1000000ULL;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static char *string_duplicate(const char *text)
 {
@@ -1016,6 +1055,8 @@ static char *string_duplicate(const char *text)
     return copy;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t env_key_len(const char *entry)
 {
     const char *sep;
@@ -1028,6 +1069,8 @@ static size_t env_key_len(const char *entry)
 
     return (size_t)(sep - entry);
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int env_key_matches(const char *entry, const char *key, const size_t key_len)
 {
@@ -1043,6 +1086,8 @@ static int env_key_matches(const char *entry, const char *key, const size_t key_
 
     return 1;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static void free_envp(char **envp)
 {
@@ -1062,6 +1107,8 @@ static void free_envp(char **envp)
 
     cplat_free(envp);
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int set_env_entry(char **envp, const size_t capacity, const char *entry)
 {
@@ -1105,6 +1152,8 @@ static int set_env_entry(char **envp, const size_t capacity, const char *entry)
 
     return 0;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static char **build_environment(char *const *overrides)
 {
@@ -1176,6 +1225,8 @@ static char **build_environment(char *const *overrides)
     return envp;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static const char *find_env_value(char *const *envp, const char *key)
 {
     size_t key_len;
@@ -1195,6 +1246,8 @@ static const char *find_env_value(char *const *envp, const char *key)
 
     return NULL;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int setup_child_stdio_one(const cplat_process_stdio *spec, const int target_fd, const int null_flags)
 {
@@ -1250,6 +1303,8 @@ static int setup_child_stdio_one(const cplat_process_stdio *spec, const int targ
     return 0;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static int setup_child_stdio(const cplat_process_options *options)
 {
     if (setup_child_stdio_one(&options->stdin_spec, STDIN_FILENO, O_RDONLY) != 0)
@@ -1274,21 +1329,8 @@ static int setup_child_stdio(const cplat_process_options *options)
     #define NAME_MAX 255
 #endif /* NAME_MAX */
 
-/*
- * PATH 環境変数から実行ファイルを探索して execve を試行する (Linux 子プロセス専用)。
- * async-signal-safe な関数のみで実装するため、ヒープ確保は行わない。
- *
- * 探索規則は glibc の execvp (execvpe.c) に準拠するが、次の 3 点を意図的に異ならせる。
- * - PATH は呼び出し元の環境ではなく子プロセス用の環境 (envp) から取得する
- *   (起動する環境と探索する環境を一致させるため)。
- * - PATH が未設定の場合だけでなく空文字列の場合も既定値 "/bin:/usr/bin" を使う
- *   (空の PATH でカレント ディレクトリから予期せず実行しないため)。
- * - ENOEXEC の場合に "/bin/sh" で再実行せず、そのまま ENOEXEC を報告する
- *   (シェルの解釈を意図せず起こさないため)。
- *
- * see: https://raw.githubusercontent.com/bminor/glibc/master/posix/execvpe.c
- * see: https://man7.org/linux/man-pages/man3/exec.3.html
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void exec_with_path(char *const *argv, char *const *envp)
 {
     const char *path_value;
@@ -1408,11 +1450,7 @@ static void exec_with_path(char *const *argv, char *const *envp)
     }
 }
 
-/*
- * fork 後の子プロセスでは、親の他スレッドが保持していたロックが解放されないまま複製される。
- * stdio や strerror は内部でロックやロケールを使うため、非同期シグナル安全な関数だけで組み立てる。
- * see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html
- */
+/* Doxygen コメントは、宣言に記載 */
 
 static size_t child_append_text(char *buf, const size_t buf_size, size_t len, const char *text)
 {
@@ -1425,6 +1463,8 @@ static size_t child_append_text(char *buf, const size_t buf_size, size_t len, co
 
     return len;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static size_t child_append_uint(char *buf, const size_t buf_size, size_t len, unsigned int magnitude)
 {
@@ -1447,6 +1487,8 @@ static size_t child_append_uint(char *buf, const size_t buf_size, size_t len, un
     return len;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static void child_report_exec_failure(const char *program, const int error_number)
 {
     char message[CHILD_EXEC_FAILURE_MESSAGE_SIZE];
@@ -1465,6 +1507,8 @@ static void child_report_exec_failure(const char *program, const int error_numbe
     written = write(STDERR_FILENO, message, len);
     (void)written;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int run_child_process(const cplat_process_options *options, char *const *envp)
 {
@@ -1492,6 +1536,8 @@ static int run_child_process(const cplat_process_options *options, char *const *
 }
 
 #elif defined(PLATFORM_WINDOWS)
+/* Doxygen コメントは、宣言に記載 */
+
 static int wide_buffer_reserve(wide_buffer *buf, const size_t need)
 {
     wchar_t *new_data;
@@ -1524,6 +1570,8 @@ static int wide_buffer_reserve(wide_buffer *buf, const size_t need)
     return 0;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static int wide_buffer_append_char(wide_buffer *buf, const wchar_t ch)
 {
     if (wide_buffer_reserve(buf, buf->len + 1U + 1U) != 0)
@@ -1537,6 +1585,8 @@ static int wide_buffer_append_char(wide_buffer *buf, const wchar_t ch)
 
     return 0;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int wide_buffer_append_text(wide_buffer *buf, const wchar_t *text)
 {
@@ -1554,10 +1604,8 @@ static int wide_buffer_append_text(wide_buffer *buf, const wchar_t *text)
     return 0;
 }
 
-/*
- * Windows のコマンド ライン解析規則に従い、引数をエスケープして引用符で囲む。
- * see: https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-commandlinetoargvw
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int append_windows_quoted_arg(wide_buffer *buf, const wchar_t *arg)
 {
     size_t i;
@@ -1664,6 +1712,8 @@ static int append_windows_quoted_arg(wide_buffer *buf, const wchar_t *arg)
     return wide_buffer_append_char(buf, L'"');
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static int build_command_line(wchar_t **command_line_out, char *const *argv)
 {
     wide_buffer buf = {0};
@@ -1714,6 +1764,8 @@ static int build_command_line(wchar_t **command_line_out, char *const *argv)
     return CPLAT_OK;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t wide_env_key_len(const wchar_t *entry)
 {
     const wchar_t *sep;
@@ -1733,6 +1785,8 @@ static size_t wide_env_key_len(const wchar_t *entry)
     return (size_t)(sep - entry);
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static int wide_env_key_matches(const wchar_t *entry, const wchar_t *key, const size_t key_len)
 {
     /* Windows の環境変数名は大文字と小文字を区別しない。 */
@@ -1748,6 +1802,8 @@ static int wide_env_key_matches(const wchar_t *entry, const wchar_t *key, const 
 
     return 1;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static void free_wide_env_list(wchar_t **list)
 {
@@ -1768,6 +1824,8 @@ static void free_wide_env_list(wchar_t **list)
     cplat_free(list);
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static wchar_t *wide_string_duplicate(const wchar_t *text)
 {
     wchar_t *copy;
@@ -1782,6 +1840,8 @@ static wchar_t *wide_string_duplicate(const wchar_t *text)
 
     return copy;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int set_wide_env_entry(wchar_t **list, const size_t capacity, const wchar_t *entry)
 {
@@ -1825,6 +1885,8 @@ static int set_wide_env_entry(wchar_t **list, const size_t capacity, const wchar
 
     return CPLAT_OK;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int build_environment_block(wchar_t **block_out, char *const *overrides)
 {
@@ -1967,6 +2029,8 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
     return CPLAT_OK;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static HANDLE open_windows_null_device(const DWORD access)
 {
     SECURITY_ATTRIBUTES attributes;
@@ -1984,6 +2048,8 @@ static HANDLE open_windows_null_device(const DWORD access)
                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_out)
 {
     HANDLE current;
@@ -1998,6 +2064,8 @@ static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_
 
     return 0;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int prepare_stdio_handle(const cplat_process_stdio *spec, const DWORD std_id, const DWORD null_access,
                                 HANDLE *prepared_out)
@@ -2050,6 +2118,8 @@ static int prepare_stdio_handle(const cplat_process_stdio *spec, const DWORD std
     return -1;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static void close_stdio_handles(HANDLE handles[PROCESS_STDIO_COUNT])
 {
     size_t i;
@@ -2066,10 +2136,8 @@ static void close_stdio_handles(HANDLE handles[PROCESS_STDIO_COUNT])
     }
 }
 
-/**
- *  @brief          cplat_process_start (Windows) の一時リソースをすべて解放します。
- *  @param[in]      res  解放対象のリソース集合。未確保メンバーは 0/NULL であること。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void release_process_start_resources(struct process_start_resources *res)
 {
     if (res->attribute_list_initialized)
@@ -2085,16 +2153,11 @@ static void release_process_start_resources(struct process_start_resources *res)
 }
 #endif /* PLATFORM_ */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 #if defined(PLATFORM_LINUX)
-/*
- * WNOHANG で対象子プロセスの終了状態を回収する。
- * 回収できた場合および ECHILD (SIGCHLD = SIG_IGN などで自動回収済み) の場合は CPLAT_OK、
- * まだ実行中の場合は CPLAT_ERR_BUSY、その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
- * WNOHANG を付けない waitpid() は SIGCHLD = SIG_IGN の場合に他の子プロセス終了まで戻らないため使わない。
- * see: https://man7.org/linux/man-pages/man2/waitpid.2.html
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int reap_child_nowait(cplat_process *process)
 {
     int status;
@@ -2132,6 +2195,8 @@ static int reap_child_nowait(cplat_process *process)
 
     return CPLAT_ERR_BUSY;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const int timeout_ms)
 {
@@ -2196,6 +2261,8 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
     }
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
 static int process_wait_polling(cplat_process *process, const int timeout_ms)
 {
     uint64_t deadline = 0;
@@ -2223,6 +2290,8 @@ static int process_wait_polling(cplat_process *process, const int timeout_ms)
     }
 }
 #elif defined(PLATFORM_WINDOWS)
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD wait_ms)
 {
     DWORD wait_result;
@@ -2258,6 +2327,8 @@ static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD w
     return CPLAT_OK;
 }
 #endif /* PLATFORM_ */
+
+/* Doxygen コメントは、宣言に記載 */
 
 static int process_wait_internal(cplat_process *process, const int timeout_ms)
 {

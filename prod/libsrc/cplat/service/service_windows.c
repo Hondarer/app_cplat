@@ -93,7 +93,7 @@ static int wait_for_service_stop(SC_HANDLE service, int *timed_out);
  * ============================================================
  */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_os_notify_ready(void)
 {
@@ -130,7 +130,7 @@ void cplat_internal_service_os_notify_ready(void)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_os_notify_stopping(void)
 {
@@ -152,28 +152,28 @@ void cplat_internal_service_os_notify_stopping(void)
     trace_service_status_failure(SERVICE_STOP_PENDING, error, failed);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_os_notify_reloading(void)
 {
     /* SCM には reload 開始を通知する仕組みがないため、何もしない。 */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_service_os_notify_status(const char *text)
 {
     (void)text;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_os_prepare_run(void)
 {
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit_code_out)
 {
@@ -225,7 +225,7 @@ int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_os_install(const cplat_service_definition *def, const cplat_service_install_options *options)
 {
@@ -406,7 +406,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
 {

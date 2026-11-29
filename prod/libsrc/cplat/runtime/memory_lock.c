@@ -86,34 +86,178 @@ static size_t s_windows_locked_range_count;                    /**< registry の
 static size_t s_windows_locked_range_capacity;                 /**< registry の確保済み要素数。 */
 #endif
 
+/**
+ *  @brief          メモリ ロック内部状態を保護する local lock を初期化します。
+ */
 static void init_memory_lock_lock(void);
+
+/**
+ *  @brief          メモリ ロック内部状態を保護する local lock を取得します。
+ *  @return         取得できた場合は CPLAT_OK、それ以外はエラー結果を返します。
+ */
 static int memory_lock_lock(void);
+
+/**
+ *  @brief          メモリ ロック内部状態を保護する local lock を解放します。
+ */
 static void memory_lock_unlock(void);
+
+/**
+ *  @brief          指定サイズ分のスタック ページへアクセスします。
+ *  @param[in]      remaining 追加でアクセスするスタック サイズ。
+ */
 static NO_INLINE void prefault_stack_recursive(size_t remaining);
 #if defined(PLATFORM_LINUX)
+/**
+ *  @brief          errno をメモリ ロック結果コードへ変換します。
+ *  @param[in]      error_no errno の値。
+ *  @return         対応する結果コードを返します。
+ *
+ *  mlock() 系の ENOMEM はロック可能量の上限超過を意味するため、共通の
+ *  errno マッピングとは別に @ref CPLAT_ERR_LIMIT_EXCEEDED として扱います。\n
+ *  それ以外の errno は cplat_internal_result_from_errno() の分類に委譲します。
+ */
 static int map_errno_to_memory_lock_result(int error_no);
+
+/**
+ *  @brief          cplat の self lock flag を Linux の mlockall() flag へ変換します。
+ *  @param[in]      flags         cplat の self lock flag。
+ *  @param[out]     native_flags  Linux の mlockall() flag の格納先。NULL 可。
+ *  @return         変換成功時は 0、不正 flag は -1、未対応 flag は 1 を返します。
+ */
 static int convert_flags_to_mlockall_flags(int flags, int *native_flags);
+
+/**
+ *  @brief          Linux で呼び出しスレッドのスタックをロック前に committed page 化します。
+ *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ */
 static int prefault_stack(size_t stack_prefault_bytes);
 #elif defined(PLATFORM_WINDOWS)
+/**
+ *  @brief          Windows エラー コードをメモリ ロック結果コードへ変換します。
+ *  @param[in]      error_code GetLastError() で取得したエラー コード。
+ *  @return         対応する結果コードを返します。
+ *
+ *  ワーキング セットやコミット上限に関するエラーはロック可能量の上限超過を意味するため、
+ *  共通の Windows エラー マッピングとは別に @ref CPLAT_ERR_LIMIT_EXCEEDED として扱います。\n
+ *  それ以外のエラーは cplat_internal_result_from_windows_error() の分類に委譲します。
+ */
 static int map_windows_error_to_memory_lock_result(unsigned long error_code);
+
+/**
+ *  @brief          VirtualLock() の対象にできる committed region か判定します。
+ *  @param[in]      info VirtualQuery() で取得したメモリ情報。
+ *  @return         ロック対象にできる場合は 1、それ以外は 0 を返します。
+ */
 static int is_lockable_region(const MEMORY_BASIC_INFORMATION *info);
+
+/**
+ *  @brief          self scope が参照するロック範囲を追加します。
+ *  @param[in,out]  scope 範囲を追加する self scope。
+ *  @param[in]      base  範囲の先頭アドレス。
+ *  @param[in]      end   範囲の終端アドレス。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ */
 static int append_scope_range(cplat_memory_lock_scope *scope, uintptr_t base, uintptr_t end);
+
+/**
+ *  @brief          Windows ロック範囲 registry の容量を確保します。
+ *  @param[in]      required_capacity 必要な要素数。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ */
 static int ensure_windows_registry_capacity(size_t required_capacity);
+
+/**
+ *  @brief          Windows ロック範囲 registry へ範囲を挿入します。
+ *  @param[in]      index     挿入位置。
+ *  @param[in]      base      範囲の先頭アドレス。
+ *  @param[in]      end       範囲の終端アドレス。
+ *  @param[in]      ref_count 初期参照数。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ */
 static int insert_windows_registry_range(size_t index, uintptr_t base, uintptr_t end, size_t ref_count);
+
+/**
+ *  @brief          Windows ロック範囲 registry から範囲を削除します。
+ *  @param[in]      index 削除位置。
+ */
 static void remove_windows_registry_range(size_t index);
+
+/**
+ *  @brief          registry 内の範囲を指定境界で分割します。
+ *  @param[in]      boundary 分割境界のアドレス。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ */
 static int split_windows_registry_at(uintptr_t boundary);
+
+/**
+ *  @brief          指定アドレスを含む registry 範囲を検索します。
+ *  @param[in]      address   検索するアドレス。
+ *  @param[out]     index_out 見つかった要素番号の格納先。NULL 可。
+ *  @return         見つかった場合は 1、それ以外は 0 を返します。
+ */
 static int find_windows_registry_range(uintptr_t address, size_t *index_out);
+
+/**
+ *  @brief          指定アドレスより後にある次の registry 範囲の先頭を返します。
+ *  @param[in]      address 探索開始アドレス。
+ *  @param[in]      end     探索上限アドレス。
+ *  @return         次の registry 範囲の先頭、または @p end を返します。
+ */
 static uintptr_t find_next_windows_registry_base(uintptr_t address, uintptr_t end);
+
+/**
+ *  @brief          registry の整列順を保つ挿入位置を返します。
+ *  @param[in]      base 挿入する範囲の先頭アドレス。
+ *  @return         挿入位置を返します。
+ */
 static size_t find_windows_registry_insert_index(uintptr_t base);
+
+/**
+ *  @brief          整数表現のアドレスを Windows API に渡すポインターへ変換します。
+ *  @param[in]      address 整数表現のアドレス。
+ *  @return         Windows API に渡すポインターを返します。
+ */
 static void *pointer_from_uintptr(uintptr_t address);
+
+/**
+ *  @brief          self scope が参照している Windows ロック範囲を解放します。
+ *  @param[in,out]  scope 解放する self scope。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ *
+ *  registry の ref-count を減算し、0 になった範囲だけ VirtualUnlock() へ渡します。
+ */
 static int release_windows_scope_ranges(cplat_memory_lock_scope *scope);
+
+/**
+ *  @brief          Windows の registry と OS の両方で指定範囲を取得します。
+ *  @param[in,out]  scope 範囲取得に成功した単位を記録する self scope。
+ *  @param[in]      base  取得する範囲の先頭アドレス。
+ *  @param[in]      end   取得する範囲の終端アドレス。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ *
+ *  既存 registry 範囲は ref-count を増やし、未登録範囲だけ VirtualLock() へ渡します。\n
+ *  途中で失敗した場合は、本関数内で取得済みの範囲を `release_windows_scope_ranges()` で戻します。
+ */
 static int acquire_windows_range(cplat_memory_lock_scope *scope, uintptr_t base, uintptr_t end);
+
+/**
+ *  @brief          Windows で呼び出しスレッドのスタックをロック前に committed page 化します。
+ *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ */
 static int prefault_stack(size_t stack_prefault_bytes);
 #else
+/**
+ *  @brief          未対応プラットフォームで stack prefault の結果を返します。
+ *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
+ *  @return         0 の場合は CPLAT_OK、それ以外は CPLAT_ERR_UNSUPPORTED を返します。
+ */
 static int prefault_stack(size_t stack_prefault_bytes);
 #endif
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_memory_lock_range(const void *address, const size_t size)
 {
@@ -145,7 +289,7 @@ int cplat_memory_lock_range(const void *address, const size_t size)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_memory_unlock_range(const void *address, const size_t size)
 {
@@ -177,7 +321,7 @@ int cplat_memory_unlock_range(const void *address, const size_t size)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_memory_lock_self(const cplat_memory_lock_self_options *options, cplat_memory_lock_scope **scope_out)
 {
@@ -317,7 +461,7 @@ int cplat_memory_lock_self(const cplat_memory_lock_self_options *options, cplat_
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_memory_lock_scope_release(cplat_memory_lock_scope *scope)
 {
@@ -372,7 +516,7 @@ int cplat_memory_lock_scope_release(cplat_memory_lock_scope *scope)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_secure_zero(void *buf, const size_t size)
 {
@@ -388,9 +532,8 @@ void cplat_secure_zero(void *buf, const size_t size)
 #endif /* PLATFORM_ */
 }
 
-/**
- *  @brief          メモリ ロック内部状態を保護する local lock を初期化します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void init_memory_lock_lock(void)
 {
     /*
@@ -401,10 +544,8 @@ static void init_memory_lock_lock(void)
     (void)cplat_local_lock_create(&s_memory_lock_lock);
 }
 
-/**
- *  @brief          メモリ ロック内部状態を保護する local lock を取得します。
- *  @return         取得できた場合は CPLAT_OK、それ以外はエラー結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int memory_lock_lock(void)
 {
     int result = CPLAT_OK;
@@ -423,18 +564,15 @@ static int memory_lock_lock(void)
     return result;
 }
 
-/**
- *  @brief          メモリ ロック内部状態を保護する local lock を解放します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void memory_lock_unlock(void)
 {
     cplat_local_lock_unlock(s_memory_lock_lock);
 }
 
-/**
- *  @brief          指定サイズ分のスタック ページへアクセスします。
- *  @param[in]      remaining 追加でアクセスするスタック サイズ。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static NO_INLINE void prefault_stack_recursive(size_t remaining)
 {
     volatile unsigned char stack_page[CPLAT_MEMORY_LOCK_STACK_PREFAULT_CHUNK];
@@ -456,15 +594,8 @@ static NO_INLINE void prefault_stack_recursive(size_t remaining)
 }
 
 #if defined(PLATFORM_LINUX)
-/**
- *  @brief          errno をメモリ ロック結果コードへ変換します。
- *  @param[in]      error_no errno の値。
- *  @return         対応する結果コードを返します。
- *
- *  mlock() 系の ENOMEM はロック可能量の上限超過を意味するため、共通の
- *  errno マッピングとは別に @ref CPLAT_ERR_LIMIT_EXCEEDED として扱います。\n
- *  それ以外の errno は cplat_internal_result_from_errno() の分類に委譲します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int map_errno_to_memory_lock_result(int error_no)
 {
     int result;
@@ -481,12 +612,8 @@ static int map_errno_to_memory_lock_result(int error_no)
     return result;
 }
 
-/**
- *  @brief          cplat の self lock flag を Linux の mlockall() flag へ変換します。
- *  @param[in]      flags         cplat の self lock flag。
- *  @param[out]     native_flags  Linux の mlockall() flag の格納先。NULL 可。
- *  @return         変換成功時は 0、不正 flag は -1、未対応 flag は 1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int convert_flags_to_mlockall_flags(int flags, int *native_flags)
 {
     int result = 0;
@@ -526,11 +653,8 @@ static int convert_flags_to_mlockall_flags(int flags, int *native_flags)
     return result;
 }
 
-/**
- *  @brief          Linux で呼び出しスレッドのスタックをロック前に committed page 化します。
- *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int prefault_stack(size_t stack_prefault_bytes)
 {
     int result = CPLAT_OK;
@@ -589,15 +713,8 @@ static int prefault_stack(size_t stack_prefault_bytes)
     return result;
 }
 #elif defined(PLATFORM_WINDOWS)
-/**
- *  @brief          Windows エラー コードをメモリ ロック結果コードへ変換します。
- *  @param[in]      error_code GetLastError() で取得したエラー コード。
- *  @return         対応する結果コードを返します。
- *
- *  ワーキング セットやコミット上限に関するエラーはロック可能量の上限超過を意味するため、
- *  共通の Windows エラー マッピングとは別に @ref CPLAT_ERR_LIMIT_EXCEEDED として扱います。\n
- *  それ以外のエラーは cplat_internal_result_from_windows_error() の分類に委譲します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int map_windows_error_to_memory_lock_result(unsigned long error_code)
 {
     int result;
@@ -615,11 +732,8 @@ static int map_windows_error_to_memory_lock_result(unsigned long error_code)
     return result;
 }
 
-/**
- *  @brief          VirtualLock() の対象にできる committed region か判定します。
- *  @param[in]      info VirtualQuery() で取得したメモリ情報。
- *  @return         ロック対象にできる場合は 1、それ以外は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_lockable_region(const MEMORY_BASIC_INFORMATION *info)
 {
     int lockable = 0;
@@ -632,13 +746,8 @@ static int is_lockable_region(const MEMORY_BASIC_INFORMATION *info)
     return lockable;
 }
 
-/**
- *  @brief          self scope が参照するロック範囲を追加します。
- *  @param[in,out]  scope 範囲を追加する self scope。
- *  @param[in]      base  範囲の先頭アドレス。
- *  @param[in]      end   範囲の終端アドレス。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int append_scope_range(cplat_memory_lock_scope *scope, uintptr_t base, uintptr_t end)
 {
     int result = CPLAT_OK;
@@ -676,11 +785,8 @@ static int append_scope_range(cplat_memory_lock_scope *scope, uintptr_t base, ui
     return result;
 }
 
-/**
- *  @brief          Windows ロック範囲 registry の容量を確保します。
- *  @param[in]      required_capacity 必要な要素数。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int ensure_windows_registry_capacity(size_t required_capacity)
 {
     int result = CPLAT_OK;
@@ -724,14 +830,8 @@ static int ensure_windows_registry_capacity(size_t required_capacity)
     return result;
 }
 
-/**
- *  @brief          Windows ロック範囲 registry へ範囲を挿入します。
- *  @param[in]      index     挿入位置。
- *  @param[in]      base      範囲の先頭アドレス。
- *  @param[in]      end       範囲の終端アドレス。
- *  @param[in]      ref_count 初期参照数。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int insert_windows_registry_range(size_t index, uintptr_t base, uintptr_t end, size_t ref_count)
 {
     int result = ensure_windows_registry_capacity(s_windows_locked_range_count + 1U);
@@ -755,10 +855,8 @@ static int insert_windows_registry_range(size_t index, uintptr_t base, uintptr_t
     return result;
 }
 
-/**
- *  @brief          Windows ロック範囲 registry から範囲を削除します。
- *  @param[in]      index 削除位置。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void remove_windows_registry_range(size_t index)
 {
     size_t move_index = index;
@@ -772,11 +870,8 @@ static void remove_windows_registry_range(size_t index)
     s_windows_locked_range_count--;
 }
 
-/**
- *  @brief          registry 内の範囲を指定境界で分割します。
- *  @param[in]      boundary 分割境界のアドレス。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int split_windows_registry_at(uintptr_t boundary)
 {
     int result = CPLAT_OK;
@@ -801,12 +896,8 @@ static int split_windows_registry_at(uintptr_t boundary)
     return result;
 }
 
-/**
- *  @brief          指定アドレスを含む registry 範囲を検索します。
- *  @param[in]      address   検索するアドレス。
- *  @param[out]     index_out 見つかった要素番号の格納先。NULL 可。
- *  @return         見つかった場合は 1、それ以外は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int find_windows_registry_range(uintptr_t address, size_t *index_out)
 {
     int found = 0;
@@ -832,12 +923,8 @@ static int find_windows_registry_range(uintptr_t address, size_t *index_out)
     return found;
 }
 
-/**
- *  @brief          指定アドレスより後にある次の registry 範囲の先頭を返します。
- *  @param[in]      address 探索開始アドレス。
- *  @param[in]      end     探索上限アドレス。
- *  @return         次の registry 範囲の先頭、または @p end を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static uintptr_t find_next_windows_registry_base(uintptr_t address, uintptr_t end)
 {
     uintptr_t next = end;
@@ -858,11 +945,8 @@ static uintptr_t find_next_windows_registry_base(uintptr_t address, uintptr_t en
     return next;
 }
 
-/**
- *  @brief          registry の整列順を保つ挿入位置を返します。
- *  @param[in]      base 挿入する範囲の先頭アドレス。
- *  @return         挿入位置を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t find_windows_registry_insert_index(uintptr_t base)
 {
     size_t index = 0U;
@@ -875,23 +959,15 @@ static size_t find_windows_registry_insert_index(uintptr_t base)
     return index;
 }
 
-/**
- *  @brief          整数表現のアドレスを Windows API に渡すポインターへ変換します。
- *  @param[in]      address 整数表現のアドレス。
- *  @return         Windows API に渡すポインターを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void *pointer_from_uintptr(uintptr_t address)
 {
     return (void *)address;
 }
 
-/**
- *  @brief          self scope が参照している Windows ロック範囲を解放します。
- *  @param[in,out]  scope 解放する self scope。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- *
- *  registry の ref-count を減算し、0 になった範囲だけ VirtualUnlock() へ渡します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int release_windows_scope_ranges(cplat_memory_lock_scope *scope)
 {
     size_t index = scope->count;
@@ -939,16 +1015,8 @@ static int release_windows_scope_ranges(cplat_memory_lock_scope *scope)
     return result;
 }
 
-/**
- *  @brief          Windows の registry と OS の両方で指定範囲を取得します。
- *  @param[in,out]  scope 範囲取得に成功した単位を記録する self scope。
- *  @param[in]      base  取得する範囲の先頭アドレス。
- *  @param[in]      end   取得する範囲の終端アドレス。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- *
- *  既存 registry 範囲は ref-count を増やし、未登録範囲だけ VirtualLock() へ渡します。\n
- *  途中で失敗した場合は、本関数内で取得済みの範囲を release_windows_scope_ranges() で戻します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int acquire_windows_range(cplat_memory_lock_scope *scope, uintptr_t base, uintptr_t end)
 {
     int result = CPLAT_OK;
@@ -1033,11 +1101,8 @@ static int acquire_windows_range(cplat_memory_lock_scope *scope, uintptr_t base,
     return result;
 }
 
-/**
- *  @brief          Windows で呼び出しスレッドのスタックをロック前に committed page 化します。
- *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int prefault_stack(size_t stack_prefault_bytes)
 {
     int result = CPLAT_OK;
@@ -1072,11 +1137,8 @@ static int prefault_stack(size_t stack_prefault_bytes)
     return result;
 }
 #else
-/**
- *  @brief          未対応プラットフォームで stack prefault の結果を返します。
- *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
- *  @return         0 の場合は CPLAT_OK、それ以外は CPLAT_ERR_UNSUPPORTED を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int prefault_stack(size_t stack_prefault_bytes)
 {
     int result = CPLAT_OK;

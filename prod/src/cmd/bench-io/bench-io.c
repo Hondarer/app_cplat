@@ -64,18 +64,119 @@ typedef struct bench_invocation
     const bench_case *job; /**< 測定条件。 */
 } bench_invocation;
 
+/**
+ *  @brief          API 形態が mmap 系であるかを判定します。
+ *  @param[in]      api  API 形態。
+ *  @return         mmap 系の場合は 1、それ以外は 0 を返します。
+ */
 static int is_mmap_api(bench_api api);
+
+/**
+ *  @brief          測定対象を 1 反復ぶん実行します。
+ *  @param[in,out]  arg  @ref bench_invocation へのポインター。NULL を渡してはなりません。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int invoke_iteration(void *arg);
+
+/**
+ *  @brief          ページ キャッシュを破棄します。
+ *  @param[in,out]  arg  未使用。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ *
+ *  Linux では `/proc/sys/vm/drop_caches` へ 3 を書き込みます。root 権限が必要です。\n
+ *  Windows には同等の手段がないため、常に失敗を返します。
+ */
 static int drop_page_cache(void *arg);
+
+/**
+ *  @brief          サイズ表記を解析します。
+ *  @param[in]      text  "4K"、"16M"、"1G" などのサイズ表記。NULL を渡してはなりません。
+ *  @param[out]     size  解析結果の格納先。NULL を渡してはなりません。
+ *  @return         成功時は 0、解析できない場合は -1 を返します。
+ */
 static int parse_size(const char *text, size_t *size);
+
+/**
+ *  @brief          カンマ区切りのリストに指定の名前が含まれるかを判定します。
+ *  @param[in]      list  カンマ区切りのリスト。NULL の場合は常に含まれるとみなします。
+ *  @param[in]      name  検索する名前。NULL を渡してはなりません。
+ *  @return         含まれる場合は 1、含まれない場合は 0 を返します。
+ */
 static int list_contains(const char *list, const char *name);
+
+/**
+ *  @brief          測定対象ファイルを生成し、全レコードを初期化します。
+ *  @param[in]      path  生成するファイルのパス。NULL を渡してはなりません。
+ *  @param[in]      size  ファイル サイズ [byte]。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int create_data_file(const char *path, size_t size);
+
+/**
+ *  @brief          xorshift64 の状態を 1 ステップ進めます。
+ *  @param[in,out]  state  乱数の状態。0 以外であること。
+ *  @return         進めた後の状態を返します。
+ *
+ *  シフト量 13 / 7 / 17 は Marsaglia の原典 (Xorshift RNGs、印刷ページ 4 の xor64) に従います。\n
+ *  see: https://www.jstatsoft.org/article/view/v008i14
+ */
 static uint64_t xorshift64_next(uint64_t *state);
+
+/**
+ *  @brief          ランダム アクセス順のレコード番号列を生成します。
+ *  @param[in]      record_count  対象ファイルのレコード数。1 以上を指定します。
+ *  @param[in]      touch_count   生成する要素数。1 以上を指定します。
+ *  @return         生成した配列。呼び出し側が `free` します。失敗時は NULL を返します。
+ *
+ *  結果を Linux と Windows で一致させるため、固定シードの xorshift64 を使用します。
+ */
 static size_t *create_random_order(size_t record_count, size_t touch_count);
+
+/**
+ *  @brief          測定条件が実行対象として妥当かを判定します。
+ *  @param[in]      api      API 形態。
+ *  @param[in]      pattern  アクセス パターン。
+ *  @param[in]      durable  ディスクへの反映を伴う場合は 1。
+ *  @return         実行対象の場合は 1、対象外の場合は 0 を返します。
+ */
 static int is_supported_case(bench_api api, bench_pattern pattern, int durable);
+
+/**
+ *  @brief          アクセス パターンごとに 1 反復でアクセスするレコード数を求めます。
+ *  @param[in]      pattern       アクセス パターン。
+ *  @param[in]      record_count  対象ファイルのレコード数。
+ *  @return         1 反復でアクセスするレコード数。
+ */
 static size_t resolve_touch_count(bench_pattern pattern, size_t record_count);
+
+/**
+ *  @brief          1 つの測定条件を実行し、結果を出力します。
+ *  @param[in]      job          測定条件。NULL を渡してはなりません。
+ *  @param[in,out]  ctx          共有状態。NULL を渡してはなりません。
+ *  @param[in]      env          測定環境の情報。NULL を渡してはなりません。
+ *  @param[in,out]  csv          CSV の出力先。NULL の場合は CSV を出力しません。
+ *  @param[in]      min_ms       1 試行の測定区間の下限 [ms]。
+ *  @param[in]      trials       試行回数。
+ *  @param[in]      cold         ページ キャッシュを破棄して測定する場合は 1。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int execute_case(const bench_case *job, bench_context *ctx, const bench_environment *env, FILE *csv,
                         uint64_t min_ms, size_t trials, int cold);
+
+/**
+ *  @brief          1 つのファイル サイズについて、全 API 形態と全パターンを測定します。
+ *  @param[in]      dir       作業ディレクトリのパス。NULL を渡してはなりません。
+ *  @param[in]      size      対象ファイルのサイズ [byte]。
+ *  @param[in]      api_list  対象とする API 形態のリスト。NULL の場合は全形態。
+ *  @param[in]      pat_list  対象とするアクセス パターンのリスト。NULL の場合は全パターン。
+ *  @param[in]      env       測定環境の情報。NULL を渡してはなりません。
+ *  @param[in,out]  csv       CSV の出力先。NULL の場合は CSV を出力しません。
+ *  @param[in]      min_ms    1 試行の測定区間の下限 [ms]。
+ *  @param[in]      trials    試行回数。
+ *  @param[in]      cold      ページ キャッシュを破棄して測定する場合は 1。
+ *  @param[in]      keep      測定後にファイルを残す場合は 1。
+ *  @return         成功時は 0、失敗時は -1 を返します。
+ */
 static int run_size(const char *dir, size_t size, const char *api_list, const char *pat_list,
                     const bench_environment *env, FILE *csv, uint64_t min_ms, size_t trials, int cold, int keep);
 
@@ -310,7 +411,7 @@ int main(int argc, char *argv[])
     return EXIT_SUCCESS;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void bench_fill_record(size_t index, bench_record *record)
 {
@@ -322,7 +423,7 @@ void bench_fill_record(size_t index, bench_record *record)
     record->name[0] = 'r';
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *bench_api_name(bench_api api, int durable)
 {
@@ -371,7 +472,7 @@ const char *bench_api_name(bench_api api, int durable)
     return name;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *bench_pattern_name(bench_pattern pattern)
 {
@@ -406,11 +507,8 @@ const char *bench_pattern_name(bench_pattern pattern)
     return name;
 }
 
-/**
- *  @brief          API 形態が mmap 系であるかを判定します。
- *  @param[in]      api  API 形態。
- *  @return         mmap 系の場合は 1、それ以外は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_mmap_api(bench_api api)
 {
     if (api == BENCH_API_MMAP_ONCE || api == BENCH_API_MMAP_EACH)
@@ -421,11 +519,8 @@ static int is_mmap_api(bench_api api)
     return 0;
 }
 
-/**
- *  @brief          測定対象を 1 反復ぶん実行します。
- *  @param[in,out]  arg  @ref bench_invocation へのポインター。NULL を渡してはなりません。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int invoke_iteration(void *arg)
 {
     bench_invocation *invocation = (bench_invocation *)arg;
@@ -438,14 +533,8 @@ static int invoke_iteration(void *arg)
     return bench_stdio_iterate(invocation->ctx, invocation->job);
 }
 
-/**
- *  @brief          ページ キャッシュを破棄します。
- *  @param[in,out]  arg  未使用。
- *  @return         成功時は 0、失敗時は -1 を返します。
- *
- *  Linux では `/proc/sys/vm/drop_caches` へ 3 を書き込みます。root 権限が必要です。\n
- *  Windows には同等の手段がないため、常に失敗を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int drop_page_cache(void *arg)
 {
     (void)arg;
@@ -484,12 +573,8 @@ static int drop_page_cache(void *arg)
 #endif /* PLATFORM_LINUX */
 }
 
-/**
- *  @brief          サイズ表記を解析します。
- *  @param[in]      text  "4K"、"16M"、"1G" などのサイズ表記。NULL を渡してはなりません。
- *  @param[out]     size  解析結果の格納先。NULL を渡してはなりません。
- *  @return         成功時は 0、解析できない場合は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int parse_size(const char *text, size_t *size)
 {
     unsigned long long value = 0ULL;
@@ -543,12 +628,8 @@ static int parse_size(const char *text, size_t *size)
     return 0;
 }
 
-/**
- *  @brief          カンマ区切りのリストに指定の名前が含まれるかを判定します。
- *  @param[in]      list  カンマ区切りのリスト。NULL の場合は常に含まれるとみなします。
- *  @param[in]      name  検索する名前。NULL を渡してはなりません。
- *  @return         含まれる場合は 1、含まれない場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int list_contains(const char *list, const char *name)
 {
     const char *cursor = list;
@@ -589,12 +670,8 @@ static int list_contains(const char *list, const char *name)
     return 0;
 }
 
-/**
- *  @brief          測定対象ファイルを生成し、全レコードを初期化します。
- *  @param[in]      path  生成するファイルのパス。NULL を渡してはなりません。
- *  @param[in]      size  ファイル サイズ [byte]。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int create_data_file(const char *path, size_t size)
 {
     FILE *stream = cplat_fopen(path, "wb", NULL);
@@ -649,14 +726,8 @@ static int create_data_file(const char *path, size_t size)
     return 0;
 }
 
-/**
- *  @brief          xorshift64 の状態を 1 ステップ進めます。
- *  @param[in,out]  state  乱数の状態。0 以外であること。
- *  @return         進めた後の状態を返します。
- *
- *  シフト量 13 / 7 / 17 は Marsaglia の原典 (Xorshift RNGs、印刷ページ 4 の xor64) に従います。\n
- *  see: https://www.jstatsoft.org/article/view/v008i14
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static uint64_t xorshift64_next(uint64_t *state)
 {
     uint64_t value = *state;
@@ -674,14 +745,8 @@ static uint64_t xorshift64_next(uint64_t *state)
     return value;
 }
 
-/**
- *  @brief          ランダム アクセス順のレコード番号列を生成します。
- *  @param[in]      record_count  対象ファイルのレコード数。1 以上を指定します。
- *  @param[in]      touch_count   生成する要素数。1 以上を指定します。
- *  @return         生成した配列。呼び出し側が `free` します。失敗時は NULL を返します。
- *
- *  結果を Linux と Windows で一致させるため、固定シードの xorshift64 を使用します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t *create_random_order(size_t record_count, size_t touch_count)
 {
     size_t *order = (size_t *)cplat_calloc(touch_count, sizeof(size_t));
@@ -701,13 +766,8 @@ static size_t *create_random_order(size_t record_count, size_t touch_count)
     return order;
 }
 
-/**
- *  @brief          測定条件が実行対象として妥当かを判定します。
- *  @param[in]      api      API 形態。
- *  @param[in]      pattern  アクセス パターン。
- *  @param[in]      durable  ディスクへの反映を伴う場合は 1。
- *  @return         実行対象の場合は 1、対象外の場合は 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_supported_case(bench_api api, bench_pattern pattern, int durable)
 {
     /* 書き込みを伴わないパターンでは、ディスクへの反映条件は意味を持たない。 */
@@ -731,12 +791,8 @@ static int is_supported_case(bench_api api, bench_pattern pattern, int durable)
     return 1;
 }
 
-/**
- *  @brief          アクセス パターンごとに 1 反復でアクセスするレコード数を求めます。
- *  @param[in]      pattern       アクセス パターン。
- *  @param[in]      record_count  対象ファイルのレコード数。
- *  @return         1 反復でアクセスするレコード数。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static size_t resolve_touch_count(bench_pattern pattern, size_t record_count)
 {
     size_t touch;
@@ -769,17 +825,8 @@ static size_t resolve_touch_count(bench_pattern pattern, size_t record_count)
     return touch;
 }
 
-/**
- *  @brief          1 つの測定条件を実行し、結果を出力します。
- *  @param[in]      job          測定条件。NULL を渡してはなりません。
- *  @param[in,out]  ctx          共有状態。NULL を渡してはなりません。
- *  @param[in]      env          測定環境の情報。NULL を渡してはなりません。
- *  @param[in,out]  csv          CSV の出力先。NULL の場合は CSV を出力しません。
- *  @param[in]      min_ms       1 試行の測定区間の下限 [ms]。
- *  @param[in]      trials       試行回数。
- *  @param[in]      cold         ページ キャッシュを破棄して測定する場合は 1。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int execute_case(const bench_case *job, bench_context *ctx, const bench_environment *env, FILE *csv,
                         uint64_t min_ms, size_t trials, int cold)
 {
@@ -845,20 +892,8 @@ static int execute_case(const bench_case *job, bench_context *ctx, const bench_e
     return 0;
 }
 
-/**
- *  @brief          1 つのファイル サイズについて、全 API 形態と全パターンを測定します。
- *  @param[in]      dir       作業ディレクトリのパス。NULL を渡してはなりません。
- *  @param[in]      size      対象ファイルのサイズ [byte]。
- *  @param[in]      api_list  対象とする API 形態のリスト。NULL の場合は全形態。
- *  @param[in]      pat_list  対象とするアクセス パターンのリスト。NULL の場合は全パターン。
- *  @param[in]      env       測定環境の情報。NULL を渡してはなりません。
- *  @param[in,out]  csv       CSV の出力先。NULL の場合は CSV を出力しません。
- *  @param[in]      min_ms    1 試行の測定区間の下限 [ms]。
- *  @param[in]      trials    試行回数。
- *  @param[in]      cold      ページ キャッシュを破棄して測定する場合は 1。
- *  @param[in]      keep      測定後にファイルを残す場合は 1。
- *  @return         成功時は 0、失敗時は -1 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int run_size(const char *dir, size_t size, const char *api_list, const char *pat_list,
                     const bench_environment *env, FILE *csv, uint64_t min_ms, size_t trials, int cold, int keep)
 {

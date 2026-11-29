@@ -81,7 +81,32 @@ static prompt_key read_key(cplat_prompt *p, int *ch_out);
 static void history_browse_prev(cplat_prompt *p, prompt_history_context *ctx, const char *prompt_str);
 static void history_browse_next(cplat_prompt *p, prompt_history_context *ctx, const char *prompt_str);
 static prompt_history_context *find_or_create_ctx(cplat_prompt *p, const char *file, int line);
+
+/**
+ *  @brief          非 TTY または初期化失敗時に 1 行を読み取ります。
+ *  @param[in,out]  p           プロンプト操作の状態です。
+ *  @param[out]     buf         入力の格納先です。
+ *  @param[in]      buf_size    @p buf のサイズです。
+ *  @param[in]      prompt_str  表示するプロンプトです。NULL のときは表示しません。
+ *  @return         共通の行入力の結果コードです。
+ */
 static int prompt_readline_fallback(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str);
+
+/**
+ *  @brief          入力欄の初期値を指定して 1 行を読み取ります。
+ *  @param[in,out]  p               プロンプト操作の状態。
+ *  @param[out]     buf             入力結果の格納先。
+ *  @param[in]      buf_size        @p buf のバイト数。
+ *  @param[in]      prompt_str      プロンプト。NULL の場合は表示しません。
+ *  @param[in]      initial_text    入力欄の初期値。検証済みであること。NULL は空文字列として扱います。
+ *  @param[in]      initial_length  @p initial_text のバイト数 (NUL を除く) です。
+ *  @param[in]      file            呼び出し元のファイル名。
+ *  @param[in]      line            呼び出し元の行番号。
+ *  @return         共通結果コードを返します。
+ *
+ *  cplat_prompt_readline_at() と cplat_prompt_readline_with_initial_at() が共有する本体です。\n
+ *  TTY でない場合は初期値を使用しません。入力側が行全体を与えるためです。
+ */
 static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str,
                                 const char *initial_text, const size_t initial_length, const char *file, int line);
 
@@ -91,7 +116,7 @@ static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_siz
  * ================================================================
  */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_prompt *cplat_prompt_create(const cplat_prompt_options *options)
 {
@@ -141,7 +166,7 @@ cplat_prompt *cplat_prompt_create(const cplat_prompt_options *options)
     return p;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_prompt_dispose(cplat_prompt *prompt)
 {
@@ -180,7 +205,7 @@ void cplat_prompt_dispose(cplat_prompt *prompt)
     cplat_free(prompt);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_prompt_readline_at(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str,
                              const char *file, int line)
@@ -193,7 +218,7 @@ int cplat_prompt_readline_at(cplat_prompt *p, char *buf, const size_t buf_size, 
     return prompt_readline_core(p, buf, buf_size, prompt_str, NULL, 0U, file, line);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_prompt_readline_with_initial_at(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str,
                                           const char *initial_text, const char *file, int line)
@@ -218,7 +243,7 @@ int cplat_prompt_readline_with_initial_at(cplat_prompt *p, char *buf, const size
     return prompt_readline_core(p, buf, buf_size, prompt_str, initial_text, initial_length, file, line);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_prompt_readline_fmt_at(cplat_prompt *p, char *buf, size_t buf_size, const char *file, int line,
                                  const char *fmt, ...)
@@ -288,7 +313,7 @@ int cplat_prompt_readline_fmt_at(cplat_prompt *p, char *buf, size_t buf_size, co
     return cplat_prompt_readline_at(p, buf, buf_size, p->prompt_fmt_buf, file, line);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_prompt_completion_set(cplat_prompt *prompt, cplat_prompt_completion_fn fn, void *user_data)
 {
@@ -761,14 +786,8 @@ static prompt_history_context *find_or_create_ctx(cplat_prompt *p, const char *f
     return ctx;
 }
 
-/**
- *  @brief          非 TTY または初期化失敗時に 1 行を読み取ります。
- *  @param[in,out]  p           プロンプト操作の状態です。
- *  @param[out]     buf         入力の格納先です。
- *  @param[in]      buf_size    @p buf のサイズです。
- *  @param[in]      prompt_str  表示するプロンプトです。NULL のときは表示しません。
- *  @return         共通の行入力の結果コードです。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int prompt_readline_fallback(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str)
 {
     if (prompt_str != NULL)
@@ -784,20 +803,8 @@ static int prompt_readline_fallback(cplat_prompt *p, char *buf, const size_t buf
     return prompt_platform_read_line(&p->platform, buf, buf_size);
 }
 
-/**
- *  @brief          入力欄の初期値を指定して 1 行を読み取ります。
- *  @param[in,out]  p               プロンプト操作の状態。
- *  @param[out]     buf             入力結果の格納先。
- *  @param[in]      buf_size        @p buf のバイト数。
- *  @param[in]      prompt_str      プロンプト。NULL の場合は表示しません。
- *  @param[in]      initial_text    入力欄の初期値。検証済みであること。NULL は空文字列として扱います。
- *  @param[in]      initial_length  @p initial_text のバイト数 (NUL を除く) です。
- *  @param[in]      file            呼び出し元のファイル名。
- *  @param[in]      line            呼び出し元の行番号。
- *
- *  cplat_prompt_readline_at() と cplat_prompt_readline_with_initial_at() が共有する本体です。\n
- *  TTY でない場合は初期値を使用しません。入力側が行全体を与えるためです。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str,
                                 const char *initial_text, const size_t initial_length, const char *file, int line)
 {

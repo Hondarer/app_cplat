@@ -36,7 +36,7 @@ static_assert(CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE <= (size_t)((uInt)-1), "cplat
 
 static uInt zlib_avail(const size_t remaining);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_compress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size_t src_len)
 {
@@ -137,7 +137,7 @@ int cplat_compress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_decompress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size_t src_len)
 {

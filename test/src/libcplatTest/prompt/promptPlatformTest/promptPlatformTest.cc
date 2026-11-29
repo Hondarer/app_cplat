@@ -11,7 +11,10 @@ int enter_result;
 int leave_results[2];
 int leave_count;
 int enter_count;
+
 } // namespace
+
+/* Doxygen コメントは、宣言に記載 */
 
 extern "C" int prompt_platform_os_get_size(int *cols, int *rows)
 {
@@ -19,11 +22,17 @@ extern "C" int prompt_platform_os_get_size(int *cols, int *rows)
     *rows = size_rows;
     return size_result;
 }
+
+/* Doxygen コメントは、宣言に記載 */
+
 extern "C" int prompt_platform_os_enter_raw(prompt_platform_context *)
 {
     enter_count++;
     return enter_result;
 }
+
+/* Doxygen コメントは、宣言に記載 */
+
 extern "C" int prompt_platform_os_leave_raw(prompt_platform_context *)
 {
     return leave_results[leave_count++];

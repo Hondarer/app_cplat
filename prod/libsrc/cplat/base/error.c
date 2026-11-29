@@ -27,26 +27,78 @@
     #include <cplat/base/windows_sdk.h>
 #endif /* PLATFORM_ */
 
+/**
+ *  @brief          詳細エラーへ各フィールドを格納します。
+ *  @param[out]     error  格納先。NULL 可。
+ *  @param[in]      domain エラー値のドメイン。
+ *  @param[in]      result 共通結果コード。
+ *  @param[in]      code   ドメイン固有のエラー値。
+ */
 static void error_store(cplat_error *error, const cplat_error_domain domain, const int result, const unsigned long code);
+
+/**
+ *  @brief          errno をプラットフォーム共通の要因へ変換します。
+ *  @param[in]      errno_value errno の値。
+ *  @return         対応する要因を返します。
+ */
 static cplat_error_cause error_cause_from_errno(const int errno_value);
+
+/**
+ *  @brief          ソケット操作の errno をプラットフォーム共通の要因へ変換します。
+ *  @param[in]      errno_value errno の値。
+ *  @return         対応する要因を返します。
+ *
+ *  ソケット操作の EAGAIN は非ブロッキング操作の待機を意味するため、共通の
+ *  errno マッピングとは別に @ref CPLAT_CAUSE_WOULD_BLOCK として扱います。\n
+ *  Linux では EWOULDBLOCK が EAGAIN と同値です。\n
+ *  それ以外の errno は error_cause_from_errno() の分類に委譲します。
+ *
+ *  fork() や pthread_create() が返す EAGAIN は資源の上限超過を意味し、待機とは
+ *  異なるため、共通の errno マッピングでは @ref CPLAT_CAUSE_BUSY のままとします。
+ */
 static cplat_error_cause error_cause_from_socket_errno(const int errno_value);
+
+/**
+ *  @brief          getaddrinfo のエラー コードをプラットフォーム共通の要因へ変換します。
+ *  @param[in]      error_code getaddrinfo が返した EAI_* の値。
+ *  @return         対応する要因を返します。
+ *
+ *  EAI_* は errno とも Winsock エラーとも異なる番号体系のため、専用の変換を行います。
+ *  see: https://pubs.opengroup.org/onlinepubs/9699919799/functions/getaddrinfo.html
+ */
 static cplat_error_cause error_cause_from_gai_error(const int error_code);
 #if defined(PLATFORM_WINDOWS)
+
+/**
+ *  @brief          Winsock エラーをプラットフォーム共通の要因へ変換します。
+ *  @param[in]      error_code WSAGetLastError() が返した値。
+ *  @return         対応する要因を返します。
+ *
+ *  Winsock のエラー番号空間は Win32 の GetLastError() と異なるため、
+ *  error_cause_from_windows_error() では分類できません。
+ *  see: https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2
+ */
 static cplat_error_cause error_cause_from_winsock_error(const unsigned long error_code);
+
+/**
+ *  @brief          Win32 エラーをプラットフォーム共通の要因へ変換します。
+ *  @param[in]      error_code Win32 エラー コード。
+ *  @return         対応する要因を返します。
+ */
 static cplat_error_cause error_cause_from_windows_error(const unsigned long error_code);
 #endif
 
 /* TLS 実体はヘッダーへ公開せず、エクスポート関数経由でのみ参照する。 */
 static THREAD_LOCAL cplat_error cplat_error_last;
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_error_clear(cplat_error *error)
 {
     error_store(error, CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0UL);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_error_capture_errno(cplat_error *error, const int errno_value)
 {
@@ -61,7 +113,7 @@ void cplat_error_capture_errno(cplat_error *error, const int errno_value)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_error_capture_current_errno(cplat_error *error)
 {
@@ -71,7 +123,7 @@ void cplat_error_capture_current_errno(cplat_error *error)
 }
 
 #if defined(PLATFORM_WINDOWS)
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_error_capture_windows_error(cplat_error *error, const unsigned long error_code)
 {
@@ -86,7 +138,7 @@ void cplat_error_capture_windows_error(cplat_error *error, const unsigned long e
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_error_capture_current_windows_error(cplat_error *error)
 {
@@ -96,7 +148,7 @@ void cplat_error_capture_current_windows_error(cplat_error *error)
 }
 #endif
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_error_get_last(cplat_error *error_out)
 {
@@ -106,7 +158,7 @@ void cplat_error_get_last(cplat_error *error_out)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_error_set_last(const cplat_error *error)
 {
@@ -120,14 +172,14 @@ void cplat_error_set_last(const cplat_error *error)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_error_clear_last(void)
 {
     error_store(&cplat_error_last, CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0UL);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_error_is_set(const cplat_error *error)
 {
@@ -144,7 +196,7 @@ int cplat_error_is_set(const cplat_error *error)
     return is_set;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_error_domain cplat_error_get_domain(const cplat_error *error)
 {
@@ -163,7 +215,7 @@ cplat_error_domain cplat_error_get_domain(const cplat_error *error)
     return domain;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_error_get_errno(const cplat_error *error)
 {
@@ -178,7 +230,7 @@ int cplat_error_get_errno(const cplat_error *error)
 }
 
 #if defined(PLATFORM_WINDOWS)
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 unsigned long cplat_error_get_windows_error(const cplat_error *error)
 {
@@ -193,7 +245,7 @@ unsigned long cplat_error_get_windows_error(const cplat_error *error)
 }
 #endif
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_error_to_result(const cplat_error *error)
 {
@@ -216,7 +268,7 @@ int cplat_error_to_result(const cplat_error *error)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_error_cause cplat_error_get_cause(const cplat_error *error)
 {
@@ -263,7 +315,7 @@ cplat_error_cause cplat_error_get_cause(const cplat_error *error)
     return cause;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_error_is(const cplat_error *error, const cplat_error_cause cause)
 {
@@ -283,7 +335,7 @@ int cplat_error_is(const cplat_error *error, const cplat_error_cause cause)
     return matches;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_errno(cplat_error *detail_out, const int errno_value)
 {
@@ -312,7 +364,7 @@ int cplat_internal_error_report_errno(cplat_error *detail_out, const int errno_v
     return cplat_internal_error_report_errno_as(detail_out, errno_value, result);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_errno_as(cplat_error *detail_out, const int errno_value, const int result)
 {
@@ -330,7 +382,7 @@ int cplat_internal_error_report_errno_as(cplat_error *detail_out, const int errn
 }
 
 #if defined(PLATFORM_WINDOWS)
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_winsock_error(cplat_error *detail_out, const unsigned long error_code)
 {
@@ -348,7 +400,7 @@ int cplat_internal_error_report_winsock_error(cplat_error *detail_out, const uns
     return cplat_internal_error_report_winsock_error_as(detail_out, error_code, result);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_winsock_error_as(cplat_error *detail_out, const unsigned long error_code,
                                                  const int result)
@@ -367,7 +419,7 @@ int cplat_internal_error_report_winsock_error_as(cplat_error *detail_out, const 
 }
 #endif /* PLATFORM_WINDOWS */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_socket_errno(cplat_error *detail_out, const int errno_value)
 {
@@ -392,7 +444,7 @@ int cplat_internal_error_report_socket_errno(cplat_error *detail_out, const int 
     return cplat_internal_error_report_socket_errno_as(detail_out, errno_value, result);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_socket_errno_as(cplat_error *detail_out, const int errno_value, const int result)
 {
@@ -409,7 +461,7 @@ int cplat_internal_error_report_socket_errno_as(cplat_error *detail_out, const i
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_gai_error(cplat_error *detail_out, const int error_code)
 {
@@ -450,7 +502,7 @@ int cplat_internal_error_report_gai_error(cplat_error *detail_out, const int err
 }
 
 #if defined(PLATFORM_WINDOWS)
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_windows_error(cplat_error *detail_out, const unsigned long error_code)
 {
@@ -468,7 +520,7 @@ int cplat_internal_error_report_windows_error(cplat_error *detail_out, const uns
     return cplat_internal_error_report_windows_error_as(detail_out, error_code, result);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_windows_error_as(cplat_error *detail_out, const unsigned long error_code,
                                                  const int result)
@@ -487,7 +539,7 @@ int cplat_internal_error_report_windows_error_as(cplat_error *detail_out, const 
 }
 #endif
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_error_report_success(cplat_error *detail_out)
 {
@@ -497,13 +549,8 @@ int cplat_internal_error_report_success(cplat_error *detail_out)
     return CPLAT_OK;
 }
 
-/**
- *  @brief          詳細エラーへ各フィールドを格納します。
- *  @param[out]     error  格納先。NULL 可。
- *  @param[in]      domain エラー値のドメイン。
- *  @param[in]      result 共通結果コード。
- *  @param[in]      code   ドメイン固有のエラー値。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void error_store(cplat_error *error, const cplat_error_domain domain, const int result, const unsigned long code)
 {
     if (error != NULL)
@@ -514,11 +561,8 @@ static void error_store(cplat_error *error, const cplat_error_domain domain, con
     }
 }
 
-/**
- *  @brief          errno をプラットフォーム共通の要因へ変換します。
- *  @param[in]      errno_value errno の値。
- *  @return         対応する要因を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_error_cause error_cause_from_errno(const int errno_value)
 {
     cplat_error_cause cause;
@@ -693,19 +737,8 @@ static cplat_error_cause error_cause_from_errno(const int errno_value)
     return cause;
 }
 
-/**
- *  @brief          ソケット操作の errno をプラットフォーム共通の要因へ変換します。
- *  @param[in]      errno_value errno の値。
- *  @return         対応する要因を返します。
- *
- *  ソケット操作の EAGAIN は非ブロッキング操作の待機を意味するため、共通の
- *  errno マッピングとは別に @ref CPLAT_CAUSE_WOULD_BLOCK として扱います。\n
- *  Linux では EWOULDBLOCK が EAGAIN と同値です。\n
- *  それ以外の errno は error_cause_from_errno() の分類に委譲します。
- *
- *  fork() や pthread_create() が返す EAGAIN は資源の上限超過を意味し、待機とは
- *  異なるため、共通の errno マッピングでは @ref CPLAT_CAUSE_BUSY のままとします。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_error_cause error_cause_from_socket_errno(const int errno_value)
 {
     cplat_error_cause cause;
@@ -728,14 +761,8 @@ static cplat_error_cause error_cause_from_socket_errno(const int errno_value)
     return cause;
 }
 
-/**
- *  @brief          getaddrinfo のエラー コードをプラットフォーム共通の要因へ変換します。
- *  @param[in]      error_code getaddrinfo が返した EAI_* の値。
- *  @return         対応する要因を返します。
- *
- *  EAI_* は errno とも Winsock エラーとも異なる番号体系のため、専用の変換を行います。
- *  see: https://pubs.opengroup.org/onlinepubs/9699919799/functions/getaddrinfo.html
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_error_cause error_cause_from_gai_error(const int error_code)
 {
     cplat_error_cause cause;
@@ -797,15 +824,8 @@ static cplat_error_cause error_cause_from_gai_error(const int error_code)
 }
 
 #if defined(PLATFORM_WINDOWS)
-/**
- *  @brief          Winsock エラーをプラットフォーム共通の要因へ変換します。
- *  @param[in]      error_code WSAGetLastError() が返した値。
- *  @return         対応する要因を返します。
- *
- *  Winsock のエラー番号空間は Win32 の GetLastError() と異なるため、
- *  error_cause_from_windows_error() では分類できません。
- *  see: https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_error_cause error_cause_from_winsock_error(const unsigned long error_code)
 {
     cplat_error_cause cause;
@@ -889,11 +909,8 @@ static cplat_error_cause error_cause_from_winsock_error(const unsigned long erro
     return cause;
 }
 
-/**
- *  @brief          Win32 エラーをプラットフォーム共通の要因へ変換します。
- *  @param[in]      error_code Win32 エラー コード。
- *  @return         対応する要因を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static cplat_error_cause error_cause_from_windows_error(const unsigned long error_code)
 {
     cplat_error_cause cause;

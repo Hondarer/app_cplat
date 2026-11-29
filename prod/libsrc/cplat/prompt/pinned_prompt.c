@@ -189,15 +189,41 @@ static void pinned_prompt_insert_byte(cplat_pinned_prompt *screen, int ch);
 static void pinned_prompt_backspace(cplat_pinned_prompt *screen);
 static void pinned_prompt_delete(cplat_pinned_prompt *screen);
 static int pinned_prompt_format_prompt(cplat_pinned_prompt *screen, const char *fmt, va_list ap);
+
+/**
+ *  @brief          非 TTY または raw 移行失敗時に共通の行入力で 1 行を読み取ります。
+ *  @param[in,out]  screen      固定プロンプト ハンドルです。
+ *  @param[out]     buf         入力の格納先です。
+ *  @param[in]      buf_size    @p buf のサイズです。
+ *  @param[in]      prompt_str  表示するプロンプトです。NULL のときは表示しません。
+ *  @return         共通の行入力の結果コードです。
+ */
 static int pinned_prompt_readline_fallback(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
                                            const char *prompt_str);
 static void pinned_prompt_complete(cplat_pinned_prompt *screen);
+
+/**
+ *  @brief          入力欄の初期値を指定して 1 行のコマンド入力を受け取ります。
+ *  @param[in,out]  screen          固定プロンプト画面の状態。
+ *  @param[out]     buf             入力結果の格納先。
+ *  @param[in]      buf_size        @p buf のバイト数。
+ *  @param[in]      prompt_str      プロンプト。NULL の場合は表示しません。
+ *  @param[in]      initial_text    入力欄の初期値。検証済みであること。NULL は空文字列として扱います。
+ *  @param[in]      initial_length  @p initial_text のバイト数 (NUL を除く) です。
+ *  @param[in]      file            呼び出し元のファイル名。
+ *  @param[in]      line            呼び出し元の行番号。
+ *  @return         共通結果コードを返します。
+ *
+ *  cplat_pinned_prompt_readline_at() と cplat_pinned_prompt_readline_with_initial_at() が共有する本体です。\n
+ *  TTY でない場合は初期値を使用しません。入力側が行全体を与えるためです。\n
+ *  履歴をさかのぼる最初の操作で編集中の行を退避するため、初期値 (編集途中ならその内容) へ ↓ で戻れます。
+ */
 static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
                                        const char *prompt_str, const char *initial_text, const size_t initial_length,
                                        const char *file, int line);
 static int pinned_prompt_set_status_content(char **buf, size_t *cap, const char *content);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_pinned_prompt *cplat_pinned_prompt_create(const cplat_pinned_prompt_options *options)
 {
@@ -276,7 +302,7 @@ cplat_pinned_prompt *cplat_pinned_prompt_create(const cplat_pinned_prompt_option
     return screen;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_pinned_prompt_dispose(cplat_pinned_prompt *screen)
 {
@@ -335,7 +361,7 @@ void cplat_pinned_prompt_dispose(cplat_pinned_prompt *screen)
     cplat_free(screen);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_readline_at(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
                                     const char *prompt_str, const char *file, int line)
@@ -348,7 +374,7 @@ int cplat_pinned_prompt_readline_at(cplat_pinned_prompt *screen, char *buf, cons
     return pinned_prompt_readline_core(screen, buf, buf_size, prompt_str, NULL, 0U, file, line);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
                                                  const char *prompt_str, const char *initial_text, const char *file,
@@ -374,7 +400,7 @@ int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, ch
     return pinned_prompt_readline_core(screen, buf, buf_size, prompt_str, initial_text, initial_length, file, line);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, char *buf, size_t buf_size, const char *file,
                                         int line, const char *fmt, ...)
@@ -399,7 +425,7 @@ int cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, char *buf, 
     return cplat_pinned_prompt_readline_at(screen, buf, buf_size, screen->fmt_buf, file, line);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_write(cplat_pinned_prompt *screen, cplat_pinned_prompt_channel channel, const void *data,
                               size_t size, size_t *written_out)
@@ -482,7 +508,7 @@ int cplat_pinned_prompt_write(cplat_pinned_prompt *screen, cplat_pinned_prompt_c
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_printf(cplat_pinned_prompt *screen, cplat_pinned_prompt_channel channel, const char *fmt, ...)
 {
@@ -551,7 +577,7 @@ int cplat_pinned_prompt_printf(cplat_pinned_prompt *screen, cplat_pinned_prompt_
     return (int)written;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_status_enable(cplat_pinned_prompt *screen, cplat_pinned_prompt_status_position position,
                                       int enable)
@@ -598,7 +624,7 @@ int cplat_pinned_prompt_status_enable(cplat_pinned_prompt *screen, cplat_pinned_
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_status_set(cplat_pinned_prompt *screen, cplat_pinned_prompt_status_position position,
                                    cplat_pinned_prompt_status_align align, const char *content)
@@ -663,7 +689,7 @@ int cplat_pinned_prompt_status_set(cplat_pinned_prompt *screen, cplat_pinned_pro
     return ret;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_completion_set(cplat_pinned_prompt *screen, cplat_prompt_completion_fn fn, void *user_data)
 {
@@ -683,7 +709,7 @@ int cplat_pinned_prompt_completion_set(cplat_pinned_prompt *screen, cplat_prompt
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_stop_input(cplat_pinned_prompt *screen)
 {
@@ -1641,14 +1667,8 @@ static int pinned_prompt_format_prompt(cplat_pinned_prompt *screen, const char *
     }
 }
 
-/**
- *  @brief          非 TTY または raw 移行失敗時に共通の行入力で 1 行を読み取ります。
- *  @param[in,out]  screen      固定プロンプト ハンドルです。
- *  @param[out]     buf         入力の格納先です。
- *  @param[in]      buf_size    @p buf のサイズです。
- *  @param[in]      prompt_str  表示するプロンプトです。NULL のときは表示しません。
- *  @return         共通の行入力の結果コードです。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int pinned_prompt_readline_fallback(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
                                            const char *prompt_str)
 {
@@ -1677,21 +1697,8 @@ static void pinned_prompt_complete(cplat_pinned_prompt *screen)
                                         screen->edit_buf, screen->edit_len, screen->cursor, screen->input_max_bytes);
 }
 
-/**
- *  @brief          入力欄の初期値を指定して 1 行のコマンド入力を受け取ります。
- *  @param[in,out]  screen          固定プロンプト画面の状態。
- *  @param[out]     buf             入力結果の格納先。
- *  @param[in]      buf_size        @p buf のバイト数。
- *  @param[in]      prompt_str      プロンプト。NULL の場合は表示しません。
- *  @param[in]      initial_text    入力欄の初期値。検証済みであること。NULL は空文字列として扱います。
- *  @param[in]      initial_length  @p initial_text のバイト数 (NUL を除く) です。
- *  @param[in]      file            呼び出し元のファイル名。
- *  @param[in]      line            呼び出し元の行番号。
- *
- *  cplat_pinned_prompt_readline_at() と cplat_pinned_prompt_readline_with_initial_at() が共有する本体です。\n
- *  TTY でない場合は初期値を使用しません。入力側が行全体を与えるためです。\n
- *  履歴をさかのぼる最初の操作で編集中の行を退避するため、初期値 (編集途中ならその内容) へ ↓ で戻れます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
                                        const char *prompt_str, const char *initial_text, const size_t initial_length,
                                        const char *file, int line)

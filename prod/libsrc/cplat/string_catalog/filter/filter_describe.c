@@ -228,31 +228,100 @@ typedef struct describe_context
 
 static void append(describe_writer *writer, const char *text, const size_t length);
 static void append_text(describe_writer *writer, const char *text);
+
+/**
+ *  @brief          カタログの説明文を、文末の句点を除いて書き出します。
+ *  @param[in,out]  writer  自然文の書き出し先。
+ *  @param[in]      text    書き出す説明文。
+ *
+ *  `brief` と引数の説明は 1 文として句点で終わるため、文の途中へ埋め込むときは句点を除きます。
+ */
 static void append_sentence(describe_writer *writer, const char *text);
 static void append_before(describe_context *context, const char *before);
 static void append_constant(describe_context *context, const string_catalog_filter_constant *constant);
+
+/**
+ *  @brief          整数として扱える定数から文字列キーを求めます。
+ *  @param[in]      context   自然文を組み立てる間の状態。
+ *  @param[in]      constant  対象の定数。
+ *  @param[out]     key_out   求められた文字列キー。求められない場合は書き込みません。
+ *  @return         求められた場合は true。
+ */
 static bool key_of_constant(const describe_context *context, const string_catalog_filter_constant *constant,
                             int *key_out);
 static void append_entry(describe_context *context, const string_catalog_filter_constant *constant);
+
+/**
+ *  @brief          引数の定義を探します。
+ *  @param[in]      entry  対象の文字列カタログ項目。
+ *  @param[in]      name   引数名。NULL の場合は @p index で探します。
+ *  @param[in]      index  引数のインデックス。@p name が NULL の場合に使用します。
+ *  @return         見つかった引数の定義。見つからない場合は NULL。
+ */
 static const cplat_string_catalog_argument *find_argument(const cplat_string_catalog_entry *entry, const char *name,
                                                           const int index);
+
+/**
+ *  @brief          引数を主語として書き出します。
+ *  @param[in,out]  context      自然文を組み立てる間の状態。
+ *  @param[in]      instruction  対象の判定要素。
+ *
+ *  行が 1 つの項目に限定されている場合は、その項目の引数の名前と説明を使います (設計資料の規則)。\n
+ *  複数の項目が対象の場合でも、引数を持つすべての項目で名前と説明が一致すれば、それを使います (設計資料からの拡張)。\n
+ *  一致しない場合は、名前だけ、またはインデックスだけを書き出します。
+ */
 static void append_argument(describe_context *context, const string_catalog_filter_instruction *instruction);
 static uint32_t append_subject(describe_context *context, const string_catalog_filter_instruction *instruction);
 static void append_constants(describe_context *context, const string_catalog_filter_instruction *instruction,
                              uint32_t offset, const bool is_entry);
+
+/**
+ *  @brief          文字列キーの一致、不一致、列挙を、項目の brief と ID で表します。
+ *  @param[in,out]  context      自然文を組み立てる間の状態。
+ *  @param[in]      instruction  対象の判定要素。
+ *  @return         項目の表現で書き出した場合は true。大小の比較などは false を返し、一般の文型に任せます。
+ */
 static bool append_key_predicate(describe_context *context, const string_catalog_filter_instruction *instruction);
 static double real_of_constant(const describe_context *context, const string_catalog_filter_constant *constant);
 static bool is_category_matched(const describe_context *context, const string_catalog_filter_instruction *instruction,
                                 const double value);
+
+/**
+ *  @brief          分類値の比較を、条件を満たす分類値の名前の列挙で表します。
+ *  @param[in,out]  context      自然文を組み立てる間の状態。
+ *  @param[in]      instruction  対象の判定要素。
+ *
+ *  大小の比較を名前の大小に言い換えると、分類値の並びの意味 (例: 重大度の向き) を読み手が補う必要があるためです。\n
+ *  例: 名前が CRITICAL から NONE の順のとき、category <= 2 は「レベルが CRITICAL、ERROR、WARNING のいずれか」。\n
+ *  満たさない名前のほうが少ない場合は補集合で表します。例: category != 4 は「レベルが VERBOSE 以外」。
+ */
 static void append_category_predicate(describe_context *context, const string_catalog_filter_instruction *instruction);
 static void append_predicate(describe_context *context, const string_catalog_filter_instruction *instruction);
 static int precedence_of(const uint8_t opcode);
+
+/**
+ *  @brief          演算子の木を自然文で書き出します。
+ *  @param[in,out]  context            自然文を組み立てる間の状態。
+ *  @param[in]      node               書き出す命令のインデックス。
+ *  @param[in]      parent_precedence  親の演算子の優先順位。
+ *
+ *  論理積と論理和は結合法則が成り立つため、同じ演算子の連なりには括弧を付けません。\n
+ *  否定は対象を括弧で囲む文型のため、対象の優先順位によらず括弧を重ねません。
+ */
 static void append_node(describe_context *context, const uint16_t node, const int parent_precedence);
+
+/**
+ *  @brief          型区分が混在する引数名を、説明文の末尾に注記します。
+ *  @param[in,out]  context  自然文を組み立てる間の状態。
+ *
+ *  比較に使う引数名を条件式に現れる順にたどり、同じ名前は 1 回だけ注記します。\n
+ *  `has` は引数の有無だけを調べるため対象にしません。
+ */
 static void append_mixed_notes(describe_context *context);
 
 /* ===== 型区分の混在 ===== */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 bool string_catalog_filter_find_mixed_argument(const cplat_string_catalog *catalog, const char *name,
                                                string_catalog_filter_mixed_argument *mixed_out)
@@ -306,7 +375,7 @@ bool string_catalog_filter_find_mixed_argument(const cplat_string_catalog *catal
     return false;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int string_catalog_filter_describe_record(const string_catalog_filter_describe_source *source, char *dest,
                                           const size_t dest_size)
@@ -380,11 +449,8 @@ static void append_text(describe_writer *writer, const char *text)
     append(writer, text, strlen(text));
 }
 
-/**
- *  @brief          カタログの説明文を、文末の句点を除いて書き出します。
- *
- *  `brief` と引数の説明は 1 文として句点で終わるため、文の途中へ埋め込むときは句点を除きます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_sentence(describe_writer *writer, const char *text)
 {
     static const char japanese_period[] = "\xE3\x80\x82"; /* 「。」の UTF-8 表現 */
@@ -439,10 +505,8 @@ static void append_constant(describe_context *context, const string_catalog_filt
     append_text(&context->writer, text);
 }
 
-/**
- *  @brief          整数として扱える定数から文字列キーを求めます。
- *  @return         求められた場合は true。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool key_of_constant(const describe_context *context, const string_catalog_filter_constant *constant,
                             int *key_out)
 {
@@ -501,12 +565,8 @@ static void append_entry(describe_context *context, const string_catalog_filter_
     }
 }
 
-/**
- *  @brief          引数の定義を探します。
- *  @param[in]      entry  対象の文字列カタログ項目。
- *  @param[in]      name   引数名。NULL の場合は @p index で探します。
- *  @param[in]      index  引数のインデックス。@p name が NULL の場合に使用します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const cplat_string_catalog_argument *find_argument(const cplat_string_catalog_entry *entry, const char *name,
                                                           const int index)
 {
@@ -533,13 +593,8 @@ static const cplat_string_catalog_argument *find_argument(const cplat_string_cat
     return NULL;
 }
 
-/**
- *  @brief          引数を主語として書き出します。
- *
- *  行が 1 つの項目に限定されている場合は、その項目の引数の名前と説明を使います (設計資料の規則)。\n
- *  複数の項目が対象の場合でも、引数を持つすべての項目で名前と説明が一致すれば、それを使います (設計資料からの拡張)。\n
- *  一致しない場合は、名前だけ、またはインデックスだけを書き出します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_argument(describe_context *context, const string_catalog_filter_instruction *instruction)
 {
     const string_catalog_filter_describe_source *source = context->source;
@@ -688,10 +743,8 @@ static void append_constants(describe_context *context, const string_catalog_fil
     }
 }
 
-/**
- *  @brief          文字列キーの一致、不一致、列挙を、項目の brief と ID で表します。
- *  @return         項目の表現で書き出した場合は true。大小の比較などは false を返し、一般の文型に任せます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool append_key_predicate(describe_context *context, const string_catalog_filter_instruction *instruction)
 {
     const language_phrases *phrases = context->phrases;
@@ -790,13 +843,8 @@ static bool is_category_matched(const describe_context *context, const string_ca
     return false;
 }
 
-/**
- *  @brief          分類値の比較を、条件を満たす分類値の名前の列挙で表します。
- *
- *  大小の比較を名前の大小に言い換えると、分類値の並びの意味 (例: 重大度の向き) を読み手が補う必要があるためです。\n
- *  例: 名前が CRITICAL から NONE の順のとき、category <= 2 は「レベルが CRITICAL、ERROR、WARNING のいずれか」。\n
- *  満たさない名前のほうが少ない場合は補集合で表します。例: category != 4 は「レベルが VERBOSE 以外」。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_category_predicate(describe_context *context, const string_catalog_filter_instruction *instruction)
 {
     const cplat_string_catalog_filter_category_names *names = context->source->category_names;
@@ -965,12 +1013,8 @@ static int precedence_of(const uint8_t opcode)
     }
 }
 
-/**
- *  @brief          演算子の木を自然文で書き出します。
- *
- *  論理積と論理和は結合法則が成り立つため、同じ演算子の連なりには括弧を付けません。\n
- *  否定は対象を括弧で囲む文型のため、対象の優先順位によらず括弧を重ねません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_node(describe_context *context, const uint16_t node, const int parent_precedence)
 {
     const language_phrases *phrases = context->phrases;
@@ -1024,12 +1068,8 @@ static void append_node(describe_context *context, const uint16_t node, const in
     }
 }
 
-/**
- *  @brief          型区分が混在する引数名を、説明文の末尾に注記します。
- *
- *  比較に使う引数名を条件式に現れる順にたどり、同じ名前は 1 回だけ注記します。\n
- *  `has` は引数の有無だけを調べるため対象にしません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_mixed_notes(describe_context *context)
 {
     const char *noted[CPLAT_STRING_CATALOG_FILTER_ARGUMENT_REFERENCE_MAX];

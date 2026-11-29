@@ -12,6 +12,8 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/sync/sync_descriptor.h>
 
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_internal_interprocess_sync_descriptor_export(const char *identity, const uint8_t kind, const uint8_t backend,
                                                        void *descriptor, size_t *descriptor_size)
 {
@@ -43,6 +45,8 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity, con
     *descriptor_size = required;
     return CPLAT_OK;
 }
+
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, const size_t descriptor_size,
                                                        const uint8_t kind, const uint8_t backend, char **identity_out)

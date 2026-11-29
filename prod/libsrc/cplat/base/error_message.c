@@ -35,7 +35,7 @@ static int errno_message_from_gnu(const char *message, char *buf, const size_t b
 static int errno_message_from_xsi(const int xsi_result, char *buf, const size_t buf_size);
 #endif /* PLATFORM_LINUX */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 const char *cplat_result_to_string(const int result)
 {
@@ -147,7 +147,7 @@ const char *cplat_result_to_string(const int result)
     return text;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_error_message(char *buf, const size_t buf_size, const cplat_error *error)
 {
@@ -218,7 +218,7 @@ int cplat_error_message(char *buf, const size_t buf_size, const cplat_error *err
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_errno_message(char *buf, const size_t buf_size, const int errno_value)
 {
@@ -264,7 +264,7 @@ int cplat_internal_errno_message(char *buf, const size_t buf_size, const int err
 
 #if defined(PLATFORM_WINDOWS)
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_win32_error_message(char *buf, const size_t buf_size, const unsigned long error_code)
 {

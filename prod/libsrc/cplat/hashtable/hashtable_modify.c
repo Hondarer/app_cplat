@@ -21,15 +21,60 @@
 #include <string.h>
 
 static int input_points_into_table(const cplat_hashtable *ht, const void *input);
+
+/**
+ *  @brief          start_idx 以降の最小空きスロットを 1 相対で返します。
+ *  @param[in]      ht         対象。NULL を渡してはなりません。
+ *  @param[in]      start_idx  走査開始の 0 相対インデックス。
+ *  @return         1 相対のレコード番号です。無ければ 0 です。
+ */
 static uint64_t scan_next_empty(cplat_hashtable *ht, size_t start_idx);
+
+/**
+ *  @brief          スロットへ現在の実時刻を刻みます。
+ *  @param[in]      ht   対象。NULL を渡してはなりません。
+ *  @param[in]      rec  0 相対のスロット インデックス。
+ *  @param[in]      now  更新前に取得した実時刻。
+ */
 static void stamp_record(cplat_hashtable *ht, size_t rec, const cplat_timespec *now);
+
+/**
+ *  @brief          レコードをバケット チェーンから切り離します。
+ *
+ *  レコードの状態・キー・値は変更しません。
+ *
+ *  @param[in,out]  ht          対象のハンドルです。
+ *  @param[in]      rec         切り離すレコードの 0 起点の番号です。
+ */
 static void hashtable_unlink_record(cplat_hashtable *ht, size_t rec);
+
+/**
+ *  @brief          追加した / 更新したの別を、必要なら呼び出し側へ書きます。
+ *  @param[out]     inserted_out  格納先。NULL を渡せます。
+ *  @param[in]      inserted      新規追加なら 1、既存更新なら 0。
+ */
 static void store_inserted(int *inserted_out, int inserted);
 static size_t storage_min_for_transaction(uint64_t used, size_t input_size);
+
+/**
+ *  @brief          スロットを空へ戻し、キーと値と変更時刻を消します。
+ *  @param[in]      ht   対象。NULL を渡してはなりません。
+ *  @param[in]      rec  0 相対のスロット インデックス。
+ *
+ *  チェーンからの切り離しはしません。呼び出し側が外します。\n
+ *  SCOPE_RECORD のときは変更時刻も 0 埋めします。
+ */
 static void hashtable_expire_record(cplat_hashtable *ht, size_t rec);
+
+/**
+ *  @brief          空きになったスロットを全バケットのチェーンから外します。
+ *  @param[in]      ht  対象。NULL を渡してはなりません。
+ *
+ *  expire はチェーンを触らないため、加齢や一括回収のあとで呼びます。
+ */
 static void hashtable_unlink_empty_chains(cplat_hashtable *ht);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void hashtable_stamp_table(cplat_hashtable *ht, const cplat_timespec *now)
 {
@@ -37,7 +82,7 @@ void hashtable_stamp_table(cplat_hashtable *ht, const cplat_timespec *now)
     ht->hdr->table_generation++;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 uint64_t hashtable_find_best_deleted_record(const cplat_hashtable *ht, const unsigned char *keep)
 {
@@ -103,7 +148,7 @@ uint64_t hashtable_find_best_deleted_record(const cplat_hashtable *ht, const uns
     return (uint64_t)(best_rec + 1);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
                   cplat_hashtable_add_deleted_policy deleted_policy, int allow_update, int *inserted_out,
@@ -321,7 +366,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_add(cplat_hashtable *ht, const void *key, const void *value,
                         cplat_hashtable_add_deleted_policy deleted_policy)
@@ -329,7 +374,7 @@ int cplat_hashtable_add(cplat_hashtable *ht, const void *key, const void *value,
     return hashtable_put_with_growth(ht, key, hashtable_default_key_length(ht), value, deleted_policy, 0, NULL);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_add_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
                                         cplat_hashtable_add_deleted_policy deleted_policy)
@@ -342,7 +387,7 @@ int cplat_hashtable_add_with_key_length(cplat_hashtable *ht, const void *key, si
     return hashtable_put_with_growth(ht, key, key_length, value, deleted_policy, 0, NULL);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_upsert(cplat_hashtable *ht, const void *key, const void *value, int *inserted_out)
 {
@@ -350,7 +395,7 @@ int cplat_hashtable_upsert(cplat_hashtable *ht, const void *key, const void *val
                                      CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE, 1, inserted_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_upsert_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
                                            int *inserted_out)
@@ -364,7 +409,7 @@ int cplat_hashtable_upsert_with_key_length(cplat_hashtable *ht, const void *key,
                                      inserted_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, int status, const void *value,
                                   const cplat_timespec *timestamp, uint64_t generation)
@@ -373,7 +418,7 @@ int cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const vo
                                    generation);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t record, const void *key,
                                                   size_t key_length, int status, const void *value,
@@ -387,7 +432,7 @@ int cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t 
     return hashtable_insert_direct(ht, record, key, key_length, status, value, timestamp, generation);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, size_t key_length, int status,
                             const void *value, const cplat_timespec *timestamp, uint64_t generation)
@@ -517,7 +562,7 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
                      struct hashtable_growth_request *growth_out)
@@ -598,14 +643,14 @@ int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_length, co
     return CPLAT_ERR_NOT_FOUND;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_update(cplat_hashtable *ht, const void *key, const void *value)
 {
     return hashtable_update_with_growth(ht, key, hashtable_default_key_length(ht), value);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_update_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length, const void *value)
 {
@@ -617,7 +662,7 @@ int cplat_hashtable_update_with_key_length(cplat_hashtable *ht, const void *key,
     return hashtable_update_with_growth(ht, key, key_length, value);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value,
                          struct hashtable_growth_request *growth_out)
@@ -682,21 +727,21 @@ int hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value)
 {
     return hashtable_update_rec_with_growth(ht, record, value);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_delete(cplat_hashtable *ht, const void *key)
 {
     return hashtable_delete(ht, key, hashtable_default_key_length(ht));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_delete_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length)
 {
@@ -708,7 +753,7 @@ int cplat_hashtable_delete_with_key_length(cplat_hashtable *ht, const void *key,
     return hashtable_delete(ht, key, key_length);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_length)
 {
@@ -777,7 +822,7 @@ int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_length)
     return CPLAT_ERR_NOT_FOUND;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_delete_rec(cplat_hashtable *ht, uint64_t record)
 {
@@ -802,7 +847,7 @@ int cplat_hashtable_delete_rec(cplat_hashtable *ht, uint64_t record)
     return hashtable_delete(ht, hashtable_entry_key(ht, rec), hashtable_stored_key_length(ht, rec));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_push_deleted(cplat_hashtable *ht)
 {
@@ -845,7 +890,7 @@ int cplat_hashtable_push_deleted(cplat_hashtable *ht)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_purge_deleted(cplat_hashtable *ht)
 {
@@ -897,12 +942,8 @@ static int input_points_into_table(const cplat_hashtable *ht, const void *input)
     return ((p >= mgmt) && (p - mgmt < mgmt_size)) || ((p >= data) && (p - data < data_size));
 }
 
-/**
- *  @brief          start_idx 以降の最小空きスロットを 1 相対で返します。
- *  @param[in]      ht         対象。NULL を渡してはなりません。
- *  @param[in]      start_idx  走査開始の 0 相対インデックス。
- *  @return         1 相対のレコード番号です。無ければ 0 です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static uint64_t scan_next_empty(cplat_hashtable *ht, size_t start_idx)
 {
     size_t i;
@@ -918,12 +959,8 @@ static uint64_t scan_next_empty(cplat_hashtable *ht, size_t start_idx)
     return 0;
 }
 
-/**
- *  @brief          スロットへ現在の実時刻を刻みます。
- *  @param[in]      ht   対象。NULL を渡してはなりません。
- *  @param[in]      rec  0 相対のスロット インデックス。
- *  @param[in]      now  更新前に取得した実時刻。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void stamp_record(cplat_hashtable *ht, size_t rec, const cplat_timespec *now)
 {
 
@@ -939,14 +976,8 @@ static void stamp_record(cplat_hashtable *ht, size_t rec, const cplat_timespec *
     ht->hdr->table_timestamp = *now;
 }
 
-/**
- *  @brief          レコードをバケット チェーンから切り離します。
- *
- *  レコードの状態・キー・値は変更しません。
- *
- *  @param[in,out]  ht          対象のハンドルです。
- *  @param[in]      rec         切り離すレコードの 0 起点の番号です。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void hashtable_unlink_record(cplat_hashtable *ht, size_t rec)
 {
     size_t idx = hashtable_hash_key(ht, hashtable_entry_key(ht, rec), hashtable_stored_key_length(ht, rec));
@@ -966,11 +997,8 @@ static void hashtable_unlink_record(cplat_hashtable *ht, size_t rec)
     }
 }
 
-/**
- *  @brief          追加した / 更新したの別を、必要なら呼び出し側へ書きます。
- *  @param[out]     inserted_out  格納先。NULL を渡せます。
- *  @param[in]      inserted      新規追加なら 1、既存更新なら 0。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void store_inserted(int *inserted_out, int inserted)
 {
     if (inserted_out != NULL)
@@ -995,14 +1023,8 @@ static size_t storage_min_for_transaction(uint64_t used, size_t input_size)
     return minimum;
 }
 
-/**
- *  @brief          スロットを空へ戻し、キーと値と変更時刻を消します。
- *  @param[in]      ht   対象。NULL を渡してはなりません。
- *  @param[in]      rec  0 相対のスロット インデックス。
- *
- *  チェーンからの切り離しはしません。呼び出し側が外します。\n
- *  SCOPE_RECORD のときは変更時刻も 0 埋めします。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void hashtable_expire_record(cplat_hashtable *ht, size_t rec)
 {
     *hashtable_entry_status(ht, rec) = REC_EMPTY;
@@ -1016,12 +1038,8 @@ static void hashtable_expire_record(cplat_hashtable *ht, size_t rec)
     }
 }
 
-/**
- *  @brief          空きになったスロットを全バケットのチェーンから外します。
- *  @param[in]      ht  対象。NULL を渡してはなりません。
- *
- *  expire はチェーンを触らないため、加齢や一括回収のあとで呼びます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void hashtable_unlink_empty_chains(cplat_hashtable *ht)
 {
     uint64_t *bucket_head = hashtable_bucket_head(ht);

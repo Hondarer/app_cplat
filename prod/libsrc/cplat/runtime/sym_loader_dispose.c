@@ -22,7 +22,7 @@ static void free_reject_items(cplat_sym_loader_reject_item *list, size_t count);
 static void free_usable_items(cplat_sym_loader_usable *list, size_t count);
 static void free_entry_impl(cplat_sym_loader_entry_impl *impl);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_length)
 {

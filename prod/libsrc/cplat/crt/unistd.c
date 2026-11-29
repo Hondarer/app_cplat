@@ -25,7 +25,7 @@
     #include <cplat/base/windows_sdk.h>
 #endif /* PLATFORM_WINDOWS */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_isatty(const cplat_stream stream)
 {
@@ -96,7 +96,7 @@ int cplat_isatty(const cplat_stream stream)
 #endif /* PLATFORM_ */
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int64_t cplat_lseek(const int fd, const int64_t offset, const int whence, cplat_error *detail_out)
 {
@@ -138,7 +138,7 @@ int64_t cplat_lseek(const int fd, const int64_t offset, const int whence, cplat_
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_close(const int fd, cplat_error *detail_out)
 {
@@ -174,7 +174,7 @@ int cplat_close(const int fd, cplat_error *detail_out)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_dup(const int fd, cplat_error *detail_out)
 {
@@ -205,7 +205,7 @@ int cplat_dup(const int fd, cplat_error *detail_out)
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_dup2(const int oldfd, const int newfd, cplat_error *detail_out)
 {
@@ -237,7 +237,7 @@ int cplat_dup2(const int oldfd, const int newfd, cplat_error *detail_out)
     return 0;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int64_t cplat_read(const int fd, void *buf, const size_t count, cplat_error *detail_out)
 {
@@ -286,7 +286,7 @@ int64_t cplat_read(const int fd, void *buf, const size_t count, cplat_error *det
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int64_t cplat_write(const int fd, const void *buf, const size_t count, cplat_error *detail_out)
 {
@@ -335,7 +335,7 @@ int64_t cplat_write(const int fd, const void *buf, const size_t count, cplat_err
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_access(const char *path, const int mode, cplat_error *detail_out)
 {

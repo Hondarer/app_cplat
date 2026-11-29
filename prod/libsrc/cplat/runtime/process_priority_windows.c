@@ -34,7 +34,7 @@ static int from_os_class(DWORD os_class, cplat_process_priority_windows_class *p
 static int to_os_thread_priority(cplat_process_priority_windows_thread_priority thread_priority, int *os_priority);
 static int from_os_thread_priority(int os_priority, cplat_process_priority_windows_thread_priority *thread_priority);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_set_class(uint32_t process_id, cplat_process_priority_windows_class priority_class,
                                              cplat_error *detail_out)
@@ -109,7 +109,7 @@ int cplat_process_priority_windows_set_class(uint32_t process_id, cplat_process_
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_get_class(uint32_t process_id,
                                              cplat_process_priority_windows_class *priority_class_out,
@@ -151,7 +151,7 @@ int cplat_process_priority_windows_get_class(uint32_t process_id,
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_begin_background_mode(cplat_error *detail_out)
 {
@@ -177,7 +177,7 @@ int cplat_process_priority_windows_begin_background_mode(cplat_error *detail_out
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_end_background_mode(cplat_error *detail_out)
 {
@@ -202,7 +202,7 @@ int cplat_process_priority_windows_end_background_mode(cplat_error *detail_out)
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_set_memory_priority(uint32_t process_id,
                                                        cplat_process_priority_windows_memory_priority memory_priority,
@@ -239,7 +239,7 @@ int cplat_process_priority_windows_set_memory_priority(uint32_t process_id,
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_get_memory_priority(
     uint32_t process_id, cplat_process_priority_windows_memory_priority *memory_priority_out, cplat_error *detail_out)
@@ -279,7 +279,7 @@ int cplat_process_priority_windows_get_memory_priority(
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_set_power_throttling(
     uint32_t process_id, cplat_process_priority_windows_power_throttling power_throttling, cplat_error *detail_out)
@@ -344,7 +344,7 @@ int cplat_process_priority_windows_set_power_throttling(
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_get_power_throttling(
     uint32_t process_id, cplat_process_priority_windows_power_throttling *power_throttling_out, cplat_error *detail_out)
@@ -391,7 +391,7 @@ int cplat_process_priority_windows_get_power_throttling(
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_set_priority_boost(uint32_t process_id, int enabled, cplat_error *detail_out)
 {
@@ -422,7 +422,7 @@ int cplat_process_priority_windows_set_priority_boost(uint32_t process_id, int e
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_get_priority_boost(uint32_t process_id, int *enabled_out, cplat_error *detail_out)
 {
@@ -455,7 +455,7 @@ int cplat_process_priority_windows_get_priority_boost(uint32_t process_id, int *
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_set_thread_priority(uint32_t thread_id,
                                                        cplat_process_priority_windows_thread_priority thread_priority,
@@ -488,7 +488,7 @@ int cplat_process_priority_windows_set_thread_priority(uint32_t thread_id,
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_priority_windows_get_thread_priority(
     uint32_t thread_id, cplat_process_priority_windows_thread_priority *thread_priority_out, cplat_error *detail_out)

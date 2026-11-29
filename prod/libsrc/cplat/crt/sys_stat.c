@@ -39,8 +39,32 @@
     #define UNC_PREFIX_LEN        (2U)
 #endif /* PLATFORM_ */
 
+/**
+ *  @brief          結果コードが、パスの変換の失敗によるものかを判定します。
+ *  @param[in]      result 判定する結果コード。
+ *  @return         引数の誤り、メモリ不足、容量の不足、不正な文字コードのいずれかであれば 0 以外、
+ *                  それ以外であれば 0 を返します。
+ */
 static int is_path_conversion_error(const int result);
 static int is_directory_stat(const cplat_file_stat_t *st);
+
+/**
+ *  @brief          指定されたディレクトリが存在することを確認し、なければ生成します。
+ *  @param[in]      dir 対象ディレクトリのパス (UTF-8)。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
+ *                  エラー詳細を設定せず、返却しません。
+ *  @return         ディレクトリが存在または作成できた場合は @ref CPLAT_OK 、
+ *                  ディレクトリ以外が存在する場合は @ref CPLAT_ERR_UNKNOWN (詳細 @c ENOTDIR )、
+ *                  それ以外の失敗時は @c cplat_stat() または @c cplat_mkdir() の結果コードを返します。
+ *
+ *  まず cplat_stat() で存在を確認し、ディレクトリであれば成功、ディレクトリ以外であれば
+ *  ENOTDIR (要因 @ref CPLAT_CAUSE_NOT_A_DIRECTORY ) で失敗します。\n
+ *  cplat_stat() が失敗した場合は cplat_mkdir() を試行します。
+ *  cplat_mkdir() が競合生成等で失敗した場合は他プロセスによる生成を確認するため局所変数へ
+ *  cplat_stat() を呼び直します。再確認が失敗しても作成の失敗理由 (権限不足など) が詳細エラーから
+ *  失われないよう、再確認で詳細エラー (detail_out および TLS) を上書きせず、
+ *  cplat_mkdir() の結果コードと詳細エラーをそのまま返します。
+ */
 static int ensure_one_dir(const char *dir, cplat_error *detail_out);
 #if defined(PLATFORM_WINDOWS)
 static int is_ascii_alpha(const char ch);
@@ -48,7 +72,7 @@ static void overlay_utc_file_times(const wchar_t *wpath, cplat_file_stat_t *buf)
 #endif /* PLATFORM_WINDOWS */
 static size_t path_root_prefix_len(const char *path);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_rmdir(const char *path, cplat_error *detail_out)
 {
@@ -85,7 +109,7 @@ int cplat_rmdir(const char *path, cplat_error *detail_out)
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_makedirs(const char *path, cplat_error *detail_out)
 {
@@ -149,7 +173,7 @@ int cplat_makedirs(const char *path, cplat_error *detail_out)
     return ensure_one_dir(buf, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_stat(cplat_file_stat_t *stat_out, cplat_error *detail_out, const char *path)
 {
@@ -190,7 +214,7 @@ int cplat_stat(cplat_file_stat_t *stat_out, cplat_error *detail_out, const char 
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_mkdir(const char *path, cplat_error *detail_out)
 {
@@ -227,7 +251,7 @@ int cplat_mkdir(const char *path, cplat_error *detail_out)
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_stat_is_regular(const cplat_file_stat_t *file_stat)
 {
@@ -248,12 +272,8 @@ int cplat_file_stat_is_regular(const cplat_file_stat_t *file_stat)
 #endif /* PLATFORM_ */
 }
 
-/**
- *  @brief          結果コードが、パスの変換の失敗によるものかを判定します。
- *  @param[in]      result 判定する結果コード。
- *  @return         引数の誤り、メモリ不足、容量の不足、不正な文字コードのいずれかであれば 0 以外、
- *                  それ以外であれば 0 を返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int is_path_conversion_error(const int result)
 {
     return result == CPLAT_ERR_INVALID_ARGUMENT || result == CPLAT_ERR_OUT_OF_MEMORY ||
@@ -272,23 +292,8 @@ static int is_directory_stat(const cplat_file_stat_t *st)
 #endif /* PLATFORM_ */
 }
 
-/**
- *  @brief          指定されたディレクトリが存在することを確認し、なければ生成します。
- *  @param[in]      dir 対象ディレクトリのパス (UTF-8)。
- *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
- *                  エラー詳細を設定せず、返却しません。
- *  @return         ディレクトリが存在または作成できた場合は @ref CPLAT_OK 、
- *                  ディレクトリ以外が存在する場合は @ref CPLAT_ERR_UNKNOWN (詳細 @c ENOTDIR )、
- *                  それ以外の失敗時は @c cplat_stat() または @c cplat_mkdir() の結果コードを返します。
- *
- *  まず cplat_stat() で存在を確認し、ディレクトリであれば成功、ディレクトリ以外であれば
- *  ENOTDIR (要因 @ref CPLAT_CAUSE_NOT_A_DIRECTORY ) で失敗します。\n
- *  cplat_stat() が失敗した場合は cplat_mkdir() を試行します。
- *  cplat_mkdir() が競合生成等で失敗した場合は他プロセスによる生成を確認するため局所変数へ
- *  cplat_stat() を呼び直します。再確認が失敗しても作成の失敗理由 (権限不足など) が詳細エラーから
- *  失われないよう、再確認で詳細エラー (detail_out および TLS) を上書きせず、
- *  cplat_mkdir() の結果コードと詳細エラーをそのまま返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int ensure_one_dir(const char *dir, cplat_error *detail_out)
 {
     cplat_file_stat_t st;

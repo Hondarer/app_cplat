@@ -79,15 +79,86 @@ struct cplat_eventlog_sink
     HANDLE source;
 };
 
+/**
+ *  @brief          トレース レベルをイベント タイプ・カテゴリ・イベント ID に写像します。
+ *  @param[in]      level     トレース レベル (0=CRITICAL 〜 5=DEBUG)。範囲外は Information 扱い。
+ *  @param[out]     type      EventLog イベント タイプ (EVENTLOG_*_TYPE)。
+ *  @param[out]     category  イベント カテゴリ (レベル毎に分離)。
+ *  @param[in]      has_file_identifier      ファイル識別子がある場合は非 0。
+ *  @param[in]      has_instance_identifier  インスタンス識別子がある場合は非 0。
+ *  @param[out]     event_id                 イベント ID (レベル・表示形式毎に分離)。
+ *
+ *  分析性を高めるため、同一ソースでもレベル毎にカテゴリとイベント ID を
+ *  分けて割り当てます。\n
+ *  @p level が 0 から 5 の範囲にない場合は、イベント タイプを Information、カテゴリを 0、
+ *  イベント ID を 0 にします。\n
+ *  メッセージ定義 (eventlog_messages.mc) に、ID が 0 のカテゴリとイベントはありません。\n
+ *  強制出力のレベルは、呼び出し元の tracer.c が通常のレベルへ変換してから渡します。
+ */
 static void map_level(const int level, const int has_file_identifier, const int has_instance_identifier, WORD *type,
                       WORD *category, DWORD *event_id);
+
+/**
+ *  @brief          キャッシュ用のワイド文字列へ安全にコピーします。
+ *  @param[out]     dst        コピー先。
+ *  @param[in]      dst_count  コピー先の要素数。
+ *  @param[in]      src        コピー元。
+ */
 static void copy_wstr(wchar_t *dst, const size_t dst_count, const wchar_t *src);
+
+/**
+ *  @brief          実行ファイル パスを初回だけ解決し、EventLog 用の UTF-16 文字列としてキャッシュします。
+ *
+ *  パス取得または変換に失敗した場合は空文字列をキャッシュし、以後は再試行しません。
+ */
 static void init_executable_path_cache(void);
+
+/**
+ *  @brief          キャッシュ済みの実行ファイル パスを取得します。
+ *  @return         実行ファイル パス。取得失敗時は空文字列。
+ */
 static const wchar_t *cached_executable_path(void);
+
+/**
+ *  @brief          現在のプロセスのユーザー SID を初回だけ取得し、キャッシュします。
+ *
+ *  プロセス トークンから TokenUser 情報を取得し、SID をキャッシュ バッファーへ
+ *  格納します。取得に失敗した場合は s_user_sid を NULL のままとし、以後は再試行しません。
+ */
 static void init_user_sid_cache(void);
+
+/**
+ *  @brief          キャッシュ済みのプロセス ユーザー SID を取得します。
+ *  @return         ユーザー SID。取得失敗時は NULL。
+ *
+ *  NULL を ReportEventW の lpUserSid に渡すと、Event Viewer の「ユーザー」列は
+ *  未設定 (N/A) となり、従来動作と一致します。
+ */
 static PSID cached_user_sid(void);
+
+/**
+ *  @brief          識別子を EventData 用文字列に変換します。
+ *  @param[in]      identifier  変換対象の識別子。
+ *  @param[out]     buf         変換先。
+ *  @param[in]      buf_size    変換先のバイト数。
+ *  @return         0 以外の場合は識別子あり、0 の場合は識別子なし。
+ */
 static int format_identifier_string(const int64_t identifier, char *buf, const size_t buf_size);
+
+/**
+ *  @brief          イベント ソース名からレジストリ キー パスを組み立てます。
+ *  @param[in]      source_name  イベント ソース名 (UTF-8)。
+ *  @param[out]     key_path     書き込み先のワイド文字列バッファー。
+ *  @param[in]      key_count    key_path の要素数。
+ *  @return         成功 0 / 失敗 -1。
+ */
 static int build_source_key_path(const char *source_name, wchar_t *key_path, const size_t key_count);
+
+/**
+ *  @brief          RegCreateKeyExW / RegDeleteKeyW の戻り値をステータス コードに変換します。
+ *  @param[in]      rc  Win32 レジストリ API の戻り値。
+ *  @return         CPLAT_OK / CPLAT_ERR_PERMISSION_DENIED / CPLAT_ERR_UNKNOWN。
+ */
 static int registry_status(const LONG rc);
 
 static cplat_once_flag s_executable_path_once = {0};
@@ -106,7 +177,7 @@ static union
 } s_user_sid_buffer;
 static PSID s_user_sid = NULL;
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 cplat_eventlog_sink *cplat_eventlog_sink_create(const char *source_name)
 {
@@ -144,7 +215,7 @@ cplat_eventlog_sink *cplat_eventlog_sink_create(const char *source_name)
     return handle;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_eventlog_sink_write(cplat_eventlog_sink *handle, const int level, const int64_t file_identifier,
                               const char *instance_name, const int64_t instance_identifier, const char *message)
@@ -222,7 +293,7 @@ int cplat_eventlog_sink_write(cplat_eventlog_sink *handle, const int level, cons
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_eventlog_sink_dispose(cplat_eventlog_sink *handle)
 {
@@ -240,7 +311,7 @@ void cplat_eventlog_sink_dispose(cplat_eventlog_sink *handle)
     cplat_free(handle);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_eventlog_sink_dispose_on_shutdown(cplat_eventlog_sink *handle, const cplat_shutdown_event *event)
 {
@@ -258,7 +329,7 @@ void cplat_internal_eventlog_sink_dispose_on_shutdown(cplat_eventlog_sink *handl
     cplat_free(handle);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_eventlog_register_source(const char *source_name, const char *message_file_path)
 {
@@ -347,7 +418,7 @@ int cplat_eventlog_register_source(const char *source_name, const char *message_
     return registry_status(rc);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_eventlog_unregister_source(const char *source_name)
 {
@@ -373,22 +444,8 @@ int cplat_eventlog_unregister_source(const char *source_name)
     return registry_status(rc);
 }
 
-/**
- *  @brief          トレース レベルをイベント タイプ・カテゴリ・イベント ID に写像します。
- *  @param[in]      level     トレース レベル (0=CRITICAL 〜 5=DEBUG)。範囲外は Information 扱い。
- *  @param[out]     type      EventLog イベント タイプ (EVENTLOG_*_TYPE)。
- *  @param[out]     category  イベント カテゴリ (レベル毎に分離)。
- *  @param[in]      has_file_identifier      ファイル識別子がある場合は非 0。
- *  @param[in]      has_instance_identifier  インスタンス識別子がある場合は非 0。
- *  @param[out]     event_id                 イベント ID (レベル・表示形式毎に分離)。
- *
- *  分析性を高めるため、同一ソースでもレベル毎にカテゴリとイベント ID を
- *  分けて割り当てます。\n
- *  @p level が 0 から 5 の範囲にない場合は、イベント タイプを Information、カテゴリを 0、
- *  イベント ID を 0 にします。\n
- *  メッセージ定義 (eventlog_messages.mc) に、ID が 0 のカテゴリとイベントはありません。\n
- *  強制出力のレベルは、呼び出し元の tracer.c が通常のレベルへ変換してから渡します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void map_level(const int level, const int has_file_identifier, const int has_instance_identifier, WORD *type,
                       WORD *category, DWORD *event_id)
 {
@@ -449,12 +506,8 @@ static void map_level(const int level, const int has_file_identifier, const int 
     }
 }
 
-/**
- *  @brief          キャッシュ用のワイド文字列へ安全にコピーします。
- *  @param[out]     dst        コピー先。
- *  @param[in]      dst_count  コピー先の要素数。
- *  @param[in]      src        コピー元。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void copy_wstr(wchar_t *dst, const size_t dst_count, const wchar_t *src)
 {
     size_t i;
@@ -480,11 +533,8 @@ static void copy_wstr(wchar_t *dst, const size_t dst_count, const wchar_t *src)
     dst[i] = L'\0';
 }
 
-/**
- *  @brief          実行ファイル パスを初回だけ解決し、EventLog 用の UTF-16 文字列としてキャッシュします。
- *
- *  パス取得または変換に失敗した場合は空文字列をキャッシュし、以後は再試行しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void init_executable_path_cache(void)
 {
     char path[PLATFORM_PATH_UTF8_MAX];
@@ -521,22 +571,16 @@ static void init_executable_path_cache(void)
     cplat_free(wpath);
 }
 
-/**
- *  @brief          キャッシュ済みの実行ファイル パスを取得します。
- *  @return         実行ファイル パス。取得失敗時は空文字列。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static const wchar_t *cached_executable_path(void)
 {
     cplat_call_once(&s_executable_path_once, init_executable_path_cache);
     return s_executable_path;
 }
 
-/**
- *  @brief          現在のプロセスのユーザー SID を初回だけ取得し、キャッシュします。
- *
- *  プロセス トークンから TokenUser 情報を取得し、SID をキャッシュ バッファーへ
- *  格納します。取得に失敗した場合は s_user_sid を NULL のままとし、以後は再試行しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void init_user_sid_cache(void)
 {
     HANDLE token = NULL;
@@ -557,26 +601,16 @@ static void init_user_sid_cache(void)
     (void)CloseHandle(token); /* SID の取得を終えた後の解放で結果が変わらないため、戻り値は明示的に破棄する */
 }
 
-/**
- *  @brief          キャッシュ済みのプロセス ユーザー SID を取得します。
- *  @return         ユーザー SID。取得失敗時は NULL。
- *
- *  NULL を ReportEventW の lpUserSid に渡すと、Event Viewer の「ユーザー」列は
- *  未設定 (N/A) となり、従来動作と一致します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static PSID cached_user_sid(void)
 {
     cplat_call_once(&s_user_sid_once, init_user_sid_cache);
     return s_user_sid;
 }
 
-/**
- *  @brief          識別子を EventData 用文字列に変換します。
- *  @param[in]      identifier  変換対象の識別子。
- *  @param[out]     buf         変換先。
- *  @param[in]      buf_size    変換先のバイト数。
- *  @return         0 以外の場合は識別子あり、0 の場合は識別子なし。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int format_identifier_string(const int64_t identifier, char *buf, const size_t buf_size)
 {
     if (buf == NULL || buf_size == 0)
@@ -598,13 +632,8 @@ static int format_identifier_string(const int64_t identifier, char *buf, const s
     return 1;
 }
 
-/**
- *  @brief          イベント ソース名からレジストリ キー パスを組み立てます。
- *  @param[in]      source_name  イベント ソース名 (UTF-8)。
- *  @param[out]     key_path     書き込み先のワイド文字列バッファー。
- *  @param[in]      key_count    key_path の要素数。
- *  @return         成功 0 / 失敗 -1。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int build_source_key_path(const char *source_name, wchar_t *key_path, const size_t key_count)
 {
     wchar_t *wsource;
@@ -626,11 +655,8 @@ static int build_source_key_path(const char *source_name, wchar_t *key_path, con
     return 0;
 }
 
-/**
- *  @brief          RegCreateKeyExW / RegDeleteKeyW の戻り値をステータス コードに変換します。
- *  @param[in]      rc  Win32 レジストリ API の戻り値。
- *  @return         CPLAT_OK / CPLAT_ERR_PERMISSION_DENIED / CPLAT_ERR_UNKNOWN。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int registry_status(const LONG rc)
 {
     if (rc == ERROR_SUCCESS)

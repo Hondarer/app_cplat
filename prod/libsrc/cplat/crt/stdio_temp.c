@@ -48,7 +48,7 @@ static const char s_default_temp_prefix[] = "cu_";
 static_assert((sizeof(s_default_temp_prefix) - 1U) <= CPLAT_TEMP_PREFIX_MAX,
               "cplat: default temp prefix exceeds CPLAT_TEMP_PREFIX_MAX");
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, const size_t path_size,
                        cplat_error *detail_out)

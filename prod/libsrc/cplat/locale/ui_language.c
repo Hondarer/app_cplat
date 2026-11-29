@@ -37,12 +37,36 @@ static const char *const s_environment_names[] = {"LC_ALL", "LC_MESSAGES", "LANG
 /** `s_environment_names` の要素数です。 */
 #define ENVIRONMENT_NAME_COUNT ((size_t)(sizeof(s_environment_names) / sizeof(s_environment_names[0])))
 
+/**
+ *  @brief          環境変数から表示言語を決定します。
+ *  @param[out]     tag_out       言語タグの格納先。NULL を渡してはなりません。
+ *  @param[in]      tag_size      @p tag_out のサイズ [byte]。0 を渡してはなりません。
+ *  @param[out]     decided_out   表示言語を決定した場合は 1、決定していない場合は 0 を格納します。
+ *                                NULL を渡してはなりません。
+ *  @retval         CPLAT_OK                    評価を完了しました。
+ *  @retval         CPLAT_ERR_BUFFER_TOO_SMALL  @p tag_out の容量が不足しています。
+ *
+ *  ニュートラルを指定する環境変数を検出した場合は、空文字列を格納して決定済みとします。\n
+ *  解釈できない指定は使用せず、次の候補の評価を続けます。
+ */
 static int decide_from_environment(char *const tag_out, const size_t tag_size, int *const decided_out);
 #if defined(PLATFORM_WINDOWS)
+
+/**
+ *  @brief          Windows の利用者設定から表示言語を決定します。
+ *  @param[out]     tag_out       言語タグの格納先。NULL を渡してはなりません。
+ *  @param[in]      tag_size      @p tag_out のサイズ [byte]。0 を渡してはなりません。
+ *  @param[out]     decided_out   表示言語を決定した場合は 1、決定していない場合は 0 を格納します。
+ *                                NULL を渡してはなりません。
+ *  @retval         CPLAT_OK                    評価を完了しました。
+ *  @retval         CPLAT_ERR_BUFFER_TOO_SMALL  @p tag_out の容量が不足しています。
+ *
+ *  表示言語の優先順位の先頭を使用し、取得できない場合は地域設定の名前を使用します。
+ */
 static int decide_from_windows(char *const tag_out, const size_t tag_size, int *const decided_out);
 #endif /* PLATFORM_WINDOWS */
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_ui_language_get_tag(char *const tag_out, const size_t tag_size)
 {
@@ -96,18 +120,8 @@ int cplat_ui_language_get_tag(char *const tag_out, const size_t tag_size)
     return CPLAT_OK;
 }
 
-/**
- *  @brief          環境変数から表示言語を決定します。
- *  @param[out]     tag_out       言語タグの格納先。NULL を渡してはなりません。
- *  @param[in]      tag_size      @p tag_out のサイズ [byte]。0 を渡してはなりません。
- *  @param[out]     decided_out   表示言語を決定した場合は 1、決定していない場合は 0 を格納します。
- *                                NULL を渡してはなりません。
- *  @retval         CPLAT_OK                    評価を完了しました。
- *  @retval         CPLAT_ERR_BUFFER_TOO_SMALL  @p tag_out の容量が不足しています。
- *
- *  ニュートラルを指定する環境変数を検出した場合は、空文字列を格納して決定済みとします。\n
- *  解釈できない指定は使用せず、次の候補の評価を続けます。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int decide_from_environment(char *const tag_out, const size_t tag_size, int *const decided_out)
 {
     char value[CPLAT_UI_LANGUAGE_TAG_MAX];
@@ -145,17 +159,8 @@ static int decide_from_environment(char *const tag_out, const size_t tag_size, i
 
 #if defined(PLATFORM_WINDOWS)
 
-/**
- *  @brief          Windows の利用者設定から表示言語を決定します。
- *  @param[out]     tag_out       言語タグの格納先。NULL を渡してはなりません。
- *  @param[in]      tag_size      @p tag_out のサイズ [byte]。0 を渡してはなりません。
- *  @param[out]     decided_out   表示言語を決定した場合は 1、決定していない場合は 0 を格納します。
- *                                NULL を渡してはなりません。
- *  @retval         CPLAT_OK                    評価を完了しました。
- *  @retval         CPLAT_ERR_BUFFER_TOO_SMALL  @p tag_out の容量が不足しています。
- *
- *  表示言語の優先順位の先頭を使用し、取得できない場合は地域設定の名前を使用します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int decide_from_windows(char *const tag_out, const size_t tag_size, int *const decided_out)
 {
     ULONG language_count = 0;

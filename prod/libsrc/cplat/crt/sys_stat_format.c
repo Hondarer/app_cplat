@@ -17,7 +17,7 @@
 
 #include <errno.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, va_list args)
 {
@@ -37,7 +37,7 @@ int cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char 
     return cplat_stat(buf, detail_out, filename);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, ...)
 {
@@ -51,7 +51,7 @@ int cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_vmkdir_fmt(cplat_error *detail_out, const char *format, va_list args)
 {
@@ -66,7 +66,7 @@ int cplat_vmkdir_fmt(cplat_error *detail_out, const char *format, va_list args)
     return cplat_mkdir(filename, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_mkdir_fmt(cplat_error *detail_out, const char *format, ...)
 {

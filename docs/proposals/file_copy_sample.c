@@ -328,7 +328,7 @@ static int copy_if_newer(const char *from_path, const char *to_path, cplat_error
 /*  公開関数                                                                  */
 /* ------------------------------------------------------------------------- */
 
-/* Doxygen コメントは、プロトタイプに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int sample_file_copy_if_newer(const char *from_path, const char *to_path, cplat_error *detail_out)
 {

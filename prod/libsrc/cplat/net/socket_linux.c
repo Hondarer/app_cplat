@@ -27,19 +27,112 @@
     #include <cplat/net/socket.h>
     #include <cplat/sync/sync.h>
 
+/**
+ *  @brief          共通のエンドポイント表現を sockaddr_in へ変換します。
+ *  @param[in]      endpoint 変換元のエンドポイント。
+ *  @param[out]     native   変換後の sockaddr_in の格納先。
+ */
 static void endpoint_to_native(const cplat_ipv4_endpoint *endpoint, struct sockaddr_in *native);
+
+/**
+ *  @brief          sockaddr_in を共通のエンドポイント表現へ変換します。
+ *  @param[in]      native   変換元の sockaddr_in。
+ *  @param[out]     endpoint 変換後のエンドポイントの格納先。
+ */
 static void endpoint_from_native(const struct sockaddr_in *native, cplat_ipv4_endpoint *endpoint);
+
+/**
+ *  @brief          ソケット オプションへ整数値を設定します。
+ *  @param[in]      sock       対象のソケット。
+ *  @param[in]      level      オプションの階層。
+ *  @param[in]      optname    オプション名。
+ *  @param[in]      value      設定する値。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int set_int_option(cplat_socket sock, int level, int optname, int value, cplat_error *detail_out);
+
+/**
+ *  @brief          シグナルによる中断を吸収して poll を実行します。
+ *  @param[in,out]  fds        poll へ渡す記述子の配列。
+ *  @param[in]      count      @p fds の要素数。
+ *  @param[in]      timeout_ms タイムアウト時間 [ms]。負値は無期限を表します。
+ *  @return         poll の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
+ *
+ *  中断された場合は、単調時刻から残り時間を再計算して待機を継続します。
+ *  要求した時間より早く復帰しないため、シグナルの配信によって呼び出し側の
+ *  タイムアウト判定が変化しません。
+ */
 static int poll_with_deadline(struct pollfd *fds, nfds_t count, int timeout_ms);
+
+/**
+ *  @brief          単一のソケットに対して poll による待機を行います。
+ *  @param[in]      sock       対象のソケット。
+ *  @param[in]      events     待機するイベント。
+ *  @param[in]      timeout_ms タイムアウト時間 [ms]。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int wait_single(cplat_socket sock, short events, int timeout_ms, cplat_error *detail_out);
+
+/**
+ *  @brief          シグナルによる中断を吸収して accept を実行します。
+ *  @param[in]      fd       待ち受けソケットの記述子。
+ *  @param[out]     addr     接続元アドレスの格納先。
+ *  @param[in,out]  addr_len @p addr のバイト数。復帰時に実際の長さが格納されます。
+ *  @return         accept の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
+ */
 static int retry_accept(int fd, struct sockaddr *addr, socklen_t *addr_len);
+
+/**
+ *  @brief          SIGPIPE とシグナルによる中断を吸収して send を実行します。
+ *  @param[in]      fd  対象のソケットの記述子。
+ *  @param[in]      buf 送信するデータ。
+ *  @param[in]      len @p buf のバイト数。
+ *  @return         send の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
+ */
 static ssize_t retry_send(int fd, const void *buf, size_t len);
+
+/**
+ *  @brief          シグナルによる中断を吸収して recv を実行します。
+ *  @param[in]      fd  対象のソケットの記述子。
+ *  @param[out]     buf 受信したデータの格納先。
+ *  @param[in]      len @p buf のバイト数。
+ *  @return         recv の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
+ */
 static ssize_t retry_recv(int fd, void *buf, size_t len);
+
+/**
+ *  @brief          シグナルによる中断を吸収して sendto を実行します。
+ *  @param[in]      fd       対象のソケットの記述子。
+ *  @param[in]      buf      送信するデータ。
+ *  @param[in]      len      @p buf のバイト数。
+ *  @param[in]      addr     送信先アドレス。
+ *  @param[in]      addr_len @p addr のバイト数。
+ *  @return         sendto の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
+ */
 static ssize_t retry_sendto(int fd, const void *buf, size_t len, const struct sockaddr *addr, socklen_t addr_len);
+
+/**
+ *  @brief          シグナルによる中断を吸収して recvfrom を実行します。
+ *  @param[in]      fd       対象のソケットの記述子。
+ *  @param[out]     buf      受信したデータの格納先。
+ *  @param[in]      len      @p buf のバイト数。
+ *  @param[out]     addr     送信元アドレスの格納先。
+ *  @param[in,out]  addr_len @p addr のバイト数。復帰時に実際の長さが格納されます。
+ *  @return         recvfrom の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
+ */
 static ssize_t retry_recvfrom(int fd, void *buf, size_t len, struct sockaddr *addr, socklen_t *addr_len);
+
+/**
+ *  @brief          中断された接続確立の完了を待機します。
+ *  @param[in]      sock       対象のソケット。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
 static int wait_connect_completion(cplat_socket sock, cplat_error *detail_out);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_open(const cplat_socket_kind kind, cplat_socket *sock_out, cplat_error *detail_out)
 {
@@ -77,7 +170,7 @@ int cplat_socket_open(const cplat_socket_kind kind, cplat_socket *sock_out, cpla
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_socket_close(const cplat_socket sock)
 {
@@ -104,7 +197,7 @@ void cplat_socket_close(const cplat_socket sock)
     cplat_error_set_last(&saved);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_socket_shutdown(const cplat_socket sock)
 {
@@ -117,7 +210,7 @@ void cplat_socket_shutdown(const cplat_socket sock)
     (void)shutdown((int)sock, SHUT_RDWR);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_bind(const cplat_socket sock, const cplat_ipv4_endpoint *endpoint, cplat_error *detail_out)
 {
@@ -138,7 +231,7 @@ int cplat_socket_bind(const cplat_socket sock, const cplat_ipv4_endpoint *endpoi
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_listen(const cplat_socket sock, const int backlog, cplat_error *detail_out)
 {
@@ -162,7 +255,7 @@ int cplat_socket_listen(const cplat_socket sock, const int backlog, cplat_error 
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_accept(const cplat_socket sock, cplat_ipv4_endpoint *peer_out, cplat_socket *sock_out,
                         cplat_error *detail_out)
@@ -197,7 +290,7 @@ int cplat_socket_accept(const cplat_socket sock, cplat_ipv4_endpoint *peer_out, 
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_connect(const cplat_socket sock, const cplat_ipv4_endpoint *endpoint, cplat_error *detail_out)
 {
@@ -234,7 +327,7 @@ int cplat_socket_connect(const cplat_socket sock, const cplat_ipv4_endpoint *end
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_get_pending_error(const cplat_socket sock, cplat_error *detail_out)
 {
@@ -259,7 +352,7 @@ int cplat_socket_get_pending_error(const cplat_socket sock, cplat_error *detail_
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_get_receive_buffer_size(const cplat_socket sock, size_t *size_out, cplat_error *detail_out)
 {
@@ -292,7 +385,7 @@ int cplat_socket_get_receive_buffer_size(const cplat_socket sock, size_t *size_o
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_set_receive_buffer_size(const cplat_socket sock, const size_t size, cplat_error *detail_out)
 {
@@ -309,7 +402,7 @@ int cplat_socket_set_receive_buffer_size(const cplat_socket sock, const size_t s
     return set_int_option(sock, SOL_SOCKET, SO_RCVBUF, (int)size, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_set_nonblocking(const cplat_socket sock, const int enable, cplat_error *detail_out)
 {
@@ -344,7 +437,7 @@ int cplat_socket_set_nonblocking(const cplat_socket sock, const int enable, cpla
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_set_reuse_address(const cplat_socket sock, const int enable, cplat_error *detail_out)
 {
@@ -358,7 +451,7 @@ int cplat_socket_set_reuse_address(const cplat_socket sock, const int enable, cp
     return set_int_option(sock, SOL_SOCKET, SO_REUSEADDR, value, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_set_broadcast(const cplat_socket sock, const int enable, cplat_error *detail_out)
 {
@@ -372,7 +465,7 @@ int cplat_socket_set_broadcast(const cplat_socket sock, const int enable, cplat_
     return set_int_option(sock, SOL_SOCKET, SO_BROADCAST, value, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_set_nodelay(const cplat_socket sock, const int enable, cplat_error *detail_out)
 {
@@ -386,7 +479,7 @@ int cplat_socket_set_nodelay(const cplat_socket sock, const int enable, cplat_er
     return set_int_option(sock, IPPROTO_TCP, TCP_NODELAY, value, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_set_multicast_interface(const cplat_socket sock, const uint32_t interface_address,
                                          cplat_error *detail_out)
@@ -408,7 +501,7 @@ int cplat_socket_set_multicast_interface(const cplat_socket sock, const uint32_t
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_set_multicast_ttl(const cplat_socket sock, const unsigned int ttl, cplat_error *detail_out)
 {
@@ -420,7 +513,7 @@ int cplat_socket_set_multicast_ttl(const cplat_socket sock, const unsigned int t
     return set_int_option(sock, IPPROTO_IP, IP_MULTICAST_TTL, (int)ttl, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_join_multicast_group(const cplat_socket sock, const uint32_t group_address,
                                       const uint32_t interface_address, cplat_error *detail_out)
@@ -443,7 +536,7 @@ int cplat_socket_join_multicast_group(const cplat_socket sock, const uint32_t gr
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_leave_multicast_group(const cplat_socket sock, const uint32_t group_address,
                                        const uint32_t interface_address, cplat_error *detail_out)
@@ -466,7 +559,7 @@ int cplat_socket_leave_multicast_group(const cplat_socket sock, const uint32_t g
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_send(const cplat_socket sock, const void *buf, const size_t len, size_t *sent_out,
                       cplat_error *detail_out)
@@ -497,7 +590,7 @@ int cplat_socket_send(const cplat_socket sock, const void *buf, const size_t len
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_recv(const cplat_socket sock, void *buf, const size_t len, size_t *received_out,
                       cplat_error *detail_out)
@@ -528,7 +621,7 @@ int cplat_socket_recv(const cplat_socket sock, void *buf, const size_t len, size
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_sendto(const cplat_socket sock, const void *buf, const size_t len, const cplat_ipv4_endpoint *endpoint,
                         size_t *sent_out, cplat_error *detail_out)
@@ -562,7 +655,7 @@ int cplat_socket_sendto(const cplat_socket sock, const void *buf, const size_t l
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_recvfrom(const cplat_socket sock, void *buf, const size_t len, cplat_ipv4_endpoint *peer_out,
                           size_t *received_out, cplat_error *detail_out)
@@ -600,7 +693,7 @@ int cplat_socket_recvfrom(const cplat_socket sock, void *buf, const size_t len, 
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_send_all(const cplat_socket sock, const void *buf, const size_t len, cplat_error *detail_out)
 {
@@ -639,7 +732,7 @@ int cplat_socket_send_all(const cplat_socket sock, const void *buf, const size_t
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_recv_all(const cplat_socket sock, void *buf, const size_t len, cplat_error *detail_out)
 {
@@ -678,35 +771,35 @@ int cplat_socket_recv_all(const cplat_socket sock, void *buf, const size_t len, 
     return cplat_internal_error_report_success(detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_readable(const cplat_socket sock, cplat_error *detail_out)
 {
     return wait_single(sock, (short)POLLIN, CPLAT_WAIT_FOREVER, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_timed_wait_readable(const cplat_socket sock, const int timeout_ms, cplat_error *detail_out)
 {
     return wait_single(sock, (short)POLLIN, timeout_ms, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_writable(const cplat_socket sock, cplat_error *detail_out)
 {
     return wait_single(sock, (short)POLLOUT, CPLAT_WAIT_FOREVER, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_timed_wait_writable(const cplat_socket sock, const int timeout_ms, cplat_error *detail_out)
 {
     return wait_single(sock, (short)POLLOUT, timeout_ms, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t count, unsigned char *ready_out,
                                      cplat_error *detail_out)
@@ -714,7 +807,7 @@ int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t cou
     return cplat_socket_timed_wait_readable_multi(socks, count, CPLAT_WAIT_FOREVER, ready_out, detail_out);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_timed_wait_readable_multi(const cplat_socket *socks, const size_t count, const int timeout_ms,
                                            unsigned char *ready_out, cplat_error *detail_out)
@@ -797,11 +890,8 @@ int cplat_socket_timed_wait_readable_multi(const cplat_socket *socks, const size
     return cplat_internal_error_report_success(detail_out);
 }
 
-/**
- *  @brief          共通のエンドポイント表現を sockaddr_in へ変換します。
- *  @param[in]      endpoint 変換元のエンドポイント。
- *  @param[out]     native   変換後の sockaddr_in の格納先。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void endpoint_to_native(const cplat_ipv4_endpoint *endpoint, struct sockaddr_in *native)
 {
     memset(native, 0, sizeof(*native));
@@ -810,11 +900,8 @@ static void endpoint_to_native(const cplat_ipv4_endpoint *endpoint, struct socka
     memcpy(&native->sin_port, &endpoint->port, sizeof(native->sin_port));
 }
 
-/**
- *  @brief          sockaddr_in を共通のエンドポイント表現へ変換します。
- *  @param[in]      native   変換元の sockaddr_in。
- *  @param[out]     endpoint 変換後のエンドポイントの格納先。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static void endpoint_from_native(const struct sockaddr_in *native, cplat_ipv4_endpoint *endpoint)
 {
     memset(endpoint, 0, sizeof(*endpoint));
@@ -822,15 +909,8 @@ static void endpoint_from_native(const struct sockaddr_in *native, cplat_ipv4_en
     memcpy(&endpoint->port, &native->sin_port, sizeof(endpoint->port));
 }
 
-/**
- *  @brief          ソケット オプションへ整数値を設定します。
- *  @param[in]      sock       対象のソケット。
- *  @param[in]      level      オプションの階層。
- *  @param[in]      optname    オプション名。
- *  @param[in]      value      設定する値。
- *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
- *  @return         共通結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int set_int_option(cplat_socket sock, int level, int optname, int value, cplat_error *detail_out)
 {
     if (sock == CPLAT_INVALID_SOCKET)
@@ -846,17 +926,8 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
     return cplat_internal_error_report_success(detail_out);
 }
 
-/**
- *  @brief          シグナルによる中断を吸収して poll を実行します。
- *  @param[in,out]  fds        poll へ渡す記述子の配列。
- *  @param[in]      count      @p fds の要素数。
- *  @param[in]      timeout_ms タイムアウト時間 [ms]。負値は無期限を表します。
- *  @return         poll の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
- *
- *  中断された場合は、単調時刻から残り時間を再計算して待機を継続します。
- *  要求した時間より早く復帰しないため、シグナルの配信によって呼び出し側の
- *  タイムアウト判定が変化しません。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int poll_with_deadline(struct pollfd *fds, nfds_t count, int timeout_ms)
 {
     uint64_t deadline = 0U;
@@ -910,14 +981,8 @@ static int poll_with_deadline(struct pollfd *fds, nfds_t count, int timeout_ms)
     }
 }
 
-/**
- *  @brief          単一のソケットに対して poll による待機を行います。
- *  @param[in]      sock       対象のソケット。
- *  @param[in]      events     待機するイベント。
- *  @param[in]      timeout_ms タイムアウト時間 [ms]。
- *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
- *  @return         共通結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_single(cplat_socket sock, short events, int timeout_ms, cplat_error *detail_out)
 {
     struct pollfd poll_fd;
@@ -954,13 +1019,8 @@ static int wait_single(cplat_socket sock, short events, int timeout_ms, cplat_er
     return cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT);
 }
 
-/**
- *  @brief          シグナルによる中断を吸収して accept を実行します。
- *  @param[in]      fd       待ち受けソケットの記述子。
- *  @param[out]     addr     接続元アドレスの格納先。
- *  @param[in,out]  addr_len @p addr のバイト数。復帰時に実際の長さが格納されます。
- *  @return         accept の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int retry_accept(int fd, struct sockaddr *addr, socklen_t *addr_len)
 {
     int accepted;
@@ -973,13 +1033,8 @@ static int retry_accept(int fd, struct sockaddr *addr, socklen_t *addr_len)
     return accepted;
 }
 
-/**
- *  @brief          SIGPIPE とシグナルによる中断を吸収して send を実行します。
- *  @param[in]      fd  対象のソケットの記述子。
- *  @param[in]      buf 送信するデータ。
- *  @param[in]      len @p buf のバイト数。
- *  @return         send の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static ssize_t retry_send(int fd, const void *buf, size_t len)
 {
     ssize_t transferred;
@@ -997,13 +1052,8 @@ static ssize_t retry_send(int fd, const void *buf, size_t len)
     return transferred;
 }
 
-/**
- *  @brief          シグナルによる中断を吸収して recv を実行します。
- *  @param[in]      fd  対象のソケットの記述子。
- *  @param[out]     buf 受信したデータの格納先。
- *  @param[in]      len @p buf のバイト数。
- *  @return         recv の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static ssize_t retry_recv(int fd, void *buf, size_t len)
 {
     ssize_t transferred;
@@ -1016,15 +1066,8 @@ static ssize_t retry_recv(int fd, void *buf, size_t len)
     return transferred;
 }
 
-/**
- *  @brief          シグナルによる中断を吸収して sendto を実行します。
- *  @param[in]      fd       対象のソケットの記述子。
- *  @param[in]      buf      送信するデータ。
- *  @param[in]      len      @p buf のバイト数。
- *  @param[in]      addr     送信先アドレス。
- *  @param[in]      addr_len @p addr のバイト数。
- *  @return         sendto の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static ssize_t retry_sendto(int fd, const void *buf, size_t len, const struct sockaddr *addr, socklen_t addr_len)
 {
     ssize_t transferred;
@@ -1037,15 +1080,8 @@ static ssize_t retry_sendto(int fd, const void *buf, size_t len, const struct so
     return transferred;
 }
 
-/**
- *  @brief          シグナルによる中断を吸収して recvfrom を実行します。
- *  @param[in]      fd       対象のソケットの記述子。
- *  @param[out]     buf      受信したデータの格納先。
- *  @param[in]      len      @p buf のバイト数。
- *  @param[out]     addr     送信元アドレスの格納先。
- *  @param[in,out]  addr_len @p addr のバイト数。復帰時に実際の長さが格納されます。
- *  @return         recvfrom の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static ssize_t retry_recvfrom(int fd, void *buf, size_t len, struct sockaddr *addr, socklen_t *addr_len)
 {
     ssize_t transferred;
@@ -1058,12 +1094,8 @@ static ssize_t retry_recvfrom(int fd, void *buf, size_t len, struct sockaddr *ad
     return transferred;
 }
 
-/**
- *  @brief          中断された接続確立の完了を待機します。
- *  @param[in]      sock       対象のソケット。
- *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
- *  @return         共通結果コードを返します。
- */
+/* Doxygen コメントは、宣言に記載 */
+
 static int wait_connect_completion(cplat_socket sock, cplat_error *detail_out)
 {
     const int wait_result = cplat_socket_wait_writable(sock, detail_out);

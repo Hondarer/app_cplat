@@ -23,7 +23,7 @@
 #include <stdarg.h>
 #include <stdint.h>
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_string_catalog_collect_arguments(const cplat_string_catalog_entry *entry, va_list args,
                                                     cplat_internal_string_catalog_argument_value *values)

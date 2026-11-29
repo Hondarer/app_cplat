@@ -101,7 +101,7 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms)
 static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms);
 static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, int timeout_ms);
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_local_lock_create(cplat_local_lock **mtx)
 {
@@ -129,7 +129,7 @@ int cplat_local_lock_create(cplat_local_lock **mtx)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_local_lock_lock(cplat_local_lock *mtx)
 {
@@ -149,7 +149,7 @@ void cplat_local_lock_lock(cplat_local_lock *mtx)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_local_lock_timed_lock(cplat_local_lock *mtx, int timeout_ms)
 {
@@ -212,14 +212,14 @@ int cplat_local_lock_timed_lock(cplat_local_lock *mtx, int timeout_ms)
     return CPLAT_ERR_TIMEOUT;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_local_lock_try_lock(cplat_local_lock *mtx)
 {
     return cplat_local_lock_timed_lock(mtx, CPLAT_NO_WAIT);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_local_lock_unlock(cplat_local_lock *mtx)
 {
@@ -238,7 +238,7 @@ void cplat_local_lock_unlock(cplat_local_lock *mtx)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_local_lock_dispose(cplat_local_lock *mtx)
 {
@@ -254,7 +254,7 @@ void cplat_local_lock_dispose(cplat_local_lock *mtx)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_condvar_create(cplat_condvar **cv)
 {
@@ -282,7 +282,7 @@ int cplat_condvar_create(cplat_condvar **cv)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx)
 {
@@ -301,7 +301,7 @@ void cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_condvar_timed_wait(cplat_condvar *cv, cplat_local_lock *mtx, int timeout_ms)
 {
@@ -325,7 +325,7 @@ int cplat_condvar_timed_wait(cplat_condvar *cv, cplat_local_lock *mtx, int timeo
     return map_wait_rc(pthread_cond_timedwait(&cv->native, &mtx->native, &abs_ts));
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_condvar_signal(cplat_condvar *cv)
 {
@@ -340,7 +340,7 @@ void cplat_condvar_signal(cplat_condvar *cv)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_condvar_broadcast(cplat_condvar *cv)
 {
@@ -355,7 +355,7 @@ void cplat_condvar_broadcast(cplat_condvar *cv)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_condvar_dispose(cplat_condvar *cv)
 {
@@ -371,7 +371,7 @@ void cplat_condvar_dispose(cplat_condvar *cv)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_local_rwlock_create(cplat_local_rwlock **rwlock)
 {
@@ -420,7 +420,7 @@ int cplat_local_rwlock_create(cplat_local_rwlock **rwlock)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock)
 {
@@ -435,21 +435,21 @@ void cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_local_rwlock_timed_lock_shared(cplat_local_rwlock *rwlock, int timeout_ms)
 {
     return local_rwlock_take_shared(rwlock, timeout_ms);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_local_rwlock_try_lock_shared(cplat_local_rwlock *rwlock)
 {
     return cplat_local_rwlock_timed_lock_shared(rwlock, CPLAT_NO_WAIT);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock)
 {
@@ -464,21 +464,21 @@ void cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_local_rwlock_timed_lock_exclusive(cplat_local_rwlock *rwlock, int timeout_ms)
 {
     return local_rwlock_take_exclusive(rwlock, timeout_ms);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_local_rwlock_try_lock_exclusive(cplat_local_rwlock *rwlock)
 {
     return cplat_local_rwlock_timed_lock_exclusive(rwlock, CPLAT_NO_WAIT);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_local_rwlock_unlock_shared(cplat_local_rwlock *rwlock)
 {
@@ -506,7 +506,7 @@ void cplat_local_rwlock_unlock_shared(cplat_local_rwlock *rwlock)
     rwlock_state_unlock(rwlock);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_local_rwlock_unlock_exclusive(cplat_local_rwlock *rwlock)
 {
@@ -541,7 +541,7 @@ void cplat_local_rwlock_unlock_exclusive(cplat_local_rwlock *rwlock)
     rwlock_state_unlock(rwlock);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_local_rwlock_dispose(cplat_local_rwlock *rwlock)
 {
@@ -561,7 +561,7 @@ void cplat_local_rwlock_dispose(cplat_local_rwlock *rwlock)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg)
 {
@@ -598,7 +598,7 @@ int cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_thread_join(cplat_thread *thread)
 {
@@ -618,7 +618,7 @@ void cplat_thread_join(cplat_thread *thread)
     cplat_free(thread);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_thread_timed_join(cplat_thread *thread, int timeout_ms)
 {
@@ -705,7 +705,7 @@ int cplat_thread_timed_join(cplat_thread *thread, int timeout_ms)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_thread_detach(cplat_thread *thread)
 {
@@ -720,14 +720,14 @@ void cplat_thread_detach(cplat_thread *thread)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_lock_open(const char *identity, cplat_interprocess_lock **lock)
 {
     return interprocess_lock_open_identity(identity, lock);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_lock_export_descriptor(const cplat_interprocess_lock *lock, void *descriptor,
                                               size_t *descriptor_size)
@@ -742,7 +742,7 @@ int cplat_interprocess_lock_export_descriptor(const cplat_interprocess_lock *loc
         descriptor, descriptor_size);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t descriptor_size,
                                               cplat_interprocess_lock **lock)
@@ -769,14 +769,14 @@ int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t des
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_lock_lock(cplat_interprocess_lock *lock)
 {
     return interprocess_lock_take(lock, CPLAT_WAIT_FOREVER);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_lock_timed_lock(cplat_interprocess_lock *lock, int timeout_ms)
 {
@@ -788,14 +788,14 @@ int cplat_interprocess_lock_timed_lock(cplat_interprocess_lock *lock, int timeou
     return interprocess_lock_take(lock, timeout_ms);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_lock_try_lock(cplat_interprocess_lock *lock)
 {
     return cplat_interprocess_lock_timed_lock(lock, CPLAT_NO_WAIT);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_lock_unlock(cplat_interprocess_lock *lock)
 {
@@ -814,7 +814,7 @@ int cplat_interprocess_lock_unlock(cplat_interprocess_lock *lock)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_interprocess_lock_dispose(cplat_interprocess_lock *lock)
 {
@@ -837,14 +837,14 @@ void cplat_interprocess_lock_dispose(cplat_interprocess_lock *lock)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_open(const char *identity, cplat_interprocess_rwlock **lock)
 {
     return app_lock_open_identity(identity, lock);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_export_descriptor(const cplat_interprocess_rwlock *lock, void *descriptor,
                                                 size_t *descriptor_size)
@@ -859,7 +859,7 @@ int cplat_interprocess_rwlock_export_descriptor(const cplat_interprocess_rwlock 
         (uint8_t)CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor, descriptor_size);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t descriptor_size,
                                                 cplat_interprocess_rwlock **lock)
@@ -886,14 +886,14 @@ int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t d
     return result;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock)
 {
     return app_lock_take(lock, LOCK_SH, CPLAT_WAIT_FOREVER);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_timed_lock_shared(cplat_interprocess_rwlock *lock, int timeout_ms)
 {
@@ -905,21 +905,21 @@ int cplat_interprocess_rwlock_timed_lock_shared(cplat_interprocess_rwlock *lock,
     return app_lock_take(lock, LOCK_SH, timeout_ms);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_try_lock_shared(cplat_interprocess_rwlock *lock)
 {
     return cplat_interprocess_rwlock_timed_lock_shared(lock, CPLAT_NO_WAIT);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock)
 {
     return app_lock_take(lock, LOCK_EX, CPLAT_WAIT_FOREVER);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_timed_lock_exclusive(cplat_interprocess_rwlock *lock, int timeout_ms)
 {
@@ -931,14 +931,14 @@ int cplat_interprocess_rwlock_timed_lock_exclusive(cplat_interprocess_rwlock *lo
     return app_lock_take(lock, LOCK_EX, timeout_ms);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_try_lock_exclusive(cplat_interprocess_rwlock *lock)
 {
     return cplat_interprocess_rwlock_timed_lock_exclusive(lock, CPLAT_NO_WAIT);
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_interprocess_rwlock_unlock(cplat_interprocess_rwlock *lock)
 {
@@ -957,7 +957,7 @@ int cplat_interprocess_rwlock_unlock(cplat_interprocess_rwlock *lock)
     return CPLAT_OK;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_interprocess_rwlock_dispose(cplat_interprocess_rwlock *lock)
 {
@@ -980,7 +980,7 @@ void cplat_interprocess_rwlock_dispose(cplat_interprocess_rwlock *lock)
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_call_once(cplat_once_flag *flag, void (*func)(void))
 {
@@ -1013,7 +1013,7 @@ void cplat_call_once(cplat_once_flag *flag, void (*func)(void))
     }
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_thread_yield(void)
 {
@@ -1024,7 +1024,7 @@ void cplat_thread_yield(void)
     (void)sched_yield();
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 void cplat_sleep_ms(int ms)
 {
@@ -1367,8 +1367,6 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms)
 
     return ret;
 }
-
-/* Doxygen コメントは、ヘッダーに記載 */
 
 static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms)
 {

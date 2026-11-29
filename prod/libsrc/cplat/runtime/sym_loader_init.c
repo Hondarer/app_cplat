@@ -55,6 +55,8 @@ static int handle_property(const cJSON *item, cplat_sym_loader_entry *const *fob
 static void begin_apply(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length);
 static int finish_absent_keys(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length);
 
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_sym_loader_apply_config(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length, const char *configpath)
 {
     FILE *fp;
@@ -173,7 +175,7 @@ out_close:
     return applied;
 }
 
-/* Doxygen コメントは、ヘッダーに記載 */
+/* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_length, const char *configpath)
 {
