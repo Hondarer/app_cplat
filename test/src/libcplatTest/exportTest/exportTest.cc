@@ -583,54 +583,51 @@
                  int(CPLAT_API *)(cplat_socket sock, const void *buf, size_t len, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_recv_all, \
                  int(CPLAT_API *)(cplat_socket sock, void *buf, size_t len, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_wait_readable, int(CPLAT_API *)(cplat_socket sock, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_socket_wait_readable, int(CPLAT_API *)(cplat_socket sock, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_socket_timed_wait_readable, \
                  int(CPLAT_API *)(cplat_socket sock, int timeout_ms, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_wait_writable, int(CPLAT_API *)(cplat_socket sock, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_socket_wait_writable, int(CPLAT_API *)(cplat_socket sock, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_socket_timed_wait_writable, \
                  int(CPLAT_API *)(cplat_socket sock, int timeout_ms, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_wait_readable_multi, \
-                 int(CPLAT_API *)(const cplat_socket *socks, size_t count, unsigned char *ready_out, \
-                                  cplat_error *detail_out)) \
+    EXPORT_ENTRY( \
+        cplat_socket_wait_readable_multi, \
+        int(CPLAT_API *)(const cplat_socket *socks, size_t count, unsigned char *ready_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_timed_wait_readable_multi, \
                  int(CPLAT_API *)(const cplat_socket *socks, size_t count, int timeout_ms, unsigned char *ready_out, \
                                   cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_wait_cancel_create, \
-                 int(CPLAT_API *)(cplat_socket_wait_cancel **cancel_out, cplat_error *detail_out)) \
+                 int(CPLAT_API *)(cplat_socket_wait_cancel * *cancel_out, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_socket_wait_cancel_signal, \
-                 int(CPLAT_API *)(cplat_socket_wait_cancel *cancel, cplat_error *detail_out)) \
+                 int(CPLAT_API *)(cplat_socket_wait_cancel * cancel, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_socket_wait_cancel_reset, \
-                 int(CPLAT_API *)(cplat_socket_wait_cancel *cancel, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_wait_cancel_dispose, void(CPLAT_API *)(cplat_socket_wait_cancel *cancel)) \
+                 int(CPLAT_API *)(cplat_socket_wait_cancel * cancel, cplat_error * detail_out)) \
+    EXPORT_ENTRY(cplat_socket_wait_cancel_dispose, void(CPLAT_API *)(cplat_socket_wait_cancel * cancel)) \
     EXPORT_ENTRY(cplat_socket_watch_attach, \
-                 int(CPLAT_API *)(cplat_socket sock, cplat_socket_watch **watch_out, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_watch_detach, void(CPLAT_API *)(cplat_socket_watch *watch)) \
+                 int(CPLAT_API *)(cplat_socket sock, cplat_socket_watch * *watch_out, cplat_error * detail_out)) \
+    EXPORT_ENTRY(cplat_socket_watch_detach, void(CPLAT_API *)(cplat_socket_watch * watch)) \
     EXPORT_ENTRY(cplat_socket_watch_wait_readable_multi, \
-                 int(CPLAT_API *)(cplat_socket_watch *const *watches, size_t count, \
-                                  cplat_socket_wait_cancel *cancel, int timeout_ms, unsigned char *ready_out, \
-                                  cplat_error *detail_out)) \
+                 int(CPLAT_API *)(cplat_socket_watch *const *watches, size_t count, cplat_socket_wait_cancel *cancel, \
+                                  int timeout_ms, unsigned char *ready_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_watch_wait_writable, \
-                 int(CPLAT_API *)(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, int timeout_ms, \
+                 int(CPLAT_API *)(cplat_socket_watch * watch, cplat_socket_wait_cancel * cancel, int timeout_ms, \
                                   cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_watch_send, \
-                 int(CPLAT_API *)(cplat_socket_watch *watch, const void *buf, size_t len, size_t *sent_out, \
-                                  cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_socket_watch_send, int(CPLAT_API *)(cplat_socket_watch * watch, const void *buf, size_t len, \
+                                                           size_t *sent_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_watch_sendto, \
-                 int(CPLAT_API *)(cplat_socket_watch *watch, const void *buf, size_t len, \
+                 int(CPLAT_API *)(cplat_socket_watch * watch, const void *buf, size_t len, \
                                   const cplat_ipv4_endpoint *endpoint, size_t *sent_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_watch_sendto_multi, \
-                 int(CPLAT_API *)(cplat_socket_watch *watch, const cplat_socket_datagram *datagrams, size_t count, \
+                 int(CPLAT_API *)(cplat_socket_watch * watch, const cplat_socket_datagram *datagrams, size_t count, \
                                   size_t *sent_count_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_watch_send_all, \
-                 int(CPLAT_API *)(cplat_socket_watch *watch, const void *buf, size_t len, \
+                 int(CPLAT_API *)(cplat_socket_watch * watch, const void *buf, size_t len, \
                                   cplat_socket_wait_cancel *cancel, int timeout_ms, size_t *sent_out, \
                                   cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_watch_recv_all, \
-                 int(CPLAT_API *)(cplat_socket_watch *watch, void *buf, size_t len, \
-                                  cplat_socket_wait_cancel *cancel, int timeout_ms, size_t *received_out, \
-                                  cplat_error *detail_out)) \
+                 int(CPLAT_API *)(cplat_socket_watch * watch, void *buf, size_t len, cplat_socket_wait_cancel *cancel, \
+                                  int timeout_ms, size_t *received_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_watch_connect, \
-                 int(CPLAT_API *)(cplat_socket_watch *watch, const cplat_ipv4_endpoint *endpoint, \
+                 int(CPLAT_API *)(cplat_socket_watch * watch, const cplat_ipv4_endpoint *endpoint, \
                                   cplat_socket_wait_cancel *cancel, int timeout_ms, cplat_error *detail_out)) \
     /* cplat/prompt/pinned_prompt.h */ \
     EXPORT_ENTRY(cplat_pinned_prompt_create, \
@@ -742,6 +739,7 @@
     EXPORT_ENTRY(cplat_process_wait, int(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_timed_wait, int(CPLAT_API *)(cplat_process * process, int timeout_ms)) \
     EXPORT_ENTRY(cplat_process_get_exit_code, int(CPLAT_API *)(cplat_process * process, int *exit_code)) \
+    EXPORT_ENTRY(cplat_process_get_child_pid, int(CPLAT_API *)(cplat_process * process, uint32_t *pid)) \
     EXPORT_ENTRY(cplat_process_terminate, int(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_dispose, void(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_run_sync, int(CPLAT_API *)(const cplat_process_options *options, int *exit_code)) \
@@ -774,8 +772,8 @@
                                   const char **func_name, int *reason)) \
     /* cplat/service/service.h */ \
     EXPORT_ENTRY(cplat_service_prepare_run, int(CPLAT_API *)(void)) \
-    EXPORT_ENTRY(cplat_service_install, int(CPLAT_API *)(const cplat_service_definition *def, \
-                                                         const cplat_service_install_options *options)) \
+    EXPORT_ENTRY(cplat_service_install, \
+                 int(CPLAT_API *)(const cplat_service_definition *def, const cplat_service_install_options *options)) \
     EXPORT_ENTRY(cplat_service_uninstall, int(CPLAT_API *)(const cplat_service_definition *def)) \
     EXPORT_ENTRY(cplat_service_run, int(CPLAT_API *)(const cplat_service_definition *def, int *exit_code_out)) \
     EXPORT_ENTRY(cplat_service_run_console, int(CPLAT_API *)(const cplat_service_definition *def, int *exit_code_out)) \
@@ -889,8 +887,7 @@
     EXPORT_ENTRY(cplat_condvar_dispose, void(CPLAT_API *)(cplat_condvar * cv)) \
     EXPORT_ENTRY(cplat_local_rwlock_create, int(CPLAT_API *)(cplat_local_rwlock * *rwlock)) \
     EXPORT_ENTRY(cplat_local_rwlock_lock_shared, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
-    EXPORT_ENTRY(cplat_local_rwlock_timed_lock_shared, \
-                 int(CPLAT_API *)(cplat_local_rwlock * rwlock, int timeout_ms)) \
+    EXPORT_ENTRY(cplat_local_rwlock_timed_lock_shared, int(CPLAT_API *)(cplat_local_rwlock * rwlock, int timeout_ms)) \
     EXPORT_ENTRY(cplat_local_rwlock_try_lock_shared, int(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
     EXPORT_ENTRY(cplat_local_rwlock_lock_exclusive, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
     EXPORT_ENTRY(cplat_local_rwlock_timed_lock_exclusive, \

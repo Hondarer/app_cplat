@@ -228,6 +228,28 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_process_get_exit_code(cplat_process *process, int *exit_code_out);
 
     /**
+     *  @brief          起動した子プロセスの PID (プロセス ID) を取得します。
+     *  @param[in]      process  対象のプロセス ハンドル。NULL を渡してはなりません。
+     *  @param[out]     pid_out  PID の格納先。NULL を渡してはなりません。
+     *  @return         PID を格納した場合は @ref CPLAT_OK を返します。
+     *                  引数不正の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *                  ハンドルから PID を取得できない場合は @ref CPLAT_ERR_NOT_FOUND を返し、
+     *                  @p pid_out を変更しません。
+     *
+     *  cplat_process_start() で起動した子プロセスの PID を返します。
+     *  子プロセスから受け取った PID との照合など、起動したプロセスを識別する場合に使用します。\n
+     *  子プロセスが終了した後も、ハンドルを破棄するまでは起動時の PID を返します。
+     *  終了したプロセスの PID は、OS が後続のプロセスへ再び割り当てる場合があります。\n
+     *  現在のプロセスの PID は cplat_process_get_pid() で取得します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p process に対する操作は同時に実行できます。\n
+     *  同一 @p process に対する破棄操作との同時呼び出しは、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_process_get_child_pid(cplat_process *process, uint32_t *pid_out);
+
+    /**
      *  @brief          子プロセスを強制終了します。
      *  @param[in]      process  対象のプロセス ハンドル。NULL を渡してはなりません。
      *  @return         結果コードを返します。

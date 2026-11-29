@@ -460,6 +460,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_process_start)
 MOCK_CPLAT_LINK_IMPL(cplat_process_wait)
 MOCK_CPLAT_LINK_IMPL(cplat_process_timed_wait)
 MOCK_CPLAT_LINK_IMPL(cplat_process_get_exit_code)
+MOCK_CPLAT_LINK_IMPL(cplat_process_get_child_pid)
 MOCK_CPLAT_LINK_IMPL(cplat_process_terminate)
 MOCK_CPLAT_LINK_IMPL(cplat_process_dispose)
 MOCK_CPLAT_LINK_IMPL(cplat_process_run_sync)
@@ -1385,6 +1386,7 @@ extern int delegate_real_cplat_process_start(const cplat_process_options *option
 extern int delegate_real_cplat_process_wait(cplat_process *process);
 extern int delegate_real_cplat_process_timed_wait(cplat_process *process, int timeout_ms);
 extern int delegate_real_cplat_process_get_exit_code(cplat_process *process, int *exit_code_out);
+extern int delegate_real_cplat_process_get_child_pid(cplat_process *process, uint32_t *pid_out);
 extern int delegate_real_cplat_process_terminate(cplat_process *process);
 extern void delegate_real_cplat_process_dispose(cplat_process *process);
 extern int delegate_real_cplat_process_run_sync(const cplat_process_options *options, int *exit_code_out);
@@ -2292,6 +2294,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_process_wait, (cplat_process *));
     MOCK_METHOD(int, cplat_process_timed_wait, (cplat_process *, int));
     MOCK_METHOD(int, cplat_process_get_exit_code, (cplat_process *, int *));
+    MOCK_METHOD(int, cplat_process_get_child_pid, (cplat_process *, uint32_t *));
     MOCK_METHOD(int, cplat_process_terminate, (cplat_process *));
     MOCK_METHOD(void, cplat_process_dispose, (cplat_process *));
     MOCK_METHOD(int, cplat_process_run_sync, (const cplat_process_options *, int *));

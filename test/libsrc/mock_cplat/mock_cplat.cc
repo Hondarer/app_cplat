@@ -602,6 +602,7 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_process_wait(_)).WillByDefault(Invoke(delegate_real_cplat_process_wait));
     ON_CALL(*this, cplat_process_timed_wait(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_timed_wait));
     ON_CALL(*this, cplat_process_get_exit_code(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_get_exit_code));
+    ON_CALL(*this, cplat_process_get_child_pid(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_get_child_pid));
     ON_CALL(*this, cplat_process_terminate(_)).WillByDefault(Invoke(delegate_real_cplat_process_terminate));
     ON_CALL(*this, cplat_process_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_process_dispose));
     ON_CALL(*this, cplat_process_run_sync(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_run_sync));

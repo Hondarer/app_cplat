@@ -452,6 +452,7 @@ Table: モジュール・プロセス情報取得 API と cplat 代替ラッパ�
 | `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`ENOEXEC` で `/bin/sh` を起動しない) で探索する。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `waitpid()` (POSIX) / `WaitForSingleObject()` (Win32) | `cplat_process_wait(...)` / `cplat_process_timed_wait(...)` | 無期限待機と期限付き待機 (`timeout_ms`、`CPLAT_WAIT_FOREVER` / `CPLAT_NO_WAIT`) を分離 |
 | `WEXITSTATUS(status)` (POSIX) / `GetExitCodeProcess()` (Win32) | `cplat_process_get_exit_code(...)` | - |
+| `fork()` の戻り値 (POSIX) / `PROCESS_INFORMATION.dwProcessId` (Win32) | `cplat_process_get_child_pid(...)` | `cplat_process_start` で起動した子プロセスの PID を返す。子の終了後も、ハンドルの破棄までは起動時の PID を返す |
 | `kill(SIGKILL)` (POSIX) / `TerminateProcess()` (Win32) | `cplat_process_terminate(...)` | - |
 
 `cplat_process_dispose`/`cplat_process_run_sync`/`cplat_process_timed_run_sync` はハンドル破棄、`start` +`wait` +`get_exit_code` の合成 API です。`cplat_process_dispose` はハンドルを閉じる処理の失敗を通知しません。`cplat_process_timed_run_sync` は期限切れ時に子プロセスを強制終了して `CPLAT_ERR_TIMEOUT` を返します。

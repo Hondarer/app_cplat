@@ -3092,3 +3092,170 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
 
     #endif /* PLATFORM_LINUX */
 #endif     /* PLATFORM_LINUX */
+
+// 起動した子プロセスの PID の取得で、NULL の引数と PID のないハンドルを拒否することの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-019; uuid=b24a5d16-ebc2-43b9-ae8b-14564c20f2b7
+TEST(processTest, GetChildPidRejectsInvalidArguments)
+{
+    // Arrange
+    cplat_process *process = cplat_internal_process_adopt_native(0);
+    ASSERT_NE(nullptr, process); // [状態確認] - PID のないハンドルを作れること。
+    uint32_t pid = 77U;
+
+    // Act
+    int null_process = cplat_process_get_child_pid(nullptr, &pid);   // [手順] - process に nullptr を指定する。
+    int null_output = cplat_process_get_child_pid(process, nullptr); // [手順] - 出力先に nullptr を指定する。
+    int no_pid = cplat_process_get_child_pid(process, &pid);         // [手順] - PID のないハンドルを指定する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              null_process); // [確認_異常系] - nullptr の process で CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              null_output); // [確認_異常系] - nullptr の出力先で CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, no_pid); // [確認_異常系] - PID のないハンドルで CPLAT_ERR_NOT_FOUND を返すこと。
+    EXPECT_EQ(77U, pid);                    // [確認_異常系] - 失敗時に出力先を変更しないこと。
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
+#if defined(PLATFORM_LINUX)
+// 起動した子プロセスの PID を、子の終了後も取得できることの確認 (Linux)
+// cplat-req: id=CPLAT-RUNTIME-FUNC-019; uuid=b24a5d16-ebc2-43b9-ae8b-14564c20f2b7
+TEST(processTest, GetChildPidReturnsStartedChildPid)
+{
+    // Arrange
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    char arg2[] = "exit 0";
+    char *argv[] = {arg0, arg1, arg2, nullptr};
+    options.argv = argv; // [状態] - 終了コード 0 で終わる argv とする。
+    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process)); // [状態確認] - 子プロセスを起動できること。
+
+    // Act
+    uint32_t running_pid = 0U;
+    int running_rc = cplat_process_get_child_pid(process, &running_pid); // [手順] - 起動直後に PID を取得する。
+    ASSERT_EQ(CPLAT_OK, cplat_process_wait(process));                    // [状態確認] - 子プロセスの終了を待てること。
+    uint32_t exited_pid = 0U;
+    int exited_rc = cplat_process_get_child_pid(process, &exited_pid); // [手順] - 終了後に PID を取得する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, running_rc);                 // [確認_正常系] - 起動直後の取得が CPLAT_OK を返すこと。
+    EXPECT_GT(running_pid, 0U);                      // [確認_正常系] - 有効な PID を返すこと。
+    EXPECT_NE(cplat_process_get_pid(), running_pid); // [確認_正常系] - 自プロセスではなく子プロセスの PID であること。
+    EXPECT_EQ(CPLAT_OK, exited_rc);                  // [確認_正常系] - 終了後の取得も CPLAT_OK を返すこと。
+    EXPECT_EQ(running_pid, exited_pid);              // [確認_正常系] - 終了後も起動時の PID を返すこと。
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+#elif defined(PLATFORM_WINDOWS)
+// NUL デバイスを継承可能なハンドルとして開き、起動した子の PID を返すことの確認 (Windows)
+// cplat-req: id=CPLAT-RUNTIME-FUNC-004; uuid=8e487e6c-e4b7-4bea-9c88-51fed6e301fe
+// cplat-req: id=CPLAT-RUNTIME-FUNC-019; uuid=b24a5d16-ebc2-43b9-ae8b-14564c20f2b7
+TEST(processTest, StartOpensNullDeviceAsInheritableHandle)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    HANDLE process_handle = reinterpret_cast<HANDLE>(0x80);
+    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x81);
+    HANDLE stdio_handle = reinterpret_cast<HANDLE>(0x90);
+
+    options.argv = argv; // [状態] - cmd.exe を起動する argv とする。
+    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
+    // Pre-Assert
+    EXPECT_CALL(
+        mock_cplat,
+        CreateFileU(_, _, _,
+                    testing::Truly([](LPSECURITY_ATTRIBUTES attributes)
+                                   { return (attributes != nullptr) && (attributes->bInheritHandle != FALSE); }),
+                    _, _, _))
+        .Times(3)
+        .WillRepeatedly(Return(stdio_handle));
+    // [Pre-Assert確認_正常系] - 継承可能なセキュリティ属性を指定した CreateFileU() が 3 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileU() からダミーの標準ハンドルを返す。
+    EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 1U, 0U, _))
+        .WillOnce(
+            [](const char *, const int, const char *, LPPROC_THREAD_ATTRIBUTE_LIST, DWORD, DWORD, PSIZE_T size)
+            {
+                *size = 64U;
+                return FALSE;
+            })
+        .WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が 1U、0U を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - InitializeProcThreadAttributeList() から 1 回目は必要サイズ 64 を設定して FALSE、2 回目は TRUE を返す。
+    EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
+        .WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が 0U、PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(
+            [process_handle, thread_handle](const char *, const int, const char *, LPCWSTR, LPWSTR,
+                                            LPSECURITY_ATTRIBUTES, LPSECURITY_ATTRIBUTES, BOOL, DWORD, LPVOID, LPCWSTR,
+                                            LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+            {
+                info->hProcess = process_handle;
+                info->hThread = thread_handle;
+                info->dwProcessId = 1000U;
+                info->dwThreadId = 1001U;
+                return TRUE;
+            });
+    // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateProcessW() から、プロセス ID 1000 のハンドルを設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, DeleteProcThreadAttributeList(_, _, _, _)).Times(1);
+    // [Pre-Assert確認_正常系] - DeleteProcThreadAttributeList() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
+    // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+
+    // Act
+    int result = cplat_process_start(&options, &process); // [手順] - NUL デバイスの標準入出力で起動する。
+    uint32_t pid = 0U;
+    int pid_rc = cplat_process_get_child_pid(process, &pid); // [手順] - 起動した子の PID を取得する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, pid_rc); // [確認_正常系] - cplat_process_get_child_pid() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1000U, pid);       // [確認_正常系] - 起動時のプロセス ID を返すこと。
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
+// 標準入出力に NUL デバイスを指定した子プロセスを、実際に起動できることの確認 (Windows の再現)
+// cplat-req: id=CPLAT-RUNTIME-FUNC-004; uuid=8e487e6c-e4b7-4bea-9c88-51fed6e301fe
+TEST(processTest, RunSyncWithNullDeviceStdioSucceeds)
+{
+    // Arrange
+    cplat_process_options options = {};
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char arg1[] = "/c";
+    char arg2[] = "exit 3";
+    char *argv[] = {arg0, arg1, arg2, nullptr};
+    int exit_code = -1;
+    options.argv = argv; // [状態] - 終了コード 3 で終わる argv とする。
+    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
+    // Act
+    int result = cplat_process_run_sync(&options, &exit_code); // [手順] - OS の API を実際に呼んで子を起動する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - NUL デバイスの標準入出力で子を起動し、終了まで待てること。
+    EXPECT_EQ(3, exit_code);     // [確認_正常系] - 子の終了コード 3 を返すこと。
+}
+#endif /* PLATFORM_ */

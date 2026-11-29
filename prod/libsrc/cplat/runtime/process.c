@@ -98,30 +98,148 @@ struct cplat_process
     pid_t pid;
 #elif defined(PLATFORM_WINDOWS)
     HANDLE process;
+    DWORD process_id;
 #endif /* PLATFORM_ */
     int exited;
     int exit_code_available;
     int exit_code;
 };
 
+/**
+ *  @brief          argv が NULL でなく、先頭の要素を持つかを判定します。
+ *  @param[in]      argv 実行ファイルと引数の配列 (NULL 終端)。
+ *  @return         有効なら 1、そうでなければ 0 を返します。
+ */
 static int has_valid_argv(char *const *argv);
+
+/**
+ *  @brief          終了済みとして、終了コードを記録します。
+ *  @param[in,out]  process   対象のプロセス ハンドル。
+ *  @param[in]      exit_code 終了コード。
+ */
 static void process_set_exit_code(cplat_process *process, const int exit_code);
 #if defined(PLATFORM_LINUX)
+/**
+ *  @brief          終了コードを取得できないまま、終了済みとして記録します。
+ *  @param[in,out]  process 対象のプロセス ハンドル。
+ */
 static void process_set_exited_without_code(cplat_process *process);
+
+/**
+ *  @brief          単調時計の現在時刻 [ms] を返します。
+ *  @return         単調時計の現在時刻 [ms] を返します。
+ */
 static uint64_t monotonic_ms(void);
+
+/**
+ *  @brief          文字列を複製します。
+ *  @param[in]      text 複製する文字列。
+ *  @return         複製した文字列を返します。確保に失敗した場合は NULL を返します。
+ */
 static char *string_duplicate(const char *text);
+
+/**
+ *  @brief          `KEY=VALUE` 形式の環境変数の、キーの長さを返します。
+ *  @param[in]      entry `KEY=VALUE` 形式の項目。
+ *  @return         キーの長さ [文字] を返します。`=` がない場合は 0 を返します。
+ */
 static size_t env_key_len(const char *entry);
+
+/**
+ *  @brief          環境変数のキーが、指定したキーと一致するかを判定します。
+ *  @param[in]      entry   `KEY=VALUE` 形式の項目。
+ *  @param[in]      key     比較するキー。
+ *  @param[in]      key_len キーの長さ [文字]。
+ *  @return         一致する場合は 1、一致しない場合は 0 を返します。
+ */
 static int env_key_matches(const char *entry, const char *key, const size_t key_len);
+
+/**
+ *  @brief          環境変数の配列とその要素を解放します。
+ *  @param[in,out]  envp 環境変数の配列。
+ */
 static void free_envp(char **envp);
+
+/**
+ *  @brief          環境変数の配列へ、同じキーを置き換えて項目を設定します。
+ *  @param[in,out]  envp     環境変数の配列。
+ *  @param[in]      capacity 配列の要素数。
+ *  @param[in]      entry    設定する `KEY=VALUE` 形式の項目。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int set_env_entry(char **envp, const size_t capacity, const char *entry);
+
+/**
+ *  @brief          現在の環境変数へ上書きを適用した、子プロセス用の環境変数の配列を作ります。
+ *  @param[in]      overrides 上書きする環境変数の配列 (NULL 可)。
+ *  @return         作成した配列を返します。失敗した場合は NULL を返します。
+ */
 static char **build_environment(char *const *overrides);
+
+/**
+ *  @brief          環境変数の配列から、キーの値を探します。
+ *  @param[in]      envp 環境変数の配列。
+ *  @param[in]      key  探すキー。
+ *  @return         値の先頭を返します。見つからない場合は NULL を返します。
+ */
 static const char *find_env_value(char *const *envp, const char *key);
+
+/**
+ *  @brief          子プロセスの標準入出力の 1 つを、指定に従って設定します。
+ *  @param[in]      spec       標準入出力の指定。
+ *  @param[in]      target_fd  設定先のファイル記述子。
+ *  @param[in]      null_flags NUL デバイスを開くときのフラグ。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int setup_child_stdio_one(const cplat_process_stdio *spec, const int target_fd, const int null_flags);
+
+/**
+ *  @brief          子プロセスの標準入力、標準出力、標準エラー出力を設定します。
+ *  @param[in]      options 起動オプション。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int setup_child_stdio(const cplat_process_options *options);
+
+/**
+ *  @brief          PATH を探索して、子プロセスの実行ファイルを実行します。
+ *  @param[in]      argv 実行ファイルと引数の配列 (NULL 終端)。
+ *  @param[in]      envp 環境変数の配列。
+ */
 static void exec_with_path(char *const *argv, char *const *envp);
+
+/**
+ *  @brief          子プロセスの中で、固定長のバッファーへ文字列を追記します。
+ *  @param[in,out]  buf      追記先のバッファー。
+ *  @param[in]      buf_size バッファーのサイズ [byte]。
+ *  @param[in]      len      追記前の文字列の長さ [byte]。
+ *  @param[in]      text     追記する文字列。
+ *  @return         追記後の文字列の長さ [byte] を返します。
+ */
 static size_t child_append_text(char *buf, const size_t buf_size, size_t len, const char *text);
+
+/**
+ *  @brief          子プロセスの中で、固定長のバッファーへ符号なし整数を追記します。
+ *  @param[in,out]  buf       追記先のバッファー。
+ *  @param[in]      buf_size  バッファーのサイズ [byte]。
+ *  @param[in]      len       追記前の文字列の長さ [byte]。
+ *  @param[in]      magnitude 追記する値。
+ *  @return         追記後の文字列の長さ [byte] を返します。
+ */
 static size_t child_append_uint(char *buf, const size_t buf_size, size_t len, unsigned int magnitude);
+
+/**
+ *  @brief          子プロセスの中で、実行の失敗を標準エラー出力へ報告します。
+ *  @param[in]      program      実行するプログラム。
+ *  @param[in]      error_number `errno` の値。
+ */
 static void child_report_exec_failure(const char *program, const int error_number);
+
+/**
+ *  @brief          子プロセスの中で、標準入出力と作業ディレクトリを設定して実行ファイルを実行します。
+ *  @param[in]      options 起動オプション。
+ *  @param[in]      envp    環境変数の配列。
+ *  @return         実行に失敗した場合の終了コード (`CHILD_EXIT_CODE_EXEC_FAILED`) を返します。成功した場合は戻りません。
+ */
 static int run_child_process(const cplat_process_options *options, char *const *envp);
 #elif defined(PLATFORM_WINDOWS)
 typedef struct wide_buffer
@@ -147,31 +265,169 @@ struct process_start_resources
     int attribute_list_initialized;
 };
 
+/**
+ *  @brief          ワイド文字列のバッファーの容量を確保します。
+ *  @param[in,out]  buf  追記先のバッファー。
+ *  @param[in]      need 必要な容量 [文字]。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int wide_buffer_reserve(wide_buffer *buf, const size_t need);
+
+/**
+ *  @brief          ワイド文字列のバッファーへ 1 文字を追記します。
+ *  @param[in,out]  buf 追記先のバッファー。
+ *  @param[in]      ch  追記する文字。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int wide_buffer_append_char(wide_buffer *buf, const wchar_t ch);
+
+/**
+ *  @brief          ワイド文字列のバッファーへ文字列を追記します。
+ *  @param[in,out]  buf  追記先のバッファー。
+ *  @param[in]      text 追記する文字列。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int wide_buffer_append_text(wide_buffer *buf, const wchar_t *text);
+
+/**
+ *  @brief          Windows のコマンド ラインの規則で、引数を引用して追記します。
+ *  @param[in,out]  buf 追記先のバッファー。
+ *  @param[in]      arg 引用する引数。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int append_windows_quoted_arg(wide_buffer *buf, const wchar_t *arg);
+
+/**
+ *  @brief          argv から Windows のコマンド ラインを組み立てます。
+ *  @param[out]     command_line_out 組み立てたコマンド ラインの格納先。
+ *  @param[in]      argv             実行ファイルと引数の配列 (NULL 終端)。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
 static int build_command_line(wchar_t **command_line_out, char *const *argv);
+
+/**
+ *  @brief          ワイド文字列の環境変数の、キーの長さを返します。
+ *  @param[in]      entry `KEY=VALUE` 形式の項目。
+ *  @return         キーの長さ [文字] を返します。`=` がない場合は 0 を返します。
+ */
 static size_t wide_env_key_len(const wchar_t *entry);
+
+/**
+ *  @brief          ワイド文字列の環境変数のキーが、指定したキーと一致するかを判定します。
+ *  @param[in]      entry   `KEY=VALUE` 形式の項目。
+ *  @param[in]      key     比較するキー。
+ *  @param[in]      key_len キーの長さ [文字]。
+ *  @return         一致する場合は 1、一致しない場合は 0 を返します。
+ */
 static int wide_env_key_matches(const wchar_t *entry, const wchar_t *key, const size_t key_len);
+
+/**
+ *  @brief          ワイド文字列の環境変数の配列とその要素を解放します。
+ *  @param[in]      list 解放する配列。
+ */
 static void free_wide_env_list(wchar_t **list);
+
+/**
+ *  @brief          ワイド文字列を複製します。
+ *  @param[in]      text 複製する文字列。
+ *  @return         複製した文字列を返します。確保に失敗した場合は NULL を返します。
+ */
 static wchar_t *wide_string_duplicate(const wchar_t *text);
+
+/**
+ *  @brief          ワイド文字列の環境変数の配列へ、同じキーを置き換えて項目を設定します。
+ *  @param[in]      list     解放する配列。
+ *  @param[in]      capacity バッファーの容量 [byte]。
+ *  @param[in]      entry    設定する `KEY=VALUE` 形式の項目。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
 static int set_wide_env_entry(wchar_t **list, const size_t capacity, const wchar_t *entry);
+
+/**
+ *  @brief          現在の環境変数へ上書きを適用した、Windows の環境変数ブロックを作ります。
+ *  @param[out]     block_out 作成した環境変数ブロックの格納先。
+ *  @param[in]      overrides 上書きする環境変数の配列 (NULL 可)。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
 static int build_environment_block(wchar_t **block_out, char *const *overrides);
+
+/**
+ *  @brief          NUL デバイスを、子プロセスへ継承可能なハンドルとして開きます。
+ *  @param[in]      access 開くときのアクセス権。
+ *  @return         開いたハンドルを返します。失敗した場合は `INVALID_HANDLE_VALUE` を返します。
+ */
 static HANDLE open_windows_null_device(const DWORD access);
+
+/**
+ *  @brief          ハンドルを、子プロセスへ継承可能なハンドルとして複製します。
+ *  @param[in]      source         複製元のハンドル。
+ *  @param[out]     duplicated_out 複製したハンドルの格納先。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_out);
+
+/**
+ *  @brief          子プロセスへ渡す標準入出力のハンドルを、指定に従って用意します。
+ *  @param[in]      spec         標準入出力の指定。
+ *  @param[in]      std_id       標準入出力の種類 (`STD_INPUT_HANDLE` など)。
+ *  @param[in]      null_access  NUL デバイスを開くときのアクセス権。
+ *  @param[out]     prepared_out 用意したハンドルの格納先。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
 static int prepare_stdio_handle(const cplat_process_stdio *spec, const DWORD std_id, const DWORD null_access,
                                 HANDLE *prepared_out);
+
+/**
+ *  @brief          用意した標準入出力のハンドルを閉じます。
+ *  @param[in,out]  handles 閉じるハンドルの配列。
+ */
 static void close_stdio_handles(HANDLE handles[PROCESS_STDIO_COUNT]);
+
+/**
+ *  @brief          子プロセスの起動のために確保した資源を解放します。
+ *  @param[in,out]  res 起動のために確保した資源。
+ */
 static void release_process_start_resources(struct process_start_resources *res);
 #endif /* PLATFORM_ */
 #if defined(PLATFORM_LINUX)
+/**
+ *  @brief          待たずに子プロセスの終了を確かめ、終了していれば回収します。
+ *  @param[in,out]  process 対象のプロセス ハンドル。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
 static int reap_child_nowait(cplat_process *process);
+
+/**
+ *  @brief          pidfd を使って、子プロセスの終了を期限まで待ちます。
+ *  @param[in,out]  process    対象のプロセス ハンドル。
+ *  @param[in]      pidfd      子プロセスの pidfd。
+ *  @param[in]      timeout_ms タイムアウト [ms]。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
 static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const int timeout_ms);
+
+/**
+ *  @brief          一定間隔の確認で、子プロセスの終了を期限まで待ちます。
+ *  @param[in,out]  process    対象のプロセス ハンドル。
+ *  @param[in]      timeout_ms タイムアウト [ms]。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
 static int process_wait_polling(cplat_process *process, const int timeout_ms);
 #elif defined(PLATFORM_WINDOWS)
+/**
+ *  @brief          Windows の子プロセスの終了を期限まで待ち、終了コードを読み取ります。
+ *  @param[in,out]  process 対象のプロセス ハンドル。
+ *  @param[in]      wait_ms 待機時間 [ms]。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
 static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD wait_ms);
 #endif /* PLATFORM_ */
+/**
+ *  @brief          子プロセスの終了を期限まで待ち、終了コードを記録します。
+ *  @param[in,out]  process    対象のプロセス ハンドル。
+ *  @param[in]      timeout_ms タイムアウト [ms] (`CPLAT_WAIT_FOREVER`、`CPLAT_NO_WAIT` も可)。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
 static int process_wait_internal(cplat_process *process, const int timeout_ms);
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -474,6 +730,7 @@ int cplat_process_start(const cplat_process_options *options, cplat_process **pr
         }
 
         new_process->process = process_info.hProcess;
+        new_process->process_id = process_info.dwProcessId;
         *process_out = new_process;
         return CPLAT_OK;
     }
@@ -513,6 +770,38 @@ int cplat_process_get_exit_code(cplat_process *process, int *exit_code_out)
     *exit_code_out = process->exit_code;
 
     return CPLAT_OK;
+}
+
+/* Doxygen コメントは、ヘッダーに記載 */
+
+int cplat_process_get_child_pid(cplat_process *process, uint32_t *pid_out)
+{
+    if (process == NULL || pid_out == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+#if defined(PLATFORM_LINUX)
+    if (process->pid <= 0)
+    {
+        return CPLAT_ERR_NOT_FOUND;
+    }
+
+    *pid_out = (uint32_t)process->pid;
+
+    return CPLAT_OK;
+#elif defined(PLATFORM_WINDOWS)
+    if (process->process_id == 0U)
+    {
+        return CPLAT_ERR_NOT_FOUND;
+    }
+
+    *pid_out = (uint32_t)process->process_id;
+
+    return CPLAT_OK;
+#else
+    return CPLAT_ERR_UNSUPPORTED;
+#endif /* PLATFORM_ */
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -586,6 +875,7 @@ cplat_process *cplat_internal_process_adopt_native(const intptr_t native_handle)
     new_process->pid = (pid_t)native_handle;
 #elif defined(PLATFORM_WINDOWS)
     new_process->process = (HANDLE)native_handle;
+    new_process->process_id = GetProcessId((HANDLE)native_handle);
 #else
     cplat_free(new_process);
     return NULL;
@@ -1679,8 +1969,19 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
 
 static HANDLE open_windows_null_device(const DWORD access)
 {
-    return CreateFileU(PLATFORM_NULL_DEVICE_PATH, access, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
-                       FILE_ATTRIBUTE_NORMAL, NULL);
+    SECURITY_ATTRIBUTES attributes;
+
+    /*
+     * PROC_THREAD_ATTRIBUTE_HANDLE_LIST に渡すハンドルは継承可能である必要があるため、
+     * NUL デバイスも継承可能なハンドルとして開く。継承不可のままだと CreateProcessW が失敗する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute
+     */
+    attributes.nLength = (DWORD)sizeof(attributes);
+    attributes.lpSecurityDescriptor = NULL;
+    attributes.bInheritHandle = TRUE;
+
+    return CreateFileU(PLATFORM_NULL_DEVICE_PATH, access, FILE_SHARE_READ | FILE_SHARE_WRITE, &attributes,
+                       OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 }
 
 static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_out)
