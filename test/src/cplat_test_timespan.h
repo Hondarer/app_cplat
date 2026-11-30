@@ -57,4 +57,9 @@ static inline int cplat_test_timespan_equals_milliseconds(cplat_timespan value, 
     return value.tv_sec == expected.tv_sec && value.tv_nsec == expected.tv_nsec;
 }
 
+static inline int cplat_test_timespan_is_infinity(cplat_timespan value)
+{
+    return value.tv_sec == 0 && value.tv_nsec == -1;
+}
+
 #endif /* CPLAT_TEST_TIMESPAN_H */

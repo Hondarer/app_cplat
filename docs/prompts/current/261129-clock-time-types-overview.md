@@ -1242,3 +1242,43 @@ Windows 側で整形とトップ ダウン順の並べ替えを進めている�
 - porter: 20:32 からの porter 全体のテストで、libporter の 30 ディレクトリが成功し、packetSealTest と結合テストの失敗を見つけました。potrServiceCloseTest のハングを見つけた時点で全体のテストを止め、以後は変更したテストのディレクトリに限って実行しました。製品とモックのライブラリを作り直したうえで、次のディレクトリが全件成功しました。potrServiceCloseTest 10 件、packetSealTest 17 件、potrServiceOpenTest 52 件、potr_service_send_test 30 件、threadRecvWindowTest 18 件、packetTest 21 件、auth_test 80 件、potrFlowControlTest 165 件、certificateTest 33 件、porterSendRecvTest 54 件です。porter 全体の再実行は CI に任せます。
 - packetSealTest の `-Wmissing-field-initializers` 警告 (セッション ヘッダーの初期化子がパディングへ値を入れていた) を直しました。cplat と porter の対象の .warn に内容はありません。porter の make doxy は警告なしで終わりました。
 - 点検: 変更した C/C++ の変更行は clang-format に適合しています。check_c_topdown.py は対象 2 ファイルでエラーと警告が 0 件でした。
+
+### push 後の CI と追加の修正
+
+最初の push (cplat 83847d20、porter 0708a24、ルート 7b1d1cde) の後、CI で次の問題が見つかり、順に直しました。
+
+Table: push 後の CI で見つかった問題と修正
+
+| CI の実行 | 問題 | 修正 |
+| --- | --- | --- |
+| 46427402635 | Windows: etw-viewerTest の cplat_sleep のラムダが値を返さない (C2664)。socketTest の Linux 専用の poll() の期待がプラットフォームの分岐の外にある | cplat ab87e317、ルート e55b3863 |
+| 46442647745 | Windows: Windows だけでビルドする elevatedProcessTest の cplat_process_wait のラムダの引数が int のまま | cplat f03b63a7、ルート 8d334c32 |
+| 46461398011 | Windows: Windows だけでビルドする trace_etw_sessionTest の cplat_thread_join の引数の数と、cplat_sleep のラムダの戻り値 | cplat 7cbad841、ルート db1f0706 |
+| 46427402635 から 46484907662 | Linux: テストをまとめて実行する quicktest と、カバレッジ付きの構成で終わらない。テスト用の時間幅ヘルパーがモック化された cplat_timespan_from_milliseconds を Truly() の判定の中から呼び、gmock の排他を取り直そうとして止まっていた。ケースを 1 件ずつ実行すると起きない | cplat fce8e481。あわせて、まとめて実行する確認で見つけた packetTest の期待値 (セッション識別子の並び) を porter 53f6d2f で直した。ルート 19ff0deb |
+
+| 46507961418 | Linux と Windows: shutdownTest が、まとめて実行すると異常終了する。待機 API の移行で、終了処理の排他の取得が、排他がない (NULL の) ときに異常終了する形に変わった。排他の生成に失敗した後でも終了フックは設置済みのため、終了時に異常終了する退行だった。Windows では、trace_etw_sessionTest の無期限と期限付きの join の期待が、同じ cplat_thread_join(_, _) に一致していた | 統括の判断で、終了処理の準備は排他を先に作り、作れた場合だけ終了フックを設置する順にした。終了処理の実行とテスト用の状態の初期化は、排他がない場合に排他を取らず、実行対象なしで戻る。登録 API の Doxygen と実行時支援の機能仕様に、失敗時の振る舞いを追記した。trace_etw_sessionTest は、無期限かどうかで期待を分けた |
+
+Windows だけでビルドするテストの同じ種類の誤りは、次の 3 つの検査で残りがないことを確認しました。
+
+- モックの delegate_real_* の呼び出しの引数の数を、宣言と照合しました。
+- int を返すモックに、値を返さないラムダを渡していないかを調べました。
+- 時刻型の引数を持つ API の呼び出しの引数の数を調べました。
+
+検査は、直す前の版で同じ誤りを検出できることも確かめています。  
+Linux では、cplat の 106 本と porter の 58 本のテスト バイナリを、CI と同じくまとめて実行し、タイムアウトなしで成功することを確認しました。  
+これらはテストだけの問題であり、製品のコードに同じ経路はありません。
+
+ローカルで shutdownTest の異常終了を見逃した原因は、テスト ディレクトリへ生成するソースのコピーでした。  
+次の 6 ファイルは、製品のソースと異なる内容に手で書き換えられていました。コピーの日時が新しいため、作り直されていませんでした。
+
+- runtime/symLoaderResolveTest/sym_loader_resolve.c
+- runtime/memoryLockTest/memory_lock.c
+- runtime/shutdownTest/shutdown.c
+- prompt/pinnedPromptTest/pinned_prompt.c
+- trace/trace_fileTest/trace_file.c
+- argparser/argparserTest/argparser.c
+
+いずれも cplat の test/src/libcplatTest 配下です。  
+cplat の test を clean して作り直し、生成したコピーが製品のソースと一致することを確かめました。  
+そのうえで、106 本のテスト バイナリを、まとめて実行する方式ですべて成功させました。  
+porter の potrFlowControlTest の生成コピーも、コメントだけが古いまま残っていたため作り直しました。
