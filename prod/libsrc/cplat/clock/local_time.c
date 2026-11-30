@@ -68,272 +68,6 @@ static int clock_local_time_combine_span(const cplat_local_time *value, const cp
 static int clock_local_time_compare_values(const cplat_local_time *left, const cplat_local_time *right,
                                            cplat_utc_time *left_utc, cplat_utc_time *right_utc);
 
-static int clock_local_time_is_valid(const cplat_local_time *value)
-{
-    if (value == NULL || value->reserved != 0U || (value->state & 0xe0U) != 0U || value->utc.tv_nsec < 0 ||
-        value->utc.tv_nsec >= CLOCK_TIME_NANOSECONDS_PER_SECOND)
-    {
-        return 0;
-    }
-    if ((value->state & CLOCK_LOCAL_STATE_CIVIL) != 0U &&
-        (value->year < 1970U || value->year > 9999U || value->month < 1U || value->month > 12U || value->day < 1U ||
-         value->hour > 23U || value->minute > 59U || value->second > 59U))
-    {
-        return 0;
-    }
-    if ((value->state & CLOCK_LOCAL_STATE_WEEKDAY) != 0U && value->weekday > 6U)
-    {
-        return 0;
-    }
-    if ((value->state & CLOCK_LOCAL_STATE_WEEKDAY) != 0U && (value->state & CLOCK_LOCAL_STATE_CIVIL) == 0U)
-    {
-        return 0;
-    }
-    if ((value->state & CLOCK_LOCAL_STATE_AMBIGUOUS) != 0U && value->ambiguous > 1U)
-    {
-        return 0;
-    }
-    if ((value->state & CLOCK_LOCAL_STATE_AMBIGUOUS) != 0U && value->is_dst < 0)
-    {
-        return 0;
-    }
-    if (value->is_dst < -1 || value->is_dst > 1)
-    {
-        return 0;
-    }
-    if ((value->state & CLOCK_LOCAL_STATE_CIVIL) != 0U)
-    {
-        int days;
-        if (cplat_internal_clock_days_in_month((int)value->year, (int)value->month, &days) != CPLAT_OK ||
-            value->day > (uint8_t)days)
-        {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-static int clock_local_time_resolve(cplat_local_time *value)
-{
-    cplat_internal_clock_local_resolution resolution;
-    cplat_local_time updated;
-    int has_utc;
-    int year = 0;
-    int month = 0;
-    int day = 0;
-    int hour = 0;
-    int minute = 0;
-    int second = 0;
-    int preserve_weekday;
-    uint8_t prior_weekday;
-    int ret;
-
-    if (!clock_local_time_is_valid(value))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-    has_utc = (value->state & CLOCK_LOCAL_STATE_UTC) != 0U;
-    preserve_weekday = (value->state & CLOCK_LOCAL_STATE_WEEKDAY) != 0U;
-    prior_weekday = value->weekday;
-    if ((value->state & CLOCK_LOCAL_STATE_CIVIL) != 0U)
-    {
-        year = (int)value->year;
-        month = (int)value->month;
-        day = (int)value->day;
-        hour = (int)value->hour;
-        minute = (int)value->minute;
-        second = (int)value->second;
-    }
-    ret = cplat_internal_clock_local_resolve(year, month, day, hour, minute, second, value->utc.tv_nsec, has_utc,
-                                             value->utc.tv_sec, (int)value->ambiguous, &resolution);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    ret = clock_local_time_from_resolved(&resolution, value->utc.tv_nsec, &updated);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    if (preserve_weekday != 0)
-    {
-        updated.weekday = prior_weekday;
-        updated.state |= CLOCK_LOCAL_STATE_WEEKDAY;
-    }
-    *value = updated;
-    return CPLAT_OK;
-}
-
-static int clock_local_time_days_from_civil(const cplat_local_time *value, int64_t *days_out)
-{
-    return cplat_internal_clock_days_from_civil((int)value->year, (int)value->month, (int)value->day, days_out);
-}
-
-static int clock_local_time_get_resolved_utc(const cplat_local_time *value, cplat_utc_time *utc_out)
-{
-    cplat_local_time copy;
-    int ret;
-
-    if (value == NULL || utc_out == NULL || !clock_local_time_is_valid(value))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-    copy = *value;
-    if ((copy.state & CLOCK_LOCAL_STATE_UTC) == 0U)
-    {
-        ret = clock_local_time_resolve(&copy);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-    }
-    *utc_out = copy.utc;
-    return CPLAT_OK;
-}
-
-static void clock_local_time_write_digits(char *buffer, size_t *position, unsigned int value, unsigned int width)
-{
-    unsigned int divisor = 1U;
-    unsigned int i;
-
-    for (i = 1U; i < width; i++)
-    {
-        divisor *= 10U;
-    }
-    for (i = 0U; i < width; i++)
-    {
-        buffer[*position] = (char)('0' + ((value / divisor) % 10U));
-        *position += 1U;
-        if (divisor > 1U)
-        {
-            divisor /= 10U;
-        }
-    }
-}
-
-static int clock_local_time_from_resolved(const cplat_internal_clock_local_resolution *resolution,
-                                          const int64_t nanosecond, cplat_local_time *value_out)
-{
-    cplat_local_time result;
-    (void)memset(&result, 0, sizeof(result));
-    result.utc.tv_sec = resolution->utc_seconds;
-    result.utc.tv_nsec = nanosecond;
-    result.utc_offset_seconds = resolution->utc_offset_seconds;
-    result.year = (uint16_t)resolution->year;
-    result.month = resolution->month;
-    result.day = resolution->day;
-    result.hour = resolution->hour;
-    result.minute = resolution->minute;
-    result.second = resolution->second;
-    result.weekday = 0U;
-    result.is_dst = resolution->is_dst;
-    result.ambiguous = resolution->ambiguous;
-    result.state =
-        CLOCK_LOCAL_STATE_UTC | CLOCK_LOCAL_STATE_CIVIL | CLOCK_LOCAL_STATE_OFFSET | CLOCK_LOCAL_STATE_AMBIGUOUS;
-    result.reserved = 0U;
-    *value_out = result;
-    return CPLAT_OK;
-}
-
-static int clock_local_time_add_calendar(const cplat_local_time *value, const int operation, const int64_t amount,
-                                         cplat_local_time *value_out)
-{
-    cplat_local_time copy;
-    cplat_local_time result;
-    int year;
-    int month;
-    int day;
-    int hour;
-    int minute;
-    int second;
-    int64_t days;
-    int64_t target;
-    int days_in_month;
-    int ret;
-
-    if (value == NULL || value_out == NULL || !clock_local_time_is_valid(value))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-    if (amount == 0)
-    {
-        *value_out = *value;
-        return CPLAT_OK;
-    }
-    copy = *value;
-    if ((copy.state & CLOCK_LOCAL_STATE_CIVIL) == 0U)
-    {
-        ret = clock_local_time_resolve(&copy);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-    }
-    year = (int)copy.year;
-    month = (int)copy.month;
-    day = (int)copy.day;
-    hour = (int)copy.hour;
-    minute = (int)copy.minute;
-    second = (int)copy.second;
-
-    if (operation == 0)
-    {
-        int64_t target_seconds;
-        ret = clock_local_time_days_from_civil(&copy, &days);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-        if ((amount > 0 && days > INT64_MAX - amount) || (amount < 0 && days < INT64_MIN - amount))
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        target = days + amount;
-        target_seconds =
-            target * INT64_C(86400) + (int64_t)hour * INT64_C(3600) + (int64_t)minute * INT64_C(60) + second;
-        ret = cplat_internal_clock_civil_from_seconds(target_seconds, &year, &month, &day, &hour, &minute, &second);
-        if (ret != CPLAT_OK || year < 1970 || year > 9999)
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-    }
-    else
-    {
-        int64_t month_index = (int64_t)year * INT64_C(12) + (int64_t)month - INT64_C(1);
-        int64_t minimum = INT64_C(1970) * INT64_C(12);
-        int64_t maximum = INT64_C(9999) * INT64_C(12) + INT64_C(11);
-        if ((amount > 0 && amount > maximum - month_index) || (amount < 0 && amount < minimum - month_index))
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        target = month_index + amount;
-        year = (int)(target / INT64_C(12));
-        month = (int)(target % INT64_C(12)) + 1;
-        ret = cplat_internal_clock_days_in_month(year, month, &days_in_month);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-        if (day > days_in_month)
-        {
-            day = days_in_month;
-        }
-    }
-    (void)memset(&result, 0, sizeof(result));
-    result.utc.tv_nsec = copy.utc.tv_nsec;
-    result.year = (uint16_t)year;
-    result.month = (uint8_t)month;
-    result.day = (uint8_t)day;
-    result.hour = (uint8_t)hour;
-    result.minute = (uint8_t)minute;
-    result.second = (uint8_t)second;
-    result.is_dst = -1;
-    result.ambiguous = copy.ambiguous;
-    result.state = CLOCK_LOCAL_STATE_CIVIL;
-    *value_out = result;
-    return CPLAT_OK;
-}
-
 /* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_local_time_from_civil(const int year, const int month, const int day, const int hour,
@@ -676,44 +410,6 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_set_ambiguous(cplat_local_time *valu
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int clock_local_time_combine_span(const cplat_local_time *value, const cplat_timespan *span, const int subtract,
-                                         cplat_local_time *value_out)
-{
-    cplat_local_time result;
-    cplat_utc_time utc;
-    int ret;
-
-    if (value == NULL || span == NULL || value_out == NULL || !clock_local_time_is_valid(value) ||
-        !cplat_internal_clock_timespan_is_normalized(span) || cplat_timespan_is_infinity(*span))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-    if (cplat_timespan_is_zero(*span))
-    {
-        *value_out = *value;
-        return CPLAT_OK;
-    }
-    ret = clock_local_time_get_resolved_utc(value, &utc);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    ret = subtract != 0 ? cplat_utc_time_subtract_timespan(&utc, span, &utc)
-                        : cplat_utc_time_add_timespan(&utc, span, &utc);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    ret = cplat_local_time_from_utc(&utc, &result);
-    if (ret == CPLAT_OK)
-    {
-        *value_out = result;
-    }
-    return ret;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
 CPLAT_EXPORT int CPLAT_API cplat_local_time_add_timespan(const cplat_local_time *value, const cplat_timespan *span,
                                                          cplat_local_time *value_out)
 {
@@ -756,19 +452,6 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_add_years(const cplat_local_time *va
     }
     months = years * INT64_C(12);
     return clock_local_time_add_calendar(value, 2, months, value_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static int clock_local_time_compare_values(const cplat_local_time *left, const cplat_local_time *right,
-                                           cplat_utc_time *left_utc, cplat_utc_time *right_utc)
-{
-    int ret = clock_local_time_get_resolved_utc(left, left_utc);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    return clock_local_time_get_resolved_utc(right, right_utc);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -876,8 +559,6 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_get_day_of_year(cplat_local_time *va
 
 /* Doxygen コメントは、宣言に記載 */
 
-/* Doxygen コメントは、宣言に記載 */
-
 CPLAT_EXPORT int CPLAT_API cplat_local_time_format_rfc3339(cplat_local_time *value, const int fractional_digits,
                                                            char *buffer_out, const size_t buffer_size)
 {
@@ -952,4 +633,321 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_format_rfc3339(cplat_local_time *val
     (void)memcpy(buffer_out, local_buffer, required);
     *value = updated;
     return CPLAT_OK;
+}
+
+static int clock_local_time_is_valid(const cplat_local_time *value)
+{
+    if (value == NULL || value->reserved != 0U || (value->state & 0xe0U) != 0U || value->utc.tv_nsec < 0 ||
+        value->utc.tv_nsec >= CLOCK_TIME_NANOSECONDS_PER_SECOND)
+    {
+        return 0;
+    }
+    if ((value->state & CLOCK_LOCAL_STATE_CIVIL) != 0U &&
+        (value->year < 1970U || value->year > 9999U || value->month < 1U || value->month > 12U || value->day < 1U ||
+         value->hour > 23U || value->minute > 59U || value->second > 59U))
+    {
+        return 0;
+    }
+    if ((value->state & CLOCK_LOCAL_STATE_WEEKDAY) != 0U && value->weekday > 6U)
+    {
+        return 0;
+    }
+    if ((value->state & CLOCK_LOCAL_STATE_WEEKDAY) != 0U && (value->state & CLOCK_LOCAL_STATE_CIVIL) == 0U)
+    {
+        return 0;
+    }
+    if ((value->state & CLOCK_LOCAL_STATE_AMBIGUOUS) != 0U && value->ambiguous > 1U)
+    {
+        return 0;
+    }
+    if ((value->state & CLOCK_LOCAL_STATE_AMBIGUOUS) != 0U && value->is_dst < 0)
+    {
+        return 0;
+    }
+    if (value->is_dst < -1 || value->is_dst > 1)
+    {
+        return 0;
+    }
+    if ((value->state & CLOCK_LOCAL_STATE_CIVIL) != 0U)
+    {
+        int days;
+        if (cplat_internal_clock_days_in_month((int)value->year, (int)value->month, &days) != CPLAT_OK ||
+            value->day > (uint8_t)days)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int clock_local_time_resolve(cplat_local_time *value)
+{
+    cplat_internal_clock_local_resolution resolution;
+    cplat_local_time updated;
+    int has_utc;
+    int year = 0;
+    int month = 0;
+    int day = 0;
+    int hour = 0;
+    int minute = 0;
+    int second = 0;
+    int preserve_weekday;
+    uint8_t prior_weekday;
+    int ret;
+
+    if (!clock_local_time_is_valid(value))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    has_utc = (value->state & CLOCK_LOCAL_STATE_UTC) != 0U;
+    preserve_weekday = (value->state & CLOCK_LOCAL_STATE_WEEKDAY) != 0U;
+    prior_weekday = value->weekday;
+    if ((value->state & CLOCK_LOCAL_STATE_CIVIL) != 0U)
+    {
+        year = (int)value->year;
+        month = (int)value->month;
+        day = (int)value->day;
+        hour = (int)value->hour;
+        minute = (int)value->minute;
+        second = (int)value->second;
+    }
+    ret = cplat_internal_clock_local_resolve(year, month, day, hour, minute, second, value->utc.tv_nsec, has_utc,
+                                             value->utc.tv_sec, (int)value->ambiguous, &resolution);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    ret = clock_local_time_from_resolved(&resolution, value->utc.tv_nsec, &updated);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    if (preserve_weekday != 0)
+    {
+        updated.weekday = prior_weekday;
+        updated.state |= CLOCK_LOCAL_STATE_WEEKDAY;
+    }
+    *value = updated;
+    return CPLAT_OK;
+}
+
+static int clock_local_time_days_from_civil(const cplat_local_time *value, int64_t *days_out)
+{
+    return cplat_internal_clock_days_from_civil((int)value->year, (int)value->month, (int)value->day, days_out);
+}
+
+static int clock_local_time_get_resolved_utc(const cplat_local_time *value, cplat_utc_time *utc_out)
+{
+    cplat_local_time copy;
+    int ret;
+
+    if (value == NULL || utc_out == NULL || !clock_local_time_is_valid(value))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    copy = *value;
+    if ((copy.state & CLOCK_LOCAL_STATE_UTC) == 0U)
+    {
+        ret = clock_local_time_resolve(&copy);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+    }
+    *utc_out = copy.utc;
+    return CPLAT_OK;
+}
+
+static void clock_local_time_write_digits(char *buffer, size_t *position, unsigned int value, unsigned int width)
+{
+    unsigned int divisor = 1U;
+    unsigned int i;
+
+    for (i = 1U; i < width; i++)
+    {
+        divisor *= 10U;
+    }
+    for (i = 0U; i < width; i++)
+    {
+        buffer[*position] = (char)('0' + ((value / divisor) % 10U));
+        *position += 1U;
+        if (divisor > 1U)
+        {
+            divisor /= 10U;
+        }
+    }
+}
+
+static int clock_local_time_from_resolved(const cplat_internal_clock_local_resolution *resolution,
+                                          const int64_t nanosecond, cplat_local_time *value_out)
+{
+    cplat_local_time result;
+    (void)memset(&result, 0, sizeof(result));
+    result.utc.tv_sec = resolution->utc_seconds;
+    result.utc.tv_nsec = nanosecond;
+    result.utc_offset_seconds = resolution->utc_offset_seconds;
+    result.year = (uint16_t)resolution->year;
+    result.month = resolution->month;
+    result.day = resolution->day;
+    result.hour = resolution->hour;
+    result.minute = resolution->minute;
+    result.second = resolution->second;
+    result.weekday = 0U;
+    result.is_dst = resolution->is_dst;
+    result.ambiguous = resolution->ambiguous;
+    result.state =
+        CLOCK_LOCAL_STATE_UTC | CLOCK_LOCAL_STATE_CIVIL | CLOCK_LOCAL_STATE_OFFSET | CLOCK_LOCAL_STATE_AMBIGUOUS;
+    result.reserved = 0U;
+    *value_out = result;
+    return CPLAT_OK;
+}
+
+static int clock_local_time_add_calendar(const cplat_local_time *value, const int operation, const int64_t amount,
+                                         cplat_local_time *value_out)
+{
+    cplat_local_time copy;
+    cplat_local_time result;
+    int year;
+    int month;
+    int day;
+    int hour;
+    int minute;
+    int second;
+    int64_t days;
+    int64_t target;
+    int days_in_month;
+    int ret;
+
+    if (value == NULL || value_out == NULL || !clock_local_time_is_valid(value))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    if (amount == 0)
+    {
+        *value_out = *value;
+        return CPLAT_OK;
+    }
+    copy = *value;
+    if ((copy.state & CLOCK_LOCAL_STATE_CIVIL) == 0U)
+    {
+        ret = clock_local_time_resolve(&copy);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+    }
+    year = (int)copy.year;
+    month = (int)copy.month;
+    day = (int)copy.day;
+    hour = (int)copy.hour;
+    minute = (int)copy.minute;
+    second = (int)copy.second;
+
+    if (operation == 0)
+    {
+        int64_t target_seconds;
+        ret = clock_local_time_days_from_civil(&copy, &days);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+        if ((amount > 0 && days > INT64_MAX - amount) || (amount < 0 && days < INT64_MIN - amount))
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        target = days + amount;
+        target_seconds =
+            target * INT64_C(86400) + (int64_t)hour * INT64_C(3600) + (int64_t)minute * INT64_C(60) + second;
+        ret = cplat_internal_clock_civil_from_seconds(target_seconds, &year, &month, &day, &hour, &minute, &second);
+        if (ret != CPLAT_OK || year < 1970 || year > 9999)
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+    }
+    else
+    {
+        int64_t month_index = (int64_t)year * INT64_C(12) + (int64_t)month - INT64_C(1);
+        int64_t minimum = INT64_C(1970) * INT64_C(12);
+        int64_t maximum = INT64_C(9999) * INT64_C(12) + INT64_C(11);
+        if ((amount > 0 && amount > maximum - month_index) || (amount < 0 && amount < minimum - month_index))
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        target = month_index + amount;
+        year = (int)(target / INT64_C(12));
+        month = (int)(target % INT64_C(12)) + 1;
+        ret = cplat_internal_clock_days_in_month(year, month, &days_in_month);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+        if (day > days_in_month)
+        {
+            day = days_in_month;
+        }
+    }
+    (void)memset(&result, 0, sizeof(result));
+    result.utc.tv_nsec = copy.utc.tv_nsec;
+    result.year = (uint16_t)year;
+    result.month = (uint8_t)month;
+    result.day = (uint8_t)day;
+    result.hour = (uint8_t)hour;
+    result.minute = (uint8_t)minute;
+    result.second = (uint8_t)second;
+    result.is_dst = -1;
+    result.ambiguous = copy.ambiguous;
+    result.state = CLOCK_LOCAL_STATE_CIVIL;
+    *value_out = result;
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int clock_local_time_combine_span(const cplat_local_time *value, const cplat_timespan *span, const int subtract,
+                                         cplat_local_time *value_out)
+{
+    cplat_local_time result;
+    cplat_utc_time utc;
+    int ret;
+
+    if (value == NULL || span == NULL || value_out == NULL || !clock_local_time_is_valid(value) ||
+        !cplat_internal_clock_timespan_is_normalized(span) || cplat_timespan_is_infinity(*span))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    if (cplat_timespan_is_zero(*span))
+    {
+        *value_out = *value;
+        return CPLAT_OK;
+    }
+    ret = clock_local_time_get_resolved_utc(value, &utc);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    ret = subtract != 0 ? cplat_utc_time_subtract_timespan(&utc, span, &utc)
+                        : cplat_utc_time_add_timespan(&utc, span, &utc);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    ret = cplat_local_time_from_utc(&utc, &result);
+    if (ret == CPLAT_OK)
+    {
+        *value_out = result;
+    }
+    return ret;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int clock_local_time_compare_values(const cplat_local_time *left, const cplat_local_time *right,
+                                           cplat_utc_time *left_utc, cplat_utc_time *right_utc)
+{
+    int ret = clock_local_time_get_resolved_utc(left, left_utc);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    return clock_local_time_get_resolved_utc(right, right_utc);
 }

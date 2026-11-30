@@ -45,66 +45,6 @@ static int clock_utc_time_combine(const cplat_utc_time *value, const cplat_times
                                   cplat_utc_time *value_out);
 static void clock_utc_time_write_digits(char *buffer, size_t *position, unsigned int value, unsigned int width);
 
-static int clock_utc_time_combine(const cplat_utc_time *value, const cplat_timespan *span, const int subtract,
-                                  cplat_utc_time *value_out)
-{
-    int64_t terms[3];
-    int64_t nanoseconds;
-    int64_t seconds;
-    unsigned int subtract_mask = 0U;
-    cplat_utc_time result;
-    int ret;
-
-    if (value == NULL || span == NULL || value_out == NULL || !cplat_internal_clock_utc_is_normalized(value) ||
-        !cplat_internal_clock_timespan_is_normalized(span) || cplat_timespan_is_infinity(*span))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    terms[0] = value->tv_sec;
-    terms[1] = span->tv_sec;
-    if (subtract != 0)
-    {
-        nanoseconds = value->tv_nsec - span->tv_nsec;
-        subtract_mask = 1U << 1U;
-    }
-    else
-    {
-        nanoseconds = value->tv_nsec + span->tv_nsec;
-    }
-    cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
-    ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-
-    result.tv_sec = seconds;
-    result.tv_nsec = nanoseconds;
-    *value_out = result;
-    return CPLAT_OK;
-}
-
-static void clock_utc_time_write_digits(char *buffer, size_t *position, unsigned int value, unsigned int width)
-{
-    unsigned int divisor = 1U;
-    unsigned int i;
-
-    for (i = 1U; i < width; i++)
-    {
-        divisor *= 10U;
-    }
-    for (i = 0U; i < width; i++)
-    {
-        buffer[*position] = (char)('0' + ((value / divisor) % 10U));
-        *position += 1U;
-        if (divisor > 1U)
-        {
-            divisor /= 10U;
-        }
-    }
-}
-
 /* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_utc_time_from_parts(const int64_t seconds, const int64_t nanoseconds,
@@ -376,4 +316,64 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_format_rfc3339(const cplat_utc_time *v
         buffer_out[i] = formatted[i];
     }
     return CPLAT_OK;
+}
+
+static int clock_utc_time_combine(const cplat_utc_time *value, const cplat_timespan *span, const int subtract,
+                                  cplat_utc_time *value_out)
+{
+    int64_t terms[3];
+    int64_t nanoseconds;
+    int64_t seconds;
+    unsigned int subtract_mask = 0U;
+    cplat_utc_time result;
+    int ret;
+
+    if (value == NULL || span == NULL || value_out == NULL || !cplat_internal_clock_utc_is_normalized(value) ||
+        !cplat_internal_clock_timespan_is_normalized(span) || cplat_timespan_is_infinity(*span))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    terms[0] = value->tv_sec;
+    terms[1] = span->tv_sec;
+    if (subtract != 0)
+    {
+        nanoseconds = value->tv_nsec - span->tv_nsec;
+        subtract_mask = 1U << 1U;
+    }
+    else
+    {
+        nanoseconds = value->tv_nsec + span->tv_nsec;
+    }
+    cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
+    ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    result.tv_sec = seconds;
+    result.tv_nsec = nanoseconds;
+    *value_out = result;
+    return CPLAT_OK;
+}
+
+static void clock_utc_time_write_digits(char *buffer, size_t *position, unsigned int value, unsigned int width)
+{
+    unsigned int divisor = 1U;
+    unsigned int i;
+
+    for (i = 1U; i < width; i++)
+    {
+        divisor *= 10U;
+    }
+    for (i = 0U; i < width; i++)
+    {
+        buffer[*position] = (char)('0' + ((value / divisor) % 10U));
+        *position += 1U;
+        if (divisor > 1U)
+        {
+            divisor /= 10U;
+        }
+    }
 }

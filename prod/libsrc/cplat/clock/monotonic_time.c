@@ -44,46 +44,6 @@ static_assert(offsetof(cplat_monotonic_time, tv_nsec) == offsetof(struct timespe
 static int clock_monotonic_time_combine(const cplat_monotonic_time *value, const cplat_timespan *span,
                                         const int subtract, cplat_monotonic_time *value_out);
 
-static int clock_monotonic_time_combine(const cplat_monotonic_time *value, const cplat_timespan *span,
-                                        const int subtract, cplat_monotonic_time *value_out)
-{
-    int64_t terms[3];
-    int64_t nanoseconds;
-    int64_t seconds;
-    unsigned int subtract_mask = 0U;
-    cplat_monotonic_time result;
-    int ret;
-
-    if (value == NULL || span == NULL || value_out == NULL || !cplat_internal_clock_monotonic_is_normalized(value) ||
-        !cplat_internal_clock_timespan_is_normalized(span) || cplat_timespan_is_infinity(*span))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    terms[0] = value->tv_sec;
-    terms[1] = span->tv_sec;
-    if (subtract != 0)
-    {
-        nanoseconds = value->tv_nsec - span->tv_nsec;
-        subtract_mask = 1U << 1U;
-    }
-    else
-    {
-        nanoseconds = value->tv_nsec + span->tv_nsec;
-    }
-    cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
-
-    ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    result.tv_sec = seconds;
-    result.tv_nsec = nanoseconds;
-    *value_out = result;
-    return CPLAT_OK;
-}
-
 /* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_from_parts(const int64_t seconds, const int64_t nanoseconds,
@@ -283,5 +243,45 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_equals(const cplat_monotonic_tim
 
     equal = left->tv_sec == right->tv_sec && left->tv_nsec == right->tv_nsec;
     *equal_out = equal;
+    return CPLAT_OK;
+}
+
+static int clock_monotonic_time_combine(const cplat_monotonic_time *value, const cplat_timespan *span,
+                                        const int subtract, cplat_monotonic_time *value_out)
+{
+    int64_t terms[3];
+    int64_t nanoseconds;
+    int64_t seconds;
+    unsigned int subtract_mask = 0U;
+    cplat_monotonic_time result;
+    int ret;
+
+    if (value == NULL || span == NULL || value_out == NULL || !cplat_internal_clock_monotonic_is_normalized(value) ||
+        !cplat_internal_clock_timespan_is_normalized(span) || cplat_timespan_is_infinity(*span))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    terms[0] = value->tv_sec;
+    terms[1] = span->tv_sec;
+    if (subtract != 0)
+    {
+        nanoseconds = value->tv_nsec - span->tv_nsec;
+        subtract_mask = 1U << 1U;
+    }
+    else
+    {
+        nanoseconds = value->tv_nsec + span->tv_nsec;
+    }
+    cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
+
+    ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    result.tv_sec = seconds;
+    result.tv_nsec = nanoseconds;
+    *value_out = result;
     return CPLAT_OK;
 }

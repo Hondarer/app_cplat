@@ -27,102 +27,6 @@ static int clock_timespan_to_units(const cplat_timespan *span, const uint64_t na
 static int clock_timespan_combine(const cplat_timespan *left, const cplat_timespan *right, const int subtract,
                                   cplat_timespan *span_out);
 
-static int clock_timespan_to_units(const cplat_timespan *span, const uint64_t nanoseconds_per_unit,
-                                   const uint64_t units_per_second, int64_t *value_out)
-{
-    int64_t value;
-
-    if (span == NULL || value_out == NULL || !cplat_internal_clock_timespan_is_normalized(span) ||
-        cplat_timespan_is_infinity(*span))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    const uint64_t fraction = (uint64_t)span->tv_nsec / nanoseconds_per_unit;
-    if (span->tv_sec >= 0)
-    {
-        if ((uint64_t)span->tv_sec > (uint64_t)INT64_MAX / units_per_second)
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        value = span->tv_sec * (int64_t)units_per_second;
-        if (fraction > (uint64_t)INT64_MAX - (uint64_t)value)
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        value += (int64_t)fraction;
-    }
-    else
-    {
-        const uint64_t negative_limit = (uint64_t)INT64_MAX + UINT64_C(1);
-        const uint64_t fractional_units =
-            ((uint64_t)span->tv_nsec + nanoseconds_per_unit - UINT64_C(1)) / nanoseconds_per_unit;
-        const uint64_t seconds_magnitude = cplat_internal_clock_magnitude(span->tv_sec);
-        uint64_t magnitude;
-
-        if (seconds_magnitude > (negative_limit + fractional_units) / units_per_second)
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        magnitude = seconds_magnitude * units_per_second;
-        if (magnitude < fractional_units)
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        magnitude -= fractional_units;
-        if (magnitude > negative_limit)
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        value = magnitude == 0U ? INT64_C(0) : -(int64_t)(magnitude - UINT64_C(1)) - INT64_C(1);
-    }
-
-    *value_out = value;
-    return CPLAT_OK;
-}
-
-static int clock_timespan_combine(const cplat_timespan *left, const cplat_timespan *right, const int subtract,
-                                  cplat_timespan *span_out)
-{
-    int64_t terms[3];
-    int64_t nanoseconds;
-    int64_t seconds;
-    unsigned int subtract_mask = 0U;
-    cplat_timespan result;
-    int ret;
-
-    if (left == NULL || right == NULL || span_out == NULL || !cplat_internal_clock_timespan_is_normalized(left) ||
-        !cplat_internal_clock_timespan_is_normalized(right) || cplat_timespan_is_infinity(*left) ||
-        cplat_timespan_is_infinity(*right))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    terms[0] = left->tv_sec;
-    terms[1] = right->tv_sec;
-    if (subtract != 0)
-    {
-        nanoseconds = left->tv_nsec - right->tv_nsec;
-        subtract_mask = 1U << 1U;
-    }
-    else
-    {
-        nanoseconds = left->tv_nsec + right->tv_nsec;
-    }
-    cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
-
-    ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-
-    result.tv_sec = seconds;
-    result.tv_nsec = nanoseconds;
-    *span_out = result;
-    return CPLAT_OK;
-}
-
 /* Doxygen コメントは、宣言に記載 */
 
 CPLAT_EXPORT cplat_timespan CPLAT_API cplat_timespan_zero(void)
@@ -382,5 +286,101 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_equals(const cplat_timespan *left, con
 
     equal = left->tv_sec == right->tv_sec && left->tv_nsec == right->tv_nsec;
     *equal_out = equal;
+    return CPLAT_OK;
+}
+
+static int clock_timespan_to_units(const cplat_timespan *span, const uint64_t nanoseconds_per_unit,
+                                   const uint64_t units_per_second, int64_t *value_out)
+{
+    int64_t value;
+
+    if (span == NULL || value_out == NULL || !cplat_internal_clock_timespan_is_normalized(span) ||
+        cplat_timespan_is_infinity(*span))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    const uint64_t fraction = (uint64_t)span->tv_nsec / nanoseconds_per_unit;
+    if (span->tv_sec >= 0)
+    {
+        if ((uint64_t)span->tv_sec > (uint64_t)INT64_MAX / units_per_second)
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        value = span->tv_sec * (int64_t)units_per_second;
+        if (fraction > (uint64_t)INT64_MAX - (uint64_t)value)
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        value += (int64_t)fraction;
+    }
+    else
+    {
+        const uint64_t negative_limit = (uint64_t)INT64_MAX + UINT64_C(1);
+        const uint64_t fractional_units =
+            ((uint64_t)span->tv_nsec + nanoseconds_per_unit - UINT64_C(1)) / nanoseconds_per_unit;
+        const uint64_t seconds_magnitude = cplat_internal_clock_magnitude(span->tv_sec);
+        uint64_t magnitude;
+
+        if (seconds_magnitude > (negative_limit + fractional_units) / units_per_second)
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        magnitude = seconds_magnitude * units_per_second;
+        if (magnitude < fractional_units)
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        magnitude -= fractional_units;
+        if (magnitude > negative_limit)
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        value = magnitude == 0U ? INT64_C(0) : -(int64_t)(magnitude - UINT64_C(1)) - INT64_C(1);
+    }
+
+    *value_out = value;
+    return CPLAT_OK;
+}
+
+static int clock_timespan_combine(const cplat_timespan *left, const cplat_timespan *right, const int subtract,
+                                  cplat_timespan *span_out)
+{
+    int64_t terms[3];
+    int64_t nanoseconds;
+    int64_t seconds;
+    unsigned int subtract_mask = 0U;
+    cplat_timespan result;
+    int ret;
+
+    if (left == NULL || right == NULL || span_out == NULL || !cplat_internal_clock_timespan_is_normalized(left) ||
+        !cplat_internal_clock_timespan_is_normalized(right) || cplat_timespan_is_infinity(*left) ||
+        cplat_timespan_is_infinity(*right))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    terms[0] = left->tv_sec;
+    terms[1] = right->tv_sec;
+    if (subtract != 0)
+    {
+        nanoseconds = left->tv_nsec - right->tv_nsec;
+        subtract_mask = 1U << 1U;
+    }
+    else
+    {
+        nanoseconds = left->tv_nsec + right->tv_nsec;
+    }
+    cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
+
+    ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    result.tv_sec = seconds;
+    result.tv_nsec = nanoseconds;
+    *span_out = result;
     return CPLAT_OK;
 }

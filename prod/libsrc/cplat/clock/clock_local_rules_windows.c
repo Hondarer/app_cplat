@@ -48,10 +48,10 @@ typedef struct clock_windows_candidate
     int is_dst;
 } clock_windows_candidate;
 
-static int clock_windows_init_zone_snapshot(clock_windows_zone_snapshot *snapshot_out);
-static int clock_windows_add_year_rules(clock_windows_zone_snapshot *snapshot, int year);
 static int clock_windows_get_year_rule(DYNAMIC_TIME_ZONE_INFORMATION *zone, int year,
                                        TIME_ZONE_INFORMATION *information_out);
+static int clock_windows_init_zone_snapshot(clock_windows_zone_snapshot *snapshot_out);
+static int clock_windows_add_year_rules(clock_windows_zone_snapshot *snapshot, int year);
 static int clock_windows_offsets(const TIME_ZONE_INFORMATION *information, int32_t *standard_out,
                                  int32_t *daylight_out);
 static int clock_windows_add_offset(int32_t offset, int32_t *offsets, size_t *count);
@@ -69,6 +69,192 @@ static int clock_windows_get_offset_and_dst(const clock_windows_zone_snapshot *s
 static int clock_windows_safe_add(int64_t left, int64_t right, int64_t *sum_out);
 static int clock_windows_same_civil(const SYSTEMTIME *value, int year, int month, int day, int hour, int minute,
                                     int second);
+
+int cplat_internal_clock_local_resolve(const int year, const int month, const int day, const int hour, const int minute,
+                                       const int second, const int64_t nanosecond, const int has_utc,
+                                       const int64_t known_utc_seconds, const int ambiguous_request,
+                                       cplat_internal_clock_local_resolution *resolution_out)
+{
+    clock_windows_zone_snapshot snapshot;
+    SYSTEMTIME local_system_time;
+    int resolved_year = year;
+    int resolved_month = month;
+    int resolved_day = day;
+    int resolved_hour = hour;
+    int resolved_minute = minute;
+    int resolved_second = second;
+    int32_t offsets[CLOCK_WINDOWS_MAX_OFFSETS];
+    size_t offset_count = 0U;
+    clock_windows_candidate candidates[3];
+    size_t candidate_count = 0U;
+    int64_t civil_seconds;
+    int ret;
+    size_t i;
+    cplat_internal_clock_local_resolution result;
+
+    if (resolution_out == NULL || nanosecond < 0 || nanosecond >= CLOCK_TIME_NANOSECONDS_PER_SECOND ||
+        ambiguous_request < 0 || ambiguous_request > 1 ||
+        (has_utc == 0 && (year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour < 0 || hour > 23 ||
+                          minute < 0 || minute > 59 || second < 0 || second > 59)))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    ret = clock_windows_init_zone_snapshot(&snapshot);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    if (has_utc != 0)
+    {
+        int utc_year;
+        int utc_month;
+        int utc_day;
+        int utc_hour;
+        int utc_minute;
+        int utc_second;
+        ret = cplat_internal_clock_civil_from_seconds(known_utc_seconds, &utc_year, &utc_month, &utc_day, &utc_hour,
+                                                      &utc_minute, &utc_second);
+        if (ret != CPLAT_OK || utc_year < 1968 || utc_year > 10000)
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+    }
+    if (has_utc != 0)
+    {
+        ret = clock_windows_local_for_utc(&snapshot.zone, known_utc_seconds, &local_system_time);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+        ret = clock_windows_system_time_to_fields(&local_system_time, &resolved_year, &resolved_month, &resolved_day,
+                                                  &resolved_hour, &resolved_minute, &resolved_second);
+        if (ret != CPLAT_OK || resolved_year < 1970 || resolved_year > 9999)
+        {
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        if (month != 0 && !clock_windows_same_civil(&local_system_time, year, month, day, hour, minute, second))
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+    }
+    else
+    {
+        int days;
+        ret = cplat_internal_clock_days_in_month(year, month, &days);
+        if (ret != CPLAT_OK || day > days)
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+    }
+    ret = clock_windows_add_year_rules(&snapshot, resolved_year);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    ret = clock_windows_civil_seconds(resolved_year, resolved_month, resolved_day, resolved_hour, resolved_minute,
+                                      resolved_second, &civil_seconds);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    ret = clock_windows_collect_offsets(&snapshot, offsets, &offset_count);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    for (i = 0U; i < offset_count; i++)
+    {
+        int64_t candidate_utc;
+        SYSTEMTIME candidate_local;
+        int is_dst;
+        size_t j;
+        int duplicate = 0;
+        if (clock_windows_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
+        {
+            continue;
+        }
+        ret = clock_windows_local_for_utc(&snapshot.zone, candidate_utc, &candidate_local);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+        if (!clock_windows_same_civil(&candidate_local, resolved_year, resolved_month, resolved_day, resolved_hour,
+                                      resolved_minute, resolved_second))
+        {
+            continue;
+        }
+        ret = clock_windows_get_offset_and_dst(&snapshot, resolved_year, offsets[i], &is_dst);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+        for (j = 0U; j < candidate_count; j++)
+        {
+            if (candidates[j].seconds == candidate_utc)
+            {
+                duplicate = 1;
+                break;
+            }
+        }
+        if (duplicate != 0)
+        {
+            continue;
+        }
+        if (candidate_count >= 3U)
+        {
+            return CPLAT_ERR_UNSUPPORTED;
+        }
+        candidates[candidate_count].seconds = candidate_utc;
+        candidates[candidate_count].offset = offsets[i];
+        candidates[candidate_count].is_dst = is_dst;
+        candidate_count++;
+    }
+    if (candidate_count == 0U)
+    {
+        return has_utc != 0 ? CPLAT_ERR_UNSUPPORTED : CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    if (candidate_count > 2U)
+    {
+        return CPLAT_ERR_UNSUPPORTED;
+    }
+    if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
+    {
+        clock_windows_candidate temporary = candidates[0];
+        candidates[0] = candidates[1];
+        candidates[1] = temporary;
+    }
+    if (has_utc != 0)
+    {
+        for (i = 0U; i < candidate_count; i++)
+        {
+            if (candidates[i].seconds == known_utc_seconds)
+            {
+                break;
+            }
+        }
+        if (i == candidate_count)
+        {
+            return CPLAT_ERR_UNSUPPORTED;
+        }
+    }
+    else
+    {
+        i = candidate_count == 2U ? (size_t)ambiguous_request : 0U;
+    }
+    result.utc_seconds = candidates[i].seconds;
+    result.utc_offset_seconds = candidates[i].offset;
+    result.year = resolved_year;
+    result.month = (uint8_t)resolved_month;
+    result.day = (uint8_t)resolved_day;
+    result.hour = (uint8_t)resolved_hour;
+    result.minute = (uint8_t)resolved_minute;
+    result.second = (uint8_t)resolved_second;
+    result.is_dst = (int8_t)candidates[i].is_dst;
+    result.ambiguous = candidate_count == 2U && i == 1U ? 1U : 0U;
+    result.padding = 0U;
+    *resolution_out = result;
+    return CPLAT_OK;
+}
 
 static int clock_windows_get_year_rule(DYNAMIC_TIME_ZONE_INFORMATION *zone, const int year,
                                        TIME_ZONE_INFORMATION *information_out)
@@ -313,192 +499,6 @@ static int clock_windows_same_civil(const SYSTEMTIME *value, const int year, con
 {
     return (int)value->wYear == year && (int)value->wMonth == month && (int)value->wDay == day &&
            (int)value->wHour == hour && (int)value->wMinute == minute && (int)value->wSecond == second;
-}
-
-int cplat_internal_clock_local_resolve(const int year, const int month, const int day, const int hour, const int minute,
-                                       const int second, const int64_t nanosecond, const int has_utc,
-                                       const int64_t known_utc_seconds, const int ambiguous_request,
-                                       cplat_internal_clock_local_resolution *resolution_out)
-{
-    clock_windows_zone_snapshot snapshot;
-    SYSTEMTIME local_system_time;
-    int resolved_year = year;
-    int resolved_month = month;
-    int resolved_day = day;
-    int resolved_hour = hour;
-    int resolved_minute = minute;
-    int resolved_second = second;
-    int32_t offsets[CLOCK_WINDOWS_MAX_OFFSETS];
-    size_t offset_count = 0U;
-    clock_windows_candidate candidates[3];
-    size_t candidate_count = 0U;
-    int64_t civil_seconds;
-    int ret;
-    size_t i;
-    cplat_internal_clock_local_resolution result;
-
-    if (resolution_out == NULL || nanosecond < 0 || nanosecond >= CLOCK_TIME_NANOSECONDS_PER_SECOND ||
-        ambiguous_request < 0 || ambiguous_request > 1 ||
-        (has_utc == 0 && (year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour < 0 || hour > 23 ||
-                          minute < 0 || minute > 59 || second < 0 || second > 59)))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-    ret = clock_windows_init_zone_snapshot(&snapshot);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    if (has_utc != 0)
-    {
-        int utc_year;
-        int utc_month;
-        int utc_day;
-        int utc_hour;
-        int utc_minute;
-        int utc_second;
-        ret = cplat_internal_clock_civil_from_seconds(known_utc_seconds, &utc_year, &utc_month, &utc_day, &utc_hour,
-                                                      &utc_minute, &utc_second);
-        if (ret != CPLAT_OK || utc_year < 1968 || utc_year > 10000)
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-    }
-    if (has_utc != 0)
-    {
-        ret = clock_windows_local_for_utc(&snapshot.zone, known_utc_seconds, &local_system_time);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-        ret = clock_windows_system_time_to_fields(&local_system_time, &resolved_year, &resolved_month, &resolved_day,
-                                                  &resolved_hour, &resolved_minute, &resolved_second);
-        if (ret != CPLAT_OK || resolved_year < 1970 || resolved_year > 9999)
-        {
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        if (month != 0 && !clock_windows_same_civil(&local_system_time, year, month, day, hour, minute, second))
-        {
-            return CPLAT_ERR_INVALID_ARGUMENT;
-        }
-    }
-    else
-    {
-        int days;
-        ret = cplat_internal_clock_days_in_month(year, month, &days);
-        if (ret != CPLAT_OK || day > days)
-        {
-            return CPLAT_ERR_INVALID_ARGUMENT;
-        }
-    }
-    ret = clock_windows_add_year_rules(&snapshot, resolved_year);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    ret = clock_windows_civil_seconds(resolved_year, resolved_month, resolved_day, resolved_hour, resolved_minute,
-                                      resolved_second, &civil_seconds);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    ret = clock_windows_collect_offsets(&snapshot, offsets, &offset_count);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    for (i = 0U; i < offset_count; i++)
-    {
-        int64_t candidate_utc;
-        SYSTEMTIME candidate_local;
-        int is_dst;
-        size_t j;
-        int duplicate = 0;
-        if (clock_windows_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
-        {
-            continue;
-        }
-        ret = clock_windows_local_for_utc(&snapshot.zone, candidate_utc, &candidate_local);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-        if (!clock_windows_same_civil(&candidate_local, resolved_year, resolved_month, resolved_day, resolved_hour,
-                                      resolved_minute, resolved_second))
-        {
-            continue;
-        }
-        ret = clock_windows_get_offset_and_dst(&snapshot, resolved_year, offsets[i], &is_dst);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-        for (j = 0U; j < candidate_count; j++)
-        {
-            if (candidates[j].seconds == candidate_utc)
-            {
-                duplicate = 1;
-                break;
-            }
-        }
-        if (duplicate != 0)
-        {
-            continue;
-        }
-        if (candidate_count >= 3U)
-        {
-            return CPLAT_ERR_UNSUPPORTED;
-        }
-        candidates[candidate_count].seconds = candidate_utc;
-        candidates[candidate_count].offset = offsets[i];
-        candidates[candidate_count].is_dst = is_dst;
-        candidate_count++;
-    }
-    if (candidate_count == 0U)
-    {
-        return has_utc != 0 ? CPLAT_ERR_UNSUPPORTED : CPLAT_ERR_INVALID_ARGUMENT;
-    }
-    if (candidate_count > 2U)
-    {
-        return CPLAT_ERR_UNSUPPORTED;
-    }
-    if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
-    {
-        clock_windows_candidate temporary = candidates[0];
-        candidates[0] = candidates[1];
-        candidates[1] = temporary;
-    }
-    if (has_utc != 0)
-    {
-        for (i = 0U; i < candidate_count; i++)
-        {
-            if (candidates[i].seconds == known_utc_seconds)
-            {
-                break;
-            }
-        }
-        if (i == candidate_count)
-        {
-            return CPLAT_ERR_UNSUPPORTED;
-        }
-    }
-    else
-    {
-        i = candidate_count == 2U ? (size_t)ambiguous_request : 0U;
-    }
-    result.utc_seconds = candidates[i].seconds;
-    result.utc_offset_seconds = candidates[i].offset;
-    result.year = resolved_year;
-    result.month = (uint8_t)resolved_month;
-    result.day = (uint8_t)resolved_day;
-    result.hour = (uint8_t)resolved_hour;
-    result.minute = (uint8_t)resolved_minute;
-    result.second = (uint8_t)resolved_second;
-    result.is_dst = (int8_t)candidates[i].is_dst;
-    result.ambiguous = candidate_count == 2U && i == 1U ? 1U : 0U;
-    result.padding = 0U;
-    *resolution_out = result;
-    return CPLAT_OK;
 }
 
 #endif /* PLATFORM_WINDOWS */

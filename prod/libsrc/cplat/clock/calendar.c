@@ -20,38 +20,6 @@ static int clock_calendar_is_leap_year_value(const int year);
 static int clock_calendar_days_in_month_value(const int year, const int month);
 static int64_t clock_calendar_floor_divide(const int64_t value, const int64_t divisor);
 
-static int clock_calendar_is_leap_year_value(const int year)
-{
-    return (year % 4 == 0) && ((year % 100 != 0) || (year % 400 == 0));
-}
-
-static int clock_calendar_days_in_month_value(const int year, const int month)
-{
-    static const int days_per_month[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-
-    if (month < 1 || month > 12)
-    {
-        return 0;
-    }
-    if (month == 2 && clock_calendar_is_leap_year_value(year))
-    {
-        return 29;
-    }
-    return days_per_month[month - 1];
-}
-
-static int64_t clock_calendar_floor_divide(const int64_t value, const int64_t divisor)
-{
-    int64_t quotient = value / divisor;
-    const int64_t remainder = value % divisor;
-
-    if (remainder < 0)
-    {
-        quotient -= INT64_C(1);
-    }
-    return quotient;
-}
-
 int cplat_internal_clock_is_leap_year(const int year, bool *leap_out)
 {
     if (leap_out == NULL || year < 1 || year > 10000)
@@ -199,4 +167,36 @@ CPLAT_EXPORT int CPLAT_API cplat_calendar_is_leap_year(const int year, bool *lea
     leap = clock_calendar_is_leap_year_value(year) != 0;
     *leap_out = leap;
     return CPLAT_OK;
+}
+
+static int clock_calendar_is_leap_year_value(const int year)
+{
+    return (year % 4 == 0) && ((year % 100 != 0) || (year % 400 == 0));
+}
+
+static int clock_calendar_days_in_month_value(const int year, const int month)
+{
+    static const int days_per_month[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+    if (month < 1 || month > 12)
+    {
+        return 0;
+    }
+    if (month == 2 && clock_calendar_is_leap_year_value(year))
+    {
+        return 29;
+    }
+    return days_per_month[month - 1];
+}
+
+static int64_t clock_calendar_floor_divide(const int64_t value, const int64_t divisor)
+{
+    int64_t quotient = value / divisor;
+    const int64_t remainder = value % divisor;
+
+    if (remainder < 0)
+    {
+        quotient -= INT64_C(1);
+    }
+    return quotient;
 }

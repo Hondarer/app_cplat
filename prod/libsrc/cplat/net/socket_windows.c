@@ -71,7 +71,6 @@ static int report_connect_winsock_error(cplat_error *detail_out, const unsigned 
  *  @return         共通結果コードを返します。
  */
 static int set_int_option(cplat_socket sock, int level, int optname, int value, cplat_error *detail_out);
-static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_wait_deadline *deadline);
 
 /**
  *  @brief          単一のソケットに対して WSAPoll による待機を行います。
@@ -82,6 +81,8 @@ static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_
  *  @return         共通結果コードを返します。
  */
 static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out);
+
+static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_wait_deadline *deadline);
 static int sleep_until_deadline(const cplat_internal_wait_deadline *deadline);
 
 /** Winsock の初期化を 1 回に限定するためのフラグ。 */

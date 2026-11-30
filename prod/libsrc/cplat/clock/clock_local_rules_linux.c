@@ -90,31 +90,281 @@ static int clock_tz_block_size(const clock_tz_counts *counts, unsigned int width
 static int clock_tz_parse_file(const unsigned char *data, size_t size, clock_tz_rules *rules_out);
 static int clock_tz_read_file(const char *path, unsigned char **data_out, size_t *size_out);
 static int clock_tz_get_environment(const char *name, char *buffer, size_t buffer_size, int *exists_out);
-static int clock_tz_parse_posix(const char *text, clock_tz_posix *posix_out);
-static int clock_tz_has_posix_prefix(const char *text);
 static int clock_tz_parse_name(const char **cursor_inout);
 static int clock_tz_parse_hms(const char **cursor_inout, int allow_sign, int max_hour, int32_t *seconds_out);
 static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *rule_out);
-static int clock_tz_resolve_rules(clock_tz_rules *rules_out, unsigned char **owned_data_out);
-static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned char **owned_data_out);
+static int clock_tz_parse_posix(const char *text, clock_tz_posix *posix_out);
+static int clock_tz_has_posix_prefix(const char *text);
 static int clock_tz_try_zone_file(const char *path, clock_tz_rules *rules_out, unsigned char **owned_data_out);
-static int clock_tz_type_at(const clock_tz_rules *rules, int64_t utc_seconds, int32_t *offset_out, int *is_dst_out);
-static int clock_tz_posix_type_at(const clock_tz_posix *posix, int64_t utc_seconds, int32_t *offset_out,
-                                  int *is_dst_out);
+static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned char **owned_data_out);
+static int clock_tz_resolve_rules(clock_tz_rules *rules_out, unsigned char **owned_data_out);
+static int clock_tz_is_leap_year(int year);
+static int clock_tz_days_in_month(int year, int month);
+static int clock_tz_weekday(int year, int month, int day);
 static int clock_tz_posix_transition(const clock_tz_posix_rule *rule, const int year, const int32_t before_offset,
                                      int64_t *utc_out);
+static int clock_tz_posix_type_at(const clock_tz_posix *posix, int64_t utc_seconds, int32_t *offset_out,
+                                  int *is_dst_out);
+static int clock_tz_type_at(const clock_tz_rules *rules, int64_t utc_seconds, int32_t *offset_out, int *is_dst_out);
+static int clock_tz_add_offset(int32_t offset, int32_t *offsets, size_t *count);
+static int clock_tz_collect_offsets(const clock_tz_rules *rules, int32_t *offsets_out, size_t *count_out);
 static int clock_tz_civil_seconds(const int year, const int month, const int day, const int hour, const int minute,
                                   const int second, int64_t *seconds_out);
-static int clock_tz_collect_offsets(const clock_tz_rules *rules, int32_t *offsets_out, size_t *count_out);
-static int clock_tz_add_offset(int32_t offset, int32_t *offsets, size_t *count);
+static int clock_tz_safe_add(int64_t left, int64_t right, int64_t *sum_out);
 static int clock_tz_get_local_fields(int64_t utc_seconds, int32_t offset, int *year_out, int *month_out, int *day_out,
                                      int *hour_out, int *minute_out, int *second_out);
 static int clock_tz_compare_civil(int year, int month, int day, int hour, int minute, int second, int other_year,
                                   int other_month, int other_day, int other_hour, int other_minute, int other_second);
-static int clock_tz_is_leap_year(int year);
-static int clock_tz_days_in_month(int year, int month);
-static int clock_tz_weekday(int year, int month, int day);
-static int clock_tz_safe_add(int64_t left, int64_t right, int64_t *sum_out);
+
+int cplat_internal_clock_local_resolve(const int year, const int month, const int day, const int hour, const int minute,
+                                       const int second, const int64_t nanosecond, const int has_utc,
+                                       const int64_t known_utc_seconds, const int ambiguous_request,
+                                       cplat_internal_clock_local_resolution *resolution_out)
+{
+    clock_tz_rules rules;
+    unsigned char *owned_data = NULL;
+    int32_t offsets[CLOCK_TZ_MAX_OFFSETS];
+    size_t offset_count = 0U;
+    clock_tz_candidate candidates[3];
+    size_t candidate_count = 0U;
+    int64_t civil_seconds = 0;
+    int ret;
+    size_t i;
+    cplat_internal_clock_local_resolution result;
+
+    if (resolution_out == NULL || nanosecond < 0 || nanosecond >= CLOCK_TIME_NANOSECONDS_PER_SECOND ||
+        ambiguous_request < 0 || ambiguous_request > 1 ||
+        (has_utc == 0 &&
+         (year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour < 0 || hour > 23 || minute < 0 ||
+          minute > 59 || second < 0 || second > 59 || day > clock_tz_days_in_month(year, month))))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    if (has_utc == 0)
+    {
+        ret = clock_tz_civil_seconds(year, month, day, hour, minute, second, &civil_seconds);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+    }
+    ret = clock_tz_resolve_rules(&rules, &owned_data);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+    ret = clock_tz_collect_offsets(&rules, offsets, &offset_count);
+    if (ret != CPLAT_OK)
+    {
+        cplat_free(owned_data);
+        return ret;
+    }
+    if (has_utc != 0)
+    {
+        int resolved_year;
+        int resolved_month;
+        int resolved_day;
+        int resolved_hour;
+        int resolved_minute;
+        int resolved_second;
+        int32_t offset;
+        int is_dst;
+        ret = clock_tz_type_at(&rules, known_utc_seconds, &offset, &is_dst);
+        if (ret != CPLAT_OK)
+        {
+            cplat_free(owned_data);
+            return ret;
+        }
+        ret = clock_tz_get_local_fields(known_utc_seconds, offset, &resolved_year, &resolved_month, &resolved_day,
+                                        &resolved_hour, &resolved_minute, &resolved_second);
+        if (ret != CPLAT_OK || resolved_year < 1970 || resolved_year > 9999)
+        {
+            cplat_free(owned_data);
+            return CPLAT_ERR_OUT_OF_RANGE;
+        }
+        if (month != 0 && clock_tz_compare_civil(year, month, day, hour, minute, second, resolved_year, resolved_month,
+                                                 resolved_day, resolved_hour, resolved_minute, resolved_second) != 0)
+        {
+            cplat_free(owned_data);
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+        ret = clock_tz_civil_seconds(resolved_year, resolved_month, resolved_day, resolved_hour, resolved_minute,
+                                     resolved_second, &civil_seconds);
+        if (ret != CPLAT_OK)
+        {
+            cplat_free(owned_data);
+            return ret;
+        }
+        for (i = 0U; i < offset_count; i++)
+        {
+            int64_t candidate_utc;
+            int32_t candidate_offset;
+            int candidate_dst;
+            int candidate_year;
+            int candidate_month;
+            int candidate_day;
+            int candidate_hour;
+            int candidate_minute;
+            int candidate_second;
+            if (clock_tz_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
+            {
+                continue;
+            }
+            ret = clock_tz_type_at(&rules, candidate_utc, &candidate_offset, &candidate_dst);
+            if (ret != CPLAT_OK)
+            {
+                cplat_free(owned_data);
+                return ret;
+            }
+            if (candidate_offset != offsets[i])
+            {
+                continue;
+            }
+            if (clock_tz_get_local_fields(candidate_utc, candidate_offset, &candidate_year, &candidate_month,
+                                          &candidate_day, &candidate_hour, &candidate_minute,
+                                          &candidate_second) != CPLAT_OK ||
+                clock_tz_compare_civil(resolved_year, resolved_month, resolved_day, resolved_hour, resolved_minute,
+                                       resolved_second, candidate_year, candidate_month, candidate_day, candidate_hour,
+                                       candidate_minute, candidate_second) != 0)
+            {
+                continue;
+            }
+            candidates[candidate_count].seconds = candidate_utc;
+            candidates[candidate_count].offset = candidate_offset;
+            candidates[candidate_count].is_dst = candidate_dst;
+            candidate_count++;
+            if (candidate_count >= 3U)
+            {
+                break;
+            }
+        }
+        if (candidate_count == 0U)
+        {
+            cplat_free(owned_data);
+            return CPLAT_ERR_UNSUPPORTED;
+        }
+        if (candidate_count > 2U)
+        {
+            cplat_free(owned_data);
+            return CPLAT_ERR_UNSUPPORTED;
+        }
+        if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
+        {
+            clock_tz_candidate temporary = candidates[0];
+            candidates[0] = candidates[1];
+            candidates[1] = temporary;
+        }
+        for (i = 0U; i < candidate_count; i++)
+        {
+            if (candidates[i].seconds == known_utc_seconds)
+            {
+                break;
+            }
+        }
+        if (i == candidate_count)
+        {
+            cplat_free(owned_data);
+            return CPLAT_ERR_UNSUPPORTED;
+        }
+        result.utc_seconds = known_utc_seconds;
+        result.utc_offset_seconds = offset;
+        result.year = resolved_year;
+        result.month = (uint8_t)resolved_month;
+        result.day = (uint8_t)resolved_day;
+        result.hour = (uint8_t)resolved_hour;
+        result.minute = (uint8_t)resolved_minute;
+        result.second = (uint8_t)resolved_second;
+        result.is_dst = (int8_t)is_dst;
+        result.ambiguous = candidate_count == 2U && i == 1U ? 1U : 0U;
+        result.padding = 0U;
+    }
+    else
+    {
+        for (i = 0U; i < offset_count; i++)
+        {
+            int64_t candidate_utc;
+            int32_t candidate_offset;
+            int candidate_dst;
+            int candidate_year;
+            int candidate_month;
+            int candidate_day;
+            int candidate_hour;
+            int candidate_minute;
+            int candidate_second;
+            size_t j;
+            int duplicate = 0;
+            if (clock_tz_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
+            {
+                continue;
+            }
+            ret = clock_tz_type_at(&rules, candidate_utc, &candidate_offset, &candidate_dst);
+            if (ret != CPLAT_OK)
+            {
+                cplat_free(owned_data);
+                return ret;
+            }
+            if (candidate_offset != offsets[i])
+            {
+                continue;
+            }
+            ret = clock_tz_get_local_fields(candidate_utc, candidate_offset, &candidate_year, &candidate_month,
+                                            &candidate_day, &candidate_hour, &candidate_minute, &candidate_second);
+            if (ret != CPLAT_OK ||
+                clock_tz_compare_civil(year, month, day, hour, minute, second, candidate_year, candidate_month,
+                                       candidate_day, candidate_hour, candidate_minute, candidate_second) != 0)
+            {
+                continue;
+            }
+            for (j = 0U; j < candidate_count; j++)
+            {
+                if (candidates[j].seconds == candidate_utc)
+                {
+                    duplicate = 1;
+                    break;
+                }
+            }
+            if (duplicate != 0)
+            {
+                continue;
+            }
+            if (candidate_count >= 3U)
+            {
+                cplat_free(owned_data);
+                return CPLAT_ERR_UNSUPPORTED;
+            }
+            candidates[candidate_count].seconds = candidate_utc;
+            candidates[candidate_count].offset = candidate_offset;
+            candidates[candidate_count].is_dst = candidate_dst;
+            candidate_count++;
+        }
+        if (candidate_count == 0U)
+        {
+            cplat_free(owned_data);
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+        if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
+        {
+            clock_tz_candidate temporary = candidates[0];
+            candidates[0] = candidates[1];
+            candidates[1] = temporary;
+        }
+        i = candidate_count == 2U ? (size_t)ambiguous_request : 0U;
+        result.utc_seconds = candidates[i].seconds;
+        result.utc_offset_seconds = candidates[i].offset;
+        result.year = year;
+        result.month = (uint8_t)month;
+        result.day = (uint8_t)day;
+        result.hour = (uint8_t)hour;
+        result.minute = (uint8_t)minute;
+        result.second = (uint8_t)second;
+        result.is_dst = (int8_t)candidates[i].is_dst;
+        result.ambiguous = (uint8_t)i;
+        result.padding = 0U;
+    }
+    cplat_free(owned_data);
+    *resolution_out = result;
+    return CPLAT_OK;
+}
 
 static uint32_t clock_tz_be32(const unsigned char *data)
 {
@@ -1054,256 +1304,6 @@ static int clock_tz_compare_civil(const int year, const int month, const int day
         }
     }
     return 0;
-}
-
-int cplat_internal_clock_local_resolve(const int year, const int month, const int day, const int hour, const int minute,
-                                       const int second, const int64_t nanosecond, const int has_utc,
-                                       const int64_t known_utc_seconds, const int ambiguous_request,
-                                       cplat_internal_clock_local_resolution *resolution_out)
-{
-    clock_tz_rules rules;
-    unsigned char *owned_data = NULL;
-    int32_t offsets[CLOCK_TZ_MAX_OFFSETS];
-    size_t offset_count = 0U;
-    clock_tz_candidate candidates[3];
-    size_t candidate_count = 0U;
-    int64_t civil_seconds = 0;
-    int ret;
-    size_t i;
-    cplat_internal_clock_local_resolution result;
-
-    if (resolution_out == NULL || nanosecond < 0 || nanosecond >= CLOCK_TIME_NANOSECONDS_PER_SECOND ||
-        ambiguous_request < 0 || ambiguous_request > 1 ||
-        (has_utc == 0 &&
-         (year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour < 0 || hour > 23 || minute < 0 ||
-          minute > 59 || second < 0 || second > 59 || day > clock_tz_days_in_month(year, month))))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-    if (has_utc == 0)
-    {
-        ret = clock_tz_civil_seconds(year, month, day, hour, minute, second, &civil_seconds);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-    }
-    ret = clock_tz_resolve_rules(&rules, &owned_data);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-    ret = clock_tz_collect_offsets(&rules, offsets, &offset_count);
-    if (ret != CPLAT_OK)
-    {
-        cplat_free(owned_data);
-        return ret;
-    }
-    if (has_utc != 0)
-    {
-        int resolved_year;
-        int resolved_month;
-        int resolved_day;
-        int resolved_hour;
-        int resolved_minute;
-        int resolved_second;
-        int32_t offset;
-        int is_dst;
-        ret = clock_tz_type_at(&rules, known_utc_seconds, &offset, &is_dst);
-        if (ret != CPLAT_OK)
-        {
-            cplat_free(owned_data);
-            return ret;
-        }
-        ret = clock_tz_get_local_fields(known_utc_seconds, offset, &resolved_year, &resolved_month, &resolved_day,
-                                        &resolved_hour, &resolved_minute, &resolved_second);
-        if (ret != CPLAT_OK || resolved_year < 1970 || resolved_year > 9999)
-        {
-            cplat_free(owned_data);
-            return CPLAT_ERR_OUT_OF_RANGE;
-        }
-        if (month != 0 && clock_tz_compare_civil(year, month, day, hour, minute, second, resolved_year, resolved_month,
-                                                 resolved_day, resolved_hour, resolved_minute, resolved_second) != 0)
-        {
-            cplat_free(owned_data);
-            return CPLAT_ERR_INVALID_ARGUMENT;
-        }
-        ret = clock_tz_civil_seconds(resolved_year, resolved_month, resolved_day, resolved_hour, resolved_minute,
-                                     resolved_second, &civil_seconds);
-        if (ret != CPLAT_OK)
-        {
-            cplat_free(owned_data);
-            return ret;
-        }
-        for (i = 0U; i < offset_count; i++)
-        {
-            int64_t candidate_utc;
-            int32_t candidate_offset;
-            int candidate_dst;
-            int candidate_year;
-            int candidate_month;
-            int candidate_day;
-            int candidate_hour;
-            int candidate_minute;
-            int candidate_second;
-            if (clock_tz_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
-            {
-                continue;
-            }
-            ret = clock_tz_type_at(&rules, candidate_utc, &candidate_offset, &candidate_dst);
-            if (ret != CPLAT_OK)
-            {
-                cplat_free(owned_data);
-                return ret;
-            }
-            if (candidate_offset != offsets[i])
-            {
-                continue;
-            }
-            if (clock_tz_get_local_fields(candidate_utc, candidate_offset, &candidate_year, &candidate_month,
-                                          &candidate_day, &candidate_hour, &candidate_minute,
-                                          &candidate_second) != CPLAT_OK ||
-                clock_tz_compare_civil(resolved_year, resolved_month, resolved_day, resolved_hour, resolved_minute,
-                                       resolved_second, candidate_year, candidate_month, candidate_day, candidate_hour,
-                                       candidate_minute, candidate_second) != 0)
-            {
-                continue;
-            }
-            candidates[candidate_count].seconds = candidate_utc;
-            candidates[candidate_count].offset = candidate_offset;
-            candidates[candidate_count].is_dst = candidate_dst;
-            candidate_count++;
-            if (candidate_count >= 3U)
-            {
-                break;
-            }
-        }
-        if (candidate_count == 0U)
-        {
-            cplat_free(owned_data);
-            return CPLAT_ERR_UNSUPPORTED;
-        }
-        if (candidate_count > 2U)
-        {
-            cplat_free(owned_data);
-            return CPLAT_ERR_UNSUPPORTED;
-        }
-        if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
-        {
-            clock_tz_candidate temporary = candidates[0];
-            candidates[0] = candidates[1];
-            candidates[1] = temporary;
-        }
-        for (i = 0U; i < candidate_count; i++)
-        {
-            if (candidates[i].seconds == known_utc_seconds)
-            {
-                break;
-            }
-        }
-        if (i == candidate_count)
-        {
-            cplat_free(owned_data);
-            return CPLAT_ERR_UNSUPPORTED;
-        }
-        result.utc_seconds = known_utc_seconds;
-        result.utc_offset_seconds = offset;
-        result.year = resolved_year;
-        result.month = (uint8_t)resolved_month;
-        result.day = (uint8_t)resolved_day;
-        result.hour = (uint8_t)resolved_hour;
-        result.minute = (uint8_t)resolved_minute;
-        result.second = (uint8_t)resolved_second;
-        result.is_dst = (int8_t)is_dst;
-        result.ambiguous = candidate_count == 2U && i == 1U ? 1U : 0U;
-        result.padding = 0U;
-    }
-    else
-    {
-        for (i = 0U; i < offset_count; i++)
-        {
-            int64_t candidate_utc;
-            int32_t candidate_offset;
-            int candidate_dst;
-            int candidate_year;
-            int candidate_month;
-            int candidate_day;
-            int candidate_hour;
-            int candidate_minute;
-            int candidate_second;
-            size_t j;
-            int duplicate = 0;
-            if (clock_tz_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
-            {
-                continue;
-            }
-            ret = clock_tz_type_at(&rules, candidate_utc, &candidate_offset, &candidate_dst);
-            if (ret != CPLAT_OK)
-            {
-                cplat_free(owned_data);
-                return ret;
-            }
-            if (candidate_offset != offsets[i])
-            {
-                continue;
-            }
-            ret = clock_tz_get_local_fields(candidate_utc, candidate_offset, &candidate_year, &candidate_month,
-                                            &candidate_day, &candidate_hour, &candidate_minute, &candidate_second);
-            if (ret != CPLAT_OK ||
-                clock_tz_compare_civil(year, month, day, hour, minute, second, candidate_year, candidate_month,
-                                       candidate_day, candidate_hour, candidate_minute, candidate_second) != 0)
-            {
-                continue;
-            }
-            for (j = 0U; j < candidate_count; j++)
-            {
-                if (candidates[j].seconds == candidate_utc)
-                {
-                    duplicate = 1;
-                    break;
-                }
-            }
-            if (duplicate != 0)
-            {
-                continue;
-            }
-            if (candidate_count >= 3U)
-            {
-                cplat_free(owned_data);
-                return CPLAT_ERR_UNSUPPORTED;
-            }
-            candidates[candidate_count].seconds = candidate_utc;
-            candidates[candidate_count].offset = candidate_offset;
-            candidates[candidate_count].is_dst = candidate_dst;
-            candidate_count++;
-        }
-        if (candidate_count == 0U)
-        {
-            cplat_free(owned_data);
-            return CPLAT_ERR_INVALID_ARGUMENT;
-        }
-        if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
-        {
-            clock_tz_candidate temporary = candidates[0];
-            candidates[0] = candidates[1];
-            candidates[1] = temporary;
-        }
-        i = candidate_count == 2U ? (size_t)ambiguous_request : 0U;
-        result.utc_seconds = candidates[i].seconds;
-        result.utc_offset_seconds = candidates[i].offset;
-        result.year = year;
-        result.month = (uint8_t)month;
-        result.day = (uint8_t)day;
-        result.hour = (uint8_t)hour;
-        result.minute = (uint8_t)minute;
-        result.second = (uint8_t)second;
-        result.is_dst = (int8_t)candidates[i].is_dst;
-        result.ambiguous = (uint8_t)i;
-        result.padding = 0U;
-    }
-    cplat_free(owned_data);
-    *resolution_out = result;
-    return CPLAT_OK;
 }
 
 #endif /* PLATFORM_LINUX */
