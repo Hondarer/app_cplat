@@ -726,7 +726,7 @@ TEST_F(trace_etw_sessionTest, stop_abandons_worker_after_timeout_when_control_an
     }
     if (detached_thread != nullptr)
     {
-        delegate_real_cplat_thread_join(detached_thread);
+        (void)delegate_real_cplat_thread_join(detached_thread, cplat_timespan_infinity());
         test_trace_etw_session_dispose_abandoned(session);
     }
 }
@@ -828,7 +828,7 @@ TEST_F(trace_etw_sessionTest, stop_suppresses_callback_after_abandoning_worker)
     // Cleanup
     if (detached_thread != nullptr)
     {
-        delegate_real_cplat_thread_join(detached_thread);
+        (void)delegate_real_cplat_thread_join(detached_thread, cplat_timespan_infinity());
         test_trace_etw_session_dispose_abandoned(session);
     }
 }
@@ -887,7 +887,7 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
                     sync.sleep_called = true;
                     sync.cv.notify_all();
                 }
-                delegate_real_cplat_sleep(duration);
+                return delegate_real_cplat_sleep(duration);
             }); // [Pre-Assert確認_異常系] - 期限の後に、実行中のコールバックの終了を cplat_sleep(1) の繰り返しで待つこと。
 
     {
@@ -934,7 +934,7 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
     }
     if (detached_thread != nullptr)
     {
-        delegate_real_cplat_thread_join(detached_thread);
+        (void)delegate_real_cplat_thread_join(detached_thread, cplat_timespan_infinity());
         test_trace_etw_session_dispose_abandoned(session);
     }
 }
