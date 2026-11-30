@@ -8,7 +8,7 @@
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認します。存在しない場合は、この文書を単体の決定事項の記録として扱います。この文書は正式な ADR ではありません。正式な ADR への転記はユーザーが必要時に行うため、エージェントは依頼なしに転記や正式な ADR の作成・更新を行わないでください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
-# service-sample の共通化可能部分の cplat 取り込み 簡易 ADR
+# 261127 service-sample 共通化 簡易 ADR
 
 ファイル名: `261127-service-commonization-lightadr.md`
 
@@ -338,11 +338,11 @@ Table: LADR-011 の決定経緯
 
 ### 背景と課題
 
-同じディレクトリで並行検討中の `cplat-account-session-discussion.md` と本案件の依存・調整方針を決める必要がありました。
+同じディレクトリで並行検討中の `../current/cplat-account-session-discussion.md` と本案件の依存・調整方針を決める必要がありました。
 
 ### 得られた事実
 
-- `cplat-account-session-discussion.md` は未回答・検討中であり、`systemd-logind` (`libsystemd`) やセッション変化イベントを扱っている。
+- `../current/cplat-account-session-discussion.md` は未回答・検討中であり、`systemd-logind` (`libsystemd`) やセッション変化イベントを扱っている。
 - サービス側のイベント監視は Linux の `sd_event` ループおよび Windows の `ServiceCtrlHandler` と一体で自己完結できる。
 
 ### 決定
