@@ -475,7 +475,8 @@ TEST_F(etw_viewerTest, main_returns_failure_when_final_flush_fails)
                 cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
                                               CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, 0};
                 captured_callback(&event, captured_callback_context);
-            })); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出す。
+                return CPLAT_OK;
+            })); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出して CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_etw_session_stop(session)).WillByDefault(Return()); // [状態] - cplat_etw_session_stop() から戻る。
     const char *argv[] = {"etw-viewer"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
@@ -527,7 +528,8 @@ TEST_F(etw_viewerTest, main_returns_failure_when_final_stream_has_error)
                 cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
                                               CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, 0};
                 captured_callback(&event, captured_callback_context);
-            })); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出す。
+                return CPLAT_OK;
+            })); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出して CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_etw_session_stop(session)).WillByDefault(Return()); // [状態] - cplat_etw_session_stop() から戻る。
     const char *argv[] = {"etw-viewer"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
