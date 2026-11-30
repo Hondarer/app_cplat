@@ -220,7 +220,7 @@ Linux 実装が使用する `libsystemd` (`sd_notify`、`sd_watchdog_enabled`、
 **Context**
 
 - **経緯と背景**: 現行の `app/service-sample` は `LIBS += systemd` で `libsystemd` に直接リンクし、ビルド時に `pkg-config --exists libsystemd` を必須にしています。しかし `app/cplat` は単一の共有ライブラリ (`libcplat.so` / `libcplat.dll`) だけを生成し (`docs/link-policy.md`)、サービスを使わない CLI ツール、ライブラリ、テスト、コンテナーを含む全 app が `libcplat.so` をリンクします。`libcplat.so` に直接 `LIBS += systemd` を追加すると、`libsystemd.so.0` がない最小コンテナー等で `libcplat.so` 全体がロード不能になり、すべての `cplat` ビルド環境で `systemd-devel` / `libsystemd-dev` が必須になります。なお、同じディレクトリで並行検討中の [../current/cplat-account-session-discussion.md](../current/cplat-account-session-discussion.md) の Q-017 でも `dlopen()` による実行時読み込みが推奨案として提示されています。
-- **根拠資料**: [app/cplat/docs/link-policy.md](../../link-policy.md)、[app/cplat/prod/libsrc/cplat/makepart.mk](../../../prod/libsrc/cplat/makepart.mk)、[app/service-sample/prod/src/cmd/makepart.mk](../../../../service-sample/prod/src/cmd/makepart.mk)、[mock_systemd.h](../../../../service-sample/test/include/mock_systemd.h)
+- **根拠資料**: [app/cplat/docs/link-policy.md](../../link-policy.md)、[app/cplat/prod/libsrc/cplat/makepart.mk](../../../prod/libsrc/cplat/makepart.mk)、[app/service-sample/prod/src/cmd/makepart.mk](../../../../service-sample/prod/src/cmd/makepart.mk)、[mock_systemd.h](../../../../../framework/testfw/include/mock_systemd.h)
 - **各案の具体例とトレードオフ**:
 
 ```text
@@ -289,7 +289,7 @@ Linux 実装が使用する `libsystemd` (`sd_notify`、`sd_watchdog_enabled`、
 **Context**
 
 - **経緯と背景**: 現行の `service-sample.c` は独自のプロセス グローバルな `cplat_tracer *s_tracer` を自動生成・設定 (非 `run` では stderr=INFO、全コマンドで共有ファイル=VERBOSE) し、`svc_get_tracer()` を通じて全実装ファイルから出力しています。一方、`app/cplat` の既存モジュール (`prod/libsrc/cplat/`) は内部でグローバルな `cplat_tracer` を自動生成しません。サービス実行中は別スレッドで非同期に警告や障害が発生するため、戻り値だけでは伝えきれない診断出力の経路自体は必要ですが、`cplat_tracer` の生成・設定 (出力先、ファイル パス、syslog/ETW/EventLog 有効化、ログ レベル)・ライフサイクルの所有権を誰が持つかが設計上の分岐点になります。
-- **根拠資料**: [service-sample.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample.c#L478-L563)、[service-sample_linux_events.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux_events.c#L1092-L1116)
+- **根拠資料**: [service-sample.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample.c#L478-L563)、`service-sample_linux_events.c`
 - **各案の具体例**:
 
 ```c
@@ -417,7 +417,7 @@ int exit_code = cplat_service_install(&def);   /* 0 or EXIT_FAILURE */
 **Context**
 
 - **経緯と背景**: 現行の `svc_wait_for_stop(int timeout_ms)` は、停止要求到達時および待機エラー時に `1`、タイムアウト時に `0` を返し、負の `timeout_ms` は `0` とみなして即時リターンします。一方、`app/cplat` には `cplat/base/wait.h` (`CPLAT_NO_WAIT` = 0、`CPLAT_WAIT_FOREVER` = `INT_MAX`) と、`cplat_condvar_timed_wait()` のような共通結果コード規約 (`CPLAT_OK` = 条件成立、`CPLAT_ERR_TIMEOUT` = タイムアウト、`CPLAT_ERR_INVALID_ARGUMENT` 等 = 異常) が整備されています。
-- **根拠資料**: [service-sample.h](../../../../service-sample/prod/src/cmd/service-sample/service-sample.h#L258-L286)、[service-sample.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample.c#L565-L608)、[wait.h](../../../prod/include/cplat/base/wait.h)
+- **根拠資料**: [service-sample.h](../../../../service-sample/prod/src/cmd/service-sample/service-sample.h#L258-L286)、[service-sample.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample.c#L565-L608)、`wait.h`
 - **各案の具体例**:
 
 ```c
@@ -482,7 +482,7 @@ while (cplat_service_wait_for_stop(1000) == 0)
 - **経緯と背景**: 現行の `service-sample_linux.c` および `service-sample_windows.c` は、それぞれの `svc_os_install()` / `svc_os_uninstall()` の冒頭で `cplat_elevated_process_run_if_needed("install", ...)` / `("uninstall", ...)` を呼んでいます。これをそのまま `cplat` ライブラリへ取り込むと、次の 2 つの課題が生じます。
     1. 再起動時のコマンド ライン引数が `"install"` / `"uninstall"` 固定であるため、利用側の CLI 体系 (例: `--service install` や追加オプション付き) と噛み合わない。
     2. `app/cplat/prod/include/cplat/runtime/elevated_process.h` では、`cplat_elevated_process_run_if_needed()` (親コンソール再接続) に Windows で間欠的な `ERROR_INVALID_HANDLE` 障害が既知の問題として記録されており、利用側が `cplat_elevated_process_run_piped()` や `cplat_elevated_process_run_with_result()` を選択したい場合がある。
-- **根拠資料**: [service-sample_linux.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux.c#L679-L705)、[service-sample_windows.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_windows.c#L810-L836)、[elevated_process.h](../../../prod/include/cplat/runtime/elevated_process.h#L112-L233)
+- **根拠資料**: `service-sample_linux.c`、`service-sample_windows.c`、[elevated_process.h](../../../prod/include/cplat/runtime/elevated_process.h#L112-L233)
 - **各案の具体例**:
 
 ```text
@@ -539,7 +539,7 @@ while (cplat_service_wait_for_stop(1000) == 0)
 **Context**
 
 - **経緯と背景**: 現行 `service-sample` の登録処理では、`ExecStart=<exe> run` / `binPath="\"<exe>\" run"`、`Restart=on-failure`、`RestartSec=5`、`StartLimitIntervalSec=60`、`StartLimitBurst=5`、`WatchdogSec=30`、`OOMScoreAdjust=-1000` (systemd 248 以降は `ManagedOOMPreference=omit`)、`SVC_PRESHUTDOWN_TIMEOUT_MS=30000`、`SERVICE_AUTO_START`、`LocalSystem`、`After=network.target`、`WantedBy=multi-user.target` がすべて定数固定です。特に [Q-003](#q-003-cli-エントリ-ポイントの取り込み範囲) で CLI を利用側へ委ねる場合、サービス起動引数が `"run"` 固定のままだと、異なるコマンド体系や設定ファイル引数を持つアプリで利用できません。また、watchdog 周期や再起動間隔、OOM 保護の有無はサービス種別によって調整が必要です。
-- **根拠資料**: [service-sample_internal.h](../../../../service-sample/prod/src/cmd/service-sample/service-sample_internal.h)、[service-sample_linux.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux.c#L59-L140)、[service-sample_windows.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_windows.c#L54-L62)
+- **根拠資料**: `service-sample_internal.h`、`service-sample_linux.c`、`service-sample_windows.c`
 - **各案の具体例**:
 
 ```c
@@ -610,7 +610,7 @@ Linux でスレッド生成前に `SIGHUP` をブロックする処理 (`svc_os_
 **Context**
 
 - **経緯と背景**: Linux の `sd_event_add_signal(SIGHUP)` は、プロセス内の **全スレッド** で `SIGHUP` がブロックされていることを前提とします (`sd_event_add_signal(3)`)。`service-sample` ではトレーサー開始などのスレッド生成より前に `svc_os_prepare_run()` を呼んで `SIGHUP` をブロックし、以後生成されるスレッドへマスクを継承させています。Windows では何もせず成功を返します。`cplat` へ取り込む際、利用側が `cplat_service_run()` の前に `cplat_tracer_start()` や独自スレッドを起動するケースを安全に扱えるかどうかが分岐点になります。
-- **根拠資料**: [service-sample.h](../../../../service-sample/prod/src/cmd/service-sample/service-sample.h#L382-L398)、[service-sample_linux.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux.c#L173-L200)、[service-sample_linux_events.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux_events.c#L18-L27)
+- **根拠資料**: [service-sample.h](../../../../service-sample/prod/src/cmd/service-sample/service-sample.h#L382-L398)、`service-sample_linux.c`、`service-sample_linux_events.c`
 - **各案の具体例**:
 
 ```c
@@ -666,7 +666,7 @@ cplat_service_run(&def, &exit_code);
 **Context**
 
 - **経緯と背景**: `app/cplat` は独立した Git サブモジュール、`app/service-sample` は親リポジトリ (`c-modernization-kit`) 管理下にあります。現在 `app/service-sample` には、共通部・Linux 部・Windows 部の実装、計 87 件の単体テスト (共通 36 / Linux 40 / Windows 11)、`mock_systemd`、および仕様文書 (`docs/service-events.md`、`docs/systemd-oomkiller-advisory.md`) が置かれています。`cplat` へ共通機能を取り込んだ後に `service-sample` の重複実装を残すと二重保守になる一方、親リポジトリとサブモジュールの両方にまたがる大規模変更になります。
-- **根拠資料**: [app/service-sample/docs/service-events.md](../../../../service-sample/docs/service-events.md)、[app/service-sample/docs/systemd-oomkiller-advisory.md](../../../../service-sample/docs/systemd-oomkiller-advisory.md)、[app/cplat/AGENTS.md](../../../AGENTS.md)
+- **根拠資料**: [app/service-sample/docs/service-events.md](../../service-events.md)、[app/service-sample/docs/systemd-oomkiller-advisory.md](../../systemd-oomkiller-advisory.md)、[app/cplat/AGENTS.md](../../../AGENTS.md)
 - **各案の比較**:
 
 ```text
@@ -754,7 +754,7 @@ cplat_service_run(&def, &exit_code);
 
 **Assessment**
 
-単一選択で A のみが選択されました。本案件は自己完結で進め、将来の `libsystemd` 動的ローダー共有の余地は [261127-service-commonization-backlog.md](261127-service-commonization-backlog.md) の `BL-001` として随時追記しました。
+単一選択で A のみが選択されました。本案件は自己完結で進め、将来の `libsystemd` 動的ローダー共有の余地は `261127-service-commonization-backlog.md` の `BL-001` として随時追記しました (この残課題は Q-020 の方針改訂で解消し、残課題一覧は削除しました)。
 
 **Related**
 
@@ -887,7 +887,7 @@ typedef struct sd_bus_error {
 **Context**
 
 - **経緯と背景**: 現行の `service-sample_linux_events.c` では `WatchdogSec=30` が固定だったため、イベント監視スレッド終了待ち上限 `SVC_EVENTS_JOIN_TIMEOUT_MS = 30000` に対して `static_assert(SVC_EVENTS_JOIN_TIMEOUT_MS <= (SVC_UNIT_WATCHDOG_SEC * 1000U))` が置かれていました。`cplat_service_install_options` で `watchdog_sec` を任意指定できるようにすると、(1) watchdog を無効にしたいサービス向けの `disable_watchdog` フラグの要否、および (2) `WatchdogSec=` が 30 [s] より短い環境 (例: 10 [s]) で `cplat_service_run()` が停止する際のイベント監視スレッド join 上限の扱い、を決める必要があります。
-- **根拠資料**: [service-sample_linux_events.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux_events.c#L90-L108)
+- **根拠資料**: `service-sample_linux_events.c`
 - **各案の具体例**:
 
 ```text
@@ -948,7 +948,7 @@ Linux の `cplat_service_install()` において、自動再起動が有効な�
 **Context**
 
 - **経緯と背景**: 現行の `service-sample_linux.c` は `static_assert(((SVC_START_LIMIT_BURST - 1U) * SVC_FAILURE_RESTART_DELAY_SEC) < SVC_START_LIMIT_INTERVAL_SEC)` により、「`RestartSec=` 間隔の再起動が `StartLimitIntervalSec=` 内に `StartLimitBurst=` 回到達できること (そうでないと起動回数制限が永遠に発動せず無限再起動になる)」を保証しています。`cplat_service_install_options` で `restart_delay_sec` 等を上書き可能にした場合、たとえば `restart_delay_sec = 20` のみを変更し `start_limit_interval_sec` (既定 60) と `start_limit_burst` (既定 5) を変えないと `(5 - 1) * 20 = 80 >= 60` となり制限が発動しなくなります。
-- **根拠資料**: [service-sample_linux.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux.c#L80-L109)、[service-events.md](../../../../service-sample/docs/service-events.md#L352-L359)
+- **根拠資料**: `service-sample_linux.c`、[service-events.md](../../service-events.md)
 
 **Answer**
 
@@ -1140,7 +1140,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_install(const cplat_service_definition 
     1. **環境確認の結果**: 現在の環境は Oracle Linux 8.10 であり、`systemd-devel-239-82.0.13.el8_10.19.x86_64` (`/usr/include/systemd/*.h` および `/lib64/libsystemd.so.0`) が導入済みです。CI (`.github/workflows/ci.yml`) の `ol8`/`ol9`/`ol10` コンテナーにも導入済みのため、ビルド時に `<systemd/*.h>` をインクルードすること自体は問題ありません。
     2. **`libmock_libc.a` と別ライブラリの違い**: `framework/testfw` では、全 C/C++ テストがリンクする `libmock_libc.a` とは別に、特定ライブラリ向けのモック (`libmock_libssh.a`、`libmock_syslog.so`) を独立ライブラリへ分離しています。`libmock_libc.a` へ `mock_systemd` を含めると、`delegate_real_sd_*` が実 `libsystemd` を参照するためワークスペースの全テストに `LIBS += systemd` が必要になります。独立ライブラリ `libmock_systemd.a` (`framework/testfw/libsrc/mock_systemd/`、`SKIP_BUILD = WINDOWS`) であれば、必要なテストだけが `LIBS += mock_systemd systemd` をリンクできます。
     3. **`dlopen` 方式 ([Q-004](#q-004-linux-での-libsystemd-への依存方式) 案 A) と `include_override` マクロの不整合**: `testfw` の C 標準ライブラリ同等モック (`include_override/systemd/*.h` による `#define sd_notify(...) mock_sd_notify(...)`) は、製品コードが関数名 `sd_notify(...)` を **直接呼び出す** 前提の仕組みです。一方、[Q-004](#q-004-linux-での-libsystemd-への依存方式) で決定した `dlopen("libsystemd.so.0")` + `dlsym()` 方式では、製品コードが関数ポインター (`api->sd_notify(...)`) 経由で呼ぶため、`include_override` のマクロ置換では自動捕捉されません。
-- **根拠資料**: [framework/testfw/libsrc/makepart.mk](../../../../../framework/testfw/libsrc/makepart.mk)、[framework/testfw/include/mock_libssh.h](../../../../../framework/testfw/include/mock_libssh.h)、[framework/testfw/include/mock_dlfcn.h](../../../../../framework/testfw/include/mock_dlfcn.h)、[app/service-sample/test/include/mock_systemd.h](../../../../service-sample/test/include/mock_systemd.h)
+- **根拠資料**: [framework/testfw/libsrc/makepart.mk](../../../../../framework/testfw/libsrc/makepart.mk)、[framework/testfw/include/mock_libssh.h](../../../../../framework/testfw/include/mock_libssh.h)、[framework/testfw/include/mock_dlfcn.h](../../../../../framework/testfw/include/mock_dlfcn.h)、[app/service-sample/test/include/mock_systemd.h](../../../../../framework/testfw/include/mock_systemd.h)
 - **各案の具体例**:
 
 ```text

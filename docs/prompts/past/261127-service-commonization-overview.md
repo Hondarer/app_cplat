@@ -83,17 +83,17 @@ Table: 調査時に参照した主要資料と対象ファイル
 | 参照資料 | 確認した要点 |
 | --- | --- |
 | [service-sample.h](../../../../service-sample/prod/src/cmd/service-sample/service-sample.h) | 公開・内部混在の `svc_*` API、コールバック型、イベント型、watchdog 契約 |
-| [service-sample_internal.h](../../../../service-sample/prod/src/cmd/service-sample/service-sample_internal.h) | 共通定数 (`SVC_EXEC_PATH_MAX`、`SVC_FAILURE_RESTART_DELAY_SEC`、`SVC_UNIT_WATCHDOG_SEC`) |
+| `service-sample_internal.h` | 共通定数 (`SVC_EXEC_PATH_MAX`、`SVC_FAILURE_RESTART_DELAY_SEC`、`SVC_UNIT_WATCHDOG_SEC`) |
 | [service-sample.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample.c) | `main()` 引数解析、グローバル `s_tracer`、停止抽象、ライフサイクル駆動、イベント配送 |
 | [service-sample-impl.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample-impl.c) | 利用側雛形 (`g_service_def` と 5 コールバックのサンプル実装) |
-| [service-sample_linux.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux.c) | `SIGHUP` 事前ブロック、`sd_notify`、systemd unit 生成・`systemctl` 操作、OOM killer 対策 |
-| [service-sample_linux_events.h](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux_events.h) | Linux イベント監視スレッドの内部インターフェイス |
-| [service-sample_linux_events.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_linux_events.c) | `sd_event` ループ、logind D-Bus 監視、delay inhibitor lock、`SIGHUP`、watchdog 応答 |
-| [service-sample_windows.c](../../../../service-sample/prod/src/cmd/service-sample/service-sample_windows.c) | Windows SCM ディスパッチャー、`ServiceCtrlHandler`、`CreateServiceU` / `DeleteService` |
-| [service-events.md](../../../../service-sample/docs/service-events.md) | 両 OS のイベント対応表、通知ロック契約、自動再起動の仕様 |
-| [systemd-oomkiller-advisory.md](../../../../service-sample/docs/systemd-oomkiller-advisory.md) | `OOMScoreAdjust=-1000` と systemd 248 以降の `ManagedOOMPreference=omit` の根拠 |
+| `service-sample_linux.c` | `SIGHUP` 事前ブロック、`sd_notify`、systemd unit 生成・`systemctl` 操作、OOM killer 対策 |
+| `service-sample_linux_events.h` | Linux イベント監視スレッドの内部インターフェイス |
+| `service-sample_linux_events.c` | `sd_event` ループ、logind D-Bus 監視、delay inhibitor lock、`SIGHUP`、watchdog 応答 |
+| `service-sample_windows.c` | Windows SCM ディスパッチャー、`ServiceCtrlHandler`、`CreateServiceU` / `DeleteService` |
+| [service-events.md](../../service-events.md) | 両 OS のイベント対応表、通知ロック契約、自動再起動の仕様 |
+| [systemd-oomkiller-advisory.md](../../systemd-oomkiller-advisory.md) | `OOMScoreAdjust=-1000` と systemd 248 以降の `ManagedOOMPreference=omit` の根拠 |
 | [app/service-sample/prod/src/cmd/makepart.mk](../../../../service-sample/prod/src/cmd/makepart.mk) | Linux での `pkg-config --exists libsystemd` 検査と `LIBS += systemd pthread` |
-| [mock_systemd.h](../../../../service-sample/test/include/mock_systemd.h) | `libsystemd` (`sd-event`、`sd-daemon`、`sd-bus`) の既存 Google Mock 定義 |
+| [mock_systemd.h](../../../../../framework/testfw/include/mock_systemd.h) | `libsystemd` (`sd-event`、`sd-daemon`、`sd-bus`) の既存 Google Mock 定義 |
 | [app/cplat/AGENTS.md](../../../AGENTS.md) | 公開 API と `api-cheatsheet.md`・`exportTest.cc`・`mock_cplat`・機能仕様の同期規則 |
 | [app/cplat/docs/coding-guideline.md](../../coding-guideline.md) | 共通結果コード (`CPLAT_OK` / `CPLAT_ERR_*`)、`cplat_error`、代替 CRT 関数 (`cplat_fopen`、`cplat_snprintf`、`strerror` 禁止) |
 | [app/cplat/docs/link-policy.md](../../link-policy.md) | 単一動的ライブラリ (`libcplat.so` / `libcplat.dll`) の方針、依存ライブラリ一覧、内部 API 非エクスポート |
