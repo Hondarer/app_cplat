@@ -470,7 +470,7 @@ TEST_F(etw_viewerTest, main_returns_failure_when_final_flush_fails)
             })); // [状態] - cplat_etw_session_start() から、偽のセッションを格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_sleep(_))
         .WillByDefault(Invoke(
-            [&captured_callback, &captured_callback_context](int)
+            [&captured_callback, &captured_callback_context](cplat_timespan)
             {
                 cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
                                               CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, 0};
@@ -522,7 +522,7 @@ TEST_F(etw_viewerTest, main_returns_failure_when_final_stream_has_error)
             })); // [状態] - cplat_etw_session_start() から、偽のセッションを格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_sleep(_))
         .WillByDefault(Invoke(
-            [&captured_callback, &captured_callback_context](int)
+            [&captured_callback, &captured_callback_context](cplat_timespan)
             {
                 cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
                                               CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, 0};
