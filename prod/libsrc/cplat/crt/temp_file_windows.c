@@ -30,7 +30,7 @@
     #include <string.h>
     #include <wchar.h>
 
-    /* 名前に用いる乱数のバイト数 [byte]。16 進表記で 2 倍の文字数になる。 */
+    /* 名前に用いる乱数のバイト数。16 進表記で 2 倍の文字数になる。 */
     #define TEMP_FILE_RANDOM_BYTES 8U
 
     /* 名前の乱数部の文字数 [wchar_t]。 */

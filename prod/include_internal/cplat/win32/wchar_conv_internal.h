@@ -53,21 +53,21 @@ extern "C"
     {
         switch (result)
         {
-            case CPLAT_ERR_INVALID_ARGUMENT:
-                SetLastError(ERROR_INVALID_PARAMETER);
-                break;
-            case CPLAT_ERR_OUT_OF_MEMORY:
-                SetLastError(ERROR_OUTOFMEMORY);
-                break;
-            case CPLAT_ERR_BUFFER_TOO_SMALL:
-                SetLastError(ERROR_INSUFFICIENT_BUFFER);
-                break;
-            case CPLAT_ERR_INVALID_ENCODING:
-                SetLastError(ERROR_NO_UNICODE_TRANSLATION);
-                break;
-            default:
-                /* OS 由来の最終エラーを保持します。 */
-                break;
+        case CPLAT_ERR_INVALID_ARGUMENT:
+            SetLastError(ERROR_INVALID_PARAMETER);
+            break;
+        case CPLAT_ERR_OUT_OF_MEMORY:
+            SetLastError(ERROR_OUTOFMEMORY);
+            break;
+        case CPLAT_ERR_BUFFER_TOO_SMALL:
+            SetLastError(ERROR_INSUFFICIENT_BUFFER);
+            break;
+        case CPLAT_ERR_INVALID_ENCODING:
+            SetLastError(ERROR_NO_UNICODE_TRANSLATION);
+            break;
+        default:
+            /* OS 由来の最終エラーを保持します。 */
+            break;
         }
     }
 
@@ -81,16 +81,16 @@ extern "C"
     {
         switch (result)
         {
-            case CPLAT_ERR_INVALID_ARGUMENT:
-                return EINVAL;
-            case CPLAT_ERR_OUT_OF_MEMORY:
-                return ENOMEM;
-            case CPLAT_ERR_BUFFER_TOO_SMALL:
-                return is_path != 0 ? ENAMETOOLONG : ERANGE;
-            case CPLAT_ERR_INVALID_ENCODING:
-                return EILSEQ;
-            default:
-                return EIO;
+        case CPLAT_ERR_INVALID_ARGUMENT:
+            return EINVAL;
+        case CPLAT_ERR_OUT_OF_MEMORY:
+            return ENOMEM;
+        case CPLAT_ERR_BUFFER_TOO_SMALL:
+            return is_path != 0 ? ENAMETOOLONG : ERANGE;
+        case CPLAT_ERR_INVALID_ENCODING:
+            return EILSEQ;
+        default:
+            return EIO;
         }
     }
 

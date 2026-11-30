@@ -44,7 +44,7 @@
 /* 診断ログ本文のフォーマットバッファー長 [byte]。line より小さくして切り詰め計算を安全にする。 */
     #define CONSOLE_DIAG_MESSAGE_BYTES (896U)
 
-/* 診断ログ行末に付加する改行と終端 NUL の合計バイト数 [byte]。 */
+/* 診断ログ行末に付加する改行と終端 NUL の合計バイト数。 */
     #define CONSOLE_DIAG_LINE_SUFFIX_BYTES (2)
 
 static_assert(CONSOLE_DIAG_MESSAGE_BYTES < CONSOLE_DIAG_LINE_BYTES,
@@ -504,8 +504,8 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
                           (void *)readback_out, (void *)h_out, (readback_out == h_out) ? 1 : 0);
         console_diag_logf("attach_parent GetStdHandle readback stderr=0x%p expected=0x%p match=%d",
                           (void *)readback_err, (void *)h_err, (readback_err == h_err) ? 1 : 0);
-        console_diag_logf("attach_parent GetStdHandle readback stdin=0x%p expected=0x%p match=%d",
-                          (void *)readback_in, (void *)h_in, (readback_in == h_in) ? 1 : 0);
+        console_diag_logf("attach_parent GetStdHandle readback stdin=0x%p expected=0x%p match=%d", (void *)readback_in,
+                          (void *)h_in, (readback_in == h_in) ? 1 : 0);
     }
 
     /*

@@ -21,7 +21,7 @@
 #include <cplat/base/char_code.h>
 #include <cplat/prompt/prompt.h>
 
-/** NUL 終端を含む入力編集バッファーの最小バイト数 [byte] です。 */
+/** NUL 終端を含む入力編集バッファーの最小バイト数です。 */
 #define CPLAT_PROMPT_EDIT_CAPACITY_MIN_BYTES 2U
 
 /** 入力編集バッファー初期容量の既定値 [byte] です。 */

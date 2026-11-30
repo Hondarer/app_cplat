@@ -19,8 +19,6 @@ static int utf8_is_continuation(unsigned char c)
     return (c & 0xC0U) == 0x80U;
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 size_t cplat_internal_prompt_edit_utf8_prev_boundary(const char *buf, size_t pos)
 {
     if (pos == 0U)
@@ -34,8 +32,6 @@ size_t cplat_internal_prompt_edit_utf8_prev_boundary(const char *buf, size_t pos
     }
     return pos;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 size_t cplat_internal_prompt_edit_utf8_next_boundary(const char *buf, size_t len, size_t pos)
 {
@@ -51,8 +47,6 @@ size_t cplat_internal_prompt_edit_utf8_next_boundary(const char *buf, size_t len
     return pos;
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 size_t cplat_internal_prompt_edit_utf8_sanitize_boundary(const char *buf, size_t len, size_t pos)
 {
     if (pos > len)
@@ -65,8 +59,6 @@ size_t cplat_internal_prompt_edit_utf8_sanitize_boundary(const char *buf, size_t
     }
     return pos;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t max_bytes, size_t required)
 {
@@ -107,8 +99,6 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
     *cap = new_cap;
     return 0;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, size_t requested_initial_capacity,
                                                 size_t requested_max_bytes, size_t initial_capacity_default,
@@ -156,8 +146,6 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
         *max_bytes = resolved_max_bytes;
     }
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, size_t max_bytes, size_t *length_out)
 {

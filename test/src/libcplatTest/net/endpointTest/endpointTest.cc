@@ -58,9 +58,6 @@ void expect_detail(const cplat_error &detail, const cplat_error_domain domain, c
 } // namespace
 
 #if defined(PLATFORM_WINDOWS)
-
-/* Doxygen コメントは、宣言に記載 */
-
 extern "C" int cplat_internal_socket_startup(cplat_error *detail_out)
 {
     if (s_mock_socket_internal == nullptr)

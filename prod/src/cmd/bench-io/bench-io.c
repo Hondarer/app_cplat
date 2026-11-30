@@ -220,17 +220,15 @@ int main(int argc, char *argv[])
      * 登録の関数の戻り値は明示的に破棄する。
      */
     (void)cplat_argparser_register_flag("-h", "--help", "ヘルプを表示します。", &need_help);
-    (void)cplat_argparser_register_option_string(NULL, "--dir", "PATH", "測定用ファイルを置くディレクトリ。", 0U,
-                                                 &dir);
+    (void)cplat_argparser_register_option_string(NULL, "--dir", "PATH", "測定用ファイルを置くディレクトリ。", 0U, &dir);
     (void)cplat_argparser_register_option_string(NULL, "--csv", "PATH", "CSV の出力先。", 0U, &csv_path);
-    (void)cplat_argparser_register_option_string(NULL, "--sizes", "LIST",
-                                                 "測定するファイル サイズ (例: 4K,1M,256M)。", 0U, &sizes);
+    (void)cplat_argparser_register_option_string(NULL, "--sizes", "LIST", "測定するファイル サイズ (例: 4K,1M,256M)。",
+                                                 0U, &sizes);
     (void)cplat_argparser_register_option_string(NULL, "--apis", "LIST", "測定する API 形態を絞り込みます。", 0U,
                                                  &api_list);
     (void)cplat_argparser_register_option_string(NULL, "--patterns", "LIST",
                                                  "測定するアクセス パターンを絞り込みます。", 0U, &pattern_list);
-    (void)cplat_argparser_register_option_int(NULL, "--min-ms", "MS", "1 試行の測定区間の下限 (ミリ秒)。", 0U,
-                                              &min_ms);
+    (void)cplat_argparser_register_option_int(NULL, "--min-ms", "MS", "1 試行の測定区間の下限 (ミリ秒)。", 0U, &min_ms);
     (void)cplat_argparser_register_option_int(NULL, "--trials", "N", "1 条件あたりの試行回数。", 0U, &trials);
     if (cplat_snprintf(huge_help, sizeof(huge_help), "%u GB のケースを追加します。", BENCH_HUGE_FILE_GIB) != CPLAT_OK)
     {
@@ -254,7 +252,8 @@ int main(int argc, char *argv[])
     {
         if (cplat_argparser_print_usage(stdout) != CPLAT_OK || fflush(stdout) != 0 || ferror(stdout) != 0)
         {
-            (void)cplat_fprintf(stderr, "error: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+            (void)cplat_fprintf(
+                stderr, "error: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
             return EXIT_FAILURE;
         }
 
@@ -386,7 +385,8 @@ int main(int argc, char *argv[])
         /* bench_report_*() は CSV への書き込みの失敗を通知しないため、閉じる前にまとめて検査する。 */
         if (ferror(csv) != 0)
         {
-            (void)cplat_fprintf(stderr, "error: failed to write %s\n", csv_path); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+            (void)cplat_fprintf(stderr, "error: failed to write %s\n",
+                                csv_path); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
             failures++;
         }
 
@@ -399,7 +399,8 @@ int main(int argc, char *argv[])
     /* 標準出力の表の書き込みの失敗はストリームに残るため、終了の直前にまとめて検査する。 */
     if (fflush(stdout) != 0 || ferror(stdout) != 0)
     {
-        (void)cplat_fprintf(stderr, "error: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+        (void)cplat_fprintf(
+            stderr, "error: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
         failures++;
     }
 

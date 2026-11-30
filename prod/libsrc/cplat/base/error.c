@@ -34,7 +34,8 @@
  *  @param[in]      result 共通結果コード。
  *  @param[in]      code   ドメイン固有のエラー値。
  */
-static void error_store(cplat_error *error, const cplat_error_domain domain, const int result, const unsigned long code);
+static void error_store(cplat_error *error, const cplat_error_domain domain, const int result,
+                        const unsigned long code);
 
 /**
  *  @brief          errno をプラットフォーム共通の要因へ変換します。

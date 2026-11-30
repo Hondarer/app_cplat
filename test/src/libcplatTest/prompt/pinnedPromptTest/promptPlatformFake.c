@@ -79,9 +79,6 @@ void test_pinned_prompt_failures(int enter_result, int leave_result)
     s_enter_result = enter_result;
     s_leave_result = leave_result;
 }
-
-/* Doxygen コメントは、宣言に記載 */
-
 int prompt_platform_enter_raw(prompt_platform_context *context)
 {
     if (s_enter_result == 2)
@@ -94,9 +91,6 @@ int prompt_platform_enter_raw(prompt_platform_context *context)
     }
     return dependency_enter_raw(context);
 }
-
-/* Doxygen コメントは、宣言に記載 */
-
 int prompt_platform_leave_raw(prompt_platform_context *context)
 {
     if (s_leave_result != 0)
@@ -112,9 +106,6 @@ void test_pinned_prompt_input_results(const int *results, size_t count)
     s_input_count = count;
     s_input_offset = 0;
 }
-
-/* Doxygen コメントは、宣言に記載 */
-
 int prompt_platform_read_char(prompt_platform_context *context)
 {
     if (s_input_results != NULL)
@@ -127,9 +118,6 @@ int prompt_platform_read_char(prompt_platform_context *context)
     }
     return dependency_read_char(context);
 }
-
-/* Doxygen コメントは、宣言に記載 */
-
 int prompt_platform_read_char_nb(prompt_platform_context *context)
 {
     if (s_input_results != NULL)

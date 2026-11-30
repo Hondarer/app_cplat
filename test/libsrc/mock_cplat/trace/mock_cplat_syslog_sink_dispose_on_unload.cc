@@ -7,8 +7,6 @@
 
 void (*g_test_syslog_shutdown_hook)(void) = nullptr;
 
-/* Doxygen コメントは、宣言に記載 */
-
 void cplat_internal_syslog_sink_dispose_on_shutdown(cplat_syslog_sink *handle)
 {
     (void)handle;

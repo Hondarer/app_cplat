@@ -26,6 +26,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+/** 引数種別が公開列挙の範囲内であることを確認します。 */
 static bool is_valid_argument_kind(const cplat_string_catalog_argument_kind kind);
 
 /**
@@ -278,7 +279,8 @@ const char *cplat_string_catalog_get_note(const cplat_string_catalog *const cata
     return select_localized(entry->notes, cplat_string_catalog_get_language());
 }
 
-/** 引数種別が公開列挙の範囲内であることを確認します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_valid_argument_kind(const cplat_string_catalog_argument_kind kind)
 {
     return (kind >= CPLAT_STRING_CATALOG_ARGUMENT_KIND_UNUSED) &&

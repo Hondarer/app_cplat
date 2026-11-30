@@ -45,6 +45,7 @@ static_assert(REVISION_WRAPPED != 0ULL && (REVISION_WRAPPED & REVISION_WRITING_B
 /** 偶数で進める版番号の増分です。 */
 #define REVISION_STEP 2ULL
 
+/** ヘッダーが、0 で埋まった未公開の領域か、本ライブラリの形式の領域であるかを確かめます。 */
 static int check_known_header(const string_catalog_filter_source_header *header);
 
 /**
@@ -61,8 +62,14 @@ static int check_known_header(const string_catalog_filter_source_header *header)
  *  通常は、壊れた値や意図的に大きくした値でだけ起こります。
  */
 static uint64_t next_revision(const uint64_t base);
+
+/** バイト列を識別値のハッシュへ加えます。 */
 static uint64_t hash_bytes(uint64_t hash, const unsigned char *bytes, const size_t length);
+
+/** 32 ビットの値を、実行環境のバイト順序によらずリトル エンディアンの 4 [byte] としてハッシュへ加えます。 */
 static uint64_t hash_u32(const uint64_t hash, const uint32_t value);
+
+/** 文字列を、長さと本体としてハッシュへ加えます。NULL は空の文字列と区別します。 */
 static uint64_t hash_text(const uint64_t hash, const char *text);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -333,7 +340,8 @@ int cplat_string_catalog_filter_source_get_info(const void *source, const size_t
     return CPLAT_OK;
 }
 
-/** ヘッダーが、0 で埋まった未公開の領域か、本ライブラリの形式の領域であるかを確かめます。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static int check_known_header(const string_catalog_filter_source_header *header)
 {
     if (header->signature == 0U)
@@ -356,7 +364,8 @@ static uint64_t next_revision(const uint64_t base)
     return REVISION_WRAPPED;
 }
 
-/** バイト列を識別値のハッシュへ加えます。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static uint64_t hash_bytes(uint64_t hash, const unsigned char *bytes, const size_t length)
 {
     for (size_t index = 0; index < length; index++)
@@ -368,7 +377,8 @@ static uint64_t hash_bytes(uint64_t hash, const unsigned char *bytes, const size
     return hash;
 }
 
-/** 32 ビットの値を、実行環境のバイト順序によらずリトル エンディアンの 4 [byte] としてハッシュへ加えます。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static uint64_t hash_u32(const uint64_t hash, const uint32_t value)
 {
     const unsigned char bytes[4] = {(unsigned char)(value & 0xFFU), (unsigned char)((value >> 8) & 0xFFU),
@@ -377,7 +387,8 @@ static uint64_t hash_u32(const uint64_t hash, const uint32_t value)
     return hash_bytes(hash, bytes, sizeof(bytes));
 }
 
-/** 文字列を、長さと本体としてハッシュへ加えます。NULL は空の文字列と区別します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static uint64_t hash_text(const uint64_t hash, const char *text)
 {
     if (text == NULL)

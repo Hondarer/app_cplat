@@ -147,7 +147,9 @@ int main(int argc, char **argv)
 
     if (fflush(stdout) != 0 || ferror(stdout) != 0)
     {
-        (void)fprintf(stderr, "bench-tracer: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+        (void)fprintf(
+            stderr,
+            "bench-tracer: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
         return 1;
     }
 

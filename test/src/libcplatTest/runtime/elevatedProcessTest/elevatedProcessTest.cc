@@ -29,11 +29,7 @@ using testing::Return;
     #include <thread>
     #include <vector>
 
-/* Doxygen コメントは、宣言に記載 */
-
-/**
- *  @details        このテストでは process_internal の実体を持たないため、リンク用の fake として非 null の偽ポインターを返します。
- */
+// このテストでは process_internal の実体を持たないため、リンク用の fake として非 null の偽ポインターを返す。
 extern "C" cplat_process *cplat_internal_process_adopt_native(intptr_t native_handle)
 {
     (void)native_handle;
@@ -257,8 +253,8 @@ TEST(elevatedProcessTest, attach_output_pipes_rejects_non_pipe_object)
     NiceMock<Mock_windows> mock_windows;
     HANDLE fake_stdout = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x210U));
     HANDLE fake_stderr = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x310U));
-    std::string flag_text = "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) +
-                            "-0123456789abcdef0123456789abcdef";
+    std::string flag_text =
+        "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) + "-0123456789abcdef0123456789abcdef";
     char program[] = "pipeTest";
     char *argv[] = {program, &flag_text[0], nullptr};
     int argc = 2;
@@ -272,8 +268,7 @@ TEST(elevatedProcessTest, attach_output_pipes_rejects_non_pipe_object)
         .WillOnce(Return(fake_stderr));
     // [Pre-Assert確認_異常系] - CreateFileW() が 2 回呼び出されること。
     // [Pre-Assert手順] - CreateFileW() から偽の stdout と stderr ハンドルを返す。
-    EXPECT_CALL(mock_windows, GetFileType(_, _, _, fake_stdout))
-        .WillOnce(Return(static_cast<DWORD>(FILE_TYPE_DISK)));
+    EXPECT_CALL(mock_windows, GetFileType(_, _, _, fake_stdout)).WillOnce(Return(static_cast<DWORD>(FILE_TYPE_DISK)));
     // [Pre-Assert確認_異常系] - GetFileType() が fake_stdout を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetFileType() から FILE_TYPE_DISK を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_stdout)).WillOnce(Return(TRUE));
@@ -397,8 +392,7 @@ void setup_run_piped_base_mocks(Mock_cplat &mock_cplat, Mock_windows &mock_windo
                                                          return_len);
             });
     // [状態] - GetTokenInformation() は TokenElevation で未昇格 (0) を返し、TokenUser 等は実物へ委譲するように既定動作を設定する。
-    ON_CALL(mock_windows, ProcessIdToSessionId(_, _, _, _, _))
-        .WillByDefault(DoAll(SetArgPointee<4>(1U), Return(TRUE)));
+    ON_CALL(mock_windows, ProcessIdToSessionId(_, _, _, _, _)).WillByDefault(DoAll(SetArgPointee<4>(1U), Return(TRUE)));
     // [状態] - ProcessIdToSessionId() から対話セッション ID 1 を設定して TRUE を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_dispose(_)).WillByDefault(Return());
     // [状態] - リンク用の fake ポインターを解放しないよう、cplat_process_dispose() を無効化する既定動作を設定する。
@@ -470,13 +464,15 @@ TEST(elevatedProcessTest, attach_output_pipes_succeeds_when_all_steps_succeed)
     // [Pre-Assert確認_正常系] - CreateFileW() が NUL デバイスで 1 回呼び出されること。
     // [Pre-Assert手順] - CreateFileW() から偽の NUL ハンドルを返す。
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
-        .Times(3); // [Pre-Assert確認_正常系] - SetStdHandle() が 3 回呼び出されること。(stdout、stderr、stdin の付け替えの確認)
+        .Times(
+            3); // [Pre-Assert確認_正常系] - SetStdHandle() が 3 回呼び出されること。(stdout、stderr、stdin の付け替えの確認)
     EXPECT_CALL(mock_stdio, setvbuf(_, _, _, stdout, nullptr, _IONBF, 0U))
         .Times(1); // [Pre-Assert確認_正常系] - setvbuf() が stdout と _IONBF を指定して 1 回呼び出されること。
 
     // Act
     int result = cplat_elevated_process_attach_output_pipes(
-        &argc, argv, &attached); // [手順] - 付け替えがすべて成功する状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
+        &argc, argv,
+        &attached); // [手順] - 付け替えがすべて成功する状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -494,8 +490,8 @@ TEST(elevatedProcessTest, attach_output_pipes_fails_when_set_std_handle_fails)
     NiceMock<Mock_unistd> mock_unistd;
     // [サブ手順参照 名前=elevatedProcessTest.setup_attach_output_pipes_mocks]
     setup_attach_output_pipes_mocks(mock_windows, mock_stdio, mock_unistd);
-    std::string flag_text = "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) +
-                            "-0123456789abcdef0123456789abcdef";
+    std::string flag_text =
+        "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) + "-0123456789abcdef0123456789abcdef";
     char program[] = "pipeTest";
     char *argv[] = {program, &flag_text[0], nullptr};
     int argc = 2;
@@ -503,8 +499,9 @@ TEST(elevatedProcessTest, attach_output_pipes_fails_when_set_std_handle_fails)
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_OUTPUT_HANDLE, _))
-        .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - SetStdHandle() が STD_OUTPUT_HANDLE を指定して 1 回呼び出されること。
-                                  // [Pre-Assert手順] - SetStdHandle() から FALSE を返す。
+        .WillOnce(Return(
+            FALSE)); // [Pre-Assert確認_異常系] - SetStdHandle() が STD_OUTPUT_HANDLE を指定して 1 回呼び出されること。
+                     // [Pre-Assert手順] - SetStdHandle() から FALSE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, k_stderr_pipe))
         .Times(1); // [Pre-Assert確認_異常系] - 失敗の後始末で stderr パイプの CloseHandle() が 1 回呼び出されること。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, k_stdin_null))
@@ -514,7 +511,8 @@ TEST(elevatedProcessTest, attach_output_pipes_fails_when_set_std_handle_fails)
 
     // Act
     int result = cplat_elevated_process_attach_output_pipes(
-        &argc, argv, &attached); // [手順] - SetStdHandle() が失敗する状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
+        &argc, argv,
+        &attached); // [手順] - SetStdHandle() が失敗する状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -532,8 +530,8 @@ TEST(elevatedProcessTest, attach_output_pipes_fails_when_setvbuf_fails)
     NiceMock<Mock_unistd> mock_unistd;
     // [サブ手順参照 名前=elevatedProcessTest.setup_attach_output_pipes_mocks]
     setup_attach_output_pipes_mocks(mock_windows, mock_stdio, mock_unistd);
-    std::string flag_text = "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) +
-                            "-0123456789abcdef0123456789abcdef";
+    std::string flag_text =
+        "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) + "-0123456789abcdef0123456789abcdef";
     char program[] = "pipeTest";
     char *argv[] = {program, &flag_text[0], nullptr};
     int argc = 2;
@@ -541,12 +539,14 @@ TEST(elevatedProcessTest, attach_output_pipes_fails_when_setvbuf_fails)
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, setvbuf(_, _, _, stdout, nullptr, _IONBF, 0U))
-        .WillOnce(Return(-1)); // [Pre-Assert確認_異常系] - setvbuf() が stdout と _IONBF を指定して 1 回呼び出されること。
-                               // [Pre-Assert手順] - setvbuf() から -1 を返す。
+        .WillOnce(
+            Return(-1)); // [Pre-Assert確認_異常系] - setvbuf() が stdout と _IONBF を指定して 1 回呼び出されること。
+                         // [Pre-Assert手順] - setvbuf() から -1 を返す。
 
     // Act
     int result = cplat_elevated_process_attach_output_pipes(
-        &argc, argv, &attached); // [手順] - setvbuf() が失敗する状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
+        &argc, argv,
+        &attached); // [手順] - setvbuf() が失敗する状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -560,16 +560,15 @@ TEST(elevatedProcessTest, attach_output_pipes_fails_when_pipe_cannot_be_opened)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    std::string flag_text = "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) +
-                            "-0123456789abcdef0123456789abcdef";
+    std::string flag_text =
+        "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) + "-0123456789abcdef0123456789abcdef";
     char program[] = "pipeTest";
     char *argv[] = {program, &flag_text[0], nullptr};
     int argc = 2;
     int attached = -1;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .WillOnce(Return(INVALID_HANDLE_VALUE));
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _)).WillOnce(Return(INVALID_HANDLE_VALUE));
     // [Pre-Assert確認_異常系] - stdout パイプの CreateFileW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateFileW() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
@@ -577,7 +576,8 @@ TEST(elevatedProcessTest, attach_output_pipes_fails_when_pipe_cannot_be_opened)
 
     // Act
     int actual_ret = cplat_elevated_process_attach_output_pipes(
-        &argc, argv, &attached); // [手順] - stdout パイプを開けない状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
+        &argc, argv,
+        &attached); // [手順] - stdout パイプを開けない状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -592,8 +592,8 @@ TEST(elevatedProcessTest, attach_output_pipes_closes_stdout_pipe_when_stderr_pip
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    std::string flag_text = "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) +
-                            "-0123456789abcdef0123456789abcdef";
+    std::string flag_text =
+        "--cplat-output-pipes=" + std::to_string(GetCurrentProcessId()) + "-0123456789abcdef0123456789abcdef";
     char program[] = "pipeTest";
     char *argv[] = {program, &flag_text[0], nullptr};
     int argc = 2;
@@ -605,15 +605,14 @@ TEST(elevatedProcessTest, attach_output_pipes_closes_stdout_pipe_when_stderr_pip
         .WillOnce(Return(INVALID_HANDLE_VALUE));
     // [Pre-Assert確認_異常系] - CreateFileW() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目 (-out) は偽の stdout ハンドル、2 回目 (-err) は INVALID_HANDLE_VALUE を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, k_stdout_pipe))
-        .Times(1)
-        .WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, k_stdout_pipe)).Times(1).WillOnce(Return(TRUE));
     // [Pre-Assert確認_異常系] - 開いた stdout ハンドルの CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
 
     // Act
     int actual_ret = cplat_elevated_process_attach_output_pipes(
-        &argc, argv, &attached); // [手順] - stderr パイプだけ開けない状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
+        &argc, argv,
+        &attached); // [手順] - stderr パイプだけ開けない状態で cplat_elevated_process_attach_output_pipes() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -639,7 +638,8 @@ TEST(elevatedProcessTest, attach_output_pipes_rejects_flag_value_with_path_chara
 
     // Act
     int actual_ret = cplat_elevated_process_attach_output_pipes(
-        &argc, argv, &attached); // [手順] - パス文字を含むトークンを指定して cplat_elevated_process_attach_output_pipes() を呼び出す。
+        &argc, argv,
+        &attached); // [手順] - パス文字を含むトークンを指定して cplat_elevated_process_attach_output_pipes() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -942,8 +942,7 @@ TEST(elevatedProcessTest, run_piped_delivers_output_through_named_pipes)
         .WillOnce(Return(CPLAT_OK));
     // [Pre-Assert確認_正常系] - cplat_process_timed_wait() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_timed_wait() から CPLAT_ERR_TIMEOUT を 2 回の後 CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _))
-        .WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
+    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_get_exit_code() から終了コード 0 を設定して CPLAT_OK を返す。
 
@@ -953,9 +952,10 @@ TEST(elevatedProcessTest, run_piped_delivers_output_through_named_pipes)
         &handled); // [手順] - 昇格プロセスが名前付きパイプへ出力する状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1, handled);           // [確認_正常系] - handled が 1 であること。
-    EXPECT_EQ(0, exit_code);         // [確認_正常系] - exit_code が 0 であること。
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret);   // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, handled);   // [確認_正常系] - handled が 1 であること。
+    EXPECT_EQ(0, exit_code); // [確認_正常系] - exit_code が 0 であること。
     EXPECT_STREQ("stdout-line\n", outputs.out.c_str()); // [確認_正常系] - stdout の出力内容が一致すること。
     EXPECT_STREQ("stderr-line\n", outputs.err.c_str()); // [確認_正常系] - stderr の出力内容が一致すること。
     EXPECT_EQ(L"runas", captured_verb);                 // [確認_正常系] - lpVerb が L"runas" であること。
@@ -976,9 +976,9 @@ TEST(elevatedProcessTest, run_piped_fails_when_pipe_name_already_exists)
     const std::string expected_token = std::to_string(GetCurrentProcessId()) + "-11111111111111111111111111111111";
     const std::wstring wide_token(expected_token.begin(), expected_token.end());
     const std::wstring existing_name = L"\\\\.\\pipe\\cplat-elevated-" + wide_token + L"-out";
-    HANDLE existing_pipe = ::CreateNamedPipeW(
-        existing_name.c_str(), PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
-        PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT, 1U, 0U, 4096U, 0U, nullptr);
+    HANDLE existing_pipe =
+        ::CreateNamedPipeW(existing_name.c_str(), PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                           PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT, 1U, 0U, 4096U, 0U, nullptr);
     ASSERT_NE(INVALID_HANDLE_VALUE, existing_pipe); // [状態確認] - 既存のパイプを先に作成できていること。
     int exit_code = 0;
     int handled = -1;
@@ -1131,7 +1131,8 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
                             {
                                 DWORD chunk = static_cast<DWORD>(expected_payload.size() - offset);
                                 DWORD written = 0;
-                                if (!::WriteFile(out_pipe, expected_payload.data() + offset, chunk, &written, nullptr) ||
+                                if (!::WriteFile(out_pipe, expected_payload.data() + offset, chunk, &written,
+                                                 nullptr) ||
                                     written == 0)
                                 {
                                     break;
@@ -1169,8 +1170,7 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
             });
     // [Pre-Assert確認_正常系] - cplat_process_timed_wait() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 別スレッドの書き込み完了まで CPLAT_ERR_TIMEOUT、完了後は CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _))
-        .WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
+    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_get_exit_code() から終了コード 0 を設定して CPLAT_OK を返す。
 
@@ -1185,8 +1185,9 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
     }
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, exit_code);         // [確認_正常系] - exit_code が 0 であること。
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret);   // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0, exit_code); // [確認_正常系] - exit_code が 0 であること。
     EXPECT_EQ(payload_size, outputs.out.size()); // [確認_正常系] - 受信バイト数が 200 KiB と一致すること。
     EXPECT_EQ(expected_payload, outputs.out);    // [確認_正常系] - 受信内容が書き込んだデータと一致すること。
 }
@@ -1204,8 +1205,7 @@ TEST(elevatedProcessTest, run_piped_fails_when_random_bytes_cannot_be_generated)
     int handled = -1;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_random_bytes(_, 16U))
-        .WillOnce(Return(CPLAT_ERR_UNKNOWN));
+    EXPECT_CALL(mock_cplat, cplat_random_bytes(_, 16U)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
     // [Pre-Assert確認_異常系] - cplat_random_bytes() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_random_bytes() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_shellapi, ShellExecuteExW(_, _, _, _))
@@ -1306,8 +1306,7 @@ TEST(elevatedProcessTest, run_piped_grants_write_access_to_administrators)
     EXPECT_CALL(mock_cplat, cplat_process_timed_wait(_, _))
         .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_process_timed_wait() が 1 回呼び出されること。
                                      // [Pre-Assert手順] - cplat_process_timed_wait() から CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _))
-        .WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
+    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_get_exit_code() から終了コード 0 を設定して CPLAT_OK を返す。
 
@@ -1317,7 +1316,8 @@ TEST(elevatedProcessTest, run_piped_grants_write_access_to_administrators)
         &handled); // [手順] - DACL を検証する状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret); // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
     EXPECT_TRUE(has_admin_write_ace); // [確認_正常系] - BUILTIN\Administrators へ書き込み許可の ACE があること。
 }
 

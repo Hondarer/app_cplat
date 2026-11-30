@@ -60,6 +60,7 @@ static const char k_module_ext[] = ".dll";
 #if defined(PLATFORM_LINUX)
 static void wait_for_entry_lock_initialization(cplat_sym_loader_entry *fobj);
 #endif /* PLATFORM_LINUX */
+/** ほかのスレッドがロックを初期化している間、実行権を譲ります。 */
 static void yield_while_entry_lock_initializing(cplat_sym_loader_entry *fobj);
 static int ensure_entry_lock_initialized(cplat_sym_loader_entry *fobj);
 static void free_name_pairs(cplat_sym_loader_name_pair *list, size_t count);
@@ -285,7 +286,8 @@ static void wait_for_entry_lock_initialization(cplat_sym_loader_entry *fobj)
 static void (*s_entry_lock_wait_hook)(cplat_sym_loader_entry *fobj) = wait_for_entry_lock_initialization;
 #endif /* PLATFORM_LINUX */
 
-/** ほかのスレッドがロックを初期化している間、実行権を譲ります。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static void yield_while_entry_lock_initializing(cplat_sym_loader_entry *fobj)
 {
 #if defined(PLATFORM_LINUX)

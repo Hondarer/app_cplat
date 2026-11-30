@@ -61,22 +61,22 @@
 /* ================================================================ */
 
 /**
- *  @brief          UTF-8 の 1 バイト文字 (ASCII) のバイト数 [byte] です。
+ *  @brief          UTF-8 の 1 バイト文字 (ASCII) のバイト数です。
  *  @see            https://datatracker.ietf.org/doc/html/rfc3629
  */
 #define CPLAT_UTF8_BYTES_1 1U
 
-/** @brief UTF-8 の 2 バイト文字のバイト数 [byte] です。 */
+/** @brief UTF-8 の 2 バイト文字のバイト数です。 */
 #define CPLAT_UTF8_BYTES_2 2U
 
-/** @brief UTF-8 の 3 バイト文字のバイト数 [byte] です。 */
+/** @brief UTF-8 の 3 バイト文字のバイト数です。 */
 #define CPLAT_UTF8_BYTES_3 3U
 
-/** @brief UTF-8 の 4 バイト文字のバイト数 [byte] です。 */
+/** @brief UTF-8 の 4 バイト文字のバイト数です。 */
 #define CPLAT_UTF8_BYTES_4 4U
 
 /**
- *  @brief          UTF-8 の 1 文字の最大バイト数 [byte] です。
+ *  @brief          UTF-8 の 1 文字の最大バイト数です。
  *  @see            https://datatracker.ietf.org/doc/html/rfc3629
  */
 #define CPLAT_UTF8_MAX_BYTES 4U

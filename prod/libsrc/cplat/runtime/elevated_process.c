@@ -103,7 +103,7 @@ static_assert(CPLAT_PROCESS_HANDOVER_EXTRA_BYTES == 49U, "コンソール引き�
  */
     #define CPLAT_PROCESS_OUTPUT_CHUNK_SIZE        4096
 
-/* パイプのトークンに付与する暗号論的乱数のバイト数 [byte] (16 進数で 32 桁)。 */
+/* パイプのトークンに付与する暗号論的乱数のバイト数 (16 進数で 32 桁)。 */
     #define CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_BYTES 16U
 
 /* Windows の DWORD (32 bit 符号なし整数) の 10 進表記の最大桁数。 */

@@ -76,7 +76,8 @@ int main(int argc, char *argv[])
         /* 必須引数が省略されていても -h, --help を優先する。 */
         if (cplat_argparser_print_usage(stdout) != CPLAT_OK || fflush(stdout) != 0 || ferror(stdout) != 0)
         {
-            (void)fprintf(stderr, "error: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+            (void)fprintf(
+                stderr, "error: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
             return EXIT_FAILURE;
         }
 
@@ -95,7 +96,8 @@ int main(int argc, char *argv[])
 
     if (fflush(stdout) != 0 || ferror(stdout) != 0)
     {
-        (void)fprintf(stderr, "error: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+        (void)fprintf(stderr,
+                      "error: failed to write stdout\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
         return EXIT_FAILURE;
     }
 

@@ -237,8 +237,8 @@ int cplat_internal_errno_message(char *buf, const size_t buf_size, const int err
      * see: https://man7.org/linux/man-pages/man3/strerror_r.3.html
      */
     return _Generic(strerror_r(errno_value, buf, buf_size),
-                    char *: errno_message_from_gnu,
-                    default: errno_message_from_xsi)(strerror_r(errno_value, buf, buf_size), buf, buf_size);
+        char *: errno_message_from_gnu,
+        default: errno_message_from_xsi)(strerror_r(errno_value, buf, buf_size), buf, buf_size);
 #elif defined(PLATFORM_WINDOWS)
     {
         /*

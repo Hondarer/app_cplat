@@ -628,7 +628,7 @@ extern "C"
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_timed_lock_shared(cplat_interprocess_rwlock *lock,
-                                                                          int timeout_ms);
+                                                                           int timeout_ms);
 
     /**
      *  @brief          プロセス横断共有 (読み取り) ロックを非ブロッキングで取得試行します。
@@ -666,7 +666,7 @@ extern "C"
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_timed_lock_exclusive(cplat_interprocess_rwlock *lock,
-                                                                             int timeout_ms);
+                                                                              int timeout_ms);
 
     /**
      *  @brief          プロセス横断排他 (書き込み) ロックを非ブロッキングで取得試行します。

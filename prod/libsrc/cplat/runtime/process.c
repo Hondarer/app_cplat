@@ -1325,9 +1325,9 @@ static int setup_child_stdio(const cplat_process_options *options)
     return 0;
 }
 
-#ifndef NAME_MAX
-    #define NAME_MAX 255
-#endif /* NAME_MAX */
+    #ifndef NAME_MAX
+        #define NAME_MAX 255
+    #endif /* NAME_MAX */
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -1421,8 +1421,8 @@ static void exec_with_path(char *const *argv, char *const *envp)
             {
                 seen_eacces = 1;
             }
-            else if (last_errno != ENOENT && last_errno != ESTALE && last_errno != ENOTDIR &&
-                     last_errno != ENODEV && last_errno != ETIMEDOUT)
+            else if (last_errno != ENOENT && last_errno != ESTALE && last_errno != ENOTDIR && last_errno != ENODEV &&
+                     last_errno != ETIMEDOUT)
             {
                 return;
             }

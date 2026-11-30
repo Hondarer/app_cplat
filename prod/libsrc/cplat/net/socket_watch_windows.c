@@ -24,8 +24,8 @@
     #include <cplat/net/socket.h>
     #include <cplat/net/socket_internal.h>
 
-#define SOCKET_WATCH_CANCEL_CHECK_MS 50U
-#define SOCKET_WATCH_NETWORK_EVENTS (FD_READ | FD_ACCEPT | FD_CLOSE | FD_WRITE | FD_CONNECT)
+    #define SOCKET_WATCH_CANCEL_CHECK_MS 50U
+    #define SOCKET_WATCH_NETWORK_EVENTS  (FD_READ | FD_ACCEPT | FD_CLOSE | FD_WRITE | FD_CONNECT)
 
 static_assert((2U * CPLAT_SOCKET_WATCH_WAIT_MAX + 1U) <= WSA_MAXIMUM_WAIT_EVENTS,
               "cplat: Windows のソケット待機イベント数が上限を超えています。");
@@ -209,8 +209,7 @@ static DWORD make_read_wait_events(cplat_socket_watch *const *watches, const siz
  *  @param[out]     events  組み立てたイベントの格納先。
  *  @return         格納したイベント数を返します。
  */
-static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
-                                  WSAEVENT *events);
+static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, WSAEVENT *events);
 
 /**
  *  @brief          受信可能な登録を待機します。
@@ -222,9 +221,8 @@ static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_c
  *  @param[out]     detail_out  エラー詳細。NULL 可。
  *  @return         共通結果コードを返します。
  */
-static int wait_readable_many(cplat_socket_watch *const *watches, const size_t count,
-                              cplat_socket_wait_cancel *cancel, const int timeout_ms,
-                              unsigned char *ready_out, cplat_error *detail_out);
+static int wait_readable_many(cplat_socket_watch *const *watches, const size_t count, cplat_socket_wait_cancel *cancel,
+                              const int timeout_ms, unsigned char *ready_out, cplat_error *detail_out);
 
 /**
  *  @brief          送信可能または接続完了まで 1 件の登録を待機します。
@@ -270,8 +268,8 @@ static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cance
  *  @return         共通結果コードを返します。
  */
 static int send_once(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
-                     const int use_sendto, const struct sockaddr *address, const int address_len,
-                     const int retry_eintr, int *interrupted_out, cplat_error *detail_out);
+                     const int use_sendto, const struct sockaddr *address, const int address_len, const int retry_eintr,
+                     int *interrupted_out, cplat_error *detail_out);
 
 /**
  *  @brief          送受信の全量を解除と期限を確認しながら転送します。
@@ -526,8 +524,8 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
-                                     const int timeout_ms, cplat_error *detail_out)
+int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, const int timeout_ms,
+                                     cplat_error *detail_out)
 {
     int terminal;
 
@@ -743,8 +741,8 @@ static void watch_unlock(cplat_socket_watch *watch)
 
 static void store_internal_error_locked(cplat_socket_watch *watch, const int winsock_error)
 {
-    watch->internal_result = cplat_internal_error_report_winsock_error(&watch->internal_detail,
-                                                                        (unsigned long)winsock_error);
+    watch->internal_result =
+        cplat_internal_error_report_winsock_error(&watch->internal_detail, (unsigned long)winsock_error);
     /* 状態を保持し、50 [ms] の有限確認で起床通知の失敗を回収します。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsasetevent
      * see: https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-setevent
@@ -866,12 +864,18 @@ static int process_shared_event(cplat_socket_watch *watch, int *wait_error)
     }
     if (wait_result == WSA_WAIT_FAILED)
     {
-        *wait_error = WSAGetLastError();
+        if (wait_error != NULL)
+        {
+            *wait_error = WSAGetLastError();
+        }
         return -1;
     }
     if (wait_result != WSA_WAIT_EVENT_0)
     {
-        *wait_error = WSAEINVAL;
+        if (wait_error != NULL)
+        {
+            *wait_error = WSAEINVAL;
+        }
         return -1;
     }
 
@@ -1079,8 +1083,7 @@ static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_
             const int saved_error = WSAGetLastError();
             if (cancel_is_signaled(cancel))
             {
-                return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED,
-                                                                     CPLAT_ERR_CANCELED);
+                return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
             }
             return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)saved_error);
         }
@@ -1137,8 +1140,7 @@ static DWORD make_read_wait_events(cplat_socket_watch *const *watches, const siz
 
 /* Doxygen コメントは、宣言に記載 */
 
-static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
-                                  WSAEVENT *events)
+static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, WSAEVENT *events)
 {
     DWORD used = 0U;
 
@@ -1158,9 +1160,8 @@ static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_c
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int wait_readable_many(cplat_socket_watch *const *watches, const size_t count,
-                              cplat_socket_wait_cancel *cancel, const int timeout_ms,
-                              unsigned char *ready_out, cplat_error *detail_out)
+static int wait_readable_many(cplat_socket_watch *const *watches, const size_t count, cplat_socket_wait_cancel *cancel,
+                              const int timeout_ms, unsigned char *ready_out, cplat_error *detail_out)
 {
     WSAEVENT wait_events[2U * CPLAT_SOCKET_WATCH_WAIT_MAX + 1U];
     uint64_t deadline_ms = 0U;
@@ -1204,8 +1205,7 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
             if (cancel_is_signaled(cancel))
             {
                 memset(ready_out, 0, count);
-                return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED,
-                                                                     CPLAT_ERR_CANCELED);
+                return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
             }
             return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)first_wait_error);
         }
@@ -1216,7 +1216,8 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
             {
                 if (watches[index] != NULL)
                 {
-                    const int poll_result = poll_current_state(watches[index], (short)(POLLRDNORM | POLLIN), detail_out);
+                    const int poll_result =
+                        poll_current_state(watches[index], (short)(POLLRDNORM | POLLIN), detail_out);
                     if (poll_result != CPLAT_OK)
                     {
                         return poll_result;
@@ -1284,8 +1285,8 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
 
         {
             const DWORD wait_count = make_read_wait_events(watches, count, cancel, wait_events);
-            const int wait_result = wait_native_events(wait_events, wait_count, cancel, timeout_ms, deadline_ms,
-                                                       detail_out);
+            const int wait_result =
+                wait_native_events(wait_events, wait_count, cancel, timeout_ms, deadline_ms, detail_out);
             if (wait_result != CPLAT_OK)
             {
                 return wait_result;
@@ -1323,17 +1324,16 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
         {
             if (cancel_is_signaled(cancel))
             {
-                return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED,
-                                                                     CPLAT_ERR_CANCELED);
+                return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
             }
             return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)wait_error);
         }
 
         if (timeout_ms == CPLAT_NO_WAIT && direction != SOCKET_WATCH_CONNECT)
         {
-            result = poll_current_state(watch, direction == SOCKET_WATCH_READ ? (short)(POLLRDNORM | POLLIN)
-                                                                              : (short)(POLLWRNORM | POLLOUT),
-                                       detail_out);
+            result = poll_current_state(
+                watch, direction == SOCKET_WATCH_READ ? (short)(POLLRDNORM | POLLIN) : (short)(POLLWRNORM | POLLOUT),
+                detail_out);
             if (result != CPLAT_OK)
             {
                 return result;
@@ -1365,13 +1365,13 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
                 {
                     int terminal_error;
                     watch_lock(watch);
-                    terminal_error = watch->event_error != 0 ? watch->event_error :
-                                     watch->event_error_write != 0 ? watch->event_error_write : 0;
+                    terminal_error = watch->event_error != 0         ? watch->event_error
+                                     : watch->event_error_write != 0 ? watch->event_error_write
+                                                                     : 0;
                     watch_unlock(watch);
                     if (terminal_error != 0)
                     {
-                        return cplat_internal_error_report_winsock_error(detail_out,
-                                                                         (unsigned long)terminal_error);
+                        return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)terminal_error);
                     }
                     return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
                 }
@@ -1398,8 +1398,8 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
 
         {
             const DWORD wait_count = make_one_wait_events(watch, cancel, wait_events);
-            const int wait_result = wait_native_events(wait_events, wait_count, cancel, timeout_ms, deadline_ms,
-                                                       detail_out);
+            const int wait_result =
+                wait_native_events(wait_events, wait_count, cancel, timeout_ms, deadline_ms, detail_out);
             if (wait_result != CPLAT_OK)
             {
                 return wait_result;
@@ -1436,8 +1436,8 @@ static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cance
 /* Doxygen コメントは、宣言に記載 */
 
 static int send_once(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
-                     const int use_sendto, const struct sockaddr *address, const int address_len,
-                     const int retry_eintr, int *interrupted_out, cplat_error *detail_out)
+                     const int use_sendto, const struct sockaddr *address, const int address_len, const int retry_eintr,
+                     int *interrupted_out, cplat_error *detail_out)
 {
     uint64_t observed_generation;
     int result;
@@ -1628,15 +1628,14 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
             if (deadline_result <= 0)
             {
                 *transferred_out = transferred;
-                return deadline_result == 0 ?
-                           cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT,
-                                                                        CPLAT_ERR_TIMEOUT) :
-                           cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
+                return deadline_result == 0
+                           ? cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT)
+                           : cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
             }
             {
                 const int wait_result = wait_one_direction_with_deadline(
-                    watch, cancel, timeout_ms, deadline_ms,
-                    sending != 0 ? SOCKET_WATCH_WRITE : SOCKET_WATCH_READ, &terminal, detail_out);
+                    watch, cancel, timeout_ms, deadline_ms, sending != 0 ? SOCKET_WATCH_WRITE : SOCKET_WATCH_READ,
+                    &terminal, detail_out);
                 if (wait_result != CPLAT_OK)
                 {
                     *transferred_out = transferred;

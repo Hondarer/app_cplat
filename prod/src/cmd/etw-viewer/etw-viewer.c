@@ -99,8 +99,7 @@ int main(int argc, char *argv[])
      * 登録の関数の戻り値は明示的に破棄する。
      */
     (void)cplat_argparser_register_flag("-h", "--help", "ヘルプを表示します。", &options.need_help);
-    (void)cplat_argparser_register_option_string(NULL, "--pid", "process-id", "表示するプロセス ID。", 0,
-                                                 &pid_value);
+    (void)cplat_argparser_register_option_string(NULL, "--pid", "process-id", "表示するプロセス ID。", 0, &pid_value);
 
     if (cplat_argparser_get_register_error_count() > 0)
     {
@@ -116,7 +115,9 @@ int main(int argc, char *argv[])
     {
         if (cplat_argparser_print_usage(stdout) != CPLAT_OK || fflush(stdout) != 0 || ferror(stdout) != 0)
         {
-            (void)fprintf(stderr, "標準出力へ書き込めませんでした。\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+            (void)fprintf(
+                stderr,
+                "標準出力へ書き込めませんでした。\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
             return EXIT_FAILURE;
         }
 
@@ -224,7 +225,8 @@ int main(int argc, char *argv[])
 
     if (fflush(stdout) != 0 || ferror(stdout) != 0)
     {
-        (void)fprintf(stderr, "標準出力へ書き込めませんでした。\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+        (void)fprintf(
+            stderr, "標準出力へ書き込めませんでした。\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
         return EXIT_FAILURE;
     }
 

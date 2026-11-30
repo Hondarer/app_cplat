@@ -28,7 +28,7 @@
     #include <cplat/crt/stdlib.h>
     #include <cplat/net/socket.h>
 
-#define SOCKET_WATCH_CANCEL_CHECK_MS 50U
+    #define SOCKET_WATCH_CANCEL_CHECK_MS 50U
 
 struct cplat_socket_wait_cancel
 {
@@ -59,12 +59,12 @@ static int deadline_remaining(const uint64_t deadline_ms, const int timeout_ms, 
 
 /**
  *  @brief          指定した解除状態と絶対期限で poll を実行します。
- *  @param[in]      fds         poll の対象。
+ *  @param[in,out]  fds         poll の対象。poll が revents を更新します。
  *  @param[in]      count       対象数。
  *  @param[in]      cancel      解除オブジェクト。NULL 可。
- *  @param[in]      timeout_ms  全体の期限。
- *  @param[in]      deadline_ms 正のタイムアウトに対する絶対期限。
- *  @return         poll の結果、タイムアウトは 0、失敗は -1 を返します。
+ *  @param[in]      timeout_ms  全体の期限 [ms]。
+ *  @param[in]      deadline_ms 正のタイムアウトに対する絶対期限 [ms]。
+ *  @return         poll の結果、タイムアウトは 0、解除時は -2、失敗は -1 を返します。
  *
  *  解除通知の検出と 50 [ms] ごとの確認を poll の EINTR 再試行より優先します。
  *  see: https://man7.org/linux/man-pages/man2/eventfd.2.html
@@ -76,8 +76,8 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
  *  @brief          ソケットを受信または送信可能になるまで待ちます。
  *  @param[in]      watch       対象の登録。
  *  @param[in]      cancel      解除オブジェクト。NULL 可。
- *  @param[in]      timeout_ms  全体の期限。
- *  @param[in]      deadline_ms 正のタイムアウトに対する絶対期限。
+ *  @param[in]      timeout_ms  全体の期限 [ms]。
+ *  @param[in]      deadline_ms 正のタイムアウトに対する絶対期限 [ms]。
  *  @param[in]      events      poll へ渡す方向。
  *  @param[out]     terminal_out 終了またはエラーで起床したことを格納します。
  *  @param[out]     detail_out  エラー詳細。NULL 可。
@@ -101,7 +101,7 @@ static int wait_one(const cplat_socket_watch *watch, const cplat_socket_wait_can
                     const short events, int *terminal_out, cplat_error *detail_out);
 
 /**
- *  @brief          登録済みソケットへ送信を 1 回実行し、送信可能の競合状態を報告します。
+ *  @brief          登録済みソケットへ送信を 1 回実行します。
  *  @param[in]      watch       対象の登録。
  *  @param[in]      buf         送信するデータ。
  *  @param[in]      len         @p buf のバイト数。
@@ -293,8 +293,8 @@ void cplat_socket_watch_detach(cplat_socket_watch *watch)
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, const size_t count,
-                                          cplat_socket_wait_cancel *cancel, const int timeout_ms,
-                                          unsigned char *ready_out, cplat_error *detail_out)
+                                           cplat_socket_wait_cancel *cancel, const int timeout_ms,
+                                           unsigned char *ready_out, cplat_error *detail_out)
 {
     struct pollfd fds[CPLAT_SOCKET_WATCH_WAIT_MAX + 1U];
     size_t watch_indexes[CPLAT_SOCKET_WATCH_WAIT_MAX];
@@ -348,8 +348,7 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
     }
 
     poll_result = poll_with_cancel(fds, (nfds_t)used, cancel, timeout_ms, deadline_ms);
-    if (poll_result == -2 || cancel_is_signaled(cancel) ||
-        (cancel != NULL && (fds[0].revents & POLLIN) != 0))
+    if (poll_result == -2 || cancel_is_signaled(cancel) || (cancel != NULL && (fds[0].revents & POLLIN) != 0))
     {
         return cplat_internal_error_report_socket_errno_as(detail_out, ECANCELED, CPLAT_ERR_CANCELED);
     }
@@ -386,14 +385,14 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
         memset(ready_out, 0, count);
         return cplat_internal_error_report_socket_errno_as(detail_out, ECANCELED, CPLAT_ERR_CANCELED);
     }
-    return any_ready ? cplat_internal_error_report_success(detail_out) :
-                       cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT);
+    return any_ready ? cplat_internal_error_report_success(detail_out)
+                     : cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
-                                     const int timeout_ms, cplat_error *detail_out)
+int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, const int timeout_ms,
+                                     cplat_error *detail_out)
 {
     int terminal;
     return wait_one(watch, cancel, timeout_ms, POLLOUT, &terminal, detail_out);
@@ -690,8 +689,8 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
             }
         }
 
-        wait_ms = (timeout_ms == CPLAT_WAIT_FOREVER) ? -1 :
-                  (remaining_ms > (uint64_t)INT_MAX ? INT_MAX : (int)remaining_ms);
+        wait_ms =
+            (timeout_ms == CPLAT_WAIT_FOREVER) ? -1 : (remaining_ms > (uint64_t)INT_MAX ? INT_MAX : (int)remaining_ms);
         if (cancel != NULL && (wait_ms < 0 || wait_ms > (int)SOCKET_WATCH_CANCEL_CHECK_MS))
         {
             wait_ms = (int)SOCKET_WATCH_CANCEL_CHECK_MS;
@@ -727,7 +726,10 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
         {
             return 0;
         }
-        if (timeout_ms == CPLAT_NO_WAIT) return 0;
+        if (timeout_ms == CPLAT_NO_WAIT)
+        {
+            return 0;
+        }
     }
 }
 
@@ -923,9 +925,9 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
                 continue;
             }
             if (saved_errno != EAGAIN
-#if defined(EWOULDBLOCK) && (EWOULDBLOCK != EAGAIN)
+    #if defined(EWOULDBLOCK) && (EWOULDBLOCK != EAGAIN)
                 && saved_errno != EWOULDBLOCK
-#endif
+    #endif
             )
             {
                 *transferred_out = transferred;
@@ -941,9 +943,9 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
             if (deadline_result <= 0)
             {
                 *transferred_out = transferred;
-                return deadline_result == 0 ?
-                           cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT) :
-                           cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
+                return deadline_result == 0
+                           ? cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT)
+                           : cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
             }
             {
                 int terminal = 0;

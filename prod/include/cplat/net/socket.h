@@ -827,11 +827,10 @@ extern "C"
      *  @par            スレッド セーフ
      *  同じ登録の受信側関数を同時に呼べるのは 1 スレッドです。送信側関数 1 スレッドとは同時に呼べます。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches,
-                                                                       size_t count,
-                                                                       cplat_socket_wait_cancel *cancel,
-                                                                       int timeout_ms, unsigned char *ready_out,
-                                                                       cplat_error *detail_out);
+    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, size_t count,
+                                                                      cplat_socket_wait_cancel *cancel, int timeout_ms,
+                                                                      unsigned char *ready_out,
+                                                                      cplat_error *detail_out);
 
     /**
      *  @brief          登録したソケットが送信可能になるか、解除が通知されるまで待機します。

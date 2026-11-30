@@ -30,8 +30,6 @@ static cplat_string_catalog_argument s_one_argument[1];
 /** 偽のカタログのカタログ識別オブジェクトです。インデックス表を持たず、線形探索の経路を使います。 */
 static const cplat_string_catalog s_catalog = {s_entries, NULL, FAKE_CATALOG_ENTRY_COUNT, 0};
 
-/* Doxygen コメントは、宣言に記載 */
-
 void fake_catalog_reset(void)
 {
     static const cplat_string_catalog_argument initial_two_arguments[2] = {
@@ -90,42 +88,30 @@ void fake_catalog_reset(void)
     }
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 const cplat_string_catalog *fake_catalog(void)
 {
     return &s_catalog;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 void fake_catalog_set_key(const int index, const int string_key)
 {
     s_entries[index].key = string_key;
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 void fake_catalog_set_id(const int index, const char *const id)
 {
     s_entries[index].id = id;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 void fake_catalog_set_category(const int index, const int category)
 {
     s_entries[index].category = category;
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 void fake_catalog_set_argument_count(const int index, const int count)
 {
     s_entries[index].argument_count = count;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 void fake_catalog_set_argument_kind(const int index, const int argument_index,
                                     const cplat_string_catalog_argument_kind kind)
@@ -140,28 +126,20 @@ void fake_catalog_set_argument_kind(const int index, const int argument_index,
     }
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 void fake_catalog_set_brief(const int index, const char *const brief)
 {
     s_entries[index].brief = brief;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 void fake_catalog_set_details(const int index, const char *const details)
 {
     s_entries[index].details = details;
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 void fake_catalog_set_arguments(const int index, const cplat_string_catalog_argument *const arguments)
 {
     s_entries[index].arguments = arguments;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 void fake_catalog_set_argument_name(const int index, const int argument_index, const char *const name)
 {
@@ -175,8 +153,6 @@ void fake_catalog_set_argument_name(const int index, const int argument_index, c
     }
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 void fake_catalog_set_argument_description(const int index, const int argument_index, const char *const description)
 {
     if (index == FAKE_CATALOG_INDEX_TWO_ARGUMENTS)
@@ -189,14 +165,10 @@ void fake_catalog_set_argument_description(const int index, const int argument_i
     }
 }
 
-/* Doxygen コメントは、宣言に記載 */
-
 void fake_catalog_set_note(const int index, const cplat_string_catalog_language language, const char *note)
 {
     s_entries[index].notes[(unsigned int)language] = note;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 void fake_catalog_set_text(const int index, const cplat_string_catalog_language language, const char *text)
 {

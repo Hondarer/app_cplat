@@ -168,6 +168,8 @@ static double real_of_number(const number *value);
  */
 static int compare_numbers(const number *left, const number *right);
 static bool is_order_accepted(const uint8_t operator_kind, const int order);
+
+/** 数値の定数を比較用の数値へ変換します。 */
 static number number_from_constant(const evaluation_context *context, const string_catalog_filter_constant *constant);
 static unsigned char to_lower_ascii(const unsigned char character);
 static bool equals_bytes(const char *left, const char *right, const size_t length, const bool ignores_case);
@@ -185,9 +187,13 @@ static bool match_string(const uint8_t operator_kind, const char *subject, const
  *  照合に失敗した場合 (不正な UTF-8、メモリ不足など) も不一致とします。判定の失敗でトレースの出力を止めないためです。
  */
 static bool match_pattern(const cplat_regex *regex, const char *subject);
+
+/** 文字列を対象とする判定要素を評価します。対象は NULL の場合があります。 */
 static truth_value evaluate_string(const evaluation_context *context,
                                    const string_catalog_filter_instruction *instruction, uint32_t offset,
                                    const char *subject);
+
+/** 数値を対象とする判定要素を評価します。 */
 static truth_value evaluate_number(const evaluation_context *context,
                                    const string_catalog_filter_instruction *instruction, uint32_t offset,
                                    const number *subject);
@@ -228,6 +234,8 @@ static uint64_t *dependent_lines_of(const cplat_string_catalog_filter_slot *slot
                                     const size_t entry_index);
 static bool is_line_enabled(const filter_plane *plane, const uint32_t line_index);
 static cplat_regex **patterns_of(filter_plane *plane, const uint32_t line_index);
+
+/** 面が保持する正規表現をすべて破棄します。 */
 static void dispose_patterns(const cplat_string_catalog_filter_slot *slot, filter_plane *plane);
 static void free_plane(const cplat_string_catalog_filter_slot *slot, filter_plane *plane);
 static bool allocate_plane(const cplat_string_catalog_filter_slot *slot, filter_plane *plane);
@@ -307,11 +315,17 @@ static cplat_string_catalog_filter_line_error compile_line_patterns(const cplat_
  */
 static cplat_string_catalog_filter_line_error resolve_line(const cplat_string_catalog_filter_slot *slot,
                                                            filter_plane *plane, const uint32_t line_index);
+
+/** 参照中の面から、内容が同一の行を探します。 */
 static bool find_reusable_line(const cplat_string_catalog_filter_slot *slot, const filter_plane *current,
                                const unsigned char *record, uint32_t *line_index_out);
+
+/** 複製済みのフィルター オブジェクトから、面の判定用の内容を構築します。 */
 static void build_plane(const cplat_string_catalog_filter_slot *slot, filter_plane *target, filter_plane *current,
                         cplat_string_catalog_filter_diagnostic *diagnostics, const size_t diagnostic_capacity,
                         size_t *invalid_count);
+
+/** 文字列キーに対応する項目のインデックスを求めます。 */
 static bool find_entry_index(const cplat_string_catalog_filter_slot *slot, const int string_key,
                              size_t *entry_index_out);
 
@@ -344,6 +358,8 @@ static int apply_image_locked(cplat_string_catalog_filter_slot *slot, const void
                               cplat_string_catalog_filter_diagnostic *diagnostics, const size_t diagnostic_capacity,
                               size_t *invalid_count_out, const void *source, const uint64_t revision,
                               const cplat_string_catalog_filter_source_lock *writer_lock, bool *torn_out);
+
+/** 警告を 1 件数え、容量までを格納します。 */
 static void add_warning(cplat_string_catalog_filter_warning *warnings, const size_t capacity, size_t *count,
                         const cplat_string_catalog_filter_warning *warning);
 
@@ -381,6 +397,8 @@ static void collect_line_warnings(const cplat_string_catalog_filter_slot *slot, 
  *  そのほかの不一致は `CPLAT_ERR_CORRUPT_DESCRIPTOR` です。
  */
 static void refresh_from_source(cplat_string_catalog_filter_slot *slot);
+
+/** 引数の値に依存する 1 行を、引数の値で評価します。 */
 static bool is_line_matched(const cplat_string_catalog_filter_slot *slot, filter_plane *plane, const size_t entry_index,
                             const uint32_t line_index, const argument_value *values);
 
@@ -1138,7 +1156,8 @@ static bool is_order_accepted(const uint8_t operator_kind, const int order)
     }
 }
 
-/** 数値の定数を比較用の数値へ変換します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static number number_from_constant(const evaluation_context *context, const string_catalog_filter_constant *constant)
 {
     switch (constant->header.kind)
@@ -1256,7 +1275,8 @@ static bool match_pattern(const cplat_regex *regex, const char *subject)
 
 /* ===== 判定要素と命令列の評価 ===== */
 
-/** 文字列を対象とする判定要素を評価します。対象は NULL の場合があります。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static truth_value evaluate_string(const evaluation_context *context,
                                    const string_catalog_filter_instruction *instruction, uint32_t offset,
                                    const char *subject)
@@ -1310,7 +1330,8 @@ static truth_value evaluate_string(const evaluation_context *context,
     return TRUTH_VALUE_FALSE;
 }
 
-/** 数値を対象とする判定要素を評価します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static truth_value evaluate_number(const evaluation_context *context,
                                    const string_catalog_filter_instruction *instruction, uint32_t offset,
                                    const number *subject)
@@ -1647,7 +1668,8 @@ static cplat_regex **patterns_of(filter_plane *plane, const uint32_t line_index)
     return plane->patterns + ((size_t)line_index * CPLAT_STRING_CATALOG_FILTER_PATTERN_REFERENCE_MAX);
 }
 
-/** 面が保持する正規表現をすべて破棄します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static void dispose_patterns(const cplat_string_catalog_filter_slot *slot, filter_plane *plane)
 {
     const size_t count = (size_t)slot->line_capacity * CPLAT_STRING_CATALOG_FILTER_PATTERN_REFERENCE_MAX;
@@ -2043,7 +2065,8 @@ static cplat_string_catalog_filter_line_error resolve_line(const cplat_string_ca
     return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
 }
 
-/** 参照中の面から、内容が同一の行を探します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool find_reusable_line(const cplat_string_catalog_filter_slot *slot, const filter_plane *current,
                                const unsigned char *record, uint32_t *line_index_out)
 {
@@ -2070,7 +2093,8 @@ static bool find_reusable_line(const cplat_string_catalog_filter_slot *slot, con
     return false;
 }
 
-/** 複製済みのフィルター オブジェクトから、面の判定用の内容を構築します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static void build_plane(const cplat_string_catalog_filter_slot *slot, filter_plane *target, filter_plane *current,
                         cplat_string_catalog_filter_diagnostic *diagnostics, const size_t diagnostic_capacity,
                         size_t *invalid_count)
@@ -2173,7 +2197,8 @@ static void build_plane(const cplat_string_catalog_filter_slot *slot, filter_pla
     }
 }
 
-/** 文字列キーに対応する項目のインデックスを求めます。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool find_entry_index(const cplat_string_catalog_filter_slot *slot, const int string_key,
                              size_t *entry_index_out)
 {
@@ -2286,7 +2311,8 @@ static int apply_image_locked(cplat_string_catalog_filter_slot *slot, const void
 
 /* ===== 型が合わない比較要素の警告 ===== */
 
-/** 警告を 1 件数え、容量までを格納します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static void add_warning(cplat_string_catalog_filter_warning *warnings, const size_t capacity, size_t *count,
                         const cplat_string_catalog_filter_warning *warning)
 {
@@ -2548,7 +2574,8 @@ static void refresh_from_source(cplat_string_catalog_filter_slot *slot)
     cplat_local_lock_unlock(slot->apply_lock);
 }
 
-/** 引数の値に依存する 1 行を、引数の値で評価します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_line_matched(const cplat_string_catalog_filter_slot *slot, filter_plane *plane, const size_t entry_index,
                             const uint32_t line_index, const argument_value *values)
 {

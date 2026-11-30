@@ -1165,16 +1165,16 @@ int cplat_argparser_handle_get_error_message(const cplat_argparser *parser, char
             written = snprintf(buffer, buffer_size, "unknown option '%s'", target); /* 置換対象外: 意図的な切り詰め */
             break;
         case CPLAT_ERR_MISSING_VALUE:
-            written =
-                snprintf(buffer, buffer_size, "option '%s' requires a value", target); /* 置換対象外: 意図的な切り詰め */
+            written = snprintf(buffer, buffer_size, "option '%s' requires a value",
+                               target); /* 置換対象外: 意図的な切り詰め */
             break;
         case CPLAT_ERR_INVALID_INTEGER:
             written = snprintf(buffer, buffer_size, "value of '%s' must be an integer",
                                target); /* 置換対象外: 意図的な切り詰め */
             break;
         case CPLAT_ERR_OUT_OF_RANGE:
-            written =
-                snprintf(buffer, buffer_size, "value of '%s' is out of range", target); /* 置換対象外: 意図的な切り詰め */
+            written = snprintf(buffer, buffer_size, "value of '%s' is out of range",
+                               target); /* 置換対象外: 意図的な切り詰め */
             break;
         case CPLAT_ERR_MISSING_REQUIRED:
             written = snprintf(buffer, buffer_size, "'%s' is required", target); /* 置換対象外: 意図的な切り詰め */
@@ -1281,7 +1281,7 @@ int cplat_argparser_handle_set_validation_error(cplat_argparser *parser, const i
 int cplat_argparser_set_validation_error(const int error, const char *target, const char *message)
 {
     return cplat_argparser_handle_set_validation_error(argparser_default_acquire(0, NULL, NULL, 0), error, target,
-                                                     message);
+                                                       message);
 }
 
 /* Doxygen コメントは、宣言に記載 */

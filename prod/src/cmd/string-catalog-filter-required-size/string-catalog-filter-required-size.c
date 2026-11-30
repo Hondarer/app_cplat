@@ -27,7 +27,7 @@
 typedef struct filter_required_size_options
 {
     int line_capacity; /* 条件行数の上限 */
-    int line_width;    /* 条件行 1 行あたりのバイト数 [byte] */
+    int line_width;    /* 条件行 1 行あたりのバイト数 */
     int need_help;
 } filter_required_size_options;
 
@@ -60,7 +60,8 @@ int main(int argc, char **argv)
     {
         if (cplat_argparser_print_usage(stdout) != CPLAT_OK || fflush(stdout) != 0 || ferror(stdout) != 0)
         {
-            (void)fprintf(stderr, "failed to write stdout.\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
+            (void)fprintf(stderr,
+                          "failed to write stdout.\n"); /* 診断の出力先がほかにないため、戻り値は明示的に破棄する */
             return EXIT_FAILURE;
         }
 

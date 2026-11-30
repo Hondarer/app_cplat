@@ -60,7 +60,7 @@ static cplat_atomic_i32 s_language = CPLAT_ATOMIC_INIT(LANGUAGE_UNDECIDED);
 static const struct
 {
     char tag_language[LANGUAGE_TAG_LANG_SIZE]; /**< 言語タグの言語 (NUL 終端込み)。 */
-    cplat_string_catalog_language language; /**< 対応する言語。 */
+    cplat_string_catalog_language language;    /**< 対応する言語。 */
 } s_language_map[] = {
     {"ja", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE},
     {"en", CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH},

@@ -162,7 +162,7 @@ static int s_shutdown_registration_result = CPLAT_ERR_UNKNOWN;
 /** 設定の共有ロック取得を待つタイムアウト時間 [ms] です。 */
 #define LOCK_TIMEOUT_MS 100
 
-/** 終端 NUL を除く本文の最大バイト数 [byte] です。 */
+/** 終端 NUL を除く本文の最大バイト数です。 */
 #define MAX_BODY ((size_t)CPLAT_TRACER_MESSAGE_MAX_BYTES - 1U)
 
 /** 時刻文字列と終端 NUL の作業配列 [byte] です。 */

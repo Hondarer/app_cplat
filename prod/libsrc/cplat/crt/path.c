@@ -29,7 +29,7 @@
 
 static_assert(PLATFORM_PATH_UTF8_MAX >= PLATFORM_PATH_MAX, "PLATFORM_PATH_UTF8_MAX must be at least PLATFORM_PATH_MAX");
 
-/* 親ディレクトリを示す ".." セグメントのバイト数 [byte]。 */
+/* 親ディレクトリを示す ".." セグメントのバイト数。 */
 #define PATH_PARENT_SEGMENT_LEN (2U)
 
 static int copy_path_text(char *path_out, const size_t path_size, cplat_error *detail_out, const char *text);

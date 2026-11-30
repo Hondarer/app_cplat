@@ -57,8 +57,7 @@ extern "C"
     static inline int crt_check_wpath_length(const char *utf8_path, cplat_error *detail_out)
     {
         wchar_t wpath[PLATFORM_PATH_MAX];
-        const int result =
-            cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, utf8_path);
+        const int result = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, utf8_path);
 
         if (result != CPLAT_OK)
         {

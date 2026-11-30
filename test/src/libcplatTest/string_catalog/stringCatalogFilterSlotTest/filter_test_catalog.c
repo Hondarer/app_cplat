@@ -54,14 +54,10 @@ static const cplat_string_catalog_entry s_malformed_entries[1] = {
 /** 確認を通らないカタログのカタログ識別オブジェクトです。 */
 static const cplat_string_catalog s_malformed_catalog = {s_malformed_entries, NULL, 1, 0};
 
-/* Doxygen コメントは、宣言に記載 */
-
 const cplat_string_catalog *filter_test_catalog(void)
 {
     return &s_catalog;
 }
-
-/* Doxygen コメントは、宣言に記載 */
 
 const cplat_string_catalog *filter_test_malformed_catalog(void)
 {

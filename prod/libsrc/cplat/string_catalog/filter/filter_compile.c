@@ -124,6 +124,8 @@ static bool is_identifier_start(const char character);
 static bool is_digit(const char character);
 static bool is_identifier_part(const char character);
 static int hex_value(const char character);
+
+/** 最初の誤りだけを記録します。 */
 static bool fail(compiler *state, const cplat_string_catalog_filter_line_error error, const size_t column);
 static char peek_at(const compiler *state, const size_t position);
 
@@ -136,10 +138,15 @@ static int read_quoted_byte(compiler *state);
 static bool lex_string(compiler *state, token *token_out);
 static bool lex_character(compiler *state, token *token_out);
 static bool lex_number(compiler *state, token *token_out);
+
+/** 次の字句を読み、state->current へ格納します。 */
 static bool advance(compiler *state);
+
+/** 現在の字句が、指定した綴りの識別子かを判定します。 */
 static bool is_word(const compiler *state, const char *word);
 static bool expect(compiler *state, const token_kind kind);
-static bool emit_instruction(compiler *state, const string_catalog_filter_instruction *instruction, uint32_t *index_out);
+static bool emit_instruction(compiler *state, const string_catalog_filter_instruction *instruction,
+                             uint32_t *index_out);
 static bool emit_logical(compiler *state, const string_catalog_filter_opcode opcode);
 
 /**
@@ -161,8 +168,14 @@ static bool emit_constant(compiler *state, const string_catalog_filter_constant_
  *  @return         追加できた場合は true、失敗した場合は false。
  */
 static bool parse_literal(compiler *state, uint8_t *kind_out);
+
+/** `arg.name` または `arg[n]` を読み、判定要素のフィールドを設定します。 */
 static bool parse_argument_reference(compiler *state, string_catalog_filter_instruction *instruction);
+
+/** 判定演算子を読みます。 */
 static bool parse_operator(compiler *state, string_catalog_filter_instruction *instruction);
+
+/** 比較対象を 1 個読み、フィールドと判定演算子との組み合わせを確認します。 */
 static bool parse_checked_literal(compiler *state, const string_catalog_filter_instruction *instruction,
                                   uint8_t *kind_out);
 
@@ -222,6 +235,8 @@ static void record_diagnostic(cplat_string_catalog_filter_diagnostic *diagnostic
  */
 static int compile_text(const char *text, const uint32_t line_width, unsigned char *record,
                         cplat_string_catalog_filter_diagnostic *diagnostic_out);
+
+/** 行単位の編集に共通する事前確認です。 */
 static int prepare_edit(void *image, const size_t image_size, const char *text,
                         string_catalog_filter_image_header *header);
 
@@ -507,7 +522,8 @@ static int hex_value(const char character)
     return -1;
 }
 
-/** 最初の誤りだけを記録します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool fail(compiler *state, const cplat_string_catalog_filter_line_error error, const size_t column)
 {
     if (state->error == CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE)
@@ -814,7 +830,8 @@ static bool lex_number(compiler *state, token *token_out)
     return true;
 }
 
-/** 次の字句を読み、state->current へ格納します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool advance(compiler *state)
 {
     token *result = &state->current;
@@ -947,7 +964,8 @@ static bool advance(compiler *state)
     return true;
 }
 
-/** 現在の字句が、指定した綴りの識別子かを判定します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_word(const compiler *state, const char *word)
 {
     const size_t length = strlen(word);
@@ -1157,7 +1175,8 @@ static bool parse_literal(compiler *state, uint8_t *kind_out)
     return advance(state);
 }
 
-/** `arg.name` または `arg[n]` を読み、判定要素のフィールドを設定します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool parse_argument_reference(compiler *state, string_catalog_filter_instruction *instruction)
 {
     if (!is_word(state, "arg"))
@@ -1268,7 +1287,8 @@ static bool parse_argument_reference(compiler *state, string_catalog_filter_inst
     return fail(state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX, state->current.column);
 }
 
-/** 判定演算子を読みます。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool parse_operator(compiler *state, string_catalog_filter_instruction *instruction)
 {
     static const struct operator_symbol
@@ -1323,7 +1343,8 @@ static bool parse_operator(compiler *state, string_catalog_filter_instruction *i
     return fail(state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX, state->current.column);
 }
 
-/** 比較対象を 1 個読み、フィールドと判定演算子との組み合わせを確認します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool parse_checked_literal(compiler *state, const string_catalog_filter_instruction *instruction,
                                   uint8_t *kind_out)
 {
@@ -1740,7 +1761,8 @@ static int compile_text(const char *text, const uint32_t line_width, unsigned ch
     return ret;
 }
 
-/** 行単位の編集に共通する事前確認です。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static int prepare_edit(void *image, const size_t image_size, const char *text,
                         string_catalog_filter_image_header *header)
 {

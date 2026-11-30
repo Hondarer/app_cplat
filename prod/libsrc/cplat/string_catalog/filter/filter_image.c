@@ -104,12 +104,18 @@ static bool is_string_operator(const uint8_t operator_kind);
  *  コンパイルと検証の双方が使用します。コンパイルで拒否した組み合わせを、検証でも拒否するためです。
  */
 static bool is_constant_allowed(const uint8_t field, const uint8_t operator_kind, const uint8_t constant_kind);
+
+/** 判定演算子が要求する定数の数を確認します。 */
 static bool is_operand_count_valid(const uint8_t operator_kind, const uint16_t operand_count);
+
+/** 判定要素 1 件の参照先と型の組み合わせを確認します。 */
 static int check_predicate(const string_catalog_filter_instruction *instruction,
                            const string_catalog_filter_record_header *header, const unsigned char *constants,
                            const uint8_t *constant_starts);
 static void writer_append(text_writer *writer, const char *text, const size_t length);
 static void writer_append_text(text_writer *writer, const char *text);
+
+/** 1 [byte] を、引用符の内側の表記で書き出します。 */
 static void writer_append_escaped_byte(text_writer *writer, const unsigned char byte, const char quote);
 static void write_constant(text_writer *writer, const string_catalog_filter_constant *constant);
 static const char *operator_text(const uint8_t operator_kind);
@@ -928,7 +934,8 @@ static bool is_constant_allowed(const uint8_t field, const uint8_t operator_kind
     }
 }
 
-/** 判定演算子が要求する定数の数を確認します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_operand_count_valid(const uint8_t operator_kind, const uint16_t operand_count)
 {
     switch (operator_kind)
@@ -944,7 +951,8 @@ static bool is_operand_count_valid(const uint8_t operator_kind, const uint16_t o
     }
 }
 
-/** 判定要素 1 件の参照先と型の組み合わせを確認します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static int check_predicate(const string_catalog_filter_instruction *instruction,
                            const string_catalog_filter_record_header *header, const unsigned char *constants,
                            const uint8_t *constant_starts)
@@ -1082,7 +1090,8 @@ static void writer_append_text(text_writer *writer, const char *text)
     writer_append(writer, text, strlen(text));
 }
 
-/** 1 [byte] を、引用符の内側の表記で書き出します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static void writer_append_escaped_byte(text_writer *writer, const unsigned char byte, const char quote)
 {
     char buffer[ESCAPED_BYTE_TEXT_SIZE];

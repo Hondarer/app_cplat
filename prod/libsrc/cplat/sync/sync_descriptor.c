@@ -36,13 +36,13 @@ static const char DESCRIPTOR_MAGIC[4] = {'C', 'U', 'L', 'K'};
 /** ヘッダー内の identity 長 (uint32 リトル エンディアン) のオフセット [byte] です。 */
 #define SYNC_DESC_OFFSET_IDENTITY_LEN (SYNC_DESC_OFFSET_RESERVED1 + 1U)
 
-/** ヘッダー内の identity 長フィールドのバイト数 [byte] です。 */
+/** ヘッダー内の identity 長フィールドのバイト数です。 */
 #define SYNC_DESC_IDENTITY_LEN_SIZE ((unsigned int)sizeof(uint32_t))
 
 /** ヘッダー内の末尾予約領域のオフセット [byte] です。 */
 #define SYNC_DESC_OFFSET_RESERVED2 (SYNC_DESC_OFFSET_IDENTITY_LEN + SYNC_DESC_IDENTITY_LEN_SIZE)
 
-/** ヘッダー内の末尾予約領域のバイト数 [byte] です。 */
+/** ヘッダー内の末尾予約領域のバイト数です。 */
 #define SYNC_DESC_RESERVED2_SIZE 8U
 
 static_assert((SYNC_DESC_OFFSET_RESERVED2 + SYNC_DESC_RESERVED2_SIZE) == CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE,

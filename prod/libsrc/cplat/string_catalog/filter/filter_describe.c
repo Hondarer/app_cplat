@@ -32,7 +32,7 @@
 #define OPERATOR_TABLE_SIZE ((size_t)STRING_CATALOG_FILTER_OPERATOR_MATCHES_I + 1U)
 
 /**
- *  定数 1 個の表記の最大バイト数 [byte] です。
+ *  定数 1 個の表記の最大バイト数です。
  *
  *  検証 (string_catalog_filter_check_record) は、長さが行幅を超える定数を拒否します。
  *  書き出しは 1 [byte] を最大 4 [byte] (`\xHH`) にするため、行幅の上限の 4 倍に、
@@ -237,6 +237,8 @@ static void append_text(describe_writer *writer, const char *text);
  *  `brief` と引数の説明は 1 文として句点で終わるため、文の途中へ埋め込むときは句点を除きます。
  */
 static void append_sentence(describe_writer *writer, const char *text);
+
+/** 主語の直後に before を置きます。日本語では、主語が ASCII で終わる場合に空白を挟みます。 */
 static void append_before(describe_context *context, const char *before);
 static void append_constant(describe_context *context, const string_catalog_filter_constant *constant);
 
@@ -249,6 +251,8 @@ static void append_constant(describe_context *context, const string_catalog_filt
  */
 static bool key_of_constant(const describe_context *context, const string_catalog_filter_constant *constant,
                             int *key_out);
+
+/** 文字列キーを、項目の brief と ID で書き出します。カタログにない場合はキーの値を書き出します。 */
 static void append_entry(describe_context *context, const string_catalog_filter_constant *constant);
 
 /**
@@ -271,7 +275,11 @@ static const cplat_string_catalog_argument *find_argument(const cplat_string_cat
  *  一致しない場合は、名前だけ、またはインデックスだけを書き出します。
  */
 static void append_argument(describe_context *context, const string_catalog_filter_instruction *instruction);
+
+/** 判定要素の主語を書き出し、比較対象の定数の先頭オフセットを返します。 */
 static uint32_t append_subject(describe_context *context, const string_catalog_filter_instruction *instruction);
+
+/** 比較対象の定数を、区切りを挟んで並べます。 */
 static void append_constants(describe_context *context, const string_catalog_filter_instruction *instruction,
                              uint32_t offset, const bool is_entry);
 
@@ -282,7 +290,11 @@ static void append_constants(describe_context *context, const string_catalog_fil
  *  @return         項目の表現で書き出した場合は true。大小の比較などは false を返し、一般の文型に任せます。
  */
 static bool append_key_predicate(describe_context *context, const string_catalog_filter_instruction *instruction);
+
+/** 比較対象の定数を、分類値との比較のための数値へ変換します。 */
 static double real_of_constant(const describe_context *context, const string_catalog_filter_constant *constant);
+
+/** 分類値が判定要素を満たすかを求めます。分類値の比較に使える演算子は数値の比較、in、between です。 */
 static bool is_category_matched(const describe_context *context, const string_catalog_filter_instruction *instruction,
                                 const double value);
 
@@ -473,7 +485,8 @@ static void append_sentence(describe_writer *writer, const char *text)
     append(writer, text, length);
 }
 
-/** 主語の直後に before を置きます。日本語では、主語が ASCII で終わる場合に空白を挟みます。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_before(describe_context *context, const char *before)
 {
     describe_writer *writer = &context->writer;
@@ -533,7 +546,8 @@ static bool key_of_constant(const describe_context *context, const string_catalo
     }
 }
 
-/** 文字列キーを、項目の brief と ID で書き出します。カタログにない場合はキーの値を書き出します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_entry(describe_context *context, const string_catalog_filter_constant *constant)
 {
     const language_phrases *phrases = context->phrases;
@@ -680,7 +694,8 @@ static void append_argument(describe_context *context, const string_catalog_filt
     }
 }
 
-/** 判定要素の主語を書き出し、比較対象の定数の先頭オフセットを返します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static uint32_t append_subject(describe_context *context, const string_catalog_filter_instruction *instruction)
 {
     const language_phrases *phrases = context->phrases;
@@ -715,7 +730,8 @@ static uint32_t append_subject(describe_context *context, const string_catalog_f
 
 /* ===== 判定要素と演算子の木 ===== */
 
-/** 比較対象の定数を、区切りを挟んで並べます。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static void append_constants(describe_context *context, const string_catalog_filter_instruction *instruction,
                              uint32_t offset, const bool is_entry)
 {
@@ -769,7 +785,8 @@ static bool append_key_predicate(describe_context *context, const string_catalog
     }
 }
 
-/** 比較対象の定数を、分類値との比較のための数値へ変換します。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static double real_of_constant(const describe_context *context, const string_catalog_filter_constant *constant)
 {
     switch (constant->header.kind)
@@ -787,7 +804,8 @@ static double real_of_constant(const describe_context *context, const string_cat
     }
 }
 
-/** 分類値が判定要素を満たすかを求めます。分類値の比較に使える演算子は数値の比較、in、between です。 */
+/* Doxygen コメントは、宣言に記載 */
+
 static bool is_category_matched(const describe_context *context, const string_catalog_filter_instruction *instruction,
                                 const double value)
 {
