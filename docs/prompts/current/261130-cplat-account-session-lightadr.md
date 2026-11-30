@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-11-30 20:30:00 JST
+最終更新日時: 2026-11-30 21:10:00 JST
 最終更新エージェント: claude code (Opus。主セッション session_01KJc53R3sHho3mKmprBhJmz から起動したサブエージェント)
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-overview.md` (全体管理文書)、`261130-cplat-account-session-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -24,7 +24,16 @@ Table: 決定事項一覧
 | [LADR-001](#ladr-001-案件の目的と範囲) | 案件の目的と範囲 | 2026-11-30 | 対話セッション (2026-11-05 から 2026-11-07) |
 | [LADR-002](#ladr-002-検討文書の配置と作り直し) | 検討文書の配置と作り直し | 2026-11-30 | 対話セッション (2026-11-07)、cplat 7ae79294、初期依頼 (2026-11-30) |
 | [LADR-003](#ladr-003-推奨の方針と実装の条件) | 推奨の方針と実装の条件 | 2026-11-30 | 初期依頼 (2026-11-30) |
-| [LADR-004](#ladr-004-linux-の-libsystemd-への依存方式) | Linux の libsystemd への依存方式 | 2026-11-30 | サービス基盤の案件の Q-004、Q-014、Q-020 |
+| [LADR-004](#ladr-004-linux-の-libsystemd-への依存方式) | Linux の libsystemd への依存方式 | 2026-11-30 | サービス基盤の案件の Q-004、Q-014、Q-020、[Q-016](261130-cplat-account-session-discussion.md#q-016-linux-のセッション情報の取得経路) |
+| [LADR-005](#ladr-005-機能カテゴリの構成) | 機能カテゴリの構成 | 2026-11-30 | [Q-001](261130-cplat-account-session-discussion.md#q-001-機能カテゴリの構成) |
+| [LADR-006](#ladr-006-アカウント識別子の型名前文字列表現) | アカウント識別子の型、名前、文字列表現 | 2026-11-30 | [Q-002](261130-cplat-account-session-discussion.md#q-002-アカウント識別子の表現形式)、[Q-003](261130-cplat-account-session-discussion.md#q-003-型と関数の名前の接頭辞)、[Q-004](261130-cplat-account-session-discussion.md#q-004-アカウント識別子の文字列表現) |
+| [LADR-007](#ladr-007-セッション識別子の型とサービスの-os-イベントの移行) | セッション識別子の型とサービスの OS イベントの移行 | 2026-11-30 | [Q-005](261130-cplat-account-session-discussion.md#q-005-セッション識別子の表現形式) |
+| [LADR-008](#ladr-008-別ユーザーとしての起動の方式) | 別ユーザーとしての起動の方式 | 2026-11-30 | [Q-006](261130-cplat-account-session-discussion.md#q-006-linux-でのパスワードによるログオン)、[Q-007](261130-cplat-account-session-discussion.md#q-007-起動ユーザーの指定の追加方法)、[Q-008](261130-cplat-account-session-discussion.md#q-008-windows-でトークンを指定する起動-api-の順序)、[Q-009](261130-cplat-account-session-discussion.md#q-009-資格情報を指定する起動の提供)、[Q-010](261130-cplat-account-session-discussion.md#q-010-スレッド単位の偽装の提供) |
+| [LADR-009](#ladr-009-昇格したトークンの取得) | 昇格したトークンの取得 | 2026-11-30 | [Q-011](261130-cplat-account-session-discussion.md#q-011-昇格したトークンの取得) |
+| [LADR-010](#ladr-010-セッション上の起動) | セッション上の起動 | 2026-11-30 | [Q-012](261130-cplat-account-session-discussion.md#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与)、[Q-013](261130-cplat-account-session-discussion.md#q-013-デスクトップのアクセス権の後始末)、[Q-014](261130-cplat-account-session-discussion.md#q-014-ユーザー環境の作成の既定値)、[Q-015](261130-cplat-account-session-discussion.md#q-015-linux-でのセッション上の起動範囲) |
+| [LADR-011](#ladr-011-サービスへのセッション変化の通知) | サービスへのセッション変化の通知 | 2026-11-30 | [Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路)、[Q-018](261130-cplat-account-session-discussion.md#q-018-サービス以外のプロセスへのセッション変化の通知)、[Q-019](261130-cplat-account-session-discussion.md#q-019-linux-での画面ロックの通知) |
+| [LADR-012](#ladr-012-検証の方法と実装の段階分け) | 検証の方法と実装の段階分け | 2026-11-30 | [Q-020](261130-cplat-account-session-discussion.md#q-020-windows-実機での検証の扱い)、[Q-021](261130-cplat-account-session-discussion.md#q-021-実装の段階分け) |
+| [LADR-013](#ladr-013-最終仕様の作成の保留と再開の条件) | 最終仕様の作成の保留と再開の条件 | 2026-11-30 | 主エージェントを経由した指示 (2026-11-30) |
 
 ## LADR-001 案件の目的と範囲
 
@@ -141,7 +150,8 @@ Table: LADR-003 の経緯
 
 - Linux の `libcplat.so` は libsystemd を直接リンクし、この案件でもその接続を使います。
 - この案件で新しく使う libsystemd の関数 (sd-login または sd-bus) は、`libmock_systemd.a` に mock を追加し、C 標準ライブラリと同じ `include_override` の置換でテストします。
-- libsystemd のどの API を使うかは、[Q-016](261130-cplat-account-session-discussion.md#q-016-linux-のセッション情報の取得経路) で確認します。
+- セッションの列挙と属性 (ユーザー、状態、表示先) の取得は sd-login で行い、セッション変化の通知はサービスの既存のイベント ループ (sd-bus のシグナルとプロパティの変化) で受けます。
+- testfw の `libmock_systemd.a` に、sd-login の関数の mock と `include_override/systemd/sd-login.h` を追加し、新しく使う sd-bus の関数 (`sd_bus_match_signal` など) の mock も追加します。
 
 ### 経緯
 
@@ -151,3 +161,269 @@ Table: LADR-004 の経緯
 | --- | --- | --- | --- | --- |
 | 2026-11-28 08:35 | サービス基盤の案件の Q-020 (`../past/261127-service-commonization-lightadr.md` の LADR-005) | C: `libcplat.so` に libsystemd を直接リンクし、testfw に `libmock_systemd.a` を追加する | リンクの対象が増えても、libsystemd は各 Linux マシンにあるため問題にならない | 新規に決定 (サービス基盤の案件の決定を引き継ぐ) |
 | 2026-11-30 20:30 | 初期依頼 (作り直しの指示) | 旧版の Q-017 を前提へ移す | 決まった質問は前提に書く | 決定を補足 (この案件の新しい関数の mock を範囲に含める) |
+| 2026-11-30 20:55 | [Q-016](261130-cplat-account-session-discussion.md#q-016-linux-のセッション情報の取得経路) | A: 列挙と属性の取得は sd-login、変化の通知は sd-bus (サービスの既存のイベント ループ) | なし | 決定を補足 (使う API を確定) |
+
+## LADR-005 機能カテゴリの構成
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+アカウントとログイン セッションの機能を、機能仕様のどの単位のカテゴリに置くかを決める必要がありました。
+
+### 得られた事実
+
+- cplat の `AGENTS.md` は、利用側から見て独立した目的を持つ機能カテゴリを追加する場合に、機能仕様の Markdown と文書一覧を同じ変更で追加するよう定めています。
+- サービスのカテゴリ (`docs/functional-spec/service.md`) は、CPLAT-SERVICE-FUNC-006 でセッションのログオンとログオフを配送しています。
+
+### 決定
+
+- 機能仕様に ACCOUNT (`account.md`) と SESSION (`session.md`) の 2 カテゴリを追加します。ACCOUNT はアカウントの識別、名前との相互変換、起動用のトークンを、SESSION はセッションの列挙とセッション上の起動を扱います。
+- 子プロセスの起動ユーザーの指定は、RUNTIME の既存の要件 (CPLAT-RUNTIME-FUNC-004) に追記します。
+- サービスへのセッション変化の通知は SERVICE に置きます ([LADR-011](#ladr-011-サービスへのセッション変化の通知))。
+
+### 経緯
+
+Table: LADR-005 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 20:55 | [Q-001](261130-cplat-account-session-discussion.md#q-001-機能カテゴリの構成) | A: ACCOUNT と SESSION の 2 カテゴリを追加し、起動ユーザーの指定は RUNTIME に追記する | なし | 新規に決定 |
+
+## LADR-006 アカウント識別子の型、名前、文字列表現
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+ユーザーとグループの識別子の表現形式、型と関数の接頭辞、文字列表現を決める必要がありました。
+
+### 得られた事実
+
+- Windows の SID は最大 68 [byte] (`SECURITY_MAX_SID_SIZE`)、Linux の uid と gid は 4 [byte] の整数です。
+- Windows の API (`LookupAccountNameW` など) は、アカウントをユーザーとグループの総称として使っています。
+
+### 決定
+
+- アカウント識別子は固定長の値型 (`cplat_account_id`) とし、代入でコピーでき、確保と解放を要しない形にします。
+- 型と関数の接頭辞は `cplat_account_*` とします (起動用のトークンは `cplat_account_token`)。
+- 文字列表現は OS 固有の書式のまま (Linux は 10 進の数値、Windows は `S-1-...` の SID 文字列) とし、OS 間で互換性がないことを仕様に明記します。
+
+### 経緯
+
+Table: LADR-006 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 20:55 | [Q-002](261130-cplat-account-session-discussion.md#q-002-アカウント識別子の表現形式) | A: 固定長の値型にする | なし | 新規に決定 |
+| 2026-11-30 20:55 | [Q-003](261130-cplat-account-session-discussion.md#q-003-型と関数の名前の接頭辞) | A: `cplat_account_*` にする | なし | 決定を補足 |
+| 2026-11-30 20:55 | [Q-004](261130-cplat-account-session-discussion.md#q-004-アカウント識別子の文字列表現) | A: OS 固有の書式のままにし、OS 間で互換性がないことを仕様に明記する | なし | 決定を補足 |
+
+## LADR-007 セッション識別子の型とサービスの OS イベントの移行
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+Windows のセッション ID は `DWORD`、Linux の logind のセッション ID は文字列で、共通の表現を決める必要がありました。サービスの OS イベントは、セッション ID を `const char *` (コールバックの間だけ有効) で渡しています。
+
+### 得られた事実
+
+- logind の `SessionNew` と `SessionRemoved` のシグナルは、セッション ID を文字列 (`s`) で渡します。
+- `service_windows.c` は `dwSessionId` を 10 進の文字列にしています。利用側は `app/service-sample` の `service-sample-impl.c` の 1 か所です。
+
+### 決定
+
+- セッション識別子は固定長の値型 `cplat_session_id` (NUL 終端の文字列を保持。Windows は 10 進の数字列) とし、比較関数を設けます。大きさは技術的な未確認事項 V-007 の結果に基づき最終仕様で示します。
+- サービスの OS イベントの付加情報 (`cplat_service_event_info`) のセッション ID も同じ型へ移行し、`app/service-sample` も同じ案件で移行します。
+
+### 経緯
+
+Table: LADR-007 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 20:55 | [Q-005](261130-cplat-account-session-discussion.md#q-005-セッション識別子の表現形式) | A: 固定長の値型 `cplat_session_id` を設け、サービスの OS イベントの付加情報も同じ型へ移行する | なし | 新規に決定 |
+
+## LADR-008 別ユーザーとしての起動の方式
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+別ユーザーとしてプロセスを起動する方式について、Linux のパスワードによるログオン、起動ユーザーの指定の追加方法、Windows の起動 API の順序、資格情報の指定による起動、スレッド単位の偽装の扱いを決める必要がありました。
+
+### 得られた事実
+
+- 既存の `cplat_process_options` の呼び出し元 (`bench-tracer.c`、`service_linux.c`、`orchestrator-parent/main.c`、各テスト) は、いずれもゼロ初期化しています (2026-11-30 の作業ツリー)。
+- `CreateProcessWithLogonW` は LocalSystem から呼び出せません。`CreateProcessWithTokenW` は Secondary Logon サービスを経由します。
+
+### 決定
+
+- 起動ユーザーの指定は、`cplat_process_options` の末尾にメンバーを追加して実現します。ゼロ初期化で従来どおり現在のユーザーで起動します。
+- Windows でトークンを指定する起動は、`CreateProcessAsUserW` を先に試し、特権不足 (`ERROR_PRIVILEGE_NOT_HELD`) の場合だけ `CreateProcessWithTokenW` を試します。
+- ユーザー名とパスワードを指定する起動 (Windows の `CreateProcessWithLogonW`) を提供し、一般ユーザーのプロセスからの起動にも対応します。
+- Linux ではパスワードによるログオンを提供せず、`CPLAT_ERR_UNSUPPORTED` を返します。資格情報を指定する起動も同じです。PAM による対応は残課題一覧の BL-001 に記録します。
+- スレッド単位の偽装は提供しません。実効ユーザーの取得は、偽装中のスレッドのトークンを読む動作として提供します。
+
+### 経緯
+
+Table: LADR-008 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 20:55 | [Q-006](261130-cplat-account-session-discussion.md#q-006-linux-でのパスワードによるログオン) | A: Linux では提供せず `CPLAT_ERR_UNSUPPORTED`。PAM は残課題一覧へ | なし | 新規に決定 |
+| 2026-11-30 20:55 | [Q-007](261130-cplat-account-session-discussion.md#q-007-起動ユーザーの指定の追加方法) | A: `cplat_process_options` の末尾に追加する | なし | 決定を補足 |
+| 2026-11-30 20:55 | [Q-008](261130-cplat-account-session-discussion.md#q-008-windows-でトークンを指定する起動-api-の順序) | A: `CreateProcessAsUserW` を先に試し、特権不足なら `CreateProcessWithTokenW` | なし | 決定を補足 |
+| 2026-11-30 20:55 | [Q-009](261130-cplat-account-session-discussion.md#q-009-資格情報を指定する起動の提供) | A: 提供する | なし | 決定を補足 |
+| 2026-11-30 20:55 | [Q-010](261130-cplat-account-session-discussion.md#q-010-スレッド単位の偽装の提供) | A: 今回は提供しない | なし | 決定を補足 |
+
+## LADR-009 昇格したトークンの取得
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+管理者ユーザーのセッションで `WTSQueryUserToken` が返すトークンは UAC で権限を絞ったものです。昇格版 (UAC の `TokenLinkedToken`) を取得し、その権限で GUI を起動する機能を含めるかを決める必要がありました。
+
+### 得られた事実
+
+- 昇格版は `GetTokenInformation(TokenLinkedToken)` で得られ、主トークンとして使うには `SeTcbPrivilege` が必要です。
+- この機能を使うと、UAC の確認画面を出さずに管理者権限の GUI を起動できます。
+- 既存の `cplat_elevated_process_*` (`elevated_process.h`) は、自プロセスの昇格状態の判定と、UAC を経た自プロセスの再起動を扱います。
+- testfw の `mock_windows.h` は `GetTokenInformation` を mock にしています。
+
+### 決定
+
+- ログイン中のユーザーの昇格したトークンを取得し、その権限で GUI を起動する機能を今回の範囲に含めます。
+- API の形、Linux での扱い、既存の `cplat_elevated_process_*` との関係、検証と mock の範囲は、全体管理文書の「回答で範囲に加わったもの」の方針で最終仕様に示します。
+
+### 経緯
+
+Table: LADR-009 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 20:55 | [Q-011](261130-cplat-account-session-discussion.md#q-011-昇格したトークンの取得) | A: 含める (推奨の B ではない) | なし | 新規に決定 |
+
+## LADR-010 セッション上の起動
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+セッション上で GUI プロセスを起動する場合の、デスクトップのアクセス権の付与と後始末、ユーザー環境の既定値、Linux での範囲を決める必要がありました。
+
+### 得られた事実
+
+- 別ユーザーのプロセスが `winsta0\default` に描画するには、ウィンドウ ステーションとデスクトップの ACL にログオン SID を追加する必要があり、同じデスクトップのプロセス間の分離が弱くなります。
+- Wayland は、別ユーザーのプロセスがディスプレイへ接続することを通常は認めていません。
+
+### 決定
+
+- 別ユーザーの GUI へのデスクトップのアクセス権は、明示のフラグを指定した場合だけ付与し、指定がなければ `CPLAT_ERR_PERMISSION_DENIED` で起動を拒否します。
+- 付与した ACL は、`cplat_process_dispose()` の時点でログオン SID ごとの参照カウントが 0 になったら取り除きます。サービスの異常終了で ACL が残る制約を仕様に明記します。
+- セッション上の起動では、起動先ユーザーのプロファイルと環境変数を既定で用意し、フラグで無効にできるようにします。`cplat_process_start()` の起動ユーザーの指定では、明示した場合だけ用意します。
+- Linux では、ログイン中のユーザーとしての起動だけを実装し、別ユーザーとしての起動は `CPLAT_ERR_UNSUPPORTED` を返します。
+
+### 経緯
+
+Table: LADR-010 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 20:55 | [Q-012](261130-cplat-account-session-discussion.md#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与) | A: 明示のフラグを指定した場合だけ付与し、指定がなければ拒否する | なし | 新規に決定 |
+| 2026-11-30 20:55 | [Q-013](261130-cplat-account-session-discussion.md#q-013-デスクトップのアクセス権の後始末) | A: 参照カウントが 0 になったら `cplat_process_dispose()` で取り除く | なし | 決定を補足 |
+| 2026-11-30 20:55 | [Q-014](261130-cplat-account-session-discussion.md#q-014-ユーザー環境の作成の既定値) | A: セッション上の起動では既定で用意し、`cplat_process_start()` では明示した場合だけ | なし | 決定を補足 |
+| 2026-11-30 20:55 | [Q-015](261130-cplat-account-session-discussion.md#q-015-linux-でのセッション上の起動範囲) | A: ログイン中のユーザーとしての起動だけを実装する | なし | 決定を補足 |
+
+## LADR-011 サービスへのセッション変化の通知
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+サービスへのセッション変化の通知の経路と範囲、サービス以外のプロセスへの通知の要否、Linux での画面ロックの扱いを決める必要がありました。
+
+### 得られた事実
+
+- `cplat_service_run()` は、cplat の中で制御ハンドラーを持ち、`SERVICE_ACCEPT_SESSIONCHANGE` を指定しています。
+- 現在のサービスの OS イベントは、ログオンとログオフだけを、セッション ID だけを付けて配送しています。
+- logind の `LockedHint` はデスクトップ環境が設定する値で、環境によっては変化しません。
+
+### 決定
+
+- サービスの OS イベントを拡張し、セッションの接続、切断、ロック、ロック解除を追加し、付加情報にユーザーのアカウント識別子を加えます。独立したセッション監視オブジェクトと、利用側からの転送関数は作りません。
+- Linux のロックとロック解除は `LockedHint` の変化で配送し、デスクトップ環境によっては届かないことを仕様に明記します。
+- サービス以外のプロセスへのセッション変化の通知は提供しません。残課題にもしません。
+
+### 経緯
+
+Table: LADR-011 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 20:55 | [Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路) | A: サービスの OS イベントを拡張し、接続、切断、ロック、ロック解除とユーザーのアカウント識別子を配送する | なし | 新規に決定 |
+| 2026-11-30 20:55 | [Q-018](261130-cplat-account-session-discussion.md#q-018-サービス以外のプロセスへのセッション変化の通知) | C: その他 | 提供不要としてクローズします。必要であれば、サービス側を起点に機能を提供できるからです。(主エージェントを経由した伝達で、残課題にもしないことを確認) | 決定を補足 (サービス以外への通知は範囲外) |
+| 2026-11-30 20:55 | [Q-019](261130-cplat-account-session-discussion.md#q-019-linux-での画面ロックの通知) | A: Linux でも `LockedHint` の変化で配送し、届かない場合があると明記する | なし | 決定を補足 |
+
+## LADR-012 検証の方法と実装の段階分け
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+Windows のサービスと複数のログイン セッションが必要な検証の扱いと、実装の進め方を決める必要がありました。
+
+### 得られた事実
+
+- サービス基盤の案件は、実機での確認を残課題 (`261130-cplat-service-backlog.md` の BL-001) にしており、未着手です。
+
+### 決定
+
+- 受入条件は、単体テストと CI に加えて、実機での手動の検証手順を文書にし、実施した結果の記録とします。
+- 最終仕様は 1 つにし、実装を 3 段階に分けます。段階 1 はアカウントの識別、起動用のトークン、起動ユーザーの指定、段階 2 はセッションの識別子、列挙、セッション上の起動 (昇格したトークンの取得を含む)、段階 3 はサービスの OS イベントの拡張とセッション識別子の型への移行 (`app/service-sample` を含む) です。
+
+### 経緯
+
+Table: LADR-012 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 20:55 | [Q-020](261130-cplat-account-session-discussion.md#q-020-windows-実機での検証の扱い) | A: 実機での手動の検証手順と実施結果の記録を受入条件にする | なし | 新規に決定 |
+| 2026-11-30 20:55 | [Q-021](261130-cplat-account-session-discussion.md#q-021-実装の段階分け) | A: 最終仕様は 1 つにし、実装を 3 段階に分ける | なし | 決定を補足 |
+
+## LADR-013 最終仕様の作成の保留と再開の条件
+
+決定者: Tetsuo Honda (主エージェントを経由した指示)  
+最終更新日: 2026-11-30
+
+### 背景と課題
+
+版 1 の回答ですべての質問が解決しました。一方、cplat は別の作業の途中で、公開 API とソースの形が変わる見込みです。最終仕様を作る時期を決める必要がありました。
+
+### 得られた事実
+
+- clock-time-types の案件は実装中です (`261129-clock-time-types-overview.md`)。
+- 主エージェントからの伝達によると、Windows 側に未 push の大きな変更 (誘導の Doxygen コメントの統一、clang-format、関数の並べ替え、時刻と時間幅の型の変更) があり、その取り込みも途中です。
+
+### 決定
+
+- 最終仕様 (`261130-cplat-account-session-design.md`) は、今は作りません。
+- 再開の条件は、clock-time-types の案件の完了と、Windows 側の未 push の変更の cplat への取り込みの完了の 2 つです。両方を満たした時点の cplat の公開 API とソースを読み直し、最終仕様を作ります。
+
+### 経緯
+
+Table: LADR-013 の経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 21:10 | 主エージェントを経由した指示 | 最終仕様を作らずに止まる | cplat は clock-time-types の仕上げと、Windows 側の未 push の変更の取り込みの途中で、公開 API とソースの形が変わる。それが終わってから最終仕様を作る | 新規に決定 |
