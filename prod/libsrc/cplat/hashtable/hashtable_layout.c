@@ -34,7 +34,7 @@ static int mul_checked(size_t a, size_t b, size_t *product_out);
  *  @param[in]      config  設定。NULL を渡してはなりません。
  *  @return         キーのバイト オフセットです。
  *
- *  SCOPE_RECORD では next + status + pad + timespec + generation のあとです。\n
+ *  SCOPE_RECORD では next + status + pad + UTC 時刻 + generation のあとです。\n
  *  SCOPE_TABLE では next + status の直後です。\n
  *  バイナリ キーは status 直後に有効長を置くため、SCOPE_TABLE では有効長の直後へ移します。
  *  SCOPE_RECORD では有効長が詰め物に収まるため、オフセットは変わりません。\n
@@ -61,7 +61,7 @@ static int value_stride_checked(const cplat_hashtable_config *config, size_t *st
  *  @param[out]     stride_out  ストライドの格納先。あふれ時は書きません。
  *  @return         成功なら 0、あふれなら 1 です。
  *
- *  中身は next + status + (SCOPE_RECORD なら pad と timespec) + key を
+ *  中身は next + status + (SCOPE_RECORD なら pad と UTC 時刻) + key を
  *  uint64_t 境界へ切り上げた値です。
  */
 static int entry_stride_checked(const cplat_hashtable_config *config, size_t *stride_out);
@@ -315,7 +315,7 @@ static size_t entry_key_offset(const cplat_hashtable_config *config)
 
     if (config->timestamp_scope == CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD)
     {
-        off += (size_t)ENTRY_TIMESTAMP_PAD + sizeof(cplat_timespec) + sizeof(uint64_t);
+        off += (size_t)ENTRY_TIMESTAMP_PAD + sizeof(cplat_utc_time) + sizeof(uint64_t);
     }
 
     if (config->key_type == CPLAT_HASHTABLE_FIELD_BINARY)

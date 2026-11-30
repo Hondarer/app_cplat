@@ -3,7 +3,7 @@
 
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/clock.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/cplat_export.h>
 
 /**
@@ -73,7 +73,7 @@ extern "C"
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_syslog_sink_write(cplat_syslog_sink *handle, int level,
-                                                       const cplat_timespec *timestamp, const char *message);
+                                                       const cplat_utc_time *timestamp, const char *message);
 
     /**
      *  @brief          syslog プロバイダーの識別子を変更します。

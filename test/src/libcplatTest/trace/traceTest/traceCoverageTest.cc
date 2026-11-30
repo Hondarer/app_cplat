@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <cplat/runtime/shutdown.h>
 #include <cplat/trace/tracer.h>
@@ -28,7 +29,7 @@ const int kLifecycleDisposing = 1;
 const int kLifecycleDisposed = 2;
 
 void coverage_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle, cplat_trace_level level,
-                   const cplat_timespec *timestamp, const char *message, void *context)
+                   const cplat_utc_time *timestamp, const char *message, void *context)
 {
     (void)prev;
     (void)handle;
@@ -397,18 +398,18 @@ TEST_F(traceCoverageTest, enter_shared_fails_on_timeout_and_lifecycle_change)
     int write_result = CPLAT_OK;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_timed_lock_shared(_, _))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillOnce(Invoke(
-            [handle](cplat_local_rwlock *, int)
+            [handle](cplat_local_rwlock *, const cplat_timespan)
             {
                 test_tracer_set_lifecycle_state(handle, kLifecycleDisposing);
                 return CPLAT_OK;
             }))
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillRepeatedly(
-            DoDefault()); // [Pre-Assert確認_異常系] - cplat_local_rwlock_timed_lock_shared() が 3 回以上呼び出されること。
-    // [Pre-Assert手順] - cplat_local_rwlock_timed_lock_shared() から 1 回目と 3 回目は CPLAT_ERR_TIMEOUT を返し、2 回目は、ライフサイクルを DISPOSING へ変更して CPLAT_OK を返し、以降は既定動作へ委譲する。
+            DoDefault()); // [Pre-Assert確認_異常系] - cplat_local_rwlock_lock_shared() が 3 回以上呼び出されること。
+    // [Pre-Assert手順] - cplat_local_rwlock_lock_shared() から 1 回目と 3 回目は CPLAT_ERR_TIMEOUT を返し、2 回目は、ライフサイクルを DISPOSING へ変更して CPLAT_OK を返し、以降は既定動作へ委譲する。
 
     // Act
     file_level = cplat_tracer_get_file_level(
@@ -750,7 +751,7 @@ TEST_F(traceCoverageTest, write_fails_when_timestamp_resolution_fails)
     cplat_tracer *handle = cplat_tracer_create(
         CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED); // [状態] - 生成済みのトレース ハンドルを用意する。
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_tracer_create() の戻り値が nullptr 以外であること。
-    cplat_timespec ts = {};
+    cplat_utc_time ts = {};
     ts.tv_sec = 1;
     ts.tv_nsec = 0;
     int write_result = CPLAT_OK;
@@ -762,23 +763,23 @@ TEST_F(traceCoverageTest, write_fails_when_timestamp_resolution_fails)
     // [状態確認] - cplat_tracer_set_stderr_level() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
         .WillOnce(
-            [](cplat_timespec *resolved)
+            [](cplat_utc_time *resolved)
             {
                 resolved->tv_sec = -1;
                 resolved->tv_nsec = -1;
                 return CPLAT_OK;
             })
         .WillRepeatedly(
-            DoDefault()); // [Pre-Assert確認_異常系] - cplat_clock_get_realtime() が 1 回以上呼び出されること。
+            DoDefault()); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回以上呼び出されること。
 
-    // [Pre-Assert手順] - cplat_clock_get_realtime() から 1 回目は、不正な時刻を設定して戻り、以降は既定動作へ委譲する。
-    EXPECT_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(_, _, _))
+    // [Pre-Assert手順] - cplat_utc_time_now() から 1 回目は、不正な時刻を設定して戻り、以降は既定動作へ委譲する。
+    EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
         .WillRepeatedly(
-            DoDefault()); // [Pre-Assert確認_異常系] - cplat_clock_format_realtime_iso8601_local() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - cplat_clock_format_realtime_iso8601_local() から 1 回目は CPLAT_ERR_UNKNOWN を返し、以降は既定動作へ委譲する。
+            DoDefault()); // [Pre-Assert確認_異常系] - cplat_local_time_format_rfc3339() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - cplat_local_time_format_rfc3339() から 1 回目は CPLAT_ERR_UNKNOWN を返し、以降は既定動作へ委譲する。
 
     // Act
     write_result = cplat_tracer_write(
@@ -1081,11 +1082,12 @@ TEST_F(traceCoverageTest, exclusive_lock_lifecycle_and_set_file_level_enter_fail
     int file_level_result = CPLAT_OK;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_,_))
         .WillOnce(Invoke(
-            [handle](cplat_local_rwlock *)
+            [handle](cplat_local_rwlock *, const cplat_timespan)
             {
                 test_tracer_set_lifecycle_state(handle, kLifecycleDisposing);
+                return CPLAT_OK;
             }))
         .WillRepeatedly(
             DoDefault()); // [Pre-Assert確認_異常系] - cplat_local_rwlock_lock_exclusive() が 1 回以上呼び出されること。
@@ -1220,7 +1222,7 @@ TEST_F(traceCoverageTest, remaining_gcov_branches)
     ASSERT_NE(nullptr,
               disposed); // [状態確認] - 破棄対象の cplat_tracer_create() の戻り値が nullptr 以外であること。
     const unsigned char data[2] = {0xAA, 0xBB};
-    cplat_timespec invalid_ts = {};
+    cplat_utc_time invalid_ts = {};
     invalid_ts.tv_sec = -1;
     invalid_ts.tv_nsec = -1;
     char tiny_name[2] = {};
@@ -1320,7 +1322,7 @@ TEST_F(traceCoverageTest, remaining_gcov_branches)
         handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
         "quiet"); // [手順] - 全出力先が無効な状態で、INFO レベルと "quiet" を指定して cplat_tracer_write() を呼び出す。
     {
-        cplat_timespec only_ts = {};
+        cplat_utc_time only_ts = {};
         only_ts.tv_sec = 1;
         only_ts.tv_nsec = 0;
         (void)cplat_tracer_write(
@@ -1463,12 +1465,12 @@ TEST_F(traceCoverageTest, remaining_gcov_branches)
         handle); // [手順] - fn が nullptr の prev を指定して test_tracer_call_next_null_fn() を呼び出す。
 
     // Pre-Assert_2
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_timed_lock_shared(_, _))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillRepeatedly(
-            DoDefault()); // [Pre-Assert確認_異常系] - cplat_local_rwlock_timed_lock_shared() が 2 回以上呼び出されること。
-    // [Pre-Assert手順] - cplat_local_rwlock_timed_lock_shared() から 1 回目と 2 回目は CPLAT_ERR_TIMEOUT を返し、以降は既定動作へ委譲する。
+            DoDefault()); // [Pre-Assert確認_異常系] - cplat_local_rwlock_lock_shared() が 2 回以上呼び出されること。
+    // [Pre-Assert手順] - cplat_local_rwlock_lock_shared() から 1 回目と 2 回目は CPLAT_ERR_TIMEOUT を返し、以降は既定動作へ委譲する。
 
     // Act_2
     (void)cplat_tracer_get_file_name(

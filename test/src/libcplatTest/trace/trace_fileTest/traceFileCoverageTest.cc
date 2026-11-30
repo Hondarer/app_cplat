@@ -1,6 +1,7 @@
 #include "traceFileRegistryTest.h"
 
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 
 #include <mock_cplat.h>
 #include <mock_stdio.h>
@@ -43,24 +44,24 @@ class traceFileCoverageTest : public traceFileRegistryTest
     {
         traceFileRegistryTest::SetUp(); // [サブ手順参照 名前=traceFileRegistryTest.SetUp]
 
-        ON_CALL(mock_cplat, cplat_clock_get_realtime(_))
+        ON_CALL(mock_cplat, cplat_utc_time_now(_))
             .WillByDefault(
-                [](cplat_timespec *timestamp)
+                [](cplat_utc_time *timestamp)
                 {
                     timestamp->tv_sec = 1714100645LL;
                     timestamp->tv_nsec = 678000000;
                     return CPLAT_OK;
                 });
 
-        // [状態] - cplat_clock_get_realtime() から、固定の現在時刻を設定して戻るように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(_, _, _))
+        // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
-                [](char *buf, const size_t buf_size, const cplat_timespec *)
+                [](cplat_local_time *, int, char *buf, const size_t buf_size)
                 {
                     snprintf(buf, buf_size, "%s", "2026-04-26T03:04:05.678+09:00");
                     return CPLAT_OK;
                 });
-        // [状態] - cplat_clock_format_realtime_iso8601_local() から、"2026-04-26T03:04:05.678+09:00" を格納して CPLAT_OK を返すように既定動作を設定する。
+        // [状態] - cplat_local_time_format_rfc3339() から、"2026-04-26T03:04:05.678+09:00" を格納して CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_open(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_file_open() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -104,8 +105,8 @@ class traceFileCoverageTest : public traceFileRegistryTest
                     return CPLAT_OK;
                 });
         // [状態] - cplat_interprocess_lock_open() から、ダミーのロックを設定して CPLAT_OK を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_interprocess_lock_try_lock(_)).WillByDefault(Return(CPLAT_OK));
-        // [状態] - cplat_interprocess_lock_try_lock() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _)).WillByDefault(Return(CPLAT_OK));
+        // [状態] - cplat_interprocess_lock_lock() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_interprocess_lock_unlock(_)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_interprocess_lock_unlock() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_interprocess_lock_dispose(_)).WillByDefault(Return());
@@ -554,27 +555,27 @@ TEST_F(traceFileCoverageTest, write_handles_invalid_arguments_and_dependency_fai
               handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
         .WillOnce(
-            [](cplat_timespec *timestamp)
+            [](cplat_utc_time *timestamp)
             {
                 timestamp->tv_sec = 1;
                 timestamp->tv_nsec = -1;
                 return CPLAT_OK;
             })
         .WillOnce(
-            [](cplat_timespec *timestamp)
+            [](cplat_utc_time *timestamp)
             {
                 timestamp->tv_sec = 1;
                 timestamp->tv_nsec = 0;
                 return CPLAT_OK;
-            }); // [Pre-Assert確認_異常系] - cplat_clock_get_realtime() が 2 回呼び出されること。(不正値と正常値の順で時刻を解決することの確認)
+            }); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 2 回呼び出されること。(不正値と正常値の順で時刻を解決することの確認)
 
-    // [Pre-Assert手順] - cplat_clock_get_realtime() から 1 回目は不正なナノ秒を設定して戻り、2 回目は正常な時刻を設定して戻る。
-    EXPECT_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(_, _, _))
+    // [Pre-Assert手順] - cplat_utc_time_now() から 1 回目は不正なナノ秒を設定して戻り、2 回目は正常な時刻を設定して戻る。
+    EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
         .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_clock_format_realtime_iso8601_local() が 1 回呼び出されること。(正常な時刻の書式化を失敗させることの確認)
-    // [Pre-Assert手順] - cplat_clock_format_realtime_iso8601_local() から CPLAT_ERR_UNKNOWN を返す。
+            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_local_time_format_rfc3339() が 1 回呼び出されること。(正常な時刻の書式化を失敗させることの確認)
+    // [Pre-Assert手順] - cplat_local_time_format_rfc3339() から CPLAT_ERR_UNKNOWN を返す。
 
     // Act
     int null_handle = cplat_trace_file_sink_write(
@@ -628,13 +629,15 @@ TEST_F(traceFileCoverageTest, write_handles_format_truncation_and_lock_failure)
         .WillRepeatedly(
             DoDefault()); // [Pre-Assert確認_異常系] - snprintf() が 1 回以上呼び出されること。(トレース行の書式化を行うことの確認)
                           // [Pre-Assert手順] - snprintf() から 1 回目は -1 を返し、以降は libc の処理へ委譲する。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_))
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_,_))
         .Times(1); // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回呼び出されること。(書式化失敗時にレジストリ ロックを取得することの確認)
-    EXPECT_CALL(mock_cplat, cplat_local_lock_timed_lock(_, 100))
+    EXPECT_CALL(mock_cplat,
+                cplat_local_lock_lock(_, testing::Truly([](const cplat_timespan timeout)
+                                                         { return cplat_test_timespan_equals_milliseconds(timeout, 100); })))
         .WillOnce(DoDefault())
         .WillOnce(Return(
-            CPLAT_ERR_TIMEOUT)); // [Pre-Assert確認_異常系] - cplat_local_lock_timed_lock() が 100 を指定して 2 回呼び出されること。(書式化成功後の書き込みロックを取得することの確認)
-    // [Pre-Assert手順] - cplat_local_lock_timed_lock() の 1 回目は本物の処理へ委譲してロックを取得し、2 回目は CPLAT_ERR_TIMEOUT を返す。
+            CPLAT_ERR_TIMEOUT)); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 100 を指定して 2 回呼び出されること。(書式化成功後の書き込みロックを取得することの確認)
+    // [Pre-Assert手順] - cplat_local_lock_lock() の 1 回目は本物の処理へ委譲してロックを取得し、2 回目は CPLAT_ERR_TIMEOUT を返す。
     // 1 回目を取得せずに成功とすると、続く解放で mutex の状態が崩れ、破棄が失敗するため、本物の処理へ委譲する。
 
     // Act
@@ -789,7 +792,7 @@ TEST_F(traceFileResidualTest, registry_initialization_failure_is_retained)
 
     // [Pre-Assert確認_異常系] - レジストリのロック生成が 1 回呼び出されること。
     // [Pre-Assert手順] - ロックを設定せず確保失敗を返す。
-    EXPECT_CALL(mock, cplat_local_lock_lock(_)).Times(0);
+    EXPECT_CALL(mock, cplat_local_lock_lock(_,_)).Times(0);
 
     // [Pre-Assert確認_異常系] - NULL のレジストリ ロックを取得しないこと。
 

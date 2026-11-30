@@ -8,12 +8,12 @@
 
 #include <cplat/trace/trace_common.h>
 
-static int timestamp_is_valid(const cplat_timespec *timestamp)
+static int timestamp_is_valid(const cplat_utc_time *timestamp)
 {
     return timestamp != NULL && timestamp->tv_nsec >= 0 && timestamp->tv_nsec < 1000000000;
 }
 
-int cplat_internal_trace_resolve_timestamp(const cplat_timespec *timestamp, cplat_timespec *resolved_out,
+int cplat_internal_trace_resolve_timestamp(const cplat_utc_time *timestamp, cplat_utc_time *resolved_out,
                                            int *fallback_used_out)
 {
     if (resolved_out == NULL)
@@ -38,7 +38,7 @@ int cplat_internal_trace_resolve_timestamp(const cplat_timespec *timestamp, cpla
         }
     }
 
-    int ret = cplat_clock_get_realtime(resolved_out);
+    int ret = cplat_utc_time_now(resolved_out);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -51,13 +51,25 @@ int cplat_internal_trace_resolve_timestamp(const cplat_timespec *timestamp, cpla
     return CPLAT_ERR_UNKNOWN;
 }
 
-int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_size, const cplat_timespec *timestamp)
+int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_size,
+                                                const cplat_utc_time *timestamp)
 {
+    cplat_local_time local_time;
+    int ret;
+
     if (!timestamp_is_valid(timestamp))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
-    return cplat_clock_format_realtime_iso8601_local(dest, dest_size, timestamp);
+
+    ret = cplat_local_time_from_utc(timestamp, &local_time);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    return cplat_local_time_format_rfc3339(&local_time, CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTIONAL_DIGITS, dest,
+                                           dest_size);
 }
 
 char cplat_internal_trace_level_char(const cplat_trace_level level)

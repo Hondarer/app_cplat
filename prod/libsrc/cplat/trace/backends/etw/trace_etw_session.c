@@ -8,12 +8,14 @@
  *******************************************************************************
  */
 
+#include <cplat/sync/sync_internal.h>
 #include <cplat/base/platform.h>
 #include <cplat/crt/stdlib.h>
 
 #if defined(PLATFORM_WINDOWS)
 
     #include <cplat/base/windows_sdk.h>
+    #include <cplat/base/wait_deadline.h>
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/crt/string.h>
     #include <string.h> /* memset */
@@ -450,12 +452,19 @@ void cplat_etw_session_stop(cplat_etw_session *session)
              * 確認で待ってからスレッドを切り離す。処理スレッドがあとで戻っても参照先が有効なままになるよう、
              * セッションの構造体、名前、プロパティは解放しない。
              */
-            if (cplat_thread_timed_join(session->thread_handle, s_stop_abandon_timeout_ms) != CPLAT_OK)
+            cplat_timespan abandon_timeout;
+            if (cplat_timespan_from_milliseconds(s_stop_abandon_timeout_ms, &abandon_timeout) != CPLAT_OK ||
+                cplat_thread_join(session->thread_handle, abandon_timeout) != CPLAT_OK)
             {
                 cplat_atomic_store_i32(&session->callback_closed, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
                 while (cplat_atomic_load_i32(&session->callback_active, CPLAT_MEMORY_ORDER_SEQ_CST) != 0)
                 {
-                    cplat_sleep_ms(1);
+                    cplat_timespan poll_interval;
+                    if (cplat_timespan_from_milliseconds(1, &poll_interval) != CPLAT_OK ||
+                        cplat_sleep(poll_interval) != CPLAT_OK)
+                    {
+                        cplat_thread_yield();
+                    }
                 }
 
                 cplat_thread_detach(session->thread_handle);
@@ -464,7 +473,7 @@ void cplat_etw_session_stop(cplat_etw_session *session)
         }
         else
         {
-            cplat_thread_join(session->thread_handle);
+            cplat_internal_thread_join_or_abort(session->thread_handle);
         }
     }
 

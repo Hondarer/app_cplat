@@ -1,13 +1,13 @@
 #include "traceFileRegistryTest.h"
 
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <cplat/trace/trace_file.h>
 #include <cplat/crt/file.h>
 #include <cplat/sync/sync.h>
 #include <string>
 #include <cstring>
-#include <ctime>
 #include <cstdio>
 
 using testing::_;
@@ -22,21 +22,15 @@ using testing::StrEq;
 namespace
 {
 
-static void set_valid_deadline(struct timespec *abs_timeout)
-{
-    abs_timeout->tv_sec = (time_t)(time(nullptr) + 1);
-    abs_timeout->tv_nsec = 0;
-}
-
-static void set_fixed_realtime(cplat_timespec *ts)
+static void set_fixed_realtime(cplat_utc_time *ts)
 {
     ts->tv_sec = 1714100645LL;
     ts->tv_nsec = 678000000;
 }
 
-static cplat_timespec make_fixed_timestamp(void)
+static cplat_utc_time make_fixed_timestamp(void)
 {
-    cplat_timespec timestamp;
+    cplat_utc_time timestamp;
     timestamp.tv_sec = 1714100645LL;
     timestamp.tv_nsec = 678000000;
     return timestamp;
@@ -77,32 +71,23 @@ class trace_fileTest : public traceFileRegistryTest
     {
         traceFileRegistryTest::SetUp(); // [サブ手順参照 名前=traceFileRegistryTest.SetUp]
 
-        ON_CALL(mock_cplat, cplat_clock_get_realtime_deadline_ms(_, _))
+        ON_CALL(mock_cplat, cplat_utc_time_now(_))
             .WillByDefault(
-                [](uint64_t, struct timespec *abs_timeout)
-                {
-                    set_valid_deadline(abs_timeout);
-                    return CPLAT_OK;
-                });
-
-        // [状態] - cplat_clock_get_realtime_deadline_ms() から、有効な期限を設定して戻るように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_get_realtime(_))
-            .WillByDefault(
-                [](cplat_timespec *ts)
+                [](cplat_utc_time *ts)
                 {
                     set_fixed_realtime(ts);
                     return CPLAT_OK;
                 });
 
-        // [状態] - cplat_clock_get_realtime() から、固定の現在時刻を設定して戻るように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(_, _, _))
+        // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
-                [](char *buf, size_t buf_size, const cplat_timespec *)
+                [](cplat_local_time *, int, char *buf, size_t buf_size)
                 {
                     snprintf(buf, buf_size, "%s", "2026-04-26T03:04:05.678+09:00");
                     return 0;
                 });
-        // [状態] - cplat_clock_format_realtime_iso8601_local() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
+        // [状態] - cplat_local_time_format_rfc3339() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_open(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_file_open() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -150,8 +135,8 @@ class trace_fileTest : public traceFileRegistryTest
                     return CPLAT_OK;
                 });
         // [状態] - cplat_interprocess_lock_open() から、ダミーのロックを設定して CPLAT_OK を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_interprocess_lock_try_lock(_)).WillByDefault(Return(CPLAT_OK));
-        // [状態] - cplat_interprocess_lock_try_lock() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _)).WillByDefault(Return(CPLAT_OK));
+        // [状態] - cplat_interprocess_lock_lock() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_interprocess_lock_unlock(_)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_interprocess_lock_unlock() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_interprocess_lock_dispose(_)).WillByDefault(Return());
@@ -252,9 +237,10 @@ TEST_F(trace_fileTest, test_create_retries_file_open_after_initial_failure)
         .WillOnce(Return(
             -1)); // [Pre-Assert確認_正常系] - 初回の cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
                   // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
-    EXPECT_CALL(mock_cplat, cplat_sleep_ms(3000))
-        .WillOnce(Return()); // [Pre-Assert確認_正常系] - cplat_sleep_ms() が 3000 を指定して 1 回呼び出されること。
-                             // [Pre-Assert手順] - cplat_sleep_ms() から戻る。
+    EXPECT_CALL(mock_cplat,
+                cplat_sleep(testing::Truly([](const cplat_timespan timeout)
+                                           { return cplat_test_timespan_equals_milliseconds(timeout, 3000); })))
+        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_sleep() が 3000 を指定して CPLAT_OK を返すこと。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _))
         .WillOnce(Return(
             0)); // [Pre-Assert確認_正常系] - リトライの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
@@ -296,26 +282,29 @@ TEST_F(trace_fileTest, test_create_returns_null_after_file_open_retry_exhausted)
         .WillOnce(Return(
             -1)); // [Pre-Assert確認_異常系] - 初回の cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
                   // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
-    EXPECT_CALL(mock_cplat, cplat_sleep_ms(3000))
+    EXPECT_CALL(mock_cplat,
+                cplat_sleep(testing::Truly([](const cplat_timespan timeout)
+                                           { return cplat_test_timespan_equals_milliseconds(timeout, 3000); })))
         .WillOnce(
-            Return()); // [Pre-Assert確認_異常系] - 1 回目のリトライ前に cplat_sleep_ms() が 3000 を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_sleep_ms() から戻る。
+            Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - 1 回目のリトライ前に cplat_sleep() が 3000 を指定して CPLAT_OK を返すこと。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _))
         .WillOnce(Return(
             -1)); // [Pre-Assert確認_異常系] - 1 回目のリトライの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
                   // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
-    EXPECT_CALL(mock_cplat, cplat_sleep_ms(3000))
+    EXPECT_CALL(mock_cplat,
+                cplat_sleep(testing::Truly([](const cplat_timespan timeout)
+                                           { return cplat_test_timespan_equals_milliseconds(timeout, 3000); })))
         .WillOnce(
-            Return()); // [Pre-Assert確認_異常系] - 2 回目のリトライ前に cplat_sleep_ms() が 3000 を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_sleep_ms() から戻る。
+            Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - 2 回目のリトライ前に cplat_sleep() が 3000 を指定して CPLAT_OK を返すこと。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _))
         .WillOnce(Return(
             -1)); // [Pre-Assert確認_異常系] - 2 回目のリトライの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
                   // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
-    EXPECT_CALL(mock_cplat, cplat_sleep_ms(3000))
+    EXPECT_CALL(mock_cplat,
+                cplat_sleep(testing::Truly([](const cplat_timespan timeout)
+                                           { return cplat_test_timespan_equals_milliseconds(timeout, 3000); })))
         .WillOnce(
-            Return()); // [Pre-Assert確認_異常系] - 3 回目のリトライ前に cplat_sleep_ms() が 3000 を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_sleep_ms() から戻る。
+            Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - 3 回目のリトライ前に cplat_sleep() が 3000 を指定して CPLAT_OK を返すこと。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _))
         .WillOnce(Return(
             -1)); // [Pre-Assert確認_異常系] - 3 回目のリトライの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
@@ -414,14 +403,14 @@ TEST_F(trace_fileTest, test_write_uses_explicit_timestamp_without_internal_clock
     // Arrange
     cplat_trace_file_sink *handle =
         cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 初期化済みの file sink を用意する。
-    cplat_timespec timestamp = make_fixed_timestamp();
+    cplat_utc_time timestamp = make_fixed_timestamp();
     ASSERT_NE(nullptr,
               handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
         .Times(
-            0); // [Pre-Assert確認_正常系] - 明示タイムスタンプ指定時に cplat_clock_get_realtime() が呼び出されないこと。
+            0); // [Pre-Assert確認_正常系] - 明示タイムスタンプ指定時に cplat_utc_time_now() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
             [](cplat_file *, const void *buf, size_t len, cplat_error *)
@@ -484,14 +473,14 @@ TEST_F(trace_fileTest, test_write_falls_back_from_invalid_explicit_timestamp)
     // Arrange
     cplat_trace_file_sink *handle =
         cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 初期化済みの file sink を用意する。
-    cplat_timespec invalid_timestamp = {1714100645LL, 1000000000};
+    cplat_utc_time invalid_timestamp = {1714100645LL, 1000000000};
     ASSERT_NE(nullptr,
               handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
         .Times(
-            1); // [Pre-Assert確認_異常系] - 不正な明示タイムスタンプのとき cplat_clock_get_realtime() が 1 回呼び出されること。(現在時刻へ代替したことの確認)
+            1); // [Pre-Assert確認_異常系] - 不正な明示タイムスタンプのとき cplat_utc_time_now() が 1 回呼び出されること。(現在時刻へ代替したことの確認)
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
             [](cplat_file *, const void *buf, size_t len, cplat_error *)
@@ -663,9 +652,9 @@ TEST_F(trace_fileTest, test_write_reopens_after_rotation_open_failure)
         EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1); // dispose 分
         // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
     }
-    EXPECT_CALL(mock_cplat, cplat_sleep_ms(_))
+    EXPECT_CALL(mock_cplat, cplat_sleep(_))
         .Times(
-            0); // [Pre-Assert確認_異常系] - ローテーション後のオープン失敗時および開き直し時に cplat_sleep_ms() が呼び出されないこと。
+            0); // [Pre-Assert確認_異常系] - ローテーション後のオープン失敗時および開き直し時に cplat_sleep() が呼び出されないこと。
 
     // Act
     int actual_ret_first = cplat_trace_file_sink_write(
@@ -956,8 +945,8 @@ TEST_F(trace_fileTest, test_shared_write_reopen_does_not_retry_after_external_ro
         EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1); // dispose 分
         // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
     }
-    EXPECT_CALL(mock_cplat, cplat_sleep_ms(_))
-        .Times(0); // [Pre-Assert確認_異常系] - ファイル オープンの失敗後に cplat_sleep_ms() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_sleep(_))
+        .Times(0); // [Pre-Assert確認_異常系] - ファイル オープンの失敗後に cplat_sleep() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - ファイルを開き直せない場合に cplat_file_write() が呼び出されないこと。
 
@@ -1027,10 +1016,10 @@ TEST_F(trace_fileTest, test_shared_write_rotates_under_interprocess_lock)
                 // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 10 を設定して 0 を返す。
 
     // プロセス間ロック下の再確認 → ローテーション
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_try_lock(_))
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _))
         .WillOnce(Return(
-            CPLAT_OK)); // [Pre-Assert確認_正常系] - ローテーション前に cplat_interprocess_lock_try_lock() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_interprocess_lock_try_lock() から CPLAT_OK を返す。
+            CPLAT_OK)); // [Pre-Assert確認_正常系] - ローテーション前に cplat_interprocess_lock_lock() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_interprocess_lock_lock() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _)).Times(1); // ロック下の同一性再確認
     // [Pre-Assert確認_正常系] - ロック下に cplat_file_get_path_id() が "trace.log" と等しい文字列を指定して 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1121,10 +1110,10 @@ TEST_F(trace_fileTest, test_shared_write_skips_rotate_when_other_process_already
                 return 0;
             }); // [Pre-Assert確認_正常系] - 書き込み後の cplat_file_get_size() が 1 回呼び出されること。(実サイズがしきい値以上であることの確認)
                 // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 10 を設定して 0 を返す。
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_try_lock(_))
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _))
         .WillOnce(
-            Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_interprocess_lock_try_lock() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_interprocess_lock_try_lock() から CPLAT_OK を返す。
+            Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_interprocess_lock_lock() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_interprocess_lock_lock() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _))
         .WillOnce(
             [](const char *, cplat_file_id *id_out, cplat_error *)
@@ -1189,10 +1178,10 @@ TEST_F(trace_fileTest, test_shared_write_skips_rotate_when_lock_is_busy)
                 return 0;
             }); // [Pre-Assert確認_異常系] - cplat_file_get_size() が 1 回呼び出されること。(実サイズがしきい値以上であることの確認)
                 // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 10 を設定して 0 を返す。
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_try_lock(_))
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _))
         .WillOnce(Return(
-            CPLAT_ERR_BUSY)); // [Pre-Assert確認_異常系] - cplat_interprocess_lock_try_lock() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_interprocess_lock_try_lock() から CPLAT_ERR_BUSY を返す。
+            CPLAT_ERR_BUSY)); // [Pre-Assert確認_異常系] - cplat_interprocess_lock_lock() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_interprocess_lock_lock() から CPLAT_ERR_BUSY を返す。
     EXPECT_CALL(mock_cplat, cplat_rename(_, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_rename() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_unlock(_))
@@ -1600,7 +1589,7 @@ TEST_F(trace_fileTest, write_shared_rotation_failures_return_expected_results)
                 return CPLAT_OK;
             }); // [Pre-Assert手順] - 既定サイズを上限以上の 10 にする。
 
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_try_lock(_))
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _))
         .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED))
         .WillRepeatedly(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - ロック取得で 1 回目は BUSY 以外の失敗を返し、以降は成功すること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _))

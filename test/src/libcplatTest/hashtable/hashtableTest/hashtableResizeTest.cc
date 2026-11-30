@@ -43,9 +43,9 @@ void fill_value(std::vector<unsigned char> *buf, const char *text)
     }
 }
 
-cplat_timespec make_timestamp(time_t sec)
+cplat_utc_time make_timestamp(time_t sec)
 {
-    cplat_timespec ts = {};
+    cplat_utc_time ts = {};
 
     ts.tv_sec = sec;
     ts.tv_nsec = 0;
@@ -72,8 +72,8 @@ TEST_F(hashtableResizeTest, grow_preserves_record_numbers_and_stamps)
     uint64_t rec_a_after = 0;
     uint64_t generation_before = 0;
     uint64_t generation_after = 0;
-    cplat_timespec timestamp_before = {};
-    cplat_timespec timestamp_after = {};
+    cplat_utc_time timestamp_before = {};
+    cplat_utc_time timestamp_after = {};
     size_t in_use = 0;
     size_t empty = 0;
 
@@ -141,7 +141,7 @@ TEST_F(hashtableResizeTest, shrink_renumbers_records_and_keeps_values)
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
     std::vector<unsigned char> read_back(8, 0);
-    cplat_timespec timestamp = make_timestamp(100);
+    cplat_utc_time timestamp = make_timestamp(100);
     uint64_t rec_before = 0;
     uint64_t rec_after = 0;
     uint64_t generation_after = 0;
@@ -290,7 +290,7 @@ TEST_F(hashtableResizeTest, shrink_drops_oldest_deleted_records_when_reuse_is_en
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
     std::vector<char> kept_key(16, 0);
-    cplat_timespec timestamp = make_timestamp(100);
+    cplat_utc_time timestamp = make_timestamp(100);
     uint64_t deleted_record = 0;
     int has_deleted = 0;
     size_t deleted = 0;
@@ -679,7 +679,7 @@ TEST_F(hashtableResizeTest, shrink_drops_multiple_deleted_records_in_generation_
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
     std::vector<char> kept_key(16, 0);
-    cplat_timespec timestamp = make_timestamp(100);
+    cplat_utc_time timestamp = make_timestamp(100);
     uint64_t deleted_record = 0;
     int has_deleted = 0;
     size_t deleted = 0;

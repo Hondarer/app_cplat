@@ -14,8 +14,8 @@ extern "C"
 TEST(benchTimerTest, rejects_unrepresentable_elapsed_time)
 {
     // Arrange
-    const cplat_timespec start = {};
-    const cplat_timespec end = {INT64_MAX, 0};
+    const cplat_monotonic_time start = {};
+    const cplat_monotonic_time end = {INT64_MAX, 0};
     uint64_t output = 42; // [状態] - ナノ秒へ換算できない時刻差を用意する。
 
     // Pre-Assert
@@ -33,12 +33,12 @@ TEST(benchTimerTest, propagates_subtraction_failure)
 {
     // Arrange
     NiceMock<Mock_cplat> mock;
-    const cplat_timespec start = {};
-    const cplat_timespec end = {};
+    const cplat_monotonic_time start = {};
+    const cplat_monotonic_time end = {};
     uint64_t output = 42;
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_timespec_sub(_, _, _)).WillOnce(Return(CPLAT_ERR_OUT_OF_RANGE));
+    EXPECT_CALL(mock, cplat_monotonic_time_difference(_, _, _)).WillOnce(Return(CPLAT_ERR_OUT_OF_RANGE));
     // [Pre-Assert確認_異常系] - 時刻の減算を 1 回試すこと。
     // [Pre-Assert手順] - 減算の表現範囲外を返す。
 
@@ -59,7 +59,7 @@ TEST(benchTimerTest, clock_failure_preserves_timing)
     auto iteration = [](void *) { return 0; };
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_clock_get_monotonic(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+    EXPECT_CALL(mock, cplat_monotonic_time_now(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // [Pre-Assert確認_異常系] - 測定開始時刻を 1 回取得すること。
     // [Pre-Assert手順] - 時計の失敗を返す。

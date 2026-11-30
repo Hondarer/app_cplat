@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 
 #include "syncTestHelper.h"
 
@@ -53,11 +54,11 @@ TEST(syncInterprocessLockTest, descriptor_round_trip_reopens_same_lock)
     int import_result = cplat_interprocess_lock_import_descriptor(
         descriptor, descriptor_size,
         &restored); // [手順] - descriptor を指定して cplat_interprocess_lock_import_descriptor() を呼び出す。
-    int first_lock = cplat_interprocess_lock_timed_lock(
+    int first_lock = cplat_interprocess_lock_lock(
         lock,
-        CPLAT_NO_WAIT); // [手順] - 元ハンドルと CPLAT_NO_WAIT を指定して cplat_interprocess_lock_timed_lock() を呼び出す。
-    int second_try = cplat_interprocess_lock_try_lock(
-        restored); // [手順] - 復元ハンドルを指定して cplat_interprocess_lock_try_lock() を呼び出す。
+        cplat_test_timespan_zero()); // [手順] - 元ハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_lock_lock() を呼び出す。
+    int second_try = cplat_interprocess_lock_lock(
+        restored, cplat_test_timespan_zero()); // [手順] - 復元ハンドルを指定して cplat_interprocess_lock_lock() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -70,10 +71,10 @@ TEST(syncInterprocessLockTest, descriptor_round_trip_reopens_same_lock)
         import_result); // [確認_正常系] - cplat_interprocess_lock_import_descriptor() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(
         CPLAT_OK,
-        first_lock); // [確認_正常系] - 元ハンドルに対する cplat_interprocess_lock_timed_lock() の戻り値が CPLAT_OK であること。
+        first_lock); // [確認_正常系] - 元ハンドルに対する cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(
         CPLAT_ERR_BUSY,
-        second_try); // [確認_正常系] - 復元ハンドルに対する cplat_interprocess_lock_try_lock() の戻り値が CPLAT_ERR_BUSY であること。(同一のロック インスタンスを参照することの確認)
+        second_try); // [確認_正常系] - 復元ハンドルに対する cplat_interprocess_lock_lock() の戻り値が CPLAT_ERR_BUSY であること。(同一のロック インスタンスを参照することの確認)
 
     // Cleanup
 #if defined(PLATFORM_LINUX)
@@ -187,11 +188,11 @@ TEST(syncInterprocessLockTest, second_handle_observes_exclusive_lock)
     int other_open = cplat_interprocess_lock_open(
         path,
         &other); // [手順] - 同一識別子 path と 2 つ目の格納先を指定して cplat_interprocess_lock_open() を呼び出す。
-    int lock_result = cplat_interprocess_lock_timed_lock(
+    int lock_result = cplat_interprocess_lock_lock(
         lock,
-        CPLAT_NO_WAIT); // [手順] - 1 つ目のハンドルと CPLAT_NO_WAIT を指定して cplat_interprocess_lock_timed_lock() を呼び出す。
-    int other_try = cplat_interprocess_lock_try_lock(
-        other); // [手順] - 2 つ目のハンドルを指定して cplat_interprocess_lock_try_lock() を呼び出す。
+        cplat_test_timespan_zero()); // [手順] - 1 つ目のハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_lock_lock() を呼び出す。
+    int other_try = cplat_interprocess_lock_lock(
+        other, cplat_test_timespan_zero()); // [手順] - 2 つ目のハンドルを指定して cplat_interprocess_lock_lock() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -200,10 +201,10 @@ TEST(syncInterprocessLockTest, second_handle_observes_exclusive_lock)
               other_open); // [確認_正常系] - 2 つ目の cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(
         CPLAT_OK,
-        lock_result); // [確認_正常系] - 1 つ目のハンドルに対する cplat_interprocess_lock_timed_lock() の戻り値が CPLAT_OK であること。
+        lock_result); // [確認_正常系] - 1 つ目のハンドルに対する cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(
         CPLAT_ERR_BUSY,
-        other_try); // [確認_正常系] - 2 つ目のハンドルに対する cplat_interprocess_lock_try_lock() の戻り値が CPLAT_ERR_BUSY であること。
+        other_try); // [確認_正常系] - 2 つ目のハンドルに対する cplat_interprocess_lock_lock() の戻り値が CPLAT_ERR_BUSY であること。
 
     // Cleanup
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN))

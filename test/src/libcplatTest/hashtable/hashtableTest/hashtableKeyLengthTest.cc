@@ -115,8 +115,8 @@ TEST_F(hashtableKeyLengthTest, key_length_variants_operate_on_the_given_length)
     int inserted_second = -1;
     const void *value_ref = nullptr;
     uint64_t record = 0;
-    const cplat_timespec *timestamp_ref = nullptr;
-    cplat_timespec timestamp_val = {};
+    const cplat_utc_time *timestamp_ref = nullptr;
+    cplat_utc_time timestamp_val = {};
     uint64_t generation = 0;
     uint64_t record_after_delete = 0;
 

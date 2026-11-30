@@ -28,7 +28,7 @@
 #include <stddef.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/clock.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/cplat_export.h>
 #include <cplat/trace/tracer.h>
 
@@ -156,7 +156,7 @@ extern "C"
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_trace_file_sink_write(cplat_trace_file_sink *handle, int level,
-                                                           const cplat_timespec *timestamp, const char *message);
+                                                           const cplat_utc_time *timestamp, const char *message);
 
     /**
      *  @brief          ファイル トレース プロバイダーを終了します。

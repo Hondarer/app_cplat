@@ -4,7 +4,7 @@
 #include <cplat/base/error.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/crt/file.h>
 #include <cplat/crt/path.h>
 #include <cplat/crt/stdio.h>
@@ -23,9 +23,9 @@ const char kMissingPath[] = "file_timestamp_missing.dat";
  *  ナノ秒部は 100 の倍数にしています。Windows の FILETIME の分解能が 100 ナノ秒であり、
  *  それ未満は切り捨てられるためです。
  */
-cplat_timespec make_timestamp(time_t tv_sec, int64_t tv_nsec)
+cplat_utc_time make_timestamp(time_t tv_sec, int64_t tv_nsec)
 {
-    cplat_timespec timestamp;
+    cplat_utc_time timestamp;
 
     timestamp.tv_sec = tv_sec;
     timestamp.tv_nsec = tv_nsec;
@@ -84,8 +84,8 @@ class fileTimestampTest : public Test
 TEST_F(fileTimestampTest, path_set_then_path_get_round_trips)
 {
     // Arrange
-    const cplat_timespec expected = make_timestamp(1600000000, 123456700); // [状態] - サブ秒を含む時刻を用意する。
-    cplat_timespec actual = make_timestamp(0, 0);
+    const cplat_utc_time expected = make_timestamp(1600000000, 123456700); // [状態] - サブ秒を含む時刻を用意する。
+    cplat_utc_time actual = make_timestamp(0, 0);
 
     // Pre-Assert
 
@@ -115,8 +115,8 @@ TEST_F(fileTimestampTest, path_set_then_path_get_round_trips)
 TEST_F(fileTimestampTest, handle_set_then_handle_get_round_trips)
 {
     // Arrange
-    const cplat_timespec expected = make_timestamp(1500000000, 987654300); // [状態] - サブ秒を含む時刻を用意する。
-    cplat_timespec actual = make_timestamp(0, 0);
+    const cplat_utc_time expected = make_timestamp(1500000000, 987654300); // [状態] - サブ秒を含む時刻を用意する。
+    cplat_utc_time actual = make_timestamp(0, 0);
     cplat_file file;
 
     // [サブ手順参照 名前=fileTimestampTest.open_writable]
@@ -149,8 +149,8 @@ TEST_F(fileTimestampTest, handle_set_then_handle_get_round_trips)
 TEST_F(fileTimestampTest, path_set_is_visible_from_handle_get)
 {
     // Arrange
-    const cplat_timespec expected = make_timestamp(1400000000, 500000000); // [状態] - サブ秒を含む時刻を用意する。
-    cplat_timespec actual = make_timestamp(0, 0);
+    const cplat_utc_time expected = make_timestamp(1400000000, 500000000); // [状態] - サブ秒を含む時刻を用意する。
+    cplat_utc_time actual = make_timestamp(0, 0);
     cplat_file file;
 
     ASSERT_EQ(CPLAT_OK, cplat_file_set_path_modified_timestamp(kPath, &expected, nullptr));
@@ -182,7 +182,7 @@ TEST_F(fileTimestampTest, path_set_is_visible_from_handle_get)
 TEST_F(fileTimestampTest, seconds_agree_with_cplat_stat)
 {
     // Arrange
-    const cplat_timespec expected = make_timestamp(1300000000, 250000000); // [状態] - サブ秒を含む時刻を用意する。
+    const cplat_utc_time expected = make_timestamp(1300000000, 250000000); // [状態] - サブ秒を含む時刻を用意する。
     cplat_file_stat_t file_stat;
 
     ASSERT_EQ(CPLAT_OK, cplat_file_set_path_modified_timestamp(kPath, &expected, nullptr));
@@ -207,10 +207,10 @@ TEST_F(fileTimestampTest, seconds_agree_with_cplat_stat)
 TEST_F(fileTimestampTest, past_and_future_timestamps_round_trip)
 {
     // Arrange
-    const cplat_timespec past = make_timestamp(1, 0);            // [状態] - Unix epoch の直後を用意する。
-    const cplat_timespec future = make_timestamp(4000000000, 0); // [状態] - 2038 年より後を用意する。
-    cplat_timespec actual_past = make_timestamp(0, 0);
-    cplat_timespec actual_future = make_timestamp(0, 0);
+    const cplat_utc_time past = make_timestamp(1, 0);            // [状態] - Unix epoch の直後を用意する。
+    const cplat_utc_time future = make_timestamp(4000000000, 0); // [状態] - 2038 年より後を用意する。
+    cplat_utc_time actual_past = make_timestamp(0, 0);
+    cplat_utc_time actual_future = make_timestamp(0, 0);
 
     // Pre-Assert
 
@@ -246,7 +246,7 @@ TEST_F(fileTimestampTest, past_and_future_timestamps_round_trip)
 TEST_F(fileTimestampTest, set_does_not_change_access_time)
 {
     // Arrange
-    const cplat_timespec expected = make_timestamp(1200000000, 0); // [状態] - 設定する時刻を用意する。
+    const cplat_utc_time expected = make_timestamp(1200000000, 0); // [状態] - 設定する時刻を用意する。
     cplat_file_stat_t before;
     cplat_file_stat_t after;
 
@@ -277,7 +277,7 @@ TEST_F(fileTimestampTest, set_does_not_change_access_time)
 TEST_F(fileTimestampTest, set_on_read_only_handle_is_permission_denied)
 {
     // Arrange
-    const cplat_timespec timestamp = make_timestamp(1100000000, 0);
+    const cplat_utc_time timestamp = make_timestamp(1100000000, 0);
     cplat_error detail;
     cplat_file file;
 
@@ -309,7 +309,7 @@ TEST_F(fileTimestampTest, set_on_read_only_handle_is_permission_denied)
 TEST_F(fileTimestampTest, get_on_missing_path_reports_not_found)
 {
     // Arrange
-    cplat_timespec actual = make_timestamp(0, 0);
+    cplat_utc_time actual = make_timestamp(0, 0);
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -336,7 +336,7 @@ TEST_F(fileTimestampTest, get_on_missing_path_reports_not_found)
 TEST_F(fileTimestampTest, set_on_missing_path_reports_not_found)
 {
     // Arrange
-    const cplat_timespec timestamp = make_timestamp(1000000000, 0);
+    const cplat_utc_time timestamp = make_timestamp(1000000000, 0);
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -363,8 +363,8 @@ TEST_F(fileTimestampTest, set_on_missing_path_reports_not_found)
 TEST_F(fileTimestampTest, null_arguments_are_rejected)
 {
     // Arrange
-    const cplat_timespec timestamp = make_timestamp(900000000, 0);
-    cplat_timespec actual = make_timestamp(0, 0);
+    const cplat_utc_time timestamp = make_timestamp(900000000, 0);
+    cplat_utc_time actual = make_timestamp(0, 0);
     cplat_file file;
     cplat_file open_file;
 
@@ -421,7 +421,7 @@ TEST_F(fileTimestampTest, get_path_reports_name_too_long_when_path_exceeds_wide_
     // Arrange
     const std::string long_path(PLATFORM_PATH_MAX + 1u,
                                 'a'); // [状態] - PLATFORM_PATH_MAX を 1 文字超えるパスを用意する。
-    cplat_timespec actual = make_timestamp(0, 0);
+    cplat_utc_time actual = make_timestamp(0, 0);
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -448,7 +448,7 @@ TEST_F(fileTimestampTest, set_path_reports_name_too_long_when_path_exceeds_wide_
     // Arrange
     const std::string long_path(PLATFORM_PATH_MAX + 1u,
                                 'a'); // [状態] - PLATFORM_PATH_MAX を 1 文字超えるパスを用意する。
-    const cplat_timespec timestamp = make_timestamp(1000000000, 0);
+    const cplat_utc_time timestamp = make_timestamp(1000000000, 0);
     cplat_error detail;
 
     cplat_error_clear(&detail);

@@ -35,7 +35,7 @@ extern "C"
     extern size_t test_tracer_utf8_safe_truncate(const char *text, size_t position);
     extern int test_tracer_build_default_file_path(const cplat_tracer *handle, char *path_out, size_t path_size);
     extern int test_tracer_hex_write_impl(cplat_tracer *handle, cplat_trace_level level,
-                                          const cplat_timespec *timestamp, const void *data, size_t size,
+                                          const cplat_utc_time *timestamp, const void *data, size_t size,
                                           const char *label);
 
     extern void test_tracer_set_lifecycle_state(cplat_tracer *handle, int lifecycle_state);

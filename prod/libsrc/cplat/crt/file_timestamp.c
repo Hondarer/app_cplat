@@ -21,7 +21,7 @@
 
 #include <cplat/base/error_internal.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 
 #include <errno.h>
 #include <stddef.h>
@@ -42,15 +42,15 @@
 
 static int file_is_open(const cplat_file *file);
 #if defined(PLATFORM_LINUX)
-static void build_times(const cplat_timespec *timestamp, struct timespec *times);
-static void stat_to_timestamp(const struct stat *file_stat, cplat_timespec *timestamp_out);
+static void build_times(const cplat_utc_time *timestamp, struct timespec *times);
+static void stat_to_timestamp(const struct stat *file_stat, cplat_utc_time *timestamp_out);
 #elif defined(PLATFORM_WINDOWS)
 static HANDLE open_for_attributes(const char *path, DWORD desired_access, cplat_error *detail_out, int *failed_out);
 #endif /* PLATFORM_ */
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_file_get_modified_timestamp(const cplat_file *file, cplat_timespec *timestamp_out, cplat_error *detail_out)
+int cplat_file_get_modified_timestamp(const cplat_file *file, cplat_utc_time *timestamp_out, cplat_error *detail_out)
 {
     if (!file_is_open(file) || timestamp_out == NULL)
     {
@@ -86,7 +86,7 @@ int cplat_file_get_modified_timestamp(const cplat_file *file, cplat_timespec *ti
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_file_set_modified_timestamp(cplat_file *file, const cplat_timespec *timestamp, cplat_error *detail_out)
+int cplat_file_set_modified_timestamp(cplat_file *file, const cplat_utc_time *timestamp, cplat_error *detail_out)
 {
     if (!file_is_open(file) || timestamp == NULL)
     {
@@ -134,7 +134,7 @@ int cplat_file_set_modified_timestamp(cplat_file *file, const cplat_timespec *ti
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_file_get_path_modified_timestamp(const char *path, cplat_timespec *timestamp_out, cplat_error *detail_out)
+int cplat_file_get_path_modified_timestamp(const char *path, cplat_utc_time *timestamp_out, cplat_error *detail_out)
 {
     if (path == NULL || timestamp_out == NULL)
     {
@@ -188,7 +188,7 @@ int cplat_file_get_path_modified_timestamp(const char *path, cplat_timespec *tim
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_file_set_path_modified_timestamp(const char *path, const cplat_timespec *timestamp, cplat_error *detail_out)
+int cplat_file_set_path_modified_timestamp(const char *path, const cplat_utc_time *timestamp, cplat_error *detail_out)
 {
     if (path == NULL || timestamp == NULL)
     {
@@ -262,17 +262,19 @@ static int file_is_open(const cplat_file *file)
  * utimensat と futimens へ渡す時刻の組を組み立てる。
  * 最終アクセス日時は UTIME_OMIT で据え置き、最終更新日時だけを設定する。
  */
-static void build_times(const cplat_timespec *timestamp, struct timespec *times)
+static void build_times(const cplat_utc_time *timestamp, struct timespec *times)
 {
     times[0].tv_sec = 0;
     times[0].tv_nsec = UTIME_OMIT;
-    cplat_timespec_to_native(timestamp, &times[1]);
+    times[1].tv_sec = (time_t)timestamp->tv_sec;
+    times[1].tv_nsec = (long)timestamp->tv_nsec;
 }
 
-/* struct stat の最終更新日時を cplat_timespec へ写す。 */
-static void stat_to_timestamp(const struct stat *file_stat, cplat_timespec *timestamp_out)
+/* struct stat の最終更新日時を cplat_utc_time へ写す。 */
+static void stat_to_timestamp(const struct stat *file_stat, cplat_utc_time *timestamp_out)
 {
-    cplat_timespec_from_native(&file_stat->st_mtim, timestamp_out);
+    timestamp_out->tv_sec = (int64_t)file_stat->st_mtim.tv_sec;
+    timestamp_out->tv_nsec = (int64_t)file_stat->st_mtim.tv_nsec;
 }
 
 #elif defined(PLATFORM_WINDOWS)

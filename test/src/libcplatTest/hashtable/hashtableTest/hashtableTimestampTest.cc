@@ -32,7 +32,7 @@ void fill_value(std::vector<unsigned char> *buf, const char *text)
     }
 }
 
-void set_timestamp(cplat_timespec *ts, time_t sec, int64_t nsec)
+void set_timestamp(cplat_utc_time *ts, time_t sec, int64_t nsec)
 {
     ts->tv_sec = sec;
     ts->tv_nsec = nsec;
@@ -79,14 +79,14 @@ class hashtableTimestampTest : public Test
     // [サブ手順 名前=hashtableTimestampTest.SetUp]
     void SetUp() override
     {
-        ON_CALL(mock_cplat_, cplat_clock_get_realtime(_))
+        ON_CALL(mock_cplat_, cplat_utc_time_now(_))
             .WillByDefault(
-                [this](cplat_timespec *ts)
+                [this](cplat_utc_time *ts)
                 {
                     set_timestamp(ts, next_sec_, 0);
                     next_sec_ += 10;
                     return CPLAT_OK;
-                }); // [状態] - cplat_clock_get_realtime() が呼び出された際に 10 秒ずつ進む時刻を返すようにモックを設定する。
+                }); // [状態] - cplat_utc_time_now() が呼び出された際に 10 秒ずつ進む時刻を返すようにモックを設定する。
     }
 
     // [サブ手順終了]
@@ -100,12 +100,12 @@ TEST_F(hashtableTimestampTest, add_update_delete_stamp_realtime)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec added = {};
-    cplat_timespec added_copy = {};
-    cplat_timespec walked = {};
-    cplat_timespec updated = {};
-    cplat_timespec deleted = {};
-    const cplat_timespec *added_ref = nullptr;
+    cplat_utc_time added = {};
+    cplat_utc_time added_copy = {};
+    cplat_utc_time walked = {};
+    cplat_utc_time updated = {};
+    cplat_utc_time deleted = {};
+    const cplat_utc_time *added_ref = nullptr;
     const char *peer = nullptr;
 
     fill_config(&config, 4, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING); // [状態] - lifetime 5 の設定を用意する。
@@ -123,7 +123,7 @@ TEST_F(hashtableTimestampTest, add_update_delete_stamp_realtime)
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - キーを指定して cplat_hashtable_add() を呼び出す。
     int actual_ret_add_time = cplat_hashtable_get_timestamp_val(
         ht, 1, &added); // [手順] - 追加したレコード 1 を指定して cplat_hashtable_get_timestamp_val() を呼び出す。
-    cplat_timespec table_added = {};
+    cplat_utc_time table_added = {};
     int actual_ret_table_add = cplat_hashtable_get_table_timestamp_val(
         ht, &table_added); // [手順] - cplat_hashtable_get_table_timestamp_val() を呼び出す。
     int actual_ret_find_ref = cplat_hashtable_find_timestamp_ref(
@@ -142,13 +142,13 @@ TEST_F(hashtableTimestampTest, add_update_delete_stamp_realtime)
         cplat_hashtable_update(ht, "a", value.data()); // [手順] - 値を指定して cplat_hashtable_update() を呼び出す。
     int actual_ret_update_time = cplat_hashtable_get_timestamp_val(
         ht, 1, &updated); // [手順] - 更新したレコード 1 を指定して cplat_hashtable_get_timestamp_val() を呼び出す。
-    cplat_timespec table_updated = {};
+    cplat_utc_time table_updated = {};
     int actual_ret_table_update = cplat_hashtable_get_table_timestamp_val(ht, &table_updated);
     int actual_ret_delete =
         cplat_hashtable_delete(ht, "a"); // [手順] - キーを指定して cplat_hashtable_delete() を呼び出す。
     int actual_ret_deleted_time = cplat_hashtable_get_timestamp_val(
         ht, 1, &deleted); // [手順] - 削除したレコード 1 を指定して cplat_hashtable_get_timestamp_val() を呼び出す。
-    cplat_timespec table_deleted = {};
+    cplat_utc_time table_deleted = {};
     int actual_ret_table_delete = cplat_hashtable_get_table_timestamp_val(ht, &table_deleted);
     int actual_ret_find_deleted = cplat_hashtable_find_timestamp_val(
         ht, "a", &added); // [手順] - 削除済みキーを指定して cplat_hashtable_find_timestamp_val() を呼び出す。
@@ -233,10 +233,10 @@ TEST_F(hashtableTimestampTest, add_revive_keeps_previous_value_and_stamps)
     std::vector<unsigned char> value(8, 0);
     const void *found = nullptr;
     std::string found_text;
-    cplat_timespec before_revive = {};
-    cplat_timespec after_revive = {};
-    cplat_timespec table_before = {};
-    cplat_timespec table_after = {};
+    cplat_utc_time before_revive = {};
+    cplat_utc_time after_revive = {};
+    cplat_utc_time table_before = {};
+    cplat_utc_time table_after = {};
     size_t in_use = 0;
     size_t deleted = 0;
 
@@ -309,8 +309,8 @@ TEST_F(hashtableTimestampTest, push_deleted_does_not_stamp)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec before = {};
-    cplat_timespec after = {};
+    cplat_utc_time before = {};
+    cplat_utc_time after = {};
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING); // [状態] - lifetime 5 の設定を用意する。
     fill_value(&value, "keep");
@@ -356,9 +356,9 @@ TEST_F(hashtableTimestampTest, empty_slot_time_is_not_found_and_zeroed)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec ts = {};
+    cplat_utc_time ts = {};
     ts.tv_sec = 9;
-    cplat_timespec insert_timestamp = {};
+    cplat_utc_time insert_timestamp = {};
     set_timestamp(&insert_timestamp, 50, 0);
 
     fill_config(&config, 2, 8, 8, 2, CPLAT_HASHTABLE_KEY_STRING); // [状態] - 削除で直ちに空へ戻る設定を用意する。
@@ -418,8 +418,8 @@ TEST_F(hashtableTimestampTest, accessors_reject_invalid_arguments)
     // Arrange
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
-    cplat_timespec ts = {};
-    const cplat_timespec *ref = nullptr;
+    cplat_utc_time ts = {};
+    const cplat_utc_time *ref = nullptr;
     std::vector<unsigned char> value(8, 0);
     char too_long[16];
 
@@ -491,10 +491,10 @@ TEST_F(hashtableTimestampTest, table_timestamp_tracks_content_changes)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec table = {};
-    cplat_timespec older = {};
-    cplat_timespec newer = {};
-    const cplat_timespec *table_ref = nullptr;
+    cplat_utc_time table = {};
+    cplat_utc_time older = {};
+    cplat_utc_time newer = {};
+    const cplat_utc_time *table_ref = nullptr;
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING); // [状態] - lifetime 5 の設定を用意する。
     fill_value(&value, "v");
@@ -612,10 +612,10 @@ TEST_F(hashtableTimestampTest, scope_table_record_timestamp_apis_are_unsupported
     cplat_hashtable_config read_config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec ts = {};
-    cplat_timespec table = {};
-    const cplat_timespec *ref = nullptr;
-    const cplat_timespec *table_ref = nullptr;
+    cplat_utc_time ts = {};
+    cplat_utc_time table = {};
+    const cplat_utc_time *ref = nullptr;
+    const cplat_utc_time *table_ref = nullptr;
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
     config.timestamp_scope = CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE; // [状態] - テーブル横断のみの粒度にする。
@@ -702,8 +702,8 @@ TEST_F(hashtableTimestampTest, scope_table_insert_direct_and_table_timestamp)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec supplied = {};
-    cplat_timespec table = {};
+    cplat_utc_time supplied = {};
+    cplat_utc_time table = {};
 
     fill_config(&config, 4, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
     config.timestamp_scope = CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE; // [状態] - テーブル横断のみの粒度にする。
@@ -803,7 +803,7 @@ TEST_F(hashtableTimestampTest, clock_failure_keeps_table_image_unchanged)
     const std::vector<unsigned char> before_data(data_bytes, data_bytes + data_size);
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_clock_get_realtime(_)).Times(4).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
+    EXPECT_CALL(mock_cplat_, cplat_utc_time_now(_)).Times(4).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
 
     // [Pre-Assert確認_異常系] - 実時刻の取得が 4 回呼び出されること。
     // [Pre-Assert手順] - 出力せず CPLAT_ERR_UNKNOWN を返す。

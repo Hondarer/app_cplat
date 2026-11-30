@@ -127,7 +127,7 @@
     SCOPE_RECORD (バイナリ キー以外では key_length の位置も pad):
     +--------+--------+-------+------------+------------+------------+-------------+-------+
     | next   | status | pad   | key_length | timestamp  | generation | key         | pad   |
-    | 8B     | 1B     | 3B    | 4B         | timespec   | 8B         | key_size    | to 8B |
+    | 8B     | 1B     | 3B    | 4B         | UTC 時刻   | 8B         | key_size    | to 8B |
     +--------+--------+-------+------------+------------+------------+-------------+-------+
 
     SCOPE_TABLE (バイナリ キー):
@@ -192,7 +192,7 @@
 #include <cplat/hashtable/hashtable.h>
 
 #include <assert.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -208,7 +208,7 @@ enum
     REC_DELETED = 2 /**< 削除直後の加齢開始値です。 */
 };
 
-/** status の直後から timespec を 8 境界へ置く詰め物です。 */
+/** status の直後から UTC 時刻を 8 境界へ置く詰め物です。 */
 #define ENTRY_TIMESTAMP_PAD 7U
 
 /** エントリ先頭からバイナリ キーの有効長までのオフセットです。 */
@@ -226,11 +226,11 @@ static_assert((sizeof(uint64_t) + sizeof(unsigned char) <= (size_t)ENTRY_KEY_LEN
 static_assert((size_t)ENTRY_BINARY_KEY_OFFSET == (size_t)ENTRY_KEY_LENGTH_OFFSET + sizeof(uint32_t),
               "cplat: binary key must follow its length");
 
-static_assert(((sizeof(uint64_t) + sizeof(unsigned char) + (size_t)ENTRY_TIMESTAMP_PAD) % _Alignof(cplat_timespec)) ==
+static_assert(((sizeof(uint64_t) + sizeof(unsigned char) + (size_t)ENTRY_TIMESTAMP_PAD) % _Alignof(cplat_utc_time)) ==
                   0,
-              "cplat: entry time offset must satisfy alignof(cplat_timespec)");
+              "cplat: entry time offset must satisfy alignof(cplat_utc_time)");
 
-static_assert(((sizeof(uint64_t) + sizeof(unsigned char) + (size_t)ENTRY_TIMESTAMP_PAD + sizeof(cplat_timespec)) %
+static_assert(((sizeof(uint64_t) + sizeof(unsigned char) + (size_t)ENTRY_TIMESTAMP_PAD + sizeof(cplat_utc_time)) %
                _Alignof(uint64_t)) == 0,
               "cplat: entry generation offset must satisfy alignof(uint64_t)");
 
@@ -276,7 +276,7 @@ struct hashtable_persist_header
     uint64_t value_storage_used;    /**< 可変長値ストレージの使用バイト数です。 */
     uint64_t key_free_count;        /**< 可変長キー ストレージの空きリストの要素数です。 */
     uint64_t value_free_count;      /**< 可変長値ストレージの空きリストの要素数です。 */
-    cplat_timespec table_timestamp; /**< 最後にキーまたは値が変わった実時刻です。 */
+    cplat_utc_time table_timestamp; /**< 最後にキーまたは値が変わった実時刻です。 */
     uint64_t table_generation;      /**< 変更のたびに 1 ずつ増える単調な値です。 */
 };
 
@@ -381,7 +381,7 @@ static inline int hashtable_field_is_variable(cplat_hashtable_field_type type)
  */
 static inline size_t hashtable_entry_generation_offset(void)
 {
-    return sizeof(uint64_t) + sizeof(unsigned char) + (size_t)ENTRY_TIMESTAMP_PAD + sizeof(cplat_timespec);
+    return sizeof(uint64_t) + sizeof(unsigned char) + (size_t)ENTRY_TIMESTAMP_PAD + sizeof(cplat_utc_time);
 }
 
 /**
@@ -460,9 +460,9 @@ static inline unsigned char *hashtable_entry_status(const cplat_hashtable *ht, s
  *
  *  @p timestamp_scope が @c SCOPE_RECORD のときだけ呼べます。
  */
-static inline cplat_timespec *hashtable_entry_timestamp(const cplat_hashtable *ht, size_t rec)
+static inline cplat_utc_time *hashtable_entry_timestamp(const cplat_hashtable *ht, size_t rec)
 {
-    return (cplat_timespec *)(void *)(hashtable_entries(ht) + rec * ht->entry_stride + sizeof(uint64_t) +
+    return (cplat_utc_time *)(void *)(hashtable_entries(ht) + rec * ht->entry_stride + sizeof(uint64_t) +
                                       sizeof(unsigned char) + (size_t)ENTRY_TIMESTAMP_PAD);
 }
 
@@ -956,7 +956,7 @@ int hashtable_validate_config(const cplat_hashtable_config *config);
  *  @param[in]      now  取得済みの実時刻。NULL を渡してはなりません。
  *  @param[in]      ht  対象。NULL を渡してはなりません。
  */
-void hashtable_stamp_table(cplat_hashtable *ht, const cplat_timespec *now);
+void hashtable_stamp_table(cplat_hashtable *ht, const cplat_utc_time *now);
 
 /**
  *  @brief          reuse_deleted 用に、再利用する削除中レコードを選びます。
@@ -1010,7 +1010,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
  *  @ref cplat_hashtable_insert_direct と、その有効長版と、移行処理の共通実装です。
  */
 int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, size_t key_length, int status,
-                            const void *value, const cplat_timespec *timestamp, uint64_t generation);
+                            const void *value, const cplat_utc_time *timestamp, uint64_t generation);
 
 /**
  *  @brief          キーでレコードを削除します。

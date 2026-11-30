@@ -37,9 +37,9 @@ static int find_recno(const cplat_hashtable *ht, const void *key, size_t key_len
 static int find_value_copy(const cplat_hashtable *ht, const void *key, size_t key_length, void *dest, size_t dest_size,
                            size_t *required_size_out);
 static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t key_length,
-                              const cplat_timespec **timestamp_out);
+                              const cplat_utc_time **timestamp_out);
 static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t key_length,
-                              cplat_timespec *timestamp_out);
+                              cplat_utc_time *timestamp_out);
 static int find_generation(const cplat_hashtable *ht, const void *key, size_t key_length, uint64_t *generation_out);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -105,7 +105,7 @@ int cplat_hashtable_find_recno_with_key_length(const cplat_hashtable *ht, const 
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_find_timestamp_ref(const cplat_hashtable *ht, const void *key, const cplat_timespec **timestamp_out)
+int cplat_hashtable_find_timestamp_ref(const cplat_hashtable *ht, const void *key, const cplat_utc_time **timestamp_out)
 {
     return find_timestamp_ref(ht, key, hashtable_default_key_length(ht), timestamp_out);
 }
@@ -113,7 +113,7 @@ int cplat_hashtable_find_timestamp_ref(const cplat_hashtable *ht, const void *ke
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_timestamp_ref_with_key_length(const cplat_hashtable *ht, const void *key, size_t key_length,
-                                                       const cplat_timespec **timestamp_out)
+                                                       const cplat_utc_time **timestamp_out)
 {
     if (hashtable_rejects_key_length(ht) != 0)
     {
@@ -125,7 +125,7 @@ int cplat_hashtable_find_timestamp_ref_with_key_length(const cplat_hashtable *ht
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_find_timestamp_val(const cplat_hashtable *ht, const void *key, cplat_timespec *timestamp_out)
+int cplat_hashtable_find_timestamp_val(const cplat_hashtable *ht, const void *key, cplat_utc_time *timestamp_out)
 {
     return find_timestamp_val(ht, key, hashtable_default_key_length(ht), timestamp_out);
 }
@@ -133,7 +133,7 @@ int cplat_hashtable_find_timestamp_val(const cplat_hashtable *ht, const void *ke
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_find_timestamp_val_with_key_length(const cplat_hashtable *ht, const void *key, size_t key_length,
-                                                       cplat_timespec *timestamp_out)
+                                                       cplat_utc_time *timestamp_out)
 {
     if (hashtable_rejects_key_length(ht) != 0)
     {
@@ -349,7 +349,7 @@ int cplat_hashtable_next_record(const cplat_hashtable *ht, uint64_t from, unsign
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_get_timestamp_ref(const cplat_hashtable *ht, uint64_t record, const cplat_timespec **timestamp_out)
+int cplat_hashtable_get_timestamp_ref(const cplat_hashtable *ht, uint64_t record, const cplat_utc_time **timestamp_out)
 {
     size_t rec;
 
@@ -383,9 +383,9 @@ int cplat_hashtable_get_timestamp_ref(const cplat_hashtable *ht, uint64_t record
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_get_timestamp_val(const cplat_hashtable *ht, uint64_t record, cplat_timespec *timestamp_out)
+int cplat_hashtable_get_timestamp_val(const cplat_hashtable *ht, uint64_t record, cplat_utc_time *timestamp_out)
 {
-    const cplat_timespec *src;
+    const cplat_utc_time *src;
     int ret;
 
     if (timestamp_out == NULL)
@@ -440,7 +440,7 @@ int cplat_hashtable_get_generation(const cplat_hashtable *ht, uint64_t record, u
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_get_table_timestamp_ref(const cplat_hashtable *ht, const cplat_timespec **timestamp_out)
+int cplat_hashtable_get_table_timestamp_ref(const cplat_hashtable *ht, const cplat_utc_time **timestamp_out)
 {
     if ((ht == NULL) || (timestamp_out == NULL))
     {
@@ -454,9 +454,9 @@ int cplat_hashtable_get_table_timestamp_ref(const cplat_hashtable *ht, const cpl
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_get_table_timestamp_val(const cplat_hashtable *ht, cplat_timespec *timestamp_out)
+int cplat_hashtable_get_table_timestamp_val(const cplat_hashtable *ht, cplat_utc_time *timestamp_out)
 {
-    const cplat_timespec *src;
+    const cplat_utc_time *src;
     int ret;
 
     if (timestamp_out == NULL)
@@ -758,7 +758,7 @@ static int find_value_copy(const cplat_hashtable *ht, const void *key, size_t ke
  * 未検出または削除済みの場合は CPLAT_ERR_NOT_FOUND、成功時は CPLAT_OK を返す。
  */
 static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t key_length,
-                              const cplat_timespec **timestamp_out)
+                              const cplat_utc_time **timestamp_out)
 {
     size_t rec;
     int ret;
@@ -791,9 +791,9 @@ static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t
  * 未検出または削除済みの場合は CPLAT_ERR_NOT_FOUND、成功時は CPLAT_OK を返す。
  */
 static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t key_length,
-                              cplat_timespec *timestamp_out)
+                              cplat_utc_time *timestamp_out)
 {
-    const cplat_timespec *src;
+    const cplat_utc_time *src;
     int ret;
 
     if (timestamp_out == NULL)

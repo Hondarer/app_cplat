@@ -14,6 +14,7 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/runtime/shutdown.h>
 #include <cplat/sync/sync.h>
+#include <cplat/sync/sync_internal.h>
 
 #include <stdlib.h>
 
@@ -259,7 +260,7 @@ static void init_shutdown_lock(void)
 static void shutdown_lock(void)
 {
     cplat_call_once(&s_shutdown_lock_once, init_shutdown_lock);
-    cplat_local_lock_lock(s_shutdown_lock);
+    cplat_internal_local_lock_lock_or_abort(s_shutdown_lock);
 }
 
 static void shutdown_unlock(void)

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <mock_fcntl.h>
 #include <mock_signal.h>
@@ -194,7 +195,7 @@ void wait_repeatedly(const int timeout_ms, const int count)
 {
     for (int i = 0; i < count; i++)
     {
-        if (cplat_service_wait_for_stop(timeout_ms) != CPLAT_ERR_TIMEOUT)
+        if (cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(timeout_ms)) != CPLAT_ERR_TIMEOUT)
         {
             break;
         }
@@ -372,26 +373,21 @@ class serviceLinuxRunTest : public ::testing::Test
     {
         ON_CALL(mock_cplat_, cplat_local_lock_create(_))
             .WillByDefault(Invoke([](cplat_local_lock **lock) { return delegate_real_cplat_local_lock_create(lock); }));
-        ON_CALL(mock_cplat_, cplat_local_lock_lock(_))
+        ON_CALL(mock_cplat_, cplat_local_lock_lock(_, _))
             .WillByDefault(Invoke(
-                [](cplat_local_lock *lock)
+                [](cplat_local_lock *lock, cplat_timespan timeout)
                 {
                     if ((g_track_watchdog_lock.load() != 0) && (lock == test_svc_linux_events_notify_lock()))
                     {
                         g_watchdog_lock_attempted = 1;
                     }
-                    delegate_real_cplat_local_lock_lock(lock);
-                    if (lock == test_svc_linux_events_notify_lock())
+                    int result = delegate_real_cplat_local_lock_lock(lock, timeout);
+                    if ((result == CPLAT_OK) && (lock == test_svc_linux_events_notify_lock()))
                     {
                         g_notification_lock_held = lock;
                     }
+                    return result;
                 }));
-        ON_CALL(mock_cplat_, cplat_local_lock_timed_lock(_, _))
-            .WillByDefault(Invoke([](cplat_local_lock *lock, int timeout_ms)
-                                  { return delegate_real_cplat_local_lock_timed_lock(lock, timeout_ms); }));
-        ON_CALL(mock_cplat_, cplat_local_lock_try_lock(_))
-            .WillByDefault(
-                Invoke([](cplat_local_lock *lock) { return delegate_real_cplat_local_lock_try_lock(lock); }));
         ON_CALL(mock_cplat_, cplat_local_lock_unlock(_))
             .WillByDefault(Invoke(
                 [](cplat_local_lock *lock)
@@ -406,12 +402,9 @@ class serviceLinuxRunTest : public ::testing::Test
             .WillByDefault(Invoke([](cplat_local_lock *lock) { delegate_real_cplat_local_lock_dispose(lock); }));
         ON_CALL(mock_cplat_, cplat_condvar_create(_))
             .WillByDefault(Invoke([](cplat_condvar **cv) { return delegate_real_cplat_condvar_create(cv); }));
-        ON_CALL(mock_cplat_, cplat_condvar_wait(_, _))
-            .WillByDefault(
-                Invoke([](cplat_condvar *cv, cplat_local_lock *lock) { delegate_real_cplat_condvar_wait(cv, lock); }));
-        ON_CALL(mock_cplat_, cplat_condvar_timed_wait(_, _, _))
-            .WillByDefault(Invoke([](cplat_condvar *cv, cplat_local_lock *lock, int timeout_ms)
-                                  { return delegate_real_cplat_condvar_timed_wait(cv, lock, timeout_ms); }));
+        ON_CALL(mock_cplat_, cplat_condvar_wait(_, _, _))
+            .WillByDefault(Invoke([](cplat_condvar *cv, cplat_local_lock *lock, cplat_timespan timeout)
+                                  { return delegate_real_cplat_condvar_wait(cv, lock, timeout); }));
         ON_CALL(mock_cplat_, cplat_condvar_signal(_))
             .WillByDefault(Invoke([](cplat_condvar *cv) { delegate_real_cplat_condvar_signal(cv); }));
         ON_CALL(mock_cplat_, cplat_condvar_broadcast(_))
@@ -629,10 +622,10 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
                 std::fclose(fp);
                 return 0;
             }));
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _))
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_,_ , _))
         .Times(2)
         .WillRepeatedly(
-            DoAll(SetArgPointee<1>(0),
+            DoAll(SetArgPointee<2>(0),
                   Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から終了コード 0 を設定して CPLAT_OK を返す。
 
@@ -715,9 +708,9 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
                 std::fclose(fp);
                 return 0;
             }));
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _))
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_,_ , _))
         .Times(2)
-        .WillRepeatedly(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
+        .WillRepeatedly(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_service_install(
@@ -773,7 +766,7 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _, HasSubstr("への書き込みに失敗しました")))
         .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - 書き込み失敗の ERROR トレースが 1 回出力されること。
                                      // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _))
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_,_ , _))
         .Times(
             0); // [Pre-Assert確認_異常系] - cplat_process_run_sync() が呼び出されないこと。(systemctl daemon-reload を実行しないことの確認)
 
@@ -816,7 +809,7 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
                 std::fclose(fp);
                 return 0;
             }));
-    ON_CALL(mock_cplat, cplat_process_run_sync(_, _)).WillByDefault(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
+    ON_CALL(mock_cplat, cplat_process_run_sync(_,_ , _)).WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
 
     // Pre-Assert
 
@@ -858,10 +851,10 @@ TEST_F(serviceLinuxTest, uninstall_succeeds_even_if_unit_file_missing)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
         .WillOnce(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _))
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_,_ , _))
         .Times(3)
         .WillRepeatedly(DoAll(
-            SetArgPointee<1>(0),
+            SetArgPointee<2>(0),
             Return(
                 CPLAT_OK))); // [Pre-Assert確認_正常系] - stop、disable、daemon-reload の 3 回 cplat_process_run_sync() が呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から終了コード 0 を設定して CPLAT_OK を返す。
@@ -1244,7 +1237,7 @@ TEST_F(serviceLinuxRunTest, run_service_aborts_when_events_thread_does_not_stop)
     // Arrange
     cplat_service_definition def = make_run_def();
     int exit_code = -1;
-    ON_CALL(mock_cplat_, cplat_thread_timed_join(_, _))
+    ON_CALL(mock_cplat_, cplat_thread_join(_, _))
         .WillByDefault(Return(CPLAT_ERR_TIMEOUT)); // [状態] - イベント監視スレッドが時間内に終了しない状態とする。
     ON_CALL(mock_cplat_, cplat_thread_detach(_)).WillByDefault(Invoke([](cplat_thread *) { g_detach_calls++; }));
     ON_CALL(mock_cplat_, cplat_close(_, _))
@@ -1294,7 +1287,7 @@ TEST_F(serviceLinuxRunTest, reload_is_dispatched_only_while_running)
         (void)::kill(::getpid(), SIGHUP);
         for (int i = 0; (i < 50) && (g_reload_count.load() == 0); i++)
         {
-            (void)cplat_service_wait_for_stop(100);
+            (void)cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(100));
         }
     };
 
@@ -1454,7 +1447,7 @@ TEST_F(serviceLinuxRunTest, watchdog_is_not_sent_after_stopping)
     ASSERT_TRUE(notify.is_ready()); // [状態確認] - 通知を受け取るソケットを準備できること。
     g_on_run_action = []()
     {
-        (void)cplat_service_wait_for_stop(1);
+        (void)cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(1));
         cplat_internal_service_linux_events_notify_lock();
         g_track_watchdog_lock = 1;
         std::thread watchdog_thread(

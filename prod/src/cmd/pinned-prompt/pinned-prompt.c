@@ -8,11 +8,13 @@
  *******************************************************************************
  */
 
+#include <cplat/base/wait_deadline.h>
 #include <cplat/argparser/argparser.h>
 #include <cplat/console/console.h>
 #include <cplat/crt/string.h>
 #include <cplat/prompt/pinned_prompt.h>
 #include <cplat/sync/sync.h>
+#include <cplat/sync/sync_internal.h>
 
 #include <stdint.h>
 #include <stdio.h>
@@ -344,17 +346,23 @@ static void worker_thread_proc(void *arg)
     int wait_failed = 0;
 
     worker = (pinned_prompt_cli_worker *)arg;
-    cplat_local_lock_lock(worker->mutex);
+    cplat_internal_local_lock_lock_or_abort(worker->mutex);
 
     /* 停止要求があるまで PINNED_PROMPT_CLI_TICK_MS の間隔で待機し、定期的に tick を出力する。 */
     for (;;)
     {
+        cplat_timespan timeout;
+
         if (worker->stop_requested)
         {
             break;
         }
 
-        wait_result = cplat_condvar_timed_wait(worker->condvar, worker->mutex, PINNED_PROMPT_CLI_TICK_MS);
+        wait_result = cplat_timespan_from_milliseconds(PINNED_PROMPT_CLI_TICK_MS, &timeout);
+        if (wait_result == CPLAT_OK)
+        {
+            wait_result = cplat_condvar_wait(worker->condvar, worker->mutex, timeout);
+        }
 
         /* 待機できない場合は、待たずに tick を出し続けないよう、周期の処理を止める。 */
         if (wait_result != CPLAT_OK && wait_result != CPLAT_ERR_TIMEOUT)
@@ -379,7 +387,7 @@ static void worker_thread_proc(void *arg)
                                              (unsigned long long)worker->tick_count);
         }
 
-        cplat_local_lock_lock(worker->mutex);
+        cplat_internal_local_lock_lock_or_abort(worker->mutex);
     }
 
     worker->thread_running = 0;
@@ -409,7 +417,7 @@ static void worker_start(pinned_prompt_cli_worker *worker)
 
     started = 0;
     failed = 0;
-    cplat_local_lock_lock(worker->mutex);
+    cplat_internal_local_lock_lock_or_abort(worker->mutex);
 
     running = worker->thread_running;
     if (!running)
@@ -470,7 +478,7 @@ static void worker_stop(pinned_prompt_cli_worker *worker, int announce)
         return;
     }
 
-    cplat_local_lock_lock(worker->mutex);
+    cplat_internal_local_lock_lock_or_abort(worker->mutex);
 
     running = worker->thread_running;
     if (running)
@@ -483,7 +491,7 @@ static void worker_stop(pinned_prompt_cli_worker *worker, int announce)
 
     if (running)
     {
-        cplat_thread_join(worker->thread);
+        cplat_internal_thread_join_or_abort(worker->thread);
 
         if (announce)
         {

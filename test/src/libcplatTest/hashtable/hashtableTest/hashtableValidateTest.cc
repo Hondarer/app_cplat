@@ -13,7 +13,7 @@
 namespace
 {
 
-cplat_timespec k_insert_timestamp = {1, 0};
+cplat_utc_time k_insert_timestamp = {1, 0};
 
 void fill_config(cplat_hashtable_config *config, size_t capacity, size_t key_size, size_t value_size,
                  unsigned char lifetime, cplat_hashtable_key_type key_type)

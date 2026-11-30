@@ -10,13 +10,13 @@ TEST(traceCommonTest, resolves_valid_explicit_timestamp)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_timespec timestamp = {123, 456};
-    cplat_timespec resolved = {0, 0};
+    cplat_utc_time timestamp = {123, 456};
+    cplat_utc_time resolved = {0, 0};
     int fallback_used = -1;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_clock_get_realtime() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
+        .Times(0); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が呼び出されないこと。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -38,20 +38,20 @@ TEST(traceCommonTest, resolves_current_time_for_null_timestamp)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_timespec resolved = {0, 0};
+    cplat_utc_time resolved = {0, 0};
     int fallback_used = -1;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(&resolved))
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(&resolved))
         .WillOnce(
-            [](cplat_timespec *timestamp)
+            [](cplat_utc_time *timestamp)
             {
                 timestamp->tv_sec = 789;
                 timestamp->tv_nsec = 123;
                 return CPLAT_OK;
-            }); // [Pre-Assert確認_正常系] - cplat_clock_get_realtime() が &resolved を指定して 1 回呼び出されること。
+            }); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が &resolved を指定して 1 回呼び出されること。
 
-    // [Pre-Assert手順] - cplat_clock_get_realtime() から、現在時刻として 789 秒 123 ナノ秒を設定して戻る。
+    // [Pre-Assert手順] - cplat_utc_time_now() から、現在時刻として 789 秒 123 ナノ秒を設定して戻る。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -73,21 +73,21 @@ TEST(traceCommonTest, falls_back_from_invalid_explicit_timestamp)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_timespec timestamp = {123, 1000000000};
-    cplat_timespec resolved = {0, 0};
+    cplat_utc_time timestamp = {123, 1000000000};
+    cplat_utc_time resolved = {0, 0};
     int fallback_used = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(&resolved))
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(&resolved))
         .WillOnce(
-            [](cplat_timespec *current)
+            [](cplat_utc_time *current)
             {
                 current->tv_sec = 456;
                 current->tv_nsec = 789;
                 return CPLAT_OK;
-            }); // [Pre-Assert確認_正常系] - cplat_clock_get_realtime() が &resolved を指定して 1 回呼び出されること。
+            }); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が &resolved を指定して 1 回呼び出されること。
 
-    // [Pre-Assert手順] - cplat_clock_get_realtime() から、現在時刻として 456 秒 789 ナノ秒を設定して戻る。
+    // [Pre-Assert手順] - cplat_utc_time_now() から、現在時刻として 456 秒 789 ナノ秒を設定して戻る。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -107,20 +107,20 @@ TEST(traceCommonTest, rejects_invalid_current_time)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_timespec resolved = {0, 0};
+    cplat_utc_time resolved = {0, 0};
     int fallback_used = -1;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(&resolved))
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(&resolved))
         .WillOnce(
-            [](cplat_timespec *timestamp)
+            [](cplat_utc_time *timestamp)
             {
                 timestamp->tv_sec = 0;
                 timestamp->tv_nsec = -1;
                 return CPLAT_OK;
-            }); // [Pre-Assert確認_異常系] - cplat_clock_get_realtime() が &resolved を指定して 1 回呼び出されること。
+            }); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が &resolved を指定して 1 回呼び出されること。
 
-    // [Pre-Assert手順] - cplat_clock_get_realtime() から、無効なナノ秒値 -1 を設定して戻る。
+    // [Pre-Assert手順] - cplat_utc_time_now() から、無効なナノ秒値 -1 を設定して戻る。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -141,12 +141,12 @@ TEST(traceCommonTest, rejects_null_resolved)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_timespec timestamp = {123, 456};
+    cplat_utc_time timestamp = {123, 456};
     int fallback_used = 77;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_clock_get_realtime() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
+        .Times(0); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が呼び出されないこと。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -166,20 +166,20 @@ TEST(traceCommonTest, allows_null_fallback_used)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_timespec timestamp = {123, -1};
-    cplat_timespec resolved = {0, 0};
+    cplat_utc_time timestamp = {123, -1};
+    cplat_utc_time resolved = {0, 0};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(&resolved))
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(&resolved))
         .WillOnce(
-            [](cplat_timespec *current)
+            [](cplat_utc_time *current)
             {
                 current->tv_sec = 456;
                 current->tv_nsec = 789;
                 return CPLAT_OK;
-            }); // [Pre-Assert確認_正常系] - cplat_clock_get_realtime() が &resolved を指定して 1 回呼び出されること。
+            }); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が &resolved を指定して 1 回呼び出されること。
 
-    // [Pre-Assert手順] - cplat_clock_get_realtime() から、有効な現在時刻を設定して戻る。
+    // [Pre-Assert手順] - cplat_utc_time_now() から、有効な現在時刻を設定して戻る。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -199,17 +199,19 @@ TEST(traceCommonTest, formats_valid_timestamp)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     char buf[32] = "";
-    cplat_timespec timestamp = {123, 456};
+    cplat_utc_time timestamp = {123, 456};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(buf, sizeof(buf), &timestamp))
+    EXPECT_CALL(mock_cplat, cplat_local_time_from_utc(&timestamp, _))
+        .WillOnce(DoAll(SetArgPointee<1>(cplat_local_time{}), Return(CPLAT_OK)));
+    EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, 3, buf, sizeof(buf)))
         .WillOnce(
-            [](char *output, size_t output_size, const cplat_timespec *)
+            [](cplat_local_time *, int, char *output, size_t output_size)
             {
                 (void)cplat_strcpy(output, output_size, "formatted");
                 return CPLAT_OK;
-            }); // [Pre-Assert確認_正常系] - cplat_clock_format_realtime_iso8601_local() が buf、sizeof(buf)、&timestamp を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_clock_format_realtime_iso8601_local() から、"formatted" を格納して CPLAT_OK を返す。
+            }); // [Pre-Assert確認_正常系] - cplat_local_time_format_rfc3339() が 3 桁、buf、sizeof(buf) を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_local_time_format_rfc3339() から、"formatted" を格納して CPLAT_OK を返す。
 
     // Act
     int actual_ret = cplat_internal_trace_format_local_timestamp(
@@ -229,11 +231,11 @@ TEST(traceCommonTest, rejects_invalid_timestamp_for_formatting)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     char buf[32] = "before";
-    cplat_timespec timestamp = {123, 1000000000};
+    cplat_utc_time timestamp = {123, 1000000000};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(_, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_clock_format_realtime_iso8601_local() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - cplat_local_time_format_rfc3339() が呼び出されないこと。
 
     // Act
     int actual_ret = cplat_internal_trace_format_local_timestamp(
@@ -254,8 +256,8 @@ TEST(traceCommonTest, rejects_null_timestamp_for_formatting)
     char buf[32] = "before";
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(_, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_clock_format_realtime_iso8601_local() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - cplat_local_time_format_rfc3339() が呼び出されないこと。
 
     // Act
     int actual_ret = cplat_internal_trace_format_local_timestamp(
@@ -273,13 +275,13 @@ TEST(traceCommonTest, propagates_error_for_null_buffer)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_timespec timestamp = {123, 456};
+    cplat_utc_time timestamp = {123, 456};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(nullptr, 32, &timestamp))
+    EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, 3, nullptr, 32))
         .WillOnce(Return(
-            CPLAT_ERR_INVALID_ARGUMENT)); // [Pre-Assert確認_異常系] - cplat_clock_format_realtime_iso8601_local() が nullptr、32、&timestamp を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_clock_format_realtime_iso8601_local() から CPLAT_ERR_INVALID_ARGUMENT を返す。
+            CPLAT_ERR_INVALID_ARGUMENT)); // [Pre-Assert確認_異常系] - cplat_local_time_format_rfc3339() が nullptr、32 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_local_time_format_rfc3339() から CPLAT_ERR_INVALID_ARGUMENT を返す。
 
     // Act
     int actual_ret = cplat_internal_trace_format_local_timestamp(
@@ -298,13 +300,13 @@ TEST(traceCommonTest, propagates_error_for_zero_buffer_size)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     char buf[1] = "";
-    cplat_timespec timestamp = {123, 456};
+    cplat_utc_time timestamp = {123, 456};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(buf, 0, &timestamp))
+    EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, 3, buf, 0))
         .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_clock_format_realtime_iso8601_local() が buf、0、&timestamp を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_clock_format_realtime_iso8601_local() から CPLAT_ERR_UNKNOWN を返す。
+            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_local_time_format_rfc3339() が 3 桁、buf、サイズ 0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_local_time_format_rfc3339() から CPLAT_ERR_UNKNOWN を返す。
 
     // Act
     int actual_ret = cplat_internal_trace_format_local_timestamp(
@@ -358,10 +360,10 @@ TEST(traceCommonTest, clock_failure_preserves_timestamp)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_timespec resolved = {123, 456};
+    cplat_utc_time resolved = {123, 456};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(&resolved)).WillOnce(Return(CPLAT_ERR_UNSUPPORTED));
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(&resolved)).WillOnce(Return(CPLAT_ERR_UNSUPPORTED));
 
     // [Pre-Assert確認_異常系] - 現在時刻を 1 回取得すること。
     // [Pre-Assert手順] - 時計取得失敗を返す。

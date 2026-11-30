@@ -8,11 +8,11 @@
  */
 
 #include <cplat/base/platform.h>
-
 #if defined(PLATFORM_LINUX)
 
     #include <errno.h>
     #include <fcntl.h>
+    #include <limits.h>
     #include <netinet/in.h>
     #include <netinet/tcp.h>
     #include <poll.h>
@@ -22,7 +22,7 @@
 
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
-    #include <cplat/clock/clock.h>
+    #include <cplat/base/wait_deadline.h>
     #include <cplat/crt/unistd.h>
     #include <cplat/net/socket.h>
     #include <cplat/sync/sync.h>
@@ -56,24 +56,24 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
  *  @brief          シグナルによる中断を吸収して poll を実行します。
  *  @param[in,out]  fds        poll へ渡す記述子の配列。
  *  @param[in]      count      @p fds の要素数。
- *  @param[in]      timeout_ms タイムアウト時間 [ms]。負値は無期限を表します。
+ *  @param[in]      deadline   有限または無期限の単調期限。
  *  @return         poll の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
  *
  *  中断された場合は、単調時刻から残り時間を再計算して待機を継続します。
  *  要求した時間より早く復帰しないため、シグナルの配信によって呼び出し側の
  *  タイムアウト判定が変化しません。
  */
-static int poll_with_deadline(struct pollfd *fds, nfds_t count, int timeout_ms);
+static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_internal_wait_deadline *deadline);
 
 /**
  *  @brief          単一のソケットに対して poll による待機を行います。
  *  @param[in]      sock       対象のソケット。
  *  @param[in]      events     待機するイベント。
- *  @param[in]      timeout_ms タイムアウト時間 [ms]。
+ *  @param[in]      timeout    待機時間。無期限または正規化済みの 0 以上の値です。
  *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
  *  @return         共通結果コードを返します。
  */
-static int wait_single(cplat_socket sock, short events, int timeout_ms, cplat_error *detail_out);
+static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out);
 
 /**
  *  @brief          シグナルによる中断を吸収して accept を実行します。
@@ -773,54 +773,39 @@ int cplat_socket_recv_all(const cplat_socket sock, void *buf, const size_t len, 
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_wait_readable(const cplat_socket sock, cplat_error *detail_out)
+int cplat_socket_wait_readable(const cplat_socket sock, const cplat_timespan timeout, cplat_error *detail_out)
 {
-    return wait_single(sock, (short)POLLIN, CPLAT_WAIT_FOREVER, detail_out);
+    return wait_single(sock, (short)POLLIN, timeout, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_timed_wait_readable(const cplat_socket sock, const int timeout_ms, cplat_error *detail_out)
+int cplat_socket_wait_writable(const cplat_socket sock, const cplat_timespan timeout, cplat_error *detail_out)
 {
-    return wait_single(sock, (short)POLLIN, timeout_ms, detail_out);
+    return wait_single(sock, (short)POLLOUT, timeout, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_wait_writable(const cplat_socket sock, cplat_error *detail_out)
-{
-    return wait_single(sock, (short)POLLOUT, CPLAT_WAIT_FOREVER, detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_socket_timed_wait_writable(const cplat_socket sock, const int timeout_ms, cplat_error *detail_out)
-{
-    return wait_single(sock, (short)POLLOUT, timeout_ms, detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t count, unsigned char *ready_out,
-                                     cplat_error *detail_out)
-{
-    return cplat_socket_timed_wait_readable_multi(socks, count, CPLAT_WAIT_FOREVER, ready_out, detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_socket_timed_wait_readable_multi(const cplat_socket *socks, const size_t count, const int timeout_ms,
-                                           unsigned char *ready_out, cplat_error *detail_out)
+int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t count, const cplat_timespan timeout,
+                                     unsigned char *ready_out, cplat_error *detail_out)
 {
     struct pollfd poll_fds[CPLAT_SOCKET_WAIT_MAX];
+    cplat_internal_wait_deadline deadline;
     size_t valid_count = 0U;
     size_t index;
-    int native_timeout;
     int poll_result;
+    int result;
 
-    if ((socks == NULL) || (ready_out == NULL) || (count == 0U) || (count > CPLAT_SOCKET_WAIT_MAX) || (timeout_ms < 0))
+    if ((socks == NULL) || (ready_out == NULL) || (count == 0U) || (count > CPLAT_SOCKET_WAIT_MAX))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
+    }
+
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, result);
     }
 
     /* 有効なソケットを待機対象の配列へ集約し、出力配列を初期化する。 */
@@ -839,26 +824,22 @@ int cplat_socket_timed_wait_readable_multi(const cplat_socket *socks, const size
 
     if (valid_count == 0U)
     {
-        if (timeout_ms == CPLAT_WAIT_FOREVER)
+        if (deadline.infinite != 0)
         {
             return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
         }
 
-        /*
-         * 有効なソケットがない場合も timeout_ms だけ待つ。即座に返すと呼び出し側の
-         * ポーリング ループが待機なしで回り続けるためである。
-         */
-        if (timeout_ms > 0)
+        /* 有効なソケットがない場合は同じ期限まで poll して、呼び出し側の空回りを防ぎます。 */
+        poll_result = poll_with_deadline(NULL, 0U, &deadline);
+        if (poll_result < 0)
         {
-            cplat_sleep_ms(timeout_ms);
+            return cplat_internal_error_report_socket_errno(detail_out, errno);
         }
 
         return cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT);
     }
 
-    native_timeout = (timeout_ms == CPLAT_WAIT_FOREVER) ? -1 : timeout_ms;
-
-    poll_result = poll_with_deadline(poll_fds, (nfds_t)valid_count, native_timeout);
+    poll_result = poll_with_deadline(poll_fds, (nfds_t)valid_count, &deadline);
     if (poll_result < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
@@ -928,79 +909,79 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int poll_with_deadline(struct pollfd *fds, nfds_t count, int timeout_ms)
+static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_internal_wait_deadline *deadline)
 {
-    uint64_t deadline = 0U;
-    int remaining_ms = timeout_ms;
-
-    if (timeout_ms > 0)
-    {
-        uint64_t now;
-
-        if (cplat_clock_get_monotonic_ms(&now) != CPLAT_OK)
-        {
-            errno = EIO;
-            return -1;
-        }
-
-        deadline = now + (uint64_t)timeout_ms;
-    }
-
     for (;;)
     {
-        const int poll_result = poll(fds, count, remaining_ms);
+        uint32_t remaining_ms;
+        int expired;
+        int poll_timeout;
+        int result;
+        int poll_result;
 
-        if (poll_result >= 0)
+        if (deadline->infinite != 0)
         {
-            return poll_result;
+            poll_timeout = -1;
         }
-
-        if (errno != EINTR)
+        else
         {
-            return poll_result;
-        }
-
-        if (timeout_ms > 0)
-        {
-            uint64_t now;
-
-            if (cplat_clock_get_monotonic_ms(&now) != CPLAT_OK)
+            result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+            if (result != CPLAT_OK)
             {
                 errno = EIO;
                 return -1;
             }
+            poll_timeout = (int)remaining_ms;
+        }
 
-            if (now >= deadline)
-            {
-                /* 残り時間が尽きた。タイムアウトと同じく条件不成立を返す。 */
-                return 0;
-            }
+        poll_result = poll(fds, count, poll_timeout);
+        if (poll_result < 0 && errno == EINTR)
+        {
+            continue;
+        }
+        if (poll_result != 0 || deadline->infinite != 0)
+        {
+            return poll_result;
+        }
 
-            remaining_ms = (int)(deadline - now);
+        result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            errno = EIO;
+            return -1;
+        }
+        if (expired != 0)
+        {
+            return 0;
         }
     }
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int wait_single(cplat_socket sock, short events, int timeout_ms, cplat_error *detail_out)
+static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out)
 {
     struct pollfd poll_fd;
-    int native_timeout;
+    cplat_internal_wait_deadline deadline;
     int poll_result;
+    int result;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (timeout_ms < 0))
+    if (sock == CPLAT_INVALID_SOCKET)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    native_timeout = (timeout_ms == CPLAT_WAIT_FOREVER) ? -1 : timeout_ms;
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, result);
+    }
 
     poll_fd.fd = (int)sock;
     poll_fd.events = events;
     poll_fd.revents = 0;
 
-    poll_result = poll_with_deadline(&poll_fd, (nfds_t)1, native_timeout);
+    poll_result = poll_with_deadline(&poll_fd, (nfds_t)1, &deadline);
     if (poll_result < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
@@ -1098,7 +1079,7 @@ static ssize_t retry_recvfrom(int fd, void *buf, size_t len, struct sockaddr *ad
 
 static int wait_connect_completion(cplat_socket sock, cplat_error *detail_out)
 {
-    const int wait_result = cplat_socket_wait_writable(sock, detail_out);
+    const int wait_result = cplat_socket_wait_writable(sock, cplat_timespan_infinity(), detail_out);
 
     if (wait_result != CPLAT_OK)
     {

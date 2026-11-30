@@ -15,7 +15,7 @@
  */
 
 #include "hashtable.h"
-#include <cplat/clock/clock.h>
+#include <cplat/clock/utc_time.h>
 
 #include <assert.h>
 #include <cplat/crt/stdlib.h>
@@ -335,8 +335,8 @@ int cplat_hashtable_clear(cplat_hashtable *ht)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    cplat_timespec operation_time;
-    int clock_ret = cplat_clock_get_realtime(&operation_time);
+    cplat_utc_time operation_time;
+    int clock_ret = cplat_utc_time_now(&operation_time);
     if (clock_ret != CPLAT_OK)
     {
         return clock_ret;
@@ -495,7 +495,7 @@ static int hashtable_apply_migration(const cplat_hashtable *src, cplat_hashtable
 
     for (i = 0; i < src_capacity; i++)
     {
-        const cplat_timespec *timestamp = NULL;
+        const cplat_utc_time *timestamp = NULL;
         uint64_t generation = 0;
         uint64_t record;
         int status;

@@ -42,7 +42,7 @@
 
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/base/wait.h>
+#include <cplat/clock/timespan.h>
 #include <cplat/cplat_export.h>
 #include <cplat/trace/tracer.h>
 
@@ -338,11 +338,10 @@ extern "C"
 
     /**
      *  @brief          停止要求が届くか指定時間が経過するまで待機します。
-     *  @param[in]      timeout_ms  タイムアウト [ms]。@ref CPLAT_NO_WAIT (0) および
-     *                              @ref CPLAT_WAIT_FOREVER (`INT_MAX`) に対応します。負値は不正です。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         停止要求が到達した場合は @ref CPLAT_OK 、時間経過した場合は @ref CPLAT_ERR_TIMEOUT 、
-     *                  @p timeout_ms < 0 または未初期化状態での呼び出しは @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  条件変数待機に失敗した場合は対応する負の共通結果コードを返します。
+     *                  不正な時間幅または未初期化状態での呼び出しは @ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  期限計算の範囲超過は @ref CPLAT_ERR_OUT_OF_RANGE 、条件変数待機の失敗は対応する結果コードを返します。
      *
      *  入口と出口で `on_run` の進行カウンターを更新します (Linux の watchdog 判定に使用)。
      *
@@ -351,7 +350,7 @@ extern "C"
      *  static int on_run(void *user_data)
      *  {
      *      (void)user_data;
-     *      while (cplat_service_wait_for_stop(1000) == CPLAT_ERR_TIMEOUT)
+     *      while (cplat_service_wait_for_stop(cplat_timespan_infinity()) == CPLAT_ERR_TIMEOUT)
      *      {
      *          // 周期処理
      *      }
@@ -362,7 +361,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(int timeout_ms);
+    CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(cplat_timespan timeout);
 
     /**
      *  @brief          停止要求が届いているかを即時判定します。

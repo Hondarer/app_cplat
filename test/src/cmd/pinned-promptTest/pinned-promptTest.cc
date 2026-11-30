@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../cplat_test_timespan.h"
 #include <mock_stdio.h>
 #include <mock_cplat.h>
 
@@ -94,9 +95,9 @@ TEST_F(pinned_promptTest, worker_stops_when_timed_wait_fails)
     int thread_running = -1;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_condvar_timed_wait(_, _, _))
-        .WillOnce(Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_condvar_timed_wait() が 1 回呼び出されること。
-                                              // [Pre-Assert手順] - cplat_condvar_timed_wait() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_condvar_wait(_, _, _))
+        .WillOnce(Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_condvar_wait() が 1 回呼び出されること。
+                                              // [Pre-Assert手順] - cplat_condvar_wait() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
                                                         HasSubstr("stdout worker stopped: wait failed")))
         .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - cplat_pinned_prompt_printf() が STDERR のチャネルとワーカー名を含む文字列を指定して 1 回呼び出されること。

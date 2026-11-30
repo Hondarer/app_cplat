@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../cplat_test_timespan.h"
 #include <mock_stdio.h>
 #include <mock_cplat.h>
 #include "etw-viewer.h"
@@ -35,8 +36,7 @@ static int emulate_cplat_strncpy(char *dest, size_t dest_size, const char *src, 
     return 0;
 }
 
-static int emulate_cplat_clock_format_realtime_iso8601_local(char *dest, size_t dest_size,
-                                                             const cplat_timespec *timestamp)
+static int emulate_cplat_local_time_format_rfc3339(cplat_local_time *timestamp, int, char *dest, size_t dest_size)
 {
     const char *text;
 
@@ -44,7 +44,7 @@ static int emulate_cplat_clock_format_realtime_iso8601_local(char *dest, size_t 
     {
         return -1;
     }
-    if (timestamp != nullptr && timestamp->tv_sec == 0 && timestamp->tv_nsec == 0)
+    if (timestamp != nullptr && timestamp->utc.tv_sec == 0 && timestamp->utc.tv_nsec == 0)
     {
         text = "1970-01-01T09:00:00.000+09:00";
     }
@@ -69,9 +69,9 @@ class etw_viewerTest : public Test
     {
         ON_CALL(mock_cplat_, cplat_strncpy(_, _, _, _)).WillByDefault(emulate_cplat_strncpy);
         // [状態] - cplat_strncpy() から、引数が不正なら -1、それ以外は渡された文字列を出力先へ複写して 0 を返すように既定動作を設定する。
-        ON_CALL(mock_cplat_, cplat_clock_format_realtime_iso8601_local(_, _, _))
-            .WillByDefault(emulate_cplat_clock_format_realtime_iso8601_local);
-        // [状態] - cplat_clock_format_realtime_iso8601_local() から、出力先が不正なら -1、それ以外は固定の時刻文字列を書き込んで 0 を返すように既定動作を設定する。
+        ON_CALL(mock_cplat_, cplat_local_time_format_rfc3339(_, _, _, _))
+            .WillByDefault(emulate_cplat_local_time_format_rfc3339);
+        // [状態] - cplat_local_time_format_rfc3339() から、出力先が不正なら -1、それ以外は固定の時刻文字列を書き込んで 0 を返すように既定動作を設定する。
     }
     // [サブ手順終了]
 };
@@ -468,14 +468,14 @@ TEST_F(etw_viewerTest, main_returns_failure_when_final_flush_fails)
                 *session_out = session;
                 return CPLAT_OK;
             })); // [状態] - cplat_etw_session_start() から、偽のセッションを格納して CPLAT_OK を返す。
-    ON_CALL(mock_cplat_, cplat_sleep_ms(_))
+    ON_CALL(mock_cplat_, cplat_sleep(_))
         .WillByDefault(Invoke(
             [&captured_callback, &captured_callback_context](int)
             {
                 cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
                                               CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, 0};
                 captured_callback(&event, captured_callback_context);
-            })); // [状態] - cplat_sleep_ms() から、捕えた終了要求のコールバックを呼び出す。
+            })); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出す。
     ON_CALL(mock_cplat_, cplat_etw_session_stop(session)).WillByDefault(Return()); // [状態] - cplat_etw_session_stop() から戻る。
     const char *argv[] = {"etw-viewer"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
@@ -520,14 +520,14 @@ TEST_F(etw_viewerTest, main_returns_failure_when_final_stream_has_error)
                 *session_out = session;
                 return CPLAT_OK;
             })); // [状態] - cplat_etw_session_start() から、偽のセッションを格納して CPLAT_OK を返す。
-    ON_CALL(mock_cplat_, cplat_sleep_ms(_))
+    ON_CALL(mock_cplat_, cplat_sleep(_))
         .WillByDefault(Invoke(
             [&captured_callback, &captured_callback_context](int)
             {
                 cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
                                               CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, 0};
                 captured_callback(&event, captured_callback_context);
-            })); // [状態] - cplat_sleep_ms() から、捕えた終了要求のコールバックを呼び出す。
+            })); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出す。
     ON_CALL(mock_cplat_, cplat_etw_session_stop(session)).WillByDefault(Return()); // [状態] - cplat_etw_session_stop() から戻る。
     const char *argv[] = {"etw-viewer"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));

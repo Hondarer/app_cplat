@@ -8,15 +8,16 @@
  */
 
 #include <cplat/base/platform.h>
-
 #if defined(PLATFORM_WINDOWS)
 
     #include <cplat/base/windows_sdk.h>
     #include <errno.h>
+    #include <limits.h>
     #include <string.h>
 
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
+    #include <cplat/base/wait_deadline.h>
     #include <cplat/net/socket.h>
     #include <cplat/net/socket_internal.h>
     #include <cplat/sync/sync.h>
@@ -70,16 +71,18 @@ static int report_connect_winsock_error(cplat_error *detail_out, const unsigned 
  *  @return         共通結果コードを返します。
  */
 static int set_int_option(cplat_socket sock, int level, int optname, int value, cplat_error *detail_out);
+static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_wait_deadline *deadline);
 
 /**
  *  @brief          単一のソケットに対して WSAPoll による待機を行います。
  *  @param[in]      sock       対象のソケット。
  *  @param[in]      events     待機するイベント。
- *  @param[in]      timeout_ms タイムアウト時間 [ms]。
+ *  @param[in]      timeout    待機時間。無期限または正規化済みの 0 以上の値です。
  *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
  *  @return         共通結果コードを返します。
  */
-static int wait_single(cplat_socket sock, short events, int timeout_ms, cplat_error *detail_out);
+static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out);
+static int sleep_until_deadline(const cplat_internal_wait_deadline *deadline);
 
 /** Winsock の初期化を 1 回に限定するためのフラグ。 */
 static cplat_once_flag s_startup_once = {0};
@@ -765,54 +768,39 @@ int cplat_socket_recv_all(const cplat_socket sock, void *buf, const size_t len, 
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_wait_readable(const cplat_socket sock, cplat_error *detail_out)
+int cplat_socket_wait_readable(const cplat_socket sock, const cplat_timespan timeout, cplat_error *detail_out)
 {
-    return wait_single(sock, (short)POLLRDNORM, CPLAT_WAIT_FOREVER, detail_out);
+    return wait_single(sock, (short)POLLRDNORM, timeout, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_timed_wait_readable(const cplat_socket sock, const int timeout_ms, cplat_error *detail_out)
+int cplat_socket_wait_writable(const cplat_socket sock, const cplat_timespan timeout, cplat_error *detail_out)
 {
-    return wait_single(sock, (short)POLLRDNORM, timeout_ms, detail_out);
+    return wait_single(sock, (short)POLLWRNORM, timeout, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_wait_writable(const cplat_socket sock, cplat_error *detail_out)
-{
-    return wait_single(sock, (short)POLLWRNORM, CPLAT_WAIT_FOREVER, detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_socket_timed_wait_writable(const cplat_socket sock, const int timeout_ms, cplat_error *detail_out)
-{
-    return wait_single(sock, (short)POLLWRNORM, timeout_ms, detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t count, unsigned char *ready_out,
-                                     cplat_error *detail_out)
-{
-    return cplat_socket_timed_wait_readable_multi(socks, count, CPLAT_WAIT_FOREVER, ready_out, detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_socket_timed_wait_readable_multi(const cplat_socket *socks, const size_t count, const int timeout_ms,
-                                           unsigned char *ready_out, cplat_error *detail_out)
+int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t count, const cplat_timespan timeout,
+                                     unsigned char *ready_out, cplat_error *detail_out)
 {
     WSAPOLLFD poll_fds[CPLAT_SOCKET_WAIT_MAX];
+    cplat_internal_wait_deadline deadline;
     size_t valid_count = 0U;
     size_t index;
-    int native_timeout;
     int poll_result;
+    int result;
 
-    if ((socks == NULL) || (ready_out == NULL) || (count == 0U) || (count > CPLAT_SOCKET_WAIT_MAX) || (timeout_ms < 0))
+    if ((socks == NULL) || (ready_out == NULL) || (count == 0U) || (count > CPLAT_SOCKET_WAIT_MAX))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
+    }
+
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, result);
     }
 
     /* 有効なソケットを待機対象の配列へ集約し、出力配列を初期化する。 */
@@ -831,26 +819,28 @@ int cplat_socket_timed_wait_readable_multi(const cplat_socket *socks, const size
 
     if (valid_count == 0U)
     {
-        if (timeout_ms == CPLAT_WAIT_FOREVER)
+        if (deadline.infinite != 0)
         {
             return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
         }
 
         /*
-         * 有効なソケットがない場合も timeout_ms だけ待つ。即座に返すと呼び出し側の
+         * 有効なソケットがない場合も timeout だけ待つ。即座に返すと呼び出し側の
          * ポーリング ループが待機なしで回り続けるためである。
          */
-        if (timeout_ms > 0)
+        if (deadline.no_wait == 0)
         {
-            cplat_sleep_ms(timeout_ms);
+            result = sleep_until_deadline(&deadline);
+            if (result != CPLAT_OK)
+            {
+                return cplat_internal_error_report_errno_as(detail_out, EIO, result);
+            }
         }
 
         return cplat_internal_error_report_winsock_error_as(detail_out, (unsigned long)WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
     }
 
-    native_timeout = (timeout_ms == CPLAT_WAIT_FOREVER) ? -1 : timeout_ms;
-
-    poll_result = WSAPoll(poll_fds, (ULONG)valid_count, native_timeout);
+    poll_result = poll_with_deadline(poll_fds, (ULONG)valid_count, &deadline);
     if (poll_result == SOCKET_ERROR)
     {
         return report_last_winsock_error(detail_out);
@@ -962,24 +952,29 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int wait_single(cplat_socket sock, short events, int timeout_ms, cplat_error *detail_out)
+static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out)
 {
     WSAPOLLFD poll_fd;
-    int native_timeout;
+    cplat_internal_wait_deadline deadline;
     int poll_result;
+    int result;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (timeout_ms < 0))
+    if (sock == CPLAT_INVALID_SOCKET)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    native_timeout = (timeout_ms == CPLAT_WAIT_FOREVER) ? -1 : timeout_ms;
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, result);
+    }
 
     poll_fd.fd = (SOCKET)sock;
     poll_fd.events = events;
     poll_fd.revents = 0;
 
-    poll_result = WSAPoll(&poll_fd, (ULONG)1, native_timeout);
+    poll_result = poll_with_deadline(&poll_fd, (ULONG)1, &deadline);
     if (poll_result == SOCKET_ERROR)
     {
         return report_last_winsock_error(detail_out);
@@ -996,6 +991,74 @@ static int wait_single(cplat_socket sock, short events, int timeout_ms, cplat_er
     }
 
     return cplat_internal_error_report_winsock_error_as(detail_out, (unsigned long)WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
+}
+
+static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_wait_deadline *deadline)
+{
+    while (1)
+    {
+        uint32_t remaining_ms;
+        int expired;
+        int poll_timeout;
+        int result;
+        int poll_result;
+
+        if (deadline->infinite != 0)
+        {
+            poll_timeout = -1;
+        }
+        else
+        {
+            result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+            if (result != CPLAT_OK)
+            {
+                WSASetLastError(WSAEFAULT);
+                return SOCKET_ERROR;
+            }
+            poll_timeout = (int)remaining_ms;
+        }
+
+        poll_result = WSAPoll(fds, count, poll_timeout);
+        if (poll_result == SOCKET_ERROR)
+        {
+            return SOCKET_ERROR;
+        }
+        if (poll_result != 0 || deadline->infinite != 0)
+        {
+            return poll_result;
+        }
+
+        result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            WSASetLastError(WSAEFAULT);
+            return SOCKET_ERROR;
+        }
+        if (expired != 0)
+        {
+            return 0;
+        }
+    }
+}
+
+static int sleep_until_deadline(const cplat_internal_wait_deadline *deadline)
+{
+    while (1)
+    {
+        uint32_t remaining_ms;
+        int expired;
+        int result =
+            cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)(INFINITE - 1U), &remaining_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_OK;
+        }
+        Sleep((DWORD)remaining_ms);
+    }
 }
 
 #endif /* PLATFORM_WINDOWS */

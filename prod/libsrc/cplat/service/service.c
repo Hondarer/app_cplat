@@ -15,6 +15,7 @@
 #include <stdint.h>
 
 #include <cplat/console/console.h>
+#include <cplat/base/wait_deadline.h>
 #include <cplat/runtime/shutdown.h>
 #include <cplat/service/service.h>
 #include <cplat/service/service_internal.h>
@@ -23,11 +24,11 @@
 
 /**
  *  @brief          `cplat_service_wait_for_stop()` の待機本体です。
- *  @param[in]      timeout_ms  タイムアウト [ms] (0 以上)。
+ *  @param[in]      deadline    共通単調期限。
  *  @return         停止要求到達時は @ref CPLAT_OK 、時間切れは @ref CPLAT_ERR_TIMEOUT 、
  *                  待機失敗時は条件変数待機のエラー コード。
  */
-static int wait_for_stop_body(const int timeout_ms);
+static int wait_for_stop_body(const cplat_internal_wait_deadline *deadline);
 
 /**
  *  @brief          終了要求 callback (`cplat_shutdown_request_register()` 経由)。
@@ -193,13 +194,16 @@ CPLAT_EXPORT int CPLAT_API cplat_service_run_console(const cplat_service_definit
 
 /* Doxygen コメントは、宣言に記載 */
 
-CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(const int timeout_ms)
+CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(const cplat_timespan timeout)
 {
+    cplat_internal_wait_deadline deadline;
     int ret;
+    int result;
 
-    if (timeout_ms < 0)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return result;
     }
 
     if (s_stop_lock == NULL || s_stop_cv == NULL)
@@ -214,7 +218,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(const int timeout_ms)
     (void)cplat_atomic_fetch_add_u32(&s_wait_count, 1U, CPLAT_MEMORY_ORDER_RELAXED);
     (void)cplat_atomic_fetch_add_i32(&s_wait_depth, 1, CPLAT_MEMORY_ORDER_RELAXED);
 
-    ret = wait_for_stop_body(timeout_ms);
+    ret = wait_for_stop_body(&deadline);
 
     (void)cplat_atomic_fetch_sub_i32(&s_wait_depth, 1, CPLAT_MEMORY_ORDER_RELAXED);
     (void)cplat_atomic_fetch_add_u32(&s_wait_count, 1U, CPLAT_MEMORY_ORDER_RELAXED);
@@ -227,13 +231,20 @@ CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(const int timeout_ms)
 CPLAT_EXPORT int CPLAT_API cplat_service_stop_requested(void)
 {
     int requested;
+    int result;
 
     if (s_stop_lock == NULL)
     {
         return 0;
     }
 
-    cplat_local_lock_lock(s_stop_lock);
+    result = cplat_local_lock_lock(s_stop_lock, cplat_timespan_infinity());
+    if (result != CPLAT_OK)
+    {
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
+                                  "停止状態のロック取得に失敗しました (結果コード: %d)。", result);
+        return 0;
+    }
     requested = s_stop_requested;
     cplat_local_lock_unlock(s_stop_lock);
 
@@ -244,12 +255,21 @@ CPLAT_EXPORT int CPLAT_API cplat_service_stop_requested(void)
 
 CPLAT_EXPORT void CPLAT_API cplat_service_request_stop(void)
 {
+    int result;
+
     if (s_stop_lock == NULL || s_stop_cv == NULL)
     {
         return;
     }
 
-    cplat_local_lock_lock(s_stop_lock);
+    result = cplat_local_lock_lock(s_stop_lock, cplat_timespan_infinity());
+    if (result != CPLAT_OK)
+    {
+        /* 停止要求を登録できなかったことは調査が必要なため、サービスの既存トレーサーへ記録します。 */
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
+                                  "停止要求のロック取得に失敗しました (結果コード: %d)。", result);
+        return;
+    }
     s_stop_requested = 1;
     cplat_local_lock_unlock(s_stop_lock);
     cplat_condvar_broadcast(s_stop_cv);
@@ -529,17 +549,39 @@ void cplat_internal_service_dispatch_reload(const cplat_service_definition *def)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int wait_for_stop_body(const int timeout_ms)
+static int wait_for_stop_body(const cplat_internal_wait_deadline *deadline)
 {
     int requested;
     int wait_result = CPLAT_OK;
 
-    cplat_local_lock_lock(s_stop_lock);
-
-    if (s_stop_requested == 0)
+    wait_result = cplat_local_lock_lock(s_stop_lock, cplat_timespan_infinity());
+    if (wait_result != CPLAT_OK)
     {
-        /* spurious wakeup 対策のため待機後に再確認する。 */
-        wait_result = cplat_condvar_timed_wait(s_stop_cv, s_stop_lock, timeout_ms);
+        return wait_result;
+    }
+
+    while (s_stop_requested == 0)
+    {
+        cplat_timespan remaining;
+        int expired;
+
+        wait_result = cplat_internal_wait_deadline_remaining(deadline, &remaining, &expired);
+        if (wait_result != CPLAT_OK)
+        {
+            break;
+        }
+
+        if (expired != 0)
+        {
+            wait_result = CPLAT_ERR_TIMEOUT;
+            break;
+        }
+
+        wait_result = cplat_condvar_wait(s_stop_cv, s_stop_lock, remaining);
+        if (wait_result != CPLAT_OK)
+        {
+            break;
+        }
     }
 
     requested = s_stop_requested;

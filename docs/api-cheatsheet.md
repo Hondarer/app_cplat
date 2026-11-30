@@ -177,7 +177,7 @@ Table: ファイル システム操作 API と cplat 代替ラッパーの差異
 | `S_ISREG(st.st_mode)` / `(st.st_mode & _S_IFMT) == _S_IFREG` | `cplat_file_stat_is_regular(file_stat)` | 通常ファイルなら 1、それ以外と NULL は 0。値だけを参照するため共通結果コードの適用対象外 |
 
 最終更新日時の取得と設定は `cplat/crt/file.h` の `cplat_file_get_modified_timestamp` / `cplat_file_set_modified_timestamp` (ハンドル版) と `cplat_file_get_path_modified_timestamp` / `cplat_file_set_path_modified_timestamp` (パス版) を使用します。  
-`cplat_stat` の `st_mtime` が秒精度であるのに対し、これらは `cplat_timespec` でサブ秒も扱います。秒部は同じ Unix epoch UTC です。
+`cplat_stat` の `st_mtime` が秒精度であるのに対し、これらは `cplat_utc_time` でサブ秒も扱います。秒部は同じ Unix epoch UTC です。
 
 書式指定パスを使う用途には `cplat_stat_fmt` / `cplat_vstat_fmt` / `cplat_mkdir_fmt` / `cplat_vmkdir_fmt` を使用します。  
 これら 8 関数 (`cplat_stat`、`cplat_stat_fmt`、`cplat_vstat_fmt`、`cplat_mkdir`、`cplat_mkdir_fmt`、`cplat_vmkdir_fmt`、`cplat_makedirs`、`cplat_rmdir`) は、不正な UTF-8 のパスを受け取ると `CPLAT_ERR_INVALID_ENCODING` と詳細 `EILSEQ` を返し、後続の OS 呼び出しを行いません。
@@ -297,14 +297,23 @@ UTF-8 と UTF-16 の境界変換には `cplat/crt/wchar_conv.h` の 6 関数を�
 
 ### クロック
 
-対象ヘッダー: `cplat/clock/clock.h`
+対象ヘッダー: `cplat/clock/clock.h`、`timespan.h`、`monotonic_time.h`、`utc_time.h`、`local_time.h`
 
-Table: クロック取得 API と cplat 代替ラッパーの差異
+Table: 時間幅・時刻点の API 群
 
-| 生 API | cplat 代替 | 差異の要点 |
+| 用途 | API | 選択基準 |
 |---|---|---|
-| `clock_gettime(CLOCK_MONOTONIC, ...)` (Linux) / `QueryPerformanceCounter()`・`QueryPerformanceFrequency()` (Windows) | `cplat_clock_get_monotonic_ms()` / `cplat_clock_get_monotonic()` | 単調増加時刻をミリ秒または秒・ナノ秒の形式で返す。単位と実分解能は異なり、Windows では QPF/QPC の取得に失敗するとエラーを返す。サスペンド中は Linux では停止し、Windows では進む |
-| `clock_gettime(CLOCK_REALTIME, ...)` (Linux) / `GetSystemTimeAsFileTime()` (Windows) | `cplat_clock_get_realtime()` / `cplat_clock_get_realtime_deadline_ms()` | Windows の 1601 年基準 (FILETIME) から Unix epoch 基準への変換を吸収。期限生成と `cplat_timespec` の加減算・ミリ秒換算は範囲超過時に `CPLAT_ERR_OUT_OF_RANGE` を返し、失敗時は出力先を変更しない |
+| 時間幅の生成・判定 | `cplat_timespan_zero` / `cplat_timespan_infinity` / `cplat_timespan_is_zero` / `cplat_timespan_is_infinity` / `cplat_timespan_from_parts` / `cplat_timespan_normalize` | 有限値、ゼロ、無期限を区別します。`from_parts` は数値を正規化し、`normalize` は既存値の無期限表現を維持します |
+| 時間幅の単位変換 | `cplat_timespan_from_nanoseconds` / `to_nanoseconds` / `from_microseconds` / `to_microseconds` / `from_milliseconds` / `to_milliseconds` / `from_seconds` / `to_seconds` | ns・us・ms・s を使います。整数への変換は端数を 0 方向へ切り捨てます |
+| 時間幅の演算 | `cplat_timespan_add` / `subtract` / `negate` / `compare` / `equals` | 数値演算や順序比較では無期限を使用できません。戻り値と出力引数を分けます |
+| 単調時刻 | `cplat_monotonic_time_from_parts` / `normalize` / `now` / `add_timespan` / `subtract_timespan` / `difference` / `compare` / `equals` | 期限や経過時間に使用します。同じ OS 起動内で得た単調時刻だけを比較します |
+| UTC 時刻 | `cplat_utc_time_from_parts` / `normalize` / `now` / `add_timespan` / `subtract_timespan` / `difference` / `compare` / `equals` / `format_rfc3339` | Unix/POSIX epoch の時刻点です。単調時刻とは異なる型で、相互に演算できません |
+| ローカル日時 | `cplat_local_time_from_civil` / `from_civil_with_ambiguous` / `from_utc` / `now` / `get_*` / `complete` / `set_ambiguous` | UTC と年月日時分秒を保持し、必要な属性を OS の時刻規則で補完します |
+| 暦補助 | `cplat_local_time_add_timespan` / `subtract_timespan` / `add_days` / `add_months` / `add_years` / `difference` / `compare` / `equals` / `get_day_of_year`、`cplat_calendar_days_in_month` / `is_leap_year` | 固定時間幅の演算と暦の加算を使い分けます。 |
+
+Linux の単調時刻は `CLOCK_MONOTONIC`、Windows は `QueryUnbiasedInterruptTimePrecise` を使い、OS の休止時間を除きます。通常のスレッド待機中は時計が進みます。UTC の取得は Linux の `CLOCK_REALTIME` と Windows のシステム時刻を Unix/POSIX epoch へ変換します。
+
+時間幅と時刻点の各型は 16 バイト、ローカル日時型は 32 バイトです。OS・CRT・C++ 標準ライブラリとの境界では、各 API の型と単位へ値として変換し、異なる構造体ポインターをキャストしません。
 
 ### メモリ マップド ファイル
 
@@ -387,7 +396,7 @@ Table: ソケット操作 API と cplat 代替関数
 | `sendto()` | `cplat_socket_sendto(...)` |
 | `recvfrom()` | `cplat_socket_recvfrom(...)` |
 | `sendmmsg()` (Linux) | `cplat_socket_watch_sendto_multi(...)` (登録したソケットだけ。Windows は `sendto()` を先頭から順に繰り返す) |
-| `poll()` (Linux) / `WSAPoll()` (Winsock) | `cplat_socket_wait_readable(...)` / `cplat_socket_wait_writable(...)` / `cplat_socket_wait_readable_multi(...)` / `cplat_socket_timed_wait_readable(...)` / `cplat_socket_timed_wait_writable(...)` / `cplat_socket_timed_wait_readable_multi(...)` |
+| `poll()` (Linux) / `WSAPoll()` (Winsock) | `cplat_socket_wait_readable(...)` / `cplat_socket_wait_writable(...)` / `cplat_socket_wait_readable_multi(...)` | `cplat_timespan` で待機時間を指定します。ゼロは即時確認、有限値は期限付き、無期限値は期限なしの待機です。 |
 | 解除できる受信・送信待機 | `cplat_socket_wait_cancel_create/signal/reset/dispose(...)`、`cplat_socket_watch_attach/detach(...)`、`cplat_socket_watch_wait_readable_multi(...)` / `cplat_socket_watch_wait_writable(...)` | 登録中は非ブロッキング。解除通知は待機前にも有効で、OS 通知が失敗しても最大 50 [ms] の状態確認で検出します |
 | 登録中の送受信と接続 | `cplat_socket_watch_send/sendto/sendto_multi/send_all/recv_all/connect(...)` | 1 回の送受信は `CPLAT_ERR_WOULD_BLOCK` を返します。`sendto_multi` は最大 `CPLAT_SOCKET_SENDTO_MULTI_MAX` 個のデータグラムを 1 回で送り、先頭から連続して送れた数を返します。全量処理は解除、完了、全体期限の順で確認します |
 
@@ -450,12 +459,12 @@ Table: モジュール・プロセス情報取得 API と cplat 代替ラッパ�
 | `getpid()` (POSIX) / `GetCurrentProcessId()` (Win32) | `cplat_process_get_pid()` | - |
 | `gettid()` (Linux) / `GetCurrentThreadId()` (Win32) | `cplat_process_get_tid()` | 同時に存在するスレッドの間で一意な識別子です。glibc 2.28 でも動作するよう、Linux では `syscall(SYS_gettid)` を使用します |
 | `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`ENOEXEC` で `/bin/sh` を起動しない) で探索する。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
-| `waitpid()` (POSIX) / `WaitForSingleObject()` (Win32) | `cplat_process_wait(...)` / `cplat_process_timed_wait(...)` | 無期限待機と期限付き待機 (`timeout_ms`、`CPLAT_WAIT_FOREVER` / `CPLAT_NO_WAIT`) を分離 |
+| `waitpid()` (POSIX) / `WaitForSingleObject()` (Win32) | `cplat_process_wait(process, timeout)` | `cplat_timespan` で待機時間を指定します。ゼロは即時確認、有限値は期限付き、無期限値は期限なしの待機です。 |
 | `WEXITSTATUS(status)` (POSIX) / `GetExitCodeProcess()` (Win32) | `cplat_process_get_exit_code(...)` | - |
 | `fork()` の戻り値 (POSIX) / `PROCESS_INFORMATION.dwProcessId` (Win32) | `cplat_process_get_child_pid(...)` | `cplat_process_start` で起動した子プロセスの PID を返す。子の終了後も、ハンドルの破棄までは起動時の PID を返す |
 | `kill(SIGKILL)` (POSIX) / `TerminateProcess()` (Win32) | `cplat_process_terminate(...)` | - |
 
-`cplat_process_dispose`/`cplat_process_run_sync`/`cplat_process_timed_run_sync` はハンドル破棄、`start` +`wait` +`get_exit_code` の合成 API です。`cplat_process_dispose` はハンドルを閉じる処理の失敗を通知しません。`cplat_process_timed_run_sync` は期限切れ時に子プロセスを強制終了して `CPLAT_ERR_TIMEOUT` を返します。
+`cplat_process_dispose` はハンドルを閉じますが、その失敗を通知しません。`cplat_process_run_sync` は子プロセスを起動して指定した時間幅で終了を待ち、期限切れ時は子プロセスを強制終了して `CPLAT_ERR_TIMEOUT` を返します。
 
 ### 実行優先度 (Linux 専用)
 
@@ -833,15 +842,15 @@ Table: スレッドおよび同期プリミティブと cplat API の対応
 
 | 生の構文 | cplat API | 補足 |
 |---|---|---|
-| `pthread_mutex_t` (POSIX) / `CRITICAL_SECTION` (Win32) | `cplat_local_lock_create` / `cplat_local_lock_lock` / `cplat_local_lock_timed_lock` / `cplat_local_lock_try_lock` / `cplat_local_lock_unlock` / `cplat_local_lock_dispose` | プロセス内ミューテックス。無期限待機 (`lock`、`void` 戻り値) と期限付き待機 (`timed_lock`、`timeout_ms`) を分離 |
-| `pthread_cond_t` (POSIX) / `CONDITION_VARIABLE` (Win32) | `cplat_condvar_create` / `cplat_condvar_wait` / `cplat_condvar_timed_wait` / `cplat_condvar_signal` / `cplat_condvar_broadcast` / `cplat_condvar_dispose` | プロセス内条件変数。無期限待機 (`wait`) と期限付き待機 (`timed_wait`) を分離 |
-| `pthread_rwlock_t` (POSIX) / `SRWLOCK` (Win32) | `cplat_local_rwlock_create` / `cplat_local_rwlock_lock_shared` / `cplat_local_rwlock_lock_exclusive` / `cplat_local_rwlock_timed_lock_shared` / `cplat_local_rwlock_timed_lock_exclusive` / `cplat_local_rwlock_try_lock_shared` / `cplat_local_rwlock_try_lock_exclusive` / `cplat_local_rwlock_unlock_shared` / `cplat_local_rwlock_unlock_exclusive` / `cplat_local_rwlock_dispose` | プロセス内読み書きロック。無期限待機と期限付き待機 (`timed_lock_*`) を分離 |
-| `pthread_create` +`pthread_join` +`pthread_detach` (POSIX) / `CreateThread` +`WaitForSingleObject` +`CloseHandle` (Win32) | `cplat_thread_create` / `cplat_thread_join` / `cplat_thread_timed_join` / `cplat_thread_detach` | スレッド生成・待機 (無期限 `join` / 期限付き `timed_join`)・切り離し (`cplat_thread_detach` は切り離しの失敗を通知しない) |
-| `open` + `flock` (POSIX) / `CreateFile` + `LockFileEx` (Win32) | `cplat_interprocess_lock_open` / `cplat_interprocess_lock_lock` / `cplat_interprocess_lock_timed_lock` / `cplat_interprocess_lock_try_lock` / `cplat_interprocess_lock_unlock` / `cplat_interprocess_lock_dispose` | ロック ファイル バックエンドで実装したプロセス横断ミューテックス。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。無期限・期限付き・即時試行を分離。プロセス間受け渡しには `_export_descriptor` / `_import_descriptor` を使用。`cplat_interprocess_lock_dispose` は破棄の途中の失敗を通知しない |
-| プロセス横断読み書きロックを取得したい (POSIX/Win32 に単一の生 API なし) | `cplat_interprocess_rwlock_open` / `_lock_shared` / `_lock_exclusive` / `_timed_lock_shared` / `_timed_lock_exclusive` / `_try_lock_shared` / `_try_lock_exclusive` / `_unlock` / `_dispose` | ロック ファイル バックエンドで実装。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。無期限・期限付き・即時試行を分離。`cplat_interprocess_rwlock_dispose` は破棄の途中の失敗を通知しない |
+| `pthread_mutex_t` (POSIX) / `CRITICAL_SECTION` (Win32) | `cplat_local_lock_create` / `cplat_local_lock_lock` / `cplat_local_lock_unlock` / `cplat_local_lock_dispose` | プロセス内ミューテックス。`lock` の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。 |
+| `pthread_cond_t` (POSIX) / `CONDITION_VARIABLE` (Win32) | `cplat_condvar_create` / `cplat_condvar_wait` / `cplat_condvar_signal` / `cplat_condvar_broadcast` / `cplat_condvar_dispose` | プロセス内条件変数。`wait` の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。 |
+| `pthread_rwlock_t` (POSIX) / `SRWLOCK` (Win32) | `cplat_local_rwlock_create` / `cplat_local_rwlock_lock_shared` / `cplat_local_rwlock_lock_exclusive` / `cplat_local_rwlock_unlock_shared` / `cplat_local_rwlock_unlock_exclusive` / `cplat_local_rwlock_dispose` | プロセス内読み書きロック。ロック取得関数の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。 |
+| `pthread_create` +`pthread_join` +`pthread_detach` (POSIX) / `CreateThread` +`WaitForSingleObject` +`CloseHandle` (Win32) | `cplat_thread_create` / `cplat_thread_join` / `cplat_thread_detach` | スレッド生成・待機・切り離しです。`join` の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。`cplat_thread_detach` は切り離しの失敗を通知しません。 |
+| `open` + `flock` (POSIX) / `CreateFile` + `LockFileEx` (Win32) | `cplat_interprocess_lock_open` / `cplat_interprocess_lock_lock` / `cplat_interprocess_lock_unlock` / `cplat_interprocess_lock_dispose` | ロック ファイル バックエンドで実装したプロセス横断ミューテックス。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。`lock` の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。プロセス間受け渡しには `_export_descriptor` / `_import_descriptor` を使用します。`cplat_interprocess_lock_dispose` は破棄の途中の失敗を通知しません。 |
+| プロセス横断読み書きロックを取得したい (POSIX/Win32 に単一の生 API なし) | `cplat_interprocess_rwlock_open` / `_lock_shared` / `_lock_exclusive` / `_unlock` / `_dispose` | ロック ファイル バックエンドで実装。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。ロック取得関数の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。`cplat_interprocess_rwlock_dispose` は破棄の途中の失敗を通知しません。 |
 | `pthread_once` (POSIX) / `InitOnceExecuteOnce` (Win32) | `cplat_call_once(flag, func)` | - |
-| `sleep`/`usleep`/`nanosleep` (POSIX) / `Sleep` (Win32) | `cplat_sleep_ms(ms)` | Linux はシグナル割り込み時に残り時間を再計算し継続待機します。 |
-| `sched_yield` (POSIX) / `SwitchToThread` (Win32) | `cplat_thread_yield()` | 実行可能な他のスレッドへ CPU を譲ります。他のスレッドがない場合は即時に戻ります。Windows の譲渡先は現在のプロセッサで実行可能なスレッドに限ります。完了待ちには条件変数または `cplat_sleep_ms` を使用してください。 |
+| `sleep`/`usleep`/`nanosleep` (POSIX) / `Sleep` (Win32) | `cplat_sleep(duration)` | `cplat_timespan` で待機時間を指定します。ゼロは OS 待機なしで成功し、無期限値も指定できます。Linux はシグナルで中断されても同じ単調期限まで待機を続けます。 |
+| `sched_yield` (POSIX) / `SwitchToThread` (Win32) | `cplat_thread_yield()` | 実行可能な他のスレッドへ CPU を譲ります。他のスレッドがない場合は即時に戻ります。Windows の譲渡先は現在のプロセッサで実行可能なスレッドに限ります。完了待ちには条件変数または `cplat_sleep()` を使用してください。 |
 | `_Atomic` / `<stdatomic.h>` (C11、GCC) ・`<intrin.h>` の Interlocked 系 (MSVC) | `cplat_atomic_load_<型>` / `_store_<型>` / `_exchange_<型>` / `_compare_exchange_<型>` / `_fetch_add_<型>` / `_fetch_sub_<型>` / `cplat_atomic_thread_fence` (対象ヘッダー: `cplat/sync/atomic.h`) | ロックを取らない共有状態の読み書き (統計カウンター、フラグ、世代番号など) に使用。型は `u8`/`i32`/`u32`/`i64`/`u64`/`ptr` (`u8` と `ptr` に `_fetch_add`/`_fetch_sub` はなし)。初期化は `CPLAT_ATOMIC_INIT()` または `{0}`。MSVC の C17 モードは `_Atomic`/`<stdatomic.h>` を持たないため代替します。`volatile` は同期を保証しないため、同期には使わず本 API を使用してください。 |
 
 ### コマンド ライン引数の解析
@@ -1002,7 +1011,7 @@ Table: サービス基盤における用途別 cplat API
 | OS からサービスを停止・解除する (自動昇格なし) | `cplat_service_uninstall(def)` |
 | OS サービス マネージャー管理下で常駐実行する | `cplat_service_run(def, exit_code_out)` |
 | フォアグラウンドのコンソール モードで実行する | `cplat_service_run_console(def, exit_code_out)` |
-| 停止要求が届くかタイムアウトまで待機する (`CPLAT_OK` / `CPLAT_ERR_TIMEOUT`) | `cplat_service_wait_for_stop(timeout_ms)` |
+| 停止要求が届くか指定時間まで待機する (`CPLAT_OK` / `CPLAT_ERR_TIMEOUT`) | `cplat_service_wait_for_stop(timeout)` |
 | 停止要求済みかを即時判定する (`1` / `0`) | `cplat_service_stop_requested()` |
 | 停止を要求し待機中スレッドへ通知する (べき等) | `cplat_service_request_stop()` |
 | サービスの状態テキストを通知する (Linux は `sd_notify("STATUS=...")`) | `cplat_service_set_status_text(text)` |
@@ -1036,7 +1045,10 @@ Table: 文字符号定数の一覧
 シグネチャを確認する場合は、関数名に対応する [`prod/include/`](../prod/include/) 配下のヘッダーを参照してください。
 
 - 引数解析: `cplat_argparser_register_option_int`、`cplat_argparser_register_option_string`、`cplat_argparser_register_option_int_array`、`cplat_argparser_register_option_string_array`、`cplat_argparser_register_positional_int`、`cplat_argparser_register_positional_int_array`、`cplat_argparser_register_positional_string_array`、`cplat_argparser_get_program_name`、`cplat_argparser_get_error_target`、`cplat_argparser_get_error_index`、`cplat_argparser_get_error_message`、`cplat_argparser_set_validation_error`、`cplat_argparser_print_error_messages`、`cplat_argparser_get_register_error_count`、`cplat_argparser_get_register_error_target`、`cplat_argparser_get_register_error_message`、`cplat_argparser_print_register_error_messages`
-- 時刻: `cplat_clock_format_realtime_iso8601_local`、`cplat_clock_format_realtime_iso8601_utc`、`cplat_clock_get_realtime_utc`、`cplat_clock_get_realtime_deadline_ms`、`cplat_timespec_normalize`、`cplat_timespec_add`、`cplat_timespec_sub`、`cplat_timespec_cmp`、`cplat_timespec_add_ms`、`cplat_timespec_diff_ms`、`cplat_timespec_to_native`、`cplat_timespec_from_native`
+- 時間幅: `cplat_timespan_zero`、`cplat_timespan_infinity`、`cplat_timespan_is_zero`、`cplat_timespan_is_infinity`、`cplat_timespan_from_parts`、`cplat_timespan_normalize`、`cplat_timespan_from_nanoseconds`、`cplat_timespan_to_nanoseconds`、`cplat_timespan_from_microseconds`、`cplat_timespan_to_microseconds`、`cplat_timespan_from_milliseconds`、`cplat_timespan_to_milliseconds`、`cplat_timespan_from_seconds`、`cplat_timespan_to_seconds`、`cplat_timespan_add`、`cplat_timespan_subtract`、`cplat_timespan_negate`、`cplat_timespan_compare`、`cplat_timespan_equals`
+- 単調時刻: `cplat_monotonic_time_from_parts`、`cplat_monotonic_time_normalize`、`cplat_monotonic_time_now`、`cplat_monotonic_time_add_timespan`、`cplat_monotonic_time_subtract_timespan`、`cplat_monotonic_time_difference`、`cplat_monotonic_time_compare`、`cplat_monotonic_time_equals`
+- UTC 時刻: `cplat_utc_time_from_parts`、`cplat_utc_time_normalize`、`cplat_utc_time_now`、`cplat_utc_time_add_timespan`、`cplat_utc_time_subtract_timespan`、`cplat_utc_time_difference`、`cplat_utc_time_compare`、`cplat_utc_time_equals`、`cplat_utc_time_format_rfc3339`
+- ローカル日時と暦: `cplat_local_time_from_civil`、`cplat_local_time_from_civil_with_ambiguous`、`cplat_local_time_from_utc`、`cplat_local_time_now`、`cplat_local_time_get_year`、`cplat_local_time_get_month`、`cplat_local_time_get_day`、`cplat_local_time_get_hour`、`cplat_local_time_get_minute`、`cplat_local_time_get_second`、`cplat_local_time_get_nanosecond`、`cplat_local_time_get_offset_seconds`、`cplat_local_time_get_is_dst`、`cplat_local_time_get_ambiguous`、`cplat_local_time_get_weekday`、`cplat_local_time_get_day_of_year`、`cplat_local_time_get_utc`、`cplat_local_time_get_civil`、`cplat_local_time_complete`、`cplat_local_time_set_ambiguous`、`cplat_local_time_add_timespan`、`cplat_local_time_subtract_timespan`、`cplat_local_time_add_days`、`cplat_local_time_add_months`、`cplat_local_time_add_years`、`cplat_local_time_difference`、`cplat_local_time_compare`、`cplat_local_time_equals`、`cplat_local_time_format_rfc3339`、`cplat_calendar_days_in_month`、`cplat_calendar_is_leap_year`
 - ファイル: `cplat_file_init`、`cplat_file_open`、`cplat_file_write`、`cplat_file_read`、`cplat_file_get_size`、`cplat_file_set_size`、`cplat_file_get_id`、`cplat_file_get_path_id`、`cplat_file_get_modified_timestamp`、`cplat_file_set_modified_timestamp`、`cplat_file_get_path_modified_timestamp`、`cplat_file_set_path_modified_timestamp`、`cplat_file_flush`、`cplat_file_close`
 - パス: `cplat_path_normalize_sep`、`cplat_path_get_full`、`cplat_path_equal`、`cplat_path_is_same_file`、`cplat_path_get_temp_dir`、`cplat_path_concat`、`cplat_path_concat_n`、`cplat_vpath_concat_n`、`cplat_path_basename`、`cplat_path_dirname`、`cplat_path_extension`、`cplat_path_strip_extension`、`cplat_path_join`、`cplat_path_join_n`、`cplat_vpath_join_n`
 - 文字列: `cplat_strcasecmp`、`cplat_strncasecmp`
@@ -1050,7 +1062,7 @@ Table: 文字符号定数の一覧
 - 表示言語: `cplat_ui_language_get_tag`
 - モジュール: `cplat_module_get_basename`
 - サービス: `cplat_service_prepare_run`、`cplat_service_install`、`cplat_service_uninstall`、`cplat_service_run`、`cplat_service_run_console`、`cplat_service_wait_for_stop`、`cplat_service_stop_requested`、`cplat_service_request_stop`、`cplat_service_set_status_text`
-- プロセス間ロック: `cplat_interprocess_lock_export_descriptor`、`cplat_interprocess_lock_import_descriptor`、`cplat_interprocess_rwlock_export_descriptor`、`cplat_interprocess_rwlock_import_descriptor`、`cplat_interprocess_rwlock_lock_shared`、`cplat_interprocess_rwlock_timed_lock_shared`、`cplat_interprocess_rwlock_try_lock_shared`、`cplat_interprocess_rwlock_lock_exclusive`、`cplat_interprocess_rwlock_timed_lock_exclusive`、`cplat_interprocess_rwlock_try_lock_exclusive`、`cplat_interprocess_rwlock_unlock`、`cplat_interprocess_rwlock_dispose`
+- プロセス間ロック: `cplat_interprocess_lock_export_descriptor`、`cplat_interprocess_lock_import_descriptor`、`cplat_interprocess_rwlock_export_descriptor`、`cplat_interprocess_rwlock_import_descriptor`、`cplat_interprocess_rwlock_lock_shared`、`cplat_interprocess_rwlock_lock_exclusive`、`cplat_interprocess_rwlock_unlock`、`cplat_interprocess_rwlock_dispose`
 - トレース: `cplat_tracer_get_name`、`cplat_tracer_get_identifier`、`cplat_tracer_set_file_name`、`cplat_tracer_get_file_name`、`cplat_tracer_get_file_identifier`、`cplat_tracer_get_os_level`、`cplat_tracer_set_os_level`、`cplat_tracer_get_etw_level`、`cplat_tracer_set_etw_level`、`cplat_tracer_get_file_level`、`cplat_tracer_set_file_level`、`cplat_tracer_get_stderr_level`
 - Windows 文字列変換: `cplat_utf8_to_wpath`、`cplat_utf8_to_wstr`、`cplat_wpath_to_utf8`、`cplat_wstr_to_utf8`、`cplat_utf8_to_wstr_alloc`、`cplat_wstr_to_utf8_alloc`
 - Windows エラー: `cplat_error_capture_windows_error`、`cplat_error_capture_current_windows_error`、`cplat_error_get_windows_error`
@@ -1072,10 +1084,10 @@ grep -rnE '\b(fopen|freopen|fclose|fflush|fread|fwrite|remove|rename|fprintf|vfp
 cplat 自身のラッパー実装 (`prod/libsrc/cplat/crt/`) は、元関数へ委譲するため検出されます。  
 [coding-guideline.md の「ラッパーがある関数の使用」](coding-guideline.md#ラッパーがある関数の使用) の例外に当たるため、対象外として扱います。
 
-## 時刻取得とソース位置付き出力の更新
+## 現在時刻の取得とソース位置付き出力
 
-`cplat_clock_get_monotonic_ms(uint64_t *milliseconds_out)`、`cplat_clock_get_monotonic(cplat_timespec *timestamp_out)`、`cplat_clock_get_realtime(cplat_timespec *timestamp_out)`、`cplat_clock_get_realtime_utc(struct tm *utc_tm_out, int32_t *nanoseconds_out)` は、成否を `int` の共通結果コードで返します。  
-出力先は必須で、失敗時はすべての出力を変更しません。  
+`cplat_monotonic_time_now()`、`cplat_utc_time_now()`、`cplat_local_time_now()` は、成否を `int` の共通結果コードで返します。  
+出力先は必須で、失敗時は出力先を変更しません。  
 利用側は取得成功を確認してから値を使います。
 
 `cplat_ipv4_addr_loopback()` は、127.0.0.1 のネットワーク バイト オーダー値を返します。  

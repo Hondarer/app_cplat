@@ -53,7 +53,7 @@
  *  実時刻は時計の巻き戻しで逆行しうるため、変更の前後関係を判定する用途には
  *  世代カウンターを使ってください。実時刻は表示と外部システムとの相関に使います。\n
  *  @ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD のときは、各レコードも
- *  実時刻 (`cplat_timespec`) の変更時刻と世代カウンターを持ち、status が
+ *  実時刻 (`cplat_utc_time`) の変更時刻と世代カウンターを持ち、status が
  *  0 以外のときだけ有効です。
  *
  *  テーブルは、識別子・ヘッダー・バケット配列・エントリ配列からなる「管理領域」と、
@@ -110,7 +110,7 @@
 #include <stdint.h>
 
 #include <cplat/base/result.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/cplat_export.h>
 
 /**
@@ -471,7 +471,7 @@ extern "C"
      *  - @ref CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE : @p value で上書きして復活させます。\n
      *  - @ref CPLAT_HASHTABLE_ADD_DELETED_REVIVE : @p value を無視し、削除前の値のまま
      *    復活させます。\n
-     *  いずれの場合も成功時は、テーブルの変更時刻を @ref cplat_clock_get_realtime で刻み、
+     *  いずれの場合も成功時は、テーブルの変更時刻を @ref cplat_utc_time_now で刻み、
      *  テーブルの世代カウンターを 1 増やします。\n
      *  @ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD のときは、レコードにも変更時刻を刻み、
      *  増やしたあとのテーブルの世代カウンターをレコードの世代カウンターにします。\n
@@ -605,7 +605,7 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key,
                                                              int status, const void *value,
-                                                             const cplat_timespec *timestamp, uint64_t generation);
+                                                             const cplat_utc_time *timestamp, uint64_t generation);
 
     /**
      *  @brief          有効長を指定し、レコード番号を指定してキーと値と変更時刻を直接書き込みます。
@@ -634,7 +634,7 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t record,
                                                                              const void *key, size_t key_length,
                                                                              int status, const void *value,
-                                                                             const cplat_timespec *timestamp,
+                                                                             const cplat_utc_time *timestamp,
                                                                              uint64_t generation);
 
     /**
@@ -646,7 +646,7 @@ extern "C"
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 、
      *                  @ref CPLAT_ERR_STORAGE_FULL 。
      *
-     *  成功時は、テーブルの変更時刻を @ref cplat_clock_get_realtime で刻み、テーブルの
+     *  成功時は、テーブルの変更時刻を @ref cplat_utc_time_now で刻み、テーブルの
      *  世代カウンターを 1 増やします。\n
      *  @ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD のときは、レコードにも変更時刻を刻み、
      *  増やしたあとのテーブルの世代カウンターをレコードの世代カウンターにします。
@@ -690,7 +690,7 @@ extern "C"
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 、
      *                  @ref CPLAT_ERR_STORAGE_FULL 。
      *
-     *  成功時は、テーブルの変更時刻を @ref cplat_clock_get_realtime で刻み、テーブルの
+     *  成功時は、テーブルの変更時刻を @ref cplat_utc_time_now で刻み、テーブルの
      *  世代カウンターを 1 増やします。\n
      *  @ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD のときは、レコードにも変更時刻を刻み、
      *  増やしたあとのテーブルの世代カウンターをレコードの世代カウンターにします。
@@ -852,7 +852,7 @@ extern "C"
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_timestamp_ref(const cplat_hashtable *ht, const void *key,
-                                                                  const cplat_timespec **timestamp_out);
+                                                                  const cplat_utc_time **timestamp_out);
 
     /**
      *  @brief          有効長を指定し、キーで変更時刻への参照を取得します。
@@ -876,7 +876,7 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_timestamp_ref_with_key_length(const cplat_hashtable *ht,
                                                                                   const void *key, size_t key_length,
-                                                                                  const cplat_timespec **timestamp_out);
+                                                                                  const cplat_utc_time **timestamp_out);
 
     /**
      *  @brief          キーで変更時刻を呼び出し側へ複製します。
@@ -893,7 +893,7 @@ extern "C"
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_timestamp_val(const cplat_hashtable *ht, const void *key,
-                                                                  cplat_timespec *timestamp_out);
+                                                                  cplat_utc_time *timestamp_out);
 
     /**
      *  @brief          有効長を指定し、キーで変更時刻を呼び出し側へ複製します。
@@ -917,7 +917,7 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_timestamp_val_with_key_length(const cplat_hashtable *ht,
                                                                                   const void *key, size_t key_length,
-                                                                                  cplat_timespec *timestamp_out);
+                                                                                  cplat_utc_time *timestamp_out);
 
     /**
      *  @brief          キーで世代カウンターを取得します。
@@ -1124,7 +1124,7 @@ extern "C"
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_get_timestamp_ref(const cplat_hashtable *ht, uint64_t record,
-                                                                 const cplat_timespec **timestamp_out);
+                                                                 const cplat_utc_time **timestamp_out);
 
     /**
      *  @brief          レコード番号から変更時刻を呼び出し側へ複製します。
@@ -1140,7 +1140,7 @@ extern "C"
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_get_timestamp_val(const cplat_hashtable *ht, uint64_t record,
-                                                                 cplat_timespec *timestamp_out);
+                                                                 cplat_utc_time *timestamp_out);
 
     /**
      *  @brief          レコード番号から世代カウンターを取得します。
@@ -1178,7 +1178,7 @@ extern "C"
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_get_table_timestamp_ref(const cplat_hashtable *ht,
-                                                                       const cplat_timespec **timestamp_out);
+                                                                       const cplat_utc_time **timestamp_out);
 
     /**
      *  @brief          テーブル横断の変更時刻を呼び出し側へ複製します。
@@ -1192,7 +1192,7 @@ extern "C"
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_get_table_timestamp_val(const cplat_hashtable *ht,
-                                                                       cplat_timespec *timestamp_out);
+                                                                       cplat_utc_time *timestamp_out);
 
     /**
      *  @brief          テーブル横断の世代カウンターを取得します。
@@ -1459,7 +1459,7 @@ extern "C"
      *
      *  設定と所有権は変えません。\n
      *  空にしたスロットは 0 埋めします。\n
-     *  テーブルの変更時刻を @ref cplat_clock_get_realtime で刻み、テーブルの世代カウンターを
+     *  テーブルの変更時刻を @ref cplat_utc_time_now で刻み、テーブルの世代カウンターを
      *  1 増やします。空にしたスロットの変更時刻と世代カウンターは 0 です。
      *
      *  @par            スレッド セーフ

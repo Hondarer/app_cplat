@@ -558,7 +558,7 @@ static int memory_lock_lock(void)
     }
     else
     {
-        cplat_local_lock_lock(s_memory_lock_lock);
+        result = cplat_local_lock_lock(s_memory_lock_lock, cplat_timespan_infinity());
     }
 
     return result;

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 
 #include <cplat/base/result.h>
 #include <cplat/sync/atomic.h>
@@ -93,7 +94,7 @@ TEST(atomicConcurrencyTest, concurrent_relaxed_fetch_add_u64_sums_without_loss_a
     }
     for (index = 0; index < kThreadCount; index++)
     {
-        cplat_thread_join(threads[index]); // [手順] - 終了を待つ各スレッドを指定して cplat_thread_join() を呼び出す。
+        cplat_thread_join(threads[index], cplat_test_timespan_infinity()); // [手順] - 終了を待つ各スレッドを指定して cplat_thread_join() を呼び出す。
     }
     const uint64_t total = cplat_atomic_load_u64(
         &counter,
@@ -131,7 +132,7 @@ TEST(atomicConcurrencyTest, compare_exchange_protected_spinlock_counts_correctly
     }
     for (index = 0; index < kThreadCount; index++)
     {
-        cplat_thread_join(threads[index]); // [手順] - 終了を待つ各スレッドを指定して cplat_thread_join() を呼び出す。
+        cplat_thread_join(threads[index], cplat_test_timespan_infinity()); // [手順] - 終了を待つ各スレッドを指定して cplat_thread_join() を呼び出す。
     }
 
     // Assert

@@ -26,6 +26,7 @@
     #include <cplat/base/error_internal.h>
     #include <cplat/crt/stdio.h>
     #include <cplat/runtime/elevated_process.h>
+    #include <cplat/runtime/abort.h>
     #include <cplat/runtime/process.h>
     #include <cplat/service/service.h>
     #include <cplat/service/service_internal.h>
@@ -568,7 +569,10 @@ static void lock_service_status(void)
 {
     if (s_status_lock != NULL)
     {
-        cplat_local_lock_lock(s_status_lock);
+        if (cplat_local_lock_lock(s_status_lock, cplat_timespan_infinity()) != CPLAT_OK)
+        {
+            CPLAT_ABORT("サービス状態ロックを取得できません");
+        }
     }
 }
 

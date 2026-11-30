@@ -28,7 +28,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/error.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/cplat_export.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -273,7 +273,7 @@ extern "C"
      *  異なる @p file に対する呼び出しは同時に実行できます。\n
      *  同一 @p file に対するクローズ操作と並行して呼び出さないでください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_file_get_modified_timestamp(const cplat_file *file, cplat_timespec *timestamp_out,
+    CPLAT_EXPORT int CPLAT_API cplat_file_get_modified_timestamp(const cplat_file *file, cplat_utc_time *timestamp_out,
                                                                  cplat_error *detail_out);
 
     /**
@@ -306,7 +306,7 @@ extern "C"
      *  異なる @p file に対する呼び出しは同時に実行できます。\n
      *  同一 @p file への並行操作は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_file_set_modified_timestamp(cplat_file *file, const cplat_timespec *timestamp,
+    CPLAT_EXPORT int CPLAT_API cplat_file_set_modified_timestamp(cplat_file *file, const cplat_utc_time *timestamp,
                                                                  cplat_error *detail_out);
 
     /**
@@ -326,7 +326,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_file_get_path_modified_timestamp(const char *path, cplat_timespec *timestamp_out,
+    CPLAT_EXPORT int CPLAT_API cplat_file_get_path_modified_timestamp(const char *path, cplat_utc_time *timestamp_out,
                                                                       cplat_error *detail_out);
 
     /**
@@ -350,7 +350,7 @@ extern "C"
      *  異なるパスに対する呼び出しは同時に実行できます。\n
      *  同一パスに対する並行操作は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_file_set_path_modified_timestamp(const char *path, const cplat_timespec *timestamp,
+    CPLAT_EXPORT int CPLAT_API cplat_file_set_path_modified_timestamp(const char *path, const cplat_utc_time *timestamp,
                                                                       cplat_error *detail_out);
 
     /**

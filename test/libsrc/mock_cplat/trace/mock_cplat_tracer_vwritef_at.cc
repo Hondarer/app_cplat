@@ -2,7 +2,7 @@
 #include <mock_cplat.h>
 
 int delegate_real_cplat_tracer_vwritef_at(cplat_tracer *handle, cplat_trace_level level,
-                                          const cplat_timespec *timestamp, const char *format, va_list args)
+                                          const cplat_utc_time *timestamp, const char *format, va_list args)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_tracer_vwritef_at)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_tracer_vwritef_at"));
@@ -11,7 +11,7 @@ int delegate_real_cplat_tracer_vwritef_at(cplat_tracer *handle, cplat_trace_leve
 }
 
 MOCK_WEAK_IMPL(int, cplat_tracer_vwritef_at, cplat_tracer *handle, cplat_trace_level level,
-               const cplat_timespec *timestamp, const char *format, va_list args)
+               const cplat_utc_time *timestamp, const char *format, va_list args)
 {
     int mock_ret;
 

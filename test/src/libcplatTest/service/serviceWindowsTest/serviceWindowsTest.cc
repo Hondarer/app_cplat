@@ -1,5 +1,6 @@
 #define _HAS_STD_BYTE 0
 #include <cplat/base/platform.h>
+#include "../../../cplat_test_timespan.h"
 
 #if defined(PLATFORM_WINDOWS)
 
@@ -105,7 +106,7 @@ void arrange_service_dispatch(NiceMock<Mock_cplat> &mock_cplat, NiceMock<Mock_wi
     g_status_records.clear();
     g_ctrl_handler = nullptr;
     ON_CALL(mock_cplat, cplat_local_lock_create(_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_create));
-    ON_CALL(mock_cplat, cplat_local_lock_lock(_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_lock));
+    ON_CALL(mock_cplat, cplat_local_lock_lock(_,_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_lock));
     ON_CALL(mock_cplat, cplat_local_lock_unlock(_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_unlock));
     ON_CALL(mock_cplat, cplat_local_lock_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_dispose));
     ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
@@ -454,12 +455,17 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
     // Pre-Assert
     {
         InSequence sequence;
-        EXPECT_CALL(mock_cplat, cplat_local_lock_lock(status_lock))
+        EXPECT_CALL(mock_cplat, cplat_local_lock_lock(status_lock,_))
             .WillOnce(Invoke(
-                [](cplat_local_lock *lock)
+                [](cplat_local_lock *lock, const cplat_timespan timeout)
                 {
-                    delegate_real_cplat_local_lock_lock(lock);
+                    int result = delegate_real_cplat_local_lock_lock(lock, timeout);
+                    if (result != CPLAT_OK)
+                    {
+                        return result;
+                    }
                     g_status_lock_held = true;
+                    return result;
                 })); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 1 回呼び出されること。
                      // [Pre-Assert手順] - cplat_local_lock_lock() から製品 (prod) の処理へ委譲しロック保持を記録する。
         EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _))

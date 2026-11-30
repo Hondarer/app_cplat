@@ -11,7 +11,7 @@
 namespace
 {
 
-cplat_timespec k_insert_timestamp = {1, 0};
+cplat_utc_time k_insert_timestamp = {1, 0};
 
 void fill_config(cplat_hashtable_config *config, size_t capacity, size_t key_size, size_t value_size,
                  unsigned char lifetime, cplat_hashtable_key_type key_type)
@@ -388,8 +388,8 @@ TEST_F(hashtableMoreTest, add_reuses_deleted_record_with_highest_status_when_no_
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 7);
-    cplat_timespec ts_old = {100, 0};
-    cplat_timespec ts_new = {200, 0};
+    cplat_utc_time ts_old = {100, 0};
+    cplat_utc_time ts_new = {200, 0};
     uint64_t rec_fresh = 0;
     size_t in_use = 99;
     size_t deleted = 99;
@@ -447,8 +447,8 @@ TEST_F(hashtableMoreTest, add_reuses_oldest_generation_when_status_ties_with_rec
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 8);
-    cplat_timespec ts_a = {200, 0}; // [状態] - a の方が新しい変更時刻とする。
-    cplat_timespec ts_b = {100, 0}; // [状態] - b の方が古い変更時刻とする。
+    cplat_utc_time ts_a = {200, 0}; // [状態] - a の方が新しい変更時刻とする。
+    cplat_utc_time ts_b = {100, 0}; // [状態] - b の方が古い変更時刻とする。
     uint64_t rec_c = 0;
     int status_b = -1;
 
@@ -588,7 +588,7 @@ TEST_F(hashtableMoreTest, add_reuses_deleted_record_that_is_not_at_chain_head)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 11);
-    cplat_timespec ts_deleted = {100, 0};
+    cplat_utc_time ts_deleted = {100, 0};
     const char *base_key = "a";
     const char *peer_key = nullptr;
     uint64_t rec_c = 0;

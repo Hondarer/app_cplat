@@ -1,7 +1,7 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_file_set_modified_timestamp(cplat_file *file, const cplat_timespec *timestamp,
+int delegate_real_cplat_file_set_modified_timestamp(cplat_file *file, const cplat_utc_time *timestamp,
                                                     cplat_error *detail_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_file_set_modified_timestamp)>(
@@ -10,7 +10,7 @@ int delegate_real_cplat_file_set_modified_timestamp(cplat_file *file, const cpla
     return real_fn(file, timestamp, detail_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_file_set_modified_timestamp, cplat_file *file, const cplat_timespec *timestamp,
+MOCK_WEAK_IMPL(int, cplat_file_set_modified_timestamp, cplat_file *file, const cplat_utc_time *timestamp,
                cplat_error *detail_out)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;

@@ -11,6 +11,7 @@
  *******************************************************************************
  */
 
+#include <cplat/sync/sync_internal.h>
 #include <cplat/argparser/argparser.h>
 
 #include <cplat/base/platform.h>
@@ -2576,7 +2577,7 @@ static void argparser_default_dispose_on_shutdown(const cplat_shutdown_event *ev
         return;
     }
 
-    cplat_local_lock_lock(lock);
+    cplat_internal_local_lock_lock_or_abort(lock);
 
     cplat_argparser *parser = s_default_parser;
     s_default_parser = NULL;
@@ -2621,7 +2622,7 @@ static cplat_argparser *argparser_default_acquire(const int argc, char *const *a
 
     cplat_argparser *failed_parser = NULL;
 
-    cplat_local_lock_lock(lock);
+    cplat_internal_local_lock_lock_or_abort(lock);
 
     if (s_default_parser == NULL)
     {

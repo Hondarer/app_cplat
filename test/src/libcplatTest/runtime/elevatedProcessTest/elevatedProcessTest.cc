@@ -7,6 +7,7 @@
 #endif /* PLATFORM_WINDOWS */
 
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <mock_unistd.h>
 #include <cplat/base/result.h>
@@ -936,12 +937,12 @@ TEST(elevatedProcessTest, run_piped_delivers_output_through_named_pipes)
             });
     // [Pre-Assert確認_正常系] - ShellExecuteExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - ShellExecuteExW() のモック内で実パイプへ書き込み、テスト自身のプロセス ハンドルを返す。
-    EXPECT_CALL(mock_cplat, cplat_process_timed_wait(_, _))
+    EXPECT_CALL(mock_cplat, cplat_process_wait(_, _))
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillOnce(Return(CPLAT_OK));
-    // [Pre-Assert確認_正常系] - cplat_process_timed_wait() が 3 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_timed_wait() から CPLAT_ERR_TIMEOUT を 2 回の後 CPLAT_OK を返す。
+    // [Pre-Assert確認_正常系] - cplat_process_wait() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_wait() から CPLAT_ERR_TIMEOUT を 2 回の後 CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_get_exit_code() から終了コード 0 を設定して CPLAT_OK を返す。
@@ -1028,8 +1029,8 @@ TEST(elevatedProcessTest, run_piped_fails_without_waiting_when_elevation_is_canc
     EXPECT_CALL(mock_shellapi, ShellExecuteExW(_, _, _, _))
         .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - ShellExecuteExW() が 1 回呼び出されること。
                                   // [Pre-Assert手順] - ShellExecuteExW() から FALSE を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_timed_wait(_, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_process_timed_wait() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_process_wait(_, _))
+        .Times(0); // [Pre-Assert確認_異常系] - cplat_process_wait() が呼び出されないこと。
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
@@ -1067,9 +1068,9 @@ TEST(elevatedProcessTest, run_piped_reports_child_that_exits_without_connecting)
             });
     // [Pre-Assert確認_異常系] - ShellExecuteExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - パイプを開かずにテスト自身のプロセス ハンドルを返す。
-    EXPECT_CALL(mock_cplat, cplat_process_timed_wait(_, _))
-        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_process_timed_wait() が 1 回呼び出されること。
-                                     // [Pre-Assert手順] - cplat_process_timed_wait() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_wait(_, _))
+        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_process_wait() が 1 回呼び出されること。
+                                     // [Pre-Assert手順] - cplat_process_wait() から CPLAT_OK を返す。
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
@@ -1151,7 +1152,7 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
             });
     // [Pre-Assert確認_正常系] - ShellExecuteExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - 別スレッドで 200 KiB を実パイプへ書き込んで閉じるように設定する。
-    EXPECT_CALL(mock_cplat, cplat_process_timed_wait(_, _))
+    EXPECT_CALL(mock_cplat, cplat_process_wait(_, _))
         .WillRepeatedly(
             [&writer_done, test_start](cplat_process *, int) -> int
             {
@@ -1168,7 +1169,7 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
                 return CPLAT_ERR_TIMEOUT;
             });
-    // [Pre-Assert確認_正常系] - cplat_process_timed_wait() が 1 回以上呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_process_wait() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 別スレッドの書き込み完了まで CPLAT_ERR_TIMEOUT、完了後は CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
@@ -1303,9 +1304,9 @@ TEST(elevatedProcessTest, run_piped_grants_write_access_to_administrators)
             });
     // [Pre-Assert確認_正常系] - ShellExecuteExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - パイプを開いて GetSecurityInfo() で DACL を検証する。
-    EXPECT_CALL(mock_cplat, cplat_process_timed_wait(_, _))
-        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_process_timed_wait() が 1 回呼び出されること。
-                                     // [Pre-Assert手順] - cplat_process_timed_wait() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_wait(_, _))
+        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_process_wait() が 1 回呼び出されること。
+                                     // [Pre-Assert手順] - cplat_process_wait() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_get_exit_code() から終了コード 0 を設定して CPLAT_OK を返す。
@@ -1368,9 +1369,9 @@ TEST(elevatedProcessTest, run_piped_rejects_client_other_than_launched_process)
         .WillOnce(DoAll(SetArgPointee<4>(unexpected_pid), Return(TRUE)));
     // [Pre-Assert確認_異常系] - GetNamedPipeClientProcessId() が 1 回呼び出されること。
     // [Pre-Assert手順] - 起動したプロセスと異なる PID を設定して TRUE を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_timed_wait(_, _))
-        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_process_timed_wait() が 1 回呼び出されること。
-                                     // [Pre-Assert手順] - cplat_process_timed_wait() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_wait(_, _))
+        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_process_wait() が 1 回呼び出されること。
+                                     // [Pre-Assert手順] - cplat_process_wait() から CPLAT_OK を返す。
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(

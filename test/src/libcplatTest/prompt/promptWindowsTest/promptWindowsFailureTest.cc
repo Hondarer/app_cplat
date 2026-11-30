@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include "prompt_platform.h"
 #if defined(PLATFORM_WINDOWS)
@@ -120,7 +121,7 @@ TEST(promptWindowsFailureTest, stop_input_and_init_report_sync_io_and_resource_f
         EXPECT_EQ(1, test_prompt_windows_end_sync_input(&ctx));
     }
 
-    // ERROR_NOT_FOUND / TRUE 後の cplat_condvar_timed_wait 失敗時は待機ループを止め、中止状態を保って UNKNOWN を返す
+    // ERROR_NOT_FOUND / TRUE 後の cplat_condvar_wait 失敗時は待機ループを止め、中止状態を保って UNKNOWN を返す
     {
         NiceMock<Mock_windows> mock_windows;
         NiceMock<Mock_cplat> mock_cplat;
@@ -130,7 +131,9 @@ TEST(promptWindowsFailureTest, stop_input_and_init_report_sync_io_and_resource_f
         EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
             .WillOnce(DoAll(SetArgPointee<6>(dup_handle), Return(TRUE)));
         EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
-        EXPECT_CALL(mock_cplat, cplat_condvar_timed_wait(_, _, PROMPT_PLATFORM_SHORT_WAIT_MS))
+        EXPECT_CALL(mock_cplat,
+                    cplat_condvar_wait(_, _, testing::Truly([=](const cplat_timespan timeout)
+                                                             { return cplat_test_timespan_equals_milliseconds(timeout, PROMPT_PLATFORM_SHORT_WAIT_MS); })))
             .WillOnce(Return(CPLAT_ERR_UNKNOWN))
             .WillOnce(Return(CPLAT_ERR_UNKNOWN));
 

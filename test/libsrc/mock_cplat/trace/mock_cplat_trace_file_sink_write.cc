@@ -1,7 +1,7 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, int level, const cplat_timespec *timestamp,
+int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, int level, const cplat_utc_time *timestamp,
                                               const char *message)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_trace_file_sink_write)>(
@@ -11,7 +11,7 @@ int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, int
 }
 
 MOCK_WEAK_IMPL(int, cplat_trace_file_sink_write, cplat_trace_file_sink *handle, int level,
-               const cplat_timespec *timestamp, const char *message)
+               const cplat_utc_time *timestamp, const char *message)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 

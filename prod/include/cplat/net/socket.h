@@ -36,7 +36,7 @@
 
 #include <cplat/base/error.h>
 #include <cplat/base/result.h>
-#include <cplat/base/wait.h>
+#include <cplat/clock/timespan.h>
 #include <cplat/cplat_export.h>
 #include <cplat/net/endpoint.h>
 #include <limits.h>
@@ -49,7 +49,7 @@
 /** @ref cplat_socket_set_multicast_ttl へ指定できる TTL の最大値。 */
 #define CPLAT_SOCKET_MULTICAST_TTL_MAX 255U
 
-/** @ref cplat_socket_wait_readable_multi および @ref cplat_socket_timed_wait_readable_multi へ一度に指定できるソケットの最大数。 */
+/** @ref cplat_socket_wait_readable_multi へ一度に指定できるソケットの最大数。 */
 #define CPLAT_SOCKET_WAIT_MAX 16U
 
 /** @ref cplat_socket_watch_wait_readable_multi へ一度に指定できる登録の最大数。 */
@@ -215,7 +215,7 @@ extern "C"
      *  @ref CPLAT_ERR_IN_PROGRESS になります。@p detail_out にはプラットフォームの
      *  詳細エラーを保持しますが、要因は Linux の `EINPROGRESS` と Windows の
      *  `WSAEWOULDBLOCK`、`WSAEINPROGRESS`、`WSAEALREADY` で異なる場合があります。\n
-     *  この場合は @ref cplat_socket_wait_writable または @ref cplat_socket_timed_wait_writable で完了を待ち、
+     *  この場合は @ref cplat_socket_wait_writable で完了を待ち、
      *  @ref cplat_socket_get_pending_error で結果を確認します。
      *  @ref cplat_socket_watch_attach 中のソケットには使用せず、@ref cplat_socket_watch_connect を使用します。
      *
@@ -558,134 +558,63 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_socket_recv_all(cplat_socket sock, void *buf, size_t len, cplat_error *detail_out);
 
     /**
-     *  @brief          ソケットが受信可能になるまで無期限に待機します。
+     *  @brief          ソケットが受信可能になるまで指定時間内で待機します。
      *  @param[in]      sock       対象のソケット。
+     *  @param[in]      timeout    0 以上の有限時間幅、または無期限。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
-     *  @return         受信可能になった場合は @ref CPLAT_OK 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         受信可能になった場合は @ref CPLAT_OK 、期限切れは @ref CPLAT_ERR_TIMEOUT 、
+     *                  不正な時間幅または引数は @ref CPLAT_ERR_INVALID_ARGUMENT 、OS の失敗は対応する結果コードを返します。
      *
-     *  待機がシグナルで中断された場合は、待機を継続します。
-     *  @ref cplat_socket_watch_attach 中のソケットでは使用しないでください。
-     *  解除できる待機には @ref cplat_socket_watch_wait_readable_multi を使用します。
+     *  ゼロは即時確認です。シグナルで中断された場合は、同じ単調期限から残り時間を求めて待機を続けます。
+     *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、解除できる待機には
+     *  @ref cplat_socket_watch_wait_readable_multi を使用します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_wait_readable(cplat_socket sock, cplat_error *detail_out);
+    CPLAT_EXPORT int CPLAT_API cplat_socket_wait_readable(cplat_socket sock, cplat_timespan timeout,
+                                                          cplat_error *detail_out);
 
     /**
-     *  @brief          ソケットが受信可能になるまで指定期限内で待機します。
+     *  @brief          ソケットが送信可能になるまで指定時間内で待機します。
      *  @param[in]      sock       対象のソケット。
-     *  @param[in]      timeout_ms タイムアウト時間 [ms]。
-     *                             @ref CPLAT_WAIT_FOREVER または @ref CPLAT_NO_WAIT も指定できます。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @param[in]      timeout    0 以上の有限時間幅、または無期限。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
-     *  @return         受信可能になった場合は @ref CPLAT_OK 、タイムアウトした場合は @ref CPLAT_ERR_TIMEOUT
-     *                  (@p detail_out には Linux では @c ETIMEDOUT 、Windows では @c WSAETIMEDOUT を格納)、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         送信可能になった場合は @ref CPLAT_OK 、期限切れは @ref CPLAT_ERR_TIMEOUT 、
+     *                  不正な時間幅または引数は @ref CPLAT_ERR_INVALID_ARGUMENT 、OS の失敗は対応する結果コードを返します。
      *
-     *  待機がシグナルで中断された場合は、残り時間を再計算して待機を継続します。\n
-     *  @p timeout_ms より早く復帰しないため、シグナルの配信によってタイムアウトの
-     *  判定が変化することはありません。
-     *  @ref cplat_socket_watch_attach 中のソケットでは使用しないでください。
-     *  解除できる待機には @ref cplat_socket_watch_wait_readable_multi を使用します。
+     *  ゼロは即時確認です。シグナルで中断された場合は、同じ単調期限から残り時間を求めて待機を続けます。
+     *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、解除できる待機には
+     *  @ref cplat_socket_watch_wait_writable を使用します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_timed_wait_readable(cplat_socket sock, int timeout_ms,
-                                                                cplat_error *detail_out);
+    CPLAT_EXPORT int CPLAT_API cplat_socket_wait_writable(cplat_socket sock, cplat_timespan timeout,
+                                                          cplat_error *detail_out);
 
     /**
-     *  @brief          ソケットが送信可能になるまで無期限に待機します。
-     *  @param[in]      sock       対象のソケット。
-     *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
-     *  @return         送信可能になった場合は @ref CPLAT_OK 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  待機がシグナルで中断された場合は、待機を継続します。
-     *  @ref cplat_socket_watch_attach 中のソケットでは使用しないでください。
-     *  解除できる待機には @ref cplat_socket_watch_wait_writable を使用します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_wait_writable(cplat_socket sock, cplat_error *detail_out);
-
-    /**
-     *  @brief          ソケットが送信可能になるまで指定期限内で待機します。
-     *  @param[in]      sock       対象のソケット。
-     *  @param[in]      timeout_ms タイムアウト時間 [ms]。
-     *                             @ref CPLAT_WAIT_FOREVER または @ref CPLAT_NO_WAIT も指定できます。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
-     *  @return         送信可能になった場合は @ref CPLAT_OK 、タイムアウトした場合は @ref CPLAT_ERR_TIMEOUT
-     *                  (@p detail_out には Linux では @c ETIMEDOUT 、Windows では @c WSAETIMEDOUT を格納)、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  待機がシグナルで中断された場合は、残り時間を再計算して待機を継続します。\n
-     *  @p timeout_ms より早く復帰しないため、シグナルの配信によってタイムアウトの
-     *  判定が変化することはありません。
-     *  @ref cplat_socket_watch_attach 中のソケットでは使用しないでください。
-     *  解除できる待機には @ref cplat_socket_watch_wait_writable を使用します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_timed_wait_writable(cplat_socket sock, int timeout_ms,
-                                                                cplat_error *detail_out);
-
-    /**
-     *  @brief          複数のソケットのいずれかが受信可能になるまで無期限に待機します。
-     *  @param[in]      socks      対象のソケットの配列。@ref CPLAT_INVALID_SOCKET を含めても構いませんが、
-     *                             有効なソケットが 1 つもない場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @brief          複数のソケットのいずれかが受信可能になるまで指定時間内で待機します。
+     *  @param[in]      socks      対象のソケットの配列。@ref CPLAT_INVALID_SOCKET を含めても構いません。
      *  @param[in]      count      @p socks の要素数。1 以上 @ref CPLAT_SOCKET_WAIT_MAX 以下を指定します。
-     *  @param[out]     ready_out  各ソケットが受信可能かどうかを格納する配列。
-     *                             @p count 以上の要素数が必要です。
+     *  @param[in]      timeout    0 以上の有限時間幅、または無期限。
+     *  @param[out]     ready_out  各ソケットが受信可能かどうかを格納する配列。@p count 以上の要素数が必要です。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  または OS の失敗に対応する結果コードを返します。
      *
-     *  待機がシグナルで中断された場合は、待機を継続します。
+     *  ゼロは即時確認です。有効なソケットが 1 つもなく無期限の場合は不正な引数です。
+     *  有効なソケットがなく有限時間を指定した場合は、その期限まで待機して @ref CPLAT_ERR_TIMEOUT を返します。
+     *  期限内に受信可能なソケットがない場合は @p ready_out をすべて 0 にします。
+     *  シグナルで中断された場合は、同じ単調期限から残り時間を求めて待機を続けます。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用しないでください。
-     *  解除できる待機には @ref cplat_socket_watch_wait_readable_multi を使用します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_socket_wait_readable_multi(const cplat_socket *socks, size_t count,
-                                                                unsigned char *ready_out, cplat_error *detail_out);
-
-    /**
-     *  @brief          複数のソケットのいずれかが受信可能になるまで指定期限内で待機します。
-     *  @param[in]      socks      対象のソケットの配列。@ref CPLAT_INVALID_SOCKET を含めても構いません。
-     *  @param[in]      count      @p socks の要素数。1 以上 @ref CPLAT_SOCKET_WAIT_MAX 以下を指定します。
-     *  @param[in]      timeout_ms タイムアウト時間 [ms]。
-     *                             @ref CPLAT_WAIT_FOREVER または @ref CPLAT_NO_WAIT も指定できます。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @param[out]     ready_out  各ソケットが受信可能かどうかを格納する配列。
-     *                             @p count 以上の要素数が必要です。
-     *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  @p socks の全要素が @ref CPLAT_INVALID_SOCKET の場合、@p timeout_ms が @ref CPLAT_WAIT_FOREVER
-     *  であれば @ref CPLAT_ERR_INVALID_ARGUMENT を返し、有限の待ち時間であれば @p timeout_ms だけ
-     *  待機してから @ref CPLAT_ERR_TIMEOUT を返します (@p ready_out はすべて 0、@p detail_out には
-     *  Linux では @c ETIMEDOUT 、Windows では @c WSAETIMEDOUT を格納)。
-     *  呼び出し側のポーリング ループが待機なしで回り続けることを避けるためです。\n
-     *  期限内にいずれも受信可能にならなかった場合も、@p ready_out をすべて 0 にして
-     *  @ref CPLAT_ERR_TIMEOUT を返します。\n
-     *  待機がシグナルで中断された場合は、残り時間を再計算して待機を継続します。
-     *  @ref cplat_socket_watch_attach 中のソケットでは使用しないでください。
-     *  解除できる待機には @ref cplat_socket_watch_wait_readable_multi を使用します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_timed_wait_readable_multi(const cplat_socket *socks, size_t count,
-                                                                      int timeout_ms, unsigned char *ready_out,
-                                                                      cplat_error *detail_out);
+                                                                cplat_timespan timeout, unsigned char *ready_out,
+                                                                cplat_error *detail_out);
 
     /**
      *  @brief          待機の解除のオブジェクトを生成します。
@@ -765,9 +694,8 @@ extern "C"
      *  失敗した場合、ソケットのモードと登録は呼び出し前のままです。\n
      *  登録中は次の規則に従ってください。
      *  - @ref cplat_socket_set_nonblocking でブロッキングへ戻さない (Windows では失敗します)。
-     *  - 既存の待機関数 (@ref cplat_socket_wait_readable 、@ref cplat_socket_timed_wait_readable 、
-     *    @ref cplat_socket_wait_writable 、@ref cplat_socket_timed_wait_writable 、
-     *    @ref cplat_socket_wait_readable_multi 、@ref cplat_socket_timed_wait_readable_multi) を使わない。
+     *  - 既存の待機関数 (@ref cplat_socket_wait_readable 、@ref cplat_socket_wait_writable 、
+     *    @ref cplat_socket_wait_readable_multi) を使わない。
      *  - 送信は @ref cplat_socket_watch_send 、@ref cplat_socket_watch_sendto 、
      *    @ref cplat_socket_watch_sendto_multi 、@ref cplat_socket_watch_send_all だけで行う。@ref cplat_socket_send 、@ref cplat_socket_sendto 、
      *    @ref cplat_socket_send_all は使わない (Windows で送信可能の状態を管理できなくなるためです)。
@@ -806,7 +734,7 @@ extern "C"
      *  @param[in]      watches    登録の配列。NULL の要素を含めても構いません。
      *  @param[in]      count      @p watches の要素数。1 以上 @ref CPLAT_SOCKET_WATCH_WAIT_MAX 以下。
      *  @param[in]      cancel     解除オブジェクト。NULL の場合は解除できません。
-     *  @param[in]      timeout_ms タイムアウト時間 [ms]。@ref CPLAT_WAIT_FOREVER または @ref CPLAT_NO_WAIT も指定できます。
+     *  @param[in]      timeout 待機時間幅。有限値、ゼロ、または @ref cplat_timespan_infinity を指定できます。
      *  @param[out]     ready_out  各登録が受信可能かどうかを格納する配列。@p count 以上の要素数が必要です。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         受信可能になった場合は @ref CPLAT_OK 、解除された場合は @ref CPLAT_ERR_CANCELED 、
@@ -820,7 +748,7 @@ extern "C"
      *  受信関数が @ref CPLAT_ERR_WOULD_BLOCK を返した場合は待機へ戻ります。\n
      *  解除と受信可能が同時の場合は @ref CPLAT_ERR_CANCELED を返し、@p ready_out をすべて 0 にします。
      *  全要素が NULL の場合、解除と期限だけを待ちます。解除が NULL で無期限の場合は不正な引数です。
-     *  シグナルと無関係な通知では残り時間を再計算し、@p timeout_ms より早くタイムアウトを返しません。
+     *  シグナルと無関係な通知では残り時間を再計算し、@p timeout より早くタイムアウトを返しません。
      *  タイムアウトと解除の詳細値は Linux では `ETIMEDOUT` と `ECANCELED`、Windows では
      *  `WSAETIMEDOUT` と `WSA_E_CANCELLED` です。
      *
@@ -828,20 +756,20 @@ extern "C"
      *  同じ登録の受信側関数を同時に呼べるのは 1 スレッドです。送信側関数 1 スレッドとは同時に呼べます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, size_t count,
-                                                                      cplat_socket_wait_cancel *cancel, int timeout_ms,
-                                                                      unsigned char *ready_out,
+                                                                      cplat_socket_wait_cancel *cancel,
+                                                                      cplat_timespan timeout, unsigned char *ready_out,
                                                                       cplat_error *detail_out);
 
     /**
      *  @brief          登録したソケットが送信可能になるか、解除が通知されるまで待機します。
      *  @param[in]      watch      対象の登録。
      *  @param[in]      cancel     解除オブジェクト。NULL の場合は解除できません。
-     *  @param[in]      timeout_ms タイムアウト時間 [ms]。@ref CPLAT_WAIT_FOREVER または @ref CPLAT_NO_WAIT も指定できます。
+     *  @param[in]      timeout 待機時間幅。有限値、ゼロ、または @ref cplat_timespan_infinity を指定できます。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         送信可能なら @ref CPLAT_OK 、解除なら @ref CPLAT_ERR_CANCELED 、
      *                  期限切れなら @ref CPLAT_ERR_TIMEOUT 、その他は引数や OS のエラーに対応する結果コードを返します。
      *
-     *  @ref CPLAT_NO_WAIT は送信の空きがあるかどうかだけを確かめます。
+     *  @ref cplat_timespan_zero は送信の空きがあるかどうかだけを確かめます。
      *  同じ登録で受信待機中に呼んでも受信側の通知を失わせません。
      *  相手の切断またはソケット エラーも送信可能として @ref CPLAT_OK を返します (両方の OS)。
      *  送信の成功は保証しないため、続く送信で結果を確認します。
@@ -851,8 +779,8 @@ extern "C"
      *  同じ登録の送信側関数を同時に呼べるのは 1 スレッドです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_socket_watch_wait_writable(cplat_socket_watch *watch,
-                                                                cplat_socket_wait_cancel *cancel, int timeout_ms,
-                                                                cplat_error *detail_out);
+                                                                cplat_socket_wait_cancel *cancel,
+                                                                cplat_timespan timeout, cplat_error *detail_out);
 
     /**
      *  @brief          登録した接続済みソケットへ待たずに 1 回送信します。
@@ -938,7 +866,7 @@ extern "C"
      *  @param[in]      buf        送信するデータ。
      *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
      *  @param[in]      cancel     解除オブジェクト。NULL 可。
-     *  @param[in]      timeout_ms 全体の期限 [ms]。@ref CPLAT_WAIT_FOREVER も指定できます。
+     *  @param[in]      timeout 全体の待機時間幅。有限値、ゼロ、または @ref cplat_timespan_infinity を指定できます。
      *  @param[out]     sent_out   送信できたバイト数。NULL 可。失敗時も送信済みの数を格納します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_CANCELED 、@ref CPLAT_ERR_TIMEOUT 、
@@ -948,8 +876,8 @@ extern "C"
      *  非ブロッキング送信を 1 回行います。終了による起床後の再送信も待つ必要がある場合は
      *  @ref CPLAT_ERR_UNKNOWN (詳細 EIO) を返します。
      *  開始時に単調時計から全体の絶対期限を一度だけ求めます。EINTR の後も確認へ戻り、少量ずつ送信できる間も
-     *  確認を省きません。確認の優先順位は解除、完了、期限です。@ref CPLAT_NO_WAIT では、長さ 0 以外は
-     *  最初の送信を行う前に @ref CPLAT_ERR_TIMEOUT を返します。
+     *  確認を省きません。確認の優先順位は解除、完了、期限です。@ref cplat_timespan_zero では、長さ 0 以外は
+     *  非ブロッキング送信を 1 回試み、残りのデータがあれば @ref CPLAT_ERR_TIMEOUT を返します。
      *  一部送信後に解除または期限で戻った場合、ストリームは途中で切れています。接続を閉じてください。
      *  Linux では切断済みの接続への送信による SIGPIPE を配信しません。
      *  see: https://man7.org/linux/man-pages/man2/send.2.html
@@ -958,7 +886,7 @@ extern "C"
      *  @ref cplat_socket_watch_wait_writable と同じ送信側の規則です。
      */
     CPLAT_EXPORT int CPLAT_API cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, size_t len,
-                                                           cplat_socket_wait_cancel *cancel, int timeout_ms,
+                                                           cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
                                                            size_t *sent_out, cplat_error *detail_out);
 
     /**
@@ -967,7 +895,7 @@ extern "C"
      *  @param[out]     buf          受信データの格納先。
      *  @param[in]      len          受信するバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
      *  @param[in]      cancel       解除オブジェクト。NULL 可。
-     *  @param[in]      timeout_ms   全体の期限 [ms]。@ref CPLAT_WAIT_FOREVER も指定できます。
+     *  @param[in]      timeout   全体の待機時間幅。有限値、ゼロ、または @ref cplat_timespan_infinity を指定できます。
      *  @param[out]     received_out 受信したバイト数。NULL 可。失敗時も受信済みの数を格納します。
      *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_EOF 、@ref CPLAT_ERR_CANCELED 、@ref CPLAT_ERR_TIMEOUT 、
@@ -976,7 +904,7 @@ extern "C"
      *  受信し終える前に相手が送信を終了した場合は @ref CPLAT_ERR_EOF を返します。
      *  開始時に単調時計から全体の絶対期限を一度だけ求めます。各反復で解除、完了、期限をこの順で確認してから
      *  非ブロッキング受信を 1 回行います。EINTR の後も確認へ戻り、少量ずつ受信できる間も確認を省きません。
-     *  @ref CPLAT_NO_WAIT では、長さ 0 以外は最初の受信を行う前に @ref CPLAT_ERR_TIMEOUT を返します。
+     *  @ref cplat_timespan_zero では、長さ 0 以外は非ブロッキング受信を 1 回試み、残りがあれば @ref CPLAT_ERR_TIMEOUT を返します。
      *  終了による起床後の受信も待つ必要がある場合は @ref CPLAT_ERR_UNKNOWN (詳細 EIO) を返します。
      *  解除や期限で途中終了した場合、受信済みのデータは @p buf の先頭にあり、残りは同じ接続から続けて読めます。
      *
@@ -984,7 +912,7 @@ extern "C"
      *  @ref cplat_socket_watch_wait_readable_multi と同じ受信側の規則です。
      */
     CPLAT_EXPORT int CPLAT_API cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, size_t len,
-                                                           cplat_socket_wait_cancel *cancel, int timeout_ms,
+                                                           cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
                                                            size_t *received_out, cplat_error *detail_out);
 
     /**
@@ -992,7 +920,7 @@ extern "C"
      *  @param[in]      watch      対象の登録。
      *  @param[in]      endpoint   接続先のエンドポイント。
      *  @param[in]      cancel     解除オブジェクト。NULL 可。
-     *  @param[in]      timeout_ms 期限 [ms]。@ref CPLAT_WAIT_FOREVER も指定できます。
+     *  @param[in]      timeout 待機時間幅。有限値、ゼロ、または @ref cplat_timespan_infinity を指定できます。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         接続成功は @ref CPLAT_OK 、解除は @ref CPLAT_ERR_CANCELED 、期限切れは @ref CPLAT_ERR_TIMEOUT 、
      *                  その他は引数、接続または OS のエラーに対応する結果コードを返します。
@@ -1006,7 +934,7 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_socket_watch_connect(cplat_socket_watch *watch,
                                                           const cplat_ipv4_endpoint *endpoint,
-                                                          cplat_socket_wait_cancel *cancel, int timeout_ms,
+                                                          cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
                                                           cplat_error *detail_out);
 
 #ifdef __cplusplus

@@ -2,7 +2,7 @@
 #include <mock_cplat.h>
 
 void delegate_real_cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle,
-                                               cplat_trace_level level, const cplat_timespec *timestamp,
+                                               cplat_trace_level level, const cplat_utc_time *timestamp,
                                                const char *message)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_tracer_call_next_hook)>(
@@ -12,7 +12,7 @@ void delegate_real_cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cp
 }
 
 MOCK_WEAK_IMPL(void, cplat_tracer_call_next_hook, cplat_tracer_hook_entry *prev, cplat_tracer *handle,
-               cplat_trace_level level, const cplat_timespec *timestamp, const char *message)
+               cplat_trace_level level, const cplat_utc_time *timestamp, const char *message)
 {
     if (_mock_cplat != nullptr)
     {

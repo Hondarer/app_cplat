@@ -1,7 +1,7 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_hashtable_get_table_timestamp_val(const cplat_hashtable *ht, cplat_timespec *timestamp_out)
+int delegate_real_cplat_hashtable_get_table_timestamp_val(const cplat_hashtable *ht, cplat_utc_time *timestamp_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_hashtable_get_table_timestamp_val)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_hashtable_get_table_timestamp_val"));
@@ -9,7 +9,7 @@ int delegate_real_cplat_hashtable_get_table_timestamp_val(const cplat_hashtable 
     return real_fn(ht, timestamp_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_hashtable_get_table_timestamp_val, const cplat_hashtable *ht, cplat_timespec *timestamp_out)
+MOCK_WEAK_IMPL(int, cplat_hashtable_get_table_timestamp_val, const cplat_hashtable *ht, cplat_utc_time *timestamp_out)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 

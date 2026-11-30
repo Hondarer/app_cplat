@@ -75,7 +75,7 @@
 #include <stdint.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/clock.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/crt/path.h>
 #include <cplat/cplat_export.h>
 
@@ -379,7 +379,7 @@ typedef struct cplat_tracer_hook_entry cplat_tracer_hook_entry;
     void my_hook(cplat_tracer_hook_entry *prev,
                  cplat_tracer *handle,
                  cplat_trace_level level,
-                 const cplat_timespec *timestamp,
+                 const cplat_utc_time *timestamp,
                  const char *message, void *context)
     {
         // 独自処理
@@ -394,7 +394,7 @@ typedef struct cplat_tracer_hook_entry cplat_tracer_hook_entry;
  *  コールバックの実装者は再入性を確保してください。
  */
 typedef void (*cplat_tracer_hook_fn)(cplat_tracer_hook_entry *prev, cplat_tracer *handle, cplat_trace_level level,
-                                     const cplat_timespec *timestamp, const char *message, void *context);
+                                     const cplat_utc_time *timestamp, const char *message, void *context);
 
 /* ===== API 関数 ===== */
 
@@ -572,7 +572,7 @@ extern "C"
      *  内部で共有ロックを取得して設定を参照し、複数スレッドから同時に呼び出せます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_write_at(cplat_tracer *handle, cplat_trace_level level,
-                                                     const cplat_timespec *timestamp, const char *message);
+                                                     const cplat_utc_time *timestamp, const char *message);
 
     /**
      *  @brief          printf 形式でトレース メッセージを書き込む低レベル関数です。
@@ -595,7 +595,7 @@ extern "C"
      *  内部で共有ロックを取得して設定を参照し、複数スレッドから同時に呼び出せます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_writef_at(cplat_tracer *handle, cplat_trace_level level,
-                                                      const cplat_timespec *timestamp, const char *format, ...);
+                                                      const cplat_utc_time *timestamp, const char *format, ...);
 
     /**
      *  @brief          書式付きメッセージをトレースに書き込む低レベル関数 (`cplat_tracer_writef_at` の `va_list` 版) です。
@@ -616,7 +616,7 @@ extern "C"
      *  内部で共有ロックを取得して設定を参照し、複数スレッドから同時に呼び出せます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_vwritef_at(cplat_tracer *handle, cplat_trace_level level,
-                                                       const cplat_timespec *timestamp, const char *format,
+                                                       const cplat_utc_time *timestamp, const char *format,
                                                        va_list args);
 
     /**
@@ -639,7 +639,7 @@ extern "C"
      *  内部で共有ロックを取得して設定を参照し、複数スレッドから同時に呼び出せます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_write_hex_at(cplat_tracer *handle, cplat_trace_level level,
-                                                         const cplat_timespec *timestamp, const void *data, size_t size,
+                                                         const cplat_utc_time *timestamp, const void *data, size_t size,
                                                          const char *message);
 
     /**
@@ -665,7 +665,7 @@ extern "C"
      *  内部で共有ロックを取得して設定を参照し、複数スレッドから同時に呼び出せます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_write_hexf_at(cplat_tracer *handle, cplat_trace_level level,
-                                                          const cplat_timespec *timestamp, const void *data,
+                                                          const cplat_utc_time *timestamp, const void *data,
                                                           size_t size, const char *format, ...);
 
     /**
@@ -689,7 +689,7 @@ extern "C"
      *  内部で共有ロックを取得して設定を参照し、複数スレッドから同時に呼び出せます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, cplat_trace_level level,
-                                                           const cplat_timespec *timestamp, const void *data,
+                                                           const cplat_utc_time *timestamp, const void *data,
                                                            size_t size, const char *format, va_list args);
 
     /**
@@ -1108,7 +1108,7 @@ extern "C"
      *  フック コールバック内から複数スレッドで同時に呼び出せます。
      */
     CPLAT_EXPORT void CPLAT_API cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle,
-                                                            cplat_trace_level level, const cplat_timespec *timestamp,
+                                                            cplat_trace_level level, const cplat_utc_time *timestamp,
                                                             const char *message);
 
     /**
@@ -1140,7 +1140,7 @@ extern "C"
      *  同一 @p handle に対する操作は、CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED で生成したハンドルでは同時に実行できます。CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED では、呼び出し側で直列化してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_write_with_source(cplat_tracer *handle, cplat_trace_level level,
-                                                              const cplat_timespec *timestamp, const char *file,
+                                                              const cplat_utc_time *timestamp, const char *file,
                                                               int line, const char *message);
 
     /**
@@ -1158,7 +1158,7 @@ extern "C"
      *  本関数の同期条件は cplat_tracer_write_hex_at() と同じです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_write_hex_with_source(cplat_tracer *handle, cplat_trace_level level,
-                                                                  const cplat_timespec *timestamp, const void *data,
+                                                                  const cplat_utc_time *timestamp, const void *data,
                                                                   size_t size, const char *file, int line,
                                                                   const char *message);
 

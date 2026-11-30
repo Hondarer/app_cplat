@@ -22,6 +22,7 @@
     #include <unistd.h>
 
     #include <cplat/runtime/abort.h>
+    #include <cplat/base/wait_deadline.h>
     #include <cplat/sync/sync.h>
     #include <cplat/sync/sync_descriptor.h>
     #include <cplat/sync/sync_internal.h>
@@ -83,8 +84,6 @@ struct cplat_thread_start_ctx
     void *arg;
 };
 
-static int monotonic_ms(uint64_t *milliseconds_out);
-static int monotonic_deadline(struct timespec *abs_ts, int timeout_ms);
 static int cond_init_monotonic(pthread_cond_t *cond);
 static void rwlock_state_lock(cplat_local_rwlock *rwlock);
 static void rwlock_state_unlock(cplat_local_rwlock *rwlock);
@@ -95,11 +94,11 @@ static void *thread_start_proc(void *opaque);
 static int open_lock_file(const char *identity, int *fd_out, char **identity_out);
 static int app_lock_open_identity(const char *identity, cplat_interprocess_rwlock **lock);
 static int interprocess_lock_open_identity(const char *identity, cplat_interprocess_lock **lock);
-static int take_lock_file(const int fd, const int operation, const int timeout_ms);
-static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, int timeout_ms);
-static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms);
-static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms);
-static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, int timeout_ms);
+static int take_lock_file(const int fd, const int operation, const cplat_internal_wait_deadline *deadline);
+static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, const cplat_internal_wait_deadline *deadline);
+static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_internal_wait_deadline *deadline);
+static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline);
+static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -131,92 +130,86 @@ int cplat_local_lock_create(cplat_local_lock **mtx)
 
 /* Doxygen コメントは、宣言に記載 */
 
-void cplat_local_lock_lock(cplat_local_lock *mtx)
+int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
 {
+    cplat_internal_wait_deadline deadline;
+    struct timespec poll_interval = {0, INTERPROCESS_POLL_INTERVAL_NS};
+    int result;
+    int rc;
+
     if (mtx == NULL)
-    {
-        return;
-    }
-
-    /*
-     * pthread_mutex_lock() は取得できるまで戻り値 0 以外を返さないため、
-     * 失敗は呼び出し規約違反または内部状態の破損を表す。
-     * see: https://man7.org/linux/man-pages/man3/pthread_mutex_lock.3p.html
-     */
-    if (pthread_mutex_lock(&mtx->native) != 0)
-    {
-        CPLAT_ABORT("local lock を取得できません");
-    }
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_local_lock_timed_lock(cplat_local_lock *mtx, int timeout_ms)
-{
-    uint64_t deadline;
-    uint64_t now;
-
-    if (mtx == NULL || timeout_ms < 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        return map_wait_rc(pthread_mutex_lock(&mtx->native));
+        return result;
     }
 
-    if (timeout_ms == CPLAT_NO_WAIT)
+    if (deadline.infinite != 0)
     {
-        return map_wait_rc(pthread_mutex_trylock(&mtx->native));
+        rc = pthread_mutex_lock(&mtx->native);
+        return map_wait_rc(rc);
     }
 
-    /*
-     * pthread_mutex_timedlock() は期限を CLOCK_REALTIME で判定するため使わず、
-     * CLOCK_MONOTONIC の期限まで pthread_mutex_trylock() を 1 [ms] 間隔で繰り返す。
-     * 上で timeout_ms < 0 を拒否済みのため、ここでの timeout_ms は 0 以上の有限値である。
-     * see: https://man7.org/linux/man-pages/man3/pthread_mutex_timedlock.3p.html
-     */
-    if (monotonic_ms(&now) != CPLAT_OK)
+    rc = pthread_mutex_trylock(&mtx->native);
+    if (rc != EBUSY)
     {
-        return CPLAT_ERR_UNKNOWN;
+        return map_wait_rc(rc);
+    }
+    if (deadline.no_wait != 0)
+    {
+        return CPLAT_ERR_BUSY;
     }
 
-    deadline = now + (uint64_t)timeout_ms;
-
-    do
+    while (1)
     {
-        int rc = pthread_mutex_trylock(&mtx->native);
-        if (rc == 0)
+        cplat_timespan remaining;
+        int expired;
+
+        result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+        if (result != CPLAT_OK)
         {
-            return CPLAT_OK;
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
         }
 
+        /* 1 ms を上限とし、残りが短ければその長さだけ待ちます。 */
+        if (remaining.tv_sec == 0 && remaining.tv_nsec < INTERPROCESS_POLL_INTERVAL_NS)
+        {
+            poll_interval.tv_sec = 0;
+            poll_interval.tv_nsec = (long)remaining.tv_nsec;
+        }
+        else
+        {
+            poll_interval.tv_sec = 0;
+            poll_interval.tv_nsec = INTERPROCESS_POLL_INTERVAL_NS;
+        }
+
+        /* シグナルで中断した場合は期限から残時間を取り直します。 */
+        (void)nanosleep(&poll_interval, NULL);
+
+        result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+
+        rc = pthread_mutex_trylock(&mtx->native);
         if (rc != EBUSY)
         {
-            return CPLAT_ERR_UNKNOWN;
+            return map_wait_rc(rc);
         }
-
-        {
-            struct timespec sleep_ts = {0, INTERPROCESS_POLL_INTERVAL_NS}; /* 1 [ms] */
-            /* 割り込みで待機が短くなっても、直後に期限を判定し直すため、戻り値は明示的に破棄する。 */
-            (void)nanosleep(&sleep_ts, NULL);
-        }
-
-        if (monotonic_ms(&now) != CPLAT_OK)
-        {
-            return CPLAT_ERR_UNKNOWN;
-        }
-    } while (now < deadline);
-
-    return CPLAT_ERR_TIMEOUT;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_local_lock_try_lock(cplat_local_lock *mtx)
-{
-    return cplat_local_lock_timed_lock(mtx, CPLAT_NO_WAIT);
+    }
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -284,44 +277,35 @@ int cplat_condvar_create(cplat_condvar **cv)
 
 /* Doxygen コメントは、宣言に記載 */
 
-void cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx)
+int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, const cplat_timespan timeout)
 {
-    if (cv == NULL || mtx == NULL)
-    {
-        return;
-    }
-
-    /*
-     * 呼び出し元の mutex が保持されていないなど、待機条件を満たせない場合のみエラーになる。
-     * see: https://man7.org/linux/man-pages/man3/pthread_cond_wait.3p.html
-     */
-    if (pthread_cond_wait(&cv->native, &mtx->native) != 0)
-    {
-        CPLAT_ABORT("条件変数を待機できません");
-    }
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_condvar_timed_wait(cplat_condvar *cv, cplat_local_lock *mtx, int timeout_ms)
-{
+    cplat_internal_wait_deadline deadline;
     struct timespec abs_ts;
+    int result;
 
-    if (cv == NULL || mtx == NULL || timeout_ms < 0)
+    if (cv == NULL || mtx == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
+    {
+        return result;
+    }
+
+    if (deadline.no_wait != 0)
+    {
+        return CPLAT_ERR_TIMEOUT;
+    }
+
+    if (deadline.infinite != 0)
     {
         return map_wait_rc(pthread_cond_wait(&cv->native, &mtx->native));
     }
 
-    if (monotonic_deadline(&abs_ts, timeout_ms) != CPLAT_OK)
-    {
-        return CPLAT_ERR_UNKNOWN;
-    }
-
+    abs_ts.tv_sec = (time_t)deadline.monotonic.tv_sec;
+    abs_ts.tv_nsec = (long)deadline.monotonic.tv_nsec;
     return map_wait_rc(pthread_cond_timedwait(&cv->native, &mtx->native, &abs_ts));
 }
 
@@ -422,60 +406,38 @@ int cplat_local_rwlock_create(cplat_local_rwlock **rwlock)
 
 /* Doxygen コメントは、宣言に記載 */
 
-void cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock)
+int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_timespan timeout)
 {
+    cplat_internal_wait_deadline deadline;
+    int result;
     if (rwlock == NULL)
     {
-        return;
+        return CPLAT_ERR_INVALID_ARGUMENT;
     }
-
-    if (local_rwlock_take_shared(rwlock, CPLAT_WAIT_FOREVER) != CPLAT_OK)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        CPLAT_ABORT("local rwlock の共有ロックを取得できません");
+        return result;
     }
+    return local_rwlock_take_shared(rwlock, &deadline);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_local_rwlock_timed_lock_shared(cplat_local_rwlock *rwlock, int timeout_ms)
+int cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock, const cplat_timespan timeout)
 {
-    return local_rwlock_take_shared(rwlock, timeout_ms);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_local_rwlock_try_lock_shared(cplat_local_rwlock *rwlock)
-{
-    return cplat_local_rwlock_timed_lock_shared(rwlock, CPLAT_NO_WAIT);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-void cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock)
-{
+    cplat_internal_wait_deadline deadline;
+    int result;
     if (rwlock == NULL)
     {
-        return;
+        return CPLAT_ERR_INVALID_ARGUMENT;
     }
-
-    if (local_rwlock_take_exclusive(rwlock, CPLAT_WAIT_FOREVER) != CPLAT_OK)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        CPLAT_ABORT("local rwlock の排他ロックを取得できません");
+        return result;
     }
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_local_rwlock_timed_lock_exclusive(cplat_local_rwlock *rwlock, int timeout_ms)
-{
-    return local_rwlock_take_exclusive(rwlock, timeout_ms);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_local_rwlock_try_lock_exclusive(cplat_local_rwlock *rwlock)
-{
-    return cplat_local_rwlock_timed_lock_exclusive(rwlock, CPLAT_NO_WAIT);
+    return local_rwlock_take_exclusive(rwlock, &deadline);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -600,99 +562,73 @@ int cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg)
 
 /* Doxygen コメントは、宣言に記載 */
 
-void cplat_thread_join(cplat_thread *thread)
+int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
 {
-    if (thread == NULL)
-    {
-        return;
-    }
-
-    /*
-     * see: https://man7.org/linux/man-pages/man3/pthread_join.3.html
-     */
-    if (pthread_join(thread->native, NULL) != 0)
-    {
-        CPLAT_ABORT("スレッドの終了を待機できません");
-    }
-
-    cplat_free(thread);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_thread_timed_join(cplat_thread *thread, int timeout_ms)
-{
-    struct timespec abs_ts;
+    cplat_internal_wait_deadline deadline;
+    int result;
     int rc;
 
-    if (thread == NULL || timeout_ms < 0)
+    if (thread == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
+    {
+        return result;
+    }
+
+    if (deadline.infinite != 0)
     {
         rc = pthread_join(thread->native, NULL);
     }
     else
     {
-        /*
-         * pthread_timedjoin_np() は期限を CLOCK_REALTIME の絶対時刻で受け取るため使わず、
-         * CLOCK_MONOTONIC の期限まで pthread_tryjoin_np() を 1 [ms] 間隔で繰り返す。
-         * 上で timeout_ms < 0 を拒否済みのため、ここでの timeout_ms は 0 以上の有限値である。
-         * see: https://man7.org/linux/man-pages/man3/pthread_tryjoin_np.3.html
-         */
-        uint64_t now;
-
-        if (monotonic_ms(&now) != CPLAT_OK)
+        rc = pthread_tryjoin_np(thread->native, NULL);
+        if (rc == EBUSY && deadline.no_wait == 0)
         {
-            return CPLAT_ERR_UNKNOWN;
+            while (rc == EBUSY)
+            {
+                cplat_timespan remaining;
+                int expired;
+                struct timespec sleep_ts;
+
+                result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+                if (result != CPLAT_OK)
+                {
+                    return result;
+                }
+                if (expired != 0)
+                {
+                    return CPLAT_ERR_TIMEOUT;
+                }
+
+                sleep_ts.tv_sec = 0;
+                sleep_ts.tv_nsec = INTERPROCESS_POLL_INTERVAL_NS;
+                if (remaining.tv_sec == 0 && remaining.tv_nsec < INTERPROCESS_POLL_INTERVAL_NS)
+                {
+                    sleep_ts.tv_nsec = (long)remaining.tv_nsec;
+                }
+                /* EINTR 後は同じ期限から残り時間を計算します。 */
+                (void)nanosleep(&sleep_ts, NULL);
+
+                result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+                if (result != CPLAT_OK)
+                {
+                    return result;
+                }
+                if (expired != 0)
+                {
+                    return CPLAT_ERR_TIMEOUT;
+                }
+                rc = pthread_tryjoin_np(thread->native, NULL);
+            }
         }
-
-        uint64_t deadline = now + (uint64_t)timeout_ms;
-
-        do
-        {
-            rc = pthread_tryjoin_np(thread->native, NULL);
-            if (rc == 0)
-            {
-                break;
-            }
-
-            if (rc != EBUSY)
-            {
-                break;
-            }
-
-            if (timeout_ms == CPLAT_NO_WAIT)
-            {
-                break;
-            }
-
-            abs_ts.tv_sec = 0;
-            abs_ts.tv_nsec = INTERPROCESS_POLL_INTERVAL_NS; /* 1 [ms] */
-            /* 割り込みで待機が短くなっても、直後に期限を判定し直すため、戻り値は明示的に破棄する。 */
-            (void)nanosleep(&abs_ts, NULL);
-
-            if (monotonic_ms(&now) != CPLAT_OK)
-            {
-                return CPLAT_ERR_UNKNOWN;
-            }
-        } while (now < deadline);
-
-        /*
-         * 期限までに終了しなかった場合に加え、CPLAT_NO_WAIT 指定時に未終了だった場合もタイムアウトとして返す。
-         * ロック系の API と異なり、ヘッダーの契約には CPLAT_ERR_BUSY がない。
-         */
         if (rc == EBUSY)
         {
-            rc = ETIMEDOUT;
+            return CPLAT_ERR_TIMEOUT;
         }
-    }
-
-    if (rc == ETIMEDOUT)
-    {
-        return CPLAT_ERR_TIMEOUT;
     }
 
     if (rc != 0)
@@ -771,28 +707,18 @@ int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t des
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_interprocess_lock_lock(cplat_interprocess_lock *lock)
+int cplat_interprocess_lock_lock(cplat_interprocess_lock *lock, const cplat_timespan timeout)
 {
-    return interprocess_lock_take(lock, CPLAT_WAIT_FOREVER);
-}
+    cplat_internal_wait_deadline deadline;
+    int result;
 
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_interprocess_lock_timed_lock(cplat_interprocess_lock *lock, int timeout_ms)
-{
-    if (timeout_ms < 0)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return result;
     }
 
-    return interprocess_lock_take(lock, timeout_ms);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_interprocess_lock_try_lock(cplat_interprocess_lock *lock)
-{
-    return cplat_interprocess_lock_timed_lock(lock, CPLAT_NO_WAIT);
+    return interprocess_lock_take(lock, &deadline);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -888,54 +814,34 @@ int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t d
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock)
+int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock, const cplat_timespan timeout)
 {
-    return app_lock_take(lock, LOCK_SH, CPLAT_WAIT_FOREVER);
-}
+    cplat_internal_wait_deadline deadline;
+    int result;
 
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_interprocess_rwlock_timed_lock_shared(cplat_interprocess_rwlock *lock, int timeout_ms)
-{
-    if (timeout_ms < 0)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return result;
     }
 
-    return app_lock_take(lock, LOCK_SH, timeout_ms);
+    return app_lock_take(lock, LOCK_SH, &deadline);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_interprocess_rwlock_try_lock_shared(cplat_interprocess_rwlock *lock)
+int cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock, const cplat_timespan timeout)
 {
-    return cplat_interprocess_rwlock_timed_lock_shared(lock, CPLAT_NO_WAIT);
-}
+    cplat_internal_wait_deadline deadline;
+    int result;
 
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock)
-{
-    return app_lock_take(lock, LOCK_EX, CPLAT_WAIT_FOREVER);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_interprocess_rwlock_timed_lock_exclusive(cplat_interprocess_rwlock *lock, int timeout_ms)
-{
-    if (timeout_ms < 0)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return result;
     }
 
-    return app_lock_take(lock, LOCK_EX, timeout_ms);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_interprocess_rwlock_try_lock_exclusive(cplat_interprocess_rwlock *lock)
-{
-    return cplat_interprocess_rwlock_timed_lock_exclusive(lock, CPLAT_NO_WAIT);
+    return app_lock_take(lock, LOCK_EX, &deadline);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1026,65 +932,54 @@ void cplat_thread_yield(void)
 
 /* Doxygen コメントは、宣言に記載 */
 
-void cplat_sleep_ms(int ms)
+int cplat_sleep(const cplat_timespan duration)
 {
-    struct timespec req;
-    struct timespec rem;
-    unsigned int ums;
+    cplat_internal_wait_deadline deadline;
+    int result;
 
-    if (ms <= 0)
+    result = cplat_internal_wait_deadline_initialize(duration, &deadline);
+    if (result != CPLAT_OK)
     {
-        return;
+        return result;
     }
 
-    ums = (unsigned int)ms;
-    req.tv_sec = (time_t)(ums / 1000U);
-    req.tv_nsec = (long)((ums % 1000U) * 1000000UL);
-
-    while (nanosleep(&req, &rem) == -1 && errno == EINTR)
+    if (deadline.no_wait != 0)
     {
-        req = rem;
-    }
-}
-
-static int monotonic_ms(uint64_t *milliseconds_out)
-{
-    struct timespec ts;
-
-    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
-    {
-        return CPLAT_ERR_UNKNOWN;
+        return CPLAT_OK;
     }
 
-    *milliseconds_out = ((uint64_t)ts.tv_sec * 1000U) + ((uint64_t)ts.tv_nsec / 1000000U);
-
-    return CPLAT_OK;
-}
-
-static int monotonic_deadline(struct timespec *abs_ts, int timeout_ms)
-{
-    struct timespec now;
-
-    /* 呼び出し元で負値チェック済みのため、unsigned int として演算する。 */
-    unsigned int ms = (unsigned int)timeout_ms;
-
-    /* pthread_cond_timedwait() に渡す絶対時刻を、cond_init_monotonic() と同じ CLOCK_MONOTONIC で算出する。 */
-    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0)
+    while (1)
     {
-        return CPLAT_ERR_UNKNOWN;
+        cplat_timespan remaining;
+        int expired;
+        struct timespec request;
+
+        result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_OK;
+        }
+
+        if (deadline.infinite != 0 || remaining.tv_sec > INT64_C(86400))
+        {
+            request.tv_sec = (time_t)INT64_C(86400);
+            request.tv_nsec = 0;
+        }
+        else
+        {
+            request.tv_sec = (time_t)remaining.tv_sec;
+            request.tv_nsec = (long)remaining.tv_nsec;
+        }
+
+        if (nanosleep(&request, NULL) != 0 && errno != EINTR)
+        {
+            return CPLAT_ERR_UNKNOWN;
+        }
     }
-
-    now.tv_sec += (time_t)(ms / 1000U);
-    now.tv_nsec += (long)((ms % 1000U) * 1000000UL);
-    if (now.tv_nsec >= 1000000000L)
-    {
-        now.tv_sec++;
-        now.tv_nsec -= 1000000000L;
-    }
-
-    *abs_ts = now;
-
-    return CPLAT_OK;
 }
 
 /*
@@ -1270,16 +1165,13 @@ static int interprocess_lock_open_identity(const char *identity, cplat_interproc
     return CPLAT_OK;
 }
 
-static int take_lock_file(const int fd, const int operation, const int timeout_ms)
+static int take_lock_file(const int fd, const int operation, const cplat_internal_wait_deadline *deadline)
 {
-    uint64_t deadline;
-    uint64_t now;
-
     /*
      * flock() は待機中にシグナルを受けると EINTR で失敗するため、取得できるまで呼び直す。
      * see: https://man7.org/linux/man-pages/man2/flock.2.html
      */
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
+    if (deadline->infinite != 0)
     {
         while (flock(fd, operation) != 0)
         {
@@ -1294,18 +1186,14 @@ static int take_lock_file(const int fd, const int operation, const int timeout_m
 
     /*
      * flock() には期限付きの待機がないため、LOCK_NB で試行し、取得できなければ 1 [ms] 待機して期限まで繰り返す。
-     * 呼び出し元で timeout_ms < 0 を拒否済みのため、ここでの timeout_ms は 0 以上の有限値である。
+     * 呼び出し元で待機時間を検証済みで、無期限は前段で処理済みのため、この期限は 0 以上の有限時間です。
      * see: https://man7.org/linux/man-pages/man2/flock.2.html
      */
-    if (monotonic_ms(&now) != CPLAT_OK)
+    while (1)
     {
-        return CPLAT_ERR_UNKNOWN;
-    }
+        cplat_timespan remaining;
+        int expired;
 
-    deadline = now + (uint64_t)timeout_ms;
-
-    do
-    {
         if (flock(fd, operation | LOCK_NB) == 0)
         {
             return CPLAT_OK;
@@ -1316,34 +1204,51 @@ static int take_lock_file(const int fd, const int operation, const int timeout_m
             return CPLAT_ERR_UNKNOWN;
         }
 
-        if (timeout_ms == CPLAT_NO_WAIT)
+        if (deadline->no_wait != 0)
         {
             return CPLAT_ERR_BUSY;
         }
 
+        int result = cplat_internal_wait_deadline_remaining(deadline, &remaining, &expired);
+        if (result != CPLAT_OK)
         {
-            struct timespec sleep_ts = {0, INTERPROCESS_POLL_INTERVAL_NS}; /* 1 [ms] */
-            /* 割り込みで待機が短くなっても、直後に期限を判定し直すため、戻り値は明示的に破棄する。 */
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+
+        {
+            struct timespec sleep_ts = {0, INTERPROCESS_POLL_INTERVAL_NS};
+            if (remaining.tv_sec == 0 && remaining.tv_nsec < INTERPROCESS_POLL_INTERVAL_NS)
+            {
+                sleep_ts.tv_nsec = (long)remaining.tv_nsec;
+            }
+            /* EINTR 後に次の反復で同じ期限を確認するため、戻り値は明示的に破棄します。 */
             (void)nanosleep(&sleep_ts, NULL);
         }
 
-        if (monotonic_ms(&now) != CPLAT_OK)
+        result = cplat_internal_wait_deadline_remaining(deadline, &remaining, &expired);
+        if (result != CPLAT_OK)
         {
-            return CPLAT_ERR_UNKNOWN;
+            return result;
         }
-    } while (now < deadline);
-
-    return CPLAT_ERR_TIMEOUT;
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+    }
 }
 
-static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, int timeout_ms)
+static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, const cplat_internal_wait_deadline *deadline)
 {
     if (lock == NULL || lock->locked)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    int ret = take_lock_file(lock->fd, operation, timeout_ms);
+    int ret = take_lock_file(lock->fd, operation, deadline);
     if (ret == CPLAT_OK)
     {
         lock->locked = 1;
@@ -1352,14 +1257,14 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, int tim
     return ret;
 }
 
-static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms)
+static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_internal_wait_deadline *deadline)
 {
     if (lock == NULL || lock->locked)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    int ret = take_lock_file(lock->fd, LOCK_EX, timeout_ms);
+    int ret = take_lock_file(lock->fd, LOCK_EX, deadline);
     if (ret == CPLAT_OK)
     {
         lock->locked = 1;
@@ -1368,22 +1273,20 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms)
     return ret;
 }
 
-static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms)
+static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline)
 {
     struct timespec abs_ts;
     int rc = 0;
 
-    if (rwlock == NULL || timeout_ms < 0)
+    if (rwlock == NULL || deadline == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (timeout_ms != CPLAT_WAIT_FOREVER)
+    if (deadline->infinite == 0 && deadline->no_wait == 0)
     {
-        if (monotonic_deadline(&abs_ts, timeout_ms) != CPLAT_OK)
-        {
-            return CPLAT_ERR_UNKNOWN;
-        }
+        abs_ts.tv_sec = (time_t)deadline->monotonic.tv_sec;
+        abs_ts.tv_nsec = (long)deadline->monotonic.tv_nsec;
     }
 
     rwlock_state_lock(rwlock);
@@ -1394,13 +1297,13 @@ static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms)
      */
     while (rwlock->writer_active || rwlock->waiting_writers > 0)
     {
-        if (timeout_ms == CPLAT_NO_WAIT)
+        if (deadline->no_wait != 0)
         {
             rwlock_state_unlock(rwlock);
             return CPLAT_ERR_BUSY;
         }
 
-        if (timeout_ms == CPLAT_WAIT_FOREVER)
+        if (deadline->infinite != 0)
         {
             rc = pthread_cond_wait(&rwlock->readers_cv, &rwlock->mutex);
         }
@@ -1428,22 +1331,20 @@ static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms)
     return CPLAT_OK;
 }
 
-static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, int timeout_ms)
+static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline)
 {
     struct timespec abs_ts;
     int rc = 0;
 
-    if (rwlock == NULL || timeout_ms < 0)
+    if (rwlock == NULL || deadline == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (timeout_ms != CPLAT_WAIT_FOREVER)
+    if (deadline->infinite == 0 && deadline->no_wait == 0)
     {
-        if (monotonic_deadline(&abs_ts, timeout_ms) != CPLAT_OK)
-        {
-            return CPLAT_ERR_UNKNOWN;
-        }
+        abs_ts.tv_sec = (time_t)deadline->monotonic.tv_sec;
+        abs_ts.tv_nsec = (long)deadline->monotonic.tv_nsec;
     }
 
     rwlock_state_lock(rwlock);
@@ -1456,14 +1357,14 @@ static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, int timeout_m
 
     while (rwlock->writer_active || rwlock->active_readers > 0)
     {
-        if (timeout_ms == CPLAT_NO_WAIT)
+        if (deadline->no_wait != 0)
         {
             rwlock->waiting_writers--;
             rwlock_state_unlock(rwlock);
             return CPLAT_ERR_BUSY;
         }
 
-        if (timeout_ms == CPLAT_WAIT_FOREVER)
+        if (deadline->infinite != 0)
         {
             rc = pthread_cond_wait(&rwlock->writers_cv, &rwlock->mutex);
         }

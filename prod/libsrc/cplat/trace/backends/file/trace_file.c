@@ -14,10 +14,13 @@
  */
 
 #include <assert.h>
+#include <cplat/sync/sync_internal.h>
 #include <cplat/base/result.h>
+#include <cplat/base/wait_deadline.h>
 #include <cplat/crt/string.h>
 #include <cplat/crt/stdlib.h>
-#include <cplat/clock/clock.h>
+#include <cplat/clock/timespan.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/crt/file.h>
 #include <cplat/crt/path.h>
 #include <cplat/crt/stdio.h>
@@ -40,7 +43,7 @@
 #define FILE_LOCK_TIMEOUT_MS 100
 
 /** タイムスタンプ部分の文字数 ("YYYY-MM-DDTHH:MM:SS.sss+09:00" = 29 文字)。 */
-#define TRACE_FILE_TS_LEN CPLAT_CLOCK_ISO8601_LOCAL_MSEC_LEN
+#define TRACE_FILE_TS_LEN CPLAT_INTERNAL_TRACE_TIMESTAMP_LENGTH
 
 /** ローテーション排他用ロック ファイルのサフィックス。 */
 #define TRACE_FILE_LOCK_SUFFIX ".lock"
@@ -413,7 +416,7 @@ cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, const int level,
-                                              const cplat_timespec *timestamp, const char *timestamp_text,
+                                              const cplat_utc_time *timestamp, const char *timestamp_text,
                                               const char *message)
 {
     char buf[TRACE_FILE_LINE_BUF];
@@ -421,6 +424,7 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
     int ret;
     int rotate_ret;
     int reopen_ret;
+    cplat_timespan lock_timeout;
 
     (void)timestamp;
 
@@ -450,7 +454,8 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
         buf[len - 1] = '\n';
     }
 
-    if (cplat_local_lock_timed_lock(handle->mutex, FILE_LOCK_TIMEOUT_MS) != CPLAT_OK)
+    if (cplat_timespan_from_milliseconds(FILE_LOCK_TIMEOUT_MS, &lock_timeout) != CPLAT_OK ||
+        cplat_local_lock_lock(handle->mutex, lock_timeout) != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }
@@ -508,11 +513,11 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_trace_file_sink_write(cplat_trace_file_sink *handle, const int level, const cplat_timespec *timestamp,
+int cplat_trace_file_sink_write(cplat_trace_file_sink *handle, const int level, const cplat_utc_time *timestamp,
                                 const char *message)
 {
     char timestamp_text[TRACE_FILE_TS_LEN + 1];
-    cplat_timespec resolved;
+    cplat_utc_time resolved;
     int fallback_used = 0;
     int ret;
 
@@ -629,7 +634,7 @@ static int sink_registry_lock(void)
         return s_sink_registry_lock_result;
     }
 
-    cplat_local_lock_lock(s_sink_registry_lock);
+    cplat_internal_local_lock_lock_or_abort(s_sink_registry_lock);
 
     return CPLAT_OK;
 }
@@ -822,7 +827,12 @@ static int open_file_with_retry(cplat_trace_file_sink *p)
 
     for (retry_count = 0; retry_count < TRACE_FILE_OPEN_RETRY_COUNT; retry_count++)
     {
-        cplat_sleep_ms(TRACE_FILE_OPEN_RETRY_INTERVAL_MS);
+        cplat_timespan retry_interval;
+        if (cplat_timespan_from_milliseconds(TRACE_FILE_OPEN_RETRY_INTERVAL_MS, &retry_interval) != CPLAT_OK ||
+            cplat_sleep(retry_interval) != CPLAT_OK)
+        {
+            return -1;
+        }
 
         if (open_file(p) == 0)
         {
@@ -1000,7 +1010,7 @@ static int check_rotate_shared(cplat_trace_file_sink *p)
         return CPLAT_OK;
     }
 
-    lock_ret = cplat_interprocess_lock_try_lock(p->rotate_lock);
+    lock_ret = cplat_interprocess_lock_lock(p->rotate_lock, cplat_timespan_zero());
     if (lock_ret != CPLAT_OK)
     {
         if (lock_ret == CPLAT_ERR_BUSY)

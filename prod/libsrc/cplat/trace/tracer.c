@@ -13,11 +13,14 @@
  *
  *******************************************************************************
  */
+#include <cplat/sync/sync_internal.h>
 #include <cplat/base/char_code.h>
+#include <cplat/base/wait_deadline.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/string.h>
 #include <cplat/crt/stdlib.h>
-#include <cplat/clock/clock.h>
+#include <cplat/clock/timespan.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/crt/path.h>
 #include <cplat/crt/stdio.h>
 #include <cplat/runtime/process.h>
@@ -166,7 +169,7 @@ static int s_shutdown_registration_result = CPLAT_ERR_UNKNOWN;
 #define MAX_BODY ((size_t)CPLAT_TRACER_MESSAGE_MAX_BYTES - 1U)
 
 /** 時刻文字列と終端 NUL の作業配列 [byte] です。 */
-#define STDERR_TS_BUF_SIZE (CPLAT_CLOCK_ISO8601_LOCAL_MSEC_LEN + 1U)
+#define STDERR_TS_BUF_SIZE CPLAT_INTERNAL_TRACE_TIMESTAMP_BUFFER_SIZE
 
 static const char s_hex_chars[] = "0123456789ABCDEF";
 /** 16 進ダンプ切り詰め時の省略記号です。 */
@@ -463,7 +466,7 @@ static int has_output_target(const cplat_tracer *handle, const cplat_trace_level
  *  Windows では ETW を etw_level で、EventLog を os_level で独立してゲートします。
  *  各レベル判定を内部で行うため、本関数は常に呼び出せます。
  */
-static int write_os_backends(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+static int write_os_backends(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                              const char *msg);
 
 /**
@@ -500,7 +503,7 @@ static void write_stderr_entry(const cplat_trace_level level, const char *timest
  *  @param[in]      msg        書き込むメッセージ文字列。
  *  @return         全出力先で成功時 0、いずれかで失敗時 -1。
  */
-static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                       const char *msg);
 
 /**
@@ -513,7 +516,7 @@ static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const
  *  @param[in]      label       メッセージに付加するラベル (NULL 可)。
  *  @return         成功時 0、失敗時 -1。
  */
-static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                           const void *data, const size_t size, const char *label);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -786,7 +789,7 @@ cplat_tracer_state cplat_tracer_get_state(cplat_tracer *handle)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                           const char *message)
 {
     const char *msg;
@@ -831,7 +834,7 @@ int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, c
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_tracer_vwritef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+int cplat_tracer_vwritef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                             const char *format, va_list args)
 {
     char buf[CPLAT_TRACER_MESSAGE_MAX_BYTES];
@@ -869,7 +872,7 @@ int cplat_tracer_vwritef_at(cplat_tracer *handle, const cplat_trace_level level,
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_tracer_writef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+int cplat_tracer_writef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                            const char *format, ...)
 {
     va_list args;
@@ -908,7 +911,7 @@ const char *cplat_tracer_hex_msg(const char *message)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_tracer_write_with_source(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+int cplat_tracer_write_with_source(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                                    const char *file, const int line, const char *message)
 {
     if (message != NULL)
@@ -921,7 +924,7 @@ int cplat_tracer_write_with_source(cplat_tracer *handle, const cplat_trace_level
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_tracer_write_hex_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+int cplat_tracer_write_hex_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                               const void *data, const size_t size, const char *message)
 {
     int ret;
@@ -951,7 +954,7 @@ int cplat_tracer_write_hex_at(cplat_tracer *handle, const cplat_trace_level leve
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+int cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                                 const void *data, const size_t size, const char *format, va_list args)
 {
     char label[CPLAT_TRACER_MESSAGE_MAX_BYTES];
@@ -997,7 +1000,7 @@ int cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, const cplat_trace_level le
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_tracer_write_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+int cplat_tracer_write_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                                const void *data, const size_t size, const char *format, ...)
 {
     va_list args;
@@ -1629,7 +1632,7 @@ void cplat_tracer_remove_hook(cplat_tracer *handle, cplat_tracer_hook_entry *hoo
 /* Doxygen コメントは、宣言に記載 */
 
 void cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle, const cplat_trace_level level,
-                                 const cplat_timespec *timestamp, const char *message)
+                                 const cplat_utc_time *timestamp, const char *message)
 {
     if (prev == NULL || prev->fn == NULL)
     {
@@ -1642,7 +1645,7 @@ void cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cplat_tracer *ha
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_write_hex_with_source(cplat_tracer *handle, const cplat_trace_level level,
-                                       const cplat_timespec *timestamp, const void *data, const size_t size,
+                                       const cplat_utc_time *timestamp, const void *data, const size_t size,
                                        const char *file, const int line, const char *message)
 {
     return cplat_tracer_write_hexf_at(handle, level, timestamp, data, size, "[%s:%d]%s%s", file, line,
@@ -1676,7 +1679,7 @@ static int registry_lock(void)
         return -1;
     }
 
-    cplat_local_lock_lock(s_registry_lock);
+    cplat_internal_local_lock_lock_or_abort(s_registry_lock);
 
     return 0;
 }
@@ -1997,7 +2000,7 @@ static void config_lock_exclusive(cplat_tracer *handle)
         return;
     }
 
-    cplat_local_rwlock_lock_exclusive(handle->config_rwlock);
+    cplat_internal_local_rwlock_lock_exclusive_or_abort(handle->config_rwlock);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -2014,12 +2017,19 @@ static void config_unlock_exclusive(cplat_tracer *handle)
 
 static int config_lock_shared_timed(cplat_tracer *handle)
 {
+    cplat_timespan timeout;
+
     if (handle->concurrency_mode == CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED)
     {
         return 0;
     }
 
-    if (cplat_local_rwlock_timed_lock_shared(handle->config_rwlock, LOCK_TIMEOUT_MS) == CPLAT_OK)
+    if (cplat_timespan_from_milliseconds(LOCK_TIMEOUT_MS, &timeout) != CPLAT_OK)
+    {
+        return -1;
+    }
+
+    if (cplat_local_rwlock_lock_shared(handle->config_rwlock, timeout) == CPLAT_OK)
     {
         return 0;
     }
@@ -2470,7 +2480,7 @@ static int has_output_target(const cplat_tracer *handle, const cplat_trace_level
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int write_os_backends(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+static int write_os_backends(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                              const char *msg)
 {
 #if defined(PLATFORM_LINUX)
@@ -2536,15 +2546,15 @@ static void write_stderr_entry(const cplat_trace_level level, const char *timest
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                       const char *msg)
 {
     int os_result = 0;
     int file_result = 0;
     int timestamp_fallback_used = 0;
     int needs_text_timestamp;
-    cplat_timespec resolved;
-    const cplat_timespec *effective_timestamp = NULL;
+    cplat_utc_time resolved;
+    const cplat_utc_time *effective_timestamp = NULL;
     char ts[STDERR_TS_BUF_SIZE];
 
     needs_text_timestamp = (handle->file_handle != NULL && should_output(level, handle->file_level)) ||
@@ -2605,7 +2615,7 @@ static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, const cplat_timespec *timestamp,
+static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                           const void *data, const size_t size, const char *label)
 {
     char buf[CPLAT_TRACER_MESSAGE_MAX_BYTES];

@@ -280,7 +280,7 @@ Table: 共通戻り値規約の適用対象外 API 群と適用除外理由
 | `win32/win32.h` の UTF-8 ラッパー (`CreateFileU` など) | `HANDLE`、`BOOL` など Windows ネイティブ規約 | 元 API の差し替えとして使えることが設計意図。引数の規則は「Win32 UTF-8 ラッパーの引数と構造体」を参照 |
 | `cplat_strtok_r` | トークンへのポインター / 終了時 NULL | 元 API (`strtok_r` / `strtok_s`) の差し替えとして使えることが設計意図 |
 | ハンドル生成系 (`*_create` など) | 成功時ポインター / 失敗時 NULL | ポインター返却 API の慣用 |
-| 値をそのまま返す関数 (getter、`cplat_timespec_cmp`、`cplat_strcasecmp`、`cplat_strncasecmp` など) | 値そのもの | 結果コードの概念が適用されない |
+| 値をそのまま返す関数 (getter、`cplat_timespan_is_zero`、`cplat_strcasecmp`、`cplat_strncasecmp` など) | 値そのもの | 結果コードの概念が適用されない |
 | 戻り値を持たない関数 (`*_destroy` など) | `void` | 同上 |
 
 対象外の API 群を新設する場合は、元 API との対応と戻り値規約をヘッダーの Doxygen コメントに明記します。
@@ -338,7 +338,7 @@ Table: cplat ラッパー API の追加許容条件と具体例
 | 戻り値およびエラー伝達規約の正規化 | `cplat_dup2` (POSIX は newfd、Windows は 0 を返すため 0 へ統一)、`cplat_strcpy` (`ERANGE` を返す) |
 | MSVC セキュア版との有意な挙動差の吸収 | `cplat_vfprintf` (`vfprintf_s` は不正な書式を拒否する) |
 | 境界検査または失敗通知の追加による安全化 | `cplat_snprintf` (切り詰めを検出する)、`cplat_parse_int64` (完全消費と範囲を検査する)、`cplat_fgets` (切り詰めと EOF を区別する) |
-| cplat 固有型の取り扱い | `cplat_timespec_*`、`cplat_file_*` |
+| cplat 固有型の取り扱い | `cplat_timespan_*`、`cplat_monotonic_time_*`、`cplat_utc_time_*`、`cplat_local_time_*`、`cplat_file_*` |
 | cplat 他機能との統合 | `cplat_exit` (登録済みシャットダウン コールバックを実行する) |
 
 通信 API の公開面の方針は [net カテゴリの公開面の方針](#net-カテゴリの公開面の方針) に定めます。
@@ -465,7 +465,7 @@ Windows へ移植できず、プラットフォームで動作が変わるため
 
 停止要求には次の形を使用します。
 
-- ソケットは `cplat_socket_set_nonblocking()` で非ブロッキングに設定し、`cplat_socket_timed_wait_readable()` などへ短いタイムアウトを与えたループの中で停止フラグを判定します。
+- ソケットは `cplat_socket_set_nonblocking()` で非ブロッキングに設定し、有限の `cplat_timespan` を渡した `cplat_socket_wait_readable()` などを使うループの中で停止フラグを判定します。
 - スレッド間の停止通知は `cplat_condvar` で行います。
 
 #### CPLAT_CAUSE_INTERRUPTED の位置付け
@@ -487,7 +487,7 @@ cplat がシグナルによる中断を理由にこの要因を返すことは�
 
 受信タイムアウト (`SO_RCVTIMEO`) と送信タイムアウト (`SO_SNDTIMEO`) を設定する API は公開しません。  
 これらを設定したソケットの送受信は `SA_RESTART` の有無にかかわらず中断され、再試行によって指定した時間を超過するためです。  
-待機時間を制限する場合は `cplat_socket_timed_wait_readable()` などの期限付き待機を使用します。
+待機時間を制限する場合は、有限の `cplat_timespan` を指定して `cplat_socket_wait_readable()` などを使用します。
 
 #### 検証 (シグナル割り込み)
 
@@ -1000,7 +1000,7 @@ cplat_internal_trace_resolve_timestamp(...)
 extern int g_cplat_internal_sink_count;
 ```
 
-カテゴリ名詞を持たない横断的な API (`cplat_sleep_ms`、`cplat_parse_int64` など) に限り、動詞先行を許容します。  
+カテゴリ名詞を持たない横断的な API (`cplat_sleep`、`cplat_parse_int64` など) に限り、動詞先行を許容します。  
 元 API 名を保存する CRT ラッパー (`cplat_strcpy`、`cplat_snprintf` など) も、カテゴリ名詞と動詞の並びの対象外です。
 
 ### 生成と破棄の動詞対
@@ -1184,44 +1184,39 @@ Table: 関数側で整数検査を内包する API と検査内容
 |---|---|---|
 | 外部文字列から整数への変換 | `cplat_parse_int` / `cplat_parse_int64` / `cplat_parse_uint64` / `cplat_parse_double` | 文字列の完全消費、目的型の範囲、符号なし系での先頭負号の拒否 |
 | 要素数とサイズの乗算を伴う確保 | `cplat_calloc` / `cplat_realloc` / `cplat_realloc_zerofill` | 長さ 0、`count * size` の乗算オーバーフロー |
-| 時刻と期限の計算 | `cplat_timespec_normalize` / `cplat_timespec_add` / `cplat_timespec_sub` / `cplat_timespec_add_ms` / `cplat_timespec_diff_ms` / `cplat_clock_get_realtime_deadline_ms` | ナノ秒正規化時の秒加減算、ミリ秒換算、および期限加算における表現可能範囲の超過 |
+| 時間幅・時刻点の計算 | `cplat_timespan_*` / `cplat_monotonic_time_*` / `cplat_utc_time_*` / `cplat_local_time_*` | ナノ秒の正規化、桁上がり・借り、単位変換、および演算結果の表現可能範囲の超過 |
 
 一般の加減乗算を検査する API は提供しません。  
 呼び出し側は上位規範の事前検査の慣用句に従います。  
 検査付きの共通 API が必要になった時点で、本節へ追加を検討します。
 
-詳細は [数値変換](#数値変換)、[メモリ確保の代替](#メモリ確保の代替)、および [標準時刻型 (cplat_timespec)](#標準時刻型-cplat_timespec) を参照してください。
+詳細は [数値変換](#数値変換)、[メモリ確保の代替](#メモリ確保の代替)、および [時間幅・時刻点型](#時間幅時刻点型) を参照してください。
 
 > [!NOTE]
 > 一般則を上位規範へ置き、関数を伴う部分だけを本書へ置くのは、cplat が optional であることと整合するためです。  
 > 危険な標準関数の代替 (C3) とメモリ確保の代替 (C4) と同じ分担です。
 
-## 標準時刻型 (cplat_timespec)
+## 時間幅・時刻点型
 
 ### 基本ルール
 
-`app/` 配下のコードでは、時刻の受け渡しに `struct timespec` を直接使用せず、公開型 `cplat_timespec` を使用します。  
-時刻の秒部、ナノ秒部、期間、時間差の型選択は、上位「コーディング規範」の「値の意味に対応する型」に従います。
+時間を扱う C/C++ コードでは、値の意味に応じて `cplat_timespan`、`cplat_monotonic_time`、`cplat_utc_time`、`cplat_local_time` を選びます。`cplat_timespan` は時間幅、`cplat_monotonic_time` は同じ OS 起動内の単調時刻、`cplat_utc_time` は Unix/POSIX epoch からの時刻点、`cplat_local_time` は UTC と年月日時分秒を保持するローカル日時です。
 
-Table: cplat_timespec の型定義と仕様
+Table: cplat 時間型の使い分け
 
 | 項目 | 内容 |
 |---|---|
-| 型定義 | `time_t tv_sec; int64_t tv_nsec;` (16 バイト)。Linux x86-64 の `struct timespec` とレイアウト互換 |
-| native 変換 | OS API 境界における `cplat_timespec_to_native()` / `from_native()` への変換集約 (キャスト・混用の禁止) |
-| 演算 | 専用演算関数 (`normalize`, `add`, `sub`, `cmp`, `add_ms`, `diff_ms`) の使用。`cmp` 以外は共通結果コード (`CPLAT_OK`、`CPLAT_ERR_INVALID_ARGUMENT`、`CPLAT_ERR_OUT_OF_RANGE`) を返し、失敗時は出力引数を変更しない |
+| `cplat_timespan` | 有限値、ゼロ、無期限を表します。ナノ秒を 0〜999999999 に正規化します。無期限は待機指定に限って使い、数値演算、順序比較、単位変換、時刻点への加算には使いません |
+| `cplat_monotonic_time` | タイムアウトと経過時間に使用します。同じ OS 起動内の値だけを比較し、UTC や別起動の値へ置き換えません |
+| `cplat_utc_time` | 外部時刻との照合や記録に使用します。負の秒値を許容し、POSIX 尺度として扱います |
+| `cplat_local_time` | UTC と年月日時分秒の両表現を保持します。未計算属性は必要時に補完し、共有アクセスで補完や更新が発生する場合は呼び出し側で排他します |
+| OS・CRT 境界 | `struct timespec`、`time_t`、`struct tm`、FILETIME などへは、該当する OS API の型と単位に値で変換します。異なる構造体ポインターをキャストしません |
+| レイアウト | 時間幅・単調時刻・UTC 時刻は 16 バイト、ローカル日時は 32 バイトです。Linux x86-64 の native `timespec` と互換な配置は該当する型の Doxygen 契約に従います |
 
-詳細は `prod/include/cplat/clock/timespec.h` の Doxygen コメントを参照してください。
+詳細は `prod/include/cplat/clock/timespan.h`、`monotonic_time.h`、`utc_time.h`、`local_time.h` の Doxygen コメントを参照してください。
 
 > [!WARNING]
-> Windows UCRT の `struct timespec` は `tv_nsec` が `long` (32bit) であり、Linux とレイアウトが異なります。  
-> `struct timespec` のまま共有メモリ、ダンプ、プロセス間で受け渡すと、プラットフォームをまたいだ時点で値が壊れます。
-
-### 例外事項
-
-> [!IMPORTANT]
-> 時刻を扱う処理で `cplat_timespec` とは別の時刻型を使用している場合は、互換性を確保するための意図があります。  
-> 変更前にユーザーへ確認してください。
+Windows の native 時刻型を Linux と同じメモリ配置だと仮定してはなりません。共有メモリ、ダンプ、プロセス間の保存形式には OS 固有型を使わず、仕様で定めた固定幅の形式へ各数値を明示的に変換します。
 
 ## 関数引数の const 付与と Doxygen 方向タグ
 

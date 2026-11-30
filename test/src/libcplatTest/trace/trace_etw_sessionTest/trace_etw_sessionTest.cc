@@ -1,4 +1,5 @@
 #include <cplat/base/platform.h>
+#include "../../../cplat_test_timespan.h"
 
 #if defined(PLATFORM_WINDOWS)
 
@@ -389,10 +390,10 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_before_join_when_control_tr
                     sync.cv.notify_all();
                     return static_cast<ULONG>(ERROR_CTX_CLOSE_PENDING);
                 }); // [Pre-Assert確認_異常系] - join より前に CloseTrace() が 1 回だけ呼ばれ ERROR_CTX_CLOSE_PENDING を返すこと。
-        EXPECT_CALL(mock_cplat, cplat_thread_join(_))
+        EXPECT_CALL(mock_cplat, cplat_thread_join(_,_))
             .WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - CloseTrace() の後に cplat_thread_join() が呼ばれること。
     }
-    EXPECT_CALL(mock_cplat, cplat_thread_timed_join(_, _))
+    EXPECT_CALL(mock_cplat, cplat_thread_join(_, _))
         .Times(0); // [Pre-Assert確認_正常系] - CloseTrace() が成功した場合は期限付きの待機を使わないこと。
 
     // Act
@@ -453,12 +454,12 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_after_join_when_control_tra
                     sync.cv.notify_all();
                     return static_cast<ULONG>(ERROR_SUCCESS);
                 }); // [Pre-Assert確認_正常系] - ControlTraceW() が成功すること。
-        EXPECT_CALL(mock_cplat, cplat_thread_join(_))
+        EXPECT_CALL(mock_cplat, cplat_thread_join(_,_))
             .WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - ControlTraceW() の後に cplat_thread_join() が呼ばれること。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - join の後に CloseTrace() が 1 回だけ呼ばれること。
     }
-    EXPECT_CALL(mock_cplat, cplat_thread_timed_join(_, _))
+    EXPECT_CALL(mock_cplat, cplat_thread_join(_, _))
         .Times(0); // [Pre-Assert確認_正常系] - ControlTraceW() が成功した場合は期限付きの待機を使わないこと。
 
     // Act
@@ -539,7 +540,7 @@ TEST_F(trace_etw_sessionTest, stop_handles_close_trace_success_and_pending_equiv
                     sync_fail_path.cv.notify_all();
                     return static_cast<ULONG>(ERROR_SUCCESS);
                 }); // [Pre-Assert確認_正常系] - 1 つ目の CloseTrace() が join より前に ERROR_SUCCESS を返すこと。
-        EXPECT_CALL(mock_cplat, cplat_thread_join(_))
+        EXPECT_CALL(mock_cplat, cplat_thread_join(_,_))
             .WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - 1 つ目の join が実行されること。
         EXPECT_CALL(mock_windows, ControlTraceW(_, _, _, 14U, nullptr, _, EVENT_TRACE_CONTROL_STOP))
             .WillOnce(
@@ -551,7 +552,7 @@ TEST_F(trace_etw_sessionTest, stop_handles_close_trace_success_and_pending_equiv
                     sync_ok_path.cv.notify_all();
                     return static_cast<ULONG>(ERROR_SUCCESS);
                 }); // [Pre-Assert確認_正常系] - 2 つ目の停止要求が成功すること。
-        EXPECT_CALL(mock_cplat, cplat_thread_join(_))
+        EXPECT_CALL(mock_cplat, cplat_thread_join(_,_))
             .WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - 2 つ目の join が実行されること。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, handle_two))
             .WillOnce(Return(static_cast<ULONG>(ERROR_CTX_CLOSE_PENDING))); // [Pre-Assert確認_正常系] - 2 つ目の CloseTrace() が join 後に ERROR_CTX_CLOSE_PENDING を返すこと。
@@ -685,17 +686,19 @@ TEST_F(trace_etw_sessionTest, stop_abandons_worker_after_timeout_when_control_an
             .WillOnce(Return(static_cast<ULONG>(ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - ControlTraceW() が ERROR_ACCESS_DENIED を返すこと。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - CloseTrace() が 1 回だけ呼ばれ ERROR_INVALID_HANDLE を返すこと。
-        EXPECT_CALL(mock_cplat, cplat_thread_timed_join(_, 100))
+        EXPECT_CALL(mock_cplat,
+                    cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
+                                                       { return cplat_test_timespan_equals_milliseconds(timeout, 100); })))
             .WillOnce(
-                [&timed_join_result](cplat_thread *thread, int timeout_ms)
+                [&timed_join_result](cplat_thread *thread, cplat_timespan timeout)
                 {
-                    timed_join_result = delegate_real_cplat_thread_timed_join(thread, timeout_ms);
+                    timed_join_result = delegate_real_cplat_thread_join(thread, timeout);
                     return timed_join_result;
-                }); // [Pre-Assert確認_異常系] - CloseTrace() の後に、上限の 100 [ms] で cplat_thread_timed_join() が呼ばれること。
+                }); // [Pre-Assert確認_異常系] - CloseTrace() の後に、上限の 100 [ms] で cplat_thread_join() が呼ばれること。
         EXPECT_CALL(mock_cplat, cplat_thread_detach(_))
             .WillOnce(SaveArg<0>(&detached_thread)); // [Pre-Assert確認_異常系] - 期限の後に cplat_thread_detach() で処理スレッドを切り離すこと。
     }
-    EXPECT_CALL(mock_cplat, cplat_thread_join(_))
+    EXPECT_CALL(mock_cplat, cplat_thread_join(_,_))
         .Times(0); // [Pre-Assert確認_異常系] - 無期限の待機を使わないこと。
 
     // Act
@@ -789,8 +792,10 @@ TEST_F(trace_etw_sessionTest, stop_suppresses_callback_after_abandoning_worker)
             .WillOnce(Return(static_cast<ULONG>(ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - ControlTraceW() が ERROR_ACCESS_DENIED を返すこと。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - CloseTrace() が ERROR_INVALID_HANDLE を返すこと。
-        EXPECT_CALL(mock_cplat, cplat_thread_timed_join(_, 100))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 上限の 100 [ms] で cplat_thread_timed_join() が呼ばれること。
+        EXPECT_CALL(mock_cplat,
+                    cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
+                                                       { return cplat_test_timespan_equals_milliseconds(timeout, 100); })))
+            .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 上限の 100 [ms] で cplat_thread_join() が呼ばれること。
         EXPECT_CALL(mock_cplat, cplat_thread_detach(_))
             .WillOnce(SaveArg<0>(&detached_thread)); // [Pre-Assert確認_異常系] - 期限の後に cplat_thread_detach() で処理スレッドを切り離すこと。
     }
@@ -870,18 +875,20 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
                 wait_release_and_return(sync);
                 return static_cast<ULONG>(ERROR_SUCCESS);
             }); // [Pre-Assert確認_正常系] - ProcessTrace() がイベントを 1 件渡し、テストの解放まで戻らないこと。
-    EXPECT_CALL(mock_cplat, cplat_sleep_ms(1))
+    EXPECT_CALL(mock_cplat,
+                cplat_sleep(testing::Truly([](const cplat_timespan timeout)
+                                           { return cplat_test_timespan_equals_milliseconds(timeout, 1); })))
         .Times(AtLeast(1))
         .WillRepeatedly(
-            [&sync](int ms)
+            [&sync](cplat_timespan duration)
             {
                 {
                     std::lock_guard<std::mutex> lock(sync.mtx);
                     sync.sleep_called = true;
                     sync.cv.notify_all();
                 }
-                delegate_real_cplat_sleep_ms(ms);
-            }); // [Pre-Assert確認_異常系] - 期限の後に、実行中のコールバックの終了を cplat_sleep_ms(1) の繰り返しで待つこと。
+                delegate_real_cplat_sleep(duration);
+            }); // [Pre-Assert確認_異常系] - 期限の後に、実行中のコールバックの終了を cplat_sleep(1) の繰り返しで待つこと。
 
     {
         InSequence seq;
@@ -889,8 +896,10 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
             .WillOnce(Return(static_cast<ULONG>(ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - ControlTraceW() が ERROR_ACCESS_DENIED を返すこと。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - CloseTrace() が ERROR_INVALID_HANDLE を返すこと。
-        EXPECT_CALL(mock_cplat, cplat_thread_timed_join(_, 100))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 上限の 100 [ms] で cplat_thread_timed_join() が呼ばれること。
+        EXPECT_CALL(mock_cplat,
+                    cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
+                                                       { return cplat_test_timespan_equals_milliseconds(timeout, 100); })))
+            .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 上限の 100 [ms] で cplat_thread_join() が呼ばれること。
         EXPECT_CALL(mock_cplat, cplat_thread_detach(_))
             .WillOnce(SaveArg<0>(&detached_thread)); // [Pre-Assert確認_異常系] - コールバックの終了の後に cplat_thread_detach() で処理スレッドを切り離すこと。
     }
@@ -915,7 +924,7 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
 
     // Assert
     EXPECT_TRUE(callback_finished_at_stop); // [確認_異常系] - 停止が戻った時点で、利用側のコールバックが終わっていること。
-    EXPECT_FALSE(sync.callback_wait_timed_out); // [確認_異常系] - 利用側のコールバックが、停止の cplat_sleep_ms(1) による待機の開始を受けて終わったこと。
+    EXPECT_FALSE(sync.callback_wait_timed_out); // [確認_異常系] - 利用側のコールバックが、停止の cplat_sleep(1) による待機の開始を受けて終わったこと。
 
     // Cleanup
     {

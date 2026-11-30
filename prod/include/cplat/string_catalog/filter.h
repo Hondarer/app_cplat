@@ -41,7 +41,7 @@
 #ifndef CPLAT_STRING_CATALOG_FILTER_H
 #define CPLAT_STRING_CATALOG_FILTER_H
 
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/cplat_export.h>
 #include <cplat/string_catalog/string_catalog.h>
 
@@ -253,7 +253,7 @@ extern "C"
     typedef struct cplat_string_catalog_filter_source_info
     {
         uint64_t published_revision;       /**< 版番号。公開のたびに 2 ずつ増える偶数で、0 は未公開です。 */
-        cplat_timespec published_realtime; /**< 公開した実時刻。未公開の場合は 0 です。 */
+        cplat_utc_time published_realtime; /**< 公開した実時刻。未公開の場合は 0 です。 */
         uint32_t publisher_process_id;     /**< 公開したプロセスの ID。未公開の場合は 0 です。 */
         uint32_t line_capacity;            /**< 公開したフィルター オブジェクトの行数の上限。未公開の場合は 0 です。 */
         uint32_t line_width;               /**< 公開したフィルター オブジェクトの行幅。未公開の場合は 0 です。 */

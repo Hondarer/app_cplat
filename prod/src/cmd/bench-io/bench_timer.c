@@ -11,8 +11,7 @@
  *******************************************************************************
  */
 
-#include <cplat/clock/clock.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/monotonic_time.h>
 
 #include "bench_timer.h"
 
@@ -35,7 +34,7 @@
  *  `cplat_timespec_diff_ms()` はミリ秒単位のため、
  *  ナノ秒の分解能を保つ目的で `cplat_timespec_sub()` の結果から自前で算出します。
  */
-static int elapsed_ns(const cplat_timespec *start, const cplat_timespec *end, uint64_t *nanoseconds_out);
+static int elapsed_ns(const cplat_monotonic_time *start, const cplat_monotonic_time *end, uint64_t *nanoseconds_out);
 
 /**
  *  @brief          指定回数だけ測定対象を実行し、区間の所要時間を求めます。
@@ -175,12 +174,12 @@ int bench_timer_measure_cold(bench_iteration_fn fn, void *arg, bench_iteration_f
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int elapsed_ns(const cplat_timespec *start, const cplat_timespec *end, uint64_t *nanoseconds_out)
+static int elapsed_ns(const cplat_monotonic_time *start, const cplat_monotonic_time *end, uint64_t *nanoseconds_out)
 {
-    cplat_timespec difference;
+    cplat_timespan difference;
     uint64_t seconds;
     uint64_t nanoseconds;
-    if (cplat_timespec_sub(end, start, &difference) != CPLAT_OK)
+    if (cplat_monotonic_time_difference(end, start, &difference) != CPLAT_OK)
     {
         return -1;
     }
@@ -203,11 +202,11 @@ static int elapsed_ns(const cplat_timespec *start, const cplat_timespec *end, ui
 
 static int run_block(bench_iteration_fn fn, void *arg, uint64_t iterations, uint64_t *total_ns)
 {
-    cplat_timespec start;
-    cplat_timespec end;
+    cplat_monotonic_time start;
+    cplat_monotonic_time end;
     uint64_t index;
 
-    if (cplat_clock_get_monotonic(&start) != CPLAT_OK)
+    if (cplat_monotonic_time_now(&start) != CPLAT_OK)
     {
         return -1;
     }
@@ -220,7 +219,7 @@ static int run_block(bench_iteration_fn fn, void *arg, uint64_t iterations, uint
         }
     }
 
-    if (cplat_clock_get_monotonic(&end) != CPLAT_OK)
+    if (cplat_monotonic_time_now(&end) != CPLAT_OK)
     {
         return -1;
     }

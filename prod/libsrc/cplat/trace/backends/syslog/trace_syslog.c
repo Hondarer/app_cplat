@@ -27,6 +27,7 @@
  */
 
 #include <assert.h>
+#include <cplat/sync/sync_internal.h>
 #include <cplat/base/platform.h>
 
 #if defined(PLATFORM_LINUX)
@@ -41,7 +42,7 @@
     #include <string.h>
 
     #include <cplat/base/result.h>
-    #include <cplat/clock/clock.h>
+    #include <cplat/clock/utc_time.h>
     #include <cplat/crt/stdio.h>
     #include <cplat/crt/stdlib.h>
     #include <cplat/crt/string.h>
@@ -74,7 +75,7 @@ static_assert(BACKOFF_INIT_SEC > 0 && BACKOFF_INIT_SEC <= BACKOFF_MAX_SEC,
      * SYSLOG_TEST_FD 向けの作業配列の大きさ [byte] です。
      * timestamp に加え、空白・改行・終端の最小 +2 に、余裕 2 [byte] を足した +4 を確保します。
      */
-    #define SYSLOG_DEBUG_BUF_SIZE (SYSLOG_BUF_SIZE + CPLAT_CLOCK_ISO8601_LOCAL_MSEC_LEN + 4)
+    #define SYSLOG_DEBUG_BUF_SIZE (SYSLOG_BUF_SIZE + CPLAT_INTERNAL_TRACE_TIMESTAMP_LENGTH + 4U)
 
     /** 再接続失敗時の待機時間倍率です。 */
     #define BACKOFF_MULTIPLIER 2
@@ -159,7 +160,7 @@ static void read_test_fd(int *exists_out, int *fd_out);
  *  @param[in]  nbytes   書き込むバイト数。
  */
 static void write_test_fd(const int test_fd, const char *buf, const size_t nbytes);
-static int write_locked(cplat_syslog_sink *handle, const int level, const cplat_timespec *timestamp,
+static int write_locked(cplat_syslog_sink *handle, const int level, const cplat_utc_time *timestamp,
                         const char *message);
 static void dispose_sink(cplat_syslog_sink *handle);
 
@@ -216,7 +217,7 @@ cplat_syslog_sink *cplat_syslog_sink_create(const char *ident, const int facilit
     }
 
     /* 初回接続を試みる (失敗しても構わない)。 */
-    cplat_local_lock_lock(handle->reconnect_lock);
+    cplat_internal_local_lock_lock_or_abort(handle->reconnect_lock);
     int clock_ret = try_open_socket_locked(handle);
     cplat_local_lock_unlock(handle->reconnect_lock);
 
@@ -231,7 +232,7 @@ cplat_syslog_sink *cplat_syslog_sink_create(const char *ident, const int facilit
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_syslog_sink_write(cplat_syslog_sink *handle, const int level, const cplat_timespec *timestamp,
+int cplat_syslog_sink_write(cplat_syslog_sink *handle, const int level, const cplat_utc_time *timestamp,
                             const char *message)
 {
     int ret;
@@ -239,7 +240,7 @@ int cplat_syslog_sink_write(cplat_syslog_sink *handle, const int level, const cp
     {
         return CPLAT_OK;
     }
-    cplat_local_lock_lock(handle->reconnect_lock);
+    cplat_internal_local_lock_lock_or_abort(handle->reconnect_lock);
     /* rename と同じロックで ident の参照から送信まで保護する。 */
     ret = write_locked(handle, level, timestamp, message);
     cplat_local_lock_unlock(handle->reconnect_lock);
@@ -274,7 +275,7 @@ int cplat_syslog_sink_rename(cplat_syslog_sink *handle, const char *new_ident)
 
     memcpy(dup, new_ident, len);
 
-    cplat_local_lock_lock(handle->reconnect_lock);
+    cplat_internal_local_lock_lock_or_abort(handle->reconnect_lock);
 
     cplat_free(handle->ident);
     handle->ident = dup;
@@ -310,13 +311,13 @@ static void advance_backoff(cplat_syslog_sink *h)
 
 static int close_and_backoff_locked(cplat_syslog_sink *h)
 {
-    cplat_timespec now;
+    cplat_utc_time now;
 
     /* 再接続のために閉じるソケットであり、次の接続で作り直すため、戻り値は明示的に破棄する。 */
     (void)close(h->fd);
     h->fd = -1;
 
-    if (cplat_clock_get_realtime(&now) != CPLAT_OK)
+    if (cplat_utc_time_now(&now) != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }
@@ -331,10 +332,10 @@ static int close_and_backoff_locked(cplat_syslog_sink *h)
 
 static int try_open_socket_locked(cplat_syslog_sink *h)
 {
-    cplat_timespec now;
+    cplat_utc_time now;
     int fd;
 
-    if (cplat_clock_get_realtime(&now) != CPLAT_OK)
+    if (cplat_utc_time_now(&now) != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }
@@ -395,14 +396,14 @@ static void write_test_fd(const int test_fd, const char *buf, const size_t nbyte
     (void)written;
 }
 
-static int write_locked(cplat_syslog_sink *handle, const int level, const cplat_timespec *timestamp,
+static int write_locked(cplat_syslog_sink *handle, const int level, const cplat_utc_time *timestamp,
                         const char *message)
 {
     char buf[SYSLOG_BUF_SIZE];
     char debug_buf[SYSLOG_DEBUG_BUF_SIZE];
-    char timestamp_text[CPLAT_CLOCK_ISO8601_LOCAL_MSEC_LEN + 1];
-    cplat_timespec resolved;
-    const cplat_timespec *effective_timestamp = NULL;
+    char timestamp_text[CPLAT_INTERNAL_TRACE_TIMESTAMP_BUFFER_SIZE];
+    cplat_utc_time resolved;
+    const cplat_utc_time *effective_timestamp = NULL;
     int fallback_used = 0;
     int prio;
     int n;
@@ -447,7 +448,7 @@ static int write_locked(cplat_syslog_sink *handle, const int level, const cplat_
      */
     if (handle->test_fd_exists != 0)
     {
-        if (effective_timestamp != NULL && cplat_clock_format_realtime_iso8601_local(
+        if (effective_timestamp != NULL && cplat_internal_trace_format_local_timestamp(
                                                timestamp_text, sizeof(timestamp_text), effective_timestamp) == CPLAT_OK)
         {
             debug_len = snprintf(debug_buf, sizeof(debug_buf), "%s %.*s\n", timestamp_text, n,
