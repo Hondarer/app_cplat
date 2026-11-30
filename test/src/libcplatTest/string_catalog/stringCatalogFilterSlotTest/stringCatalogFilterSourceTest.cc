@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 
 #include "filterTestSupport.h"
@@ -157,9 +158,9 @@ TEST_F(stringCatalogFilterSourceTest, unchanged_revision_skips_lock)
     // [状態確認] - format_job_failed() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_lock_try_lock(_))
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
         .Times(
-            0); // [Pre-Assert確認_正常系] - cplat_local_lock_try_lock() が呼び出されないこと。(版番号が変わらない場合は取り込みのロックを試みないことの確認)
+            0); // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が呼び出されないこと。(版番号が変わらない場合は取り込みのロックを試みないことの確認)
 
     // Act
     actual_matched = 0;
@@ -277,17 +278,17 @@ TEST_F(stringCatalogFilterSourceTest, torn_copy_is_discarded_and_retried)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat,
-                cplat_local_lock_try_lock(
-                    _)) // [Pre-Assert確認_正常系] - cplat_local_lock_try_lock() が 1 回以上呼び出されること。
+                cplat_local_lock_lock(
+                    _, _)) // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回以上呼び出されること。
         .WillOnce(Invoke(
-            [this](cplat_local_lock *mtx)
+            [this](cplat_local_lock *mtx, cplat_timespan timeout)
             {
                 uint64_t revision = cplat_atomic_load_u64(&header()->published_revision, CPLAT_MEMORY_ORDER_RELAXED);
                 cplat_atomic_store_u64(&header()->published_revision, revision + 2U, CPLAT_MEMORY_ORDER_RELAXED);
-                return delegate_real_cplat_local_lock_try_lock(mtx);
-            })) // [Pre-Assert手順] - cplat_local_lock_try_lock() から、1 回目は版番号を読んだ後に公開が重なった状態を作って製品 (prod) の処理へ委譲する。
+                return delegate_real_cplat_local_lock_lock(mtx, timeout);
+            })) // [Pre-Assert手順] - cplat_local_lock_lock() から、1 回目は版番号を読んだ後に公開が重なった状態を作って製品 (prod) の処理へ委譲する。
         .WillRepeatedly(Invoke(
-            delegate_real_cplat_local_lock_try_lock)); // [Pre-Assert手順] - cplat_local_lock_try_lock() から 2 回目以降は製品 (prod) の処理へ委譲する。
+            delegate_real_cplat_local_lock_lock)); // [Pre-Assert手順] - cplat_local_lock_lock() から 2 回目以降は製品 (prod) の処理へ委譲する。
 
     // Act
     (void)format_job_failed(&actual_matched_torn); // [手順] - 公開が重なった状態で format_job_failed() を呼び出す。
@@ -322,14 +323,10 @@ TEST_F(stringCatalogFilterSourceTest, busy_lock_skips_take_without_waiting)
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_lock_try_lock(
-                                _)) // [Pre-Assert確認_正常系] - cplat_local_lock_try_lock() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(
+                                _, _)) // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回呼び出されること。
         .WillOnce(Return(
-            CPLAT_ERR_BUSY)); // [Pre-Assert手順] - cplat_local_lock_try_lock() から、取り込みのロックの取得結果として CPLAT_ERR_BUSY を返す。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が呼び出されないこと。(取り込みを待たないことの確認)
-
+            CPLAT_ERR_BUSY)); // [Pre-Assert手順] - cplat_local_lock_lock() から、取り込みのロックの取得結果として CPLAT_ERR_BUSY を返す。
     // Act
     actual_ret =
         format_job_failed(&actual_matched); // [手順] - JOB_FAILED を組み立てるために format_job_failed() を呼び出す。
@@ -374,9 +371,9 @@ TEST_F(stringCatalogFilterSourceTest, corrupt_publication_is_recorded_and_not_re
     // Assert
 
     // Pre-Assert_2
-    EXPECT_CALL(mock_cplat, cplat_local_lock_try_lock(_))
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
         .Times(
-            0); // [Pre-Assert確認_異常系] - cplat_local_lock_try_lock() が呼び出されないこと。(同じ公開内容の取り込みを試みないことの確認)
+            0); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が呼び出されないこと。(同じ公開内容の取り込みを試みないことの確認)
 
     // Act_2
     (void)format_job_failed(&actual_matched); // [手順] - 再度 format_job_failed() を呼び出す。
@@ -1262,9 +1259,9 @@ TEST_F(stringCatalogFilterSourceTest, publication_for_another_catalog_is_not_tak
         // Assert
 
         // Pre-Assert_2
-        EXPECT_CALL(mock_cplat, cplat_local_lock_try_lock(_))
+        EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
             .Times(
-                0); // [Pre-Assert確認_異常系 回数=2] - cplat_local_lock_try_lock() が呼び出されないこと。(同じ公開内容の取り込みを試みないことの確認)
+                0); // [Pre-Assert確認_異常系 回数=2] - cplat_local_lock_lock() が呼び出されないこと。(同じ公開内容の取り込みを試みないことの確認)
 
         // Act_2
         (void)format_job_failed(&actual_matched); // [手順] - 再度 format_job_failed() を呼び出す。
@@ -1297,7 +1294,7 @@ TEST_F(stringCatalogFilterSourceTest, clock_failure_preserves_published_source)
     uint64_t revision = 99;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // [Pre-Assert確認_異常系] - 公開時刻を 1 回取得すること。
     // [Pre-Assert手順] - 時計取得失敗を返す。

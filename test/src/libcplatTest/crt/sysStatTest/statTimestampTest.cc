@@ -2,7 +2,7 @@
 #include <mock_cplat.h>
 
 #include <cplat/base/result.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/crt/file.h>
 #include <cplat/crt/stdio.h>
 #include <cplat/crt/sys/stat.h>
@@ -12,9 +12,9 @@ namespace
 
 const char kPath[] = "stat_timestamp.dat";
 
-cplat_timespec make_timestamp(time_t tv_sec, int64_t tv_nsec)
+cplat_utc_time make_timestamp(time_t tv_sec, int64_t tv_nsec)
 {
-    cplat_timespec timestamp;
+    cplat_utc_time timestamp;
 
     timestamp.tv_sec = tv_sec;
     timestamp.tv_nsec = tv_nsec;
@@ -68,7 +68,7 @@ class statTimestampTest : public Test
 TEST_F(statTimestampTest, seconds_agree_with_set_modified_timestamp)
 {
     // Arrange
-    const cplat_timespec expected = make_timestamp(1300000000, 250000000); // [状態] - サブ秒を含む時刻を用意する。
+    const cplat_utc_time expected = make_timestamp(1300000000, 250000000); // [状態] - サブ秒を含む時刻を用意する。
     cplat_file_stat_t file_stat;
 
     ASSERT_EQ(CPLAT_OK, cplat_file_set_path_modified_timestamp(kPath, &expected, nullptr));

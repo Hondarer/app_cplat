@@ -11,12 +11,14 @@
 #include <vector>
 
 #include <cplat/base/error.h>
-#include <cplat/base/wait.h>
 #include <cplat/test/syslog_test.h>
 #include <cplat/base/platform.h>
 #include <cplat/argparser/argparser.h>
 #include <cplat/clock/clock.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/timespan.h>
+#include <cplat/clock/monotonic_time.h>
+#include <cplat/clock/utc_time.h>
+#include <cplat/clock/local_time.h>
 #include <cplat/compress/compress.h>
 #include <cplat/console/console.h>
 #include <cplat/crt/fcntl.h>
@@ -206,10 +208,10 @@
                                   int *inserted_out)) \
     EXPORT_ENTRY(cplat_hashtable_insert_direct, \
                  int(CPLAT_API *)(cplat_hashtable * ht, uint64_t record, const void *key, int status, \
-                                  const void *value, const cplat_timespec *timestamp, uint64_t generation)) \
+                                  const void *value, const cplat_utc_time *timestamp, uint64_t generation)) \
     EXPORT_ENTRY(cplat_hashtable_insert_direct_with_key_length, \
                  int(CPLAT_API *)(cplat_hashtable * ht, uint64_t record, const void *key, size_t key_length, \
-                                  int status, const void *value, const cplat_timespec *timestamp, \
+                                  int status, const void *value, const cplat_utc_time *timestamp, \
                                   uint64_t generation)) \
     EXPORT_ENTRY(cplat_hashtable_update, int(CPLAT_API *)(cplat_hashtable * ht, const void *key, const void *value)) \
     EXPORT_ENTRY(cplat_hashtable_update_with_key_length, \
@@ -248,27 +250,27 @@
                  int(CPLAT_API *)(const cplat_hashtable *ht, uint64_t from, unsigned int status_mask, \
                                   uint64_t *record_out, int *has_record_out)) \
     EXPORT_ENTRY(cplat_hashtable_get_timestamp_ref, \
-                 int(CPLAT_API *)(const cplat_hashtable *ht, uint64_t record, const cplat_timespec **timestamp_out)) \
+                 int(CPLAT_API *)(const cplat_hashtable *ht, uint64_t record, const cplat_utc_time **timestamp_out)) \
     EXPORT_ENTRY(cplat_hashtable_get_timestamp_val, \
-                 int(CPLAT_API *)(const cplat_hashtable *ht, uint64_t record, cplat_timespec *timestamp_out)) \
+                 int(CPLAT_API *)(const cplat_hashtable *ht, uint64_t record, cplat_utc_time *timestamp_out)) \
     EXPORT_ENTRY(cplat_hashtable_get_generation, \
                  int(CPLAT_API *)(const cplat_hashtable *ht, uint64_t record, uint64_t *generation_out)) \
     EXPORT_ENTRY(cplat_hashtable_get_table_timestamp_ref, \
-                 int(CPLAT_API *)(const cplat_hashtable *ht, const cplat_timespec **timestamp_out)) \
+                 int(CPLAT_API *)(const cplat_hashtable *ht, const cplat_utc_time **timestamp_out)) \
     EXPORT_ENTRY(cplat_hashtable_get_table_timestamp_val, \
-                 int(CPLAT_API *)(const cplat_hashtable *ht, cplat_timespec *timestamp_out)) \
+                 int(CPLAT_API *)(const cplat_hashtable *ht, cplat_utc_time *timestamp_out)) \
     EXPORT_ENTRY(cplat_hashtable_get_table_generation, \
                  int(CPLAT_API *)(const cplat_hashtable *ht, uint64_t *generation_out)) \
     EXPORT_ENTRY(cplat_hashtable_find_timestamp_ref, \
-                 int(CPLAT_API *)(const cplat_hashtable *ht, const void *key, const cplat_timespec **timestamp_out)) \
+                 int(CPLAT_API *)(const cplat_hashtable *ht, const void *key, const cplat_utc_time **timestamp_out)) \
     EXPORT_ENTRY(cplat_hashtable_find_timestamp_ref_with_key_length, \
                  int(CPLAT_API *)(const cplat_hashtable *ht, const void *key, size_t key_length, \
-                                  const cplat_timespec **timestamp_out)) \
+                                  const cplat_utc_time **timestamp_out)) \
     EXPORT_ENTRY(cplat_hashtable_find_timestamp_val, \
-                 int(CPLAT_API *)(const cplat_hashtable *ht, const void *key, cplat_timespec *timestamp_out)) \
+                 int(CPLAT_API *)(const cplat_hashtable *ht, const void *key, cplat_utc_time *timestamp_out)) \
     EXPORT_ENTRY(cplat_hashtable_find_timestamp_val_with_key_length, \
                  int(CPLAT_API *)(const cplat_hashtable *ht, const void *key, size_t key_length, \
-                                  cplat_timespec *timestamp_out)) \
+                                  cplat_utc_time *timestamp_out)) \
     EXPORT_ENTRY(cplat_hashtable_find_generation, \
                  int(CPLAT_API *)(const cplat_hashtable *ht, const void *key, uint64_t *generation_out)) \
     EXPORT_ENTRY( \
@@ -294,30 +296,77 @@
                                   cplat_hashtable **ht_out)) \
     EXPORT_ENTRY(cplat_hashtable_clear, int(CPLAT_API *)(cplat_hashtable * ht)) \
     EXPORT_ENTRY(cplat_hashtable_dispose, void(CPLAT_API *)(cplat_hashtable * ht)) \
-    /* cplat/clock/clock.h */ \
-    EXPORT_ENTRY(cplat_clock_get_monotonic_ms, int(CPLAT_API *)(uint64_t *)) \
-    EXPORT_ENTRY(cplat_clock_get_monotonic, int(CPLAT_API *)(cplat_timespec * ts)) \
-    EXPORT_ENTRY(cplat_clock_get_realtime, int(CPLAT_API *)(cplat_timespec * ts)) \
-    EXPORT_ENTRY(cplat_clock_format_realtime_iso8601_local, \
-                 int(CPLAT_API *)(char *buf, size_t buf_size, const cplat_timespec *timestamp)) \
-    EXPORT_ENTRY(cplat_clock_format_realtime_iso8601_utc, \
-                 int(CPLAT_API *)(char *buf, size_t buf_size, const cplat_timespec *timestamp)) \
-    EXPORT_ENTRY(cplat_clock_get_realtime_utc, int(CPLAT_API *)(struct tm * utc_tm, int32_t *tv_nsec)) \
-    EXPORT_ENTRY(cplat_clock_get_realtime_deadline_ms, \
-                 int(CPLAT_API *)(uint64_t timeout_ms, struct timespec *deadline_out)) \
-    /* cplat/clock/timespec.h */ \
-    EXPORT_ENTRY(cplat_timespec_normalize, int(CPLAT_API *)(cplat_timespec * ts)) \
-    EXPORT_ENTRY(cplat_timespec_add, \
-                 int(CPLAT_API *)(const cplat_timespec *a, const cplat_timespec *b, cplat_timespec *sum_out)) \
-    EXPORT_ENTRY(cplat_timespec_sub, \
-                 int(CPLAT_API *)(const cplat_timespec *a, const cplat_timespec *b, cplat_timespec *difference_out)) \
-    EXPORT_ENTRY(cplat_timespec_cmp, int(CPLAT_API *)(const cplat_timespec *a, const cplat_timespec *b)) \
-    EXPORT_ENTRY(cplat_timespec_add_ms, \
-                 int(CPLAT_API *)(const cplat_timespec *ts, uint64_t timeout_ms, cplat_timespec *sum_out)) \
-    EXPORT_ENTRY(cplat_timespec_diff_ms, \
-                 int(CPLAT_API *)(const cplat_timespec *end, const cplat_timespec *start, int64_t *milliseconds_out)) \
-    EXPORT_ENTRY(cplat_timespec_to_native, void(CPLAT_API *)(const cplat_timespec *ts, struct timespec *native)) \
-    EXPORT_ENTRY(cplat_timespec_from_native, void(CPLAT_API *)(const struct timespec *native, cplat_timespec *ts)) \
+    /* cplat/clock/timespan.h */ \
+    EXPORT_ENTRY(cplat_timespan_zero, cplat_timespan(CPLAT_API *)()) \
+    EXPORT_ENTRY(cplat_timespan_infinity, cplat_timespan(CPLAT_API *)()) \
+    EXPORT_ENTRY(cplat_timespan_is_zero, bool(CPLAT_API *)(cplat_timespan)) \
+    EXPORT_ENTRY(cplat_timespan_is_infinity, bool(CPLAT_API *)(cplat_timespan)) \
+    EXPORT_ENTRY(cplat_timespan_from_parts, int(CPLAT_API *)(int64_t, int64_t, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_normalize, int(CPLAT_API *)(const cplat_timespan *, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_from_nanoseconds, int(CPLAT_API *)(int64_t, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_to_nanoseconds, int(CPLAT_API *)(const cplat_timespan *, int64_t *)) \
+    EXPORT_ENTRY(cplat_timespan_from_microseconds, int(CPLAT_API *)(int64_t, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_to_microseconds, int(CPLAT_API *)(const cplat_timespan *, int64_t *)) \
+    EXPORT_ENTRY(cplat_timespan_from_milliseconds, int(CPLAT_API *)(int64_t, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_to_milliseconds, int(CPLAT_API *)(const cplat_timespan *, int64_t *)) \
+    EXPORT_ENTRY(cplat_timespan_from_seconds, int(CPLAT_API *)(int64_t, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_to_seconds, int(CPLAT_API *)(const cplat_timespan *, int64_t *)) \
+    EXPORT_ENTRY(cplat_timespan_add, int(CPLAT_API *)(const cplat_timespan *, const cplat_timespan *, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_subtract, int(CPLAT_API *)(const cplat_timespan *, const cplat_timespan *, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_negate, int(CPLAT_API *)(const cplat_timespan *, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_timespan_compare, int(CPLAT_API *)(const cplat_timespan *, const cplat_timespan *, int *)) \
+    EXPORT_ENTRY(cplat_timespan_equals, int(CPLAT_API *)(const cplat_timespan *, const cplat_timespan *, bool *)) \
+    /* cplat/clock/monotonic_time.h */ \
+    EXPORT_ENTRY(cplat_monotonic_time_from_parts, int(CPLAT_API *)(int64_t, int64_t, cplat_monotonic_time *)) \
+    EXPORT_ENTRY(cplat_monotonic_time_normalize, int(CPLAT_API *)(const cplat_monotonic_time *, cplat_monotonic_time *)) \
+    EXPORT_ENTRY(cplat_monotonic_time_now, int(CPLAT_API *)(cplat_monotonic_time *)) \
+    EXPORT_ENTRY(cplat_monotonic_time_add_timespan, int(CPLAT_API *)(const cplat_monotonic_time *, const cplat_timespan *, cplat_monotonic_time *)) \
+    EXPORT_ENTRY(cplat_monotonic_time_subtract_timespan, int(CPLAT_API *)(const cplat_monotonic_time *, const cplat_timespan *, cplat_monotonic_time *)) \
+    EXPORT_ENTRY(cplat_monotonic_time_difference, int(CPLAT_API *)(const cplat_monotonic_time *, const cplat_monotonic_time *, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_monotonic_time_compare, int(CPLAT_API *)(const cplat_monotonic_time *, const cplat_monotonic_time *, int *)) \
+    EXPORT_ENTRY(cplat_monotonic_time_equals, int(CPLAT_API *)(const cplat_monotonic_time *, const cplat_monotonic_time *, bool *)) \
+    /* cplat/clock/utc_time.h */ \
+    EXPORT_ENTRY(cplat_utc_time_from_parts, int(CPLAT_API *)(int64_t, int64_t, cplat_utc_time *)) \
+    EXPORT_ENTRY(cplat_utc_time_normalize, int(CPLAT_API *)(const cplat_utc_time *, cplat_utc_time *)) \
+    EXPORT_ENTRY(cplat_utc_time_now, int(CPLAT_API *)(cplat_utc_time *)) \
+    EXPORT_ENTRY(cplat_utc_time_add_timespan, int(CPLAT_API *)(const cplat_utc_time *, const struct cplat_timespan *, cplat_utc_time *)) \
+    EXPORT_ENTRY(cplat_utc_time_subtract_timespan, int(CPLAT_API *)(const cplat_utc_time *, const struct cplat_timespan *, cplat_utc_time *)) \
+    EXPORT_ENTRY(cplat_utc_time_difference, int(CPLAT_API *)(const cplat_utc_time *, const cplat_utc_time *, struct cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_utc_time_compare, int(CPLAT_API *)(const cplat_utc_time *, const cplat_utc_time *, int *)) \
+    EXPORT_ENTRY(cplat_utc_time_equals, int(CPLAT_API *)(const cplat_utc_time *, const cplat_utc_time *, bool *)) \
+    EXPORT_ENTRY(cplat_utc_time_format_rfc3339, int(CPLAT_API *)(const cplat_utc_time *, int, char *, size_t)) \
+    /* cplat/clock/local_time.h */ \
+    EXPORT_ENTRY(cplat_local_time_from_civil, int(CPLAT_API *)(int, int, int, int, int, int, int64_t, cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_from_civil_with_ambiguous, int(CPLAT_API *)(int, int, int, int, int, int, int64_t, int, cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_from_utc, int(CPLAT_API *)(const cplat_utc_time *, cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_now, int(CPLAT_API *)(cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_get_year, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_month, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_day, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_hour, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_minute, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_second, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_weekday, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_is_dst, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_ambiguous, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_nanosecond, int(CPLAT_API *)(cplat_local_time *, int64_t *)) \
+    EXPORT_ENTRY(cplat_local_time_get_offset_seconds, int(CPLAT_API *)(cplat_local_time *, int32_t *)) \
+    EXPORT_ENTRY(cplat_local_time_get_utc, int(CPLAT_API *)(cplat_local_time *, cplat_utc_time *)) \
+    EXPORT_ENTRY(cplat_local_time_get_civil, int(CPLAT_API *)(cplat_local_time *, int *, int *, int *, int *, int *, int *, int64_t *)) \
+    EXPORT_ENTRY(cplat_local_time_complete, int(CPLAT_API *)(cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_set_ambiguous, int(CPLAT_API *)(cplat_local_time *, int)) \
+    EXPORT_ENTRY(cplat_local_time_add_timespan, int(CPLAT_API *)(const cplat_local_time *, const cplat_timespan *, cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_subtract_timespan, int(CPLAT_API *)(const cplat_local_time *, const cplat_timespan *, cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_add_days, int(CPLAT_API *)(const cplat_local_time *, int64_t, cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_add_months, int(CPLAT_API *)(const cplat_local_time *, int64_t, cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_add_years, int(CPLAT_API *)(const cplat_local_time *, int64_t, cplat_local_time *)) \
+    EXPORT_ENTRY(cplat_local_time_difference, int(CPLAT_API *)(const cplat_local_time *, const cplat_local_time *, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_local_time_compare, int(CPLAT_API *)(const cplat_local_time *, const cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_equals, int(CPLAT_API *)(const cplat_local_time *, const cplat_local_time *, bool *)) \
+    EXPORT_ENTRY(cplat_local_time_get_day_of_year, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_calendar_days_in_month, int(CPLAT_API *)(int, int, int *)) \
+    EXPORT_ENTRY(cplat_calendar_is_leap_year, int(CPLAT_API *)(int, bool *)) \
+    EXPORT_ENTRY(cplat_local_time_format_rfc3339, int(CPLAT_API *)(cplat_local_time *, int, char *, size_t)) \
     /* cplat/compress/compress.h */ \
     EXPORT_ENTRY(cplat_compress, int(CPLAT_API *)(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len)) \
     EXPORT_ENTRY(cplat_decompress, \
@@ -349,13 +398,13 @@
     EXPORT_ENTRY(cplat_file_get_path_id, \
                  int(CPLAT_API *)(const char *path, cplat_file_id *id_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_get_modified_timestamp, \
-                 int(CPLAT_API *)(const cplat_file *file, cplat_timespec *timestamp_out, cplat_error *detail_out)) \
+                 int(CPLAT_API *)(const cplat_file *file, cplat_utc_time *timestamp_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_set_modified_timestamp, \
-                 int(CPLAT_API *)(cplat_file * file, const cplat_timespec *timestamp, cplat_error *detail_out)) \
+                 int(CPLAT_API *)(cplat_file * file, const cplat_utc_time *timestamp, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_get_path_modified_timestamp, \
-                 int(CPLAT_API *)(const char *path, cplat_timespec *timestamp_out, cplat_error *detail_out)) \
+                 int(CPLAT_API *)(const char *path, cplat_utc_time *timestamp_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_set_path_modified_timestamp, \
-                 int(CPLAT_API *)(const char *path, const cplat_timespec *timestamp, cplat_error *detail_out)) \
+                 int(CPLAT_API *)(const char *path, const cplat_utc_time *timestamp, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_flush, int(CPLAT_API *)(cplat_file * file, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_file_close, int(CPLAT_API *)(cplat_file * file, cplat_error * detail_out)) \
     /* cplat/crt/path.h */ \
@@ -529,7 +578,7 @@
     /* cplat/net/endpoint.h */ \
     EXPORT_ENTRY(cplat_ipv4_addr_loopback, uint32_t(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_tracer_write_hex_with_source, \
-                 int(CPLAT_API *)(cplat_tracer *, cplat_trace_level, const cplat_timespec *, const void *, size_t, \
+                 int(CPLAT_API *)(cplat_tracer *, cplat_trace_level, const cplat_utc_time *, const void *, size_t, \
                                   const char *, int, const char *)) \
     EXPORT_ENTRY(cplat_ipv4_parse, int(CPLAT_API *)(const char *text, uint32_t *address_out)) \
     EXPORT_ENTRY(cplat_ipv4_resolve, \
@@ -583,18 +632,12 @@
                  int(CPLAT_API *)(cplat_socket sock, const void *buf, size_t len, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_recv_all, \
                  int(CPLAT_API *)(cplat_socket sock, void *buf, size_t len, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_wait_readable, int(CPLAT_API *)(cplat_socket sock, cplat_error * detail_out)) \
-    EXPORT_ENTRY(cplat_socket_timed_wait_readable, \
-                 int(CPLAT_API *)(cplat_socket sock, int timeout_ms, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_wait_writable, int(CPLAT_API *)(cplat_socket sock, cplat_error * detail_out)) \
-    EXPORT_ENTRY(cplat_socket_timed_wait_writable, \
-                 int(CPLAT_API *)(cplat_socket sock, int timeout_ms, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_socket_wait_readable, int(CPLAT_API *)(cplat_socket, cplat_timespan, cplat_error *)) \
+    EXPORT_ENTRY(cplat_socket_wait_writable, int(CPLAT_API *)(cplat_socket, cplat_timespan, cplat_error *)) \
     EXPORT_ENTRY( \
         cplat_socket_wait_readable_multi, \
-        int(CPLAT_API *)(const cplat_socket *socks, size_t count, unsigned char *ready_out, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_timed_wait_readable_multi, \
-                 int(CPLAT_API *)(const cplat_socket *socks, size_t count, int timeout_ms, unsigned char *ready_out, \
-                                  cplat_error *detail_out)) \
+        int(CPLAT_API *)(const cplat_socket *socks, size_t count, cplat_timespan timeout, unsigned char *ready_out, \
+                         cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_wait_cancel_create, \
                  int(CPLAT_API *)(cplat_socket_wait_cancel * *cancel_out, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_socket_wait_cancel_signal, \
@@ -605,12 +648,8 @@
     EXPORT_ENTRY(cplat_socket_watch_attach, \
                  int(CPLAT_API *)(cplat_socket sock, cplat_socket_watch * *watch_out, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_socket_watch_detach, void(CPLAT_API *)(cplat_socket_watch * watch)) \
-    EXPORT_ENTRY(cplat_socket_watch_wait_readable_multi, \
-                 int(CPLAT_API *)(cplat_socket_watch *const *watches, size_t count, cplat_socket_wait_cancel *cancel, \
-                                  int timeout_ms, unsigned char *ready_out, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_watch_wait_writable, \
-                 int(CPLAT_API *)(cplat_socket_watch * watch, cplat_socket_wait_cancel * cancel, int timeout_ms, \
-                                  cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_socket_watch_wait_readable_multi, int(CPLAT_API *)(cplat_socket_watch *const *, size_t, cplat_socket_wait_cancel *, cplat_timespan, unsigned char *, cplat_error *)) \
+    EXPORT_ENTRY(cplat_socket_watch_wait_writable, int(CPLAT_API *)(cplat_socket_watch *, cplat_socket_wait_cancel *, cplat_timespan, cplat_error *)) \
     EXPORT_ENTRY(cplat_socket_watch_send, int(CPLAT_API *)(cplat_socket_watch * watch, const void *buf, size_t len, \
                                                            size_t *sent_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_watch_sendto, \
@@ -619,16 +658,9 @@
     EXPORT_ENTRY(cplat_socket_watch_sendto_multi, \
                  int(CPLAT_API *)(cplat_socket_watch * watch, const cplat_socket_datagram *datagrams, size_t count, \
                                   size_t *sent_count_out, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_watch_send_all, \
-                 int(CPLAT_API *)(cplat_socket_watch * watch, const void *buf, size_t len, \
-                                  cplat_socket_wait_cancel *cancel, int timeout_ms, size_t *sent_out, \
-                                  cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_watch_recv_all, \
-                 int(CPLAT_API *)(cplat_socket_watch * watch, void *buf, size_t len, cplat_socket_wait_cancel *cancel, \
-                                  int timeout_ms, size_t *received_out, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_socket_watch_connect, \
-                 int(CPLAT_API *)(cplat_socket_watch * watch, const cplat_ipv4_endpoint *endpoint, \
-                                  cplat_socket_wait_cancel *cancel, int timeout_ms, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_socket_watch_send_all, int(CPLAT_API *)(cplat_socket_watch *, const void *, size_t, cplat_socket_wait_cancel *, cplat_timespan, size_t *, cplat_error *)) \
+    EXPORT_ENTRY(cplat_socket_watch_recv_all, int(CPLAT_API *)(cplat_socket_watch *, void *, size_t, cplat_socket_wait_cancel *, cplat_timespan, size_t *, cplat_error *)) \
+    EXPORT_ENTRY(cplat_socket_watch_connect, int(CPLAT_API *)(cplat_socket_watch *, const cplat_ipv4_endpoint *, cplat_socket_wait_cancel *, cplat_timespan, cplat_error *)) \
     /* cplat/prompt/pinned_prompt.h */ \
     EXPORT_ENTRY(cplat_pinned_prompt_create, \
                  cplat_pinned_prompt *(CPLAT_API *)(const cplat_pinned_prompt_options *options)) \
@@ -736,15 +768,12 @@
     EXPORT_ENTRY(cplat_process_get_pid, uint32_t(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_process_get_tid, uint32_t(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_process_start, int(CPLAT_API *)(const cplat_process_options *options, cplat_process **process)) \
-    EXPORT_ENTRY(cplat_process_wait, int(CPLAT_API *)(cplat_process * process)) \
-    EXPORT_ENTRY(cplat_process_timed_wait, int(CPLAT_API *)(cplat_process * process, int timeout_ms)) \
+    EXPORT_ENTRY(cplat_process_wait, int(CPLAT_API *)(cplat_process *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_process_get_exit_code, int(CPLAT_API *)(cplat_process * process, int *exit_code)) \
     EXPORT_ENTRY(cplat_process_get_child_pid, int(CPLAT_API *)(cplat_process * process, uint32_t *pid)) \
     EXPORT_ENTRY(cplat_process_terminate, int(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_dispose, void(CPLAT_API *)(cplat_process * process)) \
-    EXPORT_ENTRY(cplat_process_run_sync, int(CPLAT_API *)(const cplat_process_options *options, int *exit_code)) \
-    EXPORT_ENTRY(cplat_process_timed_run_sync, \
-                 int(CPLAT_API *)(const cplat_process_options *options, int timeout_ms, int *exit_code)) \
+    EXPORT_ENTRY(cplat_process_run_sync, int(CPLAT_API *)(const cplat_process_options *, cplat_timespan, int *)) \
     /* cplat/runtime/shutdown.h */ \
     EXPORT_ENTRY(cplat_shutdown_register, int(CPLAT_API *)(cplat_shutdown_fn callback, void *context)) \
     EXPORT_ENTRY(cplat_shutdown_request_register, int(CPLAT_API *)(cplat_shutdown_fn callback, void *context)) \
@@ -777,7 +806,7 @@
     EXPORT_ENTRY(cplat_service_uninstall, int(CPLAT_API *)(const cplat_service_definition *def)) \
     EXPORT_ENTRY(cplat_service_run, int(CPLAT_API *)(const cplat_service_definition *def, int *exit_code_out)) \
     EXPORT_ENTRY(cplat_service_run_console, int(CPLAT_API *)(const cplat_service_definition *def, int *exit_code_out)) \
-    EXPORT_ENTRY(cplat_service_wait_for_stop, int(CPLAT_API *)(int timeout_ms)) \
+    EXPORT_ENTRY(cplat_service_wait_for_stop, int(CPLAT_API *)(cplat_timespan)) \
     EXPORT_ENTRY(cplat_service_stop_requested, int(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_service_request_stop, void(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_service_set_status_text, void(CPLAT_API *)(const char *text)) \
@@ -873,41 +902,29 @@
                                   int *matched_out, int string_key, ...)) \
     /* cplat/sync/sync.h */ \
     EXPORT_ENTRY(cplat_local_lock_create, int(CPLAT_API *)(cplat_local_lock * *mtx)) \
-    EXPORT_ENTRY(cplat_local_lock_lock, void(CPLAT_API *)(cplat_local_lock * mtx)) \
-    EXPORT_ENTRY(cplat_local_lock_timed_lock, int(CPLAT_API *)(cplat_local_lock * mtx, int timeout_ms)) \
-    EXPORT_ENTRY(cplat_local_lock_try_lock, int(CPLAT_API *)(cplat_local_lock * mtx)) \
+    EXPORT_ENTRY(cplat_local_lock_lock, int(CPLAT_API *)(cplat_local_lock *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_local_lock_unlock, void(CPLAT_API *)(cplat_local_lock * mtx)) \
     EXPORT_ENTRY(cplat_local_lock_dispose, void(CPLAT_API *)(cplat_local_lock * mtx)) \
     EXPORT_ENTRY(cplat_condvar_create, int(CPLAT_API *)(cplat_condvar * *cv)) \
-    EXPORT_ENTRY(cplat_condvar_wait, void(CPLAT_API *)(cplat_condvar * cv, cplat_local_lock * mtx)) \
-    EXPORT_ENTRY(cplat_condvar_timed_wait, \
-                 int(CPLAT_API *)(cplat_condvar * cv, cplat_local_lock * mtx, int timeout_ms)) \
+    EXPORT_ENTRY(cplat_condvar_wait, int(CPLAT_API *)(cplat_condvar *, cplat_local_lock *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_condvar_signal, void(CPLAT_API *)(cplat_condvar * cv)) \
     EXPORT_ENTRY(cplat_condvar_broadcast, void(CPLAT_API *)(cplat_condvar * cv)) \
     EXPORT_ENTRY(cplat_condvar_dispose, void(CPLAT_API *)(cplat_condvar * cv)) \
     EXPORT_ENTRY(cplat_local_rwlock_create, int(CPLAT_API *)(cplat_local_rwlock * *rwlock)) \
-    EXPORT_ENTRY(cplat_local_rwlock_lock_shared, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
-    EXPORT_ENTRY(cplat_local_rwlock_timed_lock_shared, int(CPLAT_API *)(cplat_local_rwlock * rwlock, int timeout_ms)) \
-    EXPORT_ENTRY(cplat_local_rwlock_try_lock_shared, int(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
-    EXPORT_ENTRY(cplat_local_rwlock_lock_exclusive, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
-    EXPORT_ENTRY(cplat_local_rwlock_timed_lock_exclusive, \
-                 int(CPLAT_API *)(cplat_local_rwlock * rwlock, int timeout_ms)) \
-    EXPORT_ENTRY(cplat_local_rwlock_try_lock_exclusive, int(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
+    EXPORT_ENTRY(cplat_local_rwlock_lock_shared, int(CPLAT_API *)(cplat_local_rwlock *, cplat_timespan)) \
+    EXPORT_ENTRY(cplat_local_rwlock_lock_exclusive, int(CPLAT_API *)(cplat_local_rwlock *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_local_rwlock_unlock_shared, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
     EXPORT_ENTRY(cplat_local_rwlock_unlock_exclusive, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
     EXPORT_ENTRY(cplat_local_rwlock_dispose, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
     EXPORT_ENTRY(cplat_thread_create, int(CPLAT_API *)(cplat_thread * *thread, cplat_thread_fn func, void *arg)) \
-    EXPORT_ENTRY(cplat_thread_join, void(CPLAT_API *)(cplat_thread * thread)) \
-    EXPORT_ENTRY(cplat_thread_timed_join, int(CPLAT_API *)(cplat_thread * thread, int timeout_ms)) \
+    EXPORT_ENTRY(cplat_thread_join, int(CPLAT_API *)(cplat_thread *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_thread_detach, void(CPLAT_API *)(cplat_thread * thread)) \
     EXPORT_ENTRY(cplat_interprocess_lock_open, int(CPLAT_API *)(const char *identity, cplat_interprocess_lock **lock)) \
     EXPORT_ENTRY(cplat_interprocess_lock_import_descriptor, \
                  int(CPLAT_API *)(const void *descriptor, size_t descriptor_size, cplat_interprocess_lock **lock)) \
     EXPORT_ENTRY(cplat_interprocess_lock_export_descriptor, \
                  int(CPLAT_API *)(const cplat_interprocess_lock *lock, void *descriptor, size_t *descriptor_size)) \
-    EXPORT_ENTRY(cplat_interprocess_lock_lock, int(CPLAT_API *)(cplat_interprocess_lock * lock)) \
-    EXPORT_ENTRY(cplat_interprocess_lock_timed_lock, int(CPLAT_API *)(cplat_interprocess_lock * lock, int timeout_ms)) \
-    EXPORT_ENTRY(cplat_interprocess_lock_try_lock, int(CPLAT_API *)(cplat_interprocess_lock * lock)) \
+    EXPORT_ENTRY(cplat_interprocess_lock_lock, int(CPLAT_API *)(cplat_interprocess_lock *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_interprocess_lock_unlock, int(CPLAT_API *)(cplat_interprocess_lock * lock)) \
     EXPORT_ENTRY(cplat_interprocess_lock_dispose, void(CPLAT_API *)(cplat_interprocess_lock * lock)) \
     EXPORT_ENTRY(cplat_interprocess_rwlock_open, \
@@ -916,24 +933,17 @@
                  int(CPLAT_API *)(const void *descriptor, size_t descriptor_size, cplat_interprocess_rwlock **lock)) \
     EXPORT_ENTRY(cplat_interprocess_rwlock_export_descriptor, \
                  int(CPLAT_API *)(const cplat_interprocess_rwlock *lock, void *descriptor, size_t *descriptor_size)) \
-    EXPORT_ENTRY(cplat_interprocess_rwlock_lock_shared, int(CPLAT_API *)(cplat_interprocess_rwlock * lock)) \
-    EXPORT_ENTRY(cplat_interprocess_rwlock_timed_lock_shared, \
-                 int(CPLAT_API *)(cplat_interprocess_rwlock * lock, int timeout_ms)) \
-    EXPORT_ENTRY(cplat_interprocess_rwlock_try_lock_shared, int(CPLAT_API *)(cplat_interprocess_rwlock * lock)) \
-    EXPORT_ENTRY(cplat_interprocess_rwlock_lock_exclusive, int(CPLAT_API *)(cplat_interprocess_rwlock * lock)) \
-    EXPORT_ENTRY(cplat_interprocess_rwlock_timed_lock_exclusive, \
-                 int(CPLAT_API *)(cplat_interprocess_rwlock * lock, int timeout_ms)) \
-    EXPORT_ENTRY(cplat_interprocess_rwlock_try_lock_exclusive, int(CPLAT_API *)(cplat_interprocess_rwlock * lock)) \
+    EXPORT_ENTRY(cplat_interprocess_rwlock_lock_shared, int(CPLAT_API *)(cplat_interprocess_rwlock *, cplat_timespan)) \
+    EXPORT_ENTRY(cplat_interprocess_rwlock_lock_exclusive, int(CPLAT_API *)(cplat_interprocess_rwlock *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_interprocess_rwlock_unlock, int(CPLAT_API *)(cplat_interprocess_rwlock * lock)) \
     EXPORT_ENTRY(cplat_interprocess_rwlock_dispose, void(CPLAT_API *)(cplat_interprocess_rwlock * lock)) \
     EXPORT_ENTRY(cplat_call_once, void(CPLAT_API *)(cplat_once_flag * flag, cplat_once_fn func)) \
-    EXPORT_ENTRY(cplat_sleep_ms, void(CPLAT_API *)(int ms)) \
     EXPORT_ENTRY(cplat_thread_yield, void(CPLAT_API *)(void)) \
     /* cplat/trace/trace_file.h */ \
     EXPORT_ENTRY(cplat_trace_file_sink_create, \
                  cplat_trace_file_sink *(CPLAT_API *)(const char *path, size_t max_bytes, int generations, int flags)) \
     EXPORT_ENTRY(cplat_trace_file_sink_write, int(CPLAT_API *)(cplat_trace_file_sink * handle, int level, \
-                                                               const cplat_timespec *timestamp, const char *message)) \
+                                                               const cplat_utc_time *timestamp, const char *message)) \
     EXPORT_ENTRY(cplat_trace_file_sink_dispose, void(CPLAT_API *)(cplat_trace_file_sink * handle)) \
     /* cplat/trace/tracer.h */ \
     EXPORT_ENTRY(cplat_tracer_create, cplat_tracer *(CPLAT_API *)(cplat_tracer_concurrency_mode)) \
@@ -941,25 +951,25 @@
     EXPORT_ENTRY(cplat_tracer_stop, int(CPLAT_API *)(cplat_tracer * handle)) \
     EXPORT_ENTRY(cplat_tracer_get_state, cplat_tracer_state(CPLAT_API *)(cplat_tracer * handle)) \
     EXPORT_ENTRY(cplat_tracer_write_at, int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, \
-                                                         const cplat_timespec *timestamp, const char *message)) \
+                                                         const cplat_utc_time *timestamp, const char *message)) \
     EXPORT_ENTRY(cplat_tracer_writef_at, int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, \
-                                                          const cplat_timespec *timestamp, const char *format, ...)) \
+                                                          const cplat_utc_time *timestamp, const char *format, ...)) \
     EXPORT_ENTRY(cplat_tracer_vwritef_at, \
-                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_timespec *timestamp, \
+                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_utc_time *timestamp, \
                                   const char *format, va_list args)) \
     EXPORT_ENTRY(cplat_tracer_write_hex_at, \
-                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_timespec *timestamp, \
+                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_utc_time *timestamp, \
                                   const void *data, size_t size, const char *message)) \
     EXPORT_ENTRY(cplat_tracer_write_hexf_at, \
-                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_timespec *timestamp, \
+                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_utc_time *timestamp, \
                                   const void *data, size_t size, const char *format, ...)) \
     EXPORT_ENTRY(cplat_tracer_vwrite_hexf_at, \
-                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_timespec *timestamp, \
+                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_utc_time *timestamp, \
                                   const void *data, size_t size, const char *format, va_list args)) \
     EXPORT_ENTRY(cplat_tracer_hex_sep, const char *(CPLAT_API *)(const char *message)) \
     EXPORT_ENTRY(cplat_tracer_hex_msg, const char *(CPLAT_API *)(const char *message)) \
     EXPORT_ENTRY(cplat_tracer_write_with_source, \
-                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_timespec *timestamp, \
+                 int(CPLAT_API *)(cplat_tracer * handle, cplat_trace_level level, const cplat_utc_time *timestamp, \
                                   const char *file, int line, const char *message)) \
     EXPORT_ENTRY(cplat_tracer_set_name, int(CPLAT_API *)(cplat_tracer * handle, const char *name, int64_t identifier)) \
     EXPORT_ENTRY(cplat_tracer_get_name, int(CPLAT_API *)(cplat_tracer * handle, char *name_out, size_t name_size)) \
@@ -987,8 +997,8 @@
                  void(CPLAT_API *)(cplat_tracer * handle, cplat_tracer_hook_entry * hook_entry)) \
     EXPORT_ENTRY(cplat_tracer_call_next_hook, \
                  void(CPLAT_API *)(cplat_tracer_hook_entry * prev, cplat_tracer * handle, cplat_trace_level level, \
-                                   const cplat_timespec *timestamp, const char *message))
-
+                                   const cplat_utc_time *timestamp, const char *message)) \
+    EXPORT_ENTRY(cplat_sleep, int(CPLAT_API *)(cplat_timespan))
 #if defined(PLATFORM_WINDOWS)
     #define CPLAT_EXPORT_TABLE_PLATFORM(EXPORT_ENTRY) \
         /* cplat/crt/wchar_conv.h */ \
@@ -1143,7 +1153,7 @@
         EXPORT_ENTRY(cplat_syslog_test_fd_write, int(CPLAT_API *)(const char *, size_t)) \
         EXPORT_ENTRY(cplat_syslog_sink_create, cplat_syslog_sink *(CPLAT_API *)(const char *ident, int facility)) \
         EXPORT_ENTRY(cplat_syslog_sink_write, int(CPLAT_API *)(cplat_syslog_sink * handle, int level, \
-                                                               const cplat_timespec *timestamp, const char *message)) \
+                                                               const cplat_utc_time *timestamp, const char *message)) \
         EXPORT_ENTRY(cplat_syslog_sink_rename, int(CPLAT_API *)(cplat_syslog_sink * handle, const char *new_ident)) \
         EXPORT_ENTRY(cplat_syslog_sink_dispose, void(CPLAT_API *)(cplat_syslog_sink * handle))
 #endif /* PLATFORM_ */

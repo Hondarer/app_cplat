@@ -21,11 +21,12 @@
 
 #include <assert.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/clock.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/runtime/process.h>
 
 #include <stdint.h>
 #include <string.h>
+#include <time.h>
 
 static_assert(sizeof(string_catalog_filter_source_header) == CPLAT_STRING_CATALOG_FILTER_SOURCE_HEADER_SIZE,
               "cplat: source header size");
@@ -171,7 +172,7 @@ int cplat_string_catalog_filter_source_publish(void *source, const size_t source
 {
     string_catalog_filter_source_header *header = (string_catalog_filter_source_header *)source;
     cplat_string_catalog_filter_info info;
-    cplat_timespec realtime;
+    cplat_utc_time realtime;
     uint64_t base;
     uint64_t next;
     int ret;
@@ -220,7 +221,7 @@ int cplat_string_catalog_filter_source_publish(void *source, const size_t source
         return ret;
     }
 
-    ret = cplat_clock_get_realtime(&realtime);
+    ret = cplat_utc_time_now(&realtime);
     if (ret != CPLAT_OK)
     {
         if (lock != NULL)

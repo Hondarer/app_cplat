@@ -3,7 +3,7 @@
 
 #if defined(PLATFORM_LINUX)
 
-int delegate_real_cplat_syslog_sink_write(cplat_syslog_sink *handle, int level, const cplat_timespec *timestamp,
+int delegate_real_cplat_syslog_sink_write(cplat_syslog_sink *handle, int level, const cplat_utc_time *timestamp,
                                           const char *message)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_syslog_sink_write)>(
@@ -12,7 +12,7 @@ int delegate_real_cplat_syslog_sink_write(cplat_syslog_sink *handle, int level, 
     return real_fn(handle, level, timestamp, message);
 }
 
-MOCK_WEAK_IMPL(int, cplat_syslog_sink_write, cplat_syslog_sink *handle, int level, const cplat_timespec *timestamp,
+MOCK_WEAK_IMPL(int, cplat_syslog_sink_write, cplat_syslog_sink *handle, int level, const cplat_utc_time *timestamp,
                const char *message)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;

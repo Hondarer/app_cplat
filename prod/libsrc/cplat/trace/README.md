@@ -168,7 +168,7 @@ flags に 0 を指定した場合は単一プロセス専用であり、プロ�
 
 通常のトレース メッセージを書き込みます。  
 公開名の `cplat_tracer_write*()` は source location (`[file:line]`) を自動付与する関数風マクロです。  
-`timestamp` に `NULL` を渡すと内部で現在時刻を取得し、明示した `cplat_timespec` を渡すと file / `stderr` 出力と Linux の `SYSLOG_TEST_FD` デバッグ経路にその時刻を使います。  
+`timestamp` に `NULL` を渡すと内部で現在の UTC 時刻を取得し、明示した `cplat_utc_time` を渡すと file / `stderr` 出力と Linux の `SYSLOG_TEST_FD` デバッグ経路にその時刻を使います。  
 明示タイムスタンプが不正な場合も出力自体は継続し、内部で現在時刻へ代替します。この場合の戻り値は `-1` です。
 
 ### cplat_tracer_write_hex / cplat_tracer_write_hexf

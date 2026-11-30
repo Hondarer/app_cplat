@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <mock_stdio.h>
 
@@ -95,7 +96,7 @@ TEST(bench_tracerTest, main_returns_failure_when_final_flush_fails)
     cplat_process *child = reinterpret_cast<cplat_process *>(static_cast<uintptr_t>(0x1234));
     ON_CALL(mock_cplat, cplat_process_start(_, _))
         .WillByDefault(DoAll(SetArgPointee<1>(child), Return(CPLAT_OK))); // [状態] - cplat_process_start() から偽の子プロセスを格納して CPLAT_OK を返す。
-    ON_CALL(mock_cplat, cplat_process_wait(child)).WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_process_wait() から CPLAT_OK を返す。
+    ON_CALL(mock_cplat, cplat_process_wait(child,_)).WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_process_wait() から CPLAT_OK を返す。
     ON_CALL(mock_cplat, cplat_process_get_exit_code(child, _))
         .WillByDefault(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK))); // [状態] - cplat_process_get_exit_code() から終了コード 0 を格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat, cplat_process_dispose(child)).WillByDefault(Return()); // [状態] - cplat_process_dispose() から戻る。
@@ -127,7 +128,7 @@ TEST(bench_tracerTest, main_returns_failure_when_final_stream_has_error)
     cplat_process *child = reinterpret_cast<cplat_process *>(static_cast<uintptr_t>(0x1234));
     ON_CALL(mock_cplat, cplat_process_start(_, _))
         .WillByDefault(DoAll(SetArgPointee<1>(child), Return(CPLAT_OK))); // [状態] - cplat_process_start() から偽の子プロセスを格納して CPLAT_OK を返す。
-    ON_CALL(mock_cplat, cplat_process_wait(child)).WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_process_wait() から CPLAT_OK を返す。
+    ON_CALL(mock_cplat, cplat_process_wait(child,_)).WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_process_wait() から CPLAT_OK を返す。
     ON_CALL(mock_cplat, cplat_process_get_exit_code(child, _))
         .WillByDefault(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK))); // [状態] - cplat_process_get_exit_code() から終了コード 0 を格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat, cplat_process_dispose(child)).WillByDefault(Return()); // [状態] - cplat_process_dispose() から戻る。

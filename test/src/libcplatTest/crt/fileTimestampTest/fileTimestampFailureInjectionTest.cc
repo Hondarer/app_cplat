@@ -4,7 +4,7 @@
 #include <cplat/base/error.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/crt/file.h>
 #include <cplat/crt/stdio.h>
 
@@ -67,7 +67,7 @@ class fileTimestampFailureInjectionTest : public testing::Test
 TEST_F(fileTimestampFailureInjectionTest, get_reports_fstat_failure)
 {
     // Arrange
-    cplat_timespec actual = {0, 0};
+    cplat_utc_time actual = {0, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -96,7 +96,7 @@ TEST_F(fileTimestampFailureInjectionTest, get_reports_fstat_failure)
 TEST_F(fileTimestampFailureInjectionTest, set_reports_futimens_failure)
 {
     // Arrange
-    const cplat_timespec timestamp = {1600000000, 0};
+    const cplat_utc_time timestamp = {1600000000, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -125,7 +125,7 @@ TEST_F(fileTimestampFailureInjectionTest, set_reports_futimens_failure)
 TEST_F(fileTimestampFailureInjectionTest, set_path_reports_utimensat_failure)
 {
     // Arrange
-    const cplat_timespec timestamp = {1600000000, 0};
+    const cplat_utc_time timestamp = {1600000000, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -154,7 +154,7 @@ TEST_F(fileTimestampFailureInjectionTest, set_path_reports_utimensat_failure)
 TEST_F(fileTimestampFailureInjectionTest, get_path_reports_stat_failure)
 {
     // Arrange
-    cplat_timespec actual = {0, 0};
+    cplat_utc_time actual = {0, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -231,7 +231,7 @@ class fileTimestampFailureInjectionTest : public testing::Test
 TEST_F(fileTimestampFailureInjectionTest, get_reports_GetFileTime_failure)
 {
     // Arrange
-    cplat_timespec actual = {0, 0};
+    cplat_utc_time actual = {0, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -263,7 +263,7 @@ TEST_F(fileTimestampFailureInjectionTest, get_reports_GetFileTime_failure)
 TEST_F(fileTimestampFailureInjectionTest, set_reports_SetFileTime_failure)
 {
     // Arrange
-    const cplat_timespec timestamp = {1600000000, 0};
+    const cplat_utc_time timestamp = {1600000000, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -295,7 +295,7 @@ TEST_F(fileTimestampFailureInjectionTest, set_reports_SetFileTime_failure)
 TEST_F(fileTimestampFailureInjectionTest, get_path_reports_GetFileTime_failure)
 {
     // Arrange
-    cplat_timespec actual = {0, 0};
+    cplat_utc_time actual = {0, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -327,7 +327,7 @@ TEST_F(fileTimestampFailureInjectionTest, get_path_reports_GetFileTime_failure)
 TEST_F(fileTimestampFailureInjectionTest, set_path_reports_SetFileTime_failure)
 {
     // Arrange
-    const cplat_timespec timestamp = {1600000000, 0};
+    const cplat_utc_time timestamp = {1600000000, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -359,7 +359,7 @@ TEST_F(fileTimestampFailureInjectionTest, set_path_reports_SetFileTime_failure)
 TEST_F(fileTimestampFailureInjectionTest, get_path_reports_CloseHandle_failure)
 {
     // Arrange
-    cplat_timespec actual = {0, 0};
+    cplat_utc_time actual = {0, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);
@@ -392,7 +392,7 @@ TEST_F(fileTimestampFailureInjectionTest, get_path_reports_CloseHandle_failure)
 TEST_F(fileTimestampFailureInjectionTest, set_path_reports_CloseHandle_failure)
 {
     // Arrange
-    const cplat_timespec timestamp = {1600000000, 0};
+    const cplat_utc_time timestamp = {1600000000, 0};
     cplat_error detail;
 
     cplat_error_clear(&detail);

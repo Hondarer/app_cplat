@@ -32,6 +32,7 @@
 
     #include <cplat/base/error.h>
     #include <cplat/base/error_message.h>
+    #include <cplat/base/wait_deadline.h>
     #include <cplat/crt/stdio.h>
     #include <cplat/crt/unistd.h>
     #include <cplat/runtime/abort.h>
@@ -198,7 +199,10 @@ void cplat_internal_service_linux_events_notify_lock(void)
 {
     if (s_ctx.notify_lock != NULL)
     {
-        cplat_local_lock_lock(s_ctx.notify_lock);
+        if (cplat_local_lock_lock(s_ctx.notify_lock, cplat_timespan_infinity()) != CPLAT_OK)
+        {
+            CPLAT_ABORT("サービス通知ロックを取得できません");
+        }
     }
 }
 
@@ -309,17 +313,27 @@ int cplat_internal_service_linux_events_start(const cplat_service_definition *de
      * スレッドの必須の初期化の完了を無期限に待つ。
      * see: https://www.freedesktop.org/software/systemd/man/latest/sd_bus_call.html
      */
-    cplat_local_lock_lock(s_ctx.init_lock);
+    if (cplat_local_lock_lock(s_ctx.init_lock, cplat_timespan_infinity()) != CPLAT_OK)
+    {
+        CPLAT_ABORT("イベント初期化ロックを取得できません");
+    }
     while (s_ctx.init_state == SVC_LINUX_EVENTS_INIT_PENDING)
     {
-        cplat_condvar_wait(s_ctx.init_cv, s_ctx.init_lock);
+        if (cplat_condvar_wait(s_ctx.init_cv, s_ctx.init_lock, cplat_timespan_infinity()) != CPLAT_OK)
+        {
+            CPLAT_ABORT("イベント初期化を待機できません");
+        }
     }
     init_state = s_ctx.init_state;
     cplat_local_lock_unlock(s_ctx.init_lock);
 
     if (init_state != SVC_LINUX_EVENTS_INIT_SUCCEEDED)
     {
-        cplat_thread_join(s_ctx.thread);
+        result = cplat_thread_join(s_ctx.thread, cplat_timespan_infinity());
+        if (result != CPLAT_OK)
+        {
+            CPLAT_ABORT("イベント監視スレッドを回収できません");
+        }
         s_ctx.thread = NULL;
         release_local_resources();
         return CPLAT_ERR_UNKNOWN;
@@ -332,6 +346,7 @@ int cplat_internal_service_linux_events_start(const cplat_service_definition *de
 
 int cplat_internal_service_linux_events_stop(void)
 {
+    cplat_timespan timeout;
     int result;
     uint64_t value;
     ssize_t written;
@@ -342,7 +357,11 @@ int cplat_internal_service_linux_events_stop(void)
         written = write(s_ctx.stop_fd, &value, sizeof(value));
         (void)written;
 
-        result = cplat_thread_timed_join(s_ctx.thread, s_ctx.join_timeout_ms);
+        result = cplat_timespan_from_milliseconds(s_ctx.join_timeout_ms, &timeout);
+        if (result == CPLAT_OK)
+        {
+            result = cplat_thread_join(s_ctx.thread, timeout);
+        }
         if (result != CPLAT_OK)
         {
             /*
@@ -977,7 +996,10 @@ static void setup_bus_monitoring(void)
 
 static void notify_init_state(const int state)
 {
-    cplat_local_lock_lock(s_ctx.init_lock);
+    if (cplat_local_lock_lock(s_ctx.init_lock, cplat_timespan_infinity()) != CPLAT_OK)
+    {
+        CPLAT_ABORT("イベント初期化ロックを取得できません");
+    }
     s_ctx.init_state = state;
     cplat_condvar_broadcast(s_ctx.init_cv);
     cplat_local_lock_unlock(s_ctx.init_lock);

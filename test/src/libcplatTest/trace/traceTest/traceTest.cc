@@ -1,10 +1,10 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <cplat/trace/tracer.h>
 #include <cplat/trace/trace_file.h>
 #include <string>
 #include <cstring>
-#include <ctime>
 #include <cstdio>
 #include <cstdint>
 
@@ -27,21 +27,15 @@ using testing::StrEq;
 namespace
 {
 
-static void set_valid_deadline(struct timespec *abs_timeout)
-{
-    abs_timeout->tv_sec = (time_t)(time(nullptr) + 1);
-    abs_timeout->tv_nsec = 0;
-}
-
-static void set_fixed_realtime(cplat_timespec *ts)
+static void set_fixed_realtime(cplat_utc_time *ts)
 {
     ts->tv_sec = 1714100645LL;
     ts->tv_nsec = 678000000;
 }
 
-static cplat_timespec make_fixed_timestamp(void)
+static cplat_utc_time make_fixed_timestamp(void)
 {
-    cplat_timespec timestamp;
+    cplat_utc_time timestamp;
     timestamp.tv_sec = 1714100645LL;
     timestamp.tv_nsec = 678000000;
     return timestamp;
@@ -68,32 +62,23 @@ class traceTest : public Test
         set_trace_sync_mock_defaults(mock_cplat);
         ON_CALL(mock_cplat, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_get_realtime_deadline_ms(_, _))
+        ON_CALL(mock_cplat, cplat_utc_time_now(_))
             .WillByDefault(
-                [](uint64_t, struct timespec *abs_timeout)
-                {
-                    set_valid_deadline(abs_timeout);
-                    return CPLAT_OK;
-                });
-
-        // [状態] - cplat_clock_get_realtime_deadline_ms() から、有効な期限を設定して戻るように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_get_realtime(_))
-            .WillByDefault(
-                [](cplat_timespec *ts)
+                [](cplat_utc_time *ts)
                 {
                     set_fixed_realtime(ts);
                     return CPLAT_OK;
                 });
 
-        // [状態] - cplat_clock_get_realtime() から、固定の現在時刻を設定して戻るように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(_, _, _))
+        // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
-                [](char *buf, size_t buf_size, const cplat_timespec *)
+                [](cplat_local_time *, int, char *buf, size_t buf_size)
                 {
                     snprintf(buf, buf_size, "%s", "2026-04-26T03:04:05.678+09:00");
                     return 0;
                 });
-        // [状態] - cplat_clock_format_realtime_iso8601_local() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
+        // [状態] - cplat_local_time_format_rfc3339() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).WillByDefault(Return(file_handle_));
         // [状態] - cplat_trace_file_sink_create() から file_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
@@ -180,11 +165,11 @@ TEST_F(traceTest, caller_managed_mode_does_not_use_handle_rwlock)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_create(_)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_create() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_)).Times(0);
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_,_)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_timed_lock_shared(_, _)).Times(0);
-    // [Pre-Assert確認_正常系] - cplat_local_rwlock_timed_lock_shared() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_)).Times(0);
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _)).Times(0);
+    // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_,_)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_exclusive() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_unlock_shared(_)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_unlock_shared() が呼び出されないこと。
@@ -383,7 +368,7 @@ TEST_F(traceTest, macro_write_passes_explicit_timestamp)
     // Arrange
     // [サブ手順参照 名前=traceTest.create_logger]
     cplat_tracer *handle = create_logger();
-    cplat_timespec timestamp = make_fixed_timestamp();
+    cplat_utc_time timestamp = make_fixed_timestamp();
     ASSERT_EQ(CPLAT_OK,
               cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO)); // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
@@ -399,7 +384,7 @@ TEST_F(traceTest, macro_write_passes_explicit_timestamp)
                 cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(),
                                         MatchesRegex("\\[traceTest\\.cc:[0-9]+\\] explicit macro timestamp")))
         .WillOnce(
-            [&timestamp](cplat_syslog_sink *, int, const cplat_timespec *actual_timestamp, const char *)
+            [&timestamp](cplat_syslog_sink *, int, const cplat_utc_time *actual_timestamp, const char *)
             {
                 EXPECT_EQ(timestamp.tv_sec, actual_timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - actual_timestamp->tv_sec が timestamp.tv_sec と一致すること。
@@ -580,7 +565,7 @@ TEST_F(traceTest, write_routes_info_to_os_backend)
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), StrEq("test message")))
         .WillOnce(
-            [](cplat_syslog_sink *, int, const cplat_timespec *timestamp, const char *)
+            [](cplat_syslog_sink *, int, const cplat_utc_time *timestamp, const char *)
             {
                 EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
@@ -827,7 +812,7 @@ TEST_F(traceTest, write_routes_explicit_timestamp_to_os_backend)
     // Arrange
     // [サブ手順参照 名前=traceTest.create_logger]
     cplat_tracer *handle = create_logger();
-    cplat_timespec timestamp = make_fixed_timestamp();
+    cplat_utc_time timestamp = make_fixed_timestamp();
     ASSERT_EQ(CPLAT_OK,
               cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO)); // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
@@ -841,7 +826,7 @@ TEST_F(traceTest, write_routes_explicit_timestamp_to_os_backend)
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), StrEq("explicit timestamp")))
         .WillOnce(
-            [&timestamp](cplat_syslog_sink *, int, const cplat_timespec *actual_timestamp, const char *)
+            [&timestamp](cplat_syslog_sink *, int, const cplat_utc_time *actual_timestamp, const char *)
             {
                 EXPECT_EQ(timestamp.tv_sec, actual_timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - actual_timestamp->tv_sec が timestamp.tv_sec と一致すること。
@@ -928,7 +913,7 @@ TEST_F(traceTest, write_truncates_utf8_boundary)
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), _))
         .WillOnce(
-            [](cplat_syslog_sink *, int, const cplat_timespec *timestamp, const char *actual)
+            [](cplat_syslog_sink *, int, const cplat_utc_time *timestamp, const char *actual)
             {
                 EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
@@ -1621,7 +1606,7 @@ TEST_F(traceTest, explicit_timestamp_is_shared_by_file_and_stderr)
     // Arrange
     // [サブ手順参照 名前=traceTest.create_logger]
     cplat_tracer *handle = create_logger();
-    cplat_timespec timestamp = make_fixed_timestamp();
+    cplat_utc_time timestamp = make_fixed_timestamp();
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("trace.log"), 0, 0, 0))
@@ -1644,12 +1629,12 @@ TEST_F(traceTest, explicit_timestamp_is_shared_by_file_and_stderr)
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert_2
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_clock_get_realtime() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
+        .Times(0); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が呼び出されないこと。
     EXPECT_CALL(mock_cplat,
                 cplat_trace_file_sink_write(file_handle_, CPLAT_TRACE_LEVEL_INFO, NotNull(), StrEq("explicit ts")))
         .WillOnce(
-            [](cplat_trace_file_sink *, int, const cplat_timespec *actual, const char *)
+            [](cplat_trace_file_sink *, int, const cplat_utc_time *actual, const char *)
             {
                 EXPECT_NE(nullptr, actual);
                 // [Pre-Assert確認_正常系] - actual が nullptr 以外であること。
@@ -1857,7 +1842,7 @@ TEST_F(traceTest, invalid_explicit_timestamp_falls_back_and_returns_minus_one)
     // Arrange
     // [サブ手順参照 名前=traceTest.create_logger]
     cplat_tracer *handle = create_logger();
-    cplat_timespec invalid_timestamp = {1714100645LL, 1000000000};
+    cplat_utc_time invalid_timestamp = {1714100645LL, 1000000000};
 
     ASSERT_EQ(CPLAT_OK,
               cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO)); // [状態] - OS レベルを INFO とする。
@@ -1875,13 +1860,13 @@ TEST_F(traceTest, invalid_explicit_timestamp_falls_back_and_returns_minus_one)
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_clock_get_realtime() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
+        .Times(1); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。
     // OS backend へ代替時刻で渡ること。
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), StrEq("invalid ts")))
         .WillOnce(
-            [](cplat_syslog_sink *, int, const cplat_timespec *timestamp, const char *)
+            [](cplat_syslog_sink *, int, const cplat_utc_time *timestamp, const char *)
             {
                 EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
@@ -1899,7 +1884,7 @@ TEST_F(traceTest, invalid_explicit_timestamp_falls_back_and_returns_minus_one)
     EXPECT_CALL(mock_cplat,
                 cplat_trace_file_sink_write(file_handle_, CPLAT_TRACE_LEVEL_INFO, NotNull(), StrEq("invalid ts")))
         .WillOnce(
-            [](cplat_trace_file_sink *, int, const cplat_timespec *timestamp, const char *)
+            [](cplat_trace_file_sink *, int, const cplat_utc_time *timestamp, const char *)
             {
                 EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
@@ -1936,7 +1921,7 @@ TEST_F(traceTest, write_hex_invalid_explicit_timestamp_falls_back_and_returns_mi
     // Arrange
     // [サブ手順参照 名前=traceTest.create_logger]
     cplat_tracer *handle = create_logger();
-    cplat_timespec invalid_timestamp = {1714100645LL, 1000000000};
+    cplat_utc_time invalid_timestamp = {1714100645LL, 1000000000};
     unsigned char data[] = {0x48, 0x69};
 
     ASSERT_EQ(CPLAT_OK,
@@ -1949,12 +1934,12 @@ TEST_F(traceTest, write_hex_invalid_explicit_timestamp_falls_back_and_returns_mi
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_clock_get_realtime(_))
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_clock_get_realtime() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
+        .Times(1); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat,
                 cplat_trace_file_sink_write(file_handle_, CPLAT_TRACE_LEVEL_INFO, NotNull(), StrEq("Data: 48 69")))
         .WillOnce(
-            [](cplat_trace_file_sink *, int, const cplat_timespec *timestamp, const char *)
+            [](cplat_trace_file_sink *, int, const cplat_utc_time *timestamp, const char *)
             {
                 EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。

@@ -98,7 +98,11 @@ int cplat_sym_loader_ensure(cplat_sym_loader_entry *fobj)
         return -1;
     }
 
-    cplat_local_lock_lock(fobj->lock);
+    result = cplat_local_lock_lock(fobj->lock, cplat_timespan_infinity());
+    if (result != CPLAT_OK)
+    {
+        return -1;
+    }
 
     if (cplat_atomic_load_i32(&fobj->resolved, CPLAT_MEMORY_ORDER_RELAXED) == 1)
     {

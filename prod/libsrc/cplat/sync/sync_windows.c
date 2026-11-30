@@ -15,6 +15,7 @@
     #include <string.h>
 
     #include <cplat/base/windows_sdk.h>
+    #include <cplat/base/wait_deadline.h>
     #include <cplat/runtime/abort.h>
     #include <cplat/sync/sync.h>
     #include <cplat/sync/sync_descriptor.h>
@@ -80,10 +81,16 @@ static int wait_status_to_result(DWORD status);
 static char *dup_string(const char *s);
 static int app_lock_open_identity(const char *identity, cplat_interprocess_rwlock **lock);
 static int interprocess_lock_open_identity(const char *identity, cplat_interprocess_lock **lock);
-static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, int timeout_ms);
-static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms);
-static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms);
-static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, int timeout_ms);
+static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags,
+                         const cplat_internal_wait_deadline *deadline);
+static int interprocess_lock_take(cplat_interprocess_lock *lock,
+                                 const cplat_internal_wait_deadline *deadline);
+static int local_rwlock_take_shared(cplat_local_rwlock *rwlock,
+                                   const cplat_internal_wait_deadline *deadline);
+static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock,
+                                      const cplat_internal_wait_deadline *deadline);
+static int wait_deadline_timeout(const cplat_internal_wait_deadline *deadline, DWORD *timeout_ms_out,
+                                int *expired_out);
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
@@ -110,63 +117,74 @@ int cplat_local_lock_create(cplat_local_lock **mtx)
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-void cplat_local_lock_lock(cplat_local_lock *mtx)
+int cplat_local_lock_lock(cplat_local_lock *mtx,const cplat_timespan timeout)
 {
+    cplat_internal_wait_deadline deadline;
+    DWORD wait_ms;
+    int expired;
+    int result;
+
     if (mtx == NULL)
-    {
-        return;
-    }
-
-    AcquireSRWLockExclusive(&mtx->native);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_local_lock_timed_lock(cplat_local_lock *mtx, int timeout_ms)
-{
-    ULONGLONG deadline;
-
-    if (mtx == NULL || timeout_ms < 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
+    {
+        return result;
+    }
+
+    if (deadline.infinite != 0)
     {
         AcquireSRWLockExclusive(&mtx->native);
         return CPLAT_OK;
     }
-
-    deadline = GetTickCount64() + (ULONGLONG)timeout_ms;
 
     /*
      * SRWLOCK には期限付き待機がないため、TryAcquireSRWLockExclusive() で試行し、
      * 取得できなければ 1 [ms] 待機して期限まで繰り返す。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-tryacquiresrwlockexclusive
      */
-    do
+    if (TryAcquireSRWLockExclusive(&mtx->native))
     {
+        return CPLAT_OK;
+    }
+    if (deadline.no_wait != 0)
+    {
+        return CPLAT_ERR_BUSY;
+    }
+
+    while (1)
+    {
+        result = wait_deadline_timeout(&deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+
+        Sleep(wait_ms);
+
+        result = wait_deadline_timeout(&deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+
         if (TryAcquireSRWLockExclusive(&mtx->native))
         {
             return CPLAT_OK;
         }
+    }
 
-        if (timeout_ms == CPLAT_NO_WAIT)
-        {
-            return CPLAT_ERR_BUSY;
-        }
-
-        Sleep(1); /* 1 [ms] */
-    } while (GetTickCount64() < deadline);
-
-    return CPLAT_ERR_TIMEOUT;
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_local_lock_try_lock(cplat_local_lock *mtx)
-{
-    return cplat_local_lock_timed_lock(mtx, CPLAT_NO_WAIT);
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -213,51 +231,60 @@ int cplat_condvar_create(cplat_condvar **cv)
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-void cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx)
+int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx,const cplat_timespan timeout)
 {
-    if (cv == NULL || mtx == NULL)
-    {
-        return;
-    }
-
-    if (!SleepConditionVariableSRW(&cv->native, &mtx->native, INFINITE, 0))
-    {
-        CPLAT_ABORT("条件変数を待機できません");
-    }
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_condvar_timed_wait(cplat_condvar *cv, cplat_local_lock *mtx, int timeout_ms)
-{
+    cplat_internal_wait_deadline deadline;
     DWORD wait_ms;
+    int expired;
+    int result;
 
-    if (cv == NULL || mtx == NULL || timeout_ms < 0)
+    if (cv == NULL || mtx == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        wait_ms = INFINITE;
-    }
-    else
-    {
-        wait_ms = (DWORD)timeout_ms;
+        return result;
     }
 
-    if (SleepConditionVariableSRW(&cv->native, &mtx->native, wait_ms, 0))
-    {
-        return CPLAT_OK;
-    }
-
-    if (GetLastError() == ERROR_TIMEOUT)
+    if (deadline.no_wait != 0)
     {
         return CPLAT_ERR_TIMEOUT;
     }
-    else
+
+    while (1)
     {
-        return CPLAT_ERR_UNKNOWN;
+        result = wait_deadline_timeout(&deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+
+        if (SleepConditionVariableSRW(&cv->native, &mtx->native, wait_ms, 0))
+        {
+            return CPLAT_OK;
+        }
+
+        if (GetLastError() != ERROR_TIMEOUT)
+        {
+            return CPLAT_ERR_UNKNOWN;
+        }
+
+        result = wait_deadline_timeout(&deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
     }
 }
 
@@ -319,60 +346,38 @@ int cplat_local_rwlock_create(cplat_local_rwlock **rwlock)
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-void cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock)
+int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock,const cplat_timespan timeout)
 {
+    cplat_internal_wait_deadline deadline;
+    int result;
     if (rwlock == NULL)
     {
-        return;
+        return CPLAT_ERR_INVALID_ARGUMENT;
     }
-
-    if (local_rwlock_take_shared(rwlock, CPLAT_WAIT_FOREVER) != CPLAT_OK)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        CPLAT_ABORT("local rwlock の共有ロックを取得できません");
+        return result;
     }
+    return local_rwlock_take_shared(rwlock, &deadline);
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-int cplat_local_rwlock_timed_lock_shared(cplat_local_rwlock *rwlock, int timeout_ms)
+int cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock,const cplat_timespan timeout)
 {
-    return local_rwlock_take_shared(rwlock, timeout_ms);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_local_rwlock_try_lock_shared(cplat_local_rwlock *rwlock)
-{
-    return cplat_local_rwlock_timed_lock_shared(rwlock, CPLAT_NO_WAIT);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-void cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock)
-{
+    cplat_internal_wait_deadline deadline;
+    int result;
     if (rwlock == NULL)
     {
-        return;
+        return CPLAT_ERR_INVALID_ARGUMENT;
     }
-
-    if (local_rwlock_take_exclusive(rwlock, CPLAT_WAIT_FOREVER) != CPLAT_OK)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        CPLAT_ABORT("local rwlock の排他ロックを取得できません");
+        return result;
     }
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_local_rwlock_timed_lock_exclusive(cplat_local_rwlock *rwlock, int timeout_ms)
-{
-    return local_rwlock_take_exclusive(rwlock, timeout_ms);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_local_rwlock_try_lock_exclusive(cplat_local_rwlock *rwlock)
-{
-    return cplat_local_rwlock_timed_lock_exclusive(rwlock, CPLAT_NO_WAIT);
+    return local_rwlock_take_exclusive(rwlock, &deadline);
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -486,54 +491,57 @@ int cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg)
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-void cplat_thread_join(cplat_thread *thread)
+int cplat_thread_join(cplat_thread *thread,const cplat_timespan timeout)
 {
-    if (thread == NULL)
-    {
-        return;
-    }
-
-    if (WaitForSingleObject(thread->native, INFINITE) != WAIT_OBJECT_0)
-    {
-        CPLAT_ABORT("スレッドの終了を待機できません");
-    }
-
-    /* スレッドの終了を確認した後の解放であり、失敗を受けて取れる行動がないため、戻り値は明示的に破棄する。 */
-    (void)CloseHandle(thread->native);
-    cplat_free(thread);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_thread_timed_join(cplat_thread *thread, int timeout_ms)
-{
+    cplat_internal_wait_deadline deadline;
     DWORD status;
     DWORD wait_ms;
+    int expired;
+    int result;
 
-    if (thread == NULL || timeout_ms < 0)
+    if (thread == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        wait_ms = INFINITE;
-    }
-    else
-    {
-        wait_ms = (DWORD)timeout_ms;
+        return result;
     }
 
-    status = WaitForSingleObject(thread->native, wait_ms);
-    if (status == WAIT_OBJECT_0)
+    while (1)
     {
-        /* スレッドの終了を確認した後の解放であり、終了済みとして返す結果が変わらないため、戻り値は明示的に破棄する。 */
-        (void)CloseHandle(thread->native);
-        cplat_free(thread);
-        return CPLAT_OK;
-    }
+        result = wait_deadline_timeout(&deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
 
-    return wait_status_to_result(status);
+        /* no_wait の場合も 0 ms の問い合わせを一度行い、終了済みなら成功させます。 */
+        status = WaitForSingleObject(thread->native, wait_ms);
+        if (status == WAIT_OBJECT_0)
+        {
+            /* 終了後の解放であり、戻り値に応じて呼び出し側が取る行動はありません。 */
+            (void)CloseHandle(thread->native);
+            cplat_free(thread);
+            return CPLAT_OK;
+        }
+        if (status != WAIT_TIMEOUT)
+        {
+            return wait_status_to_result(status);
+        }
+
+        result = wait_deadline_timeout(&deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+    }
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -599,28 +607,15 @@ int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t des
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-int cplat_interprocess_lock_lock(cplat_interprocess_lock *lock)
+int cplat_interprocess_lock_lock(cplat_interprocess_lock *lock,const cplat_timespan timeout)
 {
-    return interprocess_lock_take(lock, CPLAT_WAIT_FOREVER);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_interprocess_lock_timed_lock(cplat_interprocess_lock *lock, int timeout_ms)
-{
-    if (timeout_ms < 0)
+    cplat_internal_wait_deadline deadline;
+    int result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return result;
     }
-
-    return interprocess_lock_take(lock, timeout_ms);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_interprocess_lock_try_lock(cplat_interprocess_lock *lock)
-{
-    return cplat_interprocess_lock_timed_lock(lock, CPLAT_NO_WAIT);
+    return interprocess_lock_take(lock, &deadline);
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -714,54 +709,28 @@ int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t d
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock)
+int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock,const cplat_timespan timeout)
 {
-    return app_lock_take(lock, 0U, CPLAT_WAIT_FOREVER);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_interprocess_rwlock_timed_lock_shared(cplat_interprocess_rwlock *lock, int timeout_ms)
-{
-    if (timeout_ms < 0)
+    cplat_internal_wait_deadline deadline;
+    int result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return result;
     }
-
-    return app_lock_take(lock, 0U, timeout_ms);
+    return app_lock_take(lock, 0U, &deadline);
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-int cplat_interprocess_rwlock_try_lock_shared(cplat_interprocess_rwlock *lock)
+int cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock,const cplat_timespan timeout)
 {
-    return cplat_interprocess_rwlock_timed_lock_shared(lock, CPLAT_NO_WAIT);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock)
-{
-    return app_lock_take(lock, LOCKFILE_EXCLUSIVE_LOCK, CPLAT_WAIT_FOREVER);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_interprocess_rwlock_timed_lock_exclusive(cplat_interprocess_rwlock *lock, int timeout_ms)
-{
-    if (timeout_ms < 0)
+    cplat_internal_wait_deadline deadline;
+    int result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return result;
     }
-
-    return app_lock_take(lock, LOCKFILE_EXCLUSIVE_LOCK, timeout_ms);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_interprocess_rwlock_try_lock_exclusive(cplat_interprocess_rwlock *lock)
-{
-    return cplat_interprocess_rwlock_timed_lock_exclusive(lock, CPLAT_NO_WAIT);
+    return app_lock_take(lock, LOCKFILE_EXCLUSIVE_LOCK, &deadline);
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -840,14 +809,47 @@ void cplat_thread_yield(void)
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-void cplat_sleep_ms(int ms)
+int cplat_sleep(const cplat_timespan duration)
 {
-    if (ms <= 0)
+    cplat_internal_wait_deadline deadline;
+    int result = cplat_internal_wait_deadline_initialize(duration, &deadline);
+
+    if (result != CPLAT_OK)
     {
-        return;
+        return result;
     }
 
-    Sleep((DWORD)ms);
+    if (deadline.no_wait != 0)
+    {
+        return CPLAT_OK;
+    }
+
+    while (1)
+    {
+        uint32_t remaining_ms;
+        int expired;
+
+        if (deadline.infinite != 0)
+        {
+            remaining_ms = UINT32_C(86400000);
+            expired = 0;
+        }
+        else
+        {
+            result = cplat_internal_wait_deadline_remaining_ms(&deadline, (uint32_t)(INFINITE - 1U),
+                                                                &remaining_ms, &expired);
+            if (result != CPLAT_OK)
+            {
+                return result;
+            }
+            if (expired != 0)
+            {
+                return CPLAT_OK;
+            }
+        }
+
+        Sleep((DWORD)remaining_ms);
+    }
 }
 
 /*
@@ -995,24 +997,35 @@ static int interprocess_lock_open_identity(const char *identity, cplat_interproc
  * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、待機なしで取得できない場合は CPLAT_ERR_BUSY、
  * 期限切れ時は CPLAT_ERR_TIMEOUT、その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
  */
-static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, int timeout_ms)
+static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags,
+                         const cplat_internal_wait_deadline *deadline)
 {
-    ULONGLONG deadline;
     OVERLAPPED ov = {0};
+    DWORD wait_ms;
+    int expired;
+    int result;
 
-    if (lock == NULL || lock->locked)
+    if (lock == NULL || lock->locked || deadline == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    deadline = GetTickCount64() + (ULONGLONG)timeout_ms;
+    if (deadline->infinite != 0)
+    {
+        if (!LockFileEx(lock->handle, flags, 0, INTERPROCESS_SYNC_RANGE_LOW, INTERPROCESS_SYNC_RANGE_HIGH, &ov))
+        {
+            return CPLAT_ERR_UNKNOWN;
+        }
+        lock->locked = 1;
+        return CPLAT_OK;
+    }
 
     /*
      * LockFileEx() には期限付き同期待機がないため、LOCKFILE_FAIL_IMMEDIATELY で試行し、
      * 取得できなければ 1 [ms] 待機して期限まで繰り返す。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex
      */
-    do
+    while (1)
     {
         if (LockFileEx(lock->handle, flags | LOCKFILE_FAIL_IMMEDIATELY, 0, INTERPROCESS_SYNC_RANGE_LOW,
                        INTERPROCESS_SYNC_RANGE_HIGH, &ov))
@@ -1021,7 +1034,7 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, int timeo
             return CPLAT_OK;
         }
 
-        if (timeout_ms == CPLAT_NO_WAIT)
+        if (deadline->no_wait != 0)
         {
             return CPLAT_ERR_BUSY;
         }
@@ -1031,10 +1044,26 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, int timeo
             return CPLAT_ERR_UNKNOWN;
         }
 
-        Sleep(1); /* 1 [ms] */
-    } while (timeout_ms == CPLAT_WAIT_FOREVER || GetTickCount64() < deadline);
-
-    return CPLAT_ERR_TIMEOUT;
+        result = wait_deadline_timeout(deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+        Sleep(wait_ms);
+        result = wait_deadline_timeout(deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+    }
 }
 
 /*
@@ -1042,24 +1071,36 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, int timeo
  * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、待機なしで取得できない場合は CPLAT_ERR_BUSY、
  * 期限切れ時は CPLAT_ERR_TIMEOUT、その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
  */
-static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms)
+static int interprocess_lock_take(cplat_interprocess_lock *lock,
+                                  const cplat_internal_wait_deadline *deadline)
 {
-    ULONGLONG deadline;
     OVERLAPPED ov = {0};
+    DWORD wait_ms;
+    int expired;
+    int result;
 
-    if (lock == NULL || lock->locked)
+    if (lock == NULL || lock->locked || deadline == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    deadline = GetTickCount64() + (ULONGLONG)timeout_ms;
+    if (deadline->infinite != 0)
+    {
+        if (!LockFileEx(lock->handle, LOCKFILE_EXCLUSIVE_LOCK, 0, INTERPROCESS_SYNC_RANGE_LOW,
+                        INTERPROCESS_SYNC_RANGE_HIGH, &ov))
+        {
+            return CPLAT_ERR_UNKNOWN;
+        }
+        lock->locked = 1;
+        return CPLAT_OK;
+    }
 
     /*
      * LockFileEx() には期限付き同期待機がないため、LOCKFILE_FAIL_IMMEDIATELY で試行し、
      * 取得できなければ 1 [ms] 待機して期限まで繰り返す。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex
      */
-    do
+    while (1)
     {
         if (LockFileEx(lock->handle, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0,
                        INTERPROCESS_SYNC_RANGE_LOW, INTERPROCESS_SYNC_RANGE_HIGH, &ov))
@@ -1068,7 +1109,7 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms)
             return CPLAT_OK;
         }
 
-        if (timeout_ms == CPLAT_NO_WAIT)
+        if (deadline->no_wait != 0)
         {
             return CPLAT_ERR_BUSY;
         }
@@ -1078,30 +1119,40 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, int timeout_ms)
             return CPLAT_ERR_UNKNOWN;
         }
 
-        Sleep(1); /* 1 [ms] */
-    } while (timeout_ms == CPLAT_WAIT_FOREVER || GetTickCount64() < deadline);
-
-    return CPLAT_ERR_TIMEOUT;
+        result = wait_deadline_timeout(deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+        Sleep(wait_ms);
+        result = wait_deadline_timeout(deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+        if (expired != 0)
+        {
+            return CPLAT_ERR_TIMEOUT;
+        }
+    }
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms)
+static int local_rwlock_take_shared(cplat_local_rwlock *rwlock,
+                                    const cplat_internal_wait_deadline *deadline)
 {
     DWORD wait_ms;
+    int expired;
+    int result;
 
-    if (rwlock == NULL || timeout_ms < 0)
+    if (rwlock == NULL || deadline == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
-    {
-        wait_ms = INFINITE;
-    }
-    else
-    {
-        wait_ms = (DWORD)timeout_ms;
     }
 
     EnterCriticalSection(&rwlock->mutex);
@@ -1109,23 +1160,37 @@ static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms)
     /* 排他ロックが保持中、または待機中の書き込みが存在する間、条件変数で待機する。 */
     while (rwlock->writer_active || rwlock->waiting_writers > 0)
     {
-        if (timeout_ms == CPLAT_NO_WAIT)
+        if (deadline->no_wait != 0)
         {
             LeaveCriticalSection(&rwlock->mutex);
             return CPLAT_ERR_BUSY;
         }
 
-        if (!SleepConditionVariableCS(&rwlock->readers_cv, &rwlock->mutex, wait_ms))
+        result = wait_deadline_timeout(deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
         {
             LeaveCriticalSection(&rwlock->mutex);
+            return result;
+        }
+        if (expired != 0)
+        {
+            LeaveCriticalSection(&rwlock->mutex);
+            return CPLAT_ERR_TIMEOUT;
+        }
 
-            if (GetLastError() == ERROR_TIMEOUT)
+        if (!SleepConditionVariableCS(&rwlock->readers_cv, &rwlock->mutex, wait_ms))
+        {
+            if (GetLastError() != ERROR_TIMEOUT)
             {
-                return CPLAT_ERR_TIMEOUT;
-            }
-            else
-            {
+                LeaveCriticalSection(&rwlock->mutex);
                 return CPLAT_ERR_UNKNOWN;
+            }
+
+            result = wait_deadline_timeout(deadline, &wait_ms, &expired);
+            if (result != CPLAT_OK || expired != 0)
+            {
+                LeaveCriticalSection(&rwlock->mutex);
+                return (result == CPLAT_OK) ? CPLAT_ERR_TIMEOUT : result;
             }
         }
     }
@@ -1136,22 +1201,16 @@ static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, int timeout_ms)
     return CPLAT_OK;
 }
 
-static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, int timeout_ms)
+static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock,
+                                       const cplat_internal_wait_deadline *deadline)
 {
     DWORD wait_ms;
+    int expired;
+    int result;
 
-    if (rwlock == NULL || timeout_ms < 0)
+    if (rwlock == NULL || deadline == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    if (timeout_ms == CPLAT_WAIT_FOREVER)
-    {
-        wait_ms = INFINITE;
-    }
-    else
-    {
-        wait_ms = (DWORD)timeout_ms;
     }
 
     EnterCriticalSection(&rwlock->mutex);
@@ -1160,25 +1219,42 @@ static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, int timeout_m
     /* 排他ロックまたは共有ロックが保持されている間、条件変数で待機する。 */
     while (rwlock->writer_active || rwlock->active_readers > 0)
     {
-        if (timeout_ms == CPLAT_NO_WAIT)
+        if (deadline->no_wait != 0)
         {
             rwlock->waiting_writers--;
             LeaveCriticalSection(&rwlock->mutex);
             return CPLAT_ERR_BUSY;
         }
 
-        if (!SleepConditionVariableCS(&rwlock->writers_cv, &rwlock->mutex, wait_ms))
+        result = wait_deadline_timeout(deadline, &wait_ms, &expired);
+        if (result != CPLAT_OK)
         {
             rwlock->waiting_writers--;
             LeaveCriticalSection(&rwlock->mutex);
+            return result;
+        }
+        if (expired != 0)
+        {
+            rwlock->waiting_writers--;
+            LeaveCriticalSection(&rwlock->mutex);
+            return CPLAT_ERR_TIMEOUT;
+        }
 
-            if (GetLastError() == ERROR_TIMEOUT)
+        if (!SleepConditionVariableCS(&rwlock->writers_cv, &rwlock->mutex, wait_ms))
+        {
+            if (GetLastError() != ERROR_TIMEOUT)
             {
-                return CPLAT_ERR_TIMEOUT;
-            }
-            else
-            {
+                rwlock->waiting_writers--;
+                LeaveCriticalSection(&rwlock->mutex);
                 return CPLAT_ERR_UNKNOWN;
+            }
+
+            result = wait_deadline_timeout(deadline, &wait_ms, &expired);
+            if (result != CPLAT_OK || expired != 0)
+            {
+                rwlock->waiting_writers--;
+                LeaveCriticalSection(&rwlock->mutex);
+                return (result == CPLAT_OK) ? CPLAT_ERR_TIMEOUT : result;
             }
         }
     }
@@ -1188,6 +1264,33 @@ static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, int timeout_m
     LeaveCriticalSection(&rwlock->mutex);
 
     return CPLAT_OK;
+}
+
+static int wait_deadline_timeout(const cplat_internal_wait_deadline *deadline, DWORD *timeout_ms_out,
+                                int *expired_out)
+{
+    uint32_t timeout_ms;
+    int result;
+
+    if (deadline == NULL || timeout_ms_out == NULL || expired_out == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    if (deadline->infinite != 0)
+    {
+        *timeout_ms_out = INFINITE;
+        *expired_out = 0;
+        return CPLAT_OK;
+    }
+
+    result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)(INFINITE - 1U), &timeout_ms,
+                                                        expired_out);
+    if (result == CPLAT_OK)
+    {
+        *timeout_ms_out = (DWORD)timeout_ms;
+    }
+    return result;
 }
 
 #endif /* PLATFORM_WINDOWS */

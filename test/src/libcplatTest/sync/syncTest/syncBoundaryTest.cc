@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 
 #include <atomic>
 #include <thread>
@@ -7,7 +8,7 @@
 
 #if defined(PLATFORM_LINUX)
     #include <errno.h>
-    #include <mock_time.h>
+    #include <cplat/base/wait_deadline.h>
 #endif
 
 #include "syncTestHelper.h"
@@ -56,33 +57,36 @@ TEST(syncBoundaryTest, map_wait_rc_translates_supported_results)
     // [確認_異常系] - 未知のコード EINVAL に対する test_sync_map_wait_rc() の戻り値が CPLAT_ERR_UNKNOWN であること。
 }
 
-// 単調 deadline のナノ秒が繰り上がり正規化されることの確認
-TEST(syncBoundaryTest, monotonic_deadline_normalizes_nanoseconds)
+// 有限 timeout から作る単調 deadline の秒繰り上がりを確認
+TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
 {
     // Arrange
-    NiceMock<Mock_time> mock_time;
-    struct timespec deadline;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_internal_wait_deadline deadline = {};
 
     // Pre-Assert
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(Invoke(
-            [](const char *, const int, const char *, const clockid_t, struct timespec *ts)
+            [](cplat_monotonic_time *time)
             {
-                ts->tv_sec = 10;
-                ts->tv_nsec = 900000000L;
-                return 0;
-            })); // [Pre-Assert確認_正常系] - clock_gettime() が CLOCK_MONOTONIC を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - clock_gettime() から、基準時刻として tv_sec に 10、tv_nsec に 900000000L を設定して 0 を返す。
+                time->tv_sec = 10;
+                time->tv_nsec = 900000000;
+                return CPLAT_OK;
+            })); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、基準時刻 10 秒 900000000 ナノ秒を返す。
 
     // Act
-    test_sync_monotonic_deadline(&deadline,
-                                 200); // [手順] - 200 ms を指定して test_sync_monotonic_deadline() を呼び出す。
+    int result = cplat_internal_wait_deadline_initialize(cplat_test_timespan_from_milliseconds(200), &deadline);
+    // [手順] - 200 ms を指定して有限待機の deadline を作成する。
 
     // Assert
-    EXPECT_EQ(11, deadline.tv_sec);
-    // [確認_正常系] - deadline.tv_sec が 11 であること。(基準時刻 10 秒 900000000 ナノ秒へ 200 ms を加えて秒が繰り上がったことの確認)
-    EXPECT_EQ(100000000L, deadline.tv_nsec);
-    // [確認_正常系] - deadline.tv_nsec が 100000000L であること。(900000000 ナノ秒へ 200 ms を加えて 100000000 ナノ秒へ正規化されたことの確認)
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - deadline の作成が CPLAT_OK を返すこと。
+    EXPECT_EQ(0, deadline.infinite); // [確認_正常系] - 有限 timeout の deadline が無期限ではないこと。
+    EXPECT_EQ(0, deadline.no_wait);  // [確認_正常系] - 正の timeout の deadline が即時確認ではないこと。
+    EXPECT_EQ(11, deadline.monotonic.tv_sec);
+    // [確認_正常系] - monotonic.tv_sec が 11 であること。(10.9 秒へ 0.2 秒を加え、秒が繰り上がること)
+    EXPECT_EQ(100000000, deadline.monotonic.tv_nsec);
+    // [確認_正常系] - monotonic.tv_nsec が 100000000 であること。(繰り上がり後にナノ秒が正規化されること)
 }
 
 #endif /* PLATFORM_LINUX */
@@ -99,8 +103,8 @@ TEST(syncBoundaryTest, condvar_rejects_invalid_arguments)
     // Act
     int create_result =
         cplat_condvar_create(nullptr); // [手順] - 格納先に nullptr を指定して cplat_condvar_create() を呼び出す。
-    int wait_result = cplat_condvar_timed_wait(
-        nullptr, nullptr, CPLAT_NO_WAIT); // [手順] - 引数に nullptr を指定して cplat_condvar_timed_wait() を呼び出す。
+    int wait_result = cplat_condvar_wait(
+        nullptr, nullptr, cplat_test_timespan_zero()); // [手順] - 引数に nullptr を指定して cplat_condvar_wait() を呼び出す。
     cplat_condvar_signal(nullptr);        // [手順] - condvar に nullptr を指定して cplat_condvar_signal() を呼び出す。
     cplat_condvar_broadcast(nullptr);     // [手順] - condvar に nullptr を指定して cplat_condvar_broadcast() を呼び出す。
     cplat_condvar_dispose(nullptr); // [手順] - condvar に nullptr を指定して cplat_condvar_dispose() を呼び出す。
@@ -111,7 +115,7 @@ TEST(syncBoundaryTest, condvar_rejects_invalid_arguments)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, create_result);
     // [確認_異常系] - nullptr 格納先に対する cplat_condvar_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, wait_result);
-    // [確認_異常系] - nullptr 引数に対する cplat_condvar_timed_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr 引数に対する cplat_condvar_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(
         nullptr,
         cv); // [確認_正常系] - cv が nullptr であること。(nullptr の condvar 破棄後も格納先が変わらないことの確認)
@@ -133,9 +137,9 @@ TEST(syncBoundaryTest, condvar_timeout_signal_and_broadcast_are_supported)
         cplat_condvar_create(&cv); // [手順] - condvar の格納先を指定して cplat_condvar_create() を呼び出す。
     int create_lock_result = cplat_local_lock_create(
         &lock); // [手順] - 待機用 lock の格納先を指定して cplat_local_lock_create() を呼び出す。
-    cplat_local_lock_lock(lock); // [手順] - 待機用 lock を指定して cplat_local_lock_lock() を呼び出す。
-    int wait_result = cplat_condvar_timed_wait(
-        cv, lock, CPLAT_NO_WAIT); // [手順] - 即時タイムアウトを指定して cplat_condvar_timed_wait() を呼び出す。
+    cplat_local_lock_lock(lock, cplat_test_timespan_infinity()); // [手順] - 待機用 lock を指定して cplat_local_lock_lock() を呼び出す。
+    int wait_result = cplat_condvar_wait(
+        cv, lock, cplat_test_timespan_zero()); // [手順] - 即時タイムアウトを指定して cplat_condvar_wait() を呼び出す。
     cplat_local_lock_unlock(lock); // [手順] - lock を指定して cplat_local_lock_unlock() を呼び出す。
     cplat_condvar_signal(cv);      // [手順] - condvar を指定して cplat_condvar_signal() を呼び出す。
     cplat_condvar_broadcast(cv);   // [手順] - condvar を指定して cplat_condvar_broadcast() を呼び出す。
@@ -145,7 +149,7 @@ TEST(syncBoundaryTest, condvar_timeout_signal_and_broadcast_are_supported)
     EXPECT_EQ(CPLAT_OK, create_lock_result);
     // [確認_正常系] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, wait_result);
-    // [確認_正常系] - 即時タイムアウトの cplat_condvar_timed_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    // [確認_正常系] - 即時タイムアウトの cplat_condvar_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
 
     // Cleanup
     cplat_condvar_dispose(cv);
@@ -167,9 +171,9 @@ TEST(syncBoundaryTest, condvar_wait_forever_returns_after_signal)
     std::thread waiter(
         [&]()
         {
-            cplat_local_lock_lock(lock); // [状態] - 待機側の lock を取得する。
+            cplat_local_lock_lock(lock, cplat_test_timespan_infinity()); // [状態] - 待機側の lock を取得する。
             waiter_ready.store(true);
-            wait_result = cplat_condvar_timed_wait(cv, lock, CPLAT_WAIT_FOREVER);
+            wait_result = cplat_condvar_wait(cv, lock, cplat_test_timespan_infinity());
             cplat_local_lock_unlock(lock); // [状態] - 待機側の lock を解放する。
         });
 
@@ -180,14 +184,14 @@ TEST(syncBoundaryTest, condvar_wait_forever_returns_after_signal)
     }
 
     // Act
-    cplat_local_lock_lock(lock); // [手順] - 待機側が解放した lock を指定して cplat_local_lock_lock() を呼び出す。
+    cplat_local_lock_lock(lock, cplat_test_timespan_infinity()); // [手順] - 待機側が解放した lock を指定して cplat_local_lock_lock() を呼び出す。
     cplat_condvar_signal(cv);    // [手順] - 待機側を通知する condvar を指定して cplat_condvar_signal() を呼び出す。
     cplat_local_lock_unlock(lock); // [手順] - 通知側の lock を指定して cplat_local_lock_unlock() を呼び出す。
     waiter.join();
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wait_result);
-    // [確認_正常系] - CPLAT_WAIT_FOREVER の cplat_condvar_timed_wait() の戻り値が CPLAT_OK であること。(通知で待機が終了することの確認)
+    // [確認_正常系] - cplat_test_timespan_infinity() の cplat_condvar_wait() の戻り値が CPLAT_OK であること。(通知で待機が終了することの確認)
 
     // Cleanup
     cplat_condvar_dispose(cv);
@@ -213,7 +217,7 @@ TEST(syncBoundaryTest, thread_create_and_join_runs_start_function)
     int create_result = cplat_thread_create(
         &thread, set_thread_flag,
         &flag); // [手順] - スレッド関数 set_thread_flag() を指定して cplat_thread_create() を呼び出す。
-    cplat_thread_join(thread); // [手順] - 生成したスレッドを指定して cplat_thread_join() を呼び出す。
+    cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - 生成したスレッドを指定して cplat_thread_join() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, create_result); // [確認_正常系] - cplat_thread_create() の戻り値が CPLAT_OK であること。

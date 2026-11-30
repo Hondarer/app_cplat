@@ -3,7 +3,7 @@
 
 int delegate_real_cplat_hashtable_find_timestamp_ref_with_key_length(const cplat_hashtable *ht, const void *key,
                                                                      size_t key_length,
-                                                                     const cplat_timespec **timestamp_out)
+                                                                     const cplat_utc_time **timestamp_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_hashtable_find_timestamp_ref_with_key_length)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_hashtable_find_timestamp_ref_with_key_length"));
@@ -12,7 +12,7 @@ int delegate_real_cplat_hashtable_find_timestamp_ref_with_key_length(const cplat
 }
 
 MOCK_WEAK_IMPL(int, cplat_hashtable_find_timestamp_ref_with_key_length, const cplat_hashtable *ht, const void *key,
-               size_t key_length, const cplat_timespec **timestamp_out)
+               size_t key_length, const cplat_utc_time **timestamp_out)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 

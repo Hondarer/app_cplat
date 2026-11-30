@@ -6,10 +6,11 @@
  */
 
 #include "prompt_platform.h"
-
 #if defined(PLATFORM_WINDOWS)
 
     #include <stdio.h>
+    #include <cplat/sync/sync_internal.h>
+    #include <cplat/base/wait_deadline.h>
     #include <cplat/base/result.h>
     #include <cplat/crt/stdio.h>
 
@@ -114,14 +115,14 @@ int prompt_platform_stop_input(prompt_platform_context *context)
         return CPLAT_OK;
     }
 
-    cplat_local_lock_lock(context->input_lock);
+    cplat_internal_local_lock_lock_or_abort(context->input_lock);
 
     /*
      * 排他区間内で入力区間の在籍を確認してから CancelSynchronousIo() を呼び出す。
      * - 呼び出し元には THREAD_TERMINATE 権限が必要。
      * - 開始直前の競合では ERROR_NOT_FOUND となるため、入力区間が終わるまで 50 ms 上限で待機して再試行する。
      * - CancelSynchronousIo() の TRUE は受け付けだけであり、対象 I/O が通常完了して cplat_fgets などが次の
-     *   ReadFile へ進んだ場合にも input_active が継続し得るため、TRUE 後も 50 ms 上限の timed_wait で待機し、
+     *   ReadFile へ進んだ場合にも input_active が継続し得るため、TRUE 後も 50 ms 上限の条件変数待機で待機し、
      *   区間継続中なら再要求する。
      * - condvar 待機中は排他を一時解放し、CPLAT_OK / CPLAT_ERR_TIMEOUT 以外の待機失敗ではロックを解放して
      *   CPLAT_ERR_UNKNOWN を返す。
@@ -129,6 +130,8 @@ int prompt_platform_stop_input(prompt_platform_context *context)
      */
     while (context->input_active && context->input_thread != NULL)
     {
+        cplat_timespan timeout;
+        int timeout_result;
         int wait_ret;
 
         if (!s_cancel_sync_io_fn(context->input_thread) && GetLastError() != ERROR_NOT_FOUND)
@@ -138,7 +141,14 @@ int prompt_platform_stop_input(prompt_platform_context *context)
             return CPLAT_ERR_UNKNOWN;
         }
 
-        wait_ret = cplat_condvar_timed_wait(context->input_done_cv, context->input_lock, PROMPT_PLATFORM_SHORT_WAIT_MS);
+        timeout_result = cplat_timespan_from_milliseconds(PROMPT_PLATFORM_SHORT_WAIT_MS, &timeout);
+        if (timeout_result != CPLAT_OK)
+        {
+            cplat_local_lock_unlock(context->input_lock);
+            return timeout_result;
+        }
+
+        wait_ret = cplat_condvar_wait(context->input_done_cv, context->input_lock, timeout);
         if (wait_ret != CPLAT_OK && wait_ret != CPLAT_ERR_TIMEOUT)
         {
             cplat_local_lock_unlock(context->input_lock);
@@ -420,7 +430,7 @@ static int prompt_windows_begin_sync_input(prompt_platform_context *context)
         return 0;
     }
 
-    cplat_local_lock_lock(context->input_lock);
+    cplat_internal_local_lock_lock_or_abort(context->input_lock);
 
     if (prompt_platform_is_input_canceled(context))
     {
@@ -460,7 +470,7 @@ static int prompt_windows_end_sync_input(prompt_platform_context *context)
         return prompt_platform_is_input_canceled(context);
     }
 
-    cplat_local_lock_lock(context->input_lock);
+    cplat_internal_local_lock_lock_or_abort(context->input_lock);
     thread_to_close = context->input_thread;
     context->input_thread = NULL;
     context->input_active = 0;

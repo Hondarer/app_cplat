@@ -17,12 +17,12 @@
 
 #include "hashtable.h"
 
-#include <cplat/clock/clock.h>
+#include <cplat/clock/utc_time.h>
 #include <string.h>
 
 static int input_points_into_table(const cplat_hashtable *ht, const void *input);
 static uint64_t scan_next_empty(cplat_hashtable *ht, size_t start_idx);
-static void stamp_record(cplat_hashtable *ht, size_t rec, const cplat_timespec *now);
+static void stamp_record(cplat_hashtable *ht, size_t rec, const cplat_utc_time *now);
 static void hashtable_unlink_record(cplat_hashtable *ht, size_t rec);
 static void store_inserted(int *inserted_out, int inserted);
 static size_t storage_min_for_transaction(uint64_t used, size_t input_size);
@@ -31,7 +31,7 @@ static void hashtable_unlink_empty_chains(cplat_hashtable *ht);
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-void hashtable_stamp_table(cplat_hashtable *ht, const cplat_timespec *now)
+void hashtable_stamp_table(cplat_hashtable *ht, const cplat_utc_time *now)
 {
     ht->hdr->table_timestamp = *now;
     ht->hdr->table_generation++;
@@ -150,8 +150,8 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
-    cplat_timespec operation_time;
-    int clock_ret = cplat_clock_get_realtime(&operation_time);
+    cplat_utc_time operation_time;
+    int clock_ret = cplat_utc_time_now(&operation_time);
     if (clock_ret != CPLAT_OK)
     {
         return clock_ret;
@@ -367,7 +367,7 @@ int cplat_hashtable_upsert_with_key_length(cplat_hashtable *ht, const void *key,
 /* Doxygen コメントは、ヘッダーに記載 */
 
 int cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, int status, const void *value,
-                                  const cplat_timespec *timestamp, uint64_t generation)
+                                  const cplat_utc_time *timestamp, uint64_t generation)
 {
     return hashtable_insert_direct(ht, record, key, hashtable_default_key_length(ht), status, value, timestamp,
                                    generation);
@@ -377,7 +377,7 @@ int cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const vo
 
 int cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t record, const void *key,
                                                   size_t key_length, int status, const void *value,
-                                                  const cplat_timespec *timestamp, uint64_t generation)
+                                                  const cplat_utc_time *timestamp, uint64_t generation)
 {
     if (hashtable_rejects_key_length(ht) != 0)
     {
@@ -390,7 +390,7 @@ int cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t 
 /* Doxygen コメントは、ヘッダーに記載 */
 
 int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, size_t key_length, int status,
-                            const void *value, const cplat_timespec *timestamp, uint64_t generation)
+                            const void *value, const cplat_utc_time *timestamp, uint64_t generation)
 {
     size_t key_storage_offset = 0;
     size_t value_storage_offset = 0;
@@ -398,6 +398,7 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
     uint64_t *bucket_head;
     uint64_t cur;
     size_t rec;
+    int timestamp_order = 0;
 
     if ((ht == NULL) || (key == NULL) || (value == NULL))
     {
@@ -414,6 +415,12 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
         if (timestamp == NULL)
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+
+        int compare_ret = cplat_utc_time_compare(timestamp, &ht->hdr->table_timestamp, &timestamp_order);
+        if (compare_ret != CPLAT_OK)
+        {
+            return compare_ret;
         }
     }
     else if ((timestamp != NULL) || (generation != 0))
@@ -483,7 +490,7 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
     {
         *hashtable_entry_timestamp(ht, rec) = *timestamp;
 
-        if (cplat_timespec_cmp(timestamp, &ht->hdr->table_timestamp) > 0)
+        if (timestamp_order > 0)
         {
             ht->hdr->table_timestamp = *timestamp;
         }
@@ -552,8 +559,8 @@ int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_length, co
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
-    cplat_timespec operation_time;
-    int clock_ret = cplat_clock_get_realtime(&operation_time);
+    cplat_utc_time operation_time;
+    int clock_ret = cplat_utc_time_now(&operation_time);
     if (clock_ret != CPLAT_OK)
     {
         return clock_ret;
@@ -656,8 +663,8 @@ int hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value
         return CPLAT_ERR_NOT_FOUND;
     }
 
-    cplat_timespec operation_time;
-    int clock_ret = cplat_clock_get_realtime(&operation_time);
+    cplat_utc_time operation_time;
+    int clock_ret = cplat_utc_time_now(&operation_time);
     if (clock_ret != CPLAT_OK)
     {
         return clock_ret;
@@ -725,8 +732,8 @@ int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_length)
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
-    cplat_timespec operation_time;
-    int clock_ret = cplat_clock_get_realtime(&operation_time);
+    cplat_utc_time operation_time;
+    int clock_ret = cplat_utc_time_now(&operation_time);
     if (clock_ret != CPLAT_OK)
     {
         return clock_ret;
@@ -924,7 +931,7 @@ static uint64_t scan_next_empty(cplat_hashtable *ht, size_t start_idx)
  *  @param[in]      rec  0 相対のスロット インデックス。
  *  @param[in]      now  更新前に取得した実時刻。
  */
-static void stamp_record(cplat_hashtable *ht, size_t rec, const cplat_timespec *now)
+static void stamp_record(cplat_hashtable *ht, size_t rec, const cplat_utc_time *now)
 {
 
     /* 実時刻は時計の巻き戻しで逆行しうるため、順序判定は世代カウンターで行う。 */
@@ -1011,7 +1018,7 @@ static void hashtable_expire_record(cplat_hashtable *ht, size_t rec)
 
     if (hashtable_has_record_timestamp(ht) != 0)
     {
-        memset(hashtable_entry_timestamp(ht, rec), 0, sizeof(cplat_timespec));
+        memset(hashtable_entry_timestamp(ht, rec), 0, sizeof(cplat_utc_time));
         *hashtable_entry_generation(ht, rec) = 0;
     }
 }

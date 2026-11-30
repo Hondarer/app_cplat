@@ -15,7 +15,7 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/crt/stdio.h>
 #include <cplat/console/console.h>
-#include <cplat/clock/clock.h>
+#include <cplat/clock/monotonic_time.h>
 #include <cplat/runtime/process.h>
 #include <cplat/trace/trace_file.h>
 #include <cplat/trace/tracer.h>
@@ -132,9 +132,9 @@ int main(int argc, char **argv)
  */
 static int monotonic_ns(uint64_t *nanoseconds_out)
 {
-    cplat_timespec value;
+    cplat_monotonic_time value;
 
-    int ret = cplat_clock_get_monotonic(&value);
+    int ret = cplat_monotonic_time_now(&value);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -309,7 +309,7 @@ static int measure_files(char *executable, char *path, int processes, int messag
         int exit_code = 1;
 
         if (children[index] != NULL &&
-            (cplat_process_wait(children[index]) != CPLAT_OK ||
+            (cplat_process_wait(children[index], cplat_timespan_infinity()) != CPLAT_OK ||
              cplat_process_get_exit_code(children[index], &exit_code) != CPLAT_OK || exit_code != 0))
         {
             failed = 1;

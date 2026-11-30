@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 
 #include "filterTestSupport.h"
 
@@ -121,7 +122,7 @@ TEST_F(stringCatalogFilterSlotConcurrencyTest, concurrent_apply_does_not_break_c
     stop_flag = 1; // [手順] - ワーカー スレッドへ終了を通知する。
     for (std::size_t index = 0; index < 4U; index++)
     {
-        cplat_thread_join(threads[index]); // [手順] - 各スレッドの終了を待機するために cplat_thread_join() を呼び出す。
+        cplat_thread_join(threads[index], cplat_test_timespan_infinity()); // [手順] - 各スレッドの終了を待機するために cplat_thread_join() を呼び出す。
     }
 
     // Assert

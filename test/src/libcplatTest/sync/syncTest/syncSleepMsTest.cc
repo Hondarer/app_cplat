@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include "syncTestHelper.h"
 #if defined(PLATFORM_LINUX)
     #include <mock_time.h>
@@ -13,7 +14,7 @@ TEST(syncSleepMsTest, zero_returns_immediately)
     // Pre-Assert
 
     // Act
-    cplat_sleep_ms(0); // [手順] - 待機時間に 0 ms を指定して cplat_sleep_ms() を呼び出す。
+    cplat_sleep(cplat_test_timespan_from_milliseconds(0)); // [手順] - 待機時間に 0 ms を指定して cplat_sleep() を呼び出す。
     uint64_t after =
         test_monotonic_ms(); // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
 
@@ -31,7 +32,7 @@ TEST(syncSleepMsTest, negative_returns_immediately)
     // Pre-Assert
 
     // Act
-    cplat_sleep_ms(-1); // [手順] - 負の待機時間 -1 を指定して cplat_sleep_ms() を呼び出す。
+    cplat_sleep(cplat_test_timespan_from_milliseconds(-1)); // [手順] - 負の待機時間 -1 を指定して cplat_sleep() を呼び出す。
     uint64_t after =
         test_monotonic_ms(); // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
 
@@ -47,11 +48,32 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
     // Arrange
 #if defined(PLATFORM_LINUX)
     testing::NiceMock<Mock_time> mock_time;
+    testing::NiceMock<Mock_cplat> mock_cplat;
 #endif                        /* PLATFORM_LINUX */
     const int target_ms = 50; // [状態] - 待機時間の指示値を 50 ms とする。
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+        .Times(3)
+        .WillOnce([](cplat_monotonic_time *value_out) -> int
+                  {
+                      value_out->tv_sec = 0;
+                      value_out->tv_nsec = 0;
+                      return CPLAT_OK;
+                  })
+        .WillOnce([](cplat_monotonic_time *value_out) -> int
+                  {
+                      value_out->tv_sec = 0;
+                      value_out->tv_nsec = 0;
+                      return CPLAT_OK;
+                  })
+        .WillOnce([](cplat_monotonic_time *value_out) -> int
+                  {
+                      value_out->tv_sec = 0;
+                      value_out->tv_nsec = 50000000;
+                      return CPLAT_OK;
+                  }); // [Pre-Assert確認_正常系] - 開始時刻、待機前、待機後の時計を指定どおり取得すること。
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, const struct timespec *req, struct timespec *) -> int
@@ -67,10 +89,10 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
 
     // Act
 #if defined(PLATFORM_LINUX)
-    cplat_sleep_ms(target_ms); // [手順] - 待機時間に target_ms を指定して cplat_sleep_ms() を呼び出す。
+    cplat_sleep(cplat_test_timespan_from_milliseconds(target_ms)); // [手順] - 待機時間に target_ms を指定して cplat_sleep() を呼び出す。
 #else
     uint64_t before = test_monotonic_ms(); // [状態] - 呼び出し前の単調増加時刻を取得する。
-    cplat_sleep_ms(target_ms);             // [手順] - 待機時間に target_ms を指定して cplat_sleep_ms() を呼び出す。
+    cplat_sleep(cplat_test_timespan_from_milliseconds(target_ms));             // [手順] - 待機時間に target_ms を指定して cplat_sleep() を呼び出す。
     uint64_t after =
         test_monotonic_ms(); // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
 #endif /* PLATFORM_LINUX */

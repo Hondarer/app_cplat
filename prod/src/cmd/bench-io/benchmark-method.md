@@ -65,7 +65,7 @@ Table: I/O ベンチマークのアクセス パターン一覧
 
 ## 計測の仕組み
 
-Windows の単調増加クロック `cplat_clock_get_monotonic()` は `QueryPerformanceFrequency()` と `QueryPerformanceCounter()` を使用します。返却値の `tv_nsec` はナノ秒単位ですが、実分解能は OS とハードウェアに依存します。  
+単調時刻 `cplat_monotonic_time_now()` は、OS の単調増加時計を取得します。秒とナノ秒で値を保持しますが、実分解能は OS とハードウェアに依存します。  
 1 回の操作を直接測ると分解能に埋もれるため、次の手順で反復回数を自動調整します。
 
 1. ウォーム アップとして測定対象を 1 回実行する (この結果は測定に含めない)
@@ -75,8 +75,8 @@ Windows の単調増加クロック `cplat_clock_get_monotonic()` は `QueryPerf
 
 試行が偶数件のときは、中央の 2 値のうち大きいほうを中央値とします。
 
-経過時間は `cplat_timespec_sub()` の結果からナノ秒で算出します。  
-`cplat_timespec_diff_ms()` はミリ秒単位のため使用しません。
+経過時間は `cplat_monotonic_time_difference()` が返す `cplat_timespan` をナノ秒へ変換して算出します。  
+ミリ秒へ丸めず、ナノ秒単位で測定値を集計します。
 
 この方式により、測定区間を既定の 500 ms 以上にして、タイマーの粒度による相対誤差を抑えます。実際の誤差は OS とハードウェアに依存します。
 

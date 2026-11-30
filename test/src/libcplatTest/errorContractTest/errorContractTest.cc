@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../cplat_test_timespan.h"
 #include <cplat/base/error.h>
 #include <cplat/base/error_message.h>
 #include <cplat/base/result.h>
@@ -304,11 +305,11 @@ TEST_F(errorContractTest, last_error_is_isolated_between_threads)
         &invalid_case); // [手順] - INVALID_ARGUMENT を記録する関数を指定して cplat_thread_create() を呼び出す。
     if (create_not_found_result == CPLAT_OK)
     {
-        cplat_thread_join(not_found_thread); // [手順] - NOT_FOUND スレッドを指定して cplat_thread_join() を呼び出す。
+        cplat_thread_join(not_found_thread, cplat_test_timespan_infinity()); // [手順] - NOT_FOUND スレッドを指定して cplat_thread_join() を呼び出す。
     }
     if (create_invalid_result == CPLAT_OK)
     {
-        cplat_thread_join(invalid_thread); // [手順] - INVALID_ARGUMENT スレッドを指定して cplat_thread_join() を呼び出す。
+        cplat_thread_join(invalid_thread, cplat_test_timespan_infinity()); // [手順] - INVALID_ARGUMENT スレッドを指定して cplat_thread_join() を呼び出す。
     }
     cplat_error_get_last(&main_error); // [手順] - 子スレッド終了後の状態で cplat_error_get_last() を呼び出す。
 

@@ -11,11 +11,6 @@
 
 #if defined(PLATFORM_LINUX)
 
-uint64_t test_process_monotonic_ms(void)
-{
-    return monotonic_ms();
-}
-
 char *test_process_string_duplicate(const char *text)
 {
     return string_duplicate(text);

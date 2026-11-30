@@ -174,7 +174,7 @@ TEST_F(trace_syslogTest, test_write_to_test_fd_prefixes_timestamp)
     {
         saved_fd_value = saved_fd;
     }
-    cplat_timespec timestamp = {
+    cplat_utc_time timestamp = {
         1412916640LL, 0}; // [状態] - 明示タイムスタンプを 2014-10-10T13:50:40+09:00 相当の {1412916640, 0} とする。
 
     ASSERT_EQ(0, pipe(pipe_fds));                // [状態] - パイプを生成する。
@@ -259,7 +259,7 @@ TEST_F(trace_syslogTest, test_write_to_test_fd_falls_back_from_invalid_explicit_
     {
         saved_fd_value = saved_fd;
     }
-    cplat_timespec invalid_timestamp = {1714100645LL,
+    cplat_utc_time invalid_timestamp = {1714100645LL,
                                         1000000000}; // [状態] - nsec が 10 億の不正な明示タイムスタンプを用意する。
 
     ASSERT_EQ(0, pipe(pipe_fds));                // [状態] - パイプを生成する。

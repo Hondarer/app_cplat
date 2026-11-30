@@ -3,7 +3,7 @@
 
 int delegate_real_cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t record, const void *key,
                                                                 size_t key_length, int status, const void *value,
-                                                                const cplat_timespec *timestamp, uint64_t generation)
+                                                                const cplat_utc_time *timestamp, uint64_t generation)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_hashtable_insert_direct_with_key_length)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_hashtable_insert_direct_with_key_length"));
@@ -12,7 +12,7 @@ int delegate_real_cplat_hashtable_insert_direct_with_key_length(cplat_hashtable 
 }
 
 MOCK_WEAK_IMPL(int, cplat_hashtable_insert_direct_with_key_length, cplat_hashtable *ht, uint64_t record,
-               const void *key, size_t key_length, int status, const void *value, const cplat_timespec *timestamp,
+               const void *key, size_t key_length, int status, const void *value, const cplat_utc_time *timestamp,
                uint64_t generation)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;

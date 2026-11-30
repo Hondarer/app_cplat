@@ -28,7 +28,7 @@
 #include <stdint.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/base/wait.h>
+#include <cplat/clock/timespan.h>
 #include <cplat/cplat_export.h>
 
 /**
@@ -102,7 +102,7 @@ extern "C"
      */
     CPLAT_EXPORT uint32_t CPLAT_API cplat_process_get_tid(void);
 
-/** @brief cplat_process_timed_run_sync() が期限切れによる強制終了の後に終了を待つ上限 [ms]。 */
+/** @brief cplat_process_run_sync() が期限切れによる強制終了の後に終了を待つ上限 [ms]。 */
 #define CPLAT_PROCESS_TERMINATE_WAIT_MS 3000
 
     /** @brief 子プロセスの標準入出力ハンドルの扱い。 */
@@ -170,45 +170,22 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_process_start(const cplat_process_options *options, cplat_process **process_out);
 
     /**
-     *  @brief          子プロセスの終了を無期限に待機します。
+     *  @brief          子プロセスの終了を指定時間内で待機します。
      *  @param[in]      process  対象のプロセス ハンドル。NULL を渡してはなりません。
-     *  @return         終了を検出した場合 (終了した子プロセスがすでに回収されていた場合を含む) は
-     *                  @ref CPLAT_OK を返します。
-     *                  @p process が NULL の場合は @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  その他の失敗時は @ref CPLAT_ERR_UNKNOWN を返します。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         終了を検出した場合は @ref CPLAT_OK 、期限切れ時は @ref CPLAT_ERR_TIMEOUT 、
+     *                  引数不正時は @ref CPLAT_ERR_INVALID_ARGUMENT 、期限計算の範囲超過時は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE 、その他の失敗時は @ref CPLAT_ERR_UNKNOWN を返します。
      *
-     *  @details        Linux で @c SIGCHLD が @c SIG_IGN に設定されている場合は、
-     *                  カーネルによる自動回収により終了待機は @ref CPLAT_OK を返しますが、
-     *                  終了コードを取得できないことがあります (@ref cplat_process_get_exit_code() 参照)。
-     *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\n
-     *  異なる @p process に対する操作は同時に実行できます。\n
-     *  同一 @p process に対する操作は、呼び出し側で直列化してください。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_process_wait(cplat_process *process);
-
-    /**
-     *  @brief          子プロセスの終了を指定期限内で待機します。
-     *  @param[in]      process     対象のプロセス ハンドル。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms  タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                              @ref CPLAT_NO_WAIT も指定可能です。
-     *                              負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         終了を検出した場合 (終了した子プロセスがすでに回収されていた場合を含む) は
-     *                  @ref CPLAT_OK 、期限切れ時は @ref CPLAT_ERR_TIMEOUT 、
-     *                  引数不正時は @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  その他の失敗時は @ref CPLAT_ERR_UNKNOWN を返します。
-     *
-     *  @details        Linux で @c SIGCHLD が @c SIG_IGN に設定されている場合は、
-     *                  カーネルによる自動回収により終了待機は @ref CPLAT_OK を返しますが、
-     *                  終了コードを取得できないことがあります (@ref cplat_process_get_exit_code() 参照)。
+     *  @details        Linux で @c SIGCHLD が @c SIG_IGN に設定されている場合は、カーネルの自動回収により
+     *                  終了待機は @ref CPLAT_OK を返しますが、終了コードを取得できないことがあります。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なる @p process に対する操作は同時に実行できます。\n
      *  同一 @p process に対する操作は、呼び出し側で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_process_timed_wait(cplat_process *process, int timeout_ms);
+    CPLAT_EXPORT int CPLAT_API cplat_process_wait(cplat_process *process, cplat_timespan timeout);
 
     /**
      *  @brief          子プロセスの終了コードを取得します。
@@ -280,54 +257,23 @@ extern "C"
     CPLAT_EXPORT void CPLAT_API cplat_process_dispose(cplat_process *process);
 
     /**
-     *  @brief          子プロセスを起動し、終了まで無期限に待機して終了コードを取得します。
+     *  @brief          子プロセスを起動し、指定時間内に終了を待機して終了コードを取得します。
      *  @param[in]      options        起動オプション。NULL を渡してはなりません。
+     *  @param[in]      timeout        0 以上の有限待機時間、または無期限。
      *  @param[out]     exit_code_out  終了コードの格納先。NULL を渡してはなりません。
-     *  @return         結果コードを返します。
+     *  @return         正常終了時は終了コードを格納して @ref CPLAT_OK 、期限切れ時は @ref CPLAT_ERR_TIMEOUT を返します。
+     *                  範囲外の期限、引数不正、Windows の不正な UTF-8 入力には対応する結果コードを返します。
      *
-     *  @details        @ref cplat_process_timed_run_sync() に @ref CPLAT_WAIT_FOREVER を渡した場合と
-     *                  同じ動作です。Linux での PATH 探索規則は @ref cplat_process_start() に準じます。
-     *                  Windows では起動オプションの UTF-8 文字列を厳密に変換し、不正な入力は
-     *                  @ref CPLAT_ERR_INVALID_ENCODING を返します。
+     *  @details        待機が期限切れとなった場合は子プロセスを強制終了し、終了回収を試みてから
+     *                  @ref CPLAT_ERR_TIMEOUT を返します。Linux の PATH 探索は @ref cplat_process_start() に準じます。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
-     *  Linux 環境では、子プロセスへ引き継ぐため、自プロセスの環境変数を読み取ります。\n
-     *  他スレッドが環境変数を同時に変更しない場合は、同時に実行できます。\n
-     *  他スレッドが同時に環境変数を変更する場合は、呼び出し側で同期してください。
+     *  Linux 環境では、子プロセスへ引き継ぐため自プロセスの環境変数を読み取ります。\n
+     *  他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_process_run_sync(const cplat_process_options *options, int *exit_code_out);
-
-    /**
-     *  @brief          子プロセスを起動し、指定期限内で終了を待機して終了コードを取得します。
-     *  @param[in]      options        起動オプション。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms     タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                                 @ref CPLAT_NO_WAIT も指定可能です。
-     *                                 負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @param[out]     exit_code_out  終了コードの格納先。NULL を渡してはなりません。
-     *  @return         正常終了時は終了コードを格納して @ref CPLAT_OK 、
-     *                  期限切れ時は @ref CPLAT_ERR_TIMEOUT を返します。
-     *                  Windows では起動オプションの UTF-8 文字列が不正な場合、
-     *                  @ref CPLAT_ERR_INVALID_ENCODING を返します。
-     *
-     *  @details        待機が期限切れとなった場合は @ref cplat_process_terminate() で強制終了し、
-     *                  @ref CPLAT_PROCESS_TERMINATE_WAIT_MS を上限として終了を待ってから
-     *                  @ref CPLAT_ERR_TIMEOUT を返します (@p exit_code_out は @c EXIT_FAILURE のまま)。\n
-     *                  Linux での PATH 探索規則は @ref cplat_process_start() に準じます。\n
-     *                  Linux の割り込み不可の待ち (@c ps の @c D 状態) にあるプロセスや、
-     *                  Windows で実行中の I/O が完了または取り消されていないプロセスは、
-     *                  強制終了を行っても上限内に終了しない場合があります。\n
-     *                  上限内に終了しなかった場合、Linux では子プロセスが終了した後、
-     *                  親プロセスが終わるまでゾンビ プロセスとして残ります。
-     *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\n
-     *  Linux 環境では、子プロセスへ引き継ぐため、自プロセスの環境変数を読み取ります。\n
-     *  他スレッドが環境変数を同時に変更しない場合は、同時に実行できます。\n
-     *  他スレッドが同時に環境変数を変更する場合は、呼び出し側で同期してください。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_process_timed_run_sync(const cplat_process_options *options, int timeout_ms,
-                                                            int *exit_code_out);
+    CPLAT_EXPORT int CPLAT_API cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
+                                                      int *exit_code_out);
 
 #ifdef __cplusplus
 }

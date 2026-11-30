@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 /* テスト対象が使用する標準ライブラリ関数の mock。Windows で実装オブジェクトを取り込むため、ヘッダーを取り込む */
 #include <mock_stdio.h>
@@ -145,7 +146,7 @@ TEST_F(stringCatalogFilterSlotTest, vformat_formats_when_lock_succeeds)
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_,_))
         .Times(1); // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_shared() が 1 回呼び出されること。
 
     // Act
@@ -175,7 +176,7 @@ TEST_F(stringCatalogFilterSlotTest, vformat_skips_lock_for_missing_key)
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_,_))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
 
     // Act
@@ -394,7 +395,7 @@ TEST_F(stringCatalogFilterSlotTest, vformat_rejects_null_dest)
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_,_))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
 
     // Act

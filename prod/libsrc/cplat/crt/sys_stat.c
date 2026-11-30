@@ -370,7 +370,7 @@ static int is_ascii_alpha(const char ch)
 static void overlay_utc_file_times(const wchar_t *wpath, cplat_file_stat_t *buf)
 {
     WIN32_FILE_ATTRIBUTE_DATA attributes;
-    cplat_timespec timestamp;
+    cplat_utc_time timestamp;
 
     if (!GetFileAttributesExW(wpath, GetFileExInfoStandard, &attributes))
     {

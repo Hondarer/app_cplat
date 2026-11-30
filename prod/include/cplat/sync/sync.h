@@ -11,9 +11,8 @@
  *
  *  @details
  *  待機を伴う API (本ヘッダー、@ref process.h 、@ref socket.h ) は、次の設計原則に従います。
- *  - 待ち方の分け方: 無期限に待つ関数と期限付きで待つ関数 (@c *_timed_* ) を分けます。
- *    期限付きの関数は @ref CPLAT_WAIT_FOREVER 、@ref CPLAT_NO_WAIT 、または 0 以上の有限の待ち時間 [ms] を受け付け、
- *    負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+ *  - 待機関数は時間幅を受け取り、0 は即時確認、@ref cplat_timespan_infinity() は期限なし、
+ *    0 以上の有限値は期限付き待機として扱います。有限の負値と不正表現は @ref CPLAT_ERR_INVALID_ARGUMENT です。
  *  - 戻り値の決め方: ローカル同期の無期限待機および状態通知・解放のうち、
  *    正常系で失敗を返す契約を持たない操作は @c void を返します。
  *    期限付き待機、およびプロセスやソケットなど外部資源を扱う待機は @c int の結果コードを返します。
@@ -40,7 +39,7 @@
 #include <stdint.h>
 
 #include <cplat/base/result.h>
-#include <cplat/base/wait.h>
+#include <cplat/clock/timespan.h>
 #include <cplat/cplat_export.h>
 #include <cplat/sync/atomic.h>
 
@@ -91,8 +90,12 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_local_lock_create(cplat_local_lock **mtx);
 
     /**
-     *  @brief          ミューテックスを取得できるまで無期限に待機します。
-     *  @param[in]      mtx  対象のミューテックス。NULL を渡した場合は何もしません。
+     *  @brief          指定時間内にミューテックスをロックします。
+     *  @param[in]      mtx      対象のミューテックス。NULL を渡してはなりません。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
+     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
      *  @attention      OS がロック取得に失敗した場合は、排他状態を保てないため
      *                  プロセスを異常終了させます。
@@ -100,33 +103,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT void CPLAT_API cplat_local_lock_lock(cplat_local_lock *mtx);
-
-    /**
-     *  @brief          ミューテックスを指定期限内でロックします。
-     *  @param[in]      mtx        対象のミューテックス。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                             @ref CPLAT_NO_WAIT も指定可能です。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、
-     *                  @ref CPLAT_ERR_BUSY (@p timeout_ms が @ref CPLAT_NO_WAIT の場合) 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_local_lock_timed_lock(cplat_local_lock *mtx, int timeout_ms);
-
-    /**
-     *  @brief          ミューテックスを非ブロッキングでロック試行します。
-     *  @param[in]      mtx  対象のミューテックス。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_BUSY を返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_local_lock_try_lock(cplat_local_lock *mtx);
+    CPLAT_EXPORT int CPLAT_API cplat_local_lock_lock(cplat_local_lock *mtx, cplat_timespan timeout);
 
     /**
      *  @brief          ミューテックスをロック解除します。
@@ -166,33 +143,20 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_condvar_create(cplat_condvar **cv);
 
     /**
-     *  @brief          条件変数を無期限に待機します (@p mtx を atomically ロック解除後に待機し、通知後に再ロック)。
-     *  @param[in]      cv   対象の条件変数。NULL を渡した場合は何もしません。
-     *  @param[in]      mtx  待機中にロック解除するミューテックス。NULL を渡した場合は何もしません。
+     *  @brief          条件変数を指定時間待機します。待機中に @p mtx を解除し、通知後に再取得します。
+     *  @param[in]      cv       対象の条件変数。NULL を渡してはなりません。
+     *  @param[in]      mtx      待機中に解除するミューテックス。NULL を渡してはなりません。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
      *
-     *  @attention      OS が待機に失敗した場合は、同期状態を保てないため
+     *  @attention      OS が待機またはミューテックスの再取得に失敗した場合は、同期状態を保てないため
      *                  プロセスを異常終了させます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT void CPLAT_API cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx);
-
-    /**
-     *  @brief          条件変数を指定期限内で待機します (@p mtx を atomically ロック解除後に待機し、通知後に再ロック)。
-     *  @param[in]      cv         対象の条件変数。NULL を渡してはなりません。
-     *  @param[in]      mtx        待機中にロック解除するミューテックス。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                             @ref CPLAT_NO_WAIT も指定可能です。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_condvar_timed_wait(cplat_condvar *cv, cplat_local_lock *mtx, int timeout_ms);
+    CPLAT_EXPORT int CPLAT_API cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, cplat_timespan timeout);
 
     /**
      *  @brief          待機中のスレッドを 1 つ起床させます。
@@ -244,92 +208,32 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_local_rwlock_create(cplat_local_rwlock **rwlock);
 
     /**
-     *  @brief          共有 (読み取り) ロックを取得できるまで無期限に待機します。
-     *  @param[in]      rwlock  対象の読み書きロック。NULL を渡した場合は何もしません。
+     *  @brief          指定時間内に共有 (読み取り) ロックを取得します。
+     *  @param[in]      rwlock   対象の読み書きロック。NULL を渡してはなりません。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
      *
-     *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、
-     *                  排他を保てないため、プロセスを異常終了させます。
+     *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、排他を保てないため、プロセスを異常終了させます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT void CPLAT_API cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock);
+    CPLAT_EXPORT int CPLAT_API cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, cplat_timespan timeout);
 
     /**
-     *  @brief          共有 (読み取り) ロックを指定期限内で取得します。
-     *  @param[in]      rwlock     対象の読み書きロック。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                             @ref CPLAT_NO_WAIT も指定可能です。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、
-     *                  @ref CPLAT_ERR_BUSY (@p timeout_ms が @ref CPLAT_NO_WAIT の場合) 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @brief          指定時間内に排他 (書き込み) ロックを取得します。
+     *  @param[in]      rwlock   対象の読み書きロック。NULL を渡してはなりません。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
      *
-     *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、
-     *                  排他を保てないため、プロセスを異常終了させます。
+     *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、排他を保てないため、プロセスを異常終了させます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_local_rwlock_timed_lock_shared(cplat_local_rwlock *rwlock, int timeout_ms);
-
-    /**
-     *  @brief          共有 (読み取り) ロックを非ブロッキングで取得試行します。
-     *  @param[in]      rwlock  対象の読み書きロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_BUSY を返します。
-     *
-     *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、
-     *                  排他を保てないため、プロセスを異常終了させます。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_local_rwlock_try_lock_shared(cplat_local_rwlock *rwlock);
-
-    /**
-     *  @brief          排他 (書き込み) ロックを取得できるまで無期限に待機します。
-     *  @param[in]      rwlock  対象の読み書きロック。NULL を渡した場合は何もしません。
-     *
-     *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、
-     *                  排他を保てないため、プロセスを異常終了させます。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT void CPLAT_API cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock);
-
-    /**
-     *  @brief          排他 (書き込み) ロックを指定期限内で取得します。
-     *  @param[in]      rwlock     対象の読み書きロック。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                             @ref CPLAT_NO_WAIT も指定可能です。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、
-     *                  @ref CPLAT_ERR_BUSY (@p timeout_ms が @ref CPLAT_NO_WAIT の場合) 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、
-     *                  排他を保てないため、プロセスを異常終了させます。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_local_rwlock_timed_lock_exclusive(cplat_local_rwlock *rwlock, int timeout_ms);
-
-    /**
-     *  @brief          排他 (書き込み) ロックを非ブロッキングで取得試行します。
-     *  @param[in]      rwlock  対象の読み書きロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_BUSY を返します。
-     *
-     *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、
-     *                  排他を保てないため、プロセスを異常終了させます。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_local_rwlock_try_lock_exclusive(cplat_local_rwlock *rwlock);
+    CPLAT_EXPORT int CPLAT_API cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock, cplat_timespan timeout);
 
     /**
      *  @brief          共有 (読み取り) ロックを解放します。
@@ -383,36 +287,19 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg);
 
     /**
-     *  @brief          スレッドの終了を無期限に待機し、ハンドルを解放します。
-     *  @param[in]      thread  対象のスレッド ハンドル。NULL を渡した場合は何もしません。
-     *
-     *  @attention      OS が待機に失敗した場合は、スレッドの終了状態を保てないため
-     *                  プロセスを異常終了させます。
-     *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\n
-     *  異なる @p thread に対する操作は同時に実行できます。\n
-     *  同一 @p thread に対する操作は、呼び出し側で直列化してください。
-     */
-    CPLAT_EXPORT void CPLAT_API cplat_thread_join(cplat_thread *thread);
-
-    /**
-     *  @brief          スレッドの終了を指定期限内で待機します。
-     *  @param[in]      thread     対象のスレッド ハンドル。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                             @ref CPLAT_NO_WAIT も指定可能です。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         終了した場合はハンドルを解放し、@ref CPLAT_OK を返します。
-     *                  タイムアウトした場合はハンドルを有効なまま維持し、@ref CPLAT_ERR_TIMEOUT を返します。
-     *                  その他、@ref CPLAT_ERR_INVALID_ARGUMENT または
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @brief          指定時間内にスレッドの終了を待機し、終了後にハンドルを解放します。
+     *  @param[in]      thread   対象のスレッド ハンドル。NULL を渡してはなりません。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         終了した場合は @ref CPLAT_OK を返します。タイムアウト時はハンドルを維持して
+     *                  @ref CPLAT_ERR_TIMEOUT を返します。ほかに @ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なる @p thread に対する操作は同時に実行できます。\n
      *  同一 @p thread に対する操作は、呼び出し側で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_thread_timed_join(cplat_thread *thread, int timeout_ms);
+    CPLAT_EXPORT int CPLAT_API cplat_thread_join(cplat_thread *thread, cplat_timespan timeout);
 
     /**
      *  @brief          スレッドを切り離します。切り離し後はリソースを自動解放します。
@@ -439,7 +326,7 @@ extern "C"
      *                  Linux では、通常のスケジューリング ポリシー (SCHED_OTHER) における譲渡の強さを
      *                  カーネルのスケジューラーが決めます。\n
      *                  他のスレッドの処理完了を待つ場合は、本関数の繰り返しではなく、条件変数または
-     *                  cplat_sleep_ms() による待機を使用してください。
+     *                  cplat_sleep() による待機を使用してください。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -494,41 +381,17 @@ extern "C"
                                                                          void *descriptor, size_t *descriptor_size);
 
     /**
-     *  @brief          プロセス横断ミューテックスを取得できるまで無期限に待機します。
-     *  @param[in]      lock  対象のロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @brief          指定時間内にプロセス横断ミューテックスをロックします。
+     *  @param[in]      lock     対象のロック。NULL を渡してはなりません。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
+     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_lock_lock(cplat_interprocess_lock *lock);
-
-    /**
-     *  @brief          プロセス横断ミューテックスを指定期限内でロックします。
-     *  @param[in]      lock       対象のロック。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                             @ref CPLAT_NO_WAIT も指定可能です。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、
-     *                  @ref CPLAT_ERR_BUSY (@p timeout_ms が @ref CPLAT_NO_WAIT の場合) 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_lock_timed_lock(cplat_interprocess_lock *lock, int timeout_ms);
-
-    /**
-     *  @brief          プロセス横断ミューテックスを非ブロッキングでロック試行します。
-     *  @param[in]      lock  対象のロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_BUSY を返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_lock_try_lock(cplat_interprocess_lock *lock);
+    CPLAT_EXPORT int CPLAT_API cplat_interprocess_lock_lock(cplat_interprocess_lock *lock, cplat_timespan timeout);
 
     /**
      *  @brief          プロセス横断ミューテックスをロック解除します。
@@ -603,80 +466,32 @@ extern "C"
                                                                            void *descriptor, size_t *descriptor_size);
 
     /**
-     *  @brief          プロセス横断共有 (読み取り) ロックを取得できるまで無期限に待機します。
-     *  @param[in]      lock  対象のロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @brief          指定時間内にプロセス横断共有 (読み取り) ロックを取得します。
+     *  @param[in]      lock     対象のロック。NULL を渡してはなりません。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
+     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock);
+    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock,
+                                                                     cplat_timespan timeout);
 
     /**
-     *  @brief          プロセス横断共有 (読み取り) ロックを指定期限内で取得します。
-     *  @param[in]      lock       対象のロック。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                             @ref CPLAT_NO_WAIT も指定可能です。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、
-     *                  @ref CPLAT_ERR_BUSY (@p timeout_ms が @ref CPLAT_NO_WAIT の場合) 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @brief          指定時間内にプロセス横断排他 (書き込み) ロックを取得します。
+     *  @param[in]      lock     対象のロック。NULL を渡してはなりません。
+     *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
+     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_timed_lock_shared(cplat_interprocess_rwlock *lock,
-                                                                          int timeout_ms);
-
-    /**
-     *  @brief          プロセス横断共有 (読み取り) ロックを非ブロッキングで取得試行します。
-     *  @param[in]      lock  対象のロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_BUSY を返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_try_lock_shared(cplat_interprocess_rwlock *lock);
-
-    /**
-     *  @brief          プロセス横断排他 (書き込み) ロックを取得できるまで無期限に待機します。
-     *  @param[in]      lock  対象のロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock);
-
-    /**
-     *  @brief          プロセス横断排他 (書き込み) ロックを指定期限内で取得します。
-     *  @param[in]      lock       対象のロック。NULL を渡してはなりません。
-     *  @param[in]      timeout_ms タイムアウト [ms]。@ref CPLAT_WAIT_FOREVER または
-     *                             @ref CPLAT_NO_WAIT も指定可能です。
-     *                             負値を渡した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、
-     *                  @ref CPLAT_ERR_BUSY (@p timeout_ms が @ref CPLAT_NO_WAIT の場合) 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_timed_lock_exclusive(cplat_interprocess_rwlock *lock,
-                                                                             int timeout_ms);
-
-    /**
-     *  @brief          プロセス横断排他 (書き込み) ロックを非ブロッキングで取得試行します。
-     *  @param[in]      lock  対象のロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_BUSY を返します。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_try_lock_exclusive(cplat_interprocess_rwlock *lock);
+    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock,
+                                                                        cplat_timespan timeout);
 
     /**
      *  @brief          プロセス横断読み書きロックを解放します。
@@ -714,16 +529,18 @@ extern "C"
     CPLAT_EXPORT void CPLAT_API cplat_call_once(cplat_once_flag *flag, cplat_once_fn func);
 
     /**
-     *  @brief      指定時間だけ現在のスレッドをスリープします。
-     *  @param[in]  ms  スリープする時間 [ms]。0 以下の値を渡した場合は即時リターンします (no-op)。
+     *  @brief          指定時間だけ現在のスレッドをスリープします。
+     *  @param[in]      duration  0 以上の有限待機時間、または無期限。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
+     *                  または OS 待機の結果コードを返します。
      *
-     *  @note           Linux では、待機中にシグナルを受信した場合も、
-     *                  残り時間を再計算して待機を継続するため、規定時間が経過するまで待機します。
+     *  @note           0 は OS 待機を行わず成功します。Linux では、シグナルによって待機が中断された場合も
+     *                  同じ単調期限まで待機を続けます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT void CPLAT_API cplat_sleep_ms(int ms);
+    CPLAT_EXPORT int CPLAT_API cplat_sleep(cplat_timespan duration);
 
 #ifdef __cplusplus
 }

@@ -32,9 +32,9 @@ void fill_value(std::vector<unsigned char> *buf, const char *text)
     }
 }
 
-cplat_timespec make_timestamp(time_t sec)
+cplat_utc_time make_timestamp(time_t sec)
 {
-    cplat_timespec ts = {};
+    cplat_utc_time ts = {};
 
     ts.tv_sec = sec;
     ts.tv_nsec = 0;
@@ -192,22 +192,22 @@ TEST_F(hashtableGenerationTest, generation_advances_while_realtime_goes_backward
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
     time_t next_sec = 3000;
-    cplat_timespec first_time = {};
-    cplat_timespec second_time = {};
+    cplat_utc_time first_time = {};
+    cplat_utc_time second_time = {};
     uint64_t first_generation = 0;
     uint64_t second_generation = 0;
 
     fill_config(&config, 4, 5, CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD);
     fill_value(&value, "v1");
-    ON_CALL(mock_cplat_, cplat_clock_get_realtime(_))
+    ON_CALL(mock_cplat_, cplat_utc_time_now(_))
         .WillByDefault(
-            [&next_sec](cplat_timespec *ts)
+            [&next_sec](cplat_utc_time *ts)
             {
                 ts->tv_sec = next_sec;
                 ts->tv_nsec = 0;
                 next_sec -= 10;
                 return CPLAT_OK;
-            }); // [状態] - cplat_clock_get_realtime() が呼び出されるたびに 10 秒ずつ戻る時刻を返すようにモックを設定する。
+            }); // [状態] - cplat_utc_time_now() が呼び出されるたびに 10 秒ずつ戻る時刻を返すようにモックを設定する。
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
@@ -254,8 +254,8 @@ TEST_F(hashtableGenerationTest, reuse_deleted_selects_smallest_generation)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec old_time = make_timestamp(100);
-    cplat_timespec new_time = make_timestamp(200);
+    cplat_utc_time old_time = make_timestamp(100);
+    cplat_utc_time new_time = make_timestamp(200);
     uint64_t reused_record = 0;
 
     fill_config(&config, 2, CPLAT_HASHTABLE_LIFETIME_INFINITE, CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD);
@@ -304,7 +304,7 @@ TEST_F(hashtableGenerationTest, insert_direct_keeps_largest_generation)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec timestamp = make_timestamp(500);
+    cplat_utc_time timestamp = make_timestamp(500);
     uint64_t after_large = 0;
     uint64_t after_small = 0;
     uint64_t record_small = 0;
@@ -360,7 +360,7 @@ TEST_F(hashtableGenerationTest, scope_table_has_no_record_generation)
     cplat_hashtable_config config = {};
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 0);
-    cplat_timespec timestamp = make_timestamp(500);
+    cplat_utc_time timestamp = make_timestamp(500);
     uint64_t table_generation = 0;
     uint64_t record_generation = 0;
     uint64_t found_generation = 0;

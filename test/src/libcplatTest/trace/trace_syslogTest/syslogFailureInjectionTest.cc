@@ -106,9 +106,9 @@ TEST_F(syslogFailureInjectionTest, write_reconnects_after_backoff_elapsed)
     // Arrange
     int realtime_call = 0;
     NiceMock<Mock_sys_socket> mock_sys_socket;
-    ON_CALL(mock_cplat_, cplat_clock_get_realtime(_))
+    ON_CALL(mock_cplat_, cplat_utc_time_now(_))
         .WillByDefault(Invoke(
-            [&realtime_call](cplat_timespec *timestamp)
+            [&realtime_call](cplat_utc_time *timestamp)
             {
                 if (realtime_call == 0)
                 {
@@ -121,7 +121,7 @@ TEST_F(syslogFailureInjectionTest, write_reconnects_after_backoff_elapsed)
                 timestamp->tv_nsec = 0;
                 ++realtime_call;
                 return CPLAT_OK;
-            })); // [状態] - cplat_clock_get_realtime() から、初回は 0 秒、以降は 10 秒を設定して戻るように既定動作を設定する。
+            })); // [状態] - cplat_utc_time_now() から、初回は 0 秒、以降は 10 秒を設定して戻るように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_sys_socket, socket(_, _, _, _, _, _))
@@ -243,19 +243,19 @@ TEST_F(syslogFailureInjectionTest, create_returns_null_when_reconnect_lock_creat
 TEST_F(syslogFailureInjectionTest, write_returns_unknown_when_fallback_timestamp_is_invalid)
 {
     // Arrange
-    cplat_timespec invalid_timestamp = {1, 1000000000L};
+    cplat_utc_time invalid_timestamp = {1, 1000000000L};
     cplat_syslog_sink *handle =
         cplat_syslog_sink_create("syslogFailureInjectionTest", LOG_USER); // [状態] - syslog sink を生成する。
     ASSERT_NE(nullptr,
               handle); // [状態確認] - cplat_syslog_sink_create() の戻り値が nullptr 以外であること。
-    ON_CALL(mock_cplat_, cplat_clock_get_realtime(_))
+    ON_CALL(mock_cplat_, cplat_utc_time_now(_))
         .WillByDefault(Invoke(
-            [](cplat_timespec *timestamp)
+            [](cplat_utc_time *timestamp)
             {
                 timestamp->tv_sec = 1;
                 timestamp->tv_nsec = 1000000000L;
                 return CPLAT_OK;
-            })); // [状態] - cplat_clock_get_realtime() から、不正なナノ秒値 1000000000 を設定して戻るように既定動作を設定する。
+            })); // [状態] - cplat_utc_time_now() から、不正なナノ秒値 1000000000 を設定して戻るように既定動作を設定する。
 
     // Pre-Assert
 
@@ -343,7 +343,7 @@ TEST_F(syslogFailureInjectionTest, write_returns_ok_when_send_succeeds)
 TEST_F(syslogFailureInjectionTest, write_reports_unknown_after_fallback_timestamp_with_successful_send)
 {
     // Arrange
-    cplat_timespec invalid_timestamp = {1, 1000000000L};
+    cplat_utc_time invalid_timestamp = {1, 1000000000L};
     cplat_syslog_sink *handle =
         cplat_syslog_sink_create("syslogFailureInjectionTest", LOG_USER); // [状態] - syslog sink を生成する。
     ASSERT_NE(nullptr,
@@ -435,7 +435,7 @@ TEST_F(syslogFailureInjectionTest, write_uses_plain_line_when_test_timestamp_for
     // Arrange
     int pipe_fds[2];
     char actual[256];
-    cplat_timespec timestamp = {1, 0};
+    cplat_utc_time timestamp = {1, 0};
     const char *saved_fd = getenv("SYSLOG_TEST_FD");
     std::string saved_fd_value;
     if (saved_fd != nullptr)
@@ -453,10 +453,10 @@ TEST_F(syslogFailureInjectionTest, write_uses_plain_line_when_test_timestamp_for
               handle); // [状態確認] - cplat_syslog_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_clock_format_realtime_iso8601_local(_, _, _))
+    EXPECT_CALL(mock_cplat_, cplat_local_time_format_rfc3339(_, _, _, _))
         .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_clock_format_realtime_iso8601_local() が 1 回呼び出されること。(時刻整形を失敗させることの確認)
-    // [Pre-Assert手順] - cplat_clock_format_realtime_iso8601_local() から CPLAT_ERR_UNKNOWN を返す。
+            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_local_time_format_rfc3339() が 1 回呼び出されること。(時刻整形を失敗させることの確認)
+    // [Pre-Assert手順] - cplat_local_time_format_rfc3339() から CPLAT_ERR_UNKNOWN を返す。
 
     // Act
     int result =
@@ -594,7 +594,7 @@ TEST_F(syslogFailureInjectionTest, write_returns_unknown_when_test_timestamp_for
 {
     // Arrange
     int pipe_fds[2];
-    cplat_timespec timestamp = {1, 0};
+    cplat_utc_time timestamp = {1, 0};
     const char *saved_fd = getenv("SYSLOG_TEST_FD");
     std::string saved_fd_value;
     if (saved_fd != nullptr)
@@ -650,7 +650,7 @@ TEST_F(syslogFailureInjectionTest, write_truncates_test_timestamp_line)
     // Arrange
     int pipe_fds[2];
     char actual[2200];
-    cplat_timespec timestamp = {1, 0};
+    cplat_utc_time timestamp = {1, 0};
     const char *saved_fd = getenv("SYSLOG_TEST_FD");
     std::string saved_fd_value;
     if (saved_fd != nullptr)
@@ -707,7 +707,7 @@ TEST_F(syslogFailureInjectionTest, write_truncates_test_timestamp_line)
 TEST_F(syslogFailureInjectionTest, write_reports_unknown_when_fallback_send_buffer_is_full)
 {
     // Arrange
-    cplat_timespec invalid_timestamp = {1, 1000000000L};
+    cplat_utc_time invalid_timestamp = {1, 1000000000L};
     cplat_syslog_sink *handle =
         cplat_syslog_sink_create("syslogFailureInjectionTest", LOG_USER); // [状態] - syslog sink を生成する。
     ASSERT_NE(nullptr,
@@ -740,7 +740,7 @@ TEST_F(syslogFailureInjectionTest, write_reports_unknown_when_fallback_send_buff
 TEST_F(syslogFailureInjectionTest, write_reports_unknown_when_fallback_send_fails)
 {
     // Arrange
-    cplat_timespec invalid_timestamp = {1, 1000000000L};
+    cplat_utc_time invalid_timestamp = {1, 1000000000L};
     cplat_syslog_sink *handle =
         cplat_syslog_sink_create("syslogFailureInjectionTest", LOG_USER); // [状態] - syslog sink を生成する。
     ASSERT_NE(nullptr,
@@ -773,7 +773,7 @@ TEST_F(syslogFailureInjectionTest, write_reports_unknown_when_fallback_send_fail
 TEST_F(syslogFailureInjectionTest, write_reports_unknown_when_fallback_socket_is_unavailable)
 {
     // Arrange
-    cplat_timespec invalid_timestamp = {1, 1000000000L};
+    cplat_utc_time invalid_timestamp = {1, 1000000000L};
     NiceMock<Mock_sys_socket> mock_sys_socket;
 
     // Pre-Assert
@@ -809,9 +809,9 @@ TEST_F(syslogFailureInjectionTest, socket_failure_caps_backoff_interval)
     // Arrange
     int realtime_call = 0;
     NiceMock<Mock_sys_socket> mock_sys_socket;
-    ON_CALL(mock_cplat_, cplat_clock_get_realtime(_))
+    ON_CALL(mock_cplat_, cplat_utc_time_now(_))
         .WillByDefault(Invoke(
-            [&realtime_call](cplat_timespec *timestamp)
+            [&realtime_call](cplat_utc_time *timestamp)
             {
                 if (realtime_call == 0)
                 {
@@ -832,7 +832,7 @@ TEST_F(syslogFailureInjectionTest, socket_failure_caps_backoff_interval)
                 timestamp->tv_nsec = 0;
                 ++realtime_call;
                 return CPLAT_OK;
-            })); // [状態] - cplat_clock_get_realtime() から、0 秒、10 秒、20 秒、40 秒を順に設定して戻るように既定動作を設定する。
+            })); // [状態] - cplat_utc_time_now() から、0 秒、10 秒、20 秒、40 秒を順に設定して戻るように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_sys_socket, socket(_, _, _, _, _, _))
@@ -882,7 +882,7 @@ TEST_F(syslogFailureInjectionTest, create_rejects_clock_failure)
     NiceMock<Mock_sys_socket> mock_socket;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_clock_get_realtime(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+    EXPECT_CALL(mock_cplat_, cplat_utc_time_now(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
     // [Pre-Assert確認_異常系] - 接続判定用の時計を 1 回取得すること。
     // [Pre-Assert手順] - 時計取得失敗を返す。
     EXPECT_CALL(mock_socket, socket(_, _, _, _, _, _)).Times(0);

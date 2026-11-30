@@ -1,10 +1,10 @@
 /**
  *******************************************************************************
  *  @file           filetime_conv.h
- *  @brief          Windows の FILETIME と cplat_timespec を相互変換する内部 API を提供します。
+ *  @brief          Windows の FILETIME と cplat_utc_time を相互変換する内部 API を提供します。
  *
  *  FILETIME は 1601-01-01T00:00:00Z を起点とする 100 [ns] 単位の値です。
- *  Unix epoch (1970-01-01T00:00:00Z) を起点とする cplat_timespec との間で、
+ *  Unix epoch (1970-01-01T00:00:00Z) を起点とする cplat_utc_time との間で、
  *  起点の差と単位の差を吸収します。
  *
  *  変換は Windows でのみ必要なため、本ヘッダーは PLATFORM_WINDOWS でのみ内容を持ちます。
@@ -29,7 +29,7 @@
 
     #include <cplat/base/compiler.h>
     #include <cplat/base/windows_sdk.h>
-    #include <cplat/clock/timespec.h>
+    #include <cplat/clock/utc_time.h>
     #include <stdint.h>
 
     #define CPLAT_FILETIME_UNITS_PER_SEC    (10000000ULL)   /**< FILETIME 単位 (100 [ns]) / 秒。 */
@@ -37,13 +37,13 @@
     #define CPLAT_FILETIME_EPOCH_OFFSET_SEC (11644473600LL) /**< 1601-01-01 → 1970-01-01 の差 [s]。 */
 
 /**
- *  @brief          FILETIME を cplat_timespec へ変換します。
+ *  @brief          FILETIME を cplat_utc_time へ変換します。
  *  @param[in]      filetime  変換元。NULL を渡してはなりません。
  *  @param[out]     ts        変換結果の格納先。NULL を渡してはなりません。
  *
  *  1601-01-01 起点の 100 [ns] 単位を、Unix epoch 起点の秒とナノ秒へ分解します。
  */
-static inline void cplat_internal_filetime_to_timespec(const FILETIME *filetime, cplat_timespec *ts)
+static inline void cplat_internal_filetime_to_timespec(const FILETIME *filetime, cplat_utc_time *ts)
 {
     ULARGE_INTEGER uli;
 
@@ -55,7 +55,7 @@ static inline void cplat_internal_filetime_to_timespec(const FILETIME *filetime,
 }
 
 /**
- *  @brief          cplat_timespec を FILETIME へ変換します。
+ *  @brief          cplat_utc_time を FILETIME へ変換します。
  *  @param[in]      ts            変換元。NULL を渡してはなりません。
  *  @param[out]     filetime_out  変換結果の格納先。NULL を渡してはなりません。
  *
@@ -64,7 +64,7 @@ static inline void cplat_internal_filetime_to_timespec(const FILETIME *filetime,
  *  @attention      Unix epoch より前の時刻のうち、FILETIME の起点 (1601-01-01) より前になる値は
  *                  表現できません。この場合は 0 を格納します。
  */
-static inline void cplat_internal_timespec_to_filetime(const cplat_timespec *ts, FILETIME *filetime_out)
+static inline void cplat_internal_timespec_to_filetime(const cplat_utc_time *ts, FILETIME *filetime_out)
 {
     const int64_t filetime_sec = (int64_t)ts->tv_sec + CPLAT_FILETIME_EPOCH_OFFSET_SEC;
     ULARGE_INTEGER uli;

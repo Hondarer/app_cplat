@@ -10,11 +10,11 @@
 
 #include <cplat/trace/trace_common.h>
 
-static int trace_timestamp_is_valid(const cplat_timespec *timestamp);
+static int trace_timestamp_is_valid(const cplat_utc_time *timestamp);
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-int cplat_internal_trace_resolve_timestamp(const cplat_timespec *timestamp, cplat_timespec *resolved_out,
+int cplat_internal_trace_resolve_timestamp(const cplat_utc_time *timestamp, cplat_utc_time *resolved_out,
                                            int *fallback_used_out)
 {
     if (resolved_out == NULL)
@@ -46,7 +46,7 @@ int cplat_internal_trace_resolve_timestamp(const cplat_timespec *timestamp, cpla
     }
 
     /* タイムスタンプが未指定または無効値の場合、現在時刻を取得して解決する。 */
-    int ret = cplat_clock_get_realtime(resolved_out);
+    int ret = cplat_utc_time_now(resolved_out);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -62,14 +62,24 @@ int cplat_internal_trace_resolve_timestamp(const cplat_timespec *timestamp, cpla
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_size, const cplat_timespec *timestamp)
+int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_size, const cplat_utc_time *timestamp)
 {
+    cplat_local_time local_time;
+    int ret;
+
     if (!trace_timestamp_is_valid(timestamp))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return cplat_clock_format_realtime_iso8601_local(dest, dest_size, timestamp);
+    ret = cplat_local_time_from_utc(timestamp, &local_time);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    return cplat_local_time_format_rfc3339(&local_time, CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTIONAL_DIGITS, dest,
+                                           dest_size);
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -112,7 +122,7 @@ char cplat_internal_trace_level_char(const cplat_trace_level level)
  *  @param[in]      timestamp  判定対象のタイムスタンプです。NULL も指定できます。
  *  @return         有効な場合は 1、NULL または範囲外の場合は 0 を返します。
  */
-static int trace_timestamp_is_valid(const cplat_timespec *timestamp)
+static int trace_timestamp_is_valid(const cplat_utc_time *timestamp)
 {
     return timestamp != NULL && timestamp->tv_nsec >= 0 && timestamp->tv_nsec < 1000000000; /* tv_nsec は 1 [s] 未満 */
 }

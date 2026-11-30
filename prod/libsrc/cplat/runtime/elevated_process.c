@@ -15,6 +15,7 @@
  *******************************************************************************
  */
 
+#include <cplat/base/wait_deadline.h>
 #include <cplat/base/error_internal.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/stdlib.h>
@@ -490,7 +491,7 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
             return CPLAT_ERR_UNKNOWN;
         }
 
-        if (cplat_process_wait(child_process) != CPLAT_OK ||
+        if (cplat_process_wait(child_process, cplat_timespan_infinity()) != CPLAT_OK ||
             cplat_process_get_exit_code(child_process, &child_exit_code) != CPLAT_OK)
         {
             cplat_process_dispose(child_process);
@@ -719,7 +720,7 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
             return CPLAT_ERR_UNKNOWN;
         }
 
-        if (cplat_process_wait(child_process) != CPLAT_OK ||
+        if (cplat_process_wait(child_process, cplat_timespan_infinity()) != CPLAT_OK ||
             cplat_process_get_exit_code(child_process, &child_exit_code) != CPLAT_OK)
         {
             cplat_process_dispose(child_process);
@@ -1081,7 +1082,12 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
          */
         do
         {
-            wait_result = cplat_process_timed_wait(child_process, CPLAT_PROCESS_OUTPUT_POLL_INTERVAL_MS);
+            cplat_timespan poll_interval;
+            wait_result = cplat_timespan_from_milliseconds(CPLAT_PROCESS_OUTPUT_POLL_INTERVAL_MS, &poll_interval);
+            if (wait_result == CPLAT_OK)
+            {
+                wait_result = cplat_process_wait(child_process, poll_interval);
+            }
             if (process_pipe_channel(&stdout_ch, child_pid, effective_output_fn, context) != 0 ||
                 process_pipe_channel(&stderr_ch, child_pid, effective_output_fn, context) != 0)
             {

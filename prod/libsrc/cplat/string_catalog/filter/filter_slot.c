@@ -18,9 +18,9 @@
  */
 
 #include "filter.h"
-
 #include <assert.h>
 #include <limits.h>
+#include <cplat/sync/sync_internal.h>
 #include <cplat/base/result.h>
 #include <cplat/runtime/abort.h>
 #include <cplat/string_catalog/format_internal.h>
@@ -374,7 +374,7 @@ int cplat_string_catalog_filter_slot_apply(cplat_string_catalog_filter_slot *slo
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    cplat_local_lock_lock(slot->apply_lock);
+    cplat_internal_local_lock_lock_or_abort(slot->apply_lock);
 
     ret = apply_image_locked(slot, image, image_size, diagnostics, diagnostic_capacity, invalid_count_out, NULL, 0U,
                              NULL, &torn);
@@ -401,7 +401,7 @@ int cplat_string_catalog_filter_slot_check(cplat_string_catalog_filter_slot *slo
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    cplat_local_lock_lock(slot->apply_lock);
+    cplat_internal_local_lock_lock_or_abort(slot->apply_lock);
 
     /* 未使用の面へ構築し、切り替えない。未使用の面は適用のたびに作り直すため、残った内容は判定に影響しない。 */
     target = &slot->planes[1 - slot->active_plane];
@@ -505,7 +505,7 @@ int cplat_string_catalog_filter_slot_get_source_status(cplat_string_catalog_filt
     }
 
     /* 結果コードと無効にした行の数は、同じ取り込みの値をそろえて返す。 */
-    cplat_local_lock_lock(slot->apply_lock);
+    cplat_internal_local_lock_lock_or_abort(slot->apply_lock);
 
     memset(status_out, 0, sizeof(*status_out));
 
@@ -535,7 +535,7 @@ int cplat_string_catalog_filter_slot_snapshot(cplat_string_catalog_filter_slot *
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
 
-    cplat_local_rwlock_lock_shared(slot->plane_lock);
+    cplat_internal_local_rwlock_lock_shared_or_abort(slot->plane_lock);
 
     plane = &slot->planes[slot->active_plane];
     memcpy(image_out, plane->image, slot->image_size);
@@ -558,7 +558,7 @@ int cplat_string_catalog_filter_slot_get_line_error(cplat_string_catalog_filter_
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    cplat_local_rwlock_lock_shared(slot->plane_lock);
+    cplat_internal_local_rwlock_lock_shared_or_abort(slot->plane_lock);
 
     plane = &slot->planes[slot->active_plane];
     if (line_index >= plane->line_count)
@@ -592,7 +592,7 @@ int cplat_string_catalog_filter_slot_test(cplat_string_catalog_filter_slot *slot
         return CPLAT_ERR_NOT_FOUND;
     }
 
-    cplat_local_rwlock_lock_shared(slot->plane_lock);
+    cplat_internal_local_rwlock_lock_shared_or_abort(slot->plane_lock);
 
     *state_out = (cplat_string_catalog_filter_state)slot->planes[slot->active_plane].entry_states[entry_index];
     cplat_local_rwlock_unlock_shared(slot->plane_lock);
@@ -618,7 +618,7 @@ int cplat_string_catalog_filter_slot_describe_line(cplat_string_catalog_filter_s
 
     dest[0] = '\0';
 
-    cplat_local_rwlock_lock_shared(slot->plane_lock);
+    cplat_internal_local_rwlock_lock_shared_or_abort(slot->plane_lock);
 
     plane = &slot->planes[slot->active_plane];
     if (line_index >= plane->line_count)
@@ -699,7 +699,7 @@ int cplat_string_catalog_filter_slot_vformat(cplat_string_catalog_filter_slot *s
     }
 
     /* 判定できない場合は不一致と区別するため、文字列を組み立てずに結果コードを返す。 */
-    cplat_local_rwlock_lock_shared(slot->plane_lock);
+    cplat_internal_local_rwlock_lock_shared_or_abort(slot->plane_lock);
 
     *matched_out =
         is_matched(slot, &slot->planes[slot->active_plane], (size_t)(entry - slot->catalog->entries), values);
@@ -2168,7 +2168,7 @@ static int apply_image_locked(cplat_string_catalog_filter_slot *slot, const void
         build_plane(slot, target, current, diagnostics, diagnostic_capacity, &invalid_count);
 
         /* 判定の途中で面が変わらないよう、切り替えは排他モードで行う。 */
-        cplat_local_rwlock_lock_exclusive(slot->plane_lock);
+        cplat_internal_local_rwlock_lock_exclusive_or_abort(slot->plane_lock);
         slot->active_plane = target_plane;
         cplat_local_rwlock_unlock_exclusive(slot->plane_lock);
     }
@@ -2365,7 +2365,7 @@ static void refresh_from_source(cplat_string_catalog_filter_slot *slot)
         return;
     }
 
-    if (cplat_local_lock_try_lock(slot->apply_lock) != CPLAT_OK)
+    if (cplat_local_lock_lock(slot->apply_lock, cplat_timespan_zero()) != CPLAT_OK)
     {
         return;
     }

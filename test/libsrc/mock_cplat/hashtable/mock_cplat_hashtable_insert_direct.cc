@@ -2,7 +2,7 @@
 #include <mock_cplat.h>
 
 int delegate_real_cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, int status,
-                                                const void *value, const cplat_timespec *timestamp, uint64_t generation)
+                                                const void *value, const cplat_utc_time *timestamp, uint64_t generation)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_hashtable_insert_direct)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_hashtable_insert_direct"));
@@ -11,7 +11,7 @@ int delegate_real_cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t re
 }
 
 MOCK_WEAK_IMPL(int, cplat_hashtable_insert_direct, cplat_hashtable *ht, uint64_t record, const void *key, int status,
-               const void *value, const cplat_timespec *timestamp, uint64_t generation)
+               const void *value, const cplat_utc_time *timestamp, uint64_t generation)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 

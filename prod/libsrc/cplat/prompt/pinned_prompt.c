@@ -5,6 +5,7 @@
  *  入力行、履歴、ステータス領域を管理し、アプリケーション出力後に固定領域を再描画します。
  */
 
+#include <cplat/sync/sync_internal.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/prompt/pinned_prompt.h>
@@ -726,7 +727,7 @@ static void pinned_prompt_lock(cplat_pinned_prompt *screen)
 {
     if (screen->mutex_active)
     {
-        cplat_local_lock_lock(screen->mutex);
+        cplat_internal_local_lock_lock_or_abort(screen->mutex);
     }
 }
 

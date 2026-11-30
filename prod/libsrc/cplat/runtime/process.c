@@ -19,6 +19,7 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/runtime/process_internal.h>
 #include <cplat/base/result_internal.h>
+#include <cplat/base/wait_deadline.h>
 #include <cplat/crt/path.h>
 #include <cplat/crt/wchar_conv.h>
 
@@ -124,12 +125,6 @@ static void process_set_exit_code(cplat_process *process, const int exit_code);
  *  @param[in,out]  process 対象のプロセス ハンドル。
  */
 static void process_set_exited_without_code(cplat_process *process);
-
-/**
- *  @brief          単調時計の現在時刻 [ms] を返します。
- *  @return         単調時計の現在時刻 [ms] を返します。
- */
-static uint64_t monotonic_ms(void);
 
 /**
  *  @brief          文字列を複製します。
@@ -401,18 +396,19 @@ static int reap_child_nowait(cplat_process *process);
  *  @brief          pidfd を使って、子プロセスの終了を期限まで待ちます。
  *  @param[in,out]  process    対象のプロセス ハンドル。
  *  @param[in]      pidfd      子プロセスの pidfd。
- *  @param[in]      timeout_ms タイムアウト [ms]。
+ *  @param[in]      deadline   単調期限。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const int timeout_ms);
+static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
+                                   const cplat_internal_wait_deadline *deadline);
 
 /**
  *  @brief          一定間隔の確認で、子プロセスの終了を期限まで待ちます。
  *  @param[in,out]  process    対象のプロセス ハンドル。
- *  @param[in]      timeout_ms タイムアウト [ms]。
+ *  @param[in]      deadline   単調期限。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int process_wait_polling(cplat_process *process, const int timeout_ms);
+static int process_wait_polling(cplat_process *process, const cplat_internal_wait_deadline *deadline);
 #elif defined(PLATFORM_WINDOWS)
 /**
  *  @brief          Windows の子プロセスの終了を期限まで待ち、終了コードを読み取ります。
@@ -425,10 +421,10 @@ static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD w
 /**
  *  @brief          子プロセスの終了を期限まで待ち、終了コードを記録します。
  *  @param[in,out]  process    対象のプロセス ハンドル。
- *  @param[in]      timeout_ms タイムアウト [ms] (`CPLAT_WAIT_FOREVER`、`CPLAT_NO_WAIT` も可)。
+ *  @param[in]      timeout  0 以上の有限待機時間または無期限。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int process_wait_internal(cplat_process *process, const int timeout_ms);
+static int process_wait_internal(cplat_process *process, const cplat_timespan timeout);
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
@@ -741,16 +737,9 @@ int cplat_process_start(const cplat_process_options *options, cplat_process **pr
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-int cplat_process_wait(cplat_process *process)
+int cplat_process_wait(cplat_process *process,const cplat_timespan timeout)
 {
-    return process_wait_internal(process, CPLAT_WAIT_FOREVER);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_process_timed_wait(cplat_process *process, const int timeout_ms)
-{
-    return process_wait_internal(process, timeout_ms);
+    return process_wait_internal(process, timeout);
 }
 
 /* Doxygen コメントは、ヘッダーに記載 */
@@ -885,14 +874,7 @@ cplat_process *cplat_internal_process_adopt_native(const intptr_t native_handle)
 
 /* Doxygen コメントは、ヘッダーに記載 */
 
-int cplat_process_run_sync(const cplat_process_options *options, int *exit_code_out)
-{
-    return cplat_process_timed_run_sync(options, CPLAT_WAIT_FOREVER, exit_code_out);
-}
-
-/* Doxygen コメントは、ヘッダーに記載 */
-
-int cplat_process_timed_run_sync(const cplat_process_options *options, const int timeout_ms, int *exit_code_out)
+int cplat_process_run_sync(const cplat_process_options *options,const cplat_timespan timeout, int *exit_code_out)
 {
     cplat_process *process;
     int result;
@@ -904,7 +886,7 @@ int cplat_process_timed_run_sync(const cplat_process_options *options, const int
 
     *exit_code_out = EXIT_FAILURE;
 
-    if (timeout_ms < 0)
+    if (cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -916,9 +898,10 @@ int cplat_process_timed_run_sync(const cplat_process_options *options, const int
         return result;
     }
 
-    result = cplat_process_timed_wait(process, timeout_ms);
-    if (result == CPLAT_ERR_TIMEOUT)
+    result = cplat_process_wait(process,timeout);
+    if (result != CPLAT_OK)
     {
+        const int wait_result = result;
         result = cplat_process_terminate(process);
         if (result != CPLAT_OK)
         {
@@ -927,15 +910,19 @@ int cplat_process_timed_run_sync(const cplat_process_options *options, const int
         }
 
         /*
-         * 強制終了後の回収を試みるが、Linux の割り込み不可の待ち (D 状態) や Windows で
-         * 実行中の I/O が完了・取り消しされるまでは終了しないことがあるため上限付きで待ち、
-         * 呼び出し元にはタイムアウトを返すため、この待ちの戻り値は明示的に破棄する。
+         * 待機に失敗した子プロセスを強制終了し、上限付きで回収を試みます。
+         * Linux の割り込み不可の待ち (D 状態) や Windows の実行中 I/O が完了・取り消しされるまでは
+         * 終了しないことがあるため、元の待機結果を返し、この回収待ちの戻り値は明示的に破棄します。
          * see: https://lwn.net/Articles/288056/
          * see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-terminateprocess
          */
-        (void)cplat_process_timed_wait(process, CPLAT_PROCESS_TERMINATE_WAIT_MS);
+        cplat_timespan cleanup_timeout;
+        if (cplat_timespan_from_milliseconds(CPLAT_PROCESS_TERMINATE_WAIT_MS, &cleanup_timeout) == CPLAT_OK)
+        {
+            (void)cplat_process_wait(process, cleanup_timeout);
+        }
         cplat_process_dispose(process);
-        return CPLAT_ERR_TIMEOUT;
+        return wait_result;
     }
 
     if (result == CPLAT_OK)
@@ -980,20 +967,6 @@ static void process_set_exited_without_code(cplat_process *process)
 {
     process->exited = 1;
     process->exit_code_available = 0;
-}
-
-static uint64_t monotonic_ms(void)
-{
-    struct timespec ts;
-
-    /*
-     * 失敗の条件は未対応のクロック ID (EINVAL) と不正なポインター (EFAULT) であり、
-     * CLOCK_MONOTONIC と局所変数を渡すこの呼び出しは失敗しないため、戻り値は明示的に破棄する。
-     * see: https://man7.org/linux/man-pages/man2/clock_gettime.2.html
-     */
-    (void)clock_gettime(CLOCK_MONOTONIC, &ts);
-
-    return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)ts.tv_nsec / 1000000ULL;
 }
 
 static char *string_duplicate(const char *text)
@@ -2133,19 +2106,10 @@ static int reap_child_nowait(cplat_process *process)
     return CPLAT_ERR_BUSY;
 }
 
-static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const int timeout_ms)
+static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
+                                   const cplat_internal_wait_deadline *deadline)
 {
-    uint64_t deadline = 0;
-
-    if (timeout_ms != CPLAT_WAIT_FOREVER)
-    {
-        deadline = monotonic_ms() + (uint64_t)timeout_ms;
-    }
-
-    /*
-     * pidfd は待機の結果が確定した後に閉じ、失敗しても返す結果が変わらないため、
-     * この関数の close の戻り値は明示的に破棄する。
-     */
+    /* pidfd は待機結果の確定後に閉じます。close の失敗で返す結果は変わらないため、戻り値を破棄します。 */
     while (1)
     {
         struct pollfd pfd;
@@ -2156,20 +2120,22 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
         pfd.events = POLLIN;
         pfd.revents = 0;
 
-        if (timeout_ms == CPLAT_WAIT_FOREVER)
+        if (deadline->infinite != 0)
         {
             poll_timeout = -1;
         }
         else
         {
-            const uint64_t now = monotonic_ms();
-            if (now >= deadline)
+            uint32_t remaining_ms;
+            int expired;
+            const int result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX,
+                                                                          &remaining_ms, &expired);
+            if (result != CPLAT_OK)
             {
                 (void)close(pidfd);
-                return CPLAT_ERR_TIMEOUT;
+                return result;
             }
-
-            poll_timeout = (int)(deadline - now);
+            poll_timeout = (int)remaining_ms;
         }
 
         poll_rc = poll(&pfd, 1, poll_timeout);
@@ -2182,8 +2148,21 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
 
         if (poll_rc == 0)
         {
-            (void)close(pidfd);
-            return CPLAT_ERR_TIMEOUT;
+            uint32_t remaining_ms;
+            int expired;
+            const int result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX,
+                                                                          &remaining_ms, &expired);
+            if (result != CPLAT_OK)
+            {
+                (void)close(pidfd);
+                return result;
+            }
+            if (expired != 0)
+            {
+                (void)close(pidfd);
+                return CPLAT_ERR_TIMEOUT;
+            }
+            continue;
         }
 
         if (errno == EINTR)
@@ -2196,15 +2175,8 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
     }
 }
 
-static int process_wait_polling(cplat_process *process, const int timeout_ms)
+static int process_wait_polling(cplat_process *process, const cplat_internal_wait_deadline *deadline)
 {
-    uint64_t deadline = 0;
-
-    if (timeout_ms != CPLAT_WAIT_FOREVER)
-    {
-        deadline = monotonic_ms() + (uint64_t)timeout_ms;
-    }
-
     while (1)
     {
         const int reap_rc = reap_child_nowait(process);
@@ -2213,12 +2185,22 @@ static int process_wait_polling(cplat_process *process, const int timeout_ms)
             return reap_rc;
         }
 
-        if (timeout_ms != CPLAT_WAIT_FOREVER && monotonic_ms() >= deadline)
+        if (deadline->infinite == 0)
         {
-            return CPLAT_ERR_TIMEOUT;
+            uint32_t remaining_ms;
+            int expired;
+            const int result = cplat_internal_wait_deadline_remaining_ms(deadline, 1U, &remaining_ms, &expired);
+            if (result != CPLAT_OK)
+            {
+                return result;
+            }
+            if (expired != 0)
+            {
+                return CPLAT_ERR_TIMEOUT;
+            }
         }
 
-        /* 1 [ms] 待つ。中断されても次の回収と期限の判定へ進むだけのため、戻り値は明示的に破棄する。 */
+        /* 1 [ms] 待ち、中断された場合は回収と同じ期限の確認をやり直します。 */
         (void)usleep(PROCESS_WAIT_POLL_INTERVAL_US);
     }
 }
@@ -2259,11 +2241,20 @@ static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD w
 }
 #endif /* PLATFORM_ */
 
-static int process_wait_internal(cplat_process *process, const int timeout_ms)
+static int process_wait_internal(cplat_process *process, const cplat_timespan timeout)
 {
-    if (process == NULL || timeout_ms < 0)
+    cplat_internal_wait_deadline deadline;
+    int result;
+
+    if (process == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    if (result != CPLAT_OK)
+    {
+        return result;
     }
 
     if (process->exited != 0)
@@ -2272,7 +2263,7 @@ static int process_wait_internal(cplat_process *process, const int timeout_ms)
     }
 
 #if defined(PLATFORM_LINUX)
-    if (timeout_ms == CPLAT_NO_WAIT)
+    if (deadline.no_wait != 0)
     {
         const int reap_rc = reap_child_nowait(process);
         return (reap_rc == CPLAT_ERR_BUSY) ? CPLAT_ERR_TIMEOUT : reap_rc;
@@ -2288,15 +2279,53 @@ static int process_wait_internal(cplat_process *process, const int timeout_ms)
         const int pidfd = (int)syscall(SYS_pidfd_open, process->pid, 0);
         if (pidfd >= 0)
         {
-            return process_wait_with_pidfd(process, pidfd, timeout_ms);
+            return process_wait_with_pidfd(process, pidfd, &deadline);
         }
 
-        return process_wait_polling(process, timeout_ms);
+        return process_wait_polling(process, &deadline);
     }
 #elif defined(PLATFORM_WINDOWS)
+    while (1)
     {
-        const DWORD wait_ms = (timeout_ms == CPLAT_WAIT_FOREVER) ? INFINITE : (DWORD)timeout_ms;
-        return wait_and_read_windows_exit_code(process, wait_ms);
+        DWORD wait_ms;
+        int wait_result;
+        if (deadline.infinite != 0)
+        {
+            wait_ms = INFINITE;
+        }
+        else
+        {
+            uint32_t remaining_ms;
+            int expired;
+            result = cplat_internal_wait_deadline_remaining_ms(&deadline, (uint32_t)(INFINITE - 1U),
+                                                                &remaining_ms, &expired);
+            if (result != CPLAT_OK)
+            {
+                return result;
+            }
+            wait_ms = (DWORD)remaining_ms;
+        }
+
+        wait_result = wait_and_read_windows_exit_code(process, wait_ms);
+        if (wait_result != CPLAT_ERR_TIMEOUT || deadline.infinite != 0)
+        {
+            return wait_result;
+        }
+
+        {
+            uint32_t remaining_ms;
+            int expired;
+            result = cplat_internal_wait_deadline_remaining_ms(&deadline, (uint32_t)(INFINITE - 1U),
+                                                                &remaining_ms, &expired);
+            if (result != CPLAT_OK)
+            {
+                return result;
+            }
+            if (expired != 0)
+            {
+                return CPLAT_ERR_TIMEOUT;
+            }
+        }
     }
 #else
     return CPLAT_ERR_UNSUPPORTED;

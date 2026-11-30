@@ -2,7 +2,7 @@
 #include <mock_cplat.h>
 
 int delegate_real_cplat_tracer_write_hex_at(cplat_tracer *handle, cplat_trace_level level,
-                                            const cplat_timespec *timestamp, const void *data, size_t size,
+                                            const cplat_utc_time *timestamp, const void *data, size_t size,
                                             const char *message)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_tracer_write_hex_at)>(
@@ -12,7 +12,7 @@ int delegate_real_cplat_tracer_write_hex_at(cplat_tracer *handle, cplat_trace_le
 }
 
 MOCK_WEAK_IMPL(int, cplat_tracer_write_hex_at, cplat_tracer *handle, cplat_trace_level level,
-               const cplat_timespec *timestamp, const void *data, size_t size, const char *message)
+               const cplat_utc_time *timestamp, const void *data, size_t size, const char *message)
 {
     int mock_ret = 0;
 

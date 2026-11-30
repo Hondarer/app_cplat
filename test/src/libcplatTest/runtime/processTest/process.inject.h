@@ -6,8 +6,6 @@
 #define CPLAT_PROCESS_TEST_INJECT_H
 
 #include <stddef.h>
-#include <stdint.h>
-
 #include <cplat/runtime/process.h>
 
 #ifdef __cplusplus
@@ -15,7 +13,6 @@ extern "C"
 {
 #endif
 
-    extern uint64_t test_process_monotonic_ms(void);
     extern char *test_process_string_duplicate(const char *text);
     extern size_t test_process_env_key_len(const char *entry);
     extern int test_process_env_key_matches(const char *entry, const char *key, size_t key_len);

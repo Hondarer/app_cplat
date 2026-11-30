@@ -1,0 +1,27 @@
+#include <testfw.h>
+#include <mock_cplat.h>
+
+int delegate_real_cplat_local_time_set_ambiguous(cplat_local_time *value, int ambiguous)
+{
+    static auto real_fn = reinterpret_cast<decltype(&cplat_local_time_set_ambiguous)>(
+        resolveSharedSymbolOrExit(kLibCplatName, "cplat_local_time_set_ambiguous"));
+    return real_fn(value, ambiguous);
+}
+
+MOCK_WEAK_IMPL(int, cplat_local_time_set_ambiguous, cplat_local_time *value, int ambiguous)
+{
+    int mock_ret;
+    if (_mock_cplat != nullptr)
+    {
+        mock_ret = _mock_cplat->cplat_local_time_set_ambiguous(value, ambiguous);
+    }
+    else
+    {
+        mock_ret = delegate_real_cplat_local_time_set_ambiguous(value, ambiguous);
+    }
+    if (getTraceLevel() > TRACE_NONE)
+    {
+        printf("  > %s\n", __func__);
+    }
+    return mock_ret;
+}

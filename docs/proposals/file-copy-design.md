@@ -241,7 +241,7 @@ glibc が `S_IFMT` を `__USE_MISC` の内側へ置いていることと、MSVC 
 
 ### 最終更新日時の取得と設定
 
-時刻の型は cplat の標準時刻型 `cplat_timespec` です。  
+時刻の型は cplat の UTC 時刻型 `cplat_utc_time` です。  
 Linux は `st_mtim` と `futimens` および `utimensat`、Windows は `GetFileTime` と `SetFileTime` で実装しており、両 OS ともサブ秒を扱います。
 
 本関数はこの API を次の 3 か所で使います。

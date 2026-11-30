@@ -21,7 +21,7 @@
 #include <cplat/base/error.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/crt/file.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/crt/sys/stat.h>
@@ -180,7 +180,7 @@ static int copy_content(cplat_file *from_file, cplat_file *to_file, uint8_t *buf
  *  to_timestamp_backup は失敗時に to_path へ戻す値です。
  */
 static int copy_verified(const char *from_path, const char *to_path, int64_t expected_size,
-                         const cplat_timespec *from_timestamp, const cplat_timespec *to_timestamp_backup,
+                         const cplat_utc_time *from_timestamp, const cplat_utc_time *to_timestamp_backup,
                          cplat_error *detail)
 {
     cplat_file from_file;
@@ -275,8 +275,9 @@ static int copy_if_newer(const char *from_path, const char *to_path, cplat_error
 {
     cplat_file_stat_t from_stat;
     cplat_file_stat_t to_stat;
-    cplat_timespec from_timestamp;
-    cplat_timespec to_timestamp;
+    cplat_utc_time from_timestamp;
+    cplat_utc_time to_timestamp;
+    int timestamp_order = 0;
     int result;
 
     if ((from_path == NULL) || (to_path == NULL))
@@ -316,7 +317,11 @@ static int copy_if_newer(const char *from_path, const char *to_path, cplat_error
         return SAMPLE_ERR;
     }
 
-    if (cplat_timespec_cmp(&from_timestamp, &to_timestamp) <= 0)
+    if (cplat_utc_time_compare(&from_timestamp, &to_timestamp, &timestamp_order) != CPLAT_OK)
+    {
+        return SAMPLE_ERR;
+    }
+    if (timestamp_order <= 0)
     {
         return SAMPLE_SKIPPED;
     }

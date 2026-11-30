@@ -21,11 +21,11 @@
  */
 
 #include "etw-viewer.h"
-
+#include <cplat/base/wait_deadline.h>
 #include <cplat/argparser/argparser.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
-#include <cplat/clock/clock.h>
+#include <cplat/clock/local_time.h>
 #include <cplat/console/console.h>
 #include <cplat/crt/stdio.h>
 #include <cplat/crt/stdlib.h>
@@ -217,7 +217,13 @@ int main(int argc, char *argv[])
     /* 終了要求を受け取るまで待機ループを継続する。 */
     while (!g_stop_requested)
     {
-        cplat_sleep_ms(ETW_VIEWER_WAIT_MS);
+        cplat_timespan wait_interval;
+        if (cplat_timespan_from_milliseconds(ETW_VIEWER_WAIT_MS, &wait_interval) != CPLAT_OK ||
+            cplat_sleep(wait_interval) != CPLAT_OK)
+        {
+            (void)fprintf(stderr, "終了要求の待機に失敗しました。\n");
+            return EXIT_FAILURE;
+        }
     }
 
     cplat_etw_session_stop(session);
@@ -280,7 +286,8 @@ const char *etw_viewer_level_name(int level)
 int etw_viewer_format_timestamp_utc(int64_t timestamp_100ns, char *buffer, size_t buffer_size)
 {
     int64_t unix_100ns;
-    cplat_timespec ts;
+    cplat_utc_time timestamp;
+    cplat_local_time local_time;
 
     if (buffer == NULL || buffer_size == 0U)
     {
@@ -293,10 +300,19 @@ int etw_viewer_format_timestamp_utc(int64_t timestamp_100ns, char *buffer, size_
     }
 
     unix_100ns = timestamp_100ns - ETW_VIEWER_FILETIME_UNIX_EPOCH_100NS;
-    ts.tv_sec = (time_t)(unix_100ns / ETW_VIEWER_100NS_PER_SEC);
-    ts.tv_nsec = (unix_100ns % ETW_VIEWER_100NS_PER_SEC) * ETW_VIEWER_NS_PER_100NS;
+    if (cplat_utc_time_from_parts(unix_100ns / ETW_VIEWER_100NS_PER_SEC,
+                                  (unix_100ns % ETW_VIEWER_100NS_PER_SEC) * ETW_VIEWER_NS_PER_100NS,
+                                  &timestamp) != CPLAT_OK)
+    {
+        return -1;
+    }
 
-    return cplat_clock_format_realtime_iso8601_local(buffer, buffer_size, &ts);
+    if (cplat_local_time_from_utc(&timestamp, &local_time) != CPLAT_OK)
+    {
+        return -1;
+    }
+
+    return cplat_local_time_format_rfc3339(&local_time, 3, buffer, buffer_size);
 }
 
 void etw_viewer_handle_event(const cplat_etw_event *event, void *context)

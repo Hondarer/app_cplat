@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 
 #include "syncTestHelper.h"
 
@@ -181,8 +182,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_unlock_reports_flock_failure)
     ASSERT_EQ(CPLAT_OK,
               cplat_interprocess_lock_open(kLockIdentity, &lock)); // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_timed_lock(lock, CPLAT_NO_WAIT)); // [状態] - ロックを取得済みにする。
-    // [状態確認] - cplat_interprocess_lock_timed_lock() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero())); // [状態] - ロックを取得済みにする。
+    // [状態確認] - cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
     EXPECT_CALL(os_.sys_file, flock(_, _, _, _, LOCK_UN))
@@ -246,20 +247,20 @@ TEST_F(syncFailureInjectionTest, local_lock_maps_pthread_failure_results)
                                    // [Pre-Assert手順] - pthread_mutex_trylock() から EACCES を返す。
 
     // Act
-    int try_result = cplat_local_lock_try_lock(
-        lock); // [手順] - pthread_mutex_trylock() が EACCES を返す状態で cplat_local_lock_try_lock() を呼び出す。
+    int try_result = cplat_local_lock_lock(
+        lock, cplat_test_timespan_zero()); // [手順] - pthread_mutex_trylock() が EACCES を返す状態で cplat_local_lock_lock() を呼び出す。
 
     // Assert
     EXPECT_EQ(
         CPLAT_ERR_UNKNOWN,
-        try_result); // [確認_異常系] - EACCES に対する cplat_local_lock_try_lock() の戻り値が CPLAT_ERR_UNKNOWN であること。
+        try_result); // [確認_異常系] - EACCES に対する cplat_local_lock_lock() の戻り値が CPLAT_ERR_UNKNOWN であること。
 
     // Cleanup
     cplat_local_lock_dispose(lock);
 }
 
-// void のロック取得・解放で pthread エラー発生時に異常終了することの確認
-TEST_F(syncFailureInjectionTest, local_lock_void_ops_abort_on_pthread_failure)
+// ロック取得の pthread エラーは結果コードで返し、解放のエラーは異常終了することの確認
+TEST_F(syncFailureInjectionTest, local_lock_lock_returns_error_and_unlock_aborts_on_pthread_failure)
 {
     // Arrange
     cplat_local_lock *lock = nullptr;
@@ -272,13 +273,12 @@ TEST_F(syncFailureInjectionTest, local_lock_void_ops_abort_on_pthread_failure)
     // [手順] - pthread_mutex_lock() / pthread_mutex_unlock() が失敗する状態で cplat_local_lock_lock() と cplat_local_lock_unlock() を呼び出す。
 
     // Assert
-    EXPECT_DEATH(
-        {
-            NiceMock<Mock_pthread> mock_pthread;
-            ON_CALL(mock_pthread, pthread_mutex_lock(_, _, _, _)).WillByDefault(Return(EBUSY));
-            cplat_local_lock_lock(lock);
-        },
-        "local lock を取得できません"); // [確認_異常系] - pthread_mutex_lock() 失敗時の cplat_local_lock_lock() でプロセスが異常終了すること。
+    {
+        NiceMock<Mock_pthread> mock_pthread;
+        ON_CALL(mock_pthread, pthread_mutex_lock(_, _, _, _)).WillByDefault(Return(EBUSY));
+        EXPECT_EQ(CPLAT_ERR_BUSY,
+                  cplat_local_lock_lock(lock, cplat_test_timespan_infinity())); // [確認_異常系] - pthread_mutex_lock() が EBUSY のとき CPLAT_ERR_BUSY を返すこと。
+    }
     EXPECT_DEATH(
         {
             NiceMock<Mock_pthread> mock_pthread;

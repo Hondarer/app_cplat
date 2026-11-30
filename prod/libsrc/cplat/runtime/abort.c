@@ -10,6 +10,7 @@
  *******************************************************************************
  */
 
+#include <cplat/base/wait_deadline.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/runtime/abort.h>
@@ -117,7 +118,12 @@ void cplat_abort_at(const cplat_abort_kind kind, const char *message, const char
          */
         for (;;)
         {
-            cplat_sleep_ms(ABORT_WAIT_INTERVAL_MS);
+            cplat_timespan wait_interval;
+            if (cplat_timespan_from_milliseconds(ABORT_WAIT_INTERVAL_MS, &wait_interval) != CPLAT_OK ||
+                cplat_sleep(wait_interval) != CPLAT_OK)
+            {
+                cplat_thread_yield();
+            }
         }
     }
 

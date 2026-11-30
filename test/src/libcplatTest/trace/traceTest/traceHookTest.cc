@@ -14,7 +14,6 @@
 #include "traceSyncMock.h"
 #include <string>
 #include <cstring>
-#include <ctime>
 #include <cstdio>
 #include <cstdint>
 #include <vector>
@@ -33,21 +32,15 @@ using testing::Return;
 namespace
 {
 
-static void set_valid_deadline(struct timespec *abs_timeout)
-{
-    abs_timeout->tv_sec = (time_t)(time(nullptr) + 1);
-    abs_timeout->tv_nsec = 0;
-}
-
-static void set_fixed_realtime(cplat_timespec *ts)
+static void set_fixed_realtime(cplat_utc_time *ts)
 {
     ts->tv_sec = 1714100645LL;
     ts->tv_nsec = 678000000;
 }
 
-static cplat_timespec make_fixed_timestamp(void)
+static cplat_utc_time make_fixed_timestamp(void)
 {
-    cplat_timespec ts;
+    cplat_utc_time ts;
     ts.tv_sec = 1714100645LL;
     ts.tv_nsec = 678000000;
     return ts;
@@ -57,7 +50,7 @@ struct HookRecord
 {
     cplat_tracer_hook_entry *prev;
     cplat_tracer *handle;
-    cplat_timespec timestamp;
+    cplat_utc_time timestamp;
     std::string message;
     void *context;
     cplat_trace_level level;
@@ -72,7 +65,7 @@ static void reset_hook_records()
 }
 
 static void recording_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle, cplat_trace_level level,
-                           const cplat_timespec *timestamp, const char *message, void *context)
+                           const cplat_utc_time *timestamp, const char *message, void *context)
 {
     HookRecord rec;
     rec.prev = prev;
@@ -114,32 +107,23 @@ class traceHookTest : public Test
 
         ON_CALL(mock_cplat, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_get_realtime_deadline_ms(_, _))
+        ON_CALL(mock_cplat, cplat_utc_time_now(_))
             .WillByDefault(
-                [](uint64_t, struct timespec *abs_timeout)
-                {
-                    set_valid_deadline(abs_timeout);
-                    return CPLAT_OK;
-                });
-
-        // [状態] - cplat_clock_get_realtime_deadline_ms() から、有効な期限を設定して戻るように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_get_realtime(_))
-            .WillByDefault(
-                [](cplat_timespec *ts)
+                [](cplat_utc_time *ts)
                 {
                     set_fixed_realtime(ts);
                     return CPLAT_OK;
                 });
 
-        // [状態] - cplat_clock_get_realtime() から、固定の現在時刻を設定して戻るように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_clock_format_realtime_iso8601_local(_, _, _))
+        // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
-                [](char *buf, size_t buf_size, const cplat_timespec *)
+                [](cplat_local_time *, int, char *buf, size_t buf_size)
                 {
                     snprintf(buf, buf_size, "%s", "2026-04-26T03:04:05.678+09:00");
                     return 0;
                 });
-        // [状態] - cplat_clock_format_realtime_iso8601_local() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
+        // [状態] - cplat_local_time_format_rfc3339() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).WillByDefault(Return(file_handle_));
         // [状態] - cplat_trace_file_sink_create() から file_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
@@ -278,7 +262,7 @@ TEST_F(traceHookTest, test_hook_is_called_on_write)
               entry);           // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
-    cplat_timespec ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
+    cplat_utc_time ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
 
     // Pre-Assert
 
@@ -332,7 +316,7 @@ TEST_F(traceHookTest, test_hook_is_called_for_none_level)
               entry);           // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
-    cplat_timespec ts = make_fixed_timestamp();
+    cplat_utc_time ts = make_fixed_timestamp();
 
     // Pre-Assert
 
@@ -368,7 +352,7 @@ TEST_F(traceHookTest, test_no_hook_write_succeeds)
     cplat_tracer *tracer = create_tracer();
     cplat_tracer_start(tracer); // [状態] - フック未登録のまま started 状態の tracer を用意する。
 
-    cplat_timespec ts = make_fixed_timestamp();
+    cplat_utc_time ts = make_fixed_timestamp();
 
     // Pre-Assert
 
@@ -405,7 +389,7 @@ TEST_F(traceHookTest, test_hook_not_called_after_remove)
     cplat_tracer_remove_hook(tracer, entry); // [状態] - 登録済みフックを解除した状態とする。
 
     cplat_tracer_start(tracer);
-    cplat_timespec ts = make_fixed_timestamp();
+    cplat_utc_time ts = make_fixed_timestamp();
 
     // Pre-Assert
 
@@ -441,7 +425,7 @@ TEST_F(traceHookTest, test_hook_chain_order)
     static HookCtx ctx2 = {2};
 
     auto chain_fn = [](cplat_tracer_hook_entry *prev, cplat_tracer *handle, cplat_trace_level level,
-                       const cplat_timespec *timestamp, const char *message, void *context)
+                       const cplat_utc_time *timestamp, const char *message, void *context)
     {
         HookCtx *c = reinterpret_cast<HookCtx *>(context);
         call_order.push_back(c->id);
@@ -460,7 +444,7 @@ TEST_F(traceHookTest, test_hook_chain_order)
               e2); // [状態確認] - id=2 の cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
 
     cplat_tracer_start(tracer);
-    cplat_timespec ts = make_fixed_timestamp();
+    cplat_utc_time ts = make_fixed_timestamp();
 
     // Pre-Assert
 
@@ -495,7 +479,7 @@ TEST_F(traceHookTest, test_call_next_hook_null_prev)
     cplat_tracer *tracer = create_tracer();
     cplat_tracer_start(tracer); // [状態] - started 状態の tracer を用意する。
 
-    cplat_timespec ts = make_fixed_timestamp();
+    cplat_utc_time ts = make_fixed_timestamp();
 
     // Pre-Assert
 
@@ -525,7 +509,7 @@ TEST_F(traceHookTest, test_hook_called_via_writef)
               entry);           // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
-    cplat_timespec ts = make_fixed_timestamp();
+    cplat_utc_time ts = make_fixed_timestamp();
 
     // Pre-Assert
 
@@ -568,7 +552,7 @@ TEST_F(traceHookTest, test_hook_receives_resolved_timestamp)
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
     // Pre-Assert
-    // [Pre-Assert手順] - cplat_clock_get_realtime() から、固定値 {1714100645, 678000000} を設定して戻る。
+    // [Pre-Assert手順] - cplat_utc_time_now() から、固定値 {1714100645, 678000000} を設定して戻る。
 
     // Act
     cplat_tracer_write_at(
@@ -611,7 +595,7 @@ TEST_F(traceHookTest, test_remove_hook_while_started_does_nothing)
     // Act
     cplat_tracer_remove_hook(tracer, entry); // [手順] - started 状態で cplat_tracer_remove_hook() を呼び出す。
 
-    cplat_timespec ts = make_fixed_timestamp();
+    cplat_utc_time ts = make_fixed_timestamp();
     cplat_tracer_write_at(
         tracer, CPLAT_TRACE_LEVEL_INFO, &ts,
         "hook still active"); // [手順] - INFO レベルと "hook still active" を指定して cplat_tracer_write_at() を呼び出す。
@@ -639,7 +623,7 @@ TEST_F(traceHookTest, test_writef_reports_format_failure_without_output)
         cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
     ASSERT_NE(nullptr, entry); // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
-    cplat_timespec ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
+    cplat_utc_time ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
     NiceMock<Mock_stdio> mock_stdio;
 
     // Pre-Assert
@@ -680,7 +664,7 @@ TEST_F(traceHookTest, test_write_hexf_reports_label_format_failure_without_outpu
         cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
     ASSERT_NE(nullptr, entry); // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
-    cplat_timespec ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
+    cplat_utc_time ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
     const unsigned char data[] = {0x01, 0xAB, 0xFF};
     NiceMock<Mock_stdio> mock_stdio;
 

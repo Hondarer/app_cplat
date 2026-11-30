@@ -1,4 +1,3 @@
-/clock.c
 /error.c
 /file.c
 /mock_cplat_eventlog_sink_dispose_on_unload.cc

@@ -47,7 +47,7 @@ TEST_F(hashtableIntegrationTest, string_mode_demo_scenarios)
     size_t empty = 0;
     const void *found = nullptr;
     char too_long[k_key_size + 1];
-    cplat_timespec rec_timestamp = {};
+    cplat_utc_time rec_timestamp = {};
 
     config.capacity = 4;
     config.key_type = CPLAT_HASHTABLE_KEY_STRING;
@@ -268,7 +268,7 @@ TEST_F(hashtableIntegrationTest, migrate_records_by_number)
         }
         (void)cplat_hashtable_get_key_copy(src, rec, key_buf.data(), key_buf.size(), &key_required_size);
         (void)cplat_hashtable_get_value_copy(src, rec, value_buf.data(), value_buf.size(), &value_required_size);
-        cplat_timespec rec_timestamp = {};
+        cplat_utc_time rec_timestamp = {};
         (void)cplat_hashtable_get_timestamp_val(src, rec, &rec_timestamp);
         keep_copies.push_back(cplat_hashtable_insert_direct(dest_keep, rec, key_buf.data(), status, value_buf.data(),
                                                             &rec_timestamp, rec));
@@ -295,7 +295,7 @@ TEST_F(hashtableIntegrationTest, migrate_records_by_number)
         }
         (void)cplat_hashtable_get_key_copy(src, rec, key_buf.data(), key_buf.size(), &key_required_size);
         (void)cplat_hashtable_get_value_copy(src, rec, value_buf.data(), value_buf.size(), &value_required_size);
-        cplat_timespec rec_timestamp = {};
+        cplat_utc_time rec_timestamp = {};
         (void)cplat_hashtable_get_timestamp_val(src, rec, &rec_timestamp);
         skip_copies.push_back(cplat_hashtable_insert_direct(dest_skip, rec, key_buf.data(), status, value_buf.data(),
                                                             &rec_timestamp, rec));

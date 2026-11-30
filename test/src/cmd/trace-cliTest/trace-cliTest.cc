@@ -269,7 +269,7 @@ TEST_F(trace_cliTest, process_line_write_hex_parses_quoted_hex_and_label)
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_write_hex_at(handle_, CPLAT_TRACE_LEVEL_INFO, nullptr, _, 3U, StrEq("payload bytes")))
         .WillOnce(
-            [](cplat_tracer *, cplat_trace_level, const cplat_timespec *, const void *data, size_t size, const char *)
+            [](cplat_tracer *, cplat_trace_level, const cplat_utc_time *, const void *data, size_t size, const char *)
             {
                 const unsigned char *bytes = static_cast<const unsigned char *>(data);
                 EXPECT_EQ(

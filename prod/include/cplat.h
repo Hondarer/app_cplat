@@ -72,7 +72,7 @@
 /**
  *  @defgroup       CPLAT_CLOCK 時刻 (clock)
  *  @ingroup        CPLAT_PUBLIC_API
- *  @brief          単調時刻・実時刻の取得、標準時刻型 cplat_timespec とその演算 API です。
+ *  @brief          時間幅、単調時刻、UTC 時刻、ローカル日時 API を提供します。
  */
 
 /**
@@ -184,13 +184,15 @@
 #include <cplat/base/error.h>
 #include <cplat/base/error_message.h>
 #include <cplat/base/result.h>
-#include <cplat/base/wait.h>
 #include <cplat/base/windows_sdk.h>
 
 #include <cplat/argparser/argparser.h>
 
 #include <cplat/clock/clock.h>
-#include <cplat/clock/timespec.h>
+#include <cplat/clock/local_time.h>
+#include <cplat/clock/monotonic_time.h>
+#include <cplat/clock/timespan.h>
+#include <cplat/clock/utc_time.h>
 #include <cplat/compress/compress.h>
 #include <cplat/console/console.h>
 

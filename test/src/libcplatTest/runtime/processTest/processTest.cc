@@ -1,8 +1,8 @@
 #include <testfw.h>
+#include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <mock_fcntl.h>
 #include <mock_poll.h>
-#include <mock_time.h>
 #include <mock_unistd.h>
 #include <sys/mock_wait.h>
 
@@ -154,7 +154,7 @@ TEST(processTest, RunSyncReturnsChildExitCode)
 
     // Act
     int result = cplat_process_run_sync(
-        &options, &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+        &options, cplat_test_timespan_infinity(), &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -199,7 +199,7 @@ TEST(processTest, EnvironmentOverridesAreAcceptedByRunSync)
 
     // Act
     int result = cplat_process_run_sync(
-        &options, &exit_code); // [手順] - 環境変数上書きを指定して cplat_process_run_sync() を呼び出す。
+        &options, cplat_test_timespan_infinity(), &exit_code); // [手順] - 環境変数上書きを指定して cplat_process_run_sync() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
@@ -250,19 +250,19 @@ TEST(processTest, WaitNoWaitReportsTimeoutForRunningProcess)
     ASSERT_NE(nullptr, process);
     // [確認_正常系] - process が nullptr 以外であること。
 
-    int wait_result = cplat_process_timed_wait(
-        process, CPLAT_NO_WAIT); // [手順] - CPLAT_NO_WAIT を指定して cplat_process_timed_wait() を呼び出す。
+    int wait_result = cplat_process_wait(
+        process, cplat_test_timespan_zero()); // [手順] - cplat_test_timespan_zero() を指定して cplat_process_wait() を呼び出す。
     int terminate_result = cplat_process_terminate(
         process); // [手順] - 起動済みの子プロセスを指定して cplat_process_terminate() を呼び出す。
     int final_wait = cplat_process_wait(
-        process); // [手順] - cplat_process_wait() を呼び出す。
+        process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
     int exit_result = cplat_process_get_exit_code(
         process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
 
     // Assert
     EXPECT_EQ(
         CPLAT_ERR_TIMEOUT,
-        wait_result); // [確認_正常系] - CPLAT_NO_WAIT の cplat_process_timed_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
+        wait_result); // [確認_正常系] - cplat_test_timespan_zero() の cplat_process_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK,
               final_wait); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
@@ -300,7 +300,7 @@ TEST(processTest, WaitReturnsChildExitCode)
 
     // Act
     int wait_result = cplat_process_wait(
-        process); // [手順] - cplat_process_wait() を呼び出す。
+        process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
     int exit_result = cplat_process_get_exit_code(
         process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
 
@@ -348,19 +348,19 @@ TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
 
     // Act
-    int wait_result = cplat_process_timed_wait(
-        process, CPLAT_NO_WAIT); // [手順] - CPLAT_NO_WAIT を指定して cplat_process_timed_wait() を呼び出す。
+    int wait_result = cplat_process_wait(
+        process, cplat_test_timespan_zero()); // [手順] - cplat_test_timespan_zero() を指定して cplat_process_wait() を呼び出す。
     int terminate_result = cplat_process_terminate(
         process); // [手順] - 起動済みの子プロセスを指定して cplat_process_terminate() を呼び出す。
     int final_wait = cplat_process_wait(
-        process); // [手順] - cplat_process_wait() を呼び出す。
+        process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
     int exit_result = cplat_process_get_exit_code(
         process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
 
     // Assert
     EXPECT_EQ(
         CPLAT_ERR_TIMEOUT,
-        wait_result); // [確認_正常系] - CPLAT_NO_WAIT の cplat_process_timed_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
+        wait_result); // [確認_正常系] - cplat_test_timespan_zero() の cplat_process_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK,
               final_wait); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
@@ -1446,12 +1446,12 @@ TEST(processTest, WaitMapsExitStatesAndRetriesEintr)
 
     // Act
     int normal_wait = cplat_process_wait(
-        normal_process); // [手順] - EINTR 後に正常終了する process を指定して cplat_process_wait() を呼び出す。
+        normal_process, cplat_test_timespan_infinity()); // [手順] - EINTR 後に正常終了する process を指定して cplat_process_wait() を呼び出す。
     int normal_get = cplat_process_get_exit_code(
         normal_process,
         &normal_exit_code); // [手順] - 正常終了した process の終了コードを確認するため、process を指定して cplat_process_get_exit_code() を呼び出す。
     int signaled_wait = cplat_process_wait(
-        signaled_process); // [手順] - シグナル終了する process を指定して cplat_process_wait() を呼び出す。
+        signaled_process, cplat_test_timespan_infinity()); // [手順] - シグナル終了する process を指定して cplat_process_wait() を呼び出す。
     int signaled_get = cplat_process_get_exit_code(
         signaled_process,
         &signaled_exit_code); // [手順] - シグナル終了した process を指定して cplat_process_get_exit_code() を呼び出す。
@@ -1510,7 +1510,7 @@ TEST(processTest, WaitReportsWaitpidFailure)
 
     // Act
     int result = cplat_process_wait(
-        process); // [手順] - waitpid() が失敗する状態で cplat_process_wait() を呼び出す。
+        process, cplat_test_timespan_infinity()); // [手順] - waitpid() が失敗する状態で cplat_process_wait() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
@@ -1560,11 +1560,11 @@ TEST(processTest, RejectsInvalidWaitAndExitArguments)
 
     // Act
     int null_indefinite_wait = cplat_process_wait(
-        nullptr); // [手順] - process に nullptr を指定して cplat_process_wait() を呼び出す。
-    int null_wait = cplat_process_timed_wait(
-        nullptr, CPLAT_NO_WAIT); // [手順] - process に nullptr を指定して cplat_process_timed_wait() を呼び出す。
+        nullptr, cplat_test_timespan_infinity()); // [手順] - process に nullptr を指定して cplat_process_wait() を呼び出す。
+    int null_wait = cplat_process_wait(
+        nullptr, cplat_test_timespan_zero()); // [手順] - process に nullptr を指定して cplat_process_wait() を呼び出す。
     int negative_wait =
-        cplat_process_timed_wait(process, -1); // [手順] - 負の timeout を指定して cplat_process_timed_wait() を呼び出す。
+        cplat_process_wait(process, cplat_test_timespan_from_milliseconds(-1)); // [手順] - 負の timeout を指定して cplat_process_wait() を呼び出す。
     int null_exit_process = cplat_process_get_exit_code(
         nullptr, &exit_code); // [手順] - process に nullptr を指定して cplat_process_get_exit_code() を呼び出す。
     int null_exit_output = cplat_process_get_exit_code(
@@ -1580,10 +1580,10 @@ TEST(processTest, RejectsInvalidWaitAndExitArguments)
         null_indefinite_wait); // [確認_異常系] - nullptr process の cplat_process_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(
         CPLAT_ERR_INVALID_ARGUMENT,
-        null_wait); // [確認_異常系] - nullptr process の cplat_process_timed_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+        null_wait); // [確認_異常系] - nullptr process の cplat_process_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(
         CPLAT_ERR_INVALID_ARGUMENT,
-        negative_wait); // [確認_異常系] - 負の timeout の cplat_process_timed_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+        negative_wait); // [確認_異常系] - 負の timeout の cplat_process_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(
         CPLAT_ERR_INVALID_ARGUMENT,
         null_exit_process); // [確認_異常系] - nullptr process の cplat_process_get_exit_code() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -2178,7 +2178,7 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
 
     // Act
     int exit_code = 0;
-    int run_rc = cplat_process_timed_run_sync(&options, 5000, &exit_code);
+    int run_rc = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_code);
     (void)::close(err_pipe[1]);
     std::string stderr_output;
     char buf[256];
@@ -2197,42 +2197,16 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     EXPECT_NE(std::string::npos, stderr_output.find("errno=13"));
 }
 
-// Linux の単調時間取得が timespec をミリ秒へ変換することの確認
-TEST(processTest, monotonic_time_converts_timespec_to_milliseconds)
-{
-    // Arrange
-    NiceMock<Mock_time> mock_time;
-    struct timespec value = {};
-    value.tv_sec = 12;
-    value.tv_nsec = 345000000L;
-
-    // Pre-Assert
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
-        .WillOnce(DoAll(
-            SetArgPointee<4>(value),
-            Return(
-                0))); // [Pre-Assert確認_正常系] - clock_gettime() が CLOCK_MONOTONIC を指定して 1 回呼び出されること。
-                      // [Pre-Assert手順] - clock_gettime() から、12 秒 345 ミリ秒の timespec を設定して 0 を返す。
-
-    // Act
-    uint64_t result = test_process_monotonic_ms(); // [手順] - test_process_monotonic_ms() を呼び出す。
-
-    // Assert
-    EXPECT_EQ(
-        12345U,
-        result); // [確認_正常系] - test_process_monotonic_ms() の戻り値が 12345U であること。(12 秒 345 ミリ秒が 12345 ミリ秒であることの確認)
-}
-
 // Linux の有限待機が deadline 到達時に timeout を返すことの確認
 TEST(processTest, wait_reports_timeout_at_finite_deadline)
 {
     // Arrange
     NiceMock<Mock_sys_wait> mock_sys_wait;
-    NiceMock<Mock_time> mock_time;
+    NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_unistd> mock_unistd;
     cplat_process *process = cplat_internal_process_adopt_native(128); // [状態] - pid 128 の process を用意する。
-    struct timespec first = {};
-    struct timespec second = {};
+    cplat_monotonic_time first = {};
+    cplat_monotonic_time second = {};
     int clock_count = 0;
     ASSERT_NE(nullptr,
               process); // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
@@ -2248,27 +2222,27 @@ TEST(processTest, wait_reports_timeout_at_finite_deadline)
                 return -1L;
             })); // [Pre-Assert確認_正常系] - pidfd_open の syscall() が 128 を指定して 1 回呼び出されること。
                  // [Pre-Assert手順] - syscall() から ENOSYS を設定して -1 を返す。
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(2)
         .WillRepeatedly(Invoke(
-            [&clock_count, first, second](const char *, const int, const char *, const clockid_t, struct timespec *arg)
+            [&clock_count, first, second](cplat_monotonic_time *arg)
             {
                 *arg = (clock_count++ == 0) ? first : second;
-                return 0;
-            })); // [Pre-Assert確認_正常系] - clock_gettime() が CLOCK_MONOTONIC を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - clock_gettime() から、1 回目は 1 秒、2 回目は 2 秒の timespec を設定して 0 を返す。
+                return CPLAT_OK;
+            })); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が開始時と残り時間確認時に呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、1 回目は 1 秒、2 回目は 2 秒を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 128, _, WNOHANG))
         .WillOnce(Return(static_cast<pid_t>(
             0))); // [Pre-Assert確認_正常系] - waitpid() が 128、WNOHANG を指定して 1 回呼び出されること。
                   // [Pre-Assert手順] - waitpid() から未終了を示す 0 を返す。
 
     // Act
-    int result = cplat_process_timed_wait(
-        process, 500); // [手順] - 終了しないプロセスと有限の待機時間を指定して cplat_process_timed_wait() を呼び出す。
+    int result = cplat_process_wait(
+        process, cplat_test_timespan_from_milliseconds(500)); // [手順] - 終了しないプロセスと有限の待機時間を指定して cplat_process_wait() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT,
-              result); // [確認_正常系] - cplat_process_timed_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
+              result); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
 
     // Cleanup
     cplat_process_dispose(process);
@@ -2279,10 +2253,10 @@ TEST(processTest, wait_sleeps_before_finite_deadline_and_detects_exit)
 {
     // Arrange
     NiceMock<Mock_sys_wait> mock_sys_wait;
-    NiceMock<Mock_time> mock_time;
+    NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_unistd> mock_unistd;
     cplat_process *process = cplat_internal_process_adopt_native(131); // [状態] - pid 131 の process を用意する。
-    struct timespec now = {};
+    cplat_monotonic_time now = {};
     int status = 4 << 8;
     int exit_code = 0;
     ASSERT_NE(nullptr,
@@ -2298,13 +2272,15 @@ TEST(processTest, wait_sleeps_before_finite_deadline_and_detects_exit)
                 return -1L;
             })); // [Pre-Assert確認_正常系] - pidfd_open の syscall() が 131 を指定して 1 回呼び出されること。
                  // [Pre-Assert手順] - syscall() から ENOSYS を設定して -1 を返す。
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(2)
-        .WillRepeatedly(DoAll(
-            SetArgPointee<4>(now),
-            Return(
-                0))); // [Pre-Assert確認_正常系] - clock_gettime() が CLOCK_MONOTONIC を指定して 2 回呼び出されること。
-                      // [Pre-Assert手順] - clock_gettime() から、1 秒の timespec を設定して 0 を返す。
+        .WillRepeatedly(Invoke(
+            [now](cplat_monotonic_time *arg)
+            {
+                *arg = now;
+                return CPLAT_OK;
+            })); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が開始時と残り時間確認時に呼び出されること。
+                 // [Pre-Assert手順] - cplat_monotonic_time_now() から 1 秒を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 131, _, WNOHANG))
         .WillOnce(Return(static_cast<pid_t>(0)))
         .WillOnce(
@@ -2317,13 +2293,13 @@ TEST(processTest, wait_sleeps_before_finite_deadline_and_detects_exit)
                               // [Pre-Assert手順] - usleep() から 0 を返す。
 
     // Act
-    int wait_result = cplat_process_timed_wait(
-        process, 500); // [手順] - 期限前のプロセスと有限の待機時間を指定して cplat_process_timed_wait() を呼び出す。
+    int wait_result = cplat_process_wait(
+        process, cplat_test_timespan_from_milliseconds(500)); // [手順] - 期限前のプロセスと有限の待機時間を指定して cplat_process_wait() を呼び出す。
     int exit_result = cplat_process_get_exit_code(
         process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - cplat_process_timed_wait() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(4, exit_code); // [確認_正常系] - exit_code が 4 であること。(子プロセスの終了コードが 4 であることの確認)
 
@@ -2408,11 +2384,11 @@ TEST(processTest, completed_process_wait_and_terminate_are_idempotent)
 
     // Act
     int first_wait = cplat_process_wait(
-        process); // [手順] - 実行中のプロセスを指定して cplat_process_wait() を呼び出す。
+        process, cplat_test_timespan_infinity()); // [手順] - 実行中のプロセスを指定して cplat_process_wait() を呼び出す。
     int second_wait = cplat_process_wait(
-        process); // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
-    int third_wait = cplat_process_timed_wait(
-        process, 100); // [手順] - 終了済みのプロセスを指定して cplat_process_timed_wait() を呼び出す。
+        process, cplat_test_timespan_infinity()); // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
+    int third_wait = cplat_process_wait(
+        process, cplat_test_timespan_from_milliseconds(100)); // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
     int terminate_result = cplat_process_terminate(
         process); // [手順] - 終了済みのプロセスを指定して cplat_process_terminate() を呼び出す。
 
@@ -2423,7 +2399,7 @@ TEST(processTest, completed_process_wait_and_terminate_are_idempotent)
         second_wait); // [確認_正常系] - 終了済みプロセスに対する 2 回目の cplat_process_wait() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(
         CPLAT_OK,
-        third_wait); // [確認_正常系] - 終了済みプロセスに対する cplat_process_timed_wait() の戻り値が CPLAT_OK であること。
+        third_wait); // [確認_正常系] - 終了済みプロセスに対する cplat_process_wait() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(
         CPLAT_OK,
         terminate_result); // [確認_正常系] - 終了済みプロセスの cplat_process_terminate() の戻り値が CPLAT_OK であること。
@@ -2468,14 +2444,14 @@ TEST(processTest, run_sync_rejects_invalid_output_and_start_failure)
 
     // Act
     int null_output = cplat_process_run_sync(
-        &options,
+        &options, cplat_test_timespan_infinity(),
         nullptr); // [手順] - 終了コード出力先に nullptr を指定して cplat_process_run_sync() を呼び出す。
-    int negative_timeout = cplat_process_timed_run_sync(
-        &options, -1,
-        &exit_code); // [手順] - 負の timeout を指定して cplat_process_timed_run_sync() を呼び出す。
+    int negative_timeout = cplat_process_run_sync(
+        &options, cplat_test_timespan_from_milliseconds(-1),
+        &exit_code); // [手順] - 負の timeout を指定して cplat_process_run_sync() を呼び出す。
     options.argv = nullptr;
     int start_failure = cplat_process_run_sync(
-        &options,
+        &options, cplat_test_timespan_infinity(),
         &exit_code); // [手順] - 不正な options を指定して cplat_process_run_sync() を呼び出す。
 
     // Assert
@@ -2484,7 +2460,7 @@ TEST(processTest, run_sync_rejects_invalid_output_and_start_failure)
         null_output); // [確認_異常系] - 終了コード出力先が nullptr の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(
         CPLAT_ERR_INVALID_ARGUMENT,
-        negative_timeout); // [確認_異常系] - 負の timeout の cplat_process_timed_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+        negative_timeout); // [確認_異常系] - 負の timeout の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(
         CPLAT_ERR_INVALID_ARGUMENT,
         start_failure); // [確認_異常系] - 不正な options の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -2678,7 +2654,7 @@ TEST(processTest, wait_forever_retries_unexpected_nonblocking_result)
 
     // Act
     int result = cplat_process_wait(
-        process); // [手順] - cplat_process_wait() を呼び出す。
+        process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行後の cplat_process_wait() の戻り値が CPLAT_OK であること。
@@ -2723,13 +2699,13 @@ TEST(processTest, run_sync_returns_wait_failure)
     // [Pre-Assert手順] - waitpid() から 1 回目は未終了の 0、2 回目は SIGKILL 終了を設定して 133 を返す。
 
     // Act
-    int result = cplat_process_timed_run_sync(
-        &options, CPLAT_NO_WAIT,
-        &exit_code); // [手順] - 即時 timeout を指定して cplat_process_timed_run_sync() を呼び出す。
+    int result = cplat_process_run_sync(
+        &options, cplat_test_timespan_zero(),
+        &exit_code); // [手順] - 即時 timeout を指定して cplat_process_run_sync() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT,
-              result); // [確認_正常系] - cplat_process_timed_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+              result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(
         EXIT_FAILURE,
         exit_code); // [確認_正常系] - exit_code が EXIT_FAILURE であること。(wait timeout 時の終了コードが EXIT_FAILURE のままであることの確認)
@@ -2742,14 +2718,14 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_poll> mock_poll;
     NiceMock<Mock_sys_wait> mock_sys_wait;
-    NiceMock<Mock_time> mock_time;
+    NiceMock<Mock_cplat> mock_cplat;
     cplat_process *ok_process = cplat_internal_process_adopt_native(140); // [状態] - pid 140 の process を用意する。
     cplat_process *timeout_process = cplat_internal_process_adopt_native(141); // [状態] - pid 141 の process を用意する。
     cplat_process *err_process = cplat_internal_process_adopt_native(142); // [状態] - pid 142 の process を用意する。
     cplat_process *busy_process = cplat_internal_process_adopt_native(143); // [状態] - pid 143 の process を用意する。
     cplat_process *expired_process = cplat_internal_process_adopt_native(144); // [状態] - pid 144 の process を用意する。
-    struct timespec clock_start = {};
-    struct timespec clock_expired = {};
+    cplat_monotonic_time clock_start = {};
+    cplat_monotonic_time clock_expired = {};
     int status = 9 << 8;
     int exit_code = 0;
     ASSERT_NE(nullptr, ok_process);      // [状態確認] - ok_process が nullptr 以外であること。
@@ -2778,12 +2754,14 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
             .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(140))));
         EXPECT_CALL(mock_unistd, close(_, _, _, 90)).WillOnce(Return(0));
 
+        EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+            .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 141, 0, _, _, _)).WillOnce(Return(91L));
-        EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
-            .WillOnce(DoAll(SetArgPointee<4>(clock_start), Return(0)));
-        EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
-            .WillOnce(DoAll(SetArgPointee<4>(clock_start), Return(0)));
+        EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+            .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
         EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 500)).WillOnce(Return(0));
+        EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+            .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
         EXPECT_CALL(mock_unistd, close(_, _, _, 91)).WillOnce(Return(0));
 
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 142, 0, _, _, _)).WillOnce(Return(92L));
@@ -2801,21 +2779,24 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
         EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 143, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
         EXPECT_CALL(mock_unistd, close(_, _, _, 93)).WillOnce(Return(0));
 
+        EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+            .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 144, 0, _, _, _)).WillOnce(Return(94L));
-        EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
-            .WillOnce(DoAll(SetArgPointee<4>(clock_start), Return(0)));
-        EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
-            .WillOnce(DoAll(SetArgPointee<4>(clock_expired), Return(0)));
+        EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+            .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
+        EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 0)).WillOnce(Return(0));
+        EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+            .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
         EXPECT_CALL(mock_unistd, close(_, _, _, 94)).WillOnce(Return(0));
     }
 
     // Act
-    int ok_wait = cplat_process_wait(ok_process); // [手順] - pidfd_open() と poll() で終了する無期限待機を行う。
+    int ok_wait = cplat_process_wait(ok_process, cplat_test_timespan_infinity()); // [手順] - pidfd_open() と poll() で終了する無期限待機を行う。
     int ok_get = cplat_process_get_exit_code(ok_process, &exit_code); // [手順] - 終了コードを取得する。
-    int timeout_wait = cplat_process_timed_wait(timeout_process, 500); // [手順] - poll() が 0 を返す期限付き待機を行う。
-    int err_wait = cplat_process_wait(err_process); // [手順] - poll() が EIO を返す待機を行う。
-    int busy_wait = cplat_process_wait(busy_process); // [手順] - poll() > 0 でも waitpid() が 0 の場合を確認する。
-    int expired_wait = cplat_process_timed_wait(expired_process, 500); // [手順] - poll() 前に期限切れとなる場合を確認する。
+    int timeout_wait = cplat_process_wait(timeout_process, cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() が 0 を返す期限付き待機を行う。
+    int err_wait = cplat_process_wait(err_process, cplat_test_timespan_infinity()); // [手順] - poll() が EIO を返す待機を行う。
+    int busy_wait = cplat_process_wait(busy_process, cplat_test_timespan_infinity()); // [手順] - poll() > 0 でも waitpid() が 0 の場合を確認する。
+    int expired_wait = cplat_process_wait(expired_process, cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() 前に期限切れとなる場合を確認する。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, ok_wait); // [確認_正常系] - cplat_process_wait() が CPLAT_OK を返すこと。
@@ -2841,10 +2822,10 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_poll> mock_poll;
     NiceMock<Mock_sys_wait> mock_sys_wait;
-    NiceMock<Mock_time> mock_time;
+    NiceMock<Mock_cplat> mock_cplat;
     cplat_process *process = cplat_internal_process_adopt_native(145); // [状態] - pid 145 の process を用意する。
-    struct timespec t0 = {};
-    struct timespec t1 = {};
+    cplat_monotonic_time t0 = {};
+    cplat_monotonic_time t1 = {};
     int clock_calls = 0;
     int status = 5 << 8;
     int exit_code = 0;
@@ -2855,13 +2836,13 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
 
     // Pre-Assert
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 145, 0, _, _, _)).WillOnce(Return(95L));
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(3)
         .WillRepeatedly(Invoke(
-            [&clock_calls, t0, t1](const char *, const int, const char *, clockid_t, struct timespec *ts)
+            [&clock_calls, t0, t1](cplat_monotonic_time *ts)
             {
                 *ts = (clock_calls++ < 2) ? t0 : t1;
-                return 0;
+                return CPLAT_OK;
             })); // [Pre-Assert確認_正常系] - 開始時、1 回目 poll 前、EINTR 後 poll 前の 3 回時刻を取得すること。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 500))
         .WillOnce(Invoke(
@@ -2877,12 +2858,12 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
     EXPECT_CALL(mock_unistd, close(_, _, _, 95)).WillOnce(Return(0));
 
     // Act
-    int wait_result = cplat_process_timed_wait(
-        process, 500); // [手順] - poll() の EINTR 再開を経て終了を待機する。
+    int wait_result = cplat_process_wait(
+        process, cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() の EINTR 再開を経て終了を待機する。
     int get_result = cplat_process_get_exit_code(process, &exit_code);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - EINTR 再開後の cplat_process_timed_wait() が CPLAT_OK を返すこと。
+    EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - EINTR 再開後の cplat_process_wait() が CPLAT_OK を返すこと。
     EXPECT_EQ(CPLAT_OK, get_result); // [確認_正常系] - cplat_process_get_exit_code() が CPLAT_OK を返すこと。
     EXPECT_EQ(5, exit_code); // [確認_正常系] - exit_code が 5 であること。
 
@@ -2917,7 +2898,7 @@ TEST(processTest, wait_maps_echild_to_ok_and_exit_code_not_found)
             }));
 
     // Act
-    int wait_result = cplat_process_wait(process); // [手順] - ECHILD を返す状態で cplat_process_wait() を呼び出す。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - ECHILD を返す状態で cplat_process_wait() を呼び出す。
     int get_result = cplat_process_get_exit_code(
         process, &exit_code); // [手順] - ECHILD 後の cplat_process_get_exit_code() を呼び出す。
 
@@ -2974,8 +2955,8 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
     // Act
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&other_options, &other_child)); // [手順] - 長時間動作する別の子プロセスを起動する。
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&target_options, &target_child)); // [手順] - すぐ終了する対象の子プロセスを起動する。
-    int wait_result = cplat_process_timed_wait(
-        target_child, 2000); // [手順] - 別の子プロセスが動作中に cplat_process_timed_wait() で対象を待機する。
+    int wait_result = cplat_process_wait(
+        target_child, cplat_test_timespan_from_milliseconds(2000)); // [手順] - 別の子プロセスが動作中に cplat_process_wait() で対象を待機する。
     int get_result = cplat_process_get_exit_code(
         target_child, &exit_code); // [手順] - SIG_IGN 環境下で終了コード取得を試みる。
 
@@ -2987,7 +2968,7 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
 
     // Cleanup
     (void)cplat_process_terminate(other_child);
-    (void)cplat_process_timed_wait(other_child, 1000);
+    (void)cplat_process_wait(other_child, cplat_test_timespan_from_milliseconds(1000));
     cplat_process_dispose(target_child);
     cplat_process_dispose(other_child);
 }
@@ -3009,9 +2990,9 @@ TEST(processTest, terminate_kills_child_ignoring_sigterm)
 
     // Act
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process)); // [手順] - SIGTERM を無視する子プロセスを起動する。
-    int before_kill = cplat_process_timed_wait(process, 50); // [手順] - 自発終了しないことを確認するため 50 ms 待機する。
+    int before_kill = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(50)); // [手順] - 自発終了しないことを確認するため 50 ms 待機する。
     int term_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
-    int wait_result = cplat_process_wait(process); // [手順] - cplat_process_wait() で終了を待機する。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() で終了を待機する。
     int get_result = cplat_process_get_exit_code(process, &exit_code); // [手順] - 終了コードを取得する。
 
     // Assert
@@ -3025,7 +3006,7 @@ TEST(processTest, terminate_kills_child_ignoring_sigterm)
     cplat_process_dispose(process);
 }
 
-// Linux の cplat_process_timed_run_sync() の実プロセス期限切れ、強制終了失敗、強制終了後タイムアウト経路の確認
+// Linux の cplat_process_run_sync() の実プロセス期限切れ、強制終了失敗、強制終了後タイムアウト経路の確認
 TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_timeout)
 {
     // Arrange
@@ -3039,8 +3020,8 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     // Pre-Assert
 
     // Act
-    int real_timeout_rc = cplat_process_timed_run_sync(
-        &real_options, 20, &real_exit_code); // [手順] - 実行時間が上限を超える実プロセスへ cplat_process_timed_run_sync() を実行する。
+    int real_timeout_rc = cplat_process_run_sync(
+        &real_options, cplat_test_timespan_from_milliseconds(20), &real_exit_code); // [手順] - 実行時間が上限を超える実プロセスへ cplat_process_run_sync() を実行する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT,
@@ -3048,6 +3029,7 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     EXPECT_EQ(EXIT_FAILURE, real_exit_code); // [確認_正常系] - exit_code が EXIT_FAILURE であること。
 
     // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_poll> mock_poll;
     NiceMock<Mock_sys_wait> mock_sys_wait;
@@ -3073,14 +3055,18 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 148, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
     EXPECT_CALL(mock_unistd, kill(_, _, _, 148, SIGKILL)).WillOnce(Return(0));
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 148, 0, _, _, _)).WillOnce(Return(98L));
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+        .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
+        .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
+        .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{5, 0}), Return(CPLAT_OK)));
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, CPLAT_PROCESS_TERMINATE_WAIT_MS)).WillOnce(Return(0));
     EXPECT_CALL(mock_unistd, close(_, _, _, 98)).WillOnce(Return(0));
 
     // Act
-    int term_fail_rc = cplat_process_timed_run_sync(
-        &options, CPLAT_NO_WAIT, &exit_code); // [手順] - タイムアウト後の cplat_process_terminate() が失敗する経路を実行する。
-    int post_timeout_rc = cplat_process_timed_run_sync(
-        &options, CPLAT_NO_WAIT, &exit_code); // [手順] - 強制終了後の上限待機も時間切れになる経路を実行する。
+    int term_fail_rc = cplat_process_run_sync(
+        &options, cplat_test_timespan_zero(), &exit_code); // [手順] - タイムアウト後の cplat_process_terminate() が失敗する経路を実行する。
+    int post_timeout_rc = cplat_process_run_sync(
+        &options, cplat_test_timespan_zero(), &exit_code); // [手順] - 強制終了後の上限待機も時間切れになる経路を実行する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
@@ -3140,7 +3126,7 @@ TEST(processTest, GetChildPidReturnsStartedChildPid)
     // Act
     uint32_t running_pid = 0U;
     int running_rc = cplat_process_get_child_pid(process, &running_pid); // [手順] - 起動直後に PID を取得する。
-    ASSERT_EQ(CPLAT_OK, cplat_process_wait(process));                    // [状態確認] - 子プロセスの終了を待てること。
+    ASSERT_EQ(CPLAT_OK, cplat_process_wait(process, cplat_test_timespan_infinity()));                    // [状態確認] - 子プロセスの終了を待てること。
     uint32_t exited_pid = 0U;
     int exited_rc = cplat_process_get_child_pid(process, &exited_pid); // [手順] - 終了後に PID を取得する。
 
@@ -3252,7 +3238,7 @@ TEST(processTest, RunSyncWithNullDeviceStdioSucceeds)
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
 
     // Act
-    int result = cplat_process_run_sync(&options, &exit_code); // [手順] - OS の API を実際に呼んで子を起動する。
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_code); // [手順] - OS の API を実際に呼んで子を起動する。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - NUL デバイスの標準入出力で子を起動し、終了まで待てること。

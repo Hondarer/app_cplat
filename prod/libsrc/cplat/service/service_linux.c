@@ -12,7 +12,6 @@
  */
 
 #include <cplat/base/platform.h>
-
 #if defined(PLATFORM_LINUX)
 
     #include <assert.h>
@@ -626,7 +625,7 @@ static int run_command(char *const argv[])
 
     options.argv = argv;
 
-    result = cplat_process_run_sync(&options, &exit_code);
+    result = cplat_process_run_sync(&options, cplat_timespan_infinity(), &exit_code);
     if (result != CPLAT_OK)
     {
         /* トレースは補助の記録であり、出力の失敗で処理を変えないため、戻り値は明示的に破棄する。 */
