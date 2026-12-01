@@ -49,6 +49,10 @@
         #define SYS_pidfd_open 434L
     #endif
 
+    #ifndef NAME_MAX
+        #define NAME_MAX 255
+    #endif /* NAME_MAX */
+
 extern char **environ;
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/base/windows_sdk.h>
@@ -1295,10 +1299,6 @@ static int setup_child_stdio(const cplat_process_options *options)
 
     return 0;
 }
-
-    #ifndef NAME_MAX
-        #define NAME_MAX 255
-    #endif /* NAME_MAX */
 
 /* Doxygen コメントは、宣言に記載 */
 

@@ -78,6 +78,10 @@ static void publish_resolved(cplat_sym_loader_entry *fobj, cplat_sym_loader_usab
 static int classify_pending(cplat_sym_loader_entry *fobj);
 static void fail_locked(cplat_sym_loader_entry *fobj);
 
+#if defined(PLATFORM_LINUX)
+static void (*s_entry_lock_wait_hook)(cplat_sym_loader_entry *fobj) = wait_for_entry_lock_initialization;
+#endif /* PLATFORM_LINUX */
+
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_ensure(cplat_sym_loader_entry *fobj)
@@ -286,8 +290,6 @@ static void wait_for_entry_lock_initialization(cplat_sym_loader_entry *fobj)
      */
     (void)sched_yield();
 }
-
-static void (*s_entry_lock_wait_hook)(cplat_sym_loader_entry *fobj) = wait_for_entry_lock_initialization;
 #endif /* PLATFORM_LINUX */
 
 /* Doxygen コメントは、宣言に記載 */
