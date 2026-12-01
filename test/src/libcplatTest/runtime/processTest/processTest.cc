@@ -2065,7 +2065,8 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
     char path_ab[] = "PATH=/a:/b";
     char *env_ab[] = {path_ab, nullptr};
 
-    // Pre-Assert & Act: EACCES の後に ENOENT でも EACCES
+    // EACCES の後に ENOENT でも EACCES
+    // Pre-Assert
     {
         called_paths.clear();
         EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _))
@@ -2082,13 +2083,20 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                     called_paths.push_back(p);
                     errno = ENOENT;
                     return -1;
-                }));
-        test_process_exec_with_path(tool_argv, env_ab);
-        EXPECT_EQ(2U, called_paths.size());
-        EXPECT_EQ(EACCES, errno);
+                })); // [Pre-Assert確認_正常系] - execve() が 2 回呼び出されること。
+        // [Pre-Assert手順] - execve() から、errno に 1 回目は EACCES、2 回目は ENOENT を設定して、毎回 -1 を返す。
+
+        // Act
+        test_process_exec_with_path(
+            tool_argv, env_ab); // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+
+        // Assert
+        EXPECT_EQ(2U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 2U であること。
+        EXPECT_EQ(EACCES, errno);           // [確認_異常系] - errno が EACCES であること。
     }
 
-    // Pre-Assert & Act: ENOENT の後に EACCES でも EACCES
+    // ENOENT の後に EACCES でも EACCES
+    // Pre-Assert_2
     {
         called_paths.clear();
         EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _))
@@ -2105,13 +2113,20 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                     called_paths.push_back(p);
                     errno = EACCES;
                     return -1;
-                }));
-        test_process_exec_with_path(tool_argv, env_ab);
-        EXPECT_EQ(2U, called_paths.size());
-        EXPECT_EQ(EACCES, errno);
+                })); // [Pre-Assert確認_正常系] - execve() が 2 回呼び出されること。
+        // [Pre-Assert手順] - execve() から、errno に 1 回目は ENOENT、2 回目は EACCES を設定して、毎回 -1 を返す。
+
+        // Act_2
+        test_process_exec_with_path(
+            tool_argv, env_ab); // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+
+        // Assert_2
+        EXPECT_EQ(2U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 2U であること。
+        EXPECT_EQ(EACCES, errno);           // [確認_異常系] - errno が EACCES であること。
     }
 
-    // Pre-Assert & Act: ENOEXEC と ETXTBSY は探索を打ち切り /bin/sh を起動しない
+    // ENOEXEC と ETXTBSY は探索を打ち切り /bin/sh を起動しない
+    // Pre-Assert_3
     for (int stop_errno : {ENOEXEC, ETXTBSY})
     {
         called_paths.clear();
@@ -2123,14 +2138,21 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                     called_paths.push_back(p);
                     errno = stop_errno;
                     return -1;
-                }));
-        test_process_exec_with_path(tool_argv, env_ab);
-        ASSERT_EQ(1U, called_paths.size());
-        EXPECT_EQ("/a/tool", called_paths[0]);
-        EXPECT_EQ(stop_errno, errno);
+                })); // [Pre-Assert確認_正常系 回数=2] - execve() が 1 回呼び出されること。
+        // [Pre-Assert手順] - execve() から、errno に stop_errno を設定して -1 を返す。
+
+        // Act_3
+        test_process_exec_with_path(
+            tool_argv, env_ab); // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+
+        // Assert_3
+        ASSERT_EQ(1U, called_paths.size());    // [確認_正常系 回数=2] - called_paths.size() の戻り値が 1U であること。
+        EXPECT_EQ("/a/tool", called_paths[0]); // [確認_正常系 回数=2] - called_paths[0] が "/a/tool" であること。
+        EXPECT_EQ(stop_errno, errno);          // [確認_異常系 回数=2] - errno が stop_errno と一致すること。
     }
 
-    // Pre-Assert & Act: ENOTDIR / ESTALE / ENODEV / ETIMEDOUT は次候補へ継続する
+    // ENOTDIR / ESTALE / ENODEV / ETIMEDOUT は次候補へ継続する
+    // Pre-Assert_4
     {
         char path_five[] = "PATH=/a:/b:/c:/d:/e";
         char *env_five[] = {path_five, nullptr};
@@ -2170,22 +2192,38 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                     called_paths.push_back(p);
                     errno = ENOENT;
                     return -1;
-                }));
-        test_process_exec_with_path(tool_argv, env_five);
-        EXPECT_EQ(5U, called_paths.size());
-        EXPECT_EQ(ENOENT, errno);
+                })); // [Pre-Assert確認_正常系] - execve() が 5 回呼び出されること。
+        // [Pre-Assert手順] - execve() から、errno に 1 回目は ENOTDIR、2 回目は ESTALE、3 回目は ENODEV、4 回目は ETIMEDOUT、5 回目は ENOENT を設定して、毎回 -1 を返す。
+
+        // Act_4
+        test_process_exec_with_path(
+            tool_argv,
+            env_five); // [手順] - PATH に /a から /e までの 5 区間を指定して test_process_exec_with_path() を呼び出す。
+
+        // Assert_4
+        EXPECT_EQ(5U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 5U であること。
+        EXPECT_EQ(ENOENT, errno);           // [確認_異常系] - errno が ENOENT であること。
     }
 
-    // Pre-Assert & Act: 全区間超過は ENAMETOOLONG、一部超過は残りの候補の結果
+    // 全区間超過は ENAMETOOLONG、一部超過は残りの候補の結果
+    // Pre-Assert_5
     {
         std::string huge_dir(PLATFORM_PATH_MAX + 16U, 'd');
         std::string all_huge = "PATH=" + huge_dir + ":" + huge_dir;
         char *env_all_huge[] = {const_cast<char *>(all_huge.c_str()), nullptr};
         called_paths.clear();
-        EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _)).Times(0);
-        test_process_exec_with_path(tool_argv, env_all_huge);
-        EXPECT_EQ(ENAMETOOLONG, errno);
+        EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系] - execve() が呼び出されないこと。
 
+        // Act_5
+        test_process_exec_with_path(
+            tool_argv,
+            env_all_huge); // [手順] - PATH に PLATFORM_PATH_MAX を超える 2 区間を指定して test_process_exec_with_path() を呼び出す。
+
+        // Assert_5
+        EXPECT_EQ(ENAMETOOLONG, errno); // [確認_異常系] - errno が ENAMETOOLONG であること。
+
+        // Pre-Assert_6
         std::string mixed = "PATH=" + huge_dir + ":/b";
         char *env_mixed[] = {const_cast<char *>(mixed.c_str()), nullptr};
         called_paths.clear();
@@ -2196,10 +2234,17 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                     called_paths.push_back(p);
                     errno = ENOENT;
                     return -1;
-                }));
-        test_process_exec_with_path(tool_argv, env_mixed);
-        EXPECT_EQ(1U, called_paths.size());
-        EXPECT_EQ(ENOENT, errno);
+                })); // [Pre-Assert確認_正常系] - "/b/tool" と等しい文字列を指定して execve() が 1 回呼び出されること。
+        // [Pre-Assert手順] - execve() から、errno に ENOENT を設定して -1 を返す。
+
+        // Act_6
+        test_process_exec_with_path(
+            tool_argv,
+            env_mixed); // [手順] - PATH に PLATFORM_PATH_MAX を超える区間と /b を指定して test_process_exec_with_path() を呼び出す。
+
+        // Assert_6
+        EXPECT_EQ(1U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 1U であること。
+        EXPECT_EQ(ENOENT, errno);           // [確認_異常系] - errno が ENOENT であること。
     }
 }
 
@@ -2213,17 +2258,19 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     }
 
     char tmp_dir[] = "/tmp/cplat_exec_perm_XXXXXX";
-    ASSERT_NE(nullptr, ::mkdtemp(tmp_dir));
+    ASSERT_NE(nullptr, ::mkdtemp(tmp_dir)); // [状態] - 一時ディレクトリを作成する。
+    // [状態確認] - mkdtemp() の戻り値が nullptr 以外であること。
     std::string dir_str(tmp_dir);
     std::string script_path = dir_str + "/noexec_tool";
     {
         int fd = ::open(script_path.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
-        ASSERT_GE(fd, 0);
+        ASSERT_GE(fd, 0); // [状態確認] - fd が 0 以上であること。
         (void)::close(fd);
     }
 
     int err_pipe[2] = {-1, -1};
-    ASSERT_EQ(0, ::pipe(err_pipe));
+    ASSERT_EQ(0, ::pipe(err_pipe)); // [状態] - パイプを生成する。
+    // [状態確認] - pipe() の戻り値が 0 であること。
 
     std::string path_env = "PATH=" + dir_str + ":/nonexistent_bin";
     char cmd_name[] = "noexec_tool";
@@ -2256,9 +2303,14 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     (void)::rmdir(tmp_dir);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, run_rc);
-    EXPECT_EQ(127, exit_code);
-    EXPECT_NE(std::string::npos, stderr_output.find("errno=13"));
+    EXPECT_EQ(CPLAT_OK, run_rc); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(
+        127,
+        exit_code); // [確認_異常系] - exit_code が 127 であること。(実行権限のない候補を見つけた場合に終了コード 127 になることの確認)
+    EXPECT_NE(
+        std::string::npos,
+        stderr_output.find(
+            "errno=13")); // [確認_異常系] - "errno=13" を探した stderr_output.find() の戻り値が std::string::npos 以外であること。(標準エラー出力に EACCES の errno=13 が含まれることの確認)
 }
 
 // Linux の有限待機が deadline 到達時に timeout を返すことの確認
@@ -2814,6 +2866,7 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 140, 0, _, _, _))
             .WillOnce(Return(
                 90L)); // [Pre-Assert確認_正常系] - pidfd_open が pid 140 に対して 1 回呼び出され、fd 90 を返すこと。
+        // [Pre-Assert手順] - syscall() から 90 を返す。
         EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, -1))
             .WillOnce(Invoke(
                 [](const char *, const int, const char *, struct pollfd *fds, nfds_t, int)
@@ -2823,44 +2876,99 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
                     fds[0].revents = POLLIN;
                     return 1;
                 })); // [Pre-Assert確認_正常系] - 無期限待機時に poll() が timeout = -1 で呼び出され、1 を返すこと。
+        // [Pre-Assert手順] - poll() から、渡された pollfd の fd が 90、events が POLLIN であることを確かめ、revents に POLLIN を設定して 1 を返す。
         EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 140, _, WNOHANG))
-            .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(140))));
-        EXPECT_CALL(mock_unistd, close(_, _, _, 90)).WillOnce(Return(0));
+            .WillOnce(DoAll(
+                SetArgPointee<4>(status),
+                Return(static_cast<pid_t>(
+                    140)))); // [Pre-Assert確認_正常系] - 140、WNOHANG を指定して waitpid() が 1 回呼び出されること。
+        // [Pre-Assert手順] - waitpid() から、出力引数に status を設定して 140 を返す。
+        EXPECT_CALL(mock_unistd, close(_, _, _, 90))
+            .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 90 を指定して close() が 1 回呼び出されること。
+        // [Pre-Assert手順] - close() から 0 を返す。
 
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-            .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
-        EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 141, 0, _, _, _)).WillOnce(Return(91L));
+            .WillOnce(DoAll(
+                SetArgPointee<0>(clock_start),
+                Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_start を設定して CPLAT_OK を返す。
+        EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 141, 0, _, _, _))
+            .WillOnce(Return(
+                91L)); // [Pre-Assert確認_正常系] - SYS_pidfd_open、141、0 を指定して syscall() が 1 回呼び出されること。
+        // [Pre-Assert手順] - syscall() から 91 を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-            .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
-        EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 500)).WillOnce(Return(0));
+            .WillOnce(DoAll(
+                SetArgPointee<0>(clock_start),
+                Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_start を設定して CPLAT_OK を返す。
+        EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 500))
+            .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 1、500 を指定して poll() が 1 回呼び出されること。
+        // [Pre-Assert手順] - poll() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-            .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
-        EXPECT_CALL(mock_unistd, close(_, _, _, 91)).WillOnce(Return(0));
+            .WillOnce(DoAll(
+                SetArgPointee<0>(clock_expired),
+                Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_expired を設定して CPLAT_OK を返す。
+        EXPECT_CALL(mock_unistd, close(_, _, _, 91))
+            .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 91 を指定して close() が 1 回呼び出されること。
+        // [Pre-Assert手順] - close() から 0 を返す。
 
-        EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 142, 0, _, _, _)).WillOnce(Return(92L));
+        EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 142, 0, _, _, _))
+            .WillOnce(Return(
+                92L)); // [Pre-Assert確認_正常系] - SYS_pidfd_open、142、0 を指定して syscall() が 1 回呼び出されること。
+        // [Pre-Assert手順] - syscall() から 92 を返す。
         EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, -1))
             .WillOnce(Invoke(
                 [](const char *, const int, const char *, struct pollfd *, nfds_t, int)
                 {
                     errno = EIO;
                     return -1;
-                }));
-        EXPECT_CALL(mock_unistd, close(_, _, _, 92)).WillOnce(Return(0));
+                })); // [Pre-Assert確認_異常系] - 1、-1 を指定して poll() が 1 回呼び出されること。
+        // [Pre-Assert手順] - poll() から、errno に EIO を設定して -1 を返す。
+        EXPECT_CALL(mock_unistd, close(_, _, _, 92))
+            .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 92 を指定して close() が 1 回呼び出されること。
+        // [Pre-Assert手順] - close() から 0 を返す。
 
-        EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 143, 0, _, _, _)).WillOnce(Return(93L));
-        EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, -1)).WillOnce(Return(1));
-        EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 143, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
-        EXPECT_CALL(mock_unistd, close(_, _, _, 93)).WillOnce(Return(0));
+        EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 143, 0, _, _, _))
+            .WillOnce(Return(
+                93L)); // [Pre-Assert確認_正常系] - SYS_pidfd_open、143、0 を指定して syscall() が 1 回呼び出されること。
+        // [Pre-Assert手順] - syscall() から 93 を返す。
+        EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, -1))
+            .WillOnce(Return(1)); // [Pre-Assert確認_正常系] - 1、-1 を指定して poll() が 1 回呼び出されること。
+        // [Pre-Assert手順] - poll() から 1 を返す。
+        EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 143, _, WNOHANG))
+            .WillOnce(Return(static_cast<pid_t>(
+                0))); // [Pre-Assert確認_正常系] - 143、WNOHANG を指定して waitpid() が 1 回呼び出されること。
+        // [Pre-Assert手順] - waitpid() から 0 を返す。
+        EXPECT_CALL(mock_unistd, close(_, _, _, 93))
+            .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 93 を指定して close() が 1 回呼び出されること。
+        // [Pre-Assert手順] - close() から 0 を返す。
 
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-            .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
-        EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 144, 0, _, _, _)).WillOnce(Return(94L));
+            .WillOnce(DoAll(
+                SetArgPointee<0>(clock_start),
+                Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_start を設定して CPLAT_OK を返す。
+        EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 144, 0, _, _, _))
+            .WillOnce(Return(
+                94L)); // [Pre-Assert確認_正常系] - SYS_pidfd_open、144、0 を指定して syscall() が 1 回呼び出されること。
+        // [Pre-Assert手順] - syscall() から 94 を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-            .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
-        EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 0)).WillOnce(Return(0));
+            .WillOnce(DoAll(
+                SetArgPointee<0>(clock_expired),
+                Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_expired を設定して CPLAT_OK を返す。
+        EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 0))
+            .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 1、0 を指定して poll() が 1 回呼び出されること。
+        // [Pre-Assert手順] - poll() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-            .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
-        EXPECT_CALL(mock_unistd, close(_, _, _, 94)).WillOnce(Return(0));
+            .WillOnce(DoAll(
+                SetArgPointee<0>(clock_expired),
+                Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_expired を設定して CPLAT_OK を返す。
+        EXPECT_CALL(mock_unistd, close(_, _, _, 94))
+            .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 94 を指定して close() が 1 回呼び出されること。
+        // [Pre-Assert手順] - close() から 0 を返す。
     }
 
     // Act
@@ -2917,7 +3025,10 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
     t1.tv_nsec = 200L * 1000L * 1000L;
 
     // Pre-Assert
-    EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 145, 0, _, _, _)).WillOnce(Return(95L));
+    EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 145, 0, _, _, _))
+        .WillOnce(Return(
+            95L)); // [Pre-Assert確認_正常系] - SYS_pidfd_open、145、0 を指定して syscall() が 1 回呼び出されること。
+    // [Pre-Assert手順] - syscall() から 95 を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(3)
         .WillRepeatedly(Invoke(
@@ -2925,7 +3036,8 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
             {
                 *ts = (clock_calls++ < 2) ? t0 : t1;
                 return CPLAT_OK;
-            })); // [Pre-Assert確認_正常系] - 開始時、1 回目 poll 前、EINTR 後 poll 前の 3 回時刻を取得すること。
+            })); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。(開始時、1 回目の poll() 前、EINTR 後の poll() 前に時刻を取得することの確認)
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、1 回目と 2 回目は出力引数に t0、3 回目は出力引数に t1 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 500))
         .WillOnce(Invoke(
             [](const char *, const int, const char *, struct pollfd *, nfds_t, int)
@@ -2933,11 +3045,19 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
                 errno = EINTR;
                 return -1;
             })); // [Pre-Assert確認_正常系] - 1 回目の poll() が timeout = 500 で EINTR を返すこと。
+    // [Pre-Assert手順] - poll() から、errno に EINTR を設定して -1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 300))
         .WillOnce(Return(1)); // [Pre-Assert確認_正常系] - 2 回目の poll() が残余時間 300 ms で呼び出されること。
+    // [Pre-Assert手順] - poll() から 1 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 145, _, WNOHANG))
-        .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(145))));
-    EXPECT_CALL(mock_unistd, close(_, _, _, 95)).WillOnce(Return(0));
+        .WillOnce(
+            DoAll(SetArgPointee<4>(status),
+                  Return(static_cast<pid_t>(
+                      145)))); // [Pre-Assert確認_正常系] - 145、WNOHANG を指定して waitpid() が 1 回呼び出されること。
+    // [Pre-Assert手順] - waitpid() から、出力引数に status を設定して 145 を返す。
+    EXPECT_CALL(mock_unistd, close(_, _, _, 95))
+        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 95 を指定して close() が 1 回呼び出されること。
+    // [Pre-Assert手順] - close() から 0 を返す。
 
     // Act
     int wait_result = cplat_process_wait(
@@ -2971,14 +3091,16 @@ TEST(processTest, wait_maps_echild_to_ok_and_exit_code_not_found)
             {
                 errno = ENOSYS;
                 return -1L;
-            }));
+            })); // [Pre-Assert確認_正常系] - SYS_pidfd_open、146、0 を指定して syscall() が 1 回呼び出されること。
+    // [Pre-Assert手順] - syscall() から、errno に ENOSYS を設定して -1 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 146, _, WNOHANG))
         .WillOnce(Invoke(
             [](const char *, const int, const char *, pid_t, int *, int)
             {
                 errno = ECHILD;
                 return static_cast<pid_t>(-1);
-            }));
+            })); // [Pre-Assert確認_正常系] - 146、WNOHANG を指定して waitpid() が 1 回呼び出されること。
+    // [Pre-Assert手順] - waitpid() から、errno に ECHILD を設定して -1 を返す。
 
     // Act
     int wait_result = cplat_process_wait(
@@ -3018,6 +3140,7 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
     ign_action.sa_handler = SIG_IGN;
     sigemptyset(&ign_action.sa_mask);
     ASSERT_EQ(0, sigaction(SIGCHLD, &ign_action, &old_action)); // [状態] - SIGCHLD を SIG_IGN に設定する。
+    // [状態確認] - sigaction() の戻り値が 0 であること。
     guard.old_ptr = &old_action;
 
     cplat_process *other_child = nullptr;
@@ -3040,8 +3163,10 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
     // Act
     ASSERT_EQ(CPLAT_OK,
               cplat_process_start(&other_options, &other_child)); // [手順] - 長時間動作する別の子プロセスを起動する。
+    // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_process_start(&target_options, &target_child)); // [手順] - すぐ終了する対象の子プロセスを起動する。
+    // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
     int wait_result = cplat_process_wait(
         target_child, cplat_test_timespan_from_milliseconds(
                           2000)); // [手順] - 別の子プロセスが動作中に cplat_process_wait() で対象を待機する。
@@ -3078,6 +3203,7 @@ TEST(processTest, terminate_kills_child_ignoring_sigterm)
 
     // Act
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process)); // [手順] - SIGTERM を無視する子プロセスを起動する。
+    // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
     int before_kill = cplat_process_wait(
         process,
         cplat_test_timespan_from_milliseconds(50));     // [手順] - 自発終了しないことを確認するため 50 ms 待機する。
@@ -3134,25 +3260,46 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     // Pre-Assert
     EXPECT_CALL(mock_unistd, fork(_, _, _))
         .WillOnce(Return(static_cast<pid_t>(147)))
-        .WillOnce(Return(static_cast<pid_t>(148)));
-    EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 147, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
+        .WillOnce(Return(static_cast<pid_t>(148))); // [Pre-Assert確認_正常系] - fork() が 2 回呼び出されること。
+    // [Pre-Assert手順] - fork() から 1 回目は 147、2 回目は 148 を返す。
+    EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 147, _, WNOHANG))
+        .WillOnce(Return(static_cast<pid_t>(
+            0))); // [Pre-Assert確認_正常系] - 147、WNOHANG を指定して waitpid() が 1 回呼び出されること。
+    // [Pre-Assert手順] - waitpid() から 0 を返す。
     EXPECT_CALL(mock_unistd, kill(_, _, _, 147, SIGKILL))
         .WillOnce(Invoke(
             [](const char *, const int, const char *, pid_t, int)
             {
                 errno = EPERM;
                 return -1;
-            }));
+            })); // [Pre-Assert確認_正常系] - 147、SIGKILL を指定して kill() が 1 回呼び出されること。
+    // [Pre-Assert手順] - kill() から、errno に EPERM を設定して -1 を返す。
 
-    EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 148, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
-    EXPECT_CALL(mock_unistd, kill(_, _, _, 148, SIGKILL)).WillOnce(Return(0));
-    EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 148, 0, _, _, _)).WillOnce(Return(98L));
+    EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 148, _, WNOHANG))
+        .WillOnce(Return(static_cast<pid_t>(
+            0))); // [Pre-Assert確認_正常系] - 148、WNOHANG を指定して waitpid() が 1 回呼び出されること。
+    // [Pre-Assert手順] - waitpid() から 0 を返す。
+    EXPECT_CALL(mock_unistd, kill(_, _, _, 148, SIGKILL))
+        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 148、SIGKILL を指定して kill() が 1 回呼び出されること。
+    // [Pre-Assert手順] - kill() から 0 を返す。
+    EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 148, 0, _, _, _))
+        .WillOnce(Return(
+            98L)); // [Pre-Assert確認_正常系] - SYS_pidfd_open、148、0 を指定して syscall() が 1 回呼び出されること。
+    // [Pre-Assert手順] - syscall() から 98 を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
-        .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{5, 0}), Return(CPLAT_OK)));
-    EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, CPLAT_PROCESS_TERMINATE_WAIT_MS)).WillOnce(Return(0));
-    EXPECT_CALL(mock_unistd, close(_, _, _, 98)).WillOnce(Return(0));
+        .WillOnce(
+            DoAll(SetArgPointee<0>(cplat_monotonic_time{5, 0}),
+                  Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に 1 回目と 2 回目は 1 秒 0 ナノ秒、3 回目は 5 秒 0 ナノ秒を設定して、毎回 CPLAT_OK を返す。
+    EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, CPLAT_PROCESS_TERMINATE_WAIT_MS))
+        .WillOnce(Return(
+            0)); // [Pre-Assert確認_正常系] - 1、CPLAT_PROCESS_TERMINATE_WAIT_MS を指定して poll() が 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から 0 を返す。
+    EXPECT_CALL(mock_unistd, close(_, _, _, 98))
+        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 98 を指定して close() が 1 回呼び出されること。
+    // [Pre-Assert手順] - close() から 0 を返す。
 
     // Act
     int term_fail_rc = cplat_process_run_sync(

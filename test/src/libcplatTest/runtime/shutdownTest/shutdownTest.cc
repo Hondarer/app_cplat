@@ -543,12 +543,12 @@ TEST_F(shutdownTest, test_register_fails_when_atexit_fails)
     EXPECT_CALL(mock_signal, signal(_, _, _, _, _))
         .Times(2)
         .WillRepeatedly(Return(
-            SIG_DFL)); // [Pre-Assert確認_異常系] - signal() が 2 回呼び出されること。(atexit の失敗後も設置を続けることの確認)
+            SIG_DFL)); // [Pre-Assert確認_異常系] - signal() が 2 回呼び出されること。(atexit() の失敗後も設置を続けることの確認)
                        // [Pre-Assert手順] - signal() から SIG_DFL を返す。
 #elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, TRUE))
         .WillOnce(Return(
-            TRUE)); // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。(atexit の失敗後も設置を続けることの確認)
+            TRUE)); // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。(atexit() の失敗後も設置を続けることの確認)
     // [Pre-Assert手順] - SetConsoleCtrlHandler() から TRUE を返す。
 #endif
 

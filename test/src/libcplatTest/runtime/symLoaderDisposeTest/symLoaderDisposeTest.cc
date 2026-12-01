@@ -174,7 +174,9 @@ TEST_F(symLoaderDisposeTest, accepts_zero_length)
     // Cleanup
 #if defined(PLATFORM_LINUX)
     testing::Mock::VerifyAndClearExpectations(&mock_dlfcn);
-    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, kFakeHandle)).WillOnce(Return(0));
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, kFakeHandle))
+        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - kFakeHandle を指定して dlclose() が 1 回呼び出されること。
+    // [Pre-Assert手順] - dlclose() から 0 を返す。
 #endif /* PLATFORM_LINUX */
     cplat_sym_loader_dispose(entries, 1u);
 }

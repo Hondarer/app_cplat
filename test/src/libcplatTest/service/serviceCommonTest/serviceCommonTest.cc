@@ -411,7 +411,8 @@ TEST_F(serviceCommonTest, run_console_fails_when_shutdown_request_register_fails
         .WillOnce(Return(
             CPLAT_ERR_OUT_OF_MEMORY)); // [Pre-Assert確認_異常系] - cplat_shutdown_request_register() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_shutdown_request_register() から CPLAT_ERR_OUT_OF_MEMORY を返す。
-    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
     EXPECT_CALL(mock_cplat,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _, HasSubstr("停止要求の登録に失敗しました")))
         .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - 登録の失敗を示す ERROR トレースが 1 回出力されること。
@@ -622,7 +623,8 @@ TEST_F(serviceCommonTest, wait_for_stop_returns_error_when_wait_fails)
         .WillOnce(Return(
             CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - 1 秒以内の正の残り時間を指定して cplat_condvar_wait() が呼び出されること。
                                  // [Pre-Assert手順] - cplat_condvar_wait() から CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
     EXPECT_CALL(mock_cplat,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _, HasSubstr("停止要求の待機に失敗しました")))
         .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - 待機の失敗を示す ERROR トレースが 1 回出力されること。

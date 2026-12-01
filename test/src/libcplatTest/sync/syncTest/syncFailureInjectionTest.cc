@@ -277,7 +277,8 @@ TEST_F(syncFailureInjectionTest, local_lock_lock_returns_error_and_unlock_aborts
     // Assert
     {
         NiceMock<Mock_pthread> mock_pthread;
-        ON_CALL(mock_pthread, pthread_mutex_lock(_, _, _, _)).WillByDefault(Return(EBUSY));
+        ON_CALL(mock_pthread, pthread_mutex_lock(_, _, _, _))
+            .WillByDefault(Return(EBUSY)); // [状態] - pthread_mutex_lock() から EBUSY を返すように既定動作を設定する。
         EXPECT_EQ(
             CPLAT_ERR_BUSY,
             cplat_local_lock_lock(

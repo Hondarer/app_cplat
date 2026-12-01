@@ -300,11 +300,9 @@ TEST(syncAdditionalFailureTest, local_rwlock_create_destroys_initialized_objects
         .WillOnce(Return(ENOMEM)); // [Pre-Assert確認_異常系] - pthread_cond_init() が 2 回呼び出されること。
     // [Pre-Assert手順] - pthread_cond_init() から 1 回目は libc の処理へ委譲し、2 回目は ENOMEM を返す。
     EXPECT_CALL(mock_pthread, pthread_mutex_destroy(_, _, _, _))
-        .WillOnce(
-            DoDefault()); // [Pre-Assert確認_異常系] - 初期化済みの mutex に pthread_mutex_destroy() が 1 回呼び出されること。
+        .Times(1); // [Pre-Assert確認_異常系] - 初期化済みの mutex に pthread_mutex_destroy() が 1 回呼び出されること。
     EXPECT_CALL(mock_pthread, pthread_cond_destroy(_, _, _, _))
-        .WillOnce(
-            DoDefault()); // [Pre-Assert確認_異常系] - 初期化済みの条件変数に pthread_cond_destroy() が 1 回呼び出されること。
+        .Times(1); // [Pre-Assert確認_異常系] - 初期化済みの条件変数に pthread_cond_destroy() が 1 回呼び出されること。
 
     // Act
     int result = cplat_local_rwlock_create(
@@ -2092,8 +2090,9 @@ TEST(syncAdditionalFailureTest, wait_apis_report_pthread_failure)
                             cplat_test_timespan_infinity())); // [状態] - 排他待機を発生させるため共有ロックを取得する。
     // [状態確認] - 初期の共有ロック取得が CPLAT_OK を返すこと。
     cplat_thread *thread = nullptr;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_thread_create(&thread, [](void *) {}, nullptr)); // [状態] - join 失敗を確認する thread を生成する。
+    ASSERT_EQ(CPLAT_OK, cplat_thread_create(
+                            &thread, [](void *) {},
+                            nullptr)); // [状態] - cplat_thread_join() の失敗を確認する thread を生成する。
     // [状態確認] - cplat_thread_create() が CPLAT_OK を返すこと。
     int join_result = CPLAT_ERR_UNKNOWN;
     int join_cleanup_result = CPLAT_ERR_UNKNOWN;
@@ -2134,8 +2133,10 @@ TEST(syncAdditionalFailureTest, wait_apis_report_pthread_failure)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
               exclusive_result); // [確認_異常系] - 排他 rwlock の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              join_result); // [確認_異常系] - thread join の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
-    EXPECT_EQ(CPLAT_OK, join_cleanup_result); // [確認_正常系] - thread の後始末 join が CPLAT_OK を返すこと。
+              join_result); // [確認_異常系] - cplat_thread_join() の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
+    EXPECT_EQ(
+        CPLAT_OK,
+        join_cleanup_result); // [確認_正常系] - thread の後始末の cplat_thread_join() の戻り値が CPLAT_OK であること。
 
     // Cleanup
     cplat_local_rwlock_unlock_shared(rwlock_exclusive_wait);
@@ -2152,7 +2153,8 @@ TEST(syncAdditionalFailureTest, indefinite_and_timed_wait_cover_remaining_paths)
     // Arrange
     InterprocessOpenMocks os;
     NiceMock<Mock_sys_file> mock_sys_file;
-    ON_CALL(mock_sys_file, flock(_, _, _, _, _)).WillByDefault(Return(0));
+    ON_CALL(mock_sys_file, flock(_, _, _, _, _))
+        .WillByDefault(Return(0)); // [状態] - flock() から 0 を返すように既定動作を設定する。
     cplat_local_lock *local_lock = nullptr;
     cplat_condvar *cv = nullptr;
     cplat_interprocess_lock *ip_lock = nullptr;

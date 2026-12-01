@@ -79,6 +79,7 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
                 value_out->tv_nsec = 50000000;
                 return CPLAT_OK;
             }); // [Pre-Assert確認_正常系] - 開始時刻、待機前、待機後の時計を指定どおり取得すること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に 1 回目と 2 回目は 0 秒 0 ナノ秒、3 回目は 0 秒 50000000 ナノ秒を設定して、毎回 CPLAT_OK を返す。
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, const struct timespec *req, struct timespec *) -> int

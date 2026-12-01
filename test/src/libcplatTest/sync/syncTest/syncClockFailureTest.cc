@@ -26,7 +26,6 @@ TEST(syncClockFailureTest, failed_clock_preserves_wait_deadline_outputs)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(2).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
-
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_now() から出力を書き込まず CPLAT_ERR_UNKNOWN を返す。
 
@@ -54,7 +53,6 @@ TEST(syncClockFailureTest, local_lock_reports_initial_and_retry_clock_failures)
     // Arrange
     cplat_local_lock *lock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock)); // [状態] - local lock を生成する。
-
     // [状態確認] - cplat_local_lock_create() が CPLAT_OK を返すこと。
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_pthread> mock_pthread;
@@ -70,11 +68,9 @@ TEST(syncClockFailureTest, local_lock_reports_initial_and_retry_clock_failures)
                 return CPLAT_OK;
             }))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
-
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_mutex_trylock(_, _, _, _)).WillOnce(Return(EBUSY)).WillOnce(DoDefault());
-
     // [Pre-Assert確認_異常系] - pthread_mutex_trylock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 最初は EBUSY を返し、再取得では実関数へ委譲する。
 
@@ -103,7 +99,6 @@ TEST(syncClockFailureTest, interprocess_lock_preserves_state_on_clock_failures)
     InterprocessOsMocks os;
     cplat_interprocess_lock *lock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, &lock)); // [状態] - ロックを生成する。
-
     // [状態確認] - cplat_interprocess_lock_open() が CPLAT_OK を返すこと。
     NiceMock<Mock_cplat> mock_cplat;
 
@@ -118,17 +113,14 @@ TEST(syncClockFailureTest, interprocess_lock_preserves_state_on_clock_failures)
                 return CPLAT_OK;
             }))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
-
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_EX | LOCK_NB))
         .WillOnce(DoAll(Assign(&errno, EWOULDBLOCK), Return(-1)))
         .WillOnce(Return(0));
-
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_EX | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).WillOnce(Return(0));
-
     // [Pre-Assert確認_正常系] - kFakeFd と LOCK_UN を指定した flock() が 1 回呼び出されること。
     // [Pre-Assert手順] - 取得後の解放で 0 を返す。
 
@@ -158,7 +150,6 @@ TEST(syncClockFailureTest, interprocess_rwlock_shared_preserves_state_on_clock_f
     InterprocessOsMocks os;
     cplat_interprocess_rwlock *lock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kLockIdentity, &lock)); // [状態] - ロックを生成する。
-
     // [状態確認] - cplat_interprocess_rwlock_open() が CPLAT_OK を返すこと。
     NiceMock<Mock_cplat> mock_cplat;
 
@@ -173,17 +164,14 @@ TEST(syncClockFailureTest, interprocess_rwlock_shared_preserves_state_on_clock_f
                 return CPLAT_OK;
             }))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
-
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_SH | LOCK_NB))
         .WillOnce(DoAll(Assign(&errno, EWOULDBLOCK), Return(-1)))
         .WillOnce(Return(0));
-
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_SH | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).WillOnce(Return(0));
-
     // [Pre-Assert確認_正常系] - kFakeFd と LOCK_UN を指定した flock() が 1 回呼び出されること。
     // [Pre-Assert手順] - 取得後の解放で 0 を返す。
 
@@ -213,7 +201,6 @@ TEST(syncClockFailureTest, interprocess_rwlock_exclusive_preserves_state_on_cloc
     InterprocessOsMocks os;
     cplat_interprocess_rwlock *lock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kLockIdentity, &lock)); // [状態] - ロックを生成する。
-
     // [状態確認] - cplat_interprocess_rwlock_open() が CPLAT_OK を返すこと。
     NiceMock<Mock_cplat> mock_cplat;
 
@@ -228,17 +215,14 @@ TEST(syncClockFailureTest, interprocess_rwlock_exclusive_preserves_state_on_cloc
                 return CPLAT_OK;
             }))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
-
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_EX | LOCK_NB))
         .WillOnce(DoAll(Assign(&errno, EWOULDBLOCK), Return(-1)))
         .WillOnce(Return(0));
-
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_EX | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).WillOnce(Return(0));
-
     // [Pre-Assert確認_正常系] - kFakeFd と LOCK_UN を指定した flock() が 1 回呼び出されること。
     // [Pre-Assert手順] - 取得後の解放で 0 を返す。
 
@@ -268,24 +252,19 @@ TEST(syncClockFailureTest, condvar_clock_failure_keeps_caller_mutex_locked)
     cplat_condvar *cv = nullptr;
     cplat_local_lock *lock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_condvar_create(&cv)); // [状態] - 条件変数を生成する。
-
     // [状態確認] - cplat_condvar_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock)); // [状態] - mutex を生成する。
-
     // [状態確認] - cplat_local_lock_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_lock(lock, cplat_test_timespan_zero())); // [状態] - mutex を取得する。
-
     // [状態確認] - cplat_local_lock_lock() が CPLAT_OK を返すこと。
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_pthread> mock_pthread;
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
-
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
     // [Pre-Assert手順] - 出力を設定せず CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_pthread, pthread_cond_timedwait(_, _, _, _, _, _)).Times(0);
-
     // [Pre-Assert確認_異常系] - pthread_cond_timedwait() が呼び出されないこと。
 
     // Act
@@ -313,13 +292,11 @@ TEST(syncClockFailureTest, local_rwlock_clock_failures_allow_subsequent_read_and
     // Arrange
     cplat_local_rwlock *lock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_create(&lock)); // [状態] - rwlock を生成する。
-
     // [状態確認] - cplat_local_rwlock_create() が CPLAT_OK を返すこと。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(2).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
-
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 2 回呼び出されること。
     // [Pre-Assert手順] - 2 回とも出力を設定せず CPLAT_ERR_UNKNOWN を返す。
 
@@ -351,7 +328,6 @@ TEST(syncClockFailureTest, join_clock_failures_preserve_thread_for_later_join)
     // Arrange
     cplat_thread *thread = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, [](void *) {}, nullptr)); // [状態] - 終了する thread を生成する。
-
     // [状態確認] - cplat_thread_create() が CPLAT_OK を返すこと。
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_pthread> mock_pthread;
@@ -367,11 +343,9 @@ TEST(syncClockFailureTest, join_clock_failures_preserve_thread_for_later_join)
                 return CPLAT_OK;
             }))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
-
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_tryjoin_np(_, _, _, _, _)).WillOnce(Return(EBUSY));
-
     // [Pre-Assert確認_異常系] - pthread_tryjoin_np() が 1 回呼び出されること。
     // [Pre-Assert手順] - 終了待ちが継続するよう EBUSY を返す。
 

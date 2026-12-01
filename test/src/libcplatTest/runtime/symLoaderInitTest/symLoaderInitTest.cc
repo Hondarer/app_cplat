@@ -125,14 +125,17 @@ TEST_F(symLoaderInitTest, validates_array_before_reading)
 // 存在しない設定と詳細不明の読込失敗を区別することの確認
 TEST_F(symLoaderInitTest, distinguishes_missing_file_from_unknown_open_failure)
 {
+    // Arrange
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("sample_func");
     cplat_sym_loader_entry *entries[] = {&entry};
 
+    // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_missing_file]
     expect_missing_file("missing.json");
     EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("unknown.json"), StrEq("rb"), _)).WillOnce(Return(nullptr));
     // [Pre-Assert確認_正常系] - 詳細不明のファイルを開こうとすること。
     // [Pre-Assert手順] - cplat_fopen() は詳細を設定せず nullptr を返す。
+    // Act / Assert
     EXPECT_EQ(CPLAT_SKIPPED,
               cplat_sym_loader_init(entries, 1u, "missing.json")); // [確認_正常系] - 存在しない設定を省略すること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
@@ -143,18 +146,22 @@ TEST_F(symLoaderInitTest, distinguishes_missing_file_from_unknown_open_failure)
 // 一部の設定適用に失敗しても他のエントリを適用することの確認
 TEST_F(symLoaderInitTest, continues_after_entry_allocation_failure)
 {
+    // Arrange
     const char *json = "{\"bad\":{\"lib\":\"bad_lib\",\"func\":\"f\"},"
                        "\"good\":{\"lib\":\"good_lib\",\"func\":\"g\"}}";
     cplat_sym_loader_entry bad = CPLAT_SYM_LOADER_ENTRY_INIT("bad");
     cplat_sym_loader_entry good = CPLAT_SYM_LOADER_ENTRY_INIT("good");
     cplat_sym_loader_entry *entries[] = {&bad, &good};
 
+    // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("partial.json", json);
-    EXPECT_CALL(mock_cplat_, cplat_strdup(_)).WillRepeatedly(DoDefault());
+    EXPECT_CALL(mock_cplat_, cplat_strdup(_))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_strdup() が任意の回数呼び出されること。
     EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq("bad_lib"))).WillOnce(Return(nullptr));
     // [Pre-Assert確認_正常系] - 失敗対象の名前を複製しようとすること。
     // [Pre-Assert手順] - 名前の確保を失敗させる。
+    // Act / Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
               cplat_sym_loader_init(entries, 2u, "partial.json")); // [確認_異常系] - 一部の失敗を通知すること。
     EXPECT_EQ(
@@ -168,22 +175,29 @@ TEST_F(symLoaderInitTest, continues_after_entry_allocation_failure)
 // 設定パスの更新に失敗した場合、古いパスを再読込しないことの確認
 TEST_F(symLoaderInitTest, does_not_reload_old_path_after_path_allocation_failure)
 {
+    // Arrange
     const char *json = "{\"sample_func\":{\"lib\":\"default\",\"func\":\"default\"}}";
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("sample_func");
     cplat_sym_loader_entry *entries[] = {&entry};
     size_t count = 42u;
 
+    // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("old.json", json);
+    // Act / Assert
     EXPECT_EQ(CPLAT_OK, cplat_sym_loader_init(entries, 1u, "old.json")); // [確認_正常系] - 最初の設定を適用すること。
+
+    // Pre-Assert_2
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("changed.json", json);
-    EXPECT_CALL(mock_cplat_, cplat_strdup(_)).WillRepeatedly(DoDefault());
+    EXPECT_CALL(mock_cplat_, cplat_strdup(_))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_strdup() が任意の回数呼び出されること。
     EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq("changed.json")))
         .Times(testing::AtLeast(1))
         .WillRepeatedly(Return(nullptr));
     // [Pre-Assert確認_正常系] - 新しい設定パスの複製を試みること。
     // [Pre-Assert手順] - 新しいパスの確保を失敗させる。
+    // Act_2 / Assert_2
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
               cplat_sym_loader_init(entries, 1u, "changed.json")); // [確認_異常系] - パスの確保失敗を通知すること。
     ASSERT_NE(nullptr, entry.impl);                                // [確認_異常系] - 管理構造体が残ること。
@@ -197,6 +211,7 @@ TEST_F(symLoaderInitTest, does_not_reload_old_path_after_path_allocation_failure
 // 設定入れ替え時に解放できないハンドルを保持してほかの設定を適用することの確認
 TEST_F(symLoaderInitTest, retains_handle_when_replacing_configuration_fails)
 {
+    // Arrange
     const char *json = "{\"bad\":{\"lib\":\"new_lib\",\"func\":\"f\"},"
                        "\"good\":{\"lib\":\"good_lib\",\"func\":\"g\"}}";
     cplat_sym_loader_entry bad = CPLAT_SYM_LOADER_ENTRY_INIT("bad");
@@ -213,11 +228,13 @@ TEST_F(symLoaderInitTest, retains_handle_when_replacing_configuration_fails)
     bad.impl->usable_count = 1u;
     bad.impl->usable[0].handle = handle;
 
+    // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("replace.json", json);
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, handle)).WillOnce(Return(-1)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - 同じハンドルの解放を 2 回試みること。
     // [Pre-Assert手順] - 最初の解放は失敗し、再試行は成功する。
+    // Act / Assert
     EXPECT_EQ(
         CPLAT_ERR_UNKNOWN,
         cplat_sym_loader_init(entries, 2u, "replace.json")); // [確認_異常系] - 入れ替え時の解放失敗を通知すること。

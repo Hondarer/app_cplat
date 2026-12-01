@@ -187,7 +187,7 @@ TEST_F(symLoaderResolveTest, refuses_access_while_release_is_pending)
     // Arrange
     // [サブ手順参照 名前=symLoaderResolveTest.set_names]
     set_names("default", "default");
-    ASSERT_NE(nullptr, entry_.impl);
+    ASSERT_NE(nullptr, entry_.impl); // [状態確認] - entry_.impl が nullptr 以外であること。
     entry_.impl->release_pending = 1;
     cplat_atomic_store_i32(&entry_.failed, 1, CPLAT_MEMORY_ORDER_RELAXED);
     size_t count = 42u;
@@ -791,6 +791,7 @@ TEST_F(symLoaderResolveTest, retains_handle_when_allocation_and_close_fail)
 // シンボル不在時の解放失敗を保持し、後続の解放で再試行することの確認
 TEST_F(symLoaderResolveTest, retains_handle_when_missing_symbol_close_fails)
 {
+    // Arrange
     NiceMock<Mock_dlfcn> mock_dlfcn;
     void *handle = reinterpret_cast<void *>(static_cast<uintptr_t>(0x51));
     size_t count = 42u;
@@ -798,6 +799,7 @@ TEST_F(symLoaderResolveTest, retains_handle_when_missing_symbol_close_fails)
 
     // [サブ手順参照 名前=symLoaderResolveTest.set_names]
     set_names("test_module", "missing_symbol");
+    // Pre-Assert
     EXPECT_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillOnce(Return(handle));
     // [Pre-Assert確認_正常系] - モジュールを 1 回開こうとすること。
     // [Pre-Assert手順] - テスト用ハンドルを返す。
@@ -808,6 +810,7 @@ TEST_F(symLoaderResolveTest, retains_handle_when_missing_symbol_close_fails)
     // [Pre-Assert確認_正常系] - ハンドルの解放を 2 回試みること。
     // [Pre-Assert手順] - 最初の解放は失敗し、再試行は成功する。
 
+    // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_sym_loader_count(&entry_, &count)); // [確認_異常系] - 解放失敗を通知すること。
     EXPECT_EQ(42u, count);                                                 // [確認_異常系] - 件数を変更しないこと。
     ASSERT_NE(nullptr, entry_.impl);                                       // [確認_異常系] - 管理構造体が残ること。
