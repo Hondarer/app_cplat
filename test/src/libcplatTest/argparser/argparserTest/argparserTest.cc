@@ -4527,8 +4527,8 @@ TEST_F(argparserTest, set_validation_error_records_retrieves_prints_and_clears)
     char msg_buf[256] = {};
 
     // Act & Assert 1: カスタム文付きで登録・取得・出力
-    EXPECT_EQ(CPLAT_OK,
-              cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_OUT_OF_RANGE, "--count", "count must be >= 1"));
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_OUT_OF_RANGE, "--count",
+                                                                    "count must be >= 1"));
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, cplat_argparser_handle_get_error(parser));
     EXPECT_STREQ("--count", cplat_argparser_handle_get_error_target(parser));
     EXPECT_EQ(-1, cplat_argparser_handle_get_error_index(parser));
@@ -4541,15 +4541,15 @@ TEST_F(argparserTest, set_validation_error_records_retrieves_prints_and_clears)
     EXPECT_STREQ("error: count must be >= 1\n\n", printed.c_str());
 
     // Act & Assert 2: message == NULL で既定文生成
-    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_OUT_OF_RANGE, "--count", nullptr));
+    EXPECT_EQ(CPLAT_OK,
+              cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_OUT_OF_RANGE, "--count", nullptr));
     EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error_message(parser, msg_buf, sizeof(msg_buf)));
     EXPECT_STREQ("value of '--count' is out of range", msg_buf);
 
     // Act & Assert 3: 無効値・NULL ハンドルを拒否し状態を変えないこと
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
               cplat_argparser_handle_set_validation_error(nullptr, CPLAT_ERR_OUT_OF_RANGE, "--x", "x"));
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              cplat_argparser_handle_set_validation_error(parser, CPLAT_OK, "--x", "x"));
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_argparser_handle_set_validation_error(parser, CPLAT_OK, "--x", "x"));
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
               cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_UNKNOWN, "--x", "x"));
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
@@ -4562,7 +4562,8 @@ TEST_F(argparserTest, set_validation_error_records_retrieves_prints_and_clears)
     EXPECT_EQ(CPLAT_OK,
               cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_MISSING_REQUIRED, "--text", utf8_msg));
     char small_buf[6] = {};
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, cplat_argparser_handle_get_error_message(parser, small_buf, sizeof(small_buf)));
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
+              cplat_argparser_handle_get_error_message(parser, small_buf, sizeof(small_buf)));
     EXPECT_STREQ("\xE3\x81\x82", small_buf);
 
     // Act & Assert 5: 次の解析開始で消えること

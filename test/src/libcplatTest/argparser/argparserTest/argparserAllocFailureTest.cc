@@ -412,10 +412,12 @@ TEST_F(argparserAllocFailureTest, default_reinit_discards_parser_when_descriptio
     // argparser.c の単体テストでは shutdown.c の登録を使わない (argparserTest と同じ)。本物へ登録すると、
     // 後続のテストが残した既定のパーサーを、プロセス終了時にこのテストの登録が破棄して異常終了するため。
     ON_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-        .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+        .WillByDefault(
+            Return(CPLAT_OK));      // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
     test_argparser_reset_default(); // [状態] - 既定のパーサーを初期化前の状態にする。
-    cplat_argparser *created = test_argparser_default_acquire(0, nullptr, nullptr, 0); // [状態] - 既定のパーサーを作る。
-    ASSERT_NE(nullptr, created); // [状態確認] - 既定のパーサーが作られたこと。
+    cplat_argparser *created =
+        test_argparser_default_acquire(0, nullptr, nullptr, 0); // [状態] - 既定のパーサーを作る。
+    ASSERT_NE(nullptr, created);                                // [状態確認] - 既定のパーサーが作られたこと。
     cplat_argparser_options options = {};
     options.program_description = "説明"; // [状態] - 説明を持つ生成オプションを用意する。
     char program[] = "argparserAllocFailureTest";
@@ -424,7 +426,8 @@ TEST_F(argparserAllocFailureTest, default_reinit_discards_parser_when_descriptio
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_malloc(_))
         .WillOnce(Return(nullptr))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - 説明の複製に対する cplat_malloc() が 1 回以上呼び出されること。
+        .WillRepeatedly(
+            DoDefault()); // [Pre-Assert確認_異常系] - 説明の複製に対する cplat_malloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
 
     // Act
@@ -435,7 +438,8 @@ TEST_F(argparserAllocFailureTest, default_reinit_discards_parser_when_descriptio
 
     // Assert
     EXPECT_EQ(nullptr, reinitialized); // [確認_異常系] - 再初期化の取得が nullptr を返すこと。
-    ASSERT_NE(nullptr, recreated); // [確認_異常系] - 続く取得が nullptr 以外を返すこと。(新しいパーサーが作られることの確認)
+    ASSERT_NE(nullptr,
+              recreated); // [確認_異常系] - 続く取得が nullptr 以外を返すこと。(新しいパーサーが作られることの確認)
     char *description = test_argparser_replace_program_description(recreated, nullptr);
     EXPECT_EQ(nullptr, description); // [確認_異常系] - 新しいパーサーに説明が設定されていないこと。
 
@@ -547,7 +551,8 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                     delegate_real_cplat_free(ptr);
                 }));
 
-        ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_OUT_OF_RANGE, "--id", "bad id"));
+        ASSERT_EQ(CPLAT_OK,
+                  cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_OUT_OF_RANGE, "--id", "bad id"));
         ASSERT_EQ(2U, custom_ptrs.size());
         cplat_argparser_handle_dispose(handle);
         testing::Mock::VerifyAndClearExpectations(&mock_cplat_);
@@ -582,10 +587,11 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                     delegate_real_cplat_free(ptr);
                 }));
 
-        ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_OUT_OF_RANGE, "--a", "msg-a"));
-        const char *old_target_ptr = cplat_argparser_handle_get_error_target(handle);
         ASSERT_EQ(CPLAT_OK,
-                  cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_INVALID_INTEGER, old_target_ptr, "msg-b"));
+                  cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_OUT_OF_RANGE, "--a", "msg-a"));
+        const char *old_target_ptr = cplat_argparser_handle_get_error_target(handle);
+        ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_INVALID_INTEGER,
+                                                                        old_target_ptr, "msg-b"));
         EXPECT_STREQ("--a", cplat_argparser_handle_get_error_target(handle));
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[0]));
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[1]));

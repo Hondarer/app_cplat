@@ -131,9 +131,13 @@ TEST(promptWindowsFailureTest, stop_input_and_init_report_sync_io_and_resource_f
         EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
             .WillOnce(DoAll(SetArgPointee<6>(dup_handle), Return(TRUE)));
         EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
-        EXPECT_CALL(mock_cplat,
-                    cplat_condvar_wait(_, _, testing::Truly([=](const cplat_timespan timeout)
-                                                             { return cplat_test_timespan_equals_milliseconds(timeout, PROMPT_PLATFORM_SHORT_WAIT_MS); })))
+        EXPECT_CALL(mock_cplat, cplat_condvar_wait(_, _,
+                                                   testing::Truly(
+                                                       [=](const cplat_timespan timeout)
+                                                       {
+                                                           return cplat_test_timespan_equals_milliseconds(
+                                                               timeout, PROMPT_PLATFORM_SHORT_WAIT_MS);
+                                                       })))
             .WillOnce(Return(CPLAT_ERR_UNKNOWN))
             .WillOnce(Return(CPLAT_ERR_UNKNOWN));
 

@@ -277,9 +277,9 @@ TEST_F(stringCatalogFilterSourceTest, torn_copy_is_discarded_and_retried)
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat,
-                cplat_local_lock_lock(
-                    _, _)) // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回以上呼び出されること。
+    EXPECT_CALL(
+        mock_cplat,
+        cplat_local_lock_lock(_, _)) // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回以上呼び出されること。
         .WillOnce(Invoke(
             [this](cplat_local_lock *mtx, cplat_timespan timeout)
             {

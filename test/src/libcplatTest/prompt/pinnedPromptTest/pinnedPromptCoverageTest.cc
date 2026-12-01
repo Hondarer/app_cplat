@@ -169,7 +169,8 @@ TEST(pinnedPromptCoverageTest, layout_and_view_cover_narrow_and_status_boundarie
     // Act
     int actual_ret_set_prompt = test_pinned_prompt_set_prompt(
         screen, "long-prompt"); // [手順] - 長いプロンプトを指定して test_pinned_prompt_set_prompt() を呼び出す。
-    ASSERT_EQ(CPLAT_OK, actual_ret_set_prompt); // [状態確認] - test_pinned_prompt_set_prompt() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              actual_ret_set_prompt); // [状態確認] - test_pinned_prompt_set_prompt() の戻り値が CPLAT_OK であること。
     test_pinned_prompt_set_edit_line(screen, "abcdef");
     test_pinned_prompt_set_internal_state(screen, 1, 0, test_pinned_prompt_row_unset(), 1, 1, 1, 6U, 4U);
     test_pinned_prompt_set_cursor(screen, 2U);
@@ -1136,8 +1137,10 @@ TEST(pinnedPromptCoverageTest, format_helper_grows_buffer_when_realloc_succeeds)
 
     // Act
     int actual_ret_format = test_pinned_prompt_format(
-        screen, "%s", "x");                  // [手順] - 短い書式を指定して test_pinned_prompt_format() を呼び出す。
-    ASSERT_EQ(CPLAT_OK, actual_ret_format);  // [確認_正常系] - 短い書式の test_pinned_prompt_format() の戻り値が CPLAT_OK であること。
+        screen, "%s", "x"); // [手順] - 短い書式を指定して test_pinned_prompt_format() を呼び出す。
+    ASSERT_EQ(
+        CPLAT_OK,
+        actual_ret_format); // [確認_正常系] - 短い書式の test_pinned_prompt_format() の戻り値が CPLAT_OK であること。
     grow_result = test_pinned_prompt_format(
         screen, "%s", long_text); // [手順] - 長い書式結果になる書式を指定して test_pinned_prompt_format() を呼び出す。
 
@@ -1227,12 +1230,14 @@ TEST(pinnedPromptCoverageTest, clear_control_area_uses_current_row_when_previous
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, printf(_, _, _, StrEq("\033[10001;1H\033[J")))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 10001 行目から消去する制御シーケンスを指定して printf() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - printf() から 0 を返す。
+        .WillOnce(Return(
+            0)); // [Pre-Assert確認_正常系] - 10001 行目から消去する制御シーケンスを指定して printf() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
     test_pinned_prompt_clear_control_area(
-        screen, 10000); // [手順] - main_bottom_row に 10000 を指定して test_pinned_prompt_clear_control_area() を呼び出す。
+        screen,
+        10000); // [手順] - main_bottom_row に 10000 を指定して test_pinned_prompt_clear_control_area() を呼び出す。
 
     // Assert
     SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(未設定の前回行が 10000 より小さくならず、10001 行目から消去されたことの確認)
@@ -1255,8 +1260,8 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_reallo
     char second_output[16] = {};
     std::string long_prompt(300U, 'p');
 
-    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_fmt_at(screen, first_output, sizeof(first_output),
-                                                            "fmt-realloc.c", 1, "%s", "init"));
+    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_fmt_at(screen, first_output, sizeof(first_output), "fmt-realloc.c",
+                                                            1, "%s", "init"));
     // [状態確認] - 1 回目の呼び出しで書式バッファーと履歴コンテキストを確保したこと。
 
     NiceMock<Mock_cplat> mock_cplat;
@@ -1273,12 +1278,14 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_reallo
     // Act
     int result = cplat_pinned_prompt_readline_fmt_at(
         screen, second_output, sizeof(second_output), "fmt-realloc.c", 1, "%s",
-        long_prompt.c_str()); // [手順] - 300 文字の書式結果で再確保が失敗する状態で cplat_pinned_prompt_readline_fmt_at() を呼び出す。
+        long_prompt
+            .c_str()); // [手順] - 300 文字の書式結果で再確保が失敗する状態で cplat_pinned_prompt_readline_fmt_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);                              // [確認_異常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("b", second_output);                         // [確認_異常系] - second_output が "b" であること。
-    EXPECT_STREQ("", test_pinned_prompt_prompt_text(screen)); // [確認_異常系] - 保持しているプロンプト文字列が空文字列 "" であること。
+    EXPECT_EQ(CPLAT_OK, result);      // [確認_異常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_STREQ("b", second_output); // [確認_異常系] - second_output が "b" であること。
+    EXPECT_STREQ("", test_pinned_prompt_prompt_text(
+                         screen)); // [確認_異常系] - 保持しているプロンプト文字列が空文字列 "" であること。
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1313,9 +1320,10 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_formatting_fa
         "prompt"); // [手順] - vsnprintf() が -1 を返す状態で cplat_pinned_prompt_readline_fmt_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);                              // [確認_異常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("ok", output);                               // [確認_異常系] - output が "ok" であること。
-    EXPECT_STREQ("", test_pinned_prompt_prompt_text(screen)); // [確認_異常系] - 保持しているプロンプト文字列が空文字列 "" であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_異常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_STREQ("ok", output);  // [確認_異常系] - output が "ok" であること。
+    EXPECT_STREQ("", test_pinned_prompt_prompt_text(
+                         screen)); // [確認_異常系] - 保持しているプロンプト文字列が空文字列 "" であること。
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);

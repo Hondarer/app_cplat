@@ -293,20 +293,23 @@ TEST_F(compressTest, compress_returns_out_of_memory_when_deflate_init_fails)
     size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_zlib, zlib_app_deflateInit2_(_, _, _, _, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY,
-                                         StrEq(ZLIB_VERSION), static_cast<int>(sizeof(z_stream))))
+    EXPECT_CALL(mock_zlib,
+                zlib_app_deflateInit2_(_, _, _, _, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY,
+                                       StrEq(ZLIB_VERSION), static_cast<int>(sizeof(z_stream))))
         .WillOnce(Return(
             Z_MEM_ERROR)); // [Pre-Assert確認_異常系] - zlib_app_deflateInit2_() が Z_DEFAULT_COMPRESSION、Z_DEFLATED、-15、8、Z_DEFAULT_STRATEGY、ZLIB_VERSION と等しい文字列、sizeof(z_stream) を指定して 1 回呼び出されること。
                            // [Pre-Assert手順] - zlib_app_deflateInit2_() から Z_MEM_ERROR を返す。
     EXPECT_CALL(mock_zlib, zlib_app_deflate(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - zlib_app_deflate() が呼び出されないこと。(初期化失敗後に処理しないことの確認)
+        .Times(
+            0); // [Pre-Assert確認_異常系] - zlib_app_deflate() が呼び出されないこと。(初期化失敗後に処理しないことの確認)
     EXPECT_CALL(mock_zlib, zlib_app_deflateEnd(_, _, _, _))
         .Times(
             0); // [Pre-Assert確認_異常系] - zlib_app_deflateEnd() が呼び出されないこと。(未初期化のストリームを終了しないことの確認)
 
     // Act
-    int actual_ret = cplat_compress(
-        dst, &dst_len, src, sizeof(src)); // [手順] - zlib_app_deflateInit2_() が失敗する状態で cplat_compress() を呼び出す。
+    int actual_ret =
+        cplat_compress(dst, &dst_len, src,
+                       sizeof(src)); // [手順] - zlib_app_deflateInit2_() が失敗する状態で cplat_compress() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
@@ -325,20 +328,23 @@ TEST_F(compressTest, compress_returns_unknown_when_deflate_init_fails)
     size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_zlib, zlib_app_deflateInit2_(_, _, _, _, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY,
-                                         StrEq(ZLIB_VERSION), static_cast<int>(sizeof(z_stream))))
+    EXPECT_CALL(mock_zlib,
+                zlib_app_deflateInit2_(_, _, _, _, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY,
+                                       StrEq(ZLIB_VERSION), static_cast<int>(sizeof(z_stream))))
         .WillOnce(Return(
             Z_STREAM_ERROR)); // [Pre-Assert確認_異常系] - zlib_app_deflateInit2_() が Z_DEFAULT_COMPRESSION、Z_DEFLATED、-15、8、Z_DEFAULT_STRATEGY、ZLIB_VERSION と等しい文字列、sizeof(z_stream) を指定して 1 回呼び出されること。
                               // [Pre-Assert手順] - zlib_app_deflateInit2_() から Z_STREAM_ERROR を返す。
     EXPECT_CALL(mock_zlib, zlib_app_deflate(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - zlib_app_deflate() が呼び出されないこと。(初期化失敗後に処理しないことの確認)
+        .Times(
+            0); // [Pre-Assert確認_異常系] - zlib_app_deflate() が呼び出されないこと。(初期化失敗後に処理しないことの確認)
     EXPECT_CALL(mock_zlib, zlib_app_deflateEnd(_, _, _, _))
         .Times(
             0); // [Pre-Assert確認_異常系] - zlib_app_deflateEnd() が呼び出されないこと。(未初期化のストリームを終了しないことの確認)
 
     // Act
-    int actual_ret = cplat_compress(
-        dst, &dst_len, src, sizeof(src)); // [手順] - zlib_app_deflateInit2_() が失敗する状態で cplat_compress() を呼び出す。
+    int actual_ret =
+        cplat_compress(dst, &dst_len, src,
+                       sizeof(src)); // [手順] - zlib_app_deflateInit2_() が失敗する状態で cplat_compress() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
@@ -357,19 +363,22 @@ TEST_F(compressTest, decompress_returns_out_of_memory_when_inflate_init_fails)
     size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_zlib, zlib_app_inflateInit2_(_, _, _, _, -15, StrEq(ZLIB_VERSION), static_cast<int>(sizeof(z_stream))))
+    EXPECT_CALL(mock_zlib,
+                zlib_app_inflateInit2_(_, _, _, _, -15, StrEq(ZLIB_VERSION), static_cast<int>(sizeof(z_stream))))
         .WillOnce(Return(
             Z_MEM_ERROR)); // [Pre-Assert確認_異常系] - zlib_app_inflateInit2_() が -15、ZLIB_VERSION と等しい文字列、sizeof(z_stream) を指定して 1 回呼び出されること。
                            // [Pre-Assert手順] - zlib_app_inflateInit2_() から Z_MEM_ERROR を返す。
     EXPECT_CALL(mock_zlib, zlib_app_inflate(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - zlib_app_inflate() が呼び出されないこと。(初期化失敗後に処理しないことの確認)
+        .Times(
+            0); // [Pre-Assert確認_異常系] - zlib_app_inflate() が呼び出されないこと。(初期化失敗後に処理しないことの確認)
     EXPECT_CALL(mock_zlib, zlib_app_inflateEnd(_, _, _, _))
         .Times(
             0); // [Pre-Assert確認_異常系] - zlib_app_inflateEnd() が呼び出されないこと。(未初期化のストリームを終了しないことの確認)
 
     // Act
     int actual_ret = cplat_decompress(
-        dst, &dst_len, src, sizeof(src)); // [手順] - zlib_app_inflateInit2_() が失敗する状態で cplat_decompress() を呼び出す。
+        dst, &dst_len, src,
+        sizeof(src)); // [手順] - zlib_app_inflateInit2_() が失敗する状態で cplat_decompress() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
@@ -388,19 +397,22 @@ TEST_F(compressTest, decompress_returns_unknown_when_inflate_init_fails)
     size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_zlib, zlib_app_inflateInit2_(_, _, _, _, -15, StrEq(ZLIB_VERSION), static_cast<int>(sizeof(z_stream))))
+    EXPECT_CALL(mock_zlib,
+                zlib_app_inflateInit2_(_, _, _, _, -15, StrEq(ZLIB_VERSION), static_cast<int>(sizeof(z_stream))))
         .WillOnce(Return(
             Z_STREAM_ERROR)); // [Pre-Assert確認_異常系] - zlib_app_inflateInit2_() が -15、ZLIB_VERSION と等しい文字列、sizeof(z_stream) を指定して 1 回呼び出されること。
                               // [Pre-Assert手順] - zlib_app_inflateInit2_() から Z_STREAM_ERROR を返す。
     EXPECT_CALL(mock_zlib, zlib_app_inflate(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - zlib_app_inflate() が呼び出されないこと。(初期化失敗後に処理しないことの確認)
+        .Times(
+            0); // [Pre-Assert確認_異常系] - zlib_app_inflate() が呼び出されないこと。(初期化失敗後に処理しないことの確認)
     EXPECT_CALL(mock_zlib, zlib_app_inflateEnd(_, _, _, _))
         .Times(
             0); // [Pre-Assert確認_異常系] - zlib_app_inflateEnd() が呼び出されないこと。(未初期化のストリームを終了しないことの確認)
 
     // Act
     int actual_ret = cplat_decompress(
-        dst, &dst_len, src, sizeof(src)); // [手順] - zlib_app_inflateInit2_() が失敗する状態で cplat_decompress() を呼び出す。
+        dst, &dst_len, src,
+        sizeof(src)); // [手順] - zlib_app_inflateInit2_() が失敗する状態で cplat_decompress() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
@@ -425,11 +437,13 @@ TEST_F(compressTest, compress_returns_out_of_memory_when_deflate_processing_fail
             Z_MEM_ERROR)); // [Pre-Assert確認_異常系] - zlib_app_deflate() が Z_FINISH を指定して 1 回呼び出されること。(初期化に成功した後の処理であることの確認)
                            // [Pre-Assert手順] - zlib_app_deflate() から Z_MEM_ERROR を返す。
     EXPECT_CALL(mock_zlib, zlib_app_deflateEnd(_, _, _, _))
-        .Times(1); // [Pre-Assert確認_異常系] - zlib_app_deflateEnd() が 1 回呼び出されること。(失敗後も終了処理を呼ぶことの確認)
+        .Times(
+            1); // [Pre-Assert確認_異常系] - zlib_app_deflateEnd() が 1 回呼び出されること。(失敗後も終了処理を呼ぶことの確認)
 
     // Act
-    int actual_ret = cplat_compress(dst, &dst_len, src,
-                                    sizeof(src)); // [手順] - zlib_app_deflate() が失敗する状態で cplat_compress() を呼び出す。
+    int actual_ret =
+        cplat_compress(dst, &dst_len, src,
+                       sizeof(src)); // [手順] - zlib_app_deflate() が失敗する状態で cplat_compress() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
@@ -454,11 +468,13 @@ TEST_F(compressTest, compress_returns_unknown_when_deflate_processing_fails)
             Z_STREAM_ERROR)); // [Pre-Assert確認_異常系] - zlib_app_deflate() が Z_FINISH を指定して 1 回呼び出されること。(初期化に成功した後の処理であることの確認)
                               // [Pre-Assert手順] - zlib_app_deflate() から Z_STREAM_ERROR を返す。
     EXPECT_CALL(mock_zlib, zlib_app_deflateEnd(_, _, _, _))
-        .Times(1); // [Pre-Assert確認_異常系] - zlib_app_deflateEnd() が 1 回呼び出されること。(失敗後も終了処理を呼ぶことの確認)
+        .Times(
+            1); // [Pre-Assert確認_異常系] - zlib_app_deflateEnd() が 1 回呼び出されること。(失敗後も終了処理を呼ぶことの確認)
 
     // Act
-    int actual_ret = cplat_compress(dst, &dst_len, src,
-                                    sizeof(src)); // [手順] - zlib_app_deflate() が失敗する状態で cplat_compress() を呼び出す。
+    int actual_ret =
+        cplat_compress(dst, &dst_len, src,
+                       sizeof(src)); // [手順] - zlib_app_deflate() が失敗する状態で cplat_compress() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
@@ -483,11 +499,13 @@ TEST_F(compressTest, decompress_returns_out_of_memory_when_inflate_processing_fa
             Z_MEM_ERROR)); // [Pre-Assert確認_異常系] - zlib_app_inflate() が Z_FINISH を指定して 1 回呼び出されること。(初期化に成功した後の処理であることの確認)
                            // [Pre-Assert手順] - zlib_app_inflate() から Z_MEM_ERROR を返す。
     EXPECT_CALL(mock_zlib, zlib_app_inflateEnd(_, _, _, _))
-        .Times(1); // [Pre-Assert確認_異常系] - zlib_app_inflateEnd() が 1 回呼び出されること。(失敗後も終了処理を呼ぶことの確認)
+        .Times(
+            1); // [Pre-Assert確認_異常系] - zlib_app_inflateEnd() が 1 回呼び出されること。(失敗後も終了処理を呼ぶことの確認)
 
     // Act
-    int actual_ret = cplat_decompress(
-        dst, &dst_len, src, sizeof(src)); // [手順] - zlib_app_inflate() が失敗する状態で cplat_decompress() を呼び出す。
+    int actual_ret =
+        cplat_decompress(dst, &dst_len, src,
+                         sizeof(src)); // [手順] - zlib_app_inflate() が失敗する状態で cplat_decompress() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
@@ -512,11 +530,13 @@ TEST_F(compressTest, decompress_returns_unknown_when_inflate_processing_fails)
             Z_STREAM_ERROR)); // [Pre-Assert確認_異常系] - zlib_app_inflate() が Z_FINISH を指定して 1 回呼び出されること。(初期化に成功した後の処理であることの確認)
                               // [Pre-Assert手順] - zlib_app_inflate() から Z_STREAM_ERROR を返す。
     EXPECT_CALL(mock_zlib, zlib_app_inflateEnd(_, _, _, _))
-        .Times(1); // [Pre-Assert確認_異常系] - zlib_app_inflateEnd() が 1 回呼び出されること。(失敗後も終了処理を呼ぶことの確認)
+        .Times(
+            1); // [Pre-Assert確認_異常系] - zlib_app_inflateEnd() が 1 回呼び出されること。(失敗後も終了処理を呼ぶことの確認)
 
     // Act
-    int actual_ret = cplat_decompress(
-        dst, &dst_len, src, sizeof(src)); // [手順] - zlib_app_inflate() が失敗する状態で cplat_decompress() を呼び出す。
+    int actual_ret =
+        cplat_decompress(dst, &dst_len, src,
+                         sizeof(src)); // [手順] - zlib_app_inflate() が失敗する状態で cplat_decompress() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,

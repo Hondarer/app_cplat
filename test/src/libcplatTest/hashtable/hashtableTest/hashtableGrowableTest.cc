@@ -415,7 +415,9 @@ TEST_F(hashtableGrowableTest, finite_lifetime_three_grows_without_push_and_reuse
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_no_push, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_no_push, "k1"));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_no_push, "k2"));
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_no_push, "k3", "v3", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - push_deleted なしで別キーを追加する。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(
+                            ht_no_push, "k3", "v3",
+                            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - push_deleted なしで別キーを追加する。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht_no_push, &current_no_push));
 
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht_with_push));
@@ -424,17 +426,20 @@ TEST_F(hashtableGrowableTest, finite_lifetime_three_grows_without_push_and_reuse
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_with_push, "k1"));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_with_push, "k2"));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht_with_push, &deleted_before_push));
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_push_deleted(ht_with_push)); // [手順] - lifetime=3 のため 1 回目の push_deleted で削除済みを空へ戻す。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_push_deleted(
+                            ht_with_push)); // [手順] - lifetime=3 のため 1 回目の push_deleted で削除済みを空へ戻す。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht_with_push, &deleted_after_push));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_empty_count(ht_with_push, &empty_after_push));
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_with_push, "k3", "v3", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 空へ戻った後に別キーを追加する。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_hashtable_add(ht_with_push, "k3", "v3",
+                                  CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 空へ戻った後に別キーを追加する。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht_with_push, &current_with_push));
 
     // Assert
-    EXPECT_GT(current_no_push.capacity, 2U); // [確認_正常系] - push_deleted なしでは容量が増えること。
-    EXPECT_EQ(2U, deleted_before_push); // [確認_正常系] - push_deleted 前の削除済み件数が 2 であること。
-    EXPECT_EQ(0U, deleted_after_push);  // [確認_正常系] - push_deleted 1 回で削除済みが 0 になること。
-    EXPECT_EQ(2U, empty_after_push);    // [確認_正常系] - 空きスロット数が 2 に戻ること。
+    EXPECT_GT(current_no_push.capacity, 2U);   // [確認_正常系] - push_deleted なしでは容量が増えること。
+    EXPECT_EQ(2U, deleted_before_push);        // [確認_正常系] - push_deleted 前の削除済み件数が 2 であること。
+    EXPECT_EQ(0U, deleted_after_push);         // [確認_正常系] - push_deleted 1 回で削除済みが 0 になること。
+    EXPECT_EQ(2U, empty_after_push);           // [確認_正常系] - 空きスロット数が 2 に戻ること。
     EXPECT_EQ(2U, current_with_push.capacity); // [確認_正常系] - push_deleted 1 回後は容量が増えないこと。
 
     // Cleanup
@@ -486,8 +491,8 @@ TEST_F(hashtableGrowableTest, infinite_lifetime_grows_even_with_push_and_does_no
 
     // Assert
     EXPECT_EQ(2U, deleted_after_push); // [確認_正常系] - push_deleted を繰り返しても削除済み件数が 2 のままであること。
-    EXPECT_GT(current_push.capacity, 2U); // [確認_正常系] - 別キーの追加で容量が増えること。
-    EXPECT_EQ(2U, empty_after_purge); // [確認_正常系] - purge_deleted 後の空きスロット数が 2 であること。
+    EXPECT_GT(current_push.capacity, 2U);  // [確認_正常系] - 別キーの追加で容量が増えること。
+    EXPECT_EQ(2U, empty_after_purge);      // [確認_正常系] - purge_deleted 後の空きスロット数が 2 であること。
     EXPECT_EQ(2U, current_purge.capacity); // [確認_正常系] - purge_deleted 後は容量が増えないこと。
 
     // Cleanup
@@ -552,7 +557,10 @@ TEST_F(hashtableGrowableTest, reuse_deleted_prevents_growth_even_with_infinite_l
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht, "k1"));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht, "k2"));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k3", "v3", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k4", "v4", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 削除済みスロットを再利用して別キーを追加する。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_hashtable_add(
+                  ht, "k4", "v4",
+                  CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 削除済みスロットを再利用して別キーを追加する。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht, &current));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht, &deleted_count));
 
@@ -584,7 +592,10 @@ TEST_F(hashtableGrowableTest, deleting_and_readding_same_key_does_not_grow_capac
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht, "k1"));
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k1", "v1_new", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 削除済みとなった同一キーを再び追加する。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_hashtable_add(
+                  ht, "k1", "v1_new",
+                  CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 削除済みとなった同一キーを再び追加する。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht, &current));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht, &deleted_count));
 
@@ -618,14 +629,18 @@ TEST_F(hashtableGrowableTest, add_grows_key_storage_even_when_record_slots_are_e
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "aaaa", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // 5 byte 消費
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_empty_count(ht, &empty_count));
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "bbbbbb", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 空きスロットが残る状態で可変長キー領域を超える 7 byte のキーを追加する。
+    ASSERT_EQ(
+        CPLAT_OK,
+        cplat_hashtable_add(
+            ht, "bbbbbb", "v2",
+            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 空きスロットが残る状態で可変長キー領域を超える 7 byte のキーを追加する。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht, &current));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_find_value_ref(ht, "aaaa", &val_a));
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_find_value_ref(ht, "bbbbbb", &val_b));
 
     // Assert
-    EXPECT_EQ(3U, empty_count); // [確認_正常系] - 追加前の空きスロットが 3 件存在すること。
-    EXPECT_EQ(4U, current.capacity); // [確認_正常系] - レコード容量 4 は増えないこと。
+    EXPECT_EQ(3U, empty_count);               // [確認_正常系] - 追加前の空きスロットが 3 件存在すること。
+    EXPECT_EQ(4U, current.capacity);          // [確認_正常系] - レコード容量 4 は増えないこと。
     EXPECT_GT(current.key_storage_size, 10U); // [確認_正常系] - key_storage_size が 10 より大きく拡張されること。
     EXPECT_STREQ("v1", static_cast<const char *>(val_a)); // [確認_正常系] - 既存キーの値が保たれること。
     EXPECT_STREQ("v2", static_cast<const char *>(val_b)); // [確認_正常系] - 追加キーの値が読めること。
