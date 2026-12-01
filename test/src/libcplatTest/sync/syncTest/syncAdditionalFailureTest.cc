@@ -60,7 +60,8 @@ TEST(syncAdditionalFailureTest, local_lock_maps_unknown_trylock_error)
 
     // Act
     int result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_zero()); // [手順] - pthread_mutex_trylock() が EINVAL を返す状態で cplat_local_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_zero()); // [手順] - pthread_mutex_trylock() が EINVAL を返す状態で cplat_local_lock_lock() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
@@ -106,7 +107,8 @@ TEST(syncAdditionalFailureTest, condvar_maps_wait_signal_and_broadcast_errors)
         cplat_test_timespan_infinity()); // [手順] - pthread_cond_wait() が EINVAL を返す状態で、cplat_test_timespan_infinity() を指定して cplat_condvar_wait() を呼び出す。
     int timed_wait_result = cplat_condvar_wait(
         cv, lock,
-        cplat_test_timespan_from_milliseconds(1)); // [手順] - pthread_cond_timedwait() が ETIMEDOUT を返す状態で、有限の待機時間を指定して cplat_condvar_wait() を呼び出す。
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - pthread_cond_timedwait() が ETIMEDOUT を返す状態で、有限の待機時間を指定して cplat_condvar_wait() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -269,8 +271,9 @@ TEST(syncAdditionalFailureTest, local_rwlock_create_destroys_only_mutex_when_fir
         .WillOnce(Return(ENOMEM)); // [Pre-Assert確認_異常系] - pthread_cond_init() が 1 回呼び出されること。
                                    // [Pre-Assert手順] - pthread_cond_init() から ENOMEM を返す。
     EXPECT_CALL(mock_pthread, pthread_mutex_destroy(_, _, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - 初期化済みの mutex に pthread_mutex_destroy() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - pthread_mutex_destroy() から 0 を返す。
+        .WillOnce(Return(
+            0)); // [Pre-Assert確認_異常系] - 初期化済みの mutex に pthread_mutex_destroy() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - pthread_mutex_destroy() から 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_cond_destroy(_, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - 初期化していない条件変数に pthread_cond_destroy() が呼び出されないこと。
 
@@ -280,7 +283,7 @@ TEST(syncAdditionalFailureTest, local_rwlock_create_destroys_only_mutex_when_fir
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              result); // [確認_異常系] - cplat_local_rwlock_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+              result);          // [確認_異常系] - cplat_local_rwlock_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(nullptr, rwlock); // [確認_異常系] - 生成失敗時の rwlock が nullptr であること。
 }
 
@@ -295,11 +298,13 @@ TEST(syncAdditionalFailureTest, local_rwlock_create_destroys_initialized_objects
     EXPECT_CALL(mock_pthread, pthread_cond_init(_, _, _, _, _))
         .WillOnce(DoDefault())
         .WillOnce(Return(ENOMEM)); // [Pre-Assert確認_異常系] - pthread_cond_init() が 2 回呼び出されること。
-                                   // [Pre-Assert手順] - pthread_cond_init() から 1 回目は libc の処理へ委譲し、2 回目は ENOMEM を返す。
+    // [Pre-Assert手順] - pthread_cond_init() から 1 回目は libc の処理へ委譲し、2 回目は ENOMEM を返す。
     EXPECT_CALL(mock_pthread, pthread_mutex_destroy(_, _, _, _))
-        .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 初期化済みの mutex に pthread_mutex_destroy() が 1 回呼び出されること。
+        .WillOnce(
+            DoDefault()); // [Pre-Assert確認_異常系] - 初期化済みの mutex に pthread_mutex_destroy() が 1 回呼び出されること。
     EXPECT_CALL(mock_pthread, pthread_cond_destroy(_, _, _, _))
-        .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 初期化済みの条件変数に pthread_cond_destroy() が 1 回呼び出されること。
+        .WillOnce(
+            DoDefault()); // [Pre-Assert確認_異常系] - 初期化済みの条件変数に pthread_cond_destroy() が 1 回呼び出されること。
 
     // Act
     int result = cplat_local_rwlock_create(
@@ -307,7 +312,7 @@ TEST(syncAdditionalFailureTest, local_rwlock_create_destroys_initialized_objects
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              result); // [確認_異常系] - cplat_local_rwlock_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+              result);          // [確認_異常系] - cplat_local_rwlock_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(nullptr, rwlock); // [確認_異常系] - 生成失敗時の rwlock が nullptr であること。
 }
 
@@ -374,11 +379,9 @@ TEST(syncAdditionalFailureTest, rwlock_rejects_unlock_without_ownership)
     // [手順] - 共有ロックおよび排他ロックを取得していない状態で解放関数を呼び出す。
 
     // Assert
-    EXPECT_DEATH(cplat_local_rwlock_unlock_shared(rwlock),
-                 "保持していない共有ロックを解放できません");
+    EXPECT_DEATH(cplat_local_rwlock_unlock_shared(rwlock), "保持していない共有ロックを解放できません");
     // [確認_異常系] - 未取得の cplat_local_rwlock_unlock_shared() でプロセスが異常終了すること。
-    EXPECT_DEATH(cplat_local_rwlock_unlock_exclusive(rwlock),
-                 "保持していない排他ロックを解放できません");
+    EXPECT_DEATH(cplat_local_rwlock_unlock_exclusive(rwlock), "保持していない排他ロックを解放できません");
     // [確認_異常系] - 未取得の cplat_local_rwlock_unlock_exclusive() でプロセスが異常終了すること。
 
     // Cleanup
@@ -392,15 +395,16 @@ TEST(syncAdditionalFailureTest, local_rwlock_try_lock_exclusive_reports_busy)
     cplat_local_rwlock *rwlock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_create(&rwlock)); // [状態] - local rwlock を生成する。
     // [状態確認] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero())); // [状態] - 共有ロックを取得しておく。
+    ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_lock_shared(
+                            rwlock, cplat_test_timespan_zero())); // [状態] - 共有ロックを取得しておく。
     // [状態確認] - cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
 
     // Act
     int result = cplat_local_rwlock_lock_exclusive(
-        rwlock, cplat_test_timespan_zero()); // [手順] - 共有ロックを保持した状態で cplat_local_rwlock_lock_exclusive() を呼び出す。
+        rwlock,
+        cplat_test_timespan_zero()); // [手順] - 共有ロックを保持した状態で cplat_local_rwlock_lock_exclusive() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUSY,
@@ -418,8 +422,8 @@ TEST(syncAdditionalFailureTest, local_rwlock_shared_wait_reports_pthread_failure
     cplat_local_rwlock *rwlock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_create(&rwlock)); // [状態] - local rwlock を生成する。
     // [状態確認] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_local_rwlock_lock_exclusive(rwlock, cplat_test_timespan_zero())); // [状態] - 排他ロックを取得しておく。
+    ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_lock_exclusive(
+                            rwlock, cplat_test_timespan_zero())); // [状態] - 排他ロックを取得しておく。
     // [状態確認] - cplat_local_rwlock_lock_exclusive() の戻り値が CPLAT_OK であること。
     NiceMock<Mock_pthread> mock_pthread;
 
@@ -463,8 +467,8 @@ TEST(syncAdditionalFailureTest, local_rwlock_shared_wait_reports_timeout)
     cplat_local_rwlock *rwlock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_create(&rwlock)); // [状態] - local rwlock を生成する。
     // [状態確認] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_local_rwlock_lock_exclusive(rwlock, cplat_test_timespan_zero())); // [状態] - 排他ロックを取得しておく。
+    ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_lock_exclusive(
+                            rwlock, cplat_test_timespan_zero())); // [状態] - 排他ロックを取得しておく。
     // [状態確認] - cplat_local_rwlock_lock_exclusive() の戻り値が CPLAT_OK であること。
     NiceMock<Mock_pthread> mock_pthread;
 
@@ -490,7 +494,8 @@ TEST(syncAdditionalFailureTest, local_rwlock_shared_wait_reports_timeout)
 
     // Act
     int result = cplat_local_rwlock_lock_shared(
-        rwlock, cplat_test_timespan_from_milliseconds(1)); // [手順] - 共有待機がタイムアウトする状態で cplat_local_rwlock_lock_shared() を呼び出す。
+        rwlock, cplat_test_timespan_from_milliseconds(
+                    1)); // [手順] - 共有待機がタイムアウトする状態で cplat_local_rwlock_lock_shared() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -508,8 +513,8 @@ TEST(syncAdditionalFailureTest, local_rwlock_exclusive_wait_reports_pthread_fail
     cplat_local_rwlock *rwlock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_create(&rwlock)); // [状態] - local rwlock を生成する。
     // [状態確認] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero())); // [状態] - 共有ロックを取得しておく。
+    ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_lock_shared(
+                            rwlock, cplat_test_timespan_zero())); // [状態] - 共有ロックを取得しておく。
     // [状態確認] - cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
     NiceMock<Mock_pthread> mock_pthread;
 
@@ -553,8 +558,8 @@ TEST(syncAdditionalFailureTest, local_rwlock_exclusive_wait_reports_timeout)
     cplat_local_rwlock *rwlock = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_create(&rwlock)); // [状態] - local rwlock を生成する。
     // [状態確認] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero())); // [状態] - 共有ロックを取得しておく。
+    ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_lock_shared(
+                            rwlock, cplat_test_timespan_zero())); // [状態] - 共有ロックを取得しておく。
     // [状態確認] - cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
     NiceMock<Mock_pthread> mock_pthread;
 
@@ -580,7 +585,8 @@ TEST(syncAdditionalFailureTest, local_rwlock_exclusive_wait_reports_timeout)
 
     // Act
     int result = cplat_local_rwlock_lock_exclusive(
-        rwlock, cplat_test_timespan_from_milliseconds(1)); // [手順] - 排他待機がタイムアウトする状態で cplat_local_rwlock_lock_exclusive() を呼び出す。
+        rwlock, cplat_test_timespan_from_milliseconds(
+                    1)); // [手順] - 排他待機がタイムアウトする状態で cplat_local_rwlock_lock_exclusive() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -624,7 +630,8 @@ TEST(syncAdditionalFailureTest, local_rwlock_shared_unlock_signals_waiting_write
 
     // Assert
     EXPECT_TRUE(
-        writer_acquired.load()); // [確認_正常系] - writer_acquired が true であること。(通知された writer が排他ロックを取得したことの確認)
+        writer_acquired
+            .load()); // [確認_正常系] - writer_acquired が true であること。(通知された writer が排他ロックを取得したことの確認)
 
     // Cleanup
     cplat_local_rwlock_dispose(rwlock);
@@ -663,7 +670,8 @@ TEST(syncAdditionalFailureTest, local_rwlock_exclusive_unlock_signals_waiting_wr
 
     // Assert
     EXPECT_TRUE(
-        writer_acquired.load()); // [確認_正常系] - writer_acquired が true であること。(通知された writer が排他ロックを取得したことの確認)
+        writer_acquired
+            .load()); // [確認_正常系] - writer_acquired が true であること。(通知された writer が排他ロックを取得したことの確認)
 
     // Cleanup
     cplat_local_rwlock_dispose(rwlock);
@@ -745,7 +753,8 @@ TEST(syncAdditionalFailureTest, thread_join_finite_wait_retries_then_succeeds)
     // 再試行の 1 [ms] の待機が CI の負荷で延び、2 回目の呼び出しの前に期限を過ぎないよう、期限を十分に長くする。
     // mock は 2 回目で 0 を返すため、期限を長くしてもテストの所要時間は延びない。
     int result = cplat_thread_join(
-        thread, cplat_test_timespan_from_milliseconds(1000)); // [手順] - 有限時間内に thread の終了待機を再試行するため、cplat_thread_join() を呼び出す。
+        thread, cplat_test_timespan_from_milliseconds(
+                    1000)); // [手順] - 有限時間内に thread の終了待機を再試行するため、cplat_thread_join() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -772,7 +781,9 @@ TEST(syncAdditionalFailureTest, thread_join_finite_wait_reports_pthread_failure)
 
     // Act
     int result = cplat_thread_join(
-        thread, cplat_test_timespan_from_milliseconds(5)); // [手順] - 未知の pthread エラーが発生する状態で、有限の待機時間を指定して cplat_thread_join() を呼び出す。
+        thread,
+        cplat_test_timespan_from_milliseconds(
+            5)); // [手順] - 未知の pthread エラーが発生する状態で、有限の待機時間を指定して cplat_thread_join() を呼び出す。
     cplat_thread_detach(
         thread); // [手順] - cplat_thread_join() が失敗した後の thread を解放するため、cplat_thread_detach() を呼び出す。
 
@@ -806,7 +817,8 @@ TEST(syncAdditionalFailureTest, interprocess_lock_maps_busy_and_retries_eintr)
 
     // Act
     int busy_result = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_zero()); // [手順] - 非ブロッキングの flock() が errno に EWOULDBLOCK を設定する状態で cplat_interprocess_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_zero()); // [手順] - 非ブロッキングの flock() が errno に EWOULDBLOCK を設定する状態で cplat_interprocess_lock_lock() を呼び出す。
 
     // Pre-Assert_2
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_EX))
@@ -821,7 +833,8 @@ TEST(syncAdditionalFailureTest, interprocess_lock_maps_busy_and_retries_eintr)
 
     // Act_2
     int retry_result = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_infinity()); // [手順] - flock() が EINTR 後に成功する状態で cplat_interprocess_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_infinity()); // [手順] - flock() が EINTR 後に成功する状態で cplat_interprocess_lock_lock() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUSY,
@@ -912,13 +925,18 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_finite_wait_classifies_resul
         nullptr,
         cplat_test_timespan_zero()); // [手順] - ハンドルに nullptr、待機時間に cplat_test_timespan_zero() を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
     int success_result = cplat_interprocess_rwlock_lock_shared(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - 共有ロックの取得に有限の待機時間を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+        lock,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - 共有ロックの取得に有限の待機時間を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
     int unlock_result = cplat_interprocess_rwlock_unlock(
         lock); // [手順] - 取得した共有ロックを指定して cplat_interprocess_rwlock_unlock() を呼び出す。
     int unknown_result = cplat_interprocess_rwlock_lock_shared(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - flock() で未知のエラーが発生する状態で cplat_interprocess_rwlock_lock_shared() を呼び出す。
+        lock,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - flock() で未知のエラーが発生する状態で cplat_interprocess_rwlock_lock_shared() を呼び出す。
     int timeout_result = cplat_interprocess_rwlock_lock_shared(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - 有限待機の期限に到達する状態で cplat_interprocess_rwlock_lock_shared() を呼び出す。
+        lock, cplat_test_timespan_from_milliseconds(
+                  1)); // [手順] - 有限待機の期限に到達する状態で cplat_interprocess_rwlock_lock_shared() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -994,13 +1012,17 @@ TEST(syncAdditionalFailureTest, interprocess_lock_finite_and_forever_wait_classi
 
     // Act
     int success_result = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - ロックの取得に有限の待機時間を指定して cplat_interprocess_lock_lock() を呼び出す。
+        lock, cplat_test_timespan_from_milliseconds(
+                  1)); // [手順] - ロックの取得に有限の待機時間を指定して cplat_interprocess_lock_lock() を呼び出す。
     int unlock_result = cplat_interprocess_lock_unlock(
         lock); // [手順] - 取得したロックを指定して cplat_interprocess_lock_unlock() を呼び出す。
     int unknown_result = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - flock() で未知のエラーが発生する状態で、有限の待機時間を指定して cplat_interprocess_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - flock() で未知のエラーが発生する状態で、有限の待機時間を指定して cplat_interprocess_lock_lock() を呼び出す。
     int timeout_result = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - flock() の有限待機が期限に到達する状態で cplat_interprocess_lock_lock() を呼び出す。
+        lock, cplat_test_timespan_from_milliseconds(
+                  1)); // [手順] - flock() の有限待機が期限に到達する状態で cplat_interprocess_lock_lock() を呼び出す。
     int forever_error = cplat_interprocess_lock_lock(
         lock,
         cplat_test_timespan_infinity()); // [手順] - ブロッキングの flock() で未知のエラーが発生する状態で cplat_interprocess_lock_lock() を呼び出す。
@@ -1056,12 +1078,17 @@ TEST(syncAdditionalFailureTest, local_lock_finite_wait_classifies_results)
 
     // Act
     int success_result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - mutex の取得に有限の待機時間を指定して cplat_local_lock_lock() を呼び出す。
+        lock, cplat_test_timespan_from_milliseconds(
+                  1)); // [手順] - mutex の取得に有限の待機時間を指定して cplat_local_lock_lock() を呼び出す。
     cplat_local_lock_unlock(lock); // [手順] - 取得した mutex を指定して cplat_local_lock_unlock() を呼び出す。
     int unknown_result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - pthread_mutex_trylock() で未知のエラーが発生する状態で cplat_local_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - pthread_mutex_trylock() で未知のエラーが発生する状態で cplat_local_lock_lock() を呼び出す。
     int timeout_result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - pthread_mutex_trylock() の再試行が期限に到達する状態で cplat_local_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - pthread_mutex_trylock() の再試行が期限に到達する状態で cplat_local_lock_lock() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -1092,16 +1119,22 @@ TEST(syncAdditionalFailureTest, lock_apis_reject_null_arguments)
     // Act
     int local_create_result = cplat_local_lock_create(
         nullptr); // [手順] - local lock の出力先に nullptr を指定して cplat_local_lock_create() を呼び出す。
-    cplat_local_lock_lock(nullptr, cplat_test_timespan_infinity());   // [手順] - local lock に nullptr を指定して cplat_local_lock_lock() を呼び出す。
-    cplat_local_lock_unlock(nullptr); // [手順] - local lock に nullptr を指定して cplat_local_lock_unlock() を呼び出す。
+    cplat_local_lock_lock(
+        nullptr,
+        cplat_test_timespan_infinity()); // [手順] - local lock に nullptr を指定して cplat_local_lock_lock() を呼び出す。
+    cplat_local_lock_unlock(
+        nullptr); // [手順] - local lock に nullptr を指定して cplat_local_lock_unlock() を呼び出す。
     int local_timed_lock_result = cplat_local_lock_lock(
-        nullptr, cplat_test_timespan_zero()); // [手順] - local lock に nullptr を指定して cplat_local_lock_lock() を呼び出す。
+        nullptr,
+        cplat_test_timespan_zero()); // [手順] - local lock に nullptr を指定して cplat_local_lock_lock() を呼び出す。
     int rwlock_create_result = cplat_local_rwlock_create(
         nullptr); // [手順] - local rwlock の出力先に nullptr を指定して cplat_local_rwlock_create() を呼び出す。
     cplat_local_rwlock_lock_shared(
-        nullptr, cplat_test_timespan_infinity()); // [手順] - local rwlock に nullptr を指定して cplat_local_rwlock_lock_shared() を呼び出す。
+        nullptr,
+        cplat_test_timespan_infinity()); // [手順] - local rwlock に nullptr を指定して cplat_local_rwlock_lock_shared() を呼び出す。
     cplat_local_rwlock_lock_exclusive(
-        nullptr, cplat_test_timespan_infinity()); // [手順] - local rwlock に nullptr を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
+        nullptr,
+        cplat_test_timespan_infinity()); // [手順] - local rwlock に nullptr を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
     cplat_local_rwlock_unlock_shared(
         nullptr); // [手順] - local rwlock に nullptr を指定して cplat_local_rwlock_unlock_shared() を呼び出す。
     cplat_local_rwlock_unlock_exclusive(
@@ -1112,16 +1145,20 @@ TEST(syncAdditionalFailureTest, lock_apis_reject_null_arguments)
     int rwlock_exclusive_result = cplat_local_rwlock_lock_exclusive(
         nullptr,
         cplat_test_timespan_zero()); // [手順] - local rwlock に nullptr を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
-    cplat_condvar_wait(nullptr, nullptr, cplat_test_timespan_infinity()); // [手順] - nullptr 引数で cplat_condvar_wait() を呼び出す。
+    cplat_condvar_wait(nullptr, nullptr,
+                       cplat_test_timespan_infinity()); // [手順] - nullptr 引数で cplat_condvar_wait() を呼び出す。
     int thread_create_output_result = cplat_thread_create(
         nullptr, [](void *) {},
         nullptr); // [手順] - thread の出力先に nullptr を指定して cplat_thread_create() を呼び出す。
     int thread_create_function_result = cplat_thread_create(
         &thread, nullptr,
-        nullptr);               // [手順] - thread の開始関数に nullptr を指定して cplat_thread_create() を呼び出す。
-    cplat_thread_join(nullptr, cplat_test_timespan_infinity()); // [手順] - thread に nullptr を指定して cplat_thread_join() を呼び出す。
+        nullptr); // [手順] - thread の開始関数に nullptr を指定して cplat_thread_create() を呼び出す。
+    cplat_thread_join(
+        nullptr,
+        cplat_test_timespan_infinity()); // [手順] - thread に nullptr を指定して cplat_thread_join() を呼び出す。
     int thread_join_result = cplat_thread_join(
-        nullptr, cplat_test_timespan_infinity()); // [手順] - thread に nullptr を指定して cplat_thread_join() を呼び出す。
+        nullptr,
+        cplat_test_timespan_infinity()); // [手順] - thread に nullptr を指定して cplat_thread_join() を呼び出す。
     int interprocess_open_result = cplat_interprocess_rwlock_open(
         nullptr,
         &interprocess_rwlock); // [手順] - 識別子に nullptr を指定して cplat_interprocess_rwlock_open() を呼び出す。
@@ -1139,11 +1176,14 @@ TEST(syncAdditionalFailureTest, lock_apis_reject_null_arguments)
     int lock_open_output_result = cplat_interprocess_lock_open(
         path, nullptr); // [手順] - lock の出力先に nullptr を指定して cplat_interprocess_lock_open() を呼び出す。
     int lock_indefinite_result = cplat_interprocess_lock_lock(
-        nullptr, cplat_test_timespan_infinity()); // [手順] - lock に nullptr を指定して cplat_interprocess_lock_lock() を呼び出す。
+        nullptr,
+        cplat_test_timespan_infinity()); // [手順] - lock に nullptr を指定して cplat_interprocess_lock_lock() を呼び出す。
     int lock_result = cplat_interprocess_lock_lock(
-        nullptr, cplat_test_timespan_zero()); // [手順] - lock に nullptr を指定して cplat_interprocess_lock_lock() を呼び出す。
+        nullptr,
+        cplat_test_timespan_zero()); // [手順] - lock に nullptr を指定して cplat_interprocess_lock_lock() を呼び出す。
     int lock_negative_timeout_result = cplat_interprocess_lock_lock(
-        nullptr, cplat_test_timespan_from_milliseconds(-1)); // [手順] - 負の待機時間を指定して cplat_interprocess_lock_lock() を呼び出す。
+        nullptr, cplat_test_timespan_from_milliseconds(
+                     -1)); // [手順] - 負の待機時間を指定して cplat_interprocess_lock_lock() を呼び出す。
     int lock_export_result = cplat_interprocess_lock_export_descriptor(
         nullptr, nullptr,
         nullptr); // [手順] - lock に nullptr を指定して cplat_interprocess_lock_export_descriptor() を呼び出す。
@@ -1153,16 +1193,22 @@ TEST(syncAdditionalFailureTest, lock_apis_reject_null_arguments)
     int lock_unlock_result = cplat_interprocess_lock_unlock(
         nullptr); // [手順] - lock に nullptr を指定して cplat_interprocess_lock_unlock() を呼び出す。
     int interprocess_shared_indefinite_result = cplat_interprocess_rwlock_lock_shared(
-        nullptr, cplat_test_timespan_infinity()); // [手順] - interprocess rwlock に nullptr を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+        nullptr,
+        cplat_test_timespan_infinity()); // [手順] - interprocess rwlock に nullptr を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
     int interprocess_exclusive_indefinite_result = cplat_interprocess_rwlock_lock_exclusive(
-        nullptr, cplat_test_timespan_infinity()); // [手順] - interprocess rwlock に nullptr を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
+        nullptr,
+        cplat_test_timespan_infinity()); // [手順] - interprocess rwlock に nullptr を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
     int interprocess_shared_result = cplat_interprocess_rwlock_lock_shared(
         nullptr,
         cplat_test_timespan_zero()); // [手順] - interprocess rwlock に nullptr を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
     int interprocess_shared_negative_timeout_result = cplat_interprocess_rwlock_lock_shared(
-        nullptr, cplat_test_timespan_from_milliseconds(-1)); // [手順] - 共有ロックの取得に負の待機時間を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+        nullptr,
+        cplat_test_timespan_from_milliseconds(
+            -1)); // [手順] - 共有ロックの取得に負の待機時間を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
     int interprocess_exclusive_negative_timeout_result = cplat_interprocess_rwlock_lock_exclusive(
-        nullptr, cplat_test_timespan_from_milliseconds(-1)); // [手順] - 排他ロックの取得に負の待機時間を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
+        nullptr,
+        cplat_test_timespan_from_milliseconds(
+            -1)); // [手順] - 排他ロックの取得に負の待機時間を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
     int interprocess_export_result = cplat_interprocess_rwlock_export_descriptor(
         nullptr, nullptr,
         nullptr); // [手順] - ハンドルに nullptr を指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
@@ -1365,7 +1411,8 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_wait_forever_retries_eintr)
 
     // Act
     int result = cplat_interprocess_rwlock_lock_exclusive(
-        lock, cplat_test_timespan_infinity()); // [手順] - EINTR 後に排他ロックの取得が成功する状態で cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
+        lock,
+        cplat_test_timespan_infinity()); // [手順] - EINTR 後に排他ロックの取得が成功する状態で cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -1468,12 +1515,12 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_try_lock_exclusive_succeeds)
 
     // Act
     int result = cplat_interprocess_rwlock_lock_exclusive(
-        lock, cplat_test_timespan_zero()); // [手順] - interprocess rwlock を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
+        lock,
+        cplat_test_timespan_zero()); // [手順] - interprocess rwlock を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        result); // [確認_正常系] - cplat_interprocess_rwlock_lock_exclusive() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK,
+              result); // [確認_正常系] - cplat_interprocess_rwlock_lock_exclusive() の戻り値が CPLAT_OK であること。
 
     // Cleanup
     (void)cplat_interprocess_rwlock_unlock(lock);
@@ -1573,13 +1620,19 @@ TEST(syncAdditionalFailureTest, interprocess_locks_cover_locked_and_finite_retry
 
     // Act
     int lock_result = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - EINTR 後にロックの取得が成功する状態で、有限の待機時間を指定して cplat_interprocess_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - EINTR 後にロックの取得が成功する状態で、有限の待機時間を指定して cplat_interprocess_lock_lock() を呼び出す。
     int lock_duplicate = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - 取得済みの lock を指定して cplat_interprocess_lock_lock() を呼び出す。
+        lock, cplat_test_timespan_from_milliseconds(
+                  1)); // [手順] - 取得済みの lock を指定して cplat_interprocess_lock_lock() を呼び出す。
     int rwlock_result = cplat_interprocess_rwlock_lock_shared(
-        rwlock, cplat_test_timespan_from_milliseconds(1)); // [手順] - EINTR 後に共有ロックの取得が成功する状態で、有限の待機時間を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+        rwlock,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - EINTR 後に共有ロックの取得が成功する状態で、有限の待機時間を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
     int rwlock_duplicate = cplat_interprocess_rwlock_lock_shared(
-        rwlock, cplat_test_timespan_from_milliseconds(1)); // [手順] - 取得済みの rwlock を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+        rwlock, cplat_test_timespan_from_milliseconds(
+                    1)); // [手順] - 取得済みの rwlock を指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -1625,18 +1678,30 @@ TEST(syncAdditionalFailureTest, local_sync_rejects_negative_and_partial_argument
 
     // Act
     int null_lock_result = cplat_local_lock_lock(
-        nullptr, cplat_test_timespan_zero()); // [手順] - local lock に nullptr を指定して cplat_local_lock_lock() を呼び出す。
+        nullptr,
+        cplat_test_timespan_zero()); // [手順] - local lock に nullptr を指定して cplat_local_lock_lock() を呼び出す。
     int lock_result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(-2)); // [手順] - nullptr 以外の lock と負の待機時間を指定して cplat_local_lock_lock() を呼び出す。
+        lock, cplat_test_timespan_from_milliseconds(
+                  -2)); // [手順] - nullptr 以外の lock と負の待機時間を指定して cplat_local_lock_lock() を呼び出す。
     int shared_result = cplat_local_rwlock_lock_shared(
-        rwlock, cplat_test_timespan_from_milliseconds(-2)); // [手順] - nullptr 以外の rwlock と負の待機時間を指定して cplat_local_rwlock_lock_shared() を呼び出す。
+        rwlock,
+        cplat_test_timespan_from_milliseconds(
+            -2)); // [手順] - nullptr 以外の rwlock と負の待機時間を指定して cplat_local_rwlock_lock_shared() を呼び出す。
     int exclusive_result = cplat_local_rwlock_lock_exclusive(
-        rwlock, cplat_test_timespan_from_milliseconds(-2)); // [手順] - nullptr 以外の rwlock と負の待機時間を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
-    cplat_condvar_wait(cv, nullptr, cplat_test_timespan_infinity()); // [手順] - condvar 無期限待機の lock に nullptr を指定して cplat_condvar_wait() を呼び出す。
+        rwlock,
+        cplat_test_timespan_from_milliseconds(
+            -2)); // [手順] - nullptr 以外の rwlock と負の待機時間を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
+    cplat_condvar_wait(
+        cv, nullptr,
+        cplat_test_timespan_infinity()); // [手順] - condvar 無期限待機の lock に nullptr を指定して cplat_condvar_wait() を呼び出す。
     int null_lock_wait = cplat_condvar_wait(
-        cv, nullptr, cplat_test_timespan_from_milliseconds(0)); // [手順] - condvar 待機の lock に nullptr を指定して cplat_condvar_wait() を呼び出す。
-    int negative_wait = cplat_condvar_wait(
-        cv, lock, cplat_test_timespan_from_milliseconds(-2)); // [手順] - condvar 待機に負の待機時間を指定して cplat_condvar_wait() を呼び出す。
+        cv, nullptr,
+        cplat_test_timespan_from_milliseconds(
+            0)); // [手順] - condvar 待機の lock に nullptr を指定して cplat_condvar_wait() を呼び出す。
+    int negative_wait =
+        cplat_condvar_wait(cv, lock,
+                           cplat_test_timespan_from_milliseconds(
+                               -2)); // [手順] - condvar 待機に負の待機時間を指定して cplat_condvar_wait() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -1772,7 +1837,8 @@ TEST(syncAdditionalFailureTest, thread_join_rejects_negative_timeout)
 
     // Act
     int negative_result = cplat_thread_join(
-        thread, cplat_test_timespan_from_milliseconds(-2)); // [手順] - nullptr 以外の thread と負の待機時間を指定して cplat_thread_join() を呼び出す。
+        thread, cplat_test_timespan_from_milliseconds(
+                    -2)); // [手順] - nullptr 以外の thread と負の待機時間を指定して cplat_thread_join() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -1809,7 +1875,8 @@ TEST(syncAdditionalFailureTest, thread_join_finite_retry_uses_monotonic_deadline
 
     // Act
     int result = cplat_thread_join(
-        thread, cplat_test_timespan_from_milliseconds(1)); // [手順] - 期限前の EBUSY 後に終了待機を再試行する状態で cplat_thread_join() を呼び出す。
+        thread, cplat_test_timespan_from_milliseconds(
+                    1)); // [手順] - 期限前の EBUSY 後に終了待機を再試行する状態で cplat_thread_join() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行後の cplat_thread_join() の戻り値が CPLAT_OK であること。
@@ -1843,7 +1910,9 @@ TEST(syncAdditionalFailureTest, thread_join_finite_wait_reports_deadline_timeout
 
     // Act
     int result = cplat_thread_join(
-        thread, cplat_test_timespan_from_milliseconds(1)); // [手順] - EBUSY のまま期限に到達する状態で、有限の待機時間を指定して cplat_thread_join() を呼び出す。
+        thread,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - EBUSY のまま期限に到達する状態で、有限の待機時間を指定して cplat_thread_join() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -1928,7 +1997,8 @@ TEST(syncAdditionalFailureTest, sleep_retries_interrupted_nanosleep)
     // [Pre-Assert手順] - nanosleep() から、1 回目は errno に EINTR を設定して -1、2 回目は 0 を返す。
 
     // Act
-    cplat_sleep(cplat_test_timespan_from_milliseconds(1)); // [手順] - EINTR が発生する状態で、待機時間に 1 ms を指定して cplat_sleep() を呼び出す。
+    cplat_sleep(cplat_test_timespan_from_milliseconds(
+        1)); // [手順] - EINTR が発生する状態で、待機時間に 1 ms を指定して cplat_sleep() を呼び出す。
 
     // Assert
     SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(cplat_sleep() が EINTR 後に戻ったことの確認)
@@ -1961,7 +2031,9 @@ TEST(syncAdditionalFailureTest, local_lock_finite_wait_retries_before_deadline)
 
     // Act
     int result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(1)); // [手順] - 期限前の EBUSY 後に local lock の取得を再試行する状態で cplat_local_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_from_milliseconds(
+            1)); // [手順] - 期限前の EBUSY 後に local lock の取得を再試行する状態で cplat_local_lock_lock() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行後の cplat_local_lock_lock() の戻り値が CPLAT_OK であること。
@@ -1988,7 +2060,8 @@ TEST(syncAdditionalFailureTest, sleep_stops_after_non_interrupt_error)
                  // [Pre-Assert手順] - nanosleep() から、errno に EINVAL を設定して -1 を返す。
 
     // Act
-    cplat_sleep(cplat_test_timespan_from_milliseconds(1)); // [手順] - EINVAL が発生する状態で、待機時間に 1 ms を指定して cplat_sleep() を呼び出す。
+    cplat_sleep(cplat_test_timespan_from_milliseconds(
+        1)); // [手順] - EINVAL が発生する状態で、待機時間に 1 ms を指定して cplat_sleep() を呼び出す。
 
     // Assert
     SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(cplat_sleep() が EINVAL 後に再試行せず戻ったことの確認)
@@ -2010,14 +2083,17 @@ TEST(syncAdditionalFailureTest, wait_apis_report_pthread_failure)
     // [状態確認] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_create(&rwlock_exclusive_wait)); // [状態] - 排他待機用 rwlock を生成する。
     // [状態確認] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_local_rwlock_lock_exclusive(rwlock_shared_wait, cplat_test_timespan_infinity())); // [状態] - 共有待機を発生させるため排他ロックを取得する。
+    ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_lock_exclusive(
+                            rwlock_shared_wait,
+                            cplat_test_timespan_infinity())); // [状態] - 共有待機を発生させるため排他ロックを取得する。
     // [状態確認] - 初期の排他ロック取得が CPLAT_OK を返すこと。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_local_rwlock_lock_shared(rwlock_exclusive_wait, cplat_test_timespan_infinity())); // [状態] - 排他待機を発生させるため共有ロックを取得する。
+    ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_lock_shared(
+                            rwlock_exclusive_wait,
+                            cplat_test_timespan_infinity())); // [状態] - 排他待機を発生させるため共有ロックを取得する。
     // [状態確認] - 初期の共有ロック取得が CPLAT_OK を返すこと。
     cplat_thread *thread = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, [](void *) {}, nullptr)); // [状態] - join 失敗を確認する thread を生成する。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_thread_create(&thread, [](void *) {}, nullptr)); // [状態] - join 失敗を確認する thread を生成する。
     // [状態確認] - cplat_thread_create() が CPLAT_OK を返すこと。
     int join_result = CPLAT_ERR_UNKNOWN;
     int join_cleanup_result = CPLAT_ERR_UNKNOWN;
@@ -2034,20 +2110,31 @@ TEST(syncAdditionalFailureTest, wait_apis_report_pthread_failure)
     EXPECT_CALL(mock_pthread, pthread_join(_, _, _, _, _))
         .WillOnce(Return(EINVAL))
         .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - pthread_join() が 2 回呼び出されること。
-                               // [Pre-Assert手順] - 1 回目は EINVAL、後始末の 2 回目は実関数へ委譲する。
+                                // [Pre-Assert手順] - 1 回目は EINVAL、後始末の 2 回目は実関数へ委譲する。
 
     // Act
-    condvar_result = cplat_condvar_wait(cv, lock, cplat_test_timespan_infinity()); // [手順] - pthread_cond_wait() の失敗状態で condvar を無期限待機する。
-    shared_result = cplat_local_rwlock_lock_shared(rwlock_shared_wait, cplat_test_timespan_infinity()); // [手順] - 共有 rwlock の pthread 待機を失敗させる。
-    exclusive_result = cplat_local_rwlock_lock_exclusive(rwlock_exclusive_wait, cplat_test_timespan_infinity()); // [手順] - 排他 rwlock の pthread 待機を失敗させる。
-    join_result = cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - pthread_join() の失敗を結果コードで受け取る。
-    join_cleanup_result = cplat_thread_join(thread, cplat_test_timespan_infinity()); // [後始末] - mock 終了前に 2 回目の join を実関数へ委譲して thread を解放する。
+    condvar_result = cplat_condvar_wait(
+        cv, lock,
+        cplat_test_timespan_infinity()); // [手順] - pthread_cond_wait() の失敗状態で condvar を無期限待機する。
+    shared_result = cplat_local_rwlock_lock_shared(
+        rwlock_shared_wait, cplat_test_timespan_infinity()); // [手順] - 共有 rwlock の pthread 待機を失敗させる。
+    exclusive_result = cplat_local_rwlock_lock_exclusive(
+        rwlock_exclusive_wait, cplat_test_timespan_infinity()); // [手順] - 排他 rwlock の pthread 待機を失敗させる。
+    join_result = cplat_thread_join(
+        thread, cplat_test_timespan_infinity()); // [手順] - pthread_join() の失敗を結果コードで受け取る。
+    join_cleanup_result = cplat_thread_join(
+        thread,
+        cplat_test_timespan_infinity()); // [後始末] - mock 終了前に 2 回目の join を実関数へ委譲して thread を解放する。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, condvar_result); // [確認_異常系] - condvar の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, shared_result);  // [確認_異常系] - 共有 rwlock の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, exclusive_result); // [確認_異常系] - 排他 rwlock の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, join_result);    // [確認_異常系] - thread join の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
+              condvar_result); // [確認_異常系] - condvar の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
+              shared_result); // [確認_異常系] - 共有 rwlock の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
+              exclusive_result); // [確認_異常系] - 排他 rwlock の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
+              join_result); // [確認_異常系] - thread join の OS 待機失敗が CPLAT_ERR_UNKNOWN になること。
     EXPECT_EQ(CPLAT_OK, join_cleanup_result); // [確認_正常系] - thread の後始末 join が CPLAT_OK を返すこと。
 
     // Cleanup
@@ -2076,7 +2163,8 @@ TEST(syncAdditionalFailureTest, indefinite_and_timed_wait_cover_remaining_paths)
     // [状態確認] - cplat_condvar_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, &ip_lock)); // [状態] - interprocess lock を開く。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kRwlockIdentity, &ip_rwlock)); // [状態] - interprocess rwlock を開く。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_interprocess_rwlock_open(kRwlockIdentity, &ip_rwlock)); // [状態] - interprocess rwlock を開く。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
     std::atomic<bool> waiter_ready(false);
     std::thread waiter(
@@ -2120,7 +2208,8 @@ TEST(syncAdditionalFailureTest, indefinite_and_timed_wait_cover_remaining_paths)
     cplat_local_lock_unlock(local_lock);
     waiter.join();
     int ip_shared_result = cplat_interprocess_rwlock_lock_shared(
-        ip_rwlock, cplat_test_timespan_infinity()); // [手順] - 無期限の共有ロックとして cplat_interprocess_rwlock_lock_shared() を呼び出す。
+        ip_rwlock,
+        cplat_test_timespan_infinity()); // [手順] - 無期限の共有ロックとして cplat_interprocess_rwlock_lock_shared() を呼び出す。
     int ip_shared_unlock = cplat_interprocess_rwlock_unlock(ip_rwlock);
     int ip_timed_nowait = cplat_interprocess_lock_lock(
         ip_lock,
@@ -2131,16 +2220,22 @@ TEST(syncAdditionalFailureTest, indefinite_and_timed_wait_cover_remaining_paths)
     int ip_lock_unlock = cplat_interprocess_lock_unlock(ip_lock);
 
     // Assert
+    EXPECT_EQ(
+        CPLAT_OK,
+        local_timed_forever); // [確認_正常系] - cplat_local_lock_lock(cplat_test_timespan_infinity()) の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(
+        CPLAT_OK,
+        ip_shared_result); // [確認_正常系] - cplat_interprocess_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK,
-              local_timed_forever); // [確認_正常系] - cplat_local_lock_lock(cplat_test_timespan_infinity()) の戻り値が CPLAT_OK であること。
+              ip_shared_unlock); // [確認_正常系] - cplat_interprocess_rwlock_unlock() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(
+        CPLAT_ERR_BUSY,
+        ip_timed_nowait); // [確認_正常系] - cplat_interprocess_lock_lock(cplat_test_timespan_zero()) の戻り値が CPLAT_ERR_BUSY であること。
+    EXPECT_EQ(
+        CPLAT_OK,
+        ip_timed_forever); // [確認_正常系] - cplat_interprocess_lock_lock(cplat_test_timespan_infinity()) の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK,
-              ip_shared_result); // [確認_正常系] - cplat_interprocess_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, ip_shared_unlock); // [確認_正常系] - cplat_interprocess_rwlock_unlock() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_BUSY,
-              ip_timed_nowait); // [確認_正常系] - cplat_interprocess_lock_lock(cplat_test_timespan_zero()) の戻り値が CPLAT_ERR_BUSY であること。
-    EXPECT_EQ(CPLAT_OK,
-              ip_timed_forever); // [確認_正常系] - cplat_interprocess_lock_lock(cplat_test_timespan_infinity()) の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, ip_lock_unlock); // [確認_正常系] - cplat_interprocess_lock_unlock() の戻り値が CPLAT_OK であること。
+              ip_lock_unlock); // [確認_正常系] - cplat_interprocess_lock_unlock() の戻り値が CPLAT_OK であること。
 
     // Cleanup
     cplat_interprocess_rwlock_dispose(ip_rwlock);

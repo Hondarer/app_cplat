@@ -503,7 +503,9 @@ TEST_F(symLoaderInitTest, ignores_document_when_cjson_parse_fails)
                        // [Pre-Assert手順] - cjson_app_cJSON_ParseJSONCWithLength() から nullptr を返す。
     EXPECT_CALL(
         mock_cjson,
-        cjson_app_cJSON_Delete(_, _, _, nullptr)); // [Pre-Assert確認_異常系] - cjson_app_cJSON_Delete() が nullptr を指定して 1 回呼び出されること。
+        cjson_app_cJSON_Delete(
+            _, _, _,
+            nullptr)); // [Pre-Assert確認_異常系] - cjson_app_cJSON_Delete() が nullptr を指定して 1 回呼び出されること。
 
     // Act
     cplat_sym_loader_init(
@@ -908,7 +910,8 @@ TEST_F(symLoaderInitTest, ignores_invalid_function_values)
     EXPECT_CALL(mock_cjson, cjson_app_cJSON_GetStringValue(_, _, _, _))
         .WillOnce(DoDefault())
         .WillOnce(Return(nullptr))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - cjson_app_cJSON_GetStringValue() が 2 回以上呼び出されること。
+        .WillRepeatedly(
+            DoDefault()); // [Pre-Assert確認_異常系] - cjson_app_cJSON_GetStringValue() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - cjson_app_cJSON_GetStringValue() から 1 回目は cJSON の処理へ委譲し、2 回目は nullptr (func の文字列取得失敗) を返し、以降は cJSON の処理へ委譲する。
 
     // Act

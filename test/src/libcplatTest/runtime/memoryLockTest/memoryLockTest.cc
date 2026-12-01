@@ -180,8 +180,9 @@ TEST_F(memoryLockTest, test_lock_self_reports_mlockall_failure)
         .WillOnce(testing::Invoke(
             delegate_real_cplat_local_lock_create)); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から製品 (prod) の処理へ委譲する。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_,_))
-        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 1 回呼び出され、CPLAT_OK を返すこと。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
+        .WillOnce(Return(
+            CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 1 回呼び出され、CPLAT_OK を返すこと。
     EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
         .WillOnce(Return()); // [Pre-Assert確認_異常系] - cplat_local_lock_unlock() が 1 回呼び出されること。
                              // [Pre-Assert手順] - cplat_local_lock_unlock() から何もせず戻る。
@@ -438,9 +439,10 @@ TEST_F(memoryLockTest, test_scope_release_classifies_internal_states)
         last_scope); // [状態確認] - 最後の参照確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_,_))
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
         .Times(3)
-        .WillRepeatedly(Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 3 回呼び出され、CPLAT_OK を返すこと。
+        .WillRepeatedly(Return(
+            CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 3 回呼び出され、CPLAT_OK を返すこと。
     EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
         .Times(3)
         .WillRepeatedly(Return()); // [Pre-Assert確認_正常系] - cplat_local_lock_unlock() が 3 回呼び出されること。

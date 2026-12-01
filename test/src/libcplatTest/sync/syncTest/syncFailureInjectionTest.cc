@@ -182,7 +182,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_unlock_reports_flock_failure)
     ASSERT_EQ(CPLAT_OK,
               cplat_interprocess_lock_open(kLockIdentity, &lock)); // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero())); // [状態] - ロックを取得済みにする。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero())); // [状態] - ロックを取得済みにする。
     // [状態確認] - cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
@@ -248,7 +249,8 @@ TEST_F(syncFailureInjectionTest, local_lock_maps_pthread_failure_results)
 
     // Act
     int try_result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_zero()); // [手順] - pthread_mutex_trylock() が EACCES を返す状態で cplat_local_lock_lock() を呼び出す。
+        lock,
+        cplat_test_timespan_zero()); // [手順] - pthread_mutex_trylock() が EACCES を返す状態で cplat_local_lock_lock() を呼び出す。
 
     // Assert
     EXPECT_EQ(
@@ -276,8 +278,11 @@ TEST_F(syncFailureInjectionTest, local_lock_lock_returns_error_and_unlock_aborts
     {
         NiceMock<Mock_pthread> mock_pthread;
         ON_CALL(mock_pthread, pthread_mutex_lock(_, _, _, _)).WillByDefault(Return(EBUSY));
-        EXPECT_EQ(CPLAT_ERR_BUSY,
-                  cplat_local_lock_lock(lock, cplat_test_timespan_infinity())); // [確認_異常系] - pthread_mutex_lock() が EBUSY のとき CPLAT_ERR_BUSY を返すこと。
+        EXPECT_EQ(
+            CPLAT_ERR_BUSY,
+            cplat_local_lock_lock(
+                lock,
+                cplat_test_timespan_infinity())); // [確認_異常系] - pthread_mutex_lock() が EBUSY のとき CPLAT_ERR_BUSY を返すこと。
     }
     EXPECT_DEATH(
         {

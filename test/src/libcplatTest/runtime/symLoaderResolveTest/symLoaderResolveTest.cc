@@ -940,7 +940,7 @@ TEST_F(symLoaderResolveTest, returns_result_resolved_while_waiting_for_lock)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_,_))
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
         .WillOnce(Invoke(
             [this](cplat_local_lock *lock, const cplat_timespan timeout)
             {

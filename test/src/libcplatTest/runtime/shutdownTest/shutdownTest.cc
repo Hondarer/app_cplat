@@ -479,10 +479,12 @@ TEST_F(shutdownTest, test_register_fails_when_lock_creation_fails)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
-        .WillOnce(Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回だけ呼び出されること。
-                                              // [Pre-Assert手順] - cplat_local_lock_create() から CPLAT_ERR_UNKNOWN を返す。
+        .WillOnce(Return(
+            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回だけ呼び出されること。
+                                 // [Pre-Assert手順] - cplat_local_lock_create() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_malloc(_))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_malloc() が呼び出されないこと。(エントリを確保する前に失敗することの確認)
+        .Times(
+            0); // [Pre-Assert確認_異常系] - cplat_malloc() が呼び出されないこと。(エントリを確保する前に失敗することの確認)
     EXPECT_CALL(mock_stdlib_, atexit(_, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - atexit() が呼び出されないこと。(排他ロックがないまま終了フックを設置しないことの確認)
 #if defined(PLATFORM_LINUX)
@@ -515,7 +517,9 @@ TEST_F(shutdownTest, test_register_fails_when_lock_creation_fails)
     // [確認_異常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。(異常終了しないことの確認)
     EXPECT_EQ(CPLAT_OK, invoke_result);
     // [確認_異常系] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。(異常終了しないことの確認)
-    EXPECT_EQ(0, g_call_count); // [確認_異常系] - g_call_count が 0 であること。(登録に失敗した callback が実行されないことの確認)
+    EXPECT_EQ(
+        0,
+        g_call_count); // [確認_異常系] - g_call_count が 0 であること。(登録に失敗した callback が実行されないことの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -538,12 +542,14 @@ TEST_F(shutdownTest, test_register_fails_when_atexit_fails)
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_signal, signal(_, _, _, _, _))
         .Times(2)
-        .WillRepeatedly(Return(SIG_DFL)); // [Pre-Assert確認_異常系] - signal() が 2 回呼び出されること。(atexit の失敗後も設置を続けることの確認)
-                                          // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+        .WillRepeatedly(Return(
+            SIG_DFL)); // [Pre-Assert確認_異常系] - signal() が 2 回呼び出されること。(atexit の失敗後も設置を続けることの確認)
+                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
 #elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, TRUE))
-        .WillOnce(Return(TRUE)); // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。(atexit の失敗後も設置を続けることの確認)
-                                 // [Pre-Assert手順] - SetConsoleCtrlHandler() から TRUE を返す。
+        .WillOnce(Return(
+            TRUE)); // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。(atexit の失敗後も設置を続けることの確認)
+    // [Pre-Assert手順] - SetConsoleCtrlHandler() から TRUE を返す。
 #endif
 
     // Act
@@ -582,8 +588,9 @@ TEST_F(shutdownTest, test_register_fails_when_interrupt_handler_installation_fai
         .WillOnce(Return(SIG_ERR)); // [Pre-Assert確認_異常系] - signal() が SIGINT を指定して 1 回呼び出されること。
                                     // [Pre-Assert手順] - signal() から SIG_ERR を返す。
     EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, _))
-        .WillOnce(Return(SIG_DFL)); // [Pre-Assert確認_異常系] - signal() が SIGTERM を指定して 1 回呼び出されること。(SIGINT の失敗後も設置を続けることの確認)
-                                    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+        .WillOnce(Return(
+            SIG_DFL)); // [Pre-Assert確認_異常系] - signal() が SIGTERM を指定して 1 回呼び出されること。(SIGINT の失敗後も設置を続けることの確認)
+                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
 #elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, TRUE))
         .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。
