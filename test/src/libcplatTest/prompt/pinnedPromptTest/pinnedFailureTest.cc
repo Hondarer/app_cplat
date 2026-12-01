@@ -57,13 +57,17 @@ TEST(pinnedFailureTest, acquisition_failure_requires_restoration_before_fallback
             {
                 fds[0].revents = POLLHUP;
                 return 1;
-            }));
-    EXPECT_CALL(unistd_mock, read(_, _, _, STDIN_FILENO, _, _)).Times(0);
+            })); // [Pre-Assert確認_正常系] - poll() が -1 を指定して 1 回呼び出されること。(復元済みの移行失敗だけ行入力へ切り替えることの確認)
+                 // [Pre-Assert手順] - poll() から、fds[0].revents に POLLHUP を設定して 1 を返す。
+    EXPECT_CALL(unistd_mock, read(_, _, _, STDIN_FILENO, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - STDIN_FILENO を指定した read() の呼び出しがないこと。
 #else
     NiceMock<Mock_cplat> mock;
-    EXPECT_CALL(mock, cplat_fgets(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
+    EXPECT_CALL(mock, cplat_fgets(_, _, _, _))
+        .WillOnce(Return(
+            CPLAT_ERR_EOF)); // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。(復元済みの移行失敗だけ行入力へ切り替えることの確認)
+    // [Pre-Assert手順] - cplat_fgets() から CPLAT_ERR_EOF を返す。
 #endif
-    // [Pre-Assert確認_正常系] - 復元済みの移行失敗だけ行入力を 1 回呼ぶこと。
     // Act
     int fallback = cplat_pinned_prompt_readline(screen, output, sizeof(output),
                                                 nullptr); // [手順] - 切替可能な移行失敗を注入する。
@@ -119,14 +123,19 @@ TEST(pinnedFailureTest, restoration_failure_overrides_allocation_and_fallback)
     NiceMock<Mock_cplat> mock;
     test_pinned_prompt_failures(2, -1);
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
+    EXPECT_CALL(mock, cplat_realloc(_, _, _))
+        .WillOnce(Return(
+            nullptr)); // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。(初期値の拡張を失敗させることの確認)
+                       // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_poll> poll_mock;
-    EXPECT_CALL(poll_mock, poll(_, _, _, _, _, _)).Times(0);
+    EXPECT_CALL(poll_mock, poll(_, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - poll() が呼び出されないこと。(復元未完では行入力を呼ばないことの確認)
 #else
-    EXPECT_CALL(mock, cplat_fgets(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock, cplat_fgets(_, _, _, _))
+        .Times(
+            0); // [Pre-Assert確認_異常系] - cplat_fgets() が呼び出されないこと。(復元未完では行入力を呼ばないことの確認)
 #endif
-    // [Pre-Assert確認_異常系] - 初期値の拡張を 1 回失敗させ、復元未完では行入力を呼ばないこと。
     // Act
     int allocation = cplat_pinned_prompt_readline_with_initial_at(screen, output, sizeof(output), nullptr,
                                                                   initial.c_str(), "restore-oom", 1);
@@ -172,10 +181,13 @@ TEST(pinnedFailureTest, eof_after_escape_and_resize_are_not_input_errors)
 TEST(pinnedFailureTest, stop_input_prioritizes_restoration_failure_and_persists_canceled_state)
 {
     // Arrange
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_pinned_prompt_stop_input(nullptr));
+    EXPECT_EQ(
+        CPLAT_ERR_INVALID_ARGUMENT,
+        cplat_pinned_prompt_stop_input(
+            nullptr)); // [確認_異常系] - nullptr を指定した cplat_pinned_prompt_stop_input() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
 
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr);
-    ASSERT_NE(nullptr, screen);
+    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
     test_pinned_prompt_set_tty(screen, 1);
     test_pinned_prompt_failures(2, -1);
     const int inputs[] = {'a', PROMPT_PLATFORM_CANCELED};
@@ -183,13 +195,23 @@ TEST(pinnedFailureTest, stop_input_prioritizes_restoration_failure_and_persists_
     char output[16] = "stale";
 
     // Act / Assert: 中止要求が成立していても、raw 復元失敗時は CPLAT_ERR_UNKNOWN を優先する
-    EXPECT_EQ(CPLAT_OK, cplat_pinned_prompt_stop_input(screen));
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_pinned_prompt_readline(screen, output, sizeof(output), nullptr));
+    EXPECT_EQ(CPLAT_OK,
+              cplat_pinned_prompt_stop_input(
+                  screen)); // [確認_正常系] - cplat_pinned_prompt_stop_input() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(
+        CPLAT_ERR_UNKNOWN,
+        cplat_pinned_prompt_readline(
+            screen, output, sizeof(output),
+            nullptr)); // [確認_異常系] - 復元失敗時の cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_UNKNOWN であること。
 
     // Act / Assert: 復元が成功しても永続中止状態が残り、以降は入力待ちせず CPLAT_ERR_CANCELED と空文字を返す
     test_pinned_prompt_failures(2, 0);
-    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline(screen, output, sizeof(output), nullptr));
-    EXPECT_STREQ("", output);
+    EXPECT_EQ(
+        CPLAT_ERR_CANCELED,
+        cplat_pinned_prompt_readline(
+            screen, output, sizeof(output),
+            nullptr)); // [確認_異常系] - 復元成功後の cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
+    EXPECT_STREQ("", output); // [確認_異常系] - output が "" であること。(永続中止状態で空出力を返すことの確認)
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);

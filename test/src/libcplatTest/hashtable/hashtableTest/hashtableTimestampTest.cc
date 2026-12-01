@@ -778,35 +778,34 @@ TEST_F(hashtableTimestampTest, clock_failure_keeps_table_image_unchanged)
     cplat_hashtable *ht = nullptr;
     fill_config(&config, 4, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
     const unsigned char value[8] = {1};
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht)); // [状態] - テーブルを生成する。
-
-    // [状態確認] - cplat_hashtable_create() が CPLAT_OK を返すこと。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
+                                               &ht)); // [状態] - テーブルを生成する。
+    // [状態確認] - cplat_hashtable_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_hashtable_add(ht, "a", value,
                                   CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態] - 初期レコードを登録する。
-
-    // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     const void *management = nullptr;
     const void *data = nullptr;
     size_t management_size = 0;
     size_t data_size = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_buffer_size(ht, &management_size, &data_size)); // [状態] - 領域サイズを取得する。
-
-    // [状態確認] - cplat_hashtable_buffer_size() が CPLAT_OK を返すこと。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_buffer_ref(ht, &management, &data)); // [状態] - 領域への参照を取得する。
-
-    // [状態確認] - cplat_hashtable_buffer_ref() が CPLAT_OK を返すこと。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_buffer_size(ht, &management_size,
+                                                    &data_size)); // [状態] - 領域サイズを取得する。
+    // [状態確認] - cplat_hashtable_buffer_size() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_buffer_ref(ht, &management,
+                                                   &data)); // [状態] - 領域への参照を取得する。
+    // [状態確認] - cplat_hashtable_buffer_ref() の戻り値が CPLAT_OK であること。
     const auto *management_bytes = static_cast<const unsigned char *>(management);
     const auto *data_bytes = static_cast<const unsigned char *>(data);
     const std::vector<unsigned char> before_management(management_bytes, management_bytes + management_size);
     const std::vector<unsigned char> before_data(data_bytes, data_bytes + data_size);
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_utc_time_now(_)).Times(4).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
-
-    // [Pre-Assert確認_異常系] - 実時刻の取得が 4 回呼び出されること。
-    // [Pre-Assert手順] - 出力せず CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_utc_time_now(_))
+        .Times(4)
+        .WillRepeatedly(
+            Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 4 回呼び出されること。
+    // [Pre-Assert手順] - cplat_utc_time_now() から CPLAT_ERR_UNKNOWN を返す。
 
     // Act
     int add_ret = cplat_hashtable_add(ht, "b", value,

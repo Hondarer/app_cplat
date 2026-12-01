@@ -431,9 +431,13 @@ TEST_F(cryptoTest, rejects_unrepresentable_lengths_without_touching_output)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, encrypt_ret); // [確認_異常系] - 範囲外を検出すること。
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, decrypt_ret);
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, aad_ret);
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, phrase_ret);
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE,
+              decrypt_ret); // [確認_異常系] - cplat_crypto_decrypt() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(
+        CPLAT_ERR_OUT_OF_RANGE,
+        aad_ret); // [確認_異常系] - 上限を超える AAD の長さを指定した cplat_crypto_encrypt() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE,
+              phrase_ret);   // [確認_異常系] - cplat_passphrase_to_key() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(123U, length); // [確認_異常系] - 出力長を保持すること。
     EXPECT_EQ(42, dst[0]);   // [確認_異常系] - 出力を参照しないこと。
 }
@@ -460,8 +464,10 @@ TEST_F(cryptoTest, accepts_large_capacity_and_ignores_length_of_null_aad)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, encrypt_ret); // [確認_正常系] - 容量そのものに上限を課さないこと。
-    EXPECT_EQ(CPLAT_OK, decrypt_ret);
-    EXPECT_EQ(sizeof(input) + CPLAT_CRYPTO_TAG_SIZE, encrypted_length);
-    EXPECT_EQ(sizeof(input), restored_length);
-    EXPECT_EQ(42, restored[0]); // [確認_正常系] - NULL AAD の大きな長さを無視すること。
+    EXPECT_EQ(CPLAT_OK, decrypt_ret); // [確認_正常系] - cplat_crypto_decrypt() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(
+        sizeof(input) + CPLAT_CRYPTO_TAG_SIZE,
+        encrypted_length); // [確認_正常系] - encrypted_length が sizeof(input) + CPLAT_CRYPTO_TAG_SIZE と一致すること。
+    EXPECT_EQ(sizeof(input), restored_length); // [確認_正常系] - restored_length が sizeof(input) と一致すること。
+    EXPECT_EQ(42, restored[0]);                // [確認_正常系] - NULL AAD の大きな長さを無視すること。
 }

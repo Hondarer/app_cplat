@@ -280,7 +280,8 @@ TEST_F(promptLinuxTest, read_char_returns_next_byte)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            })); // [Pre-Assert確認_正常系] - poll() が 1 と -1 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
         .WillOnce(
             [](const char *, int, const char *, int, void *buf, size_t) -> ssize_t
@@ -313,7 +314,8 @@ TEST_F(promptLinuxTest, read_char_returns_minus1_at_eof)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            })); // [Pre-Assert確認_異常系] - poll() が 1 と -1 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
         .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
                               // [Pre-Assert手順] - read() から、EOF を示す 0 を返す。
@@ -344,7 +346,8 @@ TEST_F(promptLinuxTest, read_char_reports_resize_on_interrupted_read)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            })); // [Pre-Assert確認_異常系] - poll() が 1 と -1 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
         .WillOnce(Invoke(
             [](const char *, int, const char *, int, void *, size_t)
@@ -385,7 +388,8 @@ TEST_F(promptLinuxTest, read_char_retries_after_interrupt_without_resize)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            })); // [Pre-Assert確認_異常系] - poll() が 1 と -1 を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
         .WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)))
         .WillOnce(
@@ -421,6 +425,7 @@ TEST_F(promptLinuxTest, read_char_nb_returns_next_byte_when_available)
                 fds[0].revents = POLLIN;
                 return 1;
             })); // [Pre-Assert確認_正常系] - poll() が STDIN_FILENO、1 件、50ms を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
         .WillOnce(
             [](const char *, int, const char *, int, void *buf, size_t) -> ssize_t
@@ -447,7 +452,9 @@ TEST_F(promptLinuxTest, read_char_nb_reports_timeout)
 
     // Pre-Assert
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1U, PROMPT_PLATFORM_SHORT_WAIT_MS))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - poll() がタイムアウトを示す 0 を返す。
+        .WillOnce(Return(
+            0)); // [Pre-Assert確認_異常系] - poll() が 1 と PROMPT_PLATFORM_SHORT_WAIT_MS を指定して 1 回呼び出されること。(タイムアウトを返すことの確認)
+    // [Pre-Assert手順] - poll() から 0 を返す。
 
     // Act
     int actual_ret = prompt_platform_read_char_nb(&handle_); // [手順] - prompt_platform_read_char_nb() を呼び出す。
@@ -509,11 +516,23 @@ TEST_F(promptLinuxTest, cancel_pipe_init_stop_and_dispose_never_closes_stdin)
     g_linux_test_pipe2_flags = 0;
     test_prompt_set_pipe2_fn(fake_linux_test_pipe2);
 
-    // Pre-Assert: pipe2(O_NONBLOCK|O_CLOEXEC)、stop で 1 回 write、dispose で 2 FD のみ close
-    EXPECT_CALL(mock_unistd, write(_, _, _, 41, _, 1U)).WillOnce(Return(1));
-    EXPECT_CALL(mock_unistd, close(_, _, _, STDIN_FILENO)).Times(0);
-    EXPECT_CALL(mock_unistd, close(_, _, _, 40)).WillOnce(Return(0));
-    EXPECT_CALL(mock_unistd, close(_, _, _, 41)).WillOnce(Return(0));
+    // Pre-Assert
+    // pipe2(O_NONBLOCK|O_CLOEXEC)、stop で 1 回 write、dispose で 2 FD のみ close
+    EXPECT_CALL(mock_unistd, write(_, _, _, 41, _, 1U))
+        .WillOnce(Return(
+            1)); // [Pre-Assert確認_正常系] - write() が 41 と 1 を指定して 1 回呼び出されること。(stop で 1 回書き込むことの確認)
+    // [Pre-Assert手順] - write() から 1 を返す。
+    EXPECT_CALL(mock_unistd, close(_, _, _, STDIN_FILENO))
+        .Times(
+            0); // [Pre-Assert確認_正常系] - STDIN_FILENO を指定した close() の呼び出しがないこと。(stdin を閉じないことの確認)
+    EXPECT_CALL(mock_unistd, close(_, _, _, 40))
+        .WillOnce(Return(
+            0)); // [Pre-Assert確認_正常系] - close() が 40 を指定して 1 回呼び出されること。(dispose で中止用パイプの 1 本目だけを閉じることの確認)
+    // [Pre-Assert手順] - close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, close(_, _, _, 41))
+        .WillOnce(Return(
+            0)); // [Pre-Assert確認_正常系] - close() が 41 を指定して 1 回呼び出されること。(dispose で中止用パイプの 2 本目だけを閉じることの確認)
+    // [Pre-Assert手順] - close() から 0 を返す。
 
     // Act
     int init_ret = prompt_platform_init_cancelable(&handle_);
@@ -526,12 +545,19 @@ TEST_F(promptLinuxTest, cancel_pipe_init_stop_and_dispose_never_closes_stdin)
     test_prompt_set_pipe2_fn(NULL);
 
     // Assert
-    EXPECT_EQ(0, init_ret);
-    EXPECT_EQ(O_NONBLOCK | O_CLOEXEC, g_linux_test_pipe2_flags);
-    EXPECT_EQ(0, before_stop);
-    EXPECT_EQ(CPLAT_OK, stop_ret);
-    EXPECT_EQ(1, after_stop);
-    EXPECT_EQ(0, handle_.cancel_pipe_active);
+    EXPECT_EQ(0, init_ret); // [確認_正常系] - prompt_platform_init_cancelable() の戻り値が 0 であること。
+    EXPECT_EQ(
+        O_NONBLOCK | O_CLOEXEC,
+        g_linux_test_pipe2_flags); // [確認_正常系] - g_linux_test_pipe2_flags が O_NONBLOCK | O_CLOEXEC であること。
+    EXPECT_EQ(
+        0, before_stop); // [確認_正常系] - 停止要求前の prompt_platform_is_input_canceled() の戻り値が 0 であること。
+    EXPECT_EQ(CPLAT_OK, stop_ret); // [確認_正常系] - prompt_platform_stop_input() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1,
+              after_stop); // [確認_正常系] - 停止要求後の prompt_platform_is_input_canceled() の戻り値が 1 であること。
+    EXPECT_EQ(
+        0,
+        handle_
+            .cancel_pipe_active); // [確認_正常系] - handle_.cancel_pipe_active が 0 であること。(解放後に中止用パイプが無効になったことの確認)
 }
 
 // POLLHUP / POLLERR / POLLNVAL / cancel パイプ / 中止要求の poll 境界を確認する
@@ -544,7 +570,8 @@ TEST_F(promptLinuxTest, poll_distinguishes_cancel_pipe_hup_and_errors)
     handle_.cancel_pipe[1] = 51;
     handle_.cancel_pipe_active = 1;
 
-    // Pre-Assert: POLLIN|POLLHUP -> 残存バイト読取後、POLLHUP 単体で EOF、その後パイプ通知で CANCELED
+    // Pre-Assert
+    // POLLIN|POLLHUP -> 残存バイト読取後、POLLHUP 単体で EOF、その後パイプ通知で CANCELED
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 2U, -1))
         .WillOnce(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -563,19 +590,30 @@ TEST_F(promptLinuxTest, poll_distinguishes_cancel_pipe_hup_and_errors)
             {
                 fds[1].revents = POLLIN;
                 return 1;
-            }));
+            })); // [Pre-Assert確認_正常系] - poll() が 2 と -1 を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - poll() から 1 回目は、fds[0].revents に POLLIN | POLLHUP を設定して 1 を返し、2 回目は、fds[0].revents に POLLHUP を設定して 1 を返し、3 回目は、fds[1].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillOnce(
             [](const char *, int, const char *, int, void *buf, size_t) -> ssize_t
             {
                 *static_cast<unsigned char *>(buf) = 'Z';
                 return 1;
-            });
+            }); // [Pre-Assert確認_正常系] - read() が STDIN_FILENO と 1 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - read() から、'Z' を書き込んで 1 を返す。
 
     // Act / Assert
-    EXPECT_EQ('Z', prompt_platform_read_char(&handle_));
-    EXPECT_EQ(PROMPT_PLATFORM_EOF, prompt_platform_read_char(&handle_));
-    EXPECT_EQ(PROMPT_PLATFORM_CANCELED, prompt_platform_read_char(&handle_));
+    EXPECT_EQ(
+        'Z',
+        prompt_platform_read_char(
+            &handle_)); // [確認_正常系] - 1 回目の prompt_platform_read_char() の戻り値が 'Z' であること。(POLLIN と POLLHUP が同時にあるときに残りのバイトを読み取ったことの確認)
+    EXPECT_EQ(
+        PROMPT_PLATFORM_EOF,
+        prompt_platform_read_char(
+            &handle_)); // [確認_異常系] - 2 回目の prompt_platform_read_char() の戻り値が PROMPT_PLATFORM_EOF であること。(POLLHUP だけのときに EOF になったことの確認)
+    EXPECT_EQ(
+        PROMPT_PLATFORM_CANCELED,
+        prompt_platform_read_char(
+            &handle_)); // [確認_異常系] - 3 回目の prompt_platform_read_char() の戻り値が PROMPT_PLATFORM_CANCELED であること。(中止用パイプの通知で中止になったことの確認)
 }
 
 // 非 TTY の共通行入力が CRLF 除去、空行、EOF 前部分行、超過後の残余読取を処理できることの確認
@@ -597,7 +635,7 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_truncation_remainde
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            })); // [状態] - poll() から、fds[0].revents に POLLIN を設定して 1 を返すように既定動作を設定する。
     ON_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillByDefault(Invoke(
             [&pos](const char *, int, const char *, int, void *out, size_t) -> ssize_t
@@ -608,27 +646,52 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_truncation_remainde
                 }
                 *static_cast<unsigned char *>(out) = static_cast<unsigned char>(kStream[pos++]);
                 return 1;
-            }));
+            })); // [状態] - read() から、kStream の次の 1 バイトを書き込んで 1 を返し、kStream の末尾では 0 を返すように既定動作を設定する。
 
     char buf[5] = {};
 
     // Act / Assert
-    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("ab", buf);
+    EXPECT_EQ(
+        CPLAT_OK,
+        prompt_platform_read_line(
+            &handle_, buf,
+            sizeof(buf)));   // [確認_正常系] - 1 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
+    EXPECT_STREQ("ab", buf); // [確認_正常系] - buf が "ab" であること。(CRLF を除去したことの確認)
 
-    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("", buf);
+    EXPECT_EQ(
+        CPLAT_OK,
+        prompt_platform_read_line(
+            &handle_, buf,
+            sizeof(buf))); // [確認_正常系] - 2 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
+    EXPECT_STREQ("", buf); // [確認_正常系] - buf が "" であること。(空行を返したことの確認)
 
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("", buf);
+    EXPECT_EQ(
+        CPLAT_ERR_BUFFER_TOO_SMALL,
+        prompt_platform_read_line(
+            &handle_, buf,
+            sizeof(
+                buf))); // [確認_異常系] - 3 回目の prompt_platform_read_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。
 
-    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("g", buf);
+    EXPECT_EQ(
+        CPLAT_OK,
+        prompt_platform_read_line(
+            &handle_, buf,
+            sizeof(buf)));  // [確認_正常系] - 4 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
+    EXPECT_STREQ("g", buf); // [確認_正常系] - buf が "g" であること。(超過後の残りを読み取ったことの確認)
 
-    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("xy", buf);
+    EXPECT_EQ(
+        CPLAT_OK,
+        prompt_platform_read_line(
+            &handle_, buf,
+            sizeof(buf)));   // [確認_正常系] - 5 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
+    EXPECT_STREQ("xy", buf); // [確認_正常系] - buf が "xy" であること。(EOF 前の部分行を返したことの確認)
 
-    EXPECT_EQ(CPLAT_ERR_EOF, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
+    EXPECT_EQ(
+        CPLAT_ERR_EOF,
+        prompt_platform_read_line(
+            &handle_, buf,
+            sizeof(buf))); // [確認_異常系] - 6 回目の prompt_platform_read_line() の戻り値が CPLAT_ERR_EOF であること。
 }
 
 #endif /* PLATFORM_LINUX */

@@ -334,9 +334,12 @@ TEST_F(promptCoverageTest, readline_fmt_handles_null_error_and_growth)
     // Act
     promptFakeSetInput("a\n");
     int actual_ret_error = cplat_prompt_readline_fmt_at(prompt_, buf, sizeof(buf), "format.c", 1, "%s", "x");
+
+    // Assert
     EXPECT_STREQ(
-        "",
-        prompt_->prompt_fmt_buf); // [状態確認] - 書式エラーの直後の prompt_->prompt_fmt_buf が空文字列 "" であること。
+        "", prompt_->prompt_fmt_buf); // [確認_正常系] - 書式エラー直後の prompt_->prompt_fmt_buf が "" であること。
+
+    // Act_2
     promptFakeSetInput("b\n");
     int actual_ret_null = cplat_prompt_readline_fmt_at(prompt_, buf, sizeof(buf), "format.c", 2, nullptr);
     promptFakeSetInput("c\n");
@@ -344,7 +347,7 @@ TEST_F(promptCoverageTest, readline_fmt_handles_null_error_and_growth)
         prompt_, buf, sizeof(buf), "format.c", 3, "%s",
         long_prompt.c_str()); // [手順] - 長い書式を指定して cplat_prompt_readline_fmt_at() を呼び出す。
 
-    // Assert
+    // Assert_2
     EXPECT_EQ(
         CPLAT_OK,
         actual_ret_error); // [確認_正常系] - 書式エラー時の cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。

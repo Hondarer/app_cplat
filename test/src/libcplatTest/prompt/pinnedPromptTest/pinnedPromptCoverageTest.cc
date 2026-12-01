@@ -63,7 +63,8 @@ TEST(pinnedPromptCoverageTest, platform_helpers_cover_short_circuits_and_install
             Return(0)));
     // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - ioctl() から、列数 80・行数 0 の端末サイズを設定して 0 を返す。
-    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, _, _)).Times(0);
+    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - tcgetattr() が呼び出されないこと。
     EXPECT_CALL(mock_termios, tcsetattr(_, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - 復元未完の通知状態があれば端末設定を変更しないこと。
 
@@ -554,7 +555,8 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            })); // [Pre-Assert確認_異常系] - poll() が -1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillRepeatedly(Invoke(
             [&fallback_pos](const char *, int, const char *, int, void *arg, size_t) -> ssize_t
@@ -565,13 +567,14 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
                 }
                 *static_cast<unsigned char *>(arg) = static_cast<unsigned char>(kFallback[fallback_pos++]);
                 return 1;
-            }));
+            })); // [Pre-Assert確認_異常系] - read() が STDIN_FILENO と 1 を指定して任意の回数呼び出されること。
+        // [Pre-Assert手順] - read() から、kFallback の次の 1 バイトを書き込んで 1 を返し、kFallback の末尾では 0 を返す。
     #else
     EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
+        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)),
+                        Return(CPLAT_OK))); // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_fgets() から、入力 "fallback" を設定して CPLAT_OK を返す。
     #endif
-    // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_fgets() から、入力 "fallback" を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _))
         .WillOnce(Return(nullptr))                     // history-failure.c: 履歴コンテキスト配列確保失敗
         .WillOnce(Invoke(delegate_real_cplat_realloc)) // prompt-failure.c の事前生成: 配列確保は成功させる
@@ -1183,7 +1186,8 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_alloca
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            })); // [Pre-Assert確認_異常系] - poll() が -1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillRepeatedly(Invoke(
             [&input_pos](const char *, int, const char *, int, void *arg, size_t) -> ssize_t
@@ -1194,13 +1198,14 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_alloca
                 }
                 *static_cast<unsigned char *>(arg) = static_cast<unsigned char>(kInput[input_pos++]);
                 return 1;
-            }));
+            })); // [Pre-Assert確認_異常系] - read() が STDIN_FILENO と 1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から、kInput の次の 1 バイトを書き込んで 1 を返し、kInput の末尾では 0 を返す。
 #else
     EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
-#endif
-    // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
+        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)),
+                        Return(CPLAT_OK))); // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fgets() から、入力 "ok" を設定して CPLAT_OK を返す。
+#endif
 
     // Act
     readline_result = cplat_pinned_prompt_readline_fmt(
@@ -1266,9 +1271,12 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_reallo
 
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_stdio> mock_stdio;
-    ON_CALL(mock_stdio, printf(_, _, _, _)).WillByDefault(Return(0));
-    ON_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _)).WillByDefault(ReturnArg<5>());
-    ON_CALL(mock_stdio, fflush(_, _, _, _)).WillByDefault(Return(0));
+    ON_CALL(mock_stdio, printf(_, _, _, _))
+        .WillByDefault(Return(0)); // [状態] - printf() から 0 を返すように既定動作を設定する。
+    ON_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _))
+        .WillByDefault(ReturnArg<5>()); // [状態] - fwrite() から要素数を返すように既定動作を設定する。
+    ON_CALL(mock_stdio, fflush(_, _, _, _))
+        .WillByDefault(Return(0)); // [状態] - fflush() から 0 を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _))
@@ -1305,9 +1313,12 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_formatting_fa
     test_pinned_prompt_input_results(inputs, 3U);
     char output[16] = {};
     NiceMock<Mock_stdio> mock_stdio;
-    ON_CALL(mock_stdio, printf(_, _, _, _)).WillByDefault(Return(0));
-    ON_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _)).WillByDefault(ReturnArg<5>());
-    ON_CALL(mock_stdio, fflush(_, _, _, _)).WillByDefault(Return(0));
+    ON_CALL(mock_stdio, printf(_, _, _, _))
+        .WillByDefault(Return(0)); // [状態] - printf() から 0 を返すように既定動作を設定する。
+    ON_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _))
+        .WillByDefault(ReturnArg<5>()); // [状態] - fwrite() から要素数を返すように既定動作を設定する。
+    ON_CALL(mock_stdio, fflush(_, _, _, _))
+        .WillByDefault(Return(0)); // [状態] - fflush() から 0 を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, vsnprintf(_, _, _, _, _, _))

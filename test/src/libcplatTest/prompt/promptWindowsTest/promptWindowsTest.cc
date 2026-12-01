@@ -424,6 +424,7 @@ TEST_F(promptWindowsTest, columns_use_console_window_and_fallback)
     // Pre-Assert
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return((HANDLE)0x1234));
     // [Pre-Assert確認_正常系] - 出力ハンドルを取得すること。
+    // [Pre-Assert手順] - GetStdHandle() から (HANDLE)0x1234 を返す。
     EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, _, _))
         .WillOnce(DoAll(SetArgPointee<4>(info), Return(TRUE)))
         .WillOnce(Return(FALSE))
@@ -457,6 +458,7 @@ TEST_F(promptWindowsTest, reads_surrogate_pair_and_drains_utf8)
     // Pre-Assert
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - UTF-16 の入力ごとに 1 回だけ待機すること。
+    // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, LPVOID buf, DWORD, LPDWORD read, PCONSOLE_READCONSOLE_CONTROL)
@@ -523,6 +525,7 @@ TEST_F(promptWindowsTest, preserves_high_surrogate_across_timeout)
         .WillOnce(Return(WAIT_TIMEOUT))
         .WillOnce(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - 2 コード単位の間でタイムアウトを受け付けること。
+    // [Pre-Assert手順] - WaitForSingleObject() から 1 回目は WAIT_OBJECT_0、2 回目は WAIT_TIMEOUT、3 回目は WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, LPVOID p, DWORD, LPDWORD n, PCONSOLE_READCONSOLE_CONTROL)
@@ -626,7 +629,8 @@ BOOL WINAPI fake_cancel_not_found_then_succeeds(HANDLE thread_handle)
 TEST_F(promptWindowsTest, stop_input_cancels_active_thread_waits_for_completion_and_retries_not_found)
 {
     // Arrange
-    ASSERT_EQ(0, prompt_platform_init_cancelable(&handle_));
+    ASSERT_EQ(0, prompt_platform_init_cancelable(
+                     &handle_)); // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     g_cancel_attempts.store(0);
     g_not_found_returns.store(0);
     g_cancel_true_returns.store(0);
@@ -634,20 +638,41 @@ TEST_F(promptWindowsTest, stop_input_cancels_active_thread_waits_for_completion_
     test_prompt_windows_set_cancel_sync_io_fn(fake_cancel_not_found_then_succeeds);
 
     // 入力区間に入る前は CancelSynchronousIo を呼ばずに完了すること (他の出力 I/O を誤って止めない)
-    EXPECT_EQ(CPLAT_OK, prompt_platform_stop_input(&handle_));
-    EXPECT_EQ(0, g_cancel_attempts.load());
-    EXPECT_EQ(1, prompt_platform_is_input_canceled(&handle_));
+    EXPECT_EQ(
+        CPLAT_OK,
+        prompt_platform_stop_input(
+            &handle_)); // [確認_正常系] - 入力区間に入る前の prompt_platform_stop_input() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(
+        0,
+        g_cancel_attempts
+            .load()); // [確認_正常系] - g_cancel_attempts.load() の戻り値が 0 であること。(CancelSynchronousIo を呼ばないことの確認)
+    EXPECT_EQ(
+        1,
+        prompt_platform_is_input_canceled(
+            &handle_)); // [確認_正常系] - 入力区間に入る前の prompt_platform_is_input_canceled() の戻り値が 1 であること。
 
     // 新規ハンドルで入力区間在籍中の ERROR_NOT_FOUND 再試行 -> TRUE -> end_sync_input で完了通知
     prompt_platform_context active_ctx = {};
-    ASSERT_EQ(0, prompt_platform_init_cancelable(&active_ctx));
+    ASSERT_EQ(0, prompt_platform_init_cancelable(
+                     &active_ctx)); // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     NiceMock<Mock_windows> mock_windows;
     HANDLE dup_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x4444U));
-    EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
-        .WillOnce(DoAll(SetArgPointee<6>(dup_handle), Return(TRUE)));
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
 
-    ASSERT_EQ(0, test_prompt_windows_begin_sync_input(&active_ctx));
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
+        .WillOnce(DoAll(
+            SetArgPointee<6>(dup_handle),
+            Return(
+                TRUE))); // [Pre-Assert確認_正常系] - DuplicateHandle() が THREAD_TERMINATE、FALSE、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - DuplicateHandle() から、出力引数に dup_handle を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle))
+        .WillOnce(
+            Return(TRUE)); // [Pre-Assert確認_正常系] - CloseHandle() が dup_handle を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+
+    // Act
+    ASSERT_EQ(0, test_prompt_windows_begin_sync_input(
+                     &active_ctx)); // [状態確認] - test_prompt_windows_begin_sync_input() の戻り値が 0 であること。
     std::atomic<int> stop_ret{CPLAT_ERR_UNKNOWN};
     std::atomic<bool> stop_done{false};
     std::thread stopper(
@@ -665,14 +690,18 @@ TEST_F(promptWindowsTest, stop_input_cancels_active_thread_waits_for_completion_
     stopper.join();
     test_prompt_windows_reset_cancel_sync_io_fn();
 
-    EXPECT_TRUE(reached);
-    EXPECT_EQ(1, end_canceled);
-    EXPECT_EQ(CPLAT_OK, stop_ret.load());
-    EXPECT_EQ(dup_handle, g_cancel_target.load());
-    EXPECT_EQ(1, g_not_found_returns.load());
-    EXPECT_GE(g_cancel_true_returns.load(), 1);
-    EXPECT_GE(g_cancel_attempts.load(), 2);
+    // Assert
+    EXPECT_TRUE(reached);                 // [確認_正常系] - reached が true であること。
+    EXPECT_EQ(1, end_canceled);           // [確認_正常系] - end_canceled が 1 であること。
+    EXPECT_EQ(CPLAT_OK, stop_ret.load()); // [確認_正常系] - stop_ret.load() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(dup_handle,
+              g_cancel_target.load()); // [確認_正常系] - g_cancel_target.load() の戻り値が dup_handle と一致すること。
+    EXPECT_EQ(1, g_not_found_returns.load()); // [確認_正常系] - g_not_found_returns.load() の戻り値が 1 であること。
+    EXPECT_GE(g_cancel_true_returns.load(),
+              1); // [確認_正常系] - g_cancel_true_returns.load() の戻り値が 1 以上であること。
+    EXPECT_GE(g_cancel_attempts.load(), 2); // [確認_正常系] - g_cancel_attempts.load() の戻り値が 2 以上であること。
 
+    // Cleanup
     prompt_platform_dispose(&active_ctx);
     prompt_platform_dispose(&handle_);
 }
@@ -680,8 +709,11 @@ TEST_F(promptWindowsTest, stop_input_cancels_active_thread_waits_for_completion_
 // CancelSynchronousIo が TRUE 後も input_active が継続する場合に 50 ms 待機後に再試行して終了することの確認
 TEST_F(promptWindowsTest, stop_input_retries_cancel_when_input_stays_active_after_true)
 {
+
+    // Arrange
     prompt_platform_context retry_ctx = {};
-    ASSERT_EQ(0, prompt_platform_init_cancelable(&retry_ctx));
+    ASSERT_EQ(0, prompt_platform_init_cancelable(
+                     &retry_ctx)); // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     g_cancel_attempts.store(0);
     g_not_found_returns.store(0);
     g_cancel_true_returns.store(0);
@@ -690,11 +722,22 @@ TEST_F(promptWindowsTest, stop_input_retries_cancel_when_input_stays_active_afte
 
     NiceMock<Mock_windows> mock_windows;
     HANDLE dup_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x4445U));
-    EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
-        .WillOnce(DoAll(SetArgPointee<6>(dup_handle), Return(TRUE)));
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
 
-    ASSERT_EQ(0, test_prompt_windows_begin_sync_input(&retry_ctx));
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
+        .WillOnce(DoAll(
+            SetArgPointee<6>(dup_handle),
+            Return(
+                TRUE))); // [Pre-Assert確認_正常系] - DuplicateHandle() が THREAD_TERMINATE、FALSE、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - DuplicateHandle() から、出力引数に dup_handle を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle))
+        .WillOnce(
+            Return(TRUE)); // [Pre-Assert確認_正常系] - CloseHandle() が dup_handle を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+
+    // Act
+    ASSERT_EQ(0, test_prompt_windows_begin_sync_input(
+                     &retry_ctx)); // [状態確認] - test_prompt_windows_begin_sync_input() の戻り値が 0 であること。
     std::atomic<int> stop_ret{CPLAT_ERR_UNKNOWN};
     std::atomic<bool> stop_done{false};
     std::thread stopper(
@@ -712,30 +755,46 @@ TEST_F(promptWindowsTest, stop_input_retries_cancel_when_input_stays_active_afte
     stopper.join();
     test_prompt_windows_reset_cancel_sync_io_fn();
 
-    EXPECT_TRUE(reached);
-    EXPECT_EQ(1, end_canceled);
-    EXPECT_EQ(CPLAT_OK, stop_ret.load());
-    EXPECT_EQ(dup_handle, g_cancel_target.load());
-    EXPECT_GE(g_cancel_true_returns.load(), 2);
+    // Assert
+    EXPECT_TRUE(reached);                 // [確認_正常系] - reached が true であること。
+    EXPECT_EQ(1, end_canceled);           // [確認_正常系] - end_canceled が 1 であること。
+    EXPECT_EQ(CPLAT_OK, stop_ret.load()); // [確認_正常系] - stop_ret.load() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(dup_handle,
+              g_cancel_target.load()); // [確認_正常系] - g_cancel_target.load() の戻り値が dup_handle と一致すること。
+    EXPECT_GE(g_cancel_true_returns.load(),
+              2); // [確認_正常系] - g_cancel_true_returns.load() の戻り値が 2 以上であること。
 
+    // Cleanup
     prompt_platform_dispose(&retry_ctx);
 }
 
 // 非 TTY の行入力でも別スレッドの stop_input 後に通常読取結果を上書きして CPLAT_ERR_CANCELED を返すことの確認
 TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_fgets_completion)
 {
+
+    // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
-    ASSERT_EQ(0, prompt_platform_init_cancelable(&handle_));
+    ASSERT_EQ(0, prompt_platform_init_cancelable(
+                     &handle_)); // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     g_cancel_attempts.store(0);
     g_cancel_true_returns.store(0);
     g_cancel_target.store(nullptr);
     test_prompt_windows_set_cancel_sync_io_fn(fake_cancel_success_then_end);
 
     HANDLE dup_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x4446U));
+
+    // Pre-Assert
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
-        .WillOnce(DoAll(SetArgPointee<6>(dup_handle), Return(TRUE)));
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
+        .WillOnce(DoAll(
+            SetArgPointee<6>(dup_handle),
+            Return(
+                TRUE))); // [Pre-Assert確認_正常系] - DuplicateHandle() が THREAD_TERMINATE、FALSE、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - DuplicateHandle() から、出力引数に dup_handle を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle))
+        .WillOnce(
+            Return(TRUE)); // [Pre-Assert確認_正常系] - CloseHandle() が dup_handle を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
 
     std::atomic<bool> in_fgets{false};
     std::atomic<int> stop_ret{CPLAT_ERR_UNKNOWN};
@@ -759,17 +818,23 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_fgets_complet
                 dst[1] = 'k';
                 dst[2] = '\0';
                 return CPLAT_OK;
-            }));
+            })); // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fgets() から、dst に "ok" を書き込んで CPLAT_OK を返す。
 
+    // Act
     const int read_ret = prompt_platform_read_line(&handle_, buf, sizeof(buf));
     stopper.join();
     test_prompt_windows_reset_cancel_sync_io_fn();
 
-    EXPECT_TRUE(saw_canceled);
-    EXPECT_EQ(CPLAT_OK, stop_ret.load());
-    EXPECT_EQ(CPLAT_ERR_CANCELED, read_ret);
-    EXPECT_STREQ("", buf);
+    // Assert
+    EXPECT_TRUE(
+        saw_canceled); // [確認_異常系] - saw_canceled が true であること。(読み取り中に中止要求が通知されたことの確認)
+    EXPECT_EQ(CPLAT_OK, stop_ret.load()); // [確認_正常系] - stop_ret.load() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED,
+              read_ret);   // [確認_異常系] - prompt_platform_read_line() の戻り値が CPLAT_ERR_CANCELED であること。
+    EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。
 
+    // Cleanup
     prompt_platform_dispose(&handle_);
 }
 #endif

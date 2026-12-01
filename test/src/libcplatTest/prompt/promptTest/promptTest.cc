@@ -1263,8 +1263,10 @@ TEST_F(promptTest, redirected_output_disables_interactive_input)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDIN)).WillOnce(Return(1));
     // [Pre-Assert確認_正常系] - 入力の端末判定を行うこと。
+    // [Pre-Assert手順] - cplat_isatty() から 1 を返す。
     EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDOUT)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - 出力の端末判定を行うこと。
+    // [Pre-Assert手順] - cplat_isatty() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
         .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - 通常の行入力を行うこと。

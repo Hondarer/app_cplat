@@ -613,11 +613,15 @@ TEST_F(compressTest, rejects_length_mismatch_and_truncated_stream)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DATA, short_ret); // [確認_異常系] - 宣言より長い展開を拒否すること。
-    EXPECT_EQ(CPLAT_ERR_CORRUPT_DATA, long_ret);
-    EXPECT_EQ(CPLAT_ERR_CORRUPT_DATA, truncated_ret);
+    EXPECT_EQ(
+        CPLAT_ERR_CORRUPT_DATA,
+        long_ret); // [確認_異常系] - 宣言長を実際より大きくした cplat_decompress() の戻り値が CPLAT_ERR_CORRUPT_DATA であること。
+    EXPECT_EQ(
+        CPLAT_ERR_CORRUPT_DATA,
+        truncated_ret); // [確認_異常系] - 途中で切れた圧縮データを指定した cplat_decompress() の戻り値が CPLAT_ERR_CORRUPT_DATA であること。
     EXPECT_EQ(42, output[2]); // [確認_異常系] - 宣言長を超えた書き込みがないこと。
-    EXPECT_EQ(43, output[3]);
-    EXPECT_EQ(sizeof(output), short_length); // [確認_異常系] - 出力長を保持すること。
-    EXPECT_EQ(sizeof(other), long_length);
-    EXPECT_EQ(sizeof(other), truncated_length);
+    EXPECT_EQ(43, output[3]); // [確認_異常系] - output[3] が 43 であること。(宣言長を超えた書き込みがないことの確認)
+    EXPECT_EQ(sizeof(output), short_length);    // [確認_異常系] - 出力長を保持すること。
+    EXPECT_EQ(sizeof(other), long_length);      // [確認_異常系] - long_length が sizeof(other) と一致すること。
+    EXPECT_EQ(sizeof(other), truncated_length); // [確認_異常系] - truncated_length が sizeof(other) と一致すること。
 }
