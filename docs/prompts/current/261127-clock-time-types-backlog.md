@@ -1,10 +1,10 @@
 <!--
 文書種別: 残課題一覧 (backlog)
 作成日: 2026-11-27
-最終更新日時: 2026-11-30 22:05:00 JST
-最終更新エージェント: claude (Claude Code)
+最終更新日時: 2026-12-01 19:24:00 JST
+最終更新エージェント: claude code (Sonnet。主セッション session_01KJc53SJRB158pcoMsVAZVz から起動したサブエージェント)
 稼働 OS: Linux (WSL)
-下流文書: `261129-clock-time-types-overview.md`、`261129-clock-time-types-discussion.md`、`261129-clock-time-types-design.md`、`261129-clock-time-types-backlog.md`。未作成の場合や削除されている場合があります。
+下流文書: `261129-clock-time-types-overview.md`、`261129-clock-time-types-discussion.md`、`261129-clock-time-types-design.md`、`261129-clock-time-types-backlog.md`、継続案件 `261201-clock-time-types-followup-overview.md`。未作成の場合や削除されている場合があります。
 再開手順: 本文は初期検討の記録として保持します。継続案件の最新方針と進行は `261129-clock-time-types-overview.md`、回答は `261129-clock-time-types-discussion.md` を参照し、確定済みの方針を初期案へ戻さないでください。
 -->
 
@@ -23,7 +23,8 @@
 版 15 までで型・公開 API・待機・OS の規則取得を合意し、移行候補の分類を記録しました。  
 版 16 で Q-061 の A を確認し、全設計質問を解決しました。  
 [最終仕様の版 1](261129-clock-time-types-design.md) を作成し、BL-001 から BL-004 は対応中です。具体的な最終仕様への承認待ちであり、実装とその局所検証は未着手です。  
-2026-11-30 に最終仕様の版 1 の承認を受け、実装と局所検証を行いました。CI の確認と第 3 ゲートの承認の前で、BL-001 から BL-004 は対応中のままです。実装の後に残った課題は [261129-clock-time-types-backlog.md](261129-clock-time-types-backlog.md) に記録しています。
+2026-11-30 に最終仕様の版 1 の承認を受け、実装と局所検証を行いました。実装の後に残った課題は [261129-clock-time-types-backlog.md](261129-clock-time-types-backlog.md) に記録しています。  
+2026-12-01 に、CI の全ジョブ成功と受入条件との照合を終え、元案件を第 3 ゲート (成果物の承認の受付) へ進めました。BL-001 から BL-004 の最終状態は「対応済み」です。実装後の残課題のうち BL-101 から BL-104、BL-106、BL-107 は継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) へ移管し、BL-105 (実機の休止を伴う待機の確認) は [261129-clock-time-types-backlog.md](261129-clock-time-types-backlog.md#bl-105-システム休止を伴う待機の実機確認が未実施) に残しています。
 
 この文書は、`cplat` を C 言語の汎用フレームワークとして見たときの時刻型の初期検討メモと論点を記録します。  
 現時点ではアイデアの検討段階であり、方針や導入の可否は決定していません。  
@@ -46,10 +47,10 @@ Table: 時計・時刻型の導入検討に関する残課題一覧
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-001 | 時間幅型 `cplat_timespan` の詳細設計と導入判断 | 設計検討 | 中 | 対応中 |
-| BL-002 | 単調時刻型と UTC 時刻型の型分離および命名設計 | 設計検討 | 中 | 対応中 |
-| BL-003 | ローカル時刻型の詳細設計、名前衝突解消および UTC 変換境界の整理 | 設計検討 | 中 | 対応中 |
-| BL-004 | 既存 `cplat_timespec` と利用箇所の扱いおよび移行・検証計画の策定 | 設計・移行検討 | 中 | 対応中 |
+| BL-001 | 時間幅型 `cplat_timespan` の詳細設計と導入判断 | 設計検討 | 中 | 対応済み |
+| BL-002 | 単調時刻型と UTC 時刻型の型分離および命名設計 | 設計検討 | 中 | 対応済み |
+| BL-003 | ローカル時刻型の詳細設計、名前衝突解消および UTC 変換境界の整理 | 設計検討 | 中 | 対応済み |
+| BL-004 | 既存 `cplat_timespec` と利用箇所の扱いおよび移行・検証計画の策定 | 設計・移行検討 | 中 | 対応済み |
 
 ## BL-001 時間幅型 cplat_timespan の詳細設計と導入判断
 

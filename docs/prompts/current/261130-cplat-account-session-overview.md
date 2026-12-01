@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-11-30 21:10:00 JST
-最終更新エージェント: claude code (Opus。主セッション session_01KJc53R3sHho3mKmprBhJmz から起動したサブエージェント)
+最終更新日時: 2026-12-01 20:06:00 JST
+最終更新エージェント: claude code (Fable。主セッション session_01KJc53SJRB158pcoMsVAZVz から起動したサブエージェント)
 稼働 OS: Linux (WSL)
 上流文書: なし (旧版の検討文書 `cplat-account-session-discussion.md` を作り直した案件です。旧版は削除済みで、cplat の Git 履歴 7ae79294 から 4fba2fb8 までに残っています)
-下流文書: `261130-cplat-account-session-discussion.md` (検討用 Markdown)、`261130-cplat-account-session-lightadr.md` (簡易 ADR)、`261130-cplat-account-session-design.md` (最終仕様、未作成)、`261130-cplat-account-session-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
+下流文書: `261130-cplat-account-session-discussion.md` (検討用 Markdown)、`261130-cplat-account-session-lightadr.md` (簡易 ADR)、`261130-cplat-account-session-design.md` (最終仕様)、`261130-cplat-account-session-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
 
@@ -19,16 +19,16 @@
 
 検討 ID: `261130-cplat-account-session`
 
-検討用 Markdown の版: 1
+検討用 Markdown の版: 2
 
-状態: 保留中 (第 1 ゲートの質問はすべて解決済み。最終仕様の作成を、cplat の別の作業の完了まで保留)
+状態: 最終仕様の承認待ち (第 2 ゲート)
 
 この案件は、cplat でユーザーとグループの識別、別ユーザーとしてのプロセスの起動、ログイン セッションの列挙とセッション上の GUI の起動、セッション変化の通知を抽象化するものです。  
 2026-11-09 に作成した旧版の検討文書 `cplat-account-session-discussion.md` は、日付の接頭辞、全体管理文書、簡易 ADR を持たない古い書式で、質問はすべて未回答でした。2026-11-30 に、現在のスキルの書式と現在のコードに合わせて作り直しました。旧版の作成後にサービス基盤の案件が完了し、前提の一部が変わったため、質問を調べ直しています。
 
 ## 作業 WBS と進捗管理
 
-この案件の作業 WBS です。作業対象のパスは、特記がない限り cplat (`app/cplat`) のルートからの相対パスです。4 章は回答に応じて見直し、最終仕様の段階分け ([Q-021](261130-cplat-account-session-discussion.md#q-021-実装の段階分け)) に合わせて小項目を分けます。  
+この案件の作業 WBS です。作業対象のパスは、特記がない限り cplat (`app/cplat`) のルートからの相対パスです。4 章は、最終仕様の作業の単位 (W0 から W15) に合わせています。  
 小項目 (末端項目) 1 件ごとに、着手直前 (🔄 への更新と `← **CURRENT**` の付け替え) と完了直後 (✅ への更新と親項目の状態の再判定) に、この文書を更新します。決定事項は簡易 ADR に、見送り事項と範囲外の気付きは残課題一覧 (`261130-cplat-account-session-backlog.md`) に記録します。
 
 凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
@@ -40,49 +40,40 @@
     - ✅ 1.4. 初期作成文書の機械整形 (`text_style_jp.py`) と相対リンクの確認
     - ✅ 1.5. 版 1 の回答の受付と記録 (2026-11-30 20:55:06 に保存。回答者 Tetsuo Honda。Q-011 は A (推奨は B)、Q-018 は C (補足あり)、ほかはすべて A。補足は Q-018 だけ)
     - ✅ 1.6. 版 1 の回答の検証 (各 Q の **Assessment**)、簡易 ADR の [LADR-004](261130-cplat-account-session-lightadr.md#ladr-004-linux-の-libsystemd-への依存方式) の補足と [LADR-005](261130-cplat-account-session-lightadr.md#ladr-005-機能カテゴリの構成) から [LADR-012](261130-cplat-account-session-lightadr.md#ladr-012-検証の方法と実装の段階分け) の作成、残課題一覧の作成 (BL-001)、作業 WBS の見直し (Q-011 の A による範囲の追加、Q-018 の C による条件付きの質問と V-002 の取り下げ)。版 2 の質問はなし
-- 🚫 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
-    - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認 (未回答・未解決の Q はなし。6 観点はすべて確認済み)
-    - ✅ 2.2. 方針・前提条件の合意確定 (簡易 ADR の LADR-001 から LADR-012 と、解決済み Q の回答・ユーザーの指示との一致を確認)
-    - 🚫 2.3. 最終仕様の作成の再開の条件の成立の確認 ← **CURRENT** (停止理由: cplat が clock-time-types の仕上げと、Windows 側の未 push の変更の取り込みの途中で、公開 API とソースの形が変わるため。再開の条件は「最終仕様の作成の保留と再開の条件」と [LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件))
-    - ⏸️ 2.4. 再開時の前提の読み直し (その時点の cplat の公開 API とソースで、「調査で判明した事実」と「旧版の設計試案」の前提を確認し直す)
-    - ⏸️ 2.5. 机上で確認できる技術的な未確認事項 (V-007、V-008) の確認。Windows の実機または systemd が動く Linux が必要な V-001、V-003、V-004、V-005 は、確認の方法を最終仕様に示し、該当する実装段階の前に確認する
-- ⏸️ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - ⏸️ 3.1. `261130-cplat-account-session-design.md` の作成 (公開 API、型、結果コードの対応、OS ごとの実装方式、testfw と `mock_cplat` の mock、段階分け、受入条件、知見の反映計画)
-    - ⏸️ 3.2. 最終仕様における受入条件と整合性の確認 (cplat の coding-guideline、link-policy、機能仕様の記載規範、testfw の mock の規則)
-    - ⏸️ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意)
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (段階の分け方は Q-021 の回答で確定し、本項を再構成する)
-    - ⏸️ 4.1. 機能仕様
-        - ⏸️ 4.1.1. `docs/functional-spec/` への新しいカテゴリの Markdown の追加 ([Q-001](261130-cplat-account-session-discussion.md#q-001-機能カテゴリの構成) の結果に従う)
-        - ⏸️ 4.1.2. `docs/functional-spec/README.md` の文書一覧と、`docs/functional-spec-guideline.md` のカテゴリと主語の表の更新
-        - ⏸️ 4.1.3. `docs/functional-spec/runtime.md` の子プロセスの起動 (CPLAT-RUNTIME-FUNC-004) と「適用範囲外」の見直し
-        - ⏸️ 4.1.4. `docs/functional-spec/service.md` の OS イベント (CPLAT-SERVICE-FUNC-006) の見直し ([Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路) の結果に従う)
-    - ⏸️ 4.2. 公開ヘッダー
-        - ⏸️ 4.2.1. アカウントの識別 (`prod/include/cplat/account/` 配下。名前は [Q-003](261130-cplat-account-session-discussion.md#q-003-型と関数の名前の接頭辞) に従う)
-        - ⏸️ 4.2.2. 起動用のトークン (Windows 固有の部分は別ヘッダー)
-        - ⏸️ 4.2.3. セッションの識別子、列挙、セッション上の起動 (`prod/include/cplat/session/` 配下)
-        - ⏸️ 4.2.3a. 昇格したトークンの取得 (セッションのユーザーのトークンを得る関数の選択肢。[Q-011](261130-cplat-account-session-discussion.md#q-011-昇格したトークンの取得))
-        - ⏸️ 4.2.4. 起動ユーザーの指定 (`prod/include/cplat/runtime/process.h`。[Q-007](261130-cplat-account-session-discussion.md#q-007-起動ユーザーの指定の追加方法) に従う)
-        - ⏸️ 4.2.5. サービスの OS イベントの拡張とセッション識別子の型への移行 (`prod/include/cplat/service/service.h`。Q-005、Q-017 に従う)
-        - ⏸️ 4.2.6. 必要な場合の結果コードの追加 (`prod/include/cplat/base/result.h` と `docs/coding-guideline.md` の写し)
-    - ⏸️ 4.3. 実装
-        - ⏸️ 4.3.1. `prod/libsrc/cplat/account/` (Linux と Windows。サブディレクトリ走査方式)
-        - ⏸️ 4.3.2. `prod/libsrc/cplat/session/` (Linux と Windows)
-        - ⏸️ 4.3.3. `prod/libsrc/cplat/runtime/process.c` (Linux の `fork()` 後の ID の切り替え、Windows の起動 API の選択)
-        - ⏸️ 4.3.4. `prod/libsrc/cplat/service/` のイベントの拡張 (Windows の WTS の通知、Linux の logind のシグナルとプロパティ)
-        - ⏸️ 4.3.5. Windows のリンク ライブラリの指定 (`#pragma comment(lib, ...)`。wtsapi32、userenv など) と `docs/link-policy.md` の更新
-    - ⏸️ 4.4. 利用側の移行
-        - ⏸️ 4.4.1. `app/service-sample` のセッションのイベントの処理の移行 (Q-005、Q-017 の結果に従う)
-    - ⏸️ 4.5. テスト資産
-        - ⏸️ 4.5.1. testfw の mock の追加 (`framework/testfw` の `libmock_systemd.a` への sd-login と sd-bus の関数、Linux の ID 切り替えの関数、Windows の WTS、トークン、userenv、デスクトップの ACL の関数。`create-testfw-mock` スキルを使用)
-        - ⏸️ 4.5.2. `mock_cplat` への mock の追加 (`create-mock-cplat-mock` スキルを使用)
-        - ⏸️ 4.5.3. `test/src/libcplatTest/exportTest/exportTest.cc` の `CPLAT_EXPORT_TABLE_COMMON` と `CPLAT_EXPORT_TABLE_PLATFORM` の更新
-        - ⏸️ 4.5.4. `test/src/libcplatTest/` への単体テストの追加 (account、session、昇格したトークンの取得、process の起動ユーザー、service のイベント)
-        - ⏸️ 4.5.5. Windows 実機での検証の手順と結果の記録 ([Q-020](261130-cplat-account-session-discussion.md#q-020-windows-実機での検証の扱い) に従う)
-    - ⏸️ 4.6. 文書
-        - ⏸️ 4.6.1. `docs/api-cheatsheet.md` の該当箇所の追加と更新
-        - ⏸️ 4.6.2. 公開ヘッダーの Doxygen コメント (スレッド セーフ、必要な権限、OS の差)
-        - ⏸️ 4.6.3. 正本ドキュメントおよびコード コメントへの永続的な知見の反映 (トークンとセッションの関係、デスクトップの ACL の後始末、`fork()` 後の非同期シグナル安全性など)
-    - ⏸️ 4.7. 局所テストと機械的検証 (`framework/testfw`、`app/cplat`、`app/service-sample` の `make` と `make test`、内容のある `.warn` の確認、`check_functional_spec.py`、`text_style_jp.py`)
+    - ✅ 1.7. 版 2 の質問の作成 (再開時の前提の読み直しで見つかった、決定に影響する 2 件。[Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方)、[Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得))
+    - ✅ 1.8. 版 2 の回答の受付と記録 (2026-12-01 19:50:35 に保存。回答者 Tetsuo Honda。[Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) は A、[Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) は A (推奨は B)。補足なし)
+    - ✅ 1.9. 版 2 の回答の検証 (各 Q の **Assessment**)、S4U ログオンの公開資料での確認 (「S4U ログオンの調査 (2026-12-01)」)、簡易 ADR の [LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式) と [LADR-010](261130-cplat-account-session-lightadr.md#ladr-010-セッション上の起動) の更新、技術的な未確認事項 V-011 と V-012 の追加
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
+    - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認 (版 2 までの Q-001 から Q-023 はすべて解決済み。6 観点はすべて確認済み。実機での確認が要る V-001、V-003、V-004、V-005、V-009 から V-012 は、成り立たない場合に質問へ戻す条件を最終仕様の作業単位に置く)
+    - ✅ 2.2. 方針・前提条件の合意確定 (簡易 ADR の LADR-001 から LADR-013 と、解決済み Q の回答・ユーザーの指示との一致を確認)
+    - ✅ 2.3. 最終仕様の作成の再開の条件の成立の確認 (条件の 1: clock-time-types の案件の第 3 ゲート通過を 2026-12-01 19:28 に確認。条件の 2: Windows 側の変更の取り込みを cplat 8a6caad2 で確認。[LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件))
+    - ✅ 2.4. 再開時の前提の読み直し (ルート d9201f97、cplat 8a6caad2 の公開 API とソースで、「調査で判明した事実」と「旧版の設計試案」の前提を確認し直した。結果は「再開時の前提の読み直し (2026-12-01)」)
+    - ✅ 2.5. 机上で確認できる技術的な未確認事項 (V-007、V-008) の確認 (結果は「技術的な未確認事項」の表。V-001 は Microsoft Learn の記述まで確認)。Windows の実機または systemd が動く Linux が必要な V-001、V-003、V-004、V-005、V-009、V-010 は、確認の方法を最終仕様に示し、該当する実装段階の前に確認する
+- 🚫 3. 最終決定事項 (最終仕様) の作成と承認の受付
+    - ✅ 3.1. `261130-cplat-account-session-design.md` の作成 (公開 API、型、結果コードの対応、OS ごとの実装方式、testfw と `mock_cplat` の mock、作業の単位 W0 から W15、受入条件、知見の反映計画、並行案件との順序)
+    - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (簡易 ADR の決定との一致、cplat の coding-guideline の結果コードと引数順序の規約、機能仕様の記載規範、testfw の mock の規則、並行案件 `261201-clock-time-types-followup` の排他の規則との一致、文書内リンク、`text_style_jp.py`)
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意) ← **CURRENT** (停止理由: ユーザーによる最終仕様の承認待ち。未解決の Q はない)
+- ⏸️ 4. 承認された最終仕様に従った作業の実施 (単位の内容、手順、受入条件、検証コマンドは最終仕様の「作業の単位」)
+    - ⏸️ 4.1. W0 実機での事前の確認 (P1 から P9。V-001、V-003、V-004、V-005、V-008 から V-012 の確認と、結果の「反映と検証の記録」への記録)
+    - ⏸️ 4.2. 段階 1 (アカウントの識別、起動用のトークン、起動ユーザーの指定)
+        - ⏸️ 4.2.1. W1 testfw の mock (段階 1。`create-testfw-mock` スキルを使用)
+        - ⏸️ 4.2.2. W2 アカウントの識別 (`prod/include/cplat/account/account.h`、`prod/libsrc/cplat/account/`、テスト、`mock_cplat`、`exportTest.cc`)
+        - ⏸️ 4.2.3. W3 起動用のトークン (`account_token.h`、`account_internal.h`、Linux と Windows の実装、LSA によるログオン、テスト)
+        - ⏸️ 4.2.4. W4 起動ユーザーの指定 (`prod/include/cplat/runtime/process.h`、`process_internal.h`、`prod/libsrc/cplat/runtime/process.c`、`processTest`。着手の直前に並行案件との排他を確認)
+        - ⏸️ 4.2.5. W5 段階 1 の文書と確認 (`docs/functional-spec/account.md`、`runtime.md`、`README.md`、`docs/functional-spec-guideline.md`、`docs/api-cheatsheet.md`、`docs/link-policy.md`)
+    - ⏸️ 4.3. 段階 2 (セッションの識別子、列挙、トークン、セッション上の起動)
+        - ⏸️ 4.3.1. W6 testfw の mock (段階 2)
+        - ⏸️ 4.3.2. W7 セッション識別子と列挙 (`prod/include/cplat/session/session_id.h`、`session.h`、`prod/libsrc/cplat/session/`、テスト、`mock_cplat`、`exportTest.cc`)
+        - ⏸️ 4.3.3. W8 セッションのトークン (ログイン中のユーザー、昇格、パスワードによるログオン、S4U)
+        - ⏸️ 4.3.4. W9 セッション上の起動
+        - ⏸️ 4.3.5. W10 段階 2 の文書と確認 (`docs/functional-spec/session.md` ほか)
+    - ⏸️ 4.4. 段階 3 (サービスの OS イベントの拡張と移行)
+        - ⏸️ 4.4.1. W11 testfw の mock (段階 3)
+        - ⏸️ 4.4.2. W12 サービスの OS イベントの拡張と移行 (`prod/include/cplat/service/service.h`、`service_session_users.c`、`service_windows.c`、`service_linux_events.c`、サービスのテスト、`app/service-sample`。着手の直前に並行案件との排他を確認)
+        - ⏸️ 4.4.3. W13 段階 3 の文書と確認 (`docs/functional-spec/service.md`、`docs/service-events.md`、`docs/api-cheatsheet.md`)
+    - ⏸️ 4.5. W14 実機での手動の検証 (`docs/account-session-manual-verification.md` の作成、M1 から M9 の実施と結果の記録)
+    - ⏸️ 4.6. W15 全体の確認 (Linux と Windows の `make` と `make test`、内容のある `.warn` の確認、`check_functional_spec.py`、`text_style_jp.py`)
+    - ⏸️ 4.7. 正本ドキュメントおよびコード コメントへの永続的な知見の反映の確認 (最終仕様の「知見の反映計画」の表との照合)
     - ⏸️ 4.8. 受入条件への適合確認 (全作業の完了確認)
     - ⏸️ 4.9. 簡易 ADR の最終確認 (各決定が案件終了時点の決定を示し、経緯が時系列にそろっていることの確認)
     - ⏸️ 4.10. 残課題一覧 (`261130-cplat-account-session-backlog.md`) の再構築と整理
@@ -129,7 +120,7 @@ Table: 参照資料と確認した内容
 
 ### サービス基盤の案件の完了による変化
 
-- cplat にサービス基盤 API ([service.h](../../../prod/include/cplat/service/service.h)、`prod/libsrc/cplat/service/`) が入りました。`cplat_service_run()` は、Windows では cplat の中で制御ハンドラーを持ち、`SERVICE_ACCEPT_POWEREVENT`、`SERVICE_ACCEPT_SESSIONCHANGE`、`SERVICE_ACCEPT_PRESHUTDOWN` を指定しています。旧版の技術的な制約 T-006 の後半 (「cplat は制御ハンドラーを持たないため、利用側からの転送が必要」) は、cplat のサービス API を使う場合には成り立ちません。
+- cplat にサービス基盤 API ([service.h](../../../prod/include/cplat/service/service.h)、`prod/libsrc/cplat/service/`) が入りました。`cplat_service_run()` は、Windows では cplat の中で制御ハンドラーを持ち、利用側が `on_event` を登録した場合に `SERVICE_ACCEPT_POWEREVENT`、`SERVICE_ACCEPT_SESSIONCHANGE`、`SERVICE_ACCEPT_PRESHUTDOWN` を指定しています。旧版の技術的な制約 T-006 の後半 (「cplat は制御ハンドラーを持たないため、利用側からの転送が必要」) は、cplat のサービス API を使う場合には成り立ちません。
 - サービスの OS イベントは、`CPLAT_SERVICE_EVENT_SESSION_LOGON` と `CPLAT_SERVICE_EVENT_SESSION_LOGOFF` を含みます。付加情報 `cplat_service_event_info` はセッション ID を `const char *session_id` で持ち、コールバックから戻ると無効になります。ユーザーの識別は持ちません。
     - Windows: `WTS_SESSION_LOGON` と `WTS_SESSION_LOGOFF` だけを配送し、`dwSessionId` を 10 進の文字列にしています。接続、切断、ロック、ロック解除の通知は捨てています。
     - Linux: イベント監視スレッドが `sd_bus_open_system()` で接続し、logind の `SessionNew` と `SessionRemoved` を `sd_bus_match_signal()` で購読しています。シグナルの引数は `so` (セッション ID の文字列とオブジェクト パス) です。
@@ -148,10 +139,93 @@ Table: 参照資料と確認した内容
 
 ### clock-time-types の案件との関係
 
-- clock-time-types の案件は、最終仕様の版 1 を承認済みで実装中です。型の導入と待機の `cplat_timespan` への統一は、cplat 4fba2fb8 でコミット済みです。作業ツリーには、別のセッションによる未コミットのテストの変更 (`localTimeTest.cc`、`etw-viewerTest.cc`) があります。
+- clock-time-types の案件は、実装と CI の確認を終え、第 3 ゲート (成果物の承認) を待っています (2026-12-01 時点)。型の導入と待機の `cplat_timespan` への統一は cplat 4fba2fb8 でコミット済みで、CI の修正は cplat 034b5858 までにコミット済みです。
 - この案件の API は、待機時間を持つ場合に `cplat_timespan` を使います。旧版の試案の `int timeout_ms` は使いません。[Q-018](261130-cplat-account-session-discussion.md#q-018-サービス以外のプロセスへのセッション変化の通知) の回答 (C: 提供不要) により、独立した通知の取り出しの待機はなくなりました。既存の `cplat_process_wait()` と `cplat_service_wait_for_stop()` 以外に、この案件で待機を持つ API はありません。
 - ログオンの時刻などの時刻の値は、今回の範囲に含めていません。含める場合は `cplat_utc_time` を使います。
 - 最終仕様の作成 (3.1) の前に、clock-time-types の案件の完了を確認します (WBS 2.3。「最終仕様の作成の保留と再開の条件」)。
+
+### Windows のマージ後の再確認 (2026-12-01)
+
+Windows 側の変更を取り込んだ main (ルート d9201f97、cplat 8a6caad2、porter 672da04、cjson 02d5fab、testfw 5778b41) で、この文書の「調査で判明した事実」「技術的な制約」と、検討用 Markdown の各 Q の **Context** が前提にしている事実を確かめ直しました。
+
+- Windows 側の cplat の変更 (20efdee1、9980715e、192376be と取り込みのマージ) は、Doxygen の誘導マーカーの統一、static 関数の説明の前方宣言への移動、clang-format による整形、関数の並べ替えでした。公開ヘッダーの関数、型、列挙子、シグネチャの変更はありません。
+- `service.h` のセッションのイベントと `const char *session_id`、`service_windows.c` の `WTS_SESSION_LOGON` と `WTS_SESSION_LOGOFF` だけの配送と 10 進の文字列化、`service_linux_events.c` の `sd_bus_open_system()`、`sd_bus_match_signal()` と `"so"` の読み取りは、変わっていません。
+- `cplat_process_start()` と `cplat_process_options` の形、ゼロ初期化している呼び出し元 3 か所 (`bench-tracer.c`、`service_linux.c`、`orchestrator-parent/main.c`)、`#pragma comment(lib, ...)` の指定、`result.h` の結果コード、Linux の libsystemd の直接リンク、testfw の `libmock_systemd.a` の対象範囲は、変わっていません。
+- `service-sample-impl.c` のセッション ID の利用箇所も変わっていません (`app/service-sample` の変更は、`service-sample.c` の誘導マーカーの文言だけです)。
+- 回答済みの判断を覆しうるずれはありません。検討用 Markdown への質問の追加は不要です。
+- 精度の補足として、Windows の `SERVICE_ACCEPT_SESSIONCHANGE` などの指定は、利用側が `on_event` を登録した場合だけです。この条件は再確認の前のコード (cplat 4fba2fb8) でも同じで、[Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路) の判断 (サービスの OS イベントの拡張) に影響しないため、この文書の記載だけを改めました。
+
+### 再開時の前提の読み直し (2026-12-01)
+
+clock-time-types の案件の第 3 ゲート通過 (2026-12-01 19:28) を受けて、ルート d9201f97、cplat 8a6caad2、testfw 5778b41 の作業ツリーで前提を読み直しました (WBS 2.4)。行番号は、この時点のものです。
+
+Table: 最終仕様が前提にするソースの位置
+
+| ファイル (cplat のルートからの相対パス) | 位置 | 内容 |
+| --- | --- | --- |
+| `prod/include/cplat/runtime/process.h` | 130 行目から 138 行目 | `cplat_process_options` (末尾は `stderr_spec`) |
+| 同上 | 170、188、275 行目 | `cplat_process_start()`、`cplat_process_wait(cplat_process *, cplat_timespan)`、`cplat_process_run_sync(const cplat_process_options *, cplat_timespan, int *)` |
+| `prod/libsrc/cplat/runtime/process.c` (2402 行) | 96 行目から 107 行目 | `struct cplat_process` |
+| 同上 | 585 行目から 765 行目 | `cplat_process_start()` (Linux の `fork()` は 619 行目、Windows の `CreateProcessW` は 738 行目。Windows は `STARTUPINFOEXW` と `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` を使う) |
+| 同上 | 864 行目から 878 行目、1484 行目から 1507 行目 | `cplat_process_dispose()`、Linux の子プロセス側の `run_child_process()` |
+| `prod/include/cplat/service/service.h` | 137 行目から 149 行目、154 行目から 161 行目 | `cplat_service_event_type`、`cplat_service_event_info` (`type`、`pad`、`const char *session_id`) |
+| 同上 | 223 行目から 234 行目 | `cplat_service_install_options` (この案件は変更しない) |
+| `prod/libsrc/cplat/service/service_windows.c` | 49、663 行目から 678 行目、715 行目から 738 行目 | `SVC_SESSION_ID_TEXT_SIZE`、`accepted_controls()`、`handle_session_change()` |
+| `prod/libsrc/cplat/service/service_linux_events.c` | 728 行目から 758 行目、929 行目から 995 行目 | `dispatch_session_signal()` と 2 つのハンドラー、`setup_bus_monitoring()` (`SessionNew` は 963 行目、`SessionRemoved` は 972 行目) |
+| `../service-sample/prod/src/cmd/service-sample/service-sample-impl.c` | 116 行目から 122 行目 | セッション ID のログ出力 |
+
+- **時刻型の移行との関係**: 待機は `cplat_timespan` に統一済みです。この案件が追加する API に、待機時間と時刻の値はありません。時刻型の移行に合わせる箇所はありません。
+- **`cplat_process_options` の呼び出し元**: `bench-tracer.c` の 305 行目、`service_linux.c` の 655 行目、`orchestrator-parent/main.c` の 580 行目の 3 か所で、変わっていません。
+- **テストの現状**: `service_linux_events.c` のセッションのシグナルのハンドラーは、`sd_bus_message_read()` が mock の対象外のため、単体テストがハンドラーを通していません (`serviceLinuxTest` は `test_svc_linux_events_dispatch_event()` で配送だけを確認)。`serviceWindowsTest` には、セッションの変化のテストがありません。段階 3 で、テストの入口 (`*.inject.c`) と mock を追加します。
+- **testfw の mock の現状**: Windows は `mock_windows.h` に `GetTokenInformation`、`ProcessIdToSessionId`、`CreateProcessW`、`CloseHandle` などがあり、WTS、トークンの複製とログオン、アカウントの検索、ユーザー環境の関数はありません。override ヘッダーは `windows.h`、`shellapi.h`、`bcrypt.h` などで、`wtsapi32.h`、`userenv.h`、`sddl.h`、`ntsecapi.h` はありません。Linux は `mock_unistd.h` に `geteuid`、`fork`、`execve` があり、`getuid`、`setresuid`、`setresgid`、`setgroups` と、`pwd.h`、`grp.h` の関数はありません。
+- **テスト ディレクトリの複製**: `test/src/libcplatTest/runtime/processTest/process.c` などは、ビルドがテスト ディレクトリへ引き込んだ製品ソースの複製 (または記号リンク) です。編集の対象は `prod/` の側だけです。
+- **決定に影響するずれ**: Windows のサービス (セッション 0) は、対象のセッションのウィンドウ ステーションを開けません (`OpenWindowStationW` の説明)。[Q-012](261130-cplat-account-session-discussion.md#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与) と [Q-013](261130-cplat-account-session-discussion.md#q-013-デスクトップのアクセス権の後始末) が前提にした方式をそのままでは実現できないため、[Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) を追加しました。あわせて、設計試案にあって版 1 で採否を確認していなかった Windows の S4U ログオンを、[Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) で確認します。
+- **判断を要しないずれ (最終仕様に反映)**:
+    - `CreateProcessWithTokenW` は、トークンのセッションではなく呼び出し元のセッションでプロセスを起動します。セッション上の起動は `CreateProcessAsUserW` だけを使い、[Q-008](261130-cplat-account-session-discussion.md#q-008-windows-でトークンを指定する起動-api-の順序) の順序はセッションを指定しない `cplat_process_start()` にだけ適用します。
+    - `CreateProcessWithTokenW` と `CreateProcessWithLogonW` は、コマンド ラインが 1024 文字までです。該当する経路では、超える指定を起動の前に拒否します。
+
+### S4U ログオンの調査 (2026-12-01)
+
+[Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) の回答 (A: 含める) を受けて、Microsoft Learn の記述を確かめました。
+
+Table: S4U ログオンについて確認できた事実と出典
+
+| 事実 | 出典 |
+| --- | --- |
+| `LsaLogonUser` は、認証に成功すると新しいログオン セッションを作り、ユーザーのトークンを返します。ログオンの種別が Interactive または Batch の場合は主トークン、Network の場合は偽装トークンを作ります | https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsalogonuser |
+| `LsaLogonUser` の呼び出し元に `SeTcbPrivilege` が要るのは、サブ認証パッケージを使う場合、`KERB_S4U_LOGON` で偽装トークンを求める場合、`LocalGroups` が NULL でない場合です。`SeTcbPrivilege` が要らない場合は `LsaConnectUntrusted` でハンドルを得ます | 同上 |
+| `KERB_S4U_LOGON` (ドメインのアカウント向け) の条件: 呼び出し元がドメインのアカウントであること (ドメインに参加した PC の LocalSystem を含む)。サービスのアカウントが偽装トークンを得るには `SeTcbPrivilege` が要り、ない場合は識別用のトークンになること。呼び出し元が、対象のユーザーの所属グループを読めること | 同上 |
+| `KERB_S4U_LOGON` の構造: `MessageType` (`KerbS4ULogon`)、`Flags` (`KERB_S4U_LOGON_FLAG_CHECK_LOGONHOURS` 0x2、`KERB_S4U_LOGON_FLAG_IDENTIFY` 0x8)、`ClientUpn` (NULL 不可)、`ClientRealm` (不明なら NULL 可)。文字列の領域は、構造体に続く連続したメモリに置きます。対応 OS の欄は「Minimum supported client: None supported」「Minimum supported server: Windows Server 2003」です | https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/ns-ntsecapi-kerb_s4u_logon |
+| MSV1_0 (ローカル アカウントを扱う認証パッケージ) のログオンの種別に `MsV1_0S4ULogon` (値 12) があります。Windows Vista と Windows Server 2003 SP2 以前では使えません (Windows 7 と Windows Server 2008 R2 以降で使えます) | https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/ne-ntsecapi-msv1_0_logon_submit_type |
+| `LsaRegisterLogonProcess` は `SeTcbPrivilege` を持つ呼び出し元だけが使えます (持たない場合は `STATUS_PORT_CONNECTION_REFUSED`)。ログオン プロセスの名前は 127 バイトまでです。NTSTATUS は `LsaNtStatusToWinError` で Windows のエラー コードへ変換します。ライブラリは Secur32.lib です | https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsaregisterlogonprocess |
+| `LsaLogonUser` の `LocalGroups` は、「認証したユーザーのトークンへ追加するグループの一覧」です。S4U のログオンで使えないという記述はありません | https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsalogonuser |
+
+確認できなかった事項 (未確認として扱い、実機で確認します):
+
+- ローカル アカウント向けの構造体 `MSV1_0_S4U_LOGON` のページ (`ns-ntsecapi-msv1_0_s4u_logon`) は、取得時に HTTP 404 でした。メンバーの構成は Windows SDK の `ntsecapi.h` の定義に従い、実機で確認します (V-011)。
+- S4U で指定できるログオンの種別と、得たトークンを主トークンへ変えて起動に使えること (V-011)。
+- S4U のトークンの制約 (ネットワーク資源、DPAPI、EFS) の範囲 (V-003)。記述で確認できたのは、S4U がパスワードを使わないログオンであることまでです。
+- [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) の案 A と [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) の案 A の組み合わせ (S4U のログオンに `LocalGroups` を指定する) が成り立つこと (V-012)。記述は、`LocalGroups` を S4U と併用できないとはしていませんが、併用できるとも明記していません。
+
+組み合わせの扱い: 記述の上では矛盾がなく、成否は実機でしか確かめられません。[Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) の V-009 と同じく、該当する実装の前に実機で確認し、成り立たない場合は実装せずに質問へ戻します。この条件を最終仕様の作業単位に置きます。現時点で、ユーザーの判断が要る未決事項はありません。
+
+### 並行案件との重なり (2026-12-01)
+
+同じファイルを変更する予定の案件が 2 つあります。どちらも変更する箇所は重なりません。
+
+Table: 並行案件が変更する箇所と、この案件の変更する箇所
+
+| 並行案件 | 状態 (2026-12-01) | 並行案件の変更 | この案件の変更 (段階) |
+| --- | --- | --- | --- |
+| `261201-clock-time-types-followup` (cplat。BL-101) | 最終仕様の承認待ち (第 2 ゲート。2026-12-01 19:47 に最終仕様を作成) | `service.h` の `cplat_service_install_options` (223 行目から 234 行目) の時間の項目の型、`service_internal.h`、`service_linux.c`、`service_windows.c` の既定値の解決、サービスの単体テスト、`docs/service-events.md`、`docs/api-cheatsheet.md`、`docs/functional-spec/service.md` | `service.h` の `cplat_service_event_type` と `cplat_service_event_info` (137 行目から 161 行目)、`service_windows.c` のセッションの変化の処理、`service_linux_events.c`、同じ単体テストと文書、`app/service-sample` (段階 3) |
+| `261128-reorder-topdown-conditional-blocks` (`app/general`。作業単位 W7) | 最終仕様の承認待ち (第 2 ゲート) | `process.c` の `#define NAME_MAX 255` (1300 行目) を、998 行目から始まる分岐の外へ移す 4 行の移動 | `process.c` の `struct cplat_process`、`cplat_process_start()`、`cplat_process_dispose()`、`run_child_process()` (段階 1) |
+
+- **順序の扱い**: 先後の決まりは設けず、同じファイルを同時に編集しない排他の規則にそろえます。
+    - `261201-clock-time-types-followup` の最終仕様は、この案件との関係を「同じファイルを同時に編集しない。一方の案件の該当する作業が検証とコミットまで終わってから、他方が同じファイルの作業に着手する。先に着手した側を先に終える。後から着手する側は、関数名、型名、項目名で位置を特定する」と定めています。この案件の最終仕様も同じ規則を採ります。重なるファイルは `service.h`、`service_windows.c`、`api-cheatsheet.md`、`service-events.md`、`functional-spec/service.md`、サービスの単体テストです。
+    - `261128-reorder-topdown-conditional-blocks` の最終仕様は、この案件の進行を着手の条件に含めず、対象のファイルに未コミットの変更がないことを着手の直前に確かめる、としています (同案件の Q-009 の回答)。この案件も、`process.c` を変更する作業単位の着手の直前に同じ確認をします。
+    - この案件の最終仕様は、変更する箇所を行番号に加えて関数名と型名で示し、受入条件にファイル全体の差分の行数を使いません。
+- **`process.c` での注意**: 並行案件は、前処理の分岐の中で関数定義とそれ以外の要素 (マクロ、変数) が混在する箇所を検査で検出するようにします。この案件は、分岐の中の関数定義の並びにマクロと変数を加えません。
+- 先後を決める必要がある事情 (同じ箇所の変更、片方の受入条件がもう片方の変更で成り立たなくなること) は、見つかっていません。事情が変わった場合は、質問として確認します。
 
 ## 質問にしない前提
 
@@ -181,27 +255,31 @@ Table: 設計の前提となる技術的な制約
 | T-003 | `CreateProcessWithLogonW` は LocalSystem から呼び出せません。呼び出し元のトークンにログオン SID が必要なためです。 | Microsoft Learn の `CreateProcessWithLogonW` の Remarks |
 | T-004 | `WTSQueryUserToken` は、`SeTcbPrivilege` を持つ LocalSystem から呼び出す必要があります。 | Microsoft Learn の `WTSQueryUserToken` |
 | T-005 | トークンの所属セッションを `SetTokenInformation(TokenSessionId)` で変更するには `SeTcbPrivilege` が必要です。 | Microsoft Learn の `SetTokenInformation` |
-| T-006 | `SERVICE_CONTROL_SESSIONCHANGE` はサービスの制御ハンドラー (`HandlerEx`) にだけ届き、受け取るには `SERVICE_ACCEPT_SESSIONCHANGE` を指定する必要があります。cplat の `cplat_service_run()` は、cplat の中で制御ハンドラーを持ち、この指定をしています。 | Microsoft Learn の `HandlerEx`、cplat `service_windows.c` |
+| T-006 | `SERVICE_CONTROL_SESSIONCHANGE` はサービスの制御ハンドラー (`HandlerEx`) にだけ届き、受け取るには `SERVICE_ACCEPT_SESSIONCHANGE` を指定する必要があります。cplat の `cplat_service_run()` は、cplat の中で制御ハンドラーを持ち、`on_event` が登録されている場合にこの指定をしています。 | Microsoft Learn の `HandlerEx`、cplat `service_windows.c` |
 | T-007 | Linux の `fork()` 後の子プロセス (マルチスレッドのプロセス) では、非同期シグナル安全な関数だけを呼び出せます。`initgroups()` は NSS を読むため使えず、補助グループは親の側で解決しておく必要があります。 | POSIX `fork()`、cplat `process.c` の既存のコメント |
 | T-008 | Linux で別ユーザーとして起動するには、呼び出し側が root、または `CAP_SETUID` と `CAP_SETGID` を持つ必要があります。 | Linux `setuid(2)`、`capabilities(7)` |
 | T-009 | Linux の logind のセッション ID は文字列です (`"2"`、`"c1"` など)。`SessionNew` と `SessionRemoved` のシグナルは、ID を `s` 型で渡します。 | logind の D-Bus API (`org.freedesktop.login1`)、cplat `service_linux_events.c` |
 
 ## 技術的な未確認事項
 
-AI が確証を持てない事実です。最終仕様の作成前、または該当する実装段階の前に確認します (WBS 1.7)。確認の結果で質問の推奨や選択肢の前提が変わる場合は、新しい Q-ID で確認し直します。旧版の V-001 から V-005 を引き継ぎ、V-006 は解消、V-007 と V-008 を追加しました。
+AI が確証を持てない事実です。最終仕様の作成前、または該当する実装段階の前に確認します (WBS 2.5)。確認の結果で質問の推奨や選択肢の前提が変わる場合は、新しい Q-ID で確認し直します。旧版の V-001 から V-005 を引き継ぎ、V-006 は解消、V-007 と V-008 を追加しました。2026-12-01 の机上の確認で V-007 と V-008 を解消し、V-009 から V-012 を追加しました。
 
 Table: 技術的な未確認事項
 
 | ID | 未確認事項 | 影響する Q | 確認方法 |
 | --- | --- | --- | --- |
-| V-001 | `CreateProcessWithLogonW` と `CreateProcessWithTokenW` で、`STARTF_USESTDHANDLES` による標準入出力の指定 (`CPLAT_PROCESS_STDIO_NATIVE_HANDLE`) が `CreateProcessW` と同じように働くか | [Q-008](261130-cplat-account-session-discussion.md#q-008-windows-でトークンを指定する起動-api-の順序)、[Q-009](261130-cplat-account-session-discussion.md#q-009-資格情報を指定する起動の提供) | Microsoft Learn の記述の確認と、Windows 実機でパイプを渡す試験 |
+| V-001 | `CreateProcessWithLogonW` と `CreateProcessWithTokenW` で、`STARTF_USESTDHANDLES` による標準入出力の指定 (`CPLAT_PROCESS_STDIO_NATIVE_HANDLE`) が `CreateProcessW` と同じように働くか。机上の確認 (2026-12-01): 両関数の説明は「the standard handle fields are copied unchanged to the child process without validation」とするだけで、ハンドルの継承は保証していません。`CreateProcessWithLogonW` は `STARTUPINFOEX` (継承するハンドルの一覧) を受け取りません。両関数ともコマンド ラインは 1024 文字までです。実機での確認が残ります | [Q-008](261130-cplat-account-session-discussion.md#q-008-windows-でトークンを指定する起動-api-の順序)、[Q-009](261130-cplat-account-session-discussion.md#q-009-資格情報を指定する起動の提供) | Windows 実機でパイプを渡す試験 |
 | V-002 | (不要) セッション 0 で動くサービスから、メッセージ専用のウィンドウと `WTSRegisterSessionNotification(NOTIFY_FOR_ALL_SESSIONS)` で通知を受け取れるか | [Q-018](261130-cplat-account-session-discussion.md#q-018-サービス以外のプロセスへのセッション変化の通知) | Q-018 の C (提供不要) により確認しない |
-| V-003 | S4U ログオン (`LsaLogonUser` と `KERB_S4U_LOGON` または `MSV1_0_S4U_LOGON`) で得たトークンで GUI プロセスを起動した場合に、ネットワーク資源、DPAPI、EFS へアクセスできない範囲 | [Q-012](261130-cplat-account-session-discussion.md#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与) | Microsoft Learn の記述の確認と、ドメイン参加と非参加の実機での試験 |
+| V-003 | S4U ログオンで得たトークンで起動したプロセスが、ネットワーク資源、DPAPI、EFS へアクセスできない範囲 (利用側へ示す制約の確認) | [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) | ドメイン参加と非参加の Windows 実機での試験 |
 | V-004 | ログオフの通知の時点で、Windows の `WTSQuerySessionInformation` と Linux の `sd_session_get_uid()` でユーザーを取得できるか (監視側でログオン時の値を記録する必要があるか) | [Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路) | Windows 実機と、systemd が動く Linux での試験 |
 | V-005 | logind の `LockedHint` を、主要なデスクトップ環境 (GNOME、KDE) が設定するか | [Q-019](261130-cplat-account-session-discussion.md#q-019-linux-での画面ロックの通知) | 各環境での `loginctl show-session` の確認 |
 | V-006 | (解消) Windows で追加が必要なリンク ライブラリの指定方法 | なし | cplat は `#pragma comment(lib, ...)` で指定している (「調査で判明した事実」) |
-| V-007 | logind のセッション ID の最大長 (固定長の型の大きさの根拠) | [Q-005](261130-cplat-account-session-discussion.md#q-005-セッション識別子の表現形式) | systemd のソース (セッション ID の生成) と文書の確認 |
-| V-008 | Windows の接続と切断 (`WTS_CONSOLE_CONNECT`、`WTS_REMOTE_CONNECT` など) に対応する Linux の logind の変化 (セッションの `Active` プロパティ、シートの `ActiveSession` など) | [Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路) | logind の D-Bus API の文書の確認と、systemd が動く Linux での試験 |
+| V-007 | (解消) logind のセッション ID の最大長。机上の確認 (2026-12-01): systemd の `session_id_valid()` (`src/basic/login-util.c`) は、空でない英数字だけの文字列を有効とし、長さの上限を設けていません。固定長の型の大きさは上限からは決まらないため、最終仕様で大きさと、収まらない ID を受け取った場合の扱いを示します | [Q-005](261130-cplat-account-session-discussion.md#q-005-セッション識別子の表現形式) | 確認済み |
+| V-008 | (机上は解消) Windows の接続と切断に対応する Linux の logind の変化。机上の確認 (2026-12-01): logind の D-Bus API の文書では、セッションの `Active` (前面にあるか)、`State`、`LockedHint` は変化の通知 (`PropertiesChanged`) を出し、`Id` と `Remote` は一定で通知を出しません。接続は `Active` が真になる変化、切断は偽になる変化に対応付けます。実際の通知の順序は、該当する実装段階 (段階 3) の前に systemd が動く Linux で確認します | [Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路) | systemd が動く Linux での試験 (`busctl monitor org.freedesktop.login1`) |
+| V-009 | `LsaLogonUser` の `LocalGroups` に対象のセッションのログオン SID を指定して作ったトークンで、そのセッションの `winsta0\default` に描画できるか | [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) | Windows 実機 (LocalSystem のサービスと、別ユーザーのログイン セッション) での試験 |
+| V-010 | Linux で、ログイン中のユーザーとして GUI を起動するために必要な環境変数 (`DISPLAY`、`WAYLAND_DISPLAY`、`XAUTHORITY`、`XDG_RUNTIME_DIR`、`DBUS_SESSION_BUS_ADDRESS`) を、サービスから取得できる範囲。sd-login が返すのは X11 の表示先 (`sd_session_get_display()`) などに限られます | [Q-015](261130-cplat-account-session-discussion.md#q-015-linux-でのセッション上の起動範囲) | GNOME (Wayland と X11) のセッションでの試験 |
+| V-011 | S4U ログオンの呼び出し方と結果。(1) ローカル アカウントでは MSV1_0 のパッケージと `MSV1_0_S4U_LOGON`、ドメインのアカウントでは Kerberos のパッケージと `KERB_S4U_LOGON` で成功するか。(2) ログオンの種別に Network を指定して得たトークンを、`DuplicateTokenEx` で主トークンへ変えて `CreateProcessAsUserW` に使えるか。(3) `KERB_S4U_LOGON` のページは「Minimum supported client: None supported」としているが、Windows 10 と 11 のクライアントで使えるか | [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) | LocalSystem のサービスからの試験 (ドメイン参加と非参加の Windows 実機) |
+| V-012 | S4U ログオンに `LocalGroups` (対象のセッションのログオン SID) を指定でき、得たトークンでそのセッションのデスクトップに描画できるか | [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方)、[Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) | V-009 と同じ環境で、パスワードによるログオンの代わりに S4U で試験 |
 
 ## 旧版の設計試案
 
@@ -376,6 +454,12 @@ Figure: Windows でセッション上にプロセスを起動する処理の流�
 
 [Q-018](261130-cplat-account-session-discussion.md#q-018-サービス以外のプロセスへのセッション変化の通知) の C (提供不要。残課題にもしない) により、旧版の Q-018 (取り出し型かコールバック型か) と Q-020 (取り出し待ちのイベントの上限) に相当する質問と、技術的な未確認事項 V-002 は不要になりました。
 
+[Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) の A と [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) の A により、次の点が変わりました。
+
+- デスクトップの ACL の付与と後始末 (参照カウント) は設計から外れ、対象のセッションを指定してトークンを得る関数が加わりました。旧版の設計試案の `cplat_account_token_bind_session()` と、`cplat_session_process_options` の ACL のフラグは使いません。
+- Windows の `LsaLogonUser` を使うログオン (パスワードによるログオンへのログオン SID の追加、S4U ログオン) と、その testfw の mock、Secur32.lib のリンクが範囲に加わりました。
+- Windows の実機での事前の確認 (V-009、V-011、V-012) が、該当する実装の前提になりました。
+
 ## 最終仕様の作成の保留と再開の条件
 
 版 1 の回答ですべての質問が解決し、6 観点も確認済みになりました。ただし、最終仕様 (`261130-cplat-account-session-design.md`) は今は作らず、保留します ([LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件))。
@@ -388,6 +472,8 @@ Figure: Windows でセッション上にプロセスを起動する処理の流�
     2. Windows 側の未 push の変更が cplat に取り込まれている (ユーザーまたは主エージェントから取り込みの完了の連絡がある)。
 - **再開の手順**: WBS 2.3 を完了 (✅) にし、2.4 (前提の読み直し) と 2.5 (V-007、V-008 の確認) を行ってから、3.1 の最終仕様の作成に着手します。前提の読み直しで決定 (LADR) に影響する変化が見つかった場合は、検討用 Markdown の版 2 として質問を追加します。
 
+2026-12-01 に再開の条件が 2 つとも成立し、WBS 2.3 から 2.5 を終えました。前提の読み直しで決定に影響するずれが見つかったため、再開の手順に従い、検討用 Markdown の版 2 として [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) と [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) を追加しました。最終仕様は、この 2 件の回答と検証の後に作成します。
+
 ## 観点別の確認
 
 Table: 観点別の確認
@@ -395,10 +481,10 @@ Table: 観点別の確認
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 確認済み | 目的は [LADR-001](261130-cplat-account-session-lightadr.md#ladr-001-案件の目的と範囲) (旧版の R-001 から R-006)。実装先は cplat だけ (「質問にしない前提」) |
-| 範囲・境界 | 確認済み | [LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式)、[LADR-009](261130-cplat-account-session-lightadr.md#ladr-009-昇格したトークンの取得)、[LADR-010](261130-cplat-account-session-lightadr.md#ladr-010-セッション上の起動)、[LADR-011](261130-cplat-account-session-lightadr.md#ladr-011-サービスへのセッション変化の通知)。サインイン画面は対象外 (LADR-001)。Linux の範囲は [Q-006](261130-cplat-account-session-discussion.md#q-006-linux-でのパスワードによるログオン)、[Q-015](261130-cplat-account-session-discussion.md#q-015-linux-でのセッション上の起動範囲)、[Q-019](261130-cplat-account-session-discussion.md#q-019-linux-での画面ロックの通知)。追加の範囲は [Q-009](261130-cplat-account-session-discussion.md#q-009-資格情報を指定する起動の提供)、[Q-010](261130-cplat-account-session-discussion.md#q-010-スレッド単位の偽装の提供)、[Q-011](261130-cplat-account-session-discussion.md#q-011-昇格したトークンの取得)、[Q-018](261130-cplat-account-session-discussion.md#q-018-サービス以外のプロセスへのセッション変化の通知) |
+| 範囲・境界 | 確認済み | [LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式)、[LADR-009](261130-cplat-account-session-lightadr.md#ladr-009-昇格したトークンの取得)、[LADR-010](261130-cplat-account-session-lightadr.md#ladr-010-セッション上の起動)、[LADR-011](261130-cplat-account-session-lightadr.md#ladr-011-サービスへのセッション変化の通知)。サインイン画面は対象外 (LADR-001)。Linux の範囲は [Q-006](261130-cplat-account-session-discussion.md#q-006-linux-でのパスワードによるログオン)、[Q-015](261130-cplat-account-session-discussion.md#q-015-linux-でのセッション上の起動範囲)、[Q-019](261130-cplat-account-session-discussion.md#q-019-linux-での画面ロックの通知)。追加の範囲は [Q-009](261130-cplat-account-session-discussion.md#q-009-資格情報を指定する起動の提供)、[Q-010](261130-cplat-account-session-discussion.md#q-010-スレッド単位の偽装の提供)、[Q-011](261130-cplat-account-session-discussion.md#q-011-昇格したトークンの取得)、[Q-018](261130-cplat-account-session-discussion.md#q-018-サービス以外のプロセスへのセッション変化の通知)。Windows でパスワードを使わないトークンの取得は [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) の A (含める) |
 | 入力・根拠 | 確認済み | 「対象と参照資料」の表。OS の仕様は「技術的な制約」の T-001 から T-009 |
-| 整合性・依存関係 | 確認済み | [LADR-004](261130-cplat-account-session-lightadr.md#ladr-004-linux-の-libsystemd-への依存方式)、[LADR-005](261130-cplat-account-session-lightadr.md#ladr-005-機能カテゴリの構成) から [LADR-007](261130-cplat-account-session-lightadr.md#ladr-007-セッション識別子の型とサービスの-os-イベントの移行)、[LADR-011](261130-cplat-account-session-lightadr.md#ladr-011-サービスへのセッション変化の通知)。機能仕様のカテゴリ [Q-001](261130-cplat-account-session-discussion.md#q-001-機能カテゴリの構成)、既存 API の変更 [Q-005](261130-cplat-account-session-discussion.md#q-005-セッション識別子の表現形式)、[Q-007](261130-cplat-account-session-discussion.md#q-007-起動ユーザーの指定の追加方法)、[Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路)、libsystemd の API [Q-016](261130-cplat-account-session-discussion.md#q-016-linux-のセッション情報の取得経路)。clock-time-types の案件と Windows 側の変更の取り込みの完了は WBS 2.3 で確認 ([LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件)) |
-| 実現性・例外 | 確認済み | 判断は [LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式) から [LADR-010](261130-cplat-account-session-lightadr.md#ladr-010-セッション上の起動) で確定。技術的な未確認事項 V-001、V-003 から V-005、V-007、V-008 は、決定を変えずに最終仕様の細目へ反映する事実の確認として WBS 2.5 で扱う。起動 API の順序 [Q-008](261130-cplat-account-session-discussion.md#q-008-windows-でトークンを指定する起動-api-の順序)、ACL [Q-012](261130-cplat-account-session-discussion.md#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与)、[Q-013](261130-cplat-account-session-discussion.md#q-013-デスクトップのアクセス権の後始末) |
+| 整合性・依存関係 | 確認済み | [LADR-004](261130-cplat-account-session-lightadr.md#ladr-004-linux-の-libsystemd-への依存方式)、[LADR-005](261130-cplat-account-session-lightadr.md#ladr-005-機能カテゴリの構成) から [LADR-007](261130-cplat-account-session-lightadr.md#ladr-007-セッション識別子の型とサービスの-os-イベントの移行)、[LADR-011](261130-cplat-account-session-lightadr.md#ladr-011-サービスへのセッション変化の通知)。機能仕様のカテゴリ [Q-001](261130-cplat-account-session-discussion.md#q-001-機能カテゴリの構成)、既存 API の変更 [Q-005](261130-cplat-account-session-discussion.md#q-005-セッション識別子の表現形式)、[Q-007](261130-cplat-account-session-discussion.md#q-007-起動ユーザーの指定の追加方法)、[Q-017](261130-cplat-account-session-discussion.md#q-017-サービスへのセッション変化の通知経路)、libsystemd の API [Q-016](261130-cplat-account-session-discussion.md#q-016-linux-のセッション情報の取得経路)。clock-time-types の案件の完了と Windows 側の変更の取り込みは、2026-12-01 に WBS 2.3 で確認済み ([LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件))。並行案件との重なりは「並行案件との重なり (2026-12-01)」 |
+| 実現性・例外 | 確認済み | 別セッションのデスクトップへのアクセス権の与え方は [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) の A。ほかの判断は [LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式) から [LADR-010](261130-cplat-account-session-lightadr.md#ladr-010-セッション上の起動) で確定。技術的な未確認事項 V-001、V-003 から V-005、V-009 から V-012 は、該当する実装段階の前に確認し、成り立たない場合は質問へ戻す (V-007 と V-008 は机上で確認済み)。起動 API の順序 [Q-008](261130-cplat-account-session-discussion.md#q-008-windows-でトークンを指定する起動-api-の順序)、ACL [Q-012](261130-cplat-account-session-discussion.md#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与)、[Q-013](261130-cplat-account-session-discussion.md#q-013-デスクトップのアクセス権の後始末) |
 | 受入条件・検証 | 確認済み | [LADR-012](261130-cplat-account-session-lightadr.md#ladr-012-検証の方法と実装の段階分け)。Windows 実機での検証 [Q-020](261130-cplat-account-session-discussion.md#q-020-windows-実機での検証の扱い)、段階分け [Q-021](261130-cplat-account-session-discussion.md#q-021-実装の段階分け) |
 
 ## 質問一覧
@@ -430,6 +516,8 @@ Table: 質問一覧
 | [Q-019](261130-cplat-account-session-discussion.md#q-019-linux-での画面ロックの通知) | Linux での画面ロックの通知 | 解決済み | Q-017、V-005 | LADR-011 |
 | [Q-020](261130-cplat-account-session-discussion.md#q-020-windows-実機での検証の扱い) | Windows 実機での検証の扱い | 解決済み | V-001 から V-004 | LADR-012 |
 | [Q-021](261130-cplat-account-session-discussion.md#q-021-実装の段階分け) | 実装の段階分け | 解決済み | Q-005、Q-017 | LADR-012 |
+| [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) | 別セッションのデスクトップへのアクセス権の与え方 | 解決済み | Q-008、Q-011、Q-012、Q-013、Q-023、V-009、V-012 | LADR-010 |
+| [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) | Windows でパスワードを使わないトークンの取得 | 解決済み | Q-006、Q-009、Q-022、V-003、V-011、V-012 | LADR-008 |
 
 ## 旧版の質問の扱い
 
@@ -472,13 +560,13 @@ Table: 旧版の質問と新しい質問の対応
 
 最終決定事項 (最終仕様) の設計書: `261130-cplat-account-session-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 版 1 (2026-11-30 の回答で全 Q が解決済み。最終仕様の作成は [LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件) により保留)
+検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-12-01 の回答で Q-001 から Q-023 が解決済み)
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認
+最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認 (2026-12-01 20:05 に作成。承認待ち)
 
-更新予定の成果物: 作業 WBS の 4 章に記載したファイル (Q の回答により確定)
+更新予定の成果物: 最終仕様の「作業対象 (更新予定の成果物)」の表
 
-受入条件 (方針): 単体テストと CI に加えて、Windows 実機での手動の検証手順と実施結果の記録を含めます ([LADR-012](261130-cplat-account-session-lightadr.md#ladr-012-検証の方法と実装の段階分け))。具体的な条件は最終仕様で示します。
+受入条件 (方針): 単体テストと CI に加えて、Windows 実機での手動の検証手順と実施結果の記録を含めます ([LADR-012](261130-cplat-account-session-lightadr.md#ladr-012-検証の方法と実装の段階分け))。具体的な条件は、最終仕様の「受入条件」と各作業の単位の受入条件です。
 
 ## 経緯
 
@@ -495,7 +583,15 @@ Table: 案件の経緯
 | 2026-11-30 20:55 | 版 1 の回答 | ユーザーが Q-001 から Q-021 に回答 (Q-011 は A、Q-018 は C、ほかは推奨の A)。cplat 72a25afd の後に保存 |
 | 2026-11-30 21:10 | 回答の検証と第 1 ゲートの質問の解消 | 簡易 ADR に LADR-005 から LADR-012 を追加し、LADR-004 を補足。残課題一覧 (BL-001) を作成。版 2 の質問はなし |
 | 2026-11-30 21:10 | 最終仕様の作成の保留 | cplat の別の作業 (clock-time-types の仕上げ、Windows 側の未 push の変更の取り込み) の完了まで保留 ([LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件)) |
+| 2026-12-01 15:18 | Windows のマージ後の前提の再確認 | ルート d9201f97 (cplat 8a6caad2) で前提を確認し、判断に影響するずれはなし (「Windows のマージ後の再確認 (2026-12-01)」)。再開の条件の 2 は成立、1 (clock-time-types の完了) は第 3 ゲート待ちのため、WBS 2.3 はブロック中のまま |
+| 2026-12-01 19:30 | 最終仕様の作成の再開 | clock-time-types の案件 (`261129-clock-time-types-overview.md`) が 2026-12-01 19:28 に第 3 ゲートを通過し、再開の条件の 1 が成立。条件の 2 は cplat 8a6caad2 で成立済み。主エージェントを経由した指示で WBS 2.3 を完了にし、2.4 (前提の読み直し) に着手 ([LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件)) |
+| 2026-12-01 19:40 | 前提の読み直しと版 2 の質問の追加 | WBS 2.4 (前提の読み直し) と 2.5 (V-007、V-008 の机上の確認) を完了。Windows のサービスは対象のセッションのウィンドウ ステーションを開けないこと (`OpenWindowStationW` の説明) が分かり、Q-012 と Q-013 の前提にずれが生じたため、検討用 Markdown の版 2 として [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) と [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) を追加。並行案件 2 件との重なりを確認し、先後の決まりは不要と判断 (「並行案件との重なり (2026-12-01)」)。最終仕様は未作成で、WBS 1.8 (版 2 の回答の受付) で停止 |
+| 2026-12-01 19:50 | 版 2 の回答 | ユーザーが [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) に A、[Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) に A (推奨は B) と回答。補足なし |
+| 2026-12-01 20:00 | 回答の検証と第 1 ゲートの通過 | S4U ログオンを Microsoft Learn で確認し (「S4U ログオンの調査 (2026-12-01)」)、V-011 と V-012 を追加。[LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式) と [LADR-010](261130-cplat-account-session-lightadr.md#ladr-010-セッション上の起動) を更新。未解決の質問がないことを確認し、最終仕様の作成 (WBS 3.1) に着手 |
+| 2026-12-01 20:05 | 最終仕様の作成 | `261130-cplat-account-session-design.md` を作成 (作業の単位 W0 から W15)。作業 WBS の 4 章を作業の単位に合わせて再構成。第 2 ゲート (最終仕様の承認) で停止 |
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+対象成果物 (ソース、正本文書、スキル) は未変更です。make と Git の書き込み操作は実行していません。作業後の対応箇所、検証結果、未完了項目を記録します。
+
+最終仕様の作成時の確認 (2026-12-01): 最終仕様の文書内リンク 0 件の不整合、検討用 Markdown と簡易 ADR への個別参照なし、公開関数 18 個の数え上げ (account.h の 6、account_token.h の 4、session_id.h の 2、session.h の 6)、構造体の大きさ (`cplat_account_id` 76、`cplat_session_id` 64、`cplat_session_info` 148、`cplat_service_event_info` 148) を確認しました。4 つの文書に text_style_jp の `--dry-run` と `--in-place` を実行しました。

@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-11-30 21:10:00 JST
-最終更新エージェント: claude code (Opus。主セッション session_01KJc53R3sHho3mKmprBhJmz から起動したサブエージェント)
+最終更新日時: 2026-12-01 19:55:00 JST
+最終更新エージェント: claude code (Fable。主セッション session_01KJc53SJRB158pcoMsVAZVz から起動したサブエージェント)
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-overview.md` (全体管理文書)。削除されている場合があります。
 下流文書: `261130-cplat-account-session-lightadr.md` (簡易 ADR)、`261130-cplat-account-session-design.md` (最終仕様)、`261130-cplat-account-session-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -628,7 +628,7 @@ options.run_as = CPLAT_SESSION_RUN_AS_TOKEN; /* 内部で常に ACL を追加す
 
 **Related**
 
-[Q-013](#q-013-デスクトップのアクセス権の後始末)
+[Q-013](#q-013-デスクトップのアクセス権の後始末)、[Q-022](#q-022-別セッションのデスクトップへのアクセス権の与え方)
 
 ### Q-013 デスクトップのアクセス権の後始末
 
@@ -671,7 +671,7 @@ options.run_as = CPLAT_SESSION_RUN_AS_TOKEN; /* 内部で常に ACL を追加す
 
 **Related**
 
-[Q-012](#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与)
+[Q-012](#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与)、[Q-022](#q-022-別セッションのデスクトップへのアクセス権の与え方)
 
 ### Q-014 ユーザー環境の作成の既定値
 
@@ -1042,3 +1042,182 @@ Windows のサービスと複数のログイン セッションが必要な検�
 **Related**
 
 [Q-005](#q-005-セッション識別子の表現形式)、[Q-017](#q-017-サービスへのセッション変化の通知経路)
+
+### Q-022 別セッションのデスクトップへのアクセス権の与え方
+
+**Status**
+
+解決済み
+
+**Question**
+
+Windows のサービスから、ログイン中のユーザーとは別のユーザーの GUI を対象のセッションのデスクトップへ出すために、デスクトップへのアクセス権をどの方式で与えますか。
+
+**Context**
+
+- **経緯と背景**: 最終仕様の作成の再開にあたり、前提を Microsoft Learn の記述で確かめ直したところ、[Q-012](#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与) と [Q-013](#q-013-デスクトップのアクセス権の後始末) が前提にした方式 (サービスが、ウィンドウ ステーションとデスクトップの ACL にログオン SID を追加する) は、そのままでは実現できないことが分かりました。旧版と版 1 は、この制約を挙げていませんでした。
+- **用語**:
+    - **セッション 0**: Windows のサービスが動く専用のセッションです。ユーザーの画面 (コンソールやリモート デスクトップ) は、セッション 1 以降の別のセッションになります。
+    - **ログオン SID**: ログオンのたびに作られる一時的な SID です。ウィンドウ ステーションとデスクトップの ACL は、ログイン中のユーザーのログオン SID に描画を許可しています。ユーザーが同じでも、別のログオンで得たトークンは別のログオン SID を持ち、描画できません。
+- **確認した事実**:
+    - ウィンドウ ステーションを開く `OpenWindowStationW` の説明に、「This window station must belong to the current session.」とあります。セッション 0 のサービスは、対象のセッションの `winsta0` を開けないため、その ACL を読み書きできません。  
+      see: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-openwindowstationw
+    - `CreateProcessWithTokenW` の説明に、「The caller's process always runs in the caller's session, not in the session specified in the token. To run a process in the session specified in the token, use the CreateProcessAsUser function.」とあります。セッション上の起動に使えるのは `CreateProcessAsUserW` だけです ([Q-008](#q-008-windows-でトークンを指定する起動-api-の順序) の順序は、セッションを指定しない `cplat_process_start()` にだけ適用します。この点は判断を要しないため、最終仕様に反映します)。  
+      see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
+    - `LsaLogonUser` (ログオンしてトークンを作る低水準の関数) の引数 `LocalGroups` は、「A list of additional group identifiers to add to the token of the authenticated user.」と説明されています。指定するには `SeTcbPrivilege` が必要で、サービス (LocalSystem) は持っています。  
+      see: https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsalogonuser
+- **影響しない範囲**: ログイン中のユーザーとしての起動と、昇格したトークン ([Q-011](#q-011-昇格したトークンの取得)) での起動は、同じログオン SID を持つため、アクセス権の追加が要りません。この質問は、別のユーザーとして起動する場合だけを扱います。
+- **各案**:
+
+```c
+/* 案 A: トークンを作る時点で、対象のセッションのログオン SID をトークンへ加える。ACL は変更しない (名前は仮) */
+cplat_account_token_logon_options logon = {0};
+logon.name            = "operator";
+logon.password        = password;
+logon.desktop_session = &session_id; /* このセッションのデスクトップを使えるトークンにする (明示の指定) */
+cplat_account_token_logon(&logon, &token, NULL);
+
+options.run_as = CPLAT_SESSION_RUN_AS_TOKEN;
+options.token  = token;
+cplat_session_process_start(&options, &process); /* 変更する ACL がないため、後始末もない */
+```
+
+```c
+/* 案 B: 対象のセッションの中で補助プロセスを動かし、ACL を変更させる。
+   補助プロセスは、利用側の実行ファイル自身を特別な引数で起動する (既存の cplat_elevated_process_* と同じ型。名前は仮) */
+int main(int argc, char **argv)
+{
+    int handled = 0;
+    cplat_session_desktop_helper_run_if_requested(&argc, argv, &handled); /* 補助として起動された場合は ACL を変更する */
+    if (handled != 0)
+    {
+        return 0;
+    }
+    /* 以降は通常のサービスの処理 */
+}
+
+options.run_as = CPLAT_SESSION_RUN_AS_TOKEN;
+options.flags  = CPLAT_SESSION_PROCESS_GRANT_DESKTOP_ACCESS; /* Q-012 の案 A のまま */
+```
+
+```text
+案 C: 案 B の補助プロセスを、cplat が同梱する専用の実行ファイルにする
+      利用側の main の変更は要らない。配布物が 1 つ増え、置き場所の規則が要る。
+案 D: 別のユーザーの GUI のセッション上の起動は、今回は提供しない (CPLAT_ERR_UNSUPPORTED)
+      ログイン中のユーザーと、その昇格したトークンでの起動だけを提供し、残課題一覧に記録する。
+```
+
+Table: 各案が既存の決定と利用側へ与える影響
+
+| 観点 | 案 A | 案 B | 案 C | 案 D |
+| --- | --- | --- | --- | --- |
+| Q-012 の決定 (明示のフラグを指定した場合だけ付与) | トークンの取得時に対象のセッションを指定する操作が、明示の指定になります。指定のないトークンを別ユーザーのセッション上の起動に渡すと `CPLAT_ERR_PERMISSION_DENIED` を返します | そのまま | そのまま | 残課題へ |
+| Q-013 の決定 (参照カウントで ACL を取り除く) | 変更する ACL がないため、不要になります | そのまま。ACL の追加と削除のたびに補助プロセスを起動し、`cplat_process_dispose()` がその終了を待ちます | 案 B と同じ | 残課題へ |
+| サービスの異常終了 | 後に残る変更はありません | ACL が残ります (Q-013 で容認済み) | 案 B と同じ | 該当なし |
+| 利用側への条件 | cplat で作ったトークンだけを使えます (ほかの手段で得たトークンは使えません) | main の先頭で cplat の関数を呼びます。SYSTEM 権限のプロセスが、ユーザーのセッションで短時間動きます | 専用の実行ファイルを配布します | 要求 R-004 の「任意のユーザー」を今回は満たしません |
+| 未確認の事項 | 追加したログオン SID で実際に描画できるか (実機での確認が必要) | 補助プロセスからの ACL の変更 (実機での確認が必要) | 案 B と同じ | なし |
+
+- **判断の影響**: 案 A では、[Q-013](#q-013-デスクトップのアクセス権の後始末) の決定が不要になり、簡易 ADR の LADR-010 を書き換えます。プロセスが動いている間、同じデスクトップのプロセス間の分離が弱くなる点は、どの案でも [Q-012](#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与) と同じです。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [x] A: (推奨) トークンを作る時点で、対象のセッションのログオン SID をトークンへ加えます。ACL は変更しません。
+- [ ] B: 対象のセッションの中で、利用側の実行ファイル自身を補助プロセスとして動かし、ACL を変更させます。
+- [ ] C: 対象のセッションの中で、cplat が同梱する専用の実行ファイルを補助プロセスとして動かし、ACL を変更させます。
+- [ ] D: 別のユーザーの GUI のセッション上の起動は今回は提供せず、残課題一覧に記録します。
+- [ ] E: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-01 19:50:35 JST
+
+**Assessment**
+
+案 A (トークンを作る時点で、対象のセッションのログオン SID をトークンへ加える。ACL は変更しない) の選択を確認しました。補足はありません。[Q-012](#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与) の「明示の指定がなければ拒否する」は、対象のセッションを指定してトークンを得る操作を明示の指定とし、そのセッション向けでないトークンを `CPLAT_ERR_PERMISSION_DENIED` で拒否する形で引き継ぎます。[Q-013](#q-013-デスクトップのアクセス権の後始末) の ACL の後始末は、変更する ACL がないため不要になります。簡易 ADR の LADR-010 を書き換えました。追加したログオン SID で実際に描画できること (V-009) は、段階 2 の実装の前に Windows の実機で確認し、成り立たない場合は新しい質問で確認し直します。未解決事項はありません。
+
+**Recommendation**
+
+推奨: A  
+優先した基準: サービスが異常終了しても後に残る変更がないこと (安全性) と、利用側の実行ファイルと配布物に条件を課さないことを、任意のトークンを渡せる自由度より優先しました。  
+理由: 案 A は ACL を変更しないため、後始末と参照カウントが要らず、[Q-013](#q-013-デスクトップのアクセス権の後始末) で容認した「異常終了で ACL が残る」制約もなくなります。案 B と案 C は、既存の決定をそのまま保てますが、起動と破棄のたびに補助プロセスが要り、利用側の main または配布物に条件が加わります。重要な制約として、案 A の「追加したログオン SID で描画できること」は Microsoft Learn の記述だけでは確かめられず、実機での確認が必要です。該当する実装段階 (段階 2) の前に確認し、成り立たない場合は新しい質問で確認し直します。
+
+**Related**
+
+[Q-008](#q-008-windows-でトークンを指定する起動-api-の順序)、[Q-011](#q-011-昇格したトークンの取得)、[Q-012](#q-012-別ユーザーの-gui-へのデスクトップのアクセス権の付与)、[Q-013](#q-013-デスクトップのアクセス権の後始末)、[Q-023](#q-023-windows-でパスワードを使わないトークンの取得)
+
+### Q-023 Windows でパスワードを使わないトークンの取得
+
+**Status**
+
+解決済み
+
+**Question**
+
+Windows で、パスワードを使わずに、ログインしていないユーザーのトークンを得る機能 (S4U ログオン) を今回含めますか。
+
+**Context**
+
+- **用語**: **S4U** (Service for User) は、サービスが、ユーザーのパスワードなしでそのユーザーのトークンを得る Windows の仕組みです。タスク スケジューラーの「パスワードを保存しない」設定での実行が、この仕組みを使っています。
+- **経緯と背景**: 全体管理文書の「旧版の設計試案」は、アカウント識別子からトークンを得る関数 (`cplat_account_token_from_id()`。Linux は passwd と group から解決、Windows は S4U) を含んでいます。試案は未合意の扱いでしたが、版 1 にはこの関数の Windows での採否を確認する質問がなく、制約の確認 (技術的な未確認事項 V-003) だけを挙げていました。最終仕様を書く前に、採否を確認します。
+- **要求との関係**: ユーザーの要求は「Windows サービス (SYSTEM) からユーザーを偽装してプロセスを起動できる」です。パスワードの有無は示されていません。トークンを得る手段は、次の 3 つです。
+
+Table: Windows のサービスがユーザーのトークンを得る手段
+
+| 対象のユーザー | 手段 | パスワード | この案件での扱い |
+| --- | --- | --- | --- |
+| ログイン中のユーザー | セッションのユーザーのトークンの取得 (`WTSQueryUserToken`) | 不要 | 提供する (決定済み) |
+| 任意のユーザー | パスワードによるログオン | 必要 | 提供する ([Q-009](#q-009-資格情報を指定する起動の提供) の A) |
+| 任意のユーザー | S4U ログオン | 不要 | この質問で確認する |
+
+- **確認した事実**:
+    - `LsaLogonUser` の説明は、ドメインのアカウント向けの S4U (`KERB_S4U_LOGON`) について、「The caller must be a domain account (this includes LOCAL_SYSTEM if the computer is a domain member).」としています。  
+      see: https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsalogonuser
+    - ドメインに参加していない PC のローカル アカウントでは、別の方式 (`MSV1_0_S4U_LOGON`) を使う必要があります。この方式の Microsoft Learn の記述は、今回の確認では取得できていません。
+    - S4U で得たトークンはパスワードを持たないため、ネットワーク資源、DPAPI (ユーザーごとの暗号化)、EFS へのアクセスに制約があります。制約の範囲は未確認です (V-003)。
+- **判断の影響**:
+    - 含める場合は、LSA の関数 (`LsaRegisterLogonProcess`、`LsaLookupAuthenticationPackage`、`LsaLogonUser` など) の呼び出し、testfw への mock の追加、Secur32.lib のリンクの追加、ドメイン参加と非参加の実機での検証が加わります。[Q-022](#q-022-別セッションのデスクトップへのアクセス権の与え方) が案 A の場合は、LSA の関数の呼び出しと mock はパスワードによるログオンと共通になり、追加分は S4U の認証情報の組み立てと実機での検証です。
+    - どの案でも、Linux の `cplat_account_token_from_id()` (root または `CAP_SETUID` と `CAP_SETGID` を持つプロセスが、passwd と group から uid、gid、補助グループを解決する) は提供します。Linux で別ユーザーとして起動するために必要です。
+
+```c
+/* 案 A: 含める。Windows でも、アカウント識別子だけでトークンを得られる */
+cplat_account_lookup_name(&id, NULL, "operator", CPLAT_ACCOUNT_KIND_USER);
+cplat_account_token_from_id(&id, &token, NULL); /* Windows: S4U ログオン。パスワードは不要 */
+```
+
+```c
+/* 案 B: 含めない。Windows では、任意のユーザーのトークンはパスワードによるログオンで得る */
+cplat_account_token_from_id(&id, &token, NULL); /* Windows: CPLAT_ERR_UNSUPPORTED */
+cplat_account_token_logon(&logon, &token, NULL); /* name と password を指定する */
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [x] A: 含めます。Windows でも、アカウント識別子だけでトークンを得られるようにします。
+- [ ] B: (推奨) 今回は含めず、Windows では `CPLAT_ERR_UNSUPPORTED` を返します。残課題一覧に記録します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-01 19:50:35 JST
+
+**Assessment**
+
+案 A (S4U ログオンを含める) の選択を確認しました。推奨の B ではありませんが、補足はなく、選択に曖昧さはありません。回答を受けて Microsoft Learn の記述を確かめ直しました (結果は全体管理文書の「S4U ログオンの調査 (2026-12-01)」)。ドメインのアカウント向けの方式 (`KERB_S4U_LOGON`) の構造と条件、ローカル アカウント向けの方式の種別 (`MsV1_0S4ULogon`) が Windows 7 と Windows Server 2008 R2 以降で使えること、ログオンの種別と得られるトークンの種類の対応は確認できました。ローカル アカウント向けの構造体 (`MSV1_0_S4U_LOGON`) のページは取得できず、S4U で指定できるログオンの種別、得られるトークンで GUI を起動できること、[Q-022](#q-022-別セッションのデスクトップへのアクセス権の与え方) の案 A との組み合わせ (S4U のログオンに `LocalGroups` を指定する) は、記述からは確かめられませんでした。これらは技術的な未確認事項 V-003、V-011、V-012 とし、該当する実装の前に Windows の実機で確認します。成り立たない場合は、推測で補わず新しい質問で確認し直します。この扱いは、[Q-022](#q-022-別セッションのデスクトップへのアクセス権の与え方) の V-009 と同じです。簡易 ADR の LADR-008 を更新しました。未解決事項はありません。
+
+**Recommendation**
+
+推奨: B  
+優先した基準: 示された要求の範囲と、確認できた事実だけで仕様を決められることを優先しました。  
+理由: 要求はパスワードなしでの起動を示していません。ローカル アカウント向けの方式と、S4U のトークンの制約は、記述と実機のどちらでも確認できていません。後から含める場合も、関数の戻り値が `CPLAT_ERR_UNSUPPORTED` から変わるだけで、API は変わりません。サービスがパスワードを保持できない用途 (ログインしていないユーザーとしての定期実行など) が想定にある場合は、A を選んでください。
+
+**Related**
+
+[Q-006](#q-006-linux-でのパスワードによるログオン)、[Q-009](#q-009-資格情報を指定する起動の提供)、[Q-022](#q-022-別セッションのデスクトップへのアクセス権の与え方)

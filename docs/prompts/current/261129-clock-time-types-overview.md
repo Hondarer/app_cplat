@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-01 14:20:00 JST
-最終更新エージェント: claude (Claude Code、codex からの引き継ぎ担当)
+最終更新日時: 2026-12-01 19:28:56 JST
+最終更新エージェント: claude code / セッション ID: session_01KJc53SJRB158pcoMsVAZVz
 稼働 OS: Linux (WSL)
 上流文書: `261127-clock-time-types-backlog.md`
 下流文書: `261129-clock-time-types-discussion.md`、`261129-clock-time-types-lightadr.md`、`261129-clock-time-types-design.md`、`261129-clock-time-types-backlog.md`。未作成の場合や削除されている場合があります。
@@ -17,7 +17,7 @@
 
 検討用 Markdown の版: 16
 
-状態: 最終仕様の版 1 を承認済み、実装中
+状態: 完了 (第 3 ゲート通過。成果物を承認済み)
 
 ユーザーの要求は、11 月 27 日の残課題 BL-001 から BL-004 を、前提合意の手順で具体化することです。  
 初回回答で 4 型の導入方針と破壊的変更、承認後の実装・局所検証までの実施を合意しました。既存実装を新 ABI の設計根拠にせず、理想の ABI を設計します。  
@@ -83,7 +83,7 @@
     - ✅ 3.1. `261129-clock-time-types-design.md` の作成と元 backlog の更新
     - ✅ 3.2. API 案・移行計画・受入条件の整合性確認
     - ✅ 3.3. 最終仕様の版 1 に従った成果物作成・更新への承認の受付
-- 🔄 4. 承認範囲に従った成果物への反映と検証
+- ✅ 4. 承認範囲に従った成果物への反映と検証
     - ✅ 4.1. 担当別の変更ファイルと局所検証手順の WBS への展開
     - ✅ 4.2. 承認された新しい型・API と利用側への反映
         - ✅ 4.2.1. clock_core: clock の公開・内部ヘッダーと実装、clockTest。型配置・整数境界・遅延解決・暦・整形の局所検証
@@ -94,11 +94,11 @@
         - ✅ 4.2.3.3. cplat、porter、親 workspace の commit・push と push 後の CI (実行 46540921063 で全ジョブ成功)
     - ✅ 4.2.4. root: 担当変更の仕様照合、依存の統合、検証結果と警告のレビュー。19:59 の停止後は Claude が引き継ぎ
     - ✅ 4.3. 正本文書への恒久的な仕様・設計意図の反映
-    - ⚠️ 4.4. 対象範囲の検証、受入条件との照合。仕様との不一致 2 件を残課題 BL-101・BL-102 として判断待ち
+    - ✅ 4.4. 対象範囲の検証、受入条件との照合。仕様との不一致 2 件 (BL-101・BL-102) と作業中摘出の BL-103・BL-104・BL-106・BL-107 は、継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) へ移管 (継続案件の [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) の A、2026-12-01 19:19:42)。BL-105 は継続案件の範囲に含めず、この案件の残課題として残す
     - ✅ 4.5. lightadr の最終確認、残課題の整理、元 backlog の最終更新
-- ⏸️ 5. 成果物の承認 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
-    - ⏸️ 5.2. ユーザーからの「承認」または「完了」の受付
+- ✅ 5. 成果物の承認 (第 3 ゲート)
+    - ✅ 5.1. 成果物・検証結果・残課題の提示 (実装内容と検証結果は「反映と検証の記録」、残課題は backlog の BL-105 と継続案件への移管分)
+    - ✅ 5.2. ユーザーからの「承認」または「完了」の受付 (2026-12-01 19:28 に対話で承認)
 
 ## 対象と参照資料
 
@@ -203,11 +203,11 @@ Table: 版 6 までの確認項目
 
 ## 対象成果物と合意版
 
-最終仕様: [版 1](261129-clock-time-types-design.md) (第 2 ゲートの承認待ち)
+最終仕様: [版 1](261129-clock-time-types-design.md) (第 2 ゲートで承認済み)
 
 第 1 ゲートの合意版: 版 16
 
-第 2 ゲートの承認版: 未承認
+第 2 ゲートの承認版: 版 1 (2026-11-30 承認)
 
 更新予定の成果物: 新しい時刻型・API と利用側、機能仕様、規範、API チート シート、モック、エクスポート確認、単体テスト。具体的な対象ファイルと受入条件は後続 Q&A で確定します。  
 複数 app や framework の全体テストは、コストを説明して別途確認します。
@@ -232,6 +232,10 @@ Table: 案件の進行記録
 | 2026-11-29 | 版 5 の追加質問 | Q-024 から Q-031 を追加。app 全体の時間間隔の棚卸しと移行、暦計算を WBS と対象範囲へ追加 |
 | 2026-11-29 14:56:15 JST | 版 5 の回答と曜日保持 | Q-024 から Q-031 を受付。Q-017・Q-018 も解決。公開取得 API は自動キャッシュとし、内部の解決関数は公開しない。曜日保持を追加 |
 | 2026-11-30 20:19 | 担当の交代 | ユーザーの指示で codex を停止し、Claude (Claude Code) が WSL 側で引き継ぎ。下記「2026-11-30 引き継ぎ後の作業記録」を参照 |
+| 2026-12-01 15:18 | Windows のマージ後の前提の再確認 | Windows 側の変更を取り込んだ main (ルート d9201f97、cplat 8a6caad2、porter 672da04) を受入条件と照合。旧 API の名前が残るコメント 1 件を [BL-107](261129-clock-time-types-backlog.md#bl-107-bench-io-の経過時間の補助関数の説明に廃止した旧-api-の名前が残っている) に記録。下記「Windows のマージ後の受入条件の再確認」を参照 |
+| 2026-12-01 19:06 | 継続案件の開始 | 対話での指示により、判断待ちの [BL-101](261129-clock-time-types-backlog.md#bl-101-サービス登録設定の時間項目が0-は既定値の整数のまま)・[BL-102](261129-clock-time-types-backlog.md#bl-102-porter-の内部状態で単調時刻のゼロ値を未設定に使っている) を継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) で検討開始。元 backlog の 2 件を「検討中」に更新。この案件の WBS 4.4 と第 3 ゲートの扱いは継続案件の [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) で確認中 |
+| 2026-12-01 19:19:42 | 継続案件への移管と第 3 ゲートへの移行 | 継続案件 [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) の A (移管をもって WBS 4.4 を完了にし、元案件を第 3 ゲートへ進める) を受付。[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲)・[Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の回答で BL-103・BL-104・BL-106・BL-107 も継続案件の範囲に含め、BL-105 は含めなかった。WBS 4.4 を完了にし、backlog を再構築 (BL-101 から BL-104、BL-106、BL-107 は「次フェーズへ転記」、BL-105 は残渣として詳細化)。元案件を第 3 ゲート (成果物の承認の受付) へ移行 |
+| 2026-12-01 19:28 | 第 3 ゲート通過 | ユーザーが対話で「完了したと判断して、成果を承認します」と宣言。成果物を承認し、スキルの一連の動作を完了。残課題は backlog の BL-105 と、継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) への移管分 |
 
 ## 反映と検証の記録
 
@@ -1291,3 +1295,42 @@ porter の potrFlowControlTest の生成コピーも、コメントだけが古�
 lightadr の決定と実装を照合し、決定の変更が必要な項目はありませんでした。  
 仕様との不一致で表現方法の判断が要る 2 件 (BL-101 のサービス登録設定、BL-102 の porter の単調時刻のゼロ値) と、BL-103 から BL-106 を [残課題一覧](261129-clock-time-types-backlog.md) に記録しています。  
 第 3 ゲート (5 章、成果物の承認) の手前で止まり、ユーザーの承認を待ちます。
+
+### Windows のマージ後の受入条件の再確認
+
+Windows 側の変更 (Doxygen の誘導マーカーの統一、static 関数の説明の前方宣言への移動、clang-format による整形、関数の並べ替え) が main へ取り込まれました (ルート d9201f97、cplat 8a6caad2、porter 672da04、cjson 02d5fab)。  
+取り込まれたコードが、最終仕様の「互換層を残さず利用側と検証を同期する」と受入条件に反していないかを、コードを変更せずに確かめました。make は実行していません。
+
+Table: 確認の範囲と結果
+
+| 範囲 | 方法 | 結果 |
+| --- | --- | --- |
+| cplat (`git diff 807cadfc..HEAD`、148 ファイル) | prod と test で、`*_ms` と `*_MS` の識別子、`cplat_timespec*`、`*_timed`、`*_try_*`、`CPLAT_WAIT_FOREVER`、`CPLAT_NO_WAIT`、`Sleep`、`usleep`、`nanosleep`、`clock_gettime`、`GetTickCount*` の種類と出現数を、取り込みの前後で比べた | 新しく現れた識別子は、`bench_timer.c` のコメントの `cplat_timespec_diff_ms` だけ。出現数の差は `remaining_ms` の行の折り返しの差だけ |
+| cplat の公開ヘッダーと内部ヘッダー | 差分を読んだ | 整形と説明の文言 (`[byte]` の削除) だけで、関数、型、引数の変更はない |
+| cplat の Linux 側の変更 (0833a310 から 807cadfc) | 追加した行が HEAD に残っているかを、空白を除いて照合した | 失われた行は `bench_timer.c` の `elapsed_ns()` の説明 1 行だけ |
+| porter (`git diff 53f6d2f..HEAD`、92 ファイル) | cplat と同じ識別子の比較と、Linux 側の変更 (ad9478e から e6359f8) の残存の照合 | 識別子の種類は同じ。`POTR_INTERNAL_FLOW_LIMIT_RECHECK_MS` の 1 件の増加は、`cplat_timespan` へ変換する関数の Doxygen の `@return`。失われた行は、説明を Doxygen 形式へ書き直したものだけ |
+| ルートのほかの app (`git diff d001c90f d9201f97`) | `app` と `framework` で同じ識別子に `cplat_timespan*`、`cplat_monotonic_time*`、`cplat_utc_time*` を加えて比較 | 種類と出現数の差はない。process-orchestration-sample などの変更は、誘導マーカーと整形 |
+| cjson (afee5a2 から 02d5fab) | 差分を読んだ | `cJSON_Integer.c` と `cJSON_JSONC.c` だけで、時刻と待機の API の利用はない |
+
+受入条件に反するものは、cplat の `prod/src/cmd/bench-io/bench_timer.c` の 33 行目から 35 行目の 1 件です。  
+`elapsed_ns()` の前方宣言の説明が、廃止した `cplat_timespec_diff_ms()` と `cplat_timespec_sub()` を挙げています。  
+cplat 4fba2fb8 で直した定義側の説明が、取り込みのマージ (e54c39dd) で除かれ、Windows 側が移した古い説明が残りました。  
+実装は `cplat_monotonic_time_difference()` と `cplat_timespan` を使っており、振る舞いには影響しません。  
+[BL-107](261129-clock-time-types-backlog.md#bl-107-bench-io-の経過時間の補助関数の説明に廃止した旧-api-の名前が残っている) に記録し、コードは直していません。  
+既存の BL-101 から BL-106 の状況は、取り込みで変わっていません。
+
+## 2026-12-01 継続案件への移管と第 3 ゲート前の整理
+
+継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) の [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) で、ユーザーが「移管をもって元案件の WBS 4.4 を完了にし、元案件を第 3 ゲートへ進める」を選びました (2026-12-01 19:19:42 JST)。  
+[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) と [Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の回答で、BL-103、BL-104、BL-106、BL-107 も継続案件の範囲に含め、BL-105 は含めませんでした。
+
+Table: 残課題の扱い
+
+| 課題 ID | 扱い |
+| --- | --- |
+| BL-101、BL-102 | 継続案件へ移管。状態は「次フェーズへ転記」 |
+| BL-103、BL-104、BL-106、BL-107 | 継続案件の範囲に含めたため、状態を「次フェーズへ転記」に更新 |
+| BL-105 | この案件の残渣として、起票できる詳細度で [backlog](261129-clock-time-types-backlog.md#bl-105-システム休止を伴う待機の実機確認が未実施) に残す |
+
+対策元の [261127-clock-time-types-backlog.md](261127-clock-time-types-backlog.md) の BL-001 から BL-004 は、最終状態を「対応済み」に更新しました。残りの課題は、この案件の backlog と継続案件へ引き継いでいます。  
+この案件の backlog は「整理済み」にしました。WBS の 4.4 を完了にして 4 章全体を完了とし、第 3 ゲート (5 章、成果物の承認) でユーザーの承認を待ちます。
