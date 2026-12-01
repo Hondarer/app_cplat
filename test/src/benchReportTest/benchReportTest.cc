@@ -55,7 +55,7 @@ TEST(benchReportTest, collect_environment_trims_leading_space_of_cpu_model)
     bench_environment env = {};
     FILE *cpuinfo = create_cpuinfo_stream(
         "model name\t: Test CPU @ 2.00GHz\n"); // [状態] - 先頭に半角空白を 1 つ含む model name 行の一時ファイルを用意する。
-    ASSERT_NE(nullptr, cpuinfo);
+    ASSERT_NE(nullptr, cpuinfo);               // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
     EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _))
@@ -79,7 +79,7 @@ TEST(benchReportTest, collect_environment_trims_leading_tabs_and_spaces_of_cpu_m
     bench_environment env = {};
     FILE *cpuinfo = create_cpuinfo_stream(
         "model name\t:\t  Test CPU\n"); // [状態] - 先頭にタブと半角空白を含む model name 行の一時ファイルを用意する。
-    ASSERT_NE(nullptr, cpuinfo);
+    ASSERT_NE(nullptr, cpuinfo);        // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
     EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _))
@@ -103,7 +103,7 @@ TEST(benchReportTest, collect_environment_keeps_cpu_model_without_leading_space)
     bench_environment env = {};
     FILE *cpuinfo = create_cpuinfo_stream(
         "model name:Test CPU\n"); // [状態] - コロンの直後に空白を含まない model name 行の一時ファイルを用意する。
-    ASSERT_NE(nullptr, cpuinfo);
+    ASSERT_NE(nullptr, cpuinfo);  // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
     EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _))

@@ -1095,40 +1095,70 @@ TEST_F(compress_cliTest, main_prints_validation_error_before_usage_on_invalid_mo
     const char *dup_argv[] = {"compress-cli", "--compress", "--compress", "input.bin", "output.bin"};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_console_init()).Times(3);
+    EXPECT_CALL(mock_cplat_, cplat_console_init())
+        .Times(3); // [Pre-Assert確認_異常系] - cplat_console_init() が 3 回呼び出されること。
 
-    // Act & Assert 1: どちらも未指定
+    // Act
     testing::internal::CaptureStderr();
-    int rc_missing = __real_main(3, const_cast<char **>(missing_argv));
+    int rc_missing = __real_main(
+        3, const_cast<char **>(
+               missing_argv)); // [手順] - --compress も --decompress も指定しない状態で __real_main() を呼び出す。
     std::string err_missing = testing::internal::GetCapturedStderr();
-    EXPECT_NE(EXIT_SUCCESS, rc_missing);
+
+    // Assert
+    EXPECT_NE(EXIT_SUCCESS, rc_missing); // [確認_異常系] - rc_missing が EXIT_SUCCESS 以外であること。
     size_t pos_err_missing = err_missing.find("error: either --compress or --decompress is required");
     size_t pos_usage_missing = err_missing.find("Usage:");
-    EXPECT_NE(std::string::npos, pos_err_missing);
-    EXPECT_NE(std::string::npos, pos_usage_missing);
-    EXPECT_LT(pos_err_missing, pos_usage_missing);
+    EXPECT_NE(
+        std::string::npos,
+        pos_err_missing); // [確認_異常系] - pos_err_missing が std::string::npos 以外であること。(標準エラー出力に error: の行が出たことの確認)
+    EXPECT_NE(
+        std::string::npos,
+        pos_usage_missing); // [確認_異常系] - pos_usage_missing が std::string::npos 以外であること。(標準エラー出力に使い方が出たことの確認)
+    EXPECT_LT(
+        pos_err_missing,
+        pos_usage_missing); // [確認_異常系] - pos_err_missing が pos_usage_missing より小さいこと。(error: の行が使い方より前に出ることの確認)
 
-    // Act & Assert 2: 両方指定
+    // Act_2
     testing::internal::CaptureStderr();
-    int rc_both = __real_main(5, const_cast<char **>(both_argv));
+    int rc_both = __real_main(
+        5, const_cast<char **>(
+               both_argv)); // [手順] - --compress と --decompress の両方を指定する状態で __real_main() を呼び出す。
     std::string err_both = testing::internal::GetCapturedStderr();
-    EXPECT_NE(EXIT_SUCCESS, rc_both);
+
+    // Assert_2
+    EXPECT_NE(EXIT_SUCCESS, rc_both); // [確認_異常系] - rc_both が EXIT_SUCCESS 以外であること。
     size_t pos_err_both = err_both.find("error: specify only one of --compress and --decompress");
     size_t pos_usage_both = err_both.find("Usage:");
-    EXPECT_NE(std::string::npos, pos_err_both);
-    EXPECT_NE(std::string::npos, pos_usage_both);
-    EXPECT_LT(pos_err_both, pos_usage_both);
+    EXPECT_NE(
+        std::string::npos,
+        pos_err_both); // [確認_異常系] - pos_err_both が std::string::npos 以外であること。(標準エラー出力に error: の行が出たことの確認)
+    EXPECT_NE(
+        std::string::npos,
+        pos_usage_both); // [確認_異常系] - pos_usage_both が std::string::npos 以外であること。(標準エラー出力に使い方が出たことの確認)
+    EXPECT_LT(
+        pos_err_both,
+        pos_usage_both); // [確認_異常系] - pos_err_both が pos_usage_both より小さいこと。(error: の行が使い方より前に出ることの確認)
 
-    // Act & Assert 3: 同じモードを重ねて指定
+    // Act_3
     testing::internal::CaptureStderr();
-    int rc_dup = __real_main(5, const_cast<char **>(dup_argv));
+    int rc_dup = __real_main(
+        5, const_cast<char **>(dup_argv)); // [手順] - --compress を重ねて指定する状態で __real_main() を呼び出す。
     std::string err_dup = testing::internal::GetCapturedStderr();
-    EXPECT_NE(EXIT_SUCCESS, rc_dup);
+
+    // Assert_3
+    EXPECT_NE(EXIT_SUCCESS, rc_dup); // [確認_異常系] - rc_dup が EXIT_SUCCESS 以外であること。
     size_t pos_err_dup = err_dup.find("error: specify only one of --compress and --decompress");
     size_t pos_usage_dup = err_dup.find("Usage:");
-    EXPECT_NE(std::string::npos, pos_err_dup);
-    EXPECT_NE(std::string::npos, pos_usage_dup);
-    EXPECT_LT(pos_err_dup, pos_usage_dup);
+    EXPECT_NE(
+        std::string::npos,
+        pos_err_dup); // [確認_異常系] - pos_err_dup が std::string::npos 以外であること。(標準エラー出力に error: の行が出たことの確認)
+    EXPECT_NE(
+        std::string::npos,
+        pos_usage_dup); // [確認_異常系] - pos_usage_dup が std::string::npos 以外であること。(標準エラー出力に使い方が出たことの確認)
+    EXPECT_LT(
+        pos_err_dup,
+        pos_usage_dup); // [確認_異常系] - pos_err_dup が pos_usage_dup より小さいこと。(error: の行が使い方より前に出ることの確認)
 }
 
 // 出力に入力のハード リンクを指定した場合に、実体の比較で同じファイルと判定し、入力を書き換えずに失敗終了することの確認
