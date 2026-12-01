@@ -809,7 +809,6 @@ TEST_F(socketTest, accept_returns_peer_and_socket)
                 *length = (socklen_t)sizeof(*native);
                 return 8;
             });
-
     // [Pre-Assert確認_正常系] - accept() が kSocket を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - accept() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに cplat_hton16() で変換した 54321U、*length に sizeof(*native) を設定して 8 を返す。
 #elif defined(PLATFORM_WINDOWS)
@@ -823,6 +822,8 @@ TEST_F(socketTest, accept_returns_peer_and_socket)
                 *length = (int)sizeof(*native);
                 return (SOCKET)8;
             });
+    // [Pre-Assert確認_正常系] - accept() が kSocket を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - accept() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに cplat_hton16() で変換した 54321U、*length に sizeof(*native) を設定して 8 を返す。
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)8, (WSAEVENT) nullptr, 0))
         .Times(2)
         .WillRepeatedly(Return(0));
@@ -844,9 +845,6 @@ TEST_F(socketTest, accept_returns_peer_and_socket)
             });
     // [Pre-Assert確認_正常系] - 受け付けたソケットのブロッキング化が 2 回成功すること。
     // [Pre-Assert手順] - ioctlsocket() から 0 を返す。
-
-    // [Pre-Assert確認_正常系] - accept() が kSocket を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - accept() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに cplat_hton16() で変換した 54321U、*length に sizeof(*native) を設定して 8 を返す。
 #endif /* PLATFORM_ */
     // [Pre-Assert手順] - accept() から、接続元のエンドポイントを出力引数に設定して新しいソケットのハンドル 8 を返す。
 
@@ -1486,11 +1484,14 @@ TEST_F(socketTest, multicast_ttl_round_trips_on_real_udp_socket)
 #if defined(PLATFORM_WINDOWS)
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const cplat_socket sock = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)sock);
+    // [状態確認] - sock が INVALID_SOCKET 以外であること。
 #else
     const cplat_socket sock = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, sock);
+    // [状態確認] - sock が CPLAT_INVALID_SOCKET 以外であること。
 #endif
     const unsigned int values[] = {0U, 1U, 32U, CPLAT_SOCKET_MULTICAST_TTL_MAX};
 
@@ -1500,29 +1501,38 @@ TEST_F(socketTest, multicast_ttl_round_trips_on_real_udp_socket)
         cplat_error detail = {};
         const int actual_ret = cplat_socket_set_multicast_ttl(sock, ttl, &detail);
         ASSERT_EQ(CPLAT_OK, actual_ret);
+        // [確認_正常系 回数=4] - cplat_socket_set_multicast_ttl() の戻り値が CPLAT_OK であること。
 
 #if defined(PLATFORM_WINDOWS)
         DWORD actual_ttl = 0U;
         int actual_len = (int)sizeof(actual_ttl);
         ASSERT_EQ(0, ::getsockopt((SOCKET)sock, IPPROTO_IP, IP_MULTICAST_TTL, (char *)&actual_ttl, &actual_len));
+        // [状態確認] - ::getsockopt() の戻り値が 0 であること。
         EXPECT_EQ((DWORD)ttl, actual_ttl);
+        // [確認_正常系 回数=4] - actual_ttl が ttl と一致すること。(設定した TTL を OS から読み戻せたことの確認)
         EXPECT_EQ((int)sizeof(actual_ttl), actual_len);
+        // [確認_正常系 回数=4] - actual_len が sizeof(actual_ttl) と一致すること。
 #else
         int actual_ttl = -1;
         socklen_t actual_len = (socklen_t)sizeof(actual_ttl);
         ASSERT_EQ(0, ::getsockopt((int)sock, IPPROTO_IP, IP_MULTICAST_TTL, &actual_ttl, &actual_len));
+        // [状態確認] - ::getsockopt() の戻り値が 0 であること。
         EXPECT_EQ((int)ttl, actual_ttl);
+        // [確認_正常系 回数=4] - actual_ttl が ttl と一致すること。(設定した TTL を OS から読み戻せたことの確認)
         EXPECT_EQ((socklen_t)sizeof(actual_ttl), actual_len);
+        // [確認_正常系 回数=4] - actual_len が sizeof(actual_ttl) と一致すること。
 #endif
     }
 
 #if defined(PLATFORM_WINDOWS)
     EXPECT_EQ(0, ::closesocket((SOCKET)sock));
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
 #else
     EXPECT_EQ(0, ::close((int)sock));
+    // [状態確認] - ::close() の戻り値が 0 であること。
 #endif
-    // [確認_正常系] - 実 UDP ソケットへ 0、1、32、255 を設定し、getsockopt() で同じ値を取得できること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // IP_MULTICAST_TTL の範囲外と無効なソケットが OS 呼び出し前に拒否されることの確認
 TEST_F(socketTest, multicast_ttl_rejects_out_of_range_and_invalid_socket)
@@ -1533,10 +1543,11 @@ TEST_F(socketTest, multicast_ttl_rejects_out_of_range_and_invalid_socket)
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_sys_socket_, setsockopt(_, _, _, (int)kSocket, IPPROTO_IP, IP_MULTICAST_TTL, _, _)).Times(0);
+    // [Pre-Assert確認_異常系] - kSocket、IPPROTO_IP、IP_MULTICAST_TTL を指定した setsockopt() の呼び出しがないこと。
 #elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, setsockopt(_, _, _, (SOCKET)kSocket, IPPROTO_IP, IP_MULTICAST_TTL, _, _)).Times(0);
+    // [Pre-Assert確認_異常系] - kSocket、IPPROTO_IP、IP_MULTICAST_TTL を指定した setsockopt() の呼び出しがないこと。
 #endif /* PLATFORM_ */
-    // [Pre-Assert確認_正常系] - 範囲外または無効なソケットでは setsockopt() が呼び出されないこと。
 
     // Act
     const int actual_ret_256 = cplat_socket_set_multicast_ttl(kSocket, 256U, &detail);
@@ -1545,13 +1556,19 @@ TEST_F(socketTest, multicast_ttl_rejects_out_of_range_and_invalid_socket)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_256);
+    // [確認_異常系] - 256 を指定した cplat_socket_set_multicast_ttl() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+    // [確認_異常系] - detail.domain が CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, detail.result);
+    // [確認_異常系] - detail.result が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ((unsigned long)EINVAL, detail.code);
+    // [確認_異常系] - detail.code が EINVAL であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_max);
+    // [確認_異常系] - UINT_MAX を指定した cplat_socket_set_multicast_ttl() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_socket);
-    // [確認_異常系] - 256、UINT_MAX、無効なソケットの結果が CPLAT_ERR_INVALID_ARGUMENT で、setsockopt() が呼ばれないこと。
+    // [確認_異常系] - 無効なソケットを指定した cplat_socket_set_multicast_ttl() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // IP_MULTICAST_TTL の OS 失敗が結果コードと詳細エラーへ記録されることの確認
 TEST_F(socketTest, multicast_ttl_reports_setsockopt_failure)
@@ -1563,12 +1580,16 @@ TEST_F(socketTest, multicast_ttl_reports_setsockopt_failure)
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_sys_socket_, setsockopt(_, _, _, (int)kSocket, IPPROTO_IP, IP_MULTICAST_TTL, _, _))
         .WillOnce(DoAll(Assign(&errno, ENOPROTOOPT), Return(-1)));
-    // [Pre-Assert確認_異常系] - setsockopt() が失敗し、errno に ENOPROTOOPT を設定すること。
+    // [Pre-Assert確認_異常系] - setsockopt() が kSocket、IPPROTO_IP、IP_MULTICAST_TTL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - setsockopt() から、errno に ENOPROTOOPT を設定して -1 を返す。
 #elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, setsockopt(_, _, _, (SOCKET)kSocket, IPPROTO_IP, IP_MULTICAST_TTL, _, _))
         .WillOnce(Return(SOCKET_ERROR));
+    // [Pre-Assert確認_異常系] - setsockopt() が kSocket、IPPROTO_IP、IP_MULTICAST_TTL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - setsockopt() から SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENOPROTOOPT));
-    // [Pre-Assert確認_異常系] - setsockopt() が SOCKET_ERROR を返し、WSAGetLastError() が WSAENOPROTOOPT を返すこと。
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAENOPROTOOPT を返す。
 #endif /* PLATFORM_ */
 
     // Act
@@ -1576,13 +1597,16 @@ TEST_F(socketTest, multicast_ttl_reports_setsockopt_failure)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+    // [確認_異常系] - cplat_socket_set_multicast_ttl() の戻り値が CPLAT_ERR_UNKNOWN であること。
 #if defined(PLATFORM_LINUX)
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_UNKNOWN, (unsigned long)ENOPROTOOPT);
 #elif defined(PLATFORM_WINDOWS)
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, (unsigned long)WSAENOPROTOOPT);
 #endif /* PLATFORM_ */
-    // [確認_異常系] - setsockopt() の失敗に対応する結果コードと詳細エラーが返ること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // 解除の事前通知、リセット、待機中の通知、期限まで待つ動作の確認
 TEST_F(socketTest, watch_cancel_is_persistent_resettable_and_interrupts_waiters)
@@ -1591,35 +1615,48 @@ TEST_F(socketTest, watch_cancel_is_persistent_resettable_and_interrupts_waiters)
 #if defined(PLATFORM_WINDOWS)
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const cplat_socket sock = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)sock);
+    // [状態確認] - sock が INVALID_SOCKET 以外であること。
 #else
     const cplat_socket sock = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, sock);
+    // [状態確認] - sock が CPLAT_INVALID_SOCKET 以外であること。
 #endif
     cplat_socket_watch *watch = nullptr;
     cplat_socket_wait_cancel *cancel = nullptr;
     cplat_error detail = {};
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(sock, &watch, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, watch);
+    // [状態確認] - watch が nullptr 以外であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_create(&cancel, &detail));
+    // [状態確認] - cplat_socket_wait_cancel_create() の戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, cancel);
+    // [状態確認] - cancel が nullptr 以外であること。
     cplat_socket_watch *watches[] = {watch};
     unsigned char ready[] = {1U};
 
     // Act / Assert: 待機より前の通知は保持され、解除を優先して結果配列を 0 にします。
     ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_signal(cancel, &detail));
+    // [確認_正常系] - 待機前の cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_socket_watch_wait_readable_multi(
                                       watches, 1U, cancel, cplat_test_timespan_infinity(), ready, &detail));
+    // [確認_異常系] - 通知済みの状態の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_CANCELED であること。
     EXPECT_EQ(0U, ready[0]);
+    // [確認_異常系] - 解除された待機の ready[0] が 0 であること。(解除を優先して結果配列を 0 にしたことの確認)
 
     // リセット後は通知が解除され、指定した期限より早く戻りません。
     ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_reset(cancel, &detail));
+    // [確認_正常系] - cplat_socket_wait_cancel_reset() の戻り値が CPLAT_OK であること。
     const auto timeout_started = std::chrono::steady_clock::now();
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, cplat_socket_watch_wait_readable_multi(
                                      watches, 1U, cancel, cplat_test_timespan_from_milliseconds(120), ready, &detail));
+    // [確認_異常系] - リセット後の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_TIMEOUT であること。
     const auto timeout_elapsed = std::chrono::steady_clock::now() - timeout_started;
     EXPECT_GE(std::chrono::duration_cast<std::chrono::milliseconds>(timeout_elapsed).count(), 110);
+    // [確認_正常系] - 期限待ちの経過時間 (ミリ秒) が 110 以上であること。(指定した期限より早く戻らないことの確認)
 
     // 別スレッドの通知は、30 秒の待機を 1 秒以内に解除します。
     std::atomic<int> wait_result{CPLAT_ERR_UNKNOWN};
@@ -1644,19 +1681,24 @@ TEST_F(socketTest, watch_cancel_is_persistent_resettable_and_interrupts_waiters)
     waiter.join();
     const auto signal_elapsed = std::chrono::steady_clock::now() - signal_started;
     EXPECT_EQ(CPLAT_OK, signal_result);
+    // [確認_正常系] - 待機中の cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_ERR_CANCELED, wait_result.load(std::memory_order_acquire));
+    // [確認_異常系] - 別スレッドの待機結果 wait_result が CPLAT_ERR_CANCELED であること。(別スレッドからの通知で待機が解除されたことの確認)
     EXPECT_LT(std::chrono::duration_cast<std::chrono::milliseconds>(signal_elapsed).count(), 1000);
+    // [確認_正常系] - 通知から待機の解除までの経過時間 (ミリ秒) が 1000 より小さいこと。(30 秒の待機を 1 秒以内に解除したことの確認)
 
     // 後片付け
     cplat_socket_wait_cancel_dispose(cancel);
     cplat_socket_watch_detach(watch);
 #if defined(PLATFORM_WINDOWS)
     EXPECT_EQ(0, ::closesocket((SOCKET)sock));
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
 #else
     EXPECT_EQ(0, ::close((int)sock));
+    // [状態確認] - ::close() の戻り値が 0 であること。
 #endif
-    // [確認_正常系] - 待機前の解除、解除状態の保持、リセット後の期限待ち、別スレッドからの解除を確認する。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // 登録前からあるデータと複数登録の選択が受信待機で検出されることの確認
 TEST_F(socketTest, watch_readable_multi_detects_queued_data_for_matching_watch)
@@ -1665,19 +1707,26 @@ TEST_F(socketTest, watch_readable_multi_detects_queued_data_for_matching_watch)
 #if defined(PLATFORM_WINDOWS)
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const cplat_socket receiver_a = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     const cplat_socket receiver_b = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     const cplat_socket sender = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)receiver_a);
+    // [状態確認] - receiver_a が INVALID_SOCKET 以外であること。
     ASSERT_NE(INVALID_SOCKET, (SOCKET)receiver_b);
+    // [状態確認] - receiver_b が INVALID_SOCKET 以外であること。
     ASSERT_NE(INVALID_SOCKET, (SOCKET)sender);
+    // [状態確認] - sender が INVALID_SOCKET 以外であること。
 #else
     const cplat_socket receiver_a = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, 0);
     const cplat_socket receiver_b = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, 0);
     const cplat_socket sender = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, receiver_a);
+    // [状態確認] - receiver_a が CPLAT_INVALID_SOCKET 以外であること。
     ASSERT_NE(CPLAT_INVALID_SOCKET, receiver_b);
+    // [状態確認] - receiver_b が CPLAT_INVALID_SOCKET 以外であること。
     ASSERT_NE(CPLAT_INVALID_SOCKET, sender);
+    // [状態確認] - sender が CPLAT_INVALID_SOCKET 以外であること。
 #endif
     sockaddr_in address_a = {};
     sockaddr_in address_b = {};
@@ -1689,83 +1738,115 @@ TEST_F(socketTest, watch_readable_multi_detects_queued_data_for_matching_watch)
     address_b.sin_port = 0;
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(0, ::bind((SOCKET)receiver_a, (const sockaddr *)&address_a, (int)sizeof(address_a)));
+    // [状態確認] - ::bind() の戻り値が 0 であること。
     ASSERT_EQ(0, ::bind((SOCKET)receiver_b, (const sockaddr *)&address_b, (int)sizeof(address_b)));
+    // [状態確認] - ::bind() の戻り値が 0 であること。
     int address_len = (int)sizeof(address_a);
 #else
     ASSERT_EQ(0, ::bind((int)receiver_a, (const sockaddr *)&address_a, (socklen_t)sizeof(address_a)));
+    // [状態確認] - ::bind() の戻り値が 0 であること。
     ASSERT_EQ(0, ::bind((int)receiver_b, (const sockaddr *)&address_b, (socklen_t)sizeof(address_b)));
+    // [状態確認] - ::bind() の戻り値が 0 であること。
     socklen_t address_len = (socklen_t)sizeof(address_a);
 #endif
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(0, ::getsockname((SOCKET)receiver_a, (sockaddr *)&address_a, &address_len));
+    // [状態確認] - ::getsockname() の戻り値が 0 であること。
     address_len = (int)sizeof(address_b);
 #else
     ASSERT_EQ(0, ::getsockname((int)receiver_a, (sockaddr *)&address_a, &address_len));
+    // [状態確認] - ::getsockname() の戻り値が 0 であること。
     address_len = (socklen_t)sizeof(address_b);
 #endif
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(0, ::getsockname((SOCKET)receiver_b, (sockaddr *)&address_b, &address_len));
+    // [状態確認] - ::getsockname() の戻り値が 0 であること。
 #else
     ASSERT_EQ(0, ::getsockname((int)receiver_b, (sockaddr *)&address_b, &address_len));
+    // [状態確認] - ::getsockname() の戻り値が 0 であること。
 #endif
 
     const char first_data = 'A';
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(1, ::sendto((SOCKET)sender, &first_data, 1, 0, (const sockaddr *)&address_a, (int)sizeof(address_a)));
+    // [状態確認] - ::sendto() の戻り値が 1 であること。
 #else
     ASSERT_EQ(1, ::sendto((int)sender, &first_data, 1, 0, (const sockaddr *)&address_a, (socklen_t)sizeof(address_a)));
+    // [状態確認] - ::sendto() の戻り値が 1 であること。
 #endif
     cplat_socket_watch *watch_a = nullptr;
     cplat_socket_watch *watch_b = nullptr;
     cplat_error detail = {};
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(receiver_a, &watch_a, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(receiver_b, &watch_b, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     cplat_socket_watch *watches[] = {watch_a, watch_b};
     unsigned char ready[] = {0U, 0U};
 
     // Act / Assert: 登録前に到着したデータは最初の待機で検出され、対応する要素だけが 1 になります。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_wait_readable_multi(
                             watches, 2U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready, &detail));
+    // [確認_正常系] - 登録前にデータが到着した状態の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, ready[0]);
+    // [確認_正常系] - ready[0] が 1 であること。(データが到着した登録が受信可能として通知されたことの確認)
     EXPECT_EQ(0U, ready[1]);
+    // [確認_正常系] - ready[1] が 0 であること。(データが到着していない登録が通知されないことの確認)
     char received = 0;
     size_t received_len = 0U;
     ASSERT_EQ(CPLAT_OK, cplat_socket_recv(receiver_a, &received, sizeof(received), &received_len, &detail));
+    // [確認_正常系] - cplat_socket_recv() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(first_data, received);
+    // [確認_正常系] - received が first_data と一致すること。
     EXPECT_EQ(1U, received_len);
+    // [確認_正常系] - received_len が 1 であること。
     received_len = 9U;
     const int would_block_result = cplat_socket_recv(receiver_a, &received, sizeof(received), &received_len, &detail);
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, would_block_result);
+    // [確認_異常系] - データを読み切った後の cplat_socket_recv() の戻り値が CPLAT_ERR_WOULD_BLOCK であること。
     EXPECT_EQ(CPLAT_CAUSE_WOULD_BLOCK, cplat_error_get_cause(&detail));
+    // [確認_異常系] - cplat_error_get_cause() の戻り値が CPLAT_CAUSE_WOULD_BLOCK であること。
     EXPECT_EQ(0U, received_len);
+    // [確認_異常系] - received_len が 0 であること。
 
     // 2 つ目の登録にだけデータを送ると、その登録だけが受信可能になります。
     const char second_data = 'B';
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(1, ::sendto((SOCKET)sender, &second_data, 1, 0, (const sockaddr *)&address_b, (int)sizeof(address_b)));
+    // [状態確認] - ::sendto() の戻り値が 1 であること。
 #else
     ASSERT_EQ(1, ::sendto((int)sender, &second_data, 1, 0, (const sockaddr *)&address_b, (socklen_t)sizeof(address_b)));
+    // [状態確認] - ::sendto() の戻り値が 1 であること。
 #endif
     ready[0] = 1U;
     ready[1] = 0U;
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_wait_readable_multi(
                             watches, 2U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready, &detail));
+    // [確認_正常系] - 2 つ目の登録へデータを送った後の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0U, ready[0]);
+    // [確認_正常系] - ready[0] が 0 であること。(データを読み出した登録が通知されないことの確認)
     EXPECT_EQ(1U, ready[1]);
+    // [確認_正常系] - ready[1] が 1 であること。(データを送った 2 つ目の登録だけが受信可能として通知されたことの確認)
 
     cplat_socket_watch_detach(watch_b);
     cplat_socket_watch_detach(watch_a);
 #if defined(PLATFORM_WINDOWS)
     EXPECT_EQ(0, ::closesocket((SOCKET)sender));
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
     EXPECT_EQ(0, ::closesocket((SOCKET)receiver_b));
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
     EXPECT_EQ(0, ::closesocket((SOCKET)receiver_a));
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
 #else
     EXPECT_EQ(0, ::close((int)sender));
+    // [状態確認] - ::close() の戻り値が 0 であること。
     EXPECT_EQ(0, ::close((int)receiver_b));
+    // [状態確認] - ::close() の戻り値が 0 であること。
     EXPECT_EQ(0, ::close((int)receiver_a));
+    // [状態確認] - ::close() の戻り値が 0 であること。
 #endif
-    // [確認_正常系] - 登録前のデータと登録後のデータを、それぞれ該当する登録だけが受信可能として通知されること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // 全量受信と全量送信が途中解除を返し、処理済みバイト数を保つことの確認
 TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
@@ -1774,15 +1855,20 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
 #if defined(PLATFORM_WINDOWS)
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const cplat_socket listener = (cplat_socket)::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     const cplat_socket client = (cplat_socket)::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)listener);
+    // [状態確認] - listener が INVALID_SOCKET 以外であること。
     ASSERT_NE(INVALID_SOCKET, (SOCKET)client);
+    // [状態確認] - client が INVALID_SOCKET 以外であること。
 #else
     const cplat_socket listener = (cplat_socket)::socket(AF_INET, SOCK_STREAM, 0);
     const cplat_socket client = (cplat_socket)::socket(AF_INET, SOCK_STREAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, listener);
+    // [状態確認] - listener が CPLAT_INVALID_SOCKET 以外であること。
     ASSERT_NE(CPLAT_INVALID_SOCKET, client);
+    // [状態確認] - client が CPLAT_INVALID_SOCKET 以外であること。
 #endif
     sockaddr_in address = {};
     address.sin_family = AF_INET;
@@ -1790,20 +1876,30 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
     address.sin_port = 0;
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(0, ::bind((SOCKET)listener, (const sockaddr *)&address, (int)sizeof(address)));
+    // [状態確認] - ::bind() の戻り値が 0 であること。
     ASSERT_EQ(0, ::listen((SOCKET)listener, 1));
+    // [状態確認] - ::listen() の戻り値が 0 であること。
     int address_len = (int)sizeof(address);
     ASSERT_EQ(0, ::getsockname((SOCKET)listener, (sockaddr *)&address, &address_len));
+    // [状態確認] - ::getsockname() の戻り値が 0 であること。
     ASSERT_EQ(0, ::connect((SOCKET)client, (const sockaddr *)&address, (int)sizeof(address)));
+    // [状態確認] - ::connect() の戻り値が 0 であること。
     const cplat_socket accepted = (cplat_socket)::accept((SOCKET)listener, nullptr, nullptr);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)accepted);
+    // [状態確認] - accepted が INVALID_SOCKET 以外であること。
 #else
     ASSERT_EQ(0, ::bind((int)listener, (const sockaddr *)&address, (socklen_t)sizeof(address)));
+    // [状態確認] - ::bind() の戻り値が 0 であること。
     ASSERT_EQ(0, ::listen((int)listener, 1));
+    // [状態確認] - ::listen() の戻り値が 0 であること。
     socklen_t address_len = (socklen_t)sizeof(address);
     ASSERT_EQ(0, ::getsockname((int)listener, (sockaddr *)&address, &address_len));
+    // [状態確認] - ::getsockname() の戻り値が 0 であること。
     ASSERT_EQ(0, ::connect((int)client, (const sockaddr *)&address, (socklen_t)sizeof(address)));
+    // [状態確認] - ::connect() の戻り値が 0 であること。
     const cplat_socket accepted = (cplat_socket)::accept((int)listener, nullptr, nullptr);
     ASSERT_NE(CPLAT_INVALID_SOCKET, accepted);
+    // [状態確認] - accepted が CPLAT_INVALID_SOCKET 以外であること。
 #endif
 
     cplat_socket_watch *client_watch = nullptr;
@@ -1811,15 +1907,20 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
     cplat_socket_wait_cancel *cancel = nullptr;
     cplat_error detail = {};
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(client, &client_watch, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(accepted, &accepted_watch, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_create(&cancel, &detail));
+    // [状態確認] - cplat_socket_wait_cancel_create() の戻り値が CPLAT_OK であること。
 
     const char prefix[] = "ab";
     size_t sent_prefix = 0U;
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_send_all(client_watch, prefix, sizeof(prefix) - 1U, nullptr,
                                           cplat_test_timespan_from_milliseconds(1000), &sent_prefix, &detail));
+    // [状態確認] - cplat_socket_watch_send_all() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(sizeof(prefix) - 1U, sent_prefix);
+    // [状態確認] - sent_prefix が sizeof(prefix) - 1U と一致すること。
     char received_frame[4] = {};
     std::atomic<bool> receive_started{false};
     std::atomic<int> receive_result{CPLAT_ERR_UNKNOWN};
@@ -1843,42 +1944,61 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     const auto receive_signal_started = std::chrono::steady_clock::now();
     EXPECT_EQ(CPLAT_OK, cplat_socket_wait_cancel_signal(cancel, &detail));
+    // [確認_正常系] - cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     receiver.join();
     const auto receive_signal_elapsed = std::chrono::steady_clock::now() - receive_signal_started;
 
     // Assert: フレーム先頭を受けた後の解除で部分長を返します。
     EXPECT_EQ(CPLAT_ERR_CANCELED, receive_result.load(std::memory_order_acquire));
+    // [確認_異常系] - 別スレッドの cplat_socket_watch_recv_all() の結果 receive_result が CPLAT_ERR_CANCELED であること。
     EXPECT_EQ(2U, received_count.load(std::memory_order_acquire));
+    // [確認_異常系] - 解除された cplat_socket_watch_recv_all() の received_count が 2 であること。(フレーム先頭の 2 バイトを受けた部分長を返したことの確認)
     EXPECT_EQ('a', received_frame[0]);
+    // [確認_正常系] - received_frame[0] が 'a' であること。
     EXPECT_EQ('b', received_frame[1]);
+    // [確認_正常系] - received_frame[1] が 'b' であること。
     EXPECT_LT(std::chrono::duration_cast<std::chrono::milliseconds>(receive_signal_elapsed).count(), 1000);
+    // [確認_正常系] - 通知から受信の解除までの経過時間 (ミリ秒) が 1000 より小さいこと。(30 秒の待機を 1 秒以内に解除したことの確認)
 #if defined(PLATFORM_LINUX)
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(receive_detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_CANCELED, (unsigned long)ECANCELED);
 #else
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(receive_detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_CANCELED, (unsigned long)WSA_E_CANCELLED);
 #endif
 
     ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_reset(cancel, &detail));
+    // [確認_正常系] - cplat_socket_wait_cancel_reset() の戻り値が CPLAT_OK であること。
     const char suffix[] = "cd";
     size_t sent_suffix = 0U;
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_send_all(client_watch, suffix, sizeof(suffix) - 1U, nullptr,
                                           cplat_test_timespan_from_milliseconds(1000), &sent_suffix, &detail));
+    // [確認_正常系] - 解除後の cplat_socket_watch_send_all() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(sizeof(suffix) - 1U, sent_suffix);
+    // [確認_正常系] - sent_suffix が sizeof(suffix) - 1U と一致すること。
     size_t resumed_count = 0U;
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_recv_all(accepted_watch, received_frame + 2, 2U, nullptr,
                                           cplat_test_timespan_from_milliseconds(1000), &resumed_count, &detail));
+    // [確認_正常系] - 解除後の cplat_socket_watch_recv_all() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(2U, resumed_count);
+    // [確認_正常系] - resumed_count が 2 であること。
     EXPECT_EQ('c', received_frame[2]);
+    // [確認_正常系] - received_frame[2] が 'c' であること。
     EXPECT_EQ('d', received_frame[3]);
+    // [確認_正常系] - received_frame[3] が 'd' であること。
 
-    // Arrange / Act: 送信を一部だけ成功させて待機へ進め、解除までの送信済み量を記録します。
+    // Pre-Assert_2
+    // 送信を一部だけ成功させて待機へ進め、解除までの送信済み量を記録します。
     const char send_payload[] = "abcdef";
     cplat_socket_watch *send_watch = client_watch;
 #if defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &send_watch, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     const cplat_socket send_sock = kSocket;
 #else
     const cplat_socket send_sock = client;
@@ -1897,6 +2017,8 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
                 send_calls.fetch_add(1, std::memory_order_release);
                 return 2;
             });
+    // [Pre-Assert確認_正常系] - send() が send_sock、sizeof(send_payload) - 1U、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - send() から、send_calls に 1 を加算して 2 を返す。
     EXPECT_CALL(mock_winsock_, send(_, _, _, (SOCKET)send_sock, _, (int)(sizeof(send_payload) - 3U), 0))
         .WillOnce(
             [&](const char *, const int, const char *, SOCKET, const char *, int, int)
@@ -1904,7 +2026,11 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
                 send_calls.fetch_add(1, std::memory_order_release);
                 return SOCKET_ERROR;
             });
+    // [Pre-Assert確認_正常系] - send() が send_sock、sizeof(send_payload) - 3U、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - send() から、send_calls に 1 を加算して SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError(_, _, _)).WillOnce(Return(WSAEWOULDBLOCK));
+    // [Pre-Assert確認_正常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAEWOULDBLOCK を返す。
 #else
     EXPECT_CALL(mock_sys_socket_, send(_, _, _, (int)send_sock, _, sizeof(send_payload) - 1U, MSG_NOSIGNAL))
         .WillOnce(
@@ -1913,6 +2039,8 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
                 send_calls.fetch_add(1, std::memory_order_release);
                 return (ssize_t)2;
             });
+    // [Pre-Assert確認_正常系] - send() が send_sock、sizeof(send_payload) - 1U、MSG_NOSIGNAL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - send() から、send_calls に 1 を加算して 2 を返す。
     EXPECT_CALL(mock_sys_socket_, send(_, _, _, (int)send_sock, _, sizeof(send_payload) - 3U, MSG_NOSIGNAL))
         .WillOnce(
             [&](const char *, const int, const char *, int, const void *, size_t, int)
@@ -1921,13 +2049,18 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
                 send_calls.fetch_add(1, std::memory_order_release);
                 return (ssize_t)-1;
             });
+    // [Pre-Assert確認_正常系] - send() が send_sock、sizeof(send_payload) - 3U、MSG_NOSIGNAL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - send() から、errno に EAGAIN を設定し、send_calls に 1 を加算して -1 を返す。
     EXPECT_CALL(mock_poll_, poll(_, _, _, _, 2, 50))
         .WillOnce(
             [&](const char *, const int, const char *, struct pollfd *fds, nfds_t count, int)
             {
                 EXPECT_EQ(2U, count);
+                // [Pre-Assert確認_正常系] - count が 2 であること。
                 EXPECT_EQ(POLLIN, fds[0].events);
+                // [Pre-Assert確認_正常系] - fds[0].events が POLLIN であること。
                 EXPECT_EQ(POLLOUT, fds[1].events);
+                // [Pre-Assert確認_正常系] - fds[1].events が POLLOUT であること。
                 poll_wait_started.store(true, std::memory_order_release);
                 while (!cancel_requested.load(std::memory_order_acquire))
                 {
@@ -1936,6 +2069,8 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
                 fds[0].revents = POLLIN;
                 return 1;
             });
+    // [Pre-Assert確認_正常系] - poll() が 2、50 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、cancel_requested が true になるまで待機した後、fds[0].revents に POLLIN を設定して 1 を返す。
 #endif
     std::atomic<bool> send_started{false};
     std::atomic<int> send_result{CPLAT_ERR_UNKNOWN};
@@ -1963,24 +2098,42 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
 #endif
     const auto send_signal_started = std::chrono::steady_clock::now();
     EXPECT_EQ(CPLAT_OK, cplat_socket_wait_cancel_signal(cancel, &detail));
+    // [確認_正常系] - cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     cancel_requested.store(true, std::memory_order_release);
     sender.join();
     const auto send_signal_elapsed = std::chrono::steady_clock::now() - send_signal_started;
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_CANCELED, send_result.load(std::memory_order_acquire));
+    // [確認_異常系] - 別スレッドの cplat_socket_watch_send_all() の結果 send_result が CPLAT_ERR_CANCELED であること。
     EXPECT_EQ(expected_partial_count, sent_count.load(std::memory_order_acquire));
+    // [確認_異常系] - sent_count が expected_partial_count と一致すること。(解除までに送信済みの 2 バイトを保つことの確認)
     EXPECT_LT(std::chrono::duration_cast<std::chrono::milliseconds>(send_signal_elapsed).count(), 1000);
+    // [確認_正常系] - 通知から送信の解除までの経過時間 (ミリ秒) が 1000 より小さいこと。(無期限の待機を 1 秒以内に解除したことの確認)
 #if defined(PLATFORM_LINUX)
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(send_detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_CANCELED, (unsigned long)ECANCELED);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_sys_socket_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(mock_sys_socket_ の呼び出し期待が満たされたことの確認)
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_poll_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(mock_poll_ の呼び出し期待が満たされたことの確認)
 #else
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(send_detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_CANCELED, (unsigned long)WSA_E_CANCELLED);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(mock_winsock_ の呼び出し期待が満たされたことの確認)
+
+    // Pre-Assert_3
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
-    cplat_socket_watch_detach(send_watch);
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket、nullptr、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
+
+    // Act_3
+    cplat_socket_watch_detach(send_watch); // [手順] - cplat_socket_watch_detach() を呼び出す。
+
+    // Assert_3
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(登録の解除で WSAEventSelect() の呼び出し期待が満たされたことの確認)
 #endif
 
     cplat_socket_wait_cancel_dispose(cancel);
@@ -1988,15 +2141,21 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
     cplat_socket_watch_detach(client_watch);
 #if defined(PLATFORM_WINDOWS)
     EXPECT_EQ(0, ::closesocket((SOCKET)accepted));
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
     EXPECT_EQ(0, ::closesocket((SOCKET)client));
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
     EXPECT_EQ(0, ::closesocket((SOCKET)listener));
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
 #else
     EXPECT_EQ(0, ::close((int)accepted));
+    // [状態確認] - ::close() の戻り値が 0 であること。
     EXPECT_EQ(0, ::close((int)client));
+    // [状態確認] - ::close() の戻り値が 0 であること。
     EXPECT_EQ(0, ::close((int)listener));
+    // [状態確認] - ::close() の戻り値が 0 であること。
 #endif
-    // [確認_正常系] - 解除された全量受信と送信が、受けた量と送った量を保ち、受信は続きから再開できること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 #if defined(PLATFORM_LINUX)
 // eventfd の生成失敗が出力を無効のままにして返ることの確認
@@ -2009,17 +2168,21 @@ TEST_F(socketTest, watch_cancel_reports_eventfd_creation_failure)
     // Pre-Assert
     EXPECT_CALL(mock_eventfd_, eventfd(_, _, _, 0U, EFD_NONBLOCK | EFD_CLOEXEC))
         .WillOnce(DoAll(Assign(&errno, EMFILE), Return(-1)));
-    // [Pre-Assert確認_異常系] - eventfd() が指定された flags で呼び出され、EMFILE を設定して失敗すること。
+    // [Pre-Assert確認_異常系] - eventfd() が 0、EFD_NONBLOCK | EFD_CLOEXEC を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - eventfd() から、errno に EMFILE を設定して -1 を返す。
 
     // Act
     const int actual_ret = cplat_socket_wait_cancel_create(&cancel, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+    // [確認_異常系] - cplat_socket_wait_cancel_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(nullptr, cancel);
+    // [確認_異常系] - cancel が nullptr であること。(生成失敗時に出力を無効のままにすることの確認)
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_UNKNOWN, (unsigned long)EMFILE);
-    // [確認_異常系] - eventfd() の生成失敗で cancel_out が NULL、結果が CPLAT_ERR_UNKNOWN になること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // eventfd への通知失敗後も原子的な通知状態で待機を解除することの確認
 TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_poll)
@@ -2027,11 +2190,14 @@ TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_poll)
     // Arrange
     const cplat_socket sock = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, sock);
+    // [状態確認] - sock が CPLAT_INVALID_SOCKET 以外であること。
     cplat_socket_watch *watch = nullptr;
     cplat_socket_wait_cancel *cancel = nullptr;
     cplat_error detail = {};
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(sock, &watch, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_create(&cancel, &detail));
+    // [状態確認] - cplat_socket_wait_cancel_create() の戻り値が CPLAT_OK であること。
     cplat_socket_watch *watches[] = {watch};
     std::atomic<int> wait_result{CPLAT_ERR_UNKNOWN};
     std::atomic<bool> wait_started{false};
@@ -2041,7 +2207,8 @@ TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_poll)
         .WillOnce(DoAll(Assign(&errno, EAGAIN), Return((ssize_t)-1)))
         .WillOnce(DoAll(Assign(&errno, EINTR), Return((ssize_t)-1)))
         .WillOnce(DoAll(Assign(&errno, EIO), Return((ssize_t)-1)));
-    // [Pre-Assert確認_異常系] - eventfd への write() が EAGAIN、EINTR、EIO で失敗すること。
+    // [Pre-Assert確認_異常系] - write() が sizeof(uint64_t) を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - write() から、1 回目は errno に EAGAIN を設定して -1、2 回目は errno に EINTR を設定して -1、3 回目は errno に EIO を設定して -1 を返す。
 
     // Act
     std::thread waiter(
@@ -2065,15 +2232,21 @@ TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_poll)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, signal_result_eagain);
+    // [確認_正常系] - write() が EAGAIN で失敗した状態の cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, signal_result_eintr);
+    // [確認_正常系] - write() が EINTR で失敗した状態の cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, signal_result_eio);
+    // [確認_正常系] - write() が EIO で失敗した状態の cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_ERR_CANCELED, wait_result.load(std::memory_order_acquire));
+    // [確認_異常系] - 別スレッドの cplat_socket_watch_wait_readable_multi() の結果 wait_result が CPLAT_ERR_CANCELED であること。(write() の失敗後も有限の待機で解除を検出したことの確認)
     EXPECT_EQ(CPLAT_OK, cplat_socket_wait_cancel_reset(cancel, &detail));
+    // [確認_正常系] - cplat_socket_wait_cancel_reset() の戻り値が CPLAT_OK であること。
     cplat_socket_wait_cancel_dispose(cancel);
     cplat_socket_watch_detach(watch);
     EXPECT_EQ(0, ::close((int)sock));
-    // [確認_正常系] - write() の失敗時も、50 ms の状態確認で無期限待機が解除されること。
+    // [状態確認] - ::close() の戻り値が 0 であること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // fcntl による既存モードの取得または非ブロッキング化が失敗した場合に登録を返さないことの確認
 TEST_F(socketTest, watch_attach_reports_fcntl_failures)
@@ -2082,33 +2255,53 @@ TEST_F(socketTest, watch_attach_reports_fcntl_failures)
     cplat_socket_watch *watch = (cplat_socket_watch *)1;
     cplat_error detail = {};
 
-    // Pre-Assert: F_GETFL の失敗
+    // Pre-Assert
+    // F_GETFL の失敗
     EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_GETFL, 0)).WillOnce(DoAll(Assign(&errno, EIO), Return(-1)));
-    // [Pre-Assert確認_異常系] - F_GETFL が EIO を設定して失敗すること。
+    // [Pre-Assert確認_異常系] - fcntl() が kSocket、F_GETFL、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fcntl() から、errno に EIO を設定して -1 を返す。
     EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_SETFL, _)).Times(0);
-    // [Pre-Assert確認_異常系] - F_GETFL の失敗後に F_SETFL を呼び出さないこと。
+    // [Pre-Assert確認_異常系] - kSocket、F_SETFL を指定した fcntl() の呼び出しがないこと。
 
     // Act
     const int get_flags_result = cplat_socket_watch_attach(kSocket, &watch, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, get_flags_result);
+    // [確認_異常系] - F_GETFL が失敗した cplat_socket_watch_attach() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(nullptr, watch);
+    // [確認_異常系] - F_GETFL が失敗した場合の watch が nullptr であること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_UNKNOWN, (unsigned long)EIO);
 
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_fcntl_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(mock_fcntl_ の呼び出し期待が満たされたことの確認)
+
+    // Arrange_2
     watch = (cplat_socket_watch *)1;
     detail = {};
+
+    // Pre-Assert_2
     EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_GETFL, 0)).WillOnce(Return(O_RDONLY));
+    // [Pre-Assert確認_正常系] - fcntl() が kSocket、F_GETFL、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fcntl() から O_RDONLY を返す。
     EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_SETFL, O_RDONLY | O_NONBLOCK))
         .WillOnce(DoAll(Assign(&errno, EACCES), Return(-1)));
+    // [Pre-Assert確認_異常系] - fcntl() が kSocket、F_SETFL、O_RDONLY | O_NONBLOCK を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fcntl() から、errno に EACCES を設定して -1 を返す。
 
+    // Act_2
     const int set_flags_result = cplat_socket_watch_attach(kSocket, &watch, &detail);
+
+    // Assert_2
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, set_flags_result);
+    // [確認_異常系] - F_SETFL が失敗した cplat_socket_watch_attach() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(nullptr, watch);
+    // [確認_異常系] - F_SETFL が失敗した場合の watch が nullptr であること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_PERMISSION_DENIED, (unsigned long)EACCES);
-    // [確認_異常系] - F_GETFL または F_SETFL の失敗で登録を返さず、OS エラーを保持すること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_LINUX */
 
 #if defined(PLATFORM_WINDOWS)
@@ -2118,23 +2311,30 @@ TEST_F(socketTest, watch_cancel_reports_event_creation_failure)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     cplat_socket_wait_cancel *cancel = (cplat_socket_wait_cancel *)1;
     cplat_error detail = {};
 
     // Pre-Assert
     EXPECT_CALL(mock_winsock_, WSACreateEvent(_, _, _)).WillOnce(Return(WSA_INVALID_EVENT));
+    // [Pre-Assert確認_異常系] - WSACreateEvent() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSACreateEvent() から WSA_INVALID_EVENT を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENOBUFS));
-    // [Pre-Assert確認_異常系] - WSACreateEvent() が失敗し、WSAGetLastError() が WSAENOBUFS を返すこと。
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAENOBUFS を返す。
 
     // Act
     const int actual_ret = cplat_socket_wait_cancel_create(&cancel, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+    // [確認_異常系] - イベント生成が失敗した cplat_socket_wait_cancel_create() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(nullptr, cancel);
+    // [確認_異常系] - イベント生成が失敗した場合の cancel が nullptr であること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_OUT_OF_MEMORY, (unsigned long)WSAENOBUFS);
-    // [確認_異常系] - イベント生成失敗で cancel_out が NULL、結果と詳細に WSAENOBUFS が記録されること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // WSASetEvent の失敗後も原子的な通知状態で待機を解除することの確認
 TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_wait)
@@ -2142,21 +2342,28 @@ TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_wait)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const cplat_socket sock = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)sock);
+    // [状態確認] - sock が INVALID_SOCKET 以外であること。
     cplat_socket_watch *watch = nullptr;
     cplat_socket_wait_cancel *cancel = nullptr;
     cplat_error detail = {};
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(sock, &watch, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_create(&cancel, &detail));
+    // [状態確認] - cplat_socket_wait_cancel_create() の戻り値が CPLAT_OK であること。
     cplat_socket_watch *watches[] = {watch};
     std::atomic<int> wait_result{CPLAT_ERR_UNKNOWN};
     std::atomic<bool> wait_started{false};
 
     // Pre-Assert
     EXPECT_CALL(mock_winsock_, WSASetEvent(_, _, _, _)).WillOnce(Return(FALSE));
+    // [Pre-Assert確認_異常系] - WSASetEvent() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSASetEvent() から FALSE を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEINVAL));
-    // [Pre-Assert確認_異常系] - WSASetEvent() が失敗し、WSAGetLastError() が WSAEINVAL を返すこと。
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAEINVAL を返す。
 
     // Act
     std::thread waiter(
@@ -2178,13 +2385,17 @@ TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_wait)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, signal_result);
+    // [確認_正常系] - WSASetEvent() が失敗した状態の cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_ERR_CANCELED, wait_result.load(std::memory_order_acquire));
+    // [確認_異常系] - 別スレッドの cplat_socket_watch_wait_readable_multi() の結果 wait_result が CPLAT_ERR_CANCELED であること。(WSASetEvent() の失敗後も有限の待機で解除を検出したことの確認)
     EXPECT_EQ(CPLAT_OK, cplat_socket_wait_cancel_reset(cancel, &detail));
+    // [確認_正常系] - cplat_socket_wait_cancel_reset() の戻り値が CPLAT_OK であること。
     cplat_socket_wait_cancel_dispose(cancel);
     cplat_socket_watch_detach(watch);
     EXPECT_EQ(0, ::closesocket((SOCKET)sock));
-    // [確認_正常系] - WSASetEvent() の失敗時も有限の状態確認で無期限待機が解除されること。
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // watch 登録の各イベント生成段階で失敗すると準備済みのイベントを回収することの確認
 TEST_F(socketTest, watch_attach_cleans_up_each_event_creation_failure)
@@ -2192,16 +2403,20 @@ TEST_F(socketTest, watch_attach_cleans_up_each_event_creation_failure)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const cplat_socket sock = (cplat_socket)::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)sock);
+    // [状態確認] - sock が INVALID_SOCKET 以外であること。
 
     // Act / Assert
     for (int failed_stage = 1; failed_stage <= 3; ++failed_stage)
     {
         ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+        // [確認_正常系 回数=3] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(前の段階の呼び出し期待が満たされたことの確認)
         cplat_socket_watch *watch = (cplat_socket_watch *)1;
         cplat_error detail = {};
         int create_calls = 0;
+        // Pre-Assert
         EXPECT_CALL(mock_winsock_, WSACreateEvent(_, _, _))
             .Times(failed_stage)
             .WillRepeatedly(
@@ -2214,48 +2429,83 @@ TEST_F(socketTest, watch_attach_cleans_up_each_event_creation_failure)
                     }
                     return delegate_real_WSACreateEvent(file, line, func);
                 });
+        // [Pre-Assert確認_異常系 回数=3] - WSACreateEvent() が failed_stage 回呼び出されること。
+        // [Pre-Assert手順] - WSACreateEvent() から、failed_stage 回目は WSA_INVALID_EVENT を返し、それ以外は WinSock の処理へ委譲する。
         EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENOBUFS));
+        // [Pre-Assert確認_異常系 回数=3] - WSAGetLastError() が 1 回呼び出されること。
+        // [Pre-Assert手順] - WSAGetLastError() から WSAENOBUFS を返す。
         if (failed_stage > 1)
         {
             EXPECT_CALL(mock_winsock_, WSACloseEvent(_, _, _, _))
                 .Times(failed_stage - 1)
                 .WillRepeatedly([](const char *file, const int line, const char *func, WSAEVENT event)
                                 { return delegate_real_WSACloseEvent(file, line, func, event); });
+            // [Pre-Assert確認_異常系 回数=2] - WSACloseEvent() が failed_stage - 1 回呼び出されること。
+            // [Pre-Assert手順] - WSACloseEvent() から WinSock の処理へ委譲する。
         }
         EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)sock, _, _)).Times(0);
+        // [Pre-Assert確認_異常系 回数=3] - sock を指定した WSAEventSelect() の呼び出しがないこと。
 
+        // Act
         const int actual_ret = cplat_socket_watch_attach(sock, &watch, &detail);
+
+        // Assert
         EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+        // [確認_異常系 回数=3] - cplat_socket_watch_attach() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
         EXPECT_EQ(nullptr, watch);
+        // [確認_異常系 回数=3] - watch が nullptr であること。
         EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, detail.result);
+        // [確認_異常系 回数=3] - detail.result が CPLAT_ERR_OUT_OF_MEMORY であること。
         EXPECT_EQ((unsigned long)WSAENOBUFS, detail.code);
+        // [確認_異常系 回数=3] - detail.code が WSAENOBUFS であること。
         EXPECT_EQ(failed_stage, create_calls);
+        // [確認_異常系 回数=3] - create_calls が failed_stage と一致すること。(失敗させた段階までイベントを生成したことの確認)
     }
 
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(最後の段階の呼び出し期待が満たされたことの確認)
+    // Arrange_2
     cplat_socket_watch *watch = (cplat_socket_watch *)1;
     cplat_error detail = {};
+
+    // Pre-Assert_2
     EXPECT_CALL(mock_winsock_, WSACreateEvent(_, _, _))
         .Times(3)
         .WillRepeatedly([](const char *file, const int line, const char *func)
                         { return delegate_real_WSACreateEvent(file, line, func); });
+    // [Pre-Assert確認_異常系] - WSACreateEvent() が 3 回呼び出されること。
+    // [Pre-Assert手順] - WSACreateEvent() から WinSock の処理へ委譲する。
     EXPECT_CALL(mock_winsock_,
                 WSAEventSelect(_, _, _, (SOCKET)sock, _, FD_READ | FD_ACCEPT | FD_CLOSE | FD_WRITE | FD_CONNECT))
         .WillOnce(Return(SOCKET_ERROR));
+    // [Pre-Assert確認_異常系] - WSAEventSelect() が sock、FD_READ | FD_ACCEPT | FD_CLOSE | FD_WRITE | FD_CONNECT を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEINVAL));
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAEINVAL を返す。
     EXPECT_CALL(mock_winsock_, WSACloseEvent(_, _, _, _))
         .Times(3)
         .WillRepeatedly([](const char *file, const int line, const char *func, WSAEVENT event)
                         { return delegate_real_WSACloseEvent(file, line, func, event); });
+    // [Pre-Assert確認_異常系] - WSACloseEvent() が 3 回呼び出されること。
+    // [Pre-Assert手順] - WSACloseEvent() から WinSock の処理へ委譲する。
+    // Act_2
     const int registration_result = cplat_socket_watch_attach(sock, &watch, &detail);
+
+    // Assert_2
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, registration_result);
+    // [確認_異常系] - WSAEventSelect() が失敗した cplat_socket_watch_attach() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(nullptr, watch);
+    // [確認_異常系] - WSAEventSelect() が失敗した場合の watch が nullptr であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, detail.result);
+    // [確認_異常系] - detail.result が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ((unsigned long)WSAEINVAL, detail.code);
+    // [確認_異常系] - detail.code が WSAEINVAL であること。
 
     EXPECT_EQ(0, ::closesocket((SOCKET)sock));
-    // [確認_異常系] - E_s、E_r、E_w の各生成失敗で未公開イベントをすべて解放し、ソケット登録を行わないこと。
+    // [状態確認] - ::closesocket() の戻り値が 0 であること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // 待機 API の失敗と WSAEnumNetworkEvents() の失敗が両方向へ保持されることの確認
 TEST_F(socketTest, watch_wait_propagates_wait_and_enumeration_failures)
@@ -2263,56 +2513,98 @@ TEST_F(socketTest, watch_wait_propagates_wait_and_enumeration_failures)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     cplat_socket_watch *watch = nullptr;
     cplat_error detail = {};
+
+    // Pre-Assert
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
+
+    // Arrange_2
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     cplat_socket_watch *watches[] = {watch};
     unsigned char ready[] = {1U};
 
-    // Pre-Assert: WSAWaitForMultipleEvents() の失敗
+    // Pre-Assert_2
+    // WSAWaitForMultipleEvents() の失敗
     EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, 1U, _, FALSE, 0U, FALSE))
         .WillOnce(Return(WSA_WAIT_FAILED));
+    // [Pre-Assert確認_異常系] - WSAWaitForMultipleEvents() が 1U、FALSE、0U、FALSE を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から WSA_WAIT_FAILED を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError(_, _, _)).WillOnce(Return(WSAENETDOWN));
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAENETDOWN を返す。
 
-    // Act
+    // Act_2
     const int wait_failure = cplat_socket_watch_wait_readable_multi(
         watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready, &detail);
 
-    // Assert
+    // Assert_2
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, wait_failure);
+    // [確認_異常系] - 待機が失敗した cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, (unsigned long)WSAENETDOWN);
 
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(待機の失敗に対する呼び出し期待が満たされたことの確認)
+
+    // Arrange_3
     detail = {};
 
-    // Pre-Assert: 列挙失敗を保存し、後続の送信待機では再列挙しない。
+    // Pre-Assert_3
+    // 列挙失敗を保存し、後続の送信待機では再列挙しない。
     EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, 1U, _, FALSE, 0U, FALSE))
         .Times(2)
         .WillOnce(Return(WSA_WAIT_EVENT_0))
         .WillOnce(Return(WSA_WAIT_TIMEOUT));
+    // [Pre-Assert確認_異常系] - WSAWaitForMultipleEvents() が 1U、FALSE、0U、FALSE を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、1 回目は WSA_WAIT_EVENT_0、2 回目は WSA_WAIT_TIMEOUT を返す。
     EXPECT_CALL(mock_winsock_, WSAEnumNetworkEvents(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(SOCKET_ERROR));
+    // [Pre-Assert確認_異常系] - WSAEnumNetworkEvents() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEnumNetworkEvents() から SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError(_, _, _)).WillOnce(Return(WSAENETDOWN));
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAENETDOWN を返す。
     EXPECT_CALL(mock_winsock_, WSASetEvent(_, _, _, _)).Times(2).WillRepeatedly(Return(TRUE));
+    // [Pre-Assert確認_異常系] - WSASetEvent() が 2 回呼び出されること。
+    // [Pre-Assert手順] - WSASetEvent() から TRUE を返す。
 
-    // Act / Assert: 受信側に保存した列挙エラーを返します。
+    // Assert_3
+    // 受信側に保存した列挙エラーを返します。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
               cplat_socket_watch_wait_readable_multi(watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000),
                                                      ready, &detail));
+    // [確認_異常系] - 列挙が失敗した受信側の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, (unsigned long)WSAENETDOWN);
 
-    // Act / Assert: 送信側も同じエラーを受け、列挙を繰り返しません。
+    // Assert_4
+    // 送信側も同じエラーを受け、列挙を繰り返しません。
     detail = {};
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
               cplat_socket_watch_wait_writable(watch, nullptr, cplat_test_timespan_from_milliseconds(1000), &detail));
+    // [確認_異常系] - 保存した列挙エラーを受けた送信側の cplat_socket_watch_wait_writable() の戻り値が CPLAT_ERR_UNKNOWN であること。(列挙を繰り返さずに同じエラーを返すことの確認)
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, (unsigned long)WSAENETDOWN);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(列挙の失敗に対する呼び出し期待が満たされたことの確認)
 
+    // Pre-Assert_5
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
-    cplat_socket_watch_detach(watch);
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket、nullptr、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
+
+    // Act_5
+    cplat_socket_watch_detach(watch); // [手順] - cplat_socket_watch_detach() を呼び出す。
+
+    // Assert_5
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
-    // [確認_異常系] - 待機失敗を返し、列挙失敗を一度だけ保存して受信と送信の両方へ伝えること。
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(登録の解除で WSAEventSelect() の呼び出し期待が満たされたことの確認)
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // FD_WRITE だけの通知で受信待機が起床しないことの確認
 TEST_F(socketTest, watch_read_wait_ignores_write_only_notification)
@@ -2320,21 +2612,31 @@ TEST_F(socketTest, watch_read_wait_ignores_write_only_notification)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const WSAEVENT shared_event = reinterpret_cast<WSAEVENT>(static_cast<uintptr_t>(0x101U));
     const WSAEVENT read_event = reinterpret_cast<WSAEVENT>(static_cast<uintptr_t>(0x102U));
     const WSAEVENT write_event = reinterpret_cast<WSAEVENT>(static_cast<uintptr_t>(0x103U));
     int zero_timeout_calls = 0;
     cplat_socket_watch *watch = nullptr;
     cplat_error detail = {};
+
+    // Pre-Assert
     EXPECT_CALL(mock_winsock_, WSACreateEvent(_, _, _))
         .Times(3)
         .WillOnce(Return(shared_event))
         .WillOnce(Return(read_event))
         .WillOnce(Return(write_event));
+    // [Pre-Assert確認_正常系] - WSACreateEvent() が 3 回呼び出されること。
+    // [Pre-Assert手順] - WSACreateEvent() から、1 回目は shared_event、2 回目は read_event、3 回目は write_event を返す。
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, shared_event, _)).WillOnce(Return(0));
-    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, &detail));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket、shared_event を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
 
-    // Pre-Assert
+    // Arrange_2
+    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, &detail));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
+
+    // Pre-Assert_2
     EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, _, _, FALSE, _, FALSE))
         .Times(AnyNumber())
         .WillRepeatedly(
@@ -2363,6 +2665,8 @@ TEST_F(socketTest, watch_read_wait_ignores_write_only_notification)
                 std::this_thread::sleep_for(std::chrono::milliseconds(timeout_ms));
                 return WSA_WAIT_TIMEOUT;
             });
+    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が FALSE、FALSE を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、待機数 1 の呼び出しでは 1 回目に WSA_WAIT_EVENT_0、以降は WSA_WAIT_TIMEOUT を返し、待機数 2 の呼び出しでは timeout_ms の間待機して WSA_WAIT_TIMEOUT を返す。
     EXPECT_CALL(mock_winsock_, WSAEnumNetworkEvents(_, _, _, (SOCKET)kSocket, shared_event, _))
         .WillOnce(
             [](const char *, const int, const char *, SOCKET, WSAEVENT, LPWSANETWORKEVENTS events)
@@ -2370,12 +2674,18 @@ TEST_F(socketTest, watch_read_wait_ignores_write_only_notification)
                 events->lNetworkEvents = FD_WRITE;
                 return 0;
             });
+    // [Pre-Assert確認_正常系] - WSAEnumNetworkEvents() が kSocket、shared_event を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEnumNetworkEvents() から、events->lNetworkEvents に FD_WRITE を設定して 0 を返す。
     EXPECT_CALL(mock_winsock_, WSASetEvent(_, _, _, write_event)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WSASetEvent() が write_event を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSASetEvent() から TRUE を返す。
     EXPECT_CALL(mock_winsock_, WSAResetEvent(_, _, _, read_event))
         .Times(testing::AtLeast(1))
         .WillRepeatedly(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WSAResetEvent() が read_event を指定して 1 回以上呼び出されること。
+    // [Pre-Assert手順] - WSAResetEvent() から TRUE を返す。
 
-    // Act
+    // Act_2
     cplat_socket_watch *watches[] = {watch};
     unsigned char ready[] = {1U};
     const auto started = std::chrono::steady_clock::now();
@@ -2383,18 +2693,32 @@ TEST_F(socketTest, watch_read_wait_ignores_write_only_notification)
         watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(80), ready, &detail);
     const auto elapsed = std::chrono::steady_clock::now() - started;
 
-    // Assert
+    // Assert_2
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+    // [確認_異常系] - FD_WRITE だけが通知された状態の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_TIMEOUT であること。(受信の待機イベントを待ち続けて期限で戻ることの確認)
     EXPECT_EQ(0U, ready[0]);
+    // [確認_異常系] - ready[0] が 0 であること。
     EXPECT_GT(std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count(), 0);
+    // [確認_正常系] - 期限待ちの経過時間 (ミリ秒) が 0 より大きいこと。
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(待機中の呼び出し期待が満たされたことの確認)
 
+    // Pre-Assert_3
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket、nullptr、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
     EXPECT_CALL(mock_winsock_, WSACloseEvent(_, _, _, _)).Times(3).WillRepeatedly(Return(TRUE));
-    cplat_socket_watch_detach(watch);
+    // [Pre-Assert確認_正常系] - WSACloseEvent() が 3 回呼び出されること。
+    // [Pre-Assert手順] - WSACloseEvent() から TRUE を返す。
+
+    // Act_3
+    cplat_socket_watch_detach(watch); // [手順] - cplat_socket_watch_detach() を呼び出す。
+
+    // Assert_3
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
-    // [確認_正常系] - FD_WRITE だけが通知された場合に受信の待機イベントを待ち続け、期限で戻ること。
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(登録の解除で WSAEventSelect() と WSACloseEvent() の呼び出し期待が満たされたことの確認)
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // 最大登録数の受信待機と方向別待機が上限内のイベント数を使うことの確認
 TEST_F(socketTest, watch_wait_uses_bounded_event_arrays)
@@ -2402,6 +2726,7 @@ TEST_F(socketTest, watch_wait_uses_bounded_event_arrays)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     cplat_socket_watch *watches[CPLAT_SOCKET_WATCH_WAIT_MAX] = {};
     unsigned char ready[CPLAT_SOCKET_WATCH_WAIT_MAX] = {};
     cplat_socket_wait_cancel *cancel = nullptr;
@@ -2411,17 +2736,26 @@ TEST_F(socketTest, watch_wait_uses_bounded_event_arrays)
     int no_cancel_read_count = 0;
     int writable_cancel_count = 0;
 
+    // Pre-Assert
     EXPECT_CALL(mock_winsock_, WSACreateEvent(_, _, _))
         .Times(3 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1)
         .WillRepeatedly([&](const char *, const int, const char *)
                         { return reinterpret_cast<WSAEVENT>(next_event_id++); });
+    // [Pre-Assert確認_正常系] - WSACreateEvent() が 3 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1 回呼び出されること。
+    // [Pre-Assert手順] - WSACreateEvent() から、next_event_id を 1 ずつ増やした値を WSAEVENT として返す。
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, _, _, _))
         .Times(2 * CPLAT_SOCKET_WATCH_WAIT_MAX)
         .WillRepeatedly(Return(0));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が 2 * CPLAT_SOCKET_WATCH_WAIT_MAX 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
     EXPECT_CALL(mock_winsock_, WSAResetEvent(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WSAResetEvent() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - WSAResetEvent() から TRUE を返す。
     EXPECT_CALL(mock_winsock_, WSACloseEvent(_, _, _, _))
         .Times(3 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1)
         .WillRepeatedly(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WSACloseEvent() が 3 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1 回呼び出されること。
+    // [Pre-Assert手順] - WSACloseEvent() から TRUE を返す。
     EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, _, _, FALSE, _, FALSE))
         .Times(AnyNumber())
         .WillRepeatedly(
@@ -2452,21 +2786,33 @@ TEST_F(socketTest, watch_wait_uses_bounded_event_arrays)
                 std::this_thread::sleep_for(std::chrono::milliseconds(timeout_ms));
                 return WSA_WAIT_TIMEOUT;
             });
+    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が FALSE、FALSE を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、待機数 1 の呼び出しでは WSA_WAIT_TIMEOUT を返し、待機数が 2 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1、2 * CPLAT_SOCKET_WATCH_WAIT_MAX、3 の呼び出しでは待機数ごとの回数を数えて timeout_ms の間待機した後に WSA_WAIT_TIMEOUT を返し、それ以外の待機数では WSA_WAIT_FAILED を返す。
     EXPECT_CALL(mock_winsock_, send(_, _, _, (SOCKET)0x400U, _, 1, 0)).WillOnce(Return(SOCKET_ERROR));
+    // [Pre-Assert確認_異常系] - send() が 0x400U、1、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - send() から SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError(_, _, _)).WillOnce(Return(WSAEWOULDBLOCK));
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAEWOULDBLOCK を返す。
+
+    // Arrange_2
     const char send_buffer[] = "x";
 
     for (size_t index = 0U; index < CPLAT_SOCKET_WATCH_WAIT_MAX; ++index)
     {
         const cplat_socket sock = (cplat_socket)(0x400U + index);
         ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(sock, &watches[index], &detail));
+        // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     }
     ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_create(&cancel, &detail));
+    // [状態確認] - cplat_socket_wait_cancel_create() の戻り値が CPLAT_OK であること。
     size_t sent = 0U;
     ASSERT_EQ(CPLAT_ERR_WOULD_BLOCK, cplat_socket_watch_send(watches[0], send_buffer, 1U, &sent, &detail));
+    // [状態確認] - cplat_socket_watch_send() の戻り値が CPLAT_ERR_WOULD_BLOCK であること。
     EXPECT_EQ(0U, sent);
+    // [状態確認] - sent が 0 であること。
 
-    // Act
+    // Act_2
     const int read_with_cancel = cplat_socket_watch_wait_readable_multi(
         watches, CPLAT_SOCKET_WATCH_WAIT_MAX, cancel, cplat_test_timespan_from_milliseconds(60), ready, &detail);
     const int read_without_cancel = cplat_socket_watch_wait_readable_multi(
@@ -2474,22 +2820,32 @@ TEST_F(socketTest, watch_wait_uses_bounded_event_arrays)
     const int write_with_cancel =
         cplat_socket_watch_wait_writable(watches[0], cancel, cplat_test_timespan_from_milliseconds(60), &detail);
 
-    // Assert
+    // Assert_2
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, read_with_cancel);
+    // [確認_異常系] - 解除ありの cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, read_without_cancel);
+    // [確認_異常系] - 解除なしの cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, write_with_cancel);
+    // [確認_異常系] - 解除ありの cplat_socket_watch_wait_writable() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_GT(cancel_read_count, 0);
+    // [確認_正常系] - cancel_read_count が 0 より大きいこと。(解除ありの受信待機で 2 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1 個のイベントを待ったことの確認)
     EXPECT_GT(no_cancel_read_count, 0);
+    // [確認_正常系] - no_cancel_read_count が 0 より大きいこと。(解除なしの受信待機で 2 * CPLAT_SOCKET_WATCH_WAIT_MAX 個のイベントを待ったことの確認)
     EXPECT_GT(writable_cancel_count, 0);
+    // [確認_正常系] - writable_cancel_count が 0 より大きいこと。(解除ありの送信待機で 3 個のイベントを待ったことの確認)
 
-    cplat_socket_wait_cancel_dispose(cancel);
+    // Act_3
+    cplat_socket_wait_cancel_dispose(cancel); // [手順] - cplat_socket_wait_cancel_dispose() を呼び出す。
     for (size_t index = 0U; index < CPLAT_SOCKET_WATCH_WAIT_MAX; ++index)
     {
-        cplat_socket_watch_detach(watches[index]);
+        cplat_socket_watch_detach(watches[index]); // [手順] - cplat_socket_watch_detach() を呼び出す。
     }
+
+    // Assert_3
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
-    // [確認_正常系] - 受信待機の対象数が解除ありで 33、解除なしで 32、送信待機の解除ありで 3 となること。
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(イベントの生成と解放が上限内の個数で行われ、呼び出し期待が満たされたことの確認)
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 namespace
 {
@@ -4406,42 +4762,77 @@ TEST_F(socketTest, watch_sendto_returns_would_block)
     const char payload[] = "x";
     size_t sent = 1U;
 
+    // Pre-Assert
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_GETFL, (intptr_t)0)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - fcntl() が kSocket、F_GETFL、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fcntl() から 0 を返す。
     EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_SETFL, (intptr_t)O_NONBLOCK)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - fcntl() が kSocket、F_SETFL、O_NONBLOCK を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fcntl() から 0 を返す。
     EXPECT_CALL(mock_sys_socket_, sendto(_, _, _, (int)kSocket, _, 1U, MSG_NOSIGNAL, _, _))
         .WillOnce(DoAll(Assign(&errno, EAGAIN), Return((ssize_t)-1)));
+    // [Pre-Assert確認_正常系] - sendto() が kSocket、1、MSG_NOSIGNAL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - sendto() から、errno に EAGAIN を設定して -1 を返す。
 #elif defined(PLATFORM_WINDOWS)
     uintptr_t next_event_id = 0x2000U;
     EXPECT_CALL(mock_winsock_, WSACreateEvent(_, _, _))
         .Times(3)
         .WillRepeatedly([&](const char *, const int, const char *)
                         { return reinterpret_cast<WSAEVENT>(next_event_id++); });
+    // [Pre-Assert確認_正常系] - WSACreateEvent() が 3 回呼び出されること。
+    // [Pre-Assert手順] - WSACreateEvent() から、呼び出しごとに異なるイベントの値を返す。
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
     EXPECT_CALL(mock_winsock_, sendto(_, _, _, (SOCKET)kSocket, _, 1, 0, _, _)).WillOnce(Return(SOCKET_ERROR));
+    // [Pre-Assert確認_正常系] - sendto() が kSocket、1、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - sendto() から SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError(_, _, _)).WillOnce(Return(WSAEWOULDBLOCK));
+    // [Pre-Assert確認_正常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAEWOULDBLOCK を返す。
     EXPECT_CALL(mock_winsock_, WSAResetEvent(_, _, _, _)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WSAResetEvent() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAResetEvent() から TRUE を返す。
 #endif /* PLATFORM_ */
 
     // Act
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, &detail));
+    // [手順] - kSocket を指定して cplat_socket_watch_attach() を呼び出す。
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     const int result = cplat_socket_watch_sendto(watch, payload, 1U, &kEndpoint, &sent, &detail);
+    // [手順] - 送信待ちの状態で cplat_socket_watch_sendto() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, result);
+    // [確認_異常系] - cplat_socket_watch_sendto() の戻り値が CPLAT_ERR_WOULD_BLOCK であること。(送信キュー満杯の OS エラーを結果コードで区別することの確認)
     EXPECT_EQ(0U, sent);
+    // [確認_異常系] - sent が 0 であること。
     EXPECT_EQ(CPLAT_CAUSE_WOULD_BLOCK, cplat_error_get_cause(&detail));
+    // [確認_異常系] - cplat_error_get_cause() の戻り値が CPLAT_CAUSE_WOULD_BLOCK であること。
+
+    // Pre-Assert_2
 #if defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket、nullptr、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
     EXPECT_CALL(mock_winsock_, WSACloseEvent(_, _, _, _)).Times(3).WillRepeatedly(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WSACloseEvent() が 3 回呼び出されること。
+    // [Pre-Assert手順] - WSACloseEvent() から TRUE を返す。
 #endif /* PLATFORM_WINDOWS */
-    cplat_socket_watch_detach(watch);
+
+    // Act_2
+    cplat_socket_watch_detach(watch); // [手順] - cplat_socket_watch_detach() を呼び出す。
+
+    // Assert_2
 #if defined(PLATFORM_LINUX)
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_fcntl_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(mock_fcntl_ の呼び出し期待が満たされたことの確認)
 #endif /* PLATFORM_LINUX */
     ASSERT_TRUE(verifyExpectations());
-    // [確認_正常系] - 送信キュー満杯の OS エラーが CPLAT_ERR_WOULD_BLOCK と要因 CPLAT_CAUSE_WOULD_BLOCK になること。
+    // [確認_正常系] - verifyExpectations() の戻り値が true であること。(下位の呼び出し期待が満たされたことの確認)
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // 1 回の呼び出しで、各データグラムをそれぞれの送信先へ同じ内容と順序で送ることの確認
 TEST_F(socketTest, watch_sendto_multi_sends_each_datagram_to_its_endpoint)
@@ -4856,6 +5247,7 @@ TEST_F(socketTest, watch_sendto_multi_returns_partial_count)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // 全量を送れなかったデータグラムの手前までを、送れた数とすることの確認
 TEST_F(socketTest, watch_sendto_multi_counts_only_full_datagrams)
@@ -4901,6 +5293,7 @@ TEST_F(socketTest, watch_sendto_multi_counts_only_full_datagrams)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // sendmmsg() が EINTR で失敗した場合に、呼び直すことの確認
 TEST_F(socketTest, watch_sendto_multi_retries_after_interrupt)
@@ -4944,6 +5337,7 @@ TEST_F(socketTest, watch_sendto_multi_retries_after_interrupt)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_LINUX */
 
 #if defined(PLATFORM_WINDOWS)
@@ -5020,15 +5414,20 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
 #if defined(PLATFORM_WINDOWS)
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const cplat_socket listener = (cplat_socket)::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     const cplat_socket client = (cplat_socket)::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)listener);
+    // [状態確認] - listener が INVALID_SOCKET 以外であること。
     ASSERT_NE(INVALID_SOCKET, (SOCKET)client);
+    // [状態確認] - client が INVALID_SOCKET 以外であること。
 #else
     const cplat_socket listener = (cplat_socket)::socket(AF_INET, SOCK_STREAM, 0);
     const cplat_socket client = (cplat_socket)::socket(AF_INET, SOCK_STREAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, listener);
+    // [状態確認] - listener が CPLAT_INVALID_SOCKET 以外であること。
     ASSERT_NE(CPLAT_INVALID_SOCKET, client);
+    // [状態確認] - client が CPLAT_INVALID_SOCKET 以外であること。
 #endif
     sockaddr_in address = {};
     address.sin_family = AF_INET;
@@ -5036,41 +5435,69 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     address.sin_port = 0;
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(0, ::bind((SOCKET)listener, (const sockaddr *)&address, (int)sizeof(address)));
+    // [状態確認] - listener の ::bind() の戻り値が 0 であること。
 #else
     ASSERT_EQ(0, ::bind((int)listener, (const sockaddr *)&address, (socklen_t)sizeof(address)));
+    // [状態確認] - listener の ::bind() の戻り値が 0 であること。
 #endif
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(0, ::listen((SOCKET)listener, 1));
+    // [状態確認] - listener の ::listen() の戻り値が 0 であること。
 #else
     ASSERT_EQ(0, ::listen((int)listener, 1));
+    // [状態確認] - listener の ::listen() の戻り値が 0 であること。
 #endif
 #if defined(PLATFORM_WINDOWS)
     int address_len = (int)sizeof(address);
     ASSERT_EQ(0, ::getsockname((SOCKET)listener, (sockaddr *)&address, &address_len));
+    // [状態確認] - listener の ::getsockname() の戻り値が 0 であること。
 #else
     socklen_t address_len = (socklen_t)sizeof(address);
     ASSERT_EQ(0, ::getsockname((int)listener, (sockaddr *)&address, &address_len));
+    // [状態確認] - listener の ::getsockname() の戻り値が 0 であること。
 #endif
     cplat_socket_watch *listener_watch = nullptr;
     cplat_socket_watch *accepted_watch = nullptr;
     cplat_error detail = {};
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(listener, &listener_watch, &detail));
+    // [状態] - listener を watch に登録する。
+    // [状態確認] - listener を指定した cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     cplat_socket no_connection = (cplat_socket)7;
+
+    // Pre-Assert
+
+    // Act
     const int no_connection_result = cplat_socket_accept(listener, nullptr, &no_connection, &detail);
+    // [手順] - 接続要求のない listener を指定して cplat_socket_accept() を呼び出す。
+
+    // Assert
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, no_connection_result);
+    // [確認_異常系] - 接続要求のない listener を指定した cplat_socket_accept() の戻り値が CPLAT_ERR_WOULD_BLOCK であること。
     EXPECT_EQ(CPLAT_INVALID_SOCKET, no_connection);
+    // [確認_異常系] - no_connection が CPLAT_INVALID_SOCKET であること。(接続要求のないときに出力を無効にすることの確認)
     EXPECT_EQ(CPLAT_CAUSE_WOULD_BLOCK, cplat_error_get_cause(&detail));
+    // [確認_異常系] - cplat_error_get_cause() の戻り値が CPLAT_CAUSE_WOULD_BLOCK であること。
+
+    // Arrange_2
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(0, ::connect((SOCKET)client, (const sockaddr *)&address, (int)sizeof(address)));
+    // [状態] - client を listener へ接続する。
+    // [状態確認] - client の ::connect() の戻り値が 0 であること。
 #else
     ASSERT_EQ(0, ::connect((int)client, (const sockaddr *)&address, (socklen_t)sizeof(address)));
+    // [状態] - client を listener へ接続する。
+    // [状態確認] - client の ::connect() の戻り値が 0 であること。
 #endif
     cplat_socket_watch *watches[] = {listener_watch};
     unsigned char ready[] = {0U};
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_wait_readable_multi(
                             watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready, &detail));
+    // [状態] - listener_watch が読み取り可能になるまで待機する。
+    // [状態確認] - cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(1U, ready[0]);
+    // [状態確認] - ready[0] が 1 であること。
 
+    // Pre-Assert_2
 #if defined(PLATFORM_WINDOWS)
     {
         testing::InSequence accept_normalization_sequence;
@@ -5080,38 +5507,58 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
                    const long network_events)
                 {
                     EXPECT_EQ(nullptr, event);
+                    // [Pre-Assert確認_正常系] - event が nullptr であること。
                     EXPECT_EQ(0L, network_events);
+                    // [Pre-Assert確認_正常系] - network_events が 0 であること。
                     return delegate_real_WSAEventSelect(file, line, func, accepted, event, network_events);
                 });
+        // [Pre-Assert確認_正常系] - WSAEventSelect() が nullptr、0 を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - WSAEventSelect() から、渡された引数を確かめて WinSock の処理へ委譲する。
         EXPECT_CALL(mock_winsock_, ioctlsocket(_, _, _, _, FIONBIO, _))
             .WillOnce(
                 [](const char *file, const int line, const char *func, SOCKET accepted, const long command,
                    u_long *nonblocking)
                 {
                     EXPECT_EQ(FIONBIO, command);
+                    // [Pre-Assert確認_正常系] - command が FIONBIO と一致すること。
                     EXPECT_NE(nullptr, nonblocking);
+                    // [Pre-Assert確認_正常系] - nonblocking が nullptr 以外であること。
                     if (nonblocking == nullptr)
                     {
                         return SOCKET_ERROR;
                     }
                     EXPECT_EQ(0UL, *nonblocking);
+                    // [Pre-Assert確認_正常系] - *nonblocking が 0 であること。
                     return delegate_real_ioctlsocket(file, line, func, accepted, command, nonblocking);
                 });
+        // [Pre-Assert確認_正常系] - ioctlsocket() が FIONBIO を指定して、WSAEventSelect() の後に 1 回呼び出されること。
+        // [Pre-Assert手順] - ioctlsocket() から、渡された引数を確かめて WinSock の処理へ委譲する。
     }
 #endif
 
-    // Act: 受け付けに成功し、受信データが来るまで cplat_socket_recv() が戻らないことを確認します。
+    // Act_2
+    // 受け付けに成功し、受信データが来るまで cplat_socket_recv() が戻らないことを確認します。
     cplat_socket accepted = CPLAT_INVALID_SOCKET;
     ASSERT_EQ(CPLAT_OK, cplat_socket_accept(listener, nullptr, &accepted, &detail));
+    // [手順] - 接続要求のある listener を指定して cplat_socket_accept() を呼び出す。
+    // [確認_正常系] - 接続要求のある listener を指定した cplat_socket_accept() の戻り値が CPLAT_OK であること。
+
+    // Assert_2
     ASSERT_NE(CPLAT_INVALID_SOCKET, accepted);
+    // [確認_正常系] - accepted が CPLAT_INVALID_SOCKET 以外であること。
 #if defined(PLATFORM_WINDOWS)
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(mock_winsock_ の呼び出し期待が満たされたことの確認)
 #endif
 #if defined(PLATFORM_LINUX)
     const int accepted_flags = ::fcntl((int)accepted, F_GETFL);
     ASSERT_GE(accepted_flags, 0);
+    // [確認_正常系] - accepted_flags が 0 以上であること。
     EXPECT_EQ(0, accepted_flags & O_NONBLOCK);
+    // [確認_正常系] - accepted_flags & O_NONBLOCK が 0 であること。(受け付けたソケットがブロッキングであることの確認)
 #endif
+
+    // Act_3
     std::atomic<bool> receive_finished{false};
     std::atomic<int> receive_result{CPLAT_ERR_UNKNOWN};
     std::atomic<size_t> receive_count{0U};
@@ -5126,7 +5573,12 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
             receive_finished.store(true, std::memory_order_release);
         });
     std::this_thread::sleep_for(std::chrono::milliseconds(120));
+
+    // Assert_3
     EXPECT_FALSE(receive_finished.load(std::memory_order_acquire));
+    // [確認_正常系] - receive_finished が false であること。(受信データが来るまで cplat_socket_recv() が戻らないことの確認)
+
+    // Act_4
     const char payload = 'W';
     bool client_is_open = true;
 #if defined(PLATFORM_WINDOWS)
@@ -5146,15 +5598,25 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     }
     receiver.join();
 
-    // Assert
+    // Assert_4
     EXPECT_EQ(1, sent_count);
+    // [確認_正常系] - sent_count が 1 であること。
     EXPECT_TRUE(receive_finished.load(std::memory_order_acquire));
+    // [確認_正常系] - receive_finished が true であること。
     EXPECT_EQ(CPLAT_OK, receive_result.load(std::memory_order_acquire));
+    // [確認_正常系] - receive_result が CPLAT_OK であること。
     EXPECT_EQ(1U, receive_count.load(std::memory_order_acquire));
+    // [確認_正常系] - receive_count が 1 であること。
     EXPECT_EQ(payload, receive_buffer);
+    // [確認_正常系] - receive_buffer が payload と一致すること。
     EXPECT_EQ(CPLAT_OK, cplat_socket_watch_attach(accepted, &accepted_watch, &detail));
+    // [確認_正常系] - accepted を指定した cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。(listener の watch 登録中に受け付けたソケットが別の watch に登録できることの確認)
+
+    // Act_5
     cplat_socket_watch *client_watch = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(client, &client_watch, &detail));
+    // [手順] - client を指定して cplat_socket_watch_attach() を呼び出す。
+    // [状態確認] - client を指定した cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     const char frame[] = "frame";
     char received_frame[sizeof(frame) - 1U] = {};
     size_t sent_frame_len = 0U;
@@ -5162,32 +5624,53 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_send_all(client_watch, frame, sizeof(frame) - 1U, nullptr,
                                           cplat_test_timespan_from_milliseconds(1000), &sent_frame_len, &detail));
+    // [手順] - "frame" を指定して cplat_socket_watch_send_all() を呼び出す。
+    // [確認_正常系] - cplat_socket_watch_send_all() の戻り値が CPLAT_OK であること。
+
+    // Assert_5
     EXPECT_EQ(sizeof(frame) - 1U, sent_frame_len);
+    // [確認_正常系] - sent_frame_len が sizeof(frame) - 1 と一致すること。
+
+    // Act_6
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_recv_all(accepted_watch, received_frame, sizeof(received_frame), nullptr,
                                           cplat_test_timespan_from_milliseconds(1000), &received_frame_len, &detail));
+    // [手順] - accepted_watch を指定して cplat_socket_watch_recv_all() を呼び出す。
+    // [確認_正常系] - cplat_socket_watch_recv_all() の戻り値が CPLAT_OK であること。
+
+    // Assert_6
     EXPECT_EQ(sizeof(received_frame), received_frame_len);
+    // [確認_正常系] - received_frame_len が sizeof(received_frame) と一致すること。
     EXPECT_EQ(0, std::memcmp(frame, received_frame, sizeof(received_frame)));
+    // [確認_正常系] - std::memcmp() の戻り値が 0 であること。(送信した "frame" と受信した内容が一致することの確認)
+
+    // Cleanup
     cplat_socket_watch_detach(client_watch);
     cplat_socket_watch_detach(accepted_watch);
     cplat_socket_watch_detach(listener_watch);
 #if defined(PLATFORM_WINDOWS)
     EXPECT_EQ(0, ::closesocket((SOCKET)accepted));
+    // [状態確認] - accepted の ::closesocket() の戻り値が 0 であること。
     if (client_is_open)
     {
         EXPECT_EQ(0, ::closesocket((SOCKET)client));
+        // [状態確認] - client の ::closesocket() の戻り値が 0 であること。
     }
     EXPECT_EQ(0, ::closesocket((SOCKET)listener));
+    // [状態確認] - listener の ::closesocket() の戻り値が 0 であること。
 #else
     EXPECT_EQ(0, ::close((int)accepted));
+    // [状態確認] - accepted の ::close() の戻り値が 0 であること。
     if (client_is_open)
     {
         EXPECT_EQ(0, ::close((int)client));
+        // [状態確認] - client の ::close() の戻り値が 0 であること。
     }
     EXPECT_EQ(0, ::close((int)listener));
+    // [状態確認] - listener の ::close() の戻り値が 0 であること。
 #endif
-    // [確認_正常系] - listener の watch 登録中に受け付けたソケットがブロッキングで、別の watch に登録できること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 #if defined(PLATFORM_WINDOWS)
 // 受け付けたソケットの正規化失敗時に破棄して失敗を返すことの確認
@@ -5197,53 +5680,92 @@ TEST_F(socketTest, accept_closes_socket_when_normalization_fails)
     cplat_socket accepted = (cplat_socket)7;
     cplat_error detail = {};
 
-    // Pre-Assert / Act: WSAEventSelect による登録解除が失敗した場合
+    // Pre-Assert
+    // WSAEventSelect による登録解除が失敗した場合を検証する。
     {
         testing::InSequence sequence;
         EXPECT_CALL(mock_winsock_, accept(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return((SOCKET)41));
+        // [Pre-Assert確認_異常系] - accept() が kSocket を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - accept() から 41 を返す。
         EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)41, (WSAEVENT) nullptr, 0))
             .WillOnce(Return(SOCKET_ERROR));
+        // [Pre-Assert確認_異常系] - WSAEventSelect() が 41、nullptr、0 を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - WSAEventSelect() から SOCKET_ERROR を返す。
         EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEINVAL));
+        // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+        // [Pre-Assert手順] - WSAGetLastError() から WSAEINVAL を返す。
         EXPECT_CALL(mock_winsock_, closesocket(_, _, _, (SOCKET)41)).WillOnce(Return(0));
+        // [Pre-Assert確認_異常系] - closesocket() が 41 を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - closesocket() から 0 を返す。
     }
+
+    // Act
     const int event_select_result = cplat_socket_accept(kSocket, nullptr, &accepted, &detail);
+    // [手順] - 登録解除が失敗する状態で cplat_socket_accept() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, event_select_result);
+    // [確認_異常系] - 登録解除が失敗した cplat_socket_accept() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_INVALID_SOCKET, accepted);
+    // [確認_異常系] - 登録解除が失敗した場合の accepted が CPLAT_INVALID_SOCKET であること。(失敗時に受け付けたソケットを閉じて出力を無効にすることの確認)
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_INVALID_ARGUMENT, (unsigned long)WSAEINVAL);
 
-    // Pre-Assert / Act: FIONBIO によるブロッキング化が失敗した場合
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_異常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(mock_winsock_ の呼び出し期待が満たされたことの確認)
+
+    // Arrange_2
     accepted = (cplat_socket)7;
+
+    // Pre-Assert_2
+    // FIONBIO によるブロッキング化が失敗した場合を検証する。
     {
         testing::InSequence sequence;
         EXPECT_CALL(mock_winsock_, accept(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return((SOCKET)42));
+        // [Pre-Assert確認_異常系] - accept() が kSocket を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - accept() から 42 を返す。
         EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)42, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
+        // [Pre-Assert確認_異常系] - WSAEventSelect() が 42、nullptr、0 を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
         EXPECT_CALL(mock_winsock_, ioctlsocket(_, _, _, (SOCKET)42, FIONBIO, _))
             .WillOnce(
                 [](const char *, const int, const char *, SOCKET, const long command, u_long *nonblocking)
                 {
                     EXPECT_EQ(FIONBIO, command);
+                    // [Pre-Assert確認_異常系] - command が FIONBIO と一致すること。
                     EXPECT_NE(nullptr, nonblocking);
+                    // [Pre-Assert確認_異常系] - nonblocking が nullptr 以外であること。
                     if (nonblocking == nullptr)
                     {
                         return SOCKET_ERROR;
                     }
                     EXPECT_EQ(0UL, *nonblocking);
+                    // [Pre-Assert確認_異常系] - *nonblocking が 0 であること。
                     return SOCKET_ERROR;
                 });
+        // [Pre-Assert確認_異常系] - ioctlsocket() が 42、FIONBIO を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - ioctlsocket() から SOCKET_ERROR を返す。
         EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEACCES));
+        // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+        // [Pre-Assert手順] - WSAGetLastError() から WSAEACCES を返す。
         EXPECT_CALL(mock_winsock_, closesocket(_, _, _, (SOCKET)42)).WillOnce(Return(0));
+        // [Pre-Assert確認_異常系] - closesocket() が 42 を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - closesocket() から 0 を返す。
     }
-    const int ioctl_result = cplat_socket_accept(kSocket, nullptr, &accepted, &detail);
 
-    // Assert
+    // Act_2
+    const int ioctl_result = cplat_socket_accept(kSocket, nullptr, &accepted, &detail);
+    // [手順] - ブロッキング化が失敗する状態で cplat_socket_accept() を呼び出す。
+
+    // Assert_2
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, ioctl_result);
+    // [確認_異常系] - ブロッキング化が失敗した cplat_socket_accept() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_INVALID_SOCKET, accepted);
+    // [確認_異常系] - ブロッキング化が失敗した場合の accepted が CPLAT_INVALID_SOCKET であること。(失敗時に受け付けたソケットを閉じて出力を無効にすることの確認)
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_PERMISSION_DENIED, (unsigned long)WSAEACCES);
-    // [確認_異常系] - 登録解除またはブロッキング化の失敗で accepted を閉じ、出力を無効値にすること。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 // 登録済みのソケットで非ブロッキング接続の完了と拒否理由を取得することの確認
@@ -5253,11 +5775,14 @@ TEST_F(socketTest, watch_connect_reports_success_and_connection_refused)
 #if defined(PLATFORM_WINDOWS)
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started());
+    // [状態確認] - winsock_session.started() の戻り値が true であること。
     const cplat_socket listener = (cplat_socket)::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)listener);
+    // [状態確認] - listener が INVALID_SOCKET 以外であること。
 #else
     const cplat_socket listener = (cplat_socket)::socket(AF_INET, SOCK_STREAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, listener);
+    // [状態確認] - listener が CPLAT_INVALID_SOCKET 以外であること。
 #endif
     sockaddr_in listening_address = {};
     listening_address.sin_family = AF_INET;
@@ -5265,57 +5790,84 @@ TEST_F(socketTest, watch_connect_reports_success_and_connection_refused)
     listening_address.sin_port = 0;
 #if defined(PLATFORM_WINDOWS)
     ASSERT_EQ(0, ::bind((SOCKET)listener, (const sockaddr *)&listening_address, (int)sizeof(listening_address)));
+    // [状態確認] - listener の ::bind() の戻り値が 0 であること。
     ASSERT_EQ(0, ::listen((SOCKET)listener, 1));
+    // [状態確認] - listener の ::listen() の戻り値が 0 であること。
     int address_len = (int)sizeof(listening_address);
     ASSERT_EQ(0, ::getsockname((SOCKET)listener, (sockaddr *)&listening_address, &address_len));
+    // [状態確認] - listener の ::getsockname() の戻り値が 0 であること。
 #else
     ASSERT_EQ(0, ::bind((int)listener, (const sockaddr *)&listening_address, (socklen_t)sizeof(listening_address)));
+    // [状態確認] - listener の ::bind() の戻り値が 0 であること。
     ASSERT_EQ(0, ::listen((int)listener, 1));
+    // [状態確認] - listener の ::listen() の戻り値が 0 であること。
     socklen_t address_len = (socklen_t)sizeof(listening_address);
     ASSERT_EQ(0, ::getsockname((int)listener, (sockaddr *)&listening_address, &address_len));
+    // [状態確認] - listener の ::getsockname() の戻り値が 0 であること。
 #endif
     cplat_ipv4_endpoint listening_endpoint = {cplat_ipv4_addr_loopback(), listening_address.sin_port, 0U};
 #if defined(PLATFORM_WINDOWS)
     const cplat_socket client = (cplat_socket)::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)client);
+    // [状態確認] - client が INVALID_SOCKET 以外であること。
 #else
     const cplat_socket client = (cplat_socket)::socket(AF_INET, SOCK_STREAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, client);
+    // [状態確認] - client が CPLAT_INVALID_SOCKET 以外であること。
 #endif
     cplat_socket_watch *client_watch = nullptr;
     cplat_error detail = {};
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(client, &client_watch, &detail));
+    // [状態] - client を watch に登録する。
+    // [状態確認] - client を指定した cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
 
-    // Act / Assert: 待ち受け中のローカル ポートへの非ブロッキング接続が成功します。
+    // Pre-Assert
+
+    // Act
+    // 待ち受け中のローカル ポートへの非ブロッキング接続が成功する。
+
+    // Assert
     EXPECT_EQ(CPLAT_OK, cplat_socket_watch_connect(client_watch, &listening_endpoint, nullptr,
                                                    cplat_test_timespan_from_milliseconds(1000), &detail));
+    // [確認_正常系] - 待ち受け中のローカル ポートを指定した cplat_socket_watch_connect() の戻り値が CPLAT_OK であること。(非ブロッキング接続が成功することの確認)
+
+    // Arrange_2
 #if defined(PLATFORM_WINDOWS)
     const cplat_socket accepted = (cplat_socket)::accept((SOCKET)listener, nullptr, nullptr);
     ASSERT_NE(INVALID_SOCKET, (SOCKET)accepted);
+    // [状態確認] - accepted が INVALID_SOCKET 以外であること。
 #else
     const cplat_socket accepted = (cplat_socket)::accept((int)listener, nullptr, nullptr);
     ASSERT_NE(CPLAT_INVALID_SOCKET, accepted);
+    // [状態確認] - accepted が CPLAT_INVALID_SOCKET 以外であること。
 #endif
 
 #if defined(PLATFORM_WINDOWS)
     // Windows の接続拒否は、FD_CONNECT の OS エラーを mock で決定的に注入します。
     cplat_socket_watch *refused_watch = nullptr;
-    EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(0));
-    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket を登録すること。
-    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
-    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &refused_watch, &detail));
 
+    // Pre-Assert_2
+    EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
+
+    // Act_2
+    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &refused_watch, &detail));
+    // [手順] - kSocket を指定して cplat_socket_watch_attach() を呼び出す。
+    // [状態確認] - kSocket を指定した cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
+
+    // Pre-Assert_3
     {
         testing::InSequence sequence;
         EXPECT_CALL(mock_winsock_, connect(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(SOCKET_ERROR));
-        // [Pre-Assert確認_異常系] - connect() が kSocket で失敗すること。
+        // [Pre-Assert確認_異常系] - connect() が kSocket を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - connect() から SOCKET_ERROR を返す。
         EXPECT_CALL(mock_winsock_, WSAGetLastError(_, _, _)).WillOnce(Return(WSAEWOULDBLOCK));
         // [Pre-Assert確認_正常系] - WSAGetLastError() が 1 回呼び出されること。
         // [Pre-Assert手順] - WSAGetLastError() から WSAEWOULDBLOCK を返す。
         EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, 1U, _, FALSE, 0U, FALSE))
             .WillOnce(Return(WSA_WAIT_EVENT_0));
-        // [Pre-Assert確認_正常系] - 接続イベント 1 件を 0 ms で待機すること。
+        // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が 1、FALSE、0、FALSE を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - WSAWaitForMultipleEvents() から WSA_WAIT_EVENT_0 を返す。
         EXPECT_CALL(mock_winsock_, WSAEnumNetworkEvents(_, _, _, (SOCKET)kSocket, _, _))
             .WillOnce(
@@ -5325,56 +5877,96 @@ TEST_F(socketTest, watch_connect_reports_success_and_connection_refused)
                     events->iErrorCode[FD_CONNECT_BIT] = WSAECONNREFUSED;
                     return 0;
                 });
-        // [Pre-Assert確認_正常系] - WSAEnumNetworkEvents() が FD_CONNECT と WSAECONNREFUSED を渡すこと。
-        // [Pre-Assert手順] - WSAEnumNetworkEvents() から FD_CONNECT と WSAECONNREFUSED を返す。
+        // [Pre-Assert確認_正常系] - WSAEnumNetworkEvents() が kSocket を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - WSAEnumNetworkEvents() から、events に FD_CONNECT と WSAECONNREFUSED を設定して 0 を返す。
     }
 
+    // Act_3
     const int refused_result = cplat_socket_watch_connect(refused_watch, &kEndpoint, nullptr,
                                                           cplat_test_timespan_from_milliseconds(1000), &detail);
+    // [手順] - 接続拒否を注入した watch を指定して cplat_socket_watch_connect() を呼び出す。
+
+    // Assert_3
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, refused_result);
+    // [確認_異常系] - 接続拒否を注入した cplat_socket_watch_connect() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, (unsigned long)WSAECONNREFUSED);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(mock_winsock_ の呼び出し期待が満たされたことの確認)
 
+    // Pre-Assert_4
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket、nullptr、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
+
+    // Act_4
     cplat_socket_watch_detach(refused_watch);
+    // [手順] - cplat_socket_watch_detach() を呼び出す。
+
+    // Assert_4
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(登録の解除で WSAEventSelect() の呼び出し期待が満たされたことの確認)
+
+    // Cleanup
 #else
     // Linux は閉じたローカル ポートへの接続で拒否理由を実ソケットから取得します。
     const cplat_socket reservation = (cplat_socket)::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     ASSERT_NE(CPLAT_INVALID_SOCKET, reservation);
+    // [状態確認] - reservation が CPLAT_INVALID_SOCKET 以外であること。
     sockaddr_in refused_address = {};
     refused_address.sin_family = AF_INET;
     refused_address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     refused_address.sin_port = 0;
     ASSERT_EQ(0, ::bind((int)reservation, (const sockaddr *)&refused_address, (socklen_t)sizeof(refused_address)));
+    // [状態確認] - reservation の ::bind() の戻り値が 0 であること。
     address_len = (socklen_t)sizeof(refused_address);
     ASSERT_EQ(0, ::getsockname((int)reservation, (sockaddr *)&refused_address, &address_len));
+    // [状態確認] - reservation の ::getsockname() の戻り値が 0 であること。
     EXPECT_EQ(0, ::close((int)reservation));
+    // [状態確認] - reservation の ::close() の戻り値が 0 であること。
     const cplat_socket refused_client = (cplat_socket)::socket(AF_INET, SOCK_STREAM, 0);
     ASSERT_NE(CPLAT_INVALID_SOCKET, refused_client);
+    // [状態確認] - refused_client が CPLAT_INVALID_SOCKET 以外であること。
     cplat_ipv4_endpoint refused_endpoint = {cplat_ipv4_addr_loopback(), refused_address.sin_port, 0U};
     cplat_socket_watch *refused_watch = nullptr;
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(refused_client, &refused_watch, &detail));
+    // [状態] - refused_client を watch に登録する。
+    // [状態確認] - refused_client を指定した cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
+
+    // Act_2
     const int refused_result = cplat_socket_watch_connect(refused_watch, &refused_endpoint, nullptr,
                                                           cplat_test_timespan_from_milliseconds(1000), &detail);
+    // [手順] - 閉じたローカル ポートを指定して cplat_socket_watch_connect() を呼び出す。
+
+    // Assert_2
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, refused_result);
+    // [確認_異常系] - 閉じたローカル ポートを指定した cplat_socket_watch_connect() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_UNKNOWN, (unsigned long)ECONNREFUSED);
 
+    // Cleanup
     cplat_socket_watch_detach(refused_watch);
 #endif
     cplat_socket_watch_detach(client_watch);
 #if defined(PLATFORM_WINDOWS)
     EXPECT_EQ(0, ::closesocket((SOCKET)accepted));
+    // [状態確認] - accepted の ::closesocket() の戻り値が 0 であること。
     EXPECT_EQ(0, ::closesocket((SOCKET)client));
+    // [状態確認] - client の ::closesocket() の戻り値が 0 であること。
     EXPECT_EQ(0, ::closesocket((SOCKET)listener));
+    // [状態確認] - listener の ::closesocket() の戻り値が 0 であること。
 #else
     EXPECT_EQ(0, ::close((int)refused_client));
+    // [状態確認] - refused_client の ::close() の戻り値が 0 であること。
     EXPECT_EQ(0, ::close((int)accepted));
+    // [状態確認] - accepted の ::close() の戻り値が 0 であること。
     EXPECT_EQ(0, ::close((int)client));
+    // [状態確認] - client の ::close() の戻り値が 0 であること。
     EXPECT_EQ(0, ::close((int)listener));
+    // [状態確認] - listener の ::close() の戻り値が 0 であること。
 #endif
-    // [確認_正常系] - 登録ソケットの接続成功と拒否時の OS 詳細エラーを確認する。
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 
 // TCP_NODELAY の有効化、0 以外の 1 への正規化、無効化、detail_out の nullptr、引数不正、OS 失敗が処理されることの確認
 TEST_F(socketTest, socket_set_nodelay_reports_enable_disable_and_failure)
@@ -5599,12 +6191,10 @@ TEST_F(socketTest, datagram_operations_succeed)
                 native->sin_port = kEndpoint.port;
                 return (ssize_t)2;
             });
-
     // [Pre-Assert確認_正常系] - recvfrom() が kSocket、4U、0 を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - recvfrom() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに kEndpoint.port を設定して 2 を返す。
 #elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, sendto(_, _, _, (SOCKET)kSocket, _, 4, 0, _, _)).WillOnce(Return(4));
-
     // [Pre-Assert確認_正常系] - sendto() が kSocket、4、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - sendto() から 4 を返す。
     EXPECT_CALL(mock_winsock_, recvfrom(_, _, _, (SOCKET)kSocket, _, 4, 0, _, _))
@@ -5616,7 +6206,6 @@ TEST_F(socketTest, datagram_operations_succeed)
                 native->sin_port = kEndpoint.port;
                 return 2;
             });
-
     // [Pre-Assert確認_正常系] - recvfrom() が kSocket、4、0 を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - recvfrom() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに kEndpoint.port を設定して 2 を返す。
 #endif /* PLATFORM_ */
@@ -6192,7 +6781,8 @@ TEST_F(socketTest, wait_multi_rejects_invalid_and_waits_without_valid_socket)
                 EXPECT_GE(timeout_ms, 0);
                 EXPECT_LE(timeout_ms, 5);
                 return 0;
-            })); // [Pre-Assert確認_正常系] - 有効なソケットがなくても空の poll() で有限待機すること。
+            })); // [Pre-Assert確認_正常系] - poll() が nullptr、0 を指定して 1 回以上呼び出されること。(有効なソケットがなくても空の poll() で有限待機することの確認)
+                 // [Pre-Assert手順] - poll() から 0 を返す。
 #endif
 
     // Act
@@ -6392,7 +6982,6 @@ TEST_F(socketTest, wait_single_retries_without_deadline_after_interrupt)
     // Pre-Assert
     // 無期限待機では単調時刻が取得されないこと。
     EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_)).Times(0);
-
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が呼び出されないこと。
     EXPECT_CALL(mock_poll_, poll(_, _, _, _, 1, -1))
         .WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)))
@@ -6428,11 +7017,9 @@ TEST_F(socketTest, wait_single_recomputes_remaining_after_interrupt)
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 40000000}), Return(CPLAT_OK)));
-
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - 開始時と最初の poll 前に 1 秒、中断後の poll 前に 1.04 秒を返す。
     EXPECT_CALL(mock_poll_, poll(_, _, _, _, 1, 100)).WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)));
-
     // [Pre-Assert確認_正常系] - poll() が 1、100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から、errno に EINTR を設定して -1 を返す。
     EXPECT_CALL(mock_poll_, poll(_, _, _, _, 1, 60))
@@ -6470,14 +7057,14 @@ TEST_F(socketTest, wait_single_reports_not_ready_when_deadline_expires_after_int
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 100000000}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 100000000}), Return(CPLAT_OK)));
-
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 4 回呼び出されること。
     // [Pre-Assert手順] - 開始時と最初の poll 前に 1 秒、割り込み後と poll タイムアウト後に 1.1 秒を返す。
     EXPECT_CALL(mock_poll_, poll(_, _, _, _, 1, 50)).WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)));
-    EXPECT_CALL(mock_poll_, poll(_, _, _, _, 1, 0)).WillOnce(Return(0));
-
     // [Pre-Assert確認_正常系] - poll() が 1、50 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から、errno に EINTR を設定して -1 を返す。
+    EXPECT_CALL(mock_poll_, poll(_, _, _, _, 1, 0)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - poll() が 1、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から 0 を返す。
 
     // Act
     int actual_ret = cplat_socket_wait_readable(
@@ -6835,21 +7422,20 @@ TEST_F(socketTest, clock_failure_does_not_poll)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
-
-    // [Pre-Assert確認_異常系] - 開始時刻を 1 回取得すること。
-    // [Pre-Assert手順] - 時計取得失敗を返す。
+    // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 1 回呼び出されること。(開始時刻を 1 回取得することの確認)
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_poll_, poll(_, _, _, _, _, _)).Times(0);
-
-    // [Pre-Assert確認_異常系] - 不正な期限で poll() を呼び出さないこと。
+    // [Pre-Assert確認_異常系] - poll() が呼び出されないこと。(不正な期限で poll() を呼び出さないことの確認)
 
     // Act
     int result = cplat_socket_wait_readable(kSocket, cplat_test_timespan_from_milliseconds(100), &detail);
-
-    // [手順] - 時計が取得できない状態で期限付き待機を要求する。
+    // [手順] - 時計が取得できない状態で、タイムアウトに 100 ms を指定して cplat_socket_wait_readable() を呼び出す。
 
     // Assert
-    EXPECT_NE(CPLAT_OK, result); // [確認_異常系] - 待機失敗を返すこと。
+    EXPECT_NE(CPLAT_OK, result);
+    // [確認_異常系] - cplat_socket_wait_readable() の戻り値が CPLAT_OK 以外であること。(時計の取得失敗時に待機失敗を返すことの確認)
 }
+// [サブ手順参照 名前=socketTest.TearDown]
 #endif
 
 // 単一ソケット待機が POLLHUP のみで準備完了を返すことの確認
