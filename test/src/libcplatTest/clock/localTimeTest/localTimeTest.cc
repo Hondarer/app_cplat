@@ -21,12 +21,12 @@ static void set_local_time_test_timezone(const char *value)
 
 class localTimeTest : public Test
 {
-protected:
+  protected:
     void SetUp() override
     {
         int exists = 0;
         ASSERT_EQ(CPLAT_OK, cplat_getenv("TZ", g_local_time_saved_timezone, sizeof(g_local_time_saved_timezone),
-                                        &exists, nullptr));
+                                         &exists, nullptr));
         g_local_time_had_timezone = exists;
     }
 
@@ -69,21 +69,21 @@ TEST_F(localTimeTest, local_time_layout_matches_public_abi)
     // Act
 
     // Assert
-    EXPECT_EQ(32U, sizeof(cplat_local_time)); // [確認_正常系] - ローカル日時型は32 byteである。
-    EXPECT_EQ(8U, alignof(cplat_local_time)); // [確認_正常系] - アラインメントは8 byteである。
-    EXPECT_EQ(0U, offsetof(cplat_local_time, utc)); // [確認_正常系] - UTC メンバーは先頭にある。
+    EXPECT_EQ(32U, sizeof(cplat_local_time));                       // [確認_正常系] - ローカル日時型は32 byteである。
+    EXPECT_EQ(8U, alignof(cplat_local_time));                       // [確認_正常系] - アラインメントは8 byteである。
+    EXPECT_EQ(0U, offsetof(cplat_local_time, utc));                 // [確認_正常系] - UTC メンバーは先頭にある。
     EXPECT_EQ(16U, offsetof(cplat_local_time, utc_offset_seconds)); // [確認_正常系] - オフセットの位置を確認する。
-    EXPECT_EQ(20U, offsetof(cplat_local_time, year)); // [確認_正常系] - 年の位置を確認する。
-    EXPECT_EQ(22U, offsetof(cplat_local_time, month)); // [確認_正常系] - 月の位置を確認する。
-    EXPECT_EQ(23U, offsetof(cplat_local_time, day)); // [確認_正常系] - 日の位置を確認する。
-    EXPECT_EQ(24U, offsetof(cplat_local_time, hour)); // [確認_正常系] - 時の位置を確認する。
-    EXPECT_EQ(25U, offsetof(cplat_local_time, minute)); // [確認_正常系] - 分の位置を確認する。
-    EXPECT_EQ(26U, offsetof(cplat_local_time, second)); // [確認_正常系] - 秒の位置を確認する。
-    EXPECT_EQ(27U, offsetof(cplat_local_time, weekday)); // [確認_正常系] - 曜日の位置を確認する。
-    EXPECT_EQ(28U, offsetof(cplat_local_time, is_dst)); // [確認_正常系] - DST 状態の位置を確認する。
-    EXPECT_EQ(29U, offsetof(cplat_local_time, ambiguous)); // [確認_正常系] - 先後の位置を確認する。
-    EXPECT_EQ(30U, offsetof(cplat_local_time, state)); // [確認_正常系] - state の位置を確認する。
-    EXPECT_EQ(31U, offsetof(cplat_local_time, reserved)); // [確認_正常系] - reserved の位置を確認する。
+    EXPECT_EQ(20U, offsetof(cplat_local_time, year));               // [確認_正常系] - 年の位置を確認する。
+    EXPECT_EQ(22U, offsetof(cplat_local_time, month));              // [確認_正常系] - 月の位置を確認する。
+    EXPECT_EQ(23U, offsetof(cplat_local_time, day));                // [確認_正常系] - 日の位置を確認する。
+    EXPECT_EQ(24U, offsetof(cplat_local_time, hour));               // [確認_正常系] - 時の位置を確認する。
+    EXPECT_EQ(25U, offsetof(cplat_local_time, minute));             // [確認_正常系] - 分の位置を確認する。
+    EXPECT_EQ(26U, offsetof(cplat_local_time, second));             // [確認_正常系] - 秒の位置を確認する。
+    EXPECT_EQ(27U, offsetof(cplat_local_time, weekday));            // [確認_正常系] - 曜日の位置を確認する。
+    EXPECT_EQ(28U, offsetof(cplat_local_time, is_dst));             // [確認_正常系] - DST 状態の位置を確認する。
+    EXPECT_EQ(29U, offsetof(cplat_local_time, ambiguous));          // [確認_正常系] - 先後の位置を確認する。
+    EXPECT_EQ(30U, offsetof(cplat_local_time, state));              // [確認_正常系] - state の位置を確認する。
+    EXPECT_EQ(31U, offsetof(cplat_local_time, reserved));           // [確認_正常系] - reserved の位置を確認する。
 }
 
 // 暦入力を遅延保持し、ナノ秒と暦属性の取得が規則照会を要求しないことの確認
@@ -102,12 +102,12 @@ TEST_F(localTimeTest, civil_builder_keeps_local_fields_lazy)
     int actual_nanosecond = cplat_local_time_get_nanosecond(&value, &nanosecond);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_build); // [確認_正常系] - 閏日の暦日時を保持する。
-    EXPECT_EQ(CPLAT_OK, actual_year); // [確認_正常系] - 既知の暦年をそのまま取得する。
-    EXPECT_EQ(2024, year); // [確認_正常系] - 保持した暦年を返す。
+    EXPECT_EQ(CPLAT_OK, actual_build);      // [確認_正常系] - 閏日の暦日時を保持する。
+    EXPECT_EQ(CPLAT_OK, actual_year);       // [確認_正常系] - 既知の暦年をそのまま取得する。
+    EXPECT_EQ(2024, year);                  // [確認_正常系] - 保持した暦年を返す。
     EXPECT_EQ(CPLAT_OK, actual_nanosecond); // [確認_正常系] - 共有ナノ秒を取得する。
-    EXPECT_EQ(123456789, nanosecond); // [確認_正常系] - 入力したナノ秒を保つ。
-    EXPECT_EQ(0x02, value.state); // [確認_正常系] - UTC や OS 属性をまだ計算しない。
+    EXPECT_EQ(123456789, nanosecond);       // [確認_正常系] - 入力したナノ秒を保つ。
+    EXPECT_EQ(0x02, value.state);           // [確認_正常系] - UTC や OS 属性をまだ計算しない。
 }
 
 #if defined(PLATFORM_LINUX)
@@ -129,11 +129,11 @@ TEST_F(localTimeTest, fixed_posix_timezone_resolves_and_formats_with_numeric_off
     int actual_format = cplat_local_time_format_rfc3339(&value, 3, output, sizeof(output));
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_get_utc); // [確認_正常系] - 固定 UTC 規則で時刻を解決する。
-    EXPECT_EQ(CPLAT_OK, actual_format); // [確認_正常系] - 3 桁の小数秒を形式化する。
+    EXPECT_EQ(CPLAT_OK, actual_get_utc);                   // [確認_正常系] - 固定 UTC 規則で時刻を解決する。
+    EXPECT_EQ(CPLAT_OK, actual_format);                    // [確認_正常系] - 3 桁の小数秒を形式化する。
     EXPECT_STREQ("2024-01-02T03:04:05.123+00:00", output); // [確認_正常系] - 0 時差も数値形式で返す。
-    EXPECT_EQ(0x0f, value.state); // [確認_正常系] - 曜日は要求されるまで計算しない。
-    EXPECT_EQ(123456789, utc.tv_nsec); // [確認_正常系] - 形式化で保持精度を変更しない。
+    EXPECT_EQ(0x0f, value.state);                          // [確認_正常系] - 曜日は要求されるまで計算しない。
+    EXPECT_EQ(123456789, utc.tv_nsec);                     // [確認_正常系] - 形式化で保持精度を変更しない。
 }
 
 // 固定 UTC より西のローカル時差を RFC 3339 の負オフセットで形式化することの確認
@@ -151,7 +151,7 @@ TEST_F(localTimeTest, fixed_negative_offset_formats_with_negative_sign)
     int actual_format = cplat_local_time_format_rfc3339(&value, 3, output, sizeof(output));
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_format); // [確認_正常系] - 固定 UTC-5 の日時整形に成功する。
+    EXPECT_EQ(CPLAT_OK, actual_format);                    // [確認_正常系] - 固定 UTC-5 の日時整形に成功する。
     EXPECT_STREQ("2024-01-02T03:04:05.123-05:00", output); // [確認_正常系] - 負のオフセットを保持する。
 }
 
@@ -171,8 +171,8 @@ TEST_F(localTimeTest, format_rejects_subminute_offset_without_mutation)
     int actual_format = cplat_local_time_format_rfc3339(&value, 3, output, sizeof(output));
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_format); // [確認_異常系] - 分単位でないオフセットを拒否する。
-    EXPECT_STREQ("preserve", output); // [確認_異常系] - 失敗時に出力先を変更しない。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_format);            // [確認_異常系] - 分単位でないオフセットを拒否する。
+    EXPECT_STREQ("preserve", output);                            // [確認_異常系] - 失敗時に出力先を変更しない。
     EXPECT_EQ(0, std::memcmp(&original, &value, sizeof(value))); // [確認_異常系] - 失敗時に日時属性を変更しない。
 }
 
@@ -203,17 +203,17 @@ TEST_F(localTimeTest, fallback_overlap_selects_earlier_and_later_utc_candidates)
     int actual_later_offset = cplat_local_time_get_offset_seconds(&later, &later_offset);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_earlier); // [確認_正常系] - 先側候補を解決する。
-    EXPECT_EQ(CPLAT_OK, actual_later); // [確認_正常系] - 後側候補を解決する。
+    EXPECT_EQ(CPLAT_OK, actual_earlier);                    // [確認_正常系] - 先側候補を解決する。
+    EXPECT_EQ(CPLAT_OK, actual_later);                      // [確認_正常系] - 後側候補を解決する。
     EXPECT_EQ(3600, later_utc.tv_sec - earlier_utc.tv_sec); // [確認_正常系] - 先後は UTC 順に 1 時間離れる。
-    EXPECT_EQ(CPLAT_OK, actual_earlier_dst); // [確認_正常系] - 先側候補の夏時間状態を取得する。
-    EXPECT_EQ(1, earlier_dst); // [確認_正常系] - 先側候補は夏時間である。
-    EXPECT_EQ(CPLAT_OK, actual_later_dst); // [確認_正常系] - 後側候補の夏時間状態を取得する。
-    EXPECT_EQ(0, later_dst); // [確認_正常系] - 後側候補は標準時である。
-    EXPECT_EQ(CPLAT_OK, actual_earlier_offset); // [確認_正常系] - 先側の時差を取得する。
-    EXPECT_EQ(-14400, earlier_offset); // [確認_正常系] - 先側の時差は UTC-4 である。
-    EXPECT_EQ(CPLAT_OK, actual_later_offset); // [確認_正常系] - 後側の時差を取得する。
-    EXPECT_EQ(-18000, later_offset); // [確認_正常系] - 後側の時差は UTC-5 である。
+    EXPECT_EQ(CPLAT_OK, actual_earlier_dst);                // [確認_正常系] - 先側候補の夏時間状態を取得する。
+    EXPECT_EQ(1, earlier_dst);                              // [確認_正常系] - 先側候補は夏時間である。
+    EXPECT_EQ(CPLAT_OK, actual_later_dst);                  // [確認_正常系] - 後側候補の夏時間状態を取得する。
+    EXPECT_EQ(0, later_dst);                                // [確認_正常系] - 後側候補は標準時である。
+    EXPECT_EQ(CPLAT_OK, actual_earlier_offset);             // [確認_正常系] - 先側の時差を取得する。
+    EXPECT_EQ(-14400, earlier_offset);                      // [確認_正常系] - 先側の時差は UTC-4 である。
+    EXPECT_EQ(CPLAT_OK, actual_later_offset);               // [確認_正常系] - 後側の時差を取得する。
+    EXPECT_EQ(-18000, later_offset);                        // [確認_正常系] - 後側の時差は UTC-5 である。
 }
 
 // 春の時差切り替えで存在しないローカル日時を拒否し値を維持することの確認
@@ -232,10 +232,10 @@ TEST_F(localTimeTest, spring_gap_is_rejected_without_mutating_value)
     int actual_ret = cplat_local_time_get_utc(&value, &utc);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 存在しない 02:30 を拒否する。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);         // [確認_異常系] - 存在しない 02:30 を拒否する。
     EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に値を変更しない。
-    EXPECT_EQ(17, utc.tv_sec); // [確認_異常系] - 失敗時に UTC 出力を変更しない。
-    EXPECT_EQ(23, utc.tv_nsec); // [確認_異常系] - UTC ナノ秒出力も維持する。
+    EXPECT_EQ(17, utc.tv_sec);                                 // [確認_異常系] - 失敗時に UTC 出力を変更しない。
+    EXPECT_EQ(23, utc.tv_nsec);                                // [確認_異常系] - UTC ナノ秒出力も維持する。
 }
 
 // Kyiv 1990 年の重複で DST 状態が同じでも UTC 候補を先後に分けることの確認
@@ -261,13 +261,13 @@ TEST_F(localTimeTest, kyiv_1990_overlap_uses_utc_order_when_both_candidates_are_
     int actual_later_dst = cplat_local_time_get_is_dst(&later, &later_dst);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_earlier); // [確認_正常系] - 先側 UTC 候補を解決する。
-    EXPECT_EQ(CPLAT_OK, actual_later); // [確認_正常系] - 後側 UTC 候補を解決する。
+    EXPECT_EQ(CPLAT_OK, actual_earlier);                    // [確認_正常系] - 先側 UTC 候補を解決する。
+    EXPECT_EQ(CPLAT_OK, actual_later);                      // [確認_正常系] - 後側 UTC 候補を解決する。
     EXPECT_EQ(3600, later_utc.tv_sec - earlier_utc.tv_sec); // [確認_正常系] - 候補順は UTC 秒で決める。
-    EXPECT_EQ(CPLAT_OK, actual_earlier_dst); // [確認_正常系] - 先側候補の DST 状態を取得する。
-    EXPECT_EQ(1, earlier_dst); // [確認_正常系] - 先側候補は DST である。
-    EXPECT_EQ(CPLAT_OK, actual_later_dst); // [確認_正常系] - 後側候補の DST 状態を取得する。
-    EXPECT_EQ(1, later_dst); // [確認_正常系] - 後側候補も DST である。
+    EXPECT_EQ(CPLAT_OK, actual_earlier_dst);                // [確認_正常系] - 先側候補の DST 状態を取得する。
+    EXPECT_EQ(1, earlier_dst);                              // [確認_正常系] - 先側候補は DST である。
+    EXPECT_EQ(CPLAT_OK, actual_later_dst);                  // [確認_正常系] - 後側候補の DST 状態を取得する。
+    EXPECT_EQ(1, later_dst);                                // [確認_正常系] - 後側候補も DST である。
 }
 
 // TZif の末尾 POSIX 規則を使い、将来の重複時刻を解決することの確認
@@ -286,7 +286,7 @@ TEST_F(localTimeTest, explicit_posix_rules_resolve_future_time_after_tzif_horizo
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - POSIX 末尾規則を解析する。
-    EXPECT_EQ(-14400, offset); // [確認_正常系] - 2040 年 7 月は UTC-4 である。
+    EXPECT_EQ(-14400, offset);       // [確認_正常系] - 2040 年 7 月は UTC-4 である。
 }
 
 // 年9999のローカル日時を POSIX UTC 規則で分解できることの確認
@@ -304,9 +304,9 @@ TEST_F(localTimeTest, supported_maximum_local_year_is_resolvable)
     int actual_ret = cplat_local_time_get_utc(&value, &utc);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 最大対応年を解決する。
+    EXPECT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 最大対応年を解決する。
     EXPECT_EQ(INT64_C(253402300799), utc.tv_sec); // [確認_正常系] - 対応年終端の POSIX 秒を返す。
-    EXPECT_EQ(999999999, utc.tv_nsec); // [確認_正常系] - ナノ秒を維持する。
+    EXPECT_EQ(999999999, utc.tv_nsec);            // [確認_正常系] - ナノ秒を維持する。
 }
 
 // TZ ファイルがない場合に別規則へ置換せずに失敗することの確認
@@ -325,9 +325,9 @@ TEST_F(localTimeTest, missing_colon_zone_file_does_not_fall_back)
     int actual_ret = cplat_local_time_get_utc(&value, &utc);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 未設定ゾーンへ置換せず失敗する。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);                // [確認_異常系] - 未設定ゾーンへ置換せず失敗する。
     EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に値を維持する。
-    EXPECT_EQ(13, utc.tv_sec); // [確認_異常系] - 出力先も維持する。
+    EXPECT_EQ(13, utc.tv_sec);                                 // [確認_異常系] - 出力先も維持する。
 }
 
 // ローカル規則の解決に失敗した場合に文字列と日時を変更しないことの確認
@@ -347,7 +347,7 @@ TEST_F(localTimeTest, format_preserves_buffer_and_value_when_timezone_resolution
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 規則ファイルがないため形式化に失敗する。
-    EXPECT_STREQ("preserve", output); // [確認_異常系] - 失敗時に文字列を変更しない。
+    EXPECT_STREQ("preserve", output);           // [確認_異常系] - 失敗時に文字列を変更しない。
     EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に日時属性を変更しない。
 }
 
@@ -367,9 +367,9 @@ TEST_F(localTimeTest, omitted_posix_dst_rules_are_unsupported)
     int actual_ret = cplat_local_time_get_utc(&value, &utc);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret); // [確認_異常系] - posixrules の推測をしない。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret);              // [確認_異常系] - posixrules の推測をしない。
     EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に値を維持する。
-    EXPECT_EQ(13, utc.tv_sec); // [確認_異常系] - 出力先も維持する。
+    EXPECT_EQ(13, utc.tv_sec);                                 // [確認_異常系] - 出力先も維持する。
 }
 
 // 1969 UTC を現地 1970 年へ、10000 UTC を現地 9999 年へ正しく写すことの確認
@@ -396,11 +396,11 @@ TEST_F(localTimeTest, utc_year_boundary_maps_into_supported_local_year)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_1969); // [確認_正常系] - 1969 UTC を対応範囲の現地日付へ変換する。
-    EXPECT_EQ(1970, year_1969); // [確認_正常系] - UTC+14 で1970年になる。
-    EXPECT_EQ(1, month_1969); // [確認_正常系] - 月を維持する。
-    EXPECT_EQ(1, day_1969); // [確認_正常系] - 日を維持する。
-    EXPECT_EQ(0, hour_1969); // [確認_正常系] - 日境界を正しく越える。
-    EXPECT_EQ(123, nanosecond_1969); // [確認_正常系] - ナノ秒を維持する。
+    EXPECT_EQ(1970, year_1969);       // [確認_正常系] - UTC+14 で1970年になる。
+    EXPECT_EQ(1, month_1969);         // [確認_正常系] - 月を維持する。
+    EXPECT_EQ(1, day_1969);           // [確認_正常系] - 日を維持する。
+    EXPECT_EQ(0, hour_1969);          // [確認_正常系] - 日境界を正しく越える。
+    EXPECT_EQ(123, nanosecond_1969);  // [確認_正常系] - ナノ秒を維持する。
 
     // Arrange
     set_local_time_test_timezone("QXZ3");
@@ -421,11 +421,11 @@ TEST_F(localTimeTest, utc_year_boundary_maps_into_supported_local_year)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_10000); // [確認_正常系] - 10000 UTC を対応範囲の現地日付へ変換する。
-    EXPECT_EQ(9999, year_10000); // [確認_正常系] - UTC-3 で9999年になる。
-    EXPECT_EQ(12, month_10000); // [確認_正常系] - 月末へ戻る。
-    EXPECT_EQ(31, day_10000); // [確認_正常系] - 年境界の前日になる。
-    EXPECT_EQ(22, hour_10000); // [確認_正常系] - UTC-3 を適用する。
-    EXPECT_EQ(456, nanosecond_10000); // [確認_正常系] - ナノ秒を維持する。
+    EXPECT_EQ(9999, year_10000);       // [確認_正常系] - UTC-3 で9999年になる。
+    EXPECT_EQ(12, month_10000);        // [確認_正常系] - 月末へ戻る。
+    EXPECT_EQ(31, day_10000);          // [確認_正常系] - 年境界の前日になる。
+    EXPECT_EQ(22, hour_10000);         // [確認_正常系] - UTC-3 を適用する。
+    EXPECT_EQ(456, nanosecond_10000);  // [確認_正常系] - ナノ秒を維持する。
 }
 
 // UTC-only 値から曖昧選択を変更し、暦日時を保持することの確認
@@ -453,16 +453,16 @@ TEST_F(localTimeTest, set_ambiguous_on_utc_value_keeps_civil_time)
     int actual_civil = cplat_local_time_get_civil(&value, &year, &month, &day, &hour, &minute, &second, &nanosecond);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_set); // [確認_正常系] - UTC-only 値へ後側選択を設定する。
-    EXPECT_EQ(CPLAT_OK, actual_utc); // [確認_正常系] - 後側 UTC 候補を取得する。
+    EXPECT_EQ(CPLAT_OK, actual_set);                     // [確認_正常系] - UTC-only 値へ後側選択を設定する。
+    EXPECT_EQ(CPLAT_OK, actual_utc);                     // [確認_正常系] - 後側 UTC 候補を取得する。
     EXPECT_EQ(INT64_C(1793514600), selected_utc.tv_sec); // [確認_正常系] - UTC が後側候補へ切り替わる。
-    EXPECT_EQ(CPLAT_OK, actual_civil); // [確認_正常系] - 元のローカル暦日時を保つ。
-    EXPECT_EQ(2026, year); // [確認_正常系] - 年を維持する。
-    EXPECT_EQ(11, month); // [確認_正常系] - 月を維持する。
-    EXPECT_EQ(1, day); // [確認_正常系] - 日を維持する。
-    EXPECT_EQ(1, hour); // [確認_正常系] - 時を維持する。
-    EXPECT_EQ(30, minute); // [確認_正常系] - 分を維持する。
-    EXPECT_EQ(42, nanosecond); // [確認_正常系] - ナノ秒を維持する。
+    EXPECT_EQ(CPLAT_OK, actual_civil);                   // [確認_正常系] - 元のローカル暦日時を保つ。
+    EXPECT_EQ(2026, year);                               // [確認_正常系] - 年を維持する。
+    EXPECT_EQ(11, month);                                // [確認_正常系] - 月を維持する。
+    EXPECT_EQ(1, day);                                   // [確認_正常系] - 日を維持する。
+    EXPECT_EQ(1, hour);                                  // [確認_正常系] - 時を維持する。
+    EXPECT_EQ(30, minute);                               // [確認_正常系] - 分を維持する。
+    EXPECT_EQ(42, nanosecond);                           // [確認_正常系] - ナノ秒を維持する。
 }
 
 // 完全補完後の全フラグとキャッシュが規則変更後も維持されることの確認
@@ -482,10 +482,11 @@ TEST_F(localTimeTest, complete_sets_all_flags_and_keeps_the_cached_snapshot)
     int actual_second_complete = cplat_local_time_complete(&value);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_complete); // [確認_正常系] - 全属性を補完する。
-    EXPECT_EQ(0x1f, completed.state); // [確認_正常系] - 既知ビットをすべて設定する。
+    EXPECT_EQ(CPLAT_OK, actual_complete);        // [確認_正常系] - 全属性を補完する。
+    EXPECT_EQ(0x1f, completed.state);            // [確認_正常系] - 既知ビットをすべて設定する。
     EXPECT_EQ(CPLAT_OK, actual_second_complete); // [確認_正常系] - 補完済み値を返す。
-    EXPECT_EQ(0, std::memcmp(&completed, &value, sizeof(value))); // [確認_正常系] - 規則変更後もキャッシュを更新しない。
+    EXPECT_EQ(0,
+              std::memcmp(&completed, &value, sizeof(value))); // [確認_正常系] - 規則変更後もキャッシュを更新しない。
 }
 
 // ゼロ演算が未解決要求と既知キャッシュをそのまま保持することの確認
@@ -508,13 +509,13 @@ TEST_F(localTimeTest, zero_calendar_and_span_operations_preserve_input_cache)
     int actual_years = cplat_local_time_add_years(&value, 0, &output);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_span); // [確認_正常系] - ゼロ時間幅を加算する。
+    EXPECT_EQ(CPLAT_OK, actual_span);                                 // [確認_正常系] - ゼロ時間幅を加算する。
     EXPECT_EQ(0, std::memcmp(&before_lazy, &output, sizeof(output))); // [確認_正常系] - 未解決要求を維持する。
-    EXPECT_EQ(CPLAT_OK, actual_days); // [確認_正常系] - ゼロ日を加算する。
+    EXPECT_EQ(CPLAT_OK, actual_days);                                 // [確認_正常系] - ゼロ日を加算する。
     EXPECT_EQ(0, std::memcmp(&before_lazy, &output, sizeof(output))); // [確認_正常系] - 遅延キャッシュを維持する。
-    EXPECT_EQ(CPLAT_OK, actual_months); // [確認_正常系] - ゼロ月を加算する。
+    EXPECT_EQ(CPLAT_OK, actual_months);                               // [確認_正常系] - ゼロ月を加算する。
     EXPECT_EQ(0, std::memcmp(&before_lazy, &output, sizeof(output))); // [確認_正常系] - 先後要求を維持する。
-    EXPECT_EQ(CPLAT_OK, actual_years); // [確認_正常系] - ゼロ年を加算する。
+    EXPECT_EQ(CPLAT_OK, actual_years);                                // [確認_正常系] - ゼロ年を加算する。
     EXPECT_EQ(0, std::memcmp(&before_lazy, &output, sizeof(output))); // [確認_正常系] - 入力キャッシュを維持する。
 
     ASSERT_EQ(CPLAT_OK, cplat_local_time_get_utc(&value, &output.utc));
@@ -553,9 +554,9 @@ TEST_F(localTimeTest, format_buffer_failure_preserves_buffer_and_cache)
     int actual_ret = cplat_local_time_format_rfc3339(&value, 0, output, 1U);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret); // [確認_異常系] - 不足する容量を拒否する。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);         // [確認_異常系] - 不足する容量を拒否する。
     EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - ローカル日時のキャッシュを維持する。
-    EXPECT_EQ('x', output[0]); // [確認_異常系] - バッファーを変更しない。
+    EXPECT_EQ('x', output[0]);                                 // [確認_異常系] - バッファーを変更しない。
 }
 
 // 日時または出力先が NULL の場合に入力と出力を変更しないことの確認
@@ -575,9 +576,9 @@ TEST_F(localTimeTest, format_rejects_null_arguments_without_mutation)
     int actual_null_buffer = cplat_local_time_format_rfc3339(&value, 3, nullptr, sizeof(output));
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_value); // [確認_異常系] - 日時の NULL を拒否する。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_value);  // [確認_異常系] - 日時の NULL を拒否する。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_buffer); // [確認_異常系] - バッファーの NULL を拒否する。
-    EXPECT_STREQ("preserve", output); // [確認_異常系] - 失敗時に出力先を変更しない。
+    EXPECT_STREQ("preserve", output);                          // [確認_異常系] - 失敗時に出力先を変更しない。
     EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に日時属性を変更しない。
 }
 
@@ -604,15 +605,15 @@ TEST_F(localTimeTest, out_of_range_get_civil_preserves_all_outputs_and_cache)
     int actual_ret = cplat_local_time_get_civil(&value, &year, &month, &day, &hour, &minute, &second, &nanosecond);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret); // [確認_異常系] - 現地年1970より前を拒否する。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);             // [確認_異常系] - 現地年1970より前を拒否する。
     EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 入力キャッシュを維持する。
-    EXPECT_EQ(99, year); // [確認_異常系] - 年出力を維持する。
-    EXPECT_EQ(98, month); // [確認_異常系] - 月出力を維持する。
-    EXPECT_EQ(97, day); // [確認_異常系] - 日出力を維持する。
-    EXPECT_EQ(96, hour); // [確認_異常系] - 時出力を維持する。
-    EXPECT_EQ(95, minute); // [確認_異常系] - 分出力を維持する。
-    EXPECT_EQ(94, second); // [確認_異常系] - 秒出力を維持する。
-    EXPECT_EQ(93, nanosecond); // [確認_異常系] - ナノ秒出力を維持する。
+    EXPECT_EQ(99, year);                                       // [確認_異常系] - 年出力を維持する。
+    EXPECT_EQ(98, month);                                      // [確認_異常系] - 月出力を維持する。
+    EXPECT_EQ(97, day);                                        // [確認_異常系] - 日出力を維持する。
+    EXPECT_EQ(96, hour);                                       // [確認_異常系] - 時出力を維持する。
+    EXPECT_EQ(95, minute);                                     // [確認_異常系] - 分出力を維持する。
+    EXPECT_EQ(94, second);                                     // [確認_異常系] - 秒出力を維持する。
+    EXPECT_EQ(93, nanosecond);                                 // [確認_異常系] - ナノ秒出力を維持する。
 }
 
 #endif /* PLATFORM_LINUX */
