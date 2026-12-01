@@ -485,7 +485,6 @@ TEST_F(traceCoverageTest, setters_cover_invalid_and_allocation_failures)
         .WillOnce(Return(-1))
         .WillRepeatedly(
             Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_syslog_sink_rename() が 2 回以上呼び出されること。
-
     // [Pre-Assert手順] - cplat_syslog_sink_rename() から 1 回目は CPLAT_OK、2 回目は -1、以降は CPLAT_OK を返す。
 #endif /* PLATFORM_LINUX */
 
@@ -771,7 +770,6 @@ TEST_F(traceCoverageTest, write_fails_when_timestamp_resolution_fails)
                 return CPLAT_OK;
             })
         .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回以上呼び出されること。
-
     // [Pre-Assert手順] - cplat_utc_time_now() から 1 回目は、不正な時刻を設定して戻り、以降は既定動作へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))

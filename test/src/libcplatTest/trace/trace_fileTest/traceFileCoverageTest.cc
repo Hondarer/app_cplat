@@ -51,9 +51,7 @@ class traceFileCoverageTest : public traceFileRegistryTest
                     timestamp->tv_sec = 1714100645LL;
                     timestamp->tv_nsec = 678000000;
                     return CPLAT_OK;
-                });
-
-        // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+                }); // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
                 [](cplat_local_time *, int, char *buf, const size_t buf_size)
@@ -492,9 +490,9 @@ TEST_F(traceFileCoverageTest, shared_rotation_reports_interprocess_unlock_failur
         .WillOnce(Return(
             CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_interprocess_lock_unlock() が 1 回呼び出されること。
                                  // [Pre-Assert手順] - cplat_interprocess_lock_unlock() から CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_)).WillOnce(DoDefault());
-    // [Pre-Assert確認_正常系] - プロセス間ロック解放失敗後にローカル ロックを 1 回解放すること。
-    // [Pre-Assert手順] - cplat_local_lock_unlock() を通常の実装へ委譲する。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
+        .Times(
+            1); // [Pre-Assert確認_正常系] - プロセス間ロック解放失敗後に cplat_local_lock_unlock() が 1 回呼び出されること。
 
     // Act
     int actual_ret = cplat_trace_file_sink_write(
@@ -570,7 +568,6 @@ TEST_F(traceFileCoverageTest, write_handles_invalid_arguments_and_dependency_fai
                 timestamp->tv_nsec = 0;
                 return CPLAT_OK;
             }); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 2 回呼び出されること。(不正値と正常値の順で時刻を解決することの確認)
-
     // [Pre-Assert手順] - cplat_utc_time_now() から 1 回目は不正なナノ秒を設定して戻り、2 回目は正常な時刻を設定して戻る。
     EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
         .WillOnce(Return(
@@ -789,13 +786,12 @@ TEST_F(traceFileResidualTest, registry_initialization_failure_is_retained)
     const std::string path = (temporary_directory / "registry-failure.log").string();
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_local_lock_create(_)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
-
-    // [Pre-Assert確認_異常系] - レジストリのロック生成が 1 回呼び出されること。
-    // [Pre-Assert手順] - ロックを設定せず確保失敗を返す。
-    EXPECT_CALL(mock, cplat_local_lock_lock(_, _)).Times(0);
-
-    // [Pre-Assert確認_異常系] - NULL のレジストリ ロックを取得しないこと。
+    EXPECT_CALL(mock, cplat_local_lock_create(_))
+        .WillOnce(Return(
+            CPLAT_ERR_OUT_OF_MEMORY)); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_local_lock_create() から CPLAT_ERR_OUT_OF_MEMORY を返す。
+    EXPECT_CALL(mock, cplat_local_lock_lock(_, _))
+        .Times(0); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が呼び出されないこと。
 
     // Act
     cplat_trace_file_sink *first =

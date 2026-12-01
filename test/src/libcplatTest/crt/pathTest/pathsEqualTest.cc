@@ -303,14 +303,15 @@ TEST_F(pathsEqualTest, resolves_symlinks_but_not_hard_links_on_linux)
     std::string hard = dir + "/hard.txt";
     std::error_code ec;
     (void)std::filesystem::remove_all(dir, ec);
-    ASSERT_TRUE(std::filesystem::create_directories(dir, ec));
+    ASSERT_TRUE(std::filesystem::create_directories(
+        dir, ec)); // [状態確認] - std::filesystem::create_directories() の戻り値が true であること。
     {
         int fd = ::open(target.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
-        ASSERT_GE(fd, 0);
+        ASSERT_GE(fd, 0); // [状態確認] - fd が 0 以上であること。
         (void)::close(fd);
     }
-    ASSERT_EQ(0, ::symlink(target.c_str(), sym.c_str()));
-    ASSERT_EQ(0, ::link(target.c_str(), hard.c_str()));
+    ASSERT_EQ(0, ::symlink(target.c_str(), sym.c_str())); // [状態確認] - symlink() の戻り値が 0 であること。
+    ASSERT_EQ(0, ::link(target.c_str(), hard.c_str()));   // [状態確認] - link() の戻り値が 0 であること。
 
     cplat_error err;
     int sym_equal = 0;
@@ -349,7 +350,8 @@ TEST_F(pathsEqualTest, compares_nonexistent_and_realpath_failing_paths_on_linux)
             {
                 errno = ENOENT;
                 return nullptr;
-            })); // [Pre-Assert確認_正常系] - realpath() が失敗しても正規化候補で比較が継続すること。
+            })); // [Pre-Assert確認_正常系] - realpath() が任意の回数呼び出されること。
+                 // [Pre-Assert手順] - realpath() から、errno に ENOENT を設定して nullptr を返す。
 
     // Act
     int rc_eq = cplat_path_equal("/nonexistent_cplat/dir/../a.txt", "/nonexistent_cplat/a.txt", &nonexist_equal, &err);
@@ -473,9 +475,12 @@ TEST_F(pathsEqualTest, preserves_equal_out_when_conversion_or_compare_fails_on_w
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, CompareStringOrdinal(_, _, _, _, _, _, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - CompareStringOrdinal() が 0 を返すこと。
+        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - CompareStringOrdinal() が 1 回呼び出されること。
+                              // [Pre-Assert手順] - CompareStringOrdinal() から 0 を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .WillOnce(Return(ERROR_INVALID_PARAMETER)); // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼ばれること。
+        .WillOnce(
+            Return(ERROR_INVALID_PARAMETER)); // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
+                                              // [Pre-Assert手順] - GetLastError() から ERROR_INVALID_PARAMETER を返す。
 
     // Act
     int rc_conv = cplat_path_equal("C:/tmp/\x80.txt", "C:/tmp/a.txt", &equal_conv, &err_conv);
@@ -485,8 +490,10 @@ TEST_F(pathsEqualTest, preserves_equal_out_when_conversion_or_compare_fails_on_w
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING,
               rc_conv);        // [確認_異常系] - 不正な UTF-8 は CPLAT_ERR_INVALID_ENCODING を返すこと。
     EXPECT_EQ(77, equal_conv); // [確認_異常系] - equal_conv が変更されないこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc_cmp); // [確認_異常系] - CompareStringOrdinal 失敗が変換されること。
-    EXPECT_EQ(88, equal_cmp);                      // [確認_異常系] - equal_cmp が変更されないこと。
+    EXPECT_EQ(
+        CPLAT_ERR_INVALID_ARGUMENT,
+        rc_cmp); // [確認_異常系] - rc_cmp が CPLAT_ERR_INVALID_ARGUMENT であること。(CompareStringOrdinal() の失敗が変換されたことの確認)
+    EXPECT_EQ(88, equal_cmp); // [確認_異常系] - equal_cmp が変更されないこと。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
               cplat_error_get_domain(&err_cmp)); // [確認_異常系] - Win32 詳細エラーが記録されること。
 }

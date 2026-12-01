@@ -68,9 +68,7 @@ class traceTest : public Test
                 {
                     set_fixed_realtime(ts);
                     return CPLAT_OK;
-                });
-
-        // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+                }); // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
                 [](cplat_local_time *, int, char *buf, size_t buf_size)

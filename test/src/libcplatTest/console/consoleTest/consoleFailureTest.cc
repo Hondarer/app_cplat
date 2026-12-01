@@ -570,7 +570,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fileno_fails)
     EXPECT_EQ(1, attached); // [確認_異常系] - attached が 1 であること。
     EXPECT_THAT(
         log,
-        HasSubstr("reopen stdout _fileno failed")); // [確認_異常系] - 診断ログに _fileno 失敗の行が追記されること。
+        HasSubstr("reopen stdout _fileno failed")); // [確認_異常系] - 診断ログに _fileno() 失敗の行が追記されること。
 }
 // [サブ手順参照 名前=consoleFailureTest.TearDown]
 
@@ -671,12 +671,12 @@ DWORD WINAPI console_temp_resolver_default_system_temp(DWORD buffer_length, LPWS
 
 // 一時ディレクトリの取得に失敗した場合に診断ログのパス構築が -1 を返し CreateFileW を呼ばないことの確認
 // [サブ手順参照 名前=consoleFailureTest.SetUp]
-// [サブ手順参照 名前=consoleFailureTest.TearDown]
 TEST_F(consoleFailureTest, diag_log_skips_create_file_when_internal_temp_dir_fails)
 {
     // Arrange
     wchar_t path_out[MAX_PATH] = {};
-    ON_CALL(mock_cplat, cplat_isatty(_)).WillByDefault(Return(0));
+    ON_CALL(mock_cplat, cplat_isatty(_))
+        .WillByDefault(Return(0)); // [状態] - cplat_isatty() から 0 を返すように既定動作を設定する。
     cplat_internal_temp_dir_set_resolver_for_test(console_temp_resolver_failing);
 
     // Pre-Assert
@@ -693,10 +693,10 @@ TEST_F(consoleFailureTest, diag_log_skips_create_file_when_internal_temp_dir_fai
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 }
+// [サブ手順参照 名前=consoleFailureTest.TearDown]
 
 // 診断ログのパス構築が SystemTemp 指定と既定 C:\Windows\SystemTemp を上書きせず使用することの確認
 // [サブ手順参照 名前=consoleFailureTest.SetUp]
-// [サブ手順参照 名前=consoleFailureTest.TearDown]
 TEST_F(consoleFailureTest, diag_log_path_uses_system_temp_and_default_unmodified)
 {
     // Arrange
@@ -722,10 +722,10 @@ TEST_F(consoleFailureTest, diag_log_path_uses_system_temp_and_default_unmodified
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 }
+// [サブ手順参照 名前=consoleFailureTest.TearDown]
 
 // 再接続試行時の FreeConsole の戻り値と直後の GetLastError、および再接続後の GetStdHandle 読み戻し一致が記録されることの確認
 // [サブ手順参照 名前=consoleFailureTest.SetUp]
-// [サブ手順参照 名前=consoleFailureTest.TearDown]
 TEST_F(consoleFailureTest, attach_parent_logs_free_console_result_and_std_handle_readback)
 {
     // Arrange
@@ -758,18 +758,25 @@ TEST_F(consoleFailureTest, attach_parent_logs_free_console_result_and_std_handle
                 ::SetLastError(ERROR_ACCESS_DENIED);
                 return FALSE;
             })
-        .WillOnce(Return(
-            TRUE)); // [Pre-Assert確認_異常系] - FreeConsole() が 2 回呼び出されること。(1 回目は ERROR_ACCESS_DENIED で FALSE、2 回目は TRUE を返すことの確認)
+        .WillOnce(Return(TRUE)); // [Pre-Assert確認_異常系] - FreeConsole() が 2 回呼び出されること。
+    // [Pre-Assert手順] - FreeConsole() から 1 回目は、LastError に ERROR_ACCESS_DENIED を設定して FALSE を返し、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
         .WillOnce(Return(FALSE))
         .WillOnce(
-            Return(TRUE)); // [Pre-Assert確認_異常系] - AttachConsole() が 1 回目失敗・2 回目成功で呼び出されること。
+            Return(TRUE)); // [Pre-Assert確認_異常系] - AttachConsole() が 4242UL を指定して 2 回呼び出されること。
+                           // [Pre-Assert手順] - AttachConsole() から 1 回目は FALSE、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
-        .WillOnce(Return(fake_console)); // [Pre-Assert確認_正常系] - stdout の読み戻しが fake_console と一致すること。
+        .WillOnce(Return(
+            fake_console)); // [Pre-Assert確認_正常系] - STD_OUTPUT_HANDLE を指定した GetStdHandle() が 1 回呼び出されること。
+                            // [Pre-Assert手順] - GetStdHandle() から fake_console を返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_ERROR_HANDLE))
-        .WillOnce(Return(fake_console)); // [Pre-Assert確認_正常系] - stderr の読み戻しが fake_console と一致すること。
+        .WillOnce(Return(
+            fake_console)); // [Pre-Assert確認_正常系] - STD_ERROR_HANDLE を指定した GetStdHandle() が 1 回呼び出されること。
+                            // [Pre-Assert手順] - GetStdHandle() から fake_console を返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE))
-        .WillOnce(Return(mismatched_handle)); // [Pre-Assert確認_異常系] - stdin の読み戻しが不一致となる値を返すこと。
+        .WillOnce(Return(
+            mismatched_handle)); // [Pre-Assert確認_異常系] - STD_INPUT_HANDLE を指定した GetStdHandle() が 1 回呼び出されること。
+                                 // [Pre-Assert手順] - GetStdHandle() から mismatched_handle を返す。
 
     // Act
     int result = cplat_console_attach_parent(
@@ -794,10 +801,10 @@ TEST_F(consoleFailureTest, attach_parent_logs_free_console_result_and_std_handle
     EXPECT_THAT(log, HasSubstr("match=1")); // [確認_正常系] - 一致した stdout / stderr の match=1 が記録されること。
     EXPECT_THAT(log, HasSubstr("match=0")); // [確認_異常系] - 不一致となった stdin の match=0 が記録されること。
 }
+// [サブ手順参照 名前=consoleFailureTest.TearDown]
 
 // 終了時のドレインで GetStdHandle の無効値と GetConsoleScreenBufferInfo の失敗が記録されることの確認
 // [サブ手順参照 名前=consoleFailureTest.SetUp]
-// [サブ手順参照 名前=consoleFailureTest.TearDown]
 TEST_F(consoleFailureTest, dispose_on_shutdown_logs_drain_handle_and_screen_buffer_info_result)
 {
     // Arrange
@@ -809,18 +816,25 @@ TEST_F(consoleFailureTest, dispose_on_shutdown_logs_drain_handle_and_screen_buff
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の GetLastError() を許容する。
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - GetLastError() が任意の回数呼び出されること。
     {
         InSequence seq;
         EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
-            .WillOnce(Return(INVALID_HANDLE_VALUE)); // [Pre-Assert確認_異常系] - 1 回目は無効ハンドルを返すこと。
+            .WillOnce(Return(
+                INVALID_HANDLE_VALUE)); // [Pre-Assert確認_異常系] - STD_OUTPUT_HANDLE を指定した GetStdHandle() が 1 回呼び出されること。
+                                        // [Pre-Assert手順] - GetStdHandle() から INVALID_HANDLE_VALUE を返す。
         EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
-            .WillOnce(Return(fake_out)); // [Pre-Assert確認_異常系] - 2 回目は有効ハンドルを返すこと。
+            .WillOnce(Return(
+                fake_out)); // [Pre-Assert確認_異常系] - STD_OUTPUT_HANDLE を指定した GetStdHandle() が続けて 1 回呼び出されること。
+                            // [Pre-Assert手順] - GetStdHandle() から fake_out を返す。
         EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, fake_out, _))
-            .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - GetConsoleScreenBufferInfo() が失敗を返すこと。
+            .WillOnce(Return(
+                FALSE)); // [Pre-Assert確認_異常系] - fake_out を指定した GetConsoleScreenBufferInfo() が 1 回呼び出されること。
+                         // [Pre-Assert手順] - GetConsoleScreenBufferInfo() から FALSE を返す。
         EXPECT_CALL(mock_windows, GetLastError(_, _, _))
             .WillOnce(Return(ERROR_INVALID_HANDLE))
-            .RetiresOnSaturation(); // [Pre-Assert確認_異常系] - GetConsoleScreenBufferInfo() 失敗直後に ERROR_INVALID_HANDLE (6) を取り込むこと。
+            .RetiresOnSaturation(); // [Pre-Assert確認_異常系] - GetLastError() が続けて 1 回呼び出されること。
+                                    // [Pre-Assert手順] - GetLastError() から ERROR_INVALID_HANDLE を返す。
     }
 
     // Act
@@ -841,5 +855,6 @@ TEST_F(consoleFailureTest, dispose_on_shutdown_logs_drain_handle_and_screen_buff
             "dispose_on_shutdown drain GetConsoleScreenBufferInfo handle=0x")); // [確認_異常系] - GetConsoleScreenBufferInfo() の行が記録されること。
     EXPECT_THAT(log, HasSubstr("result=0 error=6")); // [確認_異常系] - 失敗結果と error=6 が記録されること。
 }
+// [サブ手順参照 名前=consoleFailureTest.TearDown]
 
 #endif /* PLATFORM_WINDOWS */

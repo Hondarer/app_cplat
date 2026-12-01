@@ -533,7 +533,7 @@ TEST_F(trace_syslogTest, concurrent_rename_and_write_preserve_complete_identifie
 
     // Assert
     EXPECT_EQ(0, errors.load()); // [確認_正常系] - 並行操作に成功すること。
-    EXPECT_EQ(1000, lines);
+    EXPECT_EQ(1000, lines);      // [確認_正常系] - lines が 1000 であること。(全行を読み取ったことの確認)
     EXPECT_EQ(0, invalid_lines); // [確認_正常系] - 変更前または変更後の完全な識別子が出力されること。
 
     // Cleanup

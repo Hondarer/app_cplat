@@ -303,9 +303,12 @@ TEST_F(pathConcatTest, get_temp_dir_matches_direct_get_temp_pathw_on_windows)
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 
     DWORD wlen = GetTempPathW((DWORD)(sizeof(wdirect) / sizeof(wdirect[0])), wdirect);
-    ASSERT_GT(wlen, 0U);
-    ASSERT_LT(wlen, (DWORD)(sizeof(wdirect) / sizeof(wdirect[0])));
-    ASSERT_EQ(CPLAT_OK, cplat_wpath_to_utf8(expected, sizeof(expected), nullptr, wdirect));
+    ASSERT_GT(wlen, 0U); // [状態確認] - wlen が 0 より大きいこと。
+    ASSERT_LT(wlen,
+              (DWORD)(sizeof(wdirect) / sizeof(wdirect[0]))); // [状態確認] - wlen が wdirect の要素数より小さいこと。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_wpath_to_utf8(expected, sizeof(expected), nullptr,
+                                  wdirect)); // [状態確認] - cplat_wpath_to_utf8() の戻り値が CPLAT_OK であること。
     size_t expected_len = std::strlen(expected);
     while (expected_len > 1U && expected[expected_len - 1U] == PLATFORM_PATH_SEP_CHR)
     {

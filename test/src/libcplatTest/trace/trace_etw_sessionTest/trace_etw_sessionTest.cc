@@ -354,13 +354,15 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_before_join_when_control_tr
             {
                 *trace_id = 11U;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - StartTraceW() が呼ばれセッション ハンドルを返すこと。
+            }); // [Pre-Assert確認_正常系] - StartTraceW() が 1 回呼び出されること。
+                // [Pre-Assert手順] - StartTraceW() から、trace_id に 11U を設定して ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, EnableTraceEx2(_, _, _, 11U, _, _, _, _, _, _, _))
-        .WillOnce(
-            Return(static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - EnableTraceEx2() が成功すること。
+        .WillOnce(Return(static_cast<ULONG>(
+            ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - 11U を指定した EnableTraceEx2() が 1 回呼び出されること。
+                              // [Pre-Assert手順] - EnableTraceEx2() から ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, OpenTraceW(_, _, _, _))
-        .WillOnce(Return(
-            expected_trace_handle)); // [Pre-Assert確認_正常系] - OpenTraceW() が有効なトレース ハンドルを返すこと。
+        .WillOnce(Return(expected_trace_handle)); // [Pre-Assert確認_正常系] - OpenTraceW() が 1 回呼び出されること。
+                                                  // [Pre-Assert手順] - OpenTraceW() から expected_trace_handle を返す。
     EXPECT_CALL(mock_windows, ProcessTrace(_, _, _, _, 1UL, nullptr, nullptr))
         .WillOnce(
             [&sync](const char *, const int, const char *, PROCESSTRACE_HANDLE *, ULONG, LPFILETIME, LPFILETIME)
@@ -370,13 +372,15 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_before_join_when_control_tr
                     sync.cv.wait_for(lock, std::chrono::seconds(5), [&sync]() { return sync.close_called; });
                 sync.process_timed_out = !signaled;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - ProcessTrace() が CloseTrace() の呼び出しまで待機して終了すること。
+            }); // [Pre-Assert確認_正常系] - 1UL、nullptr、nullptr を指定した ProcessTrace() が 1 回呼び出されること。
+    // [Pre-Assert手順] - ProcessTrace() から、CloseTrace() が呼び出されるまで待機して ERROR_SUCCESS を返す。
 
     {
         InSequence seq;
         EXPECT_CALL(mock_windows, ControlTraceW(_, _, _, 11U, nullptr, _, EVENT_TRACE_CONTROL_STOP))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - ControlTraceW() が ERROR_ACCESS_DENIED を返すこと。
+                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - 11U、nullptr、EVENT_TRACE_CONTROL_STOP を指定した ControlTraceW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - ControlTraceW() から ERROR_ACCESS_DENIED を返す。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(
                 [&sync](const char *, const int, const char *, PROCESSTRACE_HANDLE)
@@ -385,12 +389,12 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_before_join_when_control_tr
                     sync.close_called = true;
                     sync.cv.notify_all();
                     return static_cast<ULONG>(ERROR_CTX_CLOSE_PENDING);
-                }); // [Pre-Assert確認_異常系] - join より前に CloseTrace() が 1 回だけ呼ばれ ERROR_CTX_CLOSE_PENDING を返すこと。
+                }); // [Pre-Assert確認_異常系] - expected_trace_handle を指定した CloseTrace() が 1 回呼び出されること。
+        // [Pre-Assert手順] - CloseTrace() から、sync.close_called を true にして通知し、ERROR_CTX_CLOSE_PENDING を返す。
         EXPECT_CALL(mock_cplat,
                     cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
                                                         { return cplat_test_timespan_is_infinity(timeout); })))
-            .WillOnce(
-                DoDefault()); // [Pre-Assert確認_正常系] - CloseTrace() の後に cplat_thread_join() が呼ばれること。
+            .Times(1); // [Pre-Assert確認_正常系] - CloseTrace() の後に cplat_thread_join() が呼ばれること。
     }
     EXPECT_CALL(mock_cplat, cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
                                                                 { return !cplat_test_timespan_is_infinity(timeout); })))
@@ -427,13 +431,15 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_after_join_when_control_tra
             {
                 *trace_id = 12U;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - StartTraceW() が呼ばれセッション ハンドルを返すこと。
+            }); // [Pre-Assert確認_正常系] - StartTraceW() が 1 回呼び出されること。
+                // [Pre-Assert手順] - StartTraceW() から、trace_id に 12U を設定して ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, EnableTraceEx2(_, _, _, 12U, _, _, _, _, _, _, _))
-        .WillOnce(
-            Return(static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - EnableTraceEx2() が成功すること。
+        .WillOnce(Return(static_cast<ULONG>(
+            ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - 12U を指定した EnableTraceEx2() が 1 回呼び出されること。
+                              // [Pre-Assert手順] - EnableTraceEx2() から ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, OpenTraceW(_, _, _, _))
-        .WillOnce(Return(
-            expected_trace_handle)); // [Pre-Assert確認_正常系] - OpenTraceW() が有効なトレース ハンドルを返すこと。
+        .WillOnce(Return(expected_trace_handle)); // [Pre-Assert確認_正常系] - OpenTraceW() が 1 回呼び出されること。
+                                                  // [Pre-Assert手順] - OpenTraceW() から expected_trace_handle を返す。
     EXPECT_CALL(mock_windows, ProcessTrace(_, _, _, _, 1UL, nullptr, nullptr))
         .WillOnce(
             [&sync](const char *, const int, const char *, PROCESSTRACE_HANDLE *, ULONG, LPFILETIME, LPFILETIME)
@@ -443,7 +449,8 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_after_join_when_control_tra
                     sync.cv.wait_for(lock, std::chrono::seconds(5), [&sync]() { return sync.stop_succeeded; });
                 sync.process_timed_out = !signaled;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - ProcessTrace() が ControlTraceW() の成功まで待機して終了すること。
+            }); // [Pre-Assert確認_正常系] - 1UL、nullptr、nullptr を指定した ProcessTrace() が 1 回呼び出されること。
+                // [Pre-Assert手順] - ProcessTrace() から、ControlTraceW() が成功するまで待機して ERROR_SUCCESS を返す。
 
     {
         InSequence seq;
@@ -455,15 +462,16 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_after_join_when_control_tra
                     sync.stop_succeeded = true;
                     sync.cv.notify_all();
                     return static_cast<ULONG>(ERROR_SUCCESS);
-                }); // [Pre-Assert確認_正常系] - ControlTraceW() が成功すること。
+                }); // [Pre-Assert確認_正常系] - 12U、nullptr、EVENT_TRACE_CONTROL_STOP を指定した ControlTraceW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - ControlTraceW() から、sync.stop_succeeded を true にして通知し、ERROR_SUCCESS を返す。
         EXPECT_CALL(mock_cplat,
                     cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
                                                         { return cplat_test_timespan_is_infinity(timeout); })))
-            .WillOnce(
-                DoDefault()); // [Pre-Assert確認_正常系] - ControlTraceW() の後に cplat_thread_join() が呼ばれること。
+            .Times(1); // [Pre-Assert確認_正常系] - ControlTraceW() の後に cplat_thread_join() が呼ばれること。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - join の後に CloseTrace() が 1 回だけ呼ばれること。
+                ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - expected_trace_handle を指定した CloseTrace() が 1 回呼び出されること。
+                                  // [Pre-Assert手順] - CloseTrace() から ERROR_SUCCESS を返す。
     }
     EXPECT_CALL(mock_cplat, cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
                                                                 { return !cplat_test_timespan_is_infinity(timeout); })))
@@ -509,14 +517,17 @@ TEST_F(trace_etw_sessionTest, stop_handles_close_trace_success_and_pending_equiv
             {
                 *trace_id = 14U;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - 2 回の StartTraceW() がそれぞれセッション ハンドルを返すこと。
+            }); // [Pre-Assert確認_正常系] - StartTraceW() が 2 回呼び出されること。
+    // [Pre-Assert手順] - StartTraceW() から 1 回目は trace_id に 13U を設定して ERROR_SUCCESS を返し、2 回目は trace_id に 14U を設定して ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, EnableTraceEx2(_, _, _, _, _, _, _, _, _, _, _))
         .Times(2)
         .WillRepeatedly(Return(
-            static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - EnableTraceEx2() が 2 回成功すること。
+            static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - EnableTraceEx2() が 2 回呼び出されること。
+                                                 // [Pre-Assert手順] - EnableTraceEx2() から ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, OpenTraceW(_, _, _, _))
         .WillOnce(Return(handle_one))
-        .WillOnce(Return(handle_two)); // [Pre-Assert確認_正常系] - 2 回の OpenTraceW() がそれぞれのハンドルを返すこと。
+        .WillOnce(Return(handle_two)); // [Pre-Assert確認_正常系] - OpenTraceW() が 2 回呼び出されること。
+    // [Pre-Assert手順] - OpenTraceW() から 1 回目は handle_one、2 回目は handle_two を返す。
     // 2 つのセッションの作業スレッドは並行して動き、ProcessTrace() を呼ぶ順序は決まらない。
     // 呼び出しの順序で動作を割り当てると、1 つ目のセッションの停止条件を 2 つ目のスレッドが待ち、
     // 1 つ目の join が待ち続けることがあるため、渡されたハンドルで、どちらのセッションかを判定する。
@@ -534,12 +545,14 @@ TEST_F(trace_etw_sessionTest, stop_handles_close_trace_success_and_pending_equiv
                                      { return is_fail_path ? sync.close_called : sync.stop_succeeded; });
                 sync.process_timed_out = !signaled;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - 2 つの ProcessTrace() が、渡されたハンドルのセッションの停止条件まで待機して終了すること。
+            }); // [Pre-Assert確認_正常系] - 1UL、nullptr、nullptr を指定した ProcessTrace() が 2 回呼び出されること。
+    // [Pre-Assert手順] - ProcessTrace() から、渡されたハンドルのセッションの停止条件が満たされるまで待機して ERROR_SUCCESS を返す。
     {
         InSequence seq_fail;
         EXPECT_CALL(mock_windows, ControlTraceW(_, _, _, 13U, nullptr, _, EVENT_TRACE_CONTROL_STOP))
-            .WillOnce(Return(
-                static_cast<ULONG>(ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - 1 つ目の停止要求が失敗すること。
+            .WillOnce(Return(static_cast<ULONG>(
+                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - 13U、nullptr、EVENT_TRACE_CONTROL_STOP を指定した ControlTraceW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - ControlTraceW() から ERROR_ACCESS_DENIED を返す。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, handle_one))
             .WillOnce(
                 [&sync_fail_path](const char *, const int, const char *, PROCESSTRACE_HANDLE)
@@ -548,9 +561,10 @@ TEST_F(trace_etw_sessionTest, stop_handles_close_trace_success_and_pending_equiv
                     sync_fail_path.close_called = true;
                     sync_fail_path.cv.notify_all();
                     return static_cast<ULONG>(ERROR_SUCCESS);
-                }); // [Pre-Assert確認_正常系] - 1 つ目の CloseTrace() が join より前に ERROR_SUCCESS を返すこと。
+                }); // [Pre-Assert確認_正常系] - handle_one を指定した CloseTrace() が 1 回呼び出されること。
+        // [Pre-Assert手順] - CloseTrace() から、sync_fail_path.close_called を true にして通知し、ERROR_SUCCESS を返す。
         EXPECT_CALL(mock_cplat, cplat_thread_join(_, _))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - 1 つ目の join が実行されること。
+            .Times(1); // [Pre-Assert確認_正常系] - 1 つ目の join が実行されること。
         EXPECT_CALL(mock_windows, ControlTraceW(_, _, _, 14U, nullptr, _, EVENT_TRACE_CONTROL_STOP))
             .WillOnce(
                 [&sync_ok_path](const char *, const int, const char *, CONTROLTRACE_ID, LPCWSTR,
@@ -560,21 +574,31 @@ TEST_F(trace_etw_sessionTest, stop_handles_close_trace_success_and_pending_equiv
                     sync_ok_path.stop_succeeded = true;
                     sync_ok_path.cv.notify_all();
                     return static_cast<ULONG>(ERROR_SUCCESS);
-                }); // [Pre-Assert確認_正常系] - 2 つ目の停止要求が成功すること。
+                }); // [Pre-Assert確認_正常系] - 14U、nullptr、EVENT_TRACE_CONTROL_STOP を指定した ControlTraceW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - ControlTraceW() から、sync_ok_path.stop_succeeded を true にして通知し、ERROR_SUCCESS を返す。
         EXPECT_CALL(mock_cplat, cplat_thread_join(_, _))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - 2 つ目の join が実行されること。
+            .Times(1); // [Pre-Assert確認_正常系] - 2 つ目の join が実行されること。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, handle_two))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_CTX_CLOSE_PENDING))); // [Pre-Assert確認_正常系] - 2 つ目の CloseTrace() が join 後に ERROR_CTX_CLOSE_PENDING を返すこと。
+                ERROR_CTX_CLOSE_PENDING))); // [Pre-Assert確認_正常系] - handle_two を指定した CloseTrace() が 1 回呼び出されること。
+                                            // [Pre-Assert手順] - CloseTrace() から ERROR_CTX_CLOSE_PENDING を返す。
     }
 
     // Act
-    ASSERT_EQ(CPLAT_OK, cplat_etw_session_start(
-                            "UnitTestEtwCloseSuccess", "0dfe6031-5678-4688-aee8-611340997caa",
-                            [](const cplat_etw_event *, void *) {}, nullptr, &session_fail_path));
-    ASSERT_EQ(CPLAT_OK, cplat_etw_session_start(
-                            "UnitTestEtwClosePending", "0dfe6031-5678-4688-aee8-611340997caa",
-                            [](const cplat_etw_event *, void *) {}, nullptr, &session_ok_path));
+    ASSERT_EQ(
+        CPLAT_OK,
+        cplat_etw_session_start(
+            "UnitTestEtwCloseSuccess", "0dfe6031-5678-4688-aee8-611340997caa", [](const cplat_etw_event *, void *) {},
+            nullptr,
+            &session_fail_path)); // [手順] - "UnitTestEtwCloseSuccess" を指定して cplat_etw_session_start() を呼び出す。
+                                  // [状態確認] - cplat_etw_session_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(
+        CPLAT_OK,
+        cplat_etw_session_start(
+            "UnitTestEtwClosePending", "0dfe6031-5678-4688-aee8-611340997caa", [](const cplat_etw_event *, void *) {},
+            nullptr,
+            &session_ok_path)); // [手順] - "UnitTestEtwClosePending" を指定して cplat_etw_session_start() を呼び出す。
+                                // [状態確認] - cplat_etw_session_start() の戻り値が CPLAT_OK であること。
 
     cplat_etw_session_stop(
         session_fail_path); // [手順] - 停止失敗かつ CloseTrace() が ERROR_SUCCESS を返す経路を実行する。
@@ -680,13 +704,15 @@ TEST_F(trace_etw_sessionTest, stop_abandons_worker_after_timeout_when_control_an
             {
                 *trace_id = 15U;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - StartTraceW() が呼ばれセッション ハンドルを返すこと。
+            }); // [Pre-Assert確認_正常系] - StartTraceW() が 1 回呼び出されること。
+                // [Pre-Assert手順] - StartTraceW() から、trace_id に 15U を設定して ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, EnableTraceEx2(_, _, _, 15U, _, _, _, _, _, _, _))
-        .WillOnce(
-            Return(static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - EnableTraceEx2() が成功すること。
+        .WillOnce(Return(static_cast<ULONG>(
+            ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - 15U を指定した EnableTraceEx2() が 1 回呼び出されること。
+                              // [Pre-Assert手順] - EnableTraceEx2() から ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, OpenTraceW(_, _, _, _))
-        .WillOnce(Return(
-            expected_trace_handle)); // [Pre-Assert確認_正常系] - OpenTraceW() が有効なトレース ハンドルを返すこと。
+        .WillOnce(Return(expected_trace_handle)); // [Pre-Assert確認_正常系] - OpenTraceW() が 1 回呼び出されること。
+                                                  // [Pre-Assert手順] - OpenTraceW() から expected_trace_handle を返す。
     EXPECT_CALL(mock_windows, ProcessTrace(_, _, _, _, 1UL, nullptr, nullptr))
         .WillOnce(
             [&sync](const char *, const int, const char *, PROCESSTRACE_HANDLE *, ULONG, LPFILETIME, LPFILETIME)
@@ -695,16 +721,19 @@ TEST_F(trace_etw_sessionTest, stop_abandons_worker_after_timeout_when_control_an
                 std::lock_guard<std::mutex> lock(sync.mtx);
                 sync.process_returned = true;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - ProcessTrace() がテストの解放まで戻らないこと。
+            }); // [Pre-Assert確認_正常系] - 1UL、nullptr、nullptr を指定した ProcessTrace() が 1 回呼び出されること。
+                // [Pre-Assert手順] - ProcessTrace() から、テストが解放するまで待機して ERROR_SUCCESS を返す。
 
     {
         InSequence seq;
         EXPECT_CALL(mock_windows, ControlTraceW(_, _, _, 15U, nullptr, _, EVENT_TRACE_CONTROL_STOP))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - ControlTraceW() が ERROR_ACCESS_DENIED を返すこと。
+                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - 15U、nullptr、EVENT_TRACE_CONTROL_STOP を指定した ControlTraceW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - ControlTraceW() から ERROR_ACCESS_DENIED を返す。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - CloseTrace() が 1 回だけ呼ばれ ERROR_INVALID_HANDLE を返すこと。
+                ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - expected_trace_handle を指定した CloseTrace() が 1 回呼び出されること。
+                                         // [Pre-Assert手順] - CloseTrace() から ERROR_INVALID_HANDLE を返す。
         EXPECT_CALL(
             mock_cplat,
             cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
@@ -714,10 +743,12 @@ TEST_F(trace_etw_sessionTest, stop_abandons_worker_after_timeout_when_control_an
                 {
                     timed_join_result = delegate_real_cplat_thread_join(thread, timeout);
                     return timed_join_result;
-                }); // [Pre-Assert確認_異常系] - CloseTrace() の後に、上限の 100 [ms] で cplat_thread_join() が呼ばれること。
+                }); // [Pre-Assert確認_異常系] - 100 [ms] を指定した cplat_thread_join() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_thread_join() から、製品 (prod) の処理へ委譲した結果を timed_join_result に記録して返す。
         EXPECT_CALL(mock_cplat, cplat_thread_detach(_))
             .WillOnce(SaveArg<0>(
-                &detached_thread)); // [Pre-Assert確認_異常系] - 期限の後に cplat_thread_detach() で処理スレッドを切り離すこと。
+                &detached_thread)); // [Pre-Assert確認_異常系] - cplat_thread_detach() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_thread_detach() から、渡されたスレッドを detached_thread に保存して戻る。
     }
     EXPECT_CALL(mock_cplat, cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
                                                                 { return cplat_test_timespan_is_infinity(timeout); })))
@@ -776,17 +807,20 @@ TEST_F(trace_etw_sessionTest, stop_suppresses_callback_after_abandoning_worker)
             {
                 *trace_id = 16U;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - StartTraceW() が呼ばれセッション ハンドルを返すこと。
+            }); // [Pre-Assert確認_正常系] - StartTraceW() が 1 回呼び出されること。
+                // [Pre-Assert手順] - StartTraceW() から、trace_id に 16U を設定して ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, EnableTraceEx2(_, _, _, 16U, _, _, _, _, _, _, _))
-        .WillOnce(
-            Return(static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - EnableTraceEx2() が成功すること。
+        .WillOnce(Return(static_cast<ULONG>(
+            ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - 16U を指定した EnableTraceEx2() が 1 回呼び出されること。
+                              // [Pre-Assert手順] - EnableTraceEx2() から ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, OpenTraceW(_, _, _, _))
         .WillOnce(
             [&sync, expected_trace_handle](const char *, const int, const char *, PEVENT_TRACE_LOGFILEW logfile)
             {
                 sync.captured_session = static_cast<cplat_etw_session *>(logfile->Context);
                 return expected_trace_handle;
-            }); // [Pre-Assert確認_正常系] - OpenTraceW() がセッションを Context に受け取り、有効なトレース ハンドルを返すこと。
+            }); // [Pre-Assert確認_正常系] - OpenTraceW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - OpenTraceW() から、logfile->Context のセッションを sync.captured_session に記録して expected_trace_handle を返す。
     EXPECT_CALL(mock_windows, ProcessTrace(_, _, _, _, 1UL, nullptr, nullptr))
         .WillOnce(
             [&sync](const char *, const int, const char *, PROCESSTRACE_HANDLE *, ULONG, LPFILETIME, LPFILETIME)
@@ -809,24 +843,28 @@ TEST_F(trace_etw_sessionTest, stop_suppresses_callback_after_abandoning_worker)
                 sync.process_returned = true;
                 sync.cv.notify_all();
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - ProcessTrace() が停止の前と、停止が戻った後に 1 件ずつイベントを渡すこと。
+            }); // [Pre-Assert確認_正常系] - 1UL、nullptr、nullptr を指定した ProcessTrace() が 1 回呼び出されること。
+    // [Pre-Assert手順] - ProcessTrace() から、停止の前と停止が戻った後に 1 件ずつイベントを渡して ERROR_SUCCESS を返す。
 
     {
         InSequence seq;
         EXPECT_CALL(mock_windows, ControlTraceW(_, _, _, 16U, nullptr, _, EVENT_TRACE_CONTROL_STOP))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - ControlTraceW() が ERROR_ACCESS_DENIED を返すこと。
+                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - 16U、nullptr、EVENT_TRACE_CONTROL_STOP を指定した ControlTraceW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - ControlTraceW() から ERROR_ACCESS_DENIED を返す。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - CloseTrace() が ERROR_INVALID_HANDLE を返すこと。
+                ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - expected_trace_handle を指定した CloseTrace() が 1 回呼び出されること。
+                                         // [Pre-Assert手順] - CloseTrace() から ERROR_INVALID_HANDLE を返す。
         EXPECT_CALL(
             mock_cplat,
             cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
                                                 { return cplat_test_timespan_equals_milliseconds(timeout, 100); })))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 上限の 100 [ms] で cplat_thread_join() が呼ばれること。
+            .Times(1); // [Pre-Assert確認_異常系] - 上限の 100 [ms] で cplat_thread_join() が呼ばれること。
         EXPECT_CALL(mock_cplat, cplat_thread_detach(_))
             .WillOnce(SaveArg<0>(
-                &detached_thread)); // [Pre-Assert確認_異常系] - 期限の後に cplat_thread_detach() で処理スレッドを切り離すこと。
+                &detached_thread)); // [Pre-Assert確認_異常系] - cplat_thread_detach() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_thread_detach() から、渡されたスレッドを detached_thread に保存して戻る。
     }
 
     // Act
@@ -891,17 +929,20 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
             {
                 *trace_id = 17U;
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - StartTraceW() が呼ばれセッション ハンドルを返すこと。
+            }); // [Pre-Assert確認_正常系] - StartTraceW() が 1 回呼び出されること。
+                // [Pre-Assert手順] - StartTraceW() から、trace_id に 17U を設定して ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, EnableTraceEx2(_, _, _, 17U, _, _, _, _, _, _, _))
-        .WillOnce(
-            Return(static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - EnableTraceEx2() が成功すること。
+        .WillOnce(Return(static_cast<ULONG>(
+            ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - 17U を指定した EnableTraceEx2() が 1 回呼び出されること。
+                              // [Pre-Assert手順] - EnableTraceEx2() から ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_windows, OpenTraceW(_, _, _, _))
         .WillOnce(
             [&sync, expected_trace_handle](const char *, const int, const char *, PEVENT_TRACE_LOGFILEW logfile)
             {
                 sync.captured_session = static_cast<cplat_etw_session *>(logfile->Context);
                 return expected_trace_handle;
-            }); // [Pre-Assert確認_正常系] - OpenTraceW() がセッションを Context に受け取り、有効なトレース ハンドルを返すこと。
+            }); // [Pre-Assert確認_正常系] - OpenTraceW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - OpenTraceW() から、logfile->Context のセッションを sync.captured_session に記録して expected_trace_handle を返す。
     EXPECT_CALL(mock_windows, ProcessTrace(_, _, _, _, 1UL, nullptr, nullptr))
         .WillOnce(
             [&sync](const char *, const int, const char *, PROCESSTRACE_HANDLE *, ULONG, LPFILETIME, LPFILETIME)
@@ -912,7 +953,8 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
                 test_trace_etw_session_deliver_event(sync.captured_session, &event);
                 wait_release_and_return(sync);
                 return static_cast<ULONG>(ERROR_SUCCESS);
-            }); // [Pre-Assert確認_正常系] - ProcessTrace() がイベントを 1 件渡し、テストの解放まで戻らないこと。
+            }); // [Pre-Assert確認_正常系] - 1UL、nullptr、nullptr を指定した ProcessTrace() が 1 回呼び出されること。
+    // [Pre-Assert手順] - ProcessTrace() から、イベントを 1 件渡し、テストが解放するまで待機して ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_sleep(testing::Truly([](const cplat_timespan timeout)
                                            { return cplat_test_timespan_equals_milliseconds(timeout, 1); })))
@@ -926,24 +968,28 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
                     sync.cv.notify_all();
                 }
                 return delegate_real_cplat_sleep(duration);
-            }); // [Pre-Assert確認_異常系] - 期限の後に、実行中のコールバックの終了を cplat_sleep(1) の繰り返しで待つこと。
+            }); // [Pre-Assert確認_異常系] - 1 [ms] を指定した cplat_sleep() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - cplat_sleep() から、sync.sleep_called を true にして通知し、製品 (prod) の処理へ委譲する。
 
     {
         InSequence seq;
         EXPECT_CALL(mock_windows, ControlTraceW(_, _, _, 17U, nullptr, _, EVENT_TRACE_CONTROL_STOP))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - ControlTraceW() が ERROR_ACCESS_DENIED を返すこと。
+                ERROR_ACCESS_DENIED))); // [Pre-Assert確認_異常系] - 17U、nullptr、EVENT_TRACE_CONTROL_STOP を指定した ControlTraceW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - ControlTraceW() から ERROR_ACCESS_DENIED を返す。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(
-                ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - CloseTrace() が ERROR_INVALID_HANDLE を返すこと。
+                ERROR_INVALID_HANDLE))); // [Pre-Assert確認_異常系] - expected_trace_handle を指定した CloseTrace() が 1 回呼び出されること。
+                                         // [Pre-Assert手順] - CloseTrace() から ERROR_INVALID_HANDLE を返す。
         EXPECT_CALL(
             mock_cplat,
             cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
                                                 { return cplat_test_timespan_equals_milliseconds(timeout, 100); })))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 上限の 100 [ms] で cplat_thread_join() が呼ばれること。
+            .Times(1); // [Pre-Assert確認_異常系] - 上限の 100 [ms] で cplat_thread_join() が呼ばれること。
         EXPECT_CALL(mock_cplat, cplat_thread_detach(_))
             .WillOnce(SaveArg<0>(
-                &detached_thread)); // [Pre-Assert確認_異常系] - コールバックの終了の後に cplat_thread_detach() で処理スレッドを切り離すこと。
+                &detached_thread)); // [Pre-Assert確認_異常系] - cplat_thread_detach() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_thread_detach() から、渡されたスレッドを detached_thread に保存して戻る。
     }
 
     // Act

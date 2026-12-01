@@ -50,8 +50,7 @@ TEST(traceCommonTest, resolves_current_time_for_null_timestamp)
                 timestamp->tv_nsec = 123;
                 return CPLAT_OK;
             }); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が &resolved を指定して 1 回呼び出されること。
-
-    // [Pre-Assert手順] - cplat_utc_time_now() から、現在時刻として 789 秒 123 ナノ秒を設定して戻る。
+                // [Pre-Assert手順] - cplat_utc_time_now() から、現在時刻として 789 秒 123 ナノ秒を設定して戻る。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -86,8 +85,7 @@ TEST(traceCommonTest, falls_back_from_invalid_explicit_timestamp)
                 current->tv_nsec = 789;
                 return CPLAT_OK;
             }); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が &resolved を指定して 1 回呼び出されること。
-
-    // [Pre-Assert手順] - cplat_utc_time_now() から、現在時刻として 456 秒 789 ナノ秒を設定して戻る。
+                // [Pre-Assert手順] - cplat_utc_time_now() から、現在時刻として 456 秒 789 ナノ秒を設定して戻る。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -119,8 +117,7 @@ TEST(traceCommonTest, rejects_invalid_current_time)
                 timestamp->tv_nsec = -1;
                 return CPLAT_OK;
             }); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が &resolved を指定して 1 回呼び出されること。
-
-    // [Pre-Assert手順] - cplat_utc_time_now() から、無効なナノ秒値 -1 を設定して戻る。
+                // [Pre-Assert手順] - cplat_utc_time_now() から、無効なナノ秒値 -1 を設定して戻る。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -178,8 +175,7 @@ TEST(traceCommonTest, allows_null_fallback_used)
                 current->tv_nsec = 789;
                 return CPLAT_OK;
             }); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が &resolved を指定して 1 回呼び出されること。
-
-    // [Pre-Assert手順] - cplat_utc_time_now() から、有効な現在時刻を設定して戻る。
+                // [Pre-Assert手順] - cplat_utc_time_now() から、有効な現在時刻を設定して戻る。
 
     // Act
     int actual_ret = cplat_internal_trace_resolve_timestamp(
@@ -203,7 +199,11 @@ TEST(traceCommonTest, formats_valid_timestamp)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_time_from_utc(&timestamp, _))
-        .WillOnce(DoAll(SetArgPointee<1>(cplat_local_time{}), Return(CPLAT_OK)));
+        .WillOnce(DoAll(
+            SetArgPointee<1>(cplat_local_time{}),
+            Return(
+                CPLAT_OK))); // [Pre-Assert確認_正常系] - &timestamp を指定した cplat_local_time_from_utc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_local_time_from_utc() から、出力引数にローカル時刻を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, 3, buf, sizeof(buf)))
         .WillOnce(
             [](cplat_local_time *, int, char *output, size_t output_size)
@@ -363,15 +363,14 @@ TEST(traceCommonTest, clock_failure_preserves_timestamp)
     cplat_utc_time resolved = {123, 456};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_utc_time_now(&resolved)).WillOnce(Return(CPLAT_ERR_UNSUPPORTED));
-
-    // [Pre-Assert確認_異常系] - 現在時刻を 1 回取得すること。
-    // [Pre-Assert手順] - 時計取得失敗を返す。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(&resolved))
+        .WillOnce(Return(
+            CPLAT_ERR_UNSUPPORTED)); // [Pre-Assert確認_異常系] - &resolved を指定した cplat_utc_time_now() が 1 回呼び出されること。
+                                     // [Pre-Assert手順] - cplat_utc_time_now() から CPLAT_ERR_UNSUPPORTED を返す。
 
     // Act
-    int result = cplat_internal_trace_resolve_timestamp(nullptr, &resolved, nullptr);
-
-    // [手順] - 明示時刻を省略し時計取得を失敗させる。
+    int result = cplat_internal_trace_resolve_timestamp(nullptr, &resolved,
+                                                        nullptr); // [手順] - 明示時刻を省略し時計取得を失敗させる。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, result); // [確認_異常系] - 時刻解決失敗を返すこと。
