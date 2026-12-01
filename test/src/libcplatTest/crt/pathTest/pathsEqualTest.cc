@@ -323,8 +323,8 @@ TEST_F(pathsEqualTest, resolves_symlinks_but_not_hard_links_on_linux)
     int hard_rc = cplat_path_equal(target.c_str(), hard.c_str(), &hard_equal, &err);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, sym_rc); // [確認_正常系] - シンボリック リンクの比較が成功すること。
-    EXPECT_EQ(1, sym_equal);     // [確認_正常系] - リンク先と一致と判定されること。
+    EXPECT_EQ(CPLAT_OK, sym_rc);  // [確認_正常系] - シンボリック リンクの比較が成功すること。
+    EXPECT_EQ(1, sym_equal);      // [確認_正常系] - リンク先と一致と判定されること。
     EXPECT_EQ(CPLAT_OK, hard_rc); // [確認_正常系] - ハード リンクの比較が成功すること。
     EXPECT_EQ(0, hard_equal);     // [確認_正常系] - 別名のハード リンクは不一致と判定されること。
 
@@ -357,12 +357,12 @@ TEST_F(pathsEqualTest, compares_nonexistent_and_realpath_failing_paths_on_linux)
     int rc_fb = cplat_path_equal("/tmp/sub/../x.txt", "/tmp/x.txt", &fallback_equal, &err);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, rc_eq);        // [確認_正常系] - 存在しない同一正規化パスの比較が成功すること。
-    EXPECT_EQ(1, nonexist_equal);      // [確認_正常系] - 一致と判定されること。
-    EXPECT_EQ(CPLAT_OK, rc_ne);        // [確認_正常系] - 存在しない異なるパスの比較が成功すること。
-    EXPECT_EQ(0, nonexist_diff);       // [確認_正常系] - 不一致と判定されること。
-    EXPECT_EQ(CPLAT_OK, rc_fb);        // [確認_正常系] - realpath() 失敗時の比較が成功すること。
-    EXPECT_EQ(1, fallback_equal);      // [確認_正常系] - 正規化済み候補で一致すること。
+    EXPECT_EQ(CPLAT_OK, rc_eq);   // [確認_正常系] - 存在しない同一正規化パスの比較が成功すること。
+    EXPECT_EQ(1, nonexist_equal); // [確認_正常系] - 一致と判定されること。
+    EXPECT_EQ(CPLAT_OK, rc_ne);   // [確認_正常系] - 存在しない異なるパスの比較が成功すること。
+    EXPECT_EQ(0, nonexist_diff);  // [確認_正常系] - 不一致と判定されること。
+    EXPECT_EQ(CPLAT_OK, rc_fb);   // [確認_正常系] - realpath() 失敗時の比較が成功すること。
+    EXPECT_EQ(1, fallback_equal); // [確認_正常系] - 正規化済み候補で一致すること。
 }
 #elif defined(PLATFORM_WINDOWS)
 // Windows では大小文字差を無視して比較されることの確認
@@ -449,16 +449,16 @@ TEST_F(pathsEqualTest, compares_unicode_case_equivalences_and_differences_on_win
     int rc_long = cplat_path_equal(long_upper.c_str(), long_lower.c_str(), &long_unicode_equal, &err);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, rc_umlaut);      // [確認_正常系] - Ä と ä の比較が成功すること。
-    EXPECT_EQ(1, umlaut_equal);          // [確認_正常系] - Ä と ä が一致と判定されること。
-    EXPECT_EQ(CPLAT_OK, rc_greek);       // [確認_正常系] - Ω と ω の比較が成功すること。
-    EXPECT_EQ(1, greek_equal);           // [確認_正常系] - Ω と ω が一致と判定されること。
-    EXPECT_EQ(CPLAT_OK, rc_diff);        // [確認_正常系] - a.txt と b.txt の比較が成功すること。
-    EXPECT_EQ(0, diff_equal);            // [確認_正常系] - a.txt と b.txt が不一致であること。
-    EXPECT_EQ(CPLAT_OK, rc_len);         // [確認_正常系] - 長さ違いの比較が成功すること。
-    EXPECT_EQ(0, length_equal);          // [確認_正常系] - 長さ違いが不一致であること。
-    EXPECT_EQ(CPLAT_OK, rc_long);        // [確認_正常系] - PLATFORM_PATH_MAX 付近の非 ASCII 比較が成功すること。
-    EXPECT_EQ(1, long_unicode_equal);    // [確認_正常系] - 長い非 ASCII パスも大小文字同一視で一致すること。
+    EXPECT_EQ(CPLAT_OK, rc_umlaut);   // [確認_正常系] - Ä と ä の比較が成功すること。
+    EXPECT_EQ(1, umlaut_equal);       // [確認_正常系] - Ä と ä が一致と判定されること。
+    EXPECT_EQ(CPLAT_OK, rc_greek);    // [確認_正常系] - Ω と ω の比較が成功すること。
+    EXPECT_EQ(1, greek_equal);        // [確認_正常系] - Ω と ω が一致と判定されること。
+    EXPECT_EQ(CPLAT_OK, rc_diff);     // [確認_正常系] - a.txt と b.txt の比較が成功すること。
+    EXPECT_EQ(0, diff_equal);         // [確認_正常系] - a.txt と b.txt が不一致であること。
+    EXPECT_EQ(CPLAT_OK, rc_len);      // [確認_正常系] - 長さ違いの比較が成功すること。
+    EXPECT_EQ(0, length_equal);       // [確認_正常系] - 長さ違いが不一致であること。
+    EXPECT_EQ(CPLAT_OK, rc_long);     // [確認_正常系] - PLATFORM_PATH_MAX 付近の非 ASCII 比較が成功すること。
+    EXPECT_EQ(1, long_unicode_equal); // [確認_正常系] - 長い非 ASCII パスも大小文字同一視で一致すること。
 }
 
 // Windows で UTF-8 変換失敗および CompareStringOrdinal 失敗時に equal_out を変更しないことの確認
@@ -482,10 +482,12 @@ TEST_F(pathsEqualTest, preserves_equal_out_when_conversion_or_compare_fails_on_w
     int rc_cmp = cplat_path_equal("C:/tmp/a.txt", "C:/tmp/a.txt", &equal_cmp, &err_cmp);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, rc_conv); // [確認_異常系] - 不正な UTF-8 は CPLAT_ERR_INVALID_ENCODING を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING,
+              rc_conv);        // [確認_異常系] - 不正な UTF-8 は CPLAT_ERR_INVALID_ENCODING を返すこと。
     EXPECT_EQ(77, equal_conv); // [確認_異常系] - equal_conv が変更されないこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc_cmp); // [確認_異常系] - CompareStringOrdinal 失敗が変換されること。
-    EXPECT_EQ(88, equal_cmp); // [確認_異常系] - equal_cmp が変更されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&err_cmp)); // [確認_異常系] - Win32 詳細エラーが記録されること。
+    EXPECT_EQ(88, equal_cmp);                      // [確認_異常系] - equal_cmp が変更されないこと。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
+              cplat_error_get_domain(&err_cmp)); // [確認_異常系] - Win32 詳細エラーが記録されること。
 }
 #endif

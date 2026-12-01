@@ -107,7 +107,8 @@ TEST_F(consoleWriteDiagTest, logs_invalid_std_handle_and_returns_unknown)
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
-        .WillOnce(Return(INVALID_HANDLE_VALUE)); // [Pre-Assert確認_異常系] - GetStdHandle() が 1 回呼び出され INVALID_HANDLE_VALUE を返すこと。
+        .WillOnce(Return(
+            INVALID_HANDLE_VALUE)); // [Pre-Assert確認_異常系] - GetStdHandle() が 1 回呼び出され INVALID_HANDLE_VALUE を返すこと。
 
     // Act
     int actual_ret = cplat_console_write(
@@ -116,7 +117,7 @@ TEST_F(consoleWriteDiagTest, logs_invalid_std_handle_and_returns_unknown)
 
     // Assert
     std::string log = diag_log_since(log_offset);
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);     // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_THAT(log, HasSubstr("GetStdHandle=")); // [確認_異常系] - 診断ログに GetStdHandle= の行が含まれること。
 }
 
@@ -146,7 +147,8 @@ TEST_F(consoleWriteDiagTest, logs_write_console_failure_and_write_file_success)
     // Assert
     std::string log = diag_log_since(log_offset);
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - フォールバック成功で CPLAT_OK を返すこと。
-    EXPECT_THAT(log, HasSubstr("WriteConsoleU result=0")); // [確認_異常系] - ログに WriteConsoleU result=0 が含まれること。
+    EXPECT_THAT(log,
+                HasSubstr("WriteConsoleU result=0"));  // [確認_異常系] - ログに WriteConsoleU result=0 が含まれること。
     EXPECT_THAT(log, HasSubstr("WriteFile result=1")); // [確認_正常系] - ログに WriteFile result=1 が含まれること。
 
     // Cleanup
@@ -174,7 +176,8 @@ TEST_F(consoleWriteDiagTest, logs_both_failures_and_captures_last_error_immediat
     // Pre-Assert
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, Ne(readonly_handle), _, _, _, _))
         .Times(AnyNumber())
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_正常系] - 診断ログ ファイル自身の WriteFile() 呼び出しは実ファイルへ通すこと。
+        .WillRepeatedly(
+            DoDefault()); // [Pre-Assert確認_正常系] - 診断ログ ファイル自身の WriteFile() 呼び出しは実ファイルへ通すこと。
     {
         InSequence seq;
         EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
@@ -187,21 +190,25 @@ TEST_F(consoleWriteDiagTest, logs_both_failures_and_captures_last_error_immediat
                     return FALSE;
                 }); // [Pre-Assert確認_異常系] - WriteConsoleU() が ERROR_INVALID_FUNCTION (1) で FALSE を返すこと。
         EXPECT_CALL(mock_windows, WriteFile(_, _, _, readonly_handle, _, _, _, _))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_異常系] - 実 WriteFile() が読み取り専用ハンドルで ERROR_ACCESS_DENIED (5) により失敗すること。
+            .WillOnce(
+                DoDefault()); // [Pre-Assert確認_異常系] - 実 WriteFile() が読み取り専用ハンドルで ERROR_ACCESS_DENIED (5) により失敗すること。
     }
 
     // Act
-    int actual_ret = cplat_console_write(
-        CPLAT_STREAM_STDOUT,
-        "both fail\n"); // [手順] - WriteConsoleU() と WriteFile() が両方失敗する状態で書き込む。
+    int actual_ret =
+        cplat_console_write(CPLAT_STREAM_STDOUT,
+                            "both fail\n"); // [手順] - WriteConsoleU() と WriteFile() が両方失敗する状態で書き込む。
 
     // Assert
     std::string log = diag_log_since(log_offset);
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);              // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_THAT(log, HasSubstr("WriteConsoleU result=0")); // [確認_異常系] - WriteConsoleU の失敗行が記録されること。
-    EXPECT_THAT(log, HasSubstr("error=1")); // [確認_異常系] - WriteConsoleU 失敗直後の ERROR_INVALID_FUNCTION (1) が記録されること。
+    EXPECT_THAT(
+        log,
+        HasSubstr("error=1")); // [確認_異常系] - WriteConsoleU 失敗直後の ERROR_INVALID_FUNCTION (1) が記録されること。
     EXPECT_THAT(log, HasSubstr("WriteFile result=0")); // [確認_異常系] - WriteFile の失敗行が記録されること。
-    EXPECT_THAT(log, HasSubstr("error=5")); // [確認_異常系] - WriteFile 失敗直後の ERROR_ACCESS_DENIED (5) が記録されること。
+    EXPECT_THAT(
+        log, HasSubstr("error=5")); // [確認_異常系] - WriteFile 失敗直後の ERROR_ACCESS_DENIED (5) が記録されること。
     EXPECT_THAT(log, HasSubstr("console_write failed")); // [確認_異常系] - 最終失敗の行が記録されること。
 
     // Cleanup
@@ -223,13 +230,13 @@ TEST_F(consoleWriteDiagTest, does_not_write_log_when_diag_is_disabled)
         .WillOnce(Return(INVALID_HANDLE_VALUE)); // [Pre-Assert確認_異常系] - 無効ハンドルを 1 回返すこと。
 
     // Act
-    int actual_ret = cplat_console_write(
-        CPLAT_STREAM_STDOUT,
-        "diag disabled"); // [手順] - 診断無効の状態で失敗する cplat_console_write() を呼ぶ。
+    int actual_ret =
+        cplat_console_write(CPLAT_STREAM_STDOUT,
+                            "diag disabled"); // [手順] - 診断無効の状態で失敗する cplat_console_write() を呼ぶ。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(size_before, diag_log_size()); // [確認_正常系] - ログ ファイルの大きさが増えないこと。
+    EXPECT_EQ(size_before, diag_log_size());  // [確認_正常系] - ログ ファイルの大きさが増えないこと。
 }
 
 // 1 回の書き込みで複数行を記録する経路でも先頭の判定結果だけを使い環境変数を再照会しないことの確認
@@ -252,7 +259,8 @@ TEST_F(consoleWriteDiagTest, queries_diag_env_once_per_write_for_both_enabled_an
     // Pre-Assert
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
         .Times(2)
-        .WillRepeatedly(Return(readonly_handle)); // [Pre-Assert確認_異常系] - 2 回の書き込みで読み取り専用ハンドルを返すこと。
+        .WillRepeatedly(
+            Return(readonly_handle)); // [Pre-Assert確認_異常系] - 2 回の書き込みで読み取り専用ハンドルを返すこと。
     EXPECT_CALL(mock_cplat, WriteConsoleU(readonly_handle, _, _, _, nullptr))
         .WillOnce(
             [](HANDLE, const char *, DWORD, DWORD *, LPVOID)
@@ -282,12 +290,18 @@ TEST_F(consoleWriteDiagTest, queries_diag_env_once_per_write_for_both_enabled_an
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, ret_enabled); // [確認_異常系] - 有効時の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_THAT(log_enabled, HasSubstr("GetStdHandle=")); // [確認_正常系] - 同じ有効状態で GetStdHandle 行が出力されること。
-    EXPECT_THAT(log_enabled, HasSubstr("WriteConsoleU result=0")); // [確認_正常系] - 同じ有効状態で WriteConsoleU 行が出力されること。
-    EXPECT_THAT(log_enabled, HasSubstr("WriteFile result=0")); // [確認_正常系] - 同じ有効状態で WriteFile 行が出力されること。
-    EXPECT_THAT(log_enabled, HasSubstr("console_write failed")); // [確認_正常系] - 同じ有効状態で最終失敗行が出力されること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, ret_disabled); // [確認_異常系] - 無効時の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(size_after_enabled, diag_log_size()); // [確認_正常系] - 無効時は途中で環境変数を変えても診断行が追記されないこと。
+    EXPECT_THAT(log_enabled,
+                HasSubstr("GetStdHandle=")); // [確認_正常系] - 同じ有効状態で GetStdHandle 行が出力されること。
+    EXPECT_THAT(
+        log_enabled,
+        HasSubstr("WriteConsoleU result=0")); // [確認_正常系] - 同じ有効状態で WriteConsoleU 行が出力されること。
+    EXPECT_THAT(log_enabled,
+                HasSubstr("WriteFile result=0")); // [確認_正常系] - 同じ有効状態で WriteFile 行が出力されること。
+    EXPECT_THAT(log_enabled,
+                HasSubstr("console_write failed")); // [確認_正常系] - 同じ有効状態で最終失敗行が出力されること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, ret_disabled);     // [確認_異常系] - 無効時の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(size_after_enabled,
+              diag_log_size()); // [確認_正常系] - 無効時は途中で環境変数を変えても診断行が追記されないこと。
 
     // Cleanup
     (void)CloseHandle(readonly_handle);
@@ -305,7 +319,8 @@ TEST_F(consoleWriteDiagTest, preserves_and_restores_get_last_error_when_diag_is_
     // Pre-Assert
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, Ne(dummy_handle), _, _, _, _))
         .Times(AnyNumber())
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_正常系] - 診断ログ ファイル自身の WriteFile() 呼び出しは実ファイルへ通すこと。
+        .WillRepeatedly(
+            DoDefault()); // [Pre-Assert確認_正常系] - 診断ログ ファイル自身の WriteFile() 呼び出しは実ファイルへ通すこと。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
         .WillOnce(Return(dummy_handle)); // [Pre-Assert確認_正常系] - GetStdHandle() がダミー ハンドルを返すこと。
     EXPECT_CALL(mock_cplat, WriteConsoleU(dummy_handle, _, _, _, nullptr))
@@ -313,7 +328,8 @@ TEST_F(consoleWriteDiagTest, preserves_and_restores_get_last_error_when_diag_is_
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, dummy_handle, _, _, _, _))
         .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - WriteFile() が FALSE を返すこと。
     ON_CALL(mock_windows, GetLastError(_, _, _))
-        .WillByDefault(Return(ERROR_ACCESS_DENIED)); // [Pre-Assert手順] - 失敗後の GetLastError() が 5 (ERROR_ACCESS_DENIED) を返すようにする。
+        .WillByDefault(Return(
+            ERROR_ACCESS_DENIED)); // [Pre-Assert手順] - 失敗後の GetLastError() が 5 (ERROR_ACCESS_DENIED) を返すようにする。
 
     // Act
     SetLastError(ERROR_SUCCESS);

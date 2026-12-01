@@ -95,13 +95,14 @@ TEST_F(tempDirTest, uses_resolved_get_temp_path2w_without_calling_get_temp_pathw
 
     // Act
     int rc = cplat_internal_get_temp_dir_w(
-        &dir, &length, &detail); // [手順] - GetTempPath2W を解決できる状態で cplat_internal_get_temp_dir_w() を呼び出す。
+        &dir, &length,
+        &detail); // [手順] - GetTempPath2W を解決できる状態で cplat_internal_get_temp_dir_w() を呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1, g_fake_temp_path2_calls); // [確認_正常系] - GetTempPath2W が 1 回呼ばれること。
-    ASSERT_NE(nullptr, dir); // [確認_正常系] - dir が nullptr 以外であること。
-    EXPECT_STREQ(L"C:\\CustomSystemTemp\\", dir); // [確認_正常系] - SystemTemp のパスが返ること。
+    ASSERT_EQ(CPLAT_OK, rc);                                   // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, g_fake_temp_path2_calls);                     // [確認_正常系] - GetTempPath2W が 1 回呼ばれること。
+    ASSERT_NE(nullptr, dir);                                   // [確認_正常系] - dir が nullptr 以外であること。
+    EXPECT_STREQ(L"C:\\CustomSystemTemp\\", dir);              // [確認_正常系] - SystemTemp のパスが返ること。
     EXPECT_EQ(std::wcslen(L"C:\\CustomSystemTemp\\"), length); // [確認_正常系] - length が一致すること。
 
     // Cleanup
@@ -138,12 +139,12 @@ TEST_F(tempDirTest, falls_back_to_get_temp_pathw_when_get_proc_address_returns_n
             })); // [Pre-Assert確認_正常系] - フォールバック先の GetTempPathW() が 1 回呼び出されること。
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(
-        &dir, &length, &detail); // [手順] - GetProcAddress() が NULL を返す状態で呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &length,
+                                           &detail); // [手順] - GetProcAddress() が NULL を返す状態で呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    ASSERT_NE(nullptr, dir); // [確認_正常系] - dir が nullptr 以外であること。
+    ASSERT_EQ(CPLAT_OK, rc);                                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    ASSERT_NE(nullptr, dir);                                       // [確認_正常系] - dir が nullptr 以外であること。
     EXPECT_STREQ(L"C:\\Users\\test\\AppData\\Local\\Temp\\", dir); // [確認_正常系] - フォールバック結果が返ること。
     EXPECT_EQ(std::wcslen(L"C:\\Users\\test\\AppData\\Local\\Temp\\"), length); // [確認_正常系] - 長さが一致すること。
 
@@ -168,8 +169,8 @@ TEST_F(tempDirTest, returns_default_system_temp_via_resolver)
     int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail); // [手順] - resolver 差し替えで呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    ASSERT_NE(nullptr, dir); // [確認_正常系] - dir が nullptr 以外であること。
+    ASSERT_EQ(CPLAT_OK, rc);                         // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    ASSERT_NE(nullptr, dir);                         // [確認_正常系] - dir が nullptr 以外であること。
     EXPECT_STREQ(L"C:\\Windows\\SystemTemp\\", dir); // [確認_正常系] - 既定の SystemTemp がそのまま返ること。
     EXPECT_EQ(std::wcslen(L"C:\\Windows\\SystemTemp\\"), length); // [確認_正常系] - 長さが一致すること。
 
@@ -201,10 +202,12 @@ TEST_F(tempDirTest, returns_windows_error_when_api_returns_zero)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ(nullptr, dir); // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
-    EXPECT_EQ(0U, length); // [確認_異常系] - length_out が 0 であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail)); // [確認_異常系] - domain が Win32 であること。
-    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail)); // [確認_異常系] - 詳細が保持されること。
+    EXPECT_EQ(nullptr, dir);                    // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
+    EXPECT_EQ(0U, length);                      // [確認_異常系] - length_out が 0 であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
+              cplat_error_get_domain(&detail)); // [確認_異常系] - domain が Win32 であること。
+    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED,
+              cplat_error_get_windows_error(&detail)); // [確認_異常系] - 詳細が保持されること。
 }
 
 // 戻り値が容量 - 1 の場合に 1 回で成功することの確認
@@ -239,11 +242,11 @@ TEST_F(tempDirTest, succeeds_at_capacity_minus_one)
     int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail); // [手順] - 境界値 capacity - 1 で呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    ASSERT_NE(nullptr, dir); // [確認_正常系] - dir が nullptr 以外であること。
+    ASSERT_EQ(CPLAT_OK, rc);                  // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    ASSERT_NE(nullptr, dir);                  // [確認_正常系] - dir が nullptr 以外であること。
     EXPECT_EQ(kInitialCapacity - 1U, length); // [確認_正常系] - length が MAX_PATH + 1 であること。
-    EXPECT_EQ(L'\\', dir[length - 1U]); // [確認_正常系] - 末尾の文字が保持されていること。
-    EXPECT_EQ(L'\0', dir[length]); // [確認_正常系] - NUL 終端されていること。
+    EXPECT_EQ(L'\\', dir[length - 1U]);       // [確認_正常系] - 末尾の文字が保持されていること。
+    EXPECT_EQ(L'\0', dir[length]);            // [確認_正常系] - NUL 終端されていること。
 
     // Cleanup
     cplat_free(dir);
@@ -301,12 +304,12 @@ TEST_F(tempDirTest, reallocates_when_return_equals_or_exceeds_capacity)
         cplat_internal_get_temp_dir_w(&dir_plus_one, &len_plus_one, &detail); // [手順] - n == 容量 + 1 の場合。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK, rc_equal); // [確認_正常系] - n == 容量の再試行で CPLAT_OK が返ること。
-    EXPECT_STREQ(L"C:\\", dir_equal); // [確認_正常系] - 再試行で得たパスが格納されること。
-    EXPECT_EQ(3U, len_equal); // [確認_正常系] - 長さが一致すること。
-    ASSERT_EQ(CPLAT_OK, rc_plus_one); // [確認_正常系] - n == 容量 + 1 の再試行で CPLAT_OK が返ること。
+    ASSERT_EQ(CPLAT_OK, rc_equal);       // [確認_正常系] - n == 容量の再試行で CPLAT_OK が返ること。
+    EXPECT_STREQ(L"C:\\", dir_equal);    // [確認_正常系] - 再試行で得たパスが格納されること。
+    EXPECT_EQ(3U, len_equal);            // [確認_正常系] - 長さが一致すること。
+    ASSERT_EQ(CPLAT_OK, rc_plus_one);    // [確認_正常系] - n == 容量 + 1 の再試行で CPLAT_OK が返ること。
     EXPECT_STREQ(L"D:\\", dir_plus_one); // [確認_正常系] - 再試行で得たパスが格納されること。
-    EXPECT_EQ(3U, len_plus_one); // [確認_正常系] - 長さが一致すること。
+    EXPECT_EQ(3U, len_plus_one);         // [確認_正常系] - 長さが一致すること。
 
     // Cleanup
     cplat_free(dir_equal);
@@ -329,23 +332,26 @@ TEST_F(tempDirTest, returns_buffer_too_small_when_retries_exhausted)
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
     {
         testing::InSequence seq;
-        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _))
-            .WillOnce(Return(kInitialCapacity + 1U));
+        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _)).WillOnce(Return(kInitialCapacity + 1U));
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity + 2U, _))
             .WillOnce(Return(kInitialCapacity + 5U));
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity + 6U, _))
-            .WillOnce(Return(kInitialCapacity + 10U)); // [Pre-Assert確認_異常系] - 初回と 2 回の呼び直しがすべて不足すること。
+            .WillOnce(Return(kInitialCapacity +
+                             10U)); // [Pre-Assert確認_異常系] - 初回と 2 回の呼び直しがすべて不足すること。
     }
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail); // [手順] - 3 回とも領域不足の値を返す状態で呼び出す。
+    int rc =
+        cplat_internal_get_temp_dir_w(&dir, &length, &detail); // [手順] - 3 回とも領域不足の値を返す状態で呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(nullptr, dir); // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
-    EXPECT_EQ(0U, length); // [確認_異常系] - length_out が 0 であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail)); // [確認_異常系] - domain が Win32 であること。
-    EXPECT_EQ((unsigned long)ERROR_INSUFFICIENT_BUFFER, cplat_error_get_windows_error(&detail)); // [確認_異常系] - 詳細が ERROR_INSUFFICIENT_BUFFER であること。
+    EXPECT_EQ(nullptr, dir);                   // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
+    EXPECT_EQ(0U, length);                     // [確認_異常系] - length_out が 0 であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
+              cplat_error_get_domain(&detail)); // [確認_異常系] - domain が Win32 であること。
+    EXPECT_EQ((unsigned long)ERROR_INSUFFICIENT_BUFFER,
+              cplat_error_get_windows_error(&detail)); // [確認_異常系] - 詳細が ERROR_INSUFFICIENT_BUFFER であること。
 }
 
 // 領域確保の失敗時に CPLAT_ERR_OUT_OF_MEMORY を返すことの確認 (初回および再確保時)
@@ -376,7 +382,7 @@ TEST_F(tempDirTest, returns_out_of_memory_when_malloc_fails)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc_first); // [確認_異常系] - 初回失敗が CPLAT_ERR_OUT_OF_MEMORY であること。
-    EXPECT_EQ(nullptr, dir); // [確認_異常系] - dir が NULL であること。
+    EXPECT_EQ(nullptr, dir);                      // [確認_異常系] - dir が NULL であること。
     EXPECT_EQ(ENOMEM, cplat_error_get_errno(&detail_first)); // [確認_異常系] - detail が ENOMEM であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc_retry); // [確認_異常系] - 再確保失敗が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(ENOMEM, cplat_error_get_errno(&detail_retry)); // [確認_異常系] - detail が ENOMEM であること。
@@ -397,7 +403,7 @@ TEST_F(tempDirTest, rejects_null_dir_out)
     int rc = cplat_internal_get_temp_dir_w(nullptr, &length, &detail); // [手順] - dir_out = nullptr で呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc);         // [確認_異常系] - CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail)); // [確認_異常系] - EINVAL が記録されること。
 }
 

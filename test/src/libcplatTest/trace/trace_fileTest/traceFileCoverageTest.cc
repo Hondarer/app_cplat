@@ -629,11 +629,12 @@ TEST_F(traceFileCoverageTest, write_handles_format_truncation_and_lock_failure)
         .WillRepeatedly(
             DoDefault()); // [Pre-Assert確認_異常系] - snprintf() が 1 回以上呼び出されること。(トレース行の書式化を行うことの確認)
                           // [Pre-Assert手順] - snprintf() から 1 回目は -1 を返し、以降は libc の処理へ委譲する。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_,_))
-        .Times(1); // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回呼び出されること。(書式化失敗時にレジストリ ロックを取得することの確認)
-    EXPECT_CALL(mock_cplat,
-                cplat_local_lock_lock(_, testing::Truly([](const cplat_timespan timeout)
-                                                         { return cplat_test_timespan_equals_milliseconds(timeout, 100); })))
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
+        .Times(
+            1); // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回呼び出されること。(書式化失敗時にレジストリ ロックを取得することの確認)
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(
+                                _, testing::Truly([](const cplat_timespan timeout)
+                                                  { return cplat_test_timespan_equals_milliseconds(timeout, 100); })))
         .WillOnce(DoDefault())
         .WillOnce(Return(
             CPLAT_ERR_TIMEOUT)); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 100 を指定して 2 回呼び出されること。(書式化成功後の書き込みロックを取得することの確認)
@@ -792,7 +793,7 @@ TEST_F(traceFileResidualTest, registry_initialization_failure_is_retained)
 
     // [Pre-Assert確認_異常系] - レジストリのロック生成が 1 回呼び出されること。
     // [Pre-Assert手順] - ロックを設定せず確保失敗を返す。
-    EXPECT_CALL(mock, cplat_local_lock_lock(_,_)).Times(0);
+    EXPECT_CALL(mock, cplat_local_lock_lock(_, _)).Times(0);
 
     // [Pre-Assert確認_異常系] - NULL のレジストリ ロックを取得しないこと。
 
@@ -803,8 +804,8 @@ TEST_F(traceFileResidualTest, registry_initialization_failure_is_retained)
         cplat_trace_file_sink_create(path.c_str(), 0, 0, 0); // [手順] - 初回失敗後に再度生成する。
 
     // Assert
-    EXPECT_EQ(nullptr, first);  // [確認_異常系] - 初回生成が失敗すること。
-    EXPECT_EQ(nullptr, second); // [確認_異常系] - 再度の生成も安全に失敗すること。
+    EXPECT_EQ(nullptr, first);                   // [確認_異常系] - 初回生成が失敗すること。
+    EXPECT_EQ(nullptr, second);                  // [確認_異常系] - 再度の生成も安全に失敗すること。
     EXPECT_FALSE(std::filesystem::exists(path)); // [確認_異常系] - 初期化失敗時にログ ファイルが存在しないこと。
 }
 // [サブ手順参照 名前=traceFileRegistryTest.TearDown]

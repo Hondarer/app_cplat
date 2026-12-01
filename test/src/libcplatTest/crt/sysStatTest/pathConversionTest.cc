@@ -4,16 +4,16 @@
 #if defined(PLATFORM_WINDOWS)
 
     #include <cplat/base/error.h>
-#include <cplat/base/result.h>
-#include <cplat/crt/path.h>
-#include <cplat/crt/sys/stat.h>
-#include <cplat/crt/wchar_conv.h>
-#include <mock_cplat.h>
+    #include <cplat/base/result.h>
+    #include <cplat/crt/path.h>
+    #include <cplat/crt/sys/stat.h>
+    #include <cplat/crt/wchar_conv.h>
+    #include <mock_cplat.h>
     #include <mock_direct.h>
     #include <sys/mock_stat.h>
 
-#include <cstdarg>
-#include <cerrno>
+    #include <cstdarg>
+    #include <cerrno>
 
 using testing::_;
 using testing::Invoke;
@@ -55,19 +55,20 @@ TEST(pathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_eilseq)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_utf8_to_wpath(_, _, _, StrEq(invalid_path)))
         .Times(8)
-        .WillRepeatedly(Invoke([](wchar_t *dest, size_t dest_size, size_t *count_out, const char *)
-                               {
-                                   if (dest != nullptr && dest_size > 0U)
-                                   {
-                                       dest[0] = L'\0';
-                                   }
-                                   if (count_out != nullptr)
-                                   {
-                                       *count_out = 0U;
-                                   }
-                                   return CPLAT_ERR_INVALID_ENCODING;
-                               })); // [Pre-Assert確認_正常系] - 8 個の公開 API が不正パスを 1 回ずつ変換すること。
-                                     // [Pre-Assert手順] - cplat_utf8_to_wpath() から CPLAT_ERR_INVALID_ENCODING を返す。
+        .WillRepeatedly(Invoke(
+            [](wchar_t *dest, size_t dest_size, size_t *count_out, const char *)
+            {
+                if (dest != nullptr && dest_size > 0U)
+                {
+                    dest[0] = L'\0';
+                }
+                if (count_out != nullptr)
+                {
+                    *count_out = 0U;
+                }
+                return CPLAT_ERR_INVALID_ENCODING;
+            })); // [Pre-Assert確認_正常系] - 8 個の公開 API が不正パスを 1 回ずつ変換すること。
+                 // [Pre-Assert手順] - cplat_utf8_to_wpath() から CPLAT_ERR_INVALID_ENCODING を返す。
     EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wstat64() が呼び出されないこと。
     EXPECT_CALL(mock_direct, wmkdir(_, _, _, _))
@@ -96,11 +97,18 @@ TEST(pathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_eilseq)
     // Assert
     for (size_t index = 0U; index < 8U; index++)
     {
-        EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, results[index]); // [確認_異常系] - 8 個の対象関数が CPLAT_ERR_INVALID_ENCODING を返すこと。
-        EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, cplat_error_to_result(&details[index])); // [確認_異常系] - 詳細エラーの結果コードが CPLAT_ERR_INVALID_ENCODING であること。
-        EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, cplat_error_get_domain(&details[index])); // [確認_異常系] - 詳細エラーの domain が errno であること。
+        EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING,
+                  results[index]); // [確認_異常系] - 8 個の対象関数が CPLAT_ERR_INVALID_ENCODING を返すこと。
+        EXPECT_EQ(
+            CPLAT_ERR_INVALID_ENCODING,
+            cplat_error_to_result(
+                &details[index])); // [確認_異常系] - 詳細エラーの結果コードが CPLAT_ERR_INVALID_ENCODING であること。
+        EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO,
+                  cplat_error_get_domain(&details[index])); // [確認_異常系] - 詳細エラーの domain が errno であること。
         EXPECT_EQ(EILSEQ, cplat_error_get_errno(&details[index])); // [確認_異常系] - 詳細 errno が EILSEQ であること。
-        EXPECT_EQ(CPLAT_CAUSE_OTHER, cplat_error_get_cause(&details[index])); // [確認_異常系] - 詳細エラーの要因が CPLAT_CAUSE_OTHER であること。
+        EXPECT_EQ(CPLAT_CAUSE_OTHER,
+                  cplat_error_get_cause(
+                      &details[index])); // [確認_異常系] - 詳細エラーの要因が CPLAT_CAUSE_OTHER であること。
     }
 }
 
@@ -116,18 +124,19 @@ TEST(pathConversionTest, makedirs_intermediate_invalid_encoding_skips_os_calls)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_utf8_to_wpath(_, _, _, StrEq(invalid_nested)))
-        .WillOnce(Invoke([](wchar_t *dest, size_t dest_size, size_t *count_out, const char *)
-                         {
-                             if (dest != nullptr && dest_size > 0U)
-                             {
-                                 dest[0] = L'\0';
-                             }
-                             if (count_out != nullptr)
-                             {
-                                 *count_out = 0U;
-                             }
-                             return CPLAT_ERR_INVALID_ENCODING;
-                         }));
+        .WillOnce(Invoke(
+            [](wchar_t *dest, size_t dest_size, size_t *count_out, const char *)
+            {
+                if (dest != nullptr && dest_size > 0U)
+                {
+                    dest[0] = L'\0';
+                }
+                if (count_out != nullptr)
+                {
+                    *count_out = 0U;
+                }
+                return CPLAT_ERR_INVALID_ENCODING;
+            }));
     EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, _, _)).Times(0);
     EXPECT_CALL(mock_direct, wmkdir(_, _, _, _)).Times(0);
 

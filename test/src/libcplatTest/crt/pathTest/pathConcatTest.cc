@@ -315,10 +315,11 @@ TEST_F(pathConcatTest, get_temp_dir_matches_direct_get_temp_pathw_on_windows)
     // Pre-Assert
 
     // Act
-    int result = cplat_path_get_temp_dir(output, sizeof(output), &err); // [手順] - Windows で cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output),
+                                         &err); // [手順] - Windows で cplat_path_get_temp_dir() を呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, result);    // [確認_正常系] - cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
     EXPECT_STREQ(expected, output); // [確認_正常系] - 直接の GetTempPathW() の結果を正規化した値と一致すること。
 }
 
@@ -336,12 +337,15 @@ TEST_F(pathConcatTest, get_temp_dir_propagates_internal_failure_without_conversi
         .Times(0); // [Pre-Assert確認_異常系] - 内部の失敗時は cplat_wpath_to_utf8() が呼び出されないこと。
 
     // Act
-    int result = cplat_path_get_temp_dir(output, sizeof(output), &detail); // [手順] - 内部取得が失敗する状態で呼び出す。
+    int result =
+        cplat_path_get_temp_dir(output, sizeof(output), &detail); // [手順] - 内部取得が失敗する状態で呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, result); // [確認_異常系] - 内部関数の結果コードが返ること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail)); // [確認_異常系] - Win32 ドメインであること。
-    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail)); // [確認_異常系] - 詳細エラーが保持されること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
+              cplat_error_get_domain(&detail)); // [確認_異常系] - Win32 ドメインであること。
+    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED,
+              cplat_error_get_windows_error(&detail)); // [確認_異常系] - 詳細エラーが保持されること。
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -361,12 +365,13 @@ TEST_F(pathConcatTest, get_temp_dir_preserves_system_temp_and_default_paths)
     cplat_internal_temp_dir_set_resolver_for_test(path_test_resolver_custom_system_temp);
     int rc_custom = cplat_path_get_temp_dir(custom_out, sizeof(custom_out), &detail); // [手順] - SystemTemp 指定時。
     cplat_internal_temp_dir_set_resolver_for_test(path_test_resolver_default_system_temp);
-    int rc_default = cplat_path_get_temp_dir(default_out, sizeof(default_out), &detail); // [手順] - 既定 SystemTemp 時。
+    int rc_default =
+        cplat_path_get_temp_dir(default_out, sizeof(default_out), &detail); // [手順] - 既定 SystemTemp 時。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, rc_custom); // [確認_正常系] - custom 側が CPLAT_OK であること。
-    EXPECT_STREQ("C:/CustomSystemTemp", custom_out); // [確認_正常系] - SystemTemp のパスが正規化されて返ること。
-    EXPECT_EQ(CPLAT_OK, rc_default); // [確認_正常系] - default 側が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, rc_custom);                     // [確認_正常系] - custom 側が CPLAT_OK であること。
+    EXPECT_STREQ("C:/CustomSystemTemp", custom_out);    // [確認_正常系] - SystemTemp のパスが正規化されて返ること。
+    EXPECT_EQ(CPLAT_OK, rc_default);                    // [確認_正常系] - default 側が CPLAT_OK であること。
     EXPECT_STREQ("C:/Windows/SystemTemp", default_out); // [確認_正常系] - 既定の SystemTemp がそのまま返ること。
 
     // Cleanup

@@ -165,11 +165,11 @@ TEST_F(traceTest, caller_managed_mode_does_not_use_handle_rwlock)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_create(_)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_create() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_,_)).Times(0);
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_,_)).Times(0);
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_, _)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_exclusive() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_unlock_shared(_)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_unlock_shared() が呼び出されないこと。
@@ -782,7 +782,8 @@ TEST_F(traceTest, write_routes_force_levels_to_eventlog_as_normal_levels)
 
     // Act
     // [手順] - 6 つの強制出力のレベルを指定して cplat_tracer_write_at() を順に呼び出す。
-    int actual_ret_critical = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_FORCE_CRITICAL, nullptr, "force critical");
+    int actual_ret_critical =
+        cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_FORCE_CRITICAL, nullptr, "force critical");
     int actual_ret_error = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_FORCE_ERROR, nullptr, "force error");
     int actual_ret_warning = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_FORCE_WARNING, nullptr, "force warning");
     int actual_ret_info = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_FORCE_INFO, nullptr, "force info");
@@ -791,13 +792,13 @@ TEST_F(traceTest, write_routes_force_levels_to_eventlog_as_normal_levels)
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
-              actual_ret_critical); // [確認_正常系] - FORCE_CRITICAL での戻り値が CPLAT_OK であること。
+              actual_ret_critical);        // [確認_正常系] - FORCE_CRITICAL での戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_error); // [確認_正常系] - FORCE_ERROR での戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK,
-              actual_ret_warning); // [確認_正常系] - FORCE_WARNING での戻り値が CPLAT_OK であること。
+              actual_ret_warning);        // [確認_正常系] - FORCE_WARNING での戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_info); // [確認_正常系] - FORCE_INFO での戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK,
-              actual_ret_verbose); // [確認_正常系] - FORCE_VERBOSE での戻り値が CPLAT_OK であること。
+              actual_ret_verbose);         // [確認_正常系] - FORCE_VERBOSE での戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_debug); // [確認_正常系] - FORCE_DEBUG での戻り値が CPLAT_OK であること。
 
     // Cleanup

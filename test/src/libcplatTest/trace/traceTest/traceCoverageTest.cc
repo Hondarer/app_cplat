@@ -317,9 +317,8 @@ TEST_F(traceCoverageTest, to_eventlog_level_maps_force_levels)
         critical_level); // [確認_正常系] - FORCE_CRITICAL を変換した戻り値が CPLAT_TRACE_LEVEL_CRITICAL であること。
     EXPECT_EQ((int)CPLAT_TRACE_LEVEL_ERROR,
               error_level); // [確認_正常系] - FORCE_ERROR を変換した戻り値が CPLAT_TRACE_LEVEL_ERROR であること。
-    EXPECT_EQ(
-        (int)CPLAT_TRACE_LEVEL_WARNING,
-        warning_level); // [確認_正常系] - FORCE_WARNING を変換した戻り値が CPLAT_TRACE_LEVEL_WARNING であること。
+    EXPECT_EQ((int)CPLAT_TRACE_LEVEL_WARNING,
+              warning_level); // [確認_正常系] - FORCE_WARNING を変換した戻り値が CPLAT_TRACE_LEVEL_WARNING であること。
     EXPECT_EQ((int)CPLAT_TRACE_LEVEL_INFO,
               info_level); // [確認_正常系] - FORCE_INFO を変換した戻り値が CPLAT_TRACE_LEVEL_INFO であること。
     EXPECT_EQ((int)CPLAT_TRACE_LEVEL_INFO,
@@ -771,8 +770,7 @@ TEST_F(traceCoverageTest, write_fails_when_timestamp_resolution_fails)
                 resolved->tv_nsec = -1;
                 return CPLAT_OK;
             })
-        .WillRepeatedly(
-            DoDefault()); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回以上呼び出されること。
+        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回以上呼び出されること。
 
     // [Pre-Assert手順] - cplat_utc_time_now() から 1 回目は、不正な時刻を設定して戻り、以降は既定動作へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
@@ -1082,7 +1080,7 @@ TEST_F(traceCoverageTest, exclusive_lock_lifecycle_and_set_file_level_enter_fail
     int file_level_result = CPLAT_OK;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_,_))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_, _))
         .WillOnce(Invoke(
             [handle](cplat_local_rwlock *, const cplat_timespan)
             {
@@ -1587,7 +1585,8 @@ TEST_F(traceCoverageTest, remaining_lock_overflow_and_caller_managed_paths)
     // Pre-Assert_2
     EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 2 回以上呼び出されること。
+        .WillRepeatedly(
+            DoDefault()); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から 1 回目は CPLAT_ERR_UNKNOWN を返し、以降は既定動作へ委譲する。
 
     // Act_2
