@@ -236,8 +236,15 @@ void cplat_shutdown_reset_for_test(void)
 {
     shutdown_callback_entry *shutdown_entry;
     shutdown_callback_entry *request_entry;
+    int locked;
 
-    shutdown_lock();
+    /* 排他を生成できなかった状態でも、排他を取らずに状態を戻す。 */
+    cplat_call_once(&s_shutdown_lock_once, init_shutdown_lock);
+    locked = (s_shutdown_lock_result == CPLAT_OK);
+    if (locked)
+    {
+        shutdown_lock();
+    }
     shutdown_entry = s_shutdown_callbacks;
     s_shutdown_callbacks = NULL;
     request_entry = s_shutdown_request_callbacks;
@@ -246,7 +253,10 @@ void cplat_shutdown_reset_for_test(void)
     s_shutdown_request_started = 0;
     cplat_atomic_store_i32(&s_exit_code, 0, CPLAT_MEMORY_ORDER_RELAXED);
     cplat_atomic_store_i32(&s_exit_code_valid, 0, CPLAT_MEMORY_ORDER_RELAXED);
-    shutdown_unlock();
+    if (locked)
+    {
+        shutdown_unlock();
+    }
 
     free_callback_list(shutdown_entry);
     free_callback_list(request_entry);
@@ -302,6 +312,7 @@ static void free_callback_list(shutdown_callback_entry *entry)
  * 登録済みのシャットダウン コールバックを一度だけ順に呼び出し、エントリを解放する。
  * コールバック実行中にロックを保持し続けないよう、リストを取り出してロック外で実行する。
  * event が NULL の場合は -1、すでに実行開始済みの場合は 1、実行した場合は 0 を返す。
+ * 排他ロックを生成できなかった場合は、登録済みのコールバックがないため、何もせずに 0 を返す。
  */
 static int invoke_shutdown_callbacks_once(const cplat_shutdown_event *event)
 {
@@ -311,6 +322,13 @@ static int invoke_shutdown_callbacks_once(const cplat_shutdown_event *event)
     if (event == NULL)
     {
         return -1;
+    }
+
+    /* 排他を生成できなかった場合は登録も失敗しているため、実行対象なしとして返す。 */
+    cplat_call_once(&s_shutdown_lock_once, init_shutdown_lock);
+    if (s_shutdown_lock_result != CPLAT_OK)
+    {
+        return 0;
     }
 
     shutdown_lock();
@@ -342,7 +360,8 @@ static int invoke_shutdown_callbacks_once(const cplat_shutdown_event *event)
  * 登録済みのシャットダウン要求コールバックを一度だけ順に呼び出し、エントリを解放する。
  * 登録エントリがあり処理された場合は handled_out に 1、それ以外は 0 を設定する。
  * event が NULL の場合は -1、すでに通常シャットダウンまたは要求処理が開始済みの場合は 1、
- * 実行した場合は 0 を返す。
+ * 実行した場合は 0 を返す。排他ロックを生成できなかった場合は、登録済みのコールバックがないため、
+ * handled_out に 0 を設定して 0 を返す。
  */
 static int invoke_shutdown_request_callbacks_once(const cplat_shutdown_event *event, int *handled_out)
 {
@@ -357,6 +376,13 @@ static int invoke_shutdown_request_callbacks_once(const cplat_shutdown_event *ev
     if (handled_out != NULL)
     {
         *handled_out = 0;
+    }
+
+    /* 排他を生成できなかった場合は登録も失敗しているため、実行対象なしとして返す。 */
+    cplat_call_once(&s_shutdown_lock_once, init_shutdown_lock);
+    if (s_shutdown_lock_result != CPLAT_OK)
+    {
+        return 0;
     }
 
     shutdown_lock();
@@ -501,15 +527,21 @@ static void install_shutdown_hooks(void)
 }
 
 /*
- * 終了処理の準備 (終了フックの設置と排他ロックの生成) を一度だけ行い、結果を返す。
- * どちらかが失敗した場合は CPLAT_ERR_UNKNOWN を返す。once のため、以後の呼び出しも同じ結果を返す。
+ * 終了処理の準備 (排他ロックの生成と終了フックの設置) を一度だけ行い、結果を返す。
+ * 排他ロックを先に生成し、生成できた場合だけ終了フックを設置する。排他ロックがないまま
+ * 終了フックが動く経路を作らないためである。どちらかが失敗した場合は CPLAT_ERR_UNKNOWN を返す。
+ * once のため、以後の呼び出しも同じ結果を返す。
  */
 static int prepare_shutdown(void)
 {
-    cplat_call_once(&s_shutdown_hook_once, install_shutdown_hooks);
     cplat_call_once(&s_shutdown_lock_once, init_shutdown_lock);
+    if (s_shutdown_lock_result != CPLAT_OK)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
 
-    if (s_shutdown_hook_result != CPLAT_OK || s_shutdown_lock_result != CPLAT_OK)
+    cplat_call_once(&s_shutdown_hook_once, install_shutdown_hooks);
+    if (s_shutdown_hook_result != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }

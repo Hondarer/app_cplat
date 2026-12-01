@@ -390,10 +390,14 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_before_join_when_control_tr
                     sync.cv.notify_all();
                     return static_cast<ULONG>(ERROR_CTX_CLOSE_PENDING);
                 }); // [Pre-Assert確認_異常系] - join より前に CloseTrace() が 1 回だけ呼ばれ ERROR_CTX_CLOSE_PENDING を返すこと。
-        EXPECT_CALL(mock_cplat, cplat_thread_join(_,_))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - CloseTrace() の後に cplat_thread_join() が呼ばれること。
+        EXPECT_CALL(mock_cplat,
+                    cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
+                                                        { return cplat_test_timespan_is_infinity(timeout); })))
+            .WillOnce(
+                DoDefault()); // [Pre-Assert確認_正常系] - CloseTrace() の後に cplat_thread_join() が呼ばれること。
     }
-    EXPECT_CALL(mock_cplat, cplat_thread_join(_, _))
+    EXPECT_CALL(mock_cplat, cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
+                                                                { return !cplat_test_timespan_is_infinity(timeout); })))
         .Times(0); // [Pre-Assert確認_正常系] - CloseTrace() が成功した場合は期限付きの待機を使わないこと。
 
     // Act
@@ -454,12 +458,16 @@ TEST_F(trace_etw_sessionTest, stop_calls_close_trace_after_join_when_control_tra
                     sync.cv.notify_all();
                     return static_cast<ULONG>(ERROR_SUCCESS);
                 }); // [Pre-Assert確認_正常系] - ControlTraceW() が成功すること。
-        EXPECT_CALL(mock_cplat, cplat_thread_join(_,_))
-            .WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - ControlTraceW() の後に cplat_thread_join() が呼ばれること。
+        EXPECT_CALL(mock_cplat,
+                    cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
+                                                        { return cplat_test_timespan_is_infinity(timeout); })))
+            .WillOnce(
+                DoDefault()); // [Pre-Assert確認_正常系] - ControlTraceW() の後に cplat_thread_join() が呼ばれること。
         EXPECT_CALL(mock_windows, CloseTrace(_, _, _, expected_trace_handle))
             .WillOnce(Return(static_cast<ULONG>(ERROR_SUCCESS))); // [Pre-Assert確認_正常系] - join の後に CloseTrace() が 1 回だけ呼ばれること。
     }
-    EXPECT_CALL(mock_cplat, cplat_thread_join(_, _))
+    EXPECT_CALL(mock_cplat, cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
+                                                                { return !cplat_test_timespan_is_infinity(timeout); })))
         .Times(0); // [Pre-Assert確認_正常系] - ControlTraceW() が成功した場合は期限付きの待機を使わないこと。
 
     // Act
@@ -698,7 +706,8 @@ TEST_F(trace_etw_sessionTest, stop_abandons_worker_after_timeout_when_control_an
         EXPECT_CALL(mock_cplat, cplat_thread_detach(_))
             .WillOnce(SaveArg<0>(&detached_thread)); // [Pre-Assert確認_異常系] - 期限の後に cplat_thread_detach() で処理スレッドを切り離すこと。
     }
-    EXPECT_CALL(mock_cplat, cplat_thread_join(_,_))
+    EXPECT_CALL(mock_cplat, cplat_thread_join(_, testing::Truly([](const cplat_timespan timeout)
+                                                                { return cplat_test_timespan_is_infinity(timeout); })))
         .Times(0); // [Pre-Assert確認_異常系] - 無期限の待機を使わないこと。
 
     // Act
@@ -726,7 +735,7 @@ TEST_F(trace_etw_sessionTest, stop_abandons_worker_after_timeout_when_control_an
     }
     if (detached_thread != nullptr)
     {
-        delegate_real_cplat_thread_join(detached_thread);
+        (void)delegate_real_cplat_thread_join(detached_thread, cplat_timespan_infinity());
         test_trace_etw_session_dispose_abandoned(session);
     }
 }
@@ -828,7 +837,7 @@ TEST_F(trace_etw_sessionTest, stop_suppresses_callback_after_abandoning_worker)
     // Cleanup
     if (detached_thread != nullptr)
     {
-        delegate_real_cplat_thread_join(detached_thread);
+        (void)delegate_real_cplat_thread_join(detached_thread, cplat_timespan_infinity());
         test_trace_etw_session_dispose_abandoned(session);
     }
 }
@@ -887,7 +896,7 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
                     sync.sleep_called = true;
                     sync.cv.notify_all();
                 }
-                delegate_real_cplat_sleep(duration);
+                return delegate_real_cplat_sleep(duration);
             }); // [Pre-Assert確認_異常系] - 期限の後に、実行中のコールバックの終了を cplat_sleep(1) の繰り返しで待つこと。
 
     {
@@ -934,7 +943,7 @@ TEST_F(trace_etw_sessionTest, stop_waits_running_callback_before_abandoning_work
     }
     if (detached_thread != nullptr)
     {
-        delegate_real_cplat_thread_join(detached_thread);
+        (void)delegate_real_cplat_thread_join(detached_thread, cplat_timespan_infinity());
         test_trace_etw_session_dispose_abandoned(session);
     }
 }

@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-11-30 05:34:09 JST
-最終更新エージェント: codex
+最終更新日時: 2026-12-01 14:20:00 JST
+最終更新エージェント: claude (Claude Code、codex からの引き継ぎ担当)
 稼働 OS: Linux (WSL)
 上流文書: `261127-clock-time-types-backlog.md`
 下流文書: `261129-clock-time-types-discussion.md`、`261129-clock-time-types-lightadr.md`、`261129-clock-time-types-design.md`、`261129-clock-time-types-backlog.md`。未作成の場合や削除されている場合があります。
@@ -85,14 +85,17 @@
     - ✅ 3.3. 最終仕様の版 1 に従った成果物作成・更新への承認の受付
 - 🔄 4. 承認範囲に従った成果物への反映と検証
     - ✅ 4.1. 担当別の変更ファイルと局所検証手順の WBS への展開
-    - 🔄 4.2. 承認された新しい型・API と利用側への反映
+    - ✅ 4.2. 承認された新しい型・API と利用側への反映
         - ✅ 4.2.1. clock_core: clock の公開・内部ヘッダーと実装、clockTest。型配置・整数境界・遅延解決・暦・整形の局所検証
         - ✅ 4.2.2. wait_migration: clock と umbrella を除く cplat/prod、対応する既存 test/src (exportTest を除く)。待機・期限・利用側の局所検証
-        - 🔄 4.2.3. integration: mock_cplat と exportTest、porter の設定・通信・利用側、各サンプルと正本文書。通信・設定・各変更箇所の局所検証
-        - 🔄 4.2.4. root: 担当変更の仕様照合、依存の統合、検証結果と警告のレビュー ← **CURRENT**
-    - 🔄 4.3. 正本文書への恒久的な仕様・設計意図の反映
-    - 🔄 4.4. 対象範囲の検証、受入条件との照合
-    - ⏸️ 4.5. lightadr の最終確認、残課題の整理、元 backlog の最終更新
+    - ✅ 4.2.3. integration: mock_cplat と exportTest、porter の設定・通信・利用側、各サンプルと正本文書。通信・設定・各変更箇所の局所検証
+        - ✅ 4.2.3.1. porter の時間設定を使うテストを更新。旧フィールド参照、時間解析関数のリンク不足、直接構築する設定の時間項目、版 5 のヘッダー配置、close 期限の排他の不足を解消
+        - ✅ 4.2.3.2. process-orchestration-sample の Doxygen 参照と不足していた @param を修正し、make doxy の警告 0 件を確認
+        - ✅ 4.2.3.3. cplat、porter、親 workspace の commit・push と push 後の CI (実行 46540921063 で全ジョブ成功)
+    - ✅ 4.2.4. root: 担当変更の仕様照合、依存の統合、検証結果と警告のレビュー。19:59 の停止後は Claude が引き継ぎ
+    - ✅ 4.3. 正本文書への恒久的な仕様・設計意図の反映
+    - ⚠️ 4.4. 対象範囲の検証、受入条件との照合。仕様との不一致 2 件を残課題 BL-101・BL-102 として判断待ち
+    - ✅ 4.5. lightadr の最終確認、残課題の整理、元 backlog の最終更新
 - ⏸️ 5. 成果物の承認 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. ユーザーからの「承認」または「完了」の受付
@@ -227,8 +230,8 @@ Table: 案件の進行記録
 | 2026-11-29 14:36:55 | 版 4 の回答 | Q-017 B と補足、Q-018 A と補足、Q-019 から Q-022 は A、Q-023 は B を受付。配置と下限は追加確認 |
 | 2026-11-29 (発言時刻未取得) | 保持方式と性能の追加指示 | UTC と年月日時分秒の両保持、およびどちらから生成しても反対側を未知のまま保持できる双方向の遅延計算を要求として記録。LADR-016 へ反映 |
 | 2026-11-29 | 版 5 の追加質問 | Q-024 から Q-031 を追加。app 全体の時間間隔の棚卸しと移行、暦計算を WBS と対象範囲へ追加 |
-
 | 2026-11-29 14:56:15 JST | 版 5 の回答と曜日保持 | Q-024 から Q-031 を受付。Q-017・Q-018 も解決。公開取得 API は自動キャッシュとし、内部の解決関数は公開しない。曜日保持を追加 |
+| 2026-11-30 20:19 | 担当の交代 | ユーザーの指示で codex を停止し、Claude (Claude Code) が WSL 側で引き継ぎ。下記「2026-11-30 引き継ぎ後の作業記録」を参照 |
 
 ## 反映と検証の記録
 
@@ -1157,3 +1160,134 @@ Gemini に仕様本文の整合性と日本語の確認を依頼しました。�
 最終局所確認の集計: cplat 時計 53 件・export 2 件、porter flow-control 163 件・socket 16 件・受信 18 件・packet emission 10 件が成功しました。送信 49 件のうち初回失敗 2 件は修正後の再実行で成功しています。同時リンクによる Permission denied と古い mock ABI の不一致は、再ビルドと競合なしの再実行で解消しました。これらは担当報告であり、root は上限残件と測定結果を含む最終照合を継続中です。
 
 CI 実行準備: ユーザーがコンパイル可能な変更を main へ push して CI を実行する方針を指示しました。root が担当編集を停止して差分を固定し、cplat・porter の最新製品ビルド成功を確認しました。cplat、porter、親 workspace の順にコミット・push し、親 main の push workflow で CI を起動します。grok 測定・最終監査・成果物受入は未完了であり、この push を作業完了とは扱いません。
+
+## 2026-11-30 19:59 JST の引き継ぎ記録
+
+ユーザーから、未対応指摘の修正後に push する指示を受けて作業していました。その後、トークン残量を理由に案件ファイルへ状況を記録して停止し、別エージェントへ引き継ぐ指示を受けました。この記録時点で追加修正・stage・commit・push は停止しています。下記の状態が直前の「CI 実行準備」記録を上書きします。
+
+### 指摘への対応状況
+
+ユーザーが提示した 4 項目は、次の状態です。
+
+| 対象 | 作業ツリーの変更 | 状態と確認 |
+| --- | --- | --- |
+| porter の時間型へ移行後のテスト設定 | `certificateTest.cc`、`handleConcurrencyTest.cc`、`porterCancelFailureTest.cc`、`pathGroupReportTest.cc`、`nonblockingStopIntegrationTest.cc` を新しい `potr_time_setting` 形式へ変更。`potrConnectThreadTest.cc` の `reconnect_interval` はすでに新形式でした | 全体テストで追加の旧参照を発見。`certificateTest.cc` の flow-control 設定 2 項目と `potrConnectThreadTest.cc` の内部期限フィールドが未修正で、porter のテスト ビルドは失敗しています |
+| `localTimeTest` の cplat mock リンク | `localTimeTest.cc` に `<mock_cplat.h>` を追加 | 同じ変更のローカル実行で 20 件成功した記録があります |
+| `etw-viewerTest.cc` の mock 引数 | `cplat_sleep` の 2 つのラムダ引数を `cplat_timespan` に変更 | Linux ではコンパイル対象になりますが、実テストは Windows 専用です。push 後 CI は未実行です |
+| process-orchestration-sample の Doxygen 警告 | `ipc.h` と `orchestrator.h` の cplat 参照をコード書式へ変更し、`orchestrator-bench/main.c` に不足していた timeout の `@param` を追加 | `make doxy` は成功し、`doxy.warn` は生成されず、警告 0 件でした |
+
+調査中に判明した porter の未解決ビルド エラーは、元の 4 項目に加えて次の 3 件です。
+
+- `app/porter/test/src/integration/certificateTest/certificateTest.cc` の 606–607 行付近で、`potr_internal_flow_control_config` の `request_interval_ms` と `request_lifetime_ms` を参照しています。ヘッダー上の新しいメンバー `request_interval` と `request_lifetime` は `cplat_timespan` です。
+- `app/porter/test/src/libporter/potrConnectThreadTest/potrConnectThreadTest.cc` で `ctx.flow_request_expire_ms` を 8 箇所参照しています。`potr_context` には `potr_internal_atomic_monotonic_time flow_request_expire_at` があるため、テストを型付き atomic load/store と `cplat_monotonic_time` に移行します。
+- `app/porter/test/src/libporter/configListServiceIdsTest/makepart.mk` が `config_decode.c` と共に `config_time.c` をビルド対象へ追加していません。全体テストで `potr_internal_config_parse_timespan` の undefined reference が発生しました。`configDecodeTest` と `configValidateFileTest` の makepart を参考に追加します。
+
+### 検証結果
+
+- `MAKEFW_HOME=/home/user/c-modernization-kit/framework/makefw make -C app/porter test` は終了コード 2 で失敗しました。上記 3 件のコンパイル・リンク エラーが原因です。出力は `/tmp/porter-test.log` に残っています。
+- process-orchestration-sample の `make doxy` は警告 0 件でした。`check_c_topdown.py` は対象 C ファイル 1 件・エラー 0 件・警告 0 件、`clang-format --dry-run --Werror` も成功しました。
+- 今回変更した 3 つの process-orchestration-sample ソース、cplat、porter の `git diff --check` は成功しました。親 workspace 全体の `git diff --check` は、ユーザーが編集した discussion と lightadr の 17 行を半角空白 2 個の指摘として報告します。ルート AGENTS.md は Markdown の強制改行としてこの空白を保持するよう定めているため、削除していません。
+- 変更後の porter テスト再実行、Windows の CI、親 workspace の CI は未実施です。
+
+### 作業ツリーと Git の状態
+
+作業ブランチはすべて `main` です。確認時の HEAD は親 workspace `f3728a03`、cplat `4fba2fb8`、porter `093fb5e` で、いずれも当時の `origin/main` を指していました。今回の変更はすべて未 stage です。commit・push は行っておらず、新しい CI run もありません。
+
+今回の作業で変更した cplat のファイルは `test/src/libcplatTest/clock/localTimeTest/localTimeTest.cc` と `test/src/cmd/etw-viewerTest/etw-viewerTest.cc` です。porter は `test/include/porter_test_helper.h`、`certificateTest.cc`、`porterCancelFailureTest.cc`、`handleConcurrencyTest.cc`、`nonblockingStopIntegrationTest.cc`、`pathGroupReportTest.cc`、`porterSendRecvTest.cc`、`tcpMultipathTest.cc` です。親 workspace では `app/process-orchestration-sample/prod/include/process_orchestration/ipc.h`、`orchestrator.h`、`prod/src/cmd/orchestrator-bench/main.c` を変更しています。
+
+ユーザーが編集中の `app/process-orchestration-sample/docs/prompts/current/261130-process-orchestration-sample-remaining-backlog-discussion.md` と `261130-process-orchestration-sample-remaining-backlog-lightadr.md`、未追跡の `app/general/docs/prompts/current/261130-consumable-backlog-items-phase2-*.md` 5 ファイルは変更・stage していません。cplat の未追跡 `app/cplat/docs/prompts/current/261130-cplat-account-session-discussion.md` も別作業のファイルとして内容を確認・変更・stage していません。`app/porter/test/src/integration/certificateTest/config_time.c` はビルドで生成された未追跡シンボリック リンクです。いずれも stage しないでください。
+
+この引き継ぎ記録を追加した本 overview も cplat の未 stage 変更です。
+
+### 再開時の順序
+
+1. 本節、WBS、および `261129-clock-time-types-discussion.md` のユーザー回答を読み、作業ツリー差分を再確認します。
+2. 上記 3 件の porter ビルド エラーを修正し、`MAKEFW_HOME=... make -C app/porter test` を再実行して、新たな失敗と `.warn` を調べます。
+3. `cplat` の `etw-viewerTest` を Windows CI で確認できる状態にし、親 workspace で Doxygen の 0 警告と他の局所確認を再利用できることを確認します。
+4. ユーザーがすでに指示した push 作業を再開する場合は、生成物・ユーザー編集ファイルを除き、cplat、porter、親 workspace の対象パスだけを明示的に stage して commit・push します。その後に起動する CI を追跡します。
+5. grok の性能測定、最終監査、成果物の第 3 ゲート承認をこの push と区別して継続します。
+
+## 2026-11-30 引き継ぎ後の作業記録
+
+ユーザーの指示で 20:19 に codex を停止し、Claude (Claude Code) が WSL 側で引き継ぎました。  
+この節は、直前の「2026-11-30 19:59 JST の引き継ぎ記録」の後の状態と作業を記録します。
+
+### CI の失敗の原因
+
+実行 46379094685 (親 109c99a4) と 46384998341 (親 f3728a03) は、同じ原因で失敗しました。
+
+- Windows: cplat の localTimeTest が cplat_getenv、cplat_setenv、cplat_unsetenv を解決できずにリンクで失敗しました。etw-viewerTest は cplat_sleep のモックへ渡すラムダの引数が int のままで、C2664 になりました。cplat のテストで止まったため、porter とほかの app の Windows ビルドは実行されていません。
+- Linux (ol8、ol9、ol10): porter の certificateTest が旧メンバー名 (`*_ms`) を参照してコンパイルできませんでした。
+- 警告: process-orchestration-sample の Doxygen で、`@ref cplat_timespan_*` の解決失敗 11 件と @param の不足 1 件。ol10 の GCC で cplat の socket_watch_linux.c に `-Wmaybe-uninitialized` が 1 件。
+
+### 行った修正
+
+引き継いだ未コミットの変更 (localTimeTest への mock_cplat.h の追加、etw-viewerTest のラムダ、porter のテストの新しい時間設定、configListServiceIdsTest への config_time.c の追加、potrConnectThreadTest と threadRecvWindowRejectTest の型付きの期限、process-orchestration-sample の Doxygen) を読み、CI のエラーの行と照らして正しいことを確認しました。  
+localTimeTest は、mock_cplat.h の `/INCLUDE` 指定で、MSVC でもモックの実体がリンクされます。
+
+さらに次を直しました。
+
+- cplat の socket_watch_linux.c で、残り時間の変数を 0 で初期化しました (ol10 の警告)。
+- porter の直接構築する設定: ゼロ初期化した `potr_time_setting` は時間幅 0 の指定であり、既定値や継承の選択ではありません。最終仕様の「既定値・継承・無効・OS 既定値を、実際の時間幅ゼロと混同しません」のとおりです。構造体を直接作るテストのために、試験用ヘッダーへ時間項目の初期化関数を追加しました。certificateTest、porterSendRecvTest の各試験、potrServiceOpenTest で使います。公開ヘッダーの potr_service_open の説明と使用例、docs/config.md にもこの扱いを追記しました。
+- porter のテストの生のヘッダー: porterSendRecvTest と tcpMultipathTest が版 4 の配置で書いていたため、版 5 の 88 バイトの配置にしました。tcpMultipathTest の受信の差し込みは、受信側が版の欄までの先頭 40 バイトを先に読むことに合わせました。packetSealTest の nonce と改ざんの位置も、版 5 の配置にしました。単調時刻は符号付きの全域を受け付けるため、不正な起点の例を負の秒から負のナノ秒に変えました。
+- potrServiceCloseTest の 3 件: close の絶対期限は 16 バイトの単調時刻を tcp_state_mutex で保護して公開します。テストがこの排他を作っていなかったため、期限が公開されず無期限で待ち、モックの期待と一致しない呼び出しが本物の待機へ委譲されて止まりました。テストで排他を作るようにしました。製品では、TCP の排他は start_threads_tcp がスレッドの起動前に作り、失敗すると open が失敗して公開ハンドルを返しません。破棄は全スレッドの停止後の共通処理だけです。そのため、close や再接続の経路で NULL になることはありません。
+- porter のセッション識別子の通信表現: 実装が UTC 秒、ID、UTC ナノ秒の順で並べていました。最終仕様、[Q-061](261129-clock-time-types-discussion.md#q-061-porter-の追加時刻メタデータの通信表現) の回答、porter の docs/protocol.md はいずれも UTC 秒 8 バイト、UTC ナノ秒 8 バイト、ID 4 バイトの順です。内部ヘッダー packet.h の位置の定義を仕様の順に直しました。証明書方式の鍵導出の文脈と監視対象の一覧はこの定義を使います。certificateTest の識別子の組み立ても同じ定義を使うようにしました。
+- porter の内部ヘッダーとテストのコメントにあった旧名 (`connect_timeout_ms == 0`、`flow_control_request_interval_ms`、`next_report_ms` など) を、現在の名前と意味に直しました。
+
+Windows 側で整形とトップ ダウン順の並べ替えを進めているため、prod の変更は、上記の初期化 1 行、packet.h の識別子の位置の定義、内部ヘッダーのコメント 2 ファイル、公開ヘッダー porter_spec.h の説明と使用例に限りました。
+
+### 局所の検証
+
+- cplat: prod と test のライブラリをビルドし、localTimeTest 20 件、socketTest 69 件が成功しました。etw-viewerTest は Linux でコンパイルとリンクが成功しました (実行は Windows だけです)。対象の .warn に内容はありません。
+- porter: 20:32 からの porter 全体のテストで、libporter の 30 ディレクトリが成功し、packetSealTest と結合テストの失敗を見つけました。potrServiceCloseTest のハングを見つけた時点で全体のテストを止め、以後は変更したテストのディレクトリに限って実行しました。製品とモックのライブラリを作り直したうえで、次のディレクトリが全件成功しました。potrServiceCloseTest 10 件、packetSealTest 17 件、potrServiceOpenTest 52 件、potr_service_send_test 30 件、threadRecvWindowTest 18 件、packetTest 21 件、auth_test 80 件、potrFlowControlTest 165 件、certificateTest 33 件、porterSendRecvTest 54 件です。porter 全体の再実行は CI に任せます。
+- packetSealTest の `-Wmissing-field-initializers` 警告 (セッション ヘッダーの初期化子がパディングへ値を入れていた) を直しました。cplat と porter の対象の .warn に内容はありません。porter の make doxy は警告なしで終わりました。
+- 点検: 変更した C/C++ の変更行は clang-format に適合しています。check_c_topdown.py は対象 2 ファイルでエラーと警告が 0 件でした。
+
+### push 後の CI と追加の修正
+
+最初の push (cplat 83847d20、porter 0708a24、ルート 7b1d1cde) の後、CI で次の問題が見つかり、順に直しました。
+
+Table: push 後の CI で見つかった問題と修正
+
+| CI の実行 | 問題 | 修正 |
+| --- | --- | --- |
+| 46427402635 | Windows: etw-viewerTest の cplat_sleep のラムダが値を返さない (C2664)。socketTest の Linux 専用の poll() の期待がプラットフォームの分岐の外にある | cplat ab87e317、ルート e55b3863 |
+| 46442647745 | Windows: Windows だけでビルドする elevatedProcessTest の cplat_process_wait のラムダの引数が int のまま | cplat f03b63a7、ルート 8d334c32 |
+| 46461398011 | Windows: Windows だけでビルドする trace_etw_sessionTest の cplat_thread_join の引数の数と、cplat_sleep のラムダの戻り値 | cplat 7cbad841、ルート db1f0706 |
+| 46427402635 から 46484907662 | Linux: テストをまとめて実行する quicktest と、カバレッジ付きの構成で終わらない。テスト用の時間幅ヘルパーがモック化された cplat_timespan_from_milliseconds を Truly() の判定の中から呼び、gmock の排他を取り直そうとして止まっていた。ケースを 1 件ずつ実行すると起きない | cplat fce8e481。あわせて、まとめて実行する確認で見つけた packetTest の期待値 (セッション識別子の並び) を porter 53f6d2f で直した。ルート 19ff0deb |
+
+| 46507961418 | Linux と Windows: shutdownTest が、まとめて実行すると異常終了する。待機 API の移行で、終了処理の排他の取得が、排他がない (NULL の) ときに異常終了する形に変わった。排他の生成に失敗した後でも終了フックは設置済みのため、終了時に異常終了する退行だった。Windows では、trace_etw_sessionTest の無期限と期限付きの join の期待が、同じ cplat_thread_join(_, _) に一致していた | 統括の判断で、終了処理の準備は排他を先に作り、作れた場合だけ終了フックを設置する順にした。終了処理の実行とテスト用の状態の初期化は、排他がない場合に排他を取らず、実行対象なしで戻る。登録 API の Doxygen と実行時支援の機能仕様に、失敗時の振る舞いを追記した。trace_etw_sessionTest は、無期限かどうかで期待を分けた |
+
+Windows だけでビルドするテストの同じ種類の誤りは、次の 3 つの検査で残りがないことを確認しました。
+
+- モックの delegate_real_* の呼び出しの引数の数を、宣言と照合しました。
+- int を返すモックに、値を返さないラムダを渡していないかを調べました。
+- 時刻型の引数を持つ API の呼び出しの引数の数を調べました。
+
+検査は、直す前の版で同じ誤りを検出できることも確かめています。  
+Linux では、cplat の 106 本と porter の 58 本のテスト バイナリを、CI と同じくまとめて実行し、タイムアウトなしで成功することを確認しました。  
+これらはテストだけの問題であり、製品のコードに同じ経路はありません。
+
+ローカルで shutdownTest の異常終了を見逃した原因は、テスト ディレクトリへ生成するソースのコピーでした。  
+次の 6 ファイルは、製品のソースと異なる内容に手で書き換えられていました。コピーの日時が新しいため、作り直されていませんでした。
+
+- runtime/symLoaderResolveTest/sym_loader_resolve.c
+- runtime/memoryLockTest/memory_lock.c
+- runtime/shutdownTest/shutdown.c
+- prompt/pinnedPromptTest/pinned_prompt.c
+- trace/trace_fileTest/trace_file.c
+- argparser/argparserTest/argparser.c
+
+いずれも cplat の test/src/libcplatTest 配下です。  
+cplat の test を clean して作り直し、生成したコピーが製品のソースと一致することを確かめました。  
+そのうえで、106 本のテスト バイナリを、まとめて実行する方式ですべて成功させました。  
+porter の potrFlowControlTest の生成コピーも、コメントだけが古いまま残っていたため作り直しました。
+
+### CI の結果と第 3 ゲートの前の状態
+
+実行 46540921063 (ルート 44f4f50d、cplat 034b5858、porter 53f6d2f) で、Windows、Linux の OL8・OL9・OL10、docs、warnings-summary、verify-gen、deploy-pages の全ジョブが成功しました。  
+警告のまとめに注釈はなく、*-warns の成果物もありません。
+
+lightadr の決定と実装を照合し、決定の変更が必要な項目はありませんでした。  
+仕様との不一致で表現方法の判断が要る 2 件 (BL-101 のサービス登録設定、BL-102 の porter の単調時刻のゼロ値) と、BL-103 から BL-106 を [残課題一覧](261129-clock-time-types-backlog.md) に記録しています。  
+第 3 ゲート (5 章、成果物の承認) の手前で止まり、ユーザーの承認を待ちます。

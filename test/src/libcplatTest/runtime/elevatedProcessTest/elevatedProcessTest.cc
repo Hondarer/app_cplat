@@ -1154,7 +1154,7 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
     // [Pre-Assert手順] - 別スレッドで 200 KiB を実パイプへ書き込んで閉じるように設定する。
     EXPECT_CALL(mock_cplat, cplat_process_wait(_, _))
         .WillRepeatedly(
-            [&writer_done, test_start](cplat_process *, int) -> int
+            [&writer_done, test_start](cplat_process *, cplat_timespan) -> int
             {
                 if (writer_done.load())
                 {

@@ -461,12 +461,18 @@ TEST_F(shutdownTest, test_explicit_invoke_prevents_atexit_double_execution)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
-// 排他ロックを生成できない場合に 2 つの登録関数が失敗し、callback が実行されないことの確認
+// 排他ロックを生成できない場合に 2 つの登録関数が失敗して終了フックを設置せず、
+// 終了処理と終了要求の実行が異常終了せずに実行対象なしで戻ることの確認
 // [サブ手順参照 名前=shutdownTest.SetUp]
 TEST_F(shutdownTest, test_register_fails_when_lock_creation_fails)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
+#if defined(PLATFORM_LINUX)
+    NiceMock<Mock_signal> mock_signal;
+#elif defined(PLATFORM_WINDOWS)
+    NiceMock<Mock_windows> mock_windows;
+#endif
     int id = 1;
     cplat_shutdown_event event = make_event(CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE,
                                             0); // [状態] - 通常終了イベントを用意する。
@@ -477,12 +483,24 @@ TEST_F(shutdownTest, test_register_fails_when_lock_creation_fails)
                                               // [Pre-Assert手順] - cplat_local_lock_create() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_malloc(_))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_malloc() が呼び出されないこと。(エントリを確保する前に失敗することの確認)
+    EXPECT_CALL(mock_stdlib_, atexit(_, _, _, _)).Times(0);
+    // [Pre-Assert確認_異常系] - atexit() が呼び出されないこと。(排他ロックがないまま終了フックを設置しないことの確認)
+#if defined(PLATFORM_LINUX)
+    EXPECT_CALL(mock_signal, signal(_, _, _, _, _)).Times(0);
+    // [Pre-Assert確認_異常系] - signal() が呼び出されないこと。(終了要求のハンドラーを設置しないことの確認)
+#elif defined(PLATFORM_WINDOWS)
+    EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, _)).Times(0);
+    // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が呼び出されないこと。(終了要求のハンドラーを設置しないことの確認)
+#endif
 
     // Act
     int register_result = cplat_shutdown_register(
         record_callback, &id); // [手順] - ロックの生成が失敗する状態で cplat_shutdown_register() を呼び出す。
     int request_register_result = cplat_shutdown_request_register(
         record_callback, &id); // [手順] - 続けて cplat_shutdown_request_register() を呼び出す。
+    int request_invoked = 0;
+    int request_invoke_result = cplat_shutdown_request_invoke_for_test(&event, &request_invoked);
+    // [手順] - 通常終了イベントを指定して cplat_shutdown_request_invoke_for_test() を呼び出す。
     int invoked = 0;
     int invoke_result = cplat_shutdown_invoke_for_test(
         &event, &invoked); // [手順] - 通常終了イベントを指定して cplat_shutdown_invoke_for_test() を呼び出す。
@@ -493,8 +511,10 @@ TEST_F(shutdownTest, test_register_fails_when_lock_creation_fails)
     EXPECT_EQ(
         CPLAT_ERR_UNKNOWN,
         request_register_result); // [確認_異常系] - cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。(once のため以後の登録も失敗することの確認)
-    EXPECT_EQ(CPLAT_OK,
-              invoke_result); // [確認_異常系] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, request_invoke_result);
+    // [確認_異常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。(異常終了しないことの確認)
+    EXPECT_EQ(CPLAT_OK, invoke_result);
+    // [確認_異常系] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。(異常終了しないことの確認)
     EXPECT_EQ(0, g_call_count); // [確認_異常系] - g_call_count が 0 であること。(登録に失敗した callback が実行されないことの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]

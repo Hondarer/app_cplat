@@ -6112,7 +6112,9 @@ TEST_F(socketTest, wait_multi_rejects_invalid_and_waits_without_valid_socket)
     cplat_error wait_detail = {};
 
     // Pre-Assert
+#if defined(PLATFORM_LINUX)
     // 有効なソケットがない場合に、空の poll() を同じ有限期限まで繰り返すこと。
+    // Windows は WSAPoll() を呼ばずに期限まで休止するため、下位 API の期待は Linux だけで確認する。
     EXPECT_CALL(mock_poll_, poll(_, _, _, nullptr, 0, _))
         .Times(testing::AtLeast(1))
         .WillRepeatedly(Invoke(
@@ -6122,6 +6124,7 @@ TEST_F(socketTest, wait_multi_rejects_invalid_and_waits_without_valid_socket)
                 EXPECT_LE(timeout_ms, 5);
                 return 0;
             })); // [Pre-Assert確認_正常系] - 有効なソケットがなくても空の poll() で有限待機すること。
+#endif
 
     // Act
     int actual_ret_null_socks = cplat_socket_wait_readable_multi(

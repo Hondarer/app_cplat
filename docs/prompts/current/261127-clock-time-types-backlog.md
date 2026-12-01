@@ -1,10 +1,10 @@
 <!--
 文書種別: 残課題一覧 (backlog)
 作成日: 2026-11-27
-最終更新日時: 2026-11-29 22:41:34 JST
-最終更新エージェント: codex
+最終更新日時: 2026-11-30 22:05:00 JST
+最終更新エージェント: claude (Claude Code)
 稼働 OS: Linux (WSL)
-下流文書: `261129-clock-time-types-overview.md`、`261129-clock-time-types-discussion.md`、`261129-clock-time-types-design.md`。未作成の場合や削除されている場合があります。
+下流文書: `261129-clock-time-types-overview.md`、`261129-clock-time-types-discussion.md`、`261129-clock-time-types-design.md`、`261129-clock-time-types-backlog.md`。未作成の場合や削除されている場合があります。
 再開手順: 本文は初期検討の記録として保持します。継続案件の最新方針と進行は `261129-clock-time-types-overview.md`、回答は `261129-clock-time-types-discussion.md` を参照し、確定済みの方針を初期案へ戻さないでください。
 -->
 
@@ -22,7 +22,8 @@
 2026-11-29 の回答で 4 型の導入方針、理想の ABI を優先する破壊的変更、承認後の実装・局所検証までの実施を合意しました。  
 版 15 までで型・公開 API・待機・OS の規則取得を合意し、移行候補の分類を記録しました。  
 版 16 で Q-061 の A を確認し、全設計質問を解決しました。  
-[最終仕様の版 1](261129-clock-time-types-design.md) を作成し、BL-001 から BL-004 は対応中です。具体的な最終仕様への承認待ちであり、実装とその局所検証は未着手です。
+[最終仕様の版 1](261129-clock-time-types-design.md) を作成し、BL-001 から BL-004 は対応中です。具体的な最終仕様への承認待ちであり、実装とその局所検証は未着手です。  
+2026-11-30 に最終仕様の版 1 の承認を受け、実装と局所検証を行いました。CI の確認と第 3 ゲートの承認の前で、BL-001 から BL-004 は対応中のままです。実装の後に残った課題は [261129-clock-time-types-backlog.md](261129-clock-time-types-backlog.md) に記録しています。
 
 この文書は、`cplat` を C 言語の汎用フレームワークとして見たときの時刻型の初期検討メモと論点を記録します。  
 現時点ではアイデアの検討段階であり、方針や導入の可否は決定していません。  

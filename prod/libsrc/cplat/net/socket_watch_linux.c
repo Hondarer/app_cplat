@@ -621,7 +621,7 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
 
     for (;;)
     {
-        uint32_t remaining_ms;
+        uint32_t remaining_ms = 0U;
         int expired = 0;
         int remaining_result;
         int wait_ms;
