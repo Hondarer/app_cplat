@@ -142,7 +142,8 @@ TEST_F(monotonicTimeTest, now_returns_normalized_value)
                 timestamp->tv_sec = 42;
                 timestamp->tv_nsec = 123456789;
                 return 0;
-            });
+            }); // [Pre-Assert確認_正常系] - CLOCK_MONOTONIC を指定して clock_gettime() が 1 回呼び出されること。
+    // [Pre-Assert手順] - clock_gettime() から、出力引数に 42 秒 123456789 ナノ秒を設定して 0 を返す。
 #endif
 
     // Act
@@ -178,9 +179,11 @@ TEST_F(monotonicTimeTest, now_rejects_null_output)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _)).Times(0);
+    EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - clock_gettime() が呼び出されないこと。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _)).Times(0);
+    EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - GetProcAddress() が呼び出されないこと。
 #endif
 
     // Act
@@ -228,7 +231,9 @@ TEST_F(monotonicTimeTest, now_preserves_output_when_precise_clock_is_unavailable
     // Pre-Assert
     EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _))
         .Times(testing::AtMost(1))
-        .WillRepeatedly(testing::Return(static_cast<FARPROC>(nullptr)));
+        .WillRepeatedly(testing::Return(
+            static_cast<FARPROC>(nullptr))); // [Pre-Assert確認_正常系] - GetProcAddress() が 1 回以下呼び出されること。
+    // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
 
     // Act
     int actual_ret = cplat_monotonic_time_now(&value); // [手順] - API が見つからない状態で取得する。

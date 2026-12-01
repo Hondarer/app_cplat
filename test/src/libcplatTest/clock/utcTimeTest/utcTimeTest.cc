@@ -221,7 +221,8 @@ TEST_F(utcTimeTest, now_returns_normalized_value)
                 timestamp->tv_sec = -1;
                 timestamp->tv_nsec = 999999999;
                 return 0;
-            });
+            }); // [Pre-Assert確認_正常系] - CLOCK_REALTIME を指定して clock_gettime() が 1 回呼び出されること。
+    // [Pre-Assert手順] - clock_gettime() から、出力引数に -1 秒 999999999 ナノ秒を設定して 0 を返す。
 #endif
 
     // Act
@@ -250,9 +251,11 @@ TEST_F(utcTimeTest, now_rejects_null_output)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _)).Times(0);
+    EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - clock_gettime() が呼び出されないこと。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, GetSystemTimeAsFileTime(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_windows, GetSystemTimeAsFileTime(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - GetSystemTimeAsFileTime() が呼び出されないこと。
 #endif
 
     // Act
@@ -279,7 +282,7 @@ TEST_F(utcTimeTest, now_converts_filetime_to_epoch_seconds_and_nanoseconds)
                 ticks.QuadPart = UINT64_C(116444736011234567);
                 file_time->dwLowDateTime = ticks.LowPart;
                 file_time->dwHighDateTime = ticks.HighPart;
-            });
+            }); // [Pre-Assert手順] - GetSystemTimeAsFileTime() から、FILETIME に 1.1234567 秒後の Unix epoch を設定して戻る。
     // [Pre-Assert確認_正常系] - FILETIME を 1.1234567 秒後の Unix epoch に設定する。
 
     // Act

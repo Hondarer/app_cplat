@@ -121,8 +121,12 @@ TEST_F(localTimeTest, fixed_posix_timezone_resolves_and_formats_with_numeric_off
     cplat_utc_time utc = {};
     char output[40] = {};
 
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            2024, 1, 2, 3, 4, 5, 123456789,
+                            &value)); // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
 
     // Act
     int actual_get_utc = cplat_local_time_get_utc(&value, &utc);
@@ -144,8 +148,12 @@ TEST_F(localTimeTest, fixed_negative_offset_formats_with_negative_sign)
     cplat_local_time value = {};
     char output[40] = {};
 
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            2024, 1, 2, 3, 4, 5, 123456789,
+                            &value)); // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
 
     // Act
     int actual_format = cplat_local_time_format_rfc3339(&value, 3, output, sizeof(output));
@@ -163,9 +171,13 @@ TEST_F(localTimeTest, format_rejects_subminute_offset_without_mutation)
     cplat_local_time value = {};
     char output[40] = "preserve";
 
-    // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            2024, 1, 2, 3, 4, 5, 123456789,
+                            &value)); // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     const cplat_local_time original = value;
+
+    // Pre-Assert
 
     // Act
     int actual_format = cplat_local_time_format_rfc3339(&value, 3, output, sizeof(output));
@@ -190,9 +202,16 @@ TEST_F(localTimeTest, fallback_overlap_selects_earlier_and_later_utc_candidates)
     int earlier_offset = 0;
     int later_offset = 0;
 
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(
+                            2026, 11, 1, 1, 30, 0, 0, 0,
+                            &earlier)); // [状態] - earlier に 2026-11-01 01:30:00 の重複時刻の早い候補を設定する。
+    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(
+                            2026, 11, 1, 1, 30, 0, 0, 1,
+                            &later)); // [状態] - later に 2026-11-01 01:30:00 の重複時刻の遅い候補を設定する。
+    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0, 0, &earlier));
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0, 1, &later));
 
     // Act
     int actual_earlier = cplat_local_time_get_utc(&earlier, &earlier_utc);
@@ -223,7 +242,10 @@ TEST_F(localTimeTest, spring_gap_is_rejected_without_mutating_value)
     set_local_time_test_timezone("EST5EDT,M3.2.0/2,M11.1.0/2");
     cplat_local_time value = {};
     cplat_utc_time utc = {17, 23};
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2026, 3, 8, 2, 30, 0, 777, &value));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            2026, 3, 8, 2, 30, 0, 777,
+                            &value)); // [状態] - value に 2026-03-08 02:30:00.000000777 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     const cplat_local_time before = value;
 
     // Pre-Assert
@@ -250,9 +272,16 @@ TEST_F(localTimeTest, kyiv_1990_overlap_uses_utc_order_when_both_candidates_are_
     int earlier_dst = -1;
     int later_dst = -1;
 
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(
+                            1990, 7, 1, 1, 30, 0, 0, 0,
+                            &earlier)); // [状態] - earlier に 1990-07-01 01:30:00 の重複時刻の早い候補を設定する。
+    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(
+                            1990, 7, 1, 1, 30, 0, 0, 1,
+                            &later)); // [状態] - later に 1990-07-01 01:30:00 の重複時刻の遅い候補を設定する。
+    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0, 0, &earlier));
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0, 1, &later));
 
     // Act
     int actual_earlier = cplat_local_time_get_utc(&earlier, &earlier_utc);
@@ -278,8 +307,12 @@ TEST_F(localTimeTest, explicit_posix_rules_resolve_future_time_after_tzif_horizo
     cplat_local_time value = {};
     int offset = 0;
 
+    ASSERT_EQ(CPLAT_OK,
+              cplat_local_time_from_civil(2040, 7, 1, 12, 0, 0, 0,
+                                          &value)); // [状態] - value に 2040-07-01 12:00:00 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2040, 7, 1, 12, 0, 0, 0, &value));
 
     // Act
     int actual_ret = cplat_local_time_get_offset_seconds(&value, &offset);
@@ -297,8 +330,12 @@ TEST_F(localTimeTest, supported_maximum_local_year_is_resolvable)
     cplat_local_time value = {};
     cplat_utc_time utc = {};
 
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            9999, 12, 31, 23, 59, 59, 999999999,
+                            &value)); // [状態] - value に 9999-12-31 23:59:59.999999999 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(9999, 12, 31, 23, 59, 59, 999999999, &value));
 
     // Act
     int actual_ret = cplat_local_time_get_utc(&value, &utc);
@@ -316,7 +353,10 @@ TEST_F(localTimeTest, missing_colon_zone_file_does_not_fall_back)
     set_local_time_test_timezone(":/definitely/not/a/timezone/file");
     cplat_local_time value = {};
     cplat_utc_time utc = {13, 17};
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value));
+    ASSERT_EQ(CPLAT_OK,
+              cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0,
+                                          &value)); // [状態] - value に 2024-01-02 03:04:05 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     const cplat_local_time before = value;
 
     // Pre-Assert
@@ -337,7 +377,10 @@ TEST_F(localTimeTest, format_preserves_buffer_and_value_when_timezone_resolution
     set_local_time_test_timezone(":/definitely/not/a/timezone/file");
     cplat_local_time value = {};
     char output[40] = "preserve";
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            2024, 1, 2, 3, 4, 5, 123456789,
+                            &value)); // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     const cplat_local_time before = value;
 
     // Pre-Assert
@@ -358,7 +401,10 @@ TEST_F(localTimeTest, omitted_posix_dst_rules_are_unsupported)
     set_local_time_test_timezone("QQQ3RRR");
     cplat_local_time value = {};
     cplat_utc_time utc = {13, 17};
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 7, 1, 12, 0, 0, 0, &value));
+    ASSERT_EQ(CPLAT_OK,
+              cplat_local_time_from_civil(2024, 7, 1, 12, 0, 0, 0,
+                                          &value)); // [状態] - value に 2024-07-01 12:00:00 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     const cplat_local_time before = value;
 
     // Pre-Assert
@@ -387,8 +433,12 @@ TEST_F(localTimeTest, utc_year_boundary_maps_into_supported_local_year)
     int second_1969 = 0;
     int64_t nanosecond_1969 = -1;
 
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(
+                            &before_epoch_year,
+                            &from_1969)); // [状態] - from_1969 に before_epoch_year の UTC から変換した日時を設定する。
+    // [状態確認] - cplat_local_time_from_utc() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(&before_epoch_year, &from_1969));
 
     // Act
     int actual_1969 = cplat_local_time_get_civil(&from_1969, &year_1969, &month_1969, &day_1969, &hour_1969,
@@ -413,7 +463,11 @@ TEST_F(localTimeTest, utc_year_boundary_maps_into_supported_local_year)
     int minute_10000 = 0;
     int second_10000 = 0;
     int64_t nanosecond_10000 = -1;
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(&after_maximum_year, &from_10000));
+    ASSERT_EQ(CPLAT_OK,
+              cplat_local_time_from_utc(
+                  &after_maximum_year,
+                  &from_10000)); // [状態] - from_10000 に after_maximum_year の UTC から変換した日時を設定する。
+    // [状態確認] - cplat_local_time_from_utc() の戻り値が CPLAT_OK であること。
 
     // Act
     int actual_10000 = cplat_local_time_get_civil(&from_10000, &year_10000, &month_10000, &day_10000, &hour_10000,
@@ -444,8 +498,11 @@ TEST_F(localTimeTest, set_ambiguous_on_utc_value_keeps_civil_time)
     int second = 0;
     int64_t nanosecond = -1;
 
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(
+                            &earlier_utc, &value)); // [状態] - value に earlier_utc の UTC から変換した日時を設定する。
+    // [状態確認] - cplat_local_time_from_utc() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(&earlier_utc, &value));
 
     // Act
     int actual_set = cplat_local_time_set_ambiguous(&value, 1);
@@ -471,7 +528,10 @@ TEST_F(localTimeTest, complete_sets_all_flags_and_keeps_the_cached_snapshot)
     // Arrange
     set_local_time_test_timezone("UTC0");
     cplat_local_time value = {};
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 6, 15, 10, 20, 30, 40, &value));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            2024, 6, 15, 10, 20, 30, 40,
+                            &value)); // [状態] - value に 2024-06-15 10:20:30.000000040 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
 
@@ -498,9 +558,14 @@ TEST_F(localTimeTest, zero_calendar_and_span_operations_preserve_input_cache)
     cplat_local_time output = {};
     const cplat_timespan zero = {0, 0};
 
-    // Pre-Assert
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 9, 1, &value));
+    ASSERT_EQ(CPLAT_OK,
+              cplat_local_time_from_civil_with_ambiguous(
+                  2026, 11, 1, 1, 30, 0, 9, 1,
+                  &value)); // [状態] - value に 2026-11-01 01:30:00.000000009 の重複時刻の遅い候補を設定する。
+    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
     const cplat_local_time before_lazy = value;
+
+    // Pre-Assert
 
     // Act
     int actual_span = cplat_local_time_add_timespan(&value, &zero, &output);
@@ -518,7 +583,10 @@ TEST_F(localTimeTest, zero_calendar_and_span_operations_preserve_input_cache)
     EXPECT_EQ(CPLAT_OK, actual_years);                                // [確認_正常系] - ゼロ年を加算する。
     EXPECT_EQ(0, std::memcmp(&before_lazy, &output, sizeof(output))); // [確認_正常系] - 入力キャッシュを維持する。
 
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_get_utc(&value, &output.utc));
+    // Arrange_2
+    ASSERT_EQ(CPLAT_OK,
+              cplat_local_time_get_utc(&value, &output.utc)); // [状態] - value の UTC を output.utc へ取得する。
+    // [状態確認] - cplat_local_time_get_utc() の戻り値が CPLAT_OK であること。
     const cplat_local_time before_resolved = value;
 
     // Act
@@ -545,7 +613,10 @@ TEST_F(localTimeTest, format_buffer_failure_preserves_buffer_and_cache)
     set_local_time_test_timezone("UTC0");
     cplat_local_time value = {};
     char output[8] = {'x', 'x', 'x', 'x', 'x', 'x', 'x', '\0'};
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 6, &value));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            2024, 1, 2, 3, 4, 5, 6,
+                            &value)); // [状態] - value に 2024-01-02 03:04:05.000000006 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     const cplat_local_time before = value;
 
     // Pre-Assert
@@ -566,7 +637,10 @@ TEST_F(localTimeTest, format_rejects_null_arguments_without_mutation)
     set_local_time_test_timezone("UTC0");
     cplat_local_time value = {};
     char output[40] = "preserve";
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(
+                            2024, 1, 2, 3, 4, 5, 123456789,
+                            &value)); // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     const cplat_local_time before = value;
 
     // Pre-Assert
@@ -589,7 +663,10 @@ TEST_F(localTimeTest, out_of_range_get_civil_preserves_all_outputs_and_cache)
     set_local_time_test_timezone("QXZ3");
     cplat_local_time value = {};
     const cplat_utc_time utc_outside_local_range = {-50400, 77};
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(&utc_outside_local_range, &value));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(
+                            &utc_outside_local_range,
+                            &value)); // [状態] - value に utc_outside_local_range の UTC から変換した日時を設定する。
+    // [状態確認] - cplat_local_time_from_utc() の戻り値が CPLAT_OK であること。
     const cplat_local_time before = value;
     int year = 99;
     int month = 98;
