@@ -584,24 +584,39 @@ TEST_F(etw_viewerTest, main_prints_validation_error_messages_for_invalid_and_out
     const char *range_argv[] = {"etw-viewer", "--pid", "4294967296"};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_console_init()).Times(2);
-    EXPECT_CALL(mock_cplat_, cplat_etw_session_start(_, _, _, _, _)).Times(0);
+    EXPECT_CALL(mock_cplat_, cplat_console_init())
+        .Times(2); // [Pre-Assert確認_正常系] - cplat_console_init() が 2 回呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_etw_session_start(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - cplat_etw_session_start() が呼び出されないこと。
 
-    // Act & Assert 1: --pid abc
+    // Act
     testing::internal::CaptureStderr();
-    int rc_abc = __real_main(3, const_cast<char **>(abc_argv));
+    int rc_abc =
+        __real_main(3, const_cast<char **>(abc_argv)); // [手順] - --pid に abc を指定して __real_main() を呼び出す。
     std::string err_abc = testing::internal::GetCapturedStderr();
-    EXPECT_NE(EXIT_SUCCESS, rc_abc);
-    EXPECT_THAT(err_abc, HasSubstr("error: "));
-    EXPECT_THAT(err_abc, HasSubstr("must be an integer"));
 
-    // Act & Assert 2: --pid 4294967296
+    // Assert
+    EXPECT_NE(EXIT_SUCCESS,
+              rc_abc); // [確認_異常系] - "abc" を指定した __real_main() の戻り値が EXIT_SUCCESS 以外であること。
+    EXPECT_THAT(err_abc, HasSubstr("error: ")); // [確認_異常系] - err_abc が "error: " を含む文字列であること。
+    EXPECT_THAT(
+        err_abc,
+        HasSubstr("must be an integer")); // [確認_異常系] - err_abc が "must be an integer" を含む文字列であること。
+
+    // Act_2
     testing::internal::CaptureStderr();
-    int rc_range = __real_main(3, const_cast<char **>(range_argv));
+    int rc_range = __real_main(
+        3, const_cast<char **>(range_argv)); // [手順] - --pid に 4294967296 を指定して __real_main() を呼び出す。
     std::string err_range = testing::internal::GetCapturedStderr();
-    EXPECT_NE(EXIT_SUCCESS, rc_range);
-    EXPECT_THAT(err_range, HasSubstr("error: "));
-    EXPECT_THAT(err_range, HasSubstr("is out of range"));
+
+    // Assert_2
+    EXPECT_NE(
+        EXIT_SUCCESS,
+        rc_range); // [確認_異常系] - "4294967296" を指定した __real_main() の戻り値が EXIT_SUCCESS 以外であること。
+    EXPECT_THAT(err_range, HasSubstr("error: ")); // [確認_異常系] - err_range が "error: " を含む文字列であること。
+    EXPECT_THAT(
+        err_range,
+        HasSubstr("is out of range")); // [確認_異常系] - err_range が "is out of range" を含む文字列であること。
 }
 
 #endif
