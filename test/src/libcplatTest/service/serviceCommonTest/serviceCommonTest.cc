@@ -3,6 +3,7 @@
 #include <mock_cplat.h>
 
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <string>
 #include <thread>
@@ -17,6 +18,8 @@ using testing::HasSubstr;
 using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
+
+static_assert(sizeof(cplat_service_event_info) == 148U, "cplat_service_event_info must be 148 bytes");
 
 namespace
 {
@@ -84,14 +87,7 @@ extern "C"
         (void)user_data;
         g_calls.push_back("on_event");
         g_events.push_back(*info);
-        if (info->session_id != nullptr)
-        {
-            g_event_session_ids.push_back(info->session_id);
-        }
-        else
-        {
-            g_event_session_ids.push_back("");
-        }
+        g_event_session_ids.push_back(info->session_id.text);
     }
 
     static void test_on_reload(void *user_data)
@@ -156,6 +152,26 @@ extern "C"
             g_status_texts.push_back(text);
         }
     }
+}
+
+cplat_service_event_info make_event_info(const cplat_service_event_type type)
+{
+    cplat_service_event_info info;
+
+    std::memset(&info, 0, sizeof(info));
+    info.type = type;
+    return info;
+}
+
+cplat_account_id make_user_id(const uint32_t uid)
+{
+    cplat_account_id id;
+
+    std::memset(&id, 0, sizeof(id));
+    id.kind = CPLAT_ACCOUNT_KIND_USER;
+    id.size = 4U;
+    std::memcpy(id.value, &uid, sizeof(uid));
+    return id;
 }
 
 cplat_service_definition make_def()
@@ -690,7 +706,7 @@ TEST_F(serviceCommonTest, on_run_progress_is_alive_while_waiting)
 TEST_F(serviceCommonTest, dispatch_event_null_safety)
 {
     // Arrange
-    cplat_service_event_info info = {CPLAT_SERVICE_EVENT_POWER_SUSPEND, 0U, nullptr};
+    cplat_service_event_info info = make_event_info(CPLAT_SERVICE_EVENT_POWER_SUSPEND);
     cplat_service_definition def = make_def();
     cplat_service_definition def_without_event = def;
     def_without_event.on_event = nullptr; // [状態] - on_event が nullptr のサービス定義を用意する。
@@ -723,13 +739,16 @@ TEST_F(serviceCommonTest, dispatch_event_null_safety)
         g_calls.empty()); // [確認_異常系] - on_event が nullptr の場合の g_calls.empty() の戻り値が true であること。
 }
 
-// イベント情報 (種別とセッション ID) が on_event へ渡ることの確認
+// イベント情報 (種別、フラグ、セッション ID、ユーザー) が on_event へ渡ることの確認
 TEST_F(serviceCommonTest, dispatch_event_passes_info)
 {
     // Arrange
     cplat_service_definition def = make_def();
-    cplat_service_event_info info = {CPLAT_SERVICE_EVENT_SESSION_LOGON, 0U,
-                                     "42"}; // [状態] - セッション ログオン イベント (ID: "42") を用意する。
+    cplat_service_event_info info = make_event_info(CPLAT_SERVICE_EVENT_SESSION_LOGON);
+    cplat_account_id expected_user = make_user_id(1000U);
+    std::strcpy(info.session_id.text, "42");      // [状態] - セッション識別子が "42" のイベントを用意する。
+    info.flags = CPLAT_SERVICE_EVENT_FLAG_REMOTE; // [状態] - リモートのフラグを付ける。
+    info.user = expected_user;                    // [状態] - ユーザー (uid 1000) を設定する。
 
     // Pre-Assert
 
@@ -743,28 +762,36 @@ TEST_F(serviceCommonTest, dispatch_event_passes_info)
     EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGON,
               g_events[0].type); // [確認_正常系] - g_events[0].type が CPLAT_SERVICE_EVENT_SESSION_LOGON であること。
     EXPECT_EQ("42", g_event_session_ids[0]); // [確認_正常系] - g_event_session_ids[0] が "42" であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE,
+              g_events[0].flags); // [確認_正常系] - g_events[0].flags が CPLAT_SERVICE_EVENT_FLAG_REMOTE であること。
+    EXPECT_EQ(
+        0, std::memcmp(&expected_user, &g_events[0].user,
+                       sizeof(expected_user))); // [確認_正常系] - g_events[0].user が設定したユーザーと一致すること。
 }
 
-// セッション ID なしのイベントが nullptr のまま on_event へ渡ることの確認
+// セッション以外のイベントが、空のセッション識別子と未設定のユーザーで on_event へ渡ることの確認
 TEST_F(serviceCommonTest, dispatch_event_without_session_id)
 {
     // Arrange
     cplat_service_definition def = make_def();
-    cplat_service_event_info info = {CPLAT_SERVICE_EVENT_PRESHUTDOWN, 0U,
-                                     nullptr}; // [状態] - session_id が nullptr のイベントを用意する。
+    cplat_service_event_info info = make_event_info(
+        CPLAT_SERVICE_EVENT_PRESHUTDOWN); // [状態] - セッション識別子とユーザーを設定しないイベントを用意する。
 
     // Pre-Assert
 
     // Act
     cplat_internal_service_dispatch_event(
         &def,
-        &info); // [手順] - session_id が nullptr のイベントを指定して cplat_internal_service_dispatch_event() を呼び出す。
+        &info); // [手順] - セッションを伴わないイベントを指定して cplat_internal_service_dispatch_event() を呼び出す。
 
     // Assert
     ASSERT_EQ(1U, g_events.size()); // [確認_正常系] - g_events.size() の戻り値が 1U であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_PRESHUTDOWN,
               g_events[0].type); // [確認_正常系] - g_events[0].type が CPLAT_SERVICE_EVENT_PRESHUTDOWN であること。
-    EXPECT_EQ(nullptr, g_events[0].session_id); // [確認_正常系] - g_events[0].session_id が nullptr であること。
+    EXPECT_EQ("", g_event_session_ids[0]); // [確認_正常系] - g_event_session_ids[0] が空文字列であること。
+    EXPECT_EQ(0U, g_events[0].flags);      // [確認_正常系] - g_events[0].flags が 0U であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE),
+              g_events[0].user.kind); // [確認_正常系] - g_events[0].user.kind が CPLAT_ACCOUNT_KIND_NONE であること。
 }
 
 // NULL や on_reload 未設定では再読込を配送しないことの確認
@@ -798,7 +825,7 @@ TEST_F(serviceCommonTest, dispatch_event_reload_and_status_text)
 {
     // Arrange
     cplat_service_definition def = make_def();
-    cplat_service_event_info info = {CPLAT_SERVICE_EVENT_SESSION_LOGON, 0U, "42"};
+    cplat_service_event_info info = make_event_info(CPLAT_SERVICE_EVENT_SESSION_LOGON);
 
     // Pre-Assert
 

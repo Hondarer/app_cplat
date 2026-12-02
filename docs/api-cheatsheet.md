@@ -1038,6 +1038,59 @@ OS の差と注意点:
 - Windows の `CreateProcessWithTokenW` と `CreateProcessWithLogonW` の経路は、コマンド ラインが 1024 文字を超えると `CPLAT_ERR_LIMIT_EXCEEDED` を返します。
 - `cplat_process_dispose` は、Windows でプロファイルを読み込んだ場合に解放します。子プロセスの終了を待ってから破棄してください。
 
+### ログイン セッション (session)
+
+対象ヘッダー: `cplat/session/session_id.h`、`cplat/session/session.h`
+
+ログイン セッション (Windows は Remote Desktop Services のセッション、Linux は systemd-logind のセッション) の識別子、列挙、セッションのユーザーのトークンの取得、セッション上での GUI プロセスの起動を扱います。  
+サービス (Windows は LocalSystem、Linux は root) から、ユーザーの画面へプロセスを起動する用途です。  
+`WTSEnumerateSessionsW()` / `WTSQueryUserToken()` / `CreateProcessAsUserW()` (Win32) や `sd_get_sessions()` / `sd_session_get_*()` (systemd) を直接書く代わりに使用します。
+
+Table: ログイン セッションにおける用途別 cplat API
+
+| 用途 | cplat API |
+|---|---|
+| 文字列 (空でない英数字) からセッション識別子を作る | `cplat_session_id_from_string(id_out, text)` |
+| セッション識別子同士を比較する (等しければ 1、そうでなければ 0) | `cplat_session_id_equals(left, right)` |
+| セッションを列挙する (`count_out` は総数。`capacity` が不足すると `CPLAT_ERR_BUFFER_TOO_SMALL`) | `cplat_session_enumerate(sessions_out, capacity, count_out, detail_out)` |
+| 物理コンソールで前面のセッションを取得する | `cplat_session_get_active_console(session_id_out, detail_out)` |
+| セッションにログイン中のユーザーのトークンを取得する (昇格版は Windows のみ) | `cplat_session_token_open_user(session_id, elevation, token_out, detail_out)` |
+| 名前とパスワードで、セッション向けのトークンを取得する (Windows 専用。Linux は `CPLAT_ERR_UNSUPPORTED`) | `cplat_session_token_logon(session_id, name, password, token_out, detail_out)` |
+| 識別子から、セッション向けのトークンを S4U ログオンで取得する (Windows 専用。Linux は `CPLAT_ERR_UNSUPPORTED`) | `cplat_session_token_from_id(session_id, id, token_out, detail_out)` |
+| セッションの画面上でプロセスを起動する | `cplat_session_process_start(options, process_out, detail_out)` |
+
+トークンの破棄は、[アカウントと起動用のトークン (account)](#アカウントと起動用のトークン-account) の `cplat_account_token_dispose` を使います。起動したプロセスの待機、終了状態の取得、破棄は、`cplat_process_start()` で起動した場合と同じです。
+
+主な型と定数: `cplat_session_id` (値型。`text`)、`CPLAT_SESSION_ID_TEXT_SIZE`、`cplat_session_info` (`session_id`、`state`、`flags`、`user`)、`cplat_session_state` (`CPLAT_SESSION_STATE_ACTIVE` / `_DISCONNECTED` / `_NO_USER` / `_OTHER`)、`CPLAT_SESSION_FLAG_REMOTE`、`cplat_session_token_elevation` (`CPLAT_SESSION_TOKEN_ELEVATION_LIMITED` / `_ELEVATED`)、`cplat_session_process_options` (`session_id`、`flags`、`pad`、`token`、`desktop`、`process`)、`CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT`。
+
+Table: セッション上の起動の OS の差
+
+| 項目 | Linux | Windows |
+|---|---|---|
+| 列挙の対象 | `user` クラスと `greeter` のセッション。`greeter` は `CPLAT_SESSION_STATE_NO_USER` | 待ち受け (`WTSListen`) を除くセッション。ユーザー名が空のセッションは `CPLAT_SESSION_STATE_NO_USER` |
+| セッション識別子 | logind のセッション ID (63 文字まで。超えるセッションは列挙に含めない) | 10 進のセッション番号 |
+| `cplat_session_token_open_user` | `CPLAT_SESSION_TOKEN_ELEVATION_LIMITED` だけ。`ELEVATED` は `CPLAT_ERR_UNSUPPORTED` | `SeTcbPrivilege` が必要。`ELEVATED` で昇格版を持たないユーザーは `CPLAT_ERR_NOT_FOUND` |
+| `cplat_session_process_start` | トークンのユーザーへ ID を切り替えて起動する。起動する側は root、または `CAP_SETUID` と `CAP_SETGID` が必要。`desktop` は NULL を指定する | `CreateProcessAsUserW` で起動する。`desktop` が NULL の場合は `winsta0\default` |
+
+OS の差と注意点:
+
+- `process.identity` はゼロのままにします。ユーザーはトークンで決まります。
+- `cplat_session_process_start` は、対象のセッション向けに `cplat_session_token_*` で得たトークンだけを受け付けます。`cplat_account_token_*` で得たトークンや別のセッション向けのトークンは `CPLAT_ERR_PERMISSION_DENIED`、NULL は `CPLAT_ERR_INVALID_ARGUMENT` です。
+- 既定では、起動先のユーザーのプロファイルと環境変数を用意します。`CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT` で無効にできます。
+- Linux の子プロセスには、`XDG_SESSION_ID`、`XDG_RUNTIME_DIR`、`DBUS_SESSION_BUS_ADDRESS`、`DISPLAY` (得られる場合) を、`HOME`、`USER`、`LOGNAME`、`SHELL` に加えて渡します。`WAYLAND_DISPLAY` と `XAUTHORITY` は加えないため、必要な場合は `process.env_overrides` で指定します。
+- Windows で別ユーザーのプロセスが同じデスクトップに描画している間は、プロセスの間の分離が弱くなります (ウィンドウ メッセージやクリップボードで互いに操作できます)。
+- 昇格したトークン (`CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED`) での起動は、UAC の確認画面を出さずに管理者権限の GUI を起動します。信頼できない呼び出し元へ渡さないでください。
+- Windows で `cplat_session_token_from_id` が得るトークンは、パスワードを持たないため、ネットワーク資源、DPAPI、EFS へのアクセスに制約があります。
+
+自プロセスの昇格との使い分け:
+
+Table: 昇格の API の使い分け
+
+| 目的 | 使う API | 呼び出し元と UAC の確認画面 |
+|---|---|---|
+| 自プロセスを管理者権限で再起動する | `cplat_elevated_process_*` ([管理者権限の確認と昇格](#管理者権限の確認と昇格)) | 対話中のユーザー。UAC の確認画面を経る |
+| サービスから、セッションのユーザーの画面へ管理者権限のプロセスを起動する | `cplat_session_token_open_user` (`ELEVATED`) と `cplat_session_process_start` | サービス。確認画面を経ない |
+
 ### サービス (service)
 
 対象ヘッダー: `cplat/service/service.h`
@@ -1059,7 +1112,7 @@ Table: サービス基盤における用途別 cplat API
 | 停止を要求し待機中スレッドへ通知する (べき等) | `cplat_service_request_stop()` |
 | サービスの状態テキストを通知する (Linux は `sd_notify("STATUS=...")`) | `cplat_service_set_status_text(text)` |
 
-主な型と定数: `cplat_service_definition`、`cplat_service_install_options`、`cplat_service_event_type` (`CPLAT_SERVICE_EVENT_POWER_SUSPEND` / `_POWER_RESUME` / `_SESSION_LOGON` / `_SESSION_LOGOFF` / `_PRESHUTDOWN`)、`cplat_service_event_info`、`cplat_service_on_start_fn`、`cplat_service_on_run_fn`、`cplat_service_on_stop_fn`、`cplat_service_on_event_fn`、`cplat_service_on_reload_fn`。
+主な型と定数: `cplat_service_definition`、`cplat_service_install_options`、`cplat_service_event_type` (`CPLAT_SERVICE_EVENT_POWER_SUSPEND` / `_POWER_RESUME` / `_SESSION_LOGON` / `_SESSION_LOGOFF` / `_PRESHUTDOWN` / `_SESSION_CONNECT` / `_SESSION_DISCONNECT` / `_SESSION_LOCK` / `_SESSION_UNLOCK`)、`cplat_service_event_info` (`type`、`flags`、`session_id`、`user`。値型で、コールバックから戻った後もコピーして保持できる。セッションのイベント以外は `flags` が 0、`session_id` が空文字列、`user` の `kind` が `CPLAT_ACCOUNT_KIND_NONE`)、`CPLAT_SERVICE_EVENT_FLAG_REMOTE` (リモートからのセッション)、`cplat_service_on_start_fn`、`cplat_service_on_run_fn`、`cplat_service_on_stop_fn`、`cplat_service_on_event_fn`、`cplat_service_on_reload_fn`。
 
 ### 共有ライブラリのロード/アンロード フック
 

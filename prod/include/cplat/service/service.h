@@ -41,9 +41,11 @@
 #define CPLAT_SERVICE_SERVICE_H
 
 #include <cplat/base/platform.h>
+#include <cplat/account/account.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/cplat_export.h>
+#include <cplat/session/session_id.h>
 #include <cplat/trace/tracer.h>
 
 /**
@@ -144,26 +146,53 @@ extern "C"
             3, /**< セッションのログオン。Windows: WTS_SESSION_LOGON / Linux: SessionNew。 */
         CPLAT_SERVICE_EVENT_SESSION_LOGOFF =
             4, /**< セッションのログオフ。Windows: WTS_SESSION_LOGOFF / Linux: SessionRemoved。 */
-        CPLAT_SERVICE_EVENT_PRESHUTDOWN = 5 /**< シャットダウン前の猶予通知。Windows: SERVICE_CONTROL_PRESHUTDOWN /
+        CPLAT_SERVICE_EVENT_PRESHUTDOWN = 5, /**< シャットダウン前の猶予通知。Windows: SERVICE_CONTROL_PRESHUTDOWN /
                                                      Linux: PrepareForShutdown(true)。 */
+        CPLAT_SERVICE_EVENT_SESSION_CONNECT =
+            6, /**< セッションの接続。Windows: WTS_CONSOLE_CONNECT, WTS_REMOTE_CONNECT / Linux: Active が真になる変化。 */
+        CPLAT_SERVICE_EVENT_SESSION_DISCONNECT =
+            7, /**< セッションの切断。Windows: WTS_CONSOLE_DISCONNECT, WTS_REMOTE_DISCONNECT / Linux: Active が偽になる変化。 */
+        CPLAT_SERVICE_EVENT_SESSION_LOCK =
+            8, /**< 画面のロック。Windows: WTS_SESSION_LOCK / Linux: LockedHint が真になる変化。 */
+        CPLAT_SERVICE_EVENT_SESSION_UNLOCK =
+            9 /**< ロックの解除。Windows: WTS_SESSION_UNLOCK / Linux: LockedHint が偽になる変化。 */
     } cplat_service_event_type;
+
+/** @ref cplat_service_event_info の `flags` に設定する、リモートからのセッションを表すフラグ。 */
+#define CPLAT_SERVICE_EVENT_FLAG_REMOTE 0x00000001U
 
     /**
      *  @brief          OS イベントの付加情報。
+     *
+     *  値型です。コールバックから戻った後も、コピーして保持できます。\n
+     *  セッションのイベント (ログオン、ログオフ、接続、切断、ロック、ロック解除) では
+     *  `flags`、`session_id`、`user` が有効です。ほかのイベントでは、`flags` が 0、
+     *  `session_id` が空文字列、`user` の `kind` が @ref CPLAT_ACCOUNT_KIND_NONE です。
+     *
+     *  @par            ユーザーの記録
+     *  ログオフのイベントの `user` は、ログオンの時点 (またはサービスの開始の時点) に記録した値です。
+     *  記録がない場合と、ユーザーが不明な場合は、`kind` が @ref CPLAT_ACCOUNT_KIND_NONE です。
+     *
+     *  @par            OS の差
+     *  Linux のロックとロック解除は、デスクトップ環境が logind へロックの状態 (`LockedHint`) を
+     *  伝えた場合だけ届きます。環境によっては届きません。\n
+     *  サービス以外のプロセスへのセッション変化の通知は提供しません。
      */
     typedef struct cplat_service_event_info
     {
         cplat_service_event_type type; /**< イベント種別。 */
-        unsigned int pad;              /**< 64 ビット環境でのアラインメント明示用パディング。未使用。 */
-        const char *session_id;        /**< セッション ID。@ref CPLAT_SERVICE_EVENT_SESSION_LOGON /
-                                            @ref CPLAT_SERVICE_EVENT_SESSION_LOGOFF のみ有効。他は NULL。\n
-                                            コールバック復帰後に無効となるため、保持する場合は複製してください。 */
+        unsigned int flags;            /**< セッションのイベントの場合の CPLAT_SERVICE_EVENT_FLAG_*。ほかは 0。 */
+        cplat_session_id session_id;   /**< セッションのイベントの場合のセッション識別子。ほかは空文字列。 */
+        cplat_account_id user; /**< セッションのイベントの場合のユーザー。不明な場合とほかのイベントは kind が NONE。 */
     } cplat_service_event_info;
 
     /**
      *  @brief          OS イベント コールバックの型。
      *
      *  電源・セッション・シャットダウン前のイベント発生時に呼ばれます。\n
+     *  セッションのイベントでは、@p info の `session_id`、`user`、`flags` にセッションの
+     *  識別子、ユーザー、リモートの別 (@ref CPLAT_SERVICE_EVENT_FLAG_REMOTE) が設定されます。
+     *  @p info は値型であり、コールバックから戻った後もコピーして保持できます。\n
      *  `on_run` とは別スレッド (Linux: イベント監視スレッド、Windows: SCM コントロール
      *  ハンドラー スレッド) から呼ばれるため、共有データへのアクセスには同期が必要です。\n
      *  OS 側の応答期限 (Linux のサスペンド猶予は logind の `InhibitDelayMaxSec`、既定 5 [s])

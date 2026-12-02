@@ -55,24 +55,24 @@
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意。2026-12-01 19:51 の対話で、ユーザーが一括進行の 7 案件の最終仕様をすべて承認 (「7 件の進行をすべて承認します」)。着手の条件とした clock-time-types の継続の案件のコミット (cplat 414f5713、ルート bdf3e0c7 で push 済み) を 2026-12-02 に確認)
 - 🔄 4. 承認された最終仕様に従った作業の実施 (単位の内容、手順、受入条件、検証コマンドは最終仕様の「作業の単位」)
     - ⚠️ 4.1. W0 実機での事前の確認 (P1 から P9。V-001、V-003、V-004、V-005、V-008 から V-012 の確認と、結果の「反映と検証の記録」への記録)。利用できる環境 (Windows 側は管理者権限なし、ドメイン未参加、別の一般ユーザーなし。Linux は WSL で GNOME のセッションなし) では P1 から P9 のいずれも実施できない。自走の指示に従い、最終仕様の既定の指定 (各項目の「期待」が成り立つ前提) で実装し、実機の確認は残課題 [BL-002](261130-cplat-account-session-backlog.md#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) へ送った (「着手時の前提の確認 (2026-12-02)」)
-    - 🔄 4.2. 段階 1 (アカウントの識別、起動用のトークン、起動ユーザーの指定)
+    - ✅ 4.2. 段階 1 (アカウントの識別、起動用のトークン、起動ユーザーの指定。testfw b990ffd、cplat 9ae398c8、ルート 0a24e289 で push。CI は実行 46934704546)
         - ✅ 4.2.1. W1 testfw の mock (段階 1。`create-testfw-mock` スキルを使用。Linux の `make -C framework/testfw` と cplat の runtime と service のテストが合格。Windows は CI で確認)
         - ✅ 4.2.2. W2 アカウントの識別 (`prod/include/cplat/account/account.h`、`prod/libsrc/cplat/account/`、テスト、`mock_cplat`、`exportTest.cc`)
         - ✅ 4.2.3. W3 起動用のトークン (`account_token.h`、`account_internal.h`、Linux と Windows の実装、LSA によるログオン、テスト)
         - ✅ 4.2.4. W4 起動ユーザーの指定 (`prod/include/cplat/runtime/process.h`、`process_internal.h`、`prod/libsrc/cplat/runtime/process.c`、`processTest`。着手の直前に並行案件との排他を確認)
-        - 🔄 4.2.5. W5 段階 1 の文書と確認 (`docs/functional-spec/account.md`、`runtime.md`、`README.md`、`docs/functional-spec-guideline.md`、`docs/api-cheatsheet.md`、`docs/link-policy.md`) ← **CURRENT**
-    - ⏸️ 4.3. 段階 2 (セッションの識別子、列挙、トークン、セッション上の起動)
-        - ⏸️ 4.3.1. W6 testfw の mock (段階 2)
-        - ⏸️ 4.3.2. W7 セッション識別子と列挙 (`prod/include/cplat/session/session_id.h`、`session.h`、`prod/libsrc/cplat/session/`、テスト、`mock_cplat`、`exportTest.cc`)
-        - ⏸️ 4.3.3. W8 セッションのトークン (ログイン中のユーザー、昇格、パスワードによるログオン、S4U)
-        - ⏸️ 4.3.4. W9 セッション上の起動
-        - ⏸️ 4.3.5. W10 段階 2 の文書と確認 (`docs/functional-spec/session.md` ほか)
-    - ⏸️ 4.4. 段階 3 (サービスの OS イベントの拡張と移行)
-        - ⏸️ 4.4.1. W11 testfw の mock (段階 3)
-        - ⏸️ 4.4.2. W12 サービスの OS イベントの拡張と移行 (`prod/include/cplat/service/service.h`、`service_session_users.c`、`service_windows.c`、`service_linux_events.c`、サービスのテスト、`app/service-sample`。着手の直前に並行案件との排他を確認)
-        - ⏸️ 4.4.3. W13 段階 3 の文書と確認 (`docs/functional-spec/service.md`、`docs/service-events.md`、`docs/api-cheatsheet.md`)
-    - ⏸️ 4.5. W14 実機での手動の検証 (`docs/account-session-manual-verification.md` の作成、M1 から M9 の実施と結果の記録)
-    - ⏸️ 4.6. W15 全体の確認 (Linux と Windows の `make` と `make test`、内容のある `.warn` の確認、`check_functional_spec.py`、`text_style_jp.py`)
+        - ✅ 4.2.5. W5 段階 1 の文書と確認 (`docs/functional-spec/account.md`、`runtime.md`、`README.md`、`docs/functional-spec-guideline.md`、`docs/api-cheatsheet.md`、`docs/link-policy.md`)
+    - ✅ 4.3. 段階 2 (セッションの識別子、列挙、トークン、セッション上の起動)
+        - ✅ 4.3.1. W6 testfw の mock (段階 2)
+        - ✅ 4.3.2. W7 セッション識別子と列挙 (`prod/include/cplat/session/session_id.h`、`session.h`、`prod/libsrc/cplat/session/`、テスト、`mock_cplat`、`exportTest.cc`)
+        - ✅ 4.3.3. W8 セッションのトークン (ログイン中のユーザー、昇格、パスワードによるログオン、S4U)
+        - ✅ 4.3.4. W9 セッション上の起動
+        - ✅ 4.3.5. W10 段階 2 の文書と確認 (`docs/functional-spec/session.md` ほか)
+    - ✅ 4.4. 段階 3 (サービスの OS イベントの拡張と移行)
+        - ✅ 4.4.1. W11 testfw の mock (段階 3)
+        - ✅ 4.4.2. W12 サービスの OS イベントの拡張と移行 (`prod/include/cplat/service/service.h`、`service_session_users.c`、`service_windows.c`、`service_linux_events.c`、サービスのテスト、`app/service-sample`。着手の直前に並行案件との排他を確認)
+        - ✅ 4.4.3. W13 段階 3 の文書と確認 (`docs/functional-spec/service.md`、`docs/service-events.md`、`docs/api-cheatsheet.md`)
+    - ✅ 4.5. W14 実機での手動の検証 (`docs/account-session-manual-verification.md` の作成、M1 から M9 の実施と結果の記録。Linux で実施できない項目と Windows の項目は BL-002)
+    - 🔄 4.6. W15 全体の確認 (Linux と Windows の `make` と `make test`、内容のある `.warn` の確認、`check_functional_spec.py`、`text_style_jp.py`) ← **CURRENT**
     - ⏸️ 4.7. 正本ドキュメントおよびコード コメントへの永続的な知見の反映の確認 (最終仕様の「知見の反映計画」の表との照合)
     - ⏸️ 4.8. 受入条件への適合確認 (全作業の完了確認)
     - ⏸️ 4.9. 簡易 ADR の最終確認 (各決定が案件終了時点の決定を示し、経緯が時系列にそろっていることの確認)
@@ -617,5 +617,30 @@ Table: 案件の経緯
     - Windows の名前の分解は、`account_token_windows.c`、`account_lsa_windows.c`、`process.c` の各 static 関数に同じ規則で置きました。各単位のテストが互いのソースを取り込まない構成のためです。
     - LSA のログオンでは、認証情報の組み立てを接続 (`LsaRegisterLogonProcess`) の前に行います。S4U の認証パッケージは `LookupAccountSidW` の結果で決まるためです。
     - `processTest` と `accountTokenWindowsTest` の `ADD_SRCS` に、`base/error.c` などの内部の実装を加えました (内部のエラー報告の関数が `libcplat.so` から公開されていないため)。
-    - `cplat_account_get_name` は、引数の検証で失敗した場合は出力を書き換えません (共通の方針の「出力引数は、成功した場合だけ書き換える」による)。検証の後の失敗では、出力の先頭を空文字列にします。
+    - `cplat_account_get_name` と `cplat_account_id_to_string` は、出力先そのものが不正な場合を除き、失敗した場合は出力の先頭を空文字列にします (`account.h` の契約)。段階 1 の push の時点では、識別子が NULL の場合に空にする前に戻っていたため、Windows のテストで失敗しました。2026-12-03 に、出力先の検証の直後に空にしてから識別子を検証する形へ、Linux と Windows の両方を直しました (cplat ee5d8dec、ルート 59a0e0d7、CI の実行 46982849258)。
+- 段階 1 の Windows の確認 (2026-12-03、統括経由で Windows 側のセッションが実施。ルート 59a0e0d7、cplat ee5d8dec): `make -C app/cplat` は C2872 が 0 件で成功しました。processTest は 37 件、accountIdTest は 58 件、accountWindowsTest は 38 件、accountTokenWindowsTest は 26 件、accountLsaWindowsTest は 19 件が、すべて合格しました。内容のある `.warn` はありません。C2872 は、`processTest.cc` が取り込む `mock_userenv.h` の COM 系のヘッダーが原因でした。Windows 専用のテストと同じように、Windows では `testfw.h` より前に `_HAS_STD_BYTE` を 0 にして解消しました。
 - 共有ヘッダーの変更の手順: `process.h`、`cplat.h`、`mock_cplat.h`、`mock_cplat.cc` は、ほかの担当のビルドとの不整合を避けるため、cplat の排他ロックを取ってから変更を当て、同じロックの中で prod と `test/libsrc` (mock_cplat) を作り直しました。
+- 段階 1 の push (2026-12-03): testfw b990ffd、cplat 9ae398c8、ルート 0a24e289 (CI の実行 46934704546)。ルートの 0458482f は cplat の参照に存在しないハッシュを記録していたため、0a24e289 で正し、0458482f の実行 46934672574 を取り消しました。push の前に、`app/process-orchestration-sample` のビルドとテスト (ソースの変更なし) が合格しました。
+
+段階 2 と段階 3 の実装と確認 (2026-12-03、Linux):
+
+- W6 と W11 の testfw の mock、W7 から W9 のセッション、W12 のサービスの OS イベントと `app/service-sample` を、共有ヘッダーの変更ごとにロックの中で当て、`make -C framework/testfw`、`app/cplat` の prod と `test/libsrc`、`app/cplat/test/src/libcplatTest/` の session、service、account、runtime/processTest、exportTest のテスト、`app/service-sample` のビルドとテストが合格しました。
+- 途中で直した点: `sessionLinuxTest` で、特定のセッションだけ呼ばれないことを `Times(0)` で確かめる期待が、ほかのセッションの呼び出しを予期しない呼び出しにしていたため、同じ関数の `Times(AnyNumber())` の期待を先に置きました。`cplat_account_token` (`account_internal.h`)、`sessionLinuxTest` と `serviceLinuxTest` の補助の構造体の `-Wpadded` を、明示の境界合わせのメンバーと並べ替えで直しました。
+- 検査: 追加と変更したテストは `check_test_comments.py` の指摘 0 件、C と C++ のファイルは clang-format の違反 0 件です。新しいソース (`session_id.c`、`session_linux.c`、`session_windows.c`、`service_session_users.c`) は `check_c_topdown.py`、`check_c_doxygen_marker.py`、`check_c_blank_lines.py` の指摘 0 件です (`service-sample-impl.c` の空行の指摘 3 件は変更前と同数)。`check_functional_spec.py` は指摘 0 件 (要件 488 件) です。内容のある `.warn` はありません。
+
+W0 の Linux での部分的な確認 (2026-12-03、WSL の Oracle Linux 8.10、systemd 239。統括経由のユーザーの許可により、テスト用のユーザーの作成と後片付けに限って sudo を使用):
+
+- 準備: `sudo useradd -m -U cplattest1`、`sudo groupadd cplatgrp1`、`sudo groupadd cplatgrp2`、`sudo usermod -aG cplatgrp1,cplatgrp2 cplattest1` (uid 1001、補助グループ 1002 と 1003)。後片付けは案件の作業の終わりに行い、結果をここに記録します。
+- P8 (一部): `sudo busctl monitor org.freedesktop.login1` を動かし、`sudo` が作るセッション (クラス `background`、ID は `c30` のような英数字) で確認しました。セッションの作成と終了で、`org.freedesktop.login1.Manager` の `SessionNew` と `SessionRemoved` が出ました。`busctl call ... /org/freedesktop/login1/session/self org.freedesktop.login1.Session SetLockedHint b true` (と `false`) で、パス `/org/freedesktop/login1/session/c30`、インターフェイス名 `org.freedesktop.login1.Session` の `PropertiesChanged` に `LockedHint` の真と偽が出ました。最終仕様の購読と解釈 (パスの接頭辞、インターフェイス名、`LockedHint`) と一致します。`Active` の変化 (仮想端末の切り替え) と、デスクトップ環境が `LockedHint` を設定するかは、座席 (seat) と GNOME のセッションがないため確認できません。
+- P9: GNOME のセッションがないため実施できません。
+
+W14 の手順書と、Linux で実施できた項目 (2026-12-03、WSL の Oracle Linux 8.10、systemd 239。sudo はテスト用のユーザーと systemd のユニットの作成と後片付けに限って使用):
+
+- 手順書: `docs/account-session-manual-verification.md` を新設し、`docs/README.md` の文書一覧に加えました。付録の検証用のプログラム `cplatverify.c` は、`gcc -Wall -Wextra` で警告なしにビルドできることを確かめました。手順書の Linux のビルド コマンドは、`libcplat.so` が依存する `app/cjson`、`app/zlib`、`app/openssl` の共有ライブラリの `-Wl,-rpath` が足りずにリンクできなかったため、加えました。
+- M1 (Linux): 合格。一般ユーザー (uid 1000、`user`) と root で、現在のユーザーの識別子と名前が `id -u`、`id -un`、`id -g`、`id -gn` と一致し、`cplattest1` の名前からの検索 (uid 1001) と、往復の変換 4 種がすべて `PASS` でした。
+- M4 (Linux): 合格。`sudo systemd-run --pipe --wait --collect` で起動した root のサービスから、識別子から得たトークンで `/usr/bin/id` を起動し、`uid=1001(cplattest1) gid=1001(cplattest1) groups=1001(cplattest1),1002(cplatgrp1),1003(cplatgrp2)` (`id cplattest1` と同じ) で、終了コードは 0 でした。一般ユーザーからの同じ起動では、子プロセスが `setgroups() が失敗しました: errno=1` を出して 127 で終了しました。
+- M9 (Linux の一部): `service-sample install` で登録した systemd のサービスで、`sudo` が作るセッション (クラス `background`) の作成と終了、`SetLockedHint` の真と偽により、ログオン、ロック、ロック解除、ログオフのイベントが、セッション識別子 (例: `c52`) とユーザー (`0`) を伴ってログに出ました。ログオフのイベントにもユーザーが入っていました。接続と切断 (`Active` の変化) は、座席と GNOME のセッションがないため確認できません。
+    - M9 の途中で、既存の不具合を見つけて直しました。`service_linux_events.c` の `build_inhibit_message()` は、`sd_bus_message_append_basic()` の文字列型 ('s') に、文字列ではなく文字列へのポインターのアドレスを渡していました。このため、systemd のサービスとして動かすと Inhibit の本文が壊れ、D-Bus のデーモンが接続を切り (`Connection reset by peer`)、inhibitor lock とセッションと電源のイベントの購読がすべて無効になっていました (変更前の origin/main にもある不具合)。文字列そのものを渡すように直し、`serviceLinuxTest` に、4 つの値 (`sleep`、サービス名、理由、`delay`) を確かめるテストを加えました。修正後は警告が消え、上のイベントが届きました。
+    - `service-sample` のロック解除のログの文言を「セッションがロックが解除されました」から「セッションがロック解除されました」に直しました。
+- M2、M3、M5、M6、M7、M8、M9 (Windows と Linux の接続と切断): 利用できる環境で実施できません (Windows 側は管理者権限と別のユーザーがない、Linux 側は GNOME のセッションがない)。残課題 BL-002 に記録しました。
+- 後片付け: `sudo ./app/service-sample/prod/cbin/service-sample uninstall` でユニットを削除し (`/etc/systemd/system/service-sample.service` がないことを確認)、`sudo userdel -r cplattest1`、`sudo groupdel cplatgrp1`、`sudo groupdel cplatgrp2` で、テスト用のユーザーとグループを削除しました (`id cplattest1` と `getent group` で存在しないことを確認)。

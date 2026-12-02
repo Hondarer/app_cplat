@@ -28,6 +28,10 @@ extern "C"
     void test_svc_linux_events_handle_prepare_for_sleep(int starting);
     void test_svc_linux_events_handle_prepare_for_shutdown(int starting);
     void test_svc_linux_events_release_inhibit_locks(void);
+    int test_svc_linux_events_on_session_new(void *message);
+    int test_svc_linux_events_on_session_removed(void *message);
+    int test_svc_linux_events_on_properties_changed(void *message);
+    void test_svc_linux_events_record_existing_sessions(void);
 #ifdef __cplusplus
 }
 #endif

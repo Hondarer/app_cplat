@@ -128,3 +128,23 @@ void test_svc_linux_events_release_inhibit_locks(void)
 {
     release_inhibit_locks();
 }
+
+int test_svc_linux_events_on_session_new(void *message)
+{
+    return on_session_new((sd_bus_message *)message, NULL, NULL);
+}
+
+int test_svc_linux_events_on_session_removed(void *message)
+{
+    return on_session_removed((sd_bus_message *)message, NULL, NULL);
+}
+
+int test_svc_linux_events_on_properties_changed(void *message)
+{
+    return on_properties_changed((sd_bus_message *)message, NULL, NULL);
+}
+
+void test_svc_linux_events_record_existing_sessions(void)
+{
+    record_existing_sessions();
+}

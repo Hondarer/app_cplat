@@ -138,6 +138,7 @@ cplat が公開する API 全体の一覧は [cplat API チート シート](api
 - [文字列カタログの条件式フィルターの提案](proposals/string-catalog-filter-design.md)
 - [トレース種別の文字列カタログの提案](proposals/string-catalog-trace-kind-design.md)
 - [表示言語の取得の設計](proposals/ui-language-design.md)
+- [アカウントとセッションの実機検証手順](account-session-manual-verification.md)
 
 ## 文書一覧
 

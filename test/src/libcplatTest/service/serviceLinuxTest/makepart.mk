@@ -9,6 +9,8 @@ TEST_SRCS := \
 # 共通層と内部エラー報告の実装を取り込む
 ADD_SRCS := \
 	$(MYAPP_DIR)/prod/libsrc/cplat/service/service.c \
+	$(MYAPP_DIR)/prod/libsrc/cplat/service/service_session_users.c \
+	$(MYAPP_DIR)/prod/libsrc/cplat/account/account_id.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat/base/error.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat/base/result.c
 

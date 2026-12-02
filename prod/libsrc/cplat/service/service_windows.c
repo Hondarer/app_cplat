@@ -16,23 +16,34 @@
 #if defined(PLATFORM_WINDOWS)
     /* Advapi32.lib は windows_sdk.h の #pragma comment(lib, "Advapi32.lib") で指定済みである。 */
     #include <cplat/base/windows_sdk.h>
+    #include <wtsapi32.h>
 
     #include <assert.h>
     #include <stdint.h>
     #include <stdio.h>
     #include <stdlib.h>
     #include <string.h>
+    #include <wchar.h>
 
+    #include <cplat/account/account.h>
     #include <cplat/base/error_internal.h>
     #include <cplat/clock/timespan.h>
     #include <cplat/crt/stdio.h>
+    #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/elevated_process.h>
     #include <cplat/runtime/abort.h>
     #include <cplat/runtime/process.h>
     #include <cplat/service/service.h>
     #include <cplat/service/service_internal.h>
+    #include <cplat/service/service_session_users.h>
+    #include <cplat/session/session_id.h>
     #include <cplat/sync/sync.h>
     #include <cplat/win32/win32.h>
+
+    /* WTS の関数は Wtsapi32.lib に含まれる。 */
+    #if defined(COMPILER_MSVC)
+        #pragma comment(lib, "Wtsapi32.lib")
+    #endif /* COMPILER_MSVC */
 
     /** 失敗カウンターをリセットする無失敗期間 [s]。1 日 (24 時間)。 */
     #define SVC_FAILURE_RESET_PERIOD_SEC (24U * 60U * 60U)
@@ -46,8 +57,11 @@
     /** on_run() 復帰後の SERVICE_STOP_PENDING に付ける dwWaitHint [ms]。 */
     #define SVC_ON_STOP_WAIT_HINT_MS 3000U
 
-    /** セッション ID (DWORD の 10 進表記) を格納する配列の大きさ [byte]。 */
+    /** セッション ID (DWORD の 10 進表記) を格納する作業用の配列の大きさ [byte]。 */
     #define SVC_SESSION_ID_TEXT_SIZE 16U
+
+    /** 「ドメイン\名前」を組み立てる UTF-16 の配列の大きさ [文字] (ドメイン名と名前が各 256 文字、区切りと終端を含む)。 */
+    #define SVC_ACCOUNT_NAME_CHARS 515U
 
     /** binPath の実行ファイル パス以外の分 (引用符、空白、run_args) [byte]。 */
     #define SVC_BIN_PATH_EXTRA_BYTES 512U
@@ -84,7 +98,13 @@ static void set_service_stopped(const DWORD specific_exit_code);
 static DWORD accepted_controls(void);
 static void write_dispatcher_error(const DWORD err);
 static void handle_power_event(const DWORD ev_type);
+static int session_event_from_change(DWORD ev_type, cplat_service_event_type *type_out, unsigned int *flags_out);
+static int make_session_id(DWORD session_number, cplat_session_id *id_out);
+static int query_wts_text(DWORD session_number, WTS_INFO_CLASS info_class, LPWSTR *text_out);
+static int query_session_user(DWORD session_number, cplat_account_id *user_out);
+static void dispatch_session_event(DWORD session_number, cplat_service_event_type type, unsigned int event_flags);
 static void handle_session_change(const DWORD ev_type, const LPVOID ev_data);
+static void record_initial_session_users(void);
 static DWORD WINAPI service_ctrl_handler(DWORD ctrl, DWORD ev_type, LPVOID ev_data, LPVOID context);
 static VOID WINAPI service_main(DWORD argc, LPWSTR *argv);
 static int wait_for_service_stop(SC_HANDLE service, int *timed_out);
@@ -717,8 +737,7 @@ static void handle_power_event(const DWORD ev_type)
 {
     cplat_service_event_info info;
 
-    info.pad = 0U;
-    info.session_id = NULL;
+    memset(&info, 0, sizeof(info));
 
     if (ev_type == PBT_APMSUSPEND)
     {
@@ -732,29 +751,274 @@ static void handle_power_event(const DWORD ev_type)
     }
 }
 
+static int session_event_from_change(const DWORD ev_type, cplat_service_event_type *type_out, unsigned int *flags_out)
+{
+    *flags_out = 0U;
+
+    switch (ev_type)
+    {
+    case WTS_SESSION_LOGON:
+        *type_out = CPLAT_SERVICE_EVENT_SESSION_LOGON;
+        return 1;
+    case WTS_SESSION_LOGOFF:
+        *type_out = CPLAT_SERVICE_EVENT_SESSION_LOGOFF;
+        return 1;
+    case WTS_CONSOLE_CONNECT:
+        *type_out = CPLAT_SERVICE_EVENT_SESSION_CONNECT;
+        return 1;
+    case WTS_REMOTE_CONNECT:
+        *type_out = CPLAT_SERVICE_EVENT_SESSION_CONNECT;
+        *flags_out = CPLAT_SERVICE_EVENT_FLAG_REMOTE;
+        return 1;
+    case WTS_CONSOLE_DISCONNECT:
+        *type_out = CPLAT_SERVICE_EVENT_SESSION_DISCONNECT;
+        return 1;
+    case WTS_REMOTE_DISCONNECT:
+        *type_out = CPLAT_SERVICE_EVENT_SESSION_DISCONNECT;
+        *flags_out = CPLAT_SERVICE_EVENT_FLAG_REMOTE;
+        return 1;
+    case WTS_SESSION_LOCK:
+        *type_out = CPLAT_SERVICE_EVENT_SESSION_LOCK;
+        return 1;
+    case WTS_SESSION_UNLOCK:
+        *type_out = CPLAT_SERVICE_EVENT_SESSION_UNLOCK;
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static int make_session_id(const DWORD session_number, cplat_session_id *id_out)
+{
+    char session_id_buf[SVC_SESSION_ID_TEXT_SIZE];
+
+    (void)cplat_snprintf(session_id_buf, sizeof(session_id_buf), "%lu", (unsigned long)session_number);
+
+    return (cplat_session_id_from_string(id_out, session_id_buf) == CPLAT_OK) ? 1 : 0;
+}
+
+static int query_wts_text(const DWORD session_number, const WTS_INFO_CLASS info_class, LPWSTR *text_out)
+{
+    LPWSTR buffer = NULL;
+    DWORD bytes = 0;
+
+    if (WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, session_number, info_class, &buffer, &bytes) == FALSE)
+    {
+        return 0;
+    }
+
+    if (buffer == NULL)
+    {
+        return 0;
+    }
+
+    *text_out = buffer;
+
+    return 1;
+}
+
+static int query_session_user(const DWORD session_number, cplat_account_id *user_out)
+{
+    LPWSTR user_name = NULL;
+    LPWSTR domain_name = NULL;
+    wchar_t full_name[SVC_ACCOUNT_NAME_CHARS];
+    char utf8_name[CPLAT_ACCOUNT_NAME_SIZE];
+    cplat_account_id user;
+    size_t user_length;
+    size_t domain_length = 0U;
+    int has_domain = 0;
+    int found = 0;
+
+    if (query_wts_text(session_number, WTSUserName, &user_name) == 0)
+    {
+        return 0;
+    }
+
+    user_length = wcslen(user_name);
+
+    /* ユーザー名が空 (ユーザーがいない) の場合は、ドメイン名を問い合わせない。 */
+    if (user_length == 0U)
+    {
+        WTSFreeMemory(user_name);
+        return 0;
+    }
+
+    if (query_wts_text(session_number, WTSDomainName, &domain_name) != 0)
+    {
+        has_domain = 1;
+        domain_length = wcslen(domain_name);
+    }
+
+    /* 名前が配列に収まらない場合は、問い合わせない。 */
+    if (user_length + domain_length + 2U <= SVC_ACCOUNT_NAME_CHARS)
+    {
+        if (domain_length != 0U)
+        {
+            wmemcpy(full_name, domain_name, domain_length);
+            full_name[domain_length] = L'\\';
+            wmemcpy(&full_name[domain_length + 1U], user_name, user_length + 1U);
+        }
+        else
+        {
+            wmemcpy(full_name, user_name, user_length + 1U);
+        }
+
+        memset(&user, 0, sizeof(user));
+
+        if ((cplat_wstr_to_utf8(utf8_name, sizeof(utf8_name), NULL, full_name) == CPLAT_OK) &&
+            (cplat_account_lookup_name(utf8_name, CPLAT_ACCOUNT_KIND_USER, &user, NULL) == CPLAT_OK))
+        {
+            *user_out = user;
+            found = 1;
+        }
+    }
+
+    if (has_domain != 0)
+    {
+        WTSFreeMemory(domain_name);
+    }
+
+    WTSFreeMemory(user_name);
+
+    return found;
+}
+
+static void dispatch_session_event(const DWORD session_number, const cplat_service_event_type type,
+                                   const unsigned int event_flags)
+{
+    cplat_service_event_info info;
+    cplat_session_id session_id;
+    cplat_account_id queried_user;
+    cplat_account_id recorded_user;
+    unsigned int recorded_flags = 0U;
+    int has_record;
+
+    if (make_session_id(session_number, &session_id) == 0)
+    {
+        return;
+    }
+
+    memset(&info, 0, sizeof(info));
+    info.type = type;
+    info.session_id = session_id;
+
+    has_record =
+        (cplat_internal_service_session_users_get(&session_id, &recorded_user, &recorded_flags) == CPLAT_OK) ? 1 : 0;
+
+    if (type == CPLAT_SERVICE_EVENT_SESSION_LOGOFF)
+    {
+        /*
+         * ログオフの時点では OS へユーザーを問い合わせられない場合があるため、記録の値を先に使う。
+         * 記録がない場合だけ OS へ問い合わせる。
+         */
+        if (has_record != 0)
+        {
+            info.user = recorded_user;
+            info.flags = recorded_flags;
+        }
+        else if (query_session_user(session_number, &queried_user) != 0)
+        {
+            info.user = queried_user;
+        }
+    }
+    else
+    {
+        /* 接続と切断は通知がリモートの別を示す。ほかの通知は、記録のフラグを引き継ぐ。 */
+        if ((type == CPLAT_SERVICE_EVENT_SESSION_CONNECT) || (type == CPLAT_SERVICE_EVENT_SESSION_DISCONNECT))
+        {
+            info.flags = event_flags;
+        }
+        else
+        {
+            info.flags = recorded_flags;
+        }
+
+        if (query_session_user(session_number, &queried_user) != 0)
+        {
+            info.user = queried_user;
+
+            if (cplat_internal_service_session_users_put(&session_id, &queried_user, info.flags) != CPLAT_OK)
+            {
+                (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                         "セッションのユーザーを記録できません。");
+            }
+        }
+        else if (has_record != 0)
+        {
+            info.user = recorded_user;
+        }
+    }
+
+    cplat_internal_service_dispatch_event(s_def, &info);
+
+    if (type == CPLAT_SERVICE_EVENT_SESSION_LOGOFF)
+    {
+        cplat_internal_service_session_users_remove(&session_id);
+    }
+}
+
 static void handle_session_change(const DWORD ev_type, const LPVOID ev_data)
 {
     const WTSSESSION_NOTIFICATION *notification;
-    char session_id_buf[SVC_SESSION_ID_TEXT_SIZE];
-    cplat_service_event_info info;
+    cplat_service_event_type type;
+    unsigned int flags;
 
     if (ev_data == NULL)
     {
         return;
     }
 
-    if (ev_type != WTS_SESSION_LOGON && ev_type != WTS_SESSION_LOGOFF)
+    if (session_event_from_change(ev_type, &type, &flags) == 0)
     {
         return;
     }
 
     notification = (const WTSSESSION_NOTIFICATION *)ev_data;
-    (void)cplat_snprintf(session_id_buf, sizeof(session_id_buf), "%lu", (unsigned long)notification->dwSessionId);
+    dispatch_session_event(notification->dwSessionId, type, flags);
+}
 
-    info.type = (ev_type == WTS_SESSION_LOGON) ? CPLAT_SERVICE_EVENT_SESSION_LOGON : CPLAT_SERVICE_EVENT_SESSION_LOGOFF;
-    info.pad = 0U;
-    info.session_id = session_id_buf;
-    cplat_internal_service_dispatch_event(s_def, &info);
+static void record_initial_session_users(void)
+{
+    WTS_SESSION_INFOW *wts_infos = NULL;
+    DWORD wts_count = 0;
+    DWORD index;
+
+    if (s_def == NULL || s_def->on_event == NULL)
+    {
+        return;
+    }
+
+    if (WTSEnumerateSessionsW(WTS_CURRENT_SERVER_HANDLE, 0, 1, &wts_infos, &wts_count) == FALSE)
+    {
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                  "既存のセッションを列挙できないため、ユーザーを記録しません (エラー コード: %lu)。",
+                                  (unsigned long)GetLastError());
+        return;
+    }
+
+    for (index = 0; index < wts_count; index++)
+    {
+        cplat_session_id session_id;
+        cplat_account_id user;
+
+        /* リスナーのセッションは対象にしない。 */
+        if (wts_infos[index].State == WTSListen)
+        {
+            continue;
+        }
+
+        if ((make_session_id(wts_infos[index].SessionId, &session_id) != 0) &&
+            (query_session_user(wts_infos[index].SessionId, &user) != 0))
+        {
+            if (cplat_internal_service_session_users_put(&session_id, &user, 0U) != CPLAT_OK)
+            {
+                (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                         "セッションのユーザーを記録できません。");
+            }
+        }
+    }
+
+    WTSFreeMemory(wts_infos);
 }
 
 static DWORD WINAPI service_ctrl_handler(DWORD ctrl, DWORD ev_type, LPVOID ev_data, LPVOID context)
@@ -773,9 +1037,8 @@ static DWORD WINAPI service_ctrl_handler(DWORD ctrl, DWORD ev_type, LPVOID ev_da
     }
     else if (ctrl == SERVICE_CONTROL_PRESHUTDOWN)
     {
+        memset(&info, 0, sizeof(info));
         info.type = CPLAT_SERVICE_EVENT_PRESHUTDOWN;
-        info.pad = 0U;
-        info.session_id = NULL;
         cplat_internal_service_dispatch_event(s_def, &info);
         set_service_status(SERVICE_STOP_PENDING, 0, 1, SVC_ON_RUN_RETURN_WAIT_HINT_MS);
         cplat_service_request_stop();
@@ -829,7 +1092,11 @@ static VOID WINAPI service_main(DWORD argc, LPWSTR *argv)
 
     set_service_status(SERVICE_START_PENDING, 0, 1, SVC_ON_START_WAIT_HINT_MS);
 
+    /* 制御ハンドラーが通知を受ける前 (開始中) に、既存のセッションのユーザーを記録する。 */
+    record_initial_session_users();
+
     rc = cplat_internal_service_run_callbacks(s_def);
+    cplat_internal_service_session_users_clear();
     s_callback_exit_code = rc;
     set_service_stopped((DWORD)rc);
 }

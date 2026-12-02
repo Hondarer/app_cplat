@@ -56,6 +56,43 @@ Table: `cplat` サービス機能の OS イベント抽象
 | `CPLAT_SERVICE_EVENT_SESSION_LOGON` | `SERVICE_CONTROL_SESSIONCHANGE` + `WTS_SESSION_LOGON` | `SessionNew` |
 | `CPLAT_SERVICE_EVENT_SESSION_LOGOFF` | `SERVICE_CONTROL_SESSIONCHANGE` + `WTS_SESSION_LOGOFF` | `SessionRemoved` |
 | `CPLAT_SERVICE_EVENT_PRESHUTDOWN` | `SERVICE_CONTROL_PRESHUTDOWN` | `PrepareForShutdown(true)` |
+| `CPLAT_SERVICE_EVENT_SESSION_CONNECT` | `SERVICE_CONTROL_SESSIONCHANGE` + `WTS_CONSOLE_CONNECT` / `WTS_REMOTE_CONNECT` | セッションの `PropertiesChanged` で `Active` が真になる変化 |
+| `CPLAT_SERVICE_EVENT_SESSION_DISCONNECT` | `SERVICE_CONTROL_SESSIONCHANGE` + `WTS_CONSOLE_DISCONNECT` / `WTS_REMOTE_DISCONNECT` | セッションの `PropertiesChanged` で `Active` が偽になる変化 |
+| `CPLAT_SERVICE_EVENT_SESSION_LOCK` | `SERVICE_CONTROL_SESSIONCHANGE` + `WTS_SESSION_LOCK` | セッションの `PropertiesChanged` で `LockedHint` が真になる変化 |
+| `CPLAT_SERVICE_EVENT_SESSION_UNLOCK` | `SERVICE_CONTROL_SESSIONCHANGE` + `WTS_SESSION_UNLOCK` | セッションの `PropertiesChanged` で `LockedHint` が偽になる変化 |
+
+### セッションのイベントの付加情報
+
+セッションのイベント (ログオン、ログオフ、接続、切断、ロック、ロック解除) では、`cplat_service_event_info` の `session_id`、`user`、`flags` が有効です。  
+ほかのイベントでは、`flags` が 0、`session_id` が空文字列、`user` の `kind` が `CPLAT_ACCOUNT_KIND_NONE` です。  
+付加情報は値型であり、コールバックから戻った後もコピーして保持できます。
+
+Table: セッションのイベントの付加情報
+
+| 項目 | 内容 |
+|---|---|
+| `session_id` | セッション識別子です。Windows は 10 進のセッション番号、Linux は logind のセッション ID です。Linux で 64 [byte] に収まらないセッション ID の通知は配送せず、警告のトレースを出します。 |
+| `user` | セッションのユーザーです。不明な場合は `kind` が `CPLAT_ACCOUNT_KIND_NONE` です。 |
+| `flags` | リモートからのセッションの場合に `CPLAT_SERVICE_EVENT_FLAG_REMOTE` を設定します。Windows ではリモートの接続と切断に設定します。 |
+
+### ログオフのユーザーの扱い
+
+ログオフのイベントの `user` は、ログオンの時点 (またはサービスの開始の時点) に記録した値です。  
+ログオフの通知を受けた時点で OS からユーザーを得られるかどうかは、実機で未確認です。そのため、ログオフの時点には OS へ問い合わせた値を前提にしません。  
+記録がない場合と、ユーザーが不明な場合は、`kind` が `CPLAT_ACCOUNT_KIND_NONE` です。  
+記録は、サービスの開始の時点にユーザーのいるセッションから作り、ログオンのたびに更新し、ログオフの配送の後に除きます。
+
+### Linux のロックの制約
+
+Linux のセッションのイベントは、systemd-logind のシグナル (`SessionNew`、`SessionRemoved`) と、セッションの `PropertiesChanged` (`Active`、`LockedHint`) から作ります。  
+WSL では、`SessionNew`、`SessionRemoved`、および `LockedHint` の `PropertiesChanged` が出ることを確認済みです。`Active` の `PropertiesChanged` と、`SessionRemoved` の時点でユーザーを得られるかどうかは、未確認です。
+
+ロックとロック解除は、デスクトップ環境が logind へロックの状態 (`LockedHint`) を伝えた場合だけ届きます。  
+伝えない環境では、画面をロックしても `CPLAT_SERVICE_EVENT_SESSION_LOCK` と `CPLAT_SERVICE_EVENT_SESSION_UNLOCK` は届きません。
+
+### 通知の対象
+
+サービス以外のプロセスへのセッション変化の通知は提供しません。
 
 `on_event` と `on_reload` の契約:
 

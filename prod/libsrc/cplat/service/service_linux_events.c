@@ -19,6 +19,7 @@
     #include <fcntl.h>
     #include <signal.h>
     #include <stdint.h>
+    #include <stdlib.h>
     #include <string.h>
     #include <sys/epoll.h>
     #include <sys/eventfd.h>
@@ -29,7 +30,10 @@
     #include <systemd/sd-bus.h>
     #include <systemd/sd-daemon.h>
     #include <systemd/sd-event.h>
+    #include <systemd/sd-login.h>
 
+    #include <cplat/account/account.h>
+    #include <cplat/account/account_internal.h>
     #include <cplat/base/error.h>
     #include <cplat/base/error_message.h>
     #include <cplat/base/wait_deadline.h>
@@ -39,6 +43,8 @@
     #include <cplat/service/service.h>
     #include <cplat/service/service_internal.h>
     #include <cplat/service/service_linux_events.h>
+    #include <cplat/service/service_session_users.h>
+    #include <cplat/session/session_id.h>
     #include <cplat/sync/atomic.h>
     #include <cplat/sync/sync.h>
 
@@ -85,6 +91,15 @@ static_assert(SVC_WATCHDOG_CHECK_DIVISOR >= 2U, "watchdog check interval must be
     #define LOGIND_SERVICE   "org.freedesktop.login1"
     #define LOGIND_OBJECT    "/org/freedesktop/login1"
     #define LOGIND_INTERFACE "org.freedesktop.login1.Manager"
+
+    /** セッションのオブジェクトのパスの接頭辞と、セッションのインターフェイス名。 */
+    #define LOGIND_SESSION_PATH_PREFIX "/org/freedesktop/login1/session"
+    #define LOGIND_SESSION_INTERFACE   "org.freedesktop.login1.Session"
+
+    /** プロパティの変化の通知 (org.freedesktop.DBus.Properties) のインターフェイス名と、読み取るプロパティ名。 */
+    #define DBUS_PROPERTIES_INTERFACE "org.freedesktop.DBus.Properties"
+    #define LOGIND_PROPERTY_ACTIVE    "Active"
+    #define LOGIND_PROPERTY_LOCKED    "LockedHint"
 
     /** エラー メッセージ整形用バッファーの大きさ [byte]。 */
     #define ERR_MSG_BUFFER_SIZE 256U
@@ -149,9 +164,19 @@ static void handle_prepare_for_sleep(int starting);
 static void handle_prepare_for_shutdown(int starting);
 static int on_prepare_for_sleep(sd_bus_message *m, void *userdata, sd_bus_error *ret_error);
 static int on_prepare_for_shutdown(sd_bus_message *m, void *userdata, sd_bus_error *ret_error);
-static int dispatch_session_signal(sd_bus_message *m, const cplat_service_event_type type);
+static int make_session_id(const char *text, cplat_session_id *id_out);
+static void init_session_event_info(cplat_service_event_info *info, cplat_service_event_type type,
+                                    const cplat_session_id *session_id);
+static int query_session_user(const char *session_text, cplat_account_id *user_out, unsigned int *flags_out);
+static void record_existing_sessions(void);
+static void handle_session_logon(const char *session_text);
+static void handle_session_logoff(const char *session_text);
 static int on_session_new(sd_bus_message *m, void *userdata, sd_bus_error *ret_error);
 static int on_session_removed(sd_bus_message *m, void *userdata, sd_bus_error *ret_error);
+static int read_session_property_changes(sd_bus_message *m, int *active_out, int *locked_out);
+static void dispatch_session_state_change(const cplat_session_id *session_id, cplat_service_event_type type);
+static void handle_session_properties_changed(const char *session_text, int active, int locked);
+static int on_properties_changed(sd_bus_message *m, void *userdata, sd_bus_error *ret_error);
 static int on_stop_requested(sd_event_source *source, int fd, uint32_t revents, void *userdata);
 static int on_reload_requested(sd_event_source *source, const struct signalfd_siginfo *info, void *userdata);
 static int on_watchdog_timer(sd_event_source *source, uint64_t usec, void *userdata);
@@ -430,18 +455,20 @@ static int build_inhibit_message(const char *what, sd_bus_message **message)
     }
 
     service_name = s_ctx.def->name;
-    rc = sd_bus_message_append_basic(*message, 's', &what);
+    /* 文字列型 ('s') は、文字列へのポインターのアドレスではなく、文字列そのものの先頭を渡す。 */
+    /* see: https://www.freedesktop.org/software/systemd/man/latest/sd_bus_message_append_basic.html */
+    rc = sd_bus_message_append_basic(*message, 's', what);
     if (rc >= 0)
     {
-        rc = sd_bus_message_append_basic(*message, 's', &service_name);
+        rc = sd_bus_message_append_basic(*message, 's', service_name);
     }
     if (rc >= 0)
     {
-        rc = sd_bus_message_append_basic(*message, 's', &reason);
+        rc = sd_bus_message_append_basic(*message, 's', reason);
     }
     if (rc >= 0)
     {
-        rc = sd_bus_message_append_basic(*message, 's', &mode);
+        rc = sd_bus_message_append_basic(*message, 's', mode);
     }
 
     if (rc < 0)
@@ -645,8 +672,7 @@ static void handle_prepare_for_sleep(int starting)
 {
     cplat_service_event_info info;
 
-    info.pad = 0U;
-    info.session_id = NULL;
+    memset(&info, 0, sizeof(info));
 
     if (starting != 0)
     {
@@ -672,8 +698,7 @@ static void handle_prepare_for_shutdown(int starting)
 {
     cplat_service_event_info info;
 
-    info.pad = 0U;
-    info.session_id = NULL;
+    memset(&info, 0, sizeof(info));
 
     if (starting != 0)
     {
@@ -700,7 +725,7 @@ static int on_prepare_for_sleep(sd_bus_message *m, void *userdata, sd_bus_error 
     (void)userdata;
     (void)ret_error;
 
-    if (sd_bus_message_read(m, "b", &starting) < 0)
+    if (sd_bus_message_read_basic(m, SD_BUS_TYPE_BOOLEAN, &starting) < 0)
     {
         return 0;
     }
@@ -716,7 +741,7 @@ static int on_prepare_for_shutdown(sd_bus_message *m, void *userdata, sd_bus_err
     (void)userdata;
     (void)ret_error;
 
-    if (sd_bus_message_read(m, "b", &starting) < 0)
+    if (sd_bus_message_read_basic(m, SD_BUS_TYPE_BOOLEAN, &starting) < 0)
     {
         return 0;
     }
@@ -725,36 +750,317 @@ static int on_prepare_for_shutdown(sd_bus_message *m, void *userdata, sd_bus_err
     return 0;
 }
 
-static int dispatch_session_signal(sd_bus_message *m, const cplat_service_event_type type)
+static int make_session_id(const char *text, cplat_session_id *id_out)
 {
-    const char *session_id = NULL;
-    const char *object_path = NULL;
-    cplat_service_event_info info;
+    int rc = cplat_session_id_from_string(id_out, text);
 
-    if (sd_bus_message_read(m, "so", &session_id, &object_path) < 0)
+    if (rc != CPLAT_OK)
+    {
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                  "セッション識別子を扱えないため、通知を配送しません (結果コード: %d)。", rc);
+        return 0;
+    }
+
+    return 1;
+}
+
+static void init_session_event_info(cplat_service_event_info *info, const cplat_service_event_type type,
+                                    const cplat_session_id *session_id)
+{
+    memset(info, 0, sizeof(*info));
+    info->type = type;
+    info->session_id = *session_id;
+}
+
+static int query_session_user(const char *session_text, cplat_account_id *user_out, unsigned int *flags_out)
+{
+    uid_t uid = 0;
+    int rc;
+
+    *flags_out = 0U;
+
+    /* リモートの判定の失敗は、リモートでないものとして扱う。 */
+    if (sd_session_is_remote(session_text) > 0)
+    {
+        *flags_out = CPLAT_SERVICE_EVENT_FLAG_REMOTE;
+    }
+
+    rc = sd_session_get_uid(session_text, &uid);
+    if (rc < 0)
     {
         return 0;
     }
 
-    info.type = type;
-    info.pad = 0U;
-    info.session_id = session_id;
+    return (cplat_internal_account_id_from_number((uint32_t)uid, CPLAT_ACCOUNT_KIND_USER, user_out) == CPLAT_OK) ? 1
+                                                                                                                 : 0;
+}
+
+static void record_existing_sessions(void)
+{
+    char **sessions = NULL;
+    int count;
+    int index;
+
+    count = sd_get_sessions(&sessions);
+    if (count < 0)
+    {
+        char err_msg[ERR_MSG_BUFFER_SIZE];
+
+        format_errno_message(-count, err_msg, sizeof(err_msg));
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                  "既存のセッションを列挙できないため、ユーザーを記録しません: %s", err_msg);
+        return;
+    }
+
+    for (index = 0; index < count; index++)
+    {
+        cplat_session_id session_id;
+        cplat_account_id user;
+        unsigned int flags;
+
+        memset(&user, 0, sizeof(user));
+
+        if ((make_session_id(sessions[index], &session_id) != 0) &&
+            (query_session_user(sessions[index], &user, &flags) != 0))
+        {
+            if (cplat_internal_service_session_users_put(&session_id, &user, flags) != CPLAT_OK)
+            {
+                (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                         "セッションのユーザーを記録できません。");
+            }
+        }
+
+        free(sessions[index]);
+    }
+
+    free(sessions);
+}
+
+static void handle_session_logon(const char *session_text)
+{
+    cplat_service_event_info info;
+    cplat_session_id session_id;
+    cplat_account_id user;
+    unsigned int flags;
+    int known;
+
+    if (make_session_id(session_text, &session_id) == 0)
+    {
+        return;
+    }
+
+    memset(&user, 0, sizeof(user));
+    known = query_session_user(session_text, &user, &flags);
+
+    init_session_event_info(&info, CPLAT_SERVICE_EVENT_SESSION_LOGON, &session_id);
+    info.flags = flags;
+
+    if (known != 0)
+    {
+        info.user = user;
+
+        if (cplat_internal_service_session_users_put(&session_id, &user, flags) != CPLAT_OK)
+        {
+            (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                     "セッションのユーザーを記録できません。");
+        }
+    }
+    else
+    {
+        (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                 "セッションのユーザーを取得できないため、ユーザー不明で配送します。");
+    }
+
     dispatch_event_while_running(&info);
-    return 0;
+}
+
+static void handle_session_logoff(const char *session_text)
+{
+    cplat_service_event_info info;
+    cplat_session_id session_id;
+
+    if (make_session_id(session_text, &session_id) == 0)
+    {
+        return;
+    }
+
+    init_session_event_info(&info, CPLAT_SERVICE_EVENT_SESSION_LOGOFF, &session_id);
+
+    /* 記録がない場合は、ユーザーを未設定、フラグを 0 のままにする。 */
+    (void)cplat_internal_service_session_users_get(&session_id, &info.user, &info.flags);
+
+    dispatch_event_while_running(&info);
+    cplat_internal_service_session_users_remove(&session_id);
 }
 
 static int on_session_new(sd_bus_message *m, void *userdata, sd_bus_error *ret_error)
 {
+    const char *session_text = NULL;
+    const char *object_path = NULL;
+
     (void)userdata;
     (void)ret_error;
-    return dispatch_session_signal(m, CPLAT_SERVICE_EVENT_SESSION_LOGON);
+
+    if ((sd_bus_message_read_basic(m, SD_BUS_TYPE_STRING, &session_text) < 0) ||
+        (sd_bus_message_read_basic(m, SD_BUS_TYPE_OBJECT_PATH, &object_path) < 0))
+    {
+        return 0;
+    }
+
+    handle_session_logon(session_text);
+
+    return 0;
 }
 
 static int on_session_removed(sd_bus_message *m, void *userdata, sd_bus_error *ret_error)
 {
+    const char *session_text = NULL;
+    const char *object_path = NULL;
+
     (void)userdata;
     (void)ret_error;
-    return dispatch_session_signal(m, CPLAT_SERVICE_EVENT_SESSION_LOGOFF);
+
+    if ((sd_bus_message_read_basic(m, SD_BUS_TYPE_STRING, &session_text) < 0) ||
+        (sd_bus_message_read_basic(m, SD_BUS_TYPE_OBJECT_PATH, &object_path) < 0))
+    {
+        return 0;
+    }
+
+    handle_session_logoff(session_text);
+
+    return 0;
+}
+
+static int read_session_property_changes(sd_bus_message *m, int *active_out, int *locked_out)
+{
+    const char *name = NULL;
+    int value = 0;
+    int rc;
+
+    *active_out = -1;
+    *locked_out = -1;
+
+    if (sd_bus_message_enter_container(m, SD_BUS_TYPE_ARRAY, "{sv}") < 0)
+    {
+        return -1;
+    }
+
+    for (;;)
+    {
+        rc = sd_bus_message_enter_container(m, SD_BUS_TYPE_DICT_ENTRY, "sv");
+        if (rc < 0)
+        {
+            return -1;
+        }
+        if (rc == 0)
+        {
+            break;
+        }
+
+        if (sd_bus_message_read_basic(m, SD_BUS_TYPE_STRING, &name) < 0)
+        {
+            return -1;
+        }
+
+        if ((strcmp(name, LOGIND_PROPERTY_ACTIVE) == 0) || (strcmp(name, LOGIND_PROPERTY_LOCKED) == 0))
+        {
+            if ((sd_bus_message_enter_container(m, SD_BUS_TYPE_VARIANT, "b") < 0) ||
+                (sd_bus_message_read_basic(m, SD_BUS_TYPE_BOOLEAN, &value) < 0) ||
+                (sd_bus_message_exit_container(m) < 0))
+            {
+                return -1;
+            }
+
+            if (strcmp(name, LOGIND_PROPERTY_ACTIVE) == 0)
+            {
+                *active_out = (value != 0) ? 1 : 0;
+            }
+            else
+            {
+                *locked_out = (value != 0) ? 1 : 0;
+            }
+        }
+        else if (sd_bus_message_skip(m, "v") < 0)
+        {
+            return -1;
+        }
+
+        if (sd_bus_message_exit_container(m) < 0)
+        {
+            return -1;
+        }
+    }
+
+    return (sd_bus_message_exit_container(m) < 0) ? -1 : 0;
+}
+
+static void dispatch_session_state_change(const cplat_session_id *session_id, const cplat_service_event_type type)
+{
+    cplat_service_event_info info;
+
+    init_session_event_info(&info, type, session_id);
+
+    /* ユーザーとフラグは、記録の値を使う。記録がない場合は、ユーザーを未設定、フラグを 0 のままにする。 */
+    (void)cplat_internal_service_session_users_get(session_id, &info.user, &info.flags);
+
+    dispatch_event_while_running(&info);
+}
+
+static void handle_session_properties_changed(const char *session_text, const int active, const int locked)
+{
+    cplat_session_id session_id;
+
+    if (make_session_id(session_text, &session_id) == 0)
+    {
+        return;
+    }
+
+    if (active >= 0)
+    {
+        dispatch_session_state_change(&session_id, (active != 0) ? CPLAT_SERVICE_EVENT_SESSION_CONNECT
+                                                                 : CPLAT_SERVICE_EVENT_SESSION_DISCONNECT);
+    }
+
+    if (locked >= 0)
+    {
+        dispatch_session_state_change(&session_id, (locked != 0) ? CPLAT_SERVICE_EVENT_SESSION_LOCK
+                                                                 : CPLAT_SERVICE_EVENT_SESSION_UNLOCK);
+    }
+}
+
+static int on_properties_changed(sd_bus_message *m, void *userdata, sd_bus_error *ret_error)
+{
+    const char *path;
+    const char *interface_name = NULL;
+    char *session_text = NULL;
+    int active = -1;
+    int locked = -1;
+
+    (void)userdata;
+    (void)ret_error;
+
+    path = sd_bus_message_get_path(m);
+    if (path == NULL)
+    {
+        return 0;
+    }
+
+    /* セッション以外のパスでは、sd_bus_path_decode() は 0 を返す。 */
+    if (sd_bus_path_decode(path, LOGIND_SESSION_PATH_PREFIX, &session_text) <= 0)
+    {
+        return 0;
+    }
+
+    if ((sd_bus_message_read_basic(m, SD_BUS_TYPE_STRING, &interface_name) >= 0) &&
+        (strcmp(interface_name, LOGIND_SESSION_INTERFACE) == 0) &&
+        (read_session_property_changes(m, &active, &locked) == 0))
+    {
+        handle_session_properties_changed(session_text, active, locked);
+    }
+
+    free(session_text);
+
+    return 0;
 }
 
 static int on_stop_requested(sd_event_source *source, int fd, uint32_t revents, void *userdata)
@@ -978,6 +1284,18 @@ static void setup_bus_monitoring(void)
                                   "SessionRemoved の購読に失敗しました: %s", err_msg);
     }
 
+    /* パスは指定せず、セッションのパスかどうかはハンドラーで判定する。 */
+    rc = sd_bus_match_signal(s_ctx.bus, NULL, LOGIND_SERVICE, NULL, DBUS_PROPERTIES_INTERFACE, "PropertiesChanged",
+                             on_properties_changed, NULL);
+    if (rc < 0)
+    {
+        format_errno_message(-rc, err_msg, sizeof(err_msg));
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                  "PropertiesChanged の購読に失敗しました: %s", err_msg);
+    }
+
+    record_existing_sessions();
+
     acquire_inhibit_lock_sync(&s_ctx.inhibit_sleep);
     acquire_inhibit_lock_sync(&s_ctx.inhibit_shutdown);
 
@@ -1114,6 +1432,7 @@ static void events_thread_func(void *arg)
         s_ctx.bus = NULL;
     }
 
+    cplat_internal_service_session_users_clear();
     release_event_loop();
 }
 
