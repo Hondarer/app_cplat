@@ -3,8 +3,8 @@
 
 int delegate_real_cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, cplat_timespan timeout)
 {
-    static auto real_fn = reinterpret_cast<decltype(&cplat_condvar_wait)>(
-        resolveSharedSymbolOrExit(kLibCplatName, "cplat_condvar_wait"));
+    static auto real_fn =
+        reinterpret_cast<decltype(&cplat_condvar_wait)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_condvar_wait"));
     return real_fn(cv, mtx, timeout);
 }
 

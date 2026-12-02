@@ -115,6 +115,7 @@ TEST_F(errorContractTest, all_detail_out_apis_accept_null)
 {
     // Arrange
     const std::vector<detail_out_null_case> cases = {
+        // [状態] - detail_out に nullptr を指定する公開関数 60 件と公開マクロ 2 件を用意する。
         {"cplat_open", []() { (void)cplat_open(nullptr, 0, 0, nullptr); }, 1, 0U},
         {"cplat_open_fmt", []() { (void)cplat_open_fmt(0, 0, nullptr, nullptr); }, 1, 0U},
         {"cplat_vopen_fmt", []() { invoke_vopen_fmt_with_null_detail(nullptr); }, 1, 0U},
@@ -183,7 +184,7 @@ TEST_F(errorContractTest, all_detail_out_apis_accept_null)
          []() { (void)cplat_mmap_attach(nullptr, CPLAT_MMAP_ACCESS_READ_ONLY, 0U, nullptr, nullptr); }, 1, 0U},
         {"cplat_mmap_flush", []() { (void)cplat_mmap_flush(nullptr, nullptr, 0U, nullptr); }, 1, 0U},
         {"cplat_mmap_detach", []() { (void)cplat_mmap_detach(nullptr, nullptr); }, 0, 0U},
-    }; // [状態] - detail_out に nullptr を指定する公開関数 60 件と公開マクロ 2 件を用意する。
+    };
     std::vector<int> tls_set_results;
 
     // Pre-Assert
@@ -221,19 +222,18 @@ TEST_F(errorContractTest, real_api_records_failure_and_clears_it_on_success)
     cplat_error failure_error;
     cplat_error success_error;
 
-    (void)cplat_remove("cplat_error_tls_missing_file",
-                       nullptr); // [状態] - 失敗対象のファイルが存在しない状態にする。
+    // [状態] - 失敗対象のファイルが存在しない状態にする。
+    (void)cplat_remove("cplat_error_tls_missing_file", nullptr);
 
     // Pre-Assert
 
     // Act
-    FILE *missing =
-        cplat_fopen("cplat_error_tls_missing_file", "rb",
-                    nullptr); // [手順] - 詳細エラー出力なしで存在しないファイルを指定して cplat_fopen() を呼び出す。
+    // [手順] - 詳細エラー出力なしで存在しないファイルを指定して cplat_fopen() を呼び出す。
+    FILE *missing = cplat_fopen("cplat_error_tls_missing_file", "rb", nullptr);
     cplat_error_get_last(&failure_error); // [手順] - 失敗直後の状態で cplat_error_get_last() を呼び出す。
-    FILE *existing = cplat_fopen_temp("err", "w+b", temp_path, sizeof(temp_path),
-                                      nullptr); // [手順] - 詳細エラー出力なしで cplat_fopen_temp() を呼び出す。
-    cplat_error_get_last(&success_error);       // [手順] - 成功直後の状態で cplat_error_get_last() を呼び出す。
+    // [手順] - 詳細エラー出力なしで cplat_fopen_temp() を呼び出す。
+    FILE *existing = cplat_fopen_temp("err", "w+b", temp_path, sizeof(temp_path), nullptr);
+    cplat_error_get_last(&success_error); // [手順] - 成功直後の状態で cplat_error_get_last() を呼び出す。
 
     // Assert
     EXPECT_EQ(nullptr,
@@ -266,8 +266,8 @@ TEST_F(errorContractTest, nested_paths_equal_success_clears_previous_failure)
     // Pre-Assert
 
     // Act
-    const int result = cplat_path_equal(
-        ".", ".", &equal, nullptr);    // [手順] - 相対パス "." どうしを指定して cplat_path_equal() を呼び出す。
+    // [手順] - 相対パス "." どうしを指定して cplat_path_equal() を呼び出す。
+    const int result = cplat_path_equal(".", ".", &equal, nullptr);
     cplat_error_get_last(&last_error); // [手順] - 比較成功直後の状態で cplat_error_get_last() を呼び出す。
 
     // Assert
@@ -290,26 +290,27 @@ TEST_F(errorContractTest, last_error_is_isolated_between_threads)
     cplat_thread *invalid_thread = nullptr;
     cplat_error main_error;
 
-    (void)cplat_remove("cplat_error_tls_missing_file",
-                       nullptr); // [状態] - NOT_FOUND 用のファイルが存在しない状態にする。
-    cplat_error_clear_last();    // [状態] - メイン スレッドの TLS 詳細エラーを空にする。
+    // [状態] - NOT_FOUND 用のファイルが存在しない状態にする。
+    (void)cplat_remove("cplat_error_tls_missing_file", nullptr);
+    cplat_error_clear_last(); // [状態] - メイン スレッドの TLS 詳細エラーを空にする。
 
     // Pre-Assert
 
     // Act
-    const int create_not_found_result = cplat_thread_create(
-        &not_found_thread, record_thread_local_error,
-        &not_found_case); // [手順] - NOT_FOUND を記録する関数を指定して cplat_thread_create() を呼び出す。
-    const int create_invalid_result = cplat_thread_create(
-        &invalid_thread, record_thread_local_error,
-        &invalid_case); // [手順] - INVALID_ARGUMENT を記録する関数を指定して cplat_thread_create() を呼び出す。
+    // [手順] - NOT_FOUND を記録する関数を指定して cplat_thread_create() を呼び出す。
+    const int create_not_found_result =
+        cplat_thread_create(&not_found_thread, record_thread_local_error, &not_found_case);
+    // [手順] - INVALID_ARGUMENT を記録する関数を指定して cplat_thread_create() を呼び出す。
+    const int create_invalid_result = cplat_thread_create(&invalid_thread, record_thread_local_error, &invalid_case);
     if (create_not_found_result == CPLAT_OK)
     {
-        cplat_thread_join(not_found_thread, cplat_test_timespan_infinity()); // [手順] - NOT_FOUND スレッドを指定して cplat_thread_join() を呼び出す。
+        // [手順] - NOT_FOUND スレッドを指定して cplat_thread_join() を呼び出す。
+        cplat_thread_join(not_found_thread, cplat_test_timespan_infinity());
     }
     if (create_invalid_result == CPLAT_OK)
     {
-        cplat_thread_join(invalid_thread, cplat_test_timespan_infinity()); // [手順] - INVALID_ARGUMENT スレッドを指定して cplat_thread_join() を呼び出す。
+        // [手順] - INVALID_ARGUMENT スレッドを指定して cplat_thread_join() を呼び出す。
+        cplat_thread_join(invalid_thread, cplat_test_timespan_infinity());
     }
     cplat_error_get_last(&main_error); // [手順] - 子スレッド終了後の状態で cplat_error_get_last() を呼び出す。
 

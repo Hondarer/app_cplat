@@ -8,7 +8,8 @@ int delegate_real_cplat_monotonic_time_from_parts(int64_t seconds, int64_t nanos
     return real_fn(seconds, nanoseconds, value_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_monotonic_time_from_parts, int64_t seconds, int64_t nanoseconds, cplat_monotonic_time *value_out)
+MOCK_WEAK_IMPL(int, cplat_monotonic_time_from_parts, int64_t seconds, int64_t nanoseconds,
+               cplat_monotonic_time *value_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

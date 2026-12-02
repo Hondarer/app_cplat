@@ -58,17 +58,21 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_help_usage_print_fails)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout))
-        .WillOnce(Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
-                                              // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+        .WillOnce(Return(
+            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
+                                 // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // --help の後の fflush(stdout) が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -85,12 +89,15 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_help_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // --help の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -107,12 +114,15 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_help_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // 表の出力の後の fflush(stdout) が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -129,12 +139,15 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_final_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - フラッシュが失敗する状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    // [手順] - フラッシュが失敗する状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // 表の出力の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -151,37 +164,44 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_final_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - ストリームのエラーがある状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    // [手順] - ストリームのエラーがある状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // CSV の書き込みの失敗を閉じる前の ferror() で検出し、EXIT_FAILURE と診断を返すことの確認
 TEST_F(bench_hashtableTest, main_returns_failure_when_csv_stream_has_error)
 {
     // Arrange
-    std::string csv_path = temp_dir() + "/bench-hashtableTest.csv"; // [状態] - 一時ディレクトリに CSV の出力先を用意する。
+    // [状態] - 一時ディレクトリに CSV の出力先を用意する。
+    std::string csv_path = temp_dir() + "/bench-hashtableTest.csv";
     const char *argv[] = {"bench-hashtable", "--max-capacity", "256", "--csv", csv_path.c_str()};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio_, ferror(_, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_異常系] - ferror() が任意の回数呼び出されること。(標準出力の検査は libc の処理へ委譲する)
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_異常系] - ferror() が任意の回数呼び出されること。(標準出力の検査は libc の処理へ委譲する)
     EXPECT_CALL(mock_stdio_, ferror(_, _, _, Ne(stdout)))
         .WillOnce(Return(1)); // [Pre-Assert確認_異常系] - ferror() が CSV のストリームを指定して 1 回呼び出されること。
                               // [Pre-Assert手順] - ferror() から 1 を返す。
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - CSV のストリームにエラーがある状態で、測定のループを飛ばす引数を指定して __real_main() を呼び出す。
+    // [手順] - CSV のストリームにエラーがある状態で、測定のループを飛ばす引数を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("failed to write " + csv_path)); // [確認_異常系] - 標準エラー出力に CSV の書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("failed to write " +
+                                  csv_path)); // [確認_異常系] - 標準エラー出力に CSV の書き込みの失敗の診断が出ること。
 
     // Cleanup
     (void)std::remove(csv_path.c_str());
@@ -191,7 +211,8 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_csv_stream_has_error)
 TEST_F(bench_hashtableTest, main_returns_failure_when_csv_close_fails)
 {
     // Arrange
-    std::string csv_path = temp_dir() + "/bench-hashtableTest.csv"; // [状態] - 一時ディレクトリに CSV の出力先を用意する。
+    // [状態] - 一時ディレクトリに CSV の出力先を用意する。
+    std::string csv_path = temp_dir() + "/bench-hashtableTest.csv";
     const char *argv[] = {"bench-hashtable", "--max-capacity", "256", "--csv", csv_path.c_str()};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
@@ -201,7 +222,8 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_csv_close_fails)
                                             // [Pre-Assert手順] - fclose() から、実関数で閉じた後に EOF を返す。
 
     // Act
-    int rc = __real_main(argc, (char **)&argv); // [手順] - CSV を閉じる処理が失敗する状態で、測定のループを飛ばす引数を指定して __real_main() を呼び出す。
+    // [手順] - CSV を閉じる処理が失敗する状態で、測定のループを飛ばす引数を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
@@ -214,7 +236,8 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_csv_close_fails)
 TEST_F(bench_hashtableTest, main_returns_failure_when_max_capacity_is_below_minimum)
 {
     // Arrange
-    std::string csv_path = temp_dir() + "/bench-hashtableTest-below-min.csv"; // [状態] - 作成されないことを確かめる CSV パスを用意する。
+    // [状態] - 作成されないことを確かめる CSV パスを用意する。
+    std::string csv_path = temp_dir() + "/bench-hashtableTest-below-min.csv";
     const char *argv[] = {"bench-hashtable", "--max-capacity", "255", "--csv", csv_path.c_str()};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
     (void)std::remove(csv_path.c_str());
@@ -225,12 +248,15 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_max_capacity_is_below_mini
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - --max-capacity 255 と --csv を指定して __real_main() を呼び出す。
+    // [手順] - --max-capacity 255 と --csv を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("max capacity must be at least 256.")); // [確認_異常系] - 標準エラー出力に最小値の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("max capacity must be at least 256.")); // [確認_異常系] - 標準エラー出力に最小値の診断が出ること。
 
     // Cleanup
     (void)std::remove(csv_path.c_str());
@@ -252,7 +278,9 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_max_capacity_is_zero)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("max capacity must be at least 256.")); // [確認_異常系] - 標準エラー出力に最小値の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("max capacity must be at least 256.")); // [確認_異常系] - 標準エラー出力に最小値の診断が出ること。
 }
 
 // --help の出力に既定値 16384 と最小値 256 が含まれることの確認

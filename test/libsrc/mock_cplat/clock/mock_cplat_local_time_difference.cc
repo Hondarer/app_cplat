@@ -1,14 +1,16 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_local_time_difference(const cplat_local_time *left, const cplat_local_time *right, cplat_timespan *span_out)
+int delegate_real_cplat_local_time_difference(const cplat_local_time *left, const cplat_local_time *right,
+                                              cplat_timespan *span_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_local_time_difference)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_local_time_difference"));
     return real_fn(left, right, span_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_local_time_difference, const cplat_local_time *left, const cplat_local_time *right, cplat_timespan *span_out)
+MOCK_WEAK_IMPL(int, cplat_local_time_difference, const cplat_local_time *left, const cplat_local_time *right,
+               cplat_timespan *span_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

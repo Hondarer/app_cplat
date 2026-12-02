@@ -8,7 +8,8 @@ int delegate_real_cplat_local_time_compare(const cplat_local_time *left, const c
     return real_fn(left, right, order_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_local_time_compare, const cplat_local_time *left, const cplat_local_time *right, int *order_out)
+MOCK_WEAK_IMPL(int, cplat_local_time_compare, const cplat_local_time *left, const cplat_local_time *right,
+               int *order_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

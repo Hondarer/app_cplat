@@ -1,14 +1,16 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout, int *exit_code_out)
+int delegate_real_cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
+                                         int *exit_code_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_process_run_sync)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_process_run_sync"));
     return real_fn(options, timeout, exit_code_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_process_run_sync, const cplat_process_options *options, cplat_timespan timeout, int *exit_code_out)
+MOCK_WEAK_IMPL(int, cplat_process_run_sync, const cplat_process_options *options, cplat_timespan timeout,
+               int *exit_code_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

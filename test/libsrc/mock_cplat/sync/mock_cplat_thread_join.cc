@@ -3,8 +3,8 @@
 
 int delegate_real_cplat_thread_join(cplat_thread *thread, cplat_timespan timeout)
 {
-    static auto real_fn = reinterpret_cast<decltype(&cplat_thread_join)>(
-        resolveSharedSymbolOrExit(kLibCplatName, "cplat_thread_join"));
+    static auto real_fn =
+        reinterpret_cast<decltype(&cplat_thread_join)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_thread_join"));
     return real_fn(thread, timeout);
 }
 

@@ -51,8 +51,7 @@ int cplat_internal_trace_resolve_timestamp(const cplat_utc_time *timestamp, cpla
     return CPLAT_ERR_UNKNOWN;
 }
 
-int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_size,
-                                                const cplat_utc_time *timestamp)
+int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_size, const cplat_utc_time *timestamp)
 {
     cplat_local_time local_time;
     int ret;

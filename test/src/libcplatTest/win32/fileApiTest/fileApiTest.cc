@@ -59,9 +59,8 @@ TEST_F(fileApiTest, write_console_passes_characters_after_embedded_nul)
                 // [Pre-Assert手順] - WriteConsoleW() へ渡されたワイド文字列を記録し、5 を返して TRUE を返す。
 
     // Act
-    BOOL actual_ret =
-        WriteConsoleU(console_handle, input, 5U, &written,
-                      nullptr); // [手順] - 途中に NUL を含む 5 バイトの文字列を指定して WriteConsoleU() を呼び出す。
+    // [手順] - 途中に NUL を含む 5 バイトの文字列を指定して WriteConsoleU() を呼び出す。
+    BOOL actual_ret = WriteConsoleU(console_handle, input, 5U, &written, nullptr);
 
     // Assert
     EXPECT_TRUE(actual_ret); // [確認_正常系] - WriteConsoleU() の戻り値が TRUE であること。
@@ -99,9 +98,8 @@ TEST_F(fileApiTest, write_console_converts_buffer_without_terminator)
                 // [Pre-Assert手順] - WriteConsoleW() へ渡されたワイド文字列を記録し、2 を返して TRUE を返す。
 
     // Act
-    BOOL actual_ret =
-        WriteConsoleU(console_handle, input, sizeof(input), &written,
-                      nullptr); // [手順] - NUL 終端のない 6 バイト領域を指定して WriteConsoleU() を呼び出す。
+    // [手順] - NUL 終端のない 6 バイト領域を指定して WriteConsoleU() を呼び出す。
+    BOOL actual_ret = WriteConsoleU(console_handle, input, sizeof(input), &written, nullptr);
 
     // Assert
     EXPECT_TRUE(actual_ret); // [確認_正常系] - WriteConsoleU() の戻り値が TRUE であること。
@@ -126,8 +124,8 @@ TEST_F(fileApiTest, write_console_stores_zero_on_partial_write)
     // [Pre-Assert手順] - WriteConsoleW() から要求より少ない 1 を設定して TRUE を返す。
 
     // Act
-    BOOL actual_ret = WriteConsoleU(console_handle, input, 3U, &written,
-                                    nullptr); // [手順] - 部分書き込みが起きる状態で WriteConsoleU() を呼び出す。
+    // [手順] - 部分書き込みが起きる状態で WriteConsoleU() を呼び出す。
+    BOOL actual_ret = WriteConsoleU(console_handle, input, 3U, &written, nullptr);
 
     // Assert
     EXPECT_TRUE(actual_ret); // [確認_異常系] - WriteConsoleU() の戻り値が TRUE であること。
@@ -149,8 +147,8 @@ TEST_F(fileApiTest, write_console_accepts_zero_length)
     // [Pre-Assert手順] - WriteConsoleW() から 0 を設定して TRUE を返す。
 
     // Act
-    BOOL actual_ret = WriteConsoleU(console_handle, "", 0U, &written,
-                                    nullptr); // [手順] - 長さ 0 を指定して WriteConsoleU() を呼び出す。
+    // [手順] - 長さ 0 を指定して WriteConsoleU() を呼び出す。
+    BOOL actual_ret = WriteConsoleU(console_handle, "", 0U, &written, nullptr);
 
     // Assert
     EXPECT_TRUE(actual_ret); // [確認_正常系] - WriteConsoleU() の戻り値が TRUE であること。
@@ -170,8 +168,8 @@ TEST_F(fileApiTest, write_console_rejects_null_buffer)
         .Times(0); // [Pre-Assert確認_異常系] - WriteConsoleW() が呼び出されないこと。
 
     // Act
-    BOOL actual_ret = WriteConsoleU(console_handle, nullptr, 3U, &written,
-                                    nullptr); // [手順] - lpBuffer に nullptr を渡して WriteConsoleU() を呼び出す。
+    // [手順] - lpBuffer に nullptr を渡して WriteConsoleU() を呼び出す。
+    BOOL actual_ret = WriteConsoleU(console_handle, nullptr, 3U, &written, nullptr);
     DWORD err = GetLastError();
 
     // Assert
@@ -196,14 +194,14 @@ TEST_F(fileApiTest, write_console_reports_out_of_memory_when_conversion_allocati
         .Times(0); // [Pre-Assert確認_異常系] - WriteConsoleW() が呼び出されないこと。
 
     // Act
-    BOOL actual_ret = WriteConsoleU(console_handle, "text", 4U, &written,
-                                    nullptr); // [手順] - 変換用メモリ確保に失敗する状態で WriteConsoleU() を呼び出す。
+    // [手順] - 変換用メモリ確保に失敗する状態で WriteConsoleU() を呼び出す。
+    BOOL actual_ret = WriteConsoleU(console_handle, "text", 4U, &written, nullptr);
     DWORD error = GetLastError();
 
     // Assert
-    EXPECT_FALSE(actual_ret);                  // [確認_異常系] - WriteConsoleU() の戻り値が FALSE であること。
-    EXPECT_EQ(0U, written);                    // [確認_異常系] - written が 0 に初期化されること。
-    EXPECT_EQ(ERROR_OUTOFMEMORY, error);       // [確認_異常系] - GetLastError() が ERROR_OUTOFMEMORY であること。
+    EXPECT_FALSE(actual_ret);            // [確認_異常系] - WriteConsoleU() の戻り値が FALSE であること。
+    EXPECT_EQ(0U, written);              // [確認_異常系] - written が 0 に初期化されること。
+    EXPECT_EQ(ERROR_OUTOFMEMORY, error); // [確認_異常系] - GetLastError() が ERROR_OUTOFMEMORY であること。
 }
 
 TEST_F(fileApiTest, write_console_rejects_invalid_utf8)
@@ -217,13 +215,14 @@ TEST_F(fileApiTest, write_console_rejects_invalid_utf8)
         .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき WriteConsoleW() が呼び出されないこと。
 
     // Act
-    BOOL actual_ret = WriteConsoleU(console_handle, invalid_utf8, 1U, nullptr,
-                                    nullptr); // [手順] - 不正な UTF-8 を指定して WriteConsoleU() を呼び出す。
+    // [手順] - 不正な UTF-8 を指定して WriteConsoleU() を呼び出す。
+    BOOL actual_ret = WriteConsoleU(console_handle, invalid_utf8, 1U, nullptr, nullptr);
     DWORD error = GetLastError();
 
     // Assert
-    EXPECT_FALSE(actual_ret);                           // [確認_異常系] - WriteConsoleU() の戻り値が FALSE であること。
-    EXPECT_EQ(ERROR_NO_UNICODE_TRANSLATION, error);     // [確認_異常系] - GetLastError() が ERROR_NO_UNICODE_TRANSLATION であること。
+    EXPECT_FALSE(actual_ret); // [確認_異常系] - WriteConsoleU() の戻り値が FALSE であること。
+    EXPECT_EQ(ERROR_NO_UNICODE_TRANSLATION,
+              error); // [確認_異常系] - GetLastError() が ERROR_NO_UNICODE_TRANSLATION であること。
 }
 
 TEST_F(fileApiTest, create_file_rejects_null_path_without_calling_native_api)
@@ -235,13 +234,13 @@ TEST_F(fileApiTest, create_file_rejects_null_path_without_calling_native_api)
         .Times(0); // [Pre-Assert確認_異常系] - path に nullptr を指定した CreateFileW() の呼び出しがないこと。
 
     // Act
-    HANDLE actual = CreateFileU(nullptr, GENERIC_READ, 0U, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
-                                nullptr); // [手順] - path に nullptr を指定して CreateFileU() を呼び出す。
+    // [手順] - path に nullptr を指定して CreateFileU() を呼び出す。
+    HANDLE actual = CreateFileU(nullptr, GENERIC_READ, 0U, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     DWORD error = GetLastError();
 
     // Assert
-    EXPECT_EQ(INVALID_HANDLE_VALUE, actual);    // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
-    EXPECT_EQ(ERROR_INVALID_PARAMETER, error);  // [確認_異常系] - GetLastError() が ERROR_INVALID_PARAMETER であること。
+    EXPECT_EQ(INVALID_HANDLE_VALUE, actual);   // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
+    EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - GetLastError() が ERROR_INVALID_PARAMETER であること。
 }
 
 TEST_F(fileApiTest, create_file_rejects_invalid_utf8_without_calling_native_api)
@@ -253,13 +252,14 @@ TEST_F(fileApiTest, create_file_rejects_invalid_utf8_without_calling_native_api)
         .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき CreateFileW() が呼び出されないこと。
 
     // Act
-    HANDLE actual = CreateFileU("\x80", GENERIC_READ, 0U, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
-                                nullptr); // [手順] - 不正な UTF-8 を指定して CreateFileU() を呼び出す。
+    // [手順] - 不正な UTF-8 を指定して CreateFileU() を呼び出す。
+    HANDLE actual = CreateFileU("\x80", GENERIC_READ, 0U, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     DWORD error = GetLastError();
 
     // Assert
-    EXPECT_EQ(INVALID_HANDLE_VALUE, actual);            // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
-    EXPECT_EQ(ERROR_NO_UNICODE_TRANSLATION, error);      // [確認_異常系] - GetLastError() が ERROR_NO_UNICODE_TRANSLATION であること。
+    EXPECT_EQ(INVALID_HANDLE_VALUE, actual); // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
+    EXPECT_EQ(ERROR_NO_UNICODE_TRANSLATION,
+              error); // [確認_異常系] - GetLastError() が ERROR_NO_UNICODE_TRANSLATION であること。
 }
 
 TEST_F(fileApiTest, create_file_reports_out_of_memory_without_calling_native_api)
@@ -276,13 +276,13 @@ TEST_F(fileApiTest, create_file_reports_out_of_memory_without_calling_native_api
         .Times(0); // [Pre-Assert確認_異常系] - 変換用メモリ確保に失敗したとき CreateFileW() が呼び出されないこと。
 
     // Act
-    HANDLE actual = CreateFileU("valid", GENERIC_READ, 0U, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
-                                nullptr); // [手順] - 変換用メモリ確保に失敗する状態で CreateFileU() を呼び出す。
+    // [手順] - 変換用メモリ確保に失敗する状態で CreateFileU() を呼び出す。
+    HANDLE actual = CreateFileU("valid", GENERIC_READ, 0U, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     DWORD error = GetLastError();
 
     // Assert
-    EXPECT_EQ(INVALID_HANDLE_VALUE, actual);       // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
-    EXPECT_EQ(ERROR_OUTOFMEMORY, error);           // [確認_異常系] - GetLastError() が ERROR_OUTOFMEMORY であること。
+    EXPECT_EQ(INVALID_HANDLE_VALUE, actual); // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
+    EXPECT_EQ(ERROR_OUTOFMEMORY, error);     // [確認_異常系] - GetLastError() が ERROR_OUTOFMEMORY であること。
 }
 
 TEST_F(fileApiTest, create_file_preserves_native_failure_after_free)
@@ -292,29 +292,30 @@ TEST_F(fileApiTest, create_file_preserves_native_failure_after_free)
     NiceMock<Mock_windows> mock_windows;
     // Pre-Assert
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .WillOnce(Invoke([](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD,
-                            DWORD, HANDLE)
-                         {
-                             SetLastError(ERROR_FILE_NOT_FOUND);
-                             return INVALID_HANDLE_VALUE;
-                         })); // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
-                               // [Pre-Assert手順] - ERROR_FILE_NOT_FOUND を設定して失敗を返す。
+        .WillOnce(Invoke(
+            [](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE)
+            {
+                SetLastError(ERROR_FILE_NOT_FOUND);
+                return INVALID_HANDLE_VALUE;
+            })); // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - ERROR_FILE_NOT_FOUND を設定して失敗を返す。
     EXPECT_CALL(mock_cplat, cplat_free(_))
-        .WillOnce(Invoke([](void *ptr)
-                         {
-                             delegate_real_cplat_free(ptr);
-                             SetLastError(ERROR_INVALID_HANDLE);
-                         })); // [Pre-Assert確認_異常系] - cplat_free() が 1 回呼び出されること。
-                               // [Pre-Assert手順] - メモリを解放した後に ERROR_INVALID_HANDLE を設定する。
+        .WillOnce(Invoke(
+            [](void *ptr)
+            {
+                delegate_real_cplat_free(ptr);
+                SetLastError(ERROR_INVALID_HANDLE);
+            })); // [Pre-Assert確認_異常系] - cplat_free() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - メモリを解放した後に ERROR_INVALID_HANDLE を設定する。
 
     // Act
-    HANDLE actual = CreateFileU("valid", GENERIC_READ, 0U, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
-                                nullptr); // [手順] - CreateFileW() が失敗し、解放時に別のエラーを設定する状態で CreateFileU() を呼び出す。
+    // [手順] - CreateFileW() が失敗し、解放時に別のエラーを設定する状態で CreateFileU() を呼び出す。
+    HANDLE actual = CreateFileU("valid", GENERIC_READ, 0U, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     DWORD error = GetLastError();
 
     // Assert
-    EXPECT_EQ(INVALID_HANDLE_VALUE, actual);       // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
-    EXPECT_EQ(ERROR_FILE_NOT_FOUND, error);        // [確認_異常系] - 最終エラーが ERROR_FILE_NOT_FOUND であること。
+    EXPECT_EQ(INVALID_HANDLE_VALUE, actual); // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
+    EXPECT_EQ(ERROR_FILE_NOT_FOUND, error);  // [確認_異常系] - 最終エラーが ERROR_FILE_NOT_FOUND であること。
 }
 
 // バッファー不足時に UTF-8 の文字境界で切り詰め、nSize を返すことの確認
@@ -337,9 +338,8 @@ TEST_F(fileApiTest, get_module_file_name_truncates_at_utf8_character_boundary)
                 // [Pre-Assert手順] - GetModuleFileNameW() から L"C:\\あいう.exe" を返す。
 
     // Act
-    DWORD actual_ret = GetModuleFileNameU(
-        nullptr, buf,
-        sizeof(buf)); // [手順] - "い" の途中で切れる nSize=9 を指定して GetModuleFileNameU() を呼び出す。
+    // [手順] - "い" の途中で切れる nSize=9 を指定して GetModuleFileNameU() を呼び出す。
+    DWORD actual_ret = GetModuleFileNameU(nullptr, buf, sizeof(buf));
     DWORD err = GetLastError();
 
     // Assert
@@ -371,8 +371,8 @@ TEST_F(fileApiTest, get_module_file_name_keeps_complete_character_at_buffer_end)
                 // [Pre-Assert手順] - GetModuleFileNameW() から L"C:\\あい.exe" を返す。
 
     // Act
-    DWORD actual_ret = GetModuleFileNameU(
-        nullptr, buf, sizeof(buf)); // [手順] - 文字境界で切れる nSize=7 を指定して GetModuleFileNameU() を呼び出す。
+    // [手順] - 文字境界で切れる nSize=7 を指定して GetModuleFileNameU() を呼び出す。
+    DWORD actual_ret = GetModuleFileNameU(nullptr, buf, sizeof(buf));
     DWORD err = GetLastError();
 
     // Assert
@@ -405,9 +405,8 @@ TEST_F(fileApiTest, get_module_file_name_returns_length_when_path_fits_exactly)
                 // [Pre-Assert手順] - GetModuleFileNameW() から L"C:\\a.exe" を返す。
 
     // Act
-    DWORD actual_ret =
-        GetModuleFileNameU(nullptr, buf,
-                           sizeof(buf)); // [手順] - ちょうど収まる nSize=9 を指定して GetModuleFileNameU() を呼び出す。
+    // [手順] - ちょうど収まる nSize=9 を指定して GetModuleFileNameU() を呼び出す。
+    DWORD actual_ret = GetModuleFileNameU(nullptr, buf, sizeof(buf));
 
     // Assert
     EXPECT_EQ(sizeof(buf) - 1U, actual_ret);
@@ -428,8 +427,8 @@ TEST_F(fileApiTest, get_module_file_name_reports_out_of_memory_when_allocation_f
                                     // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
 
     // Act
-    DWORD actual_ret = GetModuleFileNameU(
-        nullptr, buf, sizeof(buf)); // [手順] - cplat_malloc() が失敗する状態で GetModuleFileNameU() を呼び出す。
+    // [手順] - cplat_malloc() が失敗する状態で GetModuleFileNameU() を呼び出す。
+    DWORD actual_ret = GetModuleFileNameU(nullptr, buf, sizeof(buf));
     DWORD err = GetLastError();
 
     // Assert
@@ -449,12 +448,12 @@ TEST_F(fileApiTest, get_module_file_name_rejects_null_buffer_and_zero_size)
         .Times(0); // [Pre-Assert確認_異常系] - GetModuleFileNameW() が呼び出されないこと。
 
     // Act
-    DWORD null_ret = GetModuleFileNameU(
-        nullptr, nullptr, sizeof(buf)); // [手順] - lpFilename に nullptr を渡して GetModuleFileNameU() を呼び出す。
+    // [手順] - lpFilename に nullptr を渡して GetModuleFileNameU() を呼び出す。
+    DWORD null_ret = GetModuleFileNameU(nullptr, nullptr, sizeof(buf));
     DWORD null_err = GetLastError();
     SetLastError(ERROR_SUCCESS);
-    DWORD zero_ret =
-        GetModuleFileNameU(nullptr, buf, 0U); // [手順] - nSize に 0 を渡して GetModuleFileNameU() を呼び出す。
+    // [手順] - nSize に 0 を渡して GetModuleFileNameU() を呼び出す。
+    DWORD zero_ret = GetModuleFileNameU(nullptr, buf, 0U);
     DWORD zero_err = GetLastError();
 
     // Assert
@@ -479,8 +478,8 @@ TEST_F(fileApiTest, get_module_file_name_propagates_native_failure)
                                // [Pre-Assert手順] - GetModuleFileNameW() から 0 を返す。
 
     // Act
-    DWORD actual_ret = GetModuleFileNameU(
-        nullptr, buf, sizeof(buf)); // [手順] - GetModuleFileNameW() が 0 を返す状態で GetModuleFileNameU() を呼び出す。
+    // [手順] - GetModuleFileNameW() が 0 を返す状態で GetModuleFileNameU() を呼び出す。
+    DWORD actual_ret = GetModuleFileNameU(nullptr, buf, sizeof(buf));
 
     // Assert
     EXPECT_EQ(0U, actual_ret); // [確認_異常系] - GetModuleFileNameU() の戻り値が 0 であること。

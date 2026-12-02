@@ -30,7 +30,7 @@ extern "C"
 #if defined(PLATFORM_LINUX)
     extern int test_tracer_to_syslog_level(cplat_trace_level level);
 #elif defined(PLATFORM_WINDOWS)
-    extern int test_tracer_to_eventlog_level(cplat_trace_level level);
+extern int test_tracer_to_eventlog_level(cplat_trace_level level);
 #endif /* PLATFORM_ */
     extern size_t test_tracer_utf8_safe_truncate(const char *text, size_t position);
     extern int test_tracer_build_default_file_path(const cplat_tracer *handle, char *path_out, size_t path_size);

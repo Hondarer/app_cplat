@@ -12,14 +12,12 @@ TEST(syncLocalRwlockTest, shared_locks_can_coexist)
     // Pre-Assert
 
     // Act
-    int create_result = cplat_local_rwlock_create(
-        &rwlock); // [手順] - rwlock の格納先を指定して cplat_local_rwlock_create() を呼び出す。
-    int first_lock = cplat_local_rwlock_lock_shared(
-        rwlock,
-        cplat_test_timespan_zero()); // [手順] - 1 つ目の共有ロックとして cplat_test_timespan_zero() を指定して cplat_local_rwlock_lock_shared() を呼び出す。
-    int second_lock = cplat_local_rwlock_lock_shared(
-        rwlock,
-        cplat_test_timespan_zero()); // [手順] - 2 つ目の共有ロックとして cplat_test_timespan_zero() を指定して cplat_local_rwlock_lock_shared() を呼び出す。
+    // [手順] - rwlock の格納先を指定して cplat_local_rwlock_create() を呼び出す。
+    int create_result = cplat_local_rwlock_create(&rwlock);
+    // [手順] - 1 つ目の共有ロックとして cplat_test_timespan_zero() を指定して cplat_local_rwlock_lock_shared() を呼び出す。
+    int first_lock = cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero());
+    // [手順] - 2 つ目の共有ロックとして cplat_test_timespan_zero() を指定して cplat_local_rwlock_lock_shared() を呼び出す。
+    int second_lock = cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero());
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -44,13 +42,12 @@ TEST(syncLocalRwlockTest, exclusive_lock_blocks_shared_try_lock)
     // Pre-Assert
 
     // Act
-    int create_result = cplat_local_rwlock_create(
-        &rwlock); // [手順] - rwlock の格納先を指定して cplat_local_rwlock_create() を呼び出す。
-    int exclusive_lock = cplat_local_rwlock_lock_exclusive(
-        rwlock,
-        cplat_test_timespan_zero()); // [手順] - cplat_test_timespan_zero() を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
-    int shared_try = cplat_local_rwlock_lock_shared(
-        rwlock, cplat_test_timespan_zero()); // [手順] - 排他ロック中の状態で cplat_local_rwlock_lock_shared() を呼び出す。
+    // [手順] - rwlock の格納先を指定して cplat_local_rwlock_create() を呼び出す。
+    int create_result = cplat_local_rwlock_create(&rwlock);
+    // [手順] - cplat_test_timespan_zero() を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
+    int exclusive_lock = cplat_local_rwlock_lock_exclusive(rwlock, cplat_test_timespan_zero());
+    // [手順] - 排他ロック中の状態で cplat_local_rwlock_lock_shared() を呼び出す。
+    int shared_try = cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero());
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -74,15 +71,14 @@ TEST(syncLocalRwlockTest, waiting_writer_prevents_new_reader)
     // Pre-Assert
 
     // Act
-    int create_result = cplat_local_rwlock_create(
-        &rwlock); // [手順] - rwlock の格納先を指定して cplat_local_rwlock_create() を呼び出す。
-    int shared_lock = cplat_local_rwlock_lock_shared(
-        rwlock,
-        cplat_test_timespan_zero()); // [手順] - 先行 reader として cplat_test_timespan_zero() を指定して cplat_local_rwlock_lock_shared() を呼び出す。
-    int writer_try = cplat_local_rwlock_lock_exclusive(
-        rwlock, cplat_test_timespan_from_milliseconds(5)); // [手順] - writer 待機が発生してタイムアウトするよう 5 を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
-    int second_reader = cplat_local_rwlock_lock_shared(
-        rwlock, cplat_test_timespan_zero()); // [手順] - writer 待機後の状態で cplat_local_rwlock_lock_shared() を呼び出す。
+    // [手順] - rwlock の格納先を指定して cplat_local_rwlock_create() を呼び出す。
+    int create_result = cplat_local_rwlock_create(&rwlock);
+    // [手順] - 先行 reader として cplat_test_timespan_zero() を指定して cplat_local_rwlock_lock_shared() を呼び出す。
+    int shared_lock = cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero());
+    // [手順] - writer 待機が発生してタイムアウトするよう 5 を指定して cplat_local_rwlock_lock_exclusive() を呼び出す。
+    int writer_try = cplat_local_rwlock_lock_exclusive(rwlock, cplat_test_timespan_from_milliseconds(5));
+    // [手順] - writer 待機後の状態で cplat_local_rwlock_lock_shared() を呼び出す。
+    int second_reader = cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero());
 
     // Assert
     EXPECT_EQ(CPLAT_OK,

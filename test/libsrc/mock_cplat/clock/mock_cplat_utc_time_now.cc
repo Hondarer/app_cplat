@@ -3,8 +3,8 @@
 
 int delegate_real_cplat_utc_time_now(cplat_utc_time *value_out)
 {
-    static auto real_fn = reinterpret_cast<decltype(&cplat_utc_time_now)>(
-        resolveSharedSymbolOrExit(kLibCplatName, "cplat_utc_time_now"));
+    static auto real_fn =
+        reinterpret_cast<decltype(&cplat_utc_time_now)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_utc_time_now"));
     return real_fn(value_out);
 }
 

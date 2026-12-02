@@ -12,7 +12,7 @@ TEST_F(calendarTest, leap_year_uses_gregorian_century_rule)
 {
     // Arrange
     bool leap_2024 = false; // [状態] - 2024年の判定先を初期化する。
-    bool leap_2100 = true; // [状態] - 2100年の判定先を初期化する。
+    bool leap_2100 = true;  // [状態] - 2100年の判定先を初期化する。
     bool leap_2000 = false; // [状態] - 2000年の判定先を初期化する。
 
     // Pre-Assert
@@ -24,11 +24,11 @@ TEST_F(calendarTest, leap_year_uses_gregorian_century_rule)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_2024); // [確認_正常系] - 2024年の判定に成功する。
-    EXPECT_TRUE(leap_2024); // [確認_正常系] - 2024年はうるう年である。
+    EXPECT_TRUE(leap_2024);           // [確認_正常系] - 2024年はうるう年である。
     EXPECT_EQ(CPLAT_OK, actual_2100); // [確認_正常系] - 2100年の判定に成功する。
-    EXPECT_FALSE(leap_2100); // [確認_正常系] - 2100年は平年である。
+    EXPECT_FALSE(leap_2100);          // [確認_正常系] - 2100年は平年である。
     EXPECT_EQ(CPLAT_OK, actual_2000); // [確認_正常系] - 2000年の判定に成功する。
-    EXPECT_TRUE(leap_2000); // [確認_正常系] - 2000年はうるう年である。
+    EXPECT_TRUE(leap_2000);           // [確認_正常系] - 2000年はうるう年である。
 }
 
 // 月末の日数がうるう年を反映することの確認
@@ -46,9 +46,9 @@ TEST_F(calendarTest, days_in_month_handles_leap_february)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_2024); // [確認_正常系] - 2024年2月の計算に成功する。
-    EXPECT_EQ(29, days_2024); // [確認_正常系] - うるう年の2月は29日である。
+    EXPECT_EQ(29, days_2024);         // [確認_正常系] - うるう年の2月は29日である。
     EXPECT_EQ(CPLAT_OK, actual_2023); // [確認_正常系] - 2023年2月の計算に成功する。
-    EXPECT_EQ(28, days_2023); // [確認_正常系] - 平年の2月は28日である。
+    EXPECT_EQ(28, days_2023);         // [確認_正常系] - 平年の2月は28日である。
 }
 
 // 無効な月入力で日数の出力を変更しないことの確認
@@ -64,25 +64,25 @@ TEST_F(calendarTest, days_in_month_rejects_invalid_month_without_changing_output
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 月13を拒否する。
-    EXPECT_EQ(23, days); // [確認_異常系] - 失敗時に日数出力を維持する。
+    EXPECT_EQ(23, days);                               // [確認_異常系] - 失敗時に日数出力を維持する。
 }
 
 // 対応年代外の公開暦入力で出力を変更しないことの確認
 TEST_F(calendarTest, public_calendar_rejects_year_outside_supported_range)
 {
     // Arrange
-    int days = 23; // [状態] - 日数の出力先に保持確認用の値を設定する。
+    int days = 23;    // [状態] - 日数の出力先に保持確認用の値を設定する。
     bool leap = true; // [状態] - うるう年の出力先に保持確認用の値を設定する。
 
     // Pre-Assert
 
     // Act
     int actual_days = cplat_calendar_days_in_month(1969, 12, &days); // [手順] - 対応範囲外の年で月日数を求める。
-    int actual_leap = cplat_calendar_is_leap_year(10000, &leap); // [手順] - 対応範囲外の年をうるう年判定する。
+    int actual_leap = cplat_calendar_is_leap_year(10000, &leap);     // [手順] - 対応範囲外の年をうるう年判定する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_days); // [確認_異常系] - 範囲外の月日数を拒否する。
-    EXPECT_EQ(23, days); // [確認_異常系] - 失敗時に日数出力を維持する。
+    EXPECT_EQ(23, days);                                // [確認_異常系] - 失敗時に日数出力を維持する。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_leap); // [確認_異常系] - 範囲外のうるう年入力を拒否する。
-    EXPECT_TRUE(leap); // [確認_異常系] - 失敗時にbool出力を維持する。
+    EXPECT_TRUE(leap);                                  // [確認_異常系] - 失敗時にbool出力を維持する。
 }

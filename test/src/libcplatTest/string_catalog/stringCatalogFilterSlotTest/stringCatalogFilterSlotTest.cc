@@ -81,8 +81,8 @@ TEST_F(stringCatalogFilterSlotTest, create_returns_rwlock_create_result)
 {
     // Arrange
     int actual_ret;
-    slot = reinterpret_cast<cplat_string_catalog_filter_slot *>(
-        static_cast<uintptr_t>(0x1)); // [状態] - 格納先を非 nullptr の値で初期化する。
+    // [状態] - 格納先を非 nullptr の値で初期化する。
+    slot = reinterpret_cast<cplat_string_catalog_filter_slot *>(static_cast<uintptr_t>(0x1));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_create(_))
@@ -93,9 +93,9 @@ TEST_F(stringCatalogFilterSlotTest, create_returns_rwlock_create_result)
         .Times(0); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が呼び出されないこと。
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_create(
-        filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity, kLineWidth,
-        &slot); // [手順] - cplat_string_catalog_filter_slot_create() を呼び出す。
+    // [手順] - cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity,
+                                                         kLineWidth, &slot);
 
     // Assert
     EXPECT_EQ(
@@ -121,9 +121,9 @@ TEST_F(stringCatalogFilterSlotTest, create_returns_lock_create_result)
         .Times(1); // [Pre-Assert確認_異常系] - cplat_local_rwlock_dispose() が 1 回呼び出されること。
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_create(
-        filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity, kLineWidth,
-        &slot); // [手順] - cplat_string_catalog_filter_slot_create() を呼び出す。
+    // [手順] - cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity,
+                                                         kLineWidth, &slot);
 
     // Assert
     EXPECT_EQ(
@@ -146,13 +146,13 @@ TEST_F(stringCatalogFilterSlotTest, vformat_formats_when_lock_succeeds)
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_,_))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
         .Times(1); // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_shared() が 1 回呼び出されること。
 
     // Act
+    // [手順] - 条件のないスロットを指定して call_slot_vformat() を呼び出す。
     actual_ret =
-        call_slot_vformat(slot, dest, sizeof(dest), &actual_matched, FILTER_TEST_CATALOG_KEY_NUMBER,
-                          (int32_t)7); // [手順] - 条件のないスロットを指定して call_slot_vformat() を呼び出す。
+        call_slot_vformat(slot, dest, sizeof(dest), &actual_matched, FILTER_TEST_CATALOG_KEY_NUMBER, (int32_t)7);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - call_slot_vformat() の戻り値が CPLAT_OK であること。
@@ -176,13 +176,12 @@ TEST_F(stringCatalogFilterSlotTest, vformat_skips_lock_for_missing_key)
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_,_))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
 
     // Act
-    actual_ret = call_slot_vformat(
-        slot, dest, sizeof(dest), &actual_matched,
-        FILTER_TEST_CATALOG_KEY_MISSING); // [手順] - 存在しない文字列キーを指定して call_slot_vformat() を呼び出す。
+    // [手順] - 存在しない文字列キーを指定して call_slot_vformat() を呼び出す。
+    actual_ret = call_slot_vformat(slot, dest, sizeof(dest), &actual_matched, FILTER_TEST_CATALOG_KEY_MISSING);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
@@ -201,9 +200,9 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_malformed_catalog)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_create(
-        filter_test_malformed_catalog(), nullptr, 0U, nullptr, kLineCapacity, kLineWidth,
-        &slot); // [手順] - 短い説明が未定義のカタログを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    // [手順] - 短い説明が未定義のカタログを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_create(filter_test_malformed_catalog(), nullptr, 0U, nullptr,
+                                                         kLineCapacity, kLineWidth, &slot);
 
     // Assert
     EXPECT_EQ(
@@ -224,9 +223,9 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_null_key_name)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_create(
-        filter_test_catalog(), key_names, 1U, nullptr, kLineCapacity, kLineWidth,
-        &slot); // [手順] - nullptr の名前を持つテーブルを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    // [手順] - nullptr の名前を持つテーブルを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_create(filter_test_catalog(), key_names, 1U, nullptr, kLineCapacity,
+                                                         kLineWidth, &slot);
 
     // Assert
     EXPECT_EQ(
@@ -247,9 +246,9 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_missing_key_in_key_names)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_create(
-        filter_test_catalog(), key_names, 1U, nullptr, kLineCapacity, kLineWidth,
-        &slot); // [手順] - カタログに存在しない文字列キーを持つテーブルを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    // [手順] - カタログに存在しない文字列キーを持つテーブルを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_create(filter_test_catalog(), key_names, 1U, nullptr, kLineCapacity,
+                                                         kLineWidth, &slot);
 
     // Assert
     EXPECT_EQ(
@@ -271,9 +270,9 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_duplicate_key_name)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_create(
-        filter_test_catalog(), key_names, 2U, nullptr, kLineCapacity, kLineWidth,
-        &slot); // [手順] - 同じ名前が 2 つあるテーブルを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    // [手順] - 同じ名前が 2 つあるテーブルを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_create(filter_test_catalog(), key_names, 2U, nullptr, kLineCapacity,
+                                                         kLineWidth, &slot);
 
     // Assert
     EXPECT_EQ(
@@ -295,9 +294,9 @@ TEST_F(stringCatalogFilterSlotTest, create_accepts_aliases_for_same_key)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_create(
-        filter_test_catalog(), key_names, 2U, nullptr, kLineCapacity, kLineWidth,
-        &slot); // [手順] - 別名を持つテーブルを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    // [手順] - 別名を持つテーブルを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_create(filter_test_catalog(), key_names, 2U, nullptr, kLineCapacity,
+                                                         kLineWidth, &slot);
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -319,12 +318,11 @@ TEST_F(stringCatalogFilterSlotTest, create_accepts_empty_catalog)
     // Pre-Assert
 
     // Act
-    actual_create_ret = cplat_string_catalog_filter_slot_create(
-        &empty_catalog, nullptr, 0U, nullptr, kLineCapacity, kLineWidth,
-        &slot); // [手順] - 空のカタログを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
-    actual_test_ret = cplat_string_catalog_filter_slot_test(
-        slot, FILTER_TEST_CATALOG_KEY_NUMBER,
-        &actual_state); // [手順] - 文字列キーを指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    // [手順] - 空のカタログを指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_create_ret =
+        cplat_string_catalog_filter_slot_create(&empty_catalog, nullptr, 0U, nullptr, kLineCapacity, kLineWidth, &slot);
+    // [手順] - 文字列キーを指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    actual_test_ret = cplat_string_catalog_filter_slot_test(slot, FILTER_TEST_CATALOG_KEY_NUMBER, &actual_state);
 
     // Assert
     EXPECT_EQ(
@@ -352,8 +350,8 @@ TEST_F(stringCatalogFilterSlotTest, get_catalog_returns_creation_catalog)
     // Pre-Assert
 
     // Act
-    actual_catalog = cplat_string_catalog_filter_slot_get_catalog(
-        slot); // [手順] - cplat_string_catalog_filter_slot_get_catalog() を呼び出す。
+    // [手順] - cplat_string_catalog_filter_slot_get_catalog() を呼び出す。
+    actual_catalog = cplat_string_catalog_filter_slot_get_catalog(slot);
 
     // Assert
     EXPECT_EQ(
@@ -372,8 +370,8 @@ TEST_F(stringCatalogFilterSlotTest, get_catalog_returns_null_for_null_slot)
     // Pre-Assert
 
     // Act
-    actual_catalog = cplat_string_catalog_filter_slot_get_catalog(
-        nullptr); // [手順] - nullptr を指定して cplat_string_catalog_filter_slot_get_catalog() を呼び出す。
+    // [手順] - nullptr を指定して cplat_string_catalog_filter_slot_get_catalog() を呼び出す。
+    actual_catalog = cplat_string_catalog_filter_slot_get_catalog(nullptr);
 
     // Assert
     EXPECT_EQ(
@@ -395,12 +393,13 @@ TEST_F(stringCatalogFilterSlotTest, vformat_rejects_null_dest)
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_,_))
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
 
     // Act
-    actual_ret = call_slot_vformat(slot, nullptr, sizeof(dest), &actual_matched, FILTER_TEST_CATALOG_KEY_NUMBER,
-                                   (int32_t)7); // [手順] - 格納先に nullptr を指定して call_slot_vformat() を呼び出す。
+    // [手順] - 格納先に nullptr を指定して call_slot_vformat() を呼び出す。
+    actual_ret =
+        call_slot_vformat(slot, nullptr, sizeof(dest), &actual_matched, FILTER_TEST_CATALOG_KEY_NUMBER, (int32_t)7);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
@@ -421,9 +420,9 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_invalid_category_names)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_create(
-        filter_test_catalog(), nullptr, 0U, &invalid_names, kLineCapacity, kLineWidth,
-        &slot); // [手順] - nullptr の名前を含む設定を指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    // [手順] - nullptr の名前を含む設定を指定して cplat_string_catalog_filter_slot_create() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, &invalid_names,
+                                                         kLineCapacity, kLineWidth, &slot);
 
     // Assert
     EXPECT_EQ(

@@ -31,8 +31,8 @@ MOCK_WEAK_IMPL(int, cplat_wstr_to_utf8, char *dest, size_t dest_size, size_t *co
 
 int delegate_real_cplat_utf8_to_wpath(wchar_t *dest, size_t dest_size, size_t *count_out, const char *utf8_path)
 {
-    static auto real_fn =
-        reinterpret_cast<decltype(&cplat_utf8_to_wpath)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_utf8_to_wpath"));
+    static auto real_fn = reinterpret_cast<decltype(&cplat_utf8_to_wpath)>(
+        resolveSharedSymbolOrExit(kLibCplatName, "cplat_utf8_to_wpath"));
     return real_fn(dest, dest_size, count_out, utf8_path);
 }
 
@@ -44,8 +44,8 @@ MOCK_WEAK_IMPL(int, cplat_utf8_to_wpath, wchar_t *dest, size_t dest_size, size_t
 
 int delegate_real_cplat_wpath_to_utf8(char *dest, size_t dest_size, size_t *count_out, const wchar_t *wpath)
 {
-    static auto real_fn =
-        reinterpret_cast<decltype(&cplat_wpath_to_utf8)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_wpath_to_utf8"));
+    static auto real_fn = reinterpret_cast<decltype(&cplat_wpath_to_utf8)>(
+        resolveSharedSymbolOrExit(kLibCplatName, "cplat_wpath_to_utf8"));
     return real_fn(dest, dest_size, count_out, wpath);
 }
 

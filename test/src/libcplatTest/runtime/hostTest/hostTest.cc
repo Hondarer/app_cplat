@@ -36,8 +36,8 @@ TEST_F(hostTest, GetsHostnameSuccess)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_host_get_name(
-        name, sizeof(name)); // [手順] - 十分な容量のバッファーを指定して cplat_host_get_name() を呼び出す。
+    // [手順] - 十分な容量のバッファーを指定して cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_host_get_name() の戻り値が CPLAT_OK であること。
@@ -54,13 +54,12 @@ TEST_F(hostTest, RejectsInvalidOutputArguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_null = cplat_host_get_name(
-        nullptr, sizeof(name)); // [手順] - 出力先に nullptr を指定して cplat_host_get_name() を呼び出す。
-    int actual_ret_zero =
-        cplat_host_get_name(name, 0); // [手順] - 出力先サイズに 0 を指定して cplat_host_get_name() を呼び出す。
-    int actual_ret_too_big = cplat_host_get_name(
-        name, (size_t)INT_MAX +
-                  1u); // [手順] - 出力先サイズに INT_MAX を超える値を指定して cplat_host_get_name() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_host_get_name() を呼び出す。
+    int actual_ret_null = cplat_host_get_name(nullptr, sizeof(name));
+    // [手順] - 出力先サイズに 0 を指定して cplat_host_get_name() を呼び出す。
+    int actual_ret_zero = cplat_host_get_name(name, 0);
+    // [手順] - 出力先サイズに INT_MAX を超える値を指定して cplat_host_get_name() を呼び出す。
+    int actual_ret_too_big = cplat_host_get_name(name, (size_t)INT_MAX + 1u);
 
     // Assert
     EXPECT_EQ(
@@ -86,8 +85,8 @@ TEST_F(hostTest, ReportsSmallBuffer)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_host_get_name(
-        name, sizeof(name)); // [手順] - 1 バイトの出力先を指定して cplat_host_get_name() を呼び出す。
+    // [手順] - 1 バイトの出力先を指定して cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
@@ -123,8 +122,8 @@ TEST_F(hostTest, CopiesMockedGethostname)
                  // [Pre-Assert手順] - gethostname() から、"testhost" を書き込んで 0 を返す。
 
     // Act
-    int actual_ret = cplat_host_get_name(
-        name, sizeof(name)); // [手順] - gethostname() が "testhost" を返す状態で cplat_host_get_name() を呼び出す。
+    // [手順] - gethostname() が "testhost" を返す状態で cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_host_get_name() の戻り値が CPLAT_OK であること。
@@ -146,8 +145,8 @@ TEST_F(hostTest, ReportsGethostnameNameTooLong)
                                // [Pre-Assert手順] - gethostname() から -1 を返す。
 
     // Act
-    int actual_ret = cplat_host_get_name(
-        name, sizeof(name)); // [手順] - ENAMETOOLONG で失敗する状態で cplat_host_get_name() を呼び出す。
+    // [手順] - ENAMETOOLONG で失敗する状態で cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
@@ -170,8 +169,8 @@ TEST_F(hostTest, ReportsGethostnameOsError)
                                // [Pre-Assert手順] - gethostname() から -1 を返す。
 
     // Act
-    int actual_ret =
-        cplat_host_get_name(name, sizeof(name)); // [手順] - EACCES で失敗する状態で cplat_host_get_name() を呼び出す。
+    // [手順] - EACCES で失敗する状態で cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,
@@ -228,9 +227,8 @@ TEST_F(hostTest, CopiesMockedComputerName)
                  // [Pre-Assert手順] - cplat_wstr_to_utf8() から、"testhost" を出力して CPLAT_OK を返す。
 
     // Act
-    int actual_ret = cplat_host_get_name(
-        name,
-        sizeof(name)); // [手順] - GetComputerNameExW() が L"testhost" を返す状態で cplat_host_get_name() を呼び出す。
+    // [手順] - GetComputerNameExW() が L"testhost" を返す状態で cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_host_get_name() の戻り値が CPLAT_OK であること。
@@ -258,19 +256,20 @@ TEST_F(hostTest, ReportsWstrToUtf8OsError)
             })); // [Pre-Assert確認_異常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。
                  // [Pre-Assert手順] - GetComputerNameExW() から、L"testhost" を書き込んで TRUE を返す。
     EXPECT_CALL(mock_cplat, cplat_wstr_to_utf8(_, sizeof(name), _, StrEq(L"testhost")))
-        .WillOnce(Invoke([](char *dest, size_t dest_size, size_t *, const wchar_t *)
-                         {
-                             if (dest != nullptr && dest_size > 0U)
-                             {
-                                 dest[0] = '\0';
-                             }
-                             return CPLAT_ERR_PERMISSION_DENIED;
-                         })); // [Pre-Assert手順] - 変換関数が出力先を空にして CPLAT_ERR_PERMISSION_DENIED を返す。
+        .WillOnce(Invoke(
+            [](char *dest, size_t dest_size, size_t *, const wchar_t *)
+            {
+                if (dest != nullptr && dest_size > 0U)
+                {
+                    dest[0] = '\0';
+                }
+                return CPLAT_ERR_PERMISSION_DENIED;
+            })); // [Pre-Assert手順] - 変換関数が出力先を空にして CPLAT_ERR_PERMISSION_DENIED を返す。
     // [Pre-Assert確認_異常系] - cplat_wstr_to_utf8() が CPLAT_ERR_PERMISSION_DENIED を返すこと。
 
     // Act
-    int actual_ret = cplat_host_get_name(
-        name, sizeof(name)); // [手順] - UTF-8 変換が失敗する状態で cplat_host_get_name() を呼び出す。
+    // [手順] - UTF-8 変換が失敗する状態で cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,
@@ -297,8 +296,8 @@ TEST_F(hostTest, ReportsComputerNameMoreData)
                                             // [Pre-Assert手順] - GetLastError() から ERROR_MORE_DATA を返す。
 
     // Act
-    int actual_ret = cplat_host_get_name(
-        name, sizeof(name)); // [手順] - ERROR_MORE_DATA で失敗する状態で cplat_host_get_name() を呼び出す。
+    // [手順] - ERROR_MORE_DATA で失敗する状態で cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
@@ -323,8 +322,8 @@ TEST_F(hostTest, ReportsComputerNameOsError)
                                                 // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
 
     // Act
-    int actual_ret = cplat_host_get_name(
-        name, sizeof(name)); // [手順] - ERROR_ACCESS_DENIED で失敗する状態で cplat_host_get_name() を呼び出す。
+    // [手順] - ERROR_ACCESS_DENIED で失敗する状態で cplat_host_get_name() を呼び出す。
+    int actual_ret = cplat_host_get_name(name, sizeof(name));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,

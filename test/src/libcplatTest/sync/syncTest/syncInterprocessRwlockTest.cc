@@ -46,19 +46,16 @@ TEST(syncInterprocessRwlockTest, descriptor_round_trip_reopens_same_lock)
 #endif
 
     // Act
-    int create_result = cplat_interprocess_rwlock_open(
-        path, &lock); // [手順] - path を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int export_result = cplat_interprocess_rwlock_export_descriptor(
-        lock, descriptor,
-        &descriptor_size); // [手順] - descriptor のバッファーを指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
-    int import_result = cplat_interprocess_rwlock_import_descriptor(
-        descriptor, descriptor_size,
-        &restored); // [手順] - descriptor を指定して cplat_interprocess_rwlock_import_descriptor() を呼び出す。
-    int exclusive_lock = cplat_interprocess_rwlock_lock_exclusive(
-        lock,
-        cplat_test_timespan_zero()); // [手順] - 元ハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
-    int shared_try = cplat_interprocess_rwlock_lock_shared(
-        restored, cplat_test_timespan_zero()); // [手順] - 復元ハンドルを指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+    // [手順] - path を指定して cplat_interprocess_rwlock_open() を呼び出す。
+    int create_result = cplat_interprocess_rwlock_open(path, &lock);
+    // [手順] - descriptor のバッファーを指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
+    int export_result = cplat_interprocess_rwlock_export_descriptor(lock, descriptor, &descriptor_size);
+    // [手順] - descriptor を指定して cplat_interprocess_rwlock_import_descriptor() を呼び出す。
+    int import_result = cplat_interprocess_rwlock_import_descriptor(descriptor, descriptor_size, &restored);
+    // [手順] - 元ハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
+    int exclusive_lock = cplat_interprocess_rwlock_lock_exclusive(lock, cplat_test_timespan_zero());
+    // [手順] - 復元ハンドルを指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+    int shared_try = cplat_interprocess_rwlock_lock_shared(restored, cplat_test_timespan_zero());
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -121,11 +118,10 @@ TEST(syncInterprocessRwlockTest, export_reports_required_descriptor_size)
 #endif
 
     // Act
-    int create_result = cplat_interprocess_rwlock_open(
-        path, &lock); // [手順] - path を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int export_result = cplat_interprocess_rwlock_export_descriptor(
-        lock, nullptr,
-        &descriptor_size); // [手順] - 必要サイズを問い合わせるため、バッファーに nullptr を指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
+    // [手順] - path を指定して cplat_interprocess_rwlock_open() を呼び出す。
+    int create_result = cplat_interprocess_rwlock_open(path, &lock);
+    // [手順] - 必要サイズを問い合わせるため、バッファーに nullptr を指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
+    int export_result = cplat_interprocess_rwlock_export_descriptor(lock, nullptr, &descriptor_size);
 
     // Assert
     EXPECT_EQ(CPLAT_OK,
@@ -159,9 +155,8 @@ TEST(syncInterprocessRwlockTest, corrupt_descriptor_is_rejected)
     // Pre-Assert
 
     // Act
-    int result = cplat_interprocess_rwlock_import_descriptor(
-        descriptor, sizeof(descriptor),
-        &lock); // [手順] - 不正 descriptor を指定して cplat_interprocess_rwlock_import_descriptor() を呼び出す。
+    // [手順] - 不正 descriptor を指定して cplat_interprocess_rwlock_import_descriptor() を呼び出す。
+    int result = cplat_interprocess_rwlock_import_descriptor(descriptor, sizeof(descriptor), &lock);
 
     // Assert
     EXPECT_EQ(
@@ -199,16 +194,14 @@ TEST(syncInterprocessRwlockTest, second_handle_observes_exclusive_lock)
                        // [Pre-Assert手順] - flock() から、errno に EWOULDBLOCK を設定して -1 を返す。
 
     // Act
-    int open_result = cplat_interprocess_rwlock_open(
-        path, &lock); // [手順] - 1 つ目として path を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int other_open = cplat_interprocess_rwlock_open(
-        path,
-        &other); // [手順] - 同一識別子 path と 2 つ目の格納先を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int lock_result = cplat_interprocess_rwlock_lock_exclusive(
-        lock,
-        cplat_test_timespan_zero()); // [手順] - 1 つ目のハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
-    int other_try = cplat_interprocess_rwlock_lock_shared(
-        other, cplat_test_timespan_zero()); // [手順] - 2 つ目のハンドルを指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+    // [手順] - 1 つ目として path を指定して cplat_interprocess_rwlock_open() を呼び出す。
+    int open_result = cplat_interprocess_rwlock_open(path, &lock);
+    // [手順] - 同一識別子 path と 2 つ目の格納先を指定して cplat_interprocess_rwlock_open() を呼び出す。
+    int other_open = cplat_interprocess_rwlock_open(path, &other);
+    // [手順] - 1 つ目のハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
+    int lock_result = cplat_interprocess_rwlock_lock_exclusive(lock, cplat_test_timespan_zero());
+    // [手順] - 2 つ目のハンドルを指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
+    int other_try = cplat_interprocess_rwlock_lock_shared(other, cplat_test_timespan_zero());
 
     // Assert
     EXPECT_EQ(
@@ -257,8 +250,8 @@ TEST(syncInterprocessRwlockTest, open_reports_out_of_memory_when_identity_duplic
     // [Pre-Assert手順] - dup_string() 内の cplat_malloc() から nullptr を返す。
 
     // Act
-    int actual_ret = cplat_interprocess_rwlock_open(
-        path_buf, &lock); // [手順] - 識別子の複製が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
+    // [手順] - 識別子の複製が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
+    int actual_ret = cplat_interprocess_rwlock_open(path_buf, &lock);
 
     // Assert
     EXPECT_EQ(
@@ -286,8 +279,8 @@ TEST(syncInterprocessRwlockTest, open_reports_out_of_memory_when_allocation_fail
                                                // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
 
     // Act
-    int actual_ret = cplat_interprocess_rwlock_open(
-        path_buf, &lock); // [手順] - ハンドルの確保が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
+    // [手順] - ハンドルの確保が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
+    int actual_ret = cplat_interprocess_rwlock_open(path_buf, &lock);
 
     // Assert
     EXPECT_EQ(

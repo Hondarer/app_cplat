@@ -90,8 +90,8 @@ TEST_F(serviceApiTest, ConvertsDescription)
     SC_HANDLE service = reinterpret_cast<SC_HANDLE>(1);
     // Pre-Assert
     // Act
-    BOOL actual_ret =
-        ChangeServiceConfig2U(service, SERVICE_CONFIG_DESCRIPTION, &description); // [手順] - UTF-8 の説明文を指定する。
+    // [手順] - UTF-8 の説明文を指定する。
+    BOOL actual_ret = ChangeServiceConfig2U(service, SERVICE_CONFIG_DESCRIPTION, &description);
     // Assert
     EXPECT_TRUE(actual_ret);                         // [確認_正常系] - 戻り値が TRUE であること。
     EXPECT_EQ(1, s_config_calls);                    // [確認_正常系] - W 版が 1 回呼び出されること。
@@ -108,8 +108,8 @@ TEST_F(serviceApiTest, RejectsNullInfo)
     // Arrange
     // Pre-Assert
     // Act
-    BOOL actual_ret =
-        ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, nullptr); // [手順] - lpInfo に nullptr を指定する。
+    // [手順] - lpInfo に nullptr を指定する。
+    BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, nullptr);
     DWORD error = GetLastError();
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 戻り値が FALSE であること。
@@ -125,8 +125,8 @@ TEST_F(serviceApiTest, PassesNullDescription)
     SERVICE_DESCRIPTIONA description = {}; // [状態] - lpDescription を nullptr にする。
     // Pre-Assert
     // Act
-    BOOL actual_ret =
-        ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, &description); // [手順] - NULL の説明を指定する。
+    // [手順] - NULL の説明を指定する。
+    BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, &description);
     // Assert
     EXPECT_TRUE(actual_ret);         // [確認_正常系] - 戻り値が TRUE であること。
     EXPECT_EQ(1, s_config_calls);    // [確認_正常系] - W 版が 1 回呼び出されること。
@@ -141,8 +141,8 @@ TEST_F(serviceApiTest, RejectsUnsupportedLevel)
     SERVICE_DESCRIPTIONA description = {};
     // Pre-Assert
     // Act
-    BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_FAILURE_ACTIONS,
-                                            &description); // [手順] - 未対応の情報レベルを指定する。
+    // [手順] - 未対応の情報レベルを指定する。
+    BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_FAILURE_ACTIONS, &description);
     DWORD error = GetLastError();
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 戻り値が FALSE であること。
@@ -159,13 +159,13 @@ TEST_F(serviceApiTest, RejectsConversionFailure)
     SERVICE_DESCRIPTIONA description = {text};
     // Pre-Assert
     // Act
-    BOOL actual_ret = ChangeServiceConfig2U(reinterpret_cast<SC_HANDLE>(1), SERVICE_CONFIG_DESCRIPTION,
-                                            &description); // [手順] - 変換が失敗する説明文を指定する。
+    // [手順] - 変換が失敗する説明文を指定する。
+    BOOL actual_ret = ChangeServiceConfig2U(reinterpret_cast<SC_HANDLE>(1), SERVICE_CONFIG_DESCRIPTION, &description);
     DWORD error = GetLastError();
     // Assert
-    EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 戻り値が FALSE であること。
+    EXPECT_FALSE(actual_ret);                       // [確認_異常系] - 戻り値が FALSE であること。
     EXPECT_EQ(ERROR_NO_UNICODE_TRANSLATION, error); // [確認_異常系] - 不正な文字列のエラーが設定されること。
-    EXPECT_EQ(0, s_config_calls);              // [確認_異常系] - W 版が呼び出されないこと。
+    EXPECT_EQ(0, s_config_calls);                   // [確認_異常系] - W 版が呼び出されないこと。
 }
 
 // W 版の失敗をそのまま返すことの確認
@@ -177,8 +177,8 @@ TEST_F(serviceApiTest, PreservesNativeFailure)
     s_config_result = FALSE; // [状態] - W 版が FALSE を返すようにする。
     // Pre-Assert
     // Act
-    BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION,
-                                            &description); // [手順] - W 版が失敗する条件で呼び出す。
+    // [手順] - W 版が失敗する条件で呼び出す。
+    BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, &description);
     // Assert
     EXPECT_FALSE(actual_ret);     // [確認_異常系] - W 版の FALSE が返ること。
     EXPECT_EQ(1, s_config_calls); // [確認_異常系] - W 版が 1 回呼び出されること。
@@ -189,8 +189,8 @@ TEST_F(serviceApiTest, PreservesNativeFailure)
 TEST_F(serviceApiTest, ConvertsServiceTable)
 {
     // Arrange
-    const SERVICE_TABLE_ENTRYU table[] = {{"サービス", service_main},
-                                          {nullptr, nullptr}}; // [状態] - UTF-8 のサービス名と終端を用意する。
+    // [状態] - UTF-8 のサービス名と終端を用意する。
+    const SERVICE_TABLE_ENTRYU table[] = {{"サービス", service_main}, {nullptr, nullptr}};
     // Pre-Assert
     // Act
     BOOL actual_ret = StartServiceCtrlDispatcherU(table); // [手順] - UTF-8 サービス テーブルを指定する。
@@ -223,8 +223,8 @@ TEST_F(serviceApiTest, RealDelegateRejectsNullInfo)
     // Arrange
     // Pre-Assert
     // Act
-    BOOL actual_ret = delegate_real_ChangeServiceConfig2U(
-        nullptr, SERVICE_CONFIG_DESCRIPTION, nullptr); // [手順] - real delegate へ NULL の情報ポインターを渡す。
+    // [手順] - real delegate へ NULL の情報ポインターを渡す。
+    BOOL actual_ret = delegate_real_ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, nullptr);
     DWORD error = GetLastError();
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 実ライブラリの FALSE が返ること。
@@ -239,8 +239,8 @@ TEST_F(serviceApiTest, RealDelegateRejectsNullTable)
     // Arrange
     // Pre-Assert
     // Act
-    BOOL actual_ret =
-        delegate_real_StartServiceCtrlDispatcherU(nullptr); // [手順] - real delegate へ NULL のテーブルを渡す。
+    // [手順] - real delegate へ NULL のテーブルを渡す。
+    BOOL actual_ret = delegate_real_StartServiceCtrlDispatcherU(nullptr);
     DWORD error = GetLastError();
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 実ライブラリの FALSE が返ること。

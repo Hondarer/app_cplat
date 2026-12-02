@@ -1,7 +1,8 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socket_datagram *datagrams, size_t count, size_t *sent_count_out, cplat_error *detail_out)
+int delegate_real_cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socket_datagram *datagrams,
+                                                  size_t count, size_t *sent_count_out, cplat_error *detail_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_socket_watch_sendto_multi)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_socket_watch_sendto_multi"));
@@ -9,7 +10,8 @@ int delegate_real_cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, con
     return real_fn(watch, datagrams, count, sent_count_out, detail_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_socket_watch_sendto_multi, cplat_socket_watch *watch, const cplat_socket_datagram *datagrams, size_t count, size_t *sent_count_out, cplat_error *detail_out)
+MOCK_WEAK_IMPL(int, cplat_socket_watch_sendto_multi, cplat_socket_watch *watch, const cplat_socket_datagram *datagrams,
+               size_t count, size_t *sent_count_out, cplat_error *detail_out)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 

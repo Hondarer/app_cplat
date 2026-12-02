@@ -3,12 +3,13 @@
 
 int delegate_real_cplat_timespan_add(const cplat_timespan *left, const cplat_timespan *right, cplat_timespan *span_out)
 {
-    static auto real_fn = reinterpret_cast<decltype(&cplat_timespan_add)>(
-        resolveSharedSymbolOrExit(kLibCplatName, "cplat_timespan_add"));
+    static auto real_fn =
+        reinterpret_cast<decltype(&cplat_timespan_add)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_timespan_add"));
     return real_fn(left, right, span_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_timespan_add, const cplat_timespan *left, const cplat_timespan *right, cplat_timespan *span_out)
+MOCK_WEAK_IMPL(int, cplat_timespan_add, const cplat_timespan *left, const cplat_timespan *right,
+               cplat_timespan *span_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

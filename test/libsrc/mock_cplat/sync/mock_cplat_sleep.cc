@@ -3,8 +3,8 @@
 
 int delegate_real_cplat_sleep(cplat_timespan duration)
 {
-    static auto real_fn = reinterpret_cast<decltype(&cplat_sleep)>(
-        resolveSharedSymbolOrExit(kLibCplatName, "cplat_sleep"));
+    static auto real_fn =
+        reinterpret_cast<decltype(&cplat_sleep)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_sleep"));
     return real_fn(duration);
 }
 

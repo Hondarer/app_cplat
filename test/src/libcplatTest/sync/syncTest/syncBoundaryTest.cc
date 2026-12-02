@@ -30,16 +30,16 @@ TEST(syncBoundaryTest, map_wait_rc_translates_supported_results)
 
     // Act
     int ok_result = test_sync_map_wait_rc(0); // [手順] - 成功コード 0 を指定して test_sync_map_wait_rc() を呼び出す。
-    int timeout_result = test_sync_map_wait_rc(
-        ETIMEDOUT); // [手順] - タイムアウト コード ETIMEDOUT を指定して test_sync_map_wait_rc() を呼び出す。
-    int busy_result =
-        test_sync_map_wait_rc(EBUSY); // [手順] - ビジー コード EBUSY を指定して test_sync_map_wait_rc() を呼び出す。
-    int again_result =
-        test_sync_map_wait_rc(EAGAIN); // [手順] - 再試行コード EAGAIN を指定して test_sync_map_wait_rc() を呼び出す。
-    int access_result = test_sync_map_wait_rc(
-        EACCES); // [手順] - アクセス拒否コード EACCES を指定して test_sync_map_wait_rc() を呼び出す。
-    int unknown_result = test_sync_map_wait_rc(
-        EINVAL); // [手順] - 未知のエラー コード EINVAL を指定して test_sync_map_wait_rc() を呼び出す。
+    // [手順] - タイムアウト コード ETIMEDOUT を指定して test_sync_map_wait_rc() を呼び出す。
+    int timeout_result = test_sync_map_wait_rc(ETIMEDOUT);
+    // [手順] - ビジー コード EBUSY を指定して test_sync_map_wait_rc() を呼び出す。
+    int busy_result = test_sync_map_wait_rc(EBUSY);
+    // [手順] - 再試行コード EAGAIN を指定して test_sync_map_wait_rc() を呼び出す。
+    int again_result = test_sync_map_wait_rc(EAGAIN);
+    // [手順] - アクセス拒否コード EACCES を指定して test_sync_map_wait_rc() を呼び出す。
+    int access_result = test_sync_map_wait_rc(EACCES);
+    // [手順] - 未知のエラー コード EINVAL を指定して test_sync_map_wait_rc() を呼び出す。
+    int unknown_result = test_sync_map_wait_rc(EINVAL);
 
     // Assert
     EXPECT_EQ(
@@ -80,7 +80,7 @@ TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
     // [手順] - 200 ms を指定して有限待機の deadline を作成する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - deadline の作成が CPLAT_OK を返すこと。
+    EXPECT_EQ(CPLAT_OK, result);     // [確認_正常系] - deadline の作成が CPLAT_OK を返すこと。
     EXPECT_EQ(0, deadline.infinite); // [確認_正常系] - 有限 timeout の deadline が無期限ではないこと。
     EXPECT_EQ(0, deadline.no_wait);  // [確認_正常系] - 正の timeout の deadline が即時確認ではないこと。
     EXPECT_EQ(11, deadline.monotonic.tv_sec);
@@ -101,15 +101,16 @@ TEST(syncBoundaryTest, condvar_rejects_invalid_arguments)
     // Pre-Assert
 
     // Act
-    int create_result =
-        cplat_condvar_create(nullptr); // [手順] - 格納先に nullptr を指定して cplat_condvar_create() を呼び出す。
-    int wait_result = cplat_condvar_wait(
-        nullptr, nullptr, cplat_test_timespan_zero()); // [手順] - 引数に nullptr を指定して cplat_condvar_wait() を呼び出す。
-    cplat_condvar_signal(nullptr);        // [手順] - condvar に nullptr を指定して cplat_condvar_signal() を呼び出す。
-    cplat_condvar_broadcast(nullptr);     // [手順] - condvar に nullptr を指定して cplat_condvar_broadcast() を呼び出す。
+    // [手順] - 格納先に nullptr を指定して cplat_condvar_create() を呼び出す。
+    int create_result = cplat_condvar_create(nullptr);
+    // [手順] - 引数に nullptr を指定して cplat_condvar_wait() を呼び出す。
+    int wait_result = cplat_condvar_wait(nullptr, nullptr, cplat_test_timespan_zero());
+    cplat_condvar_signal(nullptr); // [手順] - condvar に nullptr を指定して cplat_condvar_signal() を呼び出す。
+    // [手順] - condvar に nullptr を指定して cplat_condvar_broadcast() を呼び出す。
+    cplat_condvar_broadcast(nullptr);
     cplat_condvar_dispose(nullptr); // [手順] - condvar に nullptr を指定して cplat_condvar_dispose() を呼び出す。
-    cplat_local_lock_dispose(
-        nullptr); // [手順] - local lock に nullptr を指定して cplat_local_lock_dispose() を呼び出す。
+    // [手順] - local lock に nullptr を指定して cplat_local_lock_dispose() を呼び出す。
+    cplat_local_lock_dispose(nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, create_result);
@@ -133,13 +134,14 @@ TEST(syncBoundaryTest, condvar_timeout_signal_and_broadcast_are_supported)
     // Pre-Assert
 
     // Act
-    int create_cv_result =
-        cplat_condvar_create(&cv); // [手順] - condvar の格納先を指定して cplat_condvar_create() を呼び出す。
-    int create_lock_result = cplat_local_lock_create(
-        &lock); // [手順] - 待機用 lock の格納先を指定して cplat_local_lock_create() を呼び出す。
-    cplat_local_lock_lock(lock, cplat_test_timespan_infinity()); // [手順] - 待機用 lock を指定して cplat_local_lock_lock() を呼び出す。
-    int wait_result = cplat_condvar_wait(
-        cv, lock, cplat_test_timespan_zero()); // [手順] - 即時タイムアウトを指定して cplat_condvar_wait() を呼び出す。
+    // [手順] - condvar の格納先を指定して cplat_condvar_create() を呼び出す。
+    int create_cv_result = cplat_condvar_create(&cv);
+    // [手順] - 待機用 lock の格納先を指定して cplat_local_lock_create() を呼び出す。
+    int create_lock_result = cplat_local_lock_create(&lock);
+    // [手順] - 待機用 lock を指定して cplat_local_lock_lock() を呼び出す。
+    cplat_local_lock_lock(lock, cplat_test_timespan_infinity());
+    // [手順] - 即時タイムアウトを指定して cplat_condvar_wait() を呼び出す。
+    int wait_result = cplat_condvar_wait(cv, lock, cplat_test_timespan_zero());
     cplat_local_lock_unlock(lock); // [手順] - lock を指定して cplat_local_lock_unlock() を呼び出す。
     cplat_condvar_signal(cv);      // [手順] - condvar を指定して cplat_condvar_signal() を呼び出す。
     cplat_condvar_broadcast(cv);   // [手順] - condvar を指定して cplat_condvar_broadcast() を呼び出す。
@@ -184,8 +186,9 @@ TEST(syncBoundaryTest, condvar_wait_forever_returns_after_signal)
     }
 
     // Act
-    cplat_local_lock_lock(lock, cplat_test_timespan_infinity()); // [手順] - 待機側が解放した lock を指定して cplat_local_lock_lock() を呼び出す。
-    cplat_condvar_signal(cv);    // [手順] - 待機側を通知する condvar を指定して cplat_condvar_signal() を呼び出す。
+    // [手順] - 待機側が解放した lock を指定して cplat_local_lock_lock() を呼び出す。
+    cplat_local_lock_lock(lock, cplat_test_timespan_infinity());
+    cplat_condvar_signal(cv);      // [手順] - 待機側を通知する condvar を指定して cplat_condvar_signal() を呼び出す。
     cplat_local_lock_unlock(lock); // [手順] - 通知側の lock を指定して cplat_local_lock_unlock() を呼び出す。
     waiter.join();
 
@@ -214,10 +217,10 @@ TEST(syncBoundaryTest, thread_create_and_join_runs_start_function)
     // Pre-Assert
 
     // Act
-    int create_result = cplat_thread_create(
-        &thread, set_thread_flag,
-        &flag); // [手順] - スレッド関数 set_thread_flag() を指定して cplat_thread_create() を呼び出す。
-    cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - 生成したスレッドを指定して cplat_thread_join() を呼び出す。
+    // [手順] - スレッド関数 set_thread_flag() を指定して cplat_thread_create() を呼び出す。
+    int create_result = cplat_thread_create(&thread, set_thread_flag, &flag);
+    // [手順] - 生成したスレッドを指定して cplat_thread_join() を呼び出す。
+    cplat_thread_join(thread, cplat_test_timespan_infinity());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, create_result); // [確認_正常系] - cplat_thread_create() の戻り値が CPLAT_OK であること。
@@ -241,12 +244,10 @@ TEST(syncBoundaryTest, call_once_runs_function_only_once)
     // Pre-Assert
 
     // Act
-    cplat_call_once(
-        &flag,
-        count_once_call); // [手順] - flag と count_once_call() を指定して 1 回目の cplat_call_once() を呼び出す。
-    cplat_call_once(
-        &flag,
-        count_once_call); // [手順] - flag と count_once_call() を指定して 2 回目の cplat_call_once() を呼び出す。
+    // [手順] - flag と count_once_call() を指定して 1 回目の cplat_call_once() を呼び出す。
+    cplat_call_once(&flag, count_once_call);
+    // [手順] - flag と count_once_call() を指定して 2 回目の cplat_call_once() を呼び出す。
+    cplat_call_once(&flag, count_once_call);
     cplat_call_once(nullptr, count_once_call); // [手順] - flag に nullptr を指定して cplat_call_once() を呼び出す。
     cplat_call_once(&flag, nullptr);           // [手順] - 関数に nullptr を指定して cplat_call_once() を呼び出す。
 

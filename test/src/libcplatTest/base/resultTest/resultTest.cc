@@ -105,9 +105,8 @@ TEST_F(resultTest, all_codes_are_distinct)
     // Pre-Assert
 
     // Act
-    unique_codes.insert(
-        codes.begin(),
-        codes.end()); // [手順] - 重複を排除するために全コードを指定して unique_codes.insert() を呼び出す。
+    // [手順] - 重複を排除するために全コードを指定して unique_codes.insert() を呼び出す。
+    unique_codes.insert(codes.begin(), codes.end());
 
     // Assert
     EXPECT_EQ(
@@ -151,10 +150,10 @@ TEST_F(resultTest, length_errors_map_to_buffer_too_small)
     // Pre-Assert
 
     // Act
-    const int name_too_long_result = cplat_internal_result_from_errno(
-        ENAMETOOLONG); // [手順] - ENAMETOOLONG を指定して cplat_internal_result_from_errno() を呼び出す。
-    const int range_result = cplat_internal_result_from_errno(
-        ERANGE); // [手順] - ERANGE を指定して cplat_internal_result_from_errno() を呼び出す。
+    // [手順] - ENAMETOOLONG を指定して cplat_internal_result_from_errno() を呼び出す。
+    const int name_too_long_result = cplat_internal_result_from_errno(ENAMETOOLONG);
+    // [手順] - ERANGE を指定して cplat_internal_result_from_errno() を呼び出す。
+    const int range_result = cplat_internal_result_from_errno(ERANGE);
 
     // Assert
     EXPECT_EQ(
@@ -169,23 +168,23 @@ TEST_F(resultTest, length_errors_map_to_buffer_too_small)
 TEST_F(resultTest, errno_values_map_to_expected_results)
 {
     // Arrange
-    const std::vector<std::pair<int, int>> cases = {
-        {EINVAL, CPLAT_ERR_INVALID_ARGUMENT},
-        {EACCES, CPLAT_ERR_PERMISSION_DENIED},
-        {EPERM, CPLAT_ERR_PERMISSION_DENIED},
-        {ETIMEDOUT, CPLAT_ERR_TIMEOUT},
-        {EBUSY, CPLAT_ERR_BUSY},
-        {EAGAIN, CPLAT_ERR_BUSY},
-        {ENOMEM, CPLAT_ERR_OUT_OF_MEMORY},
-        {EILSEQ, CPLAT_ERR_INVALID_ENCODING},
-        {ENOENT, CPLAT_ERR_NOT_FOUND},
-        {ESRCH, CPLAT_ERR_NOT_FOUND},
-        {ENAMETOOLONG, CPLAT_ERR_BUFFER_TOO_SMALL},
-        {ERANGE, CPLAT_ERR_BUFFER_TOO_SMALL},
-        {ENOTSUP, CPLAT_ERR_UNSUPPORTED},
-        {EOPNOTSUPP, CPLAT_ERR_UNSUPPORTED},
-        {ENOSYS, CPLAT_ERR_UNSUPPORTED},
-        {EIO, CPLAT_ERR_UNKNOWN}}; // [状態] - errno と期待する共通結果コードの対応表を用意する。
+    const std::vector<std::pair<int, int>> cases = {// [状態] - errno と期待する共通結果コードの対応表を用意する。
+                                                    {EINVAL, CPLAT_ERR_INVALID_ARGUMENT},
+                                                    {EACCES, CPLAT_ERR_PERMISSION_DENIED},
+                                                    {EPERM, CPLAT_ERR_PERMISSION_DENIED},
+                                                    {ETIMEDOUT, CPLAT_ERR_TIMEOUT},
+                                                    {EBUSY, CPLAT_ERR_BUSY},
+                                                    {EAGAIN, CPLAT_ERR_BUSY},
+                                                    {ENOMEM, CPLAT_ERR_OUT_OF_MEMORY},
+                                                    {EILSEQ, CPLAT_ERR_INVALID_ENCODING},
+                                                    {ENOENT, CPLAT_ERR_NOT_FOUND},
+                                                    {ESRCH, CPLAT_ERR_NOT_FOUND},
+                                                    {ENAMETOOLONG, CPLAT_ERR_BUFFER_TOO_SMALL},
+                                                    {ERANGE, CPLAT_ERR_BUFFER_TOO_SMALL},
+                                                    {ENOTSUP, CPLAT_ERR_UNSUPPORTED},
+                                                    {EOPNOTSUPP, CPLAT_ERR_UNSUPPORTED},
+                                                    {ENOSYS, CPLAT_ERR_UNSUPPORTED},
+                                                    {EIO, CPLAT_ERR_UNKNOWN}};
     std::vector<int> actual;
 
     // Pre-Assert
@@ -193,8 +192,8 @@ TEST_F(resultTest, errno_values_map_to_expected_results)
     // Act
     for (const std::pair<int, int> &item : cases)
     {
-        actual.push_back(cplat_internal_result_from_errno(
-            item.first)); // [手順] - 対応表の errno を順番に指定して cplat_internal_result_from_errno() を呼び出す。
+        // [手順] - 対応表の errno を順番に指定して cplat_internal_result_from_errno() を呼び出す。
+        actual.push_back(cplat_internal_result_from_errno(item.first));
     }
 
     // Assert
@@ -217,8 +216,8 @@ TEST_F(resultTest, windows_invalid_encoding_error_maps_to_invalid_encoding)
     // Pre-Assert
 
     // Act
-    int actual_result = cplat_internal_result_from_windows_error(
-        ERROR_NO_UNICODE_TRANSLATION); // [手順] - ERROR_NO_UNICODE_TRANSLATION を指定して変換する。
+    // [手順] - ERROR_NO_UNICODE_TRANSLATION を指定して変換する。
+    int actual_result = cplat_internal_result_from_windows_error(ERROR_NO_UNICODE_TRANSLATION);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING,
@@ -233,8 +232,8 @@ TEST_F(resultTest, windows_would_block_maps_to_would_block)
     // Pre-Assert
 
     // Act
-    const int actual_result = cplat_internal_result_from_winsock_error(
-        WSAEWOULDBLOCK); // [手順] - WSAEWOULDBLOCK を指定して変換する。
+    // [手順] - WSAEWOULDBLOCK を指定して変換する。
+    const int actual_result = cplat_internal_result_from_winsock_error(WSAEWOULDBLOCK);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK,
@@ -249,10 +248,10 @@ TEST_F(resultTest, windows_unsupported_errors_map_to_unsupported)
     // Pre-Assert
 
     // Act
-    int not_supported_result = cplat_internal_result_from_windows_error(
-        ERROR_NOT_SUPPORTED); // [手順] - ERROR_NOT_SUPPORTED を指定して cplat_internal_result_from_windows_error() を呼び出す。
-    int not_implemented_result = cplat_internal_result_from_windows_error(
-        ERROR_CALL_NOT_IMPLEMENTED); // [手順] - ERROR_CALL_NOT_IMPLEMENTED を指定して cplat_internal_result_from_windows_error() を呼び出す。
+    // [手順] - ERROR_NOT_SUPPORTED を指定して cplat_internal_result_from_windows_error() を呼び出す。
+    int not_supported_result = cplat_internal_result_from_windows_error(ERROR_NOT_SUPPORTED);
+    // [手順] - ERROR_CALL_NOT_IMPLEMENTED を指定して cplat_internal_result_from_windows_error() を呼び出す。
+    int not_implemented_result = cplat_internal_result_from_windows_error(ERROR_CALL_NOT_IMPLEMENTED);
 
     // Assert
     EXPECT_EQ(
@@ -271,8 +270,8 @@ TEST_F(resultTest, windows_buffer_errors_keep_their_distinct_meanings)
 
     // Act
     int capacity_error = cplat_internal_errno_from_windows_error(ERROR_INSUFFICIENT_BUFFER);
-    int name_error =
-        cplat_internal_errno_from_windows_error(ERROR_BUFFER_OVERFLOW); // [手順] - 二つのエラーを変換する。
+    // [手順] - 二つのエラーを変換する。
+    int name_error = cplat_internal_errno_from_windows_error(ERROR_BUFFER_OVERFLOW);
 
     // Assert
     EXPECT_EQ(ERANGE, capacity_error);   // [確認_正常系] - 容量不足を範囲エラーへ変換すること。

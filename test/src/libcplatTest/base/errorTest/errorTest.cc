@@ -96,8 +96,8 @@ TEST_F(errorTest, capture_current_errno_preserves_current_value)
     // Pre-Assert
 
     // Act
-    cplat_error_capture_current_errno(
-        &error); // [手順] - 現在の errno の状態で cplat_error_capture_current_errno() を呼び出す。
+    // [手順] - 現在の errno の状態で cplat_error_capture_current_errno() を呼び出す。
+    cplat_error_capture_current_errno(&error);
 
     // Assert
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO,
@@ -149,40 +149,40 @@ TEST_F(errorTest, accessors_reject_null_empty_and_mismatched_domain)
     const int invalid_domain_value = 99;
 
     cplat_error_capture_errno(&empty, 0); // [状態] - errno 0 を取り込んで空の値を作る。
-    std::memcpy(&invalid_error.domain, &invalid_domain_value,
-                sizeof(invalid_error.domain)); // [状態] - 未知のドメイン値を持つ不正な詳細エラーを用意する。
+    // [状態] - 未知のドメイン値を持つ不正な詳細エラーを用意する。
+    std::memcpy(&invalid_error.domain, &invalid_domain_value, sizeof(invalid_error.domain));
 
     // Pre-Assert
 
     // Act
     cplat_error_clear(nullptr); // [手順] - 詳細エラーに nullptr を指定して cplat_error_clear() を呼び出す。
-    cplat_error_capture_errno(nullptr,
-                              ENOENT); // [手順] - 格納先に nullptr を指定して cplat_error_capture_errno() を呼び出す。
-    cplat_error_get_last(nullptr);     // [手順] - 格納先に nullptr を指定して cplat_error_get_last() を呼び出す。
-    const int null_is_set =
-        cplat_error_is_set(nullptr); // [手順] - nullptr を指定して cplat_error_is_set() を呼び出す。
-    const cplat_error_domain null_domain =
-        cplat_error_get_domain(nullptr); // [手順] - nullptr を指定して cplat_error_get_domain() を呼び出す。
-    const int null_errno =
-        cplat_error_get_errno(nullptr); // [手順] - nullptr を指定して cplat_error_get_errno() を呼び出す。
-    const int null_result =
-        cplat_error_to_result(nullptr); // [手順] - nullptr を指定して cplat_error_to_result() を呼び出す。
-    const cplat_error_cause null_cause =
-        cplat_error_get_cause(nullptr); // [手順] - nullptr を指定して cplat_error_get_cause() を呼び出す。
-    const int null_matches =
-        cplat_error_is(nullptr, CPLAT_CAUSE_NONE); // [手順] - nullptr を指定して cplat_error_is() を呼び出す。
-    const int empty_is_set =
-        cplat_error_is_set(&empty); // [手順] - 空の詳細エラーを指定して cplat_error_is_set() を呼び出す。
-    const cplat_error_domain mismatched_domain = cplat_error_get_domain(
-        &windows_error); // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
-    const cplat_error_cause windows_cause = cplat_error_get_cause(
-        &windows_error); // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    const cplat_error_domain invalid_domain = cplat_error_get_domain(
-        &invalid_error); // [手順] - 未知のドメインを持つ詳細エラーを指定して cplat_error_get_domain() を呼び出す。
-    const cplat_error_cause invalid_cause = cplat_error_get_cause(
-        &invalid_error); // [手順] - 未知のドメインを持つ詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    const int mismatched_errno = cplat_error_get_errno(
-        &windows_error); // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_errno() を呼び出す。
+    // [手順] - 格納先に nullptr を指定して cplat_error_capture_errno() を呼び出す。
+    cplat_error_capture_errno(nullptr, ENOENT);
+    cplat_error_get_last(nullptr); // [手順] - 格納先に nullptr を指定して cplat_error_get_last() を呼び出す。
+    // [手順] - nullptr を指定して cplat_error_is_set() を呼び出す。
+    const int null_is_set = cplat_error_is_set(nullptr);
+    // [手順] - nullptr を指定して cplat_error_get_domain() を呼び出す。
+    const cplat_error_domain null_domain = cplat_error_get_domain(nullptr);
+    // [手順] - nullptr を指定して cplat_error_get_errno() を呼び出す。
+    const int null_errno = cplat_error_get_errno(nullptr);
+    // [手順] - nullptr を指定して cplat_error_to_result() を呼び出す。
+    const int null_result = cplat_error_to_result(nullptr);
+    // [手順] - nullptr を指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause null_cause = cplat_error_get_cause(nullptr);
+    // [手順] - nullptr を指定して cplat_error_is() を呼び出す。
+    const int null_matches = cplat_error_is(nullptr, CPLAT_CAUSE_NONE);
+    // [手順] - 空の詳細エラーを指定して cplat_error_is_set() を呼び出す。
+    const int empty_is_set = cplat_error_is_set(&empty);
+    // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
+    const cplat_error_domain mismatched_domain = cplat_error_get_domain(&windows_error);
+    // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause windows_cause = cplat_error_get_cause(&windows_error);
+    // [手順] - 未知のドメインを持つ詳細エラーを指定して cplat_error_get_domain() を呼び出す。
+    const cplat_error_domain invalid_domain = cplat_error_get_domain(&invalid_error);
+    // [手順] - 未知のドメインを持つ詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause invalid_cause = cplat_error_get_cause(&invalid_error);
+    // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_errno() を呼び出す。
+    const int mismatched_errno = cplat_error_get_errno(&windows_error);
 
     // Assert
     EXPECT_EQ(0, null_is_set); // [確認_異常系] - nullptr に対する cplat_error_is_set() の戻り値が 0 であること。
@@ -262,8 +262,8 @@ TEST_F(errorTest, errno_values_map_to_one_cause)
     // Act
     for (const std::pair<int, cplat_error_cause> &item : cases)
     {
-        cplat_error_capture_errno(
-            &error, item.first); // [手順] - 各 errno を順番に指定して cplat_error_capture_errno() を呼び出す。
+        // [手順] - 各 errno を順番に指定して cplat_error_capture_errno() を呼び出す。
+        cplat_error_capture_errno(&error, item.first);
         actual_causes.push_back(cplat_error_get_cause(&error));
         actual_matches.push_back(cplat_error_is(&error, item.second));
     }
@@ -291,8 +291,8 @@ TEST_F(errorTest, unknown_errno_maps_to_other)
     // Pre-Assert
 
     // Act
-    cplat_error_capture_errno(&error,
-                              EDOM); // [手順] - 対応表にない EDOM を指定して cplat_error_capture_errno() を呼び出す。
+    // [手順] - 対応表にない EDOM を指定して cplat_error_capture_errno() を呼び出す。
+    cplat_error_capture_errno(&error, EDOM);
 
     // Assert
     EXPECT_EQ(
@@ -331,10 +331,10 @@ TEST_F(errorTest, report_errno_records_success_and_explicit_result)
     // Pre-Assert
 
     // Act
-    int success_result = cplat_internal_error_report_errno(
-        &detail, 0); // [手順] - errno に 0 を指定して cplat_internal_error_report_errno() を呼び出す。
-    int mapped_result = cplat_internal_error_report_errno(
-        &detail, ENOENT); // [手順] - ENOENT を指定して cplat_internal_error_report_errno() を呼び出す。
+    // [手順] - errno に 0 を指定して cplat_internal_error_report_errno() を呼び出す。
+    int success_result = cplat_internal_error_report_errno(&detail, 0);
+    // [手順] - ENOENT を指定して cplat_internal_error_report_errno() を呼び出す。
+    int mapped_result = cplat_internal_error_report_errno(&detail, ENOENT);
     int explicit_result = cplat_internal_error_report_errno_as(&detail, EIO, CPLAT_ERR_BUSY);
     // [手順] - EIO と CPLAT_ERR_BUSY を指定して cplat_internal_error_report_errno_as() を呼び出す。
     cplat_error_get_last(&last_error); // [手順] - 最後に記録された状態で cplat_error_get_last() を呼び出す。
@@ -369,8 +369,8 @@ TEST_F(errorTest, report_success_clears_detail_and_last_error)
     // Pre-Assert
 
     // Act
-    int result = cplat_internal_error_report_success(
-        &detail); // [手順] - 詳細エラーを指定して cplat_internal_error_report_success() を呼び出す。
+    // [手順] - 詳細エラーを指定して cplat_internal_error_report_success() を呼び出す。
+    int result = cplat_internal_error_report_success(&detail);
     cplat_error_get_last(&last_error); // [手順] - 更新後の状態で cplat_error_get_last() を呼び出す。
 
     // Assert
@@ -392,14 +392,14 @@ TEST_F(errorTest, report_socket_errno_uses_socket_domain_and_would_block_cause)
     // Pre-Assert
 
     // Act
-    int blocked_result = cplat_internal_error_report_socket_errno(
-        &error, EAGAIN); // [手順] - EAGAIN を指定して cplat_internal_error_report_socket_errno() を呼び出す。
-    const cplat_error_domain blocked_domain = cplat_error_get_domain(
-        &error); // [手順] - EAGAIN を記録した詳細エラーを指定して cplat_error_get_domain() を呼び出す。
-    const cplat_error_cause blocked_cause = cplat_error_get_cause(
-        &error); // [手順] - ソケット EAGAIN を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    int success_result = cplat_internal_error_report_socket_errno(
-        &error, 0); // [手順] - errno に 0 を指定して cplat_internal_error_report_socket_errno() を呼び出す。
+    // [手順] - EAGAIN を指定して cplat_internal_error_report_socket_errno() を呼び出す。
+    int blocked_result = cplat_internal_error_report_socket_errno(&error, EAGAIN);
+    // [手順] - EAGAIN を記録した詳細エラーを指定して cplat_error_get_domain() を呼び出す。
+    const cplat_error_domain blocked_domain = cplat_error_get_domain(&error);
+    // [手順] - ソケット EAGAIN を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause blocked_cause = cplat_error_get_cause(&error);
+    // [手順] - errno に 0 を指定して cplat_internal_error_report_socket_errno() を呼び出す。
+    int success_result = cplat_internal_error_report_socket_errno(&error, 0);
     cplat_error_get_last(&last_error); // [手順] - ソケット成功後の状態で cplat_error_get_last() を呼び出す。
 
     // Assert
@@ -429,8 +429,8 @@ TEST_F(errorTest, report_socket_ewouldblock_maps_to_would_block)
     // Pre-Assert
 
     // Act
-    const int actual_result = cplat_internal_error_report_socket_errno(
-        &error, EWOULDBLOCK); // [手順] - EWOULDBLOCK を指定して変換する。
+    // [手順] - EWOULDBLOCK を指定して変換する。
+    const int actual_result = cplat_internal_error_report_socket_errno(&error, EWOULDBLOCK);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK,
@@ -450,8 +450,8 @@ TEST_F(errorTest, report_winsock_would_block_maps_to_result_and_cause)
     // Pre-Assert
 
     // Act
-    const int actual_result = cplat_internal_error_report_winsock_error(
-        &error, WSAEWOULDBLOCK); // [手順] - WSAEWOULDBLOCK を指定して変換する。
+    // [手順] - WSAEWOULDBLOCK を指定して変換する。
+    const int actual_result = cplat_internal_error_report_winsock_error(&error, WSAEWOULDBLOCK);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK,
@@ -470,9 +470,8 @@ TEST_F(errorTest, report_socket_errno_as_keeps_domain_when_result_is_not_success
     // Pre-Assert
 
     // Act
-    int result = cplat_internal_error_report_socket_errno_as(
-        &error, 0,
-        CPLAT_ERR_UNKNOWN); // [手順] - errno に 0 と非成功結果を指定して cplat_internal_error_report_socket_errno_as() を呼び出す。
+    // [手順] - errno に 0 と非成功結果を指定して cplat_internal_error_report_socket_errno_as() を呼び出す。
+    int result = cplat_internal_error_report_socket_errno_as(&error, 0, CPLAT_ERR_UNKNOWN);
 
     // Assert
     EXPECT_EQ(
@@ -494,32 +493,32 @@ TEST_F(errorTest, report_gai_error_maps_standard_codes_and_unknown_code)
 
     // Act
 #if defined(PLATFORM_LINUX)
-    int not_found_result = cplat_internal_error_report_gai_error(
-        &error, EAI_NONAME); // [手順] - EAI_NONAME を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause not_found_cause = cplat_error_get_cause(
-        &error); // [手順] - EAI_NONAME を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    int again_result = cplat_internal_error_report_gai_error(
-        &error, EAI_AGAIN); // [手順] - EAI_AGAIN を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause again_cause = cplat_error_get_cause(
-        &error); // [手順] - EAI_AGAIN を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    int memory_result = cplat_internal_error_report_gai_error(
-        &error, EAI_MEMORY); // [手順] - EAI_MEMORY を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause memory_cause = cplat_error_get_cause(
-        &error); // [手順] - EAI_MEMORY を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    int family_result = cplat_internal_error_report_gai_error(
-        &error, EAI_FAMILY); // [手順] - EAI_FAMILY を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause family_cause = cplat_error_get_cause(
-        &error); // [手順] - EAI_FAMILY を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    int flags_result = cplat_internal_error_report_gai_error(
-        &error, EAI_BADFLAGS); // [手順] - EAI_BADFLAGS を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause flags_cause = cplat_error_get_cause(
-        &error); // [手順] - EAI_BADFLAGS を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    int unknown_result = cplat_internal_error_report_gai_error(
-        &error, -9999); // [手順] - 未知の EAI 値を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause unknown_cause = cplat_error_get_cause(
-        &error); // [手順] - 未知の EAI 値を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    int success_result = cplat_internal_error_report_gai_error(
-        &error, 0); // [手順] - EAI 0 を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    // [手順] - EAI_NONAME を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int not_found_result = cplat_internal_error_report_gai_error(&error, EAI_NONAME);
+    // [手順] - EAI_NONAME を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause not_found_cause = cplat_error_get_cause(&error);
+    // [手順] - EAI_AGAIN を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int again_result = cplat_internal_error_report_gai_error(&error, EAI_AGAIN);
+    // [手順] - EAI_AGAIN を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause again_cause = cplat_error_get_cause(&error);
+    // [手順] - EAI_MEMORY を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int memory_result = cplat_internal_error_report_gai_error(&error, EAI_MEMORY);
+    // [手順] - EAI_MEMORY を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause memory_cause = cplat_error_get_cause(&error);
+    // [手順] - EAI_FAMILY を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int family_result = cplat_internal_error_report_gai_error(&error, EAI_FAMILY);
+    // [手順] - EAI_FAMILY を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause family_cause = cplat_error_get_cause(&error);
+    // [手順] - EAI_BADFLAGS を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int flags_result = cplat_internal_error_report_gai_error(&error, EAI_BADFLAGS);
+    // [手順] - EAI_BADFLAGS を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause flags_cause = cplat_error_get_cause(&error);
+    // [手順] - 未知の EAI 値を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int unknown_result = cplat_internal_error_report_gai_error(&error, -9999);
+    // [手順] - 未知の EAI 値を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause unknown_cause = cplat_error_get_cause(&error);
+    // [手順] - EAI 0 を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int success_result = cplat_internal_error_report_gai_error(&error, 0);
 #else
     int success_result = CPLAT_OK;
 #endif
@@ -577,25 +576,22 @@ TEST_F(errorTest, report_gai_error_classifies_system_error_by_errno)
 
     // Act
     errno = ENOMEM; // [手順] - errno に ENOMEM を設定する。
-    int memory_result = cplat_internal_error_report_gai_error(
-        &error,
-        EAI_SYSTEM); // [手順] - errno が ENOMEM の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause memory_cause = cplat_error_get_cause(
-        &error); // [手順] - errno が ENOMEM の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    const unsigned long memory_code =
-        (unsigned long)error.code; // [手順] - errno が ENOMEM の EAI_SYSTEM の生値を取得する。
-    errno = EAGAIN;                // [手順] - errno に EAGAIN を設定する。
-    int busy_result = cplat_internal_error_report_gai_error(
-        &error,
-        EAI_SYSTEM); // [手順] - errno が EAGAIN の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause busy_cause = cplat_error_get_cause(
-        &error); // [手順] - errno が EAGAIN の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    // [手順] - errno が ENOMEM の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int memory_result = cplat_internal_error_report_gai_error(&error, EAI_SYSTEM);
+    // [手順] - errno が ENOMEM の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause memory_cause = cplat_error_get_cause(&error);
+    // [手順] - errno が ENOMEM の EAI_SYSTEM の生値を取得する。
+    const unsigned long memory_code = (unsigned long)error.code;
+    errno = EAGAIN; // [手順] - errno に EAGAIN を設定する。
+    // [手順] - errno が EAGAIN の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    int busy_result = cplat_internal_error_report_gai_error(&error, EAI_SYSTEM);
+    // [手順] - errno が EAGAIN の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause busy_cause = cplat_error_get_cause(&error);
     errno = EINTR; // [手順] - errno に EINTR を設定する。
-    cplat_internal_error_report_gai_error(
-        &error,
-        EAI_SYSTEM); // [手順] - errno が EINTR の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_cause interrupted_cause = cplat_error_get_cause(
-        &error); // [手順] - errno が EINTR の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    // [手順] - errno が EINTR の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    cplat_internal_error_report_gai_error(&error, EAI_SYSTEM);
+    // [手順] - errno が EINTR の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause interrupted_cause = cplat_error_get_cause(&error);
 
     // Assert
     EXPECT_EQ(
@@ -671,25 +667,25 @@ TEST_F(errorTest, accessors_cover_socket_gai_and_extended_errno_causes)
     // Pre-Assert
 
     // Act
-    cplat_internal_error_report_socket_errno(
-        &error, EIO); // [手順] - EIO を指定して cplat_internal_error_report_socket_errno() を呼び出す。
-    const cplat_error_cause socket_io_cause = cplat_error_get_cause(
-        &error); // [手順] - ソケット EIO を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
-    cplat_internal_error_report_gai_error(
-        &error, 0); // [手順] - GAI 0 を指定して cplat_internal_error_report_gai_error() を呼び出す。
-    const cplat_error_domain gai_domain = cplat_error_get_domain(
-        &error); // [手順] - GAI 成功値を記録した詳細エラーを指定して cplat_error_get_domain() を呼び出す。
-    const cplat_error_domain winsock_domain = cplat_error_get_domain(
-        &winsock_error); // [手順] - WINSOCK ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
-    const cplat_error_domain explicit_gai_domain = cplat_error_get_domain(
-        &gai_error); // [手順] - GAI ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
-    const cplat_error_cause winsock_cause = cplat_error_get_cause(
-        &winsock_error); // [手順] - 非 Windows の WINSOCK ドメインの詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    // [手順] - EIO を指定して cplat_internal_error_report_socket_errno() を呼び出す。
+    cplat_internal_error_report_socket_errno(&error, EIO);
+    // [手順] - ソケット EIO を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause socket_io_cause = cplat_error_get_cause(&error);
+    // [手順] - GAI 0 を指定して cplat_internal_error_report_gai_error() を呼び出す。
+    cplat_internal_error_report_gai_error(&error, 0);
+    // [手順] - GAI 成功値を記録した詳細エラーを指定して cplat_error_get_domain() を呼び出す。
+    const cplat_error_domain gai_domain = cplat_error_get_domain(&error);
+    // [手順] - WINSOCK ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
+    const cplat_error_domain winsock_domain = cplat_error_get_domain(&winsock_error);
+    // [手順] - GAI ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
+    const cplat_error_domain explicit_gai_domain = cplat_error_get_domain(&gai_error);
+    // [手順] - 非 Windows の WINSOCK ドメインの詳細エラーを指定して cplat_error_get_cause() を呼び出す。
+    const cplat_error_cause winsock_cause = cplat_error_get_cause(&winsock_error);
     std::vector<cplat_error_cause> causes;
     for (const std::pair<int, cplat_error_cause> &item : cases)
     {
-        cplat_error_capture_errno(
-            &error, item.first); // [手順] - 追加 errno を順番に指定して cplat_error_capture_errno() を呼び出す。
+        // [手順] - 追加 errno を順番に指定して cplat_error_capture_errno() を呼び出す。
+        cplat_error_capture_errno(&error, item.first);
         causes.push_back(cplat_error_get_cause(&error));
     }
 
@@ -726,9 +722,8 @@ TEST_F(errorTest, error_is_rejects_nonmatching_cause)
     // Pre-Assert
 
     // Act
-    int matches = cplat_error_is(
-        &error,
-        CPLAT_CAUSE_ACCESS_DENIED); // [手順] - NOT_FOUND の詳細エラーと ACCESS_DENIED を指定して cplat_error_is() を呼び出す。
+    // [手順] - NOT_FOUND の詳細エラーと ACCESS_DENIED を指定して cplat_error_is() を呼び出す。
+    int matches = cplat_error_is(&error, CPLAT_CAUSE_ACCESS_DENIED);
 
     // Assert
     EXPECT_EQ(
@@ -745,9 +740,8 @@ TEST_F(errorTest, report_errno_as_keeps_domain_when_result_is_not_success)
     // Pre-Assert
 
     // Act
-    int result = cplat_internal_error_report_errno_as(
-        &error, 0,
-        CPLAT_ERR_UNKNOWN); // [手順] - errno に 0 と非成功結果を指定して cplat_internal_error_report_errno_as() を呼び出す。
+    // [手順] - errno に 0 と非成功結果を指定して cplat_internal_error_report_errno_as() を呼び出す。
+    int result = cplat_internal_error_report_errno_as(&error, 0, CPLAT_ERR_UNKNOWN);
 
     // Assert
     EXPECT_EQ(

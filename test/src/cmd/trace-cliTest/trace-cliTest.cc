@@ -123,10 +123,10 @@ TEST_F(trace_cliTest, process_line_create_and_reject_second_create)
                  // [Pre-Assert手順] - fprintf() から 0 を返す。
 
     // Act
-    int first = trace_cli_process_line(
-        &session_, "create"); // [手順] - 1 回目の "create" を指定して trace_cli_process_line() を呼び出す。
-    int second = trace_cli_process_line(
-        &session_, "create"); // [手順] - 続けて 2 回目の "create" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - 1 回目の "create" を指定して trace_cli_process_line() を呼び出す。
+    int first = trace_cli_process_line(&session_, "create");
+    // [手順] - 続けて 2 回目の "create" を指定して trace_cli_process_line() を呼び出す。
+    int second = trace_cli_process_line(&session_, "create");
 
     // Assert
     EXPECT_EQ(
@@ -159,9 +159,8 @@ TEST_F(trace_cliTest, process_line_set_file_level_accepts_null_keyword)
                  // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
-    int rc = trace_cli_process_line(
-        &session_,
-        "set-file-level null INFO"); // [手順] - "set-file-level null INFO" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "set-file-level null INFO" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "set-file-level null INFO");
 
     // Assert
     EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
@@ -186,9 +185,8 @@ TEST_F(trace_cliTest, process_line_set_os_level_colors_error_rc)
                  // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
-    int rc = trace_cli_process_line(
-        &session_,
-        "set-os-level INFO"); // [手順] - "set-os-level INFO" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "set-os-level INFO" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "set-os-level INFO");
 
     // Assert
     EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
@@ -217,9 +215,8 @@ TEST_F(trace_cliTest, process_line_set_os_level_keeps_plain_rc_when_stdout_is_no
                  // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
-    int rc = trace_cli_process_line(
-        &session_,
-        "set-os-level INFO"); // [手順] - "set-os-level INFO" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "set-os-level INFO" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "set-os-level INFO");
 
     // Assert
     EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
@@ -248,8 +245,8 @@ TEST_F(trace_cliTest, process_line_dispose_releases_handle)
                  // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
-    int rc = trace_cli_process_line(&session_,
-                                    "dispose"); // [手順] - "dispose" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "dispose" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "dispose");
 
     // Assert
     EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
@@ -293,9 +290,8 @@ TEST_F(trace_cliTest, process_line_write_hex_parses_quoted_hex_and_label)
                  // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
-    int rc = trace_cli_process_line(
-        &session_,
-        "write-hex INFO \"01 AB FF\" payload bytes"); // [手順] - "write-hex INFO \"01 AB FF\" payload bytes" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "write-hex INFO \"01 AB FF\" payload bytes" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "write-hex INFO \"01 AB FF\" payload bytes");
 
     // Assert
     EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
@@ -321,9 +317,8 @@ TEST_F(trace_cliTest, process_line_writef_uses_message_as_single_string)
                  // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
-    int rc = trace_cli_process_line(
-        &session_,
-        "writef DEBUG message with spaces"); // [手順] - "writef DEBUG message with spaces" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "writef DEBUG message with spaces" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "writef DEBUG message with spaces");
 
     // Assert
     EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
@@ -347,8 +342,8 @@ TEST_F(trace_cliTest, process_line_get_os_level_calls_api_with_null_handle)
                  // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
-    int rc = trace_cli_process_line(
-        &session_, "get-os-level"); // [手順] - "get-os-level" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "get-os-level" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "get-os-level");
 
     // Assert
     EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
@@ -376,8 +371,8 @@ TEST_F(trace_cliTest, process_line_help_prints_command_list)
                  // [Pre-Assert手順] - printf() から 0 を返す。
 
     // Act
-    int rc =
-        trace_cli_process_line(&session_, "help"); // [手順] - "help" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "help" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "help");
 
     // Assert
     EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
@@ -393,8 +388,8 @@ TEST_F(trace_cliTest, process_line_quit_requests_exit)
     // Pre-Assert
 
     // Act
-    int rc =
-        trace_cli_process_line(&session_, "quit"); // [手順] - "quit" を指定して trace_cli_process_line() を呼び出す。
+    // [手順] - "quit" を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "quit");
 
     // Assert
     EXPECT_EQ(1, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 1 であること。(終了要求であることの確認)
@@ -435,8 +430,9 @@ TEST_F(trace_cliTest, main_runs_interactive_sequence_and_disposes_handle)
     const char *argv[] = {
         "trace-cli"}; // [状態] - main() に与える引数をプログラム名 "trace-cli" のみとし、対話モードで起動する。
     std::vector<std::string> lines = {
+        // [状態] - 対話入力として "create", "start", "write INFO hello world", "stop", "dispose", "exit" を順に供給する入力列を用意する。
         "create", "start", "write INFO hello world", "stop", "dispose", "exit",
-    }; // [状態] - 対話入力として "create", "start", "write INFO hello world", "stop", "dispose", "exit" を順に供給する入力列を用意する。
+    };
     size_t index = 0U;
     cplat_prompt *prompt_handle = reinterpret_cast<cplat_prompt *>(static_cast<uintptr_t>(0x5678));
 
@@ -540,23 +536,29 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_usage_print_fails)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(Invoke(
+            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout))
-        .WillOnce(Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
-                                              // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+        .WillOnce(Return(
+            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
+                                 // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr(
+            "エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 // [サブ手順参照 名前=trace_cliTest.TearDown]
 
@@ -566,7 +568,8 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(Invoke(
+            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
@@ -577,12 +580,16 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr(
+            "エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 // [サブ手順参照 名前=trace_cliTest.TearDown]
 
@@ -592,7 +599,8 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_stream_has_error)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(Invoke(
+            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
@@ -603,12 +611,16 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr(
+            "エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 // [サブ手順参照 名前=trace_cliTest.TearDown]
 
@@ -618,10 +630,13 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_flush_fails)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(Invoke(
+            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     cplat_prompt *prompt_handle = reinterpret_cast<cplat_prompt *>(static_cast<uintptr_t>(0x5678));
-    ON_CALL(mock_cplat_, cplat_prompt_create(_)).WillByDefault(Return(prompt_handle)); // [状態] - cplat_prompt_create() から prompt_handle を返す。
-    ON_CALL(mock_cplat_, cplat_prompt_dispose(prompt_handle)).WillByDefault(Return()); // [状態] - cplat_prompt_dispose() から戻る。
+    ON_CALL(mock_cplat_, cplat_prompt_create(_))
+        .WillByDefault(Return(prompt_handle)); // [状態] - cplat_prompt_create() から prompt_handle を返す。
+    ON_CALL(mock_cplat_, cplat_prompt_dispose(prompt_handle))
+        .WillByDefault(Return()); // [状態] - cplat_prompt_dispose() から戻る。
     ON_CALL(mock_cplat_, cplat_prompt_readline_fmt_at(prompt_handle, _, _, _, _, _, _))
         .WillByDefault(
             [](cplat_prompt *, char *buf, size_t buf_size, const char *, int, const char *, va_list) -> int
@@ -639,12 +654,16 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - フラッシュが失敗する状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    // [手順] - フラッシュが失敗する状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr(
+            "エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 // [サブ手順参照 名前=trace_cliTest.TearDown]
 
@@ -654,10 +673,13 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_stream_has_error)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(Invoke(
+            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     cplat_prompt *prompt_handle = reinterpret_cast<cplat_prompt *>(static_cast<uintptr_t>(0x5678));
-    ON_CALL(mock_cplat_, cplat_prompt_create(_)).WillByDefault(Return(prompt_handle)); // [状態] - cplat_prompt_create() から prompt_handle を返す。
-    ON_CALL(mock_cplat_, cplat_prompt_dispose(prompt_handle)).WillByDefault(Return()); // [状態] - cplat_prompt_dispose() から戻る。
+    ON_CALL(mock_cplat_, cplat_prompt_create(_))
+        .WillByDefault(Return(prompt_handle)); // [状態] - cplat_prompt_create() から prompt_handle を返す。
+    ON_CALL(mock_cplat_, cplat_prompt_dispose(prompt_handle))
+        .WillByDefault(Return()); // [状態] - cplat_prompt_dispose() から戻る。
     ON_CALL(mock_cplat_, cplat_prompt_readline_fmt_at(prompt_handle, _, _, _, _, _, _))
         .WillByDefault(
             [](cplat_prompt *, char *buf, size_t buf_size, const char *, int, const char *, va_list) -> int
@@ -675,11 +697,15 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - ストリームのエラーがある状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    // [手順] - ストリームのエラーがある状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr(
+            "エラー: 標準出力へ書き込めませんでした。")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 // [サブ手順参照 名前=trace_cliTest.TearDown]

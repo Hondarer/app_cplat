@@ -1,14 +1,16 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_local_time_add_timespan(const cplat_local_time *value, const cplat_timespan *span, cplat_local_time *value_out)
+int delegate_real_cplat_local_time_add_timespan(const cplat_local_time *value, const cplat_timespan *span,
+                                                cplat_local_time *value_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_local_time_add_timespan)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_local_time_add_timespan"));
     return real_fn(value, span, value_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_local_time_add_timespan, const cplat_local_time *value, const cplat_timespan *span, cplat_local_time *value_out)
+MOCK_WEAK_IMPL(int, cplat_local_time_add_timespan, const cplat_local_time *value, const cplat_timespan *span,
+               cplat_local_time *value_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

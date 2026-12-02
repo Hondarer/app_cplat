@@ -51,17 +51,21 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_usage_print_fails)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout))
-        .WillOnce(Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
-                                              // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+        .WillOnce(Return(
+            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
+                                 // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // --help の後の fflush(stdout) が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -78,12 +82,15 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // --help の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -100,12 +107,15 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
+    // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // 測定結果の表の出力の後の fflush(stdout) が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -113,7 +123,8 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_flush_fails)
 {
     // Arrange
     std::string dir = temp_dir(); // [状態] - 測定用ファイルを置く一時ディレクトリを用意する。
-    const char *argv[] = {"bench-io", "--sizes", "4K", "--trials", "1", "--min-ms", "1", "--apis", "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str()};
+    const char *argv[] = {"bench-io", "--sizes",   "4K",         "--trials", "1",     "--min-ms", "1",
+                          "--apis",   "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str()};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
@@ -123,12 +134,15 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - フラッシュが失敗する状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    // [手順] - フラッシュが失敗する状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // 測定結果の表の出力の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -136,7 +150,8 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_stream_has_error)
 {
     // Arrange
     std::string dir = temp_dir(); // [状態] - 測定用ファイルを置く一時ディレクトリを用意する。
-    const char *argv[] = {"bench-io", "--sizes", "4K", "--trials", "1", "--min-ms", "1", "--apis", "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str()};
+    const char *argv[] = {"bench-io", "--sizes",   "4K",         "--trials", "1",     "--min-ms", "1",
+                          "--apis",   "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str()};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
@@ -146,12 +161,15 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - ストリームのエラーがある状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    // [手順] - ストリームのエラーがある状態で、成功の経路の引数を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
 }
 
 // CSV の書き込みの失敗を閉じる前の ferror() で検出し、終了コード 1 と診断を返すことの確認
@@ -160,25 +178,29 @@ TEST_F(bench_ioTest, main_returns_failure_when_csv_stream_has_error)
     // Arrange
     std::string dir = temp_dir(); // [状態] - 測定用ファイルと CSV を置く一時ディレクトリを用意する。
     std::string csv_path = dir + "/bench-ioTest.csv";
-    const char *argv[] = {"bench-io", "--sizes", "4K", "--trials", "1", "--min-ms", "1", "--apis", "stdio-rec",
-                          "--patterns", "seq-read", "--dir", dir.c_str(), "--csv", csv_path.c_str()};
+    const char *argv[] = {"bench-io", "--sizes", "4K",        "--trials",  "1",
+                          "--min-ms", "1",       "--apis",    "stdio-rec", "--patterns",
+                          "seq-read", "--dir",   dir.c_str(), "--csv",     csv_path.c_str()};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio_, ferror(_, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_異常系] - ferror() が任意の回数呼び出されること。(標準出力の検査は libc の処理へ委譲する)
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_異常系] - ferror() が任意の回数呼び出されること。(標準出力の検査は libc の処理へ委譲する)
     EXPECT_CALL(mock_stdio_, ferror(_, _, _, Ne(stdout)))
         .WillOnce(Return(1)); // [Pre-Assert確認_異常系] - ferror() が CSV のストリームを指定して 1 回呼び出されること。
                               // [Pre-Assert手順] - ferror() から 1 を返す。
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - CSV のストリームにエラーがある状態で、CSV の出力を指定して __real_main() を呼び出す。
+    // [手順] - CSV のストリームにエラーがある状態で、CSV の出力を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(1, rc); // [確認_異常系] - __real_main() の戻り値が 1 であること。
-    EXPECT_THAT(errors, HasSubstr("error: failed to write " + csv_path)); // [確認_異常系] - 標準エラー出力に CSV の書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: failed to write " +
+                                  csv_path)); // [確認_異常系] - 標準エラー出力に CSV の書き込みの失敗の診断が出ること。
 
     // Cleanup
     (void)std::remove(csv_path.c_str());
@@ -189,26 +211,32 @@ TEST_F(bench_ioTest, main_reports_huge_skip_when_earlier_size_fails)
 {
     // Arrange
     std::string dir = temp_dir(); // [状態] - 測定用ファイルを置く一時ディレクトリを用意する。
-    const char *argv[] = {"bench-io", "--sizes", "4K", "--trials", "1", "--min-ms", "1", "--apis", "stdio-rec",
-                          "--patterns", "seq-read", "--dir", dir.c_str(), "--huge"};
+    const char *argv[] = {"bench-io", "--sizes",   "4K",         "--trials", "1",     "--min-ms",  "1",
+                          "--apis",   "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str(), "--huge"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, Not(StrEq("wb")), _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 書き込み用以外の cplat_fopen() が任意の回数呼び出されること。(Linux の環境情報の収集は実体へ委譲する)
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_正常系] - 書き込み用以外の cplat_fopen() が任意の回数呼び出されること。(Linux の環境情報の収集は実体へ委譲する)
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, StrEq("wb"), _))
         .Times(1)
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - 書き込み用ファイルのオープンが 1 回だけ呼び出され、1 [GiB] のファイルを作らないこと。
-                                    // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+        .WillOnce(Return(
+            nullptr)); // [Pre-Assert確認_異常系] - 書き込み用ファイルのオープンが 1 回だけ呼び出され、1 [GiB] のファイルを作らないこと。
+                       // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - 通常サイズのファイル作成を失敗させ、--huge を指定して __real_main() を呼び出す。
+    // [手順] - 通常サイズのファイル作成を失敗させ、--huge を指定して __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, HasSubstr("error: --huge skipped due to earlier failures")); // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ること。
+    EXPECT_THAT(
+        errors,
+        HasSubstr(
+            "error: --huge skipped due to earlier failures")); // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ること。
 }
 
 // 通常サイズのファイル作成が失敗し --huge を指定しない場合に --huge 省略の診断を出さないことの確認
@@ -216,24 +244,30 @@ TEST_F(bench_ioTest, main_does_not_report_huge_skip_without_huge_option)
 {
     // Arrange
     std::string dir = temp_dir(); // [状態] - 測定用ファイルを置く一時ディレクトリを用意する。
-    const char *argv[] = {"bench-io", "--sizes", "4K", "--trials", "1", "--min-ms", "1", "--apis", "stdio-rec",
-                          "--patterns", "seq-read", "--dir", dir.c_str()};
+    const char *argv[] = {"bench-io", "--sizes",   "4K",         "--trials", "1",     "--min-ms", "1",
+                          "--apis",   "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str()};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, Not(StrEq("wb")), _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 書き込み用以外の cplat_fopen() が任意の回数呼び出されること。(Linux の環境情報の収集は実体へ委譲する)
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_正常系] - 書き込み用以外の cplat_fopen() が任意の回数呼び出されること。(Linux の環境情報の収集は実体へ委譲する)
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, StrEq("wb"), _))
         .Times(1)
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - 書き込み用ファイルのオープンが 1 回だけ呼び出されること。
-                                    // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+        .WillOnce(
+            Return(nullptr)); // [Pre-Assert確認_異常系] - 書き込み用ファイルのオープンが 1 回だけ呼び出されること。
+                              // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
 
     // Act
     testing::internal::CaptureStderr();
-    int rc = __real_main(argc, (char **)&argv); // [手順] - 通常サイズのファイル作成を失敗させ、--huge を指定せずに __real_main() を呼び出す。
+    // [手順] - 通常サイズのファイル作成を失敗させ、--huge を指定せずに __real_main() を呼び出す。
+    int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(errors, Not(HasSubstr("error: --huge skipped due to earlier failures"))); // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ないこと。
+    EXPECT_THAT(
+        errors,
+        Not(HasSubstr(
+            "error: --huge skipped due to earlier failures"))); // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ないこと。
 }

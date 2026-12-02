@@ -9,7 +9,8 @@ int delegate_real_cplat_socket_watch_attach(cplat_socket sock, cplat_socket_watc
     return real_fn(sock, watch_out, detail_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_socket_watch_attach, cplat_socket sock, cplat_socket_watch **watch_out, cplat_error *detail_out)
+MOCK_WEAK_IMPL(int, cplat_socket_watch_attach, cplat_socket sock, cplat_socket_watch **watch_out,
+               cplat_error *detail_out)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 

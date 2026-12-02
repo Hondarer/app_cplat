@@ -3,8 +3,8 @@
 
 int delegate_real_cplat_service_run(const cplat_service_definition *def, int *exit_code_out)
 {
-    static auto real_fn = reinterpret_cast<decltype(&cplat_service_run)>(
-        resolveSharedSymbolOrExit(kLibCplatName, "cplat_service_run"));
+    static auto real_fn =
+        reinterpret_cast<decltype(&cplat_service_run)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_service_run"));
 
     return real_fn(def, exit_code_out);
 }

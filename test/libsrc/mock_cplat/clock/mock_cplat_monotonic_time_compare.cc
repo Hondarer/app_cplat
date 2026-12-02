@@ -1,14 +1,16 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_monotonic_time_compare(const cplat_monotonic_time *left, const cplat_monotonic_time *right, int *order_out)
+int delegate_real_cplat_monotonic_time_compare(const cplat_monotonic_time *left, const cplat_monotonic_time *right,
+                                               int *order_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_monotonic_time_compare)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_monotonic_time_compare"));
     return real_fn(left, right, order_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_monotonic_time_compare, const cplat_monotonic_time *left, const cplat_monotonic_time *right, int *order_out)
+MOCK_WEAK_IMPL(int, cplat_monotonic_time_compare, const cplat_monotonic_time *left, const cplat_monotonic_time *right,
+               int *order_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

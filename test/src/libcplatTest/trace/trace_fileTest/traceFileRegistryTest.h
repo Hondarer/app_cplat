@@ -27,8 +27,8 @@ class traceFileRegistryTest : public Test
         }
 
         std::random_device random;
-        const auto candidate = root / ("traceFileRegistryTest-" + std::to_string(random()) + "-" +
-                                       std::to_string(random()));
+        const auto candidate =
+            root / ("traceFileRegistryTest-" + std::to_string(random()) + "-" + std::to_string(random()));
         if (!std::filesystem::create_directory(candidate, error))
         {
             return false;

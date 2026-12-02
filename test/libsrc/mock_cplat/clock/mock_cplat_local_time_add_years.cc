@@ -8,7 +8,8 @@ int delegate_real_cplat_local_time_add_years(const cplat_local_time *value, int6
     return real_fn(value, years, value_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_local_time_add_years, const cplat_local_time *value, int64_t years, cplat_local_time *value_out)
+MOCK_WEAK_IMPL(int, cplat_local_time_add_years, const cplat_local_time *value, int64_t years,
+               cplat_local_time *value_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)
