@@ -1,4 +1,8 @@
-/* Windows SDK のヘッダーを testfw.h の using namespace std より前に取り込み、byte のあいまいさを避ける。 */
+/* mock_userenv.h が取り込む Windows SDK の COM 系のヘッダーの byte と std::byte のあいまいさを避ける。 */
+#include <cplat/base/platform.h>
+#if defined(PLATFORM_WINDOWS)
+    #define _HAS_STD_BYTE 0
+#endif
 #include <cplat/account/account_internal.h>
 
 #include <testfw.h>

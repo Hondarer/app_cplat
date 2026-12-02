@@ -960,8 +960,8 @@ TEST(accountLinuxTest, get_name_returns_invalid_argument_when_id_is_null)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);   // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ('x', name[0]); // [確認_異常系] - 引数の検証で失敗したため、name が書き換わらないこと。
+              actual_ret);    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
               detail.domain);           // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。

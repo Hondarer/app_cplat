@@ -113,7 +113,7 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_text_size_is_zero)
 TEST(accountIdTest, to_string_returns_invalid_argument_when_id_is_null)
 {
     // Arrange
-    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
+    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'}; // [状態] - 出力先を、書き換わったことが分かる値で用意する。
 
     // Act
     int actual_ret = cplat_account_id_to_string(
@@ -121,7 +121,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_id_is_null)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+              actual_ret);    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ('\0', text[0]); // [確認_異常系] - 出力先の先頭が空文字列になること。
 }
 
 // kind が NONE の識別子で INVALID_ARGUMENT を返すことの確認

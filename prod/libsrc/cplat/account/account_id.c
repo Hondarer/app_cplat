@@ -131,14 +131,15 @@ int cplat_account_id_to_string(char *text_out, const size_t text_size, const cpl
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
     size_t length;
 
-    if (text_out == NULL || text_size == 0U || id == NULL)
+    if (text_out == NULL || text_size == 0U)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
+    /* 失敗した場合も出力先を空文字列にする契約のため、ほかの引数の検証より先に空にする。 */
     text_out[0] = '\0';
 
-    if (account_id_is_valid(id) == 0)
+    if (id == NULL || account_id_is_valid(id) == 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }

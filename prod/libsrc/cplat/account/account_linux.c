@@ -200,14 +200,22 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
     size_t length;
     int ret;
 
-    if (name_out == NULL || name_size == 0U || id == NULL)
+    if (name_out == NULL || name_size == 0U)
     {
         cplat_internal_error_record_success(detail_out);
 
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
+    /* 失敗した場合も出力先を空文字列にする契約のため、ほかの引数の検証より先に空にする。 */
     name_out[0] = '\0';
+
+    if (id == NULL)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
 
     ret = cplat_internal_account_id_to_number(id, &number);
     if (ret != CPLAT_OK)
