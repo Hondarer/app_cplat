@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-01 19:39:29 JST
-最終更新エージェント: claude code (Fable 5.2。主セッション session_01KJc53SJRB158pcoMsVAZVz から起動したサブエージェント)
+最終更新日時: 2026-12-02 05:40:00 JST
+最終更新エージェント: claude code (Opus 5.5。主セッション session_01KJc53TZjC4n3HNnmdD9bpw から起動したサブエージェント)
 稼働 OS: Linux (WSL)
 上流文書: `261201-clock-time-types-followup-overview.md` (全体管理文書)。削除されている場合があります。
 下流文書: `261201-clock-time-types-followup-lightadr.md` (簡易 ADR)、`261201-clock-time-types-followup-design.md` (最終仕様)、`261201-clock-time-types-followup-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -1028,3 +1028,120 @@ Table: 測定の対象の 3 つの版
 **Related**
 
 [Q-003](#q-003-検証の残りの範囲)、[Q-011](#q-011-seqlock-で保持する時刻の有効状態)、[Q-012](#q-012-porter-の移行範囲)
+
+### Q-016 Windows の時間項目の切り上げの確かめ方
+
+**Status**
+
+未回答 (実装は推奨案で進行中。回答を待たずに進め、異なる回答の場合は直します)
+
+**Question**
+
+最終仕様の U2 の `serviceWindowsTest` の追加テスト `install_rounds_up_time_settings_to_milliseconds` は、`ChangeServiceConfig2W` へ渡した `Delay` と `dwPreshutdownTimeout` を確かめると定めています。`ChangeServiceConfig2W` を差し替える手段がないため、どの方法で確かめますか。
+
+**Context**
+
+- **事実**: `service_windows.c` は `SERVICE_CONFIG_PRESHUTDOWN_INFO` と `SERVICE_CONFIG_FAILURE_ACTIONS` を Win32 の `ChangeServiceConfig2W` で直接設定します。`mock_cplat` が差し替えられるのは `ChangeServiceConfig2U` (説明の設定だけに対応) で、testfw の `mock_windows.h` にも `ChangeServiceConfig2W` はありません (2026-12-02 の作業ツリー)。既存のテスト `install_continues_when_description_setting_fails` は、実在するサービスを照会の権限だけで開いたハンドルを使い、`ChangeServiceConfig2W` を失敗させています。渡した値は観察できません。
+- **影響**: testfw へ mock を加えると、並行している testfw の再発防止の案件と同じ領域を変更します。
+- 実装は案 A で進めています。`serviceWindowsTest` の注入用ファイル (`service_windows.inject.c`) から、ファイル内の変換関数 `timespan_to_dword_milliseconds` を呼び、1.0005 秒が 1001、2.0000001 秒が 2001、`UINT32_MAX` ミリ秒がそのまま、それを超える値が拒否されることを確かめます。テスト名は `timespan_to_dword_milliseconds_rounds_up` です。
+
+```text
+案 A (推奨): 変換関数を注入用ファイル経由で直接確かめる
+  OS の構造体への代入 (1 行ずつ) はコードの確認で担保する。testfw は変更しない。
+```
+
+```text
+案 B: testfw の mock_windows に ChangeServiceConfig2W を加え、渡した値を確かめる
+  testfw の再発防止の案件の完了後に、この案件で追加する。最終仕様のとおりの確認になるが、framework の変更が増える。
+```
+
+```text
+案 C: 案 A で進め、案 B は残課題一覧へ送る
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 変換関数を注入用ファイル経由で直接確かめる
+- [ ] B: testfw に ChangeServiceConfig2W の mock を加えて確かめる
+- [ ] C: A で進め、B は残課題一覧へ送る
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+回答者:  
+回答日時:
+
+**Assessment**
+
+(回答の後に記入します)
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 最終仕様が確かめたい事実 (ミリ秒への切り上げと範囲の検査) を、ほかの案件の領域を変えずに確かめられることを優先しました。  
+理由: 切り上げと範囲の検査はすべて変換関数にあり、OS の構造体へは変換結果をそのまま代入するだけです。案 B は確認の経路が長くなりますが、testfw の変更が並行案件と重なります。
+
+**Related**
+
+[Q-005](#q-005-サービス登録設定の時間項目の型)、[Q-008](#q-008-os-の単位への変換規則)
+
+### Q-017 TCP の PING 最終受信時刻のゼロ値の判定
+
+**Status**
+
+解決済み (2026-12-02 07:43、回答 A)
+
+**Question**
+
+最終仕様の「型を変えない項目」の表は `tcp_last_ping_recv_at` を「ゼロ値の判定がありません」として型を変えない項目にしていますが、`potr_recv_thread.c` (`tcp_last_ping_recv_at` を読む PING タイムアウトの判定) に `(last.tv_sec != 0 || last.tv_nsec != 0)` の判定があります。この箇所をどう扱いますか。
+
+**Context**
+
+- **事実**: `tcp_last_ping_recv_at[path]` は、接続の確立時 (`potr_connect_thread.c` の 2 か所) に接続時刻で初期化し、PING の受信時 (`potr_recv_thread.c`) に更新します。ゼロ値になるのは、構造体をゼロ初期化した後、最初の接続の前だけです。TCP の受信スレッドは接続の後に動くため、ゼロ値の判定は防御的な分岐です。
+- **最終仕様との不一致**: 表の前提 (ゼロ値の判定がない) が事実と異なります。受入条件「手順 1 の 1 つ目の一覧に残るのは `packet.c` と `config_check.c` だけ」と、「型を変えない」の表が両立しません。最終仕様は、判定できない箇所は変更を止めて報告すると定めているため、この箇所は変更していません。
+
+```text
+案 A (推奨): ほかの項目と同じく potr_internal_optional_monotonic_time へ移す
+  接続時に set、ゼロ値の判定は is_set に置き換える。振る舞いは変わらない。最終仕様の表を「型を変える項目」へ移す。
+```
+
+```text
+案 B: 型を変えず、ゼロ値の判定を削除する
+  常に接続時刻で初期化されるため、判定を省いても振る舞いは変わらない見込み。ただし防御的な分岐がなくなる。
+```
+
+```text
+案 C: 型も判定も変えず、受入条件の例外に加える
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [x] A: (推奨) 有効状態付きの型へ移す
+- [ ] B: 型を変えず、ゼロ値の判定を削除する
+- [ ] C: 変えずに受入条件の例外に加える
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足: 「A でよい」(対話での回答。統括の主セッション経由で受領)
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-02 07:43 JST
+
+**Assessment**
+
+回答は推奨案 A の採用です。`tcp_last_ping_recv_at` をほかの項目と同じ `potr_internal_optional_monotonic_time` へ移し、接続の確立時 (`potr_connect_thread.c` の 2 か所) と PING の受信時 (`potr_recv_thread.c`) は `set`、PING タイムアウトの判定のゼロ値の判定は `is_set` に置き換えます。振る舞いは変わりません。最終仕様の「型を変えない項目」の表から `tcp_last_ping_recv_at` を除き、「型を変える項目」の表へ移しました。決定は [LADR-005](261201-clock-time-types-followup-lightadr.md#ladr-005-porter-の未設定状態の表し方) に記録しました。ほかの回答や決定との矛盾はありません。
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 受入条件「単調時刻のゼロ値で状態を判定する式が残っていないこと」を満たし、ほかの項目と同じ規則で扱うことを優先しました。  
+理由: 案 A はほかの 20 項目と同じ書き換えで済み、防御的な分岐も残せます。案 B は分岐を消すため、将来の初期化順の変更に弱くなります。案 C は受入条件の趣旨に反します。
+
+**Related**
+
+[Q-010](#q-010-porter-の未設定状態の表し方)、[Q-012](#q-012-porter-の移行範囲)

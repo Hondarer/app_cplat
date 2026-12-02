@@ -22,6 +22,11 @@ TEST_F(timespanTest, layout_and_types_are_distinct)
     static_assert(alignof(cplat_timespan) == 8U, "timespan layout alignment mismatch");
     static_assert(offsetof(cplat_timespan, tv_sec) == 0U, "timespan seconds offset mismatch");
     static_assert(offsetof(cplat_timespan, tv_nsec) == 8U, "timespan nanoseconds offset mismatch");
+    static_assert(sizeof(cplat_timespan_setting) == 24U, "timespan setting layout size mismatch");
+    static_assert(alignof(cplat_timespan_setting) == 8U, "timespan setting layout alignment mismatch");
+    static_assert(offsetof(cplat_timespan_setting, value) == 0U, "timespan setting value offset mismatch");
+    static_assert(offsetof(cplat_timespan_setting, control) == 16U, "timespan setting control offset mismatch");
+    static_assert(CPLAT_TIMESPAN_CONTROL_DEFAULT == 0, "zero-initialized control must select default");
 
     // Pre-Assert
 
@@ -32,6 +37,23 @@ TEST_F(timespanTest, layout_and_types_are_distinct)
     EXPECT_EQ(8U, alignof(cplat_timespan)); // [確認_正常系] - 時間幅型のアラインメントが8 byteであること。
     EXPECT_EQ(0U, offsetof(cplat_timespan, tv_sec)); // [確認_正常系] - 秒部の開始位置が0であること。
     EXPECT_EQ(8U, offsetof(cplat_timespan, tv_nsec)); // [確認_正常系] - ナノ秒部の開始位置が8であること。
+}
+
+// ゼロ初期化した設定の時間項目が既定値の選択になることの確認
+TEST_F(timespanTest, zero_initialized_setting_selects_default)
+{
+    // Arrange
+    cplat_timespan_setting setting = {}; // [状態] - 設定の時間項目をゼロ初期化する。
+
+    // Pre-Assert
+
+    // Act
+
+    // Assert
+    EXPECT_EQ(CPLAT_TIMESPAN_CONTROL_DEFAULT,
+              setting.control);          // [確認_正常系] - ゼロ初期化の制御種別が既定値の選択であること。
+    EXPECT_EQ(0, setting.value.tv_sec);  // [確認_正常系] - 時間幅の秒部が0であること。
+    EXPECT_EQ(0, setting.value.tv_nsec); // [確認_正常系] - 時間幅のナノ秒部が0であること。
 }
 
 // 無期限の正規表現と有限の-1ナノ秒が区別されることの確認

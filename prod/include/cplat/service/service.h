@@ -218,19 +218,27 @@ extern "C"
      *  @brief          サービス登録オプション。
      *
      *  cplat_service_install() へ NULL またはゼロ初期化 (`{0}`) を渡した場合、
-     *  すべての項目に安全な既定値を適用します。
+     *  すべての項目に安全な既定値を適用します。\n
+     *  時間の項目は、制御種別が @ref CPLAT_TIMESPAN_CONTROL_VALUE の場合に、
+     *  正規形の有限の時間幅を指定します。負値と無期限は指定できません。
+     *  OS が表せない正の端数は、OS の単位 (Linux はマイクロ秒、Windows はミリ秒) へ切り上げます。
      */
     typedef struct cplat_service_install_options
     {
-        const char *run_args;                  /**< 起動引数 (NULL 時は "run"、"" 時は引数なし)。改行不可。 */
-        unsigned int restart_delay_sec;        /**< 自動再起動遅延 [s] (0 時は既定 5 [s])。 */
-        unsigned int start_limit_interval_sec; /**< Linux: 起動回数集計期間 [s] (0 時は既定 60 [s])。 */
-        unsigned int start_limit_burst;        /**< Linux: 期間内最大起動回数 (0 時は既定 5 回)。 */
-        unsigned int watchdog_sec;             /**< Linux: WatchdogSec [s] (0 時は既定 30 [s])。 */
-        unsigned int preshutdown_timeout_ms;   /**< Windows: PRESHUTDOWN 猶予 [ms] (0 時は既定 30000 [ms])。 */
-        int disable_auto_restart;              /**< 0: 自動再起動あり (既定) / 非 0: 自動再起動なし。 */
-        int disable_watchdog;                  /**< Linux: 0: watchdog あり (既定) / 非 0: WatchdogSec= なし。 */
-        int disable_oom_protection;            /**< Linux: 0: OOM 保護あり (既定) / 非 0: OOM 保護なし。 */
+        const char *run_args; /**< 起動引数 (NULL 時は "run"、"" 時は引数なし)。改行不可。 */
+        cplat_timespan_setting
+            restart_delay; /**< 自動再起動遅延 (既定 5 [s])。時間幅 0 は待機なしの再起動。無効は指定不可。 */
+        cplat_timespan_setting
+            start_limit_interval;       /**< Linux: 起動回数集計期間 (既定 60 [s])。時間幅 0 と無効は指定不可。 */
+        unsigned int start_limit_burst; /**< Linux: 期間内最大起動回数 (0 時は既定 5 回)。 */
+        uint32_t
+            _pad_watchdog_align8; /**< watchdog_timeout を 8 [byte] 境界に揃える明示パディングです。値は参照しません。 */
+        cplat_timespan_setting
+            watchdog_timeout; /**< Linux: 生存通知の期限 (既定 30 [s])。無効は WatchdogSec= なし。時間幅 0 は指定不可。 */
+        cplat_timespan_setting
+            preshutdown_timeout;    /**< Windows: PRESHUTDOWN 猶予 (既定 30 [s])。時間幅 0 と無効は指定不可。 */
+        int disable_auto_restart;   /**< 0: 自動再起動あり (既定) / 非 0: 自動再起動なし。 */
+        int disable_oom_protection; /**< Linux: 0: OOM 保護あり (既定) / 非 0: OOM 保護なし。 */
     } cplat_service_install_options;
 
     /*
@@ -268,11 +276,14 @@ extern "C"
      *                  @ref CPLAT_ERR_BUSY (Windows 削除待ち時)、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  自動権限昇格は行いません。権限不足時は @ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
-     *  Linux で `disable_auto_restart == 0` の場合、実効の `start_limit_burst`・`restart_delay_sec`・
-     *  `start_limit_interval_sec` に対して `((burst - 1) * restart_delay_sec) >= interval_sec`
-     *  が成り立つとき、または乗算がオーバーフローするときは @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
-     *  Windows で `restart_delay_sec * 1000` が `DWORD` 上限を超える場合も
-     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  時間項目の制御種別または時間幅が受理できない場合 (未定義の制御種別、無効の意味を持たない項目への
+     *  @ref CPLAT_TIMESPAN_CONTROL_DISABLED 、負値、無期限、非正規形、受理しない時間幅 0) は
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。この検査は OS によらず行います。\n
+     *  Linux で `disable_auto_restart == 0` の場合、実効の `start_limit_burst`・`restart_delay`・
+     *  `start_limit_interval` に対して `((burst - 1) * restart_delay) >= start_limit_interval`
+     *  が成り立つとき、または乗算の結果を表せないときは @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  反映する時間幅が OS の単位 (Linux はマイクロ秒の符号なし 64 ビット、Windows はミリ秒の `DWORD`) で
+     *  表せない場合も @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。

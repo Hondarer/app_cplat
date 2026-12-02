@@ -31,13 +31,13 @@ Table: 残課題一覧
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-101 | サービス登録設定の時間項目が「0 は既定値」の整数のまま | 仕様との不一致 | 中 | 次フェーズへ転記 |
-| BL-102 | porter の内部状態で単調時刻のゼロ値を「未設定」に使っている | 仕様との不一致 | 中 | 次フェーズへ転記 |
-| BL-103 | porter の設定項目の内部列挙子に `_MS` の接尾辞が残っている | 作業中摘出 | 低 | 次フェーズへ転記 |
-| BL-104 | 型付きの高速キャッシュの性能測定が未実施 | 検証の残り | 中 | 次フェーズへ転記 |
+| BL-101 | サービス登録設定の時間項目が「0 は既定値」の整数のまま | 仕様との不一致 | 中 | 対応中 (継続案件) |
+| BL-102 | porter の内部状態で単調時刻のゼロ値を「未設定」に使っている | 仕様との不一致 | 中 | 対応中 (継続案件) |
+| BL-103 | porter の設定項目の内部列挙子に `_MS` の接尾辞が残っている | 作業中摘出 | 低 | 対応中 (継続案件) |
+| BL-104 | 型付きの高速キャッシュの性能測定が未実施 | 検証の残り | 中 | 対応中 (継続案件) |
 | BL-105 | システム休止を伴う待機の実機確認が未実施 | 検証の残り | 低 | 次フェーズへ転記 |
-| BL-106 | porter の既定値の定数の説明に「0 は無効」などの旧い意味が残っている | 作業中摘出 | 低 | 次フェーズへ転記 |
-| BL-107 | bench-io の経過時間の補助関数の説明に、廃止した旧 API の名前が残っている | 作業中摘出 | 低 | 次フェーズへ転記 |
+| BL-106 | porter の既定値の定数の説明に「0 は無効」などの旧い意味が残っている | 作業中摘出 | 低 | 対応中 (継続案件) |
+| BL-107 | bench-io の経過時間の補助関数の説明に、廃止した旧 API の名前が残っている | 作業中摘出 | 低 | 対策済み (継続案件) |
 
 継続案件への転記分 (BL-101 から BL-104、BL-106、BL-107) の対応表は、各項目の節にあります。
 
@@ -54,6 +54,7 @@ Table: BL-101 の継続作業
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
 | 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。型の表し方などは [Q-005](261201-clock-time-types-followup-discussion.md#q-005-サービス登録設定の時間項目の型) から [Q-009](261201-clock-time-types-followup-discussion.md#q-009-サービス登録設定の時間項目の名前) で合意済み (検討時の記録は継続案件の簡易 ADR を参照)。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 
 ## BL-102 porter の内部状態で単調時刻のゼロ値を「未設定」に使っている
 
@@ -68,6 +69,7 @@ Table: BL-102 の継続作業
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
 | 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。状態の表し方と移行範囲は [Q-010](261201-clock-time-types-followup-discussion.md#q-010-porter-の未設定状態の表し方) から [Q-012](261201-clock-time-types-followup-discussion.md#q-012-porter-の移行範囲) で合意済み。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 
 ## BL-103 porter の設定項目の内部列挙子に _MS の接尾辞が残っている
 
@@ -82,6 +84,7 @@ Table: BL-103 の継続作業
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
 | 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A で範囲に含めた。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 
 ## BL-104 型付きの高速キャッシュの性能測定が未実施
 
@@ -96,6 +99,7 @@ Table: BL-104 の継続作業
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
 | 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の A で範囲に含め、担当を Claude のサブエージェントへ変えて実施する。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 
 ## BL-105 システム休止を伴う待機の実機確認が未実施
 
@@ -133,6 +137,7 @@ Table: BL-106 の継続作業
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
 | 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A と、[Q-013](261201-clock-time-types-followup-discussion.md#q-013-porter-の既定値定数の扱い) の A (説明だけを直す) で扱いを合意済み。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 
 ## BL-107 bench-io の経過時間の補助関数の説明に、廃止した旧 API の名前が残っている
 
@@ -147,3 +152,5 @@ Table: BL-107 の継続作業
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
 | 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A で範囲に含めた。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
+| 2026-12-02 09:20 | 対策済み | 継続案件の U3 で `bench_timer.c` の `elapsed_ns()` の説明から廃止した API の名前を除き、「単調時刻差の秒部とナノ秒部から算出します」に改めた。cplat の make でコンパイルを確認 |

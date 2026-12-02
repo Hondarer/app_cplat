@@ -16,4 +16,9 @@ void test_service_windows_set_status_lock(void *lock)
     s_status_lock = (cplat_local_lock *)lock;
 }
 
+int test_service_windows_timespan_to_dword_milliseconds(cplat_timespan span, unsigned long *milliseconds_out)
+{
+    return timespan_to_dword_milliseconds(span, (DWORD *)milliseconds_out);
+}
+
 #endif /* PLATFORM_WINDOWS */

@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-01 19:46:59 JST
-最終更新エージェント: claude code (Fable 5.2。主セッション session_01KJc53SJRB158pcoMsVAZVz から起動したサブエージェント)
+最終更新日時: 2026-12-02 09:20:00 JST
+最終更新エージェント: claude code (Opus 5.5。主セッション session_01KJc53RXB6vnzTceeSeQ6NU から起動したサブエージェント。WSL の異常終了の後に前の担当から引き継ぎ)
 稼働 OS: Linux (WSL)
 上流文書: `261129-clock-time-types-backlog.md` (対策元の残課題一覧)、`261129-clock-time-types-overview.md`、`261129-clock-time-types-design.md` (元案件の最終仕様)。削除されている場合があります。
 下流文書: `261201-clock-time-types-followup-discussion.md` (検討用 Markdown)、`261201-clock-time-types-followup-lightadr.md` (簡易 ADR)、`261201-clock-time-types-followup-design.md` (最終仕様)、`261201-clock-time-types-followup-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -19,7 +19,7 @@
 
 検討用 Markdown の版: 3
 
-状態: 最終仕様の承認待ち
+状態: 最終仕様に従った作業の実施中
 
 ユーザーの要求は、元案件 `261129-clock-time-types` の残課題のうち判断待ちの BL-101 と BL-102 について、前提合意の手順で検討を始めることです (2026-12-01 の対話での指示「app/cplat/docs/prompts/current/261129-clock-time-types-backlog.md は、discussion を開始しましょう」)。  
 版 1 の回答で、BL-103、BL-104、BL-106、BL-107 と、process-orchestration-sample の IPC サーバー設定を同じ案件で扱うことが決まりました ([LADR-001](261201-clock-time-types-followup-lightadr.md#ladr-001-継続案件の開始と対象))。  
@@ -30,7 +30,7 @@
 
 凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。  
 小項目 (末端項目) 1 件ごとに、着手直前と完了直後にこの文書を更新します。決定事項は簡易 ADR に記録し、見送り事項や範囲外の気付きは残課題一覧 (`261201-clock-time-types-followup-backlog.md`) に追記します。あわせて、対策元 `261129-clock-time-types-backlog.md` の状態と経緯も進行に応じて随時更新します。  
-4 章の作業の単位 (U1 から U11) と順序は、最終仕様の「作業の単位」に従います。第 2 ゲートの通過後に、4 章を最終仕様の単位に合わせて組み直します。
+4 章の作業の単位 (U1 から U11) と順序は、最終仕様の「作業の単位」に従います。
 
 - ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (cplat の service.h・service_linux.c・service_windows.c・service_internal.h、porter の内部状態、process-orchestration-sample の IPC 設定、BL-103 から BL-107 の現状の確認)。対策元 `261129-clock-time-types-backlog.md` の BL-101・BL-102 を「検討中」へ更新し、元案件の overview の経緯に継続案件の開始を記録
@@ -43,27 +43,26 @@
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ✅ 2.2. 方針・前提条件の合意確定 (簡易 ADR の決定事項と、根拠となった解決済み Q の回答またはユーザーの明示的な指示との一致を確認)
-- 🚫 3. 最終決定事項 (最終仕様) の作成と承認の受付
+- ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
     - ✅ 3.1. `261201-clock-time-types-followup-design.md` の作成 (作業の単位ごとの対象ファイルと行、手順、受入条件、検証コマンド、依存。並行案件との順序。知見の反映計画)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)。停止理由: ユーザーの承認待ち (最終仕様の版 1 を提示。未解決の Q はなし) ← **CURRENT**
-- ⏸️ 4. 承認された最終仕様に従った作業の実施
-    - ⏸️ 4.1. cplat の共通の型の追加 (`prod/include/cplat/clock/timespan.h` に `cplat_timespan_control` と `cplat_timespan_setting`。Doxygen、`docs/api-cheatsheet.md`、`docs/coding-guideline.md`)
-    - ⏸️ 4.2. BL-101: cplat のサービス登録設定 (`prod/include/cplat/service/service.h`、`prod/include_internal/cplat/service/service_internal.h`、`prod/libsrc/cplat/service/service.c`、`service_linux.c`、`service_windows.c`)
-    - ⏸️ 4.3. BL-101 の検証と同期 (serviceLinuxTest、serviceWindowsTest、serviceCommonTest、`mock_cplat` の再ビルド、exportTest の確認、`docs/service-events.md`、`docs/api-cheatsheet.md`、`docs/functional-spec/service.md`)。完了時に対策元 BL-101 を更新
-    - ⏸️ 4.4. BL-107: `prod/src/cmd/bench-io/bench_timer.c` の説明の修正。完了時に対策元 BL-107 を更新
-    - ⏸️ 4.5. BL-102: porter の有効状態付きの単調時刻の型と補助関数、seqlock の有効状態 (`prod/include_internal/porter/` の内部ヘッダー)
-    - ⏸️ 4.6. BL-102: porter の内部状態と関数の移行 (`potr_context.h`、`protocol/receiver_report.h`、`potr_flow_control.h`、`potr_flow_control.c`、`protocol/receiver_report.c`、`thread/` と `api/` の該当ファイル、`potr_peer_table.c`)
-    - ⏸️ 4.7. BL-102 の検証と同期 (porter の単体テスト、`mock_porter`、内部文書)。完了時に対策元 BL-102 を更新
-    - ⏸️ 4.8. BL-103: porter の内部列挙子の改名 (`config_schema.h`、`config_schema.c`、`config_check.c`)。完了時に対策元 BL-103 を更新
-    - ⏸️ 4.9. BL-106: `prod/include/porter/porter_const.h` の説明の修正。完了時に対策元 BL-106 を更新
-    - ⏸️ 4.10. BL-104: 性能測定 (対象の版は [Q-015](261201-clock-time-types-followup-discussion.md#q-015-性能測定の対象の版) の回答による)。完了時に対策元 BL-104 を更新
-    - ⏸️ 4.11. IPC サーバー設定の移行 (process-orchestration-sample の `ipc.h`、`ipc_server.c`、`ipcUnitTest.cc`、`docs/functional-spec/ipc.md` の確認)。実施の時期は [Q-014](261201-clock-time-types-followup-discussion.md#q-014-ipc-の作業と並行案件の実施順) の回答による
-    - ⏸️ 4.12. 正本ドキュメントおよびコード コメントへの永続的知見の反映
-    - ⏸️ 4.13. 局所テスト (cplat、porter、process-orchestration-sample の `make` と `make test`)、Windows 側のセッションでの検証、`.warn` の確認、clang-format、check_c_topdown、check_c_doxygen_marker、check_c_blank_lines、text_style_jp による機械的検証
-    - ⏸️ 4.14. 受入条件への適合確認 (全作業の完了確認)
-    - ⏸️ 4.15. 簡易 ADR の最終確認
-    - ⏸️ 4.16. 残課題一覧の再構築と整理、および対策元 `261129-clock-time-types-backlog.md` の最終状態・転記先の確定
+    - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)。2026-12-02 に対話で承認 (最終仕様の版 1)
+- 🔄 4. 承認された最終仕様に従った作業の実施 (単位は最終仕様の「作業の単位」の U1 から U11)
+    - 🔄 4.1. U1 共通の型の追加 (`timespan.h` の `cplat_timespan_control` と `cplat_timespan_setting`、`timespanTest`、`api-cheatsheet.md`、`coding-guideline.md`)。Linux で検証済み (timespanTest 15 件合格)。Windows の検証待ち
+    - 🔄 4.2. U2 サービス登録設定の移行 (`service.h`、`service_internal.h`、`service.c`、`service_linux.c`、`service_windows.c`、service のテスト、`service-events.md`、`functional-spec/service.md`)。完了時に対策元 BL-101 を更新。Linux で検証済み (serviceLinuxTest 48 件、serviceCommonTest 21 件、exportTest、service-sample のテストが合格。check_functional_spec の指摘なし)。Windows の検証待ち
+    - ✅ 4.3. U3 `bench_timer.c` の説明の修正。完了時に対策元 BL-107 を更新 (cplat の make でコンパイルを確認)
+    - ✅ 4.4. U4 性能測定 (旧版と現在の版。一時ディレクトリで実施。porter と cplat の HEAD を git archive で取り出した版を現在の版として測定。結果は「反映と検証の記録」の「性能測定 (U4)」)
+    - 🔄 4.5. U5 porter の型、補助関数、seqlock、送出可能キャッシュ
+    - 🔄 4.6. U6 porter の内部状態と関数の移行 (`mock_porter` と単体テストを含む)。完了時に対策元 BL-102 を更新。`tcp_last_ping_recv_at` は Q-017 の回答 A (2026-12-02 07:43) で移行済み ← **CURRENT**
+    - 🔄 4.7. U7 porter の内部列挙子の改名。完了時に対策元 BL-103 を更新
+    - 🔄 4.8. U8 porter の既定値定数の説明の修正。完了時に対策元 BL-106 を更新
+    - 🔄 4.9. U9 性能測定 (移行の後の版) と記録。完了時に対策元 BL-104 を更新 (2026-12-02 07:47 に測定と記録を実施。U6 の検証で製品コードを直した場合は測り直す)
+    - 🚫 4.10. U10 IPC サーバー設定の移行 (process-orchestration-sample の並行案件の U0、U3a、U5、U10、U11 の完了とコミットの後に着手)。停止理由: 統括からの着手の合図待ち
+    - ⏸️ 4.11. U11 全体の確認 (3 つの app の `make` と `make test`、Windows 側での検証、`.warn`、clang-format などの機械的検証)
+    - ⏸️ 4.12. 正本ドキュメントおよびコード コメントへの永続的知見の反映の確認 (最終仕様の「知見の反映計画」)
+    - ⏸️ 4.13. 受入条件への適合確認 (全作業の完了確認) と CI の確認
+    - ⏸️ 4.14. 簡易 ADR の最終確認
+    - ⏸️ 4.15. 残課題一覧の再構築と整理、および対策元 `261129-clock-time-types-backlog.md` の最終状態・転記先の確定
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付 (「承認」または「完了」の受領によるスキル完了)
@@ -138,6 +137,8 @@ Table: 質問一覧
 | [Q-013](261201-clock-time-types-followup-discussion.md#q-013-porter-の既定値定数の扱い) | porter の既定値定数の扱い | 解決済み | Q-002 | LADR-006 |
 | [Q-014](261201-clock-time-types-followup-discussion.md#q-014-ipc-の作業と並行案件の実施順) | IPC の作業と並行案件の実施順 | 解決済み | Q-004 | LADR-004 |
 | [Q-015](261201-clock-time-types-followup-discussion.md#q-015-性能測定の対象の版) | 性能測定の対象の版 | 解決済み | Q-003、Q-011、Q-012 | LADR-001 |
+| [Q-016](261201-clock-time-types-followup-discussion.md#q-016-windows-の時間項目の切り上げの確かめ方) | Windows の時間項目の切り上げの確かめ方 | 未回答 (推奨案で進行中) | Q-005、Q-008 | 未定 |
+| [Q-017](261201-clock-time-types-followup-discussion.md#q-017-tcp-の-ping-最終受信時刻のゼロ値の判定) | TCP の PING 最終受信時刻のゼロ値の判定 | 解決済み (2026-12-02 07:43、A) | Q-010、Q-012 | LADR-005 |
 
 ## 対象成果物と合意版
 
@@ -145,7 +146,7 @@ Table: 質問一覧
 
 検討用 Markdown の合意版 (第 1 ゲート): 3 (2026-12-01。Q-001 から Q-015 がすべて解決済み)
 
-最終仕様の合意版 (第 2 ゲート): 未承認
+最終仕様の合意版 (第 2 ゲート): 1 (2026-12-02、対話で承認)
 
 更新予定の成果物: 作業 WBS の 4 章を参照
 
@@ -162,6 +163,9 @@ Table: 案件の進行記録
 | 2026-12-01 19:32 | 版 1 の回答の検証と追加質問 | 回答同士、元案件の最終仕様、現在のソース、並行案件と照合し、Q-001 から Q-013 を解決済みに更新。決定を [LADR-001](261201-clock-time-types-followup-lightadr.md#ladr-001-継続案件の開始と対象) から [LADR-006](261201-clock-time-types-followup-lightadr.md#ladr-006-porter-の既定値定数の扱い) に記録。BL-105 をこの案件の残課題一覧の BL-001 へ転記。検証で残った 2 件を Q-014 (並行案件との実施順) と Q-015 (性能測定の対象の版) として追加 (版 2)。第 1 ゲートは未通過 |
 | 2026-12-01 19:40 | 版 2 の回答の受領と第 1 ゲートの通過 | Q-014 (A) と Q-015 (A) の回答 (2026-12-01 19:37:48 JST 保存。補足なし) を記録し、解決済みに更新 (版 3)。LADR-001 と LADR-004 に反映。未解決の Q と観点がないことを確認し、第 1 ゲートを通過。元案件は 2026-12-01 に第 3 ゲートで承認済み (主エージェントからの連絡) |
 | 2026-12-01 19:46 | 最終仕様の作成 | `261201-clock-time-types-followup-design.md` (版 1) を作成。作業の単位は U1 から U11。process-orchestration-sample の並行案件とは U10 を後に置く順序、cplat の `261130-cplat-account-session` とは同じファイルを同時に編集しない排他の規則を記載。第 2 ゲートの承認待ち |
+| 2026-12-02 04:55 | 最終仕様の承認 (第 2 ゲートの通過) | ユーザーが 2026-12-02 に対話で最終仕様の版 1 を承認 (統括の主セッション経由で受領)。作業 WBS の 4 章を最終仕様の U1 から U11 に組み直し、対策元 `261129-clock-time-types-backlog.md` の BL-101 から BL-104、BL-106、BL-107 を「対応中」に更新 |
+| 2026-12-02 05:35 | WSL の異常終了の後の引き継ぎと U4 の測定 | 05:29 頃の WSL の異常終了で前の担当が止まり、新しい担当が作業ツリーと WBS を突き合わせて再開。U1 から U3、U5、U7、U8 は実装済みで未コミット、U6 は製品コードの移行済みでテストの書き換えの途中と判定。U4 の性能測定を実施し、2 倍を超えた条件を残課題一覧の BL-002 に記録 |
+| 2026-12-02 07:43 | Q-017 の回答の受領 | 回答 A (「A でよい」)。`tcp_last_ping_recv_at` を有効状態付きの型へ移し、LADR-005 と最終仕様の「porter の内部状態」の表に反映 |
 
 ## 反映と検証の記録
 
@@ -176,3 +180,51 @@ Microsoft と systemd の公開文書を参照しました (参照先は簡易 A
 最終仕様の作成 (2026-12-01) では、最終仕様を新規に作成し、検討用 Markdown、簡易 ADR、この文書を更新しました。対象成果物は変更していません。make と Git の書き込み操作は実行していません。  
 5 つの文書に text_style_jp の `--dry-run` と `--in-place` を実行しました。  
 対策元 `261129-clock-time-types-backlog.md` への最終仕様のパスと確定方針の反映は、元案件の文書を担当する側が行います。
+
+### 性能測定 (U4)
+
+2026-12-02 05:35 に、旧版と現在の版を測定しました。測定プログラムは `/tmp/claude-1000/-home-user-c-modernization-kit/ebb2ab62-ab06-4ab2-985c-dff72f7e8cfa/scratchpad/perf/bench/bench.c` (版の取り出し先は同じディレクトリの `perf/old` と `perf/cur`) です。U9 で同じプログラムを使います。
+
+- 測定環境: Intel(R) Xeon(R) Gold 6254 CPU @ 3.10GHz、論理コア 72、WSL2 (カーネル 6.6.87.2-microsoft-standard-WSL2) 上の Oracle Linux Server 8.10、GCC 8.5.0、`gcc -O2 -pthread`。測定中にほかの担当のビルドが並行していた可能性があります。
+- 旧版: porter `470496e` (`cd5a172^`)、cplat `2ab78614` (`4fba2fb8^`)。旧版の送出可能キャッシュは 64 slot で、64 ビットの原子変数 1 個に期限 [ms] を保持します。旧版には単独のキャッシュ関数がないため、C1 から C3 は外側の関数 (`peer_sync` で格納、`peer_state` で判定) の経路 (via) だけを測りました。
+- 現在の版: porter `06072e3`、cplat `7cf372cf` の HEAD を `git archive` で取り出したもの (共通の型と内部状態の移行を含みません)。キャッシュは 1024 slot です。
+- 値は 1 操作あたりの時間 [ns] の中央値 (最小値〜最大値)。7 回の繰り返し、1 回あたり 1,000 万回 (C4 は 100 万回) の操作です。
+
+Table: 性能測定の結果 (旧版と現在の版)
+
+| 条件 | 経路 | 旧版 | 現在の版 | 旧版に対する比 |
+| --- | --- | --- | --- | --- |
+| C1 キャッシュの一致 | via | 5.001 (4.983〜5.019) | 9.917 (9.885〜9.939) | 1.98 |
+| C1 キャッシュの一致 | direct | なし | 5.893 (5.789〜5.934) | - |
+| C2 キャッシュの格納 | via | 4.466 (4.450〜4.472) | 73.571 (73.056〜74.078) | 16.5 |
+| C2 キャッシュの格納 | direct | なし | 46.873 (46.806〜46.904) | - |
+| C3 writer の競合 | via | 10.282 (9.081〜11.066)、不一致 0 | 11.331 (11.272〜11.539)、不一致の中央値 0.148% | 1.10 |
+| C3 writer の競合 | direct | なし | 5.638 (5.586〜5.841)、不一致の中央値 0.072% | - |
+| C4 fallback (記録なしの slot) | - | 23.703 (23.605〜23.785) | 88.652 (87.957〜89.129) | 3.74 |
+| C4 fallback (別のピア ID の slot) | - | 23.717 (23.686〜23.746) | 92.210 (92.121〜92.395) | 3.89 |
+| C5 単調時刻の読み取り | - | 0.260 (0.259〜0.262) | 0.782 (0.780〜0.787) | 3.01 |
+| C6 単調時刻の競合 | - | 対象外 | 250.099 (189.066〜291.234) | - |
+
+現在の版の中央値が旧版の 2 倍を超えた条件 (C2、C4、C5) は、残課題一覧の BL-002 に記録しました。
+
+### 性能測定 (U9)
+
+2026-12-02 07:47 に、U4 と同じ測定プログラムで 3 つの版を続けて測定しました (負荷の平均 2.6〜5.5。ほかの担当の cplat のテストが並行)。移行の後の版は、U6 の製品コードの移行 (Q-017 の反映を含む) を終えた作業ツリーの porter です。測定プログラムには、移行の後の版の初期化 (`potr_internal_optional_monotonic_time_set`) を版の層に加えただけで、測定のループは変えていません。U6 の検証で製品コードを直した場合は、測定し直します。
+
+Table: 性能測定の結果 (3 つの版)
+
+| 条件 | 経路 | 旧版 | 現在の版 | 移行の後の版 | 移行の後の版の旧版に対する比 |
+| --- | --- | --- | --- | --- | --- |
+| C1 キャッシュの一致 | via | 5.035 (4.973〜7.182) | 9.934 (9.916〜10.024) | 8.419 (8.377〜9.098) | 1.67 |
+| C1 キャッシュの一致 | direct | なし | 5.903 (5.866〜5.975) | 5.198 (5.187〜5.219) | - |
+| C2 キャッシュの格納 | via | 4.455 (4.424〜7.921) | 73.239 (72.805〜74.162) | 74.736 (73.435〜75.960) | 16.8 |
+| C2 キャッシュの格納 | direct | なし | 47.852 (47.734〜48.246) | 47.913 (47.793〜51.733) | - |
+| C3 writer の競合 | via | 10.511 (9.795〜10.760)、不一致 0 | 11.328 (11.287〜11.358)、不一致の中央値 0.146% | 7.975 (7.911〜7.991)、不一致の中央値 0.286% | 0.76 |
+| C3 writer の競合 | direct | なし | 5.634 (5.592〜6.916)、不一致の中央値 0.072% | 5.362 (5.341〜5.391)、不一致の中央値 0.072% | - |
+| C4 fallback (記録なしの slot) | - | 23.675 (23.650〜23.721) | 87.768 (87.664〜87.915) | 96.407 (96.337〜96.603) | 4.07 |
+| C4 fallback (別のピア ID の slot) | - | 23.731 (23.671〜23.918) | 91.153 (91.009〜91.557) | 96.385 (96.311〜96.510) | 4.06 |
+| C5 単調時刻の読み取り | - | 0.260 (0.259〜0.270) | 0.783 (0.778〜0.785) | 2.344 (2.341〜2.361) | 9.02 |
+| C6 単調時刻の競合 | - | 対象外 | 215.904 (111.927〜266.892) | 59.738 (51.935〜70.108) | - |
+
+- 移行の後の版では、C5 (seqlock の単調時刻の読み取り) が現在の版の約 3 倍になりました。有効状態の読み取りが 1 つ増え、`potr_internal_optional_monotonic_time_get` で値を取り出すためと見込まれます。1 回あたり約 2.3 ns です。
+- C2、C4、C5 は、旧版の 2 倍を超えたままです。残課題一覧の BL-002 に追記しました。

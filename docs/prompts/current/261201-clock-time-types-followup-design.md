@@ -8,7 +8,7 @@
 検討 ID: CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201
 前提の合意版: 3
 最終仕様の版: 1
-承認状態: 未承認 (第 2 ゲートの承認待ち)
+承認状態: 承認済み (2026-12-02、対話で第 2 ゲートを通過)。承認の後、Q-017 の回答 (2026-12-02 07:43) を「porter の内部状態」の 2 つの表に反映
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
@@ -434,6 +434,7 @@ Table: 型を変える項目
 | 同上 | `flow_monitor_periodic_next_at`、`flow_monitor_retry_next_at`、`flow_monitor_next_at` | 未設定 |
 | 同上 | `flow_slow_next_check_at` | 予定なし |
 | 同上 | `last_recv_at`、`path_last_recv_at[]` | 未受信 |
+| 同上 | `tcp_last_ping_recv_at[]` | 接続前 (未受信)。接続の確立時と PING の受信時に設定します ([Q-017](261201-clock-time-types-followup-discussion.md#q-017-tcp-の-ping-最終受信時刻のゼロ値の判定)) |
 | `protocol/receiver_report.h` `potr_internal_receiver` (27、34 行目) | `flow_request_expires_at`、`flow_limit_stalled_at` | 要求なし、停止なし |
 | `potr_flow_control.c` の内部の構造体 (65 行目から 68 行目) | `next_request_at`、`last_data_at`、`last_limit_advance_at`、`last_active_at` | 予定なし (すぐ再送)、未受理、未記録、未受理 |
 | `thread/thread_recv_slot.h` (59、60 行目) | `last_recv_at`、`path_last_recv_at` のポインター | 指す先の型に合わせます |
@@ -450,7 +451,7 @@ Table: 型を変えない項目
 | `flow_judge_last_at`、`tcp_close_deadline_at` | `flow_judge_has_last`、`tcp_close_deadline_active` |
 | `potr_internal_tx_session.start_monotonic_time` | `start_mono_valid` |
 | `flow_limit_received_at`、`flow_last_packet_at` (ピア、コンテキスト、受信者) | `flow_send_limit` の状態 (ゼロ値の判定がありません) |
-| `reorder_deadline`、`tcp_last_ping_recv_at`、`started_at`、`candidate_since`、期限を表す局所変数 | ゼロ値の判定がありません |
+| `reorder_deadline`、`started_at`、`candidate_since`、期限を表す局所変数 | ゼロ値の判定がありません |
 
 表にない項目、引数、局所変数は、次の規則で判定します。
 

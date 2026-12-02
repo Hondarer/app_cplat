@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-01 19:40:04 JST
-最終更新エージェント: claude code (Fable 5.2。主セッション session_01KJc53SJRB158pcoMsVAZVz から起動したサブエージェント)
+最終更新日時: 2026-12-02 07:50:00 JST
+最終更新エージェント: claude code (Opus 5.5。主セッション session_01KJc53RXB6vnzTceeSeQ6NU から起動したサブエージェント)
 稼働 OS: Linux (WSL)
 上流文書: `261201-clock-time-types-followup-overview.md` (全体管理文書)、`261201-clock-time-types-followup-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認します。存在しない場合は、この文書を単体の決定事項の記録として扱います。この文書は正式な ADR ではありません。正式な ADR への転記はユーザーが必要時に行うため、エージェントは依頼なしに転記や正式な ADR の作成・更新を行わないでください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
@@ -23,7 +23,7 @@ Table: 決定事項一覧
 | [LADR-002](#ladr-002-元案件の第-3-ゲートへの進め方) | 元案件の第 3 ゲートへの進め方 | 2026-12-01 | [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) |
 | [LADR-003](#ladr-003-サービス登録設定の時間項目の表し方) | サービス登録設定の時間項目の表し方 | 2026-12-01 | [Q-005](261201-clock-time-types-followup-discussion.md#q-005-サービス登録設定の時間項目の型)、[Q-006](261201-clock-time-types-followup-discussion.md#q-006-無効化フラグと制御種別の関係)、[Q-007](261201-clock-time-types-followup-discussion.md#q-007-時間幅ゼロの受理)、[Q-008](261201-clock-time-types-followup-discussion.md#q-008-os-の単位への変換規則)、[Q-009](261201-clock-time-types-followup-discussion.md#q-009-サービス登録設定の時間項目の名前) |
 | [LADR-004](#ladr-004-ipc-サーバー設定の時間項目の表し方) | IPC サーバー設定の時間項目の表し方 | 2026-12-01 | [Q-004](261201-clock-time-types-followup-discussion.md#q-004-ipc-サーバー設定のゼロ既定値の扱い)、[Q-005](261201-clock-time-types-followup-discussion.md#q-005-サービス登録設定の時間項目の型)、[Q-014](261201-clock-time-types-followup-discussion.md#q-014-ipc-の作業と並行案件の実施順) |
-| [LADR-005](#ladr-005-porter-の未設定状態の表し方) | porter の未設定状態の表し方 | 2026-12-01 | [Q-010](261201-clock-time-types-followup-discussion.md#q-010-porter-の未設定状態の表し方)、[Q-011](261201-clock-time-types-followup-discussion.md#q-011-seqlock-で保持する時刻の有効状態)、[Q-012](261201-clock-time-types-followup-discussion.md#q-012-porter-の移行範囲) |
+| [LADR-005](#ladr-005-porter-の未設定状態の表し方) | porter の未設定状態の表し方 | 2026-12-02 | [Q-010](261201-clock-time-types-followup-discussion.md#q-010-porter-の未設定状態の表し方)、[Q-011](261201-clock-time-types-followup-discussion.md#q-011-seqlock-で保持する時刻の有効状態)、[Q-012](261201-clock-time-types-followup-discussion.md#q-012-porter-の移行範囲)、[Q-017](261201-clock-time-types-followup-discussion.md#q-017-tcp-の-ping-最終受信時刻のゼロ値の判定) |
 | [LADR-006](#ladr-006-porter-の既定値定数の扱い) | porter の既定値定数の扱い | 2026-12-01 | [Q-013](261201-clock-time-types-followup-discussion.md#q-013-porter-の既定値定数の扱い) |
 
 ## LADR-001 継続案件の開始と対象
@@ -161,7 +161,7 @@ Table: LADR-004 の経緯
 ## LADR-005 porter の未設定状態の表し方
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-01
+最終更新日: 2026-12-02
 
 ### 背景と課題
 
@@ -180,6 +180,7 @@ porter の内部状態は、単調時刻の秒とナノ秒が両方 0 である�
 - porter の内部に、有効状態付きの単調時刻の型 `potr_internal_optional_monotonic_time` (`cplat_monotonic_time value`、`bool is_set`) を 1 つ設け、補助関数で設定、解除、判定を行います。cplat の公開 API には追加しません。
 - seqlock で保持する単調時刻は、同じ seqlock の世代の中に有効状態を加え、値と一体で読み書きします。
 - ゼロ値を状態に使うすべての項目 (内部ヘッダーの注記のある項目、注記のない同じ使い方の項目、関数の引数と戻り値、関数内の局所変数、スロットの使用状態、送出可能キャッシュの記録なし) を移し、判定用の静的関数 2 つを廃止します。すでに有効状態の項目を別に持つものは対象にしません。
+- TCP の PING 最終受信時刻 (`tcp_last_ping_recv_at`) も、PING タイムアウトの判定にゼロ値の判定があるため、同じ型へ移します。
 
 ### 経緯
 
@@ -190,6 +191,7 @@ Table: LADR-005 の経緯
 | 2026-12-01 19:19 | [Q-010](261201-clock-time-types-followup-discussion.md#q-010-porter-の未設定状態の表し方) | A: porter 内部に有効状態付きの単調時刻の型を 1 つ設け、補助関数で設定・解除・判定する | なし | 新規に決定 |
 | 2026-12-01 19:19 | [Q-011](261201-clock-time-types-followup-discussion.md#q-011-seqlock-で保持する時刻の有効状態) | A: 同じ seqlock の世代の中に有効状態を加え、値と一体で読み書きする | なし | 決定を補足 (seqlock の扱い) |
 | 2026-12-01 19:19 | [Q-012](261201-clock-time-types-followup-discussion.md#q-012-porter-の移行範囲) | A: ゼロ値を状態に使うすべての項目を移し、判定用の静的関数 2 つを廃止する | なし | 決定を補足 (移行する範囲) |
+| 2026-12-02 07:43 | [Q-017](261201-clock-time-types-followup-discussion.md#q-017-tcp-の-ping-最終受信時刻のゼロ値の判定) | A: 有効状態付きの型へ移す | 「A でよい」 | 決定を補足 (`tcp_last_ping_recv_at` を移行の対象に加える) |
 
 ## LADR-006 porter の既定値定数の扱い
 

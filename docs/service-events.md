@@ -60,7 +60,7 @@ Table: `cplat` サービス機能の OS イベント抽象
 `on_event` と `on_reload` の契約:
 
 - 両 OS とも `on_run` とは別スレッド (Windows: SCM ハンドラー スレッド、Linux: イベント監視スレッド) から呼ばれるため、共有データへのアクセスには同期が必要です。
-- OS 側の応答期限があるため短時間で戻る必要があります (Linux の delay inhibitor lock は logind の `InhibitDelayMaxSec`、既定 5 秒。Windows の pre-shutdown 猶予は既定 30 秒、`cplat_service_install_options.preshutdown_timeout_ms` で変更可能)。
+- OS 側の応答期限があるため短時間で戻る必要があります (Linux の delay inhibitor lock は logind の `InhibitDelayMaxSec`、既定 5 秒。Windows の pre-shutdown 猶予は既定 30 秒、`cplat_service_install_options.preshutdown_timeout` で変更可能)。
 - `on_start` の成功後から `on_run` が戻るまでの間に呼び出しを開始します。開始済みの呼び出しは `on_stop` と並行実行中の場合があります。
 - 動作段階の確認・更新と OS 通知は同一の通知ロック内で直列化し、停止中遷移後の `READY=1`・`RELOADING=1`・`WATCHDOG=1`・`SERVICE_RUNNING` を抑止します。`on_event`、`on_reload`、トレース出力は通知ロック外で実行します。
 
@@ -68,7 +68,8 @@ Table: `cplat` サービス機能の OS イベント抽象
 
 - `cplat_service_prepare_run()` はスレッド生成前・トレーサー開始前に呼び出し、`SIGHUP` をブロックします。
 - `cplat_service_install()` の既定オプション (`options == NULL` または `{0}`) は、`ExecStart=<exe> run`、`StartLimitIntervalSec=60`、`StartLimitBurst=5`、`Restart=on-failure`、`RestartSec=5`、`WatchdogSec=30`、`OOMScoreAdjust=-1000` (および systemd 248 以降で `ManagedOOMPreference=omit`) を生成します。
-- 自動再起動有効時 (`disable_auto_restart == 0`) は、実効の `start_limit_burst`、`restart_delay_sec`、`start_limit_interval_sec` に対して `((burst - 1) * restart_delay_sec) < interval_sec` (オーバーフロー検査込み) を検査し、不適合時は `CPLAT_ERR_INVALID_ARGUMENT` を返して登録を拒否します。
+- 自動再起動有効時 (`disable_auto_restart == 0`) は、実効の `start_limit_burst`、`restart_delay`、`start_limit_interval` に対して、OS の単位へ変換する前の時間幅のまま `((burst - 1) * restart_delay) < start_limit_interval` (オーバーフロー検査込み) を検査し、不適合時は `CPLAT_ERR_INVALID_ARGUMENT` を返して登録を拒否します。
+- 時間の項目は、マイクロ秒未満の正の端数を切り上げて出力します。秒の整数は単位なし (`RestartSec=5`)、ミリ秒の整数は `ms` 付き (`RestartSec=1500ms`)、それ以外は `us` 付きです。`watchdog_timeout` の制御種別が `CPLAT_TIMESPAN_CONTROL_DISABLED` の場合は `WatchdogSec=` を出力しません。
 - `WATCHDOG_USEC` が設定されている場合、期限の 1/4 周期で `on_run` が `cplat_service_wait_for_stop()` を呼び続けているかを確認し、進行している間だけ `WATCHDOG=1` を送信します。
 - 停止時のイベント監視スレッド終了待ち上限は既定 30000 [ms] です。`WATCHDOG_USEC` が 30 [s] 未満の場合は、`min(30000 [ms], watchdog_usec / 1000 [ms])` (下限 1000 [ms]) へ自動調整します。上限時間内に終了しない場合は `cplat_abort_at()` でプロセスを異常終了させます。
 
@@ -78,5 +79,5 @@ Table: `cplat` サービス機能の自動再起動の対応状況
 
 | 観点 | Linux | Windows |
 |---|---|---|
-| 異常終了時の自動再起動 | `disable_auto_restart == 0` のとき `Restart=on-failure` / `RestartSec=<遅延>`、`StartLimitIntervalSec=<期間>` / `StartLimitBurst=<回数>` を出力します。 | `disable_auto_restart == 0` のとき `SERVICE_CONFIG_FAILURE_ACTIONS` (`SC_ACTION_RESTART`、遅延 `<遅延> * 1000` [ms]) と `SERVICE_CONFIG_FAILURE_ACTIONS_FLAG` (`fFailureActionsOnNonCrashFailures = TRUE`) を設定します。 |
+| 異常終了時の自動再起動 | `disable_auto_restart == 0` のとき `Restart=on-failure` / `RestartSec=<遅延>`、`StartLimitIntervalSec=<期間>` / `StartLimitBurst=<回数>` を出力します。 | `disable_auto_restart == 0` のとき `SERVICE_CONFIG_FAILURE_ACTIONS` (`SC_ACTION_RESTART`、遅延をミリ秒へ切り上げ) と `SERVICE_CONFIG_FAILURE_ACTIONS_FLAG` (`fFailureActionsOnNonCrashFailures = TRUE`) を設定します。 |
 | 無効化 | `cplat_service_install_options.disable_auto_restart != 0` | `cplat_service_install_options.disable_auto_restart != 0` |

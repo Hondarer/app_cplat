@@ -182,14 +182,15 @@ TEST(serviceWindowsTest, install_and_uninstall_require_admin_without_elevation)
         actual_uninstall); // [確認_異常系] - cplat_service_uninstall() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
 }
 
-// display_name 欠如と restart_delay_sec オーバーフローの拒否確認
+// display_name 欠如と restart_delay オーバーフローの拒否確認
 TEST(serviceWindowsTest, install_validates_display_name_and_delay_overflow)
 {
     // Arrange
     cplat_service_definition def = make_def();
     def.display_name = nullptr;
     cplat_service_install_options overflow = {};
-    overflow.restart_delay_sec = (UINT32_MAX / 1000U) + 1U;
+    overflow.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    overflow.restart_delay.value = {(int64_t)(UINT32_MAX / 1000U) + 1, 0};
 
     // Pre-Assert
 
@@ -207,6 +208,106 @@ TEST(serviceWindowsTest, install_validates_display_name_and_delay_overflow)
     EXPECT_EQ(
         CPLAT_ERR_INVALID_ARGUMENT,
         actual_overflow); // [確認_異常系] - 遅延オーバーフロー時の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+}
+
+// 受理できない時間項目の制御種別と時間幅で install が拒否されることの確認 (Linux と同じ入力)
+TEST(serviceWindowsTest, install_rejects_invalid_time_settings)
+{
+    // Arrange
+    cplat_service_definition def = make_def();
+    std::vector<cplat_service_install_options> cases;
+    cplat_service_install_options opts = {};
+
+    opts = {};
+    opts.start_limit_interval.control = CPLAT_TIMESPAN_CONTROL_VALUE; // 期間の時間幅 0
+    cases.push_back(opts);
+    opts = {};
+    opts.watchdog_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // watchdog の時間幅 0
+    cases.push_back(opts);
+    opts = {};
+    opts.preshutdown_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // PRESHUTDOWN 猶予の時間幅 0
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_DISABLED; // 遅延の無効
+    cases.push_back(opts);
+    opts = {};
+    opts.start_limit_interval.control = CPLAT_TIMESPAN_CONTROL_DISABLED; // 期間の無効
+    cases.push_back(opts);
+    opts = {};
+    opts.preshutdown_timeout.control = CPLAT_TIMESPAN_CONTROL_DISABLED; // PRESHUTDOWN 猶予の無効
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.restart_delay.value = {-1, 0}; // 遅延の負値
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.restart_delay.value = {0, -1}; // 遅延の無期限
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.restart_delay.value = {0, 1000000000}; // 遅延の非正規形
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = (cplat_timespan_control)3; // 未定義の制御種別
+    cases.push_back(opts);
+
+    // Pre-Assert
+
+    // Act
+    std::vector<int> actual_results;
+    for (const cplat_service_install_options &item : cases)
+    {
+        actual_results.push_back(
+            cplat_service_install(&def, &item)); // [手順] - 受理できない時間項目で cplat_service_install() を呼び出す。
+    }
+
+    // Assert
+    ASSERT_EQ(cases.size(), actual_results.size()); // [確認_異常系] - すべての入力を試したこと。
+    for (size_t i = 0U; i < actual_results.size(); i++)
+    {
+        EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_results[i])
+            << "case "
+            << i; // [確認_異常系] - 各入力の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    }
+}
+
+// 時間幅をミリ秒の DWORD へ切り上げて変換し、表せない値を拒否することの確認
+TEST(serviceWindowsTest, timespan_to_dword_milliseconds_rounds_up)
+{
+    // Arrange
+    const cplat_timespan restart_delay = {1, 500000};    // [状態] - 1.0005 [s] を用意する。
+    const cplat_timespan preshutdown_timeout = {2, 100}; // [状態] - 2.0000001 [s] を用意する。
+    const cplat_timespan max_value = {(int64_t)(UINT32_MAX / 1000U),
+                                      295000000}; // [状態] - UINT32_MAX [ms] を用意する。
+    const cplat_timespan over_value = {(int64_t)(UINT32_MAX / 1000U),
+                                       295000001}; // [状態] - UINT32_MAX [ms] を超える値を用意する。
+    DWORD restart_delay_ms = 0;
+    DWORD preshutdown_timeout_ms = 0;
+    DWORD max_ms = 0;
+    DWORD over_ms = 7;
+
+    // Pre-Assert
+
+    // Act
+    int actual_restart = test_service_windows_timespan_to_dword_milliseconds(
+        restart_delay, &restart_delay_ms); // [手順] - 1.0005 [s] を変換する。
+    int actual_preshutdown = test_service_windows_timespan_to_dword_milliseconds(
+        preshutdown_timeout, &preshutdown_timeout_ms); // [手順] - 2.0000001 [s] を変換する。
+    int actual_max = test_service_windows_timespan_to_dword_milliseconds(
+        max_value, &max_ms); // [手順] - UINT32_MAX [ms] を変換する。
+    int actual_over = test_service_windows_timespan_to_dword_milliseconds(
+        over_value, &over_ms); // [手順] - UINT32_MAX [ms] を超える値を変換する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_restart);                // [確認_正常系] - 1.0005 [s] の変換に成功すること。
+    EXPECT_EQ(1001U, restart_delay_ms);                 // [確認_正常系] - 1.0005 [s] を 1001 [ms] へ切り上げること。
+    EXPECT_EQ(CPLAT_OK, actual_preshutdown);            // [確認_正常系] - 2.0000001 [s] の変換に成功すること。
+    EXPECT_EQ(2001U, preshutdown_timeout_ms);           // [確認_正常系] - 2.0000001 [s] を 2001 [ms] へ切り上げること。
+    EXPECT_EQ(CPLAT_OK, actual_max);                    // [確認_正常系] - UINT32_MAX [ms] の変換に成功すること。
+    EXPECT_EQ((DWORD)UINT32_MAX, max_ms);               // [確認_正常系] - UINT32_MAX [ms] をそのまま返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_over); // [確認_異常系] - DWORD で表せない値を拒否すること。
+    EXPECT_EQ(7U, over_ms);                             // [確認_異常系] - 失敗時に出力を変更しないこと。
 }
 
 // サービスの説明を設定できない場合に WARNING トレースを出して登録を続けることの確認

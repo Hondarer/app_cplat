@@ -19,6 +19,7 @@
     #include <pthread.h>
     #include <signal.h>
     #include <stddef.h>
+    #include <inttypes.h>
     #include <stdint.h>
     #include <stdio.h>
     #include <string.h>
@@ -28,6 +29,7 @@
     #include <cplat/base/error.h>
     #include <cplat/base/error_internal.h>
     #include <cplat/base/error_message.h>
+    #include <cplat/clock/timespan.h>
     #include <cplat/crt/stdio.h>
     #include <cplat/runtime/elevated_process.h>
     #include <cplat/runtime/process.h>
@@ -56,6 +58,9 @@
     /** ユニット ファイルの内容のうち、実行ファイル パス以外の分の大きさ [byte]。 */
     #define UNIT_CONTENT_EXTRA_BYTES 2048U
 
+    /** systemd の時間指定 (符号なし 64 ビットの 10 進数と単位) を格納する配列の大きさ [byte] (終端 NUL を含む)。 */
+    #define SYSTEMD_TIMESPAN_TEXT_SIZE 32U
+
     /** エラー メッセージ整形用バッファーの大きさ [byte]。 */
     #define ERR_MSG_BUFFER_SIZE 256U
 
@@ -69,13 +74,27 @@ static_assert(((CPLAT_SERVICE_DEFAULT_START_LIMIT_BURST - 1U) * CPLAT_SERVICE_DE
 
 /**
  *  @brief          StartLimitBurst / RestartSec / StartLimitIntervalSec の到達可能性を検査します。
- *  @param[in]      burst         期間内最大起動回数 (1 以上)。
- *  @param[in]      delay_sec     再起動遅延 [s]。
- *  @param[in]      interval_sec  集計期間 [s]。
- *  @return         到達可能な場合は @ref CPLAT_OK 、到達不能またはオーバーフロー時は @ref CPLAT_ERR_INVALID_ARGUMENT。
+ *  @param[in]      burst     期間内最大起動回数 (1 以上)。
+ *  @param[in]      delay     再起動遅延。0 以上の正規形の有限時間幅。
+ *  @param[in]      interval  集計期間。正の正規形の有限時間幅。
+ *  @return         到達可能な場合は @ref CPLAT_OK 、到達不能または `(burst - 1) * delay` を
+ *                  符号付き 64 ビットの秒で表せない場合は @ref CPLAT_ERR_INVALID_ARGUMENT。
+ *
+ *  OS の単位へ変換する前の時間幅のまま、`((burst - 1) * delay) < interval` を検査します。
  */
-static int validate_start_limit(const unsigned int burst, const unsigned int delay_sec,
-                                const unsigned int interval_sec);
+static int validate_start_limit(unsigned int burst, cplat_timespan delay, cplat_timespan interval);
+
+/**
+ *  @brief          時間幅を systemd の時間指定の文字列にします。
+ *  @param[in]      span         0 以上の正規形の有限時間幅。
+ *  @param[out]     buffer_out   出力先。NULL 不可。
+ *  @param[in]      buffer_size  出力先の大きさ [byte]。
+ *  @return         成功時は @ref CPLAT_OK 、マイクロ秒の符号なし 64 ビットで表せない場合は
+ *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、出力先が足りない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
+ *
+ *  マイクロ秒未満の正の端数は切り上げます。秒の整数は単位なし、ミリ秒の整数は `ms`、それ以外は `us` を付けます。
+ */
+static int format_systemd_timespan(cplat_timespan span, char *buffer_out, size_t buffer_size);
 
 /**
  *  @brief          root 権限があるかを確認します (自動昇格は行いません)。
@@ -309,16 +328,12 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     char oom_section[128];
     char exec_start_line[CPLAT_SERVICE_EXEC_PATH_MAX + 512U];
     char err_msg[ERR_MSG_BUFFER_SIZE];
-    const char *run_args;
+    char restart_delay_text[SYSTEMD_TIMESPAN_TEXT_SIZE];
+    char start_limit_interval_text[SYSTEMD_TIMESPAN_TEXT_SIZE];
+    char watchdog_timeout_text[SYSTEMD_TIMESPAN_TEXT_SIZE];
+    cplat_internal_service_install_settings settings;
     const char *description;
     const char *exec_reload_line;
-    unsigned int restart_delay_sec;
-    unsigned int start_limit_interval_sec;
-    unsigned int start_limit_burst;
-    unsigned int watchdog_sec;
-    int disable_auto_restart;
-    int disable_watchdog;
-    int disable_oom_protection;
     FILE *fp;
     cplat_error err;
     char *argv_daemon_reload[] = {"systemctl", "daemon-reload", NULL};
@@ -326,29 +341,53 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     int ret;
     int cmd_rc;
 
-    run_args = (options != NULL && options->run_args != NULL) ? options->run_args : "run";
-    restart_delay_sec = (options != NULL && options->restart_delay_sec != 0U) ? options->restart_delay_sec
-                                                                              : CPLAT_SERVICE_DEFAULT_RESTART_DELAY_SEC;
-    start_limit_interval_sec = (options != NULL && options->start_limit_interval_sec != 0U)
-                                   ? options->start_limit_interval_sec
-                                   : CPLAT_SERVICE_DEFAULT_START_LIMIT_INTERVAL_SEC;
-    start_limit_burst = (options != NULL && options->start_limit_burst != 0U) ? options->start_limit_burst
-                                                                              : CPLAT_SERVICE_DEFAULT_START_LIMIT_BURST;
-    watchdog_sec =
-        (options != NULL && options->watchdog_sec != 0U) ? options->watchdog_sec : CPLAT_SERVICE_DEFAULT_WATCHDOG_SEC;
-    disable_auto_restart = (options != NULL) ? options->disable_auto_restart : 0;
-    disable_watchdog = (options != NULL) ? options->disable_watchdog : 0;
-    disable_oom_protection = (options != NULL) ? options->disable_oom_protection : 0;
+    ret = cplat_internal_service_resolve_install_options(options, &settings);
+    if (ret != CPLAT_OK)
+    {
+        /* トレースは補助の記録であり、出力の失敗で処理を変えないため、戻り値は明示的に破棄する。 */
+        (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
+                                 "登録オプションの時間項目が不正です。");
+        return ret;
+    }
+
     description = (def->description != NULL) ? def->description : "";
 
-    if (disable_auto_restart == 0)
+    restart_delay_text[0] = '\0';
+    start_limit_interval_text[0] = '\0';
+    watchdog_timeout_text[0] = '\0';
+
+    if (settings.disable_auto_restart == 0)
     {
-        ret = validate_start_limit(start_limit_burst, restart_delay_sec, start_limit_interval_sec);
+        ret = validate_start_limit(settings.start_limit_burst, settings.restart_delay, settings.start_limit_interval);
         if (ret != CPLAT_OK)
         {
-            /* トレースは補助の記録であり、出力の失敗で処理を変えないため、戻り値は明示的に破棄する。 */
             (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                      "StartLimit 設定が再起動遅延に対して到達不能です。");
+            return ret;
+        }
+
+        ret = format_systemd_timespan(settings.restart_delay, restart_delay_text, sizeof(restart_delay_text));
+        if (ret == CPLAT_OK)
+        {
+            ret = format_systemd_timespan(settings.start_limit_interval, start_limit_interval_text,
+                                          sizeof(start_limit_interval_text));
+        }
+
+        if (ret != CPLAT_OK)
+        {
+            (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
+                                     "再起動の時間項目を systemd の時間指定で表せません。");
+            return ret;
+        }
+    }
+
+    if (settings.watchdog_enabled != 0)
+    {
+        ret = format_systemd_timespan(settings.watchdog_timeout, watchdog_timeout_text, sizeof(watchdog_timeout_text));
+        if (ret != CPLAT_OK)
+        {
+            (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
+                                     "生存通知の期限を systemd の時間指定で表せません。");
             return ret;
         }
     }
@@ -374,14 +413,16 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
         return ret;
     }
 
-    if (run_args[0] == '\0')
+    if (settings.run_args[0] == '\0')
     {
         ret = cplat_snprintf(exec_start_line, sizeof(exec_start_line), "ExecStart=%s\n", exec_path);
     }
     else
     {
-        ret = cplat_snprintf(exec_start_line, sizeof(exec_start_line), "ExecStart=%s %s\n", exec_path, run_args);
+        ret =
+            cplat_snprintf(exec_start_line, sizeof(exec_start_line), "ExecStart=%s %s\n", exec_path, settings.run_args);
     }
+
     if (ret != CPLAT_OK)
     {
         (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
@@ -391,27 +432,30 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
 
     start_limit_section[0] = '\0';
     restart_section[0] = '\0';
-    if (disable_auto_restart == 0)
+
+    if (settings.disable_auto_restart == 0)
     {
         /*
          * 設定は systemd 229 以降の [Unit] に置く。
          * see: https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html
          */
         (void)cplat_snprintf(start_limit_section, sizeof(start_limit_section),
-                             "StartLimitIntervalSec=%u\nStartLimitBurst=%u\n", start_limit_interval_sec,
-                             start_limit_burst);
-        (void)cplat_snprintf(restart_section, sizeof(restart_section), "Restart=on-failure\nRestartSec=%u\n",
-                             restart_delay_sec);
+                             "StartLimitIntervalSec=%s\nStartLimitBurst=%u\n", start_limit_interval_text,
+                             settings.start_limit_burst);
+        (void)cplat_snprintf(restart_section, sizeof(restart_section), "Restart=on-failure\nRestartSec=%s\n",
+                             restart_delay_text);
     }
 
     watchdog_section[0] = '\0';
-    if (disable_watchdog == 0)
+
+    if (settings.watchdog_enabled != 0)
     {
-        (void)cplat_snprintf(watchdog_section, sizeof(watchdog_section), "WatchdogSec=%u\n", watchdog_sec);
+        (void)cplat_snprintf(watchdog_section, sizeof(watchdog_section), "WatchdogSec=%s\n", watchdog_timeout_text);
     }
 
     oom_section[0] = '\0';
-    if (disable_oom_protection == 0)
+
+    if (settings.disable_oom_protection == 0)
     {
         int systemd_major_version = get_systemd_major_version();
         if (systemd_major_version >= SYSTEMD_MANAGED_OOM_PREFERENCE_VERSION)
@@ -605,23 +649,84 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int validate_start_limit(const unsigned int burst, const unsigned int delay_sec, const unsigned int interval_sec)
+static int validate_start_limit(unsigned int burst, cplat_timespan delay, cplat_timespan interval)
 {
     uint64_t restarts = (uint64_t)(burst - 1U);
-    uint64_t delay = (uint64_t)delay_sec;
-    uint64_t interval = (uint64_t)interval_sec;
+    uint64_t delay_sec = (uint64_t)delay.tv_sec;
+    uint64_t product_sec;
+    uint64_t product_nsec;
+    uint64_t carry_sec;
+    uint64_t remainder_nsec;
 
-    if (delay > 0U && restarts > (UINT64_MAX / delay))
+    /* 秒部: restarts * delay.tv_sec が INT64_MAX を超える場合は表せない。 */
+    if (delay_sec > 0U && restarts > ((uint64_t)INT64_MAX / delay_sec))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if ((restarts * delay) >= interval)
+    product_sec = restarts * delay_sec;
+
+    /* ナノ秒部: restarts (32 ビット以下) * tv_nsec (1e9 未満) は符号なし 64 ビットに収まる。 */
+    product_nsec = restarts * (uint64_t)delay.tv_nsec;
+    carry_sec = product_nsec / 1000000000U;
+    remainder_nsec = product_nsec % 1000000000U;
+
+    if (carry_sec > ((uint64_t)INT64_MAX - product_sec))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    product_sec += carry_sec;
+
+    if (product_sec > (uint64_t)interval.tv_sec ||
+        (product_sec == (uint64_t)interval.tv_sec && remainder_nsec >= (uint64_t)interval.tv_nsec))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
     return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int format_systemd_timespan(cplat_timespan span, char *buffer_out, size_t buffer_size)
+{
+    uint64_t seconds = (uint64_t)span.tv_sec;
+    uint64_t fraction_usec = ((uint64_t)span.tv_nsec + 999U) / 1000U;
+    uint64_t total_usec;
+    int ret;
+
+    if (seconds > (UINT64_MAX / 1000000U))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    total_usec = seconds * 1000000U;
+    if (fraction_usec > (UINT64_MAX - total_usec))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    total_usec += fraction_usec;
+
+    /*
+     * 単位なしの値は秒、"ms" と "us" の接尾辞はミリ秒とマイクロ秒として解釈される。
+     * see: https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html
+     */
+    if ((total_usec % 1000000U) == 0U)
+    {
+        ret = cplat_snprintf(buffer_out, buffer_size, "%" PRIu64, total_usec / 1000000U);
+    }
+    else if ((total_usec % 1000U) == 0U)
+    {
+        ret = cplat_snprintf(buffer_out, buffer_size, "%" PRIu64 "ms", total_usec / 1000U);
+    }
+    else
+    {
+        ret = cplat_snprintf(buffer_out, buffer_size, "%" PRIu64 "us", total_usec);
+    }
+
+    return (ret == CPLAT_OK) ? CPLAT_OK : CPLAT_ERR_BUFFER_TOO_SMALL;
 }
 
 /* Doxygen コメントは、宣言に記載 */

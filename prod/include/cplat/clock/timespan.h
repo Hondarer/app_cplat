@@ -48,6 +48,34 @@ extern "C"
     } cplat_timespan;
 
     /**
+     *  @brief          設定の時間項目が、何を指定しているかを表します。
+     *
+     *  ゼロ初期化した値は @ref CPLAT_TIMESPAN_CONTROL_DEFAULT になります。
+     *  どの値を受理するかは、この型を使う設定項目ごとに定めます。
+     */
+    typedef enum cplat_timespan_control
+    {
+        CPLAT_TIMESPAN_CONTROL_DEFAULT = 0, /**< 利用先が定める既定値を使用します。 */
+        CPLAT_TIMESPAN_CONTROL_VALUE = 1,   /**< `cplat_timespan_setting.value` の時間幅を使用します。 */
+        CPLAT_TIMESPAN_CONTROL_DISABLED = 2 /**< 機能を無効にします。無効の意味を持つ項目だけが受理します。 */
+    } cplat_timespan_control;
+
+    /**
+     *  @brief          設定の時間項目を、制御種別と時間幅の組で表します。
+     *
+     *  `control` が @ref CPLAT_TIMESPAN_CONTROL_VALUE の場合だけ `value` を使用します。
+     *  ほかの制御種別では `value` を参照しません。
+     *  ゼロ初期化した値は「既定値を使用」を表し、時間幅 0 の指定とは区別します。
+     *  時間幅 0 や特別な数値に、既定値や無効の意味を持たせないでください。
+     */
+    typedef struct cplat_timespan_setting
+    {
+        cplat_timespan value;           /**< 時間幅です。`control` が VALUE の場合だけ使用します。 */
+        cplat_timespan_control control; /**< 制御種別です。 */
+        uint32_t _pad;                  /**< 8 [byte] アラインメント用の明示パディングです。値は参照しません。 */
+    } cplat_timespan_setting;
+
+    /**
      *  @brief          ゼロ時間幅を返します。
      *  @return          `tv_sec == 0` かつ `tv_nsec == 0` の値です。
      *

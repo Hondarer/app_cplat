@@ -31,8 +31,7 @@
  *  @param[out]     nanoseconds_out 経過時間 [ns]。負の差は 0 を格納します。
  *  @return         成功時は 0、時刻差または変換の範囲外は -1 を返します。
  *
- *  `cplat_timespec_diff_ms()` はミリ秒単位のため、
- *  ナノ秒の分解能を保つ目的で `cplat_timespec_sub()` の結果から自前で算出します。
+ *  ナノ秒の分解能を保つため、単調時刻差の秒部とナノ秒部から算出します。
  */
 static int elapsed_ns(const cplat_monotonic_time *start, const cplat_monotonic_time *end, uint64_t *nanoseconds_out);
 

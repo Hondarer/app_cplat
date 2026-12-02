@@ -304,6 +304,7 @@ Table: 時間幅・時刻点の API 群
 | 用途 | API | 選択基準 |
 |---|---|---|
 | 時間幅の生成・判定 | `cplat_timespan_zero` / `cplat_timespan_infinity` / `cplat_timespan_is_zero` / `cplat_timespan_is_infinity` / `cplat_timespan_from_parts` / `cplat_timespan_normalize` | 有限値、ゼロ、無期限を区別します。`from_parts` は数値を正規化し、`normalize` は既存値の無期限表現を維持します |
+| 設定の時間項目 | `cplat_timespan_control` / `cplat_timespan_setting` | 設定の時間項目で、既定値、時間幅、無効を制御種別で区別します。ゼロ初期化は既定値の選択で、時間幅 0 とは区別します |
 | 時間幅の単位変換 | `cplat_timespan_from_nanoseconds` / `to_nanoseconds` / `from_microseconds` / `to_microseconds` / `from_milliseconds` / `to_milliseconds` / `from_seconds` / `to_seconds` | ns・us・ms・s を使います。整数への変換は端数を 0 方向へ切り捨てます |
 | 時間幅の演算 | `cplat_timespan_add` / `subtract` / `negate` / `compare` / `equals` | 数値演算や順序比較では無期限を使用できません。戻り値と出力引数を分けます |
 | 単調時刻 | `cplat_monotonic_time_from_parts` / `normalize` / `now` / `add_timespan` / `subtract_timespan` / `difference` / `compare` / `equals` | 期限や経過時間に使用します。同じ OS 起動内で得た単調時刻だけを比較します |

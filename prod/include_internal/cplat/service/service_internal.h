@@ -16,6 +16,7 @@
 
 #include <stdint.h>
 
+#include <cplat/clock/timespan.h>
 #include <cplat/service/service.h>
 
 #ifdef __cplusplus
@@ -40,6 +41,20 @@ extern "C"
 
 /** 既定の PRESHUTDOWN 猶予 [ms] (Windows)。 */
 #define CPLAT_SERVICE_DEFAULT_PRESHUTDOWN_TIMEOUT_MS 30000U
+
+    /** 既定値を解決し、検査を終えたサービス登録設定。 */
+    typedef struct cplat_internal_service_install_settings
+    {
+        const char *run_args;                /**< 起動引数。NULL にはなりません。 */
+        cplat_timespan restart_delay;        /**< 自動再起動遅延。0 以上の有限値。 */
+        cplat_timespan start_limit_interval; /**< 起動回数集計期間。正の有限値。 */
+        cplat_timespan watchdog_timeout;     /**< 生存通知の期限。watchdog_enabled が 1 の場合だけ有効な正の有限値。 */
+        cplat_timespan preshutdown_timeout;  /**< PRESHUTDOWN 猶予。正の有限値。 */
+        unsigned int start_limit_burst;      /**< 期間内最大起動回数。1 以上。 */
+        int watchdog_enabled;                /**< 1: watchdog あり / 0: なし。 */
+        int disable_auto_restart;            /**< 0: 自動再起動あり / 非 0: なし。 */
+        int disable_oom_protection;          /**< 0: OOM 保護あり / 非 0: なし。 */
+    } cplat_internal_service_install_settings;
 
     /*
      * ============================================================
@@ -84,6 +99,18 @@ extern "C"
      *  @return         妥当な場合は @ref CPLAT_OK 、改行を含む場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      */
     int cplat_internal_service_validate_run_args(const char *run_args);
+
+    /**
+     *  @brief          サービス登録オプションの既定値を解決し、時間項目を検査します。
+     *  @param[in]      options       登録オプション。NULL 可 (すべて既定値)。
+     *  @param[out]     settings_out  解決後の設定。NULL 不可。失敗時は変更しません。
+     *  @return         成功時は @ref CPLAT_OK 、制御種別または時間幅が受理できない場合は
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  OS の単位の範囲の検査と、起動回数の制限の到達可能性の検査は行いません。
+     */
+    int cplat_internal_service_resolve_install_options(const cplat_service_install_options *options,
+                                                       cplat_internal_service_install_settings *settings_out);
 
     /**
      *  @brief          ライフサイクル コールバック (`on_start` / `on_run` / `on_stop`) を駆動します。

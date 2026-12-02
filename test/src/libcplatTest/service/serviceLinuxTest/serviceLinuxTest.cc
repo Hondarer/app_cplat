@@ -546,14 +546,18 @@ TEST_F(serviceLinuxTest, install_rejects_unreachable_start_limit)
     // Arrange
     cplat_service_definition def = make_def();
     cplat_service_install_options unreachable = {};
-    unreachable.restart_delay_sec = 5U;
+    unreachable.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    unreachable.restart_delay.value = {5, 0};
     unreachable.start_limit_burst = 5U;
-    unreachable.start_limit_interval_sec = 20U; // (5-1)*5 == 20 >= 20 -> 到達不能
+    unreachable.start_limit_interval.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    unreachable.start_limit_interval.value = {20, 0}; // (5-1)*5 == 20 >= 20 -> 到達不能
 
     cplat_service_install_options overflow = {};
-    overflow.restart_delay_sec = 0xFFFFFFFFU;
+    overflow.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    overflow.restart_delay.value = {INT64_MAX, 0};
     overflow.start_limit_burst = 0xFFFFFFFFU;
-    overflow.start_limit_interval_sec = 100U;
+    overflow.start_limit_interval.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    overflow.start_limit_interval.value = {100, 0};
 
     // Pre-Assert
 
@@ -570,6 +574,68 @@ TEST_F(serviceLinuxTest, install_rejects_unreachable_start_limit)
     EXPECT_EQ(
         CPLAT_ERR_INVALID_ARGUMENT,
         actual_overflow); // [確認_異常系] - オーバーフロー時の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+}
+
+// 受理できない時間項目の制御種別と時間幅で install が拒否されることの確認
+TEST_F(serviceLinuxTest, install_rejects_invalid_time_settings)
+{
+    // Arrange
+    cplat_service_definition def = make_def();
+    std::vector<cplat_service_install_options> cases;
+    cplat_service_install_options opts = {};
+
+    opts = {};
+    opts.start_limit_interval.control = CPLAT_TIMESPAN_CONTROL_VALUE; // 期間の時間幅 0
+    cases.push_back(opts);
+    opts = {};
+    opts.watchdog_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // watchdog の時間幅 0
+    cases.push_back(opts);
+    opts = {};
+    opts.preshutdown_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // PRESHUTDOWN 猶予の時間幅 0
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_DISABLED; // 遅延の無効
+    cases.push_back(opts);
+    opts = {};
+    opts.start_limit_interval.control = CPLAT_TIMESPAN_CONTROL_DISABLED; // 期間の無効
+    cases.push_back(opts);
+    opts = {};
+    opts.preshutdown_timeout.control = CPLAT_TIMESPAN_CONTROL_DISABLED; // PRESHUTDOWN 猶予の無効
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.restart_delay.value = {-1, 0}; // 遅延の負値
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.restart_delay.value = {0, -1}; // 遅延の無期限
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.restart_delay.value = {0, 1000000000}; // 遅延の非正規形
+    cases.push_back(opts);
+    opts = {};
+    opts.restart_delay.control = (cplat_timespan_control)3; // 未定義の制御種別
+    cases.push_back(opts);
+
+    // Pre-Assert
+
+    // Act
+    std::vector<int> actual_results;
+    for (const cplat_service_install_options &item : cases)
+    {
+        actual_results.push_back(
+            cplat_service_install(&def, &item)); // [手順] - 受理できない時間項目で cplat_service_install() を呼び出す。
+    }
+
+    // Assert
+    ASSERT_EQ(cases.size(), actual_results.size()); // [確認_異常系] - すべての入力を試したこと。
+    for (size_t i = 0U; i < actual_results.size(); i++)
+    {
+        EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_results[i])
+            << "case "
+            << i; // [確認_異常系] - 各入力の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    }
 }
 
 // 既定オプションおよび systemd 248 での unit 生成内容の確認
@@ -677,7 +743,7 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
     cplat_service_install_options opts = {};
     opts.run_args = "";
     opts.disable_auto_restart = 1;
-    opts.disable_watchdog = 1;
+    opts.watchdog_timeout.control = CPLAT_TIMESPAN_CONTROL_DISABLED;
     opts.disable_oom_protection = 1;
 
     std::string written_unit;
@@ -839,6 +905,110 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
               service_section.find("StartLimitBurst=")); // [確認_正常系] - [Service] に StartLimitBurst= がないこと。
     EXPECT_EQ(std::string::npos,
               written_unit.find("ExecReload=")); // [確認_正常系] - on_reload が nullptr のため ExecReload= がないこと。
+}
+
+// 時間項目の時間幅を systemd の時間指定の単位で書くことの確認
+TEST_F(serviceLinuxTest, install_writes_time_settings_in_systemd_units)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_service_definition def = make_def(false);
+    std::string written_unit;
+    FILE *fake_unit_fp = tmpfile();
+    ASSERT_NE(nullptr, fake_unit_fp); // [状態確認] - 一時ファイルを開けること。
+    ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+    ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
+        .WillByDefault(Invoke(
+            [](char *buf, size_t size)
+            {
+                std::snprintf(buf, size, "/usr/local/bin/my-service");
+                return CPLAT_OK;
+            }));
+    ON_CALL(mock_cplat, cplat_fopen(_, _, _)).WillByDefault(Return(fake_unit_fp));
+    ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
+        .WillByDefault(Invoke(
+            [&written_unit](FILE *fp, cplat_error *)
+            {
+                std::fflush(fp);
+                std::rewind(fp);
+                char buf[4096];
+                size_t n = std::fread(buf, 1, sizeof(buf) - 1, fp);
+                buf[n] = '\0';
+                written_unit = buf;
+                std::fclose(fp);
+                return 0;
+            }));
+    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _)).WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+    cplat_service_install_options opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.restart_delay.value = {1, 500000000}; // 1.5 [s]
+    opts.start_limit_interval.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.start_limit_interval.value = {90, 0}; // 90 [s]
+    opts.watchdog_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.watchdog_timeout.value = {1, 500}; // 1.0000005 [s]
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret =
+        cplat_service_install(&def, &opts); // [手順] - 時間項目を指定して cplat_service_install() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
+    EXPECT_THAT(written_unit, HasSubstr("RestartSec=1500ms\n")); // [確認_正常系] - 1.5 [s] をミリ秒の単位で書くこと。
+    EXPECT_THAT(written_unit,
+                HasSubstr("StartLimitIntervalSec=90\n")); // [確認_正常系] - 秒の整数を単位なしで書くこと。
+    EXPECT_THAT(written_unit,
+                HasSubstr("WatchdogSec=1000001us\n")); // [確認_正常系] - マイクロ秒未満の端数を切り上げて書くこと。
+}
+
+// 再起動遅延の時間幅 0 を受理し、待機なしの再起動を書くことの確認
+TEST_F(serviceLinuxTest, install_accepts_zero_restart_delay)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_service_definition def = make_def(false);
+    std::string written_unit;
+    FILE *fake_unit_fp = tmpfile();
+    ASSERT_NE(nullptr, fake_unit_fp); // [状態確認] - 一時ファイルを開けること。
+    ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+    ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
+        .WillByDefault(Invoke(
+            [](char *buf, size_t size)
+            {
+                std::snprintf(buf, size, "/usr/local/bin/my-service");
+                return CPLAT_OK;
+            }));
+    ON_CALL(mock_cplat, cplat_fopen(_, _, _)).WillByDefault(Return(fake_unit_fp));
+    ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
+        .WillByDefault(Invoke(
+            [&written_unit](FILE *fp, cplat_error *)
+            {
+                std::fflush(fp);
+                std::rewind(fp);
+                char buf[4096];
+                size_t n = std::fread(buf, 1, sizeof(buf) - 1, fp);
+                buf[n] = '\0';
+                written_unit = buf;
+                std::fclose(fp);
+                return 0;
+            }));
+    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _)).WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+    cplat_service_install_options opts = {};
+    opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.restart_delay.value = {0, 0};
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret =
+        cplat_service_install(&def, &opts); // [手順] - 再起動遅延を時間幅 0 にして cplat_service_install() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
+    EXPECT_THAT(written_unit, HasSubstr("RestartSec=0\n")); // [確認_正常系] - RestartSec=0 を書くこと。
 }
 
 // root 権限での uninstall 成功 (unit ファイル ENOENT 許容) の確認

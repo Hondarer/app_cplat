@@ -24,6 +24,7 @@
     #include <string.h>
 
     #include <cplat/base/error_internal.h>
+    #include <cplat/clock/timespan.h>
     #include <cplat/crt/stdio.h>
     #include <cplat/runtime/elevated_process.h>
     #include <cplat/runtime/abort.h>
@@ -87,6 +88,14 @@ static void handle_session_change(const DWORD ev_type, const LPVOID ev_data);
 static DWORD WINAPI service_ctrl_handler(DWORD ctrl, DWORD ev_type, LPVOID ev_data, LPVOID context);
 static VOID WINAPI service_main(DWORD argc, LPWSTR *argv);
 static int wait_for_service_stop(SC_HANDLE service, int *timed_out);
+
+/**
+ *  @brief          時間幅を、ミリ秒の DWORD へ切り上げて変換します。
+ *  @param[in]      span              0 以上の正規形の有限時間幅。
+ *  @param[out]     milliseconds_out  変換結果。NULL 不可。失敗時は変更しません。
+ *  @return         成功時は @ref CPLAT_OK 、DWORD で表せない場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+ */
+static int timespan_to_dword_milliseconds(cplat_timespan span, DWORD *milliseconds_out);
 
 /*
  * ============================================================
@@ -234,11 +243,10 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     SC_HANDLE svc = NULL;
     char bin_path[CPLAT_SERVICE_EXEC_PATH_MAX + SVC_BIN_PATH_EXTRA_BYTES];
     char exe_path[CPLAT_SERVICE_EXEC_PATH_MAX];
-    const char *run_args;
     const char *description_text;
-    unsigned int restart_delay_sec;
-    unsigned int preshutdown_timeout_ms;
-    int disable_auto_restart;
+    cplat_internal_service_install_settings settings;
+    DWORD restart_delay_ms = 0;
+    DWORD preshutdown_timeout_ms = 0;
     int ret;
 
     if (def->display_name == NULL || def->display_name[0] == '\0')
@@ -246,18 +254,23 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    run_args = (options != NULL && options->run_args != NULL) ? options->run_args : "run";
-    restart_delay_sec = (options != NULL && options->restart_delay_sec != 0U) ? options->restart_delay_sec
-                                                                              : CPLAT_SERVICE_DEFAULT_RESTART_DELAY_SEC;
-    preshutdown_timeout_ms = (options != NULL && options->preshutdown_timeout_ms != 0U)
-                                 ? options->preshutdown_timeout_ms
-                                 : CPLAT_SERVICE_DEFAULT_PRESHUTDOWN_TIMEOUT_MS;
-    disable_auto_restart = (options != NULL) ? options->disable_auto_restart : 0;
+    ret = cplat_internal_service_resolve_install_options(options, &settings);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
     description_text = (def->description != NULL) ? def->description : "";
 
-    if (disable_auto_restart == 0 && restart_delay_sec > (UINT32_MAX / 1000U))
+    ret = timespan_to_dword_milliseconds(settings.preshutdown_timeout, &preshutdown_timeout_ms);
+    if (ret == CPLAT_OK && settings.disable_auto_restart == 0)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        ret = timespan_to_dword_milliseconds(settings.restart_delay, &restart_delay_ms);
+    }
+
+    if (ret != CPLAT_OK)
+    {
+        return ret;
     }
 
     ret = check_admin_privilege("install");
@@ -277,14 +290,15 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     /*
      * see: https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-createservicew
      */
-    if (run_args[0] == '\0')
+    if (settings.run_args[0] == '\0')
     {
         ret = cplat_snprintf(bin_path, sizeof(bin_path), "\"%s\"", exe_path);
     }
     else
     {
-        ret = cplat_snprintf(bin_path, sizeof(bin_path), "\"%s\" %s", exe_path, run_args);
+        ret = cplat_snprintf(bin_path, sizeof(bin_path), "\"%s\" %s", exe_path, settings.run_args);
     }
+
     if (ret != CPLAT_OK)
     {
         (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
@@ -350,24 +364,30 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
                                       "サービスの説明の設定に失敗しました (エラー コード: %lu)。", GetLastError());
         }
 
-        preshutdown_info.dwPreshutdownTimeout = (DWORD)preshutdown_timeout_ms;
+        preshutdown_info.dwPreshutdownTimeout = preshutdown_timeout_ms;
         if (!ChangeServiceConfig2W(svc, SERVICE_CONFIG_PRESHUTDOWN_INFO, &preshutdown_info))
         {
             (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
                                       "PRESHUTDOWN 猶予の設定に失敗しました (エラー コード: %lu)。", GetLastError());
         }
 
-        if (disable_auto_restart == 0)
+        if (settings.disable_auto_restart == 0)
         {
             SC_ACTION restart_action;
             SERVICE_FAILURE_ACTIONSW failure_actions;
             SERVICE_FAILURE_ACTIONS_FLAG failure_flag;
 
             restart_action.Type = SC_ACTION_RESTART;
-            restart_action.Delay = (DWORD)(restart_delay_sec * 1000U);
+
+            /*
+             * Delay は実行までの待機時間 [ms] で、0 に特別な意味はない。
+             * see: https://learn.microsoft.com/en-us/windows/win32/api/winsvc/ns-winsvc-sc_action
+             */
+            restart_action.Delay = restart_delay_ms;
             failure_actions.dwResetPeriod = SVC_FAILURE_RESET_PERIOD_SEC;
             failure_actions.lpRebootMsg = NULL;
             failure_actions.lpCommand = NULL;
+
             /*
              * see: https://learn.microsoft.com/en-us/windows/win32/api/winsvc/ns-winsvc-service_failure_actionsw
              */
@@ -857,6 +877,29 @@ static int wait_for_service_stop(SC_HANDLE service, int *timed_out)
     }
 
     return 1;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int timespan_to_dword_milliseconds(cplat_timespan span, DWORD *milliseconds_out)
+{
+    uint64_t seconds = (uint64_t)span.tv_sec;
+    uint64_t total_ms;
+
+    if (seconds > ((uint64_t)UINT32_MAX / 1000U))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    total_ms = (seconds * 1000U) + (((uint64_t)span.tv_nsec + 999999U) / 1000000U);
+    if (total_ms > (uint64_t)UINT32_MAX)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    *milliseconds_out = (DWORD)total_ms;
+
+    return CPLAT_OK;
 }
 
 #endif /* PLATFORM_WINDOWS */

@@ -37,6 +37,22 @@ static int wait_for_stop_body(const cplat_internal_wait_deadline *deadline);
  */
 static void shutdown_request_callback(const cplat_shutdown_event *event, void *context);
 
+/**
+ *  @brief          設定の時間項目を、項目ごとの受理規則で解決します。
+ *  @param[in]      setting         設定項目。NULL 可 (既定値を使用)。
+ *  @param[in]      default_value   既定値の時間幅。
+ *  @param[in]      allow_zero      時間幅 0 を受理する場合は 1、拒否する場合は 0。
+ *  @param[in]      allow_disabled  無効を受理する場合は 1、拒否する場合は 0。
+ *  @param[out]     value_out       解決後の時間幅。NULL 不可。無効の場合はゼロを格納します。
+ *  @param[out]     enabled_out     無効の場合は 0、それ以外は 1。NULL 不可。
+ *  @return         成功時は @ref CPLAT_OK 、制御種別または時間幅が受理できない場合は
+ *                  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。失敗時は出力を変更しません。
+ *
+ *  値の時間幅は、正規形の有限値 (`tv_sec` が 0 以上、`tv_nsec` が 0 から 999,999,999) だけを受理します。
+ */
+static int resolve_timespan_setting(const cplat_timespan_setting *setting, cplat_timespan default_value, int allow_zero,
+                                    int allow_disabled, cplat_timespan *value_out, int *enabled_out);
+
 /*
  * ============================================================
  *  内部状態 (プロセス グローバル)
@@ -426,6 +442,67 @@ int cplat_internal_service_validate_run_args(const char *run_args)
 
 /* Doxygen コメントは、宣言に記載 */
 
+int cplat_internal_service_resolve_install_options(const cplat_service_install_options *options,
+                                                   cplat_internal_service_install_settings *settings_out)
+{
+    static const cplat_timespan default_restart_delay = {(int64_t)CPLAT_SERVICE_DEFAULT_RESTART_DELAY_SEC, 0};
+    static const cplat_timespan default_start_limit_interval = {(int64_t)CPLAT_SERVICE_DEFAULT_START_LIMIT_INTERVAL_SEC,
+                                                                0};
+    static const cplat_timespan default_watchdog_timeout = {(int64_t)CPLAT_SERVICE_DEFAULT_WATCHDOG_SEC, 0};
+    static const cplat_timespan default_preshutdown_timeout = {
+        (int64_t)(CPLAT_SERVICE_DEFAULT_PRESHUTDOWN_TIMEOUT_MS / 1000U),
+        (int64_t)(CPLAT_SERVICE_DEFAULT_PRESHUTDOWN_TIMEOUT_MS % 1000U) * 1000000};
+    cplat_internal_service_install_settings settings;
+    int enabled = 0;
+    int ret;
+
+    if (settings_out == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    settings.run_args = (options != NULL && options->run_args != NULL) ? options->run_args : "run";
+    settings.start_limit_burst = (options != NULL && options->start_limit_burst != 0U)
+                                     ? options->start_limit_burst
+                                     : CPLAT_SERVICE_DEFAULT_START_LIMIT_BURST;
+    settings.disable_auto_restart = (options != NULL) ? options->disable_auto_restart : 0;
+    settings.disable_oom_protection = (options != NULL) ? options->disable_oom_protection : 0;
+
+    ret = resolve_timespan_setting((options != NULL) ? &options->restart_delay : NULL, default_restart_delay, 1, 0,
+                                   &settings.restart_delay, &enabled);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    ret = resolve_timespan_setting((options != NULL) ? &options->start_limit_interval : NULL,
+                                   default_start_limit_interval, 0, 0, &settings.start_limit_interval, &enabled);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    ret = resolve_timespan_setting((options != NULL) ? &options->watchdog_timeout : NULL, default_watchdog_timeout, 0,
+                                   1, &settings.watchdog_timeout, &settings.watchdog_enabled);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    ret = resolve_timespan_setting((options != NULL) ? &options->preshutdown_timeout : NULL,
+                                   default_preshutdown_timeout, 0, 0, &settings.preshutdown_timeout, &enabled);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    *settings_out = settings;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_internal_service_run_callbacks(const cplat_service_definition *def)
 {
     int callback_rc = 0;
@@ -610,4 +687,48 @@ static void shutdown_request_callback(const cplat_shutdown_event *event, void *c
     (void)event;
     (void)context;
     cplat_service_request_stop();
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int resolve_timespan_setting(const cplat_timespan_setting *setting, cplat_timespan default_value, int allow_zero,
+                                    int allow_disabled, cplat_timespan *value_out, int *enabled_out)
+{
+    static const cplat_timespan disabled_value = {0, 0};
+    cplat_timespan_control control = (setting != NULL) ? setting->control : CPLAT_TIMESPAN_CONTROL_DEFAULT;
+
+    switch (control)
+    {
+    case CPLAT_TIMESPAN_CONTROL_DEFAULT:
+        *value_out = default_value;
+        *enabled_out = 1;
+        return CPLAT_OK;
+
+    case CPLAT_TIMESPAN_CONTROL_VALUE:
+        if (setting->value.tv_sec < 0 || setting->value.tv_nsec < 0 || setting->value.tv_nsec > 999999999)
+        {
+            /* 負値、無期限 (tv_nsec == -1)、非正規形を拒否する。 */
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+        if (allow_zero == 0 && setting->value.tv_sec == 0 && setting->value.tv_nsec == 0)
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+
+        *value_out = setting->value;
+        *enabled_out = 1;
+        return CPLAT_OK;
+
+    case CPLAT_TIMESPAN_CONTROL_DISABLED:
+        if (allow_disabled == 0)
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+        *value_out = disabled_value;
+        *enabled_out = 0;
+        return CPLAT_OK;
+
+    default:
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
 }
