@@ -390,8 +390,11 @@ TEST(accountTokenLinuxTest, from_id_returns_token_holding_user_information)
         5,
         g_live_allocations); // [確認_正常系] - 生きている領域が、トークン、補助グループ、名前、ホーム、シェルの 5 個であること。
 
+    // Act_2
     cplat_account_token_dispose(token); // [手順] - cplat_account_token_dispose() で破棄する。
-    EXPECT_EQ(0, g_live_allocations);   // [確認_正常系] - 破棄の後、確保した領域がすべて解放されること。
+
+    // Assert_2
+    EXPECT_EQ(0, g_live_allocations); // [確認_正常系] - 破棄の後、確保した領域がすべて解放されること。
 }
 
 // getgrouplist() が 1 回目に -1 と要素数 40 を返した場合に、40 個で確保し直して成功することの確認
@@ -430,8 +433,11 @@ TEST(accountTokenLinuxTest, from_id_retries_getgrouplist_once_with_returned_coun
     EXPECT_EQ(40U, token->group_count);  // [確認_正常系] - 補助グループが 40 個であること。
     EXPECT_EQ(1039U, token->groups[39]); // [確認_正常系] - 補助グループの最後が 1039 であること。
 
+    // Act_2
     cplat_account_token_dispose(token); // [手順] - cplat_account_token_dispose() で破棄する。
-    EXPECT_EQ(0, g_live_allocations);   // [確認_正常系] - 確保した領域がすべて解放されること (32 個の配列を含む)。
+
+    // Assert_2
+    EXPECT_EQ(0, g_live_allocations); // [確認_正常系] - 確保した領域がすべて解放されること (32 個の配列を含む)。
 }
 
 // 再試行しても getgrouplist() が -1 を返す場合に LIMIT_EXCEEDED を返し、領域を解放することの確認
@@ -475,7 +481,6 @@ TEST(accountTokenLinuxTest, from_id_returns_invalid_argument_when_id_is_group)
     // Pre-Assert
     EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - getpwuid_r() が呼び出されないこと。
-    // [Pre-Assert手順] - getpwuid_r() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_token_from_id(&id, &token, nullptr); // [手順] - GROUP の識別子を指定して呼び出す。
@@ -570,7 +575,6 @@ TEST(accountTokenLinuxTest, from_id_returns_not_found_when_user_does_not_exist)
     // [Pre-Assert手順] - getpwuid_r() から、結果を NULL にして 0 を返す。
     EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - getgrouplist() が呼び出されないこと。
-    // [Pre-Assert手順] - getgrouplist() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
@@ -658,7 +662,6 @@ TEST(accountTokenLinuxTest, from_id_returns_out_of_memory_when_work_buffer_alloc
     // Pre-Assert
     EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - getpwuid_r() が呼び出されないこと。
-    // [Pre-Assert手順] - getpwuid_r() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
@@ -691,7 +694,7 @@ TEST_P(accountTokenLinuxAllocationTest, from_id_returns_out_of_memory_and_releas
 
     // Pre-Assert
     ON_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillByDefault(Invoke(pwuid_found));
-    // [Pre-Assert手順] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返す。
+    // [状態] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返すように既定動作を設定する。
     if (GetParam() == 7)
     {
         EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillOnce(Invoke(grouplist_too_small));
@@ -701,7 +704,7 @@ TEST_P(accountTokenLinuxAllocationTest, from_id_returns_out_of_memory_and_releas
     else
     {
         ON_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillByDefault(Invoke(grouplist_three));
-        // [Pre-Assert手順] - getgrouplist() から、補助グループ 3 個を設定して 3 を返す。
+        // [状態] - getgrouplist() から、補助グループ 3 個を設定して 3 を返すように既定動作を設定する。
     }
 
     // Act
@@ -733,7 +736,7 @@ TEST(accountTokenLinuxTest, get_id_returns_user_id_of_token_uid)
     cplat_account_id expected = make_number_id(kAliceUid, CPLAT_ACCOUNT_KIND_USER); // [状態] - 期待する識別子を作る。
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};       // [状態] - 詳細へ値を入れる。
 
-    ASSERT_NE(nullptr, token); // [状態] - トークンが作れていること。
+    ASSERT_NE(nullptr, token); // [状態確認] - token が nullptr 以外であること。
 
     // Act
     int actual_ret =
@@ -794,7 +797,6 @@ TEST(accountTokenLinuxTest, dispose_does_nothing_when_token_is_null)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_free(_)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_free() が呼び出されないこと。
-    // [Pre-Assert手順] - cplat_free() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     cplat_account_token_dispose(nullptr); // [手順] - nullptr を指定して cplat_account_token_dispose() を呼び出す。
@@ -824,9 +826,8 @@ TEST(accountTokenLinuxTest, dispose_releases_all_fields_including_session_env)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_free(_)).Times(8);
     // [Pre-Assert確認_正常系] - cplat_free() が、環境変数 2 個、配列、補助グループ、名前、ホーム、シェル、トークンの 8 回呼び出されること。
-    // [Pre-Assert手順] - cplat_free() は、既定の動作 (記録して実関数へ委譲) のまま呼び出す。
 
-    EXPECT_EQ(8, g_live_allocations); // [状態] - 確保した領域が 8 個であること。
+    EXPECT_EQ(8, g_live_allocations); // [状態確認] - g_live_allocations が 8 であること。
 
     // Act
     cplat_account_token_dispose(token); // [手順] - cplat_account_token_dispose() を呼び出す。

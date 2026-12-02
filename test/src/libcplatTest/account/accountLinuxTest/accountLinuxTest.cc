@@ -183,13 +183,10 @@ TEST(accountLinuxTest, get_current_returns_user_real_id_from_getuid)
     // [Pre-Assert手順] - getuid() から 1001 を返す。
     EXPECT_CALL(mock_unistd, geteuid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - geteuid() が呼び出されないこと。
-    // [Pre-Assert手順] - geteuid() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_unistd, getgid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getgid() が呼び出されないこと。
-    // [Pre-Assert手順] - getgid() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_unistd, getegid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getegid() が呼び出されないこと。
-    // [Pre-Assert手順] - getegid() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -223,13 +220,10 @@ TEST(accountLinuxTest, get_current_returns_user_effective_id_from_geteuid)
     // [Pre-Assert手順] - geteuid() から 1002 を返す。
     EXPECT_CALL(mock_unistd, getuid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getuid() が呼び出されないこと。
-    // [Pre-Assert手順] - getuid() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_unistd, getgid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getgid() が呼び出されないこと。
-    // [Pre-Assert手順] - getgid() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_unistd, getegid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getegid() が呼び出されないこと。
-    // [Pre-Assert手順] - getegid() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -263,13 +257,10 @@ TEST(accountLinuxTest, get_current_returns_group_real_id_from_getgid)
     // [Pre-Assert手順] - getgid() から 2001 を返す。
     EXPECT_CALL(mock_unistd, getuid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getuid() が呼び出されないこと。
-    // [Pre-Assert手順] - getuid() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_unistd, geteuid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - geteuid() が呼び出されないこと。
-    // [Pre-Assert手順] - geteuid() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_unistd, getegid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getegid() が呼び出されないこと。
-    // [Pre-Assert手順] - getegid() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -303,13 +294,10 @@ TEST(accountLinuxTest, get_current_returns_group_effective_id_from_getegid)
     // [Pre-Assert手順] - getegid() から 2002 を返す。
     EXPECT_CALL(mock_unistd, getuid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getuid() が呼び出されないこと。
-    // [Pre-Assert手順] - getuid() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_unistd, geteuid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - geteuid() が呼び出されないこと。
-    // [Pre-Assert手順] - geteuid() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_unistd, getgid(_, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - getgid() が呼び出されないこと。
-    // [Pre-Assert手順] - getgid() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -657,7 +645,6 @@ TEST(accountLinuxTest, lookup_name_returns_out_of_memory_when_calloc_fails)
     // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - getpwnam_r() が呼び出されないこと。
-    // [Pre-Assert手順] - getpwnam_r() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_lookup_name(

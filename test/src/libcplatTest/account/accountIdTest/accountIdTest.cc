@@ -1,8 +1,10 @@
+/* Windows SDK のヘッダーを testfw.h の using namespace std より前に取り込み、byte のあいまいさを避ける。 */
+#include <cplat/account/account_internal.h>
+
 #include <testfw.h>
 #include <mock_cplat.h>
 
 #include <cplat/account/account.h>
-#include <cplat/account/account_internal.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 

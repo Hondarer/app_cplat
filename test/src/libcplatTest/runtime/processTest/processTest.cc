@@ -1,3 +1,6 @@
+/* Windows SDK のヘッダーを testfw.h の using namespace std より前に取り込み、byte のあいまいさを避ける。 */
+#include <cplat/account/account_internal.h>
+
 #include <testfw.h>
 #include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
@@ -6,7 +9,6 @@
 #include <mock_unistd.h>
 #include <sys/mock_wait.h>
 
-#include <cplat/account/account_internal.h>
 #include <cplat/base/error.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result_internal.h>
@@ -3908,7 +3910,7 @@ TEST(processTest, ChildWithTokenReportsSetgroupsFailure)
     // Assert
     EXPECT_EQ(127, result); // [確認_異常系] - setgroups() の失敗で終了コード 127 を返すこと。
     EXPECT_NE(std::string::npos,
-              diagnostic.find("setgroups")); // [確認_異常系] - 診断に失敗した関数の名前 setgroups が含まれること。
+              diagnostic.find("setgroups")); // [確認_異常系] - 診断に失敗した関数の名前 setgroups() が含まれること。
     EXPECT_NE(std::string::npos,
               diagnostic.find("errno=1")); // [確認_異常系] - 診断に errno の値 (EPERM の 1) が含まれること。
 }
@@ -3963,7 +3965,7 @@ TEST(processTest, ChildWithTokenReportsSetresgidFailure)
     // Assert
     EXPECT_EQ(127, result); // [確認_異常系] - setresgid() の失敗で終了コード 127 を返すこと。
     EXPECT_NE(std::string::npos,
-              diagnostic.find("setresgid")); // [確認_異常系] - 診断に失敗した関数の名前 setresgid が含まれること。
+              diagnostic.find("setresgid")); // [確認_異常系] - 診断に失敗した関数の名前 setresgid() が含まれること。
     EXPECT_NE(std::string::npos,
               diagnostic.find("errno=" +
                               std::to_string(EAGAIN))); // [確認_異常系] - 診断に errno の値 (EAGAIN) が含まれること。
@@ -4020,7 +4022,7 @@ TEST(processTest, ChildWithTokenReportsSetresuidFailure)
     // Assert
     EXPECT_EQ(127, result); // [確認_異常系] - setresuid() の失敗で終了コード 127 を返すこと。
     EXPECT_NE(std::string::npos,
-              diagnostic.find("setresuid")); // [確認_異常系] - 診断に失敗した関数の名前 setresuid が含まれること。
+              diagnostic.find("setresuid")); // [確認_異常系] - 診断に失敗した関数の名前 setresuid() が含まれること。
     EXPECT_NE(std::string::npos,
               diagnostic.find("errno=" +
                               std::to_string(EACCES))); // [確認_異常系] - 診断に errno の値 (EACCES) が含まれること。
@@ -4615,7 +4617,8 @@ TEST(processTest, TokenStartReleasesProfileWhenCreateProcessFails)
     options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - ユーザーの環境を用意する TOKEN を指定する。
     options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
     options.identity.token = &token;
-    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _)).WillByDefault(Return(TRUE));
+    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
+        .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
     ON_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _))
@@ -4629,8 +4632,12 @@ TEST(processTest, TokenStartReleasesProfileWhenCreateProcessFails)
         .WillByDefault(
             DoAll(SetArgPointee<6>(duplicated_handle), Return(TRUE))); // [状態] - トークンの複製を成功させる。
     ON_CALL(mock_userenv, CreateEnvironmentBlock(_, _, _, _, _, _))
-        .WillByDefault(DoAll(SetArgPointee<3>(static_cast<LPVOID>(user_block)), Return(TRUE)));
-    ON_CALL(mock_userenv, DestroyEnvironmentBlock(_, _, _, _)).WillByDefault(Return(TRUE));
+        .WillByDefault(DoAll(
+            SetArgPointee<3>(static_cast<LPVOID>(user_block)),
+            Return(
+                TRUE))); // [状態] - CreateEnvironmentBlock() から環境ブロックを設定して TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_userenv, DestroyEnvironmentBlock(_, _, _, _))
+        .WillByDefault(Return(TRUE)); // [状態] - DestroyEnvironmentBlock() から TRUE を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -4692,7 +4699,8 @@ TEST(processTest, TokenFallbackUnloadsProfileAndUsesLogonWithProfile)
     options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - ユーザーの環境を用意する TOKEN を指定する。
     options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
     options.identity.token = &token;
-    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _)).WillByDefault(Return(TRUE));
+    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
+        .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
     ON_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _))
@@ -4706,8 +4714,12 @@ TEST(processTest, TokenFallbackUnloadsProfileAndUsesLogonWithProfile)
         .WillByDefault(
             DoAll(SetArgPointee<6>(duplicated_handle), Return(TRUE))); // [状態] - トークンの複製を成功させる。
     ON_CALL(mock_userenv, CreateEnvironmentBlock(_, _, _, _, _, _))
-        .WillByDefault(DoAll(SetArgPointee<3>(static_cast<LPVOID>(user_block)), Return(TRUE)));
-    ON_CALL(mock_userenv, DestroyEnvironmentBlock(_, _, _, _)).WillByDefault(Return(TRUE));
+        .WillByDefault(DoAll(
+            SetArgPointee<3>(static_cast<LPVOID>(user_block)),
+            Return(
+                TRUE))); // [状態] - CreateEnvironmentBlock() から環境ブロックを設定して TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_userenv, DestroyEnvironmentBlock(_, _, _, _))
+        .WillByDefault(Return(TRUE)); // [状態] - DestroyEnvironmentBlock() から TRUE を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
@@ -4778,7 +4790,8 @@ TEST(processTest, TokenStartReportsProfileLoadFailures)
     options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - ユーザーの環境を用意する TOKEN を指定する。
     options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
     options.identity.token = &token;
-    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _)).WillByDefault(Return(TRUE));
+    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
+        .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
 

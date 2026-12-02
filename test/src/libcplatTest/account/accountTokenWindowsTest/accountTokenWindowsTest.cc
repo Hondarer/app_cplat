@@ -236,12 +236,11 @@ TEST(accountTokenWindowsTest, logon_splits_domain_and_user_at_backslash)
     // [Pre-Assert手順] - LogonUserW() から、引数を記録してトークンを設定し、TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - CloseHandle() が呼び出されないこと。
-    // [Pre-Assert手順] - CloseHandle() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
         cplat_account_token_logon("DOM\\alice", "secret", &token,
-                                  &detail); // [手順] - `DOM\alice` を指定して cplat_account_token_logon() を呼び出す。
+                                  &detail); // [手順] - "DOM\\alice" を指定して cplat_account_token_logon() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);        // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -306,7 +305,7 @@ TEST(accountTokenWindowsTest, logon_uses_dot_domain_when_name_has_no_separator)
     // Act
     int actual_ret =
         cplat_account_token_logon("alice", "secret", &token,
-                                  nullptr); // [手順] - `alice` を指定して cplat_account_token_logon() を呼び出す。
+                                  nullptr); // [手順] - "alice" を指定して cplat_account_token_logon() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);   // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -329,12 +328,11 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_user_part_is_e
     // Pre-Assert
     EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LogonUserW() が呼び出されないこと。
-    // [Pre-Assert手順] - LogonUserW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
         cplat_account_token_logon("DOM\\", "secret", &token,
-                                  nullptr); // [手順] - `DOM\` を指定して cplat_account_token_logon() を呼び出す。
+                                  nullptr); // [手順] - "DOM\\" を指定して cplat_account_token_logon() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
@@ -353,12 +351,11 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_domain_part_is
     // Pre-Assert
     EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LogonUserW() が呼び出されないこと。
-    // [Pre-Assert手順] - LogonUserW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
         cplat_account_token_logon("\\alice", "secret", &token,
-                                  nullptr); // [手順] - `\alice` を指定して cplat_account_token_logon() を呼び出す。
+                                  nullptr); // [手順] - "\\alice" を指定して cplat_account_token_logon() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
@@ -384,9 +381,9 @@ TEST(accountTokenWindowsTest, logon_returns_permission_denied_when_logon_failure
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_LOGON_FAILURE を返す。
     ON_CALL(mock_cplat, cplat_secure_zero(_, _)).WillByDefault(Invoke(secure_zero_record));
-    // [Pre-Assert手順] - cplat_secure_zero() の呼び出しを記録する。
+    // [状態] - cplat_secure_zero() の呼び出しを記録するように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(Invoke(free_record));
-    // [Pre-Assert手順] - cplat_free() の呼び出しを記録する。
+    // [状態] - cplat_free() の呼び出しを記録するように既定動作を設定する。
 
     // Act
     int actual_ret = cplat_account_token_logon(
@@ -450,7 +447,6 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_encoding_when_name_is_invali
     // Pre-Assert
     EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LogonUserW() が呼び出されないこと。
-    // [Pre-Assert手順] - LogonUserW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_token_logon(
@@ -474,7 +470,6 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_encoding_when_password_is_in
     // Pre-Assert
     EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LogonUserW() が呼び出されないこと。
-    // [Pre-Assert手順] - LogonUserW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_token_logon(
@@ -507,7 +502,7 @@ TEST(accountTokenWindowsTest, logon_zeroes_wide_password_before_free_on_success)
     // [Pre-Assert確認_正常系] - cplat_secure_zero() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_secure_zero() から、消去の時点の内容を記録する。
     ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(Invoke(free_record));
-    // [Pre-Assert手順] - cplat_free() の呼び出しを記録する。
+    // [状態] - cplat_free() の呼び出しを記録するように既定動作を設定する。
 
     // Act
     int actual_ret = cplat_account_token_logon("alice", "secret", &token,
@@ -534,7 +529,6 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_name_is_null)
     // Pre-Assert
     EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LogonUserW() が呼び出されないこと。
-    // [Pre-Assert手順] - LogonUserW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
@@ -609,7 +603,6 @@ TEST(accountTokenWindowsTest, from_id_holds_handle_returned_by_s4u_logon)
     // Pre-Assert
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - CloseHandle() が呼び出されないこと。
-    // [Pre-Assert手順] - CloseHandle() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
@@ -643,7 +636,6 @@ TEST(accountTokenWindowsTest, from_id_propagates_s4u_logon_failure)
     // Pre-Assert
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - CloseHandle() が呼び出されないこと。
-    // [Pre-Assert手順] - CloseHandle() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
@@ -849,7 +841,8 @@ TEST(accountTokenWindowsTest, dispose_closes_handle_once)
     cplat_account_token *token = nullptr;                                      // [状態] - 出力先を用意する。
 
     ASSERT_EQ(CPLAT_OK,
-              cplat_account_token_from_id(&id, &token, nullptr)); // [状態] - 代役が返したハンドルを持つトークンを作る。
+              cplat_account_token_from_id(
+                  &id, &token, nullptr)); // [状態確認] - cplat_account_token_from_id() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kS4uToken))).WillOnce(Return(TRUE));
@@ -873,7 +866,6 @@ TEST(accountTokenWindowsTest, dispose_does_nothing_when_token_is_null)
     // Pre-Assert
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - CloseHandle() が呼び出されないこと。
-    // [Pre-Assert手順] - CloseHandle() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     cplat_account_token_dispose(nullptr); // [手順] - nullptr を指定して cplat_account_token_dispose() を呼び出す。

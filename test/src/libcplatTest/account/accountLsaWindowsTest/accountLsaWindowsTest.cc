@@ -354,7 +354,7 @@ TEST(accountLsaWindowsTest, password_logon_passes_expected_arguments_to_lsa)
     // Act
     int actual_ret = cplat_internal_account_lsa_logon_password(
         "DOM\\alice", "secret", nullptr, &handle,
-        &detail); // [手順] - `DOM\alice` で cplat_internal_account_lsa_logon_password() を呼び出す。
+        &detail); // [手順] - "DOM\\alice" で cplat_internal_account_lsa_logon_password() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);            // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -436,7 +436,7 @@ TEST(accountLsaWindowsTest, password_logon_uses_dot_domain_for_plain_name)
     // Act
     int actual_ret = cplat_internal_account_lsa_logon_password(
         "alice", "secret", nullptr, &handle,
-        nullptr); // [手順] - `alice` で cplat_internal_account_lsa_logon_password() を呼び出す。
+        nullptr); // [手順] - "alice" で cplat_internal_account_lsa_logon_password() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);          // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1023,10 +1023,11 @@ TEST(accountLsaWindowsTest, password_logon_returns_invalid_argument_for_invalid_
     int null_password_ret =
         cplat_internal_account_lsa_logon_password("alice", nullptr, nullptr, &handle,
                                                   nullptr); // [手順] - password に nullptr を指定して呼び出す。
-    int empty_domain_ret = cplat_internal_account_lsa_logon_password("\\alice", "secret", nullptr, &handle,
-                                                                     nullptr); // [手順] - `\alice` を指定して呼び出す。
+    int empty_domain_ret =
+        cplat_internal_account_lsa_logon_password("\\alice", "secret", nullptr, &handle,
+                                                  nullptr); // [手順] - "\\alice" を指定して呼び出す。
     int empty_user_ret = cplat_internal_account_lsa_logon_password("DOM\\", "secret", nullptr, &handle,
-                                                                   nullptr); // [手順] - `DOM\` を指定して呼び出す。
+                                                                   nullptr); // [手順] - "DOM\\" を指定して呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,

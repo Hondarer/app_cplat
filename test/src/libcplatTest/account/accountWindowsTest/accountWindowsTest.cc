@@ -162,7 +162,6 @@ TEST(accountWindowsTest, get_current_reads_user_from_process_token_for_real)
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - OpenThreadToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenThreadToken() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kProcessToken, TokenUser, _, _, _))
         .WillOnce(Invoke(get_token_user));
     // [Pre-Assert確認_正常系] - GetTokenInformation() が TokenUser を指定して 1 回呼び出されること。
@@ -205,7 +204,6 @@ TEST(accountWindowsTest, get_current_reads_group_from_process_token_for_real)
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - OpenThreadToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenThreadToken() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kProcessToken, TokenPrimaryGroup, _, _, _))
         .WillOnce(Invoke(get_token_primary_group));
     // [Pre-Assert確認_正常系] - GetTokenInformation() が TokenPrimaryGroup を指定して 1 回呼び出されること。
@@ -248,7 +246,6 @@ TEST(accountWindowsTest, get_current_uses_thread_token_for_effective)
     // [Pre-Assert手順] - OpenThreadToken() から、スレッドのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - OpenProcessToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenProcessToken() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kThreadToken, TokenUser, _, _, _))
         .WillOnce(Invoke(get_token_user));
     // [Pre-Assert確認_正常系] - GetTokenInformation() が TokenUser を指定して 1 回呼び出されること。
@@ -338,7 +335,6 @@ TEST(accountWindowsTest, get_current_fails_when_thread_token_error_is_not_no_tok
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - OpenProcessToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenProcessToken() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -377,7 +373,6 @@ TEST(accountWindowsTest, get_current_fails_when_open_process_token_fails)
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - CloseHandle() が呼び出されないこと。
-    // [Pre-Assert手順] - CloseHandle() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -495,10 +490,8 @@ TEST(accountWindowsTest, get_current_returns_invalid_argument_when_kind_is_none)
     // Pre-Assert
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - OpenProcessToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenProcessToken() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - OpenThreadToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenThreadToken() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -528,10 +521,8 @@ TEST(accountWindowsTest, get_current_returns_invalid_argument_when_which_is_unde
     // Pre-Assert
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - OpenProcessToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenProcessToken() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - OpenThreadToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenThreadToken() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -560,10 +551,8 @@ TEST(accountWindowsTest, get_current_returns_invalid_argument_when_id_out_is_nul
     // Pre-Assert
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - OpenProcessToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenProcessToken() は呼び出されない想定のため、動作を注入しない。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - OpenThreadToken() が呼び出されないこと。
-    // [Pre-Assert手順] - OpenThreadToken() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -935,7 +924,6 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_encoding_when_name_is_not_u
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountNameW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -965,7 +953,6 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_argument_when_name_is_null)
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountNameW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -995,7 +982,6 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_argument_when_name_is_empty
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountNameW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -1025,7 +1011,6 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_argument_when_kind_is_none)
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountNameW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -1054,7 +1039,6 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_argument_when_id_out_is_nul
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountNameW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -1290,7 +1274,6 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_name_out_is_null
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountSidW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
@@ -1321,7 +1304,6 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_name_size_is_zer
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountSidW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_name(
@@ -1350,7 +1332,6 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_id_is_null)
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountSidW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
@@ -1383,7 +1364,6 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_kind_is_none)
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountSidW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret =
@@ -1416,7 +1396,6 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_size_is_four)
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountSidW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_name(
@@ -1449,7 +1428,6 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_size_does_not_ma
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountSidW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_name(
@@ -1482,7 +1460,6 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_version_is_two)
     // Pre-Assert
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
-    // [Pre-Assert手順] - LookupAccountSidW() は呼び出されない想定のため、動作を注入しない。
 
     // Act
     int actual_ret = cplat_account_get_name(
