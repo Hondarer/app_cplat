@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-02 06:00:00 JST
+最終更新日時: 2026-12-02 15:30:00 JST
 最終更新エージェント: claude code (Opus 5.5。主セッション session_01KJc53RXB6vnzTceeSeQ6NU から起動したサブエージェント)
 稼働 OS: Linux (WSL)
 上流文書: `261201-clock-time-types-followup-overview.md` (全体管理文書)、`261201-clock-time-types-followup-design.md` (最終仕様)、`261201-clock-time-types-followup-discussion.md` (検討用 Markdown)、`261201-clock-time-types-followup-lightadr.md` (簡易 ADR)、`261129-clock-time-types-backlog.md` (転記元の残課題一覧)。いずれも未作成の場合や、削除されている場合があります。
@@ -17,7 +17,7 @@
 
 案件名: `cplat` の時計・時刻型の継続 (元案件 `261129-clock-time-types` の残課題の対策)  
 作成日: `2026-12-01`  
-整理状態: 随時追記中
+整理状態: 整理済み (第 3 ゲート前の整理。2026-12-02)
 
 この文書は、この継続案件で見送ると決まった事項と、作業中に見つかった範囲外の事項を記録します。  
 第 3 ゲートの前に再構築して整理します。

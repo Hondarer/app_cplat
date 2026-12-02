@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-02 15:05:00 JST
+最終更新日時: 2026-12-02 15:30:00 JST
 最終更新エージェント: claude code (Opus 5.5。主セッション session_01KJc53RXB6vnzTceeSeQ6NU から起動したサブエージェント。WSL の異常終了の後に前の担当から引き継ぎ)
 稼働 OS: Linux (WSL)
 上流文書: `261129-clock-time-types-backlog.md` (対策元の残課題一覧)、`261129-clock-time-types-overview.md`、`261129-clock-time-types-design.md` (元案件の最終仕様)。削除されている場合があります。
@@ -19,7 +19,7 @@
 
 検討用 Markdown の版: 3
 
-状態: 最終仕様に従った作業の実施中
+状態: 成果物の承認待ち (第 3 ゲートの前。backlog は整理済み)
 
 ユーザーの要求は、元案件 `261129-clock-time-types` の残課題のうち判断待ちの BL-101 と BL-102 について、前提合意の手順で検討を始めることです (2026-12-01 の対話での指示「app/cplat/docs/prompts/current/261129-clock-time-types-backlog.md は、discussion を開始しましょう」)。  
 版 1 の回答で、BL-103、BL-104、BL-106、BL-107 と、process-orchestration-sample の IPC サーバー設定を同じ案件で扱うことが決まりました ([LADR-001](261201-clock-time-types-followup-lightadr.md#ladr-001-継続案件の開始と対象))。  
@@ -47,7 +47,7 @@
     - ✅ 3.1. `261201-clock-time-types-followup-design.md` の作成 (作業の単位ごとの対象ファイルと行、手順、受入条件、検証コマンド、依存。並行案件との順序。知見の反映計画)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)。2026-12-02 に対話で承認 (最終仕様の版 1)
-- 🔄 4. 承認された最終仕様に従った作業の実施 (単位は最終仕様の「作業の単位」の U1 から U11)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (単位は最終仕様の「作業の単位」の U1 から U11)
     - ✅ 4.1. U1 共通の型の追加 (`timespan.h` の `cplat_timespan_control` と `cplat_timespan_setting`、`timespanTest`、`api-cheatsheet.md`、`coding-guideline.md`)。Linux で検証済み (timespanTest 15 件合格)。Windows で検証済み (timespanTest 15 件合格)
     - ✅ 4.2. U2 サービス登録設定の移行 (`service.h`、`service_internal.h`、`service.c`、`service_linux.c`、`service_windows.c`、service のテスト、`service-events.md`、`functional-spec/service.md`)。完了時に対策元 BL-101 を更新。Linux で検証済み (serviceLinuxTest 48 件、serviceCommonTest 21 件、exportTest、service-sample のテストが合格。check_functional_spec の指摘なし)。Windows で検証済み (serviceWindowsTest 16 件、serviceCommonTest 21 件、exportTest 2 件が合格)。Q-016 の回答 B により、testfw に `ChangeServiceConfig2W` の mock を加え、serviceWindowsTest の追加のテストと serviceApiTest の fake の置き換えを Windows で検証済み (C3、C4)
     - ✅ 4.3. U3 `bench_timer.c` の説明の修正。完了時に対策元 BL-107 を更新 (cplat の make でコンパイルを確認)
@@ -57,14 +57,14 @@
     - ✅ 4.7. U7 porter の内部列挙子の改名。完了時に対策元 BL-103 を更新 (`_MS` 付きの列挙子の参照なし。config のテストを含む porter の全体テストで合格)
     - ✅ 4.8. U8 porter の既定値定数の説明の修正。完了時に対策元 BL-106 を更新 (123 行目から 137 行目の定数に「0 =」の記載なし)
     - ✅ 4.9. U9 性能測定 (移行の後の版) と記録。完了時に対策元 BL-104 を更新 (2026-12-02 07:47 に測定。その後の製品コードの変更は空行の挿入だけで、測り直しは不要)
-    - 🔄 4.10. U10 IPC サーバー設定の移行 (process-orchestration-sample の並行案件の U0、U3a、U5、U10、U11 の完了とコミットの後に着手)。2026-12-02 に統括から着手の合図 (並行案件の U10 はルート `ea552751`)。編集は kiro-cli に委譲し、差分を確認。Linux で検証済み (process-orchestration-sample の make が成功、ipcUnitTest 16 件と orchestrationE2ETest 4 件を含む全体テスト 45 件が合格)。Windows の検証待ち ← **CURRENT**
-    - ⏸️ 4.11. U11 全体の確認 (3 つの app の `make` と `make test`、Windows 側での検証、`.warn`、clang-format などの機械的検証)
-    - ⏸️ 4.12. 正本ドキュメントおよびコード コメントへの永続的知見の反映の確認 (最終仕様の「知見の反映計画」)
-    - ⏸️ 4.13. 受入条件への適合確認 (全作業の完了確認) と CI の確認
-    - ⏸️ 4.14. 簡易 ADR の最終確認
-    - ⏸️ 4.15. 残課題一覧の再構築と整理、および対策元 `261129-clock-time-types-backlog.md` の最終状態・転記先の確定
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ✅ 4.10. U10 IPC サーバー設定の移行 (process-orchestration-sample の並行案件の U0、U3a、U5、U10、U11 の完了とコミットの後に着手)。2026-12-02 に統括から着手の合図 (並行案件の U10 はルート `ea552751`)。編集は kiro-cli に委譲し、差分を確認。Linux で検証済み (process-orchestration-sample の make が成功、ipcUnitTest 16 件と orchestrationE2ETest 4 件を含む全体テスト 45 件が合格)。Windows で検証済み (C5。ipcUnitTest 25 件、orchestrationE2ETest 4 件が合格)
+    - ✅ 4.11. U11 全体の確認 (3 つの app の `make` と `make test`、Windows 側での検証、`.warn`、clang-format などの機械的検証)。Linux: cplat は topdown の担当の全体テスト (08:21、変更した service のソースの MD5 一致) と単位ごとのテスト、porter は全体テスト 994 件、process-orchestration-sample は全体テスト 45 件が合格。Windows: C1 から C5 で各単位のテストが合格。内容のある `.warn` なし。変更行の clang-format、トップ ダウンの順、Doxygen の誘導マーカー、空行の規則の指摘は増えていない
+    - ✅ 4.12. 正本ドキュメントおよびコード コメントへの永続的知見の反映の確認 (最終仕様の「知見の反映計画」)。`timespan.h` と `service.h` の Doxygen、cplat の coding-guideline と api-cheatsheet、service-events と機能仕様、`service_linux.c` と `service_windows.c` の `see:` 付きのコメント、porter の `infra/time.h` と `potr_context.h` の型のコメントに反映済み
+    - ✅ 4.13. 受入条件への適合確認 (全作業の完了確認) と CI の確認。各単位の受入条件を満たすことを確認。CI (ルート `da4ec85a` の 46821522517 ほか) の結果は統括が確認する (統括の指示、2026-12-02)。ルート `563e9504` の CI は、Windows のビルドが C4576 で失敗 (porter `fbed70e` で修正済み) し、ol10 の Linux のテストも失敗していた
+    - ✅ 4.14. 簡易 ADR の最終確認 (LADR-001 から LADR-006。Q-016 と Q-017 の回答を LADR-003 と LADR-005 に反映済み)
+    - ✅ 4.15. 残課題一覧の再構築と整理 (BL-001 から BL-003)、および対策元 `261129-clock-time-types-backlog.md` の最終状態 (BL-101 から BL-104、BL-106、BL-107 は対策済み、BL-105 はこの案件の BL-001 へ転記) の確定
+- 🔄 5. 成果物の承認の受付 (第 3 ゲート)
+    - 🔄 5.1. 成果物・検証結果・残課題の提示 (第 3 ゲートの承認は全案件の完了時にまとめて行う。統括の指示、2026-12-02) ← **CURRENT**
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付 (「承認」または「完了」の受領によるスキル完了)
 
 ## 対象と参照資料
@@ -167,6 +167,7 @@ Table: 案件の進行記録
 | 2026-12-02 05:35 | WSL の異常終了の後の引き継ぎと U4 の測定 | 05:29 頃の WSL の異常終了で前の担当が止まり、新しい担当が作業ツリーと WBS を突き合わせて再開。U1 から U3、U5、U7、U8 は実装済みで未コミット、U6 は製品コードの移行済みでテストの書き換えの途中と判定。U4 の性能測定を実施し、2 倍を超えた条件を残課題一覧の BL-002 に記録 |
 | 2026-12-02 07:43 | Q-017 の回答の受領 | 回答 A (「A でよい」)。`tcp_last_ping_recv_at` を有効状態付きの型へ移し、LADR-005 と最終仕様の「porter の内部状態」の表に反映 |
 | 2026-12-02 12:11 | Q-016 の回答の受領 | 回答 B (「B であるべき。外部関数のモックは、testfw で用意したいので」)。testfw の `mock_windows` に `ChangeServiceConfig2W` の mock を加え、serviceWindowsTest で OS の構造体へ渡す値を確かめる。LADR-003 と最終仕様に反映し、U2 を再開 |
+| 2026-12-02 15:30 | 作業の完了と第 3 ゲートの前の整理 | U1 から U11 を完了 (Windows の C1 から C5 を含む)。残課題一覧を整理 (BL-001 から BL-003)。第 3 ゲートの承認は、全案件の完了時にまとめて行う |
 
 ## 反映と検証の記録
 
@@ -240,3 +241,4 @@ Table: Windows 側のセッションでの検証
 | C2 | U6 | ルート `563e9504`、porter `ba38e02` | `make -C app/porter` が C4576 (C++ から取り込む `potr_context.h` の複合リテラル) で失敗。Windows 側の作業ツリーで、複合リテラルを局所変数に変え、`potr_internal_flow_control_peer_sync` の `deadline` に初期値を置いた (C4701 の解消) 版で、10 のテストのディレクトリが合格 (receiverReportTest 61 件、potrFlowControlTest 168 件、threadRecvHealthTest 33 件、threadRecvReportTest 10 件、threadRecvWindowTest 18 件、potrSendThreadTest 49 件、potrConnectThreadTest 13 件、potrRecvThreadTest 18 件、packetEmissionTest 10 件、potr_service_send_test 30 件)。修正後の `.warn` は 0 件。同じ修正を WSL で入れ、porter のコミットに含める |
 | C3 | U2 (Q-016) | ルート `3dacd4f4`、testfw `1cfbb62`、cplat `cc5f06b0` | serviceWindowsTest 17 件が合格 (`install_rounds_up_time_settings_to_milliseconds` を含む)。win32/serviceApiTest の自前の fake の置換マクロと testfw の `ChangeServiceConfig2W` の置換マクロが重なり、警告 C4005 が出た |
 | C4 | U2 (C4005 の修正) | ルート `72851588`、cplat `09eb0cf0` | serviceApiTest の自前の fake を testfw の mock へ置き換えた版で、win32/serviceApiTest 10 件、serviceWindowsTest 17 件が合格。app/cplat と framework/testfw に内容のある `.warn` なし |
+| C5 | U10、porter の修正 | ルート `da4ec85a`、porter `fbed70e`、cplat `e4a92314` | Windows 側の作業ツリーの修正を破棄して pull。cplat、porter、process-orchestration-sample の make が成功。ipcUnitTest 25 件、orchestrationE2ETest 4 件が合格。3 つの app に内容のある `.warn` なし |
