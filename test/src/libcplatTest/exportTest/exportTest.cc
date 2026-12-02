@@ -54,6 +54,8 @@
 #include <cplat/runtime/shutdown.h>
 #include <cplat/runtime/sym_loader.h>
 #include <cplat/service/service.h>
+#include <cplat/session/session.h>
+#include <cplat/session/session_id.h>
 #include <cplat/string_catalog/filter.h>
 #include <cplat/string_catalog/string_catalog.h>
 #include <cplat/sync/sync.h>
@@ -862,6 +864,26 @@
     EXPORT_ENTRY(cplat_service_stop_requested, int(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_service_request_stop, void(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_service_set_status_text, void(CPLAT_API *)(const char *text)) \
+    /* cplat/session/session_id.h */ \
+    EXPORT_ENTRY(cplat_session_id_from_string, int(CPLAT_API *)(cplat_session_id * id_out, const char *text)) \
+    EXPORT_ENTRY(cplat_session_id_equals, \
+                 int(CPLAT_API *)(const cplat_session_id *left, const cplat_session_id *right)) \
+    /* cplat/session/session.h */ \
+    EXPORT_ENTRY(cplat_session_enumerate, int(CPLAT_API *)(cplat_session_info * sessions_out, size_t capacity, \
+                                                           size_t *count_out, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_session_get_active_console, \
+                 int(CPLAT_API *)(cplat_session_id * session_id_out, cplat_error * detail_out)) \
+    EXPORT_ENTRY(cplat_session_token_open_user, \
+                 int(CPLAT_API *)(const cplat_session_id *session_id, cplat_session_token_elevation elevation, \
+                                  cplat_account_token **token_out, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_session_token_logon, \
+                 int(CPLAT_API *)(const cplat_session_id *session_id, const char *name, const char *password, \
+                                  cplat_account_token **token_out, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_session_token_from_id, \
+                 int(CPLAT_API *)(const cplat_session_id *session_id, const cplat_account_id *id, \
+                                  cplat_account_token **token_out, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_session_process_start, int(CPLAT_API *)(const cplat_session_process_options *options, \
+                                                               cplat_process **process_out, cplat_error *detail_out)) \
     /* cplat/string_catalog/string_catalog.h */ \
     EXPORT_ENTRY(cplat_string_catalog_set_language, int(CPLAT_API *)(cplat_string_catalog_language language)) \
     EXPORT_ENTRY(cplat_string_catalog_get_language, cplat_string_catalog_language(CPLAT_API *)(void)) \

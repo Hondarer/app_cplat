@@ -708,6 +708,24 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_service_request_stop()).WillByDefault(Invoke(delegate_real_cplat_service_request_stop));
     ON_CALL(*this, cplat_service_set_status_text(_)).WillByDefault(Invoke(delegate_real_cplat_service_set_status_text));
 
+    // cplat/session/session_id.h
+    ON_CALL(*this, cplat_session_id_from_string(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_id_from_string));
+    ON_CALL(*this, cplat_session_id_equals(_, _)).WillByDefault(Invoke(delegate_real_cplat_session_id_equals));
+
+    // cplat/session/session.h
+    ON_CALL(*this, cplat_session_enumerate(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_session_enumerate));
+    ON_CALL(*this, cplat_session_get_active_console(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_get_active_console));
+    ON_CALL(*this, cplat_session_token_open_user(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_token_open_user));
+    ON_CALL(*this, cplat_session_token_logon(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_token_logon));
+    ON_CALL(*this, cplat_session_token_from_id(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_token_from_id));
+    ON_CALL(*this, cplat_session_process_start(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_process_start));
+
     // cplat/string_catalog/string_catalog.h
     ON_CALL(*this, cplat_string_catalog_set_language(_))
         .WillByDefault(Invoke(delegate_real_cplat_string_catalog_set_language));

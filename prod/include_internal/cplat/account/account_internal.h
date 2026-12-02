@@ -6,7 +6,7 @@
  *  @date           2026/12/01
  *  @version        1.0.0
  *
- *  起動用のトークンの内部の構造と、OS ごとの実装の間で共有する関数を宣言します。\n
+ *  起動用のトークンの内部の構造 (セッション向けの印を含む) と、OS ごとの実装の間で共有する関数を宣言します。\n
  *  OS に依存しない識別子の変換を宣言します。\n
  *  これらの変換は OS の関数を呼ばないため、ほかのモジュールの単体テストが
  *  `account_id.c` を取り込んで使えます。
@@ -23,6 +23,7 @@
 #include <cplat/account/account_token.h>
 #include <cplat/base/error.h>
 #include <cplat/base/platform.h>
+#include <cplat/session/session_id.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -53,6 +54,10 @@ extern "C"
 #elif defined(PLATFORM_WINDOWS)
     HANDLE handle; /**< 主トークン。 */
 #endif /* PLATFORM_ */
+
+        int session_bound;              /**< 0 以外: セッション向けのトークン。 */
+        cplat_session_id bound_session; /**< session_bound が 0 以外の場合の対象のセッション。 */
+        uint32_t pad;                   /**< 構造体の末尾の境界合わせ。使いません。 */
     };
 
     /**

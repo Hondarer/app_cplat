@@ -561,6 +561,18 @@ MOCK_CPLAT_LINK_IMPL(cplat_service_stop_requested)
 MOCK_CPLAT_LINK_IMPL(cplat_service_request_stop)
 MOCK_CPLAT_LINK_IMPL(cplat_service_set_status_text)
 
+// cplat/session/session_id.h
+MOCK_CPLAT_LINK_IMPL(cplat_session_id_from_string)
+MOCK_CPLAT_LINK_IMPL(cplat_session_id_equals)
+
+// cplat/session/session.h
+MOCK_CPLAT_LINK_IMPL(cplat_session_enumerate)
+MOCK_CPLAT_LINK_IMPL(cplat_session_get_active_console)
+MOCK_CPLAT_LINK_IMPL(cplat_session_token_open_user)
+MOCK_CPLAT_LINK_IMPL(cplat_session_token_logon)
+MOCK_CPLAT_LINK_IMPL(cplat_session_token_from_id)
+MOCK_CPLAT_LINK_IMPL(cplat_session_process_start)
+
 // cplat/string_catalog/string_catalog.h
 MOCK_CPLAT_LINK_IMPL(cplat_string_catalog_set_language)
 MOCK_CPLAT_LINK_IMPL(cplat_string_catalog_get_language)
@@ -775,6 +787,8 @@ MOCK_CPLAT_LINK_IMPL(cplat_sleep)
 #include <cplat/runtime/sym_loader.h>
 #include <cplat/service/service.h>
 #include <cplat/string_catalog/filter.h>
+#include <cplat/session/session_id.h>
+#include <cplat/session/session.h>
 #include <cplat/string_catalog/string_catalog.h>
 #include <cplat/sync/sync.h>
 #include <cplat/trace/trace_file.h>
@@ -1561,6 +1575,25 @@ extern int delegate_real_cplat_service_run_console(const cplat_service_definitio
 extern int delegate_real_cplat_service_stop_requested(void);
 extern void delegate_real_cplat_service_request_stop(void);
 extern void delegate_real_cplat_service_set_status_text(const char *text);
+
+// cplat/session/session_id.h
+extern int delegate_real_cplat_session_id_from_string(cplat_session_id *id_out, const char *text);
+extern int delegate_real_cplat_session_id_equals(const cplat_session_id *left, const cplat_session_id *right);
+
+// cplat/session/session.h
+extern int delegate_real_cplat_session_enumerate(cplat_session_info *sessions_out, size_t capacity, size_t *count_out,
+                                                 cplat_error *detail_out);
+extern int delegate_real_cplat_session_get_active_console(cplat_session_id *session_id_out, cplat_error *detail_out);
+extern int delegate_real_cplat_session_token_open_user(const cplat_session_id *session_id,
+                                                       cplat_session_token_elevation elevation,
+                                                       cplat_account_token **token_out, cplat_error *detail_out);
+extern int delegate_real_cplat_session_token_logon(const cplat_session_id *session_id, const char *name,
+                                                   const char *password, cplat_account_token **token_out,
+                                                   cplat_error *detail_out);
+extern int delegate_real_cplat_session_token_from_id(const cplat_session_id *session_id, const cplat_account_id *id,
+                                                     cplat_account_token **token_out, cplat_error *detail_out);
+extern int delegate_real_cplat_session_process_start(const cplat_session_process_options *options,
+                                                     cplat_process **process_out, cplat_error *detail_out);
 
 // cplat/string_catalog/string_catalog.h
 extern int delegate_real_cplat_string_catalog_set_language(cplat_string_catalog_language language);
@@ -2497,6 +2530,22 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_service_stop_requested, ());
     MOCK_METHOD(void, cplat_service_request_stop, ());
     MOCK_METHOD(void, cplat_service_set_status_text, (const char *));
+
+    // cplat/session/session_id.h
+    MOCK_METHOD(int, cplat_session_id_from_string, (cplat_session_id *, const char *));
+    MOCK_METHOD(int, cplat_session_id_equals, (const cplat_session_id *, const cplat_session_id *));
+
+    // cplat/session/session.h
+    MOCK_METHOD(int, cplat_session_enumerate, (cplat_session_info *, size_t, size_t *, cplat_error *));
+    MOCK_METHOD(int, cplat_session_get_active_console, (cplat_session_id *, cplat_error *));
+    MOCK_METHOD(int, cplat_session_token_open_user,
+                (const cplat_session_id *, cplat_session_token_elevation, cplat_account_token **, cplat_error *));
+    MOCK_METHOD(int, cplat_session_token_logon,
+                (const cplat_session_id *, const char *, const char *, cplat_account_token **, cplat_error *));
+    MOCK_METHOD(int, cplat_session_token_from_id,
+                (const cplat_session_id *, const cplat_account_id *, cplat_account_token **, cplat_error *));
+    MOCK_METHOD(int, cplat_session_process_start,
+                (const cplat_session_process_options *, cplat_process **, cplat_error *));
 
     // cplat/string_catalog/string_catalog.h
     MOCK_METHOD(int, cplat_string_catalog_set_language, (cplat_string_catalog_language));

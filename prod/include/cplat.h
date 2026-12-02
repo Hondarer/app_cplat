@@ -154,6 +154,12 @@
  */
 
 /**
+ *  @defgroup       CPLAT_SESSION セッション (session)
+ *  @ingroup        CPLAT_PUBLIC_API
+ *  @brief          ログイン セッションの識別子、列挙、セッション上でのプロセスの起動の API です。
+ */
+
+/**
  *  @defgroup       CPLAT_STRING_CATALOG 文字列カタログ (string_catalog)
  *  @ingroup        CPLAT_PUBLIC_API
  *  @brief          文字列キー、引数スキーマ、言語別リソースを分離して文字列を組み立てる API です。
@@ -245,6 +251,9 @@
 #include <cplat/runtime/sym_loader.h>
 
 #include <cplat/service/service.h>
+
+#include <cplat/session/session.h>
+#include <cplat/session/session_id.h>
 
 #include <cplat/string_catalog/argument.h>
 #include <cplat/string_catalog/catalog.h>
