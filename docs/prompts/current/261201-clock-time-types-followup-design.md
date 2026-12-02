@@ -8,7 +8,7 @@
 検討 ID: CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201
 前提の合意版: 3
 最終仕様の版: 1
-承認状態: 承認済み (2026-12-02、対話で第 2 ゲートを通過)。承認の後、Q-017 の回答 (2026-12-02 07:43) を「porter の内部状態」の 2 つの表に反映
+承認状態: 承認済み (2026-12-02、対話で第 2 ゲートを通過)。承認の後、Q-017 の回答 (2026-12-02 07:43) を「porter の内部状態」の 2 つの表に、Q-016 の回答 (2026-12-02 12:11) を「サービス登録設定」の「テスト」の表と「作業対象」の表に反映
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
@@ -288,7 +288,8 @@ Table: cplat のテストの変更
 | `serviceLinuxTest.cc` (追加) `install_rejects_invalid_time_settings` | 次の各入力が `CPLAT_ERR_INVALID_ARGUMENT` になることを確認します。期間・watchdog・PRESHUTDOWN 猶予の「値」の 0、遅延・期間・PRESHUTDOWN 猶予の「無効」、遅延の負値 `{-1, 0}`、無期限 `{0, -1}`、非正規形 `{0, 1000000000}`、制御種別 `(cplat_timespan_control)3`。mock は不要です (検査は権限の確認より前です) |
 | `serviceLinuxTest.cc` の既定値のテスト | `StartLimitIntervalSec=60` などの既存の期待値が変わらず合格することを確認します。テストは変更しません |
 | `serviceWindowsTest.cc` の `install_validates_display_name_and_delay_overflow` (186 行目) | 192 行目を、遅延の「値」`{(UINT32_MAX / 1000) + 1, 0}` にします。コメントの `restart_delay_sec` を `restart_delay` にします |
-| `serviceWindowsTest.cc` (追加) `install_rounds_up_time_settings_to_milliseconds` | 遅延 1.0005 秒、PRESHUTDOWN 猶予 2.0000001 秒で登録し、`ChangeServiceConfig2W` へ渡した `Delay` が 1001、`dwPreshutdownTimeout` が 2001 であることを確認します。mock の準備は、同じファイルの登録が成功する既存のテストにならいます。値の取り出しは `Invoke` の中で行い、マッチャーの中で cplat の関数を呼びません |
+| `serviceWindowsTest.cc` (追加) `install_rounds_up_time_settings_to_milliseconds` | 遅延 1.0005 秒、PRESHUTDOWN 猶予 2.0000001 秒で登録し、`ChangeServiceConfig2W` へ渡した `Delay` が 1001、`dwPreshutdownTimeout` が 2001 であることを確認します。mock の準備は、同じファイルの `install_continues_when_description_setting_fails` にならいます。`ChangeServiceConfig2W` は testfw の `mock_windows` に加える mock で受け、値の取り出しは `Invoke` の中で行い、マッチャーの中で cplat の関数を呼びません ([Q-016](261201-clock-time-types-followup-discussion.md#q-016-windows-の時間項目の切り上げの確かめ方)) |
+| `serviceWindowsTest.cc` (追加) `timespan_to_dword_milliseconds_rounds_up` | 変換関数を注入用ファイル (`service_windows.inject.c`) 経由で呼び、切り上げと `UINT32_MAX` [ms] の境界、超過の拒否を確かめます |
 | `serviceWindowsTest.cc` (追加) `install_rejects_invalid_time_settings` | Linux の同名のテストと同じ入力を確認します (両方の OS で同じ結果になることの確認です) |
 | `serviceCommonTest.cc` | 変更不要です (時間項目を使っていません)。ビルドとテストが通ることを確認します |
 
@@ -791,6 +792,7 @@ Table: 更新する成果物
 | cplat の公開ヘッダー | `prod/include/cplat/clock/timespan.h`、`prod/include/cplat/service/service.h` |
 | cplat の内部と実装 | `prod/include_internal/cplat/service/service_internal.h`、`prod/libsrc/cplat/service/service.c`、`service_linux.c`、`service_windows.c`、`prod/src/cmd/bench-io/bench_timer.c` |
 | cplat のテスト | `test/src/libcplatTest/clock/timespanTest`、`service/serviceLinuxTest`、`service/serviceWindowsTest` |
+| testfw の mock | `framework/testfw/include/mock_windows.h`、`framework/testfw/libsrc/mock_libc/mock_windows.cc`、`framework/testfw/libsrc/mock_libc/mock_ChangeServiceConfig2W.cc` ([Q-016](261201-clock-time-types-followup-discussion.md#q-016-windows-の時間項目の切り上げの確かめ方)) |
 | cplat の文書 | `docs/api-cheatsheet.md`、`docs/coding-guideline.md`、`docs/service-events.md`、`docs/functional-spec/service.md` |
 | porter の内部ヘッダー | `prod/include_internal/porter/infra/time.h`、`potr_context.h`、`potr_flow_control.h`、`protocol/receiver_report.h`、`protocol/config_schema.h`、`prod/libsrc/porter/thread/thread_recv_health.h`、`thread_recv_slot.h` |
 | porter の公開ヘッダー | `prod/include/porter/porter_const.h` (説明だけ) |

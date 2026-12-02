@@ -310,6 +310,97 @@ TEST(serviceWindowsTest, timespan_to_dword_milliseconds_rounds_up)
     EXPECT_EQ(7U, over_ms);                             // [確認_異常系] - 失敗時に出力を変更しないこと。
 }
 
+// 登録で、再起動遅延と PRESHUTDOWN 猶予をミリ秒へ切り上げて OS の構造体へ渡すことの確認
+TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    cplat_service_definition def = make_def();
+    cplat_service_install_options options = {};
+    options.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    options.restart_delay.value = {1, 500000}; // [状態] - 再起動遅延を 1.0005 [s] とする。
+    options.preshutdown_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    options.preshutdown_timeout.value = {2, 100}; // [状態] - PRESHUTDOWN 猶予を 2.0000001 [s] とする。
+    DWORD preshutdown_timeout_ms = 0;
+    DWORD restart_delay_ms = 0;
+    DWORD action_count = 0;
+    /*
+     * SC_HANDLE はクライアント側の構造体を指すため、偽の値を CloseServiceHandle() などへ渡すと不正なアクセスになる。
+     * そのため、実在するサービスを状態の照会だけの権限で開いたハンドルを、登録したサービスの代わりに使う。
+     * 変更の権限がないため、ChangeServiceConfig2W() はサービスの設定を変えずに失敗する。
+     * 2 つのハンドルは cplat_service_install() が閉じる。
+     */
+    SC_HANDLE scm_handle = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
+    ASSERT_NE(nullptr, scm_handle); // [状態確認] - OpenSCManagerW() の戻り値が nullptr 以外であること。
+    SC_HANDLE service_handle = OpenServiceW(scm_handle, L"EventLog", SERVICE_QUERY_STATUS);
+    if (service_handle == nullptr)
+    {
+        (void)CloseServiceHandle(scm_handle);
+    }
+    ASSERT_NE(nullptr, service_handle); // [状態確認] - OpenServiceW() の戻り値が nullptr 以外であること。
+    ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK))); // [状態] - 管理者権限ありの状態とする。
+    ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
+        .WillByDefault(Invoke(
+            [](char *path, size_t size) -> int
+            {
+                (void)strncpy_s(path, size, "C:\\service-sample.exe", _TRUNCATE);
+                return CPLAT_OK;
+            })); // [状態] - 実行ファイル パスを返すように既定動作を設定する。
+    ON_CALL(mock_cplat, OpenSCManagerU(_, _, _))
+        .WillByDefault(
+            Return(scm_handle)); // [状態] - OpenSCManagerU() から scm_handle を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(
+            Return(service_handle)); // [状態] - CreateServiceU() から service_handle を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
+        .WillByDefault(Return(
+            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_cplat, ChangeServiceConfig2U(service_handle, SERVICE_CONFIG_DESCRIPTION, _))
+        .WillOnce(Return(
+            TRUE)); // [Pre-Assert確認_正常系] - ChangeServiceConfig2U() が service_handle と SERVICE_CONFIG_DESCRIPTION を指定して 1 回呼び出されること。
+                    // [Pre-Assert手順] - ChangeServiceConfig2U() から TRUE を返す。
+    EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_PRESHUTDOWN_INFO, _))
+        .WillOnce(Invoke(
+            [&](const char *, const int, const char *, SC_HANDLE, DWORD, LPVOID info) -> BOOL
+            {
+                preshutdown_timeout_ms = static_cast<SERVICE_PRESHUTDOWN_INFO *>(info)->dwPreshutdownTimeout;
+                return TRUE;
+            })); // [Pre-Assert確認_正常系] - SERVICE_CONFIG_PRESHUTDOWN_INFO の設定が 1 回呼び出されること。
+    // [Pre-Assert手順] - 渡された dwPreshutdownTimeout を保存して TRUE を返す。
+    EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_FAILURE_ACTIONS, _))
+        .WillOnce(Invoke(
+            [&](const char *, const int, const char *, SC_HANDLE, DWORD, LPVOID info) -> BOOL
+            {
+                SERVICE_FAILURE_ACTIONSW *actions = static_cast<SERVICE_FAILURE_ACTIONSW *>(info);
+                action_count = actions->cActions;
+                restart_delay_ms = actions->lpsaActions[0].Delay;
+                return TRUE;
+            })); // [Pre-Assert確認_正常系] - SERVICE_CONFIG_FAILURE_ACTIONS の設定が 1 回呼び出されること。
+    // [Pre-Assert手順] - 渡された cActions と先頭の Delay を保存して TRUE を返す。
+    EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, _))
+        .WillOnce(Return(
+            TRUE)); // [Pre-Assert確認_正常系] - SERVICE_CONFIG_FAILURE_ACTIONS_FLAG の設定が 1 回呼び出されること。
+                    // [Pre-Assert手順] - ChangeServiceConfig2W() から TRUE を返す。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
+        .Times(AnyNumber())
+        .WillRepeatedly(
+            Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+
+    // Act
+    int actual_ret = cplat_service_install(&def, &options); // [手順] - cplat_service_install() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(2001U, preshutdown_timeout_ms); // [確認_正常系] - PRESHUTDOWN 猶予が 2001 [ms] に切り上がること。
+    EXPECT_EQ(1U, action_count);              // [確認_正常系] - 失敗時の動作が 1 件であること。
+    EXPECT_EQ(1001U, restart_delay_ms);       // [確認_正常系] - 再起動遅延が 1001 [ms] に切り上がること。
+}
+
 // サービスの説明を設定できない場合に WARNING トレースを出して登録を続けることの確認
 TEST(serviceWindowsTest, install_continues_when_description_setting_fails)
 {

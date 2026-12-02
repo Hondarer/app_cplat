@@ -48,16 +48,16 @@
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)。2026-12-02 に対話で承認 (最終仕様の版 1)
 - 🔄 4. 承認された最終仕様に従った作業の実施 (単位は最終仕様の「作業の単位」の U1 から U11)
-    - 🔄 4.1. U1 共通の型の追加 (`timespan.h` の `cplat_timespan_control` と `cplat_timespan_setting`、`timespanTest`、`api-cheatsheet.md`、`coding-guideline.md`)。Linux で検証済み (timespanTest 15 件合格)。Windows の検証待ち
-    - 🔄 4.2. U2 サービス登録設定の移行 (`service.h`、`service_internal.h`、`service.c`、`service_linux.c`、`service_windows.c`、service のテスト、`service-events.md`、`functional-spec/service.md`)。完了時に対策元 BL-101 を更新。Linux で検証済み (serviceLinuxTest 48 件、serviceCommonTest 21 件、exportTest、service-sample のテストが合格。check_functional_spec の指摘なし)。Windows の検証待ち
+    - ✅ 4.1. U1 共通の型の追加 (`timespan.h` の `cplat_timespan_control` と `cplat_timespan_setting`、`timespanTest`、`api-cheatsheet.md`、`coding-guideline.md`)。Linux で検証済み (timespanTest 15 件合格)。Windows で検証済み (timespanTest 15 件合格)
+    - 🔄 4.2. U2 サービス登録設定の移行 (`service.h`、`service_internal.h`、`service.c`、`service_linux.c`、`service_windows.c`、service のテスト、`service-events.md`、`functional-spec/service.md`)。完了時に対策元 BL-101 を更新。Linux で検証済み (serviceLinuxTest 48 件、serviceCommonTest 21 件、exportTest、service-sample のテストが合格。check_functional_spec の指摘なし)。Windows で検証済み (serviceWindowsTest 16 件、serviceCommonTest 21 件、exportTest 2 件が合格)。Q-016 の回答 B により、testfw の `ChangeServiceConfig2W` の mock と serviceWindowsTest の追加のテストを実施中
     - ✅ 4.3. U3 `bench_timer.c` の説明の修正。完了時に対策元 BL-107 を更新 (cplat の make でコンパイルを確認)
     - ✅ 4.4. U4 性能測定 (旧版と現在の版。一時ディレクトリで実施。porter と cplat の HEAD を git archive で取り出した版を現在の版として測定。結果は「反映と検証の記録」の「性能測定 (U4)」)
     - ✅ 4.5. U5 porter の型、補助関数、seqlock、送出可能キャッシュ (potrFlowControlTest の 3 件を含め、porter の全体テストで合格)
-    - 🔄 4.6. U6 porter の内部状態と関数の移行 (`mock_porter` と単体テストを含む)。完了時に対策元 BL-102 を更新。`tcp_last_ping_recv_at` は Q-017 の回答 A (2026-12-02 07:43) で移行済み。Linux で検証済み (porter の make と全体テストが合格、.warn なし、手順 1 の一覧は受入条件のとおり)。Windows の検証待ち ← **CURRENT**
+    - 🔄 4.6. U6 porter の内部状態と関数の移行 (`mock_porter` と単体テストを含む)。完了時に対策元 BL-102 を更新。`tcp_last_ping_recv_at` は Q-017 の回答 A (2026-12-02 07:43) で移行済み。Linux で検証済み (porter の make と全体テストが合格、.warn なし、手順 1 の一覧は受入条件のとおり)。Windows の検証待ち
     - ✅ 4.7. U7 porter の内部列挙子の改名。完了時に対策元 BL-103 を更新 (`_MS` 付きの列挙子の参照なし。config のテストを含む porter の全体テストで合格)
     - ✅ 4.8. U8 porter の既定値定数の説明の修正。完了時に対策元 BL-106 を更新 (123 行目から 137 行目の定数に「0 =」の記載なし)
     - ✅ 4.9. U9 性能測定 (移行の後の版) と記録。完了時に対策元 BL-104 を更新 (2026-12-02 07:47 に測定。その後の製品コードの変更は空行の挿入だけで、測り直しは不要)
-    - 🚫 4.10. U10 IPC サーバー設定の移行 (process-orchestration-sample の並行案件の U0、U3a、U5、U10、U11 の完了とコミットの後に着手)。停止理由: 統括からの着手の合図待ち
+    - 🔄 4.10. U10 IPC サーバー設定の移行 (process-orchestration-sample の並行案件の U0、U3a、U5、U10、U11 の完了とコミットの後に着手)。2026-12-02 に統括から着手の合図 (並行案件の U10 はルート `ea552751`)。編集は kiro-cli に委譲し、差分を確認 ← **CURRENT**
     - ⏸️ 4.11. U11 全体の確認 (3 つの app の `make` と `make test`、Windows 側での検証、`.warn`、clang-format などの機械的検証)
     - ⏸️ 4.12. 正本ドキュメントおよびコード コメントへの永続的知見の反映の確認 (最終仕様の「知見の反映計画」)
     - ⏸️ 4.13. 受入条件への適合確認 (全作業の完了確認) と CI の確認
@@ -137,7 +137,7 @@ Table: 質問一覧
 | [Q-013](261201-clock-time-types-followup-discussion.md#q-013-porter-の既定値定数の扱い) | porter の既定値定数の扱い | 解決済み | Q-002 | LADR-006 |
 | [Q-014](261201-clock-time-types-followup-discussion.md#q-014-ipc-の作業と並行案件の実施順) | IPC の作業と並行案件の実施順 | 解決済み | Q-004 | LADR-004 |
 | [Q-015](261201-clock-time-types-followup-discussion.md#q-015-性能測定の対象の版) | 性能測定の対象の版 | 解決済み | Q-003、Q-011、Q-012 | LADR-001 |
-| [Q-016](261201-clock-time-types-followup-discussion.md#q-016-windows-の時間項目の切り上げの確かめ方) | Windows の時間項目の切り上げの確かめ方 | 未回答 (推奨案で進行中) | Q-005、Q-008 | 未定 |
+| [Q-016](261201-clock-time-types-followup-discussion.md#q-016-windows-の時間項目の切り上げの確かめ方) | Windows の時間項目の切り上げの確かめ方 | 解決済み (2026-12-02 12:11、B) | Q-005、Q-008 | LADR-003 |
 | [Q-017](261201-clock-time-types-followup-discussion.md#q-017-tcp-の-ping-最終受信時刻のゼロ値の判定) | TCP の PING 最終受信時刻のゼロ値の判定 | 解決済み (2026-12-02 07:43、A) | Q-010、Q-012 | LADR-005 |
 
 ## 対象成果物と合意版
@@ -166,6 +166,7 @@ Table: 案件の進行記録
 | 2026-12-02 04:55 | 最終仕様の承認 (第 2 ゲートの通過) | ユーザーが 2026-12-02 に対話で最終仕様の版 1 を承認 (統括の主セッション経由で受領)。作業 WBS の 4 章を最終仕様の U1 から U11 に組み直し、対策元 `261129-clock-time-types-backlog.md` の BL-101 から BL-104、BL-106、BL-107 を「対応中」に更新 |
 | 2026-12-02 05:35 | WSL の異常終了の後の引き継ぎと U4 の測定 | 05:29 頃の WSL の異常終了で前の担当が止まり、新しい担当が作業ツリーと WBS を突き合わせて再開。U1 から U3、U5、U7、U8 は実装済みで未コミット、U6 は製品コードの移行済みでテストの書き換えの途中と判定。U4 の性能測定を実施し、2 倍を超えた条件を残課題一覧の BL-002 に記録 |
 | 2026-12-02 07:43 | Q-017 の回答の受領 | 回答 A (「A でよい」)。`tcp_last_ping_recv_at` を有効状態付きの型へ移し、LADR-005 と最終仕様の「porter の内部状態」の表に反映 |
+| 2026-12-02 12:11 | Q-016 の回答の受領 | 回答 B (「B であるべき。外部関数のモックは、testfw で用意したいので」)。testfw の `mock_windows` に `ChangeServiceConfig2W` の mock を加え、serviceWindowsTest で OS の構造体へ渡す値を確かめる。LADR-003 と最終仕様に反映し、U2 を再開 |
 
 ## 反映と検証の記録
 
@@ -228,3 +229,12 @@ Table: 性能測定の結果 (3 つの版)
 
 - 移行の後の版では、C5 (seqlock の単調時刻の読み取り) が現在の版の約 3 倍になりました。有効状態の読み取りが 1 つ増え、`potr_internal_optional_monotonic_time_get` で値を取り出すためと見込まれます。1 回あたり約 2.3 ns です。
 - C2、C4、C5 は、旧版の 2 倍を超えたままです。残課題一覧の BL-002 に追記しました。
+
+### Windows での検証
+
+Table: Windows 側のセッションでの検証
+
+| 依頼 | 対象の単位 | 版 | 結果 |
+| --- | --- | --- | --- |
+| C1 | U1、U2 | ルート `bdf3e0c7`、cplat `414f5713` | `make -C app/cplat` が成功。timespanTest 15 件、serviceWindowsTest 16 件、serviceCommonTest 21 件、exportTest 2 件が合格 (失敗 0)。app/cplat に内容のある `.warn` なし。app/cplat の `git status` は変更なし |
+| C2 | U6 | ルート `563e9504`、porter `ba38e02` | 実施中 |

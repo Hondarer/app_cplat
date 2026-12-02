@@ -21,7 +21,7 @@ Table: 決定事項一覧
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-継続案件の開始と対象) | 継続案件の開始と対象 | 2026-12-01 | 2026-12-01 の対話での指示、[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲)、[Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲)、[Q-004](261201-clock-time-types-followup-discussion.md#q-004-ipc-サーバー設定のゼロ既定値の扱い)、[Q-015](261201-clock-time-types-followup-discussion.md#q-015-性能測定の対象の版) |
 | [LADR-002](#ladr-002-元案件の第-3-ゲートへの進め方) | 元案件の第 3 ゲートへの進め方 | 2026-12-01 | [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) |
-| [LADR-003](#ladr-003-サービス登録設定の時間項目の表し方) | サービス登録設定の時間項目の表し方 | 2026-12-01 | [Q-005](261201-clock-time-types-followup-discussion.md#q-005-サービス登録設定の時間項目の型)、[Q-006](261201-clock-time-types-followup-discussion.md#q-006-無効化フラグと制御種別の関係)、[Q-007](261201-clock-time-types-followup-discussion.md#q-007-時間幅ゼロの受理)、[Q-008](261201-clock-time-types-followup-discussion.md#q-008-os-の単位への変換規則)、[Q-009](261201-clock-time-types-followup-discussion.md#q-009-サービス登録設定の時間項目の名前) |
+| [LADR-003](#ladr-003-サービス登録設定の時間項目の表し方) | サービス登録設定の時間項目の表し方 | 2026-12-02 | [Q-005](261201-clock-time-types-followup-discussion.md#q-005-サービス登録設定の時間項目の型)、[Q-006](261201-clock-time-types-followup-discussion.md#q-006-無効化フラグと制御種別の関係)、[Q-007](261201-clock-time-types-followup-discussion.md#q-007-時間幅ゼロの受理)、[Q-008](261201-clock-time-types-followup-discussion.md#q-008-os-の単位への変換規則)、[Q-009](261201-clock-time-types-followup-discussion.md#q-009-サービス登録設定の時間項目の名前)、[Q-016](261201-clock-time-types-followup-discussion.md#q-016-windows-の時間項目の切り上げの確かめ方) |
 | [LADR-004](#ladr-004-ipc-サーバー設定の時間項目の表し方) | IPC サーバー設定の時間項目の表し方 | 2026-12-01 | [Q-004](261201-clock-time-types-followup-discussion.md#q-004-ipc-サーバー設定のゼロ既定値の扱い)、[Q-005](261201-clock-time-types-followup-discussion.md#q-005-サービス登録設定の時間項目の型)、[Q-014](261201-clock-time-types-followup-discussion.md#q-014-ipc-の作業と並行案件の実施順) |
 | [LADR-005](#ladr-005-porter-の未設定状態の表し方) | porter の未設定状態の表し方 | 2026-12-02 | [Q-010](261201-clock-time-types-followup-discussion.md#q-010-porter-の未設定状態の表し方)、[Q-011](261201-clock-time-types-followup-discussion.md#q-011-seqlock-で保持する時刻の有効状態)、[Q-012](261201-clock-time-types-followup-discussion.md#q-012-porter-の移行範囲)、[Q-017](261201-clock-time-types-followup-discussion.md#q-017-tcp-の-ping-最終受信時刻のゼロ値の判定) |
 | [LADR-006](#ladr-006-porter-の既定値定数の扱い) | porter の既定値定数の扱い | 2026-12-01 | [Q-013](261201-clock-time-types-followup-discussion.md#q-013-porter-の既定値定数の扱い) |
@@ -92,7 +92,7 @@ Table: LADR-002 の経緯
 ## LADR-003 サービス登録設定の時間項目の表し方
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-01
+最終更新日: 2026-12-02
 
 ### 背景と課題
 
@@ -115,6 +115,7 @@ Table: LADR-002 の経緯
 - 時間幅 0 は、再起動遅延だけ受理します (待機なしの再起動)。集計期間、watchdog の期限、PRESHUTDOWN 猶予の 0 は `CPLAT_ERR_INVALID_ARGUMENT` にします。
 - OS の設定へ反映するときは、正の端数を OS の単位へ切り上げます (Linux はマイクロ秒、Windows はミリ秒)。負の時間幅と無期限は拒否し、OS の単位の表現範囲の超過は `CPLAT_ERR_INVALID_ARGUMENT` にします。起動回数の制限の検査は、OS の単位への変換の前の時間幅で計算します。
 - porter の `potr_time_setting` は、継承と OS 既定値を持ち意味が異なるため、この案件では共通の型へ移しません。
+- Windows で OS の構造体へ渡す値 (ミリ秒への切り上げの結果) は、testfw の `mock_windows` に加える `ChangeServiceConfig2W` の mock で確かめます。外部関数の mock は testfw で用意します。
 
 ### 経緯
 
@@ -127,6 +128,7 @@ Table: LADR-003 の経緯
 | 2026-12-01 19:19 | [Q-007](261201-clock-time-types-followup-discussion.md#q-007-時間幅ゼロの受理) | A: 再起動遅延だけ 0 を受理し、集計期間、watchdog の期限、PRESHUTDOWN 猶予の 0 は拒否する | なし | 決定を補足 (時間幅 0 の扱い) |
 | 2026-12-01 19:19 | [Q-008](261201-clock-time-types-followup-discussion.md#q-008-os-の単位への変換規則) | A: 正の端数を OS の単位へ切り上げる | なし | 決定を補足 (変換規則。Context の前提の負値・無期限の拒否と範囲超過の結果コードを含む) |
 | 2026-12-01 19:19 | [Q-009](261201-clock-time-types-followup-discussion.md#q-009-サービス登録設定の時間項目の名前) | A: `watchdog_timeout` (生存通知の期限) | なし | 決定を補足 (項目名) |
+| 2026-12-02 12:11 | [Q-016](261201-clock-time-types-followup-discussion.md#q-016-windows-の時間項目の切り上げの確かめ方) | B: testfw に `ChangeServiceConfig2W` の mock を加えて確かめる | 「B であるべき。外部関数のモックは、testfw で用意したいので」 | 決定を補足 (Windows の切り上げの確かめ方) |
 
 ## LADR-004 IPC サーバー設定の時間項目の表し方
 

@@ -1033,7 +1033,7 @@ Table: 測定の対象の 3 つの版
 
 **Status**
 
-未回答 (実装は推奨案で進行中。回答を待たずに進め、異なる回答の場合は直します)
+解決済み (2026-12-02 12:11、回答 B)
 
 **Question**
 
@@ -1064,19 +1064,19 @@ Table: 測定の対象の 3 つの版
 選択方式: 単一選択
 
 - [ ] A: (推奨) 変換関数を注入用ファイル経由で直接確かめる
-- [ ] B: testfw に ChangeServiceConfig2W の mock を加えて確かめる
+- [x] B: testfw に ChangeServiceConfig2W の mock を加えて確かめる
 - [ ] C: A で進め、B は残課題一覧へ送る
 - [ ] D: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
-その他の回答 / 補足:
+その他の回答 / 補足: 「B であるべき。外部関数のモックは、testfw で用意したいので」(対話での回答。統括の主セッション経由で受領)
 
-回答者:  
-回答日時:
+回答者: Tetsuo Honda  
+回答日時: 2026-12-02 12:11 JST
 
 **Assessment**
 
-(回答の後に記入します)
+回答は案 B です。外部関数 (OS の API) の mock は testfw で用意するという方針で、推奨案 A の「testfw の変更が並行案件と重なる」という懸念は、testfw の再発防止の案件が完了しているため当たりません。testfw の `mock_windows` に `ChangeServiceConfig2W` の mock (未注入時と既定は実体への委譲) を加え、`serviceWindowsTest` の `install_rounds_up_time_settings_to_milliseconds` で、渡した `SERVICE_PRESHUTDOWN_INFO` の `dwPreshutdownTimeout` と `SERVICE_FAILURE_ACTIONSW` の `Delay` を確かめます。実装済みの変換関数のテスト (`timespan_to_dword_milliseconds_rounds_up`) は、範囲の境界を確かめるテストとして残します。最終仕様の [テスト](261201-clock-time-types-followup-design.md#テスト) の表と作業対象の表、[LADR-003](261201-clock-time-types-followup-lightadr.md#ladr-003-サービス登録設定の時間項目の表し方) に反映しました。ほかの回答や決定との矛盾はありません。
 
 **Recommendation**
 
