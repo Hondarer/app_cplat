@@ -183,7 +183,6 @@ TEST_F(consoleWriteDiagTest, logs_both_failures_and_captures_last_error_immediat
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, Ne(readonly_handle), _, _, _, _))
-        .Times(AnyNumber())
         .Times(
             AnyNumber()); // [Pre-Assert確認_正常系] - readonly_handle 以外を指定した WriteFile() が任意の回数呼び出されること。
     {
@@ -352,7 +351,6 @@ TEST_F(consoleWriteDiagTest, preserves_and_restores_get_last_error_when_diag_is_
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, Ne(dummy_handle), _, _, _, _))
-        .Times(AnyNumber())
         .Times(
             AnyNumber()); // [Pre-Assert確認_正常系] - dummy_handle 以外を指定した WriteFile() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
