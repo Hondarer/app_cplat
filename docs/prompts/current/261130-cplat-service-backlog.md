@@ -60,3 +60,26 @@ Table: cplat サービス基盤の残課題
     - 最終仕様の確認範囲: [CI・ユーザー環境へ委ねる確認範囲](../past/261127-service-commonization-design.md#ciユーザー環境へ委ねる確認範囲)、[受入条件](../past/261127-service-commonization-design.md#受入条件)
     - 手順の記載先の候補: [service-sample の README](../../../../service-sample/prod/src/cmd/service-sample/README.md)、[service-sample の app README](../../../../service-sample/README.md)、[cplat の文書入口](../../README.md)
     - 確認対象の仕様: [サービス イベント](../../service-events.md)、[systemd の OOM killer 対策](../../systemd-oomkiller-advisory.md)
+
+### 着手前の調査 (2026-12-03)
+
+- **前提の確認結果**:
+    - 有効です。SCM と systemd の実連携の確認は、後続の `261130-cplat-account-session-overview.md` でも未着手として参照されています。Windows の登録の実装は、`prod/libsrc/cplat/service/service_windows.c` でサービスの作成に SCM の権限を要求します。
+    - 補正: 本項目の「WSL や CI のコンテナーでは systemd が動かないため」は、この WSL には当てはまりません。この WSL (Oracle Linux 8.10) では systemd 239 が PID 1 で動き、パスワードなしの `sudo` が使えます (GNOME のセッションはありません)。ユーザーが `sudo` の利用を許可しているのは、テスト用のユーザーや systemd のユニットの作成と後片付けに限ります。Linux 側の実連携は、systemd が有効な別の仮想マシンを用意しなくても、この WSL で確認できます。CI のコンテナーで systemd が動かない点は変わりません。
+    - Windows は管理者権限なし、ドメイン未参加、別の一般ユーザーなしの 10.0.26300 だけです。SCM への登録、起動停止、自動再起動、`PRESHUTDOWN` を一連で完遂できません。
+- **`app/general` の過去の記録との関係**:
+    - `app/general/docs/prompts/past/261123-remaining-backlog-items-backlog.md` の BL-014 (systemd 239 の D-Bus の呼び出しとインヒビター fd)、BL-015 (停止の後に届いた通知の扱い)、BL-016 (unit の起動回数の制限)、BL-017 (Windows の制御ハンドラーの直列実行)、BL-022 (イベント監視スレッドの起動失敗と watchdog)、BL-023 (切り離したイベント監視スレッドの異常終了)、BL-027 (`sd_notify()` のブロックと通知の直列化) は、この BL-001 と内容が重なります。いずれも確認対象のコードは、`service-sample` から `app/cplat` のサービス基盤 (`prod/libsrc/cplat/service/service_linux.c`、`service_linux_events.c`、`service_windows.c`) へ移っています。記録にある `service-sample_linux*.c` のパスは、もう存在しません。
+    - 重なり方: BL-001 の Linux の操作 (`install`、`start`、`reload`、`stop`、watchdog、`StartLimit`、`uninstall`) の一部が、BL-016 (`StartLimit`)、BL-022 (watchdog)、BL-014 と BL-015 と BL-023 と BL-027 (systemd との通知と D-Bus の経路) の確認に当たります。Windows の操作は BL-017 (制御ハンドラー) と同じ実機の条件を必要とします。
+    - 扱い: BL-001 を、実機の環境と手順をそろえる包括の項目とし、上記の個別の項目は、その手順の中で個別に判定します。実験環境が共通なので、1 回の実機作業にまとめます。`app/general` 側の移管は別の担当が行います。
+- **対策の選択肢**:
+    - A: 管理可能な Windows と、systemd が有効な Linux を用意し、実連携を確認する。
+    - B: 現環境で手順、期待結果、通常ユーザーの失敗の経路を整え、実連携の残件を明示する。
+    - C: Linux の実連携をこの WSL で先に完了させ、Windows の SCM は環境の確保を待つ。
+- **推奨案**: C。Linux は、この WSL の systemd で今すぐ確認できます。Windows は B の準備 (手順と期待結果) を進め、管理者権限のある環境が得られた時点で A として完了します。
+- **着手前に確認する事項**:
+    - (1) Linux の確認で `install` を使ってよいか。`install` は `/etc/systemd/system` へ unit を書くため、後片付け (`uninstall` と `daemon-reload` の確認) まで 1 回の作業として行います。推奨は、テスト用のユニット名を使い、`uninstall` の後に残留がないことを確認することです。`systemd-run` による一時的な unit は、生成した unit の確認にはならないため、補助に留めます。
+    - (2) 停止と再起動を伴う確認 (`PRESHUTDOWN`、再起動後の自動起動) を、この環境で行ってよいか。推奨は、WSL 全体の再起動を伴う確認を行わず、Windows の検証機を確保してから行うことです。
+    - (3) Windows の検証環境を、管理者権限のある別の機器にするか、手動実行 (`workflow_dispatch`) だけの CI のジョブにするか。後者を使う場合は、結果を「ランナー上の Windows で確認」と明記して受け入れます。
+- **検証の環境と方法**:
+    - Linux: この WSL で、`sudo` で `service-sample install` を実行し、生成した unit、`systemctl start`、`reload` (`SIGHUP`)、`stop`、watchdog、`StartLimit` (`start-limit-hit` と `reset-failed`)、`OOMScoreAdjust`、`uninstall` を確認します。`systemctl status` と `journalctl` で結果を保存し、確認の後に unit の残留を点検します。通常実行や mock の成功を、実連携の確認済みとは扱いません。
+    - Windows: 現在の権限では、サービスの登録、起動停止、自動再起動、`PRESHUTDOWN` を完遂できません。通常ユーザーの失敗の経路 (UAC の昇格の拒否、権限不足のエラー) の確認までを、現環境の範囲とします。
