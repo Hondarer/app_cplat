@@ -653,28 +653,38 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
     std::string fake_systemctl = std::string(tmp_dir) + "/systemctl";
     {
         FILE *sfp = std::fopen(fake_systemctl.c_str(), "w");
-        ASSERT_NE(nullptr, sfp);
+        ASSERT_NE(nullptr, sfp); // [状態] - 偽の systemctl を書き出すファイルを開く。
+                                 // [状態確認] - std::fopen() の戻り値が nullptr 以外であること。
         std::fputs("#!/bin/sh\necho 'systemd 248 (248-1)'\n", sfp);
         std::fclose(sfp);
-        ASSERT_EQ(0, chmod(fake_systemctl.c_str(), 0755));
+        ASSERT_EQ(0, chmod(fake_systemctl.c_str(), 0755)); // [状態] - 偽の systemctl に実行権限を付ける。
+                                                           // [状態確認] - chmod() の戻り値が 0 であること。
     }
     const char *orig_path = std::getenv("PATH");
     std::string saved_path = (orig_path != nullptr) ? orig_path : "";
     std::string new_path = std::string(tmp_dir) + ":" + saved_path;
-    ASSERT_EQ(0, setenv("PATH", new_path.c_str(), 1));
+    ASSERT_EQ(0, setenv("PATH", new_path.c_str(), 1)); // [状態] - PATH の先頭に一時ディレクトリを追加する。
+                                                       // [状態確認] - setenv() の戻り値が 0 であること。
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillOnce(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+        .WillOnce(DoAll(
+            SetArgPointee<0>(1),
+            Return(
+                CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillOnce(Invoke(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
+            })); // [Pre-Assert確認_正常系] - cplat_process_get_executable_path() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("/etc/systemd/system/my-service.service"), StrEq("w"), _))
-        .WillOnce(Return(fake_unit_fp));
+        .WillOnce(Return(
+            fake_unit_fp)); // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列、"w" と等しい文字列を指定して cplat_fopen() が 1 回呼び出されること。
+                            // [Pre-Assert手順] - cplat_fopen() から fake_unit_fp を返す。
     EXPECT_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillOnce(Invoke(
             [&written_unit](FILE *fp, cplat_error *)
@@ -687,7 +697,8 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
+            })); // [Pre-Assert確認_正常系] - fake_unit_fp を指定して cplat_fclose() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(2)
         .WillRepeatedly(
@@ -752,15 +763,22 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillOnce(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+        .WillOnce(DoAll(
+            SetArgPointee<0>(1),
+            Return(
+                CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillOnce(Invoke(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
-    EXPECT_CALL(mock_cplat, cplat_fopen(_, _, _)).WillOnce(Return(fake_unit_fp));
+            })); // [Pre-Assert確認_正常系] - cplat_process_get_executable_path() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_fopen(_, _, _))
+        .WillOnce(Return(fake_unit_fp)); // [Pre-Assert確認_正常系] - cplat_fopen() が 1 回呼び出されること。
+                                         // [Pre-Assert手順] - cplat_fopen() から fake_unit_fp を返す。
     EXPECT_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillOnce(Invoke(
             [&written_unit](FILE *fp, cplat_error *)
@@ -773,10 +791,14 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
+            })); // [Pre-Assert確認_正常系] - fake_unit_fp を指定して cplat_fclose() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(2)
-        .WillRepeatedly(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+        .WillRepeatedly(
+            DoAll(SetArgPointee<2>(0),
+                  Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 2 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返す。
 
     // Act
     int actual_ret = cplat_service_install(
@@ -804,14 +826,17 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
     FILE *fake_unit_fp = tmpfile();
     ASSERT_NE(nullptr, fake_unit_fp); // [状態確認] - 一時ファイルを開けること。
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+        .WillByDefault(DoAll(
+            SetArgPointee<0>(1),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillByDefault(Invoke(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
+            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("/etc/systemd/system/my-service.service"), StrEq("w"), _))
@@ -827,7 +852,11 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
                 return EOF;
             })); // [Pre-Assert確認_異常系] - cplat_fclose() が一時ファイルを指定して 1 回呼び出されること。
                  // [Pre-Assert手順] - 一時ファイルを閉じ EIO を記録して EOF を返す。
-    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(CPLAT_OK));
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
+        .Times(AnyNumber())
+        .WillRepeatedly(
+            Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+                               // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _, HasSubstr("への書き込みに失敗しました")))
         .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - 書き込み失敗の ERROR トレースが 1 回出力されること。
@@ -853,15 +882,20 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
     FILE *fake_unit_fp = tmpfile();
     ASSERT_NE(nullptr, fake_unit_fp); // [状態確認] - 一時ファイルを開けること。
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+        .WillByDefault(DoAll(
+            SetArgPointee<0>(1),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillByDefault(Invoke(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
-    ON_CALL(mock_cplat, cplat_fopen(_, _, _)).WillByDefault(Return(fake_unit_fp));
+            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_fopen(_, _, _))
+        .WillByDefault(
+            Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillByDefault(Invoke(
             [&written_unit](FILE *fp, cplat_error *)
@@ -874,8 +908,12 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
-    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _)).WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+            })); // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
+        .WillByDefault(DoAll(
+            SetArgPointee<2>(0),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
 
@@ -917,15 +955,20 @@ TEST_F(serviceLinuxTest, install_writes_time_settings_in_systemd_units)
     FILE *fake_unit_fp = tmpfile();
     ASSERT_NE(nullptr, fake_unit_fp); // [状態確認] - 一時ファイルを開けること。
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+        .WillByDefault(DoAll(
+            SetArgPointee<0>(1),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillByDefault(Invoke(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
-    ON_CALL(mock_cplat, cplat_fopen(_, _, _)).WillByDefault(Return(fake_unit_fp));
+            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_fopen(_, _, _))
+        .WillByDefault(
+            Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillByDefault(Invoke(
             [&written_unit](FILE *fp, cplat_error *)
@@ -938,8 +981,12 @@ TEST_F(serviceLinuxTest, install_writes_time_settings_in_systemd_units)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
-    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _)).WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+            })); // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
+        .WillByDefault(DoAll(
+            SetArgPointee<2>(0),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
     cplat_service_install_options opts = {};
     opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
     opts.restart_delay.value = {1, 500000000}; // 1.5 [s]
@@ -973,15 +1020,20 @@ TEST_F(serviceLinuxTest, install_accepts_zero_restart_delay)
     FILE *fake_unit_fp = tmpfile();
     ASSERT_NE(nullptr, fake_unit_fp); // [状態確認] - 一時ファイルを開けること。
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+        .WillByDefault(DoAll(
+            SetArgPointee<0>(1),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillByDefault(Invoke(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
-    ON_CALL(mock_cplat, cplat_fopen(_, _, _)).WillByDefault(Return(fake_unit_fp));
+            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_fopen(_, _, _))
+        .WillByDefault(
+            Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillByDefault(Invoke(
             [&written_unit](FILE *fp, cplat_error *)
@@ -994,8 +1046,12 @@ TEST_F(serviceLinuxTest, install_accepts_zero_restart_delay)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
-    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _)).WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+            })); // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
+        .WillByDefault(DoAll(
+            SetArgPointee<2>(0),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
     cplat_service_install_options opts = {};
     opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
     opts.restart_delay.value = {0, 0};
@@ -1020,7 +1076,11 @@ TEST_F(serviceLinuxTest, uninstall_succeeds_even_if_unit_file_missing)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillOnce(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+        .WillOnce(DoAll(
+            SetArgPointee<0>(1),
+            Return(
+                CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(3)
         .WillRepeatedly(DoAll(
@@ -1034,7 +1094,8 @@ TEST_F(serviceLinuxTest, uninstall_succeeds_even_if_unit_file_missing)
             {
                 cplat_error_capture_errno(err, ENOENT);
                 return -1;
-            }));
+            })); // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列を指定して cplat_remove() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - cplat_remove() から、errno に ENOENT を記録して -1 を返す。
 
     // Act
     int actual_ret =
@@ -1058,8 +1119,8 @@ TEST_F(serviceLinuxTest, run_fails_without_calling_on_start_when_sd_event_new_fa
                                     // [Pre-Assert手順] - sd_event_new() から -ENOMEM を返す。
 
     // Act
-    int actual_ret =
-        cplat_service_run(&def, &exit_code); // [手順] - sd_event_new が失敗する状態で cplat_service_run() を呼び出す。
+    int actual_ret = cplat_service_run(
+        &def, &exit_code); // [手順] - sd_event_new() が失敗する状態で cplat_service_run() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
@@ -1074,8 +1135,10 @@ TEST_F(serviceLinuxTest, watchdog_adjusts_join_timeout_dynamically)
     // Arrange
     NiceMock<Mock_systemd> mock_systemd;
     cplat_service_definition def = make_def();
-    ASSERT_EQ(CPLAT_OK, cplat_service_prepare_run());
-    ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init());
+    ASSERT_EQ(CPLAT_OK, cplat_service_prepare_run()); // [状態] - サービスの実行準備をする。
+    // [状態確認] - cplat_service_prepare_run() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init()); // [状態] - 停止処理の初期化をする。
+    // [状態確認] - cplat_internal_service_stop_init() の戻り値が CPLAT_OK であること。
 
     // Pre-Assert
     EXPECT_CALL(mock_systemd, sd_watchdog_enabled(_, _, _, 0, _))
@@ -1110,10 +1173,24 @@ TEST_F(serviceLinuxTest, notify_suppresses_after_stopping_and_sends_status)
     test_svc_linux_events_set_phase(0);
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("READY=1"))).Times(1).WillOnce(Return(1));
-    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("STOPPING=1"))).Times(1).WillOnce(Return(1));
-    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("RELOADING=1"))).Times(0);
-    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("STATUS=ok"))).Times(1).WillOnce(Return(1));
+    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("READY=1")))
+        .Times(1)
+        .WillOnce(Return(
+            1)); // [Pre-Assert確認_正常系] - 0、"READY=1" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_notify() から 1 を返す。
+    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("STOPPING=1")))
+        .Times(1)
+        .WillOnce(Return(
+            1)); // [Pre-Assert確認_正常系] - 0、"STOPPING=1" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_notify() から 1 を返す。
+    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("RELOADING=1")))
+        .Times(
+            0); // [Pre-Assert確認_正常系] - 0、"RELOADING=1" と等しい文字列を指定した sd_notify() の呼び出しがないこと。
+    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("STATUS=ok")))
+        .Times(1)
+        .WillOnce(Return(
+            1)); // [Pre-Assert確認_正常系] - 0、"STATUS=ok" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_notify() から 1 を返す。
 
     // Act
     cplat_internal_service_os_notify_ready();     // [手順] - 起動中から動作中へ遷移する。
@@ -1409,14 +1486,19 @@ TEST_F(serviceLinuxRunTest, run_service_aborts_when_events_thread_does_not_stop)
     int exit_code = -1;
     ON_CALL(mock_cplat_, cplat_thread_join(_, _))
         .WillByDefault(Return(CPLAT_ERR_TIMEOUT)); // [状態] - イベント監視スレッドが時間内に終了しない状態とする。
-    ON_CALL(mock_cplat_, cplat_thread_detach(_)).WillByDefault(Invoke([](cplat_thread *) { g_detach_calls++; }));
+    ON_CALL(mock_cplat_, cplat_thread_detach(_))
+        .WillByDefault(Invoke(
+            [](cplat_thread *)
+            {
+                g_detach_calls++;
+            })); // [状態] - cplat_thread_detach() から、g_detach_calls を加算して戻るように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_close(_, _))
         .WillByDefault(Invoke(
             [](int fd, cplat_error *detail_out) -> int
             {
                 g_close_calls++;
                 return delegate_real_cplat_close(fd, detail_out);
-            }));
+            })); // [状態] - cplat_close() から、g_close_calls を加算し、製品 (prod) の処理へ委譲するように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_abort_at(_, _, _, _, _))
         .WillByDefault(Invoke(
             [](cplat_abort_kind, const char *, const char *, int, const char *func)
@@ -1425,7 +1507,7 @@ TEST_F(serviceLinuxRunTest, run_service_aborts_when_events_thread_does_not_stop)
                                    g_close_calls.load());
                 (void)std::fflush(stderr);
                 std::_Exit(3);
-            }));
+            })); // [状態] - cplat_abort_at() から、g_detach_calls と g_close_calls の値を標準エラーへ出力し、std::_Exit(3) でプロセスを終了するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -1433,7 +1515,7 @@ TEST_F(serviceLinuxRunTest, run_service_aborts_when_events_thread_does_not_stop)
     // Assert
     EXPECT_DEATH(
         (void)cplat_internal_service_os_run(&def, &exit_code),
-        "aborted in cplat_internal_service_linux_events_stop detach=0 close=0"); // [確認_異常系] - cplat_internal_service_linux_events_stop() から異常終了し detach=0 close=0 であること。
+        "aborted in cplat_internal_service_linux_events_stop detach=0 close=0"); // [確認_異常系] - cplat_internal_service_linux_events_stop() から異常終了し "detach=0 close=0" であること。
 }
 
 // on_start の実行中の SIGHUP は配送せず on_run の実行中の SIGHUP だけを on_reload へ配送することの確認
@@ -1832,10 +1914,13 @@ TEST_F(serviceLinuxRunTest, run_service_fails_when_sighup_is_not_blocked)
     cplat_service_definition def = make_run_def();
     int exit_code = 99;
     sigset_t unblock_set;
-    ASSERT_TRUE(notify.is_ready());
-    ASSERT_EQ(0, ::sigemptyset(&unblock_set));
-    ASSERT_EQ(0, ::sigaddset(&unblock_set, SIGHUP));
+    ASSERT_TRUE(notify.is_ready());                  // [状態確認] - notify.is_ready() の戻り値が true であること。
+    ASSERT_EQ(0, ::sigemptyset(&unblock_set));       // [状態] - シグナル集合を空にする。
+                                                     // [状態確認] - sigemptyset() の戻り値が 0 であること。
+    ASSERT_EQ(0, ::sigaddset(&unblock_set, SIGHUP)); // [状態] - シグナル集合に SIGHUP を加える。
+                                                     // [状態確認] - sigaddset() の戻り値が 0 であること。
     ASSERT_EQ(0, ::pthread_sigmask(SIG_UNBLOCK, &unblock_set, nullptr)); // [状態] - SIGHUP のブロックを外す。
+    // [状態確認] - pthread_sigmask() の戻り値が 0 であること。
 
     // Pre-Assert
     allow_any_trace();
@@ -1867,8 +1952,10 @@ TEST_F(serviceLinuxRunTest, sighup_after_stop_does_not_terminate_process)
     int actual_ret =
         cplat_internal_service_os_run(&def, &exit_code); // [手順] - cplat_internal_service_os_run() を呼び出す。
     ASSERT_EQ(0, ::kill(::getpid(), SIGHUP));            // [手順] - 停止後にプロセス宛てへ SIGHUP を送る。
+                                                         // [状態確認] - kill() の戻り値が 0 であること。
     sigset_t pending;
     ASSERT_EQ(0, ::sigpending(&pending)); // [手順] - 保留中のシグナルを読む。
+                                          // [状態確認] - sigpending() の戻り値が 0 であること。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_internal_service_os_run() の戻り値が CPLAT_OK であること。
@@ -1905,14 +1992,22 @@ TEST_F(serviceLinuxRunTest, build_inhibit_message_cleans_partial_message)
     // Assert
     EXPECT_EQ(-ENOMEM, actual_ret); // [確認_異常系] - 戻り値が -ENOMEM であること。
     EXPECT_EQ(nullptr, message);    // [確認_異常系] - message が nullptr であること。
-    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+        &mock_systemd_)); // [確認_異常系] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
 
     for (int fail_at = 0; fail_at < 4; fail_at++)
     {
+        // Arrange_2
         int seen = 0;
         prevent_real_dbus(mock_systemd_);
+
+        // Pre-Assert_2
         EXPECT_CALL(mock_systemd_, sd_bus_message_new_method_call(_, _, _, _, _, _, _, _, _))
-            .WillOnce(DoAll(SetArgPointee<4>(k_dummy_message), Return(0)));
+            .WillOnce(DoAll(
+                SetArgPointee<4>(k_dummy_message),
+                Return(
+                    0))); // [Pre-Assert確認_異常系 回数=4] - sd_bus_message_new_method_call() が 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_message_new_method_call() から、要求メッセージに k_dummy_message を設定して 0 を返す。
         EXPECT_CALL(mock_systemd_, sd_bus_message_append_basic(_, _, _, k_dummy_message, 's', _))
             .Times(fail_at + 1)
             .WillRepeatedly(Invoke(
@@ -1921,15 +2016,22 @@ TEST_F(serviceLinuxRunTest, build_inhibit_message_cleans_partial_message)
                     int current = seen;
                     seen++;
                     return (current == fail_at) ? -EINVAL : 0;
-                }));
-        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message)).WillOnce(Return(nullptr));
+                })); // [Pre-Assert確認_異常系 回数=4] - k_dummy_message、's' を指定して sd_bus_message_append_basic() が fail_at + 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_message_append_basic() から、fail_at 番目の呼び出しで -EINVAL、それ以外で 0 を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message))
+            .WillOnce(Return(
+                nullptr)); // [Pre-Assert確認_異常系 回数=4] - k_dummy_message を指定して sd_bus_message_unref() が 1 回呼び出されること。
+                           // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
 
+        // Act_2
         message = k_dummy_message;
         actual_ret = test_svc_linux_events_build_inhibit_message("sleep", &message);
 
+        // Assert_2
         EXPECT_EQ(-EINVAL, actual_ret); // [確認_異常系] - append 失敗時の戻り値が -EINVAL であること。
         EXPECT_EQ(nullptr, message);    // [確認_異常系] - append 失敗時の message が nullptr であること。
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_systemd_)); // [確認_異常系 回数=4] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
     }
 
     // Cleanup
@@ -1958,22 +2060,37 @@ TEST_F(serviceLinuxRunTest, startup_sync_call_cleans_resources_on_all_results)
         // Pre-Assert
         expect_inhibit_message_built(mock_systemd_);
         EXPECT_CALL(mock_systemd_, sd_bus_call(_, _, _, k_dummy_bus, k_dummy_message, k_inhibit_timeout_usec, _, _))
-            .WillOnce(DoAll(SetArgPointee<7>(k_dummy_reply), Return(call_result)));
-        EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, _, _, _)).Times(0);
-        EXPECT_CALL(mock_fcntl, fcntl(_, _, _, _, _, _)).Times(0);
-        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).Times(2).WillRepeatedly(Return(nullptr));
-        EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).Times(1);
+            .WillOnce(DoAll(
+                SetArgPointee<7>(k_dummy_reply),
+                Return(
+                    call_result))); // [Pre-Assert確認_異常系 回数=2] - k_dummy_bus、k_dummy_message、k_inhibit_timeout_usec を指定して sd_bus_call() が 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_call() から、応答に k_dummy_reply を設定して call_result を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系 回数=2] - sd_bus_message_read_basic() が呼び出されないこと。
+        EXPECT_CALL(mock_fcntl, fcntl(_, _, _, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系 回数=2] - fcntl() が呼び出されないこと。
+        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _))
+            .Times(2)
+            .WillRepeatedly(
+                Return(nullptr)); // [Pre-Assert確認_異常系 回数=2] - sd_bus_message_unref() が 2 回呼び出されること。
+                                  // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _))
+            .Times(1); // [Pre-Assert確認_異常系 回数=2] - sd_bus_error_free() が 1 回呼び出されること。
         EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("inhibitor lock")))
-            .Times(1);
+            .Times(
+                1); // [Pre-Assert確認_異常系 回数=2] - CPLAT_TRACE_LEVEL_WARNING、"inhibitor lock" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
         // Act
         test_svc_linux_events_acquire_inhibit_sync(0); // [手順] - sleep の lock を同期で取得する。
 
         // Assert
         EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0)); // [確認_異常系] - fd が -1 のままであること。
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_fcntl));
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_cplat_));
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_systemd_)); // [確認_異常系 回数=2] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_fcntl)); // [確認_異常系 回数=2] - mock_fcntl を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_cplat_)); // [確認_異常系 回数=2] - mock_cplat_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
         prevent_real_dbus(mock_systemd_);
         allow_any_trace();
     }
@@ -1981,63 +2098,118 @@ TEST_F(serviceLinuxRunTest, startup_sync_call_cleans_resources_on_all_results)
     const int read_results[] = {-EINVAL, 0};
     for (int read_result : read_results)
     {
+        // Pre-Assert_2
         expect_inhibit_message_built(mock_systemd_);
         EXPECT_CALL(mock_systemd_, sd_bus_call(_, _, _, _, _, k_inhibit_timeout_usec, _, _))
-            .WillOnce(DoAll(SetArgPointee<7>(k_dummy_reply), Return(0)));
+            .WillOnce(DoAll(
+                SetArgPointee<7>(k_dummy_reply),
+                Return(
+                    0))); // [Pre-Assert確認_異常系 回数=2] - k_inhibit_timeout_usec を指定して sd_bus_call() が 1 回呼び出されること。
+                          // [Pre-Assert手順] - sd_bus_call() から、応答に k_dummy_reply を設定して 0 を返す。
         EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_reply, 'h', _))
-            .WillOnce(Invoke([read_result](const char *, const int, const char *, sd_bus_message *message, char type,
-                                           void *out) -> int
-                             { return read_basic_writes_fd(message, type, out, -1, read_result); }));
-        EXPECT_CALL(mock_fcntl, fcntl(_, _, _, _, _, _)).Times(0);
-        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).Times(2).WillRepeatedly(Return(nullptr));
-        EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).Times(1);
+            .WillOnce(Invoke(
+                [read_result](const char *, const int, const char *, sd_bus_message *message, char type,
+                              void *out) -> int
+                {
+                    return read_basic_writes_fd(message, type, out, -1, read_result);
+                })); // [Pre-Assert確認_異常系 回数=2] - k_dummy_reply、'h' を指定して sd_bus_message_read_basic() が 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_message_read_basic() から、fd に -1 を書き込んで read_result を返す。
+        EXPECT_CALL(mock_fcntl, fcntl(_, _, _, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系 回数=2] - fcntl() が呼び出されないこと。
+        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _))
+            .Times(2)
+            .WillRepeatedly(
+                Return(nullptr)); // [Pre-Assert確認_異常系 回数=2] - sd_bus_message_unref() が 2 回呼び出されること。
+                                  // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _))
+            .Times(1); // [Pre-Assert確認_異常系 回数=2] - sd_bus_error_free() が 1 回呼び出されること。
         EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("inhibitor lock")))
-            .Times(1);
+            .Times(
+                1); // [Pre-Assert確認_異常系 回数=2] - CPLAT_TRACE_LEVEL_WARNING、"inhibitor lock" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
+        // Act_2
         test_svc_linux_events_acquire_inhibit_sync(0);
 
+        // Assert_2
         EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0)); // [確認_異常系] - 読み取り失敗時の fd が -1 であること。
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_fcntl));
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_cplat_));
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_systemd_)); // [確認_異常系 回数=2] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_fcntl)); // [確認_異常系 回数=2] - mock_fcntl を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_cplat_)); // [確認_異常系 回数=2] - mock_cplat_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
         prevent_real_dbus(mock_systemd_);
         allow_any_trace();
     }
 
+    // Pre-Assert_3
     expect_inhibit_message_built(mock_systemd_);
     EXPECT_CALL(mock_systemd_, sd_bus_call(_, _, _, _, _, k_inhibit_timeout_usec, _, _))
-        .WillOnce(DoAll(SetArgPointee<7>(k_dummy_reply), Return(0)));
+        .WillOnce(DoAll(
+            SetArgPointee<7>(k_dummy_reply),
+            Return(
+                0))); // [Pre-Assert確認_異常系] - k_inhibit_timeout_usec を指定して sd_bus_call() が 1 回呼び出されること。
+                      // [Pre-Assert手順] - sd_bus_call() から、応答に k_dummy_reply を設定して 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_reply, 'h', _))
-        .WillOnce(
-            Invoke([&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type,
-                              void *out) -> int { return read_basic_writes_fd(message, type, out, pipe_fd[0], 1); }));
-    EXPECT_CALL(mock_fcntl, fcntl(_, _, _, pipe_fd[0], F_DUPFD_CLOEXEC, _)).WillOnce(Return(-1));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).Times(2).WillRepeatedly(Return(nullptr));
-    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).Times(1);
+        .WillOnce(Invoke(
+            [&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type, void *out) -> int
+            {
+                return read_basic_writes_fd(message, type, out, pipe_fd[0], 1);
+            })); // [Pre-Assert確認_異常系] - k_dummy_reply、'h' を指定して sd_bus_message_read_basic() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_bus_message_read_basic() から、fd に pipe_fd[0] を書き込んで 1 を返す。
+    EXPECT_CALL(mock_fcntl, fcntl(_, _, _, pipe_fd[0], F_DUPFD_CLOEXEC, _))
+        .WillOnce(Return(
+            -1)); // [Pre-Assert確認_異常系] - pipe_fd[0]、F_DUPFD_CLOEXEC を指定して fcntl() が 1 回呼び出されること。
+                  // [Pre-Assert手順] - fcntl() から -1 を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _))
+        .Times(2)
+        .WillRepeatedly(Return(nullptr)); // [Pre-Assert確認_異常系] - sd_bus_message_unref() が 2 回呼び出されること。
+                                          // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _))
+        .Times(1); // [Pre-Assert確認_異常系] - sd_bus_error_free() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("inhibitor lock")))
-        .Times(1);
+        .Times(
+            1); // [Pre-Assert確認_異常系] - CPLAT_TRACE_LEVEL_WARNING、"inhibitor lock" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
+    // Act_3
     test_svc_linux_events_acquire_inhibit_sync(0);
 
-    EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0)); // [確認_異常系] - fcntl 失敗時の fd が -1 であること。
+    // Assert_3
+    EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0)); // [確認_異常系] - fcntl() 失敗時の fd が -1 であること。
     EXPECT_NE(-1, delegate_real_fcntl(__FILE__, __LINE__, __func__, pipe_fd[0], F_GETFD,
                                       0)); // [確認_異常系] - 借用 fd が閉じられていないこと。
-    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
-    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_fcntl));
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+        &mock_systemd_)); // [確認_異常系] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+        &mock_fcntl)); // [確認_異常系] - mock_fcntl を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
     prevent_real_dbus(mock_systemd_);
 
+    // Pre-Assert_4
     expect_inhibit_message_built(mock_systemd_);
     EXPECT_CALL(mock_systemd_, sd_bus_call(_, _, _, _, _, k_inhibit_timeout_usec, _, _))
-        .WillOnce(DoAll(SetArgPointee<7>(k_dummy_reply), Return(0)));
+        .WillOnce(DoAll(
+            SetArgPointee<7>(k_dummy_reply),
+            Return(
+                0))); // [Pre-Assert確認_正常系] - k_inhibit_timeout_usec を指定して sd_bus_call() が 1 回呼び出されること。
+                      // [Pre-Assert手順] - sd_bus_call() から、応答に k_dummy_reply を設定して 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_reply, 'h', _))
-        .WillOnce(
-            Invoke([&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type,
-                              void *out) -> int { return read_basic_writes_fd(message, type, out, pipe_fd[0], 1); }));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).Times(2).WillRepeatedly(Return(nullptr));
-    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).Times(1);
+        .WillOnce(Invoke(
+            [&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type, void *out) -> int
+            {
+                return read_basic_writes_fd(message, type, out, pipe_fd[0], 1);
+            })); // [Pre-Assert確認_正常系] - k_dummy_reply、'h' を指定して sd_bus_message_read_basic() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_bus_message_read_basic() から、fd に pipe_fd[0] を書き込んで 1 を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _))
+        .Times(2)
+        .WillRepeatedly(Return(nullptr)); // [Pre-Assert確認_正常系] - sd_bus_message_unref() が 2 回呼び出されること。
+                                          // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _))
+        .Times(1); // [Pre-Assert確認_正常系] - sd_bus_error_free() が 1 回呼び出されること。
 
+    // Act_4
     test_svc_linux_events_acquire_inhibit_sync(0);
 
+    // Assert_4
     int stored_fd = test_svc_linux_events_inhibit_fd(0);
     int stored_flags = delegate_real_fcntl(__FILE__, __LINE__, __func__, stored_fd, F_GETFD, 0);
     EXPECT_GE(stored_fd, 3);                 // [確認_正常系] - 複製した fd が 3 以上であること。
@@ -2070,10 +2242,15 @@ TEST_F(serviceLinuxRunTest, store_inhibit_fd_does_not_duplicate_failed_or_empty_
 
         // Pre-Assert
         EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_reply, 'h', _))
-            .WillOnce(Invoke([read_result](const char *, const int, const char *, sd_bus_message *message, char type,
-                                           void *out) -> int
-                             { return read_basic_writes_fd(message, type, out, -1, read_result); }));
-        EXPECT_CALL(mock_fcntl, fcntl(_, _, _, _, _, _)).Times(0);
+            .WillOnce(Invoke(
+                [read_result](const char *, const int, const char *, sd_bus_message *message, char type,
+                              void *out) -> int
+                {
+                    return read_basic_writes_fd(message, type, out, -1, read_result);
+                })); // [Pre-Assert確認_異常系 回数=2] - k_dummy_reply、'h' を指定して sd_bus_message_read_basic() が 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_message_read_basic() から、fd に -1 を書き込んで read_result を返す。
+        EXPECT_CALL(mock_fcntl, fcntl(_, _, _, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系 回数=2] - fcntl() が呼び出されないこと。
 
         // Act
         int actual_ret = test_svc_linux_events_store_inhibit_fd(0, k_dummy_reply); // [手順] - fd の保存を呼ぶ。
@@ -2081,8 +2258,10 @@ TEST_F(serviceLinuxRunTest, store_inhibit_fd_does_not_duplicate_failed_or_empty_
         // Assert
         EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);           // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
         EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0)); // [確認_異常系] - fd が -1 のままであること。
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_fcntl));
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_systemd_)); // [確認_異常系 回数=2] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_fcntl)); // [確認_異常系 回数=2] - mock_fcntl を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
         prevent_real_dbus(mock_systemd_);
     }
 
@@ -2104,10 +2283,16 @@ TEST_F(serviceLinuxRunTest, store_inhibit_fd_leaves_lock_unacquired_when_fcntl_f
 
     // Pre-Assert
     EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_reply, 'h', _))
-        .WillOnce(
-            Invoke([&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type,
-                              void *out) -> int { return read_basic_writes_fd(message, type, out, pipe_fd[0], 1); }));
-    EXPECT_CALL(mock_fcntl, fcntl(_, _, _, pipe_fd[0], F_DUPFD_CLOEXEC, _)).WillOnce(Return(-1));
+        .WillOnce(Invoke(
+            [&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type, void *out) -> int
+            {
+                return read_basic_writes_fd(message, type, out, pipe_fd[0], 1);
+            })); // [Pre-Assert確認_異常系] - k_dummy_reply、'h' を指定して sd_bus_message_read_basic() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_bus_message_read_basic() から、fd に pipe_fd[0] を書き込んで 1 を返す。
+    EXPECT_CALL(mock_fcntl, fcntl(_, _, _, pipe_fd[0], F_DUPFD_CLOEXEC, _))
+        .WillOnce(Return(
+            -1)); // [Pre-Assert確認_異常系] - pipe_fd[0]、F_DUPFD_CLOEXEC を指定して fcntl() が 1 回呼び出されること。
+                  // [Pre-Assert手順] - fcntl() から -1 を返す。
 
     // Act
     int actual_ret = test_svc_linux_events_store_inhibit_fd(0, k_dummy_reply); // [手順] - fd の保存を呼ぶ。
@@ -2148,6 +2333,7 @@ TEST_F(serviceLinuxRunTest, resume_requests_inhibit_asynchronously_with_explicit
                          // [Pre-Assert手順] - slot を設定して 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message))
         .WillOnce(Return(nullptr)); // [Pre-Assert確認_正常系] - 要求メッセージを 1 回 unref すること。
+                                    // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
 
     // Act
     test_svc_linux_events_handle_prepare_for_sleep(0); // [手順] - 復帰 (starting == 0) を処理する。
@@ -2175,14 +2361,25 @@ TEST_F(serviceLinuxRunTest, inhibit_reply_stores_duplicated_fd)
     prevent_real_dbus(mock_systemd_);
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot)).WillOnce(Return(nullptr));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, k_dummy_reply, nullptr)).WillOnce(Return(0));
+    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot))
+        .WillOnce(Return(
+            nullptr)); // [Pre-Assert確認_正常系] - k_dummy_slot を指定して sd_bus_slot_unref() が 1 回呼び出されること。
+                       // [Pre-Assert手順] - sd_bus_slot_unref() から nullptr を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, k_dummy_reply, nullptr))
+        .WillOnce(Return(
+            0)); // [Pre-Assert確認_正常系] - k_dummy_reply、nullptr を指定して sd_bus_message_is_method_error() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_bus_message_is_method_error() から 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_reply, 'h', _))
-        .WillOnce(
-            Invoke([&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type,
-                              void *out) -> int { return read_basic_writes_fd(message, type, out, pipe_fd[0], 1); }));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).Times(0);
-    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).Times(0);
+        .WillOnce(Invoke(
+            [&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type, void *out) -> int
+            {
+                return read_basic_writes_fd(message, type, out, pipe_fd[0], 1);
+            })); // [Pre-Assert確認_正常系] - k_dummy_reply、'h' を指定して sd_bus_message_read_basic() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_bus_message_read_basic() から、fd に pipe_fd[0] を書き込んで 1 を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - sd_bus_message_unref() が呼び出されないこと。
+    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - sd_bus_error_free() が呼び出されないこと。
 
     // Act
     int actual_ret = test_svc_linux_events_on_inhibit_reply(0, k_dummy_reply,
@@ -2220,13 +2417,25 @@ TEST_F(serviceLinuxRunTest, inhibit_reply_error_leaves_lock_unacquired)
     allow_any_trace();
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot)).WillOnce(Return(nullptr));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, k_dummy_reply, nullptr)).WillOnce(Return(1));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_get_error(_, _, _, k_dummy_reply)).WillOnce(Return(&borrowed_error));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).Times(0);
-    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot))
+        .WillOnce(Return(
+            nullptr)); // [Pre-Assert確認_異常系] - k_dummy_slot を指定して sd_bus_slot_unref() が 1 回呼び出されること。
+                       // [Pre-Assert手順] - sd_bus_slot_unref() から nullptr を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, k_dummy_reply, nullptr))
+        .WillOnce(Return(
+            1)); // [Pre-Assert確認_異常系] - k_dummy_reply、nullptr を指定して sd_bus_message_is_method_error() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_bus_message_is_method_error() から 1 を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_get_error(_, _, _, k_dummy_reply))
+        .WillOnce(Return(
+            &borrowed_error)); // [Pre-Assert確認_異常系] - k_dummy_reply を指定して sd_bus_message_get_error() が 1 回呼び出されること。
+                               // [Pre-Assert手順] - sd_bus_message_get_error() から &borrowed_error を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - sd_bus_message_unref() が呼び出されないこと。
+    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - sd_bus_error_free() が呼び出されないこと。
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("応答がエラーです")))
-        .Times(1);
+        .Times(
+            1); // [Pre-Assert確認_異常系] - CPLAT_TRACE_LEVEL_WARNING、"応答がエラーです" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
     // Act
     int actual_ret = test_svc_linux_events_on_inhibit_reply(
@@ -2261,18 +2470,32 @@ TEST_F(serviceLinuxRunTest, inhibit_reply_read_and_fcntl_failures_release_slot)
         test_svc_linux_events_set_inhibit_fd(0, -1);
 
         // Pre-Assert
-        EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot)).WillOnce(Return(nullptr));
-        EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, k_dummy_reply, nullptr)).WillOnce(Return(0));
+        EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot))
+            .WillOnce(Return(
+                nullptr)); // [Pre-Assert確認_異常系 回数=2] - k_dummy_slot を指定して sd_bus_slot_unref() が 1 回呼び出されること。
+                           // [Pre-Assert手順] - sd_bus_slot_unref() から nullptr を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, k_dummy_reply, nullptr))
+            .WillOnce(Return(
+                0)); // [Pre-Assert確認_異常系 回数=2] - k_dummy_reply、nullptr を指定して sd_bus_message_is_method_error() が 1 回呼び出されること。
+                     // [Pre-Assert手順] - sd_bus_message_is_method_error() から 0 を返す。
         EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_reply, 'h', _))
-            .WillOnce(Invoke([read_result](const char *, const int, const char *, sd_bus_message *message, char type,
-                                           void *out) -> int
-                             { return read_basic_writes_fd(message, type, out, -1, read_result); }));
-        EXPECT_CALL(mock_fcntl, fcntl(_, _, _, _, _, _)).Times(0);
-        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).Times(0);
-        EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).Times(0);
+            .WillOnce(Invoke(
+                [read_result](const char *, const int, const char *, sd_bus_message *message, char type,
+                              void *out) -> int
+                {
+                    return read_basic_writes_fd(message, type, out, -1, read_result);
+                })); // [Pre-Assert確認_異常系 回数=2] - k_dummy_reply、'h' を指定して sd_bus_message_read_basic() が 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_message_read_basic() から、fd に -1 を書き込んで read_result を返す。
+        EXPECT_CALL(mock_fcntl, fcntl(_, _, _, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系 回数=2] - fcntl() が呼び出されないこと。
+        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系 回数=2] - sd_bus_message_unref() が呼び出されないこと。
+        EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系 回数=2] - sd_bus_error_free() が呼び出されないこと。
         EXPECT_CALL(mock_cplat_,
                     cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("fd を保存できませんでした")))
-            .Times(1);
+            .Times(
+                1); // [Pre-Assert確認_異常系 回数=2] - CPLAT_TRACE_LEVEL_WARNING、"fd を保存できませんでした" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
         // Act
         int actual_ret = test_svc_linux_events_on_inhibit_reply(0, k_dummy_reply, &borrowed_error);
@@ -2281,32 +2504,54 @@ TEST_F(serviceLinuxRunTest, inhibit_reply_read_and_fcntl_failures_release_slot)
         EXPECT_EQ(0, actual_ret);                           // [確認_異常系] - コールバックの戻り値が 0 であること。
         EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0)); // [確認_異常系] - fd が -1 のままであること。
         EXPECT_EQ(nullptr, test_svc_linux_events_inhibit_slot(0)); // [確認_異常系] - slot が nullptr であること。
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_fcntl));
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_cplat_));
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_systemd_)); // [確認_異常系 回数=2] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_fcntl)); // [確認_異常系 回数=2] - mock_fcntl を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_cplat_)); // [確認_異常系 回数=2] - mock_cplat_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
         prevent_real_dbus(mock_systemd_);
         allow_any_trace();
     }
 
+    // Arrange_2
     test_svc_linux_events_set_inhibit_slot(0, k_dummy_slot);
     test_svc_linux_events_set_inhibit_fd(0, -1);
 
-    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot)).WillOnce(Return(nullptr));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, k_dummy_reply, nullptr)).WillOnce(Return(0));
+    // Pre-Assert_2
+    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot))
+        .WillOnce(Return(
+            nullptr)); // [Pre-Assert確認_異常系] - k_dummy_slot を指定して sd_bus_slot_unref() が 1 回呼び出されること。
+                       // [Pre-Assert手順] - sd_bus_slot_unref() から nullptr を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, k_dummy_reply, nullptr))
+        .WillOnce(Return(
+            0)); // [Pre-Assert確認_異常系] - k_dummy_reply、nullptr を指定して sd_bus_message_is_method_error() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_bus_message_is_method_error() から 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_reply, 'h', _))
-        .WillOnce(
-            Invoke([&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type,
-                              void *out) -> int { return read_basic_writes_fd(message, type, out, pipe_fd[0], 1); }));
-    EXPECT_CALL(mock_fcntl, fcntl(_, _, _, pipe_fd[0], F_DUPFD_CLOEXEC, _)).WillOnce(Return(-1));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).Times(0);
-    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).Times(0);
+        .WillOnce(Invoke(
+            [&pipe_fd](const char *, const int, const char *, sd_bus_message *message, char type, void *out) -> int
+            {
+                return read_basic_writes_fd(message, type, out, pipe_fd[0], 1);
+            })); // [Pre-Assert確認_異常系] - k_dummy_reply、'h' を指定して sd_bus_message_read_basic() が 1 回呼び出されること。
+                 // [Pre-Assert手順] - sd_bus_message_read_basic() から、fd に pipe_fd[0] を書き込んで 1 を返す。
+    EXPECT_CALL(mock_fcntl, fcntl(_, _, _, pipe_fd[0], F_DUPFD_CLOEXEC, _))
+        .WillOnce(Return(
+            -1)); // [Pre-Assert確認_異常系] - pipe_fd[0]、F_DUPFD_CLOEXEC を指定して fcntl() が 1 回呼び出されること。
+                  // [Pre-Assert手順] - fcntl() から -1 を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - sd_bus_message_unref() が呼び出されないこと。
+    EXPECT_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - sd_bus_error_free() が呼び出されないこと。
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("fd を保存できませんでした")))
-        .Times(1);
+        .Times(
+            1); // [Pre-Assert確認_異常系] - CPLAT_TRACE_LEVEL_WARNING、"fd を保存できませんでした" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
+    // Act_2
     int actual_ret = test_svc_linux_events_on_inhibit_reply(
         0, k_dummy_reply, &borrowed_error); // [手順] - 複製に失敗する応答のコールバックを呼ぶ。
 
+    // Assert_2
     EXPECT_EQ(0, actual_ret);                                  // [確認_異常系] - コールバックの戻り値が 0 であること。
     EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0));        // [確認_異常系] - fd が -1 のままであること。
     EXPECT_EQ(nullptr, test_svc_linux_events_inhibit_slot(0)); // [確認_異常系] - slot が nullptr であること。
@@ -2333,13 +2578,22 @@ TEST_F(serviceLinuxRunTest, inhibit_request_failure_leaves_no_slot)
 
     // Pre-Assert
     EXPECT_CALL(mock_systemd_, sd_bus_message_new_method_call(_, _, _, _, _, _, _, _, _))
-        .WillOnce(DoAll(SetArgPointee<4>(k_dummy_message), Return(-ENOMEM)));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message)).WillOnce(Return(nullptr));
-    EXPECT_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, _)).Times(0);
+        .WillOnce(DoAll(
+            SetArgPointee<4>(k_dummy_message),
+            Return(-ENOMEM))); // [Pre-Assert確認_異常系] - sd_bus_message_new_method_call() が 1 回呼び出されること。
+    // [Pre-Assert手順] - sd_bus_message_new_method_call() から、要求メッセージに k_dummy_message を設定して -ENOMEM を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message))
+        .WillOnce(Return(
+            nullptr)); // [Pre-Assert確認_異常系] - k_dummy_message を指定して sd_bus_message_unref() が 1 回呼び出されること。
+                       // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - sd_bus_call_async() が呼び出されないこと。
+    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - sd_bus_slot_unref() が呼び出されないこと。
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("要求の作成に失敗しました")))
-        .Times(1);
+        .Times(
+            1); // [Pre-Assert確認_異常系] - CPLAT_TRACE_LEVEL_WARNING、"要求の作成に失敗しました" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
     // Act
     test_svc_linux_events_request_inhibit_async(0); // [手順] - sleep の lock を非同期で要求する。
@@ -2347,16 +2601,25 @@ TEST_F(serviceLinuxRunTest, inhibit_request_failure_leaves_no_slot)
     // Assert
     EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0));        // [確認_異常系] - fd が -1 のままであること。
     EXPECT_EQ(nullptr, test_svc_linux_events_inhibit_slot(0)); // [確認_異常系] - slot が nullptr であること。
-    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
-    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_cplat_));
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+        &mock_systemd_)); // [確認_異常系] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+        &mock_cplat_)); // [確認_異常系] - mock_cplat_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
     prevent_real_dbus(mock_systemd_);
     allow_any_trace();
 
     for (int fail_at = 0; fail_at < 4; fail_at++)
     {
+        // Arrange_2
         int seen = 0;
+
+        // Pre-Assert_2
         EXPECT_CALL(mock_systemd_, sd_bus_message_new_method_call(_, _, _, _, _, _, _, _, _))
-            .WillOnce(DoAll(SetArgPointee<4>(k_dummy_message), Return(0)));
+            .WillOnce(DoAll(
+                SetArgPointee<4>(k_dummy_message),
+                Return(
+                    0))); // [Pre-Assert確認_異常系 回数=4] - sd_bus_message_new_method_call() が 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_message_new_method_call() から、要求メッセージに k_dummy_message を設定して 0 を返す。
         EXPECT_CALL(mock_systemd_, sd_bus_message_append_basic(_, _, _, k_dummy_message, 's', _))
             .Times(fail_at + 1)
             .WillRepeatedly(Invoke(
@@ -2365,38 +2628,62 @@ TEST_F(serviceLinuxRunTest, inhibit_request_failure_leaves_no_slot)
                     int current = seen;
                     seen++;
                     return (current == fail_at) ? -EINVAL : 0;
-                }));
-        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message)).WillOnce(Return(nullptr));
-        EXPECT_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _)).Times(0);
+                })); // [Pre-Assert確認_異常系 回数=4] - k_dummy_message、's' を指定して sd_bus_message_append_basic() が fail_at + 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_message_append_basic() から、fail_at 番目の呼び出しで -EINVAL、それ以外で 0 を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message))
+            .WillOnce(Return(
+                nullptr)); // [Pre-Assert確認_異常系 回数=4] - k_dummy_message を指定して sd_bus_message_unref() が 1 回呼び出されること。
+                           // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _))
+            .Times(0); // [Pre-Assert確認_異常系 回数=4] - sd_bus_call_async() が呼び出されないこと。
         EXPECT_CALL(mock_cplat_,
                     cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("要求の作成に失敗しました")))
-            .Times(1);
+            .Times(
+                1); // [Pre-Assert確認_異常系 回数=4] - CPLAT_TRACE_LEVEL_WARNING、"要求の作成に失敗しました" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
+        // Act_2
         test_svc_linux_events_request_inhibit_async(0);
 
+        // Assert_2
         EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0));        // [確認_異常系] - fd が -1 のままであること。
         EXPECT_EQ(nullptr, test_svc_linux_events_inhibit_slot(0)); // [確認_異常系] - slot が nullptr であること。
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_systemd_));
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_cplat_));
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_systemd_)); // [確認_異常系 回数=4] - mock_systemd_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(
+            &mock_cplat_)); // [確認_異常系 回数=4] - mock_cplat_ を指定した testing::Mock::VerifyAndClearExpectations() の戻り値が true であること。(設定した呼び出し期待が満たされたことの確認)
         prevent_real_dbus(mock_systemd_);
         allow_any_trace();
     }
 
+    // Pre-Assert_3
     {
         InSequence sequence;
         expect_inhibit_message_built(mock_systemd_);
         EXPECT_CALL(mock_systemd_,
                     sd_bus_call_async(_, _, _, k_dummy_bus, _, k_dummy_message, _, _, k_inhibit_timeout_usec))
-            .WillOnce(DoAll(SetArgPointee<4>(k_dummy_slot), Return(-ENOMEM)));
-        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message)).WillOnce(Return(nullptr));
-        EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot)).WillOnce(Return(nullptr));
+            .WillOnce(DoAll(
+                SetArgPointee<4>(k_dummy_slot),
+                Return(
+                    -ENOMEM))); // [Pre-Assert確認_異常系] - k_dummy_bus、k_dummy_message、k_inhibit_timeout_usec を指定して sd_bus_call_async() が 1 回呼び出されること。
+        // [Pre-Assert手順] - sd_bus_call_async() から、slot に k_dummy_slot を設定して -ENOMEM を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, k_dummy_message))
+            .WillOnce(Return(
+                nullptr)); // [Pre-Assert確認_異常系] - k_dummy_message を指定して sd_bus_message_unref() が 1 回呼び出されること。
+                           // [Pre-Assert手順] - sd_bus_message_unref() から nullptr を返す。
+        EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot))
+            .WillOnce(Return(
+                nullptr)); // [Pre-Assert確認_異常系] - k_dummy_slot を指定して sd_bus_slot_unref() が 1 回呼び出されること。
+                           // [Pre-Assert手順] - sd_bus_slot_unref() から nullptr を返す。
     }
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("非同期の要求に失敗しました")))
-        .Times(1);
+        .Times(
+            1); // [Pre-Assert確認_異常系] - CPLAT_TRACE_LEVEL_WARNING、"非同期の要求に失敗しました" を含む文字列を指定して cplat_tracer_writef_at() が 1 回呼び出されること。
 
+    // Act_3
     test_svc_linux_events_request_inhibit_async(0);
 
+    // Assert_3
     EXPECT_EQ(-1, test_svc_linux_events_inhibit_fd(0));        // [確認_異常系] - fd が -1 のままであること。
     EXPECT_EQ(nullptr, test_svc_linux_events_inhibit_slot(0)); // [確認_異常系] - slot が nullptr であること。
 
@@ -2420,10 +2707,16 @@ TEST_F(serviceLinuxRunTest, suspend_start_cancels_pending_request_without_callba
     allow_any_trace();
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot)).WillOnce(Return(nullptr));
-    EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, _, _)).Times(0);
-    EXPECT_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(mock_cplat_, cplat_close(_, _)).Times(0);
+    EXPECT_CALL(mock_systemd_, sd_bus_slot_unref(_, _, _, k_dummy_slot))
+        .WillOnce(Return(
+            nullptr)); // [Pre-Assert確認_正常系] - k_dummy_slot を指定して sd_bus_slot_unref() が 1 回呼び出されること。
+                       // [Pre-Assert手順] - sd_bus_slot_unref() から nullptr を返す。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_is_method_error(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - sd_bus_message_is_method_error() が呼び出されないこと。
+    EXPECT_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - sd_bus_call_async() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_close(_, _))
+        .Times(0); // [Pre-Assert確認_正常系] - cplat_close() が呼び出されないこと。
 
     // Act
     test_svc_linux_events_handle_prepare_for_sleep(1); // [手順] - サスペンド開始 (starting != 0) を処理する。
@@ -2452,9 +2745,12 @@ TEST_F(serviceLinuxRunTest, inhibit_request_is_not_duplicated)
     allow_any_trace();
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(mock_systemd_, sd_bus_message_new_method_call(_, _, _, _, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(mock_cplat_, cplat_close(_, _)).Times(0);
+    EXPECT_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - sd_bus_call_async() が呼び出されないこと。
+    EXPECT_CALL(mock_systemd_, sd_bus_message_new_method_call(_, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - sd_bus_message_new_method_call() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_close(_, _))
+        .Times(0); // [Pre-Assert確認_正常系] - cplat_close() が呼び出されないこと。
 
     // Act
     test_svc_linux_events_handle_prepare_for_sleep(0); // [手順] - 応答待ちのまま復帰 (starting == 0) を処理する。

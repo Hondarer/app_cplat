@@ -436,14 +436,20 @@ TEST(serviceWindowsTest, install_continues_when_description_setting_fails)
     ON_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _))
         .WillByDefault(
             Return(service_handle)); // [状態] - CreateServiceU() から service_handle を返すように既定動作を設定する。
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
+        .WillByDefault(Return(
+            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, ChangeServiceConfig2U(service_handle, SERVICE_CONFIG_DESCRIPTION, _))
         .WillOnce(Return(
             FALSE)); // [Pre-Assert確認_異常系] - ChangeServiceConfig2U() が service_handle と SERVICE_CONFIG_DESCRIPTION を指定して 1 回呼び出されること。
                      // [Pre-Assert手順] - ChangeServiceConfig2U() から FALSE を返す。
-    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(CPLAT_OK));
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
+        .Times(AnyNumber())
+        .WillRepeatedly(
+            Return(CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(nullptr, CPLAT_TRACE_LEVEL_WARNING, _,
                                                    HasSubstr("サービスの説明の設定に失敗しました")))
         .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - 説明設定失敗の WARNING トレースが 1 回出力されること。
@@ -493,7 +499,9 @@ TEST(serviceWindowsTest, notify_continues_when_set_service_status_fails)
     NiceMock<Mock_windows> mock_windows;
     SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x30));
     test_service_windows_set_status_handle(fake_status_handle); // [状態] - SCM に接続済みの状態とする。
-    ON_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+    ON_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
+        .WillByDefault(
+            Return(CPLAT_OK)); // [状態] - cplat_tracer_writef_at() から CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _))
@@ -533,7 +541,9 @@ TEST(serviceWindowsTest, ready_after_stop_pending_is_not_reported)
     std::vector<DWORD> states;
     test_service_windows_set_status_lock(nullptr);              // [状態] - 通知ロックを未設定にする。
     test_service_windows_set_status_handle(fake_status_handle); // [状態] - SCM に接続済みの状態とする。
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
+        .WillByDefault(Return(
+            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _))
@@ -573,7 +583,9 @@ TEST(serviceWindowsTest, ready_after_reload_in_running_is_reported)
     g_reload_callback_count = 0;
     test_service_windows_set_status_lock(nullptr);              // [状態] - 通知ロックを未設定にする。
     test_service_windows_set_status_handle(fake_status_handle); // [状態] - SCM に接続済みの状態とする。
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
+        .WillByDefault(Return(
+            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _))
@@ -610,7 +622,9 @@ TEST(serviceWindowsTest, status_lock_creation_failure_fails_run_service)
     NiceMock<Mock_windows> mock_windows;
     cplat_service_definition def = make_def();
     int exit_code = 0;
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
+        .WillByDefault(Return(
+            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
@@ -682,7 +696,7 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
                 {
                     EXPECT_FALSE(g_status_lock_held);
                     return CPLAT_OK;
-                })); // [Pre-Assert確認_異常系] - ロック解放後に SetServiceStatus 失敗の ERROR トレースが 1 回出力されること。
+                })); // [Pre-Assert確認_異常系] - ロック解放後に SetServiceStatus() 失敗の ERROR トレースが 1 回出力されること。
                      // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     }
 
