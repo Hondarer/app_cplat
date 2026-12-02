@@ -54,6 +54,20 @@ Table: 残課題一覧
 - **恒久対応案**: Linux と Windows の実機で、有限待機の途中にシステムを休止させ、復帰後の残り時間が休止時間を除いた値になることを確認します。実施の前に、範囲とコストをユーザーに説明して確認を得ます。
 - **参考情報**: 元案件の最終仕様 `261129-clock-time-types-design.md` の「単調時計と有限待機はシステム休止時間を除く」
 
+### 着手前の調査 (2026-12-03)
+
+- **前提の確認結果**: 実機検証が残っているという前提は成り立ちます。実装不足が確認されたわけではありません。正本は休止時間を除く単調時計と有限待機を定めています (`app/cplat/docs/functional-spec/clock.md:26`、`app/cplat/docs/functional-spec/sync.md:59`)。実装は Linux で `CLOCK_MONOTONIC`、Windows で `QueryUnbiasedInterruptTimePrecise` を使用し、後者を取得できない場合は `CPLAT_ERR_UNSUPPORTED` を返します (`app/cplat/prod/libsrc/cplat/clock/monotonic_time.c:98`)。共通の期限計算と sleep 後の再確認、模擬時計のテストもあります (`app/cplat/prod/include_internal/cplat/base/wait_deadline.h:89`、同 `:144`、`app/cplat/prod/libsrc/cplat/sync/sync_linux.c:935`、`app/cplat/prod/libsrc/cplat/sync/sync_windows.c:806`、`app/cplat/test/src/libcplatTest/sync/syncTest/syncSleepMsTest.cc:48`)。「WSL 上では再現できない」は限定して扱います。Windows ホストの休止による観測まで不可能とは未確認であり、ネイティブ Linux の検証とは区別します。
+- **対策の選択肢**:
+    - 案 A: 時計と `cplat_sleep` の手動検証手順と結果を追加します。環境準備後に半日〜1 日が目安です。両 OS の製品変更は不要ですが、条件変数、ロック、join の差を見逃すリスクがあります。
+    - 案 B: 時計、sleep、条件変数、競合するロック、join の代表 API を段階的に検証します。環境準備に加えて 1〜2 日程度が目安です。両 OS の待機方式を確認できますが、代表 API の選定が必要です。
+    - 案 C: ネットワークなどを含む全有限待機を検証します。数日以上が目安です。両 OS の確認範囲が広がる一方、実機操作と検証管理の負担が増えます。
+- **推奨案**: 案 B を推奨します。時計と sleep から始め、異なる OS 待機方式との組み合わせを限定したコストで確認できます。失敗時は観測結果から対象実装を絞り、修正の要否を別途判断します。
+- **着手前に確認する事項**:
+    - 対象範囲をどこまでにしますか。A: 時計と sleep、B: 待機方式ごとの代表 API (推奨)、C: 全有限待機。
+    - 休止方式をどうしますか。A: 両 OS のスリープから開始 (推奨)、B: 最初からハイバネーションも必須。
+    - Linux と Windows の実機で休止・復帰を操作できますか。A: 使用可能な OS、機器、休止方式と操作担当を確認して日程と所要時間を決定 (推奨)、B: 環境を確保するまで実機検証を保留。
+- **検証の環境と方法**: Linux 実機 / GCC と Windows 実機 / MSVC で、製品の時計と待機処理を直接使用します。例として 30 秒待機を開始し、約 5 秒後に 60 秒休止させ、復帰後も約 25 秒待機することを確認します。短い休止、複数回休止、休止なしの対照条件を設け、開始、休止直前、復帰直後、満了時の単調時刻と外部の経過時間を記録します。条件変数には通知せず、ロックは別スレッドが保持します。許容誤差は休止なしの測定と復帰遅延から事前に決めます。現在の Linux は WSL2 で GNOME がなく、ネイティブ Linux 実機の休止検証はできません。Windows は管理者権限なし、ドメイン未参加、別の一般ユーザーなし、10.0.26300 (26H2) のみです。利用できる休止方式は事前確認が必要で、他の Windows 版は確認できません。通常の CI は模擬時計の回帰確認に使用し、実機休止の代替結果にはしません。
+
 ## BL-002 送出可能キャッシュの格納、fallback、単調時刻の読み取りが旧版の 2 倍を超える
 
 ### 概要と問題点
@@ -76,6 +90,23 @@ Table: 残課題一覧
 - **恒久対応案**: perf などで C2 と C4 の経路の内訳を測り、slot 数の増加、seqlock、検証のどれが主因かを切り分けてから、対策の要否を判断します。
 - **参考情報**: 全体管理文書の「性能測定 (U4)」と「性能測定 (U9)」。
 
+### 着手前の調査 (2026-12-03)
+
+- **前提の確認結果**: 過去の測定で 2 倍を超えた事実は成り立ちますが、現在の版の性能値、原因の寄与率、改善の必要性は未確定です。2 倍超は性能不合格の基準ではありません (`app/cplat/docs/prompts/current/261201-clock-time-types-followup-design.md:584`)。U9 の C2 は 74.736 ns (旧版比 16.8 倍)、C4 は 96.385〜96.407 ns (4.06〜4.07 倍)、C5 は 2.344 ns (9.02 倍) という記録であり、今回の再測定値ではありません。当時は並行負荷があり、現在配置されている版そのものの測定ではありません (`app/cplat/docs/prompts/current/261201-clock-time-types-followup-overview.md:189`、同 `:213`)。
+    - 旧版 porter `470496e` の通常の格納は 1 回の release 書き込みで、周期更新時には全 slot の無効化もあります (`app/porter/prod/include_internal/porter/potr_context.h:662`、旧版)。現在の格納は世代番号の読み取りと 4 回の `SEQ_CST` 書き込みを行い、外側の処理では時刻演算を呼び出します (`app/porter/prod/include_internal/porter/potr_context.h:909`、同 `:1028`、`app/cplat/prod/libsrc/cplat/clock/monotonic_time.c:249`)。fallback も末尾で `peer_sync` に到達します (`app/porter/prod/libsrc/porter/potr_flow_control.c:1760`、同 `:3785`)。C5 相当は競合なしでも 5 回の原子読み取りと検査を行います (`app/porter/prod/include_internal/porter/potr_context.h:459`)。
+    - 強い原子書き込み、時刻演算と検査、fallback での再公開、読み取りと値の組み立ての増加が費用を増やすという説明は推測です。64 slot の 512 byte から 1024 slot の約 24 KiB への配列拡大による影響も推測であり、slot 数だけで 16.8 倍を説明できるとは判断できません (`app/porter/prod/include_internal/porter/potr_flow_control.h:248`、旧版 `470496e`、同 `:261`、現在の版、`app/porter/prod/include_internal/porter/potr_context.h:312`)。GCC と MSVC の原子操作の実装が異なるため、生成命令と実コストの確認が必要です (`app/cplat/prod/include/cplat/sync/atomic.h:167`、同 `:657`)。
+    - 測定を再現する際は、一時ファイルの測定プログラムに依存せず、条件を再構成する必要があります。C5 はメモリ上の保持値の読み取りで、OS の時計の取得や `QueryUnbiasedInterruptTimePrecise` の費用を含みません。C4 はピア検索を固定ピアを返す関数へ差し替えており、通常の検索費用を含みません。C1/C2 は版ごとの slot 数を使用し、処理方式と配列の大きさを同時に比較しています。C3/C6 の停止通知は `volatile int` であり、再利用時にはスレッド間同期を見直す必要があります。競合条件の過去の数値を、そのまま設計の優劣の証拠にはできません。
+- **対策の選択肢**:
+    - 案 A: 測定プログラム、手順、記録を整備し、再測定と原因分解を先行します。1〜2 日程度が目安です。製品変更なしで Linux/GCC と Windows/MSVC の命令と性能を比較しますが、改善不要という結論になる可能性もあります。
+    - 案 B: 現在の表現とメモリ順序を維持し、測定結果に応じて重複演算や同値の再公開を削減します。2〜5 日程度が目安です。両 OS の porter と必要に応じて cplat の内部処理に影響し、更新省略条件を誤ると古い許可が残ります。
+    - 案 C: 公開方式や表現、同期方式を再設計します。数日〜1 週間以上が目安です。両 OS の原子操作とデータ配置を再検証する必要があり、時刻の全域性、未設定、並行整合性を損なうリスクがあります。
+- **推奨案**: 案 A を推奨します。同一 slot 数の比較と実際の版同士の比較を分け、実運用の送信頻度や CPU 使用量に影響する場合に案 B を検討します。`SEQ_CST` を単純に acquire/release へ変更する案は、既存の整合性説明と相反するため推奨しません (`app/porter/prod/include_internal/porter/potr_context.h:319`)。
+- **着手前に確認する事項**:
+    - 最初の作業範囲をどこまでにしますか。A: 再測定と原因分解のみ (推奨)、B: 調査後の局所最適化まで、C: 同期方式の再設計まで。
+    - 改善の要否を何で判断しますか。A: 実運用の送信頻度と CPU 負荷への影響 (推奨)、B: 旧版比 2 倍以下を必須、C: 1 操作あたりの絶対時間上限。
+    - 想定ピア数、毎秒の送信・状態更新回数、主対象の CPU を指定しますか。A: 代表負荷を指定、B: 未指定なら複数条件を測り、特定環境の値を合否基準にしない (未指定時の推奨)。
+- **検証の環境と方法**: Linux/GCC では負荷を抑えて CPU を固定し、`perf stat` で cycles、instructions、分岐、キャッシュ ミスを取得して逆アセンブルと照合します。Windows/MSVC でも同等のループと最適化設定で生成命令とプロファイラーの結果を確認し、GCC の結果を外挿しません。旧版、U4 相当、現在の移行後について、コミット、追加差分、リンクするライブラリ、ビルド設定を固定します。C2 は公開処理と期限演算、C4 は miss、ロック、状態判定、再公開、C5 は原子読み取りと値の組み立てを分け、固定ピア検索版と通常検索版を区別します。現在の Linux は WSL2 で GNOME がなく、`perf` で必要なカウンターを取得できるかは未確認です。Windows は管理者権限なし、ドメイン未参加、別の一般ユーザーなし、10.0.26300 (26H2) のみのため、利用可能なプロファイラーの範囲を確認する必要があり、他の Windows 版での測定はできません。CI は改善時の正しさ、境界値、並行更新、両コンパイラのビルドを確認する場とし、共有 CI の所要時間を ns 単位の性能判定には使用しません。
+
 ## BL-003 serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま
 
 ### 概要と問題点
@@ -97,3 +128,24 @@ Table: 残課題一覧
 
 - **恒久対応案**: create-testfw-mock スキルで `mock_windows` に `StartServiceCtrlDispatcherW` の mock を加え、`service_api_fake.h` と `fake_StartServiceCtrlDispatcherW` を廃止して、Mock_windows の既定動作 (記録用の関数への Invoke) に置き換えます。
 - **参考情報**: 同じテストの `ChangeServiceConfig2W` の置き換え (cplat の serviceApiTest.cc の `record_change_service_config2w`)。
+
+### 着手前の調査 (2026-12-03)
+
+- **前提の確認結果**: `StartServiceCtrlDispatcherW` の自前の fake が残り、testfw に対応する mock がないという前提は成り立ちます (`app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc:30`、同 `:69`、`framework/testfw/include/mock_windows.h:648`、`framework/testfw/libsrc/mock_libc/mock_windows.cc:126`)。`ChangeServiceConfig2W` の testfw mock への移行は cplat `09eb0cf0` として origin/main に push 済みです。強制インクルードは CFLAGS と CXXFLAGS の双方にあります (`app/cplat/test/src/libcplatTest/win32/serviceApiTest/makepart.mk:7`)。将来のマクロ重複は懸念ですが、この関数で現在 C4005 が発生していると確認したわけではありません。
+- **対策の選択肢**:
+    - 案 A: testfw のヘッダー、既定動作、新規 mock 実装と cplat のテスト、makepart を変更し、自前の fake ヘッダーを削除します。半日〜1 日程度が目安です。Windows が主対象で、Linux は条件分岐とビルドの回帰確認が必要です。マクロ、C リンケージ、Advapi32 のリンク漏れがリスクです。
+    - 案 B: 案 A に複数エントリ、失敗戻り値、LastError の確認を追加します。1〜2 日程度が目安です。Windows の保証範囲が広がり、Linux の回帰確認も必要ですが、初回の変更範囲が増えます。
+    - 案 C: 自前の fake を維持します。両 OS の製品と testfw の変更は不要ですが、外部 API mock の統一方針を満たさず、重複リスクが残ります。
+- **推奨案**: 案 A を基本とし、FALSE と LastError の伝播確認を加える案を推奨します。testfw では呼び出し元情報を渡す既存の override 分岐と Mock クラスへの委譲方式を使用し、既定動作は real delegate とします (`framework/testfw/docs/how-to-mock.md:9`、同 `:163`、`framework/testfw/include/mock_windows.h:152`、`framework/testfw/libsrc/mock_libc/mock_SetServiceStatus.cc:1`)。記録関数は cplat テスト側の `ON_CALL` に設定し、名前、関数ポインター、終端を呼び出し中にコピーします。製品が呼び出し後にテーブルを解放するため、後からポインターを参照してはいけません (`app/cplat/prod/libsrc/cplat/win32/service_api.c:211`、同 `:254`)。自前の fake、`service_api_fake.h`、両方の `/FI` 指定は同時に除去します。
+- **着手前に確認する事項**:
+    - 確認の追加範囲をどこまでにしますか。A: 置換と既存確認の維持、B: A に FALSE と LastError の伝播確認を追加 (推奨)、C: 複数エントリの確認も追加。
+    - 実装の基準版をどうしますか。A: push 済みの cplat `09eb0cf0` と対応する testfw の移行を含む版を基準に独立した追加変更にする (推奨)、B: 別の基準版を指定する。
+- **検証の環境と方法**: Windows/MSVC で対象 mock を再生成し、`serviceApiTest` と `serviceWindowsTest` を局所実行します。名前変換、関数ポインター、終端、呼び出し回数、NULL 入力時の非呼び出し、FALSE と LastError の伝播に加え、C4005、未解決シンボル、シグネチャ不一致を確認します (`app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc:189`)。Linux/GCC では Windows 型と実装の条件分岐と既存構成への影響を局所確認します。現在の Linux は WSL2 で GNOME がなく、Windows は管理者権限なし、ドメイン未参加、別の一般ユーザーなし、10.0.26300 (26H2) のみです。mock による変換確認にはサービス登録や実ディスパッチャーの起動が不要なため、管理者権限や追加ユーザーは不要ですが、他の Windows 版は確認できません。CI は影響範囲を確認して両 OS の回帰検証に使用します。全体テストは所要時間を説明して確認を得てから実行し、ビルド後は内容のある `.warn` を確認します。
+
+## 着手の順序の提案 (2026-12-03 の調査)
+
+- 3 件に直接の実装依存はありません。BL-003 の mock 追加は、BL-001 の実機休止確認や BL-002 の測定の前提ではありません。
+- 最初に対象版を固定します。cplat `09eb0cf0` の `ChangeServiceConfig2W` 移行は push 済みとして扱い、対応する testfw と porter の MSVC 対応を含む版を明確にします。
+- BL-002 の再測定と原因分解を先行し、製品の最適化が必要かを判断します。
+- 次に BL-003 の mock 統一を進めます。変更範囲が明確で、Windows の局所検証で確認できます。
+- BL-001 は機器と操作担当の確保を先に進め、実施日を別に設定します。BL-002 で時刻処理や待機処理を変更する場合は、その変更を確定してから実機検証を行うと、やり直しを減らせます。
