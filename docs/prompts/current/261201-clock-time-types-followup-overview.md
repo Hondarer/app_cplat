@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-02 10:20:00 JST
+最終更新日時: 2026-12-02 15:05:00 JST
 最終更新エージェント: claude code (Opus 5.5。主セッション session_01KJc53RXB6vnzTceeSeQ6NU から起動したサブエージェント。WSL の異常終了の後に前の担当から引き継ぎ)
 稼働 OS: Linux (WSL)
 上流文書: `261129-clock-time-types-backlog.md` (対策元の残課題一覧)、`261129-clock-time-types-overview.md`、`261129-clock-time-types-design.md` (元案件の最終仕様)。削除されている場合があります。
@@ -49,15 +49,15 @@
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)。2026-12-02 に対話で承認 (最終仕様の版 1)
 - 🔄 4. 承認された最終仕様に従った作業の実施 (単位は最終仕様の「作業の単位」の U1 から U11)
     - ✅ 4.1. U1 共通の型の追加 (`timespan.h` の `cplat_timespan_control` と `cplat_timespan_setting`、`timespanTest`、`api-cheatsheet.md`、`coding-guideline.md`)。Linux で検証済み (timespanTest 15 件合格)。Windows で検証済み (timespanTest 15 件合格)
-    - 🔄 4.2. U2 サービス登録設定の移行 (`service.h`、`service_internal.h`、`service.c`、`service_linux.c`、`service_windows.c`、service のテスト、`service-events.md`、`functional-spec/service.md`)。完了時に対策元 BL-101 を更新。Linux で検証済み (serviceLinuxTest 48 件、serviceCommonTest 21 件、exportTest、service-sample のテストが合格。check_functional_spec の指摘なし)。Windows で検証済み (serviceWindowsTest 16 件、serviceCommonTest 21 件、exportTest 2 件が合格)。Q-016 の回答 B により、testfw の `ChangeServiceConfig2W` の mock と serviceWindowsTest の追加のテストを実施中
+    - ✅ 4.2. U2 サービス登録設定の移行 (`service.h`、`service_internal.h`、`service.c`、`service_linux.c`、`service_windows.c`、service のテスト、`service-events.md`、`functional-spec/service.md`)。完了時に対策元 BL-101 を更新。Linux で検証済み (serviceLinuxTest 48 件、serviceCommonTest 21 件、exportTest、service-sample のテストが合格。check_functional_spec の指摘なし)。Windows で検証済み (serviceWindowsTest 16 件、serviceCommonTest 21 件、exportTest 2 件が合格)。Q-016 の回答 B により、testfw に `ChangeServiceConfig2W` の mock を加え、serviceWindowsTest の追加のテストと serviceApiTest の fake の置き換えを Windows で検証済み (C3、C4)
     - ✅ 4.3. U3 `bench_timer.c` の説明の修正。完了時に対策元 BL-107 を更新 (cplat の make でコンパイルを確認)
     - ✅ 4.4. U4 性能測定 (旧版と現在の版。一時ディレクトリで実施。porter と cplat の HEAD を git archive で取り出した版を現在の版として測定。結果は「反映と検証の記録」の「性能測定 (U4)」)
     - ✅ 4.5. U5 porter の型、補助関数、seqlock、送出可能キャッシュ (potrFlowControlTest の 3 件を含め、porter の全体テストで合格)
-    - 🔄 4.6. U6 porter の内部状態と関数の移行 (`mock_porter` と単体テストを含む)。完了時に対策元 BL-102 を更新。`tcp_last_ping_recv_at` は Q-017 の回答 A (2026-12-02 07:43) で移行済み。Linux で検証済み (porter の make と全体テストが合格、.warn なし、手順 1 の一覧は受入条件のとおり)。Windows の検証待ち
+    - ✅ 4.6. U6 porter の内部状態と関数の移行 (`mock_porter` と単体テストを含む)。完了時に対策元 BL-102 を更新。`tcp_last_ping_recv_at` は Q-017 の回答 A (2026-12-02 07:43) で移行済み。Linux で検証済み (porter の make と全体テストが合格、.warn なし、手順 1 の一覧は受入条件のとおり)。Windows で検証済み (C2。C4576 と C4701 の修正を含む)。修正の後、cplat の mock_cplat の作り直しを待って Linux で作り直し、porter の全体テスト 994 件が合格
     - ✅ 4.7. U7 porter の内部列挙子の改名。完了時に対策元 BL-103 を更新 (`_MS` 付きの列挙子の参照なし。config のテストを含む porter の全体テストで合格)
     - ✅ 4.8. U8 porter の既定値定数の説明の修正。完了時に対策元 BL-106 を更新 (123 行目から 137 行目の定数に「0 =」の記載なし)
     - ✅ 4.9. U9 性能測定 (移行の後の版) と記録。完了時に対策元 BL-104 を更新 (2026-12-02 07:47 に測定。その後の製品コードの変更は空行の挿入だけで、測り直しは不要)
-    - 🔄 4.10. U10 IPC サーバー設定の移行 (process-orchestration-sample の並行案件の U0、U3a、U5、U10、U11 の完了とコミットの後に着手)。2026-12-02 に統括から着手の合図 (並行案件の U10 はルート `ea552751`)。編集は kiro-cli に委譲し、差分を確認 ← **CURRENT**
+    - 🔄 4.10. U10 IPC サーバー設定の移行 (process-orchestration-sample の並行案件の U0、U3a、U5、U10、U11 の完了とコミットの後に着手)。2026-12-02 に統括から着手の合図 (並行案件の U10 はルート `ea552751`)。編集は kiro-cli に委譲し、差分を確認。Linux で検証済み (process-orchestration-sample の make が成功、ipcUnitTest 16 件と orchestrationE2ETest 4 件を含む全体テスト 45 件が合格)。Windows の検証待ち ← **CURRENT**
     - ⏸️ 4.11. U11 全体の確認 (3 つの app の `make` と `make test`、Windows 側での検証、`.warn`、clang-format などの機械的検証)
     - ⏸️ 4.12. 正本ドキュメントおよびコード コメントへの永続的知見の反映の確認 (最終仕様の「知見の反映計画」)
     - ⏸️ 4.13. 受入条件への適合確認 (全作業の完了確認) と CI の確認
@@ -237,4 +237,6 @@ Table: Windows 側のセッションでの検証
 | 依頼 | 対象の単位 | 版 | 結果 |
 | --- | --- | --- | --- |
 | C1 | U1、U2 | ルート `bdf3e0c7`、cplat `414f5713` | `make -C app/cplat` が成功。timespanTest 15 件、serviceWindowsTest 16 件、serviceCommonTest 21 件、exportTest 2 件が合格 (失敗 0)。app/cplat に内容のある `.warn` なし。app/cplat の `git status` は変更なし |
-| C2 | U6 | ルート `563e9504`、porter `ba38e02` | 実施中 |
+| C2 | U6 | ルート `563e9504`、porter `ba38e02` | `make -C app/porter` が C4576 (C++ から取り込む `potr_context.h` の複合リテラル) で失敗。Windows 側の作業ツリーで、複合リテラルを局所変数に変え、`potr_internal_flow_control_peer_sync` の `deadline` に初期値を置いた (C4701 の解消) 版で、10 のテストのディレクトリが合格 (receiverReportTest 61 件、potrFlowControlTest 168 件、threadRecvHealthTest 33 件、threadRecvReportTest 10 件、threadRecvWindowTest 18 件、potrSendThreadTest 49 件、potrConnectThreadTest 13 件、potrRecvThreadTest 18 件、packetEmissionTest 10 件、potr_service_send_test 30 件)。修正後の `.warn` は 0 件。同じ修正を WSL で入れ、porter のコミットに含める |
+| C3 | U2 (Q-016) | ルート `3dacd4f4`、testfw `1cfbb62`、cplat `cc5f06b0` | serviceWindowsTest 17 件が合格 (`install_rounds_up_time_settings_to_milliseconds` を含む)。win32/serviceApiTest の自前の fake の置換マクロと testfw の `ChangeServiceConfig2W` の置換マクロが重なり、警告 C4005 が出た |
+| C4 | U2 (C4005 の修正) | ルート `72851588`、cplat `09eb0cf0` | serviceApiTest の自前の fake を testfw の mock へ置き換えた版で、win32/serviceApiTest 10 件、serviceWindowsTest 17 件が合格。app/cplat と framework/testfw に内容のある `.warn` なし |
