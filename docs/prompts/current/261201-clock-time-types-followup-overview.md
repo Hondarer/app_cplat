@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-02 09:20:00 JST
+最終更新日時: 2026-12-02 10:20:00 JST
 最終更新エージェント: claude code (Opus 5.5。主セッション session_01KJc53RXB6vnzTceeSeQ6NU から起動したサブエージェント。WSL の異常終了の後に前の担当から引き継ぎ)
 稼働 OS: Linux (WSL)
 上流文書: `261129-clock-time-types-backlog.md` (対策元の残課題一覧)、`261129-clock-time-types-overview.md`、`261129-clock-time-types-design.md` (元案件の最終仕様)。削除されている場合があります。
@@ -52,11 +52,11 @@
     - 🔄 4.2. U2 サービス登録設定の移行 (`service.h`、`service_internal.h`、`service.c`、`service_linux.c`、`service_windows.c`、service のテスト、`service-events.md`、`functional-spec/service.md`)。完了時に対策元 BL-101 を更新。Linux で検証済み (serviceLinuxTest 48 件、serviceCommonTest 21 件、exportTest、service-sample のテストが合格。check_functional_spec の指摘なし)。Windows の検証待ち
     - ✅ 4.3. U3 `bench_timer.c` の説明の修正。完了時に対策元 BL-107 を更新 (cplat の make でコンパイルを確認)
     - ✅ 4.4. U4 性能測定 (旧版と現在の版。一時ディレクトリで実施。porter と cplat の HEAD を git archive で取り出した版を現在の版として測定。結果は「反映と検証の記録」の「性能測定 (U4)」)
-    - 🔄 4.5. U5 porter の型、補助関数、seqlock、送出可能キャッシュ
-    - 🔄 4.6. U6 porter の内部状態と関数の移行 (`mock_porter` と単体テストを含む)。完了時に対策元 BL-102 を更新。`tcp_last_ping_recv_at` は Q-017 の回答 A (2026-12-02 07:43) で移行済み ← **CURRENT**
-    - 🔄 4.7. U7 porter の内部列挙子の改名。完了時に対策元 BL-103 を更新
-    - 🔄 4.8. U8 porter の既定値定数の説明の修正。完了時に対策元 BL-106 を更新
-    - 🔄 4.9. U9 性能測定 (移行の後の版) と記録。完了時に対策元 BL-104 を更新 (2026-12-02 07:47 に測定と記録を実施。U6 の検証で製品コードを直した場合は測り直す)
+    - ✅ 4.5. U5 porter の型、補助関数、seqlock、送出可能キャッシュ (potrFlowControlTest の 3 件を含め、porter の全体テストで合格)
+    - 🔄 4.6. U6 porter の内部状態と関数の移行 (`mock_porter` と単体テストを含む)。完了時に対策元 BL-102 を更新。`tcp_last_ping_recv_at` は Q-017 の回答 A (2026-12-02 07:43) で移行済み。Linux で検証済み (porter の make と全体テストが合格、.warn なし、手順 1 の一覧は受入条件のとおり)。Windows の検証待ち ← **CURRENT**
+    - ✅ 4.7. U7 porter の内部列挙子の改名。完了時に対策元 BL-103 を更新 (`_MS` 付きの列挙子の参照なし。config のテストを含む porter の全体テストで合格)
+    - ✅ 4.8. U8 porter の既定値定数の説明の修正。完了時に対策元 BL-106 を更新 (123 行目から 137 行目の定数に「0 =」の記載なし)
+    - ✅ 4.9. U9 性能測定 (移行の後の版) と記録。完了時に対策元 BL-104 を更新 (2026-12-02 07:47 に測定。その後の製品コードの変更は空行の挿入だけで、測り直しは不要)
     - 🚫 4.10. U10 IPC サーバー設定の移行 (process-orchestration-sample の並行案件の U0、U3a、U5、U10、U11 の完了とコミットの後に着手)。停止理由: 統括からの着手の合図待ち
     - ⏸️ 4.11. U11 全体の確認 (3 つの app の `make` と `make test`、Windows 側での検証、`.warn`、clang-format などの機械的検証)
     - ⏸️ 4.12. 正本ドキュメントおよびコード コメントへの永続的知見の反映の確認 (最終仕様の「知見の反映計画」)
