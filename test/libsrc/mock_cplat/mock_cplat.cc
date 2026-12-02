@@ -6,6 +6,25 @@ Mock_cplat *_mock_cplat = nullptr;
 
 Mock_cplat::Mock_cplat()
 {
+    // cplat/account/account.h
+    ON_CALL(*this, cplat_account_get_current(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_account_get_current));
+    ON_CALL(*this, cplat_account_lookup_name(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_account_lookup_name));
+    ON_CALL(*this, cplat_account_get_name(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_account_get_name));
+    ON_CALL(*this, cplat_account_id_to_string(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_account_id_to_string));
+    ON_CALL(*this, cplat_account_id_from_string(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_account_id_from_string));
+    ON_CALL(*this, cplat_account_id_equals(_, _)).WillByDefault(Invoke(delegate_real_cplat_account_id_equals));
+
+    // cplat/account/account_token.h
+    ON_CALL(*this, cplat_account_token_logon(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_account_token_logon));
+    ON_CALL(*this, cplat_account_token_from_id(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_account_token_from_id));
+    ON_CALL(*this, cplat_account_token_get_id(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_account_token_get_id));
+    ON_CALL(*this, cplat_account_token_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_account_token_dispose));
+
     // cplat/argparser/argparser.h
     ON_CALL(*this, cplat_argparser_handle_create(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_create));
@@ -200,18 +219,12 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_hashtable_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_hashtable_dispose));
 
     // cplat/clock/time types
-    ON_CALL(*this, cplat_timespan_zero())
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_zero));
-    ON_CALL(*this, cplat_timespan_infinity())
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_infinity));
-    ON_CALL(*this, cplat_timespan_is_zero(_))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_is_zero));
-    ON_CALL(*this, cplat_timespan_is_infinity(_))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_is_infinity));
-    ON_CALL(*this, cplat_timespan_from_parts(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_from_parts));
-    ON_CALL(*this, cplat_timespan_normalize(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_normalize));
+    ON_CALL(*this, cplat_timespan_zero()).WillByDefault(Invoke(delegate_real_cplat_timespan_zero));
+    ON_CALL(*this, cplat_timespan_infinity()).WillByDefault(Invoke(delegate_real_cplat_timespan_infinity));
+    ON_CALL(*this, cplat_timespan_is_zero(_)).WillByDefault(Invoke(delegate_real_cplat_timespan_is_zero));
+    ON_CALL(*this, cplat_timespan_is_infinity(_)).WillByDefault(Invoke(delegate_real_cplat_timespan_is_infinity));
+    ON_CALL(*this, cplat_timespan_from_parts(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_from_parts));
+    ON_CALL(*this, cplat_timespan_normalize(_, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_normalize));
     ON_CALL(*this, cplat_timespan_from_nanoseconds(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_timespan_from_nanoseconds));
     ON_CALL(*this, cplat_timespan_to_nanoseconds(_, _))
@@ -224,26 +237,18 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_timespan_from_milliseconds));
     ON_CALL(*this, cplat_timespan_to_milliseconds(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_timespan_to_milliseconds));
-    ON_CALL(*this, cplat_timespan_from_seconds(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_from_seconds));
-    ON_CALL(*this, cplat_timespan_to_seconds(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_to_seconds));
-    ON_CALL(*this, cplat_timespan_add(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_add));
-    ON_CALL(*this, cplat_timespan_subtract(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_subtract));
-    ON_CALL(*this, cplat_timespan_negate(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_negate));
-    ON_CALL(*this, cplat_timespan_compare(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_compare));
-    ON_CALL(*this, cplat_timespan_equals(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_timespan_equals));
+    ON_CALL(*this, cplat_timespan_from_seconds(_, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_from_seconds));
+    ON_CALL(*this, cplat_timespan_to_seconds(_, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_to_seconds));
+    ON_CALL(*this, cplat_timespan_add(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_add));
+    ON_CALL(*this, cplat_timespan_subtract(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_subtract));
+    ON_CALL(*this, cplat_timespan_negate(_, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_negate));
+    ON_CALL(*this, cplat_timespan_compare(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_compare));
+    ON_CALL(*this, cplat_timespan_equals(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_timespan_equals));
     ON_CALL(*this, cplat_monotonic_time_from_parts(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_monotonic_time_from_parts));
     ON_CALL(*this, cplat_monotonic_time_normalize(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_monotonic_time_normalize));
-    ON_CALL(*this, cplat_monotonic_time_now(_))
-        .WillByDefault(Invoke(delegate_real_cplat_monotonic_time_now));
+    ON_CALL(*this, cplat_monotonic_time_now(_)).WillByDefault(Invoke(delegate_real_cplat_monotonic_time_now));
     ON_CALL(*this, cplat_monotonic_time_add_timespan(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_monotonic_time_add_timespan));
     ON_CALL(*this, cplat_monotonic_time_subtract_timespan(_, _, _))
@@ -254,84 +259,62 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_monotonic_time_compare));
     ON_CALL(*this, cplat_monotonic_time_equals(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_monotonic_time_equals));
-    ON_CALL(*this, cplat_utc_time_from_parts(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_utc_time_from_parts));
-    ON_CALL(*this, cplat_utc_time_normalize(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_utc_time_normalize));
-    ON_CALL(*this, cplat_utc_time_now(_))
-        .WillByDefault(Invoke(delegate_real_cplat_utc_time_now));
+    ON_CALL(*this, cplat_utc_time_from_parts(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_utc_time_from_parts));
+    ON_CALL(*this, cplat_utc_time_normalize(_, _)).WillByDefault(Invoke(delegate_real_cplat_utc_time_normalize));
+    ON_CALL(*this, cplat_utc_time_now(_)).WillByDefault(Invoke(delegate_real_cplat_utc_time_now));
     ON_CALL(*this, cplat_utc_time_add_timespan(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_utc_time_add_timespan));
     ON_CALL(*this, cplat_utc_time_subtract_timespan(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_utc_time_subtract_timespan));
-    ON_CALL(*this, cplat_utc_time_difference(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_utc_time_difference));
-    ON_CALL(*this, cplat_utc_time_compare(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_utc_time_compare));
-    ON_CALL(*this, cplat_utc_time_equals(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_utc_time_equals));
+    ON_CALL(*this, cplat_utc_time_difference(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_utc_time_difference));
+    ON_CALL(*this, cplat_utc_time_compare(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_utc_time_compare));
+    ON_CALL(*this, cplat_utc_time_equals(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_utc_time_equals));
     ON_CALL(*this, cplat_utc_time_format_rfc3339(_, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_utc_time_format_rfc3339));
     ON_CALL(*this, cplat_local_time_from_civil(_, _, _, _, _, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_from_civil));
     ON_CALL(*this, cplat_local_time_from_civil_with_ambiguous(_, _, _, _, _, _, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_from_civil_with_ambiguous));
-    ON_CALL(*this, cplat_local_time_from_utc(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_from_utc));
-    ON_CALL(*this, cplat_local_time_now(_))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_now));
-    ON_CALL(*this, cplat_local_time_get_year(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_get_year));
-    ON_CALL(*this, cplat_local_time_get_month(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_get_month));
-    ON_CALL(*this, cplat_local_time_get_day(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_get_day));
-    ON_CALL(*this, cplat_local_time_get_hour(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_get_hour));
-    ON_CALL(*this, cplat_local_time_get_minute(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_get_minute));
-    ON_CALL(*this, cplat_local_time_get_second(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_get_second));
+    ON_CALL(*this, cplat_local_time_from_utc(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_from_utc));
+    ON_CALL(*this, cplat_local_time_now(_)).WillByDefault(Invoke(delegate_real_cplat_local_time_now));
+    ON_CALL(*this, cplat_local_time_get_year(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_get_year));
+    ON_CALL(*this, cplat_local_time_get_month(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_get_month));
+    ON_CALL(*this, cplat_local_time_get_day(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_get_day));
+    ON_CALL(*this, cplat_local_time_get_hour(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_get_hour));
+    ON_CALL(*this, cplat_local_time_get_minute(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_get_minute));
+    ON_CALL(*this, cplat_local_time_get_second(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_get_second));
     ON_CALL(*this, cplat_local_time_get_weekday(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_get_weekday));
-    ON_CALL(*this, cplat_local_time_get_is_dst(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_get_is_dst));
+    ON_CALL(*this, cplat_local_time_get_is_dst(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_get_is_dst));
     ON_CALL(*this, cplat_local_time_get_ambiguous(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_get_ambiguous));
     ON_CALL(*this, cplat_local_time_get_nanosecond(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_get_nanosecond));
     ON_CALL(*this, cplat_local_time_get_offset_seconds(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_get_offset_seconds));
-    ON_CALL(*this, cplat_local_time_get_utc(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_get_utc));
+    ON_CALL(*this, cplat_local_time_get_utc(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_get_utc));
     ON_CALL(*this, cplat_local_time_get_civil(_, _, _, _, _, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_get_civil));
-    ON_CALL(*this, cplat_local_time_complete(_))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_complete));
+    ON_CALL(*this, cplat_local_time_complete(_)).WillByDefault(Invoke(delegate_real_cplat_local_time_complete));
     ON_CALL(*this, cplat_local_time_set_ambiguous(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_set_ambiguous));
     ON_CALL(*this, cplat_local_time_add_timespan(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_add_timespan));
     ON_CALL(*this, cplat_local_time_subtract_timespan(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_subtract_timespan));
-    ON_CALL(*this, cplat_local_time_add_days(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_add_days));
+    ON_CALL(*this, cplat_local_time_add_days(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_add_days));
     ON_CALL(*this, cplat_local_time_add_months(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_add_months));
-    ON_CALL(*this, cplat_local_time_add_years(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_add_years));
+    ON_CALL(*this, cplat_local_time_add_years(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_add_years));
     ON_CALL(*this, cplat_local_time_difference(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_difference));
-    ON_CALL(*this, cplat_local_time_compare(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_compare));
-    ON_CALL(*this, cplat_local_time_equals(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_local_time_equals));
+    ON_CALL(*this, cplat_local_time_compare(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_compare));
+    ON_CALL(*this, cplat_local_time_equals(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_local_time_equals));
     ON_CALL(*this, cplat_local_time_get_day_of_year(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_get_day_of_year));
     ON_CALL(*this, cplat_calendar_days_in_month(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_calendar_days_in_month));
-    ON_CALL(*this, cplat_calendar_is_leap_year(_, _))
-        .WillByDefault(Invoke(delegate_real_cplat_calendar_is_leap_year));
+    ON_CALL(*this, cplat_calendar_is_leap_year(_, _)).WillByDefault(Invoke(delegate_real_cplat_calendar_is_leap_year));
     ON_CALL(*this, cplat_local_time_format_rfc3339(_, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_local_time_format_rfc3339));
 
@@ -587,12 +570,9 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_socket_wait_cancel_reset));
     ON_CALL(*this, cplat_socket_wait_cancel_dispose(_))
         .WillByDefault(Invoke(delegate_real_cplat_socket_wait_cancel_dispose));
-    ON_CALL(*this, cplat_socket_watch_attach(_, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_socket_watch_attach));
-    ON_CALL(*this, cplat_socket_watch_detach(_))
-        .WillByDefault(Invoke(delegate_real_cplat_socket_watch_detach));
-    ON_CALL(*this, cplat_socket_watch_send(_, _, _, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_socket_watch_send));
+    ON_CALL(*this, cplat_socket_watch_attach(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_watch_attach));
+    ON_CALL(*this, cplat_socket_watch_detach(_)).WillByDefault(Invoke(delegate_real_cplat_socket_watch_detach));
+    ON_CALL(*this, cplat_socket_watch_send(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_watch_send));
     ON_CALL(*this, cplat_socket_watch_sendto(_, _, _, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_socket_watch_sendto));
     ON_CALL(*this, cplat_socket_watch_sendto_multi(_, _, _, _, _))
@@ -1008,23 +988,34 @@ Mock_cplat::Mock_cplat()
     // cplat wait APIs
     ON_CALL(*this, cplat_local_lock_lock(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_lock_lock));
     ON_CALL(*this, cplat_condvar_wait(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_condvar_wait));
-    ON_CALL(*this, cplat_local_rwlock_lock_shared(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_rwlock_lock_shared));
-    ON_CALL(*this, cplat_local_rwlock_lock_exclusive(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_rwlock_lock_exclusive));
+    ON_CALL(*this, cplat_local_rwlock_lock_shared(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_local_rwlock_lock_shared));
+    ON_CALL(*this, cplat_local_rwlock_lock_exclusive(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_local_rwlock_lock_exclusive));
     ON_CALL(*this, cplat_thread_join(_, _)).WillByDefault(Invoke(delegate_real_cplat_thread_join));
-    ON_CALL(*this, cplat_interprocess_lock_lock(_, _)).WillByDefault(Invoke(delegate_real_cplat_interprocess_lock_lock));
-    ON_CALL(*this, cplat_interprocess_rwlock_lock_shared(_, _)).WillByDefault(Invoke(delegate_real_cplat_interprocess_rwlock_lock_shared));
-    ON_CALL(*this, cplat_interprocess_rwlock_lock_exclusive(_, _)).WillByDefault(Invoke(delegate_real_cplat_interprocess_rwlock_lock_exclusive));
+    ON_CALL(*this, cplat_interprocess_lock_lock(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_interprocess_lock_lock));
+    ON_CALL(*this, cplat_interprocess_rwlock_lock_shared(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_interprocess_rwlock_lock_shared));
+    ON_CALL(*this, cplat_interprocess_rwlock_lock_exclusive(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_interprocess_rwlock_lock_exclusive));
     ON_CALL(*this, cplat_sleep(_)).WillByDefault(Invoke(delegate_real_cplat_sleep));
     ON_CALL(*this, cplat_process_wait(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_wait));
     ON_CALL(*this, cplat_process_run_sync(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_process_run_sync));
     ON_CALL(*this, cplat_socket_wait_readable(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_wait_readable));
     ON_CALL(*this, cplat_socket_wait_writable(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_wait_writable));
-    ON_CALL(*this, cplat_socket_wait_readable_multi(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_wait_readable_multi));
-    ON_CALL(*this, cplat_socket_watch_wait_readable_multi(_, _, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_watch_wait_readable_multi));
-    ON_CALL(*this, cplat_socket_watch_wait_writable(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_watch_wait_writable));
-    ON_CALL(*this, cplat_socket_watch_send_all(_, _, _, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_watch_send_all));
-    ON_CALL(*this, cplat_socket_watch_recv_all(_, _, _, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_watch_recv_all));
-    ON_CALL(*this, cplat_socket_watch_connect(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_watch_connect));
+    ON_CALL(*this, cplat_socket_wait_readable_multi(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_socket_wait_readable_multi));
+    ON_CALL(*this, cplat_socket_watch_wait_readable_multi(_, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_socket_watch_wait_readable_multi));
+    ON_CALL(*this, cplat_socket_watch_wait_writable(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_socket_watch_wait_writable));
+    ON_CALL(*this, cplat_socket_watch_send_all(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_socket_watch_send_all));
+    ON_CALL(*this, cplat_socket_watch_recv_all(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_socket_watch_recv_all));
+    ON_CALL(*this, cplat_socket_watch_connect(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_socket_watch_connect));
     ON_CALL(*this, cplat_service_wait_for_stop(_)).WillByDefault(Invoke(delegate_real_cplat_service_wait_for_stop));
 }
 

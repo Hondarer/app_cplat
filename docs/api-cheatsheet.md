@@ -459,7 +459,7 @@ Table: モジュール・プロセス情報取得 API と cplat 代替ラッパ�
 | `readlink("/proc/self/exe")` (Linux) / `GetModuleFileName(NULL, ...)` (Win32) | `cplat_process_get_executable_path(...)` | Windows は拡張パス上限 (32767 文字) まで取得でき、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`、不正な UTF-16 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `getpid()` (POSIX) / `GetCurrentProcessId()` (Win32) | `cplat_process_get_pid()` | - |
 | `gettid()` (Linux) / `GetCurrentThreadId()` (Win32) | `cplat_process_get_tid()` | 同時に存在するスレッドの間で一意な識別子です。glibc 2.28 でも動作するよう、Linux では `syscall(SYS_gettid)` を使用します |
-| `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`ENOEXEC` で `/bin/sh` を起動しない) で探索する。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
+| `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定、起動ユーザーの指定 (`identity`。[アカウントと起動用のトークン](#アカウントと起動用のトークン-account) 参照) を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`ENOEXEC` で `/bin/sh` を起動しない) で探索する。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `waitpid()` (POSIX) / `WaitForSingleObject()` (Win32) | `cplat_process_wait(process, timeout)` | `cplat_timespan` で待機時間を指定します。ゼロは即時確認、有限値は期限付き、無期限値は期限なしの待機です。 |
 | `WEXITSTATUS(status)` (POSIX) / `GetExitCodeProcess()` (Win32) | `cplat_process_get_exit_code(...)` | - |
 | `fork()` の戻り値 (POSIX) / `PROCESS_INFORMATION.dwProcessId` (Win32) | `cplat_process_get_child_pid(...)` | `cplat_process_start` で起動した子プロセスの PID を返す。子の終了後も、ハンドルの破棄までは起動時の PID を返す |
@@ -996,6 +996,48 @@ Table: 動的シンボル解決における用途別 cplat API
 | 診断の件数を取得します。 | `cplat_sym_loader_reject_count` |
 | 診断のライブラリ名、関数名、理由を取得します。 | `cplat_sym_loader_reject_get` |
 
+### アカウントと起動用のトークン (account)
+
+対象ヘッダー: `cplat/account/account.h`、`cplat/account/account_token.h`、`cplat/runtime/process.h`
+
+ユーザーとグループの識別子 (Linux は uid / gid、Windows は SID) の取得、名前や文字列との相互変換、比較と、別ユーザーとして子プロセスを起動するための起動用のトークンを扱います。  
+`getuid()` / `getpwnam_r()` / `getgrnam_r()` (POSIX) や `GetTokenInformation()` / `LookupAccountNameW()` / `LogonUserW()` (Win32) を直接書く代わりに使用します。
+
+Table: アカウントと起動用のトークンにおける用途別 cplat API
+
+| 用途 | cplat API |
+|---|---|
+| 現在のプロセスのユーザーまたはグループの識別子を取得する (実 ID または実効 ID) | `cplat_account_get_current(kind, which, id_out, detail_out)` |
+| 名前から識別子を取得する | `cplat_account_lookup_name(name, kind, id_out, detail_out)` |
+| 識別子から名前を取得する (Windows は `ドメイン\名前`) | `cplat_account_get_name(name_out, name_size, detail_out, id)` |
+| 識別子を OS 固有の書式の文字列にする | `cplat_account_id_to_string(text_out, text_size, id)` |
+| OS 固有の書式の文字列から識別子を作る | `cplat_account_id_from_string(id_out, text, kind)` |
+| 識別子同士を比較する (等しければ 1、そうでなければ 0) | `cplat_account_id_equals(left, right)` |
+| 名前とパスワードで起動用のトークンを取得する (Windows 専用。Linux は `CPLAT_ERR_UNSUPPORTED`) | `cplat_account_token_logon(name, password, token_out, detail_out)` |
+| 識別子からパスワードなしで起動用のトークンを取得する | `cplat_account_token_from_id(id, token_out, detail_out)` |
+| トークンのユーザーの識別子を取得する | `cplat_account_token_get_id(token, id_out, detail_out)` |
+| トークンを破棄する (NULL は何もしない) | `cplat_account_token_dispose(token)` |
+| 別ユーザーとして子プロセスを起動する | `cplat_process_start()` の `cplat_process_options` の `identity` |
+
+主な型と定数: `cplat_account_id` (値型。`kind`、`size`、`value`)、`cplat_account_kind` (`CPLAT_ACCOUNT_KIND_NONE` / `_USER` / `_GROUP`)、`cplat_account_current` (`CPLAT_ACCOUNT_CURRENT_REAL` / `_EFFECTIVE`)、`CPLAT_ACCOUNT_ID_VALUE_SIZE`、`CPLAT_ACCOUNT_ID_TEXT_SIZE`、`CPLAT_ACCOUNT_NAME_SIZE`、`cplat_account_token` (内容は非公開)、`cplat_process_identity` (`kind`、`flags`、`token`、`name`、`password`)、`cplat_process_identity_kind` (`CPLAT_PROCESS_IDENTITY_CURRENT` / `_TOKEN` / `_CREDENTIAL`)、`CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT`。
+
+Table: 起動ユーザーの指定 (`cplat_process_identity`) の OS の差
+
+| 指定 | Linux | Windows |
+|---|---|---|
+| `CPLAT_PROCESS_IDENTITY_CURRENT` (ゼロ初期化の既定) | 現在のユーザーで起動する | 同左 |
+| `CPLAT_PROCESS_IDENTITY_TOKEN` | 子プロセスで補助グループ、gid、uid の順に切り替える。起動する側は root、または `CAP_SETUID` と `CAP_SETGID` が必要。切り替えに失敗した子は終了コード 127 で終了する | `CreateProcessAsUserW` で起動する。`ERROR_PRIVILEGE_NOT_HELD` の場合だけ `CreateProcessWithTokenW` で起動し直す |
+| `CPLAT_PROCESS_IDENTITY_CREDENTIAL` | `CPLAT_ERR_UNSUPPORTED` | `CreateProcessWithLogonW` で起動する。LocalSystem からは使えない |
+| `CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT` | `HOME`、`USER`、`LOGNAME`、`SHELL` を起動先のユーザーの値にする | プロファイルと環境変数を用意する |
+
+OS の差と注意点:
+
+- 識別子の文字列は OS 固有の書式で、OS 間で互換性がありません。昇格の有無は識別子から判定できません。管理者権限の判定は、[管理者権限の確認と昇格](#管理者権限の確認と昇格) の `cplat_elevated_process_is_elevated` を使います。
+- Windows で `cplat_account_token_from_id` が得るトークンは、パスワードを持たないため、ネットワーク資源、DPAPI、EFS へのアクセスに制約があります。呼び出し元に `SeTcbPrivilege` が必要です (LocalSystem のサービスなど)。
+- トークンは `cplat_process_start()` へ渡した後も呼び出し側が所有し、`cplat_account_token_dispose` で破棄します。同じトークンを複数の起動に使えます。
+- Windows の `CreateProcessWithTokenW` と `CreateProcessWithLogonW` の経路は、コマンド ラインが 1024 文字を超えると `CPLAT_ERR_LIMIT_EXCEEDED` を返します。
+- `cplat_process_dispose` は、Windows でプロファイルを読み込んだ場合に解放します。子プロセスの終了を待ってから破棄してください。
+
 ### サービス (service)
 
 対象ヘッダー: `cplat/service/service.h`
@@ -1062,6 +1104,7 @@ Table: 文字符号定数の一覧
 - ホスト: `cplat_host_get_name`
 - 表示言語: `cplat_ui_language_get_tag`
 - モジュール: `cplat_module_get_basename`
+- アカウント: `cplat_account_get_current`、`cplat_account_lookup_name`、`cplat_account_get_name`、`cplat_account_id_to_string`、`cplat_account_id_from_string`、`cplat_account_id_equals`、`cplat_account_token_logon`、`cplat_account_token_from_id`、`cplat_account_token_get_id`、`cplat_account_token_dispose`
 - サービス: `cplat_service_prepare_run`、`cplat_service_install`、`cplat_service_uninstall`、`cplat_service_run`、`cplat_service_run_console`、`cplat_service_wait_for_stop`、`cplat_service_stop_requested`、`cplat_service_request_stop`、`cplat_service_set_status_text`
 - プロセス間ロック: `cplat_interprocess_lock_export_descriptor`、`cplat_interprocess_lock_import_descriptor`、`cplat_interprocess_rwlock_export_descriptor`、`cplat_interprocess_rwlock_import_descriptor`、`cplat_interprocess_rwlock_lock_shared`、`cplat_interprocess_rwlock_lock_exclusive`、`cplat_interprocess_rwlock_unlock`、`cplat_interprocess_rwlock_dispose`
 - トレース: `cplat_tracer_get_name`、`cplat_tracer_get_identifier`、`cplat_tracer_set_file_name`、`cplat_tracer_get_file_name`、`cplat_tracer_get_file_identifier`、`cplat_tracer_get_os_level`、`cplat_tracer_set_os_level`、`cplat_tracer_get_etw_level`、`cplat_tracer_set_etw_level`、`cplat_tracer_get_file_level`、`cplat_tracer_set_file_level`、`cplat_tracer_get_stderr_level`

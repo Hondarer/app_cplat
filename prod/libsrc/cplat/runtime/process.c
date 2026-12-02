@@ -16,6 +16,8 @@
  */
 
 #include <cplat/runtime/process.h>
+#include <cplat/account/account_internal.h>
+#include <cplat/base/error_internal.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/runtime/process_internal.h>
 #include <cplat/base/result_internal.h>
@@ -32,6 +34,7 @@
 
 #if defined(PLATFORM_LINUX)
     #include <fcntl.h>
+    #include <grp.h>
     #include <poll.h>
     #include <signal.h>
     #include <sys/syscall.h>
@@ -57,13 +60,31 @@ extern char **environ;
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/base/windows_sdk.h>
     #include <cplat/crt/wchar_conv.h>
+    #include <cplat/runtime/memory_lock.h>
     #include <cplat/win32/win32.h>
+    #include <userenv.h>
     #include <wchar.h>
+
+    /*
+     * LoadUserProfileW、UnloadUserProfile、CreateEnvironmentBlock、DestroyEnvironmentBlock の取り込みライブラリ。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/userenv/nf-userenv-loaduserprofilew
+     */
+    #pragma comment(lib, "Userenv.lib")
 
 /* Windows の拡張パス最大長 (32767 文字と終端 NUL) に合わせた中間 wchar_t 配列の要素数 [wchar_t]。 */
     #define CPLAT_PROCESS_LONG_PATH_WCHAR_CAP 32768U
 
 static_assert(CPLAT_PROCESS_LONG_PATH_WCHAR_CAP > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
+
+/*
+ * CreateProcessWithTokenW と CreateProcessWithLogonW が受け付けるコマンド ラインの最大文字数 (終端を除く)。
+ * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
+ * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw
+ */
+    #define PROCESS_LOGON_COMMAND_LINE_MAX    1024U
+
+/* アカウント名とドメイン名を受ける配列の要素数 [wchar_t]。各 256 文字と終端を収める。 */
+    #define PROCESS_ACCOUNT_NAME_WCHAR_CAP    257U
 #endif /* PLATFORM_ */
 
 /** unsigned int 最大 10 桁を収める作業配列 [byte] です。 */
@@ -87,6 +108,12 @@ static_assert(CPLAT_PROCESS_LONG_PATH_WCHAR_CAP > PLATFORM_PATH_MAX, "long path 
 /** 回収待機の間隔 [us] です。 */
 #define PROCESS_WAIT_POLL_INTERVAL_US 1000U
 
+/** ユーザーの環境変数 (HOME、USER、LOGNAME、SHELL) の数です。 */
+#define PROCESS_USER_ENV_COUNT 4U
+
+/** 子プロセスの ID 切り替えの失敗通知文の作業配列 [byte] です。 */
+#define CHILD_IDENTITY_FAILURE_MESSAGE_SIZE 256U
+
 /** 標準入出力ハンドルの添字です。 */
 enum process_stdio_index
 {
@@ -104,11 +131,36 @@ struct cplat_process
 #elif defined(PLATFORM_WINDOWS)
     HANDLE process;
     DWORD process_id;
+    HANDLE profile_token; /* 読み込んだプロファイルの解放に使う、複製したトークン。読み込まない場合は NULL */
+    HANDLE profile;       /* 読み込んだユーザーのプロファイル。読み込まない場合は NULL */
 #endif /* PLATFORM_ */
     int exited;
     int exit_code_available;
     int exit_code;
 };
+
+#if defined(PLATFORM_WINDOWS)
+/** @brief 読み込んだユーザーのプロファイルと、その解放に使うトークンです。 */
+struct process_user_profile
+{
+    HANDLE token;   /* 複製したトークン。読み込んでいない場合は NULL */
+    HANDLE profile; /* LoadUserProfileW が返したプロファイル。読み込んでいない場合は NULL */
+};
+
+/** @brief TokenUser の問い合わせ結果を受ける領域です。SID の実体を同じ領域の後ろに収めます。 */
+union process_token_user_buffer
+{
+    TOKEN_USER user;
+    BYTE bytes[sizeof(TOKEN_USER) + sizeof(void *) + SECURITY_MAX_SID_SIZE];
+};
+
+/** @brief 資格情報の名前を分解し、UTF-16 へ変換した結果です。文字列は cplat_free() で解放します。 */
+struct process_credential_name
+{
+    wchar_t *user;   /* ユーザー名 */
+    wchar_t *domain; /* ドメイン名。NULL は指定なし */
+};
+#endif /* PLATFORM_WINDOWS */
 
 /**
  *  @brief          argv が NULL でなく、先頭の要素を持つかを判定します。
@@ -116,6 +168,17 @@ struct cplat_process
  *  @return         有効なら 1、そうでなければ 0 を返します。
  */
 static int has_valid_argv(char *const *argv);
+
+/**
+ *  @brief          起動ユーザーの指定が、指定方法に対応する項目だけを持つかを検証します。
+ *  @param[in]      identity 検証する起動ユーザーの指定。
+ *  @return         有効なら `CPLAT_OK`、そうでなければ `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+ *
+ *  `kind` が未定義、`flags` に未定義のビットがある、TOKEN で `token` が NULL、
+ *  CREDENTIAL で `name` が NULL または空、`password` が NULL、
+ *  指定方法に対応しない項目が 0 または NULL でない場合を不正とします。
+ */
+static int validate_identity(const cplat_process_identity *identity);
 
 /**
  *  @brief          終了済みとして、終了コードを記録します。
@@ -169,11 +232,61 @@ static void free_envp(char **envp);
 static int set_env_entry(char **envp, const size_t capacity, const char *entry);
 
 /**
- *  @brief          現在の環境変数へ上書きを適用した、子プロセス用の環境変数の配列を作ります。
- *  @param[in]      overrides 上書きする環境変数の配列 (NULL 可)。
- *  @return         作成した配列を返します。失敗した場合は NULL を返します。
+ *  @brief          環境変数の配列の項目数を数え、各項目の書式を検証します。
+ *  @param[in]      entries   `KEY=VALUE` 形式の項目の配列 (NULL 終端、NULL 可)。
+ *  @param[out]     count_out 項目数の格納先。NULL の配列は 0 になります。
+ *  @return         すべての項目が `KEY=VALUE` 形式なら 0、そうでなければ -1 を返します。
  */
-static char **build_environment(char *const *overrides);
+static int count_env_entries(char *const *entries, size_t *count_out);
+
+/**
+ *  @brief          環境変数の配列へ、項目の配列を順に適用します。
+ *  @param[in,out]  envp     環境変数の配列。
+ *  @param[in]      capacity 配列の要素数。
+ *  @param[in]      entries  適用する `KEY=VALUE` 形式の項目の配列 (NULL 終端、NULL 可)。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ */
+static int apply_env_entries(char **envp, const size_t capacity, char *const *entries);
+
+/**
+ *  @brief          現在の環境変数へ、ユーザーの環境、セッションの環境、上書きを順に適用した、
+ *                  子プロセス用の環境変数の配列を作ります。
+ *  @param[in]      user_env    起動先のユーザーの環境変数の配列 (NULL 可)。
+ *  @param[in]      session_env セッションの環境変数の配列 (NULL 可)。
+ *  @param[in]      overrides   上書きする環境変数の配列 (NULL 可)。
+ *  @return         作成した配列を返します。失敗した場合は NULL を返します。
+ *
+ *  同じキーは、後に適用するものが勝ちます。
+ */
+static char **build_environment(char *const *user_env, char *const *session_env, char *const *overrides);
+
+/**
+ *  @brief          `KEY=VALUE` 形式の項目を作ります。
+ *  @param[in]      key   キー。
+ *  @param[in]      value 値。
+ *  @return         確保した項目を返します。失敗した場合は NULL を返します。
+ */
+static char *make_env_entry(const char *key, const char *value);
+
+/**
+ *  @brief          トークンのユーザーの環境変数 (HOME、USER、LOGNAME、SHELL) の配列を作ります。
+ *  @param[in]      token       起動先のユーザーのトークン。
+ *  @param[out]     entries_out 作成した配列の格納先。free_envp() で解放します。
+ *  @return         `CPLAT_OK`、`CPLAT_ERR_INVALID_ARGUMENT`、`CPLAT_ERR_OUT_OF_MEMORY` のいずれかを返します。
+ *
+ *  `fork()` の後の子プロセスでは非同期シグナル安全な関数だけを呼べるため、親で組み立てます。
+ */
+static int build_user_environment(const cplat_account_token *token, char ***entries_out);
+
+/**
+ *  @brief          起動の指定に従って、子プロセス用の環境変数の配列を作ります。
+ *  @param[in]      launch      内部の起動指定。
+ *  @param[in]      overrides   上書きする環境変数の配列 (NULL 可)。
+ *  @param[out]     envp_out    作成した配列の格納先。free_envp() で解放します。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int build_launch_environment(const cplat_internal_process_launch *launch, char *const *overrides,
+                                    char ***envp_out);
 
 /**
  *  @brief          環境変数の配列から、キーの値を探します。
@@ -252,12 +365,32 @@ static size_t child_append_uint(char *buf, const size_t buf_size, size_t len, un
 static void child_report_exec_failure(const char *program, const int error_number);
 
 /**
- *  @brief          子プロセスの中で、標準入出力と作業ディレクトリを設定して実行ファイルを実行します。
+ *  @brief          子プロセスの中で、ID の切り替えの失敗を標準エラー出力へ報告します。
+ *  @param[in]      function_name 失敗した関数の名前。
+ *  @param[in]      error_number  `errno` の値。
+ */
+static void child_report_identity_failure(const char *function_name, const int error_number);
+
+/**
+ *  @brief          子プロセスの中で、補助グループ、グループ、ユーザーの順に ID を切り替えます。
+ *  @param[in]      token 切り替え先のユーザーのトークン。
+ *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ *
+ *  `setgroups()`、`setresgid()`、`setresuid()` の順に 1 回ずつ呼びます。
+ *  uid を先に切り替えると、補助グループとグループを変更する権限を失うためです。
+ *  失敗した場合は、後続の関数を呼ばず、errno を含む診断を標準エラー出力へ書きます。
+ *  see: https://man7.org/linux/man-pages/man2/setresuid.2.html
+ */
+static int switch_child_identity(const cplat_account_token *token);
+
+/**
+ *  @brief          子プロセスの中で、ID、標準入出力、作業ディレクトリを設定して実行ファイルを実行します。
  *  @param[in]      options 起動オプション。
  *  @param[in]      envp    環境変数の配列。
+ *  @param[in]      token   切り替え先のユーザーのトークン。NULL は ID を切り替えません。
  *  @return         実行に失敗した場合の終了コード (`CHILD_EXIT_CODE_EXEC_FAILED`) を返します。成功した場合は戻りません。
  */
-static int run_child_process(const cplat_process_options *options, char *const *envp);
+static int run_child_process(const cplat_process_options *options, char *const *envp, const cplat_account_token *token);
 #elif defined(PLATFORM_WINDOWS)
 typedef struct wide_buffer
 {
@@ -277,6 +410,7 @@ struct process_start_resources
     wchar_t *command_line;
     wchar_t *environment_block;
     wchar_t *working_directory;
+    wchar_t *desktop;
     HANDLE stdio_handles[PROCESS_STDIO_COUNT];
     LPPROC_THREAD_ATTRIBUTE_LIST attribute_list;
     int attribute_list_initialized;
@@ -364,12 +498,65 @@ static wchar_t *wide_string_duplicate(const wchar_t *text);
 static int set_wide_env_entry(wchar_t **list, const size_t capacity, const wchar_t *entry);
 
 /**
- *  @brief          現在の環境変数へ上書きを適用した、Windows の環境変数ブロックを作ります。
- *  @param[out]     block_out 作成した環境変数ブロックの格納先。
- *  @param[in]      overrides 上書きする環境変数の配列 (NULL 可)。
+ *  @brief          基になる環境変数ブロックの解放が必要な場合に、解放します。
+ *  @param[in]      current    基になる環境変数ブロック。
+ *  @param[in]      base_block 呼び出し側が指定した基になるブロック。NULL の場合は、現在の環境変数ブロックを解放します。
+ */
+static void release_base_environment(LPWCH current, const wchar_t *base_block);
+
+/**
+ *  @brief          基になる環境変数へ上書きを適用した、Windows の環境変数ブロックを作ります。
+ *  @param[out]     block_out  作成した環境変数ブロックの格納先。cplat_free() で解放します。
+ *  @param[in]      base_block 基になる環境変数ブロック (二重 NULL 終端)。NULL の場合は、現在の環境変数を使います。
+ *  @param[in]      overrides  上書きする環境変数の配列 (NULL 可。`base_block` が NULL の場合は NULL を渡せません)。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int build_environment_block(wchar_t **block_out, char *const *overrides);
+static int build_environment_block(wchar_t **block_out, const wchar_t *base_block, char *const *overrides);
+
+/**
+ *  @brief          ユーザーの環境変数ブロックへ上書きを適用した、Windows の環境変数ブロックを作ります。
+ *  @param[in]      token      起動先のユーザーのトークン。
+ *  @param[in]      overrides  上書きする環境変数の配列 (NULL 可)。
+ *  @param[out]     block_out  作成した環境変数ブロックの格納先。cplat_free() で解放します。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  `CreateEnvironmentBlock` でユーザーの環境変数を作り、`overrides` を重ねてから `DestroyEnvironmentBlock` で解放します。
+ */
+static int build_user_environment_block(const cplat_account_token *token, char *const *overrides, wchar_t **block_out,
+                                        cplat_error *detail_out);
+
+/**
+ *  @brief          ユーザーのプロファイルを読み込みます。
+ *  @param[in]      token       起動先のユーザーのトークン。
+ *  @param[out]     profile_out 読み込んだプロファイルと、解放に使うトークンの格納先。
+ *  @param[out]     detail_out  エラー詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  `GetTokenInformation(TokenUser)` と `LookupAccountSidW` で得たユーザー名を指定して `LoadUserProfileW` を呼び、
+ *  `DuplicateHandle` で複製したトークンとプロファイルを保持します。失敗した場合は、読み込んだプロファイルを解放します。
+ */
+static int load_user_profile(const cplat_account_token *token, struct process_user_profile *profile_out,
+                             cplat_error *detail_out);
+
+/**
+ *  @brief          読み込んだユーザーのプロファイルを解放します。
+ *  @param[in,out]  profile 解放するプロファイル。読み込んでいない場合は何もしません。解放後は 0 にします。
+ */
+static void unload_user_profile(struct process_user_profile *profile);
+
+/**
+ *  @brief          起動の指定に従って、環境変数ブロックと、必要ならユーザーのプロファイルを用意します。
+ *  @param[in]      options     起動オプション。
+ *  @param[in]      launch      内部の起動指定。
+ *  @param[in,out]  res         起動のために確保する資源。環境変数ブロックを設定します。
+ *  @param[out]     profile_out 読み込んだプロファイルの格納先。
+ *  @param[out]     detail_out  エラー詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。失敗した場合は、読み込んだプロファイルを解放済みです。
+ */
+static int prepare_launch_environment(const cplat_process_options *options, const cplat_internal_process_launch *launch,
+                                      struct process_start_resources *res, struct process_user_profile *profile_out,
+                                      cplat_error *detail_out);
 
 /**
  *  @brief          NUL デバイスを、子プロセスへ継承可能なハンドルとして開きます。
@@ -398,6 +585,16 @@ static int prepare_stdio_handle(const cplat_process_stdio *spec, const DWORD std
                                 HANDLE *prepared_out);
 
 /**
+ *  @brief          作業ディレクトリ、デスクトップ、標準入出力のハンドルを用意します。
+ *  @param[in]      options 起動オプション。
+ *  @param[in]      desktop STARTUPINFO の lpDesktop に指定する名前 (UTF-8)。NULL は指定しない。
+ *  @param[in,out]  res     起動のために確保する資源。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。標準入出力の失敗は `CPLAT_ERR_UNKNOWN` です。
+ */
+static int prepare_working_directory_and_stdio(const cplat_process_options *options, const char *desktop,
+                                               struct process_start_resources *res);
+
+/**
  *  @brief          用意した標準入出力のハンドルを閉じます。
  *  @param[in,out]  handles 閉じるハンドルの配列。
  */
@@ -410,6 +607,94 @@ static void close_stdio_handles(HANDLE handles[PROCESS_STDIO_COUNT]);
  *  cplat_process_start (Windows) の一時リソースをすべて解放します。
  */
 static void release_process_start_resources(struct process_start_resources *res);
+
+/**
+ *  @brief          Windows で、起動の指定に従って子プロセスを起動します。
+ *  @param[in]      options     起動オプション。
+ *  @param[in]      launch      内部の起動指定。
+ *  @param[out]     process_out 起動したプロセス ハンドルの格納先。
+ *  @param[out]     detail_out  エラー詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int start_windows_process(const cplat_process_options *options, const cplat_internal_process_launch *launch,
+                                 cplat_process **process_out, cplat_error *detail_out);
+
+/**
+ *  @brief          現在のユーザーまたはトークンのユーザーで、プロセスを作成します。
+ *  @param[in]      launch       内部の起動指定。
+ *  @param[in]      res          起動のために確保した資源。
+ *  @param[in]      startup      拡張した STARTUPINFO。
+ *  @param[in,out]  profile      読み込んだプロファイル。`CreateProcessWithTokenW` へ切り替える場合に解放します。
+ *  @param[out]     info_out     作成したプロセスの情報の格納先。
+ *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  トークンがなければ `CreateProcessW`、あれば `CreateProcessAsUserW` を呼びます。
+ *  `CreateProcessAsUserW` が `ERROR_PRIVILEGE_NOT_HELD` で失敗し、`allow_token_fallback` が 0 以外の場合だけ、
+ *  `CreateProcessWithTokenW` で起動し直します。
+ */
+static int create_launch_process(const cplat_internal_process_launch *launch, struct process_start_resources *res,
+                                 STARTUPINFOEXW *startup, struct process_user_profile *profile,
+                                 PROCESS_INFORMATION *info_out, cplat_error *detail_out);
+
+/**
+ *  @brief          `CreateProcessWithTokenW` で、プロセスを作成します。
+ *  @param[in]      launch       内部の起動指定。
+ *  @param[in]      res          起動のために確保した資源。
+ *  @param[in,out]  profile      読み込んだプロファイル。呼び出しの前に解放します。
+ *  @param[out]     info_out     作成したプロセスの情報の格納先。
+ *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  コマンド ラインが 1024 文字 (終端を除く) を超える場合は、`CPLAT_ERR_LIMIT_EXCEEDED` を返します。
+ *  継承するハンドルの一覧を受け取らないため、`STARTUPINFOW` と `STARTF_USESTDHANDLES` だけを渡します。
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
+ */
+static int create_process_with_token(const cplat_internal_process_launch *launch, struct process_start_resources *res,
+                                     struct process_user_profile *profile, PROCESS_INFORMATION *info_out,
+                                     cplat_error *detail_out);
+
+/**
+ *  @brief          資格情報の名前をユーザー名とドメイン名に分け、UTF-16 へ変換します。
+ *  @param[in]      name      名前 (UTF-8)。
+ *  @param[out]     parts_out 結果の格納先。成功時は free_credential_name() で解放します。
+ *  @return         `CPLAT_OK`、`CPLAT_ERR_INVALID_ARGUMENT`、`CPLAT_ERR_INVALID_ENCODING`、
+ *                  `CPLAT_ERR_OUT_OF_MEMORY` のいずれかを返します。
+ *
+ *  `\` を含む場合は、最初の `\` より前をドメイン名、後ろをユーザー名にします。どちらかが空なら
+ *  `CPLAT_ERR_INVALID_ARGUMENT` です。`@` を含む場合は、全体をユーザー名 (UPN) とし、ドメイン名は NULL にします。
+ *  どちらも含まない場合は、ユーザー名とし、ドメイン名を `.` (ローカルのアカウント データベース) にします。
+ *  account_token_windows.c の同名の規則と同じです (static 関数のため複製しています)。
+ */
+static int split_credential_name(const char *name, struct process_credential_name *parts_out);
+
+/**
+ *  @brief          UTF-8 の文字列の一部を UTF-16 へ変換します。
+ *  @param[in]      text     先頭の文字。
+ *  @param[in]      length   変換する長さ [byte]。
+ *  @param[out]     wide_out 結果の格納先。成功時は cplat_free() で解放します。
+ *  @return         `CPLAT_OK`、`CPLAT_ERR_INVALID_ENCODING`、`CPLAT_ERR_OUT_OF_MEMORY` のいずれかを返します。
+ */
+static int convert_credential_part(const char *text, const size_t length, wchar_t **wide_out);
+
+/**
+ *  @brief          split_credential_name() の結果を解放します。
+ *  @param[in,out]  parts 解放する結果。解放後は両方を NULL にします。
+ */
+static void free_credential_name(struct process_credential_name *parts);
+
+/**
+ *  @brief          `CreateProcessWithLogonW` で、資格情報で指定したユーザーの子プロセスを起動します。
+ *  @param[in]      options     起動オプション。`identity` が CREDENTIAL であること。
+ *  @param[out]     process_out 起動したプロセス ハンドルの格納先。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  コマンド ラインが 1024 文字 (終端を除く) を超える場合は、`CPLAT_ERR_LIMIT_EXCEEDED` を返します。
+ *  継承するハンドルの一覧を受け取らないため、`STARTUPINFOW` と `STARTF_USESTDHANDLES` だけを渡します。
+ *  パスワードを含む領域は、解放の前に `cplat_secure_zero()` で消去します。
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw
+ */
+static int start_with_credential(const cplat_process_options *options, cplat_process **process_out);
 #endif /* PLATFORM_ */
 #if defined(PLATFORM_LINUX)
 /**
@@ -588,9 +873,52 @@ uint32_t cplat_process_get_tid(void)
 
 int cplat_process_start(const cplat_process_options *options, cplat_process **process_out)
 {
-    cplat_process *new_process;
+    cplat_internal_process_launch launch = {0};
+    int ret;
 
     if (options == NULL || process_out == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    if (has_valid_argv(options->argv) == 0)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    ret = validate_identity(&options->identity);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    *process_out = NULL;
+
+    if (options->identity.kind == CPLAT_PROCESS_IDENTITY_CREDENTIAL)
+    {
+#if defined(PLATFORM_WINDOWS)
+        return start_with_credential(options, process_out);
+#else
+        return CPLAT_ERR_UNSUPPORTED;
+#endif /* PLATFORM_ */
+    }
+
+    launch.token = options->identity.token;
+    launch.load_user_environment = (options->identity.flags & CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U;
+    launch.allow_token_fallback = 1;
+
+    return cplat_internal_process_start_launch(options, &launch, process_out, NULL);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_internal_process_start_launch(const cplat_process_options *options,
+                                        const cplat_internal_process_launch *launch, cplat_process **process_out,
+                                        cplat_error *detail_out)
+{
+    cplat_internal_error_record_success(detail_out);
+
+    if (options == NULL || launch == NULL || process_out == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -604,13 +932,15 @@ int cplat_process_start(const cplat_process_options *options, cplat_process **pr
 
 #if defined(PLATFORM_LINUX)
     {
+        cplat_process *new_process;
         char **envp;
         pid_t pid;
+        int ret;
 
-        envp = build_environment(options->env_overrides);
-        if (envp == NULL)
+        ret = build_launch_environment(launch, options->env_overrides, &envp);
+        if (ret != CPLAT_OK)
         {
-            return CPLAT_ERR_INVALID_ARGUMENT;
+            return ret;
         }
 
         new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
@@ -623,15 +953,17 @@ int cplat_process_start(const cplat_process_options *options, cplat_process **pr
         pid = fork();
         if (pid < 0)
         {
+            const int fork_errno = errno;
+
             free_envp(envp);
             cplat_free(new_process);
-            return CPLAT_ERR_UNKNOWN;
+            return cplat_internal_error_report_errno_as(detail_out, fork_errno, CPLAT_ERR_UNKNOWN);
         }
 
         /* GCOVR_EXCL_START: 子プロセスの _exit() 前に gcda を安全に保存できない。 */
         if (pid == 0)
         {
-            _exit(run_child_process(options, envp));
+            _exit(run_child_process(options, envp, launch->token));
         }
 
         /* GCOVR_EXCL_STOP */
@@ -642,127 +974,7 @@ int cplat_process_start(const cplat_process_options *options, cplat_process **pr
         return CPLAT_OK;
     }
 #elif defined(PLATFORM_WINDOWS)
-    {
-        STARTUPINFOEXW startup = {0};
-        PROCESS_INFORMATION process_info = {0};
-        SIZE_T attr_size;
-        HANDLE inherit_handles[PROCESS_STDIO_COUNT] = {0};
-        struct process_start_resources res = {0};
-        DWORD create_flags;
-        BOOL created;
-        int ret;
-
-        ret = build_command_line(&res.command_line, options->argv);
-        if (ret != CPLAT_OK)
-        {
-            return ret;
-        }
-
-        if (options->env_overrides != NULL)
-        {
-            ret = build_environment_block(&res.environment_block, options->env_overrides);
-            if (ret != CPLAT_OK)
-            {
-                release_process_start_resources(&res);
-                return ret;
-            }
-        }
-
-        if (options->working_directory != NULL)
-        {
-            ret = cplat_utf8_to_wstr_alloc(&res.working_directory, options->working_directory);
-            if (ret != CPLAT_OK)
-            {
-                release_process_start_resources(&res);
-                return ret;
-            }
-        }
-
-        if (prepare_stdio_handle(&options->stdin_spec, STD_INPUT_HANDLE, GENERIC_READ,
-                                 &res.stdio_handles[PROCESS_STDIO_INDEX_STDIN]) != 0 ||
-            prepare_stdio_handle(&options->stdout_spec, STD_OUTPUT_HANDLE, GENERIC_WRITE,
-                                 &res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT]) != 0 ||
-            prepare_stdio_handle(&options->stderr_spec, STD_ERROR_HANDLE, GENERIC_WRITE,
-                                 &res.stdio_handles[PROCESS_STDIO_INDEX_STDERR]) != 0)
-        {
-            release_process_start_resources(&res);
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        startup.StartupInfo.cb = sizeof(startup);
-        startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-        startup.StartupInfo.hStdInput = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
-        startup.StartupInfo.hStdOutput = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
-        startup.StartupInfo.hStdError = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
-
-        attr_size = 0;
-        /*
-         * 必要サイズの取得のための呼び出しであり、仕様上 FALSE を返し、成否は後続の確保と初期化で検査するため、
-         * 戻り値は明示的に破棄する。
-         * see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-initializeprocthreadattributelist
-         */
-        (void)InitializeProcThreadAttributeList(NULL, 1, 0, &attr_size);
-        res.attribute_list = (LPPROC_THREAD_ATTRIBUTE_LIST)cplat_calloc(1, attr_size);
-        if (res.attribute_list == NULL)
-        {
-            release_process_start_resources(&res);
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        if (!InitializeProcThreadAttributeList(res.attribute_list, 1, 0, &attr_size))
-        {
-            release_process_start_resources(&res);
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        res.attribute_list_initialized = 1;
-        startup.lpAttributeList = res.attribute_list;
-
-        inherit_handles[PROCESS_STDIO_INDEX_STDIN] = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
-        inherit_handles[PROCESS_STDIO_INDEX_STDOUT] = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
-        inherit_handles[PROCESS_STDIO_INDEX_STDERR] = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
-
-        /*
-         * 指定した標準入出力ハンドルだけを子プロセスへ明示的に継承させるため、
-         * PROC_THREAD_ATTRIBUTE_HANDLE_LIST を設定する。
-         */
-        if (!UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherit_handles,
-                                       sizeof(inherit_handles), NULL, NULL))
-        {
-            release_process_start_resources(&res);
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        create_flags = EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT;
-
-        /*
-         * res.command_line と res.environment_block は組み立て済みのワイド文字列であり、
-         * CreateProcessU を経由すると UTF-8 への往復変換が増えるだけになる。
-         */
-        created = CreateProcessW(NULL, res.command_line, NULL, NULL, TRUE, create_flags, res.environment_block,
-                                 res.working_directory, &startup.StartupInfo, &process_info);
-
-        release_process_start_resources(&res);
-
-        if (!created)
-        {
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        /* スレッド ハンドルは使わず、閉じられなくても起動は成立しているため、戻り値は明示的に破棄する。 */
-        (void)CloseHandle(process_info.hThread);
-        new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
-        if (new_process == NULL)
-        {
-            (void)CloseHandle(process_info.hProcess); /* 確保の失敗を返す後始末のため、戻り値は明示的に破棄する */
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        new_process->process = process_info.hProcess;
-        new_process->process_id = process_info.dwProcessId;
-        *process_out = new_process;
-        return CPLAT_OK;
-    }
+    return start_windows_process(options, launch, process_out, detail_out);
 #else
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_ */
@@ -877,6 +1089,13 @@ void cplat_process_dispose(cplat_process *process)
     {
         (void)CloseHandle(process->process); /* 破棄の関数であり、失敗を伝える先がないため、戻り値は明示的に破棄する */
     }
+
+    /* 読み込んだユーザーのプロファイルは、複製したトークンで解放する。 */
+    if (process->profile != NULL)
+    {
+        (void)UnloadUserProfile(process->profile_token, process->profile); /* 破棄の関数であり、失敗を伝える先がない */
+        (void)CloseHandle(process->profile_token);                         /* 同上 */
+    }
 #endif /* PLATFORM_WINDOWS */
     cplat_free(process);
 }
@@ -988,6 +1207,51 @@ static int has_valid_argv(char *const *argv)
     }
 
     return 1;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int validate_identity(const cplat_process_identity *identity)
+{
+    const int kind = (int)identity->kind;
+
+    if ((identity->flags & ~CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    if (kind == (int)CPLAT_PROCESS_IDENTITY_CURRENT)
+    {
+        if (identity->flags != 0U || identity->token != NULL || identity->name != NULL || identity->password != NULL)
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+
+        return CPLAT_OK;
+    }
+
+    if (kind == (int)CPLAT_PROCESS_IDENTITY_TOKEN)
+    {
+        if (identity->token == NULL || identity->name != NULL || identity->password != NULL)
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+
+        return CPLAT_OK;
+    }
+
+    if (kind == (int)CPLAT_PROCESS_IDENTITY_CREDENTIAL)
+    {
+        if (identity->token != NULL || identity->name == NULL || identity->name[0] == '\0' ||
+            identity->password == NULL)
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+
+        return CPLAT_OK;
+    }
+
+    return CPLAT_ERR_INVALID_ARGUMENT;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1130,9 +1394,57 @@ static int set_env_entry(char **envp, const size_t capacity, const char *entry)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static char **build_environment(char *const *overrides)
+static int count_env_entries(char *const *entries, size_t *count_out)
+{
+    size_t count;
+
+    count = 0;
+
+    if (entries != NULL)
+    {
+        while (entries[count] != NULL)
+        {
+            if (env_key_len(entries[count]) == 0)
+            {
+                return -1;
+            }
+
+            count++;
+        }
+    }
+
+    *count_out = count;
+
+    return 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int apply_env_entries(char **envp, const size_t capacity, char *const *entries)
+{
+    size_t i;
+
+    i = 0;
+    while (entries != NULL && entries[i] != NULL)
+    {
+        if (set_env_entry(envp, capacity, entries[i]) != 0)
+        {
+            return -1;
+        }
+
+        i++;
+    }
+
+    return 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static char **build_environment(char *const *user_env, char *const *session_env, char *const *overrides)
 {
     size_t env_count;
+    size_t user_count;
+    size_t session_count;
     size_t override_count;
     size_t capacity;
     size_t i;
@@ -1145,23 +1457,14 @@ static char **build_environment(char *const *overrides)
         env_count++;
     }
 
-    override_count = 0;
-
-    /* 上書き指定の件数を計測し、各エントリの書式を検証する。 */
-    if (overrides != NULL)
+    /* 適用する項目の件数を計測し、各エントリの書式を検証する。 */
+    if (count_env_entries(user_env, &user_count) != 0 || count_env_entries(session_env, &session_count) != 0 ||
+        count_env_entries(overrides, &override_count) != 0)
     {
-        while (overrides[override_count] != NULL)
-        {
-            if (env_key_len(overrides[override_count]) == 0)
-            {
-                return NULL;
-            }
-
-            override_count++;
-        }
+        return NULL;
     }
 
-    capacity = env_count + override_count + 1;
+    capacity = env_count + user_count + session_count + override_count + 1;
     envp = (char **)cplat_calloc(capacity, sizeof(*envp));
     if (envp == NULL)
     {
@@ -1184,20 +1487,104 @@ static char **build_environment(char *const *overrides)
 
     envp[i] = NULL;
 
-    /* 上書き指定のエントリを反映する。 */
-    i = 0;
-    while (overrides != NULL && overrides[i] != NULL)
+    /* ユーザーの環境、セッションの環境、上書き指定の順に反映する。後に反映するものが勝つ。 */
+    if (apply_env_entries(envp, capacity, user_env) != 0 || apply_env_entries(envp, capacity, session_env) != 0 ||
+        apply_env_entries(envp, capacity, overrides) != 0)
     {
-        if (set_env_entry(envp, capacity, overrides[i]) != 0)
-        {
-            free_envp(envp);
-            return NULL;
-        }
-
-        i++;
+        free_envp(envp);
+        return NULL;
     }
 
     return envp;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static char *make_env_entry(const char *key, const char *value)
+{
+    char *entry;
+    size_t key_len;
+    size_t value_len;
+
+    key_len = strlen(key);
+    value_len = strlen(value);
+
+    entry = (char *)cplat_malloc(key_len + 1U + value_len + 1U);
+    if (entry == NULL)
+    {
+        return NULL;
+    }
+
+    memcpy(entry, key, key_len);
+    entry[key_len] = '=';
+    memcpy(entry + key_len + 1U, value, value_len + 1U);
+
+    return entry;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int build_user_environment(const cplat_account_token *token, char ***entries_out)
+{
+    char **entries;
+
+    *entries_out = NULL;
+
+    if (token->name == NULL || token->home == NULL || token->shell == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    entries = (char **)cplat_calloc(PROCESS_USER_ENV_COUNT + 1U, sizeof(*entries));
+    if (entries == NULL)
+    {
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    entries[0] = make_env_entry("HOME", token->home);
+    entries[1] = make_env_entry("USER", token->name);
+    entries[2] = make_env_entry("LOGNAME", token->name);
+    entries[3] = make_env_entry("SHELL", token->shell);
+    if (entries[0] == NULL || entries[1] == NULL || entries[2] == NULL || entries[3] == NULL)
+    {
+        free_envp(entries);
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    *entries_out = entries;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int build_launch_environment(const cplat_internal_process_launch *launch, char *const *overrides,
+                                    char ***envp_out)
+{
+    char **user_env;
+    int ret;
+
+    user_env = NULL;
+    *envp_out = NULL;
+
+    if (launch->token != NULL && launch->load_user_environment != 0)
+    {
+        ret = build_user_environment(launch->token, &user_env);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+    }
+
+    *envp_out = build_environment(user_env, launch->session_env, overrides);
+    free_envp(user_env);
+
+    if (*envp_out == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    return CPLAT_OK;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1481,8 +1868,64 @@ static void child_report_exec_failure(const char *program, const int error_numbe
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int run_child_process(const cplat_process_options *options, char *const *envp)
+static void child_report_identity_failure(const char *function_name, const int error_number)
 {
+    char message[CHILD_IDENTITY_FAILURE_MESSAGE_SIZE];
+    size_t len = 0;
+    ssize_t written;
+
+    len = child_append_text(message, sizeof(message), len, "エラー: ");
+    len = child_append_text(message, sizeof(message), len, function_name);
+    len = child_append_text(message, sizeof(message), len, "() が失敗しました: errno=");
+
+    /* errno は正の値のため、符号なしで出力する。 */
+    len = child_append_uint(message, sizeof(message), len, (unsigned int)error_number);
+    len = child_append_text(message, sizeof(message), len, "\n");
+
+    /* 書き込みの失敗は報告先がないため無視する。glibc の warn_unused_result は (void) で抑止できない。 */
+    written = write(STDERR_FILENO, message, len);
+    (void)written;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int switch_child_identity(const cplat_account_token *token)
+{
+    /*
+     * 補助グループ、グループ、ユーザーの順に切り替える。uid を先に切り替えると、
+     * 補助グループとグループを変更する権限を失う。
+     * see: https://man7.org/linux/man-pages/man2/setresuid.2.html
+     */
+    if (setgroups(token->group_count, token->groups) != 0)
+    {
+        child_report_identity_failure("setgroups", errno);
+        return -1;
+    }
+
+    if (setresgid(token->gid, token->gid, token->gid) != 0)
+    {
+        child_report_identity_failure("setresgid", errno);
+        return -1;
+    }
+
+    if (setresuid(token->uid, token->uid, token->uid) != 0)
+    {
+        child_report_identity_failure("setresuid", errno);
+        return -1;
+    }
+
+    return 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int run_child_process(const cplat_process_options *options, char *const *envp, const cplat_account_token *token)
+{
+    if (token != NULL && switch_child_identity(token) != 0)
+    {
+        return CHILD_EXIT_CODE_EXEC_FAILED;
+    }
+
     if (options->working_directory != NULL)
     {
         if (chdir(options->working_directory) != 0)
@@ -1859,7 +2302,19 @@ static int set_wide_env_entry(wchar_t **list, const size_t capacity, const wchar
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int build_environment_block(wchar_t **block_out, char *const *overrides)
+static void release_base_environment(LPWCH current, const wchar_t *base_block)
+{
+    /* 呼び出し側が指定した基になるブロックは、呼び出し側が解放する。 */
+    if (base_block == NULL)
+    {
+        (void)FreeEnvironmentStringsW(
+            current); /* 内容を複製した後の解放であり、失敗しても結果が変わらないため、戻り値は破棄する */
+    }
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int build_environment_block(wchar_t **block_out, const wchar_t *base_block, char *const *overrides)
 {
     LPWCH current;
     LPWCH cursor;
@@ -1873,7 +2328,7 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
     wchar_t *out;
     int rc;
 
-    if (block_out == NULL || overrides == NULL)
+    if (block_out == NULL || (base_block == NULL && overrides == NULL))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -1881,9 +2336,15 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
 
     /*
      * 環境ブロックの解放は、内容を使い終えた後か NULL を返す経路で行い、失敗しても返す結果が変わらないため、
-     * この関数の FreeEnvironmentStringsW の戻り値は明示的に破棄する。
+     * release_base_environment の FreeEnvironmentStringsW の戻り値は明示的に破棄する。
      */
-    current = GetEnvironmentStringsW();
+    current = (LPWCH)base_block;
+
+    if (base_block == NULL)
+    {
+        current = GetEnvironmentStringsW();
+    }
+
     if (current == NULL)
     {
         return cplat_internal_result_from_windows_error(GetLastError());
@@ -1900,11 +2361,11 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
 
     /* 上書き指定のエントリ数を計測し、書式を検証する。 */
     override_count = 0;
-    while (overrides[override_count] != NULL)
+    while (overrides != NULL && overrides[override_count] != NULL)
     {
         if (strchr(overrides[override_count], '=') == NULL)
         {
-            (void)FreeEnvironmentStringsW(current);
+            release_base_environment(current, base_block);
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
@@ -1915,7 +2376,7 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
     list = (wchar_t **)cplat_calloc(capacity, sizeof(*list));
     if (list == NULL)
     {
-        (void)FreeEnvironmentStringsW(current);
+        release_base_environment(current, base_block);
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
@@ -1928,7 +2389,7 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
         if (list[i] == NULL)
         {
             free_wide_env_list(list);
-            (void)FreeEnvironmentStringsW(current);
+            release_base_environment(current, base_block);
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
@@ -1937,11 +2398,11 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
     }
 
     list[i] = NULL;
-    (void)FreeEnvironmentStringsW(current);
+    release_base_environment(current, base_block);
 
     /* 上書き指定のエントリを反映する。 */
     i = 0;
-    while (overrides[i] != NULL)
+    while (overrides != NULL && overrides[i] != NULL)
     {
         wchar_t *wide_entry;
 
@@ -1997,6 +2458,136 @@ static int build_environment_block(wchar_t **block_out, char *const *overrides)
     free_wide_env_list(list);
 
     *block_out = block;
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int build_user_environment_block(const cplat_account_token *token, char *const *overrides, wchar_t **block_out,
+                                        cplat_error *detail_out)
+{
+    LPVOID user_block;
+    int ret;
+
+    user_block = NULL;
+    if (!CreateEnvironmentBlock(&user_block, token->handle, FALSE))
+    {
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+    }
+
+    ret = build_environment_block(block_out, (const wchar_t *)user_block, overrides);
+
+    /* 内容を複製した後の解放であり、失敗しても返す結果が変わらないため、戻り値は明示的に破棄する。 */
+    (void)DestroyEnvironmentBlock(user_block);
+
+    return ret;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int load_user_profile(const cplat_account_token *token, struct process_user_profile *profile_out,
+                             cplat_error *detail_out)
+{
+    union process_token_user_buffer buffer;
+    wchar_t user_name[PROCESS_ACCOUNT_NAME_WCHAR_CAP];
+    wchar_t domain_name[PROCESS_ACCOUNT_NAME_WCHAR_CAP];
+    DWORD returned_size = 0U;
+    DWORD user_name_size = PROCESS_ACCOUNT_NAME_WCHAR_CAP;
+    DWORD domain_name_size = PROCESS_ACCOUNT_NAME_WCHAR_CAP;
+    DWORD error_code;
+    SID_NAME_USE name_use;
+    PROFILEINFOW info = {0};
+    HANDLE current;
+    HANDLE duplicated = NULL;
+
+    profile_out->token = NULL;
+    profile_out->profile = NULL;
+
+    if (!GetTokenInformation(token->handle, TokenUser, &buffer, (DWORD)sizeof(buffer), &returned_size))
+    {
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+    }
+
+    if (!LookupAccountSidW(NULL, buffer.user.User.Sid, user_name, &user_name_size, domain_name, &domain_name_size,
+                           &name_use))
+    {
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+    }
+
+    /*
+     * プロファイルの読み込みは、ユーザー名を指定して行う。UI を出さないため PI_NOUI を指定する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/userenv/nf-userenv-loaduserprofilew
+     */
+    info.dwSize = (DWORD)sizeof(info);
+    info.dwFlags = PI_NOUI;
+    info.lpUserName = user_name;
+
+    if (!LoadUserProfileW(token->handle, &info))
+    {
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+    }
+
+    current = GetCurrentProcess();
+    if (!DuplicateHandle(current, token->handle, current, &duplicated, 0, FALSE, DUPLICATE_SAME_ACCESS))
+    {
+        error_code = GetLastError();
+
+        /* 複製の失敗を返す経路の後始末のため、戻り値は明示的に破棄する。 */
+        (void)UnloadUserProfile(token->handle, info.hProfile);
+        return cplat_internal_error_report_windows_error(detail_out, error_code);
+    }
+
+    profile_out->token = duplicated;
+    profile_out->profile = info.hProfile;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void unload_user_profile(struct process_user_profile *profile)
+{
+    if (profile->profile != NULL)
+    {
+        /* 後始末の関数であり、失敗を伝える先がないため、戻り値は明示的に破棄する。 */
+        (void)UnloadUserProfile(profile->token, profile->profile);
+        (void)CloseHandle(profile->token);
+    }
+
+    profile->token = NULL;
+    profile->profile = NULL;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int prepare_launch_environment(const cplat_process_options *options, const cplat_internal_process_launch *launch,
+                                      struct process_start_resources *res, struct process_user_profile *profile_out,
+                                      cplat_error *detail_out)
+{
+    int ret;
+
+    if (launch->token != NULL && launch->load_user_environment != 0)
+    {
+        ret = load_user_profile(launch->token, profile_out, detail_out);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+
+        ret = build_user_environment_block(launch->token, options->env_overrides, &res->environment_block, detail_out);
+        if (ret != CPLAT_OK)
+        {
+            unload_user_profile(profile_out);
+        }
+
+        return ret;
+    }
+
+    if (options->env_overrides != NULL)
+    {
+        return build_environment_block(&res->environment_block, NULL, options->env_overrides);
+    }
+
     return CPLAT_OK;
 }
 
@@ -2091,6 +2682,44 @@ static int prepare_stdio_handle(const cplat_process_stdio *spec, const DWORD std
 
 /* Doxygen コメントは、宣言に記載 */
 
+static int prepare_working_directory_and_stdio(const cplat_process_options *options, const char *desktop,
+                                               struct process_start_resources *res)
+{
+    int ret;
+
+    if (options->working_directory != NULL)
+    {
+        ret = cplat_utf8_to_wstr_alloc(&res->working_directory, options->working_directory);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+    }
+
+    if (desktop != NULL)
+    {
+        ret = cplat_utf8_to_wstr_alloc(&res->desktop, desktop);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+    }
+
+    if (prepare_stdio_handle(&options->stdin_spec, STD_INPUT_HANDLE, GENERIC_READ,
+                             &res->stdio_handles[PROCESS_STDIO_INDEX_STDIN]) != 0 ||
+        prepare_stdio_handle(&options->stdout_spec, STD_OUTPUT_HANDLE, GENERIC_WRITE,
+                             &res->stdio_handles[PROCESS_STDIO_INDEX_STDOUT]) != 0 ||
+        prepare_stdio_handle(&options->stderr_spec, STD_ERROR_HANDLE, GENERIC_WRITE,
+                             &res->stdio_handles[PROCESS_STDIO_INDEX_STDERR]) != 0)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 static void close_stdio_handles(HANDLE handles[PROCESS_STDIO_COUNT])
 {
     size_t i;
@@ -2118,9 +2747,396 @@ static void release_process_start_resources(struct process_start_resources *res)
 
     cplat_free(res->attribute_list);
     close_stdio_handles(res->stdio_handles);
+    cplat_free(res->desktop);
     cplat_free(res->working_directory);
     cplat_free(res->environment_block);
     cplat_free(res->command_line);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int start_windows_process(const cplat_process_options *options, const cplat_internal_process_launch *launch,
+                                 cplat_process **process_out, cplat_error *detail_out)
+{
+    STARTUPINFOEXW startup = {0};
+    PROCESS_INFORMATION process_info = {0};
+    SIZE_T attr_size;
+    HANDLE inherit_handles[PROCESS_STDIO_COUNT] = {0};
+    struct process_start_resources res = {0};
+    struct process_user_profile profile = {0};
+    cplat_process *new_process;
+    int ret;
+
+    ret = build_command_line(&res.command_line, options->argv);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    ret = prepare_launch_environment(options, launch, &res, &profile, detail_out);
+    if (ret != CPLAT_OK)
+    {
+        release_process_start_resources(&res);
+        return ret;
+    }
+
+    ret = prepare_working_directory_and_stdio(options, launch->desktop, &res);
+    if (ret != CPLAT_OK)
+    {
+        goto out_release_resources;
+    }
+
+    startup.StartupInfo.cb = sizeof(startup);
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    startup.StartupInfo.lpDesktop = res.desktop;
+    startup.StartupInfo.hStdInput = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
+    startup.StartupInfo.hStdOutput = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
+    startup.StartupInfo.hStdError = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
+
+    attr_size = 0;
+    /*
+     * 必要サイズの取得のための呼び出しであり、仕様上 FALSE を返し、成否は後続の確保と初期化で検査するため、
+     * 戻り値は明示的に破棄する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-initializeprocthreadattributelist
+     */
+    (void)InitializeProcThreadAttributeList(NULL, 1, 0, &attr_size);
+    res.attribute_list = (LPPROC_THREAD_ATTRIBUTE_LIST)cplat_calloc(1, attr_size);
+    if (res.attribute_list == NULL)
+    {
+        ret = CPLAT_ERR_UNKNOWN;
+        goto out_release_resources;
+    }
+
+    if (!InitializeProcThreadAttributeList(res.attribute_list, 1, 0, &attr_size))
+    {
+        ret = CPLAT_ERR_UNKNOWN;
+        goto out_release_resources;
+    }
+
+    res.attribute_list_initialized = 1;
+    startup.lpAttributeList = res.attribute_list;
+
+    inherit_handles[PROCESS_STDIO_INDEX_STDIN] = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
+    inherit_handles[PROCESS_STDIO_INDEX_STDOUT] = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
+    inherit_handles[PROCESS_STDIO_INDEX_STDERR] = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
+
+    /*
+     * 指定した標準入出力ハンドルだけを子プロセスへ明示的に継承させるため、
+     * PROC_THREAD_ATTRIBUTE_HANDLE_LIST を設定する。
+     */
+    if (!UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherit_handles,
+                                   sizeof(inherit_handles), NULL, NULL))
+    {
+        ret = CPLAT_ERR_UNKNOWN;
+        goto out_release_resources;
+    }
+
+    ret = create_launch_process(launch, &res, &startup, &profile, &process_info, detail_out);
+    if (ret != CPLAT_OK)
+    {
+        goto out_release_resources;
+    }
+
+    release_process_start_resources(&res);
+
+    /* スレッド ハンドルは使わず、閉じられなくても起動は成立しているため、戻り値は明示的に破棄する。 */
+    (void)CloseHandle(process_info.hThread);
+    new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
+    if (new_process == NULL)
+    {
+        (void)CloseHandle(process_info.hProcess); /* 確保の失敗を返す後始末のため、戻り値は明示的に破棄する */
+        unload_user_profile(&profile);
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    new_process->process = process_info.hProcess;
+    new_process->process_id = process_info.dwProcessId;
+    new_process->profile_token = profile.token;
+    new_process->profile = profile.profile;
+    *process_out = new_process;
+
+    return CPLAT_OK;
+
+out_release_resources:
+    release_process_start_resources(&res);
+    unload_user_profile(&profile);
+
+    return ret;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int create_launch_process(const cplat_internal_process_launch *launch, struct process_start_resources *res,
+                                 STARTUPINFOEXW *startup, struct process_user_profile *profile,
+                                 PROCESS_INFORMATION *info_out, cplat_error *detail_out)
+{
+    const DWORD create_flags = EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT;
+    DWORD error_code;
+
+    /*
+     * res->command_line と res->environment_block は組み立て済みのワイド文字列であり、
+     * CreateProcessU を経由すると UTF-8 への往復変換が増えるだけになる。
+     */
+    if (launch->token == NULL)
+    {
+        if (CreateProcessW(NULL, res->command_line, NULL, NULL, TRUE, create_flags, res->environment_block,
+                           res->working_directory, &startup->StartupInfo, info_out))
+        {
+            return CPLAT_OK;
+        }
+
+        return cplat_internal_error_report_windows_error_as(detail_out, GetLastError(), CPLAT_ERR_UNKNOWN);
+    }
+
+    if (CreateProcessAsUserW(launch->token->handle, NULL, res->command_line, NULL, NULL, TRUE, create_flags,
+                             res->environment_block, res->working_directory, &startup->StartupInfo, info_out))
+    {
+        return CPLAT_OK;
+    }
+
+    error_code = GetLastError();
+
+    /* 特権が足りない場合だけ、CreateProcessWithTokenW へ切り替える。 */
+    if (error_code != ERROR_PRIVILEGE_NOT_HELD || launch->allow_token_fallback == 0)
+    {
+        return cplat_internal_error_report_windows_error(detail_out, error_code);
+    }
+
+    return create_process_with_token(launch, res, profile, info_out, detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int create_process_with_token(const cplat_internal_process_launch *launch, struct process_start_resources *res,
+                                     struct process_user_profile *profile, PROCESS_INFORMATION *info_out,
+                                     cplat_error *detail_out)
+{
+    STARTUPINFOW startup = {0};
+    DWORD logon_flags = 0U;
+
+    if (wcslen(res->command_line) > PROCESS_LOGON_COMMAND_LINE_MAX)
+    {
+        cplat_internal_error_record_success(detail_out);
+        return CPLAT_ERR_LIMIT_EXCEEDED;
+    }
+
+    /* プロファイルは LOGON_WITH_PROFILE に任せるため、読み込み済みの場合は先に解放する。 */
+    unload_user_profile(profile);
+
+    if (launch->load_user_environment != 0)
+    {
+        logon_flags = LOGON_WITH_PROFILE;
+    }
+
+    startup.cb = (DWORD)sizeof(startup);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.lpDesktop = res->desktop;
+    startup.hStdInput = res->stdio_handles[PROCESS_STDIO_INDEX_STDIN];
+    startup.hStdOutput = res->stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
+    startup.hStdError = res->stdio_handles[PROCESS_STDIO_INDEX_STDERR];
+
+    if (!CreateProcessWithTokenW(launch->token->handle, logon_flags, NULL, res->command_line,
+                                 CREATE_UNICODE_ENVIRONMENT, res->environment_block, res->working_directory, &startup,
+                                 info_out))
+    {
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+    }
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int split_credential_name(const char *name, struct process_credential_name *parts_out)
+{
+    const char *backslash = strchr(name, '\\');
+    int ret;
+
+    parts_out->user = NULL;
+    parts_out->domain = NULL;
+
+    if (backslash != NULL)
+    {
+        const char *user_start = backslash + 1;
+        const size_t domain_length = (size_t)(backslash - name);
+
+        if (domain_length == 0U || user_start[0] == '\0')
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+
+        ret = convert_credential_part(name, domain_length, &parts_out->domain);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+
+        ret = convert_credential_part(user_start, strlen(user_start), &parts_out->user);
+        if (ret != CPLAT_OK)
+        {
+            free_credential_name(parts_out);
+        }
+
+        return ret;
+    }
+
+    ret = convert_credential_part(name, strlen(name), &parts_out->user);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (strchr(name, '@') == NULL)
+    {
+        /* ドメイン名の `.` は、ローカルのアカウント データベースを表す。 */
+        ret = convert_credential_part(".", 1U, &parts_out->domain);
+        if (ret != CPLAT_OK)
+        {
+            free_credential_name(parts_out);
+        }
+    }
+
+    return ret;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int convert_credential_part(const char *text, const size_t length, wchar_t **wide_out)
+{
+    char *copy;
+    int ret;
+
+    copy = (char *)cplat_calloc(length + 1U, sizeof(*copy));
+    if (copy == NULL)
+    {
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    memcpy(copy, text, length);
+    ret = cplat_utf8_to_wstr_alloc(wide_out, copy);
+    cplat_free(copy);
+
+    return ret;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void free_credential_name(struct process_credential_name *parts)
+{
+    cplat_free(parts->user);
+    cplat_free(parts->domain);
+    parts->user = NULL;
+    parts->domain = NULL;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int start_with_credential(const cplat_process_options *options, cplat_process **process_out)
+{
+    struct process_credential_name name_parts = {NULL, NULL};
+    struct process_start_resources res = {0};
+    wchar_t *password = NULL;
+    STARTUPINFOW startup = {0};
+    PROCESS_INFORMATION process_info = {0};
+    cplat_process *new_process;
+    DWORD logon_flags = 0U;
+    DWORD error_code;
+    int ret;
+
+    ret = split_credential_name(options->identity.name, &name_parts);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    ret = cplat_utf8_to_wstr_alloc(&password, options->identity.password);
+    if (ret != CPLAT_OK)
+    {
+        free_credential_name(&name_parts);
+        return ret;
+    }
+
+    ret = build_command_line(&res.command_line, options->argv);
+    if (ret != CPLAT_OK)
+    {
+        goto out_release_resources;
+    }
+
+    if (wcslen(res.command_line) > PROCESS_LOGON_COMMAND_LINE_MAX)
+    {
+        ret = CPLAT_ERR_LIMIT_EXCEEDED;
+        goto out_release_resources;
+    }
+
+    /* 環境変数の上書きがない場合は、環境に NULL を渡して親の環境を継承する。 */
+    if (options->env_overrides != NULL)
+    {
+        ret = build_environment_block(&res.environment_block, NULL, options->env_overrides);
+        if (ret != CPLAT_OK)
+        {
+            goto out_release_resources;
+        }
+    }
+
+    ret = prepare_working_directory_and_stdio(options, NULL, &res);
+    if (ret != CPLAT_OK)
+    {
+        goto out_release_resources;
+    }
+
+    if ((options->identity.flags & CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U)
+    {
+        logon_flags = LOGON_WITH_PROFILE;
+    }
+
+    startup.cb = (DWORD)sizeof(startup);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
+    startup.hStdOutput = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
+    startup.hStdError = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
+
+    if (!CreateProcessWithLogonW(name_parts.user, name_parts.domain, password, logon_flags, NULL, res.command_line,
+                                 CREATE_UNICODE_ENVIRONMENT, res.environment_block, res.working_directory, &startup,
+                                 &process_info))
+    {
+        error_code = GetLastError();
+
+        /* 資格情報の誤りは ERROR_LOGON_FAILURE で返る。cplat では PERMISSION_DENIED として扱う。 */
+        if (error_code == ERROR_LOGON_FAILURE)
+        {
+            ret = cplat_internal_error_report_windows_error_as(NULL, error_code, CPLAT_ERR_PERMISSION_DENIED);
+        }
+        else
+        {
+            ret = cplat_internal_error_report_windows_error(NULL, error_code);
+        }
+
+        goto out_release_resources;
+    }
+
+    /* スレッド ハンドルは使わず、閉じられなくても起動は成立しているため、戻り値は明示的に破棄する。 */
+    (void)CloseHandle(process_info.hThread);
+    new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
+    if (new_process == NULL)
+    {
+        (void)CloseHandle(process_info.hProcess); /* 確保の失敗を返す後始末のため、戻り値は明示的に破棄する */
+        ret = CPLAT_ERR_UNKNOWN;
+        goto out_release_resources;
+    }
+
+    new_process->process = process_info.hProcess;
+    new_process->process_id = process_info.dwProcessId;
+    *process_out = new_process;
+    ret = CPLAT_OK;
+
+out_release_resources:
+    /* パスワードを含む領域は、解放の前に消去する。 */
+    cplat_secure_zero(password, (wcslen(password) + 1U) * sizeof(wchar_t));
+    cplat_free(password);
+    free_credential_name(&name_parts);
+    release_process_start_resources(&res);
+
+    return ret;
 }
 #endif /* PLATFORM_ */
 

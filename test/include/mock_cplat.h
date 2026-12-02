@@ -19,6 +19,20 @@
 // の直後に置く。cplat_syslog_sink_* は Linux 専用のため、この Windows 専用ブロック
 // には含めない。
 
+// cplat/account/account.h
+MOCK_CPLAT_LINK_IMPL(cplat_account_get_current)
+MOCK_CPLAT_LINK_IMPL(cplat_account_lookup_name)
+MOCK_CPLAT_LINK_IMPL(cplat_account_get_name)
+MOCK_CPLAT_LINK_IMPL(cplat_account_id_to_string)
+MOCK_CPLAT_LINK_IMPL(cplat_account_id_from_string)
+MOCK_CPLAT_LINK_IMPL(cplat_account_id_equals)
+
+// cplat/account/account_token.h
+MOCK_CPLAT_LINK_IMPL(cplat_account_token_logon)
+MOCK_CPLAT_LINK_IMPL(cplat_account_token_from_id)
+MOCK_CPLAT_LINK_IMPL(cplat_account_token_get_id)
+MOCK_CPLAT_LINK_IMPL(cplat_account_token_dispose)
+
 // cplat/argparser/argparser.h
 MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_create)
 MOCK_CPLAT_LINK_IMPL(cplat_argparser_init)
@@ -717,10 +731,12 @@ MOCK_CPLAT_LINK_IMPL(ChangeServiceConfig2U)
 MOCK_CPLAT_LINK_IMPL(RegisterServiceCtrlHandlerExU)
 MOCK_CPLAT_LINK_IMPL(StartServiceCtrlDispatcherU)
     #endif /* PLATFORM_WINDOWS */
-    MOCK_CPLAT_LINK_IMPL(cplat_sleep)
+MOCK_CPLAT_LINK_IMPL(cplat_sleep)
     #undef MOCK_CPLAT_LINK_IMPL
 #endif /* COMPILER_MSVC */
 
+#include <cplat/account/account.h>
+#include <cplat/account/account_token.h>
 #include <cplat/argparser/argparser.h>
 #include <cplat/hashtable/hashtable.h>
 #include <cplat/clock/clock.h>
@@ -785,18 +801,32 @@ extern int delegate_real_cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *r
 extern int delegate_real_cplat_thread_join(cplat_thread *thread, cplat_timespan timeout);
 extern int delegate_real_cplat_interprocess_lock_lock(cplat_interprocess_lock *lock, cplat_timespan timeout);
 extern int delegate_real_cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock, cplat_timespan timeout);
-extern int delegate_real_cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock, cplat_timespan timeout);
+extern int delegate_real_cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock,
+                                                                  cplat_timespan timeout);
 extern int delegate_real_cplat_sleep(cplat_timespan duration);
 extern int delegate_real_cplat_process_wait(cplat_process *process, cplat_timespan timeout);
-extern int delegate_real_cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout, int *exit_code_out);
+extern int delegate_real_cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
+                                                int *exit_code_out);
 extern int delegate_real_cplat_socket_wait_readable(cplat_socket sock, cplat_timespan timeout, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_writable(cplat_socket sock, cplat_timespan timeout, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_wait_readable_multi(const cplat_socket *socks, size_t count, cplat_timespan timeout, unsigned char *ready_out, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, size_t count, cplat_socket_wait_cancel *cancel, cplat_timespan timeout, unsigned char *ready_out, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, cplat_timespan timeout, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, size_t len, cplat_socket_wait_cancel *cancel, cplat_timespan timeout, size_t *sent_out, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, size_t len, cplat_socket_wait_cancel *cancel, cplat_timespan timeout, size_t *received_out, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpoint *endpoint, cplat_socket_wait_cancel *cancel, cplat_timespan timeout, cplat_error *detail_out);
+extern int delegate_real_cplat_socket_wait_readable_multi(const cplat_socket *socks, size_t count,
+                                                          cplat_timespan timeout, unsigned char *ready_out,
+                                                          cplat_error *detail_out);
+extern int delegate_real_cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, size_t count,
+                                                                cplat_socket_wait_cancel *cancel,
+                                                                cplat_timespan timeout, unsigned char *ready_out,
+                                                                cplat_error *detail_out);
+extern int delegate_real_cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
+                                                          cplat_timespan timeout, cplat_error *detail_out);
+extern int delegate_real_cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, size_t len,
+                                                     cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
+                                                     size_t *sent_out, cplat_error *detail_out);
+extern int delegate_real_cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, size_t len,
+                                                     cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
+                                                     size_t *received_out, cplat_error *detail_out);
+extern int delegate_real_cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpoint *endpoint,
+                                                    cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
+                                                    cplat_error *detail_out);
 extern int delegate_real_cplat_service_wait_for_stop(cplat_timespan timeout);
 
 inline constexpr char kLibCplatName[] = "libcplat" TESTFW_SHARED_LIBRARY_EXTENSION;
@@ -806,6 +836,27 @@ inline constexpr char kLibCplatName[] = "libcplat" TESTFW_SHARED_LIBRARY_EXTENSI
 // 切り詰められ、被テスト側の切り詰め判定が実関数と一致しなくなるため、testfw の allocvprintf で
 // 必要な長さを確保する。戻り値は解放不要で、.data() は常に有効な NUL 終端文字列を指す。
 extern std::vector<char> mock_cplat_expand_format(const char *format, va_list args);
+
+// cplat/account/account.h
+extern int delegate_real_cplat_account_get_current(cplat_account_kind kind, cplat_account_current which,
+                                                   cplat_account_id *id_out, cplat_error *detail_out);
+extern int delegate_real_cplat_account_lookup_name(const char *name, cplat_account_kind kind, cplat_account_id *id_out,
+                                                   cplat_error *detail_out);
+extern int delegate_real_cplat_account_get_name(char *name_out, size_t name_size, cplat_error *detail_out,
+                                                const cplat_account_id *id);
+extern int delegate_real_cplat_account_id_to_string(char *text_out, size_t text_size, const cplat_account_id *id);
+extern int delegate_real_cplat_account_id_from_string(cplat_account_id *id_out, const char *text,
+                                                      cplat_account_kind kind);
+extern int delegate_real_cplat_account_id_equals(const cplat_account_id *left, const cplat_account_id *right);
+
+// cplat/account/account_token.h
+extern int delegate_real_cplat_account_token_logon(const char *name, const char *password,
+                                                   cplat_account_token **token_out, cplat_error *detail_out);
+extern int delegate_real_cplat_account_token_from_id(const cplat_account_id *id, cplat_account_token **token_out,
+                                                     cplat_error *detail_out);
+extern int delegate_real_cplat_account_token_get_id(const cplat_account_token *token, cplat_account_id *id_out,
+                                                    cplat_error *detail_out);
+extern void delegate_real_cplat_account_token_dispose(cplat_account_token *token);
 
 // cplat/argparser/argparser.h
 extern cplat_argparser *delegate_real_cplat_argparser_handle_create(int argc, char *const *argv,
@@ -1036,22 +1087,31 @@ extern int delegate_real_cplat_timespan_equals(const cplat_timespan *, const cpl
 extern int delegate_real_cplat_monotonic_time_from_parts(int64_t, int64_t, cplat_monotonic_time *);
 extern int delegate_real_cplat_monotonic_time_normalize(const cplat_monotonic_time *, cplat_monotonic_time *);
 extern int delegate_real_cplat_monotonic_time_now(cplat_monotonic_time *);
-extern int delegate_real_cplat_monotonic_time_add_timespan(const cplat_monotonic_time *, const cplat_timespan *, cplat_monotonic_time *);
-extern int delegate_real_cplat_monotonic_time_subtract_timespan(const cplat_monotonic_time *, const cplat_timespan *, cplat_monotonic_time *);
-extern int delegate_real_cplat_monotonic_time_difference(const cplat_monotonic_time *, const cplat_monotonic_time *, cplat_timespan *);
-extern int delegate_real_cplat_monotonic_time_compare(const cplat_monotonic_time *, const cplat_monotonic_time *, int *);
-extern int delegate_real_cplat_monotonic_time_equals(const cplat_monotonic_time *, const cplat_monotonic_time *, bool *);
+extern int delegate_real_cplat_monotonic_time_add_timespan(const cplat_monotonic_time *, const cplat_timespan *,
+                                                           cplat_monotonic_time *);
+extern int delegate_real_cplat_monotonic_time_subtract_timespan(const cplat_monotonic_time *, const cplat_timespan *,
+                                                                cplat_monotonic_time *);
+extern int delegate_real_cplat_monotonic_time_difference(const cplat_monotonic_time *, const cplat_monotonic_time *,
+                                                         cplat_timespan *);
+extern int delegate_real_cplat_monotonic_time_compare(const cplat_monotonic_time *, const cplat_monotonic_time *,
+                                                      int *);
+extern int delegate_real_cplat_monotonic_time_equals(const cplat_monotonic_time *, const cplat_monotonic_time *,
+                                                     bool *);
 extern int delegate_real_cplat_utc_time_from_parts(int64_t, int64_t, cplat_utc_time *);
 extern int delegate_real_cplat_utc_time_normalize(const cplat_utc_time *, cplat_utc_time *);
 extern int delegate_real_cplat_utc_time_now(cplat_utc_time *);
-extern int delegate_real_cplat_utc_time_add_timespan(const cplat_utc_time *, const struct cplat_timespan *, cplat_utc_time *);
-extern int delegate_real_cplat_utc_time_subtract_timespan(const cplat_utc_time *, const struct cplat_timespan *, cplat_utc_time *);
-extern int delegate_real_cplat_utc_time_difference(const cplat_utc_time *, const cplat_utc_time *, struct cplat_timespan *);
+extern int delegate_real_cplat_utc_time_add_timespan(const cplat_utc_time *, const struct cplat_timespan *,
+                                                     cplat_utc_time *);
+extern int delegate_real_cplat_utc_time_subtract_timespan(const cplat_utc_time *, const struct cplat_timespan *,
+                                                          cplat_utc_time *);
+extern int delegate_real_cplat_utc_time_difference(const cplat_utc_time *, const cplat_utc_time *,
+                                                   struct cplat_timespan *);
 extern int delegate_real_cplat_utc_time_compare(const cplat_utc_time *, const cplat_utc_time *, int *);
 extern int delegate_real_cplat_utc_time_equals(const cplat_utc_time *, const cplat_utc_time *, bool *);
 extern int delegate_real_cplat_utc_time_format_rfc3339(const cplat_utc_time *, int, char *, size_t);
 extern int delegate_real_cplat_local_time_from_civil(int, int, int, int, int, int, int64_t, cplat_local_time *);
-extern int delegate_real_cplat_local_time_from_civil_with_ambiguous(int, int, int, int, int, int, int64_t, int, cplat_local_time *);
+extern int delegate_real_cplat_local_time_from_civil_with_ambiguous(int, int, int, int, int, int, int64_t, int,
+                                                                    cplat_local_time *);
 extern int delegate_real_cplat_local_time_from_utc(const cplat_utc_time *, cplat_local_time *);
 extern int delegate_real_cplat_local_time_now(cplat_local_time *);
 extern int delegate_real_cplat_local_time_get_year(cplat_local_time *, int *);
@@ -1066,15 +1126,19 @@ extern int delegate_real_cplat_local_time_get_ambiguous(cplat_local_time *, int 
 extern int delegate_real_cplat_local_time_get_nanosecond(cplat_local_time *, int64_t *);
 extern int delegate_real_cplat_local_time_get_offset_seconds(cplat_local_time *, int32_t *);
 extern int delegate_real_cplat_local_time_get_utc(cplat_local_time *, cplat_utc_time *);
-extern int delegate_real_cplat_local_time_get_civil(cplat_local_time *, int *, int *, int *, int *, int *, int *, int64_t *);
+extern int delegate_real_cplat_local_time_get_civil(cplat_local_time *, int *, int *, int *, int *, int *, int *,
+                                                    int64_t *);
 extern int delegate_real_cplat_local_time_complete(cplat_local_time *);
 extern int delegate_real_cplat_local_time_set_ambiguous(cplat_local_time *, int);
-extern int delegate_real_cplat_local_time_add_timespan(const cplat_local_time *, const cplat_timespan *, cplat_local_time *);
-extern int delegate_real_cplat_local_time_subtract_timespan(const cplat_local_time *, const cplat_timespan *, cplat_local_time *);
+extern int delegate_real_cplat_local_time_add_timespan(const cplat_local_time *, const cplat_timespan *,
+                                                       cplat_local_time *);
+extern int delegate_real_cplat_local_time_subtract_timespan(const cplat_local_time *, const cplat_timespan *,
+                                                            cplat_local_time *);
 extern int delegate_real_cplat_local_time_add_days(const cplat_local_time *, int64_t, cplat_local_time *);
 extern int delegate_real_cplat_local_time_add_months(const cplat_local_time *, int64_t, cplat_local_time *);
 extern int delegate_real_cplat_local_time_add_years(const cplat_local_time *, int64_t, cplat_local_time *);
-extern int delegate_real_cplat_local_time_difference(const cplat_local_time *, const cplat_local_time *, cplat_timespan *);
+extern int delegate_real_cplat_local_time_difference(const cplat_local_time *, const cplat_local_time *,
+                                                     cplat_timespan *);
 extern int delegate_real_cplat_local_time_compare(const cplat_local_time *, const cplat_local_time *, int *);
 extern int delegate_real_cplat_local_time_equals(const cplat_local_time *, const cplat_local_time *, bool *);
 extern int delegate_real_cplat_local_time_get_day_of_year(cplat_local_time *, int *);
@@ -1327,8 +1391,7 @@ extern int delegate_real_cplat_socket_set_broadcast(cplat_socket sock, int enabl
 extern int delegate_real_cplat_socket_set_nodelay(cplat_socket sock, int enable, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_set_multicast_interface(cplat_socket sock, uint32_t interface_address,
                                                               cplat_error *detail_out);
-extern int delegate_real_cplat_socket_set_multicast_ttl(cplat_socket sock, unsigned int ttl,
-                                                        cplat_error *detail_out);
+extern int delegate_real_cplat_socket_set_multicast_ttl(cplat_socket sock, unsigned int ttl, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_join_multicast_group(cplat_socket sock, uint32_t group_address,
                                                            uint32_t interface_address, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_leave_multicast_group(cplat_socket sock, uint32_t group_address,
@@ -1346,10 +1409,8 @@ extern int delegate_real_cplat_socket_send_all(cplat_socket sock, const void *bu
 extern int delegate_real_cplat_socket_recv_all(cplat_socket sock, void *buf, size_t len, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out,
                                                          cplat_error *detail_out);
-extern int delegate_real_cplat_socket_wait_cancel_signal(cplat_socket_wait_cancel *cancel,
-                                                         cplat_error *detail_out);
-extern int delegate_real_cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel,
-                                                        cplat_error *detail_out);
+extern int delegate_real_cplat_socket_wait_cancel_signal(cplat_socket_wait_cancel *cancel, cplat_error *detail_out);
+extern int delegate_real_cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel, cplat_error *detail_out);
 extern void delegate_real_cplat_socket_wait_cancel_dispose(cplat_socket_wait_cancel *cancel);
 extern int delegate_real_cplat_socket_watch_attach(cplat_socket sock, cplat_socket_watch **watch_out,
                                                    cplat_error *detail_out);
@@ -1675,10 +1736,8 @@ extern void delegate_real_cplat_tracer_call_next_hook(cplat_tracer_hook_entry *p
 #if defined(PLATFORM_WINDOWS)
 
 // cplat/crt/wchar_conv.h
-extern int delegate_real_cplat_utf8_to_wpath(wchar_t *dest, size_t dest_size, size_t *count_out,
-                                              const char *utf8_path);
-extern int delegate_real_cplat_utf8_to_wstr(wchar_t *dest, size_t dest_size, size_t *count_out,
-                                             const char *utf8_text);
+extern int delegate_real_cplat_utf8_to_wpath(wchar_t *dest, size_t dest_size, size_t *count_out, const char *utf8_path);
+extern int delegate_real_cplat_utf8_to_wstr(wchar_t *dest, size_t dest_size, size_t *count_out, const char *utf8_text);
 extern int delegate_real_cplat_wpath_to_utf8(char *dest, size_t dest_size, size_t *count_out, const wchar_t *wpath);
 extern int delegate_real_cplat_wstr_to_utf8(char *dest, size_t dest_size, size_t *count_out, const wchar_t *wtext);
 extern int delegate_real_cplat_utf8_to_wstr_alloc(wchar_t **wtext_out, const char *utf8_text);
@@ -1825,6 +1884,21 @@ extern void delegate_real_cplat_syslog_sink_dispose(cplat_syslog_sink *handle);
 class Mock_cplat
 {
   public:
+    // cplat/account/account.h
+    MOCK_METHOD(int, cplat_account_get_current,
+                (cplat_account_kind, cplat_account_current, cplat_account_id *, cplat_error *));
+    MOCK_METHOD(int, cplat_account_lookup_name, (const char *, cplat_account_kind, cplat_account_id *, cplat_error *));
+    MOCK_METHOD(int, cplat_account_get_name, (char *, size_t, cplat_error *, const cplat_account_id *));
+    MOCK_METHOD(int, cplat_account_id_to_string, (char *, size_t, const cplat_account_id *));
+    MOCK_METHOD(int, cplat_account_id_from_string, (cplat_account_id *, const char *, cplat_account_kind));
+    MOCK_METHOD(int, cplat_account_id_equals, (const cplat_account_id *, const cplat_account_id *));
+
+    // cplat/account/account_token.h
+    MOCK_METHOD(int, cplat_account_token_logon, (const char *, const char *, cplat_account_token **, cplat_error *));
+    MOCK_METHOD(int, cplat_account_token_from_id, (const cplat_account_id *, cplat_account_token **, cplat_error *));
+    MOCK_METHOD(int, cplat_account_token_get_id, (const cplat_account_token *, cplat_account_id *, cplat_error *));
+    MOCK_METHOD(void, cplat_account_token_dispose, (cplat_account_token *));
+
     // cplat/argparser/argparser.h
     MOCK_METHOD(cplat_argparser *, cplat_argparser_handle_create,
                 (int, char *const *, const cplat_argparser_options *));
@@ -1878,8 +1952,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_argparser_get_error_index, ());
     MOCK_METHOD(int, cplat_argparser_handle_get_error_message, (const cplat_argparser *, char *, size_t));
     MOCK_METHOD(int, cplat_argparser_get_error_message, (char *, size_t));
-    MOCK_METHOD(int, cplat_argparser_handle_set_validation_error,
-                (cplat_argparser *, int, const char *, const char *));
+    MOCK_METHOD(int, cplat_argparser_handle_set_validation_error, (cplat_argparser *, int, const char *, const char *));
     MOCK_METHOD(int, cplat_argparser_set_validation_error, (int, const char *, const char *));
     MOCK_METHOD(const char *, cplat_argparser_handle_get_program_name, (const cplat_argparser *));
     MOCK_METHOD(const char *, cplat_argparser_get_program_name, ());
@@ -2000,22 +2073,29 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_monotonic_time_from_parts, (int64_t, int64_t, cplat_monotonic_time *));
     MOCK_METHOD(int, cplat_monotonic_time_normalize, (const cplat_monotonic_time *, cplat_monotonic_time *));
     MOCK_METHOD(int, cplat_monotonic_time_now, (cplat_monotonic_time *));
-    MOCK_METHOD(int, cplat_monotonic_time_add_timespan, (const cplat_monotonic_time *, const cplat_timespan *, cplat_monotonic_time *));
-    MOCK_METHOD(int, cplat_monotonic_time_subtract_timespan, (const cplat_monotonic_time *, const cplat_timespan *, cplat_monotonic_time *));
-    MOCK_METHOD(int, cplat_monotonic_time_difference, (const cplat_monotonic_time *, const cplat_monotonic_time *, cplat_timespan *));
+    MOCK_METHOD(int, cplat_monotonic_time_add_timespan,
+                (const cplat_monotonic_time *, const cplat_timespan *, cplat_monotonic_time *));
+    MOCK_METHOD(int, cplat_monotonic_time_subtract_timespan,
+                (const cplat_monotonic_time *, const cplat_timespan *, cplat_monotonic_time *));
+    MOCK_METHOD(int, cplat_monotonic_time_difference,
+                (const cplat_monotonic_time *, const cplat_monotonic_time *, cplat_timespan *));
     MOCK_METHOD(int, cplat_monotonic_time_compare, (const cplat_monotonic_time *, const cplat_monotonic_time *, int *));
     MOCK_METHOD(int, cplat_monotonic_time_equals, (const cplat_monotonic_time *, const cplat_monotonic_time *, bool *));
     MOCK_METHOD(int, cplat_utc_time_from_parts, (int64_t, int64_t, cplat_utc_time *));
     MOCK_METHOD(int, cplat_utc_time_normalize, (const cplat_utc_time *, cplat_utc_time *));
     MOCK_METHOD(int, cplat_utc_time_now, (cplat_utc_time *));
-    MOCK_METHOD(int, cplat_utc_time_add_timespan, (const cplat_utc_time *, const struct cplat_timespan *, cplat_utc_time *));
-    MOCK_METHOD(int, cplat_utc_time_subtract_timespan, (const cplat_utc_time *, const struct cplat_timespan *, cplat_utc_time *));
-    MOCK_METHOD(int, cplat_utc_time_difference, (const cplat_utc_time *, const cplat_utc_time *, struct cplat_timespan *));
+    MOCK_METHOD(int, cplat_utc_time_add_timespan,
+                (const cplat_utc_time *, const struct cplat_timespan *, cplat_utc_time *));
+    MOCK_METHOD(int, cplat_utc_time_subtract_timespan,
+                (const cplat_utc_time *, const struct cplat_timespan *, cplat_utc_time *));
+    MOCK_METHOD(int, cplat_utc_time_difference,
+                (const cplat_utc_time *, const cplat_utc_time *, struct cplat_timespan *));
     MOCK_METHOD(int, cplat_utc_time_compare, (const cplat_utc_time *, const cplat_utc_time *, int *));
     MOCK_METHOD(int, cplat_utc_time_equals, (const cplat_utc_time *, const cplat_utc_time *, bool *));
     MOCK_METHOD(int, cplat_utc_time_format_rfc3339, (const cplat_utc_time *, int, char *, size_t));
     MOCK_METHOD(int, cplat_local_time_from_civil, (int, int, int, int, int, int, int64_t, cplat_local_time *));
-    MOCK_METHOD(int, cplat_local_time_from_civil_with_ambiguous, (int, int, int, int, int, int, int64_t, int, cplat_local_time *));
+    MOCK_METHOD(int, cplat_local_time_from_civil_with_ambiguous,
+                (int, int, int, int, int, int, int64_t, int, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_from_utc, (const cplat_utc_time *, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_now, (cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_get_year, (cplat_local_time *, int *));
@@ -2030,15 +2110,19 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_local_time_get_nanosecond, (cplat_local_time *, int64_t *));
     MOCK_METHOD(int, cplat_local_time_get_offset_seconds, (cplat_local_time *, int32_t *));
     MOCK_METHOD(int, cplat_local_time_get_utc, (cplat_local_time *, cplat_utc_time *));
-    MOCK_METHOD(int, cplat_local_time_get_civil, (cplat_local_time *, int *, int *, int *, int *, int *, int *, int64_t *));
+    MOCK_METHOD(int, cplat_local_time_get_civil,
+                (cplat_local_time *, int *, int *, int *, int *, int *, int *, int64_t *));
     MOCK_METHOD(int, cplat_local_time_complete, (cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_set_ambiguous, (cplat_local_time *, int));
-    MOCK_METHOD(int, cplat_local_time_add_timespan, (const cplat_local_time *, const cplat_timespan *, cplat_local_time *));
-    MOCK_METHOD(int, cplat_local_time_subtract_timespan, (const cplat_local_time *, const cplat_timespan *, cplat_local_time *));
+    MOCK_METHOD(int, cplat_local_time_add_timespan,
+                (const cplat_local_time *, const cplat_timespan *, cplat_local_time *));
+    MOCK_METHOD(int, cplat_local_time_subtract_timespan,
+                (const cplat_local_time *, const cplat_timespan *, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_add_days, (const cplat_local_time *, int64_t, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_add_months, (const cplat_local_time *, int64_t, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_add_years, (const cplat_local_time *, int64_t, cplat_local_time *));
-    MOCK_METHOD(int, cplat_local_time_difference, (const cplat_local_time *, const cplat_local_time *, cplat_timespan *));
+    MOCK_METHOD(int, cplat_local_time_difference,
+                (const cplat_local_time *, const cplat_local_time *, cplat_timespan *));
     MOCK_METHOD(int, cplat_local_time_compare, (const cplat_local_time *, const cplat_local_time *, int *));
     MOCK_METHOD(int, cplat_local_time_equals, (const cplat_local_time *, const cplat_local_time *, bool *));
     MOCK_METHOD(int, cplat_local_time_get_day_of_year, (cplat_local_time *, int *));
@@ -2279,11 +2363,6 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_socket_send_all, (cplat_socket, const void *, size_t, cplat_error *));
     MOCK_METHOD(int, cplat_socket_recv_all, (cplat_socket, void *, size_t, cplat_error *));
 
-
-
-
-
-
     MOCK_METHOD(int, cplat_socket_wait_cancel_create, (cplat_socket_wait_cancel **, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_cancel_signal, (cplat_socket_wait_cancel *, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_cancel_reset, (cplat_socket_wait_cancel *, cplat_error *));
@@ -2291,15 +2370,11 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_socket_watch_attach, (cplat_socket, cplat_socket_watch **, cplat_error *));
     MOCK_METHOD(void, cplat_socket_watch_detach, (cplat_socket_watch *));
 
-
     MOCK_METHOD(int, cplat_socket_watch_send, (cplat_socket_watch *, const void *, size_t, size_t *, cplat_error *));
     MOCK_METHOD(int, cplat_socket_watch_sendto,
                 (cplat_socket_watch *, const void *, size_t, const cplat_ipv4_endpoint *, size_t *, cplat_error *));
     MOCK_METHOD(int, cplat_socket_watch_sendto_multi,
                 (cplat_socket_watch *, const cplat_socket_datagram *, size_t, size_t *, cplat_error *));
-
-
-
 
     // cplat/prompt/pinned_prompt.h
     MOCK_METHOD(cplat_pinned_prompt *, cplat_pinned_prompt_create, (const cplat_pinned_prompt_options *));
@@ -2387,13 +2462,10 @@ class Mock_cplat
     MOCK_METHOD(uint32_t, cplat_process_get_tid, ());
     MOCK_METHOD(int, cplat_process_start, (const cplat_process_options *, cplat_process **));
 
-
     MOCK_METHOD(int, cplat_process_get_exit_code, (cplat_process *, int *));
     MOCK_METHOD(int, cplat_process_get_child_pid, (cplat_process *, uint32_t *));
     MOCK_METHOD(int, cplat_process_terminate, (cplat_process *));
     MOCK_METHOD(void, cplat_process_dispose, (cplat_process *));
-
-
 
     // cplat/runtime/shutdown.h
     MOCK_METHOD(int, cplat_shutdown_register, (cplat_shutdown_fn, void *));
@@ -2491,35 +2563,24 @@ class Mock_cplat
     // cplat/sync/sync.h
     MOCK_METHOD(int, cplat_local_lock_create, (cplat_local_lock **));
 
-
-
     MOCK_METHOD(void, cplat_local_lock_unlock, (cplat_local_lock *));
     MOCK_METHOD(void, cplat_local_lock_dispose, (cplat_local_lock *));
     MOCK_METHOD(int, cplat_condvar_create, (cplat_condvar **));
-
 
     MOCK_METHOD(void, cplat_condvar_signal, (cplat_condvar *));
     MOCK_METHOD(void, cplat_condvar_broadcast, (cplat_condvar *));
     MOCK_METHOD(void, cplat_condvar_dispose, (cplat_condvar *));
     MOCK_METHOD(int, cplat_local_rwlock_create, (cplat_local_rwlock **));
 
-
-
-
-
-
     MOCK_METHOD(void, cplat_local_rwlock_unlock_shared, (cplat_local_rwlock *));
     MOCK_METHOD(void, cplat_local_rwlock_unlock_exclusive, (cplat_local_rwlock *));
     MOCK_METHOD(void, cplat_local_rwlock_dispose, (cplat_local_rwlock *));
     MOCK_METHOD(int, cplat_thread_create, (cplat_thread **, cplat_thread_fn, void *));
 
-
     MOCK_METHOD(void, cplat_thread_detach, (cplat_thread *));
     MOCK_METHOD(int, cplat_interprocess_lock_open, (const char *, cplat_interprocess_lock **));
     MOCK_METHOD(int, cplat_interprocess_lock_import_descriptor, (const void *, size_t, cplat_interprocess_lock **));
     MOCK_METHOD(int, cplat_interprocess_lock_export_descriptor, (const cplat_interprocess_lock *, void *, size_t *));
-
-
 
     MOCK_METHOD(int, cplat_interprocess_lock_unlock, (cplat_interprocess_lock *));
     MOCK_METHOD(void, cplat_interprocess_lock_dispose, (cplat_interprocess_lock *));
@@ -2527,11 +2588,6 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_interprocess_rwlock_import_descriptor, (const void *, size_t, cplat_interprocess_rwlock **));
     MOCK_METHOD(int, cplat_interprocess_rwlock_export_descriptor,
                 (const cplat_interprocess_rwlock *, void *, size_t *));
-
-
-
-
-
 
     MOCK_METHOD(int, cplat_interprocess_rwlock_unlock, (cplat_interprocess_rwlock *));
     MOCK_METHOD(void, cplat_interprocess_rwlock_dispose, (cplat_interprocess_rwlock *));
@@ -2708,14 +2764,23 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_process_run_sync, (const cplat_process_options *, cplat_timespan, int *));
     MOCK_METHOD(int, cplat_socket_wait_readable, (cplat_socket, cplat_timespan, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_writable, (cplat_socket, cplat_timespan, cplat_error *));
-    MOCK_METHOD(int, cplat_socket_wait_readable_multi, (const cplat_socket *, size_t, cplat_timespan, unsigned char *, cplat_error *));
-    MOCK_METHOD(int, cplat_socket_watch_wait_readable_multi, (cplat_socket_watch *const *, size_t, cplat_socket_wait_cancel *, cplat_timespan, unsigned char *, cplat_error *));
-    MOCK_METHOD(int, cplat_socket_watch_wait_writable, (cplat_socket_watch *, cplat_socket_wait_cancel *, cplat_timespan, cplat_error *));
-    MOCK_METHOD(int, cplat_socket_watch_send_all, (cplat_socket_watch *, const void *, size_t, cplat_socket_wait_cancel *, cplat_timespan, size_t *, cplat_error *));
-    MOCK_METHOD(int, cplat_socket_watch_recv_all, (cplat_socket_watch *, void *, size_t, cplat_socket_wait_cancel *, cplat_timespan, size_t *, cplat_error *));
-    MOCK_METHOD(int, cplat_socket_watch_connect, (cplat_socket_watch *, const cplat_ipv4_endpoint *, cplat_socket_wait_cancel *, cplat_timespan, cplat_error *));
+    MOCK_METHOD(int, cplat_socket_wait_readable_multi,
+                (const cplat_socket *, size_t, cplat_timespan, unsigned char *, cplat_error *));
+    MOCK_METHOD(int, cplat_socket_watch_wait_readable_multi,
+                (cplat_socket_watch *const *, size_t, cplat_socket_wait_cancel *, cplat_timespan, unsigned char *,
+                 cplat_error *));
+    MOCK_METHOD(int, cplat_socket_watch_wait_writable,
+                (cplat_socket_watch *, cplat_socket_wait_cancel *, cplat_timespan, cplat_error *));
+    MOCK_METHOD(int, cplat_socket_watch_send_all,
+                (cplat_socket_watch *, const void *, size_t, cplat_socket_wait_cancel *, cplat_timespan, size_t *,
+                 cplat_error *));
+    MOCK_METHOD(int, cplat_socket_watch_recv_all,
+                (cplat_socket_watch *, void *, size_t, cplat_socket_wait_cancel *, cplat_timespan, size_t *,
+                 cplat_error *));
+    MOCK_METHOD(int, cplat_socket_watch_connect,
+                (cplat_socket_watch *, const cplat_ipv4_endpoint *, cplat_socket_wait_cancel *, cplat_timespan,
+                 cplat_error *));
     MOCK_METHOD(int, cplat_service_wait_for_stop, (cplat_timespan));
-
 };
 
 extern Mock_cplat *_mock_cplat;

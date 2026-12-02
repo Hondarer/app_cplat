@@ -64,6 +64,12 @@
  */
 
 /**
+ *  @defgroup       CPLAT_ACCOUNT アカウント (account)
+ *  @ingroup        CPLAT_PUBLIC_API
+ *  @brief          ユーザーとグループの識別、起動用のトークンの API です。
+ */
+
+/**
  *  @defgroup       CPLAT_ARGPARSER 引数解析 (argparser)
  *  @ingroup        CPLAT_PUBLIC_API
  *  @brief          コマンド ライン引数の登録と解析を行う API です。
@@ -185,6 +191,9 @@
 #include <cplat/base/error_message.h>
 #include <cplat/base/result.h>
 #include <cplat/base/windows_sdk.h>
+
+#include <cplat/account/account.h>
+#include <cplat/account/account_token.h>
 
 #include <cplat/argparser/argparser.h>
 

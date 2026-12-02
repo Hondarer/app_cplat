@@ -34,6 +34,7 @@ Table: 機能仕様カテゴリごとの要件文の主語
 
 | カテゴリ | 主語 |
 |---|---|
+| `ACCOUNT` | cplat のアカウント機能 |
 | `ARGPARSER` | cplat のコマンド ライン引数解析機能 |
 | `BASE` | cplat の基盤機能 |
 | `CLOCK` | cplat の時計・時刻機能 |

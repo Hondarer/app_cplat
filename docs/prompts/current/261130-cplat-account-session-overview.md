@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-01 20:06:00 JST
-最終更新エージェント: claude code (Fable。主セッション session_01KJc53SJRB158pcoMsVAZVz から起動したサブエージェント)
+最終更新日時: 2026-12-03 00:30:00 JST
+最終更新エージェント: claude code (Opus 5.5。一括進行の統括 session_01KJc53RXB6vnzTceeSeQ6NU から起動した担当エージェント)
 稼働 OS: Linux (WSL)
 上流文書: なし (旧版の検討文書 `cplat-account-session-discussion.md` を作り直した案件です。旧版は削除済みで、cplat の Git 履歴 7ae79294 から 4fba2fb8 までに残っています)
 下流文書: `261130-cplat-account-session-discussion.md` (検討用 Markdown)、`261130-cplat-account-session-lightadr.md` (簡易 ADR)、`261130-cplat-account-session-design.md` (最終仕様)、`261130-cplat-account-session-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -21,7 +21,7 @@
 
 検討用 Markdown の版: 2
 
-状態: 最終仕様の承認待ち (第 2 ゲート)
+状態: 承認された最終仕様に従った作業の実施中 (WBS 4)
 
 この案件は、cplat でユーザーとグループの識別、別ユーザーとしてのプロセスの起動、ログイン セッションの列挙とセッション上の GUI の起動、セッション変化の通知を抽象化するものです。  
 2026-11-09 に作成した旧版の検討文書 `cplat-account-session-discussion.md` は、日付の接頭辞、全体管理文書、簡易 ADR を持たない古い書式で、質問はすべて未回答でした。2026-11-30 に、現在のスキルの書式と現在のコードに合わせて作り直しました。旧版の作成後にサービス基盤の案件が完了し、前提の一部が変わったため、質問を調べ直しています。
@@ -49,18 +49,18 @@
     - ✅ 2.3. 最終仕様の作成の再開の条件の成立の確認 (条件の 1: clock-time-types の案件の第 3 ゲート通過を 2026-12-01 19:28 に確認。条件の 2: Windows 側の変更の取り込みを cplat 8a6caad2 で確認。[LADR-013](261130-cplat-account-session-lightadr.md#ladr-013-最終仕様の作成の保留と再開の条件))
     - ✅ 2.4. 再開時の前提の読み直し (ルート d9201f97、cplat 8a6caad2 の公開 API とソースで、「調査で判明した事実」と「旧版の設計試案」の前提を確認し直した。結果は「再開時の前提の読み直し (2026-12-01)」)
     - ✅ 2.5. 机上で確認できる技術的な未確認事項 (V-007、V-008) の確認 (結果は「技術的な未確認事項」の表。V-001 は Microsoft Learn の記述まで確認)。Windows の実機または systemd が動く Linux が必要な V-001、V-003、V-004、V-005、V-009、V-010 は、確認の方法を最終仕様に示し、該当する実装段階の前に確認する
-- 🚫 3. 最終決定事項 (最終仕様) の作成と承認の受付
+- ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
     - ✅ 3.1. `261130-cplat-account-session-design.md` の作成 (公開 API、型、結果コードの対応、OS ごとの実装方式、testfw と `mock_cplat` の mock、作業の単位 W0 から W15、受入条件、知見の反映計画、並行案件との順序)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (簡易 ADR の決定との一致、cplat の coding-guideline の結果コードと引数順序の規約、機能仕様の記載規範、testfw の mock の規則、並行案件 `261201-clock-time-types-followup` の排他の規則との一致、文書内リンク、`text_style_jp.py`)
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意) ← **CURRENT** (停止理由: ユーザーによる最終仕様の承認待ち。未解決の Q はない)
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (単位の内容、手順、受入条件、検証コマンドは最終仕様の「作業の単位」)
-    - ⏸️ 4.1. W0 実機での事前の確認 (P1 から P9。V-001、V-003、V-004、V-005、V-008 から V-012 の確認と、結果の「反映と検証の記録」への記録)
-    - ⏸️ 4.2. 段階 1 (アカウントの識別、起動用のトークン、起動ユーザーの指定)
-        - ⏸️ 4.2.1. W1 testfw の mock (段階 1。`create-testfw-mock` スキルを使用)
-        - ⏸️ 4.2.2. W2 アカウントの識別 (`prod/include/cplat/account/account.h`、`prod/libsrc/cplat/account/`、テスト、`mock_cplat`、`exportTest.cc`)
-        - ⏸️ 4.2.3. W3 起動用のトークン (`account_token.h`、`account_internal.h`、Linux と Windows の実装、LSA によるログオン、テスト)
-        - ⏸️ 4.2.4. W4 起動ユーザーの指定 (`prod/include/cplat/runtime/process.h`、`process_internal.h`、`prod/libsrc/cplat/runtime/process.c`、`processTest`。着手の直前に並行案件との排他を確認)
-        - ⏸️ 4.2.5. W5 段階 1 の文書と確認 (`docs/functional-spec/account.md`、`runtime.md`、`README.md`、`docs/functional-spec-guideline.md`、`docs/api-cheatsheet.md`、`docs/link-policy.md`)
+    - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意。2026-12-01 19:51 の対話で、ユーザーが一括進行の 7 案件の最終仕様をすべて承認 (「7 件の進行をすべて承認します」)。着手の条件とした clock-time-types の継続の案件のコミット (cplat 414f5713、ルート bdf3e0c7 で push 済み) を 2026-12-02 に確認)
+- 🔄 4. 承認された最終仕様に従った作業の実施 (単位の内容、手順、受入条件、検証コマンドは最終仕様の「作業の単位」)
+    - ⚠️ 4.1. W0 実機での事前の確認 (P1 から P9。V-001、V-003、V-004、V-005、V-008 から V-012 の確認と、結果の「反映と検証の記録」への記録)。利用できる環境 (Windows 側は管理者権限なし、ドメイン未参加、別の一般ユーザーなし。Linux は WSL で GNOME のセッションなし) では P1 から P9 のいずれも実施できない。自走の指示に従い、最終仕様の既定の指定 (各項目の「期待」が成り立つ前提) で実装し、実機の確認は残課題 [BL-002](261130-cplat-account-session-backlog.md#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) へ送った (「着手時の前提の確認 (2026-12-02)」)
+    - 🔄 4.2. 段階 1 (アカウントの識別、起動用のトークン、起動ユーザーの指定)
+        - ✅ 4.2.1. W1 testfw の mock (段階 1。`create-testfw-mock` スキルを使用。Linux の `make -C framework/testfw` と cplat の runtime と service のテストが合格。Windows は CI で確認)
+        - ✅ 4.2.2. W2 アカウントの識別 (`prod/include/cplat/account/account.h`、`prod/libsrc/cplat/account/`、テスト、`mock_cplat`、`exportTest.cc`)
+        - ✅ 4.2.3. W3 起動用のトークン (`account_token.h`、`account_internal.h`、Linux と Windows の実装、LSA によるログオン、テスト)
+        - ✅ 4.2.4. W4 起動ユーザーの指定 (`prod/include/cplat/runtime/process.h`、`process_internal.h`、`prod/libsrc/cplat/runtime/process.c`、`processTest`。着手の直前に並行案件との排他を確認)
+        - 🔄 4.2.5. W5 段階 1 の文書と確認 (`docs/functional-spec/account.md`、`runtime.md`、`README.md`、`docs/functional-spec-guideline.md`、`docs/api-cheatsheet.md`、`docs/link-policy.md`) ← **CURRENT**
     - ⏸️ 4.3. 段階 2 (セッションの識別子、列挙、トークン、セッション上の起動)
         - ⏸️ 4.3.1. W6 testfw の mock (段階 2)
         - ⏸️ 4.3.2. W7 セッション識別子と列挙 (`prod/include/cplat/session/session_id.h`、`session.h`、`prod/libsrc/cplat/session/`、テスト、`mock_cplat`、`exportTest.cc`)
@@ -183,6 +183,16 @@ Table: 最終仕様が前提にするソースの位置
 - **判断を要しないずれ (最終仕様に反映)**:
     - `CreateProcessWithTokenW` は、トークンのセッションではなく呼び出し元のセッションでプロセスを起動します。セッション上の起動は `CreateProcessAsUserW` だけを使い、[Q-008](261130-cplat-account-session-discussion.md#q-008-windows-でトークンを指定する起動-api-の順序) の順序はセッションを指定しない `cplat_process_start()` にだけ適用します。
     - `CreateProcessWithTokenW` と `CreateProcessWithLogonW` は、コマンド ラインが 1024 文字までです。該当する経路では、超える指定を起動の前に拒否します。
+
+### 着手時の前提の確認 (2026-12-02)
+
+clock-time-types の継続の案件のコミット (cplat 414f5713 と同じ内容の作業ツリーの e01805d2、466e7bb4) を含む作業ツリーで、最終仕様の前提を確かめました。
+
+- `cplat_process_options` は 130 行目から 138 行目で末尾が `stderr_spec`、`cplat_process_start()` は 170 行目で、最終仕様のとおりです。`process.c` は 2402 行で、`struct cplat_process` は 100 行目、`run_child_process()` は 1484 行目 (前方宣言は 260 行目) です。行のずれだけで、読み替えで足ります。
+- `service.h` の `cplat_service_event_type` (137 行目から 149 行目) と `cplat_service_event_info` (154 行目から 161 行目。`pad` と `const char *session_id`) は変わっていません。`cplat_service_install_options` は clock-time-types の継続の案件で時間の項目が `cplat_timespan_setting` に移りましたが、この案件はこの構造体を変更しません。
+- `service_windows.c` の `SVC_SESSION_ID_TEXT_SIZE` は 50 行目、`static_assert` は 64 行目、`accepted_controls()` は 683 行目、`handle_session_change()` は 735 行目です。`service_linux_events.c` の `sd_bus_message_read()` は 703、719、734 行目、`dispatch_session_signal()` は 728 行目、`setup_bus_monitoring()` は 929 行目で、最終仕様のとおりです。
+- 判断を要するずれはありません。
+- W0 (実機での事前の確認) は、利用できる環境で実施できません。Windows 側の実機は、管理者権限がなく、ドメインに参加しておらず、別の一般ユーザーもいないため、LocalSystem での実行 (P1 から P5、P7)、昇格した管理者と別ユーザーのパスワード (P6) を用意できません。Linux は WSL で、GNOME のセッションがないため P8 と P9 を実施できません。自走の指示 (実現できない仕様は残課題へ送って先へ進む) に従い、各項目の「期待」が成り立つ前提で、最終仕様の既定の指定のとおりに実装し、単体テスト (mock) で検証します。実機の確認は、W14 とあわせて残課題 [BL-002](261130-cplat-account-session-backlog.md#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) に記録しました。期待と異なる結果が出た場合は、W0 の表の「許す変更」の範囲で直します。
 
 ### S4U ログオンの調査 (2026-12-01)
 
@@ -562,7 +572,7 @@ Table: 旧版の質問と新しい質問の対応
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-12-01 の回答で Q-001 から Q-023 が解決済み)
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認 (2026-12-01 20:05 に作成。承認待ち)
+最終仕様 (design.md) の合意版 (第 2 ゲート): 2026-12-01 20:05 の版 (2026-12-01 19:51 の対話で承認)
 
 更新予定の成果物: 最終仕様の「作業対象 (更新予定の成果物)」の表
 
@@ -589,9 +599,23 @@ Table: 案件の経緯
 | 2026-12-01 19:50 | 版 2 の回答 | ユーザーが [Q-022](261130-cplat-account-session-discussion.md#q-022-別セッションのデスクトップへのアクセス権の与え方) に A、[Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得) に A (推奨は B) と回答。補足なし |
 | 2026-12-01 20:00 | 回答の検証と第 1 ゲートの通過 | S4U ログオンを Microsoft Learn で確認し (「S4U ログオンの調査 (2026-12-01)」)、V-011 と V-012 を追加。[LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式) と [LADR-010](261130-cplat-account-session-lightadr.md#ladr-010-セッション上の起動) を更新。未解決の質問がないことを確認し、最終仕様の作成 (WBS 3.1) に着手 |
 | 2026-12-01 20:05 | 最終仕様の作成 | `261130-cplat-account-session-design.md` を作成 (作業の単位 W0 から W15)。作業 WBS の 4 章を作業の単位に合わせて再構成。第 2 ゲート (最終仕様の承認) で停止 |
+| 2026-12-01 19:51 | 最終仕様の承認 (第 2 ゲート) | ユーザーが一括進行の 7 案件の最終仕様をすべて承認 (「7 件の進行をすべて承認します」)。着手は clock-time-types の継続の案件のコミットの後とした |
+| 2026-12-02 09:30 | 作業の着手 | clock-time-types の継続の案件のコミット (cplat 414f5713、ルート bdf3e0c7) を確認し、前提を確かめ直して WBS 4 に着手 (「着手時の前提の確認 (2026-12-02)」)。W0 は環境がなく、残課題 BL-002 へ送った |
 
 ## 反映と検証の記録
 
-対象成果物 (ソース、正本文書、スキル) は未変更です。make と Git の書き込み操作は実行していません。作業後の対応箇所、検証結果、未完了項目を記録します。
+作業後の対応箇所、検証結果、未完了項目を記録します。
 
 最終仕様の作成時の確認 (2026-12-01): 最終仕様の文書内リンク 0 件の不整合、検討用 Markdown と簡易 ADR への個別参照なし、公開関数 18 個の数え上げ (account.h の 6、account_token.h の 4、session_id.h の 2、session.h の 6)、構造体の大きさ (`cplat_account_id` 76、`cplat_session_id` 64、`cplat_session_info` 148、`cplat_service_event_info` 148) を確認しました。4 つの文書に text_style_jp の `--dry-run` と `--in-place` を実行しました。
+
+段階 1 の実装と確認 (2026-12-02 から 2026-12-03、Linux):
+
+- W1 から W4 の Linux の確認: `make -C framework/testfw`、`make -C app/cplat` (prod と test/libsrc)、`app/cplat/test/src/libcplatTest/` の account、runtime、service、exportTest のテストが合格しました。内容のある新しい `.warn` はありません (途中で出た `account_linux.c` の `-Wpadded` と `-Wswitch-enum` は、構造体のメンバーの並べ替えと `case` の追加で直しました)。`check_c_topdown.py`、`check_c_doxygen_marker.py`、`check_c_blank_lines.py` の指摘は増えていません (`process.c` の空行の指摘 15 件は変更前と同数)。Windows のビルドとテストは CI で確認します。
+- 最終仕様からの読み替え:
+    - testfw の `LsaLogonUser` の mock は、呼び出し元の情報 (ファイル名、行番号、関数名) を構造体 `MockCallSite` にまとめて Mock の先頭引数にしました。呼び出し元の 3 個と実引数の 14 個で 17 引数になり、gmock の `MOCK_METHOD` の上限 (15 引数) を超えるためです。置換マクロと委譲の外向きの形は、ほかの mock と同じです。
+    - `LsaNtStatusToWinError` の mock は、SDK の宣言に合わせて `Advapi32.lib` を指定しました (ほかの LSA の関数は `Secur32.lib`)。
+    - Windows の名前の分解は、`account_token_windows.c`、`account_lsa_windows.c`、`process.c` の各 static 関数に同じ規則で置きました。各単位のテストが互いのソースを取り込まない構成のためです。
+    - LSA のログオンでは、認証情報の組み立てを接続 (`LsaRegisterLogonProcess`) の前に行います。S4U の認証パッケージは `LookupAccountSidW` の結果で決まるためです。
+    - `processTest` と `accountTokenWindowsTest` の `ADD_SRCS` に、`base/error.c` などの内部の実装を加えました (内部のエラー報告の関数が `libcplat.so` から公開されていないため)。
+    - `cplat_account_get_name` は、引数の検証で失敗した場合は出力を書き換えません (共通の方針の「出力引数は、成功した場合だけ書き換える」による)。検証の後の失敗では、出力の先頭を空文字列にします。
+- 共有ヘッダーの変更の手順: `process.h`、`cplat.h`、`mock_cplat.h`、`mock_cplat.cc` は、ほかの担当のビルドとの不整合を避けるため、cplat の排他ロックを取ってから変更を当て、同じロックの中で prod と `test/libsrc` (mock_cplat) を作り直しました。

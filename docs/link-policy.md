@@ -44,6 +44,10 @@ Linux のサービス機能 (`service` カテゴリ) は、OS 標準の `libsyst
 `libsystemd.so.0` は各 Linux マシンの OS 標準ライブラリとして実行時に解決するため、`prod/cbin` への同梱対象には含めません。  
 また、`libcplat.so` は `-fvisibility=hidden` と `exports.map` で公開シンボルを制限するため、`sd_*` シンボルは一切エクスポートしません。
 
+Windows の OS のライブラリは、`libcplat` のソースの `#pragma comment(lib, ...)` で指定します。  
+利用側の `makepart.mk` や IDE の設定で追加する必要はありません。  
+アカウント機能と起動ユーザーの指定で使う `Userenv.lib` (プロファイルと環境変数) と `Secur32.lib` (LSA によるログオン) も、この方式で指定します。
+
 ## 実行ファイルへの同梱
 
 単体配布する CLI や OS のサービスとして起動する実行ファイルには、`libcplat`、`libcjson_app`、`libzlib_app` を同じディレクトリへ同梱します。

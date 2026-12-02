@@ -24,6 +24,8 @@
 #define CPLAT_RUNTIME_PROCESS_INTERNAL_H
 
 #include <stdint.h>
+#include <cplat/account/account_token.h>
+#include <cplat/base/error.h>
 #include <cplat/runtime/process.h>
 
 #ifdef __cplusplus
@@ -45,6 +47,38 @@ extern "C"
      *  から共通の待機・終了コード取得・破棄を再利用するために用います。
      */
     cplat_process *cplat_internal_process_adopt_native(intptr_t native_handle);
+
+    /** @brief 子プロセスの起動の内部指定です。ゼロ初期化は、現在のユーザーでの起動を表します。 */
+    typedef struct cplat_internal_process_launch
+    {
+        const cplat_account_token *token; /**< 起動先のユーザーのトークン。NULL は現在のユーザー。 */
+        int load_user_environment;        /**< 0 以外: 起動先のユーザーのプロファイルと環境変数を用意する。 */
+        int allow_token_fallback; /**< Windows: 0 以外なら、特権不足のときに CreateProcessWithTokenW へ切り替える。 */
+        const char *desktop;      /**< Windows: STARTUPINFO の lpDesktop (UTF-8)。NULL は指定しない。 */
+        char *const *session_env; /**< Linux: 加える環境変数 (KEY=VALUE、NULL 終端)。NULL 可。 */
+    } cplat_internal_process_launch;
+
+    /**
+     *  @brief          起動ユーザーなどの内部指定を伴って、子プロセスを起動します。
+     *  @param[in]      options      起動オプション。NULL を渡してはなりません。`identity` は参照しません。
+     *  @param[in]      launch       内部の起動指定。NULL を渡してはなりません。
+     *  @param[out]     process_out  起動したプロセス ハンドルの格納先。NULL を渡してはなりません。
+     *                               検証の後に NULL を格納してから処理を始め、成功した場合だけ書き換えます。
+     *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
+     *  @return         @ref CPLAT_OK または失敗に対応する結果コードを返します。
+     *
+     *  cplat_process_start() の OS ごとの本体です。\n
+     *  Linux で `launch->token` を指定した場合は、子プロセスが `setgroups()`、`setresgid()`、`setresuid()` の順に
+     *  ID を切り替えます。\n
+     *  Windows で `launch->token` を指定した場合は、`CreateProcessAsUserW` で起動します。
+     *  `launch->allow_token_fallback` が 0 以外で、`ERROR_PRIVILEGE_NOT_HELD` で失敗した場合だけ、
+     *  `CreateProcessWithTokenW` で起動し直します。\n
+     *  結果コードと詳細の対応は、トークンを指定した経路の OS の呼び出しの失敗では OS のエラーの既定の対応に
+     *  従います。トークンを指定しない経路の失敗の結果コードは、変更の前と同じです。
+     */
+    int cplat_internal_process_start_launch(const cplat_process_options *options,
+                                            const cplat_internal_process_launch *launch, cplat_process **process_out,
+                                            cplat_error *detail_out);
 
 #ifdef __cplusplus
 }
