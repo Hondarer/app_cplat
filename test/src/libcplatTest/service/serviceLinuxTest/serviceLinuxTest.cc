@@ -688,7 +688,7 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
                 std::fclose(fp);
                 return 0;
             }));
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_,_ , _))
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(2)
         .WillRepeatedly(
             DoAll(SetArgPointee<2>(0),
@@ -774,7 +774,7 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
                 std::fclose(fp);
                 return 0;
             }));
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_,_ , _))
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(2)
         .WillRepeatedly(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
 
@@ -832,7 +832,7 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _, HasSubstr("への書き込みに失敗しました")))
         .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - 書き込み失敗の ERROR トレースが 1 回出力されること。
                                      // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_,_ , _))
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(
             0); // [Pre-Assert確認_異常系] - cplat_process_run_sync() が呼び出されないこと。(systemctl daemon-reload を実行しないことの確認)
 
@@ -875,7 +875,7 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
                 std::fclose(fp);
                 return 0;
             }));
-    ON_CALL(mock_cplat, cplat_process_run_sync(_,_ , _)).WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+    ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _)).WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
 
     // Pre-Assert
 
@@ -1021,7 +1021,7 @@ TEST_F(serviceLinuxTest, uninstall_succeeds_even_if_unit_file_missing)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
         .WillOnce(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_,_ , _))
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(3)
         .WillRepeatedly(DoAll(
             SetArgPointee<2>(0),
