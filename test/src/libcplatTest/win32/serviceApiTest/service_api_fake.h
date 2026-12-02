@@ -14,12 +14,10 @@ extern "C"
 extern "C"
 {
     #endif
-    BOOL fake_ChangeServiceConfig2W(SC_HANDLE service, DWORD level, LPVOID info);
     BOOL fake_StartServiceCtrlDispatcherW(const SERVICE_TABLE_ENTRYW *table);
     #ifdef __cplusplus
 }
     #endif
-    #define ChangeServiceConfig2W       fake_ChangeServiceConfig2W
     #define StartServiceCtrlDispatcherW fake_StartServiceCtrlDispatcherW
 #endif /* PLATFORM_WINDOWS */
 #endif /* CPLAT_SERVICE_API_TEST_FAKE_H */

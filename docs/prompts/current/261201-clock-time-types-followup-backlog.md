@@ -30,6 +30,7 @@ Table: 残課題一覧
 | --- | --- | --- | --- | --- |
 | BL-001 | システム休止を伴う待機の実機確認が未実施 | 過去 backlog からの転記 | 低 | 未着手 |
 | BL-002 | 送出可能キャッシュの格納、fallback、単調時刻の読み取りが旧版の 2 倍を超える | 作業中の気付き (性能測定) | 低 | 未着手 |
+| BL-003 | serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま | 作業中の気付き (外部関数の mock の方針) | 低 | 未着手 |
 
 ## BL-001 システム休止を伴う待機の実機確認が未実施
 
@@ -74,3 +75,25 @@ Table: 残課題一覧
 
 - **恒久対応案**: perf などで C2 と C4 の経路の内訳を測り、slot 数の増加、seqlock、検証のどれが主因かを切り分けてから、対策の要否を判断します。
 - **参考情報**: 全体管理文書の「性能測定 (U4)」と「性能測定 (U9)」。
+
+## BL-003 serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま
+
+### 概要と問題点
+
+- **現状の事象**: `app/cplat/test/src/libcplatTest/win32/serviceApiTest` は、`service_api_fake.h` の置換マクロで `StartServiceCtrlDispatcherW` を自前の fake (`fake_StartServiceCtrlDispatcherW`) へ差し替えています。testfw の `mock_windows` には、この関数の mock がありません。
+- **本来あるべき姿**: 外部関数 (OS の API) の mock は testfw で用意します ([Q-016](261201-clock-time-types-followup-discussion.md#q-016-windows-の時間項目の切り上げの確かめ方) の回答の補足)。
+
+### 経緯と見送り理由
+
+- **摘出契機**: Q-016 の回答 B で testfw に `ChangeServiceConfig2W` の mock を加えたところ、serviceApiTest の自前の fake と置換マクロが重なり、Windows で警告 C4005 が出ました (2026-12-02 の依頼 C3)。`ChangeServiceConfig2W` の分は、testfw の mock へ置き換えました。
+- **今回の見送り理由**: 統括の判断で、この案件で置き換えるのは `ChangeServiceConfig2W` に限りました。`StartServiceCtrlDispatcherW` は testfw に mock を加える作業を伴い、この案件の範囲 (時間項目の移行) の外です。
+
+### 影響範囲とリスク
+
+- **影響対象**: `serviceApiTest` の `ConvertsServiceTable` などのサービス テーブルの変換のテスト。
+- **放置した場合のリスク**: testfw に同じ関数の mock が加わると、今回と同じ置換マクロの重なりが起きます。
+
+### 推奨される対応策
+
+- **恒久対応案**: create-testfw-mock スキルで `mock_windows` に `StartServiceCtrlDispatcherW` の mock を加え、`service_api_fake.h` と `fake_StartServiceCtrlDispatcherW` を廃止して、Mock_windows の既定動作 (記録用の関数への Invoke) に置き換えます。
+- **参考情報**: 同じテストの `ChangeServiceConfig2W` の置き換え (cplat の serviceApiTest.cc の `record_change_service_config2w`)。

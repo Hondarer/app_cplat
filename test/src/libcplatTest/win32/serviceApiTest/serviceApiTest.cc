@@ -22,9 +22,13 @@ BOOL s_config_result;
 
 void WINAPI service_main(DWORD, LPWSTR *) {}
 
+BOOL record_change_service_config2w(SC_HANDLE service, DWORD level, LPVOID info);
+
 class serviceApiTest : public testing::Test
 {
   protected:
+    testing::NiceMock<Mock_windows> mock_windows;
+
     // [サブ手順 名前=serviceApiTest.SetUp]
     void SetUp() override
     {
@@ -36,12 +40,18 @@ class serviceApiTest : public testing::Test
         s_service_name.clear();      // [状態] - W 版へ渡されたサービス名の記録を空にする。
         s_config_result = TRUE;      // [状態] - 構成変更の W 版の戻り値を TRUE にする。
         SetLastError(ERROR_SUCCESS); // [状態] - Windows の直前エラーをクリアする。
+        ON_CALL(mock_windows,
+                ChangeServiceConfig2W(testing::_, testing::_, testing::_, testing::_, testing::_, testing::_))
+            .WillByDefault(
+                testing::Invoke([](const char *, const int, const char *, SC_HANDLE service, DWORD level, LPVOID info)
+                                { return record_change_service_config2w(service, level, info); }));
+        // [状態] - 構成変更の W 版 (testfw の mock) が、渡された値を記録して s_config_result を返すようにする。
     }
     // [サブ手順終了]
 };
-} // namespace
 
-extern "C" BOOL fake_ChangeServiceConfig2W(SC_HANDLE service, DWORD level, LPVOID info)
+/* 構成変更の W 版へ渡された値を記録します。testfw の Mock_windows の既定動作から呼びます。 */
+BOOL record_change_service_config2w(SC_HANDLE service, DWORD level, LPVOID info)
 {
     const auto *description = static_cast<const SERVICE_DESCRIPTIONW *>(info);
     s_service = service;
@@ -54,6 +64,7 @@ extern "C" BOOL fake_ChangeServiceConfig2W(SC_HANDLE service, DWORD level, LPVOI
     }
     return s_config_result;
 }
+} // namespace
 
 extern "C" BOOL fake_StartServiceCtrlDispatcherW(const SERVICE_TABLE_ENTRYW *table)
 {
