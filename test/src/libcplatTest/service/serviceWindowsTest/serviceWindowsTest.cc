@@ -11,6 +11,7 @@
 
     #include <cstdint>
     #include <cstdlib>
+    #include <cstdio>
     #include <cstring>
     #include <string>
     #include <vector>
@@ -1046,7 +1047,7 @@ cplat_session_id make_session_id(const char *text)
 {
     cplat_session_id id = {};
 
-    std::strncpy(id.text, text, sizeof(id.text) - 1U);
+    (void)std::snprintf(id.text, sizeof(id.text), "%s", text);
 
     return id;
 }

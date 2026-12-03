@@ -3,6 +3,7 @@
 #include <mock_cplat.h>
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <functional>
 #include <string>
@@ -746,7 +747,8 @@ TEST_F(serviceCommonTest, dispatch_event_passes_info)
     cplat_service_definition def = make_def();
     cplat_service_event_info info = make_event_info(CPLAT_SERVICE_EVENT_SESSION_LOGON);
     cplat_account_id expected_user = make_user_id(1000U);
-    std::strcpy(info.session_id.text, "42");      // [状態] - セッション識別子が "42" のイベントを用意する。
+    (void)std::snprintf(info.session_id.text, sizeof(info.session_id.text), "%s",
+                        "42");                    // [状態] - セッション識別子が "42" のイベントを用意する。
     info.flags = CPLAT_SERVICE_EVENT_FLAG_REMOTE; // [状態] - リモートのフラグを付ける。
     info.user = expected_user;                    // [状態] - ユーザー (uid 1000) を設定する。
 

@@ -321,6 +321,12 @@ int cplat_session_token_logon(const cplat_session_id *session_id, const char *na
 
     *token_out = NULL;
 
+    /*
+     * サービスは対象のセッションのウィンドウ ステーションとデスクトップの ACL を変更できないため、
+     * そのセッションのログオン SID をログオンの時点でトークンへ加え、既存の ACL のままで描画できるようにする。
+     * see: https://learn.microsoft.com/en-us/windows/win32/winstation/window-station-security-and-access-rights
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsalogonuser
+     */
     ret = session_windows_get_logon_sid(session_number, &logon_sid, detail_out);
     if (ret != CPLAT_OK)
     {
@@ -699,6 +705,10 @@ static int session_windows_query_user_token(const DWORD session_number, HANDLE *
 {
     HANDLE handle = NULL;
 
+    /*
+     * WTSQueryUserToken() は LocalSystem で動くサービスだけが呼べる (SE_TCB_NAME が必要)。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/wtsapi32/nf-wtsapi32-wtsqueryusertoken
+     */
     if (WTSQueryUserToken(session_number, &handle) == FALSE)
     {
         const DWORD error_code = GetLastError();
@@ -801,6 +811,7 @@ static int session_windows_get_logon_sid(const DWORD session_number, session_win
 
     memset(buffer_out, 0, sizeof(*buffer_out));
 
+    /* see: https://learn.microsoft.com/en-us/windows/win32/api/winnt/ne-winnt-token_information_class */
     if (GetTokenInformation(user_token, TokenLogonSid, buffer_out, (DWORD)sizeof(*buffer_out), &returned_size) == FALSE)
     {
         const DWORD error_code = GetLastError();

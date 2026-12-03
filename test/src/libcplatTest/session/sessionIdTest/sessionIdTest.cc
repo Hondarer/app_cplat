@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
 
@@ -42,7 +43,7 @@ cplat_session_id make_id(const char *text)
 {
     cplat_session_id id = {};
 
-    std::strncpy(id.text, text, sizeof(id.text) - 1U);
+    (void)std::snprintf(id.text, sizeof(id.text), "%s", text);
 
     return id;
 }

@@ -11,6 +11,7 @@
     #include <cstddef>
     #include <cstdint>
     #include <cstdlib>
+    #include <cstdio>
     #include <cstring>
     #include <string>
     #include <vector>
@@ -25,6 +26,7 @@
     #include <cplat/session/session_id.h>
 
 using testing::_;
+using testing::AnyNumber;
 using testing::DoAll;
 using testing::Eq;
 using testing::Invoke;
@@ -228,7 +230,7 @@ cplat_session_id make_id(const char *text)
 {
     cplat_session_id id = {};
 
-    std::strncpy(id.text, text, sizeof(id.text) - 1U);
+    (void)std::snprintf(id.text, sizeof(id.text), "%s", text);
 
     return id;
 }
@@ -715,6 +717,8 @@ TEST(sessionWindowsTest, enumerate_excludes_listen_session)
     size_t count = 99U;    // [状態] - 件数へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
+    EXPECT_CALL(mock_wtsapi32, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).Times(AnyNumber());
+    // [Pre-Assert確認_正常系] - WTSListen 以外のセッションの情報は問い合わせてよいこと。
     EXPECT_CALL(mock_wtsapi32, WTSQuerySessionInformationW(_, _, _, _, Eq(static_cast<DWORD>(65536)), _, _, _))
         .Times(0);
     // [Pre-Assert確認_正常系] - WTSListen のセッションの情報は問い合わせないこと。
@@ -1204,6 +1208,8 @@ TEST(sessionWindowsTest, token_open_user_default_type_returns_not_found_when_ele
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _)).Times(AnyNumber());
+    // [Pre-Assert確認_正常系] - TokenLinkedToken 以外の情報は問い合わせてよいこと。
     EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, _, TokenLinkedToken, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - TokenLinkedToken の問い合わせが行われないこと。
 
@@ -1669,6 +1675,8 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_set_session_id_fails)
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(AnyNumber());
+    // [Pre-Assert確認_正常系] - ログオン SID の取得で使ったトークンなど、ほかのハンドルは閉じてよいこと。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
     // [Pre-Assert確認_異常系] - ログオンで得たトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
 
@@ -1851,6 +1859,8 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_set_session_id_fails)
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(AnyNumber());
+    // [Pre-Assert確認_正常系] - ログオン SID の取得で使ったトークンなど、ほかのハンドルは閉じてよいこと。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
     // [Pre-Assert確認_異常系] - ログオンで得たトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
 

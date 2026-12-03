@@ -644,3 +644,10 @@ W14 の手順書と、Linux で実施できた項目 (2026-12-03、WSL の Oracl
     - `service-sample` のロック解除のログの文言を「セッションがロックが解除されました」から「セッションがロック解除されました」に直しました。
 - M2、M3、M5、M6、M7、M8、M9 (Windows と Linux の接続と切断): 利用できる環境で実施できません (Windows 側は管理者権限と別のユーザーがない、Linux 側は GNOME のセッションがない)。残課題 BL-002 に記録しました。
 - 後片付け: `sudo ./app/service-sample/prod/cbin/service-sample uninstall` でユニットを削除し (`/etc/systemd/system/service-sample.service` がないことを確認)、`sudo userdel -r cplattest1`、`sudo groupdel cplatgrp1`、`sudo groupdel cplatgrp2` で、テスト用のユーザーとグループを削除しました (`id cplattest1` と `getent group` で存在しないことを確認)。
+
+段階 2 と段階 3 の Windows の確認 (2026-12-03、統括経由で Windows 側のセッションが実施。ルート 9332ff88、cplat d5b4e6cc):
+
+- ビルドはすべて成功しました (sessionWindowsTest、serviceWindowsTest、serviceSessionUsersTest は初めてのビルド)。sessionIdTest は 18 件、serviceCommonTest は 21 件、serviceSessionUsersTest は 7 件、serviceWindowsTest は 27 件、service-sample は 19 件、account の 4 つのテストと processTest がすべて合格しました。
+- sessionWindowsTest は 47 件のうち 4 件が失敗しました (enumerate_excludes_listen_session、token_open_user_default_type_returns_not_found_when_elevated、token_logon_closes_handle_when_set_session_id_fails、token_from_id_closes_handle_when_set_session_id_fails)。4 件とも実装の順序や引数の誤りではなく、テストの期待の誤りでした。特定の引数の呼び出しだけを `EXPECT_CALL` で確かめると、同じ関数のほかの引数の呼び出し (ほかのセッションの問い合わせ、`TokenElevationType` の問い合わせ、ログオン SID の取得で使ったトークンの `CloseHandle()`) が予期しない呼び出しになります。同じ関数の `Times(AnyNumber())` の期待を先に置いて直しました (Linux の sessionLinuxTest で直したものと同じ形)。
+- 追加と変更したテスト 6 本 (serviceCommonTest、serviceSessionUsersTest、serviceWindowsTest、sessionIdTest、sessionWindowsTest、service-sampleTest) の `strcpy` と `strncpy` が、MSVC の C4996 の警告になっていました。`snprintf` に置き換えました。
+- 知見の反映計画の照合で、`session_windows.c` に `see:` つきのコメントが足りなかったため、ログオン SID をトークンへ加える理由、`WTSQueryUserToken()` の権限、`TokenLogonSid` の参照先を加えました。
