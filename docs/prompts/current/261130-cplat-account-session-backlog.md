@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-02 09:30:00 JST
-最終更新エージェント: claude code (Opus 5.5。一括進行の統括 session_01KJc53RXB6vnzTceeSeQ6NU から起動した担当エージェント)
+最終更新日時: 2026-12-03 15:10:00 JST
+最終更新エージェント: claude code (Opus 5.5。一括進行の統括 session_01KJc53RVYNGgfcitng7LYAm)
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-overview.md` (全体管理文書)、`261130-cplat-account-session-design.md` (最終仕様)、`261130-cplat-account-session-discussion.md` (検討用 Markdown)、`261130-cplat-account-session-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
 下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。
@@ -29,6 +29,7 @@ Table: cplat アカウントとセッションの残課題
 | --- | --- | --- | --- | --- |
 | [BL-001](#bl-001-linux-での-pam-によるパスワードの検証) | Linux での PAM によるパスワードの検証 | 検討時見送り | 低 | 未着手 |
 | [BL-002](#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) | 実機での事前の確認 (W0) と手動の検証 (W14) の未実施 | 作業中に判明 | 高 | 未着手 |
+| [BL-003](#bl-003-doxygen-のコマンド引数と句読点の規則が作業手順から漏れる) | Doxygen のコマンド引数と句読点の規則が作業手順から漏れる | 作業中に判明 | 中 | 未着手 |
 
 ## BL-001 Linux での PAM によるパスワードの検証
 
@@ -75,3 +76,45 @@ Table: cplat アカウントとセッションの残課題
 
 - **恒久対応案**: 最終仕様の W0 の表と W14 の表の環境を用意し、W14 で作る手順書 (`app/cplat/docs/account-session-manual-verification.md`) に従って実施します。期待と異なる項目は、W0 の表の「許す変更」の範囲で直し、範囲を超える場合は新しい案件で検討します。
 - **参考情報**: 最終仕様の「W0 実機での事前の確認」と「W14 実機での手動の検証」、全体管理文書の「技術的な未確認事項」(V-001、V-003、V-004、V-005、V-008 から V-012)
+
+## BL-003 Doxygen のコマンド引数と句読点の規則が作業手順から漏れる
+
+### 概要と問題点
+
+- **現状の事象**: 公開ヘッダー `prod/include/cplat/account/account.h` の 5 か所で、`@ref CPLAT_ACCOUNT_KIND_GROUP。` のように `@ref` の引数の直後に日本語の句読点が続いていました。Doxygen が句読点まで参照先の名前として読み、CI (run 47019868629) の `docs-warns` の `doxy_public.warn` と `doxy_internal.warn` に「unable to resolve reference」の警告が 5 件ずつ出ました。
+- **本来あるべき姿**: `app/general/docs/coding-guideline.md` の節「Doxygen コメントの @p などコマンド引数と日本語句読点の間隔」の規則 (引数と句読点の間に半角スペースを入れる) が、Doxygen のコメントを書く作業の手順から確実に適用され、CI の前に検出されること。
+
+### 経緯と見送り理由
+
+- **摘出契機**: 成果物の承認前の CI の `docs-warns` (2026-12-03、統括がユーザーの指摘を受けて確認)。
+- **当該箇所の修正**: 5 か所は、引数と句読点の間に半角スペースを入れて直しました (cplat 918c321f、ルート 828bf797)。警告の解消は次の CI で確かめます。
+- **漏れた原因**:
+    1. 規則は `coding-guideline.md` の後半 (5031 行目付近) にだけあり、`maintain-doxygen-comment` スキルとその参照先 `app/general/docs/doxygen-comment-guideline.md` からは案内がありません。
+    2. 検出の手段 (`framework/docsfw/bin/text_style_jp.py` の `doxygen-inline-arg-punctuation-spacing` ルール) はあり、修正前の account.h に `--dry-run` を実行すると 5 か所すべてを指摘します。しかし AGENTS.md はこのツールを Markdown の変更時の確認として示しており、この案件でも文書にだけ実行し、ヘッダーには実行していませんでした。
+    3. `maintain-doxygen-comment` スキルは、参照を変えた場合に `make doxy` で警告を確かめるよう求めています。この案件の記録 (W15 の全体確認を含む) には `make doxy` の実行の記載がなく、`make` と `make test` の `.warn` だけを確かめていました。
+    4. 規範の節は「Doxygen はこのケースで警告を出さない」としていますが、`@ref` は参照の解決に失敗した警告を出します (`@p` などの書式のコマンドは警告を出しません)。
+- **今回の見送り理由**: スキルと規範の変更は、この案件の範囲 (cplat のアカウントとセッション) を超えるため。一括進行の指示に従い、残課題として送りました。
+- **継続作業での経緯と対処**: 未着手。
+
+### 影響範囲とリスク
+
+- **影響対象**: Doxygen のコメントを書くすべての app と framework の作業、`maintain-doxygen-comment` スキル、`doxygen-comment-guideline.md`、`coding-guideline.md` の該当の節。
+- **放置した場合のリスク**: `@ref` の誤りは CI の `docs-warns` まで気付けず、`@p` などの誤りは警告も出ないため、生成物の書式の崩れが残ります。
+
+### 推奨される対応策
+
+- **恒久対応案**:
+    - `maintain-doxygen-comment` スキルと `doxygen-comment-guideline.md` から、`coding-guideline.md` の該当の節へ案内します。
+    - C/C++ の Doxygen コメントを変えた場合にも、対象のソースへ `text_style_jp.py --dry-run` を実行する手順を、スキルに加えます。
+    - `coding-guideline.md` の「警告を出さない」の記述を直し、`@ref` は参照を解決できない警告が出ることを書き分けます。
+- **参考情報**: CI run 47019868629 の `docs-warns`、cplat 918c321f。
+
+### 着手前の調査 (2026-12-03)
+
+- **前提の確認**: 規則の節、検出のルール、スキルの記載を確かめ、上の「漏れた原因」の 1 から 4 が成り立つことを確認しました。cplat の `prod/include` で `@ref` の直後に句読点が続く箇所は、修正後は 0 件です。
+- **対策の選択肢**:
+    - 案 A: スキルと Doxygen の規範から案内し、ソースにも `text_style_jp.py --dry-run` を実行する手順を加える (推奨。既存のツールで検出でき、変更は文書とスキルだけ)。
+    - 案 B: 案 A に加え、`make doxy` の実行と `doxy*.warn` の確認を、案件の全体確認 (W15 などの最終の検証) の定型の項目にする。CI の前に `@ref` の誤り以外の Doxygen の警告も拾えますが、確認の時間が増えます。
+    - 案 C: ビルド (makefw) で `text_style_jp.py` の該当のルールをソースに自動で実行する。漏れはなくなりますが、ビルドの時間と依存が増えます。
+- **着手前に確認する事項**: 案 B の定型化の範囲 (公開ヘッダーを変えた案件だけにするか)。推奨は、公開ヘッダーまたは Doxygen のタグを変えた案件だけ。
+- **検証の環境と方法**: 修正前の account.h の写しに `text_style_jp.py --dry-run` を実行して検出を確かめ、`make doxy` の `doxy*.warn` が空になることを確かめます。スキルの変更は [スキル同期](../../../../general/docs/skill-sync.md) の手順に従います。
