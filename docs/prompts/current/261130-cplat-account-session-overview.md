@@ -53,7 +53,7 @@
     - ✅ 3.1. `261130-cplat-account-session-design.md` の作成 (公開 API、型、結果コードの対応、OS ごとの実装方式、testfw と `mock_cplat` の mock、作業の単位 W0 から W15、受入条件、知見の反映計画、並行案件との順序)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (簡易 ADR の決定との一致、cplat の coding-guideline の結果コードと引数順序の規約、機能仕様の記載規範、testfw の mock の規則、並行案件 `261201-clock-time-types-followup` の排他の規則との一致、文書内リンク、`text_style_jp.py`)
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意。2026-12-01 19:51 の対話で、ユーザーが一括進行の 7 案件の最終仕様をすべて承認 (「7 件の進行をすべて承認します」)。着手の条件とした clock-time-types の継続の案件のコミット (cplat 414f5713、ルート bdf3e0c7 で push 済み) を 2026-12-02 に確認)
-- 🔄 4. 承認された最終仕様に従った作業の実施 (単位の内容、手順、受入条件、検証コマンドは最終仕様の「作業の単位」)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (単位の内容、手順、受入条件、検証コマンドは最終仕様の「作業の単位」)
     - ⚠️ 4.1. W0 実機での事前の確認 (P1 から P9。V-001、V-003、V-004、V-005、V-008 から V-012 の確認と、結果の「反映と検証の記録」への記録)。利用できる環境 (Windows 側は管理者権限なし、ドメイン未参加、別の一般ユーザーなし。Linux は WSL で GNOME のセッションなし) では P1 から P9 のいずれも実施できない。自走の指示に従い、最終仕様の既定の指定 (各項目の「期待」が成り立つ前提) で実装し、実機の確認は残課題 [BL-002](261130-cplat-account-session-backlog.md#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) へ送った (「着手時の前提の確認 (2026-12-02)」)
     - ✅ 4.2. 段階 1 (アカウントの識別、起動用のトークン、起動ユーザーの指定。testfw b990ffd、cplat 9ae398c8、ルート 0a24e289 で push。CI は実行 46934704546)
         - ✅ 4.2.1. W1 testfw の mock (段階 1。`create-testfw-mock` スキルを使用。Linux の `make -C framework/testfw` と cplat の runtime と service のテストが合格。Windows は CI で確認)
@@ -72,13 +72,13 @@
         - ✅ 4.4.2. W12 サービスの OS イベントの拡張と移行 (`prod/include/cplat/service/service.h`、`service_session_users.c`、`service_windows.c`、`service_linux_events.c`、サービスのテスト、`app/service-sample`。着手の直前に並行案件との排他を確認)
         - ✅ 4.4.3. W13 段階 3 の文書と確認 (`docs/functional-spec/service.md`、`docs/service-events.md`、`docs/api-cheatsheet.md`)
     - ✅ 4.5. W14 実機での手動の検証 (`docs/account-session-manual-verification.md` の作成、M1 から M9 の実施と結果の記録。Linux で実施できない項目と Windows の項目は BL-002)
-    - 🔄 4.6. W15 全体の確認 (Linux と Windows の `make` と `make test`、内容のある `.warn` の確認、`check_functional_spec.py`、`text_style_jp.py`) ← **CURRENT**
-    - ⏸️ 4.7. 正本ドキュメントおよびコード コメントへの永続的な知見の反映の確認 (最終仕様の「知見の反映計画」の表との照合)
-    - ⏸️ 4.8. 受入条件への適合確認 (全作業の完了確認)
-    - ⏸️ 4.9. 簡易 ADR の最終確認 (各決定が案件終了時点の決定を示し、経緯が時系列にそろっていることの確認)
-    - ⏸️ 4.10. 残課題一覧 (`261130-cplat-account-session-backlog.md`) の再構築と整理
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ✅ 4.6. W15 全体の確認 (Linux と Windows の `make` と `make test`、内容のある `.warn` の確認、`check_functional_spec.py`、`text_style_jp.py`)
+    - ✅ 4.7. 正本ドキュメントおよびコード コメントへの永続的な知見の反映の確認 (最終仕様の「知見の反映計画」の表との照合)
+    - ✅ 4.8. 受入条件への適合確認 (全作業の完了確認)
+    - ✅ 4.9. 簡易 ADR の最終確認 (各決定が案件終了時点の決定を示し、経緯が時系列にそろっていることの確認)
+    - ✅ 4.10. 残課題一覧 (`261130-cplat-account-session-backlog.md`) の再構築と整理
+- 🔄 5. 成果物の承認の受付 (第 3 ゲート)
+    - 🔄 5.1. 成果物・検証結果・残課題の提示 ← **CURRENT**
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付 (「承認」または「完了」の受領によるスキル完了)
 
 ## 対象と参照資料
@@ -651,3 +651,10 @@ W14 の手順書と、Linux で実施できた項目 (2026-12-03、WSL の Oracl
 - sessionWindowsTest は 47 件のうち 4 件が失敗しました (enumerate_excludes_listen_session、token_open_user_default_type_returns_not_found_when_elevated、token_logon_closes_handle_when_set_session_id_fails、token_from_id_closes_handle_when_set_session_id_fails)。4 件とも実装の順序や引数の誤りではなく、テストの期待の誤りでした。特定の引数の呼び出しだけを `EXPECT_CALL` で確かめると、同じ関数のほかの引数の呼び出し (ほかのセッションの問い合わせ、`TokenElevationType` の問い合わせ、ログオン SID の取得で使ったトークンの `CloseHandle()`) が予期しない呼び出しになります。同じ関数の `Times(AnyNumber())` の期待を先に置いて直しました (Linux の sessionLinuxTest で直したものと同じ形)。
 - 追加と変更したテスト 6 本 (serviceCommonTest、serviceSessionUsersTest、serviceWindowsTest、sessionIdTest、sessionWindowsTest、service-sampleTest) の `strcpy` と `strncpy` が、MSVC の C4996 の警告になっていました。`snprintf` に置き換えました。
 - 知見の反映計画の照合で、`session_windows.c` に `see:` つきのコメントが足りなかったため、ログオン SID をトークンへ加える理由、`WTSQueryUserToken()` の権限、`TokenLogonSid` の参照先を加えました。
+- 修正後の Windows の再確認 (2026-12-03、ルート 213eea4c、cplat 50041c6d): sessionWindowsTest は 47 件 (前回の 4 件を含む)、sessionIdTest は 18 件、serviceCommonTest は 21 件、serviceSessionUsersTest は 7 件、serviceWindowsTest は 27 件、service-sample は 19 件が、すべて合格しました。内容のある `.warn` はありません (C4996 も 0 件)。Linux では、`make -C app/service-sample` と `make -C app/service-sample test` が合格しました。ロック解除の文言は、テストと文書のどこからも参照されていません。
+
+W15 全体の確認 (2026-12-03、Linux、-j4。+network のロックの中で実行):
+
+- `make -C framework/testfw`、`make -C app/cplat`、`make -C app/cplat test` (2300 件がすべて合格。所要 36 分 41 秒、最大の常駐メモリ 約 2.6 GB)、`make -C app/service-sample` と `make -C app/service-sample test`、`make -C app/process-orchestration-sample` と `make -C app/process-orchestration-sample test` が、すべて成功しました。
+- `check_functional_spec.py` は指摘 0 件 (要件 488 件) です。`app/cplat`、`app/service-sample`、`app/process-orchestration-sample`、`framework/testfw` に、内容のある `.warn` はありません。
+- Windows の `app/cplat` の全体のテスト (約 2 時間) は、統括が CI の 1 本の実行と、Windows 側のセッションへの依頼で扱います。段階ごとの Windows の確認の結果は、上の各節に記録しました。
