@@ -13,7 +13,7 @@
  *  @par            識別子の内容
  *  Linux では uid または gid (4 [byte]、ホストのバイト順)、Windows では SID です。\n
  *  識別子は値型であり、代入でコピーできます。確保と解放は不要です。\n
- *  有効な識別子は、`kind` が @ref CPLAT_ACCOUNT_KIND_USER または @ref CPLAT_ACCOUNT_KIND_GROUP、
+ *  有効な識別子は、`kind` が @ref CPLAT_ACCOUNT_KIND_USER または @ref CPLAT_ACCOUNT_KIND_GROUP 、
  *  `size` が 1 以上 @ref CPLAT_ACCOUNT_ID_VALUE_SIZE 以下の値です。\n
  *  cplat が返す識別子は、`value` の `size` より後ろがすべて 0 です。\n
  *  ゼロ初期化した値 (`kind` が @ref CPLAT_ACCOUNT_KIND_NONE) は、未設定を表します。
@@ -88,9 +88,9 @@ extern "C"
     /**
      *  @brief          現在のプロセスのユーザーまたはグループの識別子を取得します。
      *  @param[in]      kind       取得する種別。@ref CPLAT_ACCOUNT_KIND_USER または
-     *                             @ref CPLAT_ACCOUNT_KIND_GROUP。
+     *                             @ref CPLAT_ACCOUNT_KIND_GROUP 。
      *  @param[in]      which      取得する区分。@ref CPLAT_ACCOUNT_CURRENT_REAL または
-     *                             @ref CPLAT_ACCOUNT_CURRENT_EFFECTIVE。
+     *                             @ref CPLAT_ACCOUNT_CURRENT_EFFECTIVE 。
      *  @param[out]     id_out     識別子の格納先。NULL を渡してはなりません。成功した場合だけ書き換えます。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
@@ -121,7 +121,7 @@ extern "C"
      *  @brief          名前からユーザーまたはグループの識別子を求めます。
      *  @param[in]      name       アカウントの名前 (UTF-8)。NULL および空文字は渡してはなりません。
      *  @param[in]      kind       求める種別。@ref CPLAT_ACCOUNT_KIND_USER または
-     *                             @ref CPLAT_ACCOUNT_KIND_GROUP。
+     *                             @ref CPLAT_ACCOUNT_KIND_GROUP 。
      *  @param[out]     id_out     識別子の格納先。NULL を渡してはなりません。成功した場合だけ書き換えます。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
@@ -218,7 +218,7 @@ extern "C"
      *  @param[out]     id_out 識別子の格納先。NULL を渡してはなりません。成功した場合だけ書き換えます。
      *  @param[in]      text   文字列表現。NULL および空文字は渡してはなりません。
      *  @param[in]      kind   識別子の種別。@ref CPLAT_ACCOUNT_KIND_USER または
-     *                         @ref CPLAT_ACCOUNT_KIND_GROUP。
+     *                         @ref CPLAT_ACCOUNT_KIND_GROUP 。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE のいずれかを返します。
      *
