@@ -1,0 +1,320 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 全体管理文書 (overview)
+最終更新日時: 2026-12-04 08:49:00 JST
+最終更新エージェント: claude code / セッション ID: session_01KJc53PraMKDNXkXxyAf29R
+稼働 OS: Windows
+下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
+再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
+-->
+
+# 261204 管理された system 関数 全体管理
+
+この文書は、案件の識別、作業 WBS、対象範囲、確認状況、経緯を管理します。質問と回答の本文は検討用 Markdown (`261204-managed-system-discussion.md`) に、決定事項は簡易 ADR (`261204-managed-system-lightadr.md`) に記載し、この文書には重複して記載しません。
+
+## 案件の識別
+
+検討 ID: 261204-managed-system
+
+検討用 Markdown の版: 5
+
+状態: 検討中
+
+## 作業 WBS と進捗管理
+
+凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
+
+項目 4 の作業対象は、現時点の見込みです。Q&A の回答に応じて見直します。
+
+- 🚫 1. 検討用 Markdown のための情報収集と質問の実施
+    - ✅ 1.1. 既存の子プロセス API (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`) と機能仕様 (`docs/functional-spec/runtime.md`) の調査
+    - ✅ 1.2. 論点の抽出と確認項目 (Q-001 から Q-015) の作成
+    - 🚫 1.3. ユーザー回答の受付と記録。停止理由: Q-001 から Q-018 の回答待ち ([検討用 Markdown](261204-managed-system-discussion.md#明確化のための確認項目)) ← **CURRENT**
+    - ⏸️ 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し
+    - ✅ 1.5. 調査結果で引用した OS 仕様の出典 URL を開き、記載内容と一致することを確認
+    - ✅ 1.6. 前提の詳細調査 (`process.c` の未読部分、終了処理、機能仕様、規範、既存の `system()` 利用箇所、テスト構成) と、調査結果の文書への反映 (Q-016 から Q-019 を追加)
+    - ✅ 1.7. 出典で確認できなかった事項の Windows での実機確認 (2026-12-04 にユーザーが対話で実施を指示。[Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認))。`CreateProcessWithLogonW` の動作は、[Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) の回答により確認の対象外としました。
+- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
+    - ⏸️ 2.1. 全論点に対する未解決事項および質問の解消確認
+    - ⏸️ 2.2. 方針・前提条件の合意確定
+- ⏸️ 3. 最終仕様の作成と承認の受付
+    - ⏸️ 3.1. `261204-managed-system-design.md` の作成
+    - ⏸️ 3.2. 最終仕様における受入条件と整合性の確認
+    - ⏸️ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)
+- ⏸️ 4. 承認された最終仕様に従った作業の実施
+    - ⏸️ 4.1. 機能仕様 (`docs/functional-spec/runtime.md`) の更新 (機能要件の行の追加、「プロセスと権限昇格」の節、「適用範囲外」、「前提と制約」)
+    - ⏸️ 4.2. 公開ヘッダー (`prod/include/cplat/runtime/process.h`) の更新
+    - ⏸️ 4.3. 実装 (`prod/libsrc/cplat/runtime/process.c`) の更新
+    - ⏸️ 4.4. `mock_cplat` (`test/include/mock_cplat.h`、`test/libsrc/mock_cplat/runtime/`) とエクスポート テスト (`test/src/libcplatTest/exportTest/exportTest.cc`) の更新
+    - ⏸️ 4.5. 単体テスト (`test/src/libcplatTest/runtime/processTest/`) の追加
+    - ⏸️ 4.6. 公開 API の逆引き (`docs/api-cheatsheet.md`) の更新
+    - ⏸️ 4.7. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施
+    - ⏸️ 4.8. 受入条件への適合確認
+    - ⏸️ 4.9. 簡易 ADR の最終確認
+    - ⏸️ 4.10. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
+- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
+
+## 対象と参照資料
+
+対象成果物: 未確定 (Q&A の回答で確定します。見込みは作業 WBS の項目 4 のとおりです)
+
+今回の対象範囲: `app/cplat` に、次の 2 つを Linux と Windows の双方で実現するラッパーを追加することです。ユーザーの依頼 (2026-12-04) の文面をそのまま要件として扱います。
+
+- タイムアウトつきの system 関数 (安全に終了できる、管理された system 関数)
+- 実行体なら直接、そうでない場合はシェル経由での実行
+
+書き込み可能な検討文書: この文書、検討用 Markdown (`261204-managed-system-discussion.md`)、簡易 ADR (`261204-managed-system-lightadr.md`)
+
+参照資料と版: Git コミット `90b12dec` 時点の次の資料です。
+
+- [process.h](../../../prod/include/cplat/runtime/process.h) (全体)
+- [process.c](../../../prod/libsrc/cplat/runtime/process.c) (1 行目から 1588 行目、1692 行目から 1809 行目、1922 行目から 1950 行目、2023 行目から 2179 行目、2560 行目から 3419 行目)
+- [process_internal.h](../../../prod/include_internal/cplat/runtime/process_internal.h) (全体)
+- [shutdown.h](../../../prod/include/cplat/runtime/shutdown.h) (40 行目から 144 行目)
+- [実行時支援の機能仕様](../../functional-spec/runtime.md) (全体)
+- [共通コーディング規範](../../../../general/docs/coding-guideline.md) (予約フィールドの節と、バイナリ互換性に言及する箇所)
+- [processTest.cc](../../../test/src/libcplatTest/runtime/processTest/processTest.cc) (テスト名の一覧と、3203 行目から 3237 行目)
+- [cplat の AGENTS.md](../../../AGENTS.md)
+
+`process.c` のうち、Linux の環境変数と標準入出力の設定 (1589 行目から 1691 行目、1811 行目から 1921 行目)、Windows の文字列バッファーの操作と環境変数ブロックの組み立て (1951 行目から 2022 行目、2180 行目から 2559 行目) は読んでいません。
+
+### 実現性の調査結果
+
+結論として、実現できます。ただし「安全に終了できる」をどこまで保証するかで、必要な実装と残る制約が変わります。Windows で起動ユーザーを指定する一部の経路は、出典だけでは実現性を判断できず、実機での確認が必要です。
+
+以降の表の「確認」列は、記載の根拠を示します。「コード」はこのリポジトリのソースを読んで確認したこと、「出典」は末尾の出典の本文で確認したこと、「未確認」はエージェントの知識だけに基づくことを表します。
+
+#### 既存の子プロセス API の動作
+
+Table: 既存の子プロセス API の動作
+
+| 項目 | 現在の動作 | 確認 |
+| --- | --- | --- |
+| 起動 (Linux) | `fork()` の後、子で ID の切り替え、`chdir()`、標準入出力の設定、`execve()` の順に行います。プロセス グループは変更しません。 | コード (`run_child_process()`) |
+| コマンドの探索 (Linux) | `argv[0]` に `/` がなければ、子の環境の `PATH` を探索します。`ENOEXEC` の場合に `/bin/sh` で再実行しません。 | コード (`exec_with_path()`) |
+| 起動 (Windows) | argv を `CommandLineToArgvW` の規則で引用して 1 本のコマンド ラインにし、`lpApplicationName` を `NULL` にして `CreateProcessW` を呼びます。 | コード (`build_command_line()`、`create_launch_process()`) |
+| 作成フラグ (Windows) | `EXTENDED_STARTUPINFO_PRESENT` と `CREATE_UNICODE_ENVIRONMENT` だけです。プロセス グループ、ジョブ、一時停止の指定はありません。 | コード (`create_launch_process()`) |
+| 属性リスト (Windows) | 属性を 1 個だけ確保し、継承するハンドルの一覧 (`PROC_THREAD_ATTRIBUTE_HANDLE_LIST`) に使っています。 | コード (`start_windows_process()`) |
+| 起動ユーザーの指定 (Windows) | トークン指定は `CreateProcessAsUserW`、特権不足の場合だけ `CreateProcessWithTokenW`、資格情報の指定は `CreateProcessWithLogonW` を使います。後の 2 つは属性リストを渡していません。 | コード |
+| 待機 | Linux は `pidfd_open` と `poll()`、使えない場合は 1[ms] 間隔の `waitpid(WNOHANG)` です。Windows は `WaitForSingleObject` です。 | コード (`process_wait_internal()`) |
+| 強制終了 | Linux は直接の子へ `SIGKILL` を送ります。Windows は `TerminateProcess` を終了コード 1 で呼びます。どちらも終了の完了を待ちません。 | コード (`cplat_process_terminate()`) |
+| 終了コード | Linux でシグナルにより終了した場合は -1 です。Windows で `INT_MAX` を超える終了コードは 1 に丸めます。 | コード (`reap_child_nowait()`、`wait_and_read_windows_exit_code()`) |
+| 期限つきの実行 | `cplat_process_run_sync()` は、期限切れで強制終了し、3000[ms] を上限に回収を待ち、`CPLAT_ERR_TIMEOUT` を返します。終了コードの格納先は 1 のままです。 | コード |
+| 終了要求の捕捉 | `cplat_shutdown_request_register()` で、`SIGINT`、`SIGTERM`、`CTRL_C_EVENT` などの終了要求を受けるコールバックを登録できます。 | コード (`shutdown.h`) |
+
+#### リポジトリ内の利用状況
+
+Table: 外部コマンドを実行している箇所
+
+| 箇所 | 内容 | 確認 |
+| --- | --- | --- |
+| `cplat_process_start()` の利用 | `bench-tracer.c`、`process-orchestration-sample` の `orchestrator-parent/main.c` | コード |
+| `cplat_process_run_sync()` の利用 | `service_linux.c` の 765 行目 (無期限の待機) | コード |
+| `popen()` の利用 | `service_linux.c` の 818 行目 (`systemctl --version` の出力を読み取り) | コード |
+| `system()` の利用 | 外部由来の `app/lua` と `app/sqlite` だけです。このリポジトリで管理するソースには、`system()` の呼び出しはありません。 | コード (`*.c`、`*.cc`、`*.cpp`、`*.h` を検索) |
+
+#### 不足している機能と実現手段
+
+Table: 不足している機能と OS ごとの実現手段
+
+| 不足 | Linux の手段 | Windows の手段 | 確認 |
+| --- | --- | --- | --- |
+| 孫プロセスまで終了させる | 子を新しいプロセス グループに入れ、`kill()` に負の PID を渡してグループ全体へシグナルを送ります。 | ジョブ オブジェクトに入れ、`TerminateJobObject` でジョブ内の全プロセスを終了させます。子が `CreateProcess` で作るプロセスは、既定で同じジョブに入ります。 | 出典 (kill (2)、Job Objects、TerminateJobObject) |
+| 強制終了の前に終了を依頼する | グループへ `SIGTERM` を送り、猶予の後に `SIGKILL` を送ります。 | `CREATE_NEW_PROCESS_GROUP` で起動し、`GenerateConsoleCtrlEvent` で `CTRL_BREAK_EVENT` を送ります。`CTRL_C_EVENT` は、特定のグループに限定して送れません。 | 出典 (GenerateConsoleCtrlEvent) |
+| シェル経由で実行する | `/bin/sh -c <文字列>` を起動します。`system()` が実行する内容と同じです。 | `cmd.exe /d /s /c "<文字列>"` を起動します。`/s` は、文字列の最初と最後の引用符だけを取り除き、残りを変更しません。`/d` は AutoRun の実行を無効にします。 | 出典 (system (3)、cmd) |
+
+Windows でジョブへ入れる方法は 2 つあります。
+
+Table: Windows でプロセスをジョブへ入れる方法
+
+| 方法 | 内容 | 条件 | 確認 |
+| --- | --- | --- | --- |
+| 起動時に指定する | 属性リストに `PROC_THREAD_ATTRIBUTE_JOB_LIST` を加えます。既存の属性リストの個数を 1 から 2 に増やす変更になります。 | Windows 10 と Windows Server 2016 以降 | 出典 (UpdateProcThreadAttribute) |
+| 起動後に割り当てる | `CREATE_SUSPENDED` で起動し、`AssignProcessToJobObject` を呼んでから `ResumeThread` で再開します。 | 呼び出し元がすでにジョブに入っている場合は、Windows 8 と Windows Server 2012 以降が必要です。それより前は `ERROR_ACCESS_DENIED` で失敗します。 | 出典 (AssignProcessToJobObject、Process Creation Flags) |
+
+このリポジトリで、Windows の最小対応バージョンを定めた記載は見つかりませんでした (`_WIN32_WINNT`、`NTDDI_VERSION`、`WINVER` を検索)。
+
+#### OS の仕様による制約
+
+Table: OS の仕様による制約
+
+| 制約 | 内容 | 確認 |
+| --- | --- | --- |
+| Linux で子孫がグループを抜けられる | `setsid()` を呼んだプロセスは、新しいセッションと新しいプロセス グループの先頭になります。`setpgid()` は、自分自身を対象に呼べます。 | 出典 (setsid (2)、setpgid(2)) |
+| 別グループの子には端末の Ctrl-C が届かない (Linux) | 端末が生成したシグナルは、フォアグラウンドのプロセス グループへ送られます。バックグラウンドのグループが端末から読むと、`SIGTTIN` で停止します。 | 出典 (setpgid(2)) |
+| 別グループの子には Ctrl-C が届かない (Windows) | `CREATE_NEW_PROCESS_GROUP` を指定すると、新しいグループ内の全プロセスで Ctrl-C が無効になります。 | 出典 (Process Creation Flags) |
+| 終了の依頼がコンソールを共有するプロセスにしか届かない (Windows) | `GenerateConsoleCtrlEvent` は、呼び出し元とコンソールを共有するプロセスへだけ通知します。 | 出典 (GenerateConsoleCtrlEvent) |
+| ジョブから抜ける設定がある (Windows) | ジョブに `JOB_OBJECT_LIMIT_BREAKAWAY_OK` または `JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK` を設定した場合だけ、子がジョブから抜けられます。設定しなければ抜けられません。 | 出典 (Job Objects) |
+| バッチ ファイルへの引数を安全に引用できない場合がある (Windows) | `cmd.exe` は独自の規則で引数を分割するため、通常の引用では引数がコマンドとして実行される場合があります (CVE-2024-24576)。Rust は、すべての場合に正しく引用する方法を見つけられず、安全に引用できない引数をエラーにしました。 | 出典 (Rust の告知) |
+| シェルの場所が環境変数で変わる (Windows) | Windows の `system()` は、環境変数 `COMSPEC` と `PATH` でコマンド インタープリターを探します。 | 出典 (system, _wsystem) |
+| `system()` がシグナルの設定を変える (Linux) | 実行中、呼び出し元のプロセスで `SIGCHLD` をブロックし、`SIGINT` と `SIGQUIT` を無視します。`system()` 自体は MT-Safe です。 | 出典 (system(3)) |
+
+#### 実行体かどうかの判定
+
+Table: 実行体かどうかの判定に関する事実
+
+| 項目 | 内容 | 確認 |
+| --- | --- | --- |
+| Linux の判定 | `execve()` の失敗が `ENOEXEC` であれば、OS が直接実行できないファイルです。既存の `exec_with_path()` は、この場合に探索を打ち切って `ENOEXEC` を報告します。 | コード |
+| Linux の `#!` 行つきスクリプト | カーネルが直接実行します。 | 未確認 |
+| Windows のバッチ ファイル | 出典は、バッチ ファイルを実行するにはコマンド インタープリターを起動し、`cmd.exe` に `/c` とバッチ ファイル名を渡す必要があるとしています。 | 出典 (CreateProcessW) |
+| Windows の拡張子の補完 | `CreateProcessW` は、ファイル名に拡張子がない場合に `.exe` だけを補います。探索順は、アプリケーションのディレクトリ、カレント ディレクトリ、システム ディレクトリ、Windows ディレクトリ、`PATH` です。 | 出典 (CreateProcessW) |
+| 文字列の解析 | `cmd.exe` の引用符の扱いは、`/s` の有無、引用符の組の数、特殊文字の有無などの条件で変わります。 | 出典 (cmd) |
+
+#### 既存の規範と機能仕様との関係
+
+Table: 規範と機能仕様の関係する記載
+
+| 項目 | 内容 | 確認 |
+| --- | --- | --- |
+| 構造体へのメンバー追加 | 共通コーディング規範は、再コンパイルで解消する構造体について、必要なメンバーを直接追加することを第一選択とし、予約フィールドを置かないと定めています。 | コード (`app/general/docs/coding-guideline.md` の「予約フィールド」) |
+| 機能要件 | `CPLAT-RUNTIME-FUNC-004` は、子プロセスの起動、起動するユーザーの指定、完了待ち、終了状態の取得、強制終了を定めています。シェル経由の実行、子孫の終了、終了の依頼は含みません。 | コード (`runtime.md`) |
+| 適用範囲外 | 「標準入出力のリダイレクトと子プロセスとの対話」と「強制終了またはクラッシュ時の後処理保証」を適用範囲外としています。 | コード (`runtime.md`) |
+| 公開関数の追加に伴う作業 | `mock_cplat` への mock の追加、エクスポート テストの表の更新、`api-cheatsheet.md` の更新が必要です。 | コード (`app/cplat/AGENTS.md`) |
+| テストの前例 | `processTest.cc` には、Linux で `/bin/sh` を実際に起動して `SIGTERM` を無視する子を強制終了するテストと、Windows で `C:\Windows\System32\cmd.exe` を起動するテストがあります。 | コード |
+
+#### Windows での実機確認の結果
+
+出典で確認できなかった事項を、2026-12-04 に試作プログラムで確認しました。
+
+確認の条件は次のとおりです。
+
+- OS: Windows 11 Pro for Workstations (バージョン 10.0.26300)
+- コンパイラ: MSVC 14.50.35717 (x64)
+- 権限: エージェントによる実行は管理者権限なし。T7a と T7b、T6d の 2 回目は、ユーザーが自分のターミナルで実行した結果です (2026-12-04 に出力を受領)。ユーザーの実行では `CreateProcessWithTokenW` が成功しているため、管理者権限のターミナルと推定しています。
+- 環境変数: エージェントの実行環境では `NoDefaultCurrentDirectoryInExePath` が `1` に設定されています。
+- 実行元: Claude Code の PowerShell ツール。試作プログラムはジョブに入っておらず、コンソールを持ちますが、コンソールのウィンドウはありません (`GetConsoleWindow()` が `NULL`、`CONIN$` は開けます)。
+- 試作プログラム: セッション用の一時ディレクトリ `C:\Users\tetsuo\AppData\Local\Temp\claude\s\905171061966\scratchpad\managed-system-probe` の `probe.c` と `child.c`。リポジトリの管理対象ではなく、一時ディレクトリの掃除で消える場合があります。
+
+各項目は 1 回から 2 回の実行結果です。繰り返し実行による安定性の確認は行っていません。
+
+Table: Windows での実機確認の結果
+
+| 番号 | 確認した内容 | 結果 |
+| --- | --- | --- |
+| T2 | 属性リストの `PROC_THREAD_ATTRIBUTE_JOB_LIST` でジョブを指定して起動し、子が孫を起動した後に `TerminateJobObject` を呼ぶ | 子と孫の両方がジョブに入り、両方が終了しました。継承ハンドルの一覧と同じ属性リストに併せて指定できました。 |
+| T3 | ジョブを使わずに起動し、子へ `TerminateProcess` を呼ぶ | 子は終了し、孫は 2000[ms] 後も動き続けました。現在の `cplat_process_terminate()` と同じ状況です。 |
+| T4 | `CREATE_SUSPENDED` で起動し、`AssignProcessToJobObject` の後に `ResumeThread` を呼ぶ | 割り当ては成功し、子と孫の両方がジョブに入り、`TerminateJobObject` で両方が終了しました。 |
+| T2、T4 | `TerminateJobObject` が終了の完了を待つか | 待ちません。呼び出しは約 0.2[ms] で戻り、直後の時点では子と孫が終了していませんでした。2000[ms] 以内には終了しました。終了を待つ処理が別に必要です。 |
+| T5a | `CREATE_NEW_PROCESS_GROUP` で起動した子へ `CTRL_BREAK_EVENT` を送る (標準入出力は継承) | 子のハンドラーが呼ばれました。 |
+| T5b | 同じ確認を、標準入出力を NUL デバイスへ接続して行う | 子のハンドラーが呼ばれました。標準入出力の接続先は、通知の到達に影響しませんでした。 |
+| T5c | `cmd.exe /d /s /c` を新しいグループで起動し、その子 (孫) がハンドラーを持つ | 孫のハンドラーが呼ばれ、`cmd.exe` は孫の終了コードで終了しました。通知はグループ内の孫へ届きました。 |
+| T5d | `CREATE_NEW_PROCESS_GROUP` を指定せずに起動した子の PID を指定して `CTRL_BREAK_EVENT` を送る | `GenerateConsoleCtrlEvent` は成功を返しましたが、子のハンドラーは呼ばれませんでした。成功の戻り値は、通知の到達を意味しません。 |
+| T6a | `lpApplicationName` を `NULL` にして、バッチ ファイルの完全なパスを `CreateProcessW` へ渡す | バッチ ファイルが実行されました。出典は `cmd.exe` を明示的に起動する必要があるとしていますが、この環境では直接渡しても実行されます。 |
+| T6b | T6a と同じ渡し方で、引数 `a" & echo INJECTED & rem` を既存の `append_windows_quoted_arg()` と同じ規則で引用して渡す | `echo INJECTED` が別のコマンドとして実行されました。バッチ ファイルが受け取った引数は `"a\"` でした。 |
+| T6c | `build.bat` だけがあるディレクトリで、`build` を渡す | `CreateProcessW` はエラー 2 (`ERROR_FILE_NOT_FOUND`) で失敗しました。 |
+| T6d | 同じディレクトリで、パスなしの `build.bat` を渡す | 実行環境で結果が分かれました。ユーザーのターミナルでは、バッチ ファイルが実行されました。エージェントの実行環境では、`CreateProcessW` は成功しましたが、起動された `cmd.exe` が「内部コマンドまたは外部コマンドとして認識されていません」という内容のメッセージを出し、終了コード 1 で終了しました。エージェントの実行環境だけに環境変数 `NoDefaultCurrentDirectoryInExePath` が設定されており、これが原因と推定しています (この環境変数を外した再実行は行っていません)。パスなしのバッチ ファイル名は、環境変数によって実行の可否が変わります。 |
+| T8 | `cmd.exe /d /s /c "echo "a b" & echo second"` と、`/s` を外した同じ文字列を実行する | どちらも `"a b"` と `second` を出力しました。この文字列では、`/s` の有無による差はありませんでした。 |
+| T7a | 自プロセスのトークンを複製し、`CreateProcessWithTokenW` に `CREATE_SUSPENDED` を指定する | エージェントの実行環境では、エラー 1314 (`ERROR_PRIVILEGE_NOT_HELD`) で失敗しました。ユーザーのターミナルでは成功しました。起動したプロセスは、起動の時点ですでに別のジョブに入っていました。そのうえで、新しく作ったジョブへの `AssignProcessToJobObject` は成功しました。`CREATE_SUSPENDED` はエラーにならず受け付けられましたが、この確認の方法では、実際に一時停止したかどうかを判別できていません (T7c で確認しました)。 |
+| T7c | `CreateProcessWithTokenW` に `CREATE_SUSPENDED` を指定し、起動の直後に目印のファイルを書く子を起動する。2000[ms] 後に目印の有無を確かめてから、ジョブへ割り当てて再開し、`TerminateJobObject` を呼ぶ (ユーザーのターミナルで実行) | 再開の前は目印がなく、実際に一時停止していました。起動の時点で別のジョブに入っていましたが、新しいジョブへの割り当ては成功し、割り当て後はそのジョブに入っていました。再開の後に目印が書かれ、`TerminateJobObject` でプロセスが終了しました。この経路でも、一時停止の間に割り当てる方法で、起動からジョブによる管理の開始までに隙間なく管理できます。孫を起動させての確認は行っていません。 |
+| T7b | T7a に加えて、`EXTENDED_STARTUPINFO_PRESENT` と、ジョブを指定した属性リストを渡す | どちらの実行環境でも、エラー 87 (`ERROR_INVALID_PARAMETER`) で失敗しました。T7a が成功するユーザーのターミナルでも失敗したため、`CreateProcessWithTokenW` では、属性リストによるジョブの指定は使えません。原因が `EXTENDED_STARTUPINFO_PRESENT` と属性リストのどちらにあるかは、切り分けていません。 |
+
+T6b の結果は、既存の `cplat_process_start()` に関係します。既存の Windows の実装は、`lpApplicationName` を `NULL` にし、T6b と同じ規則で引用したコマンド ラインを `CreateProcessW` へ渡します。`argv[0]` にバッチ ファイルを指定し、外部から受け取った文字列を引数に渡すと、同じ結果になると考えられます。`cplat_process_start()` を通した再現は行っていません ([Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い))。
+
+最初の実行では、T5d の直後に試作プログラムの出力が途中で止まり、終了コード 1 で終了しました。T5d だけを単独で実行した場合は、正常に終了しました。原因は特定しておらず、再現もしていません。グループの先頭でない PID へ通知を送る操作は、動作が安定しない可能性があるものとして扱います。
+
+#### 確認できていない事項
+
+次の事項は、この環境の権限では確認できませんでした ([Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認))。
+
+- `CreateProcessWithLogonW` の動作 (一時停止した状態で起動できるか、起動後にジョブへ割り当てられるか)。別のユーザーの名前とパスワードが必要です。
+
+次の事項は、試作の対象にしていません。
+
+- コンソールを持たない親 (サービスなど) から `CTRL_BREAK_EVENT` を送った場合の動作。出典は、呼び出し元とコンソールを共有するプロセスへだけ通知するとしています。
+- Windows 11 以外の版での動作。
+- 既存の `append_windows_quoted_arg()` が、バックスラッシュの直後に二重引用符が続く引数を正しく引用するか。コードを読んだ範囲で疑いがあり、残課題一覧 (`261204-managed-system-backlog.md`) に記録しました。
+
+#### 最初の調査結果からの訂正
+
+2026-12-04 08:08 の版から、次の 2 点を訂正しました。
+
+- 「`CreateProcessWithTokenW` と `CreateProcessWithLogonW` は属性リストを受け取らない」と断定していました。出典では確認できませんでした。その後の実機確認 (T7b) で、`CreateProcessWithTokenW` は属性リストによるジョブの指定を受け付けないことを確認しました。`CreateProcessWithLogonW` は確認していません。
+- 「`system()` を複数のスレッドから呼ぶと、シグナルの設定の復元が競合する」と記載していました。出典は `system()` を MT-Safe としています。問題は競合ではなく、実行中にプロセス全体で `SIGINT` と `SIGQUIT` が無視されることです。
+
+#### 出典
+
+2026-12-04 に本文を取得して確認しました。
+
+- [setpgid(2)](https://man7.org/linux/man-pages/man2/setpgid.2.html)
+- [setsid(2)](https://man7.org/linux/man-pages/man2/setsid.2.html)
+- [kill(2)](https://man7.org/linux/man-pages/man2/kill.2.html)
+- [system(3)](https://man7.org/linux/man-pages/man3/system.3.html)
+- [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+- [AssignProcessToJobObject](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-assignprocesstojobobject)
+- [TerminateJobObject](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-terminatejobobject)
+- [UpdateProcThreadAttribute](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute)
+- [GenerateConsoleCtrlEvent](https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent)
+- [Process Creation Flags](https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags)
+- [CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw)
+- [CreateProcessWithTokenW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw)
+- [CreateProcessWithLogonW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw)
+- [system, _wsystem](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem)
+- [cmd](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cmd)
+- [CVE-2024-24576 に関する Rust の告知](https://blog.rust-lang.org/2024/04/09/cve-2024-24576/)
+
+## 観点別の確認
+
+| 観点 | 状態 | 根拠・関連 Q |
+| --- | --- | --- |
+| 目的・利用者 | 未解決 | [Q-001](261204-managed-system-discussion.md#q-001-想定する呼び出し元)、[Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味) |
+| 範囲・境界 | 未解決 | [Q-002](261204-managed-system-discussion.md#q-002-コマンドの受け取り方)、[Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲)、[Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ)、[Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み)、[Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) |
+| 入力・根拠 | 未解決 | 出典 URL は確認済みです。Windows での実機確認を実施済みです。起動ユーザーを指定する 2 つの経路は確認できていません ([Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認))。Windows の最小対応バージョンが未定です ([Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)) |
+| 整合性・依存関係 | 未解決 | [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係)、[Q-015](261204-managed-system-discussion.md#q-015-system-関数のシグナル処理の再現) |
+| 実現性・例外 | 未解決 | [Q-003](261204-managed-system-discussion.md#q-003-文字列で受け取った場合の実行経路)、[Q-004](261204-managed-system-discussion.md#q-004-シェルへ回す対象)、[Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い)、[Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い)、[Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い)、[Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方)、[Q-018](261204-managed-system-discussion.md#q-018-windows-での拡張子のないコマンド名の解決) |
+| 受入条件・検証 | 未解決 | [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト) |
+
+## 質問一覧
+
+各 Q の本文は検討用 Markdown にあります。
+
+| Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
+| --- | --- | --- | --- | --- |
+| [Q-001](261204-managed-system-discussion.md#q-001-想定する呼び出し元) | 想定する呼び出し元 | 未回答 | なし | 未反映 |
+| [Q-002](261204-managed-system-discussion.md#q-002-コマンドの受け取り方) | コマンドの受け取り方 | 未回答 | Q-001 | 未反映 |
+| [Q-003](261204-managed-system-discussion.md#q-003-文字列で受け取った場合の実行経路) | 文字列で受け取った場合の実行経路 | 未回答 | Q-002 | 未反映 |
+| [Q-004](261204-managed-system-discussion.md#q-004-シェルへ回す対象) | シェルへ回す対象 | 未回答 | Q-002 | 未反映 |
+| [Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲) | 終了させる範囲 | 未回答 | なし | 未反映 |
+| [Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味) | 安全に終了できるの意味 | 未回答 | なし | 未反映 |
+| [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い) | 端末の Ctrl-C の扱い | 未回答 | Q-001、Q-005 | 未反映 |
+| [Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ) | 起動ユーザー指定との組み合わせ | 未回答 | Q-005、Q-019 | 未反映 |
+| [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い) | バッチ ファイルへ渡す引数の扱い | 未回答 | Q-004 | 未反映 |
+| [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) | 既存の起動オプションとの関係 | 未回答 | なし | 未反映 |
+| [Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み) | 標準出力の取り込み | 未回答 | なし | 未反映 |
+| [Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い) | グループを抜けた子孫の扱い | 未回答 | Q-005 | 未反映 |
+| [Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方) | Windows で使うシェルの決め方 | 未回答 | Q-003、Q-004 | 未反映 |
+| [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト) | 実プロセスを起動するテスト | 未回答 | Q-005 | 未反映 |
+| [Q-015](261204-managed-system-discussion.md#q-015-system-関数のシグナル処理の再現) | system 関数のシグナル処理の再現 | 未回答 | Q-007 | 未反映 |
+| [Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) | 既存の起動関数でのバッチ ファイルの扱い | 未回答 | Q-004、Q-009 | 未反映 |
+| [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法) | Windows でジョブへ入れる方法 | 未回答 | Q-005、Q-008 | 未反映 |
+| [Q-018](261204-managed-system-discussion.md#q-018-windows-での拡張子のないコマンド名の解決) | Windows での拡張子のないコマンド名の解決 | 未回答 | Q-004 | 未反映 |
+| [Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認) | 実機での事前確認 | 解決済み | Q-008、Q-016 | [LADR-001](261204-managed-system-lightadr.md#ladr-001-windows-の未確認事項の実機確認) |
+| [Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) | 起動ユーザー指定の経路の追加確認 | 解決済み | Q-008、Q-019 | [LADR-001](261204-managed-system-lightadr.md#ladr-001-windows-の未確認事項の実機確認) |
+
+## 対象成果物と合意版
+
+最終決定事項 (最終仕様) の設計書: `261204-managed-system-design.md`
+
+検討用 Markdown の合意版 (第 1 ゲート): 未確定
+
+最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認
+
+更新予定の成果物: 未確定
+
+受入条件: 未確定
+
+## 経緯
+
+| 日時 (JST) | 出来事 | 内容・参照先 |
+| --- | --- | --- |
+| 2026-12-04 08:08 | 案件の開始 | ユーザーの依頼を受けて実現性を調査し、全体管理文書と検討用 Markdown を作成しました。決定事項はまだないため、簡易 ADR は作成していません。 |
+| 2026-12-04 08:16 | 前提の詳細調査 | ユーザーの指示を受けて、既存実装の未読部分、規範、機能仕様、テスト、利用箇所を調査し、OS の仕様の出典 16 件を取得して確認しました。調査結果を全面的に書き直し、最初の版の誤り 2 点を訂正しました。Q-001、Q-008、Q-009、Q-010、Q-014、Q-015 の **Context** を更新し、Q-016 から Q-019 を追加しました (検討用 Markdown の版を 2 に更新)。 |
+| 2026-12-04 08:25 | Windows での実機確認 | ユーザーの対話での指示 (「試作できる範囲で試作検証して」) を Q-019 の回答として記録し、試作プログラムで確認しました。結果を「Windows での実機確認の結果」に記載し、Q-008、Q-016、Q-017 の **Context** を更新しました。権限の不足で確認できなかった事項について Q-020 を追加しました (検討用 Markdown の版を 3 に更新)。簡易 ADR と残課題一覧を作成しました。 |
+| 2026-12-04 08:45 | ユーザーによる追加確認 | ユーザーが自分のターミナルで試作プログラムを実行し、出力を対話で渡しました。Q-020 の回答 (選択肢 A) として記録し、T6d、T7a、T7b の結果を更新しました。Q-008 の **Context** を更新しました (検討用 Markdown の版を 4 に更新)。一時停止が実際に効くかを確認する T7c を、試作プログラムに追加しました。 |
+| 2026-12-04 08:49 | T7c の結果の受領 | ユーザーが `probe.exe t7` を実行し、出力を対話で渡しました。`CreateProcessWithTokenW` で一時停止が実際に効くことを確認し、T7c の結果を追加しました。Q-008 の **Context** を更新し、Q-020 に **History** を追記しました (検討用 Markdown の版を 5 に更新)。作業 WBS の 1.7 を完了にしました。 |
+
+## 反映と検証の記録
+
+未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
