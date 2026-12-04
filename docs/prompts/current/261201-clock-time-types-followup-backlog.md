@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-02 15:30:00 JST
-最終更新エージェント: claude code (Opus 5.5。主セッション session_01KJc53RXB6vnzTceeSeQ6NU から起動したサブエージェント)
+最終更新日時: 2026-12-05 08:40:00 JST
+最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261201-clock-time-types-followup-overview.md` (全体管理文書)、`261201-clock-time-types-followup-design.md` (最終仕様)、`261201-clock-time-types-followup-discussion.md` (検討用 Markdown)、`261201-clock-time-types-followup-lightadr.md` (簡易 ADR)、`261129-clock-time-types-backlog.md` (転記元の残課題一覧)。いずれも未作成の場合や、削除されている場合があります。
-下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。
+下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業でこのファイルの残課題を対策する場合は、項目を削除せず、状態と経緯を更新してください。
 -->
 
@@ -30,7 +30,7 @@ Table: 残課題一覧
 | --- | --- | --- | --- | --- |
 | BL-001 | システム休止を伴う待機の実機確認が未実施 | 過去 backlog からの転記 | 低 | 未着手 |
 | BL-002 | 送出可能キャッシュの格納、fallback、単調時刻の読み取りが旧版の 2 倍を超える | 作業中の気付き (性能測定) | 低 | 未着手 |
-| BL-003 | serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま | 作業中の気付き (外部関数の mock の方針) | 低 | 未着手 |
+| BL-003 | serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま | 作業中の気付き (外部関数の mock の方針) | 低 | 検討中 (継続案件 261205-service-dispatcher-testfw-mock) |
 
 ## BL-001 システム休止を伴う待機の実機確認が未実施
 
@@ -118,6 +118,7 @@ Table: 残課題一覧
 
 - **摘出契機**: Q-016 の回答 B で testfw に `ChangeServiceConfig2W` の mock を加えたところ、serviceApiTest の自前の fake と置換マクロが重なり、Windows で警告 C4005 が出ました (2026-12-02 の依頼 C3)。`ChangeServiceConfig2W` の分は、testfw の mock へ置き換えました。
 - **今回の見送り理由**: 統括の判断で、この案件で置き換えるのは `ChangeServiceConfig2W` に限りました。`StartServiceCtrlDispatcherW` は testfw に mock を加える作業を伴い、この案件の範囲 (時間項目の移行) の外です。
+- **継続作業での経緯と対処**: 2026-12-05 に継続案件 `261205-service-dispatcher-testfw-mock` (全体管理文書 `261205-service-dispatcher-testfw-mock-overview.md`) で検討を開始しました (状態: 検討中。次のイテレーションに向けて検討文書を先行して作成し、確認項目の回答待ちです)。
 
 ### 影響範囲とリスク
 
@@ -141,6 +142,16 @@ Table: 残課題一覧
     - 確認の追加範囲をどこまでにしますか。A: 置換と既存確認の維持、B: A に FALSE と LastError の伝播確認を追加 (推奨)、C: 複数エントリの確認も追加。
     - 実装の基準版をどうしますか。A: push 済みの cplat `09eb0cf0` と対応する testfw の移行を含む版を基準に独立した追加変更にする (推奨)、B: 別の基準版を指定する。
 - **検証の環境と方法**: Windows/MSVC で対象 mock を再生成し、`serviceApiTest` と `serviceWindowsTest` を局所実行します。名前変換、関数ポインター、終端、呼び出し回数、NULL 入力時の非呼び出し、FALSE と LastError の伝播に加え、C4005、未解決シンボル、シグネチャ不一致を確認します (`app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc:189`)。Linux/GCC では Windows 型と実装の条件分岐と既存構成への影響を局所確認します。現在の Linux は WSL2 で GNOME がなく、Windows は管理者権限なし、ドメイン未参加、別の一般ユーザーなし、10.0.26300 (26H2) のみです。mock による変換確認にはサービス登録や実ディスパッチャーの起動が不要なため、管理者権限や追加ユーザーは不要ですが、他の Windows 版は確認できません。CI は影響範囲を確認して両 OS の回帰検証に使用します。全体テストは所要時間を説明して確認を得てから実行し、ビルド後は内容のある `.warn` を確認します。
+
+### 着手前の調査の追記 (2026-12-05)
+
+継続案件の検討文書の作成に伴う読み取りの調査です (ルート 6284ce14 の作業ツリー)。対策や検証を実行した結果ではありません。
+
+- cplat 797d22a3、testfw 7d70776 でも前提は成り立ちます。fake は `serviceApiTest.cc` の 69〜76 行目、置換は `service_api_fake.h`、強制インクルードは `makepart.mk` の `CFLAGS` と `CXXFLAGS` です。
+- 基準版の確認事項は解消済みです。`ChangeServiceConfig2W` の置き換え (cplat 09eb0cf0) と clang-format の適用 (4b966274) は、現在の main に含まれます。
+- ディスパッチャーの既存のテストは 3 件です (`ConvertsServiceTable`、`RejectsNullServiceTable`、`RealDelegateRejectsNullTable`)。W 版が FALSE を返した場合の伝播と、2 要素以上のテーブルは未確認です。
+- `StartServiceCtrlDispatcherW` を呼ぶ製品のコードは、`prod/libsrc/cplat/win32/service_api.c` の 262 行目だけです。
+- 案件 `261204-managed-system` で testfw に OS の関数の mock を加える場合 (同案件の Q-021) は、同じ `mock_windows.h` と `mock_windows.cc` を変えるため、書き込みを直列にします。
 
 ## 着手の順序の提案 (2026-12-03 の調査)
 

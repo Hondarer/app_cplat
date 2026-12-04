@@ -1,9 +1,9 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-04 08:49:00 JST
-最終更新エージェント: claude code / セッション ID: session_01KJc53PraMKDNXkXxyAf29R
-稼働 OS: Windows
+最終更新日時: 2026-12-05 08:55:00 JST
+最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
@@ -16,7 +16,7 @@
 
 検討 ID: 261204-managed-system
 
-検討用 Markdown の版: 5
+検討用 Markdown の版: 6
 
 状態: 検討中
 
@@ -29,11 +29,12 @@
 - 🚫 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 既存の子プロセス API (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`) と機能仕様 (`docs/functional-spec/runtime.md`) の調査
     - ✅ 1.2. 論点の抽出と確認項目 (Q-001 から Q-015) の作成
-    - 🚫 1.3. ユーザー回答の受付と記録。停止理由: Q-001 から Q-018 の回答待ち ([検討用 Markdown](261204-managed-system-discussion.md#明確化のための確認項目)) ← **CURRENT**
+    - 🚫 1.3. ユーザー回答の受付と記録。停止理由: Q-001 から Q-018 と、[Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) から [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) の回答待ち ([検討用 Markdown](261204-managed-system-discussion.md#明確化のための確認項目)) ← **CURRENT**
     - ⏸️ 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し
     - ✅ 1.5. 調査結果で引用した OS 仕様の出典 URL を開き、記載内容と一致することを確認
     - ✅ 1.6. 前提の詳細調査 (`process.c` の未読部分、終了処理、機能仕様、規範、既存の `system()` 利用箇所、テスト構成) と、調査結果の文書への反映 (Q-016 から Q-019 を追加)
     - ✅ 1.7. 出典で確認できなかった事項の Windows での実機確認 (2026-12-04 にユーザーが対話で実施を指示。[Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認))。`CreateProcessWithLogonW` の動作は、[Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) の回答により確認の対象外としました。
+    - ✅ 1.8. WSL 側での検討文書といまの cplat (`797d22a3`) の照合と、不足していた論点の確認項目 ([Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) から [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方)) の追加 (2026-12-05)
 - ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
     - ⏸️ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ⏸️ 2.2. 方針・前提条件の合意確定
@@ -48,7 +49,7 @@
     - ⏸️ 4.4. `mock_cplat` (`test/include/mock_cplat.h`、`test/libsrc/mock_cplat/runtime/`) とエクスポート テスト (`test/src/libcplatTest/exportTest/exportTest.cc`) の更新
     - ⏸️ 4.5. 単体テスト (`test/src/libcplatTest/runtime/processTest/`) の追加
     - ⏸️ 4.6. 公開 API の逆引き (`docs/api-cheatsheet.md`) の更新
-    - ⏸️ 4.7. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施
+    - ⏸️ 4.7. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、エクスポート テストの Windows の表) は、Windows 側のセッションへ依頼します
     - ⏸️ 4.8. 受入条件への適合確認
     - ⏸️ 4.9. 簡易 ADR の最終確認
     - ⏸️ 4.10. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
@@ -67,7 +68,9 @@
 
 書き込み可能な検討文書: この文書、検討用 Markdown (`261204-managed-system-discussion.md`)、簡易 ADR (`261204-managed-system-lightadr.md`)
 
-参照資料と版: Git コミット `90b12dec` 時点の次の資料です。
+進行の指揮: 2026-12-05 から、WSL 側のセッションが指揮します (ユーザーの指示)。検討文書は Windows 側のセッションが作成しました。Windows でしか確かめられない検証は、Windows 側のセッションへ依頼します。
+
+参照資料と版: Git コミット `90b12dec` (ルート。この時点の cplat は `2c2fd359`) 時点の次の資料です。2026-12-05 に cplat `797d22a3` と照合し、Q-001 から Q-018 の **Context** が内容の面で整合することを確かめました。空行の移行 (cplat `797d22a3`) により、この文書の `process.c` と `service_linux.c` の行番号は数行ずれています (例: `service_linux.c` の 765 行目は 772 行目、818 行目は 826 行目)。内容の変更はありません。
 
 - [process.h](../../../prod/include/cplat/runtime/process.h) (全体)
 - [process.c](../../../prod/libsrc/cplat/runtime/process.c) (1 行目から 1588 行目、1692 行目から 1809 行目、1922 行目から 1950 行目、2023 行目から 2179 行目、2560 行目から 3419 行目)
@@ -292,6 +295,11 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-018](261204-managed-system-discussion.md#q-018-windows-での拡張子のないコマンド名の解決) | Windows での拡張子のないコマンド名の解決 | 未回答 | Q-004 | 未反映 |
 | [Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認) | 実機での事前確認 | 解決済み | Q-008、Q-016 | [LADR-001](261204-managed-system-lightadr.md#ladr-001-windows-の未確認事項の実機確認) |
 | [Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) | 起動ユーザー指定の経路の追加確認 | 解決済み | Q-008、Q-019 | [LADR-001](261204-managed-system-lightadr.md#ladr-001-windows-の未確認事項の実機確認) |
+| [Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) | 新しく呼ぶ OS の関数の mock の用意 | 未回答 | Q-014、Q-017 | 未反映 |
+| [Q-022](261204-managed-system-discussion.md#q-022-終了の依頼から強制終了までの猶予時間の決め方) | 終了の依頼から強制終了までの猶予時間の決め方 | 未回答 | Q-006 | 未反映 |
+| [Q-023](261204-managed-system-discussion.md#q-023-強制終了の後の回収を待つ範囲) | 強制終了の後の回収を待つ範囲 | 未回答 | Q-005、Q-012 | 未反映 |
+| [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え) | cplat の中の既存の外部コマンドの実行の置き換え | 未回答 | Q-001、Q-011 | 未反映 |
+| [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) | 終了の理由の伝え方 | 未回答 | Q-015 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -314,6 +322,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-04 08:25 | Windows での実機確認 | ユーザーの対話での指示 (「試作できる範囲で試作検証して」) を Q-019 の回答として記録し、試作プログラムで確認しました。結果を「Windows での実機確認の結果」に記載し、Q-008、Q-016、Q-017 の **Context** を更新しました。権限の不足で確認できなかった事項について Q-020 を追加しました (検討用 Markdown の版を 3 に更新)。簡易 ADR と残課題一覧を作成しました。 |
 | 2026-12-04 08:45 | ユーザーによる追加確認 | ユーザーが自分のターミナルで試作プログラムを実行し、出力を対話で渡しました。Q-020 の回答 (選択肢 A) として記録し、T6d、T7a、T7b の結果を更新しました。Q-008 の **Context** を更新しました (検討用 Markdown の版を 4 に更新)。一時停止が実際に効くかを確認する T7c を、試作プログラムに追加しました。 |
 | 2026-12-04 08:49 | T7c の結果の受領 | ユーザーが `probe.exe t7` を実行し、出力を対話で渡しました。`CreateProcessWithTokenW` で一時停止が実際に効くことを確認し、T7c の結果を追加しました。Q-008 の **Context** を更新し、Q-020 に **History** を追記しました (検討用 Markdown の版を 5 に更新)。作業 WBS の 1.7 を完了にしました。 |
+| 2026-12-05 08:55 | WSL 側への指揮の移行と確認項目の追加 | ユーザーの指示により、WSL 側のセッションがこの案件を指揮します。検討文書を cplat `797d22a3` と照合し、Q-001 から Q-018 の整合を確かめました。不足していた論点について Q-021 から Q-025 を追加しました (検討用 Markdown の版を 6 に更新)。作業 WBS に 1.8 を追加し、4.7 に Windows 側のセッションへの検証の依頼を明記しました。 |
 
 ## 反映と検証の記録
 
