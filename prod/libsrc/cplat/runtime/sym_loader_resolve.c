@@ -125,6 +125,7 @@ int cplat_sym_loader_ensure(cplat_sym_loader_entry *fobj)
         result = -1;
         goto unlock;
     }
+
     cplat_atomic_store_i32(&fobj->failed, 0, CPLAT_MEMORY_ORDER_RELAXED);
 
     if (impl == NULL)
@@ -189,6 +190,7 @@ int cplat_sym_loader_ensure(cplat_sym_loader_entry *fobj)
 
 unlock:
     cplat_local_lock_unlock(fobj->lock);
+
     return result;
 }
 
@@ -200,12 +202,14 @@ int cplat_sym_loader_count(cplat_sym_loader_entry *fobj, size_t *count_out)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (cplat_sym_loader_ensure(fobj) != 0)
     {
         return CPLAT_ERR_UNKNOWN;
     }
 
     *count_out = (fobj->impl == NULL) ? 0u : fobj->impl->usable_count;
+
     return CPLAT_OK;
 }
 
@@ -217,6 +221,7 @@ int cplat_sym_loader_get(cplat_sym_loader_entry *fobj, size_t index, void **addr
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (cplat_sym_loader_ensure(fobj) != 0)
     {
         return CPLAT_ERR_UNKNOWN;
@@ -228,6 +233,7 @@ int cplat_sym_loader_get(cplat_sym_loader_entry *fobj, size_t index, void **addr
     }
 
     *address_out = fobj->impl->usable[index].func_ptr;
+
     return CPLAT_OK;
 }
 
@@ -239,12 +245,14 @@ int cplat_sym_loader_reject_count(cplat_sym_loader_entry *fobj, size_t *count_ou
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (cplat_sym_loader_ensure(fobj) != 0)
     {
         return CPLAT_ERR_UNKNOWN;
     }
 
     *count_out = (fobj->impl == NULL) ? 0u : fobj->impl->reject_count;
+
     return CPLAT_OK;
 }
 
@@ -274,6 +282,7 @@ int cplat_sym_loader_reject_get(cplat_sym_loader_entry *fobj, size_t index, cons
     *lib_name = item->lib_name;
     *func_name = item->func_name;
     *reason = item->reason;
+
     return CPLAT_OK;
 }
 
@@ -284,6 +293,7 @@ int cplat_sym_loader_reject_get(cplat_sym_loader_entry *fobj, size_t index, cons
 static void wait_for_entry_lock_initialization(cplat_sym_loader_entry *fobj)
 {
     (void)fobj;
+
     /*
      * Linux の sched_yield() は常に成功するため、戻り値は明示的に破棄する。
      * see: https://man7.org/linux/man-pages/man2/sched_yield.2.html
@@ -432,6 +442,7 @@ static int append_reject_copy(cplat_sym_loader_reject_item **list, size_t *count
     grown[*count].func_name = func_copy;
     grown[*count].reason = reason;
     *count += 1u;
+
     return 0;
 }
 
@@ -503,6 +514,7 @@ static int open_configured_symbol(const char *lib_name, const char *func_name, i
         {
             return -1;
         }
+
         *reason = CPLAT_SYM_LOADER_REJECT_SYMBOL_NOT_FOUND;
         return 0;
     }
@@ -525,6 +537,7 @@ static int open_configured_symbol(const char *lib_name, const char *func_name, i
     slot->handle = handle;
     slot->func_ptr = func_ptr;
     *reason = 0;
+
     return 0;
 }
 
@@ -641,6 +654,7 @@ static int classify_pending(cplat_sym_loader_entry *fobj)
         {
             failed = 1;
         }
+
         for (index = 0; (failed == 0) && (index < impl->pending_count); index++)
         {
             int reason = 0;
@@ -676,11 +690,13 @@ static int classify_pending(cplat_sym_loader_entry *fobj)
         {
             free_usable_items(usable, allocated_count);
         }
+
         free_reject_items(rejects, reject_count);
         return -1;
     }
 
     publish_resolved(fobj, usable, usable_count, rejects, reject_count, is_default);
+
     return 0;
 }
 

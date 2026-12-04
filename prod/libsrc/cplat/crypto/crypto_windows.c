@@ -220,10 +220,12 @@ static int bcrypt_result(const NTSTATUS status)
     {
         return CPLAT_ERR_AUTHENTICATION_FAILED;
     }
+
     if (status == (NTSTATUS)0xC0000017L || status == (NTSTATUS)0xC000009AL) /* NO_MEMORY / INSUFFICIENT_RESOURCES */
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
+
     return CPLAT_ERR_UNKNOWN;
 }
 

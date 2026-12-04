@@ -130,6 +130,7 @@ int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     *cancel_out = NULL;
 
     cancel = (cplat_socket_wait_cancel *)cplat_malloc(sizeof(*cancel));
@@ -150,6 +151,7 @@ int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat
     cancel->event_fd = event_fd;
     atomic_init(&cancel->signaled, 0);
     *cancel_out = cancel;
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -196,12 +198,14 @@ int cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel, cplat_error
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
+
     if (read_count >= 0 && (size_t)read_count != sizeof(value))
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
 
     atomic_store_explicit(&cancel->signaled, 0, memory_order_release);
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -217,6 +221,7 @@ void cplat_socket_wait_cancel_dispose(cplat_socket_wait_cancel *cancel)
     }
 
     cplat_error_get_last(&saved);
+
     /* 解放処理で失敗しても利用側に取れる手段がないため、戻り値は明示的に破棄します。 */
     (void)close(cancel->event_fd);
     cplat_free(cancel);
@@ -234,6 +239,7 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     *watch_out = NULL;
 
     watch = (cplat_socket_watch *)cplat_malloc(sizeof(*watch));
@@ -249,6 +255,7 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
         cplat_free(watch);
         return cplat_internal_error_report_socket_errno(detail_out, saved_errno);
     }
+
     if ((flags & O_NONBLOCK) == 0 && fcntl((int)sock, F_SETFL, flags | O_NONBLOCK) < 0)
     {
         const int saved_errno = errno;
@@ -258,6 +265,7 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
 
     watch->sock = sock;
     *watch_out = watch;
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -296,15 +304,18 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     for (size_t index = 0U; index < count; ++index)
     {
         ready_out[index] = 0U;
+
         if (watches[index] != NULL)
         {
             if (watches[index]->sock == CPLAT_INVALID_SOCKET)
             {
                 return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
             }
+
             fds[used].fd = (int)watches[index]->sock;
             fds[used].events = POLLIN;
             fds[used].revents = 0;
@@ -313,10 +324,12 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
             ++socket_count;
         }
     }
+
     if (socket_count == 0U && cancel == NULL && cplat_timespan_is_infinity(timeout))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     if (cancel != NULL)
     {
         memmove(&fds[1], &fds[0], used * sizeof(fds[0]));
@@ -325,6 +338,7 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
         fds[0].revents = 0;
         ++used;
     }
+
     poll_result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (poll_result != CPLAT_OK)
     {
@@ -336,10 +350,12 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
     {
         return cplat_internal_error_report_socket_errno_as(detail_out, ECANCELED, CPLAT_ERR_CANCELED);
     }
+
     if (poll_result < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
+
     if (poll_result == 0)
     {
         return cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT);
@@ -349,6 +365,7 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
+
     for (size_t index = 0U; index < socket_count; ++index)
     {
         const nfds_t fd_index = (nfds_t)index + (cancel != NULL ? 1U : 0U);
@@ -357,6 +374,7 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
         {
             return cplat_internal_error_report_socket_errno_as(detail_out, EBADF, CPLAT_ERR_INVALID_ARGUMENT);
         }
+
         if ((revents & (POLLIN | POLLERR | POLLHUP)) != 0)
         {
             ready_out[watch_indexes[index]] = 1U;
@@ -369,6 +387,7 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
         memset(ready_out, 0, count);
         return cplat_internal_error_report_socket_errno_as(detail_out, ECANCELED, CPLAT_ERR_CANCELED);
     }
+
     return any_ready ? cplat_internal_error_report_success(detail_out)
                      : cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT);
 }
@@ -392,7 +411,9 @@ int cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, const si
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     *sent_out = 0U;
+
     return send_once(watch, buf, len, sent_out, detail_out);
 }
 
@@ -409,25 +430,31 @@ int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const 
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     *sent_out = 0U;
     memset(&native, 0, sizeof(native));
     native.sin_family = AF_INET;
     memcpy(&native.sin_addr.s_addr, &endpoint->address, sizeof(native.sin_addr.s_addr));
     memcpy(&native.sin_port, &endpoint->port, sizeof(native.sin_port));
+
     do
     {
         sent = sendto((int)watch->sock, buf, len, MSG_NOSIGNAL, (const struct sockaddr *)&native,
                       (socklen_t)sizeof(native));
     } while (sent < 0 && errno == EINTR);
+
     if (sent < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
+
     if ((size_t)sent > len)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
+
     *sent_out = (size_t)sent;
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -447,11 +474,13 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
     {
         *sent_count_out = 0U;
     }
+
     if (watch == NULL || watch->sock == CPLAT_INVALID_SOCKET || datagrams == NULL || sent_count_out == NULL ||
         count == 0U || count > CPLAT_SOCKET_SENDTO_MULTI_MAX)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     for (index = 0U; index < count; index++)
     {
         if (datagrams[index].buf == NULL || datagrams[index].endpoint == NULL ||
@@ -463,12 +492,14 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
 
     memset(messages, 0, sizeof(messages[0]) * count);
     memset(natives, 0, sizeof(natives[0]) * count);
+
     for (index = 0U; index < count; index++)
     {
         natives[index].sin_family = AF_INET;
         memcpy(&natives[index].sin_addr.s_addr, &datagrams[index].endpoint->address,
                sizeof(natives[index].sin_addr.s_addr));
         memcpy(&natives[index].sin_port, &datagrams[index].endpoint->port, sizeof(natives[index].sin_port));
+
         /* iovec は書き込み可能なポインターを持つが、送信では buf を変更しない。 */
         vectors[index].iov_base = (void *)(uintptr_t)datagrams[index].buf;
         vectors[index].iov_len = datagrams[index].len;
@@ -487,10 +518,12 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
     {
         sent = sendmmsg((int)watch->sock, messages, (unsigned int)count, MSG_NOSIGNAL);
     } while (sent < 0 && errno == EINTR);
+
     if (sent < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
+
     if ((size_t)sent > count)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
@@ -502,11 +535,14 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
     {
         full_count++;
     }
+
     if (full_count == 0U)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
+
     *sent_count_out = full_count;
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -518,10 +554,12 @@ int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, cons
 {
     size_t transferred = 0U;
     const int result = transfer_all(watch, buf, NULL, len, cancel, timeout, &transferred, 1, detail_out);
+
     if (sent_out != NULL)
     {
         *sent_out = transferred;
     }
+
     return result;
 }
 
@@ -533,10 +571,12 @@ int cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, const size
 {
     size_t transferred = 0U;
     const int result = transfer_all(watch, NULL, buf, len, cancel, timeout, &transferred, 0, detail_out);
+
     if (received_out != NULL)
     {
         *received_out = transferred;
     }
+
     return result;
 }
 
@@ -557,11 +597,13 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, result);
     }
+
     if (cancel_is_signaled(cancel))
     {
         return cplat_internal_error_report_socket_errno_as(detail_out, ECANCELED, CPLAT_ERR_CANCELED);
@@ -590,6 +632,7 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
             return wait_result;
         }
     }
+
     {
         int socket_error = 0;
         socklen_t error_len = (socklen_t)sizeof(socket_error);
@@ -597,11 +640,13 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
         {
             return cplat_internal_error_report_socket_errno(detail_out, errno);
         }
+
         if (socket_error != 0)
         {
             return cplat_internal_error_report_socket_errno(detail_out, socket_error);
         }
     }
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -639,6 +684,7 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
             {
                 return 0;
             }
+
             wait_ms = 0;
         }
         else
@@ -650,6 +696,7 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
                 errno = EIO;
                 return -1;
             }
+
             wait_ms = expired != 0 ? 0 : (int)remaining_ms;
         }
 
@@ -657,6 +704,7 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
         {
             wait_ms = -1;
         }
+
         if (cancel != NULL && (wait_ms < 0 || wait_ms > (int)SOCKET_WATCH_CANCEL_CHECK_MS))
         {
             wait_ms = (int)SOCKET_WATCH_CANCEL_CHECK_MS;
@@ -664,19 +712,23 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
 
         poll_result = poll(fds, count, wait_ms);
         zero_wait_attempted = 1;
+
         if (cancel_is_signaled(cancel))
         {
             errno = ECANCELED;
             return -2;
         }
+
         if (poll_result < 0 && errno == EINTR)
         {
             continue;
         }
+
         if (poll_result < 0)
         {
             return -1;
         }
+
         if (poll_result > 0)
         {
             return poll_result;
@@ -689,6 +741,7 @@ static int poll_with_cancel(struct pollfd *fds, const nfds_t count, const cplat_
             errno = EIO;
             return -1;
         }
+
         if (expired != 0 || deadline->no_wait != 0)
         {
             return 0;
@@ -712,6 +765,7 @@ static int wait_one_with_deadline(const cplat_socket_watch *watch, const cplat_s
     }
 
     *terminal_out = 0;
+
     if (cancel != NULL)
     {
         fds[count].fd = cancel->event_fd;
@@ -719,6 +773,7 @@ static int wait_one_with_deadline(const cplat_socket_watch *watch, const cplat_s
         fds[count].revents = 0;
         ++count;
     }
+
     fds[count].fd = (int)watch->sock;
     fds[count].events = events;
     fds[count].revents = 0;
@@ -731,19 +786,23 @@ static int wait_one_with_deadline(const cplat_socket_watch *watch, const cplat_s
         {
             return cplat_internal_error_report_socket_errno_as(detail_out, ECANCELED, CPLAT_ERR_CANCELED);
         }
+
         if (poll_result < 0)
         {
             const int saved_errno = errno;
             return cplat_internal_error_report_socket_errno(detail_out, saved_errno);
         }
+
         if (cancel != NULL && ((fds[0].revents & (POLLERR | POLLNVAL)) != 0))
         {
             return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
         }
+
         if (cancel != NULL && ((fds[0].revents & POLLIN) != 0 || cancel_is_signaled(cancel)))
         {
             return cplat_internal_error_report_socket_errno_as(detail_out, ECANCELED, CPLAT_ERR_CANCELED);
         }
+
         if (poll_result == 0)
         {
             return cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT);
@@ -755,10 +814,12 @@ static int wait_one_with_deadline(const cplat_socket_watch *watch, const cplat_s
             {
                 return cplat_internal_error_report_socket_errno_as(detail_out, EBADF, CPLAT_ERR_INVALID_ARGUMENT);
             }
+
             if ((revents & (POLLERR | POLLHUP)) != 0)
             {
                 *terminal_out = 1;
             }
+
             if ((revents & (events | POLLERR | POLLHUP)) != 0)
             {
                 return cplat_internal_error_report_success(detail_out);
@@ -781,6 +842,7 @@ static int wait_one(const cplat_socket_watch *watch, const cplat_socket_wait_can
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
@@ -806,11 +868,14 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
+
     if ((size_t)sent > len)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
+
     *sent_out = (size_t)sent;
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -832,6 +897,7 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     *transferred_out = 0U;
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
@@ -852,11 +918,13 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
             *transferred_out = transferred;
             return cplat_internal_error_report_socket_errno_as(detail_out, ECANCELED, CPLAT_ERR_CANCELED);
         }
+
         if (transferred == len)
         {
             *transferred_out = transferred;
             return cplat_internal_error_report_success(detail_out);
         }
+
         if (deadline.no_wait != 0 && no_wait_io_attempted == 0)
         {
             expired = 0;
@@ -869,6 +937,7 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
                 *transferred_out = transferred;
                 return cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
+
             if (expired != 0)
             {
                 *transferred_out = transferred;
@@ -884,7 +953,9 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
         {
             io_result = recv((int)watch->sock, (uint8_t *)recv_buf + transferred, remaining, 0);
         }
+
         no_wait_io_attempted = 1;
+
         if (io_result < 0)
         {
             const int saved_errno = errno;
@@ -892,6 +963,7 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
             {
                 continue;
             }
+
             if (saved_errno != EAGAIN
     #if defined(EWOULDBLOCK) && (EWOULDBLOCK != EAGAIN)
                 && saved_errno != EWOULDBLOCK
@@ -901,6 +973,7 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
                 *transferred_out = transferred;
                 return cplat_internal_error_report_socket_errno(detail_out, saved_errno);
             }
+
             if (terminal_hint != 0)
             {
                 *transferred_out = transferred;
@@ -915,6 +988,7 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
                            ? cplat_internal_error_report_socket_errno_as(detail_out, ETIMEDOUT, CPLAT_ERR_TIMEOUT)
                            : cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
+
             {
                 int terminal = 0;
                 const int wait_result =
@@ -924,10 +998,13 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
                     *transferred_out = transferred;
                     return wait_result;
                 }
+
                 terminal_hint = terminal;
             }
+
             continue;
         }
+
         if (io_result == 0)
         {
             if (!sending)
@@ -935,14 +1012,17 @@ static int transfer_all(cplat_socket_watch *watch, const void *send_buf, void *r
                 *transferred_out = transferred;
                 return cplat_internal_error_report_socket_errno_as(detail_out, 0, CPLAT_ERR_EOF);
             }
+
             *transferred_out = transferred;
             return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
         }
+
         if ((size_t)io_result > remaining)
         {
             *transferred_out = transferred;
             return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
         }
+
         transferred += (size_t)io_result;
         terminal_hint = 0;
     }

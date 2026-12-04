@@ -488,6 +488,7 @@ int cplat_pinned_prompt_write(cplat_pinned_prompt *screen, cplat_pinned_prompt_c
     }
 
     flush_result = fflush(out);
+
     /*
      * スクロール領域を戻す端末制御であり、失敗しても書き込んだデータの結果は変わらないため、
      * 戻り値は明示的に破棄する。
@@ -1747,6 +1748,7 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, c
     if (history_ctx == NULL)
     {
         pinned_prompt_unlock(screen);
+
         if (prompt_platform_leave_raw(&screen->platform) != 0)
         {
             return CPLAT_ERR_UNKNOWN;
@@ -1758,6 +1760,7 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, c
     if (pinned_prompt_set_prompt(screen, prompt_str) != CPLAT_OK)
     {
         pinned_prompt_unlock(screen);
+
         if (prompt_platform_leave_raw(&screen->platform) != 0)
         {
             return CPLAT_ERR_UNKNOWN;

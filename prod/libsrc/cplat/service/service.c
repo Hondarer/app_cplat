@@ -261,6 +261,7 @@ CPLAT_EXPORT int CPLAT_API cplat_service_stop_requested(void)
                                   "停止状態のロック取得に失敗しました (結果コード: %d)。", result);
         return 0;
     }
+
     requested = s_stop_requested;
     cplat_local_lock_unlock(s_stop_lock);
 
@@ -286,6 +287,7 @@ CPLAT_EXPORT void CPLAT_API cplat_service_request_stop(void)
                                   "停止要求のロック取得に失敗しました (結果コード: %d)。", result);
         return;
     }
+
     s_stop_requested = 1;
     cplat_local_lock_unlock(s_stop_lock);
     cplat_condvar_broadcast(s_stop_cv);
@@ -578,6 +580,7 @@ int cplat_internal_service_run_lifecycle(const cplat_service_definition *def, in
     }
 
     callback_rc = cplat_internal_service_run_callbacks(def);
+
     if (exit_code_out != NULL)
     {
         *exit_code_out = callback_rc;

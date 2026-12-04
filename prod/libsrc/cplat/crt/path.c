@@ -311,6 +311,7 @@ int cplat_path_get_temp_dir(char *path_out, const size_t path_size, cplat_error 
 
         rc = cplat_wpath_to_utf8(path_out, path_size, NULL, wdir);
         cplat_free(wdir);
+
         if (rc != CPLAT_OK)
         {
             return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));

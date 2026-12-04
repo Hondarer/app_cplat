@@ -173,6 +173,7 @@ int cplat_module_get_path(char *path_out, const size_t path_size, const void *fu
 
     full_len = GetFullPathNameW(wpath, full_cap, wfull, NULL);
     cplat_free(wpath);
+
     if (full_len == 0U || full_len >= full_cap)
     {
         cplat_free(wfull);
@@ -189,6 +190,7 @@ int cplat_module_get_path(char *path_out, const size_t path_size, const void *fu
     }
 
     cplat_free(wfull);
+
     return CPLAT_OK;
 #endif /* PLATFORM_ */
 }
@@ -207,6 +209,7 @@ int cplat_module_get_basename(char *basename_out, const size_t basename_size, co
     }
 
     path_cap = (size_t)PLATFORM_PATH_UTF8_MAX;
+
     for (;;)
     {
         path_buf = (char *)cplat_malloc(path_cap);
@@ -224,6 +227,7 @@ int cplat_module_get_basename(char *basename_out, const size_t basename_size, co
              * 上限に達した後の失敗は、広げても解消しないため、そのまま返す。
              */
             cplat_free(path_buf);
+
             if (path_cap > (size_t)MODULE_PATH_UTF8_CAP_MAX / 2U)
             {
                 path_cap = (size_t)MODULE_PATH_UTF8_CAP_MAX;
@@ -232,6 +236,7 @@ int cplat_module_get_basename(char *basename_out, const size_t basename_size, co
             {
                 path_cap *= 2U;
             }
+
             continue;
         }
 

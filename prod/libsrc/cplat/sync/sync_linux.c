@@ -159,6 +159,7 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
     {
         return map_wait_rc(rc);
     }
+
     if (deadline.no_wait != 0)
     {
         return CPLAT_ERR_BUSY;
@@ -174,6 +175,7 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -199,6 +201,7 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -306,6 +309,7 @@ int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, const cplat_tim
 
     abs_ts.tv_sec = (time_t)deadline.monotonic.tv_sec;
     abs_ts.tv_nsec = (long)deadline.monotonic.tv_nsec;
+
     return map_wait_rc(pthread_cond_timedwait(&cv->native, &mtx->native, &abs_ts));
 }
 
@@ -410,15 +414,18 @@ int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_times
 {
     cplat_internal_wait_deadline deadline;
     int result;
+
     if (rwlock == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
     }
+
     return local_rwlock_take_shared(rwlock, &deadline);
 }
 
@@ -428,15 +435,18 @@ int cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock, const cplat_ti
 {
     cplat_internal_wait_deadline deadline;
     int result;
+
     if (rwlock == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
     }
+
     return local_rwlock_take_exclusive(rwlock, &deadline);
 }
 
@@ -599,6 +609,7 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
                 {
                     return result;
                 }
+
                 if (expired != 0)
                 {
                     return CPLAT_ERR_TIMEOUT;
@@ -606,10 +617,12 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
 
                 sleep_ts.tv_sec = 0;
                 sleep_ts.tv_nsec = INTERPROCESS_POLL_INTERVAL_NS;
+
                 if (remaining.tv_sec == 0 && remaining.tv_nsec < INTERPROCESS_POLL_INTERVAL_NS)
                 {
                     sleep_ts.tv_nsec = (long)remaining.tv_nsec;
                 }
+
                 /* EINTR 後は同じ期限から残り時間を計算します。 */
                 (void)nanosleep(&sleep_ts, NULL);
 
@@ -618,13 +631,16 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
                 {
                     return result;
                 }
+
                 if (expired != 0)
                 {
                     return CPLAT_ERR_TIMEOUT;
                 }
+
                 rc = pthread_tryjoin_np(thread->native, NULL);
             }
         }
+
         if (rc == EBUSY)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -959,6 +975,7 @@ int cplat_sleep(const cplat_timespan duration)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_OK;
@@ -1214,6 +1231,7 @@ static int take_lock_file(const int fd, const int operation, const cplat_interna
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -1221,10 +1239,12 @@ static int take_lock_file(const int fd, const int operation, const cplat_interna
 
         {
             struct timespec sleep_ts = {0, INTERPROCESS_POLL_INTERVAL_NS};
+
             if (remaining.tv_sec == 0 && remaining.tv_nsec < INTERPROCESS_POLL_INTERVAL_NS)
             {
                 sleep_ts.tv_nsec = (long)remaining.tv_nsec;
             }
+
             /* EINTR 後に次の反復で同じ期限を確認するため、戻り値は明示的に破棄します。 */
             (void)nanosleep(&sleep_ts, NULL);
         }
@@ -1234,6 +1254,7 @@ static int take_lock_file(const int fd, const int operation, const cplat_interna
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;

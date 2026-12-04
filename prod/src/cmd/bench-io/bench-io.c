@@ -215,6 +215,7 @@ int main(int argc, char *argv[])
         (void)fprintf(stderr, "引数の解析の準備に失敗しました。\n");
         return EXIT_FAILURE;
     }
+
     /*
      * 登録の失敗はパーサーに記録され、直後の cplat_argparser_get_register_error_count() でまとめて検査するため、
      * 登録の関数の戻り値は明示的に破棄する。
@@ -230,10 +231,12 @@ int main(int argc, char *argv[])
                                                  "測定するアクセス パターンを絞り込みます。", 0U, &pattern_list);
     (void)cplat_argparser_register_option_int(NULL, "--min-ms", "MS", "1 試行の測定区間の下限 (ミリ秒)。", 0U, &min_ms);
     (void)cplat_argparser_register_option_int(NULL, "--trials", "N", "1 条件あたりの試行回数。", 0U, &trials);
+
     if (cplat_snprintf(huge_help, sizeof(huge_help), "%u GB のケースを追加します。", BENCH_HUGE_FILE_GIB) != CPLAT_OK)
     {
         return EXIT_FAILURE;
     }
+
     (void)cplat_argparser_register_flag(NULL, "--huge", huge_help, &huge);
     (void)cplat_argparser_register_flag(NULL, "--cold", "ページ キャッシュを破棄して測定します (Linux、要 root)。",
                                         &cold);

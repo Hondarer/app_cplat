@@ -349,6 +349,7 @@ int cplat_internal_service_linux_events_start(const cplat_service_definition *de
             CPLAT_ABORT("イベント初期化を待機できません");
         }
     }
+
     init_state = s_ctx.init_state;
     cplat_local_lock_unlock(s_ctx.init_lock);
 
@@ -359,6 +360,7 @@ int cplat_internal_service_linux_events_start(const cplat_service_definition *de
         {
             CPLAT_ABORT("イベント監視スレッドを回収できません");
         }
+
         s_ctx.thread = NULL;
         release_local_resources();
         return CPLAT_ERR_UNKNOWN;
@@ -387,6 +389,7 @@ int cplat_internal_service_linux_events_stop(void)
         {
             result = cplat_thread_join(s_ctx.thread, timeout);
         }
+
         if (result != CPLAT_OK)
         {
             /*
@@ -423,6 +426,7 @@ static void format_errno_message(const int err_num, char *buf, const size_t buf_
 {
     cplat_error err;
     cplat_error_capture_errno(&err, err_num);
+
     if (cplat_error_message(buf, buf_size, &err) != CPLAT_OK)
     {
         (void)cplat_snprintf(buf, buf_size, "errno=%d", err_num);
@@ -451,10 +455,12 @@ static int build_inhibit_message(const char *what, sd_bus_message **message)
             (void)sd_bus_message_unref(*message);
             *message = NULL;
         }
+
         return rc;
     }
 
     service_name = s_ctx.def->name;
+
     /* 文字列型 ('s') は、文字列へのポインターのアドレスではなく、文字列そのものの先頭を渡す。 */
     /* see: https://www.freedesktop.org/software/systemd/man/latest/sd_bus_message_append_basic.html */
     rc = sd_bus_message_append_basic(*message, 's', what);
@@ -462,10 +468,12 @@ static int build_inhibit_message(const char *what, sd_bus_message **message)
     {
         rc = sd_bus_message_append_basic(*message, 's', service_name);
     }
+
     if (rc >= 0)
     {
         rc = sd_bus_message_append_basic(*message, 's', reason);
     }
+
     if (rc >= 0)
     {
         rc = sd_bus_message_append_basic(*message, 's', mode);
@@ -508,6 +516,7 @@ static int store_inhibit_fd(svc_inhibit_lock *lock, sd_bus_message *reply)
     }
 
     lock->fd = lock_fd;
+
     return CPLAT_OK;
 }
 
@@ -547,10 +556,12 @@ static void acquire_inhibit_lock_sync(svc_inhibit_lock *lock)
     {
         (void)sd_bus_message_unref(m);
     }
+
     if (reply != NULL)
     {
         (void)sd_bus_message_unref(reply);
     }
+
     sd_bus_error_free(&error);
 }
 
@@ -623,6 +634,7 @@ static void request_inhibit_lock_async(svc_inhibit_lock *lock)
         {
             lock->slot = sd_bus_slot_unref(lock->slot);
         }
+
         format_errno_message(-rc, err_msg, sizeof(err_msg));
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
                                   "inhibitor lock (%s) の非同期の要求に失敗しました: %s", lock->what, err_msg);
@@ -731,6 +743,7 @@ static int on_prepare_for_sleep(sd_bus_message *m, void *userdata, sd_bus_error 
     }
 
     handle_prepare_for_sleep(starting);
+
     return 0;
 }
 
@@ -747,6 +760,7 @@ static int on_prepare_for_shutdown(sd_bus_message *m, void *userdata, sd_bus_err
     }
 
     handle_prepare_for_shutdown(starting);
+
     return 0;
 }
 
@@ -952,6 +966,7 @@ static int read_session_property_changes(sd_bus_message *m, int *active_out, int
         {
             return -1;
         }
+
         if (rc == 0)
         {
             break;
@@ -1075,6 +1090,7 @@ static int on_stop_requested(sd_event_source *source, int fd, uint32_t revents, 
     (void)bytes;
 
     (void)sd_event_exit(sd_event_source_get_event(source), 0);
+
     return 0;
 }
 
@@ -1105,6 +1121,7 @@ static int on_reload_requested(sd_event_source *source, const struct signalfd_si
     }
 
     cplat_internal_service_dispatch_reload(s_ctx.def);
+
     return 0;
 }
 
@@ -1139,6 +1156,7 @@ static int on_watchdog_timer(sd_event_source *source, uint64_t usec, void *userd
             trace_stall = 1;
         }
     }
+
     cplat_internal_service_linux_events_notify_unlock();
 
     if (trace_stall != 0)
@@ -1204,6 +1222,7 @@ static int setup_watchdog_timer(void)
         {
             watchdog_ms = (uint64_t)SVC_EVENTS_JOIN_TIMEOUT_MIN_MS;
         }
+
         s_ctx.join_timeout_ms = (int)watchdog_ms;
     }
 
@@ -1318,6 +1337,7 @@ static void notify_init_state(const int state)
     {
         CPLAT_ABORT("イベント初期化ロックを取得できません");
     }
+
     s_ctx.init_state = state;
     cplat_condvar_broadcast(s_ctx.init_cv);
     cplat_local_lock_unlock(s_ctx.init_lock);
@@ -1329,14 +1349,17 @@ static void release_event_loop(void)
     {
         s_ctx.watchdog_source = sd_event_source_unref(s_ctx.watchdog_source);
     }
+
     if (s_ctx.reload_source != NULL)
     {
         s_ctx.reload_source = sd_event_source_unref(s_ctx.reload_source);
     }
+
     if (s_ctx.stop_source != NULL)
     {
         s_ctx.stop_source = sd_event_source_unref(s_ctx.stop_source);
     }
+
     if (s_ctx.event != NULL)
     {
         s_ctx.event = sd_event_unref(s_ctx.event);

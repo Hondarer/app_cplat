@@ -202,6 +202,7 @@ cplat_syslog_sink *cplat_syslog_sink_create(const char *ident, const int facilit
     read_test_fd(&handle->test_fd_exists, &handle->test_fd);
     memset(&handle->address, 0, sizeof(handle->address));
     handle->address.sun_family = AF_UNIX;
+
     /*
      * 宛先、大きさ、複写元はいずれも固定で有効であり、宣言の契約で失敗となる引数の不正に当たらないため、
      * 戻り値は明示的に破棄する。
@@ -236,14 +237,18 @@ int cplat_syslog_sink_write(cplat_syslog_sink *handle, const int level, const cp
                             const char *message)
 {
     int ret;
+
     if (handle == NULL || message == NULL)
     {
         return CPLAT_OK;
     }
+
     cplat_internal_local_lock_lock_or_abort(handle->reconnect_lock);
+
     /* rename と同じロックで ident の参照から送信まで保護する。 */
     ret = write_locked(handle, level, timestamp, message);
     cplat_local_lock_unlock(handle->reconnect_lock);
+
     return ret;
 }
 

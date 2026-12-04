@@ -109,6 +109,7 @@ int main(int argc, char *argv[])
         (void)fprintf(stderr, "引数の解析の準備に失敗しました。\n");
         return EXIT_FAILURE;
     }
+
     /*
      * 登録の失敗はパーサーに記録され、直後の cplat_argparser_get_register_error_count() でまとめて検査するため、
      * 登録の関数の戻り値は明示的に破棄する。
@@ -367,6 +368,7 @@ static int do_install(void)
 
     /* mc.exe が生成するテーブルは ID 1、リソース種別は RT_MESSAGETABLE (11)。 */
     table = FindResourceW(resources, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(EVENTLOG_MESSAGETABLE_TYPE_ID));
+
     /*
      * 存在の確認だけにデータ ファイルとして読み込んだ DLL の解放であり、失敗しても登録の判定は変わらないため、
      * 戻り値は明示的に破棄する。

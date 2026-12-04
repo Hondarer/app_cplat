@@ -50,6 +50,7 @@ int cplat_sym_loader_info(cplat_sym_loader_entry *const *fobj_array, const size_
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         if (fobj->impl != NULL)
         {
             is_default = fobj->impl->is_default;

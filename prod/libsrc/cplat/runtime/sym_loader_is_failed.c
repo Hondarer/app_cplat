@@ -48,5 +48,6 @@ int cplat_sym_loader_is_failed(cplat_sym_loader_entry *fobj, int *value_out)
     }
 
     *value_out = 0;
+
     return CPLAT_OK;
 }

@@ -26,7 +26,9 @@ int cplat_internal_clock_is_leap_year(const int year, bool *leap_out)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     *leap_out = clock_calendar_is_leap_year_value(year) != 0;
+
     return CPLAT_OK;
 }
 
@@ -38,8 +40,10 @@ int cplat_internal_clock_days_in_month(const int year, const int month, int *day
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     days = clock_calendar_days_in_month_value(year, month);
     *days_out = days;
+
     return CPLAT_OK;
 }
 
@@ -65,6 +69,7 @@ int cplat_internal_clock_days_from_civil(const int year, const int month, const 
     day_of_era = year_of_era * INT64_C(365) + year_of_era / INT64_C(4) - year_of_era / INT64_C(100) + day_of_year;
     days = era * INT64_C(146097) + day_of_era - INT64_C(719468);
     *days_out = days;
+
     return CPLAT_OK;
 }
 
@@ -97,6 +102,7 @@ int cplat_internal_clock_civil_from_seconds(const int64_t seconds, int *year_out
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (remainder < 0)
     {
         days -= INT64_C(1);
@@ -123,6 +129,7 @@ int cplat_internal_clock_civil_from_seconds(const int64_t seconds, int *year_out
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     result_year = (int)year;
     result_month = (int)month;
     result_day = (int)day;
@@ -136,6 +143,7 @@ int cplat_internal_clock_civil_from_seconds(const int64_t seconds, int *year_out
     *hour_out = result_hour;
     *minute_out = result_minute;
     *second_out = result_second;
+
     return CPLAT_OK;
 }
 
@@ -149,8 +157,10 @@ CPLAT_EXPORT int CPLAT_API cplat_calendar_days_in_month(const int year, const in
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     days = clock_calendar_days_in_month_value(year, month);
     *days_out = days;
+
     return CPLAT_OK;
 }
 
@@ -164,8 +174,10 @@ CPLAT_EXPORT int CPLAT_API cplat_calendar_is_leap_year(const int year, bool *lea
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     leap = clock_calendar_is_leap_year_value(year) != 0;
     *leap_out = leap;
+
     return CPLAT_OK;
 }
 
@@ -182,10 +194,12 @@ static int clock_calendar_days_in_month_value(const int year, const int month)
     {
         return 0;
     }
+
     if (month == 2 && clock_calendar_is_leap_year_value(year))
     {
         return 29;
     }
+
     return days_per_month[month - 1];
 }
 
@@ -198,5 +212,6 @@ static int64_t clock_calendar_floor_divide(const int64_t value, const int64_t di
     {
         quotient -= INT64_C(1);
     }
+
     return quotient;
 }

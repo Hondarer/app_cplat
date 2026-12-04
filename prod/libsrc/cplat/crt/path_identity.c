@@ -87,6 +87,7 @@ int cplat_path_is_same_file(const char *lhs, const char *rhs, int *same_out, cpl
     }
 
     *same_out = path_identity_equal(&lhs_identity, &rhs_identity);
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -172,6 +173,7 @@ static int query_path_identity(const char *path, path_identity *identity_out, in
     }
 
     *exists_out = 1;
+
     return CPLAT_OK;
 #endif /* PLATFORM_ */
 }

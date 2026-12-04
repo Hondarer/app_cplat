@@ -178,22 +178,27 @@ static int elapsed_ns(const cplat_monotonic_time *start, const cplat_monotonic_t
     cplat_timespan difference;
     uint64_t seconds;
     uint64_t nanoseconds;
+
     if (cplat_monotonic_time_difference(end, start, &difference) != CPLAT_OK)
     {
         return -1;
     }
+
     if (difference.tv_sec < 0)
     {
         *nanoseconds_out = 0U;
         return 0;
     }
+
     seconds = (uint64_t)difference.tv_sec;
     nanoseconds = (uint64_t)difference.tv_nsec;
     if (seconds > (UINT64_MAX - nanoseconds) / BENCH_NS_PER_SEC)
     {
         return -1;
     }
+
     *nanoseconds_out = seconds * BENCH_NS_PER_SEC + nanoseconds;
+
     return 0;
 }
 

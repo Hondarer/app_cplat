@@ -52,8 +52,10 @@ static shutdown_callback_entry *s_shutdown_request_callbacks = NULL;
 static cplat_local_lock *s_shutdown_lock;
 static cplat_once_flag s_shutdown_lock_once = {0};
 static cplat_once_flag s_shutdown_hook_once = {0};
+
 /* 排他ロックの生成の結果。登録関数は、生成に失敗した場合に登録を拒否する。 */
 static int s_shutdown_lock_result = CPLAT_OK;
+
 /* 終了フック (atexit、シグナル、コンソール ハンドラー) の登録の結果。1 つでも失敗した場合は CPLAT_ERR_UNKNOWN。 */
 static int s_shutdown_hook_result = CPLAT_OK;
 static int s_shutdown_started = 0;
@@ -245,6 +247,7 @@ void cplat_shutdown_reset_for_test(void)
     {
         shutdown_lock();
     }
+
     shutdown_entry = s_shutdown_callbacks;
     s_shutdown_callbacks = NULL;
     request_entry = s_shutdown_request_callbacks;
@@ -253,6 +256,7 @@ void cplat_shutdown_reset_for_test(void)
     s_shutdown_request_started = 0;
     cplat_atomic_store_i32(&s_exit_code, 0, CPLAT_MEMORY_ORDER_RELAXED);
     cplat_atomic_store_i32(&s_exit_code_valid, 0, CPLAT_MEMORY_ORDER_RELAXED);
+
     if (locked)
     {
         shutdown_unlock();
@@ -326,6 +330,7 @@ static int invoke_shutdown_callbacks_once(const cplat_shutdown_event *event)
 
     /* 排他を生成できなかった場合は登録も失敗しているため、実行対象なしとして返す。 */
     cplat_call_once(&s_shutdown_lock_once, init_shutdown_lock);
+
     if (s_shutdown_lock_result != CPLAT_OK)
     {
         return 0;
@@ -380,6 +385,7 @@ static int invoke_shutdown_request_callbacks_once(const cplat_shutdown_event *ev
 
     /* 排他を生成できなかった場合は登録も失敗しているため、実行対象なしとして返す。 */
     cplat_call_once(&s_shutdown_lock_once, init_shutdown_lock);
+
     if (s_shutdown_lock_result != CPLAT_OK)
     {
         return 0;
@@ -418,6 +424,7 @@ static int invoke_shutdown_request_callbacks_once(const cplat_shutdown_event *ev
 static void shutdown_atexit_callback(void)
 {
     cplat_shutdown_event event = make_normal_exit_event();
+
     /* 局所変数を渡すため -1 は返らず、1 は別の経路が先に実行したことを表すだけのため、戻り値は明示的に破棄する。 */
     (void)invoke_shutdown_callbacks_once(&event);
 }
@@ -514,6 +521,7 @@ static void install_shutdown_hooks(void)
     {
         s_shutdown_hook_result = CPLAT_ERR_UNKNOWN;
     }
+
     if (signal(SIGTERM, shutdown_signal_handler) == SIG_ERR)
     {
         s_shutdown_hook_result = CPLAT_ERR_UNKNOWN;
@@ -535,12 +543,14 @@ static void install_shutdown_hooks(void)
 static int prepare_shutdown(void)
 {
     cplat_call_once(&s_shutdown_lock_once, init_shutdown_lock);
+
     if (s_shutdown_lock_result != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }
 
     cplat_call_once(&s_shutdown_hook_once, install_shutdown_hooks);
+
     if (s_shutdown_hook_result != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;

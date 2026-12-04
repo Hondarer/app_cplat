@@ -145,6 +145,7 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
     {
         return CPLAT_OK;
     }
+
     if (deadline.no_wait != 0)
     {
         return CPLAT_ERR_BUSY;
@@ -157,6 +158,7 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -169,6 +171,7 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -255,6 +258,7 @@ int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, const cplat_tim
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -275,6 +279,7 @@ int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, const cplat_tim
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -344,15 +349,18 @@ int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_times
 {
     cplat_internal_wait_deadline deadline;
     int result;
+
     if (rwlock == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
     }
+
     return local_rwlock_take_shared(rwlock, &deadline);
 }
 
@@ -362,15 +370,18 @@ int cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock, const cplat_ti
 {
     cplat_internal_wait_deadline deadline;
     int result;
+
     if (rwlock == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
     }
+
     return local_rwlock_take_exclusive(rwlock, &deadline);
 }
 
@@ -521,6 +532,7 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
             cplat_free(thread);
             return CPLAT_OK;
         }
+
         if (status != WAIT_TIMEOUT)
         {
             return wait_status_to_result(status);
@@ -531,6 +543,7 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -609,6 +622,7 @@ int cplat_interprocess_lock_lock(cplat_interprocess_lock *lock, const cplat_time
     {
         return result;
     }
+
     return interprocess_lock_take(lock, &deadline);
 }
 
@@ -711,6 +725,7 @@ int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock, const
     {
         return result;
     }
+
     return app_lock_take(lock, 0U, &deadline);
 }
 
@@ -724,6 +739,7 @@ int cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock, co
     {
         return result;
     }
+
     return app_lock_take(lock, LOCKFILE_EXCLUSIVE_LOCK, &deadline);
 }
 
@@ -836,6 +852,7 @@ int cplat_sleep(const cplat_timespan duration)
             {
                 return result;
             }
+
             if (expired != 0)
             {
                 return CPLAT_OK;
@@ -1009,6 +1026,7 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cpl
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         lock->locked = 1;
         return CPLAT_OK;
     }
@@ -1042,16 +1060,19 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cpl
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
         }
+
         Sleep(wait_ms);
         result = wait_deadline_timeout(deadline, &wait_ms, &expired);
         if (result != CPLAT_OK)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -1083,6 +1104,7 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_int
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         lock->locked = 1;
         return CPLAT_OK;
     }
@@ -1116,16 +1138,19 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_int
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
         }
+
         Sleep(wait_ms);
         result = wait_deadline_timeout(deadline, &wait_ms, &expired);
         if (result != CPLAT_OK)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_ERR_TIMEOUT;
@@ -1161,6 +1186,7 @@ static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_inte
             LeaveCriticalSection(&rwlock->mutex);
             return result;
         }
+
         if (expired != 0)
         {
             LeaveCriticalSection(&rwlock->mutex);
@@ -1221,6 +1247,7 @@ static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_i
             LeaveCriticalSection(&rwlock->mutex);
             return result;
         }
+
         if (expired != 0)
         {
             rwlock->waiting_writers--;
@@ -1276,6 +1303,7 @@ static int wait_deadline_timeout(const cplat_internal_wait_deadline *deadline, D
     {
         *timeout_ms_out = (DWORD)timeout_ms;
     }
+
     return result;
 }
 

@@ -139,6 +139,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_year(cplat_local_time *value, int *year_out);
+
     /**
      *  @brief          ローカル月を取得します。
      *  @param[in,out]  value 月が未計算なら属性を補完する値です。NULL は許可しません。
@@ -151,6 +152,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_month(cplat_local_time *value, int *month_out);
+
     /**
      *  @brief          月内の日を取得します。
      *  @param[in,out]  value 日が未計算なら属性を補完する値です。NULL は許可しません。
@@ -163,6 +165,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_day(cplat_local_time *value, int *day_out);
+
     /**
      *  @brief          時を取得します。
      *  @param[in,out]  value 時が未計算なら属性を補完する値です。NULL は許可しません。
@@ -175,6 +178,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_hour(cplat_local_time *value, int *hour_out);
+
     /**
      *  @brief          分を取得します。
      *  @param[in,out]  value 分が未計算なら属性を補完する値です。NULL は許可しません。
@@ -187,6 +191,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_minute(cplat_local_time *value, int *minute_out);
+
     /**
      *  @brief          秒を取得します。
      *  @param[in,out]  value 秒が未計算なら属性を補完する値です。NULL は許可しません。
@@ -199,6 +204,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_second(cplat_local_time *value, int *second_out);
+
     /**
      *  @brief          曜日を取得します。日曜を 0 とします。
      *  @param[in,out]  value 曜日が未計算なら属性を補完する値です。NULL は許可しません。
@@ -210,6 +216,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_weekday(cplat_local_time *value, int *weekday_out);
+
     /**
      *  @brief          夏時間状態を取得します。成功時は 0 または 1 です。
      *  @param[in,out]  value 夏時間状態が未計算なら属性を補完する値です。NULL は許可しません。
@@ -222,6 +229,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_is_dst(cplat_local_time *value, int *is_dst_out);
+
     /**
      *  @brief          重複時刻の実際の先後を取得します。
      *  @param[in,out]  value 先後が未計算なら属性を補完する値です。NULL は許可しません。
@@ -234,6 +242,7 @@ extern "C"
      *  重複しない日時は 0 を返します。失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_ambiguous(cplat_local_time *value, int *ambiguous_out);
+
     /**
      *  @brief          保持するナノ秒を取得します。OS 規則を照会しません。
      *  @param[in]      value 読み取る値です。NULL は許可しません。
@@ -244,6 +253,7 @@ extern "C"
      *  失敗時は出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_nanosecond(cplat_local_time *value, int64_t *nanosecond_out);
+
     /**
      *  @brief          UTC オフセットを秒単位で取得します。
      *  @param[in,out]  value オフセットが未計算なら属性を補完する値です。NULL は許可しません。
@@ -256,6 +266,7 @@ extern "C"
      *  失敗時は値と出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_offset_seconds(cplat_local_time *value, int32_t *offset_out);
+
     /**
      *  @brief          UTC 時刻を取得します。
      *  @param[in,out]  value UTC が未計算で暦日時が保持されている場合は属性を補完する値です。NULL は許可しません。

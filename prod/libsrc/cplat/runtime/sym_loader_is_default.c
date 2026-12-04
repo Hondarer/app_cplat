@@ -30,5 +30,6 @@ int cplat_sym_loader_is_default(cplat_sym_loader_entry *fobj, int *value_out)
     }
 
     *value_out = (fobj->impl == NULL) ? 0 : fobj->impl->is_default;
+
     return CPLAT_OK;
 }

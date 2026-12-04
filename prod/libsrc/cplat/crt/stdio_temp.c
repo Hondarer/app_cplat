@@ -125,6 +125,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
         if (fp == NULL)
         {
             int saved = errno;
+
             /* fdopen の失敗を返す経路の後始末であり、失敗しても返す結果が変わらないため、戻り値は明示的に破棄する。 */
             (void)close(fd);
             (void)unlink(path_out);

@@ -140,6 +140,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (has_utc == 0)
     {
         ret = clock_tz_civil_seconds(year, month, day, hour, minute, second, &civil_seconds);
@@ -148,17 +149,20 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             return ret;
         }
     }
+
     ret = clock_tz_resolve_rules(&rules, &owned_data);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     ret = clock_tz_collect_offsets(&rules, offsets, &offset_count);
     if (ret != CPLAT_OK)
     {
         cplat_free(owned_data);
         return ret;
     }
+
     if (has_utc != 0)
     {
         int resolved_year;
@@ -175,6 +179,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             cplat_free(owned_data);
             return ret;
         }
+
         ret = clock_tz_get_local_fields(known_utc_seconds, offset, &resolved_year, &resolved_month, &resolved_day,
                                         &resolved_hour, &resolved_minute, &resolved_second);
         if (ret != CPLAT_OK || resolved_year < 1970 || resolved_year > 9999)
@@ -182,12 +187,14 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             cplat_free(owned_data);
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         if (month != 0 && clock_tz_compare_civil(year, month, day, hour, minute, second, resolved_year, resolved_month,
                                                  resolved_day, resolved_hour, resolved_minute, resolved_second) != 0)
         {
             cplat_free(owned_data);
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
+
         ret = clock_tz_civil_seconds(resolved_year, resolved_month, resolved_day, resolved_hour, resolved_minute,
                                      resolved_second, &civil_seconds);
         if (ret != CPLAT_OK)
@@ -195,6 +202,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             cplat_free(owned_data);
             return ret;
         }
+
         for (i = 0U; i < offset_count; i++)
         {
             int64_t candidate_utc;
@@ -206,20 +214,24 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             int candidate_hour;
             int candidate_minute;
             int candidate_second;
+
             if (clock_tz_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
             {
                 continue;
             }
+
             ret = clock_tz_type_at(&rules, candidate_utc, &candidate_offset, &candidate_dst);
             if (ret != CPLAT_OK)
             {
                 cplat_free(owned_data);
                 return ret;
             }
+
             if (candidate_offset != offsets[i])
             {
                 continue;
             }
+
             if (clock_tz_get_local_fields(candidate_utc, candidate_offset, &candidate_year, &candidate_month,
                                           &candidate_day, &candidate_hour, &candidate_minute,
                                           &candidate_second) != CPLAT_OK ||
@@ -229,31 +241,37 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             {
                 continue;
             }
+
             candidates[candidate_count].seconds = candidate_utc;
             candidates[candidate_count].offset = candidate_offset;
             candidates[candidate_count].is_dst = candidate_dst;
             candidate_count++;
+
             if (candidate_count >= 3U)
             {
                 break;
             }
         }
+
         if (candidate_count == 0U)
         {
             cplat_free(owned_data);
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         if (candidate_count > 2U)
         {
             cplat_free(owned_data);
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
         {
             clock_tz_candidate temporary = candidates[0];
             candidates[0] = candidates[1];
             candidates[1] = temporary;
         }
+
         for (i = 0U; i < candidate_count; i++)
         {
             if (candidates[i].seconds == known_utc_seconds)
@@ -261,11 +279,13 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
                 break;
             }
         }
+
         if (i == candidate_count)
         {
             cplat_free(owned_data);
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         result.utc_seconds = known_utc_seconds;
         result.utc_offset_seconds = offset;
         result.year = resolved_year;
@@ -293,20 +313,24 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             int candidate_second;
             size_t j;
             int duplicate = 0;
+
             if (clock_tz_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
             {
                 continue;
             }
+
             ret = clock_tz_type_at(&rules, candidate_utc, &candidate_offset, &candidate_dst);
             if (ret != CPLAT_OK)
             {
                 cplat_free(owned_data);
                 return ret;
             }
+
             if (candidate_offset != offsets[i])
             {
                 continue;
             }
+
             ret = clock_tz_get_local_fields(candidate_utc, candidate_offset, &candidate_year, &candidate_month,
                                             &candidate_day, &candidate_hour, &candidate_minute, &candidate_second);
             if (ret != CPLAT_OK ||
@@ -315,6 +339,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             {
                 continue;
             }
+
             for (j = 0U; j < candidate_count; j++)
             {
                 if (candidates[j].seconds == candidate_utc)
@@ -323,31 +348,37 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
                     break;
                 }
             }
+
             if (duplicate != 0)
             {
                 continue;
             }
+
             if (candidate_count >= 3U)
             {
                 cplat_free(owned_data);
                 return CPLAT_ERR_UNSUPPORTED;
             }
+
             candidates[candidate_count].seconds = candidate_utc;
             candidates[candidate_count].offset = candidate_offset;
             candidates[candidate_count].is_dst = candidate_dst;
             candidate_count++;
         }
+
         if (candidate_count == 0U)
         {
             cplat_free(owned_data);
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
+
         if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
         {
             clock_tz_candidate temporary = candidates[0];
             candidates[0] = candidates[1];
             candidates[1] = temporary;
         }
+
         i = candidate_count == 2U ? (size_t)ambiguous_request : 0U;
         result.utc_seconds = candidates[i].seconds;
         result.utc_offset_seconds = candidates[i].offset;
@@ -361,8 +392,10 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
         result.ambiguous = (uint8_t)i;
         result.padding = 0U;
     }
+
     cplat_free(owned_data);
     *resolution_out = result;
+
     return CPLAT_OK;
 }
 
@@ -385,6 +418,7 @@ static int64_t clock_tz_signed_be(const unsigned char *data, const unsigned int 
         {
             return -INT64_C(1) - (int64_t)(~value);
         }
+
         return (int64_t)value;
     }
     else
@@ -394,6 +428,7 @@ static int64_t clock_tz_signed_be(const unsigned char *data, const unsigned int 
         {
             return -INT64_C(1) - (int64_t)(~value);
         }
+
         return (int64_t)value;
     }
 }
@@ -414,10 +449,12 @@ static int clock_tz_read_counts(const unsigned char *header, clock_tz_counts *co
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     if (counts_out->leapcnt != 0U)
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     return CPLAT_OK;
 }
 
@@ -429,7 +466,9 @@ static int clock_tz_block_size(const clock_tz_counts *counts, const unsigned int
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     *size_out = (size_t)size;
+
     return CPLAT_OK;
 }
 
@@ -447,22 +486,26 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     version = data[4];
     if (version != 0U && version != (unsigned char)'2' && version != (unsigned char)'3' &&
         version != (unsigned char)'4')
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     ret = clock_tz_read_counts(data, &counts);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     ret = clock_tz_block_size(&counts, 4U, &block_size);
     if (ret != CPLAT_OK || block_size > size - offset)
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
+
     if (version != 0U)
     {
         offset += block_size;
@@ -472,11 +515,13 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
+
         ret = clock_tz_read_counts(data + offset, &counts);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
         width = 8U;
         offset += 44U;
         ret = clock_tz_block_size(&counts, width, &block_size);
@@ -489,6 +534,7 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
     {
         offset += 44U;
     }
+
     (void)memset(rules_out, 0, sizeof(*rules_out));
     rules_out->data = data;
     rules_out->data_size = size;
@@ -500,9 +546,11 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
     rules_out->types = rules_out->transition_types + counts.timecnt;
     rules_out->has_transitions = counts.timecnt != 0U;
     rules_out->default_type = 0;
+
     {
         uint32_t i;
         int64_t previous = INT64_MIN;
+
         for (i = 0U; i < counts.timecnt; i++)
         {
             int64_t at = clock_tz_signed_be(rules_out->transitions + (size_t)i * width, width);
@@ -510,8 +558,10 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
             {
                 return CPLAT_ERR_CORRUPT_DESCRIPTOR;
             }
+
             previous = at;
         }
+
         for (i = 0U; i < counts.typecnt; i++)
         {
             if (rules_out->types[(size_t)i * 6U + 4U] > 1U)
@@ -520,10 +570,12 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
             }
         }
     }
+
     if (counts.timecnt != 0U && rules_out->transition_types[0] < counts.typecnt &&
         rules_out->types[(size_t)rules_out->transition_types[0] * 6U + 4U] != 0U)
     {
         uint32_t type;
+
         for (type = 0U; type < counts.typecnt; type++)
         {
             if (rules_out->types[(size_t)type * 6U + 4U] == 0U)
@@ -533,6 +585,7 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
             }
         }
     }
+
     offset += block_size;
     if (version != 0U && offset < size)
     {
@@ -542,6 +595,7 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
+
         if (footer_size > 2U)
         {
             char text[CLOCK_TZ_MAX_NAME_SIZE];
@@ -550,6 +604,7 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
             {
                 return CPLAT_ERR_UNSUPPORTED;
             }
+
             (void)memcpy(text, footer + 1U, text_size);
             text[text_size] = '\0';
             ret = clock_tz_parse_posix(text, &rules_out->tail);
@@ -559,6 +614,7 @@ static int clock_tz_parse_file(const unsigned char *data, const size_t size, clo
             }
         }
     }
+
     return CPLAT_OK;
 }
 
@@ -575,11 +631,13 @@ static int clock_tz_read_file(const char *path, unsigned char **data_out, size_t
     {
         return error.result != CPLAT_OK ? error.result : CPLAT_ERR_NOT_FOUND;
     }
+
     if (cplat_fseek(stream, INT64_C(0), SEEK_END) != 0)
     {
         (void)cplat_fclose(stream, NULL);
         return CPLAT_ERR_UNKNOWN;
     }
+
     file_size = cplat_ftell(stream);
     if (file_size < 44 || (uint64_t)file_size > CLOCK_TZ_MAX_FILE_SIZE ||
         cplat_fseek(stream, INT64_C(0), SEEK_SET) != 0)
@@ -588,12 +646,14 @@ static int clock_tz_read_file(const char *path, unsigned char **data_out, size_t
         return file_size >= 0 && (uint64_t)file_size > CLOCK_TZ_MAX_FILE_SIZE ? CPLAT_ERR_LIMIT_EXCEEDED
                                                                               : CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
+
     data = (unsigned char *)cplat_malloc((size_t)file_size);
     if (data == NULL)
     {
         (void)cplat_fclose(stream, NULL);
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
+
     read_count = cplat_fread(data, 1U, (size_t)file_size, stream, &error);
     if (read_count != (size_t)file_size || error.result != CPLAT_OK)
     {
@@ -601,13 +661,16 @@ static int clock_tz_read_file(const char *path, unsigned char **data_out, size_t
         (void)cplat_fclose(stream, NULL);
         return error.result != CPLAT_OK ? error.result : CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
+
     if (cplat_fclose(stream, &error) != 0)
     {
         cplat_free(data);
         return error.result != CPLAT_OK ? error.result : CPLAT_ERR_UNKNOWN;
     }
+
     *data_out = data;
     *size_out = (size_t)file_size;
+
     return CPLAT_OK;
 }
 
@@ -619,6 +682,7 @@ static int clock_tz_get_environment(const char *name, char *buffer, const size_t
     {
         return ret;
     }
+
     return CPLAT_OK;
 }
 
@@ -628,29 +692,36 @@ static int clock_tz_parse_name(const char **cursor_inout)
     if (*cursor == '<')
     {
         cursor++;
+
         while (*cursor != '\0' && *cursor != '>')
         {
             cursor++;
         }
+
         if (*cursor != '>' || cursor == *cursor_inout + 1)
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         cursor++;
     }
     else
     {
         const char *start = cursor;
+
         while ((*cursor >= 'A' && *cursor <= 'Z') || (*cursor >= 'a' && *cursor <= 'z'))
         {
             cursor++;
         }
+
         if (cursor - start < 3)
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
     }
+
     *cursor_inout = cursor;
+
     return CPLAT_OK;
 }
 
@@ -669,6 +740,7 @@ static int clock_tz_parse_hms(const char **cursor_inout, const int allow_sign, c
         {
             sign = -1;
         }
+
         cursor++;
     }
     while (*cursor >= '0' && *cursor <= '9')
@@ -677,44 +749,56 @@ static int clock_tz_parse_hms(const char **cursor_inout, const int allow_sign, c
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         hour = hour * 10 + (*cursor - '0');
         cursor++;
         digits++;
     }
+
     if (digits == 0 || hour > max_hour)
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     if (*cursor == ':')
     {
         cursor++;
+
         if (cursor[0] < '0' || cursor[0] > '9' || cursor[1] < '0' || cursor[1] > '9')
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         minute = (cursor[0] - '0') * 10 + (cursor[1] - '0');
         cursor += 2;
+
         if (minute > 59)
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         if (*cursor == ':')
         {
             cursor++;
+
             if (cursor[0] < '0' || cursor[0] > '9' || cursor[1] < '0' || cursor[1] > '9')
             {
                 return CPLAT_ERR_UNSUPPORTED;
             }
+
             second = (cursor[0] - '0') * 10 + (cursor[1] - '0');
             cursor += 2;
+
             if (second > 59)
             {
                 return CPLAT_ERR_UNSUPPORTED;
             }
         }
     }
+
     *seconds_out = (int32_t)(sign * (hour * 3600 + minute * 60 + second));
     *cursor_inout = cursor;
+
     return CPLAT_OK;
 }
 
@@ -724,28 +808,36 @@ static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *r
     int ret;
 
     (void)memset(rule_out, 0, sizeof(*rule_out));
+
     if (*cursor == 'M')
     {
         cursor++;
         rule_out->kind = 2;
+
         if (cursor[0] < '0' || cursor[0] > '9')
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         rule_out->first = *cursor++ - '0';
+
         if (*cursor >= '0' && *cursor <= '9')
         {
             rule_out->first = rule_out->first * 10 + (*cursor++ - '0');
         }
+
         if (*cursor++ != '.' || cursor[0] < '0' || cursor[0] > '9')
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         rule_out->second = *cursor++ - '0';
+
         if (*cursor++ != '.' || cursor[0] < '0' || cursor[0] > '9')
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         rule_out->third = *cursor++ - '0';
         if (rule_out->first < 1 || rule_out->first > 12 || rule_out->second < 1 || rule_out->second > 5 ||
             rule_out->third > 6)
@@ -757,19 +849,24 @@ static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *r
     {
         cursor++;
         rule_out->kind = 1;
+
         if (cursor[0] < '0' || cursor[0] > '9')
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         rule_out->first = *cursor++ - '0';
+
         if (*cursor >= '0' && *cursor <= '9')
         {
             rule_out->first = rule_out->first * 10 + (*cursor++ - '0');
         }
+
         if (*cursor >= '0' && *cursor <= '9')
         {
             rule_out->first = rule_out->first * 10 + (*cursor++ - '0');
         }
+
         if (rule_out->first < 1 || rule_out->first > 365)
         {
             return CPLAT_ERR_UNSUPPORTED;
@@ -779,10 +876,12 @@ static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *r
     {
         rule_out->kind = 0;
         rule_out->first = *cursor++ - '0';
+
         while (*cursor >= '0' && *cursor <= '9')
         {
             rule_out->first = rule_out->first * 10 + (*cursor++ - '0');
         }
+
         if (rule_out->first < 0 || rule_out->first > 365)
         {
             return CPLAT_ERR_UNSUPPORTED;
@@ -792,7 +891,9 @@ static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *r
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     rule_out->seconds = 7200;
+
     if (*cursor == '/')
     {
         cursor++;
@@ -802,7 +903,9 @@ static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *r
             return ret;
         }
     }
+
     *cursor_inout = cursor;
+
     return CPLAT_OK;
 }
 
@@ -818,12 +921,15 @@ static int clock_tz_parse_posix(const char *text, clock_tz_posix *posix_out)
     {
         return ret;
     }
+
     ret = clock_tz_parse_hms(&cursor, 1, 24, &posix_offset);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     posix_out->standard_offset = -posix_offset;
+
     if (*cursor == '\0')
     {
         posix_out->valid = 1;
@@ -831,12 +937,15 @@ static int clock_tz_parse_posix(const char *text, clock_tz_posix *posix_out)
         posix_out->daylight_offset = posix_out->standard_offset;
         return CPLAT_OK;
     }
+
     ret = clock_tz_parse_name(&cursor);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     posix_out->has_dst = 1;
+
     if (*cursor != ',' && *cursor != '\0')
     {
         ret = clock_tz_parse_hms(&cursor, 1, 24, &posix_offset);
@@ -844,12 +953,14 @@ static int clock_tz_parse_posix(const char *text, clock_tz_posix *posix_out)
         {
             return ret;
         }
+
         posix_out->daylight_offset = -posix_offset;
     }
     else
     {
         posix_out->daylight_offset = posix_out->standard_offset + 3600;
     }
+
     if (*cursor == ',')
     {
         cursor++;
@@ -858,6 +969,7 @@ static int clock_tz_parse_posix(const char *text, clock_tz_posix *posix_out)
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         ret = clock_tz_parse_rule(&cursor, &posix_out->end);
         if (ret != CPLAT_OK)
         {
@@ -869,11 +981,14 @@ static int clock_tz_parse_posix(const char *text, clock_tz_posix *posix_out)
         /* Deriving the default requires the platform posixrules file; no generic rule is assumed here. */
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     if (*cursor != '\0')
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     posix_out->valid = 1;
+
     return CPLAT_OK;
 }
 
@@ -881,10 +996,12 @@ static int clock_tz_has_posix_prefix(const char *text)
 {
     const char *cursor = text;
     int32_t offset;
+
     if (clock_tz_parse_name(&cursor) != CPLAT_OK || clock_tz_parse_hms(&cursor, 1, 24, &offset) != CPLAT_OK)
     {
         return 0;
     }
+
     return 1;
 }
 
@@ -897,13 +1014,16 @@ static int clock_tz_try_zone_file(const char *path, clock_tz_rules *rules_out, u
     {
         return ret;
     }
+
     ret = clock_tz_parse_file(data, size, rules_out);
     if (ret != CPLAT_OK)
     {
         cplat_free(data);
         return ret;
     }
+
     *owned_data_out = data;
+
     return CPLAT_OK;
 }
 
@@ -921,28 +1041,34 @@ static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned ch
     {
         return ret;
     }
+
     if (has_zone == 0)
     {
         return clock_tz_try_zone_file("/etc/localtime", rules_out, owned_data_out);
     }
+
     if (zone[0] == '\0')
     {
         (void)memset(rules_out, 0, sizeof(*rules_out));
         return clock_tz_parse_posix("UTC0", &rules_out->tail);
     }
+
     {
         int requires_file = zone[0] == ':';
         const char *zone_name = requires_file != 0 ? zone + 1 : zone;
         size_t zone_length;
+
         if (zone_name[0] == '\0')
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         ret = clock_tz_get_environment("TZDIR", zone_dir, sizeof(zone_dir), &has_zone_dir);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
         if (zone_name[0] == '/')
         {
             zone_length = strlen(zone_name);
@@ -950,6 +1076,7 @@ static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned ch
             {
                 return CPLAT_ERR_BUFFER_TOO_SMALL;
             }
+
             (void)memcpy(path, zone_name, zone_length + 1U);
         }
         else
@@ -961,25 +1088,31 @@ static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned ch
             {
                 return CPLAT_ERR_BUFFER_TOO_SMALL;
             }
+
             (void)memcpy(path, directory, dir_length);
             path[dir_length] = '/';
             (void)memcpy(path + dir_length + 1U, zone_name, zone_length + 1U);
         }
+
         ret = clock_tz_try_zone_file(path, rules_out, owned_data_out);
         if (ret == CPLAT_OK || requires_file != 0 || zone_name[0] == '/' || ret != CPLAT_ERR_NOT_FOUND)
         {
             return ret;
         }
+
         (void)memset(rules_out, 0, sizeof(*rules_out));
+
         if (clock_tz_has_posix_prefix(zone) == 0)
         {
             return ret;
         }
+
         ret = clock_tz_parse_posix(zone, &rules_out->tail);
         if (ret == CPLAT_OK)
         {
             return CPLAT_OK;
         }
+
         return ret == CPLAT_ERR_UNSUPPORTED ? ret : CPLAT_ERR_UNSUPPORTED;
     }
 }
@@ -997,24 +1130,29 @@ static int clock_tz_is_leap_year(const int year)
 static int clock_tz_days_in_month(const int year, const int month)
 {
     static const int month_days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
     if (month < 1 || month > 12)
     {
         return 0;
     }
+
     if (month == 2 && clock_tz_is_leap_year(year) != 0)
     {
         return 29;
     }
+
     return month_days[month - 1];
 }
 
 static int clock_tz_weekday(const int year, const int month, const int day)
 {
     int64_t days;
+
     if (cplat_internal_clock_days_from_civil(year, month, day, &days) != CPLAT_OK)
     {
         return -1;
     }
+
     return (int)((days + INT64_C(4) + INT64_C(7000000)) % INT64_C(7));
 }
 
@@ -1032,6 +1170,7 @@ static int clock_tz_posix_transition(const clock_tz_posix_rule *rule, const int 
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     if (rule->kind == 0)
     {
         day_of_year = rule->first;
@@ -1039,6 +1178,7 @@ static int clock_tz_posix_transition(const clock_tz_posix_rule *rule, const int 
     else if (rule->kind == 1)
     {
         day_of_year = rule->first - 1;
+
         if (clock_tz_is_leap_year(year) != 0 && rule->first >= 60)
         {
             day_of_year++;
@@ -1053,29 +1193,34 @@ static int clock_tz_posix_transition(const clock_tz_posix_rule *rule, const int 
         {
             day -= 7;
         }
+
         month = 1;
         while (month < rule->first)
         {
             day_of_year += clock_tz_days_in_month(year, month);
             month++;
         }
+
         day_of_year += day - 1;
     }
     else
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     ret = cplat_internal_clock_days_from_civil(year, 1, 1, &jan1);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     if (clock_tz_safe_add(jan1 * INT64_C(86400), (int64_t)day_of_year * INT64_C(86400), &local_seconds) != CPLAT_OK ||
         clock_tz_safe_add(local_seconds, rule->seconds, &local_seconds) != CPLAT_OK ||
         clock_tz_safe_add(local_seconds, -(int64_t)before_offset, utc_out) != CPLAT_OK)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     return CPLAT_OK;
 }
 
@@ -1098,53 +1243,64 @@ static int clock_tz_posix_type_at(const clock_tz_posix *posix, const int64_t utc
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     if (posix->has_dst == 0)
     {
         *offset_out = posix->standard_offset;
         *is_dst_out = 0;
         return CPLAT_OK;
     }
+
     ret = cplat_internal_clock_civil_from_seconds(utc_seconds, &year, &month, &day, &hour, &minute, &second);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     base_year = year;
     for (y = base_year - 2; y <= base_year + 2; y++)
     {
         int64_t start;
         int64_t end;
+
         if (y < 1 || y > 10000)
         {
             continue;
         }
+
         ret = clock_tz_posix_transition(&posix->start, y, posix->standard_offset, &start);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
         ret = clock_tz_posix_transition(&posix->end, y, posix->daylight_offset, &end);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
         if (start <= utc_seconds && start > latest_transition)
         {
             latest_transition = start;
             latest_dst = 1;
         }
+
         if (end <= utc_seconds && end > latest_transition)
         {
             latest_transition = end;
             latest_dst = 0;
         }
     }
+
     if (latest_transition == INT64_MIN)
     {
         latest_dst = 0;
     }
+
     *is_dst_out = latest_dst;
     *offset_out = latest_dst != 0 ? posix->daylight_offset : posix->standard_offset;
+
     return CPLAT_OK;
 }
 
@@ -1160,15 +1316,18 @@ static int clock_tz_type_at(const clock_tz_rules *rules, const int64_t utc_secon
     {
         return clock_tz_posix_type_at(&rules->tail, utc_seconds, offset_out, is_dst_out);
     }
+
     if (rules->transition_count != 0U)
     {
         last_transition = clock_tz_signed_be(
             rules->transitions + (size_t)(rules->transition_count - 1U) * rules->time_width, rules->time_width);
+
         if (rules->tail.valid != 0 && utc_seconds > last_transition)
         {
             return clock_tz_posix_type_at(&rules->tail, utc_seconds, offset_out, is_dst_out);
         }
     }
+
     high = rules->transition_count;
     while (low < high)
     {
@@ -1183,6 +1342,7 @@ static int clock_tz_type_at(const clock_tz_rules *rules, const int64_t utc_secon
             high = middle;
         }
     }
+
     if (low == 0U)
     {
         type_index = (uint32_t)rules->default_type;
@@ -1191,18 +1351,22 @@ static int clock_tz_type_at(const clock_tz_rules *rules, const int64_t utc_secon
     {
         type_index = rules->transition_types[low - 1U];
     }
+
     if (type_index >= rules->type_count)
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
+
     *offset_out = (int32_t)clock_tz_signed_be(rules->types + (size_t)type_index * 6U, 4U);
     *is_dst_out = rules->types[(size_t)type_index * 6U + 4U] != 0U ? 1 : 0;
+
     return CPLAT_OK;
 }
 
 static int clock_tz_add_offset(const int32_t offset, int32_t *offsets, size_t *count)
 {
     size_t i;
+
     for (i = 0U; i < *count; i++)
     {
         if (offsets[i] == offset)
@@ -1210,12 +1374,15 @@ static int clock_tz_add_offset(const int32_t offset, int32_t *offsets, size_t *c
             return CPLAT_OK;
         }
     }
+
     if (*count >= CLOCK_TZ_MAX_OFFSETS)
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     offsets[*count] = offset;
     *count += 1U;
+
     return CPLAT_OK;
 }
 
@@ -1224,6 +1391,7 @@ static int clock_tz_collect_offsets(const clock_tz_rules *rules, int32_t *offset
     uint32_t i;
     size_t count = 0U;
     int ret;
+
     for (i = 0U; i < rules->type_count; i++)
     {
         int32_t offset = (int32_t)clock_tz_signed_be(rules->types + (size_t)i * 6U, 4U);
@@ -1233,6 +1401,7 @@ static int clock_tz_collect_offsets(const clock_tz_rules *rules, int32_t *offset
             return ret;
         }
     }
+
     if (rules->tail.valid != 0)
     {
         ret = clock_tz_add_offset(rules->tail.standard_offset, offsets_out, &count);
@@ -1240,13 +1409,16 @@ static int clock_tz_collect_offsets(const clock_tz_rules *rules, int32_t *offset
         {
             return ret;
         }
+
         ret = clock_tz_add_offset(rules->tail.daylight_offset, offsets_out, &count);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
     }
+
     *count_out = count;
+
     return CPLAT_OK;
 }
 
@@ -1259,7 +1431,9 @@ static int clock_tz_civil_seconds(const int year, const int month, const int day
     {
         return ret;
     }
+
     *seconds_out = days * INT64_C(86400) + (int64_t)hour * INT64_C(3600) + (int64_t)minute * INT64_C(60) + second;
+
     return CPLAT_OK;
 }
 
@@ -1269,7 +1443,9 @@ static int clock_tz_safe_add(const int64_t left, const int64_t right, int64_t *s
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     *sum_out = left + right;
+
     return CPLAT_OK;
 }
 
@@ -1277,10 +1453,12 @@ static int clock_tz_get_local_fields(const int64_t utc_seconds, const int32_t of
                                      int *day_out, int *hour_out, int *minute_out, int *second_out)
 {
     int64_t local_seconds;
+
     if (clock_tz_safe_add(utc_seconds, offset, &local_seconds) != CPLAT_OK)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     return cplat_internal_clock_civil_from_seconds(local_seconds, year_out, month_out, day_out, hour_out, minute_out,
                                                    second_out);
 }
@@ -1292,17 +1470,20 @@ static int clock_tz_compare_civil(const int year, const int month, const int day
     const int left[] = {year, month, day, hour, minute, second};
     const int right[] = {other_year, other_month, other_day, other_hour, other_minute, other_second};
     size_t i;
+
     for (i = 0U; i < sizeof(left) / sizeof(left[0]); i++)
     {
         if (left[i] < right[i])
         {
             return -1;
         }
+
         if (left[i] > right[i])
         {
             return 1;
         }
     }
+
     return 0;
 }
 

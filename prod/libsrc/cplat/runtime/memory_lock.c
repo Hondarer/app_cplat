@@ -674,6 +674,7 @@ static int prefault_stack(size_t stack_prefault_bytes)
         else
         {
             int stack_result = pthread_attr_getstack(&attr, &stack_addr, &stack_size);
+
             /*
              * Linux では pthread_attr_destroy() は常に成功し、必要な値は直前で取得済みのため、
              * 戻り値は明示的に破棄する。

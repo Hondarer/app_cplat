@@ -36,6 +36,7 @@ SC_HANDLE OpenSCManagerU(const char *lpMachineName, const char *lpDatabaseName, 
     {
         rc = cplat_utf8_to_wstr_alloc(&wmachine, lpMachineName);
     }
+
     if (rc == CPLAT_OK && lpDatabaseName != NULL)
     {
         rc = cplat_utf8_to_wstr_alloc(&wdatabase, lpDatabaseName);
@@ -77,26 +78,32 @@ SC_HANDLE CreateServiceU(SC_HANDLE hSCManager, const char *lpServiceName, const 
     {
         rc = cplat_utf8_to_wstr_alloc(&wservice_name, lpServiceName);
     }
+
     if (rc == CPLAT_OK && lpDisplayName != NULL)
     {
         rc = cplat_utf8_to_wstr_alloc(&wdisplay_name, lpDisplayName);
     }
+
     if (rc == CPLAT_OK && lpBinaryPathName != NULL)
     {
         rc = cplat_utf8_to_wstr_alloc(&wbinary_path_name, lpBinaryPathName);
     }
+
     if (rc == CPLAT_OK && lpLoadOrderGroup != NULL)
     {
         rc = cplat_utf8_to_wstr_alloc(&wload_order_group, lpLoadOrderGroup);
     }
+
     if (rc == CPLAT_OK && lpDependencies != NULL)
     {
         rc = cplat_utf8_to_wstr_alloc(&wdependencies, lpDependencies);
     }
+
     if (rc == CPLAT_OK && lpServiceStartName != NULL)
     {
         rc = cplat_utf8_to_wstr_alloc(&wservice_start_name, lpServiceStartName);
     }
+
     if (rc == CPLAT_OK && lpPassword != NULL)
     {
         rc = cplat_utf8_to_wstr_alloc(&wpassword, lpPassword);
@@ -242,6 +249,7 @@ BOOL StartServiceCtrlDispatcherU(const SERVICE_TABLE_ENTRYU *lpServiceStartTable
     {
         rc = cplat_utf8_to_wstr_alloc(&w_table[i].lpServiceName, lpServiceStartTable[i].lpServiceName);
         w_table[i].lpServiceProc = lpServiceStartTable[i].lpServiceProc;
+
         if (rc != CPLAT_OK)
         {
             break;
@@ -262,6 +270,7 @@ BOOL StartServiceCtrlDispatcherU(const SERVICE_TABLE_ENTRYU *lpServiceStartTable
     {
         cplat_internal_win32_free_keep_last_error(w_table[i].lpServiceName);
     }
+
     cplat_internal_win32_free_keep_last_error(w_table);
 
     if (rc != CPLAT_OK)

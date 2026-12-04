@@ -179,6 +179,7 @@ void cplat_socket_close(const cplat_socket sock)
 
     /* 解放経路で呼び出しても呼び出し前の診断情報が失われないように保存と復元を行う。 */
     cplat_error_get_last(&saved);
+
     /* 解放の関数であり、失敗を受けても呼び出し元が取れる行動がないため、戻り値は明示的に破棄する。 */
     (void)closesocket((SOCKET)sock);
     cplat_error_set_last(&saved);
@@ -271,6 +272,7 @@ int cplat_socket_accept(const cplat_socket sock, cplat_ipv4_endpoint *peer_out, 
     if (WSAEventSelect(accepted, NULL, 0) == SOCKET_ERROR)
     {
         const int saved_error = WSAGetLastError();
+
         /* 正規化に失敗したソケットは公開せず破棄します。 */
         (void)closesocket(accepted);
         return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)saved_error);
@@ -280,6 +282,7 @@ int cplat_socket_accept(const cplat_socket sock, cplat_ipv4_endpoint *peer_out, 
     if (ioctlsocket(accepted, FIONBIO, &blocking_mode) == SOCKET_ERROR)
     {
         const int saved_error = WSAGetLastError();
+
         /* 正規化に失敗したソケットは公開せず破棄します。 */
         (void)closesocket(accepted);
         return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)saved_error);
@@ -491,6 +494,7 @@ int cplat_socket_set_multicast_ttl(const cplat_socket sock, const unsigned int t
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     if (sock == CPLAT_INVALID_SOCKET)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
@@ -1016,6 +1020,7 @@ static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_
                 WSASetLastError(WSAEFAULT);
                 return SOCKET_ERROR;
             }
+
             poll_timeout = (int)remaining_ms;
         }
 
@@ -1024,6 +1029,7 @@ static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_
         {
             return SOCKET_ERROR;
         }
+
         if (poll_result != 0 || deadline->infinite != 0)
         {
             return poll_result;
@@ -1035,6 +1041,7 @@ static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_
             WSASetLastError(WSAEFAULT);
             return SOCKET_ERROR;
         }
+
         if (expired != 0)
         {
             return 0;
@@ -1054,10 +1061,12 @@ static int sleep_until_deadline(const cplat_internal_wait_deadline *deadline)
         {
             return result;
         }
+
         if (expired != 0)
         {
             return CPLAT_OK;
         }
+
         Sleep((DWORD)remaining_ms);
     }
 }

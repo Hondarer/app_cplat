@@ -313,6 +313,7 @@ static int ensure_one_dir(const char *dir, cplat_error *detail_out)
 
         return cplat_internal_error_report_errno(detail_out, ENOTDIR);
     }
+
     if (is_path_conversion_error(result))
     {
         return result;
@@ -324,6 +325,7 @@ static int ensure_one_dir(const char *dir, cplat_error *detail_out)
     {
         return CPLAT_OK;
     }
+
     if (is_path_conversion_error(mkdir_result))
     {
         return mkdir_result;

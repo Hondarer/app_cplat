@@ -819,6 +819,7 @@ static bool is_category_matched(const describe_context *context, const string_ca
         /* 定数は検証済みであり、読み取りが失敗しないため、戻り値は明示的に破棄する。 */
         (void)string_catalog_filter_read_constant(context->constants, context->constant_size, offset, &constant);
         lower = real_of_constant(context, &constant);
+
         /* 定数は検証済みであり、読み取りが失敗しないため、戻り値は明示的に破棄する。 */
         (void)string_catalog_filter_read_constant(context->constants, context->constant_size, constant.next_offset,
                                                   &constant);
@@ -986,10 +987,12 @@ static void append_predicate(describe_context *context, const string_catalog_fil
     if (instruction->operator_kind == (uint8_t)STRING_CATALOG_FILTER_OPERATOR_BETWEEN)
     {
         append_before(context, phrases->between_before);
+
         /* 定数は検証済みであり、読み取りが失敗しないため、戻り値は明示的に破棄する。 */
         (void)string_catalog_filter_read_constant(context->constants, context->constant_size, offset, &constant);
         append_constant(context, &constant);
         append_text(&context->writer, phrases->between_middle);
+
         /* 定数は検証済みであり、読み取りが失敗しないため、戻り値は明示的に破棄する。 */
         (void)string_catalog_filter_read_constant(context->constants, context->constant_size, constant.next_offset,
                                                   &constant);

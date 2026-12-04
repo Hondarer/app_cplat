@@ -172,6 +172,7 @@ static int s_shutdown_registration_result = CPLAT_ERR_UNKNOWN;
 #define STDERR_TS_BUF_SIZE CPLAT_INTERNAL_TRACE_TIMESTAMP_BUFFER_SIZE
 
 static const char s_hex_chars[] = "0123456789ABCDEF";
+
 /** 16 進ダンプ切り詰め時の省略記号です。 */
 #define HEX_DUMP_ELLIPSIS "..."
 
@@ -1959,6 +1960,7 @@ static int to_eventlog_level(const cplat_trace_level lv)
         return (int)CPLAT_TRACE_LEVEL_ERROR;
     case CPLAT_TRACE_LEVEL_FORCE_WARNING:
         return (int)CPLAT_TRACE_LEVEL_WARNING;
+
     /* 強制出力の VERBOSE、DEBUG、NONE は EventLog 側の運用方針に合わせ、常時記録の INFO へ引き上げる。 */
     case CPLAT_TRACE_LEVEL_FORCE_INFO:
     case CPLAT_TRACE_LEVEL_FORCE_VERBOSE:

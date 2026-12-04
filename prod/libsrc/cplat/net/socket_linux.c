@@ -931,6 +931,7 @@ static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_inte
                 errno = EIO;
                 return -1;
             }
+
             poll_timeout = (int)remaining_ms;
         }
 
@@ -939,6 +940,7 @@ static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_inte
         {
             continue;
         }
+
         if (poll_result != 0 || deadline->infinite != 0)
         {
             return poll_result;
@@ -950,6 +952,7 @@ static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_inte
             errno = EIO;
             return -1;
         }
+
         if (expired != 0)
         {
             return 0;

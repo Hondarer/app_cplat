@@ -99,12 +99,14 @@ static inline int cplat_internal_wait_deadline_initialize(const cplat_timespan t
         {
             return result;
         }
+
         value.monotonic = end;
     }
 
     value.infinite = 0;
     value.no_wait = 0;
     *deadline_out = value;
+
     return CPLAT_OK;
 }
 
@@ -152,6 +154,7 @@ static inline int cplat_internal_wait_deadline_remaining(const cplat_internal_wa
     {
         return result;
     }
+
     if (order >= 0)
     {
         *remaining_out = cplat_timespan_zero();
@@ -165,6 +168,7 @@ static inline int cplat_internal_wait_deadline_remaining(const cplat_internal_wa
     {
         *expired_out = 0;
     }
+
     return result;
 }
 
@@ -195,12 +199,14 @@ static inline int cplat_internal_wait_deadline_remaining_ms(const cplat_internal
     {
         return result;
     }
+
     if (deadline->infinite != 0)
     {
         *milliseconds_out = maximum_ms;
         *expired_out = 0;
         return CPLAT_OK;
     }
+
     if (expired != 0)
     {
         *milliseconds_out = 0U;
@@ -224,6 +230,7 @@ static inline int cplat_internal_wait_deadline_remaining_ms(const cplat_internal
 
     *milliseconds_out = (uint32_t)milliseconds;
     *expired_out = 0;
+
     return CPLAT_OK;
 }
 

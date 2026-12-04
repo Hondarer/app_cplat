@@ -192,46 +192,58 @@ int cplat_decompress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const si
 
             z.avail_in = input_count;
             z.avail_out = output_count;
+
             if (output_remaining == 0U)
             {
                 z.next_out = &scratch;
             }
+
             ret = zlib_app_inflate(&z, Z_NO_FLUSH);
             consumed = (size_t)(input_count - z.avail_in);
             produced = (size_t)(output_count - z.avail_out);
             input_remaining -= consumed;
+
             if (produced > output_remaining)
             {
                 break;
             }
+
             output_remaining -= produced;
+
             if (ret == Z_STREAM_END)
             {
                 result = output_remaining == 0U ? CPLAT_OK : CPLAT_ERR_CORRUPT_DATA;
                 break;
             }
+
             if (ret == Z_MEM_ERROR)
             {
                 result = CPLAT_ERR_OUT_OF_MEMORY;
                 break;
             }
+
             if (ret != Z_OK || (consumed == 0U && produced == 0U))
             {
                 if (ret != Z_OK && ret != Z_BUF_ERROR && ret != Z_DATA_ERROR && ret != Z_NEED_DICT)
                 {
                     result = CPLAT_ERR_UNKNOWN;
                 }
+
                 break;
             }
         }
+
         /* 結果は zlib_app_inflate の戻り値から決めており、解放の失敗で変わらないため、戻り値は明示的に破棄する。 */
         (void)zlib_app_inflateEnd(&z);
+
         if (result != CPLAT_OK)
         {
             return result;
         }
     }
+
     *dst_len = (size_t)orig_len;
+
     return CPLAT_OK;
 }
 

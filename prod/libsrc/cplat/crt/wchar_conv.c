@@ -67,7 +67,9 @@ int cplat_internal_utf8_to_wide_n(wchar_t **wtext_out, int *count_out, const cha
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     *wtext_out = NULL;
+
     if (count_out != NULL)
     {
         *count_out = 0;
@@ -103,6 +105,7 @@ int cplat_internal_utf8_to_wide_n(wchar_t **wtext_out, int *count_out, const cha
     }
 
     *wtext_out = wtext;
+
     if (count_out != NULL)
     {
         *count_out = converted;
@@ -202,6 +205,7 @@ int cplat_wstr_to_utf8_alloc(char **utf8_text_out, const wchar_t *wtext)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     *utf8_text_out = NULL;
 
     if (wtext == NULL)
@@ -234,6 +238,7 @@ int cplat_wstr_to_utf8_alloc(char **utf8_text_out, const wchar_t *wtext)
     }
 
     *utf8_text_out = utf8_text;
+
     return CPLAT_OK;
 }
 

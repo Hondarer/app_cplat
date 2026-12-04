@@ -69,8 +69,10 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_from_parts(const int64_t seconds, cons
     {
         return ret;
     }
+
     result.tv_nsec = normalized_nanoseconds;
     *value_out = result;
+
     return CPLAT_OK;
 }
 
@@ -82,6 +84,7 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_normalize(const cplat_utc_time *value,
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     return cplat_utc_time_from_parts(value->tv_sec, value->tv_nsec, value_out);
 }
 
@@ -102,10 +105,12 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_now(cplat_utc_time *value_out)
     {
         return cplat_internal_error_report_errno(NULL, errno);
     }
+
     if (native.tv_nsec < 0 || native.tv_nsec >= CLOCK_TIME_NANOSECONDS_PER_SECOND)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     result.tv_sec = (int64_t)native.tv_sec;
     result.tv_nsec = (int64_t)native.tv_nsec;
 #elif defined(PLATFORM_WINDOWS)
@@ -127,12 +132,14 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_now(cplat_utc_time *value_out)
     {
         result.tv_sec = -(int64_t)(epoch_offset_seconds - seconds_since_filetime_epoch);
     }
+
     result.tv_nsec = (int64_t)((ticks.QuadPart % filetime_units_per_second) * UINT64_C(100));
 #else
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_ */
 
     *value_out = result;
+
     return CPLAT_OK;
 }
 
@@ -180,6 +187,7 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_difference(const cplat_utc_time *left,
 
     result.tv_nsec = nanoseconds;
     *span_out = result;
+
     return CPLAT_OK;
 }
 
@@ -218,6 +226,7 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_compare(const cplat_utc_time *left, co
     }
 
     *order_out = order;
+
     return CPLAT_OK;
 }
 
@@ -236,6 +245,7 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_equals(const cplat_utc_time *left, con
 
     equal = left->tv_sec == right->tv_sec && left->tv_nsec == right->tv_nsec;
     *equal_out = equal;
+
     return CPLAT_OK;
 }
 
@@ -264,15 +274,18 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_format_rfc3339(const cplat_utc_time *v
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (value->tv_sec < earliest_rfc3339_seconds || value->tv_sec >= latest_rfc3339_seconds_exclusive)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     ret = cplat_internal_clock_civil_from_seconds(value->tv_sec, &year, &month, &day, &hour, &minute, &second);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     if (year < 1 || year > 9999)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
@@ -295,26 +308,33 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_format_rfc3339(const cplat_utc_time *v
     clock_utc_time_write_digits(formatted, &position, (unsigned int)minute, 2U);
     formatted[position++] = ':';
     clock_utc_time_write_digits(formatted, &position, (unsigned int)second, 2U);
+
     if (fractional_digits > 0)
     {
         uint64_t fractional_value = (uint64_t)value->tv_nsec;
+
         for (i = 8; i >= 0; i--)
         {
             fractional[i] = (char)('0' + (fractional_value % UINT64_C(10)));
             fractional_value /= UINT64_C(10);
         }
+
         formatted[position++] = '.';
+
         for (i = 0; i < fractional_digits; i++)
         {
             formatted[position++] = fractional[i];
         }
     }
+
     formatted[position++] = 'Z';
     formatted[position] = '\0';
+
     for (i = 0; i <= (int)position; i++)
     {
         buffer_out[i] = formatted[i];
     }
+
     return CPLAT_OK;
 }
 
@@ -336,6 +356,7 @@ static int clock_utc_time_combine(const cplat_utc_time *value, const cplat_times
 
     terms[0] = value->tv_sec;
     terms[1] = span->tv_sec;
+
     if (subtract != 0)
     {
         nanoseconds = value->tv_nsec - span->tv_nsec;
@@ -345,6 +366,7 @@ static int clock_utc_time_combine(const cplat_utc_time *value, const cplat_times
     {
         nanoseconds = value->tv_nsec + span->tv_nsec;
     }
+
     cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
     ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
     if (ret != CPLAT_OK)
@@ -355,6 +377,7 @@ static int clock_utc_time_combine(const cplat_utc_time *value, const cplat_times
     result.tv_sec = seconds;
     result.tv_nsec = nanoseconds;
     *value_out = result;
+
     return CPLAT_OK;
 }
 
@@ -367,10 +390,12 @@ static void clock_utc_time_write_digits(char *buffer, size_t *position, unsigned
     {
         divisor *= 10U;
     }
+
     for (i = 0U; i < width; i++)
     {
         buffer[*position] = (char)('0' + ((value / divisor) % 10U));
         *position += 1U;
+
         if (divisor > 1U)
         {
             divisor /= 10U;

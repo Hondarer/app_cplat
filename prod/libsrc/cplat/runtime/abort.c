@@ -123,6 +123,7 @@ void cplat_abort_at(const cplat_abort_kind kind, const char *message, const char
         for (;;)
         {
             cplat_timespan wait_interval;
+
             if (cplat_timespan_from_milliseconds(ABORT_WAIT_INTERVAL_MS, &wait_interval) != CPLAT_OK ||
                 cplat_sleep(wait_interval) != CPLAT_OK)
             {

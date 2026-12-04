@@ -51,6 +51,7 @@ static inline uint64_t cplat_internal_clock_magnitude(const int64_t value)
     {
         return (uint64_t)(-(value + 1)) + UINT64_C(1);
     }
+
     return (uint64_t)value;
 }
 
@@ -115,6 +116,7 @@ static inline int cplat_internal_clock_sum_seconds(const int64_t *values, const 
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         positive_sum += positive[i];
         negative_sum += negative[i];
     }
@@ -127,6 +129,7 @@ static inline int cplat_internal_clock_sum_seconds(const int64_t *values, const 
     {
         *seconds_out = (int64_t)positive_sum;
     }
+
     return CPLAT_OK;
 }
 
@@ -141,6 +144,7 @@ static inline void cplat_internal_clock_split_nanoseconds(const int64_t value, i
         carry -= INT64_C(1);
         nanoseconds += CLOCK_TIME_NANOSECONDS_PER_SECOND;
     }
+
     *carry_out = carry;
     *nanoseconds_out = nanoseconds;
 }

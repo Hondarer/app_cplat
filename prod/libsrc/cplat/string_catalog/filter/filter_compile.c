@@ -1303,6 +1303,7 @@ static bool parse_operator(compiler *state, string_catalog_filter_instruction *i
         {TOKEN_KIND_GREATER, STRING_CATALOG_FILTER_OPERATOR_GREATER},
         {TOKEN_KIND_GREATER_EQUAL, STRING_CATALOG_FILTER_OPERATOR_GREATER_EQUAL},
     };
+
     /* 各要素の pad は、-Wmissing-field-initializers の警告を避けるために 0U を明示する。 */
     static const struct operator_word
     {

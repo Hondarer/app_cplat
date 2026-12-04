@@ -143,6 +143,7 @@ int main(int argc, char *argv[])
         (void)fprintf(stderr, "引数の解析の準備に失敗しました。\n");
         return EXIT_FAILURE;
     }
+
     /*
      * 登録の失敗はパーサーに記録され、直後の cplat_argparser_get_register_error_count() で検査するため、
      * 戻り値は明示的に破棄する。
@@ -824,6 +825,7 @@ static int cmd_dispose(trace_cli_session *session, const struct trace_cli_comman
     cplat_tracer_dispose(&session->handle);
     session->handle = NULL;
     session->prompt_state = TRACE_CLI_PROMPT_STATE_DISPOSED;
+
     /*
      * 結果の出力の失敗は標準出力のストリームに残り、main が終了の直前にまとめて検査するため、
      * 戻り値は明示的に破棄する。

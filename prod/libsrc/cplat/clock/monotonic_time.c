@@ -68,8 +68,10 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_from_parts(const int64_t seconds
     {
         return ret;
     }
+
     result.tv_nsec = normalized_nanoseconds;
     *value_out = result;
+
     return CPLAT_OK;
 }
 
@@ -82,6 +84,7 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_normalize(const cplat_monotonic_
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     return cplat_monotonic_time_from_parts(value->tv_sec, value->tv_nsec, value_out);
 }
 
@@ -102,10 +105,12 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_now(cplat_monotonic_time *value_
     {
         return cplat_internal_error_report_errno(NULL, errno);
     }
+
     if (native.tv_sec < 0 || native.tv_nsec < 0 || native.tv_nsec >= CLOCK_TIME_NANOSECONDS_PER_SECOND)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     result.tv_sec = (int64_t)native.tv_sec;
     result.tv_nsec = (int64_t)native.tv_nsec;
 #elif defined(PLATFORM_WINDOWS)
@@ -122,12 +127,14 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_now(cplat_monotonic_time *value_
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     symbol = GetProcAddress(realtime_api, "QueryUnbiasedInterruptTimePrecise");
     if (symbol == NULL)
     {
         (void)FreeLibrary(realtime_api);
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     query_time = (clock_query_unbiased_interrupt_time_precise_fn)(void *)symbol;
     query_time(&ticks);
     result.tv_sec = (int64_t)(ticks / UINT64_C(10000000));
@@ -138,6 +145,7 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_now(cplat_monotonic_time *value_
 #endif /* PLATFORM_ */
 
     *value_out = result;
+
     return CPLAT_OK;
 }
 
@@ -187,6 +195,7 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_difference(const cplat_monotonic
 
     result.tv_nsec = nanoseconds;
     *span_out = result;
+
     return CPLAT_OK;
 }
 
@@ -225,6 +234,7 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_compare(const cplat_monotonic_ti
     }
 
     *order_out = order;
+
     return CPLAT_OK;
 }
 
@@ -243,6 +253,7 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_equals(const cplat_monotonic_tim
 
     equal = left->tv_sec == right->tv_sec && left->tv_nsec == right->tv_nsec;
     *equal_out = equal;
+
     return CPLAT_OK;
 }
 
@@ -264,6 +275,7 @@ static int clock_monotonic_time_combine(const cplat_monotonic_time *value, const
 
     terms[0] = value->tv_sec;
     terms[1] = span->tv_sec;
+
     if (subtract != 0)
     {
         nanoseconds = value->tv_nsec - span->tv_nsec;
@@ -273,6 +285,7 @@ static int clock_monotonic_time_combine(const cplat_monotonic_time *value, const
     {
         nanoseconds = value->tv_nsec + span->tv_nsec;
     }
+
     cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
 
     ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
@@ -280,8 +293,10 @@ static int clock_monotonic_time_combine(const cplat_monotonic_time *value, const
     {
         return ret;
     }
+
     result.tv_sec = seconds;
     result.tv_nsec = nanoseconds;
     *value_out = result;
+
     return CPLAT_OK;
 }

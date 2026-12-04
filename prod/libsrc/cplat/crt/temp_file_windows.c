@@ -152,16 +152,19 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     name_offset += extended_chars;
     memcpy(path + name_offset, dir + skip_chars, (dir_length - skip_chars) * sizeof(wchar_t));
     name_offset += dir_length - skip_chars;
+
     if (separator_chars != 0U)
     {
         path[name_offset] = L'\\';
         name_offset += 1U;
     }
+
     if (prefix_chars != 0U)
     {
         memcpy(path + name_offset, prefix, prefix_chars * sizeof(wchar_t));
         name_offset += prefix_chars;
     }
+
     cplat_free(dir);
 
     for (attempt = 0; attempt < CPLAT_INTERNAL_TEMP_FILE_ATTEMPT_MAX; ++attempt)
@@ -203,6 +206,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     }
 
     cplat_free(path);
+
     return cplat_internal_error_report_windows_error(detail_out, last_error);
 }
 

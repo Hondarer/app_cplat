@@ -287,6 +287,7 @@ int cplat_session_token_open_user(const cplat_session_id *session_id, const cpla
 
     is_greeter = (strcmp(class_text, SESSION_LINUX_CLASS_GREETER) == 0);
     free(class_text);
+
     if (is_greeter != 0)
     {
         cplat_internal_error_record_success(detail_out);

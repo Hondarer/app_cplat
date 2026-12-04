@@ -119,6 +119,7 @@ DWORD GetModuleFileNameU(HMODULE hModule, char *lpFilename, DWORD nSize)
     /* パス区切り文字は正規化せず、UTF-16 の最終エラーを厳密に分類します。 */
     rc = cplat_wstr_to_utf8_alloc(&utf8, wbuf);
     cplat_internal_win32_free_keep_last_error(wbuf);
+
     if (rc != CPLAT_OK)
     {
         cplat_internal_win32_set_last_error_from_result(rc);
@@ -183,6 +184,7 @@ BOOL WriteConsoleU(HANDLE hConsoleOutput, const char *lpBuffer, DWORD nNumberOfC
     }
 
     result = WriteConsoleW(hConsoleOutput, wtext, (DWORD)wcount, &wwritten, lpReserved);
+
     /*
      * WriteConsoleW() は、書き込んだ UTF-16 の単位数を返す。
      * UTF-16 の単位数と UTF-8 のバイト数は比例しないため、書き込んだ単位数からバイト数を換算せず、

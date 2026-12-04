@@ -99,11 +99,13 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     ret = clock_windows_init_zone_snapshot(&snapshot);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     if (has_utc != 0)
     {
         int utc_year;
@@ -119,6 +121,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             return CPLAT_ERR_OUT_OF_RANGE;
         }
     }
+
     if (has_utc != 0)
     {
         ret = clock_windows_local_for_utc(&snapshot.zone, known_utc_seconds, &local_system_time);
@@ -126,12 +129,14 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
         {
             return ret;
         }
+
         ret = clock_windows_system_time_to_fields(&local_system_time, &resolved_year, &resolved_month, &resolved_day,
                                                   &resolved_hour, &resolved_minute, &resolved_second);
         if (ret != CPLAT_OK || resolved_year < 1970 || resolved_year > 9999)
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         if (month != 0 && !clock_windows_same_civil(&local_system_time, year, month, day, hour, minute, second))
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
@@ -146,22 +151,26 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
     }
+
     ret = clock_windows_add_year_rules(&snapshot, resolved_year);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     ret = clock_windows_civil_seconds(resolved_year, resolved_month, resolved_day, resolved_hour, resolved_minute,
                                       resolved_second, &civil_seconds);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     ret = clock_windows_collect_offsets(&snapshot, offsets, &offset_count);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
+
     for (i = 0U; i < offset_count; i++)
     {
         int64_t candidate_utc;
@@ -169,25 +178,30 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
         int is_dst;
         size_t j;
         int duplicate = 0;
+
         if (clock_windows_safe_add(civil_seconds, -(int64_t)offsets[i], &candidate_utc) != CPLAT_OK)
         {
             continue;
         }
+
         ret = clock_windows_local_for_utc(&snapshot.zone, candidate_utc, &candidate_local);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
         if (!clock_windows_same_civil(&candidate_local, resolved_year, resolved_month, resolved_day, resolved_hour,
                                       resolved_minute, resolved_second))
         {
             continue;
         }
+
         ret = clock_windows_get_offset_and_dst(&snapshot, resolved_year, offsets[i], &is_dst);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
         for (j = 0U; j < candidate_count; j++)
         {
             if (candidates[j].seconds == candidate_utc)
@@ -196,33 +210,40 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
                 break;
             }
         }
+
         if (duplicate != 0)
         {
             continue;
         }
+
         if (candidate_count >= 3U)
         {
             return CPLAT_ERR_UNSUPPORTED;
         }
+
         candidates[candidate_count].seconds = candidate_utc;
         candidates[candidate_count].offset = offsets[i];
         candidates[candidate_count].is_dst = is_dst;
         candidate_count++;
     }
+
     if (candidate_count == 0U)
     {
         return has_utc != 0 ? CPLAT_ERR_UNSUPPORTED : CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (candidate_count > 2U)
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     if (candidate_count == 2U && candidates[0].seconds > candidates[1].seconds)
     {
         clock_windows_candidate temporary = candidates[0];
         candidates[0] = candidates[1];
         candidates[1] = temporary;
     }
+
     if (has_utc != 0)
     {
         for (i = 0U; i < candidate_count; i++)
@@ -232,6 +253,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
                 break;
             }
         }
+
         if (i == candidate_count)
         {
             return CPLAT_ERR_UNSUPPORTED;
@@ -241,6 +263,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
     {
         i = candidate_count == 2U ? (size_t)ambiguous_request : 0U;
     }
+
     result.utc_seconds = candidates[i].seconds;
     result.utc_offset_seconds = candidates[i].offset;
     result.year = resolved_year;
@@ -253,6 +276,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
     result.ambiguous = candidate_count == 2U && i == 1U ? 1U : 0U;
     result.padding = 0U;
     *resolution_out = result;
+
     return CPLAT_OK;
 }
 
@@ -263,20 +287,24 @@ static int clock_windows_get_year_rule(DYNAMIC_TIME_ZONE_INFORMATION *zone, cons
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     if (GetTimeZoneInformationForYear((USHORT)year, zone, information_out) == FALSE)
     {
         return cplat_internal_error_report_windows_error(NULL, GetLastError());
     }
+
     return CPLAT_OK;
 }
 
 static int clock_windows_init_zone_snapshot(clock_windows_zone_snapshot *snapshot_out)
 {
     (void)memset(snapshot_out, 0, sizeof(*snapshot_out));
+
     if (GetDynamicTimeZoneInformation(&snapshot_out->zone) == TIME_ZONE_ID_INVALID)
     {
         return cplat_internal_error_report_windows_error(NULL, GetLastError());
     }
+
     return CPLAT_OK;
 }
 
@@ -292,11 +320,13 @@ static int clock_windows_add_year_rules(clock_windows_zone_snapshot *snapshot, c
         {
             continue;
         }
+
         ret = clock_windows_get_year_rule(&snapshot->zone, adjacent_year, &information);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
         if (snapshot->zone.DynamicDaylightTimeDisabled != FALSE || information.DaylightDate.wMonth == 0U ||
             information.StandardDate.wMonth == 0U)
         {
@@ -304,10 +334,12 @@ static int clock_windows_add_year_rules(clock_windows_zone_snapshot *snapshot, c
             (void)memset(&information.DaylightDate, 0, sizeof(information.DaylightDate));
             (void)memset(&information.StandardDate, 0, sizeof(information.StandardDate));
         }
+
         snapshot->rules[snapshot->rule_count].year = adjacent_year;
         snapshot->rules[snapshot->rule_count].information = information;
         snapshot->rule_count++;
     }
+
     return snapshot->rule_count != 0U ? CPLAT_OK : CPLAT_ERR_UNSUPPORTED;
 }
 
@@ -319,14 +351,17 @@ static int clock_windows_offsets(const TIME_ZONE_INFORMATION *information, int32
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     *standard_out = (int32_t)standard;
     *daylight_out = (int32_t)daylight;
+
     return CPLAT_OK;
 }
 
 static int clock_windows_add_offset(const int32_t offset, int32_t *offsets, size_t *count)
 {
     size_t i;
+
     for (i = 0U; i < *count; i++)
     {
         if (offsets[i] == offset)
@@ -334,12 +369,15 @@ static int clock_windows_add_offset(const int32_t offset, int32_t *offsets, size
             return CPLAT_OK;
         }
     }
+
     if (*count >= CLOCK_WINDOWS_MAX_OFFSETS)
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     offsets[*count] = offset;
     *count += 1U;
+
     return CPLAT_OK;
 }
 
@@ -349,6 +387,7 @@ static int clock_windows_collect_offsets(const clock_windows_zone_snapshot *snap
     size_t count = 0U;
     size_t i;
     int ret;
+
     for (i = 0U; i < snapshot->rule_count; i++)
     {
         int32_t standard;
@@ -358,18 +397,22 @@ static int clock_windows_collect_offsets(const clock_windows_zone_snapshot *snap
         {
             return ret;
         }
+
         ret = clock_windows_add_offset(standard, offsets_out, &count);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
         ret = clock_windows_add_offset(daylight, offsets_out, &count);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
     }
+
     *count_out = count;
+
     return CPLAT_OK;
 }
 
@@ -382,7 +425,9 @@ static int clock_windows_civil_seconds(const int year, const int month, const in
     {
         return ret;
     }
+
     *seconds_out = days * INT64_C(86400) + (int64_t)hour * INT64_C(3600) + (int64_t)minute * INT64_C(60) + second;
+
     return CPLAT_OK;
 }
 
@@ -399,6 +444,7 @@ static int clock_windows_system_time_from_seconds(const int64_t seconds, SYSTEMT
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     (void)memset(system_time_out, 0, sizeof(*system_time_out));
     system_time_out->wYear = (WORD)year;
     system_time_out->wMonth = (WORD)month;
@@ -407,6 +453,7 @@ static int clock_windows_system_time_from_seconds(const int64_t seconds, SYSTEMT
     system_time_out->wMinute = (WORD)minute;
     system_time_out->wSecond = (WORD)second;
     system_time_out->wMilliseconds = 0U;
+
     return CPLAT_OK;
 }
 
@@ -419,12 +466,14 @@ static int clock_windows_system_time_to_fields(const SYSTEMTIME *system_time, in
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     *year_out = (int)system_time->wYear;
     *month_out = (int)system_time->wMonth;
     *day_out = (int)system_time->wDay;
     *hour_out = (int)system_time->wHour;
     *minute_out = (int)system_time->wMinute;
     *second_out = (int)system_time->wSecond;
+
     return CPLAT_OK;
 }
 
@@ -437,10 +486,12 @@ static int clock_windows_local_for_utc(const DYNAMIC_TIME_ZONE_INFORMATION *zone
     {
         return ret;
     }
+
     if (SystemTimeToTzSpecificLocalTimeEx(zone, &utc, local_out) == FALSE)
     {
         return cplat_internal_error_report_windows_error(NULL, GetLastError());
     }
+
     return CPLAT_OK;
 }
 
@@ -460,10 +511,12 @@ static int clock_windows_get_offset_and_dst(const clock_windows_zone_snapshot *s
             break;
         }
     }
+
     if (information == NULL)
     {
         return CPLAT_ERR_UNSUPPORTED;
     }
+
     {
         int ret = clock_windows_offsets(information, &standard, &daylight);
         if (ret != CPLAT_OK)
@@ -471,16 +524,19 @@ static int clock_windows_get_offset_and_dst(const clock_windows_zone_snapshot *s
             return ret;
         }
     }
+
     if (daylight != standard && offset == daylight)
     {
         *is_dst_out = 1;
         return CPLAT_OK;
     }
+
     if (offset == standard)
     {
         *is_dst_out = 0;
         return CPLAT_OK;
     }
+
     return CPLAT_ERR_UNSUPPORTED;
 }
 
@@ -490,7 +546,9 @@ static int clock_windows_safe_add(const int64_t left, const int64_t right, int64
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
+
     *sum_out = left + right;
+
     return CPLAT_OK;
 }
 

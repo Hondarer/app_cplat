@@ -84,6 +84,7 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_from_parts(const int64_t seconds, cons
 
     result.tv_nsec = normalized_nanoseconds;
     *value_out = result;
+
     return CPLAT_OK;
 }
 
@@ -95,11 +96,13 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_normalize(const cplat_timespan *value,
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (cplat_timespan_is_infinity(*value))
     {
         *value_out = *value;
         return CPLAT_OK;
     }
+
     return cplat_timespan_from_parts(value->tv_sec, value->tv_nsec, value_out);
 }
 
@@ -125,6 +128,7 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_from_microseconds(const int64_t value,
     const int64_t nanoseconds_per_microsecond = INT64_C(1000);
     const int64_t seconds = value / microseconds_per_second;
     const int64_t fraction = value % microseconds_per_second;
+
     return cplat_timespan_from_parts(seconds, fraction * nanoseconds_per_microsecond, span_out);
 }
 
@@ -143,6 +147,7 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_from_milliseconds(const int64_t value,
     const int64_t nanoseconds_per_millisecond = INT64_C(1000000);
     const int64_t seconds = value / milliseconds_per_second;
     const int64_t fraction = value % milliseconds_per_second;
+
     return cplat_timespan_from_parts(seconds, fraction * nanoseconds_per_millisecond, span_out);
 }
 
@@ -161,8 +166,10 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_from_seconds(const int64_t value, cpla
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     const cplat_timespan result = {value, 0};
     *span_out = result;
+
     return CPLAT_OK;
 }
 
@@ -207,6 +214,7 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_negate(const cplat_timespan *value, cp
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         result.tv_sec = -value->tv_sec;
         result.tv_nsec = 0;
     }
@@ -222,6 +230,7 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_negate(const cplat_timespan *value, cp
     }
 
     *span_out = result;
+
     return CPLAT_OK;
 }
 
@@ -261,6 +270,7 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_compare(const cplat_timespan *left, co
     }
 
     *order_out = order;
+
     return CPLAT_OK;
 }
 
@@ -275,10 +285,12 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_equals(const cplat_timespan *left, con
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (!cplat_timespan_is_infinity(*left) && !cplat_internal_clock_timespan_is_normalized(left))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (!cplat_timespan_is_infinity(*right) && !cplat_internal_clock_timespan_is_normalized(right))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
@@ -286,6 +298,7 @@ CPLAT_EXPORT int CPLAT_API cplat_timespan_equals(const cplat_timespan *left, con
 
     equal = left->tv_sec == right->tv_sec && left->tv_nsec == right->tv_nsec;
     *equal_out = equal;
+
     return CPLAT_OK;
 }
 
@@ -301,17 +314,20 @@ static int clock_timespan_to_units(const cplat_timespan *span, const uint64_t na
     }
 
     const uint64_t fraction = (uint64_t)span->tv_nsec / nanoseconds_per_unit;
+
     if (span->tv_sec >= 0)
     {
         if ((uint64_t)span->tv_sec > (uint64_t)INT64_MAX / units_per_second)
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         value = span->tv_sec * (int64_t)units_per_second;
         if (fraction > (uint64_t)INT64_MAX - (uint64_t)value)
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         value += (int64_t)fraction;
     }
     else
@@ -326,20 +342,24 @@ static int clock_timespan_to_units(const cplat_timespan *span, const uint64_t na
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         magnitude = seconds_magnitude * units_per_second;
         if (magnitude < fractional_units)
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         magnitude -= fractional_units;
         if (magnitude > negative_limit)
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }
+
         value = magnitude == 0U ? INT64_C(0) : -(int64_t)(magnitude - UINT64_C(1)) - INT64_C(1);
     }
 
     *value_out = value;
+
     return CPLAT_OK;
 }
 
@@ -362,6 +382,7 @@ static int clock_timespan_combine(const cplat_timespan *left, const cplat_timesp
 
     terms[0] = left->tv_sec;
     terms[1] = right->tv_sec;
+
     if (subtract != 0)
     {
         nanoseconds = left->tv_nsec - right->tv_nsec;
@@ -371,6 +392,7 @@ static int clock_timespan_combine(const cplat_timespan *left, const cplat_timesp
     {
         nanoseconds = left->tv_nsec + right->tv_nsec;
     }
+
     cplat_internal_clock_split_nanoseconds(nanoseconds, &terms[2], &nanoseconds);
 
     ret = cplat_internal_clock_sum_seconds(terms, subtract_mask, 3U, &seconds);
@@ -382,5 +404,6 @@ static int clock_timespan_combine(const cplat_timespan *left, const cplat_timesp
     result.tv_sec = seconds;
     result.tv_nsec = nanoseconds;
     *span_out = result;
+
     return CPLAT_OK;
 }

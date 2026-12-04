@@ -294,7 +294,9 @@ int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     *cancel_out = NULL;
+
     if (cplat_internal_socket_startup(detail_out) != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
@@ -306,6 +308,7 @@ int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat
         return cplat_internal_error_report_windows_error_as(detail_out, ERROR_NOT_ENOUGH_MEMORY,
                                                             CPLAT_ERR_OUT_OF_MEMORY);
     }
+
     cancel->event = WSACreateEvent();
     if (cancel->event == WSA_INVALID_EVENT)
     {
@@ -313,8 +316,10 @@ int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat
         cplat_free(cancel);
         return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)saved_error);
     }
+
     cancel->signaled = 0;
     *cancel_out = cancel;
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -326,13 +331,16 @@ int cplat_socket_wait_cancel_signal(cplat_socket_wait_cancel *cancel, cplat_erro
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     InterlockedExchange(&cancel->signaled, 1);
+
     /* 失敗しても原子的な通知状態を保持し、最大 50 [ms] の状態確認で待機を解除します。 */
     if (!WSASetEvent(cancel->event))
     {
         const int saved_error = WSAGetLastError();
         (void)saved_error;
     }
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -344,6 +352,7 @@ int cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel, cplat_error
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     /* 手動リセット イベントを先に戻し、失敗時は原子的な通知状態を維持します。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsaresetevent
      * see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsacreateevent
@@ -354,7 +363,9 @@ int cplat_socket_wait_cancel_reset(cplat_socket_wait_cancel *cancel, cplat_error
         const int saved_error = WSAGetLastError();
         return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)saved_error);
     }
+
     InterlockedExchange(&cancel->signaled, 0);
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -368,7 +379,9 @@ void cplat_socket_wait_cancel_dispose(cplat_socket_wait_cancel *cancel)
     {
         return;
     }
+
     cplat_error_get_last(&saved);
+
     /* 解放関数であり、失敗を受けても利用側に取れる手段がありません。 */
     (void)WSACloseEvent(cancel->event);
     cplat_free(cancel);
@@ -386,7 +399,9 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     *watch_out = NULL;
+
     if (cplat_internal_socket_startup(detail_out) != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
@@ -401,6 +416,7 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
         return cplat_internal_error_report_windows_error_as(detail_out, ERROR_NOT_ENOUGH_MEMORY,
                                                             CPLAT_ERR_OUT_OF_MEMORY);
     }
+
     memset(watch, 0, sizeof(*watch));
     watch->sock = (SOCKET)sock;
     watch->event_shared = WSA_INVALID_EVENT;
@@ -416,6 +432,7 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
         cplat_free(watch);
         return cplat_internal_error_report_windows_error(detail_out, (unsigned long)saved_error);
     }
+
     watch->lock_initialized = 1;
     watch->event_shared = WSACreateEvent();
     if (watch->event_shared == WSA_INVALID_EVENT)
@@ -423,12 +440,14 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
         last_error = WSAGetLastError();
         goto cleanup;
     }
+
     watch->event_read = WSACreateEvent();
     if (watch->event_read == WSA_INVALID_EVENT)
     {
         last_error = WSAGetLastError();
         goto cleanup;
     }
+
     watch->event_write = WSACreateEvent();
     if (watch->event_write == WSA_INVALID_EVENT)
     {
@@ -456,15 +475,19 @@ cleanup:
     {
         (void)WSACloseEvent(watch->event_read);
     }
+
     if (watch->event_shared != WSA_INVALID_EVENT)
     {
         (void)WSACloseEvent(watch->event_shared);
     }
+
     if (watch->lock_initialized != 0)
     {
         DeleteCriticalSection(&watch->lock);
     }
+
     cplat_free(watch);
+
     return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)last_error);
 }
 
@@ -478,7 +501,9 @@ void cplat_socket_watch_detach(cplat_socket_watch *watch)
     {
         return;
     }
+
     cplat_error_get_last(&saved);
+
     /* 登録を解く時点では公開関数の待機者がいない契約です。 */
     (void)WSAEventSelect(watch->sock, NULL, 0);
     (void)WSACloseEvent(watch->event_write);
@@ -504,27 +529,33 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     for (size_t index = 0U; index < count; ++index)
     {
         ready_out[index] = 0U;
+
         if (watches[index] != NULL)
         {
             if (watches[index]->sock == INVALID_SOCKET)
             {
                 return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
             }
+
             ++valid_count;
         }
     }
+
     if (valid_count == 0U && cancel == NULL && cplat_timespan_is_infinity(timeout))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, result);
     }
+
     return wait_readable_many(watches, count, cancel, &deadline, ready_out, detail_out);
 }
 
@@ -539,6 +570,7 @@ int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wai
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     return wait_one_direction(watch, cancel, timeout, SOCKET_WATCH_WRITE, &terminal, detail_out);
 }
 
@@ -552,7 +584,9 @@ int cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, const si
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     *sent_out = 0U;
+
     return send_once(watch, buf, len, sent_out, 0, NULL, 0, 1, NULL, detail_out);
 }
 
@@ -562,16 +596,19 @@ int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const 
                               const cplat_ipv4_endpoint *endpoint, size_t *sent_out, cplat_error *detail_out)
 {
     struct sockaddr_in native;
+
     if (watch == NULL || watch->sock == INVALID_SOCKET || buf == NULL || endpoint == NULL || sent_out == NULL ||
         len > CPLAT_SOCKET_MAX_TRANSFER)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     memset(&native, 0, sizeof(native));
     native.sin_family = AF_INET;
     memcpy(&native.sin_addr.S_un.S_addr, &endpoint->address, sizeof(native.sin_addr.S_un.S_addr));
     memcpy(&native.sin_port, &endpoint->port, sizeof(native.sin_port));
     *sent_out = 0U;
+
     return send_once(watch, buf, len, sent_out, 1, (const struct sockaddr *)&native, (int)sizeof(native), 1, NULL,
                      detail_out);
 }
@@ -596,11 +633,13 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
     {
         *sent_count_out = 0U;
     }
+
     if (watch == NULL || watch->sock == INVALID_SOCKET || datagrams == NULL || sent_count_out == NULL || count == 0U ||
         count > CPLAT_SOCKET_SENDTO_MULTI_MAX)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     for (index = 0U; index < count; index++)
     {
         if (datagrams[index].buf == NULL || datagrams[index].endpoint == NULL ||
@@ -620,6 +659,7 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
         native.sin_family = AF_INET;
         memcpy(&native.sin_addr.S_un.S_addr, &datagrams[index].endpoint->address, sizeof(native.sin_addr.S_un.S_addr));
         memcpy(&native.sin_port, &datagrams[index].endpoint->port, sizeof(native.sin_port));
+
         /* WSAEWOULDBLOCK の場合の送信可能の状態の更新は、send_once() が行う。 */
         result = send_once(watch, datagrams[index].buf, datagrams[index].len, &sent, 1,
                            (const struct sockaddr *)&native, (int)sizeof(native), 1, NULL, detail_out);
@@ -629,6 +669,7 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
             {
                 return result;
             }
+
             break;
         }
 
@@ -639,8 +680,10 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
             {
                 return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
             }
+
             break;
         }
+
         *sent_count_out = index + 1U;
     }
 
@@ -656,10 +699,12 @@ int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, cons
 {
     size_t transferred = 0U;
     const int result = transfer_all(watch, (void *)buf, len, cancel, timeout, &transferred, 1, detail_out);
+
     if (sent_out != NULL)
     {
         *sent_out = transferred;
     }
+
     return result;
 }
 
@@ -671,10 +716,12 @@ int cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, const size
 {
     size_t transferred = 0U;
     const int result = transfer_all(watch, buf, len, cancel, timeout, &transferred, 0, detail_out);
+
     if (received_out != NULL)
     {
         *received_out = transferred;
     }
+
     return result;
 }
 
@@ -693,15 +740,18 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, result);
     }
+
     if (cancel_is_signaled(cancel))
     {
         return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
     }
+
     memset(&native, 0, sizeof(native));
     native.sin_family = AF_INET;
     memcpy(&native.sin_addr.S_un.S_addr, &endpoint->address, sizeof(native.sin_addr.S_un.S_addr));
@@ -720,6 +770,7 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
         watch_unlock(watch);
         return cplat_internal_error_report_success(detail_out);
     }
+
     {
         const int saved_error = WSAGetLastError();
         if (saved_error != WSAEWOULDBLOCK && saved_error != WSAEINPROGRESS && saved_error != WSAEALREADY)
@@ -727,6 +778,7 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
             return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)saved_error);
         }
     }
+
     return wait_one_direction_with_deadline(watch, cancel, &deadline, SOCKET_WATCH_CONNECT, NULL, detail_out);
 }
 
@@ -757,6 +809,7 @@ static void store_internal_error_locked(cplat_socket_watch *watch, const int win
 {
     watch->internal_result =
         cplat_internal_error_report_winsock_error(&watch->internal_detail, (unsigned long)winsock_error);
+
     /* 状態を保持し、50 [ms] の有限確認で起床通知の失敗を回収します。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsasetevent
      * see: https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-setevent
@@ -765,6 +818,7 @@ static void store_internal_error_locked(cplat_socket_watch *watch, const int win
     {
         (void)WSASetEvent(watch->event_read);
     }
+
     if (watch->event_write_usable != 0)
     {
         (void)WSASetEvent(watch->event_write);
@@ -786,6 +840,7 @@ static void signal_directions_locked(cplat_socket_watch *watch)
         const int saved_error = WSAGetLastError();
         (void)saved_error;
     }
+
     if (write_ready != 0 && watch->event_write_usable != 0 && !WSASetEvent(watch->event_write))
     {
         const int saved_error = WSAGetLastError();
@@ -805,6 +860,7 @@ static int enumerate_network_events_locked(cplat_socket_watch *watch)
     }
 
     memset(&events, 0, sizeof(events));
+
     if (WSAEnumNetworkEvents(watch->sock, watch->event_shared, &events) == SOCKET_ERROR)
     {
         const int saved_error = WSAGetLastError();
@@ -815,31 +871,37 @@ static int enumerate_network_events_locked(cplat_socket_watch *watch)
     if ((events.lNetworkEvents & FD_READ) != 0)
     {
         watch->pending |= FD_READ;
+
         if (events.iErrorCode[FD_READ_BIT] != 0)
         {
             watch->event_error_read = events.iErrorCode[FD_READ_BIT];
             watch->event_error = events.iErrorCode[FD_READ_BIT];
         }
     }
+
     if ((events.lNetworkEvents & FD_ACCEPT) != 0)
     {
         watch->pending |= FD_ACCEPT;
+
         if (events.iErrorCode[FD_ACCEPT_BIT] != 0)
         {
             watch->event_error_read = events.iErrorCode[FD_ACCEPT_BIT];
             watch->event_error = events.iErrorCode[FD_ACCEPT_BIT];
         }
     }
+
     if ((events.lNetworkEvents & FD_WRITE) != 0)
     {
         watch->writable = 1;
         ++watch->write_gen;
+
         if (events.iErrorCode[FD_WRITE_BIT] != 0)
         {
             watch->event_error_write = events.iErrorCode[FD_WRITE_BIT];
             watch->event_error = events.iErrorCode[FD_WRITE_BIT];
         }
     }
+
     if ((events.lNetworkEvents & FD_CONNECT) != 0)
     {
         watch->connect_done = 1;
@@ -848,12 +910,15 @@ static int enumerate_network_events_locked(cplat_socket_watch *watch)
         {
             watch->event_error = watch->connect_error;
         }
+
         watch->writable = 1;
         ++watch->write_gen;
     }
+
     if ((events.lNetworkEvents & FD_CLOSE) != 0)
     {
         watch->closed = 1;
+
         if (events.iErrorCode[FD_CLOSE_BIT] != 0)
         {
             watch->event_error = events.iErrorCode[FD_CLOSE_BIT];
@@ -861,6 +926,7 @@ static int enumerate_network_events_locked(cplat_socket_watch *watch)
     }
 
     signal_directions_locked(watch);
+
     return CPLAT_OK;
 }
 
@@ -876,26 +942,31 @@ static int process_shared_event(cplat_socket_watch *watch, int *wait_error)
     {
         return 0;
     }
+
     if (wait_result == WSA_WAIT_FAILED)
     {
         if (wait_error != NULL)
         {
             *wait_error = WSAGetLastError();
         }
+
         return -1;
     }
+
     if (wait_result != WSA_WAIT_EVENT_0)
     {
         if (wait_error != NULL)
         {
             *wait_error = WSAEINVAL;
         }
+
         return -1;
     }
 
     watch_lock(watch);
     (void)enumerate_network_events_locked(watch);
     watch_unlock(watch);
+
     return 1;
 }
 
@@ -918,26 +989,32 @@ static int poll_current_state(cplat_socket_watch *watch, const short requested_e
     }
 
     watch_lock(watch);
+
     if ((descriptor.revents & POLLNVAL) != 0)
     {
         watch_unlock(watch);
         return cplat_internal_error_report_winsock_error_as(detail_out, WSAEINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     if ((descriptor.revents & (POLLERR | POLLHUP)) != 0)
     {
         watch->closed = 1;
     }
+
     if ((requested_events & POLLRDNORM) != 0 && (descriptor.revents & (POLLRDNORM | POLLIN)) != 0)
     {
         watch->pending |= FD_READ;
     }
+
     if ((requested_events & POLLWRNORM) != 0 && (descriptor.revents & (POLLWRNORM | POLLOUT)) != 0)
     {
         watch->writable = 1;
         ++watch->write_gen;
     }
+
     signal_directions_locked(watch);
     watch_unlock(watch);
+
     return CPLAT_OK;
 }
 
@@ -950,22 +1027,26 @@ static int inspect_direction(cplat_socket_watch *watch, const socket_watch_direc
     int result = CPLAT_OK;
 
     *ready_out = 0;
+
     if (terminal_out != NULL)
     {
         *terminal_out = 0;
     }
+
     if (connect_error_out != NULL)
     {
         *connect_error_out = 0;
     }
 
     watch_lock(watch);
+
     if (watch->internal_result != CPLAT_OK)
     {
         if (detail_out != NULL)
         {
             *detail_out = watch->internal_detail;
         }
+
         result = watch->internal_result;
         cplat_error_set_last(&watch->internal_detail);
         watch_unlock(watch);
@@ -1007,6 +1088,7 @@ static int inspect_direction(cplat_socket_watch *watch, const socket_watch_direc
             {
                 *connect_error_out = watch->connect_error;
             }
+
             watch->connect_consumed = 1;
         }
         else if (has_condition == 0 && watch->event_write_usable != 0 && !WSAResetEvent(watch->event_write))
@@ -1022,8 +1104,10 @@ static int inspect_direction(cplat_socket_watch *watch, const socket_watch_direc
         *terminal_out = (watch->closed != 0) || (watch->event_error != 0) || (watch->event_error_read != 0) ||
                         (watch->event_error_write != 0);
     }
+
     *ready_out = has_condition;
     watch_unlock(watch);
+
     return result;
 }
 
@@ -1055,6 +1139,7 @@ static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, remaining_result);
     }
+
     if (expired != 0)
     {
         return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
@@ -1073,17 +1158,21 @@ static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_
         if (wait_result == WSA_WAIT_FAILED)
         {
             const int saved_error = WSAGetLastError();
+
             if (cancel_is_signaled(cancel))
             {
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
             }
+
             return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)saved_error);
         }
+
         if (wait_result != WSA_WAIT_TIMEOUT && wait_result < WSA_WAIT_EVENT_0 + count)
         {
             return cplat_internal_error_report_success(detail_out);
         }
     }
+
     return cplat_internal_error_report_success(detail_out);
 }
 
@@ -1098,14 +1187,17 @@ static DWORD make_read_wait_events(cplat_socket_watch *const *watches, const siz
     {
         events[used++] = cancel->event;
     }
+
     for (size_t index = 0U; index < count; ++index)
     {
         cplat_socket_watch *watch = watches[index];
         int duplicate = 0;
+
         if (watch == NULL)
         {
             continue;
         }
+
         for (size_t prior = 0U; prior < index; ++prior)
         {
             if (watches[prior] == watch)
@@ -1114,19 +1206,23 @@ static DWORD make_read_wait_events(cplat_socket_watch *const *watches, const siz
                 break;
             }
         }
+
         if (duplicate != 0)
         {
             continue;
         }
 
         watch_lock(watch);
+
         if (watch->event_read_usable != 0)
         {
             events[used++] = watch->event_read;
         }
+
         events[used++] = watch->event_shared;
         watch_unlock(watch);
     }
+
     return used;
 }
 
@@ -1140,13 +1236,17 @@ static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_c
     {
         events[used++] = cancel->event;
     }
+
     watch_lock(watch);
+
     if (watch->event_write_usable != 0)
     {
         events[used++] = watch->event_write;
     }
+
     events[used++] = watch->event_shared;
     watch_unlock(watch);
+
     return used;
 }
 
@@ -1172,16 +1272,19 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
         for (size_t index = 0U; index < count; ++index)
         {
             int wait_error = 0;
+
             if (watches[index] == NULL)
             {
                 continue;
             }
+
             if (process_shared_event(watches[index], &wait_error) < 0)
             {
                 first_wait_error = wait_error;
                 break;
             }
         }
+
         if (first_wait_error != 0)
         {
             if (cancel_is_signaled(cancel))
@@ -1189,6 +1292,7 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
                 memset(ready_out, 0, count);
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
             }
+
             return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)first_wait_error);
         }
 
@@ -1213,19 +1317,24 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
             memset(ready_out, 0, count);
             return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
         }
+
         memset(ready_out, 0, count);
+
         for (size_t index = 0U; index < count; ++index)
         {
             int is_ready;
+
             if (watches[index] == NULL)
             {
                 continue;
             }
+
             const int result = inspect_direction(watches[index], SOCKET_WATCH_READ, &is_ready, NULL, NULL, detail_out);
             if (result != CPLAT_OK)
             {
                 return result;
             }
+
             if (is_ready != 0)
             {
                 for (size_t duplicate = 0U; duplicate < count; ++duplicate)
@@ -1235,14 +1344,17 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
                         ready_out[duplicate] = 1U;
                     }
                 }
+
                 any_ready = 1;
             }
         }
+
         if (cancel_is_signaled(cancel))
         {
             memset(ready_out, 0, count);
             return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
         }
+
         if (any_ready != 0)
         {
             return cplat_internal_error_report_success(detail_out);
@@ -1256,11 +1368,13 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
             {
                 return cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
+
             if (expired != 0)
             {
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
             }
         }
+
         if (deadline->no_wait != 0)
         {
             return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
@@ -1285,6 +1399,7 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
                                             cplat_error *detail_out)
 {
     WSAEVENT wait_events[3];
+
     if (terminal_out != NULL)
     {
         *terminal_out = 0;
@@ -1302,12 +1417,14 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
         {
             return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
         }
+
         if (process_shared_event(watch, &wait_error) < 0)
         {
             if (cancel_is_signaled(cancel))
             {
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
             }
+
             return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)wait_error);
         }
 
@@ -1327,14 +1444,17 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
         {
             return result;
         }
+
         if (terminal_out != NULL)
         {
             *terminal_out = terminal;
         }
+
         if (cancel_is_signaled(cancel))
         {
             return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
         }
+
         if (is_ready != 0)
         {
             if (direction == SOCKET_WATCH_CONNECT)
@@ -1343,6 +1463,7 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
                 {
                     return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)connect_error);
                 }
+
                 if (terminal != 0)
                 {
                     int terminal_error;
@@ -1351,13 +1472,16 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
                                      : watch->event_error_write != 0 ? watch->event_error_write
                                                                      : 0;
                     watch_unlock(watch);
+
                     if (terminal_error != 0)
                     {
                         return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)terminal_error);
                     }
+
                     return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
                 }
             }
+
             return cplat_internal_error_report_success(detail_out);
         }
 
@@ -1369,11 +1493,13 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
             {
                 return cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
+
             if (expired != 0)
             {
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
             }
         }
+
         if (deadline->no_wait != 0)
         {
             return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
@@ -1402,6 +1528,7 @@ static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cance
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
@@ -1423,6 +1550,7 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
     watch_lock(watch);
     observed_generation = watch->write_gen;
     watch_unlock(watch);
+
     if (interrupted_out != NULL)
     {
         *interrupted_out = 0;
@@ -1431,6 +1559,7 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
     for (;;)
     {
         int transferred;
+
         if (use_sendto != 0)
         {
             transferred = sendto(watch->sock, (const char *)buf, (int)len, 0, address, address_len);
@@ -1439,12 +1568,14 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
         {
             transferred = send(watch->sock, (const char *)buf, (int)len, 0);
         }
+
         if (transferred != SOCKET_ERROR)
         {
             if (transferred < 0 || (size_t)transferred > len)
             {
                 return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
             }
+
             *sent_out = (size_t)transferred;
             return cplat_internal_error_report_success(detail_out);
         }
@@ -1456,6 +1587,7 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
             {
                 continue;
             }
+
             if (interrupted_out != NULL)
             {
                 *interrupted_out = 1;
@@ -1463,12 +1595,15 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
                 return cplat_internal_error_report_success(detail_out);
             }
         }
+
         if (result == WSAEWOULDBLOCK)
         {
             watch_lock(watch);
+
             if (watch->write_gen == observed_generation)
             {
                 watch->writable = 0;
+
                 if (watch->closed == 0 && watch->event_error == 0 && watch->event_error_write == 0 &&
                     (watch->connect_done == 0 || watch->connect_consumed != 0) && watch->event_write_usable != 0 &&
                     !WSAResetEvent(watch->event_write))
@@ -1478,8 +1613,10 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
                     watch->event_write_usable = 0;
                 }
             }
+
             watch_unlock(watch);
         }
+
         return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)result);
     }
 }
@@ -1499,11 +1636,13 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
     {
         *transferred_out = 0U;
     }
+
     if (watch == NULL || watch->sock == INVALID_SOCKET || buf == NULL || transferred_out == NULL ||
         len > CPLAT_SOCKET_MAX_TRANSFER || cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
+
     result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
     if (result != CPLAT_OK)
     {
@@ -1524,11 +1663,13 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
             *transferred_out = transferred;
             return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
         }
+
         if (transferred == len)
         {
             *transferred_out = transferred;
             return cplat_internal_error_report_success(detail_out);
         }
+
         if (deadline.no_wait != 0 && no_wait_io_attempted == 0)
         {
             expired = 0;
@@ -1541,6 +1682,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                 *transferred_out = transferred;
                 return cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
+
             if (expired != 0)
             {
                 *transferred_out = transferred;
@@ -1554,10 +1696,12 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
             int interrupted = 0;
             const int send_result = send_once(watch, (const uint8_t *)buf + transferred, remaining, &sent, 0, NULL, 0,
                                               0, &interrupted, detail_out);
+
             if (interrupted != 0)
             {
                 continue;
             }
+
             if (send_result == CPLAT_ERR_WOULD_BLOCK)
             {
                 transferred_once = -1;
@@ -1574,6 +1718,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                     *transferred_out = transferred;
                     return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
                 }
+
                 transferred_once = (int)sent;
             }
         }
@@ -1587,11 +1732,13 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                 {
                     continue;
                 }
+
                 if (saved_error != WSAEWOULDBLOCK)
                 {
                     *transferred_out = transferred;
                     return cplat_internal_error_report_winsock_error(detail_out, (unsigned long)saved_error);
                 }
+
                 transferred_once = -1;
             }
             else if (transferred_once == 0)
@@ -1600,6 +1747,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSAESHUTDOWN, CPLAT_ERR_EOF);
             }
         }
+
         no_wait_io_attempted = 1;
 
         if (transferred_once == -1)
@@ -1609,6 +1757,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                 *transferred_out = transferred;
                 return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
             }
+
             deadline_result = get_deadline_remaining(&deadline, &remaining_ms, &expired);
             if (deadline_result != CPLAT_OK || expired != 0)
             {
@@ -1617,6 +1766,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                            ? cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT)
                            : cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
+
             {
                 const int wait_result = wait_one_direction_with_deadline(
                     watch, cancel, &deadline, sending != 0 ? SOCKET_WATCH_WRITE : SOCKET_WATCH_READ, &terminal,
@@ -1626,15 +1776,19 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                     *transferred_out = transferred;
                     return wait_result;
                 }
+
                 terminal_hint = terminal;
             }
+
             continue;
         }
+
         if (transferred_once < 0 || (size_t)transferred_once > remaining)
         {
             *transferred_out = transferred;
             return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
         }
+
         transferred += (size_t)transferred_once;
         terminal_hint = 0;
     }

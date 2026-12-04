@@ -326,11 +326,13 @@ int string_catalog_filter_read_constant(const unsigned char *constants, const ui
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
         memcpy(&constant_out->real, constants + payload_offset, sizeof(constant_out->real));
+
         /* コンパイルは NaN と無限大を字句の誤りとして拒否するため、有限値だけを正規の形とする。 */
         if (!isfinite(constant_out->real))
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
+
         break;
 
     case STRING_CATALOG_FILTER_CONSTANT_KIND_STRING:

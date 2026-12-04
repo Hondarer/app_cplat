@@ -54,6 +54,7 @@ int cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array, const si
                 break;
             }
         }
+
         if (previous != fobj_index)
         {
             continue;
@@ -71,11 +72,13 @@ int cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array, const si
 
         free_entry_impl(cache->impl);
         cache->impl = NULL;
+
         if (cache->lock != NULL)
         {
             cplat_local_lock_dispose(cache->lock);
             cache->lock = NULL;
         }
+
         cplat_atomic_store_i32(&cache->lock_state, 0, CPLAT_MEMORY_ORDER_RELAXED);
         cplat_atomic_store_i32(&cache->resolved, 0, CPLAT_MEMORY_ORDER_RELAXED);
         cplat_atomic_store_i32(&cache->failed, 0, CPLAT_MEMORY_ORDER_RELAXED);

@@ -57,6 +57,7 @@ int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_e
     }
 
     *dir_out = NULL;
+
     if (length_out != NULL)
     {
         *length_out = 0U;
@@ -99,10 +100,12 @@ int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_e
         {
             buffer[written] = L'\0';
             *dir_out = buffer;
+
             if (length_out != NULL)
             {
                 *length_out = (size_t)written;
             }
+
             return cplat_internal_error_report_success(detail_out);
         }
 
@@ -132,6 +135,7 @@ int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_e
     }
 
     cplat_free(buffer);
+
     return cplat_internal_error_report_windows_error_as(detail_out, ERROR_INSUFFICIENT_BUFFER,
                                                         CPLAT_ERR_BUFFER_TOO_SMALL);
 }

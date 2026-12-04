@@ -1220,6 +1220,7 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
             {
                 wait_result = cplat_process_wait(child_process, poll_interval);
             }
+
             if (process_pipe_channel(&stdout_ch, child_pid, effective_output_fn, context) != 0 ||
                 process_pipe_channel(&stderr_ch, child_pid, effective_output_fn, context) != 0)
             {
@@ -1504,6 +1505,7 @@ static int start_elevated_self(const char *arguments, cplat_process **child_out,
     }
 
     *child_pid_out = child_pid;
+
     return CPLAT_OK;
 }
 
@@ -1554,6 +1556,7 @@ static int is_valid_pipe_token(const char *token)
         }
 
         len++;
+
         if (len > CPLAT_ELEVATED_PIPE_TOKEN_MAX_LEN)
         {
             return 0;
@@ -1609,6 +1612,7 @@ static int build_pipe_name(wchar_t *pipe_name_out, const size_t pipe_name_cap, c
     }
 
     pos = prefix_chars;
+
     for (i = 0; token[i] != '\0'; i++)
     {
         pos++;
@@ -1796,6 +1800,7 @@ static int init_pipe_channel(elevated_pipe_channel *ch, const cplat_elevated_pro
     }
 
     ch->overlapped.hEvent = ch->event;
+
     if (ConnectNamedPipe(ch->pipe, &ch->overlapped))
     {
         ch->connected = 1;
@@ -1842,6 +1847,7 @@ static int verify_pipe_client_pid(elevated_pipe_channel *ch, const DWORD child_p
     }
 
     ch->verified = 1;
+
     return 0;
 }
 
@@ -2012,6 +2018,7 @@ static int reopen_std_stream(FILE *stream, HANDLE handle, int open_flags, DWORD 
     }
 
     clearerr(stream);
+
     if (!SetStdHandle(std_handle_id, (HANDLE)_get_osfhandle(expected_fd)))
     {
         return -1;

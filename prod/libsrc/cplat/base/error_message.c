@@ -258,6 +258,7 @@ int cplat_internal_errno_message(char *buf, const size_t buf_size, const int err
     }
 #else
     (void)errno_value;
+
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_ */
 }
@@ -302,6 +303,7 @@ int cplat_internal_win32_error_message(char *buf, const size_t buf_size, const u
     }
 
     rc = cplat_wstr_to_utf8_alloc(&utf8, wmessage);
+
     /*
      * ALLOCATE_BUFFER で確保したワイド文字列は UTF-8 へ複製済みで、解放の失敗で結果が変わらないため、
      * 戻り値は明示的に破棄する。

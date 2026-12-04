@@ -305,6 +305,7 @@ int cplat_etw_session_start(const char *session_name, const char *provider_guid_
             return result;
         }
     }
+
     if (session->session_name_w == NULL)
     {
         dispose_session(session);
@@ -453,13 +454,16 @@ void cplat_etw_session_stop(cplat_etw_session *session)
              * セッションの構造体、名前、プロパティは解放しない。
              */
             cplat_timespan abandon_timeout;
+
             if (cplat_timespan_from_milliseconds(s_stop_abandon_timeout_ms, &abandon_timeout) != CPLAT_OK ||
                 cplat_thread_join(session->thread_handle, abandon_timeout) != CPLAT_OK)
             {
                 cplat_atomic_store_i32(&session->callback_closed, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
+
                 while (cplat_atomic_load_i32(&session->callback_active, CPLAT_MEMORY_ORDER_SEQ_CST) != 0)
                 {
                     cplat_timespan poll_interval;
+
                     if (cplat_timespan_from_milliseconds(1, &poll_interval) != CPLAT_OK ||
                         cplat_sleep(poll_interval) != CPLAT_OK)
                     {
@@ -704,6 +708,7 @@ static void extract_event_fields(PEVENT_RECORD pEvent, const TRACE_EVENT_INFO *i
         USHORT consumed;
 
         prop = &info->EventPropertyInfoArray[i];
+
         /*
          * 構造体、配列、名前なし、カスタム スキーマ、および長さの属性を持つプロパティは、
          * UserData 上の大きさをこの関数では求められないため、読み取りを打ち切る。

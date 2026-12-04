@@ -462,6 +462,7 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
 
     /* 未オープンなら開き直す。共有モードは、他プロセスのローテーションで実体が入れ替わった場合も開き直す。 */
     reopen_ret = CPLAT_OK;
+
     if (handle->file_open == 0 || (handle->shared != 0 && sink_points_to_current_file(handle) == 0))
     {
         reopen_ret = close_file(handle);
@@ -828,6 +829,7 @@ static int open_file_with_retry(cplat_trace_file_sink *p)
     for (retry_count = 0; retry_count < TRACE_FILE_OPEN_RETRY_COUNT; retry_count++)
     {
         cplat_timespan retry_interval;
+
         if (cplat_timespan_from_milliseconds(TRACE_FILE_OPEN_RETRY_INTERVAL_MS, &retry_interval) != CPLAT_OK ||
             cplat_sleep(retry_interval) != CPLAT_OK)
         {
@@ -926,6 +928,7 @@ static int rotate_file(cplat_trace_file_sink *p)
     }
 
     cplat_error_clear(&detail);
+
     if (cplat_remove(new_path, &detail) != 0 && detail.result != CPLAT_ERR_NOT_FOUND)
     {
         return CPLAT_ERR_UNKNOWN;

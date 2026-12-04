@@ -259,6 +259,7 @@ void cplat_console_dispose(void)
             console_diag_logf("console_dispose SetConsoleMode stdout failed handle=0x%p error=%lu", (void *)h,
                               (unsigned long)GetLastError());
         }
+
         s_orig_stdout_mode = 0;
     }
 
@@ -270,6 +271,7 @@ void cplat_console_dispose(void)
             console_diag_logf("console_dispose SetConsoleMode stderr failed handle=0x%p error=%lu", (void *)h,
                               (unsigned long)GetLastError());
         }
+
         s_orig_stderr_mode = 0;
     }
 
@@ -280,6 +282,7 @@ void cplat_console_dispose(void)
         {
             console_diag_logf("console_dispose SetConsoleCP failed error=%lu", (unsigned long)GetLastError());
         }
+
         s_orig_input_cp = 0;
     }
 
@@ -289,6 +292,7 @@ void cplat_console_dispose(void)
         {
             console_diag_logf("console_dispose SetConsoleOutputCP failed error=%lu", (unsigned long)GetLastError());
         }
+
         s_orig_output_cp = 0;
     }
 }
@@ -361,6 +365,7 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
 
             SetLastError(ERROR_SUCCESS);
             free_result = FreeConsole();
+
             /*
              * 失敗した API の直後に、ほかの API を呼ぶ前に GetLastError() を取り込む。
              * see: https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-getlasterror
@@ -425,6 +430,7 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
      * (GetStdHandle / WriteConsole 系や tracer の stderr sink が参照する)。
      */
     stream_failed = 0;
+
     /* 次の 3 件はワイド文字列リテラルを渡すため、CreateFileU を使わない。 */
     h_out = CreateFileW(L"CONOUT$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                         OPEN_EXISTING, 0, NULL);
@@ -564,6 +570,7 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
 void cplat_internal_console_dispose_on_shutdown(const cplat_shutdown_event *event, void *context)
 {
     (void)context;
+
     if (event == NULL || event->reason != CPLAT_SHUTDOWN_REASON_NORMAL_EXIT)
     {
         return;
@@ -574,10 +581,12 @@ void cplat_internal_console_dispose_on_shutdown(const cplat_shutdown_event *even
     {
         console_diag_logf("dispose_on_shutdown fflush stdout failed errno=%d", errno);
     }
+
     if (fflush(stderr) != 0)
     {
         console_diag_logf("dispose_on_shutdown fflush stderr failed errno=%d", errno);
     }
+
     console_diag_logf("dispose_on_shutdown after fflush attached_parent=%ld",
                       (long)cplat_atomic_load_i32(&s_attached_parent, CPLAT_MEMORY_ORDER_SEQ_CST));
 
@@ -599,11 +608,13 @@ void cplat_internal_console_dispose_on_shutdown(const cplat_shutdown_event *even
 
             SetLastError(ERROR_SUCCESS);
             info_result = GetConsoleScreenBufferInfo(h_out, &info);
+
             /*
              * 失敗した API の直後に、ほかの API を呼ぶ前に GetLastError() を取り込む。
              * see: https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-getlasterror
              */
             info_error = GetLastError();
+
             if (info_result)
             {
                 console_diag_logf("dispose_on_shutdown drain GetConsoleScreenBufferInfo handle=0x%p result=1",
@@ -834,6 +845,7 @@ static int build_console_diag_log_path(wchar_t *path_out, size_t path_len)
 
     err = _snwprintf_s(path_out, path_len, _TRUNCATE, L"%ls%ls", temp_path, file_name);
     cplat_free(temp_path);
+
     if (err < 0)
     {
         return -1;

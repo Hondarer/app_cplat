@@ -195,6 +195,7 @@ void cplat_internal_service_os_notify_ready(void)
     int suppressed = 0;
 
     cplat_internal_service_linux_events_notify_lock();
+
     if ((cplat_internal_service_linux_events_loop_failed() != 0) ||
         (cplat_internal_service_linux_events_is_stopping() != 0))
     {
@@ -205,6 +206,7 @@ void cplat_internal_service_os_notify_ready(void)
         result = cplat_internal_service_linux_sd_notify_send("READY=1");
         cplat_internal_service_linux_events_enter_running();
     }
+
     cplat_internal_service_linux_events_notify_unlock();
 
     if (suppressed != 0)
@@ -241,6 +243,7 @@ void cplat_internal_service_os_notify_reloading(void)
     int suppressed = 0;
 
     cplat_internal_service_linux_events_notify_lock();
+
     if (cplat_internal_service_linux_events_is_running() == 0)
     {
         suppressed = 1;
@@ -249,6 +252,7 @@ void cplat_internal_service_os_notify_reloading(void)
     {
         result = cplat_internal_service_linux_sd_notify_send("RELOADING=1");
     }
+
     cplat_internal_service_linux_events_notify_unlock();
 
     if (suppressed != 0)
@@ -279,6 +283,7 @@ void cplat_internal_service_os_notify_status(const char *text)
      * 状態の通知文は長すぎる場合の切り詰めを許容するため、戻り値は明示的に破棄する。
      */
     (void)snprintf(message, sizeof(message), "STATUS=%s", text); /* 置換対象外: 通知文の意図的な切り詰め */
+
     /* STATUS 通知は補助情報であり、失敗でサービス状態を変えないため、戻り値は明示的に破棄する。 */
     (void)cplat_internal_service_linux_sd_notify_send(message);
 }
@@ -477,6 +482,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
                     "systemd %d は ManagedOOMPreference= に未対応のため ManagedOOMPreference=omit は設定しません。",
                     systemd_major_version);
             }
+
             (void)cplat_snprintf(oom_section, sizeof(oom_section), "OOMScoreAdjust=-1000\n");
         }
     }
@@ -617,6 +623,7 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
     }
 
     cplat_error_clear(&err);
+
     if (cplat_remove(unit_path, &err) != 0 && cplat_error_get_errno(&err) != ENOENT)
     {
         (void)cplat_error_message(err_msg, sizeof(err_msg), &err);
@@ -789,6 +796,7 @@ static int parse_systemd_major_version(const char *version_line)
         {
             return -1;
         }
+
         index++;
     }
 
@@ -847,6 +855,7 @@ static void format_errno_message(const int err_num, char *buf, const size_t buf_
 {
     cplat_error err;
     cplat_error_capture_errno(&err, err_num);
+
     if (cplat_error_message(buf, buf_size, &err) != CPLAT_OK)
     {
         (void)cplat_snprintf(buf, buf_size, "errno=%d", err_num);
@@ -861,6 +870,7 @@ static void trace_notify_failure(const char *message, const int result)
     {
         char err_msg[ERR_MSG_BUFFER_SIZE];
         format_errno_message(-result, err_msg, sizeof(err_msg));
+
         /* トレースは補助の記録であり、出力の失敗で処理を変えないため、戻り値は明示的に破棄する。 */
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
                                   "sd_notify: %s の送信に失敗しました: %s", message, err_msg);

@@ -1169,10 +1169,12 @@ int cplat_process_run_sync(const cplat_process_options *options, const cplat_tim
          * see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-terminateprocess
          */
         cplat_timespan cleanup_timeout;
+
         if (cplat_timespan_from_milliseconds(CPLAT_PROCESS_TERMINATE_WAIT_MS, &cleanup_timeout) == CPLAT_OK)
         {
             (void)cplat_process_wait(process, cleanup_timeout);
         }
+
         cplat_process_dispose(process);
         return wait_result;
     }
@@ -1768,6 +1770,7 @@ static void exec_with_path(char *const *argv, char *const *envp)
             memcpy(candidate + dir_len + 1u, argv[0], name_len + 1u);
 
             executed_any = 1;
+
             /*
              * 失敗時は errno で探索の継続・打ち切り・最終結果を決めるため、
              * execve() の戻り値は明示的に破棄する。
@@ -2137,6 +2140,7 @@ static int build_command_line(wchar_t **command_line_out, char *const *argv)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     *command_line_out = NULL;
 
     i = 0;
@@ -2175,6 +2179,7 @@ static int build_command_line(wchar_t **command_line_out, char *const *argv)
     }
 
     *command_line_out = buf.data;
+
     return CPLAT_OK;
 }
 
@@ -2332,6 +2337,7 @@ static int build_environment_block(wchar_t **block_out, const wchar_t *base_bloc
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     *block_out = NULL;
 
     /*
@@ -2458,6 +2464,7 @@ static int build_environment_block(wchar_t **block_out, const wchar_t *base_bloc
     free_wide_env_list(list);
 
     *block_out = block;
+
     return CPLAT_OK;
 }
 
@@ -2794,6 +2801,7 @@ static int start_windows_process(const cplat_process_options *options, const cpl
     startup.StartupInfo.hStdError = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
 
     attr_size = 0;
+
     /*
      * 必要サイズの取得のための呼び出しであり、仕様上 FALSE を返し、成否は後続の確保と初期化で検査するため、
      * 戻り値は明示的に破棄する。
@@ -3214,6 +3222,7 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
                 (void)close(pidfd);
                 return result;
             }
+
             poll_timeout = (int)remaining_ms;
         }
 
@@ -3236,11 +3245,13 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
                 (void)close(pidfd);
                 return result;
             }
+
             if (expired != 0)
             {
                 (void)close(pidfd);
                 return CPLAT_ERR_TIMEOUT;
             }
+
             continue;
         }
 
@@ -3275,6 +3286,7 @@ static int process_wait_polling(cplat_process *process, const cplat_internal_wai
             {
                 return result;
             }
+
             if (expired != 0)
             {
                 return CPLAT_ERR_TIMEOUT;
@@ -3374,6 +3386,7 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
     {
         DWORD wait_ms;
         int wait_result;
+
         if (deadline.infinite != 0)
         {
             wait_ms = INFINITE;
@@ -3388,6 +3401,7 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
             {
                 return result;
             }
+
             wait_ms = (DWORD)remaining_ms;
         }
 
@@ -3406,6 +3420,7 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
             {
                 return result;
             }
+
             if (expired != 0)
             {
                 return CPLAT_ERR_TIMEOUT;

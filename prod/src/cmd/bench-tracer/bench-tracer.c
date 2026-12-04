@@ -256,6 +256,7 @@ static int measure_filtered(int messages)
     }
 
     elapsed -= begin;
+
     /*
      * 測定結果の出力の失敗は標準出力のストリームに残り、main が終了の直前にまとめて検査するため、
      * 戻り値は明示的に破棄する。

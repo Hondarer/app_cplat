@@ -139,6 +139,7 @@ void cplat_internal_service_os_notify_ready(void)
 
     controls = accepted_controls();
     lock_service_status();
+
     if ((s_status.dwCurrentState == SERVICE_STOP_PENDING) || (s_status.dwCurrentState == SERVICE_STOPPED))
     {
         suppressed = 1;
@@ -147,6 +148,7 @@ void cplat_internal_service_os_notify_ready(void)
     {
         error = set_service_status_locked(SERVICE_RUNNING, controls, 0, 0, &failed);
     }
+
     unlock_service_status();
 
     if (suppressed != 0)
@@ -222,6 +224,7 @@ int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit
         {
             cplat_local_lock_dispose(status_lock);
         }
+
         (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                  "サービス ステータス ロックを生成できません。");
         return (ret != CPLAT_OK) ? ret : CPLAT_ERR_OUT_OF_MEMORY;
@@ -235,6 +238,7 @@ int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit
                              "SCM ディスパッチャーに接続します...");
 
     ret = CPLAT_OK;
+
     if (!StartServiceCtrlDispatcherU(dispatch_table))
     {
         DWORD err = GetLastError();
@@ -340,6 +344,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
             (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                       "OpenSCManagerU が失敗しました (エラー コード: %lu)。", err);
         }
+
         return map_win32_install_error(err);
     }
 
@@ -370,6 +375,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
             (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                       "CreateServiceU が失敗しました (エラー コード: %lu)。", err);
         }
+
         ret = map_win32_install_error(err);
     }
     else
@@ -378,6 +384,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
         SERVICE_PRESHUTDOWN_INFO preshutdown_info;
 
         description.lpDescription = (char *)description_text;
+
         if (!ChangeServiceConfig2U(svc, SERVICE_CONFIG_DESCRIPTION, &description))
         {
             (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
@@ -385,6 +392,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
         }
 
         preshutdown_info.dwPreshutdownTimeout = preshutdown_timeout_ms;
+
         if (!ChangeServiceConfig2W(svc, SERVICE_CONFIG_PRESHUTDOWN_INFO, &preshutdown_info))
         {
             (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
@@ -424,6 +432,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
              * see: https://learn.microsoft.com/en-us/windows/win32/api/winsvc/ns-winsvc-service_failure_actions_flag
              */
             failure_flag.fFailureActionsOnNonCrashFailures = TRUE;
+
             if (!ChangeServiceConfig2W(svc, SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, &failure_flag))
             {
                 (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
@@ -444,6 +453,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     }
 
     (void)CloseServiceHandle(scm);
+
     return ret;
 }
 
@@ -475,6 +485,7 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
             (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                       "OpenSCManagerU が失敗しました (エラー コード: %lu)。", err);
         }
+
         return map_win32_uninstall_error(err);
     }
 
@@ -497,6 +508,7 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
             (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                       "OpenServiceU が失敗しました (エラー コード: %lu)。", err);
         }
+
         ret = map_win32_uninstall_error(err);
     }
     else
@@ -529,6 +541,7 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
                 (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                           "DeleteService が失敗しました (エラー コード: %lu)。", err);
             }
+
             ret = map_win32_uninstall_error(err);
         }
         else
@@ -542,6 +555,7 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
     }
 
     (void)CloseServiceHandle(scm);
+
     return ret;
 }
 
@@ -577,14 +591,17 @@ static int map_win32_install_error(const DWORD err)
     {
         return cplat_internal_error_report_windows_error_as(NULL, err, CPLAT_ERR_PERMISSION_DENIED);
     }
+
     if (err == ERROR_SERVICE_EXISTS)
     {
         return cplat_internal_error_report_windows_error_as(NULL, err, CPLAT_ERR_DUPLICATE_DEFINITION);
     }
+
     if (err == ERROR_SERVICE_MARKED_FOR_DELETE)
     {
         return cplat_internal_error_report_windows_error_as(NULL, err, CPLAT_ERR_BUSY);
     }
+
     return cplat_internal_error_report_windows_error(NULL, err);
 }
 
@@ -594,14 +611,17 @@ static int map_win32_uninstall_error(const DWORD err)
     {
         return cplat_internal_error_report_windows_error_as(NULL, err, CPLAT_ERR_PERMISSION_DENIED);
     }
+
     if (err == ERROR_SERVICE_DOES_NOT_EXIST)
     {
         return cplat_internal_error_report_windows_error_as(NULL, err, CPLAT_ERR_NOT_FOUND);
     }
+
     if (err == ERROR_SERVICE_MARKED_FOR_DELETE)
     {
         return cplat_internal_error_report_windows_error_as(NULL, err, CPLAT_ERR_BUSY);
     }
+
     return cplat_internal_error_report_windows_error(NULL, err);
 }
 
@@ -627,11 +647,13 @@ static void unlock_service_status(void)
 static DWORD notify_service_status_locked(int *failed)
 {
     *failed = 0;
+
     if (!SetServiceStatus(s_status_handle, &s_status))
     {
         *failed = 1;
         return GetLastError();
     }
+
     return ERROR_SUCCESS;
 }
 
@@ -645,6 +667,7 @@ static DWORD set_service_status_locked(const DWORD state, const DWORD controls, 
     s_status.dwServiceSpecificExitCode = 0;
     s_status.dwCheckPoint = checkpoint;
     s_status.dwWaitHint = wait_hint;
+
     return notify_service_status_locked(failed);
 }
 
@@ -664,6 +687,7 @@ static DWORD set_service_stopped_locked(const DWORD specific_exit_code, int *fai
 
     s_status.dwCheckPoint = 0;
     s_status.dwWaitHint = 0;
+
     return notify_service_status_locked(failed);
 }
 

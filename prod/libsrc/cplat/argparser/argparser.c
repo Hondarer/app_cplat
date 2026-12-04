@@ -499,10 +499,12 @@ int cplat_argparser_init(const int argc, char *const *argv, const char *descript
 {
     cplat_argparser_options options = {0};
     options.program_description = description;
+
     if (argparser_default_acquire(argc, argv, &options, 1) == NULL)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
+
     return CPLAT_OK;
 }
 
@@ -1378,6 +1380,7 @@ int cplat_argparser_handle_print_usage(const cplat_argparser *parser, FILE *stre
     }
 
     size_t required_size = 0;
+
     /*
      * parser は検査済みで、buffer に NULL を渡す必要サイズの取得は CPLAT_OK だけを返すため、
      * 戻り値は明示的に破棄する。
@@ -1588,6 +1591,7 @@ int cplat_argparser_handle_print_register_error_messages(const cplat_argparser *
         {
             first_failure = result;
         }
+
         if (result == CPLAT_OK || result == CPLAT_ERR_BUFFER_TOO_SMALL)
         {
             (void)fprintf(stream, "error: %s\n", message);
@@ -2486,6 +2490,7 @@ static void argparser_release_members(cplat_argparser *parser)
     cplat_free(parser->program_name);
     cplat_free(parser->program_description);
     cplat_free(parser->resolved_program_name);
+
     /* 通常の破棄・再初期化・既定パーサー再初期化のすべての終了経路で、共通のエラー状態解放処理を使用する。 */
     argparser_clear_error(parser);
 
@@ -2635,6 +2640,7 @@ static cplat_argparser *argparser_default_acquire(const int argc, char *const *a
     else if (reset_existing != 0)
     {
         argparser_reset_core(s_default_parser);
+
         if (argparser_apply_options(s_default_parser, options) != 0)
         {
             /*

@@ -94,6 +94,7 @@ int main(int argc, char *argv[])
         (void)fprintf(stderr, "引数の解析の準備に失敗しました。\n");
         return EXIT_FAILURE;
     }
+
     /*
      * 登録の失敗はパーサーに記録され、直後の cplat_argparser_get_register_error_count() でまとめて検査するため、
      * 登録の関数の戻り値は明示的に破棄する。
@@ -142,6 +143,7 @@ int main(int argc, char *argv[])
                 /* 記録失敗時も終了コードはすでに失敗に決まっており、エラー表示を続けるため戻り値は明示的に破棄する。 */
                 (void)cplat_argparser_set_validation_error(CPLAT_ERR_INVALID_INTEGER, "--pid", NULL);
             }
+
             /* 終了コードはすでに失敗に決まっているため、この 2 つの表示の関数の戻り値は明示的に破棄する。 */
             (void)cplat_argparser_print_error_messages(stderr);
             (void)cplat_argparser_print_usage(stderr);
@@ -219,6 +221,7 @@ int main(int argc, char *argv[])
     while (!g_stop_requested)
     {
         cplat_timespan wait_interval;
+
         if (cplat_timespan_from_milliseconds(ETW_VIEWER_WAIT_MS, &wait_interval) != CPLAT_OK ||
             cplat_sleep(wait_interval) != CPLAT_OK)
         {
