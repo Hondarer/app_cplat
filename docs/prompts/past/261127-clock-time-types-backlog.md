@@ -24,7 +24,7 @@
 版 16 で Q-061 の A を確認し、全設計質問を解決しました。  
 [最終仕様の版 1](261129-clock-time-types-design.md) を作成し、BL-001 から BL-004 は対応中です。具体的な最終仕様への承認待ちであり、実装とその局所検証は未着手です。  
 2026-11-30 に最終仕様の版 1 の承認を受け、実装と局所検証を行いました。実装の後に残った課題は [261129-clock-time-types-backlog.md](261129-clock-time-types-backlog.md) に記録しています。  
-2026-12-01 に、CI の全ジョブ成功と受入条件との照合を終え、元案件を第 3 ゲート (成果物の承認の受付) へ進めました。BL-001 から BL-004 の最終状態は「対応済み」です。実装後の残課題のうち BL-101 から BL-104、BL-106、BL-107 は継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) へ移管し、BL-105 (実機の休止を伴う待機の確認) は [261129-clock-time-types-backlog.md](261129-clock-time-types-backlog.md#bl-105-システム休止を伴う待機の実機確認が未実施) に残しています。
+2026-12-01 に、CI の全ジョブ成功と受入条件との照合を終え、元案件を第 3 ゲート (成果物の承認の受付) へ進めました。BL-001 から BL-004 の最終状態は「対応済み」です。実装後の残課題のうち BL-101 から BL-104、BL-106、BL-107 は継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) へ移管し、BL-105 (実機の休止を伴う待機の確認) は [261129-clock-time-types-backlog.md](261129-clock-time-types-backlog.md#bl-105-システム休止を伴う待機の実機確認が未実施) に残しています。
 
 この文書は、`cplat` を C 言語の汎用フレームワークとして見たときの時刻型の初期検討メモと論点を記録します。  
 現時点ではアイデアの検討段階であり、方針や導入の可否は決定していません。  

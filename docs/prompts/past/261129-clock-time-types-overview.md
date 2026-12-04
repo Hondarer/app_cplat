@@ -94,7 +94,7 @@
         - ✅ 4.2.3.3. cplat、porter、親 workspace の commit・push と push 後の CI (実行 46540921063 で全ジョブ成功)
     - ✅ 4.2.4. root: 担当変更の仕様照合、依存の統合、検証結果と警告のレビュー。19:59 の停止後は Claude が引き継ぎ
     - ✅ 4.3. 正本文書への恒久的な仕様・設計意図の反映
-    - ✅ 4.4. 対象範囲の検証、受入条件との照合。仕様との不一致 2 件 (BL-101・BL-102) と作業中摘出の BL-103・BL-104・BL-106・BL-107 は、継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) へ移管 (継続案件の [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) の A、2026-12-01 19:19:42)。BL-105 は継続案件の範囲に含めず、この案件の残課題として残す
+    - ✅ 4.4. 対象範囲の検証、受入条件との照合。仕様との不一致 2 件 (BL-101・BL-102) と作業中摘出の BL-103・BL-104・BL-106・BL-107 は、継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) へ移管 (継続案件の [Q-001](../current/261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) の A、2026-12-01 19:19:42)。BL-105 は継続案件の範囲に含めず、この案件の残課題として残す
     - ✅ 4.5. lightadr の最終確認、残課題の整理、元 backlog の最終更新
 - ✅ 5. 成果物の承認 (第 3 ゲート)
     - ✅ 5.1. 成果物・検証結果・残課題の提示 (実装内容と検証結果は「反映と検証の記録」、残課題は backlog の BL-105 と継続案件への移管分)
@@ -233,9 +233,9 @@ Table: 案件の進行記録
 | 2026-11-29 14:56:15 JST | 版 5 の回答と曜日保持 | Q-024 から Q-031 を受付。Q-017・Q-018 も解決。公開取得 API は自動キャッシュとし、内部の解決関数は公開しない。曜日保持を追加 |
 | 2026-11-30 20:19 | 担当の交代 | ユーザーの指示で codex を停止し、Claude (Claude Code) が WSL 側で引き継ぎ。下記「2026-11-30 引き継ぎ後の作業記録」を参照 |
 | 2026-12-01 15:18 | Windows のマージ後の前提の再確認 | Windows 側の変更を取り込んだ main (ルート d9201f97、cplat 8a6caad2、porter 672da04) を受入条件と照合。旧 API の名前が残るコメント 1 件を [BL-107](261129-clock-time-types-backlog.md#bl-107-bench-io-の経過時間の補助関数の説明に廃止した旧-api-の名前が残っている) に記録。下記「Windows のマージ後の受入条件の再確認」を参照 |
-| 2026-12-01 19:06 | 継続案件の開始 | 対話での指示により、判断待ちの [BL-101](261129-clock-time-types-backlog.md#bl-101-サービス登録設定の時間項目が0-は既定値の整数のまま)・[BL-102](261129-clock-time-types-backlog.md#bl-102-porter-の内部状態で単調時刻のゼロ値を未設定に使っている) を継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) で検討開始。元 backlog の 2 件を「検討中」に更新。この案件の WBS 4.4 と第 3 ゲートの扱いは継続案件の [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) で確認中 |
-| 2026-12-01 19:19:42 | 継続案件への移管と第 3 ゲートへの移行 | 継続案件 [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) の A (移管をもって WBS 4.4 を完了にし、元案件を第 3 ゲートへ進める) を受付。[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲)・[Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の回答で BL-103・BL-104・BL-106・BL-107 も継続案件の範囲に含め、BL-105 は含めなかった。WBS 4.4 を完了にし、backlog を再構築 (BL-101 から BL-104、BL-106、BL-107 は「次フェーズへ転記」、BL-105 は残渣として詳細化)。元案件を第 3 ゲート (成果物の承認の受付) へ移行 |
-| 2026-12-01 19:28 | 第 3 ゲート通過 | ユーザーが対話で「完了したと判断して、成果を承認します」と宣言。成果物を承認し、スキルの一連の動作を完了。残課題は backlog の BL-105 と、継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) への移管分 |
+| 2026-12-01 19:06 | 継続案件の開始 | 対話での指示により、判断待ちの [BL-101](261129-clock-time-types-backlog.md#bl-101-サービス登録設定の時間項目が0-は既定値の整数のまま)・[BL-102](261129-clock-time-types-backlog.md#bl-102-porter-の内部状態で単調時刻のゼロ値を未設定に使っている) を継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) で検討開始。元 backlog の 2 件を「検討中」に更新。この案件の WBS 4.4 と第 3 ゲートの扱いは継続案件の [Q-001](../current/261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) で確認中 |
+| 2026-12-01 19:19:42 | 継続案件への移管と第 3 ゲートへの移行 | 継続案件 [Q-001](../current/261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) の A (移管をもって WBS 4.4 を完了にし、元案件を第 3 ゲートへ進める) を受付。[Q-002](../current/261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲)・[Q-003](../current/261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の回答で BL-103・BL-104・BL-106・BL-107 も継続案件の範囲に含め、BL-105 は含めなかった。WBS 4.4 を完了にし、backlog を再構築 (BL-101 から BL-104、BL-106、BL-107 は「次フェーズへ転記」、BL-105 は残渣として詳細化)。元案件を第 3 ゲート (成果物の承認の受付) へ移行 |
+| 2026-12-01 19:28 | 第 3 ゲート通過 | ユーザーが対話で「完了したと判断して、成果を承認します」と宣言。成果物を承認し、スキルの一連の動作を完了。残課題は backlog の BL-105 と、継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) への移管分 |
 
 ## 反映と検証の記録
 
@@ -1321,8 +1321,8 @@ cplat 4fba2fb8 で直した定義側の説明が、取り込みのマージ (e54
 
 ## 2026-12-01 継続案件への移管と第 3 ゲート前の整理
 
-継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) の [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) で、ユーザーが「移管をもって元案件の WBS 4.4 を完了にし、元案件を第 3 ゲートへ進める」を選びました (2026-12-01 19:19:42 JST)。  
-[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) と [Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の回答で、BL-103、BL-104、BL-106、BL-107 も継続案件の範囲に含め、BL-105 は含めませんでした。
+継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) の [Q-001](../current/261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) で、ユーザーが「移管をもって元案件の WBS 4.4 を完了にし、元案件を第 3 ゲートへ進める」を選びました (2026-12-01 19:19:42 JST)。  
+[Q-002](../current/261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) と [Q-003](../current/261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の回答で、BL-103、BL-104、BL-106、BL-107 も継続案件の範囲に含め、BL-105 は含めませんでした。
 
 Table: 残課題の扱い
 

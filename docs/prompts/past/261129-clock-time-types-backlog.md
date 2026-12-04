@@ -21,9 +21,9 @@
 整理状態: 整理済み (第 3 ゲート前の整理。2026-12-01)
 
 この文書は、見送ると決めた事項と、作業中に判明したものの今回は対策しなかった事項を記録します。  
-最終仕様の版 1 による実装と検証の後に残った課題のうち、BL-101 から BL-104、BL-106、BL-107 は、継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管しました。継続案件の [Q-001](261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) から [Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の回答 (2026-12-01 19:19:42 JST) による決定です。  
+最終仕様の版 1 による実装と検証の後に残った課題のうち、BL-101 から BL-104、BL-106、BL-107 は、継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管しました。継続案件の [Q-001](../current/261201-clock-time-types-followup-discussion.md#q-001-元案件の第-3-ゲートへの進め方) から [Q-003](../current/261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の回答 (2026-12-01 19:19:42 JST) による決定です。  
 移管した項目の詳細な検討、対処、最新の状態は継続案件の文書が正本です。この文書の該当項目には、移管の事実だけを記録します。  
-この案件で対策しなかった BL-105 は、継続案件の残課題一覧 [261201-clock-time-types-followup-backlog.md](261201-clock-time-types-followup-backlog.md) の BL-001 へ転記しました。最新の状態は継続案件の残課題一覧で確認してください。
+この案件で対策しなかった BL-105 は、継続案件の残課題一覧 [261201-clock-time-types-followup-backlog.md](../current/261201-clock-time-types-followup-backlog.md) の BL-001 へ転記しました。最新の状態は継続案件の残課題一覧で確認してください。
 
 ## 残課題一覧
 
@@ -53,7 +53,7 @@ Table: BL-101 の継続作業
 
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
-| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。型の表し方などは [Q-005](261201-clock-time-types-followup-discussion.md#q-005-サービス登録設定の時間項目の型) から [Q-009](261201-clock-time-types-followup-discussion.md#q-009-サービス登録設定の時間項目の名前) で合意済み (検討時の記録は継続案件の簡易 ADR を参照)。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。型の表し方などは [Q-005](../current/261201-clock-time-types-followup-discussion.md#q-005-サービス登録設定の時間項目の型) から [Q-009](../current/261201-clock-time-types-followup-discussion.md#q-009-サービス登録設定の時間項目の名前) で合意済み (検討時の記録は継続案件の簡易 ADR を参照)。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
 | 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 | 2026-12-02 10:40 | 対策済み | 継続案件の U1 と U2 で、`cplat_timespan_setting` を追加し、`cplat_service_install_options` の 4 つの時間項目を移した (cplat `414f5713`)。Linux と Windows の単体テストで合格 |
 
@@ -69,7 +69,7 @@ Table: BL-102 の継続作業
 
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
-| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。状態の表し方と移行範囲は [Q-010](261201-clock-time-types-followup-discussion.md#q-010-porter-の未設定状態の表し方) から [Q-012](261201-clock-time-types-followup-discussion.md#q-012-porter-の移行範囲) で合意済み。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。状態の表し方と移行範囲は [Q-010](../current/261201-clock-time-types-followup-discussion.md#q-010-porter-の未設定状態の表し方) から [Q-012](../current/261201-clock-time-types-followup-discussion.md#q-012-porter-の移行範囲) で合意済み。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
 | 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 | 2026-12-02 15:05 | 対策済み | 継続案件の U5 と U6 で、有効状態付きの単調時刻の型と seqlock を追加し、ゼロ値で「未設定」を表していた内部状態と関数を移した (porter `ba38e02`。Windows の C4576 と C4701 の修正を続けてコミット)。`monotonic_is_zero` と `monotonic_time_unset` を廃止。Linux と Windows の単体テストで合格 |
 
@@ -85,7 +85,7 @@ Table: BL-103 の継続作業
 
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
-| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A で範囲に含めた。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](../current/261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A で範囲に含めた。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
 | 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 | 2026-12-02 10:20 | 対策済み | 継続案件の U7 で、`config_schema.h` の 18 種類の列挙子から `_MS` を除き、`config_schema.c` と `config_check.c` の参照を改めた。porter の全体テストで合格 |
 
@@ -101,7 +101,7 @@ Table: BL-104 の継続作業
 
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
-| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の A で範囲に含め、担当を Claude のサブエージェントへ変えて実施する。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-003](../current/261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) の A で範囲に含め、担当を Claude のサブエージェントへ変えて実施する。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
 | 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 | 2026-12-02 10:20 | 対策済み | 継続案件の U4 と U9 で、旧版、現在の版、移行の後の版を測定し、結果を継続案件の全体管理文書の「性能測定 (U4)」「性能測定 (U9)」に記録した。旧版の 2 倍を超えた条件 (キャッシュの格納、fallback、単調時刻の読み取り) は、継続案件の残課題一覧の BL-002 へ記録 |
 
@@ -115,8 +115,8 @@ Table: BL-104 の継続作業
 ### 経緯と見送り理由
 
 - **摘出契機**: 引き継ぎ後の受入条件との照合で、模擬時計による確認と実機の確認が別であることを確認しました。
-- **今回の見送り理由**: WSL 上では実機の休止を再現できません。Windows 側のセッション (cplat の Windows テストは約 2 時間) と、ユーザーによる休止の操作が必要です。範囲とコストの確認が別に要るため、継続案件の [Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) で、継続案件の範囲に含めないことを選びました (2026-12-01)。
-- **継続作業での経緯と対処**: 継続案件の対策の範囲には含めませんが、残課題を最新の作業の残課題一覧で把握できるように、継続案件の [261201-clock-time-types-followup-backlog.md](261201-clock-time-types-followup-backlog.md) の BL-001 へ転記しました (2026-12-01 19:34)。
+- **今回の見送り理由**: WSL 上では実機の休止を再現できません。Windows 側のセッション (cplat の Windows テストは約 2 時間) と、ユーザーによる休止の操作が必要です。範囲とコストの確認が別に要るため、継続案件の [Q-003](../current/261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲) で、継続案件の範囲に含めないことを選びました (2026-12-01)。
+- **継続作業での経緯と対処**: 継続案件の対策の範囲には含めませんが、残課題を最新の作業の残課題一覧で把握できるように、継続案件の [261201-clock-time-types-followup-backlog.md](../current/261201-clock-time-types-followup-backlog.md) の BL-001 へ転記しました (2026-12-01 19:34)。
 
 ### 影響範囲とリスク
 
@@ -126,7 +126,7 @@ Table: BL-104 の継続作業
 ### 推奨される対応策
 
 - **恒久対応案**: Linux と Windows の実機で、有限の待機の途中でシステムを休止し、復帰後の満了までの時間が、最終仕様の「休止時間を除く」規則に合うことを確認します。待機の長さと休止の長さの組み合わせを数通り決め、結果を記録します。実施の前に、範囲 (対象 OS、テスト ケース数)、所要時間、ユーザーの操作の要否を説明して確認を得ます。
-- **参考情報**: 最終仕様 [261129-clock-time-types-design.md](261129-clock-time-types-design.md)、継続案件の [Q-003](261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲)、overview の「システム休止時間の意味を待機の時計とそろえる」の節。
+- **参考情報**: 最終仕様 [261129-clock-time-types-design.md](261129-clock-time-types-design.md)、継続案件の [Q-003](../current/261201-clock-time-types-followup-discussion.md#q-003-検証の残りの範囲)、overview の「システム休止時間の意味を待機の時計とそろえる」の節。
 
 ## BL-106 porter の既定値の定数の説明に「0 は無効」などの旧い意味が残っている
 
@@ -140,7 +140,7 @@ Table: BL-106 の継続作業
 
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
-| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A と、[Q-013](261201-clock-time-types-followup-discussion.md#q-013-porter-の既定値定数の扱い) の A (説明だけを直す) で扱いを合意済み。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](../current/261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A と、[Q-013](../current/261201-clock-time-types-followup-discussion.md#q-013-porter-の既定値定数の扱い) の A (説明だけを直す) で扱いを合意済み。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
 | 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 | 2026-12-02 10:20 | 対策済み | 継続案件の U8 で、`porter_const.h` の既定値定数の説明を、制御種別 (`POTR_TIME_CONTROL_DISABLED` など) と時間幅 0 の意味に合わせて改めた。定数の名前と値は変えていない |
 
@@ -156,6 +156,6 @@ Table: BL-107 の継続作業
 
 | 日時 (JST) | 状態 | 経緯と対処 |
 | --- | --- | --- |
-| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A で範囲に含めた。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
+| 2026-12-01 19:24 | 次フェーズへ転記 | 継続案件 [261201-clock-time-types-followup-overview.md](../current/261201-clock-time-types-followup-overview.md) (検討 ID `CPLAT-CLOCK-TIME-TYPES-FOLLOWUP-261201`) へ移管。[Q-002](../current/261201-clock-time-types-followup-discussion.md#q-002-作業中摘出の小修正の範囲) の A で範囲に含めた。詳細な検討、対処、最新の状態は継続案件の文書に委ねる |
 | 2026-12-02 04:55 | 対応中 | 継続案件の最終仕様 `261201-clock-time-types-followup-design.md` (版 1) がユーザーに承認され (2026-12-02)、実装に着手 |
 | 2026-12-02 09:20 | 対策済み | 継続案件の U3 で `bench_timer.c` の `elapsed_ns()` の説明から廃止した API の名前を除き、「単調時刻差の秒部とナノ秒部から算出します」に改めた。cplat の make でコンパイルを確認 |
