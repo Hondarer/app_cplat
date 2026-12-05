@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-05 08:55:00 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-05 11:57:33 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
@@ -16,7 +16,7 @@
 
 検討 ID: 261204-managed-system
 
-検討用 Markdown の版: 6
+検討用 Markdown の版: 7
 
 状態: 検討中
 
@@ -29,7 +29,7 @@
 - 🚫 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 既存の子プロセス API (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`) と機能仕様 (`docs/functional-spec/runtime.md`) の調査
     - ✅ 1.2. 論点の抽出と確認項目 (Q-001 から Q-015) の作成
-    - 🚫 1.3. ユーザー回答の受付と記録。停止理由: Q-001 から Q-018 と、[Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) から [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) の回答待ち ([検討用 Markdown](261204-managed-system-discussion.md#明確化のための確認項目)) ← **CURRENT**
+    - 🚫 1.3. ユーザー回答の受付と記録。停止理由: Q-001 から Q-025 は解決済み (2026-12-05 11:54 に保存された回答を記録)。回答を受けて追加した [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) から [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) の回答待ち ← **CURRENT**
     - ⏸️ 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し
     - ✅ 1.5. 調査結果で引用した OS 仕様の出典 URL を開き、記載内容と一致することを確認
     - ✅ 1.6. 前提の詳細調査 (`process.c` の未読部分、終了処理、機能仕様、規範、既存の `system()` 利用箇所、テスト構成) と、調査結果の文書への反映 (Q-016 から Q-019 を追加)
@@ -275,31 +275,34 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 
 | Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
 | --- | --- | --- | --- | --- |
-| [Q-001](261204-managed-system-discussion.md#q-001-想定する呼び出し元) | 想定する呼び出し元 | 未回答 | なし | 未反映 |
-| [Q-002](261204-managed-system-discussion.md#q-002-コマンドの受け取り方) | コマンドの受け取り方 | 未回答 | Q-001 | 未反映 |
-| [Q-003](261204-managed-system-discussion.md#q-003-文字列で受け取った場合の実行経路) | 文字列で受け取った場合の実行経路 | 未回答 | Q-002 | 未反映 |
-| [Q-004](261204-managed-system-discussion.md#q-004-シェルへ回す対象) | シェルへ回す対象 | 未回答 | Q-002 | 未反映 |
-| [Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲) | 終了させる範囲 | 未回答 | なし | 未反映 |
-| [Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味) | 安全に終了できるの意味 | 未回答 | なし | 未反映 |
-| [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い) | 端末の Ctrl-C の扱い | 未回答 | Q-001、Q-005 | 未反映 |
-| [Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ) | 起動ユーザー指定との組み合わせ | 未回答 | Q-005、Q-019 | 未反映 |
-| [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い) | バッチ ファイルへ渡す引数の扱い | 未回答 | Q-004 | 未反映 |
-| [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) | 既存の起動オプションとの関係 | 未回答 | なし | 未反映 |
-| [Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み) | 標準出力の取り込み | 未回答 | なし | 未反映 |
-| [Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い) | グループを抜けた子孫の扱い | 未回答 | Q-005 | 未反映 |
-| [Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方) | Windows で使うシェルの決め方 | 未回答 | Q-003、Q-004 | 未反映 |
-| [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト) | 実プロセスを起動するテスト | 未回答 | Q-005 | 未反映 |
-| [Q-015](261204-managed-system-discussion.md#q-015-system-関数のシグナル処理の再現) | system 関数のシグナル処理の再現 | 未回答 | Q-007 | 未反映 |
-| [Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) | 既存の起動関数でのバッチ ファイルの扱い | 未回答 | Q-004、Q-009 | 未反映 |
-| [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法) | Windows でジョブへ入れる方法 | 未回答 | Q-005、Q-008 | 未反映 |
-| [Q-018](261204-managed-system-discussion.md#q-018-windows-での拡張子のないコマンド名の解決) | Windows での拡張子のないコマンド名の解決 | 未回答 | Q-004 | 未反映 |
+| [Q-001](261204-managed-system-discussion.md#q-001-想定する呼び出し元) | 想定する呼び出し元 | 解決済み | なし | 未反映 |
+| [Q-002](261204-managed-system-discussion.md#q-002-コマンドの受け取り方) | コマンドの受け取り方 | 解決済み | Q-001 | 未反映 |
+| [Q-003](261204-managed-system-discussion.md#q-003-文字列で受け取った場合の実行経路) | 文字列で受け取った場合の実行経路 | 解決済み | Q-002 | 未反映 |
+| [Q-004](261204-managed-system-discussion.md#q-004-シェルへ回す対象) | シェルへ回す対象 | 解決済み | Q-002 | 未反映 |
+| [Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲) | 終了させる範囲 | 解決済み | なし | 未反映 |
+| [Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味) | 安全に終了できるの意味 | 解決済み | なし | 未反映 |
+| [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い) | 端末の Ctrl-C の扱い | 解決済み | Q-001、Q-005 | 未反映 |
+| [Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ) | 起動ユーザー指定との組み合わせ | 解決済み | Q-005、Q-019 | 未反映 |
+| [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い) | バッチ ファイルへ渡す引数の扱い | 解決済み | Q-004 | 未反映 |
+| [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) | 既存の起動オプションとの関係 | 解決済み | なし | 未反映 |
+| [Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み) | 標準出力の取り込み | 解決済み | なし | 未反映 |
+| [Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い) | グループを抜けた子孫の扱い | 解決済み | Q-005 | 未反映 |
+| [Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方) | Windows で使うシェルの決め方 | 解決済み | Q-003、Q-004 | 未反映 |
+| [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト) | 実プロセスを起動するテスト | 解決済み | Q-005 | 未反映 |
+| [Q-015](261204-managed-system-discussion.md#q-015-system-関数のシグナル処理の再現) | system 関数のシグナル処理の再現 | 解決済み | Q-007 | 未反映 |
+| [Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) | 既存の起動関数でのバッチ ファイルの扱い | 解決済み | Q-004、Q-009 | 未反映 |
+| [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法) | Windows でジョブへ入れる方法 | 解決済み | Q-005、Q-008 | 未反映 |
+| [Q-018](261204-managed-system-discussion.md#q-018-windows-での拡張子のないコマンド名の解決) | Windows での拡張子のないコマンド名の解決 | 解決済み | Q-004 | 未反映 |
 | [Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認) | 実機での事前確認 | 解決済み | Q-008、Q-016 | [LADR-001](261204-managed-system-lightadr.md#ladr-001-windows-の未確認事項の実機確認) |
 | [Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) | 起動ユーザー指定の経路の追加確認 | 解決済み | Q-008、Q-019 | [LADR-001](261204-managed-system-lightadr.md#ladr-001-windows-の未確認事項の実機確認) |
-| [Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) | 新しく呼ぶ OS の関数の mock の用意 | 未回答 | Q-014、Q-017 | 未反映 |
-| [Q-022](261204-managed-system-discussion.md#q-022-終了の依頼から強制終了までの猶予時間の決め方) | 終了の依頼から強制終了までの猶予時間の決め方 | 未回答 | Q-006 | 未反映 |
-| [Q-023](261204-managed-system-discussion.md#q-023-強制終了の後の回収を待つ範囲) | 強制終了の後の回収を待つ範囲 | 未回答 | Q-005、Q-012 | 未反映 |
-| [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え) | cplat の中の既存の外部コマンドの実行の置き換え | 未回答 | Q-001、Q-011 | 未反映 |
-| [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) | 終了の理由の伝え方 | 未回答 | Q-015 | 未反映 |
+| [Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) | 新しく呼ぶ OS の関数の mock の用意 | 解決済み | Q-014、Q-017 | 未反映 |
+| [Q-022](261204-managed-system-discussion.md#q-022-終了の依頼から強制終了までの猶予時間の決め方) | 終了の依頼から強制終了までの猶予時間の決め方 | 解決済み | Q-006 | 未反映 |
+| [Q-023](261204-managed-system-discussion.md#q-023-強制終了の後の回収を待つ範囲) | 強制終了の後の回収を待つ範囲 | 解決済み | Q-005、Q-012 | 未反映 |
+| [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え) | cplat の中の既存の外部コマンドの実行の置き換え | 解決済み | Q-001、Q-011 | 未反映 |
+| [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) | 終了の理由の伝え方 | 解決済み | Q-015 | 未反映 |
+| [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) | 終了要求の中継の方式 | 未回答 | Q-006、Q-007、Q-022 | 未反映 |
+| [Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方) | 標準出力の取り込みの受け渡し方 | 未回答 | Q-011、Q-024 | 未反映 |
+| [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) | cplat の前提とする環境の記載先 | 未回答 | Q-017 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -323,6 +326,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-04 08:45 | ユーザーによる追加確認 | ユーザーが自分のターミナルで試作プログラムを実行し、出力を対話で渡しました。Q-020 の回答 (選択肢 A) として記録し、T6d、T7a、T7b の結果を更新しました。Q-008 の **Context** を更新しました (検討用 Markdown の版を 4 に更新)。一時停止が実際に効くかを確認する T7c を、試作プログラムに追加しました。 |
 | 2026-12-04 08:49 | T7c の結果の受領 | ユーザーが `probe.exe t7` を実行し、出力を対話で渡しました。`CreateProcessWithTokenW` で一時停止が実際に効くことを確認し、T7c の結果を追加しました。Q-008 の **Context** を更新し、Q-020 に **History** を追記しました (検討用 Markdown の版を 5 に更新)。作業 WBS の 1.7 を完了にしました。 |
 | 2026-12-05 08:55 | WSL 側への指揮の移行と確認項目の追加 | ユーザーの指示により、WSL 側のセッションがこの案件を指揮します。検討文書を cplat `797d22a3` と照合し、Q-001 から Q-018 の整合を確かめました。不足していた論点について Q-021 から Q-025 を追加しました (検討用 Markdown の版を 6 に更新)。作業 WBS に 1.8 を追加し、4.7 に Windows 側のセッションへの検証の依頼を明記しました。 |
+| 2026-12-05 11:57 | 回答の記録と追加の Q | Q-001 (A と B)、Q-006 A、Q-007 A、Q-011 B (推奨は A)、Q-024 A (推奨は B。Q-011 が B のため整合)、ほかは推奨案を記録し、Q-001 から Q-025 を解決済みとした。Q-015 の補足 (API 仕様で言及) と Q-017 の補足 (cplat 全体の前提を 1 つの文書に明記) を記録。中継の方式 (Q-026)、取り込みの受け渡し方 (Q-027)、前提の記載先 (Q-028) を追加し、検討用 Markdown を版 7 にした |
 
 ## 反映と検証の記録
 
