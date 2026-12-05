@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-05 16:33:52 JST
+最終更新日時: 2026-12-05 16:45:20 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -24,42 +24,45 @@
 
 凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
-項目 4 の作業対象は、現時点の見込みです。Q&A の回答に応じて見直します。
+項目 4 の作業対象は、最終仕様の案の「実装の段階分け」に合わせて、2026-12-05 に見直しました。最終仕様の承認の後に確定します。
 
-- 🔄 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 既存の子プロセス API (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`) と機能仕様 (`docs/functional-spec/runtime.md`) の調査
     - ✅ 1.2. 論点の抽出と確認項目 (Q-001 から Q-015) の作成
     - ✅ 1.3. ユーザー回答の受付と記録 (2026-12-05 16:33 に追加の Q の回答を記録。全 Q が解決済み)
-    - 🔄 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し (決定事項は LADR-002 から LADR-014 へ反映済み。回答の検証で、最終仕様の作成に必要な判断が 2 点不足していることが分かり、停止中。不足は「観点別の確認」の「範囲・境界」と「実現性・例外」に記載。追加の Q の提示とユーザーの回答を待つ) ← **CURRENT**
+    - ✅ 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し (Q-001 から Q-031 の決定事項を LADR-001 から LADR-014 へ反映済み)
     - ✅ 1.5. 調査結果で引用した OS 仕様の出典 URL を開き、記載内容と一致することを確認
     - ✅ 1.6. 前提の詳細調査 (`process.c` の未読部分、終了処理、機能仕様、規範、既存の `system()` 利用箇所、テスト構成) と、調査結果の文書への反映 (Q-016 から Q-019 を追加)
     - ✅ 1.7. 出典で確認できなかった事項の Windows での実機確認 (2026-12-04 にユーザーが対話で実施を指示。[Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認))。`CreateProcessWithLogonW` の動作は、[Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) の回答により確認の対象外としました。
     - ✅ 1.8. WSL 側での検討文書といまの cplat (`797d22a3`) の照合と、不足していた論点の確認項目 ([Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) から [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方)) の追加 (2026-12-05)
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
-    - ⏸️ 2.1. 全論点に対する未解決事項および質問の解消確認
-    - ⏸️ 2.2. 方針・前提条件の合意確定
-- ⏸️ 3. 最終仕様の作成と承認の受付
-    - ⏸️ 3.1. `261204-managed-system-design.md` の作成
-    - ⏸️ 3.2. 最終仕様における受入条件と整合性の確認
-    - ⏸️ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
+    - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
+    - ✅ 2.2. 方針・前提条件の合意確定
+- 🚫 3. 最終仕様の作成と承認の受付
+    - ✅ 3.1. `261204-managed-system-design.md` の作成
+    - ✅ 3.2. 最終仕様における受入条件と整合性の確認
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (ユーザーの承認待ち。承認の際に、`systemctl` の実行の期限と猶予時間の値、終了要求の中継の終了処理との接続、ゼロ初期化の指定での Windows のバッチ ファイルの扱いを確定します。関連: [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲)、[Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式)) ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
-    - ⏸️ 4.1. 機能仕様 (`docs/functional-spec/runtime.md`) の更新 (機能要件の行の追加、「プロセスと権限昇格」の節、「適用範囲外」、「前提と制約」)
-    - ⏸️ 4.2. 公開ヘッダー (`prod/include/cplat/runtime/process.h`) の更新
-    - ⏸️ 4.3. 実装 (`prod/libsrc/cplat/runtime/process.c`) の更新
-    - ⏸️ 4.4. `mock_cplat` (`test/include/mock_cplat.h`、`test/libsrc/mock_cplat/runtime/`) とエクスポート テスト (`test/src/libcplatTest/exportTest/exportTest.cc`) の更新
-    - ⏸️ 4.5. 単体テスト (`test/src/libcplatTest/runtime/processTest/`) の追加
-    - ⏸️ 4.6. 公開 API の逆引き (`docs/api-cheatsheet.md`) の更新
-    - ⏸️ 4.7. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、エクスポート テストの Windows の表) は、Windows 側のセッションへ依頼します
-    - ⏸️ 4.8. 受入条件への適合確認
-    - ⏸️ 4.9. 簡易 ADR の最終確認
-    - ⏸️ 4.10. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
+    - ⏸️ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
+    - ⏸️ 4.2. 前提とする環境の文書の新設 (`docs/platform-requirements.md`) と、既存の記載 (`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
+    - ⏸️ 4.3. 機能仕様 (`docs/functional-spec/runtime.md`) の更新 (機能要件の行の追加、「プロセスと権限昇格」の節、「適用範囲外」、「前提と制約」)
+    - ⏸️ 4.4. 子孫の管理と段階的な終了 (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`、`test/src/libcplatTest/runtime/processTest/`、`docs/api-cheatsheet.md`)
+    - ⏸️ 4.5. シェルへの回送、バッチ ファイルの規則、文字列の入口 (`process.h`、`process.c`、`mock_cplat`、`test/src/libcplatTest/exportTest/exportTest.cc`、`processTest`、`docs/api-cheatsheet.md`)
+    - ⏸️ 4.6. 出力の取り込み (`process.h`、`process.c`、`processTest`、`docs/api-cheatsheet.md`)
+    - ⏸️ 4.7. 終了要求の中継 (`process.c`、`prod/libsrc/cplat/runtime/shutdown.c`、`processTest`、`shutdownTest`)
+    - ⏸️ 4.8. `prod/libsrc/cplat/service/service_linux.c` の置き換えと、`test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` の更新
+    - ⏸️ 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
+    - ⏸️ 4.10. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します
+    - ⏸️ 4.11. 受入条件 (AC-01 から AC-26) への適合確認
+    - ⏸️ 4.12. 簡易 ADR の最終確認
+    - ⏸️ 4.13. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
 
 ## 対象と参照資料
 
-対象成果物: 未確定 (Q&A の回答で確定します。見込みは作業 WBS の項目 4 のとおりです)
+対象成果物: 最終仕様 (`261204-managed-system-design.md`) の「書き込み先のファイル」のとおりです (「対象成果物と合意版」に要約)
 
 今回の対象範囲: `app/cplat` に、次の 2 つを Linux と Windows の双方で実現するラッパーを追加することです。ユーザーの依頼 (2026-12-04) の文面をそのまま要件として扱います。
 
@@ -263,10 +266,10 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 確認済み | 想定する呼び出し元と「安全に終了できる」の意味が回答で確定しました ([Q-001](261204-managed-system-discussion.md#q-001-想定する呼び出し元)、[Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味))。LADR-002、LADR-006 |
-| 範囲・境界 | 未解決 | 終了させる範囲、起動ユーザー指定との組み合わせ、標準出力の取り込み、既存の起動関数でのバッチ ファイルの扱いは確定しました (LADR-004、LADR-005、LADR-008、LADR-010)。未解決は 1 点です。argv の入口を既存の `cplat_process_start()` と `cplat_process_run_sync()` にするか新しい公開関数にするか、および Linux の `ENOEXEC` のシェルへの回送を既存の関数の既定の動作にするかが、回答から決まりません。[Q-002](261204-managed-system-discussion.md#q-002-コマンドの受け取り方) の A (argv の関数を用意)、[Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) の A (ゼロ初期化は現在の動作のまま)、[Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) の A (既存の関数でもバッチ ファイルを同じ規則にする) の組み合わせに、複数の読み方があります。現在の `process.h` は、`ENOEXEC` の場合に `/bin/sh` で実行し直さないことを API の説明に明記しています。追加の Q が必要です |
+| 範囲・境界 | 確認済み | 終了させる範囲、起動ユーザー指定との組み合わせ、標準出力の取り込み、既存の起動関数でのバッチ ファイルの扱いが確定しました (LADR-004、LADR-005、LADR-008、LADR-010)。argv の入口は既存の関数とし、シェルへの回送は項目で有効にした場合だけ行います ([Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲)、LADR-003)。中継と取り込みの対象、資格情報の経路の扱いも確定しました ([Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認)、LADR-007、LADR-008、LADR-010) |
 | 入力・根拠 | 確認済み | 出典 URL と Windows での実機確認の結果は確認済みです。`CreateProcessWithLogonW` は確認の対象外です (LADR-001)。Windows の最小の版は Windows 10 と Windows Server 2016 以降に確定し、記載先も確定しました (LADR-005、LADR-014) |
-| 整合性・依存関係 | 確認済み | 新しい指定の持たせ方、シグナルの設定、終了の理由の伝え方が確定しました (LADR-009、LADR-011)。「範囲・境界」の未解決の 1 点は、[Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) と [Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) の回答の間の整合にも関わります |
-| 実現性・例外 | 未解決 | 実行経路、端末の Ctrl-C、バッチ ファイルの引数、グループを抜けた子孫、シェルの決め方、拡張子の補完、猶予時間、回収の範囲、中継の方式は確定しました (LADR-003 から LADR-007)。未解決は 1 点です。[Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え) の A で置き換える `service_linux.c` の `run_command()` (現在は無期限の待機。呼び出しは 5 か所) と `popen()` について、置き換えの後の期限と猶予時間の値が回答にありません。追加の Q が必要です |
+| 整合性・依存関係 | 確認済み | 新しい指定の持たせ方、シグナルの設定、終了の理由の伝え方が確定しました (LADR-009、LADR-011)。[Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) と既存の API 仕様 (`process.h` の 228 行目) との整合は、[Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) の回答で確かめました |
+| 実現性・例外 | 確認済み | 実行経路、端末の Ctrl-C、バッチ ファイルの引数、グループを抜けた子孫、シェルの決め方、拡張子の補完、猶予時間、回収の範囲、中継の方式が確定しました (LADR-003 から LADR-007)。`service_linux.c` の外部コマンドの実行には有限の期限を設け、値と期限を過ぎた場合の扱いは最終仕様の承認の際に確定します ([Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限)、LADR-013) |
 | 受入条件・検証 | 確認済み | 実プロセスを起動するテストを Linux と Windows の双方で行い、OS の関数の失敗の経路は testfw の mock で確かめます (LADR-012) |
 
 ## 質問一覧
@@ -303,21 +306,33 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) | 終了要求の中継の方式 | 解決済み | Q-006、Q-007、Q-022 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継) |
 | [Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方) | 標準出力の取り込みの受け渡し方 | 解決済み | Q-011、Q-024 | [LADR-010](261204-managed-system-lightadr.md#ladr-010-標準出力の取り込み) |
 | [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) | cplat の前提とする環境の記載先 | 解決済み | Q-017 | [LADR-014](261204-managed-system-lightadr.md#ladr-014-前提とする環境の記載先) |
-| [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) | argv の入口とシェルへの回送の適用範囲 | 解決済み | Q-002、Q-004、Q-010 | 未反映 |
-| [Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) | service_linux.c の外部コマンドの実行の期限 | 解決済み | Q-022、Q-024 | 未反映 |
-| [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | 回答の解釈の確認 | 解決済み | Q-008、Q-026、Q-027 | 未反映 |
+| [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) | argv の入口とシェルへの回送の適用範囲 | 解決済み | Q-002、Q-004、Q-010 | [LADR-003](261204-managed-system-lightadr.md#ladr-003-コマンドの受け取り方と実行経路) |
+| [Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) | service_linux.c の外部コマンドの実行の期限 | 解決済み | Q-022、Q-024 | [LADR-013](261204-managed-system-lightadr.md#ladr-013-既存の外部コマンドの実行の置き換え) |
+| [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | 回答の解釈の確認 | 解決済み | Q-008、Q-026、Q-027 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継)、[LADR-008](261204-managed-system-lightadr.md#ladr-008-起動ユーザー指定との組み合わせ)、[LADR-010](261204-managed-system-lightadr.md#ladr-010-標準出力の取り込み) |
 
 ## 対象成果物と合意版
 
 最終決定事項 (最終仕様) の設計書: `261204-managed-system-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定
+検討用 Markdown の合意版 (第 1 ゲート): 版 8 (Q-001 から Q-031 が解決済み。2026-12-05)
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認
+最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認 (2026-12-05 に案を作成。ユーザーの承認待ち)
 
-更新予定の成果物: 未確定
+更新予定の成果物: 最終仕様の「書き込み先のファイル」のとおりです。要約は次のとおりです。
 
-受入条件: 未確定
+- framework/testfw: `include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock (10 関数)
+- app/cplat の実装: `prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`、`prod/libsrc/cplat/runtime/shutdown.c`、`prod/libsrc/cplat/service/service_linux.c`
+- app/cplat のテスト: `mock_cplat` (`cplat_process_run_shell_sync` の追加)、`exportTest.cc`、`processTest`、`shutdownTest`、`serviceLinuxTest`
+- app/cplat の文書: `docs/platform-requirements.md` (新規)、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/README.md`、`docs/account-session-manual-verification.md`
+- ルート: サブモジュールの参照
+
+受入条件: 最終仕様の「受入条件」の AC-01 から AC-26 です。Linux の局所テスト、Windows 側のセッションへの依頼 (cplat のテスト全体で約 2 時間。実装の段階 8 の後に 1 回)、CI と対応づけています。
+
+最終仕様の承認の際に確定する事項:
+
+- `service_linux.c` の `systemctl` の実行の期限と猶予時間の値 (根拠となる資料がなく、案では値を定めていません)
+- 終了要求の中継の、終了処理との接続 (フックの設置と、中継の後の親の扱い)
+- ゼロ初期化の指定で Windows のバッチ ファイルを指定した場合に、`CPLAT_ERR_UNSUPPORTED` を返す扱い (現在の動作からの変更)
 
 ## 経緯
 
@@ -335,6 +350,9 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-05 12:38 | 回答の検証と簡易 ADR への反映 | Q-001 から Q-028 の回答を検証し、決定事項を簡易 ADR の LADR-002 から LADR-014 に記録しました (LADR-001 は変更なし)。質問一覧の「反映先の決定」を更新しました。検証で、最終仕様の作成に必要な判断が 2 点不足していることが分かりました (argv の入口とシェルへの回送の適用範囲、`service_linux.c` の置き換えの後の期限)。第 1 ゲートを通過せず、作業 WBS の 1.4 をブロック中にしました。残課題一覧の BL-001 に、Q-016 の回答を反映しました。 |
 | 2026-12-05 16:04 | 最終仕様の作成の前の追加の Q | 簡易 ADR に LADR-002 から LADR-014 を記録した後、最終仕様の作成の前の確認で、既存の API 仕様 (`process.h` の 228 行目、ENOEXEC で実行し直さない) と Q-004、Q-010 の回答の食い違い、`service_linux.c` の外部コマンドの実行の期限の未決、回答の解釈の 3 点が見つかったため、Q-029 から Q-031 を追加し、検討用 Markdown を版 8 にした |
 | 2026-12-05 16:33 | 追加の Q の回答の記録 | Q-029 A、Q-030 B、Q-031 A。LADR への反映と最終仕様の案の作成へ進む |
+| 2026-12-05 16:41 | 回答の検証と簡易 ADR への反映 | Q-029、Q-030、Q-031 の回答を検証し、LADR-003、LADR-007、LADR-008、LADR-010、LADR-013 の決定を補足しました。質問一覧の「反映先の決定」と観点別の確認を更新しました。作業 WBS の 1.4 を完了にしました。 |
+| 2026-12-05 16:41 | 第 1 ゲートの通過 | 全 Q (Q-001 から Q-031) が解決済みで、観点別の確認がすべて確認済みであること、簡易 ADR の各決定が源泉の Q の回答と一致することを確かめました。検討用 Markdown の合意版は版 8 です。Q-030 の期限の値と期限を過ぎた場合の扱いは、回答のとおり最終仕様の案で示し、承認の際に確定します。最終仕様の作成に着手しました。 |
+| 2026-12-05 16:45 | 最終仕様の案の作成と作業 WBS の見直し | `261204-managed-system-design.md` を作成し、受入条件 (AC-01 から AC-26) と仕様の対応を確かめました。作業 WBS の項目 4 を、最終仕様の案の実装の段階分けに合わせて見直しました。残課題一覧の BL-001 に、今回の範囲に含めないことを追記しました。第 2 ゲート (ユーザーの承認) を待ちます。 |
 
 ## 反映と検証の記録
 
