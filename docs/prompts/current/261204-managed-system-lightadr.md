@@ -1,9 +1,9 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-04 08:45:00 JST
-最終更新エージェント: claude code / セッション ID: session_01KJc53PraMKDNXkXxyAf29R
-稼働 OS: Windows
+最終更新日時: 2026-12-05 12:37:52 JST
+最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認します。存在しない場合は、この文書を単体の決定事項の記録として扱います。この文書は正式な ADR ではありません。正式な ADR への転記はユーザーが必要時に行うため、エージェントは依頼なしに転記や正式な ADR の作成・更新を行わないでください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
@@ -18,6 +18,19 @@
 | 決定 ID | 題名 | 最終更新日 | 源泉 |
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-windows-の未確認事項の実機確認) | Windows の未確認事項の実機確認 | 2026-12-04 | [Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認)、[Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) |
+| [LADR-002](#ladr-002-想定する呼び出し元) | 想定する呼び出し元 | 2026-12-05 | [Q-001](261204-managed-system-discussion.md#q-001-想定する呼び出し元) |
+| [LADR-003](#ladr-003-コマンドの受け取り方と実行経路) | コマンドの受け取り方と実行経路 | 2026-12-05 | [Q-002](261204-managed-system-discussion.md#q-002-コマンドの受け取り方)、[Q-003](261204-managed-system-discussion.md#q-003-文字列で受け取った場合の実行経路)、[Q-004](261204-managed-system-discussion.md#q-004-シェルへ回す対象)、[Q-018](261204-managed-system-discussion.md#q-018-windows-での拡張子のないコマンド名の解決) |
+| [LADR-004](#ladr-004-windows-のシェルとバッチ-ファイルの扱い) | Windows のシェルとバッチ ファイルの扱い | 2026-12-05 | [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い)、[Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方)、[Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) |
+| [LADR-005](#ladr-005-終了させる範囲と-os-ごとの手段) | 終了させる範囲と OS ごとの手段 | 2026-12-05 | [Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲)、[Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い)、[Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-023](261204-managed-system-discussion.md#q-023-強制終了の後の回収を待つ範囲) |
+| [LADR-006](#ladr-006-終了の依頼と猶予時間) | 終了の依頼と猶予時間 | 2026-12-05 | [Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味)、[Q-022](261204-managed-system-discussion.md#q-022-終了の依頼から強制終了までの猶予時間の決め方) |
+| [LADR-007](#ladr-007-終了要求の中継) | 終了要求の中継 | 2026-12-05 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) |
+| [LADR-008](#ladr-008-起動ユーザー指定との組み合わせ) | 起動ユーザー指定との組み合わせ | 2026-12-05 | [Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ) |
+| [LADR-009](#ladr-009-新しい指定の持たせ方) | 新しい指定の持たせ方 | 2026-12-05 | [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) |
+| [LADR-010](#ladr-010-標準出力の取り込み) | 標準出力の取り込み | 2026-12-05 | [Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み)、[Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方) |
+| [LADR-011](#ladr-011-シグナルの設定と終了の理由の伝え方) | シグナルの設定と終了の理由の伝え方 | 2026-12-05 | [Q-015](261204-managed-system-discussion.md#q-015-system-関数のシグナル処理の再現)、[Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) |
+| [LADR-012](#ladr-012-テストの手段) | テストの手段 | 2026-12-05 | [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト)、[Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) |
+| [LADR-013](#ladr-013-既存の外部コマンドの実行の置き換え) | 既存の外部コマンドの実行の置き換え | 2026-12-05 | [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え) |
+| [LADR-014](#ladr-014-前提とする環境の記載先) | 前提とする環境の記載先 | 2026-12-05 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) |
 
 ## LADR-001 Windows の未確認事項の実機確認
 
@@ -46,3 +59,352 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-04 08:21 | 対話での指示 ([Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認) の回答として転記) | A: 確認してよい。エージェントが実施できる範囲を確認し、実施できない項目は報告する | 「この環境は Windows なので、試作できる範囲で試作検証して」 | 新規に決定 |
 | 2026-12-04 08:40 | 対話での出力の受領 ([Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) の回答として転記) | A: `CreateProcessWithTokenW` だけを確認する。ユーザーが管理者権限のターミナルで試作プログラムを実行し、出力をエージェントへ渡す | なし (試作プログラムの出力だけを受領) | 決定を補足 (ユーザーによる実行と、`CreateProcessWithLogonW` を対象にしないことを追記) |
+
+## LADR-002 想定する呼び出し元
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+追加する関数を主に使う呼び出し元を決める必要がありました。呼び出し元によって、1 本のコマンド文字列を渡せることの重要さと、端末の Ctrl-C の扱いの要否が変わります。
+
+### 得られた事実
+
+- このリポジトリで管理するソースに `system()` の呼び出しはありません。呼んでいるのは外部由来の `app/lua` と `app/sqlite` だけです (全体管理文書の「リポジトリ内の利用状況」)。
+- 外部コマンドを実行している箇所は、`service_linux.c` の `cplat_process_run_sync()` と `popen()`、`bench-tracer.c` と `process-orchestration-sample` の `cplat_process_start()` です (同上)。
+
+### 決定
+
+想定する呼び出し元は、レガシ コードにある既存の `system()` 呼び出しの置き換えと、サービスやデーモンなど端末を持たないプログラムからの外部コマンドの実行です。端末で対話的に使うコマンドからの実行は、主な想定に含めません。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-001](261204-managed-system-discussion.md#q-001-想定する呼び出し元) | A と B (複数選択): レガシ コードの `system()` の置き換えと、端末を持たないプログラムからの外部コマンドの実行 | なし | 新規に決定 |
+
+## LADR-003 コマンドの受け取り方と実行経路
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+実行するコマンドを引数の配列 (argv) と 1 本の文字列のどちらで受け取るか、文字列を解析して直接実行へ切り替えるか、argv のうちどこまでを「実行体でない」としてシェルへ回すかを決める必要がありました。Windows で拡張子のないコマンド名にバッチ ファイルを含めて探すかも、あわせて決める必要がありました。
+
+### 得られた事実
+
+- 既存の `exec_with_path()` は、`execve()` が `ENOEXEC` で失敗した場合に `/bin/sh` で再実行せず、`ENOEXEC` を報告します (`prod/libsrc/cplat/runtime/process.c`。`process.h` の `cplat_process_start()` の説明にも同じ記載があります)。
+- `CreateProcessW` は、拡張子のない名前に `.exe` だけを補います ([CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw))。
+- `build.bat` だけがあるディレクトリで `build` を `CreateProcessW` へ渡すと、エラー 2 で失敗しました (2026-12-04 の実機確認 T6c)。
+
+### 決定
+
+- argv を受け取る関数と、文字列を受け取る関数の両方を用意します。
+- 文字列で受け取ったコマンドは、解析して直接実行へ切り替えず、常にシェルへ渡します。
+- argv で受け取ったコマンドは、ファイルは見つかるが OS が直接実行できないものだけをシェルへ回します。見つからないコマンドはエラーにします。
+- Windows で拡張子のない名前には `.exe` だけを補い、バッチ ファイルを探索の対象にしません。バッチ ファイルは、拡張子を明示した場合だけ実行します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-002](261204-managed-system-discussion.md#q-002-コマンドの受け取り方) | A: argv を受け取る関数と、文字列を受け取る関数の両方を用意する | なし | 新規に決定 |
+| 2026-12-05 11:54 | [Q-003](261204-managed-system-discussion.md#q-003-文字列で受け取った場合の実行経路) | A: 切り替えない。文字列は常にシェルへ渡す | なし | 決定を補足 (文字列の実行経路) |
+| 2026-12-05 11:54 | [Q-004](261204-managed-system-discussion.md#q-004-シェルへ回す対象) | A: ファイルは見つかるが OS が直接実行できないものだけをシェルへ回す。見つからないコマンドはエラーにする | なし | 決定を補足 (シェルへ回す対象) |
+| 2026-12-05 11:54 | [Q-018](261204-managed-system-discussion.md#q-018-windows-での拡張子のないコマンド名の解決) | A: 対象にしない。拡張子がない名前には `.exe` だけを補う。バッチ ファイルは拡張子を明示した場合だけ実行する | なし | 決定を補足 (Windows の拡張子の補完) |
+
+## LADR-004 Windows のシェルとバッチ ファイルの扱い
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ ファイルへ渡す引数のうち `cmd.exe` が特別に解釈する文字を含むものの扱い、既存の `cplat_process_start()` にバッチ ファイルを渡した場合の扱いを見直すかを決める必要がありました。
+
+### 得られた事実
+
+- Windows の `system()` は、環境変数 `COMSPEC` と `PATH` でコマンド インタープリターを探します ([system, _wsystem](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem))。
+- `cmd.exe` は独自の規則で引数を分割するため、通常の引用では引数がコマンドとして実行される場合があります ([CVE-2024-24576 に関する Rust の告知](https://blog.rust-lang.org/2024/04/09/cve-2024-24576/))。
+- 既存の実装と同じ渡し方 (`lpApplicationName` を `NULL` にし、`append_windows_quoted_arg()` と同じ規則で引用) でバッチ ファイルへ引数 `a" & echo INJECTED & rem` を渡すと、`echo INJECTED` が別のコマンドとして実行されました (2026-12-04 の実機確認 T6b)。`cplat_process_start()` を通した再現は行っていません。
+
+### 決定
+
+- Windows のシェルは、システム ディレクトリの `cmd.exe` に固定します。環境変数 `COMSPEC` には従いません。
+- バッチ ファイルをシェル経由で実行するときに、`cmd.exe` が特別に解釈する文字を含む引数は、実行せずにエラーを返します。エラーにする文字の集合は、最終仕様で定めます。
+- 既存の起動関数でも、バッチ ファイルの扱いを新しい関数と同じ規則にそろえます。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い) | A: 特別に解釈される文字を含む引数は、実行せずにエラーを返す | なし | 新規に決定 |
+| 2026-12-05 11:54 | [Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方) | A: システム ディレクトリの `cmd.exe` に固定する | なし | 決定を補足 (シェルの決め方) |
+| 2026-12-05 11:54 | [Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) | A: 見直す。既存の関数でも、バッチ ファイルの扱いを新しい関数と同じ規則にそろえる | なし | 決定を補足 (既存の起動関数への適用) |
+
+## LADR-005 終了させる範囲と OS ごとの手段
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+期限切れのときに、起動したプロセスの子孫まで終了させるかを決める必要がありました。終了させる場合は、Linux でグループを抜けた子孫の扱い、Windows でジョブ オブジェクトへ入れる方法、強制終了の後に回収を待つ範囲も決める必要がありました。
+
+### 得られた事実
+
+- 既存の `cplat_process_terminate()` は、直接の子だけを強制終了し、終了の完了を待ちません (`process.h` の説明)。ジョブを使わずに子へ `TerminateProcess` を呼ぶと、孫は動き続けました (2026-12-04 の実機確認 T3)。
+- 属性リストの `PROC_THREAD_ATTRIBUTE_JOB_LIST` は、Windows 10 と Windows Server 2016 以降で使えます ([UpdateProcThreadAttribute](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute))。継承するハンドルの一覧と同じ属性リストに併せて指定でき、子と孫の両方がジョブに入りました (実機確認 T2)。
+- `TerminateJobObject` は、終了の完了を待たずに戻ります (実機確認 T2、T4)。
+- Linux では、`setsid()` または `setpgid()` を呼んだ子孫はプロセス グループを抜けられます ([setsid(2)](https://man7.org/linux/man-pages/man2/setsid.2.html)、[setpgid(2)](https://man7.org/linux/man-pages/man2/setpgid.2.html))。
+- 既存の `cplat_process_run_sync()` は、強制終了の後に `CPLAT_PROCESS_TERMINATE_WAIT_MS` (3000[ms]) を上限として直接の子の回収を試みます (`process.h`)。
+
+### 決定
+
+- 期限切れのときは、起動したプロセスの子孫まで終了させます。Linux はプロセス グループ、Windows はジョブ オブジェクトを使います。
+- Windows では、起動時に属性リストでジョブを指定します。Windows 10 と Windows Server 2016 以降を前提にします。
+- Linux で、自分でプロセス グループを抜けた子孫を終了させられないことは、制約として容認し、文書に記載します。
+- 強制終了の後は、直接の子の回収だけを、既存と同じ上限で待ちます。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲) | A: 子孫まで終了させる | なし | 新規に決定 |
+| 2026-12-05 11:54 | [Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い) | A: 容認する。制約として文書に記載する | なし | 決定を補足 (グループを抜けた子孫) |
+| 2026-12-05 11:54 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法) | A: 起動時に属性リストで指定する。Windows 10 と Windows Server 2016 以降を前提にする | cplat のドキュメントには、cplat 全体としての前提を 1 つのドキュメントに明記すべきと考えます。 | 決定を補足 (ジョブへ入れる方法)。補足の記載先は LADR-014 に記録 |
+| 2026-12-05 11:54 | [Q-023](261204-managed-system-discussion.md#q-023-強制終了の後の回収を待つ範囲) | A: 直接の子の回収だけを、既存と同じ上限で待つ | なし | 決定を補足 (回収を待つ範囲) |
+
+## LADR-006 終了の依頼と猶予時間
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+依頼にある「安全に終了できる」が、起動したプロセスに後始末の機会を与えることを含むかを決める必要がありました。含む場合は、終了を依頼してから強制終了するまでの猶予時間の決め方も決める必要がありました。
+
+### 得られた事実
+
+- 既存の `cplat_process_run_sync()` は、期限切れの時点で子プロセスを強制終了します。終了の依頼の段階はありません (`process.h`)。
+- Windows の `GenerateConsoleCtrlEvent` は、呼び出し元とコンソールを共有するプロセスへだけ通知します。`CTRL_C_EVENT` は特定のグループに限定して送れません ([GenerateConsoleCtrlEvent](https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent))。
+- `CREATE_NEW_PROCESS_GROUP` で起動した子とその孫へ、`CTRL_BREAK_EVENT` が届きました。標準入出力を NUL デバイスへ接続しても届きました (2026-12-04 の実機確認 T5a、T5b、T5c)。
+
+### 決定
+
+- 「安全に終了できる」は、起動したプロセスに後始末の機会を与えることを含みます。終了を依頼し、猶予の後に強制終了します。終了の依頼は、Linux では `SIGTERM`、Windows では `CTRL_BREAK_EVENT` です。
+- 猶予時間は、呼び出し側が時間幅 (`cplat_timespan`) で指定します。0 を指定すると、依頼せずに強制終了します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味) | A: 含む。終了を依頼し、猶予の後に強制終了する | なし | 新規に決定 |
+| 2026-12-05 11:54 | [Q-022](261204-managed-system-discussion.md#q-022-終了の依頼から強制終了までの猶予時間の決め方) | A: 呼び出し側が時間幅で指定する。0 は依頼せずに強制終了する | なし | 決定を補足 (猶予時間の決め方) |
+
+## LADR-007 終了要求の中継
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+子を別のプロセス グループに入れると、端末の Ctrl-C が子へ届かなくなります。親が受けた終了要求を起動したプロセスへ中継するか、中継する場合はどの方式で実現するかを決める必要がありました。
+
+### 得られた事実
+
+- 端末が生成したシグナルは、フォアグラウンドのプロセス グループへ送られます ([setpgid(2)](https://man7.org/linux/man-pages/man2/setpgid.2.html))。`CREATE_NEW_PROCESS_GROUP` を指定すると、新しいグループ内の全プロセスで Ctrl-C が無効になります ([Process Creation Flags](https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags))。
+- `cplat_shutdown_request_register()` は、終了要求で、登録したコールバックを LIFO の順に 1 回だけ実行します。登録を解除する関数はありません (`prod/include/cplat/runtime/shutdown.h`)。
+
+### 決定
+
+- 親が受けた終了要求を、起動したプロセスへ中継する機能を含めます。
+- 中継は、同期の実行 (`cplat_process_run_sync()` と、`system()` の置き換えの関数) の待機中だけ自動で行います。非同期の起動 (`cplat_process_start()`) では中継せず、呼び出し側が自分の終了要求コールバックから終了させます。
+- 中継で子へ送るのは終了の依頼で、猶予の後の強制終了は、呼び出し側が指定した猶予時間に従います (LADR-006)。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い) | A: 親が受けた終了要求を、起動したプロセスへ中継する機能を含める | なし | 新規に決定 |
+| 2026-12-05 12:29 | [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) | A: 同期の実行の待機中だけ自動で中継し、非同期の起動では中継しない | なし | 決定を補足 (中継の方式) |
+
+## LADR-008 起動ユーザー指定との組み合わせ
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+起動するユーザーを指定した起動 (`identity`) と、子孫まで終了させる機能を組み合わせた場合の扱いを決める必要がありました。Windows では、起動経路によってジョブへの入れ方が変わります。
+
+### 得られた事実
+
+- 既存の実装は、`CreateProcessW` と `CreateProcessAsUserW` に属性リストを渡しています。`CreateProcessWithTokenW` と `CreateProcessWithLogonW` には渡していません (`process.c`)。
+- `CreateProcessWithTokenW` は、属性リストによるジョブの指定をエラー 87 で受け付けませんでした (2026-12-04 の実機確認 T7b)。`CREATE_SUSPENDED` は実際に効き、一時停止の間にジョブへ割り当ててから再開し、`TerminateJobObject` で終了させられました (T7c)。孫を起動させての確認は行っていません。
+- `CreateProcessWithLogonW` の動作は確認していません (LADR-001)。
+- Q の Context は、選択肢 A の「起動と同時にジョブへ入れられる経路」を、一時停止の間に割り当てられる経路を含むものとして読むよう記載しています。
+
+### 決定
+
+起動と同時にジョブへ入れられる経路 (一時停止の間に割り当てられる経路を含みます) だけを対象にします。それ以外の経路との組み合わせは、起動せずにエラーを返します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ) | A: 起動と同時にジョブへ入れられる経路だけを対象にする。それ以外の経路との組み合わせは、起動せずにエラーを返す | なし | 新規に決定 |
+
+## LADR-009 新しい指定の持たせ方
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+子孫の管理や終了の依頼といった新しい指定を、既存の `cplat_process_options` に持たせるか、新しい関数の引数として渡すかを決める必要がありました。
+
+### 得られた事実
+
+- `cplat_process_options` は、呼び出し側が確保する構造体で、サイズを示す項目と予約フィールドを持ちません (`prod/include/cplat/runtime/process.h`)。
+- 共通コーディング規範は、再コンパイルで解消する構造体について、必要なメンバーを直接追加することを第一選択とし、予約フィールドを置かないと定めています (`app/general/docs/coding-guideline.md` の「予約フィールド」)。
+
+### 決定
+
+既存の `cplat_process_options` に項目を追加します。ゼロ初期化は現在の動作のままとします。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) | A: 既存の `cplat_process_options` に項目を追加する。ゼロ初期化は現在の動作のままとする | なし | 新規に決定 |
+
+## LADR-010 標準出力の取り込み
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+起動したコマンドの標準出力を受け取る機能を今回の範囲に含めるか、含める場合は取り込んだ出力をどう呼び出し側へ渡すかを決める必要がありました。
+
+### 得られた事実
+
+- 機能仕様 (`docs/functional-spec/runtime.md`) は、「標準入出力のリダイレクトと子プロセスとの対話」を適用範囲外としています。
+- `cplat_process_stdio_mode` は、継承、null デバイス、OS のハンドルの指定の 3 種類です (`process.h`)。
+- `cplat_elevated_process_run_piped()` は、標準出力と標準エラー出力を、コールバック (`cplat_elevated_process_output_fn`) へ実行中に順次渡します。コールバックは、呼び出したスレッドから呼ばれます (`prod/include/cplat/runtime/elevated_process.h`)。
+
+### 決定
+
+- 標準出力の取り込みを今回の範囲に含めます。機能仕様の適用範囲外の記載を改めます。
+- 標準出力と標準エラー出力を、呼び出し側が指定したコールバックへ、実行中に順次渡します。cplat は出力をため込みません。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み) | B: 含める (推奨は A: 含めない) | なし | 新規に決定 |
+| 2026-12-05 12:18 | [Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方) | A: 標準出力と標準エラー出力を、指定したコールバックへ実行中に順次渡す | なし | 決定を補足 (受け渡し方) |
+
+## LADR-011 シグナルの設定と終了の理由の伝え方
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+Linux の `system()` が待機中に行うシグナルの設定変更を、追加する関数でも行うかを決める必要がありました。期限切れ、シグナルによる終了、通常の終了を、呼び出し側へどう区別して伝えるかも決める必要がありました。
+
+### 得られた事実
+
+- Linux の `system()` は、コマンドの終了を待つ間、呼び出し元で `SIGINT` と `SIGQUIT` を無視し、`SIGCHLD` をブロックします ([system(3)](https://man7.org/linux/man-pages/man3/system.3.html))。
+- 既存の `cplat_process_run_sync()` は、通常の終了では終了コードを格納して `CPLAT_OK` を返し、期限切れでは `CPLAT_ERR_TIMEOUT` を返します (`process.h`)。Linux でシグナルにより終了した子は、終了コードを -1 として記録します (`process.c` の `reap_child_nowait()`)。
+
+### 決定
+
+- `system()` と同じシグナルの設定変更は行いません。呼び出し元のシグナルの設定は変更しません。このことを API 仕様 (公開ヘッダーの Doxygen コメント) で言及します。
+- 終了の理由の伝え方は、既存の `cplat_process_run_sync()` と同じにします。終了の理由やシグナルの番号を返す出力は追加しません。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-015](261204-managed-system-discussion.md#q-015-system-関数のシグナル処理の再現) | A: 行わない。呼び出し元のシグナルの設定は変更しない | API 仕様で言及しておくこと。 | 新規に決定 (補足に従い、API 仕様での言及を決定に含めた) |
+| 2026-12-05 11:54 | [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) | A: 既存の `cplat_process_run_sync()` と同じにする | なし | 決定を補足 (終了の理由の伝え方) |
+
+## LADR-012 テストの手段
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+「期限切れの後に子孫が残らないこと」を、実際にプロセスを起動する単体テストで確認するかを決める必要がありました。新しく呼ぶ OS の関数の失敗の経路を、どの手段でテストするかも決める必要がありました。
+
+### 得られた事実
+
+- `processTest.cc` には、Linux で `/bin/sh` を、Windows で `cmd.exe` を実際に起動するテストの前例があります (全体管理文書の「既存の規範と機能仕様との関係」)。
+- `framework/testfw/include` と `framework/testfw/libsrc` に、`CreateJobObjectW`、`AssignProcessToJobObject`、`TerminateJobObject`、`setpgid` の mock はありません。`GenerateConsoleCtrlEvent` は `processController.h` と `processController_windows.cc` が使うだけです (2026-12-05 に検索して確認)。
+
+### 決定
+
+- 「期限切れの後に子孫が残らないこと」を、実際にプロセスを起動する単体テストで、Linux と Windows の双方で確認します。受入条件に含めます。
+- 新しく呼ぶ OS の関数の失敗の経路は、testfw に mock を加えて単体テストで確かめます。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト) | A: 含める。Linux と Windows の双方で確認する | なし | 新規に決定 |
+| 2026-12-05 11:54 | [Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) | A: testfw に mock を加え、失敗の経路を単体テストで確かめる | なし | 決定を補足 (失敗の経路のテストの手段) |
+
+## LADR-013 既存の外部コマンドの実行の置き換え
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+cplat の中にある既存の外部コマンドの実行を、今回の範囲で新しい関数へ置き換えるかを決める必要がありました。
+
+### 得られた事実
+
+- `prod/libsrc/cplat/service/service_linux.c` の `run_command()` (772 行目) は、`cplat_process_run_sync()` を無期限の待機で呼びます。`run_command()` の呼び出しは 5 か所です (2026-12-05 に cplat `55a19892` で確認)。
+- 同じファイルの `get_systemd_major_version()` (826 行目) は、`popen("systemctl --version", "r")` で出力の 1 行目を読み取ります (同上)。
+
+### 決定
+
+`service_linux.c` の 2 か所の外部コマンドの実行を、今回の範囲で新しい関数へ置き換えます。`popen()` の置き換えは、標準出力の取り込み (LADR-010) で受け取ります。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え) | A: 今回の範囲で置き換える (推奨は B: 置き換えず、残課題一覧に記録する) | なし | 新規に決定 |
+
+## LADR-014 前提とする環境の記載先
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+ジョブの指定が Windows 10 と Windows Server 2016 以降を前提にすることに関連して、ユーザーから、cplat 全体としての前提を 1 つの文書に明記すべきとの補足がありました。その記載先を決める必要がありました。
+
+### 得られた事実
+
+- cplat 全体の前提とする環境をまとめた文書はありません。`app/cplat/docs/platform-requirements.md` は存在しません (2026-12-05 に確認)。
+- 前提の記載は、`docs/api-cheatsheet.md` の 461 行目と 479 行目 (glibc 2.28)、`docs/account-session-manual-verification.md` の 36 行目 (Windows 10 または 11) に散らばっています (同上)。
+
+### 決定
+
+新しい文書 `app/cplat/docs/platform-requirements.md` (題名は「cplat の前提とする環境」) を設けます。対応する OS と最小の版、C ランタイムやライブラリの前提を 1 か所にまとめ、`README.md` と機能仕様から参照します。既存の散らばった記載は、この文書への参照に置き換えます。Windows 10 と Windows Server 2016 以降という前提も、この文書に記載します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 11:54 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法) | A: 起動時に属性リストで指定する。Windows 10 と Windows Server 2016 以降を前提にする | cplat のドキュメントには、cplat 全体としての前提を 1 つのドキュメントに明記すべきと考えます。 | 新規に決定 (1 つの文書に明記する。記載先は未定) |
+| 2026-12-05 12:18 | [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) | A: 新しい文書 `platform-requirements.md` を設け、既存の記載をここへの参照にする | なし | 決定を補足 (記載先を確定) |

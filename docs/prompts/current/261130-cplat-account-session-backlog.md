@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-05 08:40:00 JST
+最終更新日時: 2026-12-05 12:50:00 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-overview.md` (全体管理文書)、`261130-cplat-account-session-design.md` (最終仕様)、`261130-cplat-account-session-discussion.md` (検討用 Markdown)、`261130-cplat-account-session-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
-下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `../../../../general/docs/prompts/current/261205-checker-run-workflow-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-discussion.md` (検討用 Markdown)。
+下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `../../../../general/docs/prompts/current/261205-checker-run-workflow-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-lightadr.md` (簡易 ADR)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱います。その開始には agree-before-implement を原則として使い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業によってこのファイルの残課題を対策する場合は、このファイルや各項目の記載を削除することなく、継続作業の開始時 (全体管理文書と検討用 Markdown の作成時) から検討・設計・実装・整理の各段階において、このファイルのメタ情報、各項目の状態、および経緯と対処を随時更新することを原則とします。また、フェーズ分けした対策で対処できていない項目がある場合は、当該継続作業の backlog にも必ず転記し、最新作業の backlog を見れば残件が把握できるようにしてください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
@@ -94,7 +94,7 @@ Table: cplat アカウントとセッションの残課題
     3. `maintain-doxygen-comment` スキルは、参照を変えた場合に `make doxy` で警告を確かめるよう求めています。この案件の記録 (W15 の全体確認を含む) には `make doxy` の実行の記載がなく、`make` と `make test` の `.warn` だけを確かめていました。
     4. 規範の節は「Doxygen はこのケースで警告を出さない」としていますが、`@ref` は参照の解決に失敗した警告を出します (`@p` などの書式のコマンドは警告を出しません)。
 - **今回の見送り理由**: スキルと規範の変更は、この案件の範囲 (cplat のアカウントとセッション) を超えるため。一括進行の指示に従い、残課題として送りました。
-- **継続作業での経緯と対処**: 2026-12-04 の CI (run 47219446999、ルート 7f2932c0) で、`docs-warns` が出なくなり、当該の 5 か所の警告が解消したことを確かめました。規則の漏れへの対策 (下の恒久対応案) は未着手です。 2026-12-05 に継続案件 `261205-checker-run-workflow` (全体管理文書 `../../../../general/docs/prompts/current/261205-checker-run-workflow-overview.md`) で検討を開始しました (状態: 検討中。次のイテレーションに向けて検討文書を先行して作成し、確認項目の回答待ちです)。
+- **継続作業での経緯と対処**: 2026-12-04 の CI (run 47219446999、ルート 7f2932c0) で、`docs-warns` が出なくなり、当該の 5 か所の警告が解消したことを確かめました。規則の漏れへの対策 (下の恒久対応案) は未着手です。 2026-12-05 に継続案件 `261205-checker-run-workflow` (全体管理文書 `../../../../general/docs/prompts/current/261205-checker-run-workflow-overview.md`) で検討を開始しました (状態: 検討中。次のイテレーションに向けて検討文書を先行して作成し、確認項目の回答待ちです)。 2026-12-05 09:00 にユーザーの回答を受け、方針を合意しました (簡易 ADR `../../../../general/docs/prompts/current/261205-checker-run-workflow-lightadr.md` の LADR-005 と LADR-006)。恒久対応案の 3 点 (スキルと `doxygen-comment-guideline.md` からの案内、Doxygen コメントを変えたソースとヘッダーへの `text_style_jp.py --dry-run` の手順、規範の「警告を出さない」の記述の書き分け) を行います。`make doxy` の定型の確認の追加と、ビルドでの自動の検査は行いません。ルートの `AGENTS.md` は変えません。同じ継続案件のほかの論点 (編集時のチェッカーの実行) で追加の確認が生じたため、最終仕様は未作成で、状態は検討中のままです。
 
 ### 影響範囲とリスク
 

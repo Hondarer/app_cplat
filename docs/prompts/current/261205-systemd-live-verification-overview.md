@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-05 10:55:38 JST
+最終更新日時: 2026-12-05 12:40:27 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: 対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` (BL-004、BL-005、BL-006、BL-009 の Linux 分、BL-011、BL-012、BL-015)、`261130-cplat-service-backlog.md` (BL-001 の systemd の部分)。削除されている場合があります。
@@ -21,50 +21,50 @@
 
 検討用 Markdown の版: 1
 
-状態: 検討中
+状態: 最終仕様の承認待ち
 
 ## 作業 WBS と進捗管理
 
 小項目 (末端項目) 1 件ごとに、着手直前と完了直後にこの文書を更新します。決定事項は簡易 ADR に、見送り事項や範囲外の気付きは残課題一覧 (`261205-systemd-live-verification-backlog.md`) に記録します。対策元の残課題一覧 (`app/general` の棚卸しと `261130-cplat-service-backlog.md`) の状態と経緯も、進行に応じて随時更新します。
 
-項目 4 の作業対象は、現時点の見込みです。Q&A の回答に応じて見直します。
+項目 4 の作業対象は、Q&A の回答に基づいて 2026-12-05 に見直しました。最終仕様の承認の後に着手します。
 
 凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
-- 🔄 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (対策元の 8 項目の読解、`prod/libsrc/cplat/service/service_linux.c` と `service_linux_events.c` の現行の関数名と行の確認、`service-sample` の `install` の経路の確認、この WSL の systemd の状態の読み取り。対策元の状態の「検討中」への更新と継続案件の開始の記録は、統括が行う)
     - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261205-systemd-live-verification-discussion.md#q-001-sudo-で行う操作の範囲) から [Q-011](261205-systemd-live-verification-discussion.md#q-011-windows-の-scm-の確認の扱い)) の作成
     - ✅ 1.3. Q&A ターンごとのユーザー回答の受付と記録 (2026-12-05 09:20 に保存された回答を記録。全 Q が解決済み)
-    - 🔄 1.4. 回答に基づく前提・制約の検証、簡易 ADR (`261205-systemd-live-verification-lightadr.md`) への決定事項の反映、WBS の見直し、対策元の残課題一覧への合意方針の反映 ← **CURRENT**
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
-    - ⏸️ 2.1. 全論点に対する未解決事項および質問の解消確認
-    - ⏸️ 2.2. 方針・前提条件の合意確定
-- ⏸️ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - ⏸️ 3.1. `261205-systemd-live-verification-design.md` の作成 (確認の項目、手順、期待する結果、後片付け、記録の形。対策元の状態を「対応中」へ更新)
-    - ⏸️ 3.2. 最終仕様における受入条件と整合性の確認
-    - ⏸️ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)
+    - ✅ 1.4. 回答に基づく前提・制約の検証、簡易 ADR (`261205-systemd-live-verification-lightadr.md`) への決定事項の反映、WBS の見直し、対策元の残課題一覧への合意方針の反映 (LADR-001 から LADR-011 を記録。WBS の項目 4 を、手順書の新設と付録のソースに合わせて見直し)
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
+    - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認 (Q-001 から Q-011 が解決済み。観点別の確認はすべて確認済み)
+    - ✅ 2.2. 方針・前提条件の合意確定 (簡易 ADR の各決定と、解決済みの Q の回答の一致を確認)
+- 🚫 3. 最終決定事項 (最終仕様) の作成と承認の受付
+    - ✅ 3.1. `261205-systemd-live-verification-design.md` の作成 (確認の項目、手順、期待する結果、後片付け、記録の形。対策元の状態を「対応中」へ更新)
+    - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (受入条件 AC-01 から AC-13 が、対策元の 8 項目と簡易 ADR の 11 件の決定をすべて覆うことを確認)
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)。停止理由: ユーザーの承認待ち (承認の依頼は統括が行う) ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
-    - ⏸️ 4.1. 確認用プログラムの作成 (条件ごとのサービスの定義、偽の logind、通知を直接送るプログラム。置き場所は [Q-010](261205-systemd-live-verification-discussion.md#q-010-確認用プログラムの置き場所) の回答に従う)
-    - ⏸️ 4.2. 生成した unit の一連の操作の確認 (`install`、`start`、`reload`、`stop`、`OOMScoreAdjust`、`uninstall`。`261130-cplat-service-backlog.md` の BL-001 の systemd の部分)
-    - ⏸️ 4.3. 起動回数の制限の確認 (棚卸しの BL-006)
-    - ⏸️ 4.4. 起動の失敗、watchdog、`ExecReload` なしのリロードの拒否の確認 (棚卸しの BL-011)
-    - ⏸️ 4.5. `STOPPING=1` の後の通知の扱いの確認 (棚卸しの BL-005)
-    - ⏸️ 4.6. インヒビター ロックの期限切れ、取り消し、fd の複製、サスペンドとシャットダウンの取り消しの確認 (棚卸しの BL-004)
-    - ⏸️ 4.7. 通知のソケットが詰まった状態での待ち時間の測定 (棚卸しの BL-015)
-    - ⏸️ 4.8. イベント監視スレッドの回収の期限の超過の確認 (棚卸しの BL-012)
+    - ⏸️ 4.1. 手順書 `app/cplat/docs/service-systemd-manual-verification.md` の骨格 (目的、必要な環境、準備、項目 S1 から S7 の手順と期待する結果、後始末、結果の記録) と、付録の確認用プログラム (`svcverify.c`、`fakelogind.c`、`notifytool.c`) のソースの作成。一時ディレクトリでのビルドの確認
+    - ⏸️ 4.2. S1 生成した unit の一連の操作の確認 (`install`、`start`、`reload`、`stop`、`OOMScoreAdjust`、`uninstall`。`261130-cplat-service-backlog.md` の BL-001 の systemd の部分)
+    - ⏸️ 4.3. S2 起動回数の制限の確認 (棚卸しの BL-006)
+    - ⏸️ 4.4. S3 起動の失敗、watchdog、`ExecReload` なしのリロードの拒否の確認 (棚卸しの BL-011)
+    - ⏸️ 4.5. S4 `STOPPING=1` の後の通知の扱いの確認 (棚卸しの BL-005)
+    - ⏸️ 4.6. S5 インヒビター ロックの期限切れ、取り消し、fd の複製、サスペンドとシャットダウンの取り消しの確認 (棚卸しの BL-004)
+    - ⏸️ 4.7. S6 通知のソケットが詰まった状態での待ち時間の測定 (棚卸しの BL-015)
+    - ⏸️ 4.8. S7 イベント監視スレッドの回収の期限の超過の確認 (棚卸しの BL-012)
     - ⏸️ 4.9. 後片付けの確認 (テスト用の unit、プロセス、専用のバス、一時ファイルの残留がないこと)
-    - ⏸️ 4.10. 手順と結果の記録 (置き場所は [Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所) の回答に従う。対策元の各項目の状態と確認結果を、項目の確認が終わるごとに更新)
+    - ⏸️ 4.10. 手順書への結果の反映 (確認済みの環境と観察した値) と、`app/cplat/docs/README.md` へのリンクの追加。対策元の各項目の状態と確認結果は、項目の確認が終わるごとに更新
     - ⏸️ 4.11. 機械的検証 (`text_style_jp.py`) の実施
     - ⏸️ 4.12. 受入条件への適合確認
     - ⏸️ 4.13. 簡易 ADR の最終確認
-    - ⏸️ 4.14. 残課題一覧 (`261205-systemd-live-verification-backlog.md`) の再構築と整理、対策元の各項目の最終状態の確定 (棚卸しの BL-009 は、Windows の個別の項目が残るため閉じない見込み)
+    - ⏸️ 4.14. 残課題一覧 (`261205-systemd-live-verification-backlog.md`) の再構築と整理、対策元の各項目の最終状態の確定 (棚卸しの BL-009 は、Windows の個別の項目が残るため閉じない。BL-004 の実機でのサスペンドの確認と、`261130-cplat-service-backlog.md` の BL-001 の Windows の部分を転記)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
 
 ## 対象と参照資料
 
-対象成果物: 未確定 (Q&A の回答で確定します)。見込みは、systemd の実機確認の手順と結果の記録 (置き場所は Q-009)、確認用プログラムのソース (置き場所は Q-010)、対策元の残課題一覧の各項目の確認結果です。cplat の製品のコードと単体テストは、Q-008 で修正まで行うと回答された場合を除き、変更しません。
+対象成果物: systemd の実機確認の手順書 `app/cplat/docs/service-systemd-manual-verification.md` (新設。付録に確認用プログラムのソースを載せる)、`app/cplat/docs/README.md` (手順書へのリンクの追加)、対策元の残課題一覧の各項目の確認結果です。cplat の製品のコード、単体テスト、既存の仕様の文書は変更しません。
 
 今回の対象範囲: Linux の systemd の実機確認です。対策元の項目は次のとおりです。
 
@@ -81,7 +81,7 @@ Table: 対策元の項目と確認する内容
 | 同上 | BL-015 | `sd_notify()` がブロックする状態での停止とリロードの待ち時間 |
 | `261130-cplat-service-backlog.md` | BL-001 の systemd の部分 | `install` が生成した unit の `start`、`reload`、`stop`、watchdog、`StartLimit`、`OOMScoreAdjust`、`uninstall` |
 
-対象外: Windows の SCM の確認 (扱いは Q-011)、棚卸しの BL-007、BL-010、BL-013、BL-014 (Windows の管理者権限が要る)、GNOME のセッションが要る確認 (セッションのイベントの配送)、実際のサスペンドを伴う確認。
+対象外: Windows の SCM の確認 (対策元に残す)、棚卸しの BL-007、BL-010、BL-013、BL-014 (Windows の管理者権限が要る)、GNOME のセッションが要る確認 (セッションのイベントの配送)、実際のサスペンドを伴う確認。
 
 書き込み可能な検討文書: この文書、検討用 Markdown (`261205-systemd-live-verification-discussion.md`)、簡易 ADR (`261205-systemd-live-verification-lightadr.md`)
 
@@ -129,11 +129,11 @@ Table: 対策元の記載と現行のコードの対応
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 確認済み | 対策元の 8 項目が、実 systemd での確認と記録を求めている。利用者は cplat のサービス基盤の保守者 |
-| 範囲・境界 | 未解決 | [Q-008](261205-systemd-live-verification-discussion.md#q-008-確認で不具合が見つかった場合の扱い) (修正を含めるか)、[Q-011](261205-systemd-live-verification-discussion.md#q-011-windows-の-scm-の確認の扱い) (Windows の扱い)、[Q-004](261205-systemd-live-verification-discussion.md#q-004-サスペンドとシャットダウンの取り消しの確認) (模擬で代替する範囲) |
-| 入力・根拠 | 確認済み | 対策元の残課題一覧、現行のコード (上の対応表)、環境の読み取りの結果 |
-| 整合性・依存関係 | 未解決 | [Q-001](261205-systemd-live-verification-discussion.md#q-001-sudo-で行う操作の範囲) (これまでの sudo の許可の範囲との整合)、[Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所) (正本文書に結果を載せるか)、並行する案件との書き込み先の関係 (上記) |
-| 実現性・例外 | 未解決 | [Q-002](261205-systemd-live-verification-discussion.md#q-002-生成した-unit-の確認に使う登録の方法)、[Q-003](261205-systemd-live-verification-discussion.md#q-003-logind-が応答しない状態の作り方)、[Q-005](261205-systemd-live-verification-discussion.md#q-005-通知のソケットが詰まった状態の作り方)、[Q-006](261205-systemd-live-verification-discussion.md#q-006-イベント監視スレッドの回収が期限を超える状態の作り方)、[Q-007](261205-systemd-live-verification-discussion.md#q-007-コア-ダンプの設定の変更) |
-| 受入条件・検証 | 未解決 | [Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所)、[Q-010](261205-systemd-live-verification-discussion.md#q-010-確認用プログラムの置き場所)。受入条件は最終仕様で確定する |
+| 範囲・境界 | 確認済み | 修正は含めず残課題へ記録する ([Q-008](261205-systemd-live-verification-discussion.md#q-008-確認で不具合が見つかった場合の扱い))。Windows は対象外で対策元に残す ([Q-011](261205-systemd-live-verification-discussion.md#q-011-windows-の-scm-の確認の扱い))。サスペンドとシャットダウンの取り消しは模擬で確認し、実機は残課題に残す ([Q-004](261205-systemd-live-verification-discussion.md#q-004-サスペンドとシャットダウンの取り消しの確認)) |
+| 入力・根拠 | 確認済み | 対策元の残課題一覧、現行のコード (上の対応表。cplat 55a19892 でも行の位置が同じことを 2026-12-05 に再確認)、環境の読み取りの結果 |
+| 整合性・依存関係 | 確認済み | sudo はこれまでの許可の範囲に収める ([Q-001](261205-systemd-live-verification-discussion.md#q-001-sudo-で行う操作の範囲))。手順書には経緯を書かず、最終形だけを載せる ([Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所))。並行する案件との書き込み先とコミットの順序は、最終仕様に記載 |
+| 実現性・例外 | 確認済み | [Q-002](261205-systemd-live-verification-discussion.md#q-002-生成した-unit-の確認に使う登録の方法)、[Q-003](261205-systemd-live-verification-discussion.md#q-003-logind-が応答しない状態の作り方)、[Q-005](261205-systemd-live-verification-discussion.md#q-005-通知のソケットが詰まった状態の作り方)、[Q-006](261205-systemd-live-verification-discussion.md#q-006-イベント監視スレッドの回収が期限を超える状態の作り方)、[Q-007](261205-systemd-live-verification-discussion.md#q-007-コア-ダンプの設定の変更)。着手時に確かめる事項と、成り立たない場合の扱いは、最終仕様の「未確認の事項」に記載 |
+| 受入条件・検証 | 確認済み | [Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所)、[Q-010](261205-systemd-live-verification-discussion.md#q-010-確認用プログラムの置き場所)。受入条件は最終仕様の AC-01 から AC-13 |
 
 ## 質問一覧
 
@@ -141,29 +141,29 @@ Table: 対策元の記載と現行のコードの対応
 
 | Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
 | --- | --- | --- | --- | --- |
-| [Q-001](261205-systemd-live-verification-discussion.md#q-001-sudo-で行う操作の範囲) | sudo で行う操作の範囲 | 解決済み | Q-002、Q-003、Q-007 | 未反映 |
-| [Q-002](261205-systemd-live-verification-discussion.md#q-002-生成した-unit-の確認に使う登録の方法) | 生成した unit の確認に使う登録の方法 | 解決済み | Q-001、Q-010 | 未反映 |
-| [Q-003](261205-systemd-live-verification-discussion.md#q-003-logind-が応答しない状態の作り方) | logind が応答しない状態の作り方 | 解決済み | Q-001、Q-004 | 未反映 |
-| [Q-004](261205-systemd-live-verification-discussion.md#q-004-サスペンドとシャットダウンの取り消しの確認) | サスペンドとシャットダウンの取り消しの確認 | 解決済み | Q-003 | 未反映 |
-| [Q-005](261205-systemd-live-verification-discussion.md#q-005-通知のソケットが詰まった状態の作り方) | 通知のソケットが詰まった状態の作り方 | 解決済み | Q-001 | 未反映 |
-| [Q-006](261205-systemd-live-verification-discussion.md#q-006-イベント監視スレッドの回収が期限を超える状態の作り方) | イベント監視スレッドの回収が期限を超える状態の作り方 | 解決済み | Q-007 | 未反映 |
-| [Q-007](261205-systemd-live-verification-discussion.md#q-007-コア-ダンプの設定の変更) | コア ダンプの設定の変更 | 解決済み | Q-001、Q-006 | 未反映 |
-| [Q-008](261205-systemd-live-verification-discussion.md#q-008-確認で不具合が見つかった場合の扱い) | 確認で不具合が見つかった場合の扱い | 解決済み | なし | 未反映 |
-| [Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所) | 手順と結果の記録の置き場所 | 解決済み | Q-010、Q-011 | 未反映 |
-| [Q-010](261205-systemd-live-verification-discussion.md#q-010-確認用プログラムの置き場所) | 確認用プログラムの置き場所 | 解決済み | Q-002、Q-009 | 未反映 |
-| [Q-011](261205-systemd-live-verification-discussion.md#q-011-windows-の-scm-の確認の扱い) | Windows の SCM の確認の扱い | 解決済み | Q-009 | 未反映 |
+| [Q-001](261205-systemd-live-verification-discussion.md#q-001-sudo-で行う操作の範囲) | sudo で行う操作の範囲 | 解決済み | Q-002、Q-003、Q-007 | [LADR-001](261205-systemd-live-verification-lightadr.md) |
+| [Q-002](261205-systemd-live-verification-discussion.md#q-002-生成した-unit-の確認に使う登録の方法) | 生成した unit の確認に使う登録の方法 | 解決済み | Q-001、Q-010 | [LADR-002](261205-systemd-live-verification-lightadr.md) |
+| [Q-003](261205-systemd-live-verification-discussion.md#q-003-logind-が応答しない状態の作り方) | logind が応答しない状態の作り方 | 解決済み | Q-001、Q-004 | [LADR-003](261205-systemd-live-verification-lightadr.md) |
+| [Q-004](261205-systemd-live-verification-discussion.md#q-004-サスペンドとシャットダウンの取り消しの確認) | サスペンドとシャットダウンの取り消しの確認 | 解決済み | Q-003 | [LADR-004](261205-systemd-live-verification-lightadr.md) |
+| [Q-005](261205-systemd-live-verification-discussion.md#q-005-通知のソケットが詰まった状態の作り方) | 通知のソケットが詰まった状態の作り方 | 解決済み | Q-001 | [LADR-005](261205-systemd-live-verification-lightadr.md) |
+| [Q-006](261205-systemd-live-verification-discussion.md#q-006-イベント監視スレッドの回収が期限を超える状態の作り方) | イベント監視スレッドの回収が期限を超える状態の作り方 | 解決済み | Q-007 | [LADR-006](261205-systemd-live-verification-lightadr.md) |
+| [Q-007](261205-systemd-live-verification-discussion.md#q-007-コア-ダンプの設定の変更) | コア ダンプの設定の変更 | 解決済み | Q-001、Q-006 | [LADR-007](261205-systemd-live-verification-lightadr.md) |
+| [Q-008](261205-systemd-live-verification-discussion.md#q-008-確認で不具合が見つかった場合の扱い) | 確認で不具合が見つかった場合の扱い | 解決済み | なし | [LADR-008](261205-systemd-live-verification-lightadr.md) |
+| [Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所) | 手順と結果の記録の置き場所 | 解決済み | Q-010、Q-011 | [LADR-009](261205-systemd-live-verification-lightadr.md) |
+| [Q-010](261205-systemd-live-verification-discussion.md#q-010-確認用プログラムの置き場所) | 確認用プログラムの置き場所 | 解決済み | Q-002、Q-009 | [LADR-010](261205-systemd-live-verification-lightadr.md) |
+| [Q-011](261205-systemd-live-verification-discussion.md#q-011-windows-の-scm-の確認の扱い) | Windows の SCM の確認の扱い | 解決済み | Q-009 | [LADR-011](261205-systemd-live-verification-lightadr.md) |
 
 ## 対象成果物と合意版
 
-最終決定事項 (最終仕様) の設計書: `261205-systemd-live-verification-design.md` (未作成)
+最終決定事項 (最終仕様) の設計書: `261205-systemd-live-verification-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定 (残懸念なし確認時に確定)
+検討用 Markdown の合意版 (第 1 ゲート): 版 1 (2026-12-05 12:45 に残懸念なしを確認)
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認
+最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認 (2026-12-05 12:40 に作成した版の承認待ち)
 
-更新予定の成果物: 未確定
+更新予定の成果物: `app/cplat/docs/service-systemd-manual-verification.md` (新設)、`app/cplat/docs/README.md` (リンクの追加)、対策元の残課題一覧 (`261130-cplat-service-backlog.md` の BL-001、`../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-004、BL-005、BL-006、BL-009、BL-011、BL-012、BL-015)、この案件の残課題一覧 (`261205-systemd-live-verification-backlog.md`、新設)。cplat の製品のコードと単体テストは変更しない
 
-受入条件: 未確定
+受入条件: 最終仕様の AC-01 から AC-13。要約は、手順書の新設とリンク (AC-01)、付録のソースのビルド (AC-02)、項目 S1 から S7 の確認と記録 (AC-03 から AC-11)、後片付け (AC-12)、対策元の 8 項目の更新と製品のコードに差分がないこと (AC-13)。検証はすべて Linux (この WSL) で行い、Windows 側のセッションへの依頼はない
 
 ## 経緯
 
@@ -171,6 +171,9 @@ Table: 対策元の記載と現行のコードの対応
 | --- | --- | --- |
 | 2026-12-05 08:40 | 案件の開始 | 次のイテレーションに向けて、統括の指示で全体管理文書と検討用 Markdown を先行して作成。実装 (確認の実施) の着手は、いまのイテレーションの完了後 |
 | 2026-12-05 10:55 | ユーザーの回答の記録 | 全 11 問とも推奨案。Q-009 (手順書に結果も載せる) は、正本に経緯を残さない方針に合わせ、確認の手順と確かめられる振る舞いを最終形として記載する |
+| 2026-12-05 12:40 | 簡易 ADR の作成と作業 WBS の見直し | 簡易 ADR に LADR-001 から LADR-011 を記録。作業 WBS の項目 4 を、手順書の新設と付録のソースに合わせて見直し |
+| 2026-12-05 12:45 | 第 1 ゲートの通過 | 全 11 問が解決済みで、観点別の確認がすべて確認済み。簡易 ADR の各決定と回答の一致を確認し、最終仕様の作成に着手 |
+| 2026-12-05 12:40 | 最終仕様の作成 | `261205-systemd-live-verification-design.md` を作成。対策元の 8 項目の状態を「対応中」へ更新。第 2 ゲート (ユーザーの承認) の待ち |
 
 ## 反映と検証の記録
 
