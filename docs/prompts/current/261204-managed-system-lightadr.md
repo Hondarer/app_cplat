@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-05 16:40:35 JST
+最終更新日時: 2026-12-05 22:16:31 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -23,7 +23,7 @@
 | [LADR-004](#ladr-004-windows-のシェルとバッチ-ファイルの扱い) | Windows のシェルとバッチ ファイルの扱い | 2026-12-05 | [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い)、[Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方)、[Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) |
 | [LADR-005](#ladr-005-終了させる範囲と-os-ごとの手段) | 終了させる範囲と OS ごとの手段 | 2026-12-05 | [Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲)、[Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い)、[Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-023](261204-managed-system-discussion.md#q-023-強制終了の後の回収を待つ範囲) |
 | [LADR-006](#ladr-006-終了の依頼と猶予時間) | 終了の依頼と猶予時間 | 2026-12-05 | [Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味)、[Q-022](261204-managed-system-discussion.md#q-022-終了の依頼から強制終了までの猶予時間の決め方) |
-| [LADR-007](#ladr-007-終了要求の中継) | 終了要求の中継 | 2026-12-05 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) |
+| [LADR-007](#ladr-007-終了要求の中継) | 終了要求の中継 | 2026-12-05 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認)、[Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) |
 | [LADR-008](#ladr-008-起動ユーザー指定との組み合わせ) | 起動ユーザー指定との組み合わせ | 2026-12-05 | [Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) |
 | [LADR-009](#ladr-009-新しい指定の持たせ方) | 新しい指定の持たせ方 | 2026-12-05 | [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) |
 | [LADR-010](#ladr-010-標準出力の取り込み) | 標準出力の取り込み | 2026-12-05 | [Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み)、[Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) |
@@ -31,6 +31,7 @@
 | [LADR-012](#ladr-012-テストの手段) | テストの手段 | 2026-12-05 | [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト)、[Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) |
 | [LADR-013](#ladr-013-既存の外部コマンドの実行の置き換え) | 既存の外部コマンドの実行の置き換え | 2026-12-05 | [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え)、[Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) |
 | [LADR-014](#ladr-014-前提とする環境の記載先) | 前提とする環境の記載先 | 2026-12-05 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) |
+| [LADR-015](#ladr-015-シグナル-ハンドラーの制約の記載先) | シグナル ハンドラーの制約の記載先 | 2026-12-05 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) |
 
 ## LADR-001 Windows の未確認事項の実機確認
 
@@ -219,12 +220,14 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 
 - 端末が生成したシグナルは、フォアグラウンドのプロセス グループへ送られます ([setpgid(2)](https://man7.org/linux/man-pages/man2/setpgid.2.html))。`CREATE_NEW_PROCESS_GROUP` を指定すると、新しいグループ内の全プロセスで Ctrl-C が無効になります ([Process Creation Flags](https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags))。
 - `cplat_shutdown_request_register()` は、終了要求で、登録したコールバックを LIFO の順に 1 回だけ実行します。登録を解除する関数はありません (`prod/include/cplat/runtime/shutdown.h`)。
+- 終了処理のハンドラーは、`cplat_shutdown_register()` と `cplat_shutdown_request_register()` が呼ぶ `prepare_shutdown()` の中で、`signal()` (Linux の `SIGINT` と `SIGTERM`) と `SetConsoleCtrlHandler()` (Windows) により設置されます (`prod/libsrc/cplat/runtime/shutdown.c` の 520 行目から 530 行目。2026-12-05 に cplat `309b218b` で確認)。
 
 ### 決定
 
 - 親が受けた終了要求を、起動したプロセスへ中継する機能を含めます。
 - 中継は、同期の実行 (`cplat_process_run_sync()` と、`system()` の置き換えの関数) の待機中だけ自動で行います。非同期の起動 (`cplat_process_start()`) では中継せず、呼び出し側が自分の終了要求コールバックから終了させます。
 - 同期の実行のうち中継するのは、子孫の管理を有効にした実行と、文字列の入口の実行だけです。子孫の管理を有効にしない同期の実行では、子は親と同じプロセス グループにいて、端末の Ctrl-C が直接届くため、中継しません。
+- 中継の対象の同期の実行を初めて呼んだ時点で、終了処理のシグナル ハンドラー (Linux の `SIGINT` と `SIGTERM`、Windows のコンソール制御ハンドラー) が未設置であれば設置します。アプリケーションが独自に設置していたハンドラーが置き換わる旨を、API 仕様に記載します。
 - 中継で子へ送るのは終了の依頼で、猶予の後の強制終了は、呼び出し側が指定した猶予時間に従います (LADR-006)。
 
 ### 経緯
@@ -234,6 +237,7 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 | 2026-12-05 11:54 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い) | A: 親が受けた終了要求を、起動したプロセスへ中継する機能を含める | なし | 新規に決定 |
 | 2026-12-05 12:29 | [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) | A: 同期の実行の待機中だけ自動で中継し、非同期の起動では中継しない | なし | 決定を補足 (中継の方式) |
 | 2026-12-05 16:23 | [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | A: 3 点とも、この解釈でよい (解釈 1: 中継は、子孫の管理を有効にした同期の実行と、文字列の入口だけで行う) | なし | 決定を補足 (中継の対象を限定) |
+| 2026-12-05 17:04 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) | A: 初めて呼んだ時点で、未設置であれば設置する (独自のハンドラーは置き換わる旨を API 仕様に記載する) | シグナル ハンドラーに関する制約を、cplat 内の 1 つのドキュメントに集約して記載しておきたい。(Windows バージョンの前提でも、1 つのファイルに環境制約を記載した。cplat の前提というドキュメントがあってもよい) | 決定を補足 (ハンドラーの設置を確定)。補足の文書への集約は LADR-015 に記録 |
 
 ## LADR-008 起動ユーザー指定との組み合わせ
 
@@ -416,3 +420,30 @@ cplat の中にある既存の外部コマンドの実行を、今回の範囲�
 | --- | --- | --- | --- | --- |
 | 2026-12-05 11:54 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法) | A: 起動時に属性リストで指定する。Windows 10 と Windows Server 2016 以降を前提にする | cplat のドキュメントには、cplat 全体としての前提を 1 つのドキュメントに明記すべきと考えます。 | 新規に決定 (1 つの文書に明記する。記載先は未定) |
 | 2026-12-05 12:18 | [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) | A: 新しい文書 `platform-requirements.md` を設け、既存の記載をここへの参照にする | なし | 決定を補足 (記載先を確定) |
+
+## LADR-015 シグナル ハンドラーの制約の記載先
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-05
+
+### 背景と課題
+
+終了要求の中継のために cplat がシグナル ハンドラーを設置すると、アプリケーションが独自に設置していたハンドラーが置き換わります。この制約をどこに記載するかについて、ユーザーから補足がありました。
+
+### 得られた事実
+
+- cplat の前提とする環境は、`app/cplat/docs/platform-requirements.md` を新設してまとめると決めています (LADR-014)。この文書は未作成です (2026-12-05 に確認)。
+- Windows の版の前提の既存の記載は、`prod/libsrc/cplat/console/README.md` の 155 行目 (「Windows 10 1903 未満はサポート対象外です。」) にもあります (2026-12-05 に確認)。
+- cplat がシグナルを扱う箇所は、終了処理 (`shutdown.c`) のほかに、対話的プロンプトの `SIGWINCH` (`prompt_linux.c` の 105 行目) と、サービスの `pthread_sigmask()` (`service_linux.c` の 181 行目) があります (同上。`prod/libsrc` の検索による)。
+
+### 決定
+
+シグナル ハンドラーに関する制約 (cplat がハンドラーを設置する条件、アプリケーションの独自のハンドラーとの関係) は、cplat の中の 1 つの文書に集約して記載します。公開ヘッダーの Doxygen コメントからは、その文書を参照します。
+
+文書の名前と、前提とする環境の文書 (LADR-014) と同じ文書にするかどうかは、最終仕様の承認の際に確定します。最終仕様の案は、名前と範囲を「cplat の前提」へ広げた 1 つの文書 (`app/cplat/docs/prerequisites.md`) にまとめる形を示しています。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 17:04 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) | A: 初めて呼んだ時点で、未設置であれば設置する (独自のハンドラーは置き換わる旨を API 仕様に記載する) | シグナル ハンドラーに関する制約を、cplat 内の 1 つのドキュメントに集約して記載しておきたい。(Windows バージョンの前提でも、1 つのファイルに環境制約を記載した。cplat の前提というドキュメントがあってもよい) | 新規に決定 (1 つの文書に集約する。文書の名前と範囲は最終仕様の承認で確定) |
