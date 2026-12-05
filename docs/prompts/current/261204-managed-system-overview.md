@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-05 16:04:02 JST
+最終更新日時: 2026-12-05 16:33:52 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -26,11 +26,11 @@
 
 項目 4 の作業対象は、現時点の見込みです。Q&A の回答に応じて見直します。
 
-- 🚫 1. 検討用 Markdown のための情報収集と質問の実施
+- 🔄 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 既存の子プロセス API (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`) と機能仕様 (`docs/functional-spec/runtime.md`) の調査
     - ✅ 1.2. 論点の抽出と確認項目 (Q-001 から Q-015) の作成
-    - 🚫 1.3. ユーザー回答の受付と記録。停止理由: 最終仕様の作成の前の確認で追加した [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) から [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) の回答待ち ← **CURRENT**
-    - 🚫 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し (決定事項は LADR-002 から LADR-014 へ反映済み。回答の検証で、最終仕様の作成に必要な判断が 2 点不足していることが分かり、停止中。不足は「観点別の確認」の「範囲・境界」と「実現性・例外」に記載。追加の Q の提示とユーザーの回答を待つ)
+    - ✅ 1.3. ユーザー回答の受付と記録 (2026-12-05 16:33 に追加の Q の回答を記録。全 Q が解決済み)
+    - 🔄 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し (決定事項は LADR-002 から LADR-014 へ反映済み。回答の検証で、最終仕様の作成に必要な判断が 2 点不足していることが分かり、停止中。不足は「観点別の確認」の「範囲・境界」と「実現性・例外」に記載。追加の Q の提示とユーザーの回答を待つ) ← **CURRENT**
     - ✅ 1.5. 調査結果で引用した OS 仕様の出典 URL を開き、記載内容と一致することを確認
     - ✅ 1.6. 前提の詳細調査 (`process.c` の未読部分、終了処理、機能仕様、規範、既存の `system()` 利用箇所、テスト構成) と、調査結果の文書への反映 (Q-016 から Q-019 を追加)
     - ✅ 1.7. 出典で確認できなかった事項の Windows での実機確認 (2026-12-04 にユーザーが対話で実施を指示。[Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認))。`CreateProcessWithLogonW` の動作は、[Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) の回答により確認の対象外としました。
@@ -303,9 +303,9 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) | 終了要求の中継の方式 | 解決済み | Q-006、Q-007、Q-022 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継) |
 | [Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方) | 標準出力の取り込みの受け渡し方 | 解決済み | Q-011、Q-024 | [LADR-010](261204-managed-system-lightadr.md#ladr-010-標準出力の取り込み) |
 | [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) | cplat の前提とする環境の記載先 | 解決済み | Q-017 | [LADR-014](261204-managed-system-lightadr.md#ladr-014-前提とする環境の記載先) |
-| [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) | argv の入口とシェルへの回送の適用範囲 | 未回答 | Q-002、Q-004、Q-010 | 未反映 |
-| [Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) | service_linux.c の外部コマンドの実行の期限 | 未回答 | Q-022、Q-024 | 未反映 |
-| [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | 回答の解釈の確認 | 未回答 | Q-008、Q-026、Q-027 | 未反映 |
+| [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) | argv の入口とシェルへの回送の適用範囲 | 解決済み | Q-002、Q-004、Q-010 | 未反映 |
+| [Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) | service_linux.c の外部コマンドの実行の期限 | 解決済み | Q-022、Q-024 | 未反映 |
+| [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | 回答の解釈の確認 | 解決済み | Q-008、Q-026、Q-027 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -334,6 +334,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-05 12:30 | 追加の Q の回答の記録 | Q-026 A を記録し、全 Q を解決済みとした |
 | 2026-12-05 12:38 | 回答の検証と簡易 ADR への反映 | Q-001 から Q-028 の回答を検証し、決定事項を簡易 ADR の LADR-002 から LADR-014 に記録しました (LADR-001 は変更なし)。質問一覧の「反映先の決定」を更新しました。検証で、最終仕様の作成に必要な判断が 2 点不足していることが分かりました (argv の入口とシェルへの回送の適用範囲、`service_linux.c` の置き換えの後の期限)。第 1 ゲートを通過せず、作業 WBS の 1.4 をブロック中にしました。残課題一覧の BL-001 に、Q-016 の回答を反映しました。 |
 | 2026-12-05 16:04 | 最終仕様の作成の前の追加の Q | 簡易 ADR に LADR-002 から LADR-014 を記録した後、最終仕様の作成の前の確認で、既存の API 仕様 (`process.h` の 228 行目、ENOEXEC で実行し直さない) と Q-004、Q-010 の回答の食い違い、`service_linux.c` の外部コマンドの実行の期限の未決、回答の解釈の 3 点が見つかったため、Q-029 から Q-031 を追加し、検討用 Markdown を版 8 にした |
+| 2026-12-05 16:33 | 追加の Q の回答の記録 | Q-029 A、Q-030 B、Q-031 A。LADR への反映と最終仕様の案の作成へ進む |
 
 ## 反映と検証の記録
 
