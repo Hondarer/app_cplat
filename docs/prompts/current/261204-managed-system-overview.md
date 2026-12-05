@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-05 11:57:33 JST
+最終更新日時: 2026-12-05 12:19:00 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -29,7 +29,7 @@
 - 🚫 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 既存の子プロセス API (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`) と機能仕様 (`docs/functional-spec/runtime.md`) の調査
     - ✅ 1.2. 論点の抽出と確認項目 (Q-001 から Q-015) の作成
-    - 🚫 1.3. ユーザー回答の受付と記録。停止理由: Q-001 から Q-025 は解決済み (2026-12-05 11:54 に保存された回答を記録)。回答を受けて追加した [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) から [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) の回答待ち ← **CURRENT**
+    - 🚫 1.3. ユーザー回答の受付と記録。停止理由: Q-001 から Q-025 は解決済み (2026-12-05 11:54 に保存された回答を記録)。回答を受けて追加した Q-027 と Q-028 も解決済み。[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) の回答待ち ← **CURRENT**
     - ⏸️ 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し
     - ✅ 1.5. 調査結果で引用した OS 仕様の出典 URL を開き、記載内容と一致することを確認
     - ✅ 1.6. 前提の詳細調査 (`process.c` の未読部分、終了処理、機能仕様、規範、既存の `system()` 利用箇所、テスト構成) と、調査結果の文書への反映 (Q-016 から Q-019 を追加)
@@ -301,8 +301,8 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え) | cplat の中の既存の外部コマンドの実行の置き換え | 解決済み | Q-001、Q-011 | 未反映 |
 | [Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) | 終了の理由の伝え方 | 解決済み | Q-015 | 未反映 |
 | [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) | 終了要求の中継の方式 | 未回答 | Q-006、Q-007、Q-022 | 未反映 |
-| [Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方) | 標準出力の取り込みの受け渡し方 | 未回答 | Q-011、Q-024 | 未反映 |
-| [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) | cplat の前提とする環境の記載先 | 未回答 | Q-017 | 未反映 |
+| [Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方) | 標準出力の取り込みの受け渡し方 | 解決済み | Q-011、Q-024 | 未反映 |
+| [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) | cplat の前提とする環境の記載先 | 解決済み | Q-017 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -327,6 +327,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-04 08:49 | T7c の結果の受領 | ユーザーが `probe.exe t7` を実行し、出力を対話で渡しました。`CreateProcessWithTokenW` で一時停止が実際に効くことを確認し、T7c の結果を追加しました。Q-008 の **Context** を更新し、Q-020 に **History** を追記しました (検討用 Markdown の版を 5 に更新)。作業 WBS の 1.7 を完了にしました。 |
 | 2026-12-05 08:55 | WSL 側への指揮の移行と確認項目の追加 | ユーザーの指示により、WSL 側のセッションがこの案件を指揮します。検討文書を cplat `797d22a3` と照合し、Q-001 から Q-018 の整合を確かめました。不足していた論点について Q-021 から Q-025 を追加しました (検討用 Markdown の版を 6 に更新)。作業 WBS に 1.8 を追加し、4.7 に Windows 側のセッションへの検証の依頼を明記しました。 |
 | 2026-12-05 11:57 | 回答の記録と追加の Q | Q-001 (A と B)、Q-006 A、Q-007 A、Q-011 B (推奨は A)、Q-024 A (推奨は B。Q-011 が B のため整合)、ほかは推奨案を記録し、Q-001 から Q-025 を解決済みとした。Q-015 の補足 (API 仕様で言及) と Q-017 の補足 (cplat 全体の前提を 1 つの文書に明記) を記録。中継の方式 (Q-026)、取り込みの受け渡し方 (Q-027)、前提の記載先 (Q-028) を追加し、検討用 Markdown を版 7 にした |
+| 2026-12-05 12:19 | 追加の Q の回答の記録 | Q-027 A、Q-028 A を記録。Q-026 は未回答 |
 
 ## 反映と検証の記録
 
