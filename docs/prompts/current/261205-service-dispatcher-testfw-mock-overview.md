@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-05 12:38:38 JST
+最終更新日時: 2026-12-05 23:30:00 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: 対策元の残課題一覧 `261201-clock-time-types-followup-backlog.md` (BL-003)。削除されている場合があります。
@@ -19,7 +19,7 @@
 
 検討 ID: 261205-service-dispatcher-testfw-mock
 
-検討用 Markdown の版: 1
+検討用 Markdown の版: 2
 
 状態: 最終仕様の承認待ち
 
@@ -42,14 +42,14 @@
 - 🚫 3. 最終決定事項 (最終仕様) の作成と承認の受付
     - ✅ 3.1. `261205-service-dispatcher-testfw-mock-design.md` の作成 (対策元の BL-003 の状態を「対応中」へ更新)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (受入条件 AC-01 から AC-10 が、LADR-001 と LADR-002 の決定と検証の手段に対応することを確認)
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (ユーザーの承認待ち。承認の依頼は統括が行います) ← **CURRENT**
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (追加した [Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) の回答待ち。回答を最終仕様に反映してから承認を依頼する。承認の依頼は統括が行います) ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
     - ⏸️ 4.1. testfw への mock の追加 (create-testfw-mock スキルに従う。`framework/testfw/include/mock_windows.h` の宣言、置換マクロ、real delegate、`MOCK_METHOD`、`framework/testfw/libsrc/mock_libc/mock_windows.cc` の既定の動作、新規の `framework/testfw/libsrc/mock_libc/mock_StartServiceCtrlDispatcherW.cc`)
     - ⏸️ 4.2. cplat のテストの置き換え (`app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc` の自前の fake を、`Mock_windows` への `ON_CALL` と記録用の関数へ置き換え。`service_api_fake.h` の削除と、`makepart.mk` の `/FIservice_api_fake.h` の除去)
     - ⏸️ 4.3. 確認の追加 (W 版が `FALSE` と LastError を返した場合の伝播を確かめるテストを 1 件追加。複数の要素のテーブルの確認は加えない)
     - ⏸️ 4.4. 正本ドキュメントおよびコード コメントへの永続的知見の反映 (testfw の mock の文書に対象の関数の一覧がある場合の更新)
     - ⏸️ 4.5. Linux の局所確認 (testfw の `mock_libc` と cplat のテストのビルドに影響がないこと、`.warn` の確認、clang-format、`text_style_jp.py --mode cpp`)
-    - ⏸️ 4.6. Windows の局所検証 (push の前に Windows 側のセッションへ依頼。案件 261204-managed-system の Windows の確認と時期を合わせる。testfw の mock のライブラリの再ビルド、`serviceApiTest` と `serviceWindowsTest` の実行、警告 C4005 と未解決シンボルがないこと)
+    - ⏸️ 4.6. Windows の局所検証 (push の前に Windows 側のセッションへ依頼。依頼の時期は [Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) の回答に従う。testfw の mock のライブラリの再ビルド、`serviceApiTest` と `serviceWindowsTest` の実行、警告 C4005 と未解決シンボルがないこと)
     - ⏸️ 4.7. 受入条件への適合確認
     - ⏸️ 4.8. 簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧の再構築と整理、対策元の BL-003 の最終状態の確定
@@ -98,7 +98,8 @@
 | Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
 | --- | --- | --- | --- | --- |
 | [Q-001](261205-service-dispatcher-testfw-mock-discussion.md#q-001-確認を追加する範囲) | 確認を追加する範囲 | 解決済み | なし | LADR-001 |
-| [Q-002](261205-service-dispatcher-testfw-mock-discussion.md#q-002-実装と-windows-の検証の担当) | 実装と Windows の検証の担当 | 解決済み | なし | LADR-002 |
+| [Q-002](261205-service-dispatcher-testfw-mock-discussion.md#q-002-実装と-windows-の検証の担当) | 実装と Windows の検証の担当 | 解決済み | Q-003 | LADR-002 |
+| [Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) | Windows 側のセッションへ依頼する時期 | 未回答 | Q-002 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -132,6 +133,7 @@
 | 2026-12-05 12:36 | 決定事項の記録と作業 WBS の見直し | 簡易 ADR (`261205-service-dispatcher-testfw-mock-lightadr.md`) に LADR-001 と LADR-002 を記録。作業 WBS の 4.3 と 4.6 を回答に合わせて具体化。対策元の BL-003 に合意した方針を追記 |
 | 2026-12-05 12:37 | 第 1 ゲートの通過 | 全 2 問が解決済みで、6 観点とも確認済み。簡易 ADR の決定と回答の一致を確認し、最終仕様の作成に着手 (検討用 Markdown の合意版 1) |
 | 2026-12-05 12:38 | 最終仕様の作成 | `261205-service-dispatcher-testfw-mock-design.md` を作成し、受入条件と整合性を確認。対策元の BL-003 を「対応中」へ更新。第 2 ゲート (ユーザーの承認) の待ち |
+| 2026-12-05 23:30 | 最終仕様の案の監査と確認項目の追加 | 統括の依頼で、最終仕様の案に回答で決まっていない判断が残っていないかを監査。Windows 側のセッションへ依頼する時期を [Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) として追加 (検討用 Markdown の版を 2 に更新)。簡易 ADR の LADR-002 から時期の記載を外し、最終仕様の該当箇所を未決定と注記。あわせて、ほかの案件の最終仕様の案の内容 (testfw の順序の 6 番目、`mock_windows.h` への 9 関数の追加、`serviceWindowsTest` の分割、タグの規則) を最終仕様に反映 |
 
 ## 反映と検証の記録
 

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-05 12:58:00 JST
+最終更新日時: 2026-12-05 23:40:00 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261205-systemd-live-verification-overview.md` (全体管理文書)、`261205-systemd-live-verification-discussion.md` (検討用 Markdown)、`261205-systemd-live-verification-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -80,7 +80,7 @@ Table: 確認の環境 (2026-12-05 に読み取りで確認)
 
 成果物は、手順書 1 本と、その入口のリンクです。
 
-- 手順書: `app/cplat/docs/service-systemd-manual-verification.md` (新設)。H1 は「systemd のサービスの実機検証手順」とします。
+- 手順書: `app/cplat/docs/service-systemd-manual-verification.md` (新設)。H1 は「systemd のサービスの実機検証手順」とします。ファイル名と H1 は、先例の `account-session-manual-verification.md` (H1 は「アカウントとセッションの実機検証手順」) の形に、対象 (サービス基盤と systemd) を当てはめたものです。
 - 入口: `app/cplat/docs/README.md` の「詳細仕様と測定結果」の一覧に、手順書へのリンクを追加します。追加する位置は、既存の「アカウントとセッションの実機検証手順」(141 行) の次の行です。
 
 手順書の構成は、先例の `app/cplat/docs/account-session-manual-verification.md` に合わせます。
@@ -100,9 +100,13 @@ Table: 手順書の節の構成
 > [!NOTE]
 > 手順書は正本文書のため、最終形だけを書きます。「結果の記録」の節には、確認済みの環境の条件 (OS の版、systemd の版、WSL か実機か) と、項目ごとの合否と観察した値を載せます。実施日と作業の経過は手順書に書かず、全体管理文書の「反映と検証の記録」と、対策元の残課題一覧の各項目に記録します。
 
+> [!IMPORTANT]
+> 未決定。実施日を手順書に載せるかどうかは、検討用 Markdown の確認項目 Q-012 の回答で確定します。上の記載は推奨の案です。
+
 ### 確認用プログラム
 
-確認用プログラムのソースは、手順書の付録に載せます。利用者は、付録のソースを一時ディレクトリに保存してビルドします。リポジトリのビルドの対象と CI には加えません。
+確認用プログラムのソースは、手順書の付録に載せます。利用者は、付録のソースを一時ディレクトリに保存してビルドします。リポジトリのビルドの対象と CI には加えません。  
+プログラムは、合意した 3 種類の役割 (条件ごとのサービスの定義、偽の logind、通知を直接送るプログラム) ごとに 1 本にします。受信しないソケットの作成は、通知を扱う `notifytool` に含めます。
 
 Table: 確認用プログラム
 
@@ -112,14 +116,14 @@ Table: 確認用プログラム
 | `fakelogind` | 専用のバスで `org.freedesktop.login1` の名前を取得する偽の logind。`Inhibit` に応答しないモードと、fd を返すモードを持つ。`PrepareForSleep` と `PrepareForShutdown` のシグナルを、指示に従って送る | sd-bus (`libsystemd`) | S5 |
 | `notifytool` | サービス基盤を通さずに `sd_notify()` を直接呼ぶ。受信しない Unix データグラム ソケットを作り、受信の待ち行列を満たして保持する | `sd-daemon.h` と、ソケットの標準の API | S4、S6 |
 
-`svcverify` の条件は、次の 4 つです。サービス名は、条件ごとに別の名前にします。
+`svcverify` の条件は、次の 4 つです。合意した 3 つの失敗の条件 (すぐ失敗する、`on_run` が止まる、`on_reload` なし) に、一連の操作の確認に使う正常の条件を加えたものです。サービス名は、合意した接頭辞 `cplat-verify-` に条件を表す語を付け、条件ごとに別の名前にします。
 
 Table: `svcverify` の条件
 
 | 条件 | サービス名 | 定義 |
 | --- | --- | --- |
 | 正常 | `cplat-verify-normal` | `on_run` が `cplat_service_wait_for_stop()` で停止を待つ。`on_reload` を持つ |
-| すぐ失敗する | `cplat-verify-failstart` | `on_start` が失敗を返す |
+| すぐ失敗する | `cplat-verify-failstart` | `on_start` が失敗を返す (失敗の起こし方は未決定。下の注記を参照) |
 | `on_run` が止まる | `cplat-verify-stall` | `on_run` が `cplat_service_wait_for_stop()` を呼ばずに待ち続ける |
 | `on_reload` なし | `cplat-verify-noreload` | 正常の定義から `on_reload` を除く |
 
@@ -167,6 +171,9 @@ Table: S1 の操作と期待する結果
 > [!NOTE]
 > イベント監視スレッドの起動の失敗そのものは、公開 API から起こせません。起動の失敗を systemd がどう記録するかは、`on_start` が失敗を返す条件で確認します。
 
+> [!IMPORTANT]
+> 未決定。起動の失敗をどの条件で確認するか (スレッドの起動の失敗そのものを通すか、残課題に残すか) は、検討用 Markdown の確認項目 Q-013 の回答で確定します。上の記載は推奨の案です。
+
 #### S4 STOPPING=1 の後の通知の扱い
 
 サービス基盤は、停止中の通知を送りません (`service_linux.c` の 197 行から 209 行、246 行から 256 行の抑止)。このため、`notifytool` を `systemd-run` の一時 unit (`cplat-verify-notify`、`Type=notify`、`WatchdogSec=` あり) として動かし、`sd_notify()` を直接呼びます。
@@ -209,7 +216,10 @@ Table: S5 の確認と方法
 
 systemd 本体の通知のソケットは詰まらせません。この方法では、`TimeoutStopSec=` と `WatchdogSec=` による終了は観測できません。それらは S3 と S7 で観測します。
 
-合否の基準は、リロードと停止のそれぞれで、待ち時間 (または上限の超過) を記録できたことです。
+合否の基準は、リロードと停止のそれぞれで、待ち時間 (または上限の超過) を記録できたことです。対策元の項目が求めているのは待ち時間の実測と記録で、事前に定める期待値がないためです。
+
+> [!IMPORTANT]
+> 未決定。測定の上限 (120 秒) は、検討用 Markdown の確認項目 Q-014 の回答で確定します。上の記載は推奨の案です。
 
 #### S7 イベント監視スレッドの回収の期限の超過
 
@@ -236,7 +246,10 @@ Table: S7 の確認と期待する結果
 - `svcverify`、`fakelogind`、`notifytool`、専用のバスの `dbus-daemon`、`gdb` のプロセスが残っていないこと。
 - 一時ディレクトリを削除したこと。
 
-`systemd-coredump` が保存したコア ダンプは、OS の設定を変えない方針のため、削除しません。残る場合は、その旨を結果に記録します。
+`systemd-coredump` が保存したコア ダンプは、削除しません。残る場合は、ファイルの名前と大きさを結果に記録します。
+
+> [!IMPORTANT]
+> 未決定。保存されたコア ダンプを後片付けで削除するかどうかは、検討用 Markdown の確認項目 Q-015 の回答で確定します。上の記載は推奨の案です。
 
 ### 結果の記録
 
@@ -271,7 +284,10 @@ Table: 書き込み先のファイル
 - **cplat への書き込みの順序**: `app/cplat` へ書き込む案件のコミットは、(1) `261204-managed-system`、(2) `261205-porter-test-diagnostics` の cplat のテストの改名、(3) `261205-test-tag-placement` の cplat への適用、(4) `261205-service-dispatcher-testfw-mock`、(5) `261205-process-orchestration-sample-backlog-phase3` の `cplat_ipc` の新設、(6) この案件の手順書、の順にします。この案件は最後です。
 - **確認に使うライブラリ**: 確認は、(1) から (5) のコミットを含む cplat をビルドした `libcplat.so` で行います。確認の間は、同じ WSL で cplat の make を実行しません。ほかの案件が cplat をビルドまたはテストしている間は、確認を始めません。
 - **重なるファイル**:
-    - `app/cplat/docs/README.md` は、cplat の docs に文書を新設するほかの案件 (`261204-managed-system` など) も、一覧へ行を追加する可能性があります。この案件の変更は 1 行の追加で、ほかの案件のコミットの後に追加します。
+    - `app/cplat/docs/README.md` は、`261204-managed-system` も変更します (cplat の前提をまとめる文書の新設に伴う、文書一覧への追加)。この案件の変更は 1 行の追加で、`261204-managed-system` のコミットの後の `README.md` に対して行います。「アカウントとセッションの実機検証手順」の行の番号 (141 行) は、その時点の位置に読み替えます。
+- **先行する案件による製品のコードの変更**: `261204-managed-system` は、`app/cplat/prod/libsrc/cplat/service/service_linux.c` の `systemctl` の実行 (`install` と `uninstall` の `daemon-reload`、`enable`、`stop`、`disable` と、版の取得) を、有限の期限を持つ実行へ置き換える予定です。この案件は、その変更を含む `libcplat.so` で確認します。影響は次のとおりです。
+    - この文書に記載した `service_linux.c` と `service_linux_events.c` の行番号は、cplat 55a19892 の時点の位置です。着手時に読み替えます。手順書には、行番号を書きません。
+    - S1 の `install` と `uninstall` の期待する結果 (unit のファイルの作成と削除、`enable` の状態) は変わりません。`systemctl` の実行が期限で打ち切られた場合は、期待と異なる結果として、残課題一覧へ記録します。
     - `app/general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` は、同じ残課題一覧のほかの項目を対策する案件 (`261205-test-tag-placement`、`261205-porter-test-diagnostics` など) も更新します。項目ごとに書き込む箇所は別ですが、先頭のメタ情報と一覧表が重なるため、同時に編集しません。
 - **重ならないファイル**: この案件は、`app/cplat/prod/`、`app/cplat/test/`、`framework/testfw/`、各 app のテストのファイルへ書き込みません。testfw を変える案件の順序と、テストのファイルの改名とタグの移動の順序には関係しません。
 - **OS への影響**: テスト用の unit の操作は、`cplat-verify-` で始まる unit に限るため、同じ WSL で動くほかの案件のビルドとテストへ影響しません。
@@ -315,7 +331,10 @@ Table: 受入条件と検証の手段
 
 ## 未確認の事項
 
-次の事項は、読み取りの調査では確かめられていません。着手時に確かめます。成り立たない場合は、対象の項目の確認を止め、代わりの方法をユーザーに確認します。
+次の事項は、読み取りの調査では確かめられていません。着手時に確かめます。成り立たない場合は、確かめた事実と理由を残課題一覧へ記録して、対象の項目を未確認として残し、ほかの項目の確認を続けます。
+
+> [!IMPORTANT]
+> 未決定。確認の方法の前提が成り立たなかった場合の扱いは、検討用 Markdown の確認項目 Q-016 の回答で確定します。上の記載は推奨の案です。
 
 Table: 未確認の事項
 

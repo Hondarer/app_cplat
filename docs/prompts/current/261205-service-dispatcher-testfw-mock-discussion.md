@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-05 11:57:57 JST
+最終更新日時: 2026-12-05 23:27:00 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)。削除されている場合があります。
@@ -134,3 +134,57 @@ Windows 専用のコードであるこの変更の実装と Windows/MSVC での�
 推奨: B  
 優先した基準: CI の往復の回数を抑えることと、案件 261204-managed-system の進行を止めないことを優先しました。  
 理由: 変更は既存の `ChangeServiceConfig2W` の mock と同じ形で、Linux 側でも既存の実装を手本に書けます。一方、MSVC でしか検出できない誤りがあるため、push の前の局所ビルドが 1 回あると、3〜4 時間の CI の往復を避けられます。Windows 側のセッションの負荷を増やしたくない場合は案 A、実装の往復も Windows 側に寄せたい場合は案 C です。
+
+**Related**
+
+[Q-003](#q-003-windows-側のセッションへ依頼する時期)
+
+### Q-003 Windows 側のセッションへ依頼する時期
+
+**Status**
+
+未回答
+
+**Question**
+
+この案件の Windows の局所検証を、Windows 側のセッションへいつ依頼しますか。
+
+**Context**
+
+- **経緯と背景**: [Q-002](#q-002-実装と-windows-の検証の担当) の回答で、Linux 側のエージェントが実装し、push の前に Windows 側のセッションへ局所検証を依頼することが決まりました。依頼の時期は、Q-002 の選択肢には含まれていません。Q-002 の Assessment には「案件 261204-managed-system の Windows の確認と時期を合わせて依頼します」とありますが、これはエージェントが書いた記載で、ユーザーの回答ではありません。
+- **食い違い**: その後、統括が次のイテレーションの案件の間の着手の順序を整理しました。この順序では、この案件の実装は、案件 261204-managed-system のコミットより後です。
+    - testfw への書き込みの順: (1) 261204-managed-system、(2) 261205-porter-test-diagnostics、(3) 261205-test-tag-placement、(4) 261205-test-hang-and-bin-test-skip、(5) この案件、(6) 261205-process-orchestration-sample-backlog-phase3。
+    - cplat への書き込みの順: (1) 261204-managed-system、(2) 261205-porter-test-diagnostics、(3) 261205-test-tag-placement、(4) この案件、(5) 261205-process-orchestration-sample-backlog-phase3、(6) 261205-systemd-live-verification。
+    - この順序のままでは、案件 261204-managed-system の Windows の確認の時点で、この案件の実装はまだありません。「時期を合わせる」と「順序を保つ」は、同時には成り立ちません。
+- **この案件の依頼の規模**: testfw の mock のライブラリ (`mock_libc`) の作り直しと、cplat の `serviceApiTest`、`serviceWindowsTest` のビルドと実行です。cplat の全体テスト (約 2 時間) は含みません。管理者権限とサービスの登録は要りません。
+- **同じファイルを変える案件**: 案件 261204-managed-system の最終仕様の案は、この案件と同じ `framework/testfw/include/mock_windows.h` と `libsrc/mock_libc/mock_windows.cc` へ、9 関数の mock を加えます。どの案でも、2 つの案件の testfw への書き込みは直列にします。
+- **順序を変えた場合に関係する事実**:
+    - 案件 261205-test-tag-placement は、既存のテストの確認のタグを新しい規則へ一括で移します。この案件が先に `serviceApiTest.cc` へテストを加えた場合、加えたテストは、後の一括の移動の対象になります。
+    - 案件 261205-porter-test-diagnostics は、`serviceWindowsTest` を同じディレクトリの中で 2 本のファイルに分割します (同案件の最終仕様の案)。`serviceApiTest` は変更しません。この案件は `serviceWindowsTest` を変更しないため、どちらが先でもファイルは重なりません。
+    - ほかの案件の最終仕様の案は、上の順序を前提に書かれています。順序を変える場合は、それらの「並行する案件との関係」の記載を直します。
+- **各案の違い**:
+    - 案 A: 順序を保ちます。この案件の実装の後に、この案件だけの依頼として Windows 側のセッションへ依頼します。案件 261204-managed-system の Windows の確認とは別の回になり、Windows 側のセッションへの依頼は 1 回増えます。
+    - 案 B: 案件 261204-managed-system の Windows の確認と同じ回に依頼します。そのために、この案件の実装を、案件 261204-managed-system の実装の直後 (261205-porter-test-diagnostics と 261205-test-tag-placement より前) へ繰り上げます。Windows 側のセッションへの依頼は 1 回にまとまりますが、testfw と cplat への書き込みの順序が変わり、ほかの案件の最終仕様の案の記載を直します。
+    - 案 C: 順序を保ちます。この案件の依頼を単独では行わず、この案件の後に Windows の確認が要る案件 (261205-process-orchestration-sample-backlog-phase3 など) の依頼とまとめます。Windows 側のセッションへの依頼の回数は増えませんが、この案件の push は、まとめた依頼の完了まで待ちます。まとめる相手の案件で誤りが見つかった場合、切り分けの対象が広がります。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 順序を保ち、この案件の実装の後に、この案件だけの依頼として行う。
+- [ ] B: この案件の実装を繰り上げ、案件 261204-managed-system の Windows の確認と同じ回に依頼する。
+- [ ] C: 順序を保ち、この案件の後に Windows の確認が要る案件の依頼とまとめる。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 整理済みの案件の間の順序を保つことを優先し、次に、誤りが見つかったときの切り分けのしやすさを優先しました。  
+理由: この案件の依頼は、ライブラリ 1 つの作り直しと 2 つのテストの実行だけで、単独の回にしても Windows 側のセッションの負荷は小さく済みます。案 B は、依頼の回数を 1 回減らせますが、ほかの案件の最終仕様の案が前提にしている順序を変えることになります。案件 261204-managed-system の Windows の確認は cplat の広い範囲に及ぶため、同じ回にまとめると、誤りの原因がどちらの案件にあるかの切り分けも要ります。Windows 側のセッションへの依頼の回数を減らすことを優先する場合は、案 B または案 C です。
+
+**Related**
+
+[Q-002](#q-002-実装と-windows-の検証の担当)

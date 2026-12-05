@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-05 12:38:38 JST
+最終更新日時: 2026-12-05 23:30:00 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -73,10 +73,11 @@ cplat の `serviceApiTest` は、`StartServiceCtrlDispatcherW` を自前の fake
 
 Linux 側のエージェントが実装します。push の前に、Windows 側のセッションへ局所ビルドと、`serviceApiTest` と `serviceWindowsTest` の実行を依頼します。
 
-Windows 側のセッションへの依頼は、案件 261204-managed-system の Windows の確認と時期を合わせます。
+Windows 側のセッションへ依頼する時期は、この決定に含みません。[Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) の回答で決めます。
 
 ### 経緯
 
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-05 11:55 | [Q-002](261205-service-dispatcher-testfw-mock-discussion.md#q-002-実装と-windows-の検証の担当) | B: Linux 側のエージェントが実装し、push の前に Windows 側のセッションへ局所検証を依頼する | なし | 新規に決定 |
+| 2026-12-05 23:30 | 統括の依頼による最終仕様の案の監査 | なし (ユーザーの選択ではない) | なし | 決定を訂正 (依頼の時期を案件 261204-managed-system の確認と合わせる記載を削除。この記載はユーザーの回答に含まれず、[Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) の回答で決める) |

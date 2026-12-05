@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-05 12:38:38 JST
+最終更新日時: 2026-12-05 23:27:00 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)、`261205-service-dispatcher-testfw-mock-lightadr.md` (簡易 ADR)、対策元の残課題一覧 `261201-clock-time-types-followup-backlog.md` (BL-003)。いずれも削除されている場合があります。
@@ -103,12 +103,15 @@ Table: testfw に加える要素
 - 戻り値を指定する変数 `s_dispatch_result` が `FALSE` の場合は、LastError を指定する変数 `s_dispatch_error` の値を `SetLastError()` で設定します。
 - `s_dispatch_result` を返します。
 
-`SetUp()` は、`s_dispatch_result` を `TRUE`、`s_dispatch_error` を `ERROR_SUCCESS` に初期化します。この形は、同じテストの `s_config_result` と同じです。
+`SetUp()` は、`s_dispatch_result` を `TRUE`、`s_dispatch_error` を `ERROR_SUCCESS` に初期化します。
+
+> [!NOTE]
+> 戻り値を変数で指定する形は、同じテストの `ChangeServiceConfig2W` の置き換え (`s_config_result` と `record_change_service_config2w()`) にそろえたものです。置き換えを同じ形にするという決定を、そのまま適用しています。`s_dispatch_error` は、LastError の伝播を確かめるために、同じ形で 1 つ加える変数です。記録用の関数の名前も、既存の `record_change_service_config2w()` の付け方に合わせています。
 
 > [!IMPORTANT]
 > 製品は、W 版の呼び出しの後に変換したテーブルを解放します。記録用の関数は、呼び出しの中で名前と関数ポインターを複製します。呼び出しの後にテーブルのポインターを参照してはいけません。
 
-既存の 3 件のテスト (`ConvertsServiceTable`、`RejectsNullServiceTable`、`RealDelegateRejectsNullTable`) は、確認の内容と件数を変えません。コメントの「テスト側の W 版 fake」などの表現は、置き換え後の実態 (記録用の関数) に合わせて直します。
+既存の 3 件のテスト (`ConvertsServiceTable`、`RejectsNullServiceTable`、`RealDelegateRejectsNullTable`) は、確認の内容と件数を変えません。コメントの「テスト側の W 版 fake」などの表現は、置き換え後の実態 (記録用の関数) に合わせて直します。自前の fake がなくなり、元の表現が指す対象がなくなるためです。
 
 ### 追加するテスト
 
@@ -125,17 +128,26 @@ Table: 追加するテスト
 
 このテストは、変換したテーブルの解放が LastError を保つこと (`cplat_internal_win32_free_keep_last_error()`) を、結果として確かめます。上位の `service_windows.c` は、この LastError の値でログの文面を分けるため (`write_dispatcher_error()`)、伝播が崩れると診断に影響します。
 
-テストの名前は、同じファイルの `PreservesNativeFailure` (`ChangeServiceConfig2U` の失敗の伝播) と区別できる名前にします。フェーズのコメントと確認のタグは、着手時点の `framework/testfw/docs/about-test-phase.md` の規則に従います。
+> [!NOTE]
+> LastError の値 `ERROR_FAILED_SERVICE_CONTROLLER_CONNECT` は、確認の範囲を決めたときに例として示した値です。サービスとして起動していないプロセスがディスパッチャーを呼んだ場合に OS が返す値で、上位の `service_windows.c` が文面を分ける値でもあります。`serviceWindowsTest` も、同じ失敗の入力にこの値を使っています (`serviceWindowsTest.cc` の 488 行目)。伝播の確認は、`ERROR_SUCCESS` 以外のどの値でも成り立つため、値の違いで確認の内容は変わりません。
+
+テストの名前は `PreservesDispatcherFailure` とします。同じファイルの `PreservesNativeFailure` (`ChangeServiceConfig2U` の失敗の伝播) と同じ付け方で、対象の違いが分かる名前です。
+
+フェーズのコメントと確認のタグは、着手時点の `framework/testfw/docs/about-test-phase.md` の規則に従います。案件 261205-test-tag-placement の後の規則では、確認のタグは、対象の行の末尾に収まらない場合に直前の行へ置きます。直後のコメント行へは置けません (`EXPECT_CALL` と `ON_CALL` も同じです)。1 つの行に複数のタグが付く場合は、直前の行に並べます。
 
 ### 実装の担当と検証の進め方
 
 - 実装は、Linux 側のエージェントが行います。既存の `ChangeServiceConfig2W` の mock と、その置き換えを手本にします。
 - 変更するコードは Windows 専用で、Linux ではコンパイルされません。Linux で確かめるのは、Linux のビルドとテストに影響がないことだけです。
 - push の前に、Windows 側のセッションへ局所検証を依頼します。依頼の内容は、testfw の mock のライブラリの作り直し、cplat の `serviceApiTest` と `serviceWindowsTest` のビルドと実行、内容のある `.warn` の確認です。
-- Windows 側のセッションへの依頼は、案件 261204-managed-system の Windows の確認と時期を合わせます。同じ Windows の作業ツリーで make を並行して実行しません。
+- Windows 側のセッションへの依頼は、この案件の実装の後に、この案件だけの依頼として行います。同じ Windows の作業ツリーで make を並行して実行しません。
 - 管理者権限、サービスの登録、別のユーザーは要りません。
+- `serviceWindowsTest` は、案件 261205-porter-test-diagnostics が同じディレクトリの中で 2 本のファイル (`serviceWindowsTest.cc` と `serviceWindowsSessionTest.cc`) に分割します。回帰の確認は、分割の後の 2 本に対して行います。
 - Windows の局所検証で誤りが見つかった場合は、Linux 側のエージェントが修正し、同じ検証を再び依頼します。
 - CI の全体のジョブは、push の後の回帰の確認に使います。
+
+> [!WARNING]
+> Windows 側のセッションへ依頼する時期は未決定です。検討用 Markdown の確認項目 Q-003 の回答で確定します。上の記載 (この案件の実装の後に、この案件だけの依頼として行う) は推奨の案です。回答によっては、「並行する案件との関係とコミットの順序」のこの案件の位置も変わります。
 
 ## 書き込み先のファイル
 
@@ -166,15 +178,20 @@ Table: 実装で書き込むファイル
 
 ### testfw への書き込みの順序
 
-testfw へ書き込む案件は、次の順に直列で進めます。この案件は最後です。
+testfw へ書き込む案件は、次の順に直列で進めます。この案件は 5 番目です。
 
 1. 261204-managed-system (新しく呼ぶ OS の関数の mock)
 2. 261205-porter-test-diagnostics
 3. 261205-test-tag-placement
 4. 261205-test-hang-and-bin-test-skip
 5. この案件
+6. 261205-process-orchestration-sample-backlog-phase3 (修正の段階で `ConnectNamedPipe` と `PostQueuedCompletionStatus` の mock を追加)
 
-案件 261204-managed-system が OS の関数の mock を加える場合は、この案件と同じ `include/mock_windows.h` と `libsrc/mock_libc/mock_windows.cc` を変更します。この案件は、案件 261204-managed-system の testfw のコミットの後の版を基準に、追加の行を加えます。追加する行はサービス関連の行の直後に置くため、同じ行を取り合うことはありません。
+`include/mock_windows.h` と `libsrc/mock_libc/mock_windows.cc` は、3 つの案件が変更します。
+
+- 案件 261204-managed-system は、この案件より先に、同じ 2 つのファイルへ 9 関数の mock を加えます。この案件は、そのコミットの後の版を基準に、追加の行を加えます。
+- 案件 261205-process-orchestration-sample-backlog-phase3 は、この案件の後に、同じ 2 つのファイルへ 2 関数の mock を加えます。
+- この案件が加える行は、サービス関連の行 (`ChangeServiceConfig2W`) の直後に置きます。同時に編集せず、直列に進めるため、同じ行を取り合うことはありません。
 
 ### cplat への書き込みの順序
 
@@ -188,7 +205,7 @@ cplat へ書き込む案件は、次の順に直列で進めます。この案�
 6. 261205-systemd-live-verification (手順書)
 
 - 案件 261205-test-tag-placement のタグの一括の移動は、`serviceApiTest.cc` にも及ぶ可能性があります。この案件はその後に着手し、追加するテストと変更するコメントを、新しいタグの規則で書きます。
-- 案件 261205-porter-test-diagnostics の改名が `serviceApiTest` のディレクトリやファイルの名前に及んだ場合は、改名の後の名前へ書き込みます。
+- 案件 261205-porter-test-diagnostics は、`serviceApiTest` を変更しません。同案件は `serviceWindowsTest` を 2 本のファイルに分割します。この案件は `serviceWindowsTest` を変更せず、分割の後の 2 本で回帰を確認します。
 - 案件 261204-managed-system が変更する cplat のファイル (`prod/libsrc/cplat/runtime/process.c`、`test/src/libcplatTest/runtime/processTest/` など) は、この案件のファイルと重なりません。
 
 ### コミットの順序
@@ -197,7 +214,7 @@ cplat へ書き込む案件は、次の順に直列で進めます。この案�
 2. cplat のコミット (テストの置き換えと追加)
 3. ルートのコミット (2 つのサブモジュールの参照の更新)
 
-testfw の mock だけを先に push しても、cplat の `serviceApiTest` は強制インクルードで自前の fake を先に定義するため、置換マクロの重なり (C4005) が起きます。testfw と cplat の変更は、同じ push にまとめます。
+testfw と cplat の変更は、同じ push にまとめ、ルートの 2 つの参照を同じコミットで更新します。testfw の mock だけを先に取り込むと、cplat の `serviceApiTest` は強制インクルードで自前の fake の置換マクロを先に定義するため、testfw の置換マクロと重なり、警告 C4005 が出ます。cplat だけを先に取り込むと、`Mock_windows` に対象のメソッドがなく、コンパイルできません。どちらの順でも片方だけでは成り立たないため、分ける選択肢はありません。
 
 ### ビルドの順序の制約
 
@@ -214,7 +231,7 @@ Table: 知見の反映先
 | 記録用の関数が、呼び出しの中で値を複製する理由 | `serviceApiTest.cc` の記録用の関数のコメント | 製品が W 版の呼び出しの後にテーブルを解放するため、呼び出しの中で名前と関数ポインターを複製する旨を 1 文で記載 |
 | 対処の内容と確認の結果 | 対策元の残課題一覧の BL-003 の「継続作業での経緯と対処」 | 実装と検証の完了時に、対処の内容と Windows の検証の結果を追記し、状態を「対応済み」に更新 |
 
-正本文書 (`framework/testfw/docs/how-to-mock.md`、`app/cplat/docs/`) への反映はありません。この案件は既存の規則 (外部関数の mock は testfw に置く、既定は real delegate) の適用であり、新しい規則を加えないためです。
+正本文書 (`framework/testfw/docs/how-to-mock.md`、`app/cplat/docs/`) への反映はありません。この案件は既存の規則 (外部関数の mock は testfw に置く、既定は real delegate) の適用であり、新しい規則を加えないためです。`how-to-mock.md` には `mock_windows` の対象の関数の一覧がなく (関数の表は時計の 4 関数の fake delegate の表だけ)、既存の `ChangeServiceConfig2W` と `SetServiceStatus` の mock も文書に記載がないことを確かめています。
 
 ## 受入条件
 
@@ -238,8 +255,7 @@ Linux の全体テストと、Windows の cplat の全体テスト (約 2 時間
 ## 未確認の事項
 
 - **MSVC でのビルドの結果**: 置換マクロの重なり、C リンケージ、`Advapi32.lib` のリンク、シグネチャの一致は、Linux では確かめられません。AC-07 と AC-08 で確かめます。
-- **案件 261204-managed-system が `mock_windows.h` へ加える内容**: 同じファイルのどの位置に何行を加えるかは、この文書の作成時点で確かめていません。この案件の着手時に、最新の testfw を基準に追加の位置を決めます。
-- **案件 261205-test-tag-placement の後のタグの規則**: 追加するテストの確認のタグの置き場所は、同案件の完了後の規則に従います。この文書の作成時点では、規則の最終の形を確かめていません。
-- **案件 261205-porter-test-diagnostics の改名の範囲**: 改名が `serviceApiTest` に及ぶかどうかは、この文書の作成時点で確かめていません。
+- **着手時の `mock_windows.h` の行番号**: 案件 261204-managed-system が 9 関数の mock を先に加えるため、この文書に記載した `mock_windows.h` と `mock_windows.cc` の行番号は、着手時にずれます。着手時に、`ChangeServiceConfig2W` の行を目印に位置を特定します。
+- **分割の後の `serviceWindowsTest` の件数**: 案件 261205-porter-test-diagnostics の分割の後の件数は、着手時に数えます。
 - **real delegate の実機での動作**: サービスとして起動していないプロセスから実際の `StartServiceCtrlDispatcherW()` を呼んだ場合の動作は、確かめていません。テストは real delegate から W 版を呼ばないため、受入条件には含めません。
 - **Windows の版**: 局所検証に使える Windows は 1 つの版だけです。ほかの版での確認は CI の環境に限られます。
