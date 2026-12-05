@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-05 16:45:20 JST
+最終更新日時: 2026-12-05 16:52:18 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -16,7 +16,7 @@
 
 検討 ID: 261204-managed-system
 
-検討用 Markdown の版: 8
+検討用 Markdown の版: 9
 
 状態: 検討中
 
@@ -41,7 +41,7 @@
 - 🚫 3. 最終仕様の作成と承認の受付
     - ✅ 3.1. `261204-managed-system-design.md` の作成
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (ユーザーの承認待ち。承認の際に、`systemctl` の実行の期限と猶予時間の値、終了要求の中継の終了処理との接続、ゼロ初期化の指定での Windows のバッチ ファイルの扱いを確定します。関連: [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲)、[Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式)) ← **CURRENT**
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (ユーザーの承認待ち。承認の際に、`systemctl` の実行の期限と猶予時間の値、終了要求の中継の終了処理との接続、ゼロ初期化の指定での Windows のバッチ ファイルの扱いを確定します。関連: [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲)、[Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式))。停止理由: 追加した [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) の回答待ち。回答を最終仕様に反映してから承認を依頼する ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
     - ⏸️ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
     - ⏸️ 4.2. 前提とする環境の文書の新設 (`docs/platform-requirements.md`) と、既存の記載 (`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
@@ -309,6 +309,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) | argv の入口とシェルへの回送の適用範囲 | 解決済み | Q-002、Q-004、Q-010 | [LADR-003](261204-managed-system-lightadr.md#ladr-003-コマンドの受け取り方と実行経路) |
 | [Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) | service_linux.c の外部コマンドの実行の期限 | 解決済み | Q-022、Q-024 | [LADR-013](261204-managed-system-lightadr.md#ladr-013-既存の外部コマンドの実行の置き換え) |
 | [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | 回答の解釈の確認 | 解決済み | Q-008、Q-026、Q-027 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継)、[LADR-008](261204-managed-system-lightadr.md#ladr-008-起動ユーザー指定との組み合わせ)、[LADR-010](261204-managed-system-lightadr.md#ladr-010-標準出力の取り込み) |
+| [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) | 終了要求の中継のためのシグナル ハンドラーの設置 | 未回答 | Q-015、Q-026 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -353,6 +354,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-05 16:41 | 回答の検証と簡易 ADR への反映 | Q-029、Q-030、Q-031 の回答を検証し、LADR-003、LADR-007、LADR-008、LADR-010、LADR-013 の決定を補足しました。質問一覧の「反映先の決定」と観点別の確認を更新しました。作業 WBS の 1.4 を完了にしました。 |
 | 2026-12-05 16:41 | 第 1 ゲートの通過 | 全 Q (Q-001 から Q-031) が解決済みで、観点別の確認がすべて確認済みであること、簡易 ADR の各決定が源泉の Q の回答と一致することを確かめました。検討用 Markdown の合意版は版 8 です。Q-030 の期限の値と期限を過ぎた場合の扱いは、回答のとおり最終仕様の案で示し、承認の際に確定します。最終仕様の作成に着手しました。 |
 | 2026-12-05 16:45 | 最終仕様の案の作成と作業 WBS の見直し | `261204-managed-system-design.md` を作成し、受入条件 (AC-01 から AC-26) と仕様の対応を確かめました。作業 WBS の項目 4 を、最終仕様の案の実装の段階分けに合わせて見直しました。残課題一覧の BL-001 に、今回の範囲に含めないことを追記しました。第 2 ゲート (ユーザーの承認) を待ちます。 |
+| 2026-12-05 16:52 | 追加の Q | 最終仕様の案の作成で、終了要求の中継にはシグナル ハンドラーの設置が要り、Q-015 の回答 (シグナルの設定を変えない) との関係を確かめる必要があると分かったため、Q-032 を追加し、検討用 Markdown を版 9 にした (ユーザーが追加を許可) |
 
 ## 反映と検証の記録
 
