@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-06 12:10:00 JST
+最終更新日時: 2026-12-06 13:08:04 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -41,7 +41,7 @@
 - 🚫 3. 最終仕様の作成と承認の受付
     - ✅ 3.1. `261204-managed-system-design.md` の作成
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 回答の反映の点検で見つかった追加の Q ([Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留)、[Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い)) の回答待ち。回答を簡易 ADR と最終仕様へ反映した後に、統括が承認を依頼する) ← **CURRENT**
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 2026-12-06 13:08 に記録した追加の Q の回答を、簡易 ADR と最終仕様へ反映中。反映の後に統括が承認を依頼する) ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
     - ⏸️ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
     - ⏸️ 4.2. cplat の前提の文書の新設 (`docs/prerequisites.md`。題名は「cplat の前提」。`docs/platform-requirements.md` は作らない) と、既存の記載 (`prod/libsrc/cplat/console/README.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
@@ -314,8 +314,8 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い) | 中継の対象の実行中に、終了要求コールバックを登録していない親が終了要求を受けた場合の扱い | 解決済み | Q-005、Q-026、Q-032 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継) |
 | [Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) | cplat の前提の文書の名前と範囲 | 解決済み | Q-028、Q-032 | [LADR-014](261204-managed-system-lightadr.md#ladr-014-前提とする環境の記載先)、[LADR-015](261204-managed-system-lightadr.md#ladr-015-シグナル-ハンドラーの制約の記載先) |
 | [Q-036](261204-managed-system-discussion.md#q-036-ゼロ初期化の指定で-windows-のバッチ-ファイルを指定した場合の扱い) | ゼロ初期化の指定で Windows のバッチ ファイルを指定した場合の扱い | 解決済み | Q-016、Q-029 | [LADR-004](261204-managed-system-lightadr.md#ladr-004-windows-のシェルとバッチ-ファイルの扱い) |
-| [Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) | Windows の時間の上限があるコンソール制御イベントでの終了の保留 | 未回答 | Q-005、Q-006、Q-021、Q-034 | 未反映 |
-| [Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) | 終了を保留している間に始まった中継の対象の同期の実行の扱い | 未回答 | Q-005、Q-025、Q-034 | 未反映 |
+| [Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) | Windows の時間の上限があるコンソール制御イベントでの終了の保留 | 解決済み | Q-005、Q-006、Q-021、Q-034 | 未反映 |
+| [Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) | 終了を保留している間に始まった中継の対象の同期の実行の扱い | 解決済み | Q-005、Q-025、Q-034 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -365,6 +365,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-05 23:21 | 承認の際の確認点の Q 化 | 最終仕様の案が「承認の際に確かめる点」とした 4 点 (`systemctl` の期限と猶予時間の値、登録していない親が終了要求を受けた場合の扱い、前提の文書の名前と範囲、ゼロ初期化でのバッチ ファイルの扱い) は回答から一意に決まらないため、ユーザーの指示 (承認の際に扱えるのは自明なものだけ) により Q-033 から Q-036 として追加し、検討用 Markdown を版 10 にした。前提の文書での既存の記載の参照への置き換えは Q-028 の回答 A で決まっているため、Q にしていない |
 | 2026-12-06 11:31 | 追加の Q の回答の記録 | 追加の Q 4 件の回答を記録した。簡易 ADR と最終仕様へ反映する |
 | 2026-12-06 12:10 | 追加の Q の回答の反映と追加の Q | Q-033 A、Q-034 C、Q-035 A、Q-036 A を簡易 ADR に反映 (LADR-004、LADR-007、LADR-013、LADR-015 を補足。LADR-014 は Q-028 で決めた記載先 `platform-requirements.md` を `prerequisites.md` へ変更し、経緯に記録)。最終仕様の「承認の際」の注記を決定した内容に置き換え、Q-034 C に合わせて「終了要求を受けた後の親の扱い」(終了の保留) を新設し、テスト、段階 7、受入条件 (AC-17、AC-27 を改め、AC-29 と AC-30 を追加)、知見の反映計画、未確認の事項を改めた。点検で、Q-034 C の実装に回答から一意に決まらない判断が 2 点見つかったため、Q-037 (Windows の時間の上限があるコンソール制御イベントでの終了の保留) と Q-038 (終了を保留している間に始まった中継の対象の同期の実行の扱い) を追加し、検討用 Markdown を版 11 にした (ユーザーが追加を許可)。最終仕様の該当箇所は未決定と注記した |
+| 2026-12-06 13:08 | 追加の Q の回答の記録 | 追加の Q 2 件の回答を記録した。簡易 ADR と最終仕様へ反映する |
 
 ## 反映と検証の記録
 
