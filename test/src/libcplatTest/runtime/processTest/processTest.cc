@@ -6046,11 +6046,31 @@ static void append_windows_output(cplat_process_output_stream, const char *data,
     static_cast<std::string *>(context)->append(data, size);
 }
 
+/** 環境変数の値を返します。未設定の場合は空の文字列を返します (テストの補助。確認は含みません)。 */
+static std::string windows_getenv(const char *name)
+{
+    char *value = nullptr;
+    size_t length = 0;
+    std::string result;
+
+    if (_dupenv_s(&value, &length, name) == 0 && value != nullptr)
+    {
+        result = value;
+    }
+
+    free(value);
+    return result;
+}
+
 /** 一時ディレクトリの下のファイルのパスを作ります (テストの補助。確認は含みません)。 */
 static std::string windows_temp_path(const char *name)
 {
-    const char *temp = std::getenv("TEMP");
-    std::string path = (temp != nullptr) ? temp : ".";
+    std::string path = windows_getenv("TEMP");
+
+    if (path.empty())
+    {
+        path = ".";
+    }
 
     path += "\\";
     path += name;
@@ -6156,10 +6176,11 @@ TEST(processTest, BatchFileRunsThroughSystemCmdWithAllowedCharacters)
     // Arrange
     std::string batch_path = windows_temp_path("cplat_managed_args.bat");
     {
-        FILE *fp = std::fopen(batch_path.c_str(), "wb");
-        ASSERT_NE(nullptr,
-                  fp); // [状態] - 第 1 引数を角括弧で囲んで出力し、終了コード 9 で終わるバッチ ファイルを書く。
-                       // [状態確認] - std::fopen() の戻り値が nullptr 以外であること。
+        FILE *fp = nullptr;
+        ASSERT_EQ(
+            0, fopen_s(&fp, batch_path.c_str(),
+                       "wb")); // [状態] - 第 1 引数を角括弧で囲んで出力し、終了コード 9 で終わるバッチ ファイルを書く。
+                               // [状態確認] - fopen_s() の戻り値が 0 であること。
         std::fputs("@echo off\r\necho [%~1]\r\nexit /b 9\r\n", fp);
         std::fclose(fp);
     }
@@ -6197,8 +6218,7 @@ TEST(processTest, BatchFileRunsThroughSystemCmdWithAllowedCharacters)
 TEST(processTest, RunShellSyncIgnoresComspec)
 {
     // Arrange
-    const char *saved = std::getenv("COMSPEC");
-    std::string saved_value = (saved != nullptr) ? saved : "";
+    std::string saved_value = windows_getenv("COMSPEC");
     ASSERT_EQ(
         0, _putenv_s("COMSPEC", "C:\\cplat_nonexistent\\bogus.exe")); // [状態] - COMSPEC を存在しないプログラムにする。
     // [状態確認] - _putenv_s() の戻り値が 0 であること。
@@ -6251,7 +6271,8 @@ TEST(processTest, RunShellSyncCapturesOutputAndTerminatesJobOnTimeout)
         cplat_process_run_shell_sync(late_command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(300),
                                      &late_code); // [手順] - 期限 300 ms で、遅れて目印を書くコマンドを実行する。
     Sleep(5000);
-    FILE *late_fp = std::fopen(late_file.c_str(), "r");
+    FILE *late_fp = nullptr;
+    (void)fopen_s(&late_fp, late_file.c_str(), "r"); // 開けない場合は late_fp が nullptr のまま
 
     // Assert
     EXPECT_EQ(CPLAT_OK, out_result);                    // [確認_正常系] - 標準出力の実行が CPLAT_OK であること。
