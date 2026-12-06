@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-05 23:21:25 JST
+最終更新日時: 2026-12-06 11:31:20 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -41,7 +41,7 @@
 - 🚫 3. 最終仕様の作成と承認の受付
     - ✅ 3.1. `261204-managed-system-design.md` の作成
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 最終仕様の案で「承認の際に確かめる点」としていた 4 点を Q にした [Q-033](261204-managed-system-discussion.md#q-033-systemctl-の実行の期限と猶予時間の値) から [Q-036](261204-managed-system-discussion.md#q-036-ゼロ初期化の指定で-windows-のバッチ-ファイルを指定した場合の扱い) の回答待ち。回答を最終仕様に反映してから承認を依頼する) ← **CURRENT**
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 2026-12-06 11:31 に記録した追加の Q の回答を、簡易 ADR と最終仕様へ反映中。反映の後に統括が承認を依頼する) ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
     - ⏸️ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
     - ⏸️ 4.2. cplat の前提の文書の新設 (`docs/prerequisites.md`。名前と範囲は承認の際に確定) と、既存の記載 (`prod/libsrc/cplat/console/README.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
@@ -310,10 +310,10 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) | service_linux.c の外部コマンドの実行の期限 | 解決済み | Q-022、Q-024 | [LADR-013](261204-managed-system-lightadr.md#ladr-013-既存の外部コマンドの実行の置き換え) |
 | [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | 回答の解釈の確認 | 解決済み | Q-008、Q-026、Q-027 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継)、[LADR-008](261204-managed-system-lightadr.md#ladr-008-起動ユーザー指定との組み合わせ)、[LADR-010](261204-managed-system-lightadr.md#ladr-010-標準出力の取り込み) |
 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) | 終了要求の中継のためのシグナル ハンドラーの設置 | 解決済み | Q-015、Q-026 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継)、[LADR-015](261204-managed-system-lightadr.md#ladr-015-シグナル-ハンドラーの制約の記載先) |
-| [Q-033](261204-managed-system-discussion.md#q-033-systemctl-の実行の期限と猶予時間の値) | systemctl の実行の期限と猶予時間の値 | 未回答 | Q-022、Q-030 | 未反映 |
-| [Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い) | 中継の対象の実行中に、終了要求コールバックを登録していない親が終了要求を受けた場合の扱い | 未回答 | Q-005、Q-026、Q-032 | 未反映 |
-| [Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) | cplat の前提の文書の名前と範囲 | 未回答 | Q-028、Q-032 | 未反映 |
-| [Q-036](261204-managed-system-discussion.md#q-036-ゼロ初期化の指定で-windows-のバッチ-ファイルを指定した場合の扱い) | ゼロ初期化の指定で Windows のバッチ ファイルを指定した場合の扱い | 未回答 | Q-016、Q-029 | 未反映 |
+| [Q-033](261204-managed-system-discussion.md#q-033-systemctl-の実行の期限と猶予時間の値) | systemctl の実行の期限と猶予時間の値 | 解決済み | Q-022、Q-030 | 未反映 |
+| [Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い) | 中継の対象の実行中に、終了要求コールバックを登録していない親が終了要求を受けた場合の扱い | 解決済み | Q-005、Q-026、Q-032 | 未反映 |
+| [Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) | cplat の前提の文書の名前と範囲 | 解決済み | Q-028、Q-032 | 未反映 |
+| [Q-036](261204-managed-system-discussion.md#q-036-ゼロ初期化の指定で-windows-のバッチ-ファイルを指定した場合の扱い) | ゼロ初期化の指定で Windows のバッチ ファイルを指定した場合の扱い | 解決済み | Q-016、Q-029 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -363,6 +363,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-05 17:05 | 追加の Q の回答の記録 | Q-032 A (補足: シグナル ハンドラーの制約を cplat の前提の文書 1 つに集約する)。簡易 ADR と最終仕様の案へ反映する |
 | 2026-12-05 22:16 | Q-032 の回答の反映 | LADR-007 の決定を補足し (ハンドラーの設置)、LADR-015 (シグナル ハンドラーの制約の記載先) を追加しました。最終仕様の案に、「cplat の前提」の文書 (`docs/prerequisites.md`) への集約、`console/README.md` の参照への置き換え、受入条件 AC-27 と AC-28 を反映しました。文書の名前と範囲、中継の後の親の扱いは、承認の際に確かめる点として残しています。 |
 | 2026-12-05 23:21 | 承認の際の確認点の Q 化 | 最終仕様の案が「承認の際に確かめる点」とした 4 点 (`systemctl` の期限と猶予時間の値、登録していない親が終了要求を受けた場合の扱い、前提の文書の名前と範囲、ゼロ初期化でのバッチ ファイルの扱い) は回答から一意に決まらないため、ユーザーの指示 (承認の際に扱えるのは自明なものだけ) により Q-033 から Q-036 として追加し、検討用 Markdown を版 10 にした。前提の文書での既存の記載の参照への置き換えは Q-028 の回答 A で決まっているため、Q にしていない |
+| 2026-12-06 11:31 | 追加の Q の回答の記録 | 追加の Q 4 件の回答を記録した。簡易 ADR と最終仕様へ反映する |
 
 ## 反映と検証の記録
 
