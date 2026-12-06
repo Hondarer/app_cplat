@@ -176,7 +176,7 @@ static inline int cplat_internal_wait_deadline_remaining(const cplat_internal_wa
  *  @brief          単調期限までの残り時間を OS のミリ秒単位へ切り上げます。
  *  @param[in]      deadline  期限。無期限の場合は上限値を返します。
  *  @param[in]      maximum_ms  OS へ 1 回で渡せる最大の有限ミリ秒値。
- *  @param[out]     milliseconds_out  切り上げた残り時間。上限を超える場合は @p maximum_ms。
+ *  @param[out]     milliseconds_out  切り上げた残り時間。上限を超える場合は @p maximum_ms 。
  *  @param[out]     expired_out  期限到達済みなら 1、それ以外は 0。
  *  @return         @ref CPLAT_OK または時計取得・差分計算の結果コードを返します。
  */

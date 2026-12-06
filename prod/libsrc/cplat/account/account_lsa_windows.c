@@ -98,8 +98,8 @@ static int account_lsa_make_primary(HANDLE token, HANDLE *handle_out, cplat_erro
  *  @brief          NTSTATUS の失敗を、結果コードへ変換して詳細に記録します。
  *  @param[in]      status     失敗した NTSTATUS。
  *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
- *  @return         ERROR_LOGON_FAILURE は @ref CPLAT_ERR_PERMISSION_DENIED、ERROR_NO_SUCH_USER は
- *                  @ref CPLAT_ERR_NOT_FOUND、それ以外は既定の対応の結果コードを返します。
+ *  @return         ERROR_LOGON_FAILURE は @ref CPLAT_ERR_PERMISSION_DENIED 、ERROR_NO_SUCH_USER は
+ *                  @ref CPLAT_ERR_NOT_FOUND 、それ以外は既定の対応の結果コードを返します。
  */
 static int account_lsa_report_logon_status(NTSTATUS status, cplat_error *detail_out);
 
