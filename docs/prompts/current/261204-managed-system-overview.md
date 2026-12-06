@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-07 02:09:09 JST
+最終更新日時: 2026-12-07 02:56:16 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -53,7 +53,7 @@
     - ✅ 4.8. `prod/libsrc/cplat/service/service_linux.c` の置き換えと、`test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` の更新
     - ✅ 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
     - ✅ 4.10. 実装で確定した細部 (Q-041 から Q-046) の反映と、Q-045 B の競合の修正 (`prod/libsrc/cplat/runtime/shutdown.c`、`process.c`、`shutdownTest`。AC-34)
-    - 🔄 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します (Linux は完了。Windows の不足のテストを補完中) ← **CURRENT**
+    - 🔄 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します (Linux と Windows は完了。CI の結果待ち) ← **CURRENT**
     - ⏸️ 4.12. 受入条件 (AC-01 から AC-34) への適合確認
     - ⏸️ 4.13. 簡易 ADR の最終確認
     - ⏸️ 4.14. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
@@ -383,6 +383,8 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-06 21:42 | Q-045 B の競合の修正 | 競合の経路は、登録の側が待機中の数を増やしてから保留の判定をするまでの間にシグナルが届くと、取り消しの経路が「最後の実行」として親を終了させるものだった。`shutdown.c` で、待機中の数と「親の終了が決まった」ビットを 1 語にまとめ、登録の側は排他ロックの中の比較交換で、ハンドラーはロックなしの比較交換で順序を定めた (kiro-cli の claude-opus-5.5 に委譲し、統括がレビュー)。シグナル ハンドラーはロックを取れないため、最終仕様と LADR-017 の「同じ排他ロックの中で」を「不可分に」へ改めた (Q-045 B の契約を満たす唯一の手段として、自明として扱った)。AC-34 のテストは、登録の直前と直後の境界の契約を確かめる。修正前の競合の窓には関数の呼び出しがなく、注入で再現できない。登録の後に子の起動に失敗した実行が最後の要素の場合に親が終了するのは、保留が子を待つためのもので、待つ子がなければ保留を終える Q-034 C の手順どおりとして扱った。既存のハンドラーの排他ロックは残課題一覧の BL-002 へ記録した。新しいファイルの空行を `check_c_blank_lines.py --fix` で直した |
 | 2026-12-06 22:00 | 実装のコミットと Linux の局所テスト | testfw 480d824、cplat 34792a61、ルート 607a128c。統括がロックのラッパー経由で、cplat の make、processTest (78 件)、shutdownTest (24 件)、serviceLinuxTest (67 件)、exportTest、traceFileIntegrationTest、process-orchestration-sample の再ビルドを実行し、すべて成功。内容のある `.warn` はなし |
 | 2026-12-07 02:09 | Windows での確認 | Windows 側のセッション (c-modernization-kit 担当) が、ルート bcf6341b で testfw、cplat、process-orchestration-sample をビルドし、cplat の make test (97 ディレクトリ、2339 件) が失敗 0 件。processTest.cc の C4996 の 4 件 (AC-25) は統括が `_dupenv_s` と `fopen_s` へ直し (cplat c543ed8e)、再実行で警告 0 件、50 件が合格。`User32.dll` は変更前から `SHELL32.dll` 経由で読み込まれていた (直接の依存は今回から)。AC-07、08、09、14 (再開を除く)、15、16、18、25、31、33、34 は合格。AC-13、29、30 は Windows の実プロセスのテストがなく、AC-14 の再開の失敗のテストもないため、最終仕様のとおりにテストを補う (kiro-cli の claude-opus-5.5 に委譲) |
+| 2026-12-07 02:47 | Windows の不足のテストの補完と AC-19 の確認 | kiro-cli (claude-opus-5.5) が、Windows の実プロセスのテスト (AC-02、03、04、05、10、11、13、29、30、32。補助の親に新しいコンソールを持たせ、自分へ `CTRL_C_EVENT` と `CTRL_BREAK_EVENT` を送る。イベントが届かない環境では理由を表示して省略) と、AC-14 の再開の失敗、AC-33 の未注入時の委譲のテストを加えた (cplat 664ee122)。Linux の processTest 78 件、shutdownTest 24 件は合格。Windows での実行は Windows 側のセッションへ依頼した。AC-19 は、mock 自体の確認のための一時的なテスト (mock の実体がない場合と、mock を作り期待だけを置いた場合の 2 件) を Linux で作って合格を確かめ、確認の後に削除した |
+| 2026-12-07 02:56 | 追加のテストの Windows での実行 | Windows 側のセッションが、ルート 385fbe80 (cplat 664ee122) で cplat をビルドし、processTest (62 件) と shutdownTest (21 件) が全件合格。スキップ 0 件 (コンソール制御イベントのテストも実行された)。内容のある `.warn` はなく、テストの実行中に make やセッションのコンソールへイベントが届いた形跡もない。`CTRL_BREAK_EVENT` でも親の終了コードは `STATUS_CONTROL_C_EXIT` で合格。CI を起動する |
 
 ## 反映と検証の記録
 
