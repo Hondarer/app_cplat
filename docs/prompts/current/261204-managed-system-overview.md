@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-07 06:40:04 JST
+最終更新日時: 2026-12-07 06:50:39 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -53,7 +53,7 @@
     - ✅ 4.8. `prod/libsrc/cplat/service/service_linux.c` の置き換えと、`test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` の更新
     - ✅ 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
     - ✅ 4.10. 実装で確定した細部 (Q-041 から Q-046) の反映と、Q-045 B の競合の修正 (`prod/libsrc/cplat/runtime/shutdown.c`、`process.c`、`shutdownTest`。AC-34)
-    - 🔄 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します (CI の Windows のジョブの失敗への対処中。下の経緯を参照) ← **CURRENT**
+    - 🔄 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します (修正を CI run 47706330277 で確認中) ← **CURRENT**
     - ⏸️ 4.12. 受入条件 (AC-01 から AC-34) への適合確認
     - ⏸️ 4.13. 簡易 ADR の最終確認
     - ⏸️ 4.14. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
@@ -386,6 +386,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-07 02:47 | Windows の不足のテストの補完と AC-19 の確認 | kiro-cli (claude-opus-5.5) が、Windows の実プロセスのテスト (AC-02、03、04、05、10、11、13、29、30、32。補助の親に新しいコンソールを持たせ、自分へ `CTRL_C_EVENT` と `CTRL_BREAK_EVENT` を送る。イベントが届かない環境では理由を表示して省略) と、AC-14 の再開の失敗、AC-33 の未注入時の委譲のテストを加えた (cplat 664ee122)。Linux の processTest 78 件、shutdownTest 24 件は合格。Windows での実行は Windows 側のセッションへ依頼した。AC-19 は、mock 自体の確認のための一時的なテスト (mock の実体がない場合と、mock を作り期待だけを置いた場合の 2 件) を Linux で作って合格を確かめ、確認の後に削除した |
 | 2026-12-07 02:56 | 追加のテストの Windows での実行 | Windows 側のセッションが、ルート 385fbe80 (cplat 664ee122) で cplat をビルドし、processTest (62 件) と shutdownTest (21 件) が全件合格。スキップ 0 件 (コンソール制御イベントのテストも実行された)。内容のある `.warn` はなく、テストの実行中に make やセッションのコンソールへイベントが届いた形跡もない。`CTRL_BREAK_EVENT` でも親の終了コードは `STATUS_CONTROL_C_EXIT` で合格。CI を起動する |
 | 2026-12-07 06:40 | CI の Windows のジョブの失敗 | CI (run 47682146358) は Linux の 3 環境、docs、verify-gen、警告のまとめが成功し、Windows のジョブがテストの工程で失敗した。並列に実行していた `app/zlib` のテストの make が Error 130 (Ctrl+C 相当) で止まった。今回加えた Windows のコンソール制御イベントのテストが、CI の共有のコンソールへイベントを送った可能性が高い (送る前の確認が「テストのプロセスを含まない」ことだけで、make やシェルを含む場合をすり抜ける)。安全の条件を「送り先のコンソールに付いているのが補助の親とその子孫だけ」に強める修正を kiro-cli (claude-opus-5.5) に委譲した (未コミット、`processTest.cc`)。ユーザーの指示により、この修正は Windows 側のセッションでの確認を省き、CI で確かめる。再開時は、`git -C app/cplat diff` の修正の内容をレビューし、Linux の processTest を実行してからコミットし、CI を起動する。委譲先が途中で止まった場合は、差分の状態を確かめて続きを行う |
+| 2026-12-07 06:50 | 修正のコミットと CI の起動 | 修正を確認してコミットし (ルート d2b557ba)、CI (run 47706330277) を起動した。Windows 側のセッションでの確認は、ユーザーの指示により省いた。再開時は、この CI の結果 (注釈と `*-warns` を含む) を確かめ、Windows のジョブの processTest のコンソール制御イベントのテストが合格かスキップか (スキップの場合はその理由) を記録してから、作業 4.12 へ進む |
 
 ## 反映と検証の記録
 
