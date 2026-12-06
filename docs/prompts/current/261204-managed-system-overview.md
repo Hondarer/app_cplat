@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-06 13:25:35 JST
+最終更新日時: 2026-12-06 14:33:04 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -41,9 +41,9 @@
 - 🚫 3. 最終仕様の作成と承認の受付
     - ✅ 3.1. `261204-managed-system-design.md` の作成
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 回答を反映した最終仕様の承認待ち。承認の依頼は統括が行う) ← **CURRENT**
-- ⏸️ 4. 承認された最終仕様に従った作業の実施
-    - ⏸️ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
+    - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (2026-12-06 14:33 にユーザーが承認)
+- 🔄 4. 承認された最終仕様に従った作業の実施
+    - 🔄 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock) ← **CURRENT**
     - ⏸️ 4.2. cplat の前提の文書の新設 (`docs/prerequisites.md`。題名は「cplat の前提」。`docs/platform-requirements.md` は作らない) と、既存の記載 (`prod/libsrc/cplat/console/README.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
     - ⏸️ 4.3. 機能仕様 (`docs/functional-spec/runtime.md`) の更新 (機能要件の行の追加、「プロセスと権限昇格」の節、「適用範囲外」、「前提と制約」)
     - ⏸️ 4.4. 子孫の管理と段階的な終了 (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`、`test/src/libcplatTest/runtime/processTest/`、`docs/api-cheatsheet.md`)
@@ -369,6 +369,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-06 13:08 | 追加の Q の回答の記録 | 追加の Q 2 件の回答を記録した。簡易 ADR と最終仕様へ反映する |
 | 2026-12-06 13:40 | 追加の Q の回答の反映と追加の Q | Q-037 B (推奨は A) を簡易 ADR に LADR-016 として新設し、mock の用意を LADR-012 に補足した。Q-038 B を LADR-007 に補足した。最終仕様の「終了要求を受けた後の親の扱い」の未決定の注記を、時間の上限があるイベントの判定 (`SystemParametersInfoW` による上限の取得、実行ごとの判定、取得に失敗した場合の直ちの強制終了) と、保留の間の新しい実行の `CPLAT_ERR_CANCELED` に置き換え、testfw の mock (`SystemParametersInfoW`)、テスト、段階 7、書き込み先、知見の反映計画、受入条件 (AC-31 から AC-33 を追加)、未確認の事項 (`User32.dll` の読み込み) を改めた。点検で、判定で差し引く余裕の値 (Q-037 の案 B では例示だけ) と、`CTRL_SHUTDOWN_EVENT` で取得するパラメーター (サービスのプロセスかどうかで分かれる) が回答から一意に決まらないため、Q-039 と Q-040 を追加し、検討用 Markdown を版 12 にした (ユーザーが追加を許可)。最終仕様の該当箇所は未決定と注記した |
 | 2026-12-06 13:25 | 追加の Q の回答の記録と反映 | Q-039 A (固定の 1000[ms] を差し引く)、Q-040 A (SCM へ接続したプロセスはサービスの上限) を記録し、LADR-016、最終仕様の「終了要求を受けた後の親の扱い」の表と判定の式、AC-31 へ反映した。自明でない判断は残っていない。最終仕様の承認待ち |
+| 2026-12-06 14:33 | 最終仕様の承認 (第 2 ゲート) | ユーザーが最終仕様を承認。委譲は kiro-cli (auto)、kiro-cli (claude-opus-5.5)、grok (grok コマンド) を使い、統括がレビュー、検証、コミットを行う |
 
 ## 反映と検証の記録
 
