@@ -33,6 +33,7 @@
     #include <cplat/runtime/elevated_process.h>
     #include <cplat/runtime/abort.h>
     #include <cplat/runtime/process.h>
+    #include <cplat/runtime/shutdown_relay.h>
     #include <cplat/service/service.h>
     #include <cplat/service/service_internal.h>
     #include <cplat/service/service_session_users.h>
@@ -1102,6 +1103,14 @@ static VOID WINAPI service_main(DWORD argc, LPWSTR *argv)
 
     (void)argc;
     (void)argv;
+
+    /*
+     * SCM のディスパッチャーが ServiceMain を呼んだ時点で、接続に成功している。
+     * CTRL_SHUTDOWN_EVENT で取得する上限を、サービスのプロセスの上限にするために記録する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-startservicectrldispatcherw
+     * see: https://learn.microsoft.com/en-us/windows/console/handlerroutine
+     */
+    cplat_internal_shutdown_set_service_connected(1);
 
     if (s_def == NULL)
     {

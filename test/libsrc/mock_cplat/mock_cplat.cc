@@ -1020,6 +1020,8 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_sleep(_)).WillByDefault(Invoke(delegate_real_cplat_sleep));
     ON_CALL(*this, cplat_process_wait(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_wait));
     ON_CALL(*this, cplat_process_run_sync(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_process_run_sync));
+    ON_CALL(*this, cplat_process_run_shell_sync(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_process_run_shell_sync));
     ON_CALL(*this, cplat_socket_wait_readable(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_wait_readable));
     ON_CALL(*this, cplat_socket_wait_writable(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_wait_writable));
     ON_CALL(*this, cplat_socket_wait_readable_multi(_, _, _, _, _))

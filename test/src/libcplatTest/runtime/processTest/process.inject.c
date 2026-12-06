@@ -64,18 +64,18 @@ int test_process_setup_child_stdio(const cplat_process_options *options)
 
 void test_process_exec_with_path(char *const *argv, char *const *envp)
 {
-    exec_with_path(argv, envp);
+    exec_with_path(argv, envp, NULL, 0U);
 }
 
 int test_process_run_child(const cplat_process_options *options, char *const *envp)
 {
-    return run_child_process(options, envp, NULL);
+    return run_child_process(options, envp, NULL, NULL);
 }
 
 int test_process_run_child_with_token(const cplat_process_options *options, char *const *envp,
                                       const cplat_account_token *token)
 {
-    return run_child_process(options, envp, token);
+    return run_child_process(options, envp, token, NULL);
 }
 
 #endif /* PLATFORM_LINUX */

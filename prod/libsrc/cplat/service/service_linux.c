@@ -64,6 +64,40 @@
     /** エラー メッセージ整形用バッファーの大きさ [byte]。 */
     #define ERR_MSG_BUFFER_SIZE 256U
 
+    /*
+     * systemctl stop の実行の期限 [s]。--no-block を付けないため、停止のジョブの完了まで待つ。
+     * cplat が生成する unit は TimeoutStopSec= を書かないため、停止の上限は systemd の既定の
+     * DefaultTimeoutStopSec= (90 秒。service_linux_events.c の SVC_SYSTEMD_DEFAULT_TIMEOUT_STOP_MS) に従い、
+     * 上限を過ぎると systemd は SIGKILL を送ってさらに待つ。正常な停止を打ち切らないよう、既定の上限の 2 倍に
+     * 余裕を加えた値にする。
+     * see: https://www.freedesktop.org/software/systemd/man/latest/systemctl.html
+     * see: https://www.freedesktop.org/software/systemd/man/latest/systemd.kill.html
+     */
+    #define SYSTEMCTL_STOP_TIMEOUT_SEC 200
+
+    /*
+     * systemctl stop 以外 (daemon-reload、enable、disable、--version) の実行の期限 [s]。
+     * unit の起動と停止を待たないため、短い期限で D-Bus や systemd の不調を早く検出する。
+     * see: https://www.freedesktop.org/software/systemd/man/latest/systemctl.html
+     */
+    #define SYSTEMCTL_DEFAULT_TIMEOUT_SEC 30
+
+    /*
+     * 期限切れの後、systemctl へ終了を依頼 (SIGTERM) してから強制終了するまでの猶予時間 [s]。
+     * systemctl は SIGTERM で終了するため、短い値にする。
+     * see: https://www.freedesktop.org/software/systemd/man/latest/systemd.kill.html
+     */
+    #define SYSTEMCTL_GRACE_PERIOD_SEC 5
+
+/** systemctl --version の出力の 1 行目を受け取る領域です。 */
+typedef struct systemctl_version_capture
+{
+    char line[SYSTEMCTL_VERSION_LINE_SIZE]; /**< 受け取った 1 行目 (NUL 終端)。 */
+    size_t length;                          /**< 受け取った長さ [byte] (終端を除く)。 */
+    int line_complete;                      /**< 0 以外: 改行または領域の上限に達した。 */
+    int unused;                             /**< 8 [byte] アラインメント用の明示パディングです。値は参照しません。 */
+} systemctl_version_capture;
+
 static_assert((sizeof(SYSTEMD_UNIT_DIR) - 1U) + 1U + (SVC_NAME_BUFFER_SIZE - 1U) + (sizeof(".service") - 1U) + 1U <=
                   SYSTEMD_UNIT_PATH_SIZE,
               "unit path buffer must hold SYSTEMD_UNIT_DIR and the longest service name");
@@ -78,7 +112,7 @@ static_assert(((CPLAT_SERVICE_DEFAULT_START_LIMIT_BURST - 1U) * CPLAT_SERVICE_DE
  *  @param[in]      delay     再起動遅延。0 以上の正規形の有限時間幅。
  *  @param[in]      interval  集計期間。正の正規形の有限時間幅。
  *  @return         到達可能な場合は @ref CPLAT_OK 、到達不能または `(burst - 1) * delay` を
- *                  符号付き 64 ビットの秒で表せない場合は @ref CPLAT_ERR_INVALID_ARGUMENT。
+ *                  符号付き 64 ビットの秒で表せない場合は @ref CPLAT_ERR_INVALID_ARGUMENT 。
  *
  *  OS の単位へ変換する前の時間幅のまま、`((burst - 1) * delay) < interval` を検査します。
  */
@@ -99,16 +133,32 @@ static int format_systemd_timespan(cplat_timespan span, char *buffer_out, size_t
 /**
  *  @brief          root 権限があるかを確認します (自動昇格は行いません)。
  *  @param[in]      operation_name  操作名 (トレース出力用)。
- *  @return         root の場合は @ref CPLAT_OK 、非 root は @ref CPLAT_ERR_PERMISSION_DENIED。
+ *  @return         root の場合は @ref CPLAT_OK 、非 root は @ref CPLAT_ERR_PERMISSION_DENIED 。
  */
 static int check_root_privilege(const char *operation_name);
 
 /**
- *  @brief          外部コマンドを同期実行します。
- *  @param[in]      argv  コマンドと引数の配列 (NULL 終端)。
- *  @return         コマンドの終了コード。実行失敗時は -1。
+ *  @brief          外部コマンドを、期限と猶予時間を付けて同期実行します。
+ *  @param[in]      argv          コマンドと引数の配列 (NULL 終端)。
+ *  @param[in]      timeout_sec   実行の期限 [s]。
+ *  @param[in]      output_fn     標準出力を受け取るコールバック。NULL は標準出力を取り込みません。
+ *  @param[in]      output_context @p output_fn へ渡す任意のポインター。NULL 可。
+ *  @return         コマンドの終了コード。実行失敗時と期限切れ時は -1。
+ *
+ *  子孫まで終了させる指定で cplat_process_run_sync() を呼びます。期限切れの後は、猶予時間
+ *  (`SYSTEMCTL_GRACE_PERIOD_SEC`) の後に強制終了します。期限切れと実行の失敗は、トレースの文面で区別します。
  */
-static int run_command(char *const argv[]);
+static int run_command(char *const argv[], const int64_t timeout_sec, cplat_process_output_fn output_fn,
+                       void *output_context);
+
+/**
+ *  @brief          systemctl --version の標準出力から、1 行目を受け取ります。
+ *  @param[in]      stream   出力元。
+ *  @param[in]      data     受け取ったバイト列。
+ *  @param[in]      size     @p data の大きさ [byte]。
+ *  @param[in]      context  受け取り先 (`systemctl_version_capture`)。
+ */
+static void capture_version_line(cplat_process_output_stream stream, const char *data, size_t size, void *context);
 
 /**
  *  @brief          "systemd 248" 形式のバージョン行から major version を取得します。
@@ -553,7 +603,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_INFO, NULL,
                               "ユニット ファイルを書き込みました: %s", unit_path);
 
-    cmd_rc = run_command(argv_daemon_reload);
+    cmd_rc = run_command(argv_daemon_reload, SYSTEMCTL_DEFAULT_TIMEOUT_SEC, NULL, NULL);
     if (cmd_rc != 0)
     {
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
@@ -561,7 +611,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
         return CPLAT_ERR_UNKNOWN;
     }
 
-    cmd_rc = run_command(argv_enable);
+    cmd_rc = run_command(argv_enable, SYSTEMCTL_DEFAULT_TIMEOUT_SEC, NULL, NULL);
     if (cmd_rc != 0)
     {
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
@@ -613,9 +663,9 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
     }
 
     /* サービスが動作中でない場合もあり、停止の失敗をエラーとせず継続するため、戻り値は明示的に破棄する。 */
-    (void)run_command(argv_stop);
+    (void)run_command(argv_stop, SYSTEMCTL_STOP_TIMEOUT_SEC, NULL, NULL);
 
-    cmd_rc = run_command(argv_disable);
+    cmd_rc = run_command(argv_disable, SYSTEMCTL_DEFAULT_TIMEOUT_SEC, NULL, NULL);
     if (cmd_rc != 0)
     {
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
@@ -635,7 +685,7 @@ int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
     (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_INFO, NULL,
                               "ユニット ファイルを削除しました: %s", unit_path);
 
-    cmd_rc = run_command(argv_daemon_reload);
+    cmd_rc = run_command(argv_daemon_reload, SYSTEMCTL_DEFAULT_TIMEOUT_SEC, NULL, NULL);
     if (cmd_rc != 0)
     {
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
@@ -761,24 +811,80 @@ static int check_root_privilege(const char *operation_name)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int run_command(char *const argv[])
+static int run_command(char *const argv[], const int64_t timeout_sec, cplat_process_output_fn output_fn,
+                       void *output_context)
 {
     int exit_code = -1;
     cplat_process_options options = {0};
+    cplat_timespan timeout;
     int result;
 
     options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
 
-    result = cplat_process_run_sync(&options, cplat_timespan_infinity(), &exit_code);
-    if (result != CPLAT_OK)
+    if (output_fn != NULL)
+    {
+        options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+        options.output_fn = output_fn;
+        options.output_context = output_context;
+    }
+
+    result = cplat_timespan_from_seconds(timeout_sec, &timeout);
+    if (result == CPLAT_OK)
+    {
+        result = cplat_timespan_from_seconds(SYSTEMCTL_GRACE_PERIOD_SEC, &options.termination_grace_period);
+    }
+
+    if (result == CPLAT_OK)
+    {
+        result = cplat_process_run_sync(&options, timeout, &exit_code);
+    }
+
+    if (result == CPLAT_ERR_TIMEOUT)
     {
         /* トレースは補助の記録であり、出力の失敗で処理を変えないため、戻り値は明示的に破棄する。 */
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
+                                  "外部コマンドが期限 (%" PRId64 " 秒) までに終了しませんでした: %s %s", timeout_sec,
+                                  argv[0], (argv[1] != NULL) ? argv[1] : "");
+        return -1;
+    }
+
+    if (result != CPLAT_OK)
+    {
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                   "外部コマンドの実行に失敗しました: %s", argv[0]);
         return -1;
     }
 
     return exit_code;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void capture_version_line(const cplat_process_output_stream stream, const char *data, const size_t size,
+                                 void *context)
+{
+    systemctl_version_capture *capture = (systemctl_version_capture *)context;
+    size_t i;
+
+    if (stream != CPLAT_PROCESS_OUTPUT_STREAM_STDOUT)
+    {
+        return;
+    }
+
+    /* fgets() と同じく、改行までか、領域の上限 (終端を除く) までを 1 行目として受け取る。 */
+    for (i = 0U; i < size && capture->line_complete == 0; i++)
+    {
+        capture->line[capture->length] = data[i];
+        capture->length++;
+
+        if (data[i] == '\n' || capture->length + 1U >= sizeof(capture->line))
+        {
+            capture->line_complete = 1;
+        }
+    }
+
+    capture->line[capture->length] = '\0';
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -819,28 +925,26 @@ static int parse_systemd_major_version(const char *version_line)
 
 static int get_systemd_major_version(void)
 {
-    char line[SYSTEMCTL_VERSION_LINE_SIZE];
-    FILE *pipe;
+    char arg_command[] = "systemctl";
+    char arg_version[] = "--version";
+    char *argv_version[] = {arg_command, arg_version, NULL};
+    systemctl_version_capture capture;
     int version;
 
-    pipe = popen("systemctl --version", "r");
-    if (pipe == NULL)
+    memset(&capture, 0, sizeof(capture));
+
+    /* 終了コードは、popen() による従来の取得と同じく判定に使わず、1 行目を受け取れたかで判定する。 */
+    if (run_command(argv_version, SYSTEMCTL_DEFAULT_TIMEOUT_SEC, capture_version_line, &capture) < 0)
     {
         return -1;
     }
 
-    if (fgets(line, sizeof(line), pipe) == NULL)
-    {
-        (void)pclose(pipe);
-        return -1;
-    }
-
-    if (pclose(pipe) == -1)
+    if (capture.length == 0U)
     {
         return -1;
     }
 
-    version = parse_systemd_major_version(line);
+    version = parse_systemd_major_version(capture.line);
     if (version < 0)
     {
         return -1;

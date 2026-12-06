@@ -5,6 +5,8 @@
 #ifndef SHUTDOWN_INJECT_H
 #define SHUTDOWN_INJECT_H
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -12,10 +14,18 @@ extern "C"
 
     extern void test_shutdown_reset_hook_once(void);
     extern void test_shutdown_reset_prepare(void);
+    extern void test_shutdown_relay_reset(void);
+    extern void *test_shutdown_relay_lock(void);
+    extern int test_shutdown_relay_active_count(void);
 
 #if defined(PLATFORM_LINUX)
     extern void test_shutdown_signal_handler(int signal_number);
-#endif /* PLATFORM_LINUX */
+#elif defined(PLATFORM_WINDOWS)
+extern void test_shutdown_relay_hold(unsigned long ctrl_type);
+extern int test_shutdown_relay_query_limit(unsigned long ctrl_type, uint64_t *limit_ms_out);
+extern int test_shutdown_relay_fits_limit(uint64_t grace_ms, uint64_t limit_ms);
+extern void test_shutdown_relay_signal_done(void);
+#endif /* PLATFORM_ */
 
 #ifdef __cplusplus
 }

@@ -18,6 +18,7 @@
 
     #include <cplat/account/account.h>
     #include <cplat/account/account_internal.h>
+    #include <cplat/runtime/shutdown_relay.h>
     #include <cplat/service/service.h>
     #include <cplat/service/service_internal.h>
     #include <cplat/service/service_session_users.h>
@@ -56,6 +57,26 @@ std::vector<ServiceStatusRecord> g_status_records;
 
 /** RegisterServiceCtrlHandlerExU() に登録された制御ハンドラー。 */
 LPHANDLER_FUNCTION_EX g_ctrl_handler = nullptr;
+
+/** cplat_internal_shutdown_set_service_connected() に渡された引数を順に記録する。 */
+std::vector<int> g_service_connected_records;
+
+} // namespace
+
+extern "C"
+{
+    /*
+     * 終了処理 (shutdown.c) はこのテストに取り込まないため、内部関数を記録するだけの代替に置き換える。
+     * shutdown.c 側の記録の扱いは runtime/shutdownTest で確認する。
+     */
+    void cplat_internal_shutdown_set_service_connected(int connected)
+    {
+        g_service_connected_records.push_back(connected);
+    }
+}
+
+namespace
+{
 
 extern "C"
 {
@@ -496,6 +517,62 @@ TEST(serviceWindowsTest, run_returns_unknown_when_dispatcher_fails)
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
               actual_ret); // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_ERR_UNKNOWN であること。
+}
+
+// SCM のディスパッチャーへの接続に失敗した場合に接続の状態を記録しないことの確認
+TEST(serviceWindowsTest, run_does_not_record_service_connected_when_dispatcher_fails)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_service_definition def = make_def();
+    int exit_code = 0;
+    g_service_connected_records.clear(); // [状態] - 接続の状態の記録を空にする。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_cplat, StartServiceCtrlDispatcherU(_))
+        .WillOnce(Invoke(
+            [](const SERVICE_TABLE_ENTRYU *)
+            {
+                SetLastError(ERROR_FAILED_SERVICE_CONTROLLER_CONNECT);
+                return FALSE;
+            })); // [Pre-Assert確認_異常系] - StartServiceCtrlDispatcherU() が 1 回呼び出されること。
+    // [Pre-Assert手順] - StartServiceCtrlDispatcherU() から ERROR_FAILED_SERVICE_CONTROLLER_CONNECT を設定して FALSE を返す。
+
+    // Act
+    int actual_ret = cplat_service_run(&def, &exit_code); // [手順] - cplat_service_run() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
+              actual_ret); // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_TRUE(g_service_connected_records
+                    .empty()); // [確認_異常系] - cplat_internal_shutdown_set_service_connected() が呼び出されないこと。
+}
+
+// SCM のディスパッチャーが ServiceMain を呼んだ場合に接続に成功した状態を記録することの確認
+TEST(serviceWindowsTest, service_main_records_service_connected)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x34));
+    cplat_service_definition def = make_def();
+    int exit_code = -1;
+    arrange_service_dispatch(mock_cplat, mock_windows,
+                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    g_service_connected_records.clear();          // [状態] - 接続の状態の記録を空にする。
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_service_run(&def, &exit_code); // [手順] - cplat_service_run() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_run() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(1U,
+              g_service_connected_records
+                  .size()); // [確認_正常系] - cplat_internal_shutdown_set_service_connected() が 1 回呼び出されること。
+    EXPECT_NE(0,
+              g_service_connected_records[0]); // [確認_正常系] - 接続に成功した状態 (0 以外) が渡されること。
 }
 
 // SetServiceStatus が失敗した場合に ERROR トレースを出して処理を続けることの確認

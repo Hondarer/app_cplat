@@ -530,6 +530,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_process_get_child_pid)
 MOCK_CPLAT_LINK_IMPL(cplat_process_terminate)
 MOCK_CPLAT_LINK_IMPL(cplat_process_dispose)
 MOCK_CPLAT_LINK_IMPL(cplat_process_run_sync)
+MOCK_CPLAT_LINK_IMPL(cplat_process_run_shell_sync)
 
 // cplat/runtime/shutdown.h
 MOCK_CPLAT_LINK_IMPL(cplat_shutdown_register)
@@ -821,6 +822,8 @@ extern int delegate_real_cplat_sleep(cplat_timespan duration);
 extern int delegate_real_cplat_process_wait(cplat_process *process, cplat_timespan timeout);
 extern int delegate_real_cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
                                                 int *exit_code_out);
+extern int delegate_real_cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
+                                                      cplat_timespan timeout, int *exit_code_out);
 extern int delegate_real_cplat_socket_wait_readable(cplat_socket sock, cplat_timespan timeout, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_writable(cplat_socket sock, cplat_timespan timeout, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_readable_multi(const cplat_socket *socks, size_t count,
@@ -2811,6 +2814,8 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_sleep, (cplat_timespan));
     MOCK_METHOD(int, cplat_process_wait, (cplat_process *, cplat_timespan));
     MOCK_METHOD(int, cplat_process_run_sync, (const cplat_process_options *, cplat_timespan, int *));
+    MOCK_METHOD(int, cplat_process_run_shell_sync,
+                (const char *, const cplat_process_options *, cplat_timespan, int *));
     MOCK_METHOD(int, cplat_socket_wait_readable, (cplat_socket, cplat_timespan, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_writable, (cplat_socket, cplat_timespan, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_readable_multi,

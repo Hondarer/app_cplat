@@ -3,6 +3,7 @@
 /mock_cplat_eventlog_sink_dispose_on_unload.cc
 /process.c
 /result.c
+/shutdown.c
 /stdio.c
 /time.c
 /trace_common.c

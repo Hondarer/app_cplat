@@ -112,11 +112,16 @@ make -C app/cplat test
 ## 関連ドキュメント
 
 cplat が満たす要件と提供機能は、[機能仕様](functional-spec/README.md) を入口として参照してください。  
-cplat が公開する API 全体の一覧は [cplat API チート シート](api-cheatsheet.md) を入口として参照してください。
+cplat が公開する API 全体の一覧は [cplat API チート シート](api-cheatsheet.md) を入口として参照してください。  
+cplat が前提とする環境と、アプリケーションへの制約は、[cplat の前提](prerequisites.md) にまとめます。
 
 ### 機能仕様
 
 - [機能仕様の入口](functional-spec/README.md) - 利用側または上位設計から見た cplat の要件と振る舞いを、機能カテゴリごとに説明します。
+
+### 前提
+
+- [cplat の前提](prerequisites.md) - 対応する OS の版、C ランタイム、アプリケーションへの制約をまとめます。
 
 ### 規範
 

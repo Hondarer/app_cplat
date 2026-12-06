@@ -19,6 +19,7 @@
 #include <cplat/crt/path.h>
 #include <cplat/runtime/process.h>
 #include <cplat/runtime/process_internal.h>
+#include <cplat/runtime/shutdown.h>
 
 #include "process.inject.h"
 
@@ -27,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <chrono>
 #include <cstring>
 #include <string>
 #include <thread>
@@ -44,6 +46,7 @@ using testing::StrEq;
     #include <mock_grp.h>
     #include <fcntl.h>
     #include <signal.h>
+    #include <sys/stat.h>
     #include <sys/syscall.h>
     #include <unistd.h>
     #ifndef SYS_pidfd_open
@@ -4228,7 +4231,922 @@ TEST(processTest, StartLaunchRejectsNullArgumentsAndReportsForkFailureDetail)
     EXPECT_EQ(static_cast<unsigned long>(EAGAIN), detail.code); // [確認_異常系] - 詳細のコードが EAGAIN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_UNKNOWN であること。
 }
+
+/** 一時ディレクトリを作ります (テストの補助。確認は含みません)。 */
+static std::string make_managed_temp_dir()
+{
+    char path[] = "/tmp/cplat_managed_XXXXXX";
+
+    if (mkdtemp(path) == nullptr)
+    {
+        return std::string();
+    }
+
+    return std::string(path);
+}
+
+/** ファイルの内容を読みます。ファイルがない場合は空文字列を返します (テストの補助。確認は含みません)。 */
+static std::string read_text_file(const std::string &path)
+{
+    std::string text;
+    FILE *fp = std::fopen(path.c_str(), "r");
+
+    if (fp == nullptr)
+    {
+        return text;
+    }
+
+    char buffer[256];
+    size_t n;
+    while ((n = std::fread(buffer, 1U, sizeof(buffer), fp)) > 0U)
+    {
+        text.append(buffer, n);
+    }
+
+    std::fclose(fp);
+
+    return text;
+}
+
+/** ファイルに書かれた PID を、書かれるまで最大 5 秒待って読みます (テストの補助。確認は含みません)。 */
+static pid_t wait_pid_file(const std::string &path)
+{
+    for (int i = 0; i < 500; i++)
+    {
+        std::string text = read_text_file(path);
+        if (!text.empty() && text.back() == '\n')
+        {
+            return static_cast<pid_t>(std::atoi(text.c_str()));
+        }
+
+        usleep(10000);
+    }
+
+    return 0;
+}
+
+/** プロセスが存在しないか、ゾンビであることを、最大 3 秒待って判定します (テストの補助。確認は含みません)。 */
+static bool wait_process_gone(const pid_t pid)
+{
+    char path[64];
+
+    std::snprintf(path, sizeof(path), "/proc/%d/stat", static_cast<int>(pid));
+    for (int i = 0; i < 300; i++)
+    {
+        std::string stat_text = read_text_file(path);
+        size_t pos = stat_text.rfind(')');
+        if (stat_text.empty() ||
+            (pos != std::string::npos && pos + 2U < stat_text.size() && stat_text[pos + 2U] == 'Z'))
+        {
+            return true;
+        }
+
+        usleep(10000);
+    }
+
+    return false;
+}
+
+/** 取り込んだ出力を、出力元ごとに蓄えます (テストの補助。確認は含みません)。 */
+struct managed_output_record
+{
+    std::string out;
+    std::string err;
+    size_t calls = 0U;
+};
+
+/** 取り込んだ出力を managed_output_record へ追記するコールバックです (テストの補助。確認は含みません)。 */
+static void record_managed_output(cplat_process_output_stream stream, const char *data, size_t size, void *context)
+{
+    managed_output_record *record = static_cast<managed_output_record *>(context);
+
+    record->calls++;
+    if (stream == CPLAT_PROCESS_OUTPUT_STREAM_STDOUT)
+    {
+        record->out.append(data, size);
+    }
+    else
+    {
+        record->err.append(data, size);
+    }
+}
+
+/** 終了要求コールバックで、呼ばれたことを標準エラー出力へ書きます (テストの補助。確認は含みません)。 */
+static void print_request_callback(const cplat_shutdown_event *, void *)
+{
+    std::fprintf(stderr, "request-callback\n");
+    std::fflush(stderr);
+}
+
+/** 終了コールバックで、呼ばれたことを標準エラー出力へ書きます (テストの補助。確認は含みません)。 */
+static void print_final_callback(const cplat_shutdown_event *event, void *)
+{
+    std::fprintf(stderr, "final-callback code=%d\n", event->code);
+    std::fflush(stderr);
+}
+
+/** 指定した時間の後に、自プロセスへシグナルを送るスレッドを起動します (テストの補助。確認は含みません)。 */
+static std::thread send_signal_later(const int signal_number, const int delay_ms)
+{
+    return std::thread(
+        [signal_number, delay_ms]()
+        {
+            usleep(static_cast<useconds_t>(delay_ms) * 1000U);
+            kill(getpid(), signal_number);
+        });
+}
+
+/** 終了要求コールバックを登録し、中継の対象の待機中に SIGTERM を受ける親の役を実行します (EXPECT_EXIT の子プロセスで実行するテストの補助。確認は含みません)。 */
+static void scenario_relay_and_continue()
+{
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    char arg2[] = "trap 'exit 3' TERM; /bin/sleep 30 & wait";
+    char *argv[] = {arg0, arg1, arg2, nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    options.termination_grace_period = cplat_test_timespan_from_milliseconds(5000);
+    cplat_shutdown_request_register(print_request_callback, nullptr);
+    std::thread sender = send_signal_later(SIGTERM, 500);
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
+    sender.join();
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+    std::fflush(stderr);
+    exit(0);
+}
+
+/** 終了要求コールバックを登録し、中継の対象でない待機中に親だけが SIGTERM を受ける役を実行します (EXPECT_EXIT の子プロセスで実行するテストの補助。確認は含みません)。 */
+static void scenario_plain_no_relay()
+{
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    char arg2[] = "trap 'exit 3' TERM; /bin/sleep 1; exit 4";
+    char *argv[] = {arg0, arg1, arg2, nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    cplat_shutdown_request_register(print_request_callback, nullptr);
+    std::thread sender = send_signal_later(SIGTERM, 300);
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
+    sender.join();
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+    std::fflush(stderr);
+    exit(0);
+}
+
+/** 終了コールバックだけを登録し、中継の対象の待機中に SIGTERM を受ける親の役を実行します (EXPECT_EXIT の子プロセスで実行するテストの補助。確認は含みません)。 */
+static void scenario_deferred_termination(const std::string &script)
+{
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    std::vector<char> arg2(script.begin(), script.end());
+    arg2.push_back('\0');
+    char *argv[] = {arg0, arg1, arg2.data(), nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    options.termination_grace_period = cplat_test_timespan_from_milliseconds(5000);
+    cplat_shutdown_register(print_final_callback, nullptr);
+    std::thread sender = send_signal_later(SIGTERM, 500);
+    sender.detach();
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+    std::fflush(stderr);
+    exit(0);
+}
+
+/** 終了の保留の間に、中継の対象の実行と中継の対象でない実行を呼ぶ親の役を実行します (EXPECT_EXIT の子プロセスで実行するテストの補助。確認は含みません)。 */
+static void scenario_canceled_while_pending()
+{
+    std::thread waiter(
+        []()
+        {
+            char arg0[] = "/bin/sh";
+            char arg1[] = "-c";
+            char arg2[] = "trap '/bin/sleep 2; exit 3' TERM; /bin/sleep 30 & wait";
+            char *argv[] = {arg0, arg1, arg2, nullptr};
+            cplat_process_options options = {};
+            int exit_code = 0;
+
+            options.argv = argv;
+            options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+            options.termination_grace_period = cplat_test_timespan_from_milliseconds(5000);
+            (void)cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
+            std::fprintf(stderr, "waiter-returned\n");
+            std::fflush(stderr);
+        });
+    usleep(300000);
+    kill(getpid(), SIGTERM);
+    usleep(200000);
+
+    char true_arg[] = "/bin/true";
+    char *true_argv[] = {true_arg, nullptr};
+    cplat_process_options managed = {};
+    cplat_process_options plain = {};
+    int managed_code = 0;
+    int plain_code = 1;
+
+    managed.argv = true_argv;
+    managed.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    plain.argv = true_argv;
+    int canceled = cplat_process_run_sync(&managed, cplat_test_timespan_from_milliseconds(5000), &managed_code);
+    int plain_result = cplat_process_run_sync(&plain, cplat_test_timespan_from_milliseconds(5000), &plain_code);
+    std::fprintf(stderr, "canceled=%d code=%d plain rc=%d code=%d\n", canceled, managed_code, plain_result, plain_code);
+    std::fflush(stderr);
+    waiter.join();
+    exit(0);
+}
+
+// 子孫の管理を有効にした同期の実行で、期限切れの後に孫プロセスが残らないことの確認
+TEST(processTest, managed_run_sync_leaves_no_grandchild_after_timeout)
+{
+    // Arrange
+    std::string dir = make_managed_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string pid_file = dir + "/grandchild.pid";
+    std::string script = "/bin/sleep 30 & echo $! > '" + pid_file + "'; wait";
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    std::vector<char> arg2(script.begin(), script.end());
+    arg2.push_back('\0');
+    char *argv[] = {arg0, arg1, arg2.data(), nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.termination_scope =
+        CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 孫の sleep を起動する子を、子孫の管理を有効にして実行する。
+
+    // Pre-Assert
+
+    // Act
+    int result =
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(500),
+                               &exit_code); // [手順] - 期限 500 ms、猶予時間 0 で cplat_process_run_sync() を呼び出す。
+    pid_t grandchild = wait_pid_file(pid_file);
+    bool gone = (grandchild > 0) ? wait_process_gone(grandchild) : false;
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
+              result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_正常系] - exit_code が EXIT_FAILURE のままであること。
+    EXPECT_GT(grandchild, 0);           // [確認_正常系] - 孫プロセスの PID を取得できたこと。
+    EXPECT_TRUE(gone); // [確認_正常系] - 孫プロセスが残っていないこと。(子孫まで強制終了されることの確認)
+
+    // Cleanup
+    std::remove(pid_file.c_str());
+    rmdir(dir.c_str());
+}
+
+// 猶予時間が 0 より大きい場合に、終了の依頼を受けた子が後始末をしてから終了することの確認
+TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
+{
+    // Arrange
+    std::string dir = make_managed_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string mark_file = dir + "/cleaned";
+    std::string script = "trap \"echo cleaned > '" + mark_file + "'; exit 3\" TERM; /bin/sleep 30 & wait";
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    std::vector<char> arg2(script.begin(), script.end());
+    arg2.push_back('\0');
+    char *argv[] = {arg0, arg1, arg2.data(), nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    options.termination_grace_period =
+        cplat_test_timespan_from_milliseconds(5000); // [状態] - SIGTERM で後始末をする子を、猶予時間 5 秒で実行する。
+
+    // Pre-Assert
+
+    // Act
+    std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(300),
+                                        &exit_code); // [手順] - 期限 300 ms で cplat_process_run_sync() を呼び出す。
+    long long elapsed_ms = static_cast<long long>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
+              result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ("cleaned\n",
+              read_text_file(
+                  mark_file)); // [確認_正常系] - 子の後始末の目印が書かれていること。(終了の依頼が子へ届くことの確認)
+    EXPECT_LT(
+        elapsed_ms,
+        4000LL); // [確認_正常系] - 経過時間が 4000 ms 未満であること。(子が終了した時点で猶予を待たずに進むことの確認)
+
+    // Cleanup
+    std::remove(mark_file.c_str());
+    rmdir(dir.c_str());
+}
+
+// 終了の依頼を無視する子が、猶予の後に強制終了されることの確認
+TEST(processTest, managed_run_sync_kills_child_ignoring_termination_request_after_grace)
+{
+    // Arrange
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    char arg2[] = "trap '' TERM; while :; do /bin/sleep 0.1; done";
+    char *argv[] = {arg0, arg1, arg2, nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    options.termination_grace_period =
+        cplat_test_timespan_from_milliseconds(500); // [状態] - SIGTERM を無視する子を、猶予時間 500 ms で実行する。
+
+    // Pre-Assert
+
+    // Act
+    std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(200),
+                                        &exit_code); // [手順] - 期限 200 ms で cplat_process_run_sync() を呼び出す。
+    long long elapsed_ms = static_cast<long long>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
+              result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_GE(
+        elapsed_ms,
+        650LL); // [確認_正常系] - 経過時間が 650 ms 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
+    EXPECT_LT(elapsed_ms,
+              3700LL); // [確認_正常系] - 経過時間が 3700 ms 未満であること。(猶予の後に強制終了されることの確認)
+}
+
+// 子孫の管理を有効にしたプロセスへの cplat_process_terminate() で、孫プロセスも終了することの確認
+TEST(processTest, managed_terminate_kills_grandchild)
+{
+    // Arrange
+    std::string dir = make_managed_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string pid_file = dir + "/grandchild.pid";
+    std::string script = "/bin/sleep 30 & echo $! > '" + pid_file + "'; wait";
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    std::vector<char> arg2(script.begin(), script.end());
+    arg2.push_back('\0');
+    char *argv[] = {arg0, arg1, arg2.data(), nullptr};
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    ASSERT_EQ(CPLAT_OK,
+              cplat_process_start(&options, &process)); // [状態] - 子孫の管理を有効にして、孫を起動する子を起動する。
+    // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    pid_t grandchild = wait_pid_file(pid_file);
+    ASSERT_GT(grandchild, 0); // [状態確認] - 孫プロセスの PID を取得できること。
+
+    // Pre-Assert
+
+    // Act
+    int terminate_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
+    int wait_result =
+        cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - 直接の子の終了を待機する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK,
+              terminate_result);      // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
+    EXPECT_TRUE(wait_process_gone(grandchild)); // [確認_正常系] - 孫プロセスが残っていないこと。
+
+    // Cleanup
+    cplat_process_dispose(process);
+    std::remove(pid_file.c_str());
+    rmdir(dir.c_str());
+}
+
+// shell_route を有効にすると #! 行のないスクリプトが /bin/sh 経由で実行され、無効では終了コード 127 になることの確認
+TEST(processTest, shell_route_runs_script_without_shebang)
+{
+    // Arrange
+    std::string dir = make_managed_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string script_path = dir + "/noshebang";
+    {
+        FILE *fp = std::fopen(script_path.c_str(), "w");
+        ASSERT_NE(nullptr, fp); // [状態] - #! 行のないスクリプトを書き出す。
+                                // [状態確認] - std::fopen() の戻り値が nullptr 以外であること。
+        std::fputs("exit $(($1 + 2))\n", fp);
+        std::fclose(fp);
+        ASSERT_EQ(0, chmod(script_path.c_str(), 0755)); // [状態] - スクリプトに実行権限を付ける。
+                                                        // [状態確認] - chmod() の戻り値が 0 であること。
+    }
+    std::vector<char> path_arg(script_path.begin(), script_path.end());
+    path_arg.push_back('\0');
+    char arg1[] = "3";
+    char *argv_path[] = {path_arg.data(), arg1, nullptr};
+    char name_arg[] = "noshebang";
+    char *argv_name[] = {name_arg, arg1, nullptr};
+    std::string path_env = "PATH=" + dir;
+    std::vector<char> path_env_arg(path_env.begin(), path_env.end());
+    path_env_arg.push_back('\0');
+    char *env_overrides[] = {path_env_arg.data(), nullptr};
+    cplat_process_options route_options = {};
+    cplat_process_options never_options = {};
+    cplat_process_options search_options = {};
+    int route_code = 0;
+    int never_code = 0;
+    int search_code = 0;
+
+    route_options.argv = argv_path;
+    route_options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE; // [状態] - シェルへの回送を有効にする。
+    never_options.argv = argv_path; // [状態] - シェルへの回送を無効のままにする。
+    search_options.argv = argv_name;
+    search_options.env_overrides = env_overrides;
+    search_options.shell_route =
+        CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE; // [状態] - PATH の探索で見つけたファイルを回送させる。
+
+    // Pre-Assert
+
+    // Act
+    int route_result = cplat_process_run_sync(&route_options, cplat_test_timespan_from_milliseconds(10000),
+                                              &route_code); // [手順] - 回送を有効にして実行する。
+    int never_result = cplat_process_run_sync(&never_options, cplat_test_timespan_from_milliseconds(10000),
+                                              &never_code); // [手順] - 回送を無効にして実行する。
+    int search_result =
+        cplat_process_run_sync(&search_options, cplat_test_timespan_from_milliseconds(10000),
+                               &search_code); // [手順] - PATH の探索を伴って、回送を有効にして実行する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, route_result); // [確認_正常系] - 回送を有効にした実行の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(
+        5, route_code); // [確認_正常系] - 終了コードが 5 であること。(/bin/sh が引数 3 を受け取って実行したことの確認)
+    EXPECT_EQ(CPLAT_OK, never_result);  // [確認_正常系] - 回送を無効にした実行の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(127, never_code);         // [確認_正常系] - 回送を無効にした実行の終了コードが 127 であること。
+    EXPECT_EQ(CPLAT_OK, search_result); // [確認_正常系] - PATH の探索を伴う実行の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(5, search_code);          // [確認_正常系] - PATH の探索を伴う実行の終了コードが 5 であること。
+
+    // Cleanup
+    std::remove(script_path.c_str());
+    rmdir(dir.c_str());
+}
+
+// shell_route を有効にしても、見つからないコマンドはシェルへ回さないことの確認
+TEST(processTest, shell_route_does_not_route_missing_command)
+{
+    // Arrange
+    char arg0[] = "/nonexistent/cplat_missing_command";
+    char *argv[] = {arg0, nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.shell_route =
+        CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE; // [状態] - 存在しないコマンドを回送の有効で指定する。
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000),
+                                        &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(127,
+              exit_code); // [確認_正常系] - 終了コードが 127 であること。(シェルへ回さず起動の失敗となることの確認)
+}
+
+// cplat_process_run_shell_sync() で、パイプを含むコマンド文字列が実行できることの確認
+TEST(processTest, run_shell_sync_runs_pipeline)
+{
+    // Arrange
+    managed_output_record record;
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.output_fn = record_managed_output;
+    options.output_context = &record; // [状態] - 標準出力を取り込む。
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_shell_sync("printf 'abc\\ndef\\n' | /usr/bin/tail -n 1; exit 6", &options,
+                                              cplat_test_timespan_from_milliseconds(10000),
+                                              &exit_code); // [手順] - パイプを含むコマンド文字列を実行する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(6, exit_code);        // [確認_正常系] - 終了コードが 6 であること。
+    EXPECT_EQ("def\n", record.out); // [確認_正常系] - 取り込んだ標準出力が "def\n" であること。(パイプが働くことの確認)
+}
+
+// cplat_process_run_shell_sync() の期限切れで、パイプの両側のプロセスが残らないことの確認
+TEST(processTest, run_shell_sync_timeout_leaves_no_pipeline_process)
+{
+    // Arrange
+    std::string dir = make_managed_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string left_file = dir + "/left.pid";
+    std::string right_file = dir + "/right.pid";
+    std::string command = "/bin/sh -c 'echo $$ > \"" + left_file +
+                          "\"; exec /bin/sleep 30' | /bin/sh -c 'echo $$ > \"" + right_file + "\"; exec /bin/sleep 30'";
+    int exit_code = 0;
+
+    // Pre-Assert
+
+    // Act
+    int result =
+        cplat_process_run_shell_sync(command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(500),
+                                     &exit_code); // [手順] - 期限 500 ms でパイプの両側が止まらないコマンドを実行する。
+    pid_t left = wait_pid_file(left_file);
+    pid_t right = wait_pid_file(right_file);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
+              result);   // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_GT(left, 0);  // [確認_正常系] - パイプの左側の PID を取得できたこと。
+    EXPECT_GT(right, 0); // [確認_正常系] - パイプの右側の PID を取得できたこと。
+    EXPECT_TRUE(left > 0 && wait_process_gone(left));   // [確認_正常系] - パイプの左側が残っていないこと。
+    EXPECT_TRUE(right > 0 && wait_process_gone(right)); // [確認_正常系] - パイプの右側が残っていないこと。
+
+    // Cleanup
+    std::remove(left_file.c_str());
+    std::remove(right_file.c_str());
+    rmdir(dir.c_str());
+}
+
+// 出力の取り込みで、標準出力と標準エラー出力がそれぞれの出力元でコールバックへ届き、64 KiB を超えても止まらないことの確認
+TEST(processTest, output_callback_receives_stdout_and_stderr_without_stalling)
+{
+    // Arrange
+    managed_output_record record;
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    char arg2[] = "/usr/bin/head -c 200000 /dev/zero; printf err-text >&2; /usr/bin/head -c 100000 /dev/zero >&2";
+    char *argv[] = {arg0, arg1, arg2, nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.output_fn = record_managed_output;
+    options.output_context = &record; // [状態] - 子孫の管理を有効にせず、標準出力と標準エラー出力の両方を取り込む。
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000),
+                                        &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result);           // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0, exit_code);               // [確認_正常系] - 終了コードが 0 であること。
+    EXPECT_EQ(200000U, record.out.size()); // [確認_正常系] - 標準出力として 200000 byte を受け取ること。
+    EXPECT_EQ(100008U,
+              record.err.size()); // [確認_正常系] - 標準エラー出力として 100008 byte を受け取ること。
+    EXPECT_EQ("err-text", record.err.substr(0U, 8U)); // [確認_正常系] - 標準エラー出力の先頭が "err-text" であること。
+}
+
+// 出力の取り込みの後、子孫がパイプを開いたまま残っても、上限の時間で戻ることの確認
+TEST(processTest, output_callback_drain_is_bounded_when_descendant_holds_pipe)
+{
+    // Arrange
+    managed_output_record record;
+    char arg0[] = "/bin/sh";
+    char arg1[] = "-c";
+    char arg2[] = "echo first; (/bin/sleep 6) & exit 0";
+    char *argv[] = {arg0, arg1, arg2, nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.output_fn = record_managed_output;
+    options.output_context = &record; // [状態] - 書き込み側を開いたままの孫を残して終了する子の標準出力を取り込む。
+
+    // Pre-Assert
+
+    // Act
+    std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000),
+                                        &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+    long long elapsed_ms = static_cast<long long>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result);      // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0, exit_code);          // [確認_正常系] - 終了コードが 0 であること。
+    EXPECT_EQ("first\n", record.out); // [確認_正常系] - 子が書いた出力を受け取ること。
+    EXPECT_GE(elapsed_ms,
+              2900LL); // [確認_正常系] - 経過時間が 2900 ms 以上であること。(読み切りを上限まで待つことの確認)
+    EXPECT_LT(elapsed_ms,
+              5500LL); // [確認_正常系] - 経過時間が 5500 ms 未満であること。(孫の終了を待たずに戻ることの確認)
+}
+
+// 子孫の管理で親の setpgid() が失敗した場合に、子を強制終了して回収し、失敗を返すことの確認
+TEST(processTest, managed_start_reports_setpgid_failure)
+{
+    // Arrange
+    NiceMock<Mock_unistd> mock_unistd;
+    NiceMock<Mock_sys_wait> mock_sys_wait;
+    char arg0[] = "/bin/true";
+    char *argv[] = {arg0, nullptr};
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を有効にする。
+
+    // Pre-Assert
+    testing::InSequence sequence;
+    EXPECT_CALL(mock_unistd, fork(_, _, _))
+        .WillOnce(Return(static_cast<pid_t>(4260))); // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
+                                                     // [Pre-Assert手順] - fork() から子プロセスの pid 4260 を返す。
+    EXPECT_CALL(mock_unistd, setpgid(_, _, _, 4260, 4260))
+        .WillOnce(Invoke(
+            [](const char *, const int, const char *, pid_t, pid_t)
+            {
+                errno = EPERM;
+                return -1;
+            })); // [Pre-Assert確認_異常系] - setpgid() が 4260、4260 を指定して 1 回呼び出されること。
+                 // [Pre-Assert手順] - setpgid() から EPERM を設定して -1 を返す。
+    EXPECT_CALL(mock_unistd, kill(_, _, _, 4260, SIGKILL))
+        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - kill() が 4260、SIGKILL を指定して 1 回呼び出されること。
+                              // [Pre-Assert手順] - kill() から 0 を返す。
+    EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 4260, _, 0))
+        .WillOnce(Return(static_cast<pid_t>(
+            4260))); // [Pre-Assert確認_異常系] - waitpid() が 4260、0 を指定して 1 回呼び出されること。
+                     // [Pre-Assert手順] - waitpid() から 4260 を返す。
+
+    // Act
+    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(cplat_internal_result_from_errno(EPERM),
+              result); // [確認_異常系] - cplat_process_start() の戻り値が EPERM に対応する結果コードであること。
+    EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
+}
+
+// 子孫の管理で親の setpgid() が EACCES (子がすでに exec した) の場合は、起動を成功とすることの確認
+TEST(processTest, managed_start_accepts_setpgid_eacces)
+{
+    // Arrange
+    NiceMock<Mock_unistd> mock_unistd;
+    char arg0[] = "/bin/true";
+    char *argv[] = {arg0, nullptr};
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    uint32_t child_pid = 0U;
+
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を有効にする。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_unistd, fork(_, _, _))
+        .WillOnce(Return(static_cast<pid_t>(4261))); // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
+                                                     // [Pre-Assert手順] - fork() から子プロセスの pid 4261 を返す。
+    EXPECT_CALL(mock_unistd, setpgid(_, _, _, 4261, 4261))
+        .WillOnce(Invoke(
+            [](const char *, const int, const char *, pid_t, pid_t)
+            {
+                errno = EACCES;
+                return -1;
+            })); // [Pre-Assert確認_正常系] - setpgid() が 4261、4261 を指定して 1 回呼び出されること。
+                 // [Pre-Assert手順] - setpgid() から EACCES を設定して -1 を返す。
+    EXPECT_CALL(mock_unistd, kill(_, _, _, _, _)).Times(0); // [Pre-Assert確認_正常系] - kill() が呼び出されないこと。
+
+    // Act
+    int result = cplat_process_start(&options, &process);              // [手順] - cplat_process_start() を呼び出す。
+    int pid_result = cplat_process_get_child_pid(process, &child_pid); // [手順] - 子の PID を取得する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result);     // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, pid_result); // [確認_正常系] - cplat_process_get_child_pid() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(4261U, child_pid);     // [確認_正常系] - child_pid が 4261 であること。
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
+// 出力の取り込みのパイプの作成に失敗した場合に、起動せずに失敗を返すことの確認
+TEST(processTest, output_callback_reports_pipe_failure)
+{
+    // Arrange
+    NiceMock<Mock_unistd> mock_unistd;
+    managed_output_record record;
+    char arg0[] = "/bin/true";
+    char *argv[] = {arg0, nullptr};
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.output_fn = record_managed_output;
+    options.output_context = &record; // [状態] - 標準出力の取り込みを指定する。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_unistd, pipe(_, _, _, _))
+        .WillOnce(Invoke(
+            [](const char *, const int, const char *, int *)
+            {
+                errno = EMFILE;
+                return -1;
+            }));                                      // [Pre-Assert確認_異常系] - pipe() が 1 回呼び出されること。
+                                                      // [Pre-Assert手順] - pipe() から EMFILE を設定して -1 を返す。
+    EXPECT_CALL(mock_unistd, fork(_, _, _)).Times(0); // [Pre-Assert確認_異常系] - fork() が呼び出されないこと。
+
+    // Act
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(1000),
+                                        &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(cplat_internal_result_from_errno(EMFILE),
+              result); // [確認_異常系] - cplat_process_run_sync() の戻り値が EMFILE に対応する結果コードであること。
+    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+}
+
+// 子孫の管理を有効にした同期の実行の待機中に親が終了要求を受けると、子へ終了の依頼が届き、親は動き続けることの確認
+TEST(processTest, managed_run_sync_relays_shutdown_request_and_parent_continues)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 子プロセス側で終了要求コールバックを登録し、子孫の管理を有効にした同期の実行の待機中に SIGTERM を受けさせる。
+    // Assert
+    EXPECT_EXIT(scenario_relay_and_continue(), ::testing::ExitedWithCode(0), "request-callback.*returned rc=0 code=3");
+    // [確認_正常系] - 子プロセスが終了コード 0 で終了し、標準エラー出力が正規表現 "request-callback.*returned rc=0 code=3" に一致すること。(終了要求コールバックが呼ばれ、子が終了の依頼で終了コード 3 で終了し、同期の実行が戻ることの確認)
+}
+
+// 子孫の管理を有効にしない同期の実行では、親が受けた終了要求を中継しないことの確認
+TEST(processTest, plain_run_sync_does_not_relay_shutdown_request)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 子プロセス側で終了要求コールバックを登録し、子孫の管理を有効にしない同期の実行の待機中に、親だけへ SIGTERM を送る。
+    // Assert
+    EXPECT_EXIT(scenario_plain_no_relay(), ::testing::ExitedWithCode(0), "request-callback.*returned rc=0 code=4");
+    // [確認_正常系] - 子プロセスが終了コード 0 で終了し、標準エラー出力が正規表現 "request-callback.*returned rc=0 code=4" に一致すること。(子へ終了の依頼が届かず、子が通常どおり終了することの確認)
+}
+
+// 終了要求コールバックを登録していない親が、中継の対象の待機中に終了要求を受けると、子と孫の終了の後に同じシグナルで終了することの確認
+TEST(processTest, managed_run_sync_defers_parent_termination_until_children_end)
+{
+    // Arrange
+    std::string dir = make_managed_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string pid_file = dir + "/grandchild.pid";
+    std::string script = "trap '/bin/sleep 1; exit 3' TERM; /bin/sleep 30 & echo $! > '" + pid_file + "'; wait";
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 子プロセス側で終了コールバックだけを登録し、孫を起動する子を子孫の管理を有効にして実行し、待機中に SIGTERM を受けさせる。
+    // Assert
+    EXPECT_EXIT(scenario_deferred_termination(script), ::testing::KilledBySignal(SIGTERM), "final-callback code=15");
+    // [確認_正常系] - 子プロセスが SIGTERM で終了し、標準エラー出力が正規表現 "final-callback code=15" に一致すること。(終了コールバックが実行され、同期の実行が戻らずに同じシグナルで終了することの確認)
+    pid_t grandchild = wait_pid_file(pid_file);                   // 子プロセスが書いた孫の PID を読む。
+    EXPECT_GT(grandchild, 0);                                     // [確認_正常系] - 孫プロセスの PID を取得できたこと。
+    EXPECT_TRUE(grandchild > 0 && wait_process_gone(grandchild)); // [確認_正常系] - 孫プロセスが残っていないこと。
+
+    // Cleanup
+    std::remove(pid_file.c_str());
+    rmdir(dir.c_str());
+}
+
+// 終了を保留している間に新しく呼んだ中継の対象の同期の実行が、起動せずに CPLAT_ERR_CANCELED を返し、中継の対象でない実行は起動することの確認
+TEST(processTest, managed_run_sync_returns_canceled_while_parent_termination_is_pending)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 子プロセス側で、中継の対象の待機中に SIGTERM を受けさせた後、別のスレッドから中継の対象の実行と、中継の対象でない実行を呼ぶ。
+    // Assert
+    EXPECT_EXIT(scenario_canceled_while_pending(), ::testing::KilledBySignal(SIGTERM),
+                "canceled=-41 code=1 plain rc=0 code=0");
+    // [確認_正常系] - 子プロセスが SIGTERM で終了し、標準エラー出力が正規表現 "canceled=-41 code=1 plain rc=0 code=0" に一致すること。(保留の間の中継の対象の実行が CPLAT_ERR_CANCELED を返して終了コードを EXIT_FAILURE のままにし、中継の対象でない実行は起動することの確認)
+}
 #endif /* PLATFORM_LINUX */
+
+/** 出力を捨てるコールバックです (テストの補助。確認は含みません)。 */
+static void discard_managed_output(cplat_process_output_stream, const char *, size_t, void *) {}
+
+// 子孫の管理、シェルへの回送、出力の取り込みの不正な指定を、起動せずに CPLAT_ERR_INVALID_ARGUMENT とすることの確認
+TEST(processTest, managed_options_reject_invalid_values)
+{
+    // Arrange
+#if defined(PLATFORM_LINUX)
+    char arg0[] = "/bin/true";
+#elif defined(PLATFORM_WINDOWS)
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+#endif /* PLATFORM_ */
+    char *argv[] = {arg0, nullptr};
+    cplat_process_options base = {};
+    cplat_process *process = nullptr;
+    int exit_code = 0;
+    int invalid_value = 99;
+
+    base.argv = argv;
+    cplat_process_options start_callback = base;
+    start_callback.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    start_callback.output_fn = discard_managed_output; // [状態] - 非同期の起動に CALLBACK を指定する。
+    cplat_process_options stdin_callback = base;
+    stdin_callback.stdin_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    stdin_callback.output_fn = discard_managed_output; // [状態] - 標準入力に CALLBACK を指定する。
+    cplat_process_options no_output_fn = base;
+    no_output_fn.stderr_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK; // [状態] - output_fn なしで CALLBACK を指定する。
+    cplat_process_options grace_without_descendants = base;
+    grace_without_descendants.termination_grace_period =
+        cplat_test_timespan_from_milliseconds(1); // [状態] - 子孫の管理なしで猶予時間を指定する。
+    cplat_process_options infinite_grace = base;
+    infinite_grace.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    infinite_grace.termination_grace_period = cplat_test_timespan_infinity(); // [状態] - 無期限の猶予時間を指定する。
+    cplat_process_options invalid_scope = base;
+    memcpy(&invalid_scope.termination_scope, &invalid_value,
+           sizeof(invalid_scope.termination_scope)); // [状態] - 未定義の終了の範囲を指定する。
+    cplat_process_options invalid_route = base;
+    memcpy(&invalid_route.shell_route, &invalid_value,
+           sizeof(invalid_route.shell_route)); // [状態] - 未定義のシェルへの回送を指定する。
+
+    // Pre-Assert
+
+    // Act
+    int start_callback_result = cplat_process_start(
+        &start_callback, &process); // [手順] - CALLBACK を指定して cplat_process_start() を呼び出す。
+    int stdin_result = cplat_process_run_sync(&stdin_callback, cplat_test_timespan_infinity(),
+                                              &exit_code); // [手順] - 標準入力の CALLBACK で同期の実行を呼び出す。
+    int no_output_fn_result = cplat_process_run_sync(&no_output_fn, cplat_test_timespan_infinity(),
+                                                     &exit_code); // [手順] - output_fn なしで同期の実行を呼び出す。
+    int grace_result = cplat_process_run_sync(&grace_without_descendants, cplat_test_timespan_infinity(),
+                                              &exit_code); // [手順] - 子孫の管理なしの猶予時間で同期の実行を呼び出す。
+    int infinite_grace_result = cplat_process_run_sync(&infinite_grace, cplat_test_timespan_infinity(),
+                                                       &exit_code); // [手順] - 無期限の猶予時間で同期の実行を呼び出す。
+    int scope_result = cplat_process_start(
+        &invalid_scope, &process); // [手順] - 未定義の終了の範囲で cplat_process_start() を呼び出す。
+    int route_result =
+        cplat_process_start(&invalid_route, &process); // [手順] - 未定義の回送で cplat_process_start() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(
+        CPLAT_ERR_INVALID_ARGUMENT,
+        start_callback_result); // [確認_異常系] - 非同期の起動の CALLBACK が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              stdin_result); // [確認_異常系] - 標準入力の CALLBACK が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(
+        CPLAT_ERR_INVALID_ARGUMENT,
+        no_output_fn_result); // [確認_異常系] - output_fn なしの CALLBACK が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              grace_result); // [確認_異常系] - 子孫の管理なしの猶予時間が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              infinite_grace_result); // [確認_異常系] - 無期限の猶予時間が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              scope_result); // [確認_異常系] - 未定義の終了の範囲が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              route_result);            // [確認_異常系] - 未定義の回送が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(nullptr, process);        // [確認_異常系] - process が nullptr のままであること。
+    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+}
+
+// cplat_process_run_shell_sync() が不正な引数を CPLAT_ERR_INVALID_ARGUMENT とすることの確認
+TEST(processTest, run_shell_sync_rejects_invalid_arguments)
+{
+    // Arrange
+    char arg0[] = "unused";
+    char *argv[] = {arg0, nullptr};
+    cplat_process_options with_argv = {};
+    int exit_code = 0;
+
+    with_argv.argv = argv; // [状態] - argv を指定した起動オプションを用意する。
+
+    // Pre-Assert
+
+    // Act
+    int null_command = cplat_process_run_shell_sync(nullptr, nullptr, cplat_test_timespan_infinity(),
+                                                    &exit_code); // [手順] - command に NULL を指定する。
+    int empty_command = cplat_process_run_shell_sync("", nullptr, cplat_test_timespan_infinity(),
+                                                     &exit_code); // [手順] - command に空文字列を指定する。
+    int argv_given = cplat_process_run_shell_sync("exit 0", &with_argv, cplat_test_timespan_infinity(),
+                                                  &exit_code); // [手順] - argv を指定した起動オプションを渡す。
+    int null_exit = cplat_process_run_shell_sync("exit 0", nullptr, cplat_test_timespan_infinity(),
+                                                 nullptr); // [手順] - exit_code_out に NULL を指定する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_command);  // [確認_異常系] - NULL の command が拒否されること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_command); // [確認_異常系] - 空の command が拒否されること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, argv_given);    // [確認_異常系] - argv の指定が拒否されること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_exit);     // [確認_異常系] - NULL の exit_code_out が拒否されること。
+    EXPECT_EQ(EXIT_FAILURE, exit_code);                   // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+}
 
 #if defined(PLATFORM_WINDOWS)
 // TOKEN の起動が、トークンのハンドルを CreateProcessAsUserW へ渡し、CreateProcessW を呼ばないことの確認
@@ -5120,5 +6038,521 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
 
     // Cleanup
     cplat_process_dispose(limit_process);
+}
+
+/** 取り込んだ出力を std::string へ追記するコールバックです (テストの補助。確認は含みません)。 */
+static void append_windows_output(cplat_process_output_stream, const char *data, size_t size, void *context)
+{
+    static_cast<std::string *>(context)->append(data, size);
+}
+
+/** 一時ディレクトリの下のファイルのパスを作ります (テストの補助。確認は含みません)。 */
+static std::string windows_temp_path(const char *name)
+{
+    const char *temp = std::getenv("TEMP");
+    std::string path = (temp != nullptr) ? temp : ".";
+
+    path += "\\";
+    path += name;
+
+    return path;
+}
+
+// shell_route が NEVER のまま Windows のバッチ ファイルを指定すると、起動せずに CPLAT_ERR_UNSUPPORTED を返すことの確認
+TEST(processTest, BatchFileWithoutShellRouteIsUnsupported)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    char arg0[] = "C:\\work\\build.BAT";
+    char arg1[] = "x";
+    char *argv[] = {arg0, arg1, nullptr};
+    char cmd0[] = "C:\\work\\setup.cmd";
+    char *cmd_argv[] = {cmd0, nullptr};
+    cplat_process_options options = {};
+    cplat_process_options cmd_options = {};
+    cplat_process *process = nullptr;
+    int exit_code = 0;
+
+    options.argv = argv;         // [状態] - 大文字の拡張子 .BAT のバッチ ファイルを、ゼロ初期化の指定で用意する。
+    cmd_options.argv = cmd_argv; // [状態] - 拡張子 .cmd のバッチ ファイルを、ゼロ初期化の指定で用意する。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessW() が呼び出されないこと。
+
+    // Act
+    int start_result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+    int run_result = cplat_process_run_sync(&cmd_options, cplat_test_timespan_infinity(),
+                                            &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, start_result); // [確認_正常系] - .BAT の起動が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED,
+              run_result);       // [確認_正常系] - .cmd の同期の実行が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(nullptr, process); // [確認_正常系] - process が nullptr のままであること。
+}
+
+// バッチ ファイルへ拒否する文字を含む引数を渡すと、起動せずに CPLAT_ERR_INVALID_ARGUMENT を返すことの確認
+TEST(processTest, BatchFileRejectsSpecialCharacters)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    const char *const rejected_args[] = {"a\"b",
+                                         "50%",
+                                         "hi!",
+                                         "a^b",
+                                         "a&b",
+                                         "a|b",
+                                         "a<b",
+                                         "a>b",
+                                         "(a",
+                                         "a)",
+                                         "a\rb",
+                                         "a\nb",
+                                         "a\" & echo INJECTED & rem"};
+    const size_t count = sizeof(rejected_args) / sizeof(rejected_args[0]);
+    std::vector<int> results;
+    char arg0[] = "C:\\work\\run.bat";
+    char path_with_amp[] = "C:\\work&co\\run.bat";
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessW() が呼び出されないこと。
+
+    // Act
+    for (size_t i = 0U; i < count; i++)
+    {
+        std::vector<char> arg(rejected_args[i], rejected_args[i] + std::strlen(rejected_args[i]) + 1U);
+        char *argv[] = {arg0, arg.data(), nullptr};
+        cplat_process_options options = {};
+        cplat_process *process = nullptr;
+
+        options.argv = argv;
+        options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
+        results.push_back(cplat_process_start(&options, &process)); // [手順] - 拒否する文字を含む引数で起動する。
+    }
+    {
+        char *argv[] = {path_with_amp, nullptr};
+        cplat_process_options options = {};
+        cplat_process *process = nullptr;
+
+        options.argv = argv;
+        options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
+        results.push_back(cplat_process_start(&options, &process)); // [手順] - & を含むパスで起動する。
+    }
+
+    // Assert
+    ASSERT_EQ(count + 1U, results.size()); // [確認_異常系] - すべての入力を試したこと。
+    for (size_t i = 0U; i < results.size(); i++)
+    {
+        EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, results[i])
+            << "case " << i; // [確認_異常系] - 各入力の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    }
+}
+
+// shell_route を有効にすると、バッチ ファイルが固定の cmd.exe 経由で実行され、許可する文字がそのまま届くことの確認
+TEST(processTest, BatchFileRunsThroughSystemCmdWithAllowedCharacters)
+{
+    // Arrange
+    std::string batch_path = windows_temp_path("cplat_managed_args.bat");
+    {
+        FILE *fp = std::fopen(batch_path.c_str(), "wb");
+        ASSERT_NE(nullptr,
+                  fp); // [状態] - 第 1 引数を角括弧で囲んで出力し、終了コード 9 で終わるバッチ ファイルを書く。
+                       // [状態確認] - std::fopen() の戻り値が nullptr 以外であること。
+        std::fputs("@echo off\r\necho [%~1]\r\nexit /b 9\r\n", fp);
+        std::fclose(fp);
+    }
+    std::vector<char> arg0(batch_path.begin(), batch_path.end());
+    arg0.push_back('\0');
+    char arg1[] = "a b;c=d,e[f]{g}'h+~`";
+    char *argv[] = {arg0.data(), arg1, nullptr};
+    std::string output;
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.output_fn = append_windows_output;
+    options.output_context = &output; // [状態] - シェルへの回送を有効にし、標準出力を取り込む。
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000),
+                                        &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(9, exit_code);     // [確認_正常系] - 終了コードが 9 であること。
+    EXPECT_NE(std::string::npos,
+              output.find("[a b;c=d,e[f]{g}'h+~`]")); // [確認_正常系] - 引数が 1 つのまま変わらずに届くこと。
+
+    // Cleanup
+    std::remove(batch_path.c_str());
+}
+
+// 環境変数 COMSPEC を別のプログラムに変えても、システム ディレクトリの cmd.exe が使われることの確認
+TEST(processTest, RunShellSyncIgnoresComspec)
+{
+    // Arrange
+    const char *saved = std::getenv("COMSPEC");
+    std::string saved_value = (saved != nullptr) ? saved : "";
+    ASSERT_EQ(
+        0, _putenv_s("COMSPEC", "C:\\cplat_nonexistent\\bogus.exe")); // [状態] - COMSPEC を存在しないプログラムにする。
+    // [状態確認] - _putenv_s() の戻り値が 0 であること。
+    int exit_code = 0;
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_shell_sync("exit /b 7", nullptr, cplat_test_timespan_from_milliseconds(20000),
+                                              &exit_code); // [手順] - cplat_process_run_shell_sync() を呼び出す。
+    (void)_putenv_s("COMSPEC", saved_value.c_str());
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(7, exit_code);     // [確認_正常系] - 終了コードが 7 であること。
+}
+
+// cplat_process_run_shell_sync() の出力の取り込みと、期限切れでジョブの中のプロセスが残らないことの確認
+TEST(processTest, RunShellSyncCapturesOutputAndTerminatesJobOnTimeout)
+{
+    // Arrange
+    std::string out;
+    std::string err;
+    std::string late_file = windows_temp_path("cplat_managed_late.txt");
+    std::string late_command = "ping -n 4 127.0.0.1 >NUL & echo late> \"" + late_file + "\"";
+    cplat_process_options out_options = {};
+    cplat_process_options err_options = {};
+    int out_code = 0;
+    int err_code = 0;
+    int late_code = 0;
+
+    std::remove(late_file.c_str());
+    out_options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    out_options.output_fn = append_windows_output;
+    out_options.output_context = &out; // [状態] - 標準出力を取り込む。
+    err_options.stderr_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    err_options.output_fn = append_windows_output;
+    err_options.output_context = &err; // [状態] - 標準エラー出力を取り込む。
+
+    // Pre-Assert
+
+    // Act
+    int out_result =
+        cplat_process_run_shell_sync("echo out-text", &out_options, cplat_test_timespan_from_milliseconds(20000),
+                                     &out_code); // [手順] - 標準出力へ書くコマンドを実行する。
+    int err_result =
+        cplat_process_run_shell_sync("echo err-text 1>&2", &err_options, cplat_test_timespan_from_milliseconds(20000),
+                                     &err_code); // [手順] - 標準エラー出力へ書くコマンドを実行する。
+    int late_result =
+        cplat_process_run_shell_sync(late_command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(300),
+                                     &late_code); // [手順] - 期限 300 ms で、遅れて目印を書くコマンドを実行する。
+    Sleep(5000);
+    FILE *late_fp = std::fopen(late_file.c_str(), "r");
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, out_result);                    // [確認_正常系] - 標準出力の実行が CPLAT_OK であること。
+    EXPECT_NE(std::string::npos, out.find("out-text")); // [確認_正常系] - 標準出力が届くこと。
+    EXPECT_EQ(CPLAT_OK, err_result);                    // [確認_正常系] - 標準エラー出力の実行が CPLAT_OK であること。
+    EXPECT_NE(std::string::npos, err.find("err-text")); // [確認_正常系] - 標準エラー出力が届くこと。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, late_result);          // [確認_正常系] - 期限切れが CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(nullptr, late_fp); // [確認_正常系] - 目印が書かれないこと。(ジョブの中のプロセスが残らないことの確認)
+
+    // Cleanup
+    if (late_fp != nullptr)
+    {
+        std::fclose(late_fp);
+        std::remove(late_file.c_str());
+    }
+}
+
+// 子孫の管理で、ジョブを作り、属性リストで起動と同時に入れ、新しいプロセス グループで起動することの確認
+TEST(processTest, ManagedStartCreatesJobAndUsesJobListAttribute)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    HANDLE job_handle = reinterpret_cast<HANDLE>(0x950);
+    DWORD create_flags = 0U;
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x951));
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を有効にする。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, nullptr, nullptr))
+        .WillOnce(Return(job_handle)); // [Pre-Assert確認_正常系] - CreateJobObjectW() が 1 回呼び出されること。
+                                       // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
+    EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 2U, 0U, _))
+        .Times(
+            2); // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が属性の数 2 を指定して 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
+        .WillOnce(Return(
+            TRUE)); // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
+                    // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
+    EXPECT_CALL(mock_windows,
+                UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_JOB_LIST, _, sizeof(HANDLE), _, _))
+        .WillOnce(Return(
+            TRUE)); // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が PROC_THREAD_ATTRIBUTE_JOB_LIST を指定して 1 回呼び出されること。
+                    // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(
+            [&create_flags](const char *, const int, const char *, LPCWSTR, LPWSTR, LPSECURITY_ATTRIBUTES,
+                            LPSECURITY_ATTRIBUTES, BOOL, DWORD flags, LPVOID, LPCWSTR, LPSTARTUPINFOW,
+                            LPPROCESS_INFORMATION info)
+            {
+                create_flags = flags;
+                return fill_process_information(info, reinterpret_cast<HANDLE>(0x952), reinterpret_cast<HANDLE>(0x953));
+            }); // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
+        .WillRepeatedly(Return(TRUE)); // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
+                                       // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, job_handle))
+        .WillOnce(Return(
+            TRUE)); // [Pre-Assert確認_正常系] - 破棄で、ジョブのハンドルを指定して CloseHandle() が 1 回呼び出されること。
+                    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+
+    // Act
+    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+    cplat_process_dispose(process);                       // [手順] - cplat_process_dispose() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    EXPECT_NE(0U, create_flags & CREATE_NEW_PROCESS_GROUP); // [確認_正常系] - CREATE_NEW_PROCESS_GROUP を指定すること。
+}
+
+// 子孫の管理でジョブの作成に失敗した場合に、起動せずに OS のエラーに対応する結果コードを返すことの確認
+TEST(processTest, ManagedStartReportsJobCreationFailure)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x961));
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を有効にする。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _))
+        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - CreateJobObjectW() が 1 回呼び出されること。
+                                    // [Pre-Assert手順] - CreateJobObjectW() から NULL を返す。
+    ON_CALL(mock_windows, GetLastError(_, _, _)).WillByDefault(Return(ERROR_ACCESS_DENIED));
+    // [状態] - GetLastError() から ERROR_ACCESS_DENIED を返すように既定動作を設定する。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
+
+    // Act
+    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED),
+              result);           // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED に対応する結果コードであること。
+    EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
+}
+
+// 出力の取り込みのパイプの作成に失敗した場合に、起動せずに失敗を返すことの確認
+TEST(processTest, OutputCallbackReportsCreatePipeFailure)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    std::string output;
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.output_fn = append_windows_output;
+    options.output_context = &output; // [状態] - 標準出力の取り込みを指定する。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreatePipe(_, _, _, _, _, _, _))
+        .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - CreatePipe() が 1 回呼び出されること。
+                                  // [Pre-Assert手順] - CreatePipe() から FALSE を返す。
+    ON_CALL(mock_windows, GetLastError(_, _, _)).WillByDefault(Return(ERROR_NOT_ENOUGH_MEMORY));
+    // [状態] - GetLastError() から ERROR_NOT_ENOUGH_MEMORY を返すように既定動作を設定する。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
+
+    // Act
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(1000),
+                                        &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(cplat_internal_result_from_windows_error(ERROR_NOT_ENOUGH_MEMORY),
+              result); // [確認_異常系] - 戻り値が ERROR_NOT_ENOUGH_MEMORY に対応する結果コードであること。
+    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+}
+
+// CreateProcessWithTokenW の経路で、一時停止、割り当て、再開の順に OS の関数を呼ぶことの確認
+TEST(processTest, ManagedTokenFallbackSuspendsAssignsAndResumes)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_account_token token = {};
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    HANDLE token_handle = reinterpret_cast<HANDLE>(0x970);
+    HANDLE job_handle = reinterpret_cast<HANDLE>(0x971);
+    HANDLE process_handle = reinterpret_cast<HANDLE>(0x972);
+    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x973);
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x974));
+    token.handle = token_handle;
+    options.argv = argv;
+    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
+    options.identity.token = &token;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _))
+        .WillOnce(Return(job_handle)); // [Pre-Assert確認_正常系] - CreateJobObjectW() が 1 回呼び出されること。
+                                       // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
+    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, token_handle, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(Return(FALSE)); // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が 1 回呼び出されること。
+                                  // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
+        .WillOnce(
+            Return(ERROR_PRIVILEGE_NOT_HELD)); // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から ERROR_PRIVILEGE_NOT_HELD を返す。
+    {
+        testing::InSequence sequence;
+        EXPECT_CALL(mock_windows,
+                    CreateProcessWithTokenW(_, _, _, token_handle, 0U, _, _,
+                                            CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | CREATE_NEW_PROCESS_GROUP, _,
+                                            _, _, _))
+            .WillOnce(
+                [process_handle, thread_handle](const char *, const int, const char *, HANDLE, DWORD, LPCWSTR, LPWSTR,
+                                                DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+                { return fill_process_information(info, process_handle, thread_handle); });
+        // [Pre-Assert確認_正常系] - CreateProcessWithTokenW() が CREATE_SUSPENDED と CREATE_NEW_PROCESS_GROUP を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - CreateProcessWithTokenW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
+        EXPECT_CALL(mock_windows, AssignProcessToJobObject(_, _, _, job_handle, process_handle))
+            .WillOnce(
+                Return(TRUE)); // [Pre-Assert確認_正常系] - 続いて AssignProcessToJobObject() が 1 回呼び出されること。
+                               // [Pre-Assert手順] - AssignProcessToJobObject() から TRUE を返す。
+        EXPECT_CALL(mock_windows, ResumeThread(_, _, _, thread_handle))
+            .WillOnce(Return(1U)); // [Pre-Assert確認_正常系] - 続いて ResumeThread() が 1 回呼び出されること。
+                                   // [Pre-Assert手順] - ResumeThread() から 1 を返す。
+    }
+
+    // Act
+    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
+// CreateProcessWithTokenW の経路で、ジョブへの割り当てに失敗すると、起動したプロセスを終了させることの確認
+TEST(processTest, ManagedTokenFallbackTerminatesProcessWhenAssignFails)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_account_token token = {};
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    HANDLE token_handle = reinterpret_cast<HANDLE>(0x980);
+    HANDLE process_handle = reinterpret_cast<HANDLE>(0x982);
+    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x983);
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x984));
+    token.handle = token_handle;
+    options.argv = argv;
+    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
+    options.identity.token = &token;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _))
+        .WillOnce(Return(
+            reinterpret_cast<HANDLE>(0x981))); // [Pre-Assert確認_異常系] - CreateJobObjectW() が 1 回呼び出されること。
+                                               // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
+    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が 1 回呼び出されること。
+                                  // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
+        .WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD))
+        .WillOnce(Return(ERROR_ACCESS_DENIED)); // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_PRIVILEGE_NOT_HELD、2 回目は ERROR_ACCESS_DENIED を返す。
+    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce([process_handle, thread_handle](const char *, const int, const char *, HANDLE, DWORD, LPCWSTR, LPWSTR,
+                                                  DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+                  { return fill_process_information(info, process_handle, thread_handle); });
+    // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateProcessWithTokenW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, AssignProcessToJobObject(_, _, _, _, process_handle))
+        .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - AssignProcessToJobObject() が 1 回呼び出されること。
+                                  // [Pre-Assert手順] - AssignProcessToJobObject() から FALSE を返す。
+    EXPECT_CALL(mock_windows, ResumeThread(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - ResumeThread() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, static_cast<UINT>(EXIT_FAILURE)))
+        .WillOnce(Return(
+            TRUE)); // [Pre-Assert確認_異常系] - TerminateProcess() が起動したプロセスを指定して 1 回呼び出されること。
+                    // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
+
+    // Act
+    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED),
+              result);           // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED に対応する結果コードであること。
+    EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
+}
+
+// CreateProcessWithLogonW の経路と子孫の管理の組み合わせが、起動せずに CPLAT_ERR_UNSUPPORTED になることの確認
+TEST(processTest, CredentialWithDescendantsIsUnsupported)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    int exit_code = 0;
+
+    options.argv = argv;
+    options.identity.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL;
+    options.identity.name = "user";
+    options.identity.password = "";
+    options.termination_scope =
+        CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - CREDENTIAL と子孫の管理を指定する。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessWithLogonW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - CreateJobObjectW() が呼び出されないこと。
+
+    // Act
+    int start_result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+    int run_result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(),
+                                            &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, start_result); // [確認_正常系] - 起動が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, run_result);   // [確認_正常系] - 同期の実行が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(nullptr, process);                    // [確認_正常系] - process が nullptr のままであること。
 }
 #endif /* PLATFORM_WINDOWS */

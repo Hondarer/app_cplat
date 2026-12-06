@@ -458,14 +458,44 @@ Table: モジュール・プロセス情報取得 API と cplat 代替ラッパ�
 | `dladdr()` (POSIX) / `GetModuleHandleEx` +`GetModuleFileName` (Win32) | `cplat_module_get_path(...)` | 関数アドレスから所属モジュールの完全なパスを取得。Windows は拡張パス上限 (32767 文字) まで取得でき、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`、不正な UTF-16 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `readlink("/proc/self/exe")` (Linux) / `GetModuleFileName(NULL, ...)` (Win32) | `cplat_process_get_executable_path(...)` | Windows は拡張パス上限 (32767 文字) まで取得でき、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`、不正な UTF-16 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `getpid()` (POSIX) / `GetCurrentProcessId()` (Win32) | `cplat_process_get_pid()` | - |
-| `gettid()` (Linux) / `GetCurrentThreadId()` (Win32) | `cplat_process_get_tid()` | 同時に存在するスレッドの間で一意な識別子です。glibc 2.28 でも動作するよう、Linux では `syscall(SYS_gettid)` を使用します |
-| `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定、起動ユーザーの指定 (`identity`。[アカウントと起動用のトークン](#アカウントと起動用のトークン-account) 参照) を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`ENOEXEC` で `/bin/sh` を起動しない) で探索する。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
+| `gettid()` (Linux) / `GetCurrentThreadId()` (Win32) | `cplat_process_get_tid()` | 同時に存在するスレッドの間で一意な識別子です。Linux では `syscall(SYS_gettid)` を使用します。C ランタイムの前提は [cplat の前提](prerequisites.md) を参照してください |
+| `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定、起動ユーザーの指定 (`identity`。[アカウントと起動用のトークン](#アカウントと起動用のトークン-account) 参照) を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`shell_route` が `CPLAT_PROCESS_SHELL_ROUTE_NEVER` のときは `ENOEXEC` で `/bin/sh` を起動しない) で探索する。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `waitpid()` (POSIX) / `WaitForSingleObject()` (Win32) | `cplat_process_wait(process, timeout)` | `cplat_timespan` で待機時間を指定します。ゼロは即時確認、有限値は期限付き、無期限値は期限なしの待機です。 |
 | `WEXITSTATUS(status)` (POSIX) / `GetExitCodeProcess()` (Win32) | `cplat_process_get_exit_code(...)` | - |
 | `fork()` の戻り値 (POSIX) / `PROCESS_INFORMATION.dwProcessId` (Win32) | `cplat_process_get_child_pid(...)` | `cplat_process_start` で起動した子プロセスの PID を返す。子の終了後も、ハンドルの破棄までは起動時の PID を返す |
-| `kill(SIGKILL)` (POSIX) / `TerminateProcess()` (Win32) | `cplat_process_terminate(...)` | - |
+| `kill(SIGKILL)` (POSIX) / `TerminateProcess()` (Win32) | `cplat_process_terminate(...)` | 子孫の管理を有効にして起動したプロセスでは、プロセス グループ (Linux) またはジョブ (Windows) の全体を終了させます。それ以外は直接の子だけを終了させます。終了の完了は待ちません。 |
+| `system()` | `cplat_process_run_shell_sync(...)` | コマンド文字列を解析せず、常にシェルへ渡します。Linux は `/bin/sh -c`、Windows はシステム ディレクトリの `cmd.exe` を `/d /s /c` で起動します。環境変数 `COMSPEC` と `PATH` には従いません。`termination_scope` の指定に関係なく子孫まで終了させ、`shell_route` は参照しません。`options` は NULL を渡せます (ゼロ初期化と同じです)。`options` を渡す場合、`argv` は NULL でなければなりません。期限、終了コード、戻り値は `cplat_process_run_sync` と同じです |
+| `popen()` | 同期の実行 (`cplat_process_run_sync` / `cplat_process_run_shell_sync`) の `CPLAT_PROCESS_STDIO_CALLBACK` と `output_fn` / `output_context` | 標準出力または標準エラー出力の `mode` に `CPLAT_PROCESS_STDIO_CALLBACK` を指定すると、実行中の出力を `output_fn` へ渡します。非同期の起動 (`cplat_process_start`) では使えません。非同期で出力を受け取る場合は `CPLAT_PROCESS_STDIO_NATIVE_HANDLE` を使います。`cplat_process_start` や標準入力への `CALLBACK`、`output_fn` が NULL のままの `CALLBACK` は `CPLAT_ERR_INVALID_ARGUMENT` です |
 
-`cplat_process_dispose` はハンドルを閉じますが、その失敗を通知しません。`cplat_process_run_sync` は子プロセスを起動して指定した時間幅で終了を待ち、期限切れ時は子プロセスを強制終了して `CPLAT_ERR_TIMEOUT` を返します。
+`cplat_process_dispose` はハンドルを閉じますが、その失敗を通知しません。`cplat_process_run_sync` は子プロセスを起動して指定した時間幅で終了を待ちます。子孫の管理が有効でない場合、期限切れでは直接の子だけを直ちに強制終了し、`CPLAT_ERR_TIMEOUT` を返します。
+
+`termination_scope` が `CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS` の場合と、`cplat_process_run_shell_sync` では、期限切れで次の順に処理します。猶予時間が 0 より大きい場合は、終了を依頼してから、その時間を上限に直接の子の終了を待ちます。終了の依頼は、Linux ではグループへ `SIGTERM`、Windows ではグループへ `CTRL_BREAK_EVENT` です。その後、直接の子がすでに終了していても、残った子孫を終了させるためにグループまたはジョブの全体を強制終了します。直接の子の回収は、`CPLAT_PROCESS_TERMINATE_WAIT_MS` (3000 [ms]) を上限に待ちます。戻り値は `CPLAT_ERR_TIMEOUT` です。
+
+Linux で、自分でプロセス グループを抜けた子孫 (`setsid()` や `setpgid()` を呼ぶもの) は終了させられません。Windows の終了の依頼は、親とコンソールを共有するプロセスにだけ届きます。
+
+子孫の管理を有効にした `cplat_process_run_sync` と `cplat_process_run_shell_sync` は、待機中に親が終了要求を受けると、期限切れと同じ手順 (終了の依頼、猶予、強制終了、回収) を直ちに始めます。子を回収できた場合は `CPLAT_OK` を返し、終了コードを格納します。終了要求コールバックを登録していない親が終了要求を受けてから、親が終了するまでの間に、これらの同期の実行を新しく呼ぶと、子を起動せずに `CPLAT_ERR_CANCELED` を返します。この間には、終了の保留の間と、Windows で時間の上限があるコンソール制御イベントの後に既存の手順へ進む間の両方を含みます。
+
+`system()` が待機中に行うシグナルの設定変更は行いません。ハンドラーの設置と終了の保留は、[cplat の前提](prerequisites.md) を参照してください。
+
+`shell_route` に `CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE` を指定すると、OS が直接実行できないファイルだけをシェル経由で実行します。見つからないコマンドはシェルへ回しません。Linux では、`execve()` が `ENOEXEC` で失敗したファイルを `/bin/sh` にパスと残りの引数を渡して実行します。
+
+Windows で、`argv[0]` の拡張子が `.bat` または `.cmd` (大文字と小文字を区別しない) のバッチ ファイルを `cplat_process_start` または `cplat_process_run_sync` に渡した場合、ゼロ初期化の指定 (`shell_route` が `CPLAT_PROCESS_SHELL_ROUTE_NEVER`) では起動せずに `CPLAT_ERR_UNSUPPORTED` を返します。`CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE` を指定すると、システム ディレクトリの `cmd.exe` を `/d /s /c` で起動して実行します。環境変数 `COMSPEC` には従いません。パスまたは引数が拒否する文字 (二重引用符 (`"`)、`%`、`!`、`^`、`&`、`|`、`<`、`>`、`(`、`)`、復帰、改行) を含む場合は、起動せずに `CPLAT_ERR_INVALID_ARGUMENT` を返します。拡張子のない名前には `.exe` だけを補い、バッチ ファイルは拡張子を明示した場合だけ対象になります。
+
+主な型と定数: `cplat_process_termination_scope` (`CPLAT_PROCESS_TERMINATION_SCOPE_CHILD` / `_DESCENDANTS`)、`cplat_process_shell_route` (`CPLAT_PROCESS_SHELL_ROUTE_NEVER` / `_NON_EXECUTABLE_FILE`)、`cplat_process_output_stream` (`CPLAT_PROCESS_OUTPUT_STREAM_STDOUT` / `_STDERR`)、`cplat_process_output_fn` (取り込んだ出力を受け取るコールバック)、`CPLAT_PROCESS_STDIO_CALLBACK` (`cplat_process_stdio_mode`。同期の実行の標準出力と標準エラー出力だけで使えます)。
+
+ゼロ初期化した `cplat_process_options` は、Windows のバッチ ファイルを除き、子孫の管理、シェルへの回送、出力の取り込みを行いません。
+
+Table: `cplat_process_options` に加えた項目
+
+| 項目 | 型 | ゼロ初期化の意味 | 内容 |
+|---|---|---|---|
+| `termination_scope` | `cplat_process_termination_scope` | 直接の子だけ (`CPLAT_PROCESS_TERMINATION_SCOPE_CHILD`) | `CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS` を指定すると、子を独立したプロセス グループ (Linux) またはジョブ (Windows) に入れて起動します。 |
+| `termination_grace_period` | `cplat_timespan` | 0 (依頼せずに強制終了) | 終了の依頼から強制終了までの猶予時間です。0 以上の有限の値を指定します。0 より大きい値は、`termination_scope` が `CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS` の場合だけ指定できます。 |
+| `shell_route` | `cplat_process_shell_route` | シェルへ回さない (`CPLAT_PROCESS_SHELL_ROUTE_NEVER`) | `CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE` を指定すると、OS が直接実行できないファイルをシェル経由で実行します。 |
+| `output_fn` | `cplat_process_output_fn` | NULL (取り込まない) | `stdout_spec` または `stderr_spec` の `mode` が `CPLAT_PROCESS_STDIO_CALLBACK` の場合に、出力を受け取るコールバックです。NULL のまま `CALLBACK` を指定すると `CPLAT_ERR_INVALID_ARGUMENT` です。 |
+| `output_context` | `void *` | NULL | `output_fn` へ渡す任意のポインターです。 |
+
+`cplat_process_run_shell_sync` は `termination_scope` の指定に関係なく子孫まで終了させます。そのため、呼び出し側の `termination_scope` が `CPLAT_PROCESS_TERMINATION_SCOPE_CHILD` のままでも、猶予時間を指定できます。
 
 ### 実行優先度 (Linux 専用)
 
@@ -476,7 +506,7 @@ Table: Linux の実行優先度 API と cplat 代替ラッパーの差異
 | 生 API | cplat 代替 | 差異の要点 |
 |---|---|---|
 | `sched_setscheduler()` / `sched_getscheduler()` + `sched_getparam()` | `cplat_process_priority_linux_set_policy(...)` / `cplat_process_priority_linux_get_policy(...)` | ポリシーは cplat 独自の列挙型で指定し、`SCHED_RESET_ON_FORK` は独立した引数で扱います |
-| `sched_setattr()` / `sched_getattr()` (`SCHED_DEADLINE`) | `cplat_process_priority_linux_set_deadline(...)` / `cplat_process_priority_linux_get_deadline(...)` | glibc 2.28 にラッパーがないため `syscall()` で呼び出します |
+| `sched_setattr()` / `sched_getattr()` (`SCHED_DEADLINE`) | `cplat_process_priority_linux_set_deadline(...)` / `cplat_process_priority_linux_get_deadline(...)` | ラッパーがない版では `syscall()` で呼び出します。C ランタイムの前提は [cplat の前提](prerequisites.md) を参照してください |
 | `setpriority(PRIO_PROCESS)` / `getpriority(PRIO_PROCESS)` | `cplat_process_priority_linux_set_nice(...)` / `cplat_process_priority_linux_get_nice(...)` | 範囲外の nice 値は丸めずに拒否します。取得値の -1 を失敗と区別します |
 | `ioprio_set()` / `ioprio_get()` | `cplat_process_priority_linux_set_io_priority(...)` / `cplat_process_priority_linux_get_io_priority(...)` | クラスとレベルを別の引数で扱います |
 | `sched_setattr()` / `sched_getattr()` (`SCHED_FLAG_UTIL_CLAMP`) | `cplat_process_priority_linux_set_utilization_clamp(...)` / `cplat_process_priority_linux_get_utilization_clamp(...)` | ポリシーを変えずにクランプだけを変更します。非対応のカーネルでは `CPLAT_ERR_UNSUPPORTED` を返します |

@@ -2,17 +2,21 @@
 #include <mock_cplat.h>
 #include <mock_stdlib.h>
 #include <cplat/runtime/shutdown.h>
+#include <cplat/runtime/shutdown_relay.h>
 
+#include <cstdint>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
 
 #if defined(PLATFORM_LINUX)
     #include <mock_signal.h>
+    #include <poll.h>
     #include <signal.h>
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/base/windows_sdk.h>
     #include <mock_windows.h>
+    #include <thread>
 #endif
 
 #include "shutdown.inject.h"
@@ -807,6 +811,312 @@ TEST_F(shutdownTest, test_reset_discards_pending_callbacks)
         g_call_count); // [確認_正常系] - g_call_count が 0 であること。(リセット時に callback が実行されないことの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
+
+/** 中継の通知の資源が通知を示しているかを、待たずに確かめます (テストの補助。確認は含みません)。 */
+static int doorbell_is_signaled(intptr_t doorbell)
+{
+    struct pollfd pfd;
+
+    pfd.fd = static_cast<int>(doorbell);
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+
+    return (poll(&pfd, 1, 0) > 0) ? 1 : 0;
+}
+
+/** 終了コールバックだけを登録した親で、中継の対象の登録中にシグナルを受け、登録の解除で終了する役を実行します (EXPECT_EXIT の子プロセスで実行するテストの補助。確認は含みません)。 */
+static void scenario_deferred_signal_terminates_on_end()
+{
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = -1;
+
+    cplat_shutdown_reset_for_test();
+    test_shutdown_relay_reset();
+    cplat_shutdown_register(print_callback, nullptr);
+    if (cplat_internal_shutdown_relay_begin(&waiter, &doorbell) != CPLAT_OK)
+    {
+        exit(2);
+    }
+
+    raise(SIGTERM);
+    fprintf(stderr, "deferred check=%d\n", cplat_internal_shutdown_relay_check(&waiter));
+    fflush(stderr);
+    cplat_internal_shutdown_relay_end(&waiter);
+    fprintf(stderr, "returned\n");
+    exit(0);
+}
+
+// 終了要求の中継の通知が、要求ごとに待機中の登録へ届くことの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_notifies_waiters_on_each_request)
+{
+    // Arrange
+    int id = 1;
+    cplat_internal_shutdown_relay_waiter first = {};
+    cplat_internal_shutdown_relay_waiter second = {};
+    intptr_t doorbell = -1;
+    intptr_t second_doorbell = -1;
+
+    test_shutdown_relay_reset();
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback,
+                                                        &id)); // [状態] - 終了要求 callback を 1 件登録する。
+    // [状態確認] - cplat_shutdown_request_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&first, &doorbell)); // [状態] - 1 件目を登録する。
+    // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+
+    // Pre-Assert
+
+    // Act
+    int before = cplat_internal_shutdown_relay_check(&first);       // [手順] - 終了要求の前に確かめる。
+    test_shutdown_signal_handler(SIGINT);                           // [手順] - 1 回目の SIGINT を受ける。
+    int signaled = doorbell_is_signaled(doorbell);                  // [手順] - 通知の資源の状態を確かめる。
+    int first_result = cplat_internal_shutdown_relay_check(&first); // [手順] - 1 件目で確かめる。
+    int drained = doorbell_is_signaled(doorbell);                   // [手順] - 確かめた後の通知の資源を確かめる。
+    int second_begin = cplat_internal_shutdown_relay_begin(&second, &second_doorbell); // [手順] - 2 件目を登録する。
+    test_shutdown_signal_handler(SIGINT); // [手順] - 終了要求 callback の実行後に、2 回目の SIGINT を受ける。
+    int second_result = cplat_internal_shutdown_relay_check(&second); // [手順] - 2 件目で確かめる。
+    cplat_internal_shutdown_relay_end(&first);
+    cplat_internal_shutdown_relay_end(&second);
+
+    // Assert
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_NONE, before); // [確認_正常系] - 終了要求の前は NONE であること。
+    EXPECT_EQ(1, signaled);                                // [確認_正常系] - 終了要求で通知の資源が通知を示すこと。
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, first_result); // [確認_正常系] - 1 件目が REQUEST を受けること。
+    EXPECT_EQ(0, drained);             // [確認_正常系] - すべての登録が確かめた後は通知を示さないこと。
+    EXPECT_EQ(CPLAT_OK, second_begin); // [確認_正常系] - 終了要求 callback を登録した親では、新しい登録が成功すること。
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST,
+              second_result);   // [確認_正常系] - 2 回目の要求も 2 件目へ届くこと。(要求ごとに中継できることの確認)
+    EXPECT_EQ(1, g_call_count); // [確認_正常系] - 終了要求 callback が 1 回だけ実行されること。
+    EXPECT_EQ(doorbell, second_doorbell); // [確認_正常系] - 2 件の登録が同じ通知の資源を受け取ること。
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 終了要求 callback がない親の終了要求を、最後の登録の解除まで保留し、その間の新しい登録を CPLAT_ERR_CANCELED にすることの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_defers_unhandled_signal_until_last_waiter_ends)
+{
+    // Arrange
+    int id = 1;
+    cplat_internal_shutdown_relay_waiter first = {};
+    cplat_internal_shutdown_relay_waiter second = {};
+    cplat_internal_shutdown_relay_waiter late = {};
+    intptr_t doorbell = -1;
+
+    test_shutdown_relay_reset();
+    ASSERT_EQ(CPLAT_OK,
+              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&first, &doorbell)); // [状態] - 1 件目を登録する。
+    // [状態確認] - 1 件目の cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&second, &doorbell)); // [状態] - 2 件目を登録する。
+    // [状態確認] - 2 件目の cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+    NiceMock<Mock_signal> mock_signal;
+
+    // Pre-Assert
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL))
+        .WillOnce(Return(
+            SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
+                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM))
+        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
+                              // [Pre-Assert手順] - raise() から 0 を返す。
+
+    // Act
+    test_shutdown_signal_handler(SIGTERM); // [手順] - 終了要求 callback がない状態で SIGTERM を受ける。
+    int count_after_signal = g_call_count;
+    int late_result = cplat_internal_shutdown_relay_begin(&late, &doorbell); // [手順] - 保留の間に新しく登録する。
+    int first_result = cplat_internal_shutdown_relay_check(&first);          // [手順] - 1 件目で確かめる。
+    cplat_internal_shutdown_relay_end(&first); // [手順] - 1 件目の登録を解除する (最後ではない)。
+    int count_after_first = g_call_count;
+    cplat_internal_shutdown_relay_end(&second); // [手順] - 最後の登録を解除する。
+
+    // Assert
+    EXPECT_EQ(0, count_after_signal); // [確認_正常系] - シグナルの時点では最終 shutdown callback を実行しないこと。
+    EXPECT_EQ(CPLAT_ERR_CANCELED,
+              late_result); // [確認_正常系] - 保留の間の新しい登録が CPLAT_ERR_CANCELED であること。
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, first_result); // [確認_正常系] - 待機中の登録へ中継が届くこと。
+    EXPECT_EQ(0,
+              count_after_first); // [確認_正常系] - 最後でない登録の解除では最終 shutdown callback を実行しないこと。
+    EXPECT_EQ(1, g_call_count);   // [確認_正常系] - 最後の登録の解除で最終 shutdown callback が 1 回実行されること。
+    EXPECT_EQ(SIGTERM, g_last_event.code); // [確認_正常系] - g_last_event.code が SIGTERM であること。
+
+    // Cleanup
+    test_shutdown_relay_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 終了要求 callback がない親が、登録がない状態で終了要求を受けた後も、新しい登録を CPLAT_ERR_CANCELED にすることの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_begin_is_canceled_after_unhandled_signal_without_waiters)
+{
+    // Arrange
+    int id = 1;
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = -1;
+
+    test_shutdown_relay_reset();
+    ASSERT_EQ(CPLAT_OK,
+              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    NiceMock<Mock_signal> mock_signal;
+
+    // Pre-Assert
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGINT, SIG_DFL))
+        .WillOnce(
+            Return(SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIGINT、SIG_DFL を指定して 1 回呼び出されること。
+                              // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGINT))
+        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGINT を指定して 1 回呼び出されること。
+                              // [Pre-Assert手順] - raise() から 0 を返す。
+
+    // Act
+    test_shutdown_signal_handler(SIGINT);                                 // [手順] - 登録がない状態で SIGINT を受ける。
+    int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 新しく登録する。
+
+    // Assert
+    EXPECT_EQ(1, g_call_count);            // [確認_正常系] - 最終 shutdown callback が直ちに 1 回実行されること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, result); // [確認_正常系] - 親の終了の後の新しい登録が CPLAT_ERR_CANCELED であること。
+
+    // Cleanup
+    test_shutdown_relay_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 保留した終了要求により、最後の登録の解除で親が同じシグナルで終了することの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_deferred_signal_terminates_parent_with_same_signal)
+{
+    // Arrange
+    // EXPECT_EXIT の子プロセスは exit で fixture を破棄しないため、子プロセス側の mock 登録を解放対象外にする。
+    testing::Mock::AllowLeak(&mock_stdlib_);
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 子プロセス側で終了コールバックだけを登録し、中継の対象を登録して raise(SIGTERM) を発生させた後、登録を解除する。
+    // Assert
+    EXPECT_EXIT(scenario_deferred_signal_terminates_on_end(), ::testing::KilledBySignal(SIGTERM),
+                "deferred check=1.*reason=2 kind=2 code=15");
+    // [確認_正常系] - 子プロセスが SIGTERM で終了し、標準エラー出力が正規表現 "deferred check=1.*reason=2 kind=2 code=15" に一致すること。(シグナルの時点では終了せず、登録の解除で終了コールバックの後に同じシグナルで終了し、解除から戻らないことの確認)
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 終了要求 callback がない親が、中継の登録の開始の直後に終了要求を受けた場合、登録を待機中に数えずに CPLAT_ERR_CANCELED を返し、親の終了を保留しないことの確認 (AC-34)
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_begin_is_canceled_when_signal_arrives_during_registration)
+{
+    // Arrange
+    int id = 1;
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = -1;
+    cplat_local_lock *relay_lock = static_cast<cplat_local_lock *>(test_shutdown_relay_lock());
+
+    test_shutdown_relay_reset();
+    ASSERT_NE(nullptr, relay_lock); // [状態] - 中継の一覧の排他ロックを作る。
+    // [状態確認] - 中継の一覧の排他ロックが NULL でないこと。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_signal> mock_signal;
+
+    // Pre-Assert
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 中継の一覧以外の排他ロックは任意の回数取得されること。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(relay_lock, _))
+        .WillOnce(
+            [](cplat_local_lock *lock, cplat_timespan timeout)
+            {
+                const int rc = delegate_real_cplat_local_lock_lock(lock, timeout);
+                test_shutdown_signal_handler(SIGTERM);
+                return rc;
+            }); // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが 1 回だけ取得されること。(取り消した登録は解除しないことの確認)
+                // [Pre-Assert手順] - 登録の排他ロックを取得した直後に、同じスレッドで SIGTERM を受ける。
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL))
+        .WillOnce(Return(
+            SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
+                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM))
+        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
+                              // [Pre-Assert手順] - raise() から 0 を返す。
+
+    // Act
+    int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録を始める。
+    int count_after_begin = g_call_count;
+    int active = test_shutdown_relay_active_count();
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_CANCELED,
+              result); // [確認_正常系] - 終了要求の直後に登録を始めた実行が CPLAT_ERR_CANCELED を返すこと。
+    EXPECT_EQ(1, count_after_begin); // [確認_正常系] - 保留せずに最終 shutdown callback を 1 回実行すること。
+    EXPECT_EQ(0, active);            // [確認_正常系] - 取り消した登録が待機中に数えられていないこと。
+
+    // Cleanup
+    // 後始末も中継の一覧の排他ロックを使うため、その前に排他ロックの期待を検証して外す。
+    Mock::VerifyAndClearExpectations(&mock_cplat);
+    test_shutdown_relay_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 終了要求 callback がない親が、中継の登録の完了の直後に終了要求を受けた場合、登録した実行へ中継し、登録の解除まで親の終了を保留することの確認 (AC-34 の境界)
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_begin_is_relayed_when_signal_arrives_after_registration)
+{
+    // Arrange
+    int id = 1;
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = -1;
+    cplat_local_lock *relay_lock = static_cast<cplat_local_lock *>(test_shutdown_relay_lock());
+
+    test_shutdown_relay_reset();
+    ASSERT_NE(nullptr, relay_lock); // [状態] - 中継の一覧の排他ロックを作る。
+    // [状態確認] - 中継の一覧の排他ロックが NULL でないこと。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_signal> mock_signal;
+
+    // Pre-Assert
+    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 中継の一覧以外の排他ロックは任意の回数解放されること。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(relay_lock))
+        .Times(3)
+        .WillOnce(
+            [](cplat_local_lock *lock)
+            {
+                delegate_real_cplat_local_lock_unlock(lock);
+                test_shutdown_signal_handler(SIGTERM);
+            })
+        .WillRepeatedly(Invoke(
+            delegate_real_cplat_local_lock_unlock)); // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、登録、確認、解除で 3 回解放されること。
+    // [Pre-Assert手順] - 登録の排他ロックを解放した直後に、同じスレッドで SIGTERM を受ける。2 回目以降は実処理へ委譲する。
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL))
+        .WillOnce(Return(
+            SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
+                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM))
+        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
+                              // [Pre-Assert手順] - raise() から 0 を返す。
+
+    // Act
+    int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録する。
+    int count_after_begin = g_call_count;
+    int check_result = cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
+    cplat_internal_shutdown_relay_end(&waiter);                      // [手順] - 最後の登録を解除する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result);     // [確認_正常系] - 登録を終えた後の終了要求では、登録が成功していること。
+    EXPECT_EQ(0, count_after_begin); // [確認_正常系] - シグナルの時点では最終 shutdown callback を実行しないこと。
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, check_result); // [確認_正常系] - 登録した実行へ中継が届くこと。
+    EXPECT_EQ(1, g_call_count); // [確認_正常系] - 最後の登録の解除で最終 shutdown callback が 1 回実行されること。
+
+    // Cleanup
+    // 後始末も中継の一覧の排他ロックを使うため、その前に排他ロックの期待を検証して外す。
+    Mock::VerifyAndClearExpectations(&mock_cplat);
+    test_shutdown_relay_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
 #elif defined(PLATFORM_WINDOWS)
 // コンソール イベントが終了要求 callback へ報告されることの確認
 // [サブ手順参照 名前=shutdownTest.SetUp]
@@ -845,6 +1155,341 @@ TEST_F(shutdownTest, test_console_event_is_reported_to_callback)
             .code_kind); // [確認_正常系] - g_last_event.code_kind が CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE であること。
     EXPECT_EQ((int)CTRL_C_EVENT,
               g_last_event.code); // [確認_正常系] - g_last_event.code が CTRL_C_EVENT と一致すること。
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+/** SystemParametersInfoW の pvParam へ値を書く動作を作ります (テストの補助。確認は含みません)。 */
+static auto set_spi_value(int value)
+{
+    return [value](const char *, const int, const char *, UINT, UINT, PVOID param, UINT)
+    {
+        *static_cast<int *>(param) = value;
+        return TRUE;
+    };
+}
+
+// 時間の上限があるコンソール制御イベントごとに、対応するシステムのパラメーターを取得することの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_queries_limit_parameter_per_console_event)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    uint64_t close_limit = 0U;
+    uint64_t logoff_limit = 0U;
+    uint64_t shutdown_limit = 0U;
+    uint64_t service_limit = 0U;
+    uint64_t failed_limit = 0U;
+
+    test_shutdown_relay_reset();
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETHUNGAPPTIMEOUT, 0U, _, 0U))
+        .WillOnce(
+            set_spi_value(5100)); // [Pre-Assert確認_正常系] - SPI_GETHUNGAPPTIMEOUT を指定して 1 回呼び出されること。
+                                  // [Pre-Assert手順] - 上限 5100 を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETWAITTOKILLTIMEOUT, 0U, _, 0U))
+        .WillOnce(set_spi_value(5200))
+        .WillOnce(set_spi_value(5300))
+        .WillOnce(
+            Return(FALSE)); // [Pre-Assert確認_正常系] - SPI_GETWAITTOKILLTIMEOUT を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - 上限 5200、5300 を順に設定して TRUE を返し、3 回目は FALSE を返す。
+    EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETWAITTOKILLSERVICETIMEOUT, 0U, _, 0U))
+        .WillOnce(set_spi_value(
+            20000)); // [Pre-Assert確認_正常系] - SPI_GETWAITTOKILLSERVICETIMEOUT を指定して 1 回呼び出されること。
+                     // [Pre-Assert手順] - 上限 20000 を設定して TRUE を返す。
+
+    // Act
+    int close_ok =
+        test_shutdown_relay_query_limit(CTRL_CLOSE_EVENT, &close_limit); // [手順] - CTRL_CLOSE_EVENT で取得する。
+    int logoff_ok =
+        test_shutdown_relay_query_limit(CTRL_LOGOFF_EVENT, &logoff_limit); // [手順] - CTRL_LOGOFF_EVENT で取得する。
+    int shutdown_ok = test_shutdown_relay_query_limit(CTRL_SHUTDOWN_EVENT,
+                                                      &shutdown_limit); // [手順] - SCM へ接続していない状態で取得する。
+    cplat_internal_shutdown_set_service_connected(1);                   // [手順] - SCM へ接続した状態にする。
+    int service_ok =
+        test_shutdown_relay_query_limit(CTRL_SHUTDOWN_EVENT, &service_limit); // [手順] - SCM へ接続した状態で取得する。
+    cplat_internal_shutdown_set_service_connected(0);
+    int failed_ok = test_shutdown_relay_query_limit(CTRL_LOGOFF_EVENT, &failed_limit); // [手順] - 取得に失敗させる。
+
+    // Assert
+    EXPECT_EQ(1, close_ok);         // [確認_正常系] - CTRL_CLOSE_EVENT の上限を取得できること。
+    EXPECT_EQ(5100U, close_limit);  // [確認_正常系] - close_limit が 5100 であること。
+    EXPECT_EQ(1, logoff_ok);        // [確認_正常系] - CTRL_LOGOFF_EVENT の上限を取得できること。
+    EXPECT_EQ(5200U, logoff_limit); // [確認_正常系] - logoff_limit が 5200 であること。
+    EXPECT_EQ(1, shutdown_ok);      // [確認_正常系] - CTRL_SHUTDOWN_EVENT の上限を取得できること。
+    EXPECT_EQ(5300U,
+              shutdown_limit); // [確認_正常系] - SCM へ接続していない場合は SPI_GETWAITTOKILLTIMEOUT の値であること。
+    EXPECT_EQ(1, service_ok);  // [確認_正常系] - SCM へ接続した場合も上限を取得できること。
+    EXPECT_EQ(20000U,
+              service_limit); // [確認_正常系] - SCM へ接続した場合は SPI_GETWAITTOKILLSERVICETIMEOUT の値であること。
+    EXPECT_EQ(0, failed_ok);  // [確認_異常系] - 取得の失敗が 0 であること。
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 「猶予時間 + 回収の上限 <= 取得した上限 - 1000 [ms]」の判定の境界の確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_limit_fit_boundary)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    int fits = test_shutdown_relay_fits_limit(1000U, 5000U);       // [手順] - 1000 + 3000 = 5000 - 1000 で判定する。
+    int over = test_shutdown_relay_fits_limit(1001U, 5000U);       // [手順] - 1 [ms] 超える猶予時間で判定する。
+    int zero_fits = test_shutdown_relay_fits_limit(0U, 4000U);     // [手順] - 猶予時間 0 と上限 4000 で判定する。
+    int too_short = test_shutdown_relay_fits_limit(0U, 3999U);     // [手順] - 回収の上限も収まらない上限で判定する。
+    int huge = test_shutdown_relay_fits_limit(UINT64_MAX, 20000U); // [手順] - 表せない猶予時間で判定する。
+
+    // Assert
+    EXPECT_EQ(1, fits);      // [確認_正常系] - 境界ちょうどは満たすこと。
+    EXPECT_EQ(0, over);      // [確認_正常系] - 境界を超えると満たさないこと。
+    EXPECT_EQ(1, zero_fits); // [確認_正常系] - 猶予時間 0 で上限 4000 は満たすこと。
+    EXPECT_EQ(0, too_short); // [確認_正常系] - 上限 3999 は満たさないこと。
+    EXPECT_EQ(0, huge);      // [確認_正常系] - 表せない猶予時間は満たさないこと。
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 時間の上限があるイベントで、上限に収まる実行は待ち、収まらない実行のジョブを直ちに強制終了することの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_limited_event_waits_fitting_and_forces_others)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    cplat_internal_shutdown_relay_waiter fitting = {};
+    cplat_internal_shutdown_relay_waiter exceeding = {};
+    cplat_internal_shutdown_relay_waiter late = {};
+    intptr_t doorbell = 0;
+    HANDLE fitting_job = reinterpret_cast<HANDLE>(0x700);
+    HANDLE exceeding_job = reinterpret_cast<HANDLE>(0x701);
+
+    test_shutdown_relay_reset();
+    fitting.grace_ms = 1000U;
+    fitting.job = fitting_job;
+    exceeding.grace_ms = 20000U;
+    exceeding.job = exceeding_job;
+    ASSERT_EQ(CPLAT_OK,
+              cplat_internal_shutdown_relay_begin(&fitting, &doorbell)); // [状態] - 上限に収まる実行を登録する。
+    // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_internal_shutdown_relay_begin(&exceeding, &doorbell)); // [状態] - 収まらない実行を登録する。
+    // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETHUNGAPPTIMEOUT, 0U, _, 0U))
+        .WillOnce(
+            set_spi_value(5000)); // [Pre-Assert確認_正常系] - SPI_GETHUNGAPPTIMEOUT を指定して 1 回呼び出されること。
+                                  // [Pre-Assert手順] - 上限 5000 を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, exceeding_job, 1U))
+        .WillOnce(
+            Return(TRUE)); // [Pre-Assert確認_正常系] - 収まらない実行のジョブを終了コード 1 で 1 回強制終了すること。
+                           // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, fitting_job, _))
+        .Times(0); // [Pre-Assert確認_正常系] - 収まる実行のジョブは強制終了しないこと。
+
+    // Act
+    std::thread handler([]()
+                        { test_shutdown_relay_hold(CTRL_CLOSE_EVENT); }); // [手順] - CTRL_CLOSE_EVENT の保留を始める。
+    Sleep(300);
+    int fitting_result = cplat_internal_shutdown_relay_check(&fitting);      // [手順] - 収まる実行で確かめる。
+    int exceeding_result = cplat_internal_shutdown_relay_check(&exceeding);  // [手順] - 収まらない実行で確かめる。
+    int late_result = cplat_internal_shutdown_relay_begin(&late, &doorbell); // [手順] - 保留の間に新しく登録する。
+    test_shutdown_relay_signal_done(); // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
+    handler.join();
+
+    // Assert
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST,
+              fitting_result); // [確認_正常系] - 収まる実行は REQUEST (終了の依頼と猶予) を受けること。
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_FORCED,
+              exceeding_result); // [確認_正常系] - 収まらない実行は FORCED (直ちに強制終了) を受けること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED,
+              late_result); // [確認_正常系] - 保留の間の新しい登録が CPLAT_ERR_CANCELED であること。
+
+    // Cleanup
+    test_shutdown_relay_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 上限の取得に失敗した場合は、すべての実行のジョブを直ちに強制終了し、待たずに進むことの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_limit_query_failure_forces_all_waiters)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = 0;
+    HANDLE job = reinterpret_cast<HANDLE>(0x710);
+
+    test_shutdown_relay_reset();
+    waiter.grace_ms = 0U;
+    waiter.job = job;
+    ASSERT_EQ(CPLAT_OK,
+              cplat_internal_shutdown_relay_begin(&waiter, &doorbell)); // [状態] - 猶予時間 0 の実行を登録する。
+    // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETWAITTOKILLTIMEOUT, 0U, _, 0U))
+        .WillOnce(
+            Return(FALSE)); // [Pre-Assert確認_異常系] - SPI_GETWAITTOKILLTIMEOUT を指定して 1 回呼び出されること。
+                            // [Pre-Assert手順] - SystemParametersInfoW() から FALSE を返す。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, job, 1U))
+        .WillOnce(Return(TRUE)); // [Pre-Assert確認_異常系] - ジョブを終了コード 1 で 1 回強制終了すること。
+                                 // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
+
+    // Act
+    test_shutdown_relay_hold(CTRL_LOGOFF_EVENT); // [手順] - CTRL_LOGOFF_EVENT の保留を行う (待たずに戻る)。
+    int result = cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
+    cplat_internal_shutdown_relay_end(&waiter); // [手順] - 強制終了された実行の登録を解除する (戻ること)。
+
+    // Assert
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_FORCED, result); // [確認_異常系] - 実行が FORCED を受けること。
+
+    // Cleanup
+    test_shutdown_relay_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// CTRL_C_EVENT では上限を取得せず、猶予時間に関係なく実行の終了を待つことの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_ctrl_c_waits_without_limit)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = 0;
+
+    test_shutdown_relay_reset();
+    waiter.grace_ms = 600000U;
+    waiter.job = reinterpret_cast<HANDLE>(0x720);
+    ASSERT_EQ(CPLAT_OK,
+              cplat_internal_shutdown_relay_begin(&waiter, &doorbell)); // [状態] - 長い猶予時間の実行を登録する。
+    // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - SystemParametersInfoW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - TerminateJobObject() が呼び出されないこと。
+
+    // Act
+    std::thread handler([]() { test_shutdown_relay_hold(CTRL_C_EVENT); }); // [手順] - CTRL_C_EVENT の保留を始める。
+    Sleep(300);
+    int result = cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
+    test_shutdown_relay_signal_done();                         // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
+    handler.join();
+
+    // Assert
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, result); // [確認_正常系] - 実行が REQUEST を受けること。
+
+    // Cleanup
+    test_shutdown_relay_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 終了要求 callback がない親のコンソール制御ハンドラーが、中継の登録の開始の直後に親の終了を決めた場合、登録が CPLAT_ERR_CANCELED を返し、ハンドラーが待たずに進むことの確認 (AC-34)
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_begin_is_canceled_when_console_event_arrives_during_registration)
+{
+    // Arrange
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = 0;
+    cplat_local_lock *relay_lock = static_cast<cplat_local_lock *>(test_shutdown_relay_lock());
+
+    test_shutdown_relay_reset();
+    ASSERT_NE(nullptr, relay_lock); // [状態] - 中継の一覧の排他ロックを作る。
+    // [状態確認] - 中継の一覧の排他ロックが NULL でないこと。
+    waiter.job = reinterpret_cast<HANDLE>(0x730);
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 中継の一覧以外の排他ロックは任意の回数取得されること。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(relay_lock, _))
+        .WillOnce(
+            [](cplat_local_lock *lock, cplat_timespan timeout)
+            {
+                std::thread handler([]() { test_shutdown_relay_hold(CTRL_C_EVENT); });
+                handler.join();
+                return delegate_real_cplat_local_lock_lock(lock, timeout);
+            })
+        .WillOnce(Invoke(
+            delegate_real_cplat_local_lock_lock)); // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、ハンドラーと登録で 2 回取得されること。
+    // [Pre-Assert手順] - 登録が排他ロックを取得する直前に、別のスレッドで CTRL_C_EVENT の保留を終える。2 回目は実処理へ委譲する。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - TerminateJobObject() が呼び出されないこと。
+
+    // Act
+    int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録を始める。
+    int active = test_shutdown_relay_active_count();
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_CANCELED,
+              result);    // [確認_正常系] - 親の終了が決まった直後に登録を始めた実行が CPLAT_ERR_CANCELED を返すこと。
+    EXPECT_EQ(0, active); // [確認_正常系] - 取り消した登録が待機中に数えられていないこと。
+
+    // Cleanup
+    // 後始末も中継の一覧の排他ロックを使うため、その前に排他ロックの期待を検証して外す。
+    Mock::VerifyAndClearExpectations(&mock_cplat);
+    test_shutdown_relay_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 終了要求 callback がない親のコンソール制御ハンドラーが、中継の登録の完了の直後に親の終了を決めた場合、登録した実行へ中継し、その終了を待つことの確認 (AC-34 の境界)
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_begin_is_relayed_when_console_event_arrives_after_registration)
+{
+    // Arrange
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = 0;
+    cplat_local_lock *relay_lock = static_cast<cplat_local_lock *>(test_shutdown_relay_lock());
+    std::thread handler;
+
+    test_shutdown_relay_reset();
+    ASSERT_NE(nullptr, relay_lock); // [状態] - 中継の一覧の排他ロックを作る。
+    // [状態確認] - 中継の一覧の排他ロックが NULL でないこと。
+    waiter.job = reinterpret_cast<HANDLE>(0x731);
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 中継の一覧以外の排他ロックは任意の回数解放されること。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(relay_lock))
+        .Times(3)
+        .WillOnce(
+            [&handler](cplat_local_lock *lock)
+            {
+                delegate_real_cplat_local_lock_unlock(lock);
+                handler = std::thread([]() { test_shutdown_relay_hold(CTRL_C_EVENT); });
+            })
+        .WillRepeatedly(Invoke(
+            delegate_real_cplat_local_lock_unlock)); // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、登録、ハンドラー、確認で 3 回解放されること。
+    // [Pre-Assert手順] - 登録が排他ロックを解放した直後に、別のスレッドで CTRL_C_EVENT の保留を始める。2 回目以降は実処理へ委譲する。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - TerminateJobObject() が呼び出されないこと。
+
+    // Act
+    int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録する。
+    DWORD wait_result = WaitForSingleObject(reinterpret_cast<HANDLE>(doorbell),
+                                            5000U);                  // [手順] - ハンドラーの中継の通知を待つ。
+    int check_result = cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
+    test_shutdown_relay_signal_done(); // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
+
+    if (handler.joinable())
+    {
+        handler.join();
+    }
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result);           // [確認_正常系] - 登録を終えた後の終了要求では、登録が成功していること。
+    EXPECT_EQ(WAIT_OBJECT_0, wait_result); // [確認_正常系] - ハンドラーが登録した実行へ通知すること。
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, check_result); // [確認_正常系] - 登録した実行へ中継が届くこと。
+
+    // Cleanup
+    // 後始末も中継の一覧の排他ロックを使うため、その前に排他ロックの期待を検証して外す。
+    Mock::VerifyAndClearExpectations(&mock_cplat);
+    test_shutdown_relay_reset();
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 #endif

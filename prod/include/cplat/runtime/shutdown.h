@@ -9,7 +9,10 @@
  *  いずれも登録したコールバックは LIFO 順で 1 回だけ実行されます。\n
  *  `atexit()` 経路では C 標準の制約により `exit(code)` の引数を直接取得できません。\n
  *  終了コードを確実に渡したい場合は `cplat_exit()` を使用してください。\n
- *  `TerminateProcess`、`_exit`、クラッシュ、強制 kill などの補足不能な終了は保証対象外です。
+ *  `TerminateProcess`、`_exit`、クラッシュ、強制 kill などの補足不能な終了は保証対象外です。\n
+ *  初めて登録した時点で、終了処理のシグナル ハンドラーを設置します。
+ *  設置の条件、独自のハンドラーとの関係、終了要求を受けた後の親の扱いは、
+ *  `app/cplat/docs/prerequisites.md` (cplat の前提) を参照してください。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
  *
@@ -126,6 +129,8 @@ extern "C"
      *  LIFO 順に 1 回だけ実行されます。\n
      *  request callback の実行後も final shutdown callback は未実行のまま保持され、
      *  通常終了時に別途実行されます。\n
+     *  登録した親は、終了要求を受けても実行を続けます。登録していない親の扱い (終了の保留を含む) は、
+     *  `app/cplat/docs/prerequisites.md` (cplat の前提) を参照してください。\n
      *  shutdown 開始後または終了要求通知後の登録は失敗します。\n
      *  終了処理の準備 (排他ロックの生成、終了フックの登録) に失敗した場合は @ref CPLAT_ERR_UNKNOWN を返し、
      *  以後の登録もすべて失敗します。排他ロックを生成できない場合、終了フックは登録しません。

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-05 16:44:31 JST
+最終更新日時: 2026-12-06 21:42:39 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -24,6 +24,7 @@
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
 | BL-001 | Windows の引数の引用でバックスラッシュが不足する疑い | 作業中摘出 | 未評価 | 未着手 |
+| BL-002 | Linux の終了処理のシグナル ハンドラーが排他ロックを取る | 作業中摘出 | 未評価 | 未着手 |
 
 ## BL-001 Windows の引数の引用でバックスラッシュが不足する疑い
 
@@ -46,3 +47,24 @@
 
 - **恒久対応案**: 該当の引数を渡して子プロセスが受け取る argv を確認する単体テストを追加し、事実であれば修正します。
 - **参考情報**: [process.c](../../../prod/libsrc/cplat/runtime/process.c) の `append_windows_quoted_arg()`、[CommandLineToArgvW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-commandlinetoargvw)
+
+## BL-002 Linux の終了処理のシグナル ハンドラーが排他ロックを取る
+
+### 概要と問題点
+
+- **現状の事象**: `prod/libsrc/cplat/runtime/shutdown.c` の Linux のシグナル ハンドラーは、`invoke_shutdown_request_callbacks_once()` の中で `s_shutdown_lock` を取ります。排他ロックの操作は async-signal-safe ではなく、シグナルを受けたスレッドがロックを保持していると、ハンドラーが止まるおそれがあります。この案件の前からある実装です。
+- **本来あるべき姿**: シグナル ハンドラーが、async-signal-safe な操作 (不可分の変数の操作と通知) だけを行う状態です。
+
+### 経緯と見送り理由
+
+- **摘出契機**: 作業 4.10 (Q-045 B の競合の修正) で、中継の仕組みのハンドラーをロックなしにした際に、実装の担当 (kiro-cli、claude-opus-5.5) が気付きました。
+- **今回の見送り理由**: 終了要求コールバックの既存の呼び出しの仕組みで、この案件の範囲 (中継と保留) の外です。
+
+### 影響範囲とリスク
+
+- **影響対象**: `cplat_shutdown_request_register()` で終了要求コールバックを登録した Linux のプログラム。
+- **放置した場合のリスク**: 低い確率で、終了要求を受けたときにプロセスが応答しなくなります。
+
+### 推奨される対応策
+
+- **恒久対応案**: ハンドラーは要求の記録と通知だけを行い、コールバックの呼び出しを通常の文脈の専用のスレッドなどへ移すことを検討します。

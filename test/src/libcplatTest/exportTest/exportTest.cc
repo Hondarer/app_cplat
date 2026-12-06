@@ -828,6 +828,8 @@
     EXPORT_ENTRY(cplat_process_terminate, int(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_dispose, void(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_run_sync, int(CPLAT_API *)(const cplat_process_options *, cplat_timespan, int *)) \
+    EXPORT_ENTRY(cplat_process_run_shell_sync, \
+                 int(CPLAT_API *)(const char *, const cplat_process_options *, cplat_timespan, int *)) \
     /* cplat/runtime/shutdown.h */ \
     EXPORT_ENTRY(cplat_shutdown_register, int(CPLAT_API *)(cplat_shutdown_fn callback, void *context)) \
     EXPORT_ENTRY(cplat_shutdown_request_register, int(CPLAT_API *)(cplat_shutdown_fn callback, void *context)) \

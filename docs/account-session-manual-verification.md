@@ -33,7 +33,7 @@ Table: 検証項目と対象環境
 
 ### Windows
 
-- Windows 10 または 11。ドメインに参加していない PC を前提にします。
+- OS の版は [cplat の前提](prerequisites.md) に従います。ドメインに参加していない PC を前提にします。
 - Visual Studio または Build Tools の MSVC (`cl`)。手順では、x64 の開発者向け PowerShell (Developer PowerShell for VS) を使います。
 - 管理者として実行する PowerShell。
 - コンソールにサインインできる、次のローカル ユーザー。
