@@ -1,7 +1,15 @@
 #include <testfw.h>
+#include <cplat/base/platform.h>
+#ifdef __cplusplus
+extern "C"
+{
+#endif /* __cplusplus */
+#include <cplat/win32/win32.h>
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
 #include <mock_cplat.h>
 #include <mock_windows.h>
-#include <cplat/win32/win32.h>
 #include <cstddef>
 #include <string>
 #include <type_traits>
@@ -19,10 +27,13 @@ std::wstring s_description;
 std::wstring s_service_name;
 LPSERVICE_MAIN_FUNCTIONW s_service_proc;
 BOOL s_config_result;
+BOOL s_dispatch_result;
+DWORD s_dispatch_error;
 
 void WINAPI service_main(DWORD, LPWSTR *) {}
 
 BOOL record_change_service_config2w(SC_HANDLE service, DWORD level, LPVOID info);
+BOOL record_start_service_ctrl_dispatcher_w(const SERVICE_TABLE_ENTRYW *table);
 
 class serviceApiTest : public testing::Test
 {
@@ -32,13 +43,16 @@ class serviceApiTest : public testing::Test
     // [サブ手順 名前=serviceApiTest.SetUp]
     void SetUp() override
     {
-        s_config_calls = 0;          // [状態] - 構成変更の W 版呼び出し回数を 0 にする。
-        s_dispatch_calls = 0;        // [状態] - ディスパッチャーの W 版呼び出し回数を 0 にする。
-        s_null_description = false;  // [状態] - NULL の説明を観測した状態を解除する。
-        s_terminated = false;        // [状態] - テーブルの終端を観測した状態を解除する。
-        s_description.clear();       // [状態] - W 版へ渡された説明文の記録を空にする。
-        s_service_name.clear();      // [状態] - W 版へ渡されたサービス名の記録を空にする。
-        s_config_result = TRUE;      // [状態] - 構成変更の W 版の戻り値を TRUE にする。
+        s_config_calls = 0;         // [状態] - 構成変更の W 版呼び出し回数を 0 にする。
+        s_dispatch_calls = 0;       // [状態] - ディスパッチャーの W 版呼び出し回数を 0 にする。
+        s_null_description = false; // [状態] - NULL の説明を観測した状態を解除する。
+        s_terminated = false;       // [状態] - テーブルの終端を観測した状態を解除する。
+        s_description.clear();      // [状態] - W 版へ渡された説明文の記録を空にする。
+        s_service_name.clear();     // [状態] - W 版へ渡されたサービス名の記録を空にする。
+        s_config_result = TRUE;     // [状態] - 構成変更の W 版の戻り値を TRUE にする。
+        s_dispatch_result = TRUE;   // [状態] - ディスパッチャーの W 版の戻り値を TRUE にする。
+        // [状態] - ディスパッチャーの W 版が失敗時に設定する LastError を ERROR_SUCCESS にする。
+        s_dispatch_error = ERROR_SUCCESS;
         SetLastError(ERROR_SUCCESS); // [状態] - Windows の直前エラーをクリアする。
         // [状態] - 構成変更の W 版 (testfw の mock) が、渡された値を記録して s_config_result を返すようにする。
         ON_CALL(mock_windows,
@@ -46,6 +60,10 @@ class serviceApiTest : public testing::Test
             .WillByDefault(
                 testing::Invoke([](const char *, const int, const char *, SC_HANDLE service, DWORD level, LPVOID info)
                                 { return record_change_service_config2w(service, level, info); }));
+        // [状態] - ディスパッチャーの W 版 (testfw の mock) が、渡された値を記録して s_dispatch_result を返すようにする。
+        ON_CALL(mock_windows, StartServiceCtrlDispatcherW(testing::_, testing::_, testing::_, testing::_))
+            .WillByDefault(testing::Invoke([](const char *, const int, const char *, const SERVICE_TABLE_ENTRYW *table)
+                                           { return record_start_service_ctrl_dispatcher_w(table); }));
     }
     // [サブ手順終了]
 };
@@ -64,16 +82,22 @@ BOOL record_change_service_config2w(SC_HANDLE service, DWORD level, LPVOID info)
     }
     return s_config_result;
 }
-} // namespace
 
-extern "C" BOOL fake_StartServiceCtrlDispatcherW(const SERVICE_TABLE_ENTRYW *table)
+/* ディスパッチャーの W 版へ渡された値を記録します。testfw の Mock_windows の既定動作から呼びます。
+   製品は呼び出しの後に変換したテーブルを解放するため、名前と関数ポインターは呼び出しの中で複製します。 */
+BOOL record_start_service_ctrl_dispatcher_w(const SERVICE_TABLE_ENTRYW *table)
 {
     ++s_dispatch_calls;
     s_service_name = table[0].lpServiceName;
     s_service_proc = table[0].lpServiceProc;
     s_terminated = table[1].lpServiceName == nullptr && table[1].lpServiceProc == nullptr;
-    return TRUE;
+    if (s_dispatch_result == FALSE)
+    {
+        SetLastError(s_dispatch_error);
+    }
+    return s_dispatch_result;
 }
+} // namespace
 
 static_assert(sizeof(SERVICE_TABLE_ENTRYU) == sizeof(SERVICE_TABLE_ENTRYW));
 static_assert(offsetof(SERVICE_TABLE_ENTRYU, lpServiceName) == offsetof(SERVICE_TABLE_ENTRYW, lpServiceName));
@@ -216,6 +240,26 @@ TEST_F(serviceApiTest, RejectsNullServiceTable)
     EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - 不正な引数のエラーが設定されること。
     EXPECT_EQ(0, s_dispatch_calls);            // [確認_異常系] - W 版が呼び出されないこと。
 }
+
+// W 版の失敗の戻り値と LastError をそのまま返すことの確認
+// [サブ手順参照 名前=serviceApiTest.SetUp]
+TEST_F(serviceApiTest, PreservesDispatcherFailure)
+{
+    // Arrange
+    const SERVICE_TABLE_ENTRYU table[] = {{"サービス", service_main}, {nullptr, nullptr}};
+    s_dispatch_result = FALSE; // [状態] - W 版が FALSE を返すようにする。
+    // [状態] - W 版が LastError に ERROR_FAILED_SERVICE_CONTROLLER_CONNECT を設定するようにする。
+    s_dispatch_error = ERROR_FAILED_SERVICE_CONTROLLER_CONNECT;
+    // Pre-Assert
+    // Act
+    BOOL actual_ret = StartServiceCtrlDispatcherU(table); // [手順] - W 版が失敗する条件で呼び出す。
+    DWORD error = GetLastError();
+    // Assert
+    EXPECT_FALSE(actual_ret);                                  // [確認_異常系] - W 版の FALSE が返ること。
+    EXPECT_EQ(ERROR_FAILED_SERVICE_CONTROLLER_CONNECT, error); // [確認_異常系] - W 版の LastError が返ること。
+    EXPECT_EQ(1, s_dispatch_calls);                            // [確認_異常系] - W 版が 1 回呼び出されること。
+}
+
 // 新しい情報ポインター型で実ライブラリへ委譲できることの確認
 // [サブ手順参照 名前=serviceApiTest.SetUp]
 TEST_F(serviceApiTest, RealDelegateRejectsNullInfo)
@@ -229,7 +273,7 @@ TEST_F(serviceApiTest, RealDelegateRejectsNullInfo)
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 実ライブラリの FALSE が返ること。
     EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - 実ライブラリが不正な引数のエラーを設定すること。
-    EXPECT_EQ(0, s_config_calls);              // [確認_異常系] - テスト側の W 版 fake を呼び出さないこと。
+    EXPECT_EQ(0, s_config_calls);              // [確認_異常系] - テスト側の記録用の関数を呼び出さないこと。
 }
 
 // 新しいサービス テーブル型で実ライブラリへ委譲できることの確認
@@ -245,6 +289,6 @@ TEST_F(serviceApiTest, RealDelegateRejectsNullTable)
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 実ライブラリの FALSE が返ること。
     EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - 実ライブラリが不正な引数のエラーを設定すること。
-    EXPECT_EQ(0, s_dispatch_calls);            // [確認_異常系] - テスト側の W 版 fake を呼び出さないこと。
+    EXPECT_EQ(0, s_dispatch_calls);            // [確認_異常系] - テスト側の記録用の関数を呼び出さないこと。
 }
 #endif /* PLATFORM_WINDOWS */
