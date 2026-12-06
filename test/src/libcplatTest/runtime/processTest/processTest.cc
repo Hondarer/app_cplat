@@ -6663,6 +6663,9 @@ static const char kWindowsRolePrefix[] = "--cplat-process-test-role=";
 /** 補助のプロセスが、コンソール制御イベントを確かめられないことを表す終了コードです。 */
 static const int kWindowsRoleNoConsole = 77;
 
+/** 補助のプロセスのコンソールに、補助のプロセスとその子孫以外のプロセスが付いているため、イベントを送らなかったことを表す出力の目印です。 */
+static const char kWindowsNotIsolatedTag[] = "console-not-isolated";
+
 /** 補助のプロセスの終了を待つ上限 [ms] です。 */
 static const DWORD kWindowsHelperWaitMs = 60000U;
 
@@ -6901,31 +6904,159 @@ static DWORD windows_parse_event(const std::string &name)
     return (name == "c") ? CTRL_C_EVENT : CTRL_BREAK_EVENT;
 }
 
-/**
- * 自プロセスが接続したコンソールに、テストのプロセス (origin_pid) が含まれないことを判定します。
- * CTRL_C_EVENT はプロセス グループを限定できないため、テストのプロセスへ届かないことを送る前に確かめます
- * (テストの補助。確認は含みません)。
- * see: https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent
- */
-static bool windows_console_is_isolated(const DWORD origin_pid)
+/** PID の一覧を、コンマで区切った文字列にします (テストの補助。確認は含みません)。 */
+static std::string windows_join_pids(const std::vector<DWORD> &pids)
 {
-    DWORD list[256];
-    DWORD count = GetConsoleProcessList(list, static_cast<DWORD>(sizeof(list) / sizeof(list[0])));
+    std::string text;
 
-    if (count == 0U || count > static_cast<DWORD>(sizeof(list) / sizeof(list[0])))
+    for (const DWORD pid : pids)
     {
-        return false;
+        if (!text.empty())
+        {
+            text += ",";
+        }
+
+        text += std::to_string(pid);
     }
+
+    return text;
+}
+
+/** PID のプロセスの実行ファイルの名前 (UTF-8) を返します。取得できない場合は "?" を返します (テストの補助。確認は含みません)。 */
+static std::string windows_process_image_name(const DWORD pid)
+{
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    std::vector<wchar_t> path(32768U, L'\0');
+    DWORD length = static_cast<DWORD>(path.size());
+
+    if (process == nullptr)
+    {
+        return "?";
+    }
+
+    BOOL ok = QueryFullProcessImageNameW(process, 0U, path.data(), &length);
+    (void)CloseHandle(process); /* 名前の取得の結果は ok で判定するため、閉じる操作の戻り値は明示的に破棄する。 */
+
+    if (!ok)
+    {
+        return "?";
+    }
+
+    std::wstring wide(path.data(), length);
+    size_t slash = wide.find_last_of(L"\\/");
+    std::wstring base = (slash == std::wstring::npos) ? wide : wide.substr(slash + 1U);
+    int size = WideCharToMultiByte(CP_UTF8, 0U, base.c_str(), -1, nullptr, 0, nullptr, nullptr);
+
+    if (size <= 0)
+    {
+        return "?";
+    }
+
+    std::vector<char> buffer(static_cast<size_t>(size), '\0');
+
+    if (WideCharToMultiByte(CP_UTF8, 0U, base.c_str(), -1, buffer.data(), size, nullptr, nullptr) <= 0)
+    {
+        return "?";
+    }
+
+    return std::string(buffer.data());
+}
+
+/**
+ * 自プロセスが接続したコンソールに付いているプロセスが、allowed_pids (補助の親とその子孫) だけであるかを調べます。
+ * allowed_pids だけの場合は空文字列を返し、ほかのプロセスが 1 つでも付いている場合や一覧を取得できない場合は、
+ * kWindowsNotIsolatedTag で始まる理由を返します (テストの補助。確認は含みません)。
+ *
+ * CTRL_C_EVENT はプロセス グループを限定できず、コンソールに付いているすべてのプロセスへ届く。
+ * テストのプロセスが含まれないことだけを確かめても、同じコンソールに付いている make、シェル、OpenCppCoverage、
+ * 並列に動くほかのテストへ届くことは防げないため、付いているプロセスの全体を照合する。
+ * 補助の親は CREATE_NO_WINDOW で起動するが、文書はこのフラグについて「console handle is not set」とだけ記載し、
+ * 新しいコンソールを作ることを定めていない。新しいコンソールを作ることを定めているのは CREATE_NEW_CONSOLE と
+ * AllocConsole だけである。また、ほかのプロセスが AttachConsole であとから同じコンソールへ付くこともできる。
+ * このため、起動の方法でコンソールが分かれることを前提にせず、イベントを送る直前に毎回確かめる。
+ * GetConsoleProcessList は、配列が足りない場合に何も格納せずに必要な要素の数を返すため、広げて取り直す。
+ * see: https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent
+ * see: https://learn.microsoft.com/en-us/windows/console/getconsoleprocesslist
+ * see: https://learn.microsoft.com/en-us/windows/console/attachconsole
+ * see: https://learn.microsoft.com/en-us/windows/console/creation-of-a-console
+ * see: https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
+ */
+static std::string windows_console_foreign_processes(const std::vector<DWORD> &allowed_pids)
+{
+    std::vector<DWORD> list(64U, 0U);
+    DWORD count = 0U;
+
+    for (int attempt = 0; attempt < 4; attempt++)
+    {
+        count = GetConsoleProcessList(list.data(), static_cast<DWORD>(list.size()));
+        if (count == 0U)
+        {
+            DWORD error = GetLastError();
+
+            return std::string(kWindowsNotIsolatedTag) + " GetConsoleProcessList-failed error=" + std::to_string(error);
+        }
+
+        if (count <= list.size())
+        {
+            break;
+        }
+
+        list.assign(static_cast<size_t>(count) + 16U, 0U);
+    }
+
+    if (count > list.size())
+    {
+        return std::string(kWindowsNotIsolatedTag) + " GetConsoleProcessList-unstable count=" + std::to_string(count);
+    }
+
+    std::string foreign;
 
     for (DWORD i = 0U; i < count; i++)
     {
-        if (list[i] == origin_pid)
+        bool allowed = false;
+
+        for (const DWORD pid : allowed_pids)
         {
-            return false;
+            allowed = allowed || (pid == list[i]);
+        }
+
+        if (!allowed)
+        {
+            foreign += " " + std::to_string(list[i]) + ":" + windows_process_image_name(list[i]);
         }
     }
 
-    return true;
+    if (foreign.empty())
+    {
+        return std::string();
+    }
+
+    list.resize(count);
+
+    return std::string(kWindowsNotIsolatedTag) + " attached=" + windows_join_pids(list) +
+           " allowed=" + windows_join_pids(allowed_pids) + " foreign=" + foreign;
+}
+
+/**
+ * 補助の親とその子孫の PID の一覧を返します。補助の親の PID に加え、子が準備の目印 (dir\ready) へ書いた PID と、
+ * 孫が dir\grandchild.pid へ書いた PID を、書かれている場合に含めます (テストの補助。確認は含みません)。
+ */
+static std::vector<DWORD> windows_helper_tree_pids(const std::string &dir)
+{
+    std::vector<DWORD> pids = {GetCurrentProcessId()};
+    const std::string files[] = {dir + "\\ready", dir + "\\grandchild.pid"};
+
+    for (const std::string &file : files)
+    {
+        DWORD pid = static_cast<DWORD>(std::strtoul(windows_read_text_file(file).c_str(), nullptr, 10));
+
+        if (pid != 0U)
+        {
+            pids.push_back(pid);
+        }
+    }
+
+    return pids;
 }
 
 /**
@@ -6944,17 +7075,19 @@ static void windows_enable_event(const DWORD ctrl_event)
 
 /**
  * 補助の親の役から、自分のコンソールへコンソール制御イベントを送ります。CTRL_C_EVENT はコンソールの全体へ、
- * CTRL_BREAK_EVENT は自分のプロセス グループへ送ります。送れない場合は、理由を書いて終了します
- * (テストの補助。確認は含みません)。
+ * CTRL_BREAK_EVENT は自分のプロセス グループへ送ります。送る直前に、コンソールに付いているプロセスが allowed_pids
+ * (補助の親とその子孫) だけであることを確かめ、ほかのプロセスが付いている場合や送れない場合は、送らずに理由を書いて
+ * 終了します (テストの補助。確認は含みません)。
  * see: https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent
  */
-static void windows_send_event_to_self(const DWORD ctrl_event, const DWORD origin_pid)
+static void windows_send_event_to_self(const DWORD ctrl_event, const std::vector<DWORD> &allowed_pids)
 {
     BOOL sent;
+    const std::string foreign = windows_console_foreign_processes(allowed_pids);
 
-    if (!windows_console_is_isolated(origin_pid))
+    if (!foreign.empty())
     {
-        std::fprintf(stderr, "console-not-isolated\n");
+        std::fprintf(stderr, "%s event=%s\n", foreign.c_str(), windows_event_name(ctrl_event));
         std::fflush(stderr);
         ExitProcess(static_cast<UINT>(kWindowsRoleNoConsole));
     }
@@ -6976,20 +7109,22 @@ static void windows_send_event_to_self(const DWORD ctrl_event, const DWORD origi
     }
 }
 
-/** 子の準備ができた目印を待ってから、コンソール制御イベントを自分へ送るスレッドを起動します (テストの補助。確認は含みません)。 */
-static std::thread windows_send_event_when_ready(const DWORD ctrl_event, const std::string &ready_file,
-                                                 const DWORD origin_pid)
+/**
+ * 子の準備の目印 (dir\ready) を待ってから、コンソール制御イベントを自分へ送るスレッドを起動します。
+ * 送る直前に、補助の親とその子孫だけがコンソールに付いていることを確かめます (テストの補助。確認は含みません)。
+ */
+static std::thread windows_send_event_when_ready(const DWORD ctrl_event, const std::string &dir)
 {
     return std::thread(
-        [ctrl_event, ready_file, origin_pid]()
+        [ctrl_event, dir]()
         {
-            if (windows_wait_text_line(ready_file).empty())
+            if (windows_wait_text_line(dir + "\\ready").empty())
             {
                 std::fprintf(stderr, "ready-timeout\n");
                 std::fflush(stderr);
             }
 
-            windows_send_event_to_self(ctrl_event, origin_pid);
+            windows_send_event_to_self(ctrl_event, windows_helper_tree_pids(dir));
         });
 }
 
@@ -7021,16 +7156,14 @@ static BOOL WINAPI windows_probe_handler(DWORD ctrl_type)
     return FALSE;
 }
 
-/** 補助の役 probe: 自分のコンソールで CTRL_BREAK_EVENT と CTRL_C_EVENT を受けられることを確かめます (テストの補助。確認は含みません)。 */
-static int windows_role_probe(const std::vector<std::string> &args)
+/**
+ * 補助の役 probe: 自分のコンソールで CTRL_BREAK_EVENT と CTRL_C_EVENT を受けられることを確かめます。
+ * 子を起動しないため、それぞれのイベントを送る直前に、コンソールに付いているのが自分だけであることを確かめます
+ * (テストの補助。確認は含みません)。
+ */
+static int windows_role_probe(const std::vector<std::string> &)
 {
-    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[0].c_str(), nullptr, 10));
-
-    if (!windows_console_is_isolated(origin_pid))
-    {
-        std::fprintf(stderr, "probe: 補助のプロセスが、テストのプロセスと別のコンソールを持てません。\n");
-        return kWindowsRoleNoConsole;
-    }
+    const std::vector<DWORD> allowed_pids = {GetCurrentProcessId()};
 
     s_windows_probe_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (s_windows_probe_event == nullptr || !SetConsoleCtrlHandler(windows_probe_handler, TRUE))
@@ -7043,7 +7176,7 @@ static int windows_role_probe(const std::vector<std::string> &args)
 
     for (const DWORD ctrl_event : kWindowsConsoleEvents)
     {
-        windows_send_event_to_self(ctrl_event, origin_pid);
+        windows_send_event_to_self(ctrl_event, allowed_pids);
 
         if (WaitForSingleObject(s_windows_probe_event, 5000U) != WAIT_OBJECT_0)
         {
@@ -7082,7 +7215,7 @@ static BOOL WINAPI windows_child_break_handler(DWORD ctrl_type)
 
 /**
  * 補助の役 child-break: 引数は <遅延 [ms]> <孫の PID のファイル|-> <後始末の目印|-> <準備の目印|->。
- * 孫を起動して PID が書かれるのを待ち、準備の目印を書いて 30 秒待ちます (テストの補助。確認は含みません)。
+ * 孫を起動して PID が書かれるのを待ち、準備の目印へ自分の PID を書いて 30 秒待ちます (テストの補助。確認は含みません)。
  */
 static int windows_role_child_break(const std::vector<std::string> &args)
 {
@@ -7122,8 +7255,11 @@ static int windows_role_child_break(const std::vector<std::string> &args)
 
     if (args[3] != "-")
     {
-        /* 書けない場合は、親が準備の目印を待ち切れずにテストが失敗して分かるため、戻り値は明示的に破棄する。 */
-        (void)windows_write_text_file(args[3], "ready\n");
+        /*
+         * 補助の親が、コンソールに付いているプロセスを照合できるよう、自分の PID を書く。
+         * 書けない場合は、親が準備の目印を待ち切れずにテストが失敗して分かるため、戻り値は明示的に破棄する。
+         */
+        (void)windows_write_text_file(args[3], std::to_string(GetCurrentProcessId()) + "\n");
     }
 
     Sleep(30000U);
@@ -7137,7 +7273,7 @@ static BOOL WINAPI windows_child_ignore_handler(DWORD)
     return TRUE;
 }
 
-/** 補助の役 child-ignore: 引数は <待つ時間 [ms]> <終了コード> <準備の目印|->。コンソール制御イベントを無視して待ちます (テストの補助。確認は含みません)。 */
+/** 補助の役 child-ignore: 引数は <待つ時間 [ms]> <終了コード> <準備の目印|->。準備の目印へ自分の PID を書き、コンソール制御イベントを無視して待ちます (テストの補助。確認は含みません)。 */
 static int windows_role_child_ignore(const std::vector<std::string> &args)
 {
     if (!SetConsoleCtrlHandler(windows_child_ignore_handler, TRUE))
@@ -7147,8 +7283,11 @@ static int windows_role_child_ignore(const std::vector<std::string> &args)
 
     if (args[2] != "-")
     {
-        /* 書けない場合は、親が準備の目印を待ち切れずにテストが失敗して分かるため、戻り値は明示的に破棄する。 */
-        (void)windows_write_text_file(args[2], "ready\n");
+        /*
+         * 補助の親が、コンソールに付いているプロセスを照合できるよう、自分の PID を書く。
+         * 書けない場合は、親が準備の目印を待ち切れずにテストが失敗して分かるため、戻り値は明示的に破棄する。
+         */
+        (void)windows_write_text_file(args[2], std::to_string(GetCurrentProcessId()) + "\n");
     }
 
     Sleep(static_cast<DWORD>(std::strtoul(args[0].c_str(), nullptr, 10)));
@@ -7220,7 +7359,6 @@ static int windows_role_parent_relay(const std::vector<std::string> &args)
 {
     const DWORD ctrl_event = windows_parse_event(args[0]);
     const std::string ready = args[1] + "\\ready";
-    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[2].c_str(), nullptr, 10));
     windows_argv child;
     int exit_code = 0;
 
@@ -7230,7 +7368,7 @@ static int windows_role_parent_relay(const std::vector<std::string> &args)
     (void)cplat_shutdown_request_register(
         windows_print_request_callback,
         nullptr); /* 失敗した場合は、出力に request-callback がないことで分かるため、戻り値は明示的に破棄する。 */
-    std::thread sender = windows_send_event_when_ready(ctrl_event, ready, origin_pid);
+    std::thread sender = windows_send_event_when_ready(ctrl_event, args[1]);
     int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
     sender.join();
     std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
@@ -7243,7 +7381,6 @@ static int windows_role_parent_plain(const std::vector<std::string> &args)
 {
     const DWORD ctrl_event = windows_parse_event(args[0]);
     const std::string ready = args[1] + "\\ready";
-    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[2].c_str(), nullptr, 10));
     windows_argv child;
     cplat_process_options options = {};
     int exit_code = 0;
@@ -7254,7 +7391,7 @@ static int windows_role_parent_plain(const std::vector<std::string> &args)
     (void)cplat_shutdown_request_register(
         windows_print_request_callback,
         nullptr); /* 失敗した場合は、出力に request-callback がないことで分かるため、戻り値は明示的に破棄する。 */
-    std::thread sender = windows_send_event_when_ready(ctrl_event, ready, origin_pid);
+    std::thread sender = windows_send_event_when_ready(ctrl_event, args[1]);
     int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
     sender.join();
     std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
@@ -7268,7 +7405,6 @@ static int windows_role_parent_deferred(const std::vector<std::string> &args)
     const DWORD ctrl_event = windows_parse_event(args[0]);
     const std::string ready = args[1] + "\\ready";
     const std::string pid_file = args[1] + "\\grandchild.pid";
-    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[2].c_str(), nullptr, 10));
     windows_argv child;
     int exit_code = 0;
 
@@ -7278,7 +7414,7 @@ static int windows_role_parent_deferred(const std::vector<std::string> &args)
     (void)cplat_shutdown_register(
         windows_print_final_callback,
         nullptr); /* 失敗した場合は、出力に final-callback がないことで分かるため、戻り値は明示的に破棄する。 */
-    std::thread sender = windows_send_event_when_ready(ctrl_event, ready, origin_pid);
+    std::thread sender = windows_send_event_when_ready(ctrl_event, args[1]);
     sender.detach();
     int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
     std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
@@ -7291,7 +7427,6 @@ static int windows_role_parent_canceled(const std::vector<std::string> &args)
 {
     const DWORD ctrl_event = windows_parse_event(args[0]);
     const std::string ready = args[1] + "\\ready";
-    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[2].c_str(), nullptr, 10));
     const std::string self = windows_self_path();
 
     windows_enable_event(ctrl_event);
@@ -7314,7 +7449,7 @@ static int windows_role_parent_canceled(const std::vector<std::string> &args)
         std::fprintf(stderr, "ready-timeout\n");
     }
 
-    windows_send_event_to_self(ctrl_event, origin_pid);
+    windows_send_event_to_self(ctrl_event, windows_helper_tree_pids(args[1]));
     Sleep(300U);
 
     windows_argv exit_argv;
@@ -7362,15 +7497,15 @@ static int windows_run_helper_role(const std::string &role, const std::vector<st
         size_t arg_count;
         int (*run)(const std::vector<std::string> &);
     } roles[] = {
-        {"probe", 1U, windows_role_probe},
+        {"probe", 0U, windows_role_probe},
         {"child-break", 4U, windows_role_child_break},
         {"child-ignore", 3U, windows_role_child_ignore},
         {"pid-sleep", 1U, windows_role_pid_sleep},
         {"output", 0U, windows_role_output},
-        {"parent-relay", 3U, windows_role_parent_relay},
-        {"parent-plain", 3U, windows_role_parent_plain},
-        {"parent-deferred", 3U, windows_role_parent_deferred},
-        {"parent-canceled", 3U, windows_role_parent_canceled},
+        {"parent-relay", 2U, windows_role_parent_relay},
+        {"parent-plain", 2U, windows_role_parent_plain},
+        {"parent-deferred", 2U, windows_role_parent_deferred},
+        {"parent-canceled", 2U, windows_role_parent_canceled},
         {"parent-timeout", 1U, windows_role_parent_timeout},
     };
 
@@ -7417,7 +7552,16 @@ static const int s_windows_helper_role_dispatched = windows_dispatch_helper_role
 /**
  * 自プロセスを、新しいコンソール (ウィンドウなし) と新しいプロセス グループで補助の役として起動し、終了を待ちます。
  * 標準出力と標準エラー出力は log_path のファイルへ書かせ、終了の後に読んで返します (テストの補助。確認は含みません)。
+ *
+ * CREATE_NO_WINDOW について、文書は「console handle is not set」とだけ記載し、新しいコンソールを作ることを定めていない
+ * (文書の誤りとして報告された問題があり、実際の動作はウィンドウのない新しいコンソールを作るとされる)。
+ * 文書が新しいコンソールを作ることを定める CREATE_NEW_CONSOLE は、CREATE_NEW_PROCESS_GROUP を無視すると記載されており、
+ * 補助の親が自分のプロセス グループへ CTRL_BREAK_EVENT を送る前提が崩れるため使わない。
+ * どちらの場合も、イベントを送る安全の条件は、補助の親が送る直前にコンソールに付いているプロセスを照合して確かめる
+ * (windows_console_foreign_processes())。
  * see: https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
+ * see: https://learn.microsoft.com/en-us/windows/console/creation-of-a-console
+ * see: https://github.com/MicrosoftDocs/Console-Docs/issues/119
  */
 static windows_helper_result windows_run_helper_in_new_console(const std::vector<std::string> &args,
                                                                const std::string &log_path)
@@ -7501,11 +7645,16 @@ static std::string windows_console_unavailable_reason()
         return reason;
     }
 
-    windows_helper_result probe = windows_run_helper_in_new_console(
-        {windows_role_arg("probe"), std::to_string(GetCurrentProcessId())}, dir + "\\probe.log");
+    windows_helper_result probe = windows_run_helper_in_new_console({windows_role_arg("probe")}, dir + "\\probe.log");
     if (!probe.launched)
     {
         reason = "新しいコンソールで補助のプロセスを起動できないため、コンソール制御イベントの確認を省略します。";
+    }
+    else if (probe.exit_code != 0U && probe.output.find(kWindowsNotIsolatedTag) != std::string::npos)
+    {
+        reason = "補助のプロセスのコンソールに、補助のプロセス以外のプロセスが付いているため、"
+                 "コンソール制御イベントを送らずに確認を省略します。(" +
+                 probe.output + ")";
     }
     else if (probe.exit_code != 0U)
     {
@@ -7527,9 +7676,9 @@ static windows_helper_result windows_run_console_scenario(const char *role, cons
     (void)DeleteFileW(windows_widen(dir + "\\ready").c_str());
     (void)DeleteFileW(windows_widen(pid_file).c_str());
 
-    windows_helper_result result = windows_run_helper_in_new_console(
-        {windows_role_arg(role), windows_event_name(ctrl_event), dir, std::to_string(GetCurrentProcessId())},
-        dir + "\\" + role + "-" + windows_event_name(ctrl_event) + ".log");
+    windows_helper_result result =
+        windows_run_helper_in_new_console({windows_role_arg(role), windows_event_name(ctrl_event), dir},
+                                          dir + "\\" + role + "-" + windows_event_name(ctrl_event) + ".log");
     result.grandchild_pid = static_cast<DWORD>(std::strtoul(windows_read_text_file(pid_file).c_str(), nullptr, 10));
     result.grandchild_gone = (result.grandchild_pid != 0U) && windows_wait_process_gone(result.grandchild_pid);
 
@@ -7547,6 +7696,26 @@ static size_t windows_count_text(const std::string &text, const std::string &par
     }
 
     return count;
+}
+
+/**
+ * 補助の親のいずれかが、コンソールに補助の親とその子孫以外のプロセスが付いていたためにイベントを送らなかった場合に、
+ * 確認を省略する理由を返します。すべて送った場合は空文字列を返します (テストの補助。確認は含みません)。
+ */
+static std::string windows_not_isolated_reason(const std::vector<windows_helper_result> &results)
+{
+    for (const windows_helper_result &helper : results)
+    {
+        if (helper.exit_code == static_cast<DWORD>(kWindowsRoleNoConsole) &&
+            helper.output.find(kWindowsNotIsolatedTag) != std::string::npos)
+        {
+            return "補助の親のコンソールに、補助の親とその子孫以外のプロセスが付いているため、コンソール制御イベントを"
+                   "送らずに確認を省略します。(" +
+                   helper.output + ")";
+        }
+    }
+
+    return std::string();
 }
 
 // 子孫の管理を有効にした同期の実行で、期限切れの後に孫プロセスが残らないことの確認
@@ -7815,6 +7984,14 @@ TEST(processTest, ManagedRunSyncRelaysConsoleEventAndParentContinues)
             dir)); // [手順] - 新しいコンソールの補助の親で終了要求コールバックを登録し、子孫の管理を有効にした同期の実行の待機中に、CTRL_C_EVENT と CTRL_BREAK_EVENT を 1 回ずつ受けさせる。
     }
 
+    std::string skip_reason = windows_not_isolated_reason(results);
+    if (!skip_reason.empty())
+    {
+        // Cleanup
+        windows_remove_temp_dir(dir);
+        GTEST_SKIP() << skip_reason;
+    }
+
     // Assert
     for (const windows_helper_result &helper : results)
     {
@@ -7858,6 +8035,14 @@ TEST(processTest, PlainRunSyncDoesNotRelayConsoleEvent)
             dir)); // [手順] - 新しいコンソールの補助の親で終了要求コールバックを登録し、イベントを無視する子を子孫の管理なしで実行する同期の実行の待機中に、CTRL_C_EVENT と CTRL_BREAK_EVENT を 1 回ずつ受けさせる。
     }
 
+    std::string skip_reason = windows_not_isolated_reason(results);
+    if (!skip_reason.empty())
+    {
+        // Cleanup
+        windows_remove_temp_dir(dir);
+        GTEST_SKIP() << skip_reason;
+    }
+
     // Assert
     for (const windows_helper_result &helper : results)
     {
@@ -7899,6 +8084,14 @@ TEST(processTest, ManagedRunSyncDefersParentTerminationUntilChildrenEnd)
         results.push_back(windows_run_console_scenario(
             "parent-deferred", ctrl_event,
             dir)); // [手順] - 新しいコンソールの補助の親で終了コールバックだけを登録し、孫を起動する子を子孫の管理を有効にして実行する同期の実行の待機中に、CTRL_C_EVENT と CTRL_BREAK_EVENT を 1 回ずつ受けさせる。
+    }
+
+    std::string skip_reason = windows_not_isolated_reason(results);
+    if (!skip_reason.empty())
+    {
+        // Cleanup
+        windows_remove_temp_dir(dir);
+        GTEST_SKIP() << skip_reason;
     }
 
     // Assert
@@ -7953,6 +8146,14 @@ TEST(processTest, ManagedRunSyncReturnsCanceledWhileParentTerminationIsPending)
         results.push_back(windows_run_console_scenario(
             "parent-canceled", ctrl_event,
             dir)); // [手順] - 新しいコンソールの補助の親で、中継の対象の待機中に CTRL_C_EVENT と CTRL_BREAK_EVENT を 1 回ずつ受けさせた後、別のスレッドから中継の対象の実行と、中継の対象でない実行を呼ぶ。
+    }
+
+    std::string skip_reason = windows_not_isolated_reason(results);
+    if (!skip_reason.empty())
+    {
+        // Cleanup
+        windows_remove_temp_dir(dir);
+        GTEST_SKIP() << skip_reason;
     }
 
     // Assert
