@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-05 23:40:00 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-06 11:50:00 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261205-systemd-live-verification-overview.md` (全体管理文書)、`261205-systemd-live-verification-discussion.md` (検討用 Markdown)、`261205-systemd-live-verification-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
@@ -71,6 +71,7 @@ Table: 確認の環境 (2026-12-05 に読み取りで確認)
     - 名前が `cplat-verify-` で始まるテスト用の unit の作成、起動、停止、リロード、`reset-failed`、削除。`systemd-run` による一時 unit も、同じ接頭辞の名前を付けます。
     - 確認用プログラムの `install` と `uninstall` の実行。
     - `journalctl` と `coredumpctl` による記録の読み取り。
+    - 確認の間に `systemd-coredump` が保存した `svcverify` のコア ダンプのファイルの削除 (「後片付け」)。sudo でファイルを削除するのは、このファイルだけです。
 - 実 logind の停止、パッケージの導入、`/etc/systemd/system.conf`、`/etc/systemd/coredump.conf`、`core_pattern` の変更、WSL の再起動、シャットダウンの予約は行いません。
 - `install` は `systemctl enable` も実行します。1 つの条件の確認ごとに `uninstall` まで行い、次の条件へ進みます。
 - 確認は、ビルド済みの `app/cplat/prod/lib/libcplat.so` を使います。確認の途中で cplat を作り直しません。
@@ -98,10 +99,9 @@ Table: 手順書の節の構成
 | 付録 | 確認用プログラムのソース |
 
 > [!NOTE]
-> 手順書は正本文書のため、最終形だけを書きます。「結果の記録」の節には、確認済みの環境の条件 (OS の版、systemd の版、WSL か実機か) と、項目ごとの合否と観察した値を載せます。実施日と作業の経過は手順書に書かず、全体管理文書の「反映と検証の記録」と、対策元の残課題一覧の各項目に記録します。
-
-> [!IMPORTANT]
-> 未決定。実施日を手順書に載せるかどうかは、検討用 Markdown の確認項目 Q-012 の回答で確定します。上の記載は推奨の案です。
+> 手順書は正本文書のため、最終形だけを書きます。「結果の記録」の節には、確認済みの環境の条件 (OS の版、systemd の版、WSL か実機か) と、項目ごとの合否と観察した値を載せます。実施日の列は設けません。実施日と作業の経過は手順書に書かず、全体管理文書の「反映と検証の記録」と、対策元の残課題一覧の各項目に記録します。
+>
+> 「結果の記録」の表の列は、「項目、環境、合否、観察した値」です。
 
 ### 確認用プログラム
 
@@ -123,7 +123,7 @@ Table: `svcverify` の条件
 | 条件 | サービス名 | 定義 |
 | --- | --- | --- |
 | 正常 | `cplat-verify-normal` | `on_run` が `cplat_service_wait_for_stop()` で停止を待つ。`on_reload` を持つ |
-| すぐ失敗する | `cplat-verify-failstart` | `on_start` が失敗を返す (失敗の起こし方は未決定。下の注記を参照) |
+| すぐ失敗する | `cplat-verify-failstart` | `on_start` が失敗を返す |
 | `on_run` が止まる | `cplat-verify-stall` | `on_run` が `cplat_service_wait_for_stop()` を呼ばずに待ち続ける |
 | `on_reload` なし | `cplat-verify-noreload` | 正常の定義から `on_reload` を除く |
 
@@ -169,10 +169,9 @@ Table: S1 の操作と期待する結果
 - **`ExecReload` なしのリロードの拒否**: `cplat-verify-noreload` を `install` し、生成された unit に `ExecReload=` の行がないこと。起動した後の `systemctl reload` が拒否され、サービスが `active (running)` のままであること。
 
 > [!NOTE]
-> イベント監視スレッドの起動の失敗そのものは、公開 API から起こせません。起動の失敗を systemd がどう記録するかは、`on_start` が失敗を返す条件で確認します。
-
-> [!IMPORTANT]
-> 未決定。起動の失敗をどの条件で確認するか (スレッドの起動の失敗そのものを通すか、残課題に残すか) は、検討用 Markdown の確認項目 Q-013 の回答で確定します。上の記載は推奨の案です。
+> イベント監視スレッドの起動の失敗そのものは、公開 API から起こせません。起動の失敗を systemd がどう記録するかは、`on_start` が失敗を返す条件で確認します。systemd から見える事象は、どちらの失敗でも「`READY=1` の前に、失敗の終了コードでプロセスが終わる」ことです。
+>
+> 手順書には、この条件ではイベント監視スレッドの起動の失敗そのものは通らないことを明記します。対策元の棚卸しの BL-011 の「起動の失敗の記録」は、この確認をもって確認済みとします。スレッドの起動の失敗から失敗の終了コードまでの経路は、単体テストの対象です。
 
 #### S4 STOPPING=1 の後の通知の扱い
 
@@ -218,8 +217,8 @@ systemd 本体の通知のソケットは詰まらせません。この方法で
 
 合否の基準は、リロードと停止のそれぞれで、待ち時間 (または上限の超過) を記録できたことです。対策元の項目が求めているのは待ち時間の実測と記録で、事前に定める期待値がないためです。
 
-> [!IMPORTANT]
-> 未決定。測定の上限 (120 秒) は、検討用 Markdown の確認項目 Q-014 の回答で確定します。上の記載は推奨の案です。
+> [!NOTE]
+> 測定の上限の 120 秒は、systemd の停止の期限の既定 (90 秒) を明確に超える値です。実運用では 90 秒で systemd が `SIGKILL` を送るため、それより長い待ちは、利用者から見て同じ結果になります。待ちは、リロードと停止の 2 回で最大約 4 分です。
 
 #### S7 イベント監視スレッドの回収の期限の超過
 
@@ -245,11 +244,13 @@ Table: S7 の確認と期待する結果
 - `systemctl --failed` に、`cplat-verify-` で始まる unit が残っていないこと。
 - `svcverify`、`fakelogind`、`notifytool`、専用のバスの `dbus-daemon`、`gdb` のプロセスが残っていないこと。
 - 一時ディレクトリを削除したこと。
+- 確認の間に `systemd-coredump` が保存した `svcverify` のコア ダンプのファイルが、`/var/lib/systemd/coredump/` に残っていないこと。
 
-`systemd-coredump` が保存したコア ダンプは、削除しません。残る場合は、ファイルの名前と大きさを結果に記録します。
+`systemd-coredump` が保存したコア ダンプのファイルは、次のとおり扱います。
 
-> [!IMPORTANT]
-> 未決定。保存されたコア ダンプを後片付けで削除するかどうかは、検討用 Markdown の確認項目 Q-015 の回答で確定します。上の記載は推奨の案です。
+- 削除の対象は、確認の間に保存された `svcverify` のコア ダンプのファイルだけです。対象は、`coredumpctl list` で実行ファイルが `svcverify` の記録を選び、`coredumpctl info` の `Storage:` に示されたファイルとして特定します。ほかのプログラムのコア ダンプのファイルは削除しません。
+- 削除は、S7 の証跡 (`coredumpctl` の記録の有無と内容) を記録した後に、sudo で行います。
+- journal に残る `coredumpctl` の記録は消しません。
 
 ### 結果の記録
 
@@ -277,6 +278,7 @@ Table: 書き込み先のファイル
 
 - `/etc/systemd/system/cplat-verify-*.service` (`install` が作成し、`uninstall` が削除する)。
 - セッション用の一時ディレクトリの、確認用プログラムのソース、実行ファイル、専用のバスのソケット、通知用のソケット。
+- `systemd-coredump` が `/var/lib/systemd/coredump/` に保存した `svcverify` のコア ダンプのファイル (S7 で保存された場合。後片付けで削除する)。
 
 ## 並行する案件との関係とコミットの順序
 
@@ -285,7 +287,7 @@ Table: 書き込み先のファイル
 - **確認に使うライブラリ**: 確認は、(1) から (5) のコミットを含む cplat をビルドした `libcplat.so` で行います。確認の間は、同じ WSL で cplat の make を実行しません。ほかの案件が cplat をビルドまたはテストしている間は、確認を始めません。
 - **重なるファイル**:
     - `app/cplat/docs/README.md` は、`261204-managed-system` も変更します (cplat の前提をまとめる文書の新設に伴う、文書一覧への追加)。この案件の変更は 1 行の追加で、`261204-managed-system` のコミットの後の `README.md` に対して行います。「アカウントとセッションの実機検証手順」の行の番号 (141 行) は、その時点の位置に読み替えます。
-- **先行する案件による製品のコードの変更**: `261204-managed-system` は、`app/cplat/prod/libsrc/cplat/service/service_linux.c` の `systemctl` の実行 (`install` と `uninstall` の `daemon-reload`、`enable`、`stop`、`disable` と、版の取得) を、有限の期限を持つ実行へ置き換える予定です。この案件は、その変更を含む `libcplat.so` で確認します。影響は次のとおりです。
+- **先行する案件による製品のコードの変更**: `261204-managed-system` は、`app/cplat/prod/libsrc/cplat/service/service_linux.c` の `systemctl` の実行 (`install` と `uninstall` の `daemon-reload`、`enable`、`stop`、`disable` と、版の取得) を、有限の期限を持つ実行 (`stop` は 200 秒、ほかのコマンドは 30 秒。期限切れの後の猶予は 5 秒) へ置き換える予定です。この案件は、その変更を含む `libcplat.so` で確認します。影響は次のとおりです。
     - この文書に記載した `service_linux.c` と `service_linux_events.c` の行番号は、cplat 55a19892 の時点の位置です。着手時に読み替えます。手順書には、行番号を書きません。
     - S1 の `install` と `uninstall` の期待する結果 (unit のファイルの作成と削除、`enable` の状態) は変わりません。`systemctl` の実行が期限で打ち切られた場合は、期待と異なる結果として、残課題一覧へ記録します。
     - `app/general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` は、同じ残課題一覧のほかの項目を対策する案件 (`261205-test-tag-placement`、`261205-porter-test-diagnostics` など) も更新します。項目ごとに書き込む箇所は別ですが、先頭のメタ情報と一覧表が重なるため、同時に編集しません。
@@ -324,17 +326,14 @@ Table: 受入条件と検証の手段
 | AC-09 | S5 の (4) を、シグナルの模擬で確認して記録し、実機でのサスペンドの確認を残課題一覧に記録している | Linux の局所の確認 (専用のバス) |
 | AC-10 | S6 の、リロードと停止の待ち時間 (または上限の超過) を記録している | Linux の局所の確認 (systemd の外のプロセス) |
 | AC-11 | S7 の 2 つの経路を確認し、`coredumpctl` の記録の有無と、確認の方法を記録している | Linux の実機確認 (この WSL の systemd と `gdb`) |
-| AC-12 | 「後片付け」の 5 点を確認し、`cplat-verify-` で始まる unit、ファイル、プロセスが残っていない | Linux の実機確認 (`systemctl` と `ls`、`ps`) |
+| AC-12 | 「後片付け」の 6 点を確認し、`cplat-verify-` で始まる unit、ファイル、プロセスと、確認の間に保存された `svcverify` のコア ダンプのファイルが残っていない。削除したコア ダンプのファイルが `svcverify` のものに限られている | Linux の実機確認 (`systemctl` と `ls`、`ps`、`coredumpctl`) |
 | AC-13 | 対策元の 8 項目の状態と確認結果を更新している。期待と異なった事象と、残る事項を、この案件の残課題一覧に記録している。`app/cplat` の `prod/` と `test/` に差分がない | Linux の局所の確認 (`git status` と `git diff --stat`)。CI は、コミットの後のサブモジュールの参照の更新で、既存のジョブが成功することだけを確かめる |
 
 期待と異なる結果が出た項目は、観察した値と再現の手順を残課題一覧へ記録していれば、その項目の受入条件を満たしたものとします。
 
 ## 未確認の事項
 
-次の事項は、読み取りの調査では確かめられていません。着手時に確かめます。成り立たない場合は、確かめた事実と理由を残課題一覧へ記録して、対象の項目を未確認として残し、ほかの項目の確認を続けます。
-
-> [!IMPORTANT]
-> 未決定。確認の方法の前提が成り立たなかった場合の扱いは、検討用 Markdown の確認項目 Q-016 の回答で確定します。上の記載は推奨の案です。
+次の事項は、読み取りの調査では確かめられていません。着手時に確かめます。成り立たない場合は、確かめた事実と理由を残課題一覧へ記録して、対象の項目を未確認として残し、ほかの項目の確認を続けます。代わりの方法へは、この案件の中では切り替えません。代わりの方法は、別の案件として合意を得てから扱います。
 
 Table: 未確認の事項
 

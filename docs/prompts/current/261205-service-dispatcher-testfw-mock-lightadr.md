@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-05 23:30:00 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-06 11:55:00 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認します。存在しない場合は、この文書を単体の決定事項の記録として扱います。この文書は正式な ADR ではありません。正式な ADR への転記はユーザーが必要時に行うため、エージェントは依頼なしに転記や正式な ADR の作成・更新を行わないでください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
@@ -20,7 +20,7 @@
 | 決定 ID | 題名 | 最終更新日 | 源泉 |
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-置き換えに伴って追加する確認の範囲) | 置き換えに伴って追加する確認の範囲 | 2026-12-05 | [Q-001](261205-service-dispatcher-testfw-mock-discussion.md#q-001-確認を追加する範囲) |
-| [LADR-002](#ladr-002-実装の担当と-windows-の検証の方法) | 実装の担当と Windows の検証の方法 | 2026-12-05 | [Q-002](261205-service-dispatcher-testfw-mock-discussion.md#q-002-実装と-windows-の検証の担当) |
+| [LADR-002](#ladr-002-実装の担当と-windows-の検証の方法) | 実装の担当と Windows の検証の方法 | 2026-12-06 | [Q-002](261205-service-dispatcher-testfw-mock-discussion.md#q-002-実装と-windows-の検証の担当)、[Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) |
 
 ## LADR-001 置き換えに伴って追加する確認の範囲
 
@@ -56,7 +56,7 @@ cplat の `serviceApiTest` は、`StartServiceCtrlDispatcherW` を自前の fake
 ## LADR-002 実装の担当と Windows の検証の方法
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-05
+最終更新日: 2026-12-06
 
 ### 背景と課題
 
@@ -68,12 +68,13 @@ cplat の `serviceApiTest` は、`StartServiceCtrlDispatcherW` を自前の fake
 - CI の Windows のジョブは、1 回に 3〜4 時間かかります (検討用 Markdown の Q-002 の Context)。
 - Windows 側のセッションは、案件 261204-managed-system を担当しています。同じ作業ツリーで make を並行して実行できません (検討用 Markdown の Q-002 の Context)。
 - 管理者権限、サービスの登録、実際のサービス制御マネージャーへの接続は要りません。mock が呼び出しを受けるためです (検討用 Markdown の Q-002 の Context)。
+- 統括が整理した案件の間の書き込みの順序では、この案件は testfw で 5 番目、cplat で 4 番目で、案件 261204-managed-system のコミットより後です (検討用 Markdown の Q-003 の Context)。
 
 ### 決定
 
 Linux 側のエージェントが実装します。push の前に、Windows 側のセッションへ局所ビルドと、`serviceApiTest` と `serviceWindowsTest` の実行を依頼します。
 
-Windows 側のセッションへ依頼する時期は、この決定に含みません。[Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) の回答で決めます。
+Windows 側のセッションへの依頼は、整理済みの案件の間の書き込みの順序を保ったまま、この案件の実装の後に、この案件だけの依頼として行います。案件 261204-managed-system の Windows の確認とは別の回にし、ほかの案件の依頼ともまとめません。
 
 ### 経緯
 
@@ -81,3 +82,4 @@ Windows 側のセッションへ依頼する時期は、この決定に含みま
 | --- | --- | --- | --- | --- |
 | 2026-12-05 11:55 | [Q-002](261205-service-dispatcher-testfw-mock-discussion.md#q-002-実装と-windows-の検証の担当) | B: Linux 側のエージェントが実装し、push の前に Windows 側のセッションへ局所検証を依頼する | なし | 新規に決定 |
 | 2026-12-05 23:30 | 統括の依頼による最終仕様の案の監査 | なし (ユーザーの選択ではない) | なし | 決定を訂正 (依頼の時期を案件 261204-managed-system の確認と合わせる記載を削除。この記載はユーザーの回答に含まれず、[Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) の回答で決める) |
+| 2026-12-06 11:29 | [Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期) | A: 順序を保ち、この案件の実装の後に、この案件だけの依頼として行う | なし | 決定を補足 (依頼の時期を確定) |

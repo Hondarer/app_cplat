@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-06 11:31:20 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-06 11:50:00 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: 対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` (BL-004、BL-005、BL-006、BL-009 の Linux 分、BL-011、BL-012、BL-015)、`261130-cplat-service-backlog.md` (BL-001 の systemd の部分)。削除されている場合があります。
 下流文書: `261205-systemd-live-verification-discussion.md` (検討用 Markdown)、`261205-systemd-live-verification-lightadr.md` (簡易 ADR)、`261205-systemd-live-verification-design.md` (最終仕様)、`261205-systemd-live-verification-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -42,7 +42,7 @@
 - 🚫 3. 最終決定事項 (最終仕様) の作成と承認の受付
     - ✅ 3.1. `261205-systemd-live-verification-design.md` の作成 (確認の項目、手順、期待する結果、後片付け、記録の形。対策元の状態を「対応中」へ更新)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (受入条件 AC-01 から AC-13 が、対策元の 8 項目と簡易 ADR の 11 件の決定をすべて覆うことを確認)
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 2026-12-06 11:31 に記録した追加の Q の回答を、簡易 ADR と最終仕様へ反映中。反映の後に統括が承認を依頼する) ← **CURRENT**
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 回答を反映した最終仕様の承認待ち。承認の依頼は統括が行う) ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
     - ⏸️ 4.1. 手順書 `app/cplat/docs/service-systemd-manual-verification.md` の骨格 (目的、必要な環境、準備、項目 S1 から S7 の手順と期待する結果、後始末、結果の記録) と、付録の確認用プログラム (`svcverify.c`、`fakelogind.c`、`notifytool.c`) のソースの作成。一時ディレクトリでのビルドの確認
     - ⏸️ 4.2. S1 生成した unit の一連の操作の確認 (`install`、`start`、`reload`、`stop`、`OOMScoreAdjust`、`uninstall`。`261130-cplat-service-backlog.md` の BL-001 の systemd の部分)
@@ -129,10 +129,10 @@ Table: 対策元の記載と現行のコードの対応
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 確認済み | 対策元の 8 項目が、実 systemd での確認と記録を求めている。利用者は cplat のサービス基盤の保守者 |
-| 範囲・境界 | 未解決 | 未回答: [Q-013](261205-systemd-live-verification-discussion.md#q-013-イベント監視スレッドの起動の失敗の確認の方法)。回答済みの分: 修正は含めず残課題へ記録する ([Q-008](261205-systemd-live-verification-discussion.md#q-008-確認で不具合が見つかった場合の扱い))。Windows は対象外で対策元に残す ([Q-011](261205-systemd-live-verification-discussion.md#q-011-windows-の-scm-の確認の扱い))。サスペンドとシャットダウンの取り消しは模擬で確認し、実機は残課題に残す ([Q-004](261205-systemd-live-verification-discussion.md#q-004-サスペンドとシャットダウンの取り消しの確認)) |
+| 範囲・境界 | 確認済み | 起動の失敗の記録は `on_start` が失敗を返す条件で確認し、BL-011 のこの部分は確認済みとする ([Q-013](261205-systemd-live-verification-discussion.md#q-013-イベント監視スレッドの起動の失敗の確認の方法))。修正は含めず残課題へ記録する ([Q-008](261205-systemd-live-verification-discussion.md#q-008-確認で不具合が見つかった場合の扱い))。Windows は対象外で対策元に残す ([Q-011](261205-systemd-live-verification-discussion.md#q-011-windows-の-scm-の確認の扱い))。サスペンドとシャットダウンの取り消しは模擬で確認し、実機は残課題に残す ([Q-004](261205-systemd-live-verification-discussion.md#q-004-サスペンドとシャットダウンの取り消しの確認)) |
 | 入力・根拠 | 確認済み | 対策元の残課題一覧、現行のコード (上の対応表。cplat 55a19892 でも行の位置が同じことを 2026-12-05 に再確認)、環境の読み取りの結果 |
-| 整合性・依存関係 | 未解決 | 未回答: [Q-012](261205-systemd-live-verification-discussion.md#q-012-手順書の結果の記録に実施日を載せるか)、[Q-015](261205-systemd-live-verification-discussion.md#q-015-確認で保存されたコア-ダンプの扱い)。回答済みの分: sudo はこれまでの許可の範囲に収める ([Q-001](261205-systemd-live-verification-discussion.md#q-001-sudo-で行う操作の範囲))。手順書には経緯を書かず、最終形だけを載せる ([Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所))。並行する案件との書き込み先とコミットの順序は、最終仕様に記載 |
-| 実現性・例外 | 未解決 | 未回答: [Q-014](261205-systemd-live-verification-discussion.md#q-014-通知のソケットが詰まった状態での測定の上限)、[Q-016](261205-systemd-live-verification-discussion.md#q-016-確認の方法の前提が成り立たなかった場合の扱い)。回答済みの分: [Q-002](261205-systemd-live-verification-discussion.md#q-002-生成した-unit-の確認に使う登録の方法)、[Q-003](261205-systemd-live-verification-discussion.md#q-003-logind-が応答しない状態の作り方)、[Q-005](261205-systemd-live-verification-discussion.md#q-005-通知のソケットが詰まった状態の作り方)、[Q-006](261205-systemd-live-verification-discussion.md#q-006-イベント監視スレッドの回収が期限を超える状態の作り方)、[Q-007](261205-systemd-live-verification-discussion.md#q-007-コア-ダンプの設定の変更)。着手時に確かめる事項と、成り立たない場合の扱いは、最終仕様の「未確認の事項」に記載 |
+| 整合性・依存関係 | 確認済み | sudo はこれまでの許可の範囲に収め ([Q-001](261205-systemd-live-verification-discussion.md#q-001-sudo-で行う操作の範囲))、加えるのは `svcverify` のコア ダンプのファイルの削除だけ ([Q-015](261205-systemd-live-verification-discussion.md#q-015-確認で保存されたコア-ダンプの扱い))。手順書には経緯を書かず、最終形だけを載せる。実施日は載せない ([Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所)、[Q-012](261205-systemd-live-verification-discussion.md#q-012-手順書の結果の記録に実施日を載せるか))。並行する案件との書き込み先とコミットの順序は、最終仕様に記載 |
+| 実現性・例外 | 確認済み | 測定の上限は 120 秒 ([Q-014](261205-systemd-live-verification-discussion.md#q-014-通知のソケットが詰まった状態での測定の上限))。前提が成り立たない項目は残課題へ記録して未確認として残す ([Q-016](261205-systemd-live-verification-discussion.md#q-016-確認の方法の前提が成り立たなかった場合の扱い))。ほかに [Q-002](261205-systemd-live-verification-discussion.md#q-002-生成した-unit-の確認に使う登録の方法)、[Q-003](261205-systemd-live-verification-discussion.md#q-003-logind-が応答しない状態の作り方)、[Q-005](261205-systemd-live-verification-discussion.md#q-005-通知のソケットが詰まった状態の作り方)、[Q-006](261205-systemd-live-verification-discussion.md#q-006-イベント監視スレッドの回収が期限を超える状態の作り方)、[Q-007](261205-systemd-live-verification-discussion.md#q-007-コア-ダンプの設定の変更)。着手時に確かめる事項と、成り立たない場合の扱いは、最終仕様の「未確認の事項」に記載 |
 | 受入条件・検証 | 確認済み | [Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所)、[Q-010](261205-systemd-live-verification-discussion.md#q-010-確認用プログラムの置き場所)。受入条件は最終仕様の AC-01 から AC-13 |
 
 ## 質問一覧
@@ -152,11 +152,11 @@ Table: 対策元の記載と現行のコードの対応
 | [Q-009](261205-systemd-live-verification-discussion.md#q-009-手順と結果の記録の置き場所) | 手順と結果の記録の置き場所 | 解決済み | Q-010、Q-011 | [LADR-009](261205-systemd-live-verification-lightadr.md) |
 | [Q-010](261205-systemd-live-verification-discussion.md#q-010-確認用プログラムの置き場所) | 確認用プログラムの置き場所 | 解決済み | Q-002、Q-009 | [LADR-010](261205-systemd-live-verification-lightadr.md) |
 | [Q-011](261205-systemd-live-verification-discussion.md#q-011-windows-の-scm-の確認の扱い) | Windows の SCM の確認の扱い | 解決済み | Q-009 | [LADR-011](261205-systemd-live-verification-lightadr.md) |
-| [Q-012](261205-systemd-live-verification-discussion.md#q-012-手順書の結果の記録に実施日を載せるか) | 手順書の結果の記録に実施日を載せるか | 解決済み | Q-009 | 未反映 |
-| [Q-013](261205-systemd-live-verification-discussion.md#q-013-イベント監視スレッドの起動の失敗の確認の方法) | イベント監視スレッドの起動の失敗の確認の方法 | 解決済み | Q-002 | 未反映 |
-| [Q-014](261205-systemd-live-verification-discussion.md#q-014-通知のソケットが詰まった状態での測定の上限) | 通知のソケットが詰まった状態での測定の上限 | 解決済み | Q-005 | 未反映 |
-| [Q-015](261205-systemd-live-verification-discussion.md#q-015-確認で保存されたコア-ダンプの扱い) | 確認で保存されたコア ダンプの扱い | 解決済み | Q-001、Q-007 | 未反映 |
-| [Q-016](261205-systemd-live-verification-discussion.md#q-016-確認の方法の前提が成り立たなかった場合の扱い) | 確認の方法の前提が成り立たなかった場合の扱い | 解決済み | Q-003、Q-004、Q-005、Q-006、Q-008 | 未反映 |
+| [Q-012](261205-systemd-live-verification-discussion.md#q-012-手順書の結果の記録に実施日を載せるか) | 手順書の結果の記録に実施日を載せるか | 解決済み | Q-009 | [LADR-009](261205-systemd-live-verification-lightadr.md) |
+| [Q-013](261205-systemd-live-verification-discussion.md#q-013-イベント監視スレッドの起動の失敗の確認の方法) | イベント監視スレッドの起動の失敗の確認の方法 | 解決済み | Q-002 | [LADR-012](261205-systemd-live-verification-lightadr.md) |
+| [Q-014](261205-systemd-live-verification-discussion.md#q-014-通知のソケットが詰まった状態での測定の上限) | 通知のソケットが詰まった状態での測定の上限 | 解決済み | Q-005 | [LADR-005](261205-systemd-live-verification-lightadr.md) |
+| [Q-015](261205-systemd-live-verification-discussion.md#q-015-確認で保存されたコア-ダンプの扱い) | 確認で保存されたコア ダンプの扱い | 解決済み | Q-001、Q-007 | [LADR-001](261205-systemd-live-verification-lightadr.md)、[LADR-007](261205-systemd-live-verification-lightadr.md) |
+| [Q-016](261205-systemd-live-verification-discussion.md#q-016-確認の方法の前提が成り立たなかった場合の扱い) | 確認の方法の前提が成り立たなかった場合の扱い | 解決済み | Q-003、Q-004、Q-005、Q-006、Q-008 | [LADR-013](261205-systemd-live-verification-lightadr.md) |
 
 ## 対象成果物と合意版
 
@@ -181,6 +181,7 @@ Table: 対策元の記載と現行のコードの対応
 | 2026-12-05 12:40 | 最終仕様の作成 | `261205-systemd-live-verification-design.md` を作成。対策元の 8 項目の状態を「対応中」へ更新。第 2 ゲート (ユーザーの承認) の待ち |
 | 2026-12-05 23:40 | 確認項目の追加 (版 2) | 最終仕様の案を監査し、回答で決まっていない判断 5 件を Q-012 から Q-016 として検討用 Markdown へ追記。最終仕様の該当箇所に「未決定」の注記を追加。先行する案件 `261204-managed-system` による `service_linux.c` と `docs/README.md` の変更との整合を、最終仕様に追記。回答を反映してから第 2 ゲートの承認を依頼する |
 | 2026-12-06 11:31 | 追加の Q の回答の記録 | 追加の Q 5 件の回答を記録した。簡易 ADR と最終仕様へ反映する |
+| 2026-12-06 11:50 | 追加の Q の回答の反映 | Q-012 A、Q-013 A、Q-014 A、Q-015 B (推奨は A)、Q-016 A を簡易 ADR に反映 (LADR-001、LADR-005、LADR-007、LADR-009 を補足し、LADR-012 と LADR-013 を追加)。最終仕様の「未決定」の注記を決定した内容に置き換え、Q-015 B に合わせて sudo の範囲、後片付け、書き込み先、受入条件 AC-12 を改めた。点検で、回答と規範から一意に導けない判断は残っていないことを確かめた (新しい Q なし)。観点別の確認をすべて確認済みにした。第 2 ゲートの承認待ち |
 
 ## 反映と検証の記録
 

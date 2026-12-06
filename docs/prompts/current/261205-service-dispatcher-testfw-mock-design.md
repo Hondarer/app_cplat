@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-05 23:27:00 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-06 11:55:00 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)、`261205-service-dispatcher-testfw-mock-lightadr.md` (簡易 ADR)、対策元の残課題一覧 `261201-clock-time-types-followup-backlog.md` (BL-003)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
@@ -140,14 +140,14 @@ Table: 追加するテスト
 - 実装は、Linux 側のエージェントが行います。既存の `ChangeServiceConfig2W` の mock と、その置き換えを手本にします。
 - 変更するコードは Windows 専用で、Linux ではコンパイルされません。Linux で確かめるのは、Linux のビルドとテストに影響がないことだけです。
 - push の前に、Windows 側のセッションへ局所検証を依頼します。依頼の内容は、testfw の mock のライブラリの作り直し、cplat の `serviceApiTest` と `serviceWindowsTest` のビルドと実行、内容のある `.warn` の確認です。
-- Windows 側のセッションへの依頼は、この案件の実装の後に、この案件だけの依頼として行います。同じ Windows の作業ツリーで make を並行して実行しません。
+- Windows 側のセッションへの依頼は、この案件の実装の後に、この案件だけの依頼として行います。案件 261204-managed-system の Windows の確認とは別の回にし、ほかの案件の依頼ともまとめません。「並行する案件との関係とコミットの順序」に記載した順序は変えません。同じ Windows の作業ツリーで make を並行して実行しません。
 - 管理者権限、サービスの登録、別のユーザーは要りません。
 - `serviceWindowsTest` は、案件 261205-porter-test-diagnostics が同じディレクトリの中で 2 本のファイル (`serviceWindowsTest.cc` と `serviceWindowsSessionTest.cc`) に分割します。回帰の確認は、分割の後の 2 本に対して行います。
 - Windows の局所検証で誤りが見つかった場合は、Linux 側のエージェントが修正し、同じ検証を再び依頼します。
 - CI の全体のジョブは、push の後の回帰の確認に使います。
 
-> [!WARNING]
-> Windows 側のセッションへ依頼する時期は未決定です。検討用 Markdown の確認項目 Q-003 の回答で確定します。上の記載 (この案件の実装の後に、この案件だけの依頼として行う) は推奨の案です。回答によっては、「並行する案件との関係とコミットの順序」のこの案件の位置も変わります。
+> [!NOTE]
+> この案件の依頼は、testfw の mock のライブラリ 1 つの作り直しと、2 つのテストの実行だけです。単独の回にすると、誤りが見つかった場合の切り分けの対象がこの案件に限られます。
 
 ## 書き込み先のファイル
 

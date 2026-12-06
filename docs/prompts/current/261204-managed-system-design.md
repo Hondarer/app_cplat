@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-05 22:16:31 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-06 12:10:00 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
@@ -52,7 +52,7 @@
 ### 公開 API の変更
 
 変更するヘッダーは `prod/include/cplat/runtime/process.h` です。  
-識別子は、この文書の案です。実装の際に、cplat の命名の規範に照らして確かめます。
+識別子は、`docs/coding-guideline.md` の「API 命名規約」(公開関数は `cplat_<カテゴリ名詞>_<動詞または属性>`、列挙型と関数ポインター型に `_t` を付けず、関数ポインター型は `_fn` で終える) に従って定めたものです。実装の際に規範との不一致が見つかった場合は、対象成果物への書き込みを止めて確認します。
 
 #### 追加する型
 
@@ -161,7 +161,7 @@ Table: argv で受け取ったコマンドの実行経路
 > ゼロ初期化した `cplat_process_options` で Windows のバッチ ファイルを指定した場合の動作が、現在と変わります。  
 > 現在は、`CreateProcessW` がバッチ ファイルを暗黙に `cmd.exe` で実行し、実行体向けの規則で引用した引数が別のコマンドとして実行される場合があります (Windows 11 の実機で確認済み)。  
 > 変更後は、起動せずに `CPLAT_ERR_UNSUPPORTED` を返します。バッチ ファイルを実行する呼び出し側は、`shell_route` に `NON_EXECUTABLE_FILE` を指定します。  
-> 「既存の関数でもバッチ ファイルを同じ規則で扱う」ことと、「シェルへの回送は項目で有効にした場合だけ行う」ことの両方を満たす扱いとして、この形にしています。承認の際に確かめる点です。
+> この扱いは、「既存の関数でもバッチ ファイルを同じ規則で扱う」ことと、「シェルへの回送は項目で有効にした場合だけ行う」ことの両方を満たし、引数が別のコマンドとして実行される暗黙の実行をなくします。リポジトリの中に、ゼロ初期化のままバッチ ファイルを起動している呼び出し元は見つかっていません。
 
 ### 子孫の管理と終了
 
@@ -227,7 +227,8 @@ Table: Windows の起動経路ごとのジョブへの入れ方
 #### 動作
 
 親が終了要求 (Linux の `SIGINT` と `SIGTERM`、Windows の `CTRL_C_EVENT` などのコンソール制御イベント) を受けると、待機中の同期の実行は、期限切れと同じ手順 (終了の依頼、猶予、強制終了、回収) を直ちに始めます。  
-戻り値は、子の終了のしかたに従います。子が回収できた場合は `CPLAT_OK` と終了コード (Linux でシグナルにより終了した場合は -1) です。新しい結果コードは設けません。
+戻り値は、子の終了のしかたに従います。子が回収できた場合は `CPLAT_OK` と終了コード (Linux でシグナルにより終了した場合は -1) です。新しい結果コードは設けません。  
+ただし、終了要求コールバックを登録していない親で、親の終了を行う同期の実行は、呼び出し元へ戻りません (「終了要求を受けた後の親の扱い」)。
 
 #### 終了処理との接続
 
@@ -240,10 +241,35 @@ Table: Windows の起動経路ごとのジョブへの入れ方
 - 既存の終了処理は `signal()` で設置するため、アプリケーションが独自に設置していた `SIGINT` と `SIGTERM` のハンドラーは置き換わります。このことは、API 仕様から参照する「cplat の前提」の文書に記載します。
 - `system()` が行う `SIGINT` と `SIGQUIT` の無視、`SIGCHLD` のブロックは行いません。
 
+#### 終了要求を受けた後の親の扱い
+
+中継の後の親の扱いは、終了要求コールバックの登録の有無で分かれます。
+
+Table: 終了要求を受けた後の親の扱い
+
+| 親の状態 | 親の扱い |
+| --- | --- |
+| 終了要求コールバックを登録している | 既存の動作のとおり、コールバックが呼ばれ、親は動き続けます。待機中の同期の実行は、中継を受けて子の終了 (終了の依頼、猶予、強制終了、回収) を見届けてから、呼び出し元へ戻ります。 |
+| 登録していない。中継の対象の同期の実行が待機中である | 親の終了を保留します。待機中の同期の実行が子の終了を見届けた後に、保留した終了要求を既存の手順で処理し、親が終了します (下記)。 |
+| 登録していない。中継の対象の同期の実行が待機中でない | 既存の動作のとおり、終了コールバックの実行の後に親が終了します。 |
+
+終了の保留は、次のとおり行います。
+
+- 保留は、中継の対象の同期の実行が 1 つでも待機中である間続きます。複数のスレッドが待機中の場合は、すべての子の終了を見届けた後に親が終了します。
+- 親の終了の遅れは、待機中の同期の実行の猶予時間と、強制終了の後の回収の上限 (`CPLAT_PROCESS_TERMINATE_WAIT_MS`) の範囲です。
+- 2 回目以降の終了要求は、既存の終了処理と同じく何もしません (`invoke_shutdown_request_callbacks_once()` は 2 回目以降の要求で何もしません)。保留を短くすることはありません。
+- 最後に子の終了を見届けた同期の実行は、親が終了するまで呼び出し元へ戻りません。それより先に子の終了を見届けた同期の実行 (複数のスレッドが待機していた場合) は、通常どおり呼び出し元へ戻ります。この扱いは Linux と Windows で同じです。
+- **Linux**: 終了処理のシグナル ハンドラーは、保留した終了要求 (シグナルの番号) を記録し、中継の通知を行って戻ります。終了コールバックの実行とシグナルの再送出は、ハンドラーの中では行いません。最後に子の終了を見届けた同期の実行が、呼び出したスレッドの通常の文脈で、既存のハンドラーと同じ手順 (終了コールバックの実行、シグナルの扱いの既定への復帰、同じシグナルの再送出) を行い、親が終了します。
+- **Windows の `CTRL_C_EVENT` と `CTRL_BREAK_EVENT`**: コンソール制御ハンドラーは OS が作るスレッドで実行され、戻るまでの時間に上限がありません ([HandlerRoutine](https://learn.microsoft.com/en-us/windows/console/handlerroutine))。ハンドラーは、中継の通知を行った後、待機中の同期の実行がすべて子の終了を見届けるまで待ち、既存の手順 (終了コールバックの実行と、`FALSE` を返して OS の既定の処理に委ねること) を続けます。最後に子の終了を見届けた同期の実行は、ハンドラーへ完了を知らせた後、OS の既定の処理が親を終了させるまで待ちます。
+
+> [!NOTE]
+> 親の終了を行う同期の実行を呼び出し元へ戻さないのは、子の終了を見届けた後は既存の手順で終了するという扱いを、呼び出し元の処理を挟まずに満たすためです。Windows でも同じ扱いにするのは、`docs/coding-guideline.md` の「プラットフォーム差異の共通契約」に従い、両方の OS で同じ契約にするためです。
+
 > [!IMPORTANT]
-> 中継の後の親の扱いは、既存の終了処理の仕組みを読んで定めた案です。承認の際に確かめる点です。
+> 次の 2 点は未決定です。検討用 Markdown の確認項目 Q-037 と Q-038 の回答で確定します。
 >
-> 中継は、既存の終了処理の動作を変えません。アプリケーションが終了要求コールバックを登録していれば、それが呼ばれ、親は動き続けます。登録していなければ、既存の動作のとおり、終了コールバックの実行の後に親がシグナルで終了します。この場合、子には終了の依頼だけが届き、猶予の後の強制終了は行われません。
+> - Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` での子の終了のさせ方。これらのイベントは、ハンドラーから戻るまでの時間に OS の上限 (既定は 5000[ms]。サービスのプロセスの `CTRL_SHUTDOWN_EVENT` は 20000[ms]) があり、猶予と回収の上限 (3000[ms]) の和が上限を超えると、子の終了を見届ける前に OS が親を終了させます。推奨の案は、これらのイベントでは保留せず、ハンドラーの中でジョブを直ちに強制終了 (`TerminateJobObject`) してから既存の手順へ進む形です。実行時に OS の上限を取得する案になった場合は、testfw に `SystemParametersInfoW` の mock を加えます。
+> - 終了を保留している間に、ほかのスレッドが中継の対象の同期の実行を新しく呼んだ場合の扱い。推奨の案は、起動せずに `CPLAT_ERR_CANCELED` を返す形です。
 
 ### 標準出力と標準エラー出力の取り込み
 
@@ -280,29 +306,32 @@ Table: Windows の起動経路ごとのジョブへの入れ方
     - 登録の解除の `stop` は、現在と同じく失敗を無視して続けます。`disable` と `daemon-reload` は、現在と同じく警告を記録して続けます。
     - `get_systemd_major_version()` は、現在の失敗の扱いと同じく -1 を返します。
 
-> [!IMPORTANT]
-> 期限と猶予時間の値は、この文書では定めていません。承認の際に確定します。  
-> `systemctl` のコマンドの応答時間の上限を示す資料が、リポジトリと確認済みの出典にないためです。値を定める際の手がかりは、次のとおりです。
->
-> - cplat が生成する unit ファイルは、`TimeoutStartSec=` と `TimeoutStopSec=` を書きません (`prod` を検索して確認)。停止の上限は、systemd の既定の `DefaultTimeoutStopSec=` に従います。
-> - `prod/libsrc/cplat/service/service_linux_events.c` は、systemd の既定の起動と停止のタイムアウトを、どちらも 90000[ms] と定義しています (`SVC_SYSTEMD_DEFAULT_TIMEOUT_START_MS`、`SVC_SYSTEMD_DEFAULT_TIMEOUT_STOP_MS`。出典は systemd-system.conf の文書)。
-> - `systemctl stop` が停止の完了まで待つ場合、`stop` の期限は unit の停止の上限より長くする必要があります。`systemctl stop` が待つ時間の上限は、確認していません (「未確認の事項」)。
-> - `daemon-reload`、`enable`、`disable`、`--version` は、unit の起動と停止を待ちません。これらの所要時間の上限を示す資料はありません。
->
-> 値は、`service_linux.c` の名前つきの定数として定義します。`stop` と、それ以外で、値を分けられる形にします。
+期限と猶予時間の値は、次のとおりです。値は、`service_linux.c` の名前つきの定数として定義し、`stop` とそれ以外で分けます。
+
+Table: systemctl の実行の期限と猶予時間
+
+| コマンド | 期限 | 期限切れの後の猶予時間 |
+| --- | --- | --- |
+| `systemctl stop` | 200 秒 | 5 秒 |
+| `systemctl daemon-reload`、`enable`、`disable`、`--version` | 30 秒 | 5 秒 |
+
+- `systemctl stop` は、`--no-block` を付けないため、停止のジョブの完了まで待ちます ([systemctl(1)](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))。cplat が生成する unit は `TimeoutStartSec=` と `TimeoutStopSec=` を書かないため、停止の上限は systemd の既定の `DefaultTimeoutStopSec=` (90 秒。`prod/libsrc/cplat/service/service_linux_events.c` の `SVC_SYSTEMD_DEFAULT_TIMEOUT_STOP_MS`) に従い、上限を過ぎると systemd は `SIGKILL` を送ってさらに待ちます ([systemd.kill(5)](https://www.freedesktop.org/software/systemd/man/latest/systemd.kill.html))。`stop` の期限は、正常な停止を打ち切らないように、この既定の上限の 2 倍に余裕を加えた値にしています。
+- ほかのコマンドは unit の起動と停止を待たないため、短い期限で D-Bus や systemd の不調を早く検出します。
+- 猶予時間は、期限切れの後に `systemctl` へ終了を依頼してから強制終了するまでの時間です。`systemctl` は `SIGTERM` で終了するため、短い値にしています。
+- 値と根拠は、定数のコメントに記載します。
+
+> [!NOTE]
+> 期限切れを外部コマンドの失敗と同じ経路で扱うのは、いまの `run_command()` が、`cplat_process_run_sync()` の `CPLAT_OK` 以外の結果をすべて失敗 (-1) として呼び出し元へ返しているためです。期限切れの `CPLAT_ERR_TIMEOUT` も、この経路にそのまま入ります。置き換えの範囲は実行の手段と期限の追加で、`cplat_service_install()` と `cplat_service_uninstall()` の戻り値と処理の流れは変えません。期限切れと実行の失敗は、トレースの文面で区別します。
 
 ### cplat の前提の文書
 
 cplat の前提を 1 つの文書にまとめます。`app/cplat/docs/prerequisites.md` を新設し、題名は「cplat の前提」とします。  
 前提とする環境 (対応する OS と最小の版など) と、cplat を使うアプリケーションへの制約 (シグナル ハンドラーなど) を、同じ文書の別の節に書きます。
 
-> [!IMPORTANT]
-> 文書の名前と範囲は、承認の際に確かめる点です。
+> [!NOTE]
+> 文書を 1 つにまとめ、名前を「cplat の前提」とするのは、前提とする環境とアプリケーションへの制約の両方を 1 か所で示し、名前と内容を一致させるためです。`docs/platform-requirements.md` は作りません。
 >
-> - 前提とする環境の文書は、`docs/platform-requirements.md` (題名「cplat の前提とする環境」) として新設すると決めていました。シグナル ハンドラーの制約は環境の前提ではないため、この名前の文書には収まりません。
-> - この案は、文書を 2 つに分けず、名前と範囲を「cplat の前提」へ広げた 1 つの文書 (`docs/prerequisites.md`) にします。文書が分かれて記載が重複しないことを優先しました。`docs/platform-requirements.md` は作りません。
-> - 別の案は、`docs/platform-requirements.md` の名前を保ち、シグナル ハンドラーの節をその中に加える形と、シグナル ハンドラーの制約だけを別の文書にする形です。
-> - Windows の版の前提を、`prod/libsrc/cplat/console/README.md` からこの文書への参照に置き換えること (下記) も、承認の際に確かめる点です。
+> `prod/libsrc/cplat/console/README.md` の Windows の版の前提をこの文書への参照に置き換えることは、既存の散らばった前提の記載をこの文書への参照に置き換える方針の 1 件です。
 
 骨子は次のとおりです。
 
@@ -320,7 +349,7 @@ cplat の前提を 1 つの文書にまとめます。`app/cplat/docs/prerequisi
     - **シグナル ハンドラー**
         - cplat がハンドラーを設置する条件: `cplat_shutdown_register()` または `cplat_shutdown_request_register()` を初めて呼んだ時点と、子孫の管理を有効にした同期の実行または `cplat_process_run_shell_sync()` を初めて呼んだ時点。設置するのは、Linux の `SIGINT` と `SIGTERM` のハンドラー、Windows のコンソール制御ハンドラーです。設置は 1 回だけで、外しません。
         - アプリケーションの独自のハンドラーとの関係: Linux では `signal()` で設置するため、先に設置していた `SIGINT` と `SIGTERM` のハンドラーは置き換わります。cplat の設置の後にアプリケーションが設置し直すと、cplat の終了処理と中継は働きません。
-        - 終了要求を受けた後の動作: 終了要求コールバックの登録の有無による違い (登録があれば親は動き続け、なければ終了コールバックの後にシグナルで終了する)。
+        - 終了要求を受けた後の動作: 終了要求コールバックの登録の有無による違い (登録があれば親は動き続ける。なければ終了コールバックの後に親が終了する。中継の対象の同期の実行の待機中は、子の終了を見届けるまで親の終了を保留する) と、保留による親の終了の遅れの範囲。
         - `system()` との違い: 子プロセスの実行中に、`SIGINT` と `SIGQUIT` の無視、`SIGCHLD` のブロックを行わないこと。
         - 上記以外に cplat がシグナルを扱う箇所の一覧。初版には、いまのコードで確かめた 2 件を記載します。対話的プロンプトは、入力の間だけ `SIGWINCH` のハンドラーを `sigaction()` で設置します (`prod/libsrc/cplat/prompt/prompt_linux.c` の 105 行目)。サービスは、Linux で `pthread_sigmask()` によりシグナルをブロックします (`prod/libsrc/cplat/service/service_linux.c` の 181 行目)。記載の範囲は、実装の際に全体を検索して確定します。
 
@@ -374,8 +403,8 @@ Table: testfw へ追加する mock
     - 実プロセスを起動するテスト (Linux と Windows の双方): 期限切れの後に孫が残らないこと、終了の依頼で子が後始末をしてから終了すること、依頼を無視する子が猶予の後に強制終了されること、シェル経由の実行、文字列の入口、出力の取り込み、終了要求の中継。
     - mock を使うテスト: ジョブの作成、割り当て、再開、`setpgid`、パイプの作成の失敗の経路と、OS の関数を呼ぶ順序。
     - Windows のバッチ ファイル: 拒否する文字を含む引数がエラーになること、許可する文字がそのまま届くこと、`shell_route` が `NEVER` の場合に `CPLAT_ERR_UNSUPPORTED` になること。
-- `test/src/libcplatTest/runtime/shutdownTest/` に、中継の通知のテストを加えます。
-- `test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` を更新します。`systemctl --version` の取得が `mock_cplat` の `cplat_process_run_sync()` を通るようになるため、呼び出し回数の期待値と、期限切れの経路を追加します。
+- `test/src/libcplatTest/runtime/shutdownTest/` に、中継の通知のテストと、終了の保留のテストを加えます。終了の保留のテストは、既存のテストと同じく `EXPECT_EXIT` の子プロセスを親の役にし、終了要求コールバックを登録しないまま中継の対象の同期の実行の待機中に終了要求を受けさせて、子の終了の後に親が同じシグナル (Windows は OS の既定の処理) で終了することを確かめます。
+- `test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` を更新します。`systemctl --version` の取得が `mock_cplat` の `cplat_process_run_sync()` を通るようになるため、呼び出し回数の期待値と、期限切れの経路を追加します。`cplat_process_run_sync()` へ渡す期限と猶予時間が、`stop` で 200 秒と 5 秒、ほかのコマンドで 30 秒と 5 秒であることを確かめます。
 - `test/src/libcplatTest/exportTest/exportTest.cc` の `CPLAT_EXPORT_TABLE_COMMON` に、`cplat_process_run_shell_sync` を加えます。
 - `mock_cplat` に `cplat_process_run_shell_sync` の mock を加えます (create-mock-cplat-mock スキル)。
 - 新しく書くテストのコメントのタグは、その時点で有効な testfw の規則に従います。
@@ -394,7 +423,7 @@ Table: 実装の段階とコミットの単位
 | 4 | app/cplat | 子孫の管理と段階的な終了 (`process.h`、`process.c`、`processTest`、`api-cheatsheet.md`) | processTest (Linux)。Windows は段階 8 でまとめて依頼 |
 | 5 | app/cplat | シェルへの回送、バッチ ファイルの規則、文字列の入口 (`mock_cplat`、`exportTest` を含む) | processTest、exportTest (Linux) |
 | 6 | app/cplat | 出力の取り込み | processTest (Linux) |
-| 7 | app/cplat | 終了要求の中継 (`shutdown.c` を含む)。`docs/prerequisites.md` のシグナル ハンドラーの節に、中継の対象の同期の実行による設置を追記 | processTest と終了処理のテスト (Linux) |
+| 7 | app/cplat | 終了要求の中継と、終了要求コールバックを登録していない親の終了の保留 (`shutdown.c` を含む)。`docs/prerequisites.md` のシグナル ハンドラーの節に、中継の対象の同期の実行による設置と、終了の保留を追記 | processTest と終了処理のテスト (Linux) |
 | 8 | app/cplat | `service_linux.c` の置き換えと `serviceLinuxTest` | serviceLinuxTest (Linux)。Windows 側のセッションで cplat のテスト全体 |
 | 9 | ルート | サブモジュールの参照の更新。`cplat_process_options` を使う app の再ビルドの確認 | `app/process-orchestration-sample` の局所テスト、CI |
 
@@ -491,7 +520,8 @@ Table: 永続的に必要な知見の反映先
 | シェルを固定のパスにする理由 (`COMSPEC` に従わない) | `process.c` のコメント、`docs/api-cheatsheet.md` |
 | `system()`、`popen()` の置き換え先 | `docs/api-cheatsheet.md` の「モジュール / プロセス情報」の表 |
 | 対応する OS の最小の版 (機能ごと) と、その根拠 | `docs/prerequisites.md` の「前提とする環境」の節 |
-| `systemctl` の実行の期限の値と根拠 | `service_linux.c` の定数のコメント |
+| `systemctl` の実行の期限と猶予時間の値 (`stop` は 200 秒、ほかは 30 秒、猶予は 5 秒) と根拠 | `service_linux.c` の定数のコメント (`see:` で `systemctl(1)` と `systemd.kill(5)` の URL) |
+| 終了要求コールバックを登録していない親が、中継の対象の同期の実行の待機中に終了を保留すること、保留による親の終了の遅れの範囲 | `docs/prerequisites.md` の「シグナル ハンドラー」の節。`shutdown.c` のコメント (Windows のハンドラーが待てる根拠として、HandlerRoutine の URL を `see:` で記載) |
 
 検討の経緯、試作プログラムの結果の一覧、見送った案は、正本の文書とコードのコメントへ書きません。
 
@@ -523,7 +553,7 @@ Table: 受入条件と検証の手段
 | AC-14 | 新しく呼ぶ OS の関数 (ジョブの作成、割り当て、再開、`setpgid`、パイプの作成) の失敗の経路が、testfw の mock を使う単体テストで確かめられている | ○ | ○ | ○ |
 | AC-15 | Windows の `CreateProcessWithLogonW` の経路と子孫の管理の組み合わせが、起動せずに `CPLAT_ERR_UNSUPPORTED` になる (mock) | - | ○ | ○ |
 | AC-16 | Windows の `CreateProcessWithTokenW` の経路で、一時停止、割り当て、再開の順に OS の関数が呼ばれ、割り当ての失敗でプロセスが終了させられる (mock) | - | ○ | ○ |
-| AC-17 | `service_linux.c` に `popen()` の呼び出しがなく、`systemctl` の実行がすべて有限の期限を持つ。期限切れが外部コマンドの失敗と同じ経路で扱われる (serviceLinuxTest) | ○ | - | ○ |
+| AC-17 | `service_linux.c` に `popen()` の呼び出しがなく、`systemctl` の実行がすべて有限の期限を持つ。期限は `stop` が 200 秒、ほかが 30 秒、猶予時間は 5 秒で、名前つきの定数で定義されている。期限切れが外部コマンドの失敗と同じ経路で扱われる (serviceLinuxTest) | ○ | - | ○ |
 | AC-18 | エクスポート テストが、`cplat_process_run_shell_sync` を含めて成功する | ○ | ○ | ○ |
 | AC-19 | `mock_cplat` に `cplat_process_run_shell_sync` の mock があり、既定で実関数へ委譲する | ○ | ○ | ○ |
 | AC-20 | `docs/prerequisites.md` があり、前提とする環境の節とシグナル ハンドラーの節を含む。`docs/README.md`、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`prod/libsrc/cplat/console/README.md` から参照されている | ○ | - | ○ |
@@ -533,24 +563,25 @@ Table: 受入条件と検証の手段
 | AC-24 | `app/process-orchestration-sample` が、ソースの変更なしでビルドでき、局所テストが成功する | ○ | - | ○ |
 | AC-25 | 変更した範囲の `.warn` に、この変更に起因する警告がない。CI の警告のまとめに新しい警告がない | ○ | ○ | ○ |
 | AC-26 | 変更した Markdown が `text_style_jp.py --dry-run` で指摘なしになる | ○ | - | - |
-| AC-27 | `docs/prerequisites.md` のシグナル ハンドラーの節が、設置の条件 (終了処理の登録と、中継の対象の同期の実行)、独自のハンドラーが置き換わること、`system()` のシグナルの設定を再現しないことを記載している | ○ | - | - |
+| AC-27 | `docs/prerequisites.md` のシグナル ハンドラーの節が、設置の条件 (終了処理の登録と、中継の対象の同期の実行)、独自のハンドラーが置き換わること、終了要求を受けた後の動作 (終了の保留を含む)、`system()` のシグナルの設定を再現しないことを記載している。`docs/platform-requirements.md` が作られていない | ○ | - | - |
 | AC-28 | Windows の版の前提 (Windows 10 1903 以降、子孫の管理は Windows 10 と Windows Server 2016 以降) の記載が `docs/prerequisites.md` の 1 か所にあり、`console/README.md`、`api-cheatsheet.md`、`account-session-manual-verification.md` に同じ前提の重複した記載が残っていない | ○ | - | - |
+| AC-29 | 終了要求コールバックを登録していない親が、中継の対象の同期の実行の待機中に終了要求 (Linux の `SIGINT` と `SIGTERM`、Windows の `CTRL_C_EVENT` と `CTRL_BREAK_EVENT`) を受けると、子と孫の終了 (終了の依頼、猶予、強制終了、回収) の後に、親が既存の手順 (終了コールバックの実行の後、Linux は同じシグナル、Windows は OS の既定の処理) で終了する。終了コールバックが 1 回だけ実行され、孫が残らない (実プロセス) | ○ | ○ | ○ |
+| AC-30 | 終了要求コールバックを登録している親は、中継の対象の同期の実行の待機中に終了要求を受けても動き続け、同期の実行は子の終了を見届けてから戻る (実プロセス) | ○ | ○ | ○ |
 
-- AC-13 の Windows の確認は、テストがコンソールを持つ場合に限ります。CI のジョブがコンソールを持たない場合の扱いは、「未確認の事項」に記載します。
+- AC-13、AC-29、AC-30 の Windows の確認は、テストがコンソールを持つ場合に限ります。CI のジョブがコンソールを持たない場合の扱いは、「未確認の事項」に記載します。
+- Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` での扱いと、終了の保留の間に新しく呼ばれた同期の実行の扱いの受入条件は、「終了要求を受けた後の親の扱い」の未決定の 2 点の確定に合わせて加えます。
 - 実プロセスを起動するテストは、ポートなどの共有の資源を使いません。孫の生存の確認には、PID とファイルの目印を使います。
 
 ## 未確認の事項
 
 次の事項は、この文書の作成の時点で確かめていません。実装の際に確かめ、仕様と異なる結果になった場合は、対象成果物への書き込みを止めて確認します。
 
-- **期限と猶予時間の値**: `service_linux.c` の `systemctl` の実行の期限と猶予時間は、承認の際に確定します。`systemctl stop` が待つ時間の上限は、公式の文書で確かめていません。
-- **中継の後の親の扱い**: 「終了処理との接続」の注記の点は、承認の際に確かめます。
-- **前提の文書の名前と範囲**: `docs/prerequisites.md` (題名「cplat の前提」) の 1 つにまとめる案と、`console/README.md` の記載の参照への置き換えは、承認の際に確かめます。
+- **`systemctl stop` の最悪の待ち時間**: 停止の上限 (90 秒) を過ぎて `SIGKILL` を送った後に、`systemctl stop` がどこまで待つかは、公式の文書と実機で確かめていません。`stop` の期限 (200 秒) は、この待ちに余裕を見た値です。
 - **Windows の最小の版の関係**: コンソールの UTF-8 の扱いは Windows 10 1903 以降、子孫の管理は Windows 10 と Windows Server 2016 以降が前提です。Windows Server のどの版が 1903 以降に当たるかは確かめていません。文書には機能ごとの前提として併記し、cplat 全体の最小の版を 1 つに定めることは行いません。
 - **cplat がシグナルを扱う箇所の全体**: `signal(`、`sigaction(`、`SetConsoleCtrlHandler(`、`pthread_sigmask` を `prod/libsrc` で検索して見つけた箇所だけを確かめました。文書に載せる一覧は、実装の際に確定します。
-- **バッチ ファイルの拒否する文字の十分性**: 拒否する文字の集合は、`cmd.exe` の文書と公開されている事例に基づく案です。許可した文字で引数がコマンドとして実行されないことは、AC-08 のテストで代表的な文字を確かめますが、網羅的な確認は行いません。
+- **バッチ ファイルの拒否する文字の十分性**: 拒否する文字の集合は、`cmd.exe` の文書と公開されている事例に基づいて定めたものです。許可した文字で引数がコマンドとして実行されないことは、AC-08 のテストで代表的な文字を確かめますが、網羅的な確認は行いません。
 - **コンソールを持たない親からの終了の依頼**: Windows のサービスなどから `CTRL_BREAK_EVENT` を送った場合の動作は、実機で確かめていません。出典の記載に基づき、届かないものとして仕様を定めています。
-- **CI の Windows のジョブがコンソールを持つか**: 持たない場合、AC-03 と AC-13 の Windows の確認は、Windows 側のセッションでの局所テストだけになります。
+- **CI の Windows のジョブがコンソールを持つか**: 持たない場合、AC-03、AC-13、AC-29、AC-30 の Windows の確認は、Windows 側のセッションでの局所テストだけになります。
 - **`CreateProcessWithTokenW` の経路での孫の終了**: 実機確認は、孫を起動しない形で行いました。管理者権限が必要なため、単体テストは mock で確かめます (AC-16)。実プロセスでの確認は行いません。
 - **Windows 11 以外の版での動作**: Windows 10 と Windows Server 2016 以降を前提としますが、実機確認は Windows 11 だけです。
 - **`append_windows_quoted_arg()` の引用**: バックスラッシュの直後に二重引用符が続く引数の引用に、疑いがあります (残課題一覧の BL-001)。この案件では、バッチ ファイルの経路でこの関数を使いません。実行体の経路の確認と修正は、この案件の範囲に含めていません。

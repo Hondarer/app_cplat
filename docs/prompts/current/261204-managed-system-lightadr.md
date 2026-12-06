@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-05 22:16:31 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-06 12:10:00 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認します。存在しない場合は、この文書を単体の決定事項の記録として扱います。この文書は正式な ADR ではありません。正式な ADR への転記はユーザーが必要時に行うため、エージェントは依頼なしに転記や正式な ADR の作成・更新を行わないでください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
@@ -20,18 +20,18 @@
 | [LADR-001](#ladr-001-windows-の未確認事項の実機確認) | Windows の未確認事項の実機確認 | 2026-12-04 | [Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認)、[Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) |
 | [LADR-002](#ladr-002-想定する呼び出し元) | 想定する呼び出し元 | 2026-12-05 | [Q-001](261204-managed-system-discussion.md#q-001-想定する呼び出し元) |
 | [LADR-003](#ladr-003-コマンドの受け取り方と実行経路) | コマンドの受け取り方と実行経路 | 2026-12-05 | [Q-002](261204-managed-system-discussion.md#q-002-コマンドの受け取り方)、[Q-003](261204-managed-system-discussion.md#q-003-文字列で受け取った場合の実行経路)、[Q-004](261204-managed-system-discussion.md#q-004-シェルへ回す対象)、[Q-018](261204-managed-system-discussion.md#q-018-windows-での拡張子のないコマンド名の解決)、[Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) |
-| [LADR-004](#ladr-004-windows-のシェルとバッチ-ファイルの扱い) | Windows のシェルとバッチ ファイルの扱い | 2026-12-05 | [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い)、[Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方)、[Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) |
+| [LADR-004](#ladr-004-windows-のシェルとバッチ-ファイルの扱い) | Windows のシェルとバッチ ファイルの扱い | 2026-12-06 | [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い)、[Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方)、[Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い)、[Q-036](261204-managed-system-discussion.md#q-036-ゼロ初期化の指定で-windows-のバッチ-ファイルを指定した場合の扱い) |
 | [LADR-005](#ladr-005-終了させる範囲と-os-ごとの手段) | 終了させる範囲と OS ごとの手段 | 2026-12-05 | [Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲)、[Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い)、[Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-023](261204-managed-system-discussion.md#q-023-強制終了の後の回収を待つ範囲) |
 | [LADR-006](#ladr-006-終了の依頼と猶予時間) | 終了の依頼と猶予時間 | 2026-12-05 | [Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味)、[Q-022](261204-managed-system-discussion.md#q-022-終了の依頼から強制終了までの猶予時間の決め方) |
-| [LADR-007](#ladr-007-終了要求の中継) | 終了要求の中継 | 2026-12-05 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認)、[Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) |
+| [LADR-007](#ladr-007-終了要求の中継) | 終了要求の中継 | 2026-12-06 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認)、[Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置)、[Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い) |
 | [LADR-008](#ladr-008-起動ユーザー指定との組み合わせ) | 起動ユーザー指定との組み合わせ | 2026-12-05 | [Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) |
 | [LADR-009](#ladr-009-新しい指定の持たせ方) | 新しい指定の持たせ方 | 2026-12-05 | [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) |
 | [LADR-010](#ladr-010-標準出力の取り込み) | 標準出力の取り込み | 2026-12-05 | [Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み)、[Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) |
 | [LADR-011](#ladr-011-シグナルの設定と終了の理由の伝え方) | シグナルの設定と終了の理由の伝え方 | 2026-12-05 | [Q-015](261204-managed-system-discussion.md#q-015-system-関数のシグナル処理の再現)、[Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) |
 | [LADR-012](#ladr-012-テストの手段) | テストの手段 | 2026-12-05 | [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト)、[Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) |
-| [LADR-013](#ladr-013-既存の外部コマンドの実行の置き換え) | 既存の外部コマンドの実行の置き換え | 2026-12-05 | [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え)、[Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) |
-| [LADR-014](#ladr-014-前提とする環境の記載先) | 前提とする環境の記載先 | 2026-12-05 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) |
-| [LADR-015](#ladr-015-シグナル-ハンドラーの制約の記載先) | シグナル ハンドラーの制約の記載先 | 2026-12-05 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) |
+| [LADR-013](#ladr-013-既存の外部コマンドの実行の置き換え) | 既存の外部コマンドの実行の置き換え | 2026-12-06 | [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え)、[Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限)、[Q-033](261204-managed-system-discussion.md#q-033-systemctl-の実行の期限と猶予時間の値) |
+| [LADR-014](#ladr-014-前提とする環境の記載先) | 前提とする環境の記載先 | 2026-12-06 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先)、[Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) |
+| [LADR-015](#ladr-015-シグナル-ハンドラーの制約の記載先) | シグナル ハンドラーの制約の記載先 | 2026-12-06 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置)、[Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) |
 
 ## LADR-001 Windows の未確認事項の実機確認
 
@@ -121,7 +121,7 @@
 ## LADR-004 Windows のシェルとバッチ ファイルの扱い
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-05
+最終更新日: 2026-12-06
 
 ### 背景と課題
 
@@ -132,12 +132,14 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 - Windows の `system()` は、環境変数 `COMSPEC` と `PATH` でコマンド インタープリターを探します ([system, _wsystem](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem))。
 - `cmd.exe` は独自の規則で引数を分割するため、通常の引用では引数がコマンドとして実行される場合があります ([CVE-2024-24576 に関する Rust の告知](https://blog.rust-lang.org/2024/04/09/cve-2024-24576/))。
 - 既存の実装と同じ渡し方 (`lpApplicationName` を `NULL` にし、`append_windows_quoted_arg()` と同じ規則で引用) でバッチ ファイルへ引数 `a" & echo INJECTED & rem` を渡すと、`echo INJECTED` が別のコマンドとして実行されました (2026-12-04 の実機確認 T6b)。`cplat_process_start()` を通した再現は行っていません。
+- リポジトリの中で、ゼロ初期化のままバッチ ファイルを起動している箇所は見つかっていません (2026-12-05 の最終仕様の案の作成の時点。検討用 Markdown の Q-036 の Context)。
 
 ### 決定
 
 - Windows のシェルは、システム ディレクトリの `cmd.exe` に固定します。環境変数 `COMSPEC` には従いません。
 - バッチ ファイルをシェル経由で実行するときに、`cmd.exe` が特別に解釈する文字を含む引数は、実行せずにエラーを返します。エラーにする文字の集合は、最終仕様で定めます。
 - 既存の起動関数でも、バッチ ファイルの扱いを新しい関数と同じ規則にそろえます。
+- `cplat_process_options` をゼロ初期化したまま (シェルへの回送を有効にせずに) バッチ ファイルを指定した場合は、起動せずに `CPLAT_ERR_UNSUPPORTED` を返します。バッチ ファイルを実行する呼び出し側は、シェルへの回送を有効にします。
 
 ### 経緯
 
@@ -146,6 +148,7 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 | 2026-12-05 11:54 | [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い) | A: 特別に解釈される文字を含む引数は、実行せずにエラーを返す | なし | 新規に決定 |
 | 2026-12-05 11:54 | [Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方) | A: システム ディレクトリの `cmd.exe` に固定する | なし | 決定を補足 (シェルの決め方) |
 | 2026-12-05 11:54 | [Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い) | A: 見直す。既存の関数でも、バッチ ファイルの扱いを新しい関数と同じ規則にそろえる | なし | 決定を補足 (既存の起動関数への適用) |
+| 2026-12-06 11:15 | [Q-036](261204-managed-system-discussion.md#q-036-ゼロ初期化の指定で-windows-のバッチ-ファイルを指定した場合の扱い) | A: ゼロ初期化でバッチ ファイルを指定した場合は、起動せずに `CPLAT_ERR_UNSUPPORTED` を返す | なし | 決定を補足 (ゼロ初期化の指定での扱い) |
 
 ## LADR-005 終了させる範囲と OS ごとの手段
 
@@ -210,7 +213,7 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 ## LADR-007 終了要求の中継
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-05
+最終更新日: 2026-12-06
 
 ### 背景と課題
 
@@ -221,6 +224,8 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 - 端末が生成したシグナルは、フォアグラウンドのプロセス グループへ送られます ([setpgid(2)](https://man7.org/linux/man-pages/man2/setpgid.2.html))。`CREATE_NEW_PROCESS_GROUP` を指定すると、新しいグループ内の全プロセスで Ctrl-C が無効になります ([Process Creation Flags](https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags))。
 - `cplat_shutdown_request_register()` は、終了要求で、登録したコールバックを LIFO の順に 1 回だけ実行します。登録を解除する関数はありません (`prod/include/cplat/runtime/shutdown.h`)。
 - 終了処理のハンドラーは、`cplat_shutdown_register()` と `cplat_shutdown_request_register()` が呼ぶ `prepare_shutdown()` の中で、`signal()` (Linux の `SIGINT` と `SIGTERM`) と `SetConsoleCtrlHandler()` (Windows) により設置されます (`prod/libsrc/cplat/runtime/shutdown.c` の 520 行目から 530 行目。2026-12-05 に cplat `309b218b` で確認)。
+- 終了要求コールバックが登録されていない場合、Linux のハンドラーは終了コールバックを実行した後、シグナルの扱いを既定に戻して同じシグナルを再送出し、Windows のハンドラーは終了コールバックを実行した後に `FALSE` を返して OS の既定の処理 (`ExitProcess`) に委ねます。登録されている場合は、コールバックを呼んで戻り、親は動き続けます。2 回目以降の終了要求では何もしません (`shutdown.c` の `shutdown_signal_handler()`、`shutdown_console_ctrl_handler()`、`invoke_shutdown_request_callbacks_once()`。2026-12-06 に cplat `538eab3b` で確認)。
+- Windows のコンソール制御ハンドラーは、OS が作る新しいスレッドで実行されます。`CTRL_C_EVENT` と `CTRL_BREAK_EVENT` には戻るまでの時間の上限がなく、`CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` には上限 (既定は 5000[ms]、サービスのプロセスの `CTRL_SHUTDOWN_EVENT` は 20000[ms]) があります ([HandlerRoutine](https://learn.microsoft.com/en-us/windows/console/handlerroutine))。
 
 ### 決定
 
@@ -229,6 +234,9 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 - 同期の実行のうち中継するのは、子孫の管理を有効にした実行と、文字列の入口の実行だけです。子孫の管理を有効にしない同期の実行では、子は親と同じプロセス グループにいて、端末の Ctrl-C が直接届くため、中継しません。
 - 中継の対象の同期の実行を初めて呼んだ時点で、終了処理のシグナル ハンドラー (Linux の `SIGINT` と `SIGTERM`、Windows のコンソール制御ハンドラー) が未設置であれば設置します。アプリケーションが独自に設置していたハンドラーが置き換わる旨を、API 仕様に記載します。
 - 中継で子へ送るのは終了の依頼で、猶予の後の強制終了は、呼び出し側が指定した猶予時間に従います (LADR-006)。
+- 終了要求コールバックを登録していない親が、中継の対象の同期の実行の待機中に終了要求を受けた場合は、親の終了を保留し、子の終了 (終了の依頼、猶予、強制終了、回収) を見届けてから、既存の手順 (終了コールバックの実行の後、Linux は同じシグナルで終了、Windows は OS の既定の処理で終了) で親が終了します。終了要求コールバックを登録している親の動作は変えません。
+
+Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` (戻るまでの時間に OS の上限があるイベント) での子の終了のさせ方と、終了を保留している間に新しく呼ばれた中継の対象の同期の実行の扱いは、この決定に含みません。[Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) と [Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) の回答で決めます。
 
 ### 経緯
 
@@ -238,6 +246,7 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 | 2026-12-05 12:29 | [Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式) | A: 同期の実行の待機中だけ自動で中継し、非同期の起動では中継しない | なし | 決定を補足 (中継の方式) |
 | 2026-12-05 16:23 | [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | A: 3 点とも、この解釈でよい (解釈 1: 中継は、子孫の管理を有効にした同期の実行と、文字列の入口だけで行う) | なし | 決定を補足 (中継の対象を限定) |
 | 2026-12-05 17:04 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) | A: 初めて呼んだ時点で、未設置であれば設置する (独自のハンドラーは置き換わる旨を API 仕様に記載する) | シグナル ハンドラーに関する制約を、cplat 内の 1 つのドキュメントに集約して記載しておきたい。(Windows バージョンの前提でも、1 つのファイルに環境制約を記載した。cplat の前提というドキュメントがあってもよい) | 決定を補足 (ハンドラーの設置を確定)。補足の文書への集約は LADR-015 に記録 |
+| 2026-12-06 11:15 | [Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い) | C: 登録していない親も、中継の対象の実行中は終了を保留し、子の終了を見届けてから既存の手順で終了する | なし | 決定を補足 (登録していない親の終了の保留) |
 
 ## LADR-008 起動ユーザー指定との組み合わせ
 
@@ -374,7 +383,7 @@ Linux の `system()` が待機中に行うシグナルの設定変更を、追�
 ## LADR-013 既存の外部コマンドの実行の置き換え
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-05
+最終更新日: 2026-12-06
 
 ### 背景と課題
 
@@ -384,10 +393,12 @@ cplat の中にある既存の外部コマンドの実行を、今回の範囲�
 
 - `prod/libsrc/cplat/service/service_linux.c` の `run_command()` (772 行目) は、`cplat_process_run_sync()` を無期限の待機で呼びます。`run_command()` の呼び出しは 5 か所です (2026-12-05 に cplat `55a19892` で確認)。
 - 同じファイルの `get_systemd_major_version()` (826 行目) は、`popen("systemctl --version", "r")` で出力の 1 行目を読み取ります (同上)。
+- `run_command()` の呼び出しで実行するのは、`daemon-reload` (2 か所)、`enable`、`stop`、`disable` です (同上)。
+- `systemctl stop` は、`--no-block` を付けない限り、停止のジョブの完了まで待ちます ([systemctl(1)](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))。cplat が生成する unit は `TimeoutStopSec=` を指定しないため、停止の上限は systemd の既定の `DefaultTimeoutStopSec=` (90 秒。`service_linux_events.c` の `SVC_SYSTEMD_DEFAULT_TIMEOUT_STOP_MS`) に従います。上限を過ぎると systemd は `SIGKILL` を送ってさらに待ちます ([systemd.kill(5)](https://www.freedesktop.org/software/systemd/man/latest/systemd.kill.html))。最悪の場合の待ち時間は、実機で確かめていません。
 
 ### 決定
 
-`service_linux.c` の 2 か所の外部コマンドの実行を、今回の範囲で新しい関数へ置き換えます。`popen()` の置き換えは、標準出力の取り込み (LADR-010) で受け取ります。置き換えた外部コマンドの実行には、有限の期限を設けます。期限の値と、期限を過ぎた場合のサービスの処理の扱いは、最終仕様の案で根拠とともに示し、最終仕様の承認の際に確定します。
+`service_linux.c` の 2 か所の外部コマンドの実行を、今回の範囲で新しい関数へ置き換えます。`popen()` の置き換えは、標準出力の取り込み (LADR-010) で受け取ります。置き換えた外部コマンドの実行には、有限の期限を設けます。期限は、`systemctl stop` が 200 秒、ほかのコマンド (`daemon-reload`、`enable`、`disable`、`--version`) が 30 秒です。期限切れの後、終了を依頼してから強制終了するまでの猶予時間は 5 秒です。値は `service_linux.c` の名前つきの定数にします。
 
 ### 経緯
 
@@ -395,11 +406,12 @@ cplat の中にある既存の外部コマンドの実行を、今回の範囲�
 | --- | --- | --- | --- | --- |
 | 2026-12-05 11:54 | [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え) | A: 今回の範囲で置き換える (推奨は B: 置き換えず、残課題一覧に記録する) | なし | 新規に決定 |
 | 2026-12-05 16:23 | [Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限) | B: 有限の期限を設ける (値と扱いは最終仕様の案で示す) | なし | 決定を補足 (有限の期限を設ける。値は最終仕様の承認で確定) |
+| 2026-12-06 11:15 | [Q-033](261204-managed-system-discussion.md#q-033-systemctl-の実行の期限と猶予時間の値) | A: `stop` は 200 秒、ほかは 30 秒、猶予は 5 秒 | なし | 決定を補足 (期限と猶予時間の値を確定) |
 
 ## LADR-014 前提とする環境の記載先
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-05
+最終更新日: 2026-12-06
 
 ### 背景と課題
 
@@ -412,7 +424,9 @@ cplat の中にある既存の外部コマンドの実行を、今回の範囲�
 
 ### 決定
 
-新しい文書 `app/cplat/docs/platform-requirements.md` (題名は「cplat の前提とする環境」) を設けます。対応する OS と最小の版、C ランタイムやライブラリの前提を 1 か所にまとめ、`README.md` と機能仕様から参照します。既存の散らばった記載は、この文書への参照に置き換えます。Windows 10 と Windows Server 2016 以降という前提も、この文書に記載します。
+新しい文書 `app/cplat/docs/prerequisites.md` (題名は「cplat の前提」) を設け、その「前提とする環境」の節に、対応する OS と最小の版、C ランタイムやライブラリの前提を 1 か所にまとめます。`README.md` と機能仕様から参照します。既存の散らばった記載は、この文書への参照に置き換えます。Windows 10 と Windows Server 2016 以降という前提も、この文書に記載します。`app/cplat/docs/platform-requirements.md` は作りません。
+
+同じ文書の「アプリケーションへの制約」の節には、シグナル ハンドラーの制約を記載します (LADR-015)。
 
 ### 経緯
 
@@ -420,11 +434,12 @@ cplat の中にある既存の外部コマンドの実行を、今回の範囲�
 | --- | --- | --- | --- | --- |
 | 2026-12-05 11:54 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法) | A: 起動時に属性リストで指定する。Windows 10 と Windows Server 2016 以降を前提にする | cplat のドキュメントには、cplat 全体としての前提を 1 つのドキュメントに明記すべきと考えます。 | 新規に決定 (1 つの文書に明記する。記載先は未定) |
 | 2026-12-05 12:18 | [Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先) | A: 新しい文書 `platform-requirements.md` を設け、既存の記載をここへの参照にする | なし | 決定を補足 (記載先を確定) |
+| 2026-12-06 11:15 | [Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) | A: `docs/prerequisites.md` (題名「cplat の前提」) の 1 つにまとめ、`platform-requirements.md` は作らない | なし | 決定を変更 (記載先を `platform-requirements.md` から `prerequisites.md` に変えた。[Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) の補足でシグナル ハンドラーの制約も同じ文書へ集約することになり、環境の前提だけを表す名前と内容が合わなくなったため。既存の記載を参照へ置き換えることは変えない) |
 
 ## LADR-015 シグナル ハンドラーの制約の記載先
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-05
+最終更新日: 2026-12-06
 
 ### 背景と課題
 
@@ -432,7 +447,7 @@ cplat の中にある既存の外部コマンドの実行を、今回の範囲�
 
 ### 得られた事実
 
-- cplat の前提とする環境は、`app/cplat/docs/platform-requirements.md` を新設してまとめると決めています (LADR-014)。この文書は未作成です (2026-12-05 に確認)。
+- cplat の前提とする環境の記載先は、LADR-014 で決めています。`app/cplat/docs/` に、cplat の前提をまとめた文書はありません (2026-12-05 に確認)。
 - Windows の版の前提の既存の記載は、`prod/libsrc/cplat/console/README.md` の 155 行目 (「Windows 10 1903 未満はサポート対象外です。」) にもあります (2026-12-05 に確認)。
 - cplat がシグナルを扱う箇所は、終了処理 (`shutdown.c`) のほかに、対話的プロンプトの `SIGWINCH` (`prompt_linux.c` の 105 行目) と、サービスの `pthread_sigmask()` (`service_linux.c` の 181 行目) があります (同上。`prod/libsrc` の検索による)。
 
@@ -440,10 +455,11 @@ cplat の中にある既存の外部コマンドの実行を、今回の範囲�
 
 シグナル ハンドラーに関する制約 (cplat がハンドラーを設置する条件、アプリケーションの独自のハンドラーとの関係) は、cplat の中の 1 つの文書に集約して記載します。公開ヘッダーの Doxygen コメントからは、その文書を参照します。
 
-文書の名前と、前提とする環境の文書 (LADR-014) と同じ文書にするかどうかは、最終仕様の承認の際に確定します。最終仕様の案は、名前と範囲を「cplat の前提」へ広げた 1 つの文書 (`app/cplat/docs/prerequisites.md`) にまとめる形を示しています。
+記載先は、前提とする環境と同じ文書 `app/cplat/docs/prerequisites.md` (題名は「cplat の前提」。LADR-014) の「アプリケーションへの制約」の節です。
 
 ### 経緯
 
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-05 17:04 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) | A: 初めて呼んだ時点で、未設置であれば設置する (独自のハンドラーは置き換わる旨を API 仕様に記載する) | シグナル ハンドラーに関する制約を、cplat 内の 1 つのドキュメントに集約して記載しておきたい。(Windows バージョンの前提でも、1 つのファイルに環境制約を記載した。cplat の前提というドキュメントがあってもよい) | 新規に決定 (1 つの文書に集約する。文書の名前と範囲は最終仕様の承認で確定) |
+| 2026-12-06 11:15 | [Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) | A: `docs/prerequisites.md` (題名「cplat の前提」) の 1 つにまとめ、`platform-requirements.md` は作らない | なし | 決定を補足 (文書の名前と範囲を確定) |
