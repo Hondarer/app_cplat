@@ -1226,6 +1226,35 @@ TEST_F(shutdownTest, test_relay_queries_limit_parameter_per_console_event)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
+// SystemParametersInfoW の mock を注入しない場合に、実関数へ委譲して OS の値を取得することの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_relay_query_limit_delegates_to_real_system_parameters_without_mock)
+{
+    // Arrange
+    int expected_value = -1;
+    uint64_t close_limit = 0U;
+    BOOL expected_ok = SystemParametersInfoW(
+        SPI_GETHUNGAPPTIMEOUT, 0U, &expected_value,
+        0U); // [状態] - SystemParametersInfoW() を直接呼び出し、SPI_GETHUNGAPPTIMEOUT の OS の値を取得しておく。
+    ASSERT_TRUE(expected_ok); // [状態確認] - SystemParametersInfoW() の戻り値が TRUE であること。
+
+    test_shutdown_relay_reset();
+
+    // Pre-Assert
+
+    // Act
+    int close_ok = test_shutdown_relay_query_limit(
+        CTRL_CLOSE_EVENT,
+        &close_limit); // [手順] - Mock_windows を生成しない状態で、CTRL_CLOSE_EVENT を指定して test_shutdown_relay_query_limit() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(1, close_ok); // [確認_正常系] - test_shutdown_relay_query_limit() の戻り値が 1 であること。
+    EXPECT_EQ(
+        static_cast<uint64_t>(expected_value),
+        close_limit); // [確認_正常系] - close_limit が expected_value と一致すること。(mock が実関数へ委譲して OS の値を返したことの確認)
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
 // 「猶予時間 + 回収の上限 <= 取得した上限 - 1000 [ms]」の判定の境界の確認
 // [サブ手順参照 名前=shutdownTest.SetUp]
 TEST_F(shutdownTest, test_relay_limit_fit_boundary)

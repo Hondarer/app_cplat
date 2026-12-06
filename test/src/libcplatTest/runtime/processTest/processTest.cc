@@ -6576,4 +6576,1398 @@ TEST(processTest, CredentialWithDescendantsIsUnsupported)
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, run_result);   // [確認_正常系] - 同期の実行が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(nullptr, process);                    // [確認_正常系] - process が nullptr のままであること。
 }
+
+// CreateProcessWithTokenW の経路で、再開に失敗すると、起動したプロセスを終了させてエラーを返すことの確認
+TEST(processTest, ManagedTokenFallbackTerminatesProcessWhenResumeFails)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_account_token token = {};
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    HANDLE token_handle = reinterpret_cast<HANDLE>(0x990);
+    HANDLE job_handle = reinterpret_cast<HANDLE>(0x991);
+    HANDLE process_handle = reinterpret_cast<HANDLE>(0x992);
+    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x993);
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x994));
+    token.handle = token_handle;
+    options.argv = argv;
+    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
+    options.identity.token = &token;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
+
+    // Pre-Assert
+    EXPECT_CALL(
+        mock_windows,
+        CreateJobObjectW(_, _, _, _, _)) // [Pre-Assert確認_異常系] - CreateJobObjectW() が 1 回呼び出されること。
+        .WillOnce(Return(job_handle));   // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
+    EXPECT_CALL(mock_windows,
+                CreateProcessAsUserW(_, _, _, token_handle, _, _, _, _, _, _, _, _, _,
+                                     _)) // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が 1 回呼び出されること。
+        .WillOnce(Return(FALSE));        // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
+    EXPECT_CALL(mock_windows,
+                GetLastError(_, _, _)) // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
+        .WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD))
+        .WillOnce(Return(
+            ERROR_NOT_ENOUGH_MEMORY)); // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_PRIVILEGE_NOT_HELD、2 回目は ERROR_NOT_ENOUGH_MEMORY を返す。
+
+    {
+        testing::InSequence sequence;
+        EXPECT_CALL(
+            mock_windows,
+            CreateProcessWithTokenW(_, _, _, token_handle, _, _, _, _, _, _, _,
+                                    _)) // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が 1 回呼び出されること。
+            .WillOnce(
+                [process_handle, thread_handle](const char *, const int, const char *, HANDLE, DWORD, LPCWSTR, LPWSTR,
+                                                DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+                {
+                    return fill_process_information(info, process_handle, thread_handle);
+                }); // [Pre-Assert手順] - CreateProcessWithTokenW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
+        EXPECT_CALL(
+            mock_windows,
+            AssignProcessToJobObject(
+                _, _, _, job_handle,
+                process_handle)) // [Pre-Assert確認_異常系] - 続いて AssignProcessToJobObject() が 1 回呼び出されること。
+            .WillOnce(Return(TRUE)); // [Pre-Assert手順] - AssignProcessToJobObject() から TRUE を返す。
+        EXPECT_CALL(
+            mock_windows,
+            ResumeThread(_, _, _,
+                         thread_handle)) // [Pre-Assert確認_異常系] - 続いて ResumeThread() が 1 回呼び出されること。
+            .WillOnce(Return(static_cast<DWORD>(-1))); // [Pre-Assert手順] - ResumeThread() から (DWORD)-1 を返す。
+        EXPECT_CALL(
+            mock_windows,
+            TerminateProcess(
+                _, _, _, process_handle,
+                static_cast<UINT>(
+                    EXIT_FAILURE))) // [Pre-Assert確認_異常系] - 続いて TerminateProcess() が起動したプロセスを指定して 1 回呼び出されること。
+            .WillOnce(Return(TRUE)); // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
+    }
+
+    // Act
+    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(
+        cplat_internal_result_from_windows_error(ERROR_NOT_ENOUGH_MEMORY),
+        result); // [確認_異常系] - cplat_process_start() の戻り値が ERROR_NOT_ENOUGH_MEMORY に対応する結果コードであること。
+    EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
+}
+
+/** 補助のプロセスの役を指定する、コマンド ラインの第 1 引数の接頭辞です。 */
+static const char kWindowsRolePrefix[] = "--cplat-process-test-role=";
+
+/** 補助のプロセスが、コンソール制御イベントを確かめられないことを表す終了コードです。 */
+static const int kWindowsRoleNoConsole = 77;
+
+/** 補助のプロセスの終了を待つ上限 [ms] です。 */
+static const DWORD kWindowsHelperWaitMs = 60000U;
+
+/** 終了要求の中継を確かめるコンソール制御イベントです。 */
+static const DWORD kWindowsConsoleEvents[] = {CTRL_C_EVENT, CTRL_BREAK_EVENT};
+
+/** 補助のプロセスの実行結果です (テストの補助。確認は含みません)。 */
+struct windows_helper_result
+{
+    bool launched = false;
+    DWORD exit_code = 0U;
+    std::string output;
+    DWORD grandchild_pid = 0U;
+    bool grandchild_gone = false;
+};
+
+/** 取り込んだ出力を、出力元ごとに蓄えます (テストの補助。確認は含みません)。 */
+struct windows_output_record
+{
+    std::string out;
+    std::string err;
+};
+
+/** cplat_process_options の argv に渡す、書き換えのできる文字列の配列です (テストの補助。確認は含みません)。 */
+struct windows_argv
+{
+    std::vector<std::vector<char>> storage;
+    std::vector<char *> pointers;
+};
+
+/** 取り込んだ出力を windows_output_record へ追記するコールバックです (テストの補助。確認は含みません)。 */
+static void record_windows_output(cplat_process_output_stream stream, const char *data, size_t size, void *context)
+{
+    windows_output_record *record = static_cast<windows_output_record *>(context);
+
+    if (stream == CPLAT_PROCESS_OUTPUT_STREAM_STDOUT)
+    {
+        record->out.append(data, size);
+    }
+    else
+    {
+        record->err.append(data, size);
+    }
+}
+
+/** 文字列の一覧から、NULL で終わる argv を作ります (テストの補助。確認は含みません)。 */
+static void windows_build_argv(const std::vector<std::string> &args, windows_argv *out)
+{
+    out->storage.clear();
+    out->pointers.clear();
+
+    for (const std::string &arg : args)
+    {
+        std::vector<char> item(arg.begin(), arg.end());
+
+        item.push_back('\0');
+        out->storage.push_back(item);
+    }
+
+    for (std::vector<char> &item : out->storage)
+    {
+        out->pointers.push_back(item.data());
+    }
+
+    out->pointers.push_back(nullptr);
+}
+
+/** 補助の役を指定する引数を作ります (テストの補助。確認は含みません)。 */
+static std::string windows_role_arg(const char *role)
+{
+    return std::string(kWindowsRolePrefix) + role;
+}
+
+/** 自プロセスの実行ファイルのパス (UTF-8) を返します。取得できない場合は空文字列を返します (テストの補助。確認は含みません)。 */
+static std::string windows_self_path()
+{
+    std::vector<char> buffer(32768U, '\0');
+
+    if (cplat_process_get_executable_path(buffer.data(), buffer.size()) != CPLAT_OK)
+    {
+        return std::string();
+    }
+
+    return std::string(buffer.data());
+}
+
+/** UTF-8 の文字列を UTF-16 へ変換します (テストの補助。確認は含みません)。 */
+static std::wstring windows_widen(const std::string &text)
+{
+    int length = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, nullptr, 0);
+    std::vector<wchar_t> buffer((length > 0) ? static_cast<size_t>(length) : 1U, L'\0');
+
+    if (length > 0)
+    {
+        /* 必要な長さを確かめた後の変換のため、失敗しても空の文字列を返すだけとし、戻り値は明示的に破棄する。 */
+        (void)MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, buffer.data(), length);
+    }
+
+    return std::wstring(buffer.data());
+}
+
+/** ファイルへ文字列を書きます。ほかのプロセスが開いていても書けるよう、共有を許して開きます (テストの補助。確認は含みません)。 */
+static bool windows_write_text_file(const std::string &path, const std::string &text)
+{
+    HANDLE file =
+        CreateFileW(windows_widen(path).c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    DWORD written = 0U;
+
+    if (file == INVALID_HANDLE_VALUE)
+    {
+        return false;
+    }
+
+    BOOL ok = WriteFile(file, text.data(), static_cast<DWORD>(text.size()), &written, nullptr);
+    (void)CloseHandle(file); /* 書き込みの結果は ok で判定するため、閉じる操作の戻り値は明示的に破棄する。 */
+
+    return ok && written == text.size();
+}
+
+/** ファイルの内容を読みます。ファイルがない場合は空文字列を返します (テストの補助。確認は含みません)。 */
+static std::string windows_read_text_file(const std::string &path)
+{
+    std::string text;
+    HANDLE file =
+        CreateFileW(windows_widen(path).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+
+    if (file == INVALID_HANDLE_VALUE)
+    {
+        return text;
+    }
+
+    char buffer[4096];
+    DWORD n = 0U;
+
+    while (ReadFile(file, buffer, static_cast<DWORD>(sizeof(buffer)), &n, nullptr) && n > 0U)
+    {
+        text.append(buffer, n);
+    }
+
+    (void)CloseHandle(file); /* 読み取り専用のハンドルのため、閉じる操作の戻り値は明示的に破棄する。 */
+
+    return text;
+}
+
+/** ファイルに改行で終わる 1 行が書かれるまで、最大 10 秒待って内容を返します。書かれない場合は空文字列を返します (テストの補助。確認は含みません)。 */
+static std::string windows_wait_text_line(const std::string &path)
+{
+    for (int i = 0; i < 1000; i++)
+    {
+        std::string text = windows_read_text_file(path);
+
+        if (!text.empty() && text.back() == '\n')
+        {
+            return text;
+        }
+
+        Sleep(10U);
+    }
+
+    return std::string();
+}
+
+/** ファイルに書かれた PID を、書かれるまで最大 10 秒待って読みます。読めない場合は 0 を返します (テストの補助。確認は含みません)。 */
+static DWORD windows_wait_pid_file(const std::string &path)
+{
+    std::string text = windows_wait_text_line(path);
+
+    return static_cast<DWORD>(std::strtoul(text.c_str(), nullptr, 10));
+}
+
+/** PID のプロセスが存在しないか、最大 5 秒の間に終了することを判定します (テストの補助。確認は含みません)。 */
+static bool windows_wait_process_gone(const DWORD pid)
+{
+    HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, pid);
+
+    if (process == nullptr)
+    {
+        return true;
+    }
+
+    DWORD wait_result = WaitForSingleObject(process, 5000U);
+    (void)CloseHandle(process); /* 待機の結果は wait_result で判定するため、閉じる操作の戻り値は明示的に破棄する。 */
+
+    return wait_result == WAIT_OBJECT_0;
+}
+
+/** 一時ディレクトリの下に、このテストのプロセスに固有のディレクトリを作ります。作れない場合は空文字列を返します (テストの補助。確認は含みません)。 */
+static std::string windows_make_temp_dir()
+{
+    static unsigned int sequence = 0U;
+    std::string name = "cplat_managed_" + std::to_string(GetCurrentProcessId()) + "_" + std::to_string(++sequence);
+    std::string path = windows_temp_path(name.c_str());
+
+    if (!CreateDirectoryW(windows_widen(path).c_str(), nullptr))
+    {
+        return std::string();
+    }
+
+    return path;
+}
+
+/** ディレクトリの直下のファイルとディレクトリ自身を削除します (テストの補助。確認は含みません)。 */
+static void windows_remove_temp_dir(const std::string &dir)
+{
+    WIN32_FIND_DATAW data;
+    HANDLE find = FindFirstFileW(windows_widen(dir + "\\*").c_str(), &data);
+
+    if (find != INVALID_HANDLE_VALUE)
+    {
+        do
+        {
+            if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0U)
+            {
+                /* 後始末のため、削除できないファイル (残ったプロセスが開いているものなど) は残し、戻り値は明示的に破棄する。 */
+                (void)DeleteFileW((windows_widen(dir) + L"\\" + data.cFileName).c_str());
+            }
+        } while (FindNextFileW(find, &data));
+
+        (void)FindClose(find); /* 後始末の経路のため、戻り値は明示的に破棄する。 */
+    }
+
+    (void)RemoveDirectoryW(windows_widen(dir).c_str()); /* 後始末の経路のため、戻り値は明示的に破棄する。 */
+}
+
+/** コンソール制御イベントを、補助の役へ渡す名前にします (テストの補助。確認は含みません)。 */
+static const char *windows_event_name(const DWORD ctrl_event)
+{
+    return (ctrl_event == CTRL_C_EVENT) ? "c" : "break";
+}
+
+/** 補助の役へ渡された名前を、コンソール制御イベントにします (テストの補助。確認は含みません)。 */
+static DWORD windows_parse_event(const std::string &name)
+{
+    return (name == "c") ? CTRL_C_EVENT : CTRL_BREAK_EVENT;
+}
+
+/**
+ * 自プロセスが接続したコンソールに、テストのプロセス (origin_pid) が含まれないことを判定します。
+ * CTRL_C_EVENT はプロセス グループを限定できないため、テストのプロセスへ届かないことを送る前に確かめます
+ * (テストの補助。確認は含みません)。
+ * see: https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent
+ */
+static bool windows_console_is_isolated(const DWORD origin_pid)
+{
+    DWORD list[256];
+    DWORD count = GetConsoleProcessList(list, static_cast<DWORD>(sizeof(list) / sizeof(list[0])));
+
+    if (count == 0U || count > static_cast<DWORD>(sizeof(list) / sizeof(list[0])))
+    {
+        return false;
+    }
+
+    for (DWORD i = 0U; i < count; i++)
+    {
+        if (list[i] == origin_pid)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * 補助の親の役で、コンソール制御イベントを受けられるようにします。CREATE_NEW_PROCESS_GROUP で起動したプロセスは
+ * CTRL+C を無視する状態で始まるため、CTRL_C_EVENT では無視を解除します (テストの補助。確認は含みません)。
+ * see: https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
+ */
+static void windows_enable_event(const DWORD ctrl_event)
+{
+    if (ctrl_event == CTRL_C_EVENT)
+    {
+        /* 解除できない場合は、イベントが届かずにテストが失敗して分かるため、戻り値は明示的に破棄する。 */
+        (void)SetConsoleCtrlHandler(nullptr, FALSE);
+    }
+}
+
+/**
+ * 補助の親の役から、自分のコンソールへコンソール制御イベントを送ります。CTRL_C_EVENT はコンソールの全体へ、
+ * CTRL_BREAK_EVENT は自分のプロセス グループへ送ります。送れない場合は、理由を書いて終了します
+ * (テストの補助。確認は含みません)。
+ * see: https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent
+ */
+static void windows_send_event_to_self(const DWORD ctrl_event, const DWORD origin_pid)
+{
+    BOOL sent;
+
+    if (!windows_console_is_isolated(origin_pid))
+    {
+        std::fprintf(stderr, "console-not-isolated\n");
+        std::fflush(stderr);
+        ExitProcess(static_cast<UINT>(kWindowsRoleNoConsole));
+    }
+
+    if (ctrl_event == CTRL_C_EVENT)
+    {
+        sent = GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0U);
+    }
+    else
+    {
+        sent = GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, GetCurrentProcessId());
+    }
+
+    if (!sent)
+    {
+        std::fprintf(stderr, "send-failed error=%lu\n", GetLastError());
+        std::fflush(stderr);
+        ExitProcess(static_cast<UINT>(kWindowsRoleNoConsole));
+    }
+}
+
+/** 子の準備ができた目印を待ってから、コンソール制御イベントを自分へ送るスレッドを起動します (テストの補助。確認は含みません)。 */
+static std::thread windows_send_event_when_ready(const DWORD ctrl_event, const std::string &ready_file,
+                                                 const DWORD origin_pid)
+{
+    return std::thread(
+        [ctrl_event, ready_file, origin_pid]()
+        {
+            if (windows_wait_text_line(ready_file).empty())
+            {
+                std::fprintf(stderr, "ready-timeout\n");
+                std::fflush(stderr);
+            }
+
+            windows_send_event_to_self(ctrl_event, origin_pid);
+        });
+}
+
+/** 子孫の管理と猶予時間を指定した起動オプションを作ります (テストの補助。確認は含みません)。 */
+static cplat_process_options windows_managed_options(windows_argv *argv, const int64_t grace_ms)
+{
+    cplat_process_options options = {};
+
+    options.argv = argv->pointers.data();
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    options.termination_grace_period = cplat_test_timespan_from_milliseconds(grace_ms);
+
+    return options;
+}
+
+/** 補助の役 probe で、コンソール制御イベントを受けたことを知らせるイベントです。 */
+static HANDLE s_windows_probe_event = nullptr;
+
+/** 補助の役 probe のコンソール制御ハンドラーです (テストの補助。確認は含みません)。 */
+static BOOL WINAPI windows_probe_handler(DWORD ctrl_type)
+{
+    if (ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT)
+    {
+        /* 知らせられない場合は、待機の期限切れで判定するため、戻り値は明示的に破棄する。 */
+        (void)SetEvent(s_windows_probe_event);
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
+/** 補助の役 probe: 自分のコンソールで CTRL_BREAK_EVENT と CTRL_C_EVENT を受けられることを確かめます (テストの補助。確認は含みません)。 */
+static int windows_role_probe(const std::vector<std::string> &args)
+{
+    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[0].c_str(), nullptr, 10));
+
+    if (!windows_console_is_isolated(origin_pid))
+    {
+        std::fprintf(stderr, "probe: 補助のプロセスが、テストのプロセスと別のコンソールを持てません。\n");
+        return kWindowsRoleNoConsole;
+    }
+
+    s_windows_probe_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (s_windows_probe_event == nullptr || !SetConsoleCtrlHandler(windows_probe_handler, TRUE))
+    {
+        std::fprintf(stderr, "probe: コンソール制御ハンドラーを設置できません。\n");
+        return kWindowsRoleNoConsole;
+    }
+
+    windows_enable_event(CTRL_C_EVENT);
+
+    for (const DWORD ctrl_event : kWindowsConsoleEvents)
+    {
+        windows_send_event_to_self(ctrl_event, origin_pid);
+
+        if (WaitForSingleObject(s_windows_probe_event, 5000U) != WAIT_OBJECT_0)
+        {
+            std::fprintf(stderr, "probe: %s のコンソール制御イベントが届きません。\n", windows_event_name(ctrl_event));
+            return kWindowsRoleNoConsole;
+        }
+    }
+
+    return 0;
+}
+
+/** 補助の役 child-break で、終了の依頼を受けてから終了するまでの時間 [ms] です。 */
+static DWORD s_windows_child_break_delay_ms = 0U;
+
+/** 補助の役 child-break で、終了の依頼を受けたときに書く後始末の目印のパスです。空の場合は書きません。 */
+static std::string s_windows_child_break_marker;
+
+/** 補助の役 child-break のコンソール制御ハンドラーです。CTRL_BREAK_EVENT で後始末をして終了コード 3 で終了し、ほかは無視します (テストの補助。確認は含みません)。 */
+static BOOL WINAPI windows_child_break_handler(DWORD ctrl_type)
+{
+    if (ctrl_type != CTRL_BREAK_EVENT)
+    {
+        return TRUE;
+    }
+
+    Sleep(s_windows_child_break_delay_ms);
+
+    if (!s_windows_child_break_marker.empty())
+    {
+        /* 書けない場合は、目印がないことでテストが失敗して分かるため、戻り値は明示的に破棄する。 */
+        (void)windows_write_text_file(s_windows_child_break_marker, "cleaned\n");
+    }
+
+    ExitProcess(3U);
+}
+
+/**
+ * 補助の役 child-break: 引数は <遅延 [ms]> <孫の PID のファイル|-> <後始末の目印|-> <準備の目印|->。
+ * 孫を起動して PID が書かれるのを待ち、準備の目印を書いて 30 秒待ちます (テストの補助。確認は含みません)。
+ */
+static int windows_role_child_break(const std::vector<std::string> &args)
+{
+    s_windows_child_break_delay_ms = static_cast<DWORD>(std::strtoul(args[0].c_str(), nullptr, 10));
+
+    if (args[2] != "-")
+    {
+        s_windows_child_break_marker = args[2];
+    }
+
+    if (!SetConsoleCtrlHandler(windows_child_break_handler, TRUE))
+    {
+        return 6;
+    }
+
+    if (args[1] != "-")
+    {
+        windows_argv grandchild;
+        cplat_process_options options = {};
+        cplat_process *process = nullptr;
+
+        windows_build_argv({windows_self_path(), windows_role_arg("pid-sleep"), args[1]}, &grandchild);
+        options.argv = grandchild.pointers.data();
+
+        if (cplat_process_start(&options, &process) != CPLAT_OK)
+        {
+            return 7;
+        }
+
+        cplat_process_dispose(process);
+
+        if (windows_wait_text_line(args[1]).empty())
+        {
+            return 8;
+        }
+    }
+
+    if (args[3] != "-")
+    {
+        /* 書けない場合は、親が準備の目印を待ち切れずにテストが失敗して分かるため、戻り値は明示的に破棄する。 */
+        (void)windows_write_text_file(args[3], "ready\n");
+    }
+
+    Sleep(30000U);
+
+    return 5;
+}
+
+/** 補助の役 child-ignore のコンソール制御ハンドラーです。すべてのイベントを無視します (テストの補助。確認は含みません)。 */
+static BOOL WINAPI windows_child_ignore_handler(DWORD)
+{
+    return TRUE;
+}
+
+/** 補助の役 child-ignore: 引数は <待つ時間 [ms]> <終了コード> <準備の目印|->。コンソール制御イベントを無視して待ちます (テストの補助。確認は含みません)。 */
+static int windows_role_child_ignore(const std::vector<std::string> &args)
+{
+    if (!SetConsoleCtrlHandler(windows_child_ignore_handler, TRUE))
+    {
+        return 6;
+    }
+
+    if (args[2] != "-")
+    {
+        /* 書けない場合は、親が準備の目印を待ち切れずにテストが失敗して分かるため、戻り値は明示的に破棄する。 */
+        (void)windows_write_text_file(args[2], "ready\n");
+    }
+
+    Sleep(static_cast<DWORD>(std::strtoul(args[0].c_str(), nullptr, 10)));
+
+    return std::atoi(args[1].c_str());
+}
+
+/** 補助の役 pid-sleep: 引数は <PID のファイル>。自分の PID を書いて 30 秒待ちます (テストの補助。確認は含みません)。 */
+static int windows_role_pid_sleep(const std::vector<std::string> &args)
+{
+    /* 書けない場合は、PID を読めないことでテストが失敗して分かるため、戻り値は明示的に破棄する。 */
+    (void)windows_write_text_file(args[0], std::to_string(GetCurrentProcessId()) + "\n");
+    Sleep(30000U);
+
+    return 0;
+}
+
+/** 補助の役 output: 標準出力へ 200000 byte、標準エラー出力へ "err-text" と 100000 byte を書きます (テストの補助。確認は含みません)。 */
+static int windows_role_output(const std::vector<std::string> &)
+{
+    const std::vector<char> chunk(4096U, 'x');
+    const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    const HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
+    const char head[] = "err-text";
+    DWORD written = 0U;
+
+    for (size_t left = 200000U; left > 0U; left -= written)
+    {
+        DWORD size = static_cast<DWORD>((left < chunk.size()) ? left : chunk.size());
+        if (!WriteFile(out, chunk.data(), size, &written, nullptr) || written == 0U)
+        {
+            return 6;
+        }
+    }
+
+    if (!WriteFile(err, head, static_cast<DWORD>(sizeof(head) - 1U), &written, nullptr))
+    {
+        return 6;
+    }
+
+    for (size_t left = 100000U; left > 0U; left -= written)
+    {
+        DWORD size = static_cast<DWORD>((left < chunk.size()) ? left : chunk.size());
+        if (!WriteFile(err, chunk.data(), size, &written, nullptr) || written == 0U)
+        {
+            return 6;
+        }
+    }
+
+    return 0;
+}
+
+/** 終了要求コールバックで、呼ばれたことを標準エラー出力へ書きます (テストの補助。確認は含みません)。 */
+static void windows_print_request_callback(const cplat_shutdown_event *, void *)
+{
+    std::fprintf(stderr, "request-callback\n");
+    std::fflush(stderr);
+}
+
+/** 終了コールバックで、呼ばれたことを標準エラー出力へ書きます (テストの補助。確認は含みません)。 */
+static void windows_print_final_callback(const cplat_shutdown_event *event, void *)
+{
+    std::fprintf(stderr, "final-callback code=%d\n", event->code);
+    std::fflush(stderr);
+}
+
+/** 補助の親の役 parent-relay: 終了要求コールバックを登録し、中継の対象の待機中にイベントを受けます (テストの補助。確認は含みません)。 */
+static int windows_role_parent_relay(const std::vector<std::string> &args)
+{
+    const DWORD ctrl_event = windows_parse_event(args[0]);
+    const std::string ready = args[1] + "\\ready";
+    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[2].c_str(), nullptr, 10));
+    windows_argv child;
+    int exit_code = 0;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("child-break"), "0", "-", "-", ready}, &child);
+    cplat_process_options options = windows_managed_options(&child, 5000);
+    windows_enable_event(ctrl_event);
+    (void)cplat_shutdown_request_register(
+        windows_print_request_callback,
+        nullptr); /* 失敗した場合は、出力に request-callback がないことで分かるため、戻り値は明示的に破棄する。 */
+    std::thread sender = windows_send_event_when_ready(ctrl_event, ready, origin_pid);
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
+    sender.join();
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+
+    return 0;
+}
+
+/** 補助の親の役 parent-plain: 終了要求コールバックを登録し、中継の対象でない待機中にイベントを受けます (テストの補助。確認は含みません)。 */
+static int windows_role_parent_plain(const std::vector<std::string> &args)
+{
+    const DWORD ctrl_event = windows_parse_event(args[0]);
+    const std::string ready = args[1] + "\\ready";
+    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[2].c_str(), nullptr, 10));
+    windows_argv child;
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("child-ignore"), "2000", "4", ready}, &child);
+    options.argv = child.pointers.data();
+    windows_enable_event(ctrl_event);
+    (void)cplat_shutdown_request_register(
+        windows_print_request_callback,
+        nullptr); /* 失敗した場合は、出力に request-callback がないことで分かるため、戻り値は明示的に破棄する。 */
+    std::thread sender = windows_send_event_when_ready(ctrl_event, ready, origin_pid);
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
+    sender.join();
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+
+    return 0;
+}
+
+/** 補助の親の役 parent-deferred: 終了コールバックだけを登録し、孫を起動する子の中継の対象の待機中にイベントを受けます (テストの補助。確認は含みません)。 */
+static int windows_role_parent_deferred(const std::vector<std::string> &args)
+{
+    const DWORD ctrl_event = windows_parse_event(args[0]);
+    const std::string ready = args[1] + "\\ready";
+    const std::string pid_file = args[1] + "\\grandchild.pid";
+    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[2].c_str(), nullptr, 10));
+    windows_argv child;
+    int exit_code = 0;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("child-break"), "1000", pid_file, "-", ready}, &child);
+    cplat_process_options options = windows_managed_options(&child, 5000);
+    windows_enable_event(ctrl_event);
+    (void)cplat_shutdown_register(
+        windows_print_final_callback,
+        nullptr); /* 失敗した場合は、出力に final-callback がないことで分かるため、戻り値は明示的に破棄する。 */
+    std::thread sender = windows_send_event_when_ready(ctrl_event, ready, origin_pid);
+    sender.detach();
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+
+    return 0;
+}
+
+/** 補助の親の役 parent-canceled: 終了の保留の間に、中継の対象の実行と中継の対象でない実行を呼びます (テストの補助。確認は含みません)。 */
+static int windows_role_parent_canceled(const std::vector<std::string> &args)
+{
+    const DWORD ctrl_event = windows_parse_event(args[0]);
+    const std::string ready = args[1] + "\\ready";
+    const DWORD origin_pid = static_cast<DWORD>(std::strtoul(args[2].c_str(), nullptr, 10));
+    const std::string self = windows_self_path();
+
+    windows_enable_event(ctrl_event);
+    std::thread waiter(
+        [self, ready]()
+        {
+            windows_argv child;
+            int exit_code = 0;
+
+            windows_build_argv({self, windows_role_arg("child-break"), "4000", "-", "-", ready}, &child);
+            cplat_process_options options = windows_managed_options(&child, 5000);
+            (void)cplat_process_run_sync(
+                &options, cplat_test_timespan_from_milliseconds(30000),
+                &exit_code); /* この実行は戻らないことを出力で確かめるため、戻り値は明示的に破棄する。 */
+            std::fprintf(stderr, "waiter-returned\n");
+            std::fflush(stderr);
+        });
+    if (windows_wait_text_line(ready).empty())
+    {
+        std::fprintf(stderr, "ready-timeout\n");
+    }
+
+    windows_send_event_to_self(ctrl_event, origin_pid);
+    Sleep(300U);
+
+    windows_argv exit_argv;
+    cplat_process_options managed = {};
+    cplat_process_options plain = {};
+    int managed_code = 0;
+    int plain_code = 1;
+
+    windows_build_argv({self, windows_role_arg("exit"), "0"}, &exit_argv);
+    managed.argv = exit_argv.pointers.data();
+    managed.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    plain.argv = exit_argv.pointers.data();
+    int canceled = cplat_process_run_sync(&managed, cplat_test_timespan_from_milliseconds(10000), &managed_code);
+    int plain_result = cplat_process_run_sync(&plain, cplat_test_timespan_from_milliseconds(10000), &plain_code);
+    std::fprintf(stderr, "canceled=%d code=%d plain rc=%d code=%d\n", canceled, managed_code, plain_result, plain_code);
+    std::fflush(stderr);
+    waiter.join();
+
+    return 0;
+}
+
+/** 補助の親の役 parent-timeout: 後始末をする子を、猶予時間を指定して期限切れにします (テストの補助。確認は含みません)。 */
+static int windows_role_parent_timeout(const std::vector<std::string> &args)
+{
+    const std::string marker = args[0] + "\\cleaned";
+    windows_argv child;
+    int exit_code = 0;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("child-break"), "0", "-", marker, "-"}, &child);
+    cplat_process_options options = windows_managed_options(&child, 10000);
+    ULONGLONG started = GetTickCount64();
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_code);
+    ULONGLONG elapsed = GetTickCount64() - started;
+    std::fprintf(stderr, "returned rc=%d code=%d elapsed=%llu\n", result, exit_code, elapsed);
+
+    return 0;
+}
+
+/** 補助の役を実行し、終了コードを返します (テストの補助。確認は含みません)。 */
+static int windows_run_helper_role(const std::string &role, const std::vector<std::string> &args)
+{
+    static const struct
+    {
+        const char *name;
+        size_t arg_count;
+        int (*run)(const std::vector<std::string> &);
+    } roles[] = {
+        {"probe", 1U, windows_role_probe},
+        {"child-break", 4U, windows_role_child_break},
+        {"child-ignore", 3U, windows_role_child_ignore},
+        {"pid-sleep", 1U, windows_role_pid_sleep},
+        {"output", 0U, windows_role_output},
+        {"parent-relay", 3U, windows_role_parent_relay},
+        {"parent-plain", 3U, windows_role_parent_plain},
+        {"parent-deferred", 3U, windows_role_parent_deferred},
+        {"parent-canceled", 3U, windows_role_parent_canceled},
+        {"parent-timeout", 1U, windows_role_parent_timeout},
+    };
+
+    if (role == "exit" && args.size() >= 1U)
+    {
+        return std::atoi(args[0].c_str());
+    }
+
+    for (const auto &entry : roles)
+    {
+        if (role == entry.name && args.size() >= entry.arg_count)
+        {
+            return entry.run(args);
+        }
+    }
+
+    std::fprintf(stderr, "unknown role %s\n", role.c_str());
+
+    return 2;
+}
+
+/**
+ * コマンド ラインの第 1 引数で補助の役を指定された場合に、その役を実行してプロセスを終了します。
+ * 指定がない場合は 0 を返し、テストをそのまま実行させます (テストの補助。確認は含みません)。
+ */
+static int windows_dispatch_helper_role()
+{
+    if (__argc < 2 || std::strncmp(__argv[1], kWindowsRolePrefix, sizeof(kWindowsRolePrefix) - 1U) != 0)
+    {
+        return 0;
+    }
+
+    const std::string role(__argv[1] + (sizeof(kWindowsRolePrefix) - 1U));
+    const std::vector<std::string> args(__argv + 2, __argv + __argc);
+    const int code = windows_run_helper_role(role, args);
+
+    std::fflush(nullptr);
+    std::exit(code);
+}
+
+/** 補助の役の振り分けを、main() より前の静的な初期化で行います。 */
+static const int s_windows_helper_role_dispatched = windows_dispatch_helper_role();
+
+/**
+ * 自プロセスを、新しいコンソール (ウィンドウなし) と新しいプロセス グループで補助の役として起動し、終了を待ちます。
+ * 標準出力と標準エラー出力は log_path のファイルへ書かせ、終了の後に読んで返します (テストの補助。確認は含みません)。
+ * see: https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
+ */
+static windows_helper_result windows_run_helper_in_new_console(const std::vector<std::string> &args,
+                                                               const std::string &log_path)
+{
+    windows_helper_result result;
+    std::string command_line = "\"" + windows_self_path() + "\"";
+
+    for (const std::string &arg : args)
+    {
+        command_line += " \"" + arg + "\"";
+    }
+
+    std::wstring wide_command = windows_widen(command_line);
+    std::vector<wchar_t> command_buffer(wide_command.begin(), wide_command.end());
+    SECURITY_ATTRIBUTES attributes = {};
+    STARTUPINFOW startup = {};
+    PROCESS_INFORMATION info = {};
+
+    command_buffer.push_back(L'\0');
+    attributes.nLength = static_cast<DWORD>(sizeof(attributes));
+    attributes.bInheritHandle = TRUE;
+    HANDLE log = CreateFileW(windows_widen(log_path).c_str(), GENERIC_WRITE,
+                             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, &attributes, CREATE_ALWAYS,
+                             FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (log == INVALID_HANDLE_VALUE)
+    {
+        return result;
+    }
+
+    startup.cb = static_cast<DWORD>(sizeof(startup));
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = nullptr;
+    startup.hStdOutput = log;
+    startup.hStdError = log;
+    BOOL created = CreateProcessW(nullptr, command_buffer.data(), nullptr, nullptr, TRUE,
+                                  CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, nullptr, nullptr, &startup, &info);
+    (void)CloseHandle(log); /* 子へ引き継いだ後は使わないため、戻り値は明示的に破棄する。 */
+
+    if (!created)
+    {
+        return result;
+    }
+
+    result.launched = true;
+
+    if (WaitForSingleObject(info.hProcess, kWindowsHelperWaitMs) != WAIT_OBJECT_0)
+    {
+        /* 終わらない補助のプロセスを止める後始末の経路のため、戻り値は明示的に破棄する。 */
+        (void)TerminateProcess(info.hProcess, 1U);
+        (void)WaitForSingleObject(info.hProcess, 5000U);
+    }
+
+    if (!GetExitCodeProcess(info.hProcess, &result.exit_code))
+    {
+        result.exit_code = static_cast<DWORD>(-1);
+    }
+
+    (void)CloseHandle(info.hThread);  /* 後始末の経路のため、戻り値は明示的に破棄する。 */
+    (void)CloseHandle(info.hProcess); /* 後始末の経路のため、戻り値は明示的に破棄する。 */
+    result.output = windows_read_text_file(log_path);
+
+    return result;
+}
+
+/** 新しいコンソールで、補助のプロセスへコンソール制御イベントを届けられるかを確かめます。届けられない場合は理由を返します (テストの補助。確認は含みません)。 */
+static std::string windows_console_unavailable_reason()
+{
+    static bool probed = false;
+    static std::string reason;
+
+    if (probed)
+    {
+        return reason;
+    }
+
+    probed = true;
+    std::string dir = windows_make_temp_dir();
+    if (dir.empty())
+    {
+        reason = "一時ディレクトリを作れないため、コンソール制御イベントの確認を省略します。";
+        return reason;
+    }
+
+    windows_helper_result probe = windows_run_helper_in_new_console(
+        {windows_role_arg("probe"), std::to_string(GetCurrentProcessId())}, dir + "\\probe.log");
+    if (!probe.launched)
+    {
+        reason = "新しいコンソールで補助のプロセスを起動できないため、コンソール制御イベントの確認を省略します。";
+    }
+    else if (probe.exit_code != 0U)
+    {
+        reason = "補助のプロセスへコンソール制御イベントを届けられないため、確認を省略します。(" + probe.output + ")";
+    }
+
+    windows_remove_temp_dir(dir);
+
+    return reason;
+}
+
+/** 補助の親の役を、イベントと一時ディレクトリを指定して新しいコンソールで実行し、孫の後始末を確かめます (テストの補助。確認は含みません)。 */
+static windows_helper_result windows_run_console_scenario(const char *role, const DWORD ctrl_event,
+                                                          const std::string &dir)
+{
+    const std::string pid_file = dir + "\\grandchild.pid";
+
+    /* 前の実行の目印を消す。ない場合も続けるため、戻り値は明示的に破棄する。 */
+    (void)DeleteFileW(windows_widen(dir + "\\ready").c_str());
+    (void)DeleteFileW(windows_widen(pid_file).c_str());
+
+    windows_helper_result result = windows_run_helper_in_new_console(
+        {windows_role_arg(role), windows_event_name(ctrl_event), dir, std::to_string(GetCurrentProcessId())},
+        dir + "\\" + role + "-" + windows_event_name(ctrl_event) + ".log");
+    result.grandchild_pid = static_cast<DWORD>(std::strtoul(windows_read_text_file(pid_file).c_str(), nullptr, 10));
+    result.grandchild_gone = (result.grandchild_pid != 0U) && windows_wait_process_gone(result.grandchild_pid);
+
+    return result;
+}
+
+/** 出力に含まれる部分文字列の数を返します (テストの補助。確認は含みません)。 */
+static size_t windows_count_text(const std::string &text, const std::string &part)
+{
+    size_t count = 0U;
+
+    for (size_t pos = text.find(part); pos != std::string::npos; pos = text.find(part, pos + part.size()))
+    {
+        count++;
+    }
+
+    return count;
+}
+
+// 子孫の管理を有効にした同期の実行で、期限切れの後に孫プロセスが残らないことの確認
+TEST(processTest, ManagedRunSyncLeavesNoGrandchildAfterTimeout)
+{
+    // Arrange
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string pid_file = dir + "\\grandchild.pid";
+    windows_argv child;
+    int exit_code = 0;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("child-break"), "0", pid_file, "-", "-"}, &child);
+    cplat_process_options options =
+        windows_managed_options(&child, 0); // [状態] - 孫を起動する子を、子孫の管理を有効にし、猶予時間 0 で用意する。
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000),
+                                        &exit_code); // [手順] - 期限 5000 ms で cplat_process_run_sync() を呼び出す。
+    DWORD grandchild = windows_wait_pid_file(pid_file);
+    bool gone = (grandchild != 0U) && windows_wait_process_gone(grandchild);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
+              result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_正常系] - exit_code が EXIT_FAILURE のままであること。
+    EXPECT_NE(0U,
+              grandchild); // [確認_正常系] - grandchild が 0 以外であること。(孫プロセスの PID を取得できたことの確認)
+    EXPECT_TRUE(
+        gone); // [確認_正常系] - gone が true であること。(孫プロセスがジョブごと強制終了されて残らないことの確認)
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
+}
+
+// 終了の依頼を無視する子が、猶予の後に強制終了されることの確認
+TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
+{
+    // Arrange
+    windows_argv child;
+    int exit_code = 0;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("child-ignore"), "30000", "5", "-"}, &child);
+    cplat_process_options options = windows_managed_options(
+        &child, 1000); // [状態] - コンソール制御イベントを無視する子を、猶予時間 1000 ms で用意する。
+
+    // Pre-Assert
+
+    // Act
+    ULONGLONG started = GetTickCount64();
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(2000),
+                                        &exit_code); // [手順] - 期限 2000 ms で cplat_process_run_sync() を呼び出す。
+    ULONGLONG elapsed_ms = GetTickCount64() - started;
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
+              result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_GE(
+        elapsed_ms,
+        2950ULL); // [確認_正常系] - elapsed_ms が 2950 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
+    EXPECT_LT(elapsed_ms,
+              6000ULL); // [確認_正常系] - elapsed_ms が 6000 より小さいこと。(猶予の後に強制終了されることの確認)
+}
+
+// 子孫の管理を有効にしたプロセスへの cplat_process_terminate() で、孫プロセスも終了することの確認
+TEST(processTest, ManagedTerminateKillsGrandchild)
+{
+    // Arrange
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string pid_file = dir + "\\grandchild.pid";
+    windows_argv child;
+    cplat_process *process = nullptr;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("child-break"), "0", pid_file, "-", "-"}, &child);
+    cplat_process_options options = windows_managed_options(&child, 0);
+    int start_result =
+        cplat_process_start(&options, &process); // [状態] - 子孫の管理を有効にして、孫を起動する子を起動する。
+    ASSERT_EQ(CPLAT_OK, start_result);           // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    DWORD grandchild = windows_wait_pid_file(pid_file);
+    ASSERT_NE(0U, grandchild); // [状態確認] - 孫プロセスの PID を取得できること。
+
+    // Pre-Assert
+
+    // Act
+    int terminate_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
+    int wait_result = cplat_process_wait(
+        process, cplat_test_timespan_from_milliseconds(10000)); // [手順] - 直接の子の終了を、期限 10000 ms で待機する。
+    bool gone = windows_wait_process_gone(grandchild);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, wait_result);      // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
+    EXPECT_TRUE(gone);                     // [確認_正常系] - gone が true であること。(孫プロセスが残らないことの確認)
+
+    // Cleanup
+    cplat_process_dispose(process);
+    windows_remove_temp_dir(dir);
+}
+
+// cplat_process_run_shell_sync() で、パイプを含むコマンド文字列が実行できることの確認
+TEST(processTest, RunShellSyncRunsPipeline)
+{
+    // Arrange
+    std::string output;
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.output_fn = append_windows_output;
+    options.output_context = &output; // [状態] - 標準出力を取り込む。
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_shell_sync(
+        "(echo abc& echo def)| findstr def & exit /b 6", &options, cplat_test_timespan_from_milliseconds(20000),
+        &exit_code); // [手順] - パイプを含むコマンド文字列を指定して cplat_process_run_shell_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(6, exit_code);     // [確認_正常系] - exit_code が 6 であること。
+    EXPECT_NE(std::string::npos,
+              output.find(
+                  "def")); // [確認_正常系] - "def" を探した output.find() の戻り値が std::string::npos 以外であること。
+    EXPECT_EQ(
+        std::string::npos,
+        output.find(
+            "abc")); // [確認_正常系] - "abc" を探した output.find() の戻り値が std::string::npos であること。(パイプの右側が左側の出力を絞り込んだことの確認)
+}
+
+// cplat_process_run_shell_sync() の期限切れで、パイプの両側のプロセスが残らないことの確認
+TEST(processTest, RunShellSyncTimeoutLeavesNoPipelineProcess)
+{
+    // Arrange
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string left_file = dir + "\\left.pid";
+    std::string right_file = dir + "\\right.pid";
+    std::string self = "\"" + windows_self_path() + "\" " + windows_role_arg("pid-sleep");
+    std::string command = self + " \"" + left_file + "\" | " + self + " \"" + right_file +
+                          "\""; // [状態] - パイプの両側で、自分の PID を書いて 30 秒待つコマンド文字列を用意する。
+    int exit_code = 0;
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_shell_sync(
+        command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(5000),
+        &exit_code); // [手順] - 期限 5000 ms で cplat_process_run_shell_sync() を呼び出す。
+    DWORD left = windows_wait_pid_file(left_file);
+    DWORD right = windows_wait_pid_file(right_file);
+    bool left_gone = (left != 0U) && windows_wait_process_gone(left);
+    bool right_gone = (right != 0U) && windows_wait_process_gone(right);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
+              result);       // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_NE(0U, left);     // [確認_正常系] - left が 0 以外であること。(パイプの左側の PID を取得できたことの確認)
+    EXPECT_NE(0U, right);    // [確認_正常系] - right が 0 以外であること。(パイプの右側の PID を取得できたことの確認)
+    EXPECT_TRUE(left_gone);  // [確認_正常系] - left_gone が true であること。(パイプの左側が残らないことの確認)
+    EXPECT_TRUE(right_gone); // [確認_正常系] - right_gone が true であること。(パイプの右側が残らないことの確認)
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
+}
+
+// 出力の取り込みで、標準出力と標準エラー出力がそれぞれの出力元でコールバックへ届き、64 KiB を超えても止まらないことの確認
+TEST(processTest, OutputCallbackReceivesStdoutAndStderrWithoutStalling)
+{
+    // Arrange
+    windows_output_record record;
+    windows_argv child;
+    cplat_process_options options = {};
+    int exit_code = 0;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("output")}, &child);
+    options.argv = child.pointers.data();
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    options.output_fn = record_windows_output;
+    options.output_context = &record; // [状態] - 子孫の管理を有効にせず、標準出力と標準エラー出力の両方を取り込む。
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000),
+                                        &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result);           // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0, exit_code);               // [確認_正常系] - exit_code が 0 であること。
+    EXPECT_EQ(200000U, record.out.size()); // [確認_正常系] - record.out.size() の戻り値が 200000 であること。
+    EXPECT_EQ(100008U, record.err.size()); // [確認_正常系] - record.err.size() の戻り値が 100008 であること。
+    EXPECT_EQ("err-text",
+              record.err.substr(0U, 8U)); // [確認_正常系] - record.err.substr() の戻り値が "err-text" であること。
+}
+
+// 猶予時間が 0 より大きい場合に、終了の依頼 (CTRL_BREAK_EVENT) を受けた子が後始末をしてから終了することの確認
+TEST(processTest, ManagedRunSyncRequestsTerminationAndLetsChildCleanUp)
+{
+    // Arrange
+    std::string reason = windows_console_unavailable_reason();
+    if (!reason.empty())
+    {
+        GTEST_SKIP() << reason;
+    }
+
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+
+    // Pre-Assert
+
+    // Act
+    windows_helper_result helper = windows_run_helper_in_new_console(
+        {windows_role_arg("parent-timeout"), dir},
+        dir +
+            "\\parent-timeout.log"); // [手順] - 新しいコンソールの補助の親で、後始末をする子を、猶予時間 10000 ms、期限 3000 ms で cplat_process_run_sync() により実行する。
+    std::string marker = windows_read_text_file(dir + "\\cleaned");
+    std::string expected =
+        "returned rc=" + std::to_string(CPLAT_ERR_TIMEOUT) + " code=" + std::to_string(EXIT_FAILURE) + " elapsed=";
+    size_t pos = helper.output.find(expected);
+    unsigned long long elapsed_ms =
+        (pos != std::string::npos) ? std::strtoull(helper.output.c_str() + pos + expected.size(), nullptr, 10) : 0ULL;
+
+    // Assert
+    EXPECT_TRUE(helper.launched);                     // [確認_正常系] - helper.launched が true であること。
+    EXPECT_EQ(0U, helper.exit_code) << helper.output; // [確認_正常系] - helper.exit_code が 0 であること。
+    EXPECT_NE(std::string::npos, pos)
+        << helper
+               .output; // [確認_正常系] - expected を探した helper.output.find() の戻り値が std::string::npos 以外であること。(cplat_process_run_sync() が CPLAT_ERR_TIMEOUT を返し、終了コードが EXIT_FAILURE のままであることの確認)
+    EXPECT_EQ(
+        "cleaned\n",
+        marker); // [確認_正常系] - marker が "cleaned\n" であること。(終了の依頼が子へ届き、子が後始末をしたことの確認)
+    EXPECT_LT(
+        elapsed_ms,
+        8000ULL); // [確認_正常系] - elapsed_ms が 8000 より小さいこと。(子が終了した時点で猶予を待たずに進むことの確認)
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
+}
+
+// 子孫の管理を有効にした同期の実行の待機中に親が CTRL_C_EVENT と CTRL_BREAK_EVENT を受けると、子へ終了の依頼が届き、親は動き続けることの確認
+TEST(processTest, ManagedRunSyncRelaysConsoleEventAndParentContinues)
+{
+    // Arrange
+    std::string reason = windows_console_unavailable_reason();
+    if (!reason.empty())
+    {
+        GTEST_SKIP() << reason;
+    }
+
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::vector<windows_helper_result> results;
+
+    // Pre-Assert
+
+    // Act
+    for (const DWORD ctrl_event : kWindowsConsoleEvents)
+    {
+        results.push_back(windows_run_console_scenario(
+            "parent-relay", ctrl_event,
+            dir)); // [手順] - 新しいコンソールの補助の親で終了要求コールバックを登録し、子孫の管理を有効にした同期の実行の待機中に、CTRL_C_EVENT と CTRL_BREAK_EVENT を 1 回ずつ受けさせる。
+    }
+
+    // Assert
+    for (const windows_helper_result &helper : results)
+    {
+        EXPECT_TRUE(helper.launched); // [確認_正常系 回数=2] - helper.launched が true であること。
+        EXPECT_EQ(0U, helper.exit_code)
+            << helper
+                   .output; // [確認_正常系 回数=2] - helper.exit_code が 0 であること。(親が終了せずに動き続けたことの確認)
+        EXPECT_NE(std::string::npos, helper.output.find("request-callback"))
+            << helper
+                   .output; // [確認_正常系 回数=2] - "request-callback" を探した helper.output.find() の戻り値が std::string::npos 以外であること。
+        EXPECT_NE(std::string::npos, helper.output.find("returned rc=0 code=3"))
+            << helper
+                   .output; // [確認_正常系 回数=2] - "returned rc=0 code=3" を探した helper.output.find() の戻り値が std::string::npos 以外であること。(子が中継された CTRL_BREAK_EVENT で終了コード 3 で終了し、同期の実行が戻ることの確認)
+    }
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
+}
+
+// 子孫の管理を有効にしない同期の実行では、親が受けた CTRL_C_EVENT と CTRL_BREAK_EVENT を中継しないことの確認
+TEST(processTest, PlainRunSyncDoesNotRelayConsoleEvent)
+{
+    // Arrange
+    std::string reason = windows_console_unavailable_reason();
+    if (!reason.empty())
+    {
+        GTEST_SKIP() << reason;
+    }
+
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::vector<windows_helper_result> results;
+
+    // Pre-Assert
+
+    // Act
+    for (const DWORD ctrl_event : kWindowsConsoleEvents)
+    {
+        results.push_back(windows_run_console_scenario(
+            "parent-plain", ctrl_event,
+            dir)); // [手順] - 新しいコンソールの補助の親で終了要求コールバックを登録し、イベントを無視する子を子孫の管理なしで実行する同期の実行の待機中に、CTRL_C_EVENT と CTRL_BREAK_EVENT を 1 回ずつ受けさせる。
+    }
+
+    // Assert
+    for (const windows_helper_result &helper : results)
+    {
+        EXPECT_TRUE(helper.launched);                     // [確認_正常系 回数=2] - helper.launched が true であること。
+        EXPECT_EQ(0U, helper.exit_code) << helper.output; // [確認_正常系 回数=2] - helper.exit_code が 0 であること。
+        EXPECT_NE(std::string::npos, helper.output.find("request-callback"))
+            << helper
+                   .output; // [確認_正常系 回数=2] - "request-callback" を探した helper.output.find() の戻り値が std::string::npos 以外であること。
+        EXPECT_NE(std::string::npos, helper.output.find("returned rc=0 code=4"))
+            << helper
+                   .output; // [確認_正常系 回数=2] - "returned rc=0 code=4" を探した helper.output.find() の戻り値が std::string::npos 以外であること。(子が強制終了されずに通常どおり終了コード 4 で終了することの確認)
+    }
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
+}
+
+// 終了要求コールバックを登録していない親が、中継の対象の待機中に CTRL_C_EVENT と CTRL_BREAK_EVENT を受けると、子と孫の終了の後に OS の既定の処理で終了することの確認
+TEST(processTest, ManagedRunSyncDefersParentTerminationUntilChildrenEnd)
+{
+    // Arrange
+    std::string reason = windows_console_unavailable_reason();
+    if (!reason.empty())
+    {
+        GTEST_SKIP() << reason;
+    }
+
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::vector<windows_helper_result> results;
+    std::vector<std::string> expected_callbacks;
+
+    // Pre-Assert
+
+    // Act
+    for (const DWORD ctrl_event : kWindowsConsoleEvents)
+    {
+        expected_callbacks.push_back("final-callback code=" + std::to_string(ctrl_event));
+        results.push_back(windows_run_console_scenario(
+            "parent-deferred", ctrl_event,
+            dir)); // [手順] - 新しいコンソールの補助の親で終了コールバックだけを登録し、孫を起動する子を子孫の管理を有効にして実行する同期の実行の待機中に、CTRL_C_EVENT と CTRL_BREAK_EVENT を 1 回ずつ受けさせる。
+    }
+
+    // Assert
+    for (size_t i = 0U; i < results.size(); i++)
+    {
+        const windows_helper_result &helper = results[i];
+
+        EXPECT_TRUE(helper.launched); // [確認_正常系 回数=2] - helper.launched が true であること。
+        EXPECT_EQ(static_cast<DWORD>(STATUS_CONTROL_C_EXIT), helper.exit_code)
+            << helper
+                   .output; // [確認_正常系 回数=2] - helper.exit_code が STATUS_CONTROL_C_EXIT であること。(親が OS の既定の処理で終了したことの確認)
+        EXPECT_EQ(1U, windows_count_text(helper.output, expected_callbacks[i]))
+            << helper
+                   .output; // [確認_正常系 回数=2] - expected_callbacks[i] を数えた windows_count_text() の戻り値が 1 であること。(終了コールバックがイベントの種類を受けて 1 回だけ実行されたことの確認)
+        EXPECT_EQ(std::string::npos, helper.output.find("returned"))
+            << helper
+                   .output; // [確認_正常系 回数=2] - "returned" を探した helper.output.find() の戻り値が std::string::npos であること。(同期の実行が呼び出し元へ戻らないことの確認)
+        EXPECT_NE(
+            0U,
+            helper
+                .grandchild_pid); // [確認_正常系 回数=2] - helper.grandchild_pid が 0 以外であること。(孫プロセスの PID を取得できたことの確認)
+        EXPECT_TRUE(
+            helper
+                .grandchild_gone); // [確認_正常系 回数=2] - helper.grandchild_gone が true であること。(孫プロセスが残らないことの確認)
+    }
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
+}
+
+// 終了を保留している間に新しく呼んだ中継の対象の同期の実行が、起動せずに CPLAT_ERR_CANCELED を返し、中継の対象でない実行は起動することの確認
+TEST(processTest, ManagedRunSyncReturnsCanceledWhileParentTerminationIsPending)
+{
+    // Arrange
+    std::string reason = windows_console_unavailable_reason();
+    if (!reason.empty())
+    {
+        GTEST_SKIP() << reason;
+    }
+
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::vector<windows_helper_result> results;
+    std::string expected = "canceled=" + std::to_string(CPLAT_ERR_CANCELED) + " code=" + std::to_string(EXIT_FAILURE) +
+                           " plain rc=0 code=0";
+
+    // Pre-Assert
+
+    // Act
+    for (const DWORD ctrl_event : kWindowsConsoleEvents)
+    {
+        results.push_back(windows_run_console_scenario(
+            "parent-canceled", ctrl_event,
+            dir)); // [手順] - 新しいコンソールの補助の親で、中継の対象の待機中に CTRL_C_EVENT と CTRL_BREAK_EVENT を 1 回ずつ受けさせた後、別のスレッドから中継の対象の実行と、中継の対象でない実行を呼ぶ。
+    }
+
+    // Assert
+    for (const windows_helper_result &helper : results)
+    {
+        EXPECT_TRUE(helper.launched); // [確認_正常系 回数=2] - helper.launched が true であること。
+        EXPECT_EQ(static_cast<DWORD>(STATUS_CONTROL_C_EXIT), helper.exit_code)
+            << helper
+                   .output; // [確認_正常系 回数=2] - helper.exit_code が STATUS_CONTROL_C_EXIT であること。(親が OS の既定の処理で終了したことの確認)
+        EXPECT_NE(std::string::npos, helper.output.find(expected))
+            << helper
+                   .output; // [確認_正常系 回数=2] - expected を探した helper.output.find() の戻り値が std::string::npos 以外であること。(保留の間の中継の対象の実行が CPLAT_ERR_CANCELED を返して終了コードを EXIT_FAILURE のままにし、中継の対象でない実行は起動することの確認)
+    }
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
+}
 #endif /* PLATFORM_WINDOWS */
