@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-06 21:42:39 JST
+最終更新日時: 2026-12-06 22:00:59 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -51,9 +51,9 @@
     - ✅ 4.6. 出力の取り込み (`process.h`、`process.c`、`processTest`、`docs/api-cheatsheet.md`)
     - ✅ 4.7. 終了要求の中継 (`process.c`、`prod/libsrc/cplat/runtime/shutdown.c`、`processTest`、`shutdownTest`)
     - ✅ 4.8. `prod/libsrc/cplat/service/service_linux.c` の置き換えと、`test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` の更新
-    - 🔄 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
-    - 🔄 4.10. 実装で確定した細部 (Q-041 から Q-046) の反映と、Q-045 B の競合の修正 (`prod/libsrc/cplat/runtime/shutdown.c`、`process.c`、`shutdownTest`。AC-34) ← **CURRENT**
-    - ⏸️ 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します
+    - ✅ 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
+    - ✅ 4.10. 実装で確定した細部 (Q-041 から Q-046) の反映と、Q-045 B の競合の修正 (`prod/libsrc/cplat/runtime/shutdown.c`、`process.c`、`shutdownTest`。AC-34)
+    - 🔄 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します (Linux は完了。Windows は Windows 側のセッションの確認待ち) ← **CURRENT**
     - ⏸️ 4.12. 受入条件 (AC-01 から AC-34) への適合確認
     - ⏸️ 4.13. 簡易 ADR の最終確認
     - ⏸️ 4.14. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
@@ -381,6 +381,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-06 18:24 | 実装の続きと Q の追加 | `service_windows.c` の `service_main` の先頭で SCM への接続を記録し (Q-040 A)、`shutdown.h` の Doxygen に前提の文書への参照を加えた (AC-22)。`api-cheatsheet.md` に新しい API を記載した (grok)。記録をディスパッチャーが戻った後も保つかが仕様から決まらないため、Q-046 を追加した。この内部関数は DLL から公開されないため、serviceWindowsTest ではテストの翻訳単位の代替関数で呼び出しを確かめる (serviceCommonTest と同じ形。mock_cplat の既定の委譲が成り立たないため、自明として扱った) |
 | 2026-12-06 21:12 | 追加の Q の回答の記録と反映 | Q-041 から Q-046 の回答 (Q-045 だけ B、ほかは A。いずれも推奨) を記録し、簡易 ADR に LADR-017 を新設し、最終仕様の該当箇所と受入条件 AC-34 へ反映した。WBS に作業 4.10 (Q-045 B の競合の修正) を加えた。Linux の局所テスト (processTest 78 件、shutdownTest 22 件、serviceLinuxTest、exportTest、traceFileIntegrationTest) と process-orchestration-sample の再ビルドは、統括がロックのラッパー経由で実行して合格 (作業 4.9 の再ビルドの確認) |
 | 2026-12-06 21:42 | Q-045 B の競合の修正 | 競合の経路は、登録の側が待機中の数を増やしてから保留の判定をするまでの間にシグナルが届くと、取り消しの経路が「最後の実行」として親を終了させるものだった。`shutdown.c` で、待機中の数と「親の終了が決まった」ビットを 1 語にまとめ、登録の側は排他ロックの中の比較交換で、ハンドラーはロックなしの比較交換で順序を定めた (kiro-cli の claude-opus-5.5 に委譲し、統括がレビュー)。シグナル ハンドラーはロックを取れないため、最終仕様と LADR-017 の「同じ排他ロックの中で」を「不可分に」へ改めた (Q-045 B の契約を満たす唯一の手段として、自明として扱った)。AC-34 のテストは、登録の直前と直後の境界の契約を確かめる。修正前の競合の窓には関数の呼び出しがなく、注入で再現できない。登録の後に子の起動に失敗した実行が最後の要素の場合に親が終了するのは、保留が子を待つためのもので、待つ子がなければ保留を終える Q-034 C の手順どおりとして扱った。既存のハンドラーの排他ロックは残課題一覧の BL-002 へ記録した。新しいファイルの空行を `check_c_blank_lines.py --fix` で直した |
+| 2026-12-06 22:00 | 実装のコミットと Linux の局所テスト | testfw 480d824、cplat 34792a61、ルート 607a128c。統括がロックのラッパー経由で、cplat の make、processTest (78 件)、shutdownTest (24 件)、serviceLinuxTest (67 件)、exportTest、traceFileIntegrationTest、process-orchestration-sample の再ビルドを実行し、すべて成功。内容のある `.warn` はなし |
 
 ## 反映と検証の記録
 
