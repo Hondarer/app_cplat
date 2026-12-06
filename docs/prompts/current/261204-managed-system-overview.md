@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-06 14:33:04 JST
+最終更新日時: 2026-12-06 21:12:40 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -16,7 +16,7 @@
 
 検討 ID: 261204-managed-system
 
-検討用 Markdown の版: 12
+検討用 Markdown の版: 14
 
 状態: 検討中
 
@@ -43,19 +43,20 @@
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (2026-12-06 14:33 にユーザーが承認)
 - 🔄 4. 承認された最終仕様に従った作業の実施
-    - 🔄 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock) ← **CURRENT**
-    - ⏸️ 4.2. cplat の前提の文書の新設 (`docs/prerequisites.md`。題名は「cplat の前提」。`docs/platform-requirements.md` は作らない) と、既存の記載 (`prod/libsrc/cplat/console/README.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
-    - ⏸️ 4.3. 機能仕様 (`docs/functional-spec/runtime.md`) の更新 (機能要件の行の追加、「プロセスと権限昇格」の節、「適用範囲外」、「前提と制約」)
-    - ⏸️ 4.4. 子孫の管理と段階的な終了 (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`、`test/src/libcplatTest/runtime/processTest/`、`docs/api-cheatsheet.md`)
-    - ⏸️ 4.5. シェルへの回送、バッチ ファイルの規則、文字列の入口 (`process.h`、`process.c`、`mock_cplat`、`test/src/libcplatTest/exportTest/exportTest.cc`、`processTest`、`docs/api-cheatsheet.md`)
-    - ⏸️ 4.6. 出力の取り込み (`process.h`、`process.c`、`processTest`、`docs/api-cheatsheet.md`)
-    - ⏸️ 4.7. 終了要求の中継 (`process.c`、`prod/libsrc/cplat/runtime/shutdown.c`、`processTest`、`shutdownTest`)
-    - ⏸️ 4.8. `prod/libsrc/cplat/service/service_linux.c` の置き換えと、`test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` の更新
-    - ⏸️ 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
-    - ⏸️ 4.10. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します
-    - ⏸️ 4.11. 受入条件 (AC-01 から AC-33) への適合確認
-    - ⏸️ 4.12. 簡易 ADR の最終確認
-    - ⏸️ 4.13. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
+    - ✅ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
+    - ✅ 4.2. cplat の前提の文書の新設 (`docs/prerequisites.md`。題名は「cplat の前提」。`docs/platform-requirements.md` は作らない) と、既存の記載 (`prod/libsrc/cplat/console/README.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
+    - ✅ 4.3. 機能仕様 (`docs/functional-spec/runtime.md`) の更新 (機能要件の行の追加、「プロセスと権限昇格」の節、「適用範囲外」、「前提と制約」)
+    - ✅ 4.4. 子孫の管理と段階的な終了 (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`、`test/src/libcplatTest/runtime/processTest/`、`docs/api-cheatsheet.md`)
+    - ✅ 4.5. シェルへの回送、バッチ ファイルの規則、文字列の入口 (`process.h`、`process.c`、`mock_cplat`、`test/src/libcplatTest/exportTest/exportTest.cc`、`processTest`、`docs/api-cheatsheet.md`)
+    - ✅ 4.6. 出力の取り込み (`process.h`、`process.c`、`processTest`、`docs/api-cheatsheet.md`)
+    - ✅ 4.7. 終了要求の中継 (`process.c`、`prod/libsrc/cplat/runtime/shutdown.c`、`processTest`、`shutdownTest`)
+    - ✅ 4.8. `prod/libsrc/cplat/service/service_linux.c` の置き換えと、`test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` の更新
+    - 🔄 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
+    - 🔄 4.10. 実装で確定した細部 (Q-041 から Q-046) の反映と、Q-045 B の競合の修正 (`prod/libsrc/cplat/runtime/shutdown.c`、`process.c`、`shutdownTest`。AC-34) ← **CURRENT**
+    - ⏸️ 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します
+    - ⏸️ 4.12. 受入条件 (AC-01 から AC-34) への適合確認
+    - ⏸️ 4.13. 簡易 ADR の最終確認
+    - ⏸️ 4.14. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
@@ -318,6 +319,12 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) | 終了を保留している間に始まった中継の対象の同期の実行の扱い | 解決済み | Q-005、Q-025、Q-034 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継) |
 | [Q-039](261204-managed-system-discussion.md#q-039-時間の上限に収まるかの判定で差し引く余裕) | 時間の上限に収まるかの判定で差し引く余裕 | 解決済み | Q-034、Q-037、Q-040 | LADR-016 |
 | [Q-040](261204-managed-system-discussion.md#q-040-ctrl_shutdown_event-で取得する上限) | CTRL_SHUTDOWN_EVENT で取得する上限 | 解決済み | Q-005、Q-037、Q-039 | LADR-016 |
+| [Q-041](261204-managed-system-discussion.md#q-041-猶予時間に負の値や無期限を指定した場合の扱い) | 猶予時間に負の値や無期限を指定した場合の扱い | 解決済み | 作業 4.4 から 4.8 | LADR-017 |
+| [Q-042](261204-managed-system-discussion.md#q-042-終了要求の中継の後に子を回収できなかった場合の結果) | 終了要求の中継の後に子を回収できなかった場合の結果 | 解決済み | 作業 4.4 から 4.8 | LADR-017 |
+| [Q-043](261204-managed-system-discussion.md#q-043-直接の子が終了した後の子孫の終了の依頼) | 直接の子が終了した後の子孫の終了の依頼 | 解決済み | 作業 4.4 から 4.8 | LADR-017 |
+| [Q-044](261204-managed-system-discussion.md#q-044-パイプや-pidfd-を使えない場合の確認の間隔) | パイプや pidfd を使えない場合の確認の間隔 | 解決済み | 作業 4.4 から 4.8 | LADR-017 |
+| [Q-045](261204-managed-system-discussion.md#q-045-終了要求とほぼ同時に始まった実行の扱い) | 終了要求とほぼ同時に始まった実行の扱い | 解決済み | 作業 4.4 から 4.8 | LADR-017 |
+| [Q-046](261204-managed-system-discussion.md#q-046-scm-への接続の記録をディスパッチャーが戻った後も保つか) | SCM への接続の記録を、ディスパッチャーが戻った後も保つか | 解決済み | Q-040 | LADR-017 |
 
 ## 対象成果物と合意版
 
@@ -370,6 +377,9 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-06 13:40 | 追加の Q の回答の反映と追加の Q | Q-037 B (推奨は A) を簡易 ADR に LADR-016 として新設し、mock の用意を LADR-012 に補足した。Q-038 B を LADR-007 に補足した。最終仕様の「終了要求を受けた後の親の扱い」の未決定の注記を、時間の上限があるイベントの判定 (`SystemParametersInfoW` による上限の取得、実行ごとの判定、取得に失敗した場合の直ちの強制終了) と、保留の間の新しい実行の `CPLAT_ERR_CANCELED` に置き換え、testfw の mock (`SystemParametersInfoW`)、テスト、段階 7、書き込み先、知見の反映計画、受入条件 (AC-31 から AC-33 を追加)、未確認の事項 (`User32.dll` の読み込み) を改めた。点検で、判定で差し引く余裕の値 (Q-037 の案 B では例示だけ) と、`CTRL_SHUTDOWN_EVENT` で取得するパラメーター (サービスのプロセスかどうかで分かれる) が回答から一意に決まらないため、Q-039 と Q-040 を追加し、検討用 Markdown を版 12 にした (ユーザーが追加を許可)。最終仕様の該当箇所は未決定と注記した |
 | 2026-12-06 13:25 | 追加の Q の回答の記録と反映 | Q-039 A (固定の 1000[ms] を差し引く)、Q-040 A (SCM へ接続したプロセスはサービスの上限) を記録し、LADR-016、最終仕様の「終了要求を受けた後の親の扱い」の表と判定の式、AC-31 へ反映した。自明でない判断は残っていない。最終仕様の承認待ち |
 | 2026-12-06 14:33 | 最終仕様の承認 (第 2 ゲート) | ユーザーが最終仕様を承認。委譲は kiro-cli (auto)、kiro-cli (claude-opus-5.5)、grok (grok コマンド) を使い、統括がレビュー、検証、コミットを行う |
+| 2026-12-06 17:10 | 実装中の判断の Q 化 | 作業 4.4 から 4.8 の実装 (kiro-cli の claude-opus-5.5) で、最終仕様から一意に決まらない扱いを担当が仮に決めていたため、Q-041 から Q-045 を追加した (検討用 Markdown を版 13)。親の再送出の前にシグナルのブロックを解くこと (Q-034 C の「既存の手順で終了」を満たすために必要) と、親の `setpgid()` の `EACCES` と `ESRCH` を成功として扱うこと (子が先に exec した場合と終了した場合の、親と子の双方で呼ぶ定型の競合) は、自明として扱った |
+| 2026-12-06 18:24 | 実装の続きと Q の追加 | `service_windows.c` の `service_main` の先頭で SCM への接続を記録し (Q-040 A)、`shutdown.h` の Doxygen に前提の文書への参照を加えた (AC-22)。`api-cheatsheet.md` に新しい API を記載した (grok)。記録をディスパッチャーが戻った後も保つかが仕様から決まらないため、Q-046 を追加した。この内部関数は DLL から公開されないため、serviceWindowsTest ではテストの翻訳単位の代替関数で呼び出しを確かめる (serviceCommonTest と同じ形。mock_cplat の既定の委譲が成り立たないため、自明として扱った) |
+| 2026-12-06 21:12 | 追加の Q の回答の記録と反映 | Q-041 から Q-046 の回答 (Q-045 だけ B、ほかは A。いずれも推奨) を記録し、簡易 ADR に LADR-017 を新設し、最終仕様の該当箇所と受入条件 AC-34 へ反映した。WBS に作業 4.10 (Q-045 B の競合の修正) を加えた。Linux の局所テスト (processTest 78 件、shutdownTest 22 件、serviceLinuxTest、exportTest、traceFileIntegrationTest) と process-orchestration-sample の再ビルドは、統括がロックのラッパー経由で実行して合格 (作業 4.9 の再ビルドの確認) |
 
 ## 反映と検証の記録
 

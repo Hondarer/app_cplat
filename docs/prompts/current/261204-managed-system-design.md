@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-06 13:25:35 JST
+最終更新日時: 2026-12-06 21:12:40 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -92,7 +92,7 @@ Table: cplat_process_options へ追加する項目
 | 項目 | 型 | ゼロ初期化の意味 | 内容 |
 | --- | --- | --- | --- |
 | `termination_scope` | `cplat_process_termination_scope` | 直接の子だけ | `DESCENDANTS` を指定すると、子を独立したプロセス グループ (Linux) またはジョブ (Windows) に入れて起動します。 |
-| `termination_grace_period` | `cplat_timespan` | 0 (依頼せずに強制終了) | 終了の依頼から強制終了までの猶予時間です。0 より大きい値は、`termination_scope` が `DESCENDANTS` の場合だけ指定できます。 |
+| `termination_grace_period` | `cplat_timespan` | 0 (依頼せずに強制終了) | 終了の依頼から強制終了までの猶予時間です。0 より大きい値は、`termination_scope` が `DESCENDANTS` の場合だけ指定できます。 負の値と無期限は `CPLAT_ERR_INVALID_ARGUMENT` を返し、子を起動しません (Q-041 A)。 |
 | `shell_route` | `cplat_process_shell_route` | シェルへ回さない | `NON_EXECUTABLE_FILE` を指定すると、OS が直接実行できないファイルをシェル経由で実行します。 |
 | `output_fn` | `cplat_process_output_fn` | NULL (取り込まない) | `stdout_spec` または `stderr_spec` の `mode` が `CALLBACK` の場合に、出力を受け取るコールバックです。 |
 | `output_context` | `void *` | NULL | `output_fn` へ渡す任意のポインターです。 |
@@ -201,12 +201,14 @@ Table: Windows の起動経路ごとのジョブへの入れ方
 #### cplat_process_terminate()
 
 子孫の管理を有効にして起動したプロセスに対しては、グループまたはジョブの全体を強制終了します。  
+直接の子が終了済みでも、残った子孫を終了させるため、グループまたはジョブの全体へ送ります。Linux で該当するプロセスがない場合 (`ESRCH`) は成功とします (Q-043 A)。  
 それ以外のプロセスに対する動作は、現在と同じです。終了の完了を待たない点も、現在と同じです。
 
 #### 終了の伝え方
 
 - 通常の終了は、終了コードを格納して `CPLAT_OK` を返します。
-- 期限切れは、`CPLAT_ERR_TIMEOUT` を返します。
+- 期限切れは、`CPLAT_ERR_TIMEOUT` を返します。終了要求の中継の後、回収の上限 (`CPLAT_PROCESS_TERMINATE_WAIT_MS`) の間に直接の子を回収できなかった場合も、`CPLAT_ERR_TIMEOUT` を返します (Q-042 A)。
+- パイプや pidfd を使えず、子の終了を待てない場合は、10[ms] の間隔で終了を確かめます。値は名前つきの定数にします (Q-044 A)。
 - Linux でシグナルにより終了した子の終了コードは、現在と同じく -1 です。シグナルの番号は伝えません。
 
 #### 制約
@@ -287,11 +289,12 @@ Table: イベントと取得するシステムのパラメーター
 - **User32.dll**: `SystemParametersInfoW` は `User32.dll` の関数です。`gdi32.dll` または `user32.dll` を読み込んだコンソール アプリケーションのハンドラーは `CTRL_LOGOFF_EVENT` と `CTRL_SHUTDOWN_EVENT` で呼ばれませんが ([SetConsoleCtrlHandler](https://learn.microsoft.com/en-us/windows/console/setconsolectrlhandler))、cplat はすでに `Shell32.lib` をリンクしています (`prod/libsrc/cplat/runtime/elevated_process.c` の 77 行目)。`User32.lib` のリンクを加えても、cplat を使うプロセスが受け取るイベントは変わらない前提です (「未確認の事項」)。
 
 - **差し引く余裕**: 判定では、取得した上限から固定の 1000[ms] を差し引きます ([Q-039](261204-managed-system-discussion.md#q-039-時間の上限に収まるかの判定で差し引く余裕) の回答 A)。値は `shutdown.c` の名前つきの定数で定義します。判定の式は「猶予時間 + 回収の上限 ≦ 取得した上限 - 1000[ms]」です。
-- **`CTRL_SHUTDOWN_EVENT` で取得するパラメーター**: 同じプロセスで `cplat_service_run()` が SCM のディスパッチャーへの接続に成功している場合は `SPI_GETWAITTOKILLSERVICETIMEOUT`、それ以外は `SPI_GETWAITTOKILLTIMEOUT` を取得します ([Q-040](261204-managed-system-discussion.md#q-040-ctrl_shutdown_event-で取得する上限) の回答 A)。
+- **`CTRL_SHUTDOWN_EVENT` で取得するパラメーター**: 同じプロセスで `cplat_service_run()` が SCM のディスパッチャーへの接続に成功している場合は `SPI_GETWAITTOKILLSERVICETIMEOUT`、それ以外は `SPI_GETWAITTOKILLTIMEOUT` を取得します ([Q-040](261204-managed-system-discussion.md#q-040-ctrl_shutdown_event-で取得する上限) の回答 A)。 接続の記録は `service_main` の先頭で行い、ディスパッチャーが戻った後も保ちます (Q-046 A)。
 
 終了を保留している間の新しい実行は、次のとおり扱います。
 
 - 終了要求コールバックを登録していない親が終了要求を受けてから、親が終了するまでの間に、ほかのスレッドが中継の対象の同期の実行を新しく呼んだ場合は、起動せずに `CPLAT_ERR_CANCELED` を返します。この間には、保留の間と、Windows の時間の上限があるイベントで直ちに強制終了してから既存の手順へ進む間の両方を含みます。どちらも親の終了が決まっていて、起動した子が終了の依頼も強制終了も受けずに残るおそれがある点で同じためです。
+- 待機中の一覧への登録と、終了要求を受けたかの判定は、同じ排他ロックの中で行います。終了要求を受けるのとほぼ同時に新しい実行が始まった場合も、必ず子を起動せずに `CPLAT_ERR_CANCELED` を返します (Q-045 B)。
 - 保留は延びません。終了コードの格納先は、`cplat_process_run_sync()` が起動の前に設定する `EXIT_FAILURE` のままです (`process.c` の 1139 行目と同じ扱い)。
 - 中継の対象でない同期の実行と `cplat_process_start()` は、既存の動作のままです。終了要求コールバックを登録している親では、終了を保留しないため、新しい実行も通常どおり起動します。
 
@@ -598,6 +601,7 @@ Table: 受入条件と検証の手段
 | AC-31 | Windows で、終了要求コールバックを登録していない親が、中継の対象の同期の実行の待機中に `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` を受けると、イベントに対応するパラメーター (`CTRL_SHUTDOWN_EVENT` は、SCM へ接続したプロセスでは `SPI_GETWAITTOKILLSERVICETIMEOUT`、ほかでは `SPI_GETWAITTOKILLTIMEOUT`) が `SystemParametersInfoW` で取得される。上限に収まる場合 (猶予時間 + 回収の上限 ≦ 取得した上限 - 1000[ms]) は終了の依頼と猶予の後に、収まらない場合と取得に失敗した場合は終了の依頼なしで直ちに、ジョブが強制終了され、その後に親が既存の手順で終了する (`SystemParametersInfoW` の mock) | - | ○ | ○ |
 | AC-32 | 終了要求コールバックを登録していない親が終了要求を受けてから終了するまでの間に、中継の対象の同期の実行を新しく呼ぶと、子を起動せずに `CPLAT_ERR_CANCELED` が返り、保留が延びない。中継の対象でない同期の実行は、既存の動作のまま起動する | ○ | ○ | ○ |
 | AC-33 | testfw に `SystemParametersInfoW` の mock があり、未注入時は実関数へ委譲する | - | ○ | ○ |
+| AC-34 | 待機中の一覧への登録と終了要求の判定が同じ排他ロックの中で行われ、終了要求を受けた直後に登録を始めた中継の対象の同期の実行が、子を起動せずに `CPLAT_ERR_CANCELED` を返す (注入による単体テスト) | ○ | ○ | ○ |
 
 - AC-13、AC-29、AC-30 の Windows の確認は、テストがコンソールを持つ場合に限ります。CI のジョブがコンソールを持たない場合の扱いは、「未確認の事項」に記載します。
 - 実プロセスを起動するテストは、ポートなどの共有の資源を使いません。孫の生存の確認には、PID とファイルの目印を使います。
