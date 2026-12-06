@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-06 12:10:00 JST
+最終更新日時: 2026-12-06 13:25:35 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -265,11 +265,35 @@ Table: 終了要求を受けた後の親の扱い
 > [!NOTE]
 > 親の終了を行う同期の実行を呼び出し元へ戻さないのは、子の終了を見届けた後は既存の手順で終了するという扱いを、呼び出し元の処理を挟まずに満たすためです。Windows でも同じ扱いにするのは、`docs/coding-guideline.md` の「プラットフォーム差異の共通契約」に従い、両方の OS で同じ契約にするためです。
 
-> [!IMPORTANT]
-> 次の 2 点は未決定です。検討用 Markdown の確認項目 Q-037 と Q-038 の回答で確定します。
->
-> - Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` での子の終了のさせ方。これらのイベントは、ハンドラーから戻るまでの時間に OS の上限 (既定は 5000[ms]。サービスのプロセスの `CTRL_SHUTDOWN_EVENT` は 20000[ms]) があり、猶予と回収の上限 (3000[ms]) の和が上限を超えると、子の終了を見届ける前に OS が親を終了させます。推奨の案は、これらのイベントでは保留せず、ハンドラーの中でジョブを直ちに強制終了 (`TerminateJobObject`) してから既存の手順へ進む形です。実行時に OS の上限を取得する案になった場合は、testfw に `SystemParametersInfoW` の mock を加えます。
-> - 終了を保留している間に、ほかのスレッドが中継の対象の同期の実行を新しく呼んだ場合の扱い。推奨の案は、起動せずに `CPLAT_ERR_CANCELED` を返す形です。
+Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` は、ハンドラーから戻るまでの時間に OS の上限があり、上限を過ぎると OS が親を終了させます ([HandlerRoutine](https://learn.microsoft.com/en-us/windows/console/handlerroutine) の Timeouts)。これらのイベントでは、上の保留の前に、次の判定を行います。
+
+1. ハンドラーは、イベントに対応するシステムのパラメーターを `SystemParametersInfoW` で取得します。値はミリ秒の整数です。
+2. 待機中の中継の対象の同期の実行ごとに、「猶予時間 (`termination_grace_period`) + `CPLAT_PROCESS_TERMINATE_WAIT_MS` ≦ 取得した上限 - 余裕」を満たすかを判定します。
+3. 満たす実行は、`CTRL_C_EVENT` と同じく保留して、子の終了 (終了の依頼、猶予、強制終了、回収) を見届けます。
+4. 満たさない実行は、終了の依頼と猶予なしで、ジョブを直ちに強制終了 (`TerminateJobObject` を終了コード 1 で呼ぶ) します。
+5. 満たす実行がすべて子の終了を見届けた後に、既存の手順 (終了コールバックの実行と、`FALSE` を返して OS の既定の処理に委ねること) へ進みます。満たす実行がない場合は、強制終了の後に直ちに既存の手順へ進みます。
+
+Table: イベントと取得するシステムのパラメーター
+
+| イベント | 取得するパラメーター (`uiAction`) | 既定の上限 |
+| --- | --- | --- |
+| `CTRL_CLOSE_EVENT` | `SPI_GETHUNGAPPTIMEOUT` | 5000[ms] |
+| `CTRL_LOGOFF_EVENT` | `SPI_GETWAITTOKILLTIMEOUT` | 5000[ms] |
+| `CTRL_SHUTDOWN_EVENT` | SCM へ接続したプロセスは `SPI_GETWAITTOKILLSERVICETIMEOUT`、ほかは `SPI_GETWAITTOKILLTIMEOUT` | サービスのプロセスは 20000[ms]、ほかは 5000[ms] |
+
+- **取得の失敗**: `SystemParametersInfoW` が 0 を返した場合は、すべての実行を「満たさない」として扱い、直ちに強制終了します。保留するのは上限に収まると確かめられた場合だけ、というのが Q-037 の回答の条件で、上限が分からなければ収まることを確かめられないためです。文書の既定値で代える扱いは、回答で選ばれなかった案 C に当たるため採りません。
+- **実行ごとの判定**: 判定は、待機中の実行ごとに行います。待機中の実行は並行して子の終了を見届けるため、親の終了の遅れは、満たす実行の中で最も長い「猶予時間 + 回収の上限」です。実行ごとに判定すれば、この遅れは必ず「上限 - 余裕」に収まり、満たす実行にはすべて猶予を与えられます。1 つでも満たさなければ全体を強制終了する扱いは、上限に収まる点で同じですが、猶予を与えられる子を減らすだけで利点がないため採りません。
+- **強制終了した実行の戻り**: ハンドラーは、直ちに強制終了した実行の回収を待ちません。その実行は、回収の後、親の終了より先であれば通常どおり呼び出し元へ戻り、戻る前に親が終了すれば親とともに終了します。「最後に子の終了を見届けた同期の実行は戻らない」という扱いは、ハンドラーが待つ実行 (満たす実行) にだけ当てはまります。
+- **User32.dll**: `SystemParametersInfoW` は `User32.dll` の関数です。`gdi32.dll` または `user32.dll` を読み込んだコンソール アプリケーションのハンドラーは `CTRL_LOGOFF_EVENT` と `CTRL_SHUTDOWN_EVENT` で呼ばれませんが ([SetConsoleCtrlHandler](https://learn.microsoft.com/en-us/windows/console/setconsolectrlhandler))、cplat はすでに `Shell32.lib` をリンクしています (`prod/libsrc/cplat/runtime/elevated_process.c` の 77 行目)。`User32.lib` のリンクを加えても、cplat を使うプロセスが受け取るイベントは変わらない前提です (「未確認の事項」)。
+
+- **差し引く余裕**: 判定では、取得した上限から固定の 1000[ms] を差し引きます ([Q-039](261204-managed-system-discussion.md#q-039-時間の上限に収まるかの判定で差し引く余裕) の回答 A)。値は `shutdown.c` の名前つきの定数で定義します。判定の式は「猶予時間 + 回収の上限 ≦ 取得した上限 - 1000[ms]」です。
+- **`CTRL_SHUTDOWN_EVENT` で取得するパラメーター**: 同じプロセスで `cplat_service_run()` が SCM のディスパッチャーへの接続に成功している場合は `SPI_GETWAITTOKILLSERVICETIMEOUT`、それ以外は `SPI_GETWAITTOKILLTIMEOUT` を取得します ([Q-040](261204-managed-system-discussion.md#q-040-ctrl_shutdown_event-で取得する上限) の回答 A)。
+
+終了を保留している間の新しい実行は、次のとおり扱います。
+
+- 終了要求コールバックを登録していない親が終了要求を受けてから、親が終了するまでの間に、ほかのスレッドが中継の対象の同期の実行を新しく呼んだ場合は、起動せずに `CPLAT_ERR_CANCELED` を返します。この間には、保留の間と、Windows の時間の上限があるイベントで直ちに強制終了してから既存の手順へ進む間の両方を含みます。どちらも親の終了が決まっていて、起動した子が終了の依頼も強制終了も受けずに残るおそれがある点で同じためです。
+- 保留は延びません。終了コードの格納先は、`cplat_process_run_sync()` が起動の前に設定する `EXIT_FAILURE` のままです (`process.c` の 1139 行目と同じ扱い)。
+- 中継の対象でない同期の実行と `cplat_process_start()` は、既存の動作のままです。終了要求コールバックを登録している親では、終了を保留しないため、新しい実行も通常どおり起動します。
 
 ### 標準出力と標準エラー出力の取り込み
 
@@ -392,6 +416,7 @@ Table: testfw へ追加する mock
 | `CreateJobObjectW`、`AssignProcessToJobObject`、`TerminateJobObject` | `include/mock_windows.h` | `libsrc/mock_libc/mock_<関数名>.cc` |
 | `GenerateConsoleCtrlEvent`、`ResumeThread` | 同上 | 同上 |
 | `CreatePipe`、`GetSystemDirectoryW`、`CreateEventW`、`WaitForMultipleObjects` | 同上 | 同上 |
+| `SystemParametersInfoW` | `include/mock_windows.h` | 同上。実関数への委譲のため、`User32.lib` をリンクします |
 | `setpgid` | `include/mock_unistd.h` | 同上 |
 
 - mock がすでにある関数 (`kill`、`pipe`、`read`、`poll`、`fork`、`execve`、`waitpid`、`eventfd`、`CreateProcessW`、`CreateProcessAsUserW`、`CreateProcessWithTokenW`、`CreateProcessWithLogonW`、`TerminateProcess`、`UpdateProcThreadAttribute`、`InitializeProcThreadAttributeList`、`ReadFile`、`SetEvent`、`CloseHandle`、`WaitForSingleObject`) は、そのまま使います。
@@ -402,8 +427,10 @@ Table: testfw へ追加する mock
 - `test/src/libcplatTest/runtime/processTest/processTest.cc` (現在 5124 行、テスト 86 件) に、次を加えます。
     - 実プロセスを起動するテスト (Linux と Windows の双方): 期限切れの後に孫が残らないこと、終了の依頼で子が後始末をしてから終了すること、依頼を無視する子が猶予の後に強制終了されること、シェル経由の実行、文字列の入口、出力の取り込み、終了要求の中継。
     - mock を使うテスト: ジョブの作成、割り当て、再開、`setpgid`、パイプの作成の失敗の経路と、OS の関数を呼ぶ順序。
+    - 終了の保留の間に新しく呼ばれた中継の対象の同期の実行が、起動せずに `CPLAT_ERR_CANCELED` を返すこと (Linux と Windows の双方)。
     - Windows のバッチ ファイル: 拒否する文字を含む引数がエラーになること、許可する文字がそのまま届くこと、`shell_route` が `NEVER` の場合に `CPLAT_ERR_UNSUPPORTED` になること。
 - `test/src/libcplatTest/runtime/shutdownTest/` に、中継の通知のテストと、終了の保留のテストを加えます。終了の保留のテストは、既存のテストと同じく `EXPECT_EXIT` の子プロセスを親の役にし、終了要求コールバックを登録しないまま中継の対象の同期の実行の待機中に終了要求を受けさせて、子の終了の後に親が同じシグナル (Windows は OS の既定の処理) で終了することを確かめます。
+- Windows の時間の上限があるコンソール制御イベントの判定は、`SystemParametersInfoW` の mock で上限の値と失敗を与え、上限に収まる経路 (終了の依頼と猶予を与える)、収まらない経路 (終了の依頼なしで直ちに強制終了する)、取得に失敗した経路と、イベントごとに取得するパラメーターを確かめます。
 - `test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` を更新します。`systemctl --version` の取得が `mock_cplat` の `cplat_process_run_sync()` を通るようになるため、呼び出し回数の期待値と、期限切れの経路を追加します。`cplat_process_run_sync()` へ渡す期限と猶予時間が、`stop` で 200 秒と 5 秒、ほかのコマンドで 30 秒と 5 秒であることを確かめます。
 - `test/src/libcplatTest/exportTest/exportTest.cc` の `CPLAT_EXPORT_TABLE_COMMON` に、`cplat_process_run_shell_sync` を加えます。
 - `mock_cplat` に `cplat_process_run_shell_sync` の mock を加えます (create-mock-cplat-mock スキル)。
@@ -423,7 +450,7 @@ Table: 実装の段階とコミットの単位
 | 4 | app/cplat | 子孫の管理と段階的な終了 (`process.h`、`process.c`、`processTest`、`api-cheatsheet.md`) | processTest (Linux)。Windows は段階 8 でまとめて依頼 |
 | 5 | app/cplat | シェルへの回送、バッチ ファイルの規則、文字列の入口 (`mock_cplat`、`exportTest` を含む) | processTest、exportTest (Linux) |
 | 6 | app/cplat | 出力の取り込み | processTest (Linux) |
-| 7 | app/cplat | 終了要求の中継と、終了要求コールバックを登録していない親の終了の保留 (`shutdown.c` を含む)。`docs/prerequisites.md` のシグナル ハンドラーの節に、中継の対象の同期の実行による設置と、終了の保留を追記 | processTest と終了処理のテスト (Linux) |
+| 7 | app/cplat | 終了要求の中継と、終了要求コールバックを登録していない親の終了の保留 (`shutdown.c` を含む。Windows の時間の上限があるイベントの判定と、保留の間の新しい実行の扱いを含む)。`docs/prerequisites.md` のシグナル ハンドラーの節に、中継の対象の同期の実行による設置と、終了の保留を追記 | processTest と終了処理のテスト (Linux) |
 | 8 | app/cplat | `service_linux.c` の置き換えと `serviceLinuxTest` | serviceLinuxTest (Linux)。Windows 側のセッションで cplat のテスト全体 |
 | 9 | ルート | サブモジュールの参照の更新。`cplat_process_options` を使う app の再ビルドの確認 | `app/process-orchestration-sample` の局所テスト、CI |
 
@@ -436,7 +463,7 @@ Table: 実装の段階とコミットの単位
 
 - `include/mock_windows.h`
 - `include/mock_unistd.h`
-- `libsrc/mock_libc/mock_CreateJobObjectW.cc`、`mock_AssignProcessToJobObject.cc`、`mock_TerminateJobObject.cc`、`mock_GenerateConsoleCtrlEvent.cc`、`mock_ResumeThread.cc`、`mock_CreatePipe.cc`、`mock_GetSystemDirectoryW.cc`、`mock_CreateEventW.cc`、`mock_WaitForMultipleObjects.cc`、`mock_setpgid.cc` (新規)
+- `libsrc/mock_libc/mock_CreateJobObjectW.cc`、`mock_AssignProcessToJobObject.cc`、`mock_TerminateJobObject.cc`、`mock_GenerateConsoleCtrlEvent.cc`、`mock_ResumeThread.cc`、`mock_CreatePipe.cc`、`mock_GetSystemDirectoryW.cc`、`mock_CreateEventW.cc`、`mock_WaitForMultipleObjects.cc`、`mock_SystemParametersInfoW.cc`、`mock_setpgid.cc` (新規)
 - mock のクラスの既定の動作を定義する既存のソース (`libsrc/mock_libc/` の該当のファイル。実装の際に特定します)
 - `docs/how-to-mock.md` (対象の関数の一覧に追記が要る場合だけ)
 
@@ -444,7 +471,7 @@ Table: 実装の段階とコミットの単位
 
 - `prod/include/cplat/runtime/process.h`
 - `prod/libsrc/cplat/runtime/process.c`
-- `prod/libsrc/cplat/runtime/shutdown.c` と、中継の通知の内部ヘッダー (`prod/include_internal/cplat/runtime/` に新規。ファイル名は実装の際に定めます)
+- `prod/libsrc/cplat/runtime/shutdown.c` (Windows は `User32.lib` のリンクを加える) と、中継の通知の内部ヘッダー (`prod/include_internal/cplat/runtime/` に新規。ファイル名は実装の際に定めます)
 - `prod/libsrc/cplat/service/service_linux.c`
 - `test/include/mock_cplat.h`
 - `test/libsrc/mock_cplat/mock_cplat.cc`
@@ -522,6 +549,7 @@ Table: 永続的に必要な知見の反映先
 | 対応する OS の最小の版 (機能ごと) と、その根拠 | `docs/prerequisites.md` の「前提とする環境」の節 |
 | `systemctl` の実行の期限と猶予時間の値 (`stop` は 200 秒、ほかは 30 秒、猶予は 5 秒) と根拠 | `service_linux.c` の定数のコメント (`see:` で `systemctl(1)` と `systemd.kill(5)` の URL) |
 | 終了要求コールバックを登録していない親が、中継の対象の同期の実行の待機中に終了を保留すること、保留による親の終了の遅れの範囲 | `docs/prerequisites.md` の「シグナル ハンドラー」の節。`shutdown.c` のコメント (Windows のハンドラーが待てる根拠として、HandlerRoutine の URL を `see:` で記載) |
+| Windows の時間の上限があるコンソール制御イベントで、上限に収まる場合だけ保留し、収まらない場合と取得に失敗した場合は直ちに強制終了すること。保留の間に新しく呼ばれた中継の対象の同期の実行が `CPLAT_ERR_CANCELED` を返すこと | `docs/prerequisites.md` の「シグナル ハンドラー」の節。`process.h` の Doxygen コメント (`CPLAT_ERR_CANCELED` の戻り値)。`shutdown.c` のコメント (イベントとパラメーターの対応の根拠として HandlerRoutine の URL、`User32.dll` の読み込みとイベントの受け取りの関係の根拠として SetConsoleCtrlHandler の URL を `see:` で記載) |
 
 検討の経緯、試作プログラムの結果の一覧、見送った案は、正本の文書とコードのコメントへ書きません。
 
@@ -567,9 +595,11 @@ Table: 受入条件と検証の手段
 | AC-28 | Windows の版の前提 (Windows 10 1903 以降、子孫の管理は Windows 10 と Windows Server 2016 以降) の記載が `docs/prerequisites.md` の 1 か所にあり、`console/README.md`、`api-cheatsheet.md`、`account-session-manual-verification.md` に同じ前提の重複した記載が残っていない | ○ | - | - |
 | AC-29 | 終了要求コールバックを登録していない親が、中継の対象の同期の実行の待機中に終了要求 (Linux の `SIGINT` と `SIGTERM`、Windows の `CTRL_C_EVENT` と `CTRL_BREAK_EVENT`) を受けると、子と孫の終了 (終了の依頼、猶予、強制終了、回収) の後に、親が既存の手順 (終了コールバックの実行の後、Linux は同じシグナル、Windows は OS の既定の処理) で終了する。終了コールバックが 1 回だけ実行され、孫が残らない (実プロセス) | ○ | ○ | ○ |
 | AC-30 | 終了要求コールバックを登録している親は、中継の対象の同期の実行の待機中に終了要求を受けても動き続け、同期の実行は子の終了を見届けてから戻る (実プロセス) | ○ | ○ | ○ |
+| AC-31 | Windows で、終了要求コールバックを登録していない親が、中継の対象の同期の実行の待機中に `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` を受けると、イベントに対応するパラメーター (`CTRL_SHUTDOWN_EVENT` は、SCM へ接続したプロセスでは `SPI_GETWAITTOKILLSERVICETIMEOUT`、ほかでは `SPI_GETWAITTOKILLTIMEOUT`) が `SystemParametersInfoW` で取得される。上限に収まる場合 (猶予時間 + 回収の上限 ≦ 取得した上限 - 1000[ms]) は終了の依頼と猶予の後に、収まらない場合と取得に失敗した場合は終了の依頼なしで直ちに、ジョブが強制終了され、その後に親が既存の手順で終了する (`SystemParametersInfoW` の mock) | - | ○ | ○ |
+| AC-32 | 終了要求コールバックを登録していない親が終了要求を受けてから終了するまでの間に、中継の対象の同期の実行を新しく呼ぶと、子を起動せずに `CPLAT_ERR_CANCELED` が返り、保留が延びない。中継の対象でない同期の実行は、既存の動作のまま起動する | ○ | ○ | ○ |
+| AC-33 | testfw に `SystemParametersInfoW` の mock があり、未注入時は実関数へ委譲する | - | ○ | ○ |
 
 - AC-13、AC-29、AC-30 の Windows の確認は、テストがコンソールを持つ場合に限ります。CI のジョブがコンソールを持たない場合の扱いは、「未確認の事項」に記載します。
-- Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` での扱いと、終了の保留の間に新しく呼ばれた同期の実行の扱いの受入条件は、「終了要求を受けた後の親の扱い」の未決定の 2 点の確定に合わせて加えます。
 - 実プロセスを起動するテストは、ポートなどの共有の資源を使いません。孫の生存の確認には、PID とファイルの目印を使います。
 
 ## 未確認の事項
@@ -587,4 +617,6 @@ Table: 受入条件と検証の手段
 - **`append_windows_quoted_arg()` の引用**: バックスラッシュの直後に二重引用符が続く引数の引用に、疑いがあります (残課題一覧の BL-001)。この案件では、バッチ ファイルの経路でこの関数を使いません。実行体の経路の確認と修正は、この案件の範囲に含めていません。
 - **Linux の前提とする環境**: ディストリビューションとカーネルの最小の版は、いまの文書とコードに記載がありません。`prerequisites.md` の初版には書きません。
 - **shutdownTest のテスト ファイルと、testfw の mock の既定の動作を定義するファイル**: ファイル名は、実装の際に特定します。
+- **cplat を使うプロセスが、すでに `User32.dll` を読み込んでいること**: cplat は `Shell32.lib` をリンクしていますが、`Shell32.dll` が `User32.dll` に依存し、cplat を使うプロセスで `User32.dll` がすでに読み込まれていることは、この環境 (WSL) で確かめていません。実装の際に Windows 側で `dumpbin /dependents` などで確かめ、読み込まれていない場合 (`User32.lib` のリンクの追加で `CTRL_LOGOFF_EVENT` と `CTRL_SHUTDOWN_EVENT` を受け取らなくなる場合) は、対象成果物への書き込みを止めて確認します。
+- **時間の上限があるイベントの実機での動作**: `CTRL_LOGOFF_EVENT` と `CTRL_SHUTDOWN_EVENT` は、ログオフとシャットダウンで発生するため、実機では確かめません。判定は mock で確かめます (AC-31)。
 - **`serviceLinuxTest` の現在の `popen()` の扱い**: testfw に `popen` の mock はなく、テスト コードに `popen` の記載もありません。現在のテストが実際の `systemctl --version` を実行しているかは、確かめていません。

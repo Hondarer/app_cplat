@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-06 13:08:04 JST
+最終更新日時: 2026-12-06 13:25:35 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)。削除されている場合があります。
@@ -1973,3 +1973,121 @@ Windows で、終了要求コールバックを登録していない親が、中
 **Related**
 
 [Q-005](#q-005-終了させる範囲)、[Q-025](#q-025-終了の理由の伝え方)、[Q-034](#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い)
+
+### Q-039 時間の上限に収まるかの判定で差し引く余裕
+
+**Status**
+
+解決済み
+
+**Question**
+
+Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` で、猶予時間と回収の上限の和が OS の上限に「収まる」かを判定するとき、OS の上限からどれだけの余裕を差し引きますか。
+
+**Context**
+
+- **具体例**: `CTRL_CLOSE_EVENT` の上限が既定の 5000[ms] で、回収の上限 (`CPLAT_PROCESS_TERMINATE_WAIT_MS`) が 3000[ms] の場合、余裕によって、保留して子の終了を見届けられる猶予時間 (`termination_grace_period`) の最大が次のように変わります。
+
+    | 余裕 | 判定の式 | 保留できる猶予時間の最大 |
+    | --- | --- | --- |
+    | 1000[ms] | 猶予時間 + 3000 ≦ 5000 - 1000 | 1000[ms] |
+    | 0[ms] | 猶予時間 + 3000 ≦ 5000 | 2000[ms] |
+    | 上限の 2 割 (1000[ms]) | 猶予時間 + 3000 ≦ 5000 - 1000 | 1000[ms] |
+
+    上限が 20000[ms] (サービスのプロセスの `CTRL_SHUTDOWN_EVENT` の既定) の場合は、余裕が 1000[ms] なら猶予時間 16000[ms] まで、上限の 2 割 (4000[ms]) なら 13000[ms] まで保留できます。
+- **経緯と背景**: [Q-037](#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) の回答 B で、実行時に OS の上限を取得し、猶予と回収の上限が収まる場合は保留して子の終了を見届け、収まらない場合は直ちに強制終了すると決まりました。案 B の説明には「取得した上限から余裕 (例: 1000[ms]) を引いた値に収まる場合」とありますが、余裕の値は例として示しただけで、回答から一意に決まりません。
+- **余裕が要る理由**: 子の終了を見届けた後に、既存の手順 (終了コールバックの実行と、ハンドラーから `FALSE` を返すこと) が続きます。ハンドラーから戻る前に上限を過ぎると、OS が親を終了させ、終了コールバックが途中で止まります ([HandlerRoutine](https://learn.microsoft.com/en-us/windows/console/handlerroutine) の Timeouts)。終了コールバックの所要時間は呼び出し元が決めるため、cplat には分かりません。
+- **各案の違い**:
+    - 案 A: 固定の 1000[ms] を差し引きます。値を名前つきの定数で定義します。
+    - 案 B: 差し引きません。子の終了を見届けた後の、終了コールバックのための時間は残りません。
+    - 案 C: 取得した上限の 2 割を差し引きます。上限が長いほど、余裕も長くなります。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [x] A: (推奨) 固定の 1000[ms] を差し引く。
+- [ ] B: 差し引かない。
+- [ ] C: 取得した上限の 2 割を差し引く。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+回答者:  
+回答日時:
+
+**Assessment**
+
+選択は A (推奨) です。判定では、取得した上限から固定の 1000[ms] を差し引きます。未解決事項はなく、解決済みとします。
+
+**History**
+
+- 2026-12-06 13:25: 回答 (A)。解決済み。
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 子の終了を見届けた後の既存の手順 (終了コールバックの実行) を、OS に止められずに終えられることを優先し、次に、判定の分かりやすさを優先しました。  
+理由: 案 A は、既定の上限 (5000[ms]) でも 1000[ms] の時間を終了コールバックに残し、判定の式も単純です。案 B は、猶予を最大まで使った場合に、子の終了を見届けた直後に OS が親を終了させ、終了コールバックが実行されないおそれがあります。案 C は、終了コールバックの所要時間が上限の長さに比例する根拠がなく、長い上限では保留できる猶予時間を必要以上に縮めます。
+
+**Related**
+
+[Q-034](#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い)、[Q-037](#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留)、[Q-040](#q-040-ctrl_shutdown_event-で取得する上限)
+
+### Q-040 CTRL_SHUTDOWN_EVENT で取得する上限
+
+**Status**
+
+解決済み
+
+**Question**
+
+Windows で `CTRL_SHUTDOWN_EVENT` を受けたとき、OS の上限として、どのシステムのパラメーターを取得しますか。
+
+**Context**
+
+- **具体例**: `cplat_service_run()` で SCM (サービス コントロール マネージャー) から起動されたサービスが、猶予時間 10000[ms] で `cplat_process_run_shell_sync()` を待機している間に、OS のシャットダウンで `CTRL_SHUTDOWN_EVENT` を受けたとします。上限を `SPI_GETWAITTOKILLSERVICETIMEOUT` (既定 20000[ms]) から取得すれば、10000 + 3000 に余裕 ([Q-039](#q-039-時間の上限に収まるかの判定で差し引く余裕)) を足しても収まるため、保留して子に終了の依頼と猶予を与えます。`SPI_GETWAITTOKILLTIMEOUT` (既定 5000[ms]) から取得すれば、収まらないため直ちに強制終了します。
+- **経緯と背景**: [Q-037](#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) の回答 B で、イベントに対応するシステムのパラメーターを `SystemParametersInfoW` で取得すると決まりました。`CTRL_CLOSE_EVENT` (`SPI_GETHUNGAPPTIMEOUT`) と `CTRL_LOGOFF_EVENT` (`SPI_GETWAITTOKILLTIMEOUT`) は、パラメーターが 1 つに決まります。`CTRL_SHUTDOWN_EVENT` は、サービスのプロセスかどうかでパラメーターが分かれるため、回答から一意に決まりません。
+- **OS の上限** ([HandlerRoutine](https://learn.microsoft.com/en-us/windows/console/handlerroutine) の Timeouts の表): `CTRL_SHUTDOWN_EVENT` の上限は、サービスのプロセスでは `SPI_GETWAITTOKILLSERVICETIMEOUT` (既定 20000[ms])、それ以外では `SPI_GETWAITTOKILLTIMEOUT` (既定 5000[ms]) です。
+- **CTRL_SHUTDOWN_EVENT を受け取るプロセス**:
+    - 対話的なアプリケーションは、シャットダウンの時点で終了しているため、このイベントを受け取るのはサービスに限られます (同ページ)。
+    - `gdi32.dll` または `user32.dll` を読み込んだコンソール アプリケーションのハンドラーは、`CTRL_LOGOFF_EVENT` と `CTRL_SHUTDOWN_EVENT` で呼ばれません (Windows 7 から Windows 10。[SetConsoleCtrlHandler](https://learn.microsoft.com/en-us/windows/console/setconsolectrlhandler))。cplat は `Shell32.lib` をリンクし (`prod/libsrc/cplat/runtime/elevated_process.c` の 77 行目)、`SystemParametersInfoW` は `User32.dll` の関数です。
+- **cplat が知っていること**: cplat は、`cplat_service_run()` の中で SCM のディスパッチャーへ接続します (`prod/libsrc/cplat/service/service_windows.c` の 242 行目の `StartServiceCtrlDispatcherU`)。このため、cplat のサービスの実行を使うプロセスがサービスとして動いていることは、cplat の中で分かります。cplat を使わずにサービスとして動くプロセスは、cplat からは区別できません。
+- **各案の違い**:
+    - 案 A: 同じプロセスで `cplat_service_run()` が SCM のディスパッチャーへの接続に成功している場合は `SPI_GETWAITTOKILLSERVICETIMEOUT` を、それ以外は `SPI_GETWAITTOKILLTIMEOUT` を取得します。cplat のサービスの実行を使わないサービスは、短い方の上限で判定するため、OS の上限を超えることはありませんが、保留できる場合が狭くなります。
+    - 案 B: 常に `SPI_GETWAITTOKILLTIMEOUT` を取得します。サービスでも短い方の上限で判定します。
+    - 案 C: 常に `SPI_GETWAITTOKILLSERVICETIMEOUT` を取得します。サービスでないプロセスがこのイベントを受けた場合は、OS の上限を超えて判定し、子の終了を見届ける前に OS が親を終了させるおそれがあります。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [x] A: (推奨) cplat のサービスの実行で SCM へ接続したプロセスはサービスの上限、それ以外は通常の上限を取得する。
+- [ ] B: 常に通常の上限 (`SPI_GETWAITTOKILLTIMEOUT`) を取得する。
+- [ ] C: 常にサービスの上限 (`SPI_GETWAITTOKILLSERVICETIMEOUT`) を取得する。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+回答者:  
+回答日時:
+
+**Assessment**
+
+選択は A (推奨) です。`cplat_service_run()` が SCM のディスパッチャーへの接続に成功したプロセスはサービスの上限を、それ以外は通常の上限を取得します。未解決事項はなく、解決済みとします。
+
+**History**
+
+- 2026-12-06 13:25: 回答 (A)。解決済み。
+
+**Recommendation**
+
+推奨: A  
+優先した基準: OS の上限を超えて判定しないこと (子を残さないこと。[Q-005](#q-005-終了させる範囲) の目的) を優先し、次に、このイベントの主な受け手であるサービスで、子に終了の依頼と猶予を与えられることを優先しました。  
+理由: 案 A は、OS の表と同じ区別を、cplat が確実に知っている事実 (SCM のディスパッチャーへの接続) で行います。区別できない場合は短い方の上限を使うため、OS の上限を超えません。案 B は、サービスでも猶予がおよそ 1 秒を超えると直ちに強制終了になり、Q-037 で保留を選んだ効果が、このイベントではほとんどなくなります。案 C は、サービスでないプロセスで OS の上限を超えるおそれがあります。
+
+**Related**
+
+[Q-005](#q-005-終了させる範囲)、[Q-037](#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留)、[Q-039](#q-039-時間の上限に収まるかの判定で差し引く余裕)

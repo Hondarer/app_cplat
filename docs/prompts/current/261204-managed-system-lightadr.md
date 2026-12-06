@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-06 12:10:00 JST
+最終更新日時: 2026-12-06 13:25:35 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -23,15 +23,16 @@
 | [LADR-004](#ladr-004-windows-のシェルとバッチ-ファイルの扱い) | Windows のシェルとバッチ ファイルの扱い | 2026-12-06 | [Q-009](261204-managed-system-discussion.md#q-009-バッチ-ファイルへ渡す引数の扱い)、[Q-013](261204-managed-system-discussion.md#q-013-windows-で使うシェルの決め方)、[Q-016](261204-managed-system-discussion.md#q-016-既存の起動関数でのバッチ-ファイルの扱い)、[Q-036](261204-managed-system-discussion.md#q-036-ゼロ初期化の指定で-windows-のバッチ-ファイルを指定した場合の扱い) |
 | [LADR-005](#ladr-005-終了させる範囲と-os-ごとの手段) | 終了させる範囲と OS ごとの手段 | 2026-12-05 | [Q-005](261204-managed-system-discussion.md#q-005-終了させる範囲)、[Q-012](261204-managed-system-discussion.md#q-012-グループを抜けた子孫の扱い)、[Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-023](261204-managed-system-discussion.md#q-023-強制終了の後の回収を待つ範囲) |
 | [LADR-006](#ladr-006-終了の依頼と猶予時間) | 終了の依頼と猶予時間 | 2026-12-05 | [Q-006](261204-managed-system-discussion.md#q-006-安全に終了できるの意味)、[Q-022](261204-managed-system-discussion.md#q-022-終了の依頼から強制終了までの猶予時間の決め方) |
-| [LADR-007](#ladr-007-終了要求の中継) | 終了要求の中継 | 2026-12-06 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認)、[Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置)、[Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い) |
+| [LADR-007](#ladr-007-終了要求の中継) | 終了要求の中継 | 2026-12-06 | [Q-007](261204-managed-system-discussion.md#q-007-端末の-ctrl-c-の扱い)、[Q-026](261204-managed-system-discussion.md#q-026-終了要求の中継の方式)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認)、[Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置)、[Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い)、[Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) |
 | [LADR-008](#ladr-008-起動ユーザー指定との組み合わせ) | 起動ユーザー指定との組み合わせ | 2026-12-05 | [Q-008](261204-managed-system-discussion.md#q-008-起動ユーザー指定との組み合わせ)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) |
 | [LADR-009](#ladr-009-新しい指定の持たせ方) | 新しい指定の持たせ方 | 2026-12-05 | [Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) |
 | [LADR-010](#ladr-010-標準出力の取り込み) | 標準出力の取り込み | 2026-12-05 | [Q-011](261204-managed-system-discussion.md#q-011-標準出力の取り込み)、[Q-027](261204-managed-system-discussion.md#q-027-標準出力の取り込みの受け渡し方)、[Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) |
 | [LADR-011](#ladr-011-シグナルの設定と終了の理由の伝え方) | シグナルの設定と終了の理由の伝え方 | 2026-12-05 | [Q-015](261204-managed-system-discussion.md#q-015-system-関数のシグナル処理の再現)、[Q-025](261204-managed-system-discussion.md#q-025-終了の理由の伝え方) |
-| [LADR-012](#ladr-012-テストの手段) | テストの手段 | 2026-12-05 | [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト)、[Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) |
+| [LADR-012](#ladr-012-テストの手段) | テストの手段 | 2026-12-06 | [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト)、[Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意)、[Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) |
 | [LADR-013](#ladr-013-既存の外部コマンドの実行の置き換え) | 既存の外部コマンドの実行の置き換え | 2026-12-06 | [Q-024](261204-managed-system-discussion.md#q-024-cplat-の中の既存の外部コマンドの実行の置き換え)、[Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限)、[Q-033](261204-managed-system-discussion.md#q-033-systemctl-の実行の期限と猶予時間の値) |
 | [LADR-014](#ladr-014-前提とする環境の記載先) | 前提とする環境の記載先 | 2026-12-06 | [Q-017](261204-managed-system-discussion.md#q-017-windows-でジョブへ入れる方法)、[Q-028](261204-managed-system-discussion.md#q-028-cplat-の前提とする環境の記載先)、[Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) |
 | [LADR-015](#ladr-015-シグナル-ハンドラーの制約の記載先) | シグナル ハンドラーの制約の記載先 | 2026-12-06 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置)、[Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) |
+| [LADR-016](#ladr-016-windows-の時間の上限があるコンソール制御イベントでの終了の保留) | Windows の時間の上限があるコンソール制御イベントでの終了の保留 | 2026-12-06 | [Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) |
 
 ## LADR-001 Windows の未確認事項の実機確認
 
@@ -236,7 +237,9 @@ Windows でシェル経由の実行に使う `cmd.exe` の決め方、バッチ 
 - 中継で子へ送るのは終了の依頼で、猶予の後の強制終了は、呼び出し側が指定した猶予時間に従います (LADR-006)。
 - 終了要求コールバックを登録していない親が、中継の対象の同期の実行の待機中に終了要求を受けた場合は、親の終了を保留し、子の終了 (終了の依頼、猶予、強制終了、回収) を見届けてから、既存の手順 (終了コールバックの実行の後、Linux は同じシグナルで終了、Windows は OS の既定の処理で終了) で親が終了します。終了要求コールバックを登録している親の動作は変えません。
 
-Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` (戻るまでの時間に OS の上限があるイベント) での子の終了のさせ方と、終了を保留している間に新しく呼ばれた中継の対象の同期の実行の扱いは、この決定に含みません。[Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) と [Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) の回答で決めます。
+- 終了要求コールバックを登録していない親が終了要求を受けてから終了するまでの間に、ほかのスレッドが中継の対象の同期の実行を新しく呼んだ場合は、起動せずに `CPLAT_ERR_CANCELED` を返します。保留は延びません。中継の対象でない同期の実行と `cplat_process_start()` は、既存の動作のままです。
+
+Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` (戻るまでの時間に OS の上限があるイベント) での子の終了のさせ方は、LADR-016 に記録します。
 
 ### 経緯
 
@@ -247,6 +250,7 @@ Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` (�
 | 2026-12-05 16:23 | [Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認) | A: 3 点とも、この解釈でよい (解釈 1: 中継は、子孫の管理を有効にした同期の実行と、文字列の入口だけで行う) | なし | 決定を補足 (中継の対象を限定) |
 | 2026-12-05 17:04 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) | A: 初めて呼んだ時点で、未設置であれば設置する (独自のハンドラーは置き換わる旨を API 仕様に記載する) | シグナル ハンドラーに関する制約を、cplat 内の 1 つのドキュメントに集約して記載しておきたい。(Windows バージョンの前提でも、1 つのファイルに環境制約を記載した。cplat の前提というドキュメントがあってもよい) | 決定を補足 (ハンドラーの設置を確定)。補足の文書への集約は LADR-015 に記録 |
 | 2026-12-06 11:15 | [Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い) | C: 登録していない親も、中継の対象の実行中は終了を保留し、子の終了を見届けてから既存の手順で終了する | なし | 決定を補足 (登録していない親の終了の保留) |
+| 2026-12-06 13:05 | [Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) | B: 起動せずに `CPLAT_ERR_CANCELED` を返す | なし | 決定を補足 (終了を保留している間に新しく呼ばれた実行の扱い) |
 
 ## LADR-008 起動ユーザー指定との組み合わせ
 
@@ -357,7 +361,7 @@ Linux の `system()` が待機中に行うシグナルの設定変更を、追�
 ## LADR-012 テストの手段
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-05
+最終更新日: 2026-12-06
 
 ### 背景と課題
 
@@ -372,6 +376,7 @@ Linux の `system()` が待機中に行うシグナルの設定変更を、追�
 
 - 「期限切れの後に子孫が残らないこと」を、実際にプロセスを起動する単体テストで、Linux と Windows の双方で確認します。受入条件に含めます。
 - 新しく呼ぶ OS の関数の失敗の経路は、testfw に mock を加えて単体テストで確かめます。
+- Windows の時間の上限があるコンソール制御イベントでの判定 (LADR-016) のために、testfw に `SystemParametersInfoW` の mock を加え、上限に収まる経路と収まらない経路の両方を単体テストで確かめます。
 
 ### 経緯
 
@@ -379,6 +384,8 @@ Linux の `system()` が待機中に行うシグナルの設定変更を、追�
 | --- | --- | --- | --- | --- |
 | 2026-12-05 11:54 | [Q-014](261204-managed-system-discussion.md#q-014-実プロセスを起動するテスト) | A: 含める。Linux と Windows の双方で確認する | なし | 新規に決定 |
 | 2026-12-05 11:54 | [Q-021](261204-managed-system-discussion.md#q-021-新しく呼ぶ-os-の関数の-mock-の用意) | A: testfw に mock を加え、失敗の経路を単体テストで確かめる | なし | 決定を補足 (失敗の経路のテストの手段) |
+| 2026-12-06 13:05 | [Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) | B: 実行時に OS の上限を取得し、猶予と回収の上限が収まる場合は保留して見届け、収まらない場合は直ちに強制終了する | なし | 決定を補足 (検討用 Markdown の Assessment のとおり、`SystemParametersInfoW` の mock を用意し、両方の経路を単体テストで確かめる) |
+| 2026-12-06 13:25 | [Q-039](261204-managed-system-discussion.md#q-039-時間の上限に収まるかの判定で差し引く余裕)、[Q-040](261204-managed-system-discussion.md#q-040-ctrl_shutdown_event-で取得する上限) | A: 固定の 1000[ms] を差し引く。A: SCM へ接続したプロセスはサービスの上限、それ以外は通常の上限 | なし | LADR-016 に補足 |
 
 ## LADR-013 既存の外部コマンドの実行の置き換え
 
@@ -463,3 +470,35 @@ cplat の中にある既存の外部コマンドの実行を、今回の範囲�
 | --- | --- | --- | --- | --- |
 | 2026-12-05 17:04 | [Q-032](261204-managed-system-discussion.md#q-032-終了要求の中継のためのシグナル-ハンドラーの設置) | A: 初めて呼んだ時点で、未設置であれば設置する (独自のハンドラーは置き換わる旨を API 仕様に記載する) | シグナル ハンドラーに関する制約を、cplat 内の 1 つのドキュメントに集約して記載しておきたい。(Windows バージョンの前提でも、1 つのファイルに環境制約を記載した。cplat の前提というドキュメントがあってもよい) | 新規に決定 (1 つの文書に集約する。文書の名前と範囲は最終仕様の承認で確定) |
 | 2026-12-06 11:15 | [Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) | A: `docs/prerequisites.md` (題名「cplat の前提」) の 1 つにまとめ、`platform-requirements.md` は作らない | なし | 決定を補足 (文書の名前と範囲を確定) |
+
+## LADR-016 Windows の時間の上限があるコンソール制御イベントでの終了の保留
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-06
+
+### 背景と課題
+
+LADR-007 で、終了要求コールバックを登録していない親は、中継の対象の同期の実行の待機中に終了要求を受けると、終了を保留して子の終了を見届けてから終了すると決めました。Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` は、ハンドラーから戻るまでの時間に OS の上限があり、上限を過ぎると OS が親を終了させます。これらのイベントで子をどう終了させるかを決める必要がありました。
+
+### 得られた事実
+
+- 上限は、`CTRL_CLOSE_EVENT` が `SPI_GETHUNGAPPTIMEOUT` (既定 5000[ms])、`CTRL_LOGOFF_EVENT` が `SPI_GETWAITTOKILLTIMEOUT` (既定 5000[ms])、`CTRL_SHUTDOWN_EVENT` がサービスのプロセスでは `SPI_GETWAITTOKILLSERVICETIMEOUT` (既定 20000[ms])、それ以外では `SPI_GETWAITTOKILLTIMEOUT` (既定 5000[ms]) です。`CTRL_C_EVENT` と `CTRL_BREAK_EVENT` には上限がありません ([HandlerRoutine](https://learn.microsoft.com/en-us/windows/console/handlerroutine) の Timeouts。2026-12-06 に確認)。
+- 3 つのパラメーターは `SystemParametersInfoW` (`User32.dll`) で取得でき、値はミリ秒の整数です。失敗した場合は 0 を返します ([SystemParametersInfoW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow)。同日に確認)。
+- `gdi32.dll` または `user32.dll` を読み込んだコンソール アプリケーションのハンドラーは、`CTRL_LOGOFF_EVENT` と `CTRL_SHUTDOWN_EVENT` で呼ばれません (Windows 7 から Windows 10。[SetConsoleCtrlHandler](https://learn.microsoft.com/en-us/windows/console/setconsolectrlhandler)。同日に確認)。cplat は `Shell32.lib` をリンクしています (`prod/libsrc/cplat/runtime/elevated_process.c` の 77 行目。同日に確認)。
+- 保留して見届ける場合の最長の時間は、猶予時間と、強制終了の後の回収の上限 (`CPLAT_PROCESS_TERMINATE_WAIT_MS`、3000[ms]) の和です (検討用 Markdown の Q-037 の Context)。
+- testfw に `SystemParametersInfoW` の mock はありません (同日に `framework/testfw/include` と `framework/testfw/libsrc` を検索して確認)。
+
+### 決定
+
+- 3 つのイベントのいずれかを受けた場合、ハンドラーの中で、イベントに対応するシステムのパラメーターを `SystemParametersInfoW` で取得します。
+- 猶予時間と回収の上限の和が、取得した上限から余裕を差し引いた値に収まる場合は、保留して子の終了 (終了の依頼、猶予、強制終了、回収) を見届けてから、既存の手順へ進みます。収まらない場合は、終了の依頼と猶予なしでジョブを直ちに強制終了 (`TerminateJobObject`) してから、既存の手順へ進みます。
+- 上限の取得に失敗した場合は、収まらない場合と同じく直ちに強制終了します。
+- testfw に `SystemParametersInfoW` の mock を加え、上限に収まる経路と収まらない経路の両方を単体テストで確かめます (LADR-012)。
+
+判定では、取得した上限から固定の 1000[ms] を差し引き、値は名前つきの定数にします (Q-039 A)。`CTRL_SHUTDOWN_EVENT` では、同じプロセスで `cplat_service_run()` が SCM のディスパッチャーへの接続に成功している場合は `SPI_GETWAITTOKILLSERVICETIMEOUT`、それ以外は `SPI_GETWAITTOKILLTIMEOUT` を取得します (Q-040 A)。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-06 13:05 | [Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) | B: 実行時に OS の上限を取得し、猶予と回収の上限が収まる場合は保留して見届け、収まらない場合は直ちに強制終了する (推奨は A: 保留せず直ちに強制終了する) | なし | 新規に決定 (検討用 Markdown の Assessment のとおり、上限の取得の API に testfw の mock を用意する。余裕の値と `CTRL_SHUTDOWN_EVENT` で取得するパラメーターは [Q-039](261204-managed-system-discussion.md#q-039-時間の上限に収まるかの判定で差し引く余裕) と [Q-040](261204-managed-system-discussion.md#q-040-ctrl_shutdown_event-で取得する上限) で決める) |

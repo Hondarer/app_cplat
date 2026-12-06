@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-06 13:08:04 JST
+最終更新日時: 2026-12-06 13:25:35 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -16,7 +16,7 @@
 
 検討 ID: 261204-managed-system
 
-検討用 Markdown の版: 11
+検討用 Markdown の版: 12
 
 状態: 検討中
 
@@ -30,7 +30,7 @@
     - ✅ 1.1. 既存の子プロセス API (`prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`) と機能仕様 (`docs/functional-spec/runtime.md`) の調査
     - ✅ 1.2. 論点の抽出と確認項目 (Q-001 から Q-015) の作成
     - ✅ 1.3. ユーザー回答の受付と記録 (2026-12-05 16:33 に追加の Q の回答を記録。全 Q が解決済み)
-    - ✅ 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し (Q-001 から Q-036 の決定事項を LADR-001 から LADR-015 へ反映済み)
+    - ✅ 1.4. 回答の検証、簡易 ADR (`261204-managed-system-lightadr.md`) への決定事項の反映、WBS の見直し (Q-001 から Q-038 の決定事項を LADR-001 から LADR-016 へ反映済み)
     - ✅ 1.5. 調査結果で引用した OS 仕様の出典 URL を開き、記載内容と一致することを確認
     - ✅ 1.6. 前提の詳細調査 (`process.c` の未読部分、終了処理、機能仕様、規範、既存の `system()` 利用箇所、テスト構成) と、調査結果の文書への反映 (Q-016 から Q-019 を追加)
     - ✅ 1.7. 出典で確認できなかった事項の Windows での実機確認 (2026-12-04 にユーザーが対話で実施を指示。[Q-019](261204-managed-system-discussion.md#q-019-実機での事前確認))。`CreateProcessWithLogonW` の動作は、[Q-020](261204-managed-system-discussion.md#q-020-起動ユーザー指定の経路の追加確認) の回答により確認の対象外としました。
@@ -41,7 +41,7 @@
 - 🚫 3. 最終仕様の作成と承認の受付
     - ✅ 3.1. `261204-managed-system-design.md` の作成
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 2026-12-06 13:08 に記録した追加の Q の回答を、簡易 ADR と最終仕様へ反映中。反映の後に統括が承認を依頼する) ← **CURRENT**
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (停止理由: 回答を反映した最終仕様の承認待ち。承認の依頼は統括が行う) ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
     - ⏸️ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
     - ⏸️ 4.2. cplat の前提の文書の新設 (`docs/prerequisites.md`。題名は「cplat の前提」。`docs/platform-requirements.md` は作らない) と、既存の記載 (`prod/libsrc/cplat/console/README.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
@@ -53,7 +53,7 @@
     - ⏸️ 4.8. `prod/libsrc/cplat/service/service_linux.c` の置き換えと、`test/src/libcplatTest/service/serviceLinuxTest/serviceLinuxTest.cc` の更新
     - ⏸️ 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
     - ⏸️ 4.10. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します
-    - ⏸️ 4.11. 受入条件 (AC-01 から AC-30。Q-037 と Q-038 の回答で加える受入条件を含む) への適合確認
+    - ⏸️ 4.11. 受入条件 (AC-01 から AC-33) への適合確認
     - ⏸️ 4.12. 簡易 ADR の最終確認
     - ⏸️ 4.13. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
@@ -269,7 +269,7 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 範囲・境界 | 確認済み | 終了させる範囲、起動ユーザー指定との組み合わせ、標準出力の取り込み、既存の起動関数でのバッチ ファイルの扱いが確定しました (LADR-004、LADR-005、LADR-008、LADR-010)。argv の入口は既存の関数とし、シェルへの回送は項目で有効にした場合だけ行います ([Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲)、LADR-003)。中継と取り込みの対象、資格情報の経路の扱いも確定しました ([Q-031](261204-managed-system-discussion.md#q-031-回答の解釈の確認)、LADR-007、LADR-008、LADR-010) |
 | 入力・根拠 | 確認済み | 出典 URL と Windows での実機確認の結果は確認済みです。`CreateProcessWithLogonW` は確認の対象外です (LADR-001)。Windows の最小の版は Windows 10 と Windows Server 2016 以降に確定し、記載先も確定しました (LADR-005、LADR-014) |
 | 整合性・依存関係 | 確認済み | 新しい指定の持たせ方、シグナルの設定、終了の理由の伝え方が確定しました (LADR-009、LADR-011)。[Q-010](261204-managed-system-discussion.md#q-010-既存の起動オプションとの関係) と既存の API 仕様 (`process.h` の 228 行目) との整合は、[Q-029](261204-managed-system-discussion.md#q-029-argv-の入口とシェルへの回送の適用範囲) の回答で確かめました |
-| 実現性・例外 | 未解決 | 未回答: [Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留)、[Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) (終了要求コールバックを登録していない親の終了の保留の、Windows の時間の上限があるイベントと、保留の間に新しく呼ばれた実行の扱い)。回答済みの分: 実行経路、端末の Ctrl-C、バッチ ファイルの引数、グループを抜けた子孫、シェルの決め方、拡張子の補完、猶予時間、回収の範囲、中継の方式が確定しました (LADR-003 から LADR-007)。`service_linux.c` の外部コマンドの実行には有限の期限 (`stop` は 200 秒、ほかは 30 秒、猶予は 5 秒) を設けます ([Q-033](261204-managed-system-discussion.md#q-033-systemctl-の実行の期限と猶予時間の値)、[Q-030](261204-managed-system-discussion.md#q-030-service_linuxc-の外部コマンドの実行の期限)、LADR-013) |
+| 実現性・例外 | 確認済み | Q-039 A と Q-040 A を LADR-016 と最終仕様の「終了要求を受けた後の親の扱い」、AC-31 に反映 |
 | 受入条件・検証 | 確認済み | 実プロセスを起動するテストを Linux と Windows の双方で行い、OS の関数の失敗の経路は testfw の mock で確かめます (LADR-012) |
 
 ## 質問一覧
@@ -314,8 +314,10 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | [Q-034](261204-managed-system-discussion.md#q-034-中継の対象の実行中に終了要求コールバックを登録していない親が終了要求を受けた場合の扱い) | 中継の対象の実行中に、終了要求コールバックを登録していない親が終了要求を受けた場合の扱い | 解決済み | Q-005、Q-026、Q-032 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継) |
 | [Q-035](261204-managed-system-discussion.md#q-035-cplat-の前提の文書の名前と範囲) | cplat の前提の文書の名前と範囲 | 解決済み | Q-028、Q-032 | [LADR-014](261204-managed-system-lightadr.md#ladr-014-前提とする環境の記載先)、[LADR-015](261204-managed-system-lightadr.md#ladr-015-シグナル-ハンドラーの制約の記載先) |
 | [Q-036](261204-managed-system-discussion.md#q-036-ゼロ初期化の指定で-windows-のバッチ-ファイルを指定した場合の扱い) | ゼロ初期化の指定で Windows のバッチ ファイルを指定した場合の扱い | 解決済み | Q-016、Q-029 | [LADR-004](261204-managed-system-lightadr.md#ladr-004-windows-のシェルとバッチ-ファイルの扱い) |
-| [Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) | Windows の時間の上限があるコンソール制御イベントでの終了の保留 | 解決済み | Q-005、Q-006、Q-021、Q-034 | 未反映 |
-| [Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) | 終了を保留している間に始まった中継の対象の同期の実行の扱い | 解決済み | Q-005、Q-025、Q-034 | 未反映 |
+| [Q-037](261204-managed-system-discussion.md#q-037-windows-の時間の上限があるコンソール制御イベントでの終了の保留) | Windows の時間の上限があるコンソール制御イベントでの終了の保留 | 解決済み | Q-005、Q-006、Q-021、Q-034 | [LADR-016](261204-managed-system-lightadr.md#ladr-016-windows-の時間の上限があるコンソール制御イベントでの終了の保留)、[LADR-012](261204-managed-system-lightadr.md#ladr-012-テストの手段) |
+| [Q-038](261204-managed-system-discussion.md#q-038-終了を保留している間に始まった中継の対象の同期の実行の扱い) | 終了を保留している間に始まった中継の対象の同期の実行の扱い | 解決済み | Q-005、Q-025、Q-034 | [LADR-007](261204-managed-system-lightadr.md#ladr-007-終了要求の中継) |
+| [Q-039](261204-managed-system-discussion.md#q-039-時間の上限に収まるかの判定で差し引く余裕) | 時間の上限に収まるかの判定で差し引く余裕 | 解決済み | Q-034、Q-037、Q-040 | LADR-016 |
+| [Q-040](261204-managed-system-discussion.md#q-040-ctrl_shutdown_event-で取得する上限) | CTRL_SHUTDOWN_EVENT で取得する上限 | 解決済み | Q-005、Q-037、Q-039 | LADR-016 |
 
 ## 対象成果物と合意版
 
@@ -327,18 +329,17 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 
 更新予定の成果物: 最終仕様の「書き込み先のファイル」のとおりです。要約は次のとおりです。
 
-- framework/testfw: `include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock (10 関数)
+- framework/testfw: `include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock (11 関数)
 - app/cplat の実装: `prod/include/cplat/runtime/process.h`、`prod/libsrc/cplat/runtime/process.c`、`prod/libsrc/cplat/runtime/shutdown.c`、`prod/libsrc/cplat/service/service_linux.c`
 - app/cplat のテスト: `mock_cplat` (`cplat_process_run_shell_sync` の追加)、`exportTest.cc`、`processTest`、`shutdownTest`、`serviceLinuxTest`
 - app/cplat の文書: `docs/prerequisites.md` (新規。題名は「cplat の前提」)、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/README.md`、`docs/account-session-manual-verification.md`
 - ルート: サブモジュールの参照
 
-受入条件: 最終仕様の「受入条件」の AC-01 から AC-30 です (Q-037 と Q-038 の回答に合わせて加えます)。Linux の局所テスト、Windows 側のセッションへの依頼 (cplat のテスト全体で約 2 時間。実装の段階 8 の後に 1 回)、CI と対応づけています。
+受入条件: 最終仕様の「受入条件」の AC-01 から AC-33 です。Linux の局所テスト、Windows 側のセッションへの依頼 (cplat のテスト全体で約 2 時間。実装の段階 8 の後に 1 回)、CI と対応づけています。
 
 最終仕様の未決定の事項 (追加の Q の回答で確定):
 
-- Windows の `CTRL_CLOSE_EVENT`、`CTRL_LOGOFF_EVENT`、`CTRL_SHUTDOWN_EVENT` での、終了要求コールバックを登録していない親の子の終了のさせ方 (Q-037)
-- 終了を保留している間に新しく呼ばれた中継の対象の同期の実行の扱い (Q-038)
+- なし (Q-039 と Q-040 の回答を反映済み)
 
 ## 経緯
 
@@ -366,6 +367,8 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 | 2026-12-06 11:31 | 追加の Q の回答の記録 | 追加の Q 4 件の回答を記録した。簡易 ADR と最終仕様へ反映する |
 | 2026-12-06 12:10 | 追加の Q の回答の反映と追加の Q | Q-033 A、Q-034 C、Q-035 A、Q-036 A を簡易 ADR に反映 (LADR-004、LADR-007、LADR-013、LADR-015 を補足。LADR-014 は Q-028 で決めた記載先 `platform-requirements.md` を `prerequisites.md` へ変更し、経緯に記録)。最終仕様の「承認の際」の注記を決定した内容に置き換え、Q-034 C に合わせて「終了要求を受けた後の親の扱い」(終了の保留) を新設し、テスト、段階 7、受入条件 (AC-17、AC-27 を改め、AC-29 と AC-30 を追加)、知見の反映計画、未確認の事項を改めた。点検で、Q-034 C の実装に回答から一意に決まらない判断が 2 点見つかったため、Q-037 (Windows の時間の上限があるコンソール制御イベントでの終了の保留) と Q-038 (終了を保留している間に始まった中継の対象の同期の実行の扱い) を追加し、検討用 Markdown を版 11 にした (ユーザーが追加を許可)。最終仕様の該当箇所は未決定と注記した |
 | 2026-12-06 13:08 | 追加の Q の回答の記録 | 追加の Q 2 件の回答を記録した。簡易 ADR と最終仕様へ反映する |
+| 2026-12-06 13:40 | 追加の Q の回答の反映と追加の Q | Q-037 B (推奨は A) を簡易 ADR に LADR-016 として新設し、mock の用意を LADR-012 に補足した。Q-038 B を LADR-007 に補足した。最終仕様の「終了要求を受けた後の親の扱い」の未決定の注記を、時間の上限があるイベントの判定 (`SystemParametersInfoW` による上限の取得、実行ごとの判定、取得に失敗した場合の直ちの強制終了) と、保留の間の新しい実行の `CPLAT_ERR_CANCELED` に置き換え、testfw の mock (`SystemParametersInfoW`)、テスト、段階 7、書き込み先、知見の反映計画、受入条件 (AC-31 から AC-33 を追加)、未確認の事項 (`User32.dll` の読み込み) を改めた。点検で、判定で差し引く余裕の値 (Q-037 の案 B では例示だけ) と、`CTRL_SHUTDOWN_EVENT` で取得するパラメーター (サービスのプロセスかどうかで分かれる) が回答から一意に決まらないため、Q-039 と Q-040 を追加し、検討用 Markdown を版 12 にした (ユーザーが追加を許可)。最終仕様の該当箇所は未決定と注記した |
+| 2026-12-06 13:25 | 追加の Q の回答の記録と反映 | Q-039 A (固定の 1000[ms] を差し引く)、Q-040 A (SCM へ接続したプロセスはサービスの上限) を記録し、LADR-016、最終仕様の「終了要求を受けた後の親の扱い」の表と判定の式、AC-31 へ反映した。自明でない判断は残っていない。最終仕様の承認待ち |
 
 ## 反映と検証の記録
 
