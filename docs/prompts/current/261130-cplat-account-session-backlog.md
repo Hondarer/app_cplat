@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-05 17:00:00 JST
+最終更新日時: 2026-12-06 13:28:40 JST
 最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-overview.md` (全体管理文書)、`261130-cplat-account-session-design.md` (最終仕様)、`261130-cplat-account-session-discussion.md` (検討用 Markdown)、`261130-cplat-account-session-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -29,7 +29,7 @@ Table: cplat アカウントとセッションの残課題
 | --- | --- | --- | --- | --- |
 | [BL-001](#bl-001-linux-での-pam-によるパスワードの検証) | Linux での PAM によるパスワードの検証 | 検討時見送り | 低 | 未着手 |
 | [BL-002](#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) | 実機での事前の確認 (W0) と手動の検証 (W14) の未実施 | 作業中に判明 | 高 | 未着手 |
-| [BL-003](#bl-003-doxygen-のコマンド引数と句読点の規則が作業手順から漏れる) | Doxygen のコマンド引数と句読点の規則が作業手順から漏れる | 作業中に判明 | 中 | 対応中 (継続案件 261205-checker-run-workflow) |
+| [BL-003](#bl-003-doxygen-のコマンド引数と句読点の規則が作業手順から漏れる) | Doxygen のコマンド引数と句読点の規則が作業手順から漏れる | 作業中に判明 | 中 | 対策済み (継続案件 261205-checker-run-workflow) |
 
 ## BL-001 Linux での PAM によるパスワードの検証
 
