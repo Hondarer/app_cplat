@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-07 11:06:36 JST
+最終更新日時: 2026-12-07 16:10:07 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53QX58Mr98Ysb42caFt
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -38,11 +38,11 @@
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ✅ 2.2. 方針・前提条件の合意確定
-- 🚫 3. 最終仕様の作成と承認の受付
+- ✅ 3. 最終仕様の作成と承認の受付
     - ✅ 3.1. `261204-managed-system-design.md` の作成
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (2026-12-06 14:33 にユーザーが承認)
-- ⚠️ 4. 承認された最終仕様に従った作業の実施
+- ✅ 4. 承認された最終仕様に従った作業の実施
     - ✅ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
     - ✅ 4.2. cplat の前提の文書の新設 (`docs/prerequisites.md`。題名は「cplat の前提」。`docs/platform-requirements.md` は作らない) と、既存の記載 (`prod/libsrc/cplat/console/README.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
     - ✅ 4.3. 機能仕様 (`docs/functional-spec/runtime.md`) の更新 (機能要件の行の追加、「プロセスと権限昇格」の節、「適用範囲外」、「前提と制約」)
@@ -54,11 +54,11 @@
     - ✅ 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
     - ✅ 4.10. 実装で確定した細部 (Q-041 から Q-046) の反映と、Q-045 B の競合の修正 (`prod/libsrc/cplat/runtime/shutdown.c`、`process.c`、`shutdownTest`。AC-34)
     - ✅ 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します (修正を CI run 47706330277 で確認中) (11:0x CI run 47706330277 は全ジョブ成功。Windows の processTest は 62 件合格、スキップ 0 件 (コンソール制御イベントのテストも実行)。docs-warns の cplat の doxy_internal.warn 2 件 (console/README.md の前提の文書へのリンク) は cplat 010746bb で GitHub の URL へ直し、手元の make doxy で 0 件を確認)
-    - ⚠️ 4.12. 受入条件 (AC-01 から AC-34) への適合確認 (11:1x AC-25 以外は合格。AC-25 は CI (ルート a9aa57cd) で docs-warns が空になることを確認する)
+    - ✅ 4.12. 受入条件 (AC-01 から AC-34) への適合確認 (11:1x AC-25 以外は合格。AC-25 は CI (ルート a9aa57cd) で docs-warns が空になることを確認する) (16:10 CI 47733193496 (ルート a9aa57cd) が全ジョブ成功し、警告のアーティファクトなし、注釈なし (AC-25 合格))
     - ✅ 4.13. 簡易 ADR の最終確認 (11:2x LADR-001 から LADR-017 が案件終了時点の決定であることを確認 (LADR-017 は Q-045 B の修正に合わせて「不可分に」へ更新済み))
     - ✅ 4.14. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理 (11:18 BL-001 と BL-002 を起票できる詳細度に整理 (優先度を中に評価)。整理状態を整理済みへ)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ⏸️ 5.1. 成果物・検証結果・残課題の提示 (16:10 全案件の作業の完了時に、ほかの案件とまとめて提示する (ユーザーの指示))
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
 
 ## 対象と参照資料
