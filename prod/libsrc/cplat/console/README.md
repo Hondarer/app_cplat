@@ -9,7 +9,7 @@ short-title: "console"
 ## 目的
 
 Windows では、アプリケーション マニフェストの `activeCodePage=UTF-8` によりプロセスの ANSI コード ページ (ACP) を UTF-8 に設定でき、`argv`、CRT narrow API、Win32 `-A` API を UTF-8 を前提として扱えます。  
-対応する版は [cplat の前提](../../../../docs/prerequisites.md) に記載しています。
+対応する版は [cplat の前提](https://github.com/Hondarer/app_cplat/blob/main/docs/prerequisites.md) に記載しています。
 
 一方、接続先コンソールにはプロセス ACP とは別に入力コード ページと出力コード ページがあります。このモジュールは、Windows のコンソール設定をアプリケーションの UTF-8 前提に合わせ、ANSI エスケープ シーケンスによる色やカーソル制御を利用できるように設定します。
 
@@ -153,7 +153,7 @@ int main(void)
 - `cplat_console_init` は stdout / stderr のハンドルを変更しません (昇格時の再接続は `cplat_console_attach_parent` を使用してください)。
 - `cplat_console_attach_parent()` が `attached_out` に 1 を格納した場合、その後の `stdout` / `stderr` への出力は `printf` / `fprintf` ではなく `cplat_console_write()` を使用してください。
 - UAC 昇格後に確実に結果を表示したい場合は、`cplat_console_attach_parent()` ではなく `cplat_elevated_process_run_piped()` または `cplat_elevated_process_run_with_result()` の使用を検討してください (前述の既知の制限)。
-- 対応する Windows の版は [cplat の前提](../../../../docs/prerequisites.md) に記載しています。
+- 対応する Windows の版は [cplat の前提](https://github.com/Hondarer/app_cplat/blob/main/docs/prerequisites.md) に記載しています。
 
 ## 参考リンク
 
