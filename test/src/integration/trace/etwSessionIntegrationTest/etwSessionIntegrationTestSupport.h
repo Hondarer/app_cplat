@@ -39,8 +39,8 @@ static void collect_callback(const cplat_etw_event *event, void *context)
 {
     EventCollector *collector = static_cast<EventCollector *>(context);
     std::lock_guard<std::mutex> lock(collector->mtx);
-    ASSERT_NE(nullptr, event);
     // [状態確認] - event が nullptr 以外であること。
+    ASSERT_NE(nullptr, event);
     EventCollector::EventRecord record;
     record.level = event->level;
     record.process_id = event->process_id;

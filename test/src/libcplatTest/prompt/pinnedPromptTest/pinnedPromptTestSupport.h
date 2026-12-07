@@ -65,25 +65,27 @@ static void expect_tty_input(Mock_ioctl &mock_ioctl, Mock_signal &mock_signal, M
 
     size.ws_col = columns;
     size.ws_row = 24;
-    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
-        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_正常系] - tcgetattr() が STDIN_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
-    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
+        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_正常系] - tcsetattr() が STDIN_FILENO を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - sigemptyset() が任意の回数呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - sigaction() が SIGWINCH を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - sigaction() から 0 を返す。
+    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, const int, const char *, const int, const unsigned long,
                                             void *arg) { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
+    // [Pre-Assert確認_正常系] - poll() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, _))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -91,8 +93,8 @@ static void expect_tty_input(Mock_ioctl &mock_ioctl, Mock_signal &mock_signal, M
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から、指定した入力列を 1 バイトずつ設定して 1 を返し、終端では 0 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillRepeatedly(Invoke(
             [bytes, position](const char *, const int, const char *, const int, void *arg, const size_t) -> ssize_t
@@ -105,8 +107,6 @@ static void expect_tty_input(Mock_ioctl &mock_ioctl, Mock_signal &mock_signal, M
                 (*position)++;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - read() から、指定した入力列を 1 バイトずつ設定して 1 を返し、終端では 0 を返す。
 }
 // [サブ手順終了]
 
