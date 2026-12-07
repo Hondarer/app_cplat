@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-07 11:05:03 JST
+最終更新日時: 2026-12-07 11:06:36 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53QX58Mr98Ysb42caFt
 稼働 OS: Linux (WSL)
 下流文書: `261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
@@ -42,7 +42,7 @@
     - ✅ 3.1. `261204-managed-system-design.md` の作成
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (2026-12-06 14:33 にユーザーが承認)
-- 🔄 4. 承認された最終仕様に従った作業の実施
+- ⚠️ 4. 承認された最終仕様に従った作業の実施
     - ✅ 4.1. testfw の mock の追加 (`framework/testfw/include/mock_windows.h`、`include/mock_unistd.h`、`libsrc/mock_libc/` の新しい mock)
     - ✅ 4.2. cplat の前提の文書の新設 (`docs/prerequisites.md`。題名は「cplat の前提」。`docs/platform-requirements.md` は作らない) と、既存の記載 (`prod/libsrc/cplat/console/README.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`docs/README.md`) の参照への置き換え
     - ✅ 4.3. 機能仕様 (`docs/functional-spec/runtime.md`) の更新 (機能要件の行の追加、「プロセスと権限昇格」の節、「適用範囲外」、「前提と制約」)
@@ -54,9 +54,9 @@
     - ✅ 4.9. ルートのサブモジュールの参照の更新と、`app/process-orchestration-sample` の再ビルドの確認
     - ✅ 4.10. 実装で確定した細部 (Q-041 から Q-046) の反映と、Q-045 B の競合の修正 (`prod/libsrc/cplat/runtime/shutdown.c`、`process.c`、`shutdownTest`。AC-34)
     - ✅ 4.11. 局所テストおよび機械的検証 (`text_style_jp.py` など) の実施。Linux の局所テストは WSL 側で実施します。Windows/MSVC でしか確かめられない検証 (ジョブ オブジェクト、`cmd.exe` 経由の実行、バッチ ファイルの引数、終了の依頼、エクスポート テストの Windows の表) は、4.8 の後に Windows 側のセッションへ 1 回依頼します (修正を CI run 47706330277 で確認中) (11:0x CI run 47706330277 は全ジョブ成功。Windows の processTest は 62 件合格、スキップ 0 件 (コンソール制御イベントのテストも実行)。docs-warns の cplat の doxy_internal.warn 2 件 (console/README.md の前提の文書へのリンク) は cplat 010746bb で GitHub の URL へ直し、手元の make doxy で 0 件を確認)
-    - 🔄 4.12. 受入条件 (AC-01 から AC-34) への適合確認 ← **CURRENT**
-    - ⏸️ 4.13. 簡易 ADR の最終確認
-    - ⏸️ 4.14. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理
+    - ⚠️ 4.12. 受入条件 (AC-01 から AC-34) への適合確認 (11:1x AC-25 以外は合格。AC-25 は CI (ルート a9aa57cd) で docs-warns が空になることを確認する)
+    - ✅ 4.13. 簡易 ADR の最終確認 (11:2x LADR-001 から LADR-017 が案件終了時点の決定であることを確認 (LADR-017 は Q-045 B の修正に合わせて「不可分に」へ更新済み))
+    - ✅ 4.14. 残課題一覧 (`261204-managed-system-backlog.md`) の再構築と整理 (11:25 BL-001 と BL-002 を起票できる詳細度に整理 (優先度を中に評価)。整理状態を整理済みへ)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
@@ -391,4 +391,23 @@ T6b の結果は、既存の `cplat_process_start()` に関係します。既存
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+主なコミット: testfw 480d824、cplat 34792a61、c543ed8e、664ee122、コンソール制御イベントのテストの修正、010746bb (console の README のリンク)。ルートの参照の更新と CI: d2b557ba (run 47706330277)、a9aa57cd。
+
+Table: 受入条件の確認結果
+
+| ID | 結果 | 根拠 |
+| --- | --- | --- |
+| AC-01 | 合格 | Linux の processTest 78 件、Windows の processTest 62 件、CI run 47706330277 の全ジョブ |
+| AC-02 から AC-05、AC-10、AC-11、AC-13、AC-29、AC-30、AC-32 | 合格 | Linux の実プロセスのテスト。Windows の実プロセスのテスト (cplat 664ee122。Windows 側のセッションで全件合格、スキップ 0 件)。CI run 47706330277 の Windows の processTest もスキップ 0 件 |
+| AC-06 | 合格 | Linux の processTest、CI |
+| AC-07、AC-08、AC-09、AC-15、AC-16、AC-31、AC-33 | 合格 | Windows 側のセッションでの cplat の make test (2,339 件、失敗 0 件)、CI |
+| AC-12、AC-34 | 合格 | Linux と Windows の processTest、shutdownTest、CI |
+| AC-14 | 合格 | mock による失敗の経路のテスト (再開の失敗は cplat 664ee122 で追加)、Linux と Windows |
+| AC-17 | 合格 | `service_linux.c` に `popen()` の呼び出しなし (コメントのみ)。`SYSTEMCTL_STOP_TIMEOUT_SEC` 200、`SYSTEMCTL_DEFAULT_TIMEOUT_SEC` 30、`SYSTEMCTL_GRACE_PERIOD_SEC` 5。serviceLinuxTest 67 件 |
+| AC-18 | 合格 | exportTest (Linux と Windows)、CI |
+| AC-19 | 合格 | `mock_cplat_process_run_shell_sync.cc`。既定の委譲は一時的なテストで確認し、確認の後に削除 |
+| AC-20、AC-27、AC-28 | 合格 | `docs/prerequisites.md` の節の構成、7 つの文書からの参照、Windows の版の前提の記載は 1 か所、`platform-requirements.md` なし |
+| AC-21、AC-22、AC-23 | 合格 | 作業 4.3 から 4.6 の差分の確認 |
+| AC-24 | 合格 | process-orchestration-sample の再ビルドと局所テスト |
+| AC-25 | 要確認 | 局所の `.warn` に内容なし。CI run 47706330277 の docs-warns に cplat の doxy_internal.warn 2 件 (この案件で加えたリンク)。cplat 010746bb で直し、手元の make doxy で 0 件。CI (a9aa57cd) の確認待ち |
+| AC-26 | 合格 | 変更した Markdown の `text_style_jp.py --dry-run` の指摘 0 件 |
