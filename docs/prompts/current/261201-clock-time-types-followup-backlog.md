@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-05 12:38:38 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-07 09:30:00 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53QX58Mr98Ysb42caFt
 稼働 OS: Linux (WSL)
 上流文書: `261201-clock-time-types-followup-overview.md` (全体管理文書)、`261201-clock-time-types-followup-design.md` (最終仕様)、`261201-clock-time-types-followup-discussion.md` (検討用 Markdown)、`261201-clock-time-types-followup-lightadr.md` (簡易 ADR)、`261129-clock-time-types-backlog.md` (転記元の残課題一覧)。いずれも未作成の場合や、削除されている場合があります。
 下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)、`261205-service-dispatcher-testfw-mock-lightadr.md` (簡易 ADR)、`261205-service-dispatcher-testfw-mock-design.md` (最終仕様)。
@@ -30,7 +30,7 @@ Table: 残課題一覧
 | --- | --- | --- | --- | --- |
 | BL-001 | システム休止を伴う待機の実機確認が未実施 | 過去 backlog からの転記 | 低 | 未着手 |
 | BL-002 | 送出可能キャッシュの格納、fallback、単調時刻の読み取りが旧版の 2 倍を超える | 作業中の気付き (性能測定) | 低 | 未着手 |
-| BL-003 | serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま | 作業中の気付き (外部関数の mock の方針) | 低 | 対応中 (継続案件 261205-service-dispatcher-testfw-mock。最終仕様の承認待ち) |
+| BL-003 | serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま | 作業中の気付き (外部関数の mock の方針) | 低 | 対応済み (継続案件 261205-service-dispatcher-testfw-mock) |
 
 ## BL-001 システム休止を伴う待機の実機確認が未実施
 
@@ -118,7 +118,7 @@ Table: 残課題一覧
 
 - **摘出契機**: Q-016 の回答 B で testfw に `ChangeServiceConfig2W` の mock を加えたところ、serviceApiTest の自前の fake と置換マクロが重なり、Windows で警告 C4005 が出ました (2026-12-02 の依頼 C3)。`ChangeServiceConfig2W` の分は、testfw の mock へ置き換えました。
 - **今回の見送り理由**: 統括の判断で、この案件で置き換えるのは `ChangeServiceConfig2W` に限りました。`StartServiceCtrlDispatcherW` は testfw に mock を加える作業を伴い、この案件の範囲 (時間項目の移行) の外です。
-- **継続作業での経緯と対処**: 2026-12-05 に継続案件 `261205-service-dispatcher-testfw-mock` (全体管理文書 `261205-service-dispatcher-testfw-mock-overview.md`) で検討を開始しました (状態: 検討中。次のイテレーションに向けて検討文書を先行して作成し、確認項目の回答待ちです)。 2026-12-05 11:55 に確認項目の回答を受け、方針を合意しました。自前の fake を testfw の `mock_windows` の mock へ置き換え、既存の 3 件の確認を保ち、W 版が `FALSE` と LastError を返した場合の伝播を確かめるテストを 1 件加えます (複数の要素のテーブルの確認は加えません)。Linux 側のエージェントが実装し、push の前に Windows 側のセッションへ局所検証を依頼します。決定は簡易 ADR `261205-service-dispatcher-testfw-mock-lightadr.md` の LADR-001 と LADR-002 に記録しました。 同日に最終仕様 `261205-service-dispatcher-testfw-mock-design.md` を作成しました (状態: 対応中。最終仕様のユーザーの承認待ちで、実装は未着手です)。書き込み先は、testfw の `include/mock_windows.h`、`libsrc/mock_libc/mock_windows.cc`、新規の `libsrc/mock_libc/mock_StartServiceCtrlDispatcherW.cc` と、cplat の `serviceApiTest` の `serviceApiTest.cc`、`makepart.mk`、`service_api_fake.h` (削除) です。
+- **継続作業での経緯と対処**: 2026-12-05 に継続案件 `261205-service-dispatcher-testfw-mock` (全体管理文書 `261205-service-dispatcher-testfw-mock-overview.md`) で検討を開始しました (状態: 検討中。次のイテレーションに向けて検討文書を先行して作成し、確認項目の回答待ちです)。 2026-12-05 11:55 に確認項目の回答を受け、方針を合意しました。自前の fake を testfw の `mock_windows` の mock へ置き換え、既存の 3 件の確認を保ち、W 版が `FALSE` と LastError を返した場合の伝播を確かめるテストを 1 件加えます (複数の要素のテーブルの確認は加えません)。Linux 側のエージェントが実装し、push の前に Windows 側のセッションへ局所検証を依頼します。決定は簡易 ADR `261205-service-dispatcher-testfw-mock-lightadr.md` の LADR-001 と LADR-002 に記録しました。 同日に最終仕様 `261205-service-dispatcher-testfw-mock-design.md` を作成しました (状態: 対応中。最終仕様のユーザーの承認待ちで、実装は未着手です)。書き込み先は、testfw の `include/mock_windows.h`、`libsrc/mock_libc/mock_windows.cc`、新規の `libsrc/mock_libc/mock_StartServiceCtrlDispatcherW.cc` と、cplat の `serviceApiTest` の `serviceApiTest.cc`、`makepart.mk`、`service_api_fake.h` (削除) です。 2026-12-07 に、testfw の mock_windows へ StartServiceCtrlDispatcherW の mock を追加し (testfw fcc83cb)、cplat の serviceApiTest の自前の fake を Mock_windows への ON_CALL と記録用の関数へ置き換えました (cplat 2660abaa)。W 版の失敗の伝播を確かめるテストを 1 件追加しています。Windows で serviceApiTest 11 件と serviceWindowsTest 29 件の合格、警告 C4005 と未解決シンボルがないことを確かめました。
 
 ### 影響範囲とリスク
 

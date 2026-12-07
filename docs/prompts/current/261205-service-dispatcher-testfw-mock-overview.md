@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-07 08:32:00 JST
+最終更新日時: 2026-12-07 19:10:48 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53QX58Mr98Ysb42caFt
 稼働 OS: Linux (WSL)
 上流文書: 対策元の残課題一覧 `261201-clock-time-types-followup-backlog.md` (BL-003)。削除されている場合があります。
@@ -43,16 +43,16 @@
     - ✅ 3.1. `261205-service-dispatcher-testfw-mock-design.md` の作成 (対策元の BL-003 の状態を「対応中」へ更新)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (受入条件 AC-01 から AC-10 が、LADR-001 と LADR-002 の決定と検証の手段に対応することを確認)
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (2026-12-07 08:25 にユーザーが対話で承認)
-- 🚫 4. 承認された最終仕様に従った作業の実施
+- 🔄 4. 承認された最終仕様に従った作業の実施
     - ✅ 4.1. testfw への mock の追加 (create-testfw-mock スキルに従う。`framework/testfw/include/mock_windows.h` の宣言、置換マクロ、real delegate、`MOCK_METHOD`、`framework/testfw/libsrc/mock_libc/mock_windows.cc` の既定の動作、新規の `framework/testfw/libsrc/mock_libc/mock_StartServiceCtrlDispatcherW.cc`) (2026-12-07 c-mod-win が実装。testfw sdm-wip 58e1cf0。統括がレビュー)
     - ✅ 4.2. cplat のテストの置き換え (`app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc` の自前の fake を、`Mock_windows` への `ON_CALL` と記録用の関数へ置き換え。`service_api_fake.h` の削除と、`makepart.mk` の `/FIservice_api_fake.h` の除去) (cplat sdm-wip a34df529。win32.h に extern "C" のガードがないため、隣の fileApiTest.cc と同じ形でテスト側で囲んだ。ガードの追加は残課題へ)
     - ✅ 4.3. 確認の追加 (W 版が `FALSE` と LastError を返した場合の伝播を確かめるテストを 1 件追加。複数の要素のテーブルの確認は加えない) (PreservesDispatcherFailure)
     - ✅ 4.4. 正本ドキュメントおよびコード コメントへの永続的知見の反映 (testfw の mock の文書に対象の関数の一覧がある場合の更新) (該当の文書なし)
-    - 🚫 4.5. Linux の局所確認 (testfw の `mock_libc` と cplat のテストのビルドに影響がないこと、`.warn` の確認、clang-format、`text_style_jp.py --mode cpp`) (停止理由: 最終仕様のコミットの順序 (cplat と testfw は porter-test-diagnostics と test-tag-placement の後) を待つ。順番が来たら sdm-wip を main へ取り込み、確認のタグを新しい規則へ合わせてから確認する) ← **CURRENT**
-    - ⚠️ 4.6. Windows の局所検証 (push の前に、この案件の実装の後に、この案件だけの依頼として Windows 側のセッションへ依頼する ([Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期))。testfw の mock のライブラリの再ビルド、`serviceApiTest` と `serviceWindowsTest` の実行、警告 C4005 と未解決シンボルがないこと) (2026-12-07 c-mod-win で serviceApiTest 11 件、serviceWindowsTest 29 件が合格、警告なし。未確認: porter-test-diagnostics の S-15 の分割の後の serviceWindowsTest (2 本) での回帰の確認。main への取り込みの後に c-mod-win へ依頼する)
-    - ⏸️ 4.7. 受入条件への適合確認
-    - ⏸️ 4.8. 簡易 ADR の最終確認
-    - ⏸️ 4.9. 残課題一覧の再構築と整理、対策元の BL-003 の最終状態の確定
+    - ✅ 4.5. Linux の局所確認 (testfw の `mock_libc` と cplat のテストのビルドに影響がないこと、`.warn` の確認、clang-format、`text_style_jp.py --mode cpp`) (停止理由: 最終仕様のコミットの順序 (cplat と testfw は porter-test-diagnostics と test-tag-placement の後) を待つ。順番が来たら sdm-wip を main へ取り込み、確認のタグを新しい規則へ合わせてから確認する) (18:32 順番が来た (testfw は THS 1970b10 の後、cplat は TTP d5aa2b03 の後)。sdm-wip を main へ cherry-pick して確認する) (18:34 sdm-wip を main へ取り込み (testfw fcc83cb、cplat 2660abaa)。serviceApiTest.cc は test-tag-placement の移行と衝突したため sdm-wip の内容を採り、ON_CALL の 2 か所の [状態] を文の直前へ移して新しい規則に合わせた (text_style_jp の指摘 0)。Linux で mock_libc の make 成功、.warn なし、clang-format 違反なし、cplat の timeTest で回帰なし)
+    - ✅ 4.6. Windows の局所検証 (push の前に、この案件の実装の後に、この案件だけの依頼として Windows 側のセッションへ依頼する ([Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期))。testfw の mock のライブラリの再ビルド、`serviceApiTest` と `serviceWindowsTest` の実行、警告 C4005 と未解決シンボルがないこと) (2026-12-07 c-mod-win で serviceApiTest 11 件、serviceWindowsTest 29 件が合格、警告なし。未確認: porter-test-diagnostics の S-15 の分割の後の serviceWindowsTest (2 本) での回帰の確認。main への取り込みの後に c-mod-win へ依頼する) (18:34 main での再確認 (serviceApiTest と、分割後の serviceWindowsTest) を c-mod-win に依頼) (19:09 c-mod-win が main (testfw fcc83cb、cplat 2660abaa) で再確認。serviceApiTest 11 件、serviceWindowsTest 29 件がすべて合格、スキップ 0、C4005 と未解決シンボルなし、内容のある .warn なし)
+    - 🔄 4.7. 受入条件への適合確認 (19:10 AC-01〜AC-08 と AC-10 は合格 (AC-01、02、06 は grep と clang-format、text_style_jp で確認。AC-03、04、07、08 は c-mod-win の main での再確認。AC-05 は mock_libc の make と cplat の回帰。AC-10 は対策元の BL-003 を対応済みに更新)。AC-09 (CI) は CI の枠が空き次第) ← **CURRENT**
+    - ✅ 4.8. 簡易 ADR の最終確認 (19:10 LADR-001、002 を確認。LADR-002 の決定 (Linux 側が実装) と異なり、実装を Windows 側のセッションが行ったことを経緯に記録し、第 3 ゲートで報告する)
+    - ✅ 4.9. 残課題一覧の再構築と整理、対策元の BL-003 の最終状態の確定 (19:10 残課題一覧を整理済みにした (BL-001 win32.h の extern "C" のガードの欠落が残る)。対策元の BL-003 は対応済み)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
