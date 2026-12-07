@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-05 12:40:27 JST
-最終更新エージェント: claude code (Fable 5.2) / セッション ID: session_01KJc53R2XfgT46ezF35ydEq
+最終更新日時: 2026-12-07 09:30:00 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53QX58Mr98Ysb42caFt
 稼働 OS: Linux (WSL)
 上流文書: `../past/261127-service-commonization-overview.md` (全体管理文書)、`../past/261127-service-commonization-design.md` (最終仕様)。いずれも削除されている場合があります。
 下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-001): `261205-systemd-live-verification-overview.md` (全体管理文書)、`261205-systemd-live-verification-discussion.md` (検討用 Markdown)、`261205-systemd-live-verification-lightadr.md` (簡易 ADR)、`261205-systemd-live-verification-design.md` (最終仕様)。
@@ -29,7 +29,7 @@ Table: cplat サービス基盤の残課題
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| [BL-001](#bl-001-サービス基盤-api-の実機での動作確認) | サービス基盤 API の実機での動作確認 | 作業中摘出 | 中 | 対応中 (systemd の部分。継続案件 261205-systemd-live-verification) |
+| [BL-001](#bl-001-サービス基盤-api-の実機での動作確認) | サービス基盤 API の実機での動作確認 | 作業中摘出 | 中 | 次フェーズへ転記 (systemd の部分は S1 で合格。Windows の部分は 261205-systemd-live-verification の BL-004) |
 
 ## BL-001 サービス基盤 API の実機での動作確認
 
@@ -44,7 +44,7 @@ Table: cplat サービス基盤の残課題
 
 - **摘出契機**: 作業中摘出 (受入条件の未確認事項からの起票)。全体管理文書の [対象成果物と合意版](../past/261127-service-commonization-overview.md#対象成果物と合意版) にある受入条件 (4) と、[反映と検証の記録](../past/261127-service-commonization-overview.md#反映と検証の記録) の残る未確認事項です。最終仕様は [CI・ユーザー環境へ委ねる確認範囲](../past/261127-service-commonization-design.md#ciユーザー環境へ委ねる確認範囲) に、Windows SCM と systemd が有効な Linux での `install` / `start` / `reload` / `stop` / `uninstall` を置いています。ユーザー環境へ委ねる判断は [Q-013](../past/261127-service-commonization-discussion.md#q-013-検証範囲と-windows-確認の扱い) と [LADR-013](../past/261127-service-commonization-lightadr.md#ladr-013-検証範囲と-windows-確認の扱い) です。
 - **今回の見送り理由**: 受入条件 (4) は、ワークスペース全体テストと Windows 側のビルド・テスト・実機確認を未確認事項として明示し、CI とユーザー環境へ委ねることを案件完了の条件にしています。単体テストと CI の合格を記録したあと、SCM と systemd の実連携はユーザー環境の確認として残しています。WSL や CI のコンテナーでは systemd が動きません。
-- **継続作業での経緯と対処**: 2026-12-05 に継続案件 `261205-systemd-live-verification` (全体管理文書 `261205-systemd-live-verification-overview.md`) で検討を開始しました (状態: 検討中。systemd の部分。次のイテレーションに向けて検討文書を先行して作成し、確認項目の回答待ちです)。 2026-12-05 12:40 に全 11 問の回答に基づく方針を合意し、最終仕様 `261205-systemd-live-verification-design.md` を作成しました (状態: 対応中。最終仕様の承認待ち)。合意した方針: systemd の部分は、公開 API を呼ぶ確認用プログラムを `cplat-verify-*` の名前で `install` して確認し、手順と結果を `app/cplat/docs/service-systemd-manual-verification.md` (新設) に載せます。Windows の SCM の部分は、この継続案件の対象外とし、この項目に残します。
+- **継続作業での経緯と対処**: 2026-12-05 に継続案件 `261205-systemd-live-verification` (全体管理文書 `261205-systemd-live-verification-overview.md`) で検討を開始しました (状態: 検討中。systemd の部分。次のイテレーションに向けて検討文書を先行して作成し、確認項目の回答待ちです)。 2026-12-05 12:40 に全 11 問の回答に基づく方針を合意し、最終仕様 `261205-systemd-live-verification-design.md` を作成しました (状態: 対応中。最終仕様の承認待ち)。合意した方針: systemd の部分は、公開 API を呼ぶ確認用プログラムを `cplat-verify-*` の名前で `install` して確認し、手順と結果を `app/cplat/docs/service-systemd-manual-verification.md` (新設) に載せます。Windows の SCM の部分は、この継続案件の対象外とし、この項目に残します。 2026-12-07 に WSL の systemd 239 で S1 (生成した unit の install、start、OOMScoreAdjust、reload、stop、uninstall) を確かめ、合格しました。結果は手順書 `app/cplat/docs/service-systemd-manual-verification.md` の S1 に記録しました。Windows の SCM の部分は、継続案件の残課題一覧 `261205-systemd-live-verification-backlog.md` の BL-004 へ転記しました。
 
 ### 影響範囲とリスク
 

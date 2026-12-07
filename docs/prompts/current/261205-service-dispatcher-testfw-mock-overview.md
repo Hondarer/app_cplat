@@ -43,13 +43,13 @@
     - ✅ 3.1. `261205-service-dispatcher-testfw-mock-design.md` の作成 (対策元の BL-003 の状態を「対応中」へ更新)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (受入条件 AC-01 から AC-10 が、LADR-001 と LADR-002 の決定と検証の手段に対応することを確認)
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (2026-12-07 08:25 にユーザーが対話で承認)
-- 🔄 4. 承認された最終仕様に従った作業の実施
-    - 🔄 4.1. testfw への mock の追加 (create-testfw-mock スキルに従う。`framework/testfw/include/mock_windows.h` の宣言、置換マクロ、real delegate、`MOCK_METHOD`、`framework/testfw/libsrc/mock_libc/mock_windows.cc` の既定の動作、新規の `framework/testfw/libsrc/mock_libc/mock_StartServiceCtrlDispatcherW.cc`) (Windows 側のセッション c-mod-win に 4.1 から 4.6 を依頼。sdm-wip ブランチで保留し、コミットの順序に従って main へ取り込む) ← **CURRENT**
-    - ⏸️ 4.2. cplat のテストの置き換え (`app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc` の自前の fake を、`Mock_windows` への `ON_CALL` と記録用の関数へ置き換え。`service_api_fake.h` の削除と、`makepart.mk` の `/FIservice_api_fake.h` の除去)
-    - ⏸️ 4.3. 確認の追加 (W 版が `FALSE` と LastError を返した場合の伝播を確かめるテストを 1 件追加。複数の要素のテーブルの確認は加えない)
-    - ⏸️ 4.4. 正本ドキュメントおよびコード コメントへの永続的知見の反映 (testfw の mock の文書に対象の関数の一覧がある場合の更新)
-    - ⏸️ 4.5. Linux の局所確認 (testfw の `mock_libc` と cplat のテストのビルドに影響がないこと、`.warn` の確認、clang-format、`text_style_jp.py --mode cpp`)
-    - ⏸️ 4.6. Windows の局所検証 (push の前に、この案件の実装の後に、この案件だけの依頼として Windows 側のセッションへ依頼する ([Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期))。testfw の mock のライブラリの再ビルド、`serviceApiTest` と `serviceWindowsTest` の実行、警告 C4005 と未解決シンボルがないこと)
+- 🚫 4. 承認された最終仕様に従った作業の実施
+    - ✅ 4.1. testfw への mock の追加 (create-testfw-mock スキルに従う。`framework/testfw/include/mock_windows.h` の宣言、置換マクロ、real delegate、`MOCK_METHOD`、`framework/testfw/libsrc/mock_libc/mock_windows.cc` の既定の動作、新規の `framework/testfw/libsrc/mock_libc/mock_StartServiceCtrlDispatcherW.cc`) (2026-12-07 c-mod-win が実装。testfw sdm-wip 58e1cf0。統括がレビュー)
+    - ✅ 4.2. cplat のテストの置き換え (`app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc` の自前の fake を、`Mock_windows` への `ON_CALL` と記録用の関数へ置き換え。`service_api_fake.h` の削除と、`makepart.mk` の `/FIservice_api_fake.h` の除去) (cplat sdm-wip a34df529。win32.h に extern "C" のガードがないため、隣の fileApiTest.cc と同じ形でテスト側で囲んだ。ガードの追加は残課題へ)
+    - ✅ 4.3. 確認の追加 (W 版が `FALSE` と LastError を返した場合の伝播を確かめるテストを 1 件追加。複数の要素のテーブルの確認は加えない) (PreservesDispatcherFailure)
+    - ✅ 4.4. 正本ドキュメントおよびコード コメントへの永続的知見の反映 (testfw の mock の文書に対象の関数の一覧がある場合の更新) (該当の文書なし)
+    - 🚫 4.5. Linux の局所確認 (testfw の `mock_libc` と cplat のテストのビルドに影響がないこと、`.warn` の確認、clang-format、`text_style_jp.py --mode cpp`) (停止理由: 最終仕様のコミットの順序 (cplat と testfw は porter-test-diagnostics と test-tag-placement の後) を待つ。順番が来たら sdm-wip を main へ取り込み、確認のタグを新しい規則へ合わせてから確認する) ← **CURRENT**
+    - ⚠️ 4.6. Windows の局所検証 (push の前に、この案件の実装の後に、この案件だけの依頼として Windows 側のセッションへ依頼する ([Q-003](261205-service-dispatcher-testfw-mock-discussion.md#q-003-windows-側のセッションへ依頼する時期))。testfw の mock のライブラリの再ビルド、`serviceApiTest` と `serviceWindowsTest` の実行、警告 C4005 と未解決シンボルがないこと) (2026-12-07 c-mod-win で serviceApiTest 11 件、serviceWindowsTest 29 件が合格、警告なし。未確認: porter-test-diagnostics の S-15 の分割の後の serviceWindowsTest (2 本) での回帰の確認。main への取り込みの後に c-mod-win へ依頼する)
     - ⏸️ 4.7. 受入条件への適合確認
     - ⏸️ 4.8. 簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧の再構築と整理、対策元の BL-003 の最終状態の確定
