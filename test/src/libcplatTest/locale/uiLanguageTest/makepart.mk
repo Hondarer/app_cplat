@@ -1,6 +1,9 @@
 # テスト対象のソース ファイル
 TEST_SRCS := \
-	$(MYAPP_DIR)/prod/libsrc/cplat/locale/ui_language.c \
+	$(MYAPP_DIR)/prod/libsrc/cplat/locale/ui_language.c
+
+# 言語タグの正規化の依存実装。ui_language_tag.c のカバレッジは uiLanguageTagTest が担う
+ADD_SRCS := \
 	$(MYAPP_DIR)/prod/libsrc/cplat/locale/ui_language_tag.c
 
 # ライブラリの指定

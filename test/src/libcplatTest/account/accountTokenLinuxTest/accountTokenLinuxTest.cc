@@ -26,116 +26,15 @@ using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
 
+#include "accountTokenLinuxTestSupport.h"
+
+int g_fail_at = 0;
+int g_allocation_calls = 0;
+int g_live_allocations = 0;
+int g_first_ngroups = 0;
+
 namespace
 {
-
-/** getpwuid_r() の mock が返すユーザーの uid。 */
-constexpr uid_t kAliceUid = 1234;
-
-/** getpwuid_r() の mock が返すユーザーの主グループ。 */
-constexpr gid_t kAliceGid = 100;
-
-/** 出力先を埋める値。書き換えられたかの判定に使う。 */
-constexpr uint8_t kFillByte = 0xA5U;
-
-/** 確保の失敗を起こす呼び出しの番号 (1 始まり)。0 の場合は失敗させない。 */
-int g_fail_at = 0;
-
-/** cplat_calloc() と cplat_strdup() の呼び出し回数。 */
-int g_allocation_calls = 0;
-
-/** 確保して、まだ cplat_free() していない領域の数。 */
-int g_live_allocations = 0;
-
-/** 確保の記録を初期化する。 */
-void reset_allocation_tracking(int fail_at)
-{
-    g_fail_at = fail_at;
-    g_allocation_calls = 0;
-    g_live_allocations = 0;
-}
-
-/** 呼び出し回数を進め、この呼び出しで失敗させるかを返す。 */
-bool should_fail_allocation()
-{
-    g_allocation_calls++;
-
-    return g_fail_at != 0 && g_allocation_calls == g_fail_at;
-}
-
-/** cplat_calloc() の mock の動作。失敗の指定がなければ実関数へ委譲し、生きている領域を数える。 */
-void *tracked_calloc(size_t count, size_t size)
-{
-    void *ptr = nullptr;
-
-    if (should_fail_allocation())
-    {
-        return nullptr;
-    }
-
-    ptr = delegate_real_cplat_calloc(count, size);
-    if (ptr != nullptr)
-    {
-        g_live_allocations++;
-    }
-
-    return ptr;
-}
-
-/** cplat_strdup() の mock の動作。失敗の指定がなければ実関数へ委譲し、生きている領域を数える。 */
-char *tracked_strdup(const char *src)
-{
-    char *ptr = nullptr;
-
-    if (should_fail_allocation())
-    {
-        return nullptr;
-    }
-
-    ptr = delegate_real_cplat_strdup(src);
-    if (ptr != nullptr)
-    {
-        g_live_allocations++;
-    }
-
-    return ptr;
-}
-
-/** cplat_free() の mock の動作。実関数へ委譲し、生きている領域を数える。 */
-void tracked_free(void *ptr)
-{
-    if (ptr != nullptr)
-    {
-        g_live_allocations--;
-    }
-
-    delegate_real_cplat_free(ptr);
-}
-
-/** 確保と解放の記録を、cplat の mock へ設定する。 */
-void install_allocation_tracking(NiceMock<Mock_cplat> &mock_cplat, int fail_at)
-{
-    reset_allocation_tracking(fail_at);
-    ON_CALL(mock_cplat, cplat_calloc(_, _)).WillByDefault(Invoke(tracked_calloc));
-    ON_CALL(mock_cplat, cplat_strdup(_)).WillByDefault(Invoke(tracked_strdup));
-    ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(Invoke(tracked_free));
-}
-
-/** 4 [byte] の数値の識別子を作る。 */
-cplat_account_id make_number_id(uint32_t number, cplat_account_kind kind)
-{
-    cplat_account_id id = {};
-
-    cplat_internal_account_id_from_number(number, kind, &id);
-
-    return id;
-}
-
-/** トークンの出力先を、書き換えられたかが分かる値にする。 */
-cplat_account_token *make_filled_token_pointer()
-{
-    return reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x1000U));
-}
 
 /** 識別子をすべて同じ値で埋める。 */
 cplat_account_id make_filled_id()
@@ -153,31 +52,6 @@ bool is_filled_id(const cplat_account_id &id)
     cplat_account_id filled = make_filled_id();
 
     return std::memcmp(&id, &filled, sizeof(id)) == 0;
-}
-
-/** getpwuid_r() の mock の動作。uid 1234 の "alice" (gid 100、ホスト /home/alice、シェル /bin/bash) が見つかる。 */
-int pwuid_found(const char *, int, const char *, uid_t uid, struct passwd *pwd, char *buf, size_t buflen,
-                struct passwd **result)
-{
-    const char *name = "alice";
-    const char *home = "/home/alice";
-    const char *shell = "/bin/bash";
-    size_t offset = 0U;
-
-    std::memset(pwd, 0, sizeof(*pwd));
-    pwd->pw_name = buf + offset;
-    std::strncpy(buf + offset, name, buflen - offset - 1U);
-    offset += std::strlen(name) + 1U;
-    pwd->pw_dir = buf + offset;
-    std::strncpy(buf + offset, home, buflen - offset - 1U);
-    offset += std::strlen(home) + 1U;
-    pwd->pw_shell = buf + offset;
-    std::strncpy(buf + offset, shell, buflen - offset - 1U);
-    pwd->pw_uid = uid;
-    pwd->pw_gid = kAliceGid;
-    *result = pwd;
-
-    return 0;
 }
 
 /** getpwuid_r() の mock の動作。該当なし (戻り値 0、結果 NULL)。 */
@@ -203,27 +77,6 @@ int pwuid_erange_record(const char *, int, const char *, uid_t, struct passwd *,
     *result = nullptr;
 
     return ERANGE;
-}
-
-/** getgrouplist() の mock の動作。補助グループ 3 個 (100、200、300) を返す。 */
-int grouplist_three(const char *, int, const char *, const char *, gid_t, gid_t *groups, int *ngroups)
-{
-    groups[0] = 100;
-    groups[1] = 200;
-    groups[2] = 300;
-    *ngroups = 3;
-
-    return 3;
-}
-
-/** getgrouplist() の mock の動作。1 回目の要素数 (32) を記録し、-1 と要素数 40 を返す。 */
-int g_first_ngroups = 0;
-int grouplist_too_small(const char *, int, const char *, const char *, gid_t, gid_t *, int *ngroups)
-{
-    g_first_ngroups = *ngroups;
-    *ngroups = 40;
-
-    return -1;
 }
 
 /** getgrouplist() の mock の動作。2 回目の要素数を記録し、40 個の補助グループを返す。 */
@@ -671,52 +524,6 @@ TEST(accountTokenLinuxTest, from_id_returns_out_of_memory_when_work_buffer_alloc
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(nullptr, token);                      // [確認_異常系] - token_out に NULL が格納されること。
     EXPECT_EQ(0, g_live_allocations);               // [確認_異常系] - 確保した領域がすべて解放されること。
-}
-
-// 各確保 (2: トークン、3: 名前、4: ホーム、5: シェル、6: 補助グループ、7: 補助グループの再確保) の失敗で
-// OUT_OF_MEMORY を返し、確保済みの領域をすべて解放することの確認
-class accountTokenLinuxAllocationTest : public testing::TestWithParam<int>
-{
-};
-
-INSTANTIATE_TEST_SUITE_P(allocation_index, accountTokenLinuxAllocationTest, testing::Values(2, 3, 4, 5, 6, 7));
-
-TEST_P(accountTokenLinuxAllocationTest, from_id_returns_out_of_memory_and_releases_when_allocation_fails)
-{
-    // Arrange
-    NiceMock<Mock_pwd> mock_pwd;                         // [状態] - pwd の mock を用意する。
-    NiceMock<Mock_grp> mock_grp;                         // [状態] - grp の mock を用意する。
-    NiceMock<Mock_cplat> mock_cplat;                     // [状態] - cplat の mock を用意する。
-    install_allocation_tracking(mock_cplat, GetParam()); // [状態] - パラメーターの番号の確保を失敗させる。
-    cplat_account_id id = make_number_id(kAliceUid, CPLAT_ACCOUNT_KIND_USER); // [状態] - USER の識別子を作る。
-    cplat_account_token *token = make_filled_token_pointer();                 // [状態] - 出力先へ値を入れる。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL}; // [状態] - 詳細へ値を入れる。
-
-    // Pre-Assert
-    ON_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillByDefault(Invoke(pwuid_found));
-    // [状態] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返すように既定動作を設定する。
-    if (GetParam() == 7)
-    {
-        EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillOnce(Invoke(grouplist_too_small));
-        // [Pre-Assert確認_異常系] - 7 番目の確保の失敗では、getgrouplist() が 1 回だけ呼び出されること。
-        // [Pre-Assert手順] - getgrouplist() から -1 と要素数 40 を返す。
-    }
-    else
-    {
-        ON_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillByDefault(Invoke(grouplist_three));
-        // [状態] - getgrouplist() から、補助グループ 3 個を設定して 3 を返すように既定動作を設定する。
-    }
-
-    // Act
-    int actual_ret =
-        cplat_account_token_from_id(&id, &token, &detail); // [手順] - cplat_account_token_from_id() を呼び出す。
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
-    EXPECT_EQ(nullptr, token);                      // [確認_異常系] - token_out に NULL が格納されること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);         // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
-    EXPECT_EQ(0, g_live_allocations); // [確認_異常系] - 確保した領域がすべて解放されること。
 }
 
 // get_id がトークンの uid を USER の識別子で返すことの確認
