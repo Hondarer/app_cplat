@@ -25,10 +25,9 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_u
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
-                                 // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     testing::internal::CaptureStderr();
@@ -38,9 +37,8 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_u
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
 
 // --help の後の fflush(stdout) が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -51,9 +49,9 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_f
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio_, fflush(_, _, _, stdout))
-        .WillOnce(Return(EOF)); // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
-                                // [Pre-Assert手順] - fflush() から EOF を返す。
+    // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio_, fflush(_, _, _, stdout)).WillOnce(Return(EOF));
 
     // Act
     testing::internal::CaptureStderr();
@@ -63,9 +61,8 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_f
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
 
 // --help の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -76,9 +73,9 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_s
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio_, ferror(_, _, _, stdout))
-        .WillOnce(Return(1)); // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - ferror() から 1 を返す。
+    // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - ferror() から 1 を返す。
+    EXPECT_CALL(mock_stdio_, ferror(_, _, _, stdout)).WillOnce(Return(1));
 
     // Act
     testing::internal::CaptureStderr();
@@ -88,7 +85,6 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_s
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }

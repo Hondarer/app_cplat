@@ -28,8 +28,8 @@ class stringCatalogFilterPatternTest : public Test
     {
         saved_language_ = cplat_string_catalog_get_language();
         std::memset(image_, 0, sizeof(image_));
-        ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth, &slot_));
         // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth, &slot_));
     }
     // [サブ手順終了]
 
@@ -47,11 +47,11 @@ class stringCatalogFilterPatternTest : public Test
     {
         std::size_t invalid_count = 99U;
 
-        EXPECT_EQ(CPLAT_OK, compile_single_line(text, image_));
         // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, compile_single_line(text, image_));
+        // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
         EXPECT_EQ(CPLAT_OK,
                   cplat_string_catalog_filter_slot_apply(slot_, image_, sizeof(image_), nullptr, 0U, &invalid_count));
-        // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
         return invalid_count;
     }
     // [サブ手順終了]
@@ -62,10 +62,10 @@ class stringCatalogFilterPatternTest : public Test
     {
         int matched = -1;
 
+        // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
         EXPECT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_format(
                                 slot_, dest_, sizeof(dest_), &matched, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, (uint32_t)0U,
                                 (uint64_t)1U, job_name, (int32_t)3, FILTER_TEST_CONTEXT_ARGS(7)));
-        // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
         return matched;
     }
     // [サブ手順終了]
@@ -75,8 +75,8 @@ class stringCatalogFilterPatternTest : public Test
     {
         cplat_string_catalog_filter_state state = CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH;
 
-        EXPECT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_test(slot_, string_key, &state));
         // [確認_正常系] - cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_test(slot_, string_key, &state));
         return state;
     }
     // [サブ手順終了]
@@ -95,9 +95,8 @@ TEST_F(stringCatalogFilterPatternTest, matches_is_partial_match)
     std::size_t actual_ret_partial = apply_line(
         "arg.job_name matches \"port\""); // [手順] - 部分に一致するパターンを指定して apply_line() を呼び出す。
     // 条件式のコンパイルと適用が成功すること。
-    ASSERT_EQ(
-        0U,
-        actual_ret_partial); // [確認_正常系] - 部分に一致するパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    // [確認_正常系] - 部分に一致するパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    ASSERT_EQ(0U, actual_ret_partial);
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.job_received_matched]
     const int actual_import = job_received_matched(
         "import-1"); // [手順] - 途中に port を含む名前を指定して job_received_matched() を呼び出す。
@@ -110,9 +109,8 @@ TEST_F(stringCatalogFilterPatternTest, matches_is_partial_match)
     std::size_t actual_ret_anchored = apply_line(
         "arg.job_name matches \"^imp.*-[0-9]$\""); // [手順] - 位置を固定したパターンを指定して apply_line() を呼び出す。
     // 条件式のコンパイルと適用が成功すること。
-    ASSERT_EQ(
-        0U,
-        actual_ret_anchored); // [確認_正常系] - 位置を固定したパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    // [確認_正常系] - 位置を固定したパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    ASSERT_EQ(0U, actual_ret_anchored);
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.job_received_matched]
     const int actual_anchored =
         job_received_matched("import-1"); // [手順] - 全体が一致する名前を指定して job_received_matched() を呼び出す。
@@ -123,13 +121,12 @@ TEST_F(stringCatalogFilterPatternTest, matches_is_partial_match)
     // JOB_RECEIVED の組み立てが成功すること。
 
     // Assert
-    EXPECT_NE(0,
-              actual_import); // [確認_正常系] - actual_import が 0 以外であること。(一部に一致すれば成立することの確認)
-    EXPECT_EQ(
-        0, actual_build); // [確認_正常系] - actual_build が 0 であること。(一致する部分がなければ成立しないことの確認)
-    EXPECT_NE(
-        0,
-        actual_anchored); // [確認_正常系] - actual_anchored が 0 以外であること。(固定した位置で一致すれば成立することの確認)
+    // [確認_正常系] - actual_import が 0 以外であること。(一部に一致すれば成立することの確認)
+    EXPECT_NE(0, actual_import);
+    // [確認_正常系] - actual_build が 0 であること。(一致する部分がなければ成立しないことの確認)
+    EXPECT_EQ(0, actual_build);
+    // [確認_正常系] - actual_anchored が 0 以外であること。(固定した位置で一致すれば成立することの確認)
+    EXPECT_NE(0, actual_anchored);
     EXPECT_EQ(0, actual_prefixed); // [確認_正常系] - actual_prefixed が 0 であること。(^ で先頭に固定できることの確認)
 }
 // [サブ手順参照 名前=stringCatalogFilterPatternTest.TearDown]
@@ -147,9 +144,8 @@ TEST_F(stringCatalogFilterPatternTest, matches_i_ignores_ascii_case)
     std::size_t actual_ret_sensitive = apply_line(
         "arg.job_name matches \"IMPORT\""); // [手順] - 大文字のパターンと matches を指定して apply_line() を呼び出す。
     // 条件式のコンパイルと適用が成功すること。
-    ASSERT_EQ(
-        0U,
-        actual_ret_sensitive); // [確認_正常系] - matches で適用した大文字のパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    // [確認_正常系] - matches で適用した大文字のパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    ASSERT_EQ(0U, actual_ret_sensitive);
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.job_received_matched]
     const int actual_sensitive = job_received_matched("import-1");
     // JOB_RECEIVED の組み立てが成功すること。
@@ -157,20 +153,17 @@ TEST_F(stringCatalogFilterPatternTest, matches_i_ignores_ascii_case)
     std::size_t actual_ret_insensitive = apply_line(
         "arg.job_name matches_i \"IMPORT\""); // [手順] - 同じパターンと matches_i を指定して apply_line() を呼び出す。
     // 条件式のコンパイルと適用が成功すること。
-    ASSERT_EQ(
-        0U,
-        actual_ret_insensitive); // [確認_正常系] - matches_i で適用した大文字のパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    // [確認_正常系] - matches_i で適用した大文字のパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    ASSERT_EQ(0U, actual_ret_insensitive);
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.job_received_matched]
     const int actual_insensitive = job_received_matched("import-1");
     // JOB_RECEIVED の組み立てが成功すること。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_sensitive); // [確認_正常系] - actual_sensitive が 0 であること。(matches が大文字と小文字を区別することの確認)
-    EXPECT_NE(
-        0,
-        actual_insensitive); // [確認_正常系] - actual_insensitive が 0 以外であること。(matches_i が大文字と小文字を区別しないことの確認)
+    // [確認_正常系] - actual_sensitive が 0 であること。(matches が大文字と小文字を区別することの確認)
+    EXPECT_EQ(0, actual_sensitive);
+    // [確認_正常系] - actual_insensitive が 0 以外であること。(matches_i が大文字と小文字を区別しないことの確認)
+    EXPECT_NE(0, actual_insensitive);
 }
 // [サブ手順参照 名前=stringCatalogFilterPatternTest.TearDown]
 
@@ -189,9 +182,8 @@ TEST_F(stringCatalogFilterPatternTest, id_pattern_is_resolved_at_apply)
     // 条件式のコンパイルと適用が成功すること。
 
     // Assert
-    ASSERT_EQ(
-        0U,
-        actual_ret_id); // [確認_正常系] - ID の末尾に一致するパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    // [確認_正常系] - ID の末尾に一致するパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
+    ASSERT_EQ(0U, actual_ret_id);
     EXPECT_EQ(
         CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH,
         // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
@@ -216,9 +208,10 @@ TEST_F(stringCatalogFilterPatternTest, subject_longer_than_limit_is_not_matched)
         std::string("x") + std::string(CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX - 1U, 'a');
     const std::string over_limit = at_limit + "a";
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.apply_line]
-    ASSERT_EQ(0U, apply_line("arg.job_name matches \"^x\"")); // [状態] - 先頭に一致するパターンを適用する。
+    // [状態] - 先頭に一致するパターンを適用する。
     // 条件式のコンパイルと適用が成功すること。
     // [状態確認] - apply_line() の戻り値が 0U であること。
+    ASSERT_EQ(0U, apply_line("arg.job_name matches \"^x\""));
 
     // Pre-Assert
 
@@ -245,9 +238,10 @@ TEST_F(stringCatalogFilterPatternTest, null_subject_is_not_matched)
 {
     // Arrange
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.apply_line]
-    ASSERT_EQ(0U, apply_line("arg.job_name matches \"\"")); // [状態] - すべての文字列に一致する空のパターンを適用する。
+    // [状態] - すべての文字列に一致する空のパターンを適用する。
     // 条件式のコンパイルと適用が成功すること。
     // [状態確認] - apply_line() の戻り値が 0U であること。
+    ASSERT_EQ(0U, apply_line("arg.job_name matches \"\""));
 
     // Pre-Assert
 
@@ -273,9 +267,10 @@ TEST_F(stringCatalogFilterPatternTest, reapplied_line_keeps_pattern)
 {
     // Arrange
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.apply_line]
-    ASSERT_EQ(0U, apply_line("arg.job_name matches \"port\"")); // [状態] - パターンを適用する。
+    // [状態] - パターンを適用する。
     // 条件式のコンパイルと適用が成功すること。
     // [状態確認] - apply_line() の戻り値が 0U であること。
+    ASSERT_EQ(0U, apply_line("arg.job_name matches \"port\""));
 
     // Pre-Assert
 
@@ -320,14 +315,13 @@ TEST_F(stringCatalogFilterPatternTest, pattern_on_non_string_argument_is_never_s
     // 条件式のコンパイルと適用が成功すること。
     int actual_ret_get_line_error = cplat_string_catalog_filter_slot_get_line_error(
         slot_, 0U, &actual_error); // [手順] - cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_get_line_error); // [状態確認] - cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_OK であること。
+    // [状態確認] - cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_get_line_error);
 
     // Assert
     EXPECT_EQ(1U, actual_invalid); // [確認_異常系] - 行を無効にすること。
-    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE,
-              actual_error); // [確認_異常系] - 原因が成立し得ない条件であること。
+    // [確認_異常系] - 原因が成立し得ない条件であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE, actual_error);
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH,
               // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
               state_of(FILTER_TEST_TRACE_KEY_JOB_RECEIVED)); // [確認_異常系] - どの項目にも一致しないこと。
@@ -343,9 +337,10 @@ TEST_F(stringCatalogFilterPatternTest, pattern_is_described_in_both_languages)
     char actual_japanese[512];
     char actual_neutral[512];
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.apply_line]
-    ASSERT_EQ(0U, apply_line("arg.job_name matches_i \"^imp\"")); // [状態] - パターンを適用する。
+    // [状態] - パターンを適用する。
     // 条件式のコンパイルと適用が成功すること。
     // [状態確認] - apply_line() の戻り値が 0U であること。
+    ASSERT_EQ(0U, apply_line("arg.job_name matches_i \"^imp\""));
 
     // Pre-Assert
 
@@ -362,12 +357,10 @@ TEST_F(stringCatalogFilterPatternTest, pattern_is_described_in_both_languages)
             actual_neutral)); // [手順] - ニュートラル言語を設定した状態で cplat_string_catalog_filter_slot_describe_line() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_japanese); // [確認_正常系] - 日本語で説明した cplat_string_catalog_filter_slot_describe_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_neutral); // [確認_正常系] - ニュートラル言語で説明した cplat_string_catalog_filter_slot_describe_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 日本語で説明した cplat_string_catalog_filter_slot_describe_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_japanese);
+    // [確認_正常系] - ニュートラル言語で説明した cplat_string_catalog_filter_slot_describe_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_neutral);
     EXPECT_NE(nullptr,
               std::strstr(actual_japanese, "が 正規表現 \"^imp\" に一致する部分を含む (大文字と小文字を区別しない)"))
         << actual_japanese; // [確認_正常系] - 日本語の文型で説明すること。

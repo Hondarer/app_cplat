@@ -33,10 +33,10 @@ TEST_F(unistdFormatTest, passes_formatted_path_to_open)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_access() が "/tmp/sample_42.txt" と等しい文字列、CPLAT_ACCESS_FMT_F_OK、&detail を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_access() から成功を示す 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_access(StrEq("/tmp/sample_42.txt"), CPLAT_ACCESS_FMT_F_OK, &detail))
-        .WillOnce(Return(
-            0)); // [Pre-Assert確認_正常系] - cplat_access() が "/tmp/sample_42.txt" と等しい文字列、CPLAT_ACCESS_FMT_F_OK、&detail を指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - cplat_access() から成功を示す 0 を返す。
+        .WillOnce(Return(0));
 
     // Act
     int actual_ret = cplat_access_fmt(CPLAT_ACCESS_FMT_F_OK, &detail, "/tmp/sample_%d.txt",
@@ -53,10 +53,10 @@ TEST_F(unistdFormatTest, vaccess_fmt_passes_formatted_path_to_open)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_access() が "/tmp/sample_7.txt" と等しい文字列、CPLAT_ACCESS_FMT_F_OK、&detail を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_access() から成功を示す 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_access(StrEq("/tmp/sample_7.txt"), CPLAT_ACCESS_FMT_F_OK, &detail))
-        .WillOnce(Return(
-            0)); // [Pre-Assert確認_正常系] - cplat_access() が "/tmp/sample_7.txt" と等しい文字列、CPLAT_ACCESS_FMT_F_OK、&detail を指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - cplat_access() から成功を示す 0 を返す。
+        .WillOnce(Return(0));
 
     // Act
     int actual_ret = call_vaccess_fmt(CPLAT_ACCESS_FMT_F_OK, &detail, "/tmp/sample_%d.txt",
@@ -83,6 +83,6 @@ TEST_F(unistdFormatTest, returns_minus1_without_open_when_format_fails)
 
     // Assert
     EXPECT_EQ(-1, actual_ret); // [確認_異常系] - cplat_access_fmt() の戻り値が -1 であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }

@@ -15,8 +15,8 @@ class consoleTest : public Test
     void SetUp() override
     {
         // console.c の単体テストでは shutdown.c を対象外とし、登録 API の呼び出しをフェイクする。
-        ON_CALL(mock_cplat, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
     }
     // [サブ手順終了]
 };
@@ -165,12 +165,10 @@ TEST_F(consoleTest, nop_stdout_fd_unchanged)
     int fd_after_dispose = fileno(stdout);
 
     // Assert
-    EXPECT_EQ(
-        fd_before,
-        fd_after_init); // [確認_正常系] - 初期化後の stdout に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
-    EXPECT_EQ(
-        fd_before,
-        fd_after_dispose); // [確認_正常系] - 解放後の stdout に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
+    // [確認_正常系] - 初期化後の stdout に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
+    EXPECT_EQ(fd_before, fd_after_init);
+    // [確認_正常系] - 解放後の stdout に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
+    EXPECT_EQ(fd_before, fd_after_dispose);
 }
 
 // Linux: init 前後で stderr の FD が変わらないことの確認
@@ -189,12 +187,10 @@ TEST_F(consoleTest, nop_stderr_fd_unchanged)
     int fd_after_dispose = fileno(stderr);
 
     // Assert
-    EXPECT_EQ(
-        fd_before,
-        fd_after_init); // [確認_正常系] - 初期化後の stderr に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
-    EXPECT_EQ(
-        fd_before,
-        fd_after_dispose); // [確認_正常系] - 解放後の stderr に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
+    // [確認_正常系] - 初期化後の stderr に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
+    EXPECT_EQ(fd_before, fd_after_init);
+    // [確認_正常系] - 解放後の stderr に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
+    EXPECT_EQ(fd_before, fd_after_dispose);
 }
 
 // Linux: dispose を呼んでも stdout の FD が変わらないことの確認
@@ -211,10 +207,8 @@ TEST_F(consoleTest, nop_dispose_stdout_fd_unchanged)
     cplat_console_dispose(); // [手順] - 初期化済みの状態で cplat_console_dispose() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        fd_before,
-        fileno(
-            stdout)); // [確認_正常系] - 解放後の stdout に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
+    // [確認_正常系] - 解放後の stdout に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
+    EXPECT_EQ(fd_before, fileno(stdout));
 }
 
 #endif /* PLATFORM_LINUX */

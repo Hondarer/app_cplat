@@ -51,22 +51,22 @@ TEST(pinnedPromptFailureTest, acquisition_failure_requires_restoration_before_fa
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_poll> poll_mock;
     NiceMock<Mock_unistd> unistd_mock;
+    // [Pre-Assert確認_正常系] - poll() が -1 を指定して 1 回呼び出されること。(復元済みの移行失敗だけ行入力へ切り替えることの確認)
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLHUP を設定して 1 を返す。
     EXPECT_CALL(poll_mock, poll(_, _, _, _, _, -1))
         .WillOnce(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLHUP;
                 return 1;
-            })); // [Pre-Assert確認_正常系] - poll() が -1 を指定して 1 回呼び出されること。(復元済みの移行失敗だけ行入力へ切り替えることの確認)
-                 // [Pre-Assert手順] - poll() から、fds[0].revents に POLLHUP を設定して 1 を返す。
+            }));
     EXPECT_CALL(unistd_mock, read(_, _, _, STDIN_FILENO, _, _))
         .Times(0); // [Pre-Assert確認_正常系] - STDIN_FILENO を指定した read() の呼び出しがないこと。
 #else
     NiceMock<Mock_cplat> mock;
-    EXPECT_CALL(mock, cplat_fgets(_, _, _, _))
-        .WillOnce(Return(
-            CPLAT_ERR_EOF)); // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。(復元済みの移行失敗だけ行入力へ切り替えることの確認)
+    // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。(復元済みの移行失敗だけ行入力へ切り替えることの確認)
     // [Pre-Assert手順] - cplat_fgets() から CPLAT_ERR_EOF を返す。
+    EXPECT_CALL(mock, cplat_fgets(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
 #endif
     // Act
     int fallback = cplat_pinned_prompt_readline(screen, output, sizeof(output),
@@ -117,16 +117,15 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_allocation_and_fallb
     test_pinned_prompt_failures(2, 0);
     const int newline = '\n';
     test_pinned_prompt_input_results(&newline, 1);
-    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, output, sizeof(output), nullptr, "restore-oom", 1));
     // [状態確認] - 同じ入力位置の履歴とプロンプトを確保したこと。
+    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, output, sizeof(output), nullptr, "restore-oom", 1));
     std::string initial(300U, 'x');
     NiceMock<Mock_cplat> mock;
     test_pinned_prompt_failures(2, -1);
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_realloc(_, _, _))
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。(初期値の拡張を失敗させることの確認)
-                       // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。(初期値の拡張を失敗させることの確認)
+    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_poll> poll_mock;
     EXPECT_CALL(poll_mock, poll(_, _, _, _, _, _))
@@ -181,10 +180,8 @@ TEST(pinnedPromptFailureTest, eof_after_escape_and_resize_are_not_input_errors)
 TEST(pinnedPromptFailureTest, stop_input_prioritizes_restoration_failure_and_persists_canceled_state)
 {
     // Arrange
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        cplat_pinned_prompt_stop_input(
-            nullptr)); // [確認_異常系] - nullptr を指定した cplat_pinned_prompt_stop_input() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr を指定した cplat_pinned_prompt_stop_input() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_pinned_prompt_stop_input(nullptr));
 
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr);
     ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
@@ -195,22 +192,15 @@ TEST(pinnedPromptFailureTest, stop_input_prioritizes_restoration_failure_and_per
     char output[16] = "stale";
 
     // Act / Assert: 中止要求が成立していても、raw 復元失敗時は CPLAT_ERR_UNKNOWN を優先する
-    EXPECT_EQ(CPLAT_OK,
-              cplat_pinned_prompt_stop_input(
-                  screen)); // [確認_正常系] - cplat_pinned_prompt_stop_input() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        cplat_pinned_prompt_readline(
-            screen, output, sizeof(output),
-            nullptr)); // [確認_異常系] - 復元失敗時の cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_正常系] - cplat_pinned_prompt_stop_input() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_pinned_prompt_stop_input(screen));
+    // [確認_異常系] - 復元失敗時の cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_pinned_prompt_readline(screen, output, sizeof(output), nullptr));
 
     // Act / Assert: 復元が成功しても永続中止状態が残り、以降は入力待ちせず CPLAT_ERR_CANCELED と空文字を返す
     test_pinned_prompt_failures(2, 0);
-    EXPECT_EQ(
-        CPLAT_ERR_CANCELED,
-        cplat_pinned_prompt_readline(
-            screen, output, sizeof(output),
-            nullptr)); // [確認_異常系] - 復元成功後の cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
+    // [確認_異常系] - 復元成功後の cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline(screen, output, sizeof(output), nullptr));
     EXPECT_STREQ("", output); // [確認_異常系] - output が "" であること。(永続中止状態で空出力を返すことの確認)
 
     // Cleanup
@@ -231,13 +221,12 @@ TEST(pinnedPromptFailureTest, write_reports_flush_failure_without_tty)
     size_t written = 0U;
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, fwrite(_, _, _, _, 1U, 3U, stdout))
-        .WillOnce(
-            Return(3U)); // [Pre-Assert確認_異常系] - fwrite() が stdout へ 3 バイトを指定して 1 回呼び出されること。
-                         // [Pre-Assert手順] - fwrite() から 3 を返す。
-    EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout))
-        .WillOnce(Return(EOF)); // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
-                                // [Pre-Assert手順] - fflush() から EOF を返す。
+    // [Pre-Assert確認_異常系] - fwrite() が stdout へ 3 バイトを指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fwrite() から 3 を返す。
+    EXPECT_CALL(mock_stdio, fwrite(_, _, _, _, 1U, 3U, stdout)).WillOnce(Return(3U));
+    // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout)).WillOnce(Return(EOF));
 
     // Act
     int result = cplat_pinned_prompt_write(
@@ -245,8 +234,8 @@ TEST(pinnedPromptFailureTest, write_reports_flush_failure_without_tty)
         &written); // [手順] - フラッシュが失敗する状態で cplat_pinned_prompt_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              result);      // [確認_異常系] - cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
     EXPECT_EQ(3U, written); // [確認_異常系] - written が fwrite() の戻り値 3 と等しいこと。
 
     // Cleanup
@@ -269,13 +258,12 @@ TEST(pinnedPromptFailureTest, write_reports_flush_failure_with_tty)
     size_t second_written = 0U;
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, fwrite(_, _, _, static_cast<const void *>(data), 1U, 3U, stdout))
-        .WillOnce(
-            Return(3U)); // [Pre-Assert確認_異常系] - fwrite() が stdout へ 3 バイトを指定して 1 回呼び出されること。
-                         // [Pre-Assert手順] - fwrite() から 3 を返す。
-    EXPECT_CALL(mock_stdio, fflush(_, _, _, _))
-        .WillRepeatedly(Return(EOF)); // [Pre-Assert確認_異常系] - fflush() が呼び出されること。
-                                      // [Pre-Assert手順] - fflush() から EOF を返す。
+    // [Pre-Assert確認_異常系] - fwrite() が stdout へ 3 バイトを指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fwrite() から 3 を返す。
+    EXPECT_CALL(mock_stdio, fwrite(_, _, _, static_cast<const void *>(data), 1U, 3U, stdout)).WillOnce(Return(3U));
+    // [Pre-Assert確認_異常系] - fflush() が呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio, fflush(_, _, _, _)).WillRepeatedly(Return(EOF));
 
     // Act
     int result = cplat_pinned_prompt_write(
@@ -286,12 +274,11 @@ TEST(pinnedPromptFailureTest, write_reports_flush_failure_with_tty)
         &second_written); // [手順] - 続けて 0 バイトの cplat_pinned_prompt_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              result); // [確認_異常系] - 1 回目の cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 1 回目の cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
     EXPECT_EQ(3U, written); // [確認_異常系] - written が fwrite() の戻り値 3 と等しいこと。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        second_result); // [確認_異常系] - 2 回目の cplat_pinned_prompt_write() が戻り、戻り値が CPLAT_ERR_UNKNOWN であること。(ロックが解除されていることの確認)
+    // [確認_異常系] - 2 回目の cplat_pinned_prompt_write() が戻り、戻り値が CPLAT_ERR_UNKNOWN であること。(ロックが解除されていることの確認)
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, second_result);
     EXPECT_EQ(0U, second_written); // [確認_異常系] - second_written が 0 であること。
 
     // Cleanup
@@ -309,15 +296,15 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_prompt_allocation_fa
     test_pinned_prompt_failures(2, 0);
     const int newline = '\n';
     test_pinned_prompt_input_results(&newline, 1);
-    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, output, sizeof(output), "p", "restore-prompt-oom", 1));
     // [状態確認] - 同じ入力位置の履歴を確保したこと。
+    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, output, sizeof(output), "p", "restore-prompt-oom", 1));
     NiceMock<Mock_cplat> mock;
     test_pinned_prompt_failures(2, -1);
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_realloc(_, _, _))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - プロンプト文字列の拡張を 1 回失敗させること。
-                                    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - プロンプト文字列の拡張を 1 回失敗させること。
+    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
 
     // Act
     int result =
@@ -345,9 +332,9 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_history_context_allo
     NiceMock<Mock_cplat> mock;
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_realloc(_, _, _))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - 履歴コンテキスト配列の確保を 1 回失敗させること。
-                                    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - 履歴コンテキスト配列の確保を 1 回失敗させること。
+    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
 
     // Act
     int result = cplat_pinned_prompt_readline_at(

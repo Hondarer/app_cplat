@@ -47,12 +47,10 @@ TEST_F(etwSessionIntegrationTest, test_session_start_null_params)
         &session); // [手順] - session_name に nullptr を指定して cplat_etw_session_start() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_name); // [確認_異常系] - session_name が nullptr の cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        nullptr,
-        session); // [確認_異常系] - session_name が nullptr の cplat_etw_session_start() の後の session が nullptr であること。
+    // [確認_異常系] - session_name が nullptr の cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_name);
+    // [確認_異常系] - session_name が nullptr の cplat_etw_session_start() の後の session が nullptr であること。
+    EXPECT_EQ(nullptr, session);
 
     // Act_2
     int actual_ret_null_provider_guid = cplat_etw_session_start(
@@ -60,9 +58,8 @@ TEST_F(etwSessionIntegrationTest, test_session_start_null_params)
         &session); // [手順] - provider_guid に nullptr を指定して cplat_etw_session_start() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_provider_guid); // [確認_異常系] - provider_guid が nullptr の cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - provider_guid が nullptr の cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_provider_guid);
 
     // Act_3
     int actual_ret_null_callback = cplat_etw_session_start(
@@ -70,9 +67,8 @@ TEST_F(etwSessionIntegrationTest, test_session_start_null_params)
         &session); // [手順] - callback に nullptr を指定して cplat_etw_session_start() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_callback); // [確認_異常系] - callback が nullptr の cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - callback が nullptr の cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_callback);
 
     // Act_4
     int actual_ret_null_session_out = cplat_etw_session_start(
@@ -80,9 +76,8 @@ TEST_F(etwSessionIntegrationTest, test_session_start_null_params)
         nullptr); // [手順] - session の受け取り先に nullptr を指定して cplat_etw_session_start() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_session_out); // [確認_異常系] - 受け取り先が nullptr の cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 受け取り先が nullptr の cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_session_out);
 }
 
 // 不正な GUID 文字列が ERR_INVALID_ARGUMENT で拒否されることの確認
@@ -99,12 +94,10 @@ TEST_F(etwSessionIntegrationTest, test_session_start_invalid_guid)
         &session); // [手順] - 不正な GUID 文字列 "not-a-guid" を指定して cplat_etw_session_start() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_invalid_guid); // [確認_異常系] - cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        nullptr,
-        session); // [確認_異常系] - 不正な GUID 文字列 "not-a-guid" の cplat_etw_session_start() の後の session が nullptr であること。
+    // [確認_異常系] - cplat_etw_session_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_guid);
+    // [確認_異常系] - 不正な GUID 文字列 "not-a-guid" の cplat_etw_session_start() の後の session が nullptr であること。
+    EXPECT_EQ(nullptr, session);
 }
 
 #endif /* PLATFORM_ */

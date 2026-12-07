@@ -56,12 +56,10 @@ TEST(pinnedPromptTest, status_apis_reject_null_screen)
         "status"); // [手順] - screen に nullptr を指定して cplat_pinned_prompt_status_set() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        enable_result); // [確認_異常系] - cplat_pinned_prompt_status_enable() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        set_result); // [確認_異常系] - cplat_pinned_prompt_status_set() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_pinned_prompt_status_enable() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, enable_result);
+    // [確認_異常系] - cplat_pinned_prompt_status_set() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, set_result);
 }
 
 // 非 TTY の readline が共通行入力の入力を返すことの確認
@@ -79,6 +77,8 @@ TEST(pinnedPromptTest, fallback_readline_strips_newline)
     NiceMock<Mock_unistd> mock_unistd;
     static const char kInput[] = "answer\n";
     size_t pos = 0U;
+    // [Pre-Assert確認_正常系] - poll() が -1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, -1))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -86,8 +86,8 @@ TEST(pinnedPromptTest, fallback_readline_strips_newline)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が -1 を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO、1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から、"answer\n" を 1 バイトずつ設定して 1 を返し、終端では 0 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillRepeatedly(Invoke(
             [&pos](const char *, int, const char *, int, void *arg, size_t) -> ssize_t
@@ -99,15 +99,13 @@ TEST(pinnedPromptTest, fallback_readline_strips_newline)
                 *static_cast<unsigned char *>(arg) = static_cast<unsigned char>(kInput[pos++]);
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO、1 を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - read() から、"answer\n" を 1 バイトずつ設定して 1 を返し、終端では 0 を返す。
 #else
     NiceMock<Mock_cplat> mock_cplat;
     char input[] = "answer";
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fgets() から、"answer" を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
+        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
 #endif
 
     // Act
@@ -116,8 +114,7 @@ TEST(pinnedPromptTest, fallback_readline_strips_newline)
                                      nullptr); // [手順] - 非 TTY の状態で cplat_pinned_prompt_readline() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result);              // [確認_正常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_OK であること。
     EXPECT_STREQ("answer", output); // [確認_正常系] - output が "answer" であること。
 
     // Cleanup
@@ -137,6 +134,8 @@ TEST(pinnedPromptTest, fallback_readline_reports_eof)
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_poll> mock_poll;
     NiceMock<Mock_unistd> mock_unistd;
+    // [Pre-Assert確認_異常系] - poll() が -1 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLHUP を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, -1))
         .WillOnce(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -144,15 +143,13 @@ TEST(pinnedPromptTest, fallback_readline_reports_eof)
                 fds[0].revents = POLLHUP;
                 return 1;
             }));
-    // [Pre-Assert確認_異常系] - poll() が -1 を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLHUP を設定して 1 を返す。
-    EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - STDIN_FILENO を指定した read() の呼び出しがないこと。
+    EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _)).Times(0);
 #else
     NiceMock<Mock_cplat> mock_cplat;
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
     // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fgets() から CPLAT_ERR_EOF を返す。
+    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
 #endif
 
     // Act
@@ -161,8 +158,8 @@ TEST(pinnedPromptTest, fallback_readline_reports_eof)
         "prompt"); // [手順] - EOF を返す非 TTY の状態で cplat_pinned_prompt_readline() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_EOF,
-              result); // [確認_異常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_EOF であること。
+    // [確認_異常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_EOF であること。
+    EXPECT_EQ(CPLAT_ERR_EOF, result);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -183,6 +180,8 @@ TEST(pinnedPromptTest, fallback_readline_reports_buffer_too_small)
     NiceMock<Mock_unistd> mock_unistd;
     static const char kLong[] = "12345678\n";
     size_t pos = 0U;
+    // [Pre-Assert確認_異常系] - poll() が -1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, -1))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -190,8 +189,8 @@ TEST(pinnedPromptTest, fallback_readline_reports_buffer_too_small)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_異常系] - poll() が -1 を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
+    // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から、"12345678\n" を 1 バイトずつ設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillRepeatedly(Invoke(
             [&pos](const char *, int, const char *, int, void *arg, size_t) -> ssize_t
@@ -199,15 +198,13 @@ TEST(pinnedPromptTest, fallback_readline_reports_buffer_too_small)
                 *static_cast<unsigned char *>(arg) = static_cast<unsigned char>(kLong[pos++]);
                 return 1;
             }));
-    // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - read() から、"12345678\n" を 1 バイトずつ設定して 1 を返す。
 #else
     NiceMock<Mock_cplat> mock_cplat;
     char empty[] = "";
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(empty, empty + sizeof(empty)), Return(CPLAT_ERR_BUFFER_TOO_SMALL)));
     // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fgets() から、空文字列を設定して CPLAT_ERR_BUFFER_TOO_SMALL を返す。
+    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
+        .WillOnce(DoAll(SetArrayArgument<0>(empty, empty + sizeof(empty)), Return(CPLAT_ERR_BUFFER_TOO_SMALL)));
 #endif
 
     // Act
@@ -216,9 +213,8 @@ TEST(pinnedPromptTest, fallback_readline_reports_buffer_too_small)
         nullptr); // [手順] - 行が収まらない非 TTY の状態で cplat_pinned_prompt_readline() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("", output); // [確認_異常系] - output が "" であること。(切り詰め時に出力先が空になることの確認)
 
     // Cleanup
@@ -255,24 +251,18 @@ TEST(pinnedPromptTest, status_apis_accept_valid_positions_and_alignments)
         nullptr); // [手順] - 下部右側の内容に nullptr を指定して cplat_pinned_prompt_status_set() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        top_enable); // [確認_正常系] - 上部を有効にした cplat_pinned_prompt_status_enable() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        bottom_disable); // [確認_正常系] - 下部を無効にした cplat_pinned_prompt_status_enable() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        top_left); // [確認_正常系] - 上部左側を指定した cplat_pinned_prompt_status_set() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        top_right); // [確認_正常系] - 上部右側を指定した cplat_pinned_prompt_status_set() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        bottom_left); // [確認_正常系] - 下部左側を指定した cplat_pinned_prompt_status_set() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        bottom_right); // [確認_正常系] - 下部右側に nullptr を指定した cplat_pinned_prompt_status_set() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 上部を有効にした cplat_pinned_prompt_status_enable() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, top_enable);
+    // [確認_正常系] - 下部を無効にした cplat_pinned_prompt_status_enable() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, bottom_disable);
+    // [確認_正常系] - 上部左側を指定した cplat_pinned_prompt_status_set() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, top_left);
+    // [確認_正常系] - 上部右側を指定した cplat_pinned_prompt_status_set() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, top_right);
+    // [確認_正常系] - 下部左側を指定した cplat_pinned_prompt_status_set() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, bottom_left);
+    // [確認_正常系] - 下部右側に nullptr を指定した cplat_pinned_prompt_status_set() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, bottom_right);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -293,6 +283,8 @@ TEST(pinnedPromptTest, fallback_readline_with_initial_ignores_initial_text)
     NiceMock<Mock_unistd> mock_unistd;
     static const char kInput[] = "piped\n";
     size_t pos = 0U;
+    // [Pre-Assert確認_正常系] - poll() が -1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, -1))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -300,8 +292,8 @@ TEST(pinnedPromptTest, fallback_readline_with_initial_ignores_initial_text)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が -1 を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO、1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から、"piped\n" を 1 バイトずつ設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillRepeatedly(Invoke(
             [&pos](const char *, int, const char *, int, void *arg, size_t) -> ssize_t
@@ -309,15 +301,13 @@ TEST(pinnedPromptTest, fallback_readline_with_initial_ignores_initial_text)
                 *static_cast<unsigned char *>(arg) = static_cast<unsigned char>(kInput[pos++]);
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO、1 を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - read() から、"piped\n" を 1 バイトずつ設定して 1 を返す。
 #else
     NiceMock<Mock_cplat> mock_cplat;
     char input[] = "piped";
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fgets() から、"piped" を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
+        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
 #endif
 
     // Act
@@ -326,11 +316,10 @@ TEST(pinnedPromptTest, fallback_readline_with_initial_ignores_initial_text)
         "initial"); // [手順] - 初期値を指定し、非 TTY の状態で cplat_pinned_prompt_readline_with_initial() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "piped",
-        output); // [確認_正常系] - output が "piped" であること。(初期値ではなく cplat_fgets() の入力が格納されたことの確認)
+    // [確認_正常系] - cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
+    // [確認_正常系] - output が "piped" であること。(初期値ではなく cplat_fgets() の入力が格納されたことの確認)
+    EXPECT_STREQ("piped", output);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -348,12 +337,11 @@ TEST(pinnedPromptTest, readline_with_initial_rejects_invalid_initial_text_and_ar
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_poll> mock_poll;
-    EXPECT_CALL(mock_poll, poll(_, _, _, _, _, _)).Times(0);
-    // [Pre-Assert確認_異常系] - poll() が呼び出されないこと。
+    EXPECT_CALL(mock_poll, poll(_, _, _, _, _, _)).Times(0); // [Pre-Assert確認_異常系] - poll() が呼び出されないこと。
 #else
     NiceMock<Mock_cplat> mock_cplat;
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - cplat_fgets() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _)).Times(0);
 #endif
 
     // Act
@@ -371,19 +359,15 @@ TEST(pinnedPromptTest, readline_with_initial_rejects_invalid_initial_text_and_ar
         "a"); // [手順] - バイト数に 0 を指定して cplat_pinned_prompt_readline_with_initial() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_control); // [確認_異常系] - 制御文字を含む初期値を指定した cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 制御文字を含む初期値を指定した cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_control);
     EXPECT_STREQ("", output); // [確認_異常系] - output が "" であること。(拒否時に出力先が空になることの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_screen); // [確認_異常系] - ハンドルに nullptr を指定した cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_buf); // [確認_異常系] - 出力先に nullptr を指定した cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_size); // [確認_異常系] - バイト数に 0 を指定した cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - ハンドルに nullptr を指定した cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_screen);
+    // [確認_異常系] - 出力先に nullptr を指定した cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_buf);
+    // [確認_異常系] - バイト数に 0 を指定した cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_size);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -405,13 +389,13 @@ TEST(pinnedPromptTest, platform_get_size_uses_valid_ioctl_dimensions)
     int fallback_rows = 0;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - ioctl() から 1 回目は、列数 120・行数 40 の端末サイズを設定して 0 を返し、2 回目は -1 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillOnce(DoAll(Invoke([valid_size](const char *, const int, const char *, const int, const unsigned long,
                                             void *arg) { *static_cast<struct winsize *>(arg) = valid_size; }),
                         Return(0)))
         .WillOnce(Return(-1));
-    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - ioctl() から 1 回目は、列数 120・行数 40 の端末サイズを設定して 0 を返し、2 回目は -1 を返す。
 
     // Act
     test_pinned_prompt_get_size(
@@ -420,17 +404,14 @@ TEST(pinnedPromptTest, platform_get_size_uses_valid_ioctl_dimensions)
         &fallback_cols, &fallback_rows); // [手順] - ioctl() が失敗する状態で test_pinned_prompt_get_size() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        120,
-        valid_cols); // [確認_正常系] - valid_cols が 120 であること。(ioctl() 成功時の列数が 120 であることの確認)
-    EXPECT_EQ(40,
-              valid_rows); // [確認_正常系] - valid_rows が 40 であること。(ioctl() 成功時の行数が 40 であることの確認)
-    EXPECT_EQ(
-        80,
-        fallback_cols); // [確認_異常系] - fallback_cols が 80 であること。(ioctl() 失敗時の既定の列数が 80 であることの確認)
-    EXPECT_EQ(
-        24,
-        fallback_rows); // [確認_異常系] - fallback_rows が 24 であること。(ioctl() 失敗時の既定の行数が 24 であることの確認)
+    // [確認_正常系] - valid_cols が 120 であること。(ioctl() 成功時の列数が 120 であることの確認)
+    EXPECT_EQ(120, valid_cols);
+    // [確認_正常系] - valid_rows が 40 であること。(ioctl() 成功時の行数が 40 であることの確認)
+    EXPECT_EQ(40, valid_rows);
+    // [確認_異常系] - fallback_cols が 80 であること。(ioctl() 失敗時の既定の列数が 80 であることの確認)
+    EXPECT_EQ(80, fallback_cols);
+    // [確認_異常系] - fallback_rows が 24 であること。(ioctl() 失敗時の既定の行数が 24 であることの確認)
+    EXPECT_EQ(24, fallback_rows);
 }
 
 // 端末サイズの 0 値が既定値へフォールバックすることの確認
@@ -443,12 +424,12 @@ TEST(pinnedPromptTest, platform_get_size_rejects_zero_ioctl_dimensions)
     int rows = 0;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - ioctl() から、列数 0・行数 0 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillOnce(DoAll(Invoke([zero_size](const char *, const int, const char *, const int, const unsigned long,
                                            void *arg) { *static_cast<struct winsize *>(arg) = zero_size; }),
                         Return(0)));
-    // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - ioctl() から、列数 0・行数 0 の端末サイズを設定して 0 を返す。
 
     // Act
     test_pinned_prompt_get_size(
@@ -471,19 +452,19 @@ TEST(pinnedPromptTest, platform_raw_mode_enters_and_leaves_once)
     struct termios original = {};
 
     // Pre-Assert
-    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
-        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_正常系] - tcgetattr() が STDIN_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
-    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
+        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_正常系] - tcsetattr() が STDIN_FILENO を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
+    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - sigemptyset() が 1 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - sigaction() が SIGWINCH を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - sigaction() から 0 を返す。
+    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
 
     // Act
     test_pinned_prompt_enter_raw(screen); // [手順] - test_pinned_prompt_enter_raw() を呼び出す。
@@ -496,12 +477,10 @@ TEST(pinnedPromptTest, platform_raw_mode_enters_and_leaves_once)
     int active_after_leave = test_pinned_prompt_raw_active(screen);
 
     // Assert
-    EXPECT_EQ(
-        1,
-        active_after_enter); // [確認_正常系] - raw モード移行後の test_pinned_prompt_raw_active() の戻り値が 1 であること。(raw モードが有効であることの確認)
-    EXPECT_EQ(
-        0,
-        active_after_leave); // [確認_正常系] - raw モード復帰後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    // [確認_正常系] - raw モード移行後の test_pinned_prompt_raw_active() の戻り値が 1 であること。(raw モードが有効であることの確認)
+    EXPECT_EQ(1, active_after_enter);
+    // [確認_正常系] - raw モード復帰後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    EXPECT_EQ(0, active_after_leave);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -519,6 +498,8 @@ TEST(pinnedPromptTest, platform_read_char_handles_resize_and_eof)
     test_pinned_prompt_set_resize_pending(0);
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - poll() が -1 を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, -1))
         .Times(3)
         .WillRepeatedly(Invoke(
@@ -527,8 +508,8 @@ TEST(pinnedPromptTest, platform_read_char_handles_resize_and_eof)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が -1 を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - read() から 1 回目は -1、2 回目は文字 B、3 回目は 0 バイトの読み取り結果を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillOnce(Invoke(
             [](const char *, const int, const char *, const int, void *, const size_t)
@@ -541,8 +522,6 @@ TEST(pinnedPromptTest, platform_read_char_handles_resize_and_eof)
                                { *static_cast<unsigned char *>(arg) = character; }),
                         Return(static_cast<ssize_t>(1))))
         .WillOnce(Return(static_cast<ssize_t>(0)));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - read() から 1 回目は -1、2 回目は文字 B、3 回目は 0 バイトの読み取り結果を返す。
 
     // Act
     int resize_result = test_pinned_prompt_read_char(
@@ -553,18 +532,14 @@ TEST(pinnedPromptTest, platform_read_char_handles_resize_and_eof)
         screen); // [手順] - 0 バイトの入力 (EOF) がある状態で test_pinned_prompt_read_char() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -2,
-        resize_result); // [確認_正常系] - EINTR とリサイズ通知があるときの test_pinned_prompt_read_char() の戻り値が -2 であること。(リサイズ通知であることの確認)
-    EXPECT_EQ(
-        0,
-        test_pinned_prompt_resize_pending()); // [確認_正常系] - test_pinned_prompt_resize_pending() の戻り値が 0 であること。(リサイズ通知が消費されたことの確認)
-    EXPECT_EQ(
-        static_cast<int>('B'),
-        character_result); // [確認_正常系] - 1 バイト入力の test_pinned_prompt_read_char() の戻り値が 'B' であること。
-    EXPECT_EQ(
-        -1,
-        eof_result); // [確認_正常系] - 0 バイト入力の test_pinned_prompt_read_char() の戻り値が -1 であること。(EOF であることの確認)
+    // [確認_正常系] - EINTR とリサイズ通知があるときの test_pinned_prompt_read_char() の戻り値が -2 であること。(リサイズ通知であることの確認)
+    EXPECT_EQ(-2, resize_result);
+    // [確認_正常系] - test_pinned_prompt_resize_pending() の戻り値が 0 であること。(リサイズ通知が消費されたことの確認)
+    EXPECT_EQ(0, test_pinned_prompt_resize_pending());
+    // [確認_正常系] - 1 バイト入力の test_pinned_prompt_read_char() の戻り値が 'B' であること。
+    EXPECT_EQ(static_cast<int>('B'), character_result);
+    // [確認_正常系] - 0 バイト入力の test_pinned_prompt_read_char() の戻り値が -1 であること。(EOF であることの確認)
+    EXPECT_EQ(-1, eof_result);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -581,6 +556,8 @@ TEST(pinnedPromptTest, platform_read_char_nb_handles_select_timeout)
     unsigned char character = 'C';
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - poll() が 2 回呼び出されること。
+    // [Pre-Assert手順] - poll() から 1 回目はタイムアウト (0)、2 回目は入力可 (1) を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, PROMPT_PLATFORM_SHORT_WAIT_MS))
         .WillOnce(Return(0))
         .WillOnce(Invoke(
@@ -589,14 +566,12 @@ TEST(pinnedPromptTest, platform_read_char_nb_handles_select_timeout)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が 2 回呼び出されること。
-    // [Pre-Assert手順] - poll() から 1 回目はタイムアウト (0)、2 回目は入力可 (1) を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - read() から、文字 C を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillOnce(DoAll(Invoke([character](const char *, const int, const char *, const int, void *arg, const size_t)
                                { *static_cast<unsigned char *>(arg) = character; }),
                         Return(static_cast<ssize_t>(1))));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - read() から、文字 C を設定して 1 を返す。
 
     // Act
     int timeout_result = test_pinned_prompt_read_char_nb(
@@ -605,12 +580,10 @@ TEST(pinnedPromptTest, platform_read_char_nb_handles_select_timeout)
         screen); // [手順] - select() が入力可能を返す状態で test_pinned_prompt_read_char_nb() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -4,
-        timeout_result); // [確認_正常系] - select() がタイムアウトしたときの test_pinned_prompt_read_char_nb() の戻り値が -1 であること。(入力がないことの確認)
-    EXPECT_EQ(
-        static_cast<int>('C'),
-        character_result); // [確認_正常系] - 入力可能のときの test_pinned_prompt_read_char_nb() の戻り値が 'C' であること。
+    // [確認_正常系] - select() がタイムアウトしたときの test_pinned_prompt_read_char_nb() の戻り値が -1 であること。(入力がないことの確認)
+    EXPECT_EQ(-4, timeout_result);
+    // [確認_正常系] - 入力可能のときの test_pinned_prompt_read_char_nb() の戻り値が 'C' であること。
+    EXPECT_EQ(static_cast<int>('C'), character_result);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -638,6 +611,8 @@ TEST(pinnedPromptTest, tty_readline_accepts_character_and_enter)
     size.ws_row = 24;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - poll() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, _))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -645,27 +620,27 @@ TEST(pinnedPromptTest, tty_readline_accepts_character_and_enter)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
-    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
-        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_正常系] - tcgetattr() が STDIN_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
-    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
+        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_正常系] - tcsetattr() が STDIN_FILENO を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
+    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - sigemptyset() が 1 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - sigaction() が SIGWINCH を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - sigaction() から 0 を返す。
+    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, const int, const char *, const int, const unsigned long,
                                             void *arg) { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - read() から 1 回目は文字 a、2 回目は改行を 1 バイトずつ設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillOnce(DoAll(Invoke([first](const char *, const int, const char *, const int, void *arg, const size_t)
                                { *static_cast<unsigned char *>(arg) = first; }),
@@ -673,8 +648,6 @@ TEST(pinnedPromptTest, tty_readline_accepts_character_and_enter)
         .WillOnce(DoAll(Invoke([second](const char *, const int, const char *, const int, void *arg, const size_t)
                                { *static_cast<unsigned char *>(arg) = second; }),
                         Return(static_cast<ssize_t>(1))));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - read() から 1 回目は文字 a、2 回目は改行を 1 バイトずつ設定して 1 を返す。
 
     // Act
     int result = cplat_pinned_prompt_readline(
@@ -682,10 +655,9 @@ TEST(pinnedPromptTest, tty_readline_accepts_character_and_enter)
         "prompt> "); // [手順] - 文字 a と Enter の入力がある TTY の状態で cplat_pinned_prompt_readline() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("a",
-                 output); // [確認_正常系] - output が "a" であること。(文字 a と Enter で確定した入力であることの確認)
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - output が "a" であること。(文字 a と Enter で確定した入力であることの確認)
+    EXPECT_STREQ("a", output);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -712,6 +684,8 @@ TEST(pinnedPromptTest, tty_readline_reports_canceled_on_ctrl_c)
     size.ws_row = 24;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - poll() が 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, _))
         .WillOnce(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -719,33 +693,31 @@ TEST(pinnedPromptTest, tty_readline_reports_canceled_on_ctrl_c)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_異常系] - poll() が 1 回呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
-    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
-        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_異常系] - tcgetattr() が STDIN_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
-    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
+        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_異常系] - tcsetattr() が STDIN_FILENO を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
+    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
     // [Pre-Assert確認_異常系] - sigemptyset() が 1 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
     // [Pre-Assert確認_異常系] - sigaction() が SIGWINCH を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - sigaction() から 0 を返す。
+    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, const int, const char *, const int, const unsigned long,
                                             void *arg) { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
+    // [Pre-Assert確認_異常系] - read() が STDIN_FILENO を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - read() から、Ctrl-C を設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillOnce(DoAll(Invoke([cancel](const char *, const int, const char *, const int, void *arg, const size_t)
                                { *static_cast<unsigned char *>(arg) = cancel; }),
                         Return(static_cast<ssize_t>(1))));
-    // [Pre-Assert確認_異常系] - read() が STDIN_FILENO を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - read() から、Ctrl-C を設定して 1 を返す。
 
     // Act
     int result = cplat_pinned_prompt_readline(
@@ -753,10 +725,10 @@ TEST(pinnedPromptTest, tty_readline_reports_canceled_on_ctrl_c)
         "prompt> "); // [手順] - Ctrl-C の入力がある TTY の状態で cplat_pinned_prompt_readline() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_CANCELED,
-              result); // [確認_異常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
-    EXPECT_STREQ(
-        "", output); // [確認_異常系] - output が "" であること。(Ctrl-C でキャンセルされたとき出力が空になることの確認)
+    // [確認_異常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, result);
+    // [確認_異常系] - output が "" であること。(Ctrl-C でキャンセルされたとき出力が空になることの確認)
+    EXPECT_STREQ("", output);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -779,6 +751,8 @@ TEST(pinnedPromptTest, read_key_classifies_control_and_escape_sequences)
     int ch = -1;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から、用意したキー列を 1 バイトずつ設定して 1 を順に返し、消費後は EINTR と EOF を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillRepeatedly(Invoke(
             [&input, &input_pos](const char *, const int, const char *, const int, void *arg, const size_t)
@@ -792,8 +766,8 @@ TEST(pinnedPromptTest, read_key_classifies_control_and_escape_sequences)
                 input_pos++;
                 return (input_pos == sizeof(input) + 1U) ? static_cast<ssize_t>(-1) : static_cast<ssize_t>(0);
             }));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - read() から、用意したキー列を 1 バイトずつ設定して 1 を順に返し、消費後は EINTR と EOF を返す。
+    // [Pre-Assert確認_正常系] - poll() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - poll() から初回の短時間待機はタイムアウト (0)、以降は入力可 (1) を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, _))
         .WillRepeatedly(Invoke(
             [&nb_count](const char *, const int, const char *, struct pollfd *fds, nfds_t, int timeout_ms)
@@ -805,8 +779,6 @@ TEST(pinnedPromptTest, read_key_classifies_control_and_escape_sequences)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - poll() から初回の短時間待機はタイムアウト (0)、以降は入力可 (1) を返す。
 
     // Act
     int char_key = test_pinned_prompt_read_key(
@@ -855,69 +827,48 @@ TEST(pinnedPromptTest, read_key_classifies_control_and_escape_sequences)
         screen, &ch); // [手順] - EOF の入力がある状態で test_pinned_prompt_read_key() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_CHAR,
-        char_key); // [確認_正常系] - ASCII 文字の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_CHAR であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_ENTER,
-        enter_key); // [確認_正常系] - 改行の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_ENTER であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_BACKSPACE,
-        backspace_key); // [確認_正常系] - DEL の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_BACKSPACE であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_UNKNOWN,
-        control_key); // [確認_異常系] - 制御文字の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UNKNOWN であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_CHAR,
-        high_bit_key); // [確認_正常系] - 8 ビット文字の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_CHAR であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_CLEAR,
-        clear_key); // [確認_正常系] - 単独の ESC の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_CLEAR であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_UNKNOWN,
-        unknown_escape_key); // [確認_異常系] - 未知の ESC の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UNKNOWN であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_UP,
-        up_key); // [確認_正常系] - 上矢印の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UP であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_DOWN,
-        down_key); // [確認_正常系] - 下矢印の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_DOWN であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_RIGHT,
-        right_key); // [確認_正常系] - 右矢印の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_RIGHT であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_LEFT,
-        left_key); // [確認_正常系] - 左矢印の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_LEFT であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_HOME,
-        home_key); // [確認_正常系] - Home の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_HOME であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_END,
-        end_key); // [確認_正常系] - End の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_END であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_HOME,
-        home_tilde_key); // [確認_正常系] - ESC [ 1 ~ の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_HOME であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_DELETE,
-        delete_key); // [確認_正常系] - ESC [ 3 ~ の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_DELETE であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_END,
-        end_tilde_key); // [確認_正常系] - ESC [ 4 ~ の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_END であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_UNKNOWN,
-        invalid_tilde_key); // [確認_異常系] - 不正な終端の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UNKNOWN であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_UNKNOWN,
-        invalid_csi_key); // [確認_異常系] - 未知の CSI の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UNKNOWN であること。
-    EXPECT_EQ(
-        char_value,
-        static_cast<int>('A')); // [確認_正常系] - char_value が 'A' であること。(読み取った文字が A であることの確認)
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_RESIZE,
-        resize_key); // [確認_正常系] - リサイズ通知の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_RESIZE であること。
-    EXPECT_EQ(
-        TEST_PINNED_PROMPT_KEY_EOF,
-        eof_key); // [確認_正常系] - EOF の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_EOF であること。
+    // [確認_正常系] - ASCII 文字の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_CHAR であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_CHAR, char_key);
+    // [確認_正常系] - 改行の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_ENTER であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_ENTER, enter_key);
+    // [確認_正常系] - DEL の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_BACKSPACE であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_BACKSPACE, backspace_key);
+    // [確認_異常系] - 制御文字の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UNKNOWN であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_UNKNOWN, control_key);
+    // [確認_正常系] - 8 ビット文字の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_CHAR であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_CHAR, high_bit_key);
+    // [確認_正常系] - 単独の ESC の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_CLEAR であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_CLEAR, clear_key);
+    // [確認_異常系] - 未知の ESC の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UNKNOWN であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_UNKNOWN, unknown_escape_key);
+    // [確認_正常系] - 上矢印の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UP であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_UP, up_key);
+    // [確認_正常系] - 下矢印の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_DOWN であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_DOWN, down_key);
+    // [確認_正常系] - 右矢印の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_RIGHT であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_RIGHT, right_key);
+    // [確認_正常系] - 左矢印の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_LEFT であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_LEFT, left_key);
+    // [確認_正常系] - Home の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_HOME であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_HOME, home_key);
+    // [確認_正常系] - End の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_END であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_END, end_key);
+    // [確認_正常系] - ESC [ 1 ~ の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_HOME であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_HOME, home_tilde_key);
+    // [確認_正常系] - ESC [ 3 ~ の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_DELETE であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_DELETE, delete_key);
+    // [確認_正常系] - ESC [ 4 ~ の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_END であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_END, end_tilde_key);
+    // [確認_異常系] - 不正な終端の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UNKNOWN であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_UNKNOWN, invalid_tilde_key);
+    // [確認_異常系] - 未知の CSI の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_UNKNOWN であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_UNKNOWN, invalid_csi_key);
+    // [確認_正常系] - char_value が 'A' であること。(読み取った文字が A であることの確認)
+    EXPECT_EQ(char_value, static_cast<int>('A'));
+    // [確認_正常系] - リサイズ通知の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_RESIZE であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_RESIZE, resize_key);
+    // [確認_正常系] - EOF の test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_EOF であること。
+    EXPECT_EQ(TEST_PINNED_PROMPT_KEY_EOF, eof_key);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -954,14 +905,10 @@ TEST(pinnedPromptTest, edit_helpers_update_line_at_boundaries)
         screen); // [手順] - カーソルが編集行末尾にある状態で test_pinned_prompt_delete() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0U,
-        test_pinned_prompt_edit_length(
-            screen)); // [確認_正常系] - test_pinned_prompt_edit_length() の戻り値が 0 であること。(編集操作の後に編集行が空であることの確認)
-    EXPECT_STREQ(
-        "",
-        test_pinned_prompt_edit_text(
-            screen)); // [確認_正常系] - test_pinned_prompt_edit_text() の戻り値が "" であること。(編集操作の後に編集行が空であることの確認)
+    // [確認_正常系] - test_pinned_prompt_edit_length() の戻り値が 0 であること。(編集操作の後に編集行が空であることの確認)
+    EXPECT_EQ(0U, test_pinned_prompt_edit_length(screen));
+    // [確認_正常系] - test_pinned_prompt_edit_text() の戻り値が "" であること。(編集操作の後に編集行が空であることの確認)
+    EXPECT_STREQ("", test_pinned_prompt_edit_text(screen));
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -981,12 +928,12 @@ TEST(pinnedPromptTest, render_handles_status_regions_and_empty_layout)
     full_size.ws_row = 8U;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - ioctl() から、列数 24・行数 8 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([full_size](const char *, const int, const char *, const int, const unsigned long,
                                                  void *arg) { *static_cast<struct winsize *>(arg) = full_size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - ioctl() から、列数 24・行数 8 の端末サイズを設定して 0 を返す。
 
     // Act
     test_pinned_prompt_render_state(
@@ -1002,10 +949,8 @@ TEST(pinnedPromptTest, render_handles_status_regions_and_empty_layout)
     test_pinned_prompt_render(screen); // [手順] - 空状態で test_pinned_prompt_render() を呼び出す。
 
     // Assert
-    EXPECT_STREQ(
-        "",
-        test_pinned_prompt_edit_text(
-            screen)); // [確認_正常系] - test_pinned_prompt_edit_text() の戻り値が "" であること。(空のプロンプトを描画した後も編集行が空であることの確認)
+    // [確認_正常系] - test_pinned_prompt_edit_text() の戻り値が "" であること。(空のプロンプトを描画した後も編集行が空であることの確認)
+    EXPECT_STREQ("", test_pinned_prompt_edit_text(screen));
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1036,26 +981,28 @@ TEST(pinnedPromptTest, tty_readline_handles_editing_and_history)
     size.ws_row = 24U;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - tcgetattr() が STDIN_FILENO を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
     EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
         .Times(3)
         .WillRepeatedly(DoAll(SetArgPointee<4>(original), Return(0)));
-    // [Pre-Assert確認_正常系] - tcgetattr() が STDIN_FILENO を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
-    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(6).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - tcsetattr() が STDIN_FILENO を指定して 6 回呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).Times(3).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(6).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - sigemptyset() が 3 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(6).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).Times(3).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - sigaction() が SIGWINCH を指定して 6 回呼び出されること。
     // [Pre-Assert手順] - sigaction() から 0 を返す。
+    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(6).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, const int, const char *, const int, const unsigned long,
                                             void *arg) { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から、用意したキー列を 1 バイトずつ設定して 1 を順に返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillRepeatedly(Invoke(
             [&input, &input_pos](const char *, const int, const char *, const int, void *arg, const size_t)
@@ -1067,8 +1014,8 @@ TEST(pinnedPromptTest, tty_readline_handles_editing_and_history)
                 *static_cast<unsigned char *>(arg) = input[input_pos++];
                 return static_cast<ssize_t>(1);
             }));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - read() から、用意したキー列を 1 バイトずつ設定して 1 を順に返す。
+    // [Pre-Assert確認_正常系] - poll() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から入力可 (1) を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, _))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -1076,8 +1023,6 @@ TEST(pinnedPromptTest, tty_readline_handles_editing_and_history)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - poll() から入力可 (1) を返す。
 
     // Act
     int first_result = cplat_pinned_prompt_readline_at(
@@ -1091,21 +1036,17 @@ TEST(pinnedPromptTest, tty_readline_handles_editing_and_history)
         10); // [手順] - 上下キーで履歴を参照する入力がある状態で cplat_pinned_prompt_readline_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        first_result); // [確認_正常系] - 1 件目の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "c", first_output); // [確認_正常系] - first_output が "c" であること。(編集後の 1 件目の入力であることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        second_result); // [確認_正常系] - 2 件目の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 1 件目の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, first_result);
+    // [確認_正常系] - first_output が "c" であること。(編集後の 1 件目の入力であることの確認)
+    EXPECT_STREQ("c", first_output);
+    // [確認_正常系] - 2 件目の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, second_result);
     EXPECT_STREQ("d", second_output); // [確認_正常系] - second_output が "d" であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        third_result); // [確認_正常系] - 履歴参照後の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "",
-        third_output); // [確認_正常系] - third_output が "" であること。(履歴の末尾から下へ移動すると保存行へ戻ったことの確認)
+    // [確認_正常系] - 履歴参照後の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, third_result);
+    // [確認_正常系] - third_output が "" であること。(履歴の末尾から下へ移動すると保存行へ戻ったことの確認)
+    EXPECT_STREQ("", third_output);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1133,6 +1074,8 @@ TEST(pinnedPromptTest, tty_readline_continues_after_resize)
     test_pinned_prompt_set_resize_pending(0);
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - poll() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, _))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -1140,27 +1083,27 @@ TEST(pinnedPromptTest, tty_readline_continues_after_resize)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
-    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
-        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_正常系] - tcgetattr() が STDIN_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
-    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
+        .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
     // [Pre-Assert確認_正常系] - tcsetattr() が STDIN_FILENO を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
+    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - sigemptyset() が 1 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - sigaction() が SIGWINCH を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - sigaction() から 0 を返す。
+    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, const int, const char *, const int, const unsigned long,
                                             void *arg) { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - ioctl() から、指定した列数・行数 24 の端末サイズを設定して 0 を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から 1 回目は EINTR、以降は改行を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillRepeatedly(Invoke(
             [&read_count](const char *, const int, const char *, const int, void *arg, const size_t)
@@ -1174,8 +1117,6 @@ TEST(pinnedPromptTest, tty_readline_continues_after_resize)
                 *static_cast<unsigned char *>(arg) = '\n';
                 return static_cast<ssize_t>(1);
             }));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - read() から 1 回目は EINTR、以降は改行を返す。
 
     // Act
     int result = cplat_pinned_prompt_readline(
@@ -1206,10 +1147,8 @@ TEST(pinnedPromptTest, history_helpers_cover_empty_and_duplicate_entries)
         screen); // [手順] - 空履歴、重複履歴、履歴移動の境界の状態で test_pinned_prompt_history_edge_cases() を呼び出す。
 
     // Assert
-    EXPECT_STREQ(
-        "same",
-        test_pinned_prompt_edit_text(
-            screen)); // [確認_正常系] - test_pinned_prompt_edit_text() の戻り値が "same" であること。(履歴から復元した入力であることの確認)
+    // [確認_正常系] - test_pinned_prompt_edit_text() の戻り値が "same" であること。(履歴から復元した入力であることの確認)
+    EXPECT_STREQ("same", test_pinned_prompt_edit_text(screen));
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1229,21 +1168,21 @@ TEST(pinnedPromptTest, platform_raw_mode_handles_failures_and_reentry)
     struct termios original = {};
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - tcgetattr() が STDIN_FILENO を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - tcgetattr() から 1 回目は -1 を返し、以降は元の端末設定を設定して 0 を返す。
     EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
         .WillOnce(Return(-1))
         .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)))
         .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
-    // [Pre-Assert確認_異常系] - tcgetattr() が STDIN_FILENO を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - tcgetattr() から 1 回目は -1 を返し、以降は元の端末設定を設定して 0 を返す。
-    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).WillOnce(Return(-1)).WillRepeatedly(Return(0));
     // [Pre-Assert確認_異常系] - tcsetattr() が STDIN_FILENO を指定して 1 回以上呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 1 回目は -1 を返し、以降は 0 を返す。
-    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
+    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).WillOnce(Return(-1)).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - sigemptyset() が 1 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
-    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
+    EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - sigaction() が SIGWINCH を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - sigaction() から 0 を返す。
+    EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
 
     // Act
     test_pinned_prompt_enter_raw(
@@ -1265,18 +1204,14 @@ TEST(pinnedPromptTest, platform_raw_mode_handles_failures_and_reentry)
         screen); // [手順] - raw モード解除済みの状態で test_pinned_prompt_leave_raw() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        after_getattr_failure); // [確認_異常系] - tcgetattr() 失敗後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
-    EXPECT_EQ(
-        0,
-        after_setattr_failure); // [確認_異常系] - tcsetattr() 失敗後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
-    EXPECT_EQ(
-        1,
-        after_enter); // [確認_正常系] - raw モード開始後の test_pinned_prompt_raw_active() の戻り値が 1 であること。(raw モードが有効であることの確認)
-    EXPECT_EQ(
-        0,
-        after_leave); // [確認_正常系] - raw モード解除後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    // [確認_異常系] - tcgetattr() 失敗後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    EXPECT_EQ(0, after_getattr_failure);
+    // [確認_異常系] - tcsetattr() 失敗後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    EXPECT_EQ(0, after_setattr_failure);
+    // [確認_正常系] - raw モード開始後の test_pinned_prompt_raw_active() の戻り値が 1 であること。(raw モードが有効であることの確認)
+    EXPECT_EQ(1, after_enter);
+    // [確認_正常系] - raw モード解除後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    EXPECT_EQ(0, after_leave);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1293,6 +1228,8 @@ TEST(pinnedPromptTest, platform_read_helpers_handle_interrupt_and_select_results
     int read_count = 0;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - read() が STDIN_FILENO を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - read() から 1 回目は EINTR、2 回目は EAGAIN、3 回目は文字 Q を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, _))
         .WillOnce(Invoke(
             [&read_count](const char *, const int, const char *, const int, void *, const size_t)
@@ -1313,8 +1250,8 @@ TEST(pinnedPromptTest, platform_read_helpers_handle_interrupt_and_select_results
                 *static_cast<unsigned char *>(arg) = static_cast<unsigned char>('Q');
                 return static_cast<ssize_t>(1);
             }));
-    // [Pre-Assert確認_異常系] - read() が STDIN_FILENO を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - read() から 1 回目は EINTR、2 回目は EAGAIN、3 回目は文字 Q を返す。
+    // [Pre-Assert確認_異常系] - poll() が -1 を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, -1))
         .Times(2)
         .WillRepeatedly(Invoke(
@@ -1323,8 +1260,8 @@ TEST(pinnedPromptTest, platform_read_helpers_handle_interrupt_and_select_results
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_異常系] - poll() が -1 を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
+    // [Pre-Assert確認_異常系] - poll() が PROMPT_PLATFORM_SHORT_WAIT_MS を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - poll() から 1 回目は 0、2 回目は fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, PROMPT_PLATFORM_SHORT_WAIT_MS))
         .WillOnce(Return(0))
         .WillOnce(Invoke(
@@ -1333,8 +1270,6 @@ TEST(pinnedPromptTest, platform_read_helpers_handle_interrupt_and_select_results
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_異常系] - poll() が PROMPT_PLATFORM_SHORT_WAIT_MS を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - poll() から 1 回目は 0、2 回目は fds[0].revents に POLLIN を設定して 1 を返す。
 
     // Act
     int non_eintr_result = test_pinned_prompt_read_char(
@@ -1345,15 +1280,12 @@ TEST(pinnedPromptTest, platform_read_helpers_handle_interrupt_and_select_results
         screen); // [手順] - select() が成功し、1 文字を読み取れる状態で test_pinned_prompt_read_char_nb() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -3,
-        non_eintr_result); // [確認_異常系] - 非 EINTR の read() 失敗時の test_pinned_prompt_read_char() の戻り値が -1 であること。
-    EXPECT_EQ(
-        -4,
-        select_timeout_result); // [確認_異常系] - select() がタイムアウトしたときの test_pinned_prompt_read_char_nb() の戻り値が -1 であること。(入力がないことの確認)
-    EXPECT_EQ(
-        static_cast<int>('Q'),
-        select_read_result); // [確認_正常系] - select() 成功後の test_pinned_prompt_read_char_nb() の戻り値が 'Q' であること。
+    // [確認_異常系] - 非 EINTR の read() 失敗時の test_pinned_prompt_read_char() の戻り値が -1 であること。
+    EXPECT_EQ(-3, non_eintr_result);
+    // [確認_異常系] - select() がタイムアウトしたときの test_pinned_prompt_read_char_nb() の戻り値が -1 であること。(入力がないことの確認)
+    EXPECT_EQ(-4, select_timeout_result);
+    // [確認_正常系] - select() 成功後の test_pinned_prompt_read_char_nb() の戻り値が 'Q' であること。
+    EXPECT_EQ(static_cast<int>('Q'), select_read_result);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1371,12 +1303,12 @@ TEST(pinnedPromptTest, prepare_output_handles_tty_visibility)
     size.ws_row = 8U;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - ioctl() から、列数 40・行数 8 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, const int, const char *, const int, const unsigned long,
                                             void *arg) { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - ioctl() から、列数 40・行数 8 の端末サイズを設定して 0 を返す。
 
     // Act
     test_pinned_prompt_set_tty(screen, 0); // [手順] - 非 TTY を指定して test_pinned_prompt_set_tty() を呼び出す。
@@ -1409,9 +1341,9 @@ TEST(pinnedPromptTest, write_and_printf_handle_arguments_and_short_write)
     size_t written = 99U;
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _)).WillOnce(Return(2U)).WillRepeatedly(ReturnArg<5>());
     // [Pre-Assert確認_異常系] - fwrite() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - fwrite() から 1 回目は 2 バイト、以降は要求サイズを返す。
+    EXPECT_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _)).WillOnce(Return(2U)).WillRepeatedly(ReturnArg<5>());
 
     // Act
     int invalid_screen = cplat_pinned_prompt_write(
@@ -1443,32 +1375,24 @@ TEST(pinnedPromptTest, write_and_printf_handle_arguments_and_short_write)
         "x"); // [手順] - ハンドルに nullptr を指定して cplat_pinned_prompt_printf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invalid_screen); // [確認_異常系] - nullptr ハンドルの cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invalid_data); // [確認_異常系] - nullptr データの cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        short_result); // [確認_異常系] - 短い書き込みの cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        stdout_result); // [確認_正常系] - 標準出力への全量の cplat_pinned_prompt_write() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        stderr_result); // [確認_正常系] - 標準エラーへの全量の cplat_pinned_prompt_write() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              empty_result); // [確認_正常系] - サイズ 0 の cplat_pinned_prompt_write() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        7,
-        printf_result); // [確認_正常系] - 書式付きの cplat_pinned_prompt_printf() の戻り値が 7 であること。(書式 "value-7" の 7 バイトを書き込んだことの確認)
-    EXPECT_EQ(
-        0,
-        null_fmt_result); // [確認_正常系] - nullptr 書式の cplat_pinned_prompt_printf() の戻り値が 0 であること。(空文字列を書き込んだことの確認)
-    EXPECT_EQ(
-        -1,
-        null_printf_result); // [確認_異常系] - nullptr ハンドルの cplat_pinned_prompt_printf() の戻り値が -1 であること。
+    // [確認_異常系] - nullptr ハンドルの cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_screen);
+    // [確認_異常系] - nullptr データの cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_data);
+    // [確認_異常系] - 短い書き込みの cplat_pinned_prompt_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, short_result);
+    // [確認_正常系] - 標準出力への全量の cplat_pinned_prompt_write() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, stdout_result);
+    // [確認_正常系] - 標準エラーへの全量の cplat_pinned_prompt_write() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, stderr_result);
+    // [確認_正常系] - サイズ 0 の cplat_pinned_prompt_write() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, empty_result);
+    // [確認_正常系] - 書式付きの cplat_pinned_prompt_printf() の戻り値が 7 であること。(書式 "value-7" の 7 バイトを書き込んだことの確認)
+    EXPECT_EQ(7, printf_result);
+    // [確認_正常系] - nullptr 書式の cplat_pinned_prompt_printf() の戻り値が 0 であること。(空文字列を書き込んだことの確認)
+    EXPECT_EQ(0, null_fmt_result);
+    // [確認_異常系] - nullptr ハンドルの cplat_pinned_prompt_printf() の戻り値が -1 であること。
+    EXPECT_EQ(-1, null_printf_result);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1490,6 +1414,8 @@ TEST(pinnedPromptTest, readline_fmt_formats_and_accepts_null_format)
     NiceMock<Mock_unistd> mock_unistd;
     static const char kInput[] = "first\nsecond\n";
     size_t pos = 0U;
+    // [Pre-Assert確認_正常系] - poll() が -1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, _, -1))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
@@ -1497,8 +1423,8 @@ TEST(pinnedPromptTest, readline_fmt_formats_and_accepts_null_format)
                 fds[0].revents = POLLIN;
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - poll() が -1 を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
+    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO、1 を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - read() から、"first\nsecond\n" を 1 バイトずつ設定して 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillRepeatedly(Invoke(
             [&pos](const char *, int, const char *, int, void *arg, size_t) -> ssize_t
@@ -1506,17 +1432,15 @@ TEST(pinnedPromptTest, readline_fmt_formats_and_accepts_null_format)
                 *static_cast<unsigned char *>(arg) = static_cast<unsigned char>(kInput[pos++]);
                 return 1;
             }));
-    // [Pre-Assert確認_正常系] - read() が STDIN_FILENO、1 を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - read() から、"first\nsecond\n" を 1 バイトずつ設定して 1 を返す。
     #else
     NiceMock<Mock_cplat> mock_cplat;
     char first_input[] = "first";
     char second_input[] = "second";
+    // [Pre-Assert確認_正常系] - cplat_fgets() が 2 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fgets() から 1 回目は "first"、2 回目は "second" を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
         .WillOnce(DoAll(SetArrayArgument<0>(first_input, first_input + sizeof(first_input)), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArrayArgument<0>(second_input, second_input + sizeof(second_input)), Return(CPLAT_OK)));
-    // [Pre-Assert確認_正常系] - cplat_fgets() が 2 回呼び出されること。
-    // [Pre-Assert手順] - cplat_fgets() から 1 回目は "first"、2 回目は "second" を設定して CPLAT_OK を返す。
     #endif
 
     // Act
@@ -1531,17 +1455,14 @@ TEST(pinnedPromptTest, readline_fmt_formats_and_accepts_null_format)
         "x"); // [手順] - ハンドルに nullptr を指定して cplat_pinned_prompt_readline_fmt_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        formatted_result); // [確認_正常系] - 書式付きの cplat_pinned_prompt_readline_fmt() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 書式付きの cplat_pinned_prompt_readline_fmt() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, formatted_result);
     EXPECT_STREQ("first", first_output); // [確認_正常系] - first_output が "first" であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        null_format_result); // [確認_正常系] - nullptr 書式の cplat_pinned_prompt_readline_fmt() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - nullptr 書式の cplat_pinned_prompt_readline_fmt() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, null_format_result);
     EXPECT_STREQ("second", second_output); // [確認_正常系] - second_output が "second" であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_screen_result); // [確認_異常系] - nullptr ハンドルの cplat_pinned_prompt_readline_fmt_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr ハンドルの cplat_pinned_prompt_readline_fmt_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_screen_result);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1576,18 +1497,14 @@ TEST(pinnedPromptTest, status_apis_reject_invalid_position_and_alignment)
         "x"); // [手順] - 不正な位置を指定して cplat_pinned_prompt_status_set() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invalid_enable); // [確認_異常系] - 不正な位置の cplat_pinned_prompt_status_enable() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invalid_top_align); // [確認_異常系] - 上部の不正な配置の cplat_pinned_prompt_status_set() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invalid_bottom_align); // [確認_異常系] - 下部の不正な配置の cplat_pinned_prompt_status_set() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invalid_set_position); // [確認_異常系] - 不正な位置の cplat_pinned_prompt_status_set() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 不正な位置の cplat_pinned_prompt_status_enable() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_enable);
+    // [確認_異常系] - 上部の不正な配置の cplat_pinned_prompt_status_set() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_top_align);
+    // [確認_異常系] - 下部の不正な配置の cplat_pinned_prompt_status_set() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_bottom_align);
+    // [確認_異常系] - 不正な位置の cplat_pinned_prompt_status_set() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_set_position);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1620,10 +1537,10 @@ TEST(pinnedPromptTest, tty_readline_with_initial_returns_initial_text_on_enter)
         "edit 1 abc"); // [手順] - 初期値を指定して cplat_pinned_prompt_readline_with_initial() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("edit 1 abc",
-                 output); // [確認_正常系] - output が "edit 1 abc" であること。(初期値がそのまま確定したことの確認)
+    // [確認_正常系] - cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
+    // [確認_正常系] - output が "edit 1 abc" であること。(初期値がそのまま確定したことの確認)
+    EXPECT_STREQ("edit 1 abc", output);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1656,11 +1573,10 @@ TEST(pinnedPromptTest, tty_readline_with_initial_allows_editing_from_end)
         "arg.priority < 0"); // [手順] - 初期値を指定して cplat_pinned_prompt_readline_with_initial() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "arg.priority < -3",
-        output); // [確認_正常系] - output が "arg.priority < -3" であること。(末尾の 0 が削除され、-3 が追加されたことの確認)
+    // [確認_正常系] - cplat_pinned_prompt_readline_with_initial() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
+    // [確認_正常系] - output が "arg.priority < -3" であること。(末尾の 0 が削除され、-3 が追加されたことの確認)
+    EXPECT_STREQ("arg.priority < -3", output);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1687,9 +1603,10 @@ TEST(pinnedPromptTest, tty_readline_with_initial_restores_initial_text_after_his
         // [サブ手順参照 名前=pinnedPromptTest.expect_tty_input]
         expect_tty_input(mock_ioctl, mock_signal, mock_termios, mock_poll, mock_unistd, "first\n");
         // 端末設定、シグナル、端末サイズ、入力の 6 つの呼び出し期待を満たすこと。
-        ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, first_output, sizeof(first_output), "", "history.c",
-                                                            1)); // [状態] - "first" を履歴へ登録する。
+        // [状態] - "first" を履歴へ登録する。
         // [状態確認] - cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK,
+                  cplat_pinned_prompt_readline_at(screen, first_output, sizeof(first_output), "", "history.c", 1));
     }
     NiceMock<Mock_ioctl> mock_ioctl;
     NiceMock<Mock_signal> mock_signal;
@@ -1709,12 +1626,10 @@ TEST(pinnedPromptTest, tty_readline_with_initial_restores_initial_text_after_his
         1); // [手順] - 同じ呼び出し元の履歴を持つ状態で初期値を指定して cplat_pinned_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        result); // [確認_正常系] - cplat_pinned_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "initial",
-        output); // [確認_正常系] - output が "initial" であること。(履歴を移動した後に退避した初期値へ戻ったことの確認)
+    // [確認_正常系] - cplat_pinned_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
+    // [確認_正常系] - output が "initial" であること。(履歴を移動した後に退避した初期値へ戻ったことの確認)
+    EXPECT_STREQ("initial", output);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1742,10 +1657,10 @@ TEST(pinnedPromptTest, tty_readline_with_initial_reports_out_of_memory_when_edit
         // [サブ手順参照 名前=pinnedPromptTest.expect_tty_input]
         expect_tty_input(mock_ioctl, mock_signal, mock_termios, mock_poll, mock_unistd, "x\n");
         // 端末設定、シグナル、端末サイズ、入力の 6 つの呼び出し期待を満たすこと。
-        ASSERT_EQ(CPLAT_OK,
-                  cplat_pinned_prompt_readline_at(screen, first_output, sizeof(first_output), "", "alloc.c",
-                                                  1)); // [状態] - 同じ呼び出し位置で履歴のコンテキストを確保する。
+        // [状態] - 同じ呼び出し位置で履歴のコンテキストを確保する。
         // [状態確認] - cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK,
+                  cplat_pinned_prompt_readline_at(screen, first_output, sizeof(first_output), "", "alloc.c", 1));
     }
     NiceMock<Mock_ioctl> mock_ioctl;
     NiceMock<Mock_signal> mock_signal;
@@ -1759,9 +1674,9 @@ TEST(pinnedPromptTest, tty_readline_with_initial_reports_out_of_memory_when_edit
     expect_tty_input(mock_ioctl, mock_signal, mock_termios, mock_poll, mock_unistd, "\n");
     // 端末設定、シグナル、端末サイズ、入力の 6 つの呼び出し期待を満たすこと。
     // [Pre-Assert手順] - read() から、入力として改行だけを返し、端末操作も成功させる。
-    EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
     // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
 
     // Act
     int result = cplat_pinned_prompt_readline_with_initial_at(
@@ -1769,9 +1684,8 @@ TEST(pinnedPromptTest, tty_readline_with_initial_reports_out_of_memory_when_edit
         1); // [手順] - 長い初期値を指定して cplat_pinned_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        result); // [確認_異常系] - cplat_pinned_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    // [確認_異常系] - cplat_pinned_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result);
     EXPECT_STREQ("", output); // [確認_異常系] - output が "" であること。(メモリ不足のとき出力先が空になることの確認)
 
     // Cleanup
@@ -1838,9 +1752,11 @@ TEST(pinnedPromptTest, platform_get_size_uses_valid_console_buffer_info)
     int fallback_rows = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).Times(2).WillRepeatedly(Return(out_handle));
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_OUTPUT_HANDLE を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() からダミーの標準出力ハンドルを返す。
+    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).Times(2).WillRepeatedly(Return(out_handle));
+    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が out_handle を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - GetConsoleScreenBufferInfo() から 1 回目は、列数 120・行数 40 のウィンドウを設定して TRUE を返し、2 回目は FALSE を返す。
     EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
         .WillOnce(
             [](const char *, const int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
@@ -1849,8 +1765,6 @@ TEST(pinnedPromptTest, platform_get_size_uses_valid_console_buffer_info)
                 return TRUE;
             })
         .WillOnce(Return(FALSE));
-    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が out_handle を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - GetConsoleScreenBufferInfo() から 1 回目は、列数 120・行数 40 のウィンドウを設定して TRUE を返し、2 回目は FALSE を返す。
 
     // Act
     test_pinned_prompt_get_size(
@@ -1861,18 +1775,14 @@ TEST(pinnedPromptTest, platform_get_size_uses_valid_console_buffer_info)
         &fallback_rows); // [手順] - コンソール情報の取得が失敗する状態で test_pinned_prompt_get_size() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        120,
-        valid_cols); // [確認_正常系] - valid_cols が 120 であること。(GetConsoleScreenBufferInfo() 成功時の列数が 120 であることの確認)
-    EXPECT_EQ(
-        40,
-        valid_rows); // [確認_正常系] - valid_rows が 40 であること。(GetConsoleScreenBufferInfo() 成功時の行数が 40 であることの確認)
-    EXPECT_EQ(
-        80,
-        fallback_cols); // [確認_異常系] - fallback_cols が 80 であること。(GetConsoleScreenBufferInfo() 失敗時の既定の列数が 80 であることの確認)
-    EXPECT_EQ(
-        24,
-        fallback_rows); // [確認_異常系] - fallback_rows が 24 であること。(GetConsoleScreenBufferInfo() 失敗時の既定の行数が 24 であることの確認)
+    // [確認_正常系] - valid_cols が 120 であること。(GetConsoleScreenBufferInfo() 成功時の列数が 120 であることの確認)
+    EXPECT_EQ(120, valid_cols);
+    // [確認_正常系] - valid_rows が 40 であること。(GetConsoleScreenBufferInfo() 成功時の行数が 40 であることの確認)
+    EXPECT_EQ(40, valid_rows);
+    // [確認_異常系] - fallback_cols が 80 であること。(GetConsoleScreenBufferInfo() 失敗時の既定の列数が 80 であることの確認)
+    EXPECT_EQ(80, fallback_cols);
+    // [確認_異常系] - fallback_rows が 24 であること。(GetConsoleScreenBufferInfo() 失敗時の既定の行数が 24 であることの確認)
+    EXPECT_EQ(24, fallback_rows);
 }
 
 // 標準出力ハンドルが無効な場合に既定の端末サイズへフォールバックすることの確認
@@ -1884,23 +1794,21 @@ TEST(pinnedPromptTest, platform_get_size_falls_back_when_stdout_handle_invalid)
     int rows = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillOnce(Return(INVALID_HANDLE_VALUE));
     // [Pre-Assert確認_異常系] - GetStdHandle() が STD_OUTPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() から INVALID_HANDLE_VALUE を返す。
-    EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, _, _)).Times(0);
+    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillOnce(Return(INVALID_HANDLE_VALUE));
     // [Pre-Assert確認_異常系] - GetConsoleScreenBufferInfo() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, _, _)).Times(0);
 
     // Act
     test_pinned_prompt_get_size(
         &cols, &rows); // [手順] - 無効な標準出力ハンドルの状態で test_pinned_prompt_get_size() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        80,
-        cols); // [確認_異常系] - cols が 80 であること。(無効な標準出力ハンドルのときの既定の列数が 80 であることの確認)
-    EXPECT_EQ(
-        24,
-        rows); // [確認_異常系] - rows が 24 であること。(無効な標準出力ハンドルのときの既定の行数が 24 であることの確認)
+    // [確認_異常系] - cols が 80 であること。(無効な標準出力ハンドルのときの既定の列数が 80 であることの確認)
+    EXPECT_EQ(80, cols);
+    // [確認_異常系] - rows が 24 であること。(無効な標準出力ハンドルのときの既定の行数が 24 であることの確認)
+    EXPECT_EQ(24, rows);
 }
 
 // Windows の raw モード移行と復帰がコンソール API を呼び出すことの確認
@@ -1915,18 +1823,18 @@ TEST(pinnedPromptTest, platform_raw_mode_enters_and_leaves_once_on_windows)
     DWORD captured_mode = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(in_handle));
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() からダミーの標準入力ハンドルを返す。
-    EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, in_handle, _))
-        .WillOnce(DoAll(SetArgPointee<4>(orig_mode), Return(TRUE)));
+    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(in_handle));
     // [Pre-Assert確認_正常系] - GetConsoleMode() が in_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetConsoleMode() から、元のコンソール モードを設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, in_handle, _))
+        .WillOnce(DoAll(SetArgPointee<4>(orig_mode), Return(TRUE)));
+    // [Pre-Assert確認_正常系] - SetConsoleMode() が in_handle を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - SetConsoleMode() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, in_handle, _))
         .WillOnce(DoAll(SaveArg<4>(&captured_mode), Return(TRUE)))
         .WillOnce(Return(TRUE));
-    // [Pre-Assert確認_正常系] - SetConsoleMode() が in_handle を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - SetConsoleMode() から TRUE を返す。
 
     // Act
     test_pinned_prompt_enter_raw(screen); // [手順] - test_pinned_prompt_enter_raw() を呼び出す。
@@ -1939,19 +1847,14 @@ TEST(pinnedPromptTest, platform_raw_mode_enters_and_leaves_once_on_windows)
     int active_after_leave = test_pinned_prompt_raw_active(screen);
 
     // Assert
-    EXPECT_EQ(
-        1,
-        active_after_enter); // [確認_正常系] - raw モード移行後の test_pinned_prompt_raw_active() の戻り値が 1 であること。(raw モードが有効であることの確認)
-    EXPECT_EQ(
-        0,
-        active_after_leave); // [確認_正常系] - raw モード復帰後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
-    EXPECT_NE(
-        0U,
-        captured_mode &
-            (DWORD)
-                ENABLE_VIRTUAL_TERMINAL_INPUT); // [確認_正常系] - captured_mode & ENABLE_VIRTUAL_TERMINAL_INPUT が 0 以外であること。(仮想端末入力が有効化されたことの確認)
-    EXPECT_EQ(0U, captured_mode & (DWORD)(ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT));
+    // [確認_正常系] - raw モード移行後の test_pinned_prompt_raw_active() の戻り値が 1 であること。(raw モードが有効であることの確認)
+    EXPECT_EQ(1, active_after_enter);
+    // [確認_正常系] - raw モード復帰後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    EXPECT_EQ(0, active_after_leave);
+    // [確認_正常系] - captured_mode & ENABLE_VIRTUAL_TERMINAL_INPUT が 0 以外であること。(仮想端末入力が有効化されたことの確認)
+    EXPECT_NE(0U, captured_mode & (DWORD)ENABLE_VIRTUAL_TERMINAL_INPUT);
     // [確認_正常系] - captured_mode & (ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT) が 0 であること。(エコー・行入力・Ctrl+C シグナル化が無効化されたことの確認)
+    EXPECT_EQ(0U, captured_mode & (DWORD)(ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT));
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1970,20 +1873,20 @@ TEST(pinnedPromptTest, platform_raw_mode_handles_failures_on_windows)
     int after_set_mode_failure = 0;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - GetStdHandle() から 1 回目は INVALID_HANDLE_VALUE を返し、以降はダミー ハンドルを返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE))
         .WillOnce(Return(INVALID_HANDLE_VALUE))
         .WillOnce(Return(in_handle))
         .WillOnce(Return(in_handle));
-    // [Pre-Assert確認_異常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - GetStdHandle() から 1 回目は INVALID_HANDLE_VALUE を返し、以降はダミー ハンドルを返す。
+    // [Pre-Assert確認_異常系] - GetConsoleMode() が in_handle を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - GetConsoleMode() から 1 回目は FALSE を返し、2 回目は元モード 0 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, in_handle, _))
         .WillOnce(Return(FALSE))
         .WillOnce(DoAll(SetArgPointee<4>(0U), Return(TRUE)));
-    // [Pre-Assert確認_異常系] - GetConsoleMode() が in_handle を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - GetConsoleMode() から 1 回目は FALSE を返し、2 回目は元モード 0 を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, in_handle, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - SetConsoleMode() が in_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetConsoleMode() から FALSE を返す。
+    EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, in_handle, _)).WillOnce(Return(FALSE));
 
     // Act
     test_pinned_prompt_enter_raw(
@@ -1997,15 +1900,12 @@ TEST(pinnedPromptTest, platform_raw_mode_handles_failures_on_windows)
     after_set_mode_failure = test_pinned_prompt_raw_active(screen);
 
     // Assert
-    EXPECT_EQ(
-        0,
-        after_invalid_handle); // [確認_異常系] - 無効ハンドル後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
-    EXPECT_EQ(
-        0,
-        after_get_mode_failure); // [確認_異常系] - GetConsoleMode() 失敗後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
-    EXPECT_EQ(
-        0,
-        after_set_mode_failure); // [確認_異常系] - SetConsoleMode() 失敗後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    // [確認_異常系] - 無効ハンドル後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    EXPECT_EQ(0, after_invalid_handle);
+    // [確認_異常系] - GetConsoleMode() 失敗後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    EXPECT_EQ(0, after_get_mode_failure);
+    // [確認_異常系] - SetConsoleMode() 失敗後の test_pinned_prompt_raw_active() の戻り値が 0 であること。(raw モードが無効であることの確認)
+    EXPECT_EQ(0, after_set_mode_failure);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -2025,23 +1925,25 @@ TEST(pinnedPromptTest, platform_read_char_handles_timeout_and_eof_on_windows)
     int eof_result = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(in_handle));
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() からダミーの標準入力ハンドルを返す。
-    EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, in_handle, _))
-        .WillOnce(DoAll(SetArgPointee<4>(0U), Return(TRUE)));
+    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(in_handle));
     // [Pre-Assert確認_正常系] - GetConsoleMode() が in_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetConsoleMode() から、元のコンソール モードを設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, in_handle, _)).WillOnce(Return(TRUE)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, in_handle, _))
+        .WillOnce(DoAll(SetArgPointee<4>(0U), Return(TRUE)));
     // [Pre-Assert確認_正常系] - SetConsoleMode() が in_handle を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - SetConsoleMode() から TRUE を返す。
+    EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, in_handle, _)).WillOnce(Return(TRUE)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WaitForSingleObject() が in_handle、100 を指定して 4 回呼び出されること。
+    // [Pre-Assert手順] - WaitForSingleObject() から WAIT_TIMEOUT、WAIT_FAILED、WAIT_OBJECT_0、WAIT_OBJECT_0 の順に返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, in_handle, 100U))
         .WillOnce(Return(WAIT_TIMEOUT))
         .WillOnce(Return(WAIT_FAILED))
         .WillOnce(Return(WAIT_OBJECT_0))
         .WillOnce(Return(WAIT_OBJECT_0));
-    // [Pre-Assert確認_正常系] - WaitForSingleObject() が in_handle、100 を指定して 4 回呼び出されること。
-    // [Pre-Assert手順] - WaitForSingleObject() から WAIT_TIMEOUT、WAIT_FAILED、WAIT_OBJECT_0、WAIT_OBJECT_0 の順に返す。
+    // [Pre-Assert確認_正常系] - ReadConsoleW() が in_handle、1 を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - ReadConsoleW() から 1 回目は、文字 B を設定して TRUE を返し、2 回目は、読み取りバイト数に 0 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, in_handle, _, 1U, _, _))
         .WillOnce(
             [](const char *, const int, const char *, HANDLE, LPVOID buffer, DWORD, LPDWORD bytes_read,
@@ -2052,8 +1954,6 @@ TEST(pinnedPromptTest, platform_read_char_handles_timeout_and_eof_on_windows)
                 return TRUE;
             })
         .WillOnce(DoAll(SetArgPointee<6>(0U), Return(TRUE)));
-    // [Pre-Assert確認_正常系] - ReadConsoleW() が in_handle、1 を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - ReadConsoleW() から 1 回目は、文字 B を設定して TRUE を返し、2 回目は、読み取りバイト数に 0 を設定して TRUE を返す。
 
     // Act
     test_pinned_prompt_enter_raw(screen); // [手順] - 入力待ちの前の状態で test_pinned_prompt_enter_raw() を呼び出す。
@@ -2067,18 +1967,14 @@ TEST(pinnedPromptTest, platform_read_char_handles_timeout_and_eof_on_windows)
         screen); // [手順] - 0 バイトの入力 (EOF) がある状態で test_pinned_prompt_read_char() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -2,
-        timeout_result); // [確認_正常系] - WAIT_TIMEOUT の test_pinned_prompt_read_char() の戻り値が -2 であること。(タイムアウトであることの確認)
-    EXPECT_EQ(
-        -3,
-        wait_fail_result); // [確認_異常系] - WAIT_FAILED の test_pinned_prompt_read_char() の戻り値が -1 であること。(入力待ちの失敗であることの確認)
-    EXPECT_EQ(
-        static_cast<int>('B'),
-        character_result); // [確認_正常系] - 1 バイト入力の test_pinned_prompt_read_char() の戻り値が 'B' であること。
-    EXPECT_EQ(
-        -1,
-        eof_result); // [確認_正常系] - 0 バイト入力の test_pinned_prompt_read_char() の戻り値が -1 であること。(EOF であることの確認)
+    // [確認_正常系] - WAIT_TIMEOUT の test_pinned_prompt_read_char() の戻り値が -2 であること。(タイムアウトであることの確認)
+    EXPECT_EQ(-2, timeout_result);
+    // [確認_異常系] - WAIT_FAILED の test_pinned_prompt_read_char() の戻り値が -1 であること。(入力待ちの失敗であることの確認)
+    EXPECT_EQ(-3, wait_fail_result);
+    // [確認_正常系] - 1 バイト入力の test_pinned_prompt_read_char() の戻り値が 'B' であること。
+    EXPECT_EQ(static_cast<int>('B'), character_result);
+    // [確認_正常系] - 0 バイト入力の test_pinned_prompt_read_char() の戻り値が -1 であること。(EOF であることの確認)
+    EXPECT_EQ(-1, eof_result);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -2096,24 +1992,26 @@ TEST(pinnedPromptTest, platform_read_char_nb_handles_wait_timeout_on_windows)
     int character_result = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(in_handle));
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() からダミーの標準入力ハンドルを返す。
-    EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, in_handle, _))
-        .WillOnce(DoAll(SetArgPointee<4>(0U), Return(TRUE)));
+    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(in_handle));
     // [Pre-Assert確認_正常系] - GetConsoleMode() が in_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetConsoleMode() から、元のコンソール モードを設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, in_handle, _)).WillOnce(Return(TRUE)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, in_handle, _))
+        .WillOnce(DoAll(SetArgPointee<4>(0U), Return(TRUE)));
     // [Pre-Assert確認_正常系] - SetConsoleMode() が in_handle を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - SetConsoleMode() から TRUE を返す。
+    EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, in_handle, _)).WillOnce(Return(TRUE)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WaitForSingleObject() が in_handle、50 を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - WaitForSingleObject() から 1 回目は WAIT_TIMEOUT、2 回目は WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, in_handle, 50U))
         .WillOnce(Return(WAIT_TIMEOUT))
         .WillOnce(Return(WAIT_OBJECT_0));
-    // [Pre-Assert確認_正常系] - WaitForSingleObject() が in_handle、50 を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - WaitForSingleObject() から 1 回目は WAIT_TIMEOUT、2 回目は WAIT_OBJECT_0 を返す。
-    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, in_handle, 100U)).WillOnce(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - WaitForSingleObject() が in_handle、100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, in_handle, 100U)).WillOnce(Return(WAIT_OBJECT_0));
+    // [Pre-Assert確認_正常系] - ReadConsoleW() が in_handle、1 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - ReadConsoleW() から、文字 C を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, in_handle, _, 1U, _, _))
         .WillOnce(
             [](const char *, const int, const char *, HANDLE, LPVOID buffer, DWORD, LPDWORD bytes_read,
@@ -2123,8 +2021,6 @@ TEST(pinnedPromptTest, platform_read_char_nb_handles_wait_timeout_on_windows)
                 *bytes_read = 1U;
                 return TRUE;
             });
-    // [Pre-Assert確認_正常系] - ReadConsoleW() が in_handle、1 を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - ReadConsoleW() から、文字 C を設定して TRUE を返す。
 
     // Act
     test_pinned_prompt_enter_raw(screen); // [手順] - 入力待ちの前の状態で test_pinned_prompt_enter_raw() を呼び出す。
@@ -2134,12 +2030,10 @@ TEST(pinnedPromptTest, platform_read_char_nb_handles_wait_timeout_on_windows)
         screen); // [手順] - 入力可能な状態で test_pinned_prompt_read_char_nb() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -4,
-        timeout_result); // [確認_正常系] - 50 ms 待ちがタイムアウトしたときの test_pinned_prompt_read_char_nb() の戻り値が -1 であること。(入力がないことの確認)
-    EXPECT_EQ(
-        static_cast<int>('C'),
-        character_result); // [確認_正常系] - 入力可能なときの test_pinned_prompt_read_char_nb() の戻り値が 'C' であること。
+    // [確認_正常系] - 50 ms 待ちがタイムアウトしたときの test_pinned_prompt_read_char_nb() の戻り値が -1 であること。(入力がないことの確認)
+    EXPECT_EQ(-4, timeout_result);
+    // [確認_正常系] - 入力可能なときの test_pinned_prompt_read_char_nb() の戻り値が 'C' であること。
+    EXPECT_EQ(static_cast<int>('C'), character_result);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -2156,9 +2050,11 @@ TEST(pinnedPromptTest, reads_surrogate_pair_and_drains_utf8_on_windows)
     ASSERT_NE(nullptr, screen); // [状態確認] - ハンドルを用意できること。
     NiceMock<Mock_windows> mock_windows;
     // Pre-Assert
-    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - UTF-16 の 2 コード単位に対してだけ待機すること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
+    // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 笑顔の絵文字のサロゲートペアを返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, LPVOID buf, DWORD, LPDWORD read, PCONSOLE_READCONSOLE_CONTROL)
@@ -2174,8 +2070,6 @@ TEST(pinnedPromptTest, reads_surrogate_pair_and_drains_utf8_on_windows)
                 *read = 1U;
                 return TRUE;
             });
-    // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
-    // [Pre-Assert手順] - 笑顔の絵文字のサロゲートペアを返す。
     // Act
     int first = test_pinned_prompt_read_char(screen);     // [手順] - 先頭バイトを読む。
     int second = test_pinned_prompt_read_char_nb(screen); // [手順] - 待機せずに残りを読む。
@@ -2201,9 +2095,11 @@ TEST(pinnedPromptTest, preserves_deferred_character_on_windows)
     NiceMock<Mock_windows> mock_windows;
     std::string actual;
     // Pre-Assert
-    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - 2 コード単位だけを待機すること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
+    // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 不正な組み合わせを返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, LPVOID p, DWORD, LPDWORD n, PCONSOLE_READCONSOLE_CONTROL)
@@ -2219,8 +2115,6 @@ TEST(pinnedPromptTest, preserves_deferred_character_on_windows)
                 *n = 1U;
                 return TRUE;
             });
-    // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
-    // [Pre-Assert手順] - 不正な組み合わせを返す。
     // Act
     actual.push_back(static_cast<char>(test_pinned_prompt_read_char(screen)));
     actual.push_back(static_cast<char>(test_pinned_prompt_read_char_nb(screen)));
@@ -2273,17 +2167,13 @@ static bool wait_for_stdin_pipe_drained(const int timeout_ms)
 // 中止 API の NULL 検証と中止用状態初期化の失敗時にハンドル生成が失敗することの確認
 TEST(pinnedPromptTest, stop_input_rejects_null_and_create_cleans_up_on_init_failure)
 {
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        cplat_pinned_prompt_stop_input(
-            nullptr)); // [確認_異常系] - nullptr を指定した cplat_pinned_prompt_stop_input() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr を指定した cplat_pinned_prompt_stop_input() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_pinned_prompt_stop_input(nullptr));
 
 #if defined(PLATFORM_LINUX)
     test_pinned_prompt_set_pipe2_fn(fail_pipe2_with_enomem);
-    EXPECT_EQ(
-        nullptr,
-        cplat_pinned_prompt_create(
-            nullptr)); // [確認_異常系] - cplat_pinned_prompt_create() の戻り値が nullptr であること。(中止用状態の初期化失敗でハンドル生成が失敗することの確認)
+    // [確認_異常系] - cplat_pinned_prompt_create() の戻り値が nullptr であること。(中止用状態の初期化失敗でハンドル生成が失敗することの確認)
+    EXPECT_EQ(nullptr, cplat_pinned_prompt_create(nullptr));
     test_pinned_prompt_set_pipe2_fn(nullptr);
 #endif
 }
@@ -2301,9 +2191,8 @@ TEST(pinnedPromptTest, stop_input_cancels_escape_waits_without_registering_histo
     const int saved_input[] = {'s', 'a', 'v', 'e', 'd', '\n'};
     char output[32] = "stale";
     test_pinned_prompt_input_results(saved_input, sizeof(saved_input) / sizeof(saved_input[0]));
-    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(
-                            screen, output, sizeof(output), "", "stop-history.c",
-                            1));   // [状態確認] - cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
+    // [状態確認] - cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, output, sizeof(output), "", "stop-history.c", 1));
     ASSERT_STREQ("saved", output); // [状態確認] - output が "saved" であること。
     const int initial_history = test_pinned_prompt_history_count(screen);
     EXPECT_EQ(1, initial_history); // [状態確認] - initial_history が 1 であること。
@@ -2311,14 +2200,12 @@ TEST(pinnedPromptTest, stop_input_cancels_escape_waits_without_registering_histo
     // 2 回目: 編集途中かつ ESC シーケンス待機中の中止で空文字になり、履歴を増やさないこと
     const int canceled_escape[] = {'x', 0x1B, '[', PROMPT_PLATFORM_CANCELED};
     test_pinned_prompt_input_results(canceled_escape, sizeof(canceled_escape) / sizeof(canceled_escape[0]));
+    // [確認_正常系] - 中止後の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_ERR_CANCELED であること。
     EXPECT_EQ(CPLAT_ERR_CANCELED,
               cplat_pinned_prompt_readline_at(screen, output, sizeof(output), "", "stop-history.c", 1));
-    // [確認_正常系] - 中止後の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_ERR_CANCELED であること。
     EXPECT_STREQ("", output); // [確認_正常系] - output が "" であること。
-    EXPECT_EQ(
-        initial_history,
-        test_pinned_prompt_history_count(
-            screen)); // [確認_正常系] - test_pinned_prompt_history_count() の戻り値が initial_history と一致すること。(中止した入力が履歴を増やさないことの確認)
+    // [確認_正常系] - test_pinned_prompt_history_count() の戻り値が initial_history と一致すること。(中止した入力が履歴を増やさないことの確認)
+    EXPECT_EQ(initial_history, test_pinned_prompt_history_count(screen));
 
     // read_key 単体でもすべての待機段階の中止を KEY_CANCELED へ分類すること
     const int key_cases[] = {PROMPT_PLATFORM_CANCELED,
@@ -2344,11 +2231,8 @@ TEST(pinnedPromptTest, stop_input_cancels_escape_waits_without_registering_histo
     for (int i = 0; i < 6; ++i)
     {
         int ch = 0;
-        EXPECT_EQ(
-            TEST_PINNED_PROMPT_KEY_CANCELED,
-            test_pinned_prompt_read_key(
-                screen,
-                &ch)); // [確認_正常系 回数=6] - test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_CANCELED であること。
+        // [確認_正常系 回数=6] - test_pinned_prompt_read_key() の戻り値が TEST_PINNED_PROMPT_KEY_CANCELED であること。
+        EXPECT_EQ(TEST_PINNED_PROMPT_KEY_CANCELED, test_pinned_prompt_read_key(screen, &ch));
     }
 
     // Cleanup
@@ -2389,26 +2273,18 @@ TEST(pinnedPromptTest, stop_input_unblocks_cross_thread_partial_line_without_clo
         });
     stopper.join();
     test_pinned_prompt_unlock(screen);
-    EXPECT_EQ(
-        CPLAT_OK,
-        stop_first); // [確認_正常系] - stop_first が CPLAT_OK であること。(描画ミューテックス保持中でも停止要求が成功することの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        stop_second); // [確認_正常系] - stop_second が CPLAT_OK であること。(2 回目の停止要求も成功することの確認)
+    // [確認_正常系] - stop_first が CPLAT_OK であること。(描画ミューテックス保持中でも停止要求が成功することの確認)
+    EXPECT_EQ(CPLAT_OK, stop_first);
+    // [確認_正常系] - stop_second が CPLAT_OK であること。(2 回目の停止要求も成功することの確認)
+    EXPECT_EQ(CPLAT_OK, stop_second);
 
     // 入力前に中止済みのハンドルは待機せず永続中止を返すこと
     char out[32] = "stale";
-    EXPECT_EQ(
-        CPLAT_ERR_CANCELED,
-        cplat_pinned_prompt_readline(
-            screen, out, sizeof(out),
-            nullptr)); // [確認_正常系] - 中止済みのハンドルに対する cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。(待機せず中止を返すことの確認)
+    // [確認_正常系] - 中止済みのハンドルに対する cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。(待機せず中止を返すことの確認)
+    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline(screen, out, sizeof(out), nullptr));
     EXPECT_STREQ("", out); // [確認_正常系] - out が "" であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CANCELED,
-        cplat_pinned_prompt_readline(
-            screen, out, sizeof(out),
-            nullptr)); // [確認_正常系] - 再度呼び出した cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。(中止が永続することの確認)
+    // [確認_正常系] - 再度呼び出した cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。(中止が永続することの確認)
+    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline(screen, out, sizeof(out), nullptr));
     cplat_pinned_prompt_dispose(screen);
 
     // 部分行 ("partial") 消費後、poll 待機中の非 TTY 入力を別スレッドから解除すること
@@ -2416,9 +2292,8 @@ TEST(pinnedPromptTest, stop_input_unblocks_cross_thread_partial_line_without_clo
     ASSERT_NE(nullptr, live_screen); // [状態確認] - live_screen が nullptr 以外であること。
     test_pinned_prompt_set_tty(live_screen, 0);
     static const char kPartial[] = "partial";
-    ASSERT_EQ(static_cast<ssize_t>(sizeof(kPartial) - 1U),
-              write(stdin_pipe[1], kPartial,
-                    sizeof(kPartial) - 1U)); // [状態確認] - write() の戻り値が sizeof(kPartial) - 1U と一致すること。
+    // [状態確認] - write() の戻り値が sizeof(kPartial) - 1U と一致すること。
+    ASSERT_EQ(static_cast<ssize_t>(sizeof(kPartial) - 1U), write(stdin_pipe[1], kPartial, sizeof(kPartial) - 1U));
 
     bool drained = false;
     int live_stop_ret = CPLAT_ERR_UNKNOWN;
@@ -2433,23 +2308,19 @@ TEST(pinnedPromptTest, stop_input_unblocks_cross_thread_partial_line_without_clo
     partial_stopper.join();
     EXPECT_TRUE(drained);               // [状態確認] - drained が true であること。
     EXPECT_EQ(CPLAT_OK, live_stop_ret); // [確認_正常系] - live_stop_ret が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CANCELED,
-        live_result); // [確認_正常系] - live_result が CPLAT_ERR_CANCELED であること。(別スレッドの停止要求で部分行の入力待ちが解除されることの確認)
+    // [確認_正常系] - live_result が CPLAT_ERR_CANCELED であること。(別スレッドの停止要求で部分行の入力待ちが解除されることの確認)
+    EXPECT_EQ(CPLAT_ERR_CANCELED, live_result);
     EXPECT_STREQ("", live_out); // [確認_正常系] - live_out が "" であること。
 
     cplat_pinned_prompt_dispose(live_screen);
 
     // dispose 後も標準入力 FD は閉じられていないこと
     unsigned char marker = 'Z';
-    ASSERT_EQ(static_cast<ssize_t>(1),
-              write(stdin_pipe[1], &marker, 1U)); // [状態確認] - write() の戻り値が 1 であること。
+    // [状態確認] - write() の戻り値が 1 であること。
+    ASSERT_EQ(static_cast<ssize_t>(1), write(stdin_pipe[1], &marker, 1U));
     unsigned char read_back = 0;
-    EXPECT_EQ(
-        static_cast<ssize_t>(1),
-        read(
-            STDIN_FILENO, &read_back,
-            1U)); // [確認_正常系] - read() の戻り値が 1 であること。(dispose 後も標準入力 FD が閉じられていないことの確認)
+    // [確認_正常系] - read() の戻り値が 1 であること。(dispose 後も標準入力 FD が閉じられていないことの確認)
+    EXPECT_EQ(static_cast<ssize_t>(1), read(STDIN_FILENO, &read_back, 1U));
     EXPECT_EQ('Z', static_cast<char>(read_back)); // [確認_正常系] - read_back が 'Z' であること。
 
     close(stdin_pipe[0]);
@@ -2483,32 +2354,31 @@ TEST(pinnedPromptTest, stop_input_unblocks_real_fd_tty_escape_wait_and_prioritiz
     size.ws_col = 80;
     size.ws_row = 24;
 
+    // [状態] - ioctl() から、幅 80、高さ 24 の端末サイズを設定して 0 を返すように既定動作を設定する。
     ON_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillByDefault(DoAll(Invoke([size](const char *, const int, const char *, const int, const unsigned long,
                                            void *arg) { *static_cast<struct winsize *>(arg) = size; }),
                              Return(0)));
-    // [状態] - ioctl() から、幅 80、高さ 24 の端末サイズを設定して 0 を返すように既定動作を設定する。
+    // [状態] - tcgetattr() から、元の端末設定を設定して 0 を返すように既定動作を設定する。
     ON_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
         .WillByDefault(DoAll(SetArgPointee<4>(original), Return(0)));
-    // [状態] - tcgetattr() から、元の端末設定を設定して 0 を返すように既定動作を設定する。
-    ON_CALL(mock_signal, sigemptyset(_, _, _, _)).WillByDefault(Return(0));
     // [状態] - sigemptyset() から 0 を返すように既定動作を設定する。
-    ON_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).WillByDefault(Return(0));
+    ON_CALL(mock_signal, sigemptyset(_, _, _, _)).WillByDefault(Return(0));
     // [状態] - sigaction() から 0 を返すように既定動作を設定する。
+    ON_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).WillByDefault(Return(0));
 
     // 1 回目: TTY モードで実 FD から "a\x1b" 消費後の追加入力待ち中に stop_input し、CANCELED・空出力・履歴非登録を確認
     // Pre-Assert
-    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
     // [Pre-Assert確認_正常系] - tcsetattr() が STDIN_FILENO を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
+    EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
     cplat_pinned_prompt *esc_screen = cplat_pinned_prompt_create(nullptr);
     ASSERT_NE(nullptr, esc_screen); // [状態確認] - esc_screen が nullptr 以外であること。
     test_pinned_prompt_set_tty(esc_screen, 1);
 
     static const unsigned char kEscPrefix[] = {'a', 0x1BU};
-    ASSERT_EQ(static_cast<ssize_t>(sizeof(kEscPrefix)),
-              write(stdin_pipe[1], kEscPrefix,
-                    sizeof(kEscPrefix))); // [状態確認] - write() の戻り値が sizeof(kEscPrefix) と一致すること。
+    // [状態確認] - write() の戻り値が sizeof(kEscPrefix) と一致すること。
+    ASSERT_EQ(static_cast<ssize_t>(sizeof(kEscPrefix)), write(stdin_pipe[1], kEscPrefix, sizeof(kEscPrefix)));
 
     bool esc_drained = false;
     int esc_stop_ret = CPLAT_ERR_UNKNOWN;
@@ -2524,31 +2394,28 @@ TEST(pinnedPromptTest, stop_input_unblocks_real_fd_tty_escape_wait_and_prioritiz
 
     EXPECT_TRUE(esc_drained);          // [状態確認] - esc_drained が true であること。
     EXPECT_EQ(CPLAT_OK, esc_stop_ret); // [確認_正常系] - esc_stop_ret が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CANCELED,
-        esc_ret); // [確認_正常系] - esc_ret が CPLAT_ERR_CANCELED であること。(ESC 追加入力待ちが中止されることの確認)
+    // [確認_正常系] - esc_ret が CPLAT_ERR_CANCELED であること。(ESC 追加入力待ちが中止されることの確認)
+    EXPECT_EQ(CPLAT_ERR_CANCELED, esc_ret);
     EXPECT_STREQ("", esc_out); // [確認_正常系] - esc_out が "" であること。
-    EXPECT_EQ(
-        0,
-        test_pinned_prompt_history_entry_count(
-            esc_screen)); // [確認_正常系] - test_pinned_prompt_history_entry_count() の戻り値が 0 であること。(中止した入力が履歴に登録されないことの確認)
+    // [確認_正常系] - test_pinned_prompt_history_entry_count() の戻り値が 0 であること。(中止した入力が履歴に登録されないことの確認)
+    EXPECT_EQ(0, test_pinned_prompt_history_entry_count(esc_screen));
     cplat_pinned_prompt_dispose(esc_screen);
 
     // 2 回目: TTY モードで実 FD 入力中に stop_input されても、raw 復元失敗時は CPLAT_ERR_UNKNOWN を優先すること
     // Pre-Assert_2
+    // [Pre-Assert確認_異常系] - tcsetattr() が STDIN_FILENO を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - tcsetattr() から 1 回目は 0、2 回目は -1、3 回目は 0 を返す。
     EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _))
         .WillOnce(Return(0))
         .WillOnce(Return(-1))
         .WillOnce(Return(0));
-    // [Pre-Assert確認_異常系] - tcsetattr() が STDIN_FILENO を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - tcsetattr() から 1 回目は 0、2 回目は -1、3 回目は 0 を返す。
     cplat_pinned_prompt *restore_screen = cplat_pinned_prompt_create(nullptr);
     ASSERT_NE(nullptr, restore_screen); // [状態確認] - restore_screen が nullptr 以外であること。
     test_pinned_prompt_set_tty(restore_screen, 1);
 
     const unsigned char key_b = 'b';
-    ASSERT_EQ(static_cast<ssize_t>(1),
-              write(stdin_pipe[1], &key_b, 1U)); // [状態確認] - write() の戻り値が 1 であること。
+    // [状態確認] - write() の戻り値が 1 であること。
+    ASSERT_EQ(static_cast<ssize_t>(1), write(stdin_pipe[1], &key_b, 1U));
 
     bool restore_drained = false;
     int restore_stop_ret = CPLAT_ERR_UNKNOWN;
@@ -2564,9 +2431,8 @@ TEST(pinnedPromptTest, stop_input_unblocks_real_fd_tty_escape_wait_and_prioritiz
 
     EXPECT_TRUE(restore_drained);          // [状態確認] - restore_drained が true であること。
     EXPECT_EQ(CPLAT_OK, restore_stop_ret); // [確認_正常系] - restore_stop_ret が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        restore_ret); // [確認_正常系] - restore_ret が CPLAT_ERR_UNKNOWN であること。(端末設定の復元失敗が中止より優先されることの確認)
+    // [確認_正常系] - restore_ret が CPLAT_ERR_UNKNOWN であること。(端末設定の復元失敗が中止より優先されることの確認)
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, restore_ret);
     EXPECT_STREQ("", restore_out); // [確認_正常系] - restore_out が "" であること。
     cplat_pinned_prompt_dispose(restore_screen);
 

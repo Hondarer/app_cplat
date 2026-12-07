@@ -100,9 +100,8 @@ TEST(atomicConcurrencyTest, concurrent_relaxed_fetch_add_u64_sums_without_loss_a
     const uint64_t total = cplat_atomic_load_u64(&counter, CPLAT_MEMORY_ORDER_SEQ_CST);
 
     // Assert
-    EXPECT_EQ(
-        (uint64_t)(kThreadCount * kFetchAddIncrementsPerThread),
-        total); // [確認_正常系] - cplat_atomic_load_u64() の戻り値が (kThreadCount * kFetchAddIncrementsPerThread) と一致すること。(4 スレッド分の加算が欠落なく反映されたことの確認)
+    // [確認_正常系] - cplat_atomic_load_u64() の戻り値が (kThreadCount * kFetchAddIncrementsPerThread) と一致すること。(4 スレッド分の加算が欠落なく反映されたことの確認)
+    EXPECT_EQ((uint64_t)(kThreadCount * kFetchAddIncrementsPerThread), total);
 }
 
 // compare_exchange (acquire/release) による自前のスピンロックで保護した通常の int が、
@@ -135,7 +134,6 @@ TEST(atomicConcurrencyTest, compare_exchange_protected_spinlock_counts_correctly
     }
 
     // Assert
-    EXPECT_EQ(
-        kThreadCount * kSpinlockIncrementsPerThread,
-        counter); // [確認_正常系] - counter が kThreadCount * kSpinlockIncrementsPerThread と一致すること。(スピンロックで保護したカウントが欠落や二重カウントなく一致したことの確認)
+    // [確認_正常系] - counter が kThreadCount * kSpinlockIncrementsPerThread と一致すること。(スピンロックで保護したカウントが欠落や二重カウントなく一致したことの確認)
+    EXPECT_EQ(kThreadCount * kSpinlockIncrementsPerThread, counter);
 }

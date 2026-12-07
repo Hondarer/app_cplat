@@ -68,29 +68,23 @@ TEST_F(hashtableGrowableTest, add_grows_capacity_and_preserves_existing_record)
     int actual_ret_validate = cplat_hashtable_validate(ht);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_create); // [確認_正常系] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add); // [確認_正常系] - 満杯時の cplat_hashtable_add() の戻り値が CPLAT_OK であること。(自動拡張して追加が成功したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find); // [確認_正常系] - 自動拡張後の cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        record_before,
-        record_after); // [確認_正常系] - record_after が record_before と一致すること。(自動拡張で既存レコード番号が変わらないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_config); // [確認_正常系] - 自動拡張後の cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        4u, current.capacity); // [確認_正常系] - current.capacity が 4 であること。(capacity が 2 倍になったことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_count); // [確認_正常系] - 自動拡張後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(3u, count);  // [確認_正常系] - count が 3 であること。(3 件すべてが格納されていることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_validate); // [確認_正常系] - 自動拡張後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_create);
+    // [確認_正常系] - 満杯時の cplat_hashtable_add() の戻り値が CPLAT_OK であること。(自動拡張して追加が成功したことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_add);
+    // [確認_正常系] - 自動拡張後の cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);
+    // [確認_正常系] - record_after が record_before と一致すること。(自動拡張で既存レコード番号が変わらないことの確認)
+    EXPECT_EQ(record_before, record_after);
+    // [確認_正常系] - 自動拡張後の cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_config);
+    // [確認_正常系] - current.capacity が 4 であること。(capacity が 2 倍になったことの確認)
+    EXPECT_EQ(4u, current.capacity);
+    // [確認_正常系] - 自動拡張後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_count);
+    EXPECT_EQ(3u, count); // [確認_正常系] - count が 3 であること。(3 件すべてが格納されていることの確認)
+    // [確認_正常系] - 自動拡張後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -123,25 +117,18 @@ TEST_F(hashtableGrowableTest, add_rebuilds_same_size_for_fragmentation)
     int actual_ret_validate = cplat_hashtable_validate(ht);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add); // [確認_正常系] - 断片化時の cplat_hashtable_add() の戻り値が CPLAT_OK であること。(再構築して追加が成功したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find); // [確認_正常系] - 再構築後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("555555",
-                 static_cast<const char *>(
-                     value)); // [確認_正常系] - value が "555555" であること。(追加した値が保存されていることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_config); // [確認_正常系] - 再構築後の cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        20u,
-        current
-            .value_storage_size); // [確認_正常系] - current.value_storage_size が 20 であること。(断片化だけの場合はストレージ容量が増えないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_validate); // [確認_正常系] - 同容量再構築後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 断片化時の cplat_hashtable_add() の戻り値が CPLAT_OK であること。(再構築して追加が成功したことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_add);
+    // [確認_正常系] - 再構築後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);
+    // [確認_正常系] - value が "555555" であること。(追加した値が保存されていることの確認)
+    EXPECT_STREQ("555555", static_cast<const char *>(value));
+    // [確認_正常系] - 再構築後の cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_config);
+    // [確認_正常系] - current.value_storage_size が 20 であること。(断片化だけの場合はストレージ容量が増えないことの確認)
+    EXPECT_EQ(20u, current.value_storage_size);
+    // [確認_正常系] - 同容量再構築後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -171,27 +158,18 @@ TEST_F(hashtableGrowableTest, update_rec_grows_value_storage)
     int actual_ret_config = cplat_hashtable_get_config_val(ht, &current);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_update); // [確認_正常系] - cplat_hashtable_update_rec() の戻り値が CPLAT_OK であること。(値ストレージを拡張して更新が成功したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find); // [確認_正常系] - 拡張後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "12345678901",
-        static_cast<const char *>(
-            value)); // [確認_正常系] - value が "12345678901" であること。(更新した値が保存されていることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_config); // [確認_正常系] - 更新後の cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        22u,
-        current
-            .value_storage_size); // [確認_正常系] - current.value_storage_size が 22 であること。(旧値と新値が共存できる必要量まで値ストレージが増えたことの確認)
-    EXPECT_EQ(
-        2u,
-        current
-            .capacity); // [確認_正常系] - current.capacity が 2 であること。(更新では capacity が変わらないことの確認)
+    // [確認_正常系] - cplat_hashtable_update_rec() の戻り値が CPLAT_OK であること。(値ストレージを拡張して更新が成功したことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_update);
+    // [確認_正常系] - 拡張後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);
+    // [確認_正常系] - value が "12345678901" であること。(更新した値が保存されていることの確認)
+    EXPECT_STREQ("12345678901", static_cast<const char *>(value));
+    // [確認_正常系] - 更新後の cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_config);
+    // [確認_正常系] - current.value_storage_size が 22 であること。(旧値と新値が共存できる必要量まで値ストレージが増えたことの確認)
+    EXPECT_EQ(22u, current.value_storage_size);
+    // [確認_正常系] - current.capacity が 2 であること。(更新では capacity が変わらないことの確認)
+    EXPECT_EQ(2u, current.capacity);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -222,30 +200,21 @@ TEST_F(hashtableGrowableTest, upsert_and_update_grow_required_regions)
     int actual_ret_config = cplat_hashtable_get_config_val(ht, &current);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_upsert); // [確認_正常系] - cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。(レコードと値ストレージを拡張して upsert が成功したことの確認)
+    // [確認_正常系] - cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。(レコードと値ストレージを拡張して upsert が成功したことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_upsert);
     EXPECT_EQ(1, inserted); // [確認_正常系] - inserted が 1 であること。(upsert が新規追加として完了したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_update); // [確認_正常系] - cplat_hashtable_update() の戻り値が CPLAT_OK であること。(値ストレージを拡張して update が成功したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find); // [確認_正常系] - update 後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "12345678901",
-        static_cast<const char *>(
-            value)); // [確認_正常系] - value が "12345678901" であること。(update 後の値が保存されていることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_config); // [確認_正常系] - 更新後の cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        2u,
-        current
-            .capacity); // [確認_正常系] - current.capacity が 2 であること。(upsert により capacity が 2 倍になったことの確認)
-    EXPECT_GE(
-        current.value_storage_size,
-        15u); // [確認_正常系] - current.value_storage_size が 15 以上であること。(新旧値が共存できる値ストレージ容量であることの確認)
+    // [確認_正常系] - cplat_hashtable_update() の戻り値が CPLAT_OK であること。(値ストレージを拡張して update が成功したことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_update);
+    // [確認_正常系] - update 後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);
+    // [確認_正常系] - value が "12345678901" であること。(update 後の値が保存されていることの確認)
+    EXPECT_STREQ("12345678901", static_cast<const char *>(value));
+    // [確認_正常系] - 更新後の cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_config);
+    // [確認_正常系] - current.capacity が 2 であること。(upsert により capacity が 2 倍になったことの確認)
+    EXPECT_EQ(2u, current.capacity);
+    // [確認_正常系] - current.value_storage_size が 15 以上であること。(新旧値が共存できる値ストレージ容量であることの確認)
+    EXPECT_GE(current.value_storage_size, 15u);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -269,10 +238,9 @@ TEST_F(hashtableGrowableTest, allocation_failure_preserves_original_buffers)
     (void)cplat_hashtable_buffer_ref(ht, &mgmt_before, &data_before);
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_calloc(_, _))
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。(移行計画の確保が呼び出されたことの確認)
-                       // [Pre-Assert手順] - cplat_calloc() から、移行計画の確保に対して nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。(移行計画の確保が呼び出されたことの確認)
+    // [Pre-Assert手順] - cplat_calloc() から、移行計画の確保に対して nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr));
 
     // Act
     int actual_ret_add = cplat_hashtable_add(
@@ -282,19 +250,16 @@ TEST_F(hashtableGrowableTest, allocation_failure_preserves_original_buffers)
     int actual_ret_count = cplat_hashtable_count(ht, &count);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        actual_ret_add); // [確認_異常系] - 自動拡張を要求した cplat_hashtable_add() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_ref); // [確認_正常系] - 失敗後の cplat_hashtable_buffer_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        mgmt_before,
-        mgmt_after); // [確認_正常系] - mgmt_after が mgmt_before と一致すること。(失敗後も管理領域の先頭が変わらないことの確認)
-    EXPECT_EQ(
-        data_before,
-        data_after); // [確認_正常系] - data_after が data_before と一致すること。(失敗後もデータ領域の先頭が変わらないことの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_count); // [確認_正常系] - 失敗後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - 自動拡張を要求した cplat_hashtable_add() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret_add);
+    // [確認_正常系] - 失敗後の cplat_hashtable_buffer_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_ref);
+    // [確認_正常系] - mgmt_after が mgmt_before と一致すること。(失敗後も管理領域の先頭が変わらないことの確認)
+    EXPECT_EQ(mgmt_before, mgmt_after);
+    // [確認_正常系] - data_after が data_before と一致すること。(失敗後もデータ領域の先頭が変わらないことの確認)
+    EXPECT_EQ(data_before, data_after);
+    // [確認_正常系] - 失敗後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_count);
     EXPECT_EQ(1u, count); // [確認_正常系] - count が 1 であること。(失敗した追加によって件数が変わらないことの確認)
 
     // Cleanup
@@ -325,15 +290,13 @@ TEST_F(hashtableGrowableTest, limits_preserve_original_table)
     int actual_ret_validate = cplat_hashtable_validate(ht);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_LIMIT_EXCEEDED,
-        actual_ret_add); // [確認_異常系] - 上限到達時の cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_count); // [確認_正常系] - 失敗後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - 上限到達時の cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_add);
+    // [確認_正常系] - 失敗後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_count);
     EXPECT_EQ(2u, count); // [確認_正常系] - count が 2 であること。(失敗した追加によって件数が変わらないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_validate); // [確認_正常系] - 失敗後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 失敗後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -356,9 +319,8 @@ TEST_F(hashtableGrowableTest, ordinary_create_remains_fixed_capacity)
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 通常の満杯テーブルに 2 件目のキーを指定して cplat_hashtable_add() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_LIMIT_EXCEEDED,
-        actual_ret_add); // [確認_異常系] - 通常の create で構築した満杯テーブルへの cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。(自動拡張せず固定長の結果コードを維持したことの確認)
+    // [確認_異常系] - 通常の create で構築した満杯テーブルへの cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。(自動拡張せず固定長の結果コードを維持したことの確認)
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_add);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -383,11 +345,10 @@ TEST_F(hashtableGrowableTest, create_rejects_invalid_growth_config)
         &ht); // [手順] - 初期値未満かつ固定長値用の上限を指定して cplat_hashtable_create_growable() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - 不正な拡張設定を渡した cplat_hashtable_create_growable() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(nullptr,
-              ht); // [確認_異常系] - ht が nullptr であること。(失敗時に出力ハンドルが nullptr になったことの確認)
+    // [確認_異常系] - 不正な拡張設定を渡した cplat_hashtable_create_growable() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - ht が nullptr であること。(失敗時に出力ハンドルが nullptr になったことの確認)
+    EXPECT_EQ(nullptr, ht);
 }
 
 // 有限の寿命 (3) で reuse_deleted が 0 の場合、push_deleted を呼ばなければ拡張し、1 回呼べば拡張しないことの確認
@@ -410,81 +371,46 @@ TEST_F(hashtableGrowableTest, finite_lifetime_three_grows_without_push_and_reuse
     // Pre-Assert
 
     // Act
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_create_growable(
-                  &config, &growth,
-                  &ht_no_push)); // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_no_push, "k1", "v1",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_no_push, "k2", "v2",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_delete(ht_no_push,
-                                     "k1")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_delete(ht_no_push,
-                                     "k2")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(
-                            ht_no_push, "k3", "v3",
-                            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - push_deleted なしで別キーを追加する。
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht_no_push));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_no_push, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_no_push, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_no_push, "k1"));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_no_push, "k2"));
+    // [手順] - push_deleted なしで別キーを追加する。
     // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_get_config_val(
-                  ht_no_push,
-                  &current_no_push)); // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_no_push, "k3", "v3", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht_no_push, &current_no_push));
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_create_growable(
-                  &config, &growth,
-                  &ht_with_push)); // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_with_push, "k1", "v1",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_with_push, "k2", "v2",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_delete(ht_with_push,
-                                     "k1")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_delete(ht_with_push,
-                                     "k2")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_deleted_count(
-            ht_with_push,
-            &deleted_before_push)); // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_push_deleted(
-                            ht_with_push)); // [手順] - lifetime=3 のため 1 回目の push_deleted で削除済みを空へ戻す。
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht_with_push));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_with_push, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_with_push, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_with_push, "k1"));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_with_push, "k2"));
+    // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht_with_push, &deleted_before_push));
+    // [手順] - lifetime=3 のため 1 回目の push_deleted で削除済みを空へ戻す。
     // [確認_正常系] - cplat_hashtable_push_deleted() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_deleted_count(
-            ht_with_push,
-            &deleted_after_push)); // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_empty_count(
-                  ht_with_push,
-                  &empty_after_push)); // [状態確認] - cplat_hashtable_empty_count() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_add(ht_with_push, "k3", "v3",
-                                  CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 空へ戻った後に別キーを追加する。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_push_deleted(ht_with_push));
+    // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht_with_push, &deleted_after_push));
+    // [状態確認] - cplat_hashtable_empty_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_empty_count(ht_with_push, &empty_after_push));
+    // [手順] - 空へ戻った後に別キーを追加する。
     // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_get_config_val(
-            ht_with_push,
-            &current_with_push)); // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_with_push, "k3", "v3", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht_with_push, &current_with_push));
 
     // Assert
     EXPECT_GT(current_no_push.capacity, 2U);   // [確認_正常系] - push_deleted なしでは容量が増えること。
@@ -517,77 +443,48 @@ TEST_F(hashtableGrowableTest, infinite_lifetime_grows_even_with_push_and_does_no
     // Pre-Assert
 
     // Act
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_create_growable(
-                  &config, &growth,
-                  &ht_push)); // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_push, "k1", "v1",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_push, "k2", "v2",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(
-                            ht_push, "k1")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(
-                            ht_push, "k2")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht_push));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_push, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_push, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_push, "k1"));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_push, "k2"));
     for (int i = 0; i < 5; i++)
     {
-        ASSERT_EQ(CPLAT_OK, cplat_hashtable_push_deleted(ht_push)); // [手順] - 寿命無限で push_deleted を繰り返す。
+        // [手順] - 寿命無限で push_deleted を繰り返す。
         // [確認_正常系 回数=5] - cplat_hashtable_push_deleted() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_hashtable_push_deleted(ht_push));
     }
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_deleted_count(
-            ht_push,
-            &deleted_after_push)); // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_push, "k3", "v3",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_get_config_val(
-            ht_push, &current_push)); // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht_push, &deleted_after_push));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_push, "k3", "v3", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht_push, &current_push));
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_create_growable(
-                  &config, &growth,
-                  &ht_purge)); // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_purge, "k1", "v1",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_purge, "k2", "v2",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(
-                            ht_purge, "k1")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(
-                            ht_purge, "k2")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_purge_deleted(ht_purge)); // [手順] - purge_deleted で削除済みを空へ戻す。
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht_purge));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_purge, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_purge, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_purge, "k1"));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_purge, "k2"));
+    // [手順] - purge_deleted で削除済みを空へ戻す。
     // [確認_正常系] - cplat_hashtable_purge_deleted() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_empty_count(
-                  ht_purge,
-                  &empty_after_purge)); // [状態確認] - cplat_hashtable_empty_count() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht_purge, "k3", "v3",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_get_config_val(
-                  ht_purge,
-                  &current_purge)); // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_purge_deleted(ht_purge));
+    // [状態確認] - cplat_hashtable_empty_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_empty_count(ht_purge, &empty_after_purge));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_purge, "k3", "v3", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht_purge, &current_purge));
 
     // Assert
     EXPECT_EQ(2U, deleted_after_push); // [確認_正常系] - push_deleted を繰り返しても削除済み件数が 2 のままであること。
@@ -616,28 +513,21 @@ TEST_F(hashtableGrowableTest, lifetime_two_does_not_grow_on_repeated_add_delete)
     // Pre-Assert
 
     // Act
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(
-                            &config, &growth,
-                            &ht)); // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));
     for (int i = 0; i < 6; i++)
     {
         char key[8] = {};
         (void)snprintf(key, sizeof(key), "k%d", i);
-        ASSERT_EQ(
-            CPLAT_OK,
-            cplat_hashtable_add(
-                ht, key, "v",
-                CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [確認_正常系 回数=6] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK,
-                  cplat_hashtable_delete(
-                      ht, key)); // [確認_正常系 回数=6] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+        // [確認_正常系 回数=6] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, key, "v", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+        // [確認_正常系 回数=6] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht, key));
     } // [手順] - lifetime=2 で異なるキーの追加と削除を 6 回繰り返す。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_get_config_val(
-                  ht, &current)); // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_deleted_count(
-                  ht, &deleted_count)); // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht, &current));
+    // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht, &deleted_count));
 
     // Assert
     EXPECT_EQ(2U, current.capacity); // [確認_正常系] - 容量が初期値 2 のままであること。
@@ -663,39 +553,25 @@ TEST_F(hashtableGrowableTest, reuse_deleted_prevents_growth_even_with_infinite_l
     // Pre-Assert
 
     // Act
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(
-                            &config, &growth,
-                            &ht)); // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht, "k1", "v1",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht, "k2", "v2",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(
-                            ht, "k1")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(
-                            ht, "k2")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht, "k3", "v3",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_add(
-                  ht, "k4", "v4",
-                  CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 削除済みスロットを再利用して別キーを追加する。
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht, "k1"));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht, "k2"));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k3", "v3", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [手順] - 削除済みスロットを再利用して別キーを追加する。
     // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_get_config_val(
-                  ht, &current)); // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_deleted_count(
-                  ht, &deleted_count)); // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k4", "v4", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht, &current));
+    // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht, &deleted_count));
 
     // Assert
     EXPECT_EQ(2U, current.capacity); // [確認_正常系] - 容量が 2 のまま増えないこと。
@@ -721,32 +597,21 @@ TEST_F(hashtableGrowableTest, deleting_and_readding_same_key_does_not_grow_capac
     // Pre-Assert
 
     // Act
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(
-                            &config, &growth,
-                            &ht)); // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht, "k1", "v1",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht, "k2", "v2",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(
-                            ht, "k1")); // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_add(
-                  ht, "k1", "v1_new",
-                  CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 削除済みとなった同一キーを再び追加する。
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht, "k1"));
+    // [手順] - 削除済みとなった同一キーを再び追加する。
     // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_get_config_val(
-                  ht, &current)); // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_deleted_count(
-                  ht, &deleted_count)); // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k1", "v1_new", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht, &current));
+    // [状態確認] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_deleted_count(ht, &deleted_count));
 
     // Assert
     EXPECT_EQ(2U, current.capacity); // [確認_正常系] - 容量が 2 のまま増えないこと。
@@ -775,29 +640,22 @@ TEST_F(hashtableGrowableTest, add_grows_key_storage_even_when_record_slots_are_e
     // Pre-Assert
 
     // Act
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(
-                            &config, &growth,
-                            &ht)); // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "aaaa", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // 5 byte 消費
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));
+    // 5 byte 消費
     // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_empty_count(
-                  ht, &empty_count)); // [状態確認] - cplat_hashtable_empty_count() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_OK,
-        cplat_hashtable_add(
-            ht, "bbbbbb", "v2",
-            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [手順] - 空きスロットが残る状態で可変長キー領域を超える 7 byte のキーを追加する。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "aaaa", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_empty_count() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_empty_count(ht, &empty_count));
+    // [手順] - 空きスロットが残る状態で可変長キー領域を超える 7 byte のキーを追加する。
     // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_get_config_val(
-                  ht, &current)); // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_find_value_ref(
-                            ht, "aaaa",
-                            &val_a)); // [状態確認] - cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_find_value_ref(
-                            ht, "bbbbbb",
-                            &val_b)); // [状態確認] - cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "bbbbbb", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+    // [状態確認] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_get_config_val(ht, &current));
+    // [状態確認] - cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_find_value_ref(ht, "aaaa", &val_a));
+    // [状態確認] - cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_find_value_ref(ht, "bbbbbb", &val_b));
 
     // Assert
     EXPECT_EQ(3U, empty_count);               // [確認_正常系] - 追加前の空きスロットが 3 件存在すること。

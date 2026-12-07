@@ -23,8 +23,8 @@ namespace
 static void assert_path_get_full_success(char *path_out, size_t path_size, const char *path)
 {
     cplat_error err;
-    ASSERT_EQ(0, cplat_path_get_full(path_out, path_size, &err, path));
     // [状態確認] - cplat_path_get_full() の戻り値が 0 であること。
+    ASSERT_EQ(0, cplat_path_get_full(path_out, path_size, &err, path));
 }
 // [サブ手順終了]
 
@@ -32,10 +32,8 @@ static void assert_path_get_full_success(char *path_out, size_t path_size, const
 static void build_path(char *path_out, size_t path_size, const char *lhs, const char *rhs)
 {
     int written = std::snprintf(path_out, path_size, "%s/%s", lhs, rhs);
-    ASSERT_GE(written, 0);
-    // [状態確認] - written が 0 以上であること。
-    ASSERT_LT((size_t)written, path_size);
-    // [状態確認] - written が path_size より小さいこと。
+    ASSERT_GE(written, 0);                 // [状態確認] - written が 0 以上であること。
+    ASSERT_LT((size_t)written, path_size); // [状態確認] - written が path_size より小さいこと。
 }
 // [サブ手順終了]
 
@@ -44,10 +42,8 @@ static void build_three_part_path(char *path_out, size_t path_size, const char *
                                   const char *rhs)
 {
     int written = std::snprintf(path_out, path_size, "%s/%s/%s", lhs, middle, rhs);
-    ASSERT_GE(written, 0);
-    // [状態確認] - written が 0 以上であること。
-    ASSERT_LT((size_t)written, path_size);
-    // [状態確認] - written が path_size より小さいこと。
+    ASSERT_GE(written, 0);                 // [状態確認] - written が 0 以上であること。
+    ASSERT_LT((size_t)written, path_size); // [状態確認] - written が path_size より小さいこと。
 }
 // [サブ手順終了]
 
@@ -74,17 +70,12 @@ TEST_F(pathsEqualTest, returns_einval_for_null_lhs)
         &last_error); // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              rc); // [確認_異常系] - cplat_path_equal() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_INVALID_ARGUMENT)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
-    EXPECT_EQ(
-        1,
-        cplat_error_is_set(
-            &last_error)); // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
+    // [確認_異常系] - cplat_path_equal() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
+    // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
+    EXPECT_EQ(1, cplat_error_is_set(&last_error));
 }
 
 // 右辺パスの取得に失敗した場合にそのエラーを返すことの確認
@@ -95,9 +86,9 @@ TEST_F(pathsEqualTest, returns_error_when_rhs_path_cannot_be_resolved)
     cplat_error err;
     int equal = 1;
 
-    ASSERT_EQ(CPLAT_OK, cplat_path_get_full(lhs, sizeof(lhs), nullptr,
-                                            ".")); // [状態] - カレント ディレクトリから左辺パスを取得する。
+    // [状態] - カレント ディレクトリから左辺パスを取得する。
     // [状態確認] - cplat_path_get_full() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_path_get_full(lhs, sizeof(lhs), nullptr, "."));
 
     // Pre-Assert
 
@@ -106,13 +97,10 @@ TEST_F(pathsEqualTest, returns_error_when_rhs_path_cannot_be_resolved)
                                   &err); // [手順] - 右辺に nullptr を渡して cplat_path_equal() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              result); // [確認_異常系] - cplat_path_equal() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_INVALID_ARGUMENT)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    // [確認_異常系] - cplat_path_equal() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
     EXPECT_EQ(1, equal); // [確認_異常系] - equal が 1 であること。(右辺取得に失敗して比較結果が変更されないことの確認)
 }
 
@@ -129,13 +117,10 @@ TEST_F(pathsEqualTest, returns_invalid_argument_for_null_equal_out)
                                   &err); // [手順] - equal_out に nullptr を渡して cplat_path_equal() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              result); // [確認_異常系] - cplat_path_equal() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_INVALID_ARGUMENT)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    // [確認_異常系] - cplat_path_equal() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
 
 // 相対パスと絶対パスが同じ実体なら一致と判定されることの確認
@@ -228,23 +213,19 @@ TEST_F(pathsEqualTest, returns_enomem_when_lhs_normalization_allocation_fails)
     int equal = 0;   // [状態] - equal_out の受け取り先を 0 で初期化する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_calloc(PLATFORM_PATH_MAX, sizeof(size_t)))
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - cplat_calloc() が PLATFORM_PATH_MAX、sizeof を指定して 1 回呼び出されること。(左辺パスの正規化用メモリを確保する呼び出しであることの確認)
-                       // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_calloc() が PLATFORM_PATH_MAX、sizeof を指定して 1 回呼び出されること。(左辺パスの正規化用メモリを確保する呼び出しであることの確認)
+    // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_calloc(PLATFORM_PATH_MAX, sizeof(size_t))).WillOnce(Return(nullptr));
 
     // Act
     int rc = cplat_path_equal("/lhs", "/rhs", &equal,
                               &err); // [手順] - 2 つの絶対パスを指定して cplat_path_equal() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
-              rc); // [確認_異常系] - cplat_path_equal() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_OUT_OF_MEMORY)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_OUT_OF_MEMORY であることの確認)
+    // [確認_異常系] - cplat_path_equal() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_OUT_OF_MEMORY であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_OUT_OF_MEMORY));
 }
 
 // Linux では大小文字を区別して比較されることの確認
@@ -303,8 +284,8 @@ TEST_F(pathsEqualTest, resolves_symlinks_but_not_hard_links_on_linux)
     std::string hard = dir + "/hard.txt";
     std::error_code ec;
     (void)std::filesystem::remove_all(dir, ec);
-    ASSERT_TRUE(std::filesystem::create_directories(
-        dir, ec)); // [状態確認] - std::filesystem::create_directories() の戻り値が true であること。
+    // [状態確認] - std::filesystem::create_directories() の戻り値が true であること。
+    ASSERT_TRUE(std::filesystem::create_directories(dir, ec));
     {
         int fd = ::open(target.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
         ASSERT_GE(fd, 0); // [状態確認] - fd が 0 以上であること。
@@ -344,14 +325,15 @@ TEST_F(pathsEqualTest, compares_nonexistent_and_realpath_failing_paths_on_linux)
     int fallback_equal = 0;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - realpath() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - realpath() から、errno に ENOENT を設定して nullptr を返す。
     EXPECT_CALL(mock_stdlib, realpath(_, _, _, _, _))
         .WillRepeatedly(Invoke(
             [](const char *, int, const char *, const char *, char *) -> char *
             {
                 errno = ENOENT;
                 return nullptr;
-            })); // [Pre-Assert確認_正常系] - realpath() が任意の回数呼び出されること。
-                 // [Pre-Assert手順] - realpath() から、errno に ENOENT を設定して nullptr を返す。
+            }));
 
     // Act
     int rc_eq = cplat_path_equal("/nonexistent_cplat/dir/../a.txt", "/nonexistent_cplat/a.txt", &nonexist_equal, &err);
@@ -474,27 +456,25 @@ TEST_F(pathsEqualTest, preserves_equal_out_when_conversion_or_compare_fails_on_w
     int equal_cmp = 88;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CompareStringOrdinal(_, _, _, _, _, _, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - CompareStringOrdinal() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - CompareStringOrdinal() から 0 を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .WillOnce(
-            Return(ERROR_INVALID_PARAMETER)); // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
-                                              // [Pre-Assert手順] - GetLastError() から ERROR_INVALID_PARAMETER を返す。
+    // [Pre-Assert確認_異常系] - CompareStringOrdinal() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CompareStringOrdinal() から 0 を返す。
+    EXPECT_CALL(mock_windows, CompareStringOrdinal(_, _, _, _, _, _, _, _)).WillOnce(Return(0));
+    // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から ERROR_INVALID_PARAMETER を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_INVALID_PARAMETER));
 
     // Act
     int rc_conv = cplat_path_equal("C:/tmp/\x80.txt", "C:/tmp/a.txt", &equal_conv, &err_conv);
     int rc_cmp = cplat_path_equal("C:/tmp/a.txt", "C:/tmp/a.txt", &equal_cmp, &err_cmp);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING,
-              rc_conv);        // [確認_異常系] - 不正な UTF-8 は CPLAT_ERR_INVALID_ENCODING を返すこと。
+    // [確認_異常系] - 不正な UTF-8 は CPLAT_ERR_INVALID_ENCODING を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, rc_conv);
     EXPECT_EQ(77, equal_conv); // [確認_異常系] - equal_conv が変更されないこと。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        rc_cmp); // [確認_異常系] - rc_cmp が CPLAT_ERR_INVALID_ARGUMENT であること。(CompareStringOrdinal() の失敗が変換されたことの確認)
+    // [確認_異常系] - rc_cmp が CPLAT_ERR_INVALID_ARGUMENT であること。(CompareStringOrdinal() の失敗が変換されたことの確認)
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc_cmp);
     EXPECT_EQ(88, equal_cmp); // [確認_異常系] - equal_cmp が変更されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              cplat_error_get_domain(&err_cmp)); // [確認_異常系] - Win32 詳細エラーが記録されること。
+    // [確認_異常系] - Win32 詳細エラーが記録されること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&err_cmp));
 }
 #endif

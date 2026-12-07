@@ -193,22 +193,21 @@ TEST_F(serviceLinuxTest, prepare_run_blocks_sighup)
     NiceMock<Mock_signal> mock_signal;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - pthread_sigmask() が SIG_BLOCK を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - pthread_sigmask() から 1 回目は 0、2 回目は EINVAL を返す。
     EXPECT_CALL(mock_signal, pthread_sigmask(_, _, _, SIG_BLOCK, _, nullptr))
         .WillOnce(Return(0))
-        .WillOnce(Return(
-            EINVAL)); // [Pre-Assert確認_正常系] - pthread_sigmask() が SIG_BLOCK を指定して 2 回呼び出されること。
-                      // [Pre-Assert手順] - pthread_sigmask() から 1 回目は 0、2 回目は EINVAL を返す。
+        .WillOnce(Return(EINVAL));
 
     // Act
     int actual_ok = cplat_service_prepare_run();  // [手順] - 1 回目の cplat_service_prepare_run() を呼び出す。
     int actual_err = cplat_service_prepare_run(); // [手順] - 2 回目の cplat_service_prepare_run() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ok); // [確認_正常系] - 1 回目の cplat_service_prepare_run() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_err); // [確認_異常系] - 2 回目の cplat_service_prepare_run() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_正常系] - 1 回目の cplat_service_prepare_run() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ok);
+    // [確認_異常系] - 2 回目の cplat_service_prepare_run() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_err);
 }
 
 // 非 root 時の install / uninstall が自動昇格せず CPLAT_ERR_PERMISSION_DENIED を返すことの確認
@@ -219,11 +218,10 @@ TEST_F(serviceLinuxTest, install_and_uninstall_require_root_without_elevation)
     cplat_service_definition def = make_def();
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillRepeatedly(DoAll(
-            SetArgPointee<0>(0),
-            Return(CPLAT_OK))); // [Pre-Assert確認_異常系] - cplat_elevated_process_is_elevated() が呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_elevated_process_is_elevated() が呼び出されること。
     // [Pre-Assert手順] - cplat_elevated_process_is_elevated() から非 root (0) を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillRepeatedly(DoAll(SetArgPointee<0>(0), Return(CPLAT_OK)));
 
     // Act
     int actual_install =
@@ -231,12 +229,10 @@ TEST_F(serviceLinuxTest, install_and_uninstall_require_root_without_elevation)
     int actual_uninstall = cplat_service_uninstall(&def); // [手順] - 非 root で cplat_service_uninstall() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_PERMISSION_DENIED,
-        actual_install); // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_PERMISSION_DENIED,
-        actual_uninstall); // [確認_異常系] - cplat_service_uninstall() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_install);
+    // [確認_異常系] - cplat_service_uninstall() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_uninstall);
 }
 
 // StartLimit 到達可能性検査 (到達不能およびオーバーフロー) で install が拒否されることの確認
@@ -267,12 +263,10 @@ TEST_F(serviceLinuxTest, install_rejects_unreachable_start_limit)
         cplat_service_install(&def, &overflow); // [手順] - オーバーフロー設定で cplat_service_install() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_unreachable); // [確認_異常系] - 到達不能時の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_overflow); // [確認_異常系] - オーバーフロー時の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 到達不能時の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_unreachable);
+    // [確認_異常系] - オーバーフロー時の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_overflow);
 }
 
 // 受理できない時間項目の制御種別と時間幅で install が拒否されることの確認
@@ -331,9 +325,8 @@ TEST_F(serviceLinuxTest, install_rejects_invalid_time_settings)
     ASSERT_EQ(cases.size(), actual_results.size()); // [確認_異常系] - すべての入力を試したこと。
     for (size_t i = 0U; i < actual_results.size(); i++)
     {
-        EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_results[i])
-            << "case "
-            << i; // [確認_異常系] - 各入力の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+        // [確認_異常系] - 各入力の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+        EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_results[i]) << "case " << i;
     }
 }
 
@@ -350,24 +343,25 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
     std::vector<systemctl_call> calls;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillOnce(DoAll(
-            SetArgPointee<0>(1),
-            Return(
-                CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillOnce(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+    // [Pre-Assert確認_正常系] - cplat_process_get_executable_path() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillOnce(Invoke(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [Pre-Assert確認_正常系] - cplat_process_get_executable_path() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返す。
+            }));
+    // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列、"w" と等しい文字列を指定して cplat_fopen() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から fake_unit_fp を返す。
     EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("/etc/systemd/system/my-service.service"), StrEq("w"), _))
-        .WillOnce(Return(
-            fake_unit_fp)); // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列、"w" と等しい文字列を指定して cplat_fopen() が 1 回呼び出されること。
-                            // [Pre-Assert手順] - cplat_fopen() から fake_unit_fp を返す。
+        .WillOnce(Return(fake_unit_fp));
+    // [Pre-Assert確認_正常系] - fake_unit_fp を指定して cplat_fclose() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillOnce(Invoke(
             [&written_unit](FILE *fp, cplat_error *)
@@ -380,14 +374,12 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            })); // [Pre-Assert確認_正常系] - fake_unit_fp を指定して cplat_fclose() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返す。
+            }));
+    // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から、systemctl --version には出力 "systemd 248 (248-1)" を渡し、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(3)
-        .WillRepeatedly(Invoke(
-            systemctl_stub(&calls, "systemd 248 (248-1)\n", "",
-                           CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 3 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_run_sync() から、systemctl --version には出力 "systemd 248 (248-1)" を渡し、終了コード 0 を設定して CPLAT_OK を返す。
+        .WillRepeatedly(Invoke(systemctl_stub(&calls, "systemd 248 (248-1)\n", "", CPLAT_OK)));
 
     // Act
     int actual_ret =
@@ -395,39 +387,28 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
-    EXPECT_THAT(
-        written_unit,
-        HasSubstr(
-            "ExecStart=/usr/local/bin/my-service run\n")); // [確認_正常系] - written_unit に既定の ExecStart 行が含まれること。
-    EXPECT_THAT(
-        written_unit,
-        HasSubstr(
-            "StartLimitIntervalSec=60\n")); // [確認_正常系] - written_unit に StartLimitIntervalSec=60 が含まれること。
-    EXPECT_THAT(written_unit,
-                HasSubstr("StartLimitBurst=5\n")); // [確認_正常系] - written_unit に StartLimitBurst=5 が含まれること。
-    EXPECT_THAT(
-        written_unit,
-        HasSubstr("Restart=on-failure\n")); // [確認_正常系] - written_unit に Restart=on-failure が含まれること。
-    EXPECT_THAT(written_unit,
-                HasSubstr("RestartSec=5\n")); // [確認_正常系] - written_unit に RestartSec=5 が含まれること。
-    EXPECT_THAT(written_unit,
-                HasSubstr("WatchdogSec=30\n")); // [確認_正常系] - written_unit に WatchdogSec=30 が含まれること。
-    EXPECT_THAT(
-        written_unit,
-        HasSubstr("OOMScoreAdjust=-1000\n")); // [確認_正常系] - written_unit に OOMScoreAdjust=-1000 が含まれること。
-    EXPECT_THAT(
-        written_unit,
-        HasSubstr(
-            "ManagedOOMPreference=omit\n")); // [確認_正常系] - written_unit に ManagedOOMPreference=omit が含まれること。
-    EXPECT_THAT(
-        written_unit,
-        HasSubstr(
-            "ExecReload=/bin/kill -HUP $MAINPID\n"));   // [確認_正常系] - written_unit に ExecReload 行が含まれること。
+    // [確認_正常系] - written_unit に既定の ExecStart 行が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("ExecStart=/usr/local/bin/my-service run\n"));
+    // [確認_正常系] - written_unit に StartLimitIntervalSec=60 が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("StartLimitIntervalSec=60\n"));
+    // [確認_正常系] - written_unit に StartLimitBurst=5 が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("StartLimitBurst=5\n"));
+    // [確認_正常系] - written_unit に Restart=on-failure が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("Restart=on-failure\n"));
+    // [確認_正常系] - written_unit に RestartSec=5 が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("RestartSec=5\n"));
+    // [確認_正常系] - written_unit に WatchdogSec=30 が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("WatchdogSec=30\n"));
+    // [確認_正常系] - written_unit に OOMScoreAdjust=-1000 が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("OOMScoreAdjust=-1000\n"));
+    // [確認_正常系] - written_unit に ManagedOOMPreference=omit が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("ManagedOOMPreference=omit\n"));
+    // [確認_正常系] - written_unit に ExecReload 行が含まれること。
+    EXPECT_THAT(written_unit, HasSubstr("ExecReload=/bin/kill -HUP $MAINPID\n"));
     ASSERT_EQ(3U, calls.size());                        // [確認_正常系] - systemctl を 3 回実行すること。
     EXPECT_EQ("systemctl --version", calls[0].command); // [確認_正常系] - 最初に systemctl --version を実行すること。
-    EXPECT_TRUE(
-        calls[0]
-            .stdout_callback); // [確認_正常系] - systemctl --version の標準出力を取り込むこと。(popen() を使わないことの確認)
+    // [確認_正常系] - systemctl --version の標準出力を取り込むこと。(popen() を使わないことの確認)
+    EXPECT_TRUE(calls[0].stdout_callback);
 }
 
 // disable_* オプションおよび空 run_args での unit 生成内容の確認
@@ -447,23 +428,24 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
     ASSERT_NE(nullptr, fake_unit_fp); // [状態確認] - 一時ファイルを開けること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillOnce(DoAll(
-            SetArgPointee<0>(1),
-            Return(
-                CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillOnce(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+    // [Pre-Assert確認_正常系] - cplat_process_get_executable_path() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillOnce(Invoke(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [Pre-Assert確認_正常系] - cplat_process_get_executable_path() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_fopen(_, _, _))
-        .WillOnce(Return(fake_unit_fp)); // [Pre-Assert確認_正常系] - cplat_fopen() が 1 回呼び出されること。
-                                         // [Pre-Assert手順] - cplat_fopen() から fake_unit_fp を返す。
+            }));
+    // [Pre-Assert確認_正常系] - cplat_fopen() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から fake_unit_fp を返す。
+    EXPECT_CALL(mock_cplat, cplat_fopen(_, _, _)).WillOnce(Return(fake_unit_fp));
+    // [Pre-Assert確認_正常系] - fake_unit_fp を指定して cplat_fclose() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillOnce(Invoke(
             [&written_unit](FILE *fp, cplat_error *)
@@ -476,14 +458,12 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            })); // [Pre-Assert確認_正常系] - fake_unit_fp を指定して cplat_fclose() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返す。
+            }));
+    // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 2 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(2)
-        .WillRepeatedly(
-            DoAll(SetArgPointee<2>(0),
-                  Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 2 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返す。
+        .WillRepeatedly(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_service_install(
@@ -491,14 +471,13 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
-    EXPECT_THAT(
-        written_unit,
-        HasSubstr("ExecStart=/usr/local/bin/my-service\n"));   // [確認_正常系] - 引数なし ExecStart が出力されること。
+    // [確認_正常系] - 引数なし ExecStart が出力されること。
+    EXPECT_THAT(written_unit, HasSubstr("ExecStart=/usr/local/bin/my-service\n"));
     EXPECT_THAT(written_unit, Not(HasSubstr("Restart=")));     // [確認_正常系] - Restart= が出力されないこと。
     EXPECT_THAT(written_unit, Not(HasSubstr("StartLimit")));   // [確認_正常系] - StartLimit が出力されないこと。
     EXPECT_THAT(written_unit, Not(HasSubstr("WatchdogSec="))); // [確認_正常系] - WatchdogSec= が出力されないこと。
-    EXPECT_THAT(written_unit,
-                Not(HasSubstr("OOMScoreAdjust=")));           // [確認_正常系] - OOMScoreAdjust= が出力されないこと。
+    // [確認_正常系] - OOMScoreAdjust= が出力されないこと。
+    EXPECT_THAT(written_unit, Not(HasSubstr("OOMScoreAdjust=")));
     EXPECT_THAT(written_unit, Not(HasSubstr("ExecReload="))); // [確認_正常系] - ExecReload= が出力されないこと。
 }
 
@@ -524,10 +503,12 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
             })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_fopen() がユニット ファイル パスと "w" を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から一時ファイルを返す。
     EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("/etc/systemd/system/my-service.service"), StrEq("w"), _))
-        .WillOnce(Return(
-            fake_unit_fp)); // [Pre-Assert確認_異常系] - cplat_fopen() がユニット ファイル パスと "w" を指定して 1 回呼び出されること。
-                            // [Pre-Assert手順] - cplat_fopen() から一時ファイルを返す。
+        .WillOnce(Return(fake_unit_fp));
+    // [Pre-Assert確認_異常系] - cplat_fclose() が一時ファイルを指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - 一時ファイルを閉じ EIO を記録して EOF を返す。
     EXPECT_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillOnce(Invoke(
             [](FILE *fp, cplat_error *err) -> int
@@ -535,23 +516,20 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
                 (void)std::fclose(fp);
                 cplat_error_capture_errno(err, EIO);
                 return EOF;
-            })); // [Pre-Assert確認_異常系] - cplat_fclose() が一時ファイルを指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - 一時ファイルを閉じ EIO を記録して EOF を返す。
-    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
-        .Times(AnyNumber())
-        .WillRepeatedly(
-            Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
-                               // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+            }));
+    // [Pre-Assert確認_異常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(CPLAT_OK));
+    // [Pre-Assert確認_異常系] - 書き込み失敗の ERROR トレースが 1 回出力されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _, HasSubstr("への書き込みに失敗しました")))
-        .WillOnce(Return(CPLAT_OK)); // [Pre-Assert確認_異常系] - 書き込み失敗の ERROR トレースが 1 回出力されること。
-                                     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+        .WillOnce(Return(CPLAT_OK));
     std::vector<systemctl_call> calls;
-    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
-        .WillOnce(Invoke(systemctl_stub(
-            &calls, "systemd 252 (252-1)\n", "",
-            CPLAT_OK))); // [Pre-Assert確認_異常系] - cplat_process_run_sync() が systemctl --version のための 1 回だけ呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_process_run_sync() が systemctl --version のための 1 回だけ呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から、渡された指定を記録し、終了コード 0 を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
+        .WillOnce(Invoke(systemctl_stub(&calls, "systemd 252 (252-1)\n", "", CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_service_install(&def, nullptr); // [手順] - cplat_service_install() を呼び出す。
@@ -559,10 +537,8 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
     // Assert
     EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_OK 以外であること。
     ASSERT_EQ(1U, calls.size());     // [確認_異常系] - systemctl の実行が 1 回だけであること。
-    EXPECT_EQ(
-        "systemctl --version",
-        calls[0]
-            .command); // [確認_異常系] - 実行したのが systemctl --version だけであること。(systemctl daemon-reload を実行しないことの確認)
+    // [確認_異常系] - 実行したのが systemctl --version だけであること。(systemctl daemon-reload を実行しないことの確認)
+    EXPECT_EQ("systemctl --version", calls[0].command);
 }
 
 // [Unit] に起動回数の制限を書き [Service] には書かないことの確認
@@ -624,18 +600,17 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
     ASSERT_NE(std::string::npos, service_heading); // [確認_正常系] - written_unit に [Service] があること。
     EXPECT_LT(unit_heading, service_heading);      // [確認_正常系] - [Unit] が [Service] より前にあること。
     EXPECT_GT(interval_pos, unit_heading); // [確認_正常系] - StartLimitIntervalSec=60 が [Unit] より後にあること。
-    EXPECT_LT(interval_pos,
-              service_heading);            // [確認_正常系] - StartLimitIntervalSec=60 が [Service] より前にあること。
+    // [確認_正常系] - StartLimitIntervalSec=60 が [Service] より前にあること。
+    EXPECT_LT(interval_pos, service_heading);
     EXPECT_GT(burst_pos, unit_heading);    // [確認_正常系] - StartLimitBurst=5 が [Unit] より後にあること。
     EXPECT_LT(burst_pos, service_heading); // [確認_正常系] - StartLimitBurst=5 が [Service] より前にあること。
     const std::string service_section = written_unit.substr(service_heading);
-    EXPECT_EQ(std::string::npos,
-              service_section.find(
-                  "StartLimitIntervalSec=")); // [確認_正常系] - [Service] に StartLimitIntervalSec= がないこと。
-    EXPECT_EQ(std::string::npos,
-              service_section.find("StartLimitBurst=")); // [確認_正常系] - [Service] に StartLimitBurst= がないこと。
-    EXPECT_EQ(std::string::npos,
-              written_unit.find("ExecReload=")); // [確認_正常系] - on_reload が nullptr のため ExecReload= がないこと。
+    // [確認_正常系] - [Service] に StartLimitIntervalSec= がないこと。
+    EXPECT_EQ(std::string::npos, service_section.find("StartLimitIntervalSec="));
+    // [確認_正常系] - [Service] に StartLimitBurst= がないこと。
+    EXPECT_EQ(std::string::npos, service_section.find("StartLimitBurst="));
+    // [確認_正常系] - on_reload が nullptr のため ExecReload= がないこと。
+    EXPECT_EQ(std::string::npos, written_unit.find("ExecReload="));
 }
 
 // 時間項目の時間幅を systemd の時間指定の単位で書くことの確認
@@ -697,10 +672,10 @@ TEST_F(serviceLinuxTest, install_writes_time_settings_in_systemd_units)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
     EXPECT_THAT(written_unit, HasSubstr("RestartSec=1500ms\n")); // [確認_正常系] - 1.5 [s] をミリ秒の単位で書くこと。
-    EXPECT_THAT(written_unit,
-                HasSubstr("StartLimitIntervalSec=90\n")); // [確認_正常系] - 秒の整数を単位なしで書くこと。
-    EXPECT_THAT(written_unit,
-                HasSubstr("WatchdogSec=1000001us\n")); // [確認_正常系] - マイクロ秒未満の端数を切り上げて書くこと。
+    // [確認_正常系] - 秒の整数を単位なしで書くこと。
+    EXPECT_THAT(written_unit, HasSubstr("StartLimitIntervalSec=90\n"));
+    // [確認_正常系] - マイクロ秒未満の端数を切り上げて書くこと。
+    EXPECT_THAT(written_unit, HasSubstr("WatchdogSec=1000001us\n"));
 }
 
 // 再起動遅延の時間幅 0 を受理し、待機なしの再起動を書くことの確認
@@ -768,27 +743,24 @@ TEST_F(serviceLinuxTest, uninstall_succeeds_even_if_unit_file_missing)
     cplat_service_definition def = make_def();
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
-        .WillOnce(DoAll(
-            SetArgPointee<0>(1),
-            Return(
-                CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_elevated_process_is_elevated() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillOnce(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+    // [Pre-Assert確認_正常系] - stop、disable、daemon-reload の 3 回 cplat_process_run_sync() が呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(3)
-        .WillRepeatedly(DoAll(
-            SetArgPointee<2>(0),
-            Return(
-                CPLAT_OK))); // [Pre-Assert確認_正常系] - stop、disable、daemon-reload の 3 回 cplat_process_run_sync() が呼び出されること。
-    // [Pre-Assert手順] - cplat_process_run_sync() から終了コード 0 を設定して CPLAT_OK を返す。
+        .WillRepeatedly(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+    // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列を指定して cplat_remove() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_remove() から、errno に ENOENT を記録して -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_remove(StrEq("/etc/systemd/system/my-service.service"), _))
         .WillOnce(Invoke(
             [](const char *, cplat_error *err)
             {
                 cplat_error_capture_errno(err, ENOENT);
                 return -1;
-            })); // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列を指定して cplat_remove() が 1 回呼び出されること。
-                 // [Pre-Assert手順] - cplat_remove() から、errno に ENOENT を記録して -1 を返す。
+            }));
 
     // Act
     int actual_ret =
@@ -831,12 +803,11 @@ TEST_F(serviceLinuxTest, install_runs_systemctl_with_finite_timeout_and_grace)
             })); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から、渡された指定を記録し、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(3)
-        .WillRepeatedly(Invoke(
-            systemctl_stub(&calls, "systemd 252 (252-1)\n", "",
-                           CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 3 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_run_sync() から、渡された指定を記録し、終了コード 0 を設定して CPLAT_OK を返す。
+        .WillRepeatedly(Invoke(systemctl_stub(&calls, "systemd 252 (252-1)\n", "", CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_service_install(&def, nullptr); // [手順] - cplat_service_install() を呼び出す。
@@ -845,17 +816,16 @@ TEST_F(serviceLinuxTest, install_runs_systemctl_with_finite_timeout_and_grace)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(3U, calls.size());     // [確認_正常系] - systemctl を 3 回実行すること。
     EXPECT_EQ("systemctl --version", calls[0].command); // [確認_正常系] - 1 回目が systemctl --version であること。
-    EXPECT_EQ("systemctl daemon-reload",
-              calls[1].command); // [確認_正常系] - 2 回目が systemctl daemon-reload であること。
-    EXPECT_EQ("systemctl enable my-service",
-              calls[2].command); // [確認_正常系] - 3 回目が systemctl enable であること。
+    // [確認_正常系] - 2 回目が systemctl daemon-reload であること。
+    EXPECT_EQ("systemctl daemon-reload", calls[1].command);
+    // [確認_正常系] - 3 回目が systemctl enable であること。
+    EXPECT_EQ("systemctl enable my-service", calls[2].command);
     for (size_t i = 0U; i < calls.size(); i++)
     {
         EXPECT_EQ(30000LL, calls[i].timeout_ms) << calls[i].command; // [確認_正常系] - 期限が 30 秒であること。
         EXPECT_EQ(5000LL, calls[i].grace_ms) << calls[i].command;    // [確認_正常系] - 猶予時間が 5 秒であること。
-        EXPECT_EQ(CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS,
-                  calls[i].scope)
-            << calls[i].command; // [確認_正常系] - 子孫まで終了させる指定であること。
+        // [確認_正常系] - 子孫まで終了させる指定であること。
+        EXPECT_EQ(CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS, calls[i].scope) << calls[i].command;
     }
     EXPECT_EQ(0, calls[1].stdout_callback); // [確認_正常系] - daemon-reload の標準出力は取り込まないこと。
 }
@@ -876,11 +846,11 @@ TEST_F(serviceLinuxTest, uninstall_runs_systemctl_stop_with_longer_timeout)
         .WillByDefault(Return(0)); // [状態] - cplat_remove() から 0 を返すように既定動作を設定する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から、渡された指定を記録し、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(3)
-        .WillRepeatedly(Invoke(systemctl_stub(
-            &calls, "", "", CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 3 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_run_sync() から、渡された指定を記録し、終了コード 0 を設定して CPLAT_OK を返す。
+        .WillRepeatedly(Invoke(systemctl_stub(&calls, "", "", CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_service_uninstall(&def); // [手順] - cplat_service_uninstall() を呼び出す。
@@ -890,18 +860,17 @@ TEST_F(serviceLinuxTest, uninstall_runs_systemctl_stop_with_longer_timeout)
     ASSERT_EQ(3U, calls.size());     // [確認_正常系] - systemctl を 3 回実行すること。
     EXPECT_EQ("systemctl stop my-service", calls[0].command); // [確認_正常系] - 1 回目が systemctl stop であること。
     EXPECT_EQ(200000LL, calls[0].timeout_ms);                 // [確認_正常系] - stop の期限が 200 秒であること。
-    EXPECT_EQ("systemctl disable my-service",
-              calls[1].command);             // [確認_正常系] - 2 回目が systemctl disable であること。
+    // [確認_正常系] - 2 回目が systemctl disable であること。
+    EXPECT_EQ("systemctl disable my-service", calls[1].command);
     EXPECT_EQ(30000LL, calls[1].timeout_ms); // [確認_正常系] - disable の期限が 30 秒であること。
-    EXPECT_EQ("systemctl daemon-reload",
-              calls[2].command);             // [確認_正常系] - 3 回目が systemctl daemon-reload であること。
+    // [確認_正常系] - 3 回目が systemctl daemon-reload であること。
+    EXPECT_EQ("systemctl daemon-reload", calls[2].command);
     EXPECT_EQ(30000LL, calls[2].timeout_ms); // [確認_正常系] - daemon-reload の期限が 30 秒であること。
     for (size_t i = 0U; i < calls.size(); i++)
     {
         EXPECT_EQ(5000LL, calls[i].grace_ms) << calls[i].command; // [確認_正常系] - 猶予時間が 5 秒であること。
-        EXPECT_EQ(CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS,
-                  calls[i].scope)
-            << calls[i].command; // [確認_正常系] - 子孫まで終了させる指定であること。
+        // [確認_正常系] - 子孫まで終了させる指定であること。
+        EXPECT_EQ(CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS, calls[i].scope) << calls[i].command;
     }
 }
 
@@ -940,22 +909,21 @@ TEST_F(serviceLinuxTest, install_treats_systemctl_timeout_as_command_failure)
             })); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_process_run_sync() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から CPLAT_ERR_TIMEOUT を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(1)
-        .WillRepeatedly(Invoke(systemctl_stub(
-            &calls, "", "systemctl daemon-reload",
-            CPLAT_ERR_TIMEOUT))); // [Pre-Assert確認_異常系] - cplat_process_run_sync() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_run_sync() から CPLAT_ERR_TIMEOUT を返す。
+        .WillRepeatedly(Invoke(systemctl_stub(&calls, "", "systemctl daemon-reload", CPLAT_ERR_TIMEOUT)));
 
     // Act
     int actual_ret = cplat_service_install(&def, &opts); // [手順] - cplat_service_install() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              actual_ret);       // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     ASSERT_EQ(1U, calls.size()); // [確認_異常系] - systemctl enable を実行しないこと。
-    EXPECT_EQ("systemctl daemon-reload",
-              calls[0].command); // [確認_異常系] - 実行したのが daemon-reload だけであること。
+    // [確認_異常系] - 実行したのが daemon-reload だけであること。
+    EXPECT_EQ("systemctl daemon-reload", calls[0].command);
 }
 
 // 登録の解除の stop の期限切れを無視して続け、systemctl --version の期限切れで ManagedOOMPreference を書かないことの確認
@@ -1001,6 +969,8 @@ TEST_F(serviceLinuxTest, stop_and_version_timeouts_follow_existing_failure_paths
             })); // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_process_run_sync() が、登録の解除で 3 回、登録で 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から、stop と --version には CPLAT_ERR_TIMEOUT を、ほかには終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _))
         .Times(6)
         .WillOnce(Invoke(systemctl_stub(&uninstall_calls, "", "systemctl stop my-service", CPLAT_ERR_TIMEOUT)))
@@ -1008,24 +978,22 @@ TEST_F(serviceLinuxTest, stop_and_version_timeouts_follow_existing_failure_paths
         .WillOnce(Invoke(systemctl_stub(&uninstall_calls, "", "", CPLAT_OK)))
         .WillOnce(Invoke(systemctl_stub(&install_calls, "", "systemctl --version", CPLAT_ERR_TIMEOUT)))
         .WillRepeatedly(Invoke(systemctl_stub(&install_calls, "", "", CPLAT_OK)));
-    // [Pre-Assert確認_異常系] - cplat_process_run_sync() が、登録の解除で 3 回、登録で 3 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_run_sync() から、stop と --version には CPLAT_ERR_TIMEOUT を、ほかには終了コード 0 を設定して CPLAT_OK を返す。
 
     // Act
     int uninstall_ret = cplat_service_uninstall(&def);      // [手順] - cplat_service_uninstall() を呼び出す。
     int install_ret = cplat_service_install(&def, nullptr); // [手順] - cplat_service_install() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              uninstall_ret); // [確認_異常系] - stop の期限切れでも cplat_service_uninstall() が CPLAT_OK であること。
-    ASSERT_EQ(
-        3U, uninstall_calls.size()); // [確認_異常系] - stop の期限切れの後も disable と daemon-reload を実行すること。
-    EXPECT_EQ("systemctl disable my-service",
-              uninstall_calls[1].command); // [確認_異常系] - 2 回目が disable であること。
-    EXPECT_EQ(CPLAT_OK,
-              install_ret); // [確認_異常系] - --version の期限切れでも cplat_service_install() が CPLAT_OK であること。
-    EXPECT_THAT(written_unit,
-                Not(HasSubstr("ManagedOOMPreference="))); // [確認_異常系] - ManagedOOMPreference= を書かないこと。
+    // [確認_異常系] - stop の期限切れでも cplat_service_uninstall() が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, uninstall_ret);
+    // [確認_異常系] - stop の期限切れの後も disable と daemon-reload を実行すること。
+    ASSERT_EQ(3U, uninstall_calls.size());
+    // [確認_異常系] - 2 回目が disable であること。
+    EXPECT_EQ("systemctl disable my-service", uninstall_calls[1].command);
+    // [確認_異常系] - --version の期限切れでも cplat_service_install() が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, install_ret);
+    // [確認_異常系] - ManagedOOMPreference= を書かないこと。
+    EXPECT_THAT(written_unit, Not(HasSubstr("ManagedOOMPreference=")));
 }
 
 // イベント監視スレッドの必須初期化失敗時に on_start を呼ばず CPLAT_ERR_UNKNOWN を返すことの確認
@@ -1037,17 +1005,17 @@ TEST_F(serviceLinuxTest, run_fails_without_calling_on_start_when_sd_event_new_fa
     int exit_code = 99;
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd, sd_event_new(_, _, _, _))
-        .WillOnce(Return(-ENOMEM)); // [Pre-Assert確認_異常系] - sd_event_new() が 1 回呼び出されること。
-                                    // [Pre-Assert手順] - sd_event_new() から -ENOMEM を返す。
+    // [Pre-Assert確認_異常系] - sd_event_new() が 1 回呼び出されること。
+    // [Pre-Assert手順] - sd_event_new() から -ENOMEM を返す。
+    EXPECT_CALL(mock_systemd, sd_event_new(_, _, _, _)).WillOnce(Return(-ENOMEM));
 
     // Act
     int actual_ret = cplat_service_run(
         &def, &exit_code); // [手順] - sd_event_new() が失敗する状態で cplat_service_run() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              actual_ret);           // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(0, g_on_start_called); // [確認_異常系] - g_on_start_called が 0 であること。
     EXPECT_EQ(0, g_on_run_called);   // [確認_異常系] - g_on_run_called が 0 であること。
 }
@@ -1058,17 +1026,19 @@ TEST_F(serviceLinuxTest, watchdog_adjusts_join_timeout_dynamically)
     // Arrange
     NiceMock<Mock_systemd> mock_systemd;
     cplat_service_definition def = make_def();
-    ASSERT_EQ(CPLAT_OK, cplat_service_prepare_run()); // [状態] - サービスの実行準備をする。
+    // [状態] - サービスの実行準備をする。
     // [状態確認] - cplat_service_prepare_run() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init()); // [状態] - 停止処理の初期化をする。
+    ASSERT_EQ(CPLAT_OK, cplat_service_prepare_run());
+    // [状態] - 停止処理の初期化をする。
     // [状態確認] - cplat_internal_service_stop_init() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init());
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - sd_watchdog_enabled() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 1 回目は 10 [s]、2 回目は 0.5 [s] を設定して 1 を返す。
     EXPECT_CALL(mock_systemd, sd_watchdog_enabled(_, _, _, 0, _))
         .WillOnce(DoAll(SetArgPointee<4>(10000000ULL), Return(1)))
-        .WillOnce(DoAll(SetArgPointee<4>(500000ULL),
-                        Return(1))); // [Pre-Assert確認_正常系] - sd_watchdog_enabled() が 2 回呼び出されること。
-                                     // [Pre-Assert手順] - 1 回目は 10 [s]、2 回目は 0.5 [s] を設定して 1 を返す。
+        .WillOnce(DoAll(SetArgPointee<4>(500000ULL), Return(1)));
 
     // Act
     int actual_start1 = cplat_internal_service_linux_events_start(&def); // [手順] - 10 [s] watchdog で起動する。
@@ -1096,24 +1066,18 @@ TEST_F(serviceLinuxTest, notify_suppresses_after_stopping_and_sends_status)
     test_svc_linux_events_set_phase(0);
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("READY=1")))
-        .Times(1)
-        .WillOnce(Return(
-            1)); // [Pre-Assert確認_正常系] - 0、"READY=1" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
-                 // [Pre-Assert手順] - sd_notify() から 1 を返す。
-    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("STOPPING=1")))
-        .Times(1)
-        .WillOnce(Return(
-            1)); // [Pre-Assert確認_正常系] - 0、"STOPPING=1" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
-                 // [Pre-Assert手順] - sd_notify() から 1 を返す。
+    // [Pre-Assert確認_正常系] - 0、"READY=1" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
+    // [Pre-Assert手順] - sd_notify() から 1 を返す。
+    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("READY=1"))).Times(1).WillOnce(Return(1));
+    // [Pre-Assert確認_正常系] - 0、"STOPPING=1" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
+    // [Pre-Assert手順] - sd_notify() から 1 を返す。
+    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("STOPPING=1"))).Times(1).WillOnce(Return(1));
     EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("RELOADING=1")))
         .Times(
             0); // [Pre-Assert確認_正常系] - 0、"RELOADING=1" と等しい文字列を指定した sd_notify() の呼び出しがないこと。
-    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("STATUS=ok")))
-        .Times(1)
-        .WillOnce(Return(
-            1)); // [Pre-Assert確認_正常系] - 0、"STATUS=ok" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
-                 // [Pre-Assert手順] - sd_notify() から 1 を返す。
+    // [Pre-Assert確認_正常系] - 0、"STATUS=ok" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
+    // [Pre-Assert手順] - sd_notify() から 1 を返す。
+    EXPECT_CALL(mock_systemd, sd_notify(_, _, _, 0, StrEq("STATUS=ok"))).Times(1).WillOnce(Return(1));
 
     // Act
     cplat_internal_service_os_notify_ready();     // [手順] - 起動中から動作中へ遷移する。

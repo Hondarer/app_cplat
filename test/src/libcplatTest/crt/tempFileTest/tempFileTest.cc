@@ -78,14 +78,14 @@ std::wstring take_path(wchar_t *path)
 // 乱数と一時ファイルの作成を、実ファイルを作らずに成功させる。
 void setup_create_success(Mock_cplat &mock_cplat, Mock_windows &mock_windows, int *random_calls)
 {
+    // [状態] - cplat_random_bytes() から、呼び出しの回数に応じた既知のバイト列を書き込んで CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_random_bytes(_, _))
         .WillByDefault([random_calls](void *dest, size_t dest_size)
                        { return fill_sequential_random(dest, dest_size, random_calls); });
-    // [状態] - cplat_random_bytes() から、呼び出しの回数に応じた既知のバイト列を書き込んで CPLAT_OK を返すように既定動作を設定する。
-    ON_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _)).WillByDefault(Return(kFakeHandle));
     // [状態] - CreateFileW() から偽のハンドルを返すように既定動作を設定する。
-    ON_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).WillByDefault(Return(TRUE));
+    ON_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _)).WillByDefault(Return(kFakeHandle));
     // [状態] - 偽のハンドルに対する CloseHandle() から TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).WillByDefault(Return(TRUE));
 }
 // [サブ手順終了]
 
@@ -132,9 +132,8 @@ TEST(tempFileTest, temp_dir_failure_skips_create_file)
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(nullptr, path);                   // [確認_異常系] - path が nullptr であること。
-    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED,
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+    // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -168,8 +167,8 @@ TEST(tempFileTest, creates_file_with_create_new_under_temp_dir)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(std::wstring(L"C:\\Windows\\SystemTemp\\ptr0102030405060708.tmp"),
-              take_path(path)); // [確認_正常系] - path が "C:\Windows\SystemTemp\ptr0102030405060708.tmp" であること。
+    // [確認_正常系] - path が "C:\Windows\SystemTemp\ptr0102030405060708.tmp" であること。
+    EXPECT_EQ(std::wstring(L"C:\\Windows\\SystemTemp\\ptr0102030405060708.tmp"), take_path(path));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -196,8 +195,8 @@ TEST(tempFileTest, normalizes_separators_of_temp_dir)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(std::wstring(L"C:\\Short\\ptr0102030405060708.tmp"),
-              take_path(path)); // [確認_正常系] - path が "C:\Short\ptr0102030405060708.tmp" であること。
+    // [確認_正常系] - path が "C:\Short\ptr0102030405060708.tmp" であること。
+    EXPECT_EQ(std::wstring(L"C:\\Short\\ptr0102030405060708.tmp"), take_path(path));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -224,8 +223,8 @@ TEST(tempFileTest, truncates_prefix_to_three_chars)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(std::wstring(L"C:\\Short\\abc0102030405060708.tmp"),
-              take_path(path)); // [確認_正常系] - path が "C:\Short\abc0102030405060708.tmp" であること。
+    // [確認_正常系] - path が "C:\Short\abc0102030405060708.tmp" であること。
+    EXPECT_EQ(std::wstring(L"C:\\Short\\abc0102030405060708.tmp"), take_path(path));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -252,8 +251,8 @@ TEST(tempFileTest, null_prefix_uses_name_without_prefix)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(std::wstring(L"C:\\Short\\0102030405060708.tmp"),
-              take_path(path)); // [確認_正常系] - path が "C:\Short\0102030405060708.tmp" であること。
+    // [確認_正常系] - path が "C:\Short\0102030405060708.tmp" であること。
+    EXPECT_EQ(std::wstring(L"C:\\Short\\0102030405060708.tmp"), take_path(path));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -284,8 +283,8 @@ TEST(tempFileTest, path_shorter_than_max_path_has_no_extended_prefix)
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);      // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(expected, created); // [確認_正常系] - path が接頭辞のない一時ディレクトリ配下のパスであること。
-    EXPECT_EQ(static_cast<size_t>(MAX_PATH - 1U),
-              created.size()); // [確認_正常系] - path の長さが MAX_PATH - 1 であること。
+    // [確認_正常系] - path の長さが MAX_PATH - 1 であること。
+    EXPECT_EQ(static_cast<size_t>(MAX_PATH - 1U), created.size());
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -395,19 +394,19 @@ TEST(tempFileTest, retries_with_another_name_on_collision)
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - 1 つ目の名前で CreateFileW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows,
                 CreateFileW(_, _, _, testing::StrEq(L"C:\\Short\\ptr0102030405060708.tmp"), _, _, _, CREATE_NEW, _, _))
-        .WillOnce(Return(
-            INVALID_HANDLE_VALUE)); // [Pre-Assert確認_異常系] - 1 つ目の名前で CreateFileW() が 1 回呼び出されること。
-                                    // [Pre-Assert手順] - CreateFileW() から INVALID_HANDLE_VALUE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .WillOnce(Return(ERROR_FILE_EXISTS)); // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
-                                              // [Pre-Assert手順] - GetLastError() から ERROR_FILE_EXISTS を返す。
+        .WillOnce(Return(INVALID_HANDLE_VALUE));
+    // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から ERROR_FILE_EXISTS を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_FILE_EXISTS));
+    // [Pre-Assert確認_正常系] - 2 つ目の名前で CreateFileW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から偽のハンドルを返す。
     EXPECT_CALL(mock_windows,
                 CreateFileW(_, _, _, testing::StrEq(L"C:\\Short\\ptr1112131415161718.tmp"), _, _, _, CREATE_NEW, _, _))
-        .WillOnce(
-            Return(kFakeHandle)); // [Pre-Assert確認_正常系] - 2 つ目の名前で CreateFileW() が 1 回呼び出されること。
-                                  // [Pre-Assert手順] - CreateFileW() から偽のハンドルを返す。
+        .WillOnce(Return(kFakeHandle));
 
     // Act
     int rc = cplat_internal_create_temp_file_w(
@@ -417,8 +416,8 @@ TEST(tempFileTest, retries_with_another_name_on_collision)
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);    // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(2, random_calls); // [確認_正常系] - 乱数が 2 回生成されたこと。
-    EXPECT_EQ(std::wstring(L"C:\\Short\\ptr1112131415161718.tmp"),
-              take_path(path)); // [確認_正常系] - path が 2 つ目の名前のパスであること。
+    // [確認_正常系] - path が 2 つ目の名前のパスであること。
+    EXPECT_EQ(std::wstring(L"C:\\Short\\ptr1112131415161718.tmp"), take_path(path));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -439,16 +438,14 @@ TEST(tempFileTest, gives_up_after_sixteen_collisions)
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - CreateFileW() が 16 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, CREATE_NEW, _, _))
         .Times(16)
-        .WillRepeatedly(
-            Return(INVALID_HANDLE_VALUE)); // [Pre-Assert確認_異常系] - CreateFileW() が 16 回呼び出されること。
-                                           // [Pre-Assert手順] - CreateFileW() から INVALID_HANDLE_VALUE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .Times(16)
-        .WillRepeatedly(
-            Return(ERROR_ALREADY_EXISTS)); // [Pre-Assert確認_異常系] - GetLastError() が 16 回呼び出されること。
-                                           // [Pre-Assert手順] - GetLastError() から ERROR_ALREADY_EXISTS を返す。
+        .WillRepeatedly(Return(INVALID_HANDLE_VALUE));
+    // [Pre-Assert確認_異常系] - GetLastError() が 16 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から ERROR_ALREADY_EXISTS を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).Times(16).WillRepeatedly(Return(ERROR_ALREADY_EXISTS));
 
     // Act
     int rc = cplat_internal_create_temp_file_w(
@@ -458,9 +455,8 @@ TEST(tempFileTest, gives_up_after_sixteen_collisions)
     EXPECT_NE(CPLAT_OK, rc);     // [確認_異常系] - 戻り値が CPLAT_OK 以外であること。
     EXPECT_EQ(nullptr, path);    // [確認_異常系] - path が nullptr であること。
     EXPECT_EQ(16, random_calls); // [確認_異常系] - 乱数が 16 回生成されたこと。
-    EXPECT_EQ((unsigned long)ERROR_ALREADY_EXISTS,
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_ALREADY_EXISTS であること。
+    // [確認_異常系] - detail の Win32 エラーが ERROR_ALREADY_EXISTS であること。
+    EXPECT_EQ((unsigned long)ERROR_ALREADY_EXISTS, cplat_error_get_windows_error(&detail));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -481,12 +477,13 @@ TEST(tempFileTest, does_not_retry_on_other_create_failure)
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, CREATE_NEW, _, _))
-        .WillOnce(Return(INVALID_HANDLE_VALUE)); // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
-                                                 // [Pre-Assert手順] - CreateFileW() から INVALID_HANDLE_VALUE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .WillOnce(Return(ERROR_ACCESS_DENIED)); // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
-                                                // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
+        .WillOnce(Return(INVALID_HANDLE_VALUE));
+    // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_ACCESS_DENIED));
 
     // Act
     int rc = cplat_internal_create_temp_file_w(
@@ -497,9 +494,8 @@ TEST(tempFileTest, does_not_retry_on_other_create_failure)
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(nullptr, path);                   // [確認_異常系] - path が nullptr であること。
     EXPECT_EQ(1, random_calls);                 // [確認_異常系] - 乱数が 1 回だけ生成されたこと。
-    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED,
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+    // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
@@ -520,10 +516,9 @@ TEST(tempFileTest, random_failure_skips_create_file)
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_random_bytes(_, _))
-        .WillOnce(
-            Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_random_bytes() が 1 回呼び出されること。
-                                        // [Pre-Assert手順] - cplat_random_bytes() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_random_bytes() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_random_bytes() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_random_bytes(_, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - CreateFileW() が呼び出されないこと。
 
@@ -534,10 +529,8 @@ TEST(tempFileTest, random_failure_skips_create_file)
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(nullptr, path);         // [確認_異常系] - path が nullptr であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is_set(
-            &detail)); // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(detail に詳細が記録されたことの確認)
+    // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(detail に詳細が記録されたことの確認)
+    EXPECT_EQ(1, cplat_error_is_set(&detail));
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);

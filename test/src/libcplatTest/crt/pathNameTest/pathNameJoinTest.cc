@@ -161,8 +161,8 @@ TEST_F(pathNameJoinTest, joins_maximum_sixteen_fragments)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/16",
-                 actual); // [確認_正常系] - actual が "1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/16" であること。
+    // [確認_正常系] - actual が "1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/16" であること。
+    EXPECT_STREQ("1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/16", actual);
 }
 
 // NULL 断片で EINVAL が返ることの確認
@@ -183,17 +183,12 @@ TEST_F(pathNameJoinTest, returns_einval_for_null_fragment)
         &last_error); // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_path_join_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_INVALID_ARGUMENT)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
-    EXPECT_EQ(
-        1,
-        cplat_error_is_set(
-            &last_error)); // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
+    // [確認_異常系] - cplat_path_join_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
+    // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
+    EXPECT_EQ(1, cplat_error_is_set(&last_error));
 }
 
 // part_count が 0 の場合に EINVAL が返ることの確認
@@ -210,13 +205,10 @@ TEST_F(pathNameJoinTest, returns_einval_for_zero_part_count)
                                        0); // [手順] - part_count に 0 を指定して cplat_path_join_n() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_path_join_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_INVALID_ARGUMENT)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    // [確認_異常系] - cplat_path_join_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
 
 // path_size が 0 の場合に EINVAL が返ることの確認
@@ -233,13 +225,10 @@ TEST_F(pathNameJoinTest, returns_einval_for_zero_path_size)
                                      "b"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_INVALID_ARGUMENT)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
 
 // セパレータ補完を含めてちょうど収まる場合に成功することの確認
@@ -273,13 +262,10 @@ TEST_F(pathNameJoinTest, returns_enametoolong_when_separator_insertion_overflows
                                      "b"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_NAME_TOO_LONG)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
+    // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
 
 // セパレータ補完の余地がちょうどない境界でバッファーをあふれさせずに ENAMETOOLONG が返ることの確認
@@ -297,13 +283,10 @@ TEST_F(pathNameJoinTest, returns_enametoolong_without_overflow_when_no_room_for_
                                      "b"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_NAME_TOO_LONG)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
+    // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
 
 // 断片が単独でバッファーに収まらない場合に ENAMETOOLONG が返ることの確認
@@ -320,13 +303,10 @@ TEST_F(pathNameJoinTest, returns_enametoolong_when_single_fragment_does_not_fit)
                                      "abcde"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_NAME_TOO_LONG)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
+    // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
 
 // NULL path_out で EINVAL が返ることの確認
@@ -342,11 +322,8 @@ TEST_F(pathNameJoinTest, returns_einval_for_null_path_out)
                                      "b"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &err,
-            CPLAT_CAUSE_INVALID_ARGUMENT)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }

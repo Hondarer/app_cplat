@@ -58,17 +58,16 @@ TEST(benchReportTest, collect_environment_trims_leading_space_of_cpu_model)
     ASSERT_NE(nullptr, cpuinfo);               // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _))
-        .WillOnce(Return(
-            cpuinfo)); // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
-                       // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
+    // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
+    // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
+    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _)).WillOnce(Return(cpuinfo));
 
     // Act
     bench_report_collect_environment("/tmp", &env); // [手順] - bench_report_collect_environment() を呼び出す。
 
     // Assert
-    EXPECT_STREQ("Test CPU @ 2.00GHz",
-                 env.cpu_model); // [確認_正常系] - env.cpu_model の先頭の空白が除去されていること。
+    // [確認_正常系] - env.cpu_model の先頭の空白が除去されていること。
+    EXPECT_STREQ("Test CPU @ 2.00GHz", env.cpu_model);
 }
 
 // /proc/cpuinfo の CPU 名の先頭のタブと複数の空白が除去されることの確認
@@ -82,17 +81,16 @@ TEST(benchReportTest, collect_environment_trims_leading_tabs_and_spaces_of_cpu_m
     ASSERT_NE(nullptr, cpuinfo);        // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _))
-        .WillOnce(Return(
-            cpuinfo)); // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
-                       // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
+    // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
+    // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
+    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _)).WillOnce(Return(cpuinfo));
 
     // Act
     bench_report_collect_environment("/tmp", &env); // [手順] - bench_report_collect_environment() を呼び出す。
 
     // Assert
-    EXPECT_STREQ("Test CPU",
-                 env.cpu_model); // [確認_正常系] - env.cpu_model の先頭のタブと空白がすべて除去されていること。
+    // [確認_正常系] - env.cpu_model の先頭のタブと空白がすべて除去されていること。
+    EXPECT_STREQ("Test CPU", env.cpu_model);
 }
 
 // /proc/cpuinfo の CPU 名の先頭に空白がない場合に値がそのまま保持されることの確認
@@ -106,10 +104,9 @@ TEST(benchReportTest, collect_environment_keeps_cpu_model_without_leading_space)
     ASSERT_NE(nullptr, cpuinfo);  // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _))
-        .WillOnce(Return(
-            cpuinfo)); // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
-                       // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
+    // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
+    // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
+    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _)).WillOnce(Return(cpuinfo));
 
     // Act
     bench_report_collect_environment("/tmp", &env); // [手順] - bench_report_collect_environment() を呼び出す。

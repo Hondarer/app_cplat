@@ -586,14 +586,14 @@ TEST(sessionWindowsTest, enumerate_returns_sessions)
     cplat_account_id none_user = {}; // [状態] - 未設定のユーザーを、ゼロ初期化で用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_account_lookup_name(StrEq("HOST\\alice"), CPLAT_ACCOUNT_KIND_USER, _, _))
-        .WillOnce(DoAll(SetArgPointee<2>(alice_id), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_account_lookup_name() が "HOST\alice" で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_account_lookup_name() から alice の識別子と CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_account_lookup_name(StrEq("CORP\\bob"), CPLAT_ACCOUNT_KIND_USER, _, _))
-        .WillOnce(DoAll(SetArgPointee<2>(bob_id), Return(CPLAT_OK)));
+    EXPECT_CALL(mock_cplat, cplat_account_lookup_name(StrEq("HOST\\alice"), CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(alice_id), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_account_lookup_name() が "CORP\bob" で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_account_lookup_name() から bob の識別子と CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_account_lookup_name(StrEq("CORP\\bob"), CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(bob_id), Return(CPLAT_OK)));
 
     // Act
     int actual_ret =
@@ -604,29 +604,29 @@ TEST(sessionWindowsTest, enumerate_returns_sessions)
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(3U, count);                        // [確認_正常系] - 件数が 3 であること。
     EXPECT_STREQ("1", infos[0].session_id.text); // [確認_正常系] - 1 件目の識別子が "1" であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_ACTIVE),
-              infos[0].state);     // [確認_正常系] - 1 件目の状態が CPLAT_SESSION_STATE_ACTIVE であること。
+    // [確認_正常系] - 1 件目の状態が CPLAT_SESSION_STATE_ACTIVE であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_ACTIVE), infos[0].state);
     EXPECT_EQ(0U, infos[0].flags); // [確認_正常系] - 1 件目のフラグが 0 であること。
-    EXPECT_EQ(0, std::memcmp(&alice_id, &infos[0].user, sizeof(infos[0].user)));
     // [確認_正常系] - 1 件目のユーザーが alice の識別子であること。
+    EXPECT_EQ(0, std::memcmp(&alice_id, &infos[0].user, sizeof(infos[0].user)));
     EXPECT_STREQ("2", infos[1].session_id.text); // [確認_正常系] - 2 件目の識別子が "2" であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_DISCONNECTED),
-              infos[1].state); // [確認_正常系] - 2 件目の状態が CPLAT_SESSION_STATE_DISCONNECTED であること。
-    EXPECT_EQ(CPLAT_SESSION_FLAG_REMOTE,
-              infos[1].flags); // [確認_正常系] - 2 件目のフラグが CPLAT_SESSION_FLAG_REMOTE であること。
-    EXPECT_EQ(0, std::memcmp(&bob_id, &infos[1].user, sizeof(infos[1].user)));
+    // [確認_正常系] - 2 件目の状態が CPLAT_SESSION_STATE_DISCONNECTED であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_DISCONNECTED), infos[1].state);
+    // [確認_正常系] - 2 件目のフラグが CPLAT_SESSION_FLAG_REMOTE であること。
+    EXPECT_EQ(CPLAT_SESSION_FLAG_REMOTE, infos[1].flags);
     // [確認_正常系] - 2 件目のユーザーが bob の識別子であること。
+    EXPECT_EQ(0, std::memcmp(&bob_id, &infos[1].user, sizeof(infos[1].user)));
     EXPECT_STREQ("3", infos[2].session_id.text); // [確認_正常系] - 3 件目の識別子が "3" であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_NO_USER),
-              infos[2].state);     // [確認_正常系] - 3 件目の状態が CPLAT_SESSION_STATE_NO_USER であること。
+    // [確認_正常系] - 3 件目の状態が CPLAT_SESSION_STATE_NO_USER であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_NO_USER), infos[2].state);
     EXPECT_EQ(0U, infos[2].flags); // [確認_正常系] - 3 件目のフラグが 0 であること。
-    EXPECT_EQ(0, std::memcmp(&none_user, &infos[2].user, sizeof(infos[2].user)));
     // [確認_正常系] - 3 件目のユーザーが未設定 (kind が NONE) であること。
+    EXPECT_EQ(0, std::memcmp(&none_user, &infos[2].user, sizeof(infos[2].user)));
     EXPECT_TRUE(is_filled_info(infos[3])); // [確認_正常系] - 4 件目以降が書き換えられていないこと。
-    EXPECT_EQ(9, g_free_count);
     // [確認_正常系] - WTSFreeMemory() の呼び出しが 9 回であること (セッション 1 と 2 が各 3 回、セッション 3 が 2 回、配列が 1 回)。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(9, g_free_count);
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
     EXPECT_EQ(0UL, detail.code);        // [確認_正常系] - 詳細の値が 0 であること。
 }
@@ -648,10 +648,10 @@ TEST(sessionWindowsTest, enumerate_looks_up_user_name_only_when_domain_is_empty)
     cplat_account_id alice_id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - alice の識別子を作る。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_account_lookup_name(StrEq("alice"), CPLAT_ACCOUNT_KIND_USER, _, _))
-        .WillOnce(DoAll(SetArgPointee<2>(alice_id), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_account_lookup_name() が "alice" で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_account_lookup_name() から alice の識別子と CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_account_lookup_name(StrEq("alice"), CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(alice_id), Return(CPLAT_OK)));
 
     // Act
     int actual_ret =
@@ -660,8 +660,8 @@ TEST(sessionWindowsTest, enumerate_looks_up_user_name_only_when_domain_is_empty)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);            // [確認_正常系] - 件数が 1 であること。
-    EXPECT_EQ(0, std::memcmp(&alice_id, &infos[0].user, sizeof(infos[0].user)));
     // [確認_正常系] - ユーザーが alice の識別子であること。
+    EXPECT_EQ(0, std::memcmp(&alice_id, &infos[0].user, sizeof(infos[0].user)));
 }
 
 // cplat_account_lookup_name() が失敗した場合に、ユーザーを NONE にしてセッションを含めることの確認
@@ -681,10 +681,10 @@ TEST(sessionWindowsTest, enumerate_sets_user_none_when_lookup_name_fails)
     cplat_account_id none_user = {}; // [状態] - 未設定のユーザーを、ゼロ初期化で用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_account_lookup_name(StrEq("HOST\\alice"), CPLAT_ACCOUNT_KIND_USER, _, _))
-        .WillOnce(Return(CPLAT_ERR_NOT_FOUND));
     // [Pre-Assert確認_異常系] - cplat_account_lookup_name() が "HOST\alice" で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_account_lookup_name() から CPLAT_ERR_NOT_FOUND を返す。
+    EXPECT_CALL(mock_cplat, cplat_account_lookup_name(StrEq("HOST\\alice"), CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(Return(CPLAT_ERR_NOT_FOUND));
 
     // Act
     int actual_ret =
@@ -693,10 +693,10 @@ TEST(sessionWindowsTest, enumerate_sets_user_none_when_lookup_name_fails)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);            // [確認_正常系] - 件数が 1 であること (セッションは含める)。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_ACTIVE),
-              infos[0].state); // [確認_正常系] - 状態が CPLAT_SESSION_STATE_ACTIVE であること。
-    EXPECT_EQ(0, std::memcmp(&none_user, &infos[0].user, sizeof(infos[0].user)));
+    // [確認_正常系] - 状態が CPLAT_SESSION_STATE_ACTIVE であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_ACTIVE), infos[0].state);
     // [確認_正常系] - ユーザーが未設定 (kind が NONE) であること。
+    EXPECT_EQ(0, std::memcmp(&none_user, &infos[0].user, sizeof(infos[0].user)));
 }
 
 // WTSListen のセッションを結果に含めないことの確認
@@ -717,11 +717,10 @@ TEST(sessionWindowsTest, enumerate_excludes_listen_session)
     size_t count = 99U;    // [状態] - 件数へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).Times(AnyNumber());
     // [Pre-Assert確認_正常系] - WTSListen 以外のセッションの情報は問い合わせてよいこと。
+    EXPECT_CALL(mock_wtsapi32, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).Times(AnyNumber());
     EXPECT_CALL(mock_wtsapi32, WTSQuerySessionInformationW(_, _, _, _, Eq(static_cast<DWORD>(65536)), _, _, _))
-        .Times(0);
-    // [Pre-Assert確認_正常系] - WTSListen のセッションの情報は問い合わせないこと。
+        .Times(0); // [Pre-Assert確認_正常系] - WTSListen のセッションの情報は問い合わせないこと。
 
     // Act
     int actual_ret = cplat_session_enumerate(
@@ -731,8 +730,8 @@ TEST(sessionWindowsTest, enumerate_excludes_listen_session)
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);                        // [確認_正常系] - 件数が 1 であること (WTSListen を含まない)。
     EXPECT_STREQ("1", infos[0].session_id.text); // [確認_正常系] - 1 件目の識別子が "1" であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_NO_USER),
-              infos[0].state);             // [確認_正常系] - 1 件目の状態が CPLAT_SESSION_STATE_NO_USER であること。
+    // [確認_正常系] - 1 件目の状態が CPLAT_SESSION_STATE_NO_USER であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_NO_USER), infos[0].state);
     EXPECT_TRUE(is_filled_info(infos[1])); // [確認_正常系] - 2 件目が書き換えられていないこと。
 }
 
@@ -758,8 +757,8 @@ TEST(sessionWindowsTest, enumerate_maps_other_state_to_other)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);            // [確認_正常系] - 件数が 1 であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_OTHER),
-              infos[0].state); // [確認_正常系] - 状態が CPLAT_SESSION_STATE_OTHER であること。
+    // [確認_正常系] - 状態が CPLAT_SESSION_STATE_OTHER であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_OTHER), infos[0].state);
 }
 
 // WTSEnumerateSessionsW() が失敗した場合に、結果コードと詳細を報告することの確認
@@ -778,29 +777,29 @@ TEST(sessionWindowsTest, enumerate_reports_error_when_wts_enumerate_fails)
         ERROR_ACCESS_DENIED); // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
-        .WillOnce(Invoke(fake_wts_enumerate_fails));
     // [Pre-Assert確認_異常系] - WTSEnumerateSessionsW() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSEnumerateSessionsW() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    EXPECT_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
+        .WillOnce(Invoke(fake_wts_enumerate_fails));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
 
     // Act
     int actual_ret =
         cplat_session_enumerate(infos, 2U, &count, &detail); // [手順] - cplat_session_enumerate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(expected_ret,
-              actual_ret); // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED の既定の対応の結果コードであること。
-    EXPECT_EQ(99U, count); // [確認_異常系] - 件数が書き換えられていないこと。
+    // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED の既定の対応の結果コードであること。
+    EXPECT_EQ(expected_ret, actual_ret);
+    EXPECT_EQ(99U, count);                 // [確認_異常系] - 件数が書き換えられていないこと。
     EXPECT_TRUE(is_filled_info(infos[0])); // [確認_異常系] - 出力先が書き換えられていないこと。
     EXPECT_EQ(0, g_free_count);            // [確認_異常系] - WTSFreeMemory() が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain);               // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
     EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが expected_ret であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED),
-              detail.code); // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
+    // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
 
 // capacity が足りない場合に capacity 件を格納して BUFFER_TOO_SMALL を返し、総数を返し、OS の領域を解放することの確認
@@ -828,16 +827,16 @@ TEST(sessionWindowsTest, enumerate_returns_buffer_too_small_and_total_count)
         infos, 2U, &count, &detail); // [手順] - capacity に 2 を指定して cplat_session_enumerate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret);                       // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_EQ(3U, count);                        // [確認_異常系] - 件数が総数の 3 であること。
     EXPECT_STREQ("1", infos[0].session_id.text); // [確認_異常系] - 1 件目の識別子が "1" であること。
     EXPECT_STREQ("2", infos[1].session_id.text); // [確認_異常系] - 2 件目の識別子が "2" であること。
     EXPECT_TRUE(is_filled_info(infos[2]));       // [確認_異常系] - 3 件目が書き換えられていないこと。
-    EXPECT_EQ(5, g_free_count);
     // [確認_異常系] - WTSFreeMemory() の呼び出しが 5 回であること (情報を組み立てた 2 件が各 2 回、配列が 1 回)。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(5, g_free_count);
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -860,8 +859,8 @@ TEST(sessionWindowsTest, enumerate_returns_total_count_when_capacity_is_zero_and
         nullptr); // [手順] - sessions_out に NULL、capacity に 0 を指定して cplat_session_enumerate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret);      // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_EQ(2U, count);       // [確認_異常系] - 件数が総数の 2 であること。
     EXPECT_EQ(1, g_free_count); // [確認_異常系] - WTSFreeMemory() の呼び出しが 1 回 (配列だけ) であること。
 }
@@ -880,8 +879,8 @@ TEST(sessionWindowsTest, enumerate_returns_invalid_argument_when_arguments_are_i
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - WTSEnumerateSessionsW() が呼び出されないこと。
+    EXPECT_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int null_count_ret = cplat_session_enumerate(
@@ -891,12 +890,10 @@ TEST(sessionWindowsTest, enumerate_returns_invalid_argument_when_arguments_are_i
         nullptr); // [手順] - sessions_out に NULL、capacity に 1 を指定して cplat_session_enumerate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_count_ret); // [確認_異常系] - count_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_sessions_ret); // [確認_異常系] - sessions_out が NULL で capacity が 1 の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - count_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_count_ret);
+    // [確認_異常系] - sessions_out が NULL で capacity が 1 の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_sessions_ret);
     EXPECT_TRUE(is_filled_info(infos[0])); // [確認_異常系] - 出力先が書き換えられていないこと。
     EXPECT_EQ(99U, count);                 // [確認_異常系] - 件数が書き換えられていないこと。
 }
@@ -911,9 +908,9 @@ TEST(sessionWindowsTest, get_active_console_returns_decimal_session_number)
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, WTSGetActiveConsoleSessionId(_, _, _)).WillOnce(Return(static_cast<DWORD>(2)));
     // [Pre-Assert確認_正常系] - WTSGetActiveConsoleSessionId() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSGetActiveConsoleSessionId() から 2 を返す。
+    EXPECT_CALL(mock_windows, WTSGetActiveConsoleSessionId(_, _, _)).WillOnce(Return(static_cast<DWORD>(2)));
 
     // Act
     int actual_ret =
@@ -922,8 +919,8 @@ TEST(sessionWindowsTest, get_active_console_returns_decimal_session_number)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が "2" で、残りが 0 であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
     EXPECT_EQ(0UL, detail.code);        // [確認_正常系] - 詳細の値が 0 であること。
 }
@@ -937,11 +934,11 @@ TEST(sessionWindowsTest, get_active_console_returns_zero_and_ten_digit_numbers)
     cplat_session_id large_id = make_filled_id(); // [状態] - 大きい番号の出力先を、識別できる値で埋めて用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - WTSGetActiveConsoleSessionId() が 2 回呼び出されること。
+    // [Pre-Assert手順] - WTSGetActiveConsoleSessionId() から 0、4294967294 の順に返す。
     EXPECT_CALL(mock_windows, WTSGetActiveConsoleSessionId(_, _, _))
         .WillOnce(Return(static_cast<DWORD>(0)))
         .WillOnce(Return(static_cast<DWORD>(4294967294UL)));
-    // [Pre-Assert確認_正常系] - WTSGetActiveConsoleSessionId() が 2 回呼び出されること。
-    // [Pre-Assert手順] - WTSGetActiveConsoleSessionId() から 0、4294967294 の順に返す。
 
     // Act
     int zero_ret = cplat_session_get_active_console(
@@ -965,9 +962,9 @@ TEST(sessionWindowsTest, get_active_console_returns_not_found_when_no_active_ses
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, WTSGetActiveConsoleSessionId(_, _, _)).WillOnce(Return(kNoActiveSession));
     // [Pre-Assert確認_異常系] - WTSGetActiveConsoleSessionId() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSGetActiveConsoleSessionId() から 0xFFFFFFFF を返す。
+    EXPECT_CALL(mock_windows, WTSGetActiveConsoleSessionId(_, _, _)).WillOnce(Return(kNoActiveSession));
 
     // Act
     int actual_ret =
@@ -976,8 +973,8 @@ TEST(sessionWindowsTest, get_active_console_returns_not_found_when_no_active_ses
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
     EXPECT_EQ(0UL, detail.code);        // [確認_異常系] - 詳細の値が 0 であること。
 }
@@ -989,16 +986,16 @@ TEST(sessionWindowsTest, get_active_console_returns_invalid_argument_when_output
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, WTSGetActiveConsoleSessionId(_, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - WTSGetActiveConsoleSessionId() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, WTSGetActiveConsoleSessionId(_, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_get_active_console(
         nullptr, nullptr); // [手順] - session_id_out に NULL を指定して cplat_session_get_active_console() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // Limited の種類のトークンを、LIMITED の指定でそのまま返すことの確認
@@ -1016,10 +1013,10 @@ TEST(sessionWindowsTest, token_open_user_limited_type_returns_original_when_limi
         TokenElevationTypeLimited; // [状態] - ユーザーのトークンの種類を TokenElevationTypeLimited にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - どのハンドルも閉じないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1033,8 +1030,8 @@ TEST(sessionWindowsTest, token_open_user_limited_type_returns_original_when_limi
     EXPECT_EQ(kQueriedToken, g_adopt.handle);     // [確認_正常系] - 代役へ渡るハンドルが kQueriedToken であること。
     EXPECT_NE(0, token->session_bound);           // [確認_正常系] - session_bound が 0 以外であること。
     EXPECT_STREQ("2", token->bound_session.text); // [確認_正常系] - bound_session が "2" であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1053,15 +1050,15 @@ TEST(sessionWindowsTest, token_open_user_limited_type_returns_primary_of_linked_
         TokenElevationTypeLimited; // [状態] - ユーザーのトークンの種類を TokenElevationTypeLimited にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
+    // [Pre-Assert確認_正常系] - 昇格版のトークンを指定して、DuplicateTokenEx() が主トークンで 1 回呼び出されること。
     EXPECT_CALL(mock_windows, DuplicateTokenEx(_, _, _, Eq(kLinkedToken), _, _, SecurityImpersonation, TokenPrimary, _))
         .Times(1);
-    // [Pre-Assert確認_正常系] - 昇格版のトークンを指定して、DuplicateTokenEx() が主トークンで 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLinkedToken))).Times(1);
     // [Pre-Assert確認_正常系] - 昇格版のトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLinkedToken))).Times(1);
     // [Pre-Assert確認_正常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1075,8 +1072,8 @@ TEST(sessionWindowsTest, token_open_user_limited_type_returns_primary_of_linked_
     EXPECT_EQ(kPrimaryToken, g_adopt.handle);     // [確認_正常系] - 代役へ渡るハンドルが kPrimaryToken であること。
     EXPECT_NE(0, token->session_bound);           // [確認_正常系] - session_bound が 0 以外であること。
     EXPECT_STREQ("2", token->bound_session.text); // [確認_正常系] - bound_session が "2" であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1094,10 +1091,10 @@ TEST(sessionWindowsTest, token_open_user_full_type_returns_original_when_limited
     g_elevation_type = TokenElevationTypeFull; // [状態] - ユーザーのトークンの種類を TokenElevationTypeFull にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - どのハンドルも閉じないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1111,8 +1108,8 @@ TEST(sessionWindowsTest, token_open_user_full_type_returns_original_when_limited
     EXPECT_EQ(kQueriedToken, g_adopt.handle);     // [確認_正常系] - 代役へ渡るハンドルが kQueriedToken であること。
     EXPECT_NE(0, token->session_bound);           // [確認_正常系] - session_bound が 0 以外であること。
     EXPECT_STREQ("2", token->bound_session.text); // [確認_正常系] - bound_session が "2" であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1130,10 +1127,10 @@ TEST(sessionWindowsTest, token_open_user_full_type_returns_original_when_elevate
     g_elevation_type = TokenElevationTypeFull; // [状態] - ユーザーのトークンの種類を TokenElevationTypeFull にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - どのハンドルも閉じないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1147,8 +1144,8 @@ TEST(sessionWindowsTest, token_open_user_full_type_returns_original_when_elevate
     EXPECT_EQ(kQueriedToken, g_adopt.handle);     // [確認_正常系] - 代役へ渡るハンドルが kQueriedToken であること。
     EXPECT_NE(0, token->session_bound);           // [確認_正常系] - session_bound が 0 以外であること。
     EXPECT_STREQ("2", token->bound_session.text); // [確認_正常系] - bound_session が "2" であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1167,10 +1164,10 @@ TEST(sessionWindowsTest, token_open_user_default_type_returns_original_when_limi
         TokenElevationTypeDefault; // [状態] - ユーザーのトークンの種類を TokenElevationTypeDefault にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - どのハンドルも閉じないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1184,8 +1181,8 @@ TEST(sessionWindowsTest, token_open_user_default_type_returns_original_when_limi
     EXPECT_EQ(kQueriedToken, g_adopt.handle);     // [確認_正常系] - 代役へ渡るハンドルが kQueriedToken であること。
     EXPECT_NE(0, token->session_bound);           // [確認_正常系] - session_bound が 0 以外であること。
     EXPECT_STREQ("2", token->bound_session.text); // [確認_正常系] - bound_session が "2" であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1204,14 +1201,14 @@ TEST(sessionWindowsTest, token_open_user_default_type_returns_not_found_when_ele
         TokenElevationTypeDefault; // [状態] - ユーザーのトークンの種類を TokenElevationTypeDefault にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
     // [Pre-Assert確認_正常系] - TokenLinkedToken 以外の情報は問い合わせてよいこと。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, _, TokenLinkedToken, _, _, _)).Times(0);
+    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _)).Times(AnyNumber());
     // [Pre-Assert確認_異常系] - TokenLinkedToken の問い合わせが行われないこと。
+    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, _, TokenLinkedToken, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1222,8 +1219,8 @@ TEST(sessionWindowsTest, token_open_user_default_type_returns_not_found_when_ele
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(nullptr, token);                  // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls);                // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1240,14 +1237,14 @@ TEST(sessionWindowsTest, token_open_user_returns_not_found_when_no_token)
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - WTSQueryUserToken() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSQueryUserToken() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_NO_TOKEN を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
     // [Pre-Assert確認_異常系] - どのハンドルも閉じないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1258,12 +1255,12 @@ TEST(sessionWindowsTest, token_open_user_returns_not_found_when_no_token)
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(nullptr, token);                  // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls);                // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_NO_TOKEN),
-              detail.code); // [確認_異常系] - 詳細の値が ERROR_NO_TOKEN であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+    // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+    // [確認_異常系] - 詳細の値が ERROR_NO_TOKEN であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_NO_TOKEN), detail.code);
 }
 
 // WTSQueryUserToken() が ERROR_CTX_WINSTATION_NOT_FOUND で失敗した場合に NOT_FOUND を返すことの確認
@@ -1279,15 +1276,15 @@ TEST(sessionWindowsTest, token_open_user_returns_not_found_when_winstation_not_f
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - WTSQueryUserToken() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSQueryUserToken() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .WillOnce(Return(static_cast<DWORD>(ERROR_CTX_WINSTATION_NOT_FOUND)));
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_CTX_WINSTATION_NOT_FOUND を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
+        .WillOnce(Return(static_cast<DWORD>(ERROR_CTX_WINSTATION_NOT_FOUND)));
     // [Pre-Assert確認_異常系] - どのハンドルも閉じないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1298,12 +1295,12 @@ TEST(sessionWindowsTest, token_open_user_returns_not_found_when_winstation_not_f
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(nullptr, token);                  // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls);                // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_CTX_WINSTATION_NOT_FOUND),
-              detail.code); // [確認_異常系] - 詳細の値が ERROR_CTX_WINSTATION_NOT_FOUND であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+    // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+    // [確認_異常系] - 詳細の値が ERROR_CTX_WINSTATION_NOT_FOUND であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_CTX_WINSTATION_NOT_FOUND), detail.code);
 }
 
 // WTSQueryUserToken() が ERROR_PRIVILEGE_NOT_HELD で失敗した場合に既定の対応の結果コードを返すことの確認
@@ -1321,14 +1318,14 @@ TEST(sessionWindowsTest, token_open_user_returns_default_mapping_when_privilege_
         cplat_internal_result_from_windows_error(ERROR_PRIVILEGE_NOT_HELD); // [状態] - 既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - WTSQueryUserToken() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSQueryUserToken() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_PRIVILEGE_NOT_HELD)));
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_PRIVILEGE_NOT_HELD を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_PRIVILEGE_NOT_HELD)));
     // [Pre-Assert確認_異常系] - どのハンドルも閉じないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1339,12 +1336,11 @@ TEST(sessionWindowsTest, token_open_user_returns_default_mapping_when_privilege_
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が 既定の対応の結果コード であること。
     EXPECT_EQ(nullptr, token);           // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls);         // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
-    EXPECT_EQ(expected_ret,
-              detail.result); // [確認_異常系] - 詳細の結果コードが 既定の対応の結果コード であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_PRIVILEGE_NOT_HELD),
-              detail.code); // [確認_異常系] - 詳細の値が ERROR_PRIVILEGE_NOT_HELD であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+    EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが 既定の対応の結果コード であること。
+    // [確認_異常系] - 詳細の値が ERROR_PRIVILEGE_NOT_HELD であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_PRIVILEGE_NOT_HELD), detail.code);
 }
 
 // TokenElevationType の取得に失敗した場合に、ハンドルを閉じて既定の対応の結果コードを返すことの確認
@@ -1362,15 +1358,15 @@ TEST(sessionWindowsTest, token_open_user_closes_handle_when_get_elevation_type_f
         cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED); // [状態] - 既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenElevationType, _, _, _))
-        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - TokenElevationType の GetTokenInformation() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTokenInformation() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenElevationType, _, _, _))
+        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1381,8 +1377,8 @@ TEST(sessionWindowsTest, token_open_user_closes_handle_when_get_elevation_type_f
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
     EXPECT_EQ(nullptr, token);           // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls);         // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
 }
 
 // DuplicateTokenEx() に失敗した場合に、昇格版とユーザーのトークンのハンドルを閉じることの確認
@@ -1402,16 +1398,16 @@ TEST(sessionWindowsTest, token_open_user_closes_both_handles_when_duplicate_fail
         cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED); // [状態] - 既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, DuplicateTokenEx(_, _, _, Eq(kLinkedToken), _, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - DuplicateTokenEx() が昇格版のトークンを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - DuplicateTokenEx() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    EXPECT_CALL(mock_windows, DuplicateTokenEx(_, _, _, Eq(kLinkedToken), _, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLinkedToken))).Times(1);
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
     // [Pre-Assert確認_異常系] - 昇格版のトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLinkedToken))).Times(1);
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1422,8 +1418,8 @@ TEST(sessionWindowsTest, token_open_user_closes_both_handles_when_duplicate_fail
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
     EXPECT_EQ(nullptr, token);           // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls);         // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
 }
 
 // トークンを作る内部関数が失敗した場合に、ハンドルを閉じることの確認
@@ -1440,8 +1436,8 @@ TEST(sessionWindowsTest, token_open_user_closes_handle_when_adopt_fails)
     g_adopt.result = CPLAT_ERR_OUT_OF_MEMORY; // [状態] - トークンを作る代役を CPLAT_ERR_OUT_OF_MEMORY で失敗させる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_open_user(
@@ -1452,8 +1448,8 @@ TEST(sessionWindowsTest, token_open_user_closes_handle_when_adopt_fails)
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(nullptr, token);                      // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(1, g_adopt.calls);                    // [確認_異常系] - トークンを作る代役が 1 回呼び出されること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1470,12 +1466,12 @@ TEST(sessionWindowsTest, token_logon_returns_session_bound_token)
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenLogonSid, _, _, _)).Times(1);
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - TokenLogonSid の GetTokenInformation() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenLogonSid, _, _, _)).Times(1);
     // [Pre-Assert確認_正常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_logon(&session_id, "HOST\\alice", "secret", &token,
@@ -1493,10 +1489,10 @@ TEST(sessionWindowsTest, token_logon_returns_session_bound_token)
     EXPECT_EQ(1, g_logon_password.calls); // [確認_正常系] - パスワードによるログオンの代役が 1 回呼び出されること。
     EXPECT_EQ("HOST\\alice", g_logon_password.name); // [確認_正常系] - 代役へ渡る名前が "HOST\\alice" であること。
     EXPECT_EQ("secret", g_logon_password.password);  // [確認_正常系] - 代役へ渡るパスワードが "secret" であること。
-    EXPECT_EQ(expected_logon_sid(), g_logon_password.logon_sid);
     // [確認_正常系] - 代役へ渡るログオン SID が TokenLogonSid の SID であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(expected_logon_sid(), g_logon_password.logon_sid);
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1515,12 +1511,12 @@ TEST(sessionWindowsTest, token_from_id_returns_session_bound_token)
         make_sid_id(kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - ユーザーの識別子を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 2 で 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenLogonSid, _, _, _)).Times(1);
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(2U)), _)).Times(1);
     // [Pre-Assert確認_正常系] - TokenLogonSid の GetTokenInformation() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenLogonSid, _, _, _)).Times(1);
     // [Pre-Assert確認_正常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_from_id(&session_id, &user_id, &token,
@@ -1536,12 +1532,12 @@ TEST(sessionWindowsTest, token_from_id_returns_session_bound_token)
     EXPECT_NE(0, token->session_bound);           // [確認_正常系] - session_bound が 0 以外であること。
     EXPECT_STREQ("2", token->bound_session.text); // [確認_正常系] - bound_session が "2" であること。
     EXPECT_EQ(1, g_logon_s4u.calls);              // [確認_正常系] - S4U ログオンの代役が 1 回呼び出されること。
-    EXPECT_EQ(0, std::memcmp(&user_id, &g_logon_s4u.id, sizeof(user_id)));
     // [確認_正常系] - 代役へ渡る識別子が引数の識別子であること。
-    EXPECT_EQ(expected_logon_sid(), g_logon_s4u.logon_sid);
+    EXPECT_EQ(0, std::memcmp(&user_id, &g_logon_s4u.id, sizeof(user_id)));
     // [確認_正常系] - 代役へ渡るログオン SID が TokenLogonSid の SID であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(expected_logon_sid(), g_logon_s4u.logon_sid);
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
@@ -1560,15 +1556,15 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_get_logon_sid_fails)
         cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED); // [状態] - 既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenLogonSid, _, _, _))
-        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - TokenLogonSid の GetTokenInformation() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTokenInformation() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenLogonSid, _, _, _))
+        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_logon(&session_id, "HOST\\alice", "secret", &token,
@@ -1578,8 +1574,8 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_get_logon_sid_fails)
     EXPECT_EQ(expected_ret, actual_ret);  // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
     EXPECT_EQ(nullptr, token);            // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_logon_password.calls); // [確認_異常系] - ログオンの代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
 }
 
 // token_logon が、ユーザーのいないセッションで NOT_FOUND を返し、ログオンしないことの確認
@@ -1595,12 +1591,12 @@ TEST(sessionWindowsTest, token_logon_returns_not_found_when_session_has_no_user)
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - WTSQueryUserToken() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSQueryUserToken() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_NO_TOKEN を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
 
     // Act
     int actual_ret = cplat_session_token_logon(&session_id, "HOST\\alice", "secret", &token,
@@ -1610,12 +1606,12 @@ TEST(sessionWindowsTest, token_logon_returns_not_found_when_session_has_no_user)
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(nullptr, token);                  // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_logon_password.calls);       // [確認_異常系] - ログオンの代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_NO_TOKEN),
-              detail.code); // [確認_異常系] - 詳細の値が ERROR_NO_TOKEN であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+    // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+    // [確認_異常系] - 詳細の値が ERROR_NO_TOKEN であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_NO_TOKEN), detail.code);
 }
 
 // token_logon が、ログオンの失敗の結果と詳細をそのまま返すことの確認
@@ -1633,24 +1629,24 @@ TEST(sessionWindowsTest, token_logon_propagates_failure_of_logon)
         CPLAT_ERR_PERMISSION_DENIED; // [状態] - ログオンの代役を CPLAT_ERR_PERMISSION_DENIED で失敗させる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, SetTokenInformation(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - SetTokenInformation() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, SetTokenInformation(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_logon(&session_id, "HOST\\alice", "secret", &token,
                                                &detail); // [手順] - cplat_session_token_logon() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,
-              actual_ret);       // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
     EXPECT_EQ(nullptr, token);   // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls); // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 代役が記録した詳細のドメインが保たれること。
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,
-              detail.result); // [確認_異常系] - 代役が記録した詳細の結果コードが保たれること。
+    // [確認_異常系] - 代役が記録した詳細のドメインが保たれること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+    // [確認_異常系] - 代役が記録した詳細の結果コードが保たれること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, detail.result);
 }
 
 // token_logon が、SetTokenInformation() に失敗した場合に、ログオンで得たトークンを閉じることの確認
@@ -1668,17 +1664,17 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_set_session_id_fails)
         cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED); // [状態] - 既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, SetTokenInformation(_, _, _, Eq(kLogonToken), TokenSessionId, _, _))
-        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - ログオンで得たトークンへの SetTokenInformation(TokenSessionId) が 1 回呼び出されること。
     // [Pre-Assert手順] - SetTokenInformation() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    EXPECT_CALL(mock_windows, SetTokenInformation(_, _, _, Eq(kLogonToken), TokenSessionId, _, _))
+        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
     // [Pre-Assert確認_正常系] - ログオン SID の取得で使ったトークンなど、ほかのハンドルは閉じてよいこと。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(AnyNumber());
     // [Pre-Assert確認_異常系] - ログオンで得たトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_logon(&session_id, "HOST\\alice", "secret", &token,
@@ -1688,8 +1684,8 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_set_session_id_fails)
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
     EXPECT_EQ(nullptr, token);           // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls);         // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
 }
 
 // token_logon が、トークンを作る内部関数に失敗した場合に、ログオンで得たトークンを閉じることの確認
@@ -1706,10 +1702,10 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_adopt_fails)
     g_adopt.result = CPLAT_ERR_OUT_OF_MEMORY; // [状態] - トークンを作る代役を CPLAT_ERR_OUT_OF_MEMORY で失敗させる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
     // [Pre-Assert確認_異常系] - ログオンで得たトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_logon(&session_id, "HOST\\alice", "secret", &token,
@@ -1738,15 +1734,15 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_get_logon_sid_fails)
         cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED); // [状態] - 既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenLogonSid, _, _, _))
-        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - TokenLogonSid の GetTokenInformation() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTokenInformation() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kQueriedToken), TokenLogonSid, _, _, _))
+        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_from_id(&session_id, &user_id, &token,
@@ -1756,8 +1752,8 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_get_logon_sid_fails)
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
     EXPECT_EQ(nullptr, token);           // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_logon_s4u.calls);     // [確認_異常系] - ログオンの代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
 }
 
 // token_from_id が、ユーザーのいないセッションで NOT_FOUND を返し、ログオンしないことの確認
@@ -1775,12 +1771,12 @@ TEST(sessionWindowsTest, token_from_id_returns_not_found_when_session_has_no_use
         make_sid_id(kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - ユーザーの識別子を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - WTSQueryUserToken() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSQueryUserToken() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_NO_TOKEN を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
 
     // Act
     int actual_ret = cplat_session_token_from_id(&session_id, &user_id, &token,
@@ -1790,12 +1786,12 @@ TEST(sessionWindowsTest, token_from_id_returns_not_found_when_session_has_no_use
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(nullptr, token);                  // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_logon_s4u.calls);            // [確認_異常系] - ログオンの代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_NO_TOKEN),
-              detail.code); // [確認_異常系] - 詳細の値が ERROR_NO_TOKEN であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+    // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+    // [確認_異常系] - 詳細の値が ERROR_NO_TOKEN であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_NO_TOKEN), detail.code);
 }
 
 // token_from_id が、ログオンの失敗の結果と詳細をそのまま返すことの確認
@@ -1815,24 +1811,24 @@ TEST(sessionWindowsTest, token_from_id_propagates_failure_of_logon)
         CPLAT_ERR_PERMISSION_DENIED; // [状態] - ログオンの代役を CPLAT_ERR_PERMISSION_DENIED で失敗させる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, SetTokenInformation(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - SetTokenInformation() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, SetTokenInformation(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_from_id(&session_id, &user_id, &token,
                                                  &detail); // [手順] - cplat_session_token_from_id() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,
-              actual_ret);       // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
     EXPECT_EQ(nullptr, token);   // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls); // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 代役が記録した詳細のドメインが保たれること。
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,
-              detail.result); // [確認_異常系] - 代役が記録した詳細の結果コードが保たれること。
+    // [確認_異常系] - 代役が記録した詳細のドメインが保たれること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+    // [確認_異常系] - 代役が記録した詳細の結果コードが保たれること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, detail.result);
 }
 
 // token_from_id が、SetTokenInformation() に失敗した場合に、ログオンで得たトークンを閉じることの確認
@@ -1852,17 +1848,17 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_set_session_id_fails)
         cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED); // [状態] - 既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, SetTokenInformation(_, _, _, Eq(kLogonToken), TokenSessionId, _, _))
-        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - ログオンで得たトークンへの SetTokenInformation(TokenSessionId) が 1 回呼び出されること。
     // [Pre-Assert手順] - SetTokenInformation() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    EXPECT_CALL(mock_windows, SetTokenInformation(_, _, _, Eq(kLogonToken), TokenSessionId, _, _))
+        .WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
     // [Pre-Assert確認_正常系] - ログオン SID の取得で使ったトークンなど、ほかのハンドルは閉じてよいこと。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(AnyNumber());
     // [Pre-Assert確認_異常系] - ログオンで得たトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_from_id(&session_id, &user_id, &token,
@@ -1872,8 +1868,8 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_set_session_id_fails)
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
     EXPECT_EQ(nullptr, token);           // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_adopt.calls);         // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain); // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
 }
 
 // token_from_id が、トークンを作る内部関数に失敗した場合に、ログオンで得たトークンを閉じることの確認
@@ -1892,10 +1888,10 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_adopt_fails)
     g_adopt.result = CPLAT_ERR_OUT_OF_MEMORY; // [状態] - トークンを作る代役を CPLAT_ERR_OUT_OF_MEMORY で失敗させる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
     // [Pre-Assert確認_異常系] - ログオンで得たトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
     // [Pre-Assert確認_異常系] - ユーザーのトークンのハンドルを閉じる CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
     int actual_ret = cplat_session_token_from_id(&session_id, &user_id, &token,
@@ -1921,8 +1917,8 @@ TEST(sessionWindowsTest, token_logon_returns_invalid_argument_when_arguments_are
     cplat_account_token *const original = token; // [状態] - 出力先の元の値を控える。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - WTSQueryUserToken() が呼び出されないこと。
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).Times(0);
 
     // Act
     int null_session_ret = cplat_session_token_logon(
@@ -1945,22 +1941,18 @@ TEST(sessionWindowsTest, token_logon_returns_invalid_argument_when_arguments_are
         nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_logon() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_session_ret); // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        bad_session_ret); // [確認_異常系] - 識別子が数字でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              null_name_ret); // [確認_異常系] - name が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              empty_name_ret); // [確認_異常系] - name が空の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_password_ret); // [確認_異常系] - password が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_token_ret); // [確認_異常系] - token_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_session_ret);
+    // [確認_異常系] - 識別子が数字でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_session_ret);
+    // [確認_異常系] - name が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_name_ret);
+    // [確認_異常系] - name が空の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_name_ret);
+    // [確認_異常系] - password が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_password_ret);
+    // [確認_異常系] - token_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
     EXPECT_EQ(original, token); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1982,8 +1974,8 @@ TEST(sessionWindowsTest, token_from_id_returns_invalid_argument_when_arguments_a
     cplat_account_token *const original = token; // [状態] - 出力先の元の値を控える。
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - WTSQueryUserToken() が呼び出されないこと。
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).Times(0);
 
     // Act
     int null_session_ret = cplat_session_token_from_id(
@@ -2003,19 +1995,16 @@ TEST(sessionWindowsTest, token_from_id_returns_invalid_argument_when_arguments_a
         nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_from_id() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_session_ret); // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        bad_session_ret); // [確認_異常系] - 識別子が数字でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              null_id_ret); // [確認_異常系] - id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              group_ret); // [確認_異常系] - 種別が GROUP の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_token_ret); // [確認_異常系] - token_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_session_ret);
+    // [確認_異常系] - 識別子が数字でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_session_ret);
+    // [確認_異常系] - id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_id_ret);
+    // [確認_異常系] - 種別が GROUP の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, group_ret);
+    // [確認_異常系] - token_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
     EXPECT_EQ(original, token); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -2050,19 +2039,18 @@ TEST(sessionWindowsTest, token_open_user_returns_invalid_argument_when_session_i
         nullptr); // [手順] - elevation に未定義の値 0 を指定して cplat_session_token_open_user() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              alpha_ret); // [確認_異常系] - 数字以外の識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              long_ret); // [確認_異常系] - 11 桁の識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              over_ret); // [確認_異常系] - UINT32_MAX を超える識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              empty_ret); // [確認_異常系] - 空の識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              null_ret); // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        bad_elevation_ret); // [確認_異常系] - elevation が未定義の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 数字以外の識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, alpha_ret);
+    // [確認_異常系] - 11 桁の識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, long_ret);
+    // [確認_異常系] - UINT32_MAX を超える識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_ret);
+    // [確認_異常系] - 空の識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_ret);
+    // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_ret);
+    // [確認_異常系] - elevation が未定義の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_elevation_ret);
 }
 
 // process_start が、launch の各項目と options->process を内部関数へ渡し、プロセスと結果コードを伝えることの確認
@@ -2085,16 +2073,16 @@ TEST(sessionWindowsTest, process_start_passes_launch_and_returns_process_when_su
     EXPECT_EQ(1, g_launch.calls);                  // [確認_正常系] - 代役が 1 回呼び出されること。
     EXPECT_EQ(0, g_launch.launch_is_null);         // [確認_正常系] - 代役へ launch が渡ること。
     EXPECT_EQ(&options.process, g_launch.options); // [確認_正常系] - 代役へ options->process が渡ること。
-    EXPECT_EQ(static_cast<const cplat_account_token *>(&token),
-              g_launch.launch.token); // [確認_正常系] - launch.token がオプションのトークンであること。
-    EXPECT_EQ(1,
-              g_launch.launch.load_user_environment); // [確認_正常系] - launch.load_user_environment が 1 であること。
+    // [確認_正常系] - launch.token がオプションのトークンであること。
+    EXPECT_EQ(static_cast<const cplat_account_token *>(&token), g_launch.launch.token);
+    // [確認_正常系] - launch.load_user_environment が 1 であること。
+    EXPECT_EQ(1, g_launch.launch.load_user_environment);
     EXPECT_EQ(0, g_launch.launch.allow_token_fallback); // [確認_正常系] - launch.allow_token_fallback が 0 であること。
     EXPECT_EQ(nullptr, g_launch.launch.session_env);    // [確認_正常系] - launch.session_env が NULL であること。
     EXPECT_EQ(nullptr, g_launch.process_out_on_entry); // [確認_正常系] - 代役の呼び出し時点で出力先が NULL であること。
     EXPECT_EQ(kFakeProcess, process);                  // [確認_正常系] - 出力先が代役の返したプロセスであること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS,
-              detail.domain);    // [確認_正常系] - 詳細のドメインが代役の設定した値であること。
+    // [確認_正常系] - 詳細のドメインが代役の設定した値であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
     EXPECT_EQ(7UL, detail.code); // [確認_正常系] - 詳細のコードが代役の設定した値であること。
 }
 
@@ -2116,8 +2104,8 @@ TEST(sessionWindowsTest, process_start_uses_default_desktop_when_desktop_is_null
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1, g_launch.calls);                // [確認_正常系] - 代役が 1 回呼び出されること。
     ASSERT_NE(nullptr, g_launch.launch.desktop); // [確認_正常系] - launch.desktop が NULL でないこと。
-    EXPECT_STREQ("winsta0\\default",
-                 g_launch.launch.desktop); // [確認_正常系] - launch.desktop が winsta0\default であること。
+    // [確認_正常系] - launch.desktop が winsta0\default であること。
+    EXPECT_STREQ("winsta0\\default", g_launch.launch.desktop);
 }
 
 // desktop を指定した場合に、その値が launch.desktop として渡ることの確認
@@ -2138,8 +2126,8 @@ TEST(sessionWindowsTest, process_start_passes_desktop_when_desktop_is_specified)
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1, g_launch.calls);                // [確認_正常系] - 代役が 1 回呼び出されること。
     ASSERT_NE(nullptr, g_launch.launch.desktop); // [確認_正常系] - launch.desktop が NULL でないこと。
-    EXPECT_STREQ("winsta0\\winlogon",
-                 g_launch.launch.desktop); // [確認_正常系] - launch.desktop が指定した値であること。
+    // [確認_正常系] - launch.desktop が指定した値であること。
+    EXPECT_STREQ("winsta0\\winlogon", g_launch.launch.desktop);
 }
 
 // NO_USER_ENVIRONMENT の指定で、launch.load_user_environment が 0 になることの確認
@@ -2159,10 +2147,10 @@ TEST(sessionWindowsTest, process_start_disables_user_environment_when_flag_is_se
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1, g_launch.calls);    // [確認_正常系] - 代役が 1 回呼び出されること。
-    EXPECT_EQ(0,
-              g_launch.launch.load_user_environment); // [確認_正常系] - launch.load_user_environment が 0 であること。
-    EXPECT_EQ(static_cast<const cplat_account_token *>(&token),
-              g_launch.launch.token); // [確認_正常系] - launch.token がオプションのトークンであること。
+    // [確認_正常系] - launch.load_user_environment が 0 であること。
+    EXPECT_EQ(0, g_launch.launch.load_user_environment);
+    // [確認_正常系] - launch.token がオプションのトークンであること。
+    EXPECT_EQ(static_cast<const cplat_account_token *>(&token), g_launch.launch.token);
     EXPECT_EQ(0, g_launch.launch.allow_token_fallback); // [確認_正常系] - launch.allow_token_fallback が 0 であること。
 }
 
@@ -2185,8 +2173,8 @@ TEST(sessionWindowsTest, process_start_propagates_failure_of_launch)
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret); // [確認_異常系] - 戻り値が代役の結果コードであること。
     EXPECT_EQ(1, g_launch.calls);                       // [確認_異常系] - 代役が 1 回呼び出されること。
     EXPECT_EQ(nullptr, process);                        // [確認_異常系] - 出力先が NULL であること。
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,
-              detail.result); // [確認_異常系] - 詳細の結果コードが代役の設定した値であること。
+    // [確認_異常系] - 詳細の結果コードが代役の設定した値であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, detail.result);
 }
 
 // process_start の引数が不正な場合に INVALID_ARGUMENT を返し、出力先を書き換えず、代役を呼ばないことの確認
@@ -2232,25 +2220,20 @@ TEST(sessionWindowsTest, process_start_returns_invalid_argument_when_arguments_a
         nullptr); // [手順] - process.identity がゼロでない起動オプションで cplat_session_process_start() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_options_ret); // [確認_異常系] - options が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_process_ret); // [確認_異常系] - process_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              null_token_ret); // [確認_異常系] - token が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              bad_pad_ret); // [確認_異常系] - pad が 0 でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        bad_flags_ret); // [確認_異常系] - flags に未定義のビットがある場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        bad_session_ret); // [確認_異常系] - セッション識別子が OS の形式でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        has_identity_ret); // [確認_異常系] - process.identity がゼロでない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - options が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_options_ret);
+    // [確認_異常系] - process_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_process_ret);
+    // [確認_異常系] - token が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
+    // [確認_異常系] - pad が 0 でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_pad_ret);
+    // [確認_異常系] - flags に未定義のビットがある場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_flags_ret);
+    // [確認_異常系] - セッション識別子が OS の形式でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_session_ret);
+    // [確認_異常系] - process.identity がゼロでない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_identity_ret);
     EXPECT_EQ(kDirtyProcess, process); // [確認_異常系] - 出力先が書き換えられていないこと。
     EXPECT_EQ(0, g_launch.calls);      // [確認_異常系] - 代役が呼び出されないこと。
 }
@@ -2280,19 +2263,14 @@ TEST(sessionWindowsTest, process_start_returns_permission_denied_when_token_is_n
         &detail); // [手順] - 別のセッション向けのトークンで cplat_session_process_start() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED,
-              unbound_ret); // [確認_異常系] - 印のないトークンの場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ(
-        CPLAT_ERROR_DOMAIN_NONE,
-        unbound_detail
-            .domain); // [確認_異常系] - 印のないトークンの場合の詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_PERMISSION_DENIED,
-        other_ret); // [確認_異常系] - 別のセッション向けのトークンの場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ(
-        CPLAT_ERROR_DOMAIN_NONE,
-        detail
-            .domain); // [確認_異常系] - 別のセッション向けのトークンの場合の詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_異常系] - 印のないトークンの場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, unbound_ret);
+    // [確認_異常系] - 印のないトークンの場合の詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, unbound_detail.domain);
+    // [確認_異常系] - 別のセッション向けのトークンの場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, other_ret);
+    // [確認_異常系] - 別のセッション向けのトークンの場合の詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(nullptr, process);  // [確認_異常系] - 出力先が NULL であること。
     EXPECT_EQ(0, g_launch.calls); // [確認_異常系] - 代役が呼び出されないこと。
 }

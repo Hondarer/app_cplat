@@ -38,10 +38,9 @@ TEST(benchTimerTest, propagates_subtraction_failure)
     uint64_t output = 42;
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_monotonic_time_difference(_, _, _))
-        .WillOnce(Return(
-            CPLAT_ERR_OUT_OF_RANGE)); // [Pre-Assert確認_異常系] - cplat_monotonic_time_difference() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_monotonic_time_difference() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_difference() から CPLAT_ERR_OUT_OF_RANGE を返す。
+    EXPECT_CALL(mock, cplat_monotonic_time_difference(_, _, _)).WillOnce(Return(CPLAT_ERR_OUT_OF_RANGE));
 
     // Act
     int actual = test_bench_elapsed_ns(&start, &end, &output); // [手順] - 減算失敗を処理する。
@@ -60,10 +59,9 @@ TEST(benchTimerTest, clock_failure_preserves_timing)
     auto iteration = [](void *) { return 0; };
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_monotonic_time_now(_))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
-                                 // [Pre-Assert手順] - cplat_monotonic_time_now() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock, cplat_monotonic_time_now(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     int result = bench_timer_measure(iteration, nullptr, 1, 1, 1, &timing); // [手順] - 時計取得を失敗させる。

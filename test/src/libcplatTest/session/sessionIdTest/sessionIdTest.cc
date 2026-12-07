@@ -82,8 +82,8 @@ TEST(sessionIdTest, from_string_succeeds_with_letters_and_digits)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0,
-              std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - 先頭が "c1" で、残りがすべて 0 であること。
+    // [確認_正常系] - 先頭が "c1" で、残りがすべて 0 であること。
+    EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
 }
 
 // 大文字を含む識別子を作れることの確認
@@ -118,8 +118,8 @@ TEST(sessionIdTest, from_string_succeeds_with_63_characters)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, std::memcmp(&expected, &id,
-                             sizeof(id))); // [確認_正常系] - 63 文字が格納され、末尾の 1 [byte] が 0 であること。
+    // [確認_正常系] - 63 文字が格納され、末尾の 1 [byte] が 0 であること。
+    EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
 }
 
 // 出力先が NULL の場合に INVALID_ARGUMENT を返すことの確認
@@ -133,8 +133,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_id_out_is_null)
         nullptr, "2"); // [手順] - id_out に NULL を指定して cplat_session_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 文字列が NULL の場合に INVALID_ARGUMENT を返し、出力先を書き換えないことの確認
@@ -148,8 +148,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_is_null)
         &id, nullptr); // [手順] - text に NULL を指定して cplat_session_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -164,8 +164,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_is_empty)
         &id, ""); // [手順] - 空文字列を指定して cplat_session_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -180,8 +180,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_has_hyphen)
         &id, "a-b"); // [手順] - "a-b" を指定して cplat_session_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -196,8 +196,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_has_space)
         &id, "1 2"); // [手順] - "1 2" を指定して cplat_session_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -212,8 +212,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_starts_with_s
         cplat_session_id_from_string(&id, " 2"); // [手順] - " 2" を指定して cplat_session_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -247,8 +247,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_long_text_has_inva
         text.c_str()); // [手順] - 末尾が '-' の 70 文字の文字列を指定して cplat_session_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 

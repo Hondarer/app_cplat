@@ -25,19 +25,16 @@ TEST(benchMmapTest, mmap_iteration_detach_failure_is_measurement_failure)
     bench_record record = {};
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_mmap_attach(_, _, _, _, _))
-        .WillOnce(testing::DoAll(
-            testing::SetArgPointee<3>(map),
-            Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_mmap_attach() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_mmap_attach() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_mmap_attach() から、出力引数にセンチネルの対応付けを設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock, cplat_mmap_get_address(map))
-        .WillOnce(Return(
-            &record)); // [Pre-Assert確認_正常系] - センチネルの対応付けを指定した cplat_mmap_get_address() が 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_mmap_get_address() から有効なレコードのアドレスを返す。
-    EXPECT_CALL(mock, cplat_mmap_detach(map, _))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - センチネルの対応付けを指定した cplat_mmap_detach() が 1 回呼び出されること。
-                                 // [Pre-Assert手順] - cplat_mmap_detach() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock, cplat_mmap_attach(_, _, _, _, _))
+        .WillOnce(testing::DoAll(testing::SetArgPointee<3>(map), Return(CPLAT_OK)));
+    // [Pre-Assert確認_正常系] - センチネルの対応付けを指定した cplat_mmap_get_address() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_mmap_get_address() から有効なレコードのアドレスを返す。
+    EXPECT_CALL(mock, cplat_mmap_get_address(map)).WillOnce(Return(&record));
+    // [Pre-Assert確認_異常系] - センチネルの対応付けを指定した cplat_mmap_detach() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_mmap_detach() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock, cplat_mmap_detach(map, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     int result = bench_mmap_iterate(&context, &job); // [手順] - bench_mmap_iterate() を呼び出す。
@@ -58,24 +55,22 @@ TEST(benchMmapTest, mmap_teardown_failure_clears_owned_state)
     cplat_mmap *map = reinterpret_cast<cplat_mmap *>(uintptr_t{1});
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_mmap_attach(_, _, _, _, _))
-        .WillOnce(testing::DoAll(
-            testing::SetArgPointee<3>(map),
-            Return(CPLAT_OK))); // [Pre-Assert確認_正常系] - cplat_mmap_attach() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_mmap_attach() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_mmap_attach() から、出力引数にセンチネルの対応付けを設定して CPLAT_OK を返す。
-    ASSERT_EQ(0, bench_mmap_setup(&context, &job)); // [状態] - bench_mmap_setup() で対応付けを保持させる。
-                                                    // [状態確認] - bench_mmap_setup() の戻り値が 0 であること。
-    EXPECT_CALL(mock, cplat_mmap_detach(map, _))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - 保持した対応付けを指定した cplat_mmap_detach() が 1 回呼び出されること。
-                                 // [Pre-Assert手順] - cplat_mmap_detach() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock, cplat_mmap_attach(_, _, _, _, _))
+        .WillOnce(testing::DoAll(testing::SetArgPointee<3>(map), Return(CPLAT_OK)));
+    // [状態] - bench_mmap_setup() で対応付けを保持させる。
+    // [状態確認] - bench_mmap_setup() の戻り値が 0 であること。
+    ASSERT_EQ(0, bench_mmap_setup(&context, &job));
+    // [Pre-Assert確認_異常系] - 保持した対応付けを指定した cplat_mmap_detach() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_mmap_detach() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock, cplat_mmap_detach(map, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     int result = bench_mmap_teardown(&context, &job); // [手順] - bench_mmap_teardown() を呼び出す。
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - bench_mmap_teardown() の戻り値が -1 であること。
-    EXPECT_EQ(
-        nullptr,
-        context.state); // [確認_異常系] - context.state が nullptr であること。(解放済みの状態を保持しないことの確認)
+    // [確認_異常系] - context.state が nullptr であること。(解放済みの状態を保持しないことの確認)
+    EXPECT_EQ(nullptr, context.state);
 }

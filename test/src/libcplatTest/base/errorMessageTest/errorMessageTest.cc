@@ -73,14 +73,10 @@ TEST_F(errorMessageTest, known_codes_map_to_distinct_texts)
     }
 
     // Assert
-    EXPECT_EQ(
-        codes.size(),
-        texts
-            .size()); // [確認_正常系] - texts.size() の戻り値が codes.size() の戻り値と一致すること。(各コードの文字列に重複がないことの確認)
-    EXPECT_STREQ(
-        "success",
-        cplat_result_to_string(
-            CPLAT_OK)); // [確認_正常系] - CPLAT_OK に対する cplat_result_to_string() の戻り値が "success" であること。
+    // [確認_正常系] - texts.size() の戻り値が codes.size() の戻り値と一致すること。(各コードの文字列に重複がないことの確認)
+    EXPECT_EQ(codes.size(), texts.size());
+    // [確認_正常系] - CPLAT_OK に対する cplat_result_to_string() の戻り値が "success" であること。
+    EXPECT_STREQ("success", cplat_result_to_string(CPLAT_OK));
 }
 
 // 未知の値が既定の文字列になることの確認
@@ -95,8 +91,8 @@ TEST_F(errorMessageTest, unknown_code_maps_to_default_text)
         -9999); // [手順] - 定義されていない値 -9999 を指定して cplat_result_to_string() を呼び出す。
 
     // Assert
-    EXPECT_STREQ("unknown result code",
-                 text); // [確認_異常系] - cplat_result_to_string() の戻り値が "unknown result code" であること。
+    // [確認_異常系] - cplat_result_to_string() の戻り値が "unknown result code" であること。
+    EXPECT_STREQ("unknown result code", text);
 }
 
 // 非ブロッキングのソケット結果に固有の説明を返すことの確認
@@ -111,8 +107,8 @@ TEST_F(errorMessageTest, would_block_has_specific_text)
         CPLAT_ERR_WOULD_BLOCK); // [手順] - CPLAT_ERR_WOULD_BLOCK を指定して cplat_result_to_string() を呼び出す。
 
     // Assert
-    EXPECT_STREQ("operation would block",
-                 text); // [確認_正常系] - CPLAT_ERR_WOULD_BLOCK に対する説明が "operation would block" であること。
+    // [確認_正常系] - CPLAT_ERR_WOULD_BLOCK に対する説明が "operation would block" であること。
+    EXPECT_STREQ("operation would block", text);
 }
 
 // errno がメッセージへ変換されることの確認
@@ -129,10 +125,8 @@ TEST_F(errorMessageTest, errno_is_converted_to_message)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_internal_errno_message() の戻り値が CPLAT_OK であること。
-    EXPECT_LT(
-        0U,
-        strlen(
-            buf)); // [確認_正常系] - strlen() の戻り値が 0U より大きいこと。(空でないメッセージが格納されたことの確認)
+    // [確認_正常系] - strlen() の戻り値が 0U より大きいこと。(空でないメッセージが格納されたことの確認)
+    EXPECT_LT(0U, strlen(buf));
 }
 
 // 引数不正の場合に CPLAT_ERR_INVALID_ARGUMENT を返すことの確認
@@ -151,12 +145,10 @@ TEST_F(errorMessageTest, invalid_arguments_are_rejected)
         buf, 0U, ENOENT); // [手順] - サイズに 0 を指定して cplat_internal_errno_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_buf); // [確認_異常系] - 格納先が nullptr の場合に cplat_internal_errno_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_zero_size); // [確認_異常系] - サイズが 0 の場合に cplat_internal_errno_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 格納先が nullptr の場合に cplat_internal_errno_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_buf);
+    // [確認_異常系] - サイズが 0 の場合に cplat_internal_errno_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero_size);
 }
 
 // error_message がドメインごとに文字列化することの確認
@@ -182,46 +174,40 @@ TEST_F(errorMessageTest, error_message_dispatches_by_domain)
     const std::string socket_errno_message(buf);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        none_result); // [確認_正常系] - 空の詳細エラーに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 空の詳細エラーに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, none_result);
     EXPECT_EQ("no error", none_message); // [確認_正常系] - none_message が "no error" であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        errno_result); // [確認_正常系] - errno ドメインに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - errno ドメインに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, errno_result);
     EXPECT_FALSE(errno_message.empty()); // [確認_正常系] - errno_message.empty() の戻り値が false であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        socket_errno_result); // [確認_正常系] - socket errno ドメインに対する cplat_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_FALSE(
-        socket_errno_message.empty()); // [確認_正常系] - socket_errno_message.empty() の戻り値が false であること。
+    // [確認_正常系] - socket errno ドメインに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, socket_errno_result);
+    // [確認_正常系] - socket_errno_message.empty() の戻り値が false であること。
+    EXPECT_FALSE(socket_errno_message.empty());
 
     // Act_2
     const int null_buffer_result = cplat_error_message(
         nullptr, sizeof(buf), &error); // [手順] - 格納先に nullptr を指定して cplat_error_message() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_buffer_result); // [確認_異常系] - 格納先 nullptr に対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 格納先 nullptr に対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_buffer_result);
 
     // Act_3
     const int zero_size_result =
         cplat_error_message(buf, 0U, &error); // [手順] - サイズに 0 を指定して cplat_error_message() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_size_result); // [確認_異常系] - サイズ 0 に対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - サイズ 0 に対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_result);
 
     // Act_4
     const int null_error_result = cplat_error_message(
         buf, sizeof(buf), nullptr); // [手順] - 詳細エラーに nullptr を指定して cplat_error_message() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_error_result); // [確認_異常系] - 詳細エラー nullptr に対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 詳細エラー nullptr に対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_error_result);
 }
 
 // 空の詳細エラーが小さいバッファーへ切り詰めて格納されることの確認
@@ -241,9 +227,8 @@ TEST_F(errorMessageTest, empty_error_message_is_truncated_to_buffer)
         &error); // [手順] - 4 バイトのバッファーと空の詳細エラーを指定して cplat_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        result); // [確認_正常系] - 小さいバッファーに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 小さいバッファーに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
     EXPECT_STREQ("no ", buf); // [確認_正常系] - buf が "no " であること。
 }
 
@@ -269,13 +254,11 @@ TEST_F(errorMessageTest, windows_error_domain_is_rejected_on_linux)
         &winsock_error); // [手順] - Winsock ドメインを持つ詳細エラーを指定して cplat_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        windows_result); // [確認_異常系] - Windows ドメインに対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - Windows ドメインに対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, windows_result);
     EXPECT_STREQ("", windows_buf); // [確認_異常系] - windows_buf が "" であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        winsock_result); // [確認_異常系] - Winsock ドメインに対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - Winsock ドメインに対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, winsock_result);
     EXPECT_STREQ("", winsock_buf); // [確認_異常系] - winsock_buf が "" であること。
 }
 
@@ -293,10 +276,10 @@ TEST_F(errorMessageTest, gai_domain_is_converted_to_message_on_linux)
         buf, sizeof(buf), &error); // [手順] - GAI ドメインの詳細エラーを指定して cplat_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - GAI ドメインに対する cplat_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_NE('\0',
-              buf[0]); // [確認_正常系] - buf[0] が '\0' 以外であること。(GAI エラー メッセージが格納されたことの確認)
+    // [確認_正常系] - GAI ドメインに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
+    // [確認_正常系] - buf[0] が '\0' 以外であること。(GAI エラー メッセージが格納されたことの確認)
+    EXPECT_NE('\0', buf[0]);
 }
 
 // 未知のエラー ドメインが不正引数として拒否されることの確認
@@ -318,9 +301,8 @@ TEST_F(errorMessageTest, unknown_error_domain_is_rejected)
         &error); // [手順] - 未知のドメインを持つ詳細エラーを指定して cplat_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        result); // [確認_異常系] - 未知のドメインに対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 未知のドメインに対する cplat_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
     EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。
 }
 
@@ -339,18 +321,17 @@ TEST_F(errorMessageTest, errno_message_returns_unknown_when_strerror_r_fails)
     std::memset(buf, 'X', sizeof(buf)); // [状態] - 出力バッファーを 'X' で埋めておく。
 
     // Pre-Assert
-    EXPECT_CALL(mock_string, strerror_r(_, _, _, EACCES, buf, sizeof(buf)))
-        .WillOnce(Return(
-            EINVAL)); // [Pre-Assert確認_異常系] - strerror_r() が EACCES、buf、sizeof(buf) を指定して 1 回呼び出されること。
-                      // [Pre-Assert手順] - strerror_r() から EINVAL を返す。
+    // [Pre-Assert確認_異常系] - strerror_r() が EACCES、buf、sizeof(buf) を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - strerror_r() から EINVAL を返す。
+    EXPECT_CALL(mock_string, strerror_r(_, _, _, EACCES, buf, sizeof(buf))).WillOnce(Return(EINVAL));
 
     // Act
     int actual_ret =
         cplat_internal_errno_message(buf, sizeof(buf), EACCES); // [手順] - cplat_internal_errno_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              actual_ret); // [確認_異常系] - cplat_internal_errno_message() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_internal_errno_message() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。
 }
 
@@ -363,21 +344,18 @@ TEST_F(errorMessageTest, errno_message_treats_erange_as_success)
     char buf[8] = {0}; // [状態] - 8 バイトの出力バッファーを用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_string, strerror_r(_, _, _, EACCES, buf, sizeof(buf)))
-        .WillOnce(DoAll(
-            SetArrayArgument<4>("trunc", "trunc" + 6),
-            Return(
-                ERANGE))); // [Pre-Assert確認_正常系] - strerror_r() が EACCES、buf、sizeof(buf) を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - strerror_r() が EACCES、buf、sizeof(buf) を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - strerror_r() から、バッファーへ切り詰め済みの文字列を書き込んで ERANGE を返す。
+    EXPECT_CALL(mock_string, strerror_r(_, _, _, EACCES, buf, sizeof(buf)))
+        .WillOnce(DoAll(SetArrayArgument<4>("trunc", "trunc" + 6), Return(ERANGE)));
 
     // Act
     int actual_ret =
         cplat_internal_errno_message(buf, sizeof(buf), EACCES); // [手順] - cplat_internal_errno_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_errno_message() の戻り値が CPLAT_OK であること。(切り詰めを表す ERANGE が成功として扱われたことの確認)
+    // [確認_正常系] - cplat_internal_errno_message() の戻り値が CPLAT_OK であること。(切り詰めを表す ERANGE が成功として扱われたことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_STREQ("trunc", buf); // [確認_正常系] - buf が "trunc" であること。
 }
 

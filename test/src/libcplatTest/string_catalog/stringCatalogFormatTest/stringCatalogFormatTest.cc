@@ -87,16 +87,14 @@ TEST_F(stringCatalogFormatTest, language_changes_order_only)
         INT32_C(2)); // [手順] - 英語へ変更した状態で同じ引数を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_japanese); // [確認_正常系] - 日本語で組み立てた cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_english); // [確認_正常系] - 英語で組み立てた cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("ファイル config.json 番号 2",
-                 dest); // [確認_正常系] - dest が "ファイル config.json 番号 2" であること。
-    EXPECT_STREQ("number 2 of config.json",
-                 english_dest); // [確認_正常系] - english_dest が "number 2 of config.json" であること。
+    // [確認_正常系] - 日本語で組み立てた cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_japanese);
+    // [確認_正常系] - 英語で組み立てた cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_english);
+    // [確認_正常系] - dest が "ファイル config.json 番号 2" であること。
+    EXPECT_STREQ("ファイル config.json 番号 2", dest);
+    // [確認_正常系] - english_dest が "number 2 of config.json" であること。
+    EXPECT_STREQ("number 2 of config.json", english_dest);
 }
 
 // 言語を設定していないプロセスがニュートラル言語を使用することの確認
@@ -153,9 +151,8 @@ TEST_F(stringCatalogFormatTest, null_dest)
         FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 書き込み先へ nullptr を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - 書き込み先が nullptr の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 書き込み先が nullptr の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 書き込み先の容量が 0 の場合に引数不正となることの確認
@@ -173,9 +170,8 @@ TEST_F(stringCatalogFormatTest, zero_dest_size)
         FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 書き込み先の容量へ 0 を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - 書き込み先の容量が 0 の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 書き込み先の容量が 0 の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // カタログに無い文字列キーを指定した場合に未検出となることの確認
@@ -193,8 +189,8 @@ TEST_F(stringCatalogFormatTest, unknown_string_key)
         FAKE_CATALOG_KEY_UNKNOWN); // [手順] - カタログに登録していない文字列キーを指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              actual_ret);  // [確認_異常系] - cplat_string_catalog_format() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - cplat_string_catalog_format() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
     EXPECT_STREQ("", dest); // [確認_異常系] - dest が "" であること。
 }
 
@@ -214,9 +210,8 @@ TEST_F(stringCatalogFormatTest, argument_count_over_max)
         FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 引数個数が上限を超える定義を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - 引数個数が上限を超える場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - 引数個数が上限を超える場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
 }
 
 // 引数個数が負の定義が定義エラーになることの確認
@@ -235,9 +230,8 @@ TEST_F(stringCatalogFormatTest, argument_count_negative)
         FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 引数個数が負の定義を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - 引数個数が負の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - 引数個数が負の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
 }
 
 // 現在の言語のリソースが無い場合にニュートラル言語へフォールバックすることの確認
@@ -277,9 +271,8 @@ TEST_F(stringCatalogFormatTest, missing_neutral_text)
         FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - どの言語にもリソースが無い文字列を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - 全言語のリソースが無い場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - 全言語のリソースが無い場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
 }
 
 // 備考を現在の言語で参照し、無い場合はニュートラル言語へフォールバックすることの確認
@@ -328,40 +321,30 @@ TEST_F(stringCatalogFormatTest, metadata)
 
     // Assert
     ASSERT_NE(nullptr, actual_id); // [確認_正常系] - cplat_string_catalog_get_id() の戻り値が nullptr 以外であること。
-    EXPECT_STREQ("FAKE_ID_0001",
-                 actual_id); // [確認_正常系] - cplat_string_catalog_get_id() の戻り値が "FAKE_ID_0001" であること。
-    EXPECT_EQ(
-        3,
-        actual_category); // [確認_正常系] - 登録済みの文字列キーに対する cplat_string_catalog_get_category() の戻り値が 3 であること。
-    EXPECT_EQ(
-        0,
-        actual_unknown_category); // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_category() の戻り値が 0 であること。
-    EXPECT_STREQ(
-        "引数を取らない文字列です。",
-        actual_note_japanese); // [確認_正常系] - 日本語で取得した cplat_string_catalog_get_note() の戻り値が "引数を取らない文字列です。" であること。
-    EXPECT_STREQ(
-        "no argument",
-        actual_note_fallback); // [確認_正常系] - 英語で取得した cplat_string_catalog_get_note() の戻り値が "no argument" であること。
-    EXPECT_EQ(
-        nullptr,
-        actual_unknown_id); // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_id() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        nullptr,
-        actual_unknown_note); // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_note() の戻り値が nullptr であること。
-    ASSERT_NE(nullptr,
-              actual_entry); // [確認_正常系] - cplat_string_catalog_get_entry() の戻り値が nullptr 以外であること。
+    // [確認_正常系] - cplat_string_catalog_get_id() の戻り値が "FAKE_ID_0001" であること。
+    EXPECT_STREQ("FAKE_ID_0001", actual_id);
+    // [確認_正常系] - 登録済みの文字列キーに対する cplat_string_catalog_get_category() の戻り値が 3 であること。
+    EXPECT_EQ(3, actual_category);
+    // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_category() の戻り値が 0 であること。
+    EXPECT_EQ(0, actual_unknown_category);
+    // [確認_正常系] - 日本語で取得した cplat_string_catalog_get_note() の戻り値が "引数を取らない文字列です。" であること。
+    EXPECT_STREQ("引数を取らない文字列です。", actual_note_japanese);
+    // [確認_正常系] - 英語で取得した cplat_string_catalog_get_note() の戻り値が "no argument" であること。
+    EXPECT_STREQ("no argument", actual_note_fallback);
+    // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_id() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, actual_unknown_id);
+    // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_note() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, actual_unknown_note);
+    // [確認_正常系] - cplat_string_catalog_get_entry() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, actual_entry);
     EXPECT_STREQ("2 引数", actual_entry->brief); // [確認_正常系] - actual_entry->brief が "2 引数" であること。
-    EXPECT_STREQ(
-        "2 つの引数を取る文字列です。",
-        actual_entry->details); // [確認_正常系] - actual_entry->details が "2 つの引数を取る文字列です。" であること。
+    // [確認_正常系] - actual_entry->details が "2 つの引数を取る文字列です。" であること。
+    EXPECT_STREQ("2 つの引数を取る文字列です。", actual_entry->details);
     ASSERT_NE(nullptr, actual_entry->arguments); // [確認_正常系] - actual_entry->arguments が nullptr 以外であること。
-    EXPECT_STREQ(
-        "path",
-        actual_entry->arguments[0].name); // [確認_正常系] - actual_entry->arguments[0].name が "path" であること。
-    EXPECT_STREQ(
-        "ファイルのパス。",
-        actual_entry->arguments[0]
-            .description); // [確認_正常系] - actual_entry->arguments[0].description が "ファイルのパス。" であること。
+    // [確認_正常系] - actual_entry->arguments[0].name が "path" であること。
+    EXPECT_STREQ("path", actual_entry->arguments[0].name);
+    // [確認_正常系] - actual_entry->arguments[0].description が "ファイルのパス。" であること。
+    EXPECT_STREQ("ファイルのパス。", actual_entry->arguments[0].description);
 }
 
 // 列挙に無い引数種別を持つ定義が定義エラーになることの確認
@@ -380,9 +363,8 @@ TEST_F(stringCatalogFormatTest, unknown_argument_kind)
         (size_t)1U); // [手順] - 列挙に無い引数種別を持つ定義を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - 未知の引数種別に対する cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - 未知の引数種別に対する cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
 }
 
 // 書き込み先に収まらない場合に切り詰めを報告することの確認
@@ -404,8 +386,7 @@ TEST_F(stringCatalogFormatTest, truncated_output)
         (size_t)4096U); // [手順] - 結果が収まらない容量を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_format() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_string_catalog_format() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("limit 4", small_dest); // [確認_異常系] - small_dest が "limit 4" であること。
 }

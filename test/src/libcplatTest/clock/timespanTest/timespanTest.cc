@@ -50,8 +50,8 @@ TEST_F(timespanTest, zero_initialized_setting_selects_default)
     // Act
 
     // Assert
-    EXPECT_EQ(CPLAT_TIMESPAN_CONTROL_DEFAULT,
-              setting.control);          // [確認_正常系] - ゼロ初期化の制御種別が既定値の選択であること。
+    // [確認_正常系] - ゼロ初期化の制御種別が既定値の選択であること。
+    EXPECT_EQ(CPLAT_TIMESPAN_CONTROL_DEFAULT, setting.control);
     EXPECT_EQ(0, setting.value.tv_sec);  // [確認_正常系] - 時間幅の秒部が0であること。
     EXPECT_EQ(0, setting.value.tv_nsec); // [確認_正常系] - 時間幅のナノ秒部が0であること。
 }

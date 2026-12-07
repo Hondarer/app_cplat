@@ -55,8 +55,8 @@ class stringCatalogFilterTraceOutputTest : public Test
         memset(image_, 0, sizeof(image_));
         cplat_string_catalog_set_language(CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL);
         filter_test_trace_set_tracer(tracer());
-        ON_CALL(mock_cplat, cplat_tracer_write_at(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_tracer_write_at() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_tracer_write_at(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
     }
     // [サブ手順終了]
 
@@ -73,15 +73,15 @@ class stringCatalogFilterTraceOutputTest : public Test
     // [サブ手順 名前=stringCatalogFilterTraceOutputTest.connect_with_line]
     void connect_with_line(const char *text)
     {
-        ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth, &slot_));
         // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, compile_single_line(text, image_));
+        ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth, &slot_));
         // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, compile_single_line(text, image_));
+        // [状態確認] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK,
                   cplat_string_catalog_filter_slot_apply(slot_, image_, sizeof(image_), nullptr, 0U, nullptr));
-        // [状態確認] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, filter_test_trace_set_filter(slot_));
         // [状態確認] - filter_test_trace_set_filter() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, filter_test_trace_set_filter(slot_));
     }
     // [サブ手順終了]
 };
@@ -94,22 +94,21 @@ TEST_F(stringCatalogFilterTraceOutputTest, unconnected_writes_with_defined_level
     int actual_ret;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_WARNING、nullptr、"Job 5 failed. Error code=2" を含む文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_write_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_write_at(tracer(), CPLAT_TRACE_LEVEL_WARNING, nullptr,
                                                   HasSubstr("Job 5 failed. Error code=2")))
-        .WillOnce(Return(
-            CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_WARNING、nullptr、"Job 5 failed. Error code=2" を含む文字列を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_tracer_write_at() から CPLAT_OK を返す。
+        .WillOnce(Return(CPLAT_OK));
 
     // Act
     actual_ret = filter_test_trace_key_job_failed(
         (uint64_t)5U, 2); // [手順] - JOB_FAILED を出力するために filter_test_trace_key_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - filter_test_trace_key_job_failed() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        nullptr,
-        filter_test_trace_get_filter()); // [確認_正常系] - filter_test_trace_get_filter() の戻り値が nullptr であること。
+    // [確認_正常系] - filter_test_trace_key_job_failed() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - filter_test_trace_get_filter() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, filter_test_trace_get_filter());
 }
 // [サブ手順参照 名前=stringCatalogFilterTraceOutputTest.TearDown]
 
@@ -123,19 +122,19 @@ TEST_F(stringCatalogFilterTraceOutputTest, matched_trace_is_forced)
     connect_with_line("key == FILTER_TEST_TRACE_KEY_JOB_FAILED"); // [状態] - JOB_FAILED に一致する条件で接続する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_TO_FORCE(CPLAT_TRACE_LEVEL_WARNING)、nullptr、"Job 5 failed." を含む文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_write_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_write_at(tracer(), CPLAT_TRACE_LEVEL_TO_FORCE(CPLAT_TRACE_LEVEL_WARNING),
                                                   nullptr, HasSubstr("Job 5 failed.")))
-        .WillOnce(Return(
-            CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_TO_FORCE(CPLAT_TRACE_LEVEL_WARNING)、nullptr、"Job 5 failed." を含む文字列を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_tracer_write_at() から CPLAT_OK を返す。
+        .WillOnce(Return(CPLAT_OK));
 
     // Act
     actual_ret = filter_test_trace_key_job_failed(
         (uint64_t)5U, 2); // [手順] - JOB_FAILED を出力するために filter_test_trace_key_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - filter_test_trace_key_job_failed() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - filter_test_trace_key_job_failed() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
 }
 // [サブ手順参照 名前=stringCatalogFilterTraceOutputTest.TearDown]
 
@@ -150,18 +149,18 @@ TEST_F(stringCatalogFilterTraceOutputTest, unmatched_trace_keeps_defined_level)
         "key == FILTER_TEST_TRACE_KEY_WORKER_STARTED"); // [状態] - JOB_FAILED に一致しない条件で接続する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_tracer_write_at(tracer(), CPLAT_TRACE_LEVEL_WARNING, nullptr, _))
-        .WillOnce(Return(
-            CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_WARNING、nullptr を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_WARNING、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_tracer_write_at() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_tracer_write_at(tracer(), CPLAT_TRACE_LEVEL_WARNING, nullptr, _))
+        .WillOnce(Return(CPLAT_OK));
 
     // Act
     actual_ret = filter_test_trace_key_job_failed(
         (uint64_t)5U, 2); // [手順] - JOB_FAILED を出力するために filter_test_trace_key_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - filter_test_trace_key_job_failed() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - filter_test_trace_key_job_failed() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
 }
 // [サブ手順参照 名前=stringCatalogFilterTraceOutputTest.TearDown]
 
@@ -174,10 +173,10 @@ TEST_F(stringCatalogFilterTraceOutputTest, set_filter_rejects_slot_of_another_ca
     int actual_ret;
     // [サブ手順参照 名前=stringCatalogFilterTraceOutputTest.connect_with_line]
     connect_with_line("key == FILTER_TEST_TRACE_KEY_JOB_FAILED"); // [状態] - 本カタログのスロットで接続する。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
-                            filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity, kLineWidth,
-                            &other_slot)); // [状態] - 別のカタログでスロットを作成する。
+    // [状態] - 別のカタログでスロットを作成する。
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr,
+                                                                kLineCapacity, kLineWidth, &other_slot));
 
     // Pre-Assert
 
@@ -186,12 +185,10 @@ TEST_F(stringCatalogFilterTraceOutputTest, set_filter_rejects_slot_of_another_ca
         other_slot); // [手順] - 別のカタログのスロットを指定して filter_test_trace_set_filter() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - filter_test_trace_set_filter() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        slot_,
-        filter_test_trace_get_filter()); // [確認_異常系] - filter_test_trace_get_filter() の戻り値が slot_ と一致すること。(それまでの接続を保つことの確認)
+    // [確認_異常系] - filter_test_trace_set_filter() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - filter_test_trace_get_filter() の戻り値が slot_ と一致すること。(それまでの接続を保つことの確認)
+    EXPECT_EQ(slot_, filter_test_trace_get_filter());
 
     // Cleanup
     cplat_string_catalog_filter_slot_dispose(&other_slot);
@@ -208,10 +205,10 @@ TEST_F(stringCatalogFilterTraceOutputTest, detached_filter_restores_defined_leve
     connect_with_line("key == FILTER_TEST_TRACE_KEY_JOB_FAILED"); // [状態] - JOB_FAILED に一致する条件で接続する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_tracer_write_at(tracer(), CPLAT_TRACE_LEVEL_WARNING, nullptr, _))
-        .WillOnce(Return(
-            CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_WARNING、nullptr を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_WARNING、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_tracer_write_at() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_tracer_write_at(tracer(), CPLAT_TRACE_LEVEL_WARNING, nullptr, _))
+        .WillOnce(Return(CPLAT_OK));
 
     // Act
     actual_detach_ret = filter_test_trace_set_filter(
@@ -220,11 +217,10 @@ TEST_F(stringCatalogFilterTraceOutputTest, detached_filter_restores_defined_leve
         (uint64_t)5U, 2); // [手順] - JOB_FAILED を出力するために filter_test_trace_key_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_detach_ret); // [確認_正常系] - filter_test_trace_set_filter() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        nullptr,
-        filter_test_trace_get_filter()); // [確認_正常系] - filter_test_trace_get_filter() の戻り値が nullptr であること。
+    // [確認_正常系] - filter_test_trace_set_filter() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_detach_ret);
+    // [確認_正常系] - filter_test_trace_get_filter() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, filter_test_trace_get_filter());
 }
 // [サブ手順参照 名前=stringCatalogFilterTraceOutputTest.TearDown]
 
@@ -235,9 +231,9 @@ TEST_F(stringCatalogFilterTraceOutputTest, create_filter_binds_own_catalog_and_k
     // Arrange
     size_t actual_invalid_count = 1U;
     int actual_apply_ret;
-    ASSERT_EQ(CPLAT_OK, compile_single_line("key == FILTER_TEST_TRACE_KEY_WORKER_STOPPED",
-                                            image_)); // [状態] - 文字列キーの名前を使う条件をコンパイルする。
+    // [状態] - 文字列キーの名前を使う条件をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == FILTER_TEST_TRACE_KEY_WORKER_STOPPED", image_));
 
     // Pre-Assert
 
@@ -245,26 +241,21 @@ TEST_F(stringCatalogFilterTraceOutputTest, create_filter_binds_own_catalog_and_k
     int actual_ret_create =
         filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth,
                                         &slot_); // [手順] - filter_test_trace_create_filter() を呼び出す。
-    ASSERT_EQ(CPLAT_OK,
-              actual_ret_create); // [確認_正常系] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_create);
     actual_apply_ret = cplat_string_catalog_filter_slot_apply(
         slot_, image_, sizeof(image_), nullptr, 0U,
         &actual_invalid_count); // [手順] - 条件を指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        filter_test_trace_catalog(),
-        cplat_string_catalog_filter_slot_get_catalog(
-            slot_)); // [確認_正常系] - cplat_string_catalog_filter_slot_get_catalog() の戻り値が filter_test_trace_catalog() の戻り値と一致すること。
-    EXPECT_EQ(
-        (size_t)filter_test_trace_entry_count(),
-        filter_test_trace_key_name_count()); // [確認_正常系] - filter_test_trace_key_name_count() の戻り値が filter_test_trace_entry_count() の戻り値と一致すること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_apply_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0U,
-        actual_invalid_count); // [確認_正常系] - actual_invalid_count が 0U であること。(文字列キーの名前を解決し、無効な行がないことの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_get_catalog() の戻り値が filter_test_trace_catalog() の戻り値と一致すること。
+    EXPECT_EQ(filter_test_trace_catalog(), cplat_string_catalog_filter_slot_get_catalog(slot_));
+    // [確認_正常系] - filter_test_trace_key_name_count() の戻り値が filter_test_trace_entry_count() の戻り値と一致すること。
+    EXPECT_EQ((size_t)filter_test_trace_entry_count(), filter_test_trace_key_name_count());
+    // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_apply_ret);
+    // [確認_正常系] - actual_invalid_count が 0U であること。(文字列キーの名前を解決し、無効な行がないことの確認)
+    EXPECT_EQ(0U, actual_invalid_count);
 }
 // [サブ手順参照 名前=stringCatalogFilterTraceOutputTest.TearDown]
 
@@ -275,27 +266,28 @@ TEST_F(stringCatalogFilterTraceOutputTest, attached_source_is_taken_on_write)
     // Arrange
     alignas(8) static unsigned char source[CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(kLineCapacity, kLineWidth)];
     memset(source, 0, sizeof(source));
-    ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth,
-                                                        &slot_)); // [状態] - スロットを作成する。
+    // [状態] - スロットを作成する。
     // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source, sizeof(source),
-                                                                       nullptr)); // [状態] - ソース領域を結び付ける。
+    ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth, &slot_));
+    // [状態] - ソース領域を結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, filter_test_trace_set_filter(slot_)); // [状態] - 出力へ接続する。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source, sizeof(source), nullptr));
+    // [状態] - 出力へ接続する。
     // [状態確認] - filter_test_trace_set_filter() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_));
+    ASSERT_EQ(CPLAT_OK, filter_test_trace_set_filter(slot_));
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_source_publish(
-                            source, sizeof(source), image_, sizeof(image_), trace_catalog_id(), nullptr,
-                            nullptr)); // [状態] - WARNING 以上に一致する条件を公開する。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_));
+    // [状態] - WARNING 以上に一致する条件を公開する。
     // [状態確認] - cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_source_publish(source, sizeof(source), image_, sizeof(image_),
+                                                                   trace_catalog_id(), nullptr, nullptr));
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_TO_FORCE(CPLAT_TRACE_LEVEL_WARNING)、nullptr を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_write_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_tracer_write_at(tracer(), CPLAT_TRACE_LEVEL_TO_FORCE(CPLAT_TRACE_LEVEL_WARNING), nullptr, _))
-        .WillOnce(Return(
-            CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_tracer_write_at() が tracer() の戻り値、CPLAT_TRACE_LEVEL_TO_FORCE(CPLAT_TRACE_LEVEL_WARNING)、nullptr を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_tracer_write_at() から CPLAT_OK を返す。
+        .WillOnce(Return(CPLAT_OK));
 
     // Act
     (void)filter_test_trace_key_job_failed(

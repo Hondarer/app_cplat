@@ -34,14 +34,14 @@ TEST_F(monotonicTimeTest, layout_matches_linux_timespec_and_type_is_distinct)
     EXPECT_EQ(0U, offsetof(cplat_monotonic_time, tv_sec));  // [確認_正常系] - 秒部の開始位置が0である。
     EXPECT_EQ(8U, offsetof(cplat_monotonic_time, tv_nsec)); // [確認_正常系] - ナノ秒部の開始位置が8である。
 #if defined(PLATFORM_LINUX)
-    EXPECT_EQ(sizeof(struct timespec),
-              sizeof(cplat_monotonic_time)); // [確認_正常系] - Linux timespecとサイズが一致する。
-    EXPECT_EQ(alignof(struct timespec),
-              alignof(cplat_monotonic_time)); // [確認_正常系] - Linux timespecとアラインメントが一致する。
-    EXPECT_EQ(offsetof(struct timespec, tv_sec),
-              offsetof(cplat_monotonic_time, tv_sec)); // [確認_正常系] - 秒部位置が一致する。
-    EXPECT_EQ(offsetof(struct timespec, tv_nsec),
-              offsetof(cplat_monotonic_time, tv_nsec)); // [確認_正常系] - ナノ秒部位置が一致する。
+    // [確認_正常系] - Linux timespecとサイズが一致する。
+    EXPECT_EQ(sizeof(struct timespec), sizeof(cplat_monotonic_time));
+    // [確認_正常系] - Linux timespecとアラインメントが一致する。
+    EXPECT_EQ(alignof(struct timespec), alignof(cplat_monotonic_time));
+    // [確認_正常系] - 秒部位置が一致する。
+    EXPECT_EQ(offsetof(struct timespec, tv_sec), offsetof(cplat_monotonic_time, tv_sec));
+    // [確認_正常系] - ナノ秒部位置が一致する。
+    EXPECT_EQ(offsetof(struct timespec, tv_nsec), offsetof(cplat_monotonic_time, tv_nsec));
 #endif
 }
 
@@ -135,6 +135,8 @@ TEST_F(monotonicTimeTest, now_returns_normalized_value)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - CLOCK_MONOTONIC を指定して clock_gettime() が 1 回呼び出されること。
+    // [Pre-Assert手順] - clock_gettime() から、出力引数に 42 秒 123456789 ナノ秒を設定して 0 を返す。
     EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
         .WillOnce(
             [](const char *, const int, const char *, clockid_t, struct timespec *timestamp)
@@ -142,8 +144,7 @@ TEST_F(monotonicTimeTest, now_returns_normalized_value)
                 timestamp->tv_sec = 42;
                 timestamp->tv_nsec = 123456789;
                 return 0;
-            }); // [Pre-Assert確認_正常系] - CLOCK_MONOTONIC を指定して clock_gettime() が 1 回呼び出されること。
-    // [Pre-Assert手順] - clock_gettime() から、出力引数に 42 秒 123456789 ナノ秒を設定して 0 を返す。
+            });
 #endif
 
     // Act
@@ -155,9 +156,8 @@ TEST_F(monotonicTimeTest, now_returns_normalized_value)
     EXPECT_EQ(42, value.tv_sec);         // [確認_正常系] - OSの秒値を保持する。
     EXPECT_EQ(123456789, value.tv_nsec); // [確認_正常系] - OSのナノ秒値を保持する。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_TRUE(actual_ret == CPLAT_OK ||
-                actual_ret ==
-                    CPLAT_ERR_UNSUPPORTED); // [確認_正常系] - Windows 10以降で取得し、それ以前を未対応とする。
+    // [確認_正常系] - Windows 10以降で取得し、それ以前を未対応とする。
+    EXPECT_TRUE(actual_ret == CPLAT_OK || actual_ret == CPLAT_ERR_UNSUPPORTED);
     if (actual_ret == CPLAT_OK)
     {
         EXPECT_GE(value.tv_sec, 0);           // [確認_正常系] - OS起動後の秒値は非負である。
@@ -202,6 +202,8 @@ TEST_F(monotonicTimeTest, now_preserves_output_when_clock_gettime_fails)
     cplat_monotonic_time value = {17, 23}; // [状態] - 失敗時の保持を確認する既知値を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - CLOCK_MONOTONIC の取得を 1 回試みること。
+    // [Pre-Assert手順] - clock_gettime() から EIO を設定して -1 を返す。
     EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_MONOTONIC, _))
         .WillOnce(
             [](const char *, const int, const char *, clockid_t, struct timespec *)
@@ -209,8 +211,6 @@ TEST_F(monotonicTimeTest, now_preserves_output_when_clock_gettime_fails)
                 errno = EIO;
                 return -1;
             });
-    // [Pre-Assert確認_異常系] - CLOCK_MONOTONIC の取得を 1 回試みること。
-    // [Pre-Assert手順] - clock_gettime() から EIO を設定して -1 を返す。
 
     // Act
     int actual_ret = cplat_monotonic_time_now(&value); // [手順] - OS時計の取得を失敗させる。
@@ -229,11 +229,11 @@ TEST_F(monotonicTimeTest, now_preserves_output_when_precise_clock_is_unavailable
     cplat_monotonic_time value = {17, 23}; // [状態] - 失敗時の保持を確認する既知値を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - GetProcAddress() が 1 回以下呼び出されること。
+    // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _))
         .Times(testing::AtMost(1))
-        .WillRepeatedly(testing::Return(
-            static_cast<FARPROC>(nullptr))); // [Pre-Assert確認_正常系] - GetProcAddress() が 1 回以下呼び出されること。
-    // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
+        .WillRepeatedly(testing::Return(static_cast<FARPROC>(nullptr)));
 
     // Act
     int actual_ret = cplat_monotonic_time_now(&value); // [手順] - API が見つからない状態で取得する。

@@ -34,14 +34,14 @@ class etwSessionIntegrationSubscribeTest : public Test
     void SetUp() override
     {
         int status = cplat_etw_session_check_access();
+        // [状態確認] - status が CPLAT_ERR_PERMISSION_DENIED 以外であること。
         ASSERT_NE(CPLAT_ERR_PERMISSION_DENIED, status)
             << "ETW session の開始権限がありません。Administrators または "
                "\"Performance Log Users\" が必要です。\n"
                "対処方法: net localgroup \"Performance Log Users\" %USERNAME% /add\n"
                "          この操作後にサインアウト/サインインが必要です。";
-        // [状態確認] - status が CPLAT_ERR_PERMISSION_DENIED 以外であること。
-        ASSERT_EQ(CPLAT_OK, status) << "cplat_etw_session_check_access failed (status=" << status << ")";
         // [状態確認] - cplat_etw_session_check_access() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, status) << "cplat_etw_session_check_access failed (status=" << status << ")";
     }
     // [サブ手順終了]
 };
@@ -56,8 +56,7 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_ascii)
 
     cplat_etw_provider *handle =
         cplat_etw_provider_create(s_test_provider); // [状態] - 登録済みの ETW provider を用意する。
-    ASSERT_NE(nullptr,
-              handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
 
     cplat_etw_session *session = nullptr;
     int start_result = cplat_etw_session_start(session_name.c_str(), TEST_PROVIDER_GUID, collect_callback, &collector,
@@ -80,24 +79,21 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_ascii)
     {
         if (evt.message == "hello world")
         {
-            EXPECT_EQ(
-                4,
-                evt.level); // [確認_正常系] - "hello world" の evt.level が 4 であること。(INFO レベルであることの確認)
-            EXPECT_EQ(
-                (uint32_t)GetCurrentProcessId(),
-                evt.process_id); // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            // [確認_正常系] - "hello world" の evt.level が 4 であること。(INFO レベルであることの確認)
+            EXPECT_EQ(4, evt.level);
+            // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
             EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
-            EXPECT_FALSE(
-                evt.has_service); // [確認_正常系] - evt.has_service が false であること。(Service なしで受信されることの確認)
-            EXPECT_NE(
-                (int64_t)0,
-                evt.timestamp_100ns); // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            // [確認_正常系] - evt.has_service が false であること。(Service なしで受信されることの確認)
+            EXPECT_FALSE(evt.has_service);
+            // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            EXPECT_NE((int64_t)0, evt.timestamp_100ns);
             found = true;
             break;
         }
     }
-    EXPECT_TRUE(found) << "Expected event 'hello world' not found";
     // [確認_正常系] - found が true であること。("hello world" のイベントを受信したことの確認)
+    EXPECT_TRUE(found) << "Expected event 'hello world' not found";
 
     // Cleanup
     cplat_etw_provider_dispose(handle);
@@ -115,8 +111,7 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_utf8_japanese)
 
     cplat_etw_provider *handle =
         cplat_etw_provider_create(s_test_provider); // [状態] - 登録済みの ETW provider を用意する。
-    ASSERT_NE(nullptr,
-              handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
 
     cplat_etw_session *session = nullptr;
     int start_result = cplat_etw_session_start(session_name.c_str(), TEST_PROVIDER_GUID, collect_callback, &collector,
@@ -138,24 +133,21 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_utf8_japanese)
     {
         if (evt.message == msg)
         {
-            EXPECT_EQ(
-                3,
-                evt.level); // [確認_正常系] - "計算結果: 成功" の evt.level が 3 であること。(WARNING レベルであることの確認)
-            EXPECT_EQ(
-                (uint32_t)GetCurrentProcessId(),
-                evt.process_id); // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            // [確認_正常系] - "計算結果: 成功" の evt.level が 3 であること。(WARNING レベルであることの確認)
+            EXPECT_EQ(3, evt.level);
+            // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
             EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
-            EXPECT_FALSE(
-                evt.has_service); // [確認_正常系] - evt.has_service が false であること。(Service なしで受信されることの確認)
-            EXPECT_NE(
-                (int64_t)0,
-                evt.timestamp_100ns); // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            // [確認_正常系] - evt.has_service が false であること。(Service なしで受信されることの確認)
+            EXPECT_FALSE(evt.has_service);
+            // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            EXPECT_NE((int64_t)0, evt.timestamp_100ns);
             found = true;
             break;
         }
     }
-    EXPECT_TRUE(found) << "Expected UTF-8 Japanese event not found";
     // [確認_正常系] - found が true であること。(UTF-8 の日本語イベントを受信したことの確認)
+    EXPECT_TRUE(found) << "Expected UTF-8 Japanese event not found";
 
     // Cleanup
     cplat_etw_provider_dispose(handle);
@@ -176,8 +168,7 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_utf8_mixed)
 
     cplat_etw_provider *handle =
         cplat_etw_provider_create(s_test_provider); // [状態] - 登録済みの ETW provider を用意する。
-    ASSERT_NE(nullptr,
-              handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
 
     cplat_etw_session *session = nullptr;
     int start_result = cplat_etw_session_start(session_name.c_str(), TEST_PROVIDER_GUID, collect_callback, &collector,
@@ -199,24 +190,21 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_utf8_mixed)
     {
         if (evt.message == msg)
         {
-            EXPECT_EQ(
-                2,
-                evt.level); // [確認_正常系] - "Hello 世界 🌍 World" の evt.level が 2 であること。(ERROR レベルであることの確認)
-            EXPECT_EQ(
-                (uint32_t)GetCurrentProcessId(),
-                evt.process_id); // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            // [確認_正常系] - "Hello 世界 🌍 World" の evt.level が 2 であること。(ERROR レベルであることの確認)
+            EXPECT_EQ(2, evt.level);
+            // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
             EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
-            EXPECT_FALSE(
-                evt.has_service); // [確認_正常系] - evt.has_service が false であること。(Service なしで受信されることの確認)
-            EXPECT_NE(
-                (int64_t)0,
-                evt.timestamp_100ns); // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            // [確認_正常系] - evt.has_service が false であること。(Service なしで受信されることの確認)
+            EXPECT_FALSE(evt.has_service);
+            // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            EXPECT_NE((int64_t)0, evt.timestamp_100ns);
             found = true;
             break;
         }
     }
-    EXPECT_TRUE(found) << "Expected UTF-8 mixed event not found";
     // [確認_正常系] - found が true であること。(混在 UTF-8 のイベントを受信したことの確認)
+    EXPECT_TRUE(found) << "Expected UTF-8 mixed event not found";
 
     // Cleanup
     cplat_etw_provider_dispose(handle);
@@ -232,8 +220,7 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_multiple_levels)
 
     cplat_etw_provider *handle =
         cplat_etw_provider_create(s_test_provider); // [状態] - 登録済みの ETW provider を用意する。
-    ASSERT_NE(nullptr,
-              handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
 
     cplat_etw_session *session = nullptr;
     int start_result = cplat_etw_session_start(session_name.c_str(), TEST_PROVIDER_GUID, collect_callback, &collector,
@@ -273,59 +260,53 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_multiple_levels)
     {
         if (evt.message == "critical_msg")
         {
-            EXPECT_EQ(1, evt.level);
             // [確認_正常系] - "critical_msg" の evt.level が 1 であること。(CRITICAL レベルであることの確認)
-            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ(1, evt.level);
             // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
-            EXPECT_EQ("Trace", evt.event_name);
-            // [確認_正常系] - evt.event_name が "Trace" であること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
             saw_critical = true;
         }
         else if (evt.message == "error_msg")
         {
-            EXPECT_EQ(2, evt.level);
             // [確認_正常系] - "error_msg" の evt.level が 2 であること。(ERROR レベルであることの確認)
-            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ(2, evt.level);
             // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
-            EXPECT_EQ("Trace", evt.event_name);
-            // [確認_正常系] - evt.event_name が "Trace" であること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
             saw_error = true;
         }
         else if (evt.message == "warning_msg")
         {
-            EXPECT_EQ(3, evt.level);
             // [確認_正常系] - "warning_msg" の evt.level が 3 であること。(WARNING レベルであることの確認)
-            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ(3, evt.level);
             // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
-            EXPECT_EQ("Trace", evt.event_name);
-            // [確認_正常系] - evt.event_name が "Trace" であること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
             saw_warning = true;
         }
         else if (evt.message == "info_msg")
         {
-            EXPECT_EQ(4, evt.level);
             // [確認_正常系] - "info_msg" の evt.level が 4 であること。(INFO レベルであることの確認)
-            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ(4, evt.level);
             // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
-            EXPECT_EQ("Trace", evt.event_name);
-            // [確認_正常系] - evt.event_name が "Trace" であること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
             saw_info = true;
         }
         else if (evt.message == "verbose_msg")
         {
-            EXPECT_EQ(5, evt.level);
             // [確認_正常系] - "verbose_msg" の evt.level が 5 であること。(VERBOSE レベルであることの確認)
-            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ(5, evt.level);
             // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
-            EXPECT_EQ("Trace", evt.event_name);
-            // [確認_正常系] - evt.event_name が "Trace" であること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
+            EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
             saw_verbose = true;
         }
-        EXPECT_FALSE(
-            evt.has_service); // [確認_正常系 回数=5] - evt.has_service が false であること。(既存ケースでは Service なしで受信されることの確認)
-        EXPECT_NE(
-            (int64_t)0,
-            evt.timestamp_100ns); // [確認_正常系 回数=5] - evt.timestamp_100ns が 0 以外であること。(各イベントに ETW タイムスタンプが設定されていることの確認)
+        // [確認_正常系 回数=5] - evt.has_service が false であること。(既存ケースでは Service なしで受信されることの確認)
+        EXPECT_FALSE(evt.has_service);
+        // [確認_正常系 回数=5] - evt.timestamp_100ns が 0 以外であること。(各イベントに ETW タイムスタンプが設定されていることの確認)
+        EXPECT_NE((int64_t)0, evt.timestamp_100ns);
     }
 
     EXPECT_TRUE(saw_critical); // [確認_正常系] - saw_critical が true であること。(CRITICAL が受信されることの確認)
@@ -348,8 +329,7 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_empty_string)
 
     cplat_etw_provider *handle =
         cplat_etw_provider_create(s_test_provider); // [状態] - 登録済みの ETW provider を用意する。
-    ASSERT_NE(nullptr,
-              handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
 
     cplat_etw_session *session = nullptr;
     int start_result = cplat_etw_session_start(session_name.c_str(), TEST_PROVIDER_GUID, collect_callback, &collector,
@@ -371,23 +351,21 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_empty_string)
     {
         if (evt.message.empty())
         {
-            EXPECT_EQ(
-                5, evt.level); // [確認_正常系] - 空文字列の evt.level が 5 であること。(VERBOSE レベルであることの確認)
-            EXPECT_EQ(
-                (uint32_t)GetCurrentProcessId(),
-                evt.process_id); // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            // [確認_正常系] - 空文字列の evt.level が 5 であること。(VERBOSE レベルであることの確認)
+            EXPECT_EQ(5, evt.level);
+            // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
             EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
-            EXPECT_FALSE(
-                evt.has_service); // [確認_正常系] - evt.has_service が false であること。(Service なしで受信されることの確認)
-            EXPECT_NE(
-                (int64_t)0,
-                evt.timestamp_100ns); // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            // [確認_正常系] - evt.has_service が false であること。(Service なしで受信されることの確認)
+            EXPECT_FALSE(evt.has_service);
+            // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            EXPECT_NE((int64_t)0, evt.timestamp_100ns);
             found = true;
             break;
         }
     }
-    EXPECT_TRUE(found) << "Expected empty-string event not found";
     // [確認_正常系] - found が true であること。(空文字列のイベントを受信したことの確認)
+    EXPECT_TRUE(found) << "Expected empty-string event not found";
 
     // Cleanup
     cplat_etw_provider_dispose(handle);
@@ -403,8 +381,7 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_service_and_message)
 
     cplat_etw_provider *handle =
         cplat_etw_provider_create(s_test_provider); // [状態] - 登録済みの ETW provider を用意する。
-    ASSERT_NE(nullptr,
-              handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, handle); // [状態確認] - cplat_etw_provider_create() の戻り値が nullptr 以外であること。
 
     cplat_etw_session *session = nullptr;
     int start_result = cplat_etw_session_start(session_name.c_str(), TEST_PROVIDER_GUID, collect_callback, &collector,
@@ -427,25 +404,22 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_service_and_message)
     {
         if (evt.message == "service_msg")
         {
-            EXPECT_EQ(
-                4,
-                evt.level); // [確認_正常系] - "service_msg" の evt.level が 4 であること。(INFO レベルであることの確認)
-            EXPECT_EQ(
-                (uint32_t)GetCurrentProcessId(),
-                evt.process_id); // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            // [確認_正常系] - "service_msg" の evt.level が 4 であること。(INFO レベルであることの確認)
+            EXPECT_EQ(4, evt.level);
+            // [確認_正常系] - evt.process_id が GetCurrentProcessId() の戻り値と一致すること。
+            EXPECT_EQ((uint32_t)GetCurrentProcessId(), evt.process_id);
             EXPECT_EQ("Trace", evt.event_name); // [確認_正常系] - evt.event_name が "Trace" であること。
-            EXPECT_TRUE(
-                evt.has_service); // [確認_正常系] - evt.has_service が true であること。(Service フィールドが受信されることの確認)
+            // [確認_正常系] - evt.has_service が true であること。(Service フィールドが受信されることの確認)
+            EXPECT_TRUE(evt.has_service);
             EXPECT_EQ("worker-1", evt.service); // [確認_正常系] - evt.service が "worker-1" であること。
-            EXPECT_NE(
-                (int64_t)0,
-                evt.timestamp_100ns); // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            // [確認_正常系] - evt.timestamp_100ns が 0 以外であること。(ETW タイムスタンプが設定されていることの確認)
+            EXPECT_NE((int64_t)0, evt.timestamp_100ns);
             found = true;
             break;
         }
     }
-    EXPECT_TRUE(found) << "Expected event with service field not found";
     // [確認_正常系] - found が true であること。(Service フィールドを持つイベントを受信したことの確認)
+    EXPECT_TRUE(found) << "Expected event with service field not found";
 
     // Cleanup
     cplat_etw_provider_dispose(handle);

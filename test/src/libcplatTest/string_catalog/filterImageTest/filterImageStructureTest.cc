@@ -76,10 +76,10 @@ class filterImageStructureTest : public Test
     void prepare(const char *text)
     {
         std::memset(image, 0, sizeof(image));
-        ASSERT_EQ(CPLAT_OK, compile_single_line(text, image));
         // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_validate(image, kImageSize));
+        ASSERT_EQ(CPLAT_OK, compile_single_line(text, image));
         // [状態確認] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_validate(image, kImageSize));
         record = filter_test_record_address(image, kLineWidth, 0U);
     }
     // [サブ手順終了]
@@ -109,8 +109,8 @@ TEST_F(filterImageStructureTest, rehash_without_change_keeps_image_valid)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
 }
 
 // ジャンプ先が自身より前の命令を指す場合は、構造の検査で拒否することの確認
@@ -138,9 +138,8 @@ TEST_F(filterImageStructureTest, backward_jump_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // ジャンプ先が命令列の末尾より後ろを指す場合は、構造の検査で拒否することの確認
@@ -168,9 +167,8 @@ TEST_F(filterImageStructureTest, jump_beyond_end_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 存在しない命令の種類は、構造の検査で拒否することの確認
@@ -195,9 +193,8 @@ TEST_F(filterImageStructureTest, unknown_opcode_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 論理積の時点でスタックに値が 2 個ない場合は、構造の検査で拒否することの確認
@@ -222,9 +219,8 @@ TEST_F(filterImageStructureTest, stack_underflow_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 判定要素以外の命令がフィールドを持つ場合は、構造の検査で拒否することの確認
@@ -252,9 +248,8 @@ TEST_F(filterImageStructureTest, logical_instruction_with_field_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 見出しのスタックの深さが命令列と一致しない場合は、構造の検査で拒否することの確認
@@ -279,9 +274,8 @@ TEST_F(filterImageStructureTest, stack_depth_mismatch_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 命令数が 0 の行は、構造の検査で拒否することの確認
@@ -306,9 +300,8 @@ TEST_F(filterImageStructureTest, empty_instruction_list_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 定数の参照位置が定数領域の外を指す場合は、構造の検査で拒否することの確認
@@ -333,9 +326,8 @@ TEST_F(filterImageStructureTest, constant_offset_out_of_range_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // フィールド、演算子、定数の種類の組み合わせが成り立たない場合は、構造の検査で拒否することの確認
@@ -360,9 +352,8 @@ TEST_F(filterImageStructureTest, operator_and_constant_mismatch_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 存在しない種類の定数は、構造の検査で拒否することの確認
@@ -385,9 +376,8 @@ TEST_F(filterImageStructureTest, unknown_constant_kind_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 形式版が異なるフィルター オブジェクトは、変換せずに拒否することの確認
@@ -425,21 +415,16 @@ TEST_F(filterImageStructureTest, different_format_version_is_rejected)
         cplat_string_catalog_filter_decompile_line(image, kImageSize, 0U, actual_text, sizeof(actual_text));
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_VERSION_MISMATCH,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
-    EXPECT_EQ(
-        CPLAT_ERR_VERSION_MISMATCH,
-        actual_info_ret); // [確認_異常系] - cplat_string_catalog_filter_get_info() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
-    EXPECT_EQ(
-        CPLAT_ERR_VERSION_MISMATCH,
-        actual_remove_ret); // [確認_異常系] - cplat_string_catalog_filter_remove_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
-    EXPECT_EQ(
-        CPLAT_ERR_VERSION_MISMATCH,
-        actual_compile_ret); // [確認_異常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
-    EXPECT_EQ(
-        CPLAT_ERR_VERSION_MISMATCH,
-        actual_decompile_ret); // [確認_異常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_ret);
+    // [確認_異常系] - cplat_string_catalog_filter_get_info() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_info_ret);
+    // [確認_異常系] - cplat_string_catalog_filter_remove_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_remove_ret);
+    // [確認_異常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_compile_ret);
+    // [確認_異常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_decompile_ret);
 }
 
 // バイト順序の目印が異なるフィルター オブジェクトは、変換せずに拒否することの確認
@@ -465,9 +450,8 @@ TEST_F(filterImageStructureTest, different_byte_order_is_rejected)
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 長さが行幅と同じ文字列定数は、構造の検査で許可することの確認
@@ -503,8 +487,8 @@ TEST_F(filterImageStructureTest, string_constant_as_long_as_line_width_is_accept
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
 }
 
 // 長さが行幅を超える文字列定数は、構造の検査で拒否することの確認
@@ -541,9 +525,8 @@ TEST_F(filterImageStructureTest, string_constant_longer_than_line_width_is_rejec
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }
 
 // 非有限値の浮動小数点数定数は、構造の検査で拒否することの確認
@@ -576,16 +559,10 @@ TEST_F(filterImageStructureTest, non_finite_float_constant_is_rejected)
     }
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_results
-            [0]); // [確認_異常系] - NaN を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_results
-            [1]); // [確認_異常系] - 正の無限大を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_results
-            [2]); // [確認_異常系] - 負の無限大を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - NaN を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_results[0]);
+    // [確認_異常系] - 正の無限大を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_results[1]);
+    // [確認_異常系] - 負の無限大を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_results[2]);
 }

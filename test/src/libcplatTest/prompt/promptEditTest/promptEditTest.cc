@@ -63,9 +63,8 @@ TEST_F(promptEditTest, prev_boundary_skips_continuation_bytes)
         text, 4u); // [手順] - 終端の位置 4 を指定して cplat_internal_prompt_edit_utf8_prev_boundary() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        1u,
-        pos); // [確認_正常系] - cplat_internal_prompt_edit_utf8_prev_boundary() の戻り値が 1 であること。(継続バイトを読み飛ばして日本語文字の先頭へ戻ったことの確認)
+    // [確認_正常系] - cplat_internal_prompt_edit_utf8_prev_boundary() の戻り値が 1 であること。(継続バイトを読み飛ばして日本語文字の先頭へ戻ったことの確認)
+    EXPECT_EQ(1u, pos);
 }
 
 // 先頭文字の直後から戻る場合に継続バイト判定を行わないことの確認
@@ -134,9 +133,8 @@ TEST_F(promptEditTest, next_boundary_skips_continuation_bytes)
         text, 4u, 0u); // [手順] - 先頭の位置 0 を指定して cplat_internal_prompt_edit_utf8_next_boundary() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        3u,
-        pos); // [確認_正常系] - cplat_internal_prompt_edit_utf8_next_boundary() の戻り値が 3 であること。(継続バイトを読み飛ばして次の文字の先頭へ進んだことの確認)
+    // [確認_正常系] - cplat_internal_prompt_edit_utf8_next_boundary() の戻り値が 3 であること。(継続バイトを読み飛ばして次の文字の先頭へ進んだことの確認)
+    EXPECT_EQ(3u, pos);
 }
 
 // 末尾直前から進む場合に継続バイト判定を行わないことの確認
@@ -173,9 +171,8 @@ TEST_F(promptEditTest, sanitize_boundary_clamps_to_len)
         10u); // [手順] - 長さを超える位置 10 を指定して cplat_internal_prompt_edit_utf8_sanitize_boundary() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        3u,
-        pos); // [確認_正常系] - cplat_internal_prompt_edit_utf8_sanitize_boundary() の戻り値が 3 であること。(長さへ丸められたことの確認)
+    // [確認_正常系] - cplat_internal_prompt_edit_utf8_sanitize_boundary() の戻り値が 3 であること。(長さへ丸められたことの確認)
+    EXPECT_EQ(3u, pos);
 }
 
 // 文字の途中を指す位置が先頭へ戻されることの確認
@@ -193,9 +190,8 @@ TEST_F(promptEditTest, sanitize_boundary_moves_back_to_character_head)
         2u); // [手順] - 日本語文字の途中を指す位置 2 を指定して cplat_internal_prompt_edit_utf8_sanitize_boundary() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0u,
-        pos); // [確認_正常系] - cplat_internal_prompt_edit_utf8_sanitize_boundary() の戻り値が 0 であること。(文字の先頭へ戻されたことの確認)
+    // [確認_正常系] - cplat_internal_prompt_edit_utf8_sanitize_boundary() の戻り値が 0 であること。(文字の先頭へ戻されたことの確認)
+    EXPECT_EQ(0u, pos);
 }
 
 // 境界上の位置が変化しないことの確認
@@ -213,9 +209,8 @@ TEST_F(promptEditTest, sanitize_boundary_keeps_valid_position)
         3u); // [手順] - 境界上の位置 3 を指定して cplat_internal_prompt_edit_utf8_sanitize_boundary() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        3u,
-        pos); // [確認_正常系] - cplat_internal_prompt_edit_utf8_sanitize_boundary() の戻り値が 3 であること。(境界上の位置が変化しないことの確認)
+    // [確認_正常系] - cplat_internal_prompt_edit_utf8_sanitize_boundary() の戻り値が 3 であること。(境界上の位置が変化しないことの確認)
+    EXPECT_EQ(3u, pos);
 }
 
 /*
@@ -287,8 +282,8 @@ TEST_F(promptEditTest, ensure_capacity_caps_at_max_bytes)
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - cplat_internal_prompt_edit_ensure_capacity() の戻り値が 0 であること。
-    EXPECT_EQ(20u,
-              cap); // [確認_正常系] - cap が 20 であること。(2 倍では上限を超えるため上限で頭打ちになったことの確認)
+    // [確認_正常系] - cap が 20 であること。(2 倍では上限を超えるため上限で頭打ちになったことの確認)
+    EXPECT_EQ(20u, cap);
 
     // Cleanup
     std::free(buf);
@@ -311,9 +306,9 @@ TEST_F(promptEditTest, ensure_capacity_rejects_required_over_max)
         17u); // [手順] - 上限 16 を超える必要量 17 を指定して cplat_internal_prompt_edit_ensure_capacity() を呼び出す。
 
     // Assert
-    EXPECT_EQ(-1,
-              actual_ret); // [確認_異常系] - cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
-    EXPECT_EQ(4u, cap);    // [確認_異常系] - cap が 4 であること。(容量が変化しないことの確認)
+    // [確認_異常系] - cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
+    EXPECT_EQ(-1, actual_ret);
+    EXPECT_EQ(4u, cap); // [確認_異常系] - cap が 4 であること。(容量が変化しないことの確認)
 
     // Cleanup
     std::free(buf);
@@ -337,12 +332,10 @@ TEST_F(promptEditTest, ensure_capacity_rejects_null_arguments)
         8u); // [手順] - cap に nullptr を指定して cplat_internal_prompt_edit_ensure_capacity() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -1,
-        actual_ret_null_buf); // [確認_異常系] - buf が nullptr のときの cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
-    EXPECT_EQ(
-        -1,
-        actual_ret_null_cap); // [確認_異常系] - cap が nullptr のときの cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
+    // [確認_異常系] - buf が nullptr のときの cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
+    EXPECT_EQ(-1, actual_ret_null_buf);
+    // [確認_異常系] - cap が nullptr のときの cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
+    EXPECT_EQ(-1, actual_ret_null_cap);
 }
 
 /*
@@ -365,10 +358,10 @@ TEST_F(promptEditTest, resolve_options_applies_defaults_for_zero)
         &max_bytes); // [手順] - 要求値をすべて 0、既定初期容量 128 を指定して cplat_internal_prompt_edit_resolve_options() を呼び出す。
 
     // Assert
-    EXPECT_EQ((size_t)CPLAT_PROMPT_HISTORY_DEFAULT,
-              history_max); // [確認_正常系] - history_max が CPLAT_PROMPT_HISTORY_DEFAULT であること。
-    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_BYTES_DEFAULT,
-              max_bytes);              // [確認_正常系] - max_bytes が CPLAT_PROMPT_INPUT_BYTES_DEFAULT であること。
+    // [確認_正常系] - history_max が CPLAT_PROMPT_HISTORY_DEFAULT であること。
+    EXPECT_EQ((size_t)CPLAT_PROMPT_HISTORY_DEFAULT, history_max);
+    // [確認_正常系] - max_bytes が CPLAT_PROMPT_INPUT_BYTES_DEFAULT であること。
+    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_BYTES_DEFAULT, max_bytes);
     EXPECT_EQ(128u, initial_capacity); // [確認_正常系] - initial_capacity が 128 であること。
 }
 
@@ -390,8 +383,8 @@ TEST_F(promptEditTest, resolve_options_raises_values_below_minimum)
     // Assert
     EXPECT_EQ(4u, history_max); // [確認_正常系] - history_max が 4 であること。
     EXPECT_EQ(2u, max_bytes);   // [確認_正常系] - max_bytes が 2 であること。(下限へ引き上げられたことの確認)
-    EXPECT_EQ(2u,
-              initial_capacity); // [確認_正常系] - initial_capacity が 2 であること。(下限へ引き上げられたことの確認)
+    // [確認_正常系] - initial_capacity が 2 であること。(下限へ引き上げられたことの確認)
+    EXPECT_EQ(2u, initial_capacity);
 }
 
 // 初期容量が入力上限へ丸められることの確認
@@ -411,8 +404,8 @@ TEST_F(promptEditTest, resolve_options_clamps_initial_capacity_to_max_bytes)
 
     // Assert
     EXPECT_EQ(16u, max_bytes); // [確認_正常系] - max_bytes が 16 であること。
-    EXPECT_EQ(16u,
-              initial_capacity); // [確認_正常系] - initial_capacity が 16 であること。(入力上限へ丸められたことの確認)
+    // [確認_正常系] - initial_capacity が 16 であること。(入力上限へ丸められたことの確認)
+    EXPECT_EQ(16u, initial_capacity);
 }
 
 // 出力先に NULL を渡してもクラッシュしないことの確認
@@ -442,10 +435,9 @@ TEST_F(promptEditTest, ensure_capacity_returns_minus1_when_realloc_fails)
     ASSERT_NE(nullptr, buf); // [状態確認] - std::malloc() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_realloc(buf, 32u, 1u))
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - cplat_realloc() が buf、32、1 を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_realloc() が buf、32、1 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_realloc(buf, 32u, 1u)).WillOnce(Return(nullptr));
 
     // Act
     int actual_ret = cplat_internal_prompt_edit_ensure_capacity(
@@ -453,9 +445,9 @@ TEST_F(promptEditTest, ensure_capacity_returns_minus1_when_realloc_fails)
         17u); // [手順] - 必要量 17 を指定して cplat_internal_prompt_edit_ensure_capacity() を呼び出す。
 
     // Assert
-    EXPECT_EQ(-1,
-              actual_ret); // [確認_異常系] - cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
-    EXPECT_EQ(4u, cap);    // [確認_異常系] - cap が 4 であること。(容量が変化しないことの確認)
+    // [確認_異常系] - cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
+    EXPECT_EQ(-1, actual_ret);
+    EXPECT_EQ(4u, cap); // [確認_異常系] - cap が 4 であること。(容量が変化しないことの確認)
 
     // Cleanup
     std::free(buf);
@@ -472,10 +464,9 @@ TEST_F(promptEditTest, ensure_capacity_caps_at_max_after_overflow)
     size_t cap = (max_size / 2u) + 1u; // [状態] - 2 倍すると size_t の上限を超える容量を指定する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_realloc(buf, max_size, 1u))
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - cplat_realloc() が buf、max_size、1 を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_realloc() が buf、max_size、1 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_realloc(buf, max_size, 1u)).WillOnce(Return(nullptr));
 
     // Act
     int actual_ret = cplat_internal_prompt_edit_ensure_capacity(
@@ -484,11 +475,10 @@ TEST_F(promptEditTest, ensure_capacity_caps_at_max_after_overflow)
             1u); // [手順] - 現在容量より 1 byte 大きい必要量を指定して cplat_internal_prompt_edit_ensure_capacity() を呼び出す。
 
     // Assert
-    EXPECT_EQ(-1,
-              actual_ret); // [確認_異常系] - cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
-    EXPECT_EQ(
-        (max_size / 2u) + 1u,
-        cap); // [確認_異常系] - cap が (max_size / 2u) + 1u と一致すること。(再確保失敗後も容量が変化しないことの確認)
+    // [確認_異常系] - cplat_internal_prompt_edit_ensure_capacity() の戻り値が -1 であること。
+    EXPECT_EQ(-1, actual_ret);
+    // [確認_異常系] - cap が (max_size / 2u) + 1u と一致すること。(再確保失敗後も容量が変化しないことの確認)
+    EXPECT_EQ((max_size / 2u) + 1u, cap);
 }
 
 /*
@@ -509,9 +499,8 @@ TEST_F(promptEditTest, validate_initial_text_accepts_null_as_empty)
         &length); // [手順] - nullptr の初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(0u, length); // [確認_正常系] - length が 0 であること。
 }
 
@@ -530,9 +519,8 @@ TEST_F(promptEditTest, validate_initial_text_accepts_ascii_and_utf8)
         &length); // [手順] - 初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(10u, length); // [確認_正常系] - length が 10 であること。(NUL を除くバイト数であることの確認)
 }
 
@@ -556,16 +544,13 @@ TEST_F(promptEditTest, validate_initial_text_rejects_control_characters)
         &length); // [手順] - DEL を含む初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_newline); // [確認_異常系] - 改行を含む初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_tab); // [確認_異常系] - タブを含む初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_delete); // [確認_異常系] - DEL を含む初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(0u, length);  // [確認_異常系] - length が 0 であること。
+    // [確認_異常系] - 改行を含む初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_newline);
+    // [確認_異常系] - タブを含む初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_tab);
+    // [確認_異常系] - DEL を含む初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_delete);
+    EXPECT_EQ(0u, length); // [確認_異常系] - length が 0 であること。
 }
 
 // 上限ちょうどの初期値を受け入れ、1 バイト超える初期値を拒否することの確認
@@ -586,13 +571,11 @@ TEST_F(promptEditTest, validate_initial_text_checks_max_bytes_boundary)
         &length_over); // [手順] - NUL を含めて 5 バイトの初期値と上限 4 を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_fit); // [確認_正常系] - 上限ちょうどの初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 上限ちょうどの初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_fit);
     EXPECT_EQ(3u, length_fit); // [確認_正常系] - length_fit が 3 であること。
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret_over); // [確認_異常系] - 上限を超える初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 上限を超える初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_over);
     EXPECT_EQ(0u, length_over); // [確認_異常系] - length_over が 0 であること。
 }
 
@@ -610,9 +593,8 @@ TEST_F(promptEditTest, validate_initial_text_rejects_zero_max_bytes)
         &length); // [手順] - 上限 0 と空文字列を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
 }
 
 // 長さの格納先が NULL の場合を拒否することの確認
@@ -628,9 +610,8 @@ TEST_F(promptEditTest, validate_initial_text_rejects_null_length_out)
         nullptr); // [手順] - 長さの格納先に nullptr を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 固定プロンプトの文字列長ヘルパーが NULL を 0 として扱うことの確認
@@ -682,37 +663,27 @@ TEST_F(promptEditTest, static_text_helpers_cover_empty_and_utf8_cases)
         0U); // [手順] - 不正な SGR を指定して cplat_internal_prompt_edit_sgr_sequence_len() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0U,
-        null_len); // [確認_正常系] - nullptr を指定した cplat_internal_prompt_edit_display_width() の戻り値が 0 であること。
-    EXPECT_EQ(
-        1U,
-        ascii_width); // [確認_正常系] - "A" を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        0U,
-        combining_width); // [確認_正常系] - 結合文字を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 0 であること。
-    EXPECT_EQ(
-        2U,
-        cjk_width); // [確認_正常系] - CJK 文字を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
-    EXPECT_EQ(
-        2U,
-        hiragana_width); // [確認_正常系] - ひらがなを指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
-    EXPECT_EQ(
-        2U,
-        katakana_width); // [確認_正常系] - カタカナを指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
-    EXPECT_EQ(
-        2U,
-        compatibility_width); // [確認_正常系] - CJK 拡張文字を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
+    // [確認_正常系] - nullptr を指定した cplat_internal_prompt_edit_display_width() の戻り値が 0 であること。
+    EXPECT_EQ(0U, null_len);
+    // [確認_正常系] - "A" を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, ascii_width);
+    // [確認_正常系] - 結合文字を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 0 であること。
+    EXPECT_EQ(0U, combining_width);
+    // [確認_正常系] - CJK 文字を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
+    EXPECT_EQ(2U, cjk_width);
+    // [確認_正常系] - ひらがなを指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
+    EXPECT_EQ(2U, hiragana_width);
+    // [確認_正常系] - カタカナを指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
+    EXPECT_EQ(2U, katakana_width);
+    // [確認_正常系] - CJK 拡張文字を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
+    EXPECT_EQ(2U, compatibility_width);
     EXPECT_EQ(2U, emoji_width); // [確認_正常系] - 絵文字の表示幅が 2 桁であること。
-    EXPECT_EQ(
-        1U,
-        invalid_width); // [確認_正常系] - 不完全な UTF-8 を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        5U,
-        sgr_len); // [確認_正常系] - ANSI SGR を指定した cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 5 であること。
-    EXPECT_EQ(
-        0U,
-        invalid_sgr_len); // [確認_正常系] - 不正な ANSI シーケンスを指定した cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。
+    // [確認_正常系] - 不完全な UTF-8 を指定した cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, invalid_width);
+    // [確認_正常系] - ANSI SGR を指定した cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 5 であること。
+    EXPECT_EQ(5U, sgr_len);
+    // [確認_正常系] - 不正な ANSI シーケンスを指定した cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。
+    EXPECT_EQ(0U, invalid_sgr_len);
 }
 
 // 固定プロンプトの表示幅計算が ANSI と全角文字を処理することの確認
@@ -739,18 +710,14 @@ TEST_F(promptEditTest, static_display_helpers_skip_ansi_and_limit_columns)
         2U); // [手順] - ANSI 途中までの範囲を指定して cplat_internal_prompt_edit_display_width_between() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        5U,
-        visible_one_col); // [確認_正常系] - 1 列を指定した cplat_internal_prompt_edit_visible_bytes_from() の戻り値が 5 であること。(SGR と全角文字が 1 列に収まることの確認)
-    EXPECT_EQ(
-        text_len,
-        visible_three_cols); // [確認_正常系] - 3 列を指定した cplat_internal_prompt_edit_visible_bytes_from() の戻り値が text_len と一致すること。(3 列制限で全内容が収まることの確認)
-    EXPECT_EQ(
-        3U,
-        display_width); // [確認_正常系] - 全範囲を指定した cplat_internal_prompt_edit_display_width_between() の戻り値が 3 であること。(全角文字と ASCII の幅合計が 3 であることの確認)
-    EXPECT_EQ(
-        2U,
-        clipped_width); // [確認_正常系] - 2 バイトまでを指定した cplat_internal_prompt_edit_display_width_between() の戻り値が 2 であること。(ANSI 途中までの範囲が通常文字 2 列として計算されることの確認)
+    // [確認_正常系] - 1 列を指定した cplat_internal_prompt_edit_visible_bytes_from() の戻り値が 5 であること。(SGR と全角文字が 1 列に収まることの確認)
+    EXPECT_EQ(5U, visible_one_col);
+    // [確認_正常系] - 3 列を指定した cplat_internal_prompt_edit_visible_bytes_from() の戻り値が text_len と一致すること。(3 列制限で全内容が収まることの確認)
+    EXPECT_EQ(text_len, visible_three_cols);
+    // [確認_正常系] - 全範囲を指定した cplat_internal_prompt_edit_display_width_between() の戻り値が 3 であること。(全角文字と ASCII の幅合計が 3 であることの確認)
+    EXPECT_EQ(3U, display_width);
+    // [確認_正常系] - 2 バイトまでを指定した cplat_internal_prompt_edit_display_width_between() の戻り値が 2 であること。(ANSI 途中までの範囲が通常文字 2 列として計算されることの確認)
+    EXPECT_EQ(2U, clipped_width);
 }
 
 // 固定プロンプトの文字幅と ANSI 解析が境界値を処理することの確認
@@ -803,39 +770,28 @@ TEST_F(promptEditTest, static_text_helpers_cover_boundary_sequences)
         8U); // [手順] - 終端を超える範囲を指定して cplat_internal_prompt_edit_display_width_between() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0U,
-        at_end); // [確認_正常系] - 末尾位置の cplat_internal_prompt_edit_char_display_width() の戻り値が 0 であること。
-    EXPECT_EQ(
-        1U,
-        two_byte_width); // [確認_正常系] - 2 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        1U,
-        three_byte_width); // [確認_正常系] - CJK 以外の 3 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        1U,
-        astral_wide_width); // [確認_正常系] - 2FFFF を超える 4 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        1U,
-        truncated_three_width); // [確認_異常系] - 不完全な 3 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        1U,
-        truncated_four_width); // [確認_異常系] - 不完全な 4 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        7U,
-        valid_sgr_len); // [確認_正常系] - パラメーター付き SGR の cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 7 であること。
-    EXPECT_EQ(
-        0U,
-        invalid_sgr_len); // [確認_異常系] - 不正終端 SGR の cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。
-    EXPECT_EQ(
-        0U,
-        incomplete_sgr_len); // [確認_異常系] - 未完了 SGR の cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。
-    EXPECT_EQ(
-        0U,
-        zero_visible); // [確認_正常系] - 表示列数 0 の cplat_internal_prompt_edit_visible_bytes_from() の戻り値が 0 であること。
-    EXPECT_EQ(
-        2U,
-        clipped_display); // [確認_正常系] - 終端を超える範囲の cplat_internal_prompt_edit_display_width_between() の戻り値が 2 であること。(範囲を終端で切った表示幅が 2 であることの確認)
+    // [確認_正常系] - 末尾位置の cplat_internal_prompt_edit_char_display_width() の戻り値が 0 であること。
+    EXPECT_EQ(0U, at_end);
+    // [確認_正常系] - 2 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, two_byte_width);
+    // [確認_正常系] - CJK 以外の 3 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, three_byte_width);
+    // [確認_正常系] - 2FFFF を超える 4 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, astral_wide_width);
+    // [確認_異常系] - 不完全な 3 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, truncated_three_width);
+    // [確認_異常系] - 不完全な 4 バイト文字の cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, truncated_four_width);
+    // [確認_正常系] - パラメーター付き SGR の cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 7 であること。
+    EXPECT_EQ(7U, valid_sgr_len);
+    // [確認_異常系] - 不正終端 SGR の cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。
+    EXPECT_EQ(0U, invalid_sgr_len);
+    // [確認_異常系] - 未完了 SGR の cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。
+    EXPECT_EQ(0U, incomplete_sgr_len);
+    // [確認_正常系] - 表示列数 0 の cplat_internal_prompt_edit_visible_bytes_from() の戻り値が 0 であること。
+    EXPECT_EQ(0U, zero_visible);
+    // [確認_正常系] - 終端を超える範囲の cplat_internal_prompt_edit_display_width_between() の戻り値が 2 であること。(範囲を終端で切った表示幅が 2 であることの確認)
+    EXPECT_EQ(2U, clipped_display);
 }
 
 // 候補の検証、重複、一意性、置換結果の上限を判定することの確認
@@ -952,8 +908,7 @@ TEST_F(promptEditTest, utf8_completion_waits_for_last_byte)
     // Assert
     for (size_t i = 0U; i < 12U; i++)
     {
-        EXPECT_EQ(expected[i], actual[i]);
-        // [確認_正常系] - 判定結果が期待値と一致すること。(12 件)
+        EXPECT_EQ(expected[i], actual[i]); // [確認_正常系] - 判定結果が期待値と一致すること。(12 件)
     }
 }
 
@@ -972,13 +927,13 @@ TEST_F(promptEditTest, completion_allocation_and_acceptance)
     size_t len = 1U;
     size_t cursor = 1U;
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - 候補と入力の容量を計 4 回拡張すること。
+    // [Pre-Assert手順] - 候補の初回と入力の初回の拡張を失敗させる。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, 1U))
         .WillOnce(Return(nullptr))
         .WillOnce(Invoke(delegate_real_cplat_realloc))
         .WillOnce(Return(nullptr))
         .WillOnce(Invoke(delegate_real_cplat_realloc));
-    // [Pre-Assert確認_正常系] - 候補と入力の容量を計 4 回拡張すること。
-    // [Pre-Assert手順] - 候補の初回と入力の初回の拡張を失敗させる。
     // Act
     int failed = cplat_prompt_completions_add(&candidates, 0U, "start "); // [手順] - 候補の確保を失敗させる。
     int absent = cplat_internal_prompt_edit_completion_accept(&candidates, &buffer, &cap, 16U, &len, &cursor);
@@ -1072,33 +1027,24 @@ TEST_F(promptEditTest, text_helpers_cover_range_and_ansi_boundaries)
         0U); // [手順] - ANSI パラメーター範囲を超える値を指定して cplat_internal_prompt_edit_sgr_sequence_len() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        1U,
-        combining_upper_next_width); // [確認_正常系] - 結合文字範囲の直後に対する cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        1U,
-        cjk_upper_next_width); // [確認_正常系] - CJK 統合漢字範囲の直後に対する cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        1U,
-        cjk_extension_upper_next_width); // [確認_正常系] - CJK 拡張 A 範囲の直後に対する cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
-    EXPECT_EQ(
-        2U,
-        supplementary_cjk_width); // [確認_正常系] - 補助漢字面に対する cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
-    EXPECT_EQ(
-        0U,
-        not_csi_len); // [確認_異常系] - CSI ではない ESC 文字列に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。
-    EXPECT_EQ(
-        4U,
-        parameter_lower_len); // [確認_正常系] - ANSI パラメーター下限を含む SGR に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 4 であること。
-    EXPECT_EQ(
-        4U,
-        intermediate_upper_len); // [確認_正常系] - ANSI 中間バイト上限を含む SGR に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 4 であること。
-    EXPECT_EQ(
-        0U,
-        invalid_control_len); // [確認_異常系] - ANSI 中間バイト範囲未満の値に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。(範囲外の値が拒否されたことの確認)
-    EXPECT_EQ(
-        0U,
-        invalid_final_len); // [確認_異常系] - ANSI パラメーター範囲を超える値に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。(範囲外の値が拒否されたことの確認)
+    // [確認_正常系] - 結合文字範囲の直後に対する cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, combining_upper_next_width);
+    // [確認_正常系] - CJK 統合漢字範囲の直後に対する cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, cjk_upper_next_width);
+    // [確認_正常系] - CJK 拡張 A 範囲の直後に対する cplat_internal_prompt_edit_char_display_width() の戻り値が 1 であること。
+    EXPECT_EQ(1U, cjk_extension_upper_next_width);
+    // [確認_正常系] - 補助漢字面に対する cplat_internal_prompt_edit_char_display_width() の戻り値が 2 であること。
+    EXPECT_EQ(2U, supplementary_cjk_width);
+    // [確認_異常系] - CSI ではない ESC 文字列に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。
+    EXPECT_EQ(0U, not_csi_len);
+    // [確認_正常系] - ANSI パラメーター下限を含む SGR に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 4 であること。
+    EXPECT_EQ(4U, parameter_lower_len);
+    // [確認_正常系] - ANSI 中間バイト上限を含む SGR に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 4 であること。
+    EXPECT_EQ(4U, intermediate_upper_len);
+    // [確認_異常系] - ANSI 中間バイト範囲未満の値に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。(範囲外の値が拒否されたことの確認)
+    EXPECT_EQ(0U, invalid_control_len);
+    // [確認_異常系] - ANSI パラメーター範囲を超える値に対する cplat_internal_prompt_edit_sgr_sequence_len() の戻り値が 0 であること。(範囲外の値が拒否されたことの確認)
+    EXPECT_EQ(0U, invalid_final_len);
 }
 
 // 内部状態の容量境界でも置換結果が上限を超えないことの確認

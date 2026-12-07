@@ -60,15 +60,12 @@ TEST_F(stringCatalogRenderValidateTest, invalid_format)
         8); // [手順] - 上限を超えるインデックスを持つ書式を指定して string_catalog_validate_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_closing_brace); // [確認_異常系] - 対を成さない "}" だけの書式に対する string_catalog_validate_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_zero_index); // [確認_異常系] - 引数を取らない定義に位置指定がある書式に対する string_catalog_validate_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_out_of_range); // [確認_異常系] - 上限を超えるインデックスを持つ書式に対する string_catalog_validate_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - 対を成さない "}" だけの書式に対する string_catalog_validate_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_closing_brace);
+    // [確認_異常系] - 引数を取らない定義に位置指定がある書式に対する string_catalog_validate_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_zero_index);
+    // [確認_異常系] - 上限を超えるインデックスを持つ書式に対する string_catalog_validate_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_out_of_range);
 }
 
 // 値を受け取らない引数を参照する書式が拒否されることの確認
@@ -91,10 +88,8 @@ TEST_F(stringCatalogRenderValidateTest, unused_argument_reference)
         2); // [手順] - 値を受け取らない引数を参照する書式を指定して string_catalog_validate_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        ret_valid); // [確認_正常系] - 値を受け取る引数だけを参照する書式に対する string_catalog_validate_text() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_unused); // [確認_異常系] - 値を受け取らない引数を参照する書式に対する string_catalog_validate_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_正常系] - 値を受け取る引数だけを参照する書式に対する string_catalog_validate_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, ret_valid);
+    // [確認_異常系] - 値を受け取らない引数を参照する書式に対する string_catalog_validate_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_unused);
 }

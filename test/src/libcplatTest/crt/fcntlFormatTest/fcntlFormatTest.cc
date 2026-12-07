@@ -34,10 +34,9 @@ TEST_F(fcntlFormatTest, passes_formatted_path_to_open)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_open(StrEq("/tmp/sample_42.txt"), O_RDONLY, 0, &detail))
-        .WillOnce(Return(
-            7)); // [Pre-Assert確認_正常系] - cplat_open() が "/tmp/sample_42.txt" と等しい文字列、O_RDONLY、0、&detail を指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - cplat_open() からファイル記述子 7 を返す。
+    // [Pre-Assert確認_正常系] - cplat_open() が "/tmp/sample_42.txt" と等しい文字列、O_RDONLY、0、&detail を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_open() からファイル記述子 7 を返す。
+    EXPECT_CALL(mock_cplat, cplat_open(StrEq("/tmp/sample_42.txt"), O_RDONLY, 0, &detail)).WillOnce(Return(7));
 
     // Act
     int actual_ret = cplat_open_fmt(O_RDONLY, 0, &detail, "/tmp/sample_%d.txt",
@@ -54,10 +53,9 @@ TEST_F(fcntlFormatTest, vopen_fmt_passes_formatted_path_to_open)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_open(StrEq("/tmp/sample_7.txt"), O_RDONLY, 0, &detail))
-        .WillOnce(Return(
-            3)); // [Pre-Assert確認_正常系] - cplat_open() が "/tmp/sample_7.txt" と等しい文字列、O_RDONLY、0、&detail を指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - cplat_open() からファイル記述子 3 を返す。
+    // [Pre-Assert確認_正常系] - cplat_open() が "/tmp/sample_7.txt" と等しい文字列、O_RDONLY、0、&detail を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_open() からファイル記述子 3 を返す。
+    EXPECT_CALL(mock_cplat, cplat_open(StrEq("/tmp/sample_7.txt"), O_RDONLY, 0, &detail)).WillOnce(Return(3));
 
     // Act
     int actual_ret = call_vopen_fmt(O_RDONLY, 0, &detail, "/tmp/sample_%d.txt",
@@ -83,6 +81,6 @@ TEST_F(fcntlFormatTest, returns_minus1_without_open_when_format_fails)
 
     // Assert
     EXPECT_EQ(-1, actual_ret); // [確認_異常系] - cplat_open_fmt() の戻り値が -1 であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }

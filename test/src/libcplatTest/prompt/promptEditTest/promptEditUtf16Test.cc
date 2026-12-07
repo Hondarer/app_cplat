@@ -55,8 +55,8 @@ TEST_P(promptEditUtf16Test, decodes_units_without_losing_following_input)
     }
     // Assert
     EXPECT_EQ(GetParam().expected, actual); // [確認_正常系] - UTF-8 のバイト列が期待値と一致すること。
-    EXPECT_EQ(GetParam().high_surrogate,
-              input.high_surrogate); // [確認_正常系] - 未完了の上位サロゲートだけを保留すること。
+    // [確認_正常系] - 未完了の上位サロゲートだけを保留すること。
+    EXPECT_EQ(GetParam().high_surrogate, input.high_surrogate);
 }
 
 INSTANTIATE_TEST_SUITE_P(

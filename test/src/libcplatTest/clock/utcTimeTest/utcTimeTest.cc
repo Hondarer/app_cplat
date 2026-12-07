@@ -37,12 +37,12 @@ TEST_F(utcTimeTest, layout_matches_linux_timespec_and_type_is_distinct)
     EXPECT_EQ(8U, offsetof(cplat_utc_time, tv_nsec)); // [確認_正常系] - ナノ秒部の開始位置が8である。
 #if defined(PLATFORM_LINUX)
     EXPECT_EQ(sizeof(struct timespec), sizeof(cplat_utc_time)); // [確認_正常系] - Linux timespecとサイズが一致する。
-    EXPECT_EQ(alignof(struct timespec),
-              alignof(cplat_utc_time)); // [確認_正常系] - Linux timespecとアラインメントが一致する。
-    EXPECT_EQ(offsetof(struct timespec, tv_sec),
-              offsetof(cplat_utc_time, tv_sec)); // [確認_正常系] - 秒部位置が一致する。
-    EXPECT_EQ(offsetof(struct timespec, tv_nsec),
-              offsetof(cplat_utc_time, tv_nsec)); // [確認_正常系] - ナノ秒部位置が一致する。
+    // [確認_正常系] - Linux timespecとアラインメントが一致する。
+    EXPECT_EQ(alignof(struct timespec), alignof(cplat_utc_time));
+    // [確認_正常系] - 秒部位置が一致する。
+    EXPECT_EQ(offsetof(struct timespec, tv_sec), offsetof(cplat_utc_time, tv_sec));
+    // [確認_正常系] - ナノ秒部位置が一致する。
+    EXPECT_EQ(offsetof(struct timespec, tv_nsec), offsetof(cplat_utc_time, tv_nsec));
 #endif
 }
 
@@ -214,6 +214,8 @@ TEST_F(utcTimeTest, now_returns_normalized_value)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - CLOCK_REALTIME を指定して clock_gettime() が 1 回呼び出されること。
+    // [Pre-Assert手順] - clock_gettime() から、出力引数に -1 秒 999999999 ナノ秒を設定して 0 を返す。
     EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_REALTIME, _))
         .WillOnce(
             [](const char *, const int, const char *, clockid_t, struct timespec *timestamp)
@@ -221,8 +223,7 @@ TEST_F(utcTimeTest, now_returns_normalized_value)
                 timestamp->tv_sec = -1;
                 timestamp->tv_nsec = 999999999;
                 return 0;
-            }); // [Pre-Assert確認_正常系] - CLOCK_REALTIME を指定して clock_gettime() が 1 回呼び出されること。
-    // [Pre-Assert手順] - clock_gettime() から、出力引数に -1 秒 999999999 ナノ秒を設定して 0 を返す。
+            });
 #endif
 
     // Act
@@ -274,6 +275,8 @@ TEST_F(utcTimeTest, now_converts_filetime_to_epoch_seconds_and_nanoseconds)
     cplat_utc_time value = {17, 23}; // [状態] - 取得結果の格納先を初期化する。
 
     // Pre-Assert
+    // [Pre-Assert手順] - GetSystemTimeAsFileTime() から、FILETIME に 1.1234567 秒後の Unix epoch を設定して戻る。
+    // [Pre-Assert確認_正常系] - FILETIME を 1.1234567 秒後の Unix epoch に設定する。
     EXPECT_CALL(mock_windows, GetSystemTimeAsFileTime(_, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, LPFILETIME file_time)
@@ -282,8 +285,7 @@ TEST_F(utcTimeTest, now_converts_filetime_to_epoch_seconds_and_nanoseconds)
                 ticks.QuadPart = UINT64_C(116444736011234567);
                 file_time->dwLowDateTime = ticks.LowPart;
                 file_time->dwHighDateTime = ticks.HighPart;
-            }); // [Pre-Assert手順] - GetSystemTimeAsFileTime() から、FILETIME に 1.1234567 秒後の Unix epoch を設定して戻る。
-    // [Pre-Assert確認_正常系] - FILETIME を 1.1234567 秒後の Unix epoch に設定する。
+            });
 
     // Act
     int actual_ret = cplat_utc_time_now(&value); // [手順] - Windows の現在UTC取得を呼び出す。
@@ -304,6 +306,8 @@ TEST_F(utcTimeTest, now_preserves_output_when_clock_gettime_fails)
     cplat_utc_time value = {17, 23}; // [状態] - 失敗時の保持を確認する既知値を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - CLOCK_REALTIME の取得を 1 回試みること。
+    // [Pre-Assert手順] - clock_gettime() から EIO を設定して -1 を返す。
     EXPECT_CALL(mock_time, clock_gettime(_, _, _, CLOCK_REALTIME, _))
         .WillOnce(
             [](const char *, const int, const char *, clockid_t, struct timespec *)
@@ -311,8 +315,6 @@ TEST_F(utcTimeTest, now_preserves_output_when_clock_gettime_fails)
                 errno = EIO;
                 return -1;
             });
-    // [Pre-Assert確認_異常系] - CLOCK_REALTIME の取得を 1 回試みること。
-    // [Pre-Assert手順] - clock_gettime() から EIO を設定して -1 を返す。
 
     // Act
     int actual_ret = cplat_utc_time_now(&value); // [手順] - OS時計の取得を失敗させる。

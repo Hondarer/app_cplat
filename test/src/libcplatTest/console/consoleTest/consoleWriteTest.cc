@@ -28,10 +28,10 @@ TEST_F(consoleWriteTest, writes_to_stdout)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_unistd, write(_, _, _, STDOUT_FILENO, _, sizeof(text) - 1U))
-        .WillOnce(Return(static_cast<ssize_t>(sizeof(text) - 1U)));
     // [Pre-Assert確認_正常系] - write() が STDOUT_FILENO、sizeof(text) - 1U を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - write() から、要求長と同じバイト数を返す。
+    EXPECT_CALL(mock_unistd, write(_, _, _, STDOUT_FILENO, _, sizeof(text) - 1U))
+        .WillOnce(Return(static_cast<ssize_t>(sizeof(text) - 1U)));
 #endif /* PLATFORM_LINUX */
 
     // Act
@@ -54,10 +54,10 @@ TEST_F(consoleWriteTest, writes_to_stderr)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_unistd, write(_, _, _, STDERR_FILENO, _, sizeof(text) - 1U))
-        .WillOnce(Return(static_cast<ssize_t>(sizeof(text) - 1U)));
     // [Pre-Assert確認_正常系] - write() が STDERR_FILENO、sizeof(text) - 1U を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - write() から、要求長と同じバイト数を返す。
+    EXPECT_CALL(mock_unistd, write(_, _, _, STDERR_FILENO, _, sizeof(text) - 1U))
+        .WillOnce(Return(static_cast<ssize_t>(sizeof(text) - 1U)));
 #endif /* PLATFORM_LINUX */
 
     // Act
@@ -104,8 +104,8 @@ TEST_F(consoleWriteTest, returns_invalid_argument_for_null_text)
                             nullptr); // [手順] - text に nullptr を指定して cplat_console_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_console_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_console_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 未定義のストリーム種別を渡した場合に拒否されることの確認
@@ -123,8 +123,8 @@ TEST_F(consoleWriteTest, returns_invalid_argument_for_unknown_stream)
                             "text"); // [手順] - 未定義のストリーム種別で cplat_console_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_console_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_console_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 #if defined(PLATFORM_WINDOWS)
@@ -139,25 +139,25 @@ TEST_F(consoleWriteTest, rejects_invalid_utf8_without_write_file_fallback)
     HANDLE output_handle = reinterpret_cast<HANDLE>(1);
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillOnce(Return(output_handle));
     // [Pre-Assert確認_正常系] - GetStdHandle() が標準出力を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() から有効なダミー ハンドルを返す。
-    EXPECT_CALL(mock_cplat, WriteConsoleU(output_handle, invalid_utf8, 1U, _, nullptr)).WillOnce(Return(FALSE));
+    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillOnce(Return(output_handle));
     // [Pre-Assert確認_異常系] - WriteConsoleU() が不正な UTF-8 を受け取り 1 回失敗すること。
     // [Pre-Assert手順] - WriteConsoleU() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_NO_UNICODE_TRANSLATION));
+    EXPECT_CALL(mock_cplat, WriteConsoleU(output_handle, invalid_utf8, 1U, _, nullptr)).WillOnce(Return(FALSE));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_NO_UNICODE_TRANSLATION を返す。
-    EXPECT_CALL(mock_windows, WriteFile(_, _, _, _, _, _, _, _)).Times(0);
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_NO_UNICODE_TRANSLATION));
     // [Pre-Assert確認_異常系] - 不正な UTF-8 のため WriteFile() へ切り替わらないこと。
+    EXPECT_CALL(mock_windows, WriteFile(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_console_write(CPLAT_STREAM_STDOUT, invalid_utf8);
     // [手順] - 不正な UTF-8 を指定して cplat_console_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, actual_ret);
     // [確認_異常系] - cplat_console_write() が CPLAT_ERR_INVALID_ENCODING を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, actual_ret);
 }
 
 #endif /* PLATFORM_WINDOWS */
@@ -172,12 +172,12 @@ TEST_F(consoleWriteTest, repeats_write_until_all_bytes_are_written)
     NiceMock<Mock_unistd> mock_unistd;
 
     // Pre-Assert
-    EXPECT_CALL(mock_unistd, write(_, _, _, _, _, 5))
-        .WillOnce(Return(2)); // [Pre-Assert確認_正常系] - write() が 5 を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - write() から、2 byte だけ書き込んだものとして 2 を返す。
-    EXPECT_CALL(mock_unistd, write(_, _, _, _, _, 3))
-        .WillOnce(Return(3)); // [Pre-Assert確認_正常系] - write() が 3 を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - write() から、残りすべてを書き込んだものとして 3 を返す。
+    // [Pre-Assert確認_正常系] - write() が 5 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - write() から、2 byte だけ書き込んだものとして 2 を返す。
+    EXPECT_CALL(mock_unistd, write(_, _, _, _, _, 5)).WillOnce(Return(2));
+    // [Pre-Assert確認_正常系] - write() が 3 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - write() から、残りすべてを書き込んだものとして 3 を返す。
+    EXPECT_CALL(mock_unistd, write(_, _, _, _, _, 3)).WillOnce(Return(3));
 
     // Act
     int actual_ret =
@@ -196,10 +196,9 @@ TEST_F(consoleWriteTest, returns_unknown_when_write_fails)
     NiceMock<Mock_unistd> mock_unistd;
 
     // Pre-Assert
-    EXPECT_CALL(mock_unistd, write(_, _, _, _, _, _))
-        .WillOnce(DoAll(Assign(&errno, EIO),
-                        Return(-1))); // [Pre-Assert確認_異常系] - write() が 1 回呼び出されること。
-                                      // [Pre-Assert手順] - write() から、errno に EIO を設定して -1 を返す。
+    // [Pre-Assert確認_異常系] - write() が 1 回呼び出されること。
+    // [Pre-Assert手順] - write() から、errno に EIO を設定して -1 を返す。
+    EXPECT_CALL(mock_unistd, write(_, _, _, _, _, _)).WillOnce(DoAll(Assign(&errno, EIO), Return(-1)));
 
     // Act
     int actual_ret =
@@ -207,8 +206,8 @@ TEST_F(consoleWriteTest, returns_unknown_when_write_fails)
                             "abcde"); // [手順] - 5 byte の文字列を指定して cplat_console_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              actual_ret); // [確認_異常系] - cplat_console_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_console_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
 }
 
 // 書き込みがシグナルで中断された場合に再試行されることの確認
@@ -218,11 +217,12 @@ TEST_F(consoleWriteTest, retries_write_after_interrupt)
     NiceMock<Mock_unistd> mock_unistd;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - write() が 2 回呼び出されること。
+    // [Pre-Assert手順] - write() から、errno に EINTR を設定して -1 を返す。
+    // [Pre-Assert手順] - write() から 2 回目は 5 を返す。
     EXPECT_CALL(mock_unistd, write(_, _, _, _, _, _))
-        .WillOnce(DoAll(Assign(&errno, EINTR),
-                        Return(-1))) // [Pre-Assert確認_正常系] - write() が 2 回呼び出されること。
-                                     // [Pre-Assert手順] - write() から、errno に EINTR を設定して -1 を返す。
-        .WillOnce(Return(5));        // [Pre-Assert手順] - write() から 2 回目は 5 を返す。
+        .WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)))
+        .WillOnce(Return(5));
 
     // Act
     int actual_ret =
@@ -230,8 +230,8 @@ TEST_F(consoleWriteTest, retries_write_after_interrupt)
                             "abcde"); // [手順] - 5 byte の文字列を指定して cplat_console_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - 中断後に再試行した cplat_console_write() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 中断後に再試行した cplat_console_write() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
 }
 
 #endif /* PLATFORM_LINUX */

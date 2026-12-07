@@ -46,12 +46,9 @@ Mock_socket_internal *s_mock_socket_internal = nullptr;
 void expect_detail(const cplat_error &detail, const cplat_error_domain domain, const int result,
                    const unsigned long code)
 {
-    EXPECT_EQ(domain, detail.domain);
-    // [確認_正常系] - detail.domain が domain と一致すること。
-    EXPECT_EQ(result, detail.result);
-    // [確認_正常系] - detail.result が result と一致すること。
-    EXPECT_EQ(code, detail.code);
-    // [確認_正常系] - detail.code が code と一致すること。
+    EXPECT_EQ(domain, detail.domain); // [確認_正常系] - detail.domain が domain と一致すること。
+    EXPECT_EQ(result, detail.result); // [確認_正常系] - detail.result が result と一致すること。
+    EXPECT_EQ(code, detail.code);     // [確認_正常系] - detail.code が code と一致すること。
 }
 // [サブ手順終了]
 
@@ -83,11 +80,11 @@ class endpointTest : public Test
     void SetUp() override
     {
         s_mock_socket_internal = &mock_socket_internal_;
+        // [状態] - startup() から、成功を報告した結果を返すように既定動作を設定する。
         ON_CALL(mock_socket_internal_, startup(_))
             .WillByDefault([](cplat_error *detail_out) { return cplat_internal_error_report_success(detail_out); });
-        // [状態] - startup() から、成功を報告した結果を返すように既定動作を設定する。
-        ON_CALL(mock_winsock_, WSAGetLastError).WillByDefault(Return(0));
         // [状態] - WSAGetLastError() から 0 を返すように既定動作を設定する。
+        ON_CALL(mock_winsock_, WSAGetLastError).WillByDefault(Return(0));
     }
     // [サブ手順終了]
 
@@ -116,12 +113,10 @@ TEST_F(endpointTest, parse_rejects_null_arguments)
         "192.0.2.1", nullptr); // [手順] - address_out に nullptr を指定して cplat_ipv4_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_text); // [確認_異常系] - text が nullptr の cplat_ipv4_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_output); // [確認_異常系] - address_out が nullptr の cplat_ipv4_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - text が nullptr の cplat_ipv4_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_text);
+    // [確認_異常系] - address_out が nullptr の cplat_ipv4_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_output);
 }
 // [サブ手順参照 名前=endpointTest.TearDown]
 
@@ -134,13 +129,13 @@ TEST_F(endpointTest, parse_rejects_malformed_text)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - inet_pton() が 1 回呼び出されること。
+    // [Pre-Assert手順] - inet_pton() から形式不正を示す 0 を返す。
     EXPECT_CALL(mock_arpa_inet_, inet_pton(_, _, _, _, _, _)).WillOnce(Return(0));
-    // [Pre-Assert確認_異常系] - inet_pton() が 1 回呼び出されること。
-    // [Pre-Assert手順] - inet_pton() から形式不正を示す 0 を返す。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_winsock_, inet_pton(_, _, _, _, _, _)).WillOnce(Return(0));
     // [Pre-Assert確認_異常系] - inet_pton() が 1 回呼び出されること。
     // [Pre-Assert手順] - inet_pton() から形式不正を示す 0 を返す。
+    EXPECT_CALL(mock_winsock_, inet_pton(_, _, _, _, _, _)).WillOnce(Return(0));
 #endif /* PLATFORM_ */
 
     // Act
@@ -148,12 +143,10 @@ TEST_F(endpointTest, parse_rejects_malformed_text)
         "not-an-ip", &address); // [手順] - 不正な IPv4 文字列 "not-an-ip" を指定して cplat_ipv4_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - 不正な文字列を指定した cplat_ipv4_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        0xA5A5A5A5U,
-        address); // [確認_異常系] - address が 0xA5A5A5A5U であること。(解析に失敗して address_out が変更されないことの確認)
+    // [確認_異常系] - 不正な文字列を指定した cplat_ipv4_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - address が 0xA5A5A5A5U であること。(解析に失敗して address_out が変更されないことの確認)
+    EXPECT_EQ(0xA5A5A5A5U, address);
 }
 // [サブ手順参照 名前=endpointTest.TearDown]
 
@@ -167,6 +160,8 @@ TEST_F(endpointTest, parse_converts_valid_text)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - inet_pton() が 1 回呼び出されること。
+    // [Pre-Assert手順] - inet_pton() から、ループバック アドレスを格納して成功を示す 1 を返す。
     EXPECT_CALL(mock_arpa_inet_, inet_pton(_, _, _, _, _, _))
         .WillOnce(
             [expected](const char *, const int, const char *, int, const char *, void *dst)
@@ -174,9 +169,9 @@ TEST_F(endpointTest, parse_converts_valid_text)
                 static_cast<struct in_addr *>(dst)->s_addr = expected;
                 return 1;
             });
+#elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - inet_pton() が 1 回呼び出されること。
     // [Pre-Assert手順] - inet_pton() から、ループバック アドレスを格納して成功を示す 1 を返す。
-#elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, inet_pton(_, _, _, _, _, _))
         .WillOnce(
             [expected](const char *, const int, const char *, INT, PCSTR, PVOID dst)
@@ -184,8 +179,6 @@ TEST_F(endpointTest, parse_converts_valid_text)
                 static_cast<IN_ADDR *>(dst)->S_un.S_addr = expected;
                 return 1;
             });
-    // [Pre-Assert確認_正常系] - inet_pton() が 1 回呼び出されること。
-    // [Pre-Assert手順] - inet_pton() から、ループバック アドレスを格納して成功を示す 1 を返す。
 #endif /* PLATFORM_ */
 
     // Act
@@ -193,12 +186,10 @@ TEST_F(endpointTest, parse_converts_valid_text)
         "127.0.0.1", &address); // [手順] - ループバック アドレス "127.0.0.1" を指定して cplat_ipv4_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 正しい IPv4 文字列を指定した cplat_ipv4_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        expected,
-        address); // [確認_正常系] - address が expected と一致すること。(cplat_ipv4_parse() がネットワーク バイト オーダーのアドレスを格納することの確認)
+    // [確認_正常系] - 正しい IPv4 文字列を指定した cplat_ipv4_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - address が expected と一致すること。(cplat_ipv4_parse() がネットワーク バイト オーダーのアドレスを格納することの確認)
+    EXPECT_EQ(expected, address);
 }
 // [サブ手順参照 名前=endpointTest.TearDown]
 
@@ -211,20 +202,19 @@ TEST_F(endpointTest, parse_returns_unknown_when_winsock_is_not_ready)
     uint32_t address = 0U;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - startup() が 1 回呼び出されること。
+    // [Pre-Assert手順] - startup() から、WSASYSNOTREADY を Winsock エラーとして報告した結果を返す。
     EXPECT_CALL(mock_socket_internal_, startup(_))
         .WillOnce([](cplat_error *detail_out)
                   { return cplat_internal_error_report_winsock_error(detail_out, WSASYSNOTREADY); });
-    // [Pre-Assert確認_異常系] - startup() が 1 回呼び出されること。
-    // [Pre-Assert手順] - startup() から、WSASYSNOTREADY を Winsock エラーとして報告した結果を返す。
 
     // Act
     int actual_ret =
         cplat_ipv4_parse("127.0.0.1", &address); // [手順] - 初期化が失敗する状態で cplat_ipv4_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        actual_ret); // [確認_異常系] - 初期化に失敗した cplat_ipv4_parse() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 初期化に失敗した cplat_ipv4_parse() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
 }
 // [サブ手順参照 名前=endpointTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
@@ -246,12 +236,10 @@ TEST_F(endpointTest, resolve_rejects_null_arguments)
         "localhost", nullptr, &detail); // [手順] - address_out に nullptr を指定して cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_text); // [確認_異常系] - text が nullptr の cplat_ipv4_resolve() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_output); // [確認_異常系] - address_out が nullptr の cplat_ipv4_resolve() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - text が nullptr の cplat_ipv4_resolve() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_text);
+    // [確認_異常系] - address_out が nullptr の cplat_ipv4_resolve() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_output);
     // 詳細エラーに errno ドメインと EINVAL が記録されること。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_INVALID_ARGUMENT, static_cast<unsigned long>(EINVAL));
@@ -269,6 +257,8 @@ TEST_F(endpointTest, resolve_reports_lookup_failure)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して EAI_AGAIN を返す。
     EXPECT_CALL(mock_netdb_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, const char *, const char *, const struct addrinfo *,
@@ -277,9 +267,9 @@ TEST_F(endpointTest, resolve_reports_lookup_failure)
                 *result = nullptr;
                 return EAI_AGAIN;
             });
+#elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
     // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して EAI_AGAIN を返す。
-#elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, PCSTR, PCSTR, const ADDRINFOA *, PADDRINFOA *result)
@@ -287,8 +277,6 @@ TEST_F(endpointTest, resolve_reports_lookup_failure)
                 *result = nullptr;
                 return EAI_AGAIN;
             });
-    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して EAI_AGAIN を返す。
 #endif /* PLATFORM_ */
 
     // Act
@@ -297,9 +285,8 @@ TEST_F(endpointTest, resolve_reports_lookup_failure)
         &detail); // [手順] - 名前解決が失敗する状態で "example.invalid" を指定して cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUSY,
-        actual_ret); // [確認_異常系] - 名前解決に失敗した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_BUSY であること。
+    // [確認_異常系] - 名前解決に失敗した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_BUSY であること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, actual_ret);
     // 詳細エラーに getaddrinfo ドメインとエラー コードが記録されること。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_GAI, CPLAT_ERR_BUSY,
@@ -322,6 +309,8 @@ TEST_F(endpointTest, resolve_reports_out_of_memory)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して EAI_MEMORY を返す。
     EXPECT_CALL(mock_netdb_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, const char *, const char *, const struct addrinfo *,
@@ -330,9 +319,9 @@ TEST_F(endpointTest, resolve_reports_out_of_memory)
                 *result = nullptr;
                 return EAI_MEMORY;
             });
+#elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
     // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して EAI_MEMORY を返す。
-#elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, PCSTR, PCSTR, const ADDRINFOA *, PADDRINFOA *result)
@@ -340,8 +329,6 @@ TEST_F(endpointTest, resolve_reports_out_of_memory)
                 *result = nullptr;
                 return EAI_MEMORY;
             });
-    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して EAI_MEMORY を返す。
 #endif /* PLATFORM_ */
 
     // Act
@@ -350,9 +337,8 @@ TEST_F(endpointTest, resolve_reports_out_of_memory)
         &detail); // [手順] - 名前解決でメモリ不足が起きる状態で "example.invalid" を指定して cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        actual_ret); // [確認_異常系] - メモリ不足で失敗した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    // [確認_異常系] - メモリ不足で失敗した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
     // 詳細エラーに getaddrinfo ドメインとエラー コードが記録されること。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_GAI, CPLAT_ERR_OUT_OF_MEMORY, static_cast<unsigned long>(EAI_MEMORY));
@@ -376,6 +362,8 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から、解決結果を格納して EAI_FAIL を返す。
     EXPECT_CALL(mock_netdb_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, const char *, const char *, const struct addrinfo *,
@@ -384,8 +372,6 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
                 *result = &resolved;
                 return EAI_FAIL;
             });
-    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から、解決結果を格納して EAI_FAIL を返す。
     EXPECT_CALL(mock_netdb_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, struct addrinfo *actual)
@@ -397,6 +383,8 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
     // [Pre-Assert確認_異常系] - freeaddrinfo() が 1 回呼び出されること。
     // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
 #elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から、解決結果を格納して EAI_FAIL を返す。
     EXPECT_CALL(mock_winsock_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, PCSTR, PCSTR, const ADDRINFOA *, PADDRINFOA *result)
@@ -404,8 +392,6 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
                 *result = &resolved;
                 return EAI_FAIL;
             });
-    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から、解決結果を格納して EAI_FAIL を返す。
     EXPECT_CALL(mock_winsock_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, PADDRINFOA actual)
@@ -424,9 +410,8 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
         &detail); // [手順] - 解決結果が残る失敗の状態で "example.invalid" を指定して cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        actual_ret); // [確認_異常系] - 解決結果を残した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 解決結果を残した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
 }
 // [サブ手順参照 名前=endpointTest.TearDown]
 
@@ -440,6 +425,8 @@ TEST_F(endpointTest, resolve_rejects_empty_result)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して成功を示す 0 を返す。
     EXPECT_CALL(mock_netdb_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, const char *, const char *, const struct addrinfo *,
@@ -448,9 +435,9 @@ TEST_F(endpointTest, resolve_rejects_empty_result)
                 *result = nullptr;
                 return 0;
             });
+#elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
     // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して成功を示す 0 を返す。
-#elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, PCSTR, PCSTR, const ADDRINFOA *, PADDRINFOA *result)
@@ -458,8 +445,6 @@ TEST_F(endpointTest, resolve_rejects_empty_result)
                 *result = nullptr;
                 return 0;
             });
-    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から、解決結果に nullptr を格納して成功を示す 0 を返す。
 #endif /* PLATFORM_ */
 
     // Act
@@ -467,9 +452,8 @@ TEST_F(endpointTest, resolve_rejects_empty_result)
         "localhost", &address, &detail); // [手順] - 解決結果が nullptr の状態で cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret); // [確認_異常系] - 結果が nullptr の cplat_ipv4_resolve() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - 結果が nullptr の cplat_ipv4_resolve() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
 }
 // [サブ手順参照 名前=endpointTest.TearDown]
 
@@ -496,6 +480,8 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - getaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から、有効な IPv4 の解決結果を格納して成功を示す 0 を返す。
     EXPECT_CALL(mock_netdb_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, const char *, const char *, const struct addrinfo *,
@@ -504,8 +490,6 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
                 *result = &resolved;
                 return 0;
             });
-    // [Pre-Assert確認_正常系] - getaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から、有効な IPv4 の解決結果を格納して成功を示す 0 を返す。
     EXPECT_CALL(mock_netdb_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, struct addrinfo *actual)
@@ -517,6 +501,8 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
     // [Pre-Assert確認_正常系] - freeaddrinfo() が 1 回呼び出されること。
     // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
 #elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_正常系] - getaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から、有効な IPv4 の解決結果を格納して成功を示す 0 を返す。
     EXPECT_CALL(mock_winsock_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, PCSTR, PCSTR, const ADDRINFOA *, PADDRINFOA *result)
@@ -524,8 +510,6 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
                 *result = &resolved;
                 return 0;
             });
-    // [Pre-Assert確認_正常系] - getaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から、有効な IPv4 の解決結果を格納して成功を示す 0 を返す。
     EXPECT_CALL(mock_winsock_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, PADDRINFOA actual)
@@ -544,11 +528,10 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
         &detail); // [手順] - 有効な IPv4 の解決結果が得られる状態で cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - 有効な結果を指定した cplat_ipv4_resolve() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        expected,
-        address); // [確認_正常系] - address が expected と一致すること。(cplat_ipv4_resolve() が先頭の IPv4 アドレスを格納することの確認)
+    // [確認_正常系] - 有効な結果を指定した cplat_ipv4_resolve() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - address が expected と一致すること。(cplat_ipv4_resolve() が先頭の IPv4 アドレスを格納することの確認)
+    EXPECT_EQ(expected, address);
     // 詳細エラーが記録されないこと。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0UL);
@@ -571,6 +554,8 @@ TEST_F(endpointTest, resolve_retries_after_interrupt)
     resolved.ai_addr = reinterpret_cast<struct sockaddr *>(&native);
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - getaddrinfo() が 2 回呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から 1 回目は、errno に EINTR を設定して EAI_SYSTEM を返し、2 回目は有効な IPv4 の解決結果を格納して成功を示す 0 を返す。
     EXPECT_CALL(mock_netdb_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, const char *, const char *, const struct addrinfo *,
@@ -587,8 +572,6 @@ TEST_F(endpointTest, resolve_retries_after_interrupt)
                 *result = &resolved;
                 return 0;
             });
-    // [Pre-Assert確認_正常系] - getaddrinfo() が 2 回呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から 1 回目は、errno に EINTR を設定して EAI_SYSTEM を返し、2 回目は有効な IPv4 の解決結果を格納して成功を示す 0 を返す。
     EXPECT_CALL(mock_netdb_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, struct addrinfo *actual)
@@ -606,11 +589,10 @@ TEST_F(endpointTest, resolve_retries_after_interrupt)
         &detail); // [手順] - 中断ののち成功する状態で "localhost" を指定して cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - 中断後に成功した cplat_ipv4_resolve() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        expected,
-        address); // [確認_正常系] - address が expected と一致すること。(再試行で解決した IPv4 アドレスであることの確認)
+    // [確認_正常系] - 中断後に成功した cplat_ipv4_resolve() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - address が expected と一致すること。(再試行で解決した IPv4 アドレスであることの確認)
+    EXPECT_EQ(expected, address);
     // 詳細エラーが記録されないこと。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0UL);
@@ -627,6 +609,8 @@ TEST_F(endpointTest, resolve_reports_system_error_without_retry)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - getaddrinfo() から、errno に ENOMEM を設定して EAI_SYSTEM を返す。
     EXPECT_CALL(mock_netdb_, getaddrinfo(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, const char *, const char *, const struct addrinfo *,
@@ -636,8 +620,6 @@ TEST_F(endpointTest, resolve_reports_system_error_without_retry)
                 errno = ENOMEM;
                 return EAI_SYSTEM;
             });
-    // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回だけ呼び出されること。
-    // [Pre-Assert手順] - getaddrinfo() から、errno に ENOMEM を設定して EAI_SYSTEM を返す。
 
     // Act
     int actual_ret =
@@ -645,9 +627,8 @@ TEST_F(endpointTest, resolve_reports_system_error_without_retry)
                            &detail); // [手順] - 中断以外の EAI_SYSTEM が返る状態で cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        actual_ret); // [確認_異常系] - EAI_SYSTEM を返した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    // [確認_異常系] - EAI_SYSTEM を返した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
     // 詳細エラーに getaddrinfo ドメインと EAI_SYSTEM が記録されること。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_GAI, CPLAT_ERR_OUT_OF_MEMORY, static_cast<unsigned long>(EAI_SYSTEM));
@@ -666,20 +647,19 @@ TEST_F(endpointTest, resolve_propagates_startup_failure)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - startup() が 1 回呼び出されること。
+    // [Pre-Assert手順] - startup() から、WSASYSNOTREADY を Winsock エラーとして報告した結果を返す。
     EXPECT_CALL(mock_socket_internal_, startup(_))
         .WillOnce([](cplat_error *detail_out)
                   { return cplat_internal_error_report_winsock_error(detail_out, WSASYSNOTREADY); });
-    // [Pre-Assert確認_異常系] - startup() が 1 回呼び出されること。
-    // [Pre-Assert手順] - startup() から、WSASYSNOTREADY を Winsock エラーとして報告した結果を返す。
 
     // Act
     int actual_ret = cplat_ipv4_resolve("localhost", &address,
                                         &detail); // [手順] - 初期化が失敗する状態で cplat_ipv4_resolve() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        actual_ret); // [確認_異常系] - 初期化に失敗した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 初期化に失敗した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     // 詳細エラーに Winsock ドメインと OS のエラー値が記録されること。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, static_cast<unsigned long>(WSASYSNOTREADY));
@@ -707,12 +687,10 @@ TEST_F(endpointTest, to_string_rejects_null_or_zero_sized_buffer)
                              &detail); // [手順] - buffer_size に 0 を指定して cplat_ipv4_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_buffer); // [確認_異常系] - buffer が nullptr の cplat_ipv4_to_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_zero_size); // [確認_異常系] - buffer_size が 0 の cplat_ipv4_to_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - buffer が nullptr の cplat_ipv4_to_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_buffer);
+    // [確認_異常系] - buffer_size が 0 の cplat_ipv4_to_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero_size);
 }
 // [サブ手順参照 名前=endpointTest.TearDown]
 
@@ -732,9 +710,8 @@ TEST_F(endpointTest, to_string_rejects_small_buffer)
                              &detail); // [手順] - 必要長未満のバッファーを指定して cplat_ipv4_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - 小さいバッファーを指定した cplat_ipv4_to_string() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 小さいバッファーを指定した cplat_ipv4_to_string() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     // 詳細エラーに errno ドメインと ERANGE が記録されること。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_BUFFER_TOO_SMALL, static_cast<unsigned long>(ERANGE));
@@ -752,18 +729,18 @@ TEST_F(endpointTest, to_string_reports_conversion_failure)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_arpa_inet_, inet_ntop(_, _, _, _, _, _, _))
-        .WillOnce(DoAll(Assign(&errno, EINVAL), Return(static_cast<const char *>(nullptr))));
     // [Pre-Assert確認_異常系] - inet_ntop() が 1 回呼び出されること。
     // [Pre-Assert手順] - inet_ntop() から変換失敗を示す nullptr を返す。
     // [Pre-Assert手順] - inet_ntop() から、errno に EINVAL を設定して変換失敗を示す nullptr を返す。
+    EXPECT_CALL(mock_arpa_inet_, inet_ntop(_, _, _, _, _, _, _))
+        .WillOnce(DoAll(Assign(&errno, EINVAL), Return(static_cast<const char *>(nullptr))));
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_winsock_, inet_ntop(_, _, _, _, _, _, _)).WillOnce(Return(static_cast<PCSTR>(nullptr)));
     // [Pre-Assert確認_異常系] - inet_ntop() が 1 回呼び出されること。
     // [Pre-Assert手順] - inet_ntop() から変換失敗を示す nullptr を返す。
-    EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEINVAL));
+    EXPECT_CALL(mock_winsock_, inet_ntop(_, _, _, _, _, _, _)).WillOnce(Return(static_cast<PCSTR>(nullptr)));
     // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - WSAGetLastError() から WSAEINVAL を返す。
+    EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEINVAL));
 #endif /* PLATFORM_ */
 
     // Act
@@ -771,9 +748,8 @@ TEST_F(endpointTest, to_string_reports_conversion_failure)
                                           &detail); // [手順] - 変換が失敗する状態で cplat_ipv4_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - 文字列化に失敗した cplat_ipv4_to_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 文字列化に失敗した cplat_ipv4_to_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 // [サブ手順参照 名前=endpointTest.TearDown]
 
@@ -787,6 +763,8 @@ TEST_F(endpointTest, to_string_converts_address)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - inet_ntop() が 1 回呼び出されること。
+    // [Pre-Assert手順] - inet_ntop() から、ループバック アドレスの文字列を格納してその文字列を返す。
     EXPECT_CALL(mock_arpa_inet_, inet_ntop(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, int, const void *, char *dst, socklen_t)
@@ -794,9 +772,9 @@ TEST_F(endpointTest, to_string_converts_address)
                 std::memcpy(dst, "127.0.0.1", sizeof("127.0.0.1"));
                 return static_cast<const char *>(dst);
             });
+#elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - inet_ntop() が 1 回呼び出されること。
     // [Pre-Assert手順] - inet_ntop() から、ループバック アドレスの文字列を格納してその文字列を返す。
-#elif defined(PLATFORM_WINDOWS)
     EXPECT_CALL(mock_winsock_, inet_ntop(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, INT, const void *, PSTR dst, size_t)
@@ -804,8 +782,6 @@ TEST_F(endpointTest, to_string_converts_address)
                 std::memcpy(dst, "127.0.0.1", sizeof("127.0.0.1"));
                 return static_cast<PCSTR>(dst);
             });
-    // [Pre-Assert確認_正常系] - inet_ntop() が 1 回呼び出されること。
-    // [Pre-Assert手順] - inet_ntop() から、ループバック アドレスの文字列を格納してその文字列を返す。
 #endif /* PLATFORM_ */
 
     // Act
@@ -814,11 +790,10 @@ TEST_F(endpointTest, to_string_converts_address)
                              &detail); // [手順] - IPv4 アドレスを指定して cplat_ipv4_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - 正常に文字列化した cplat_ipv4_to_string() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "127.0.0.1",
-        buffer); // [確認_正常系] - buffer が "127.0.0.1" であること。(cplat_ipv4_to_string() がドット区切りの IPv4 文字列を格納することの確認)
+    // [確認_正常系] - 正常に文字列化した cplat_ipv4_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - buffer が "127.0.0.1" であること。(cplat_ipv4_to_string() がドット区切りの IPv4 文字列を格納することの確認)
+    EXPECT_STREQ("127.0.0.1", buffer);
     // 詳細エラーが記録されないこと。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0UL);
@@ -836,11 +811,11 @@ TEST_F(endpointTest, to_string_propagates_startup_failure)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - startup() が 1 回呼び出されること。
+    // [Pre-Assert手順] - startup() から、WSASYSNOTREADY を Winsock エラーとして報告した結果を返す。
     EXPECT_CALL(mock_socket_internal_, startup(_))
         .WillOnce([](cplat_error *detail_out)
                   { return cplat_internal_error_report_winsock_error(detail_out, WSASYSNOTREADY); });
-    // [Pre-Assert確認_異常系] - startup() が 1 回呼び出されること。
-    // [Pre-Assert手順] - startup() から、WSASYSNOTREADY を Winsock エラーとして報告した結果を返す。
 
     // Act
     int actual_ret =
@@ -848,9 +823,8 @@ TEST_F(endpointTest, to_string_propagates_startup_failure)
                              &detail); // [手順] - 初期化が失敗する状態で cplat_ipv4_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        actual_ret); // [確認_異常系] - 初期化に失敗した cplat_ipv4_to_string() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 初期化に失敗した cplat_ipv4_to_string() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     // 詳細エラーに Winsock ドメインと OS のエラー値が記録されること。
     // [サブ手順参照 名前=endpointTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, static_cast<unsigned long>(WSASYSNOTREADY));
@@ -868,9 +842,9 @@ TEST_F(endpointTest, parse_propagates_startup_failure_without_updating_address)
     uint32_t address = 42; // [状態] - 未更新を確認する値を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_socket_internal_, startup(_)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
     // [Pre-Assert確認_異常系] - ソケット初期化を 1 回試すこと。
     // [Pre-Assert手順] - 初期化のメモリ不足を返す。
+    EXPECT_CALL(mock_socket_internal_, startup(_)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
 
     // Act
     int actual = cplat_ipv4_parse("127.0.0.1", &address); // [手順] - 形式が正しい IPv4 を解析する。

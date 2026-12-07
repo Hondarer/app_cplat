@@ -42,19 +42,18 @@ TEST(syncBoundaryTest, map_wait_rc_translates_supported_results)
     int unknown_result = test_sync_map_wait_rc(EINVAL);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        ok_result); // [確認_正常系] - 成功コード 0 に対する test_sync_map_wait_rc() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_result);
+    // [確認_正常系] - 成功コード 0 に対する test_sync_map_wait_rc() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, ok_result);
     // [確認_正常系] - ETIMEDOUT に対する test_sync_map_wait_rc() の戻り値が CPLAT_ERR_TIMEOUT であること。
-    EXPECT_EQ(CPLAT_ERR_BUSY, busy_result);
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_result);
     // [確認_正常系] - EBUSY に対する test_sync_map_wait_rc() の戻り値が CPLAT_ERR_BUSY であること。
-    EXPECT_EQ(CPLAT_ERR_BUSY, again_result);
+    EXPECT_EQ(CPLAT_ERR_BUSY, busy_result);
     // [確認_正常系] - EAGAIN に対する test_sync_map_wait_rc() の戻り値が CPLAT_ERR_BUSY であること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, access_result);
+    EXPECT_EQ(CPLAT_ERR_BUSY, again_result);
     // [確認_異常系] - EACCES に対する test_sync_map_wait_rc() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, unknown_result);
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, access_result);
     // [確認_異常系] - 未知のコード EINVAL に対する test_sync_map_wait_rc() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, unknown_result);
 }
 
 // 有限 timeout から作る単調 deadline の秒繰り上がりを確認
@@ -65,6 +64,8 @@ TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
     cplat_internal_wait_deadline deadline = {};
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、基準時刻 10 秒 900000000 ナノ秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(Invoke(
             [](cplat_monotonic_time *time)
@@ -72,8 +73,7 @@ TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
                 time->tv_sec = 10;
                 time->tv_nsec = 900000000;
                 return CPLAT_OK;
-            })); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_monotonic_time_now() から、基準時刻 10 秒 900000000 ナノ秒を返す。
+            }));
 
     // Act
     int result = cplat_internal_wait_deadline_initialize(cplat_test_timespan_from_milliseconds(200), &deadline);
@@ -83,10 +83,10 @@ TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
     EXPECT_EQ(CPLAT_OK, result);     // [確認_正常系] - deadline の作成が CPLAT_OK を返すこと。
     EXPECT_EQ(0, deadline.infinite); // [確認_正常系] - 有限 timeout の deadline が無期限ではないこと。
     EXPECT_EQ(0, deadline.no_wait);  // [確認_正常系] - 正の timeout の deadline が即時確認ではないこと。
-    EXPECT_EQ(11, deadline.monotonic.tv_sec);
     // [確認_正常系] - monotonic.tv_sec が 11 であること。(10.9 秒へ 0.2 秒を加え、秒が繰り上がること)
-    EXPECT_EQ(100000000, deadline.monotonic.tv_nsec);
+    EXPECT_EQ(11, deadline.monotonic.tv_sec);
     // [確認_正常系] - monotonic.tv_nsec が 100000000 であること。(繰り上がり後にナノ秒が正規化されること)
+    EXPECT_EQ(100000000, deadline.monotonic.tv_nsec);
 }
 
 #endif /* PLATFORM_LINUX */
@@ -113,15 +113,14 @@ TEST(syncBoundaryTest, condvar_rejects_invalid_arguments)
     cplat_local_lock_dispose(nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, create_result);
     // [確認_異常系] - nullptr 格納先に対する cplat_condvar_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, wait_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, create_result);
     // [確認_異常系] - nullptr 引数に対する cplat_condvar_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        nullptr,
-        cv); // [確認_正常系] - cv が nullptr であること。(nullptr の condvar 破棄後も格納先が変わらないことの確認)
-    EXPECT_EQ(nullptr, lock);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, wait_result);
+    // [確認_正常系] - cv が nullptr であること。(nullptr の condvar 破棄後も格納先が変わらないことの確認)
+    EXPECT_EQ(nullptr, cv);
     // [確認_正常系] - lock が nullptr であること。(nullptr の local lock 破棄後も格納先が変わらないことの確認)
+    EXPECT_EQ(nullptr, lock);
 }
 
 // condvar の即時タイムアウト、通知、一斉通知が成功することの確認
@@ -148,10 +147,10 @@ TEST(syncBoundaryTest, condvar_timeout_signal_and_broadcast_are_supported)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, create_cv_result); // [確認_正常系] - cplat_condvar_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, create_lock_result);
     // [確認_正常系] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_TIMEOUT, wait_result);
+    EXPECT_EQ(CPLAT_OK, create_lock_result);
     // [確認_正常系] - 即時タイムアウトの cplat_condvar_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, wait_result);
 
     // Cleanup
     cplat_condvar_dispose(cv);
@@ -166,10 +165,12 @@ TEST(syncBoundaryTest, condvar_wait_forever_returns_after_signal)
     cplat_local_lock *lock = nullptr;
     std::atomic<bool> waiter_ready(false);
     int wait_result = CPLAT_ERR_UNKNOWN;
-    ASSERT_EQ(CPLAT_OK, cplat_condvar_create(&cv)); // [状態] - condvar を生成する。
+    // [状態] - condvar を生成する。
     // [状態確認] - cplat_condvar_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock)); // [状態] - local lock を生成する。
+    ASSERT_EQ(CPLAT_OK, cplat_condvar_create(&cv));
+    // [状態] - local lock を生成する。
     // [状態確認] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock));
     std::thread waiter(
         [&]()
         {
@@ -193,8 +194,8 @@ TEST(syncBoundaryTest, condvar_wait_forever_returns_after_signal)
     waiter.join();
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, wait_result);
     // [確認_正常系] - cplat_test_timespan_infinity() の cplat_condvar_wait() の戻り値が CPLAT_OK であること。(通知で待機が終了することの確認)
+    EXPECT_EQ(CPLAT_OK, wait_result);
 
     // Cleanup
     cplat_condvar_dispose(cv);
@@ -252,8 +253,8 @@ TEST(syncBoundaryTest, call_once_runs_function_only_once)
     cplat_call_once(&flag, nullptr);           // [手順] - 関数に nullptr を指定して cplat_call_once() を呼び出す。
 
     // Assert
-    EXPECT_EQ(1, s_once_call_count);
     // [確認_正常系] - s_once_call_count が 1 であること。(count_once_call() が 1 回だけ呼び出されたことの確認)
-    EXPECT_EQ(2, cplat_atomic_load_i32(&flag.state, CPLAT_MEMORY_ORDER_RELAXED));
+    EXPECT_EQ(1, s_once_call_count);
     // [確認_正常系] - cplat_atomic_load_i32() の戻り値が 2 であること。(実行済み状態であることの確認)
+    EXPECT_EQ(2, cplat_atomic_load_i32(&flag.state, CPLAT_MEMORY_ORDER_RELAXED));
 }

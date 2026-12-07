@@ -203,8 +203,8 @@ TEST(stdlibFixedWidthParseTest, int16_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=13] - エラーが各入力の期待値と一致すること。
-        EXPECT_EQ(static_cast<int16_t>(42),
-                  values[i]); // [確認_異常系 回数=13] - 失敗時の出力先が 42 のままであること。
+        // [確認_異常系 回数=13] - 失敗時の出力先が 42 のままであること。
+        EXPECT_EQ(static_cast<int16_t>(42), values[i]);
     }
 }
 
@@ -312,8 +312,8 @@ TEST(stdlibFixedWidthParseTest, int32_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=13] - エラーが各入力の期待値と一致すること。
-        EXPECT_EQ(static_cast<int32_t>(42),
-                  values[i]); // [確認_異常系 回数=13] - 失敗時の出力先が 42 のままであること。
+        // [確認_異常系 回数=13] - 失敗時の出力先が 42 のままであること。
+        EXPECT_EQ(static_cast<int32_t>(42), values[i]);
     }
 }
 
@@ -422,8 +422,8 @@ TEST(stdlibFixedWidthParseTest, uint8_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=16] - エラーが各入力の期待値と一致すること。
-        EXPECT_EQ(static_cast<uint8_t>(42),
-                  values[i]); // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
+        // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
+        EXPECT_EQ(static_cast<uint8_t>(42), values[i]);
     }
 }
 
@@ -532,8 +532,8 @@ TEST(stdlibFixedWidthParseTest, uint16_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=16] - エラーが各入力の期待値と一致すること。
-        EXPECT_EQ(static_cast<uint16_t>(42),
-                  values[i]); // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
+        // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
+        EXPECT_EQ(static_cast<uint16_t>(42), values[i]);
     }
 }
 
@@ -641,8 +641,8 @@ TEST(stdlibFixedWidthParseTest, uint32_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=16] - エラーが各入力の期待値と一致すること。
-        EXPECT_EQ(static_cast<uint32_t>(42),
-                  values[i]); // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
+        // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
+        EXPECT_EQ(static_cast<uint32_t>(42), values[i]);
     }
 }
 

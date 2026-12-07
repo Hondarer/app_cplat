@@ -155,69 +155,46 @@ TEST_F(hashtableTimestampTest, add_update_delete_stamp_realtime)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_add); // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add_time); // [確認_正常系] - 追加後の cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1000,
-        added.tv_sec); // [確認_正常系] - added.tv_sec が 1000 であること。(追加時刻が最初の実時刻であることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_table_add); // [確認_正常系] - 追加後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1000,
-        table_added
-            .tv_sec); // [確認_正常系] - table_added.tv_sec が 1000 であること。(テーブル時刻が追加時刻と一致することの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find_ref); // [確認_正常系] - cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1000,
-        added_ref_sec); // [確認_正常系] - added_ref_sec が 1000 であること。(参照の秒が追加時刻と一致することの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find_val); // [確認_正常系] - cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1000,
-        added_copy
-            .tv_sec); // [確認_正常系] - added_copy.tv_sec が 1000 であること。(複製の秒が追加時刻と一致することの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_walk); // [確認_正常系] - チェーンを辿ったときの cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1000,
-        walked
-            .tv_sec); // [確認_正常系] - walked.tv_sec が 1000 であること。(チェーン走査後も追加時刻が保たれることの確認)
+    // [確認_正常系] - 追加後の cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_add_time);
+    // [確認_正常系] - added.tv_sec が 1000 であること。(追加時刻が最初の実時刻であることの確認)
+    EXPECT_EQ(1000, added.tv_sec);
+    // [確認_正常系] - 追加後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_table_add);
+    // [確認_正常系] - table_added.tv_sec が 1000 であること。(テーブル時刻が追加時刻と一致することの確認)
+    EXPECT_EQ(1000, table_added.tv_sec);
+    // [確認_正常系] - cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find_ref);
+    // [確認_正常系] - added_ref_sec が 1000 であること。(参照の秒が追加時刻と一致することの確認)
+    EXPECT_EQ(1000, added_ref_sec);
+    // [確認_正常系] - cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find_val);
+    // [確認_正常系] - added_copy.tv_sec が 1000 であること。(複製の秒が追加時刻と一致することの確認)
+    EXPECT_EQ(1000, added_copy.tv_sec);
+    // [確認_正常系] - チェーンを辿ったときの cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_walk);
+    // [確認_正常系] - walked.tv_sec が 1000 であること。(チェーン走査後も追加時刻が保たれることの確認)
+    EXPECT_EQ(1000, walked.tv_sec);
     EXPECT_EQ(CPLAT_OK, actual_ret_update); // [確認_正常系] - cplat_hashtable_update() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_update_time); // [確認_正常系] - 更新後の cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1020,
-              updated.tv_sec); // [確認_正常系] - updated.tv_sec が 1020 であること。(更新で時刻が進んだことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_table_update); // [確認_正常系] - 更新後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1020,
-        table_updated
-            .tv_sec); // [確認_正常系] - table_updated.tv_sec が 1020 であること。(テーブル時刻が更新時刻と一致することの確認)
+    // [確認_正常系] - 更新後の cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_update_time);
+    // [確認_正常系] - updated.tv_sec が 1020 であること。(更新で時刻が進んだことの確認)
+    EXPECT_EQ(1020, updated.tv_sec);
+    // [確認_正常系] - 更新後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_table_update);
+    // [確認_正常系] - table_updated.tv_sec が 1020 であること。(テーブル時刻が更新時刻と一致することの確認)
+    EXPECT_EQ(1020, table_updated.tv_sec);
     EXPECT_EQ(CPLAT_OK, actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_deleted_time); // [確認_正常系] - 削除済みに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1030,
-        deleted.tv_sec); // [確認_正常系] - deleted.tv_sec が 1030 であること。(削除時刻が更新されていることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_table_delete); // [確認_正常系] - 削除後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1030,
-        table_deleted
-            .tv_sec); // [確認_正常系] - table_deleted.tv_sec が 1030 であること。(テーブル時刻が削除時刻と一致することの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_find_deleted); // [確認_異常系] - 削除済みキーに対する cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_正常系] - 削除済みに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_deleted_time);
+    // [確認_正常系] - deleted.tv_sec が 1030 であること。(削除時刻が更新されていることの確認)
+    EXPECT_EQ(1030, deleted.tv_sec);
+    // [確認_正常系] - 削除後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_table_delete);
+    // [確認_正常系] - table_deleted.tv_sec が 1030 であること。(テーブル時刻が削除時刻と一致することの確認)
+    EXPECT_EQ(1030, table_deleted.tv_sec);
+    // [確認_異常系] - 削除済みキーに対する cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_find_deleted);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -275,26 +252,19 @@ TEST_F(hashtableTimestampTest, add_revive_keeps_previous_value_and_stamps)
         ht, &in_use, &deleted, nullptr); // [手順] - cplat_hashtable_count_status() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_revive); // [確認_正常系] - REVIVE を指定した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find); // [確認_正常系] - 復活後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        "old",
-        found_text); // [確認_正常系] - found_text が "old" であること。(復活した値が削除前のままで、new は無視されたことの確認)
-    EXPECT_LT(
-        before_revive.tv_sec,
-        after_revive
-            .tv_sec); // [確認_正常系] - before_revive.tv_sec が after_revive.tv_sec より小さいこと。(REVIVE でもレコード時刻が進んだことの確認)
-    EXPECT_LT(
-        table_before.tv_sec,
-        table_after
-            .tv_sec); // [確認_正常系] - table_before.tv_sec が table_after.tv_sec より小さいこと。(REVIVE でもテーブル時刻が進んだことの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_counts); // [確認_正常系] - cplat_hashtable_count_status() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1u, in_use);        // [確認_正常系] - in_use が 1 であること。(復活により実装中が 1 件に戻ったことの確認)
+    // [確認_正常系] - REVIVE を指定した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_revive);
+    // [確認_正常系] - 復活後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);
+    // [確認_正常系] - found_text が "old" であること。(復活した値が削除前のままで、new は無視されたことの確認)
+    EXPECT_EQ("old", found_text);
+    // [確認_正常系] - before_revive.tv_sec が after_revive.tv_sec より小さいこと。(REVIVE でもレコード時刻が進んだことの確認)
+    EXPECT_LT(before_revive.tv_sec, after_revive.tv_sec);
+    // [確認_正常系] - table_before.tv_sec が table_after.tv_sec より小さいこと。(REVIVE でもテーブル時刻が進んだことの確認)
+    EXPECT_LT(table_before.tv_sec, table_after.tv_sec);
+    // [確認_正常系] - cplat_hashtable_count_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_counts);
+    EXPECT_EQ(1u, in_use);  // [確認_正常系] - in_use が 1 であること。(復活により実装中が 1 件に戻ったことの確認)
     EXPECT_EQ(0u, deleted); // [確認_正常系] - deleted が 0 であること。(復活により削除済みが 0 件に戻ったことの確認)
 
     // Cleanup
@@ -331,17 +301,14 @@ TEST_F(hashtableTimestampTest, push_deleted_does_not_stamp)
     actual_ret_status = cplat_hashtable_get_status(ht, 1, &status);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_push); // [確認_正常系] - cplat_hashtable_push_deleted() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_after); // [確認_正常系] - 加齢後の cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        before.tv_sec,
-        after
-            .tv_sec); // [確認_正常系] - after.tv_sec が before.tv_sec と一致すること。(加齢では時刻が変わらないことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_status);
+    // [確認_正常系] - cplat_hashtable_push_deleted() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_push);
+    // [確認_正常系] - 加齢後の cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_after);
+    // [確認_正常系] - after.tv_sec が before.tv_sec と一致すること。(加齢では時刻が変わらないことの確認)
+    EXPECT_EQ(before.tv_sec, after.tv_sec);
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_status);
     EXPECT_EQ(3, status); // [確認_正常系] - status が 3 であること。(加齢で status が 3 になったことの確認)
 
     // Cleanup
@@ -384,28 +351,22 @@ TEST_F(hashtableTimestampTest, empty_slot_time_is_not_found_and_zeroed)
     int actual_ret_purged = cplat_hashtable_get_timestamp_val(ht, 2, &ts);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_empty); // [確認_異常系] - 空スロットに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_delete); // [確認_正常系] - 直ちに空へ戻る cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_after); // [確認_異常系] - 空へ戻したスロットに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_insert); // [確認_正常系] - cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_direct_time); // [確認_正常系] - 直接挿入したスロットに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        50,
-        ts.tv_sec); // [確認_正常系] - ts.tv_sec が 50 であること。(cplat_hashtable_insert_direct() が渡した時刻を保持したことの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_purge); // [確認_正常系] - cplat_hashtable_purge_deleted() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_purged); // [確認_異常系] - 回収後のスロットに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - 空スロットに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_empty);
+    // [確認_正常系] - 直ちに空へ戻る cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_delete);
+    // [確認_異常系] - 空へ戻したスロットに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_after);
+    // [確認_正常系] - cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_insert);
+    // [確認_正常系] - 直接挿入したスロットに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_direct_time);
+    // [確認_正常系] - ts.tv_sec が 50 であること。(cplat_hashtable_insert_direct() が渡した時刻を保持したことの確認)
+    EXPECT_EQ(50, ts.tv_sec);
+    // [確認_正常系] - cplat_hashtable_purge_deleted() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_purge);
+    // [確認_異常系] - 回収後のスロットに対する cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_purged);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -445,39 +406,28 @@ TEST_F(hashtableTimestampTest, accessors_reject_invalid_arguments)
     int actual_ret_find_missing = cplat_hashtable_find_timestamp_val(ht, "b", &ts);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_get_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_get_null_out); // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_get_rec0); // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_get_rec_hi); // [確認_異常系] - 範囲外のレコード番号を渡した cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_get_val_null); // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_find_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_find_null_key); // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_find_null_out); // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_find_long); // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_find_val_null); // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_find_missing); // [確認_異常系] - 無いキーに対する cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_null_ht);
+    // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_null_out);
+    // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_rec0);
+    // [確認_異常系] - 範囲外のレコード番号を渡した cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_rec_hi);
+    // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_val_null);
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find_null_ht);
+    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find_null_key);
+    // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find_null_out);
+    // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_find_long);
+    // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find_val_null);
+    // [確認_異常系] - 無いキーに対する cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_find_missing);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -536,68 +486,51 @@ TEST_F(hashtableTimestampTest, table_timestamp_tracks_content_changes)
     int actual_ret_val_null_ht = cplat_hashtable_get_table_timestamp_val(nullptr, &table);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_create); // [確認_正常系] - 構築直後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0, created_sec); // [確認_正常系] - created_sec が 0 であること。(構築直後のテーブル時刻が 0 であることの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_push); // [確認_正常系] - cplat_hashtable_push_deleted() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_after_push); // [確認_正常系] - 加齢後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        after_delete,
-        after_push); // [確認_正常系] - after_push が after_delete と一致すること。(加齢ではテーブル時刻が変わらないことの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_purge); // [確認_正常系] - cplat_hashtable_purge_deleted() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_after_purge); // [確認_正常系] - 回収後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        after_delete,
-        after_purge); // [確認_正常系] - after_purge が after_delete と一致すること。(回収ではテーブル時刻が変わらないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_old); // [確認_正常系] - 古い時刻を渡した cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_after_old); // [確認_正常系] - 古い時刻の書き込み後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        after_delete,
-        after_old); // [確認_正常系] - after_old が after_delete と一致すること。(古い時刻ではテーブル時刻が進まないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_new); // [確認_正常系] - 新しい時刻を渡した cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_after_new); // [確認_正常系] - 新しい時刻の書き込み後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(2000,
-              after_new); // [確認_正常系] - after_new が 2000 であること。(新しい時刻でテーブル時刻が進んだことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_ref); // [確認_正常系] - cplat_hashtable_get_table_timestamp_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(2000,
-              ref_sec); // [確認_正常系] - ref_sec が 2000 であること。(参照の秒がテーブル時刻と一致することの確認)
+    // [確認_正常系] - 構築直後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_create);
+    // [確認_正常系] - created_sec が 0 であること。(構築直後のテーブル時刻が 0 であることの確認)
+    EXPECT_EQ(0, created_sec);
+    // [確認_正常系] - cplat_hashtable_push_deleted() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_push);
+    // [確認_正常系] - 加齢後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_after_push);
+    // [確認_正常系] - after_push が after_delete と一致すること。(加齢ではテーブル時刻が変わらないことの確認)
+    EXPECT_EQ(after_delete, after_push);
+    // [確認_正常系] - cplat_hashtable_purge_deleted() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_purge);
+    // [確認_正常系] - 回収後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_after_purge);
+    // [確認_正常系] - after_purge が after_delete と一致すること。(回収ではテーブル時刻が変わらないことの確認)
+    EXPECT_EQ(after_delete, after_purge);
+    // [確認_正常系] - 古い時刻を渡した cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_old);
+    // [確認_正常系] - 古い時刻の書き込み後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_after_old);
+    // [確認_正常系] - after_old が after_delete と一致すること。(古い時刻ではテーブル時刻が進まないことの確認)
+    EXPECT_EQ(after_delete, after_old);
+    // [確認_正常系] - 新しい時刻を渡した cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_new);
+    // [確認_正常系] - 新しい時刻の書き込み後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_after_new);
+    // [確認_正常系] - after_new が 2000 であること。(新しい時刻でテーブル時刻が進んだことの確認)
+    EXPECT_EQ(2000, after_new);
+    // [確認_正常系] - cplat_hashtable_get_table_timestamp_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_ref);
+    // [確認_正常系] - ref_sec が 2000 であること。(参照の秒がテーブル時刻と一致することの確認)
+    EXPECT_EQ(2000, ref_sec);
     EXPECT_EQ(CPLAT_OK, actual_ret_clear); // [確認_正常系] - cplat_hashtable_clear() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_after_clear); // [確認_正常系] - clear 後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1020,
-        table.tv_sec); // [確認_正常系] - table.tv_sec が 1020 であること。(clear でテーブル時刻が進んだことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_table_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_out); // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_get_table_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_val_null); // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_val_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_正常系] - clear 後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_after_clear);
+    // [確認_正常系] - table.tv_sec が 1020 であること。(clear でテーブル時刻が進んだことの確認)
+    EXPECT_EQ(1020, table.tv_sec);
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_table_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_get_table_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_out);
+    // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_val_null);
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_val_null_ht);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -642,53 +575,38 @@ TEST_F(hashtableTimestampTest, scope_table_record_timestamp_apis_are_unsupported
     int actual_ret_config = cplat_hashtable_get_config_val(ht, &read_config);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        actual_ret_get_ref); // [確認_異常系] - SCOPE_TABLE での cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        actual_ret_get_val); // [確認_異常系] - SCOPE_TABLE での cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        actual_ret_find_ref); // [確認_異常系] - SCOPE_TABLE での cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        actual_ret_find_val); // [確認_異常系] - SCOPE_TABLE での cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_get_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(CPLAT_ERR_UNSUPPORTED より引数検査が優先されたことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_get_null_out); // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(CPLAT_ERR_UNSUPPORTED より引数検査が優先されたことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_get_val_null); // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(CPLAT_ERR_UNSUPPORTED より引数検査が優先されたことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_find_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_find_null_key); // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_find_null_out); // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_find_val_null); // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_table_ref); // [確認_正常系] - SCOPE_TABLE での cplat_hashtable_get_table_timestamp_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_table_val); // [確認_正常系] - SCOPE_TABLE での cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1000,
-              table.tv_sec); // [確認_正常系] - table.tv_sec が 1000 であること。(add でテーブル時刻が進んだことの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_config); // [確認_正常系] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE,
-        read_config
-            .timestamp_scope); // [確認_正常系] - read_config.timestamp_scope が CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE であること。(構築時の粒度が設定へ残ったことの確認)
+    // [確認_異常系] - SCOPE_TABLE での cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret_get_ref);
+    // [確認_異常系] - SCOPE_TABLE での cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret_get_val);
+    // [確認_異常系] - SCOPE_TABLE での cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret_find_ref);
+    // [確認_異常系] - SCOPE_TABLE での cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret_find_val);
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(CPLAT_ERR_UNSUPPORTED より引数検査が優先されたことの確認)
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_null_ht);
+    // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_get_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(CPLAT_ERR_UNSUPPORTED より引数検査が優先されたことの確認)
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_null_out);
+    // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(CPLAT_ERR_UNSUPPORTED より引数検査が優先されたことの確認)
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_val_null);
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find_null_ht);
+    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find_null_key);
+    // [確認_異常系] - 出力に nullptr を渡した cplat_hashtable_find_timestamp_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find_null_out);
+    // [確認_異常系] - 複製先に nullptr を渡した cplat_hashtable_find_timestamp_val() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find_val_null);
+    // [確認_正常系] - SCOPE_TABLE での cplat_hashtable_get_table_timestamp_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_table_ref);
+    // [確認_正常系] - SCOPE_TABLE での cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_table_val);
+    // [確認_正常系] - table.tv_sec が 1000 であること。(add でテーブル時刻が進んだことの確認)
+    EXPECT_EQ(1000, table.tv_sec);
+    // [確認_正常系] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_config);
+    // [確認_正常系] - read_config.timestamp_scope が CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE であること。(構築時の粒度が設定へ残ったことの確認)
+    EXPECT_EQ(CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE, read_config.timestamp_scope);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -738,32 +656,24 @@ TEST_F(hashtableTimestampTest, scope_table_insert_direct_and_table_timestamp)
     EXPECT_EQ(CPLAT_OK, actual_ret_add); // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(1000, after_add); // [確認_正常系] - after_add が 1000 であること。(add でテーブル時刻が進んだことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_update); // [確認_正常系] - cplat_hashtable_update() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1010,
-        after_update); // [確認_正常系] - after_update が 1010 であること。(update でテーブル時刻が進んだことの確認)
+    // [確認_正常系] - after_update が 1010 であること。(update でテーブル時刻が進んだことの確認)
+    EXPECT_EQ(1010, after_update);
     EXPECT_EQ(CPLAT_OK, actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1020,
-        after_delete); // [確認_正常系] - after_delete が 1020 であること。(delete でテーブル時刻が進んだことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_nonnull); // [確認_異常系] - SCOPE_TABLE で時刻を渡した cplat_hashtable_insert_direct() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_null); // [確認_正常系] - SCOPE_TABLE で時刻を省略した cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_after_direct); // [確認_正常系] - insert_direct 後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        after_delete,
-        after_direct); // [確認_正常系] - after_direct が after_delete と一致すること。(SCOPE_TABLE の insert_direct ではテーブル時刻が進まないことの確認)
+    // [確認_正常系] - after_delete が 1020 であること。(delete でテーブル時刻が進んだことの確認)
+    EXPECT_EQ(1020, after_delete);
+    // [確認_異常系] - SCOPE_TABLE で時刻を渡した cplat_hashtable_insert_direct() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_nonnull);
+    // [確認_正常系] - SCOPE_TABLE で時刻を省略した cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_null);
+    // [確認_正常系] - insert_direct 後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_after_direct);
+    // [確認_正常系] - after_direct が after_delete と一致すること。(SCOPE_TABLE の insert_direct ではテーブル時刻が進まないことの確認)
+    EXPECT_EQ(after_delete, after_direct);
     EXPECT_EQ(CPLAT_OK, actual_ret_clear); // [確認_正常系] - cplat_hashtable_clear() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_after_clear); // [確認_正常系] - clear 後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1030,
-        table.tv_sec); // [確認_正常系] - table.tv_sec が 1030 であること。(clear でテーブル時刻が進んだことの確認)
+    // [確認_正常系] - clear 後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_after_clear);
+    // [確認_正常系] - table.tv_sec が 1030 であること。(clear でテーブル時刻が進んだことの確認)
+    EXPECT_EQ(1030, table.tv_sec);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -778,34 +688,31 @@ TEST_F(hashtableTimestampTest, clock_failure_keeps_table_image_unchanged)
     cplat_hashtable *ht = nullptr;
     fill_config(&config, 4, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
     const unsigned char value[8] = {1};
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                               &ht)); // [状態] - テーブルを生成する。
+    // [状態] - テーブルを生成する。
     // [状態確認] - cplat_hashtable_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_hashtable_add(ht, "a", value,
-                                  CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)); // [状態] - 初期レコードを登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht));
+    // [状態] - 初期レコードを登録する。
     // [状態確認] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "a", value, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
     const void *management = nullptr;
     const void *data = nullptr;
     size_t management_size = 0;
     size_t data_size = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_buffer_size(ht, &management_size,
-                                                    &data_size)); // [状態] - 領域サイズを取得する。
+    // [状態] - 領域サイズを取得する。
     // [状態確認] - cplat_hashtable_buffer_size() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_hashtable_buffer_ref(ht, &management,
-                                                   &data)); // [状態] - 領域への参照を取得する。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_buffer_size(ht, &management_size, &data_size));
+    // [状態] - 領域への参照を取得する。
     // [状態確認] - cplat_hashtable_buffer_ref() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_buffer_ref(ht, &management, &data));
     const auto *management_bytes = static_cast<const unsigned char *>(management);
     const auto *data_bytes = static_cast<const unsigned char *>(data);
     const std::vector<unsigned char> before_management(management_bytes, management_bytes + management_size);
     const std::vector<unsigned char> before_data(data_bytes, data_bytes + data_size);
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_utc_time_now(_))
-        .Times(4)
-        .WillRepeatedly(
-            Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 4 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 4 回呼び出されること。
     // [Pre-Assert手順] - cplat_utc_time_now() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_utc_time_now(_)).Times(4).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     int add_ret = cplat_hashtable_add(ht, "b", value,
@@ -819,10 +726,10 @@ TEST_F(hashtableTimestampTest, clock_failure_keeps_table_image_unchanged)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, update_ret); // [確認_異常系] - 更新を失敗として返すこと。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, delete_ret); // [確認_異常系] - 削除を失敗として返すこと。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, clear_ret);  // [確認_異常系] - 全件消去を失敗として返すこと。
-    EXPECT_EQ(0, std::memcmp(before_management.data(), management,
-                             management_size)); // [確認_異常系] - 管理領域が更新前と一致すること。
-    EXPECT_EQ(0,
-              std::memcmp(before_data.data(), data, data_size)); // [確認_異常系] - データ領域が更新前と一致すること。
+    // [確認_異常系] - 管理領域が更新前と一致すること。
+    EXPECT_EQ(0, std::memcmp(before_management.data(), management, management_size));
+    // [確認_異常系] - データ領域が更新前と一致すること。
+    EXPECT_EQ(0, std::memcmp(before_data.data(), data, data_size));
 
     // Cleanup
     cplat_hashtable_dispose(ht);

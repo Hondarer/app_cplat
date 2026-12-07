@@ -109,24 +109,18 @@ TEST_F(hashtableMoreTest, attach_rejects_invalid_buffers)
                                &attached); // [手順] - 正常な複製を指定して cplat_hashtable_attach() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null); // [確認_異常系] - buf_mgmt に nullptr を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret_small); // [確認_異常系] - 短すぎる管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret_magic); // [確認_異常系] - マジックが一致しない管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
-    EXPECT_EQ(
-        CPLAT_ERR_VERSION_MISMATCH,
-        actual_ret_version); // [確認_異常系] - 版番号が一致しない管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret_small_data); // [確認_異常系] - 短すぎるデータ領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_ok); // [確認_正常系] - 正常な複製に対する cplat_hashtable_attach() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - buf_mgmt に nullptr を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null);
+    // [確認_異常系] - 短すぎる管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_small);
+    // [確認_異常系] - マジックが一致しない管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_magic);
+    // [確認_異常系] - 版番号が一致しない管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_ret_version);
+    // [確認_異常系] - 短すぎるデータ領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_small_data);
+    // [確認_正常系] - 正常な複製に対する cplat_hashtable_attach() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_ok);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -173,21 +167,18 @@ TEST_F(hashtableMoreTest, delete_rec_and_purge)
         cplat_hashtable_delete(ht, "drop"); // [手順] - 回収後のキーを指定して cplat_hashtable_delete() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete_rec() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_missing); // [確認_異常系] - 無いキーに対する cplat_hashtable_update() の戻り値が CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_purge); // [確認_正常系] - cplat_hashtable_purge_deleted() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, status);        // [確認_正常系] - status が 0 であること。(パージ後に空へ戻ったことの確認)
-    EXPECT_GE(empty, 1u);        // [確認_正常系] - empty が 1 以上であること。(空件数が増えたことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_bad_rec); // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_delete_missing); // [確認_異常系] - 回収後のキーに対する cplat_hashtable_delete() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_正常系] - cplat_hashtable_delete_rec() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_delete);
+    // [確認_異常系] - 無いキーに対する cplat_hashtable_update() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_missing);
+    // [確認_正常系] - cplat_hashtable_purge_deleted() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_purge);
+    EXPECT_EQ(0, status); // [確認_正常系] - status が 0 であること。(パージ後に空へ戻ったことの確認)
+    EXPECT_GE(empty, 1u); // [確認_正常系] - empty が 1 以上であること。(空件数が増えたことの確認)
+    // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_bad_rec);
+    // [確認_異常系] - 回収後のキーに対する cplat_hashtable_delete() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_delete_missing);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -223,9 +214,8 @@ TEST_F(hashtableMoreTest, delete_with_lifetime_two_expires_immediately)
     EXPECT_EQ(CPLAT_OK, actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, status);                   // [確認_正常系] - status が 0 であること。(削除直後に空へ戻ったことの確認)
     EXPECT_GE(empty, 1u);                   // [確認_正常系] - empty が 1 以上であること。(空スロットがあることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add); // [確認_正常系] - 別キーを直ちに追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 別キーを直ちに追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_add);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -261,12 +251,10 @@ TEST_F(hashtableMoreTest, delete_with_lifetime_two_sets_next_empty_when_table_fu
 
     // Assert
     EXPECT_EQ(0u, empty_before); // [確認_正常系] - empty_before が 0 であること。(削除前は満杯であることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_delete); // [確認_正常系] - 満杯からの cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add); // [確認_正常系] - 空いた直後の cplat_hashtable_add() の戻り値が CPLAT_OK であること。(next_empty==0 の分岐で更新された空きへ追加できたことの確認)
+    // [確認_正常系] - 満杯からの cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_delete);
+    // [確認_正常系] - 空いた直後の cplat_hashtable_add() の戻り値が CPLAT_OK であること。(next_empty==0 の分岐で更新された空きへ追加できたことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_add);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -306,9 +294,8 @@ TEST_F(hashtableMoreTest, delete_with_lifetime_two_keeps_earlier_next_empty_hint
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add);    // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        2u,
-        next_empty_rec); // [確認_正常系] - next_empty_rec が 2 であること。(next_empty がレコード 3 で上書きされず、レコード 2 のままだったことの確認)
+    // [確認_正常系] - next_empty_rec が 2 であること。(next_empty がレコード 3 で上書きされず、レコード 2 のままだったことの確認)
+    EXPECT_EQ(2u, next_empty_rec);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -335,16 +322,14 @@ TEST_F(hashtableMoreTest, required_size_rejects_overflowing_layout)
         &config, nullptr, 0, nullptr, 0, &ht); // [手順] - 同じ設定を指定して cplat_hashtable_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_size); // [確認_異常系] - オーバーフローする設定に対する cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_create); // [確認_異常系] - オーバーフローする設定に対する cplat_hashtable_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        1u, mgmt_size); // [確認_異常系] - mgmt_size が 1 であること。(失敗時に mgmt_size を書き換えなかったことの確認)
-    EXPECT_EQ(
-        1u, data_size); // [確認_異常系] - data_size が 1 であること。(失敗時に data_size を書き換えなかったことの確認)
+    // [確認_異常系] - オーバーフローする設定に対する cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_size);
+    // [確認_異常系] - オーバーフローする設定に対する cplat_hashtable_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_create);
+    // [確認_異常系] - mgmt_size が 1 であること。(失敗時に mgmt_size を書き換えなかったことの確認)
+    EXPECT_EQ(1u, mgmt_size);
+    // [確認_異常系] - data_size が 1 であること。(失敗時に data_size を書き換えなかったことの確認)
+    EXPECT_EQ(1u, data_size);
 }
 
 // cplat_hashtable_validate 内部でのメモリ確保失敗時に OUT_OF_MEMORY が返ることの確認
@@ -358,13 +343,11 @@ TEST_F(hashtableMoreTest, validate_returns_out_of_memory_when_calloc_fails)
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING); // [状態] - 妥当な設定を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_calloc(_, _))
-        .WillOnce(
-            DoDefault()) // [Pre-Assert確認_異常系] - cplat_calloc() が 3 回呼び出されること。(create の 2 回に加えて validate 用の確保が呼び出されたことの確認)
-        // [Pre-Assert手順] - cplat_calloc() から 1 回目 (create の管理領域+データ領域) は製品 (prod) の処理へ委譲する。
-        .WillOnce(
-            DoDefault()) // [Pre-Assert手順] - cplat_calloc() から 2 回目 (create の内部管理データ) も製品 (prod) の処理へ委譲する。
-        .WillOnce(Return(nullptr)); // [Pre-Assert手順] - cplat_calloc() から 3 回目は nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_calloc() が 3 回呼び出されること。(create の 2 回に加えて validate 用の確保が呼び出されたことの確認)
+    // [Pre-Assert手順] - cplat_calloc() から 1 回目 (create の管理領域+データ領域) は製品 (prod) の処理へ委譲する。
+    // [Pre-Assert手順] - cplat_calloc() から 2 回目 (create の内部管理データ) も製品 (prod) の処理へ委譲する。
+    // [Pre-Assert手順] - cplat_calloc() から 3 回目は nullptr を返す。
+    EXPECT_CALL(mock_cplat_, cplat_calloc(_, _)).WillOnce(DoDefault()).WillOnce(DoDefault()).WillOnce(Return(nullptr));
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
@@ -373,9 +356,8 @@ TEST_F(hashtableMoreTest, validate_returns_out_of_memory_when_calloc_fails)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        actual_ret); // [確認_異常系] - 確保に失敗するときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    // [確認_異常系] - 確保に失敗するときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -420,21 +402,18 @@ TEST_F(hashtableMoreTest, add_reuses_deleted_record_with_highest_status_when_no_
     int actual_ret_validate = cplat_hashtable_validate(ht);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add); // [確認_正常系] - 空きが無い状態での cplat_hashtable_add() の戻り値が CPLAT_OK であること。(status が高いレコードを再利用して成功したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find_fresh); // [確認_正常系] - 新しいキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_find_new); // [確認_正常系] - 追い出したキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。(status の高い旧キーが追い出されたことの確認)
-    EXPECT_EQ(1u, in_use);    // [確認_正常系] - in_use が 1 であること。(in_use_count が正しいことの確認)
-    EXPECT_EQ(1u,
-              deleted); // [確認_正常系] - deleted が 1 であること。(deleted_count が正しく、status 2 は残ることの確認)
+    // [確認_正常系] - 空きが無い状態での cplat_hashtable_add() の戻り値が CPLAT_OK であること。(status が高いレコードを再利用して成功したことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_add);
+    // [確認_正常系] - 新しいキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find_fresh);
+    // [確認_正常系] - 追い出したキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。(status の高い旧キーが追い出されたことの確認)
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_find_new);
+    EXPECT_EQ(1u, in_use); // [確認_正常系] - in_use が 1 であること。(in_use_count が正しいことの確認)
+    // [確認_正常系] - deleted が 1 であること。(deleted_count が正しく、status 2 は残ることの確認)
+    EXPECT_EQ(1u, deleted);
     EXPECT_EQ(0u, empty); // [確認_正常系] - empty が 0 であること。(empty_count が正しいことの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_validate); // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -476,20 +455,16 @@ TEST_F(hashtableMoreTest, add_reuses_oldest_generation_when_status_ties_with_rec
         ht, 2, &status_b); // [手順] - b のレコード 2 を指定して cplat_hashtable_get_status() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add); // [確認_正常系] - status 同点で新規キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find_c); // [確認_正常系] - キー c に対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1u,
-        rec_c); // [確認_正常系] - rec_c が 1 であること。(時刻ではなく世代が古い a(レコード 1) が再利用されたことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_get_status_b);
+    // [確認_正常系] - status 同点で新規キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_add);
+    // [確認_正常系] - キー c に対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find_c);
+    // [確認_正常系] - rec_c が 1 であること。(時刻ではなく世代が古い a(レコード 1) が再利用されたことの確認)
+    EXPECT_EQ(1u, rec_c);
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        3,
-        status_b); // [確認_正常系] - status_b が 3 であること。(b(レコード 2) は変更されず削除中のままであることの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_get_status_b);
+    // [確認_正常系] - status_b が 3 であること。(b(レコード 2) は変更されず削除中のままであることの確認)
+    EXPECT_EQ(3, status_b);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -529,20 +504,16 @@ TEST_F(hashtableMoreTest, add_reuses_lowest_record_number_when_status_ties_with_
         ht, 2, &status_b); // [手順] - b のレコード 2 を指定して cplat_hashtable_get_status() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add); // [確認_正常系] - status 同点で新規キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find_c); // [確認_正常系] - キー c に対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1u,
-        rec_c); // [確認_正常系] - rec_c が 1 であること。(レコード番号が最小の a(レコード 1) が再利用されたことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_get_status_b);
+    // [確認_正常系] - status 同点で新規キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_add);
+    // [確認_正常系] - キー c に対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find_c);
+    // [確認_正常系] - rec_c が 1 であること。(レコード番号が最小の a(レコード 1) が再利用されたことの確認)
+    EXPECT_EQ(1u, rec_c);
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        3,
-        status_b); // [確認_正常系] - status_b が 3 であること。(b(レコード 2) は変更されず削除中のままであることの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_get_status_b);
+    // [確認_正常系] - status_b が 3 であること。(b(レコード 2) は変更されず削除中のままであることの確認)
+    EXPECT_EQ(3, status_b);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -573,9 +544,8 @@ TEST_F(hashtableMoreTest, add_with_reuse_deleted_still_fails_when_no_deleted_rec
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 削除中レコードが無い状態で新規キーを指定して cplat_hashtable_add() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_LIMIT_EXCEEDED,
-        actual_ret_add); // [確認_異常系] - 再利用可能な削除中レコードが無いときの cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    // [確認_異常系] - 再利用可能な削除中レコードが無いときの cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_add);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -624,22 +594,18 @@ TEST_F(hashtableMoreTest, add_reuses_deleted_record_that_is_not_at_chain_head)
     int actual_ret_validate = cplat_hashtable_validate(ht);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add_head); // [確認_正常系] - 衝突キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_add_c); // [確認_正常系] - チェーン非先頭の再利用で追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_find_base); // [確認_正常系] - 追い出したキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。(チェーン非先頭にあった削除中キーが追い出されたことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_get_status_head);
+    // [確認_正常系] - 衝突キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_add_head);
+    // [確認_正常系] - チェーン非先頭の再利用で追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_add_c);
+    // [確認_正常系] - 追い出したキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。(チェーン非先頭にあった削除中キーが追い出されたことの確認)
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_find_base);
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1,
-        status_head); // [確認_正常系] - status_head が 1 であること。(チェーン先頭のキー (実装中) は影響を受けないことの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_validate); // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_get_status_head);
+    // [確認_正常系] - status_head が 1 であること。(チェーン先頭のキー (実装中) は影響を受けないことの確認)
+    EXPECT_EQ(1, status_head);
+    // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
     // Cleanup
     cplat_hashtable_dispose(ht);

@@ -65,18 +65,14 @@ TEST_F(memoryLockTest, test_range_rejects_invalid_arguments)
         buffer, 0U); // [手順] - サイズに 0 を指定して cplat_memory_unlock_range() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_address_lock_result); // [確認_異常系] - nullptr アドレスに対する cplat_memory_lock_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_size_lock_result); // [確認_異常系] - サイズ 0 に対する cplat_memory_lock_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_address_unlock_result); // [確認_異常系] - nullptr アドレスに対する cplat_memory_unlock_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_size_unlock_result); // [確認_異常系] - サイズ 0 に対する cplat_memory_unlock_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr アドレスに対する cplat_memory_lock_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_address_lock_result);
+    // [確認_異常系] - サイズ 0 に対する cplat_memory_lock_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_lock_result);
+    // [確認_異常系] - nullptr アドレスに対する cplat_memory_unlock_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_address_unlock_result);
+    // [確認_異常系] - サイズ 0 に対する cplat_memory_unlock_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_unlock_result);
 }
 
 // ヒープ バッファーの range ロックと解除が成功することの確認
@@ -91,13 +87,13 @@ TEST_F(memoryLockTest, test_range_locks_and_unlocks_heap_buffer)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_mman, mlock(_, _, _, buffer, 4096U))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - mlock() が buffer、4096U を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - mlock() から 0 を返す。
-    EXPECT_CALL(mock_mman, munlock(_, _, _, buffer, 4096U))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - munlock() が buffer、4096U を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - munlock() から 0 を返す。
-#endif                        /* PLATFORM_LINUX */
+    // [Pre-Assert確認_正常系] - mlock() が buffer、4096U を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - mlock() から 0 を返す。
+    EXPECT_CALL(mock_mman, mlock(_, _, _, buffer, 4096U)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - munlock() が buffer、4096U を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - munlock() から 0 を返す。
+    EXPECT_CALL(mock_mman, munlock(_, _, _, buffer, 4096U)).WillOnce(Return(0));
+#endif /* PLATFORM_LINUX */
 
     // Act
     int lock_result = cplat_memory_lock_range(
@@ -106,10 +102,8 @@ TEST_F(memoryLockTest, test_range_locks_and_unlocks_heap_buffer)
         buffer, 4096U); // [手順] - バッファーとサイズ 4096U を指定して cplat_memory_unlock_range() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              lock_result); // [確認_正常系] - cplat_memory_lock_range() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              unlock_result); // [確認_正常系] - cplat_memory_unlock_range() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, lock_result);   // [確認_正常系] - cplat_memory_lock_range() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, unlock_result); // [確認_正常系] - cplat_memory_unlock_range() の戻り値が CPLAT_OK であること。
 
     // Cleanup
     free(buffer);
@@ -125,12 +119,12 @@ TEST_F(memoryLockTest, test_range_maps_mlock_errors)
     errno = ENOMEM;
 
     // Pre-Assert
-    EXPECT_CALL(mock_mman, mlock(_, _, _, _, _))
-        .WillOnce(Return(-1)); // [Pre-Assert確認_異常系] - mlock() が 1 回呼び出されること。
-                               // [Pre-Assert手順] - mlock() から -1 を返す。
-    EXPECT_CALL(mock_mman, munlock(_, _, _, _, _))
-        .WillOnce(Return(-1)); // [Pre-Assert確認_異常系] - munlock() が 1 回呼び出されること。
-                               // [Pre-Assert手順] - munlock() から -1 を返す。
+    // [Pre-Assert確認_異常系] - mlock() が 1 回呼び出されること。
+    // [Pre-Assert手順] - mlock() から -1 を返す。
+    EXPECT_CALL(mock_mman, mlock(_, _, _, _, _)).WillOnce(Return(-1));
+    // [Pre-Assert確認_異常系] - munlock() が 1 回呼び出されること。
+    // [Pre-Assert手順] - munlock() から -1 を返す。
+    EXPECT_CALL(mock_mman, munlock(_, _, _, _, _)).WillOnce(Return(-1));
 
     // Act
     int lock_result = cplat_memory_lock_range(
@@ -141,12 +135,10 @@ TEST_F(memoryLockTest, test_range_maps_mlock_errors)
         sizeof(buffer)); // [手順] - munlock() が EACCES で失敗する状態で cplat_memory_unlock_range() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_LIMIT_EXCEEDED,
-        lock_result); // [確認_異常系] - cplat_memory_lock_range() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_PERMISSION_DENIED,
-        unlock_result); // [確認_異常系] - cplat_memory_unlock_range() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    // [確認_異常系] - cplat_memory_lock_range() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, lock_result);
+    // [確認_異常系] - cplat_memory_unlock_range() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, unlock_result);
 }
 
 // mlockall の失敗が self lock の生成失敗として通知されることの確認
@@ -160,43 +152,44 @@ TEST_F(memoryLockTest, test_lock_self_reports_mlockall_failure)
     options.flags = CPLAT_MEMORY_LOCK_CURRENT;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - mlockall() が 1 回呼び出されること。
+    // [Pre-Assert手順] - mlockall() から、errno に ENOMEM を設定して -1 を返す。
     EXPECT_CALL(mock_mman, mlockall(_, _, _, _))
         .WillOnce(testing::Invoke(
             [](const char *, const int, const char *, const int)
             {
                 errno = ENOMEM;
                 return -1;
-            })); // [Pre-Assert確認_異常系] - mlockall() が 1 回呼び出されること。
-                 // [Pre-Assert手順] - mlockall() から、errno に ENOMEM を設定して -1 を返す。
+            }));
+    // [Pre-Assert確認_異常系] - cplat_call_once() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_call_once() から、渡された初期化関数を実行し、once 状態を完了にして戻る。
     EXPECT_CALL(mock_cplat, cplat_call_once(_, _))
         .WillOnce(testing::Invoke(
             [](cplat_once_flag *flag, cplat_once_fn func)
             {
                 func();
                 cplat_atomic_store_i32(&flag->state, 2, CPLAT_MEMORY_ORDER_RELAXED);
-            })); // [Pre-Assert確認_異常系] - cplat_call_once() が 1 回呼び出されること。
-                 // [Pre-Assert手順] - cplat_call_once() から、渡された初期化関数を実行し、once 状態を完了にして戻る。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
-        .WillOnce(testing::Invoke(
-            delegate_real_cplat_local_lock_create)); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
+            }));
+    // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から製品 (prod) の処理へ委譲する。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
-        .WillOnce(Return(
-            CPLAT_OK)); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 1 回呼び出され、CPLAT_OK を返すこと。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
+        .WillOnce(testing::Invoke(delegate_real_cplat_local_lock_create));
+    // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 1 回呼び出され、CPLAT_OK を返すこと。
     // [Pre-Assert手順] - cplat_local_lock_lock() から CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
-        .WillOnce(Return()); // [Pre-Assert確認_異常系] - cplat_local_lock_unlock() が 1 回呼び出されること。
-                             // [Pre-Assert手順] - cplat_local_lock_unlock() から何もせず戻る。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _)).WillOnce(Return(CPLAT_OK));
+    // [Pre-Assert確認_異常系] - cplat_local_lock_unlock() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_local_lock_unlock() から何もせず戻る。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_)).WillOnce(Return());
 
     // Act
     int result = cplat_memory_lock_self(
         &options, &scope); // [手順] - mlockall() が ENOMEM で失敗する状態で cplat_memory_lock_self() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED,
-              result); // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
-    EXPECT_EQ(nullptr,
-              scope); // [確認_異常系] - scope が nullptr であること。(self lock の scope が生成されないことの確認)
+    // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, result);
+    // [確認_異常系] - scope が nullptr であること。(self lock の scope が生成されないことの確認)
+    EXPECT_EQ(nullptr, scope);
 }
 
 // self lock の解除が munlockall のエラーを返すことの確認
@@ -209,24 +202,24 @@ TEST_F(memoryLockTest, test_scope_release_reports_munlockall_failure)
     options.flags = CPLAT_MEMORY_LOCK_CURRENT;
     ON_CALL(mock_mman, mlockall(_, _, _, _))
         .WillByDefault(Return(0)); // [状態] - mlockall() から 0 を返すように既定動作を設定する。
-    ASSERT_EQ(CPLAT_OK, cplat_memory_lock_self(&options, &scope)); // [状態] - self lock を生成する。
+    // [状態] - self lock を生成する。
     // [状態確認] - cplat_memory_lock_self() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_memory_lock_self(&options, &scope));
     ASSERT_NE(nullptr, scope); // [状態確認] - scope が nullptr 以外であること。
     errno = EACCES;
 
     // Pre-Assert
-    EXPECT_CALL(mock_mman, munlockall(_, _, _))
-        .WillOnce(Return(-1)); // [Pre-Assert確認_異常系] - munlockall() が 1 回呼び出されること。
-                               // [Pre-Assert手順] - munlockall() から -1 を返す。
+    // [Pre-Assert確認_異常系] - munlockall() が 1 回呼び出されること。
+    // [Pre-Assert手順] - munlockall() から -1 を返す。
+    EXPECT_CALL(mock_mman, munlockall(_, _, _)).WillOnce(Return(-1));
 
     // Act
     int result = cplat_memory_lock_scope_release(
         scope); // [手順] - munlockall() が EACCES で失敗する状態で cplat_memory_lock_scope_release() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_PERMISSION_DENIED,
-        result); // [確認_異常系] - cplat_memory_lock_scope_release() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    // [確認_異常系] - cplat_memory_lock_scope_release() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, result);
 }
 
 // stack prefault の pthread_getattr_np 失敗が self lock の生成失敗になることの確認
@@ -240,20 +233,19 @@ TEST_F(memoryLockTest, test_lock_self_reports_stack_attribute_failure)
     options.stack_prefault_bytes = 1U;
 
     // Pre-Assert
-    EXPECT_CALL(mock_pthread, pthread_getattr_np(_, _, _, _, _))
-        .WillOnce(Return(EINVAL)); // [Pre-Assert確認_異常系] - pthread_getattr_np() が 1 回呼び出されること。
-                                   // [Pre-Assert手順] - pthread_getattr_np() から EINVAL を返す。
+    // [Pre-Assert確認_異常系] - pthread_getattr_np() が 1 回呼び出されること。
+    // [Pre-Assert手順] - pthread_getattr_np() から EINVAL を返す。
+    EXPECT_CALL(mock_pthread, pthread_getattr_np(_, _, _, _, _)).WillOnce(Return(EINVAL));
 
     // Act
     int result = cplat_memory_lock_self(
         &options, &scope); // [手順] - pthread_getattr_np() が失敗する状態で cplat_memory_lock_self() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              result); // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        nullptr,
-        scope); // [確認_異常系] - scope が nullptr であること。(stack prefault 失敗時に scope が生成されないことの確認)
+    // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
+    // [確認_異常系] - scope が nullptr であること。(stack prefault 失敗時に scope が生成されないことの確認)
+    EXPECT_EQ(nullptr, scope);
 }
 
 // stack 情報の取得失敗と十分な stack 範囲を分類することの確認
@@ -263,9 +255,11 @@ TEST_F(memoryLockTest, test_prefault_stack_classifies_stack_ranges)
     NiceMock<Mock_pthread> mock_pthread;
 
     // Pre-Assert
-    EXPECT_CALL(mock_pthread, pthread_getattr_np(_, _, _, _, _))
-        .WillRepeatedly(Return(0)); // [Pre-Assert確認_正常系] - pthread_getattr_np() が任意の回数呼び出されること。
-                                    // [Pre-Assert手順] - pthread_getattr_np() から 0 を返す。
+    // [Pre-Assert確認_正常系] - pthread_getattr_np() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - pthread_getattr_np() から 0 を返す。
+    EXPECT_CALL(mock_pthread, pthread_getattr_np(_, _, _, _, _)).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_正常系] - pthread_attr_getstack() が 2 回呼び出されること。
+    // [Pre-Assert手順] - pthread_attr_getstack() から 1 回目は EINVAL、2 回目は十分な stack 範囲を設定して 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_attr_getstack(_, _, _, _, _, _))
         .WillOnce(Return(EINVAL))
         .WillOnce(DoAll(
@@ -275,12 +269,10 @@ TEST_F(memoryLockTest, test_prefault_stack_classifies_stack_ranges)
                     *stack_addr = nullptr;
                     *stack_size = static_cast<size_t>(-1);
                 }),
-            Return(0))); // [Pre-Assert確認_正常系] - pthread_attr_getstack() が 2 回呼び出されること。
-    // [Pre-Assert手順] - pthread_attr_getstack() から 1 回目は EINVAL、2 回目は十分な stack 範囲を設定して 0 を返す。
-    EXPECT_CALL(mock_pthread, pthread_attr_destroy(_, _, _, _))
-        .Times(2)
-        .WillRepeatedly(Return(0)); // [Pre-Assert確認_正常系] - pthread_attr_destroy() が 2 回呼び出されること。
-                                    // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。
+            Return(0)));
+    // [Pre-Assert確認_正常系] - pthread_attr_destroy() が 2 回呼び出されること。
+    // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。
+    EXPECT_CALL(mock_pthread, pthread_attr_destroy(_, _, _, _)).Times(2).WillRepeatedly(Return(0));
 
     // Act
     int failure_result = test_memory_lock_prefault_stack(
@@ -291,12 +283,10 @@ TEST_F(memoryLockTest, test_prefault_stack_classifies_stack_ranges)
         4097U); // [手順] - 2 ページ分に相当する 4097U を指定して test_memory_lock_prefault_stack_recursive() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        failure_result); // [確認_異常系] - 属性取得失敗時の test_memory_lock_prefault_stack() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        success_result); // [確認_正常系] - 十分な stack 範囲の test_memory_lock_prefault_stack() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - 属性取得失敗時の test_memory_lock_prefault_stack() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, failure_result);
+    // [確認_正常系] - 十分な stack 範囲の test_memory_lock_prefault_stack() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, success_result);
 }
 
 // 現在位置を含まない stack 範囲を制限超過として扱うことの確認
@@ -306,9 +296,11 @@ TEST_F(memoryLockTest, test_prefault_stack_rejects_range_above_current_position)
     NiceMock<Mock_pthread> mock_pthread;
 
     // Pre-Assert
-    EXPECT_CALL(mock_pthread, pthread_getattr_np(_, _, _, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - pthread_getattr_np() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - pthread_getattr_np() から 0 を返す。
+    // [Pre-Assert確認_異常系] - pthread_getattr_np() が 1 回呼び出されること。
+    // [Pre-Assert手順] - pthread_getattr_np() から 0 を返す。
+    EXPECT_CALL(mock_pthread, pthread_getattr_np(_, _, _, _, _)).WillOnce(Return(0));
+    // [Pre-Assert確認_異常系] - pthread_attr_getstack() が 1 回呼び出されること。
+    // [Pre-Assert手順] - pthread_attr_getstack() から、現在位置より上の空 stack 範囲を設定して 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_attr_getstack(_, _, _, _, _, _))
         .WillOnce(DoAll(
             testing::Invoke(
@@ -317,20 +309,18 @@ TEST_F(memoryLockTest, test_prefault_stack_rejects_range_above_current_position)
                     *stack_addr = reinterpret_cast<void *>(static_cast<uintptr_t>(-1));
                     *stack_size = 0U;
                 }),
-            Return(0))); // [Pre-Assert確認_異常系] - pthread_attr_getstack() が 1 回呼び出されること。
-    // [Pre-Assert手順] - pthread_attr_getstack() から、現在位置より上の空 stack 範囲を設定して 0 を返す。
-    EXPECT_CALL(mock_pthread, pthread_attr_destroy(_, _, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - pthread_attr_destroy() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。
+            Return(0)));
+    // [Pre-Assert確認_異常系] - pthread_attr_destroy() が 1 回呼び出されること。
+    // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。
+    EXPECT_CALL(mock_pthread, pthread_attr_destroy(_, _, _, _)).WillOnce(Return(0));
 
     // Act
     int result = test_memory_lock_prefault_stack(
         1U); // [手順] - 現在位置を含まない stack 範囲の状態で test_memory_lock_prefault_stack() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_LIMIT_EXCEEDED,
-        result); // [確認_異常系] - test_memory_lock_prefault_stack() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    // [確認_異常系] - test_memory_lock_prefault_stack() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, result);
 }
 
 // Linux の self lock flag を各 native flag へ変換することの確認
@@ -360,24 +350,18 @@ TEST_F(memoryLockTest, test_convert_flags_covers_each_flag_combination)
         nullptr); // [手順] - native flag の出力先に nullptr を指定して test_memory_lock_convert_flags() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -1,
-        zero_result); // [確認_異常系] - flag 0 の test_memory_lock_convert_flags() の戻り値が -1 であること。(flag 0 を拒否することの確認)
-    EXPECT_EQ(
-        -1,
-        unknown_result); // [確認_異常系] - 未定義 flag の test_memory_lock_convert_flags() の戻り値が -1 であること。(未定義 flag を拒否することの確認)
-    EXPECT_EQ(
-        0,
-        current_result); // [確認_正常系] - CPLAT_MEMORY_LOCK_CURRENT の test_memory_lock_convert_flags() の戻り値が 0 であること。(CURRENT flag の変換が成功することの確認)
-    EXPECT_EQ(
-        0,
-        future_result); // [確認_正常系] - CPLAT_MEMORY_LOCK_FUTURE の test_memory_lock_convert_flags() の戻り値が 0 であること。(FUTURE flag の変換が成功することの確認)
-    EXPECT_EQ(
-        0,
-        onfault_result); // [確認_正常系] - CPLAT_MEMORY_LOCK_ONFAULT の test_memory_lock_convert_flags() の戻り値が 0 であること。(ONFAULT flag の変換が成功することの確認)
-    EXPECT_EQ(
-        0,
-        null_output_result); // [確認_正常系] - 出力先に nullptr を指定した test_memory_lock_convert_flags() の戻り値が 0 であること。(出力先を省略した変換が成功することの確認)
+    // [確認_異常系] - flag 0 の test_memory_lock_convert_flags() の戻り値が -1 であること。(flag 0 を拒否することの確認)
+    EXPECT_EQ(-1, zero_result);
+    // [確認_異常系] - 未定義 flag の test_memory_lock_convert_flags() の戻り値が -1 であること。(未定義 flag を拒否することの確認)
+    EXPECT_EQ(-1, unknown_result);
+    // [確認_正常系] - CPLAT_MEMORY_LOCK_CURRENT の test_memory_lock_convert_flags() の戻り値が 0 であること。(CURRENT flag の変換が成功することの確認)
+    EXPECT_EQ(0, current_result);
+    // [確認_正常系] - CPLAT_MEMORY_LOCK_FUTURE の test_memory_lock_convert_flags() の戻り値が 0 であること。(FUTURE flag の変換が成功することの確認)
+    EXPECT_EQ(0, future_result);
+    // [確認_正常系] - CPLAT_MEMORY_LOCK_ONFAULT の test_memory_lock_convert_flags() の戻り値が 0 であること。(ONFAULT flag の変換が成功することの確認)
+    EXPECT_EQ(0, onfault_result);
+    // [確認_正常系] - 出力先に nullptr を指定した test_memory_lock_convert_flags() の戻り値が 0 であること。(出力先を省略した変換が成功することの確認)
+    EXPECT_EQ(0, null_output_result);
 }
 
 // 内部 local lock 未初期化時のロック要求を拒否することの確認
@@ -396,9 +380,8 @@ TEST_F(memoryLockTest, test_internal_lock_classifies_initialization_failure)
     test_memory_lock_internal_unlock(); // [手順] - 内部 local lock が存在しない状態で test_memory_lock_internal_unlock() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        missing_result); // [確認_異常系] - 内部 local lock が存在しないときの test_memory_lock_internal_lock() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 内部 local lock が存在しないときの test_memory_lock_internal_lock() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, missing_result);
 
     // Cleanup
     test_memory_lock_set_internal_lock(saved_lock, saved_state);
@@ -423,35 +406,27 @@ TEST_F(memoryLockTest, test_scope_release_classifies_internal_states)
         test_memory_lock_create_scope(1); // [状態] - 内部 lock 未初期化確認用の scope を用意する。
     cplat_memory_lock_scope *last_scope =
         test_memory_lock_create_scope(1); // [状態] - 最後の参照確認用の mlockall() の scope を用意する。
-    ASSERT_NE(
-        nullptr,
-        unlocked_scope); // [状態確認] - mlockall() 未実行の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
-    ASSERT_NE(
-        nullptr,
-        empty_count_scope); // [状態確認] - 参照数確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
-    ASSERT_NE(
-        nullptr,
-        shared_scope); // [状態確認] - 複数参照確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
-    ASSERT_NE(
-        nullptr,
-        lock_failure_scope); // [状態確認] - 内部 lock 未初期化確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
-    ASSERT_NE(
-        nullptr,
-        last_scope); // [状態確認] - 最後の参照確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
+    // [状態確認] - mlockall() 未実行の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, unlocked_scope);
+    // [状態確認] - 参照数確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, empty_count_scope);
+    // [状態確認] - 複数参照確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, shared_scope);
+    // [状態確認] - 内部 lock 未初期化確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, lock_failure_scope);
+    // [状態確認] - 最後の参照確認用の test_memory_lock_create_scope() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, last_scope);
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
-        .Times(3)
-        .WillRepeatedly(Return(
-            CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 3 回呼び出され、CPLAT_OK を返すこと。
+    // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 3 回呼び出され、CPLAT_OK を返すこと。
     // [Pre-Assert手順] - cplat_local_lock_lock() から CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
-        .Times(3)
-        .WillRepeatedly(Return()); // [Pre-Assert確認_正常系] - cplat_local_lock_unlock() が 3 回呼び出されること。
-                                   // [Pre-Assert手順] - cplat_local_lock_unlock() から何もせず戻る。
-    EXPECT_CALL(mock_mman, munlockall(_, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - munlockall() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - munlockall() から 0 を返す。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _)).Times(3).WillRepeatedly(Return(CPLAT_OK));
+    // [Pre-Assert確認_正常系] - cplat_local_lock_unlock() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_local_lock_unlock() から何もせず戻る。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_)).Times(3).WillRepeatedly(Return());
+    // [Pre-Assert確認_正常系] - munlockall() が 1 回呼び出されること。
+    // [Pre-Assert手順] - munlockall() から 0 を返す。
+    EXPECT_CALL(mock_mman, munlockall(_, _, _)).WillOnce(Return(0));
 
     // Act
     int unlocked_result = cplat_memory_lock_scope_release(
@@ -470,21 +445,16 @@ TEST_F(memoryLockTest, test_scope_release_classifies_internal_states)
         lock_failure_scope); // [手順] - 内部 local lock が未初期化の状態で scope を指定して cplat_memory_lock_scope_release() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        unlocked_result); // [確認_正常系] - mlockall() 未実行の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        empty_count_result); // [確認_異常系] - 参照数 0 の cplat_memory_lock_scope_release() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        shared_result); // [確認_正常系] - 複数参照中の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        last_result); // [確認_正常系] - 最後の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        lock_failure_result); // [確認_異常系] - 内部 local lock 未初期化中の cplat_memory_lock_scope_release() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_正常系] - mlockall() 未実行の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, unlocked_result);
+    // [確認_異常系] - 参照数 0 の cplat_memory_lock_scope_release() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, empty_count_result);
+    // [確認_正常系] - 複数参照中の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, shared_result);
+    // [確認_正常系] - 最後の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, last_result);
+    // [確認_異常系] - 内部 local lock 未初期化中の cplat_memory_lock_scope_release() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, lock_failure_result);
 
     // Cleanup
     test_memory_lock_set_scope_count(0U);
@@ -513,11 +483,10 @@ TEST_F(memoryLockTest, test_lock_self_reports_internal_lock_failure)
         &options, &scope); // [手順] - 内部 local lock が未初期化の状態で cplat_memory_lock_self() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              result); // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        nullptr,
-        scope); // [確認_異常系] - scope が nullptr であること。(内部 lock 未初期化時に scope が nullptr のままであることの確認)
+    // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
+    // [確認_異常系] - scope が nullptr であること。(内部 lock 未初期化時に scope が nullptr のままであることの確認)
+    EXPECT_EQ(nullptr, scope);
 
     // Cleanup
     test_memory_lock_set_internal_lock(saved_lock, saved_state);
@@ -533,20 +502,19 @@ TEST_F(memoryLockTest, test_lock_self_reports_scope_allocation_failure)
     options.flags = CPLAT_MEMORY_LOCK_CURRENT;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_calloc(_, _))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。
-                                    // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr));
 
     // Act
     int result = cplat_memory_lock_self(
         &options, &scope); // [手順] - scope のメモリ確保が失敗する状態で cplat_memory_lock_self() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              result); // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        nullptr,
-        scope); // [確認_異常系] - scope が nullptr であること。(メモリ確保失敗時に scope が nullptr のままであることの確認)
+    // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
+    // [確認_異常系] - scope が nullptr であること。(メモリ確保失敗時に scope が nullptr のままであることの確認)
+    EXPECT_EQ(nullptr, scope);
 }
 
 // stack の取得範囲が安全余白を満たさない場合に制限超過を返すことの確認
@@ -560,9 +528,11 @@ TEST_F(memoryLockTest, test_lock_self_rejects_insufficient_stack_range)
     options.stack_prefault_bytes = 1U;
 
     // Pre-Assert
-    EXPECT_CALL(mock_pthread, pthread_getattr_np(_, _, _, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - pthread_getattr_np() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - pthread_getattr_np() から 0 を返す。
+    // [Pre-Assert確認_異常系] - pthread_getattr_np() が 1 回呼び出されること。
+    // [Pre-Assert手順] - pthread_getattr_np() から 0 を返す。
+    EXPECT_CALL(mock_pthread, pthread_getattr_np(_, _, _, _, _)).WillOnce(Return(0));
+    // [Pre-Assert確認_異常系] - pthread_attr_getstack() が 1 回呼び出されること。
+    // [Pre-Assert手順] - pthread_attr_getstack() から、スタック先頭 nullptr、サイズ 1 を設定して 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_attr_getstack(_, _, _, _, _, _))
         .WillOnce(DoAll(
             testing::Invoke(
@@ -571,21 +541,20 @@ TEST_F(memoryLockTest, test_lock_self_rejects_insufficient_stack_range)
                     *stack_addr = nullptr;
                     *stack_size = 1U;
                 }),
-            Return(0))); // [Pre-Assert確認_異常系] - pthread_attr_getstack() が 1 回呼び出されること。
-    // [Pre-Assert手順] - pthread_attr_getstack() から、スタック先頭 nullptr、サイズ 1 を設定して 0 を返す。
-    EXPECT_CALL(mock_pthread, pthread_attr_destroy(_, _, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - pthread_attr_destroy() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。
+            Return(0)));
+    // [Pre-Assert確認_異常系] - pthread_attr_destroy() が 1 回呼び出されること。
+    // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。
+    EXPECT_CALL(mock_pthread, pthread_attr_destroy(_, _, _, _)).WillOnce(Return(0));
 
     // Act
     int result = cplat_memory_lock_self(
         &options, &scope); // [手順] - スタック安全余白を満たさない状態で cplat_memory_lock_self() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED,
-              result); // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
-    EXPECT_EQ(nullptr,
-              scope); // [確認_異常系] - scope が nullptr であること。(スタック不足時に scope が生成されないことの確認)
+    // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, result);
+    // [確認_異常系] - scope が nullptr であること。(スタック不足時に scope が生成されないことの確認)
+    EXPECT_EQ(nullptr, scope);
 }
 #endif /* PLATFORM_LINUX */
 
@@ -617,18 +586,14 @@ TEST_F(memoryLockTest, test_lock_self_rejects_invalid_arguments)
         &options, &scope); // [手順] - 未定義フラグ 0x100 を指定して cplat_memory_lock_self() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_options_result); // [確認_異常系] - nullptr options に対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_output_result); // [確認_異常系] - nullptr 出力先に対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_flags_result); // [確認_異常系] - flags 0 に対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        unknown_flags_result); // [確認_異常系] - 未定義フラグ 0x100 に対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr options に対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_options_result);
+    // [確認_異常系] - nullptr 出力先に対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_output_result);
+    // [確認_異常系] - flags 0 に対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_flags_result);
+    // [確認_異常系] - 未定義フラグ 0x100 に対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, unknown_flags_result);
 }
 
 // scope 解放が NULL を受理することの確認
@@ -643,9 +608,8 @@ TEST_F(memoryLockTest, test_scope_release_accepts_null)
         nullptr); // [手順] - scope に nullptr を指定して cplat_memory_lock_scope_release() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_memory_lock); // [確認_正常系] - cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_memory_lock);
 }
 
 // 過大な stack_prefault_bytes が拒否されることの確認
@@ -664,9 +628,8 @@ TEST_F(memoryLockTest, test_lock_self_rejects_excessive_stack_prefault)
         &options, &scope); // [手順] - 過大な stack_prefault_bytes を指定して cplat_memory_lock_self() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_LIMIT_EXCEEDED,
-        actual_ret_memory_lock); // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_memory_lock);
     EXPECT_EQ(nullptr, scope); // [確認_異常系] - scope が nullptr であること。(scope が nullptr のままであることの確認)
 }
 
@@ -708,14 +671,10 @@ TEST_F(memoryLockTest, test_lock_self_allows_independent_scopes_from_multiple_th
     }
 
     // Assert
-    ASSERT_NE(
-        nullptr,
-        first
-            .scope); // [確認_正常系] - first.scope が nullptr 以外であること。(1 つ目のスレッドで scope が取得できることの確認)
-    ASSERT_NE(
-        nullptr,
-        second
-            .scope); // [確認_正常系] - second.scope が nullptr 以外であること。(2 つ目のスレッドで scope が取得できることの確認)
+    // [確認_正常系] - first.scope が nullptr 以外であること。(1 つ目のスレッドで scope が取得できることの確認)
+    ASSERT_NE(nullptr, first.scope);
+    // [確認_正常系] - second.scope が nullptr 以外であること。(2 つ目のスレッドで scope が取得できることの確認)
+    ASSERT_NE(nullptr, second.scope);
 
     // Act_2
     int first_release = CPLAT_ERR_UNKNOWN;
@@ -728,12 +687,10 @@ TEST_F(memoryLockTest, test_lock_self_allows_independent_scopes_from_multiple_th
     second_release_thread.join();
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        first_release); // [確認_正常系] - 1 つ目の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        second_release); // [確認_正常系] - 2 つ目の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 1 つ目の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, first_release);
+    // [確認_正常系] - 2 つ目の scope に対する cplat_memory_lock_scope_release() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, second_release);
 }
 
 #if defined(PLATFORM_WINDOWS)
@@ -761,14 +718,11 @@ TEST_F(memoryLockTest, test_lock_self_rejects_unsupported_flags_on_windows)
         &options, &scope); // [手順] - CURRENT と FUTURE の組み合わせを指定して cplat_memory_lock_self() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        future_result); // [確認_異常系] - FUTURE フラグに対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        onfault_result); // [確認_異常系] - ONFAULT フラグに対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        combined_result); // [確認_異常系] - CURRENT と FUTURE の組み合わせに対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    // [確認_異常系] - FUTURE フラグに対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, future_result);
+    // [確認_異常系] - ONFAULT フラグに対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, onfault_result);
+    // [確認_異常系] - CURRENT と FUTURE の組み合わせに対する cplat_memory_lock_self() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, combined_result);
 }
 #endif

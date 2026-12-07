@@ -89,10 +89,8 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
     std::wstring resolved_dir;
     {
         wchar_t *resolved = nullptr;
-        ASSERT_EQ(CPLAT_OK,
-                  cplat_internal_get_temp_dir_w(
-                      &resolved, nullptr,
-                      nullptr)); // [状態確認] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+        // [状態確認] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_internal_get_temp_dir_w(&resolved, nullptr, nullptr));
         resolved_dir = resolved;
         cplat_free(resolved);
     }
@@ -101,8 +99,8 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
         // SYSTEM アカウントでは GetTempPath2W が TMP を参照せず、SystemTemp を返す。
         GTEST_SKIP() << "the temp directory does not follow TMP (SYSTEM account)";
     }
-    ASSERT_EQ(work.dir() + L"\\",
-              resolved_dir); // [状態確認] - 一時ディレクトリが TMP に設定したディレクトリであること。
+    // [状態確認] - 一時ディレクトリが TMP に設定したディレクトリであること。
+    ASSERT_EQ(work.dir() + L"\\", resolved_dir);
     char path[PLATFORM_PATH_UTF8_MAX] = {};
     cplat_error detail;
     const char data[] = "hello";
@@ -132,16 +130,15 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
 
     // Assert
     EXPECT_NE(nullptr, fp); // [確認_正常系] - cplat_fopen_temp() の戻り値が nullptr 以外であること。
-    EXPECT_TRUE(is_temp_file_path(
-        path, "//?/" + to_utf8_with_slashes(work.dir()),
-        "ptr")); // [確認_正常系] - path が "//?/" を前置した作業用のディレクトリの直下の "ptr" + 16 進 16 文字 + ".tmp" であること。
-    EXPECT_GE(std::strlen(path),
-              static_cast<size_t>(MAX_PATH)); // [確認_正常系] - path の長さが MAX_PATH 以上であること。
-    EXPECT_EQ(sizeof(data) - 1U, written);    // [確認_正常系] - 書き込めたバイト数が 5 であること。
-    EXPECT_EQ(sizeof(data) - 1U, read);       // [確認_正常系] - 読み戻せたバイト数が 5 であること。
-    EXPECT_STREQ(data, read_back);            // [確認_正常系] - 読み戻した内容が "hello" であること。
-    EXPECT_EQ(0, close_result);               // [確認_正常系] - fclose() の戻り値が 0 であること。
-    EXPECT_NE(FALSE, deleted);                // [確認_正常系] - DeleteFileW() の戻り値が FALSE 以外であること。
+    // [確認_正常系] - path が "//?/" を前置した作業用のディレクトリの直下の "ptr" + 16 進 16 文字 + ".tmp" であること。
+    EXPECT_TRUE(is_temp_file_path(path, "//?/" + to_utf8_with_slashes(work.dir()), "ptr"));
+    // [確認_正常系] - path の長さが MAX_PATH 以上であること。
+    EXPECT_GE(std::strlen(path), static_cast<size_t>(MAX_PATH));
+    EXPECT_EQ(sizeof(data) - 1U, written); // [確認_正常系] - 書き込めたバイト数が 5 であること。
+    EXPECT_EQ(sizeof(data) - 1U, read);    // [確認_正常系] - 読み戻せたバイト数が 5 であること。
+    EXPECT_STREQ(data, read_back);         // [確認_正常系] - 読み戻した内容が "hello" であること。
+    EXPECT_EQ(0, close_result);            // [確認_正常系] - fclose() の戻り値が 0 であること。
+    EXPECT_NE(FALSE, deleted);             // [確認_正常系] - DeleteFileW() の戻り値が FALSE 以外であること。
     EXPECT_EQ(INVALID_FILE_ATTRIBUTES, attributes_after); // [確認_正常系] - 削除後にファイルが存在しないこと。
 }
 #endif /* PLATFORM_WINDOWS */

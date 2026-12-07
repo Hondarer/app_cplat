@@ -26,6 +26,8 @@ namespace
 // [サブ手順 名前=stringCatalogLanguageTest.expect_ui_language_tag]
 void expect_ui_language_tag(NiceMock<Mock_cplat> &mock, const char *const tag)
 {
+    // [Pre-Assert確認_正常系] - cplat_ui_language_get_tag() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - cplat_ui_language_get_tag() から、指定した表示言語タグを出力バッファーへコピーして CPLAT_OK を返し、出力バッファーが nullptr または容量が不足する場合は CPLAT_ERR_BUFFER_TOO_SMALL を返す。
     EXPECT_CALL(mock, cplat_ui_language_get_tag(_, _))
         .WillRepeatedly(Invoke(
             [tag](char *tag_out, size_t tag_size)
@@ -38,8 +40,7 @@ void expect_ui_language_tag(NiceMock<Mock_cplat> &mock, const char *const tag)
                 }
                 memcpy(tag_out, tag, length + 1U);
                 return CPLAT_OK;
-            })); // [Pre-Assert確認_正常系] - cplat_ui_language_get_tag() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - cplat_ui_language_get_tag() から、指定した表示言語タグを出力バッファーへコピーして CPLAT_OK を返し、出力バッファーが nullptr または容量が不足する場合は CPLAT_ERR_BUFFER_TOO_SMALL を返す。
+            }));
 }
 // [サブ手順終了]
 
@@ -84,9 +85,8 @@ TEST_F(stringCatalogLanguageTest, decides_from_environment)
         cplat_string_catalog_get_language(); // [手順] - 言語を設定していない状態で cplat_string_catalog_get_language() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE,
-        actual_language); // [確認_正常系] - cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    // [確認_正常系] - cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE, actual_language);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -110,9 +110,8 @@ TEST_F(stringCatalogLanguageTest, decides_neutral_for_unknown_tag)
         cplat_string_catalog_get_language(); // [手順] - 言語を設定していない状態で cplat_string_catalog_get_language() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL,
-        actual_language); // [確認_正常系] - 対応する言語が存在しない場合の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    // [確認_正常系] - 対応する言語が存在しない場合の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL, actual_language);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -136,9 +135,8 @@ TEST_F(stringCatalogLanguageTest, decides_neutral_for_neutral_tag)
         cplat_string_catalog_get_language(); // [手順] - 言語を設定していない状態で cplat_string_catalog_get_language() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL,
-        actual_language); // [確認_正常系] - cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    // [確認_正常系] - cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL, actual_language);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -169,12 +167,10 @@ TEST_F(stringCatalogLanguageTest, decides_environment_only_once)
         cplat_string_catalog_get_language(); // [手順] - 表示言語タグの変更後に再度 cplat_string_catalog_get_language() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE,
-        actual_language_first); // [確認_正常系] - 最初の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE,
-        actual_language_second); // [確認_正常系] - 表示言語の変更後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    // [確認_正常系] - 最初の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE, actual_language_first);
+    // [確認_正常系] - 表示言語の変更後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE, actual_language_second);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -197,11 +193,10 @@ TEST_F(stringCatalogLanguageTest, explicit_setting_precedes_environment)
     actual_language = cplat_string_catalog_get_language(); // [手順] - cplat_string_catalog_get_language() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_set_language() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL,
-        actual_language); // [確認_正常系] - 明示的な設定後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    // [確認_正常系] - cplat_string_catalog_set_language() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 明示的な設定後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL, actual_language);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -228,18 +223,14 @@ TEST_F(stringCatalogLanguageTest, set_and_get)
         cplat_string_catalog_get_language(); // [手順] - cplat_string_catalog_get_language() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_japanese); // [確認_正常系] - 日本語を設定した cplat_string_catalog_set_language() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE,
-        actual_language_japanese); // [確認_正常系] - 日本語の設定後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_english); // [確認_正常系] - 英語を設定した cplat_string_catalog_set_language() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH,
-        actual_language_english); // [確認_正常系] - 英語の設定後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH であること。
+    // [確認_正常系] - 日本語を設定した cplat_string_catalog_set_language() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_japanese);
+    // [確認_正常系] - 日本語の設定後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE, actual_language_japanese);
+    // [確認_正常系] - 英語を設定した cplat_string_catalog_set_language() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_english);
+    // [確認_正常系] - 英語の設定後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH, actual_language_english);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -261,12 +252,10 @@ TEST_F(stringCatalogLanguageTest, invalid_language)
     actual_language = cplat_string_catalog_get_language(); // [手順] - cplat_string_catalog_get_language() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_set_language() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE,
-        actual_language); // [確認_異常系] - 不正な設定後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    // [確認_異常系] - cplat_string_catalog_set_language() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - 不正な設定後の cplat_string_catalog_get_language() の戻り値が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE, actual_language);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -296,24 +285,18 @@ TEST_F(stringCatalogLanguageTest, language_from_tag)
         &actual_language_upper); // [手順] - 大文字の言語タグを指定して cplat_string_catalog_language_from_tag() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_japanese); // [確認_正常系] - 日本語の言語タグに対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE,
-        actual_language_japanese); // [確認_正常系] - actual_language_japanese が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_english); // [確認_正常系] - 英語の言語タグに対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH,
-        actual_language_english); // [確認_正常系] - actual_language_english が CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_upper); // [確認_正常系] - 大文字の言語タグに対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE,
-        actual_language_upper); // [確認_正常系] - actual_language_upper が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    // [確認_正常系] - 日本語の言語タグに対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_japanese);
+    // [確認_正常系] - actual_language_japanese が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE, actual_language_japanese);
+    // [確認_正常系] - 英語の言語タグに対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_english);
+    // [確認_正常系] - actual_language_english が CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH, actual_language_english);
+    // [確認_正常系] - 大文字の言語タグに対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_upper);
+    // [確認_正常系] - actual_language_upper が CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE, actual_language_upper);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -338,18 +321,14 @@ TEST_F(stringCatalogLanguageTest, language_from_tag_without_match)
         &actual_language_neutral); // [手順] - ニュートラルを表す空文字列を指定して cplat_string_catalog_language_from_tag() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_unknown); // [確認_異常系] - 扱わない言語のタグに対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL,
-        actual_language_unknown); // [確認_異常系] - actual_language_unknown が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_neutral); // [確認_正常系] - 空文字列に対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL,
-        actual_language_neutral); // [確認_正常系] - actual_language_neutral が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    // [確認_異常系] - 扱わない言語のタグに対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_unknown);
+    // [確認_異常系] - actual_language_unknown が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL, actual_language_unknown);
+    // [確認_正常系] - 空文字列に対する cplat_string_catalog_language_from_tag() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_neutral);
+    // [確認_正常系] - actual_language_neutral が CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL, actual_language_neutral);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]
 
@@ -372,14 +351,11 @@ TEST_F(stringCatalogLanguageTest, language_from_tag_invalid_argument)
         "ja", nullptr); // [手順] - 格納先に nullptr を指定して cplat_string_catalog_language_from_tag() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_tag); // [確認_異常系] - 言語タグが nullptr の場合の cplat_string_catalog_language_from_tag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_language); // [確認_異常系] - 格納先が nullptr の場合の cplat_string_catalog_language_from_tag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_LANGUAGE_COUNT,
-        actual_language); // [確認_異常系] - actual_language が CPLAT_STRING_CATALOG_LANGUAGE_COUNT であること。(言語タグが nullptr の場合に格納先を変更しないことの確認)
+    // [確認_異常系] - 言語タグが nullptr の場合の cplat_string_catalog_language_from_tag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_tag);
+    // [確認_異常系] - 格納先が nullptr の場合の cplat_string_catalog_language_from_tag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_language);
+    // [確認_異常系] - actual_language が CPLAT_STRING_CATALOG_LANGUAGE_COUNT であること。(言語タグが nullptr の場合に格納先を変更しないことの確認)
+    EXPECT_EQ(CPLAT_STRING_CATALOG_LANGUAGE_COUNT, actual_language);
 }
 // [サブ手順参照 名前=stringCatalogLanguageTest.TearDown]

@@ -109,10 +109,8 @@ TEST_F(resultTest, all_codes_are_distinct)
     unique_codes.insert(codes.begin(), codes.end());
 
     // Assert
-    EXPECT_EQ(
-        codes.size(),
-        unique_codes
-            .size()); // [確認_正常系] - unique_codes.size() の戻り値が codes.size() の戻り値と一致すること。(全コードに重複がないことの確認)
+    // [確認_正常系] - unique_codes.size() の戻り値が codes.size() の戻り値と一致すること。(全コードに重複がないことの確認)
+    EXPECT_EQ(codes.size(), unique_codes.size());
 }
 
 // CPLAT_OK のみが 0 で、エラー コードがすべて負値であることの確認
@@ -136,9 +134,8 @@ TEST_F(resultTest, only_ok_is_zero_and_all_errors_are_negative)
     // Assert
     EXPECT_EQ(0, CPLAT_OK);      // [確認_正常系] - CPLAT_OK が 0 であること。
     EXPECT_EQ(1, CPLAT_SKIPPED); // [確認_正常系] - CPLAT_SKIPPED が 1 であること。
-    EXPECT_EQ(
-        0U,
-        non_negative_count); // [確認_正常系] - non_negative_count が 0U であること。(0 以上のエラー コードが存在しないことの確認)
+    // [確認_正常系] - non_negative_count が 0U であること。(0 以上のエラー コードが存在しないことの確認)
+    EXPECT_EQ(0U, non_negative_count);
     EXPECT_FALSE(error_codes.empty()); // [確認_正常系] - error_codes.empty() の戻り値が false であること。
 }
 
@@ -156,12 +153,10 @@ TEST_F(resultTest, length_errors_map_to_buffer_too_small)
     const int range_result = cplat_internal_result_from_errno(ERANGE);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        name_too_long_result); // [確認_正常系] - ENAMETOOLONG に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        range_result); // [確認_正常系] - ERANGE に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_正常系] - ENAMETOOLONG に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, name_too_long_result);
+    // [確認_正常系] - ERANGE に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, range_result);
 }
 
 // 代表的な errno が対応する共通結果コードへ変換されることの確認
@@ -197,14 +192,12 @@ TEST_F(resultTest, errno_values_map_to_expected_results)
     }
 
     // Assert
-    ASSERT_EQ(cases.size(),
-              actual.size()); // [確認_正常系] - actual.size() の戻り値が cases.size() の戻り値と一致すること。
+    // [確認_正常系] - actual.size() の戻り値が cases.size() の戻り値と一致すること。
+    ASSERT_EQ(cases.size(), actual.size());
     for (std::size_t index = 0U; index < cases.size(); ++index)
     {
-        EXPECT_EQ(
-            cases[index].second,
-            actual
-                [index]); // [確認_正常系 回数=16] - cases[index].first に対する cplat_internal_result_from_errno() の戻り値が cases[index].second と一致すること。
+        // [確認_正常系 回数=16] - cases[index].first に対する cplat_internal_result_from_errno() の戻り値が cases[index].second と一致すること。
+        EXPECT_EQ(cases[index].second, actual[index]);
     }
 }
 
@@ -220,8 +213,7 @@ TEST_F(resultTest, windows_invalid_encoding_error_maps_to_invalid_encoding)
     int actual_result = cplat_internal_result_from_windows_error(ERROR_NO_UNICODE_TRANSLATION);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING,
-              actual_result); // [確認_正常系] - CPLAT_ERR_INVALID_ENCODING が返ること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, actual_result); // [確認_正常系] - CPLAT_ERR_INVALID_ENCODING が返ること。
 }
 
 // Winsock の待つ必要がある結果が専用コードへ変換されることの確認
@@ -236,8 +228,8 @@ TEST_F(resultTest, windows_would_block_maps_to_would_block)
     const int actual_result = cplat_internal_result_from_winsock_error(WSAEWOULDBLOCK);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK,
-              actual_result); // [確認_正常系] - WSAEWOULDBLOCK が CPLAT_ERR_WOULD_BLOCK へ変換されること。
+    // [確認_正常系] - WSAEWOULDBLOCK が CPLAT_ERR_WOULD_BLOCK へ変換されること。
+    EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, actual_result);
 }
 
 // 未サポートを表す Win32 エラーが CPLAT_ERR_UNSUPPORTED へ変換されることの確認
@@ -254,12 +246,10 @@ TEST_F(resultTest, windows_unsupported_errors_map_to_unsupported)
     int not_implemented_result = cplat_internal_result_from_windows_error(ERROR_CALL_NOT_IMPLEMENTED);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        not_supported_result); // [確認_正常系] - ERROR_NOT_SUPPORTED に対する cplat_internal_result_from_windows_error() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        not_implemented_result); // [確認_正常系] - ERROR_CALL_NOT_IMPLEMENTED に対する cplat_internal_result_from_windows_error() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    // [確認_正常系] - ERROR_NOT_SUPPORTED に対する cplat_internal_result_from_windows_error() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, not_supported_result);
+    // [確認_正常系] - ERROR_CALL_NOT_IMPLEMENTED に対する cplat_internal_result_from_windows_error() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, not_implemented_result);
 }
 // 容量不足と名前長超過を別の errno として通知することの確認
 TEST_F(resultTest, windows_buffer_errors_keep_their_distinct_meanings)

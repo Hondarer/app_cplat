@@ -45,8 +45,8 @@ class cryptoWindowsAbortTest : public Test
         std::memset(plain_, 0x33, sizeof(plain_));
         std::memset(cipher_, 0, sizeof(cipher_));
         // [状態] - 鍵、ノンス、平文、暗号文のバッファーを用意する。
-        ON_CALL(mock_cplat_, cplat_abort_at(_, _, _, _, _)).WillByDefault(Invoke(report_abort_and_exit));
         // [状態] - cplat_abort_at() から、呼び出し元の関数名を標準エラー出力へ出して終了するように既定動作を設定する。
+        ON_CALL(mock_cplat_, cplat_abort_at(_, _, _, _, _)).WillByDefault(Invoke(report_abort_and_exit));
     }
     // [サブ手順終了]
 };
@@ -61,12 +61,13 @@ TEST_F(cryptoWindowsAbortTest, encrypt_aborts_when_destroy_key_fails)
     // Pre-Assert
 
     // Act / Assert
+    // [確認_異常系] - BCryptDestroyKey() が失敗した場合に、destroy_key_or_abort() から cplat_abort_at() が呼ばれてプロセスが終了すること。
     EXPECT_DEATH(
         {
             ON_CALL(mock_bcrypt_, BCryptDestroyKey(_, _, _, _)).WillByDefault(Return(k_status_invalid_handle));
             (void)cplat_crypto_encrypt(cipher_, &cipher_len, plain_, sizeof(plain_), key_, nonce_, nullptr, 0U);
         },
-        "cplat_abort_at called from destroy_key_or_abort"); // [確認_異常系] - BCryptDestroyKey() が失敗した場合に、destroy_key_or_abort() から cplat_abort_at() が呼ばれてプロセスが終了すること。
+        "cplat_abort_at called from destroy_key_or_abort");
 }
 
 // BCryptDestroyHash() が失敗した場合に cplat_abort_at() を呼び出すことの確認
@@ -80,12 +81,13 @@ TEST_F(cryptoWindowsAbortTest, passphrase_to_key_aborts_when_destroy_hash_fails)
     // Pre-Assert
 
     // Act / Assert
+    // [確認_異常系] - BCryptDestroyHash() が失敗した場合に、destroy_hash_or_abort() から cplat_abort_at() が呼ばれてプロセスが終了すること。
     EXPECT_DEATH(
         {
             ON_CALL(mock_bcrypt_, BCryptDestroyHash(_, _, _, _)).WillByDefault(Return(k_status_invalid_handle));
             (void)cplat_passphrase_to_key(key_out, passphrase, sizeof(passphrase));
         },
-        "cplat_abort_at called from destroy_hash_or_abort"); // [確認_異常系] - BCryptDestroyHash() が失敗した場合に、destroy_hash_or_abort() から cplat_abort_at() が呼ばれてプロセスが終了すること。
+        "cplat_abort_at called from destroy_hash_or_abort");
 }
 
 // BCryptCloseAlgorithmProvider() が失敗した場合に cplat_abort_at() を呼び出すことの確認
@@ -99,13 +101,14 @@ TEST_F(cryptoWindowsAbortTest, passphrase_to_key_aborts_when_close_algorithm_fai
     // Pre-Assert
 
     // Act / Assert
+    // [確認_異常系] - BCryptCloseAlgorithmProvider() が失敗した場合に、close_algorithm_or_abort() から cplat_abort_at() が呼ばれてプロセスが終了すること。
     EXPECT_DEATH(
         {
             ON_CALL(mock_bcrypt_, BCryptCloseAlgorithmProvider(_, _, _, _, _))
                 .WillByDefault(Return(k_status_invalid_handle));
             (void)cplat_passphrase_to_key(key_out, passphrase, sizeof(passphrase));
         },
-        "cplat_abort_at called from close_algorithm_or_abort"); // [確認_異常系] - BCryptCloseAlgorithmProvider() が失敗した場合に、close_algorithm_or_abort() から cplat_abort_at() が呼ばれてプロセスが終了すること。
+        "cplat_abort_at called from close_algorithm_or_abort");
 }
 
 #endif /* PLATFORM_WINDOWS */

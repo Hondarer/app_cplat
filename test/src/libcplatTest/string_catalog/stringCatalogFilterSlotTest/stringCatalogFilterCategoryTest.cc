@@ -29,10 +29,10 @@ class stringCatalogFilterCategoryTest : public Test
     // [サブ手順 名前=stringCatalogFilterCategoryTest.SetUp]
     void SetUp() override
     {
+        // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_trace_catalog(), filter_test_trace_key_names(),
                                 filter_test_trace_key_name_count(), nullptr, kLineCapacity, kLineWidth, &slot_));
-        // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
     }
     // [サブ手順終了]
 
@@ -98,9 +98,9 @@ TEST_F(stringCatalogFilterCategoryTest, level_name_and_number_give_same_result)
     cplat_string_catalog_filter_state actual_failed_number;
     cplat_string_catalog_filter_state actual_started_number;
 
-    ASSERT_EQ(CPLAT_OK,
-              recreate_slot_with_category_names(&s_level_category_names)); // [状態] - レベルの名前を設定する。
+    // [状態] - レベルの名前を設定する。
     // [状態確認] - recreate_slot_with_category_names() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, recreate_slot_with_category_names(&s_level_category_names));
 
     // Pre-Assert
 
@@ -111,15 +111,12 @@ TEST_F(stringCatalogFilterCategoryTest, level_name_and_number_give_same_result)
     actual_started_name = state_of(FILTER_TEST_TRACE_KEY_WORKER_STARTED);
 
     // Assert_1
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE,
-        actual_error_name); // [確認_正常系] - レベル名の条件式に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH,
-        actual_failed_name); // [確認_正常系] - レベル名の条件式の JOB_FAILED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH,
-        actual_started_name); // [確認_正常系] - レベル名の条件式の WORKER_STARTED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
+    // [確認_正常系] - レベル名の条件式に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_error_name);
+    // [確認_正常系] - レベル名の条件式の JOB_FAILED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_failed_name);
+    // [確認_正常系] - レベル名の条件式の WORKER_STARTED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, actual_started_name);
 
     // Act_2
     actual_error_number =
@@ -128,15 +125,12 @@ TEST_F(stringCatalogFilterCategoryTest, level_name_and_number_give_same_result)
     actual_started_number = state_of(FILTER_TEST_TRACE_KEY_WORKER_STARTED);
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE,
-        actual_error_number); // [確認_正常系] - 数値の条件式に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
-    EXPECT_EQ(
-        actual_failed_name,
-        actual_failed_number); // [確認_正常系] - 数値の条件式の JOB_FAILED に対する state_of() の戻り値がレベル名の条件式の JOB_FAILED に対する state_of() の戻り値と一致すること。
-    EXPECT_EQ(
-        actual_started_name,
-        actual_started_number); // [確認_正常系] - 数値の条件式の WORKER_STARTED に対する state_of() の戻り値がレベル名の条件式の WORKER_STARTED に対する state_of() の戻り値と一致すること。
+    // [確認_正常系] - 数値の条件式に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_error_number);
+    // [確認_正常系] - 数値の条件式の JOB_FAILED に対する state_of() の戻り値がレベル名の条件式の JOB_FAILED に対する state_of() の戻り値と一致すること。
+    EXPECT_EQ(actual_failed_name, actual_failed_number);
+    // [確認_正常系] - 数値の条件式の WORKER_STARTED に対する state_of() の戻り値がレベル名の条件式の WORKER_STARTED に対する state_of() の戻り値と一致すること。
+    EXPECT_EQ(actual_started_name, actual_started_number);
 }
 // [サブ手順参照 名前=stringCatalogFilterCategoryTest.TearDown]
 
@@ -145,9 +139,9 @@ TEST_F(stringCatalogFilterCategoryTest, level_name_and_number_give_same_result)
 TEST_F(stringCatalogFilterCategoryTest, out_of_range_values_are_rejected)
 {
     // Arrange
-    ASSERT_EQ(CPLAT_OK,
-              recreate_slot_with_category_names(&s_level_category_names)); // [状態] - レベルの名前を設定する。
+    // [状態] - レベルの名前を設定する。
     // [状態確認] - recreate_slot_with_category_names() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, recreate_slot_with_category_names(&s_level_category_names));
 
     // Pre-Assert
 
@@ -164,21 +158,16 @@ TEST_F(stringCatalogFilterCategoryTest, out_of_range_values_are_rejected)
         apply_line("category in [0, 6, 2.0]"); // [手順] - 範囲の両端と整数値の実数を指定して apply_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE,
-        actual_upper); // [確認_異常系] - 上限を超える値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE,
-        actual_negative); // [確認_異常系] - 負の値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE,
-        actual_fraction); // [確認_異常系] - 整数でない値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE,
-        actual_list); // [確認_異常系] - 範囲外の値を含む列挙に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE,
-        actual_boundary); // [確認_正常系] - 範囲内の値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
+    // [確認_異常系] - 上限を超える値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE, actual_upper);
+    // [確認_異常系] - 負の値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE, actual_negative);
+    // [確認_異常系] - 整数でない値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE, actual_fraction);
+    // [確認_異常系] - 範囲外の値を含む列挙に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE, actual_list);
+    // [確認_正常系] - 範囲内の値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_boundary);
 }
 // [サブ手順参照 名前=stringCatalogFilterCategoryTest.TearDown]
 
@@ -187,9 +176,9 @@ TEST_F(stringCatalogFilterCategoryTest, out_of_range_values_are_rejected)
 TEST_F(stringCatalogFilterCategoryTest, unknown_level_name_is_rejected)
 {
     // Arrange
-    ASSERT_EQ(CPLAT_OK,
-              recreate_slot_with_category_names(&s_level_category_names)); // [状態] - レベルの名前を設定する。
+    // [状態] - レベルの名前を設定する。
     // [状態確認] - recreate_slot_with_category_names() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, recreate_slot_with_category_names(&s_level_category_names));
 
     // Pre-Assert
 
@@ -198,9 +187,8 @@ TEST_F(stringCatalogFilterCategoryTest, unknown_level_name_is_rejected)
         "category in [INFO, FOO]"); // [手順] - 未知のレベル名を含む条件式を指定して apply_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_CATEGORY_NAME,
-        actual_error); // [確認_異常系] - 未知のレベル名に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_CATEGORY_NAME であること。
+    // [確認_異常系] - 未知のレベル名に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_CATEGORY_NAME であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_CATEGORY_NAME, actual_error);
 }
 // [サブ手順参照 名前=stringCatalogFilterCategoryTest.TearDown]
 
@@ -219,11 +207,9 @@ TEST_F(stringCatalogFilterCategoryTest, without_category_names_category_is_anony
         apply_line("category <= WARNING"); // [手順] - レベル名を指定して apply_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE,
-        actual_large); // [確認_正常系] - 大きな分類値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME,
-        actual_name); // [確認_異常系] - レベル名に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME であること。(分類値の名前を設定しない場合は WARNING を文字列キーの名前として解決することの確認)
+    // [確認_正常系] - 大きな分類値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_large);
+    // [確認_異常系] - レベル名に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME であること。(分類値の名前を設定しない場合は WARNING を文字列キーの名前として解決することの確認)
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME, actual_name);
 }
 // [サブ手順参照 名前=stringCatalogFilterCategoryTest.TearDown]

@@ -95,27 +95,22 @@ TEST_F(hashtableIntegrationTest, string_mode_demo_scenarios)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_create); // [確認_正常系] - cplat_hashtable_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNSUPPORTED,
-        actual_ret_timestamp); // [確認_異常系] - SCOPE_TABLE の cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    // [確認_異常系] - SCOPE_TABLE の cplat_hashtable_get_timestamp_val() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret_timestamp);
     EXPECT_EQ(1u, apple_rec);  // [確認_正常系] - apple_rec が 1 であること。
     EXPECT_EQ(2u, banana_rec); // [確認_正常系] - banana_rec が 2 であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_find_deleted); // [確認_正常系] - 削除後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_正常系] - 削除後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_find_deleted);
     EXPECT_EQ(2, status); // [確認_正常系] - status が 2 であること。(削除直後の加齢値が 2 であることの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_LIMIT_EXCEEDED,
-        actual_ret_full); // [確認_異常系] - 削除直後の cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_reuse); // [確認_正常系] - 寿命到達後の cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - 削除直後の cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_full);
+    // [確認_正常系] - 寿命到達後の cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_reuse);
     EXPECT_EQ(4u, in_use); // [確認_正常系] - in_use が 4 であること。(削除枠の再利用後に使用中が 4 件であることの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_long); // [確認_異常系] - 長すぎるキーに対する cplat_hashtable_add() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_empty_key); // [確認_正常系] - 空文字列キーに対する cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - 長すぎるキーに対する cplat_hashtable_add() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_long);
+    // [確認_正常系] - 空文字列キーに対する cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_empty_key);
 }
 
 // バイナリ キー モードにおける領域永続化と別ハンドル再接続によるデータ復元が正常に動作することの確認
@@ -179,26 +174,21 @@ TEST_F(hashtableIntegrationTest, binary_and_persist_demo_scenarios)
     cplat_hashtable_dispose(reattached);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_create); // [確認_正常系] - バイナリ モードの cplat_hashtable_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_zero); // [確認_正常系] - 全ゼロ キーに対する cplat_hashtable_add() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_tail); // [確認_正常系] - 末尾が異なるキーに対する cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_size); // [確認_正常系] - cplat_hashtable_required_size() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_ext); // [確認_正常系] - 外部バッファーを指定した cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - バイナリ モードの cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_create);
+    // [確認_正常系] - 全ゼロ キーに対する cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_zero);
+    // [確認_正常系] - 末尾が異なるキーに対する cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_tail);
+    // [確認_正常系] - cplat_hashtable_required_size() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_size);
+    // [確認_正常系] - 外部バッファーを指定した cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_ext);
     EXPECT_EQ(CPLAT_OK, actual_ret_attach); // [確認_正常系] - cplat_hashtable_attach() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_validate); // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find); // [確認_正常系] - 再接続後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_validate);
+    // [確認_正常系] - 再接続後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);
     EXPECT_STREQ("いちじく", static_cast<const char *>(found)); // [確認_正常系] - found が "いちじく" であること。
 }
 
@@ -309,73 +299,49 @@ TEST_F(hashtableIntegrationTest, migrate_records_by_number)
     cplat_hashtable_dispose(dest_skip);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_src); // [確認_正常系] - 移行元の cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 移行元の cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_src);
     EXPECT_EQ(1u, apple_rec);  // [確認_正常系] - apple_rec が 1 であること。
     EXPECT_EQ(2u, banana_rec); // [確認_正常系] - banana_rec が 2 であること。
     EXPECT_EQ(3u, cherry_rec); // [確認_正常系] - cherry_rec が 3 であること。
-    EXPECT_EQ(2,
-              banana_status); // [確認_正常系] - banana_status が 2 であること。(削除直後の加齢値が 2 であることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_keep); // [確認_正常系] - lifetime 4 の cplat_hashtable_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        3u,
-        keep_copies
-            .size()); // [確認_正常系] - keep_copies.size() の戻り値が 3 であること。(空のレコードを除いた 3 件を移行したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        keep_copies
-            [0]); // [確認_正常系] - lifetime 4 の 1 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        keep_copies
-            [1]); // [確認_正常系] - lifetime 4 の 2 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        keep_copies
-            [2]); // [確認_正常系] - lifetime 4 の 3 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_keep_find); // [確認_正常系] - 移行後の cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - banana_status が 2 であること。(削除直後の加齢値が 2 であることの確認)
+    EXPECT_EQ(2, banana_status);
+    // [確認_正常系] - lifetime 4 の cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_keep);
+    // [確認_正常系] - keep_copies.size() の戻り値が 3 であること。(空のレコードを除いた 3 件を移行したことの確認)
+    ASSERT_EQ(3u, keep_copies.size());
+    // [確認_正常系] - lifetime 4 の 1 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, keep_copies[0]);
+    // [確認_正常系] - lifetime 4 の 2 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, keep_copies[1]);
+    // [確認_正常系] - lifetime 4 の 3 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, keep_copies[2]);
+    // [確認_正常系] - 移行後の cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_keep_find);
     EXPECT_EQ(apple_rec, dest_apple_rec); // [確認_正常系] - dest_apple_rec が apple_rec と一致すること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_keep_deleted); // [確認_正常系] - lifetime 4 の移行後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(
-        2,
-        dest_banana_status); // [確認_正常系] - dest_banana_status が 2 であること。(移行先でも削除の加齢値が 2 であることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_keep_validate); // [確認_正常系] - lifetime 4 の移行先の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_skip); // [確認_正常系] - lifetime 2 の cplat_hashtable_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        3u,
-        skip_copies
-            .size()); // [確認_正常系] - skip_copies.size() の戻り値が 3 であること。(空のレコードを除いた 3 件を試したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        skip_copies
-            [0]); // [確認_正常系] - lifetime 2 の 1 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_SKIPPED,
-        skip_copies
-            [1]); // [確認_正常系] - lifetime 2 の 2 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_SKIPPED であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        skip_copies
-            [2]); // [確認_正常系] - lifetime 2 の 3 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(2u,
-              in_use); // [確認_正常系] - in_use が 2 であること。(lifetime 2 の移行先で使用中が 2 件であることの確認)
+    // [確認_正常系] - lifetime 4 の移行後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_keep_deleted);
+    // [確認_正常系] - dest_banana_status が 2 であること。(移行先でも削除の加齢値が 2 であることの確認)
+    EXPECT_EQ(2, dest_banana_status);
+    // [確認_正常系] - lifetime 4 の移行先の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_keep_validate);
+    // [確認_正常系] - lifetime 2 の cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_skip);
+    // [確認_正常系] - skip_copies.size() の戻り値が 3 であること。(空のレコードを除いた 3 件を試したことの確認)
+    ASSERT_EQ(3u, skip_copies.size());
+    // [確認_正常系] - lifetime 2 の 1 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, skip_copies[0]);
+    // [確認_正常系] - lifetime 2 の 2 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_SKIPPED であること。
+    EXPECT_EQ(CPLAT_SKIPPED, skip_copies[1]);
+    // [確認_正常系] - lifetime 2 の 3 件目の cplat_hashtable_insert_direct() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, skip_copies[2]);
+    // [確認_正常系] - in_use が 2 であること。(lifetime 2 の移行先で使用中が 2 件であることの確認)
+    EXPECT_EQ(2u, in_use);
     EXPECT_EQ(0u, deleted); // [確認_正常系] - deleted が 0 であること。(移行先に削除済みレコードが残らないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_skip_validate); // [確認_正常系] - lifetime 2 の移行先の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_skip_find); // [確認_正常系] - lifetime 2 の移行後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_正常系] - lifetime 2 の移行先の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_skip_validate);
+    // [確認_正常系] - lifetime 2 の移行後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_skip_find);
 }
 
 // mmap でファイルにマップしたデータ領域を用いた構築・永続化・再接続が正常に動作することの確認
@@ -439,20 +405,16 @@ TEST_F(hashtableIntegrationTest, mmap_backed_data_region_round_trip)
     remove(path.c_str());
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_mmap_create); // [確認_正常系] - 新規ファイルに対する cplat_mmap_attach() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_create); // [確認_正常系] - mmap 領域を指定した cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 新規ファイルに対する cplat_mmap_attach() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_mmap_create);
+    // [確認_正常系] - mmap 領域を指定した cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_create);
     EXPECT_EQ(CPLAT_OK, actual_ret_flush); // [確認_正常系] - cplat_mmap_flush() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_mmap_reopen); // [確認_正常系] - 再マップ時の cplat_mmap_attach() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 再マップ時の cplat_mmap_attach() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_mmap_reopen);
     EXPECT_EQ(CPLAT_OK, actual_ret_attach); // [確認_正常系] - cplat_hashtable_attach() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find); // [確認_正常系] - 再接続後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 再接続後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);
     EXPECT_EQ("mapped-value", found_text); // [確認_正常系] - found_text が "mapped-value" であること。
 }
 
@@ -526,23 +488,22 @@ TEST_F(hashtableIntegrationTest, internal_buffers_round_trip_through_file)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_create); // [確認_正常系] - cplat_hashtable_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_ref); // [確認_正常系] - cplat_hashtable_buffer_ref() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_size); // [確認_正常系] - cplat_hashtable_buffer_size() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(mgmt_size,
-              wrote_mgmt); // [確認_正常系] - 管理領域を書き出した fwrite() の戻り値が mgmt_size と一致すること。
-    EXPECT_EQ(data_size,
-              wrote_data); // [確認_正常系] - データ領域を書き出した fwrite() の戻り値が data_size と一致すること。
-    EXPECT_EQ(mgmt_size,
-              read_mgmt); // [確認_正常系] - 管理領域を読み戻した fread() の戻り値が mgmt_size と一致すること。
-    EXPECT_EQ(data_size,
-              read_data); // [確認_正常系] - データ領域を読み戻した fread() の戻り値が data_size と一致すること。
+    // [確認_正常系] - cplat_hashtable_buffer_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_ref);
+    // [確認_正常系] - cplat_hashtable_buffer_size() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_size);
+    // [確認_正常系] - 管理領域を書き出した fwrite() の戻り値が mgmt_size と一致すること。
+    EXPECT_EQ(mgmt_size, wrote_mgmt);
+    // [確認_正常系] - データ領域を書き出した fwrite() の戻り値が data_size と一致すること。
+    EXPECT_EQ(data_size, wrote_data);
+    // [確認_正常系] - 管理領域を読み戻した fread() の戻り値が mgmt_size と一致すること。
+    EXPECT_EQ(mgmt_size, read_mgmt);
+    // [確認_正常系] - データ領域を読み戻した fread() の戻り値が data_size と一致すること。
+    EXPECT_EQ(data_size, read_data);
     EXPECT_EQ(CPLAT_OK, actual_ret_attach); // [確認_正常系] - cplat_hashtable_attach() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_validate); // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_find); // [確認_正常系] - 再接続後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_validate);
+    // [確認_正常系] - 再接続後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);
     EXPECT_EQ("persisted-banana", found_text); // [確認_正常系] - found_text が "persisted-banana" であること。
 }

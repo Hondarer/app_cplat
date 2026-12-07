@@ -44,10 +44,9 @@ TEST_F(fcntlTest, creates_file_and_returns_descriptor)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq("work.bin"), O_RDWR | O_CREAT | O_TRUNC, 0644))
-        .WillOnce(Return(
-            7)); // [Pre-Assert確認_正常系] - open() が "work.bin" と等しい文字列、O_RDWR | O_CREAT | O_TRUNC、0644 を指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - open() から、センチネル記述子 7 を返す。
+    // [Pre-Assert確認_正常系] - open() が "work.bin" と等しい文字列、O_RDWR | O_CREAT | O_TRUNC、0644 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - open() から、センチネル記述子 7 を返す。
+    EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq("work.bin"), O_RDWR | O_CREAT | O_TRUNC, 0644)).WillOnce(Return(7));
 
     // Act
     int fd = cplat_open("work.bin", O_RDWR | O_CREAT | O_TRUNC, 0644,
@@ -55,10 +54,8 @@ TEST_F(fcntlTest, creates_file_and_returns_descriptor)
 
     // Assert
     EXPECT_EQ(7, fd); // [確認_正常系] - cplat_open() の戻り値が 7 であること。
-    EXPECT_EQ(
-        0,
-        cplat_error_is_set(
-            &detail)); // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(detail に詳細エラーが記録されないことの確認)
+    // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(detail に詳細エラーが記録されないことの確認)
+    EXPECT_EQ(0, cplat_error_is_set(&detail));
 }
 
 // 存在しないファイルを読み取り専用で開くと失敗することの確認
@@ -68,12 +65,10 @@ TEST_F(fcntlTest, returns_minus1_for_missing_file)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - open() が "missing.bin" と等しい文字列、O_RDONLY、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - open() から、errno に ENOENT を設定して -1 を返す。
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq("missing.bin"), O_RDONLY, 0))
-        .WillOnce(DoAll(
-            Assign(&errno, ENOENT),
-            Return(
-                -1))); // [Pre-Assert確認_異常系] - open() が "missing.bin" と等しい文字列、O_RDONLY、0 を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - open() から、errno に ENOENT を設定して -1 を返す。
+        .WillOnce(DoAll(Assign(&errno, ENOENT), Return(-1)));
 
     // Act
     int fd = cplat_open("missing.bin", O_RDONLY, 0,
@@ -81,11 +76,8 @@ TEST_F(fcntlTest, returns_minus1_for_missing_file)
 
     // Assert
     EXPECT_EQ(-1, fd); // [確認_異常系] - cplat_open() の戻り値が -1 であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &detail,
-            CPLAT_CAUSE_NOT_FOUND)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NOT_FOUND が要因であることの確認)
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NOT_FOUND が要因であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NOT_FOUND));
 }
 #endif /* PLATFORM_LINUX */
 
@@ -102,8 +94,8 @@ TEST_F(fcntlTest, returns_minus1_for_null_path)
 
     // Assert
     EXPECT_EQ(-1, fd); // [確認_異常系] - cplat_open() の戻り値が -1 であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 
 // detail_out に NULL を渡してもクラッシュしないことの確認
@@ -130,19 +122,18 @@ TEST_F(fcntlTest, open_retries_after_interrupt)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - open() が "work.bin" と等しい文字列、O_RDONLY、0 を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - open() から 1 回目は errno に EINTR を設定して -1、2 回目は記述子 5 を返す。
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq("work.bin"), O_RDONLY, 0))
         .WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)))
-        .WillOnce(Return(
-            5)); // [Pre-Assert確認_正常系] - open() が "work.bin" と等しい文字列、O_RDONLY、0 を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - open() から 1 回目は errno に EINTR を設定して -1、2 回目は記述子 5 を返す。
+        .WillOnce(Return(5));
 
     // Act
     int fd = cplat_open("work.bin", O_RDONLY, 0,
                         &detail); // [手順] - 中断ののち成功する cplat_open() を呼び出す。
 
     // Assert
-    EXPECT_EQ(5,
-              fd); // [確認_正常系] - 再試行後の cplat_open() の戻り値が 5 であること。
+    EXPECT_EQ(5, fd); // [確認_正常系] - 再試行後の cplat_open() の戻り値が 5 であること。
 }
 #endif /* PLATFORM_LINUX */
 
@@ -166,11 +157,8 @@ TEST_F(fcntlTest, returns_enametoolong_when_path_exceeds_wide_buffer)
 
     // Assert
     EXPECT_EQ(-1, fd); // [確認_異常系] - cplat_open() の戻り値が -1 であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &detail,
-            CPLAT_CAUSE_NAME_TOO_LONG)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NAME_TOO_LONG が要因であることの確認)
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NAME_TOO_LONG が要因であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NAME_TOO_LONG));
 }
 
 #endif /* PLATFORM_WINDOWS */

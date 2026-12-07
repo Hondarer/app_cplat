@@ -123,8 +123,8 @@ TEST(accountTokenLinuxTest, logon_returns_unsupported_and_clears_token_out)
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(nullptr, token);                    // [確認_異常系] - token_out に NULL が格納されること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
     EXPECT_EQ(0UL, detail.code);        // [確認_異常系] - 詳細の値が 0 であること。
 }
@@ -142,9 +142,9 @@ TEST(accountTokenLinuxTest, logon_returns_invalid_argument_when_name_is_null)
                                                &detail); // [手順] - name に nullptr を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);                         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(make_filled_token_pointer(), token); // [確認_異常系] - token_out が書き換えられないこと。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    EXPECT_EQ(make_filled_token_pointer(), token);     // [確認_異常系] - token_out が書き換えられないこと。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_異常系] - 詳細がクリアされること。
 }
 
@@ -160,8 +160,8 @@ TEST(accountTokenLinuxTest, logon_returns_invalid_argument_when_name_is_empty)
                                                nullptr); // [手順] - name に空文字を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);                         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(make_filled_token_pointer(), token); // [確認_異常系] - token_out が書き換えられないこと。
 }
 
@@ -177,8 +177,8 @@ TEST(accountTokenLinuxTest, logon_returns_invalid_argument_when_password_is_null
                                                nullptr); // [手順] - password に nullptr を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);                         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(make_filled_token_pointer(), token); // [確認_異常系] - token_out が書き換えられないこと。
 }
 
@@ -193,8 +193,8 @@ TEST(accountTokenLinuxTest, logon_returns_invalid_argument_when_token_out_is_nul
                                                nullptr); // [手順] - token_out に nullptr を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // from_id が uid、主グループ、補助グループ 3 個、名前、ホーム、シェルを保持することの確認
@@ -211,12 +211,12 @@ TEST(accountTokenLinuxTest, from_id_returns_token_holding_user_information)
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL}; // [状態] - 詳細へ値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, kAliceUid, _, _, _, _)).WillOnce(Invoke(pwuid_found));
     // [Pre-Assert確認_正常系] - getpwuid_r() が uid 1234 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、名前 alice、gid 100、ホーム、シェルを設定して 0 を返す。
-    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, StrEq("alice"), kAliceGid, _, _)).WillOnce(Invoke(grouplist_three));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, kAliceUid, _, _, _, _)).WillOnce(Invoke(pwuid_found));
     // [Pre-Assert確認_正常系] - getgrouplist() が名前 alice と gid 100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getgrouplist() から、補助グループ 3 個を設定して 3 を返す。
+    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, StrEq("alice"), kAliceGid, _, _)).WillOnce(Invoke(grouplist_three));
 
     // Act
     int actual_ret = cplat_account_token_from_id(
@@ -235,13 +235,12 @@ TEST(accountTokenLinuxTest, from_id_returns_token_holding_user_information)
     EXPECT_STREQ("/home/alice", token->home); // [確認_正常系] - ホームが /home/alice であること。
     EXPECT_STREQ("/bin/bash", token->shell);  // [確認_正常系] - シェルが /bin/bash であること。
     EXPECT_EQ(nullptr, token->session_env);   // [確認_正常系] - セッションの環境変数が NULL であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
     EXPECT_EQ(0UL, detail.code);        // [確認_正常系] - 詳細の値が 0 であること。
-    EXPECT_EQ(
-        5,
-        g_live_allocations); // [確認_正常系] - 生きている領域が、トークン、補助グループ、名前、ホーム、シェルの 5 個であること。
+    // [確認_正常系] - 生きている領域が、トークン、補助グループ、名前、ホーム、シェルの 5 個であること。
+    EXPECT_EQ(5, g_live_allocations);
 
     // Act_2
     cplat_account_token_dispose(token); // [手順] - cplat_account_token_dispose() で破棄する。
@@ -265,14 +264,14 @@ TEST(accountTokenLinuxTest, from_id_retries_getgrouplist_once_with_returned_coun
     g_second_ngroups = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_found));
     // [Pre-Assert確認_正常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返す。
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_found));
+    // [Pre-Assert確認_正常系] - getgrouplist() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 1 回目は -1 と要素数 40 を返し、2 回目は 40 個を設定して 40 を返す。
     EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _))
         .WillOnce(Invoke(grouplist_too_small))
         .WillOnce(Invoke(grouplist_forty));
-    // [Pre-Assert確認_正常系] - getgrouplist() が 2 回呼び出されること。
-    // [Pre-Assert手順] - 1 回目は -1 と要素数 40 を返し、2 回目は 40 個を設定して 40 を返す。
 
     // Act
     int actual_ret =
@@ -305,12 +304,12 @@ TEST(accountTokenLinuxTest, from_id_returns_limit_exceeded_when_getgrouplist_fai
     cplat_account_token *token = make_filled_token_pointer();                 // [状態] - 出力先へ値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_found));
     // [Pre-Assert確認_異常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).Times(2).WillRepeatedly(Invoke(grouplist_too_small));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_found));
     // [Pre-Assert確認_異常系] - getgrouplist() が 2 回だけ呼び出されること (再試行は 1 回)。
     // [Pre-Assert手順] - getgrouplist() から -1 と要素数 40 を返す。
+    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).Times(2).WillRepeatedly(Invoke(grouplist_too_small));
 
     // Act
     int actual_ret =
@@ -332,15 +331,15 @@ TEST(accountTokenLinuxTest, from_id_returns_invalid_argument_when_id_is_group)
     cplat_account_token *token = make_filled_token_pointer();                  // [状態] - 出力先へ値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - getpwuid_r() が呼び出されないこと。
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_account_token_from_id(&id, &token, nullptr); // [手順] - GROUP の識別子を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);                         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(make_filled_token_pointer(), token); // [確認_異常系] - token_out が書き換えられないこと。
 }
 
@@ -356,8 +355,8 @@ TEST(accountTokenLinuxTest, from_id_returns_invalid_argument_when_kind_is_none)
     int actual_ret = cplat_account_token_from_id(&id, &token, nullptr); // [手順] - 未設定の識別子を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 識別子の size が 4 以外の場合に INVALID_ARGUMENT を返すことの確認
@@ -374,8 +373,8 @@ TEST(accountTokenLinuxTest, from_id_returns_invalid_argument_when_size_is_eight)
         cplat_account_token_from_id(&id, &token, nullptr); // [手順] - size が 8 の識別子を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // id が NULL の場合に INVALID_ARGUMENT を返すことの確認
@@ -390,8 +389,8 @@ TEST(accountTokenLinuxTest, from_id_returns_invalid_argument_when_id_is_null)
         cplat_account_token_from_id(nullptr, &token, nullptr); // [手順] - id に nullptr を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // token_out が NULL の場合に INVALID_ARGUMENT を返すことの確認
@@ -406,8 +405,8 @@ TEST(accountTokenLinuxTest, from_id_returns_invalid_argument_when_token_out_is_n
         cplat_account_token_from_id(&id, nullptr, nullptr); // [手順] - token_out に nullptr を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 該当するユーザーがない場合に NOT_FOUND を返すことの確認
@@ -423,11 +422,11 @@ TEST(accountTokenLinuxTest, from_id_returns_not_found_when_user_does_not_exist)
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL}; // [状態] - 詳細へ値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_not_found));
     // [Pre-Assert確認_異常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、結果を NULL にして 0 を返す。
-    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).Times(0);
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_not_found));
     // [Pre-Assert確認_異常系] - getgrouplist() が呼び出されないこと。
+    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret =
@@ -436,8 +435,8 @@ TEST(accountTokenLinuxTest, from_id_returns_not_found_when_user_does_not_exist)
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(nullptr, token);                  // [確認_異常系] - token_out に NULL が格納されること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);         // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(0, g_live_allocations); // [確認_異常系] - 確保した領域がすべて解放されること。
 }
 
@@ -454,9 +453,9 @@ TEST(accountTokenLinuxTest, from_id_reports_errno_when_getpwuid_r_fails)
     const int expected_ret = cplat_internal_result_from_errno(EIO); // [状態] - EIO の既定の対応の結果コードを求める。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Return(EIO));
     // [Pre-Assert確認_異常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から EIO を返す。
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Return(EIO));
 
     // Act
     int actual_ret =
@@ -465,9 +464,9 @@ TEST(accountTokenLinuxTest, from_id_reports_errno_when_getpwuid_r_fails)
     // Assert
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が EIO の既定の対応の結果コードであること。
     EXPECT_EQ(nullptr, token);           // [確認_異常系] - token_out に NULL が格納されること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO,
-              detail.domain);               // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_ERRNO であること。
-    EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが戻り値と等しいこと。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_ERRNO であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+    EXPECT_EQ(expected_ret, detail.result);                  // [確認_異常系] - 詳細の結果コードが戻り値と等しいこと。
     EXPECT_EQ(static_cast<unsigned long>(EIO), detail.code); // [確認_異常系] - 詳細の値が EIO であること。
     EXPECT_EQ(0, g_live_allocations);                        // [確認_異常系] - 確保した領域がすべて解放されること。
 }
@@ -484,9 +483,9 @@ TEST(accountTokenLinuxTest, from_id_returns_limit_exceeded_when_erange_continues
     g_erange_count = 0U;
 
     // Pre-Assert
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillRepeatedly(Invoke(pwuid_erange_record));
     // [Pre-Assert確認_異常系] - getpwuid_r() が呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、領域の大きさを記録して ERANGE を返す。
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillRepeatedly(Invoke(pwuid_erange_record));
 
     // Act
     int actual_ret =
@@ -513,8 +512,8 @@ TEST(accountTokenLinuxTest, from_id_returns_out_of_memory_when_work_buffer_alloc
     cplat_account_token *token = make_filled_token_pointer();                 // [状態] - 出力先へ値を入れる。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - getpwuid_r() が呼び出されないこと。
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret =
@@ -551,10 +550,10 @@ TEST(accountTokenLinuxTest, get_id_returns_user_id_of_token_uid)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0,
-              std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が uid 1234 の USER の識別子であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);           // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_正常系] - id が uid 1234 の USER の識別子であること。
+    EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 
     cplat_account_token_dispose(token);
@@ -573,9 +572,9 @@ TEST(accountTokenLinuxTest, get_id_returns_invalid_argument_when_token_is_null)
         cplat_account_token_get_id(nullptr, &id, &detail); // [手順] - token に nullptr を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    EXPECT_TRUE(is_filled_id(id));                     // [確認_異常系] - 出力先が書き換えられていないこと。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_異常系] - 詳細がクリアされること。
 }
 
@@ -591,8 +590,8 @@ TEST(accountTokenLinuxTest, get_id_returns_invalid_argument_when_id_out_is_null)
         cplat_account_token_get_id(&token, nullptr, nullptr); // [手順] - id_out に nullptr を指定して呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // dispose が NULL を受け取っても何もしないことの確認
@@ -602,8 +601,7 @@ TEST(accountTokenLinuxTest, dispose_does_nothing_when_token_is_null)
     NiceMock<Mock_cplat> mock_cplat; // [状態] - cplat の mock を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_free(_)).Times(0);
-    // [Pre-Assert確認_正常系] - cplat_free() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_free(_)).Times(0); // [Pre-Assert確認_正常系] - cplat_free() が呼び出されないこと。
 
     // Act
     cplat_account_token_dispose(nullptr); // [手順] - nullptr を指定して cplat_account_token_dispose() を呼び出す。
@@ -631,8 +629,8 @@ TEST(accountTokenLinuxTest, dispose_releases_all_fields_including_session_env)
     token->session_env[1] = tracked_strdup("B=2"); // [状態] - 環境変数 2 個目を確保する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_free(_)).Times(8);
     // [Pre-Assert確認_正常系] - cplat_free() が、環境変数 2 個、配列、補助グループ、名前、ホーム、シェル、トークンの 8 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_free(_)).Times(8);
 
     EXPECT_EQ(8, g_live_allocations); // [状態確認] - g_live_allocations が 8 であること。
 

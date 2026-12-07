@@ -66,16 +66,18 @@ TEST_P(pinnedPromptResizeTest, redraws_only_when_dimensions_change)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - 指定した幅と高さを返す。
     EXPECT_CALL(mock_platform, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, int, const char *, int, unsigned long, void *arg)
                                      { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
     // [Pre-Assert確認_正常系] - GetStdHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - ダミーの出力ハンドルを返す。
+    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
+    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - 指定した幅と高さを返す。
     EXPECT_CALL(mock_platform, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
         .WillRepeatedly(
             [cols, rows](const char *, int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
@@ -85,13 +87,11 @@ TEST_P(pinnedPromptResizeTest, redraws_only_when_dimensions_change)
                 info->srWindow.Bottom = static_cast<SHORT>(rows - 1);
                 return TRUE;
             });
-    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
 #endif
-    ON_CALL(mock_stdio, fflush(_, _, _, stdout)).WillByDefault(Return(0));
     // [状態] - fflush() から 0 を返すように既定動作を設定する。
-    EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout)).Times(redraws);
+    ON_CALL(mock_stdio, fflush(_, _, _, stdout)).WillByDefault(Return(0));
     // [Pre-Assert確認_正常系] - サイズ不変では 0 回、幅または高さが変わる場合だけ 1 回、描画出力を flush すること。
+    EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout)).Times(redraws);
 
     // Act
     test_pinned_prompt_resize(screen); // [手順] - サイズの変更を確認する。
@@ -128,16 +128,18 @@ TEST_P(pinnedPromptResizeTest, typing_preserves_fixed_area)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - 指定した幅と高さを返す。
     EXPECT_CALL(mock_platform, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, int, const char *, int, unsigned long, void *arg)
                                      { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
     // [Pre-Assert確認_正常系] - GetStdHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - ダミーの出力ハンドルを返す。
+    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
+    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - 指定した幅と高さを返す。
     EXPECT_CALL(mock_platform, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
         .WillRepeatedly(
             [cols, rows](const char *, int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
@@ -147,8 +149,6 @@ TEST_P(pinnedPromptResizeTest, typing_preserves_fixed_area)
                 info->srWindow.Bottom = static_cast<SHORT>(rows - 1);
                 return TRUE;
             });
-    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
 #endif
     int separator_draws = 0;
     const int separators = rows >= 3 ? 2 : 1;
@@ -158,8 +158,7 @@ TEST_P(pinnedPromptResizeTest, typing_preserves_fixed_area)
             {
                 ++separator_draws;
                 return 0;
-            });
-    // [状態] - セパレーターの描画回数を記録する。
+            }); // [状態] - セパレーターの描画回数を記録する。
 
     // Act 1
     test_pinned_prompt_render(screen); // [手順] - 最初の固定領域を描画する。
@@ -189,8 +188,8 @@ TEST_P(pinnedPromptResizeTest, typing_preserves_fixed_area)
     test_pinned_prompt_render(screen); // [手順] - 同じ状態で再び入力行を描画する。
 
     // Assert 4
-    EXPECT_EQ(separators * 2,
-              separator_draws); // [確認_正常系] - 非表示のステータスがあっても固定領域を繰り返し描画しないこと。
+    // [確認_正常系] - 非表示のステータスがあっても固定領域を繰り返し描画しないこと。
+    EXPECT_EQ(separators * 2, separator_draws);
 
     // Act 5
     test_pinned_prompt_cleanup_terminal(screen); // [状態] - 固定領域を消去する。
@@ -234,16 +233,18 @@ TEST_P(pinnedPromptResizeTest, utf8_renders_only_complete_characters)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - 指定した幅と高さを返す。
     EXPECT_CALL(mock_platform, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillRepeatedly(DoAll(Invoke([size](const char *, int, const char *, int, unsigned long, void *arg)
                                      { *static_cast<struct winsize *>(arg) = size; }),
                               Return(0)));
-    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
     // [Pre-Assert確認_正常系] - GetStdHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - ダミーの出力ハンドルを返す。
+    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
+    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - 指定した幅と高さを返す。
     EXPECT_CALL(mock_platform, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
         .WillRepeatedly(
             [cols, rows](const char *, int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
@@ -253,8 +254,6 @@ TEST_P(pinnedPromptResizeTest, utf8_renders_only_complete_characters)
                 info->srWindow.Bottom = static_cast<SHORT>(rows - 1);
                 return TRUE;
             });
-    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
 #endif
     int frames = 0;
     ON_CALL(mock_stdio, fflush(_, _, _, stdout))
@@ -263,8 +262,7 @@ TEST_P(pinnedPromptResizeTest, utf8_renders_only_complete_characters)
             {
                 ++frames;
                 return 0;
-            });
-    // [状態] - 画面更新の回数を記録する。
+            }); // [状態] - 画面更新の回数を記録する。
 
     // Act 1
     test_pinned_prompt_set_edit_line(screen, "\xE3");
@@ -301,8 +299,7 @@ TEST_P(pinnedPromptResizeTest, utf8_renders_only_complete_characters)
     EXPECT_EQ(2, frames); // [確認_正常系] - 行途中で完成した文字を描画すること。
     EXPECT_STREQ("\xE3\x83\x88"
                  "ab",
-                 test_pinned_prompt_edit_text(screen));
-    // [確認_正常系] - 後続の文字列を保持すること。
+                 test_pinned_prompt_edit_text(screen)); // [確認_正常系] - 後続の文字列を保持すること。
 
     // Cleanup
     test_pinned_prompt_set_tty(screen, 0);

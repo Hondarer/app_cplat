@@ -31,9 +31,8 @@ TEST_F(filterImageValidateTest, valid_image_passes_validation)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_validate_ret); // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_validate_ret);
 }
 
 // 署名が破損している場合に CPLAT_ERR_CORRUPT_DESCRIPTOR を返すことの確認
@@ -43,8 +42,9 @@ TEST_F(filterImageValidateTest, corrupted_signature_returns_corrupt_descriptor)
     static unsigned char image[kImageSize];
     int actual_validate_ret;
 
-    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image)); // [状態] - 有効な条件式をコンパイルする。
+    // [状態] - 有効な条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image));
     image[0] = (unsigned char)(image[0] ^ 0xFFU); // [状態] - 署名の先頭バイトを破壊する。
 
     // Pre-Assert
@@ -55,9 +55,8 @@ TEST_F(filterImageValidateTest, corrupted_signature_returns_corrupt_descriptor)
         kImageSize); // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_validate_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_validate_ret);
 }
 
 // 内容の 1 バイト改変がハッシュ値の不一致として検出されることの確認
@@ -69,12 +68,12 @@ TEST_F(filterImageValidateTest, single_byte_content_change_is_detected_by_hash)
     int actual_validate_ret_before;
     int actual_validate_ret_after;
 
-    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image)); // [状態] - 有効な条件式をコンパイルする。
+    // [状態] - 有効な条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image));
     actual_validate_ret_before = cplat_string_catalog_filter_validate(image, kImageSize);
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_validate_ret_before); // [状態確認] - 改変前の cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    // [状態確認] - 改変前の cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_validate_ret_before);
 
     // Pre-Assert
 
@@ -90,9 +89,8 @@ TEST_F(filterImageValidateTest, single_byte_content_change_is_detected_by_hash)
         kImageSize); // [手順] - 先頭行レコードの末尾 1 バイトを反転したイメージを指定して cplat_string_catalog_filter_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_validate_ret_after); // [確認_異常系] - 改変後の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - 改変後の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_validate_ret_after);
 }
 
 // image_size が不足している場合に CPLAT_ERR_CORRUPT_DESCRIPTOR を返すことの確認
@@ -102,8 +100,9 @@ TEST_F(filterImageValidateTest, insufficient_image_size_returns_corrupt_descript
     static unsigned char image[kImageSize];
     int actual_ret;
 
-    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image)); // [状態] - 有効な条件式をコンパイルする。
+    // [状態] - 有効な条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image));
 
     // Pre-Assert
 
@@ -113,7 +112,6 @@ TEST_F(filterImageValidateTest, insufficient_image_size_returns_corrupt_descript
         CPLAT_STRING_CATALOG_FILTER_HEADER_SIZE); // [手順] - ヘッダー長だけの image_size を指定して cplat_string_catalog_filter_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }

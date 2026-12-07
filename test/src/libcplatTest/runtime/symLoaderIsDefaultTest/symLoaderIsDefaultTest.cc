@@ -14,8 +14,8 @@ namespace
 int test_sym_loader_is_default(cplat_sym_loader_entry *entry, int expected = CPLAT_OK)
 {
     int value = 0;
-    EXPECT_EQ(expected,
-              cplat_sym_loader_is_default(entry, &value)); // [確認_正常系] - 結果コードが expected と一致すること。
+    // [確認_正常系] - 結果コードが expected と一致すること。
+    EXPECT_EQ(expected, cplat_sym_loader_is_default(entry, &value));
     return value;
 }
 // [サブ手順終了]
@@ -40,18 +40,18 @@ class symLoaderIsDefaultTest : public Test
     void plant_pending(const char *lib_name, const char *func_name)
     {
         entry_.impl = static_cast<cplat_sym_loader_entry_impl *>(cplat_calloc(1u, sizeof(*entry_.impl)));
-        ASSERT_NE(nullptr, entry_.impl);
         // [状態確認] - 管理構造体を確保する cplat_calloc() の戻り値が nullptr 以外であること。
+        ASSERT_NE(nullptr, entry_.impl);
         entry_.impl->pending =
             static_cast<cplat_sym_loader_name_pair *>(cplat_calloc(1u, sizeof(*entry_.impl->pending)));
-        ASSERT_NE(nullptr, entry_.impl->pending);
         // [状態確認] - pending を確保する cplat_calloc() の戻り値が nullptr 以外であること。
+        ASSERT_NE(nullptr, entry_.impl->pending);
         entry_.impl->pending[0].lib_name = cplat_strdup(lib_name);
         entry_.impl->pending[0].func_name = cplat_strdup(func_name);
-        ASSERT_NE(nullptr, entry_.impl->pending[0].lib_name);
         // [状態確認] - lib_name を複製する cplat_strdup() の戻り値が nullptr 以外であること。
-        ASSERT_NE(nullptr, entry_.impl->pending[0].func_name);
+        ASSERT_NE(nullptr, entry_.impl->pending[0].lib_name);
         // [状態確認] - func_name を複製する cplat_strdup() の戻り値が nullptr 以外であること。
+        ASSERT_NE(nullptr, entry_.impl->pending[0].func_name);
         entry_.impl->pending_count = 1u;
     }
     // [サブ手順終了]
@@ -81,17 +81,13 @@ TEST_F(symLoaderIsDefaultTest, resolves_and_reports_explicit_default)
     int actual_ret = test_sym_loader_is_default(&entry_); // [手順] - test_sym_loader_is_default() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        1,
-        actual_ret); // [確認_正常系] - test_sym_loader_is_default() の戻り値が 1 であること。(明示的既定値と判定されることの確認)
-    EXPECT_EQ(
-        1,
-        cplat_atomic_load_i32(
-            &entry_.resolved,
-            CPLAT_MEMORY_ORDER_RELAXED)); // [確認_正常系] - entry_.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(呼び出しの中で解決済みになることの確認)
+    // [確認_正常系] - test_sym_loader_is_default() の戻り値が 1 であること。(明示的既定値と判定されることの確認)
+    EXPECT_EQ(1, actual_ret);
+    // [確認_正常系] - entry_.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(呼び出しの中で解決済みになることの確認)
+    EXPECT_EQ(1, cplat_atomic_load_i32(&entry_.resolved, CPLAT_MEMORY_ORDER_RELAXED));
     // [サブ手順参照 名前=symLoaderIsDefaultTest.is_failed]
-    EXPECT_EQ(
-        0, test_sym_loader_is_failed(&entry_)); // [確認_正常系] - test_sym_loader_is_failed() の戻り値が 0 であること。
+    // [確認_正常系] - test_sym_loader_is_failed() の戻り値が 0 であること。
+    EXPECT_EQ(0, test_sym_loader_is_failed(&entry_));
 }
 // [サブ手順参照 名前=symLoaderIsDefaultTest.TearDown]
 
@@ -100,8 +96,8 @@ TEST_F(symLoaderIsDefaultTest, reports_not_default_for_resolved_symbol)
 {
     // Arrange
     entry_.impl = static_cast<cplat_sym_loader_entry_impl *>(cplat_calloc(1u, sizeof(*entry_.impl)));
-    ASSERT_NE(nullptr,
-              entry_.impl); // [状態確認] - 管理構造体を確保する cplat_calloc() の戻り値が nullptr 以外であること。
+    // [状態確認] - 管理構造体を確保する cplat_calloc() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, entry_.impl);
     entry_.impl->is_default = 0;
     cplat_atomic_store_i32(&entry_.resolved, 1,
                            CPLAT_MEMORY_ORDER_RELAXED); // [状態] - 解決済みで明示的既定値でないエントリを用意する。
@@ -113,14 +109,10 @@ TEST_F(symLoaderIsDefaultTest, reports_not_default_for_resolved_symbol)
     int actual_ret = test_sym_loader_is_default(&entry_); // [手順] - test_sym_loader_is_default() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret); // [確認_正常系] - test_sym_loader_is_default() の戻り値が 0 であること。(明示的既定値でないと判定されることの確認)
-    EXPECT_EQ(
-        1,
-        cplat_atomic_load_i32(
-            &entry_.resolved,
-            CPLAT_MEMORY_ORDER_RELAXED)); // [確認_正常系] - entry_.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(解決状態が変化しないことの確認)
+    // [確認_正常系] - test_sym_loader_is_default() の戻り値が 0 であること。(明示的既定値でないと判定されることの確認)
+    EXPECT_EQ(0, actual_ret);
+    // [確認_正常系] - entry_.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(解決状態が変化しないことの確認)
+    EXPECT_EQ(1, cplat_atomic_load_i32(&entry_.resolved, CPLAT_MEMORY_ORDER_RELAXED));
 }
 // [サブ手順参照 名前=symLoaderIsDefaultTest.TearDown]
 
@@ -141,19 +133,12 @@ TEST_F(symLoaderIsDefaultTest, reports_not_default_for_unresolved_entry)
     int failed = test_sym_loader_is_failed(&entry_); // [手順] - test_sym_loader_is_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret); // [確認_異常系] - test_sym_loader_is_default() の戻り値が 0 であること。(明示的既定値でないと判定されることの確認)
+    // [確認_異常系] - test_sym_loader_is_default() の戻り値が 0 であること。(明示的既定値でないと判定されることの確認)
+    EXPECT_EQ(0, actual_ret);
     EXPECT_EQ(1, failed); // [確認_異常系] - test_sym_loader_is_failed() の戻り値が 1 であること。
-    EXPECT_EQ(
-        0,
-        cplat_atomic_load_i32(
-            &entry_.resolved,
-            CPLAT_MEMORY_ORDER_RELAXED)); // [確認_異常系] - entry_.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 0 であること。(空の成功として公開しないことの確認)
-    EXPECT_EQ(
-        1,
-        cplat_atomic_load_i32(
-            &entry_.failed,
-            CPLAT_MEMORY_ORDER_RELAXED)); // [確認_異常系] - entry_.failed を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(既存の失敗を解消しないことの確認)
+    // [確認_異常系] - entry_.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 0 であること。(空の成功として公開しないことの確認)
+    EXPECT_EQ(0, cplat_atomic_load_i32(&entry_.resolved, CPLAT_MEMORY_ORDER_RELAXED));
+    // [確認_異常系] - entry_.failed を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(既存の失敗を解消しないことの確認)
+    EXPECT_EQ(1, cplat_atomic_load_i32(&entry_.failed, CPLAT_MEMORY_ORDER_RELAXED));
 }
 // [サブ手順参照 名前=symLoaderIsDefaultTest.TearDown]

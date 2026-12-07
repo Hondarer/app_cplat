@@ -89,8 +89,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_text_out_is_null)
         &id); // [手順] - text_out に nullptr を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 出力先の大きさが 0 の場合に INVALID_ARGUMENT を返すことの確認
@@ -105,8 +105,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_text_size_is_zero)
         text, 0U, &id); // [手順] - text_size に 0 を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 識別子が NULL の場合に INVALID_ARGUMENT を返すことの確認
@@ -120,8 +120,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_id_is_null)
         text, sizeof(text), nullptr); // [手順] - id に nullptr を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', text[0]); // [確認_異常系] - 出力先の先頭が空文字列になること。
 }
 
@@ -138,8 +138,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_kind_is_none)
         text, sizeof(text), &id); // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', text[0]); // [確認_異常系] - 出力先の先頭が空文字列になること。
 }
 
@@ -156,8 +156,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_is_zero)
         text, sizeof(text), &id); // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', text[0]); // [確認_異常系] - 出力先の先頭が空文字列になること。
 }
 
@@ -174,8 +174,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_exceeds_max)
         text, sizeof(text), &id); // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', text[0]); // [確認_異常系] - 出力先の先頭が空文字列になること。
 }
 
@@ -209,8 +209,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_null)
         CPLAT_ACCOUNT_KIND_USER); // [手順] - text に nullptr を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -226,8 +226,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_empty)
         CPLAT_ACCOUNT_KIND_USER); // [手順] - text に空文字列を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -242,8 +242,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_id_out_is_null)
         CPLAT_ACCOUNT_KIND_USER); // [手順] - id_out に nullptr を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // kind が NONE の場合に INVALID_ARGUMENT を返すことの確認
@@ -258,8 +258,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_kind_is_none)
         CPLAT_ACCOUNT_KIND_NONE); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -400,10 +400,8 @@ TEST(accountIdTest, internal_from_number_sets_fields)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP), id.kind); // [確認_正常系] - kind が GROUP であること。
     EXPECT_EQ(4U, id.size);                                              // [確認_正常系] - size が 4 であること。
-    EXPECT_EQ(
-        0,
-        std::memcmp(id.value, &kNumber,
-                    sizeof(kNumber))); // [確認_正常系] - value の先頭 4 [byte] が数値のホストのバイト順の値であること。
+    // [確認_正常系] - value の先頭 4 [byte] が数値のホストのバイト順の値であること。
+    EXPECT_EQ(0, std::memcmp(id.value, &kNumber, sizeof(kNumber)));
     EXPECT_EQ(0U, id.value[CPLAT_ACCOUNT_ID_VALUE_SIZE - 1U]); // [確認_正常系] - value の最後の位置が 0 であること。
 }
 
@@ -419,8 +417,8 @@ TEST(accountIdTest, internal_from_number_returns_invalid_argument_when_kind_is_n
         &id); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_internal_account_id_from_number() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -435,8 +433,8 @@ TEST(accountIdTest, internal_from_number_returns_invalid_argument_when_id_out_is
         nullptr); // [手順] - id_out に nullptr を指定して cplat_internal_account_id_from_number() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 識別子から数値を取り出せることの確認
@@ -468,8 +466,8 @@ TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_size_is_not
         &id, &number); // [手順] - 不正な識別子を指定して cplat_internal_account_id_to_number() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);          // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(0xAAAAAAAAU, number); // [確認_異常系] - number が書き換えられていないこと。
 }
 
@@ -486,8 +484,8 @@ TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_kind_is_non
         &id, &number); // [手順] - 不正な識別子を指定して cplat_internal_account_id_to_number() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);          // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(0xAAAAAAAAU, number); // [確認_異常系] - number が書き換えられていないこと。
 }
 
@@ -505,11 +503,10 @@ TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_arguments_a
         &id, nullptr); // [手順] - number_out に nullptr を指定して cplat_internal_account_id_to_number() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret_id); // [確認_異常系] - id が nullptr の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_number); // [確認_異常系] - number_out が nullptr の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - id が nullptr の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_id);
+    // [確認_異常系] - number_out が nullptr の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_number);
 }
 
 // SID のバイト列から識別子を作れることの確認
@@ -565,8 +562,8 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_revisi
         &id); // [手順] - 版が 2 のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -585,8 +582,8 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sub_au
         &id); // [手順] - 副権限が 0 個のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -605,8 +602,8 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sub_au
         &id); // [手順] - 副権限が 16 個 (長さ 72 [byte]) のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -624,8 +621,8 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_size_d
         &id); // [手順] - 副権限が 1 個で長さが 16 [byte] のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -641,8 +638,8 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sid_is
         &id); // [手順] - sid に nullptr を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -660,8 +657,8 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_kind_i
         &id); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -678,8 +675,8 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_id_out
         nullptr); // [手順] - id_out に nullptr を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 #if defined(PLATFORM_LINUX)
@@ -698,14 +695,14 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_zero)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER),
-              id.kind);     // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format); // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("0", text);      // [確認_正常系] - text が "0" であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
+    EXPECT_STREQ("0", text); // [確認_正常系] - text が "0" であること。
 }
 
 // "1000" が文字列と識別子の間を往復できることの確認
@@ -722,14 +719,14 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_1000)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER),
-              id.kind);     // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format); // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("1000", text);   // [確認_正常系] - text が "1000" であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
+    EXPECT_STREQ("1000", text); // [確認_正常系] - text が "1000" であること。
 }
 
 // "4294967295" が文字列と識別子の間を往復できることの確認
@@ -747,13 +744,13 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_uint32_max)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER),
-              id.kind);     // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format);     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("4294967295", text); // [確認_正常系] - text が "4294967295" であること。
 }
 
@@ -772,14 +769,14 @@ TEST(accountIdTest, from_string_and_to_string_keep_group_kind)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP),
-              id.kind);     // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP), id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format); // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("1000", text);   // [確認_正常系] - text が "1000" であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
+    EXPECT_STREQ("1000", text); // [確認_正常系] - text が "1000" であること。
 }
 
 // 符号 + を含む文字列で INVALID_ARGUMENT を返すことの確認
@@ -793,8 +790,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_plus_sign
         &id, "+1", CPLAT_ACCOUNT_KIND_USER); // [手順] - "+1" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -809,8 +806,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_minus_sig
         &id, "-1", CPLAT_ACCOUNT_KIND_USER); // [手順] - "-1" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -825,8 +822,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_leading_s
         &id, " 1", CPLAT_ACCOUNT_KIND_USER); // [手順] - " 1" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -841,8 +838,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_trailing_
         &id, "1 ", CPLAT_ACCOUNT_KIND_USER); // [手順] - "1 " を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -857,8 +854,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_letter)
         &id, "1a", CPLAT_ACCOUNT_KIND_USER); // [手順] - "1a" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -873,8 +870,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_hex_prefi
         &id, "0x10", CPLAT_ACCOUNT_KIND_USER); // [手順] - "0x10" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -890,8 +887,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_sid_text)
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -940,8 +937,8 @@ TEST(accountIdTest, to_string_returns_buffer_too_small_when_size_is_one_short)
         &id); // [手順] - 必要な大きさ (5 [byte]) より 1 小さい 4 を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret);    // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_EQ('\0', text[0]); // [確認_異常系] - 出力先の先頭が空文字列になること。
 }
 
@@ -974,8 +971,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_is_eight)
         text, sizeof(text), &id); // [手順] - size が 8 の識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 #elif defined(PLATFORM_WINDOWS)
@@ -995,13 +992,13 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_system_sid)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER),
-              id.kind);      // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format);   // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-5-18", text); // [確認_正常系] - text が "S-1-5-18" であること。
 }
 
@@ -1020,13 +1017,13 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_domain_sid)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER),
-              id.kind);      // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
     EXPECT_EQ(28U, id.size); // [確認_正常系] - size が 28 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format); // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-5-21-1-2-3-1001", text); // [確認_正常系] - text が "S-1-5-21-1-2-3-1001" であること。
 }
 
@@ -1045,13 +1042,13 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_32)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER),
-              id.kind);      // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format); // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-0x000100000000-5", text); // [確認_正常系] - text が "S-1-0x000100000000-5" であること。
 }
 
@@ -1070,13 +1067,13 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_40)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER),
-              id.kind);      // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format); // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-0x010000000000-5", text); // [確認_正常系] - text が "S-1-0x010000000000-5" であること。
 }
 
@@ -1095,15 +1092,15 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_fifteen_sub_authorities
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER),
-              id.kind);      // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
     EXPECT_EQ(68U, id.size); // [確認_正常系] - size が 68 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format); // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15",
-                 text); // [確認_正常系] - text が "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15" であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
+    // [確認_正常系] - text が "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15" であること。
+    EXPECT_STREQ("S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15", text);
 }
 
 // GROUP を指定した識別子が往復で種別を保つことの確認
@@ -1121,13 +1118,13 @@ TEST(accountIdTest, from_string_and_to_string_keep_group_kind)
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_parse); // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP),
-              id.kind);      // [確認_正常系] - kind が指定した種別であること。
+    // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系] - kind が指定した種別であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP), id.kind);
     EXPECT_EQ(16U, id.size); // [確認_正常系] - size が 16 であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_format);       // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-5-32-544", text); // [確認_正常系] - text が "S-1-5-32-544" であること。
 }
 
@@ -1143,8 +1140,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_revision_t
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-2-5-18" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1160,8 +1157,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_no_sub_aut
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1177,8 +1174,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_sixteen_su
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1193,8 +1190,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_alias)
         &id, "BA", CPLAT_ACCOUNT_KIND_USER); // [手順] - "BA" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1210,8 +1207,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_negative)
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1--5" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1227,8 +1224,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_trailing_s
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-18 " を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1244,8 +1241,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_leading_sp
         CPLAT_ACCOUNT_KIND_USER); // [手順] - " S-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1261,8 +1258,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_lower_case
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "s-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1278,8 +1275,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_trailing_h
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-18-" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1295,8 +1292,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_sub_author
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-4294967296" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1312,8 +1309,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_authority_
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-4294967296-5" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1329,8 +1326,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_short_hex_
         CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-0x01000000000-5" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1345,8 +1342,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_number)
         &id, "1000", CPLAT_ACCOUNT_KIND_USER); // [手順] - "1000" を指定して cplat_account_id_from_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
@@ -1363,8 +1360,8 @@ TEST(accountIdTest, to_string_returns_buffer_too_small_when_size_is_one_short)
         &id); // [手順] - 必要な大きさ (9 [byte]) より 1 小さい 8 を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret);    // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_EQ('\0', text[0]); // [確認_異常系] - 出力先の先頭が空文字列になること。
 }
 
@@ -1396,8 +1393,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_is_four)
         text, sizeof(text), &id); // [手順] - size が 4 の識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 副権限の数と size が合わない識別子で INVALID_ARGUMENT を返すことの確認
@@ -1414,8 +1411,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_sub_authority_count_
         &id); // [手順] - 副権限の数と size が合わない識別子を指定して cplat_account_id_to_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 #endif /* PLATFORM_ */

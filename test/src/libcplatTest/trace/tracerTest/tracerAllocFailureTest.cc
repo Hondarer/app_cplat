@@ -27,18 +27,18 @@ class tracerAllocFailureTest : public Test
     void SetUp() override
     {
         set_trace_sync_mock_defaults(mock_cplat);
-        ON_CALL(mock_cplat, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
         // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
 #if defined(PLATFORM_LINUX)
-        ON_CALL(mock_cplat, cplat_syslog_sink_create(_, _)).WillByDefault(Return(os_handle_));
         // [状態] - cplat_syslog_sink_create() から os_handle_ を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_syslog_sink_dispose(_)).WillByDefault(Return());
+        ON_CALL(mock_cplat, cplat_syslog_sink_create(_, _)).WillByDefault(Return(os_handle_));
         // [状態] - cplat_syslog_sink_dispose() から戻るように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_syslog_sink_dispose(_)).WillByDefault(Return());
 #elif defined(PLATFORM_WINDOWS)
-        ON_CALL(mock_cplat, cplat_etw_provider_create(_)).WillByDefault(Return(os_handle_));
         // [状態] - cplat_etw_provider_create() から os_handle_ を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_etw_provider_dispose(_)).WillByDefault(Return());
+        ON_CALL(mock_cplat, cplat_etw_provider_create(_)).WillByDefault(Return(os_handle_));
         // [状態] - cplat_etw_provider_dispose() から戻るように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_etw_provider_dispose(_)).WillByDefault(Return());
 #endif /* PLATFORM_ */
     }
     // [サブ手順終了]
@@ -51,9 +51,9 @@ TEST_F(tracerAllocFailureTest, create_returns_null_when_handle_allocation_fails)
     // Arrange
     // Pre-Assert
     /* cplat_tracer は不透明型でサイズを指定できない。生成時の malloc はハンドル確保の 1 回だけである */
-    EXPECT_CALL(mock_cplat, cplat_malloc(_))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
-                                    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_dispose(os_handle_))
         .Times(
@@ -65,11 +65,9 @@ TEST_F(tracerAllocFailureTest, create_returns_null_when_handle_allocation_fails)
         CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED); // [手順] - CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED を指定して cplat_tracer_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(nullptr,
-              handle); // [確認_異常系] - cplat_tracer_create() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        (size_t)0,
-        cplat_internal_trace_registry_count()); // [確認_異常系] - cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry へ登録されないことの確認)
+    EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_tracer_create() の戻り値が nullptr であること。
+    // [確認_異常系] - cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry へ登録されないことの確認)
+    EXPECT_EQ((size_t)0, cplat_internal_trace_registry_count());
 }
 
 #if defined(PLATFORM_LINUX)
@@ -81,9 +79,9 @@ TEST_F(tracerAllocFailureTest, create_returns_null_when_name_duplication_fails)
 {
     // Arrange
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_strdup(_))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - cplat_strdup() が 1 回呼び出されること。
-                                    // [Pre-Assert手順] - cplat_strdup() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_strdup() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_strdup() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_strdup(_)).WillOnce(Return(nullptr));
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_dispose(os_handle_))
         .Times(
             1); // [Pre-Assert確認_異常系] - cplat_syslog_sink_dispose() が os_handle_ を指定して 1 回呼び出されること。
@@ -93,11 +91,9 @@ TEST_F(tracerAllocFailureTest, create_returns_null_when_name_duplication_fails)
         CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED); // [手順] - CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED を指定して cplat_tracer_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(nullptr,
-              handle); // [確認_異常系] - cplat_tracer_create() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        (size_t)0,
-        cplat_internal_trace_registry_count()); // [確認_異常系] - cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry へ登録されないことの確認)
+    EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_tracer_create() の戻り値が nullptr であること。
+    // [確認_異常系] - cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry へ登録されないことの確認)
+    EXPECT_EQ((size_t)0, cplat_internal_trace_registry_count());
 }
 
 #endif /* PLATFORM_LINUX */
@@ -108,20 +104,18 @@ TEST_F(tracerAllocFailureTest, create_returns_null_when_registry_expansion_fails
 {
     // Arrange
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。
-                                    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
 
     // Act
     cplat_tracer *handle = cplat_tracer_create(
         CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED); // [手順] - CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED を指定して cplat_tracer_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(nullptr,
-              handle); // [確認_異常系] - cplat_tracer_create() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        (size_t)0,
-        cplat_internal_trace_registry_count()); // [確認_異常系] - cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry が空のままであることの確認)
+    EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_tracer_create() の戻り値が nullptr であること。
+    // [確認_異常系] - cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry が空のままであることの確認)
+    EXPECT_EQ((size_t)0, cplat_internal_trace_registry_count());
 }
 
 // インスタンス識別付きの名前組み立てで確保に失敗した場合に設定が失敗することの確認
@@ -135,9 +129,9 @@ TEST_F(tracerAllocFailureTest, set_name_fails_when_effective_name_allocation_fai
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_tracer_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_malloc(_))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
-                                    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
     int actual_ret =
@@ -145,8 +139,8 @@ TEST_F(tracerAllocFailureTest, set_name_fails_when_effective_name_allocation_fai
                               42); // [手順] - インスタンス識別 42 を指定して cplat_tracer_set_name() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
-              actual_ret); // [確認_異常系] - cplat_tracer_set_name() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    // [確認_異常系] - cplat_tracer_set_name() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
 
     // Cleanup
     cplat_tracer_dispose(&handle);

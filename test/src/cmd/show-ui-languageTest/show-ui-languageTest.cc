@@ -21,6 +21,8 @@ namespace
 // [サブ手順 名前=show_ui_languageTest.expect_ui_language_tag]
 void expect_ui_language_tag(NiceMock<Mock_cplat> &mock, const char *const tag)
 {
+    // [Pre-Assert確認_正常系] - cplat_ui_language_get_tag() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_ui_language_get_tag() から、指定した表示言語タグを出力バッファーへコピーして CPLAT_OK を返す。
     EXPECT_CALL(mock, cplat_ui_language_get_tag(_, _))
         .WillOnce(Invoke(
             [tag](char *tag_out, size_t tag_size)
@@ -34,8 +36,6 @@ void expect_ui_language_tag(NiceMock<Mock_cplat> &mock, const char *const tag)
                 memcpy(tag_out, tag, length + 1U);
                 return CPLAT_OK;
             }));
-    // [Pre-Assert確認_正常系] - cplat_ui_language_get_tag() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_ui_language_get_tag() から、指定した表示言語タグを出力バッファーへコピーして CPLAT_OK を返す。
 }
 // [サブ手順終了]
 
@@ -106,10 +106,9 @@ TEST_F(show_ui_languageTest, main_reports_failure)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_ui_language_get_tag(_, _))
-        .WillOnce(Return(
-            CPLAT_ERR_INVALID_ARGUMENT)); // [Pre-Assert確認_異常系] - cplat_ui_language_get_tag() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_ui_language_get_tag() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から CPLAT_ERR_INVALID_ARGUMENT を返す。
+    EXPECT_CALL(mock_cplat_, cplat_ui_language_get_tag(_, _)).WillOnce(Return(CPLAT_ERR_INVALID_ARGUMENT));
     EXPECT_CALL(mock_stdio_, printf(_, _, _, _)).Times(0); // [Pre-Assert確認_異常系] - printf() が呼び出されないこと。
 
     // Act
@@ -166,10 +165,9 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_usage_print_fails)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
-                                 // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     testing::internal::CaptureStderr();
@@ -179,9 +177,8 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_usage_print_fails)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
 
 // --help の後の fflush(stdout) が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -192,9 +189,9 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_flush_fails)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio_, fflush(_, _, _, stdout))
-        .WillOnce(Return(EOF)); // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
-                                // [Pre-Assert手順] - fflush() から EOF を返す。
+    // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio_, fflush(_, _, _, stdout)).WillOnce(Return(EOF));
 
     // Act
     testing::internal::CaptureStderr();
@@ -204,9 +201,8 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_flush_fails)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
 
 // --help の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -217,9 +213,9 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_stream_has_error)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio_, ferror(_, _, _, stdout))
-        .WillOnce(Return(1)); // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - ferror() から 1 を返す。
+    // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - ferror() から 1 を返す。
+    EXPECT_CALL(mock_stdio_, ferror(_, _, _, stdout)).WillOnce(Return(1));
 
     // Act
     testing::internal::CaptureStderr();
@@ -229,9 +225,8 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_stream_has_error)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("failed to write stdout.")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
 
 // 言語タグの出力に失敗した場合に EXIT_FAILURE を返すことの確認
@@ -245,10 +240,9 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_tag_print_fails)
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
     expect_ui_language_tag(mock_cplat_, "ja-JP"); // 表示言語の取得が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から、言語タグ "ja-JP" を出力バッファーに設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("ja-JP\n")))
-        .WillOnce(Return(
-            -1)); // [Pre-Assert確認_異常系] - printf() が "ja-JP\n" と等しい文字列を指定して 1 回呼び出されること。
-                  // [Pre-Assert手順] - printf() から -1 を返す。
+    // [Pre-Assert確認_異常系] - printf() が "ja-JP\n" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - printf() から -1 を返す。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("ja-JP\n"))).WillOnce(Return(-1));
 
     // Act
     // [手順] - 出力が失敗する状態で、引数を指定せずに __real_main() を呼び出す。

@@ -65,8 +65,8 @@ TEST_F(stdioSnprintfTest, truncation_clears_buffer)
         "abcd"); // [手順] - 終端を含めて 5 バイトを要する "abcd" を指定して cplat_snprintf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。(切り詰めた結果が残らないことの確認)
 }
 
@@ -82,8 +82,8 @@ TEST_F(stdioSnprintfTest, null_dest_returns_invalid_argument)
         cplat_snprintf(nullptr, 16u, "abc"); // [手順] - 書き込み先に nullptr を渡して cplat_snprintf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // バッファー サイズが 0 の場合に引数エラーになることの確認
@@ -99,8 +99,8 @@ TEST_F(stdioSnprintfTest, zero_dest_size_returns_invalid_argument)
         cplat_snprintf(buf, 0u, "abc"); // [手順] - バッファー サイズに 0 を渡して cplat_snprintf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 書式が NULL の場合に引数エラーになることの確認
@@ -116,8 +116,8 @@ TEST_F(stdioSnprintfTest, null_format_returns_invalid_argument)
         cplat_snprintf(buf, sizeof(buf), nullptr); // [手順] - 書式に nullptr を渡して cplat_snprintf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // va_list 版でも書式化結果が書き込まれることの確認
@@ -152,7 +152,7 @@ TEST_F(stdioSnprintfTest, vsnprintf_truncation_clears_buffer)
         "abcd"); // [手順] - バッファーに収まらない "abcd" を指定して call_cplat_vsnprintf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - call_cplat_vsnprintf() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - call_cplat_vsnprintf() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。(切り詰めた結果が残らないことの確認)
 }

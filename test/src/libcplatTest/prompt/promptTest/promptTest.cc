@@ -21,8 +21,7 @@ class promptTest : public Test
     {
         promptFakeReset();
         prompt_ = cplat_prompt_create(nullptr);
-        ASSERT_NE(nullptr, prompt_);
-        // [状態確認] - prompt_ が nullptr 以外であること。
+        ASSERT_NE(nullptr, prompt_); // [状態確認] - prompt_ が nullptr 以外であること。
         /* 端末に接続していない実行環境でも対話パスを通すため、TTY 状態を直接立てる */
         prompt_->is_tty = 1;
     }
@@ -61,14 +60,11 @@ TEST_F(promptTest, create_applies_default_options)
         cplat_prompt_create(nullptr); // [手順] - options に nullptr を指定して cplat_prompt_create() を呼び出す。
 
     // Assert
-    ASSERT_NE(nullptr,
-              handle); // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
-    EXPECT_EQ((size_t)CPLAT_PROMPT_HISTORY_DEFAULT,
-              handle->history_max); // [確認_正常系] - handle->history_max が CPLAT_PROMPT_HISTORY_DEFAULT であること。
-    EXPECT_EQ(
-        (size_t)CPLAT_PROMPT_INPUT_BYTES_DEFAULT,
-        handle
-            ->input_max_bytes); // [確認_正常系] - handle->input_max_bytes が CPLAT_PROMPT_INPUT_BYTES_DEFAULT であること。
+    ASSERT_NE(nullptr, handle); // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
+    // [確認_正常系] - handle->history_max が CPLAT_PROMPT_HISTORY_DEFAULT であること。
+    EXPECT_EQ((size_t)CPLAT_PROMPT_HISTORY_DEFAULT, handle->history_max);
+    // [確認_正常系] - handle->input_max_bytes が CPLAT_PROMPT_INPUT_BYTES_DEFAULT であること。
+    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_BYTES_DEFAULT, handle->input_max_bytes);
 
     // Cleanup
     cplat_prompt_dispose(handle);
@@ -93,8 +89,7 @@ TEST_F(promptTest, create_applies_given_options)
         cplat_prompt_create(&options); // [手順] - オプションを指定して cplat_prompt_create() を呼び出す。
 
     // Assert
-    ASSERT_NE(nullptr,
-              handle);                  // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, handle);         // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
     EXPECT_EQ(4u, handle->history_max); // [確認_正常系] - handle->history_max が 4 であること。
     EXPECT_EQ(8u, handle->edit_cap);    // [確認_正常系] - handle->edit_cap が 8 であること。
     EXPECT_EQ(64u, handle->input_max_bytes); // [確認_正常系] - handle->input_max_bytes が 64 であること。
@@ -141,15 +136,12 @@ TEST_F(promptTest, readline_rejects_invalid_arguments)
                                  1); // [手順] - buf_size に 0 を指定して cplat_prompt_readline_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_prompt); // [確認_異常系] - prompt が nullptr のときの cplat_prompt_readline_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_buf); // [確認_異常系] - buf が nullptr のときの cplat_prompt_readline_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_zero_size); // [確認_異常系] - buf_size が 0 のときの cplat_prompt_readline_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - prompt が nullptr のときの cplat_prompt_readline_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_prompt);
+    // [確認_異常系] - buf が nullptr のときの cplat_prompt_readline_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_buf);
+    // [確認_異常系] - buf_size が 0 のときの cplat_prompt_readline_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero_size);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -173,12 +165,10 @@ TEST_F(promptTest, readline_returns_typed_line_on_enter)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
     EXPECT_STREQ("abc", buf);        // [確認_正常系] - buf が "abc" であること。
-    EXPECT_EQ(
-        1,
-        promptFakeEnterRawCount()); // [確認_正常系] - promptFakeEnterRawCount() の戻り値が 1 であること。(raw モードへ 1 回移行したことの確認)
-    EXPECT_EQ(
-        1,
-        promptFakeLeaveRawCount()); // [確認_正常系] - promptFakeLeaveRawCount() の戻り値が 1 であること。(raw モードを 1 回解除したことの確認)
+    // [確認_正常系] - promptFakeEnterRawCount() の戻り値が 1 であること。(raw モードへ 1 回移行したことの確認)
+    EXPECT_EQ(1, promptFakeEnterRawCount());
+    // [確認_正常系] - promptFakeLeaveRawCount() の戻り値が 1 であること。(raw モードを 1 回解除したことの確認)
+    EXPECT_EQ(1, promptFakeLeaveRawCount());
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -198,9 +188,8 @@ TEST_F(promptTest, readline_returns_eof_when_input_ends)
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, actual_ret); // [確認_異常系] - readline() の戻り値が CPLAT_ERR_EOF であること。
     EXPECT_STREQ("", buf);                // [確認_異常系] - buf が "" であること。(確定前の入力が残らないことの確認)
-    EXPECT_EQ(
-        1,
-        promptFakeLeaveRawCount()); // [確認_異常系] - promptFakeLeaveRawCount() の戻り値が 1 であること。(raw モードを 1 回解除したことの確認)
+    // [確認_異常系] - promptFakeLeaveRawCount() の戻り値が 1 であること。(raw モードを 1 回解除したことの確認)
+    EXPECT_EQ(1, promptFakeLeaveRawCount());
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -323,9 +312,8 @@ TEST_F(promptTest, readline_right_arrow_moves_cursor_forward)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "acb",
-        buf); // [確認_正常系] - buf が "acb" であること。(右矢印でカーソルが末尾へ戻り、'b' が末尾へ入ったことの確認)
+    // [確認_正常系] - buf が "acb" であること。(右矢印でカーソルが末尾へ戻り、'b' が末尾へ入ったことの確認)
+    EXPECT_STREQ("acb", buf);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -396,8 +384,8 @@ TEST_F(promptTest, readline_ignores_unknown_escape_sequence)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("a",
-                 buf); // [確認_正常系] - buf が "a" であること。(未対応のエスケープ シーケンスが無視されたことの確認)
+    // [確認_正常系] - buf が "a" であること。(未対応のエスケープ シーケンスが無視されたことの確認)
+    EXPECT_STREQ("a", buf);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -471,8 +459,8 @@ TEST_F(promptTest, readline_backspace_removes_whole_utf8_character)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("a",
-                 buf); // [確認_正常系] - buf が "a" であること。(日本語 1 文字を 3 バイトまとめて削除したことの確認)
+    // [確認_正常系] - buf が "a" であること。(日本語 1 文字を 3 バイトまとめて削除したことの確認)
+    EXPECT_STREQ("a", buf);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -491,8 +479,8 @@ TEST_F(promptTest, readline_truncates_line_to_buffer_size)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc",
-                 buf); // [確認_正常系] - buf が "abc" であること。(出力バッファーに収まる 3 文字へ切り詰めたことの確認)
+    // [確認_正常系] - buf が "abc" であること。(出力バッファーに収まる 3 文字へ切り詰めたことの確認)
+    EXPECT_STREQ("abc", buf);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -507,8 +495,7 @@ TEST_F(promptTest, readline_stops_accepting_characters_at_input_limit)
     options.input_max_bytes = 4u;
 
     cplat_prompt *limited = cplat_prompt_create(&options); // [状態] - 入力上限 4 バイトのハンドルを用意する。
-    ASSERT_NE(nullptr,
-              limited); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, limited); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
     limited->is_tty = 1;
     promptFakeSetInput("abcdef\r");
 
@@ -521,10 +508,8 @@ TEST_F(promptTest, readline_stops_accepting_characters_at_input_limit)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        3u,
-        std::strlen(
-            buf)); // [確認_正常系] - std::strlen() の戻り値が 3 であること。(入力上限に収まる 3 文字まで受け付けたことの確認)
+    // [確認_正常系] - std::strlen() の戻り値が 3 であること。(入力上限に収まる 3 文字まで受け付けたことの確認)
+    EXPECT_EQ(3u, std::strlen(buf));
 
     // Cleanup
     cplat_prompt_dispose(limited);
@@ -542,8 +527,9 @@ TEST_F(promptTest, history_up_recalls_previous_line)
     // Arrange
     char buf[32];
 
-    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf))); // [状態] - "first" を履歴へ登録しておく。
+    // [状態] - "first" を履歴へ登録しておく。
     // [状態確認] - readline() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf)));
 
     // Pre-Assert
 
@@ -564,10 +550,12 @@ TEST_F(promptTest, history_down_returns_to_newer_entry)
     // Arrange
     char buf[32];
 
-    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf))); // [状態] - "first" を履歴へ登録する。
+    // [状態] - "first" を履歴へ登録する。
     // [状態確認] - "first" を登録する readline() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, readline("second\r", buf, sizeof(buf))); // [状態] - 履歴へ 2 件を登録しておく。
+    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf)));
+    // [状態] - 履歴へ 2 件を登録しておく。
     // [状態確認] - "second" を登録する readline() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, readline("second\r", buf, sizeof(buf)));
 
     // Pre-Assert
 
@@ -578,8 +566,8 @@ TEST_F(promptTest, history_down_returns_to_newer_entry)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("second\0",
-                 buf); // [確認_正常系] - buf が "second\0" であること。(新しい側の履歴 "second" が戻ったことの確認)
+    // [確認_正常系] - buf が "second\0" であること。(新しい側の履歴 "second" が戻ったことの確認)
+    EXPECT_STREQ("second\0", buf);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -590,8 +578,9 @@ TEST_F(promptTest, history_down_restores_saved_line_at_newest)
     // Arrange
     char buf[32];
 
-    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf))); // [状態] - 履歴へ 1 件を登録しておく。
+    // [状態] - 履歴へ 1 件を登録しておく。
     // [状態確認] - readline() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf)));
 
     // Pre-Assert
 
@@ -634,8 +623,9 @@ TEST_F(promptTest, history_does_not_record_empty_line)
     // Arrange
     char buf[32];
 
-    ASSERT_EQ(CPLAT_OK, readline("\r", buf, sizeof(buf))); // [状態] - 空行を確定しておく。
+    // [状態] - 空行を確定しておく。
     // [状態確認] - 空行を確定する readline() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, readline("\r", buf, sizeof(buf)));
 
     // Pre-Assert
 
@@ -657,9 +647,9 @@ TEST_F(promptTest, history_is_independent_per_call_site)
     // Arrange
     char buf[32];
 
-    ASSERT_EQ(CPLAT_OK,
-              readline("first\r", buf, sizeof(buf), "a.cc", 10)); // [状態] - 呼び出し位置 a.cc:10 で履歴を作る。
+    // [状態] - 呼び出し位置 a.cc:10 で履歴を作る。
     // [状態確認] - 呼び出し位置 a.cc:10 の readline() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf), "a.cc", 10));
 
     // Pre-Assert
 
@@ -687,16 +677,15 @@ TEST_F(promptTest, history_discards_oldest_entry_over_limit)
     options.history_max = 2u;
 
     cplat_prompt *limited = cplat_prompt_create(&options); // [状態] - 履歴上限 2 件のハンドルを用意する。
-    ASSERT_NE(nullptr,
-              limited); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, limited); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
     limited->is_tty = 1;
 
     for (const char *line : {"one\r", "two\r", "three\r"})
     {
         promptFakeSetInput(line);
-        ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_at(limited, buf, sizeof(buf), ">> ", "promptTest.cc",
-                                                     1)); // [状態] - 3 件を順に確定して上限を超えさせる。
+        // [状態] - 3 件を順に確定して上限を超えさせる。
         // [状態確認] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_at(limited, buf, sizeof(buf), ">> ", "promptTest.cc", 1));
     }
 
     // Pre-Assert
@@ -709,9 +698,8 @@ TEST_F(promptTest, history_discards_oldest_entry_over_limit)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "two",
-        buf); // [確認_正常系] - buf が "two" であること。(最古の "one" が破棄され、遡れる最古が "two" であることの確認)
+    // [確認_正常系] - buf が "two" であること。(最古の "one" が破棄され、遡れる最古が "two" であることの確認)
+    EXPECT_STREQ("two", buf);
 
     // Cleanup
     cplat_prompt_dispose(limited);
@@ -761,15 +749,12 @@ TEST_F(promptTest, readline_fmt_rejects_invalid_arguments)
         ">> "); // [手順] - buf_size に 0 を指定して cplat_prompt_readline_fmt_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_prompt); // [確認_異常系] - prompt が nullptr のときの cplat_prompt_readline_fmt_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_buf); // [確認_異常系] - buf が nullptr のときの cplat_prompt_readline_fmt_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_zero_size); // [確認_異常系] - buf_size が 0 のときの cplat_prompt_readline_fmt_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - prompt が nullptr のときの cplat_prompt_readline_fmt_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_prompt);
+    // [確認_異常系] - buf が nullptr のときの cplat_prompt_readline_fmt_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_buf);
+    // [確認_異常系] - buf_size が 0 のときの cplat_prompt_readline_fmt_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero_size);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -794,11 +779,10 @@ TEST_F(promptTest, readline_falls_back_to_fgets_when_not_tty)
                                  1); // [手順] - 標準入力が空の状態で cplat_prompt_readline_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_EOF,
-              actual_ret); // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。
-    EXPECT_EQ(
-        0,
-        promptFakeEnterRawCount()); // [確認_異常系] - promptFakeEnterRawCount() の戻り値が 0 であること。(raw モードへ移行しないことの確認)
+    // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。
+    EXPECT_EQ(CPLAT_ERR_EOF, actual_ret);
+    // [確認_異常系] - promptFakeEnterRawCount() の戻り値が 0 であること。(raw モードへ移行しないことの確認)
+    EXPECT_EQ(0, promptFakeEnterRawCount());
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -814,10 +798,10 @@ TEST_F(promptTest, readline_fallback_reports_buffer_too_small)
     prompt_->is_tty = 0; // [状態] - TTY でない状態にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(empty, empty + sizeof(empty)), Return(CPLAT_ERR_BUFFER_TOO_SMALL)));
     // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fgets() から、空文字列を設定して CPLAT_ERR_BUFFER_TOO_SMALL を返す。
+    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
+        .WillOnce(DoAll(SetArrayArgument<0>(empty, empty + sizeof(empty)), Return(CPLAT_ERR_BUFFER_TOO_SMALL)));
 
     // Act
     int actual_ret =
@@ -825,9 +809,8 @@ TEST_F(promptTest, readline_fallback_reports_buffer_too_small)
                                  1); // [手順] - 行が収まらない非 TTY の状態で cplat_prompt_readline_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。(切り詰め時に出力先が空文字列になることの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
@@ -853,8 +836,8 @@ TEST_F(promptTest, readline_with_initial_returns_initial_text_on_enter)
         1); // [手順] - 初期値を指定して cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_STREQ("edit 1 abc", buf); // [確認_正常系] - buf が "edit 1 abc" であること。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
@@ -876,10 +859,10 @@ TEST_F(promptTest, readline_with_initial_places_cursor_at_end)
         1); // [手順] - 初期値 "abc" を指定して cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abX",
-                 buf); // [確認_正常系] - buf が "abX" であること。(末尾の 'c' を削除し、'X' を追加したことの確認)
+    // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - buf が "abX" であること。(末尾の 'c' を削除し、'X' を追加したことの確認)
+    EXPECT_STREQ("abX", buf);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -900,8 +883,8 @@ TEST_F(promptTest, readline_with_initial_allows_insert_at_head)
         1); // [手順] - 初期値 "bc" を指定して cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_STREQ("abc", buf); // [確認_正常系] - buf が "abc" であること。(先頭に 'a' を挿入したことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
@@ -913,8 +896,9 @@ TEST_F(promptTest, readline_with_initial_restores_initial_text_after_history)
     // Arrange
     char buf[32];
 
-    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf))); // [状態] - "first" を履歴へ登録しておく。
+    // [状態] - "first" を履歴へ登録しておく。
     // [状態確認] - readline() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, readline("first\r", buf, sizeof(buf)));
     promptFakeSetInput("\x1B[A\x1B[B\r"); // [状態] - 上矢印、下矢印、Enter を入力する。
 
     // Pre-Assert
@@ -925,11 +909,10 @@ TEST_F(promptTest, readline_with_initial_restores_initial_text_after_history)
         1); // [手順] - 同じ呼び出し元の履歴を持つ状態で初期値を指定して cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "initial",
-        buf); // [確認_正常系] - buf が "initial" であること。(履歴から最新へ戻ったとき、退避した初期値へ戻ったことの確認)
+    // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - buf が "initial" であること。(履歴から最新へ戻ったとき、退避した初期値へ戻ったことの確認)
+    EXPECT_STREQ("initial", buf);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -950,8 +933,8 @@ TEST_F(promptTest, readline_with_initial_accepts_null_initial_text)
         1); // [手順] - 初期値に nullptr を指定して cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_STREQ("xyz", buf); // [確認_正常系] - buf が "xyz" であること。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
@@ -977,15 +960,13 @@ TEST_F(promptTest, readline_with_initial_rejects_control_character_without_readi
                                  1); // [手順] - 続けて初期値なしで cplat_prompt_readline_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - 改行を含む初期値を指定した cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        0,
-        actual_enter_raw_count); // [確認_異常系] - actual_enter_raw_count が 0 であること。(raw モードへ移行しないことの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_next); // [確認_異常系] - 後続の cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc", buf);   // [確認_異常系] - buf が "abc" であること。(入力が消費されずに残っていたことの確認)
+    // [確認_異常系] - 改行を含む初期値を指定した cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - actual_enter_raw_count が 0 であること。(raw モードへ移行しないことの確認)
+    EXPECT_EQ(0, actual_enter_raw_count);
+    // [確認_異常系] - 後続の cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_next);
+    EXPECT_STREQ("abc", buf); // [確認_異常系] - buf が "abc" であること。(入力が消費されずに残っていたことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -1000,8 +981,7 @@ TEST_F(promptTest, readline_with_initial_rejects_text_over_input_limit)
     options.input_initial_capacity = 4u;
     options.input_max_bytes = 8u; // [状態] - 入力上限 8 バイトのハンドルを用意する。
     cplat_prompt *handle = cplat_prompt_create(&options);
-    ASSERT_NE(nullptr,
-              handle); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, handle); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
     handle->is_tty = 1;
 
     // Pre-Assert
@@ -1015,15 +995,12 @@ TEST_F(promptTest, readline_with_initial_rejects_text_over_input_limit)
         1); // [手順] - NUL を含めて 9 バイトの初期値を指定して cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_EOF,
-        actual_ret_fit); // [確認_正常系] - 上限ちょうどの初期値を指定した cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_EOF であること。
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret_over); // [確認_異常系] - 上限を超える初期値を指定した cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_STREQ(
-        "",
-        buf); // [確認_異常系] - buf が "" であること。(上限を超える初期値を拒否したとき、出力先が空になることの確認)
+    // [確認_正常系] - 上限ちょうどの初期値を指定した cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_EOF であること。
+    EXPECT_EQ(CPLAT_ERR_EOF, actual_ret_fit);
+    // [確認_異常系] - 上限を超える初期値を指定した cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_over);
+    // [確認_異常系] - buf が "" であること。(上限を超える初期値を拒否したとき、出力先が空になることの確認)
+    EXPECT_STREQ("", buf);
 
     // Cleanup
     cplat_prompt_dispose(handle);
@@ -1042,10 +1019,10 @@ TEST_F(promptTest, readline_with_initial_ignores_initial_text_when_not_tty)
     prompt_->is_tty = 0; // [状態] - TTY でない状態にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(piped, piped + sizeof(piped)), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fgets() から、"piped" を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
+        .WillOnce(DoAll(SetArrayArgument<0>(piped, piped + sizeof(piped)), Return(CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_prompt_readline_with_initial_at(
@@ -1053,13 +1030,12 @@ TEST_F(promptTest, readline_with_initial_ignores_initial_text_when_not_tty)
         1); // [手順] - 初期値を指定し、非 TTY の状態で cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("piped",
-                 buf); // [確認_正常系] - buf が "piped" であること。(初期値ではなく、読み取った行が返ったことの確認)
-    EXPECT_EQ(
-        0,
-        promptFakeEnterRawCount()); // [確認_正常系] - promptFakeEnterRawCount() の戻り値が 0 であること。(raw モードへ移行しないことの確認)
+    // [確認_正常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - buf が "piped" であること。(初期値ではなく、読み取った行が返ったことの確認)
+    EXPECT_STREQ("piped", buf);
+    // [確認_正常系] - promptFakeEnterRawCount() の戻り値が 0 であること。(raw モードへ移行しないことの確認)
+    EXPECT_EQ(0, promptFakeEnterRawCount());
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -1084,15 +1060,12 @@ TEST_F(promptTest, readline_with_initial_rejects_invalid_arguments)
         1); // [手順] - 出力先のバイト数に 0 を指定して cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_handle); // [確認_異常系] - ハンドルが nullptr のときの cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_buf); // [確認_異常系] - 出力先が nullptr のときの cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_size); // [確認_異常系] - バイト数が 0 のときの cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - ハンドルが nullptr のときの cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_handle);
+    // [確認_異常系] - 出力先が nullptr のときの cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_buf);
+    // [確認_異常系] - バイト数が 0 のときの cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_size);
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -1230,6 +1203,8 @@ TEST_F(promptTest, completion_render_clips_and_scrolls_in_display_columns)
     cplat_prompt_completion_set(prompt_, complete_path, &probe);
     promptFakeSetInput("s\t\r");
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - 描画する入力と候補を出力すること。
+    // [Pre-Assert手順] - 出力バイト列を記録する。
     EXPECT_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _))
         .WillRepeatedly(Invoke(
             [&written](const char *, int, const char *, const void *data, size_t size, size_t count, FILE *)
@@ -1238,8 +1213,6 @@ TEST_F(promptTest, completion_render_clips_and_scrolls_in_display_columns)
                 written += '|';
                 return count;
             }));
-    // [Pre-Assert確認_正常系] - 描画する入力と候補を出力すること。
-    // [Pre-Assert手順] - 出力バイト列を記録する。
     // Act
     int result = cplat_prompt_readline_at(prompt_, output, sizeof(output), "\033[32m\xE3\x81\x82> \033[0m", "width", 1);
     // [手順] - 幅 7 の端末で幅 4 のプロンプトを使い補完を確定する。
@@ -1261,16 +1234,16 @@ TEST_F(promptTest, redirected_output_disables_interactive_input)
     char output[16] = {};
     const char input[] = "s\t";
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDIN)).WillOnce(Return(1));
     // [Pre-Assert確認_正常系] - 入力の端末判定を行うこと。
     // [Pre-Assert手順] - cplat_isatty() から 1 を返す。
-    EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDOUT)).WillOnce(Return(0));
+    EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDIN)).WillOnce(Return(1));
     // [Pre-Assert確認_正常系] - 出力の端末判定を行うこと。
     // [Pre-Assert手順] - cplat_isatty() から 0 を返す。
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
+    EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDOUT)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - 通常の行入力を行うこと。
     // [Pre-Assert手順] - Tab を含む行を返す。
+    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
+        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
     // Act
     auto *handle = cplat_prompt_create(nullptr);
     cplat_prompt_completion_set(handle, complete_path, &probe);
@@ -1361,12 +1334,12 @@ TEST_F(promptTest, create_detects_input_and_output_terminals)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDIN)).WillOnce(Return(1));
     // [Pre-Assert確認_正常系] - 入力の端末判定を 1 回行うこと。
     // [Pre-Assert手順] - 端末であることを返す。
-    EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDOUT)).WillOnce(Return(1));
+    EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDIN)).WillOnce(Return(1));
     // [Pre-Assert確認_正常系] - 出力の端末判定を 1 回行うこと。
     // [Pre-Assert手順] - 端末であることを返す。
+    EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDOUT)).WillOnce(Return(1));
     // Act
     cplat_prompt *handle = cplat_prompt_create(nullptr); // [手順] - 両方が端末の状態で生成する。
     // Assert
@@ -1385,8 +1358,7 @@ TEST_F(promptTest, history_resets_horizontal_view_for_shorter_line)
     char output[32] = {};
     size_t previous_view = 0U;
     promptFakeSetColumns(8U);
-    ASSERT_EQ(CPLAT_OK, readline("a\r", output, sizeof(output)));
-    // [状態確認] - 短い履歴を準備できること。
+    ASSERT_EQ(CPLAT_OK, readline("a\r", output, sizeof(output))); // [状態確認] - 短い履歴を準備できること。
     // Pre-Assert
     // Act
     int previous = readline("0123456789\033[A\r", output, sizeof(output));
@@ -1424,19 +1396,16 @@ TEST_F(promptTest, renders_complete_utf8_characters)
                     rendered.emplace_back(static_cast<const char *>(data), size * count);
                 }
                 return count;
-            });
-    // [状態] - 入力行として出力したバイト列を記録する。
+            }); // [状態] - 入力行として出力したバイト列を記録する。
     // Act
     int result = readline("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88\r", output, sizeof(output));
     // [手順] - 「テスト」を 1 バイトずつ入力する。
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力を確定できること。
-    EXPECT_STREQ("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88", output);
-    // [確認_正常系] - 入力された文字列を保持すること。
+    EXPECT_EQ(CPLAT_OK, result);                                  // [確認_正常系] - 入力を確定できること。
+    EXPECT_STREQ("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88", output); // [確認_正常系] - 入力された文字列を保持すること。
     ASSERT_EQ(3U, rendered.size());                     // [確認_正常系] - 完成した 3 文字についてだけ描画すること。
     EXPECT_EQ("\xE3\x83\x86", rendered[0]);             // [確認_正常系] - 「テ」を描画すること。
     EXPECT_EQ("\xE3\x83\x86\xE3\x82\xB9", rendered[1]); // [確認_正常系] - 「テス」を描画すること。
-    EXPECT_EQ("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88", rendered[2]);
-    // [確認_正常系] - 「テスト」を描画すること。
+    EXPECT_EQ("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88", rendered[2]); // [確認_正常系] - 「テスト」を描画すること。
 }
 // [サブ手順参照 名前=promptTest.TearDown]

@@ -89,8 +89,8 @@ TEST_F(stdlibParseTest, parse_int64_base_auto_detect)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_parse_int64() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ((int64_t)16,
-              value); // [確認_正常系] - value が 16 であること。(基数 0 で "0x10" が 16 として変換されたことの確認)
+    // [確認_正常系] - value が 16 であること。(基数 0 で "0x10" が 16 として変換されたことの確認)
+    EXPECT_EQ((int64_t)16, value);
 }
 
 // int64_t の上限と下限が変換できることの確認
@@ -109,11 +109,11 @@ TEST_F(stdlibParseTest, parse_int64_boundary_values)
                                     10); // [手順] - INT64_MIN の 10 進表記を指定して cplat_parse_int64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              max_ret); // [確認_正常系] - INT64_MAX を渡した cplat_parse_int64() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - INT64_MAX を渡した cplat_parse_int64() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, max_ret);
     EXPECT_EQ(INT64_MAX, max_value); // [確認_正常系] - max_value が INT64_MAX であること。
-    EXPECT_EQ(CPLAT_OK,
-              min_ret); // [確認_正常系] - INT64_MIN を渡した cplat_parse_int64() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - INT64_MIN を渡した cplat_parse_int64() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, min_ret);
     EXPECT_EQ(INT64_MIN, min_value); // [確認_正常系] - min_value が INT64_MIN であること。
 }
 
@@ -129,8 +129,8 @@ TEST_F(stdlibParseTest, parse_int64_empty_text)
     int actual_ret = cplat_parse_int64(&value, "", 10); // [手順] - 空文字列を指定して cplat_parse_int64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER,
-              actual_ret); // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
 }
 
 // 末尾に余分な文字が残る場合に変換エラーになることの確認
@@ -146,8 +146,8 @@ TEST_F(stdlibParseTest, parse_int64_trailing_garbage)
         &value, "12abc", 10); // [手順] - 末尾に文字が続く "12abc" を指定して cplat_parse_int64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER,
-              actual_ret); // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
 }
 
 // int64_t の範囲を超える入力が範囲外エラーになることの確認
@@ -164,8 +164,8 @@ TEST_F(stdlibParseTest, parse_int64_out_of_range)
                           10); // [手順] - INT64_MAX を超える 20 桁の数値を指定して cplat_parse_int64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE,
-              actual_ret); // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
 }
 
 // 格納先が NULL の場合に引数エラーになることの確認
@@ -180,8 +180,8 @@ TEST_F(stdlibParseTest, parse_int64_null_value_out)
         cplat_parse_int64(nullptr, "1", 10); // [手順] - 格納先に nullptr を渡して cplat_parse_int64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 変換元が NULL の場合に引数エラーになることの確認
@@ -197,8 +197,8 @@ TEST_F(stdlibParseTest, parse_int64_null_text)
         cplat_parse_int64(&value, nullptr, 10); // [手順] - 変換元に nullptr を渡して cplat_parse_int64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 範囲外の基数が引数エラーになることの確認
@@ -214,8 +214,8 @@ TEST_F(stdlibParseTest, parse_int64_invalid_base)
         &value, "1", 37); // [手順] - 上限 36 を超える基数 37 を指定して cplat_parse_int64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_parse_int64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // 符号なし整数が変換されることの確認
@@ -248,8 +248,8 @@ TEST_F(stdlibParseTest, parse_uint64_rejects_negative)
     int actual_ret = cplat_parse_uint64(&value, "-1", 10); // [手順] - "-1" を指定して cplat_parse_uint64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE,
-              actual_ret); // [確認_異常系] - cplat_parse_uint64() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - cplat_parse_uint64() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
 }
 
 // 先頭に空白を伴う負値も範囲外エラーになることの確認
@@ -265,8 +265,8 @@ TEST_F(stdlibParseTest, parse_uint64_rejects_negative_with_leading_space)
         &value, "  -1", 10); // [手順] - 先頭に空白を持つ "  -1" を指定して cplat_parse_uint64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE,
-              actual_ret); // [確認_異常系] - cplat_parse_uint64() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - cplat_parse_uint64() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
 }
 
 // int の範囲に収まる値が変換されることの確認
@@ -290,11 +290,9 @@ TEST_F(stdlibParseTest, parse_int_boundary_values)
                                   10); // [手順] - INT_MIN の 10 進表記を指定して cplat_parse_int() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              max_ret); // [確認_正常系] - INT_MAX を渡した cplat_parse_int() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, max_ret); // [確認_正常系] - INT_MAX を渡した cplat_parse_int() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(INT_MAX, max_value); // [確認_正常系] - max_value が INT_MAX であること。
-    EXPECT_EQ(CPLAT_OK,
-              min_ret); // [確認_正常系] - INT_MIN を渡した cplat_parse_int() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, min_ret); // [確認_正常系] - INT_MIN を渡した cplat_parse_int() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(INT_MIN, min_value); // [確認_正常系] - min_value が INT_MIN であること。
 }
 
@@ -316,12 +314,10 @@ TEST_F(stdlibParseTest, parse_int_out_of_range)
                         10); // [手順] - INT_MIN を 1 下回る -2147483649 を指定して cplat_parse_int() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        upper_ret); // [確認_異常系] - INT_MAX を超える値を渡した cplat_parse_int() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        lower_ret); // [確認_異常系] - INT_MIN を下回る値を渡した cplat_parse_int() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - INT_MAX を超える値を渡した cplat_parse_int() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, upper_ret);
+    // [確認_異常系] - INT_MIN を下回る値を渡した cplat_parse_int() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, lower_ret);
 }
 
 // 浮動小数の文字列が変換されることの確認
@@ -354,9 +350,8 @@ TEST_F(stdlibParseTest, parse_double_exponent)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_parse_double() の戻り値が CPLAT_OK であること。
-    EXPECT_DOUBLE_EQ(
-        2000.0,
-        value); // [確認_正常系] - value が 2000.0 であること。(指数表記の "2e3" が 2000.0 として変換されたことの確認)
+    // [確認_正常系] - value が 2000.0 であること。(指数表記の "2e3" が 2000.0 として変換されたことの確認)
+    EXPECT_DOUBLE_EQ(2000.0, value);
 }
 
 // 数値として解釈できない文字列が変換エラーになることの確認
@@ -372,8 +367,8 @@ TEST_F(stdlibParseTest, parse_double_invalid_text)
         cplat_parse_double(&value, "abc"); // [手順] - 数値でない "abc" を指定して cplat_parse_double() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER,
-              actual_ret); // [確認_異常系] - cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    // [確認_異常系] - cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
 }
 
 // 空文字列が浮動小数として変換されないことの確認
@@ -388,9 +383,8 @@ TEST_F(stdlibParseTest, parse_double_rejects_empty_text)
     int actual_ret = cplat_parse_double(&value, ""); // [手順] - 空文字列を指定して cplat_parse_double() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        actual_ret); // [確認_異常系] - 空文字列を渡した cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    // [確認_異常系] - 空文字列を渡した cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
 }
 
 // 数値の後ろに文字が残る浮動小数文字列が拒否されることの確認
@@ -407,9 +401,8 @@ TEST_F(stdlibParseTest, parse_double_rejects_trailing_garbage)
         "1.5x"); // [手順] - 数値の後ろに文字が残る "1.5x" を指定して cplat_parse_double() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        actual_ret); // [確認_異常系] - 末尾に文字が残る入力を渡した cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    // [確認_異常系] - 末尾に文字が残る入力を渡した cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
 }
 
 // double の範囲を超える入力が範囲外エラーになることの確認
@@ -425,8 +418,8 @@ TEST_F(stdlibParseTest, parse_double_out_of_range)
         &value, "1e400"); // [手順] - double の上限を超える "1e400" を指定して cplat_parse_double() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE,
-              actual_ret); // [確認_異常系] - cplat_parse_double() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - cplat_parse_double() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
 }
 
 // cplat_parse_uint64 が不正な引数を拒否することの確認
@@ -446,15 +439,12 @@ TEST_F(stdlibParseTest, parse_uint64_rejects_invalid_arguments)
         cplat_parse_uint64(&value, "1", 1); // [手順] - base に 1 を指定して cplat_parse_uint64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_value_out); // [確認_異常系] - value_out が nullptr のとき cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_text); // [確認_異常系] - text が nullptr のとき cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_invalid_base); // [確認_異常系] - base が 1 のとき cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - value_out が nullptr のとき cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value_out);
+    // [確認_異常系] - text が nullptr のとき cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_text);
+    // [確認_異常系] - base が 1 のとき cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_base);
 }
 
 // cplat_parse_uint64 が末尾に余分な文字を含む入力を拒否することの確認
@@ -470,8 +460,8 @@ TEST_F(stdlibParseTest, parse_uint64_trailing_garbage)
         &value, "12x", 10); // [手順] - 末尾に "x" を含む "12x" を指定して cplat_parse_uint64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER,
-              actual_ret); // [確認_異常系] - cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    // [確認_異常系] - cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
 }
 
 // 空文字列が符号なし整数として変換されないことの確認
@@ -487,9 +477,8 @@ TEST_F(stdlibParseTest, parse_uint64_rejects_empty_text)
         cplat_parse_uint64(&value, "", 10); // [手順] - 空文字列を指定して cplat_parse_uint64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        actual_ret); // [確認_異常系] - 空文字列を渡した cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    // [確認_異常系] - 空文字列を渡した cplat_parse_uint64() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
 }
 
 // cplat_parse_uint64 が uint64_t の範囲を超える入力を拒否することの確認
@@ -506,8 +495,8 @@ TEST_F(stdlibParseTest, parse_uint64_out_of_range)
                            10); // [手順] - uint64_t の上限を超える値を指定して cplat_parse_uint64() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE,
-              actual_ret); // [確認_異常系] - cplat_parse_uint64() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - cplat_parse_uint64() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
 }
 
 // cplat_parse_int が value_out に NULL を渡された場合に拒否することの確認
@@ -522,8 +511,8 @@ TEST_F(stdlibParseTest, parse_int_rejects_null_value_out)
         cplat_parse_int(nullptr, "1", 10); // [手順] - value_out に nullptr を指定して cplat_parse_int() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_parse_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_parse_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // cplat_parse_int が cplat_parse_int64 の失敗をそのまま返すことの確認
@@ -539,9 +528,8 @@ TEST_F(stdlibParseTest, parse_int_propagates_parse_int64_error)
         cplat_parse_int(&value, "abc", 10); // [手順] - 数値でない "abc" を指定して cplat_parse_int() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        actual_ret); // [確認_異常系] - cplat_parse_int() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。(cplat_parse_int64() の失敗がそのまま返されたことの確認)
+    // [確認_異常系] - cplat_parse_int() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。(cplat_parse_int64() の失敗がそのまま返されたことの確認)
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
 }
 
 // cplat_parse_double が不正な引数を拒否することの確認
@@ -559,10 +547,8 @@ TEST_F(stdlibParseTest, parse_double_rejects_invalid_arguments)
         cplat_parse_double(&value, nullptr); // [手順] - text に nullptr を指定して cplat_parse_double() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_value_out); // [確認_異常系] - value_out が nullptr のとき cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_text); // [確認_異常系] - text が nullptr のとき cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - value_out が nullptr のとき cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value_out);
+    // [確認_異常系] - text が nullptr のとき cplat_parse_double() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_text);
 }

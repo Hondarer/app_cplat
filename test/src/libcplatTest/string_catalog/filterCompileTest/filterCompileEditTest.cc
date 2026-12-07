@@ -23,8 +23,9 @@ TEST_F(filterCompileEditTest, insert_line_at_head_and_tail_are_reflected)
     int actual_insert_head_ret;
     int actual_insert_tail_ret;
 
-    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image)); // [状態] - 1 行の条件式をコンパイルする。
+    // [状態] - 1 行の条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image));
 
     // Pre-Assert
 
@@ -34,9 +35,8 @@ TEST_F(filterCompileEditTest, insert_line_at_head_and_tail_are_reflected)
         nullptr); // [手順] - 先頭 (行 0) を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_insert_head_ret); // [確認_正常系] - 先頭へ挿入した cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 先頭へ挿入した cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_insert_head_ret);
 
     // Act_2
     actual_insert_tail_ret = cplat_string_catalog_filter_insert_line(
@@ -53,9 +53,8 @@ TEST_F(filterCompileEditTest, insert_line_at_head_and_tail_are_reflected)
         sizeof(actual_line2)); // [手順] - 行 2 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
 
     // Assert_2
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_insert_tail_ret); // [確認_正常系] - 末尾へ挿入した cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 末尾へ挿入した cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_insert_tail_ret);
     EXPECT_STREQ("key == 2", actual_line0); // [確認_正常系] - actual_line0 が "key == 2" であること。
     EXPECT_STREQ("key == 1", actual_line1); // [確認_正常系] - actual_line1 が "key == 1" であること。
     EXPECT_STREQ("key == 3", actual_line2); // [確認_正常系] - actual_line2 が "key == 3" であること。
@@ -71,8 +70,9 @@ TEST_F(filterCompileEditTest, compile_line_replaces_only_target_line)
     char actual_line1[kLineWidth];
     int actual_ret;
 
-    ASSERT_EQ(CPLAT_OK, compile_lines(lines, 2U, image)); // [状態] - 2 行の条件式をコンパイルする。
+    // [状態] - 2 行の条件式をコンパイルする。
     // [状態確認] - compile_lines() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_lines(lines, 2U, image));
 
     // Pre-Assert
 
@@ -88,9 +88,8 @@ TEST_F(filterCompileEditTest, compile_line_replaces_only_target_line)
         sizeof(actual_line1)); // [手順] - 行 1 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_STREQ("key == 1", actual_line0); // [確認_正常系] - actual_line0 が "key == 1" であること。
     EXPECT_STREQ("key == 5", actual_line1); // [確認_正常系] - actual_line1 が "key == 5" であること。
 }
@@ -104,8 +103,9 @@ TEST_F(filterCompileEditTest, malformed_compile_line_leaves_image_unchanged)
     cplat_string_catalog_filter_diagnostic diagnostic;
     int actual_ret;
 
-    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image)); // [状態] - 1 行の条件式をコンパイルする。
+    // [状態] - 1 行の条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image));
     std::memcpy(snapshot, image, kImageSize); // [状態] - 変更前のバイト列を保存する。
 
     // Pre-Assert
@@ -116,18 +116,12 @@ TEST_F(filterCompileEditTest, malformed_compile_line_leaves_image_unchanged)
         &diagnostic); // [手順] - 不正な条件式で行 0 を指定して cplat_string_catalog_filter_compile_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX,
-        diagnostic
-            .error); // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
-    EXPECT_EQ(
-        0,
-        std::memcmp(
-            snapshot, image,
-            kImageSize)); // [確認_異常系] - std::memcmp() の戻り値が 0 であること。(イメージが変更されていないことの確認)
+    // [確認_異常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
+    // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX, diagnostic.error);
+    // [確認_異常系] - std::memcmp() の戻り値が 0 であること。(イメージが変更されていないことの確認)
+    EXPECT_EQ(0, std::memcmp(snapshot, image, kImageSize));
 }
 
 // 不正な条件式での insert_line が CPLAT_ERR_MALFORMED_DEFINITION を返し、イメージを変更しないことの確認
@@ -139,8 +133,9 @@ TEST_F(filterCompileEditTest, malformed_insert_line_leaves_image_unchanged)
     cplat_string_catalog_filter_diagnostic diagnostic;
     int actual_ret;
 
-    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image)); // [状態] - 1 行の条件式をコンパイルする。
+    // [状態] - 1 行の条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image));
     std::memcpy(snapshot, image, kImageSize); // [状態] - 変更前のバイト列を保存する。
 
     // Pre-Assert
@@ -151,18 +146,12 @@ TEST_F(filterCompileEditTest, malformed_insert_line_leaves_image_unchanged)
         &diagnostic); // [手順] - 不正な条件式で末尾を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX,
-        diagnostic
-            .error); // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
-    EXPECT_EQ(
-        0,
-        std::memcmp(
-            snapshot, image,
-            kImageSize)); // [確認_異常系] - std::memcmp() の戻り値が 0 であること。(イメージが変更されていないことの確認)
+    // [確認_異常系] - cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
+    // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX, diagnostic.error);
+    // [確認_異常系] - std::memcmp() の戻り値が 0 であること。(イメージが変更されていないことの確認)
+    EXPECT_EQ(0, std::memcmp(snapshot, image, kImageSize));
 }
 
 // 行数の上限に達している場合、insert_line が CPLAT_ERR_STORAGE_FULL を返すことの確認
@@ -172,10 +161,10 @@ TEST_F(filterCompileEditTest, insert_line_at_full_capacity_returns_storage_full)
     static unsigned char image[CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineWidth)];
     int actual_ret;
 
-    ASSERT_EQ(CPLAT_OK,
-              compile_single_line("key == 1", image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineWidth), kLineWidth,
-                                  1U)); // [状態] - 行数の上限 1 いっぱいまで条件式を格納する。
+    // [状態] - 行数の上限 1 いっぱいまで条件式を格納する。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineWidth),
+                                            kLineWidth, 1U));
 
     // Pre-Assert
 
@@ -185,7 +174,6 @@ TEST_F(filterCompileEditTest, insert_line_at_full_capacity_returns_storage_full)
         nullptr); // [手順] - 上限に達した状態で末尾を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_STORAGE_FULL,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_ERR_STORAGE_FULL であること。
+    // [確認_異常系] - cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_ERR_STORAGE_FULL であること。
+    EXPECT_EQ(CPLAT_ERR_STORAGE_FULL, actual_ret);
 }

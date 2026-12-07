@@ -66,9 +66,10 @@ TEST_F(filterImagePatternCompileTest, decompiled_pattern_recompiles_to_same_byte
     static unsigned char recompiled[kImageSize];
     char actual_text[kLineWidth];
 
-    ASSERT_EQ(CPLAT_OK, compile_single_line("arg.job_name matches \"^imp\\\\.[0-9]+\\\"x\" || id matches_i \"0005$\"",
-                                            image_)); // [状態] - エスケープを含むパターンをコンパイルする。
+    // [状態] - エスケープを含むパターンをコンパイルする。
     // [状態確認] - エスケープを含むパターンをコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              compile_single_line("arg.job_name matches \"^imp\\\\.[0-9]+\\\"x\" || id matches_i \"0005$\"", image_));
 
     // Pre-Assert
 
@@ -76,25 +77,20 @@ TEST_F(filterImagePatternCompileTest, decompiled_pattern_recompiles_to_same_byte
     int actual_ret_decompile = cplat_string_catalog_filter_decompile_line(
         image_, kImageSize, 0U, actual_text,
         sizeof(actual_text)); // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_decompile); // [確認_正常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_decompile);
     int actual_ret_recompile = compile_single_line(
         actual_text, recompiled); // [手順] - 復元した条件式を指定して compile_single_line() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_recompile); // [確認_正常系] - 復元した条件式を再コンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "arg.job_name matches \"^imp\\\\.[0-9]+\\\"x\" || id matches_i \"0005$\"",
-        actual_text); // [確認_正常系] - actual_text が "arg.job_name matches \"^imp\\\\.[0-9]+\\\"x\" || id matches_i \"0005$\"" であること。(元の表記へ復元したことの確認)
-    EXPECT_EQ(
-        0,
-        std::memcmp(
-            filter_test_record_address(image_, kLineWidth, 0U), filter_test_record_address(recompiled, kLineWidth, 0U),
-            CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(
-                kLineWidth))); // [確認_正常系] - std::memcmp() の戻り値が 0 であること。(元と同じ表現であることの確認)
+    // [確認_正常系] - 復元した条件式を再コンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_recompile);
+    // [確認_正常系] - actual_text が "arg.job_name matches \"^imp\\\\.[0-9]+\\\"x\" || id matches_i \"0005$\"" であること。(元の表記へ復元したことの確認)
+    EXPECT_STREQ("arg.job_name matches \"^imp\\\\.[0-9]+\\\"x\" || id matches_i \"0005$\"", actual_text);
+    // [確認_正常系] - std::memcmp() の戻り値が 0 であること。(元と同じ表現であることの確認)
+    EXPECT_EQ(0, std::memcmp(filter_test_record_address(image_, kLineWidth, 0U),
+                             filter_test_record_address(recompiled, kLineWidth, 0U),
+                             CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(kLineWidth)));
 }
 
 // パターンの番号が見出しのパターンの数を超える場合は、構造の検査で拒否することの確認
@@ -106,9 +102,9 @@ TEST_F(filterImagePatternCompileTest, pattern_slot_beyond_count_is_rejected)
     unsigned char *record;
     int actual_ret;
 
-    ASSERT_EQ(CPLAT_OK, compile_single_line("id matches \"0005$\"",
-                                            image_)); // [状態] - パターンを 1 個含む条件式をコンパイルする。
+    // [状態] - パターンを 1 個含む条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("id matches \"0005$\"", image_));
     record = filter_test_record_address(image_, kLineWidth, 0U);
 
     // Pre-Assert
@@ -125,7 +121,6 @@ TEST_F(filterImagePatternCompileTest, pattern_slot_beyond_count_is_rejected)
         kImageSize); // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 }

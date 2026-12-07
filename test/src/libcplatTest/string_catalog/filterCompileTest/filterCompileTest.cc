@@ -34,13 +34,10 @@ TEST_F(filterCompileTest, blank_whitespace_and_comment_lines_are_not_stored)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_lines() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_info_ret); // [確認_正常系] - cplat_string_catalog_filter_get_info() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1U,
-        actual_info
-            .line_count); // [確認_正常系] - actual_info.line_count が 1U であること。(有効行の "key == 1" だけが格納されたことの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_get_info() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_info_ret);
+    // [確認_正常系] - actual_info.line_count が 1U であること。(有効行の "key == 1" だけが格納されたことの確認)
+    EXPECT_EQ(1U, actual_info.line_count);
 }
 
 // 閉じない引用符や不正な 16 進数表記などの字句の誤りが診断情報として通知されることの確認
@@ -60,19 +57,14 @@ TEST_F(filterCompileTest, lexical_errors_are_diagnosed)
         &actual_invalid_count); // [手順] - 閉じない引用符の行を指定して compile_single_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 閉じない引用符の行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 閉じない引用符の行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL であること。
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL, diagnostic.error);
     EXPECT_EQ(0U, diagnostic.line_index); // [確認_正常系] - diagnostic.line_index が 0U であること。
-    EXPECT_EQ(
-        6U,
-        diagnostic
-            .column); // [確認_正常系] - diagnostic.column が 6U であること。(開き引用符の位置が誤りの位置であることの確認)
+    // [確認_正常系] - diagnostic.column が 6U であること。(開き引用符の位置が誤りの位置であることの確認)
+    EXPECT_EQ(6U, diagnostic.column);
 
     // Act_2
     actual_ret = compile_single_line(
@@ -80,18 +72,13 @@ TEST_F(filterCompileTest, lexical_errors_are_diagnosed)
         &actual_invalid_count); // [手順] - 0x の後に桁がない行を指定して compile_single_line() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 0x の後に桁がない行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 0x の後に桁がない行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL であること。
-    EXPECT_EQ(
-        7U,
-        diagnostic
-            .column); // [確認_正常系] - diagnostic.column が 7U であること。("0x" の開始位置が誤りの位置であることの確認)
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL, diagnostic.error);
+    // [確認_正常系] - diagnostic.column が 7U であること。("0x" の開始位置が誤りの位置であることの確認)
+    EXPECT_EQ(7U, diagnostic.column);
 
     // Act_3
     actual_ret = compile_single_line(
@@ -99,18 +86,13 @@ TEST_F(filterCompileTest, lexical_errors_are_diagnosed)
         &actual_invalid_count); // [手順] - 符号付き 16 進数の行を指定して compile_single_line() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号付き 16 進数の行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 符号付き 16 進数の行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL であること。
-    EXPECT_EQ(
-        7U,
-        diagnostic
-            .column); // [確認_正常系] - diagnostic.column が 7U であること。("-" の位置が誤りの位置であることの確認)
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL, diagnostic.error);
+    // [確認_正常系] - diagnostic.column が 7U であること。("-" の位置が誤りの位置であることの確認)
+    EXPECT_EQ(7U, diagnostic.column);
 }
 
 // 被演算子の欠落や未定義の識別子などの構文の誤りが診断情報として通知されることの確認
@@ -130,17 +112,13 @@ TEST_F(filterCompileTest, syntax_errors_are_diagnosed)
         &actual_invalid_count); // [手順] - 右辺が続かない "&&" の行を指定して compile_single_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 右辺が続かない && の行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 右辺が続かない && の行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
-    EXPECT_EQ(
-        11U,
-        diagnostic.column); // [確認_正常系] - diagnostic.column が 11U であること。(行末が誤りの位置であることの確認)
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX, diagnostic.error);
+    // [確認_正常系] - diagnostic.column が 11U であること。(行末が誤りの位置であることの確認)
+    EXPECT_EQ(11U, diagnostic.column);
 
     // Act_2
     actual_ret = compile_single_line(
@@ -148,18 +126,13 @@ TEST_F(filterCompileTest, syntax_errors_are_diagnosed)
         &actual_invalid_count); // [手順] - key/id/category/arg のいずれでもない識別子の行を指定して compile_single_line() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 未定義の識別子の行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 未定義の識別子の行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
-    EXPECT_EQ(
-        0U,
-        diagnostic
-            .column); // [確認_正常系] - diagnostic.column が 0U であること。(識別子 "x" の位置が誤りの位置であることの確認)
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX, diagnostic.error);
+    // [確認_正常系] - diagnostic.column が 0U であること。(識別子 "x" の位置が誤りの位置であることの確認)
+    EXPECT_EQ(0U, diagnostic.column);
 }
 
 // 型の不一致や非互換な比較演算子などの誤りが診断情報として通知されることの確認
@@ -179,14 +152,11 @@ TEST_F(filterCompileTest, type_mismatch_errors_are_diagnosed)
         &actual_invalid_count); // [手順] - 数値フィールドへ文字列演算子を使う行を指定して compile_single_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 数値フィールドへ文字列演算子を使う行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 数値フィールドへ文字列演算子を使う行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, diagnostic.error);
 
     // Act_2
     actual_ret = compile_single_line(
@@ -194,14 +164,11 @@ TEST_F(filterCompileTest, type_mismatch_errors_are_diagnosed)
         &actual_invalid_count); // [手順] - 文字列フィールドへ大小比較を使う行を指定して compile_single_line() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 文字列フィールドへ大小比較を使う行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 文字列フィールドへ大小比較を使う行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, diagnostic.error);
 
     // Act_3
     actual_ret = compile_single_line(
@@ -209,14 +176,11 @@ TEST_F(filterCompileTest, type_mismatch_errors_are_diagnosed)
         &actual_invalid_count); // [手順] - null と比較できないフィールドへ null を使う行を指定して compile_single_line() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - null と比較できないフィールドへ null を使う行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - null と比較できないフィールドへ null を使う行に対する compile_single_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, diagnostic.error);
 }
 
 // 引数インデックスの上限超過が診断情報として通知されることの確認
@@ -238,10 +202,8 @@ TEST_F(filterCompileTest, argument_index_limit_exceeded_is_diagnosed)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);     // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED であること。
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED, diagnostic.error);
 }
 
 // フィルター オブジェクトの行数の上限を超えた入力行が、行数超過として診断されることの確認
@@ -267,21 +229,14 @@ TEST_F(filterCompileTest, line_capacity_exceeded_is_diagnosed)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_lines() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1U,
-        actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。(行数の上限を超えた 1 行が無効になったことの確認)
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LINE_CAPACITY,
-        diagnostic
-            .error); // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LINE_CAPACITY であること。
-    EXPECT_EQ(
-        2U,
-        diagnostic
-            .line_index); // [確認_正常系] - diagnostic.line_index が 2U であること。(入力の 3 行目が診断の対象であることの確認)
-    EXPECT_EQ(
-        2U,
-        actual_info
-            .line_count); // [確認_正常系] - actual_info.line_count が 2U であること。(先着の 2 行だけが格納されたことの確認)
+    // [確認_正常系] - actual_invalid_count が 1U であること。(行数の上限を超えた 1 行が無効になったことの確認)
+    EXPECT_EQ(1U, actual_invalid_count);
+    // [確認_正常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LINE_CAPACITY であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LINE_CAPACITY, diagnostic.error);
+    // [確認_正常系] - diagnostic.line_index が 2U であること。(入力の 3 行目が診断の対象であることの確認)
+    EXPECT_EQ(2U, diagnostic.line_index);
+    // [確認_正常系] - actual_info.line_count が 2U であること。(先着の 2 行だけが格納されたことの確認)
+    EXPECT_EQ(2U, actual_info.line_count);
 }
 
 // image のバイト数が不足する場合に CPLAT_ERR_BUFFER_TOO_SMALL を返すことの確認
@@ -300,8 +255,8 @@ TEST_F(filterCompileTest, image_buffer_too_small_returns_buffer_too_small)
         kImageSize - 1U); // [手順] - 必要量より 1 バイト小さい image_size を指定して compile_single_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - compile_single_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - compile_single_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
 }
 
 // 行幅または行数の上限が範囲外の場合に CPLAT_ERR_INVALID_ARGUMENT を返すことの確認
@@ -336,18 +291,14 @@ TEST_F(filterCompileTest, out_of_range_width_or_capacity_returns_invalid_argumen
         &invalid_count); // [手順] - 行数の上限より 1 大きい行数上限を指定して cplat_string_catalog_filter_compile() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_narrow_width); // [確認_異常系] - 下限未満の行幅に対する cplat_string_catalog_filter_compile() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_wide_width); // [確認_異常系] - 上限を超える行幅に対する cplat_string_catalog_filter_compile() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_zero_capacity); // [確認_異常系] - 行数の上限 0 に対する cplat_string_catalog_filter_compile() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_large_capacity); // [確認_異常系] - 範囲外の行数上限に対する cplat_string_catalog_filter_compile() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 下限未満の行幅に対する cplat_string_catalog_filter_compile() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_narrow_width);
+    // [確認_異常系] - 上限を超える行幅に対する cplat_string_catalog_filter_compile() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_wide_width);
+    // [確認_異常系] - 行数の上限 0 に対する cplat_string_catalog_filter_compile() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero_capacity);
+    // [確認_異常系] - 範囲外の行数上限に対する cplat_string_catalog_filter_compile() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_large_capacity);
 }
 
 // CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE マクロの算出結果と、cplat_string_catalog_filter_get_info が返す image_size が一致することの確認
@@ -372,11 +323,8 @@ TEST_F(filterCompileTest, image_size_macro_matches_get_info_result)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_info_ret); // [確認_正常系] - cplat_string_catalog_filter_get_info() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(4U, 64U),
-        actual_info
-            .image_size); // [確認_正常系] - actual_info.image_size が CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(4U, 64U) と一致すること。
+    // [確認_正常系] - cplat_string_catalog_filter_get_info() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_info_ret);
+    // [確認_正常系] - actual_info.image_size が CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(4U, 64U) と一致すること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(4U, 64U), actual_info.image_size);
 }

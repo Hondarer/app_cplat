@@ -113,14 +113,14 @@ TEST_F(promptPlatformTest, tty_requires_both_streams)
     // Arrange
     NiceMock<Mock_cplat> mock;
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - 入力非端末、出力非端末、両方端末の順に 5 回判定すること。
+    // [Pre-Assert手順] - cplat_isatty() から 1 回目は 0、2 回目は 1、3 回目は 0、4 回目は 1、5 回目は 1 を返す。
     EXPECT_CALL(mock, cplat_isatty(_))
         .WillOnce(Return(0))
         .WillOnce(Return(1))
         .WillOnce(Return(0))
         .WillOnce(Return(1))
         .WillOnce(Return(1));
-    // [Pre-Assert確認_正常系] - 入力非端末、出力非端末、両方端末の順に 5 回判定すること。
-    // [Pre-Assert手順] - cplat_isatty() から 1 回目は 0、2 回目は 1、3 回目は 0、4 回目は 1、5 回目は 1 を返す。
     // Act
     int input_not_tty = prompt_platform_is_tty();  // [手順] - 入力が非端末の結果を取得する。
     int output_not_tty = prompt_platform_is_tty(); // [手順] - 出力が非端末の結果を取得する。

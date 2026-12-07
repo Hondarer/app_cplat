@@ -98,10 +98,9 @@ TEST(pathFormatTest, reports_vsnprintf_failure)
     int error_out = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_vsnprintf(path, sizeof(path), StrEq("value-7")))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_vsnprintf() が path、sizeof(path)、"value-7" と等しい文字列を指定して 1 回呼び出されること。
-                                 // [Pre-Assert手順] - cplat_vsnprintf() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_vsnprintf() が path、sizeof(path)、"value-7" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_vsnprintf() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_vsnprintf(path, sizeof(path), StrEq("value-7"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     int actual_ret = call_vformat_path(path, sizeof(path), &error_out, "value-%d",
@@ -120,10 +119,9 @@ TEST(pathFormatTest, allows_null_error_out_for_vsnprintf_failure)
     char path[16] = "before";
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_vsnprintf(path, sizeof(path), StrEq("value")))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_vsnprintf() が path、sizeof(path)、"value" と等しい文字列を指定して 1 回呼び出されること。
-                                 // [Pre-Assert手順] - cplat_vsnprintf() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_vsnprintf() が path、sizeof(path)、"value" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_vsnprintf() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_vsnprintf(path, sizeof(path), StrEq("value"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     int actual_ret = call_vformat_path(
@@ -143,10 +141,10 @@ TEST(pathFormatTest, reports_buffer_too_small_from_wrapper)
     int error_out = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_vsnprintf(path, sizeof(path), StrEq("value")))
-        .WillOnce(Return(
-            CPLAT_ERR_BUFFER_TOO_SMALL)); // [Pre-Assert確認_異常系] - cplat_vsnprintf() が path、sizeof(path)、"value" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_vsnprintf() が path、sizeof(path)、"value" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_vsnprintf() から CPLAT_ERR_BUFFER_TOO_SMALL を返す。
+    EXPECT_CALL(mock_cplat, cplat_vsnprintf(path, sizeof(path), StrEq("value")))
+        .WillOnce(Return(CPLAT_ERR_BUFFER_TOO_SMALL));
 
     // Act
     int actual_ret =
@@ -210,9 +208,8 @@ TEST(pathFormatTest, formats_path_and_preserves_error_out)
     // Assert
     EXPECT_EQ(0, actual_ret);      // [確認_正常系] - call_vformat_path() の戻り値が 0 であること。
     EXPECT_STREQ("value-7", path); // [確認_正常系] - path が "value-7" であること。
-    EXPECT_EQ(
-        12345,
-        error_out); // [確認_正常系] - error_out が 12345 であること。(成功時に error_out が変更されないことの確認)
+    // [確認_正常系] - error_out が 12345 であること。(成功時に error_out が変更されないことの確認)
+    EXPECT_EQ(12345, error_out);
 }
 
 // 書式展開成功時に error_out へ NULL を指定できることの確認

@@ -80,9 +80,9 @@ class shutdownTest : public Test
         test_shutdown_reset_prepare();
         reset_records();
         // atexit は成功を返す。
-        ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(Return(0));
         // [状態] - atexit() から 0 を返すように既定動作を設定する。
         // [状態] - 終了フックと排他ロックの once、および準備の結果を初期値へ戻す。
+        ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(Return(0));
     }
     // [サブ手順終了]
 
@@ -107,15 +107,15 @@ TEST_F(shutdownTest, test_callbacks_are_invoked_in_lifo_order)
     cplat_shutdown_event event = make_event(CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_EXIT_CODE,
                                             7); // [状態] - 終了コード 7 を持つ通常終了イベントを用意する。
 
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback,
-                                                &first)); // [状態] - 記録用 callback を id 1 で登録する。
+    // [状態] - 記録用 callback を id 1 で登録する。
     // [状態確認] - 1 件目の cplat_shutdown_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback,
-                                                &second)); // [状態] - 記録用 callback を id 2 で登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &first));
+    // [状態] - 記録用 callback を id 2 で登録する。
     // [状態確認] - 2 件目の cplat_shutdown_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback,
-                                                &third)); // [状態] - 記録用 callback を id 3 で登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &second));
+    // [状態] - 記録用 callback を id 3 で登録する。
     // [状態確認] - 3 件目の cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &third));
 
     // Pre-Assert
 
@@ -125,29 +125,21 @@ TEST_F(shutdownTest, test_callbacks_are_invoked_in_lifo_order)
         &event, &invoked); // [手順] - shutdown イベントを指定して cplat_shutdown_invoke_for_test() を呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK,
-              result);          // [確認_正常系] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1, invoked);      // [確認_正常系] - invoked が 1 であること。(実行したことの確認)
-    ASSERT_EQ(3, g_call_count); // [確認_正常系] - g_call_count が 3 であること。(callback が 3 回呼ばれることの確認)
-    EXPECT_EQ(
-        3,
-        g_order[0]); // [確認_正常系] - g_order[0] が 3 であること。(最後に登録した callback から実行されることの確認)
-    EXPECT_EQ(2,
-              g_order[1]); // [確認_正常系] - g_order[1] が 2 であること。(2 番目に登録した callback が続くことの確認)
-    EXPECT_EQ(
-        1,
-        g_order
-            [2]); // [確認_正常系] - g_order[2] が 1 であること。(最初に登録した callback が最後に実行されることの確認)
-    EXPECT_EQ(
-        CPLAT_SHUTDOWN_REASON_NORMAL_EXIT,
-        g_last_event.reason); // [確認_正常系] - g_last_event.reason が CPLAT_SHUTDOWN_REASON_NORMAL_EXIT であること。
-    EXPECT_EQ(
-        CPLAT_SHUTDOWN_CODE_KIND_EXIT_CODE,
-        g_last_event
-            .code_kind); // [確認_正常系] - g_last_event.code_kind が CPLAT_SHUTDOWN_CODE_KIND_EXIT_CODE であること。
-    EXPECT_EQ(
-        7, g_last_event
-               .code); // [確認_正常系] - g_last_event.code が 7 であること。(終了コード 7 が callback に渡ることの確認)
+    ASSERT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, invoked);       // [確認_正常系] - invoked が 1 であること。(実行したことの確認)
+    ASSERT_EQ(3, g_call_count);  // [確認_正常系] - g_call_count が 3 であること。(callback が 3 回呼ばれることの確認)
+    // [確認_正常系] - g_order[0] が 3 であること。(最後に登録した callback から実行されることの確認)
+    EXPECT_EQ(3, g_order[0]);
+    // [確認_正常系] - g_order[1] が 2 であること。(2 番目に登録した callback が続くことの確認)
+    EXPECT_EQ(2, g_order[1]);
+    // [確認_正常系] - g_order[2] が 1 であること。(最初に登録した callback が最後に実行されることの確認)
+    EXPECT_EQ(1, g_order[2]);
+    // [確認_正常系] - g_last_event.reason が CPLAT_SHUTDOWN_REASON_NORMAL_EXIT であること。
+    EXPECT_EQ(CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, g_last_event.reason);
+    // [確認_正常系] - g_last_event.code_kind が CPLAT_SHUTDOWN_CODE_KIND_EXIT_CODE であること。
+    EXPECT_EQ(CPLAT_SHUTDOWN_CODE_KIND_EXIT_CODE, g_last_event.code_kind);
+    // [確認_正常系] - g_last_event.code が 7 であること。(終了コード 7 が callback に渡ることの確認)
+    EXPECT_EQ(7, g_last_event.code);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -160,8 +152,9 @@ TEST_F(shutdownTest, test_multiple_invoke_runs_callbacks_only_once)
     cplat_shutdown_event event = make_event(CPLAT_SHUTDOWN_REASON_PROCESS_TERMINATING, CPLAT_SHUTDOWN_CODE_KIND_NONE,
                                             0); // [状態] - プロセス終了中イベントを用意する。
 
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id)); // [状態] - 記録用 callback を 1 件登録する。
+    // [状態] - 記録用 callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id));
 
     // Pre-Assert
 
@@ -178,19 +171,16 @@ TEST_F(shutdownTest, test_multiple_invoke_runs_callbacks_only_once)
         record_callback, &id); // [手順] - shutdown 後に callback を指定して cplat_shutdown_register() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        first_result); // [確認_正常系] - 1 回目の cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 1 回目の cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, first_result);
     EXPECT_EQ(1, first_invoked); // [確認_正常系] - first_invoked が 1 であること。(1 回目は実行されることの確認)
-    ASSERT_EQ(
-        CPLAT_OK,
-        second_result); // [確認_正常系] - 2 回目の cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 2 回目の cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, second_result);
     EXPECT_EQ(0, second_invoked); // [確認_正常系] - second_invoked が 0 であること。(2 回目は再実行されないことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        register_after_shutdown); // [確認_正常系] - shutdown 開始後の cplat_shutdown_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(1,
-              g_call_count); // [確認_正常系] - g_call_count が 1 であること。(callback は 1 回だけ実行されることの確認)
+    // [確認_正常系] - shutdown 開始後の cplat_shutdown_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, register_after_shutdown);
+    // [確認_正常系] - g_call_count が 1 であること。(callback は 1 回だけ実行されることの確認)
+    EXPECT_EQ(1, g_call_count);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -208,16 +198,15 @@ TEST_F(shutdownTest, test_request_callbacks_do_not_consume_final_shutdown)
     cplat_shutdown_event final_event = make_event(CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE,
                                                   0); // [状態] - 通常終了の最終 shutdown イベントを用意する。
 
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(
-                            record_callback, &request_first)); // [状態] - 終了要求 callback を id 1 で登録する。
+    // [状態] - 終了要求 callback を id 1 で登録する。
     // [状態確認] - 1 件目の cplat_shutdown_request_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(
-                            record_callback, &request_second)); // [状態] - 終了要求 callback を id 2 で登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback, &request_first));
+    // [状態] - 終了要求 callback を id 2 で登録する。
     // [状態確認] - 2 件目の cplat_shutdown_request_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_register(record_callback,
-                                      &final_id)); // [状態] - 最終 shutdown callback を id 3 で 1 件登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback, &request_second));
+    // [状態] - 最終 shutdown callback を id 3 で 1 件登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &final_id));
 
     // Pre-Assert
 
@@ -228,24 +217,17 @@ TEST_F(shutdownTest, test_request_callbacks_do_not_consume_final_shutdown)
         &request_invoked); // [手順] - 終了要求イベントを指定して cplat_shutdown_request_invoke_for_test() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        request_result); // [確認_正常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, request_result);
     EXPECT_EQ(1, request_invoked); // [確認_正常系] - request_invoked が 1 であること。(実行したことの確認)
-    ASSERT_EQ(
-        2,
-        g_call_count); // [確認_正常系] - g_call_count が 2 であること。(request callback が 2 件だけ実行されることの確認)
-    EXPECT_EQ(
-        2,
-        g_order[0]); // [確認_正常系] - g_order[0] が 2 であること。(request callback も LIFO 順で実行されることの確認)
-    EXPECT_EQ(
-        1,
-        g_order
-            [1]); // [確認_正常系] - g_order[1] が 1 であること。(最初の request callback が最後に実行されることの確認)
-    EXPECT_EQ(
-        CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
-        g_last_event
-            .reason); // [確認_正常系] - g_last_event.reason が CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT であること。
+    // [確認_正常系] - g_call_count が 2 であること。(request callback が 2 件だけ実行されることの確認)
+    ASSERT_EQ(2, g_call_count);
+    // [確認_正常系] - g_order[0] が 2 であること。(request callback も LIFO 順で実行されることの確認)
+    EXPECT_EQ(2, g_order[0]);
+    // [確認_正常系] - g_order[1] が 1 であること。(最初の request callback が最後に実行されることの確認)
+    EXPECT_EQ(1, g_order[1]);
+    // [確認_正常系] - g_last_event.reason が CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT であること。
+    EXPECT_EQ(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT, g_last_event.reason);
 
     // Act_2
     reset_records();
@@ -256,17 +238,15 @@ TEST_F(shutdownTest, test_request_callbacks_do_not_consume_final_shutdown)
         &final_invoked); // [手順] - 続けて最終 shutdown のイベントを指定して cplat_shutdown_invoke_for_test() を呼び出す。
 
     // Assert_2
-    ASSERT_EQ(CPLAT_OK,
-              final_result); // [確認_正常系] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1, final_invoked); // [確認_正常系] - final_invoked が 1 であること。(final shutdown が別途実行できることの確認)
-    ASSERT_EQ(
-        1,
-        g_call_count); // [確認_正常系] - g_call_count が 1 であること。(final callback は独立して 1 件実行されることの確認)
+    // [確認_正常系] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, final_result);
+    // [確認_正常系] - final_invoked が 1 であること。(final shutdown が別途実行できることの確認)
+    EXPECT_EQ(1, final_invoked);
+    // [確認_正常系] - g_call_count が 1 であること。(final callback は独立して 1 件実行されることの確認)
+    ASSERT_EQ(1, g_call_count);
     EXPECT_EQ(3, g_order[0]); // [確認_正常系] - g_order[0] が 3 であること。(final callback が実行されることの確認)
-    EXPECT_EQ(
-        CPLAT_SHUTDOWN_REASON_NORMAL_EXIT,
-        g_last_event.reason); // [確認_正常系] - g_last_event.reason が CPLAT_SHUTDOWN_REASON_NORMAL_EXIT であること。
+    // [確認_正常系] - g_last_event.reason が CPLAT_SHUTDOWN_REASON_NORMAL_EXIT であること。
+    EXPECT_EQ(CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, g_last_event.reason);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -280,9 +260,9 @@ TEST_F(shutdownTest, test_request_callback_runs_only_once)
         make_event(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT, CPLAT_SHUTDOWN_CODE_KIND_SIGNAL_NUMBER,
                    2); // [状態] - シグナル番号 2 の終了要求イベントを用意する。
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_request_register(record_callback, &id)); // [状態] - 終了要求 callback を 1 件登録する。
+    // [状態] - 終了要求 callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_request_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback, &id));
 
     // Pre-Assert
 
@@ -299,20 +279,16 @@ TEST_F(shutdownTest, test_request_callback_runs_only_once)
         record_callback, &id); // [手順] - 通知後に callback を指定して cplat_shutdown_request_register() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        first_result); // [確認_正常系] - 1 回目の cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 1 回目の cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, first_result);
     EXPECT_EQ(1, first_invoked); // [確認_正常系] - first_invoked が 1 であること。(1 回目は実行されることの確認)
-    ASSERT_EQ(
-        CPLAT_OK,
-        second_result); // [確認_正常系] - 2 回目の cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 2 回目の cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, second_result);
     EXPECT_EQ(0, second_invoked); // [確認_正常系] - second_invoked が 0 であること。(2 回目は再実行されないことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        register_after_request); // [確認_正常系] - 通知後の cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        1,
-        g_call_count); // [確認_正常系] - g_call_count が 1 であること。(request callback は 1 回だけ実行されることの確認)
+    // [確認_正常系] - 通知後の cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, register_after_request);
+    // [確認_正常系] - g_call_count が 1 であること。(request callback は 1 回だけ実行されることの確認)
+    EXPECT_EQ(1, g_call_count);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -333,6 +309,7 @@ TEST_F(shutdownTest, test_cplat_exit_preserves_exit_code)
     // [手順] - 子プロセス側でイベント内容を出力する callback を登録し、cplat_exit(7) を呼び出す。
     // Assert
     // 終了コード 7 で終了し、callback に reason=0 kind=1 code=7 のイベントが渡ること。
+    // [確認_正常系] - 子プロセスが終了コード 7 で終了し、標準エラー出力が "reason=0 kind=1 code=7" と一致すること。(終了コード 7 を保持したまま callback にイベントが渡ることの確認)
     EXPECT_EXIT(
         {
             cplat_shutdown_reset_for_test();
@@ -340,7 +317,6 @@ TEST_F(shutdownTest, test_cplat_exit_preserves_exit_code)
             cplat_exit(7);
         },
         ::testing::ExitedWithCode(7), "reason=0 kind=1 code=7");
-    // [確認_正常系] - 子プロセスが終了コード 7 で終了し、標準エラー出力が "reason=0 kind=1 code=7" と一致すること。(終了コード 7 を保持したまま callback にイベントが渡ることの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -364,6 +340,7 @@ TEST_F(shutdownTest, test_cplat_exit_clamps_code_above_range)
     // Assert
     // 終了コードが CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE (125) へ差し替わり、
     //                callback にも code=125 のイベントが渡ること。
+    // [確認_正常系] - 子プロセスが終了コード CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE で終了し、標準エラー出力が "reason=0 kind=1 code=125" と一致すること。(範囲外の終了コードが差し替わり、callback に code=125 のイベントが渡ることの確認)
     EXPECT_EXIT(
         {
             cplat_shutdown_reset_for_test();
@@ -371,7 +348,6 @@ TEST_F(shutdownTest, test_cplat_exit_clamps_code_above_range)
             cplat_exit(256);
         },
         ::testing::ExitedWithCode(CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE), "reason=0 kind=1 code=125");
-    // [確認_正常系] - 子プロセスが終了コード CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE で終了し、標準エラー出力が "reason=0 kind=1 code=125" と一致すること。(範囲外の終了コードが差し替わり、callback に code=125 のイベントが渡ることの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -393,6 +369,7 @@ TEST_F(shutdownTest, test_cplat_exit_clamps_negative_code)
     // Assert
     // 終了コードが CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE (125) へ差し替わり、
     //                callback にも code=125 のイベントが渡ること。
+    // [確認_正常系] - 子プロセスが終了コード CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE で終了し、標準エラー出力が "reason=0 kind=1 code=125" と一致すること。(負の終了コードが差し替わり、callback に code=125 のイベントが渡ることの確認)
     EXPECT_EXIT(
         {
             cplat_shutdown_reset_for_test();
@@ -400,7 +377,6 @@ TEST_F(shutdownTest, test_cplat_exit_clamps_negative_code)
             cplat_exit(-1);
         },
         ::testing::ExitedWithCode(CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE), "reason=0 kind=1 code=125");
-    // [確認_正常系] - 子プロセスが終了コード CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE で終了し、標準エラー出力が "reason=0 kind=1 code=125" と一致すること。(負の終了コードが差し替わり、callback に code=125 のイベントが渡ることの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -423,6 +399,7 @@ TEST_F(shutdownTest, test_cplat_exit_preserves_upper_bound_code)
     //          範囲上限の cplat_exit(CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE - 1) を呼び出す。
     // Assert
     // 終了コード 124 のまま差し替わらずに終了し、callback にも code=124 のイベントが渡ること。
+    // [確認_正常系] - 子プロセスが終了コード CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE - 1 で終了し、標準エラー出力が "reason=0 kind=1 code=124" と一致すること。(範囲上限の終了コード 124 が差し替わらず、callback に code=124 のイベントが渡ることの確認)
     EXPECT_EXIT(
         {
             cplat_shutdown_reset_for_test();
@@ -430,7 +407,6 @@ TEST_F(shutdownTest, test_cplat_exit_preserves_upper_bound_code)
             cplat_exit(CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE - 1);
         },
         ::testing::ExitedWithCode(CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE - 1), "reason=0 kind=1 code=124");
-    // [確認_正常系] - 子プロセスが終了コード CPLAT_EXIT_CODE_RESERVED_OUT_OF_RANGE - 1 で終了し、標準エラー出力が "reason=0 kind=1 code=124" と一致すること。(範囲上限の終了コード 124 が差し替わらず、callback に code=124 のイベントが渡ることの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -451,6 +427,7 @@ TEST_F(shutdownTest, test_explicit_invoke_prevents_atexit_double_execution)
     // [手順] - 子プロセス側で実行回数を出力する callback を登録し、明示的な shutdown 実行後に exit(0) を呼び出す。
     // Assert
     // 終了コード 0 で終了し、callback の実行回数が count=1 のまま二重実行されないこと。
+    // [確認_正常系] - 子プロセスが終了コード 0 で終了し、標準エラー出力が "count=1" と一致すること。(callback の実行回数が 1 のまま二重実行されないことの確認)
     EXPECT_EXIT(
         {
             cplat_shutdown_event event =
@@ -461,7 +438,6 @@ TEST_F(shutdownTest, test_explicit_invoke_prevents_atexit_double_execution)
             exit(0);
         },
         ::testing::ExitedWithCode(0), "count=1");
-    // [確認_正常系] - 子プロセスが終了コード 0 で終了し、標準エラー出力が "count=1" と一致すること。(callback の実行回数が 1 のまま二重実行されないことの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -482,21 +458,20 @@ TEST_F(shutdownTest, test_register_fails_when_lock_creation_fails)
                                             0); // [状態] - 通常終了イベントを用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回だけ呼び出されること。
-                                 // [Pre-Assert手順] - cplat_local_lock_create() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - cplat_local_lock_create() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_create(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
     EXPECT_CALL(mock_cplat, cplat_malloc(_))
         .Times(
             0); // [Pre-Assert確認_異常系] - cplat_malloc() が呼び出されないこと。(エントリを確保する前に失敗することの確認)
-    EXPECT_CALL(mock_stdlib_, atexit(_, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - atexit() が呼び出されないこと。(排他ロックがないまま終了フックを設置しないことの確認)
+    EXPECT_CALL(mock_stdlib_, atexit(_, _, _, _)).Times(0);
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_signal, signal(_, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - signal() が呼び出されないこと。(終了要求のハンドラーを設置しないことの確認)
+    EXPECT_CALL(mock_signal, signal(_, _, _, _, _)).Times(0);
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, _)).Times(0);
     // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が呼び出されないこと。(終了要求のハンドラーを設置しないことの確認)
+    EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, _)).Times(0);
 #endif
 
     // Act
@@ -512,18 +487,16 @@ TEST_F(shutdownTest, test_register_fails_when_lock_creation_fails)
         &event, &invoked); // [手順] - 通常終了イベントを指定して cplat_shutdown_invoke_for_test() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              register_result); // [確認_異常系] - cplat_shutdown_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        request_register_result); // [確認_異常系] - cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。(once のため以後の登録も失敗することの確認)
-    EXPECT_EQ(CPLAT_OK, request_invoke_result);
+    // [確認_異常系] - cplat_shutdown_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, register_result);
+    // [確認_異常系] - cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。(once のため以後の登録も失敗することの確認)
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, request_register_result);
     // [確認_異常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。(異常終了しないことの確認)
-    EXPECT_EQ(CPLAT_OK, invoke_result);
+    EXPECT_EQ(CPLAT_OK, request_invoke_result);
     // [確認_異常系] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。(異常終了しないことの確認)
-    EXPECT_EQ(
-        0,
-        g_call_count); // [確認_異常系] - g_call_count が 0 であること。(登録に失敗した callback が実行されないことの確認)
+    EXPECT_EQ(CPLAT_OK, invoke_result);
+    // [確認_異常系] - g_call_count が 0 であること。(登録に失敗した callback が実行されないことの確認)
+    EXPECT_EQ(0, g_call_count);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -540,20 +513,17 @@ TEST_F(shutdownTest, test_register_fails_when_atexit_fails)
 #endif
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdlib_, atexit(_, _, _, _))
-        .WillOnce(Return(-1)); // [Pre-Assert確認_異常系] - atexit() が 1 回呼び出されること。
-                               // [Pre-Assert手順] - atexit() から -1 を返す。
+    // [Pre-Assert確認_異常系] - atexit() が 1 回呼び出されること。
+    // [Pre-Assert手順] - atexit() から -1 を返す。
+    EXPECT_CALL(mock_stdlib_, atexit(_, _, _, _)).WillOnce(Return(-1));
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_signal, signal(_, _, _, _, _))
-        .Times(2)
-        .WillRepeatedly(Return(
-            SIG_DFL)); // [Pre-Assert確認_異常系] - signal() が 2 回呼び出されること。(atexit() の失敗後も設置を続けることの確認)
-                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    // [Pre-Assert確認_異常系] - signal() が 2 回呼び出されること。(atexit() の失敗後も設置を続けることの確認)
+    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, signal(_, _, _, _, _)).Times(2).WillRepeatedly(Return(SIG_DFL));
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, TRUE))
-        .WillOnce(Return(
-            TRUE)); // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。(atexit() の失敗後も設置を続けることの確認)
+    // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。(atexit() の失敗後も設置を続けることの確認)
     // [Pre-Assert手順] - SetConsoleCtrlHandler() から TRUE を返す。
+    EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, TRUE)).WillOnce(Return(TRUE));
 #endif
 
     // Act
@@ -563,11 +533,10 @@ TEST_F(shutdownTest, test_register_fails_when_atexit_fails)
         record_callback, &id); // [手順] - 続けて cplat_shutdown_request_register() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              register_result); // [確認_異常系] - cplat_shutdown_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        request_register_result); // [確認_異常系] - cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_shutdown_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, register_result);
+    // [確認_異常系] - cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, request_register_result);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -584,21 +553,20 @@ TEST_F(shutdownTest, test_register_fails_when_interrupt_handler_installation_fai
 #endif
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdlib_, atexit(_, _, _, _))
-        .WillOnce(Return(0)); // [Pre-Assert確認_異常系] - atexit() が 1 回呼び出されること。
-                              // [Pre-Assert手順] - atexit() から 0 を返す。
+    // [Pre-Assert確認_異常系] - atexit() が 1 回呼び出されること。
+    // [Pre-Assert手順] - atexit() から 0 を返す。
+    EXPECT_CALL(mock_stdlib_, atexit(_, _, _, _)).WillOnce(Return(0));
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_signal, signal(_, _, _, SIGINT, _))
-        .WillOnce(Return(SIG_ERR)); // [Pre-Assert確認_異常系] - signal() が SIGINT を指定して 1 回呼び出されること。
-                                    // [Pre-Assert手順] - signal() から SIG_ERR を返す。
-    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, _))
-        .WillOnce(Return(
-            SIG_DFL)); // [Pre-Assert確認_異常系] - signal() が SIGTERM を指定して 1 回呼び出されること。(SIGINT の失敗後も設置を続けることの確認)
-                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    // [Pre-Assert確認_異常系] - signal() が SIGINT を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - signal() から SIG_ERR を返す。
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGINT, _)).WillOnce(Return(SIG_ERR));
+    // [Pre-Assert確認_異常系] - signal() が SIGTERM を指定して 1 回呼び出されること。(SIGINT の失敗後も設置を続けることの確認)
+    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, _)).WillOnce(Return(SIG_DFL));
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, TRUE))
-        .WillOnce(Return(FALSE)); // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。
-                                  // [Pre-Assert手順] - SetConsoleCtrlHandler() から FALSE を返す。
+    // [Pre-Assert確認_異常系] - SetConsoleCtrlHandler() が 1 回呼び出されること。
+    // [Pre-Assert手順] - SetConsoleCtrlHandler() から FALSE を返す。
+    EXPECT_CALL(mock_windows, SetConsoleCtrlHandler(_, _, _, _, TRUE)).WillOnce(Return(FALSE));
 #endif
 
     // Act
@@ -608,11 +576,10 @@ TEST_F(shutdownTest, test_register_fails_when_interrupt_handler_installation_fai
         record_callback, &id); // [手順] - 続けて cplat_shutdown_request_register() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              register_result); // [確認_異常系] - cplat_shutdown_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        request_register_result); // [確認_異常系] - cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_shutdown_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, register_result);
+    // [確認_異常系] - cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, request_register_result);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -631,6 +598,7 @@ TEST_F(shutdownTest, test_sigint_is_reported_to_callback)
     // [手順] - 子プロセス側でイベント内容を出力する終了要求 callback を登録し、raise(SIGINT) を発生させる。
     // Assert
     // callback に reason=2 kind=2 code=2 のイベントが渡り、SIGINT 後も処理が継続して終了コード 0 で終了すること。
+    // [確認_正常系] - 子プロセスが終了コード 0 で終了し、標準エラー出力が正規表現 "reason=2 kind=2 code=2.*after-sigint" に一致すること。(SIGINT が callback へ報告された後も処理が継続することの確認)
     EXPECT_EXIT(
         {
             cplat_shutdown_reset_for_test();
@@ -640,7 +608,6 @@ TEST_F(shutdownTest, test_sigint_is_reported_to_callback)
             exit(0);
         },
         ::testing::ExitedWithCode(0), "reason=2 kind=2 code=2.*after-sigint");
-    // [確認_正常系] - 子プロセスが終了コード 0 で終了し、標準エラー出力が正規表現 "reason=2 kind=2 code=2.*after-sigint" に一致すること。(SIGINT が callback へ報告された後も処理が継続することの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -651,26 +618,25 @@ TEST_F(shutdownTest, test_unhandled_signal_invokes_final_callbacks_and_reraises)
     // Arrange
     NiceMock<Mock_signal> mock_signal;
     int id = 1;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    // [状態] - 最終 shutdown callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id));
 
     // Pre-Assert
-    EXPECT_CALL(mock_signal, signal(_, _, _, _, SIG_DFL))
-        .WillOnce(Return(SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIG_DFL を指定して 1 回呼び出されること。
-                                    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
-    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - raise() から 0 を返す。
+    // [Pre-Assert確認_正常系] - signal() が SIG_DFL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, signal(_, _, _, _, SIG_DFL)).WillOnce(Return(SIG_DFL));
+    // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - raise() から 0 を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM)).WillOnce(Return(0));
 
     // Act
     test_shutdown_signal_handler(
         SIGTERM); // [手順] - callback がない状態で SIGTERM を指定して test_shutdown_signal_handler() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        1,
-        g_call_count); // [確認_正常系] - g_call_count が 1 であること。(最終 shutdown callback が 1 回実行されることの確認)
+    // [確認_正常系] - g_call_count が 1 であること。(最終 shutdown callback が 1 回実行されることの確認)
+    EXPECT_EQ(1, g_call_count);
     EXPECT_EQ(SIGTERM, g_last_event.code); // [確認_正常系] - g_last_event.code が SIGTERM であること。
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
@@ -682,9 +648,9 @@ TEST_F(shutdownTest, test_repeated_signal_request_returns_without_reraise)
     // Arrange
     cplat_shutdown_event event =
         make_event(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT, CPLAT_SHUTDOWN_CODE_KIND_SIGNAL_NUMBER, SIGINT);
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_request_invoke_for_test(&event, nullptr)); // [状態] - 終了要求を処理済みの状態にする。
+    // [状態] - 終了要求を処理済みの状態にする。
     // [状態確認] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_invoke_for_test(&event, nullptr));
     NiceMock<Mock_signal> mock_signal;
 
     // Pre-Assert
@@ -709,10 +675,9 @@ TEST_F(shutdownTest, test_registration_and_invoke_reject_invalid_inputs)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_malloc(_))
-        .WillOnce(Return(nullptr))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - cplat_malloc() が 2 回呼び出されること。
-                                    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_malloc() が 2 回呼び出されること。
+    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr)).WillOnce(Return(nullptr));
 
     // Act
     int register_null_result = cplat_shutdown_register(
@@ -732,24 +697,18 @@ TEST_F(shutdownTest, test_registration_and_invoke_reject_invalid_inputs)
         nullptr); // [手順] - イベントに nullptr を指定して cplat_shutdown_request_invoke_for_test() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        register_null_result); // [確認_異常系] - nullptr callback に対する cplat_shutdown_register() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        request_register_null_result); // [確認_異常系] - nullptr callback に対する cplat_shutdown_request_register() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        register_oom_result); // [確認_異常系] - malloc 失敗時の cplat_shutdown_register() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        request_register_oom_result); // [確認_異常系] - malloc 失敗時の cplat_shutdown_request_register() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invoke_null_result); // [確認_異常系] - nullptr イベントに対する cplat_shutdown_invoke_for_test() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        request_invoke_null_result); // [確認_異常系] - nullptr イベントに対する cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr callback に対する cplat_shutdown_register() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, register_null_result);
+    // [確認_異常系] - nullptr callback に対する cplat_shutdown_request_register() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, request_register_null_result);
+    // [確認_異常系] - malloc 失敗時の cplat_shutdown_register() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, register_oom_result);
+    // [確認_異常系] - malloc 失敗時の cplat_shutdown_request_register() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, request_register_oom_result);
+    // [確認_異常系] - nullptr イベントに対する cplat_shutdown_invoke_for_test() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invoke_null_result);
+    // [確認_異常系] - nullptr イベントに対する cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, request_invoke_null_result);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -759,9 +718,9 @@ TEST_F(shutdownTest, test_request_registration_after_final_shutdown_is_rejected)
 {
     // Arrange
     cplat_shutdown_event event = make_event(CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE, 0);
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_invoke_for_test(&event, nullptr)); // [状態] - 最終 shutdown を実行済みの状態にする。
+    // [状態] - 最終 shutdown を実行済みの状態にする。
     // [状態確認] - cplat_shutdown_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_invoke_for_test(&event, nullptr));
 
     // Pre-Assert
 
@@ -775,15 +734,12 @@ TEST_F(shutdownTest, test_request_registration_after_final_shutdown_is_rejected)
         &request_invoked); // [手順] - 最終 shutdown 開始後に終了要求イベントを指定して cplat_shutdown_request_invoke_for_test() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        result); // [確認_異常系] - 最終 shutdown 開始後の cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        invoke_result); // [確認_正常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        request_invoked); // [確認_正常系] - request_invoked が 0 であること。(最終 shutdown 開始後は終了要求 callback が実行されないことの確認)
+    // [確認_異常系] - 最終 shutdown 開始後の cplat_shutdown_request_register() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
+    // [確認_正常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, invoke_result);
+    // [確認_正常系] - request_invoked が 0 であること。(最終 shutdown 開始後は終了要求 callback が実行されないことの確認)
+    EXPECT_EQ(0, request_invoked);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -793,12 +749,12 @@ TEST_F(shutdownTest, test_reset_discards_pending_callbacks)
 {
     // Arrange
     int id = 1;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    // [状態] - 最終 shutdown callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_request_register(record_callback, &id)); // [状態] - 終了要求 callback を 1 件登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id));
+    // [状態] - 終了要求 callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_request_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback, &id));
 
     // Pre-Assert
 
@@ -806,9 +762,8 @@ TEST_F(shutdownTest, test_reset_discards_pending_callbacks)
     cplat_shutdown_reset_for_test(); // [手順] - 未実行の 2 種類の callback を登録した状態で cplat_shutdown_reset_for_test() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        g_call_count); // [確認_正常系] - g_call_count が 0 であること。(リセット時に callback が実行されないことの確認)
+    // [確認_正常系] - g_call_count が 0 であること。(リセット時に callback が実行されないことの確認)
+    EXPECT_EQ(0, g_call_count);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -858,11 +813,12 @@ TEST_F(shutdownTest, test_relay_notifies_waiters_on_each_request)
     intptr_t second_doorbell = -1;
 
     test_shutdown_relay_reset();
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback,
-                                                        &id)); // [状態] - 終了要求 callback を 1 件登録する。
+    // [状態] - 終了要求 callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_request_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&first, &doorbell)); // [状態] - 1 件目を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback, &id));
+    // [状態] - 1 件目を登録する。
     // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&first, &doorbell));
 
     // Pre-Assert
 
@@ -884,9 +840,9 @@ TEST_F(shutdownTest, test_relay_notifies_waiters_on_each_request)
     EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, first_result); // [確認_正常系] - 1 件目が REQUEST を受けること。
     EXPECT_EQ(0, drained);             // [確認_正常系] - すべての登録が確かめた後は通知を示さないこと。
     EXPECT_EQ(CPLAT_OK, second_begin); // [確認_正常系] - 終了要求 callback を登録した親では、新しい登録が成功すること。
-    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST,
-              second_result);   // [確認_正常系] - 2 回目の要求も 2 件目へ届くこと。(要求ごとに中継できることの確認)
-    EXPECT_EQ(1, g_call_count); // [確認_正常系] - 終了要求 callback が 1 回だけ実行されること。
+    // [確認_正常系] - 2 回目の要求も 2 件目へ届くこと。(要求ごとに中継できることの確認)
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, second_result);
+    EXPECT_EQ(1, g_call_count);           // [確認_正常系] - 終了要求 callback が 1 回だけ実行されること。
     EXPECT_EQ(doorbell, second_doorbell); // [確認_正常系] - 2 件の登録が同じ通知の資源を受け取ること。
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
@@ -903,23 +859,24 @@ TEST_F(shutdownTest, test_relay_defers_unhandled_signal_until_last_waiter_ends)
     intptr_t doorbell = -1;
 
     test_shutdown_relay_reset();
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    // [状態] - 最終 shutdown callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&first, &doorbell)); // [状態] - 1 件目を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id));
+    // [状態] - 1 件目を登録する。
     // [状態確認] - 1 件目の cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&second, &doorbell)); // [状態] - 2 件目を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&first, &doorbell));
+    // [状態] - 2 件目を登録する。
     // [状態確認] - 2 件目の cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&second, &doorbell));
     NiceMock<Mock_signal> mock_signal;
 
     // Pre-Assert
-    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL))
-        .WillOnce(Return(
-            SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
-    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - raise() から 0 を返す。
+    // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL)).WillOnce(Return(SIG_DFL));
+    // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - raise() から 0 を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM)).WillOnce(Return(0));
 
     // Act
     test_shutdown_signal_handler(SIGTERM); // [手順] - 終了要求 callback がない状態で SIGTERM を受ける。
@@ -932,12 +889,12 @@ TEST_F(shutdownTest, test_relay_defers_unhandled_signal_until_last_waiter_ends)
 
     // Assert
     EXPECT_EQ(0, count_after_signal); // [確認_正常系] - シグナルの時点では最終 shutdown callback を実行しないこと。
-    EXPECT_EQ(CPLAT_ERR_CANCELED,
-              late_result); // [確認_正常系] - 保留の間の新しい登録が CPLAT_ERR_CANCELED であること。
+    // [確認_正常系] - 保留の間の新しい登録が CPLAT_ERR_CANCELED であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, late_result);
     EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, first_result); // [確認_正常系] - 待機中の登録へ中継が届くこと。
-    EXPECT_EQ(0,
-              count_after_first); // [確認_正常系] - 最後でない登録の解除では最終 shutdown callback を実行しないこと。
-    EXPECT_EQ(1, g_call_count);   // [確認_正常系] - 最後の登録の解除で最終 shutdown callback が 1 回実行されること。
+    // [確認_正常系] - 最後でない登録の解除では最終 shutdown callback を実行しないこと。
+    EXPECT_EQ(0, count_after_first);
+    EXPECT_EQ(1, g_call_count); // [確認_正常系] - 最後の登録の解除で最終 shutdown callback が 1 回実行されること。
     EXPECT_EQ(SIGTERM, g_last_event.code); // [確認_正常系] - g_last_event.code が SIGTERM であること。
 
     // Cleanup
@@ -955,19 +912,18 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_after_unhandled_signal_without
     intptr_t doorbell = -1;
 
     test_shutdown_relay_reset();
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    // [状態] - 最終 shutdown callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id));
     NiceMock<Mock_signal> mock_signal;
 
     // Pre-Assert
-    EXPECT_CALL(mock_signal, signal(_, _, _, SIGINT, SIG_DFL))
-        .WillOnce(
-            Return(SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIGINT、SIG_DFL を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - signal() から SIG_DFL を返す。
-    EXPECT_CALL(mock_signal, raise(_, _, _, SIGINT))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGINT を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - raise() から 0 を返す。
+    // [Pre-Assert確認_正常系] - signal() が SIGINT、SIG_DFL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGINT, SIG_DFL)).WillOnce(Return(SIG_DFL));
+    // [Pre-Assert確認_正常系] - raise() が SIGINT を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - raise() から 0 を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGINT)).WillOnce(Return(0));
 
     // Act
     test_shutdown_signal_handler(SIGINT);                                 // [手順] - 登録がない状態で SIGINT を受ける。
@@ -995,9 +951,9 @@ TEST_F(shutdownTest, test_relay_deferred_signal_terminates_parent_with_same_sign
     // Act
     // [手順] - 子プロセス側で終了コールバックだけを登録し、中継の対象を登録して raise(SIGTERM) を発生させた後、登録を解除する。
     // Assert
+    // [確認_正常系] - 子プロセスが SIGTERM で終了し、標準エラー出力が正規表現 "deferred check=1.*reason=2 kind=2 code=15" に一致すること。(シグナルの時点では終了せず、登録の解除で終了コールバックの後に同じシグナルで終了し、解除から戻らないことの確認)
     EXPECT_EXIT(scenario_deferred_signal_terminates_on_end(), ::testing::KilledBySignal(SIGTERM),
                 "deferred check=1.*reason=2 kind=2 code=15");
-    // [確認_正常系] - 子プロセスが SIGTERM で終了し、標準エラー出力が正規表現 "deferred check=1.*reason=2 kind=2 code=15" に一致すること。(シグナルの時点では終了せず、登録の解除で終了コールバックの後に同じシグナルで終了し、解除から戻らないことの確認)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -1012,17 +968,20 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_when_signal_arrives_during_reg
     cplat_local_lock *relay_lock = static_cast<cplat_local_lock *>(test_shutdown_relay_lock());
 
     test_shutdown_relay_reset();
-    ASSERT_NE(nullptr, relay_lock); // [状態] - 中継の一覧の排他ロックを作る。
+    // [状態] - 中継の一覧の排他ロックを作る。
     // [状態確認] - 中継の一覧の排他ロックが NULL でないこと。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    ASSERT_NE(nullptr, relay_lock);
+    // [状態] - 最終 shutdown callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id));
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_signal> mock_signal;
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 中継の一覧以外の排他ロックは任意の回数取得されること。
+    // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが 1 回だけ取得されること。(取り消した登録は解除しないことの確認)
+    // [Pre-Assert手順] - 登録の排他ロックを取得した直後に、同じスレッドで SIGTERM を受ける。
     EXPECT_CALL(mock_cplat, cplat_local_lock_lock(relay_lock, _))
         .WillOnce(
             [](cplat_local_lock *lock, cplat_timespan timeout)
@@ -1030,15 +989,13 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_when_signal_arrives_during_reg
                 const int rc = delegate_real_cplat_local_lock_lock(lock, timeout);
                 test_shutdown_signal_handler(SIGTERM);
                 return rc;
-            }); // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが 1 回だけ取得されること。(取り消した登録は解除しないことの確認)
-                // [Pre-Assert手順] - 登録の排他ロックを取得した直後に、同じスレッドで SIGTERM を受ける。
-    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL))
-        .WillOnce(Return(
-            SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
-    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - raise() から 0 を返す。
+            });
+    // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL)).WillOnce(Return(SIG_DFL));
+    // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - raise() から 0 を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM)).WillOnce(Return(0));
 
     // Act
     int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録を始める。
@@ -1046,8 +1003,8 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_when_signal_arrives_during_reg
     int active = test_shutdown_relay_active_count();
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_CANCELED,
-              result); // [確認_正常系] - 終了要求の直後に登録を始めた実行が CPLAT_ERR_CANCELED を返すこと。
+    // [確認_正常系] - 終了要求の直後に登録を始めた実行が CPLAT_ERR_CANCELED を返すこと。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, result);
     EXPECT_EQ(1, count_after_begin); // [確認_正常系] - 保留せずに最終 shutdown callback を 1 回実行すること。
     EXPECT_EQ(0, active);            // [確認_正常系] - 取り消した登録が待機中に数えられていないこと。
 
@@ -1069,17 +1026,20 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_signal_arrives_after_regis
     cplat_local_lock *relay_lock = static_cast<cplat_local_lock *>(test_shutdown_relay_lock());
 
     test_shutdown_relay_reset();
-    ASSERT_NE(nullptr, relay_lock); // [状態] - 中継の一覧の排他ロックを作る。
+    // [状態] - 中継の一覧の排他ロックを作る。
     // [状態確認] - 中継の一覧の排他ロックが NULL でないこと。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_shutdown_register(record_callback, &id)); // [状態] - 最終 shutdown callback を 1 件登録する。
+    ASSERT_NE(nullptr, relay_lock);
+    // [状態] - 最終 shutdown callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id));
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_signal> mock_signal;
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 中継の一覧以外の排他ロックは任意の回数解放されること。
+    // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、登録、確認、解除で 3 回解放されること。
+    // [Pre-Assert手順] - 登録の排他ロックを解放した直後に、同じスレッドで SIGTERM を受ける。2 回目以降は実処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(relay_lock))
         .Times(3)
         .WillOnce(
@@ -1088,16 +1048,13 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_signal_arrives_after_regis
                 delegate_real_cplat_local_lock_unlock(lock);
                 test_shutdown_signal_handler(SIGTERM);
             })
-        .WillRepeatedly(Invoke(
-            delegate_real_cplat_local_lock_unlock)); // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、登録、確認、解除で 3 回解放されること。
-    // [Pre-Assert手順] - 登録の排他ロックを解放した直後に、同じスレッドで SIGTERM を受ける。2 回目以降は実処理へ委譲する。
-    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL))
-        .WillOnce(Return(
-            SIG_DFL)); // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - signal() から SIG_DFL を返す。
-    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - raise() から 0 を返す。
+        .WillRepeatedly(Invoke(delegate_real_cplat_local_lock_unlock));
+    // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - signal() から SIG_DFL を返す。
+    EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL)).WillOnce(Return(SIG_DFL));
+    // [Pre-Assert確認_正常系] - raise() が SIGTERM を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - raise() から 0 を返す。
+    EXPECT_CALL(mock_signal, raise(_, _, _, SIGTERM)).WillOnce(Return(0));
 
     // Act
     int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録する。
@@ -1128,9 +1085,9 @@ TEST_F(shutdownTest, test_console_event_is_reported_to_callback)
         make_event(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT, CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE,
                    CTRL_C_EVENT); // [状態] - CTRL_C_EVENT を模擬したイベントを用意する。
 
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback,
-                                                        &id)); // [状態] - 記録用の終了要求 callback を 1 件登録する。
+    // [状態] - 記録用の終了要求 callback を 1 件登録する。
     // [状態確認] - cplat_shutdown_request_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback, &id));
 
     // Pre-Assert
 
@@ -1141,20 +1098,16 @@ TEST_F(shutdownTest, test_console_event_is_reported_to_callback)
         &invoked); // [手順] - CTRL_C_EVENT 相当の終了要求イベントを指定して cplat_shutdown_request_invoke_for_test() を呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK,
-              result);     // [確認_正常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1, invoked); // [確認_正常系] - invoked が 1 であること。(実行したことの確認)
+    // [確認_正常系] - cplat_shutdown_request_invoke_for_test() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, result);
+    EXPECT_EQ(1, invoked);      // [確認_正常系] - invoked が 1 であること。(実行したことの確認)
     EXPECT_EQ(1, g_call_count); // [確認_正常系] - g_call_count が 1 であること。(callback が 1 回実行されることの確認)
-    EXPECT_EQ(
-        CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
-        g_last_event
-            .reason); // [確認_正常系] - g_last_event.reason が CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT であること。
-    EXPECT_EQ(
-        CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE,
-        g_last_event
-            .code_kind); // [確認_正常系] - g_last_event.code_kind が CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE であること。
-    EXPECT_EQ((int)CTRL_C_EVENT,
-              g_last_event.code); // [確認_正常系] - g_last_event.code が CTRL_C_EVENT と一致すること。
+    // [確認_正常系] - g_last_event.reason が CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT であること。
+    EXPECT_EQ(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT, g_last_event.reason);
+    // [確認_正常系] - g_last_event.code_kind が CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE であること。
+    EXPECT_EQ(CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, g_last_event.code_kind);
+    // [確認_正常系] - g_last_event.code が CTRL_C_EVENT と一致すること。
+    EXPECT_EQ((int)CTRL_C_EVENT, g_last_event.code);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -1183,20 +1136,20 @@ TEST_F(shutdownTest, test_relay_queries_limit_parameter_per_console_event)
     test_shutdown_relay_reset();
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - SPI_GETHUNGAPPTIMEOUT を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - 上限 5100 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETHUNGAPPTIMEOUT, 0U, _, 0U))
-        .WillOnce(
-            set_spi_value(5100)); // [Pre-Assert確認_正常系] - SPI_GETHUNGAPPTIMEOUT を指定して 1 回呼び出されること。
-                                  // [Pre-Assert手順] - 上限 5100 を設定して TRUE を返す。
+        .WillOnce(set_spi_value(5100));
+    // [Pre-Assert確認_正常系] - SPI_GETWAITTOKILLTIMEOUT を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - 上限 5200、5300 を順に設定して TRUE を返し、3 回目は FALSE を返す。
     EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETWAITTOKILLTIMEOUT, 0U, _, 0U))
         .WillOnce(set_spi_value(5200))
         .WillOnce(set_spi_value(5300))
-        .WillOnce(
-            Return(FALSE)); // [Pre-Assert確認_正常系] - SPI_GETWAITTOKILLTIMEOUT を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - 上限 5200、5300 を順に設定して TRUE を返し、3 回目は FALSE を返す。
+        .WillOnce(Return(FALSE));
+    // [Pre-Assert確認_正常系] - SPI_GETWAITTOKILLSERVICETIMEOUT を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - 上限 20000 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETWAITTOKILLSERVICETIMEOUT, 0U, _, 0U))
-        .WillOnce(set_spi_value(
-            20000)); // [Pre-Assert確認_正常系] - SPI_GETWAITTOKILLSERVICETIMEOUT を指定して 1 回呼び出されること。
-                     // [Pre-Assert手順] - 上限 20000 を設定して TRUE を返す。
+        .WillOnce(set_spi_value(20000));
 
     // Act
     int close_ok =
@@ -1217,12 +1170,12 @@ TEST_F(shutdownTest, test_relay_queries_limit_parameter_per_console_event)
     EXPECT_EQ(1, logoff_ok);        // [確認_正常系] - CTRL_LOGOFF_EVENT の上限を取得できること。
     EXPECT_EQ(5200U, logoff_limit); // [確認_正常系] - logoff_limit が 5200 であること。
     EXPECT_EQ(1, shutdown_ok);      // [確認_正常系] - CTRL_SHUTDOWN_EVENT の上限を取得できること。
-    EXPECT_EQ(5300U,
-              shutdown_limit); // [確認_正常系] - SCM へ接続していない場合は SPI_GETWAITTOKILLTIMEOUT の値であること。
-    EXPECT_EQ(1, service_ok);  // [確認_正常系] - SCM へ接続した場合も上限を取得できること。
-    EXPECT_EQ(20000U,
-              service_limit); // [確認_正常系] - SCM へ接続した場合は SPI_GETWAITTOKILLSERVICETIMEOUT の値であること。
-    EXPECT_EQ(0, failed_ok);  // [確認_異常系] - 取得の失敗が 0 であること。
+    // [確認_正常系] - SCM へ接続していない場合は SPI_GETWAITTOKILLTIMEOUT の値であること。
+    EXPECT_EQ(5300U, shutdown_limit);
+    EXPECT_EQ(1, service_ok); // [確認_正常系] - SCM へ接続した場合も上限を取得できること。
+    // [確認_正常系] - SCM へ接続した場合は SPI_GETWAITTOKILLSERVICETIMEOUT の値であること。
+    EXPECT_EQ(20000U, service_limit);
+    EXPECT_EQ(0, failed_ok); // [確認_異常系] - 取得の失敗が 0 であること。
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -1249,9 +1202,8 @@ TEST_F(shutdownTest, test_relay_query_limit_delegates_to_real_system_parameters_
 
     // Assert
     EXPECT_EQ(1, close_ok); // [確認_正常系] - test_shutdown_relay_query_limit() の戻り値が 1 であること。
-    EXPECT_EQ(
-        static_cast<uint64_t>(expected_value),
-        close_limit); // [確認_正常系] - close_limit が expected_value と一致すること。(mock が実関数へ委譲して OS の値を返したことの確認)
+    // [確認_正常系] - close_limit が expected_value と一致すること。(mock が実関数へ委譲して OS の値を返したことの確認)
+    EXPECT_EQ(static_cast<uint64_t>(expected_value), close_limit);
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
@@ -1297,22 +1249,21 @@ TEST_F(shutdownTest, test_relay_limited_event_waits_fitting_and_forces_others)
     fitting.job = fitting_job;
     exceeding.grace_ms = 20000U;
     exceeding.job = exceeding_job;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_internal_shutdown_relay_begin(&fitting, &doorbell)); // [状態] - 上限に収まる実行を登録する。
+    // [状態] - 上限に収まる実行を登録する。
     // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_internal_shutdown_relay_begin(&exceeding, &doorbell)); // [状態] - 収まらない実行を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&fitting, &doorbell));
+    // [状態] - 収まらない実行を登録する。
     // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&exceeding, &doorbell));
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - SPI_GETHUNGAPPTIMEOUT を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - 上限 5000 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETHUNGAPPTIMEOUT, 0U, _, 0U))
-        .WillOnce(
-            set_spi_value(5000)); // [Pre-Assert確認_正常系] - SPI_GETHUNGAPPTIMEOUT を指定して 1 回呼び出されること。
-                                  // [Pre-Assert手順] - 上限 5000 を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, exceeding_job, 1U))
-        .WillOnce(
-            Return(TRUE)); // [Pre-Assert確認_正常系] - 収まらない実行のジョブを終了コード 1 で 1 回強制終了すること。
-                           // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
+        .WillOnce(set_spi_value(5000));
+    // [Pre-Assert確認_正常系] - 収まらない実行のジョブを終了コード 1 で 1 回強制終了すること。
+    // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, exceeding_job, 1U)).WillOnce(Return(TRUE));
     EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, fitting_job, _))
         .Times(0); // [Pre-Assert確認_正常系] - 収まる実行のジョブは強制終了しないこと。
 
@@ -1327,12 +1278,12 @@ TEST_F(shutdownTest, test_relay_limited_event_waits_fitting_and_forces_others)
     handler.join();
 
     // Assert
-    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST,
-              fitting_result); // [確認_正常系] - 収まる実行は REQUEST (終了の依頼と猶予) を受けること。
-    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_FORCED,
-              exceeding_result); // [確認_正常系] - 収まらない実行は FORCED (直ちに強制終了) を受けること。
-    EXPECT_EQ(CPLAT_ERR_CANCELED,
-              late_result); // [確認_正常系] - 保留の間の新しい登録が CPLAT_ERR_CANCELED であること。
+    // [確認_正常系] - 収まる実行は REQUEST (終了の依頼と猶予) を受けること。
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST, fitting_result);
+    // [確認_正常系] - 収まらない実行は FORCED (直ちに強制終了) を受けること。
+    EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_FORCED, exceeding_result);
+    // [確認_正常系] - 保留の間の新しい登録が CPLAT_ERR_CANCELED であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, late_result);
 
     // Cleanup
     test_shutdown_relay_reset();
@@ -1352,18 +1303,18 @@ TEST_F(shutdownTest, test_relay_limit_query_failure_forces_all_waiters)
     test_shutdown_relay_reset();
     waiter.grace_ms = 0U;
     waiter.job = job;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_internal_shutdown_relay_begin(&waiter, &doorbell)); // [状態] - 猶予時間 0 の実行を登録する。
+    // [状態] - 猶予時間 0 の実行を登録する。
     // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&waiter, &doorbell));
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - SPI_GETWAITTOKILLTIMEOUT を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - SystemParametersInfoW() から FALSE を返す。
     EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETWAITTOKILLTIMEOUT, 0U, _, 0U))
-        .WillOnce(
-            Return(FALSE)); // [Pre-Assert確認_異常系] - SPI_GETWAITTOKILLTIMEOUT を指定して 1 回呼び出されること。
-                            // [Pre-Assert手順] - SystemParametersInfoW() から FALSE を返す。
-    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, job, 1U))
-        .WillOnce(Return(TRUE)); // [Pre-Assert確認_異常系] - ジョブを終了コード 1 で 1 回強制終了すること。
-                                 // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
+        .WillOnce(Return(FALSE));
+    // [Pre-Assert確認_異常系] - ジョブを終了コード 1 で 1 回強制終了すること。
+    // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, job, 1U)).WillOnce(Return(TRUE));
 
     // Act
     test_shutdown_relay_hold(CTRL_LOGOFF_EVENT); // [手順] - CTRL_LOGOFF_EVENT の保留を行う (待たずに戻る)。
@@ -1390,9 +1341,9 @@ TEST_F(shutdownTest, test_relay_ctrl_c_waits_without_limit)
     test_shutdown_relay_reset();
     waiter.grace_ms = 600000U;
     waiter.job = reinterpret_cast<HANDLE>(0x720);
-    ASSERT_EQ(CPLAT_OK,
-              cplat_internal_shutdown_relay_begin(&waiter, &doorbell)); // [状態] - 長い猶予時間の実行を登録する。
+    // [状態] - 長い猶予時間の実行を登録する。
     // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&waiter, &doorbell));
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, _, _, _, _))
@@ -1425,8 +1376,9 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_when_console_event_arrives_dur
     cplat_local_lock *relay_lock = static_cast<cplat_local_lock *>(test_shutdown_relay_lock());
 
     test_shutdown_relay_reset();
-    ASSERT_NE(nullptr, relay_lock); // [状態] - 中継の一覧の排他ロックを作る。
+    // [状態] - 中継の一覧の排他ロックを作る。
     // [状態確認] - 中継の一覧の排他ロックが NULL でないこと。
+    ASSERT_NE(nullptr, relay_lock);
     waiter.job = reinterpret_cast<HANDLE>(0x730);
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
@@ -1434,6 +1386,8 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_when_console_event_arrives_dur
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 中継の一覧以外の排他ロックは任意の回数取得されること。
+    // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、ハンドラーと登録で 2 回取得されること。
+    // [Pre-Assert手順] - 登録が排他ロックを取得する直前に、別のスレッドで CTRL_C_EVENT の保留を終える。2 回目は実処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_lock_lock(relay_lock, _))
         .WillOnce(
             [](cplat_local_lock *lock, cplat_timespan timeout)
@@ -1442,9 +1396,7 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_when_console_event_arrives_dur
                 handler.join();
                 return delegate_real_cplat_local_lock_lock(lock, timeout);
             })
-        .WillOnce(Invoke(
-            delegate_real_cplat_local_lock_lock)); // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、ハンドラーと登録で 2 回取得されること。
-    // [Pre-Assert手順] - 登録が排他ロックを取得する直前に、別のスレッドで CTRL_C_EVENT の保留を終える。2 回目は実処理へ委譲する。
+        .WillOnce(Invoke(delegate_real_cplat_local_lock_lock));
     EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_正常系] - TerminateJobObject() が呼び出されないこと。
 
@@ -1453,8 +1405,8 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_when_console_event_arrives_dur
     int active = test_shutdown_relay_active_count();
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_CANCELED,
-              result);    // [確認_正常系] - 親の終了が決まった直後に登録を始めた実行が CPLAT_ERR_CANCELED を返すこと。
+    // [確認_正常系] - 親の終了が決まった直後に登録を始めた実行が CPLAT_ERR_CANCELED を返すこと。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, result);
     EXPECT_EQ(0, active); // [確認_正常系] - 取り消した登録が待機中に数えられていないこと。
 
     // Cleanup
@@ -1475,8 +1427,9 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_console_event_arrives_afte
     std::thread handler;
 
     test_shutdown_relay_reset();
-    ASSERT_NE(nullptr, relay_lock); // [状態] - 中継の一覧の排他ロックを作る。
+    // [状態] - 中継の一覧の排他ロックを作る。
     // [状態確認] - 中継の一覧の排他ロックが NULL でないこと。
+    ASSERT_NE(nullptr, relay_lock);
     waiter.job = reinterpret_cast<HANDLE>(0x731);
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
@@ -1484,6 +1437,8 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_console_event_arrives_afte
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(_))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 中継の一覧以外の排他ロックは任意の回数解放されること。
+    // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、登録、ハンドラー、確認で 3 回解放されること。
+    // [Pre-Assert手順] - 登録が排他ロックを解放した直後に、別のスレッドで CTRL_C_EVENT の保留を始める。2 回目以降は実処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(relay_lock))
         .Times(3)
         .WillOnce(
@@ -1492,9 +1447,7 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_console_event_arrives_afte
                 delegate_real_cplat_local_lock_unlock(lock);
                 handler = std::thread([]() { test_shutdown_relay_hold(CTRL_C_EVENT); });
             })
-        .WillRepeatedly(Invoke(
-            delegate_real_cplat_local_lock_unlock)); // [Pre-Assert確認_正常系] - 中継の一覧の排他ロックが、登録、ハンドラー、確認で 3 回解放されること。
-    // [Pre-Assert手順] - 登録が排他ロックを解放した直後に、別のスレッドで CTRL_C_EVENT の保留を始める。2 回目以降は実処理へ委譲する。
+        .WillRepeatedly(Invoke(delegate_real_cplat_local_lock_unlock));
     EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_正常系] - TerminateJobObject() が呼び出されないこと。
 

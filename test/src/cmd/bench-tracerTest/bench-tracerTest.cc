@@ -18,10 +18,10 @@ TEST(bench_tracerTest, rejects_invalid_numeric_arguments)
     size_t index = 0;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_tracer_create(_)).Times(0);
     // [Pre-Assert確認_異常系] - 測定用 tracer の生成が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_cplat, cplat_tracer_create(_)).Times(0);
     // [Pre-Assert確認_異常系] - worker のファイル シンク生成が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
 
     // Act
     for (const char *text : invalid)
@@ -51,10 +51,10 @@ TEST(bench_tracerTest, rejects_product_that_does_not_fit_in_int)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_tracer_create(_)).Times(0);
     // [Pre-Assert確認_異常系] - 測定用 tracer の生成が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
+    EXPECT_CALL(mock_cplat, cplat_tracer_create(_)).Times(0);
     // [Pre-Assert確認_異常系] - worker のファイル シンク生成が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
 
     // Act
     const char *args[] = {"bench-tracer", "unused.log", "65536", "65536"};
@@ -74,10 +74,9 @@ TEST(bench_tracerTest, returns_failure_when_filtered_write_fails)
     const char *args[] = {"bench-tracer", "unused.log", "1", "2"};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
-        .WillRepeatedly(
-            Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_tracer_writef_at() が呼び出されること。
-                                        // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_tracer_writef_at() が呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
     EXPECT_CALL(mock_stdio, printf(_, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - printf() が呼び出されないこと。(測定値を出力しないことの確認)
     EXPECT_CALL(mock_cplat, cplat_process_start(_, _))
@@ -115,9 +114,9 @@ TEST(bench_tracerTest, main_returns_failure_when_final_flush_fails)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout))
-        .WillOnce(Return(EOF)); // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
-                                // [Pre-Assert手順] - fflush() から EOF を返す。
+    // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout)).WillOnce(Return(EOF));
 
     // Act
     testing::internal::CaptureStderr();
@@ -127,10 +126,8 @@ TEST(bench_tracerTest, main_returns_failure_when_final_flush_fails)
 
     // Assert
     EXPECT_EQ(1, rc); // [確認_異常系] - __real_main() の戻り値が 1 であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr(
-            "bench-tracer: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("bench-tracer: failed to write stdout"));
 }
 
 // 測定結果の出力の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -157,9 +154,9 @@ TEST(bench_tracerTest, main_returns_failure_when_final_stream_has_error)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, ferror(_, _, _, stdout))
-        .WillOnce(Return(1)); // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - ferror() から 1 を返す。
+    // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - ferror() から 1 を返す。
+    EXPECT_CALL(mock_stdio, ferror(_, _, _, stdout)).WillOnce(Return(1));
 
     // Act
     testing::internal::CaptureStderr();
@@ -169,8 +166,6 @@ TEST(bench_tracerTest, main_returns_failure_when_final_stream_has_error)
 
     // Assert
     EXPECT_EQ(1, rc); // [確認_異常系] - __real_main() の戻り値が 1 であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr(
-            "bench-tracer: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("bench-tracer: failed to write stdout"));
 }

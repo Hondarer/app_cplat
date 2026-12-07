@@ -41,9 +41,9 @@ TEST_F(stdlibEnvTest, setenv_without_overwrite_keeps_existing_value)
     // Arrange
     char buf[64] = {0};
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_setenv("CPLAT_ENV_TEST", "first", 1, nullptr)); // [状態] - 事前に値 "first" を設定しておく。
+    // [状態] - 事前に値 "first" を設定しておく。
     // [状態確認] - cplat_setenv() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_setenv("CPLAT_ENV_TEST", "first", 1, nullptr));
 
     // Pre-Assert
 
@@ -56,8 +56,8 @@ TEST_F(stdlibEnvTest, setenv_without_overwrite_keeps_existing_value)
                      nullptr); // [手順] - 設定後の CPLAT_ENV_TEST を指定して cplat_getenv() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_setenv); // [確認_正常系] - overwrite が 0 の cplat_setenv() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - overwrite が 0 の cplat_setenv() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_setenv);
     EXPECT_EQ(CPLAT_OK, actual_ret_getenv); // [確認_正常系] - cplat_getenv() の戻り値が CPLAT_OK であること。
     EXPECT_STREQ("first", buf); // [確認_正常系] - buf が "first" であること。(既存の値が保持されたことの確認)
 
@@ -73,9 +73,9 @@ TEST_F(stdlibEnvTest, setenv_without_overwrite_sets_value_when_absent)
     // Arrange
     char buf[64] = {0};
 
-    ASSERT_EQ(CPLAT_OK, cplat_unsetenv("CPLAT_ENV_TEST",
-                                       nullptr)); // [状態] - 対象の環境変数を未設定の状態にしておく。
-                                                  // [状態確認] - cplat_unsetenv() の戻り値が CPLAT_OK であること。
+    // [状態] - 対象の環境変数を未設定の状態にしておく。
+    // [状態確認] - cplat_unsetenv() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_unsetenv("CPLAT_ENV_TEST", nullptr));
 
     // Pre-Assert
 
@@ -102,9 +102,9 @@ TEST_F(stdlibEnvTest, unsetenv_removes_variable)
     // Arrange
     int exists = 1;
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_setenv("CPLAT_ENV_TEST", "value1", 1, nullptr)); // [状態] - 事前に値 "value1" を設定しておく。
+    // [状態] - 事前に値 "value1" を設定しておく。
     // [状態確認] - cplat_setenv() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_setenv("CPLAT_ENV_TEST", "value1", 1, nullptr));
 
     // Pre-Assert
 
@@ -140,24 +140,18 @@ TEST_F(stdlibEnvTest, setenv_rejects_invalid_name_and_value)
                                              nullptr); // [手順] - 値に nullptr を指定して cplat_setenv() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_name); // [確認_異常系] - 変数名が nullptr のとき cplat_setenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERROR_DOMAIN_ERRNO,
-        cplat_error_get_domain(
-            &detail)); // [確認_異常系] - cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_ERRNO であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_empty_name); // [確認_異常系] - 変数名が空文字列のとき cplat_setenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_equal_in_name); // [確認_異常系] - 変数名に '=' を含むとき cplat_setenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_value); // [確認_異常系] - 値が nullptr のとき cplat_setenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 変数名が nullptr のとき cplat_setenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_name);
+    // [確認_異常系] - cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_ERRNO であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, cplat_error_get_domain(&detail));
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
+    // [確認_異常系] - 変数名が空文字列のとき cplat_setenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_empty_name);
+    // [確認_異常系] - 変数名に '=' を含むとき cplat_setenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_equal_in_name);
+    // [確認_異常系] - 値が nullptr のとき cplat_setenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
 }
 
 // cplat_unsetenv が不正な変数名を EINVAL で拒否することの確認
@@ -177,17 +171,14 @@ TEST_F(stdlibEnvTest, unsetenv_rejects_invalid_name)
         cplat_unsetenv("A=B", nullptr); // [手順] - 変数名に "=" を含めて cplat_unsetenv() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_name); // [確認_異常系] - 変数名が nullptr のとき cplat_unsetenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_empty_name); // [確認_異常系] - 変数名が空文字列のとき cplat_unsetenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_equal_in_name); // [確認_異常系] - 変数名に '=' を含むとき cplat_unsetenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 変数名が nullptr のとき cplat_unsetenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_name);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
+    // [確認_異常系] - 変数名が空文字列のとき cplat_unsetenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_empty_name);
+    // [確認_異常系] - 変数名に '=' を含むとき cplat_unsetenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_equal_in_name);
 }
 
 // cplat_getenv が変数名に NULL を渡された場合に EINVAL を返すことの確認
@@ -205,12 +196,12 @@ TEST_F(stdlibEnvTest, getenv_returns_einval_for_null_name)
                                   &detail); // [手順] - 変数名に nullptr を指定して cplat_getenv() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_getenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(0,
-              exists); // [確認_異常系] - exists が 0 であること。(不正な変数名でも出力が未設定へ初期化されたことの確認)
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - cplat_getenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - exists が 0 であること。(不正な変数名でも出力が未設定へ初期化されたことの確認)
+    EXPECT_EQ(0, exists);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 
 // 未設定の環境変数に対して cplat_getenv が出力バッファーを空文字列にすることの確認
@@ -221,9 +212,9 @@ TEST_F(stdlibEnvTest, getenv_clears_buffer_when_variable_is_absent)
     int exists = 1; // [状態] - 未設定への書き換えを確認するため 1 で初期化する。
 
     memset(buf, 'X', sizeof(buf)); // [状態] - 出力バッファーを 'X' で埋めておく。
-    ASSERT_EQ(CPLAT_OK, cplat_unsetenv("CPLAT_ENV_TEST",
-                                       nullptr)); // [状態] - 対象の環境変数を未設定の状態にしておく。
-                                                  // [状態確認] - cplat_unsetenv() の戻り値が CPLAT_OK であること。
+    // [状態] - 対象の環境変数を未設定の状態にしておく。
+    // [状態確認] - cplat_unsetenv() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_unsetenv("CPLAT_ENV_TEST", nullptr));
 
     // Pre-Assert
 
@@ -245,9 +236,9 @@ TEST_F(stdlibEnvTest, getenv_does_not_write_when_buffer_size_is_zero)
     int exists = 1; // [状態] - 未設定への書き換えを確認するため 1 で初期化する。
 
     memset(buf, 'X', sizeof(buf)); // [状態] - 出力バッファーを 'X' で埋めておく。
-    ASSERT_EQ(CPLAT_OK, cplat_unsetenv("CPLAT_ENV_TEST",
-                                       nullptr)); // [状態] - 対象の環境変数を未設定の状態にしておく。
-                                                  // [状態確認] - cplat_unsetenv() の戻り値が CPLAT_OK であること。
+    // [状態] - 対象の環境変数を未設定の状態にしておく。
+    // [状態確認] - cplat_unsetenv() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_unsetenv("CPLAT_ENV_TEST", nullptr));
 
     // Pre-Assert
 
@@ -259,9 +250,8 @@ TEST_F(stdlibEnvTest, getenv_does_not_write_when_buffer_size_is_zero)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_getenv() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, exists); // [確認_正常系] - exists が 0 であること。(環境変数が未設定として報告されたことの確認)
-    EXPECT_EQ(
-        'X',
-        buf[0]); // [確認_正常系] - buf[0] が 'X' であること。(buf_size が 0 のため出力バッファーへ書き込まなかったことの確認)
+    // [確認_正常系] - buf[0] が 'X' であること。(buf_size が 0 のため出力バッファーへ書き込まなかったことの確認)
+    EXPECT_EQ('X', buf[0]);
 }
 
 // 未設定の環境変数を出力バッファーなしで照会できることの確認
@@ -270,9 +260,9 @@ TEST_F(stdlibEnvTest, getenv_accepts_null_buffer_when_variable_is_absent)
     // Arrange
     int exists = 1; // [状態] - 未設定への書き換えを確認するため 1 で初期化する。
 
-    ASSERT_EQ(CPLAT_OK, cplat_unsetenv("CPLAT_ENV_TEST",
-                                       nullptr)); // [状態] - 対象の環境変数を未設定の状態にしておく。
-                                                  // [状態確認] - cplat_unsetenv() の戻り値が CPLAT_OK であること。
+    // [状態] - 対象の環境変数を未設定の状態にしておく。
+    // [状態確認] - cplat_unsetenv() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_unsetenv("CPLAT_ENV_TEST", nullptr));
 
     // Pre-Assert
 
@@ -292,9 +282,9 @@ TEST_F(stdlibEnvTest, getenv_accepts_null_buffer_when_variable_exists)
     // Arrange
     int exists = 0; // [状態] - 設定済みへの書き換えを確認するため 0 で初期化する。
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_setenv("CPLAT_ENV_TEST", "value1", 1, nullptr)); // [状態] - 対象の環境変数へ値を設定しておく。
+    // [状態] - 対象の環境変数へ値を設定しておく。
     // [状態確認] - cplat_setenv() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_setenv("CPLAT_ENV_TEST", "value1", 1, nullptr));
 
     // Pre-Assert
 
@@ -319,9 +309,9 @@ TEST_F(stdlibEnvTest, getenv_returns_erange_when_buffer_too_small)
     int exists = 0;     // [状態] - 設定済みへの書き換えを確認するため 0 で初期化する。
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_setenv("CPLAT_ENV_TEST", "value1", 1, nullptr)); // [状態] - 事前に値 "value1" を設定しておく。
+    // [状態] - 事前に値 "value1" を設定しておく。
     // [状態確認] - cplat_setenv() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_setenv("CPLAT_ENV_TEST", "value1", 1, nullptr));
 
     // Pre-Assert
 
@@ -330,13 +320,12 @@ TEST_F(stdlibEnvTest, getenv_returns_erange_when_buffer_too_small)
                                   &detail); // [手順] - 4 バイトのバッファーを指定して cplat_getenv() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - cplat_getenv() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        1,
-        exists); // [確認_異常系] - exists が 1 であること。(バッファー不足でも環境変数が設定済みとして報告されたことの確認)
-    EXPECT_EQ(ERANGE,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が ERANGE であること。
+    // [確認_異常系] - cplat_getenv() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - exists が 1 であること。(バッファー不足でも環境変数が設定済みとして報告されたことの確認)
+    EXPECT_EQ(1, exists);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が ERANGE であること。
+    EXPECT_EQ(ERANGE, cplat_error_get_errno(&detail));
 
     // Cleanup
     cplat_unsetenv("CPLAT_ENV_TEST", nullptr);
@@ -353,21 +342,19 @@ TEST_F(stdlibEnvTest, setenv_reports_errno_when_platform_setenv_fails)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdlib, setenv(_, _, _, StrEq("CPLAT_ENV_TEST"), StrEq("value1"), 1))
-        .WillOnce(DoAll(
-            Assign(&errno, ENOMEM),
-            Return(
-                -1))); // [Pre-Assert確認_異常系] - setenv() が "CPLAT_ENV_TEST" と等しい文字列、"value1" と等しい文字列、1 を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - setenv() が "CPLAT_ENV_TEST" と等しい文字列、"value1" と等しい文字列、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - setenv() から、errno に ENOMEM を設定して -1 を返す。
+    EXPECT_CALL(mock_stdlib, setenv(_, _, _, StrEq("CPLAT_ENV_TEST"), StrEq("value1"), 1))
+        .WillOnce(DoAll(Assign(&errno, ENOMEM), Return(-1)));
 
     // Act
     int actual_ret = cplat_setenv("CPLAT_ENV_TEST", "value1", 1, &detail); // [手順] - cplat_setenv() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
-              actual_ret); // [確認_異常系] - cplat_setenv() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
-    EXPECT_EQ(ENOMEM,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が ENOMEM であること。
+    // [確認_異常系] - cplat_setenv() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が ENOMEM であること。
+    EXPECT_EQ(ENOMEM, cplat_error_get_errno(&detail));
 }
 
 // unsetenv の失敗が errno とともに通知されることの確認
@@ -379,21 +366,19 @@ TEST_F(stdlibEnvTest, unsetenv_reports_errno_when_platform_unsetenv_fails)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - unsetenv() が "CPLAT_ENV_TEST" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - unsetenv() から、errno に EINVAL を設定して -1 を返す。
     EXPECT_CALL(mock_stdlib, unsetenv(_, _, _, StrEq("CPLAT_ENV_TEST")))
-        .WillOnce(DoAll(
-            Assign(&errno, EINVAL),
-            Return(
-                -1))); // [Pre-Assert確認_異常系] - unsetenv() が "CPLAT_ENV_TEST" と等しい文字列を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - unsetenv() から、errno に EINVAL を設定して -1 を返す。
+        .WillOnce(DoAll(Assign(&errno, EINVAL), Return(-1)));
 
     // Act
     int actual_ret = cplat_unsetenv("CPLAT_ENV_TEST", &detail); // [手順] - cplat_unsetenv() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_unsetenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - cplat_unsetenv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 
 #endif /* PLATFORM_LINUX */

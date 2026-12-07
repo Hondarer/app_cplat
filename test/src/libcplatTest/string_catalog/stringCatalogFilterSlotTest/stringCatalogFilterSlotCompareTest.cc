@@ -17,10 +17,10 @@ class stringCatalogFilterSlotCompareTest : public Test
     // [サブ手順 名前=stringCatalogFilterSlotCompareTest.SetUp]
     void SetUp() override
     {
+        // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_trace_catalog(), filter_test_trace_key_names(),
                                 filter_test_trace_key_name_count(), nullptr, kLineCapacity, kLineWidth, &slot_));
-        // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
     }
     // [サブ手順終了]
 
@@ -37,10 +37,10 @@ class stringCatalogFilterSlotCompareTest : public Test
     {
         static unsigned char image[kImageSize];
 
-        ASSERT_EQ(CPLAT_OK, compile_single_line(expr, image));
         // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, nullptr, 0U, nullptr));
+        ASSERT_EQ(CPLAT_OK, compile_single_line(expr, image));
         // [状態確認] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, nullptr, 0U, nullptr));
     }
     // [サブ手順終了]
 
@@ -70,11 +70,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, signed_int32_and_large_uint_constant_
             7)); // [手順] - priority に -1 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 であること。(-1 と 4294967295 は数学的な大小で等しくないため、一致しないことの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 であること。(-1 と 4294967295 は数学的な大小で等しくないため、一致しないことの確認)
+    EXPECT_EQ(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -100,11 +99,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, uint64_max_value_matches_equal)
             7)); // [手順] - processed_count に UINT64 の最大値を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(UINT64 の最大値どうしが一致したことの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 以外であること。(UINT64 の最大値どうしが一致したことの確認)
+    EXPECT_NE(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -129,10 +127,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, nan_ratio_matches_not_equal)
             7)); // [手順] - ratio に NaN を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0, actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(NaN は != だけが真となることの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 以外であること。(NaN は != だけが真となることの確認)
+    EXPECT_NE(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -157,8 +155,8 @@ TEST_F(stringCatalogFilterSlotCompareTest, nan_ratio_does_not_match_less_than)
             7)); // [手順] - ratio に NaN を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(0, actual_matched); // [確認_正常系] - actual_matched が 0 であること。(NaN では < が偽となることの確認)
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
@@ -185,11 +183,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, starts_with_i_ignores_case)
             7)); // [手順] - 小文字表記の job_name を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(大文字小文字を無視して先頭一致したことの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 以外であること。(大文字小文字を無視して先頭一致したことの確認)
+    EXPECT_NE(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -215,11 +212,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_matches_equal_nu
             7)); // [手順] - job_name に nullptr を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(nullptr の引数は == null で真になることの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 以外であること。(nullptr の引数は == null で真になることの確認)
+    EXPECT_NE(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -245,11 +241,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_does_not_match_s
             7)); // [手順] - job_name に nullptr を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 であること。(nullptr の引数は文字列判定演算がすべて偽になることの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 であること。(nullptr の引数は文字列判定演算がすべて偽になることの確認)
+    EXPECT_EQ(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -275,11 +270,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_matches_not_equa
             7)); // [手順] - job_name に nullptr を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(nullptr の引数は != で真になることの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 以外であること。(nullptr の引数は != で真になることの確認)
+    EXPECT_NE(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -308,12 +302,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, pointer_argument_equal_null_distingui
             7)); // [手順] - buffer に nullptr を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_null); // [確認_正常系] - nullptr を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched_null); // [確認_正常系] - actual_matched_null が 0 以外であること。(nullptr のポインターは == null で真になることの確認)
+    // [確認_正常系] - nullptr を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_null);
+    // [確認_正常系] - actual_matched_null が 0 以外であること。(nullptr のポインターは == null で真になることの確認)
+    EXPECT_NE(0, actual_matched_null);
 
     // Act_2
     actual_ret_non_null = cplat_string_catalog_filter_slot_format(
@@ -323,12 +315,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, pointer_argument_equal_null_distingui
             7)); // [手順] - buffer に nullptr 以外を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_non_null); // [確認_正常系] - 非 nullptr を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched_non_null); // [確認_正常系] - actual_matched_non_null が 0 であること。(非 nullptr のポインターは == null で偽になることの確認)
+    // [確認_正常系] - 非 nullptr を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_non_null);
+    // [確認_正常系] - actual_matched_non_null が 0 であること。(非 nullptr のポインターは == null で偽になることの確認)
+    EXPECT_EQ(0, actual_matched_non_null);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -354,8 +344,8 @@ TEST_F(stringCatalogFilterSlotCompareTest, char_argument_matches_character_liter
             7)); // [手順] - command に 's' を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_NE(0, actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(文字定数と一致したことの確認)
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
@@ -382,8 +372,8 @@ TEST_F(stringCatalogFilterSlotCompareTest, hex8_argument_matches_hexadecimal_lit
             7)); // [手順] - status に 0xFF を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_NE(0, actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(16 進定数と一致したことの確認)
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
@@ -412,12 +402,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, between_boundary_values_are_inclusive
             7)); // [手順] - priority に下限の 1 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_lower); // [確認_正常系] - priority に下限の 1 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched_lower); // [確認_正常系] - actual_matched_lower が 0 以外であること。(下限の 1 が一致したことの確認)
+    // [確認_正常系] - priority に下限の 1 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_lower);
+    // [確認_正常系] - actual_matched_lower が 0 以外であること。(下限の 1 が一致したことの確認)
+    EXPECT_NE(0, actual_matched_lower);
 
     // Act_2
     int actual_ret_upper = cplat_string_catalog_filter_slot_format(
@@ -427,12 +415,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, between_boundary_values_are_inclusive
             7)); // [手順] - priority に上限の 10 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_2
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_upper); // [確認_正常系] - priority に上限の 10 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched_upper); // [確認_正常系] - actual_matched_upper が 0 以外であること。(上限の 10 が一致したことの確認)
+    // [確認_正常系] - priority に上限の 10 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_upper);
+    // [確認_正常系] - actual_matched_upper が 0 以外であること。(上限の 10 が一致したことの確認)
+    EXPECT_NE(0, actual_matched_upper);
 
     // Act_3
     int actual_ret_below = cplat_string_catalog_filter_slot_format(
@@ -442,12 +428,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, between_boundary_values_are_inclusive
             7)); // [手順] - priority に下限未満の 0 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_3
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_below); // [確認_正常系] - priority に下限未満の 0 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched_below); // [確認_正常系] - actual_matched_below が 0 であること。(下限未満の 0 は一致しないことの確認)
+    // [確認_正常系] - priority に下限未満の 0 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_below);
+    // [確認_正常系] - actual_matched_below が 0 であること。(下限未満の 0 は一致しないことの確認)
+    EXPECT_EQ(0, actual_matched_below);
 
     // Act_4
     int actual_ret_above = cplat_string_catalog_filter_slot_format(
@@ -457,12 +441,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, between_boundary_values_are_inclusive
             7)); // [手順] - priority に上限超過の 11 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_4
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_above); // [確認_正常系] - priority に上限超過の 11 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched_above); // [確認_正常系] - actual_matched_above が 0 であること。(上限超過の 11 は一致しないことの確認)
+    // [確認_正常系] - priority に上限超過の 11 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_above);
+    // [確認_正常系] - actual_matched_above が 0 であること。(上限超過の 11 は一致しないことの確認)
+    EXPECT_EQ(0, actual_matched_above);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -488,12 +470,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, in_operator_matches_any_listed_value)
             7)); // [手順] - priority に列挙値の 5 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_listed); // [確認_正常系] - priority に列挙値の 5 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched_listed); // [確認_正常系] - actual_matched_listed が 0 以外であること。(列挙値のいずれかと一致したことの確認)
+    // [確認_正常系] - priority に列挙値の 5 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_listed);
+    // [確認_正常系] - actual_matched_listed が 0 以外であること。(列挙値のいずれかと一致したことの確認)
+    EXPECT_NE(0, actual_matched_listed);
 
     // Act_2
     int actual_ret_unlisted = cplat_string_catalog_filter_slot_format(
@@ -503,12 +483,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, in_operator_matches_any_listed_value)
             7)); // [手順] - priority に列挙にない 6 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_2
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_unlisted); // [確認_正常系] - priority に列挙にない 6 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched_unlisted); // [確認_正常系] - actual_matched_unlisted が 0 であること。(列挙値のいずれにも一致しないことの確認)
+    // [確認_正常系] - priority に列挙にない 6 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_unlisted);
+    // [確認_正常系] - actual_matched_unlisted が 0 であること。(列挙値のいずれにも一致しないことの確認)
+    EXPECT_EQ(0, actual_matched_unlisted);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -534,12 +512,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, has_argument_name_is_true_only_for_en
             7)); // [手順] - buffer を持つ BUFFER_ALLOCATED を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_with_argument); // [確認_正常系] - buffer を持つ BUFFER_ALLOCATED を判定した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched_with_argument); // [確認_正常系] - actual_matched_with_argument が 0 以外であること。(buffer を持つ項目は、値によらず真になることの確認)
+    // [確認_正常系] - buffer を持つ BUFFER_ALLOCATED を判定した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_with_argument);
+    // [確認_正常系] - actual_matched_with_argument が 0 以外であること。(buffer を持つ項目は、値によらず真になることの確認)
+    EXPECT_NE(0, actual_matched_with_argument);
 
     // Act_2
     int actual_ret_without_argument = cplat_string_catalog_filter_slot_format(
@@ -548,12 +524,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, has_argument_name_is_true_only_for_en
             7)); // [手順] - buffer を持たない WORKER_STARTED を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_2
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_without_argument); // [確認_正常系] - buffer を持たない WORKER_STARTED を判定した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched_without_argument); // [確認_正常系] - actual_matched_without_argument が 0 であること。(buffer を持たない項目は偽になることの確認)
+    // [確認_正常系] - buffer を持たない WORKER_STARTED を判定した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_without_argument);
+    // [確認_正常系] - actual_matched_without_argument が 0 であること。(buffer を持たない項目は偽になることの確認)
+    EXPECT_EQ(0, actual_matched_without_argument);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -578,11 +552,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, unused_argument_index_never_matches)
             7)); // [手順] - WORKER_STARTED を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 であること。(未使用の添字との比較は常に偽であることの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 であること。(未使用の添字との比較は常に偽であることの確認)
+    EXPECT_EQ(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -609,11 +582,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, generated_context_arguments_are_compa
             7)); // [手順] - source_file_name に "f.c"、function_name に "fn" を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(文脈引数どうしの比較が成立したことの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - actual_matched が 0 以外であること。(文脈引数どうしの比較が成立したことの確認)
+    EXPECT_NE(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -639,12 +611,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, app_defined_sequence_number_context_a
             5)); // [手順] - sequence_number に 5 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_equal); // [確認_正常系] - sequence_number に 5 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched_equal); // [確認_正常系] - actual_matched_equal が 0 以外であること。(一致する値を渡すと真になることの確認)
+    // [確認_正常系] - sequence_number に 5 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_equal);
+    // [確認_正常系] - actual_matched_equal が 0 以外であること。(一致する値を渡すと真になることの確認)
+    EXPECT_NE(0, actual_matched_equal);
 
     // Act_2
     // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.apply_filter]
@@ -656,12 +626,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, app_defined_sequence_number_context_a
             95)); // [手順] - sequence_number に 95 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_2
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_between); // [確認_正常系] - sequence_number に 95 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched_between); // [確認_正常系] - actual_matched_between が 0 以外であること。(範囲内の値で真になることの確認)
+    // [確認_正常系] - sequence_number に 95 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_between);
+    // [確認_正常系] - actual_matched_between が 0 以外であること。(範囲内の値で真になることの確認)
+    EXPECT_NE(0, actual_matched_between);
 
     // Act_3
     // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.apply_filter]
@@ -673,12 +641,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, app_defined_sequence_number_context_a
             5)); // [手順] - sequence_number に 5 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_3
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_index_below); // [確認_正常系] - 添字指定で sequence_number に 5 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        0,
-        actual_matched_index_below); // [確認_正常系] - actual_matched_index_below が 0 以外であること。(添字指定でも、10 未満の値で真になることの確認)
+    // [確認_正常系] - 添字指定で sequence_number に 5 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_index_below);
+    // [確認_正常系] - actual_matched_index_below が 0 以外であること。(添字指定でも、10 未満の値で真になることの確認)
+    EXPECT_NE(0, actual_matched_index_below);
 
     // Act_4
     int actual_ret_index_above = cplat_string_catalog_filter_slot_format(
@@ -687,12 +653,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, app_defined_sequence_number_context_a
             15)); // [手順] - sequence_number に 15 を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert_4
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_index_above); // [確認_正常系] - sequence_number に 15 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched_index_above); // [確認_正常系] - actual_matched_index_above が 0 であること。(添字指定でも、10 以上の値では偽になることの確認)
+    // [確認_正常系] - sequence_number に 15 を渡した cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_index_above);
+    // [確認_正常系] - actual_matched_index_above が 0 であること。(添字指定でも、10 以上の値では偽になることの確認)
+    EXPECT_EQ(0, actual_matched_index_above);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -721,9 +685,8 @@ TEST_F(stringCatalogFilterSlotCompareTest, has_sequence_number_is_always_match_f
         int actual_ret_test = cplat_string_catalog_filter_slot_test(
             slot_, keys[index],
             &actual_states[index]); // [手順] - 各キーを指定して cplat_string_catalog_filter_slot_test() を呼び出す。
-        ASSERT_EQ(
-            CPLAT_OK,
-            actual_ret_test); // [確認_正常系 回数=7] - cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
+        // [確認_正常系 回数=7] - cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, actual_ret_test);
         if (actual_states[index] != CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH)
         {
             actual_all_always_match = false;
@@ -731,8 +694,8 @@ TEST_F(stringCatalogFilterSlotCompareTest, has_sequence_number_is_always_match_f
     }
 
     // Assert
-    EXPECT_TRUE(
-        actual_all_always_match); // [確認_正常系] - actual_all_always_match が true であること。(全キーが CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であることの確認)
+    // [確認_正常系] - actual_all_always_match が true であること。(全キーが CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であることの確認)
+    EXPECT_TRUE(actual_all_always_match);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -760,11 +723,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, type_mismatched_predicate_is_always_f
         (int32_t)0, FILTER_TEST_CONTEXT_ARGS(7)); // [手順] - cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH,
-        actual_state); // [確認_正常系] - actual_state が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。(型が一致しないため、事前計算で常に不一致となることの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - actual_state が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。(型が一致しないため、事前計算で常に不一致となることの確認)
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, actual_state);
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(0, actual_matched); // [確認_正常系] - actual_matched が 0 であること。(判定結果が偽であることの確認)
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
@@ -778,10 +740,9 @@ TEST_F(stringCatalogFilterSlotCompareTest, type_mismatched_not_equal_predicate_i
     cplat_string_catalog_filter_line_error actual_error = CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
     static unsigned char image[kImageSize];
 
-    ASSERT_EQ(CPLAT_OK,
-              compile_single_line("arg.job_name != 1",
-                                  image)); // [状態] - STRING の引数を整数定数と != で比較する条件式をコンパイルする。
+    // [状態] - STRING の引数を整数定数と != で比較する条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("arg.job_name != 1", image));
 
     // Pre-Assert
 
@@ -789,22 +750,18 @@ TEST_F(stringCatalogFilterSlotCompareTest, type_mismatched_not_equal_predicate_i
     int actual_ret_apply = cplat_string_catalog_filter_slot_apply(
         slot_, image, kImageSize, nullptr, 0U,
         &actual_invalid); // [手順] - 条件式を指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_apply); // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_apply);
     int actual_ret_line_error = cplat_string_catalog_filter_slot_get_line_error(
         slot_, 0U, &actual_error); // [手順] - cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_line_error); // [確認_正常系] - cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1U,
-        actual_invalid); // [確認_正常系] - actual_invalid が 1U であること。(!= でも型が合わないため偽となり、行を無効にしたことの確認)
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE,
-        actual_error); // [確認_正常系] - actual_error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE であること。(原因が成立し得ない条件であることの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_line_error);
+    // [確認_正常系] - actual_invalid が 1U であること。(!= でも型が合わないため偽となり、行を無効にしたことの確認)
+    EXPECT_EQ(1U, actual_invalid);
+    // [確認_正常系] - actual_error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE であること。(原因が成立し得ない条件であることの確認)
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE, actual_error);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -832,11 +789,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, negated_type_mismatched_predicate_is_
         (int32_t)0, FILTER_TEST_CONTEXT_ARGS(7)); // [手順] - cplat_string_catalog_filter_slot_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH,
-        actual_state); // [確認_正常系] - actual_state が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(偽の比較要素の否定により、常に一致となることの確認)
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - actual_state が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(偽の比較要素の否定により、常に一致となることの確認)
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state);
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_NE(0, actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(判定結果が真であることの確認)
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
@@ -866,12 +822,10 @@ TEST_F(stringCatalogFilterSlotCompareTest, missing_argument_predicate_is_false_a
         &actual_negated_state); // [手順] - job_name の無い項目を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH,
-        actual_not_equal_state); // [確認_正常系] - actual_not_equal_state が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。(引数が無い項目では != の比較要素も偽となることの確認)
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH,
-        actual_negated_state); // [確認_正常系] - actual_negated_state が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(偽の比較要素の否定により、常に一致となることの確認)
+    // [確認_正常系] - actual_not_equal_state が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。(引数が無い項目では != の比較要素も偽となることの確認)
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, actual_not_equal_state);
+    // [確認_正常系] - actual_negated_state が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(偽の比較要素の否定により、常に一致となることの確認)
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_negated_state);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]
 
@@ -904,14 +858,12 @@ TEST_F(stringCatalogFilterSlotCompareTest, destination_is_formatted_regardless_o
             sequence_number)); // [手順] - フィルターを介さずに同じ引数を指定して cplat_string_catalog_format() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(0, actual_matched); // [確認_正常系] - actual_matched が 0 であること。(どの行にも一致しないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        expected_ret); // [確認_正常系] - 比較対象の cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        expected_dest,
-        actual_dest); // [確認_正常系] - actual_dest が expected_dest と一致すること。(一致しない場合でも、直接呼び出しと同じ文字列が組み立てられることの確認)
+    // [確認_正常系] - 比較対象の cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, expected_ret);
+    // [確認_正常系] - actual_dest が expected_dest と一致すること。(一致しない場合でも、直接呼び出しと同じ文字列が組み立てられることの確認)
+    EXPECT_STREQ(expected_dest, actual_dest);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotCompareTest.TearDown]

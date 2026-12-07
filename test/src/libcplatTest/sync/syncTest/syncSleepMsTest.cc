@@ -20,8 +20,8 @@ TEST(syncSleepMsTest, zero_returns_immediately)
         test_monotonic_ms(); // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
 
     // Assert
-    EXPECT_LT(after - before,
-              100U); // [確認_正常系] - 0 ms 指定の after - before が 100U より小さいこと。(即時に戻ることの確認)
+    // [確認_正常系] - 0 ms 指定の after - before が 100U より小さいこと。(即時に戻ることの確認)
+    EXPECT_LT(after - before, 100U);
 }
 
 // 負の待機時間の指定で即時に戻ることの確認
@@ -39,9 +39,8 @@ TEST(syncSleepMsTest, negative_returns_immediately)
         test_monotonic_ms(); // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
 
     // Assert
-    EXPECT_LT(
-        after - before,
-        100U); // [確認_異常系] - 負の待機時間指定の after - before が 100U より小さいこと。(no-op で即時に戻ることの確認)
+    // [確認_異常系] - 負の待機時間指定の after - before が 100U より小さいこと。(no-op で即時に戻ることの確認)
+    EXPECT_LT(after - before, 100U);
 }
 
 // 指定した待機時間以上が経過することの確認
@@ -56,6 +55,8 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - 開始時刻、待機前、待機後の時計を指定どおり取得すること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に 1 回目と 2 回目は 0 秒 0 ナノ秒、3 回目は 0 秒 50000000 ナノ秒を設定して、毎回 CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(3)
         .WillOnce(
@@ -78,8 +79,7 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
                 value_out->tv_sec = 0;
                 value_out->tv_nsec = 50000000;
                 return CPLAT_OK;
-            }); // [Pre-Assert確認_正常系] - 開始時刻、待機前、待機後の時計を指定どおり取得すること。
-    // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に 1 回目と 2 回目は 0 秒 0 ナノ秒、3 回目は 0 秒 50000000 ナノ秒を設定して、毎回 CPLAT_OK を返す。
+            });
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, const struct timespec *req, struct timespec *) -> int
@@ -110,7 +110,7 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
     SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(nanosleep() が 50 ms 相当で呼び出されたことの確認)
 #else
     // Windows の GetTickCount64 は ~15 ms 精度のため余裕を持って判定する。
-    EXPECT_GE(after - before, (uint64_t)target_ms - 15U);
     // [確認_正常系] - after - before が target_ms - 15U 以上であること。(GetTickCount64 の 15 ms 精度を差し引き、指定ミリ秒以上経過していることの確認)
+    EXPECT_GE(after - before, (uint64_t)target_ms - 15U);
 #endif /* PLATFORM_LINUX */
 }

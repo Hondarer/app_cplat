@@ -38,10 +38,9 @@ TEST_F(sysStatRmdirTest, removes_empty_directory)
     // Arrange
 
     // Pre-Assert
-    EXPECT_CALL(mock_unistd_, rmdir(_, _, _, StrEq("empty_dir")))
-        .WillOnce(Return(
-            0)); // [Pre-Assert確認_正常系] - rmdir() が "empty_dir" と等しい文字列を指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - rmdir() から 0 を返す。
+    // [Pre-Assert確認_正常系] - rmdir() が "empty_dir" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - rmdir() から 0 を返す。
+    EXPECT_CALL(mock_unistd_, rmdir(_, _, _, StrEq("empty_dir"))).WillOnce(Return(0));
 
     // Act
     int actual_ret_rmdir =
@@ -57,21 +56,18 @@ TEST_F(sysStatRmdirTest, fails_for_non_empty_directory)
     // Arrange
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - rmdir() が "non_empty_dir" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - rmdir() から、errno に ENOTEMPTY を設定して -1 を返す。
     EXPECT_CALL(mock_unistd_, rmdir(_, _, _, StrEq("non_empty_dir")))
-        .WillOnce(DoAll(
-            Assign(&errno, ENOTEMPTY),
-            Return(
-                -1))); // [Pre-Assert確認_異常系] - rmdir() が "non_empty_dir" と等しい文字列を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - rmdir() から、errno に ENOTEMPTY を設定して -1 を返す。
+        .WillOnce(DoAll(Assign(&errno, ENOTEMPTY), Return(-1)));
 
     // Act
     int actual_ret_rmdir =
         cplat_rmdir("non_empty_dir", nullptr); // [手順] - 空でないディレクトリを指定して cplat_rmdir() を呼び出す。
 
     // Assert
-    EXPECT_NE(
-        CPLAT_OK,
-        actual_ret_rmdir); // [確認_異常系] - 空でないディレクトリに対する cplat_rmdir() の戻り値が CPLAT_OK 以外であること。
+    // [確認_異常系] - 空でないディレクトリに対する cplat_rmdir() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, actual_ret_rmdir);
 }
 #endif /* PLATFORM_LINUX */
 
@@ -87,6 +83,6 @@ TEST_F(sysStatRmdirTest, null_path_is_rejected)
         cplat_rmdir(nullptr, nullptr); // [手順] - パスに nullptr を指定して cplat_rmdir() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret_rmdir); // [確認_異常系] - cplat_rmdir() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_rmdir() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rmdir);
 }

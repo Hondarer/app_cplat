@@ -61,12 +61,10 @@ TEST_F(stringCatalogRenderTest, plain_text)
         0); // [手順] - 位置指定を含まない書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "開始しました。",
-        dest); // [確認_正常系] - dest が "開始しました。" であること。(位置指定を持たない書式がそのまま書き込まれたことの確認)
+    // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - dest が "開始しました。" であること。(位置指定を持たない書式がそのまま書き込まれたことの確認)
+    EXPECT_STREQ("開始しました。", dest);
 }
 
 // 位置指定が値へ置き換わることの確認
@@ -85,11 +83,10 @@ TEST_F(stringCatalogRenderTest, single_placeholder)
         1); // [手順] - 位置指定を 1 個含む書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("値は 42 です。",
-                 dest); // [確認_正常系] - dest が "値は 42 です。" であること。(位置指定が値へ置き換わったことの確認)
+    // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - dest が "値は 42 です。" であること。(位置指定が値へ置き換わったことの確認)
+    EXPECT_STREQ("値は 42 です。", dest);
 }
 
 // 位置指定の順序を入れ替えても、値の対応が変わらないことの確認
@@ -109,11 +106,10 @@ TEST_F(stringCatalogRenderTest, reordered_placeholder)
         2); // [手順] - 位置指定を逆順に並べた書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("2 / config.json",
-                 dest); // [確認_正常系] - dest が "2 / config.json" であること。(書式の順序で値が並んだことの確認)
+    // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - dest が "2 / config.json" であること。(書式の順序で値が並んだことの確認)
+    EXPECT_STREQ("2 / config.json", dest);
 }
 
 // 同じ位置指定を複数回参照できることの確認
@@ -132,9 +128,8 @@ TEST_F(stringCatalogRenderTest, repeated_placeholder)
         1); // [手順] - 同じ位置指定を 2 回含む書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_STREQ("7-7", dest); // [確認_正常系] - dest が "7-7" であること。(同じ値が 2 回展開されたことの確認)
 }
 
@@ -154,12 +149,10 @@ TEST_F(stringCatalogRenderTest, escaped_braces)
         1); // [手順] - エスケープと位置指定を含む書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "value={ 123 }",
-        dest); // [確認_正常系] - dest が "value={ 123 }" であること。("{{" と "}}" が 1 文字の波括弧になったことの確認)
+    // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - dest が "value={ 123 }" であること。("{{" と "}}" が 1 文字の波括弧になったことの確認)
+    EXPECT_STREQ("value={ 123 }", dest);
 }
 
 // 引数種別ごとの文字列表現の確認
@@ -180,12 +173,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - nullptr の文字列引数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - nullptr の文字列引数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "(null)",
-        dest); // [確認_正常系] - nullptr の文字列引数を展開した dest が "(null)" であること。(nullptr が "(null)" と表現されたことの確認)
+    // [確認_正常系] - nullptr の文字列引数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - nullptr の文字列引数を展開した dest が "(null)" であること。(nullptr が "(null)" と表現されたことの確認)
+    EXPECT_STREQ("(null)", dest);
 
     // Act_2
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_CHAR;
@@ -195,12 +186,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 印字できる文字を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 印字できる文字を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "'A'",
-        dest); // [確認_正常系] - 印字できる文字を展開した dest が "'A'" であること。(単引用符で囲んだ 1 文字になったことの確認)
+    // [確認_正常系] - 印字できる文字を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 印字できる文字を展開した dest が "'A'" であること。(単引用符で囲んだ 1 文字になったことの確認)
+    EXPECT_STREQ("'A'", dest);
 
     // Act_3
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_CHAR;
@@ -210,12 +199,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 印字できない文字を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 印字できない文字を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "138 (0x8a)",
-        dest); // [確認_正常系] - 印字できない文字を展開した dest が "138 (0x8a)" であること。(10 進数と 16 進数が併記されたことの確認)
+    // [確認_正常系] - 印字できない文字を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 印字できない文字を展開した dest が "138 (0x8a)" であること。(10 進数と 16 進数が併記されたことの確認)
+    EXPECT_STREQ("138 (0x8a)", dest);
 
     // Act_4
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_INT8;
@@ -225,12 +212,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 符号付き 8 bit 整数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号付き 8 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "-12",
-        dest); // [確認_正常系] - 符号付き 8 bit 整数を展開した dest が "-12" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - 符号付き 8 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 符号付き 8 bit 整数を展開した dest が "-12" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("-12", dest);
 
     // Act_5
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT8;
@@ -240,12 +225,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 符号なし 8 bit 整数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号なし 8 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "200",
-        dest); // [確認_正常系] - 符号なし 8 bit 整数を展開した dest が "200" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - 符号なし 8 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 符号なし 8 bit 整数を展開した dest が "200" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("200", dest);
 
     // Act_6
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_INT16;
@@ -255,12 +238,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 符号付き 16 bit 整数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_6
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号付き 16 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "-1200",
-        dest); // [確認_正常系] - 符号付き 16 bit 整数を展開した dest が "-1200" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - 符号付き 16 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 符号付き 16 bit 整数を展開した dest が "-1200" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("-1200", dest);
 
     // Act_7
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT16;
@@ -270,12 +251,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 符号なし 16 bit 整数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_7
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号なし 16 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "48000",
-        dest); // [確認_正常系] - 符号なし 16 bit 整数を展開した dest が "48000" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - 符号なし 16 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 符号なし 16 bit 整数を展開した dest が "48000" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("48000", dest);
 
     // Act_8
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT32;
@@ -285,12 +264,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 符号なし 32 bit 整数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_8
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号なし 32 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "12",
-        dest); // [確認_正常系] - 符号なし 32 bit 整数を展開した dest が "12" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - 符号なし 32 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 符号なし 32 bit 整数を展開した dest が "12" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("12", dest);
 
     // Act_9
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_INT64;
@@ -300,12 +277,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 符号付き 64 bit 整数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_9
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号付き 64 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "-4294967296",
-        dest); // [確認_正常系] - 符号付き 64 bit 整数を展開した dest が "-4294967296" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - 符号付き 64 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 符号付き 64 bit 整数を展開した dest が "-4294967296" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("-4294967296", dest);
 
     // Act_10
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT64;
@@ -315,12 +290,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 符号なし 64 bit 整数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_10
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号なし 64 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "4294967296",
-        dest); // [確認_正常系] - 符号なし 64 bit 整数を展開した dest が "4294967296" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - 符号なし 64 bit 整数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 符号なし 64 bit 整数を展開した dest が "4294967296" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("4294967296", dest);
 
     // Act_11
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_HEX8;
@@ -330,12 +303,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 8 bit の 16 進数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_11
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 8 bit の 16 進数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "0x8a",
-        dest); // [確認_正常系] - 8 bit の 16 進数を展開した dest が "0x8a" であること。(2 桁の英小文字 16 進数で表現されたことの確認)
+    // [確認_正常系] - 8 bit の 16 進数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 8 bit の 16 進数を展開した dest が "0x8a" であること。(2 桁の英小文字 16 進数で表現されたことの確認)
+    EXPECT_STREQ("0x8a", dest);
 
     // Act_12
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_HEX16;
@@ -345,12 +316,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 16 bit の 16 進数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_12
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 16 bit の 16 進数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "0xbeef",
-        dest); // [確認_正常系] - 16 bit の 16 進数を展開した dest が "0xbeef" であること。(4 桁の英小文字 16 進数で表現されたことの確認)
+    // [確認_正常系] - 16 bit の 16 進数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 16 bit の 16 進数を展開した dest が "0xbeef" であること。(4 桁の英小文字 16 進数で表現されたことの確認)
+    EXPECT_STREQ("0xbeef", dest);
 
     // Act_13
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_HEX32;
@@ -360,12 +329,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 32 bit の 16 進数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_13
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 32 bit の 16 進数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "0x1234abcd",
-        dest); // [確認_正常系] - 32 bit の 16 進数を展開した dest が "0x1234abcd" であること。(8 桁の英小文字 16 進数で表現されたことの確認)
+    // [確認_正常系] - 32 bit の 16 進数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 32 bit の 16 進数を展開した dest が "0x1234abcd" であること。(8 桁の英小文字 16 進数で表現されたことの確認)
+    EXPECT_STREQ("0x1234abcd", dest);
 
     // Act_14
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_HEX64;
@@ -375,12 +342,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 64 bit の 16 進数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_14
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 64 bit の 16 進数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "0x00000000deadbeef",
-        dest); // [確認_正常系] - 64 bit の 16 進数を展開した dest が "0x00000000deadbeef" であること。(16 桁の英小文字 16 進数で表現されたことの確認)
+    // [確認_正常系] - 64 bit の 16 進数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 64 bit の 16 進数を展開した dest が "0x00000000deadbeef" であること。(16 桁の英小文字 16 進数で表現されたことの確認)
+    EXPECT_STREQ("0x00000000deadbeef", dest);
 
     // Act_15
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_SIZE;
@@ -390,11 +355,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - バイト数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_15
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - バイト数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("4096",
-                 dest); // [確認_正常系] - バイト数を展開した dest が "4096" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - バイト数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - バイト数を展開した dest が "4096" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("4096", dest);
 
     // Act_16
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_SSIZE;
@@ -404,12 +368,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 符号付きのバイト数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_16
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 符号付きのバイト数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "-1",
-        dest); // [確認_正常系] - 符号付きのバイト数を展開した dest が "-1" であること。(10 進数で表現されたことの確認)
+    // [確認_正常系] - 符号付きのバイト数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 符号付きのバイト数を展開した dest が "-1" であること。(10 進数で表現されたことの確認)
+    EXPECT_STREQ("-1", dest);
 
     // Act_17
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_POINTER;
@@ -419,18 +381,12 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - ポインターを指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_17
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - ポインターを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        18U,
-        strlen(
-            dest)); // [確認_正常系] - strlen() の戻り値が 18U であること。(ポインターが 0x と 16 桁の 16 進数で表現されたことの確認)
-    EXPECT_EQ(
-        0,
-        strncmp(
-            dest, "0x",
-            2)); // [確認_正常系] - dest と "0x" を 2 文字比較した strncmp() の戻り値が 0 であること。(ポインター表現の先頭が 0x であることの確認)
+    // [確認_正常系] - ポインターを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - strlen() の戻り値が 18U であること。(ポインターが 0x と 16 桁の 16 進数で表現されたことの確認)
+    EXPECT_EQ(18U, strlen(dest));
+    // [確認_正常系] - dest と "0x" を 2 文字比較した strncmp() の戻り値が 0 であること。(ポインター表現の先頭が 0x であることの確認)
+    EXPECT_EQ(0, strncmp(dest, "0x", 2));
 
     // Act_18
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_DOUBLE;
@@ -440,12 +396,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - 倍精度浮動小数点数を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_18
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - 倍精度浮動小数点数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "12.5",
-        dest); // [確認_正常系] - 倍精度浮動小数点数を展開した dest が "12.5" であること。(有効桁を保つ短い表現になったことの確認)
+    // [確認_正常系] - 倍精度浮動小数点数を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - 倍精度浮動小数点数を展開した dest が "12.5" であること。(有効桁を保つ短い表現になったことの確認)
+    EXPECT_STREQ("12.5", dest);
 
     // Act_19
     values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_ERROR_CODE;
@@ -455,12 +409,10 @@ TEST_F(stringCatalogRenderTest, argument_kind_text)
         1); // [手順] - エラー コードを指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_19
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - エラー コードを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "2 (0x00000002)",
-        dest); // [確認_正常系] - エラー コードを展開した dest が "2 (0x00000002)" であること。(10 進数と 16 進数が併記されたことの確認)
+    // [確認_正常系] - エラー コードを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - エラー コードを展開した dest が "2 (0x00000002)" であること。(10 進数と 16 進数が併記されたことの確認)
+    EXPECT_STREQ("2 (0x00000002)", dest);
 }
 
 // 未知の引数種別が定義エラーになることの確認
@@ -479,9 +431,8 @@ TEST_F(stringCatalogRenderTest, unknown_argument_kind)
         1); // [手順] - 列挙に無い引数種別を持つ値を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
 }
 
 // 容量が不足した場合に切り詰めて報告することの確認
@@ -501,12 +452,10 @@ TEST_F(stringCatalogRenderTest, truncated_output)
         1); // [手順] - 容量に収まらない値を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_STREQ(
-        "01234",
-        small_dest); // [確認_異常系] - small_dest が "01234" であること。(容量まで書き込んで NUL 終端したことの確認)
+    // [確認_異常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - small_dest が "01234" であること。(容量まで書き込んで NUL 終端したことの確認)
+    EXPECT_STREQ("01234", small_dest);
 }
 
 // 容量を使い切った後の追加でも切り詰めを報告することの確認
@@ -526,12 +475,10 @@ TEST_F(stringCatalogRenderTest, truncated_after_full)
         1); // [手順] - 容量を使い切った後にさらに追加される書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_STREQ(
-        "abc",
-        small_dest); // [確認_異常系] - small_dest が "abc" であること。(容量まで書き込んで NUL 終端したことの確認)
+    // [確認_異常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - small_dest が "abc" であること。(容量まで書き込んで NUL 終端したことの確認)
+    EXPECT_STREQ("abc", small_dest);
 }
 
 // 容量にちょうど収まる場合に切り詰めを報告しないことの確認
@@ -551,11 +498,10 @@ TEST_F(stringCatalogRenderTest, exact_fit)
         1); // [手順] - 容量にちょうど収まる値を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret); // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc",
-                 small_dest); // [確認_正常系] - small_dest が "abc" であること。(値がすべて書き込まれたことの確認)
+    // [確認_正常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - small_dest が "abc" であること。(値がすべて書き込まれたことの確認)
+    EXPECT_STREQ("abc", small_dest);
 }
 
 // 構文が不正な書式が定義エラーになることの確認
@@ -588,24 +534,18 @@ TEST_F(stringCatalogRenderTest, invalid_format)
         1); // [手順] - 引数個数を超えるインデックスを持つ書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_closing_brace); // [確認_異常系] - 対を成さない "}" を含む書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_open_brace); // [確認_異常系] - "{" で終わる書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_non_numeric); // [確認_異常系] - 数値以外のインデックスを含む書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_symbol); // [確認_異常系] - 数字以外の文字をインデックスに指定した書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_leading_zero); // [確認_異常系] - 先行ゼロを含む 2 桁のインデックスを持つ書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        ret_out_of_bounds); // [確認_異常系] - 引数個数を超えるインデックスを持つ書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - 対を成さない "}" を含む書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_closing_brace);
+    // [確認_異常系] - "{" で終わる書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_open_brace);
+    // [確認_異常系] - 数値以外のインデックスを含む書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_non_numeric);
+    // [確認_異常系] - 数字以外の文字をインデックスに指定した書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_symbol);
+    // [確認_異常系] - 先行ゼロを含む 2 桁のインデックスを持つ書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_leading_zero);
+    // [確認_異常系] - 引数個数を超えるインデックスを持つ書式を展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, ret_out_of_bounds);
 }
 
 // 2 桁のインデックスを展開できることの確認
@@ -632,12 +572,10 @@ TEST_F(stringCatalogRenderTest, two_digit_placeholder)
         CPLAT_STRING_CATALOG_ARGUMENT_MAX); // [手順] - 1 桁と 2 桁のインデックスを混ぜた書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_first); // [確認_正常系] - 1 桁と 2 桁を混ぜて展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "0/9/10",
-        wide_dest); // [確認_正常系] - 1 桁と 2 桁を混ぜて展開した wide_dest が "0/9/10" であること。(2 桁のインデックスが対応する値へ展開されたことの確認)
+    // [確認_正常系] - 1 桁と 2 桁を混ぜて展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_first);
+    // [確認_正常系] - 1 桁と 2 桁を混ぜて展開した wide_dest が "0/9/10" であること。(2 桁のインデックスが対応する値へ展開されたことの確認)
+    EXPECT_STREQ("0/9/10", wide_dest);
 
     // Act_2
     actual_ret_last = cplat_internal_string_catalog_render_text(
@@ -645,12 +583,10 @@ TEST_F(stringCatalogRenderTest, two_digit_placeholder)
         CPLAT_STRING_CATALOG_ARGUMENT_MAX); // [手順] - 最大インデックスを指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_last); // [確認_正常系] - 最大インデックスを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "31",
-        wide_dest); // [確認_正常系] - 最大インデックスを展開した wide_dest が "31" であること。(インデックス 31 の値へ展開されたことの確認)
+    // [確認_正常系] - 最大インデックスを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_last);
+    // [確認_正常系] - 最大インデックスを展開した wide_dest が "31" であること。(インデックス 31 の値へ展開されたことの確認)
+    EXPECT_STREQ("31", wide_dest);
 }
 
 // 2 桁を超えるインデックスおよび範囲外のインデックスが定義エラーになることの確認
@@ -682,15 +618,12 @@ TEST_F(stringCatalogRenderTest, invalid_two_digit_placeholder)
         CPLAT_STRING_CATALOG_ARGUMENT_MAX); // [手順] - 先行ゼロを含む 2 桁のインデックスを指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret_three_digits); // [確認_異常系] - 3 桁のインデックスを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret_over_count); // [確認_異常系] - 引数個数と同じインデックスを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret_leading_zero); // [確認_異常系] - 先行ゼロを含む 2 桁のインデックスを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - 3 桁のインデックスを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret_three_digits);
+    // [確認_異常系] - 引数個数と同じインデックスを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret_over_count);
+    // [確認_異常系] - 先行ゼロを含む 2 桁のインデックスを展開した cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret_leading_zero);
 }
 
 // 自前の整数変換が、標準ライブラリの書式と境界値で一致することの確認
@@ -760,30 +693,22 @@ TEST_F(stringCatalogRenderTest, integer_conversion_matches_standard_library)
     // Assert
     for (index = 0; index < (sizeof(signed_values) / sizeof(signed_values[0])); index++)
     {
-        EXPECT_STREQ(
-            expected_signed[index],
-            actual_signed
-                [index]); // [確認_正常系 回数=13] - 符号付き 64 bit 整数を展開した actual_signed[index] が expected_signed[index] と一致すること。(自前の整数変換が標準ライブラリの 10 進表現と一致することの確認)
+        // [確認_正常系 回数=13] - 符号付き 64 bit 整数を展開した actual_signed[index] が expected_signed[index] と一致すること。(自前の整数変換が標準ライブラリの 10 進表現と一致することの確認)
+        EXPECT_STREQ(expected_signed[index], actual_signed[index]);
     }
 
     for (index = 0; index < (sizeof(unsigned_values) / sizeof(unsigned_values[0])); index++)
     {
-        EXPECT_STREQ(
-            expected_unsigned[index],
-            actual_unsigned
-                [index]); // [確認_正常系 回数=7] - 符号なし 64 bit 整数を展開した actual_unsigned[index] が expected_unsigned[index] と一致すること。(自前の整数変換が標準ライブラリの 10 進表現と一致することの確認)
-        EXPECT_STREQ(
-            expected_hex[index],
-            actual_hex
-                [index]); // [確認_正常系 回数=7] - 64 bit の 16 進数を展開した actual_hex[index] が expected_hex[index] と一致すること。(自前の整数変換が標準ライブラリの 16 進表現と一致することの確認)
+        // [確認_正常系 回数=7] - 符号なし 64 bit 整数を展開した actual_unsigned[index] が expected_unsigned[index] と一致すること。(自前の整数変換が標準ライブラリの 10 進表現と一致することの確認)
+        EXPECT_STREQ(expected_unsigned[index], actual_unsigned[index]);
+        // [確認_正常系 回数=7] - 64 bit の 16 進数を展開した actual_hex[index] が expected_hex[index] と一致すること。(自前の整数変換が標準ライブラリの 16 進表現と一致することの確認)
+        EXPECT_STREQ(expected_hex[index], actual_hex[index]);
     }
 
     for (index = 0; index < (sizeof(error_values) / sizeof(error_values[0])); index++)
     {
-        EXPECT_STREQ(
-            expected_error[index],
-            actual_error
-                [index]); // [確認_正常系 回数=5] - エラー コードを展開した actual_error[index] が expected_error[index] と一致すること。(10 進数と 16 進数の併記が標準ライブラリの書式と一致することの確認)
+        // [確認_正常系 回数=5] - エラー コードを展開した actual_error[index] が expected_error[index] と一致すること。(10 進数と 16 進数の併記が標準ライブラリの書式と一致することの確認)
+        EXPECT_STREQ(expected_error[index], actual_error[index]);
     }
 }
 
@@ -804,7 +729,6 @@ TEST_F(stringCatalogRenderTest, unused_index_reference)
         2); // [手順] - 値を割り当てないインデックスを参照する書式を指定して cplat_internal_string_catalog_render_text() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - cplat_internal_string_catalog_render_text() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
 }

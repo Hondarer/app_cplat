@@ -40,10 +40,8 @@ TEST_F(stdioFormatTest, test_null_modes)
 
     // Assert
     EXPECT_EQ(nullptr, fp); // [確認_異常系] - cplat_fopen_fmt() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is_set(
-            &last_error)); // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
+    // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
+    EXPECT_EQ(1, cplat_error_is_set(&last_error));
 }
 
 // va_list 版で modes が NULL の場合に TLS へ詳細エラーが記録されることの確認
@@ -65,11 +63,8 @@ TEST_F(stdioFormatTest, vfopen_fmt_records_error_for_null_modes)
 
     // Assert
     EXPECT_EQ(nullptr, fp); // [確認_異常系] - call_vfopen_fmt() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &last_error,
-            CPLAT_CAUSE_INVALID_ARGUMENT)); // [確認_異常系] - CPLAT_CAUSE_INVALID_ARGUMENT に対する cplat_error_is() の戻り値が 1 であること。
+    // [確認_異常系] - CPLAT_CAUSE_INVALID_ARGUMENT に対する cplat_error_is() の戻り値が 1 であること。
+    EXPECT_EQ(1, cplat_error_is(&last_error, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
 
 // format が NULL の場合に cplat_fopen を呼び出さず NULL を返すことの確認
@@ -122,10 +117,9 @@ TEST_F(stdioFormatTest, test_successful_call_with_format)
         (FILE *)(uintptr_t)0x12345678; // [状態] - cplat_fopen() が返すファイル ポインターの期待値を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("test_123.txt"), StrEq("r"), _))
-        .WillOnce(Return(
-            expected_fp)); // [Pre-Assert確認_正常系] - cplat_fopen() が "test_123.txt" と等しい文字列、"r" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_fopen() が "test_123.txt" と等しい文字列、"r" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から expected_fp を返す。
+    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("test_123.txt"), StrEq("r"), _)).WillOnce(Return(expected_fp));
 
     // Act
     FILE *fp = cplat_fopen_fmt(
@@ -145,10 +139,9 @@ TEST_F(stdioFormatTest, test_successful_call_with_multiple_parameters)
         (FILE *)(uintptr_t)0x87654321; // [状態] - cplat_fopen() が返すファイル ポインターの期待値を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("output_1_2_3.txt"), StrEq("w"), _))
-        .WillOnce(Return(
-            expected_fp)); // [Pre-Assert確認_正常系] - cplat_fopen() が "output_1_2_3.txt" と等しい文字列、"w" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_fopen() が "output_1_2_3.txt" と等しい文字列、"w" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から expected_fp を返す。
+    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("output_1_2_3.txt"), StrEq("w"), _)).WillOnce(Return(expected_fp));
 
     // Act
     FILE *fp = cplat_fopen_fmt(
@@ -166,10 +159,9 @@ TEST_F(stdioFormatTest, test_fopen_returns_null)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("nonexistent.txt"), StrEq("r"), _))
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - cplat_fopen() が "nonexistent.txt" と等しい文字列、"r" と等しい文字列を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_fopen() が "nonexistent.txt" と等しい文字列、"r" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("nonexistent.txt"), StrEq("r"), _)).WillOnce(Return(nullptr));
 
     // Act
     FILE *fp = cplat_fopen_fmt(
@@ -188,10 +180,9 @@ TEST_F(stdioFormatTest, test_fopen_s_access_denied)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("protected.txt"), StrEq("w"), _))
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - cplat_fopen() が "protected.txt" と等しい文字列、"w" と等しい文字列を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_fopen() が "protected.txt" と等しい文字列、"w" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("protected.txt"), StrEq("w"), _)).WillOnce(Return(nullptr));
 
     // Act
     FILE *fp = cplat_fopen_fmt(
@@ -216,10 +207,9 @@ TEST_F(stdioFormatTest, fopen_fmt_accepts_non_ascii_path_over_260_bytes_windows)
     FILE *expected_fp = (FILE *)(uintptr_t)0x12345678;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq(expected_path.c_str()), StrEq("r"), _))
-        .WillOnce(Return(
-            expected_fp)); // [Pre-Assert確認_正常系] - cplat_fopen() が書式展開されたパスと "r" を指定して 1 回呼び出されること。
-                           // [Pre-Assert手順] - cplat_fopen() から expected_fp を返す。
+    // [Pre-Assert確認_正常系] - cplat_fopen() が書式展開されたパスと "r" を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から expected_fp を返す。
+    EXPECT_CALL(mock_cplat, cplat_fopen(StrEq(expected_path.c_str()), StrEq("r"), _)).WillOnce(Return(expected_fp));
 
     // Act
     FILE *actual_fp = cplat_fopen_fmt(
@@ -240,12 +230,10 @@ TEST_F(stdioFormatTest, test_fopen_returns_null_with_errno)
     cplat_error error_code; // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_fopen() が "nonexistent.txt" と等しい文字列、"r" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から、detail_out に ENOENT を設定して nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("nonexistent.txt"), StrEq("r"), _))
-        .WillOnce(DoAll(
-            SetArgPointee<2>(error),
-            Return(
-                nullptr))); // [Pre-Assert確認_異常系] - cplat_fopen() が "nonexistent.txt" と等しい文字列、"r" と等しい文字列を指定して 1 回呼び出されること。
-                            // [Pre-Assert手順] - cplat_fopen() から、detail_out に ENOENT を設定して nullptr を返す。
+        .WillOnce(DoAll(SetArgPointee<2>(error), Return(nullptr)));
 
     // Act
     FILE *fp =
@@ -254,11 +242,8 @@ TEST_F(stdioFormatTest, test_fopen_returns_null_with_errno)
 
     // Assert
     EXPECT_EQ(nullptr, fp); // [確認_異常系] - cplat_fopen_fmt() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &error_code,
-            CPLAT_CAUSE_NOT_FOUND)); // [確認_異常系] - CPLAT_CAUSE_NOT_FOUND に対する cplat_error_is() の戻り値が 1 であること。
+    // [確認_異常系] - CPLAT_CAUSE_NOT_FOUND に対する cplat_error_is() の戻り値が 1 であること。
+    EXPECT_EQ(1, cplat_error_is(&error_code, CPLAT_CAUSE_NOT_FOUND));
 }
 
 // cplat_fopen が成功した場合に詳細エラーが空になることの確認
@@ -272,12 +257,10 @@ TEST_F(stdioFormatTest, test_fopen_success_clears_error)
     cplat_error error = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_NOT_FOUND, ENOENT};
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_fopen() が "success.txt" と等しい文字列、"r" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から、detail_out を空にして expected_fp を返す。
     EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("success.txt"), StrEq("r"), _))
-        .WillOnce(DoAll(
-            SetArgPointee<2>(empty_error),
-            Return(
-                expected_fp))); // [Pre-Assert確認_正常系] - cplat_fopen() が "success.txt" と等しい文字列、"r" と等しい文字列を指定して 1 回呼び出されること。
-                                // [Pre-Assert手順] - cplat_fopen() から、detail_out を空にして expected_fp を返す。
+        .WillOnce(DoAll(SetArgPointee<2>(empty_error), Return(expected_fp)));
 
     // Act
     FILE *fp =
@@ -286,10 +269,8 @@ TEST_F(stdioFormatTest, test_fopen_success_clears_error)
 
     // Assert
     EXPECT_EQ(expected_fp, fp); // [確認_正常系] - cplat_fopen_fmt() の戻り値が expected_fp と一致すること。
-    EXPECT_EQ(
-        0,
-        cplat_error_is_set(
-            &error)); // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(成功時に詳細エラーがクリアされたことの確認)
+    // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(成功時に詳細エラーがクリアされたことの確認)
+    EXPECT_EQ(0, cplat_error_is_set(&error));
 }
 
 // format が NULL の場合に cplat_remove を呼び出さず -1 を返すことの確認
@@ -307,8 +288,7 @@ TEST_F(stdioFormatTest, remove_fmt_rejects_null_format)
         cplat_remove_fmt(nullptr, nullptr); // [手順] - format に nullptr を指定して cplat_remove_fmt() を呼び出す。
 
     // Assert
-    EXPECT_EQ(-1,
-              result); // [確認_異常系] - cplat_remove_fmt() の戻り値が -1 であること。
+    EXPECT_EQ(-1, result); // [確認_異常系] - cplat_remove_fmt() の戻り値が -1 であること。
 }
 
 // フォーマット文字列を展開したファイル名で cplat_remove が呼び出されることの確認
@@ -319,17 +299,15 @@ TEST_F(stdioFormatTest, remove_fmt_passes_formatted_path)
     cplat_error detail;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_remove(StrEq("temporary_42.txt"), &detail))
-        .WillOnce(Return(
-            CPLAT_OK)); // [Pre-Assert確認_正常系] - cplat_remove() が "temporary_42.txt" と等しい文字列、&detail を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_remove() が "temporary_42.txt" と等しい文字列、&detail を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_remove() から CPLAT_OK を返す。
     // [Pre-Assert手順] - cplat_remove() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_remove(StrEq("temporary_42.txt"), &detail)).WillOnce(Return(CPLAT_OK));
 
     // Act
     const int result = cplat_remove_fmt(&detail, "temporary_%d.txt",
                                         42); // [手順] - 書式引数 42 を指定して cplat_remove_fmt() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_remove_fmt() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_remove_fmt() の戻り値が CPLAT_OK であること。
 }

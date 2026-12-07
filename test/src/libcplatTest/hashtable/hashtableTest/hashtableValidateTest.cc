@@ -77,9 +77,8 @@ TEST_F(hashtableValidateTest, rejects_null_handle)
         cplat_hashtable_validate(nullptr); // [手順] - nullptr を指定して cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - nullptr を渡した cplat_hashtable_validate() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr を渡した cplat_hashtable_validate() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // バケット先頭リンクが capacity を超えている破損を CORRUPT_DESCRIPTOR として検出することの確認
@@ -99,9 +98,8 @@ TEST_F(hashtableValidateTest, detects_bucket_link_out_of_range)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - capacity を超えるバケット リンクがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - capacity を超えるバケット リンクがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -135,9 +133,8 @@ TEST_F(hashtableValidateTest, detects_link_cycle)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - チェーンが循環しているときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - チェーンが循環しているときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -164,9 +161,8 @@ TEST_F(hashtableValidateTest, detects_duplicate_visit)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - 同じレコードへ二重にリンクしているときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - 同じレコードへ二重にリンクしているときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -189,9 +185,8 @@ TEST_F(hashtableValidateTest, detects_linked_empty_slot)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - 空スロットへリンクしているときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - 空スロットへリンクしているときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -217,9 +212,8 @@ TEST_F(hashtableValidateTest, detects_key_without_terminator)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - NUL の無いキーがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - NUL の無いキーがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -264,9 +258,8 @@ TEST_F(hashtableValidateTest, detects_hash_mismatch)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - バケットと再計算したハッシュが一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - バケットと再計算したハッシュが一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -292,9 +285,8 @@ TEST_F(hashtableValidateTest, detects_next_link_out_of_range)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - capacity を超える次リンクがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - capacity を超える次リンクがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -317,9 +309,8 @@ TEST_F(hashtableValidateTest, detects_unlinked_in_use_record)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - 未リンクの使用中レコードがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - 未リンクの使用中レコードがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -343,9 +334,8 @@ TEST_F(hashtableValidateTest, detects_next_empty_mismatch)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - next_empty が実態と一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - next_empty が実態と一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -372,9 +362,8 @@ TEST_F(hashtableValidateTest, detects_in_use_count_mismatch)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - in_use_count が実態と一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - in_use_count が実態と一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -401,9 +390,8 @@ TEST_F(hashtableValidateTest, detects_deleted_count_mismatch)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - deleted_count が実態と一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - deleted_count が実態と一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -461,9 +449,8 @@ TEST_F(hashtableValidateTest, detects_free_block_overlapping_a_live_block)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - 使用中ブロックと重なる空きブロックがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - 使用中ブロックと重なる空きブロックがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -489,9 +476,8 @@ TEST_F(hashtableValidateTest, detects_free_list_total_mismatch)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - 空きの合計が実態と一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - 空きの合計が実態と一致しないときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -521,9 +507,8 @@ TEST_F(hashtableValidateTest, detects_adjacent_free_blocks_left_unmerged)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - 結合されていない隣接した空きブロックがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - 結合されていない隣接した空きブロックがあるときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -547,9 +532,8 @@ TEST_F(hashtableValidateTest, detects_free_count_beyond_upper_bound)
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - 空きブロックの個数が上限を超えているときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_異常系] - 空きブロックの個数が上限を超えているときの cplat_hashtable_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -586,12 +570,10 @@ TEST_F(hashtableValidateTest, attach_rejects_free_count_beyond_upper_bound)
                                &attached); // [手順] - 壊れた領域を指定して cplat_hashtable_attach() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_ret); // [確認_異常系] - 空きブロックの個数が上限を超えている領域に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
-    EXPECT_EQ(
-        nullptr,
-        attached); // [確認_異常系] - attached が nullptr であること。(失敗後の ht_out が nullptr になったことの確認)
+    // [確認_異常系] - 空きブロックの個数が上限を超えている領域に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
+    // [確認_異常系] - attached が nullptr であること。(失敗後の ht_out が nullptr になったことの確認)
+    EXPECT_EQ(nullptr, attached);
 
     // Cleanup
     cplat_hashtable_dispose(attached);

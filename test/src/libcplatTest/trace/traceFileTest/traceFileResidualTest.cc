@@ -35,10 +35,9 @@ TEST_F(traceFileResidualTest, registry_initialization_failure_is_retained)
     const std::string path = (temporary_directory / "registry-failure.log").string();
 
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_local_lock_create(_))
-        .WillOnce(Return(
-            CPLAT_ERR_OUT_OF_MEMORY)); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から CPLAT_ERR_OUT_OF_MEMORY を返す。
+    EXPECT_CALL(mock, cplat_local_lock_create(_)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
     EXPECT_CALL(mock, cplat_local_lock_lock(_, _))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が呼び出されないこと。
 

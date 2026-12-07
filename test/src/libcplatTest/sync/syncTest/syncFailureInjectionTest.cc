@@ -30,18 +30,17 @@ TEST_F(syncFailureInjectionTest, local_lock_create_fails_when_mutex_init_fails)
     cplat_local_lock *lock = nullptr; // [状態] - ハンドルの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pthread, pthread_mutex_init(_, _, _, _, _))
-        .WillOnce(Return(ENOMEM))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - pthread_mutex_init() が 1 回以上呼び出されること。
+    // [Pre-Assert確認_異常系] - pthread_mutex_init() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - pthread_mutex_init() から 1 回目は ENOMEM を返し、以降は libc の処理へ委譲する。
+    EXPECT_CALL(mock_pthread, pthread_mutex_init(_, _, _, _, _)).WillOnce(Return(ENOMEM)).WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret =
         cplat_local_lock_create(&lock); // [手順] - ハンドルの格納先を指定して cplat_local_lock_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              actual_ret);    // [確認_異常系] - cplat_local_lock_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_local_lock_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(nullptr, lock); // [確認_異常系] - lock が nullptr であること。
 }
 
@@ -53,18 +52,17 @@ TEST_F(syncFailureInjectionTest, local_lock_create_fails_when_allocation_fails)
     cplat_local_lock *lock = nullptr; // [状態] - ハンドルの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_calloc(_, _))
-        .WillOnce(Return(nullptr))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回以上呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_calloc() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
+    EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret =
         cplat_local_lock_create(&lock); // [手順] - ハンドルの格納先を指定して cplat_local_lock_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
-              actual_ret); // [確認_異常系] - cplat_local_lock_create() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    // [確認_異常系] - cplat_local_lock_create() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
     EXPECT_EQ(nullptr, lock); // [確認_異常系] - lock が nullptr であること。
 }
 
@@ -79,10 +77,9 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_for_unopenable_pat
     cplat_interprocess_lock *lock = nullptr; // [状態] - ハンドルの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(os_.fcntl, open(_, _, _, StrEq(kLockIdentity), _, _))
-        .WillOnce(Return(
-            -1)); // [Pre-Assert確認_異常系] - open() が kLockIdentity と等しい文字列を指定して 1 回呼び出されること。
-                  // [Pre-Assert手順] - open() から -1 を返す。
+    // [Pre-Assert確認_異常系] - open() が kLockIdentity と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - open() から -1 を返す。
+    EXPECT_CALL(os_.fcntl, open(_, _, _, StrEq(kLockIdentity), _, _)).WillOnce(Return(-1));
 
     // Act
     int actual_ret = cplat_interprocess_lock_open(
@@ -90,8 +87,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_for_unopenable_pat
         &lock); // [手順] - open() が失敗する状態で kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              actual_ret); // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(nullptr, lock); // [確認_異常系] - lock が nullptr であること。
 }
 
@@ -102,10 +99,9 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_reports_open_failure)
     cplat_interprocess_lock *lock = nullptr; // [状態] - ハンドルの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(os_.fcntl, open(_, _, _, _, _, _))
-        .WillOnce(Return(-1))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - open() が 1 回以上呼び出されること。
-                                      // [Pre-Assert手順] - open() から 1 回目は -1 を返し、以降は既定動作へ委譲する。
+    // [Pre-Assert確認_異常系] - open() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - open() から 1 回目は -1 を返し、以降は既定動作へ委譲する。
+    EXPECT_CALL(os_.fcntl, open(_, _, _, _, _, _)).WillOnce(Return(-1)).WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret = cplat_interprocess_lock_open(
@@ -113,9 +109,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_reports_open_failure)
         &lock); // [手順] - open() が失敗する状態で kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        actual_ret); // [確認_異常系] - open() 失敗時の cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - open() 失敗時の cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(nullptr, lock); // [確認_異常系] - open() 失敗時の lock が nullptr であること。
 }
 
@@ -128,19 +123,17 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_when_identity_dupl
     cplat_interprocess_lock *lock = nullptr; // [状態] - ハンドルの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_strdup(_))
-        .WillOnce(Return(nullptr))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - cplat_strdup() が 1 回以上呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_strdup() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_strdup() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
+    EXPECT_CALL(mock_cplat, cplat_strdup(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret = cplat_interprocess_lock_open(
         kLockIdentity, &lock); // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        actual_ret); // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
     EXPECT_EQ(nullptr, lock); // [確認_異常系] - lock が nullptr であること。
 }
 
@@ -152,19 +145,17 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_when_allocation_fa
     cplat_interprocess_lock *lock = nullptr; // [状態] - ハンドルの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_calloc(_, _))
-        .WillOnce(Return(nullptr))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回以上呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_calloc() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
+    EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret = cplat_interprocess_lock_open(
         kLockIdentity, &lock); // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_MEMORY,
-        actual_ret); // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
     EXPECT_EQ(nullptr, lock); // [確認_異常系] - lock が nullptr であること。
 }
 
@@ -179,27 +170,25 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_unlock_reports_flock_failure)
     // Arrange
     cplat_interprocess_lock *lock = nullptr;
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_interprocess_lock_open(kLockIdentity, &lock)); // [状態] - interprocess lock を開いた状態とする。
+    // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero())); // [状態] - ロックを取得済みにする。
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, &lock));
+    // [状態] - ロックを取得済みにする。
     // [状態確認] - cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero()));
 
     // Pre-Assert
-    EXPECT_CALL(os_.sys_file, flock(_, _, _, _, LOCK_UN))
-        .WillOnce(Return(-1))
-        .WillRepeatedly(
-            DoDefault()); // [Pre-Assert確認_異常系] - flock() が LOCK_UN を指定して 1 回以上呼び出されること。
-                          // [Pre-Assert手順] - flock() から 1 回目は -1 を返し、以降は既定動作へ委譲する。
+    // [Pre-Assert確認_異常系] - flock() が LOCK_UN を指定して 1 回以上呼び出されること。
+    // [Pre-Assert手順] - flock() から 1 回目は -1 を返し、以降は既定動作へ委譲する。
+    EXPECT_CALL(os_.sys_file, flock(_, _, _, _, LOCK_UN)).WillOnce(Return(-1)).WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret = cplat_interprocess_lock_unlock(
         lock); // [手順] - ロックを取得済みのハンドルを指定して cplat_interprocess_lock_unlock() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              actual_ret); // [確認_異常系] - cplat_interprocess_lock_unlock() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_interprocess_lock_unlock() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
 
     // Cleanup
     cplat_interprocess_lock_dispose(lock);
@@ -218,18 +207,17 @@ TEST_F(syncFailureInjectionTest, thread_create_fails_when_pthread_create_fails)
     cplat_thread *thread = nullptr; // [状態] - ハンドルの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pthread, pthread_create(_, _, _, _, _, _, _))
-        .WillOnce(Return(EAGAIN))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - pthread_create() が 1 回以上呼び出されること。
+    // [Pre-Assert確認_異常系] - pthread_create() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - pthread_create() から 1 回目は EAGAIN を返し、以降は libc の処理へ委譲する。
+    EXPECT_CALL(mock_pthread, pthread_create(_, _, _, _, _, _, _)).WillOnce(Return(EAGAIN)).WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret = cplat_thread_create(
         &thread, [](void *) {}, nullptr); // [手順] - スレッド関数を指定して cplat_thread_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              actual_ret);      // [確認_異常系] - cplat_thread_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_thread_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(nullptr, thread); // [確認_異常系] - thread が nullptr であること。
 }
 
@@ -238,14 +226,15 @@ TEST_F(syncFailureInjectionTest, local_lock_maps_pthread_failure_results)
 {
     // Arrange
     cplat_local_lock *lock = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock)); // [状態] - local lock を生成する。
+    // [状態] - local lock を生成する。
     // [状態確認] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock));
     NiceMock<Mock_pthread> mock_pthread;
 
     // Pre-Assert
-    EXPECT_CALL(mock_pthread, pthread_mutex_trylock(_, _, _, _))
-        .WillOnce(Return(EACCES)); // [Pre-Assert確認_異常系] - pthread_mutex_trylock() が 1 回呼び出されること。
-                                   // [Pre-Assert手順] - pthread_mutex_trylock() から EACCES を返す。
+    // [Pre-Assert確認_異常系] - pthread_mutex_trylock() が 1 回呼び出されること。
+    // [Pre-Assert手順] - pthread_mutex_trylock() から EACCES を返す。
+    EXPECT_CALL(mock_pthread, pthread_mutex_trylock(_, _, _, _)).WillOnce(Return(EACCES));
 
     // Act
     int try_result = cplat_local_lock_lock(
@@ -253,9 +242,8 @@ TEST_F(syncFailureInjectionTest, local_lock_maps_pthread_failure_results)
         cplat_test_timespan_zero()); // [手順] - pthread_mutex_trylock() が EACCES を返す状態で cplat_local_lock_lock() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        try_result); // [確認_異常系] - EACCES に対する cplat_local_lock_lock() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - EACCES に対する cplat_local_lock_lock() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, try_result);
 
     // Cleanup
     cplat_local_lock_dispose(lock);
@@ -266,8 +254,9 @@ TEST_F(syncFailureInjectionTest, local_lock_lock_returns_error_and_unlock_aborts
 {
     // Arrange
     cplat_local_lock *lock = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock)); // [状態] - local lock を生成する。
+    // [状態] - local lock を生成する。
     // [状態確認] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock));
 
     // Pre-Assert
 
@@ -279,19 +268,17 @@ TEST_F(syncFailureInjectionTest, local_lock_lock_returns_error_and_unlock_aborts
         NiceMock<Mock_pthread> mock_pthread;
         ON_CALL(mock_pthread, pthread_mutex_lock(_, _, _, _))
             .WillByDefault(Return(EBUSY)); // [状態] - pthread_mutex_lock() から EBUSY を返すように既定動作を設定する。
-        EXPECT_EQ(
-            CPLAT_ERR_BUSY,
-            cplat_local_lock_lock(
-                lock,
-                cplat_test_timespan_infinity())); // [確認_異常系] - pthread_mutex_lock() が EBUSY のとき CPLAT_ERR_BUSY を返すこと。
+        // [確認_異常系] - pthread_mutex_lock() が EBUSY のとき CPLAT_ERR_BUSY を返すこと。
+        EXPECT_EQ(CPLAT_ERR_BUSY, cplat_local_lock_lock(lock, cplat_test_timespan_infinity()));
     }
+    // [確認_異常系] - pthread_mutex_unlock() 失敗時の cplat_local_lock_unlock() でプロセスが異常終了すること。
     EXPECT_DEATH(
         {
             NiceMock<Mock_pthread> mock_pthread;
             ON_CALL(mock_pthread, pthread_mutex_unlock(_, _, _, _)).WillByDefault(Return(EINVAL));
             cplat_local_lock_unlock(lock);
         },
-        "local lock を解放できません"); // [確認_異常系] - pthread_mutex_unlock() 失敗時の cplat_local_lock_unlock() でプロセスが異常終了すること。
+        "local lock を解放できません");
 
     // Cleanup
     cplat_local_lock_dispose(lock);
@@ -305,19 +292,17 @@ TEST_F(syncFailureInjectionTest, condvar_create_reports_condition_attribute_fail
     cplat_condvar *cv = nullptr; // [状態] - 条件変数ハンドルの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_pthread, pthread_condattr_init(_, _, _, _))
-        .WillOnce(Return(ENOMEM))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - pthread_condattr_init() が 1 回以上呼び出されること。
+    // [Pre-Assert確認_異常系] - pthread_condattr_init() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - pthread_condattr_init() から 1 回目は ENOMEM を返し、以降は libc の処理へ委譲する。
+    EXPECT_CALL(mock_pthread, pthread_condattr_init(_, _, _, _)).WillOnce(Return(ENOMEM)).WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret =
         cplat_condvar_create(&cv); // [手順] - 条件変数の格納先を指定して cplat_condvar_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        actual_ret); // [確認_異常系] - 属性初期化失敗時の cplat_condvar_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 属性初期化失敗時の cplat_condvar_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(nullptr, cv); // [確認_異常系] - 生成失敗時の cv が nullptr であること。
 }
 

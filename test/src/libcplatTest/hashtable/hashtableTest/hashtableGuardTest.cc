@@ -84,15 +84,12 @@ TEST_F(hashtableGuardTest, add_rejects_null_arguments)
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - value に nullptr を指定して cplat_hashtable_add() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_key); // [確認_異常系] - key に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_value); // [確認_異常系] - value に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+    // [確認_異常系] - value に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -140,25 +137,19 @@ TEST_F(hashtableGuardTest, update_rejects_invalid_arguments_and_walks_chain)
         ht, "a", value.data()); // [手順] - 削除済みキーを指定して cplat_hashtable_update() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_key); // [確認_異常系] - key に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_value); // [確認_異常系] - value に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_too_long); // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_walk); // [確認_正常系] - チェーン先頭ではないキーに対する cplat_hashtable_update() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+    // [確認_異常系] - value に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
+    // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_too_long);
+    // [確認_正常系] - チェーン先頭ではないキーに対する cplat_hashtable_update() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_walk);
     EXPECT_EQ(CPLAT_OK, actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_deleted); // [確認_異常系] - 削除済みキーに対する cplat_hashtable_update() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - 削除済みキーに対する cplat_hashtable_update() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_deleted);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -190,21 +181,16 @@ TEST_F(hashtableGuardTest, update_rec_rejects_invalid_arguments)
         ht, 1, value.data()); // [手順] - 空きレコードを指定して cplat_hashtable_update_rec() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_value); // [確認_異常系] - value に nullptr を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec0); // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec_hi); // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_empty); // [確認_異常系] - 空きレコードに対する cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - value に nullptr を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
+    // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec0);
+    // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec_hi);
+    // [確認_異常系] - 空きレコードに対する cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_empty);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -236,18 +222,14 @@ TEST_F(hashtableGuardTest, find_value_ref_rejects_invalid_arguments)
         ht, too_long, &found); // [手順] - 長すぎるキーを指定して cplat_hashtable_find_value_ref() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_key); // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_out); // [確認_異常系] - value_out に nullptr を渡した cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_too_long); // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+    // [確認_異常系] - value_out に nullptr を渡した cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_out);
+    // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_find_value_ref() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_too_long);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -286,22 +268,16 @@ TEST_F(hashtableGuardTest, find_value_copy_rejects_invalid_arguments_and_succeed
         &required_size); // [手順] - 妥当な引数を指定して cplat_hashtable_find_value_copy() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_size); // [確認_異常系] - required_size_out に nullptr を渡した cplat_hashtable_find_value_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_bad_pair); // [確認_異常系] - 不正な照会指定を渡した cplat_hashtable_find_value_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_not_found); // [確認_異常系] - 存在しないキーに対する cplat_hashtable_find_value_copy() の戻り値が CPLAT_ERR_NOT_FOUND であること。(cplat_hashtable_find_value_ref() の失敗が伝播したことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_ok); // [確認_正常系] - 妥当な引数での cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "v",
-        reinterpret_cast<char *>(
-            copied.data())); // [確認_正常系] - copied.data() の戻り値が "v" であること。(複製内容が一致したことの確認)
+    // [確認_異常系] - required_size_out に nullptr を渡した cplat_hashtable_find_value_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_size);
+    // [確認_異常系] - 不正な照会指定を渡した cplat_hashtable_find_value_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_bad_pair);
+    // [確認_異常系] - 存在しないキーに対する cplat_hashtable_find_value_copy() の戻り値が CPLAT_ERR_NOT_FOUND であること。(cplat_hashtable_find_value_ref() の失敗が伝播したことの確認)
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_not_found);
+    // [確認_正常系] - 妥当な引数での cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_ok);
+    // [確認_正常系] - copied.data() の戻り値が "v" であること。(複製内容が一致したことの確認)
+    EXPECT_STREQ("v", reinterpret_cast<char *>(copied.data()));
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -347,27 +323,20 @@ TEST_F(hashtableGuardTest, find_recno_rejects_invalid_arguments_and_walks_chain)
         ht, "a", &rec); // [手順] - 削除済みキーを指定して cplat_hashtable_find_recno() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_key); // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_out); // [確認_異常系] - record_out に nullptr を渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_too_long); // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_absent); // [確認_異常系] - 何も無いテーブルでの cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_walk); // [確認_正常系] - チェーン先頭ではないキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_deleted); // [確認_異常系] - 削除済みキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+    // [確認_異常系] - record_out に nullptr を渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_out);
+    // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_too_long);
+    // [確認_異常系] - 何も無いテーブルでの cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_absent);
+    // [確認_正常系] - チェーン先頭ではないキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_walk);
+    // [確認_異常系] - 削除済みキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_deleted);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -398,18 +367,14 @@ TEST_F(hashtableGuardTest, get_key_ref_rejects_invalid_arguments)
         ht, 1, &key_out, nullptr); // [手順] - 空きレコードを指定して cplat_hashtable_get_key_ref() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_out); // [確認_異常系] - key_out に nullptr を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec_hi); // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_empty); // [確認_異常系] - 空きレコードに対する cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - key_out に nullptr を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_out);
+    // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec_hi);
+    // [確認_異常系] - 空きレコードに対する cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_empty);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -438,12 +403,10 @@ TEST_F(hashtableGuardTest, get_key_copy_rejects_invalid_arguments)
         &required_size); // [手順] - 不正な record 0 を指定して cplat_hashtable_get_key_copy() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_size); // [確認_異常系] - required_size_out に nullptr を渡した cplat_hashtable_get_key_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_propagated); // [確認_異常系] - 不正な record を渡した cplat_hashtable_get_key_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(cplat_hashtable_get_key_ref() の失敗が伝播したことの確認)
+    // [確認_異常系] - required_size_out に nullptr を渡した cplat_hashtable_get_key_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_size);
+    // [確認_異常系] - 不正な record を渡した cplat_hashtable_get_key_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(cplat_hashtable_get_key_ref() の失敗が伝播したことの確認)
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_propagated);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -475,21 +438,16 @@ TEST_F(hashtableGuardTest, get_value_ref_rejects_invalid_arguments)
         ht, 1, &value_out); // [手順] - 空きレコードを指定して cplat_hashtable_get_value_ref() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_out); // [確認_異常系] - value_out に nullptr を渡した cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec0); // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec_hi); // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_empty); // [確認_異常系] - 空きレコードに対する cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - value_out に nullptr を渡した cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_out);
+    // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec0);
+    // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec_hi);
+    // [確認_異常系] - 空きレコードに対する cplat_hashtable_get_value_ref() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_empty);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -518,12 +476,10 @@ TEST_F(hashtableGuardTest, get_value_copy_rejects_invalid_arguments)
         &required_size); // [手順] - 不正な record 0 を指定して cplat_hashtable_get_value_copy() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_size); // [確認_異常系] - required_size_out に nullptr を渡した cplat_hashtable_get_value_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_propagated); // [確認_異常系] - 不正な record を渡した cplat_hashtable_get_value_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(cplat_hashtable_get_value_ref() の失敗が伝播したことの確認)
+    // [確認_異常系] - required_size_out に nullptr を渡した cplat_hashtable_get_value_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_size);
+    // [確認_異常系] - 不正な record を渡した cplat_hashtable_get_value_copy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(cplat_hashtable_get_value_ref() の失敗が伝播したことの確認)
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_propagated);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -553,18 +509,14 @@ TEST_F(hashtableGuardTest, get_status_rejects_invalid_arguments)
         ht, 3, &status); // [手順] - capacity 超のレコード番号を指定して cplat_hashtable_get_status() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_out); // [確認_異常系] - status_out に nullptr を渡した cplat_hashtable_get_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec0); // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec_hi); // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_get_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_get_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - status_out に nullptr を渡した cplat_hashtable_get_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_out);
+    // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec0);
+    // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_get_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec_hi);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -584,9 +536,8 @@ TEST_F(hashtableGuardTest, count_status_rejects_null_handle)
         nullptr); // [手順] - ht に nullptr を指定して cplat_hashtable_count_status() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_count_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_count_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // cplat_hashtable_count, deleted_count, empty_count の引数不正時の拒否確認
@@ -617,24 +568,18 @@ TEST_F(hashtableGuardTest, count_wrappers_reject_invalid_arguments)
         ht, nullptr); // [手順] - count に nullptr を指定して cplat_hashtable_empty_count() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_count_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_count_null_out); // [確認_異常系] - 出力先に nullptr を渡した cplat_hashtable_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_deleted_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_deleted_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_deleted_null_out); // [確認_異常系] - 出力先に nullptr を渡した cplat_hashtable_deleted_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_empty_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_empty_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_empty_null_out); // [確認_異常系] - 出力先に nullptr を渡した cplat_hashtable_empty_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_count_null_ht);
+    // [確認_異常系] - 出力先に nullptr を渡した cplat_hashtable_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_count_null_out);
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_deleted_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_deleted_null_ht);
+    // [確認_異常系] - 出力先に nullptr を渡した cplat_hashtable_deleted_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_deleted_null_out);
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_empty_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_empty_null_ht);
+    // [確認_異常系] - 出力先に nullptr を渡した cplat_hashtable_empty_count() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_empty_null_out);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -669,20 +614,16 @@ TEST_F(hashtableGuardTest, delete_rejects_invalid_arguments_and_already_deleted)
         cplat_hashtable_delete(ht, "a"); // [手順] - 削除済みの "a" を指定して cplat_hashtable_delete() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_key); // [確認_異常系] - key に nullptr を渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_too_long); // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret_first); // [確認_正常系] - 1 回目の cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_second); // [確認_異常系] - 削除済みキーへの 2 回目の cplat_hashtable_delete() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+    // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_too_long);
+    // [確認_正常系] - 1 回目の cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_first);
+    // [確認_異常系] - 削除済みキーへの 2 回目の cplat_hashtable_delete() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_second);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -711,18 +652,14 @@ TEST_F(hashtableGuardTest, delete_rec_rejects_invalid_arguments)
         cplat_hashtable_delete_rec(ht, 1); // [手順] - 空きレコードを指定して cplat_hashtable_delete_rec() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec0); // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_rec_hi); // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_ret_empty); // [確認_異常系] - 空きレコードに対する cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec0);
+    // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec_hi);
+    // [確認_異常系] - 空きレコードに対する cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_empty);
 
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
@@ -744,13 +681,10 @@ TEST_F(hashtableGuardTest, lifecycle_wrappers_reject_null_handle)
         cplat_hashtable_clear(nullptr); // [手順] - nullptr を指定して cplat_hashtable_clear() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_push); // [確認_異常系] - nullptr を渡した cplat_hashtable_push_deleted() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_purge); // [確認_異常系] - nullptr を渡した cplat_hashtable_purge_deleted() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_clear); // [確認_異常系] - nullptr を渡した cplat_hashtable_clear() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr を渡した cplat_hashtable_push_deleted() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_push);
+    // [確認_異常系] - nullptr を渡した cplat_hashtable_purge_deleted() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_purge);
+    // [確認_異常系] - nullptr を渡した cplat_hashtable_clear() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_clear);
 }

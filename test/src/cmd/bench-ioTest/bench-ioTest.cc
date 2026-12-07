@@ -50,10 +50,9 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_usage_print_fails)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
-                                 // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+    // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_argparser_print_usage() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_argparser_print_usage(stdout)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     testing::internal::CaptureStderr();
@@ -63,9 +62,8 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_usage_print_fails)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
 
 // --help の後の fflush(stdout) が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -76,9 +74,9 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_flush_fails)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio_, fflush(_, _, _, stdout))
-        .WillOnce(Return(EOF)); // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
-                                // [Pre-Assert手順] - fflush() から EOF を返す。
+    // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio_, fflush(_, _, _, stdout)).WillOnce(Return(EOF));
 
     // Act
     testing::internal::CaptureStderr();
@@ -88,9 +86,8 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_flush_fails)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
 
 // --help の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -101,9 +98,9 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_stream_has_error)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio_, ferror(_, _, _, stdout))
-        .WillOnce(Return(1)); // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - ferror() から 1 を返す。
+    // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - ferror() から 1 を返す。
+    EXPECT_CALL(mock_stdio_, ferror(_, _, _, stdout)).WillOnce(Return(1));
 
     // Act
     testing::internal::CaptureStderr();
@@ -113,9 +110,8 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_stream_has_error)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
 
 // 測定結果の表の出力の後の fflush(stdout) が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -128,9 +124,9 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_flush_fails)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio_, fflush(_, _, _, stdout))
-        .WillOnce(Return(EOF)); // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
-                                // [Pre-Assert手順] - fflush() から EOF を返す。
+    // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio_, fflush(_, _, _, stdout)).WillOnce(Return(EOF));
 
     // Act
     testing::internal::CaptureStderr();
@@ -140,9 +136,8 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_flush_fails)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
 
 // 測定結果の表の出力の後の ferror(stdout) がエラーを示した場合に失敗の終了コードを返し、診断を出すことの確認
@@ -155,9 +150,9 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_stream_has_error)
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio_, ferror(_, _, _, stdout))
-        .WillOnce(Return(1)); // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - ferror() から 1 を返す。
+    // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - ferror() から 1 を返す。
+    EXPECT_CALL(mock_stdio_, ferror(_, _, _, stdout)).WillOnce(Return(1));
 
     // Act
     testing::internal::CaptureStderr();
@@ -167,9 +162,8 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_stream_has_error)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr("error: failed to write stdout")); // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
 
 // CSV の書き込みの失敗を閉じる前の ferror() で検出し、終了コード 1 と診断を返すことの確認
@@ -187,9 +181,9 @@ TEST_F(bench_ioTest, main_returns_failure_when_csv_stream_has_error)
     EXPECT_CALL(mock_stdio_, ferror(_, _, _, _))
         .Times(
             AnyNumber()); // [Pre-Assert確認_異常系] - ferror() が任意の回数呼び出されること。(標準出力の検査は libc の処理へ委譲する)
-    EXPECT_CALL(mock_stdio_, ferror(_, _, _, Ne(stdout)))
-        .WillOnce(Return(1)); // [Pre-Assert確認_異常系] - ferror() が CSV のストリームを指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - ferror() から 1 を返す。
+    // [Pre-Assert確認_異常系] - ferror() が CSV のストリームを指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - ferror() から 1 を返す。
+    EXPECT_CALL(mock_stdio_, ferror(_, _, _, Ne(stdout))).WillOnce(Return(1));
 
     // Act
     testing::internal::CaptureStderr();
@@ -199,8 +193,8 @@ TEST_F(bench_ioTest, main_returns_failure_when_csv_stream_has_error)
 
     // Assert
     EXPECT_EQ(1, rc); // [確認_異常系] - __real_main() の戻り値が 1 であること。
-    EXPECT_THAT(errors, HasSubstr("error: failed to write " +
-                                  csv_path)); // [確認_異常系] - 標準エラー出力に CSV の書き込みの失敗の診断が出ること。
+    // [確認_異常系] - 標準エラー出力に CSV の書き込みの失敗の診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: failed to write " + csv_path));
 
     // Cleanup
     (void)std::remove(csv_path.c_str());
@@ -219,11 +213,9 @@ TEST_F(bench_ioTest, main_reports_huge_skip_when_earlier_size_fails)
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, Not(StrEq("wb")), _))
         .Times(
             AnyNumber()); // [Pre-Assert確認_正常系] - 書き込み用以外の cplat_fopen() が任意の回数呼び出されること。(Linux の環境情報の収集は実体へ委譲する)
-    EXPECT_CALL(mock_cplat_, cplat_fopen(_, StrEq("wb"), _))
-        .Times(1)
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - 書き込み用ファイルのオープンが 1 回だけ呼び出され、1 [GiB] のファイルを作らないこと。
-                       // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - 書き込み用ファイルのオープンが 1 回だけ呼び出され、1 [GiB] のファイルを作らないこと。
+    // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+    EXPECT_CALL(mock_cplat_, cplat_fopen(_, StrEq("wb"), _)).Times(1).WillOnce(Return(nullptr));
 
     // Act
     testing::internal::CaptureStderr();
@@ -233,10 +225,8 @@ TEST_F(bench_ioTest, main_reports_huge_skip_when_earlier_size_fails)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        HasSubstr(
-            "error: --huge skipped due to earlier failures")); // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ること。
+    // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: --huge skipped due to earlier failures"));
 }
 
 // 通常サイズのファイル作成が失敗し --huge を指定しない場合に --huge 省略の診断を出さないことの確認
@@ -252,11 +242,9 @@ TEST_F(bench_ioTest, main_does_not_report_huge_skip_without_huge_option)
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, Not(StrEq("wb")), _))
         .Times(
             AnyNumber()); // [Pre-Assert確認_正常系] - 書き込み用以外の cplat_fopen() が任意の回数呼び出されること。(Linux の環境情報の収集は実体へ委譲する)
-    EXPECT_CALL(mock_cplat_, cplat_fopen(_, StrEq("wb"), _))
-        .Times(1)
-        .WillOnce(
-            Return(nullptr)); // [Pre-Assert確認_異常系] - 書き込み用ファイルのオープンが 1 回だけ呼び出されること。
-                              // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - 書き込み用ファイルのオープンが 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
+    EXPECT_CALL(mock_cplat_, cplat_fopen(_, StrEq("wb"), _)).Times(1).WillOnce(Return(nullptr));
 
     // Act
     testing::internal::CaptureStderr();
@@ -266,8 +254,6 @@ TEST_F(bench_ioTest, main_does_not_report_huge_skip_without_huge_option)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    EXPECT_THAT(
-        errors,
-        Not(HasSubstr(
-            "error: --huge skipped due to earlier failures"))); // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ないこと。
+    // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ないこと。
+    EXPECT_THAT(errors, Not(HasSubstr("error: --huge skipped due to earlier failures")));
 }

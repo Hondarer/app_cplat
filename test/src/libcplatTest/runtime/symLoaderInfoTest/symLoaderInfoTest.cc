@@ -15,17 +15,13 @@ namespace
 void plant_both_default(cplat_sym_loader_entry *entry)
 {
     entry->impl = static_cast<cplat_sym_loader_entry_impl *>(cplat_calloc(1u, sizeof(*entry->impl)));
-    ASSERT_NE(nullptr, entry->impl);
-    // [状態確認] - 管理構造体を確保できること。
+    ASSERT_NE(nullptr, entry->impl); // [状態確認] - 管理構造体を確保できること。
     entry->impl->pending = static_cast<cplat_sym_loader_name_pair *>(cplat_calloc(1u, sizeof(*entry->impl->pending)));
-    ASSERT_NE(nullptr, entry->impl->pending);
-    // [状態確認] - 設定の保持領域を確保できること。
+    ASSERT_NE(nullptr, entry->impl->pending); // [状態確認] - 設定の保持領域を確保できること。
     entry->impl->pending[0].lib_name = cplat_strdup("default");
     entry->impl->pending[0].func_name = cplat_strdup("default");
-    ASSERT_NE(nullptr, entry->impl->pending[0].lib_name);
-    // [状態確認] - ライブラリ名を確保できること。
-    ASSERT_NE(nullptr, entry->impl->pending[0].func_name);
-    // [状態確認] - 関数名を確保できること。
+    ASSERT_NE(nullptr, entry->impl->pending[0].lib_name);  // [状態確認] - ライブラリ名を確保できること。
+    ASSERT_NE(nullptr, entry->impl->pending[0].func_name); // [状態確認] - 関数名を確保できること。
     entry->impl->pending_count = 1u;
 }
 // [サブ手順終了]
@@ -43,8 +39,7 @@ TEST(symLoaderInfoTest, sym_loader_info_accepts_empty_array)
         nullptr, 0); // [手順] - 要素数 0 と nullptr の配列を指定して cplat_sym_loader_info() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_sym_loader_info() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_sym_loader_info() の戻り値が CPLAT_OK であること。
 }
 
 // シンボル情報 API が不正な配列を拒否することの確認
@@ -62,12 +57,10 @@ TEST(symLoaderInfoTest, sym_loader_info_rejects_invalid_arrays)
         entries, 1); // [手順] - nullptr 要素を含む配列を指定して cplat_sym_loader_info() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_array_result); // [確認_異常系] - 配列が nullptr の cplat_sym_loader_info() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_entry_result); // [確認_異常系] - 配列要素が nullptr の cplat_sym_loader_info() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 配列が nullptr の cplat_sym_loader_info() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_array_result);
+    // [確認_異常系] - 配列要素が nullptr の cplat_sym_loader_info() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_entry_result);
 }
 
 // シンボル情報 API が解決済みと内部失敗を区別することの確認
@@ -94,16 +87,11 @@ TEST(symLoaderInfoTest, sym_loader_info_reports_resolution_state)
         failed_entries, 1); // [手順] - 内部失敗中のエントリを指定して cplat_sym_loader_info() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        resolved_result); // [確認_正常系] - 解決済みエントリに対する cplat_sym_loader_info() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              failed_result); // [確認_異常系] - 内部失敗中は CPLAT_ERR_UNKNOWN を返すこと。
-    EXPECT_EQ(
-        1,
-        cplat_atomic_load_i32(
-            &failed.failed,
-            CPLAT_MEMORY_ORDER_RELAXED)); // [確認_正常系] - failed.failed を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(情報表示が失敗を成功へ変えないことの確認)
+    // [確認_正常系] - 解決済みエントリに対する cplat_sym_loader_info() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, resolved_result);
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, failed_result); // [確認_異常系] - 内部失敗中は CPLAT_ERR_UNKNOWN を返すこと。
+    // [確認_正常系] - failed.failed を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(情報表示が失敗を成功へ変えないことの確認)
+    EXPECT_EQ(1, cplat_atomic_load_i32(&failed.failed, CPLAT_MEMORY_ORDER_RELAXED));
 
     // Cleanup
     cplat_sym_loader_dispose(resolved_entries, 1u);
@@ -127,17 +115,12 @@ TEST(symLoaderInfoTest, sym_loader_info_resolves_unresolved_entry)
         cplat_sym_loader_info(entries, 1u); // [手順] - 未解決のエントリを指定して cplat_sym_loader_info() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_sym_loader_info() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1,
-        cplat_atomic_load_i32(
-            &entry.resolved,
-            CPLAT_MEMORY_ORDER_RELAXED)); // [確認_正常系] - entry.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(情報表示前に解決済みになることの確認)
-    ASSERT_NE(nullptr, entry.impl);       // [確認_正常系] - entry.impl が nullptr 以外であること。
-    EXPECT_EQ(
-        1, entry.impl
-               ->is_default); // [確認_正常系] - entry.impl->is_default が 1 であること。(明示的既定値になることの確認)
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_sym_loader_info() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - entry.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 1 であること。(情報表示前に解決済みになることの確認)
+    EXPECT_EQ(1, cplat_atomic_load_i32(&entry.resolved, CPLAT_MEMORY_ORDER_RELAXED));
+    ASSERT_NE(nullptr, entry.impl); // [確認_正常系] - entry.impl が nullptr 以外であること。
+    // [確認_正常系] - entry.impl->is_default が 1 であること。(明示的既定値になることの確認)
+    EXPECT_EQ(1, entry.impl->is_default);
 
     // Cleanup
     cplat_sym_loader_dispose(entries, 1u);

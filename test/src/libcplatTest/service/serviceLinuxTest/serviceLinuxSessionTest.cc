@@ -304,19 +304,18 @@ TEST_F(serviceLinuxSessionTest, session_new_dispatches_logon_with_user_and_remot
     // Assert
     EXPECT_EQ(0, actual_ret);               // [確認_正常系] - 処理の戻り値が 0 であること。
     ASSERT_EQ(1U, g_session_events.size()); // [確認_正常系] - 配送されたイベントが 1 件であること。
-    EXPECT_EQ(
-        CPLAT_SERVICE_EVENT_SESSION_LOGON,
-        g_session_events[0].type); // [確認_正常系] - イベント種別が CPLAT_SERVICE_EVENT_SESSION_LOGON であること。
+    // [確認_正常系] - イベント種別が CPLAT_SERVICE_EVENT_SESSION_LOGON であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGON, g_session_events[0].type);
     EXPECT_STREQ("c1", g_session_events[0].session_id.text); // [確認_正常系] - セッション識別子が "c1" であること。
-    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE,
-              g_session_events[0].flags); // [確認_正常系] - フラグが CPLAT_SERVICE_EVENT_FLAG_REMOTE であること。
-    EXPECT_EQ(0, std::memcmp(&expected_user, &g_session_events[0].user,
-                             sizeof(expected_user))); // [確認_正常系] - ユーザーが uid 1000 であること。
-    EXPECT_EQ(CPLAT_OK, get_ret);                     // [確認_正常系] - 記録の get の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, std::memcmp(&expected_user, &recorded_user,
-                             sizeof(expected_user))); // [確認_正常系] - 記録したユーザーが uid 1000 であること。
-    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE,
-              recorded_flags); // [確認_正常系] - 記録したフラグが CPLAT_SERVICE_EVENT_FLAG_REMOTE であること。
+    // [確認_正常系] - フラグが CPLAT_SERVICE_EVENT_FLAG_REMOTE であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, g_session_events[0].flags);
+    // [確認_正常系] - ユーザーが uid 1000 であること。
+    EXPECT_EQ(0, std::memcmp(&expected_user, &g_session_events[0].user, sizeof(expected_user)));
+    EXPECT_EQ(CPLAT_OK, get_ret); // [確認_正常系] - 記録の get の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 記録したユーザーが uid 1000 であること。
+    EXPECT_EQ(0, std::memcmp(&expected_user, &recorded_user, sizeof(expected_user)));
+    // [確認_正常系] - 記録したフラグが CPLAT_SERVICE_EVENT_FLAG_REMOTE であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, recorded_flags);
 }
 
 // sd_session_get_uid が失敗した場合に、ユーザーが NONE のログオンが配送されることの確認
@@ -330,9 +329,9 @@ TEST_F(serviceLinuxSessionTest, session_new_without_uid_dispatches_logon_without
     install_session_signal("c1");
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd_, sd_session_get_uid(_, _, _, StrEq("c1"), _))
-        .WillOnce(Return(-ENXIO)); // [Pre-Assert確認_異常系] - sd_session_get_uid() が 1 回呼び出されること。
-                                   // [Pre-Assert手順] - sd_session_get_uid() から -ENXIO を返す。
+    // [Pre-Assert確認_異常系] - sd_session_get_uid() が 1 回呼び出されること。
+    // [Pre-Assert手順] - sd_session_get_uid() から -ENXIO を返す。
+    EXPECT_CALL(mock_systemd_, sd_session_get_uid(_, _, _, StrEq("c1"), _)).WillOnce(Return(-ENXIO));
 
     // Act
     int actual_ret = test_svc_linux_events_on_session_new(k_dummy_message); // [手順] - SessionNew の処理を呼び出す。
@@ -340,14 +339,12 @@ TEST_F(serviceLinuxSessionTest, session_new_without_uid_dispatches_logon_without
     // Assert
     EXPECT_EQ(0, actual_ret);               // [確認_異常系] - 処理の戻り値が 0 であること。
     ASSERT_EQ(1U, g_session_events.size()); // [確認_異常系] - 配送されたイベントが 1 件であること。
-    EXPECT_EQ(
-        CPLAT_SERVICE_EVENT_SESSION_LOGON,
-        g_session_events[0].type); // [確認_異常系] - イベント種別が CPLAT_SERVICE_EVENT_SESSION_LOGON であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE),
-              g_session_events[0].user.kind); // [確認_異常系] - ユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              cplat_internal_service_session_users_get(&session_id, &recorded_user,
-                                                       nullptr)); // [確認_異常系] - ユーザーが記録されないこと。
+    // [確認_異常系] - イベント種別が CPLAT_SERVICE_EVENT_SESSION_LOGON であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGON, g_session_events[0].type);
+    // [確認_異常系] - ユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE), g_session_events[0].user.kind);
+    // [確認_異常系] - ユーザーが記録されないこと。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&session_id, &recorded_user, nullptr));
 }
 
 // SessionRemoved で、記録したユーザーを伴うログオフが配送され、記録が除かれることの確認
@@ -360,9 +357,9 @@ TEST_F(serviceLinuxSessionTest, session_removed_dispatches_logoff_with_recorded_
     cplat_account_id recorded_user = {};
     allow_any_trace();
     install_session_signal("c1");
-    ASSERT_EQ(CPLAT_OK, cplat_internal_service_session_users_put(
-                            &session_id, &expected_user,
-                            CPLAT_SERVICE_EVENT_FLAG_REMOTE)); // [状態確認] - ユーザーの記録が成功すること。
+    // [状態確認] - ユーザーの記録が成功すること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_internal_service_session_users_put(&session_id, &expected_user, CPLAT_SERVICE_EVENT_FLAG_REMOTE));
 
     // Pre-Assert
     EXPECT_CALL(mock_systemd_, sd_session_get_uid(_, _, _, _, _))
@@ -381,22 +378,19 @@ TEST_F(serviceLinuxSessionTest, session_removed_dispatches_logoff_with_recorded_
     EXPECT_EQ(0, first_ret);                // [確認_正常系] - 1 回目の処理の戻り値が 0 であること。
     EXPECT_EQ(0, second_ret);               // [確認_正常系] - 2 回目の処理の戻り値が 0 であること。
     ASSERT_EQ(2U, g_session_events.size()); // [確認_正常系] - 配送されたイベントが 2 件であること。
-    EXPECT_EQ(
-        CPLAT_SERVICE_EVENT_SESSION_LOGOFF,
-        g_session_events[0].type); // [確認_正常系] - 1 件目の種別が CPLAT_SERVICE_EVENT_SESSION_LOGOFF であること。
-    EXPECT_STREQ("c1",
-                 g_session_events[0].session_id.text); // [確認_正常系] - 1 件目のセッション識別子が "c1" であること。
-    EXPECT_EQ(0, std::memcmp(&expected_user, &g_session_events[0].user,
-                             sizeof(expected_user))); // [確認_正常系] - 1 件目のユーザーが記録した値であること。
-    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE,
-              g_session_events[0].flags);    // [確認_正常系] - 1 件目のフラグが記録した値であること。
+    // [確認_正常系] - 1 件目の種別が CPLAT_SERVICE_EVENT_SESSION_LOGOFF であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGOFF, g_session_events[0].type);
+    // [確認_正常系] - 1 件目のセッション識別子が "c1" であること。
+    EXPECT_STREQ("c1", g_session_events[0].session_id.text);
+    // [確認_正常系] - 1 件目のユーザーが記録した値であること。
+    EXPECT_EQ(0, std::memcmp(&expected_user, &g_session_events[0].user, sizeof(expected_user)));
+    // [確認_正常系] - 1 件目のフラグが記録した値であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, g_session_events[0].flags);
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, get_ret); // [確認_正常系] - 配送の後に記録が除かれていること。
-    EXPECT_EQ(
-        CPLAT_SERVICE_EVENT_SESSION_LOGOFF,
-        g_session_events[1].type); // [確認_正常系] - 2 件目の種別が CPLAT_SERVICE_EVENT_SESSION_LOGOFF であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE),
-              g_session_events[1]
-                  .user.kind); // [確認_正常系] - 2 件目のユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
+    // [確認_正常系] - 2 件目の種別が CPLAT_SERVICE_EVENT_SESSION_LOGOFF であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGOFF, g_session_events[1].type);
+    // [確認_正常系] - 2 件目のユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE), g_session_events[1].user.kind);
     EXPECT_EQ(0U, g_session_events[1].flags); // [確認_正常系] - 2 件目のフラグが 0 であること。
 }
 
@@ -418,9 +412,9 @@ TEST_F(serviceLinuxSessionTest, properties_changed_maps_active_and_locked_hint_t
     cplat_session_id session_id = make_session_id("c1");
     cplat_account_id expected_user = make_user_id(1000U);
     allow_any_trace();
-    ASSERT_EQ(CPLAT_OK, cplat_internal_service_session_users_put(
-                            &session_id, &expected_user,
-                            CPLAT_SERVICE_EVENT_FLAG_REMOTE)); // [状態確認] - ユーザーの記録が成功すること。
+    // [状態確認] - ユーザーの記録が成功すること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_internal_service_session_users_put(&session_id, &expected_user, CPLAT_SERVICE_EVENT_FLAG_REMOTE));
 
     for (const Case &test_case : cases)
     {
@@ -439,14 +433,14 @@ TEST_F(serviceLinuxSessionTest, properties_changed_maps_active_and_locked_hint_t
         // Assert_2
         EXPECT_EQ(0, actual_ret);               // [確認_正常系 回数=4] - 処理の戻り値が 0 であること。
         ASSERT_EQ(1U, g_session_events.size()); // [確認_正常系 回数=4] - 配送されたイベントが 1 件であること。
-        EXPECT_EQ(test_case.expected_type,
-                  g_session_events[0].type); // [確認_正常系 回数=4] - イベント種別が期待の種別であること。
-        EXPECT_STREQ(
-            "c1", g_session_events[0].session_id.text); // [確認_正常系 回数=4] - セッション識別子が "c1" であること。
-        EXPECT_EQ(0, std::memcmp(&expected_user, &g_session_events[0].user,
-                                 sizeof(expected_user))); // [確認_正常系 回数=4] - ユーザーが記録した値であること。
-        EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE,
-                  g_session_events[0].flags); // [確認_正常系 回数=4] - フラグが記録した値であること。
+        // [確認_正常系 回数=4] - イベント種別が期待の種別であること。
+        EXPECT_EQ(test_case.expected_type, g_session_events[0].type);
+        // [確認_正常系 回数=4] - セッション識別子が "c1" であること。
+        EXPECT_STREQ("c1", g_session_events[0].session_id.text);
+        // [確認_正常系 回数=4] - ユーザーが記録した値であること。
+        EXPECT_EQ(0, std::memcmp(&expected_user, &g_session_events[0].user, sizeof(expected_user)));
+        // [確認_正常系 回数=4] - フラグが記録した値であること。
+        EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, g_session_events[0].flags);
     }
 }
 
@@ -472,16 +466,12 @@ TEST_F(serviceLinuxSessionTest, properties_changed_with_active_and_locked_hint_d
     // Assert
     EXPECT_EQ(0, actual_ret);               // [確認_正常系] - 処理の戻り値が 0 であること。
     ASSERT_EQ(2U, g_session_events.size()); // [確認_正常系] - 配送されたイベントが 2 件であること。
-    EXPECT_EQ(
-        CPLAT_SERVICE_EVENT_SESSION_DISCONNECT,
-        g_session_events[0].type); // [確認_正常系] - 1 件目の種別が CPLAT_SERVICE_EVENT_SESSION_DISCONNECT であること。
-    EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOCK,
-              g_session_events[1].type); // [確認_正常系] - 2 件目の種別が CPLAT_SERVICE_EVENT_SESSION_LOCK であること。
-    EXPECT_EQ(
-        static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE),
-        g_session_events[0]
-            .user
-            .kind); // [確認_正常系] - 記録がない場合の 1 件目のユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
+    // [確認_正常系] - 1 件目の種別が CPLAT_SERVICE_EVENT_SESSION_DISCONNECT であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_DISCONNECT, g_session_events[0].type);
+    // [確認_正常系] - 2 件目の種別が CPLAT_SERVICE_EVENT_SESSION_LOCK であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOCK, g_session_events[1].type);
+    // [確認_正常系] - 記録がない場合の 1 件目のユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
+    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE), g_session_events[0].user.kind);
 }
 
 // セッションのインターフェイス以外の通知を配送しないことの確認
@@ -692,6 +682,8 @@ TEST_F(serviceLinuxSessionTest, record_existing_sessions_records_users_of_two_se
     install_session_user("c2", 1001, 1);
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - sd_get_sessions() が 1 回呼び出されること。
+    // [Pre-Assert手順] - sd_get_sessions() から、セッション "c1" と "c2" を返す。
     EXPECT_CALL(mock_systemd_, sd_get_sessions(_, _, _, _))
         .WillOnce(Invoke(
             [](const char *, const int, const char *, char ***sessions_out)
@@ -702,8 +694,7 @@ TEST_F(serviceLinuxSessionTest, record_existing_sessions_records_users_of_two_se
                 sessions[2] = nullptr;
                 *sessions_out = sessions;
                 return 2;
-            })); // [Pre-Assert確認_正常系] - sd_get_sessions() が 1 回呼び出されること。
-                 // [Pre-Assert手順] - sd_get_sessions() から、セッション "c1" と "c2" を返す。
+            }));
 
     // Act
     test_svc_linux_events_record_existing_sessions(); // [手順] - 開始時の記録を呼び出す。
@@ -714,14 +705,14 @@ TEST_F(serviceLinuxSessionTest, record_existing_sessions_records_users_of_two_se
 
     // Assert
     EXPECT_EQ(CPLAT_OK, first_ret); // [確認_正常系] - "c1" の get の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, std::memcmp(&first_expected, &first_actual,
-                             sizeof(first_expected))); // [確認_正常系] - "c1" のユーザーが uid 1000 であること。
-    EXPECT_EQ(0U, first_flags);                        // [確認_正常系] - "c1" のフラグが 0 であること。
-    EXPECT_EQ(CPLAT_OK, second_ret);                   // [確認_正常系] - "c2" の get の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, std::memcmp(&second_expected, &second_actual,
-                             sizeof(second_expected))); // [確認_正常系] - "c2" のユーザーが uid 1001 であること。
-    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE,
-              second_flags); // [確認_正常系] - "c2" のフラグが CPLAT_SERVICE_EVENT_FLAG_REMOTE であること。
+    // [確認_正常系] - "c1" のユーザーが uid 1000 であること。
+    EXPECT_EQ(0, std::memcmp(&first_expected, &first_actual, sizeof(first_expected)));
+    EXPECT_EQ(0U, first_flags);      // [確認_正常系] - "c1" のフラグが 0 であること。
+    EXPECT_EQ(CPLAT_OK, second_ret); // [確認_正常系] - "c2" の get の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "c2" のユーザーが uid 1001 であること。
+    EXPECT_EQ(0, std::memcmp(&second_expected, &second_actual, sizeof(second_expected)));
+    // [確認_正常系] - "c2" のフラグが CPLAT_SERVICE_EVENT_FLAG_REMOTE であること。
+    EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, second_flags);
     EXPECT_TRUE(g_session_events.empty()); // [確認_正常系] - イベントが配送されないこと。
 }
 
@@ -735,9 +726,9 @@ TEST_F(serviceLinuxSessionTest, record_existing_sessions_continues_when_enumerat
     allow_any_trace();
 
     // Pre-Assert
-    EXPECT_CALL(mock_systemd_, sd_get_sessions(_, _, _, _))
-        .WillOnce(Return(-EIO)); // [Pre-Assert確認_異常系] - sd_get_sessions() が 1 回呼び出されること。
-                                 // [Pre-Assert手順] - sd_get_sessions() から -EIO を返す。
+    // [Pre-Assert確認_異常系] - sd_get_sessions() が 1 回呼び出されること。
+    // [Pre-Assert手順] - sd_get_sessions() から -EIO を返す。
+    EXPECT_CALL(mock_systemd_, sd_get_sessions(_, _, _, _)).WillOnce(Return(-EIO));
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("列挙できない")))
         .Times(1); // [Pre-Assert確認_異常系] - 列挙に失敗した旨の警告が 1 回出ること。
 
@@ -745,9 +736,8 @@ TEST_F(serviceLinuxSessionTest, record_existing_sessions_continues_when_enumerat
     test_svc_linux_events_record_existing_sessions(); // [手順] - 開始時の記録を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              cplat_internal_service_session_users_get(&session_id, &actual_user,
-                                                       nullptr)); // [確認_異常系] - 何も記録されないこと。
+    // [確認_異常系] - 何も記録されないこと。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&session_id, &actual_user, nullptr));
 }
 
 // 動作中でない段階では、セッションのイベントを配送しないことの確認
@@ -780,7 +770,7 @@ TEST_F(serviceLinuxSessionTest, session_events_are_not_dispatched_outside_runnin
         EXPECT_EQ(0, properties_ret); // [確認_正常系 回数=2] - PropertiesChanged の処理の戻り値が 0 であること。
         EXPECT_EQ(0, new_ret);        // [確認_正常系 回数=2] - SessionNew の処理の戻り値が 0 であること。
         EXPECT_EQ(0, removed_ret);    // [確認_正常系 回数=2] - SessionRemoved の処理の戻り値が 0 であること。
-        EXPECT_TRUE(
-            g_session_events.empty()); // [確認_正常系 回数=2] - 起動中と停止中の段階ではイベントが配送されないこと。
+        // [確認_正常系 回数=2] - 起動中と停止中の段階ではイベントが配送されないこと。
+        EXPECT_TRUE(g_session_events.empty());
     }
 }

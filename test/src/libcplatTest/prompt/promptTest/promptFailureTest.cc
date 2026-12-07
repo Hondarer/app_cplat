@@ -52,9 +52,9 @@ TEST(promptFailureTest, acquisition_failure_only_falls_back_after_restoration)
     promptFakeSetFailures(1, 0);
     char output[16] = {};
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_fgets(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
     // [Pre-Assert確認_正常系] - 復元済みの移行失敗だけ行入力を 1 回呼ぶこと。
     // [Pre-Assert手順] - cplat_fgets() から CPLAT_ERR_EOF を返す。
+    EXPECT_CALL(mock, cplat_fgets(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
     // Act
     int fallback =
         cplat_prompt_readline(prompt, output, sizeof(output), nullptr); // [手順] - 切替可能な移行失敗を注入する。
@@ -81,9 +81,9 @@ TEST(promptFailureTest, fallback_does_not_ignore_unrestored_state)
     // Pre-Assert
     EXPECT_CALL(mock, cplat_fgets(_, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_fgets() が呼び出されないこと。
-    EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
     // [Pre-Assert確認_異常系] - 履歴配列の確保を 1 回失敗させ、復元未完では行入力を呼ばないこと。
     // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
     // Act
     prompt->is_tty = 0;
     int redirected = cplat_prompt_readline(prompt, output, sizeof(output),
@@ -131,15 +131,15 @@ TEST(promptFailureTest, restoration_failure_overrides_initial_buffer_allocation_
     prompt->is_tty = 1;
     char output[16] = {};
     promptFakeSetInput("\n");
-    ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_at(prompt, output, sizeof(output), nullptr, "restore-oom", 1));
     // [状態確認] - 同じ入力位置の履歴を確保したこと。
+    ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_at(prompt, output, sizeof(output), nullptr, "restore-oom", 1));
     std::string initial(300U, 'x');
     NiceMock<Mock_cplat> mock;
     promptFakeSetFailures(0, -1);
     // Pre-Assert
-    EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
     // [Pre-Assert確認_異常系] - 初期値用の編集バッファー拡張を 1 回失敗させること。
     // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
+    EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
     // Act
     int result = cplat_prompt_readline_with_initial_at(prompt, output, sizeof(output), nullptr, initial.c_str(),
                                                        "restore-oom", 1);
@@ -163,21 +163,15 @@ TEST(promptFailureTest, canceled_input_returns_err_canceled_for_tty_and_fallback
     // Act / Assert: TTY 入力の中止
     prompt->is_tty = 1;
     promptFakeSetResults({'a', PROMPT_PLATFORM_CANCELED});
-    EXPECT_EQ(
-        CPLAT_ERR_CANCELED,
-        cplat_prompt_readline(
-            prompt, output, sizeof(output),
-            nullptr)); // [確認_異常系] - TTY 入力の中止時の cplat_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
+    // [確認_異常系] - TTY 入力の中止時の cplat_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_prompt_readline(prompt, output, sizeof(output), nullptr));
 
     // Act / Assert: 非 TTY 行入力の中止
     promptFakeReset();
     prompt->is_tty = 0;
     promptFakeSetLineCanceled(1);
-    EXPECT_EQ(
-        CPLAT_ERR_CANCELED,
-        cplat_prompt_readline(
-            prompt, output, sizeof(output),
-            nullptr)); // [確認_異常系] - 非 TTY 行入力の中止時の cplat_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
+    // [確認_異常系] - 非 TTY 行入力の中止時の cplat_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_prompt_readline(prompt, output, sizeof(output), nullptr));
     EXPECT_STREQ("", output); // [確認_異常系] - output が "" であること。(中止時に出力が空になることの確認)
 
     // Cleanup

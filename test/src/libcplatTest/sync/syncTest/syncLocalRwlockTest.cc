@@ -20,12 +20,11 @@ TEST(syncLocalRwlockTest, shared_locks_can_coexist)
     int second_lock = cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero());
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              create_result); // [確認_正常系] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              first_lock); // [確認_正常系] - 1 つ目の cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, second_lock);
+    EXPECT_EQ(CPLAT_OK, create_result); // [確認_正常系] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 1 つ目の cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, first_lock);
     // [確認_正常系] - 2 つ目の cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。(共有ロック同士が同時に取得されていることの確認)
+    EXPECT_EQ(CPLAT_OK, second_lock);
 
     // Cleanup
     cplat_local_rwlock_unlock_shared(rwlock);
@@ -50,12 +49,11 @@ TEST(syncLocalRwlockTest, exclusive_lock_blocks_shared_try_lock)
     int shared_try = cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero());
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              create_result); // [確認_正常系] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              exclusive_lock); // [確認_正常系] - cplat_local_rwlock_lock_exclusive() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_BUSY, shared_try);
+    EXPECT_EQ(CPLAT_OK, create_result); // [確認_正常系] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_local_rwlock_lock_exclusive() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exclusive_lock);
     // [確認_正常系] - 排他ロック中の cplat_local_rwlock_lock_shared() の戻り値が CPLAT_ERR_BUSY であること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, shared_try);
 
     // Cleanup
     cplat_local_rwlock_unlock_exclusive(rwlock);
@@ -81,14 +79,13 @@ TEST(syncLocalRwlockTest, waiting_writer_prevents_new_reader)
     int second_reader = cplat_local_rwlock_lock_shared(rwlock, cplat_test_timespan_zero());
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              create_result); // [確認_正常系] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              shared_lock); // [確認_正常系] - cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_TIMEOUT, writer_try);
+    EXPECT_EQ(CPLAT_OK, create_result); // [確認_正常系] - cplat_local_rwlock_create() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, shared_lock);
     // [確認_正常系] - reader 解放待ちの cplat_local_rwlock_lock_exclusive() の戻り値が CPLAT_ERR_TIMEOUT であること。
-    EXPECT_EQ(CPLAT_OK, second_reader);
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, writer_try);
     // [確認_正常系] - writer 待機後の cplat_local_rwlock_lock_shared() の戻り値が CPLAT_OK であること。(タイムアウトした writer が待機数に残らないことの確認)
+    EXPECT_EQ(CPLAT_OK, second_reader);
 
     // Cleanup
     cplat_local_rwlock_unlock_shared(rwlock);

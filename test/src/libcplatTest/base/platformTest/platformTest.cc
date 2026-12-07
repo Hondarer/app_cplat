@@ -19,8 +19,8 @@ TEST_F(platformTest, probe_matches_platform_feature_macro_contract)
 
     // Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_EQ(1,
-              probe_result); // [確認_正常系] - Linux で _GNU_SOURCE による Dl_info と RTLD_DEFAULT が有効であること。
+    // [確認_正常系] - Linux で _GNU_SOURCE による Dl_info と RTLD_DEFAULT が有効であること。
+    EXPECT_EQ(1, probe_result);
 #else
     EXPECT_EQ(0, probe_result); // [確認_正常系] - 非 Linux で _GNU_SOURCE が定義されずプローブが 0 を返すこと。
 #endif /* PLATFORM_LINUX */

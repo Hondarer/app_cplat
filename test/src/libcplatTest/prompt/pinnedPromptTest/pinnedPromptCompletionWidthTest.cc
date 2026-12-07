@@ -67,6 +67,8 @@ TEST_P(pinnedPromptCompletionWidthTest, clips_at_right_edge)
     // Pre-Assert
     expect_tty_input(mock_ioctl, mock_signal, mock_termios, mock_poll, mock_unistd, "s\r", GetParam());
     // [サブ手順参照 名前=pinnedPromptTest.expect_tty_input]
+    // [Pre-Assert確認_正常系] - 描画バイト列を出力すること。
+    // [Pre-Assert手順] - 出力を記録する。
     EXPECT_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _))
         .WillRepeatedly(Invoke(
             [&written](const char *, int, const char *, const void *data, size_t size, size_t count, FILE *)
@@ -75,16 +77,14 @@ TEST_P(pinnedPromptCompletionWidthTest, clips_at_right_edge)
                 written += '|';
                 return count;
             }));
-    // [Pre-Assert確認_正常系] - 描画バイト列を出力すること。
-    // [Pre-Assert手順] - 出力を記録する。
     // Act
     int result = cplat_pinned_prompt_readline(screen, output, sizeof(output), "\033[32m\xE3\x81\x82> \033[0m");
     // [手順] - 日本語のプロンプトでパラメーターの端末幅の入力を読む。
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ("s", output);   // [確認_正常系] - 表示した候補を Enter で含めないこと。
-    EXPECT_EQ(GetParam() == 7U, written.find("r|") != std::string::npos);
     // [確認_正常系] - 残り 1 桁の場合だけ候補の先頭 1 文字を描くこと。
+    EXPECT_EQ(GetParam() == 7U, written.find("r|") != std::string::npos);
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
 }

@@ -26,12 +26,9 @@ void create_file(const char *path)
 {
     FILE *stream = cplat_fopen(path, "wb", nullptr);
 
-    ASSERT_NE(nullptr, stream);
-    // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
-    ASSERT_EQ(1U, cplat_fwrite("x", 1U, 1U, stream, nullptr));
-    // [状態確認] - cplat_fwrite() の戻り値が 1U であること。
-    ASSERT_EQ(CPLAT_OK, cplat_fclose(stream, nullptr));
-    // [状態確認] - cplat_fclose() の戻り値が CPLAT_OK であること。
+    ASSERT_NE(nullptr, stream); // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
+    ASSERT_EQ(1U, cplat_fwrite("x", 1U, 1U, stream, nullptr)); // [状態確認] - cplat_fwrite() の戻り値が 1U であること。
+    ASSERT_EQ(CPLAT_OK, cplat_fclose(stream, nullptr)); // [状態確認] - cplat_fclose() の戻り値が CPLAT_OK であること。
 }
 // [サブ手順終了]
 
@@ -71,8 +68,8 @@ TEST_F(sysStatTimestampTest, seconds_agree_with_set_modified_timestamp)
     const cplat_utc_time expected = make_timestamp(1300000000, 250000000); // [状態] - サブ秒を含む時刻を用意する。
     cplat_file_stat_t file_stat;
 
-    ASSERT_EQ(CPLAT_OK, cplat_file_set_path_modified_timestamp(kPath, &expected, nullptr));
     // [状態確認] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_file_set_path_modified_timestamp(kPath, &expected, nullptr));
 
     // Pre-Assert
 
@@ -83,7 +80,7 @@ TEST_F(sysStatTimestampTest, seconds_agree_with_set_modified_timestamp)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_stat); // [確認_正常系] - cplat_stat() の戻り値が CPLAT_OK であること。
     // st_mtime が設定した秒部と一致すること。
-    EXPECT_EQ(expected.tv_sec, static_cast<time_t>(file_stat.st_mtime));
     // [確認_正常系] - file_stat.st_mtime が expected.tv_sec と一致すること。
+    EXPECT_EQ(expected.tv_sec, static_cast<time_t>(file_stat.st_mtime));
 }
 // [サブ手順参照 名前=sysStatTimestampTest.TearDown]

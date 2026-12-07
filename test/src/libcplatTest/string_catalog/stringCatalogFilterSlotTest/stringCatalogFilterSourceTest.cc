@@ -32,11 +32,12 @@ TEST_F(stringCatalogFilterSourceTest, format_takes_published_conditions)
     uint64_t published_revision = 0U;
     int actual_ret;
     int actual_matched = 0;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &published_revision)); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                       nullptr)); // [状態] - 結び付ける。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &published_revision));
+    // [状態] - 結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
 
     // Pre-Assert
 
@@ -48,17 +49,13 @@ TEST_F(stringCatalogFilterSourceTest, format_takes_published_conditions)
     // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status]
     cplat_string_catalog_filter_source_status status = source_status();
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - format_job_failed() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(0,
-              actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(公開した条件で一致したことの確認)
-    EXPECT_EQ(
-        published_revision,
-        status
-            .taken_revision); // [確認_正常系] - status.taken_revision が published_revision と一致すること。(版番号を取り込み済みとしたことの確認)
+    // [確認_正常系] - actual_matched が 0 以外であること。(公開した条件で一致したことの確認)
+    EXPECT_NE(0, actual_matched);
+    // [確認_正常系] - status.taken_revision が published_revision と一致すること。(版番号を取り込み済みとしたことの確認)
+    EXPECT_EQ(published_revision, status.taken_revision);
     EXPECT_EQ(CPLAT_OK, status.last_result); // [確認_正常系] - status.last_result が CPLAT_OK であること。
-    EXPECT_EQ(
-        0U,
-        status
-            .last_invalid_count); // [確認_正常系] - status.last_invalid_count が 0U であること。(無効にした行がないことの確認)
+    // [確認_正常系] - status.last_invalid_count が 0U であること。(無効にした行がないことの確認)
+    EXPECT_EQ(0U, status.last_invalid_count);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -68,13 +65,15 @@ TEST_F(stringCatalogFilterSourceTest, unchanged_revision_skips_lock)
 {
     // Arrange
     int actual_matched = 0;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2")); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                       nullptr)); // [状態] - 結び付ける。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2"));
+    // [状態] - 結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, format_job_failed(&actual_matched)); // [状態] - 1 回目の組み立てで取り込む。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
+    // [状態] - 1 回目の組み立てで取り込む。
     // [状態確認] - format_job_failed() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, format_job_failed(&actual_matched));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
@@ -86,9 +85,8 @@ TEST_F(stringCatalogFilterSourceTest, unchanged_revision_skips_lock)
     (void)format_job_failed(&actual_matched); // [手順] - 2 回目の呼び出しとして format_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_NE(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(取り込み済みの条件で一致したことの確認)
+    // [確認_正常系] - actual_matched が 0 以外であること。(取り込み済みの条件で一致したことの確認)
+    EXPECT_NE(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -100,15 +98,18 @@ TEST_F(stringCatalogFilterSourceTest, republished_conditions_replace_previous)
     uint64_t first_revision = 0U;
     uint64_t second_revision = 0U;
     int actual_matched = 0;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &first_revision)); // [状態] - 1 回目の条件を公開する。
+    // [状態] - 1 回目の条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                       nullptr)); // [状態] - 結び付ける。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &first_revision));
+    // [状態] - 結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, format_job_failed(&actual_matched)); // [状態] - 1 回目の条件を取り込む。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
+    // [状態] - 1 回目の条件を取り込む。
     // [状態確認] - format_job_failed() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, publish_line("category >= 3", &second_revision)); // [状態] - 2 回目の条件を公開する。
+    ASSERT_EQ(CPLAT_OK, format_job_failed(&actual_matched));
+    // [状態] - 2 回目の条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, publish_line("category >= 3", &second_revision));
 
     // Pre-Assert
 
@@ -117,14 +118,12 @@ TEST_F(stringCatalogFilterSourceTest, republished_conditions_replace_previous)
     (void)format_job_failed(&actual_matched); // [手順] - JOB_FAILED を組み立てるために format_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        2U,
-        first_revision); // [確認_正常系] - first_revision が 2U であること。(未公開の領域への最初の公開の版番号が 2 であることの確認)
-    EXPECT_EQ(
-        4U, second_revision); // [確認_正常系] - second_revision が 4U であること。(公開のたびに 2 ずつ増えたことの確認)
-    EXPECT_EQ(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 であること。(2 回目の条件で判定し、一致しないことの確認)
+    // [確認_正常系] - first_revision が 2U であること。(未公開の領域への最初の公開の版番号が 2 であることの確認)
+    EXPECT_EQ(2U, first_revision);
+    // [確認_正常系] - second_revision が 4U であること。(公開のたびに 2 ずつ増えたことの確認)
+    EXPECT_EQ(4U, second_revision);
+    // [確認_正常系] - actual_matched が 0 であること。(2 回目の条件で判定し、一致しないことの確認)
+    EXPECT_EQ(0, actual_matched);
     EXPECT_EQ(
         second_revision,
         // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status]
@@ -142,13 +141,14 @@ TEST_F(stringCatalogFilterSourceTest, writing_source_is_not_taken_until_next_pub
     uint64_t recovered_revision = 0U;
     int actual_matched_while_writing = 1;
     int actual_matched_after_recovery = 0;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &published_revision)); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &published_revision));
     cplat_atomic_store_u64(&header()->published_revision, published_revision | 1U,
                            CPLAT_MEMORY_ORDER_RELAXED); // [状態] - 書き込みの途中で中断した状態にする。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                       nullptr)); // [状態] - 結び付ける。
+    // [状態] - 結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
 
     // Pre-Assert
 
@@ -159,23 +159,19 @@ TEST_F(stringCatalogFilterSourceTest, writing_source_is_not_taken_until_next_pub
     uint64_t taken_while_writing = source_status().taken_revision;
     int actual_ret_republish = publish_line(
         "category <= 2", &recovered_revision); // [手順] - 条件を再公開するために publish_line() を呼び出す。
-    ASSERT_EQ(CPLAT_OK,
-              actual_ret_republish); // [確認_正常系] - 公開し直した publish_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 公開し直した publish_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_republish);
     (void)format_job_failed(&actual_matched_after_recovery); // [手順] - 公開後の状態で format_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_matched_while_writing); // [確認_異常系] - actual_matched_while_writing が 0 であること。(書き込み中は取り込まず、以前の条件で判定したことの確認)
-    EXPECT_EQ(
-        0U,
-        taken_while_writing); // [確認_異常系] - taken_while_writing が 0U であること。(書き込み中は取り込み済みとしないことの確認)
-    EXPECT_EQ(
-        published_revision + 2U,
-        recovered_revision); // [確認_正常系] - recovered_revision が published_revision + 2U と一致すること。(中断前の版番号に 2 を加えたことの確認)
-    EXPECT_NE(
-        0,
-        actual_matched_after_recovery); // [確認_正常系] - actual_matched_after_recovery が 0 以外であること。(公開し直した条件を取り込んだことの確認)
+    // [確認_異常系] - actual_matched_while_writing が 0 であること。(書き込み中は取り込まず、以前の条件で判定したことの確認)
+    EXPECT_EQ(0, actual_matched_while_writing);
+    // [確認_異常系] - taken_while_writing が 0U であること。(書き込み中は取り込み済みとしないことの確認)
+    EXPECT_EQ(0U, taken_while_writing);
+    // [確認_正常系] - recovered_revision が published_revision + 2U と一致すること。(中断前の版番号に 2 を加えたことの確認)
+    EXPECT_EQ(published_revision + 2U, recovered_revision);
+    // [確認_正常系] - actual_matched_after_recovery が 0 以外であること。(公開し直した条件を取り込んだことの確認)
+    EXPECT_NE(0, actual_matched_after_recovery);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -186,25 +182,26 @@ TEST_F(stringCatalogFilterSourceTest, torn_copy_is_discarded_and_retried)
     // Arrange
     int actual_matched_torn = 1;
     int actual_matched_retry = 0;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2")); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                       nullptr)); // [状態] - 結び付ける。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2"));
+    // [状態] - 結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
 
     // Pre-Assert
-    EXPECT_CALL(
-        mock_cplat,
-        cplat_local_lock_lock(_, _)) // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回以上呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - cplat_local_lock_lock() から、1 回目は版番号を読んだ後に公開が重なった状態を作って製品 (prod) の処理へ委譲する。
+    // [Pre-Assert手順] - cplat_local_lock_lock() から 2 回目以降は製品 (prod) の処理へ委譲する。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _))
         .WillOnce(Invoke(
             [this](cplat_local_lock *mtx, cplat_timespan timeout)
             {
                 uint64_t revision = cplat_atomic_load_u64(&header()->published_revision, CPLAT_MEMORY_ORDER_RELAXED);
                 cplat_atomic_store_u64(&header()->published_revision, revision + 2U, CPLAT_MEMORY_ORDER_RELAXED);
                 return delegate_real_cplat_local_lock_lock(mtx, timeout);
-            })) // [Pre-Assert手順] - cplat_local_lock_lock() から、1 回目は版番号を読んだ後に公開が重なった状態を作って製品 (prod) の処理へ委譲する。
-        .WillRepeatedly(Invoke(
-            delegate_real_cplat_local_lock_lock)); // [Pre-Assert手順] - cplat_local_lock_lock() から 2 回目以降は製品 (prod) の処理へ委譲する。
+            }))
+        .WillRepeatedly(Invoke(delegate_real_cplat_local_lock_lock));
 
     // Act
     (void)format_job_failed(&actual_matched_torn); // [手順] - 公開が重なった状態で format_job_failed() を呼び出す。
@@ -213,15 +210,12 @@ TEST_F(stringCatalogFilterSourceTest, torn_copy_is_discarded_and_retried)
     (void)format_job_failed(&actual_matched_retry); // [手順] - 再度 format_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_matched_torn); // [確認_異常系] - actual_matched_torn が 0 であること。(重なった複製を適用せず、以前の条件で判定したことの確認)
-    EXPECT_EQ(
-        0U,
-        taken_after_torn); // [確認_異常系] - taken_after_torn が 0U であること。(重なった版番号を取り込み済みとしないことの確認)
-    EXPECT_NE(
-        0,
-        actual_matched_retry); // [確認_正常系] - actual_matched_retry が 0 以外であること。(次の判定で取り込んだことの確認)
+    // [確認_異常系] - actual_matched_torn が 0 であること。(重なった複製を適用せず、以前の条件で判定したことの確認)
+    EXPECT_EQ(0, actual_matched_torn);
+    // [確認_異常系] - taken_after_torn が 0U であること。(重なった版番号を取り込み済みとしないことの確認)
+    EXPECT_EQ(0U, taken_after_torn);
+    // [確認_正常系] - actual_matched_retry が 0 以外であること。(次の判定で取り込んだことの確認)
+    EXPECT_NE(0, actual_matched_retry);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -232,26 +226,25 @@ TEST_F(stringCatalogFilterSourceTest, busy_lock_skips_take_without_waiting)
     // Arrange
     int actual_ret;
     int actual_matched = 1;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2")); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                       nullptr)); // [状態] - 結び付ける。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2"));
+    // [状態] - 結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(
-                                _, _)) // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回呼び出されること。
-        .WillOnce(Return(
-            CPLAT_ERR_BUSY)); // [Pre-Assert手順] - cplat_local_lock_lock() から、取り込みのロックの取得結果として CPLAT_ERR_BUSY を返す。
+    // [Pre-Assert確認_正常系] - cplat_local_lock_lock() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_local_lock_lock() から、取り込みのロックの取得結果として CPLAT_ERR_BUSY を返す。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _)).WillOnce(Return(CPLAT_ERR_BUSY));
     // Act
     actual_ret =
         format_job_failed(&actual_matched); // [手順] - JOB_FAILED を組み立てるために format_job_failed() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - format_job_failed() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        actual_matched); // [確認_正常系] - actual_matched が 0 であること。(適用済みの条件で判定し、一致しないことの確認)
+    // [確認_正常系] - actual_matched が 0 であること。(適用済みの条件で判定し、一致しないことの確認)
+    EXPECT_EQ(0, actual_matched);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -262,13 +255,15 @@ TEST_F(stringCatalogFilterSourceTest, corrupt_publication_is_recorded_and_not_re
     // Arrange
     uint64_t published_revision = 0U;
     int actual_matched = 0;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &published_revision)); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                       nullptr)); // [状態] - 結び付ける。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &published_revision));
+    // [状態] - 結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, format_job_failed(&actual_matched)); // [状態] - 正しい条件を取り込む。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
+    // [状態] - 正しい条件を取り込む。
     // [状態確認] - format_job_failed() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, format_job_failed(&actual_matched));
     source_[CPLAT_STRING_CATALOG_FILTER_SOURCE_HEADER_SIZE + CPLAT_STRING_CATALOG_FILTER_HEADER_SIZE +
             CPLAT_STRING_CATALOG_FILTER_RECORD_HEADER_SIZE] ^= 0xFFU; // [状態] - 行レコードを壊す。
     cplat_atomic_store_u64(&header()->published_revision, published_revision + 2U,
@@ -293,16 +288,12 @@ TEST_F(stringCatalogFilterSourceTest, corrupt_publication_is_recorded_and_not_re
     (void)format_job_failed(&actual_matched); // [手順] - 再度 format_job_failed() を呼び出す。
 
     // Assert_2
-    EXPECT_NE(0,
-              actual_matched); // [確認_異常系] - actual_matched が 0 以外であること。(以前の条件を維持したことの確認)
-    EXPECT_EQ(
-        published_revision + 2U,
-        status
-            .taken_revision); // [確認_異常系] - status.taken_revision が published_revision + 2U と一致すること。(試みた版番号を記録したことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        status
-            .last_result); // [確認_異常系] - status.last_result が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。(検証の失敗を記録したことの確認)
+    // [確認_異常系] - actual_matched が 0 以外であること。(以前の条件を維持したことの確認)
+    EXPECT_NE(0, actual_matched);
+    // [確認_異常系] - status.taken_revision が published_revision + 2U と一致すること。(試みた版番号を記録したことの確認)
+    EXPECT_EQ(published_revision + 2U, status.taken_revision);
+    // [確認_異常系] - status.last_result が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。(検証の失敗を記録したことの確認)
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, status.last_result);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -315,8 +306,9 @@ TEST_F(stringCatalogFilterSourceTest, attach_validates_region_and_detaches_with_
     int actual_small_ret;
     int actual_detach_ret;
     int actual_matched = 1;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2")); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2"));
 
     // Pre-Assert
 
@@ -330,24 +322,20 @@ TEST_F(stringCatalogFilterSourceTest, attach_validates_region_and_detaches_with_
     int actual_ret_attach = cplat_string_catalog_filter_slot_attach_source(
         slot_, source_, sizeof(source_),
         nullptr); // [手順] - 正しい領域を指定して cplat_string_catalog_filter_slot_attach_source() を呼び出す。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_attach); // [確認_正常系] - 正しい領域に対する cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 正しい領域に対する cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_attach);
     actual_detach_ret = cplat_string_catalog_filter_slot_attach_source(
         slot_, nullptr, 0U,
         nullptr); // [手順] - 結び付けを解除するために領域に nullptr を指定して cplat_string_catalog_filter_slot_attach_source() を呼び出す。
     (void)format_job_failed(&actual_matched); // [手順] - 結び付けを解除した状態で format_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_misaligned_ret); // [確認_異常系] - 境界に合わない領域に対する cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_small_ret); // [確認_異常系] - 小さい領域に対する cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_detach_ret); // [確認_正常系] - 解除した cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - 境界に合わない領域に対する cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_misaligned_ret);
+    // [確認_異常系] - 小さい領域に対する cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_small_ret);
+    // [確認_正常系] - 解除した cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_detach_ret);
     EXPECT_EQ(0, actual_matched); // [確認_正常系] - actual_matched が 0 であること。(解除後は取り込まないことの確認)
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
@@ -362,8 +350,9 @@ TEST_F(stringCatalogFilterSourceTest, publish_rejects_invalid_input_without_chan
     int actual_small_ret;
     int actual_corrupt_image_ret;
     int actual_foreign_ret;
-    ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_)); // [状態] - 条件をコンパイルする。
+    // [状態] - 条件をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_));
     header()->signature = 0x12345678U; // [状態] - 異なる形式の署名を置く。
     memcpy(expected_source, source_, sizeof(source_));
 
@@ -386,21 +375,16 @@ TEST_F(stringCatalogFilterSourceTest, publish_rejects_invalid_input_without_chan
         nullptr); // [手順] - 異なる形式の領域を指定して cplat_string_catalog_filter_source_publish() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_null_ret); // [確認_異常系] - 領域に nullptr を指定した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_small_ret); // [確認_異常系] - 小さい領域を指定した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_corrupt_image_ret); // [確認_異常系] - 壊れたイメージを公開した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_foreign_ret); // [確認_異常系] - 異なる形式の領域へ公開した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
-    EXPECT_EQ(
-        0, memcmp(expected_source, source_,
-                  sizeof(source_))); // [確認_異常系] - memcmp() の戻り値が 0 であること。(領域を変更しないことの確認)
+    // [確認_異常系] - 領域に nullptr を指定した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_ret);
+    // [確認_異常系] - 小さい領域を指定した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_small_ret);
+    // [確認_異常系] - 壊れたイメージを公開した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_corrupt_image_ret);
+    // [確認_異常系] - 異なる形式の領域へ公開した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_foreign_ret);
+    // [確認_異常系] - memcmp() の戻り値が 0 であること。(領域を変更しないことの確認)
+    EXPECT_EQ(0, memcmp(expected_source, source_, sizeof(source_)));
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -442,42 +426,26 @@ TEST_F(stringCatalogFilterSourceTest, get_info_reports_each_state)
         &actual_foreign); // [手順] - 異なる形式の領域を指定して cplat_string_catalog_filter_source_get_info() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_unpublished_ret); // [確認_正常系] - 未公開の cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0U,
-        actual_unpublished
-            .published_revision); // [確認_正常系] - actual_unpublished.published_revision が 0U であること。(未公開の版番号が 0 であることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_published_ret); // [確認_正常系] - 公開済みの cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        published_revision,
-        actual_published
-            .published_revision); // [確認_正常系] - actual_published.published_revision が published_revision と一致すること。(公開した版番号を返すことの確認)
-    EXPECT_EQ(
-        (uint32_t)kLineCapacity,
-        actual_published
-            .line_capacity); // [確認_正常系] - actual_published.line_capacity が kLineCapacity と一致すること。(行数の上限を返すことの確認)
-    EXPECT_EQ(
-        (uint32_t)kLineWidth,
-        actual_published
-            .line_width); // [確認_正常系] - actual_published.line_width が kLineWidth と一致すること。(行幅を返すことの確認)
-    EXPECT_NE(
-        0U,
-        actual_published
-            .publisher_process_id); // [確認_正常系] - actual_published.publisher_process_id が 0U 以外であること。(プロセス ID を返すことの確認)
-    EXPECT_NE(
-        0,
-        (long long)actual_published.published_realtime
-            .tv_sec); // [確認_正常系] - (long long)actual_published.published_realtime.tv_sec が 0 以外であること。(実時刻を返すことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_BUSY,
-        actual_writing_ret); // [確認_異常系] - 書き込み中の cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_ERR_BUSY であること。
-    EXPECT_EQ(
-        CPLAT_ERR_CORRUPT_DESCRIPTOR,
-        actual_foreign_ret); // [確認_異常系] - 異なる形式の cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    // [確認_正常系] - 未公開の cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_unpublished_ret);
+    // [確認_正常系] - actual_unpublished.published_revision が 0U であること。(未公開の版番号が 0 であることの確認)
+    EXPECT_EQ(0U, actual_unpublished.published_revision);
+    // [確認_正常系] - 公開済みの cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_published_ret);
+    // [確認_正常系] - actual_published.published_revision が published_revision と一致すること。(公開した版番号を返すことの確認)
+    EXPECT_EQ(published_revision, actual_published.published_revision);
+    // [確認_正常系] - actual_published.line_capacity が kLineCapacity と一致すること。(行数の上限を返すことの確認)
+    EXPECT_EQ((uint32_t)kLineCapacity, actual_published.line_capacity);
+    // [確認_正常系] - actual_published.line_width が kLineWidth と一致すること。(行幅を返すことの確認)
+    EXPECT_EQ((uint32_t)kLineWidth, actual_published.line_width);
+    // [確認_正常系] - actual_published.publisher_process_id が 0U 以外であること。(プロセス ID を返すことの確認)
+    EXPECT_NE(0U, actual_published.publisher_process_id);
+    // [確認_正常系] - (long long)actual_published.published_realtime.tv_sec が 0 以外であること。(実時刻を返すことの確認)
+    EXPECT_NE(0, (long long)actual_published.published_realtime.tv_sec);
+    // [確認_異常系] - 書き込み中の cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_ERR_BUSY であること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, actual_writing_ret);
+    // [確認_異常系] - 異なる形式の cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_foreign_ret);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -489,13 +457,14 @@ TEST_F(stringCatalogFilterSourceTest, publish_continues_from_carried_over_revisi
     const uint64_t carried_over = UINT64_C(0x4000000000000000);
     uint64_t actual_revision = 0U;
     int actual_matched = 0;
-    ASSERT_EQ(CPLAT_OK, publish_line("category >= 3")); // [状態] - 以前の条件を公開する。
+    // [状態] - 以前の条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, publish_line("category >= 3"));
     cplat_atomic_store_u64(&header()->published_revision, carried_over,
                            CPLAT_MEMORY_ORDER_RELAXED); // [状態] - 前回の版番号を大きな値にする。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                       nullptr)); // [状態] - 結び付ける。
+    // [状態] - 結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
 
     // Pre-Assert
 
@@ -506,11 +475,10 @@ TEST_F(stringCatalogFilterSourceTest, publish_continues_from_carried_over_revisi
     (void)format_job_failed(&actual_matched); // [手順] - JOB_FAILED を組み立てるために format_job_failed() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        carried_over + 2U,
-        actual_revision); // [確認_正常系] - actual_revision が carried_over + 2U と一致すること。(前回の値に 2 を加えたことの確認)
-    EXPECT_NE(0,
-              actual_matched); // [確認_正常系] - actual_matched が 0 以外であること。(新しい条件を取り込んだことの確認)
+    // [確認_正常系] - actual_revision が carried_over + 2U と一致すること。(前回の値に 2 を加えたことの確認)
+    EXPECT_EQ(carried_over + 2U, actual_revision);
+    // [確認_正常系] - actual_matched が 0 以外であること。(新しい条件を取り込んだことの確認)
+    EXPECT_NE(0, actual_matched);
     EXPECT_EQ(
         actual_revision,
         // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status]
@@ -536,13 +504,15 @@ TEST_F(stringCatalogFilterSourceTest, publish_wraps_around_at_upper_limit)
         memset(source_, 0, sizeof(source_));
         cplat_atomic_store_u64(&header()->published_revision, UINT64_MAX - 5U,
                                CPLAT_MEMORY_ORDER_RELAXED); // [状態] - 上限の手前の版番号にする。
-        ASSERT_EQ(CPLAT_OK, publish_line("category >= 3")); // [状態] - 以前の条件を上限の手前の版番号で公開する。
+        // [状態] - 以前の条件を上限の手前の版番号で公開する。
         // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                           nullptr)); // [状態] - 結び付ける。
+        ASSERT_EQ(CPLAT_OK, publish_line("category >= 3"));
+        // [状態] - 結び付ける。
         // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, format_job_failed(&actual_matched)); // [状態] - 以前の条件を取り込む。
+        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
+        // [状態] - 以前の条件を取り込む。
         // [状態確認] - format_job_failed() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, format_job_failed(&actual_matched));
         cplat_atomic_store_u64(
             &header()->published_revision, limit,
             CPLAT_MEMORY_ORDER_RELAXED); // [状態] - 版番号を上限 (偶数) または上限で書き込み中 (奇数) にする。
@@ -552,19 +522,17 @@ TEST_F(stringCatalogFilterSourceTest, publish_wraps_around_at_upper_limit)
         // Act
         int actual_ret_publish = publish_line(
             "category <= 2", &actual_revision); // [手順] - 新しい条件を指定して publish_line() を呼び出す。
-        ASSERT_EQ(CPLAT_OK,
-                  actual_ret_publish); // [確認_正常系 回数=2] - publish_line() の戻り値が CPLAT_OK であること。
+        // [確認_正常系 回数=2] - publish_line() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, actual_ret_publish);
         actual_matched = 0;
         (void)format_job_failed(
             &actual_matched); // [手順] - JOB_FAILED を組み立てるために format_job_failed() を呼び出す。
 
         // Assert
-        EXPECT_EQ(
-            2U,
-            actual_revision); // [確認_正常系 回数=2] - actual_revision が 2U であること。(未公開を表す 0 を避け、最小の偶数 2 へ戻ったことの確認)
-        EXPECT_NE(
-            0,
-            actual_matched); // [確認_正常系 回数=2] - actual_matched が 0 以外であること。(戻った版番号の条件を取り込んだことの確認)
+        // [確認_正常系 回数=2] - actual_revision が 2U であること。(未公開を表す 0 を避け、最小の偶数 2 へ戻ったことの確認)
+        EXPECT_EQ(2U, actual_revision);
+        // [確認_正常系 回数=2] - actual_matched が 0 以外であること。(戻った版番号の条件を取り込んだことの確認)
+        EXPECT_NE(0, actual_matched);
         EXPECT_EQ(
             actual_revision,
             // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status 回数=2]
@@ -603,12 +571,13 @@ TEST_F(stringCatalogFilterSourceTest, foreign_header_is_recorded_without_taking)
         uint64_t published_revision = 0U;
         int actual_matched = 1;
         memset(source_, 0, sizeof(source_));
-        ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &published_revision)); // [状態] - 条件を公開する。
+        // [状態] - 条件を公開する。
         // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, publish_line("category <= 2", &published_revision));
         change.apply(header()); // [状態] - ヘッダーを異なる版や大きさに書き換える。
-        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                           nullptr)); // [状態] - 結び付ける。
+        // [状態] - 結び付ける。
         // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
 
         // Pre-Assert
 
@@ -619,17 +588,12 @@ TEST_F(stringCatalogFilterSourceTest, foreign_header_is_recorded_without_taking)
         // Assert
         // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status 回数=3]
         cplat_string_catalog_filter_source_status status = source_status();
-        EXPECT_EQ(
-            0,
-            actual_matched); // [確認_異常系 回数=3] - actual_matched が 0 であること。(取り込まず、以前の条件で判定したことの確認)
-        EXPECT_EQ(
-            published_revision,
-            status
-                .taken_revision); // [確認_異常系 回数=3] - status.taken_revision が published_revision と一致すること。(版番号を記録し、繰り返し試みないことの確認)
-        EXPECT_EQ(
-            change.expected_result,
-            status
-                .last_result); // [確認_異常系 回数=3] - status.last_result が change.expected_result と一致すること。(不一致の種類を記録したことの確認)
+        // [確認_異常系 回数=3] - actual_matched が 0 であること。(取り込まず、以前の条件で判定したことの確認)
+        EXPECT_EQ(0, actual_matched);
+        // [確認_異常系 回数=3] - status.taken_revision が published_revision と一致すること。(版番号を記録し、繰り返し試みないことの確認)
+        EXPECT_EQ(published_revision, status.taken_revision);
+        // [確認_異常系 回数=3] - status.last_result が change.expected_result と一致すること。(不一致の種類を記録したことの確認)
+        EXPECT_EQ(change.expected_result, status.last_result);
     }
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
@@ -641,8 +605,9 @@ TEST_F(stringCatalogFilterSourceTest, other_format_version_region_reports_versio
     // Arrange
     unsigned char expected_source[sizeof(source_)];
     cplat_string_catalog_filter_source_info actual_info;
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2")); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2"));
     header()->format_version = 2U; // [状態] - 異なる形式版の領域にする。
     memcpy(expected_source, source_, sizeof(source_));
 
@@ -656,15 +621,12 @@ TEST_F(stringCatalogFilterSourceTest, other_format_version_region_reports_versio
         &actual_info); // [手順] - 情報を読む対象の領域を指定して cplat_string_catalog_filter_source_get_info() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_VERSION_MISMATCH,
-        actual_publish_ret); // [確認_異常系] - 異なる形式版の領域へ公開した publish_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
-    EXPECT_EQ(
-        0, memcmp(expected_source, source_,
-                  sizeof(source_))); // [確認_異常系] - memcmp() の戻り値が 0 であること。(領域を変更しないことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_VERSION_MISMATCH,
-        actual_info_ret); // [確認_異常系] - 情報を読んだ cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    // [確認_異常系] - 異なる形式版の領域へ公開した publish_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_publish_ret);
+    // [確認_異常系] - memcmp() の戻り値が 0 であること。(領域を変更しないことの確認)
+    EXPECT_EQ(0, memcmp(expected_source, source_, sizeof(source_)));
+    // [確認_異常系] - 情報を読んだ cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
+    EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_info_ret);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -690,22 +652,17 @@ TEST_F(stringCatalogFilterSourceTest, catalog_id_is_stable_and_distinguishes_cat
         &actual_other); // [手順] - nullptr を指定して cplat_string_catalog_filter_get_catalog_id() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_again_ret); // [確認_正常系] - 同じカタログで求め直した cplat_string_catalog_filter_get_catalog_id() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_other_ret); // [確認_正常系] - 別のカタログで求めた cplat_string_catalog_filter_get_catalog_id() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 同じカタログで求め直した cplat_string_catalog_filter_get_catalog_id() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_again_ret);
+    // [確認_正常系] - 別のカタログで求めた cplat_string_catalog_filter_get_catalog_id() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_other_ret);
     EXPECT_NE(0U, catalog_id_); // [確認_正常系] - catalog_id_ が 0U 以外であること。(識別値が 0 にならないことの確認)
-    EXPECT_EQ(
-        catalog_id_,
-        actual_again); // [確認_正常系] - actual_again が catalog_id_ と一致すること。(同じ定義で同じ値になることの確認)
-    EXPECT_NE(
-        catalog_id_,
-        actual_other); // [確認_正常系] - actual_other が catalog_id_ 以外であること。(異なるカタログで異なる値になることの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_null_ret); // [確認_異常系] - nullptr を指定した cplat_string_catalog_filter_get_catalog_id() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_正常系] - actual_again が catalog_id_ と一致すること。(同じ定義で同じ値になることの確認)
+    EXPECT_EQ(catalog_id_, actual_again);
+    // [確認_正常系] - actual_other が catalog_id_ 以外であること。(異なるカタログで異なる値になることの確認)
+    EXPECT_NE(catalog_id_, actual_other);
+    // [確認_異常系] - nullptr を指定した cplat_string_catalog_filter_get_catalog_id() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_ret);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -715,8 +672,9 @@ TEST_F(stringCatalogFilterSourceTest, publish_records_catalog_id_and_rejects_zer
 {
     // Arrange
     cplat_string_catalog_filter_source_info actual_info;
-    ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_)); // [状態] - 条件をコンパイルする。
+    // [状態] - 条件をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_));
 
     // Pre-Assert
 
@@ -729,18 +687,14 @@ TEST_F(stringCatalogFilterSourceTest, publish_records_catalog_id_and_rejects_zer
     int actual_ret_info = cplat_string_catalog_filter_source_get_info(
         source_, sizeof(source_),
         &actual_info); // [手順] - 公開の情報を読むために領域を指定して cplat_string_catalog_filter_source_get_info() を呼び出す。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_info); // [状態確認] - cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_OK であること。
+    // [状態確認] - cplat_string_catalog_filter_source_get_info() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_info);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_zero_ret); // [確認_異常系] - 識別値 0 で公開した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        catalog_id_,
-        actual_info
-            .catalog_id); // [確認_正常系] - actual_info.catalog_id が catalog_id_ と一致すること。(指定した識別値を記録したことの確認)
+    // [確認_異常系] - 識別値 0 で公開した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_zero_ret);
+    // [確認_正常系] - actual_info.catalog_id が catalog_id_ と一致すること。(指定した識別値を記録したことの確認)
+    EXPECT_EQ(catalog_id_, actual_info.catalog_id);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -765,22 +719,23 @@ TEST_F(stringCatalogFilterSourceTest, publication_for_another_catalog_is_not_tak
         uint64_t revision = 0U;
         int actual_matched = 1;
         memset(source_, 0, sizeof(source_));
-        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_get_catalog_id(filter_test_catalog(), &other_catalog_id));
         // [状態確認] - cplat_string_catalog_filter_get_catalog_id() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_)); // [状態] - 条件をコンパイルする。
+        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_get_catalog_id(filter_test_catalog(), &other_catalog_id));
+        // [状態] - 条件をコンパイルする。
         // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK,
-                  cplat_string_catalog_filter_source_publish(source_, sizeof(source_), image_, sizeof(image_),
-                                                             case_item.is_legacy ? catalog_id_ : other_catalog_id,
-                                                             nullptr, &revision)); // [状態] - 公開する。
+        ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_));
+        // [状態] - 公開する。
         // [状態確認] - cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_source_publish(
+                                source_, sizeof(source_), image_, sizeof(image_),
+                                case_item.is_legacy ? catalog_id_ : other_catalog_id, nullptr, &revision));
         if (case_item.is_legacy)
         {
             header()->catalog_id = 0U; // [状態] - 識別値を持たない以前の版の領域にする。
         }
-        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_),
-                                                                           nullptr)); // [状態] - 結び付ける。
+        // [状態] - 結び付ける。
         // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source_, sizeof(source_), nullptr));
 
         // Pre-Assert
 
@@ -802,17 +757,12 @@ TEST_F(stringCatalogFilterSourceTest, publication_for_another_catalog_is_not_tak
         testing::Mock::VerifyAndClearExpectations(&mock_cplat);
 
         // Assert_2
-        EXPECT_EQ(
-            0,
-            actual_matched); // [確認_異常系 回数=2] - actual_matched が 0 であること。(取り込まず、以前の条件で判定したことの確認)
-        EXPECT_EQ(
-            revision,
-            status
-                .taken_revision); // [確認_異常系 回数=2] - status.taken_revision が revision と一致すること。(版番号を記録したことの確認)
-        EXPECT_EQ(
-            CPLAT_ERR_IDENTITY_MISMATCH,
-            status
-                .last_result); // [確認_異常系 回数=2] - status.last_result が CPLAT_ERR_IDENTITY_MISMATCH であること。(カタログの不一致を記録したことの確認)
+        // [確認_異常系 回数=2] - actual_matched が 0 であること。(取り込まず、以前の条件で判定したことの確認)
+        EXPECT_EQ(0, actual_matched);
+        // [確認_異常系 回数=2] - status.taken_revision が revision と一致すること。(版番号を記録したことの確認)
+        EXPECT_EQ(revision, status.taken_revision);
+        // [確認_異常系 回数=2] - status.last_result が CPLAT_ERR_IDENTITY_MISMATCH であること。(カタログの不一致を記録したことの確認)
+        EXPECT_EQ(CPLAT_ERR_IDENTITY_MISMATCH, status.last_result);
     }
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
@@ -822,17 +772,17 @@ TEST_F(stringCatalogFilterSourceTest, publication_for_another_catalog_is_not_tak
 TEST_F(stringCatalogFilterSourceTest, clock_failure_preserves_published_source)
 {
     // Arrange
-    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2")); // [状態] - 条件を公開する。
+    // [状態] - 条件を公開する。
     // [状態確認] - publish_line() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, publish_line("category <= 2"));
     unsigned char previous[kSourceSize];
     memcpy(previous, source_, sizeof(previous));
     uint64_t revision = 99;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。(公開時刻を 1 回取得することの確認)
+    // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。(公開時刻を 1 回取得することの確認)
     // [Pre-Assert手順] - cplat_utc_time_now() から CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     int result = publish_line("category <= 1", &revision); // [手順] - 差し替え時の時計取得を失敗させる。

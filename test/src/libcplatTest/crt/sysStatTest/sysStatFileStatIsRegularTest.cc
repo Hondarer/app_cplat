@@ -24,12 +24,11 @@ class sysStatFileStatIsRegularTest : public testing::Test
         (void)cplat_rmdir(kDirPath, nullptr);
 
         stream = cplat_fopen(kFilePath, "wb", nullptr);
-        ASSERT_NE(nullptr, stream);
-        // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
-        ASSERT_EQ(CPLAT_OK, cplat_fclose(stream, nullptr));
+        ASSERT_NE(nullptr, stream); // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
         // [状態確認] - cplat_fclose() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, cplat_mkdir(kDirPath, nullptr));
+        ASSERT_EQ(CPLAT_OK, cplat_fclose(stream, nullptr));
         // [状態確認] - cplat_mkdir() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_mkdir(kDirPath, nullptr));
     }
     // [サブ手順終了]
 
@@ -49,8 +48,9 @@ TEST_F(sysStatFileStatIsRegularTest, returns_one_for_regular_file)
     // Arrange
     cplat_file_stat_t file_stat;
 
-    ASSERT_EQ(CPLAT_OK, cplat_stat(&file_stat, nullptr, kFilePath)); // [状態] - 通常ファイルの情報を取得する。
+    // [状態] - 通常ファイルの情報を取得する。
     // [状態確認] - 通常ファイルに対する cplat_stat() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_stat(&file_stat, nullptr, kFilePath));
 
     // Pre-Assert
 
@@ -59,9 +59,8 @@ TEST_F(sysStatFileStatIsRegularTest, returns_one_for_regular_file)
         &file_stat); // [手順] - ファイル情報を指定して cplat_file_stat_is_regular() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        1,
-        actual_ret_is_regular); // [確認_正常系] - 通常ファイルに対する cplat_file_stat_is_regular() の戻り値が 1 であること。
+    // [確認_正常系] - 通常ファイルに対する cplat_file_stat_is_regular() の戻り値が 1 であること。
+    EXPECT_EQ(1, actual_ret_is_regular);
 }
 // [サブ手順参照 名前=sysStatFileStatIsRegularTest.TearDown]
 
@@ -72,8 +71,9 @@ TEST_F(sysStatFileStatIsRegularTest, returns_zero_for_directory)
     // Arrange
     cplat_file_stat_t file_stat;
 
-    ASSERT_EQ(CPLAT_OK, cplat_stat(&file_stat, nullptr, kDirPath)); // [状態] - ディレクトリの情報を取得する。
+    // [状態] - ディレクトリの情報を取得する。
     // [状態確認] - ディレクトリに対する cplat_stat() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_stat(&file_stat, nullptr, kDirPath));
 
     // Pre-Assert
 
@@ -82,9 +82,8 @@ TEST_F(sysStatFileStatIsRegularTest, returns_zero_for_directory)
         &file_stat); // [手順] - ファイル情報を指定して cplat_file_stat_is_regular() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret_is_regular); // [確認_異常系] - ディレクトリに対する cplat_file_stat_is_regular() の戻り値が 0 であること。
+    // [確認_異常系] - ディレクトリに対する cplat_file_stat_is_regular() の戻り値が 0 であること。
+    EXPECT_EQ(0, actual_ret_is_regular);
 }
 // [サブ手順参照 名前=sysStatFileStatIsRegularTest.TearDown]
 
@@ -101,8 +100,7 @@ TEST_F(sysStatFileStatIsRegularTest, returns_zero_for_null)
         cplat_file_stat_is_regular(nullptr); // [手順] - nullptr を指定して cplat_file_stat_is_regular() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret_is_regular); // [確認_異常系] - nullptr に対する cplat_file_stat_is_regular() の戻り値が 0 であること。
+    // [確認_異常系] - nullptr に対する cplat_file_stat_is_regular() の戻り値が 0 であること。
+    EXPECT_EQ(0, actual_ret_is_regular);
 }
 // [サブ手順参照 名前=sysStatFileStatIsRegularTest.TearDown]

@@ -60,9 +60,7 @@ TEST_F(utf8Test, trimmed_length_handles_utf8_boundaries_and_invalid_sequences)
     for (size_t i = 0U; i < case_count; i++)
     {
         SCOPED_TRACE(cases[i].name);
-        EXPECT_EQ(
-            cases[i].expected,
-            actual_lengths
-                [i]); // [確認_正常系 回数=22] - cplat_internal_utf8_trimmed_length() の戻り値が各ケースの期待長さと一致すること。
+        // [確認_正常系 回数=22] - cplat_internal_utf8_trimmed_length() の戻り値が各ケースの期待長さと一致すること。
+        EXPECT_EQ(cases[i].expected, actual_lengths[i]);
     }
 }

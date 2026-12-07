@@ -32,6 +32,7 @@ class tracerShutdownTest : public Test
     {
         set_trace_sync_mock_defaults(mock_cplat);
         test_trace_registry_reset_shutdown_state();
+        // [状態] - cplat_shutdown_register() から、渡されたコールバックとコンテキストを記録して CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_shutdown_register(_, _))
             .WillByDefault(
                 [this](cplat_shutdown_fn callback, void *context)
@@ -40,20 +41,19 @@ class tracerShutdownTest : public Test
                     shutdown_context_ = context;
                     return CPLAT_OK;
                 });
-        // [状態] - cplat_shutdown_register() から、渡されたコールバックとコンテキストを記録して CPLAT_OK を返すように既定動作を設定する。
 
 #if defined(PLATFORM_LINUX)
-        ON_CALL(mock_cplat, cplat_syslog_sink_create(_, _)).WillByDefault(Return(os_handle_));
         // [状態] - cplat_syslog_sink_create() から os_handle_ を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_syslog_sink_dispose(_)).WillByDefault(Return());
+        ON_CALL(mock_cplat, cplat_syslog_sink_create(_, _)).WillByDefault(Return(os_handle_));
         // [状態] - cplat_syslog_sink_dispose() から戻るように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_syslog_sink_rename(_, _)).WillByDefault(Return(CPLAT_OK));
+        ON_CALL(mock_cplat, cplat_syslog_sink_dispose(_)).WillByDefault(Return());
         // [状態] - cplat_syslog_sink_rename() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_syslog_sink_rename(_, _)).WillByDefault(Return(CPLAT_OK));
 #elif defined(PLATFORM_WINDOWS)
-        ON_CALL(mock_cplat, cplat_etw_provider_create(_)).WillByDefault(Return(os_handle_));
         // [状態] - cplat_etw_provider_create() から os_handle_ を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_etw_provider_dispose(_)).WillByDefault(Return());
+        ON_CALL(mock_cplat, cplat_etw_provider_create(_)).WillByDefault(Return(os_handle_));
         // [状態] - cplat_etw_provider_dispose() から戻るように既定動作を設定する。
+        ON_CALL(mock_cplat, cplat_etw_provider_dispose(_)).WillByDefault(Return());
 #endif
     }
     // [サブ手順終了]
@@ -77,9 +77,8 @@ TEST_F(tracerShutdownTest, shutdown_disposes_registry_and_rejects_new_create)
     cplat_tracer *handle = cplat_tracer_create(
         CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED); // [状態] - tracer を 1 件生成し registry に登録された状態とする。
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_tracer_create() の戻り値が nullptr 以外であること。
-    EXPECT_EQ(
-        (size_t)1,
-        cplat_internal_trace_registry_count()); // [状態確認] - cplat_internal_trace_registry_count() の戻り値が 1 であること。
+    // [状態確認] - cplat_internal_trace_registry_count() の戻り値が 1 であること。
+    EXPECT_EQ((size_t)1, cplat_internal_trace_registry_count());
 
     cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE,
                                   0}; // [状態] - 通常終了 (NORMAL_EXIT) の shutdown イベントを用意する。
@@ -96,11 +95,9 @@ TEST_F(tracerShutdownTest, shutdown_disposes_registry_and_rejects_new_create)
         CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED); // [手順] - shutdown 後の状態で cplat_tracer_create() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        (size_t)0,
-        cplat_internal_trace_registry_count()); // [確認_正常系] - shutdown 後の cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry が空になったことの確認)
-    EXPECT_EQ(
-        nullptr,
-        created_after_shutdown); // [確認_正常系] - shutdown 開始後の cplat_tracer_create() の戻り値が nullptr であること。
+    // [確認_正常系] - shutdown 後の cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry が空になったことの確認)
+    EXPECT_EQ((size_t)0, cplat_internal_trace_registry_count());
+    // [確認_正常系] - shutdown 開始後の cplat_tracer_create() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, created_after_shutdown);
 }
 // [サブ手順参照 名前=tracerShutdownTest.TearDown]

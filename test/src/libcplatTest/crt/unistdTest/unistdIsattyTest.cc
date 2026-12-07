@@ -51,10 +51,10 @@ TEST_F(unistdIsattyTest, stdin_returns_int)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_unistd_, isatty(_, _, _, STDIN_FILENO))
-        .WillOnce(Return(1)); // [Pre-Assert確認_正常系] - isatty() が STDIN_FILENO を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - isatty() から 1 を返す。
-#endif                        /* PLATFORM_LINUX */
+    // [Pre-Assert確認_正常系] - isatty() が STDIN_FILENO を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - isatty() から 1 を返す。
+    EXPECT_CALL(mock_unistd_, isatty(_, _, _, STDIN_FILENO)).WillOnce(Return(1));
+#endif /* PLATFORM_LINUX */
 
     // Act
     int actual_ret =
@@ -64,10 +64,8 @@ TEST_F(unistdIsattyTest, stdin_returns_int)
 #if defined(PLATFORM_LINUX)
     EXPECT_EQ(1, actual_ret); // [確認_正常系] - cplat_isatty() の戻り値が 1 であること。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_TRUE(
-        actual_ret == 0 ||
-        actual_ret ==
-            1); // [確認_正常系] - actual_ret == 0 || actual_ret == 1 が true であること。(cplat_isatty() の戻り値が 0 または 1 であることの確認)
+    // [確認_正常系] - actual_ret == 0 || actual_ret == 1 が true であること。(cplat_isatty() の戻り値が 0 または 1 であることの確認)
+    EXPECT_TRUE(actual_ret == 0 || actual_ret == 1);
 #endif /* PLATFORM_ */
 }
 
@@ -78,10 +76,10 @@ TEST_F(unistdIsattyTest, stdout_returns_int)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_unistd_, isatty(_, _, _, STDOUT_FILENO))
-        .WillOnce(Return(0)); // [Pre-Assert確認_正常系] - isatty() が STDOUT_FILENO を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - isatty() から 0 を返す。
-#endif                        /* PLATFORM_LINUX */
+    // [Pre-Assert確認_正常系] - isatty() が STDOUT_FILENO を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - isatty() から 0 を返す。
+    EXPECT_CALL(mock_unistd_, isatty(_, _, _, STDOUT_FILENO)).WillOnce(Return(0));
+#endif /* PLATFORM_LINUX */
 
     // Act
     int actual_ret =
@@ -91,10 +89,8 @@ TEST_F(unistdIsattyTest, stdout_returns_int)
 #if defined(PLATFORM_LINUX)
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - cplat_isatty() の戻り値が 0 であること。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_TRUE(
-        actual_ret == 0 ||
-        actual_ret ==
-            1); // [確認_正常系] - actual_ret == 0 || actual_ret == 1 が true であること。(cplat_isatty() の戻り値が 0 または 1 であることの確認)
+    // [確認_正常系] - actual_ret == 0 || actual_ret == 1 が true であること。(cplat_isatty() の戻り値が 0 または 1 であることの確認)
+    EXPECT_TRUE(actual_ret == 0 || actual_ret == 1);
 #endif /* PLATFORM_ */
 }
 
@@ -105,10 +101,10 @@ TEST_F(unistdIsattyTest, stderr_returns_int)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_unistd_, isatty(_, _, _, STDERR_FILENO))
-        .WillOnce(Return(1)); // [Pre-Assert確認_正常系] - isatty() が STDERR_FILENO を指定して 1 回呼び出されること。
-                              // [Pre-Assert手順] - isatty() から 1 を返す。
-#endif                        /* PLATFORM_LINUX */
+    // [Pre-Assert確認_正常系] - isatty() が STDERR_FILENO を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - isatty() から 1 を返す。
+    EXPECT_CALL(mock_unistd_, isatty(_, _, _, STDERR_FILENO)).WillOnce(Return(1));
+#endif /* PLATFORM_LINUX */
 
     // Act
     int actual_ret =
@@ -118,9 +114,7 @@ TEST_F(unistdIsattyTest, stderr_returns_int)
 #if defined(PLATFORM_LINUX)
     EXPECT_EQ(1, actual_ret); // [確認_正常系] - cplat_isatty() の戻り値が 1 であること。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_TRUE(
-        actual_ret == 0 ||
-        actual_ret ==
-            1); // [確認_正常系] - actual_ret == 0 || actual_ret == 1 が true であること。(cplat_isatty() の戻り値が 0 または 1 であることの確認)
+    // [確認_正常系] - actual_ret == 0 || actual_ret == 1 が true であること。(cplat_isatty() の戻り値が 0 または 1 であることの確認)
+    EXPECT_TRUE(actual_ret == 0 || actual_ret == 1);
 #endif /* PLATFORM_ */
 }

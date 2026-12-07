@@ -42,12 +42,12 @@ TEST(atomicInitLayoutTest, static_init_holds_initial_value_for_every_type)
     EXPECT_EQ(200U, loaded_u8); // [確認_正常系] - cplat_atomic_load_u8() の戻り値が 200U であること。
     EXPECT_EQ(-7, loaded_i32);  // [確認_正常系] - cplat_atomic_load_i32() の戻り値が -7 であること。
     EXPECT_EQ(7U, loaded_u32);  // [確認_正常系] - cplat_atomic_load_u32() の戻り値が 7U であること。
-    EXPECT_EQ(-70000000000LL,
-              loaded_i64); // [確認_正常系] - cplat_atomic_load_i64() の戻り値が -70000000000LL であること。
-    EXPECT_EQ(70000000000ULL,
-              loaded_u64); // [確認_正常系] - cplat_atomic_load_u64() の戻り値が 70000000000ULL であること。
-    EXPECT_EQ((void *)&s_marker,
-              loaded_ptr); // [確認_正常系] - cplat_atomic_load_ptr() の戻り値が (void *)&s_marker と一致すること。
+    // [確認_正常系] - cplat_atomic_load_i64() の戻り値が -70000000000LL であること。
+    EXPECT_EQ(-70000000000LL, loaded_i64);
+    // [確認_正常系] - cplat_atomic_load_u64() の戻り値が 70000000000ULL であること。
+    EXPECT_EQ(70000000000ULL, loaded_u64);
+    // [確認_正常系] - cplat_atomic_load_ptr() の戻り値が (void *)&s_marker と一致すること。
+    EXPECT_EQ((void *)&s_marker, loaded_ptr);
 }
 
 // 各アトミック型の大きさと配置が、格納する整数型・ポインター型と同じであることの確認
@@ -60,36 +60,28 @@ TEST(atomicInitLayoutTest, size_and_alignment_match_stored_type_for_every_type)
     // Act
 
     // Assert
-    EXPECT_EQ(sizeof(uint8_t),
-              sizeof(cplat_atomic_u8)); // [確認_正常系] - sizeof(cplat_atomic_u8) が sizeof(uint8_t) と一致すること。
-    EXPECT_EQ(
-        alignof(uint8_t),
-        alignof(cplat_atomic_u8)); // [確認_正常系] - alignof(cplat_atomic_u8) が alignof(uint8_t) と一致すること。
-    EXPECT_EQ(sizeof(int32_t),
-              sizeof(cplat_atomic_i32)); // [確認_正常系] - sizeof(cplat_atomic_i32) が sizeof(int32_t) と一致すること。
-    EXPECT_EQ(
-        alignof(int32_t),
-        alignof(cplat_atomic_i32)); // [確認_正常系] - alignof(cplat_atomic_i32) が alignof(int32_t) と一致すること。
-    EXPECT_EQ(
-        sizeof(uint32_t),
-        sizeof(cplat_atomic_u32)); // [確認_正常系] - sizeof(cplat_atomic_u32) が sizeof(uint32_t) と一致すること。
-    EXPECT_EQ(
-        alignof(uint32_t),
-        alignof(cplat_atomic_u32)); // [確認_正常系] - alignof(cplat_atomic_u32) が alignof(uint32_t) と一致すること。
-    EXPECT_EQ(sizeof(int64_t),
-              sizeof(cplat_atomic_i64)); // [確認_正常系] - sizeof(cplat_atomic_i64) が sizeof(int64_t) と一致すること。
-    EXPECT_EQ(
-        alignof(int64_t),
-        alignof(cplat_atomic_i64)); // [確認_正常系] - alignof(cplat_atomic_i64) が alignof(int64_t) と一致すること。
-    EXPECT_EQ(
-        sizeof(uint64_t),
-        sizeof(cplat_atomic_u64)); // [確認_正常系] - sizeof(cplat_atomic_u64) が sizeof(uint64_t) と一致すること。
-    EXPECT_EQ(
-        alignof(uint64_t),
-        alignof(cplat_atomic_u64)); // [確認_正常系] - alignof(cplat_atomic_u64) が alignof(uint64_t) と一致すること。
-    EXPECT_EQ(sizeof(void *),
-              sizeof(cplat_atomic_ptr)); // [確認_正常系] - sizeof(cplat_atomic_ptr) が sizeof(void *) と一致すること。
-    EXPECT_EQ(
-        alignof(void *),
-        alignof(cplat_atomic_ptr)); // [確認_正常系] - alignof(cplat_atomic_ptr) が alignof(void *) と一致すること。
+    // [確認_正常系] - sizeof(cplat_atomic_u8) が sizeof(uint8_t) と一致すること。
+    EXPECT_EQ(sizeof(uint8_t), sizeof(cplat_atomic_u8));
+    // [確認_正常系] - alignof(cplat_atomic_u8) が alignof(uint8_t) と一致すること。
+    EXPECT_EQ(alignof(uint8_t), alignof(cplat_atomic_u8));
+    // [確認_正常系] - sizeof(cplat_atomic_i32) が sizeof(int32_t) と一致すること。
+    EXPECT_EQ(sizeof(int32_t), sizeof(cplat_atomic_i32));
+    // [確認_正常系] - alignof(cplat_atomic_i32) が alignof(int32_t) と一致すること。
+    EXPECT_EQ(alignof(int32_t), alignof(cplat_atomic_i32));
+    // [確認_正常系] - sizeof(cplat_atomic_u32) が sizeof(uint32_t) と一致すること。
+    EXPECT_EQ(sizeof(uint32_t), sizeof(cplat_atomic_u32));
+    // [確認_正常系] - alignof(cplat_atomic_u32) が alignof(uint32_t) と一致すること。
+    EXPECT_EQ(alignof(uint32_t), alignof(cplat_atomic_u32));
+    // [確認_正常系] - sizeof(cplat_atomic_i64) が sizeof(int64_t) と一致すること。
+    EXPECT_EQ(sizeof(int64_t), sizeof(cplat_atomic_i64));
+    // [確認_正常系] - alignof(cplat_atomic_i64) が alignof(int64_t) と一致すること。
+    EXPECT_EQ(alignof(int64_t), alignof(cplat_atomic_i64));
+    // [確認_正常系] - sizeof(cplat_atomic_u64) が sizeof(uint64_t) と一致すること。
+    EXPECT_EQ(sizeof(uint64_t), sizeof(cplat_atomic_u64));
+    // [確認_正常系] - alignof(cplat_atomic_u64) が alignof(uint64_t) と一致すること。
+    EXPECT_EQ(alignof(uint64_t), alignof(cplat_atomic_u64));
+    // [確認_正常系] - sizeof(cplat_atomic_ptr) が sizeof(void *) と一致すること。
+    EXPECT_EQ(sizeof(void *), sizeof(cplat_atomic_ptr));
+    // [確認_正常系] - alignof(cplat_atomic_ptr) が alignof(void *) と一致すること。
+    EXPECT_EQ(alignof(void *), alignof(cplat_atomic_ptr));
 }

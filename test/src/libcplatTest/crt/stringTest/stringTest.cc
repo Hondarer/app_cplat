@@ -48,8 +48,8 @@ TEST_F(stringTest, strcpy_null_argument)
         cplat_strcpy(buf, sizeof(buf), nullptr); // [手順] - コピー元に nullptr を渡して cplat_strcpy() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - cplat_strcpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_strcpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
 
 // コピー先が NULL またはサイズ 0 の場合に引数エラーになることの確認
@@ -67,14 +67,12 @@ TEST_F(stringTest, strcpy_rejects_null_destination_and_zero_size)
         cplat_strcpy(buf, 0, "new"); // [手順] - コピー先サイズに 0 を指定して cplat_strcpy() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_destination_result); // [確認_異常系] - コピー先が nullptr の cplat_strcpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_size_result); // [確認_異常系] - コピー先サイズが 0 の cplat_strcpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_STREQ(
-        "old", buf); // [確認_異常系] - buf が "old" であること。(サイズ 0 の呼び出しでコピー先が変更されないことの確認)
+    // [確認_異常系] - コピー先が nullptr の cplat_strcpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_destination_result);
+    // [確認_異常系] - コピー先サイズが 0 の cplat_strcpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_result);
+    // [確認_異常系] - buf が "old" であること。(サイズ 0 の呼び出しでコピー先が変更されないことの確認)
+    EXPECT_STREQ("old", buf);
 }
 
 // バッファー不足の場合に ERANGE を返しバッファーが空になることの確認
@@ -90,8 +88,8 @@ TEST_F(stringTest, strcpy_buffer_shortage)
         cplat_strcpy(buf, sizeof(buf), "abcd"); // [手順] - 4 文字の "abcd" を指定して cplat_strcpy() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - cplat_strcpy() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_strcpy() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。(バッファーが空文字列にクリアされることの確認)
 }
 
@@ -131,20 +129,16 @@ TEST_F(stringTest, strncpy_rejects_null_and_limits_destination)
         buf, sizeof(buf), "abcdef", 6u); // [手順] - コピー先容量を超える文字列を指定して cplat_strncpy() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_destination_result); // [確認_異常系] - コピー先が nullptr の cplat_strncpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_size_result); // [確認_異常系] - コピー先サイズが 0 の cplat_strncpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_source_result); // [確認_異常系] - コピー元が nullptr の cplat_strncpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        limited_destination_result); // [確認_正常系] - コピー先容量に合わせて切り詰める cplat_strncpy() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc",
-                 buf); // [確認_正常系] - buf が "abc" であること。(コピー先容量に合わせて "abc" が格納されることの確認)
+    // [確認_異常系] - コピー先が nullptr の cplat_strncpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_destination_result);
+    // [確認_異常系] - コピー先サイズが 0 の cplat_strncpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_result);
+    // [確認_異常系] - コピー元が nullptr の cplat_strncpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_source_result);
+    // [確認_正常系] - コピー先容量に合わせて切り詰める cplat_strncpy() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, limited_destination_result);
+    // [確認_正常系] - buf が "abc" であること。(コピー先容量に合わせて "abc" が格納されることの確認)
+    EXPECT_STREQ("abc", buf);
 }
 
 // 文字列が連結されることの確認
@@ -177,8 +171,8 @@ TEST_F(stringTest, strncat_truncates_to_count)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_strncat() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abcde",
-                 buf); // [確認_正常系] - buf が "abcde" であること。(連結元の先頭 2 文字だけが連結されることの確認)
+    // [確認_正常系] - buf が "abcde" であること。(連結元の先頭 2 文字だけが連結されることの確認)
+    EXPECT_STREQ("abcde", buf);
 }
 
 // count が連結元の長さを超える場合に全体が連結されることの確認
@@ -195,9 +189,8 @@ TEST_F(stringTest, strncat_copies_whole_source_when_count_exceeds_length)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_strncat() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "abcde",
-        buf); // [確認_正常系] - buf が "abcde" であること。(count が長さを超えても連結元全体が連結されることの確認)
+    // [確認_正常系] - buf が "abcde" であること。(count が長さを超えても連結元全体が連結されることの確認)
+    EXPECT_STREQ("abcde", buf);
 }
 
 // 連結結果がちょうど収まる場合に成功することの確認
@@ -230,8 +223,8 @@ TEST_F(stringTest, strncat_buffer_shortage_keeps_dest)
                                    4u); // [手順] - 残り容量を超える 4 文字を指定して cplat_strncat() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret);    // [確認_異常系] - cplat_strncat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_strncat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("abc", buf); // [確認_異常系] - buf が "abc" であること。(連結先が "abc" のまま変更されないことの確認)
 }
 
@@ -248,8 +241,8 @@ TEST_F(stringTest, strncat_unterminated_dest_returns_buffer_too_small)
                                    1u); // [手順] - 非終端のバッファーに "e" を指定して cplat_strncat() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              actual_ret); // [確認_異常系] - cplat_strncat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_strncat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。(バッファーが空文字列にクリアされることの確認)
 }
 
@@ -270,15 +263,12 @@ TEST_F(stringTest, strncat_null_argument)
         cplat_strncat(buf, sizeof(buf), nullptr, 1u); // [手順] - 連結元に nullptr を渡して cplat_strncat() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - 連結元が nullptr の cplat_strncat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_destination_result); // [確認_異常系] - 連結先が nullptr の cplat_strncat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_size_result); // [確認_異常系] - 連結先サイズが 0 の cplat_strncat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 連結元が nullptr の cplat_strncat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - 連結先が nullptr の cplat_strncat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_destination_result);
+    // [確認_異常系] - 連結先サイズが 0 の cplat_strncat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_result);
 }
 
 // strcat が NULL 引数または終端のないコピー先を拒否することの確認
@@ -301,22 +291,16 @@ TEST_F(stringTest, strcat_rejects_invalid_arguments)
                                            "e"); // [手順] - 終端のないコピー先を指定して cplat_strcat() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_source_result); // [確認_異常系] - コピー元が nullptr の cplat_strcat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_destination_result); // [確認_異常系] - コピー先が nullptr の cplat_strcat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_size_result); // [確認_異常系] - コピー先サイズが 0 の cplat_strcat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        unterminated_result); // [確認_異常系] - 終端のないコピー先の cplat_strcat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        '\0',
-        unterminated
-            [0]); // [確認_異常系] - unterminated[0] が '\0' であること。(終端のないコピー先が空文字列へクリアされることの確認)
+    // [確認_異常系] - コピー元が nullptr の cplat_strcat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_source_result);
+    // [確認_異常系] - コピー先が nullptr の cplat_strcat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_destination_result);
+    // [確認_異常系] - コピー先サイズが 0 の cplat_strcat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_result);
+    // [確認_異常系] - 終端のないコピー先の cplat_strcat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, unterminated_result);
+    // [確認_異常系] - unterminated[0] が '\0' であること。(終端のないコピー先が空文字列へクリアされることの確認)
+    EXPECT_EQ('\0', unterminated[0]);
 }
 
 // 連結結果が収まらない場合にコピー先を変更しないことの確認
@@ -332,9 +316,8 @@ TEST_F(stringTest, strcat_returns_buffer_too_small_when_result_does_not_fit)
                               "def"); // [手順] - 終端を含めて容量を超える文字列を指定して cplat_strcat() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        result); // [確認_異常系] - 結果が収まらない cplat_strcat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 結果が収まらない cplat_strcat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, result);
     EXPECT_STREQ("abc", buf); // [確認_異常系] - buf が "abc" であること。(容量不足時にコピー先が変更されないことの確認)
 }
 
@@ -364,9 +347,8 @@ TEST_F(stringTest, strtok_r_splits_tokens)
     EXPECT_STREQ("a", first);  // [確認_正常系] - 1 回目の cplat_strtok_r() の戻り値が "a" であること。
     EXPECT_STREQ("b", second); // [確認_正常系] - 2 回目の cplat_strtok_r() の戻り値が "b" であること。
     EXPECT_STREQ("c", third);  // [確認_正常系] - 3 回目の cplat_strtok_r() の戻り値が "c" であること。
-    EXPECT_EQ(
-        nullptr,
-        fourth); // [確認_正常系] - 4 回目の cplat_strtok_r() の戻り値が nullptr であること。(これ以上トークンがないことの確認)
+    // [確認_正常系] - 4 回目の cplat_strtok_r() の戻り値が nullptr であること。(これ以上トークンがないことの確認)
+    EXPECT_EQ(nullptr, fourth);
 }
 
 // 区切り文字が NULL の場合に NULL を返すことの確認
@@ -383,9 +365,8 @@ TEST_F(stringTest, strtok_r_null_delimiter_returns_null)
                                  &saveptr); // [手順] - 区切り文字に nullptr を指定して cplat_strtok_r() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        nullptr,
-        token); // [確認_異常系] - 区切り文字が nullptr の cplat_strtok_r() の戻り値が nullptr であること。(トークンを返さないことの確認)
+    // [確認_異常系] - 区切り文字が nullptr の cplat_strtok_r() の戻り値が nullptr であること。(トークンを返さないことの確認)
+    EXPECT_EQ(nullptr, token);
 }
 
 // saveptr が NULL の場合に NULL を返すことの確認
@@ -401,9 +382,8 @@ TEST_F(stringTest, strtok_r_null_saveptr_returns_null)
         cplat_strtok_r(text, ",", nullptr); // [手順] - saveptr に nullptr を指定して cplat_strtok_r() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        nullptr,
-        token); // [確認_異常系] - saveptr が nullptr の cplat_strtok_r() の戻り値が nullptr であること。(トークンを返さないことの確認)
+    // [確認_異常系] - saveptr が nullptr の cplat_strtok_r() の戻り値が nullptr であること。(トークンを返さないことの確認)
+    EXPECT_EQ(nullptr, token);
 }
 
 // 3 つのトークンが読み取られることの確認
@@ -421,8 +401,8 @@ TEST_F(stringTest, sscanf_reads_three_tokens)
                              token3); // [手順] - 入力 "one two three" と %7s x 3 を指定して cplat_sscanf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(3,
-              count); // [確認_正常系] - cplat_sscanf() の戻り値が 3 であること。(3 つのトークンを読み取ったことの確認)
+    // [確認_正常系] - cplat_sscanf() の戻り値が 3 であること。(3 つのトークンを読み取ったことの確認)
+    EXPECT_EQ(3, count);
     EXPECT_STREQ("one", token1);   // [確認_正常系] - token1 が "one" であること。
     EXPECT_STREQ("two", token2);   // [確認_正常系] - token2 が "two" であること。
     EXPECT_STREQ("three", token3); // [確認_正常系] - token3 が "three" であること。
@@ -444,9 +424,8 @@ TEST_F(stringTest, sscanf_returns_partial_count_for_short_input)
         token3); // [手順] - トークンが 2 つの入力 "one two" と %7s x 3 を指定して cplat_sscanf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        2,
-        count); // [確認_正常系] - cplat_sscanf() の戻り値が 2 であること。(入力が不足し読み取れた数が 2 であることの確認)
+    // [確認_正常系] - cplat_sscanf() の戻り値が 2 であること。(入力が不足し読み取れた数が 2 であることの確認)
+    EXPECT_EQ(2, count);
 }
 
 // 連続する空白やタブが読み飛ばされることの確認
@@ -465,9 +444,8 @@ TEST_F(stringTest, sscanf_skips_repeated_spaces)
                      token3); // [手順] - 連続空白とタブを含む入力と %7s x 3 を指定して cplat_sscanf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        3,
-        count); // [確認_正常系] - cplat_sscanf() の戻り値が 3 であること。(連続する空白やタブを読み飛ばして 3 件読み取ったことの確認)
+    // [確認_正常系] - cplat_sscanf() の戻り値が 3 であること。(連続する空白やタブを読み飛ばして 3 件読み取ったことの確認)
+    EXPECT_EQ(3, count);
     EXPECT_STREQ("one", token1);   // [確認_正常系] - token1 が "one" であること。
     EXPECT_STREQ("two", token2);   // [確認_正常系] - token2 が "two" であること。
     EXPECT_STREQ("three", token3); // [確認_正常系] - token3 が "three" であること。
@@ -503,8 +481,8 @@ TEST_F(stringTest, vsscanf_reads_width_limited_token)
                                    token); // [手順] - "abcdef" と %3s を指定して call_cplat_vsscanf() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        1, count); // [確認_正常系] - call_cplat_vsscanf() の戻り値が 1 であること。(幅指定で 1 件読み取ったことの確認)
+    // [確認_正常系] - call_cplat_vsscanf() の戻り値が 1 であること。(幅指定で 1 件読み取ったことの確認)
+    EXPECT_EQ(1, count);
     EXPECT_STREQ("abc", token); // [確認_正常系] - token が "abc" であること。(先頭 3 文字が読み取られることの確認)
 }
 
@@ -539,9 +517,8 @@ TEST_F(stringTest, strdup_null_returns_null)
     char *dup = cplat_strdup(nullptr); // [手順] - 複製元に nullptr を指定して cplat_strdup() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        nullptr,
-        dup); // [確認_異常系] - cplat_strdup() の戻り値が nullptr であること。(複製元が nullptr のとき nullptr を返すことの確認)
+    // [確認_異常系] - cplat_strdup() の戻り値が nullptr であること。(複製元が nullptr のとき nullptr を返すことの確認)
+    EXPECT_EQ(nullptr, dup);
 }
 
 // ワイド文字列がコピーされることの確認
@@ -580,21 +557,16 @@ TEST_F(stringTest, wcscpy_rejects_invalid_arguments)
         cplat_wcscpy(buf, 4, L"abcd"); // [手順] - 終端を含めて容量を超える文字列を指定して cplat_wcscpy() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_source_result); // [確認_異常系] - コピー元が nullptr の cplat_wcscpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_destination_result); // [確認_異常系] - コピー先が nullptr の cplat_wcscpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        zero_size_result); // [確認_異常系] - コピー先サイズが 0 の cplat_wcscpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        short_buffer_result); // [確認_異常系] - 容量不足の cplat_wcscpy() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        L'\0',
-        buf[0]); // [確認_異常系] - buf[0] が L'\0' であること。(容量不足時にコピー先が空文字列へクリアされることの確認)
+    // [確認_異常系] - コピー元が nullptr の cplat_wcscpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_source_result);
+    // [確認_異常系] - コピー先が nullptr の cplat_wcscpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_destination_result);
+    // [確認_異常系] - コピー先サイズが 0 の cplat_wcscpy() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_result);
+    // [確認_異常系] - 容量不足の cplat_wcscpy() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, short_buffer_result);
+    // [確認_異常系] - buf[0] が L'\0' であること。(容量不足時にコピー先が空文字列へクリアされることの確認)
+    EXPECT_EQ(L'\0', buf[0]);
 }
 
 // ASCII の大文字小文字だけが異なる文字列を一致と判定することの確認
@@ -609,9 +581,8 @@ TEST_F(stringTest, strcasecmp_ignores_ascii_case)
         "AbC", "aBc"); // [手順] - ASCII の大小だけが異なる文字列を指定して cplat_strcasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret); // [確認_正常系] - cplat_strcasecmp() の戻り値が 0 であること。(ASCII の大文字小文字を無視して等しいことの確認)
+    // [確認_正常系] - cplat_strcasecmp() の戻り値が 0 であること。(ASCII の大文字小文字を無視して等しいことの確認)
+    EXPECT_EQ(0, actual_ret);
 }
 
 // 大文字小文字を無視しても異なる文字列を順序付きで判定することの確認
@@ -628,12 +599,10 @@ TEST_F(stringTest, strcasecmp_orders_unequal_strings)
         cplat_strcasecmp("abd", "abc"); // [手順] - 大きい文字列を指定して cplat_strcasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -1,
-        actual_ret_less); // [確認_正常系] - 小さい側の cplat_strcasecmp() の戻り値が -1 であること。(左辺が右辺より小さいことの確認)
-    EXPECT_EQ(
-        1,
-        actual_ret_greater); // [確認_正常系] - 大きい側の cplat_strcasecmp() の戻り値が 1 であること。(左辺が右辺より大きいことの確認)
+    // [確認_正常系] - 小さい側の cplat_strcasecmp() の戻り値が -1 であること。(左辺が右辺より小さいことの確認)
+    EXPECT_EQ(-1, actual_ret_less);
+    // [確認_正常系] - 大きい側の cplat_strcasecmp() の戻り値が 1 であること。(左辺が右辺より大きいことの確認)
+    EXPECT_EQ(1, actual_ret_greater);
 }
 
 // 一方が他方の先頭部分である文字列を、短い側が小さいと判定することの確認
@@ -650,12 +619,10 @@ TEST_F(stringTest, strcasecmp_orders_prefix_strings)
         cplat_strcasecmp("ABCD", "abc"); // [手順] - 長い側を左辺にして cplat_strcasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -1,
-        actual_ret_shorter); // [確認_正常系] - 短い側を左辺にした cplat_strcasecmp() の戻り値が -1 であること。(短い側が小さいことの確認)
-    EXPECT_EQ(
-        1,
-        actual_ret_longer); // [確認_正常系] - 長い側を左辺にした cplat_strcasecmp() の戻り値が 1 であること。(長い側が大きいことの確認)
+    // [確認_正常系] - 短い側を左辺にした cplat_strcasecmp() の戻り値が -1 であること。(短い側が小さいことの確認)
+    EXPECT_EQ(-1, actual_ret_shorter);
+    // [確認_正常系] - 長い側を左辺にした cplat_strcasecmp() の戻り値が 1 であること。(長い側が大きいことの確認)
+    EXPECT_EQ(1, actual_ret_longer);
 }
 
 // 空文字列どうしを一致と判定することの確認
@@ -669,9 +636,8 @@ TEST_F(stringTest, strcasecmp_empty_strings_are_equal)
     int actual_ret = cplat_strcasecmp("", ""); // [手順] - 空文字列どうしを指定して cplat_strcasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret); // [確認_正常系] - cplat_strcasecmp() の戻り値が 0 であること。(空文字列どうしが等しいことの確認)
+    // [確認_正常系] - cplat_strcasecmp() の戻り値が 0 であること。(空文字列どうしが等しいことの確認)
+    EXPECT_EQ(0, actual_ret);
 }
 
 // 非 ASCII バイトは畳まず符号なしバイトとして比較することの確認
@@ -686,9 +652,8 @@ TEST_F(stringTest, strcasecmp_does_not_fold_non_ascii_bytes)
         cplat_strcasecmp("\xC1", "\xE1"); // [手順] - ASCII 外の 2 バイトを指定して cplat_strcasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        -1,
-        actual_ret); // [確認_正常系] - cplat_strcasecmp() の戻り値が -1 であること。(非 ASCII バイトを畳まず 0xC1 が 0xE1 より小さいことの確認)
+    // [確認_正常系] - cplat_strcasecmp() の戻り値が -1 であること。(非 ASCII バイトを畳まず 0xC1 が 0xE1 より小さいことの確認)
+    EXPECT_EQ(-1, actual_ret);
 }
 
 // NULL 引数を全順序で扱うことの確認
@@ -707,15 +672,12 @@ TEST_F(stringTest, strcasecmp_orders_null_arguments)
         cplat_strcasecmp("a", nullptr); // [手順] - 右辺だけに nullptr を指定して cplat_strcasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret_both_null); // [確認_正常系] - 両方 nullptr の cplat_strcasecmp() の戻り値が 0 であること。(nullptr どうしを等しいと扱うことの確認)
-    EXPECT_EQ(
-        -1,
-        actual_ret_lhs_null); // [確認_正常系] - 左辺だけ nullptr の cplat_strcasecmp() の戻り値が -1 であること。(nullptr を nullptr 以外より小さいと扱うことの確認)
-    EXPECT_EQ(
-        1,
-        actual_ret_rhs_null); // [確認_正常系] - 右辺だけ nullptr の cplat_strcasecmp() の戻り値が 1 であること。(nullptr 以外を nullptr より大きいと扱うことの確認)
+    // [確認_正常系] - 両方 nullptr の cplat_strcasecmp() の戻り値が 0 であること。(nullptr どうしを等しいと扱うことの確認)
+    EXPECT_EQ(0, actual_ret_both_null);
+    // [確認_正常系] - 左辺だけ nullptr の cplat_strcasecmp() の戻り値が -1 であること。(nullptr を nullptr 以外より小さいと扱うことの確認)
+    EXPECT_EQ(-1, actual_ret_lhs_null);
+    // [確認_正常系] - 右辺だけ nullptr の cplat_strcasecmp() の戻り値が 1 であること。(nullptr 以外を nullptr より大きいと扱うことの確認)
+    EXPECT_EQ(1, actual_ret_rhs_null);
 }
 
 // 指定バイト数までの大小無視比較が一致することの確認
@@ -733,12 +695,10 @@ TEST_F(stringTest, strncasecmp_compares_limited_prefix)
         "File", "file.txt", 5u); // [手順] - 5 バイト目までを比較する count を指定して cplat_strncasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret_prefix); // [確認_正常系] - 先頭 4 バイトの cplat_strncasecmp() の戻り値が 0 であること。(先頭 4 バイトが大文字小文字を無視して等しいことの確認)
-    EXPECT_EQ(
-        -1,
-        actual_ret_full); // [確認_正常系] - 5 バイト目までの cplat_strncasecmp() の戻り値が -1 であること。(終端が '.' より小さいことの確認)
+    // [確認_正常系] - 先頭 4 バイトの cplat_strncasecmp() の戻り値が 0 であること。(先頭 4 バイトが大文字小文字を無視して等しいことの確認)
+    EXPECT_EQ(0, actual_ret_prefix);
+    // [確認_正常系] - 5 バイト目までの cplat_strncasecmp() の戻り値が -1 であること。(終端が '.' より小さいことの確認)
+    EXPECT_EQ(-1, actual_ret_full);
 }
 
 // 比較バイト数が 0 のとき一致と判定することの確認
@@ -753,9 +713,8 @@ TEST_F(stringTest, strncasecmp_zero_count_is_equal)
                                        0u); // [手順] - count 0 と nullptr を指定して cplat_strncasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret); // [確認_正常系] - count が 0 の cplat_strncasecmp() の戻り値が 0 であること。(比較バイト数 0 を等しいと扱うことの確認)
+    // [確認_正常系] - count が 0 の cplat_strncasecmp() の戻り値が 0 であること。(比較バイト数 0 を等しいと扱うことの確認)
+    EXPECT_EQ(0, actual_ret);
 }
 
 // strncasecmp が NULL 引数を全順序で扱うことの確認
@@ -774,13 +733,10 @@ TEST_F(stringTest, strncasecmp_orders_null_arguments)
         "a", nullptr, 1u); // [手順] - count 1 と右辺だけの nullptr を指定して cplat_strncasecmp() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        actual_ret_both_null); // [確認_正常系] - 両方 nullptr の cplat_strncasecmp() の戻り値が 0 であること。(nullptr どうしを等しいと扱うことの確認)
-    EXPECT_EQ(
-        -1,
-        actual_ret_lhs_null); // [確認_正常系] - 左辺だけ nullptr の cplat_strncasecmp() の戻り値が -1 であること。(nullptr を nullptr 以外より小さいと扱うことの確認)
-    EXPECT_EQ(
-        1,
-        actual_ret_rhs_null); // [確認_正常系] - 右辺だけ nullptr の cplat_strncasecmp() の戻り値が 1 であること。(nullptr 以外を nullptr より大きいと扱うことの確認)
+    // [確認_正常系] - 両方 nullptr の cplat_strncasecmp() の戻り値が 0 であること。(nullptr どうしを等しいと扱うことの確認)
+    EXPECT_EQ(0, actual_ret_both_null);
+    // [確認_正常系] - 左辺だけ nullptr の cplat_strncasecmp() の戻り値が -1 であること。(nullptr を nullptr 以外より小さいと扱うことの確認)
+    EXPECT_EQ(-1, actual_ret_lhs_null);
+    // [確認_正常系] - 右辺だけ nullptr の cplat_strncasecmp() の戻り値が 1 であること。(nullptr 以外を nullptr より大きいと扱うことの確認)
+    EXPECT_EQ(1, actual_ret_rhs_null);
 }

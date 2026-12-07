@@ -85,10 +85,9 @@ TEST_F(stringCatalogFilterSlotTest, create_returns_rwlock_create_result)
     slot = reinterpret_cast<cplat_string_catalog_filter_slot *>(static_cast<uintptr_t>(0x1));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_rwlock_create(_))
-        .WillOnce(Return(
-            CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_正常系] - cplat_local_rwlock_create() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_local_rwlock_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_local_rwlock_create() から、読み書きロックの作成結果として CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_local_rwlock_create(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
     EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が呼び出されないこと。
 
@@ -98,9 +97,8 @@ TEST_F(stringCatalogFilterSlotTest, create_returns_rwlock_create_result)
                                                          kLineWidth, &slot);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(nullptr, slot); // [確認_異常系] - slot が nullptr であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -113,10 +111,9 @@ TEST_F(stringCatalogFilterSlotTest, create_returns_lock_create_result)
     int actual_ret;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
-        .WillOnce(Return(
-            CPLAT_ERR_PERMISSION_DENIED)); // [Pre-Assert確認_正常系] - cplat_local_lock_create() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_local_lock_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から、ミューテックスの作成結果として CPLAT_ERR_PERMISSION_DENIED を返す。
+    EXPECT_CALL(mock_cplat, cplat_local_lock_create(_)).WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_dispose(_))
         .Times(1); // [Pre-Assert確認_異常系] - cplat_local_rwlock_dispose() が 1 回呼び出されること。
 
@@ -126,9 +123,8 @@ TEST_F(stringCatalogFilterSlotTest, create_returns_lock_create_result)
                                                          kLineWidth, &slot);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_PERMISSION_DENIED,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
     EXPECT_EQ(nullptr, slot); // [確認_異常系] - slot が nullptr であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -140,10 +136,10 @@ TEST_F(stringCatalogFilterSlotTest, vformat_formats_when_lock_succeeds)
     // Arrange
     int actual_ret;
     int actual_matched = 1;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity,
-                                                      kLineWidth, &slot)); // [状態] - スロットを作成する。
+    // [状態] - スロットを作成する。
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr,
+                                                                kLineCapacity, kLineWidth, &slot));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
@@ -156,10 +152,10 @@ TEST_F(stringCatalogFilterSlotTest, vformat_formats_when_lock_succeeds)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - call_slot_vformat() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0,
-              actual_matched); // [確認_正常系] - actual_matched が 0 であること。(条件がないため不一致であることの確認)
-    EXPECT_STREQ("number 7",
-                 dest); // [確認_正常系] - dest が "number 7" であること。(不一致でも文字列を組み立てることの確認)
+    // [確認_正常系] - actual_matched が 0 であること。(条件がないため不一致であることの確認)
+    EXPECT_EQ(0, actual_matched);
+    // [確認_正常系] - dest が "number 7" であること。(不一致でも文字列を組み立てることの確認)
+    EXPECT_STREQ("number 7", dest);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
 
@@ -170,10 +166,10 @@ TEST_F(stringCatalogFilterSlotTest, vformat_skips_lock_for_missing_key)
     // Arrange
     int actual_ret;
     int actual_matched = 1;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity,
-                                                      kLineWidth, &slot)); // [状態] - スロットを作成する。
+    // [状態] - スロットを作成する。
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr,
+                                                                kLineCapacity, kLineWidth, &slot));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
@@ -184,8 +180,8 @@ TEST_F(stringCatalogFilterSlotTest, vformat_skips_lock_for_missing_key)
     actual_ret = call_slot_vformat(slot, dest, sizeof(dest), &actual_matched, FILTER_TEST_CATALOG_KEY_MISSING);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              actual_ret);        // [確認_異常系] - call_slot_vformat() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系] - call_slot_vformat() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
     EXPECT_EQ(0, actual_matched); // [確認_異常系] - actual_matched が 0 であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -205,9 +201,8 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_malformed_catalog)
                                                          kLineCapacity, kLineWidth, &slot);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MALFORMED_DEFINITION,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
     EXPECT_EQ(nullptr, slot); // [確認_異常系] - slot が nullptr であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -228,9 +223,8 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_null_key_name)
                                                          kLineWidth, &slot);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(nullptr, slot); // [確認_異常系] - slot が nullptr であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -251,9 +245,8 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_missing_key_in_key_names)
                                                          kLineWidth, &slot);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(nullptr, slot); // [確認_異常系] - slot が nullptr であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -275,9 +268,8 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_duplicate_key_name)
                                                          kLineWidth, &slot);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(nullptr, slot); // [確認_異常系] - slot が nullptr であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -299,8 +291,8 @@ TEST_F(stringCatalogFilterSlotTest, create_accepts_aliases_for_same_key)
                                                          kLineWidth, &slot);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_NE(nullptr, slot); // [確認_正常系] - slot が nullptr 以外であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -325,13 +317,11 @@ TEST_F(stringCatalogFilterSlotTest, create_accepts_empty_catalog)
     actual_test_ret = cplat_string_catalog_filter_slot_test(slot, FILTER_TEST_CATALOG_KEY_NUMBER, &actual_state);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_create_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_create_ret);
     EXPECT_NE(nullptr, slot); // [確認_正常系] - slot が nullptr 以外であること。
-    EXPECT_EQ(
-        CPLAT_ERR_NOT_FOUND,
-        actual_test_ret); // [確認_正常系] - cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_test_ret);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
 
@@ -342,10 +332,10 @@ TEST_F(stringCatalogFilterSlotTest, get_catalog_returns_creation_catalog)
     // Arrange
     const cplat_string_catalog *actual_catalog;
 
-    ASSERT_EQ(CPLAT_OK,
-              cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity,
-                                                      kLineWidth, &slot)); // [状態] - スロットを作成する。
+    // [状態] - スロットを作成する。
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr,
+                                                                kLineCapacity, kLineWidth, &slot));
 
     // Pre-Assert
 
@@ -354,9 +344,8 @@ TEST_F(stringCatalogFilterSlotTest, get_catalog_returns_creation_catalog)
     actual_catalog = cplat_string_catalog_filter_slot_get_catalog(slot);
 
     // Assert
-    EXPECT_EQ(
-        filter_test_catalog(),
-        actual_catalog); // [確認_正常系] - cplat_string_catalog_filter_slot_get_catalog() の戻り値が filter_test_catalog() の戻り値と一致すること。
+    // [確認_正常系] - cplat_string_catalog_filter_slot_get_catalog() の戻り値が filter_test_catalog() の戻り値と一致すること。
+    EXPECT_EQ(filter_test_catalog(), actual_catalog);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
 
@@ -374,9 +363,8 @@ TEST_F(stringCatalogFilterSlotTest, get_catalog_returns_null_for_null_slot)
     actual_catalog = cplat_string_catalog_filter_slot_get_catalog(nullptr);
 
     // Assert
-    EXPECT_EQ(
-        nullptr,
-        actual_catalog); // [確認_異常系] - cplat_string_catalog_filter_slot_get_catalog() の戻り値が nullptr であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_get_catalog() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, actual_catalog);
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
 
@@ -387,10 +375,10 @@ TEST_F(stringCatalogFilterSlotTest, vformat_rejects_null_dest)
     // Arrange
     int actual_ret;
     int actual_matched = 1;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr, kLineCapacity,
-                                                      kLineWidth, &slot)); // [状態] - スロットを作成する。
+    // [状態] - スロットを作成する。
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr,
+                                                                kLineCapacity, kLineWidth, &slot));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
@@ -402,8 +390,8 @@ TEST_F(stringCatalogFilterSlotTest, vformat_rejects_null_dest)
         call_slot_vformat(slot, nullptr, sizeof(dest), &actual_matched, FILTER_TEST_CATALOG_KEY_NUMBER, (int32_t)7);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              actual_ret); // [確認_異常系] - call_slot_vformat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - call_slot_vformat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(0, actual_matched); // [確認_異常系] - actual_matched が 0 であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
@@ -425,9 +413,8 @@ TEST_F(stringCatalogFilterSlotTest, create_rejects_invalid_category_names)
                                                          kLineCapacity, kLineWidth, &slot);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(nullptr, slot); // [確認_異常系] - slot が nullptr であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]

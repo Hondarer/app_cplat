@@ -86,20 +86,20 @@ TEST_F(filterImageDecompileTest, decompile_then_recompile_matches_original_bytes
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_lines() の戻り値が CPLAT_OK であること。
-    EXPECT_TRUE(
-        actual_matches_in); // [確認_正常系] - in の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
-    EXPECT_TRUE(
-        actual_matches_between); // [確認_正常系] - between の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
-    EXPECT_TRUE(
-        actual_matches_hex); // [確認_正常系] - 16 進数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
-    EXPECT_TRUE(
-        actual_matches_float); // [確認_正常系] - 浮動小数点数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
-    EXPECT_TRUE(
-        actual_matches_char); // [確認_正常系] - 文字定数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
-    EXPECT_TRUE(
-        actual_matches_escaped_string); // [確認_正常系] - エスケープを含む文字列の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
-    EXPECT_TRUE(
-        actual_matches_has); // [確認_正常系] - has の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
+    // [確認_正常系] - in の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
+    EXPECT_TRUE(actual_matches_in);
+    // [確認_正常系] - between の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
+    EXPECT_TRUE(actual_matches_between);
+    // [確認_正常系] - 16 進数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
+    EXPECT_TRUE(actual_matches_hex);
+    // [確認_正常系] - 浮動小数点数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
+    EXPECT_TRUE(actual_matches_float);
+    // [確認_正常系] - 文字定数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
+    EXPECT_TRUE(actual_matches_char);
+    // [確認_正常系] - エスケープを含む文字列の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
+    EXPECT_TRUE(actual_matches_escaped_string);
+    // [確認_正常系] - has の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
+    EXPECT_TRUE(actual_matches_has);
 }
 
 // 否定の対象が判定要素の場合に、括弧付きで復元されることの確認
@@ -122,9 +122,8 @@ TEST_F(filterImageDecompileTest, not_of_predicate_is_decompiled_with_parenthesis
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_decompile_ret); // [確認_正常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_decompile_ret);
     EXPECT_STREQ("!(key == 1)", actual_text); // [確認_正常系] - actual_text が "!(key == 1)" であること。
 }
 
@@ -149,11 +148,10 @@ TEST_F(filterImageDecompileTest, right_grouped_and_chain_keeps_parenthesis)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_decompile_ret); // [確認_正常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("key == 1 && (key == 2 && key == 3)",
-                 actual_text); // [確認_正常系] - actual_text が "key == 1 && (key == 2 && key == 3)" であること。
+    // [確認_正常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_decompile_ret);
+    // [確認_正常系] - actual_text が "key == 1 && (key == 2 && key == 3)" であること。
+    EXPECT_STREQ("key == 1 && (key == 2 && key == 3)", actual_text);
 }
 
 // 出力先が小さい場合に CPLAT_ERR_BUFFER_TOO_SMALL を返し、切り詰めたうえで NUL 終端することの確認
@@ -177,13 +175,10 @@ TEST_F(filterImageDecompileTest, small_destination_is_truncated_and_null_termina
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_decompile_ret); // [確認_異常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(
-        '\0',
-        actual_text[std::strlen(
-            actual_text)]); // [確認_異常系] - actual_text[std::strlen(actual_text)] が '\0' であること。(切り詰め後も NUL 終端していることの確認)
-    EXPECT_LT(std::strlen(actual_text),
-              sizeof(actual_text)); // [確認_異常系] - std::strlen() の戻り値が sizeof(actual_text) より小さいこと。
+    // [確認_異常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_decompile_ret);
+    // [確認_異常系] - actual_text[std::strlen(actual_text)] が '\0' であること。(切り詰め後も NUL 終端していることの確認)
+    EXPECT_EQ('\0', actual_text[std::strlen(actual_text)]);
+    // [確認_異常系] - std::strlen() の戻り値が sizeof(actual_text) より小さいこと。
+    EXPECT_LT(std::strlen(actual_text), sizeof(actual_text));
 }

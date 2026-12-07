@@ -17,11 +17,11 @@ TEST(syncLocalLockTest, try_lock_reports_busy_when_already_locked)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - pthread_mutex_trylock() が 2 回呼び出されること。
+    // [Pre-Assert手順] - pthread_mutex_trylock() の 1 回目は libc の処理へ委譲して mutex を取得し、2 回目は EBUSY を返す。
     EXPECT_CALL(mock_pthread, pthread_mutex_trylock(_, _, _, _))
         .WillOnce(testing::DoDefault())
         .WillOnce(testing::Return(EBUSY));
-    // [Pre-Assert確認_正常系] - pthread_mutex_trylock() が 2 回呼び出されること。
-    // [Pre-Assert手順] - pthread_mutex_trylock() の 1 回目は libc の処理へ委譲して mutex を取得し、2 回目は EBUSY を返す。
     // 1 回目を取得済みに見せるだけにすると、後続の本物の unlock が mutex の状態を壊し、破棄が EBUSY で失敗する。
 #endif /* PLATFORM_LINUX */
 
@@ -34,12 +34,10 @@ TEST(syncLocalLockTest, try_lock_reports_busy_when_already_locked)
     int second_try = cplat_local_lock_lock(lock, cplat_test_timespan_zero());
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              create_result); // [確認_正常系] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              first_lock); // [確認_正常系] - cplat_local_lock_lock() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_BUSY, second_try);
+    EXPECT_EQ(CPLAT_OK, create_result); // [確認_正常系] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, first_lock);    // [確認_正常系] - cplat_local_lock_lock() の戻り値が CPLAT_OK であること。
     // [確認_正常系] - ロック保持中の cplat_local_lock_lock() の戻り値が CPLAT_ERR_BUSY であること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, second_try);
 
     // Cleanup
     cplat_local_lock_unlock(lock);
@@ -61,10 +59,9 @@ TEST(syncLocalLockTest, negative_timeout_returns_invalid_argument)
     int lock_result = cplat_local_lock_lock(lock, cplat_test_timespan_from_milliseconds(-1));
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              create_result); // [確認_正常系] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, lock_result);
+    EXPECT_EQ(CPLAT_OK, create_result); // [確認_正常系] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
     // [確認_異常系] - 負のタイムアウトに対する cplat_local_lock_lock() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, lock_result);
 
     // Cleanup
     cplat_local_lock_dispose(lock);

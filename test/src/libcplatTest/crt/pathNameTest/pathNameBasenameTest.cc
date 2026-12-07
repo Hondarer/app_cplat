@@ -18,8 +18,7 @@ TEST_F(pathNameBasenameTest, returns_name_after_last_separator)
     const char *actual = cplat_path_basename(path); // [手順] - cplat_path_basename() を呼び出す。
 
     // Assert
-    EXPECT_STREQ("c.txt",
-                 actual); // [確認_正常系] - cplat_path_basename() の戻り値が "c.txt" であること。
+    EXPECT_STREQ("c.txt", actual); // [確認_正常系] - cplat_path_basename() の戻り値が "c.txt" であること。
 }
 
 // セパレータを含まないパスがそのまま返ることの確認
@@ -34,8 +33,7 @@ TEST_F(pathNameBasenameTest, returns_input_when_no_separator)
     const char *actual = cplat_path_basename(path); // [手順] - cplat_path_basename() を呼び出す。
 
     // Assert
-    EXPECT_EQ(path,
-              actual); // [確認_正常系] - cplat_path_basename() の戻り値が path と一致すること。
+    EXPECT_EQ(path, actual); // [確認_正常系] - cplat_path_basename() の戻り値が path と一致すること。
 }
 
 // '\\' もセパレータとして扱われることの確認

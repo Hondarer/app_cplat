@@ -34,14 +34,14 @@ class pathIdentityTest : public testing::Test
         work_dir_ =
             std::string("pathIdentityTest_work_") + testing::UnitTest::GetInstance()->current_test_info()->name();
         (void)std::filesystem::remove_all(work_dir_, ec);
-        ASSERT_TRUE(std::filesystem::create_directory(work_dir_, ec));
         // [状態確認] - カレント ディレクトリに、テストごとの作業用ディレクトリを作成できること。
+        ASSERT_TRUE(std::filesystem::create_directory(work_dir_, ec));
         write_file(path("a.txt"));
         // [状態] - 作業用ディレクトリに、内容のあるファイル a.txt を作成する。
         write_file(path("b.txt"));
         // [状態] - 作業用ディレクトリに、内容のあるファイル b.txt を作成する。
-        ASSERT_TRUE(std::filesystem::create_directory(path("dir"), ec));
         // [状態確認] - 作業用ディレクトリに、ディレクトリ dir を作成できること。
+        ASSERT_TRUE(std::filesystem::create_directory(path("dir"), ec));
     }
     // [サブ手順終了]
 
@@ -187,8 +187,8 @@ TEST_F(pathIdentityTest, relative_and_absolute_paths_are_same_file)
     char absolute[PLATFORM_PATH_UTF8_MAX];
     int same = 0; // [状態] - same を 0 で初期化する。
     cplat_error detail;
-    ASSERT_EQ(CPLAT_OK, cplat_path_get_full(absolute, sizeof(absolute), nullptr, path("a.txt").c_str()));
     // [状態確認] - a.txt の絶対パスを取得できること。
+    ASSERT_EQ(CPLAT_OK, cplat_path_get_full(absolute, sizeof(absolute), nullptr, path("a.txt").c_str()));
 
     // Pre-Assert
 
@@ -233,8 +233,8 @@ TEST_F(pathIdentityTest, hard_link_is_same_file)
     cplat_error detail;
     std::error_code ec;
     std::filesystem::create_hard_link(path("a.txt"), path("hard.txt"), ec);
-    ASSERT_FALSE(ec);
     // [状態確認] - a.txt のハード リンク hard.txt を作成できること (Windows は CreateHardLinkW による)。
+    ASSERT_FALSE(ec);
 
     // Pre-Assert
 
@@ -365,8 +365,8 @@ TEST_F(pathIdentityTest, symbolic_link_is_same_file)
     // Arrange
     int same = 0; // [状態] - same を 0 で初期化する。
     cplat_error detail;
-    ASSERT_EQ(0, ::symlink("a.txt", path("sym.txt").c_str()));
     // [状態確認] - a.txt を指すシンボリック リンク sym.txt を作成できること。
+    ASSERT_EQ(0, ::symlink("a.txt", path("sym.txt").c_str()));
 
     // Pre-Assert
 
@@ -412,14 +412,15 @@ TEST_F(pathIdentityTest, stat_permission_denied_returns_permission_denied)
     cplat_error detail;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - stat() が "denied.txt" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - stat() から、errno に EACCES を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat, stat(_, _, _, StrEq("denied.txt"), _))
         .WillOnce(
             [](const char *, int, const char *, const char *, struct stat *)
             {
                 errno = EACCES;
                 return -1;
-            }); // [Pre-Assert確認_異常系] - stat() が "denied.txt" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - stat() から、errno に EACCES を設定して -1 を返す。
+            });
 
     // Act
     const int rc = cplat_path_is_same_file(
@@ -447,14 +448,15 @@ TEST_F(pathIdentityTest, stat_name_too_long_returns_buffer_too_small)
         .Times(
             testing::
                 AnyNumber()); // [Pre-Assert確認_正常系] - lhs の stat() が任意の回数呼び出されること。(lhs の実ファイルの照会は実 stat() へ委譲する)
+    // [Pre-Assert確認_異常系] - stat() が "long.txt" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - stat() から、errno に ENAMETOOLONG を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat, stat(_, _, _, StrEq("long.txt"), _))
         .WillOnce(
             [](const char *, int, const char *, const char *, struct stat *)
             {
                 errno = ENAMETOOLONG;
                 return -1;
-            }); // [Pre-Assert確認_異常系] - stat() が "long.txt" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - stat() から、errno に ENAMETOOLONG を設定して -1 を返す。
+            });
 
     // Act
     const int rc = cplat_path_is_same_file(
@@ -463,9 +465,9 @@ TEST_F(pathIdentityTest, stat_name_too_long_returns_buffer_too_small)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(ENAMETOOLONG,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - detail の errno が ENAMETOOLONG であること。
-    EXPECT_EQ(-1, same);                       // [確認_異常系] - same が -1 のまま変更されていないこと。
+    // [確認_異常系] - detail の errno が ENAMETOOLONG であること。
+    EXPECT_EQ(ENAMETOOLONG, cplat_error_get_errno(&detail));
+    EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
 
@@ -483,14 +485,15 @@ TEST_F(pathIdentityTest, stat_other_failure_returns_unknown)
         .Times(
             testing::
                 AnyNumber()); // [Pre-Assert確認_正常系] - lhs の stat() が任意の回数呼び出されること。(lhs の実ファイルの照会は実 stat() へ委譲する)
+    // [Pre-Assert確認_異常系] - stat() が "broken.txt" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - stat() から、errno に EIO を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat, stat(_, _, _, StrEq("broken.txt"), _))
         .WillOnce(
             [](const char *, int, const char *, const char *, struct stat *)
             {
                 errno = EIO;
                 return -1;
-            }); // [Pre-Assert確認_異常系] - stat() が "broken.txt" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - stat() から、errno に EIO を設定して -1 を返す。
+            });
 
     // Act
     const int rc = cplat_path_is_same_file(
@@ -592,14 +595,15 @@ TEST_F(pathIdentityTest, create_file_access_denied_returns_permission_denied)
     cplat_error detail;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から、最終エラーに ERROR_ACCESS_DENIED を設定して INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE)
             {
                 SetLastError(ERROR_ACCESS_DENIED);
                 return INVALID_HANDLE_VALUE;
-            }); // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateFileW() から、最終エラーに ERROR_ACCESS_DENIED を設定して INVALID_HANDLE_VALUE を返す。
+            });
 
     // Act
     const int rc = cplat_path_is_same_file(
@@ -608,10 +612,9 @@ TEST_F(pathIdentityTest, create_file_access_denied_returns_permission_denied)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED,
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
-    EXPECT_EQ(-1, same);     // [確認_異常系] - same が -1 のまま変更されていないこと。
+    // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
+    EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
 
@@ -625,14 +628,15 @@ TEST_F(pathIdentityTest, create_file_other_failure_returns_unknown)
     cplat_error detail;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から、最終エラーに ERROR_SHARING_VIOLATION を設定して INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE)
             {
                 SetLastError(ERROR_SHARING_VIOLATION);
                 return INVALID_HANDLE_VALUE;
-            }); // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateFileW() から、最終エラーに ERROR_SHARING_VIOLATION を設定して INVALID_HANDLE_VALUE を返す。
+            });
 
     // Act
     const int rc = cplat_path_is_same_file(
@@ -641,10 +645,9 @@ TEST_F(pathIdentityTest, create_file_other_failure_returns_unknown)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ((unsigned long)ERROR_SHARING_VIOLATION,
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_SHARING_VIOLATION であること。
-    EXPECT_EQ(-1, same);     // [確認_異常系] - same が -1 のまま変更されていないこと。
+    // [確認_異常系] - detail の Win32 エラーが ERROR_SHARING_VIOLATION であること。
+    EXPECT_EQ((unsigned long)ERROR_SHARING_VIOLATION, cplat_error_get_windows_error(&detail));
+    EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
 
@@ -658,14 +661,15 @@ TEST_F(pathIdentityTest, get_file_id_access_denied_returns_permission_denied)
     cplat_error detail;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - GetFileInformationByHandleEx() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetFileInformationByHandleEx() から、最終エラーに ERROR_ACCESS_DENIED を設定して FALSE を返す。
     EXPECT_CALL(mock_windows, GetFileInformationByHandleEx(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, FILE_INFO_BY_HANDLE_CLASS, LPVOID, DWORD)
             {
                 SetLastError(ERROR_ACCESS_DENIED);
                 return FALSE;
-            }); // [Pre-Assert確認_異常系] - GetFileInformationByHandleEx() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetFileInformationByHandleEx() から、最終エラーに ERROR_ACCESS_DENIED を設定して FALSE を返す。
+            });
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
         .Times(1); // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出され、開いたハンドルを閉じること。
 
@@ -676,10 +680,9 @@ TEST_F(pathIdentityTest, get_file_id_access_denied_returns_permission_denied)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED,
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
-    EXPECT_EQ(-1, same);     // [確認_異常系] - same が -1 のまま変更されていないこと。
+    // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+    EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
+    EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
 
@@ -693,14 +696,15 @@ TEST_F(pathIdentityTest, get_file_id_other_failure_returns_unknown)
     cplat_error detail;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - GetFileInformationByHandleEx() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetFileInformationByHandleEx() から、最終エラーに ERROR_INVALID_PARAMETER を設定して FALSE を返す。
     EXPECT_CALL(mock_windows, GetFileInformationByHandleEx(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, FILE_INFO_BY_HANDLE_CLASS, LPVOID, DWORD)
             {
                 SetLastError(ERROR_INVALID_PARAMETER);
                 return FALSE;
-            }); // [Pre-Assert確認_異常系] - GetFileInformationByHandleEx() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetFileInformationByHandleEx() から、最終エラーに ERROR_INVALID_PARAMETER を設定して FALSE を返す。
+            });
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
         .Times(1); // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出され、開いたハンドルを閉じること。
 
@@ -711,10 +715,9 @@ TEST_F(pathIdentityTest, get_file_id_other_failure_returns_unknown)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ((unsigned long)ERROR_INVALID_PARAMETER,
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_INVALID_PARAMETER であること。
-    EXPECT_EQ(-1, same);     // [確認_異常系] - same が -1 のまま変更されていないこと。
+    // [確認_異常系] - detail の Win32 エラーが ERROR_INVALID_PARAMETER であること。
+    EXPECT_EQ((unsigned long)ERROR_INVALID_PARAMETER, cplat_error_get_windows_error(&detail));
+    EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
 

@@ -98,27 +98,19 @@ TEST_F(hashtableUpsertTest, inserts_then_updates_the_same_key)
     int actual_ret_count = cplat_hashtable_count(ht, &in_use);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_first); // [確認_正常系] - 未登録のキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1,
-        inserted_first); // [確認_正常系] - inserted_first が 1 であること。(未登録のキーは新規追加として報告されたことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_second); // [確認_正常系] - 登録済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0,
-        inserted_second); // [確認_正常系] - inserted_second が 0 であること。(登録済みのキーは既存更新として報告されたことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_read);
+    // [確認_正常系] - 未登録のキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_first);
+    // [確認_正常系] - inserted_first が 1 であること。(未登録のキーは新規追加として報告されたことの確認)
+    EXPECT_EQ(1, inserted_first);
+    // [確認_正常系] - 登録済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_second);
+    // [確認_正常系] - inserted_second が 0 であること。(登録済みのキーは既存更新として報告されたことの確認)
+    EXPECT_EQ(0, inserted_second);
     // [確認_正常系] - cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "v2",
-        reinterpret_cast<const char *>(
-            read_back
-                .data())); // [確認_正常系] - read_back.data() の戻り値が "v2" であること。(値が更新されたことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_count);
-    // [確認_正常系] - cplat_hashtable_count() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_read);
+    // [確認_正常系] - read_back.data() の戻り値が "v2" であること。(値が更新されたことの確認)
+    EXPECT_STREQ("v2", reinterpret_cast<const char *>(read_back.data()));
+    EXPECT_EQ(CPLAT_OK, actual_ret_count); // [確認_正常系] - cplat_hashtable_count() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(1u, in_use); // [確認_正常系] - in_use が 1 であること。(更新では使用中件数が増えないことの確認)
 
     // Cleanup
@@ -144,12 +136,10 @@ TEST_F(hashtableUpsertTest, accepts_null_inserted_out)
         ht, "a", value.data(), nullptr); // [手順] - 格納先を省略して cplat_hashtable_upsert() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_insert); // [確認_正常系] - 格納先に nullptr を渡した新規追加の cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_update); // [確認_正常系] - 格納先に nullptr を渡した既存更新の cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 格納先に nullptr を渡した新規追加の cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_insert);
+    // [確認_正常系] - 格納先に nullptr を渡した既存更新の cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_update);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -181,22 +171,17 @@ TEST_F(hashtableUpsertTest, revives_deleted_key_with_the_given_value)
     int actual_ret_read = cplat_hashtable_find_value_copy(ht, "a", read_back.data(), read_back.size(), &required);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_upsert); // [確認_正常系] - 削除済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        1,
-        inserted); // [確認_正常系] - inserted が 1 であること。(削除済みからの復活は新規追加として報告されたことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_status);
+    // [確認_正常系] - 削除済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_upsert);
+    // [確認_正常系] - inserted が 1 であること。(削除済みからの復活は新規追加として報告されたことの確認)
+    EXPECT_EQ(1, inserted);
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_status);
     EXPECT_EQ(1, status); // [確認_正常系] - status が 1 であること。(レコードが使用中に戻ったことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_read);
     // [確認_正常系] - cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "v2",
-        reinterpret_cast<const char *>(
-            read_back
-                .data())); // [確認_正常系] - read_back.data() の戻り値が "v2" であること。(削除前の値ではなく渡した値で復活したことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_read);
+    // [確認_正常系] - read_back.data() の戻り値が "v2" であること。(削除前の値ではなく渡した値で復活したことの確認)
+    EXPECT_STREQ("v2", reinterpret_cast<const char *>(read_back.data()));
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -226,12 +211,10 @@ TEST_F(hashtableUpsertTest, reports_limit_exceeded_when_table_is_full)
         &inserted); // [手順] - 満杯の状態で登録済みのキーを指定して cplat_hashtable_upsert() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_LIMIT_EXCEEDED,
-        actual_ret_full); // [確認_異常系] - 満杯での新規追加に対する cplat_hashtable_upsert() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_existing); // [確認_正常系] - 満杯での登録済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - 満杯での新規追加に対する cplat_hashtable_upsert() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_full);
+    // [確認_正常系] - 満杯での登録済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_existing);
     EXPECT_EQ(0, inserted); // [確認_正常系] - inserted が 0 であること。(既存更新として報告されたことの確認)
 
     // Cleanup
@@ -260,18 +243,14 @@ TEST_F(hashtableUpsertTest, guards_reject_invalid_arguments)
         &inserted); // [手順] - key_size に収まらないキーを指定して cplat_hashtable_upsert() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_ht); // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_key); // [確認_異常系] - キーに nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_null_value); // [確認_異常系] - 値に nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_long_key); // [確認_異常系] - key_size に収まらないキーを渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+    // [確認_異常系] - キーに nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+    // [確認_異常系] - 値に nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
+    // [確認_異常系] - key_size に収まらないキーを渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_long_key);
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -310,17 +289,13 @@ TEST_F(hashtableUpsertTest, updates_key_that_is_not_at_chain_head)
     int actual_ret_read = cplat_hashtable_find_value_copy(ht, "a", read_back.data(), read_back.size(), &required);
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_upsert); // [確認_正常系] - チェーン先頭でないキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - チェーン先頭でないキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_upsert);
     EXPECT_EQ(0, inserted); // [確認_正常系] - inserted が 0 であること。(既存更新として報告されたことの確認)
-    EXPECT_EQ(CPLAT_OK, actual_ret_read);
     // [確認_正常系] - cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "v3",
-        reinterpret_cast<const char *>(
-            read_back
-                .data())); // [確認_正常系] - read_back.data() の戻り値が "v3" であること。(値が更新されたことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_read);
+    // [確認_正常系] - read_back.data() の戻り値が "v3" であること。(値が更新されたことの確認)
+    EXPECT_STREQ("v3", reinterpret_cast<const char *>(read_back.data()));
 
     // Cleanup
     cplat_hashtable_dispose(ht);
@@ -352,12 +327,10 @@ TEST_F(hashtableUpsertTest, reports_storage_full_when_variable_value_does_not_fi
         &inserted); // [手順] - 収まらない値で同じキーを指定して cplat_hashtable_upsert() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_insert); // [確認_正常系] - 収まる値で追加した cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_STORAGE_FULL,
-        actual_ret_update); // [確認_異常系] - 収まらない値で更新した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_STORAGE_FULL であること。
+    // [確認_正常系] - 収まる値で追加した cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_insert);
+    // [確認_異常系] - 収まらない値で更新した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_STORAGE_FULL であること。
+    EXPECT_EQ(CPLAT_ERR_STORAGE_FULL, actual_ret_update);
 
     // Cleanup
     cplat_hashtable_dispose(ht);

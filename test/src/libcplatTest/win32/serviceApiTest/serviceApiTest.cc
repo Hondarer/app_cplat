@@ -40,12 +40,12 @@ class serviceApiTest : public testing::Test
         s_service_name.clear();      // [状態] - W 版へ渡されたサービス名の記録を空にする。
         s_config_result = TRUE;      // [状態] - 構成変更の W 版の戻り値を TRUE にする。
         SetLastError(ERROR_SUCCESS); // [状態] - Windows の直前エラーをクリアする。
+        // [状態] - 構成変更の W 版 (testfw の mock) が、渡された値を記録して s_config_result を返すようにする。
         ON_CALL(mock_windows,
                 ChangeServiceConfig2W(testing::_, testing::_, testing::_, testing::_, testing::_, testing::_))
             .WillByDefault(
                 testing::Invoke([](const char *, const int, const char *, SC_HANDLE service, DWORD level, LPVOID info)
                                 { return record_change_service_config2w(service, level, info); }));
-        // [状態] - 構成変更の W 版 (testfw の mock) が、渡された値を記録して s_config_result を返すようにする。
     }
     // [サブ手順終了]
 };

@@ -62,8 +62,8 @@ TEST_F(argparserTest, create_and_dispose)
         nullptr); // [手順] - ハンドルに nullptr を指定して cplat_argparser_handle_dispose() を呼び出す。
 
     // Assert
-    EXPECT_TRUE(
-        handle_created); // [確認_正常系] - handle_created が true であること。(cplat_argparser_handle_create() の戻り値が nullptr 以外であることの確認)
+    // [確認_正常系] - handle_created が true であること。(cplat_argparser_handle_create() の戻り値が nullptr 以外であることの確認)
+    EXPECT_TRUE(handle_created);
     SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(nullptr を渡した dispose がクラッシュしないことの確認)
 }
 
@@ -73,9 +73,9 @@ TEST_F(argparserTest, create_returns_null_on_alloc_failure)
     // Arrange
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_calloc(_, _))
-        .WillOnce(Return(nullptr)); // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。
-                                    // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat_, cplat_calloc(_, _)).WillOnce(Return(nullptr));
 
     // Act
     cplat_argparser *parser =
@@ -105,18 +105,14 @@ TEST_F(argparserTest, is_valid_short_name_rejects_invalid_names)
         "-a"); // [手順] - "-a" を指定して test_argparser_is_valid_short_name() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        null_name_result); // [確認_異常系] - nullptr を指定した test_argparser_is_valid_short_name() の戻り値が 0 であること。(不正な短い名前と判定したことの確認)
-    EXPECT_EQ(
-        0,
-        name_without_dash_result); // [確認_異常系] - 先頭が "-" ではない名前を指定した test_argparser_is_valid_short_name() の戻り値が 0 であること。(不正な短い名前と判定したことの確認)
-    EXPECT_EQ(
-        0,
-        name_with_double_dash_result); // [確認_異常系] - "--" を指定した test_argparser_is_valid_short_name() の戻り値が 0 であること。(不正な短い名前と判定したことの確認)
-    EXPECT_EQ(
-        1,
-        valid_name_result); // [確認_正常系] - "-a" を指定した test_argparser_is_valid_short_name() の戻り値が 1 であること。(正しい短い名前と判定したことの確認)
+    // [確認_異常系] - nullptr を指定した test_argparser_is_valid_short_name() の戻り値が 0 であること。(不正な短い名前と判定したことの確認)
+    EXPECT_EQ(0, null_name_result);
+    // [確認_異常系] - 先頭が "-" ではない名前を指定した test_argparser_is_valid_short_name() の戻り値が 0 であること。(不正な短い名前と判定したことの確認)
+    EXPECT_EQ(0, name_without_dash_result);
+    // [確認_異常系] - "--" を指定した test_argparser_is_valid_short_name() の戻り値が 0 であること。(不正な短い名前と判定したことの確認)
+    EXPECT_EQ(0, name_with_double_dash_result);
+    // [確認_正常系] - "-a" を指定した test_argparser_is_valid_short_name() の戻り値が 1 であること。(正しい短い名前と判定したことの確認)
+    EXPECT_EQ(1, valid_name_result);
 }
 
 // default() の終了コールバックを並行実行しても共有ロックを破棄しないことの確認
@@ -128,8 +124,8 @@ TEST_F(argparserTest, default_shutdown_callback_keeps_process_lifetime_lock)
     cplat_argparser *parser = test_argparser_default_acquire(
         0, nullptr, nullptr, 0); // [状態] - 終了コールバックを登録した default ハンドルを用意する。
     ASSERT_NE(nullptr, parser);  // [状態確認] - test_argparser_default_acquire() の戻り値が nullptr 以外であること。
-    ASSERT_NE(nullptr,
-              g_default_shutdown_callback); // [状態確認] - g_default_shutdown_callback が nullptr 以外であること。
+    // [状態確認] - g_default_shutdown_callback が nullptr 以外であること。
+    ASSERT_NE(nullptr, g_default_shutdown_callback);
     cplat_shutdown_event event = {};
     event.reason = CPLAT_SHUTDOWN_REASON_NORMAL_EXIT;
     event.code_kind = CPLAT_SHUTDOWN_CODE_KIND_NONE;
@@ -172,12 +168,10 @@ TEST_F(argparserTest, default_returns_same_handle_across_calls)
         0); // [手順] - 続けて 2 回目の default 取得として test_argparser_default_acquire() を呼び出す。
 
     // Assert
-    ASSERT_NE(
-        nullptr,
-        first); // [確認_正常系] - 1 回目の test_argparser_default_acquire() の戻り値が nullptr 以外であること。(default ハンドルを取得したことの確認)
-    EXPECT_EQ(
-        first,
-        second); // [確認_正常系] - 2 回目の test_argparser_default_acquire() の戻り値が 1 回目の test_argparser_default_acquire() の戻り値と一致すること。
+    // [確認_正常系] - 1 回目の test_argparser_default_acquire() の戻り値が nullptr 以外であること。(default ハンドルを取得したことの確認)
+    ASSERT_NE(nullptr, first);
+    // [確認_正常系] - 2 回目の test_argparser_default_acquire() の戻り値が 1 回目の test_argparser_default_acquire() の戻り値と一致すること。
+    EXPECT_EQ(first, second);
 }
 
 // default() の生成オプションが初回呼び出し時のみ適用されることの確認 (dispose は呼び出さない)
@@ -189,9 +183,9 @@ TEST_F(argparserTest, default_options_applied_only_on_first_call)
     ASSERT_NE(nullptr, first);   // [状態確認] - test_argparser_default_acquire() の戻り値が nullptr 以外であること。
 
     char before[256];
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_get_usage(first, before, sizeof(before),
-                                                         nullptr)); // [状態] - 初回時点の usage を記録する。
+    // [状態] - 初回時点の usage を記録する。
     // [状態確認] - cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_get_usage(first, before, sizeof(before), nullptr));
 
     cplat_argparser_options options = {};
     options.program_name =
@@ -208,20 +202,16 @@ TEST_F(argparserTest, default_options_applied_only_on_first_call)
     int actual_ret_argparser_get_usage = cplat_argparser_handle_get_usage(
         second, after, sizeof(after),
         nullptr); // [手順] - 2 回目の default 取得後の状態で cplat_argparser_handle_get_usage() を呼び出す。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_usage); // [状態確認] - 2 回目時点の usage を取得した cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    // [状態確認] - 2 回目時点の usage を取得した cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_argparser_get_usage);
 
     // Assert
-    EXPECT_EQ(
-        first,
-        second); // [確認_正常系] - 2 回目の test_argparser_default_acquire() の戻り値が 1 回目の test_argparser_default_acquire() の戻り値と一致すること。
-    EXPECT_STREQ(before,
-                 after); // [確認_正常系] - after が before と一致すること。(usage が初回時点から変化しないことの確認)
-    EXPECT_THAT(
-        std::string(after),
-        Not(HasSubstr(
-            "should-be-ignored"))); // [確認_正常系] - std::string(after) が "should-be-ignored" を含む文字列でないこと。
+    // [確認_正常系] - 2 回目の test_argparser_default_acquire() の戻り値が 1 回目の test_argparser_default_acquire() の戻り値と一致すること。
+    EXPECT_EQ(first, second);
+    // [確認_正常系] - after が before と一致すること。(usage が初回時点から変化しないことの確認)
+    EXPECT_STREQ(before, after);
+    // [確認_正常系] - std::string(after) が "should-be-ignored" を含む文字列でないこと。
+    EXPECT_THAT(std::string(after), Not(HasSubstr("should-be-ignored")));
 }
 
 // default() の返却ハンドルを dispose() に渡しても解放されないことの確認
@@ -241,9 +231,8 @@ TEST_F(argparserTest, dispose_ignores_default_handle)
         0, nullptr, nullptr, 0); // [手順] - 再度 test_argparser_default_acquire() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        first,
-        second); // [確認_正常系] - dispose 後の test_argparser_default_acquire() の戻り値が 1 回目の test_argparser_default_acquire() の戻り値と一致すること。(default ハンドルが解放されないことの確認)
+    // [確認_正常系] - dispose 後の test_argparser_default_acquire() の戻り値が 1 回目の test_argparser_default_acquire() の戻り値と一致すること。(default ハンドルが解放されないことの確認)
+    EXPECT_EQ(first, second);
 }
 
 // default() の並行呼び出しが同一ハンドルを返すことの確認
@@ -269,15 +258,12 @@ TEST_F(argparserTest, default_returns_same_handle_to_concurrent_callers)
     }
 
     // Assert
-    ASSERT_NE(
-        nullptr,
-        parsers
-            [0]); // [確認_正常系] - parsers[0] が nullptr 以外であること。(先頭のスレッドがハンドルを取得したことの確認)
+    // [確認_正常系] - parsers[0] が nullptr 以外であること。(先頭のスレッドがハンドルを取得したことの確認)
+    ASSERT_NE(nullptr, parsers[0]);
     // 16 スレッドすべてに同一ハンドルが返ること。
     for (size_t i = 1; i < kThreadCount; i++)
     {
-        EXPECT_EQ(parsers[0], parsers[i]);
-        // [確認_正常系 回数=15] - parsers[i] が parsers[0] と一致すること。
+        EXPECT_EQ(parsers[0], parsers[i]); // [確認_正常系 回数=15] - parsers[i] が parsers[0] と一致すること。
     }
 }
 
@@ -298,63 +284,56 @@ TEST_F(argparserTest, register_rejects_invalid_arguments)
         nullptr, "-v", "--verbose", nullptr, &storage); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_1); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_1);
 
     // Act_2
     int actual_ret_operation_2 = cplat_argparser_handle_register_flag(
         parser, "-v", "--verbose", nullptr, nullptr); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_2); // [確認_異常系] - 格納先が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 格納先が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_2);
 
     // Act_3
     int actual_ret_operation_3 = cplat_argparser_handle_register_flag(
         parser, nullptr, nullptr, nullptr, &storage); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_3); // [確認_異常系] - 両方の名前が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 両方の名前が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_3);
 
     // Act_4
     int actual_ret_operation_4 = cplat_argparser_handle_register_flag(
         parser, "-vv", nullptr, nullptr, &storage); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_4); // [確認_異常系] - 短い名前が "-vv" の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 短い名前が "-vv" の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_4);
 
     // Act_5
     int actual_ret_operation_5 = cplat_argparser_handle_register_flag(
         parser, "v", nullptr, nullptr, &storage); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_5); // [確認_異常系] - 短い名前が "v" の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 短い名前が "v" の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_5);
 
     // Act_6
     int actual_ret_operation_6 = cplat_argparser_handle_register_flag(
         parser, nullptr, "-verbose", nullptr, &storage); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_6
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_6); // [確認_異常系] - 長い名前が "-verbose" の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 長い名前が "-verbose" の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_6);
 
     // Act_7
     int actual_ret_operation_7 = cplat_argparser_handle_register_flag(
         parser, nullptr, "--a=b", nullptr, &storage); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_7
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_7); // [確認_異常系] - 長い名前が "--a=b" の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 長い名前が "--a=b" の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_7);
 
     // Act_8
     int actual_ret_operation_8 = cplat_argparser_handle_register_option_int(
@@ -362,9 +341,8 @@ TEST_F(argparserTest, register_rejects_invalid_arguments)
         &storage); // [手順] - cplat_argparser_handle_register_option_int() を呼び出す。
 
     // Assert_8
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_8); // [確認_異常系] - 登録フラグが 0x100 の場合の cplat_argparser_handle_register_option_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 登録フラグが 0x100 の場合の cplat_argparser_handle_register_option_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_8);
 
     // Act_9
     int actual_ret_operation_9 = cplat_argparser_handle_register_option_string_array(
@@ -372,9 +350,8 @@ TEST_F(argparserTest, register_rejects_invalid_arguments)
         nullptr); // [手順] - cplat_argparser_handle_register_option_string_array() を呼び出す。
 
     // Assert_9
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_9); // [確認_異常系] - capacity が 0 かつ count が nullptr の場合の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - capacity が 0 かつ count が nullptr の場合の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_9);
 
     // Act_10
     int actual_ret_operation_10 = cplat_argparser_handle_register_positional_int(
@@ -382,9 +359,8 @@ TEST_F(argparserTest, register_rejects_invalid_arguments)
         &storage); // [手順] - cplat_argparser_handle_register_positional_int() を呼び出す。
 
     // Assert_10
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_10); // [確認_異常系] - 名前が nullptr の場合の cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 名前が nullptr の場合の cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_10);
     size_t positional_count = 0;
 
     // Act_11
@@ -393,9 +369,8 @@ TEST_F(argparserTest, register_rejects_invalid_arguments)
         &positional_count); // [手順] - cplat_argparser_handle_register_positional_int_array() を呼び出す。
 
     // Assert_11
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_11); // [確認_異常系] - 格納先が nullptr の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 格納先が nullptr の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_11);
 
     // Act_12
     int actual_ret_operation_12 = cplat_argparser_handle_register_positional_int_array(
@@ -403,9 +378,8 @@ TEST_F(argparserTest, register_rejects_invalid_arguments)
         &positional_count); // [手順] - cplat_argparser_handle_register_positional_int_array() を呼び出す。
 
     // Assert_12
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_12); // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_12);
 
     // Act_13
     int actual_ret_operation_13 = cplat_argparser_handle_register_positional_int_array(
@@ -413,9 +387,8 @@ TEST_F(argparserTest, register_rejects_invalid_arguments)
         nullptr); // [手順] - cplat_argparser_handle_register_positional_int_array() を呼び出す。
 
     // Assert_13
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_13); // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_13);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -429,10 +402,9 @@ TEST_F(argparserTest, register_rejects_duplicate_definition)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int storage = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr,
-                                                   &storage)); // [状態] - "-v" / "--verbose" を登録済みとする。
+    // [状態] - "-v" / "--verbose" を登録済みとする。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &storage));
 
     // Pre-Assert
 
@@ -442,9 +414,8 @@ TEST_F(argparserTest, register_rejects_duplicate_definition)
         &storage); // [手順] - cplat_argparser_handle_register_option_int() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        actual_ret_operation_1); // [確認_異常系] - 短い名前 "-v" が重複する場合の cplat_argparser_handle_register_option_int() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    // [確認_異常系] - 短い名前 "-v" が重複する場合の cplat_argparser_handle_register_option_int() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, actual_ret_operation_1);
 
     // Act_2
     int actual_ret_operation_2 =
@@ -452,9 +423,8 @@ TEST_F(argparserTest, register_rejects_duplicate_definition)
                                              &storage); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        actual_ret_operation_2); // [確認_異常系] - 長い名前 "--verbose" が重複する場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    // [確認_異常系] - 長い名前 "--verbose" が重複する場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, actual_ret_operation_2);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -469,10 +439,9 @@ TEST_F(argparserTest, register_rejects_required_positional_after_optional)
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     const char *first = nullptr;
     const char *second = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(
-                            parser, "first", nullptr, 0,
-                            &first)); // [状態] - 任意の位置引数 "first" を登録済みとする。
+    // [状態] - 任意の位置引数 "first" を登録済みとする。
     // [状態確認] - cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "first", nullptr, 0, &first));
 
     // Pre-Assert
 
@@ -482,9 +451,8 @@ TEST_F(argparserTest, register_rejects_required_positional_after_optional)
         &second); // [手順] - cplat_argparser_handle_register_positional_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_1); // [確認_異常系] - 任意の位置引数の後に必須位置引数 "second" を登録する場合の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 任意の位置引数の後に必須位置引数 "second" を登録する場合の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_1);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -511,12 +479,10 @@ TEST_F(argparserTest, register_accepts_required_positionals_in_sequence)
         &second); // [手順] - 必須位置引数 "second" を続けて指定して cplat_argparser_handle_register_positional_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        first_result); // [確認_正常系] - 1 件目の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        second_result); // [確認_正常系] - 2 件目の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 1 件目の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, first_result);
+    // [確認_正常系] - 2 件目の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, second_result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -533,10 +499,10 @@ TEST_F(argparserTest, register_requires_variadic_positional_to_be_last)
     size_t value_count = 0;
     const char *trailing = nullptr;
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string_array(
-                            parser, "values", nullptr, 0, values, 2,
-                            &value_count)); // [状態] - 可変長位置引数 "values" を登録済みとする。
+    // [状態] - 可変長位置引数 "values" を登録済みとする。
     // [状態確認] - cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string_array(parser, "values", nullptr, 0, values, 2,
+                                                                                &value_count));
 
     // Pre-Assert
 
@@ -546,9 +512,8 @@ TEST_F(argparserTest, register_requires_variadic_positional_to_be_last)
         &trailing); // [手順] - cplat_argparser_handle_register_positional_string() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_1); // [確認_異常系] - 可変長位置引数の後に単数位置引数を登録する場合の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 可変長位置引数の後に単数位置引数を登録する場合の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_1);
 
     // Act_2
     int actual_ret_operation_2 = cplat_argparser_handle_register_positional_string_array(
@@ -556,18 +521,16 @@ TEST_F(argparserTest, register_requires_variadic_positional_to_be_last)
         &value_count); // [手順] - cplat_argparser_handle_register_positional_string_array() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_2); // [確認_異常系] - 可変長位置引数を重ねて登録する場合の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 可変長位置引数を重ねて登録する場合の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_2);
 
     // Act_3
     int actual_ret_operation_3 = cplat_argparser_handle_register_flag(
         parser, "-v", "--verbose", nullptr, &verbose); // [手順] - cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_operation_3); // [確認_正常系] - 可変長位置引数の後にオプションを登録する場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 可変長位置引数の後にオプションを登録する場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_operation_3);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -589,9 +552,8 @@ TEST_F(argparserTest, register_error_collection_accumulates_all_failures)
     int actual_ret_argparser_register_flag = cplat_argparser_handle_register_flag(
         parser, "-a", "--aa", nullptr,
         &a); // [手順] - フラグ "-a" / "--aa" (コレクションに積まれない成功する登録) を指定して cplat_argparser_handle_register_flag() を呼び出す。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_register_flag); // [確認_正常系] - 成功する登録に対する cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 成功する登録に対する cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_argparser_register_flag);
     int actual_ret_argparser_register_flag_2 = cplat_argparser_handle_register_flag(
         parser, "-a", "--bb", nullptr,
         &b); // [手順] - 重複する短い名前 (1 件目のエラー) を指定して cplat_argparser_handle_register_flag() を呼び出す。
@@ -603,49 +565,26 @@ TEST_F(argparserTest, register_error_collection_accumulates_all_failures)
         &b); // [手順] - 重複する長い名前 (3 件目のエラー) を指定して cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        actual_ret_argparser_register_flag_2); // [確認_異常系] - 短い名前が重複する場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_argparser_register_flag_3); // [確認_異常系] - 格納先が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        actual_ret_argparser_register_flag_4); // [確認_異常系] - 長い名前 "--aa" が重複する場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    ASSERT_EQ(
-        (size_t)3,
-        cplat_argparser_handle_get_register_error_count(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_register_error_count() の戻り値が 3 であること。(登録エラーが 3 件積み上がったことの確認)
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        cplat_argparser_handle_get_register_error(
-            parser,
-            0)); // [確認_正常系] - 1 件目の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    EXPECT_STREQ(
-        "--bb",
-        cplat_argparser_handle_get_register_error_target(
-            parser,
-            0)); // [確認_正常系] - 1 件目の cplat_argparser_handle_get_register_error_target() の戻り値が "--bb" であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        cplat_argparser_handle_get_register_error(
-            parser,
-            1)); // [確認_正常系] - 2 件目の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_STREQ(
-        "--cc",
-        cplat_argparser_handle_get_register_error_target(
-            parser,
-            1)); // [確認_正常系] - 2 件目の cplat_argparser_handle_get_register_error_target() の戻り値が "--cc" であること。
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        cplat_argparser_handle_get_register_error(
-            parser,
-            2)); // [確認_正常系] - 3 件目の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    EXPECT_STREQ(
-        "--aa",
-        cplat_argparser_handle_get_register_error_target(
-            parser,
-            2)); // [確認_正常系] - 3 件目の cplat_argparser_handle_get_register_error_target() の戻り値が "--aa" であること。
+    // [確認_異常系] - 短い名前が重複する場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, actual_ret_argparser_register_flag_2);
+    // [確認_異常系] - 格納先が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_argparser_register_flag_3);
+    // [確認_異常系] - 長い名前 "--aa" が重複する場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, actual_ret_argparser_register_flag_4);
+    // [確認_正常系] - cplat_argparser_handle_get_register_error_count() の戻り値が 3 であること。(登録エラーが 3 件積み上がったことの確認)
+    ASSERT_EQ((size_t)3, cplat_argparser_handle_get_register_error_count(parser));
+    // [確認_正常系] - 1 件目の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, cplat_argparser_handle_get_register_error(parser, 0));
+    // [確認_正常系] - 1 件目の cplat_argparser_handle_get_register_error_target() の戻り値が "--bb" であること。
+    EXPECT_STREQ("--bb", cplat_argparser_handle_get_register_error_target(parser, 0));
+    // [確認_正常系] - 2 件目の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_argparser_handle_get_register_error(parser, 1));
+    // [確認_正常系] - 2 件目の cplat_argparser_handle_get_register_error_target() の戻り値が "--cc" であること。
+    EXPECT_STREQ("--cc", cplat_argparser_handle_get_register_error_target(parser, 1));
+    // [確認_正常系] - 3 件目の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, cplat_argparser_handle_get_register_error(parser, 2));
+    // [確認_正常系] - 3 件目の cplat_argparser_handle_get_register_error_target() の戻り値が "--aa" であること。
+    EXPECT_STREQ("--aa", cplat_argparser_handle_get_register_error_target(parser, 2));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -659,44 +598,28 @@ TEST_F(argparserTest, register_error_getters_default_when_absent_or_out_of_range
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int a = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--aa", nullptr,
-                                                             &a)); // [状態] - 正常な登録のみ行った parser とする。
+    // [状態] - 正常な登録のみ行った parser とする。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--aa", nullptr, &a));
 
     // Pre-Assert
 
     // Act
 
     // Assert
-    EXPECT_EQ(
-        (size_t)0,
-        cplat_argparser_handle_get_register_error_count(
-            parser)); // [確認_正常系] - エラーがない場合の cplat_argparser_handle_get_register_error_count() の戻り値が 0 であること。(登録エラーが記録されていないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_register_error(
-            parser,
-            0)); // [確認_正常系] - エラーがない場合の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        nullptr,
-        cplat_argparser_handle_get_register_error_target(
-            parser,
-            0)); // [確認_正常系] - エラーがない場合の cplat_argparser_handle_get_register_error_target() の戻り値が nullptr であること。
+    // [確認_正常系] - エラーがない場合の cplat_argparser_handle_get_register_error_count() の戻り値が 0 であること。(登録エラーが記録されていないことの確認)
+    EXPECT_EQ((size_t)0, cplat_argparser_handle_get_register_error_count(parser));
+    // [確認_正常系] - エラーがない場合の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_register_error(parser, 0));
+    // [確認_正常系] - エラーがない場合の cplat_argparser_handle_get_register_error_target() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, cplat_argparser_handle_get_register_error_target(parser, 0));
 
-    EXPECT_EQ(
-        (size_t)0,
-        cplat_argparser_handle_get_register_error_count(
-            nullptr)); // [確認_異常系] - nullptr ハンドルの場合の cplat_argparser_handle_get_register_error_count() の戻り値が 0 であること。(登録エラー件数が既定値であることの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_register_error(
-            nullptr,
-            0)); // [確認_異常系] - nullptr ハンドルの場合の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        nullptr,
-        cplat_argparser_handle_get_register_error_target(
-            nullptr,
-            0)); // [確認_異常系] - nullptr ハンドルの場合の cplat_argparser_handle_get_register_error_target() の戻り値が nullptr であること。
+    // [確認_異常系] - nullptr ハンドルの場合の cplat_argparser_handle_get_register_error_count() の戻り値が 0 であること。(登録エラー件数が既定値であることの確認)
+    EXPECT_EQ((size_t)0, cplat_argparser_handle_get_register_error_count(nullptr));
+    // [確認_異常系] - nullptr ハンドルの場合の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_register_error(nullptr, 0));
+    // [確認_異常系] - nullptr ハンドルの場合の cplat_argparser_handle_get_register_error_target() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, cplat_argparser_handle_get_register_error_target(nullptr, 0));
 
     // Act_2
     int actual_ret_argparser_register_flag = cplat_argparser_handle_register_flag(
@@ -704,21 +627,14 @@ TEST_F(argparserTest, register_error_getters_default_when_absent_or_out_of_range
         nullptr); // [手順] - 格納先に nullptr (エラー 1 件) を指定して cplat_argparser_handle_register_flag() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_argparser_register_flag); // [確認_異常系] - 格納先が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    ASSERT_EQ((size_t)1, cplat_argparser_handle_get_register_error_count(parser));
+    // [確認_異常系] - 格納先が nullptr の場合の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_argparser_register_flag);
     // [確認_異常系] - cplat_argparser_handle_get_register_error_count() の戻り値が 1 であること。(登録エラーが 1 件積み上がったことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_register_error(
-            parser,
-            1)); // [確認_異常系] - 範囲外インデックスの場合の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        nullptr,
-        cplat_argparser_handle_get_register_error_target(
-            parser,
-            1)); // [確認_異常系] - 範囲外インデックスの場合の cplat_argparser_handle_get_register_error_target() の戻り値が nullptr であること。
+    ASSERT_EQ((size_t)1, cplat_argparser_handle_get_register_error_count(parser));
+    // [確認_異常系] - 範囲外インデックスの場合の cplat_argparser_handle_get_register_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_register_error(parser, 1));
+    // [確認_異常系] - 範囲外インデックスの場合の cplat_argparser_handle_get_register_error_target() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, cplat_argparser_handle_get_register_error_target(parser, 1));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -732,16 +648,14 @@ TEST_F(argparserTest, register_error_message_formatting)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int a = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--aa", nullptr,
-                                                             &a)); // [状態] - フラグ "-a" / "--aa" を登録する。
+    // [状態] - フラグ "-a" / "--aa" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-a", "--bb", nullptr,
-                                                   &a)); // [状態] - 重複登録エラーを 1 件積んだ parser とする。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--aa", nullptr, &a));
+    // [状態] - 重複登録エラーを 1 件積んだ parser とする。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    ASSERT_EQ((size_t)1,
-              cplat_argparser_handle_get_register_error_count(
-                  parser)); // [状態確認] - cplat_argparser_handle_get_register_error_count() の戻り値が 1 であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, cplat_argparser_handle_register_flag(parser, "-a", "--bb", nullptr, &a));
+    // [状態確認] - cplat_argparser_handle_get_register_error_count() の戻り値が 1 であること。
+    ASSERT_EQ((size_t)1, cplat_argparser_handle_get_register_error_count(parser));
     char message[128];
 
     // Pre-Assert
@@ -753,11 +667,10 @@ TEST_F(argparserTest, register_error_message_formatting)
             message)); // [手順] - 1 件目のエラーを指定して cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_register_error_message); // [確認_正常系] - 1 件目の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("failed to register '--bb': duplicate definition",
-                 message); // [確認_正常系] - message が "failed to register '--bb': duplicate definition" であること。
+    // [確認_正常系] - 1 件目の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_get_register_error_message);
+    // [確認_正常系] - message が "failed to register '--bb': duplicate definition" であること。
+    EXPECT_STREQ("failed to register '--bb': duplicate definition", message);
 
     char small_buffer[8];
 
@@ -767,9 +680,8 @@ TEST_F(argparserTest, register_error_message_formatting)
         sizeof(small_buffer)); // [手順] - cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret_message_1); // [確認_異常系] - バッファーが不足する場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - バッファーが不足する場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_message_1);
 
     // Act_3
     int actual_ret_message_2 = cplat_argparser_handle_get_register_error_message(
@@ -777,9 +689,8 @@ TEST_F(argparserTest, register_error_message_formatting)
         sizeof(message)); // [手順] - cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_message_2); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_message_2);
 
     // Act_4
     int actual_ret_message_3 = cplat_argparser_handle_get_register_error_message(
@@ -787,18 +698,16 @@ TEST_F(argparserTest, register_error_message_formatting)
         sizeof(message)); // [手順] - cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_message_3); // [確認_異常系] - buffer が nullptr の場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - buffer が nullptr の場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_message_3);
 
     // Act_5
     int actual_ret_message_4 = cplat_argparser_handle_get_register_error_message(
         parser, 0, message, 0); // [手順] - cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_message_4); // [確認_異常系] - サイズが 0 の場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - サイズが 0 の場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_message_4);
 
     // Act_6
     int actual_ret_message_5 = cplat_argparser_handle_get_register_error_message(
@@ -806,9 +715,8 @@ TEST_F(argparserTest, register_error_message_formatting)
         sizeof(message)); // [手順] - cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert_6
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_message_5); // [確認_異常系] - 範囲外インデックスの場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 範囲外インデックスの場合の cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_message_5);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -829,18 +737,16 @@ TEST_F(argparserTest, print_register_error_messages_rejects_invalid_arguments)
         nullptr, stderr); // [手順] - cplat_argparser_handle_print_register_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_1); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_1);
 
     // Act_2
     int actual_ret_operation_2 = cplat_argparser_handle_print_register_error_messages(
         parser, nullptr); // [手順] - cplat_argparser_handle_print_register_error_messages() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_2); // [確認_異常系] - stream が nullptr の場合の cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - stream が nullptr の場合の cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_2);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -864,9 +770,8 @@ TEST_F(argparserTest, print_register_error_messages_is_noop_without_error)
         parser, stderr); // [手順] - cplat_argparser_handle_print_register_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        result); // [確認_正常系] - cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -881,17 +786,15 @@ TEST_F(argparserTest, print_register_error_messages_writes_all_to_stream)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int a = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--aa", nullptr,
-                                                             &a)); // [状態] - フラグ "-a" / "--aa" を登録する。
+    // [状態] - フラグ "-a" / "--aa" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-a", "--bb", nullptr,
-                                                   &a)); // [状態] - 重複登録エラーを積んでおく。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--aa", nullptr, &a));
+    // [状態] - 重複登録エラーを積んでおく。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              cplat_argparser_handle_register_flag(parser, "-c", "--cc", nullptr,
-                                                   nullptr)); // [状態] - 不正引数エラーを積んでおく。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, cplat_argparser_handle_register_flag(parser, "-a", "--bb", nullptr, &a));
+    // [状態] - 不正引数エラーを積んでおく。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_argparser_handle_register_flag(parser, "-c", "--cc", nullptr, nullptr));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stderr, _))
@@ -909,9 +812,8 @@ TEST_F(argparserTest, print_register_error_messages_writes_all_to_stream)
         parser, stderr); // [手順] - cplat_argparser_handle_print_register_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        result); // [確認_正常系] - cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -939,9 +841,8 @@ TEST_F(argparserTest, register_grows_beyond_initial_capacity)
             parser, nullptr, long_name, nullptr,
             &storages
                 [i]); // [手順] - "--opt00" から "--opt19" までの 20 個のフラグを順に指定して cplat_argparser_handle_register_flag() を呼び出す。
-        ASSERT_EQ(
-            CPLAT_OK,
-            actual_ret_register_flag); // [確認_正常系 回数=20] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+        // [確認_正常系 回数=20] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, actual_ret_register_flag);
     }
 
     // Assert
@@ -951,14 +852,13 @@ TEST_F(argparserTest, register_grows_beyond_initial_capacity)
         cplat_argparser_handle_parse(parser); // [手順] - cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_operation_1); // [確認_正常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_operation_1);
     EXPECT_EQ(1, storages[0]); // [確認_正常系] - storages[0] が 1 であること。(先頭の "--opt00" が解析されたことの確認)
-    EXPECT_EQ(0,
-              storages[1]); // [確認_正常系] - storages[1] が 0 であること。(未指定の "--opt01" が変化しないことの確認)
-    EXPECT_EQ(1,
-              storages[19]); // [確認_正常系] - storages[19] が 1 であること。(末尾の "--opt19" が解析されたことの確認)
+    // [確認_正常系] - storages[1] が 0 であること。(未指定の "--opt01" が変化しないことの確認)
+    EXPECT_EQ(0, storages[1]);
+    // [確認_正常系] - storages[19] が 1 であること。(末尾の "--opt19" が解析されたことの確認)
+    EXPECT_EQ(1, storages[19]);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -972,10 +872,9 @@ TEST_F(argparserTest, flag_counts_occurrences_and_resets_on_reparse)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr,
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" を登録する。
+    // [状態] - フラグ "-v" / "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &verbose));
 
     // Pre-Assert
 
@@ -988,9 +887,8 @@ TEST_F(argparserTest, flag_counts_occurrences_and_resets_on_reparse)
         parser); // [手順] - フラグが 3 回出現する引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - フラグが 3 回出現する引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - フラグが 3 回出現する引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_EQ(3, verbose); // [確認_正常系] - verbose が 3 であること。(フラグが 3 回出現したことの確認)
 
     // Act_2
@@ -1002,9 +900,8 @@ TEST_F(argparserTest, flag_counts_occurrences_and_resets_on_reparse)
         parser); // [手順] - フラグなしの引数を解析対象とした状態で再度 cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_2); // [確認_正常系] - フラグなしの引数で再解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - フラグなしの引数で再解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_2);
     EXPECT_EQ(0, verbose); // [確認_正常系] - verbose が 0 であること。(再解析で初期化されたことの確認)
 
     // Cleanup
@@ -1020,10 +917,9 @@ TEST_F(argparserTest, flag_with_value_is_unexpected_value)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr,
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" を登録する。
+    // [状態] - フラグ "-v" / "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &verbose));
 
     // Pre-Assert
 
@@ -1032,21 +928,14 @@ TEST_F(argparserTest, flag_with_value_is_unexpected_value)
         parser); // [手順] - "--verbose=1" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNEXPECTED_VALUE,
-        result); // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNEXPECTED_VALUE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNEXPECTED_VALUE,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNEXPECTED_VALUE であること。
-    EXPECT_STREQ(
-        "--verbose",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--verbose" であること。
-    EXPECT_EQ(
-        1,
-        cplat_argparser_handle_get_error_index(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が 1 であること。(エラー位置が argv[1] であることの確認)
+    // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNEXPECTED_VALUE であること。
+    EXPECT_EQ(CPLAT_ERR_UNEXPECTED_VALUE, result);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNEXPECTED_VALUE であること。
+    EXPECT_EQ(CPLAT_ERR_UNEXPECTED_VALUE, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--verbose" であること。
+    EXPECT_STREQ("--verbose", cplat_argparser_handle_get_error_target(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が 1 であること。(エラー位置が argv[1] であることの確認)
+    EXPECT_EQ(1, cplat_argparser_handle_get_error_index(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1061,10 +950,9 @@ TEST_F(argparserTest, flag_with_short_value_is_unexpected_value)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr,
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" を登録する。
+    // [状態] - フラグ "-v" / "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &verbose));
 
     // Pre-Assert
 
@@ -1073,21 +961,14 @@ TEST_F(argparserTest, flag_with_short_value_is_unexpected_value)
         parser); // [手順] - "-v=1" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNEXPECTED_VALUE,
-        result); // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNEXPECTED_VALUE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNEXPECTED_VALUE,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNEXPECTED_VALUE であること。
-    EXPECT_STREQ(
-        "--verbose",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--verbose" であること。(短い名前で指定しても長い名前で報告されることの確認)
-    EXPECT_EQ(
-        1,
-        cplat_argparser_handle_get_error_index(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が 1 であること。(エラー位置が argv[1] であることの確認)
+    // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNEXPECTED_VALUE であること。
+    EXPECT_EQ(CPLAT_ERR_UNEXPECTED_VALUE, result);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNEXPECTED_VALUE であること。
+    EXPECT_EQ(CPLAT_ERR_UNEXPECTED_VALUE, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--verbose" であること。(短い名前で指定しても長い名前で報告されることの確認)
+    EXPECT_STREQ("--verbose", cplat_argparser_handle_get_error_target(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が 1 であること。(エラー位置が argv[1] であることの確認)
+    EXPECT_EQ(1, cplat_argparser_handle_get_error_index(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1101,10 +982,9 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int count = -100;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(
-                            parser, "-c", "--count", "N", nullptr, 0,
-                            &count)); // [状態] - int オプション "-c" / "--count" を登録する。
+    // [状態] - int オプション "-c" / "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", nullptr, 0, &count));
 
     // Pre-Assert
 
@@ -1117,9 +997,8 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
         parser); // [手順] - "-c 5" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - "-c 5" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-c 5" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_EQ(5, count); // [確認_正常系] - count が 5 であること。("-c 5" で格納されたことの確認)
 
     // Act_2
@@ -1131,9 +1010,8 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
         parser); // [手順] - "--count 6" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_2); // [確認_正常系] - "--count 6" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "--count 6" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_2);
     EXPECT_EQ(6, count); // [確認_正常系] - count が 6 であること。("--count 6" で格納されたことの確認)
 
     // Act_3
@@ -1145,9 +1023,8 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
         parser); // [手順] - "--count=7" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_3); // [確認_正常系] - "--count=7" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "--count=7" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_3);
     EXPECT_EQ(7, count); // [確認_正常系] - count が 7 であること。("--count=7" で格納されたことの確認)
 
     // Act_4
@@ -1159,9 +1036,8 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
         parser); // [手順] - "-c=8" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_4); // [確認_正常系] - "-c=8" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-c=8" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_4);
     EXPECT_EQ(8, count); // [確認_正常系] - count が 8 であること。("-c=8" で格納されたことの確認)
     /* 値位置のトークンは照合しないため負数を渡せる */
 
@@ -1174,9 +1050,8 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
         parser); // [手順] - "-c -5" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_5); // [確認_正常系] - "-c -5" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-c -5" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_5);
     EXPECT_EQ(-5, count); // [確認_正常系] - count が -5 であること。(負数が格納されたことの確認)
 
     // Act_6
@@ -1189,11 +1064,10 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
         parser); // [手順] - オプション非出現の引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_6
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_6); // [確認_正常系] - オプション非出現の引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(42,
-              count); // [確認_正常系] - count が 42 であること。(オプション非出現時に格納先が変更されないことの確認)
+    // [確認_正常系] - オプション非出現の引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_6);
+    // [確認_正常系] - count が 42 であること。(オプション非出現時に格納先が変更されないことの確認)
+    EXPECT_EQ(42, count);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1207,10 +1081,9 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int count = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(
-                            parser, "-c", "--count", "N", nullptr, 0,
-                            &count)); // [状態] - int オプション "-c" / "--count" を登録する。
+    // [状態] - int オプション "-c" / "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", nullptr, 0, &count));
 
     // Pre-Assert
 
@@ -1225,9 +1098,8 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
         parser); // [手順] - INT_MAX を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - INT_MAX を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - INT_MAX を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_EQ(INT_MAX, count); // [確認_正常系] - count が INT_MAX であること。
     char int_min[32];
     snprintf(int_min, sizeof(int_min), "%d", INT_MIN);
@@ -1241,9 +1113,8 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
         parser); // [手順] - INT_MIN を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_2); // [確認_正常系] - INT_MIN を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - INT_MIN を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_2);
     EXPECT_EQ(INT_MIN, count); // [確認_正常系] - count が INT_MIN であること。
 
     // Act_3
@@ -1255,13 +1126,10 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
         parser); // [手順] - INT_MAX + 1 の "2147483648" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_argparser_parse_3); // [確認_異常系] - INT_MAX + 1 の "2147483648" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - INT_MAX + 1 の "2147483648" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_argparser_parse_3);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, cplat_argparser_handle_get_error(parser));
 
     // Act_4
     char *argv_4[] = {cstr("prog"), cstr("--count=12a")};
@@ -1272,17 +1140,12 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
         parser); // [手順] - 数値でない "12a" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        actual_ret_argparser_parse_4); // [確認_異常系] - 数値でない "12a" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
-    EXPECT_STREQ(
-        "--count",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" であること。
+    // [確認_異常系] - 数値でない "12a" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret_argparser_parse_4);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" であること。
+    EXPECT_STREQ("--count", cplat_argparser_handle_get_error_target(parser));
 
     // Act_5
     char *argv_5[] = {cstr("prog"), cstr("--count=")};
@@ -1293,13 +1156,10 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
         parser); // [手順] - 空値の "--count=" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        actual_ret_argparser_parse_5); // [確認_異常系] - 空値の "--count=" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - 空値の "--count=" を解析した場合の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    // [確認_異常系] - 空値の "--count=" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret_argparser_parse_5);
+    // [確認_異常系] - 空値の "--count=" を解析した場合の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, cplat_argparser_handle_get_error(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1313,10 +1173,10 @@ TEST_F(argparserTest, positional_int_accepts_negative_value_without_hiding_unkno
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int value = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int(
-                            parser, "value", nullptr, CPLAT_ARGPARSER_REQUIRED,
-                            &value)); // [状態] - 必須の int 位置引数 "value" を登録する。
+    // [状態] - 必須の int 位置引数 "value" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int(parser, "value", nullptr,
+                                                                       CPLAT_ARGPARSER_REQUIRED, &value));
 
     // Pre-Assert
 
@@ -1329,9 +1189,8 @@ TEST_F(argparserTest, positional_int_accepts_negative_value_without_hiding_unkno
         parser); // [手順] - 負数 "-42" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - 負数 "-42" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 負数 "-42" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_EQ(-42, value); // [確認_正常系] - value が -42 であること。(負数が位置引数として格納されたことの確認)
 
     // Act_2
@@ -1343,13 +1202,10 @@ TEST_F(argparserTest, positional_int_accepts_negative_value_without_hiding_unkno
         parser); // [手順] - INT_MIN - 1 の "-2147483649" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_argparser_parse_2); // [確認_異常系] - INT_MIN - 1 の "-2147483649" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - INT_MIN - 1 の "-2147483649" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_argparser_parse_2);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, cplat_argparser_handle_get_error(parser));
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("-x")};
@@ -1360,13 +1216,10 @@ TEST_F(argparserTest, positional_int_accepts_negative_value_without_hiding_unkno
         parser); // [手順] - 数値でない "-x" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        actual_ret_argparser_parse_3); // [確認_異常系] - 数値でない "-x" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    // [確認_異常系] - 数値でない "-x" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, actual_ret_argparser_parse_3);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_get_error(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1380,10 +1233,10 @@ TEST_F(argparserTest, option_string_points_into_argv)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     const char *name = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_string(
-                            parser, "-n", "--name", "NAME", nullptr, 0,
-                            &name)); // [状態] - 文字列オプション "-n" / "--name" を登録する。
+    // [状態] - 文字列オプション "-n" / "--name" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_string(parser, "-n", "--name", "NAME", nullptr, 0, &name));
 
     // Pre-Assert
 
@@ -1396,12 +1249,10 @@ TEST_F(argparserTest, option_string_points_into_argv)
         parser); // [手順] - "-n abc" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - "-n abc" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        argv_1[2],
-        name); // [確認_正常系] - name が argv_1[2] と一致すること。(格納先が argv_1 のトークンそのものを指すことの確認)
+    // [確認_正常系] - "-n abc" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
+    // [確認_正常系] - name が argv_1[2] と一致すること。(格納先が argv_1 のトークンそのものを指すことの確認)
+    EXPECT_EQ(argv_1[2], name);
     EXPECT_STREQ("abc", name); // [確認_正常系] - name が "abc" であること。
 
     // Act_2
@@ -1413,9 +1264,8 @@ TEST_F(argparserTest, option_string_points_into_argv)
         parser); // [手順] - "--name=xyz" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_2); // [確認_正常系] - "--name=xyz" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "--name=xyz" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_2);
     EXPECT_STREQ("xyz", name); // [確認_正常系] - name が "xyz" であること。
 
     // Act_3
@@ -1427,11 +1277,9 @@ TEST_F(argparserTest, option_string_points_into_argv)
         parser); // [手順] - 空値の "--name=" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_3); // [確認_正常系] - 空値の "--name=" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("",
-                 name); // [確認_正常系] - name が "" であること。(文字列オプションでは空値が受理されることの確認)
+    // [確認_正常系] - 空値の "--name=" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_3);
+    EXPECT_STREQ("", name); // [確認_正常系] - name が "" であること。(文字列オプションでは空値が受理されることの確認)
 
     // Act_4
     char *argv_4[] = {cstr("prog"), cstr("-n=xyz")};
@@ -1442,9 +1290,8 @@ TEST_F(argparserTest, option_string_points_into_argv)
         parser); // [手順] - "-n=xyz" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_4); // [確認_正常系] - "-n=xyz" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-n=xyz" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_4);
     EXPECT_STREQ("xyz", name); // [確認_正常系] - name が "xyz" であること。
 
     // Act_5
@@ -1456,9 +1303,8 @@ TEST_F(argparserTest, option_string_points_into_argv)
         parser); // [手順] - 空値の "-n=" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_5); // [確認_正常系] - 空値の "-n=" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 空値の "-n=" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_5);
     EXPECT_STREQ("", name); // [確認_正常系] - name が "" であること。(短いオプションでも空値が受理されることの確認)
 
     // Cleanup
@@ -1475,14 +1321,13 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     const char *param = nullptr;
     const char *input = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_string(
-                            parser, "-p", "--param", "VALUE", nullptr, 0,
-                            &param)); // [状態] - 文字列オプション "-p" / "--param" を登録する。
+    // [状態] - 文字列オプション "-p" / "--param" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_string() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_positional_string(parser, "input", nullptr, 0,
-                                                                &input)); // [状態] - 位置引数 "input" を登録する。
+              cplat_argparser_handle_register_option_string(parser, "-p", "--param", "VALUE", nullptr, 0, &param));
+    // [状態] - 位置引数 "input" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "input", nullptr, 0, &input));
 
     // Pre-Assert
 
@@ -1497,9 +1342,8 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
         parser); // [手順] - 空白を含む位置引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - 空白を含む位置引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 空白を含む位置引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_STREQ("parameter string", input); // [確認_正常系] - input が "parameter string" であること。
     param = nullptr;
 
@@ -1512,9 +1356,8 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
         parser); // [手順] - "--param=parameter string()" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_2); // [確認_正常系] - "--param=parameter string" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "--param=parameter string" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_2);
     EXPECT_STREQ("parameter string", param); // [確認_正常系] - param が "parameter string" であること。
     param = nullptr;
 
@@ -1527,9 +1370,8 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
         parser); // [手順] - "-p=parameter string()" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_3); // [確認_正常系] - "-p=parameter string" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-p=parameter string" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_3);
     EXPECT_STREQ("parameter string", param); // [確認_正常系] - param が "parameter string" であること。
     param = nullptr;
 
@@ -1542,9 +1384,8 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
         parser); // [手順] - "--param" と後続トークンを解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_4); // [確認_正常系] - "--param" と後続トークンを解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "--param" と後続トークンを解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_4);
     EXPECT_STREQ("parameter string", param); // [確認_正常系] - param が "parameter string" であること。
     param = nullptr;
 
@@ -1557,9 +1398,8 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
         parser); // [手順] - "-p" と後続トークンを解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_5); // [確認_正常系] - "-p" と後続トークンを解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-p" と後続トークンを解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_5);
     EXPECT_STREQ("parameter string", param); // [確認_正常系] - param が "parameter string" であること。
 
     // Cleanup
@@ -1575,10 +1415,10 @@ TEST_F(argparserTest, option_string_stores_argv_verbatim)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     const char *param = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_string(
-                            parser, "-p", "--param", "VALUE", nullptr, 0,
-                            &param)); // [状態] - 文字列オプション "-p" / "--param" を登録する。
+    // [状態] - 文字列オプション "-p" / "--param" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_string(parser, "-p", "--param", "VALUE", nullptr, 0, &param));
 
     // Pre-Assert
 
@@ -1592,12 +1432,10 @@ TEST_F(argparserTest, option_string_stores_argv_verbatim)
         parser); // [手順] - 両端にクオートが残存した値を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - 両端にクオートが残存した値を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "\"quoted value\"",
-        param); // [確認_正常系] - param が "\"quoted value\"" であること。(両端のクオートを除去せずそのまま格納したことの確認)
+    // [確認_正常系] - 両端にクオートが残存した値を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
+    // [確認_正常系] - param が "\"quoted value\"" であること。(両端のクオートを除去せずそのまま格納したことの確認)
+    EXPECT_STREQ("\"quoted value\"", param);
     param = nullptr;
 
     // Act_2
@@ -1609,12 +1447,10 @@ TEST_F(argparserTest, option_string_stores_argv_verbatim)
         parser); // [手順] - 値の途中にクオートを含むトークンを解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_2); // [確認_正常系] - 値の途中にクオートを含むトークンを解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ(
-        "say \"hi\" now",
-        param); // [確認_正常系] - param が "say \"hi\" now" であること。(途中のクオートを除去せずそのまま格納したことの確認)
+    // [確認_正常系] - 値の途中にクオートを含むトークンを解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_2);
+    // [確認_正常系] - param が "say \"hi\" now" であること。(途中のクオートを除去せずそのまま格納したことの確認)
+    EXPECT_STREQ("say \"hi\" now", param);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1629,14 +1465,13 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     const char *input = nullptr;
     int level = -1;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(
-                            parser, "input", nullptr, CPLAT_ARGPARSER_REQUIRED,
-                            &input)); // [状態] - 必須の位置引数 "input" を登録する。
+    // [状態] - 必須の位置引数 "input" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int(
-                            parser, "level", nullptr, 0,
-                            &level)); // [状態] - 任意の int 位置引数 "level" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "input", nullptr,
+                                                                          CPLAT_ARGPARSER_REQUIRED, &input));
+    // [状態] - 任意の int 位置引数 "level" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int(parser, "level", nullptr, 0, &level));
 
     // Pre-Assert
 
@@ -1649,9 +1484,8 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
         parser); // [手順] - "in.txt 3" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - "in.txt 3" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "in.txt 3" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_STREQ("in.txt", input); // [確認_正常系] - input が "in.txt" であること。
     EXPECT_EQ(3, level); // [確認_正常系] - level が 3 であること。(2 番目の位置引数に割り当てられたことの確認)
 
@@ -1664,17 +1498,12 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
         parser); // [手順] - int 位置引数に "abc" を渡した状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        actual_ret_argparser_parse_2); // [確認_異常系] - int 位置引数に "abc" を渡して解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
-    EXPECT_STREQ(
-        "level",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "level" であること。
+    // [確認_異常系] - int 位置引数に "abc" を渡して解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret_argparser_parse_2);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "level" であること。
+    EXPECT_STREQ("level", cplat_argparser_handle_get_error_target(parser));
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("a"), cstr("1"), cstr("extra")};
@@ -1685,21 +1514,14 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
         parser); // [手順] - 登録数を超える 3 つの位置引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_TOO_MANY_ARGUMENTS,
-        actual_ret_argparser_parse_3); // [確認_異常系] - 登録数を超える 3 つの位置引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
-    EXPECT_EQ(
-        CPLAT_ERR_TOO_MANY_ARGUMENTS,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
-    EXPECT_STREQ(
-        "extra",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "extra" であること。
-    EXPECT_EQ(
-        3,
-        cplat_argparser_handle_get_error_index(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が 3 であること。(エラー位置が argv_3[3] であることの確認)
+    // [確認_異常系] - 登録数を超える 3 つの位置引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
+    EXPECT_EQ(CPLAT_ERR_TOO_MANY_ARGUMENTS, actual_ret_argparser_parse_3);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
+    EXPECT_EQ(CPLAT_ERR_TOO_MANY_ARGUMENTS, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "extra" であること。
+    EXPECT_STREQ("extra", cplat_argparser_handle_get_error_target(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が 3 であること。(エラー位置が argv_3[3] であることの確認)
+    EXPECT_EQ(3, cplat_argparser_handle_get_error_index(parser));
 
     // Act_4
     char *argv_4[] = {cstr("prog")};
@@ -1710,21 +1532,14 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
         parser); // [手順] - 位置引数なしの状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        actual_ret_argparser_parse_4); // [確認_異常系] - 位置引数なしで解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_STREQ(
-        "input",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "input" であること。
-    EXPECT_EQ(
-        -1,
-        cplat_argparser_handle_get_error_index(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が -1 であること。(特定の argv_4 位置がないことの確認)
+    // [確認_異常系] - 位置引数なしで解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, actual_ret_argparser_parse_4);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "input" であること。
+    EXPECT_STREQ("input", cplat_argparser_handle_get_error_target(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が -1 であること。(特定の argv_4 位置がないことの確認)
+    EXPECT_EQ(-1, cplat_argparser_handle_get_error_index(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1741,18 +1556,17 @@ TEST_F(argparserTest, positional_string_array_assignment_and_reparse)
     const char *files[2] = {};
     size_t file_count = 99;
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(
-                            parser, "input", nullptr, CPLAT_ARGPARSER_REQUIRED,
-                            &input)); // [状態] - 必須の単数位置引数 "input" を登録する。
+    // [状態] - 必須の単数位置引数 "input" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string_array(
-                            parser, "files", nullptr, 0, files, 2,
-                            &file_count)); // [状態] - 任意の可変長位置引数 "files" を容量 2 で登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "input", nullptr,
+                                                                          CPLAT_ARGPARSER_REQUIRED, &input));
+    // [状態] - 任意の可変長位置引数 "files" を容量 2 で登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(
-                            parser, "-v", "--verbose", nullptr,
-                            &verbose)); // [状態] - 可変長位置引数の後にフラグ "--verbose" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string_array(parser, "files", nullptr, 0, files, 2,
+                                                                                &file_count));
+    // [状態] - 可変長位置引数の後にフラグ "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &verbose));
 
     // Pre-Assert
 
@@ -1765,10 +1579,9 @@ TEST_F(argparserTest, positional_string_array_assignment_and_reparse)
         parser); // [手順] - 単数位置引数、可変長位置引数、フラグが混在する入力を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - 単数位置引数、可変長位置引数、フラグが混在する入力を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("in.txt", input);   // [確認_正常系] - input が "in.txt" であること。
+    // [確認_正常系] - 単数位置引数、可変長位置引数、フラグが混在する入力を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
+    EXPECT_STREQ("in.txt", input);    // [確認_正常系] - input が "in.txt" であること。
     EXPECT_EQ((size_t)2, file_count); // [確認_正常系] - file_count が 2 であること。
     EXPECT_EQ(argv_1[2], files[0]);   // [確認_正常系] - files[0] が argv_1[2] と一致すること。
     EXPECT_EQ(argv_1[4], files[1]);   // [確認_正常系] - files[1] が argv_1[4] と一致すること。
@@ -1783,21 +1596,14 @@ TEST_F(argparserTest, positional_string_array_assignment_and_reparse)
         parser); // [手順] - 容量 2 を超える 3 件の可変長位置引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_TOO_MANY_ARGUMENTS,
-        actual_ret_argparser_parse_2); // [確認_異常系] - 容量 2 を超える 3 件の可変長位置引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
-    EXPECT_EQ(
-        CPLAT_ERR_TOO_MANY_ARGUMENTS,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - 容量超過時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
-    EXPECT_STREQ(
-        "c.txt",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "c.txt" であること。
-    EXPECT_EQ(
-        4,
-        cplat_argparser_handle_get_error_index(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が 4 であること。(エラー位置が超過トークンの argv_2[4] であることの確認)
+    // [確認_異常系] - 容量 2 を超える 3 件の可変長位置引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
+    EXPECT_EQ(CPLAT_ERR_TOO_MANY_ARGUMENTS, actual_ret_argparser_parse_2);
+    // [確認_異常系] - 容量超過時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
+    EXPECT_EQ(CPLAT_ERR_TOO_MANY_ARGUMENTS, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "c.txt" であること。
+    EXPECT_STREQ("c.txt", cplat_argparser_handle_get_error_target(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_index() の戻り値が 4 であること。(エラー位置が超過トークンの argv_2[4] であることの確認)
+    EXPECT_EQ(4, cplat_argparser_handle_get_error_index(parser));
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("in.txt")};
@@ -1808,12 +1614,10 @@ TEST_F(argparserTest, positional_string_array_assignment_and_reparse)
         parser); // [手順] - 可変長位置引数を省略した状態で再度 cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_3); // [確認_正常系] - 可変長位置引数を省略して再解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        (size_t)0,
-        file_count); // [確認_正常系] - 再解析時の file_count が 0 であること。(可変長位置引数の件数が初期化されたことの確認)
+    // [確認_正常系] - 可変長位置引数を省略して再解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_3);
+    // [確認_正常系] - 再解析時の file_count が 0 であること。(可変長位置引数の件数が初期化されたことの確認)
+    EXPECT_EQ((size_t)0, file_count);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1828,10 +1632,10 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int values[3] = {};
     size_t value_count = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int_array(
-                            parser, "values", nullptr, CPLAT_ARGPARSER_REQUIRED, values, 3,
-                            &value_count)); // [状態] - 必須の可変長 int 位置引数 "values" を登録する。
+    // [状態] - 必須の可変長 int 位置引数 "values" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int_array(
+                            parser, "values", nullptr, CPLAT_ARGPARSER_REQUIRED, values, 3, &value_count));
 
     // Pre-Assert
 
@@ -1844,9 +1648,8 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
         parser); // [手順] - 負数と正数を可変長 int 位置引数として渡した状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - 負数と正数を可変長 int 位置引数として解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 負数と正数を可変長 int 位置引数として解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_EQ((size_t)2, value_count); // [確認_正常系] - value_count が 2 であること。
     EXPECT_EQ(-42, values[0]);         // [確認_正常系] - values[0] が -42 であること。
     EXPECT_EQ(7, values[1]);           // [確認_正常系] - values[1] が 7 であること。
@@ -1860,17 +1663,12 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
         parser); // [手順] - 整数へ変換できない "12a" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        actual_ret_argparser_parse_2); // [確認_異常系] - 整数へ変換できない "12a" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_INTEGER,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - 変換エラー時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
-    EXPECT_STREQ(
-        "values",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - 変換エラー時の cplat_argparser_handle_get_error_target() の戻り値が "values" であること。
+    // [確認_異常系] - 整数へ変換できない "12a" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret_argparser_parse_2);
+    // [確認_異常系] - 変換エラー時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - 変換エラー時の cplat_argparser_handle_get_error_target() の戻り値が "values" であること。
+    EXPECT_STREQ("values", cplat_argparser_handle_get_error_target(parser));
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("-2147483649")};
@@ -1881,13 +1679,10 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
         parser); // [手順] - int の下限を下回る値を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        actual_ret_argparser_parse_3); // [確認_異常系] - int の下限を下回る値を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - 範囲外エラー時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - int の下限を下回る値を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_argparser_parse_3);
+    // [確認_異常系] - 範囲外エラー時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, cplat_argparser_handle_get_error(parser));
 
     // Act_4
     char *argv_4[] = {cstr("prog")};
@@ -1898,17 +1693,12 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
         parser); // [手順] - 必須の可変長位置引数を省略した状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        actual_ret_argparser_parse_4); // [確認_異常系] - 必須の可変長位置引数を省略して解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - 必須欠落時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_STREQ(
-        "values",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - 必須欠落時の cplat_argparser_handle_get_error_target() の戻り値が "values" であること。
+    // [確認_異常系] - 必須の可変長位置引数を省略して解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, actual_ret_argparser_parse_4);
+    // [確認_異常系] - 必須欠落時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - 必須欠落時の cplat_argparser_handle_get_error_target() の戻り値が "values" であること。
+    EXPECT_STREQ("values", cplat_argparser_handle_get_error_target(parser));
 
     char usage[256];
 
@@ -1918,13 +1708,10 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
         nullptr); // [手順] - 必須の可変長位置引数を含む状態で cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert_5
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_usage); // [確認_正常系] - 必須の可変長位置引数を含む cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
-    EXPECT_THAT(
-        std::string(usage),
-        HasSubstr(
-            "Usage: prog <values>...\n")); // [確認_正常系] - std::string(usage) が "Usage: prog <values>...\n" を含む文字列であること。
+    // [確認_正常系] - 必須の可変長位置引数を含む cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_argparser_get_usage);
+    // [確認_正常系] - std::string(usage) が "Usage: prog <values>...\n" を含む文字列であること。
+    EXPECT_THAT(std::string(usage), HasSubstr("Usage: prog <values>...\n"));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -1938,10 +1725,9 @@ TEST_F(argparserTest, unknown_option_detection)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr,
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" だけを登録する。
+    // [状態] - フラグ "-v" / "--verbose" だけを登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &verbose));
 
     // Pre-Assert
 
@@ -1954,16 +1740,12 @@ TEST_F(argparserTest, unknown_option_detection)
         parser); // [手順] - 未登録の "-x" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        actual_ret_argparser_parse); // [確認_異常系] - 未登録の "-x" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_STREQ("-x",
-                 cplat_argparser_handle_get_error_target(
-                     parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "-x" であること。
+    // [確認_異常系] - 未登録の "-x" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, actual_ret_argparser_parse);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "-x" であること。
+    EXPECT_STREQ("-x", cplat_argparser_handle_get_error_target(parser));
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("-vv")};
@@ -1974,13 +1756,10 @@ TEST_F(argparserTest, unknown_option_detection)
         parser); // [手順] - 短オプション連結の "-vv" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        actual_ret_argparser_parse_2); // [確認_異常系] - 短オプション連結の "-vv" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - 短オプション連結時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    // [確認_異常系] - 短オプション連結の "-vv" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, actual_ret_argparser_parse_2);
+    // [確認_異常系] - 短オプション連結時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_get_error(parser));
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("--bogus")};
@@ -1991,13 +1770,10 @@ TEST_F(argparserTest, unknown_option_detection)
         parser); // [手順] - 未登録の "--bogus" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        actual_ret_argparser_parse_3); // [確認_異常系] - 未登録の "--bogus" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_STREQ(
-        "--bogus",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--bogus" であること。
+    // [確認_異常系] - 未登録の "--bogus" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, actual_ret_argparser_parse_3);
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--bogus" であること。
+    EXPECT_STREQ("--bogus", cplat_argparser_handle_get_error_target(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2012,10 +1788,9 @@ TEST_F(argparserTest, missing_value_at_end)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int count = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(
-                            parser, "-c", "--count", "N", nullptr, 0,
-                            &count)); // [状態] - int オプション "-c" / "--count" を登録する。
+    // [状態] - int オプション "-c" / "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", nullptr, 0, &count));
 
     // Pre-Assert
 
@@ -2024,16 +1799,12 @@ TEST_F(argparserTest, missing_value_at_end)
         parser); // [手順] - 値なしの末尾 "--count" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_MISSING_VALUE,
-              result); // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_VALUE であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_VALUE,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_VALUE であること。
-    EXPECT_STREQ(
-        "--count",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" であること。
+    // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_VALUE であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_VALUE, result);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_VALUE であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_VALUE, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" であること。
+    EXPECT_STREQ("--count", cplat_argparser_handle_get_error_target(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2048,10 +1819,9 @@ TEST_F(argparserTest, duplicate_option_occurrence)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int count = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(
-                            parser, "-c", "--count", "N", nullptr, 0,
-                            &count)); // [状態] - int オプション "-c" / "--count" を登録する。
+    // [状態] - int オプション "-c" / "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", nullptr, 0, &count));
 
     // Pre-Assert
 
@@ -2060,17 +1830,12 @@ TEST_F(argparserTest, duplicate_option_occurrence)
         parser); // [手順] - "-c 1" と "--count=2" を併記した状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_OPTION,
-        result); // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_DUPLICATE_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_OPTION,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_DUPLICATE_OPTION であること。
-    EXPECT_STREQ(
-        "--count",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" であること。
+    // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_DUPLICATE_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_OPTION, result);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_DUPLICATE_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_OPTION, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" であること。
+    EXPECT_STREQ("--count", cplat_argparser_handle_get_error_target(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2085,10 +1850,10 @@ TEST_F(argparserTest, array_option_multiple_occurrences)
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     const char *includes[2] = {};
     size_t include_count = 99;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_string_array(
-                            parser, "-i", "--include", "DIR", nullptr, 0, includes, 2,
-                            &include_count)); // [状態] - 容量 2 の文字列配列オプション "-i" / "--include" を登録する。
+    // [状態] - 容量 2 の文字列配列オプション "-i" / "--include" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_string_array(parser, "-i", "--include", "DIR", nullptr,
+                                                                            0, includes, 2, &include_count));
 
     // Pre-Assert
 
@@ -2101,9 +1866,8 @@ TEST_F(argparserTest, array_option_multiple_occurrences)
         parser); // [手順] - "-i dir1 --include=dir2" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - "-i dir1 --include=dir2" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-i dir1 --include=dir2" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_EQ((size_t)2, include_count); // [確認_正常系] - include_count が 2 であること。
     EXPECT_STREQ("dir1", includes[0]);   // [確認_正常系] - includes[0] が "dir1" であること。
     EXPECT_STREQ("dir2", includes[1]);   // [確認_正常系] - includes[1] が "dir2" であること。
@@ -2117,17 +1881,12 @@ TEST_F(argparserTest, array_option_multiple_occurrences)
         parser); // [手順] - 容量 2 を超える 3 回の出現を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_TOO_MANY_OCCURRENCES,
-        actual_ret_argparser_parse_2); // [確認_異常系] - 容量 2 を超える 3 回の出現を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_TOO_MANY_OCCURRENCES であること。
-    EXPECT_EQ(
-        CPLAT_ERR_TOO_MANY_OCCURRENCES,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - 容量超過時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_TOO_MANY_OCCURRENCES であること。
-    EXPECT_STREQ(
-        "--include",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--include" であること。
+    // [確認_異常系] - 容量 2 を超える 3 回の出現を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_TOO_MANY_OCCURRENCES であること。
+    EXPECT_EQ(CPLAT_ERR_TOO_MANY_OCCURRENCES, actual_ret_argparser_parse_2);
+    // [確認_異常系] - 容量超過時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_TOO_MANY_OCCURRENCES であること。
+    EXPECT_EQ(CPLAT_ERR_TOO_MANY_OCCURRENCES, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--include" であること。
+    EXPECT_STREQ("--include", cplat_argparser_handle_get_error_target(parser));
 
     // Act_3
     char *argv_3[] = {cstr("prog")};
@@ -2138,12 +1897,10 @@ TEST_F(argparserTest, array_option_multiple_occurrences)
         parser); // [手順] - オプション非出現の引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_3); // [確認_正常系] - オプション非出現の引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        (size_t)0,
-        include_count); // [確認_正常系] - 非出現時の include_count が 0 であること。(件数が初期化されたことの確認)
+    // [確認_正常系] - オプション非出現の引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_3);
+    // [確認_正常系] - 非出現時の include_count が 0 であること。(件数が初期化されたことの確認)
+    EXPECT_EQ((size_t)0, include_count);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2158,10 +1915,10 @@ TEST_F(argparserTest, array_option_int_and_required)
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int ports[4] = {};
     size_t port_count = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_array(
-                            parser, "-p", "--port", "PORT", nullptr, CPLAT_ARGPARSER_REQUIRED, ports, 4,
-                            &port_count)); // [状態] - 必須の int 配列オプション "-p" / "--port" を登録する。
+    // [状態] - 必須の int 配列オプション "-p" / "--port" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_array(
+                            parser, "-p", "--port", "PORT", nullptr, CPLAT_ARGPARSER_REQUIRED, ports, 4, &port_count));
 
     // Pre-Assert
 
@@ -2174,9 +1931,8 @@ TEST_F(argparserTest, array_option_int_and_required)
         parser); // [手順] - "-p 80 -p 443" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - "-p 80 -p 443" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-p 80 -p 443" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
     EXPECT_EQ((size_t)2, port_count); // [確認_正常系] - port_count が 2 であること。
     EXPECT_EQ(80, ports[0]);          // [確認_正常系] - ports[0] が 80 であること。
     EXPECT_EQ(443, ports[1]);         // [確認_正常系] - ports[1] が 443 であること。
@@ -2190,17 +1946,12 @@ TEST_F(argparserTest, array_option_int_and_required)
         parser); // [手順] - オプション非出現の引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        actual_ret_argparser_parse_2); // [確認_異常系] - オプション非出現の引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - REQUIRED の配列オプション欠落時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_STREQ(
-        "--port",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--port" であること。
+    // [確認_異常系] - オプション非出現の引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, actual_ret_argparser_parse_2);
+    // [確認_異常系] - REQUIRED の配列オプション欠落時の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--port" であること。
+    EXPECT_STREQ("--port", cplat_argparser_handle_get_error_target(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2215,10 +1966,10 @@ TEST_F(argparserTest, missing_required_option)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int count = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(
-                            parser, "-c", "--count", "N", nullptr, CPLAT_ARGPARSER_REQUIRED,
-                            &count)); // [状態] - 必須の int オプション "-c" / "--count" を登録する。
+    // [状態] - 必須の int オプション "-c" / "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", nullptr,
+                                                                   CPLAT_ARGPARSER_REQUIRED, &count));
 
     // Pre-Assert
 
@@ -2227,17 +1978,12 @@ TEST_F(argparserTest, missing_required_option)
         parser); // [手順] - オプション非出現の引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        result); // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_STREQ(
-        "--count",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" であること。
+    // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, result);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, cplat_argparser_handle_get_error(parser));
+    // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" であること。
+    EXPECT_STREQ("--count", cplat_argparser_handle_get_error_target(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2251,10 +1997,9 @@ TEST_F(argparserTest, reparse_clears_error_state)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr,
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" を登録する。
+    // [状態] - フラグ "-v" / "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &verbose));
 
     // Pre-Assert
 
@@ -2267,13 +2012,10 @@ TEST_F(argparserTest, reparse_clears_error_state)
         parser); // [手順] - 未登録の "-x" で解析エラーを発生させる状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        actual_ret_argparser_parse); // [確認_異常系] - 未登録の "-x" に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    // [確認_異常系] - 未登録の "-x" に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, actual_ret_argparser_parse);
+    // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_get_error(parser));
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("-v")};
@@ -2284,21 +2026,14 @@ TEST_F(argparserTest, reparse_clears_error_state)
         parser); // [手順] - 正しい引数 "-v" の状態で再度 cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse_2); // [確認_正常系] - 正しい引数 "-v" で再解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_正常系] - 再解析後の cplat_argparser_handle_get_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        nullptr,
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_正常系] - 再解析後の cplat_argparser_handle_get_error_target() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        -1,
-        cplat_argparser_handle_get_error_index(
-            parser)); // [確認_正常系] - 再解析後の cplat_argparser_handle_get_error_index() の戻り値が -1 であること。
+    // [確認_正常系] - 正しい引数 "-v" で再解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse_2);
+    // [確認_正常系] - 再解析後の cplat_argparser_handle_get_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error(parser));
+    // [確認_正常系] - 再解析後の cplat_argparser_handle_get_error_target() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, cplat_argparser_handle_get_error_target(parser));
+    // [確認_正常系] - 再解析後の cplat_argparser_handle_get_error_index() の戻り値が -1 であること。
+    EXPECT_EQ(-1, cplat_argparser_handle_get_error_index(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2313,18 +2048,18 @@ TEST_F(argparserTest, multiple_handles_are_independent)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser1 を用意する。
     cplat_argparser *parser2 =
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser2 を用意する。
-    ASSERT_NE(nullptr,
-              parser1); // [状態確認] - 1 回目の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_NE(nullptr,
-              parser2); // [状態確認] - 2 回目の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    // [状態確認] - 1 回目の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, parser1);
+    // [状態確認] - 2 回目の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, parser2);
     int flag1 = 0;
     int flag2 = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser1, "-a", nullptr, nullptr,
-                                                             &flag1)); // [状態] - parser1 に "-a" を登録する。
+    // [状態] - parser1 に "-a" を登録する。
     // [状態確認] - parser1 の cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser2, "-b", nullptr, nullptr,
-                                                             &flag2)); // [状態] - parser2 に "-b" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser1, "-a", nullptr, nullptr, &flag1));
+    // [状態] - parser2 に "-b" を登録する。
     // [状態確認] - parser2 の cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser2, "-b", nullptr, nullptr, &flag2));
 
     // Pre-Assert
 
@@ -2333,28 +2068,22 @@ TEST_F(argparserTest, multiple_handles_are_independent)
         parser1); // [手順] - parser1 を指定し、"-a" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - parser1 で "-a" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - parser1 で "-a" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_parse);
 
     // Act_2
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
         parser2); // [手順] - "-a" 未登録の parser2 を指定し、同じ引数を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        actual_ret_argparser_parse_2); // [確認_異常系] - "-a" 未登録の parser2 でも同じ引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(1, flag1);               // [確認_正常系] - flag1 が 1 であること。
+    // [確認_異常系] - "-a" 未登録の parser2 でも同じ引数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, actual_ret_argparser_parse_2);
+    EXPECT_EQ(1, flag1); // [確認_正常系] - flag1 が 1 であること。
     EXPECT_EQ(0, flag2); // [確認_正常系] - flag2 が 0 であること。(parser2 側のフラグが変化しないことの確認)
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_error(
-            parser1)); // [確認_正常系] - parser1 の cplat_argparser_handle_get_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        cplat_argparser_handle_get_error(
-            parser2)); // [確認_正常系] - parser2 の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    // [確認_正常系] - parser1 の cplat_argparser_handle_get_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error(parser1));
+    // [確認_正常系] - parser2 の cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_get_error(parser2));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser1);
@@ -2370,10 +2099,9 @@ TEST_F(argparserTest, error_message_formatting)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr,
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" を登録する。
+    // [状態] - フラグ "-v" / "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &verbose));
     char message[128];
 
     // Pre-Assert
@@ -2384,29 +2112,27 @@ TEST_F(argparserTest, error_message_formatting)
         sizeof(message)); // [手順] - 未解析の状態で cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_error_message); // [確認_正常系] - 未解析の状態でエラー メッセージを取得した cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("no error", message);           // [確認_正常系] - 未解析時の message が "no error" であること。
+    // [確認_正常系] - 未解析の状態でエラー メッセージを取得した cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_get_error_message);
+    EXPECT_STREQ("no error", message); // [確認_正常系] - 未解析時の message が "no error" であること。
 
     // Act_2
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
         parser); // [手順] - 未登録の "--bogus" で解析エラーを発生させる状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        actual_ret_argparser_parse); // [確認_異常系] - 未登録の "--bogus" に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    // [確認_異常系] - 未登録の "--bogus" に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, actual_ret_argparser_parse);
 
     // Act_3
     int actual_ret_message_6 = cplat_argparser_handle_get_error_message(
         parser, message, sizeof(message)); // [手順] - cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(CPLAT_OK, actual_ret_message_6);
     // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("unknown option '--bogus'",
-                 message); // [確認_正常系] - message が "unknown option '--bogus'" であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_message_6);
+    // [確認_正常系] - message が "unknown option '--bogus'" であること。
+    EXPECT_STREQ("unknown option '--bogus'", message);
 
     char small_buffer[8];
 
@@ -2415,39 +2141,34 @@ TEST_F(argparserTest, error_message_formatting)
         parser, small_buffer, sizeof(small_buffer)); // [手順] - cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret_message_7); // [確認_異常系] - バッファー不足時の cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_STREQ(
-        "unknown",
-        small_buffer); // [確認_異常系] - small_buffer が "unknown" であること。(7 文字 + NUL に切り詰められたことの確認)
+    // [確認_異常系] - バッファー不足時の cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_message_7);
+    // [確認_異常系] - small_buffer が "unknown" であること。(7 文字 + NUL に切り詰められたことの確認)
+    EXPECT_STREQ("unknown", small_buffer);
 
     // Act_5
     int actual_ret_message_8 = cplat_argparser_handle_get_error_message(
         nullptr, message, sizeof(message)); // [手順] - cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_message_8); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_message_8);
 
     // Act_6
     int actual_ret_message_9 = cplat_argparser_handle_get_error_message(
         parser, nullptr, 1); // [手順] - cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert_6
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_message_9); // [確認_異常系] - buffer が nullptr の場合の cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - buffer が nullptr の場合の cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_message_9);
 
     // Act_7
     int actual_ret_message_10 = cplat_argparser_handle_get_error_message(
         parser, message, 0); // [手順] - cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert_7
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_message_10); // [確認_異常系] - サイズが 0 の場合の cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - サイズが 0 の場合の cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_message_10);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2471,29 +2192,28 @@ TEST_F(argparserTest, usage_formatting)
     const char *output = nullptr;
     const char *files[2] = {};
     size_t file_count = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", "verbose output",
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" を登録する。
+    // [状態] - フラグ "-v" / "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(
-                            parser, "-c", "--count", "N", "count value", CPLAT_ARGPARSER_REQUIRED,
-                            &count)); // [状態] - 必須の int オプション "-c" / "--count" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", "verbose output", &verbose));
+    // [状態] - 必須の int オプション "-c" / "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_option_string(parser, nullptr, "--name", "NAME", "display name", 0,
-                                                            &name)); // [状態] - 文字列オプション "--name" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", "count value",
+                                                                   CPLAT_ARGPARSER_REQUIRED, &count));
+    // [状態] - 文字列オプション "--name" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_string() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(
-                            parser, "input", "input file", CPLAT_ARGPARSER_REQUIRED,
-                            &input)); // [状態] - 必須の位置引数 "input" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_string(parser, nullptr, "--name", "NAME", "display name",
+                                                                      0, &name));
+    // [状態] - 必須の位置引数 "input" を登録する。
     // [状態確認] - "input" に対する cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(
-                            parser, "output", "output file", 0, &output)); // [状態] - 位置引数 "output" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "input", "input file",
+                                                                          CPLAT_ARGPARSER_REQUIRED, &input));
+    // [状態] - 位置引数 "output" を登録する。
     // [状態確認] - "output" に対する cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string_array(
-                            parser, "files", "additional files", 0, files, 2,
-                            &file_count)); // [状態] - フラグ、オプション、単数・可変長位置引数を一式登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "output", "output file", 0, &output));
+    // [状態] - フラグ、オプション、単数・可変長位置引数を一式登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string_array(parser, "files", "additional files", 0,
+                                                                                files, 2, &file_count));
 
     // Pre-Assert
 
@@ -2503,51 +2223,33 @@ TEST_F(argparserTest, usage_formatting)
     int actual_ret_argparser_get_usage = cplat_argparser_handle_get_usage(
         parser, usage, sizeof(usage),
         &required_size); // [手順] - usage 用のバッファーと required_size を指定して cplat_argparser_handle_get_usage() を呼び出す。
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_usage); // [確認_正常系] - cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_argparser_get_usage);
 
     // Assert
     std::string usage_text(usage);
-    EXPECT_EQ(strlen(usage) + 1,
-              required_size); // [確認_正常系] - required_size が strlen() の戻り値 + 1 と一致すること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr("Sample tool\n\n")); // [確認_正常系] - usage_text が "Sample tool\n\n" を含む文字列であること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr(
-            "Usage: sample [OPTIONS] <input> [output] [files...]\n")); // [確認_正常系] - usage_text が "Usage: sample [OPTIONS] <input> [output] [files...]\n" を含む文字列であること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr(
-            "\nPositional arguments:\n")); // [確認_正常系] - usage_text が "\nPositional arguments:\n" を含む文字列であること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr(
-            "  input                     input file (required)\n")); // [確認_正常系] - usage_text が "  input                     input file (required)\n" を含む文字列であること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr(
-            "  output                    output file\n")); // [確認_正常系] - usage_text が "  output                    output file\n" を含む文字列であること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr(
-            "  files                     additional files\n")); // [確認_正常系] - usage_text が "  files                     additional files\n" を含む文字列であること。
-    EXPECT_THAT(usage_text,
-                HasSubstr("\nOptions:\n")); // [確認_正常系] - usage_text が "\nOptions:\n" を含む文字列であること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr(
-            "  -v, --verbose             verbose output\n")); // [確認_正常系] - usage_text が "  -v, --verbose             verbose output\n" を含む文字列であること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr(
-            "  -c, --count N             count value (required)\n")); // [確認_正常系] - usage_text が "  -c, --count N             count value (required)\n" を含む文字列であること。
-    EXPECT_THAT(
-        usage_text,
-        HasSubstr(
-            "      --name NAME           display name\n")); // [確認_正常系] - usage_text が "      --name NAME           display name\n" を含む文字列であること。
+    // [確認_正常系] - required_size が strlen() の戻り値 + 1 と一致すること。
+    EXPECT_EQ(strlen(usage) + 1, required_size);
+    // [確認_正常系] - usage_text が "Sample tool\n\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("Sample tool\n\n"));
+    // [確認_正常系] - usage_text が "Usage: sample [OPTIONS] <input> [output] [files...]\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("Usage: sample [OPTIONS] <input> [output] [files...]\n"));
+    // [確認_正常系] - usage_text が "\nPositional arguments:\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("\nPositional arguments:\n"));
+    // [確認_正常系] - usage_text が "  input                     input file (required)\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("  input                     input file (required)\n"));
+    // [確認_正常系] - usage_text が "  output                    output file\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("  output                    output file\n"));
+    // [確認_正常系] - usage_text が "  files                     additional files\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("  files                     additional files\n"));
+    // [確認_正常系] - usage_text が "\nOptions:\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("\nOptions:\n"));
+    // [確認_正常系] - usage_text が "  -v, --verbose             verbose output\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("  -v, --verbose             verbose output\n"));
+    // [確認_正常系] - usage_text が "  -c, --count N             count value (required)\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("  -c, --count N             count value (required)\n"));
+    // [確認_正常系] - usage_text が "      --name NAME           display name\n" を含む文字列であること。
+    EXPECT_THAT(usage_text, HasSubstr("      --name NAME           display name\n"));
 
     size_t query_size = 0;
 
@@ -2557,9 +2259,8 @@ TEST_F(argparserTest, usage_formatting)
         &query_size); // [手順] - buffer に nullptr を指定してサイズ問い合わせのみ行う cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_usage_2); // [確認_正常系] - buffer が nullptr の場合の cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - buffer が nullptr の場合の cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_argparser_get_usage_2);
     EXPECT_EQ(required_size, query_size); // [確認_正常系] - query_size が required_size と一致すること。
 
     char small_buffer[16];
@@ -2571,41 +2272,35 @@ TEST_F(argparserTest, usage_formatting)
                                          &small_required); // [手順] - cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret_operation_1); // [確認_異常系] - バッファー不足時の cplat_argparser_handle_get_usage() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - バッファー不足時の cplat_argparser_handle_get_usage() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_operation_1);
     EXPECT_EQ(required_size, small_required); // [確認_異常系] - small_required が required_size と一致すること。
-    EXPECT_EQ(
-        (size_t)15,
-        strlen(
-            small_buffer)); // [確認_異常系] - small_buffer に対する strlen() の戻り値が 15 であること。(15 文字 + NUL に切り詰められたことの確認)
+    // [確認_異常系] - small_buffer に対する strlen() の戻り値が 15 であること。(15 文字 + NUL に切り詰められたことの確認)
+    EXPECT_EQ((size_t)15, strlen(small_buffer));
 
     // Act_4
     int actual_ret_operation_2 = cplat_argparser_handle_get_usage(
         nullptr, usage, sizeof(usage), nullptr); // [手順] - cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert_4
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_2); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_get_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_get_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_2);
 
     // Act_5
     int actual_ret_operation_3 = cplat_argparser_handle_get_usage(
         parser, nullptr, 0, nullptr); // [手順] - cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert_5
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_3); // [確認_異常系] - buffer と required が nullptr の場合の cplat_argparser_handle_get_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - buffer と required が nullptr の場合の cplat_argparser_handle_get_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_3);
 
     // Act_6
     int actual_ret_operation_4 = cplat_argparser_handle_get_usage(
         parser, usage, 0, nullptr); // [手順] - cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert_6
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_4); // [確認_異常系] - サイズが 0 で required が nullptr の場合の cplat_argparser_handle_get_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - サイズが 0 で required が nullptr の場合の cplat_argparser_handle_get_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_4);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2626,18 +2321,16 @@ TEST_F(argparserTest, print_usage_rejects_invalid_arguments)
         nullptr, stdout); // [手順] - cplat_argparser_handle_print_usage() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_1); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_print_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_print_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_1);
 
     // Act_2
     int actual_ret_operation_2 = cplat_argparser_handle_print_usage(
         parser, nullptr); // [手順] - cplat_argparser_handle_print_usage() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_2); // [確認_異常系] - stream が nullptr の場合の cplat_argparser_handle_print_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - stream が nullptr の場合の cplat_argparser_handle_print_usage() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_2);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2654,10 +2347,9 @@ TEST_F(argparserTest, print_usage_writes_to_stream)
         cplat_argparser_handle_create(0, nullptr, &options); // [状態] - 生成オプション付きの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", "verbose output",
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" を登録する。
+    // [状態] - フラグ "-v" / "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", "verbose output", &verbose));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stdout, HasSubstr("Usage: sample [OPTIONS]")))
@@ -2669,8 +2361,8 @@ TEST_F(argparserTest, print_usage_writes_to_stream)
         parser, stdout); // [手順] - cplat_argparser_handle_print_usage() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_argparser_handle_print_usage() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_print_usage() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2691,18 +2383,16 @@ TEST_F(argparserTest, print_error_messages_rejects_invalid_arguments)
         nullptr, stderr); // [手順] - cplat_argparser_handle_print_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_1); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_1);
 
     // Act_2
     int actual_ret_operation_2 = cplat_argparser_handle_print_error_messages(
         parser, nullptr); // [手順] - cplat_argparser_handle_print_error_messages() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_2); // [確認_異常系] - stream が nullptr の場合の cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - stream が nullptr の場合の cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_2);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2726,8 +2416,8 @@ TEST_F(argparserTest, print_error_messages_is_noop_without_error)
         parser, stderr); // [手順] - cplat_argparser_handle_print_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2743,14 +2433,13 @@ TEST_F(argparserTest, print_error_messages_writes_to_stream)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr,
-                                                   &verbose)); // [状態] - フラグ "-v" / "--verbose" を登録する。
+    // [状態] - フラグ "-v" / "--verbose" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", "--verbose", nullptr, &verbose));
 
-    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION,
-              cplat_argparser_handle_parse(parser)); // [状態] - "--bogus" の解析エラーを発生させた状態とする。
+    // [状態] - "--bogus" の解析エラーを発生させた状態とする。
     // [状態確認] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_parse(parser));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stderr, _))
@@ -2764,8 +2453,8 @@ TEST_F(argparserTest, print_error_messages_writes_to_stream)
         parser, stderr); // [手順] - cplat_argparser_handle_print_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              result); // [確認_正常系] - cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2780,16 +2469,14 @@ TEST_F(argparserTest, usage_program_name_resolution)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - program_name 未指定で parser を生成する。
     cplat_argparser *no_argv_parser =
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - argv を渡さずに parser を生成する。
-    ASSERT_NE(
-        nullptr,
-        parser); // [状態確認] - argv を指定した cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_NE(
-        nullptr,
-        no_argv_parser); // [状態確認] - argv が nullptr の場合の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    // [状態確認] - argv を指定した cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, parser);
+    // [状態確認] - argv が nullptr の場合の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, no_argv_parser);
     int verbose = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", nullptr, nullptr,
-                                                             &verbose)); // [状態] - フラグ "-v" を登録する。
+    // [状態] - フラグ "-v" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", nullptr, nullptr, &verbose));
     char usage[256];
 
     // Pre-Assert
@@ -2800,22 +2487,18 @@ TEST_F(argparserTest, usage_program_name_resolution)
         nullptr); // [手順] - 解析前の状態で cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_usage); // [確認_正常系] - 解析前の cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
-    EXPECT_THAT(
-        std::string(usage),
-        HasSubstr(
-            "Usage: mytool [OPTIONS]\n")); // [確認_正常系] - 解析前の std::string(usage) が "Usage: mytool [OPTIONS]\n" を含む文字列であること。
+    // [確認_正常系] - 解析前の cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_argparser_get_usage);
+    // [確認_正常系] - 解析前の std::string(usage) が "Usage: mytool [OPTIONS]\n" を含む文字列であること。
+    EXPECT_THAT(std::string(usage), HasSubstr("Usage: mytool [OPTIONS]\n"));
 
     // Act_2
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
         parser); // [手順] - argv[0] を "/usr/local/bin/mytool" とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_parse); // [確認_正常系] - argv[0] を "/usr/local/bin/mytool" とした cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - argv[0] を "/usr/local/bin/mytool" とした cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_argparser_parse);
 
     // Act_3
     int actual_ret_argparser_get_usage_2 = cplat_argparser_handle_get_usage(
@@ -2823,13 +2506,10 @@ TEST_F(argparserTest, usage_program_name_resolution)
         nullptr); // [手順] - 解析後の状態で cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert_3
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_usage_2); // [確認_正常系] - 解析後の cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
-    EXPECT_THAT(
-        std::string(usage),
-        HasSubstr(
-            "Usage: mytool [OPTIONS]\n")); // [確認_正常系] - 解析後の std::string(usage) が "Usage: mytool [OPTIONS]\n" を含む文字列であること。
+    // [確認_正常系] - 解析後の cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_argparser_get_usage_2);
+    // [確認_正常系] - 解析後の std::string(usage) が "Usage: mytool [OPTIONS]\n" を含む文字列であること。
+    EXPECT_THAT(std::string(usage), HasSubstr("Usage: mytool [OPTIONS]\n"));
 
     // Act_4
     int actual_ret_argparser_get_usage_3 = cplat_argparser_handle_get_usage(
@@ -2837,13 +2517,10 @@ TEST_F(argparserTest, usage_program_name_resolution)
         nullptr); // [手順] - argv を持たない parser を指定して cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert_4
-    ASSERT_EQ(
-        CPLAT_OK,
-        actual_ret_argparser_get_usage_3); // [確認_正常系] - argv を持たない parser に対する cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
-    EXPECT_THAT(
-        std::string(usage),
-        HasSubstr(
-            "Usage: {program}\n")); // [確認_正常系] - argv を持たない場合の std::string(usage) が "Usage: {program}\n" を含む文字列であること。
+    // [確認_正常系] - argv を持たない parser に対する cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_argparser_get_usage_3);
+    // [確認_正常系] - argv を持たない場合の std::string(usage) が "Usage: {program}\n" を含む文字列であること。
+    EXPECT_THAT(std::string(usage), HasSubstr("Usage: {program}\n"));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -2863,15 +2540,12 @@ TEST_F(argparserTest, handle_get_program_name_resolution)
         cplat_argparser_handle_create(argc, argv, nullptr); // [状態] - program_name 未指定で parser を生成する。
     cplat_argparser *no_argv_parser =
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - argv を渡さずに parser を生成する。
-    ASSERT_NE(
-        nullptr,
-        named_parser); // [状態確認] - program_name 指定時の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_NE(
-        nullptr,
-        resolved_parser); // [状態確認] - program_name 未指定時の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_NE(
-        nullptr,
-        no_argv_parser); // [状態確認] - argv が nullptr の場合の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    // [状態確認] - program_name 指定時の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, named_parser);
+    // [状態確認] - program_name 未指定時の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, resolved_parser);
+    // [状態確認] - argv が nullptr の場合の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, no_argv_parser);
 
     // Pre-Assert
 
@@ -2886,18 +2560,14 @@ TEST_F(argparserTest, handle_get_program_name_resolution)
         nullptr); // [手順] - nullptr ハンドルを指定して cplat_argparser_handle_get_program_name() を呼び出す。
 
     // Assert
-    EXPECT_STREQ(
-        "sample",
-        actual_named); // [確認_正常系] - program_name 指定時の cplat_argparser_handle_get_program_name() の戻り値が "sample" であること。
-    EXPECT_STREQ(
-        "mytool",
-        actual_resolved); // [確認_正常系] - argv[0] を "C:\\bin\\mytool.exe" とした cplat_argparser_handle_get_program_name() の戻り値が "mytool" であること。
-    EXPECT_EQ(
-        nullptr,
-        actual_no_argv); // [確認_正常系] - argv を持たない場合の cplat_argparser_handle_get_program_name() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        nullptr,
-        actual_null_parser); // [確認_異常系] - nullptr ハンドルに対する cplat_argparser_handle_get_program_name() の戻り値が nullptr であること。
+    // [確認_正常系] - program_name 指定時の cplat_argparser_handle_get_program_name() の戻り値が "sample" であること。
+    EXPECT_STREQ("sample", actual_named);
+    // [確認_正常系] - argv[0] を "C:\\bin\\mytool.exe" とした cplat_argparser_handle_get_program_name() の戻り値が "mytool" であること。
+    EXPECT_STREQ("mytool", actual_resolved);
+    // [確認_正常系] - argv を持たない場合の cplat_argparser_handle_get_program_name() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, actual_no_argv);
+    // [確認_異常系] - nullptr ハンドルに対する cplat_argparser_handle_get_program_name() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, actual_null_parser);
 
     // Cleanup
     cplat_argparser_handle_dispose(named_parser);
@@ -2910,30 +2580,26 @@ TEST_F(argparserTest, default_get_program_name_resolution)
 {
     // Arrange
     ARGV(cstr("/usr/local/bin/mytool"));
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_init(0, nullptr, nullptr)); // [状態] - argv を渡さずに既定パーサーを初期化する。
+    // [状態] - argv を渡さずに既定パーサーを初期化する。
     // [状態確認] - cplat_argparser_init() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_init(0, nullptr, nullptr));
 
     // Pre-Assert
 
     // Act
     const char *actual_no_argv =
         cplat_argparser_get_program_name(); // [手順] - argv を持たない既定パーサーの状態で cplat_argparser_get_program_name() を呼び出す。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_init(
-                  argc, argv,
-                  nullptr)); // [手順] - argv[0] を "/usr/local/bin/mytool" として cplat_argparser_init() を呼び出す。
+    // [手順] - argv[0] を "/usr/local/bin/mytool" として cplat_argparser_init() を呼び出す。
     // [確認_正常系] - cplat_argparser_init() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_init(argc, argv, nullptr));
     const char *actual_resolved =
         cplat_argparser_get_program_name(); // [手順] - 既定パーサーの状態で cplat_argparser_get_program_name() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        nullptr,
-        actual_no_argv); // [確認_正常系] - argv を持たない場合の cplat_argparser_get_program_name() の戻り値が nullptr であること。
-    EXPECT_STREQ(
-        "mytool",
-        actual_resolved); // [確認_正常系] - argv[0] を "/usr/local/bin/mytool" とした cplat_argparser_get_program_name() の戻り値が "mytool" であること。
+    // [確認_正常系] - argv を持たない場合の cplat_argparser_get_program_name() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, actual_no_argv);
+    // [確認_正常系] - argv[0] を "/usr/local/bin/mytool" とした cplat_argparser_get_program_name() の戻り値が "mytool" であること。
+    EXPECT_STREQ("mytool", actual_resolved);
 }
 
 // argv[0] のベース名から末尾の ".exe" だけを大文字小文字を区別せずに除去することの確認
@@ -2970,14 +2636,10 @@ TEST_F(argparserTest, usage_program_name_strips_executable_extension)
             nullptr); // [手順] - usage を取得する cplat_argparser_handle_get_usage() を呼び出す。
 
         // Assert
-        EXPECT_EQ(
-            CPLAT_OK,
-            actual_ret_argparser_get_usage); // [確認_正常系 回数=5] - cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
-        EXPECT_THAT(
-            std::string(usage),
-            HasSubstr(
-                test_case
-                    .expected_usage)); // [確認_正常系 回数=5] - std::string(usage) が test_case.expected_usage を含む文字列であること。
+        // [確認_正常系 回数=5] - cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, actual_ret_argparser_get_usage);
+        // [確認_正常系 回数=5] - std::string(usage) が test_case.expected_usage を含む文字列であること。
+        EXPECT_THAT(std::string(usage), HasSubstr(test_case.expected_usage));
 
         // Cleanup
         cplat_argparser_handle_dispose(parser);
@@ -2993,12 +2655,10 @@ TEST_F(argparserTest, parse_rejects_invalid_arguments)
         cplat_argparser_handle_create(0, argv, nullptr); // [状態] - argc 0 で生成した parser を用意する。
     cplat_argparser *null_argv_parser =
         cplat_argparser_handle_create(argc, nullptr, nullptr); // [状態] - argv nullptr で生成した parser を用意する。
-    ASSERT_NE(
-        nullptr,
-        zero_argc_parser); // [状態確認] - argc が 0 の場合の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_NE(
-        nullptr,
-        null_argv_parser); // [状態確認] - argv が nullptr の場合の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    // [状態確認] - argc が 0 の場合の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, zero_argc_parser);
+    // [状態確認] - argv が nullptr の場合の cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, null_argv_parser);
 
     // Pre-Assert
 
@@ -3007,40 +2667,31 @@ TEST_F(argparserTest, parse_rejects_invalid_arguments)
         cplat_argparser_handle_parse(nullptr); // [手順] - cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_1); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_1);
 
     // Act_2
     int actual_ret_operation_2 =
         cplat_argparser_handle_parse(zero_argc_parser); // [手順] - cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_2
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_2); // [確認_異常系] - argc が 0 の場合の cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - argc が 0 の場合の cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_2);
 
     // Act_3
     int actual_ret_operation_3 =
         cplat_argparser_handle_parse(null_argv_parser); // [手順] - cplat_argparser_handle_parse() を呼び出す。
 
     // Assert_3
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret_operation_3); // [確認_異常系] - argv が nullptr の場合の cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - argv が nullptr の場合の cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_operation_3);
 
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_error(
-            nullptr)); // [確認_異常系] - nullptr ハンドルに対する cplat_argparser_handle_get_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        nullptr,
-        cplat_argparser_handle_get_error_target(
-            nullptr)); // [確認_異常系] - nullptr ハンドルに対する cplat_argparser_handle_get_error_target() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        -1,
-        cplat_argparser_handle_get_error_index(
-            nullptr)); // [確認_異常系] - nullptr ハンドルに対する cplat_argparser_handle_get_error_index() の戻り値が -1 であること。
+    // [確認_異常系] - nullptr ハンドルに対する cplat_argparser_handle_get_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error(nullptr));
+    // [確認_異常系] - nullptr ハンドルに対する cplat_argparser_handle_get_error_target() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, cplat_argparser_handle_get_error_target(nullptr));
+    // [確認_異常系] - nullptr ハンドルに対する cplat_argparser_handle_get_error_index() の戻り値が -1 であること。
+    EXPECT_EQ(-1, cplat_argparser_handle_get_error_index(nullptr));
 
     // Cleanup
     cplat_argparser_handle_dispose(zero_argc_parser);
@@ -3070,21 +2721,16 @@ TEST_F(argparserTest, is_valid_long_name_rejects_invalid_names)
         "--name"); // [手順] - 正しい長い名前 "--name" を指定して test_argparser_is_valid_long_name() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0,
-        null_result); // [確認_異常系] - nullptr に対する test_argparser_is_valid_long_name() の戻り値が 0 であること。(不正な長い名前と判定したことの確認)
-    EXPECT_EQ(
-        0,
-        short_result); // [確認_異常系] - "--" に対する test_argparser_is_valid_long_name() の戻り値が 0 であること。(長さ不足を検出したことの確認)
-    EXPECT_EQ(
-        0,
-        wrong_prefix_result); // [確認_異常系] - "-name" に対する test_argparser_is_valid_long_name() の戻り値が 0 であること。(接頭辞不正を検出したことの確認)
-    EXPECT_EQ(
-        0,
-        equal_result); // [確認_異常系] - "--name=value" に対する test_argparser_is_valid_long_name() の戻り値が 0 であること。("=" を含む名前を拒否したことの確認)
-    EXPECT_EQ(
-        1,
-        valid_result); // [確認_正常系] - "--name" に対する test_argparser_is_valid_long_name() の戻り値が 1 であること。(正しい長い名前と判定したことの確認)
+    // [確認_異常系] - nullptr に対する test_argparser_is_valid_long_name() の戻り値が 0 であること。(不正な長い名前と判定したことの確認)
+    EXPECT_EQ(0, null_result);
+    // [確認_異常系] - "--" に対する test_argparser_is_valid_long_name() の戻り値が 0 であること。(長さ不足を検出したことの確認)
+    EXPECT_EQ(0, short_result);
+    // [確認_異常系] - "-name" に対する test_argparser_is_valid_long_name() の戻り値が 0 であること。(接頭辞不正を検出したことの確認)
+    EXPECT_EQ(0, wrong_prefix_result);
+    // [確認_異常系] - "--name=value" に対する test_argparser_is_valid_long_name() の戻り値が 0 であること。("=" を含む名前を拒否したことの確認)
+    EXPECT_EQ(0, equal_result);
+    // [確認_正常系] - "--name" に対する test_argparser_is_valid_long_name() の戻り値が 1 であること。(正しい長い名前と判定したことの確認)
+    EXPECT_EQ(1, valid_result);
 }
 
 // 位置引数登録の parser NULL と不正フラグが検出されることの確認
@@ -3107,12 +2753,10 @@ TEST_F(argparserTest, positional_register_rejects_null_parser_and_invalid_flags)
         &storage); // [手順] - 未定義フラグを指定して cplat_argparser_handle_register_positional_int() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_parser_result); // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invalid_flags_result); // [確認_異常系] - 不正フラグに対する cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - parser が nullptr の場合の cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_parser_result);
+    // [確認_異常系] - 不正フラグに対する cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_flags_result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -3126,10 +2770,9 @@ TEST_F(argparserTest, default_returns_null_when_lock_creation_fails)
     event.reason = CPLAT_SHUTDOWN_REASON_NORMAL_EXIT;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_local_lock_create(_))
-        .WillOnce(
-            Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から、default 用ロックの生成に対して CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_local_lock_create(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     cplat_argparser *parser = test_argparser_default_acquire(
@@ -3147,9 +2790,8 @@ TEST_F(argparserTest, default_returns_null_when_lock_creation_fails)
         nullptr); // [手順] - ロック未生成の状態で通常終了の event を指定して test_argparser_default_dispose_on_shutdown() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        nullptr,
-        parser); // [確認_異常系] - ロック生成失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
+    // [確認_異常系] - ロック生成失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, parser);
 }
 
 // default parser 本体の確保に失敗した場合に NULL が返ることの確認
@@ -3158,10 +2800,9 @@ TEST_F(argparserTest, default_returns_null_when_parser_allocation_fails)
     // Arrange
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_calloc(_, _))
-        .WillOnce(Return(
-            nullptr)); // [Pre-Assert確認_異常系] - default parser 本体を確保する cplat_calloc() が 1 回呼び出されること。
-                       // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    // [Pre-Assert確認_異常系] - default parser 本体を確保する cplat_calloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    EXPECT_CALL(mock_cplat_, cplat_calloc(_, _)).WillOnce(Return(nullptr));
 
     // Act
     cplat_argparser *parser = test_argparser_default_acquire(
@@ -3169,9 +2810,8 @@ TEST_F(argparserTest, default_returns_null_when_parser_allocation_fails)
         0); // [手順] - parser 本体の確保が失敗する状態で test_argparser_default_acquire() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        nullptr,
-        parser); // [確認_異常系] - parser 本体の確保失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
+    // [確認_異常系] - parser 本体の確保失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, parser);
 }
 
 // shutdown 登録失敗時に default parser が NULL を返しロックを破棄することの確認
@@ -3180,19 +2820,17 @@ TEST_F(argparserTest, default_returns_null_when_shutdown_registration_fails)
     // Arrange
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-        .WillOnce(
-            Return(CPLAT_ERR_UNKNOWN)); // [Pre-Assert確認_異常系] - cplat_shutdown_register() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_shutdown_register() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_shutdown_register() から、shutdown callback の登録に対して CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     cplat_argparser *parser = test_argparser_default_acquire(
         0, nullptr, nullptr, 0); // [手順] - shutdown 登録が失敗する状態で test_argparser_default_acquire() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        nullptr,
-        parser); // [確認_異常系] - shutdown 登録失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
+    // [確認_異常系] - shutdown 登録失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, parser);
 }
 
 // 各登録 API の引数検証と登録結果伝播が動作することの確認
@@ -3262,24 +2900,24 @@ TEST_F(argparserTest, register_wrappers_reject_invalid_storage_and_registration)
     int actual_ret_register_int_array = cplat_argparser_handle_register_option_int_array(
         parser, "-x", "--x", nullptr, nullptr, 0u, int_array, 1u,
         &int_count); // [手順] - int 配列オプション "-x" / "--x" を指定して cplat_argparser_handle_register_option_int_array() を呼び出す。
-    ASSERT_EQ(CPLAT_OK, actual_ret_register_int_array);
     // [確認_正常系] - cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_register_int_array);
     int option_int_array_duplicate = cplat_argparser_handle_register_option_int_array(
         parser, "-x", "--x2", nullptr, nullptr, 0u, int_array, 1u,
         &int_count); // [手順] - 重複する int 配列オプションを指定して cplat_argparser_handle_register_option_int_array() を呼び出す。
     int actual_ret_register_string_array = cplat_argparser_handle_register_option_string_array(
         parser, "-y", "--y", nullptr, nullptr, 0u, string_array, 1u,
         &string_count); // [手順] - string 配列オプション "-y" / "--y" を指定して cplat_argparser_handle_register_option_string_array() を呼び出す。
-    ASSERT_EQ(CPLAT_OK, actual_ret_register_string_array);
     // [確認_正常系] - cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_register_string_array);
     int option_string_array_duplicate = cplat_argparser_handle_register_option_string_array(
         parser, "-y", "--y2", nullptr, nullptr, 0u, string_array, 1u,
         &string_count); // [手順] - 重複する string 配列オプションを指定して cplat_argparser_handle_register_option_string_array() を呼び出す。
     int actual_ret_register_positional_array = cplat_argparser_handle_register_positional_string_array(
         parser, "tail", nullptr, 0u, string_array, 1u,
         &string_count); // [手順] - 可変長 string 位置引数 "tail" を指定して cplat_argparser_handle_register_positional_string_array() を呼び出す。
-    ASSERT_EQ(CPLAT_OK, actual_ret_register_positional_array);
     // [確認_正常系] - cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_register_positional_array);
     int positional_int_array_duplicate = cplat_argparser_handle_register_positional_int_array(
         parser, "tail2", nullptr, 0u, int_array, 1u,
         &int_count); // [手順] - 可変長位置引数の後に続く int 配列を指定して cplat_argparser_handle_register_positional_int_array() を呼び出す。
@@ -3288,66 +2926,46 @@ TEST_F(argparserTest, register_wrappers_reject_invalid_storage_and_registration)
         &string_count); // [手順] - 可変長位置引数の後に続く string 配列を指定して cplat_argparser_handle_register_positional_string_array() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        option_int_null); // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_option_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        option_string_null); // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_option_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        option_int_array_storage_null); // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        option_int_array_capacity_zero); // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        option_int_array_count_null); // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        option_string_array_storage_null); // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        option_string_array_capacity_zero); // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        option_string_array_count_null); // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_int_null); // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_string_null); // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_int_array_storage_null); // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_int_array_capacity_zero); // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_int_array_count_null); // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_string_array_storage_null); // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_string_array_capacity_zero); // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_string_array_count_null); // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        option_int_array_duplicate); // [確認_異常系] - 重複登録時の cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        option_string_array_duplicate); // [確認_異常系] - 重複登録時の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_int_array_duplicate); // [確認_異常系] - 可変長位置引数後の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_string_array_duplicate); // [確認_異常系] - 可変長位置引数後の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_option_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_int_null);
+    // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_option_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_string_null);
+    // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_int_array_storage_null);
+    // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_int_array_capacity_zero);
+    // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_int_array_count_null);
+    // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_string_array_storage_null);
+    // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_string_array_capacity_zero);
+    // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_string_array_count_null);
+    // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_positional_int() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_int_null);
+    // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_string_null);
+    // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_int_array_storage_null);
+    // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_int_array_capacity_zero);
+    // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_int_array_count_null);
+    // [確認_異常系] - storage が nullptr の場合の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_string_array_storage_null);
+    // [確認_異常系] - capacity が 0 の場合の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_string_array_capacity_zero);
+    // [確認_異常系] - count が nullptr の場合の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_string_array_count_null);
+    // [確認_異常系] - 重複登録時の cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, option_int_array_duplicate);
+    // [確認_異常系] - 重複登録時の cplat_argparser_handle_register_option_string_array() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION, option_string_array_duplicate);
+    // [確認_異常系] - 可変長位置引数後の cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_int_array_duplicate);
+    // [確認_異常系] - 可変長位置引数後の cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_string_array_duplicate);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -3363,14 +2981,14 @@ TEST_F(argparserTest, parse_rejects_null_tokens_and_handles_negative_positionals
     int count = 0;
     int values[2] = {};
     size_t value_count = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(
-                            parser, "-c", "--count", nullptr, nullptr, 0u,
-                            &count)); // [状態] - int オプション "-c" / "--count" を登録する。
+    // [状態] - int オプション "-c" / "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int_array(
-                            parser, "values", nullptr, 0u, values, 2u,
-                            &value_count)); // [状態] - 可変長 int 位置引数 "values" を登録する。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_int(parser, "-c", "--count", nullptr, nullptr, 0u, &count));
+    // [状態] - 可変長 int 位置引数 "values" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int_array(parser, "values", nullptr, 0u, values, 2u,
+                                                                             &value_count));
 
     // Pre-Assert
 
@@ -3407,21 +3025,16 @@ TEST_F(argparserTest, parse_rejects_null_tokens_and_handles_negative_positionals
         parser); // [手順] - 負数を可変長 int 位置引数として渡した状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        null_token_result); // [確認_異常系] - nullptr token に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        long_null_value_result); // [確認_異常系] - 長形式の nullptr 値に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        short_null_value_result); // [確認_異常系] - 短形式の nullptr 値に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_VALUE,
-        short_missing_value_result); // [確認_異常系] - 末尾の短形式オプションに対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_VALUE であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        negative_array_result); // [確認_正常系] - 負数の可変長 int 位置引数に対する cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - nullptr token に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_result);
+    // [確認_異常系] - 長形式の nullptr 値に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, long_null_value_result);
+    // [確認_異常系] - 短形式の nullptr 値に対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, short_null_value_result);
+    // [確認_異常系] - 末尾の短形式オプションに対する cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_MISSING_VALUE であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_VALUE, short_missing_value_result);
+    // [確認_正常系] - 負数の可変長 int 位置引数に対する cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, negative_array_result);
     EXPECT_EQ((size_t)1, value_count); // [確認_正常系] - value_count が 1 であること。
     EXPECT_EQ(-1, values[0]);          // [確認_正常系] - values[0] が -1 であること。
 
@@ -3460,15 +3073,12 @@ TEST_F(argparserTest, parse_classifies_bare_prefixes_and_unregistered_negative_v
         parser); // [手順] - 位置引数登録のない parser で負数形式の "-1" を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        double_dash_result); // [確認_異常系] - "--" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_TOO_MANY_ARGUMENTS,
-        single_dash_result); // [確認_異常系] - "-" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        negative_result); // [確認_異常系] - 登録のない負数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    // [確認_異常系] - "--" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, double_dash_result);
+    // [確認_異常系] - "-" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_TOO_MANY_ARGUMENTS であること。
+    EXPECT_EQ(CPLAT_ERR_TOO_MANY_ARGUMENTS, single_dash_result);
+    // [確認_異常系] - 登録のない負数を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, negative_result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -3484,15 +3094,15 @@ TEST_F(argparserTest, parse_searches_options_with_only_one_name)
     int short_flag = 0;
     int long_flag = 0;
     const char *positional = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", nullptr, nullptr,
-                                                             &short_flag)); // [状態] - フラグ "-a" を登録する。
+    // [状態] - フラグ "-a" を登録する。
     // [状態確認] - "-a" に対する cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(
-                            parser, "input", nullptr, 0u, &positional)); // [状態] - 位置引数 "input" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", nullptr, nullptr, &short_flag));
+    // [状態] - 位置引数 "input" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, nullptr, "--beta", nullptr,
-                                                             &long_flag)); // [状態] - フラグ "--beta" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "input", nullptr, 0u, &positional));
+    // [状態] - フラグ "--beta" を登録する。
     // [状態確認] - "--beta" に対する cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, nullptr, "--beta", nullptr, &long_flag));
 
     // Pre-Assert
 
@@ -3511,12 +3121,10 @@ TEST_F(argparserTest, parse_searches_options_with_only_one_name)
         parser); // [手順] - 同じ長さの未登録短形式オプション -b を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        unknown_long_result); // [確認_異常系] - "--zeta" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        unknown_short_result); // [確認_異常系] - "-b" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    // [確認_異常系] - "--zeta" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, unknown_long_result);
+    // [確認_異常系] - "-b" を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, unknown_short_result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -3541,10 +3149,8 @@ TEST_F(argparserTest, record_register_result_ignores_null_parser_and_success)
         CPLAT_OK); // [手順] - 有効な parser と成功結果を指定して test_argparser_record_register_result() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        (size_t)0,
-        cplat_argparser_handle_get_register_error_count(
-            parser)); // [確認_正常系] - 成功結果を無視した後の cplat_argparser_handle_get_register_error_count() の戻り値が 0 であること。
+    // [確認_正常系] - 成功結果を無視した後の cplat_argparser_handle_get_register_error_count() の戻り値が 0 であること。
+    EXPECT_EQ((size_t)0, cplat_argparser_handle_get_register_error_count(parser));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -3562,17 +3168,17 @@ TEST_F(argparserTest, parse_handles_positional_search_and_array_conversion_failu
     size_t value_count = 0;
     int numbers[1] = {};
     size_t number_count = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(
-                            parser, "text", nullptr, 0u, &text)); // [状態] - 位置引数 "text" を登録する。
+    // [状態] - 位置引数 "text" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_array(
-                            parser, "-n", "--number", nullptr, nullptr, 0u, numbers, 1u,
-                            &number_count)); // [状態] - int 配列オプション "-n" / "--number" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "text", nullptr, 0u, &text));
+    // [状態] - int 配列オプション "-n" / "--number" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int_array(
-                            parser, "values", nullptr, 0u, values, 1u,
-                            &value_count)); // [状態] - 可変長 int 位置引数 "values" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_array(parser, "-n", "--number", nullptr, nullptr, 0u,
+                                                                         numbers, 1u, &number_count));
+    // [状態] - 可変長 int 位置引数 "values" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_int_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int_array(parser, "values", nullptr, 0u, values, 1u,
+                                                                             &value_count));
 
     // Pre-Assert
 
@@ -3597,14 +3203,12 @@ TEST_F(argparserTest, parse_handles_positional_search_and_array_conversion_failu
         parser); // [手順] - int 配列へ変換できない値を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        unknown_long_result); // [確認_異常系] - 位置引数を含む未知長形式オプションの解析結果が UNKNOWN_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        negative_string_result); // [確認_異常系] - 文字列位置引数へ負数形式のトークンを渡した解析結果が UNKNOWN_OPTION であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER,
-              invalid_array_result); // [確認_異常系] - int 配列の不正値の解析結果が INVALID_INTEGER であること。
+    // [確認_異常系] - 位置引数を含む未知長形式オプションの解析結果が UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, unknown_long_result);
+    // [確認_異常系] - 文字列位置引数へ負数形式のトークンを渡した解析結果が UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, negative_string_result);
+    // [確認_異常系] - int 配列の不正値の解析結果が INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, invalid_array_result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -3643,17 +3247,17 @@ TEST_F(argparserTest, usage_handles_short_name_default_value_and_long_label)
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int flag = 0;
     const char *value = nullptr;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", nullptr, nullptr,
-                                                             &flag)); // [状態] - フラグ "-v" を登録する。
+    // [状態] - フラグ "-v" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_option_string(parser, "-n", nullptr, nullptr, nullptr, 0u,
-                                                            &value)); // [状態] - 文字列オプション "-n" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-v", nullptr, nullptr, &flag));
+    // [状態] - 文字列オプション "-n" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_string() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(
-                            parser, "123456789012345678901234567890", nullptr, 0u,
-                            &value)); // [状態] - 位置引数 "123456789012345678901234567890" を登録する。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_string(parser, "-n", nullptr, nullptr, nullptr, 0u, &value));
+    // [状態] - 位置引数 "123456789012345678901234567890" を登録する。
     // [状態確認] - cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string(parser, "123456789012345678901234567890",
+                                                                          nullptr, 0u, &value));
     char usage[512] = {};
     char *unexpected_argv[] = {cstr("prog"), cstr("-v=1")};
 
@@ -3670,16 +3274,14 @@ TEST_F(argparserTest, usage_handles_short_name_default_value_and_long_label)
         nullptr); // [手順] - 既定値名と長いラベルを含む状態で cplat_argparser_handle_get_usage() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNEXPECTED_VALUE,
-              unexpected_result); // [確認_異常系] - 短い名前のみのフラグの値指定が UNEXPECTED_VALUE であること。
-    EXPECT_EQ(CPLAT_OK,
-              usage_result); // [確認_正常系] - 既定値名と長いラベルを含む usage の取得結果が CPLAT_OK であること。
-    EXPECT_THAT(std::string(usage),
-                HasSubstr("-n VALUE")); // [確認_正常系] - value_name 未指定のオプションに VALUE が表示されること。
-    EXPECT_THAT(
-        std::string(usage),
-        HasSubstr(
-            "  123456789012345678901234567890\n                            \n")); // [確認_正常系] - 長いラベルの説明列が次行へ移ること。
+    // [確認_異常系] - 短い名前のみのフラグの値指定が UNEXPECTED_VALUE であること。
+    EXPECT_EQ(CPLAT_ERR_UNEXPECTED_VALUE, unexpected_result);
+    // [確認_正常系] - 既定値名と長いラベルを含む usage の取得結果が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, usage_result);
+    // [確認_正常系] - value_name 未指定のオプションに VALUE が表示されること。
+    EXPECT_THAT(std::string(usage), HasSubstr("-n VALUE"));
+    // [確認_正常系] - 長いラベルの説明列が次行へ移ること。
+    EXPECT_THAT(std::string(usage), HasSubstr("  123456789012345678901234567890\n                            \n"));
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -3716,12 +3318,12 @@ TEST_F(argparserTest, error_message_formats_all_error_results)
     }
 
     // Assert
-    ASSERT_EQ(sizeof(results) / sizeof(results[0]),
-              return_codes.size()); // [確認_正常系] - 全解析結果のメッセージ取得件数が一致すること。
+    // [確認_正常系] - 全解析結果のメッセージ取得件数が一致すること。
+    ASSERT_EQ(sizeof(results) / sizeof(results[0]), return_codes.size());
     for (int return_code : return_codes)
     {
-        EXPECT_EQ(CPLAT_OK,
-                  return_code); // [確認_正常系 回数=11] - 各解析結果のメッセージ取得結果が CPLAT_OK であること。
+        // [確認_正常系 回数=11] - 各解析結果のメッセージ取得結果が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, return_code);
     }
     EXPECT_STREQ("no error", message); // [確認_正常系] - 既定分岐のメッセージが no error であること。
 
@@ -3740,10 +3342,9 @@ TEST_F(argparserTest, error_message_returns_invalid_argument_when_snprintf_fails
     char message[128] = {'x'};
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _))
-        .WillRepeatedly(
-            Return(-1)); // [Pre-Assert確認_異常系] - エラー メッセージの snprintf() が任意の回数呼び出されること。
-                         // [Pre-Assert手順] - snprintf() から -1 を返す。
+    // [Pre-Assert確認_異常系] - エラー メッセージの snprintf() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - snprintf() から -1 を返す。
+    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _)).WillRepeatedly(Return(-1));
 
     // Act
     int result = cplat_argparser_handle_get_error_message(
@@ -3752,8 +3353,8 @@ TEST_F(argparserTest, error_message_returns_invalid_argument_when_snprintf_fails
             message)); // [手順] - snprintf() が失敗する状態で cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              result);           // [確認_異常系] - snprintf() 失敗時の取得結果が INVALID_ARGUMENT であること。
+    // [確認_異常系] - snprintf() 失敗時の取得結果が INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
     EXPECT_EQ('\0', message[0]); // [確認_異常系] - snprintf() 失敗時にメッセージ先頭が NUL になること。
 
     // Cleanup
@@ -3769,17 +3370,15 @@ TEST_F(argparserTest, register_error_message_formats_all_results)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int storage = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-a", "--alpha", nullptr,
-                                                   &storage)); // [状態] - フラグ "-a" / "--alpha" を登録する。
+    // [状態] - フラグ "-a" / "--alpha" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-a", "--beta", nullptr,
-                                                   &storage)); // [状態] - 重複登録エラーを積んだ状態とする。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--alpha", nullptr, &storage));
+    // [状態] - 重複登録エラーを積んだ状態とする。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
-    ASSERT_EQ((size_t)1,
-              cplat_argparser_handle_get_register_error_count(
-                  parser)); // [状態確認] - cplat_argparser_handle_get_register_error_count() の戻り値が 1 であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
+              cplat_argparser_handle_register_flag(parser, "-a", "--beta", nullptr, &storage));
+    // [状態確認] - cplat_argparser_handle_get_register_error_count() の戻り値が 1 であること。
+    ASSERT_EQ((size_t)1, cplat_argparser_handle_get_register_error_count(parser));
     char message[128] = {};
     const int results[] = {
         CPLAT_ERR_INVALID_ARGUMENT, CPLAT_ERR_OUT_OF_MEMORY, CPLAT_ERR_DUPLICATE_DEFINITION, CPLAT_OK,
@@ -3805,15 +3404,15 @@ TEST_F(argparserTest, register_error_message_formats_all_results)
             message)); // [手順] - 対象名が nullptr の状態で cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(sizeof(results) / sizeof(results[0]),
-              return_codes.size()); // [確認_正常系] - 全登録結果のメッセージ取得件数が一致すること。
+    // [確認_正常系] - 全登録結果のメッセージ取得件数が一致すること。
+    EXPECT_EQ(sizeof(results) / sizeof(results[0]), return_codes.size());
     for (int return_code : return_codes)
     {
-        EXPECT_EQ(CPLAT_OK,
-                  return_code); // [確認_正常系 回数=6] - 各登録結果のメッセージ取得結果が CPLAT_OK であること。
+        // [確認_正常系 回数=6] - 各登録結果のメッセージ取得結果が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, return_code);
     }
-    EXPECT_EQ(CPLAT_OK,
-              null_target_result); // [確認_正常系] - 対象名 nullptr のメッセージ取得結果が CPLAT_OK であること。
+    // [確認_正常系] - 対象名 nullptr のメッセージ取得結果が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, null_target_result);
     EXPECT_THAT(std::string(message), HasSubstr("'?'")); // [確認_正常系] - 対象名 nullptr が ? として表示されること。
 
     // Cleanup
@@ -3829,21 +3428,19 @@ TEST_F(argparserTest, register_error_message_returns_invalid_argument_when_snpri
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser);                             // [状態確認] - ハンドルが nullptr 以外 であること。
     int storage = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-a", "--alpha", nullptr,
-                                                   &storage)); // [状態] - フラグ "-a" / "--alpha" を登録する。
+    // [状態] - フラグ "-a" / "--alpha" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-a", "--beta", nullptr,
-                                                   &storage)); // [状態] - 重複登録エラーを積んだ状態とする。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--alpha", nullptr, &storage));
+    // [状態] - 重複登録エラーを積んだ状態とする。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
+              cplat_argparser_handle_register_flag(parser, "-a", "--beta", nullptr, &storage));
     char message[128] = {'x'};
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _))
-        .WillRepeatedly(
-            Return(-1)); // [Pre-Assert確認_異常系] - 登録エラー メッセージの snprintf() が任意の回数呼び出されること。
-                         // [Pre-Assert手順] - snprintf() から -1 を返す。
+    // [Pre-Assert確認_異常系] - 登録エラー メッセージの snprintf() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - snprintf() から -1 を返す。
+    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _)).WillRepeatedly(Return(-1));
 
     // Act
     int result = cplat_argparser_handle_get_register_error_message(
@@ -3852,8 +3449,8 @@ TEST_F(argparserTest, register_error_message_returns_invalid_argument_when_snpri
             message)); // [手順] - snprintf() が失敗する状態で cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              result);           // [確認_異常系] - snprintf() 失敗時の取得結果が INVALID_ARGUMENT であること。
+    // [確認_異常系] - snprintf() 失敗時の取得結果が INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
     EXPECT_EQ('\0', message[0]); // [確認_異常系] - snprintf() 失敗時にメッセージ先頭が NUL になること。
 
     // Cleanup
@@ -3887,11 +3484,9 @@ TEST_F(argparserTest, public_api_wrappers_are_callable)
 
     // Act
     char *parse_argv[] = {cstr("prog")};
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_init(
-                  1, parse_argv,
-                  "public API")); // [手順] - 公開 API 用の説明文を指定して cplat_argparser_init() を呼び出す。
+    // [手順] - 公開 API 用の説明文を指定して cplat_argparser_init() を呼び出す。
     // [確認_正常系] - cplat_argparser_init() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_init(1, parse_argv, "public API"));
     int flag_result = cplat_argparser_register_flag(
         "-f", "--flag", nullptr,
         &flag); // [手順] - フラグ "-f" / "--flag" を指定して cplat_argparser_register_flag() を呼び出す。
@@ -3956,72 +3551,53 @@ TEST_F(argparserTest, public_api_wrappers_are_callable)
         stderr); // [手順] - 標準エラーを指定して cplat_argparser_print_register_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              flag_result); // [確認_正常系] - cplat_argparser_register_flag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              int_result); // [確認_正常系] - cplat_argparser_register_option_int() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        string_result); // [確認_正常系] - cplat_argparser_register_option_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        int_array_result); // [確認_正常系] - cplat_argparser_register_option_int_array() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        string_array_result); // [確認_正常系] - cplat_argparser_register_option_string_array() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        positional_int_result); // [確認_正常系] - cplat_argparser_register_positional_int() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        positional_string_result); // [確認_正常系] - cplat_argparser_register_positional_string() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        positional_string_array_result); // [確認_正常系] - cplat_argparser_register_positional_string_array() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        positional_int_array_result); // [確認_異常系] - 可変長位置引数後の cplat_argparser_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        parse_result); // [確認_正常系] - オプション非出現時の cplat_argparser_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        invalid_register_result); // [確認_異常系] - 不正引数を指定した cplat_argparser_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        error_parse_result); // [確認_異常系] - 未知オプションを指定した cplat_argparser_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        error_result); // [確認_異常系] - cplat_argparser_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_STREQ(
-        "--unknown",
-        error_target);         // [確認_異常系] - cplat_argparser_get_error_target() の戻り値が "--unknown" であること。
+    // [確認_正常系] - cplat_argparser_register_flag() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, flag_result);
+    // [確認_正常系] - cplat_argparser_register_option_int() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, int_result);
+    // [確認_正常系] - cplat_argparser_register_option_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, string_result);
+    // [確認_正常系] - cplat_argparser_register_option_int_array() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, int_array_result);
+    // [確認_正常系] - cplat_argparser_register_option_string_array() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, string_array_result);
+    // [確認_正常系] - cplat_argparser_register_positional_int() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, positional_int_result);
+    // [確認_正常系] - cplat_argparser_register_positional_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, positional_string_result);
+    // [確認_正常系] - cplat_argparser_register_positional_string_array() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, positional_string_array_result);
+    // [確認_異常系] - 可変長位置引数後の cplat_argparser_register_positional_int_array() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_int_array_result);
+    // [確認_正常系] - オプション非出現時の cplat_argparser_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, parse_result);
+    // [確認_異常系] - 不正引数を指定した cplat_argparser_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_register_result);
+    // [確認_異常系] - 未知オプションを指定した cplat_argparser_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, error_parse_result);
+    // [確認_異常系] - cplat_argparser_get_error() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, error_result);
+    // [確認_異常系] - cplat_argparser_get_error_target() の戻り値が "--unknown" であること。
+    EXPECT_STREQ("--unknown", error_target);
     EXPECT_EQ(1, error_index); // [確認_異常系] - cplat_argparser_get_error_index() の戻り値が 1 であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        error_message_result); // [確認_正常系] - cplat_argparser_get_error_message() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_get_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, error_message_result);
     EXPECT_EQ(CPLAT_OK, usage_result);   // [確認_正常系] - cplat_argparser_get_usage() の戻り値が CPLAT_OK であること。
     EXPECT_GT(required_size, (size_t)0); // [確認_正常系] - required_size が 0 より大きいこと。
-    EXPECT_EQ(CPLAT_OK,
-              print_usage_result); // [確認_正常系] - cplat_argparser_print_usage() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        print_error_result); // [確認_正常系] - cplat_argparser_print_error_messages() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        (size_t)2,
-        register_error_count); // [確認_正常系] - cplat_argparser_get_register_error_count() の戻り値が 2 であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        register_error_result); // [確認_異常系] - cplat_argparser_get_register_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        nullptr,
-        register_error_target); // [確認_異常系] - cplat_argparser_get_register_error_target() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        register_error_message_result); // [確認_正常系] - cplat_argparser_get_register_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        print_register_error_result); // [確認_正常系] - cplat_argparser_print_register_error_messages() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_print_usage() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, print_usage_result);
+    // [確認_正常系] - cplat_argparser_print_error_messages() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, print_error_result);
+    // [確認_正常系] - cplat_argparser_get_register_error_count() の戻り値が 2 であること。
+    EXPECT_EQ((size_t)2, register_error_count);
+    // [確認_異常系] - cplat_argparser_get_register_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, register_error_result);
+    // [確認_異常系] - cplat_argparser_get_register_error_target() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, register_error_target);
+    // [確認_正常系] - cplat_argparser_get_register_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, register_error_message_result);
+    // [確認_正常系] - cplat_argparser_print_register_error_messages() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, print_register_error_result);
 }
 
 // usage 再計算時のバッファー不足が print_usage の戻り値へ伝播することの確認
@@ -4040,14 +3616,15 @@ TEST_F(argparserTest, print_usage_returns_buffer_too_small_when_usage_changes)
     // Pre-Assert
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_正常系] - usage のバッファー不足時に fprintf() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_malloc() から、usage バッファー確保前に説明文を変更し、製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat_, cplat_malloc(_))
         .WillOnce(
             [&](size_t size)
             {
                 previous_description = test_argparser_replace_program_description(parser, long_description);
                 return delegate_real_cplat_malloc(size);
-            }); // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_malloc() から、usage バッファー確保前に説明文を変更し、製品 (prod) の処理へ委譲する。
+            });
 
     // Act
     int result = cplat_argparser_handle_print_usage(
@@ -4058,9 +3635,8 @@ TEST_F(argparserTest, print_usage_returns_buffer_too_small_when_usage_changes)
         previous_description); // [手順] - 元の説明文のポインターを指定して test_argparser_replace_program_description() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        result); // [確認_異常系] - usage 再計算時の cplat_argparser_handle_print_usage() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - usage 再計算時の cplat_argparser_handle_print_usage() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4078,9 +3654,9 @@ TEST_F(argparserTest, print_error_messages_writes_buffer_too_small_message)
     char *argv[] = {cstr("prog"), const_cast<char *>(unknown_option.c_str())};
     test_argparser_apply_args(
         parser, 2, argv); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
-    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION,
-              cplat_argparser_handle_parse(parser)); // [状態] - 600 文字の未知オプションで解析エラーを発生させる。
+    // [状態] - 600 文字の未知オプションで解析エラーを発生させる。
     // [状態確認] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_parse(parser));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stderr, _))
@@ -4091,9 +3667,8 @@ TEST_F(argparserTest, print_error_messages_writes_buffer_too_small_message)
         parser, stderr); // [手順] - 長いエラーの状態で cplat_argparser_handle_print_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        result); // [確認_異常系] - 長いエラーに対する cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 長いエラーに対する cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4110,14 +3685,14 @@ TEST_F(argparserTest, print_error_messages_skips_message_when_snprintf_fails)
     char *argv[] = {cstr("prog"), cstr("--unknown")};
     test_argparser_apply_args(
         parser, 2, argv); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
-    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION,
-              cplat_argparser_handle_parse(parser)); // [状態] - 未知オプションで解析エラーを発生させる。
+    // [状態] - 未知オプションで解析エラーを発生させる。
     // [状態確認] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_parse(parser));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _))
-        .WillRepeatedly(Return(-1)); // [Pre-Assert確認_異常系] - snprintf() が任意の回数呼び出されること。
+    // [Pre-Assert確認_異常系] - snprintf() が任意の回数呼び出されること。
     // [Pre-Assert手順] - snprintf() から、エラー メッセージの出力に対して -1 を返す。
+    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _)).WillRepeatedly(Return(-1));
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stderr, _))
         .Times(
             1); // [Pre-Assert確認_正常系] - fprintf() が stderr を指定して 1 回呼び出されること。(メッセージを省略した区切り改行だけが出力されることの確認)
@@ -4127,9 +3702,8 @@ TEST_F(argparserTest, print_error_messages_skips_message_when_snprintf_fails)
         parser, stderr); // [手順] - snprintf() 失敗状態で cplat_argparser_handle_print_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        result); // [確認_異常系] - snprintf() 失敗時の cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - snprintf() 失敗時の cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4145,14 +3719,13 @@ TEST_F(argparserTest, print_register_error_messages_writes_buffer_too_small_mess
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     std::string long_name = "--" + std::string(600u, 'x');
     int storage = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-a", long_name.c_str(), nullptr,
-                                                   &storage)); // [状態] - 長い long_name のフラグ "-a" を登録する。
+    // [状態] - 長い long_name のフラグ "-a" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-b", long_name.c_str(), nullptr,
-                                                   &storage)); // [状態] - 長い対象名の登録エラーを発生させる。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", long_name.c_str(), nullptr, &storage));
+    // [状態] - 長い対象名の登録エラーを発生させる。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
+              cplat_argparser_handle_register_flag(parser, "-b", long_name.c_str(), nullptr, &storage));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stderr, _))
@@ -4164,9 +3737,8 @@ TEST_F(argparserTest, print_register_error_messages_writes_buffer_too_small_mess
         stderr); // [手順] - 長い対象の登録エラーの状態で cplat_argparser_handle_print_register_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        result); // [確認_異常系] - 長い登録エラーに対する cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - 長い登録エラーに対する cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4181,19 +3753,18 @@ TEST_F(argparserTest, print_register_error_messages_skips_message_when_snprintf_
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int storage = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-a", "--alpha", nullptr,
-                                                   &storage)); // [状態] - フラグ "-a" / "--alpha" を登録する。
+    // [状態] - フラグ "-a" / "--alpha" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-b", "--alpha", nullptr,
-                                                   &storage)); // [状態] - 登録エラーを 1 件発生させる。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", "--alpha", nullptr, &storage));
+    // [状態] - 登録エラーを 1 件発生させる。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
+              cplat_argparser_handle_register_flag(parser, "-b", "--alpha", nullptr, &storage));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _))
-        .WillRepeatedly(Return(-1)); // [Pre-Assert確認_異常系] - snprintf() が任意の回数呼び出されること。
+    // [Pre-Assert確認_異常系] - snprintf() が任意の回数呼び出されること。
     // [Pre-Assert手順] - snprintf() から、登録エラー メッセージの出力に対して -1 を返す。
+    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _)).WillRepeatedly(Return(-1));
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stderr, _))
         .Times(
             1); // [Pre-Assert確認_正常系] - fprintf() が stderr を指定して 1 回呼び出されること。(メッセージを省略した区切り改行だけが出力されることの確認)
@@ -4204,9 +3775,8 @@ TEST_F(argparserTest, print_register_error_messages_skips_message_when_snprintf_
         stderr); // [手順] - snprintf() が失敗する状態で cplat_argparser_handle_print_register_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        result); // [確認_異常系] - snprintf() 失敗時の cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - snprintf() 失敗時の cplat_argparser_handle_print_register_error_messages() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4226,9 +3796,9 @@ TEST_F(argparserTest, error_message_truncates_at_utf8_character_boundary)
     cplat_argparser *parser = cplat_argparser_handle_create(
         2, argv, nullptr);      // [状態] - "あ" を並べた未知のオプションを持つ parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION,
-              cplat_argparser_handle_parse(parser)); // [状態] - 未知オプションの解析エラーを発生させる。
+    // [状態] - 未知オプションの解析エラーを発生させる。
     // [状態確認] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_parse(parser));
     // "unknown option '--" (18 bytes) + "あ" * 1 (3 bytes) + 途中 2 bytes -> buffer_size = 24
     char buffer[24] = {};
 
@@ -4241,11 +3811,10 @@ TEST_F(argparserTest, error_message_truncates_at_utf8_character_boundary)
             buffer)); // [手順] - 文字の 2 バイト目で切れるバッファーを渡して cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_STREQ("unknown option '--\xE3\x81\x82",
-                 buffer); // [確認_異常系] - buffer が不完全な末尾文字を除いた完結した UTF-8 文字列であること。
+    // [確認_異常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - buffer が不完全な末尾文字を除いた完結した UTF-8 文字列であること。
+    EXPECT_STREQ("unknown option '--\xE3\x81\x82", buffer);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4264,13 +3833,13 @@ TEST_F(argparserTest, register_error_message_truncates_at_utf8_character_boundar
         long_opt += "\xE3\x81\x82";
     }
     int storage = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", long_opt.c_str(), nullptr,
-                                                             &storage)); // [状態] - 長い非 ASCII 名のフラグを登録する。
+    // [状態] - 長い非 ASCII 名のフラグを登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-b", long_opt.c_str(), nullptr,
-                                                   &storage)); // [状態] - 重複登録エラーを発生させる。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", long_opt.c_str(), nullptr, &storage));
+    // [状態] - 重複登録エラーを発生させる。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
+              cplat_argparser_handle_register_flag(parser, "-b", long_opt.c_str(), nullptr, &storage));
     // "failed to register '--" (22 bytes) + "あ" * 1 (3 bytes) + 途中 2 bytes -> buffer_size = 28
     char buffer[28] = {};
 
@@ -4283,11 +3852,10 @@ TEST_F(argparserTest, register_error_message_truncates_at_utf8_character_boundar
             buffer)); // [手順] - 文字の途中で切れるバッファーを渡して cplat_argparser_handle_get_register_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_STREQ("failed to register '--\xE3\x81\x82",
-                 buffer); // [確認_異常系] - buffer が完結した UTF-8 文字で終わること。
+    // [確認_異常系] - cplat_argparser_handle_get_register_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - buffer が完結した UTF-8 文字で終わること。
+    EXPECT_STREQ("failed to register '--\xE3\x81\x82", buffer);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4307,9 +3875,9 @@ TEST_F(argparserTest, error_message_keeps_complete_character_at_buffer_end)
     cplat_argparser *parser = cplat_argparser_handle_create(
         2, argv, nullptr);      // [状態] - "あ" を並べた未知のオプションを持つ parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION,
-              cplat_argparser_handle_parse(parser)); // [状態] - 未知オプションの解析エラーを発生させる。
+    // [状態] - 未知オプションの解析エラーを発生させる。
     // [状態確認] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    ASSERT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_parse(parser));
     // "unknown option '--" (18 bytes) + "あ" * 1 (3 bytes) + NUL (1 byte) = 22 bytes
     char buffer[22] = {};
 
@@ -4322,11 +3890,10 @@ TEST_F(argparserTest, error_message_keeps_complete_character_at_buffer_end)
             buffer)); // [手順] - 文字がちょうど収まる大きさのバッファーを渡して cplat_argparser_handle_get_error_message() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_STREQ("unknown option '--\xE3\x81\x82",
-                 buffer); // [確認_異常系] - buffer 末尾の完結した UTF-8 文字が保持されること。
+    // [確認_異常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+    // [確認_異常系] - buffer 末尾の完結した UTF-8 文字が保持されること。
+    EXPECT_STREQ("unknown option '--\xE3\x81\x82", buffer);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4342,23 +3909,20 @@ TEST_F(argparserTest, print_register_error_messages_returns_truncation_when_late
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     std::string long_name = "--" + std::string(600u, 'x');
     int storage = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-a", long_name.c_str(), nullptr,
-                                                   &storage)); // [状態] - 長い対象名のフラグ "--xxx..." を登録する。
+    // [状態] - 長い対象名のフラグ "--xxx..." を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-c", "--short", nullptr,
-                                                   &storage)); // [状態] - 短い対象名のフラグ "--short" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", long_name.c_str(), nullptr, &storage));
+    // [状態] - 短い対象名のフラグ "--short" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(
-        CPLAT_ERR_DUPLICATE_DEFINITION,
-        cplat_argparser_handle_register_flag(parser, "-b", long_name.c_str(), nullptr,
-                                             &storage)); // [状態] - 1 件目に 600 文字の対象名で登録エラーを起こす。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-c", "--short", nullptr, &storage));
+    // [状態] - 1 件目に 600 文字の対象名で登録エラーを起こす。
     // [状態確認] - 1 件目の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
     ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-d", "--short", nullptr,
-                                                   &storage)); // [状態] - 2 件目に短い対象名で登録エラーを起こす。
+              cplat_argparser_handle_register_flag(parser, "-b", long_name.c_str(), nullptr, &storage));
+    // [状態] - 2 件目に短い対象名で登録エラーを起こす。
     // [状態確認] - 2 件目の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
+              cplat_argparser_handle_register_flag(parser, "-d", "--short", nullptr, &storage));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stderr, _))
@@ -4371,9 +3935,8 @@ TEST_F(argparserTest, print_register_error_messages_returns_truncation_when_late
         stderr); // [手順] - 1 件目が切り詰められ 2 件目が収まる状態で cplat_argparser_handle_print_register_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_argparser_handle_print_register_error_messages() の戻り値が最初の失敗である CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_argparser_handle_print_register_error_messages() の戻り値が最初の失敗である CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4389,28 +3952,25 @@ TEST_F(argparserTest, print_register_error_messages_keeps_first_failure)
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     std::string long_name = "--" + std::string(600u, 'x');
     int storage = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-a", long_name.c_str(), nullptr,
-                                                   &storage)); // [状態] - 長い対象名のフラグ "--xxx..." を登録する。
+    // [状態] - 長い対象名のフラグ "--xxx..." を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_flag(parser, "-c", "--short", nullptr,
-                                                   &storage)); // [状態] - 短い対象名のフラグ "--short" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", long_name.c_str(), nullptr, &storage));
+    // [状態] - 短い対象名のフラグ "--short" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-b", long_name.c_str(), nullptr,
-                                                   &storage)); // [状態] - 1 件目に切り詰められる登録エラーを起こす。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-c", "--short", nullptr, &storage));
+    // [状態] - 1 件目に切り詰められる登録エラーを起こす。
     // [状態確認] - 1 件目の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
     ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
-              cplat_argparser_handle_register_flag(parser, "-d", "--short", nullptr,
-                                                   &storage)); // [状態] - 2 件目に短い対象名で登録エラーを起こす。
+              cplat_argparser_handle_register_flag(parser, "-b", long_name.c_str(), nullptr, &storage));
+    // [状態] - 2 件目に短い対象名で登録エラーを起こす。
     // [状態確認] - 2 件目の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_DUPLICATE_DEFINITION であること。
+    ASSERT_EQ(CPLAT_ERR_DUPLICATE_DEFINITION,
+              cplat_argparser_handle_register_flag(parser, "-d", "--short", nullptr, &storage));
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _))
-        .WillOnce(DoDefault())
-        .WillOnce(Return(-1)); // [Pre-Assert確認_異常系] - snprintf() が 2 回呼び出されること。
+    // [Pre-Assert確認_異常系] - snprintf() が 2 回呼び出されること。
     // [Pre-Assert手順] - snprintf() から 1 回目は既定処理 (切り詰め) を行い、2 回目は -1 を返す。
+    EXPECT_CALL(mock_stdio, snprintf(_, _, _, _, _, _)).WillOnce(DoDefault()).WillOnce(Return(-1));
     EXPECT_CALL(mock_stdio, fprintf(_, _, _, stderr, _))
         .Times(
             2); // [Pre-Assert確認_異常系] - 1 件目と区切り改行のため fprintf() が stderr を指定して 2 回呼び出されること。
@@ -4421,9 +3981,8 @@ TEST_F(argparserTest, print_register_error_messages_keeps_first_failure)
         stderr); // [手順] - 1 件目が切り詰め、2 件目で snprintf() が失敗する状態で cplat_argparser_handle_print_register_error_messages() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        actual_ret); // [確認_異常系] - cplat_argparser_handle_print_register_error_messages() の戻り値が最初に起きた CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - cplat_argparser_handle_print_register_error_messages() の戻り値が最初に起きた CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4437,9 +3996,9 @@ TEST_F(argparserTest, parse_skips_short_name_when_length_differs)
         cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
     int flag = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", nullptr, nullptr,
-                                                             &flag)); // [状態] - フラグ "-a" を登録する。
+    // [状態] - フラグ "-a" を登録する。
     // [状態確認] - cplat_argparser_handle_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser, "-a", nullptr, nullptr, &flag));
     test_argparser_replace_short_name(parser, 0u, "-abc"); // [状態] - 登録済み短い名前を長さ 4 の "-abc" へ差し替える。
 
     // Pre-Assert
@@ -4452,11 +4011,10 @@ TEST_F(argparserTest, parse_skips_short_name_when_length_differs)
         parser); // [手順] - 長さ 2 の短いオプション -a を解析対象とした状態で cplat_argparser_handle_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_UNKNOWN_OPTION,
-        result); // [確認_異常系] - 長さが一致しない短い名前を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(0,
-              flag); // [確認_異常系] - flag が 0 であること。(長さが一致しない短い名前では flag が変化しないことの確認)
+    // [確認_異常系] - 長さが一致しない短い名前を解析した cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, result);
+    // [確認_異常系] - flag が 0 であること。(長さが一致しない短い名前では flag が変化しないことの確認)
+    EXPECT_EQ(0, flag);
 
     // Cleanup
     cplat_argparser_handle_dispose(parser);
@@ -4472,11 +4030,12 @@ TEST_F(argparserTest, default_init_resets_previous_registrations)
     char second_usage[512] = {};
     char *argv[] = {cstr("prog"), cstr("--first")};
 
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_init(2, argv, "first description")); // [状態] - 既定パーサーを初期化する。
+    // [状態] - 既定パーサーを初期化する。
     // [状態確認] - cplat_argparser_init() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_register_flag("-f", "--first", nullptr,
-                                                      &first_flag)); // [状態] - フラグ "--first" を登録する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_init(2, argv, "first description"));
+    // [状態] - フラグ "--first" を登録する。
     // [状態確認] - cplat_argparser_register_flag() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_register_flag("-f", "--first", nullptr, &first_flag));
     (void)cplat_argparser_get_usage(first_usage, sizeof(first_usage), nullptr);
 
     // Pre-Assert
@@ -4496,33 +4055,23 @@ TEST_F(argparserTest, default_init_resets_previous_registrations)
         cplat_argparser_parse(); // [手順] - 再登録したフラグを解析対象とした状態で cplat_argparser_parse() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              init_result); // [確認_正常系] - 再初期化の cplat_argparser_init() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0u,
-        register_error_count_after_reset); // [確認_正常系] - 再初期化直後の cplat_argparser_get_register_error_count() の戻り値が 0u であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        second_register); // [確認_正常系] - 再初期化後に同じ名前を登録した cplat_argparser_register_flag() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        usage_result); // [確認_正常系] - 再初期化後の cplat_argparser_get_usage() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(
-        nullptr,
-        strstr(
-            second_usage,
-            "second description")); // [確認_正常系] - "second description" を探した strstr() の戻り値が nullptr 以外であること。
-    EXPECT_EQ(
-        nullptr,
-        strstr(
-            second_usage,
-            "first description")); // [確認_正常系] - "first description" を探した strstr() の戻り値が nullptr であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        parse_result); // [確認_正常系] - 再登録したフラグを解析した cplat_argparser_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 再初期化の cplat_argparser_init() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, init_result);
+    // [確認_正常系] - 再初期化直後の cplat_argparser_get_register_error_count() の戻り値が 0u であること。
+    EXPECT_EQ(0u, register_error_count_after_reset);
+    // [確認_正常系] - 再初期化後に同じ名前を登録した cplat_argparser_register_flag() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, second_register);
+    // [確認_正常系] - 再初期化後の cplat_argparser_get_usage() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, usage_result);
+    // [確認_正常系] - "second description" を探した strstr() の戻り値が nullptr 以外であること。
+    EXPECT_NE(nullptr, strstr(second_usage, "second description"));
+    // [確認_正常系] - "first description" を探した strstr() の戻り値が nullptr であること。
+    EXPECT_EQ(nullptr, strstr(second_usage, "first description"));
+    // [確認_正常系] - 再登録したフラグを解析した cplat_argparser_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, parse_result);
     EXPECT_EQ(1, second_flag); // [確認_正常系] - second_flag が 1 であること。(再登録した格納先へ結果が入ることの確認)
-    EXPECT_EQ(0,
-              first_flag); // [確認_正常系] - first_flag が 0 であること。(破棄した登録の格納先が更新されないことの確認)
+    // [確認_正常系] - first_flag が 0 であること。(破棄した登録の格納先が更新されないことの確認)
+    EXPECT_EQ(0, first_flag);
 }
 
 // 独自の検証エラーの取得・既定文生成・出力形式・置き換え・再解析での消去・UTF-8 境界切り詰めの確認
@@ -4533,127 +4082,83 @@ TEST_F(argparserTest, set_validation_error_records_retrieves_prints_and_clears)
     ARGV(cstr("tool"), cstr("--count"), cstr("0"));
     cplat_argparser *parser = cplat_argparser_handle_create(argc, argv, nullptr);
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", "回数", 0u,
-                                                         &count)); // [状態] - 整数オプション "--count" を登録する。
+    // [状態] - 整数オプション "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_parse(parser)); // [状態] - 引数 "--count 0" を解析する。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", "回数", 0u, &count));
+    // [状態] - 引数 "--count 0" を解析する。
     // [状態確認] - cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_parse(parser));
 
     char msg_buf[256] = {};
 
     // Act & Assert 1: カスタム文付きで登録・取得・出力
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_set_validation_error(
-            parser, CPLAT_ERR_OUT_OF_RANGE, "--count",
-            "count must be >= 1")); // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
-    EXPECT_STREQ(
-        "--count",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" と等しい文字列であること。
-    EXPECT_EQ(-1, cplat_argparser_handle_get_error_index(
-                      parser)); // [確認_正常系] - cplat_argparser_handle_get_error_index() の戻り値が -1 であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_error_message(
-            parser, msg_buf,
-            sizeof(
-                msg_buf))); // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("count must be >= 1",
-                 msg_buf); // [確認_正常系] - msg_buf が "count must be >= 1" と等しい文字列であること。
+    // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_OUT_OF_RANGE, "--count",
+                                                                    "count must be >= 1"));
+    // [確認_正常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, cplat_argparser_handle_get_error(parser));
+    // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" と等しい文字列であること。
+    EXPECT_STREQ("--count", cplat_argparser_handle_get_error_target(parser));
+    // [確認_正常系] - cplat_argparser_handle_get_error_index() の戻り値が -1 であること。
+    EXPECT_EQ(-1, cplat_argparser_handle_get_error_index(parser));
+    // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error_message(parser, msg_buf, sizeof(msg_buf)));
+    // [確認_正常系] - msg_buf が "count must be >= 1" と等しい文字列であること。
+    EXPECT_STREQ("count must be >= 1", msg_buf);
 
     testing::internal::CaptureStderr();
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_print_error_messages(
-            parser,
-            stderr)); // [確認_正常系] - cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_print_error_messages() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_print_error_messages(parser, stderr));
     std::string printed = testing::internal::GetCapturedStderr();
-    EXPECT_STREQ(
-        "error: count must be >= 1\n\n",
-        printed
-            .c_str()); // [確認_正常系] - 標準エラー出力へ出力された文字列が "error: count must be >= 1\n\n" と等しいこと。
+    // [確認_正常系] - 標準エラー出力へ出力された文字列が "error: count must be >= 1\n\n" と等しいこと。
+    EXPECT_STREQ("error: count must be >= 1\n\n", printed.c_str());
 
     // Act & Assert 2: message == NULL で既定文生成
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_set_validation_error(
-            parser, CPLAT_ERR_OUT_OF_RANGE, "--count",
-            nullptr)); // [確認_正常系] - message に nullptr を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_error_message(
-            parser, msg_buf,
-            sizeof(
-                msg_buf))); // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("value of '--count' is out of range",
-                 msg_buf); // [確認_正常系] - msg_buf が "value of '--count' is out of range" と等しい文字列であること。
+    // [確認_正常系] - message に nullptr を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK,
+              cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_OUT_OF_RANGE, "--count", nullptr));
+    // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error_message(parser, msg_buf, sizeof(msg_buf)));
+    // [確認_正常系] - msg_buf が "value of '--count' is out of range" と等しい文字列であること。
+    EXPECT_STREQ("value of '--count' is out of range", msg_buf);
 
     // Act & Assert 3: 無効値・NULL ハンドルを拒否し状態を変えないこと
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        cplat_argparser_handle_set_validation_error(
-            nullptr, CPLAT_ERR_OUT_OF_RANGE, "--x",
-            "x")); // [確認_異常系] - parser に nullptr を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        cplat_argparser_handle_set_validation_error(
-            parser, CPLAT_OK, "--x",
-            "x")); // [確認_異常系] - 結果コードに CPLAT_OK を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        cplat_argparser_handle_set_validation_error(
-            parser, CPLAT_ERR_UNKNOWN, "--x",
-            "x")); // [確認_異常系] - 結果コードに CPLAT_ERR_UNKNOWN を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        cplat_argparser_handle_set_validation_error(
-            parser, CPLAT_ERR_INVALID_ARGUMENT, "--x",
-            "x")); // [確認_異常系] - 結果コードに CPLAT_ERR_INVALID_ARGUMENT を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_OUT_OF_RANGE,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE のままであること。(拒否された呼び出しで状態が変わらないことの確認)
-    EXPECT_STREQ(
-        "--count",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" と等しい文字列のままであること。(拒否された呼び出しで状態が変わらないことの確認)
+    // [確認_異常系] - parser に nullptr を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              cplat_argparser_handle_set_validation_error(nullptr, CPLAT_ERR_OUT_OF_RANGE, "--x", "x"));
+    // [確認_異常系] - 結果コードに CPLAT_OK を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_argparser_handle_set_validation_error(parser, CPLAT_OK, "--x", "x"));
+    // [確認_異常系] - 結果コードに CPLAT_ERR_UNKNOWN を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_UNKNOWN, "--x", "x"));
+    // [確認_異常系] - 結果コードに CPLAT_ERR_INVALID_ARGUMENT を指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_INVALID_ARGUMENT, "--x", "x"));
+    // [確認_正常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE のままであること。(拒否された呼び出しで状態が変わらないことの確認)
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, cplat_argparser_handle_get_error(parser));
+    // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が "--count" と等しい文字列のままであること。(拒否された呼び出しで状態が変わらないことの確認)
+    EXPECT_STREQ("--count", cplat_argparser_handle_get_error_target(parser));
 
     // Act & Assert 4: UTF-8 多バイト文字の境界で切り詰められること
     const char utf8_msg[] = "\xE3\x81\x82\xE3\x81\x84\xE3\x81\x86"; // "あいう" (9 バイト)
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_set_validation_error(
-            parser, CPLAT_ERR_MISSING_REQUIRED, "--text",
-            utf8_msg)); // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK,
+              cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_MISSING_REQUIRED, "--text", utf8_msg));
     char small_buf[6] = {};
-    EXPECT_EQ(
-        CPLAT_ERR_BUFFER_TOO_SMALL,
-        cplat_argparser_handle_get_error_message(
-            parser, small_buf,
-            sizeof(
-                small_buf))); // [確認_異常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_STREQ(
-        "\xE3\x81\x82",
-        small_buf); // [確認_異常系] - small_buf が完結した UTF-8 文字 "あ" だけの文字列であること。(文字の境界で切り詰められることの確認)
+    // [確認_異常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
+              cplat_argparser_handle_get_error_message(parser, small_buf, sizeof(small_buf)));
+    // [確認_異常系] - small_buf が完結した UTF-8 文字 "あ" だけの文字列であること。(文字の境界で切り詰められることの確認)
+    EXPECT_STREQ("\xE3\x81\x82", small_buf);
 
     // Act & Assert 5: 次の解析開始で消えること
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_parse(
-                            parser)); // [手順] - 次の解析を開始するため cplat_argparser_handle_parse() を呼び出す。
+    // [手順] - 次の解析を開始するため cplat_argparser_handle_parse() を呼び出す。
     // [確認_正常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_OK であること。(再解析でエラーが消えることの確認)
-    EXPECT_EQ(
-        nullptr,
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が nullptr であること。(再解析でエラー対象が消えることの確認)
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_parse(parser));
+    // [確認_正常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_OK であること。(再解析でエラーが消えることの確認)
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error(parser));
+    // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が nullptr であること。(再解析でエラー対象が消えることの確認)
+    EXPECT_EQ(nullptr, cplat_argparser_handle_get_error_target(parser));
 
     cplat_argparser_handle_dispose(parser);
 }
@@ -4666,67 +4171,47 @@ TEST_F(argparserTest, set_validation_error_replaces_parse_error_and_supports_def
     ARGV(cstr("tool"), cstr("--unknown"));
     cplat_argparser *parser = cplat_argparser_handle_create(argc, argv, nullptr);
     ASSERT_NE(nullptr, parser); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", "回数", 0u,
-                                                         &count)); // [状態] - 整数オプション "--count" を登録する。
+    // [状態] - 整数オプション "--count" を登録する。
     // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION,
-              cplat_argparser_handle_parse(
-                  parser)); // [状態] - 未知のオプション "--unknown" を解析して解析エラーを発生させる。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser, "-c", "--count", "N", "回数", 0u, &count));
+    // [状態] - 未知のオプション "--unknown" を解析して解析エラーを発生させる。
     // [状態確認] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
-    EXPECT_EQ(1, cplat_argparser_handle_get_error_index(
-                     parser)); // [状態確認] - cplat_argparser_handle_get_error_index() の戻り値が 1 であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, cplat_argparser_handle_parse(parser));
+    // [状態確認] - cplat_argparser_handle_get_error_index() の戻り値が 1 であること。
+    EXPECT_EQ(1, cplat_argparser_handle_get_error_index(parser));
 
     // Act 1: 解析エラーの後に独自エラーを記録すると置き換わる
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_set_validation_error(
-            parser, CPLAT_ERR_DUPLICATE_OPTION, "--mode",
-            "dup mode")); // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_DUPLICATE_OPTION,
-        cplat_argparser_handle_get_error(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_DUPLICATE_OPTION であること。(解析エラーが置き換わることの確認)
-    EXPECT_STREQ(
-        "--mode",
-        cplat_argparser_handle_get_error_target(
-            parser)); // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が "--mode" と等しい文字列であること。
-    EXPECT_EQ(-1, cplat_argparser_handle_get_error_index(
-                      parser)); // [確認_正常系] - cplat_argparser_handle_get_error_index() の戻り値が -1 であること。
+    // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK,
+              cplat_argparser_handle_set_validation_error(parser, CPLAT_ERR_DUPLICATE_OPTION, "--mode", "dup mode"));
+    // [確認_正常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_DUPLICATE_OPTION であること。(解析エラーが置き換わることの確認)
+    EXPECT_EQ(CPLAT_ERR_DUPLICATE_OPTION, cplat_argparser_handle_get_error(parser));
+    // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が "--mode" と等しい文字列であること。
+    EXPECT_STREQ("--mode", cplat_argparser_handle_get_error_target(parser));
+    // [確認_正常系] - cplat_argparser_handle_get_error_index() の戻り値が -1 であること。
+    EXPECT_EQ(-1, cplat_argparser_handle_get_error_index(parser));
 
     char buf[128] = {};
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_handle_get_error_message(
-            parser, buf,
-            sizeof(
-                buf))); // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error_message(parser, buf, sizeof(buf)));
     EXPECT_STREQ("dup mode", buf); // [確認_正常系] - buf が "dup mode" と等しい文字列であること。
     cplat_argparser_handle_dispose(parser);
 
     // Act 2: 既定パーサー版が既定ハンドルへ記録する
     char *default_argv[] = {cstr("tool")};
-    ASSERT_EQ(CPLAT_OK, cplat_argparser_init(
-                            1, default_argv,
-                            nullptr)); // [手順] - 既定パーサーを初期化するため cplat_argparser_init() を呼び出す。
+    // [手順] - 既定パーサーを初期化するため cplat_argparser_init() を呼び出す。
     // [確認_正常系] - cplat_argparser_init() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK,
-              cplat_argparser_set_validation_error(
-                  CPLAT_ERR_MISSING_REQUIRED, "--input",
-                  nullptr)); // [確認_正常系] - cplat_argparser_set_validation_error() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_ERR_MISSING_REQUIRED,
-        cplat_argparser_get_error()); // [確認_正常系] - cplat_argparser_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
-    EXPECT_STREQ(
-        "--input",
-        cplat_argparser_get_error_target()); // [確認_正常系] - cplat_argparser_get_error_target() の戻り値が "--input" と等しい文字列であること。
-    EXPECT_EQ(
-        -1,
-        cplat_argparser_get_error_index()); // [確認_正常系] - cplat_argparser_get_error_index() の戻り値が -1 であること。
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_argparser_get_error_message(
-            buf, sizeof(buf))); // [確認_正常系] - cplat_argparser_get_error_message() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("'--input' is required",
-                 buf); // [確認_正常系] - buf が "'--input' is required" と等しい文字列であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_init(1, default_argv, nullptr));
+    // [確認_正常系] - cplat_argparser_set_validation_error() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_set_validation_error(CPLAT_ERR_MISSING_REQUIRED, "--input", nullptr));
+    // [確認_正常系] - cplat_argparser_get_error() の戻り値が CPLAT_ERR_MISSING_REQUIRED であること。
+    EXPECT_EQ(CPLAT_ERR_MISSING_REQUIRED, cplat_argparser_get_error());
+    // [確認_正常系] - cplat_argparser_get_error_target() の戻り値が "--input" と等しい文字列であること。
+    EXPECT_STREQ("--input", cplat_argparser_get_error_target());
+    // [確認_正常系] - cplat_argparser_get_error_index() の戻り値が -1 であること。
+    EXPECT_EQ(-1, cplat_argparser_get_error_index());
+    // [確認_正常系] - cplat_argparser_get_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_argparser_get_error_message(buf, sizeof(buf)));
+    // [確認_正常系] - buf が "'--input' is required" と等しい文字列であること。
+    EXPECT_STREQ("'--input' is required", buf);
 }

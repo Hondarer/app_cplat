@@ -49,18 +49,19 @@ TEST_F(fileFailureInjectionTest, set_size_reports_errno_when_ftruncate_fails)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - ftruncate() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - ftruncate() から 1 回目は errno に EIO を設定して -1 を返し、以降は libc の処理へ委譲する。
     EXPECT_CALL(mock_unistd, ftruncate(_, _, _, _, _))
         .WillOnce(DoAll(Assign(&errno, EIO), Return(-1)))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - ftruncate() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - ftruncate() から 1 回目は errno に EIO を設定して -1 を返し、以降は libc の処理へ委譲する。
+        .WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret = cplat_file_set_size(&file_, 16u, &detail); // [手順] - cplat_file_set_size() を呼び出す。
 
     // Assert
     EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_file_set_size() の戻り値が CPLAT_OK 以外であること。
-    EXPECT_EQ(EIO,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EIO であること。
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EIO であること。
+    EXPECT_EQ(EIO, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -75,18 +76,19 @@ TEST_F(fileFailureInjectionTest, get_size_reports_errno_when_fstat_fails)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - fstat() から 1 回目は errno に EBADF を設定して -1 を返し、以降は libc の処理へ委譲する。
     EXPECT_CALL(mock_sys_stat, fstat(_, _, _, _, _))
         .WillOnce(DoAll(Assign(&errno, EBADF), Return(-1)))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - fstat() から 1 回目は errno に EBADF を設定して -1 を返し、以降は libc の処理へ委譲する。
+        .WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret = cplat_file_get_size(&file_, &size, &detail); // [手順] - cplat_file_get_size() を呼び出す。
 
     // Assert
     EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_file_get_size() の戻り値が CPLAT_OK 以外であること。
-    EXPECT_EQ(EBADF,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    EXPECT_EQ(EBADF, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -101,18 +103,19 @@ TEST_F(fileFailureInjectionTest, get_id_reports_errno_when_fstat_fails)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - fstat() から 1 回目は errno に EBADF を設定して -1 を返し、以降は libc の処理へ委譲する。
     EXPECT_CALL(mock_sys_stat, fstat(_, _, _, _, _))
         .WillOnce(DoAll(Assign(&errno, EBADF), Return(-1)))
-        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - fstat() から 1 回目は errno に EBADF を設定して -1 を返し、以降は libc の処理へ委譲する。
+        .WillRepeatedly(DoDefault());
 
     // Act
     int actual_ret = cplat_file_get_id(&file_, &id, &detail); // [手順] - cplat_file_get_id() を呼び出す。
 
     // Assert
     EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_file_get_id() の戻り値が CPLAT_OK 以外であること。
-    EXPECT_EQ(EBADF,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    EXPECT_EQ(EBADF, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -150,11 +153,10 @@ TEST_F(fileFailureInjectionTest, open_reports_close_failure_before_opening_new_p
         &detail); // [手順] - 既存ハンドルを持つ状態で別のファイルを指定して cplat_file_open() を呼び出す。
 
     // Assert
-    EXPECT_NE(
-        CPLAT_OK,
-        actual_ret); // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_OK 以外であること。(既存ハンドルのクローズ失敗が返ったことの確認)
-    EXPECT_EQ(EBADF,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_OK 以外であること。(既存ハンドルのクローズ失敗が返ったことの確認)
+    EXPECT_NE(CPLAT_OK, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    EXPECT_EQ(EBADF, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -192,11 +194,10 @@ TEST_F(fileFailureInjectionTest, write_rejects_null_buffer_for_positive_length)
         &detail); // [手順] - オープン済みファイルに nullptr バッファーと長さ 1 を指定して cplat_file_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - nullptr バッファーを渡した cplat_file_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - nullptr バッファーを渡した cplat_file_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -217,8 +218,8 @@ TEST_F(fileFailureInjectionTest, read_succeeds_for_zero_length)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 長さ 0 の cplat_file_read() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        0u, read); // [確認_正常系] - read が 0u であること。(長さ 0 の読み取りで読み取りバイト数が 0 であることの確認)
+    // [確認_正常系] - read が 0u であること。(長さ 0 の読み取りで読み取りバイト数が 0 であることの確認)
+    EXPECT_EQ(0u, read);
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -238,11 +239,10 @@ TEST_F(fileFailureInjectionTest, read_rejects_null_buffer_when_open)
         &detail); // [手順] - オープン済みファイルに nullptr バッファーと長さ 1 を指定して cplat_file_read() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - nullptr バッファーを渡した cplat_file_read() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - nullptr バッファーを渡した cplat_file_read() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -262,11 +262,10 @@ TEST_F(fileFailureInjectionTest, read_rejects_null_output_when_open)
         &detail); // [手順] - オープン済みファイルに nullptr の読み取りバイト数出力先を指定して cplat_file_read() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - nullptr 出力先を渡した cplat_file_read() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - nullptr 出力先を渡した cplat_file_read() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -285,11 +284,10 @@ TEST_F(fileFailureInjectionTest, get_size_rejects_null_output_when_open)
         &detail); // [手順] - オープン済みファイルに nullptr のサイズ出力先を指定して cplat_file_get_size() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - nullptr 出力先を渡した cplat_file_get_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - nullptr 出力先を渡した cplat_file_get_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -308,11 +306,10 @@ TEST_F(fileFailureInjectionTest, get_id_rejects_null_output_when_open)
         &detail); // [手順] - オープン済みファイルに nullptr の ID 出力先を指定して cplat_file_get_id() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        actual_ret); // [確認_異常系] - nullptr 出力先を渡した cplat_file_get_id() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - nullptr 出力先を渡した cplat_file_get_id() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -333,11 +330,10 @@ TEST_F(fileFailureInjectionTest, flush_rejects_unopened_file)
                          &detail); // [手順] - 未オープンのファイルを指定して cplat_file_flush() を呼び出す。
 
     // Assert
-    EXPECT_NE(
-        CPLAT_OK,
-        actual_ret); // [確認_異常系] - 未オープンのファイルに対する cplat_file_flush() の戻り値が CPLAT_OK 以外であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - 未オープンのファイルに対する cplat_file_flush() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -355,10 +351,10 @@ TEST_F(fileFailureInjectionTest, close_rejects_null_file)
                                       &detail); // [手順] - nullptr を指定して cplat_file_close() を呼び出す。
 
     // Assert
-    EXPECT_NE(CPLAT_OK,
-              actual_ret); // [確認_異常系] - nullptr を渡した cplat_file_close() の戻り値が CPLAT_OK 以外であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - nullptr を渡した cplat_file_close() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -382,11 +378,10 @@ TEST_F(fileFailureInjectionTest, write_reports_os_failure)
                          &detail); // [手順] - 無効な記述子と 1 バイトを指定して cplat_file_write() を呼び出す。
 
     // Assert
-    EXPECT_NE(
-        CPLAT_OK,
-        actual_ret); // [確認_異常系] - cplat_file_write() の戻り値が CPLAT_OK 以外であること。(OS の書き込み失敗が通知されたことの確認)
-    EXPECT_EQ(EBADF,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    // [確認_異常系] - cplat_file_write() の戻り値が CPLAT_OK 以外であること。(OS の書き込み失敗が通知されたことの確認)
+    EXPECT_NE(CPLAT_OK, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    EXPECT_EQ(EBADF, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -410,11 +405,10 @@ TEST_F(fileFailureInjectionTest, read_reports_os_failure)
                         &detail); // [手順] - 無効な記述子と 1 バイトの読み取りを指定して cplat_file_read() を呼び出す。
 
     // Assert
-    EXPECT_NE(
-        CPLAT_OK,
-        actual_ret); // [確認_異常系] - cplat_file_read() の戻り値が CPLAT_OK 以外であること。(OS の読み取り失敗が通知されたことの確認)
-    EXPECT_EQ(EBADF,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    // [確認_異常系] - cplat_file_read() の戻り値が CPLAT_OK 以外であること。(OS の読み取り失敗が通知されたことの確認)
+    EXPECT_NE(CPLAT_OK, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    EXPECT_EQ(EBADF, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -435,11 +429,10 @@ TEST_F(fileFailureInjectionTest, flush_reports_os_failure)
                                       &detail); // [手順] - 無効な記述子を指定して cplat_file_flush() を呼び出す。
 
     // Assert
-    EXPECT_NE(
-        CPLAT_OK,
-        actual_ret); // [確認_異常系] - cplat_file_flush() の戻り値が CPLAT_OK 以外であること。(OS の flush 失敗が通知されたことの確認)
-    EXPECT_EQ(EBADF,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    // [確認_異常系] - cplat_file_flush() の戻り値が CPLAT_OK 以外であること。(OS の flush 失敗が通知されたことの確認)
+    EXPECT_NE(CPLAT_OK, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    EXPECT_EQ(EBADF, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -454,21 +447,21 @@ TEST_F(fileFailureInjectionTest, read_retries_after_interrupt)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - read() が 2 回呼び出されること。
+    // [Pre-Assert手順] - read() から 1 回目は errno に EINTR を設定して -1、2 回目は 4 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, _, _, _))
         .WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)))
-        .WillOnce(Return(4)); // [Pre-Assert確認_正常系] - read() が 2 回呼び出されること。
-    // [Pre-Assert手順] - read() から 1 回目は errno に EINTR を設定して -1、2 回目は 4 を返す。
+        .WillOnce(Return(4));
 
     // Act
     int actual_ret = cplat_file_read(&file_, buffer, sizeof(buffer), &read_bytes,
                                      &detail); // [手順] - cplat_file_read() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - 中断後に再試行した cplat_file_read() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        (size_t)4,
-        read_bytes); // [確認_正常系] - read_bytes が 4 であること。(再試行後の読み取りバイト数が 4 であることの確認)
+    // [確認_正常系] - 中断後に再試行した cplat_file_read() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    // [確認_正常系] - read_bytes が 4 であること。(再試行後の読み取りバイト数が 4 であることの確認)
+    EXPECT_EQ((size_t)4, read_bytes);
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -482,18 +475,19 @@ TEST_F(fileFailureInjectionTest, write_retries_after_interrupt)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - write() が 2 回呼び出されること。
+    // [Pre-Assert手順] - write() から 1 回目は errno に EINTR を設定して -1、2 回目は 4 を返す。
     EXPECT_CALL(mock_unistd, write(_, _, _, _, _, _))
         .WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)))
-        .WillOnce(Return(4)); // [Pre-Assert確認_正常系] - write() が 2 回呼び出されること。
-    // [Pre-Assert手順] - write() から 1 回目は errno に EINTR を設定して -1、2 回目は 4 を返す。
+        .WillOnce(Return(4));
 
     // Act
     int actual_ret = cplat_file_write(&file_, buffer, sizeof(buffer),
                                       &detail); // [手順] - cplat_file_write() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - 中断後に再試行した cplat_file_write() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 中断後に再試行した cplat_file_write() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
@@ -514,11 +508,10 @@ TEST_F(fileFailureInjectionTest, close_reports_os_failure)
                                       &detail); // [手順] - 無効な記述子を指定して cplat_file_close() を呼び出す。
 
     // Assert
-    EXPECT_NE(
-        CPLAT_OK,
-        actual_ret); // [確認_異常系] - cplat_file_close() の戻り値が CPLAT_OK 以外であること。(OS のクローズ失敗が通知されたことの確認)
-    EXPECT_EQ(EBADF,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    // [確認_異常系] - cplat_file_close() の戻り値が CPLAT_OK 以外であること。(OS のクローズ失敗が通知されたことの確認)
+    EXPECT_NE(CPLAT_OK, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EBADF であること。
+    EXPECT_EQ(EBADF, cplat_error_get_errno(&detail));
 }
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 

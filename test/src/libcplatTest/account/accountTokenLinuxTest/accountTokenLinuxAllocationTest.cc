@@ -48,18 +48,18 @@ TEST_P(accountTokenLinuxAllocationTest, from_id_returns_out_of_memory_and_releas
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL}; // [状態] - 詳細へ値を入れる。
 
     // Pre-Assert
-    ON_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillByDefault(Invoke(pwuid_found));
     // [状態] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返すように既定動作を設定する。
+    ON_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillByDefault(Invoke(pwuid_found));
     if (GetParam() == 7)
     {
-        EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillOnce(Invoke(grouplist_too_small));
         // [Pre-Assert確認_異常系] - 7 番目の確保の失敗では、getgrouplist() が 1 回だけ呼び出されること。
         // [Pre-Assert手順] - getgrouplist() から -1 と要素数 40 を返す。
+        EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillOnce(Invoke(grouplist_too_small));
     }
     else
     {
-        ON_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillByDefault(Invoke(grouplist_three));
         // [状態] - getgrouplist() から、補助グループ 3 個を設定して 3 を返すように既定動作を設定する。
+        ON_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillByDefault(Invoke(grouplist_three));
     }
 
     // Act
@@ -69,7 +69,7 @@ TEST_P(accountTokenLinuxAllocationTest, from_id_returns_out_of_memory_and_releas
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(nullptr, token);                      // [確認_異常系] - token_out に NULL が格納されること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE,
-              detail.domain);         // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(0, g_live_allocations); // [確認_異常系] - 確保した領域がすべて解放されること。
 }

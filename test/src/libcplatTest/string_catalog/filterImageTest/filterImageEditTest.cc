@@ -23,8 +23,9 @@ TEST_F(filterImageEditTest, remove_line_shifts_following_lines)
     char actual_line1[kLineWidth];
     int actual_remove_ret;
 
-    ASSERT_EQ(CPLAT_OK, compile_lines(lines, 3U, image)); // [状態] - 3 行の条件式をコンパイルする。
+    // [状態] - 3 行の条件式をコンパイルする。
     // [状態確認] - compile_lines() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, compile_lines(lines, 3U, image));
 
     // Pre-Assert
 
@@ -43,13 +44,10 @@ TEST_F(filterImageEditTest, remove_line_shifts_following_lines)
         sizeof(actual_line1)); // [手順] - 行 1 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        actual_remove_ret); // [確認_正常系] - cplat_string_catalog_filter_remove_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        2U,
-        actual_info
-            .line_count); // [確認_正常系] - actual_info.line_count が 2U であること。(削除で格納数が 3 から 1 件減ったことの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_remove_line() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_remove_ret);
+    // [確認_正常系] - actual_info.line_count が 2U であること。(削除で格納数が 3 から 1 件減ったことの確認)
+    EXPECT_EQ(2U, actual_info.line_count);
     EXPECT_STREQ("key == 1", actual_line0); // [確認_正常系] - actual_line0 が "key == 1" であること。
     EXPECT_STREQ("key == 3", actual_line1); // [確認_正常系] - actual_line1 が "key == 3" であること。
 }

@@ -18,8 +18,7 @@ TEST_F(pathNameExtensionTest, returns_last_extension_of_multi_dot_name)
     const char *actual = cplat_path_extension(path); // [手順] - cplat_path_extension() を呼び出す。
 
     // Assert
-    EXPECT_STREQ(".gz",
-                 actual); // [確認_正常系] - cplat_path_extension() の戻り値が ".gz" であること。
+    EXPECT_STREQ(".gz", actual); // [確認_正常系] - cplat_path_extension() の戻り値が ".gz" であること。
 }
 
 // ドットファイルの先頭ドットが拡張子とみなされないことの確認
@@ -34,8 +33,7 @@ TEST_F(pathNameExtensionTest, does_not_treat_leading_dot_as_extension)
     const char *actual = cplat_path_extension(path); // [手順] - cplat_path_extension() を呼び出す。
 
     // Assert
-    EXPECT_STREQ("",
-                 actual); // [確認_正常系] - cplat_path_extension() の戻り値が "" であること。
+    EXPECT_STREQ("", actual); // [確認_正常系] - cplat_path_extension() の戻り値が "" であること。
 }
 
 // ディレクトリ名にドットが含まれても拡張子とみなされないことの確認
@@ -50,8 +48,7 @@ TEST_F(pathNameExtensionTest, ignores_dot_in_directory_component)
     const char *actual = cplat_path_extension(path); // [手順] - cplat_path_extension() を呼び出す。
 
     // Assert
-    EXPECT_STREQ("",
-                 actual); // [確認_正常系] - cplat_path_extension() の戻り値が "" であること。
+    EXPECT_STREQ("", actual); // [確認_正常系] - cplat_path_extension() の戻り値が "" であること。
 }
 
 // 末尾がドットのみの場合にそのドットが拡張子として返ることの確認
@@ -95,7 +92,6 @@ TEST_F(pathNameExtensionTest, returns_pointer_to_terminator_when_no_extension)
     const char *actual = cplat_path_extension(path); // [手順] - cplat_path_extension() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        path + strlen(path),
-        actual); // [確認_正常系] - cplat_path_extension() の戻り値が path + strlen(path) と一致すること。(path の終端を指すことの確認)
+    // [確認_正常系] - cplat_path_extension() の戻り値が path + strlen(path) と一致すること。(path の終端を指すことの確認)
+    EXPECT_EQ(path + strlen(path), actual);
 }

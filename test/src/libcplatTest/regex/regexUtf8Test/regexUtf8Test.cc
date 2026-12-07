@@ -35,10 +35,8 @@ TEST_F(regexUtf8Test, decode_ascii_maps_one_byte_to_one_unit)
     EXPECT_TRUE(decoded); // [確認_正常系] - cplat_internal_regex_utf8_decode() の戻り値が true であること。
     EXPECT_EQ((std::size_t)3, units.size()); // [確認_正常系] - units.size() の戻り値が 3 であること。
     EXPECT_EQ(std::wstring(L"abc"), units);  // [確認_正常系] - units が std::wstring(L"abc") と一致すること。
-    ASSERT_EQ(
-        (std::size_t)4,
-        offsets
-            .size()); // [確認_正常系] - offsets.size() の戻り値が 4 であること。(写像表の要素数がコード単位数 + 1 であることの確認)
+    // [確認_正常系] - offsets.size() の戻り値が 4 であること。(写像表の要素数がコード単位数 + 1 であることの確認)
+    ASSERT_EQ((std::size_t)4, offsets.size());
     EXPECT_EQ((std::size_t)0, offsets[0]); // [確認_正常系] - offsets[0] が 0 であること。
     EXPECT_EQ((std::size_t)1, offsets[1]); // [確認_正常系] - offsets[1] が 1 であること。
     EXPECT_EQ((std::size_t)2, offsets[2]); // [確認_正常系] - offsets[2] が 2 であること。
@@ -89,18 +87,14 @@ TEST_F(regexUtf8Test, decode_astral_maps_one_code_point_to_surrogate_pair)
 
     // Assert
     EXPECT_TRUE(decoded); // [確認_正常系] - cplat_internal_regex_utf8_decode() の戻り値が true であること。
-    ASSERT_EQ(
-        (std::size_t)2,
-        units
-            .size()); // [確認_正常系] - units.size() の戻り値が 2 であること。(サロゲート ペアのコード単位数であることの確認)
+    // [確認_正常系] - units.size() の戻り値が 2 であること。(サロゲート ペアのコード単位数であることの確認)
+    ASSERT_EQ((std::size_t)2, units.size());
     EXPECT_EQ((wchar_t)0xD83D, units[0]);      // [確認_正常系] - units[0] が 0xD83D であること。
     EXPECT_EQ((wchar_t)0xDE00, units[1]);      // [確認_正常系] - units[1] が 0xDE00 であること。
     ASSERT_EQ((std::size_t)3, offsets.size()); // [確認_正常系] - offsets.size() の戻り値が 3 であること。
     EXPECT_EQ((std::size_t)0, offsets[0]);     // [確認_正常系] - offsets[0] が 0 であること。
-    EXPECT_EQ(
-        (std::size_t)0,
-        offsets
-            [1]); // [確認_正常系] - offsets[1] が 0 であること。(下位サロゲートにも同じ開始バイト オフセットが割り当たることの確認)
+    // [確認_正常系] - offsets[1] が 0 であること。(下位サロゲートにも同じ開始バイト オフセットが割り当たることの確認)
+    EXPECT_EQ((std::size_t)0, offsets[1]);
     EXPECT_EQ((std::size_t)4, offsets[2]); // [確認_正常系] - offsets[2] が 4 であること。
 }
 
@@ -124,8 +118,8 @@ TEST_F(regexUtf8Test, decode_rejects_invalid_utf8)
                                          offsets); // [手順] - cplat_internal_regex_utf8_decode() を呼び出す。
 
     // Assert
-    EXPECT_FALSE(
-        actual_ret_invalid_1); // [確認_異常系] - オーバー ロング表現 C0 80 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    // [確認_異常系] - オーバー ロング表現 C0 80 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(actual_ret_invalid_1);
 
     // Act_2
     bool actual_ret_invalid_2 =
@@ -133,8 +127,8 @@ TEST_F(regexUtf8Test, decode_rejects_invalid_utf8)
                                          offsets); // [手順] - cplat_internal_regex_utf8_decode() を呼び出す。
 
     // Assert_2
-    EXPECT_FALSE(
-        actual_ret_invalid_2); // [確認_異常系] - 単独サロゲート ED A0 80 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    // [確認_異常系] - 単独サロゲート ED A0 80 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(actual_ret_invalid_2);
 
     // Act_3
     bool actual_ret_invalid_3 =
@@ -142,8 +136,8 @@ TEST_F(regexUtf8Test, decode_rejects_invalid_utf8)
                                          offsets); // [手順] - cplat_internal_regex_utf8_decode() を呼び出す。
 
     // Assert_3
-    EXPECT_FALSE(
-        actual_ret_invalid_3); // [確認_異常系] - U+10FFFF を超える F5 80 80 80 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    // [確認_異常系] - U+10FFFF を超える F5 80 80 80 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(actual_ret_invalid_3);
 
     // Act_4
     bool actual_ret_invalid_4 =
@@ -151,8 +145,8 @@ TEST_F(regexUtf8Test, decode_rejects_invalid_utf8)
                                          offsets); // [手順] - cplat_internal_regex_utf8_decode() を呼び出す。
 
     // Assert_4
-    EXPECT_FALSE(
-        actual_ret_invalid_4); // [確認_異常系] - 途中で切れた E3 81 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    // [確認_異常系] - 途中で切れた E3 81 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(actual_ret_invalid_4);
 
     // Act_5
     bool actual_ret_invalid_5 =
@@ -160,8 +154,8 @@ TEST_F(regexUtf8Test, decode_rejects_invalid_utf8)
                                          offsets); // [手順] - cplat_internal_regex_utf8_decode() を呼び出す。
 
     // Assert_5
-    EXPECT_FALSE(
-        actual_ret_invalid_5); // [確認_異常系] - 後続バイト単独の 80 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    // [確認_異常系] - 後続バイト単独の 80 に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(actual_ret_invalid_5);
 }
 
 // コード単位列を UTF-8 へ戻せることの確認
@@ -221,10 +215,9 @@ TEST_F(regexUtf8Test, offset_conversion_rounds_inside_surrogate_pair)
     std::size_t begin_offset = 0;
     std::size_t end_offset = 0;
 
-    ASSERT_TRUE(cplat_internal_regex_utf8_decode(
-        text.data(), text.size(), units,
-        offsets)); // [状態] - BMP 外の 1 文字と ASCII 1 文字からなる文字列を変換しておく。
-                   // [状態確認] - cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    // [状態] - BMP 外の 1 文字と ASCII 1 文字からなる文字列を変換しておく。
+    // [状態確認] - cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    ASSERT_TRUE(cplat_internal_regex_utf8_decode(text.data(), text.size(), units, offsets));
     ASSERT_EQ((std::size_t)3, units.size()); // [状態確認] - units.size() の戻り値が 3 であること。
 
     // Pre-Assert
@@ -238,12 +231,10 @@ TEST_F(regexUtf8Test, offset_conversion_rounds_inside_surrogate_pair)
         1); // [手順] - 下位サロゲートを指す索引 1 を終了位置として指定して cplat_internal_regex_offset_of_end() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        (std::size_t)0,
-        begin_offset); // [確認_正常系] - 下位サロゲートを指す索引 1 に対する cplat_internal_regex_offset_of_begin() の戻り値が 0 であること。
-    EXPECT_EQ(
-        (std::size_t)4,
-        end_offset); // [確認_正常系] - 下位サロゲートを指す索引 1 に対する cplat_internal_regex_offset_of_end() の戻り値が 4 であること。
+    // [確認_正常系] - 下位サロゲートを指す索引 1 に対する cplat_internal_regex_offset_of_begin() の戻り値が 0 であること。
+    EXPECT_EQ((std::size_t)0, begin_offset);
+    // [確認_正常系] - 下位サロゲートを指す索引 1 に対する cplat_internal_regex_offset_of_end() の戻り値が 4 であること。
+    EXPECT_EQ((std::size_t)4, end_offset);
 }
 
 // バイト オフセットからコード単位索引を復元できることの確認
@@ -255,29 +246,25 @@ TEST_F(regexUtf8Test, index_of_offset_accepts_code_point_boundary_only)
     std::vector<std::size_t> offsets;
     std::size_t index = 0;
 
-    ASSERT_TRUE(cplat_internal_regex_utf8_decode(text.data(), text.size(), units,
-                                                 offsets)); // [状態] - 日本語 2 文字の文字列を変換しておく。
+    // [状態] - 日本語 2 文字の文字列を変換しておく。
     // [状態確認] - cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    ASSERT_TRUE(cplat_internal_regex_utf8_decode(text.data(), text.size(), units, offsets));
 
     // Pre-Assert
 
     // Act
 
     // Assert
-    EXPECT_TRUE(cplat_internal_regex_index_of_offset(
-        offsets, 3,
-        index)); // [確認_正常系] - 境界であるオフセット 3 に対する cplat_internal_regex_index_of_offset() の戻り値が true であること。
+    // [確認_正常系] - 境界であるオフセット 3 に対する cplat_internal_regex_index_of_offset() の戻り値が true であること。
+    EXPECT_TRUE(cplat_internal_regex_index_of_offset(offsets, 3, index));
     EXPECT_EQ((std::size_t)1, index); // [確認_正常系] - index が 1 であること。
-    EXPECT_TRUE(cplat_internal_regex_index_of_offset(
-        offsets, 6,
-        index)); // [確認_正常系] - 終端であるオフセット 6 に対する cplat_internal_regex_index_of_offset() の戻り値が true であること。
+    // [確認_正常系] - 終端であるオフセット 6 に対する cplat_internal_regex_index_of_offset() の戻り値が true であること。
+    EXPECT_TRUE(cplat_internal_regex_index_of_offset(offsets, 6, index));
     EXPECT_EQ((std::size_t)2, index); // [確認_正常系] - index が 2 であること。
-    EXPECT_FALSE(cplat_internal_regex_index_of_offset(
-        offsets, 1,
-        index)); // [確認_異常系] - 文字の途中であるオフセット 1 に対する cplat_internal_regex_index_of_offset() の戻り値が false であること。
-    EXPECT_FALSE(cplat_internal_regex_index_of_offset(
-        offsets, 7,
-        index)); // [確認_異常系] - 範囲外であるオフセット 7 に対する cplat_internal_regex_index_of_offset() の戻り値が false であること。
+    // [確認_異常系] - 文字の途中であるオフセット 1 に対する cplat_internal_regex_index_of_offset() の戻り値が false であること。
+    EXPECT_FALSE(cplat_internal_regex_index_of_offset(offsets, 1, index));
+    // [確認_異常系] - 範囲外であるオフセット 7 に対する cplat_internal_regex_index_of_offset() の戻り値が false であること。
+    EXPECT_FALSE(cplat_internal_regex_index_of_offset(offsets, 7, index));
 }
 
 // NULL の空入力と不正な後続バイトが安全に処理されることの確認
@@ -310,17 +297,17 @@ TEST_F(regexUtf8Test, decode_handles_empty_null_and_invalid_trail_inputs)
         offsets); // [手順] - 4 バイトのオーバー ロング表現を指定して cplat_internal_regex_utf8_decode() を呼び出す。
 
     // Assert
-    EXPECT_TRUE(
-        empty_result); // [確認_正常系] - nullptr の空入力に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    // [確認_正常系] - nullptr の空入力に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    EXPECT_TRUE(empty_result);
     EXPECT_TRUE(units.empty()); // [確認_正常系] - units.empty() の戻り値が true であること。
-    EXPECT_FALSE(
-        null_nonempty_result); // [確認_異常系] - nullptr の非空入力に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
-    EXPECT_FALSE(
-        invalid_trail_result); // [確認_異常系] - 不正な後続バイトに対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
-    EXPECT_FALSE(
-        overlong_three_result); // [確認_異常系] - 3 バイトのオーバー ロング表現に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
-    EXPECT_FALSE(
-        overlong_four_result); // [確認_異常系] - 4 バイトのオーバー ロング表現に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    // [確認_異常系] - nullptr の非空入力に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(null_nonempty_result);
+    // [確認_異常系] - 不正な後続バイトに対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(invalid_trail_result);
+    // [確認_異常系] - 3 バイトのオーバー ロング表現に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(overlong_three_result);
+    // [確認_異常系] - 4 バイトのオーバー ロング表現に対する cplat_internal_regex_utf8_decode() の戻り値が false であること。
+    EXPECT_FALSE(overlong_four_result);
 }
 
 // UTF-16 コード単位の不正なサロゲート構成が符号化を拒否することの確認
@@ -347,12 +334,12 @@ TEST_F(regexUtf8Test, encode_rejects_incomplete_surrogate_pairs)
         two_byte_units, encoded); // [手順] - 2 バイト文字を指定して cplat_internal_regex_utf8_encode() を呼び出す。
 
     // Assert
-    EXPECT_FALSE(
-        high_only_result); // [確認_異常系] - 上位サロゲート単独の cplat_internal_regex_utf8_encode() の戻り値が false であること。
-    EXPECT_FALSE(
-        high_then_ascii_result); // [確認_異常系] - 不完全なサロゲート ペアの cplat_internal_regex_utf8_encode() の戻り値が false であること。
-    EXPECT_TRUE(
-        two_byte_result); // [確認_正常系] - 2 バイト文字の cplat_internal_regex_utf8_encode() の戻り値が true であること。
+    // [確認_異常系] - 上位サロゲート単独の cplat_internal_regex_utf8_encode() の戻り値が false であること。
+    EXPECT_FALSE(high_only_result);
+    // [確認_異常系] - 不完全なサロゲート ペアの cplat_internal_regex_utf8_encode() の戻り値が false であること。
+    EXPECT_FALSE(high_then_ascii_result);
+    // [確認_正常系] - 2 バイト文字の cplat_internal_regex_utf8_encode() の戻り値が true であること。
+    EXPECT_TRUE(two_byte_result);
 }
 
 // オフセット変換の空写像、終端超過、サロゲート内部を処理することの確認
@@ -387,26 +374,20 @@ TEST_F(regexUtf8Test, offset_helpers_handle_empty_and_out_of_range_indices)
         index); // [手順] - 空写像とオフセット 0 を指定して cplat_internal_regex_index_of_offset() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        0U,
-        empty_begin); // [確認_正常系] - 空写像に対する cplat_internal_regex_offset_of_begin() の戻り値が 0U であること。
-    EXPECT_EQ(
-        1U,
-        out_begin); // [確認_正常系] - 範囲外の開始索引に対する cplat_internal_regex_offset_of_begin() の戻り値が 1U であること。(終端へ丸められたことの確認)
-    EXPECT_EQ(
-        0U,
-        empty_end); // [確認_正常系] - 空写像に対する cplat_internal_regex_offset_of_end() の戻り値が 0U であること。
-    EXPECT_EQ(
-        1U,
-        out_end); // [確認_正常系] - 範囲外の終了索引に対する cplat_internal_regex_offset_of_end() の戻り値が 1U であること。(終端へ丸められたことの確認)
-    EXPECT_EQ(
-        0U,
-        first_end); // [確認_正常系] - 先頭索引に対する cplat_internal_regex_offset_of_end() の戻り値が 0U であること。
-    EXPECT_EQ(
-        1U,
-        regular_end); // [確認_正常系] - 通常文字に対する cplat_internal_regex_offset_of_end() の戻り値が 1U であること。
-    EXPECT_FALSE(
-        empty_index_result); // [確認_異常系] - 空写像に対する cplat_internal_regex_index_of_offset() の戻り値が false であること。
+    // [確認_正常系] - 空写像に対する cplat_internal_regex_offset_of_begin() の戻り値が 0U であること。
+    EXPECT_EQ(0U, empty_begin);
+    // [確認_正常系] - 範囲外の開始索引に対する cplat_internal_regex_offset_of_begin() の戻り値が 1U であること。(終端へ丸められたことの確認)
+    EXPECT_EQ(1U, out_begin);
+    // [確認_正常系] - 空写像に対する cplat_internal_regex_offset_of_end() の戻り値が 0U であること。
+    EXPECT_EQ(0U, empty_end);
+    // [確認_正常系] - 範囲外の終了索引に対する cplat_internal_regex_offset_of_end() の戻り値が 1U であること。(終端へ丸められたことの確認)
+    EXPECT_EQ(1U, out_end);
+    // [確認_正常系] - 先頭索引に対する cplat_internal_regex_offset_of_end() の戻り値が 0U であること。
+    EXPECT_EQ(0U, first_end);
+    // [確認_正常系] - 通常文字に対する cplat_internal_regex_offset_of_end() の戻り値が 1U であること。
+    EXPECT_EQ(1U, regular_end);
+    // [確認_異常系] - 空写像に対する cplat_internal_regex_index_of_offset() の戻り値が false であること。
+    EXPECT_FALSE(empty_index_result);
 }
 
 // 有効な 2 バイト列と BMP 上位文字、終端索引を処理することの確認
@@ -434,21 +415,20 @@ TEST_F(regexUtf8Test, decode_encode_cover_two_byte_and_boundary_units)
     bool actual_ret_astral = cplat_internal_regex_utf8_decode(
         astral.data(), astral.size(), astral_units,
         astral_offsets); // [手順] - BMP 外の 1 文字を指定して cplat_internal_regex_utf8_decode() を呼び出す。
-    ASSERT_TRUE(actual_ret_astral);
     // [確認_正常系] - BMP 外の 1 文字に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    ASSERT_TRUE(actual_ret_astral);
     std::size_t end_index_offset = cplat_internal_regex_offset_of_end(
         astral_units, astral_offsets,
         astral_units
             .size()); // [手順] - コード単位数と等しい終了索引を指定して cplat_internal_regex_offset_of_end() を呼び出す。
 
     // Assert
-    EXPECT_TRUE(
-        two_byte_result); // [確認_正常系] - 有効な 2 バイト文字に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    // [確認_正常系] - 有効な 2 バイト文字に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    EXPECT_TRUE(two_byte_result);
     ASSERT_EQ((std::size_t)1, decoded_units.size()); // [確認_正常系] - decoded_units.size() の戻り値が 1 であること。
     EXPECT_EQ((wchar_t)0x00E9, decoded_units[0]);    // [確認_正常系] - decoded_units[0] が 0x00E9 であること。
-    EXPECT_TRUE(
-        private_use_result); // [確認_正常系] - U+E000 に対する cplat_internal_regex_utf8_encode() の戻り値が true であること。
-    EXPECT_EQ(
-        astral_offsets.back(),
-        end_index_offset); // [確認_正常系] - 終端索引に対する cplat_internal_regex_offset_of_end() の戻り値が astral_offsets.back() の戻り値と一致すること。
+    // [確認_正常系] - U+E000 に対する cplat_internal_regex_utf8_encode() の戻り値が true であること。
+    EXPECT_TRUE(private_use_result);
+    // [確認_正常系] - 終端索引に対する cplat_internal_regex_offset_of_end() の戻り値が astral_offsets.back() の戻り値と一致すること。
+    EXPECT_EQ(astral_offsets.back(), end_index_offset);
 }

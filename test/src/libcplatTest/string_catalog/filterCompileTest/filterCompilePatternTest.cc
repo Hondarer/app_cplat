@@ -68,9 +68,8 @@ TEST_F(filterCompilePatternTest, pattern_constants_are_numbered_per_line)
     while (offset < header.constant_size)
     {
         int actual_ret_read = string_catalog_filter_read_constant(constants, header.constant_size, offset, &constant);
-        ASSERT_EQ(
-            CPLAT_OK,
-            actual_ret_read); // [状態確認] - string_catalog_filter_read_constant() の戻り値が CPLAT_OK であること。
+        // [状態確認] - string_catalog_filter_read_constant() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, actual_ret_read);
         if ((constant.header.kind == (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_PATTERN) &&
             (actual_pattern_constants < 4U))
         {
@@ -81,24 +80,16 @@ TEST_F(filterCompilePatternTest, pattern_constants_are_numbered_per_line)
     }
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_OK,
-        cplat_string_catalog_filter_validate(
-            image_,
-            kImageSize)); // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        2U,
-        header
-            .pattern_count); // [確認_正常系] - header.pattern_count が 2U であること。(2 つのパターンの数を記録したことの確認)
-    EXPECT_EQ(
-        2U,
-        actual_pattern_constants); // [確認_正常系] - actual_pattern_constants が 2U であること。(パターンの種類の定数が 2 個あることの確認)
-    EXPECT_EQ(
-        0U, actual_slots
-                [0]); // [確認_正常系] - actual_slots[0] が 0U であること。(1 個目のパターンの番号が 0 であることの確認)
-    EXPECT_EQ(
-        1U, actual_slots
-                [1]); // [確認_正常系] - actual_slots[1] が 1U であること。(2 個目のパターンの番号が 1 であることの確認)
+    // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_string_catalog_filter_validate(image_, kImageSize));
+    // [確認_正常系] - header.pattern_count が 2U であること。(2 つのパターンの数を記録したことの確認)
+    EXPECT_EQ(2U, header.pattern_count);
+    // [確認_正常系] - actual_pattern_constants が 2U であること。(パターンの種類の定数が 2 個あることの確認)
+    EXPECT_EQ(2U, actual_pattern_constants);
+    // [確認_正常系] - actual_slots[0] が 0U であること。(1 個目のパターンの番号が 0 であることの確認)
+    EXPECT_EQ(0U, actual_slots[0]);
+    // [確認_正常系] - actual_slots[1] が 1U であること。(2 個目のパターンの番号が 1 であることの確認)
+    EXPECT_EQ(1U, actual_slots[1]);
 }
 
 // 正規表現として誤ったパターンは、変換の時点で行を無効にし、原因と位置を通知することの確認
@@ -120,14 +111,10 @@ TEST_F(filterCompilePatternTest, invalid_pattern_is_diagnosed_at_compile)
 
     // Assert
     EXPECT_EQ(1U, invalid_count); // [確認_異常系] - invalid_count が 1U であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN,
-        diagnostic
-            .error); // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN であること。
-    EXPECT_EQ(
-        21U,
-        diagnostic
-            .column); // [確認_異常系] - diagnostic.column が 21U であること。(パターンの字句の位置が誤りの位置であることの確認)
+    // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN, diagnostic.error);
+    // [確認_異常系] - diagnostic.column が 21U であること。(パターンの字句の位置が誤りの位置であることの確認)
+    EXPECT_EQ(21U, diagnostic.column);
 }
 
 // パターンを書けないフィールドと定数を、型の誤りとして拒否することの確認
@@ -149,18 +136,14 @@ TEST_F(filterCompilePatternTest, pattern_requires_string_field_and_string_litera
         "arg.job_name matches null"); // [手順] - null をパターンにした条件式を指定して compile_error_of() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH,
-        actual_key); // [確認_異常系] - 文字列キーへ書いた compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH,
-        actual_category); // [確認_異常系] - 分類値へ書いた compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH,
-        actual_number); // [確認_異常系] - 数値をパターンにした compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH,
-        actual_null); // [確認_異常系] - null をパターンにした compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    // [確認_異常系] - 文字列キーへ書いた compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, actual_key);
+    // [確認_異常系] - 分類値へ書いた compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, actual_category);
+    // [確認_異常系] - 数値をパターンにした compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, actual_number);
+    // [確認_異常系] - null をパターンにした compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, actual_null);
 }
 
 // 1 行のパターンの数の上限を超えた場合は、上限の超過として行を無効にすることの確認
@@ -180,10 +163,8 @@ TEST_F(filterCompilePatternTest, pattern_count_is_limited_per_line)
         "\"e\""); // [手順] - 上限を超える 5 個のパターンを書いた条件式を指定して compile_error_of() を呼び出す。
 
     // Assert
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE,
-        actual_at_limit); // [確認_正常系] - 上限の 4 個に対する compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED,
-        actual_over_limit); // [確認_異常系] - 5 個に対する compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED であること。
+    // [確認_正常系] - 上限の 4 個に対する compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_at_limit);
+    // [確認_異常系] - 5 個に対する compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED, actual_over_limit);
 }

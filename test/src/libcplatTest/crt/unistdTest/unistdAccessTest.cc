@@ -42,10 +42,9 @@ TEST_F(unistdAccessTest, returns_zero_for_existing_file)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_unistd_, access(_, _, _, StrEq("work.bin"), CPLAT_ACCESS_FMT_F_OK))
-        .WillOnce(Return(
-            0)); // [Pre-Assert確認_正常系] - access() が "work.bin" と等しい文字列、CPLAT_ACCESS_FMT_F_OK を指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - access() から 0 を返す。
+    // [Pre-Assert確認_正常系] - access() が "work.bin" と等しい文字列、CPLAT_ACCESS_FMT_F_OK を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - access() から 0 を返す。
+    EXPECT_CALL(mock_unistd_, access(_, _, _, StrEq("work.bin"), CPLAT_ACCESS_FMT_F_OK)).WillOnce(Return(0));
 
     // Act
     int actual_ret = cplat_access("work.bin", CPLAT_ACCESS_FMT_F_OK,
@@ -53,10 +52,8 @@ TEST_F(unistdAccessTest, returns_zero_for_existing_file)
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - cplat_access() の戻り値が 0 であること。
-    EXPECT_EQ(
-        0,
-        cplat_error_is_set(
-            &detail)); // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(detail に詳細エラーが記録されないことの確認)
+    // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(detail に詳細エラーが記録されないことの確認)
+    EXPECT_EQ(0, cplat_error_is_set(&detail));
 }
 
 // 存在しないファイルに対して cplat_access が errno とともに -1 を返すことの確認
@@ -66,12 +63,10 @@ TEST_F(unistdAccessTest, returns_minus1_for_missing_file)
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - access() が "missing.bin" と等しい文字列、CPLAT_ACCESS_FMT_F_OK を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - access() から、errno に ENOENT を設定して -1 を返す。
     EXPECT_CALL(mock_unistd_, access(_, _, _, StrEq("missing.bin"), CPLAT_ACCESS_FMT_F_OK))
-        .WillOnce(DoAll(
-            Assign(&errno, ENOENT),
-            Return(
-                -1))); // [Pre-Assert確認_異常系] - access() が "missing.bin" と等しい文字列、CPLAT_ACCESS_FMT_F_OK を指定して 1 回呼び出されること。
-                       // [Pre-Assert手順] - access() から、errno に ENOENT を設定して -1 を返す。
+        .WillOnce(DoAll(Assign(&errno, ENOENT), Return(-1)));
 
     // Act
     int actual_ret = cplat_access("missing.bin", CPLAT_ACCESS_FMT_F_OK,
@@ -79,11 +74,8 @@ TEST_F(unistdAccessTest, returns_minus1_for_missing_file)
 
     // Assert
     EXPECT_EQ(-1, actual_ret); // [確認_異常系] - cplat_access() の戻り値が -1 であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &detail,
-            CPLAT_CAUSE_NOT_FOUND)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NOT_FOUND が要因であることの確認)
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NOT_FOUND が要因であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NOT_FOUND));
 }
 #endif /* PLATFORM_LINUX */
 
@@ -101,8 +93,8 @@ TEST_F(unistdAccessTest, returns_minus1_for_null_path)
 
     // Assert
     EXPECT_EQ(-1, actual_ret); // [確認_異常系] - cplat_access() の戻り値が -1 であること。
-    EXPECT_EQ(EINVAL,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
+    EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 
 #if defined(PLATFORM_WINDOWS)
@@ -125,11 +117,8 @@ TEST_F(unistdAccessTest, returns_enametoolong_when_path_exceeds_wide_buffer)
 
     // Assert
     EXPECT_EQ(-1, actual_ret); // [確認_異常系] - cplat_access() の戻り値が -1 であること。
-    EXPECT_EQ(
-        1,
-        cplat_error_is(
-            &detail,
-            CPLAT_CAUSE_NAME_TOO_LONG)); // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NAME_TOO_LONG が要因であることの確認)
+    // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NAME_TOO_LONG が要因であることの確認)
+    EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NAME_TOO_LONG));
 }
 
 #endif /* PLATFORM_WINDOWS */
