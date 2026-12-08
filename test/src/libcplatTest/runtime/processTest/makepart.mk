@@ -16,5 +16,10 @@ ADD_SRCS := \
 	$(MYAPP_DIR)/prod/libsrc/cplat/base/result.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat/runtime/shutdown.c
 
+# 期限の計算 (cplat_deadline_*) が呼ぶ cplat_monotonic_time_now() へ、テストから失敗と時刻を注入するため、実装を取り込む
+# (deadline.c 自体の試験は clock/deadlineTest で行う)
+ADD_SRCS += \
+	$(MYAPP_DIR)/prod/libsrc/cplat/clock/deadline.c
+
 # ライブラリの指定
 LIBS += mock_libc mock_cplat

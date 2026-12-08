@@ -204,6 +204,7 @@
 #include <cplat/argparser/argparser.h>
 
 #include <cplat/clock/clock.h>
+#include <cplat/clock/deadline.h>
 #include <cplat/clock/local_time.h>
 #include <cplat/clock/monotonic_time.h>
 #include <cplat/clock/timespan.h>

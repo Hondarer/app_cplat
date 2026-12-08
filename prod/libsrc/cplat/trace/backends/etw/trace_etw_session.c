@@ -15,7 +15,9 @@
 #if defined(PLATFORM_WINDOWS)
 
     #include <cplat/base/windows_sdk.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <stdint.h>
+    #include <cplat/base/result.h>
+    #include <cplat/clock/timespan.h>
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/crt/string.h>
     #include <string.h> /* memset */

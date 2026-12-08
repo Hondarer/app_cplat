@@ -19,6 +19,7 @@
 #include <cplat/clock/clock.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/clock/monotonic_time.h>
+#include <cplat/clock/deadline.h>
 #include <cplat/clock/utc_time.h>
 #include <cplat/clock/local_time.h>
 #include <cplat/compress/compress.h>
@@ -360,6 +361,12 @@
                  int(CPLAT_API *)(const cplat_monotonic_time *, const cplat_monotonic_time *, int *)) \
     EXPORT_ENTRY(cplat_monotonic_time_equals, \
                  int(CPLAT_API *)(const cplat_monotonic_time *, const cplat_monotonic_time *, bool *)) \
+    /* cplat/clock/deadline.h */ \
+    EXPORT_ENTRY(cplat_timespan_is_valid_timeout, bool(CPLAT_API *)(cplat_timespan)) \
+    EXPORT_ENTRY(cplat_timespan_to_wait_milliseconds, int(CPLAT_API *)(const cplat_timespan *, int32_t *)) \
+    EXPORT_ENTRY(cplat_deadline_from_timespan, int(CPLAT_API *)(const cplat_timespan *, cplat_deadline *)) \
+    EXPORT_ENTRY(cplat_deadline_remaining, int(CPLAT_API *)(const cplat_deadline *, cplat_timespan *)) \
+    EXPORT_ENTRY(cplat_deadline_remaining_wait_milliseconds, int(CPLAT_API *)(const cplat_deadline *, int32_t *)) \
     /* cplat/clock/utc_time.h */ \
     EXPORT_ENTRY(cplat_utc_time_from_parts, int(CPLAT_API *)(int64_t, int64_t, cplat_utc_time *)) \
     EXPORT_ENTRY(cplat_utc_time_normalize, int(CPLAT_API *)(const cplat_utc_time *, cplat_utc_time *)) \

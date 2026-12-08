@@ -8,7 +8,8 @@
  *******************************************************************************
  */
 
-#include <cplat/base/wait_deadline.h>
+#include <cplat/base/result.h>
+#include <cplat/clock/timespan.h>
 #include <cplat/argparser/argparser.h>
 #include <cplat/console/console.h>
 #include <cplat/crt/string.h>

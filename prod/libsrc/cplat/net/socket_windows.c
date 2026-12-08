@@ -17,7 +17,7 @@
 
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <cplat/clock/deadline.h>
     #include <cplat/net/socket.h>
     #include <cplat/net/socket_internal.h>
     #include <cplat/sync/sync.h>
@@ -82,8 +82,8 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
  */
 static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out);
 
-static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_wait_deadline *deadline);
-static int sleep_until_deadline(const cplat_internal_wait_deadline *deadline);
+static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_deadline *deadline);
+static int sleep_until_deadline(const cplat_deadline *deadline);
 
 /** Winsock の初期化を 1 回に限定するためのフラグ。 */
 static cplat_once_flag s_startup_once = {0};
@@ -791,7 +791,7 @@ int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t cou
                                      unsigned char *ready_out, cplat_error *detail_out)
 {
     WSAPOLLFD poll_fds[CPLAT_SOCKET_WAIT_MAX];
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     size_t valid_count = 0U;
     size_t index;
     int poll_result;
@@ -802,7 +802,7 @@ int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t cou
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, result);
@@ -960,7 +960,7 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
 static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out)
 {
     WSAPOLLFD poll_fd;
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int poll_result;
     int result;
 
@@ -969,7 +969,7 @@ static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, 
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, result);
@@ -998,12 +998,11 @@ static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, 
     return cplat_internal_error_report_winsock_error_as(detail_out, (unsigned long)WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
 }
 
-static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_wait_deadline *deadline)
+static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_deadline *deadline)
 {
     while (1)
     {
-        uint32_t remaining_ms;
-        int expired;
+        int32_t wait_ms;
         int poll_timeout;
         int result;
         int poll_result;
@@ -1014,14 +1013,14 @@ static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_
         }
         else
         {
-            result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+            result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
             if (result != CPLAT_OK)
             {
                 WSASetLastError(WSAEFAULT);
                 return SOCKET_ERROR;
             }
 
-            poll_timeout = (int)remaining_ms;
+            poll_timeout = (int)wait_ms;
         }
 
         poll_result = WSAPoll(fds, count, poll_timeout);
@@ -1035,39 +1034,37 @@ static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_internal_
             return poll_result;
         }
 
-        result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+        result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
         if (result != CPLAT_OK)
         {
             WSASetLastError(WSAEFAULT);
             return SOCKET_ERROR;
         }
 
-        if (expired != 0)
+        if (wait_ms == 0)
         {
             return 0;
         }
     }
 }
 
-static int sleep_until_deadline(const cplat_internal_wait_deadline *deadline)
+static int sleep_until_deadline(const cplat_deadline *deadline)
 {
     while (1)
     {
-        uint32_t remaining_ms;
-        int expired;
-        int result =
-            cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)(INFINITE - 1U), &remaining_ms, &expired);
+        int32_t wait_ms;
+        int result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
         if (result != CPLAT_OK)
         {
             return result;
         }
 
-        if (expired != 0)
+        if (wait_ms == 0)
         {
             return CPLAT_OK;
         }
 
-        Sleep((DWORD)remaining_ms);
+        Sleep((DWORD)wait_ms);
     }
 }
 

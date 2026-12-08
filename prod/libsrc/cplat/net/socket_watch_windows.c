@@ -17,7 +17,7 @@
 
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <cplat/clock/deadline.h>
     #include <cplat/crt/stdlib.h>
     #include <cplat/net/socket.h>
     #include <cplat/net/socket_internal.h>
@@ -165,16 +165,6 @@ static int inspect_direction(cplat_socket_watch *watch, const socket_watch_direc
                              int *terminal_out, int *connect_error_out, cplat_error *detail_out);
 
 /**
- *  @brief          単調期限から切り上げた残り時間を取得します。
- *  @param[in]      deadline      期限。無期限の場合は上限値を返します。
- *  @param[out]     remaining_ms  切り上げた残り時間 [ms] の格納先。
- *  @param[out]     expired_out   期限到達済みなら 1、それ以外は 0。
- *  @return         @ref CPLAT_OK または時計取得・差分計算の結果コードを返します。
- */
-static int get_deadline_remaining(const cplat_internal_wait_deadline *deadline, uint32_t *remaining_ms,
-                                  int *expired_out);
-
-/**
  *  @brief          Windows の通知イベントを最大 50 [ms] 待ちます。
  *  @param[in]      events       待つイベントの配列。
  *  @param[in]      count        @p events の要素数。0 も指定できます。
@@ -187,7 +177,7 @@ static int get_deadline_remaining(const cplat_internal_wait_deadline *deadline, 
  *  see: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsawaitformultipleevents
  */
 static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_wait_cancel *cancel,
-                              const cplat_internal_wait_deadline *deadline, cplat_error *detail_out);
+                              const cplat_deadline *deadline, cplat_error *detail_out);
 
 /**
  *  @brief          受信待機の対象イベントを組み立てます。
@@ -220,8 +210,7 @@ static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_c
  *  @return         共通結果コードを返します。
  */
 static int wait_readable_many(cplat_socket_watch *const *watches, const size_t count, cplat_socket_wait_cancel *cancel,
-                              const cplat_internal_wait_deadline *deadline, unsigned char *ready_out,
-                              cplat_error *detail_out);
+                              const cplat_deadline *deadline, unsigned char *ready_out, cplat_error *detail_out);
 
 /**
  *  @brief          送信可能または接続完了まで 1 件の登録を待機します。
@@ -234,9 +223,8 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
  *  @return         共通結果コードを返します。
  */
 static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
-                                            const cplat_internal_wait_deadline *deadline,
-                                            const socket_watch_direction direction, int *terminal_out,
-                                            cplat_error *detail_out);
+                                            const cplat_deadline *deadline, const socket_watch_direction direction,
+                                            int *terminal_out, cplat_error *detail_out);
 
 /**
  *  @brief          相対タイムアウトから絶対期限を一度だけ求めて待機します。
@@ -520,12 +508,12 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
                                            cplat_socket_wait_cancel *cancel, const cplat_timespan timeout,
                                            unsigned char *ready_out, cplat_error *detail_out)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     size_t valid_count = 0U;
     int result;
 
     if (watches == NULL || count == 0U || count > CPLAT_SOCKET_WATCH_WAIT_MAX || ready_out == NULL ||
-        cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
+        !cplat_timespan_is_valid_timeout(timeout))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
@@ -550,7 +538,7 @@ int cplat_socket_watch_wait_readable_multi(cplat_socket_watch *const *watches, c
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, result);
@@ -566,7 +554,7 @@ int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wai
 {
     int terminal;
 
-    if (watch == NULL || watch->sock == INVALID_SOCKET || cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
+    if (watch == NULL || watch->sock == INVALID_SOCKET || !cplat_timespan_is_valid_timeout(timeout))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
@@ -731,17 +719,16 @@ int cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpo
                                cplat_socket_wait_cancel *cancel, const cplat_timespan timeout, cplat_error *detail_out)
 {
     struct sockaddr_in native;
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int connect_result;
     int result;
 
-    if (watch == NULL || watch->sock == INVALID_SOCKET || endpoint == NULL ||
-        cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
+    if (watch == NULL || watch->sock == INVALID_SOCKET || endpoint == NULL || !cplat_timespan_is_valid_timeout(timeout))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, result);
@@ -1113,19 +1100,10 @@ static int inspect_direction(cplat_socket_watch *watch, const socket_watch_direc
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int get_deadline_remaining(const cplat_internal_wait_deadline *deadline, uint32_t *remaining_ms,
-                                  int *expired_out)
-{
-    return cplat_internal_wait_deadline_remaining_ms(deadline, INFINITE - 1U, remaining_ms, expired_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
 static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_wait_cancel *cancel,
-                              const cplat_internal_wait_deadline *deadline, cplat_error *detail_out)
+                              const cplat_deadline *deadline, cplat_error *detail_out)
 {
-    uint32_t remaining_ms;
-    int expired;
+    int32_t remaining_ms;
     DWORD wait_ms;
     int remaining_result;
 
@@ -1134,18 +1112,20 @@ static int wait_native_events(WSAEVENT *events, const DWORD count, cplat_socket_
         return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
     }
 
-    remaining_result = get_deadline_remaining(deadline, &remaining_ms, &expired);
+    remaining_result = cplat_deadline_remaining_wait_milliseconds(deadline, &remaining_ms);
     if (remaining_result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, remaining_result);
     }
 
-    if (expired != 0)
+    if (remaining_ms == 0)
     {
         return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
     }
 
-    wait_ms = remaining_ms > SOCKET_WATCH_CANCEL_CHECK_MS ? SOCKET_WATCH_CANCEL_CHECK_MS : (DWORD)remaining_ms;
+    /* 無期限の期限は負の値になるため、取り消しを確かめる間隔で待つ。 */
+    wait_ms = (remaining_ms < 0 || (uint32_t)remaining_ms > SOCKET_WATCH_CANCEL_CHECK_MS) ? SOCKET_WATCH_CANCEL_CHECK_MS
+                                                                                          : (DWORD)remaining_ms;
 
     if (count == 0U)
     {
@@ -1253,8 +1233,7 @@ static DWORD make_one_wait_events(cplat_socket_watch *watch, cplat_socket_wait_c
 /* Doxygen コメントは、宣言に記載 */
 
 static int wait_readable_many(cplat_socket_watch *const *watches, const size_t count, cplat_socket_wait_cancel *cancel,
-                              const cplat_internal_wait_deadline *deadline, unsigned char *ready_out,
-                              cplat_error *detail_out)
+                              const cplat_deadline *deadline, unsigned char *ready_out, cplat_error *detail_out)
 {
     WSAEVENT wait_events[2U * CPLAT_SOCKET_WATCH_WAIT_MAX + 1U];
 
@@ -1361,15 +1340,14 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
         }
 
         {
-            uint32_t remaining_ms;
-            int expired;
-            const int deadline_result = get_deadline_remaining(deadline, &remaining_ms, &expired);
+            int32_t remaining_ms;
+            const int deadline_result = cplat_deadline_remaining_wait_milliseconds(deadline, &remaining_ms);
             if (deadline_result != CPLAT_OK)
             {
                 return cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
 
-            if (expired != 0)
+            if (remaining_ms == 0)
             {
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
             }
@@ -1394,9 +1372,8 @@ static int wait_readable_many(cplat_socket_watch *const *watches, const size_t c
 /* Doxygen コメントは、宣言に記載 */
 
 static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
-                                            const cplat_internal_wait_deadline *deadline,
-                                            const socket_watch_direction direction, int *terminal_out,
-                                            cplat_error *detail_out)
+                                            const cplat_deadline *deadline, const socket_watch_direction direction,
+                                            int *terminal_out, cplat_error *detail_out)
 {
     WSAEVENT wait_events[3];
 
@@ -1486,15 +1463,14 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
         }
 
         {
-            uint32_t remaining_ms;
-            int expired;
-            const int deadline_result = get_deadline_remaining(deadline, &remaining_ms, &expired);
+            int32_t remaining_ms;
+            const int deadline_result = cplat_deadline_remaining_wait_milliseconds(deadline, &remaining_ms);
             if (deadline_result != CPLAT_OK)
             {
                 return cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
 
-            if (expired != 0)
+            if (remaining_ms == 0)
             {
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
             }
@@ -1521,15 +1497,15 @@ static int wait_one_direction_with_deadline(cplat_socket_watch *watch, cplat_soc
 static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
                               const socket_watch_direction direction, int *terminal_out, cplat_error *detail_out)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
-    if (cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
+    if (!cplat_timespan_is_valid_timeout(timeout))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, result);
@@ -1627,7 +1603,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                         cplat_timespan timeout, size_t *transferred_out, const int sending, cplat_error *detail_out)
 {
     size_t transferred = 0U;
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
     int terminal_hint = 0;
     int no_wait_io_attempted = 0;
@@ -1638,12 +1614,12 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
     }
 
     if (watch == NULL || watch->sock == INVALID_SOCKET || buf == NULL || transferred_out == NULL ||
-        len > CPLAT_SOCKET_MAX_TRANSFER || cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
+        len > CPLAT_SOCKET_MAX_TRANSFER || !cplat_timespan_is_valid_timeout(timeout))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, result);
@@ -1651,8 +1627,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
 
     for (;;)
     {
-        uint32_t remaining_ms;
-        int expired;
+        int32_t remaining_ms;
         int deadline_result;
         int transferred_once;
         const size_t remaining = len - transferred;
@@ -1670,20 +1645,17 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
             return cplat_internal_error_report_success(detail_out);
         }
 
-        if (deadline.no_wait != 0 && no_wait_io_attempted == 0)
+        /* 待たない期限の最初の送受信は、期限切れを判定せずに 1 回だけ試みる。 */
+        if (deadline.no_wait == 0 || no_wait_io_attempted != 0)
         {
-            expired = 0;
-        }
-        else
-        {
-            deadline_result = get_deadline_remaining(&deadline, &remaining_ms, &expired);
+            deadline_result = cplat_deadline_remaining_wait_milliseconds(&deadline, &remaining_ms);
             if (deadline_result != CPLAT_OK)
             {
                 *transferred_out = transferred;
                 return cplat_internal_error_report_errno_as(detail_out, EIO, deadline_result);
             }
 
-            if (expired != 0)
+            if (remaining_ms == 0)
             {
                 *transferred_out = transferred;
                 return cplat_internal_error_report_winsock_error_as(detail_out, WSAETIMEDOUT, CPLAT_ERR_TIMEOUT);
@@ -1758,8 +1730,8 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
                 return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
             }
 
-            deadline_result = get_deadline_remaining(&deadline, &remaining_ms, &expired);
-            if (deadline_result != CPLAT_OK || expired != 0)
+            deadline_result = cplat_deadline_remaining_wait_milliseconds(&deadline, &remaining_ms);
+            if (deadline_result != CPLAT_OK || remaining_ms == 0)
             {
                 *transferred_out = transferred;
                 return deadline_result == CPLAT_OK

@@ -22,7 +22,7 @@
 #include <cplat/runtime/process_internal.h>
 #include <cplat/runtime/shutdown_relay.h>
 #include <cplat/base/result_internal.h>
-#include <cplat/base/wait_deadline.h>
+#include <cplat/clock/deadline.h>
 #include <cplat/crt/path.h>
 #include <cplat/crt/wchar_conv.h>
 
@@ -870,8 +870,7 @@ static int reap_child_nowait(cplat_process *process);
  *  @param[in]      deadline   単調期限。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
-                                   const cplat_internal_wait_deadline *deadline);
+static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const cplat_deadline *deadline);
 
 /**
  *  @brief          一定間隔の確認で、子プロセスの終了を期限まで待ちます。
@@ -879,7 +878,7 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
  *  @param[in]      deadline   単調期限。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int process_wait_polling(cplat_process *process, const cplat_internal_wait_deadline *deadline);
+static int process_wait_polling(cplat_process *process, const cplat_deadline *deadline);
 #elif defined(PLATFORM_WINDOWS)
 /**
  *  @brief          Windows の子プロセスの終了を期限まで待ち、終了コードを読み取ります。
@@ -998,8 +997,7 @@ static void managed_close_outputs(struct process_managed_run *run);
  *  @return         `PROCESS_MANAGED_EXITED`、`PROCESS_MANAGED_DEADLINE`、`PROCESS_MANAGED_RELAY`、
  *                  `PROCESS_MANAGED_FAILED` のいずれかを返します。
  */
-static int managed_wait_child(struct process_managed_run *run, const cplat_internal_wait_deadline *deadline,
-                              const int watch_relay);
+static int managed_wait_child(struct process_managed_run *run, const cplat_deadline *deadline, const int watch_relay);
 
 /**
  *  @brief          直接の子の終了の後に、パイプに残った出力を、上限の時間まで読み切ります。
@@ -1411,7 +1409,7 @@ int cplat_process_run_sync(const cplat_process_options *options, const cplat_tim
 
     *exit_code_out = EXIT_FAILURE;
 
-    if (cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
+    if (!cplat_timespan_is_valid_timeout(timeout))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -1507,7 +1505,7 @@ int cplat_process_run_shell_sync(const char *command, const cplat_process_option
         shell_options = *options;
     }
 
-    if (cplat_internal_wait_timeout_validate(timeout) != CPLAT_OK)
+    if (!cplat_timespan_is_valid_timeout(timeout))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -3914,8 +3912,7 @@ static int reap_child_nowait(cplat_process *process)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
-                                   const cplat_internal_wait_deadline *deadline)
+static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const cplat_deadline *deadline)
 {
     /* pidfd は待機結果の確定後に閉じます。close の失敗で返す結果は変わらないため、戻り値を破棄します。 */
     while (1)
@@ -3934,17 +3931,15 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
         }
         else
         {
-            uint32_t remaining_ms;
-            int expired;
-            const int result =
-                cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+            int32_t wait_ms;
+            const int result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
             if (result != CPLAT_OK)
             {
                 (void)close(pidfd);
                 return result;
             }
 
-            poll_timeout = (int)remaining_ms;
+            poll_timeout = (int)wait_ms;
         }
 
         poll_rc = poll(&pfd, 1, poll_timeout);
@@ -3957,17 +3952,15 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
 
         if (poll_rc == 0)
         {
-            uint32_t remaining_ms;
-            int expired;
-            const int result =
-                cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+            int32_t wait_ms;
+            const int result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
             if (result != CPLAT_OK)
             {
                 (void)close(pidfd);
                 return result;
             }
 
-            if (expired != 0)
+            if (wait_ms == 0)
             {
                 (void)close(pidfd);
                 return CPLAT_ERR_TIMEOUT;
@@ -3988,7 +3981,7 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd,
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int process_wait_polling(cplat_process *process, const cplat_internal_wait_deadline *deadline)
+static int process_wait_polling(cplat_process *process, const cplat_deadline *deadline)
 {
     while (1)
     {
@@ -4000,15 +3993,14 @@ static int process_wait_polling(cplat_process *process, const cplat_internal_wai
 
         if (deadline->infinite == 0)
         {
-            uint32_t remaining_ms;
-            int expired;
-            const int result = cplat_internal_wait_deadline_remaining_ms(deadline, 1U, &remaining_ms, &expired);
+            int32_t wait_ms;
+            const int result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
             if (result != CPLAT_OK)
             {
                 return result;
             }
 
-            if (expired != 0)
+            if (wait_ms == 0)
             {
                 return CPLAT_ERR_TIMEOUT;
             }
@@ -4061,7 +4053,7 @@ static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD w
 
 static int process_wait_internal(cplat_process *process, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
     if (process == NULL)
@@ -4069,7 +4061,7 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -4114,15 +4106,14 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
         }
         else
         {
-            uint32_t remaining_ms;
-            int expired;
-            result = cplat_internal_wait_deadline_remaining_ms(&deadline, (uint32_t)(INFINITE - 1U), &remaining_ms,
-                                                               &expired);
+            int32_t remaining_ms;
+            result = cplat_deadline_remaining_wait_milliseconds(&deadline, &remaining_ms);
             if (result != CPLAT_OK)
             {
                 return result;
             }
 
+            /* 有限の期限のため、remaining_ms は 0 以上です。 */
             wait_ms = (DWORD)remaining_ms;
         }
 
@@ -4133,16 +4124,14 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
         }
 
         {
-            uint32_t remaining_ms;
-            int expired;
-            result = cplat_internal_wait_deadline_remaining_ms(&deadline, (uint32_t)(INFINITE - 1U), &remaining_ms,
-                                                               &expired);
+            int32_t remaining_ms;
+            result = cplat_deadline_remaining_wait_milliseconds(&deadline, &remaining_ms);
             if (result != CPLAT_OK)
             {
                 return result;
             }
 
-            if (expired != 0)
+            if (remaining_ms == 0)
             {
                 return CPLAT_ERR_TIMEOUT;
             }
@@ -4433,8 +4422,8 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
 {
     struct process_managed_run run;
     cplat_process_options child_options = *options;
-    cplat_internal_wait_deadline deadline;
-    cplat_internal_wait_deadline phase_deadline;
+    cplat_deadline deadline;
+    cplat_deadline phase_deadline;
     cplat_timespan reap_timeout;
     int event;
     int timed_out = 0;
@@ -4455,7 +4444,7 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
         return result;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -4527,7 +4516,7 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
         /* 待機に失敗した子は残さない。元の失敗を返すため、強制終了の結果は明示的に破棄する。 */
         (void)managed_force_termination(&run);
 
-        if (cplat_internal_wait_deadline_initialize(reap_timeout, &phase_deadline) == CPLAT_OK)
+        if (cplat_deadline_from_timespan(&reap_timeout, &phase_deadline) == CPLAT_OK)
         {
             (void)managed_wait_child(&run, &phase_deadline, 0); /* 回収は上限付きの試みであり、結果は使わない */
         }
@@ -4544,7 +4533,7 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
         {
             managed_request_termination(&run);
 
-            if (cplat_internal_wait_deadline_initialize(options->termination_grace_period, &phase_deadline) == CPLAT_OK)
+            if (cplat_deadline_from_timespan(&options->termination_grace_period, &phase_deadline) == CPLAT_OK)
             {
                 (void)managed_wait_child(&run, &phase_deadline, 0); /* 猶予の後は、結果にかかわらず強制終了する */
             }
@@ -4559,7 +4548,7 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
              * ことがあるため、回収できない場合も上限で打ち切る。
              * see: https://lwn.net/Articles/288056/
              */
-            if (cplat_internal_wait_deadline_initialize(reap_timeout, &phase_deadline) == CPLAT_OK)
+            if (cplat_deadline_from_timespan(&reap_timeout, &phase_deadline) == CPLAT_OK)
             {
                 (void)managed_wait_child(&run, &phase_deadline, 0); /* 回収の可否は run.process に記録される */
             }
@@ -4727,8 +4716,7 @@ static void managed_close_outputs(struct process_managed_run *run)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int managed_wait_child(struct process_managed_run *run, const cplat_internal_wait_deadline *deadline,
-                              const int watch_relay)
+static int managed_wait_child(struct process_managed_run *run, const cplat_deadline *deadline, const int watch_relay)
 {
     for (;;)
     {
@@ -4746,17 +4734,20 @@ static int managed_wait_child(struct process_managed_run *run, const cplat_inter
 
         if (deadline->infinite == 0)
         {
-            int expired;
+            int32_t remaining_ms;
 
-            if (cplat_internal_wait_deadline_remaining_ms(deadline, UINT32_MAX - 1U, &wait_ms, &expired) != CPLAT_OK)
+            if (cplat_deadline_remaining_wait_milliseconds(deadline, &remaining_ms) != CPLAT_OK)
             {
                 return PROCESS_MANAGED_FAILED;
             }
 
-            if (expired != 0)
+            if (remaining_ms == 0)
             {
                 return PROCESS_MANAGED_DEADLINE;
             }
+
+            /* 有限の期限のため、remaining_ms は 1 以上です。 */
+            wait_ms = (uint32_t)remaining_ms;
         }
 
         if (managed_poll_once(run, wait_ms, 1, watch_relay) != CPLAT_OK)
@@ -4770,19 +4761,18 @@ static int managed_wait_child(struct process_managed_run *run, const cplat_inter
 
 static void managed_drain_outputs(struct process_managed_run *run)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     cplat_timespan limit;
 
     if (cplat_timespan_from_milliseconds(CPLAT_PROCESS_TERMINATE_WAIT_MS, &limit) != CPLAT_OK ||
-        cplat_internal_wait_deadline_initialize(limit, &deadline) != CPLAT_OK)
+        cplat_deadline_from_timespan(&limit, &deadline) != CPLAT_OK)
     {
         return;
     }
 
     for (;;)
     {
-        uint32_t wait_ms;
-        int expired;
+        int32_t wait_ms;
         int any_open = 0;
         size_t i;
 
@@ -4799,13 +4789,13 @@ static void managed_drain_outputs(struct process_managed_run *run)
             return;
         }
 
-        if (cplat_internal_wait_deadline_remaining_ms(&deadline, UINT32_MAX - 1U, &wait_ms, &expired) != CPLAT_OK ||
-            expired != 0)
+        if (cplat_deadline_remaining_wait_milliseconds(&deadline, &wait_ms) != CPLAT_OK || wait_ms == 0)
         {
             return;
         }
 
-        if (managed_poll_once(run, wait_ms, 0, 0) != CPLAT_OK)
+        /* 有限の期限のため、wait_ms は 1 以上です。 */
+        if (managed_poll_once(run, (uint32_t)wait_ms, 0, 0) != CPLAT_OK)
         {
             return;
         }

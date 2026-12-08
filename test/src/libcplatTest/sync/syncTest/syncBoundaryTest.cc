@@ -8,7 +8,7 @@
 
 #if defined(PLATFORM_LINUX)
     #include <errno.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <cplat/clock/deadline.h>
 #endif
 
 #include "syncTestHelper.h"
@@ -61,7 +61,8 @@ TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_internal_wait_deadline deadline = {};
+    cplat_deadline deadline = {};
+    const cplat_timespan timeout = cplat_test_timespan_from_milliseconds(200);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
@@ -76,7 +77,7 @@ TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
             }));
 
     // Act
-    int result = cplat_internal_wait_deadline_initialize(cplat_test_timespan_from_milliseconds(200), &deadline);
+    int result = cplat_deadline_from_timespan(&timeout, &deadline);
     // [手順] - 200 ms を指定して有限待機の deadline を作成する。
 
     // Assert

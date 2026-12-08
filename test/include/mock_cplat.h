@@ -175,6 +175,13 @@ MOCK_CPLAT_LINK_IMPL(cplat_monotonic_time_difference)
 MOCK_CPLAT_LINK_IMPL(cplat_monotonic_time_compare)
 MOCK_CPLAT_LINK_IMPL(cplat_monotonic_time_equals)
 
+// cplat/clock/deadline.h
+MOCK_CPLAT_LINK_IMPL(cplat_timespan_is_valid_timeout)
+MOCK_CPLAT_LINK_IMPL(cplat_timespan_to_wait_milliseconds)
+MOCK_CPLAT_LINK_IMPL(cplat_deadline_from_timespan)
+MOCK_CPLAT_LINK_IMPL(cplat_deadline_remaining)
+MOCK_CPLAT_LINK_IMPL(cplat_deadline_remaining_wait_milliseconds)
+
 // cplat/clock/utc_time.h
 MOCK_CPLAT_LINK_IMPL(cplat_utc_time_from_parts)
 MOCK_CPLAT_LINK_IMPL(cplat_utc_time_normalize)
@@ -755,6 +762,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_sleep)
 #include <cplat/clock/clock.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/clock/monotonic_time.h>
+#include <cplat/clock/deadline.h>
 #include <cplat/clock/utc_time.h>
 #include <cplat/clock/local_time.h>
 #include <cplat/compress/compress.h>
@@ -1114,6 +1122,11 @@ extern int delegate_real_cplat_monotonic_time_compare(const cplat_monotonic_time
                                                       int *);
 extern int delegate_real_cplat_monotonic_time_equals(const cplat_monotonic_time *, const cplat_monotonic_time *,
                                                      bool *);
+extern bool delegate_real_cplat_timespan_is_valid_timeout(cplat_timespan);
+extern int delegate_real_cplat_timespan_to_wait_milliseconds(const cplat_timespan *, int32_t *);
+extern int delegate_real_cplat_deadline_from_timespan(const cplat_timespan *, cplat_deadline *);
+extern int delegate_real_cplat_deadline_remaining(const cplat_deadline *, cplat_timespan *);
+extern int delegate_real_cplat_deadline_remaining_wait_milliseconds(const cplat_deadline *, int32_t *);
 extern int delegate_real_cplat_utc_time_from_parts(int64_t, int64_t, cplat_utc_time *);
 extern int delegate_real_cplat_utc_time_normalize(const cplat_utc_time *, cplat_utc_time *);
 extern int delegate_real_cplat_utc_time_now(cplat_utc_time *);
@@ -2131,6 +2144,11 @@ class Mock_cplat
                 (const cplat_monotonic_time *, const cplat_monotonic_time *, cplat_timespan *));
     MOCK_METHOD(int, cplat_monotonic_time_compare, (const cplat_monotonic_time *, const cplat_monotonic_time *, int *));
     MOCK_METHOD(int, cplat_monotonic_time_equals, (const cplat_monotonic_time *, const cplat_monotonic_time *, bool *));
+    MOCK_METHOD(bool, cplat_timespan_is_valid_timeout, (cplat_timespan));
+    MOCK_METHOD(int, cplat_timespan_to_wait_milliseconds, (const cplat_timespan *, int32_t *));
+    MOCK_METHOD(int, cplat_deadline_from_timespan, (const cplat_timespan *, cplat_deadline *));
+    MOCK_METHOD(int, cplat_deadline_remaining, (const cplat_deadline *, cplat_timespan *));
+    MOCK_METHOD(int, cplat_deadline_remaining_wait_milliseconds, (const cplat_deadline *, int32_t *));
     MOCK_METHOD(int, cplat_utc_time_from_parts, (int64_t, int64_t, cplat_utc_time *));
     MOCK_METHOD(int, cplat_utc_time_normalize, (const cplat_utc_time *, cplat_utc_time *));
     MOCK_METHOD(int, cplat_utc_time_now, (cplat_utc_time *));

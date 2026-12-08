@@ -15,7 +15,7 @@
 #include <stdint.h>
 
 #include <cplat/console/console.h>
-#include <cplat/base/wait_deadline.h>
+#include <cplat/clock/deadline.h>
 #include <cplat/runtime/shutdown.h>
 #include <cplat/service/service.h>
 #include <cplat/service/service_internal.h>
@@ -28,7 +28,7 @@
  *  @return         停止要求到達時は @ref CPLAT_OK 、時間切れは @ref CPLAT_ERR_TIMEOUT 、
  *                  待機失敗時は条件変数待機のエラー コード。
  */
-static int wait_for_stop_body(const cplat_internal_wait_deadline *deadline);
+static int wait_for_stop_body(const cplat_deadline *deadline);
 
 /**
  *  @brief          終了要求 callback (`cplat_shutdown_request_register()` 経由)。
@@ -212,11 +212,11 @@ CPLAT_EXPORT int CPLAT_API cplat_service_run_console(const cplat_service_definit
 
 CPLAT_EXPORT int CPLAT_API cplat_service_wait_for_stop(const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int ret;
     int result;
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -629,7 +629,7 @@ void cplat_internal_service_dispatch_reload(const cplat_service_definition *def)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int wait_for_stop_body(const cplat_internal_wait_deadline *deadline)
+static int wait_for_stop_body(const cplat_deadline *deadline)
 {
     int requested;
     int wait_result = CPLAT_OK;
@@ -643,15 +643,14 @@ static int wait_for_stop_body(const cplat_internal_wait_deadline *deadline)
     while (s_stop_requested == 0)
     {
         cplat_timespan remaining;
-        int expired;
 
-        wait_result = cplat_internal_wait_deadline_remaining(deadline, &remaining, &expired);
+        wait_result = cplat_deadline_remaining(deadline, &remaining);
         if (wait_result != CPLAT_OK)
         {
             break;
         }
 
-        if (expired != 0)
+        if (cplat_timespan_is_zero(remaining))
         {
             wait_result = CPLAT_ERR_TIMEOUT;
             break;

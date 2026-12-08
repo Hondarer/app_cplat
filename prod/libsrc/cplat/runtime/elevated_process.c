@@ -15,7 +15,7 @@
  *******************************************************************************
  */
 
-#include <cplat/base/wait_deadline.h>
+#include <cplat/clock/timespan.h>
 #include <cplat/base/error_internal.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/stdlib.h>

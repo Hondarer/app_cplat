@@ -6,7 +6,7 @@
 
 #if defined(PLATFORM_LINUX)
     #include <mock_pthread.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <cplat/clock/deadline.h>
 
 using testing::Assign;
 using testing::DoAll;
@@ -18,11 +18,11 @@ TEST(syncClockFailureTest, failed_clock_preserves_wait_deadline_outputs)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_internal_wait_deadline deadline = {};
+    cplat_deadline deadline = {};
     deadline.monotonic.tv_sec = 12;
     deadline.monotonic.tv_nsec = 345;
+    const cplat_timespan timeout = cplat_test_timespan_from_milliseconds(200);
     cplat_timespan remaining = {123, 456};
-    int expired = 7;
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 2 回呼び出されること。
@@ -30,10 +30,10 @@ TEST(syncClockFailureTest, failed_clock_preserves_wait_deadline_outputs)
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(2).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
-    int initialize_result = cplat_internal_wait_deadline_initialize(
-        cplat_test_timespan_from_milliseconds(200), &deadline); // [手順] - 開始時の時計取得を失敗させる。
-    int remaining_result = cplat_internal_wait_deadline_remaining(
-        &deadline, &remaining, &expired); // [手順] - 残り時間取得時の時計取得を失敗させる。
+    int initialize_result =
+        cplat_deadline_from_timespan(&timeout, &deadline); // [手順] - 開始時の時計取得を失敗させる。
+    int remaining_result =
+        cplat_deadline_remaining(&deadline, &remaining); // [手順] - 残り時間取得時の時計取得を失敗させる。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, initialize_result); // [確認_異常系] - deadline 作成が CPLAT_ERR_UNKNOWN を返すこと。
@@ -44,7 +44,6 @@ TEST(syncClockFailureTest, failed_clock_preserves_wait_deadline_outputs)
     EXPECT_EQ(0, deadline.no_wait);                  // [確認_異常系] - deadline.no_wait が変更されないこと。
     EXPECT_EQ(123, remaining.tv_sec);                // [確認_異常系] - remaining.tv_sec が 123 のままであること。
     EXPECT_EQ(456, remaining.tv_nsec);               // [確認_異常系] - remaining.tv_nsec が 456 のままであること。
-    EXPECT_EQ(7, expired);                           // [確認_異常系] - expired が 7 のままであること。
 }
 
 // local lock が開始時と再試行時の時刻取得失敗を返し、再取得できることの確認

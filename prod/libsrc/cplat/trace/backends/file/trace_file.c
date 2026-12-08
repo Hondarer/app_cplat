@@ -16,7 +16,6 @@
 #include <assert.h>
 #include <cplat/sync/sync_internal.h>
 #include <cplat/base/result.h>
-#include <cplat/base/wait_deadline.h>
 #include <cplat/crt/string.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/clock/timespan.h>

@@ -36,7 +36,8 @@
     #include <cplat/account/account_internal.h>
     #include <cplat/base/error.h>
     #include <cplat/base/error_message.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <cplat/base/result.h>
+    #include <cplat/clock/timespan.h>
     #include <cplat/crt/stdio.h>
     #include <cplat/crt/unistd.h>
     #include <cplat/runtime/abort.h>

@@ -22,7 +22,7 @@
 
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <cplat/clock/deadline.h>
     #include <cplat/crt/unistd.h>
     #include <cplat/net/socket.h>
     #include <cplat/sync/sync.h>
@@ -63,7 +63,7 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
  *  要求した時間より早く復帰しないため、シグナルの配信によって呼び出し側の
  *  タイムアウト判定が変化しません。
  */
-static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_internal_wait_deadline *deadline);
+static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_deadline *deadline);
 
 /**
  *  @brief          単一のソケットに対して poll による待機を行います。
@@ -791,7 +791,7 @@ int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t cou
                                      unsigned char *ready_out, cplat_error *detail_out)
 {
     struct pollfd poll_fds[CPLAT_SOCKET_WAIT_MAX];
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     size_t valid_count = 0U;
     size_t index;
     int poll_result;
@@ -802,7 +802,7 @@ int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t cou
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, result);
@@ -909,12 +909,11 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_internal_wait_deadline *deadline)
+static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_deadline *deadline)
 {
     for (;;)
     {
-        uint32_t remaining_ms;
-        int expired;
+        int32_t wait_ms;
         int poll_timeout;
         int result;
         int poll_result;
@@ -925,14 +924,14 @@ static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_inte
         }
         else
         {
-            result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+            result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
             if (result != CPLAT_OK)
             {
                 errno = EIO;
                 return -1;
             }
 
-            poll_timeout = (int)remaining_ms;
+            poll_timeout = (int)wait_ms;
         }
 
         poll_result = poll(fds, count, poll_timeout);
@@ -946,14 +945,14 @@ static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_inte
             return poll_result;
         }
 
-        result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)INT_MAX, &remaining_ms, &expired);
+        result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
         if (result != CPLAT_OK)
         {
             errno = EIO;
             return -1;
         }
 
-        if (expired != 0)
+        if (wait_ms == 0)
         {
             return 0;
         }
@@ -965,7 +964,7 @@ static int poll_with_deadline(struct pollfd *fds, nfds_t count, const cplat_inte
 static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out)
 {
     struct pollfd poll_fd;
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int poll_result;
     int result;
 
@@ -974,7 +973,7 @@ static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, 
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, result);

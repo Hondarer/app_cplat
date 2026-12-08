@@ -21,7 +21,7 @@
  */
 
 #include "etw-viewer.h"
-#include <cplat/base/wait_deadline.h>
+#include <cplat/clock/timespan.h>
 #include <cplat/argparser/argparser.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>

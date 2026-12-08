@@ -15,7 +15,7 @@
     #include <string.h>
 
     #include <cplat/base/windows_sdk.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <cplat/clock/deadline.h>
     #include <cplat/runtime/abort.h>
     #include <cplat/sync/sync.h>
     #include <cplat/sync/sync_descriptor.h>
@@ -81,11 +81,11 @@ static int wait_status_to_result(DWORD status);
 static char *dup_string(const char *s);
 static int app_lock_open_identity(const char *identity, cplat_interprocess_rwlock **lock);
 static int interprocess_lock_open_identity(const char *identity, cplat_interprocess_lock **lock);
-static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cplat_internal_wait_deadline *deadline);
-static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_internal_wait_deadline *deadline);
-static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline);
-static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline);
-static int wait_deadline_timeout(const cplat_internal_wait_deadline *deadline, DWORD *timeout_ms_out, int *expired_out);
+static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cplat_deadline *deadline);
+static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_deadline *deadline);
+static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
+static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
+static int wait_deadline_timeout(const cplat_deadline *deadline, DWORD *timeout_ms_out, int *expired_out);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -114,7 +114,7 @@ int cplat_local_lock_create(cplat_local_lock **mtx)
 
 int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     DWORD wait_ms;
     int expired;
     int result;
@@ -124,7 +124,7 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -230,7 +230,7 @@ int cplat_condvar_create(cplat_condvar **cv)
 
 int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     DWORD wait_ms;
     int expired;
     int result;
@@ -240,7 +240,7 @@ int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, const cplat_tim
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -347,7 +347,7 @@ int cplat_local_rwlock_create(cplat_local_rwlock **rwlock)
 
 int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
     if (rwlock == NULL)
@@ -355,7 +355,7 @@ int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_times
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -368,7 +368,7 @@ int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_times
 
 int cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
     if (rwlock == NULL)
@@ -376,7 +376,7 @@ int cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock, const cplat_ti
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -498,7 +498,7 @@ int cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg)
 
 int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     DWORD status;
     DWORD wait_ms;
     int expired;
@@ -509,7 +509,7 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -616,8 +616,8 @@ int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t des
 
 int cplat_interprocess_lock_lock(cplat_interprocess_lock *lock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
-    int result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    cplat_deadline deadline;
+    int result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -719,8 +719,8 @@ int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t d
 
 int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
-    int result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    cplat_deadline deadline;
+    int result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -733,8 +733,8 @@ int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock, const
 
 int cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
-    int result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    cplat_deadline deadline;
+    int result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -821,8 +821,8 @@ void cplat_thread_yield(void)
 
 int cplat_sleep(const cplat_timespan duration)
 {
-    cplat_internal_wait_deadline deadline;
-    int result = cplat_internal_wait_deadline_initialize(duration, &deadline);
+    cplat_deadline deadline;
+    int result = cplat_deadline_from_timespan(&duration, &deadline);
 
     if (result != CPLAT_OK)
     {
@@ -836,30 +836,28 @@ int cplat_sleep(const cplat_timespan duration)
 
     while (1)
     {
-        uint32_t remaining_ms;
-        int expired;
+        int32_t wait_ms;
 
         if (deadline.infinite != 0)
         {
-            remaining_ms = UINT32_C(86400000);
-            expired = 0;
+            wait_ms = INT32_C(86400000);
         }
         else
         {
-            result = cplat_internal_wait_deadline_remaining_ms(&deadline, (uint32_t)(INFINITE - 1U), &remaining_ms,
-                                                               &expired);
+            result = cplat_deadline_remaining_wait_milliseconds(&deadline, &wait_ms);
             if (result != CPLAT_OK)
             {
                 return result;
             }
 
-            if (expired != 0)
+            if (wait_ms == 0)
             {
                 return CPLAT_OK;
             }
         }
 
-        Sleep((DWORD)remaining_ms);
+        /* 無期限は 1 日ずつ、有限の期限は残り時間 (1 以上) を待つため、wait_ms は正の値です。 */
+        Sleep((DWORD)wait_ms);
     }
 }
 
@@ -1008,7 +1006,7 @@ static int interprocess_lock_open_identity(const char *identity, cplat_interproc
  * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、待機なしで取得できない場合は CPLAT_ERR_BUSY、
  * 期限切れ時は CPLAT_ERR_TIMEOUT、その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
  */
-static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cplat_internal_wait_deadline *deadline)
+static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cplat_deadline *deadline)
 {
     OVERLAPPED ov = {0};
     DWORD wait_ms;
@@ -1085,7 +1083,7 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cpl
  * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、待機なしで取得できない場合は CPLAT_ERR_BUSY、
  * 期限切れ時は CPLAT_ERR_TIMEOUT、その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
  */
-static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_internal_wait_deadline *deadline)
+static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_deadline *deadline)
 {
     OVERLAPPED ov = {0};
     DWORD wait_ms;
@@ -1158,7 +1156,7 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_int
     }
 }
 
-static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline)
+static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_deadline *deadline)
 {
     DWORD wait_ms;
     int expired;
@@ -1216,7 +1214,7 @@ static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_inte
     return CPLAT_OK;
 }
 
-static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline)
+static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_deadline *deadline)
 {
     DWORD wait_ms;
     int expired;
@@ -1281,9 +1279,9 @@ static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_i
     return CPLAT_OK;
 }
 
-static int wait_deadline_timeout(const cplat_internal_wait_deadline *deadline, DWORD *timeout_ms_out, int *expired_out)
+static int wait_deadline_timeout(const cplat_deadline *deadline, DWORD *timeout_ms_out, int *expired_out)
 {
-    uint32_t timeout_ms;
+    int32_t wait_ms;
     int result;
 
     if (deadline == NULL || timeout_ms_out == NULL || expired_out == NULL)
@@ -1298,10 +1296,12 @@ static int wait_deadline_timeout(const cplat_internal_wait_deadline *deadline, D
         return CPLAT_OK;
     }
 
-    result = cplat_internal_wait_deadline_remaining_ms(deadline, (uint32_t)(INFINITE - 1U), &timeout_ms, expired_out);
+    result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
     if (result == CPLAT_OK)
     {
-        *timeout_ms_out = (DWORD)timeout_ms;
+        /* 有限の期限のため、wait_ms は 0 以上です。0 は期限切れを表します。 */
+        *timeout_ms_out = (DWORD)wait_ms;
+        *expired_out = (wait_ms == 0) ? 1 : 0;
     }
 
     return result;

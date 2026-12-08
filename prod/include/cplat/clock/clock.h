@@ -16,6 +16,7 @@
 #ifndef CPLAT_CLOCK_CLOCK_H
 #define CPLAT_CLOCK_CLOCK_H
 
+#include <cplat/clock/deadline.h>
 #include <cplat/clock/local_time.h>
 #include <cplat/clock/monotonic_time.h>
 #include <cplat/clock/timespan.h>

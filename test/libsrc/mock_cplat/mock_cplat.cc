@@ -259,6 +259,15 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_monotonic_time_compare));
     ON_CALL(*this, cplat_monotonic_time_equals(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_monotonic_time_equals));
+    ON_CALL(*this, cplat_timespan_is_valid_timeout(_))
+        .WillByDefault(Invoke(delegate_real_cplat_timespan_is_valid_timeout));
+    ON_CALL(*this, cplat_timespan_to_wait_milliseconds(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_timespan_to_wait_milliseconds));
+    ON_CALL(*this, cplat_deadline_from_timespan(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_deadline_from_timespan));
+    ON_CALL(*this, cplat_deadline_remaining(_, _)).WillByDefault(Invoke(delegate_real_cplat_deadline_remaining));
+    ON_CALL(*this, cplat_deadline_remaining_wait_milliseconds(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_deadline_remaining_wait_milliseconds));
     ON_CALL(*this, cplat_utc_time_from_parts(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_utc_time_from_parts));
     ON_CALL(*this, cplat_utc_time_normalize(_, _)).WillByDefault(Invoke(delegate_real_cplat_utc_time_normalize));
     ON_CALL(*this, cplat_utc_time_now(_)).WillByDefault(Invoke(delegate_real_cplat_utc_time_now));

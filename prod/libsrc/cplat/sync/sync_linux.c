@@ -22,7 +22,7 @@
     #include <unistd.h>
 
     #include <cplat/runtime/abort.h>
-    #include <cplat/base/wait_deadline.h>
+    #include <cplat/clock/deadline.h>
     #include <cplat/sync/sync.h>
     #include <cplat/sync/sync_descriptor.h>
     #include <cplat/sync/sync_internal.h>
@@ -94,11 +94,11 @@ static void *thread_start_proc(void *opaque);
 static int open_lock_file(const char *identity, int *fd_out, char **identity_out);
 static int app_lock_open_identity(const char *identity, cplat_interprocess_rwlock **lock);
 static int interprocess_lock_open_identity(const char *identity, cplat_interprocess_lock **lock);
-static int take_lock_file(const int fd, const int operation, const cplat_internal_wait_deadline *deadline);
-static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, const cplat_internal_wait_deadline *deadline);
-static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_internal_wait_deadline *deadline);
-static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline);
-static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline);
+static int take_lock_file(const int fd, const int operation, const cplat_deadline *deadline);
+static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, const cplat_deadline *deadline);
+static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_deadline *deadline);
+static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
+static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -132,7 +132,7 @@ int cplat_local_lock_create(cplat_local_lock **mtx)
 
 int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     struct timespec poll_interval = {0, INTERPROCESS_POLL_INTERVAL_NS};
     int result;
     int rc;
@@ -142,7 +142,7 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -168,15 +168,14 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
     while (1)
     {
         cplat_timespan remaining;
-        int expired;
 
-        result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+        result = cplat_deadline_remaining(&deadline, &remaining);
         if (result != CPLAT_OK)
         {
             return result;
         }
 
-        if (expired != 0)
+        if (cplat_timespan_is_zero(remaining))
         {
             return CPLAT_ERR_TIMEOUT;
         }
@@ -196,13 +195,13 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
         /* シグナルで中断した場合は期限から残時間を取り直します。 */
         (void)nanosleep(&poll_interval, NULL);
 
-        result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+        result = cplat_deadline_remaining(&deadline, &remaining);
         if (result != CPLAT_OK)
         {
             return result;
         }
 
-        if (expired != 0)
+        if (cplat_timespan_is_zero(remaining))
         {
             return CPLAT_ERR_TIMEOUT;
         }
@@ -282,7 +281,7 @@ int cplat_condvar_create(cplat_condvar **cv)
 
 int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     struct timespec abs_ts;
     int result;
 
@@ -291,7 +290,7 @@ int cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, const cplat_tim
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -412,7 +411,7 @@ int cplat_local_rwlock_create(cplat_local_rwlock **rwlock)
 
 int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
     if (rwlock == NULL)
@@ -420,7 +419,7 @@ int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_times
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -433,7 +432,7 @@ int cplat_local_rwlock_lock_shared(cplat_local_rwlock *rwlock, const cplat_times
 
 int cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
     if (rwlock == NULL)
@@ -441,7 +440,7 @@ int cplat_local_rwlock_lock_exclusive(cplat_local_rwlock *rwlock, const cplat_ti
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -574,7 +573,7 @@ int cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg)
 
 int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
     int rc;
 
@@ -583,7 +582,7 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -601,16 +600,15 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
             while (rc == EBUSY)
             {
                 cplat_timespan remaining;
-                int expired;
                 struct timespec sleep_ts;
 
-                result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+                result = cplat_deadline_remaining(&deadline, &remaining);
                 if (result != CPLAT_OK)
                 {
                     return result;
                 }
 
-                if (expired != 0)
+                if (cplat_timespan_is_zero(remaining))
                 {
                     return CPLAT_ERR_TIMEOUT;
                 }
@@ -626,13 +624,13 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
                 /* EINTR 後は同じ期限から残り時間を計算します。 */
                 (void)nanosleep(&sleep_ts, NULL);
 
-                result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+                result = cplat_deadline_remaining(&deadline, &remaining);
                 if (result != CPLAT_OK)
                 {
                     return result;
                 }
 
-                if (expired != 0)
+                if (cplat_timespan_is_zero(remaining))
                 {
                     return CPLAT_ERR_TIMEOUT;
                 }
@@ -725,10 +723,10 @@ int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t des
 
 int cplat_interprocess_lock_lock(cplat_interprocess_lock *lock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -832,10 +830,10 @@ int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t d
 
 int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -848,10 +846,10 @@ int cplat_interprocess_rwlock_lock_shared(cplat_interprocess_rwlock *lock, const
 
 int cplat_interprocess_rwlock_lock_exclusive(cplat_interprocess_rwlock *lock, const cplat_timespan timeout)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
-    result = cplat_internal_wait_deadline_initialize(timeout, &deadline);
+    result = cplat_deadline_from_timespan(&timeout, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -950,10 +948,10 @@ void cplat_thread_yield(void)
 
 int cplat_sleep(const cplat_timespan duration)
 {
-    cplat_internal_wait_deadline deadline;
+    cplat_deadline deadline;
     int result;
 
-    result = cplat_internal_wait_deadline_initialize(duration, &deadline);
+    result = cplat_deadline_from_timespan(&duration, &deadline);
     if (result != CPLAT_OK)
     {
         return result;
@@ -967,16 +965,15 @@ int cplat_sleep(const cplat_timespan duration)
     while (1)
     {
         cplat_timespan remaining;
-        int expired;
         struct timespec request;
 
-        result = cplat_internal_wait_deadline_remaining(&deadline, &remaining, &expired);
+        result = cplat_deadline_remaining(&deadline, &remaining);
         if (result != CPLAT_OK)
         {
             return result;
         }
 
-        if (expired != 0)
+        if (cplat_timespan_is_zero(remaining))
         {
             return CPLAT_OK;
         }
@@ -1182,7 +1179,7 @@ static int interprocess_lock_open_identity(const char *identity, cplat_interproc
     return CPLAT_OK;
 }
 
-static int take_lock_file(const int fd, const int operation, const cplat_internal_wait_deadline *deadline)
+static int take_lock_file(const int fd, const int operation, const cplat_deadline *deadline)
 {
     /*
      * flock() は待機中にシグナルを受けると EINTR で失敗するため、取得できるまで呼び直す。
@@ -1209,7 +1206,6 @@ static int take_lock_file(const int fd, const int operation, const cplat_interna
     while (1)
     {
         cplat_timespan remaining;
-        int expired;
 
         if (flock(fd, operation | LOCK_NB) == 0)
         {
@@ -1226,13 +1222,13 @@ static int take_lock_file(const int fd, const int operation, const cplat_interna
             return CPLAT_ERR_BUSY;
         }
 
-        int result = cplat_internal_wait_deadline_remaining(deadline, &remaining, &expired);
+        int result = cplat_deadline_remaining(deadline, &remaining);
         if (result != CPLAT_OK)
         {
             return result;
         }
 
-        if (expired != 0)
+        if (cplat_timespan_is_zero(remaining))
         {
             return CPLAT_ERR_TIMEOUT;
         }
@@ -1249,20 +1245,20 @@ static int take_lock_file(const int fd, const int operation, const cplat_interna
             (void)nanosleep(&sleep_ts, NULL);
         }
 
-        result = cplat_internal_wait_deadline_remaining(deadline, &remaining, &expired);
+        result = cplat_deadline_remaining(deadline, &remaining);
         if (result != CPLAT_OK)
         {
             return result;
         }
 
-        if (expired != 0)
+        if (cplat_timespan_is_zero(remaining))
         {
             return CPLAT_ERR_TIMEOUT;
         }
     }
 }
 
-static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, const cplat_internal_wait_deadline *deadline)
+static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, const cplat_deadline *deadline)
 {
     if (lock == NULL || lock->locked)
     {
@@ -1278,7 +1274,7 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, const c
     return ret;
 }
 
-static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_internal_wait_deadline *deadline)
+static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_deadline *deadline)
 {
     if (lock == NULL || lock->locked)
     {
@@ -1294,7 +1290,7 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_int
     return ret;
 }
 
-static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline)
+static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_deadline *deadline)
 {
     struct timespec abs_ts;
     int rc = 0;
@@ -1352,7 +1348,7 @@ static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_inte
     return CPLAT_OK;
 }
 
-static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_internal_wait_deadline *deadline)
+static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_deadline *deadline)
 {
     struct timespec abs_ts;
     int rc = 0;
