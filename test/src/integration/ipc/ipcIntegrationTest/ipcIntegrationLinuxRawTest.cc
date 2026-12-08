@@ -34,7 +34,7 @@ namespace
 
 #if defined(PLATFORM_LINUX)
 
-// CUSTOM スコープの抽象名前空間の名前 (pos-c-<custom_dir の FNV-1a 64 ビット>-<ns>-<target>) を計算する。
+// CUSTOM スコープの抽象名前空間の名前 (cplat-ipc-c-<custom_dir の FNV-1a 64 ビット>-<ns>-<target>) を計算する。
 std::string custom_abstract_name(const std::string &custom_dir, const char *target)
 {
     uint64_t hash = 14695981039346656037ULL;
@@ -46,7 +46,7 @@ std::string custom_abstract_name(const std::string &custom_dir, const char *targ
     }
 
     char buf[128];
-    std::snprintf(buf, sizeof(buf), "pos-c-%016llx-pos-%s", static_cast<unsigned long long>(hash), target);
+    std::snprintf(buf, sizeof(buf), "cplat-ipc-c-%016llx-cplat-ipc-%s", static_cast<unsigned long long>(hash), target);
 
     return std::string(buf);
 }
@@ -89,7 +89,7 @@ class ipcIntegrationLinuxRawTest : public ::testing::Test
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
         ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
-        ep.namespace_name = "pos";
+        ep.namespace_name = "cplat-ipc";
         ep.target_name = target;
         ep.custom_dir = base_dir_.c_str();
 
@@ -117,7 +117,7 @@ TEST_F(ipcIntegrationLinuxRawTest, StalledPartialFramesDoNotStarveWorkers)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
 
     std::vector<int> stalled;
-    const uint8_t partial[3] = {0x50U, 0x4FU, 0x53U};
+    const uint8_t partial[3] = {0x43U, 0x50U, 0x49U};
 
     for (int i = 0; i < 4; ++i)
     {
@@ -167,8 +167,8 @@ TEST_F(ipcIntegrationLinuxRawTest, VersionMismatchIsReportedThenClosed)
     const int fd = raw_connect_abstract(custom_abstract_name(base_dir_, "ver"));
     ASSERT_GE(fd, 0); // [状態確認] - 生のソケットで接続できること。
 
-    // 版 1 (24 バイト) の要求ヘッダー: magic "POSI"、version 1、flags 要求。
-    const uint8_t v1_header[24] = {0x50U, 0x4FU, 0x53U, 0x49U, 0x00U, 0x01U, 0x00U, 0x01U};
+    // 版 1 (24 バイト) の要求ヘッダー: magic "CPIC"、version 1、flags 要求。
+    const uint8_t v1_header[24] = {0x43U, 0x50U, 0x49U, 0x43U, 0x00U, 0x01U, 0x00U, 0x01U};
 
     // Act
     // [手順] - 版 1 の要求ヘッダーを送る。

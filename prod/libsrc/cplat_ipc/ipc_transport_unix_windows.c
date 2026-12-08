@@ -1379,7 +1379,7 @@ static int acquire_instance_mutex(const char *address, HANDLE *mutex_out, cplat_
     hash = fnv1a_64_bytes(address, fnv1a_64_bytes(sid_text, 14695981039346656037ULL));
 
     /* 切り詰めた名前は別のミューテックスになるため、書式化と変換の切り詰めを失敗として扱う。 */
-    rc = cplat_snprintf(name_text, sizeof(name_text), "Global\\pos-%016llx", (unsigned long long)hash);
+    rc = cplat_snprintf(name_text, sizeof(name_text), "Global\\cplat-ipc-%016llx", (unsigned long long)hash);
     if (rc != CPLAT_OK)
     {
         return rc;

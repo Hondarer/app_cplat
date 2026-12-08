@@ -114,7 +114,7 @@ extern "C"
      *  @brief          IPC 接続先エンドポイントの論理指定。
      *
      *  `namespace_name`、`instance_name`、`target_name` には `[A-Za-z0-9_-]` のみ使用できます。\n
-     *  Linux の `AF_UNIX` では、抽象名前空間の名前 (USER は `pos-u<euid>-<namespace>-<instance>-<target>`) が 107 バイト以下
+     *  Linux の `AF_UNIX` では、抽象名前空間の名前 (USER は `cplat-ipc-u<euid>-<namespace>-<instance>-<target>`) が 107 バイト以下
      *  である必要があります。超える場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。\n
      *  Windows の `AF_UNIX` では解決後の UTF-8 パス長が 107 バイト以下である必要があります (`UNIX_PATH_MAX` = 108 バイト制約)。
      *  超える場合は、Linux と同じく `CPLAT_ERR_INVALID_ARGUMENT` を返します。
@@ -123,7 +123,7 @@ extern "C"
     {
         cplat_ipc_scope scope;      /**< 空間スコープ。 */
         cplat_ipc_backend backend;  /**< トランスポート バックエンド。 */
-        const char *namespace_name; /**< 名前空間 (NULL または空文字列時は既定 "pos")。 */
+        const char *namespace_name; /**< 名前空間 (NULL または空文字列時は既定 "cplat-ipc")。 */
         const char *instance_name;  /**< インスタンス識別子 (NULL または空文字列時は既定 "default")。 */
         const char *target_name;    /**< 宛先プロセス識別名 (NULL・空文字列不可)。 */
         const char *

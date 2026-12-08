@@ -35,8 +35,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** @brief フレーム ヘッダーの固定マジック値 ("POSI")。 */
-#define CPLAT_IPC_INTERNAL_FRAME_MAGIC 0x504F5349U
+/** @brief フレーム ヘッダーの固定マジック値 ("CPIC")。 */
+#define CPLAT_IPC_INTERNAL_FRAME_MAGIC 0x43504943U
 
 /** @brief 現在のプロトコル バージョン。 */
 #define CPLAT_IPC_INTERNAL_FRAME_VERSION 2U

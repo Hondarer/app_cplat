@@ -60,8 +60,8 @@ std::atomic<size_t> g_received_at_first_close{SIZE_MAX};
 // counting_echo_handler の呼び出し回数。
 std::atomic<int> g_handler_calls{0};
 
-// 版 1 の要求ヘッダー (24 バイト): magic "POSI"、version 1、flags 要求。
-const uint8_t kV1RequestHeader[24] = {0x50U, 0x4FU, 0x53U, 0x49U, 0x00U, 0x01U, 0x00U, 0x01U};
+// 版 1 の要求ヘッダー (24 バイト): magic "CPIC"、version 1、flags 要求。
+const uint8_t kV1RequestHeader[24] = {0x43U, 0x50U, 0x49U, 0x43U, 0x00U, 0x01U, 0x00U, 0x01U};
 
 cplat_timespan span_ms(int64_t milliseconds)
 {
@@ -216,7 +216,7 @@ class ipcServerTest : public ::testing::Test
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
         ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
-        ep.namespace_name = "pos";
+        ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = target;
         ep.custom_dir = base_dir_.c_str();

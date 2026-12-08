@@ -201,7 +201,7 @@ class ipcIntegrationWindowsRawTest : public ::testing::TestWithParam<cplat_ipc_b
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
         ep.backend = GetParam();
-        ep.namespace_name = "pos";
+        ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = target;
         ep.custom_dir = base_dir_.c_str();
@@ -234,8 +234,8 @@ TEST_P(ipcIntegrationWindowsRawTest, VersionMismatchIsReported)
     // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
 
-    // 版 1 (24 バイト) の要求ヘッダー: magic "POSI"、version 1、flags 要求。
-    const uint8_t v1_header[24] = {0x50U, 0x4FU, 0x53U, 0x49U, 0x00U, 0x01U, 0x00U, 0x01U};
+    // 版 1 (24 バイト) の要求ヘッダー: magic "CPIC"、version 1、flags 要求。
+    const uint8_t v1_header[24] = {0x43U, 0x50U, 0x49U, 0x43U, 0x00U, 0x01U, 0x00U, 0x01U};
 
     // Act
     uint8_t resp[32] = {};

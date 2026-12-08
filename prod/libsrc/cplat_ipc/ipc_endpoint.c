@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define CPLAT_IPC_INTERNAL_DEFAULT_NAMESPACE "pos"
+#define CPLAT_IPC_INTERNAL_DEFAULT_NAMESPACE "cplat-ipc"
 #define CPLAT_IPC_INTERNAL_DEFAULT_INSTANCE  "default"
 
 /**
@@ -49,7 +49,7 @@ static uint64_t fnv1a_64(const char *text);
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  @details        Linux の AF_UNIX は抽象名前空間を使い、ディレクトリとファイルを作りません。
- *                  USER: pos-u\<euid\>-\<ns\>-\<inst\>-\<target\>、CUSTOM: pos-c-\<hash\>-\<ns\>-\<target\> です。
+ *                  USER: cplat-ipc-u\<euid\>-\<ns\>-\<inst\>-\<target\>、CUSTOM: cplat-ipc-c-\<hash\>-\<ns\>-\<target\> です。
  *                  名前が上限 (先頭の NUL を除く 107 [byte]) を超える場合は、`CPLAT_ERR_INVALID_ARGUMENT` で失敗します。
  *                  USER の実効 uid の取得に失敗した場合は、その結果コードを返します。
  *  @see            https://man7.org/linux/man-pages/man7/unix.7.html
@@ -294,7 +294,7 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
-        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "pos-c-%016llx-%s-%s",
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "cplat-ipc-c-%016llx-%s-%s",
                             (unsigned long long)fnv1a_64(endpoint->custom_dir), ns, endpoint->target_name);
     }
     else
@@ -314,8 +314,8 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
             return rc;
         }
 
-        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "pos-u%s-%s-%s-%s", user_text, ns,
-                            inst, endpoint->target_name);
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "cplat-ipc-u%s-%s-%s-%s", user_text,
+                            ns, inst, endpoint->target_name);
     }
 
     if ((rc != CPLAT_OK) || (strlen(resolved_out->address) > CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX))

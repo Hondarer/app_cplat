@@ -114,7 +114,7 @@ class ipcIntegrationBackendTest : public ::testing::TestWithParam<cplat_ipc_back
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
         ep.backend = GetParam();
-        ep.namespace_name = "pos";
+        ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = target;
         ep.custom_dir = base_dir_.c_str();

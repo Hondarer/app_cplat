@@ -645,7 +645,7 @@ class ipcServerEventTest : public ::testing::Test
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_USER;
         ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
-        ep.namespace_name = "pos";
+        ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = "fake";
 
