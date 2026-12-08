@@ -1285,6 +1285,20 @@ extern void *delegate_real_cplat_realloc(void *ptr, size_t count, size_t size);
 extern void *delegate_real_cplat_realloc_zerofill(void *ptr, size_t old_count, size_t count, size_t size);
 extern void delegate_real_cplat_free(void *ptr);
 
+// cplat/crt/stdlib.h の確保の関数に、呼び出し元の情報 (ファイル名、行番号、関数名) を加えた関数。
+// MOCK_CPLAT_ENABLE_CALLER を定義したテストで、test/include_override/cplat/crt/stdlib.h のマクロから呼ばれる。
+extern "C"
+{
+    extern void *mock_cplat_malloc_caller(const char *file, int line, const char *func, size_t size);
+    extern void *mock_cplat_malloc_zerofill_caller(const char *file, int line, const char *func, size_t size);
+    extern void *mock_cplat_calloc_caller(const char *file, int line, const char *func, size_t count, size_t size);
+    extern void *mock_cplat_realloc_caller(const char *file, int line, const char *func, void *ptr, size_t count,
+                                           size_t size);
+    extern void *mock_cplat_realloc_zerofill_caller(const char *file, int line, const char *func, void *ptr,
+                                                    size_t old_count, size_t count, size_t size);
+    extern void mock_cplat_free_caller(const char *file, int line, const char *func, void *ptr);
+}
+
 // cplat/crt/string.h
 extern int delegate_real_cplat_strcpy(char *dest, size_t dest_size, const char *src);
 extern int delegate_real_cplat_strncpy(char *dest, size_t dest_size, const char *src, size_t count);
@@ -2269,6 +2283,13 @@ class Mock_cplat
     MOCK_METHOD(void *, cplat_realloc, (void *, size_t, size_t));
     MOCK_METHOD(void *, cplat_realloc_zerofill, (void *, size_t, size_t, size_t));
     MOCK_METHOD(void, cplat_free, (void *));
+    MOCK_METHOD(void *, cplat_malloc_caller, (const char *, int, const char *, size_t));
+    MOCK_METHOD(void *, cplat_malloc_zerofill_caller, (const char *, int, const char *, size_t));
+    MOCK_METHOD(void *, cplat_calloc_caller, (const char *, int, const char *, size_t, size_t));
+    MOCK_METHOD(void *, cplat_realloc_caller, (const char *, int, const char *, void *, size_t, size_t));
+    MOCK_METHOD(void *, cplat_realloc_zerofill_caller,
+                (const char *, int, const char *, void *, size_t, size_t, size_t));
+    MOCK_METHOD(void, cplat_free_caller, (const char *, int, const char *, void *));
 
     // cplat/crt/string.h
     MOCK_METHOD(int, cplat_strcpy, (char *, size_t, const char *));

@@ -429,6 +429,25 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_realloc_zerofill(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_realloc_zerofill));
     ON_CALL(*this, cplat_free(_)).WillByDefault(Invoke(delegate_real_cplat_free));
 
+    // 呼び出し元の情報を受け取る確保の関数は、既定で上の MOCK_METHOD へ委ねる。
+    // 上の MOCK_METHOD に設定した期待値も、そのまま働く。
+    ON_CALL(*this, cplat_malloc_caller(_, _, _, _))
+        .WillByDefault(Invoke([this](const char *, int, const char *, size_t size) { return cplat_malloc(size); }));
+    ON_CALL(*this, cplat_malloc_zerofill_caller(_, _, _, _))
+        .WillByDefault(
+            Invoke([this](const char *, int, const char *, size_t size) { return cplat_malloc_zerofill(size); }));
+    ON_CALL(*this, cplat_calloc_caller(_, _, _, _, _))
+        .WillByDefault(Invoke([this](const char *, int, const char *, size_t count, size_t size)
+                              { return cplat_calloc(count, size); }));
+    ON_CALL(*this, cplat_realloc_caller(_, _, _, _, _, _))
+        .WillByDefault(Invoke([this](const char *, int, const char *, void *ptr, size_t count, size_t size)
+                              { return cplat_realloc(ptr, count, size); }));
+    ON_CALL(*this, cplat_realloc_zerofill_caller(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke([this](const char *, int, const char *, void *ptr, size_t old_count, size_t count,
+                                     size_t size) { return cplat_realloc_zerofill(ptr, old_count, count, size); }));
+    ON_CALL(*this, cplat_free_caller(_, _, _, _))
+        .WillByDefault(Invoke([this](const char *, int, const char *, void *ptr) { cplat_free(ptr); }));
+
     // cplat/crt/string.h
     ON_CALL(*this, cplat_strcpy(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_strcpy));
     ON_CALL(*this, cplat_strncpy(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_strncpy));

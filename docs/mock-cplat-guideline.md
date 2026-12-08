@@ -40,6 +40,25 @@ real delegate から直接参照されない関数は、`mock_cplat.h` の `MOCK
 可変長引数関数の `ON_CALL` は、対応する `va_list` 版へ委譲します。  
 可変長引数を Google Mock のメソッドへ直接渡しません。
 
+## 呼び出し元の情報を渡す確保の関数
+
+`cplat_malloc`、`cplat_malloc_zerofill`、`cplat_calloc`、`cplat_realloc`、`cplat_realloc_zerofill`、`cplat_free` には、呼び出し元の情報を受け取る関数 `mock_cplat_<func>_caller` を用意します。  
+引数は、先頭にファイル名、行番号、関数名の 3 つを加えた形です。  
+確保の失敗を、呼び出し元の関数名と、その関数の中の n 回目で注入する場合に使います。
+
+- **有効化**: テストの `makepart.mk` で `DEFINES += MOCK_CPLAT_ENABLE_CALLER` を指定します。`test/include_override/cplat/crt/stdlib.h` が、テスト対象 (`TEST_SRCS`) の確保の呼び出しを `mock_cplat_<func>_caller(__FILE__, __LINE__, __func__, ...)` へ置き換えます。定義しないテストには置き換えが起きません。
+- **`MOCK_METHOD`**: `Mock_cplat` の `cplat_<func>_caller` に期待値を設定します。既存の `cplat_<func>` の `MOCK_METHOD` は、シグネチャを変えずに残します。
+- **既定動作**: `cplat_<func>_caller` の `ON_CALL` は、既存の `cplat_<func>` の `MOCK_METHOD` を呼びます。注入しない場合は実 `libcplat` への委譲となり、`cplat_<func>` に設定した期待値も働きます。
+- **ラッパー**: `test/libsrc/mock_cplat/crt/mock_cplat_<func>_caller.cc` に、`MOCK_WEAK_IMPL` を使わない通常の `extern "C"` 関数として定義します。製品の関数を置き換えず、テスト対象の翻訳単位から直接参照されるためです。
+- **置き換えの範囲**: `ADD_SRCS` で取り込んだソースと、テストの翻訳単位には置き換えが適用されません。これらの中の確保は `cplat_<func>` を直接呼びます。
+
+> [!IMPORTANT]
+> 確保の関数の実装 (`prod/libsrc/cplat/crt/stdlib.c`) を `TEST_SRCS` に持つテストでは、`MOCK_CPLAT_ENABLE_CALLER` を定義できません。  
+> 関数の定義の名前がマクロで展開され、定義が壊れるためです。
+
+置き換えのヘッダーを新設または変更した場合は、影響するテストの `obj/` を削除してから再ビルドしてください。  
+既存の依存ファイル (`.d`) が新しいヘッダーに追従しないためです。詳細は [How to mock](../../../framework/testfw/docs/how-to-mock.md) の「新設した override ヘッダーは既存の依存ファイルに反映されない」を参照してください。
+
 ## 変更時の確認
 
 - 公開 API の追加または削除に合わせ、宣言、`MOCK_METHOD`、`ON_CALL`、関数ラッパーを漏れなく更新したか確認します。
