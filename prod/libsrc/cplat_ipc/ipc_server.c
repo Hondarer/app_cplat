@@ -1256,6 +1256,7 @@ static int find_handler_locked(const cplat_ipc_server *server, uint32_t method_i
 static cplat_monotonic_time monotonic_now(void)
 {
     cplat_monotonic_time now = {0};
+
     /* 取得に失敗した場合は 0 の時刻のまま処理を続けるため、戻り値は明示的に破棄する。 */
     (void)cplat_monotonic_time_now(&now);
 

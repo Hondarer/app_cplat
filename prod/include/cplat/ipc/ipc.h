@@ -82,7 +82,7 @@ extern "C"
     typedef enum cplat_ipc_scope
     {
         CPLAT_IPC_SCOPE_USER = 0,   /**< 同一ユーザー空間。 */
-        CPLAT_IPC_SCOPE_SYSTEM = 1, /**< 共通サービス空間 (daemon / Windows Service。本 PoC では型定義のみ)。 */
+        CPLAT_IPC_SCOPE_SYSTEM = 1, /**< 共通サービス空間 (daemon / Windows Service。未対応)。 */
         CPLAT_IPC_SCOPE_CUSTOM = 2  /**< 呼び出し側指定の任意ベース ディレクトリ (テスト隔離向け)。 */
     } cplat_ipc_scope;
 
