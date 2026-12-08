@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 23:20:17 JST
+最終更新日時: 2026-12-09 06:21:57 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53QX58Mr98Ysb42caFt
 稼働 OS: Linux (WSL)
 上流文書: 対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` (BL-004、BL-005、BL-006、BL-009 の Linux 分、BL-011、BL-012、BL-015)、`261130-cplat-service-backlog.md` (BL-001 の systemd の部分)。削除されている場合があります。
@@ -43,7 +43,7 @@
     - ✅ 3.1. `261205-systemd-live-verification-design.md` の作成 (確認の項目、手順、期待する結果、後片付け、記録の形。対策元の状態を「対応中」へ更新)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (受入条件 AC-01 から AC-13 が、対策元の 8 項目と簡易 ADR の 11 件の決定をすべて覆うことを確認)
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (2026-12-07 08:25 にユーザーが対話で承認)
-- 🔄 4. 承認された最終仕様に従った作業の実施
+- ⚠️ 4. 承認された最終仕様に従った作業の実施
     - ✅ 4.1. 手順書 `app/cplat/docs/service-systemd-manual-verification.md` の骨格 (目的、必要な環境、準備、項目 S1 から S7 の手順と期待する結果、後始末、結果の記録) と、付録の確認用プログラム (`svcverify.c`、`fakelogind.c`、`notifytool.c`) のソースの作成。一時ディレクトリでのビルドの確認 (08:47 委譲先 (kiro opus) が完了。付録の 3 本を警告なしでビルド)
     - ✅ 4.2. S1 生成した unit の一連の操作の確認 (`install`、`start`、`reload`、`stop`、`OOMScoreAdjust`、`uninstall`。`261130-cplat-service-backlog.md` の BL-001 の systemd の部分) (08:49 S1 合格)
     - ✅ 4.3. S2 起動回数の制限の確認 (棚卸しの BL-006) (08:50 拒否と reset-failed 後の受け付けは合格。Result は exit-code で start-limit-hit は出ない (期待と相違。手順書への反映で扱う))
@@ -59,9 +59,9 @@
     - ✅ 4.13. 簡易 ADR の最終確認 (09:42 LADR-001 から LADR-013 が案件終了時点の決定であることを確認。変更なし)
     - ✅ 4.14. 残課題一覧 (`261205-systemd-live-verification-backlog.md`) の再構築と整理、対策元の各項目の最終状態の確定 (棚卸しの BL-009 は、Windows の個別の項目が残るため閉じない。BL-004 の実機でのサスペンドの確認と、`261130-cplat-service-backlog.md` の BL-001 の Windows の部分を転記) (09:48 BL-001 から BL-004 に整理 (BL-003 と BL-004 は対策元から転記)。対策元の 8 項目の最終状態を確定)
     - ✅ 4.15. 最終仕様の「確認に使うライブラリ」の前提を満たす再確認 (cplat への書き込みの順序の (1) から (5) のコミットを含む cplat をビルドした `libcplat.so` で S1 から S6 をやり直し、結果が変わる場合は手順書の「結果の記録」を改める。cplat のコミットは順序の最後) (停止理由: cplat への書き込みの順序の (5) (process-orchestration-sample-backlog-phase3 の cplat_ipc の新設) のコミット待ち。成果物 (手順書と README) は cplat の slv-wip ブランチに保存) ((5) の cplat_ipc のコミット (cplat 821a0cef) を含む cplat で再確認を kiro opus (slv415) へ委譲) (cplat 821a0cef ((1)〜(5) を含む) の libcplat.so で S1〜S6 をやり直し、合否と振る舞いは前回と同じ。手順書の観察した値を今回の測定値へ更新し、手順にない対照の確認の記述を削除。後片付け 6 点合格 (kiro slv415))
-    - 🔄 4.16. cplat へのコミットとサブモジュールの参照の更新、CI の確認 (AC-13) (cplat へコミット (手順書、README の 2 件のリンク)、CI) ← **CURRENT**
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ✅ 4.16. cplat へのコミットとサブモジュールの参照の更新、CI の確認 (AC-13) (cplat へコミット (手順書、README の 2 件のリンク)、CI) (cplat 83baf04d、ルート 5a1eef60。CI 48080277647 で全ジョブ成功 (docs を含む)、*-warns なし、注釈なし)
+- 🔄 5. 成果物の承認の受付 (第 3 ゲート)
+    - 🔄 5.1. 成果物・検証結果・残課題の提示 (第 3 ゲートの一括提示を待つ) ← **CURRENT**
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
 
 ## 対象と参照資料
