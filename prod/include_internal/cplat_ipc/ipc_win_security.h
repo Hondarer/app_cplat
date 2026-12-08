@@ -21,15 +21,10 @@
 
 #if defined(PLATFORM_WINDOWS)
 
-    #ifndef WIN32_LEAN_AND_MEAN
-        #define WIN32_LEAN_AND_MEAN
-    #endif
-    #include <windows.h>
+    #include <cplat/base/windows_sdk.h>
 
+    #include <cplat/account/account.h>
     #include <stddef.h>
-
-    /** @brief ユーザーの SID の文字列表現を格納するバッファーの文字数 (終端を含む)。 */
-    #define CPLAT_IPC_INTERNAL_WIN_SID_STRING_MAX 128U
 
     #ifdef __cplusplus
 extern "C"
@@ -38,12 +33,14 @@ extern "C"
 
     /**
      *  @brief          呼び出しプロセスのユーザーの SID の文字列表現を取得します。
-     *  @param[out]     sid_out    SID 文字列 (UTF-16) の格納先。
-     *  @param[in]      sid_chars  @p sid_out の文字数 (終端を含む)。
+     *  @param[out]     sid_out    SID 文字列 (UTF-8) の格納先。失敗した場合は、先頭を空文字列にします。
+     *  @param[in]      sid_size   @p sid_out のサイズ [byte]。@ref CPLAT_ACCOUNT_ID_TEXT_SIZE あれば、どの SID も収まります。
      *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
      *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+     *
+     *  ユーザーは、プロセスのトークンのユーザー (`CPLAT_ACCOUNT_CURRENT_REAL`) です。
      */
-    int cplat_ipc_internal_win_get_current_user_sid_string(wchar_t *sid_out, size_t sid_chars, cplat_error *detail_out);
+    int cplat_ipc_internal_win_get_current_user_sid_string(char *sid_out, size_t sid_size, cplat_error *detail_out);
 
     /**
      *  @brief          作成ユーザー (と、指定した場合は LocalSystem) だけに許可するセキュリティ属性を作ります。

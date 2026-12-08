@@ -12,6 +12,7 @@
 
 #include <cplat_ipc/ipc_transport.h>
 
+#include <cplat/account/account.h>
 #include <cplat/base/platform.h>
 #include <cplat/crt/path.h>
 #include <cplat/crt/stdio.h>
@@ -20,11 +21,6 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-
-#if defined(PLATFORM_LINUX)
-    #include <sys/types.h>
-    #include <unistd.h>
-#endif /* PLATFORM_LINUX */
 
 #define CPLAT_IPC_INTERNAL_DEFAULT_NAMESPACE "pos"
 #define CPLAT_IPC_INTERNAL_DEFAULT_INSTANCE  "default"
@@ -49,15 +45,17 @@ static uint64_t fnv1a_64(const char *text);
  *  @param[in]      ns           名前空間。
  *  @param[in]      inst         インスタンス名。
  *  @param[out]     resolved_out 解決したエンドポイントの格納先。
+ *  @param[out]     detail_out   詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  @details        Linux の AF_UNIX は抽象名前空間を使い、ディレクトリとファイルを作りません。
  *                  USER: pos-u\<euid\>-\<ns\>-\<inst\>-\<target\>、CUSTOM: pos-c-\<hash\>-\<ns\>-\<target\> です。
  *                  名前が上限 (先頭の NUL を除く 107 [byte]) を超える場合は、`CPLAT_ERR_INVALID_ARGUMENT` で失敗します。
+ *                  USER の実効 uid の取得に失敗した場合は、その結果コードを返します。
  *  @see            https://man7.org/linux/man-pages/man7/unix.7.html
  */
 static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char *ns, const char *inst,
-                                 cplat_ipc_internal_resolved_endpoint *resolved_out);
+                                 cplat_ipc_internal_resolved_endpoint *resolved_out, cplat_error *detail_out);
 #else  /* !PLATFORM_LINUX */
 /**
  *  @brief          Windows の AF_UNIX のソケット ファイルのパスを解決します。長すぎる場合は CPLAT_ERR_INVALID_ARGUMENT を返します。
@@ -151,7 +149,7 @@ int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
     if (backend == CPLAT_IPC_BACKEND_AF_UNIX)
     {
 #if defined(PLATFORM_LINUX)
-        return resolve_abstract_name(endpoint, ns, inst, resolved_out);
+        return resolve_abstract_name(endpoint, ns, inst, resolved_out, detail_out);
 #else  /* !PLATFORM_LINUX */
         return resolve_unix_socket_path(endpoint, ns, inst, resolved_out, detail_out);
 #endif /* PLATFORM_LINUX */
@@ -161,7 +159,6 @@ int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
     if (endpoint->scope == CPLAT_IPC_SCOPE_CUSTOM)
     {
         uint64_t hash;
-        int written;
 
         if ((endpoint->custom_dir == NULL) || (endpoint->custom_dir[0] == '\0'))
         {
@@ -169,9 +166,9 @@ int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
         }
 
         hash = fnv1a_64(endpoint->custom_dir);
-        written = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "\\\\.\\pipe\\%s-c-%016llx-%s",
-                                 ns, (unsigned long long)hash, endpoint->target_name);
-        if ((written < 0) || ((size_t)written >= sizeof(resolved_out->address)))
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "\\\\.\\pipe\\%s-c-%016llx-%s", ns,
+                            (unsigned long long)hash, endpoint->target_name);
+        if (rc != CPLAT_OK)
         {
             return CPLAT_ERR_BUFFER_TOO_SMALL;
         }
@@ -180,7 +177,6 @@ int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
     {
         char temp_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
         uint64_t user_hash;
-        int written;
 
         rc = cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), detail_out);
         if (rc != CPLAT_OK)
@@ -189,10 +185,9 @@ int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
         }
 
         user_hash = fnv1a_64(temp_dir);
-        written =
-            cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "\\\\.\\pipe\\%s-u-%016llx-%s-%s", ns,
-                           (unsigned long long)user_hash, inst, endpoint->target_name);
-        if ((written < 0) || ((size_t)written >= sizeof(resolved_out->address)))
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "\\\\.\\pipe\\%s-u-%016llx-%s-%s", ns,
+                            (unsigned long long)user_hash, inst, endpoint->target_name);
+        if (rc != CPLAT_OK)
         {
             return CPLAT_ERR_BUFFER_TOO_SMALL;
         }
@@ -288,9 +283,9 @@ static uint64_t fnv1a_64(const char *text)
 /* Doxygen コメントは、宣言に記載 */
 
 static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char *ns, const char *inst,
-                                 cplat_ipc_internal_resolved_endpoint *resolved_out)
+                                 cplat_ipc_internal_resolved_endpoint *resolved_out, cplat_error *detail_out)
 {
-    int written;
+    int rc;
 
     if (endpoint->scope == CPLAT_IPC_SCOPE_CUSTOM)
     {
@@ -299,16 +294,31 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
-        written = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "pos-c-%016llx-%s-%s",
-                                 (unsigned long long)fnv1a_64(endpoint->custom_dir), ns, endpoint->target_name);
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "pos-c-%016llx-%s-%s",
+                            (unsigned long long)fnv1a_64(endpoint->custom_dir), ns, endpoint->target_name);
     }
     else
     {
-        written = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "pos-u%lu-%s-%s-%s",
-                                 (unsigned long)geteuid(), ns, inst, endpoint->target_name);
+        cplat_account_id user_id;
+        char user_text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
+
+        rc = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &user_id, detail_out);
+        if (rc != CPLAT_OK)
+        {
+            return rc;
+        }
+
+        rc = cplat_account_id_to_string(user_text, sizeof(user_text), &user_id);
+        if (rc != CPLAT_OK)
+        {
+            return rc;
+        }
+
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "pos-u%s-%s-%s-%s", user_text, ns,
+                            inst, endpoint->target_name);
     }
 
-    if ((written < 0) || ((size_t)written > CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX))
+    if ((rc != CPLAT_OK) || (strlen(resolved_out->address) > CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX))
     {
         resolved_out->address[0] = '\0';
         return CPLAT_ERR_INVALID_ARGUMENT;
@@ -325,8 +335,6 @@ static int resolve_unix_socket_path(const cplat_ipc_endpoint *endpoint, const ch
                                     cplat_ipc_internal_resolved_endpoint *resolved_out, cplat_error *detail_out)
 {
     char base_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
-    size_t addr_len;
-    int written;
     int rc;
 
     if (endpoint->scope == CPLAT_IPC_SCOPE_CUSTOM)
@@ -341,8 +349,14 @@ static int resolve_unix_socket_path(const cplat_ipc_endpoint *endpoint, const ch
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
-        (void)cplat_snprintf(base_dir, sizeof(base_dir), "%s", endpoint->custom_dir);
-        (void)cplat_path_normalize_sep(base_dir);
+        rc = cplat_snprintf(base_dir, sizeof(base_dir), "%s", endpoint->custom_dir);
+        if (rc != CPLAT_OK)
+        {
+            return rc;
+        }
+
+        /* 戻り値は引数のポインターであり、失敗を表さないため、受け取らない。 */
+        cplat_path_normalize_sep(base_dir);
     }
     else
     {
@@ -358,23 +372,25 @@ static int resolve_unix_socket_path(const cplat_ipc_endpoint *endpoint, const ch
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    (void)cplat_snprintf(resolved_out->parent_dir, sizeof(resolved_out->parent_dir), "%s", base_dir);
+    rc = cplat_snprintf(resolved_out->parent_dir, sizeof(resolved_out->parent_dir), "%s", base_dir);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
 
-    written = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "%s/%s.sock", base_dir,
-                             endpoint->target_name);
-    if ((written < 0) || ((size_t)written >= sizeof(resolved_out->address)))
+    rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "%s/%s.sock", base_dir,
+                        endpoint->target_name);
+    if (rc != CPLAT_OK)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
-
-    addr_len = (size_t)written;
 
     /*
      * Windows の sockaddr_un.sun_path は 108 バイト上限 (終端 NUL 含む)。
      * 長すぎるパスは、Linux の抽象名と同じく引数不正とする。
      * see: https://devblogs.microsoft.com/commandline/af_unix-comes-to-windows/
      */
-    if (addr_len >= CPLAT_IPC_INTERNAL_UNIX_PATH_MAX)
+    if (strlen(resolved_out->address) >= CPLAT_IPC_INTERNAL_UNIX_PATH_MAX)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -388,7 +404,6 @@ static int resolve_af_unix_user_dir(const char *ns, const char *inst, char *dir_
                                     cplat_error *detail_out)
 {
     char temp_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
-    int written;
     int rc = cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), detail_out);
 
     if (rc != CPLAT_OK)
@@ -396,8 +411,8 @@ static int resolve_af_unix_user_dir(const char *ns, const char *inst, char *dir_
         return rc;
     }
 
-    written = cplat_snprintf(dir_out, dir_size, "%s/%s/%s", temp_dir, ns, inst);
-    if ((written < 0) || ((size_t)written >= dir_size))
+    rc = cplat_snprintf(dir_out, dir_size, "%s/%s/%s", temp_dir, ns, inst);
+    if (rc != CPLAT_OK)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }

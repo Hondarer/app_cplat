@@ -18,6 +18,7 @@
 
     #include <algorithm>
     #include <atomic>
+    #include <cstring>
     #include <filesystem>
     #include <memory>
     #include <mutex>
@@ -499,6 +500,53 @@ TEST_F(ipcTransportUnixWindowsTest, ReactorWaitConnAllocationFailure)
     EXPECT_EQ(CPLAT_OK, second_rc);   // [確認_正常系] - 次のリアクターの待機が成功すること。
     EXPECT_NE(nullptr, server_conn_); // [確認_正常系] - 次の接続を受け付けること。
 }
+
+// 名前の解決が、107 バイトのソケットのパスを受け付け、108 バイトのパスを、ディレクトリを作る前に
+// CPLAT_ERR_INVALID_ARGUMENT で拒否することを確認する。
+TEST_F(ipcTransportUnixWindowsTest, TooLongSocketPathIsRejectedBeforeMakedirs)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    const std::string suffix = "/t.sock";
+
+    // [状態確認] - 固定のディレクトリと接尾辞の長さが、107 バイトより短いこと。
+    ASSERT_LT(base_dir_.size() + 1U + suffix.size(), 107U);
+
+    // [手順] - ディレクトリを延ばし、ソケットのパスの長さを 107 バイトと 108 バイトにする。
+    const std::string exact_dir = base_dir_ + "/" + std::string(107U - base_dir_.size() - 1U - suffix.size(), 'd');
+    const std::string over_dir = exact_dir + "d";
+    cplat_ipc_endpoint ep{};
+    ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
+    ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
+    ep.namespace_name = "pos";
+    ep.instance_name = instance_.c_str();
+    ep.target_name = "t";
+    cplat_ipc_internal_resolved_endpoint exact_resolved{};
+    cplat_ipc_internal_resolved_endpoint over_resolved{};
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_makedirs() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_makedirs(_, _)).Times(0);
+
+    // Act
+    ep.custom_dir = exact_dir.c_str();
+    const int exact_rc = cplat_ipc_internal_endpoint_resolve(&ep, &exact_resolved, nullptr);
+    ep.custom_dir = over_dir.c_str();
+    const int over_rc = cplat_ipc_internal_endpoint_resolve(&ep, &over_resolved, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, exact_rc);                        // [確認_正常系] - 107 バイトのパスを受け付けること。
+    EXPECT_EQ(107U, std::strlen(exact_resolved.address)); // [確認_正常系] - 解決したパスが 107 バイトであること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_rc);       // [確認_異常系] - 108 バイトのパスを拒否すること。
+}
+
+/*
+ * 次の条件は、到達できない (how-to-test.md「到達できない条件への対処」手順 3)。
+ * - prod/libsrc/cplat_ipc/ipc_endpoint.c の resolve_unix_socket_path の、custom_dir を base_dir へ写す
+ *   cplat_snprintf() と、base_dir を parent_dir へ写す cplat_snprintf() が CPLAT_OK 以外を返す分岐:
+ *   直前の strlen() の検査で、写す文字列が宛先に収まることを確かめているため、書式化は失敗しない。
+ *   戻り値の検査は、戻り値を捨てない規範のために残している。
+ */
 
 } // namespace
 

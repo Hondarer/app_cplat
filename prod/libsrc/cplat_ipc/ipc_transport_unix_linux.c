@@ -10,10 +10,6 @@
  *******************************************************************************
  */
 
-#ifndef _GNU_SOURCE
-    #define _GNU_SOURCE
-#endif /* _GNU_SOURCE */
-
 #include <cplat_ipc/ipc_transport.h>
 
 #include <cplat/base/platform.h>
@@ -315,7 +311,13 @@ static int unix_linux_client_connect(const cplat_ipc_internal_resolved_endpoint 
     if (connect(fd, (const struct sockaddr *)&addr, addr_len) < 0)
     {
         int err = errno;
-        if ((err == EINPROGRESS) || (err == EAGAIN))
+
+        /*
+         * 非ブロッキングの connect は、EINTR で中断されても接続の確立を続ける。呼び直さずに、
+         * EINPROGRESS と同じく書き込み可能の待機と SO_ERROR で完了を判定する。
+         * see: https://man7.org/linux/man-pages/man2/connect.2.html
+         */
+        if ((err == EINPROGRESS) || (err == EAGAIN) || (err == EINTR))
         {
             int so_err = 0;
             socklen_t so_len = (socklen_t)sizeof(so_err);
@@ -760,6 +762,8 @@ static int unix_linux_reactor_wait(cplat_ipc_internal_transport_reactor *reactor
     size_t count = 0U;
     int ready;
     int32_t timeout_ms;
+    cplat_deadline deadline;
+    int rc;
 
     /* 不正な時間幅は、ミリ秒への変換が CPLAT_ERR_INVALID_ARGUMENT で拒否する。 */
     if (cplat_timespan_to_wait_milliseconds(&timeout, &timeout_ms) != CPLAT_OK)
@@ -768,6 +772,13 @@ static int unix_linux_reactor_wait(cplat_ipc_internal_transport_reactor *reactor
     }
 
     *event_count_out = 0U;
+
+    /* EINTR の後に残り時間を計算し直すため、待機の前に期限を作る。 */
+    rc = cplat_deadline_from_timespan(&timeout, &deadline);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
 
     reactor->poll_fds[nfds].fd = reactor->wakeup_fd;
     reactor->poll_fds[nfds].events = POLLIN;
@@ -797,16 +808,31 @@ static int unix_linux_reactor_wait(cplat_ipc_internal_transport_reactor *reactor
 
     cplat_local_lock_unlock(reactor->lock);
 
-    ready = poll(reactor->poll_fds, nfds, timeout_ms);
-    if (ready < 0)
+    /*
+     * poll は SA_RESTART でも再開されず EINTR で戻るため、期限の前に戻らないよう、残り時間で待ち直す。
+     * see: https://man7.org/linux/man-pages/man7/signal.7.html
+     */
+    for (;;)
     {
-        int err = errno;
-        if (err == EINTR)
+        int err;
+
+        ready = poll(reactor->poll_fds, nfds, timeout_ms);
+        if (ready >= 0)
         {
-            return CPLAT_OK;
+            break;
         }
 
-        return map_errno_result(err, detail_out);
+        err = errno;
+        if (err != EINTR)
+        {
+            return map_errno_result(err, detail_out);
+        }
+
+        /* 残り時間を求められない場合は、待たずに 1 回だけ確かめる。 */
+        if (cplat_deadline_remaining_wait_milliseconds(&deadline, &timeout_ms) != CPLAT_OK)
+        {
+            timeout_ms = 0;
+        }
     }
 
     if (ready == 0)

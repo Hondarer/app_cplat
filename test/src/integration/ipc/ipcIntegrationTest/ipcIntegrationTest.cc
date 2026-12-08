@@ -4,6 +4,7 @@
 #include <cplat/runtime/process.h>
 #include <cplat/sync/sync.h>
 #include <cplat/ipc/ipc.h>
+#include <cplat_ipc/ipc_transport.h>
 
 #if defined(PLATFORM_WINDOWS)
     #define _HAS_STD_BYTE 0
@@ -93,5 +94,42 @@ TEST(ipcIntegrationTest, ScopeAndAddressLimit)
               cplat_ipc_call(&long_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
 #endif
 }
+
+#if defined(PLATFORM_LINUX)
+// 抽象名前空間の名前の解決が、107 バイトの名前を受け付け、108 バイトの名前を CPLAT_ERR_INVALID_ARGUMENT で拒否することを確認する。
+TEST(ipcIntegrationTest, AbstractNameLengthBoundaryIsCheckedByResolve)
+{
+    // Arrange
+    cplat_ipc_endpoint ep{};
+    ep.scope = CPLAT_IPC_SCOPE_USER;
+    ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
+    ep.instance_name = "b";
+    ep.target_name = "target";
+    cplat_ipc_internal_resolved_endpoint resolved{};
+
+    // [状態確認] - 1 バイトのインスタンス名の名前が解決されること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
+    const size_t base_len = std::strlen(resolved.address);
+    ASSERT_LT(base_len, 107U); // [状態確認] - 1 バイトのインスタンス名の名前が 107 バイトより短いこと。
+
+    // [手順] - インスタンス名を延ばし、名前の長さを 107 バイトと 108 バイトにする。
+    const std::string exact_instance(107U - base_len + 1U, 'b');
+    const std::string over_instance(108U - base_len + 1U, 'b');
+
+    // Act
+    ep.instance_name = exact_instance.c_str();
+    cplat_ipc_internal_resolved_endpoint exact_resolved{};
+    const int exact_rc = cplat_ipc_internal_endpoint_resolve(&ep, &exact_resolved, nullptr);
+    ep.instance_name = over_instance.c_str();
+    cplat_ipc_internal_resolved_endpoint over_resolved{};
+    const int over_rc = cplat_ipc_internal_endpoint_resolve(&ep, &over_resolved, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, exact_rc);                        // [確認_正常系] - 107 バイトの名前を受け付けること。
+    EXPECT_EQ(107U, std::strlen(exact_resolved.address)); // [確認_正常系] - 解決した名前が 107 バイトであること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_rc);       // [確認_異常系] - 108 バイトの名前を拒否すること。
+    EXPECT_EQ('\0', over_resolved.address[0]);            // [確認_異常系] - 拒否した場合は、名前を空にすること。
+}
+#endif
 
 } // namespace

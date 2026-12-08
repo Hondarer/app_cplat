@@ -485,6 +485,7 @@ int CPLAT_IPC_API cplat_ipc_server_start(cplat_ipc_server *server, cplat_error *
         rc = cplat_thread_create(&server->worker_threads[i], worker_thread, &server->worker_ctxs[i]);
         if (rc != CPLAT_OK)
         {
+            /* 起動の失敗の結果コードを返すため、後始末の停止の戻り値は明示的に破棄する。 */
             (void)cplat_ipc_server_stop(server, cplat_timespan_infinity(), NULL);
             return rc;
         }
@@ -493,6 +494,7 @@ int CPLAT_IPC_API cplat_ipc_server_start(cplat_ipc_server *server, cplat_error *
     rc = cplat_thread_create(&server->io_thread, io_loop_thread, server);
     if (rc != CPLAT_OK)
     {
+        /* 起動の失敗の結果コードを返すため、後始末の停止の戻り値は明示的に破棄する。 */
         (void)cplat_ipc_server_stop(server, cplat_timespan_infinity(), NULL);
         return rc;
     }
@@ -981,6 +983,7 @@ static void send_ipc_result(cplat_ipc_server *server, cplat_ipc_internal_conn_sl
 
         if (cplat_deadline_from_timespan(&no_wait, &deadline) == CPLAT_OK)
         {
+            /* 送れない場合も、呼び出し元が拒否の結果コードを返して接続を閉じる扱いは変わらないため、戻り値は明示的に破棄する。 */
             (void)cplat_ipc_internal_frame_send(server->ops, slot->conn, &hdr, NULL, deadline, NULL);
         }
     }
@@ -1253,6 +1256,7 @@ static int find_handler_locked(const cplat_ipc_server *server, uint32_t method_i
 static cplat_monotonic_time monotonic_now(void)
 {
     cplat_monotonic_time now = {0};
+    /* 取得に失敗した場合は 0 の時刻のまま処理を続けるため、戻り値は明示的に破棄する。 */
     (void)cplat_monotonic_time_now(&now);
 
     return now;

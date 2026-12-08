@@ -16,13 +16,12 @@
 
 #if defined(PLATFORM_WINDOWS)
 
-    #ifndef WIN32_LEAN_AND_MEAN
-        #define WIN32_LEAN_AND_MEAN
-    #endif
-    #include <windows.h>
+    #include <cplat/base/windows_sdk.h>
 
+    #include <cplat/clock/timespan.h>
     #include <cplat/crt/stdlib.h>
     #include <cplat/crt/string.h>
+    #include <cplat/sync/atomic.h>
     #include <cplat/sync/sync.h>
     #include <cplat/win32/win32.h>
     #include <cplat_ipc/ipc_win_security.h>
@@ -38,16 +37,22 @@
      * conn の寿命の状態 (ビット)。IOCP に投入した読み込みの完了通知が届くまで、conn を解放しない。
      * 取り消した読み込みの完了通知は、conn を完了キーとして後から届くため、完了通知を受け取った側 (リアクター) と
      * 閉じた側 (conn_close) のうち、後に動いた側が解放する。
+     * 状態 (state) と未受け取りの読み込みの数 (pending_reads) のアトミック操作は、置き換える前の Interlocked* が
+     * 完全な障壁であったことに合わせ、すべて SEQ_CST とする。I/O スレッドと閉じる側の間で、状態とともに conn の
+     * 解放の責任を受け渡すためである。
      */
-    #define CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING 0x1L
-    #define CPLAT_IPC_INTERNAL_PIPE_STATE_CLOSING      0x2L
+    #define CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING ((int32_t)0x1)
+    #define CPLAT_IPC_INTERNAL_PIPE_STATE_CLOSING      ((int32_t)0x2)
+
+    /* ERROR_PIPE_BUSY の後に、接続を再試行するまでの待機時間 [ms]。 */
+    #define CPLAT_IPC_INTERNAL_PIPE_BUSY_RETRY_MS 5
 
 struct cplat_ipc_internal_transport_conn
 {
     OVERLAPPED read_ov;
     HANDLE handle;
     void *user_data;
-    volatile LONG state;
+    cplat_atomic_i32 state;
     int iocp_bound;
     int read_armed;
     int has_peek_byte;
@@ -69,9 +74,9 @@ struct cplat_ipc_internal_transport_reactor
     HANDLE accept_pipe;
     cplat_local_lock *lock;
     int accept_pending;
-    volatile LONG pending_reads; /* IOCP へ完了通知が届く読み込みのうち、まだ受け取っていない数 */
-    int draining;                /* reactor_drain を開始したら 1。受け付けを再開しない */
-    int accept_stalled;          /* 受け付けの再開に失敗したら 1。次の reactor_wait で再試行する */
+    cplat_atomic_i32 pending_reads; /* IOCP へ完了通知が届く読み込みのうち、まだ受け取っていない数 */
+    int draining;                   /* reactor_drain を開始したら 1。受け付けを再開しない */
+    int accept_stalled;             /* 受け付けの再開に失敗したら 1。次の reactor_wait で再試行する */
 };
 
 /**
@@ -298,6 +303,28 @@ static int wait_overlapped_io(HANDLE handle, OVERLAPPED *ov, DWORD *transferred_
  */
 static int map_win32_result(DWORD err, cplat_error *detail_out);
 
+/**
+ *  @brief          32 ビット整数のビットを、アトミックに立てます。
+ *  @param[in,out]  atomic 操作する値。
+ *  @param[in]      bits   立てるビット。
+ *  @return         変更の前の値を返します。
+ *
+ *  @details        cplat のアトミック操作に論理和がないため、比較交換の繰り返しで実装します。
+ *                  `InterlockedOr` と同じく完全な障壁とするため、メモリ順序は SEQ_CST です。
+ */
+static int32_t atomic_fetch_or_i32(cplat_atomic_i32 *atomic, int32_t bits);
+
+/**
+ *  @brief          32 ビット整数とマスクの論理積を、アトミックに格納します。
+ *  @param[in,out]  atomic 操作する値。
+ *  @param[in]      mask   残すビットのマスク。
+ *  @return         変更の前の値を返します。
+ *
+ *  @details        cplat のアトミック操作に論理積がないため、比較交換の繰り返しで実装します。
+ *                  `InterlockedAnd` と同じく完全な障壁とするため、メモリ順序は SEQ_CST です。
+ */
+static int32_t atomic_fetch_and_i32(cplat_atomic_i32 *atomic, int32_t mask);
+
 static const cplat_ipc_internal_transport_ops g_pipe_win_ops = {
     pipe_win_client_connect,  pipe_win_conn_send_all,      pipe_win_conn_recv_all,    pipe_win_conn_recv_some,
     pipe_win_conn_peer_alive, pipe_win_conn_shutdown_send, pipe_win_conn_close,       pipe_win_listener_open,
@@ -341,6 +368,7 @@ static int pipe_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
             if (err == ERROR_PIPE_BUSY)
             {
                 int32_t remaining_ms;
+                cplat_timespan retry_wait;
 
                 /* 残り時間を求められない場合は、期限切れと同じく扱う。 */
                 if ((cplat_deadline_remaining_wait_milliseconds(&deadline, &remaining_ms) != CPLAT_OK) ||
@@ -349,7 +377,18 @@ static int pipe_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
                     return CPLAT_ERR_TIMEOUT;
                 }
 
-                Sleep(5U);
+                rc = cplat_timespan_from_milliseconds(CPLAT_IPC_INTERNAL_PIPE_BUSY_RETRY_MS, &retry_wait);
+                if (rc != CPLAT_OK)
+                {
+                    return rc;
+                }
+
+                rc = cplat_sleep(retry_wait);
+                if (rc != CPLAT_OK)
+                {
+                    return rc;
+                }
+
                 continue;
             }
 
@@ -543,14 +582,14 @@ static int pipe_win_conn_shutdown_send(cplat_ipc_internal_transport_conn *conn, 
 
 static void pipe_win_conn_close(cplat_ipc_internal_transport_conn *conn)
 {
-    LONG previous;
+    int32_t previous;
 
     if (conn == NULL)
     {
         return;
     }
 
-    previous = InterlockedOr(&conn->state, CPLAT_IPC_INTERNAL_PIPE_STATE_CLOSING);
+    previous = atomic_fetch_or_i32(&conn->state, CPLAT_IPC_INTERNAL_PIPE_STATE_CLOSING);
 
     if (conn->handle != INVALID_HANDLE_VALUE)
     {
@@ -704,9 +743,12 @@ static int pipe_win_reactor_add_conn(cplat_ipc_internal_transport_reactor *react
     memset(&conn->read_ov, 0, sizeof(conn->read_ov));
     conn->read_armed = 1;
 
-    /* 完了通知が届くまで conn を解放できないことを、読み込みを投入する前に記録する。 */
-    (void)InterlockedOr(&conn->state, CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING);
-    (void)InterlockedIncrement(&reactor->pending_reads);
+    /*
+     * 完了通知が届くまで conn を解放できないことを、読み込みを投入する前に記録する。
+     * 戻り値は変更の前の値で、失敗を表さないため、受け取らない。
+     */
+    atomic_fetch_or_i32(&conn->state, CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING);
+    cplat_atomic_fetch_add_i32(&reactor->pending_reads, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
 
     /*
      * パイプのハンドルに FILE_SKIP_COMPLETION_PORT_ON_SUCCESS を設定していないため、同期的に成功した読み込みにも
@@ -718,9 +760,9 @@ static int pipe_win_reactor_add_conn(cplat_ipc_internal_transport_reactor *react
         DWORD err = GetLastError();
         if (err != ERROR_IO_PENDING)
         {
-            /* 同期的に失敗した読み込みには、完了通知が届かない。 */
-            (void)InterlockedAnd(&conn->state, ~CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING);
-            (void)InterlockedDecrement(&reactor->pending_reads);
+            /* 同期的に失敗した読み込みには、完了通知が届かない。戻り値は失敗を表さないため、受け取らない。 */
+            atomic_fetch_and_i32(&conn->state, ~CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING);
+            cplat_atomic_fetch_sub_i32(&reactor->pending_reads, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
             conn->read_armed = 0;
             cplat_local_lock_unlock(reactor->lock);
             return map_win32_result(err, detail_out);
@@ -856,9 +898,10 @@ static int pipe_win_reactor_wait(cplat_ipc_internal_transport_reactor *reactor, 
         cplat_ipc_internal_transport_conn *conn = CONTAINING_RECORD(ov, cplat_ipc_internal_transport_conn, read_ov);
         int emit = 0;
         void *user_data = NULL;
-        const LONG previous = InterlockedAnd(&conn->state, ~CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING);
+        const int32_t previous = atomic_fetch_and_i32(&conn->state, ~CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING);
 
-        (void)InterlockedDecrement(&reactor->pending_reads);
+        /* 戻り値は減算の前の値で、失敗を表さないため、受け取らない。 */
+        cplat_atomic_fetch_sub_i32(&reactor->pending_reads, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
 
         /* 取り消した読み込みを含め、完了通知を受け取った時点で、閉じられた接続を解放する。 */
         if ((previous & CPLAT_IPC_INTERNAL_PIPE_STATE_CLOSING) != 0)
@@ -930,7 +973,8 @@ static int pipe_win_reactor_drain(cplat_ipc_internal_transport_reactor *reactor,
         }
     }
 
-    while ((reactor->accept_pending != 0) || (InterlockedCompareExchange(&reactor->pending_reads, 0, 0) != 0))
+    while ((reactor->accept_pending != 0) ||
+           (cplat_atomic_load_i32(&reactor->pending_reads, CPLAT_MEMORY_ORDER_SEQ_CST) != 0))
     {
         DWORD bytes = 0U;
         ULONG_PTR key = 0U;
@@ -986,9 +1030,10 @@ static int pipe_win_reactor_drain(cplat_ipc_internal_transport_reactor *reactor,
 
         {
             cplat_ipc_internal_transport_conn *conn = CONTAINING_RECORD(ov, cplat_ipc_internal_transport_conn, read_ov);
-            const LONG previous = InterlockedAnd(&conn->state, ~CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING);
+            const int32_t previous = atomic_fetch_and_i32(&conn->state, ~CPLAT_IPC_INTERNAL_PIPE_STATE_READ_PENDING);
 
-            (void)InterlockedDecrement(&reactor->pending_reads);
+            /* 戻り値は減算の前の値で、失敗を表さないため、受け取らない。 */
+            cplat_atomic_fetch_sub_i32(&reactor->pending_reads, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
 
             if ((previous & CPLAT_IPC_INTERNAL_PIPE_STATE_CLOSING) != 0)
             {
@@ -1015,7 +1060,8 @@ static void pipe_win_reactor_destroy(cplat_ipc_internal_transport_reactor *react
     }
 
     /* 未完了の入出力が残る場合は、OS が書き込みうる領域を解放しないため、何も解放せずに戻る。 */
-    if ((reactor->accept_pending != 0) || (InterlockedCompareExchange(&reactor->pending_reads, 0, 0) != 0))
+    if ((reactor->accept_pending != 0) ||
+        (cplat_atomic_load_i32(&reactor->pending_reads, CPLAT_MEMORY_ORDER_SEQ_CST) != 0))
     {
         return;
     }
@@ -1153,6 +1199,8 @@ static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD len, DWO
     int rc = CPLAT_OK;
 
     *transferred_out = 0U;
+
+    /* 名前のないイベントで文字列が関与せず、cplat に CreateEventU もないため、*W を直接使う。 */
     evt = CreateEventW(NULL, TRUE, FALSE, NULL);
     if (evt == NULL)
     {
@@ -1269,6 +1317,34 @@ static int map_win32_result(DWORD err, cplat_error *detail_out)
     }
 
     return cplat_error_to_result(detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int32_t atomic_fetch_or_i32(cplat_atomic_i32 *atomic, int32_t bits)
+{
+    int32_t expected = cplat_atomic_load_i32(atomic, CPLAT_MEMORY_ORDER_SEQ_CST);
+
+    /* 交換しなかった場合は、expected に現在の値が入るため、その値から計算し直す。 */
+    while (cplat_atomic_compare_exchange_i32(atomic, &expected, expected | bits, CPLAT_MEMORY_ORDER_SEQ_CST) == 0)
+    {
+    }
+
+    return expected;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int32_t atomic_fetch_and_i32(cplat_atomic_i32 *atomic, int32_t mask)
+{
+    int32_t expected = cplat_atomic_load_i32(atomic, CPLAT_MEMORY_ORDER_SEQ_CST);
+
+    /* 交換しなかった場合は、expected に現在の値が入るため、その値から計算し直す。 */
+    while (cplat_atomic_compare_exchange_i32(atomic, &expected, expected & mask, CPLAT_MEMORY_ORDER_SEQ_CST) == 0)
+    {
+    }
+
+    return expected;
 }
 #else
 

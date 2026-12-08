@@ -6,6 +6,7 @@
     #include <testfw.h>
     #include <mock_cplat.h>
 
+    #include <cplat/account/account.h>
     #include <cplat/base/result.h>
     #include <cplat_ipc/ipc_win_security.h>
 
@@ -21,6 +22,7 @@ using testing::AnyNumber;
 using testing::AtLeast;
 using testing::Invoke;
 using testing::NiceMock;
+using testing::Return;
 using testing::StrEq;
 
 namespace
@@ -30,49 +32,49 @@ class ipcWinSecurityTest : public ::testing::Test
 {
 };
 
-// 現在のユーザーの SID の文字列の取得で、トークンのユーザー情報の確保に失敗した場合に、
-// CPLAT_ERR_OUT_OF_MEMORY を返すことを確認する。
-TEST_F(ipcWinSecurityTest, GetCurrentUserSidStringTokenUserAllocationFailure)
+// 現在のユーザーの SID の文字列の取得で、アカウントの取得に失敗した場合に、
+// その結果コードを返し、SID の文字列を空にすることを確認する。
+TEST_F(ipcWinSecurityTest, GetCurrentUserSidStringAccountFailure)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    AllocationRecord record;
-    wchar_t sid_text[CPLAT_IPC_INTERNAL_WIN_SID_STRING_MAX] = {};
+    char sid_text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x', '\0'};
 
     // Pre-Assert
-    fail_nth_malloc(mock_cplat, "read_token_user", 1, record);
-    // [Pre-Assert確認_異常系] - read_token_user() の中の cplat_malloc() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - 1 回目の cplat_malloc() は NULL を返す。
+    // [Pre-Assert確認_異常系] - プロセスのトークンのユーザーの cplat_account_get_current() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, _, _))
+        .WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
-    const int rc =
-        cplat_ipc_internal_win_get_current_user_sid_string(sid_text, CPLAT_IPC_INTERNAL_WIN_SID_STRING_MAX, nullptr);
+    const int rc = cplat_ipc_internal_win_get_current_user_sid_string(sid_text, sizeof(sid_text), nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - 確保の失敗を CPLAT_ERR_OUT_OF_MEMORY で返すこと。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - アカウントの取得の失敗の結果コードを返すこと。
+    EXPECT_EQ('\0', sid_text[0]);     // [確認_異常系] - SID の文字列を空にすること。
 }
 
-// 作成ユーザーだけを許可するセキュリティ記述子の作成で、トークンのユーザー情報の確保に失敗した場合に、
-// CPLAT_ERR_OUT_OF_MEMORY を返し、セキュリティ記述子を返さないことを確認する。
-TEST_F(ipcWinSecurityTest, MakeOwnerSecurityTokenUserAllocationFailure)
+// 作成ユーザーだけを許可するセキュリティ記述子の作成で、アカウントの取得に失敗した場合に、
+// その結果コードを返し、セキュリティ記述子を返さないことを確認する。
+TEST_F(ipcWinSecurityTest, MakeOwnerSecurityAccountFailure)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    AllocationRecord record;
     SECURITY_ATTRIBUTES attributes{};
     PSECURITY_DESCRIPTOR descriptor = reinterpret_cast<PSECURITY_DESCRIPTOR>(&attributes);
 
     // Pre-Assert
-    fail_nth_malloc(mock_cplat, "read_token_user", 1, record);
-    // [Pre-Assert確認_異常系] - read_token_user() の中の cplat_malloc() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - 1 回目の cplat_malloc() は NULL を返す。
+    // [Pre-Assert確認_異常系] - プロセスのトークンのユーザーの cplat_account_get_current() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, _, _))
+        .WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     const int rc = cplat_ipc_internal_win_make_owner_security(1, &attributes, &descriptor, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - 確保の失敗を CPLAT_ERR_OUT_OF_MEMORY で返すこと。
-    EXPECT_EQ(nullptr, descriptor);         // [確認_異常系] - セキュリティ記述子を返さないこと。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - アカウントの取得の失敗の結果コードを返すこと。
+    EXPECT_EQ(nullptr, descriptor);   // [確認_異常系] - セキュリティ記述子を返さないこと。
 }
 
 // プロセスのユーザーの確認で、自身のトークンのユーザー情報の確保に失敗した場合に、

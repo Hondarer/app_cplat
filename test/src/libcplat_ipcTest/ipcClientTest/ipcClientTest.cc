@@ -1,3 +1,4 @@
+#include <cplat/account/account.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
@@ -787,6 +788,35 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenResolveFails)
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, rc);
     EXPECT_EQ(nullptr, client); // [確認_異常系] - client が nullptr であること。
 }
+
+#if defined(PLATFORM_LINUX)
+// 抽象名の解決で実効 uid の取得に失敗した場合に、確保したクライアントの領域を解放して、その結果コードを返すことを確認する。
+TEST_F(ipcClientTest, ClientOpenReturnsCurrentUserFailureOfResolve)
+{
+    // Arrange
+    cplat_ipc_endpoint ep = endpoint_;
+    ep.scope = CPLAT_IPC_SCOPE_USER; // [状態] - エンドポイントの空間をユーザーの空間にする。
+    cplat_ipc_client *client = nullptr;
+    NiceMock<Mock_cplat> mock_cplat;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - 実効 uid の cplat_account_get_current() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, _, _))
+        .WillOnce(Return(CPLAT_ERR_UNKNOWN));
+
+    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _))
+        .Times(1); // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
+
+    // Act
+    const int rc =
+        cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr); // [手順] - cplat_ipc_client_open() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 実効 uid の取得の失敗の結果コードを返すこと。
+    EXPECT_EQ(nullptr, client);       // [確認_異常系] - client が nullptr であること。
+}
+#endif
 
 // 接続に失敗した場合に、確保したクライアントの領域を解放して失敗を返すことを確認する。
 TEST_F(ipcClientTest, ClientOpenReleasesClientWhenConnectFails)

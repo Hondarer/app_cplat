@@ -16,13 +16,13 @@
 
 #if defined(PLATFORM_WINDOWS)
 
-    #include <cplat/crt/stdlib.h>
     #include <sddl.h>
-    #include <stdint.h>
-    #include <string.h>
-    #include <wchar.h>
 
-    #pragma comment(lib, "advapi32.lib")
+    #include <cplat/account/account.h>
+    #include <cplat/crt/stdio.h>
+    #include <cplat/crt/stdlib.h>
+    #include <cplat/crt/wchar_conv.h>
+    #include <stdint.h>
 
 /**
  *  @brief          トークンのユーザー情報を、呼び出し側が cplat_free で解放するバッファーへ取得します。
@@ -35,54 +35,25 @@ static int read_token_user(HANDLE token, PTOKEN_USER *user_out, cplat_error *det
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_ipc_internal_win_get_current_user_sid_string(wchar_t *sid_out, size_t sid_chars, cplat_error *detail_out)
+int cplat_ipc_internal_win_get_current_user_sid_string(char *sid_out, size_t sid_size, cplat_error *detail_out)
 {
-    HANDLE token = NULL;
-    PTOKEN_USER user = NULL;
-    LPWSTR sid_text = NULL;
-    size_t length;
+    cplat_account_id user_id;
     int rc;
 
-    if ((sid_out == NULL) || (sid_chars == 0U))
+    if ((sid_out == NULL) || (sid_size == 0U))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
-    {
-        cplat_error_capture_current_windows_error(detail_out);
-        return CPLAT_ERR_UNKNOWN;
-    }
+    sid_out[0] = '\0';
 
-    rc = read_token_user(token, &user, detail_out);
-    CloseHandle(token);
-
+    rc = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &user_id, detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;
     }
 
-    if (!ConvertSidToStringSidW(user->User.Sid, &sid_text))
-    {
-        cplat_error_capture_current_windows_error(detail_out);
-        cplat_free(user);
-        return CPLAT_ERR_UNKNOWN;
-    }
-
-    length = wcslen(sid_text);
-    if (length >= sid_chars)
-    {
-        LocalFree(sid_text);
-        cplat_free(user);
-        return CPLAT_ERR_BUFFER_TOO_SMALL;
-    }
-
-    memcpy(sid_out, sid_text, (length + 1U) * sizeof(wchar_t));
-
-    LocalFree(sid_text);
-    cplat_free(user);
-
-    return CPLAT_OK;
+    return cplat_account_id_to_string(sid_out, sid_size, &user_id);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -90,8 +61,9 @@ int cplat_ipc_internal_win_get_current_user_sid_string(wchar_t *sid_out, size_t 
 int cplat_ipc_internal_win_make_owner_security(int include_system, SECURITY_ATTRIBUTES *attributes_out,
                                                PSECURITY_DESCRIPTOR *descriptor_out, cplat_error *detail_out)
 {
-    wchar_t sid_text[CPLAT_IPC_INTERNAL_WIN_SID_STRING_MAX];
-    wchar_t sddl[CPLAT_IPC_INTERNAL_WIN_SID_STRING_MAX + 64U];
+    char sid_text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
+    char sddl_text[CPLAT_ACCOUNT_ID_TEXT_SIZE + 64U];
+    wchar_t sddl[CPLAT_ACCOUNT_ID_TEXT_SIZE + 64U];
     PSECURITY_DESCRIPTOR descriptor = NULL;
     int rc;
 
@@ -102,8 +74,7 @@ int cplat_ipc_internal_win_make_owner_security(int include_system, SECURITY_ATTR
 
     *descriptor_out = NULL;
 
-    rc =
-        cplat_ipc_internal_win_get_current_user_sid_string(sid_text, CPLAT_IPC_INTERNAL_WIN_SID_STRING_MAX, detail_out);
+    rc = cplat_ipc_internal_win_get_current_user_sid_string(sid_text, sizeof(sid_text), detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;
@@ -116,15 +87,26 @@ int cplat_ipc_internal_win_make_owner_security(int include_system, SECURITY_ATTR
      */
     if (include_system != 0)
     {
-        (void)_snwprintf_s(sddl, sizeof(sddl) / sizeof(sddl[0]), _TRUNCATE, L"D:P(A;;GA;;;%ls)(A;;GA;;;SY)", sid_text);
+        rc = cplat_snprintf(sddl_text, sizeof(sddl_text), "D:P(A;;GA;;;%s)(A;;GA;;;SY)", sid_text);
     }
     else
     {
-        (void)_snwprintf_s(sddl, sizeof(sddl) / sizeof(sddl[0]), _TRUNCATE, L"D:P(A;;GA;;;%ls)", sid_text);
+        rc = cplat_snprintf(sddl_text, sizeof(sddl_text), "D:P(A;;GA;;;%s)", sid_text);
     }
 
-    sddl[(sizeof(sddl) / sizeof(sddl[0])) - 1U] = L'\0';
+    /* 切り詰めた SDDL は別の DACL になるため、書式化と変換の切り詰めを失敗として扱う。 */
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
 
+    rc = cplat_utf8_to_wstr(sddl, sizeof(sddl) / sizeof(sddl[0]), NULL, sddl_text);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
+
+    /* SDDL は直前でワイド文字列へ変換済みで、cplat に *U 版もないため、*W を直接使う。 */
     if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &descriptor, NULL))
     {
         cplat_error_capture_current_windows_error(detail_out);

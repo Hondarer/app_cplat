@@ -16,17 +16,17 @@
 
 #if defined(PLATFORM_WINDOWS)
 
-    #ifndef WIN32_LEAN_AND_MEAN
-        #define WIN32_LEAN_AND_MEAN
-    #endif
-    #include <winsock2.h>
-    #include <ws2tcpip.h>
-    #include <afunix.h>
-    #include <windows.h>
+    #include <cplat/base/windows_sdk.h>
 
+    #include <afunix.h>
+
+    #include <cplat/account/account.h>
+    #include <cplat/crt/stdio.h>
     #include <cplat/crt/stdlib.h>
     #include <cplat/crt/string.h>
     #include <cplat/crt/sys/stat.h>
+    #include <cplat/crt/wchar_conv.h>
+    #include <cplat/net/byteorder.h>
     #include <cplat/sync/sync.h>
     #include <cplat/win32/win32.h>
     #include <cplat_ipc/ipc_win_security.h>
@@ -331,14 +331,6 @@ static SOCKET create_socket(void);
  *  @see            https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createmutexw
  */
 static int acquire_instance_mutex(const char *address, HANDLE *mutex_out, cplat_error *detail_out);
-
-/**
- *  @brief          ワイド文字列を 64 ビット FNV-1a ハッシュへ加えます。
- *  @param[in]      text ハッシュに加える文字列。
- *  @param[in]      seed ハッシュの初期値。
- *  @return         加えた後のハッシュ値を返します。
- */
-static uint64_t fnv1a_64_wide(const wchar_t *text, uint64_t seed);
 
 /**
  *  @brief          バイト列の文字列を 64 ビット FNV-1a ハッシュへ加えます。
@@ -1276,7 +1268,7 @@ static int create_wakeup_pair(SOCKET *read_out, SOCKET *write_out, cplat_error *
 
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_addr.s_addr = cplat_hton32((uint32_t)INADDR_LOOPBACK);
     addr.sin_port = 0U;
 
     if ((bind(listen_sock, (const struct sockaddr *)&addr, addr_len) == SOCKET_ERROR) ||
@@ -1358,6 +1350,7 @@ static int wait_socket_ready(SOCKET sock, SHORT events, cplat_deadline deadline,
 
 static SOCKET create_socket(void)
 {
+    /* プロトコル情報を渡さず文字列が関与しないため、また cplat に *U 版もないため、*W を直接使う。 */
     return WSASocketW(AF_UNIX, SOCK_STREAM, 0, NULL, 0U, WSA_FLAG_NO_HANDLE_INHERIT);
 }
 
@@ -1365,7 +1358,8 @@ static SOCKET create_socket(void)
 
 static int acquire_instance_mutex(const char *address, HANDLE *mutex_out, cplat_error *detail_out)
 {
-    wchar_t sid_text[CPLAT_IPC_INTERNAL_WIN_SID_STRING_MAX];
+    char sid_text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
+    char name_text[64];
     wchar_t name[64];
     SECURITY_ATTRIBUTES attributes;
     PSECURITY_DESCRIPTOR descriptor = NULL;
@@ -1375,17 +1369,27 @@ static int acquire_instance_mutex(const char *address, HANDLE *mutex_out, cplat_
     int rc;
 
     *mutex_out = NULL;
-    rc =
-        cplat_ipc_internal_win_get_current_user_sid_string(sid_text, CPLAT_IPC_INTERNAL_WIN_SID_STRING_MAX, detail_out);
+    rc = cplat_ipc_internal_win_get_current_user_sid_string(sid_text, sizeof(sid_text), detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;
     }
 
-    hash = fnv1a_64_bytes(address, fnv1a_64_wide(sid_text, 14695981039346656037ULL));
-    (void)_snwprintf_s(name, sizeof(name) / sizeof(name[0]), _TRUNCATE, L"Global\\pos-%016llx",
-                       (unsigned long long)hash);
-    name[(sizeof(name) / sizeof(name[0])) - 1U] = L'\0';
+    /* SID の文字列は ASCII のため、UTF-8 のバイトごとのハッシュは、UTF-16 の文字ごとのハッシュと同じ値になる。 */
+    hash = fnv1a_64_bytes(address, fnv1a_64_bytes(sid_text, 14695981039346656037ULL));
+
+    /* 切り詰めた名前は別のミューテックスになるため、書式化と変換の切り詰めを失敗として扱う。 */
+    rc = cplat_snprintf(name_text, sizeof(name_text), "Global\\pos-%016llx", (unsigned long long)hash);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
+
+    rc = cplat_utf8_to_wstr(name, sizeof(name) / sizeof(name[0]), NULL, name_text);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
 
     rc = cplat_ipc_internal_win_make_owner_security(0, &attributes, &descriptor, detail_out);
     if (rc != CPLAT_OK)
@@ -1393,6 +1397,7 @@ static int acquire_instance_mutex(const char *address, HANDLE *mutex_out, cplat_
         return rc;
     }
 
+    /* 名前は直前でワイド文字列へ変換済みで、cplat に CreateMutexU もないため、*W を直接使う。 */
     mutex = CreateMutexW(&attributes, FALSE, name);
     err = GetLastError();
     LocalFree(descriptor);
@@ -1412,22 +1417,6 @@ static int acquire_instance_mutex(const char *address, HANDLE *mutex_out, cplat_
     *mutex_out = mutex;
 
     return CPLAT_OK;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static uint64_t fnv1a_64_wide(const wchar_t *text, uint64_t seed)
-{
-    uint64_t hash = seed;
-    size_t i;
-
-    for (i = 0U; text[i] != L'\0'; ++i)
-    {
-        hash ^= (uint64_t)(uint16_t)text[i];
-        hash *= 1099511628211ULL;
-    }
-
-    return hash;
 }
 
 /* Doxygen コメントは、宣言に記載 */

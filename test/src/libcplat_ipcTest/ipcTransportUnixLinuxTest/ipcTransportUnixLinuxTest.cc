@@ -4,6 +4,8 @@
 
     #include "ipcTransportUnixLinuxTestSupport.h"
 
+    #include <chrono>
+
 // 複数のスイートが共有する通し番号の実体。宣言は ipcTransportUnixLinuxTestSupport.h にある。
 std::atomic<uint32_t> g_name_seq{1U};
 
@@ -535,6 +537,29 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectCompletesAfterEagain)
         .WillOnce(Invoke([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
                             socklen_t addrlen)
                          { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EAGAIN); }));
+
+    // Act
+    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc);     // [確認_正常系] - 接続が成功すること。
+    EXPECT_NE(nullptr, client_); // [確認_正常系] - 接続ハンドルを返すこと。
+}
+
+// connect が EINTR を返した場合に、connect を呼び直さず、書き込み可能になるまで待ち、接続を完了することを確認する。
+TEST_F(ipcTransportUnixLinuxTest, ClientConnectCompletesAfterEintr)
+{
+    // Arrange
+    open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
+    NiceMock<Mock_sys_socket> mock_socket;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - connect() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - 実際に接続した後、EINTR で -1 を返す。
+    EXPECT_CALL(mock_socket, connect(_, _, _, _, _, _))
+        .WillOnce(Invoke([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
+                            socklen_t addrlen)
+                         { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINTR); }));
 
     // Act
     const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
@@ -1459,17 +1484,63 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitTimesOutWithoutEvents)
     EXPECT_EQ(0U, count);    // [確認_正常系] - イベントを返さないこと。
 }
 
-// poll が EINTR で中断された場合に、イベントを返さずに成功することを確認する。
-TEST_F(ipcTransportUnixLinuxTest, ReactorWaitReturnsOnEintr)
+// poll が EINTR で中断された場合に、残り時間で待ち直し、期限まで待ってからイベントを返さずに成功することを確認する。
+TEST_F(ipcTransportUnixLinuxTest, ReactorWaitKeepsWaitingAfterEintr)
 {
     // Arrange
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
     NiceMock<Mock_poll> mock_poll;
+    int retry_timeout_ms = -2;
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - unix_linux_reactor_wait() の中の poll() が 1 回呼び出されること。
-    // [Pre-Assert手順] - EINTR で失敗する。
-    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, _)).WillOnce(fail_with_errno(EINTR));
+    // [Pre-Assert確認_正常系] - unix_linux_reactor_wait() の中の poll() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 1 回目は EINTR で失敗し、2 回目は待ち時間を記録して実際の poll() を呼ぶ。
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, _))
+        .WillOnce(fail_with_errno(EINTR))
+        .WillOnce(Invoke(
+            [&retry_timeout_ms](const char *file, const int line, const char *func, struct pollfd *fds, nfds_t nfds,
+                                int timeout)
+            {
+                retry_timeout_ms = timeout;
+                return delegate_real_poll(file, line, func, fds, nfds, timeout);
+            }));
+
+    // Act
+    cplat_ipc_internal_reactor_event events[4];
+    size_t count = 99U;
+    const auto started = std::chrono::steady_clock::now();
+    const int rc = ops_->reactor_wait(reactor_, span_ms(200), events, 4U, &count, nullptr);
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc);          // [確認_正常系] - 中断されても、リアクターの待機は成功すること。
+    EXPECT_EQ(0U, count);             // [確認_正常系] - イベントを返さないこと。
+    EXPECT_GT(retry_timeout_ms, 0);   // [確認_正常系] - 待ち直す poll() に、残り時間を渡すこと。
+    EXPECT_LE(retry_timeout_ms, 200); // [確認_正常系] - 待ち直す時間が、最初の待機時間を超えないこと。
+
+    // [確認_正常系] - 期限 (200 ミリ秒) の前に戻らないこと。
+    EXPECT_GE(std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count(), 200);
+}
+
+// poll が EINTR で中断された後に残り時間を求められない場合に、待ち時間 0 で 1 回だけ確かめて成功することを確認する。
+TEST_F(ipcTransportUnixLinuxTest, ReactorWaitPollsWithoutWaitWhenRemainingTimeFailsAfterEintr)
+{
+    // Arrange
+    open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_poll> mock_poll;
+
+    // [状態] - cplat_deadline_remaining_wait_milliseconds() は CPLAT_ERR_OUT_OF_RANGE を返す。
+    ON_CALL(mock_cplat, cplat_deadline_remaining_wait_milliseconds(_, _)).WillByDefault(Return(CPLAT_ERR_OUT_OF_RANGE));
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - unix_linux_reactor_wait() の中の poll() が 1 回目に EINTR で失敗すること。
+    // [Pre-Assert手順] - 待ち時間 1000 ミリ秒の 1 回目は EINTR で失敗する。
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 1000)).WillOnce(fail_with_errno(EINTR));
+
+    // [Pre-Assert確認_異常系] - 待ち直す poll() が、待ち時間 0 で 1 回呼び出されること。
+    // [Pre-Assert手順] - 実際の poll() を呼ぶ。
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 0)).WillOnce(Invoke(delegate_real_poll));
 
     // Act
     cplat_ipc_internal_reactor_event events[4];
@@ -1477,8 +1548,33 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitReturnsOnEintr)
     const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 中断されても、リアクターの待機は成功すること。
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - リアクターの待機は成功すること。
     EXPECT_EQ(0U, count);    // [確認_正常系] - イベントを返さないこと。
+}
+
+// 待機の期限を作れない場合に、poll を呼ばずに、その結果コードを返すことを確認する。
+TEST_F(ipcTransportUnixLinuxTest, ReactorWaitReturnsDeadlineFailure)
+{
+    // Arrange
+    open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_poll> mock_poll;
+
+    // [状態] - cplat_deadline_from_timespan() は CPLAT_ERR_UNKNOWN を返す。
+    ON_CALL(mock_cplat, cplat_deadline_from_timespan(_, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - unix_linux_reactor_wait() の中の poll() が呼び出されないこと。
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, _)).Times(0);
+
+    // Act
+    cplat_ipc_internal_reactor_event events[4];
+    size_t count = 99U;
+    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 期限の作成の失敗の結果コードを返すこと。
+    EXPECT_EQ(0U, count);             // [確認_異常系] - イベントを返さないこと。
 }
 
 // poll が失敗した場合に、errno を変換した結果コードを返すことを確認する。
