@@ -99,7 +99,7 @@ class ipcTransportPipeProtectionTest : public ::testing::Test
 
 // パイプの DACL が、作成ユーザーと LocalSystem だけを許可し、継承を受けないことを確認する。
 // see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
 {
     // Arrange
@@ -175,7 +175,7 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
 
 // パイプの全インスタンスを、リモートからの接続を拒否する指定で作ることを確認する。
 // see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createnamedpipea
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportPipeProtectionTest, PipeRejectsRemoteClients)
 {
     // Arrange
@@ -249,7 +249,7 @@ TEST_F(ipcTransportPipeProtectionTest, PipeRejectsRemoteClients)
 
 // クライアントが、別のユーザーのサーバー、またはサーバーのプロセスを確かめられない接続を拒否することを確認する。
 // see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeserverprocessid
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportPipeProtectionTest, ClientRejectsServerOfDifferentUser)
 {
     // Arrange

@@ -166,7 +166,7 @@ class ipcTransportUnixWindowsTest : public ::testing::Test
 
 // クライアントは、接続先のサーバーが別のユーザーのプロセスの場合は CPLAT_ERR_PERMISSION_DENIED で、
 // 接続相手の PID を得られない場合は CPLAT_ERR_UNSUPPORTED で、接続を拒否することを確認する。
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportUnixWindowsTest, ClientRejectsServerOfDifferentUser)
 {
     // Arrange
@@ -197,7 +197,7 @@ TEST_F(ipcTransportUnixWindowsTest, ClientRejectsServerOfDifferentUser)
 
 // クライアントは、接続相手の PID を得られない場合に、CPLAT_ERR_UNSUPPORTED で接続を拒否し、
 // 詳細エラーに WSA のエラー番号を残すことを確認する。
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportUnixWindowsTest, ClientReportsUnsupportedWhenPeerPidIsUnavailable)
 {
     // Arrange
@@ -223,7 +223,7 @@ TEST_F(ipcTransportUnixWindowsTest, ClientReportsUnsupportedWhenPeerPidIsUnavail
 }
 
 // サーバーは、接続相手の PID を得られない接続を閉じた後も、次の接続を受け付けることを確認する。
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportUnixWindowsTest, ServerKeepsAcceptingAfterPeerPidIsUnavailable)
 {
     // Arrange
@@ -263,7 +263,7 @@ TEST_F(ipcTransportUnixWindowsTest, ServerKeepsAcceptingAfterPeerPidIsUnavailabl
 
 // サーバーは、接続してきたクライアントが別のユーザーのプロセスの場合、または接続相手の PID を得られない場合に、
 // 接続を閉じて受け付けのイベントを返さないことを確認する。
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportUnixWindowsTest, ServerRejectsClientOfDifferentUser)
 {
     // Arrange

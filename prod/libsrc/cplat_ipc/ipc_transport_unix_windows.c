@@ -1137,7 +1137,7 @@ static int verify_peer_user(SOCKET sock, cplat_error *detail_out)
      * SIO_AF_UNIX_GETPEERPID は Windows SDK の afunix.h に定義があるが、Microsoft の公式文書に記載のない値である。
      * 実機の調査で、両側・非ブロッキングのソケットで相手の PID を得られることを確かめた。
      * 戻りの長さ (bytes) は 0 のままの場合があるため使わない。
-     * see: docs/verification-guide.md の「Windows の AF_UNIX の接続相手の確認」
+     * see: app/cplat/docs/ipc-manual-verification.md の「Windows の AF_UNIX の接続相手の確認」
      * see: https://github.com/microsoft/WSL/issues/4676
      *
      * 相手のユーザーを調べられなかった場合は CPLAT_ERR_UNSUPPORTED、調べた結果が別のユーザーだった場合は

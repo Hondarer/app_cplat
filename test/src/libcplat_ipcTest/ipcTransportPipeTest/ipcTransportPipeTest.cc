@@ -229,7 +229,7 @@ class ipcTransportPipeTest : public ::testing::Test
 };
 
 // 期限を過ぎた受信は、入出力を取り消し、完了を待ってから戻ることを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcTransportPipeTest, TimedOutReadWaitsForCancelledIoBeforeReturning)
 {
     // Arrange
@@ -272,7 +272,7 @@ TEST_F(ipcTransportPipeTest, TimedOutReadWaitsForCancelledIoBeforeReturning)
 
 // 読み込みの完了通知が届いていない接続を閉じても、その時点では解放せず、reactor_drain が完了通知を受け取って
 // 1 回だけ解放することを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcTransportPipeTest, DrainReleasesClosedConnectionAfterCancelledRead)
 {
     // Arrange
@@ -298,7 +298,7 @@ TEST_F(ipcTransportPipeTest, DrainReleasesClosedConnectionAfterCancelledRead)
 
 // 受け付けの待ちが残るリアクターで、reactor_drain が取り消した受け付けの完了を受け取り、2 回目も成功し、
 // 破棄の後に同じ名前でリスナーを開けることを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcTransportPipeTest, DrainWaitsForCancelledAccept)
 {
     // Arrange
@@ -325,7 +325,7 @@ TEST_F(ipcTransportPipeTest, DrainWaitsForCancelledAccept)
 
 // 完了通知の待ちが期限切れになると、reactor_drain が CPLAT_ERR_TIMEOUT を返して接続を解放せず、
 // 2 回目の reactor_drain で続きを受け取って接続を解放することを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcTransportPipeTest, DrainTimesOutThenResumes)
 {
     // Arrange
@@ -474,7 +474,7 @@ TEST_F(ipcTransportPipeTest, ReactorWaitConnAllocationFailure)
 
 // 次の受け付けのパイプのインスタンスの作成に失敗すると受け付けが止まり、次の reactor_wait で再開して
 // その後の接続を受け付け、既存の接続は維持することを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcTransportPipeTest, AcceptResumesAfterPipeInstanceCreationFailure)
 {
     // Arrange
@@ -511,7 +511,7 @@ TEST_F(ipcTransportPipeTest, AcceptResumesAfterPipeInstanceCreationFailure)
 
 // 接続済みのパイプの完了通知の投入 (PostQueuedCompletionStatus) に失敗すると受け付けが止まり、
 // 次の reactor_wait で再開してその後の接続を受け付け、既存の接続は維持することを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcTransportPipeTest, AcceptResumesAfterCompletionPostFailure)
 {
     // Arrange
@@ -551,7 +551,7 @@ TEST_F(ipcTransportPipeTest, AcceptResumesAfterCompletionPostFailure)
 }
 
 // 受け付けが止まっている状態で reactor_drain を開始すると、受け付けを再開せずに期限内に完了することを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcTransportPipeTest, DrainDoesNotResumeStalledAccept)
 {
     // Arrange

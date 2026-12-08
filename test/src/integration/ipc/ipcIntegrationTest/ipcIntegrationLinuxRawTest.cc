@@ -100,7 +100,7 @@ class ipcIntegrationLinuxRawTest : public ::testing::Test
 };
 
 // 受信途中で止まった接続がワーカーの数だけあっても、他の要求を処理できることを確認する。
-// pos-req: id=POS-IPC-QUAL-001; uuid=1763b1bf-aa68-409b-bb4a-1c403324c388
+// cplat-req: id=CPLAT-IPC-QUAL-001; uuid=ead509e1-4062-4908-a79d-061a2abde610
 TEST_F(ipcIntegrationLinuxRawTest, StalledPartialFramesDoNotStarveWorkers)
 {
     // Arrange
@@ -152,7 +152,7 @@ TEST_F(ipcIntegrationLinuxRawTest, StalledPartialFramesDoNotStarveWorkers)
 }
 
 // 版だけが異なる要求に、サーバーが自身の版で版の不一致の応答を 1 つ返してから閉じることを確認する。
-// pos-req: id=POS-IPC-CONS-001; uuid=b36537f7-de0c-43cc-a8a3-5183d7de0e35
+// cplat-req: id=CPLAT-IPC-CONS-001; uuid=655b545e-e07c-44e0-836f-e3e08a47cded
 TEST_F(ipcIntegrationLinuxRawTest, VersionMismatchIsReportedThenClosed)
 {
     // Arrange
@@ -207,7 +207,7 @@ TEST_F(ipcIntegrationLinuxRawTest, VersionMismatchIsReportedThenClosed)
 }
 
 // Linux では、サーバーを起動してもディレクトリとファイルを作らないことを確認する。
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcIntegrationLinuxRawTest, ServerCreatesNoFilesOnLinux)
 {
     // Arrange

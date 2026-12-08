@@ -422,7 +422,7 @@ TEST_F(ipcClientTest, ClientOpenLockCreateFailure)
 }
 
 // 単発の呼び出しが、要求を送って応答のペイロード、応答長、処理側の結果コードを返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-001; uuid=00ddbcbd-f112-4386-8ac5-6fa27a86a01c
+// cplat-req: id=CPLAT-IPC-FUNC-001; uuid=ad88a02c-9fa0-4369-81a5-121f1331661b
 TEST_F(ipcClientTest, CallReturnsEchoedResponse)
 {
     // Arrange
@@ -460,7 +460,7 @@ TEST_F(ipcClientTest, CallWithEmptyPayloadsAndWithoutOutputsSucceeds)
 }
 
 // 処理側の関数が返した結果コードを、IPC 層の結果とは別に status_out へ返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-010; uuid=96fb3211-3a00-48a7-a2df-91bb3de10f95
+// cplat-req: id=CPLAT-IPC-FUNC-010; uuid=2984f15f-4166-43be-9057-a93b568487a7
 TEST_F(ipcClientTest, CallReturnsHandlerStatusSeparately)
 {
     // Arrange
@@ -479,7 +479,7 @@ TEST_F(ipcClientTest, CallReturnsHandlerStatusSeparately)
 }
 
 // 応答のペイロードが受け取りバッファーより長い場合に、CPLAT_ERR_BUFFER_TOO_SMALL を返し、必要な長さを通知することを確認する。
-// pos-req: id=POS-IPC-FUNC-007; uuid=280b6ba7-ed13-4709-a53d-5870191f7be4
+// cplat-req: id=CPLAT-IPC-FUNC-007; uuid=4dc250bd-9b30-4e1e-b089-a43d802ac688
 TEST_F(ipcClientTest, CallReportsResponseLargerThanBuffer)
 {
     // Arrange
@@ -507,7 +507,7 @@ TEST_F(ipcClientTest, CallReportsResponseLargerThanBuffer)
 }
 
 // 未登録のメソッドを指定した場合に、サーバーの IPC 層の判定 CPLAT_ERR_NOT_FOUND を戻り値で返し、status_out を変えないことを確認する。
-// pos-req: id=POS-IPC-FUNC-003; uuid=5b9a65d6-2f20-4039-b0e4-ab8e7ea2a96a
+// cplat-req: id=CPLAT-IPC-FUNC-003; uuid=5d341b2a-5fbd-486e-8230-23bb30cf5da7
 TEST_F(ipcClientTest, CallReturnsIpcResultForUnknownMethod)
 {
     // Arrange
@@ -570,7 +570,7 @@ TEST_F(ipcClientTest, CallRejectsInvalidArguments)
 }
 
 // 要求のペイロードが上限 (1 MiB) を超える場合に、送らずに CPLAT_ERR_LIMIT_EXCEEDED を返すことを確認する。
-// pos-req: id=POS-IPC-CONS-001; uuid=b36537f7-de0c-43cc-a8a3-5183d7de0e35
+// cplat-req: id=CPLAT-IPC-CONS-001; uuid=655b545e-e07c-44e0-836f-e3e08a47cded
 TEST_F(ipcClientTest, CallRejectsRequestOverPayloadLimit)
 {
     // Arrange
@@ -605,7 +605,7 @@ TEST_F(ipcClientTest, CallReportsDeadlineOverflow)
 }
 
 // 共通サービス空間のエンドポイントを指定した場合に、CPLAT_ERR_UNSUPPORTED を返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-005; uuid=43af31c0-aa54-4957-b18f-b22da8bc0ea8
+// cplat-req: id=CPLAT-IPC-FUNC-005; uuid=4f07dbd8-c67d-4468-9dde-802d4bfb9e1f
 TEST_F(ipcClientTest, CallRejectsSystemScope)
 {
     // Arrange
@@ -637,7 +637,7 @@ TEST_F(ipcClientTest, CallReportsConnectFailure)
 }
 
 // 応答が期限までに届かない場合に、CPLAT_ERR_TIMEOUT を返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcClientTest, CallReturnsTimeoutWhenResponseIsLate)
 {
     // Arrange
@@ -685,7 +685,7 @@ TEST_F(ipcClientTest, CallRejectsIpcResultWithOkStatus)
 }
 
 // 受信しないサーバーへの要求の送信が期限までに終わらない場合に、CPLAT_ERR_TIMEOUT を返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcClientTest, CallReturnsTimeoutWhenSendIsBlocked)
 {
     // Arrange
@@ -766,7 +766,7 @@ TEST_F(ipcClientTest, ClientOpenReportsDeadlineOverflow)
 }
 
 // エンドポイントの解決に失敗した場合に、確保したクライアントの領域を解放して失敗を返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-005; uuid=43af31c0-aa54-4957-b18f-b22da8bc0ea8
+// cplat-req: id=CPLAT-IPC-FUNC-005; uuid=4f07dbd8-c67d-4468-9dde-802d4bfb9e1f
 TEST_F(ipcClientTest, ClientOpenReleasesClientWhenResolveFails)
 {
     // Arrange
@@ -894,7 +894,7 @@ TEST_F(ipcClientTest, ClientCallRejectsInvalidArguments)
 }
 
 // 持続接続の 1 本の接続で、複数の要求と応答を続けて行えることを確認する。
-// pos-req: id=POS-IPC-FUNC-002; uuid=8d371e45-04b1-4607-9d59-c9bf0c053c7e
+// cplat-req: id=CPLAT-IPC-FUNC-002; uuid=9ecd473c-7d5b-48c4-a91e-592f0e6ffd2a
 TEST_F(ipcClientTest, ClientCallRepeatsOnSameConnection)
 {
     // Arrange
@@ -937,7 +937,7 @@ TEST_F(ipcClientTest, ClientCallRepeatsOnSameConnection)
 }
 
 // サーバーが接続を閉じた後の持続接続の呼び出しが、送信の前に切断を検出し、接続し直して成功することを確認する。
-// pos-req: id=POS-IPC-QUAL-005; uuid=b5fbe1ab-1317-4518-aeb9-40c101b1ba99
+// cplat-req: id=CPLAT-IPC-QUAL-004; uuid=759c4df6-1c38-4241-a3f1-ea5f2a1ebf21
 TEST_F(ipcClientTest, ClientCallReconnectsAfterServerRestart)
 {
     // Arrange
@@ -964,7 +964,7 @@ TEST_F(ipcClientTest, ClientCallReconnectsAfterServerRestart)
 }
 
 // 接続し直しに失敗した持続接続の呼び出しが失敗を返し、次の呼び出しで接続し直して成功することを確認する。
-// pos-req: id=POS-IPC-QUAL-005; uuid=b5fbe1ab-1317-4518-aeb9-40c101b1ba99
+// cplat-req: id=CPLAT-IPC-QUAL-004; uuid=759c4df6-1c38-4241-a3f1-ea5f2a1ebf21
 TEST_F(ipcClientTest, ClientCallRetriesConnectAfterConnectFailure)
 {
     // Arrange
@@ -1002,7 +1002,7 @@ TEST_F(ipcClientTest, ClientCallRetriesConnectAfterConnectFailure)
 }
 
 // 持続接続の呼び出しが期限切れで終わった場合に、接続を閉じ、その状態のクライアントを閉じられることを確認する。
-// pos-req: id=POS-IPC-QUAL-005; uuid=b5fbe1ab-1317-4518-aeb9-40c101b1ba99
+// cplat-req: id=CPLAT-IPC-QUAL-004; uuid=759c4df6-1c38-4241-a3f1-ea5f2a1ebf21
 TEST_F(ipcClientTest, ClientCallClosesConnectionAfterTimeout)
 {
     // Arrange

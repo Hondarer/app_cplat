@@ -231,7 +231,7 @@ class ipcServerTest : public ::testing::Test
 } // namespace
 
 // 取り消した入出力の完了を期限までに確認できない場合に、停止が CPLAT_ERR_TIMEOUT を返し、再度の停止で完了することを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcServerTest, StopReturnsTimeoutWhileDrainIsIncompleteThenCompletes)
 {
     // Arrange

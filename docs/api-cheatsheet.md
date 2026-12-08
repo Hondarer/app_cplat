@@ -1145,6 +1145,31 @@ Table: サービス基盤における用途別 cplat API
 
 主な型と定数: `cplat_service_definition`、`cplat_service_install_options`、`cplat_service_event_type` (`CPLAT_SERVICE_EVENT_POWER_SUSPEND` / `_POWER_RESUME` / `_SESSION_LOGON` / `_SESSION_LOGOFF` / `_PRESHUTDOWN` / `_SESSION_CONNECT` / `_SESSION_DISCONNECT` / `_SESSION_LOCK` / `_SESSION_UNLOCK`)、`cplat_service_event_info` (`type`、`flags`、`session_id`、`user`。値型で、コールバックから戻った後もコピーして保持できる。セッションのイベント以外は `flags` が 0、`session_id` が空文字列、`user` の `kind` が `CPLAT_ACCOUNT_KIND_NONE`)、`CPLAT_SERVICE_EVENT_FLAG_REMOTE` (リモートからのセッション)、`cplat_service_on_start_fn`、`cplat_service_on_run_fn`、`cplat_service_on_stop_fn`、`cplat_service_on_event_fn`、`cplat_service_on_reload_fn`。
 
+### プロセス間通信 (ipc)
+
+対象ヘッダー: `cplat/ipc/ipc.h` (`cplat.h` は取り込まないため、個別に取り込みます)  
+リンクするライブラリ: `cplat_ipc` (`libcplat` とは別の共有ライブラリ `libcplat_ipc.so` / `libcplat_ipc.dll`)  
+実行時の配置の選択: `app/cplat/prod/runtime-bundle.mk` を取り込む前に `CPLAT_RUNTIME_BUNDLE_IPC := 1` を設定した場合だけ、実行ファイルのディレクトリへ複製します。
+
+同一ホスト上のプロセス間で同期的に要求を送り、応答を受け取る汎用ローカル IPC 基盤です。  
+Linux は抽象名前空間の `AF_UNIX`、Windows は `AF_UNIX` を既定としつつ名前付きパイプも選択できます。
+
+Table: プロセス間通信における用途別 cplat API
+
+| 用途 | cplat API |
+|---|---|
+| 単発接続で同期要求を送信し応答を受け取る | `cplat_ipc_call(endpoint, method_id, request_data, request_size, response_buffer, response_capacity, response_size_out, status_out, timeout, detail_out)` |
+| 持続接続クライアントを開く | `cplat_ipc_client_open(endpoint, timeout, client_out, detail_out)` |
+| 持続接続上で同期要求を送信し応答を受け取る | `cplat_ipc_client_call(client, method_id, request_data, request_size, response_buffer, response_capacity, response_size_out, status_out, timeout, detail_out)` |
+| 持続接続クライアントを閉じて破棄する | `cplat_ipc_client_close(client)` |
+| 汎用 IPC サーバーを生成する (待ち受けはまだ開始しない) | `cplat_ipc_server_create(endpoint, options, server_out, detail_out)` |
+| サーバーへメソッド ハンドラーを登録する | `cplat_ipc_server_register_handler(server, method_id, handler, user_context)` |
+| サーバーの待ち受けとワーカー スレッド プールを開始する | `cplat_ipc_server_start(server, detail_out)` |
+| サーバーを停止し稼働中スレッドの終了を期限付きで待機する | `cplat_ipc_server_stop(server, timeout, detail_out)` |
+| サーバー ハンドルを破棄する (稼働中は期限なしで停止を待つ) | `cplat_ipc_server_dispose(server)` |
+
+主な型と定数: `cplat_ipc_endpoint`、`cplat_ipc_scope` (`CPLAT_IPC_SCOPE_USER` / `_SYSTEM` / `_CUSTOM`)、`cplat_ipc_backend` (`CPLAT_IPC_BACKEND_DEFAULT` / `_AF_UNIX` / `_NAMED_PIPE`)、`cplat_ipc_access_mode` (`CPLAT_IPC_ACCESS_CURRENT_USER` / `_GROUP` / `_AUTHENTICATED_USERS`)、`cplat_ipc_access_policy`、`cplat_ipc_client`、`cplat_ipc_server`、`cplat_ipc_handler_fn`、`cplat_ipc_server_options`、`CPLAT_IPC_DEFAULT_MAX_PAYLOAD_SIZE`、`CPLAT_IPC_DEFAULT_WORKER_COUNT`、`CPLAT_IPC_DEFAULT_MAX_CONNECTIONS`、`CPLAT_IPC_DEFAULT_IDLE_TIMEOUT_SECONDS`、`CPLAT_IPC_DEFAULT_IO_TIMEOUT_SECONDS`、`CPLAT_IPC_DEFAULT_STOP_TIMEOUT_SECONDS`、`CPLAT_IPC_MAX_HANDLERS`。
+
 ### 共有ライブラリのロード/アンロード フック
 
 対象ヘッダー: `cplat/base/shared_lib_lifecycle.h`
@@ -1191,6 +1216,7 @@ Table: 文字符号定数の一覧
 - モジュール: `cplat_module_get_basename`
 - アカウント: `cplat_account_get_current`、`cplat_account_lookup_name`、`cplat_account_get_name`、`cplat_account_id_to_string`、`cplat_account_id_from_string`、`cplat_account_id_equals`、`cplat_account_token_logon`、`cplat_account_token_from_id`、`cplat_account_token_get_id`、`cplat_account_token_dispose`
 - サービス: `cplat_service_prepare_run`、`cplat_service_install`、`cplat_service_uninstall`、`cplat_service_run`、`cplat_service_run_console`、`cplat_service_wait_for_stop`、`cplat_service_stop_requested`、`cplat_service_request_stop`、`cplat_service_set_status_text`
+- プロセス間通信: `cplat_ipc_call`、`cplat_ipc_client_open`、`cplat_ipc_client_call`、`cplat_ipc_client_close`、`cplat_ipc_server_create`、`cplat_ipc_server_register_handler`、`cplat_ipc_server_start`、`cplat_ipc_server_stop`、`cplat_ipc_server_dispose`
 - プロセス間ロック: `cplat_interprocess_lock_export_descriptor`、`cplat_interprocess_lock_import_descriptor`、`cplat_interprocess_rwlock_export_descriptor`、`cplat_interprocess_rwlock_import_descriptor`、`cplat_interprocess_rwlock_lock_shared`、`cplat_interprocess_rwlock_lock_exclusive`、`cplat_interprocess_rwlock_unlock`、`cplat_interprocess_rwlock_dispose`
 - トレース: `cplat_tracer_get_name`、`cplat_tracer_get_identifier`、`cplat_tracer_set_file_name`、`cplat_tracer_get_file_name`、`cplat_tracer_get_file_identifier`、`cplat_tracer_get_os_level`、`cplat_tracer_set_os_level`、`cplat_tracer_get_etw_level`、`cplat_tracer_set_etw_level`、`cplat_tracer_get_file_level`、`cplat_tracer_set_file_level`、`cplat_tracer_get_stderr_level`
 - Windows 文字列変換: `cplat_utf8_to_wpath`、`cplat_utf8_to_wstr`、`cplat_wpath_to_utf8`、`cplat_wstr_to_utf8`、`cplat_utf8_to_wstr_alloc`、`cplat_wstr_to_utf8_alloc`

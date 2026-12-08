@@ -13,7 +13,7 @@ namespace
 {
 
 // クライアントは、接続先のサーバーの実効 uid が自身と異なる場合に CPLAT_ERR_PERMISSION_DENIED を返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportUnixLinuxTest, ClientRejectsServerWithDifferentUid)
 {
     // Arrange
@@ -35,7 +35,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientRejectsServerWithDifferentUid)
 }
 
 // サーバーは、受け付けた接続の実効 uid が自身と異なる場合に、接続を閉じて受け付けのイベントを返さないことを確認する。
-// pos-req: id=POS-IPC-FUNC-004; uuid=21dd1a57-0e06-4ec1-9d5f-ee91940e0706
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
 TEST_F(ipcTransportUnixLinuxTest, ServerRejectsClientWithDifferentUid)
 {
     // Arrange
@@ -73,7 +73,7 @@ TEST_F(ipcTransportUnixLinuxTest, ServerRejectsClientWithDifferentUid)
 }
 
 // accept4 が失敗した場合に、受け付けのイベントを返さずに待機を終えることを確認する。
-// pos-req: id=POS-IPC-QUAL-002; uuid=9abec05d-e7b4-4b26-8a11-e1aa4f830a51
+// cplat-req: id=CPLAT-IPC-QUAL-002; uuid=9d696de9-3968-43ce-b0ed-472c47515827
 TEST_F(ipcTransportUnixLinuxTest, AcceptFailureProducesNoEvent)
 {
     // Arrange
@@ -113,7 +113,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptFailureProducesNoEvent)
 }
 
 // 受信が EINTR と部分受信を繰り返しても、指定した長さを受信し終えることを確認する。
-// pos-req: id=POS-IPC-FUNC-002; uuid=8d371e45-04b1-4607-9d59-c9bf0c053c7e
+// cplat-req: id=CPLAT-IPC-FUNC-002; uuid=9ecd473c-7d5b-48c4-a91e-592f0e6ffd2a
 TEST_F(ipcTransportUnixLinuxTest, RecvAllHandlesEintrAndPartialReads)
 {
     // Arrange
@@ -148,7 +148,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllHandlesEintrAndPartialReads)
 }
 
 // 送信が部分送信を繰り返しても、指定した長さを送信し終えることを確認する。
-// pos-req: id=POS-IPC-FUNC-002; uuid=8d371e45-04b1-4607-9d59-c9bf0c053c7e
+// cplat-req: id=CPLAT-IPC-FUNC-002; uuid=9ecd473c-7d5b-48c4-a91e-592f0e6ffd2a
 TEST_F(ipcTransportUnixLinuxTest, SendAllHandlesPartialWrites)
 {
     // Arrange
@@ -178,7 +178,7 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllHandlesPartialWrites)
 }
 
 // 相手が切断したことを、送信の前の確認で検出できることを確認する。
-// pos-req: id=POS-IPC-QUAL-005; uuid=b5fbe1ab-1317-4518-aeb9-40c101b1ba99
+// cplat-req: id=CPLAT-IPC-QUAL-004; uuid=759c4df6-1c38-4241-a3f1-ea5f2a1ebf21
 TEST_F(ipcTransportUnixLinuxTest, PeerAliveDetectsClosedPeer)
 {
     // Arrange
@@ -197,7 +197,7 @@ TEST_F(ipcTransportUnixLinuxTest, PeerAliveDetectsClosedPeer)
 }
 
 // 同じ名前のリスナーを 2 つ開くと、2 つ目が CPLAT_ERR_BUSY になることを確認する。
-// pos-req: id=POS-IPC-FUNC-008; uuid=2eff997e-37d4-4f5c-9c4c-23848b3ca98e
+// cplat-req: id=CPLAT-IPC-FUNC-008; uuid=3f0d903c-7626-491c-9006-faf69ac805ec
 TEST_F(ipcTransportUnixLinuxTest, SecondListenerWithSameNameIsBusy)
 {
     // Arrange
@@ -213,7 +213,7 @@ TEST_F(ipcTransportUnixLinuxTest, SecondListenerWithSameNameIsBusy)
 }
 
 // 抽象名前空間の名前が 107 バイトを超える場合に CPLAT_ERR_INVALID_ARGUMENT を返すことを確認する。
-// pos-req: id=POS-IPC-CONS-002; uuid=20f267ed-2fb6-48da-9dec-880b095654ae
+// cplat-req: id=CPLAT-IPC-CONS-002; uuid=08b7ed11-7030-4e96-ace2-d58e1e66da12
 TEST_F(ipcTransportUnixLinuxTest, TooLongAbstractNameIsRejected)
 {
     // Arrange

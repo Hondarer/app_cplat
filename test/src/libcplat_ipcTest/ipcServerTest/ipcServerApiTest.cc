@@ -152,7 +152,7 @@ TEST_F(ipcServerApiTest, CreateRejectsNullServerOutAndEndpoint)
 }
 
 // 共通サービス空間のエンドポイントを指定した場合に、CPLAT_ERR_UNSUPPORTED を返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-005; uuid=43af31c0-aa54-4957-b18f-b22da8bc0ea8
+// cplat-req: id=CPLAT-IPC-FUNC-005; uuid=4f07dbd8-c67d-4468-9dde-802d4bfb9e1f
 TEST_F(ipcServerApiTest, CreateReturnsUnsupportedForSystemScope)
 {
     // Arrange
@@ -207,7 +207,7 @@ TEST_F(ipcServerApiTest, CreateRejectsInvalidTimeoutSettings)
 }
 
 // 最大ペイロード長を指定した場合に、上限を超える要求の接続を切断し、上限内の要求を処理することを確認する。
-// pos-req: id=POS-IPC-CONS-001; uuid=b36537f7-de0c-43cc-a8a3-5183d7de0e35
+// cplat-req: id=CPLAT-IPC-CONS-001; uuid=655b545e-e07c-44e0-836f-e3e08a47cded
 TEST_F(ipcServerApiTest, CreateAppliesSpecifiedMaxPayloadSize)
 {
     // Arrange
@@ -345,7 +345,7 @@ TEST_F(ipcServerApiTest, StopRejectsInvalidArgumentsAndSucceedsWhenNotStarted)
 }
 
 // 未登録のメソッド ID の要求に、処理側を呼ばずに CPLAT_ERR_NOT_FOUND を返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-003; uuid=5b9a65d6-2f20-4039-b0e4-ab8e7ea2a96a
+// cplat-req: id=CPLAT-IPC-FUNC-003; uuid=5d341b2a-5fbd-486e-8230-23bb30cf5da7
 TEST_F(ipcServerApiTest, CallOfUnregisteredMethodReturnsNotFound)
 {
     // Arrange
@@ -369,7 +369,7 @@ TEST_F(ipcServerApiTest, CallOfUnregisteredMethodReturnsNotFound)
 }
 
 // 複数のハンドラーを登録した場合に、要求のメソッド ID に対応するハンドラーを呼ぶことを確認する。
-// pos-req: id=POS-IPC-FUNC-003; uuid=5b9a65d6-2f20-4039-b0e4-ab8e7ea2a96a
+// cplat-req: id=CPLAT-IPC-FUNC-003; uuid=5d341b2a-5fbd-486e-8230-23bb30cf5da7
 TEST_F(ipcServerApiTest, CallSelectsHandlerByMethodId)
 {
     // Arrange
@@ -400,7 +400,7 @@ TEST_F(ipcServerApiTest, CallSelectsHandlerByMethodId)
 }
 
 // ペイロードが 0 バイトの要求を処理し、0 バイトの応答を返すことを確認する。
-// pos-req: id=POS-IPC-FUNC-001; uuid=00ddbcbd-f112-4386-8ac5-6fa27a86a01c
+// cplat-req: id=CPLAT-IPC-FUNC-001; uuid=ad88a02c-9fa0-4369-81a5-121f1331661b
 TEST_F(ipcServerApiTest, CallWithEmptyPayloadReturnsEmptyResponse)
 {
     // Arrange

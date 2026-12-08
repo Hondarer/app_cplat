@@ -214,7 +214,7 @@ class ipcIntegrationWindowsRawTest : public ::testing::TestWithParam<cplat_ipc_b
 };
 
 // 版の異なる要求の全体を送ったクライアントが、サーバー自身の版の版の不一致の応答を受け取ることを確認する。
-// pos-req: id=POS-IPC-CONS-001; uuid=b36537f7-de0c-43cc-a8a3-5183d7de0e35
+// cplat-req: id=CPLAT-IPC-CONS-001; uuid=655b545e-e07c-44e0-836f-e3e08a47cded
 TEST_P(ipcIntegrationWindowsRawTest, VersionMismatchIsReported)
 {
     // Arrange

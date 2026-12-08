@@ -866,7 +866,7 @@ TEST_F(ipcServerEventTest, EventsForSlotInWorkerAreIgnoredUntilResponseSent)
 }
 
 // ヘッダーとペイロードが複数回の受信に分かれて届いても、フレームを組み立てて処理することを確認する。
-// pos-req: id=POS-IPC-COMP-001; uuid=62b24f2e-62b8-40dd-ab84-9b2d13bc9597
+// cplat-req: id=CPLAT-IPC-COMP-001; uuid=bf3d0274-4933-437c-a5d4-945182129db4
 TEST_F(ipcServerEventTest, FrameSplitAcrossReceivesIsAssembled)
 {
     // Arrange
@@ -949,7 +949,7 @@ TEST_F(ipcServerEventTest, ReadableWithoutDataReaddsConnectionAndClosesWhenReadd
 }
 
 // 署名の不正な要求、検証に失敗するヘッダー、ペイロードの受信の失敗で、処理側の関数を呼ばずに接続を閉じることを確認する。
-// pos-req: id=POS-IPC-CONS-001; uuid=b36537f7-de0c-43cc-a8a3-5183d7de0e35
+// cplat-req: id=CPLAT-IPC-CONS-001; uuid=655b545e-e07c-44e0-836f-e3e08a47cded
 TEST_F(ipcServerEventTest, MalformedRequestClosesConnectionWithoutHandler)
 {
     // Arrange
@@ -1043,7 +1043,7 @@ TEST_F(ipcServerEventTest, ConnectionIsClosedWhenResponseSendOrReaddFails)
 }
 
 // 停止の開始後に届いた受け付けと読み取り可能のイベントで、接続を受け付けずに閉じることを確認する。
-// pos-req: id=POS-IPC-FUNC-009; uuid=9ab901b0-3c94-49c2-bb92-16b182a46879
+// cplat-req: id=CPLAT-IPC-FUNC-009; uuid=b629cd8a-e2af-4026-9fb2-805051a2e294
 TEST_F(ipcServerEventTest, StopClosesConnectionsOfEventsDeliveredWhileStopping)
 {
     // Arrange
@@ -1080,7 +1080,7 @@ TEST_F(ipcServerEventTest, StopClosesConnectionsOfEventsDeliveredWhileStopping)
 }
 
 // 停止で、残った接続を監視対象から外して閉じ、リアクターとリスナーを後始末することを確認する。
-// pos-req: id=POS-IPC-FUNC-009; uuid=9ab901b0-3c94-49c2-bb92-16b182a46879
+// cplat-req: id=CPLAT-IPC-FUNC-009; uuid=b629cd8a-e2af-4026-9fb2-805051a2e294
 TEST_F(ipcServerEventTest, StopRemovesAndClosesRemainingConnections)
 {
     // Arrange
@@ -1140,7 +1140,7 @@ TEST_F(ipcServerEventTest, StopSkipsTransportHandlesThatAreNotCreated)
 }
 
 // I/O スレッドが期限までに終わらない場合に、停止が CPLAT_ERR_TIMEOUT を返し、再度の停止で完了することを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcServerEventTest, StopReturnsTimeoutWhileIoThreadIsBusyThenCompletes)
 {
     // Arrange
@@ -1173,7 +1173,7 @@ TEST_F(ipcServerEventTest, StopReturnsTimeoutWhileIoThreadIsBusyThenCompletes)
 }
 
 // 処理中の要求が期限までに終わらない場合に、停止が CPLAT_ERR_TIMEOUT を返し、その要求の後に接続を閉じることを確認する。
-// pos-req: id=POS-IPC-FUNC-009; uuid=9ab901b0-3c94-49c2-bb92-16b182a46879
+// cplat-req: id=CPLAT-IPC-FUNC-009; uuid=b629cd8a-e2af-4026-9fb2-805051a2e294
 TEST_F(ipcServerEventTest, StopReturnsTimeoutWhileRequestIsInProgressThenClosesConnection)
 {
     // Arrange

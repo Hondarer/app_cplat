@@ -59,6 +59,17 @@ real delegate から直接参照されない関数は、`mock_cplat.h` の `MOCK
 置き換えのヘッダーを新設または変更した場合は、影響するテストの `obj/` を削除してから再ビルドしてください。  
 既存の依存ファイル (`.d`) が新しいヘッダーに追従しないためです。詳細は [How to mock](../../../framework/testfw/docs/how-to-mock.md) の「新設した override ヘッダーは既存の依存ファイルに反映されない」を参照してください。
 
+## 実ライブラリをリンクしない構成と内部呼び出しへの注入
+
+実ライブラリ (`libcplat`) をリンクせず `mock_cplat` の既定の委譲で実関数を呼ぶテストでは、`libcplat` 内部の関数同士の呼び出しはテストの mock を通りません。  
+この構成により、Linux でも `libcplat` 内部のメモリ確保がテストの mock を通らず、確保の呼び出し回数が OS 間で一致します。
+
+テスト対象のソースが呼ぶ `cplat` の関数 (例: `cplat_deadline_*`) の内部呼び出し (例: `cplat_monotonic_time_now`) に値や失敗を注入する場合は、その関数のソース (例: `prod/libsrc/cplat/clock/deadline.c`) を `ADD_SRCS` で取り込みます。  
+取り込んだ関数は `mock_cplat` の弱い定義より優先されるため、その関数自体には注入できません。
+
+Windows では、テストのソースが `Mock_cplat` を参照しない場合、`mock_cplat` のオブジェクトが静的ライブラリから取り込まれず、`ADD_SRCS` の C ソースが呼ぶ `cplat_*` が未解決になります。  
+`ADD_SRCS` と `mock_cplat` を併用するテストでは、`mock_cplat.h` の取り込みに加えて、テストのソースから `Mock_cplat` を参照してください。
+
 ## 変更時の確認
 
 - 公開 API の追加または削除に合わせ、宣言、`MOCK_METHOD`、`ON_CALL`、関数ラッパーを漏れなく更新したか確認します。

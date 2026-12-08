@@ -36,7 +36,7 @@ namespace
 {
 
 // 空間スコープ、バックエンド非対応、およびアドレス長の上限を確認する。
-// pos-req: id=POS-IPC-CONS-002; uuid=20f267ed-2fb6-48da-9dec-880b095654ae
+// cplat-req: id=CPLAT-IPC-CONS-002; uuid=08b7ed11-7030-4e96-ace2-d58e1e66da12
 TEST(ipcIntegrationTest, ScopeAndAddressLimit)
 {
     // Arrange & Act & Assert (SYSTEM スコープは未サポート)

@@ -302,7 +302,7 @@ TEST_P(ipcIntegrationBackendTest, ManyIdlePersistentConnectionsDoNotStarveWorker
 }
 
 // アイドル タイムアウト超過で持続接続がサーバー側から切断された後も、次の呼び出しで接続し直して成功することを確認する。
-// pos-req: id=POS-IPC-QUAL-005; uuid=b5fbe1ab-1317-4518-aeb9-40c101b1ba99
+// cplat-req: id=CPLAT-IPC-QUAL-004; uuid=759c4df6-1c38-4241-a3f1-ea5f2a1ebf21
 TEST_P(ipcIntegrationBackendTest, IdleTimeoutDisconnectsAndClientReconnects)
 {
     // Arrange
@@ -408,7 +408,7 @@ TEST_P(ipcIntegrationBackendTest, ErrorAndBoundaryCases)
 }
 
 // 持続接続で応答待ちが期限切れになった後、次の呼び出しが前の要求の応答を受け取らないことを確認する。
-// pos-req: id=POS-IPC-FUNC-002; uuid=8d371e45-04b1-4607-9d59-c9bf0c053c7e
+// cplat-req: id=CPLAT-IPC-FUNC-002; uuid=9ecd473c-7d5b-48c4-a91e-592f0e6ffd2a
 TEST_P(ipcIntegrationBackendTest, PersistentCallAfterTimeoutGetsOwnResponse)
 {
     // Arrange
@@ -448,7 +448,7 @@ TEST_P(ipcIntegrationBackendTest, PersistentCallAfterTimeoutGetsOwnResponse)
 }
 
 // timeout が、接続から応答の受信までの呼び出し全体の期限であることを確認する。
-// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_P(ipcIntegrationBackendTest, TimeoutCoversWholeCall)
 {
     // Arrange
@@ -545,8 +545,8 @@ TEST_P(ipcIntegrationBackendTest, RejectsInvalidTimeoutSpans)
 }
 
 // 処理側の関数の結果が status_out へ格納され、IPC 層の結果と区別されることを確認する。
-// pos-req: id=POS-IPC-FUNC-003; uuid=5b9a65d6-2f20-4039-b0e4-ab8e7ea2a96a
-// pos-req: id=POS-IPC-FUNC-010; uuid=96fb3211-3a00-48a7-a2df-91bb3de10f95
+// cplat-req: id=CPLAT-IPC-FUNC-003; uuid=5d341b2a-5fbd-486e-8230-23bb30cf5da7
+// cplat-req: id=CPLAT-IPC-FUNC-010; uuid=2984f15f-4166-43be-9057-a93b568487a7
 TEST_P(ipcIntegrationBackendTest, HandlerStatusIsSeparatedFromIpcResult)
 {
     // Arrange
@@ -589,7 +589,7 @@ TEST_P(ipcIntegrationBackendTest, HandlerStatusIsSeparatedFromIpcResult)
 }
 
 // 処理側の関数が戻らない場合に、停止が期限で CPLAT_ERR_TIMEOUT を返し、再度の停止で完了することを確認する。
-// pos-req: id=POS-IPC-FUNC-009; uuid=9ab901b0-3c94-49c2-bb92-16b182a46879
+// cplat-req: id=CPLAT-IPC-FUNC-009; uuid=b629cd8a-e2af-4026-9fb2-805051a2e294
 TEST_P(ipcIntegrationBackendTest, ServerStopTimesOutWhileHandlerBlocks)
 {
     // Arrange
@@ -624,7 +624,7 @@ TEST_P(ipcIntegrationBackendTest, ServerStopTimesOutWhileHandlerBlocks)
 }
 
 // 同じ宛先のサーバーを同時に起動した場合に、1 つだけが成功することを確認する。
-// pos-req: id=POS-IPC-FUNC-008; uuid=2eff997e-37d4-4f5c-9c4c-23848b3ca98e
+// cplat-req: id=CPLAT-IPC-FUNC-008; uuid=3f0d903c-7626-491c-9006-faf69ac805ec
 TEST_P(ipcIntegrationBackendTest, ConcurrentServerStartAllowsOnlyOne)
 {
     // Arrange
@@ -674,7 +674,7 @@ TEST_P(ipcIntegrationBackendTest, ConcurrentServerStartAllowsOnlyOne)
 }
 
 // アイドル切断と接続し直しを繰り返しても、サーバーとクライアントが正しく動作することを確認する。
-// pos-req: id=POS-IPC-QUAL-002; uuid=9abec05d-e7b4-4b26-8a11-e1aa4f830a51
+// cplat-req: id=CPLAT-IPC-QUAL-002; uuid=9d696de9-3968-43ce-b0ed-472c47515827
 TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
 {
     // Arrange
