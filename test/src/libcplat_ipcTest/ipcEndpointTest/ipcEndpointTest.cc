@@ -22,12 +22,12 @@
 
 using testing::_;
 using testing::DoAll;
-using testing::DoDefault;
 using testing::EndsWith;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArrayArgument;
 using testing::StartsWith;
+using testing::StrEq;
 
 namespace
 {
@@ -672,6 +672,8 @@ TEST_F(ipcEndpointTest, ResolveUnixSocketPathRejectsAddressSnprintfFailure)
     cplat_ipc_internal_resolved_endpoint resolved{};
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - custom_dir を作業領域と parent_dir へ写す cplat_snprintf() が 2 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, StrEq("/var/tmp/cplat_ipc_endpoint_test"))).Times(2);
     // [Pre-Assert確認_異常系] - ソケットのパス (末尾が .sock) を書式化する cplat_snprintf() が 1 回呼び出されること。
     // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, EndsWith(".sock"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
