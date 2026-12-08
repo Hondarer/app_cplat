@@ -113,7 +113,7 @@ inline cplat_ipc_internal_resolved_endpoint make_resolved()
     cplat_ipc_internal_resolved_endpoint resolved{};
     resolved.backend = CPLAT_IPC_BACKEND_AF_UNIX;
     resolved.scope = CPLAT_IPC_SCOPE_CUSTOM;
-    std::snprintf(resolved.address, sizeof(resolved.address), "pos-transport-test-%u-%u",
+    std::snprintf(resolved.address, sizeof(resolved.address), "cplat-ipc-transport-test-%u-%u",
                   static_cast<unsigned>(cplat_process_get_pid()), static_cast<unsigned>(g_name_seq.fetch_add(1U)));
 
     return resolved;

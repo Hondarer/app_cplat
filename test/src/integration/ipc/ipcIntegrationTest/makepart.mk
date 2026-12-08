@@ -19,6 +19,4 @@ ifdef PLATFORM_WINDOWS
     # ADD_SRCS の cplat_ipc のソースをテスト実行体へ直接定義する。
     CFLAGS   += /DCPLAT_IPC_STATIC
     CXXFLAGS += /DCPLAT_IPC_STATIC
-
-    LIBS += ws2_32
 endif

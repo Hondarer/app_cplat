@@ -62,7 +62,7 @@ class ipcTransportPipeProtectionTest : public ::testing::Test
         ops_ = cplat_ipc_internal_transport_pipe_windows_ops();
         resolved_.backend = CPLAT_IPC_BACKEND_NAMED_PIPE;
         resolved_.scope = CPLAT_IPC_SCOPE_CUSTOM;
-        std::snprintf(resolved_.address, sizeof(resolved_.address), "\\\\.\\pipe\\pos-protection-test-%u-%u",
+        std::snprintf(resolved_.address, sizeof(resolved_.address), "\\\\.\\pipe\\cplat-ipc-protection-test-%u-%u",
                       static_cast<unsigned>(cplat_process_get_pid()),
                       static_cast<unsigned>(g_protection_seq.fetch_add(1U)));
     }

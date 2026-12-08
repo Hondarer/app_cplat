@@ -80,7 +80,7 @@ class ipcIntegrationLinuxRawTest : public ::testing::Test
     {
         const uint32_t id = g_seq.fetch_add(1U);
         base_dir_ = (std::filesystem::temp_directory_path() /
-                     ("pos_raw_" + std::to_string(cplat_process_get_pid()) + "_" + std::to_string(id)))
+                     ("cplat_ipc_raw_" + std::to_string(cplat_process_get_pid()) + "_" + std::to_string(id)))
                         .string();
     }
 

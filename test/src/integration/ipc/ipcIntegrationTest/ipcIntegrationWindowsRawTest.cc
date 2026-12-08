@@ -183,7 +183,7 @@ class ipcIntegrationWindowsRawTest : public ::testing::TestWithParam<cplat_ipc_b
         const uint32_t id = g_seq.fetch_add(1U);
         const std::filesystem::path base =
             std::filesystem::temp_directory_path() /
-            ("pos_wraw_" + std::to_string(cplat_process_get_pid()) + "_" + std::to_string(id));
+            ("cplat_ipc_wraw_" + std::to_string(cplat_process_get_pid()) + "_" + std::to_string(id));
         std::error_code ec;
         std::filesystem::create_directories(base, ec);
         base_dir_ = base.string();

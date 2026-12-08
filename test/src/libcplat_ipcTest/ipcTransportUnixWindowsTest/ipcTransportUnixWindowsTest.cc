@@ -82,7 +82,7 @@ class ipcTransportUnixWindowsTest : public ::testing::Test
         const uint32_t id = g_seq.fetch_add(1U);
         const std::filesystem::path base =
             std::filesystem::temp_directory_path() /
-            ("pos_uw_" + std::to_string(cplat_process_get_pid()) + "_" + std::to_string(id));
+            ("cplat_ipc_uw_" + std::to_string(cplat_process_get_pid()) + "_" + std::to_string(id));
         std::error_code ec;
         std::filesystem::create_directories(base, ec);
         base_dir_ = base.string();
@@ -539,14 +539,6 @@ TEST_F(ipcTransportUnixWindowsTest, TooLongSocketPathIsRejectedBeforeMakedirs)
     EXPECT_EQ(107U, std::strlen(exact_resolved.address)); // [確認_正常系] - 解決したパスが 107 バイトであること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_rc);       // [確認_異常系] - 108 バイトのパスを拒否すること。
 }
-
-/*
- * 次の条件は、到達できない (how-to-test.md「到達できない条件への対処」手順 3)。
- * - prod/libsrc/cplat_ipc/ipc_endpoint.c の resolve_unix_socket_path の、custom_dir を base_dir へ写す
- *   cplat_snprintf() と、base_dir を parent_dir へ写す cplat_snprintf() が CPLAT_OK 以外を返す分岐:
- *   直前の strlen() の検査で、写す文字列が宛先に収まることを確かめているため、書式化は失敗しない。
- *   戻り値の検査は、戻り値を捨てない規範のために残している。
- */
 
 } // namespace
 

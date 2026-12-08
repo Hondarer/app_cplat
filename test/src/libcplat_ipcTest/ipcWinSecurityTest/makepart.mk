@@ -16,6 +16,4 @@ ifdef PLATFORM_WINDOWS
     # cplat_ipc のソースをテスト実行体へ直接定義する (cplat の /DCPLAT_STATIC は test/makepart.mk が与える)。
     CFLAGS   += /DCPLAT_IPC_STATIC
     CXXFLAGS += /DCPLAT_IPC_STATIC
-
-    LIBS += ws2_32
 endif

@@ -194,7 +194,7 @@ class ipcServerTest : public ::testing::Test
         const uint32_t id = g_seq.fetch_add(1U);
         const uint32_t pid = cplat_process_get_pid();
         std::filesystem::path base =
-            std::filesystem::temp_directory_path() / ("pos_s_" + std::to_string(pid) + "_" + std::to_string(id));
+            std::filesystem::temp_directory_path() / ("cplat_ipc_s_" + std::to_string(pid) + "_" + std::to_string(id));
         std::error_code ec;
         std::filesystem::create_directories(base, ec);
         base_dir_ = base.string();

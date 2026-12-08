@@ -34,8 +34,6 @@
     #include <stdint.h>
     #include <string.h>
 
-    #pragma comment(lib, "ws2_32.lib")
-
     /* AF_UNIX ソケット ファイルのリパース タグ。古い SDK では未定義のため補う。 */
     #ifndef IO_REPARSE_TAG_AF_UNIX
         #define IO_REPARSE_TAG_AF_UNIX (0x80000023L)
