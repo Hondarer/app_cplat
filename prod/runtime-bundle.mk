@@ -1,4 +1,8 @@
 # cplat の実行時ライブラリを実行ファイルと同じディレクトリへ配置する。
+#
+# CPLAT_RUNTIME_BUNDLE_IPC を 1 にすると、cplat の機能のカテゴリ ipc の共有ライブラリ (libcplat_ipc) も配置する。
+# libcplat_ipc は、利用する app だけが選んで配置する。選ぶ app は、このファイルを取り込む前に
+# CPLAT_RUNTIME_BUNDLE_IPC := 1 を設定する。設定しない app の配置は変わらない。
 CPLAT_RUNTIME_OUTPUT_DIR := $(MYAPP_DIR)/prod/cbin
 
 ifdef PLATFORM_LINUX
@@ -6,11 +10,13 @@ ifdef PLATFORM_LINUX
     CJSON_RUNTIME_LIBRARY := libcjson_app.so
     ZLIB_RUNTIME_LIBRARY := libzlib_app.so
     CRYPTO_RUNTIME_LIBRARY := libcrypto_app.so.3
+    CPLAT_IPC_RUNTIME_LIBRARY := libcplat_ipc.so
 else ifdef PLATFORM_WINDOWS
     CPLAT_RUNTIME_LIBRARY := libcplat.dll
     CJSON_RUNTIME_LIBRARY := libcjson_app.dll
     ZLIB_RUNTIME_LIBRARY := libzlib_app.dll
     CPLAT_EVENTLOG_MESSAGES_RUNTIME_LIBRARY := libcplat_eventlog_messages.dll
+    CPLAT_IPC_RUNTIME_LIBRARY := libcplat_ipc.dll
 endif
 
 CPLAT_RUNTIME_SOURCE := $(APP_DIR)/cplat/prod/lib/$(CPLAT_RUNTIME_LIBRARY)
@@ -19,6 +25,8 @@ ZLIB_RUNTIME_SOURCE := $(APP_DIR)/zlib/prod/lib/$(ZLIB_RUNTIME_LIBRARY)
 ifdef PLATFORM_WINDOWS
     CPLAT_EVENTLOG_MESSAGES_RUNTIME_SOURCE := $(APP_DIR)/cplat/prod/lib/$(CPLAT_EVENTLOG_MESSAGES_RUNTIME_LIBRARY)
 endif
+
+CPLAT_IPC_RUNTIME_SOURCE := $(APP_DIR)/cplat/prod/lib/$(CPLAT_IPC_RUNTIME_LIBRARY)
 
 ifdef PLATFORM_LINUX
     CRYPTO_RUNTIME_SOURCE := $(APP_DIR)/openssl/prod/lib/$(CRYPTO_RUNTIME_LIBRARY)
@@ -37,6 +45,9 @@ endif
 ifdef PLATFORM_WINDOWS
 	cp -f "$(CPLAT_EVENTLOG_MESSAGES_RUNTIME_SOURCE)" "$(CPLAT_RUNTIME_OUTPUT_DIR)/$(CPLAT_EVENTLOG_MESSAGES_RUNTIME_LIBRARY)"
 endif
+ifeq ($(CPLAT_RUNTIME_BUNDLE_IPC),1)
+	cp -f "$(CPLAT_IPC_RUNTIME_SOURCE)" "$(CPLAT_RUNTIME_OUTPUT_DIR)/$(CPLAT_IPC_RUNTIME_LIBRARY)"
+endif
 
 cplat-runtime-clean:
 	rm -f "$(CPLAT_RUNTIME_OUTPUT_DIR)/$(CPLAT_RUNTIME_LIBRARY)"
@@ -47,4 +58,7 @@ ifdef PLATFORM_LINUX
 endif
 ifdef PLATFORM_WINDOWS
 	rm -f "$(CPLAT_RUNTIME_OUTPUT_DIR)/$(CPLAT_EVENTLOG_MESSAGES_RUNTIME_LIBRARY)"
+endif
+ifeq ($(CPLAT_RUNTIME_BUNDLE_IPC),1)
+	rm -f "$(CPLAT_RUNTIME_OUTPUT_DIR)/$(CPLAT_IPC_RUNTIME_LIBRARY)"
 endif

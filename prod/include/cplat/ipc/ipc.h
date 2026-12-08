@@ -1,0 +1,374 @@
+/**
+ *******************************************************************************
+ *  @file           ipc.h
+ *  @brief          C 関数から同期的に特定プロセスへ要求を送り応答を受け取る汎用ローカル IPC API を提供します。
+ *  @author         Tetsuo Honda
+ *  @date           2026/11/27
+ *  @version        1.0.0
+ *
+ *  結果コード (`cplat/base/result.h`)、詳細エラー (`cplat/base/error.h`)、
+ *  および共通時間幅型 (`cplat/clock/timespan.h`) に準拠した汎用同期要求応答 IPC 層です。\n
+ *  固定長バイナリ ヘッダー + 不透明バイト列ペイロードにより、上位層は任意のペイロード形式を利用できます。\n
+ *  呼び出し元は用途に応じて単発接続 (@ref cplat_ipc_call) と持続接続 (@ref cplat_ipc_client_open /
+ *  @ref cplat_ipc_client_call / @ref cplat_ipc_client_close) を選択できます。\n
+ *  サーバー側は I/O 多重化 (`poll` / `WSAPoll` / Windows 名前付きパイプ IOCP) と固定数ワーカー スレッド プールにより、
+ *  待機中の持続接続と受信途中の接続がワーカー スレッドを占有しない構成とします。\n
+ *  I/O スレッドが、接続ごとのバッファーへ非ブロッキングでフレームを受信し、フレームがそろった接続だけをワーカーへ渡します。
+ *
+ *  Table: スコープごとの保護
+ *
+ *  | OS / バックエンド           | 対象と保護                                                                              |
+ *  | --------------------------- | --------------------------------------------------------------------------------------- |
+ *  | Linux の AF_UNIX            | 同じ実効 uid のプロセスだけが接続できます。接続の両側が `SO_PEERCRED` で相手を確認します。 |
+ *  | Windows の名前付きパイプ    | 作成ユーザーと LocalSystem だけが接続できます。クライアントはサーバーのユーザーを確認します。 |
+ *  | Windows の AF_UNIX          | ソケット ファイルを置くディレクトリの ACL に加えて、接続の両側が相手のユーザーを確認します。 |
+ *
+ *  Linux は同じ実効 uid だけを許可します (root も例外ではありません)。\n
+ *  Windows は OS の仕様上、Linux より広い範囲 (LocalSystem の接続) を利用できます。\n
+ *  USER スコープの Windows のパイプ名は、呼び出し側のユーザーの一時ディレクトリから決まるため、LocalSystem は別の名前を
+ *  計算します。CUSTOM スコープでは、同じ `custom_dir` を指定すれば、LocalSystem も同じ名前を計算できます。\n
+ *  両プラットフォームで同一の仕様範囲を使うか、Windows の広い権限の部分を使うかは、アプリケーション開発者の判断とします。\n
+ *  Windows の AF_UNIX で USER スコープの保護は、作成ユーザーの一時ディレクトリの ACL に依存します。
+ *  CUSTOM スコープでは、`custom_dir` に適切な場所を指定する責任を呼び出し側が持ちます。\n
+ *  Linux の抽象名前空間は、ネットワーク名前空間ごとに分かれます。ネットワーク名前空間が異なる環境とは通信できません。
+ *
+ *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
+ *
+ *  @hideincludedbygraph
+ *
+ *******************************************************************************
+ */
+
+#ifndef CPLAT_IPC_IPC_H
+#define CPLAT_IPC_IPC_H
+
+#include <cplat/base/error.h>
+#include <cplat/base/result.h>
+#include <cplat/clock/timespan.h>
+#include <cplat/ipc/ipc_export.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/** @ingroup CPLAT_IPC */
+/** @{ */
+
+/** @brief 汎用 IPC が既定で許可する最大ペイロード サイズ [byte] (1 MiB)。 */
+#define CPLAT_IPC_DEFAULT_MAX_PAYLOAD_SIZE (1024U * 1024U)
+
+/** @brief サーバーの既定ワーカー スレッド数。 */
+#define CPLAT_IPC_DEFAULT_WORKER_COUNT 4U
+
+/** @brief サーバーの既定最大同時接続数。 */
+#define CPLAT_IPC_DEFAULT_MAX_CONNECTIONS 128U
+
+/** @brief 持続接続の既定アイドル切断タイムアウトを組み立てる秒数。 */
+#define CPLAT_IPC_DEFAULT_IDLE_TIMEOUT_SECONDS 30
+
+/** @brief サーバー側 1 要求あたりの既定 I/O タイムアウトを組み立てる秒数。 */
+#define CPLAT_IPC_DEFAULT_IO_TIMEOUT_SECONDS 5
+
+/** @brief サーバー停止 (@ref cplat_ipc_server_stop) に渡す既定タイムアウトを組み立てる秒数。 */
+#define CPLAT_IPC_DEFAULT_STOP_TIMEOUT_SECONDS 10
+
+/** @brief サーバーへ登録できる最大メソッド ハンドラー数。 */
+#define CPLAT_IPC_MAX_HANDLERS 64U
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif /* __cplusplus */
+
+    /** @brief エンドポイントの空間スコープ。 */
+    typedef enum cplat_ipc_scope
+    {
+        CPLAT_IPC_SCOPE_USER = 0,   /**< 同一ユーザー空間。 */
+        CPLAT_IPC_SCOPE_SYSTEM = 1, /**< 共通サービス空間 (daemon / Windows Service。本 PoC では型定義のみ)。 */
+        CPLAT_IPC_SCOPE_CUSTOM = 2  /**< 呼び出し側指定の任意ベース ディレクトリ (テスト隔離向け)。 */
+    } cplat_ipc_scope;
+
+    /** @brief 内部トランスポート バックエンド種別。 */
+    typedef enum cplat_ipc_backend
+    {
+        CPLAT_IPC_BACKEND_DEFAULT = 0,   /**< 各 OS の既定 (Linux / Windows ともに AF_UNIX)。 */
+        CPLAT_IPC_BACKEND_AF_UNIX = 1,   /**< Unix ドメイン ソケット (SOCK_STREAM)。 */
+        CPLAT_IPC_BACKEND_NAMED_PIPE = 2 /**< Windows 名前付きパイプ (Linux では CPLAT_ERR_UNSUPPORTED)。 */
+    } cplat_ipc_backend;
+
+    /** @brief サーバー側エンドポイントのアクセス権ポリシー種別。 */
+    typedef enum cplat_ipc_access_mode
+    {
+        CPLAT_IPC_ACCESS_CURRENT_USER = 0,       /**< 作成ユーザーのみ許可 (USER / CUSTOM 既定)。 */
+        CPLAT_IPC_ACCESS_GROUP = 1,              /**< 指定グループへ許可 (SYSTEM スコープ向け予約)。 */
+        CPLAT_IPC_ACCESS_AUTHENTICATED_USERS = 2 /**< 認証済みローカル ユーザーへ許可 (SYSTEM スコープ向け予約)。 */
+    } cplat_ipc_access_mode;
+
+    /** @brief サーバー側エンドポイントのアクセス権ポリシー。 */
+    typedef struct cplat_ipc_access_policy
+    {
+        cplat_ipc_access_mode mode; /**< アクセス権ポリシー種別。 */
+        uint32_t pad;               /**< 明示的アラインメント。 */
+        const char *group_name;     /**< CPLAT_IPC_ACCESS_GROUP 指定時のグループ名 (NULL 可)。 */
+    } cplat_ipc_access_policy;
+
+    /**
+     *  @brief          IPC 接続先エンドポイントの論理指定。
+     *
+     *  `namespace_name`、`instance_name`、`target_name` には `[A-Za-z0-9_-]` のみ使用できます。\n
+     *  Linux の `AF_UNIX` では、抽象名前空間の名前 (USER は `pos-u<euid>-<namespace>-<instance>-<target>`) が 107 バイト以下
+     *  である必要があります。超える場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。\n
+     *  Windows の `AF_UNIX` では解決後の UTF-8 パス長が 107 バイト以下である必要があります (`UNIX_PATH_MAX` = 108 バイト制約)。
+     *  超える場合は、Linux と同じく `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     */
+    typedef struct cplat_ipc_endpoint
+    {
+        cplat_ipc_scope scope;      /**< 空間スコープ。 */
+        cplat_ipc_backend backend;  /**< トランスポート バックエンド。 */
+        const char *namespace_name; /**< 名前空間 (NULL または空文字列時は既定 "pos")。 */
+        const char *instance_name;  /**< インスタンス識別子 (NULL または空文字列時は既定 "default")。 */
+        const char *target_name;    /**< 宛先プロセス識別名 (NULL・空文字列不可)。 */
+        const char *
+            custom_dir; /**< CPLAT_IPC_SCOPE_CUSTOM 時のベース ディレクトリ (UTF-8)。Linux では名前の算出にだけ使う。 */
+    } cplat_ipc_endpoint;
+
+    /** @brief 持続接続クライアント ハンドル (不透明型)。 */
+    typedef struct cplat_ipc_client cplat_ipc_client;
+
+    /** @brief 汎用 IPC サーバー ハンドル (不透明型)。 */
+    typedef struct cplat_ipc_server cplat_ipc_server;
+
+    /**
+     *  @brief          サーバー側メソッド ハンドラー関数型。
+     *  @param[in]      method_id         呼び出されたメソッド ID。
+     *  @param[in]      request_data      要求ペイロード。`request_size == 0` の場合は NULL 可。
+     *  @param[in]      request_size      要求ペイロード長 [byte]。
+     *  @param[out]     response_buffer   応答ペイロードの格納先。
+     *  @param[in]      response_capacity @p response_buffer の容量 [byte]。
+     *  @param[out]     response_size_out 書き込んだ応答ペイロード長 [byte] の格納先。
+     *  @param[in]      user_context      登録時に渡した任意コンテキスト。
+     *  @return         処理結果コード (`CPLAT_OK` または `CPLAT_ERR_*`)。クライアントの `status_out` へ返却されます。
+     *                  任意の `CPLAT_ERR_*` を返してよく、IPC 層の判断には影響しません。
+     *
+     *  ハンドラーは、有限の時間で戻る必要があります。戻らないハンドラーは、サーバーの停止 (@ref cplat_ipc_server_stop) を
+     *  `CPLAT_ERR_TIMEOUT` にします。
+     *
+     *  @par            スレッド セーフ
+     *  ハンドラーは複数のワーカー スレッドから同時に呼び出されるため、共有状態は呼び出し側で同期してください。
+     */
+    typedef int (*cplat_ipc_handler_fn)(uint32_t method_id, const void *request_data, size_t request_size,
+                                        void *response_buffer, size_t response_capacity, size_t *response_size_out,
+                                        void *user_context);
+
+    /**
+     *  @brief          サーバー生成オプション。整数の項目は 0 の場合に、時間の項目はゼロ初期化の場合に、既定値を適用します。
+     *
+     *  受信中の接続の数だけ、ペイロードの領域が必要です。合計の受信バイト数の上限は設けません。
+     *  メモリの最悪値は `max_connections` × `max_payload_size` です (既定で 128 MiB)。
+     *  必要に応じて、これらのオプションで調整してください。
+     *  idle_timeout と io_timeout は、制御種別が `CPLAT_TIMESPAN_CONTROL_VALUE` の場合に、正規形の正の有限時間を指定します。
+     *  時間幅 0、負値、無期限、および制御種別の `CPLAT_TIMESPAN_CONTROL_DISABLED` は指定できません。ゼロ初期化した項目には既定値を適用します。
+     */
+    typedef struct cplat_ipc_server_options
+    {
+        cplat_ipc_access_policy access_policy; /**< アクセス権ポリシー。 */
+        uint32_t worker_count;                 /**< 固定ワーカー スレッド数 (0 時は既定値)。 */
+        uint32_t max_connections;              /**< 最大同時接続数上限 (0 時は既定値)。 */
+        uint32_t max_payload_size;             /**< 最大ペイロード長 [byte] (0 時は既定値)。 */
+        uint32_t pad;                          /**< 明示的アラインメント。 */
+        cplat_timespan_setting idle_timeout;   /**< 持続接続アイドル切断期限 (既定 30 [s])。 */
+        cplat_timespan_setting io_timeout;     /**< 1 要求の送受信タイムアウト (既定 5 [s])。 */
+    } cplat_ipc_server_options;
+
+    /**
+     *  @brief          単発接続で同期要求を送信し応答を受け取ります。
+     *  @param[in]      endpoint          接続先エンドポイント。NULL 不可。
+     *  @param[in]      method_id         呼び出すメソッド ID。
+     *  @param[in]      request_data      要求ペイロード。`request_size == 0` の場合のみ NULL 可。
+     *  @param[in]      request_size      要求ペイロード長 [byte]。
+     *  @param[out]     response_buffer   応答ペイロード格納先。`response_capacity == 0` の場合のみ NULL 可。
+     *  @param[in]      response_capacity @p response_buffer の容量 [byte]。
+     *  @param[out]     response_size_out 応答ペイロード長 [byte] の格納先。NULL 可。
+     *                                    `CPLAT_ERR_BUFFER_TOO_SMALL` 時には必要なバイト数を格納します。
+     *  @param[out]     status_out        サーバーの処理側の関数が返した結果コードの格納先。NULL 可。
+     *                                    戻り値が `CPLAT_OK` の場合だけ書き込みます。
+     *  @param[in]      timeout           呼び出し全体の待機時間。無期限は `cplat_timespan_infinity()`、即時判定は
+     *                                    `cplat_timespan_zero()` を渡します。有限値は正規形の非負値にしてください。
+     *                                    接続から応答受信までの合計時間です。
+     *  @param[out]     detail_out        詳細エラーの格納先。NULL 可。
+     *  @return         IPC 層の結果 (`CPLAT_OK` または `CPLAT_ERR_*`) を返します。タイムアウトが負値または
+     *                  非正規形の場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *
+     *  正しい応答を受け取った場合は、処理側の関数が返した結果にかかわらず `CPLAT_OK` を返し、処理側の結果を
+     *  @p status_out へ格納します。サーバーの IPC 層が処理側を呼ばずに返した結果 (未登録のメソッドの
+     *  `CPLAT_ERR_NOT_FOUND`、応答が大きすぎる場合の `CPLAT_ERR_LIMIT_EXCEEDED`) は、戻り値として返します。
+     *
+     *  Windows で Unix ドメイン ソケットを使う場合は、接続相手のプロセスのユーザーを確かめます。
+     *  相手のユーザーを調べられなかった場合は `CPLAT_ERR_UNSUPPORTED`、調べた結果が別のユーザーだった場合は
+     *  `CPLAT_ERR_PERMISSION_DENIED` を返し、どちらも接続しません。`CPLAT_ERR_UNSUPPORTED` には、確認に対応しない
+     *  Windows の版のほか、資源の不足などの一時的な失敗も含みます。確認に対応しない版では、@p endpoint の
+     *  `backend` に名前付きパイプ (`CPLAT_IPC_BACKEND_NAMED_PIPE`) を明示的に指定してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_call(const cplat_ipc_endpoint *endpoint, uint32_t method_id,
+                                                      const void *request_data, size_t request_size,
+                                                      void *response_buffer, size_t response_capacity,
+                                                      size_t *response_size_out, int *status_out,
+                                                      cplat_timespan timeout, cplat_error *detail_out);
+
+    /**
+     *  @brief          持続接続クライアントを開きます。
+     *  @param[in]      endpoint   接続先エンドポイント。NULL 不可。
+     *  @param[in]      timeout    接続待機時間。正規形の非負時間または無期限を指定します。ゼロは即時判定です。
+     *                             無期限は `cplat_timespan_infinity()` を渡します。
+     *  @param[out]     client_out 生成したクライアント ハンドルの格納先。NULL 不可。失敗時は NULL。
+     *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+     *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。タイムアウトが負値または非正規形の場合は
+     *                  `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *
+     *  Windows で Unix ドメイン ソケットを使う場合は、接続相手のプロセスのユーザーを確かめます。
+     *  相手のユーザーを調べられなかった場合は `CPLAT_ERR_UNSUPPORTED`、調べた結果が別のユーザーだった場合は
+     *  `CPLAT_ERR_PERMISSION_DENIED` を返し、どちらも接続しません。`CPLAT_ERR_UNSUPPORTED` には、確認に対応しない
+     *  Windows の版のほか、資源の不足などの一時的な失敗も含みます。確認に対応しない版では、@p endpoint の
+     *  `backend` に名前付きパイプ (`CPLAT_IPC_BACKEND_NAMED_PIPE`) を明示的に指定してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_client_open(const cplat_ipc_endpoint *endpoint, cplat_timespan timeout,
+                                                             cplat_ipc_client **client_out, cplat_error *detail_out);
+
+    /**
+     *  @brief          持続接続上で同期要求を送信し応答を受け取ります。
+     *  @param[in]      client            開いた持続接続ハンドル。NULL 不可。
+     *  @param[in]      method_id         呼び出すメソッド ID。
+     *  @param[in]      request_data      要求ペイロード。`request_size == 0` の場合のみ NULL 可。
+     *  @param[in]      request_size      要求ペイロード長 [byte]。
+     *  @param[out]     response_buffer   応答ペイロード格納先。`response_capacity == 0` の場合のみ NULL 可。
+     *  @param[in]      response_capacity @p response_buffer の容量 [byte]。
+     *  @param[out]     response_size_out 応答ペイロード長 [byte] の格納先。NULL 可。
+     *                                    `CPLAT_ERR_BUFFER_TOO_SMALL` 時には必要なバイト数を格納します。
+     *  @param[out]     status_out        サーバーの処理側の関数が返した結果コードの格納先。NULL 可。
+     *                                    戻り値が `CPLAT_OK` の場合だけ書き込みます。
+     *  @param[in]      timeout           呼び出し全体の待機時間。正規形の非負時間または無期限を指定します。
+     *                                    ゼロは即時判定です。必要な場合の接続し直しを含みます。
+     *                                    無期限は `cplat_timespan_infinity()` を渡します。
+     *  @param[out]     detail_out        詳細エラーの格納先。NULL 可。
+     *  @return         IPC 層の結果 (`CPLAT_OK` または `CPLAT_ERR_*`) を返します。タイムアウトが負値または
+     *                  非正規形の場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *
+     *  呼び出しが IPC 層の失敗 (期限切れ、接続の切断、不正なフレーム、版の不一致) で終わった場合は、
+     *  その失敗の結果コードを返し、接続を閉じます。次の呼び出しは、送信の前に接続し直します。\n
+     *  接続が生きているように見えても、送信の前に相手の切断を確かめ、切断されていれば接続し直します。\n
+     *  失敗した要求は再送しません。\n
+     *  送信の直後に相手が切断した場合は、要求が処理されたかを判断できないため `CPLAT_ERR_EOF` を返し、再送しません。
+     *  サーバーのアイドル切断の境界では、まれに 1 回この結果になる場合があります。\n
+     *  `CPLAT_ERR_BUFFER_TOO_SMALL`、サーバーの IPC 層の判定 (`CPLAT_ERR_NOT_FOUND` など)、および処理側の結果は、
+     *  接続を閉じません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。同一 @p client に対する複数スレッドからの呼び出しは内部ロックで直列化します。
+     *  ただし @ref cplat_ipc_client_close との同時呼び出しはできません。
+     */
+    CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_client_call(cplat_ipc_client *client, uint32_t method_id,
+                                                             const void *request_data, size_t request_size,
+                                                             void *response_buffer, size_t response_capacity,
+                                                             size_t *response_size_out, int *status_out,
+                                                             cplat_timespan timeout, cplat_error *detail_out);
+
+    /**
+     *  @brief          持続接続クライアントを閉じて破棄します。
+     *  @param[in]      client 破棄するハンドル。NULL 可。
+     *
+     *  @par            スレッド セーフ
+     *  異なるハンドルに対する呼び出しは同時に実行できます。同一ハンドルに対する他操作との同時呼び出しはできません。
+     */
+    CPLAT_IPC_EXPORT void CPLAT_IPC_API cplat_ipc_client_close(cplat_ipc_client *client);
+
+    /**
+     *  @brief          汎用 IPC サーバーを生成します (まだ待ち受けは開始しません)。
+     *  @param[in]      endpoint   待ち受けエンドポイント。NULL 不可。
+     *  @param[in]      options    サーバー オプション。NULL の場合はすべて既定値を使用します。
+     *  @param[out]     server_out 生成したサーバー ハンドルの格納先。NULL 不可。失敗時は NULL。
+     *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+     *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。オプションの時間幅が負値、非正規形、または
+     *                  無期限の場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_server_create(const cplat_ipc_endpoint *endpoint,
+                                                               const cplat_ipc_server_options *options,
+                                                               cplat_ipc_server **server_out, cplat_error *detail_out);
+
+    /**
+     *  @brief          サーバーへメソッド ハンドラーを登録します。
+     *  @param[in]      server       対象のサーバー。NULL 不可。@ref cplat_ipc_server_start 前に呼び出してください。
+     *  @param[in]      method_id    登録するメソッド ID。
+     *  @param[in]      handler      ハンドラー関数。NULL 不可。
+     *  @param[in]      user_context ハンドラーへ渡す任意コンテキスト。NULL 可。
+     *  @return         `CPLAT_OK`、`CPLAT_ERR_INVALID_ARGUMENT`、`CPLAT_ERR_BUSY` (起動済み)、
+     *                  `CPLAT_ERR_DUPLICATE_DEFINITION`、`CPLAT_ERR_LIMIT_EXCEEDED` のいずれかを返します。
+     *
+     *  @par            スレッド セーフ
+     *  同一サーバーに対する操作は呼び出し側で直列化してください。
+     */
+    CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_server_register_handler(cplat_ipc_server *server, uint32_t method_id,
+                                                                         cplat_ipc_handler_fn handler,
+                                                                         void *user_context);
+
+    /**
+     *  @brief          サーバーの待ち受けとワーカー スレッド プールを開始します。
+     *  @param[in]      server     対象のサーバー。NULL 不可。
+     *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+     *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+     *                  同一エンドポイントで別サーバーが稼働中の場合は `CPLAT_ERR_BUSY` を返します。
+     *
+     *  @par            スレッド セーフ
+     *  同一サーバーに対する操作は呼び出し側で直列化してください。
+     */
+    CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_server_start(cplat_ipc_server *server, cplat_error *detail_out);
+
+    /**
+     *  @brief          サーバーを停止し、稼働中のスレッドの終了を期限付きで待機します。
+     *  @param[in]      server     対象のサーバー。NULL 不可。
+     *  @param[in]      timeout    停止待機時間。ゼロは即時判定、無期限は `cplat_timespan_infinity()` です。
+     *                             終了処理では @ref CPLAT_IPC_DEFAULT_STOP_TIMEOUT_SECONDS 秒から時間幅を構築して渡します。
+     *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+     *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。タイムアウトが負値または非正規形の場合は
+     *                  `CPLAT_ERR_INVALID_ARGUMENT` を返します。未起動または停止済みなら `CPLAT_OK` を返します。
+     *                  期限までに、スレッドの終了、または取り消した入出力の完了を確認できなかった場合は
+     *                  `CPLAT_ERR_TIMEOUT` を返します。
+     *
+     *  待ち受けとすべての接続を閉じ、スレッドの終了と、取り消した入出力の完了を待ちます。\n
+     *  `CPLAT_ERR_TIMEOUT` の場合、サーバーは停止が未完了の状態で残り、再度この関数を呼んで続きを待てます。
+     *  スレッドがサーバーを参照し続けるため、呼び出し側は資源を解放できません。
+     *  期限なしで待つ @ref cplat_ipc_server_dispose も、呼ばないでください。
+     *  終了処理では、ログを残して、@ref cplat_ipc_server_dispose を呼ばずにプロセスを終了してください
+     *  (資源のリークより、終了処理が停止しないことを優先します)。\n
+     *  ハンドラーが戻らない場合が、期限切れの主な原因です。
+     *
+     *  @par            スレッド セーフ
+     *  同一サーバーに対する操作は呼び出し側で直列化してください。
+     */
+    CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_server_stop(cplat_ipc_server *server, cplat_timespan timeout,
+                                                             cplat_error *detail_out);
+
+    /**
+     *  @brief          サーバー ハンドルを破棄します。稼働中の場合は、期限なしで停止を待ってから解放します。
+     *  @param[in]      server 破棄するサーバー。NULL 可。
+     *
+     *  停止が完了しなかった場合は、資源を解放せずに戻ります。
+     *
+     *  @par            スレッド セーフ
+     *  異なるサーバーに対する呼び出しは同時に実行できます。同一サーバーに対する他操作との同時呼び出しはできません。
+     */
+    CPLAT_IPC_EXPORT void CPLAT_IPC_API cplat_ipc_server_dispose(cplat_ipc_server *server);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
+
+/** @} */
+
+#endif /* CPLAT_IPC_IPC_H */

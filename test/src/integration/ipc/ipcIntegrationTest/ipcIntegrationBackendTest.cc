@@ -1,0 +1,741 @@
+#include <cplat/base/platform.h>
+#include <cplat/base/result.h>
+#include <cplat/clock/timespan.h>
+#include <cplat/runtime/process.h>
+#include <cplat/sync/sync.h>
+#include <cplat/ipc/ipc.h>
+
+#if defined(PLATFORM_WINDOWS)
+    #define _HAS_STD_BYTE 0
+#endif
+#include <testfw.h>
+
+#include <atomic>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include <thread>
+#include <vector>
+
+#if defined(PLATFORM_LINUX)
+    #include <sys/socket.h>
+    #include <sys/un.h>
+    #include <unistd.h>
+#endif
+
+#include "ipcIntegrationTestSupport.h"
+
+namespace
+{
+
+constexpr uint32_t kMethodSlow = 0x1002U;
+constexpr uint32_t kMethodUnregistered = 0x1999U;
+constexpr uint32_t kMethodHandlerTimeout = 0x1003U;
+constexpr uint32_t kMethodBlock = 0x1004U;
+
+int slow_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
+                 size_t response_capacity, size_t *response_size_out, void *user_context)
+{
+    (void)method_id;
+    (void)request_data;
+    (void)request_size;
+    (void)response_buffer;
+    (void)response_capacity;
+    (void)user_context;
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    *response_size_out = 0U;
+
+    return CPLAT_OK;
+}
+
+// 処理側の関数が、IPC 層と同じ値の結果コード (CPLAT_ERR_TIMEOUT) を返す。
+int handler_timeout_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
+                            size_t response_capacity, size_t *response_size_out, void *user_context)
+{
+    (void)method_id;
+    (void)request_data;
+    (void)request_size;
+    (void)response_buffer;
+    (void)response_capacity;
+    (void)user_context;
+    *response_size_out = 0U;
+
+    return CPLAT_ERR_TIMEOUT;
+}
+
+// 解除されるまで戻らない処理側の関数。user_context は std::atomic<bool> の解除フラグ。
+int block_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
+                  size_t response_capacity, size_t *response_size_out, void *user_context)
+{
+    auto *released = static_cast<std::atomic<bool> *>(user_context);
+    (void)method_id;
+    (void)request_data;
+    (void)request_size;
+    (void)response_buffer;
+    (void)response_capacity;
+
+    while (!released->load())
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+
+    *response_size_out = 0U;
+
+    return CPLAT_OK;
+}
+
+class ipcIntegrationBackendTest : public ::testing::TestWithParam<cplat_ipc_backend>
+{
+  protected:
+    void SetUp() override
+    {
+        const uint32_t id = g_seq.fetch_add(1U);
+        const uint32_t pid = cplat_process_get_pid();
+        std::filesystem::path base =
+            std::filesystem::temp_directory_path() / ("pos_u_" + std::to_string(pid) + "_" + std::to_string(id));
+        std::error_code ec;
+        std::filesystem::create_directories(base, ec);
+        base_dir_ = base.string();
+        instance_ = "i" + std::to_string(id);
+    }
+
+    void TearDown() override
+    {
+        std::error_code ec;
+        std::filesystem::remove_all(base_dir_, ec);
+    }
+
+    cplat_ipc_endpoint make_endpoint(const char *target) const
+    {
+        cplat_ipc_endpoint ep{};
+        ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
+        ep.backend = GetParam();
+        ep.namespace_name = "pos";
+        ep.instance_name = instance_.c_str();
+        ep.target_name = target;
+        ep.custom_dir = base_dir_.c_str();
+
+        return ep;
+    }
+
+    std::string base_dir_;
+    std::string instance_;
+};
+
+// 単発接続および持続接続での空・小・大ペイロード往復を確認する。
+TEST_P(ipcIntegrationBackendTest, OneshotAndPersistentCalls)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("svc");
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - サーバー生成が成功すること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
+
+    // Act & Assert (単発接続: 空ペイロードとバイナリ ペイロード)
+    size_t resp_len = 99U;
+    // [確認_正常系] - 空ペイロードの単発要求が成功すること。
+    EXPECT_EQ(CPLAT_OK,
+              cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, &resp_len, nullptr, span_ms(2000), nullptr));
+    EXPECT_EQ(0U, resp_len); // [確認_正常系] - 空ペイロード応答長が 0 であること。
+
+    std::vector<uint8_t> big_req(16384U);
+
+    for (size_t i = 0U; i < big_req.size(); ++i)
+    {
+        big_req[i] = static_cast<uint8_t>((i * 31U) & 0xFFU);
+    }
+
+    std::vector<uint8_t> big_resp(big_req.size(), 0U);
+    // [確認_正常系] - 16 KiB バイナリ ペイロードの単発要求が成功すること。
+    EXPECT_EQ(CPLAT_OK, cplat_ipc_call(&ep, kMethodEcho, big_req.data(), big_req.size(), big_resp.data(),
+                                       big_resp.size(), &resp_len, nullptr, span_ms(2000), nullptr));
+    EXPECT_EQ(big_req.size(), resp_len); // [確認_正常系] - 応答サイズが一致すること。
+    EXPECT_EQ(big_req, big_resp);        // [確認_正常系] - 応答ペイロードが完全一致すること。
+
+    // Act & Assert (持続接続での反復呼び出し)
+    cplat_ipc_client *client = nullptr;
+    // [手順] - 持続接続を開く。
+    // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr));
+
+    for (int i = 0; i < 10; ++i)
+    {
+        const std::string msg = "persistent-msg-" + std::to_string(i);
+        char buf[64] = {};
+        size_t out_len = 0U;
+        // [確認_正常系] - 持続接続上の連続要求がすべて成功すること。
+        EXPECT_EQ(CPLAT_OK, cplat_ipc_client_call(client, kMethodEcho, msg.data(), msg.size(), buf, sizeof(buf),
+                                                  &out_len, nullptr, span_ms(2000), nullptr));
+        EXPECT_EQ(msg, std::string(buf, out_len)); // [確認_正常系] - エコー応答が一致すること。
+    }
+
+    cplat_ipc_client_close(client);
+    cplat_ipc_server_dispose(server);
+}
+
+// 同一持続ハンドルへの複数スレッド呼び出しと複数クライアント並行呼び出しを確認する。
+TEST_P(ipcIntegrationBackendTest, ConcurrentSharedPersistentAndMultiClients)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("conc");
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+
+    cplat_ipc_client *shared_client = nullptr;
+    // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&ep, span_ms(2000), &shared_client, nullptr));
+
+    // Act
+    std::atomic<int> failures{0};
+    std::vector<std::thread> threads;
+
+    for (size_t t = 0U; t < 4U; ++t)
+    {
+        threads.emplace_back(
+            [shared_client, &failures, t]()
+            {
+                for (int i = 0; i < 15; ++i)
+                {
+                    const std::string msg = "shared-" + std::to_string(t) + "-" + std::to_string(i);
+                    char buf[64] = {};
+                    size_t out_len = 0U;
+                    int rc = cplat_ipc_client_call(shared_client, kMethodEcho, msg.data(), msg.size(), buf, sizeof(buf),
+                                                   &out_len, nullptr, span_ms(2000), nullptr);
+                    if ((rc != CPLAT_OK) || (std::string(buf, out_len) != msg))
+                    {
+                        failures.fetch_add(1);
+                    }
+                }
+            });
+    }
+
+    for (size_t t = 0U; t < 4U; ++t)
+    {
+        threads.emplace_back(
+            [&ep, &failures, t]()
+            {
+                for (int i = 0; i < 10; ++i)
+                {
+                    const std::string msg = "oneshot-" + std::to_string(t) + "-" + std::to_string(i);
+                    char buf[64] = {};
+                    size_t out_len = 0U;
+                    int rc = cplat_ipc_call(&ep, kMethodEcho, msg.data(), msg.size(), buf, sizeof(buf), &out_len,
+                                            nullptr, span_ms(2000), nullptr);
+                    if ((rc != CPLAT_OK) || (std::string(buf, out_len) != msg))
+                    {
+                        failures.fetch_add(1);
+                    }
+                }
+            });
+    }
+
+    for (auto &th : threads)
+    {
+        th.join();
+    }
+
+    // Assert
+    EXPECT_EQ(0, failures.load()); // [確認_正常系] - 共有持続接続と並行単発接続で全要求が成功すること。
+
+    cplat_ipc_client_close(shared_client);
+    cplat_ipc_server_dispose(server);
+}
+
+// ワーカー数を超えるアイドル持続接続が保持されていても新規要求が飢餓しないことを確認する。
+TEST_P(ipcIntegrationBackendTest, ManyIdlePersistentConnectionsDoNotStarveWorkers)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("idle");
+    cplat_ipc_server_options opts{};
+    opts.worker_count = 2U;
+    opts.max_connections = 16U;
+    opts.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.idle_timeout.value = span_ms(10000);
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &opts, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+
+    std::vector<cplat_ipc_client *> idle_clients;
+
+    for (int i = 0; i < 8; ++i)
+    {
+        cplat_ipc_client *c = nullptr;
+        // [手順] - ワーカー数 2 の 4 倍の持続接続を張る。
+        // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&ep, span_ms(2000), &c, nullptr));
+        idle_clients.push_back(c);
+    }
+
+    // Act
+    const char *msg = "not-starved";
+    char buf[32] = {};
+    size_t out_len = 0U;
+    const int rc = cplat_ipc_call(&ep, kMethodEcho, msg, std::strlen(msg), buf, sizeof(buf), &out_len, nullptr,
+                                  span_ms(2000), nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 8 本のアイドル持続接続が存在しても新規要求が応答すること。
+    EXPECT_EQ(std::string(msg), std::string(buf, out_len)); // [確認_正常系] - 応答内容が一致すること。
+
+    for (cplat_ipc_client *c : idle_clients)
+    {
+        cplat_ipc_client_close(c);
+    }
+
+    cplat_ipc_server_dispose(server);
+}
+
+// アイドル タイムアウト超過で持続接続がサーバー側から切断された後も、次の呼び出しで接続し直して成功することを確認する。
+// pos-req: id=POS-IPC-QUAL-005; uuid=b5fbe1ab-1317-4518-aeb9-40c101b1ba99
+TEST_P(ipcIntegrationBackendTest, IdleTimeoutDisconnectsAndClientReconnects)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("sweep");
+    cplat_ipc_server_options opts{};
+    opts.worker_count = 2U;
+    opts.max_connections = 8U;
+    opts.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.idle_timeout.value = span_ms(200);
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &opts, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+
+    cplat_ipc_client *client = nullptr;
+    // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr));
+
+    // Act
+    std::this_thread::sleep_for(
+        std::chrono::milliseconds(500)); // [手順] - アイドル期限 200 ms を超過するまで待機する。
+    const char *msg = "after-idle";
+    char buf[32] = {};
+    size_t out_len = 0U;
+    int status = -1;
+    const int rc = cplat_ipc_client_call(client, kMethodEcho, msg, std::strlen(msg), buf, sizeof(buf), &out_len,
+                                         &status, span_ms(1000), nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc);     // [確認_正常系] - アイドル切断後の呼び出しで、送信の前に接続し直して成功すること。
+    EXPECT_EQ(CPLAT_OK, status); // [確認_正常系] - 処理側の結果が status_out へ格納されること。
+    EXPECT_EQ(std::string(msg), std::string(buf, out_len)); // [確認_正常系] - 応答内容が一致すること。
+
+    cplat_ipc_client_close(client);
+    cplat_ipc_server_dispose(server);
+}
+
+// 異常系・境界条件 (不在、未登録メソッド、タイムアウト、バッファー不足と持続接続維持、二重起動拒否) を確認する。
+TEST_P(ipcIntegrationBackendTest, ErrorAndBoundaryCases)
+{
+    // Arrange
+    const cplat_ipc_endpoint missing_ep = make_endpoint("missing");
+    char buf[32] = {};
+    size_t out_len = 0U;
+
+    // Act & Assert (接続先不在)
+    // [確認_異常系] - 接続先不在時に CPLAT_ERR_NOT_FOUND を返すこと。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_ipc_call(&missing_ep, kMethodEcho, "a", 1U, buf, sizeof(buf), &out_len,
+                                                  nullptr, span_ms(500), nullptr));
+
+    const cplat_ipc_endpoint ep = make_endpoint("err");
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodSlow, slow_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+
+    // 二重起動拒否
+    cplat_ipc_server *dup_server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &dup_server, nullptr));
+    // [確認_異常系] - 稼働中エンドポイントへの二重起動が CPLAT_ERR_BUSY で拒否されること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, cplat_ipc_server_start(dup_server, nullptr));
+    cplat_ipc_server_dispose(dup_server);
+
+    // 未登録メソッド
+    // [確認_異常系] - 未登録メソッド呼び出しが CPLAT_ERR_NOT_FOUND を返すこと。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_ipc_call(&ep, kMethodUnregistered, nullptr, 0U, buf, sizeof(buf), &out_len,
+                                                  nullptr, span_ms(1000), nullptr));
+
+    // タイムアウト
+    // [確認_異常系] - 応答遅延時に CPLAT_ERR_TIMEOUT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
+              cplat_ipc_call(&ep, kMethodSlow, nullptr, 0U, buf, sizeof(buf), &out_len, nullptr, span_ms(50), nullptr));
+
+    // 応答バッファー不足と持続接続の維持
+    cplat_ipc_client *client = nullptr;
+    // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr));
+    const char *long_msg = "0123456789ABCDEF";
+    char small_buf[4] = {};
+    // [確認_異常系] - 応答バッファー不足時に CPLAT_ERR_BUFFER_TOO_SMALL を返すこと。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
+              cplat_ipc_client_call(client, kMethodEcho, long_msg, std::strlen(long_msg), small_buf, sizeof(small_buf),
+                                    &out_len, nullptr, span_ms(2000), nullptr));
+    EXPECT_EQ(std::strlen(long_msg), out_len); // [確認_異常系] - 必要な応答バイト数が通知されること。
+
+    // [確認_正常系] - バッファー不足後も持続接続が破損せず後続要求が成功すること。
+    EXPECT_EQ(CPLAT_OK, cplat_ipc_client_call(client, kMethodEcho, "ok", 2U, buf, sizeof(buf), &out_len, nullptr,
+                                              span_ms(2000), nullptr));
+    // [確認_正常系] - std::string(buf, out_len) が "ok" であること。
+    EXPECT_EQ(std::string("ok"), std::string(buf, out_len));
+
+    cplat_ipc_client_close(client);
+    cplat_ipc_server_dispose(server);
+}
+
+// 持続接続で応答待ちが期限切れになった後、次の呼び出しが前の要求の応答を受け取らないことを確認する。
+// pos-req: id=POS-IPC-FUNC-002; uuid=8d371e45-04b1-4607-9d59-c9bf0c053c7e
+TEST_P(ipcIntegrationBackendTest, PersistentCallAfterTimeoutGetsOwnResponse)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("desync");
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodSlow, slow_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+    cplat_ipc_client *client = nullptr;
+    // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr));
+
+    // Act
+    char buf[32] = {};
+    size_t out_len = 0U;
+    int status = -1;
+    const int timeout_rc = cplat_ipc_client_call(client, kMethodSlow, nullptr, 0U, buf, sizeof(buf), &out_len, &status,
+                                                 span_ms(50), nullptr);
+    std::this_thread::sleep_for(
+        std::chrono::milliseconds(400)); // [手順] - 遅延した前の要求の応答が、サーバーから届くまで待機する。
+    const int next_rc = cplat_ipc_client_call(client, kMethodEcho, "next", 4U, buf, sizeof(buf), &out_len, &status,
+                                              span_ms(2000), nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_rc); // [確認_異常系] - 応答待ちの期限切れで CPLAT_ERR_TIMEOUT を返すこと。
+    EXPECT_EQ(CPLAT_OK, next_rc);             // [確認_正常系] - 期限切れの後の呼び出しが成功すること。
+    // [確認_正常系] - 前の要求ではなく、自身の要求の応答を受け取ること。
+    EXPECT_EQ(std::string("next"), std::string(buf, out_len));
+
+    cplat_ipc_client_close(client);
+    cplat_ipc_server_dispose(server);
+}
+
+// timeout が、接続から応答の受信までの呼び出し全体の期限であることを確認する。
+// pos-req: id=POS-IPC-FUNC-006; uuid=2da5bf82-b153-4fcf-b007-f3665891eb22
+TEST_P(ipcIntegrationBackendTest, TimeoutCoversWholeCall)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("deadline");
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodSlow, slow_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+
+    // Act
+    const auto start = std::chrono::steady_clock::now();
+    const int rc = cplat_ipc_call(&ep, kMethodSlow, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr);
+    const int64_t elapsed = elapsed_ms_since(start);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc); // [確認_異常系] - 応答の遅延で CPLAT_ERR_TIMEOUT を返すこと。
+    EXPECT_LT(elapsed, 250);          // [確認_異常系] - 指定した 100 ms の期限から大きく遅れずに戻ること。
+
+    cplat_ipc_server_dispose(server);
+}
+
+// IPC の待機時間は、無期限または正規形の非負時間だけを受け付ける。
+TEST_P(ipcIntegrationBackendTest, RejectsInvalidTimeoutSpans)
+{
+    const cplat_ipc_endpoint ep = make_endpoint("invalid-timeout");
+    const cplat_timespan negative = span_ms(-1);
+    const cplat_timespan infinite_span = cplat_timespan_infinity();
+    const cplat_timespan zero_span = cplat_timespan_zero();
+    const cplat_timespan non_normalized = {0, 1000000000};
+    cplat_ipc_server_options options{};
+    cplat_ipc_server *server = nullptr;
+    cplat_ipc_client *client = nullptr;
+
+    // [確認_異常系] - 負の待機時間を指定した cplat_ipc_call() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, negative, nullptr));
+    // [確認_異常系] - 正規形でない待機時間を指定した cplat_ipc_call() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, non_normalized, nullptr));
+    // [確認_異常系] - 負の待機時間を指定した cplat_ipc_client_open() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_client_open(&ep, negative, &client, nullptr));
+    EXPECT_EQ(nullptr, client); // [確認_異常系] - client が nullptr であること。
+
+    options.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // [手順] - アイドルを「値」にする。
+    options.idle_timeout.value = infinite_span;                  // [手順] - アイドルに無期限を指定する。
+    // [確認_異常系] - 無期限のアイドルを拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+    EXPECT_EQ(nullptr, server); // [確認_異常系] - server が生成されないこと。
+
+    options = {};                                                // [手順] - options をゼロ初期化し直す。
+    options.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // [手順] - アイドルを「値」にする。
+    options.idle_timeout.value = span_ms(1);                     // [手順] - アイドルに 1 ms を指定する。
+    options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;   // [手順] - 入出力を「値」にする。
+    options.io_timeout.value = negative;                         // [手順] - 入出力に負値を指定する。
+    // [確認_異常系] - 負値の入出力を拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+    EXPECT_EQ(nullptr, server); // [確認_異常系] - server が生成されないこと。
+
+    options = {};                                                // [手順] - options をゼロ初期化し直す。
+    options.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // [手順] - アイドルを「値」にする。
+    options.idle_timeout.value = zero_span;                      // [手順] - アイドルに時間幅 0 を指定する。
+    // [確認_異常系] - 時間幅 0 のアイドルを拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+    EXPECT_EQ(nullptr, server); // [確認_異常系] - server が生成されないこと。
+
+    options = {};                                              // [手順] - options をゼロ初期化し直す。
+    options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // [手順] - 入出力を「値」にする。
+    options.io_timeout.value = zero_span;                      // [手順] - 入出力に時間幅 0 を指定する。
+    // [確認_異常系] - 時間幅 0 の入出力を拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+    EXPECT_EQ(nullptr, server); // [確認_異常系] - server が生成されないこと。
+
+    options = {};                                                   // [手順] - options をゼロ初期化し直す。
+    options.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_DISABLED; // [手順] - アイドルを「無効」にする。
+    // [確認_異常系] - 無効のアイドルを拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+    EXPECT_EQ(nullptr, server); // [確認_異常系] - server が生成されないこと。
+
+    options = {}; // [手順] - options をゼロ初期化し直す。
+    options.idle_timeout.control =
+        static_cast<cplat_timespan_control>(3); // [手順] - アイドルに未定義の制御種別を指定する。
+    // [確認_異常系] - 未定義の制御種別を拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+    EXPECT_EQ(nullptr, server); // [確認_異常系] - server が生成されないこと。
+
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+    // [確認_異常系] - 負の待機時間を指定した cplat_ipc_server_stop() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_server_stop(server, negative, nullptr));
+    cplat_ipc_server_dispose(server);
+}
+
+// 処理側の関数の結果が status_out へ格納され、IPC 層の結果と区別されることを確認する。
+// pos-req: id=POS-IPC-FUNC-003; uuid=5b9a65d6-2f20-4039-b0e4-ab8e7ea2a96a
+// pos-req: id=POS-IPC-FUNC-010; uuid=96fb3211-3a00-48a7-a2df-91bb3de10f95
+TEST_P(ipcIntegrationBackendTest, HandlerStatusIsSeparatedFromIpcResult)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("status");
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_ipc_server_register_handler(server, kMethodHandlerTimeout, handler_timeout_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+    cplat_ipc_client *client = nullptr;
+    // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr));
+
+    // Act
+    int status = CPLAT_OK;
+    const int rc = cplat_ipc_client_call(client, kMethodHandlerTimeout, nullptr, 0U, nullptr, 0U, nullptr, &status,
+                                         span_ms(2000), nullptr);
+    int unregistered_status = 12345;
+    const int unregistered_rc = cplat_ipc_client_call(client, kMethodUnregistered, nullptr, 0U, nullptr, 0U, nullptr,
+                                                      &unregistered_status, span_ms(2000), nullptr);
+    int after_status = CPLAT_OK;
+    const int after_rc = cplat_ipc_client_call(client, kMethodHandlerTimeout, nullptr, 0U, nullptr, 0U, nullptr,
+                                               &after_status, span_ms(2000), nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc);              // [確認_正常系] - 正しい応答を受け取った場合は CPLAT_OK を返すこと。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, status); // [確認_正常系] - 処理側の結果が status_out へ格納されること。
+    // [確認_異常系] - 未登録のメソッドは、IPC 層の結果として戻り値で返ること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, unregistered_rc);
+    // [確認_異常系] - 戻り値が CPLAT_OK でない場合は status_out へ書き込まないこと。
+    EXPECT_EQ(12345, unregistered_status);
+    EXPECT_EQ(CPLAT_OK, after_rc);              // [確認_正常系] - IPC 層の判定の後も、持続接続が使い続けられること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, after_status); // [確認_正常系] - 処理側の結果が status_out へ格納されること。
+
+    cplat_ipc_client_close(client);
+    cplat_ipc_server_dispose(server);
+}
+
+// 処理側の関数が戻らない場合に、停止が期限で CPLAT_ERR_TIMEOUT を返し、再度の停止で完了することを確認する。
+// pos-req: id=POS-IPC-FUNC-009; uuid=9ab901b0-3c94-49c2-bb92-16b182a46879
+TEST_P(ipcIntegrationBackendTest, ServerStopTimesOutWhileHandlerBlocks)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("stop");
+    std::atomic<bool> released{false};
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodBlock, block_handler, &released));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+    std::thread caller(
+        [&ep]()
+        {
+            (void)cplat_ipc_call(&ep, kMethodBlock, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(5000), nullptr);
+        });
+    std::this_thread::sleep_for(std::chrono::milliseconds(200)); // [手順] - 処理側の関数が呼ばれるまで待機する。
+
+    // Act
+    const int first_rc = cplat_ipc_server_stop(server, span_ms(200), nullptr);
+    released.store(true); // [手順] - 処理側の関数を戻す。
+    const int second_rc = cplat_ipc_server_stop(server, span_ms(5000), nullptr);
+    caller.join();
+
+    // Assert
+    // [確認_異常系] - 処理側の関数が戻らない間は、停止が期限で CPLAT_ERR_TIMEOUT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, first_rc);
+    EXPECT_EQ(CPLAT_OK, second_rc); // [確認_正常系] - 処理側の関数が戻った後の再度の停止が成功すること。
+
+    cplat_ipc_server_dispose(server);
+}
+
+// 同じ宛先のサーバーを同時に起動した場合に、1 つだけが成功することを確認する。
+// pos-req: id=POS-IPC-FUNC-008; uuid=2eff997e-37d4-4f5c-9c4c-23848b3ca98e
+TEST_P(ipcIntegrationBackendTest, ConcurrentServerStartAllowsOnlyOne)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("race");
+    constexpr int kServers = 4;
+    cplat_ipc_server *servers[kServers] = {};
+    int results[kServers] = {};
+
+    for (int i = 0; i < kServers; ++i)
+    {
+        // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &servers[i], nullptr));
+    }
+
+    // Act
+    std::vector<std::thread> threads;
+
+    for (int i = 0; i < kServers; ++i)
+    {
+        cplat_ipc_server *target = servers[i];
+        int *result = &results[i];
+        threads.emplace_back([target, result]() { *result = cplat_ipc_server_start(target, nullptr); });
+    }
+
+    for (auto &th : threads)
+    {
+        th.join();
+    }
+
+    // Assert
+    int ok_count = 0;
+    int busy_count = 0;
+
+    for (int i = 0; i < kServers; ++i)
+    {
+        ok_count += (results[i] == CPLAT_OK) ? 1 : 0;
+        busy_count += (results[i] == CPLAT_ERR_BUSY) ? 1 : 0;
+    }
+
+    EXPECT_EQ(1, ok_count);              // [確認_正常系] - 同時に起動したサーバーのうち、1 つだけが成功すること。
+    EXPECT_EQ(kServers - 1, busy_count); // [確認_異常系] - 他のサーバーは CPLAT_ERR_BUSY で失敗すること。
+
+    for (int i = 0; i < kServers; ++i)
+    {
+        cplat_ipc_server_dispose(servers[i]);
+    }
+}
+
+// アイドル切断と接続し直しを繰り返しても、サーバーとクライアントが正しく動作することを確認する。
+// pos-req: id=POS-IPC-QUAL-002; uuid=9abec05d-e7b4-4b26-8a11-e1aa4f830a51
+TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
+{
+    // Arrange
+    const cplat_ipc_endpoint ep = make_endpoint("repeat");
+    cplat_ipc_server_options opts{};
+    opts.worker_count = 2U;
+    opts.max_connections = 16U;
+    opts.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.idle_timeout.value = span_ms(100);
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &opts, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+
+    // Act
+    int failures = 0;
+
+    for (int round = 0; round < 10; ++round)
+    {
+        std::vector<cplat_ipc_client *> clients;
+
+        for (int i = 0; i < 4; ++i)
+        {
+            cplat_ipc_client *c = nullptr;
+            if (cplat_ipc_client_open(&ep, span_ms(2000), &c, nullptr) == CPLAT_OK)
+            {
+                clients.push_back(c);
+            }
+        }
+
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(250)); // [手順] - 全接続がアイドル切断されるまで待機する。
+
+        for (cplat_ipc_client *c : clients)
+        {
+            char buf[8] = {};
+            size_t out_len = 0U;
+            if (cplat_ipc_client_call(c, kMethodEcho, "x", 1U, buf, sizeof(buf), &out_len, nullptr, span_ms(2000),
+                                      nullptr) != CPLAT_OK)
+            {
+                failures++;
+            }
+
+            cplat_ipc_client_close(c);
+        }
+    }
+
+    // Assert
+    EXPECT_EQ(0, failures); // [確認_正常系] - アイドル切断の後の呼び出しが、接続し直してすべて成功すること。
+
+    cplat_ipc_server_dispose(server);
+}
+
+#if defined(PLATFORM_WINDOWS)
+INSTANTIATE_TEST_SUITE_P(Backends, ipcIntegrationBackendTest,
+                         ::testing::Values(CPLAT_IPC_BACKEND_AF_UNIX, CPLAT_IPC_BACKEND_NAMED_PIPE));
+#else
+INSTANTIATE_TEST_SUITE_P(Backends, ipcIntegrationBackendTest, ::testing::Values(CPLAT_IPC_BACKEND_AF_UNIX));
+#endif
+
+} // namespace

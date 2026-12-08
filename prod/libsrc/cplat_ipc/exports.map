@@ -1,0 +1,19 @@
+/* libcplat_ipc.so の動的エクスポートを、cplat_ipc の公開関数に限定する。
+ * cplat_ipc_* の型の指定 (cplat_ipc_*;) にしないのは、内部の識別子 (cplat_ipc_internal_*) も
+ * 同じ型に合うためである。公開関数を追加、削除、または名称変更する場合は、ここも同じ変更で更新する。
+ * 公開関数は CPLAT_IPC_EXPORT (visibility default) と本マップの global の両方を満たす。
+ */
+{
+    global:
+        cplat_ipc_call;
+        cplat_ipc_client_open;
+        cplat_ipc_client_call;
+        cplat_ipc_client_close;
+        cplat_ipc_server_create;
+        cplat_ipc_server_register_handler;
+        cplat_ipc_server_start;
+        cplat_ipc_server_stop;
+        cplat_ipc_server_dispose;
+    local:
+        *;
+};

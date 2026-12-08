@@ -112,6 +112,15 @@
  */
 
 /**
+ *  @defgroup       CPLAT_IPC プロセス間通信 (ipc)
+ *  @ingroup        CPLAT_PUBLIC_API
+ *  @brief          同じホストのプロセスへ同期的に要求を送り、応答を受け取る API です。
+ *
+ *  libcplat とは別の共有ライブラリ `libcplat_ipc` で提供します。\n
+ *  `cplat.h` は取り込まないため、`#include <cplat/ipc/ipc.h>` を個別に取り込んでください。
+ */
+
+/**
  *  @defgroup       CPLAT_LOCALE ロケール (locale)
  *  @ingroup        CPLAT_PUBLIC_API
  *  @brief          実行環境が示す表示言語を取得する API です。
