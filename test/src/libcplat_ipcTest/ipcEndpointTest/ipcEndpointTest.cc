@@ -23,11 +23,11 @@
 using testing::_;
 using testing::DoAll;
 using testing::DoDefault;
+using testing::EndsWith;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArrayArgument;
 using testing::StartsWith;
-using testing::StrEq;
 
 namespace
 {
@@ -652,9 +652,9 @@ TEST_F(ipcEndpointTest, ResolveUserScopeReturnsBufferTooSmallOnDirSnprintfFailur
     cplat_ipc_internal_resolved_endpoint resolved{};
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - ディレクトリの書式 "%s/%s/%s" を指定した cplat_snprintf() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - 一時ディレクトリ、名前空間、インスタンス名をつないだディレクトリを書式化する cplat_snprintf() が 1 回呼び出されること。
     // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, StrEq("%s/%s/%s"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, EndsWith("/cplat-ipc/default"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
@@ -672,9 +672,9 @@ TEST_F(ipcEndpointTest, ResolveUnixSocketPathRejectsAddressSnprintfFailure)
     cplat_ipc_internal_resolved_endpoint resolved{};
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - ソケットのパスの書式を指定した cplat_snprintf() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - ソケットのパス (末尾が .sock) を書式化する cplat_snprintf() が 1 回呼び出されること。
     // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, StrEq("%s/%s.sock"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, EndsWith(".sock"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
