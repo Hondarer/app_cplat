@@ -104,7 +104,7 @@ Table: 参照資料と確認した内容
 | --- | --- |
 | 旧版 `cplat-account-session-discussion.md` (cplat 7ae79294 で追加、f173bdb5 が最終の変更。porter 855752f で最初に追加) | ユーザーの要求 R-001 から R-007、技術的な制約 T-001 から T-008、設計試案、未確認事項 V-001 から V-006、質問 Q-001 から Q-024 (すべて未回答、ユーザーの記入なし) |
 | `../past/261127-service-commonization-*.md` | LADR-005 (libsystemd の直接リンクと `libmock_systemd.a`)、LADR-007 (サービス API は `cplat_error *detail_out` を持たない)、LADR-012 (account-session の案件に依存しない)、LADR-013 (検証範囲) |
-| [261130-cplat-service-backlog.md](261130-cplat-service-backlog.md) | BL-001 (サービス基盤 API の実機での動作確認。未着手) |
+| [261130-cplat-service-backlog.md](../past/261130-cplat-service-backlog.md) | BL-001 (サービス基盤 API の実機での動作確認。未着手) |
 | `261129-clock-time-types-overview.md` | 最終仕様の版 1 を承認済みで実装中 (CURRENT は 4.2.4 のレビュー)。待機は `cplat_timespan` に統一済み (cplat 4fba2fb8) |
 | `prod/include/cplat/service/service.h`、`prod/libsrc/cplat/service/` | セッションのイベントの型と配送経路 (「調査で判明した事実」を参照) |
 | `prod/include/cplat/runtime/process.h`、`elevated_process.h` | `cplat_process_options` の構成、`cplat_process_start()`、`cplat_process_wait(cplat_timespan)`、昇格の判定 |

@@ -964,7 +964,7 @@ Windows のサービスと複数のログイン セッションが必要な検�
 **Context**
 
 - **経緯と背景**: サービスからの起動、トークンのセッションの付け替え、ACL の付与、セッション変化の通知は、LocalSystem のサービスと実際のログイン セッションがないと確認できません。`make test` の単体テストでは、testfw と `mock_cplat` の mock で、OS 呼び出しの順序と結果コードの対応を確認できますが、OS の実際の振る舞いは確認できません。技術的な未確認事項 V-001 から V-004 も、実機での確認が必要です。
-- **関連する状況**: サービス基盤の案件では、Linux の局所検証と CI を完了条件とし、SCM と systemd との実機での確認を残課題 ([261130-cplat-service-backlog.md](261130-cplat-service-backlog.md) の BL-001) にしました。この残課題は未着手です。
+- **関連する状況**: サービス基盤の案件では、Linux の局所検証と CI を完了条件とし、SCM と systemd との実機での確認を残課題 ([261130-cplat-service-backlog.md](../past/261130-cplat-service-backlog.md) の BL-001) にしました。この残課題は未着手です。
 
 **Answer**
 

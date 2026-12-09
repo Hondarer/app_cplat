@@ -29,7 +29,7 @@ Table: 確認の対象と項目の対応
 
 | 残課題一覧 | 項目 | 確認する内容 | この仕様の項目 |
 | --- | --- | --- | --- |
-| `app/cplat/docs/prompts/current/261130-cplat-service-backlog.md` | BL-001 の systemd の部分 | `install` が生成した unit の `start`、`reload`、`stop`、watchdog、`OOMScoreAdjust`、`uninstall` | S1 |
+| `app/cplat/docs/prompts/past/261130-cplat-service-backlog.md` | BL-001 の systemd の部分 | `install` が生成した unit の `start`、`reload`、`stop`、watchdog、`OOMScoreAdjust`、`uninstall` | S1 |
 | `app/general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` | BL-006 | 起動回数の制限と `reset-failed` による復旧 | S2 |
 | 同上 | BL-011 | 起動の失敗の記録、watchdog の途絶による `SIGABRT` と再起動、`ExecReload` なしのリロードの拒否 | S3 |
 | 同上 | BL-005 | `STOPPING=1` の後に届いた通知の systemd での扱い | S4 |
@@ -268,7 +268,7 @@ Table: 書き込み先のファイル
 | --- | --- | --- | --- |
 | `app/cplat` (サブモジュール) | `docs/service-systemd-manual-verification.md` | 新設 | 手順書と、付録の確認用プログラムのソース |
 | 同上 | `docs/README.md` | 変更 | 「詳細仕様と測定結果」の一覧へのリンクの追加 (1 行) |
-| 同上 | `docs/prompts/current/261130-cplat-service-backlog.md` | 変更 | BL-001 の状態と、継続作業での経緯と対処 |
+| 同上 | `docs/prompts/past/261130-cplat-service-backlog.md` | 変更 | BL-001 の状態と、継続作業での経緯と対処 |
 | 同上 | `docs/prompts/current/261205-systemd-live-verification-overview.md` | 変更 | 作業 WBS と、反映と検証の記録 |
 | 同上 | `docs/prompts/current/261205-systemd-live-verification-lightadr.md` | 変更 | 方針が変わった場合だけ |
 | 同上 | `docs/prompts/current/261205-systemd-live-verification-backlog.md` | 新設 | 残る事項と、期待と異なった事象 |

@@ -951,7 +951,7 @@ Table: 2 つの案件が変更する箇所
 
 **Related**
 
-[Q-004](#q-004-ipc-サーバー設定のゼロ既定値の扱い)、`../../../../process-orchestration-sample/docs/prompts/current/261130-process-orchestration-sample-remaining-backlog-design.md` の「作業の単位」
+[Q-004](#q-004-ipc-サーバー設定のゼロ既定値の扱い)、`../../../../process-orchestration-sample/docs/prompts/past/261130-process-orchestration-sample-remaining-backlog-design.md` の「作業の単位」
 
 ### Q-015 性能測定の対象の版
 

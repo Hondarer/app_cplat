@@ -84,7 +84,7 @@
 - `../../../../porter/prod/include/porter/porter_type.h`: `potr_time_control` と `potr_time_setting` (porter の制御種別の先例)
 - `../../../../porter/prod/include_internal/porter/potr_context.h`、`../../../../porter/prod/include_internal/porter/protocol/receiver_report.h`、`../../../../porter/prod/include_internal/porter/potr_flow_control.h`: ゼロ値を状態に使う内部の項目
 - `../../../../process-orchestration-sample/prod/include/process_orchestration/ipc.h`: `pos_ipc_server_options` の `idle_timeout`・`io_timeout`
-- `../../../../process-orchestration-sample/docs/prompts/current/261130-process-orchestration-sample-remaining-backlog-design.md`: 並行案件の最終仕様 (承認待ち) の作業の単位
+- `../../../../process-orchestration-sample/docs/prompts/past/261130-process-orchestration-sample-remaining-backlog-design.md`: 並行案件の最終仕様 (承認待ち) の作業の単位
 - `261130-cplat-account-session-overview.md`: cplat の並行案件 (保留中) の対象
 - ルート、`app/cplat`、`app/porter`、`app/process-orchestration-sample` の AGENTS.md: 公開 API と文書・モック・エクスポート確認の同期条件
 

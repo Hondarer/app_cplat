@@ -1199,7 +1199,7 @@ CI 実行準備: ユーザーがコンパイル可能な変更を main へ push 
 
 今回の作業で変更した cplat のファイルは `test/src/libcplatTest/clock/localTimeTest/localTimeTest.cc` と `test/src/cmd/etw-viewerTest/etw-viewerTest.cc` です。porter は `test/include/porter_test_helper.h`、`certificateTest.cc`、`porterCancelFailureTest.cc`、`handleConcurrencyTest.cc`、`nonblockingStopIntegrationTest.cc`、`pathGroupReportTest.cc`、`porterSendRecvTest.cc`、`tcpMultipathTest.cc` です。親 workspace では `app/process-orchestration-sample/prod/include/process_orchestration/ipc.h`、`orchestrator.h`、`prod/src/cmd/orchestrator-bench/main.c` を変更しています。
 
-ユーザーが編集中の `app/process-orchestration-sample/docs/prompts/current/261130-process-orchestration-sample-remaining-backlog-discussion.md` と `261130-process-orchestration-sample-remaining-backlog-lightadr.md`、未追跡の `app/general/docs/prompts/current/261130-consumable-backlog-items-phase2-*.md` 5 ファイルは変更・stage していません。cplat の未追跡 `app/cplat/docs/prompts/current/261130-cplat-account-session-discussion.md` も別作業のファイルとして内容を確認・変更・stage していません。`app/porter/test/src/integration/certificateTest/config_time.c` はビルドで生成された未追跡シンボリック リンクです。いずれも stage しないでください。
+ユーザーが編集中の `app/process-orchestration-sample/docs/prompts/past/261130-process-orchestration-sample-remaining-backlog-discussion.md` と `261130-process-orchestration-sample-remaining-backlog-lightadr.md`、未追跡の `app/general/docs/prompts/current/261130-consumable-backlog-items-phase2-*.md` 5 ファイルは変更・stage していません。cplat の未追跡 `app/cplat/docs/prompts/current/261130-cplat-account-session-discussion.md` も別作業のファイルとして内容を確認・変更・stage していません。`app/porter/test/src/integration/certificateTest/config_time.c` はビルドで生成された未追跡シンボリック リンクです。いずれも stage しないでください。
 
 この引き継ぎ記録を追加した本 overview も cplat の未 stage 変更です。
 
