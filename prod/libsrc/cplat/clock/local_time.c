@@ -34,6 +34,10 @@ static_assert(offsetof(cplat_local_time, ambiguous) == 29, "cplat: local time am
 static_assert(offsetof(cplat_local_time, state) == 30, "cplat: local time state offset mismatch");
 static_assert(offsetof(cplat_local_time, reserved) == 31, "cplat: local time reserved offset mismatch");
 
+/* 推奨サイズは、小数秒 9 桁と UTC オフセットを含む RFC 3339 文字列と終端 NUL の 36 [byte] 以上とする。 */
+static_assert(CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE >= 36U,
+              "cplat: local RFC 3339 buffer size must hold 9 fractional digits, the offset, and the terminator");
+
 static int clock_local_time_is_valid(const cplat_local_time *value);
 static int clock_local_time_resolve(cplat_local_time *value);
 static int clock_local_time_days_from_civil(const cplat_local_time *value, int64_t *days_out);
@@ -610,7 +614,7 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_format_rfc3339(cplat_local_time *val
                                                            char *buffer_out, const size_t buffer_size)
 {
     cplat_local_time updated;
-    char local_buffer[40];
+    char local_buffer[CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE];
     size_t position = 0U;
     size_t required;
     unsigned int offset_magnitude;

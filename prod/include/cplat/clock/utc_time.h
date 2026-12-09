@@ -32,6 +32,14 @@
 /** @ingroup CPLAT_CLOCK */
 /** @{ */
 
+/**
+ *  @brief          @ref cplat_utc_time_format_rfc3339 の出力先の配列を宣言するための推奨サイズ [byte] です。終端 NUL を含みます。
+ *
+ *  小数秒 9 桁の変換結果に必要な最大 31 [byte] (終端 NUL を含む) を 8 [byte] 単位に切り上げた値です。\n
+ *  構造体のメンバーにした場合に、後ろに続くメンバーの前に詰め物を作らず、構造体の配置を読みやすく保つためです。
+ */
+#define CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE 32U
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -158,7 +166,10 @@ extern "C"
      *  @param[in]      value 正規形の UTC 時刻です。NULL は許可しません。
      *  @param[in]      fractional_digits 小数秒の桁数です。0〜9 を指定します。
      *  @param[out]     buffer_out null 終端文字列の格納先です。NULL は許可しません。
-     *  @param[in]      buffer_size buffer_out のサイズ [byte] です。
+     *                  配列は @ref CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE で宣言することを推奨します。
+     *  @param[in]      buffer_size buffer_out のサイズ [byte] です。終端 NUL を含めて、
+     *                  小数秒 0 桁で 21 以上、1〜9 桁で 22 に桁数を加えた値以上が必要です (9 桁で 31)。
+     *                  確保には @ref CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE を推奨します。
      *  @retval         CPLAT_OK 整形に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正時刻、または桁数が不正です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 年を 0001〜9999 で表現できません。

@@ -30,6 +30,14 @@
  *  @{
  */
 
+/**
+ *  @brief          @ref cplat_ctime の出力先の配列を宣言するための推奨サイズ [byte] です。終端 NUL を含みます。
+ *
+ *  変換結果に必要な 26 [byte] (改行と終端 NUL を含む) を 8 [byte] 単位に切り上げた値です。\n
+ *  構造体のメンバーにした場合に、後ろに続くメンバーの前に詰め物を作らず、構造体の配置を読みやすく保つためです。
+ */
+#define CPLAT_CTIME_BUFFER_SIZE 32U
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -64,7 +72,9 @@ extern "C"
     /**
      *  @brief          `ctime_r` / `ctime_s` のラッパー。エポック秒をローカル時刻の文字列へ変換します。
      *  @param[out]     buf       変換結果の格納先。NULL を渡してはなりません。
-     *  @param[in]      buf_size  @p buf のサイズ [byte]。26 以上が必要です。
+     *                            配列は @ref CPLAT_CTIME_BUFFER_SIZE で宣言することを推奨します。
+     *  @param[in]      buf_size  @p buf のサイズ [byte]。改行と終端 NUL を含めて 26 以上が必要です。
+     *                            確保には @ref CPLAT_CTIME_BUFFER_SIZE を推奨します。
      *  @param[in]      timep     変換するエポック秒へのポインター。NULL を渡してはなりません。
      *  @return         成功時は @ref CPLAT_OK を返します。
      *  @return         @p buf または @p timep が NULL の場合、または @p buf_size が 26 未満の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。

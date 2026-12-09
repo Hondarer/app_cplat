@@ -256,7 +256,7 @@ Table: 時刻変換 API と cplat 代替ラッパーの差異
 |---|---|---|
 | `gmtime` (非再入版) | `cplat_gmtime(utc_tm, timep)` | Linux は `gmtime_r`、Windows は `gmtime_s` を使用しスレッド セーフにします。 |
 | `localtime` (非再入版) | `cplat_localtime(local_tm, timep)` | Linux は `localtime_r`、Windows は `localtime_s` を使用 |
-| `ctime` (非再入版) | `cplat_ctime(buf, buf_size, timep)` | Linux は `ctime_r`、Windows は `ctime_s` を使用。`buf_size` は 26 以上が必要 |
+| `ctime` (非再入版) | `cplat_ctime(buf, buf_size, timep)` | Linux は `ctime_r`、Windows は `ctime_s` を使用。`buf_size` は改行と終端 NUL を含めて 26 以上が必要。配列は `CPLAT_CTIME_BUFFER_SIZE` で宣言します (「クロック」の時刻文字列の配列の表を参照) |
 
 ### Win32 UTF-8 ラッパー (Windows 専用)
 
@@ -316,6 +316,27 @@ Table: 時間幅・時刻点の API 群
 Linux の単調時刻は `CLOCK_MONOTONIC`、Windows は `QueryUnbiasedInterruptTimePrecise` を使い、OS の休止時間を除きます。通常のスレッド待機中は時計が進みます。UTC の取得は Linux の `CLOCK_REALTIME` と Windows のシステム時刻を Unix/POSIX epoch へ変換します。
 
 時間幅と時刻点の各型は 16 バイト、ローカル日時型は 32 バイトです。OS・CRT・C++ 標準ライブラリとの境界では、各 API の型と単位へ値として変換し、異なる構造体ポインターをキャストしません。
+
+時刻を文字列へ変換する関数の出力先は、各関数を宣言する公開ヘッダーの定数で配列を宣言し、容量には配列の `sizeof` を渡します。  
+定数は終端 NUL を含む推奨サイズで、変換に必要な最大の容量を 8 バイト単位に切り上げた値です。関数は実際の出力に必要な容量 (最小容量) で判定します。
+
+Table: 時刻文字列の配列の推奨サイズと最小容量 (バイト)
+
+| 関数 | 配列宣言に使う定数 | 推奨サイズ | 最小容量 (終端 NUL を含む) |
+|---|---|---:|---|
+| `cplat_ctime` | `CPLAT_CTIME_BUFFER_SIZE` | 32 | 26 (改行を含む) |
+| `cplat_utc_time_format_rfc3339` | `CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE` | 32 | 小数秒 0 桁で 21、9 桁で 31 |
+| `cplat_local_time_format_rfc3339` | `CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE` | 40 | 小数秒 0 桁で 26、9 桁で 36 |
+
+小数秒が 1 から 9 桁の場合の最小容量は、小数秒なしの値に小数点の 1 バイトと桁数を加えた値です。
+
+```c
+char text[CPLAT_CTIME_BUFFER_SIZE];
+int result = cplat_ctime(text, sizeof(text), &timestamp);
+
+char utc_text[CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE];
+result = cplat_utc_time_format_rfc3339(&utc, 9, utc_text, sizeof(utc_text));
+```
 
 ### メモリ マップド ファイル
 

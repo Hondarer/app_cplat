@@ -610,6 +610,70 @@ TEST_F(localTimeTest, format_buffer_failure_preserves_buffer_and_cache)
     EXPECT_EQ('x', output[0]);                                 // [確認_異常系] - バッファーを変更しない。
 }
 
+// 小数秒 0 桁と 9 桁で、必要な容量ちょうどの出力先に整形でき、1 バイト小さい出力先を拒否することの確認
+TEST_F(localTimeTest, format_boundary_buffer_sizes)
+{
+    // Arrange
+    set_local_time_test_timezone("UTC0");
+    cplat_local_time value = {};
+    char exact_no_fraction[26] = {};           // [状態] - 小数なしの必要量 26 の出力先を用意する。
+    char short_no_fraction[25] = "preserve";   // [状態] - 小数なしの必要量より 1 小さい出力先を用意する。
+    char exact_nano_fraction[36] = {};         // [状態] - 9 桁小数の必要量 36 の出力先を用意する。
+    char short_nano_fraction[35] = "preserve"; // [状態] - 9 桁小数の必要量より 1 小さい出力先を用意する。
+    // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
+
+    // Pre-Assert
+
+    // Act
+    int actual_short_no_fraction =
+        cplat_local_time_format_rfc3339(&value, 0, short_no_fraction,
+                                        sizeof(short_no_fraction)); // [手順] - 25 バイトで整形する。
+    int actual_exact_no_fraction =
+        cplat_local_time_format_rfc3339(&value, 0, exact_no_fraction,
+                                        sizeof(exact_no_fraction)); // [手順] - 26 バイトで整形する。
+    int actual_short_nano_fraction = cplat_local_time_format_rfc3339(
+        &value, 9, short_nano_fraction, sizeof(short_nano_fraction)); // [手順] - 35 バイトで 9 桁の整形をする。
+    int actual_exact_nano_fraction = cplat_local_time_format_rfc3339(
+        &value, 9, exact_nano_fraction, sizeof(exact_nano_fraction)); // [手順] - 36 バイトで 9 桁の整形をする。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_short_no_fraction);   // [確認_異常系] - 25 バイトを拒否する。
+    EXPECT_STREQ("preserve", short_no_fraction);                       // [確認_異常系] - 失敗時に出力先を変更しない。
+    EXPECT_EQ(CPLAT_OK, actual_exact_no_fraction);                     // [確認_正常系] - 26 バイトで整形に成功する。
+    EXPECT_STREQ("2024-01-02T03:04:05+00:00", exact_no_fraction);      // [確認_正常系] - 小数なしの文字列を返す。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_short_nano_fraction); // [確認_異常系] - 35 バイトを拒否する。
+    EXPECT_STREQ("preserve", short_nano_fraction);                     // [確認_異常系] - 失敗時に出力先を変更しない。
+    EXPECT_EQ(CPLAT_OK, actual_exact_nano_fraction); // [確認_正常系] - 36 バイトで 9 桁の整形に成功する。
+    // [確認_正常系] - 9 桁小数の文字列を返す。
+    EXPECT_STREQ("2024-01-02T03:04:05.123456789+00:00", exact_nano_fraction);
+}
+
+// 公開定数 CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE で宣言した配列へ 9 桁小数で整形できることの確認
+TEST_F(localTimeTest, format_succeeds_with_public_buffer_size)
+{
+    // Arrange
+    set_local_time_test_timezone("EST5");
+    cplat_local_time value = {};
+    char output[CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE] = {}; // [状態] - 公開定数の大きさで出力先を宣言する。
+    // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
+
+    // Pre-Assert
+
+    // Act
+    int actual_format =
+        cplat_local_time_format_rfc3339(&value, 9, output, sizeof(output)); // [手順] - 配列の sizeof を渡して整形する。
+
+    // Assert
+    // [確認_正常系] - CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE が 36 以上であること。(終端込みの最大必要量を満たすことの確認)
+    EXPECT_GE(CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE, 36U);
+    EXPECT_EQ(CPLAT_OK, actual_format);                          // [確認_正常系] - 9 桁小数の整形に成功する。
+    EXPECT_STREQ("2024-01-02T03:04:05.123456789-05:00", output); // [確認_正常系] - 負のオフセットを含めて返す。
+}
+
 // 日時または出力先が NULL の場合に入力と出力を変更しないことの確認
 TEST_F(localTimeTest, format_rejects_null_arguments_without_mutation)
 {

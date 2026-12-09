@@ -63,9 +63,6 @@
     /** 100 [ns] 単位から [ns] への換算係数です。 */
     #define ETW_VIEWER_NS_PER_100NS 100LL
 
-    /** ISO 8601 時刻文字列を格納する配列の大きさ [byte] (終端を含む) です。 */
-    #define ETW_VIEWER_TIMESTAMP_TEXT_SIZE 64U
-
 static void etw_viewer_shutdown_request_callback(const cplat_shutdown_event *event, void *context);
 static int parse_process_id_arg(const char *text, uint32_t *process_id_out);
 static char etw_viewer_priority_letter(int level);
@@ -322,7 +319,7 @@ int etw_viewer_format_timestamp_utc(int64_t timestamp_100ns, char *buffer, size_
 
 void etw_viewer_handle_event(const cplat_etw_event *event, void *context)
 {
-    char timestamp_text[ETW_VIEWER_TIMESTAMP_TEXT_SIZE];
+    char timestamp_text[CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE];
     const char *timestamp_value;
     const char *tag;
     const char *message;

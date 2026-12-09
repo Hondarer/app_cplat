@@ -166,6 +166,49 @@ TEST_F(utcTimeTest, format_rfc3339_keeps_buffer_on_failure)
     EXPECT_STREQ("retain", buffer);                       // [確認_異常系] - 引数不正時も内容を維持する。
 }
 
+// 必要な容量より 1 バイト小さい出力先を拒否し、内容を変更しないことの確認
+TEST_F(utcTimeTest, format_rfc3339_rejects_one_byte_short_buffers)
+{
+    // Arrange
+    const cplat_utc_time value = {0, 987654321}; // [状態] - epochと9桁の小数秒を用意する。
+    char no_fraction[20] = "preserve";           // [状態] - 小数なしの必要量 21 より 1 小さい出力先を用意する。
+    char nano_fraction[30] = "preserve";         // [状態] - 9桁小数の必要量 31 より 1 小さい出力先を用意する。
+
+    // Pre-Assert
+
+    // Act
+    int actual_zero =
+        cplat_utc_time_format_rfc3339(&value, 0, no_fraction, sizeof(no_fraction)); // [手順] - 小数なしで整形する。
+    int actual_nano =
+        cplat_utc_time_format_rfc3339(&value, 9, nano_fraction, sizeof(nano_fraction)); // [手順] - 9桁で整形する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_zero); // [確認_異常系] - 20 バイトでは小数なしの整形を拒否する。
+    EXPECT_STREQ("preserve", no_fraction);              // [確認_異常系] - 失敗時に出力先を変更しない。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_nano); // [確認_異常系] - 30 バイトでは9桁の整形を拒否する。
+    EXPECT_STREQ("preserve", nano_fraction);            // [確認_異常系] - 失敗時に出力先を変更しない。
+}
+
+// 公開定数 CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE で宣言した配列へ9桁小数で整形できることの確認
+TEST_F(utcTimeTest, format_rfc3339_succeeds_with_public_buffer_size)
+{
+    // Arrange
+    const cplat_utc_time value = {0, 987654321};          // [状態] - epochと9桁の小数秒を用意する。
+    char output[CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE] = {}; // [状態] - 公開定数の大きさで出力先を宣言する。
+
+    // Pre-Assert
+
+    // Act
+    int actual_nano =
+        cplat_utc_time_format_rfc3339(&value, 9, output, sizeof(output)); // [手順] - 配列の sizeof を渡して整形する。
+
+    // Assert
+    // [確認_正常系] - CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE が 31 以上であること。(終端込みの最大必要量を満たすことの確認)
+    EXPECT_GE(CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE, 31U);
+    EXPECT_EQ(CPLAT_OK, actual_nano);                       // [確認_正常系] - 9桁整形に成功する。
+    EXPECT_STREQ("1970-01-01T00:00:00.987654321Z", output); // [確認_正常系] - ナノ秒を9桁で出力する。
+}
+
 // 非正規ナノ秒を RFC 3339 へ整形せず出力先を保持することの確認
 TEST_F(utcTimeTest, format_rejects_unnormalized_nanoseconds_without_mutation)
 {

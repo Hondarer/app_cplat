@@ -30,6 +30,10 @@ static_assert(_Alignof(cplat_utc_time) == 8, "cplat: UTC time must be 8-byte ali
 static_assert(offsetof(cplat_utc_time, tv_sec) == 0, "cplat: UTC seconds offset mismatch");
 static_assert(offsetof(cplat_utc_time, tv_nsec) == 8, "cplat: UTC nanoseconds offset mismatch");
 
+/* 推奨サイズは、小数秒 9 桁の RFC 3339 文字列と終端 NUL の 31 [byte] 以上とする。 */
+static_assert(CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE >= 31U,
+              "cplat: UTC RFC 3339 buffer size must hold 9 fractional digits and the terminator");
+
 #if defined(PLATFORM_LINUX)
 static_assert(sizeof(cplat_utc_time) == sizeof(struct timespec),
               "cplat: UTC time must match native timespec size on Linux x86-64");
@@ -256,7 +260,7 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_format_rfc3339(const cplat_utc_time *v
 {
     static const int64_t earliest_rfc3339_seconds = INT64_C(-62135596800);
     static const int64_t latest_rfc3339_seconds_exclusive = INT64_C(253402300800);
-    char formatted[31];
+    char formatted[CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE];
     char fractional[9];
     size_t position = 0U;
     size_t required_size;
