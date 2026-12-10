@@ -461,20 +461,20 @@ TEST(sessionLinuxTest, enumerate_returns_user_and_greeter_sessions)
     EXPECT_EQ(3U, count);                        // [確認_正常系] - 件数が 3 であること。
     EXPECT_STREQ("2", infos[0].session_id.text); // [確認_正常系] - 1 件目の識別子が "2" であること。
     // [確認_正常系] - 1 件目の状態が CPLAT_SESSION_STATE_ACTIVE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_ACTIVE), infos[0].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_ACTIVE, infos[0].state);
     EXPECT_EQ(0U, infos[0].flags); // [確認_正常系] - 1 件目のフラグが 0 であること。
     // [確認_正常系] - 1 件目のユーザーが uid 1000 の識別子であること。
     EXPECT_EQ(0, std::memcmp(&expected_user_2, &infos[0].user, sizeof(infos[0].user)));
     EXPECT_STREQ("c1", infos[1].session_id.text); // [確認_正常系] - 2 件目の識別子が "c1" であること。
     // [確認_正常系] - 2 件目の状態が CPLAT_SESSION_STATE_DISCONNECTED であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_DISCONNECTED), infos[1].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_DISCONNECTED, infos[1].state);
     // [確認_正常系] - 2 件目のフラグが CPLAT_SESSION_FLAG_REMOTE であること。
     EXPECT_EQ(CPLAT_SESSION_FLAG_REMOTE, infos[1].flags);
     // [確認_正常系] - 2 件目のユーザーが uid 1001 の識別子であること。
     EXPECT_EQ(0, std::memcmp(&expected_user_c1, &infos[1].user, sizeof(infos[1].user)));
     EXPECT_STREQ("c2", infos[2].session_id.text); // [確認_正常系] - 3 件目の識別子が "c2" であること。
     // [確認_正常系] - 3 件目の状態が CPLAT_SESSION_STATE_NO_USER であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_NO_USER), infos[2].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_NO_USER, infos[2].state);
     EXPECT_EQ(0U, infos[2].flags); // [確認_正常系] - 3 件目のフラグが 0 であること。
     // [確認_正常系] - 3 件目のユーザーが未設定 (kind が NONE) であること。
     EXPECT_EQ(0, std::memcmp(&none_user, &infos[2].user, sizeof(infos[2].user)));
@@ -506,7 +506,7 @@ TEST(sessionLinuxTest, enumerate_maps_unknown_state_to_other)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);            // [確認_正常系] - 件数が 1 であること。
     // [確認_正常系] - 状態が CPLAT_SESSION_STATE_OTHER であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_OTHER), infos[0].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_OTHER, infos[0].state);
 }
 
 // manager のクラスのセッションを結果に含めないことの確認
@@ -727,7 +727,7 @@ TEST(sessionLinuxTest, enumerate_sets_user_none_when_get_uid_fails)
     EXPECT_EQ(1U, count);                        // [確認_正常系] - 件数が 1 であること (セッションは含める)。
     EXPECT_STREQ("2", infos[0].session_id.text); // [確認_正常系] - 識別子が "2" であること。
     // [確認_正常系] - 状態が CPLAT_SESSION_STATE_ACTIVE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_ACTIVE), infos[0].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_ACTIVE, infos[0].state);
     // [確認_正常系] - ユーザーが未設定 (kind が NONE) であること。
     EXPECT_EQ(0, std::memcmp(&none_user, &infos[0].user, sizeof(infos[0].user)));
 }

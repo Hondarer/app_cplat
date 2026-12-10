@@ -1359,7 +1359,7 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_kind_is_none)
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
     cplat_account_id id = make_sid_id(
         kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE); // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
+    id.kind = CPLAT_ACCOUNT_KIND_NONE;           // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。

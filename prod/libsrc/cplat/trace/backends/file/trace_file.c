@@ -414,7 +414,7 @@ cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, const int level,
+int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, const cplat_trace_level level,
                                               const cplat_utc_time *timestamp, const char *timestamp_text,
                                               const char *message)
 {
@@ -438,9 +438,8 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
     }
 
     /* 1 行全体をスタック バッファーへフォーマットする。syscall 回数を最小化する。 */
-    len =
-        snprintf(buf, sizeof(buf), "%s %c %s\n", timestamp_text,
-                 cplat_internal_trace_level_char((cplat_trace_level)level), message); /* 置換対象外: 意図的な切り詰め */
+    len = snprintf(buf, sizeof(buf), "%s %c %s\n", timestamp_text, cplat_internal_trace_level_char(level),
+                   message); /* 置換対象外: 意図的な切り詰め */
     if (len <= 0)
     {
         return CPLAT_ERR_UNKNOWN;
@@ -513,8 +512,8 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_trace_file_sink_write(cplat_trace_file_sink *handle, const int level, const cplat_utc_time *timestamp,
-                                const char *message)
+int cplat_trace_file_sink_write(cplat_trace_file_sink *handle, const cplat_trace_level level,
+                                const cplat_utc_time *timestamp, const char *message)
 {
     char timestamp_text[TRACE_FILE_TS_LEN + 1];
     cplat_utc_time resolved;

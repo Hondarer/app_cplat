@@ -24,16 +24,16 @@ TEST(syncDescriptorTest, rejects_invalid_export_and_import_arguments)
 
     // Act
     int export_identity_result = cplat_internal_interprocess_sync_descriptor_export(
-        nullptr, 1U, 1U, descriptor,
+        nullptr, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor,
         &descriptor_size); // [手順] - identity に nullptr を指定して cplat_internal_interprocess_sync_descriptor_export() を呼び出す。
     int export_size_result = cplat_internal_interprocess_sync_descriptor_export(
-        "identity", 1U, 1U, descriptor,
+        "identity", CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor,
         nullptr); // [手順] - サイズ格納先に nullptr を指定して cplat_internal_interprocess_sync_descriptor_export() を呼び出す。
     int import_descriptor_result = cplat_internal_interprocess_sync_descriptor_import(
-        nullptr, sizeof(descriptor), 1U, 1U,
+        nullptr, sizeof(descriptor), CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - descriptor に nullptr を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
     int import_identity_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, sizeof(descriptor), 1U, 1U,
+        descriptor, sizeof(descriptor), CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         nullptr); // [手順] - identity 格納先に nullptr を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
 
     // Assert
@@ -56,8 +56,9 @@ TEST(syncDescriptorTest, rejects_zero_and_mismatched_identity_lengths)
     char *identity = nullptr;
     // [状態] - 正常な descriptor を生成する。
     // [状態確認] - cplat_internal_interprocess_sync_descriptor_export() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_internal_interprocess_sync_descriptor_export("identity", 1U, 1U, descriptor, &descriptor_size));
+    ASSERT_EQ(CPLAT_OK, cplat_internal_interprocess_sync_descriptor_export(
+                            "identity", CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
+                            descriptor, &descriptor_size));
 
     // Pre-Assert
 
@@ -67,10 +68,10 @@ TEST(syncDescriptorTest, rejects_zero_and_mismatched_identity_lengths)
     descriptor[10] = 0U;
     descriptor[11] = 0U;
     int zero_length_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, 20U, 1U, 1U,
+        descriptor, 20U, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - identity length 0 の descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
     int short_descriptor_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, 1U, 1U,
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - identity length とサイズが一致しない descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
 
     // Assert
@@ -92,10 +93,10 @@ TEST(syncDescriptorTest, exports_and_imports_identity)
 
     // Act
     int export_result = cplat_internal_interprocess_sync_descriptor_export(
-        "lock-path", CPLAT_INTERPROCESS_SYNC_KIND_LOCK, 1U, descriptor,
+        "lock-path", CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor,
         &descriptor_size); // [手順] - identity "lock-path" を指定して cplat_internal_interprocess_sync_descriptor_export() を呼び出す。
     int import_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, 1U,
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - 同じ種別とバックエンドを指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
 
     // Assert
@@ -120,8 +121,9 @@ TEST(syncDescriptorTest, reports_out_of_memory_when_identity_allocation_fails)
     char *identity = nullptr;
     // [状態] - 正常な descriptor を生成する。
     // [状態確認] - cplat_internal_interprocess_sync_descriptor_export() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_internal_interprocess_sync_descriptor_export("identity", 1U, 1U, descriptor, &descriptor_size));
+    ASSERT_EQ(CPLAT_OK, cplat_internal_interprocess_sync_descriptor_export(
+                            "identity", CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
+                            descriptor, &descriptor_size));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回以上呼び出されること。
@@ -130,7 +132,7 @@ TEST(syncDescriptorTest, reports_out_of_memory_when_identity_allocation_fails)
 
     // Act
     int result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, 1U, 1U,
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
 
     // Assert
@@ -152,10 +154,10 @@ TEST(syncDescriptorTest, reports_required_size_for_absent_and_small_buffers)
 
     // Act
     int absent_result = cplat_internal_interprocess_sync_descriptor_export(
-        "identity", 1U, 1U, nullptr,
+        "identity", CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, nullptr,
         &absent_size); // [手順] - descriptor を省略して必要サイズを問い合わせるため、nullptr を指定して cplat_internal_interprocess_sync_descriptor_export() を呼び出す。
     int small_result = cplat_internal_interprocess_sync_descriptor_export(
-        "identity", 1U, 1U, descriptor,
+        "identity", CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor,
         &small_size); // [手順] - 容量不足の descriptor を指定して cplat_internal_interprocess_sync_descriptor_export() を呼び出す。
 
     // Assert
@@ -177,39 +179,41 @@ TEST(syncDescriptorTest, rejects_each_corrupt_header_field)
     char *identity = nullptr;
     // [状態] - 正常な descriptor を生成する。
     // [状態確認] - cplat_internal_interprocess_sync_descriptor_export() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_internal_interprocess_sync_descriptor_export("identity", 1U, 1U, descriptor, &descriptor_size));
+    ASSERT_EQ(CPLAT_OK, cplat_internal_interprocess_sync_descriptor_export(
+                            "identity", CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
+                            descriptor, &descriptor_size));
     memcpy(original, descriptor, descriptor_size);
 
     // Pre-Assert
 
     // Act
     int short_header_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE - 1U, 1U, 1U,
+        descriptor, CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE - 1U, CPLAT_INTERPROCESS_SYNC_KIND_LOCK,
+        CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - ヘッダーより短い descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
     descriptor[0] ^= 0xffU;
     int magic_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, 1U, 1U,
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - magic が異なる descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
     memcpy(descriptor, original, descriptor_size);
     descriptor[4]++;
     int version_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, 1U, 1U,
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - version が異なる descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
     memcpy(descriptor, original, descriptor_size);
     descriptor[5]++;
     int kind_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, 1U, 1U,
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - kind が異なる descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
     memcpy(descriptor, original, descriptor_size);
     descriptor[6]++;
     int backend_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, 1U, 1U,
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - backend が異なる descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
     memcpy(descriptor, original, descriptor_size);
     descriptor[8]++;
     int length_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, 1U, 1U,
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - identity 長と全体サイズが異なる descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
 
     // Assert

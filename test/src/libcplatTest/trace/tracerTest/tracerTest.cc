@@ -665,8 +665,8 @@ TEST_F(tracerTest, write_routes_info_to_eventlog_backend)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が eventlog_handle_、CPLAT_TRACE_LEVEL_INFO、0、"myapp" と等しい文字列、0、"to eventlog" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_INFO, 0, StrEq("myapp"),
-                                                      0, StrEq("to eventlog")))
+    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_INFO, 0, StrEq("myapp"), 0,
+                                                      StrEq("to eventlog")))
         .WillOnce(Return(0));
 
     // Act
@@ -702,8 +702,8 @@ TEST_F(tracerTest, write_routes_eventlog_identity_fields)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が eventlog_handle_、CPLAT_TRACE_LEVEL_INFO、7、"worker" と等しい文字列、3、"identity fields" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_INFO, 7, StrEq("worker"),
-                                                      3, StrEq("identity fields")))
+    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_INFO, 7, StrEq("worker"), 3,
+                                                      StrEq("identity fields")))
         .WillOnce(Return(0));
 
     // Act
@@ -735,33 +735,33 @@ TEST_F(tracerTest, write_routes_force_levels_to_eventlog_as_normal_levels)
         testing::InSequence sequence;
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_CRITICAL で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_CRITICAL, 0,
+        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_CRITICAL, 0,
                                                           StrEq("myapp"), 0, StrEq("force critical")))
             .WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_ERROR で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_ERROR, 0,
-                                                          StrEq("myapp"), 0, StrEq("force error")))
+        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_ERROR, 0, StrEq("myapp"),
+                                                          0, StrEq("force error")))
             .WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_WARNING で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_WARNING, 0,
+        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_WARNING, 0,
                                                           StrEq("myapp"), 0, StrEq("force warning")))
             .WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_INFO で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_INFO, 0,
-                                                          StrEq("myapp"), 0, StrEq("force info")))
+        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_INFO, 0, StrEq("myapp"),
+                                                          0, StrEq("force info")))
             .WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_INFO で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_INFO, 0,
-                                                          StrEq("myapp"), 0, StrEq("force verbose")))
+        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_INFO, 0, StrEq("myapp"),
+                                                          0, StrEq("force verbose")))
             .WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_INFO で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_INFO, 0,
-                                                          StrEq("myapp"), 0, StrEq("force debug")))
+        EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_INFO, 0, StrEq("myapp"),
+                                                          0, StrEq("force debug")))
             .WillOnce(Return(0));
     }
 
@@ -1275,7 +1275,7 @@ TEST_F(tracerTest, os_level_raise_takes_effect_while_started)
         .Times(
             0); // [Pre-Assert確認_正常系] - os_handle_、LOG_DEBUG、nullptr 以外、"verbose before" を含む文字列を指定した cplat_syslog_sink_write() の呼び出しがないこと。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_VERBOSE, _, _, _,
+    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_VERBOSE, _, _, _,
                                                       HasSubstr("verbose before")))
         .Times(
             0); // [Pre-Assert確認_正常系] - eventlog_handle_、CPLAT_TRACE_LEVEL_VERBOSE、"verbose before" を含む文字列を指定した cplat_eventlog_sink_write() の呼び出しがないこと。
@@ -1297,8 +1297,8 @@ TEST_F(tracerTest, os_level_raise_takes_effect_while_started)
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が eventlog_handle_、CPLAT_TRACE_LEVEL_VERBOSE、0、"myapp" と等しい文字列、0、"verbose after" を含む文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
-    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, (int)CPLAT_TRACE_LEVEL_VERBOSE, 0,
-                                                      StrEq("myapp"), 0, HasSubstr("verbose after")))
+    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_VERBOSE, 0, StrEq("myapp"), 0,
+                                                      HasSubstr("verbose after")))
         .WillOnce(Return(0));
 #endif
 

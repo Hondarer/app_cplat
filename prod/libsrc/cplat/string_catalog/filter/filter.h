@@ -92,13 +92,14 @@ static_assert((STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE % STRING_CATALOG_FILTE
 #define STRING_CATALOG_FILTER_SOURCE_FORMAT_VERSION 1U
 
 /** 演算子の優先順位です。値が大きいほど強く結合します。 */
-enum string_catalog_filter_precedence
+typedef enum string_catalog_filter_precedence
 {
+    STRING_CATALOG_FILTER_PRECEDENCE_ROOT = 0, /* 木の根の親。どの演算子よりも弱く結合します。 */
     STRING_CATALOG_FILTER_PRECEDENCE_OR = 1,
     STRING_CATALOG_FILTER_PRECEDENCE_AND = 2,
     STRING_CATALOG_FILTER_PRECEDENCE_NOT = 3,
     STRING_CATALOG_FILTER_PRECEDENCE_PREDICATE = 4
-};
+} string_catalog_filter_precedence;
 
 #ifdef __cplusplus
 extern "C"
@@ -437,7 +438,8 @@ extern "C"
      *  方言は ECMAScript で、捕捉グループを記録しません。`matches_i` は ASCII の大文字と小文字を区別しません。\n
      *  コンパイル (構文の確認) と適用の双方が使用し、同じ規則でパターンを解釈します。
      */
-    int string_catalog_filter_create_pattern(const char *pattern, uint8_t operator_kind, cplat_regex **regex_out);
+    int string_catalog_filter_create_pattern(const char *pattern, string_catalog_filter_operator operator_kind,
+                                             cplat_regex **regex_out);
 
     /**
      *  @brief          ソース領域の先頭アドレスと大きさを確認します。

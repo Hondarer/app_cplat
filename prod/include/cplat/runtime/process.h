@@ -24,6 +24,7 @@
 #ifndef CPLAT_PROCESS_H
 #define CPLAT_PROCESS_H
 
+#include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <cplat/account/account_token.h>
@@ -115,6 +116,7 @@ extern "C"
         CPLAT_PROCESS_STDIO_CALLBACK =
             3 /**< 出力を `output_fn` へ渡します。同期の実行の標準出力と標準エラー出力だけで使えます。 */
     } cplat_process_stdio_mode;
+    static_assert(sizeof(cplat_process_stdio_mode) == sizeof(int), "cplat_process_stdio_mode must be int-sized");
 
     /** @brief 強制終了と終了の依頼が及ぶ範囲。 */
     typedef enum cplat_process_termination_scope
@@ -122,6 +124,8 @@ extern "C"
         CPLAT_PROCESS_TERMINATION_SCOPE_CHILD = 0,      /**< 直接の子だけ (既定)。 */
         CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS = 1 /**< 子孫まで。 */
     } cplat_process_termination_scope;
+    static_assert(sizeof(cplat_process_termination_scope) == sizeof(int),
+                  "cplat_process_termination_scope must be int-sized");
 
     /** @brief OS が直接実行できないファイルの扱い。 */
     typedef enum cplat_process_shell_route
@@ -129,6 +133,7 @@ extern "C"
         CPLAT_PROCESS_SHELL_ROUTE_NEVER = 0,              /**< シェルへ回しません (既定)。 */
         CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE = 1 /**< 直接実行できないファイルだけをシェルへ回します。 */
     } cplat_process_shell_route;
+    static_assert(sizeof(cplat_process_shell_route) == sizeof(int), "cplat_process_shell_route must be int-sized");
 
     /** @brief 取り込んだ出力の出力元。 */
     typedef enum cplat_process_output_stream
@@ -136,6 +141,7 @@ extern "C"
         CPLAT_PROCESS_OUTPUT_STREAM_STDOUT = 1, /**< 標準出力。 */
         CPLAT_PROCESS_OUTPUT_STREAM_STDERR = 2  /**< 標準エラー出力。 */
     } cplat_process_output_stream;
+    static_assert(sizeof(cplat_process_output_stream) == sizeof(int), "cplat_process_output_stream must be int-sized");
 
     /**
      *  @brief          取り込んだ出力を受け取るコールバックです。
@@ -171,6 +177,7 @@ extern "C"
         CPLAT_PROCESS_IDENTITY_TOKEN = 1,     /**< token で指定したユーザー。 */
         CPLAT_PROCESS_IDENTITY_CREDENTIAL = 2 /**< name と password で指定したユーザー。 */
     } cplat_process_identity_kind;
+    static_assert(sizeof(cplat_process_identity_kind) == sizeof(int), "cplat_process_identity_kind must be int-sized");
 
 /** @brief 起動先のユーザーのプロファイルと環境変数を用意する。 */
 #define CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT 0x00000001U

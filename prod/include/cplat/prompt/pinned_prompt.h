@@ -30,6 +30,7 @@
 #ifndef CPLAT_PINNED_PROMPT_H
 #define CPLAT_PINNED_PROMPT_H
 
+#include <assert.h>
 #include <stddef.h>
 
 #include <cplat/base/compiler.h>
@@ -76,6 +77,7 @@ extern "C"
         CPLAT_PINNED_PROMPT_CHANNEL_STDOUT = 0,
         CPLAT_PINNED_PROMPT_CHANNEL_STDERR = 1
     } cplat_pinned_prompt_channel;
+    static_assert(sizeof(cplat_pinned_prompt_channel) == sizeof(int), "cplat_pinned_prompt_channel must be int-sized");
 
     /**
      *  @brief  ステータス領域の表示位置です。
@@ -85,6 +87,8 @@ extern "C"
         CPLAT_PINNED_PROMPT_STATUS_POSITION_TOP = 0,
         CPLAT_PINNED_PROMPT_STATUS_POSITION_BOTTOM = 1
     } cplat_pinned_prompt_status_position;
+    static_assert(sizeof(cplat_pinned_prompt_status_position) == sizeof(int),
+                  "cplat_pinned_prompt_status_position must be int-sized");
 
     /**
      *  @brief  ステータス領域内の文字列配置です。
@@ -94,6 +98,8 @@ extern "C"
         CPLAT_PINNED_PROMPT_STATUS_ALIGN_LEFT = 0,
         CPLAT_PINNED_PROMPT_STATUS_ALIGN_RIGHT = 1
     } cplat_pinned_prompt_status_align;
+    static_assert(sizeof(cplat_pinned_prompt_status_align) == sizeof(int),
+                  "cplat_pinned_prompt_status_align must be int-sized");
 
     /**
      *  @brief  固定プロンプトの生成オプションです。

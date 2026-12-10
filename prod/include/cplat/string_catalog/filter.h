@@ -183,6 +183,8 @@ extern "C"
         CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE =
             11 /**< カタログのどの項目に対しても成立し得ない条件式。型の合わない比較や、互いに矛盾する条件など。 */
     } cplat_string_catalog_filter_line_error;
+    static_assert(sizeof(cplat_string_catalog_filter_line_error) == sizeof(int),
+                  "cplat_string_catalog_filter_line_error must be int-sized");
 
     /**
      *  @brief          無効にした行の診断情報です。
@@ -211,6 +213,8 @@ extern "C"
         CPLAT_STRING_CATALOG_FILTER_WARNING_MIXED_ARGUMENT_TYPES =
             2 /**< 名前で参照した引数が、カタログ内で文字列の項目と文字列以外の項目の両方に現れる。 */
     } cplat_string_catalog_filter_warning_kind;
+    static_assert(sizeof(cplat_string_catalog_filter_warning_kind) == sizeof(int),
+                  "cplat_string_catalog_filter_warning_kind must be int-sized");
 
     /**
      *  @brief          型が合わない比較要素の警告です。
@@ -330,6 +334,8 @@ extern "C"
         CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH = 1,      /**< 引数の値によらず、いずれかの行に一致する。 */
         CPLAT_STRING_CATALOG_FILTER_STATE_ARGUMENT_DEPENDENT = 2 /**< 引数の値を評価するまで一致が確定しない。 */
     } cplat_string_catalog_filter_state;
+    static_assert(sizeof(cplat_string_catalog_filter_state) == sizeof(int),
+                  "cplat_string_catalog_filter_state must be int-sized");
 
     /**
      *  @brief          分類値の名前です。自然文での表現で、分類値を名前で表すために使用します。

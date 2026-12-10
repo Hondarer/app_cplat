@@ -270,7 +270,7 @@ int cplat_internal_account_lsa_logon_s4u(const cplat_account_id *id, PSID logon_
     DWORD error_code;
     int ret;
 
-    if (id == NULL || handle_out == NULL || id->kind != (uint32_t)CPLAT_ACCOUNT_KIND_USER)
+    if (id == NULL || handle_out == NULL || id->kind != CPLAT_ACCOUNT_KIND_USER)
     {
         cplat_internal_error_record_success(detail_out);
 

@@ -47,10 +47,10 @@ typedef struct cplat_sym_loader_usable
  */
 typedef struct cplat_sym_loader_reject_item
 {
-    char *lib_name;   /**< 設定されたライブラリ名。 */
-    char *func_name;  /**< 設定された関数名。 */
-    int reason;       /**< CPLAT_SYM_LOADER_REJECT_* の診断理由。 */
-    unsigned int pad; /**< 明示的アラインメント。 */
+    char *lib_name;                        /**< 設定されたライブラリ名。 */
+    char *func_name;                       /**< 設定された関数名。 */
+    cplat_sym_loader_reject_reason reason; /**< CPLAT_SYM_LOADER_REJECT_* の診断理由。 */
+    unsigned int pad;                      /**< 明示的アラインメント。 */
 } cplat_sym_loader_reject_item;
 
 /**

@@ -1,14 +1,14 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_local_time_get_ambiguous(cplat_local_time *value, int *ambiguous_out)
+int delegate_real_cplat_local_time_get_ambiguous(cplat_local_time *value, cplat_local_time_ambiguous *ambiguous_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_local_time_get_ambiguous)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_local_time_get_ambiguous"));
     return real_fn(value, ambiguous_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_local_time_get_ambiguous, cplat_local_time *value, int *ambiguous_out)
+MOCK_WEAK_IMPL(int, cplat_local_time_get_ambiguous, cplat_local_time *value, cplat_local_time_ambiguous *ambiguous_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

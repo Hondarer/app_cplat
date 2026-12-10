@@ -41,7 +41,7 @@ cplat_account_id make_number_id(uint32_t number)
 {
     cplat_account_id id = {};
 
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER);
+    id.kind = CPLAT_ACCOUNT_KIND_USER;
     id.size = 4U;
     std::memcpy(id.value, &number, sizeof(number));
 
@@ -67,7 +67,7 @@ cplat_account_id make_valid_id()
     static const uint8_t kSid[] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 5U, 18U, 0U, 0U, 0U};
     cplat_account_id id = {};
 
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER);
+    id.kind = CPLAT_ACCOUNT_KIND_USER;
     id.size = sizeof(kSid);
     std::memcpy(id.value, kSid, sizeof(kSid));
 
@@ -129,9 +129,9 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_id_is_null)
 TEST(accountIdTest, to_string_returns_invalid_argument_when_kind_is_none)
 {
     // Arrange
-    cplat_account_id id = make_valid_id();                    // [状態] - 有効な識別子を用意する。
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE); // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
-    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'};            // [状態] - 出力先を用意する。
+    cplat_account_id id = make_valid_id();         // [状態] - 有効な識別子を用意する。
+    id.kind = CPLAT_ACCOUNT_KIND_NONE;             // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
+    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'}; // [状態] - 出力先を用意する。
 
     // Act
     int actual_ret = cplat_account_id_to_string(
@@ -284,7 +284,7 @@ TEST(accountIdTest, equals_returns_zero_when_kind_differs)
     // Arrange
     cplat_account_id left = make_valid_id();  // [状態] - 1 つ目の識別子を用意する。
     cplat_account_id right = make_valid_id(); // [状態] - 2 つ目の識別子を、1 つ目と同じ値で用意する。
-    right.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP); // [状態] - 2 つ目の kind だけを GROUP にする。
+    right.kind = CPLAT_ACCOUNT_KIND_GROUP;    // [状態] - 2 つ目の kind だけを GROUP にする。
 
     // Act
     int actual_ret = cplat_account_id_equals(
@@ -397,9 +397,9 @@ TEST(accountIdTest, internal_from_number_sets_fields)
         &id); // [手順] - GROUP を指定して cplat_internal_account_id_from_number() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP), id.kind); // [確認_正常系] - kind が GROUP であること。
-    EXPECT_EQ(4U, id.size);                                              // [確認_正常系] - size が 4 であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_GROUP, id.kind); // [確認_正常系] - kind が GROUP であること。
+    EXPECT_EQ(4U, id.size);                       // [確認_正常系] - size が 4 であること。
     // [確認_正常系] - value の先頭 4 [byte] が数値のホストのバイト順の値であること。
     EXPECT_EQ(0, std::memcmp(id.value, &kNumber, sizeof(kNumber)));
     EXPECT_EQ(0U, id.value[CPLAT_ACCOUNT_ID_VALUE_SIZE - 1U]); // [確認_正常系] - value の最後の位置が 0 であること。
@@ -475,9 +475,9 @@ TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_size_is_not
 TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_kind_is_none)
 {
     // Arrange
-    cplat_account_id id = make_number_id(1U);                 // [状態] - 有効な識別子を用意する。
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE); // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
-    uint32_t number = 0xAAAAAAAAU;                            // [状態] - 出力先を用意する。
+    cplat_account_id id = make_number_id(1U); // [状態] - 有効な識別子を用意する。
+    id.kind = CPLAT_ACCOUNT_KIND_NONE;        // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
+    uint32_t number = 0xAAAAAAAAU;            // [状態] - 出力先を用意する。
 
     // Act
     int actual_ret = cplat_internal_account_id_to_number(
@@ -523,8 +523,8 @@ TEST(accountIdTest, internal_from_sid_bytes_creates_id)
         &id); // [手順] - GROUP を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP), id.kind); // [確認_正常系] - kind が GROUP であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);                         // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_GROUP, id.kind);            // [確認_正常系] - kind が GROUP であること。
     EXPECT_EQ(sizeof(kSid), static_cast<size_t>(id.size));   // [確認_正常系] - size がバイト列の長さと等しいこと。
     EXPECT_EQ(0, std::memcmp(id.value, kSid, sizeof(kSid))); // [確認_正常系] - value の先頭がバイト列と等しいこと。
     EXPECT_EQ(0U, id.value[sizeof(kSid)]);                   // [確認_正常系] - バイト列より後ろが 0 であること。
@@ -698,7 +698,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_zero)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -722,7 +722,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_1000)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -747,7 +747,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_uint32_max)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -772,7 +772,7 @@ TEST(accountIdTest, from_string_and_to_string_keep_group_kind)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_GROUP, id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -995,7 +995,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_system_sid)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -1020,7 +1020,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_domain_sid)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(28U, id.size); // [確認_正常系] - size が 28 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -1045,7 +1045,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_32)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -1070,7 +1070,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_40)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -1095,7 +1095,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_fifteen_sub_authorities
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(68U, id.size); // [確認_正常系] - size が 68 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
@@ -1121,7 +1121,7 @@ TEST(accountIdTest, from_string_and_to_string_keep_group_kind)
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
     // [確認_正常系] - kind が指定した種別であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP), id.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_GROUP, id.kind);
     EXPECT_EQ(16U, id.size); // [確認_正常系] - size が 16 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);

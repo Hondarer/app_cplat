@@ -472,9 +472,9 @@ void cplat_internal_shutdown_relay_set_job(cplat_internal_shutdown_relay_waiter 
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_shutdown_relay_check(cplat_internal_shutdown_relay_waiter *waiter)
+cplat_internal_shutdown_relay_notice cplat_internal_shutdown_relay_check(cplat_internal_shutdown_relay_waiter *waiter)
 {
-    int result = CPLAT_INTERNAL_SHUTDOWN_RELAY_NONE;
+    cplat_internal_shutdown_relay_notice result = CPLAT_INTERNAL_SHUTDOWN_RELAY_NONE;
     uint32_t generation;
 
     if (waiter == NULL)

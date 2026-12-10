@@ -227,7 +227,7 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
 
     memset(&query, 0, sizeof(query));
 
-    if (id->kind == (uint32_t)CPLAT_ACCOUNT_KIND_USER)
+    if (id->kind == CPLAT_ACCOUNT_KIND_USER)
     {
         query.type = ACCOUNT_LINUX_QUERY_USER_BY_ID;
     }

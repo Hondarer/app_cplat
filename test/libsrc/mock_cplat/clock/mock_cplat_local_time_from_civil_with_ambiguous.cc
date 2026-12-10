@@ -2,7 +2,8 @@
 #include <mock_cplat.h>
 
 int delegate_real_cplat_local_time_from_civil_with_ambiguous(int year, int month, int day, int hour, int minute,
-                                                             int second, int64_t nanosecond, int ambiguous,
+                                                             int second, int64_t nanosecond,
+                                                             cplat_local_time_ambiguous ambiguous,
                                                              cplat_local_time *value_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_local_time_from_civil_with_ambiguous)>(
@@ -11,7 +12,7 @@ int delegate_real_cplat_local_time_from_civil_with_ambiguous(int year, int month
 }
 
 MOCK_WEAK_IMPL(int, cplat_local_time_from_civil_with_ambiguous, int year, int month, int day, int hour, int minute,
-               int second, int64_t nanosecond, int ambiguous, cplat_local_time *value_out)
+               int second, int64_t nanosecond, cplat_local_time_ambiguous ambiguous, cplat_local_time *value_out)
 {
     int mock_ret;
     if (_mock_cplat != nullptr)

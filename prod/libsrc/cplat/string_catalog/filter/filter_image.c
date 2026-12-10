@@ -118,9 +118,9 @@ static void writer_append_text(text_writer *writer, const char *text);
 /** 1 [byte] を、引用符の内側の表記で書き出します。 */
 static void writer_append_escaped_byte(text_writer *writer, const unsigned char byte, const char quote);
 static void write_constant(text_writer *writer, const string_catalog_filter_constant *constant);
-static const char *operator_text(const uint8_t operator_kind);
+static const char *operator_text(const string_catalog_filter_operator operator_kind);
 static void write_predicate(decompile_context *context, const string_catalog_filter_instruction *instruction);
-static int precedence_of(const uint8_t opcode);
+static string_catalog_filter_precedence precedence_of(const string_catalog_filter_opcode opcode);
 
 /**
  *  @brief          命令の木を中置記法で書き出します。
@@ -135,8 +135,8 @@ static int precedence_of(const uint8_t opcode);
  *  `!` の対象が判定要素の場合も括弧を付けます。`!key == 1` は構文上 `!(key == 1)` ですが、
  *  C の読み方では `(!key) == 1` と誤読されるためです。括弧は命令を生成しないため、再コンパイルの結果は変わりません。
  */
-static void write_node(decompile_context *context, const uint16_t node, const int parent_precedence,
-                       const bool is_right_operand);
+static void write_node(decompile_context *context, const uint16_t node,
+                       const string_catalog_filter_precedence parent_precedence, const bool is_right_operand);
 
 /* ===== レイアウトの読み書き ===== */
 
@@ -848,7 +848,8 @@ int cplat_string_catalog_filter_decompile_line(const void *image, const size_t i
     context.writer.dest = dest;
     context.writer.size = dest_size;
 
-    write_node(&context, string_catalog_filter_build_tree(context.record, context.left, context.right), 0, false);
+    write_node(&context, string_catalog_filter_build_tree(context.record, context.left, context.right),
+               STRING_CATALOG_FILTER_PRECEDENCE_ROOT, false);
 
     if (context.writer.is_truncated)
     {
@@ -961,7 +962,7 @@ static int check_predicate(const string_catalog_filter_instruction *instruction,
 {
     string_catalog_filter_constant constant;
     uint32_t offset = instruction->operand;
-    uint8_t first_class = (uint8_t)CONSTANT_CLASS_INVALID;
+    constant_class first_class = CONSTANT_CLASS_INVALID;
 
     if ((instruction->field < (uint8_t)STRING_CATALOG_FILTER_FIELD_KEY) ||
         (instruction->field > (uint8_t)STRING_CATALOG_FILTER_FIELD_ARGUMENT_INDEX) ||
@@ -1032,9 +1033,9 @@ static int check_predicate(const string_catalog_filter_instruction *instruction,
         /* in の要素は区分をそろえる。 */
         if (index == 0U)
         {
-            first_class = (uint8_t)class_of_constant(constant.header.kind);
+            first_class = class_of_constant(constant.header.kind);
         }
-        else if ((uint8_t)class_of_constant(constant.header.kind) != first_class)
+        else if (class_of_constant(constant.header.kind) != first_class)
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
@@ -1230,7 +1231,7 @@ static void write_constant(text_writer *writer, const string_catalog_filter_cons
     }
 }
 
-static const char *operator_text(const uint8_t operator_kind)
+static const char *operator_text(const string_catalog_filter_operator operator_kind)
 {
     static const char *const texts[] = {
         "",
@@ -1253,12 +1254,12 @@ static const char *operator_text(const uint8_t operator_kind)
         "matches_i",
     };
 
-    if (operator_kind >= (sizeof(texts) / sizeof(texts[0])))
+    if ((size_t)operator_kind >= (sizeof(texts) / sizeof(texts[0])))
     {
         return "";
     }
 
-    return texts[operator_kind];
+    return texts[(size_t)operator_kind];
 }
 
 static void write_predicate(decompile_context *context, const string_catalog_filter_instruction *instruction)
@@ -1310,7 +1311,7 @@ static void write_predicate(decompile_context *context, const string_catalog_fil
     }
 
     writer_append_text(&context->writer, " ");
-    writer_append_text(&context->writer, operator_text(instruction->operator_kind));
+    writer_append_text(&context->writer, operator_text((string_catalog_filter_operator)instruction->operator_kind));
     writer_append_text(&context->writer, " ");
 
     if (instruction->operator_kind == (uint8_t)STRING_CATALOG_FILTER_OPERATOR_IN)
@@ -1344,7 +1345,7 @@ static void write_predicate(decompile_context *context, const string_catalog_fil
     }
 }
 
-static int precedence_of(const uint8_t opcode)
+static string_catalog_filter_precedence precedence_of(const string_catalog_filter_opcode opcode)
 {
     switch (opcode)
     {
@@ -1354,6 +1355,9 @@ static int precedence_of(const uint8_t opcode)
         return STRING_CATALOG_FILTER_PRECEDENCE_AND;
     case STRING_CATALOG_FILTER_OPCODE_NOT:
         return STRING_CATALOG_FILTER_PRECEDENCE_NOT;
+    case STRING_CATALOG_FILTER_OPCODE_PREDICATE:
+    case STRING_CATALOG_FILTER_OPCODE_JUMP_IF_FALSE:
+    case STRING_CATALOG_FILTER_OPCODE_JUMP_IF_TRUE:
     default:
         return STRING_CATALOG_FILTER_PRECEDENCE_PREDICATE;
     }
@@ -1361,15 +1365,15 @@ static int precedence_of(const uint8_t opcode)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static void write_node(decompile_context *context, const uint16_t node, const int parent_precedence,
-                       const bool is_right_operand)
+static void write_node(decompile_context *context, const uint16_t node,
+                       const string_catalog_filter_precedence parent_precedence, const bool is_right_operand)
 {
     string_catalog_filter_instruction instruction;
-    int precedence;
+    string_catalog_filter_precedence precedence;
     bool needs_parenthesis;
 
     string_catalog_filter_read_instruction(context->record, node, &instruction);
-    precedence = precedence_of(instruction.opcode);
+    precedence = precedence_of((string_catalog_filter_opcode)instruction.opcode);
     needs_parenthesis = (precedence < parent_precedence) ||
                         (is_right_operand && (precedence == parent_precedence) &&
                          (precedence <= STRING_CATALOG_FILTER_PRECEDENCE_AND)) ||

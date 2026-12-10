@@ -3,8 +3,9 @@
 
 #if defined(PLATFORM_WINDOWS)
 
-int delegate_real_cplat_eventlog_sink_write(cplat_eventlog_sink *handle, int level, int64_t file_identifier,
-                                            const char *instance_name, int64_t instance_identifier, const char *message)
+int delegate_real_cplat_eventlog_sink_write(cplat_eventlog_sink *handle, cplat_trace_level level,
+                                            int64_t file_identifier, const char *instance_name,
+                                            int64_t instance_identifier, const char *message)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_eventlog_sink_write)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_eventlog_sink_write"));
@@ -12,8 +13,8 @@ int delegate_real_cplat_eventlog_sink_write(cplat_eventlog_sink *handle, int lev
     return real_fn(handle, level, file_identifier, instance_name, instance_identifier, message);
 }
 
-MOCK_WEAK_IMPL(int, cplat_eventlog_sink_write, cplat_eventlog_sink *handle, int level, int64_t file_identifier,
-               const char *instance_name, int64_t instance_identifier, const char *message)
+MOCK_WEAK_IMPL(int, cplat_eventlog_sink_write, cplat_eventlog_sink *handle, cplat_trace_level level,
+               int64_t file_identifier, const char *instance_name, int64_t instance_identifier, const char *message)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
@@ -40,8 +41,8 @@ MOCK_WEAK_IMPL(int, cplat_eventlog_sink_write, cplat_eventlog_sink *handle, int 
         {
             message_text = message;
         }
-        printf("  > %s %d %lld \"%s\" %lld \"%s\"", __func__, level, (long long)file_identifier, instance_name_text,
-               (long long)instance_identifier, message_text);
+        printf("  > %s %d %lld \"%s\" %lld \"%s\"", __func__, (int)level, (long long)file_identifier,
+               instance_name_text, (long long)instance_identifier, message_text);
         if (getTraceLevel() >= TRACE_DETAIL)
         {
             printf(" -> %d\n", mock_ret);

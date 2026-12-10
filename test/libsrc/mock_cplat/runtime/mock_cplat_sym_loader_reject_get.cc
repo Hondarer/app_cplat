@@ -2,7 +2,7 @@
 #include <mock_cplat.h>
 
 int delegate_real_cplat_sym_loader_reject_get(cplat_sym_loader_entry *fobj, size_t index, const char **lib_name,
-                                              const char **func_name, int *reason)
+                                              const char **func_name, cplat_sym_loader_reject_reason *reason)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_sym_loader_reject_get)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_sym_loader_reject_get"));
@@ -11,7 +11,7 @@ int delegate_real_cplat_sym_loader_reject_get(cplat_sym_loader_entry *fobj, size
 }
 
 MOCK_WEAK_IMPL(int, cplat_sym_loader_reject_get, cplat_sym_loader_entry *fobj, size_t index, const char **lib_name,
-               const char **func_name, int *reason)
+               const char **func_name, cplat_sym_loader_reject_reason *reason)
 {
     int mock_ret = -1;
 

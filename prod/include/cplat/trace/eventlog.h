@@ -4,6 +4,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/cplat_export.h>
+#include <cplat/trace/tracer.h>
 #include <stdint.h>
 
 /**
@@ -77,8 +78,8 @@ extern "C"
      *  @brief          イベント ログへ UTF-8 メッセージを書き込みます。
      *
      *  @param[in]      handle         cplat_eventlog_sink_create の戻り値。NULL は無視。
-     *  @param[in]      level          トレース レベル (0=CRITICAL / 1=ERROR / 2=WARNING /
-     *                                 3=INFO / 4=VERBOSE / 5=DEBUG)。
+     *  @param[in]      level          トレース レベル (@ref CPLAT_TRACE_LEVEL_CRITICAL から
+     *                                 @ref CPLAT_TRACE_LEVEL_DEBUG まで)。
      *  @param[in]      file_identifier      ファイル識別番号。0 の場合は Event Viewer 表示では省略。
      *  @param[in]      instance_name        インスタンス名 (UTF-8)。NULL の場合は空文字列。
      *  @param[in]      instance_identifier  インスタンス識別番号。0 の場合は Event Viewer 表示では省略。
@@ -88,6 +89,8 @@ extern "C"
      *
      *  level をイベント タイプ (Error / Warning / Information) とイベント ID に
      *  写像して `ReportEventW` を呼び出します。\n
+     *  @ref CPLAT_TRACE_LEVEL_NONE と強制出力のレベル (`CPLAT_TRACE_LEVEL_FORCE_*`)、および範囲外の値は、
+     *  イベント タイプを Information、カテゴリとイベント ID を 0 として書き込みます。\n
      *  EventLog の置換文字列は、メッセージ文字列、実行体ファイル パス、ファイル識別子、
      *  インスタンス名、インスタンス識別子の 5 件です。\n
      *  Event Viewer の「全般」では、実行体ファイル パス、インスタンス名、メッセージ文字列の
@@ -99,7 +102,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_eventlog_sink_write(cplat_eventlog_sink *handle, int level,
+    CPLAT_EXPORT int CPLAT_API cplat_eventlog_sink_write(cplat_eventlog_sink *handle, cplat_trace_level level,
                                                          int64_t file_identifier, const char *instance_name,
                                                          int64_t instance_identifier, const char *message);
 

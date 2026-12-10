@@ -231,6 +231,7 @@ class TraceOutputTest(unittest.TestCase):
                 "#include <cplat/crt/path.h>",
                 "#include <cplat/runtime/process.h>",
                 "#include <cplat/string_catalog/filter.h>",
+                "#include <assert.h>",
                 "#include <stdarg.h>",
                 "#include <stddef.h>",
                 "#include <stdint.h>",
@@ -641,10 +642,21 @@ class GeneratedOutputTest(unittest.TestCase):
             includes,
             [
                 "#include <cplat/string_catalog/string_catalog.h>",
+                "#include <assert.h>",
                 "#include <stdarg.h>",
                 "#include <stddef.h>",
                 "#include <stdint.h>",
             ],
+        )
+
+    def test_header_asserts_key_enum_is_int_sized(self):
+        # 公開の enum の型は、型の定義の直後で大きさが int と同じことを確かめる。
+        header = gen.emit_header(self.document, self.strings, "example.jsonc")
+        lines = header.splitlines()
+        end = lines.index("    } sample_messages_key;")
+        self.assertEqual(
+            lines[end + 1],
+            '    static_assert(sizeof(sample_messages_key) == sizeof(int), "sample_messages_key must be int-sized");',
         )
 
     def test_typed_wrapper_calls_module_format(self):

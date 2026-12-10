@@ -40,9 +40,17 @@ typedef struct clock_tz_counts
     uint32_t charcnt;
 } clock_tz_counts;
 
+/* POSIX の TZ 規則の日付の形式。 */
+typedef enum clock_tz_posix_rule_kind
+{
+    CLOCK_TZ_POSIX_RULE_ZERO_BASED_DAY = 0, /* n: 閏日を数える 0 起点の通日 */
+    CLOCK_TZ_POSIX_RULE_JULIAN_DAY = 1,     /* Jn: 閏日を数えない 1 起点の通日 */
+    CLOCK_TZ_POSIX_RULE_MONTH_WEEK_DAY = 2  /* Mm.w.d: 月、週、曜日 */
+} clock_tz_posix_rule_kind;
+
 typedef struct clock_tz_posix_rule
 {
-    int kind;
+    clock_tz_posix_rule_kind kind;
     int first;
     int second;
     int third;
@@ -118,7 +126,8 @@ static int clock_tz_compare_civil(int year, int month, int day, int hour, int mi
 
 int cplat_internal_clock_local_resolve(const int year, const int month, const int day, const int hour, const int minute,
                                        const int second, const int64_t nanosecond, const int has_utc,
-                                       const int64_t known_utc_seconds, const int ambiguous_request,
+                                       const int64_t known_utc_seconds,
+                                       const cplat_local_time_ambiguous ambiguous_request,
                                        cplat_internal_clock_local_resolution *resolution_out)
 {
     clock_tz_rules rules;
@@ -133,7 +142,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
     cplat_internal_clock_local_resolution result;
 
     if (resolution_out == NULL || nanosecond < 0 || nanosecond >= CLOCK_TIME_NANOSECONDS_PER_SECOND ||
-        ambiguous_request < 0 || ambiguous_request > 1 ||
+        !cplat_internal_clock_local_ambiguous_is_valid(ambiguous_request) ||
         (has_utc == 0 &&
          (year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour < 0 || hour > 23 || minute < 0 ||
           minute > 59 || second < 0 || second > 59 || day > clock_tz_days_in_month(year, month))))
@@ -295,8 +304,9 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
         result.minute = (uint8_t)resolved_minute;
         result.second = (uint8_t)resolved_second;
         result.is_dst = (int8_t)is_dst;
-        result.ambiguous = candidate_count == 2U && i == 1U ? 1U : 0U;
-        result.padding = 0U;
+        result.ambiguous =
+            candidate_count == 2U && i == 1U ? CPLAT_LOCAL_TIME_AMBIGUOUS_LATER : CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER;
+        (void)memset(result.padding, 0, sizeof(result.padding));
     }
     else
     {
@@ -389,8 +399,8 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
         result.minute = (uint8_t)minute;
         result.second = (uint8_t)second;
         result.is_dst = (int8_t)candidates[i].is_dst;
-        result.ambiguous = (uint8_t)i;
-        result.padding = 0U;
+        result.ambiguous = i == 1U ? CPLAT_LOCAL_TIME_AMBIGUOUS_LATER : CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER;
+        (void)memset(result.padding, 0, sizeof(result.padding));
     }
 
     cplat_free(owned_data);
@@ -812,7 +822,7 @@ static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *r
     if (*cursor == 'M')
     {
         cursor++;
-        rule_out->kind = 2;
+        rule_out->kind = CLOCK_TZ_POSIX_RULE_MONTH_WEEK_DAY;
 
         if (cursor[0] < '0' || cursor[0] > '9')
         {
@@ -848,7 +858,7 @@ static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *r
     else if (*cursor == 'J')
     {
         cursor++;
-        rule_out->kind = 1;
+        rule_out->kind = CLOCK_TZ_POSIX_RULE_JULIAN_DAY;
 
         if (cursor[0] < '0' || cursor[0] > '9')
         {
@@ -874,7 +884,7 @@ static int clock_tz_parse_rule(const char **cursor_inout, clock_tz_posix_rule *r
     }
     else if (*cursor >= '0' && *cursor <= '9')
     {
-        rule_out->kind = 0;
+        rule_out->kind = CLOCK_TZ_POSIX_RULE_ZERO_BASED_DAY;
         rule_out->first = *cursor++ - '0';
 
         while (*cursor >= '0' && *cursor <= '9')
@@ -1171,11 +1181,11 @@ static int clock_tz_posix_transition(const clock_tz_posix_rule *rule, const int 
         return CPLAT_ERR_UNSUPPORTED;
     }
 
-    if (rule->kind == 0)
+    if (rule->kind == CLOCK_TZ_POSIX_RULE_ZERO_BASED_DAY)
     {
         day_of_year = rule->first;
     }
-    else if (rule->kind == 1)
+    else if (rule->kind == CLOCK_TZ_POSIX_RULE_JULIAN_DAY)
     {
         day_of_year = rule->first - 1;
 
@@ -1184,7 +1194,7 @@ static int clock_tz_posix_transition(const clock_tz_posix_rule *rule, const int 
             day_of_year++;
         }
     }
-    else if (rule->kind == 2)
+    else if (rule->kind == CLOCK_TZ_POSIX_RULE_MONTH_WEEK_DAY)
     {
         const int first_weekday = clock_tz_weekday(year, rule->first, 1);
         int week = rule->second;

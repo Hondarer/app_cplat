@@ -20,6 +20,7 @@
 #ifndef CPLAT_ELEVATED_PROCESS_H
 #define CPLAT_ELEVATED_PROCESS_H
 
+#include <assert.h>
 #include <stddef.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
@@ -46,6 +47,8 @@ extern "C"
         CPLAT_ELEVATED_PROCESS_STREAM_STDOUT = 1, /**< 昇格プロセスの標準出力。 */
         CPLAT_ELEVATED_PROCESS_STREAM_STDERR = 2  /**< 昇格プロセスの標準エラー出力。 */
     } cplat_elevated_process_stream;
+    static_assert(sizeof(cplat_elevated_process_stream) == sizeof(int),
+                  "cplat_elevated_process_stream must be int-sized");
 
     /**
      *  @brief          昇格プロセスの出力を受け取るコールバック関数型です。

@@ -50,8 +50,10 @@ static_assert((SYNC_DESC_OFFSET_RESERVED2 + SYNC_DESC_RESERVED2_SIZE) == CPLAT_I
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_interprocess_sync_descriptor_export(const char *identity, const uint8_t kind, const uint8_t backend,
-                                                       void *descriptor, size_t *descriptor_size)
+int cplat_internal_interprocess_sync_descriptor_export(const char *identity,
+                                                       const cplat_internal_interprocess_sync_kind kind,
+                                                       const cplat_interprocess_sync_backend backend, void *descriptor,
+                                                       size_t *descriptor_size)
 {
     uint8_t *out;
     size_t identity_len;
@@ -73,8 +75,8 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity, con
     out = (uint8_t *)descriptor;
     memcpy(out + SYNC_DESC_OFFSET_MAGIC, DESCRIPTOR_MAGIC, sizeof(DESCRIPTOR_MAGIC));
     out[SYNC_DESC_OFFSET_VERSION] = CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_VERSION;
-    out[SYNC_DESC_OFFSET_KIND] = kind;
-    out[SYNC_DESC_OFFSET_BACKEND] = backend;
+    out[SYNC_DESC_OFFSET_KIND] = (uint8_t)kind;
+    out[SYNC_DESC_OFFSET_BACKEND] = (uint8_t)backend;
     out[SYNC_DESC_OFFSET_RESERVED1] = 0U;
 
     /* identity 長をリトル エンディアンで格納する。 */
@@ -92,7 +94,9 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity, con
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, const size_t descriptor_size,
-                                                       const uint8_t kind, const uint8_t backend, char **identity_out)
+                                                       const cplat_internal_interprocess_sync_kind kind,
+                                                       const cplat_interprocess_sync_backend backend,
+                                                       char **identity_out)
 {
     const uint8_t *in = (const uint8_t *)descriptor;
     uint32_t identity_len;
@@ -106,7 +110,7 @@ int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, c
     /* ヘッダー長、マジック文字列、種別、バックエンドの一致を確認する。 */
     if (descriptor_size < CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE ||
         memcmp(in + SYNC_DESC_OFFSET_MAGIC, DESCRIPTOR_MAGIC, sizeof(DESCRIPTOR_MAGIC)) != 0 ||
-        in[SYNC_DESC_OFFSET_KIND] != kind || in[SYNC_DESC_OFFSET_BACKEND] != backend)
+        in[SYNC_DESC_OFFSET_KIND] != (uint8_t)kind || in[SYNC_DESC_OFFSET_BACKEND] != (uint8_t)backend)
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }

@@ -26,6 +26,7 @@
 #include <cplat/clock/timespan.h>
 #include <cplat/clock/utc_time.h>
 #include <cplat/cplat_export.h>
+#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -47,6 +48,16 @@ extern "C"
 #endif /* __cplusplus */
 
     /**
+     *  @brief          重複する時刻 (時差の切り替えで同じ暦日時が 2 回現れる区間) の先後です。
+     */
+    typedef enum cplat_local_time_ambiguous
+    {
+        CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER = 0, /**< 重複する時刻の先です。 */
+        CPLAT_LOCAL_TIME_AMBIGUOUS_LATER = 1    /**< 重複する時刻の後です。 */
+    } cplat_local_time_ambiguous;
+    static_assert(sizeof(cplat_local_time_ambiguous) == sizeof(int), "cplat_local_time_ambiguous must be int-sized");
+
+    /**
      *  @brief          UTC とローカルの暦表現を保持する日時です。
      *
      *  先発グレゴリオ暦を使います。年の範囲は 1970〜9999 です。
@@ -59,19 +70,19 @@ extern "C"
      */
     typedef struct cplat_local_time
     {
-        cplat_utc_time utc;         /**< UTC 秒と共有ナノ秒です。 */
-        int32_t utc_offset_seconds; /**< local - UTC の秒数です。 */
-        uint16_t year;              /**< 1970〜9999 です。 */
-        uint8_t month;              /**< 月です。1〜12 です。 */
-        uint8_t day;                /**< 月内の日です。1〜月末です。 */
-        uint8_t hour;               /**< 時です。0〜23 です。 */
-        uint8_t minute;             /**< 分です。0〜59 です。 */
-        uint8_t second;             /**< 秒です。0〜59 です。 */
-        uint8_t weekday;            /**< 曜日です。日曜 0、月曜 1、…、土曜 6 です。 */
-        int8_t is_dst;              /**< 未計算は -1、標準時は 0、夏時間は 1 です。 */
-        uint8_t ambiguous;          /**< 未解決時は先後の要求、解決後は実際の先後です。 */
-        uint8_t state;              /**< 計算済み属性のビット集合です。 */
-        uint8_t reserved;           /**< 0 固定です。 */
+        cplat_utc_time utc;                   /**< UTC 秒と共有ナノ秒です。 */
+        int32_t utc_offset_seconds;           /**< local - UTC の秒数です。 */
+        cplat_local_time_ambiguous ambiguous; /**< 未解決時は先後の要求、解決後は実際の先後です。 */
+        uint16_t year;                        /**< 1970〜9999 です。 */
+        uint8_t month;                        /**< 月です。1〜12 です。 */
+        uint8_t day;                          /**< 月内の日です。1〜月末です。 */
+        uint8_t hour;                         /**< 時です。0〜23 です。 */
+        uint8_t minute;                       /**< 分です。0〜59 です。 */
+        uint8_t second;                       /**< 秒です。0〜59 です。 */
+        uint8_t weekday;                      /**< 曜日です。日曜 0、月曜 1、…、土曜 6 です。 */
+        int8_t is_dst;                        /**< 未計算は -1、標準時は 0、夏時間は 1 です。 */
+        uint8_t state;                        /**< 計算済み属性のビット集合です。 */
+        uint8_t reserved[6];                  /**< 0 固定です。 */
     } cplat_local_time;
 
     /**
@@ -102,7 +113,8 @@ extern "C"
      *  @param[in]      minute 分です。0〜59 を指定します。
      *  @param[in]      second 秒です。0〜59 を指定します。
      *  @param[in]      nanosecond ナノ秒です。0〜999,999,999 を指定します。
-     *  @param[in]      ambiguous 重複時刻の先後要求です。0 または 1 を指定します。
+     *  @param[in]      ambiguous 重複時刻の先後要求です。@ref CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER または
+     *                  @ref CPLAT_LOCAL_TIME_AMBIGUOUS_LATER を指定します。
      *  @param[out]     value_out 構築結果です。NULL は許可しません。
      *  @retval         CPLAT_OK 構築に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 入力または出力先が不正です。
@@ -111,7 +123,8 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_from_civil_with_ambiguous(int year, int month, int day, int hour,
                                                                           int minute, int second, int64_t nanosecond,
-                                                                          int ambiguous, cplat_local_time *value_out);
+                                                                          cplat_local_time_ambiguous ambiguous,
+                                                                          cplat_local_time *value_out);
 
     /**
      *  @brief          UTC 時刻からローカル日時を構築します。
@@ -241,15 +254,17 @@ extern "C"
     /**
      *  @brief          重複時刻の実際の先後を取得します。
      *  @param[in,out]  value 先後が未計算なら属性を補完する値です。NULL は許可しません。
-     *  @param[out]     ambiguous_out 先なら 0、後なら 1 を格納します。NULL は許可しません。
+     *  @param[out]     ambiguous_out 先なら @ref CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER 、後なら
+     *                  @ref CPLAT_LOCAL_TIME_AMBIGUOUS_LATER を格納します。NULL は許可しません。
      *  @retval         CPLAT_OK 取得に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 値または出力先が不正です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 暦日時を表現できません。
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
-     *  重複しない日時は 0 を返します。失敗時は値と出力先を変更しません。
+     *  重複しない日時は @ref CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER を格納します。失敗時は値と出力先を変更しません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_local_time_get_ambiguous(cplat_local_time *value, int *ambiguous_out);
+    CPLAT_EXPORT int CPLAT_API cplat_local_time_get_ambiguous(cplat_local_time *value,
+                                                              cplat_local_time_ambiguous *ambiguous_out);
 
     /**
      *  @brief          保持するナノ秒を取得します。OS 規則を照会しません。
@@ -322,14 +337,16 @@ extern "C"
     /**
      *  @brief          重複時刻の先後要求を設定します。
      *  @param[in,out]  value 更新する値です。NULL は許可しません。
-     *  @param[in]      ambiguous 先後の要求です。0 または 1 を指定します。
+     *  @param[in]      ambiguous 先後の要求です。@ref CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER または
+     *                  @ref CPLAT_LOCAL_TIME_AMBIGUOUS_LATER を指定します。
      *  @retval         CPLAT_OK 更新に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 値または要求が不正です。
      *  @retval         CPLAT_ERR_UNSUPPORTED 分解日時を確定できません。
      *
      *  失敗時は値と既知ビットを変更しません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_local_time_set_ambiguous(cplat_local_time *value, int ambiguous);
+    CPLAT_EXPORT int CPLAT_API cplat_local_time_set_ambiguous(cplat_local_time *value,
+                                                              cplat_local_time_ambiguous ambiguous);
 
     /**
      *  @brief          ローカル日時へ有限時間幅を加算します。

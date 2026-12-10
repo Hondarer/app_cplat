@@ -43,6 +43,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/cplat_export.h>
+#include <assert.h>
 
 /**
  *  @ingroup        CPLAT_BASE
@@ -134,6 +135,7 @@ extern "C"
          */
         CPLAT_ERROR_DOMAIN_GAI = 5
     } cplat_error_domain;
+    static_assert(sizeof(cplat_error_domain) == sizeof(int), "cplat_error_domain must be int-sized");
 
     /**
      *  @brief          OS エラーをプラットフォーム共通で判定する要因を表します。
@@ -491,6 +493,7 @@ extern "C"
          */
         CPLAT_CAUSE_NOT_INITIALIZED = 36
     } cplat_error_cause;
+    static_assert(sizeof(cplat_error_cause) == sizeof(int), "cplat_error_cause must be int-sized");
 
     /**
      *  @brief          OS 由来の詳細エラーをドメイン付きで保持します。

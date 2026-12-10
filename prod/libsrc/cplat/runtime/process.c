@@ -201,7 +201,7 @@ struct process_managed_run
     intptr_t doorbell;                                                    /* 中継の通知の資源 */
     int descendants;                                                      /* 0 以外: 子孫を管理する */
     int relay;                                                            /* 0 以外: 中継の対象である */
-    int relay_result; /* cplat_internal_shutdown_relay_check() の結果 */
+    cplat_internal_shutdown_relay_notice relay_result; /* cplat_internal_shutdown_relay_check() の結果 */
 #if defined(PLATFORM_LINUX)
     int pidfd; /* 子の pidfd。取得できない場合は -1 */
 #endif         /* PLATFORM_LINUX */
@@ -997,7 +997,8 @@ static void managed_close_outputs(struct process_managed_run *run);
  *  @return         `PROCESS_MANAGED_EXITED`、`PROCESS_MANAGED_DEADLINE`、`PROCESS_MANAGED_RELAY`、
  *                  `PROCESS_MANAGED_FAILED` のいずれかを返します。
  */
-static int managed_wait_child(struct process_managed_run *run, const cplat_deadline *deadline, const int watch_relay);
+static enum process_managed_event managed_wait_child(struct process_managed_run *run, const cplat_deadline *deadline,
+                                                     const int watch_relay);
 
 /**
  *  @brief          直接の子の終了の後に、パイプに残った出力を、上限の時間まで読み切ります。
@@ -4425,7 +4426,7 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
     cplat_deadline deadline;
     cplat_deadline phase_deadline;
     cplat_timespan reap_timeout;
-    int event;
+    enum process_managed_event event;
     int timed_out = 0;
     int result;
 
@@ -4716,7 +4717,8 @@ static void managed_close_outputs(struct process_managed_run *run)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int managed_wait_child(struct process_managed_run *run, const cplat_deadline *deadline, const int watch_relay)
+static enum process_managed_event managed_wait_child(struct process_managed_run *run, const cplat_deadline *deadline,
+                                                     const int watch_relay)
 {
     for (;;)
     {

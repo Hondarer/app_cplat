@@ -81,7 +81,7 @@ struct cplat_eventlog_sink
 
 /**
  *  @brief          トレース レベルをイベント タイプ・カテゴリ・イベント ID に写像します。
- *  @param[in]      level     トレース レベル (0=CRITICAL 〜 5=DEBUG)。範囲外は Information 扱い。
+ *  @param[in]      level     トレース レベル (CRITICAL 〜 DEBUG)。範囲外は Information 扱い。
  *  @param[out]     type      EventLog イベント タイプ (EVENTLOG_*_TYPE)。
  *  @param[out]     category  イベント カテゴリ (レベル毎に分離)。
  *  @param[in]      has_file_identifier      ファイル識別子がある場合は非 0。
@@ -95,8 +95,8 @@ struct cplat_eventlog_sink
  *  メッセージ定義 (eventlog_messages.mc) に、ID が 0 のカテゴリとイベントはありません。\n
  *  強制出力のレベルは、呼び出し元の tracer.c が通常のレベルへ変換してから渡します。
  */
-static void map_level(const int level, const int has_file_identifier, const int has_instance_identifier, WORD *type,
-                      WORD *category, DWORD *event_id);
+static void map_level(const cplat_trace_level level, const int has_file_identifier, const int has_instance_identifier,
+                      WORD *type, WORD *category, DWORD *event_id);
 
 /**
  *  @brief          キャッシュ用のワイド文字列へ安全にコピーします。
@@ -217,7 +217,7 @@ cplat_eventlog_sink *cplat_eventlog_sink_create(const char *source_name)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_eventlog_sink_write(cplat_eventlog_sink *handle, const int level, const int64_t file_identifier,
+int cplat_eventlog_sink_write(cplat_eventlog_sink *handle, const cplat_trace_level level, const int64_t file_identifier,
                               const char *instance_name, const int64_t instance_identifier, const char *message)
 {
     WORD type;
@@ -446,8 +446,8 @@ int cplat_eventlog_unregister_source(const char *source_name)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static void map_level(const int level, const int has_file_identifier, const int has_instance_identifier, WORD *type,
-                      WORD *category, DWORD *event_id)
+static void map_level(const cplat_trace_level level, const int has_file_identifier, const int has_instance_identifier,
+                      WORD *type, WORD *category, DWORD *event_id)
 {
     DWORD base_id;
 
@@ -471,14 +471,22 @@ static void map_level(const int level, const int has_file_identifier, const int 
     case CPLAT_TRACE_LEVEL_DEBUG:
         *type = EVENTLOG_INFORMATION_TYPE;
         break;
+    case CPLAT_TRACE_LEVEL_FORCE_CRITICAL:
+    case CPLAT_TRACE_LEVEL_FORCE_ERROR:
+    case CPLAT_TRACE_LEVEL_FORCE_WARNING:
+    case CPLAT_TRACE_LEVEL_FORCE_INFO:
+    case CPLAT_TRACE_LEVEL_FORCE_VERBOSE:
+    case CPLAT_TRACE_LEVEL_FORCE_DEBUG:
+    case CPLAT_TRACE_LEVEL_FORCE_NONE:
+    case CPLAT_TRACE_LEVEL_NONE:
     default:
         *type = EVENTLOG_INFORMATION_TYPE;
         break;
     }
 
-    if (level >= 0 && level < (int)CPLAT_EVENTLOG_LEVEL_COUNT)
+    if ((int)level >= 0 && (int)level < (int)CPLAT_EVENTLOG_LEVEL_COUNT)
     {
-        *category = (WORD)(level + 1);
+        *category = (WORD)((int)level + 1);
 
         if (has_file_identifier && has_instance_identifier)
         {
@@ -497,7 +505,7 @@ static void map_level(const int level, const int has_file_identifier, const int 
             base_id = EVENTLOG_EVENT_ID_NO_IDENTIFIER;
         }
 
-        *event_id = base_id + (DWORD)level;
+        *event_id = base_id + (DWORD)(int)level;
     }
     else
     {

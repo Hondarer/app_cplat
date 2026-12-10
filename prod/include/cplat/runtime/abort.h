@@ -42,6 +42,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/cplat_export.h>
+#include <assert.h>
 
 /**
  *  @ingroup        CPLAT_RUNTIME
@@ -62,6 +63,7 @@ extern "C"
         CPLAT_ABORT_KIND_ASSERTION_FAILED = 1, /**< @ref CPLAT_ASSERT の条件が偽。`message` は条件式の文字列。 */
         CPLAT_ABORT_KIND_REQUESTED = 2         /**< @ref CPLAT_ABORT の呼び出し。`message` は指定した理由。 */
     } cplat_abort_kind;
+    static_assert(sizeof(cplat_abort_kind) == sizeof(int), "cplat_abort_kind must be int-sized");
 
     /**
      *  @brief          異常終了の理由と発生位置を表すイベント情報です。

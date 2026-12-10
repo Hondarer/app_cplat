@@ -794,7 +794,7 @@ static void scenario_deferred_signal_terminates_on_end()
     }
 
     raise(SIGTERM);
-    fprintf(stderr, "deferred check=%d\n", cplat_internal_shutdown_relay_check(&waiter));
+    fprintf(stderr, "deferred check=%d\n", (int)cplat_internal_shutdown_relay_check(&waiter));
     fflush(stderr);
     cplat_internal_shutdown_relay_end(&waiter);
     fprintf(stderr, "returned\n");
@@ -823,14 +823,17 @@ TEST_F(shutdownTest, test_relay_notifies_waiters_on_each_request)
     // Pre-Assert
 
     // Act
-    int before = cplat_internal_shutdown_relay_check(&first);       // [手順] - 終了要求の前に確かめる。
-    test_shutdown_signal_handler(SIGINT);                           // [手順] - 1 回目の SIGINT を受ける。
-    int signaled = doorbell_is_signaled(doorbell);                  // [手順] - 通知の資源の状態を確かめる。
-    int first_result = cplat_internal_shutdown_relay_check(&first); // [手順] - 1 件目で確かめる。
-    int drained = doorbell_is_signaled(doorbell);                   // [手順] - 確かめた後の通知の資源を確かめる。
+    cplat_internal_shutdown_relay_notice before =
+        cplat_internal_shutdown_relay_check(&first); // [手順] - 終了要求の前に確かめる。
+    test_shutdown_signal_handler(SIGINT);            // [手順] - 1 回目の SIGINT を受ける。
+    int signaled = doorbell_is_signaled(doorbell);   // [手順] - 通知の資源の状態を確かめる。
+    cplat_internal_shutdown_relay_notice first_result =
+        cplat_internal_shutdown_relay_check(&first); // [手順] - 1 件目で確かめる。
+    int drained = doorbell_is_signaled(doorbell);    // [手順] - 確かめた後の通知の資源を確かめる。
     int second_begin = cplat_internal_shutdown_relay_begin(&second, &second_doorbell); // [手順] - 2 件目を登録する。
     test_shutdown_signal_handler(SIGINT); // [手順] - 終了要求 callback の実行後に、2 回目の SIGINT を受ける。
-    int second_result = cplat_internal_shutdown_relay_check(&second); // [手順] - 2 件目で確かめる。
+    cplat_internal_shutdown_relay_notice second_result =
+        cplat_internal_shutdown_relay_check(&second); // [手順] - 2 件目で確かめる。
     cplat_internal_shutdown_relay_end(&first);
     cplat_internal_shutdown_relay_end(&second);
 
@@ -882,8 +885,9 @@ TEST_F(shutdownTest, test_relay_defers_unhandled_signal_until_last_waiter_ends)
     test_shutdown_signal_handler(SIGTERM); // [手順] - 終了要求 callback がない状態で SIGTERM を受ける。
     int count_after_signal = g_call_count;
     int late_result = cplat_internal_shutdown_relay_begin(&late, &doorbell); // [手順] - 保留の間に新しく登録する。
-    int first_result = cplat_internal_shutdown_relay_check(&first);          // [手順] - 1 件目で確かめる。
-    cplat_internal_shutdown_relay_end(&first); // [手順] - 1 件目の登録を解除する (最後ではない)。
+    cplat_internal_shutdown_relay_notice first_result =
+        cplat_internal_shutdown_relay_check(&first); // [手順] - 1 件目で確かめる。
+    cplat_internal_shutdown_relay_end(&first);       // [手順] - 1 件目の登録を解除する (最後ではない)。
     int count_after_first = g_call_count;
     cplat_internal_shutdown_relay_end(&second); // [手順] - 最後の登録を解除する。
 
@@ -1059,8 +1063,9 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_signal_arrives_after_regis
     // Act
     int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録する。
     int count_after_begin = g_call_count;
-    int check_result = cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
-    cplat_internal_shutdown_relay_end(&waiter);                      // [手順] - 最後の登録を解除する。
+    cplat_internal_shutdown_relay_notice check_result =
+        cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
+    cplat_internal_shutdown_relay_end(&waiter);       // [手順] - 最後の登録を解除する。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result);     // [確認_正常系] - 登録を終えた後の終了要求では、登録が成功していること。
@@ -1271,8 +1276,10 @@ TEST_F(shutdownTest, test_relay_limited_event_waits_fitting_and_forces_others)
     std::thread handler([]()
                         { test_shutdown_relay_hold(CTRL_CLOSE_EVENT); }); // [手順] - CTRL_CLOSE_EVENT の保留を始める。
     Sleep(300);
-    int fitting_result = cplat_internal_shutdown_relay_check(&fitting);      // [手順] - 収まる実行で確かめる。
-    int exceeding_result = cplat_internal_shutdown_relay_check(&exceeding);  // [手順] - 収まらない実行で確かめる。
+    cplat_internal_shutdown_relay_notice fitting_result =
+        cplat_internal_shutdown_relay_check(&fitting); // [手順] - 収まる実行で確かめる。
+    cplat_internal_shutdown_relay_notice exceeding_result =
+        cplat_internal_shutdown_relay_check(&exceeding);                     // [手順] - 収まらない実行で確かめる。
     int late_result = cplat_internal_shutdown_relay_begin(&late, &doorbell); // [手順] - 保留の間に新しく登録する。
     test_shutdown_relay_signal_done(); // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
     handler.join();
@@ -1318,8 +1325,9 @@ TEST_F(shutdownTest, test_relay_limit_query_failure_forces_all_waiters)
 
     // Act
     test_shutdown_relay_hold(CTRL_LOGOFF_EVENT); // [手順] - CTRL_LOGOFF_EVENT の保留を行う (待たずに戻る)。
-    int result = cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
-    cplat_internal_shutdown_relay_end(&waiter); // [手順] - 強制終了された実行の登録を解除する (戻ること)。
+    cplat_internal_shutdown_relay_notice result =
+        cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
+    cplat_internal_shutdown_relay_end(&waiter);       // [手順] - 強制終了された実行の登録を解除する (戻ること)。
 
     // Assert
     EXPECT_EQ(CPLAT_INTERNAL_SHUTDOWN_RELAY_FORCED, result); // [確認_異常系] - 実行が FORCED を受けること。
@@ -1354,8 +1362,9 @@ TEST_F(shutdownTest, test_relay_ctrl_c_waits_without_limit)
     // Act
     std::thread handler([]() { test_shutdown_relay_hold(CTRL_C_EVENT); }); // [手順] - CTRL_C_EVENT の保留を始める。
     Sleep(300);
-    int result = cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
-    test_shutdown_relay_signal_done();                         // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
+    cplat_internal_shutdown_relay_notice result =
+        cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
+    test_shutdown_relay_signal_done();                // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
     handler.join();
 
     // Assert
@@ -1454,9 +1463,10 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_console_event_arrives_afte
     // Act
     int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録する。
     DWORD wait_result = WaitForSingleObject(reinterpret_cast<HANDLE>(doorbell),
-                                            5000U);                  // [手順] - ハンドラーの中継の通知を待つ。
-    int check_result = cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
-    test_shutdown_relay_signal_done(); // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
+                                            5000U); // [手順] - ハンドラーの中継の通知を待つ。
+    cplat_internal_shutdown_relay_notice check_result =
+        cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
+    test_shutdown_relay_signal_done();                // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
 
     if (handler.joinable())
     {

@@ -580,9 +580,9 @@ int cplat_interprocess_lock_export_descriptor(const cplat_interprocess_lock *loc
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return cplat_internal_interprocess_sync_descriptor_export(
-        lock->identity, (uint8_t)CPLAT_INTERPROCESS_SYNC_KIND_LOCK, (uint8_t)CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
-        descriptor, descriptor_size);
+    return cplat_internal_interprocess_sync_descriptor_export(lock->identity, CPLAT_INTERPROCESS_SYNC_KIND_LOCK,
+                                                              CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor,
+                                                              descriptor_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -598,9 +598,9 @@ int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t des
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, (uint8_t)CPLAT_INTERPROCESS_SYNC_KIND_LOCK,
-        (uint8_t)CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, &identity);
+    result = cplat_internal_interprocess_sync_descriptor_import(descriptor, descriptor_size,
+                                                                CPLAT_INTERPROCESS_SYNC_KIND_LOCK,
+                                                                CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, &identity);
     if (result != CPLAT_OK)
     {
         return result;
@@ -683,9 +683,9 @@ int cplat_interprocess_rwlock_export_descriptor(const cplat_interprocess_rwlock 
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return cplat_internal_interprocess_sync_descriptor_export(
-        lock->identity, (uint8_t)CPLAT_INTERPROCESS_SYNC_KIND_RWLOCK,
-        (uint8_t)CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor, descriptor_size);
+    return cplat_internal_interprocess_sync_descriptor_export(lock->identity, CPLAT_INTERPROCESS_SYNC_KIND_RWLOCK,
+                                                              CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor,
+                                                              descriptor_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -701,9 +701,9 @@ int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t d
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, descriptor_size, (uint8_t)CPLAT_INTERPROCESS_SYNC_KIND_RWLOCK,
-        (uint8_t)CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, &identity);
+    result = cplat_internal_interprocess_sync_descriptor_import(descriptor, descriptor_size,
+                                                                CPLAT_INTERPROCESS_SYNC_KIND_RWLOCK,
+                                                                CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, &identity);
     if (result != CPLAT_OK)
     {
         return result;

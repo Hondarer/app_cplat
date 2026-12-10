@@ -35,15 +35,21 @@ typedef struct cplat_internal_clock_local_resolution
     int64_t utc_seconds;
     int32_t utc_offset_seconds;
     int32_t year;
+    cplat_local_time_ambiguous ambiguous;
     uint8_t month;
     uint8_t day;
     uint8_t hour;
     uint8_t minute;
     uint8_t second;
     int8_t is_dst;
-    uint8_t ambiguous;
-    uint8_t padding;
+    uint8_t padding[6];
 } cplat_internal_clock_local_resolution;
+
+/* 先後の値が列挙子のいずれかであることを判定する。enum の型にも範囲外の値が入り得るため、境界で検証する。 */
+static inline bool cplat_internal_clock_local_ambiguous_is_valid(const cplat_local_time_ambiguous value)
+{
+    return value == CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER || value == CPLAT_LOCAL_TIME_AMBIGUOUS_LATER;
+}
 
 static inline uint64_t cplat_internal_clock_magnitude(const int64_t value)
 {
@@ -152,7 +158,8 @@ static inline void cplat_internal_clock_split_nanoseconds(const int64_t value, i
 /* OS ごとの既存タイムゾーン規則で、Civil/UTC の対応全体を解決する。 */
 int cplat_internal_clock_local_resolve(const int year, const int month, const int day, const int hour, const int minute,
                                        const int second, const int64_t nanosecond, const int has_utc,
-                                       const int64_t known_utc_seconds, const int ambiguous_request,
+                                       const int64_t known_utc_seconds,
+                                       const cplat_local_time_ambiguous ambiguous_request,
                                        cplat_internal_clock_local_resolution *resolution_out);
 
 /* Unix epoch からの日数と先発グレゴリオ暦を相互変換する。 */

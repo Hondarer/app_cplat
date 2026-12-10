@@ -47,6 +47,7 @@
 #include <cplat/cplat_export.h>
 #include <cplat/session/session_id.h>
 #include <cplat/trace/tracer.h>
+#include <assert.h>
 
 /**
  *  @ingroup        CPLAT_SERVICE
@@ -157,6 +158,7 @@ extern "C"
         CPLAT_SERVICE_EVENT_SESSION_UNLOCK =
             9 /**< ロックの解除。Windows: WTS_SESSION_UNLOCK / Linux: LockedHint が偽になる変化。 */
     } cplat_service_event_type;
+    static_assert(sizeof(cplat_service_event_type) == sizeof(int), "cplat_service_event_type must be int-sized");
 
 /** @ref cplat_service_event_info の `flags` に設定する、リモートからのセッションを表すフラグ。 */
 #define CPLAT_SERVICE_EVENT_FLAG_REMOTE 0x00000001U

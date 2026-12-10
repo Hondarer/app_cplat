@@ -43,6 +43,7 @@
 #ifndef CPLAT_SYNC_ATOMIC_H
 #define CPLAT_SYNC_ATOMIC_H
 
+#include <assert.h>
 #include <stdint.h>
 
 #include <cplat/base/compiler.h>
@@ -95,6 +96,7 @@ extern "C"
         CPLAT_MEMORY_ORDER_ACQ_REL = 3, /**< ACQUIRE と RELEASE の両方。読み書きを伴う操作に使う。 */
         CPLAT_MEMORY_ORDER_SEQ_CST = 4  /**< すべてのスレッドから同じ順序に見える、最も強い順序。 */
     } cplat_memory_order;
+    static_assert(sizeof(cplat_memory_order) == sizeof(int), "cplat_memory_order must be int-sized");
 
     /** アトミックに操作する符号なし 8 ビット整数です。状態値の配列など、小さな値に使います。 */
     typedef struct cplat_atomic_u8

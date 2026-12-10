@@ -85,7 +85,7 @@ static void session_linux_build_info(const char *id, int is_greeter, cplat_sessi
  *  @param[in]      state_text sd_session_get_state() が返した文字列。
  *  @return         @ref cplat_session_state の値を返します。
  */
-static uint32_t session_linux_convert_state(const char *state_text);
+static cplat_session_state session_linux_convert_state(const char *state_text);
 
 /**
  *  @brief          sd_get_sessions() が確保した文字列の配列を解放します。
@@ -422,11 +422,11 @@ static void session_linux_build_info(const char *id, const int is_greeter, cplat
 
     if (is_greeter != 0)
     {
-        info_out->state = (uint32_t)CPLAT_SESSION_STATE_NO_USER;
+        info_out->state = CPLAT_SESSION_STATE_NO_USER;
     }
     else
     {
-        info_out->state = (uint32_t)CPLAT_SESSION_STATE_OTHER;
+        info_out->state = CPLAT_SESSION_STATE_OTHER;
 
         if (sd_session_get_state(id, &state_text) >= 0)
         {
@@ -449,19 +449,19 @@ static void session_linux_build_info(const char *id, const int is_greeter, cplat
 
 /* Doxygen コメントは、宣言に記載 */
 
-static uint32_t session_linux_convert_state(const char *state_text)
+static cplat_session_state session_linux_convert_state(const char *state_text)
 {
     if (strcmp(state_text, SESSION_LINUX_STATE_ACTIVE) == 0)
     {
-        return (uint32_t)CPLAT_SESSION_STATE_ACTIVE;
+        return CPLAT_SESSION_STATE_ACTIVE;
     }
 
     if (strcmp(state_text, SESSION_LINUX_STATE_ONLINE) == 0)
     {
-        return (uint32_t)CPLAT_SESSION_STATE_DISCONNECTED;
+        return CPLAT_SESSION_STATE_DISCONNECTED;
     }
 
-    return (uint32_t)CPLAT_SESSION_STATE_OTHER;
+    return CPLAT_SESSION_STATE_OTHER;
 }
 
 /* Doxygen コメントは、宣言に記載 */

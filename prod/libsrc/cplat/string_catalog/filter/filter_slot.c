@@ -167,13 +167,13 @@ static double real_of_number(const number *value);
  *  @return         -1、0、1、または NaN を含む場合は ORDER_UNORDERED。
  */
 static int compare_numbers(const number *left, const number *right);
-static bool is_order_accepted(const uint8_t operator_kind, const int order);
+static bool is_order_accepted(const string_catalog_filter_operator operator_kind, const int order);
 
 /** 数値の定数を比較用の数値へ変換します。 */
 static number number_from_constant(const evaluation_context *context, const string_catalog_filter_constant *constant);
 static unsigned char to_lower_ascii(const unsigned char character);
 static bool equals_bytes(const char *left, const char *right, const size_t length, const bool ignores_case);
-static bool match_string(const uint8_t operator_kind, const char *subject, const char *pattern,
+static bool match_string(const string_catalog_filter_operator operator_kind, const char *subject, const char *pattern,
                          const size_t pattern_length);
 
 /**
@@ -206,7 +206,8 @@ static truth_value evaluate_number(const evaluation_context *context,
  *
  *  成立しない組み合わせは、その項目では偽とします (設計資料「引数のデータ型と比較規則」)。
  */
-static bool is_argument_comparable(const argument_class kind_class, const uint8_t constant_kind);
+static bool is_argument_comparable(const argument_class kind_class,
+                                   const string_catalog_filter_constant_kind constant_kind);
 static truth_value evaluate_predicate(const evaluation_context *context,
                                       const string_catalog_filter_instruction *instruction);
 static truth_value truth_not(const truth_value value);
@@ -1134,7 +1135,7 @@ static int compare_numbers(const number *left, const number *right)
  * NaN を含む比較は ORDER_UNORDERED になり、!= だけが真になる。
  * 規則は app/cplat/docs/proposals/string-catalog-filter-design.md の「引数のデータ型と比較規則」節に記録されている。
  */
-static bool is_order_accepted(const uint8_t operator_kind, const int order)
+static bool is_order_accepted(const string_catalog_filter_operator operator_kind, const int order)
 {
     switch (operator_kind)
     {
@@ -1151,6 +1152,16 @@ static bool is_order_accepted(const uint8_t operator_kind, const int order)
         return order == 1;
     case STRING_CATALOG_FILTER_OPERATOR_GREATER_EQUAL:
         return (order == 1) || (order == 0);
+    case STRING_CATALOG_FILTER_OPERATOR_BETWEEN:
+    case STRING_CATALOG_FILTER_OPERATOR_HAS:
+    case STRING_CATALOG_FILTER_OPERATOR_STARTS_WITH:
+    case STRING_CATALOG_FILTER_OPERATOR_ENDS_WITH:
+    case STRING_CATALOG_FILTER_OPERATOR_CONTAINS:
+    case STRING_CATALOG_FILTER_OPERATOR_STARTS_WITH_I:
+    case STRING_CATALOG_FILTER_OPERATOR_ENDS_WITH_I:
+    case STRING_CATALOG_FILTER_OPERATOR_CONTAINS_I:
+    case STRING_CATALOG_FILTER_OPERATOR_MATCHES:
+    case STRING_CATALOG_FILTER_OPERATOR_MATCHES_I:
     default:
         return false;
     }
@@ -1207,7 +1218,7 @@ static bool equals_bytes(const char *left, const char *right, const size_t lengt
     return true;
 }
 
-static bool match_string(const uint8_t operator_kind, const char *subject, const char *pattern,
+static bool match_string(const string_catalog_filter_operator operator_kind, const char *subject, const char *pattern,
                          const size_t pattern_length)
 {
     const size_t subject_length = strlen(subject);
@@ -1216,7 +1227,7 @@ static bool match_string(const uint8_t operator_kind, const char *subject, const
      * starts_with、ends_with、contains の大文字と小文字を区別しない版は、STARTS_WITH_I 以降の値である。
      * 区別する版は、それより前の値である。
      */
-    const bool ignores_case = (operator_kind >= (uint8_t)STRING_CATALOG_FILTER_OPERATOR_STARTS_WITH_I);
+    const bool ignores_case = (operator_kind >= STRING_CATALOG_FILTER_OPERATOR_STARTS_WITH_I);
 
     switch (operator_kind)
     {
@@ -1247,6 +1258,14 @@ static bool match_string(const uint8_t operator_kind, const char *subject, const
         }
 
         return false;
+    case STRING_CATALOG_FILTER_OPERATOR_LESS:
+    case STRING_CATALOG_FILTER_OPERATOR_LESS_EQUAL:
+    case STRING_CATALOG_FILTER_OPERATOR_GREATER:
+    case STRING_CATALOG_FILTER_OPERATOR_GREATER_EQUAL:
+    case STRING_CATALOG_FILTER_OPERATOR_BETWEEN:
+    case STRING_CATALOG_FILTER_OPERATOR_HAS:
+    case STRING_CATALOG_FILTER_OPERATOR_MATCHES:
+    case STRING_CATALOG_FILTER_OPERATOR_MATCHES_I:
     default:
         return false;
     }
@@ -1321,7 +1340,8 @@ static truth_value evaluate_string(const evaluation_context *context,
                 return TRUTH_VALUE_TRUE;
             }
         }
-        else if (match_string(instruction->operator_kind, subject, constant.text, constant.header.length))
+        else if (match_string((string_catalog_filter_operator)instruction->operator_kind, subject, constant.text,
+                              constant.header.length))
         {
             return TRUTH_VALUE_TRUE;
         }
@@ -1377,7 +1397,8 @@ static truth_value evaluate_number(const evaluation_context *context,
         offset = constant.next_offset;
         literal = number_from_constant(context, &constant);
 
-        if (is_order_accepted(instruction->operator_kind, compare_numbers(subject, &literal)))
+        if (is_order_accepted((string_catalog_filter_operator)instruction->operator_kind,
+                              compare_numbers(subject, &literal)))
         {
             return TRUTH_VALUE_TRUE;
         }
@@ -1388,7 +1409,8 @@ static truth_value evaluate_number(const evaluation_context *context,
 
 /* Doxygen コメントは、宣言に記載 */
 
-static bool is_argument_comparable(const argument_class kind_class, const uint8_t constant_kind)
+static bool is_argument_comparable(const argument_class kind_class,
+                                   const string_catalog_filter_constant_kind constant_kind)
 {
     switch (constant_kind)
     {
@@ -1397,6 +1419,11 @@ static bool is_argument_comparable(const argument_class kind_class, const uint8_
         return kind_class == ARGUMENT_CLASS_STRING;
     case STRING_CATALOG_FILTER_CONSTANT_KIND_NULL:
         return (kind_class == ARGUMENT_CLASS_STRING) || (kind_class == ARGUMENT_CLASS_POINTER);
+    case STRING_CATALOG_FILTER_CONSTANT_KIND_INTEGER:
+    case STRING_CATALOG_FILTER_CONSTANT_KIND_FLOAT:
+    case STRING_CATALOG_FILTER_CONSTANT_KIND_CHARACTER:
+    case STRING_CATALOG_FILTER_CONSTANT_KIND_IDENTIFIER:
+    case STRING_CATALOG_FILTER_CONSTANT_KIND_ARGUMENT_NAME:
     default:
         return kind_class != ARGUMENT_CLASS_STRING;
     }
@@ -1472,7 +1499,7 @@ static truth_value evaluate_predicate(const evaluation_context *context,
     /* 定数は検証済みであり、読み取りが失敗しないため、戻り値は明示的に破棄する。 */
     (void)string_catalog_filter_read_constant(context->constants, context->constant_size, offset, &constant);
 
-    if (!is_argument_comparable(kind_class, constant.header.kind))
+    if (!is_argument_comparable(kind_class, (string_catalog_filter_constant_kind)constant.header.kind))
     {
         return TRUTH_VALUE_FALSE;
     }
@@ -1933,7 +1960,8 @@ static cplat_string_catalog_filter_line_error compile_line_patterns(const cplat_
             (void)string_catalog_filter_read_constant(constants, header.constant_size, constant.next_offset, &constant);
         }
 
-        if (string_catalog_filter_create_pattern(constant.text, instruction.operator_kind,
+        if (string_catalog_filter_create_pattern(constant.text,
+                                                 (string_catalog_filter_operator)instruction.operator_kind,
                                                  &patterns[constant.header.slot]) != CPLAT_OK)
         {
             return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN;
@@ -2160,21 +2188,21 @@ static void build_plane(const cplat_string_catalog_filter_slot *slot, filter_pla
 
         for (uint32_t line_index = 0; line_index < target->line_count; line_index++)
         {
-            uint8_t state;
+            truth_value state;
 
             if (!is_line_enabled(target, line_index))
             {
                 continue;
             }
 
-            state = line_states_of(slot, target, line_index)[entry_index];
-            if (state == (uint8_t)TRUTH_VALUE_TRUE)
+            state = (truth_value)line_states_of(slot, target, line_index)[entry_index];
+            if (state == TRUTH_VALUE_TRUE)
             {
                 is_always = true;
                 break;
             }
 
-            if (state == (uint8_t)TRUTH_VALUE_UNKNOWN)
+            if (state == TRUTH_VALUE_UNKNOWN)
             {
                 dependent_lines[line_index / LINE_WORD_BITS] |= (uint64_t)1U << (line_index % LINE_WORD_BITS);
                 has_dependent = true;
@@ -2433,7 +2461,8 @@ static void collect_line_warnings(const cplat_string_catalog_filter_slot *slot, 
             }
 
             if ((argument_index < 0) ||
-                is_argument_comparable(class_of_argument(entry->arguments[argument_index].kind), constant.header.kind))
+                is_argument_comparable(class_of_argument(entry->arguments[argument_index].kind),
+                                       (string_catalog_filter_constant_kind)constant.header.kind))
             {
                 continue;
             }

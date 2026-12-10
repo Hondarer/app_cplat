@@ -761,7 +761,7 @@ TEST_F(serviceTest, dispatch_event_without_session_id)
     EXPECT_EQ("", g_event_session_ids[0]); // [確認_正常系] - g_event_session_ids[0] が空文字列であること。
     EXPECT_EQ(0U, g_events[0].flags);      // [確認_正常系] - g_events[0].flags が 0U であること。
     // [確認_正常系] - g_events[0].user.kind が CPLAT_ACCOUNT_KIND_NONE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE), g_events[0].user.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_NONE, g_events[0].user.kind);
 }
 
 // NULL や on_reload 未設定では再読込を配送しないことの確認

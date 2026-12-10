@@ -612,7 +612,7 @@ TEST(accountLsaTest, s4u_logon_returns_invalid_argument_when_id_is_group)
     NiceMock<Mock_cplat> mock_cplat;                                           // [状態] - cplat の mock を用意する。
     setup_lsa_success(mock_windows, mock_ntsecapi, mock_cplat);                // [状態] - LSA が成功する状態にする。
     cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - USER の識別子を作る。
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP);                 // [状態] - 種別を GROUP にする。
+    id.kind = CPLAT_ACCOUNT_KIND_GROUP;                                        // [状態] - 種別を GROUP にする。
     HANDLE handle = kFilledHandle;                                             // [状態] - 出力先へ値を入れる。
 
     // Pre-Assert

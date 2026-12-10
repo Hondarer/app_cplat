@@ -54,6 +54,7 @@ extern "C"
         CPLAT_SHUTDOWN_REASON_PROCESS_TERMINATING = 1,    /**< 終了処理中で待機を避けるべき終了。 */
         CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT = 2 /**< シグナルまたはコンソール イベント。 */
     } cplat_shutdown_reason;
+    static_assert(sizeof(cplat_shutdown_reason) == sizeof(int), "cplat_shutdown_reason must be int-sized");
 
     /**
      *  @enum           cplat_shutdown_code_kind
@@ -66,6 +67,7 @@ extern "C"
         CPLAT_SHUTDOWN_CODE_KIND_SIGNAL_NUMBER = 2,    /**< `SIGINT` などのシグナル番号。 */
         CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE = 3 /**< Windows `CTRL_*_EVENT`。 */
     } cplat_shutdown_code_kind;
+    static_assert(sizeof(cplat_shutdown_code_kind) == sizeof(int), "cplat_shutdown_code_kind must be int-sized");
 
     /**
      *  @brief          終了イベント情報です。

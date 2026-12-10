@@ -127,7 +127,7 @@ TEST_F(symLoaderResolveTest, rejects_invalid_arguments_without_changing_outputs)
 {
     size_t count = 42u;
     int value = 42;
-    int reason = 42;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY;
     void *address = reinterpret_cast<void *>(1);
     const char *lib_name = "kept";
     const char *func_name = "kept";
@@ -165,12 +165,12 @@ TEST_F(symLoaderResolveTest, rejects_invalid_arguments_without_changing_outputs)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_sym_loader_get(&entry_, 0u, &address));
     // [確認_異常系] - 診断の範囲外を拒否する。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_sym_loader_reject_get(&entry_, 0u, &lib_name, &func_name, &reason));
-    EXPECT_EQ(42u, count);                           // [確認_異常系] - 件数を変更しない。
-    EXPECT_EQ(42, value);                            // [確認_異常系] - 状態値を変更しない。
-    EXPECT_EQ(42, reason);                           // [確認_異常系] - 診断理由を変更しない。
-    EXPECT_EQ(reinterpret_cast<void *>(1), address); // [確認_異常系] - アドレスを変更しない。
-    EXPECT_STREQ("kept", lib_name);                  // [確認_異常系] - ライブラリ名を変更しない。
-    EXPECT_STREQ("kept", func_name);                 // [確認_異常系] - 関数名を変更しない。
+    EXPECT_EQ(42u, count);                                    // [確認_異常系] - 件数を変更しない。
+    EXPECT_EQ(42, value);                                     // [確認_異常系] - 状態値を変更しない。
+    EXPECT_EQ(CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY, reason); // [確認_異常系] - 診断理由を変更しない。
+    EXPECT_EQ(reinterpret_cast<void *>(1), address);          // [確認_異常系] - アドレスを変更しない。
+    EXPECT_STREQ("kept", lib_name);                           // [確認_異常系] - ライブラリ名を変更しない。
+    EXPECT_STREQ("kept", func_name);                          // [確認_異常系] - 関数名を変更しない。
 }
 // [サブ手順参照 名前=symLoaderResolveTest.TearDown]
 
@@ -185,7 +185,7 @@ TEST_F(symLoaderResolveTest, refuses_access_while_release_is_pending)
     cplat_atomic_store_i32(&entry_.failed, 1, CPLAT_MEMORY_ORDER_RELAXED);
     size_t count = 42u;
     int value = 42;
-    int reason = 42;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY;
     void *address = reinterpret_cast<void *>(1);
     const char *lib_name = "kept";
     const char *func_name = "kept";
@@ -205,7 +205,7 @@ TEST_F(symLoaderResolveTest, refuses_access_while_release_is_pending)
     EXPECT_EQ(42u, count);                                                  // [確認_異常系] - 件数を変更しない。
     EXPECT_EQ(reinterpret_cast<void *>(1), address);                        // [確認_異常系] - アドレスを変更しない。
     EXPECT_EQ(42, value);                                                   // [確認_異常系] - 状態値を変更しない。
-    EXPECT_EQ(42, reason);                                                  // [確認_異常系] - 診断理由を変更しない。
+    EXPECT_EQ(CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY, reason);               // [確認_異常系] - 診断理由を変更しない。
     EXPECT_STREQ("kept", lib_name);                                   // [確認_異常系] - ライブラリ名を変更しない。
     EXPECT_STREQ("kept", func_name);                                  // [確認_異常系] - 関数名を変更しない。
     EXPECT_EQ(CPLAT_OK, cplat_sym_loader_is_failed(&entry_, &value)); // [確認_正常系] - 失敗状態を取得する。
@@ -301,7 +301,7 @@ TEST_F(symLoaderResolveTest, marks_undefined_when_lib_name_is_empty)
 {
     const char *lib_name = nullptr;
     const char *func_name = nullptr;
-    int reason = 0;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_NONE;
 
     // Arrange
     // [サブ手順参照 名前=symLoaderResolveTest.set_names]
@@ -336,7 +336,7 @@ TEST_F(symLoaderResolveTest, marks_undefined_when_func_name_is_empty)
 {
     const char *lib_name = nullptr;
     const char *func_name = nullptr;
-    int reason = 0;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_NONE;
 
     // Arrange
     // [サブ手順参照 名前=symLoaderResolveTest.set_names]
@@ -365,7 +365,7 @@ TEST_F(symLoaderResolveTest, rejects_open_when_configured_name_is_255_bytes)
 {
     const char *lib_name = nullptr;
     const char *func_name = nullptr;
-    int reason = 0;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_NONE;
     std::string long_name(255u, 'a');
 
     // Arrange
@@ -398,7 +398,7 @@ TEST_F(symLoaderResolveTest, rejects_name_longer_than_255_bytes)
 {
     const char *lib_name = nullptr;
     const char *func_name = nullptr;
-    int reason = 0;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_NONE;
     std::string long_name(256u, 'a');
 
     // Arrange
@@ -429,7 +429,7 @@ TEST_F(symLoaderResolveTest, marks_open_error_when_library_is_missing)
 {
     const char *lib_name = nullptr;
     const char *func_name = nullptr;
-    int reason = 0;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_NONE;
 
     // Arrange
     // [サブ手順参照 名前=symLoaderResolveTest.set_names]
@@ -461,7 +461,7 @@ TEST_F(symLoaderResolveTest, releases_handle_when_symbol_is_missing)
 {
     const char *lib_name = nullptr;
     const char *func_name = nullptr;
-    int reason = 0;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_NONE;
 
     // Arrange
     // [サブ手順参照 名前=symLoaderResolveTest.set_names]
@@ -492,7 +492,7 @@ TEST_F(symLoaderResolveTest, rejects_partial_default_and_keeps_usable_target)
 {
     const char *lib_name = nullptr;
     const char *func_name = nullptr;
-    int reason = 0;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_NONE;
 
     // Arrange
     // [サブ手順参照 名前=symLoaderResolveTest.set_names]
@@ -534,8 +534,8 @@ TEST_F(symLoaderResolveTest, rejects_mixed_default_for_every_adopted_target)
     const char *first_func = nullptr;
     const char *second_lib = nullptr;
     const char *second_func = nullptr;
-    int first_reason = 0;
-    int second_reason = 0;
+    cplat_sym_loader_reject_reason first_reason = CPLAT_SYM_LOADER_REJECT_NONE;
+    cplat_sym_loader_reject_reason second_reason = CPLAT_SYM_LOADER_REJECT_NONE;
 
     // Arrange
     // [サブ手順参照 名前=symLoaderResolveTest.set_names]
@@ -580,8 +580,8 @@ TEST_F(symLoaderResolveTest, places_duplicate_key_rejects_before_adopted_rejects
     const char *first_func = nullptr;
     const char *second_lib = nullptr;
     const char *second_func = nullptr;
-    int first_reason = 0;
-    int second_reason = 0;
+    cplat_sym_loader_reject_reason first_reason = CPLAT_SYM_LOADER_REJECT_NONE;
+    cplat_sym_loader_reject_reason second_reason = CPLAT_SYM_LOADER_REJECT_NONE;
     cplat_sym_loader_reject_item *grown;
 
     // Arrange
@@ -633,7 +633,7 @@ TEST_F(symLoaderResolveTest, places_duplicate_key_rejects_before_adopted_rejects
 TEST_F(symLoaderResolveTest, rejects_null_output_pointers)
 {
     const char *func_name = "kept";
-    int reason = 99;
+    cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_MIXED_DEFAULT;
 
     // Arrange
 
@@ -648,7 +648,9 @@ TEST_F(symLoaderResolveTest, rejects_null_output_pointers)
     // [確認_異常系] - cplat_sym_loader_reject_get() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
     EXPECT_STREQ("kept", func_name); // [確認_異常系] - func_name が "kept" であること。(出力へ書き込まないことの確認)
-    EXPECT_EQ(99, reason);           // [確認_異常系] - reason が 99 であること。(出力へ書き込まないことの確認)
+    EXPECT_EQ(
+        CPLAT_SYM_LOADER_REJECT_MIXED_DEFAULT,
+        reason); // [確認_異常系] - reason が CPLAT_SYM_LOADER_REJECT_MIXED_DEFAULT であること。(出力へ書き込まないことの確認)
     // [確認_異常系] - entry_.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 0 であること。(解決を始めないことの確認)
     EXPECT_EQ(0, cplat_atomic_load_i32(&entry_.resolved, CPLAT_MEMORY_ORDER_RELAXED));
 }

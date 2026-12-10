@@ -93,12 +93,12 @@ static_assert(TRACE_REGISTRY_INITIAL_CAPACITY > 0U, "トレース レジスト�
 /** TRACER_FILE_NAME_BUF_SIZE と ".log" を収める配列 [byte] です。 */
 #define TRACER_LOG_FILE_NAME_BUF_SIZE 288U
 
-enum trace_handle_state
+typedef enum trace_handle_state
 {
     TRACE_HANDLE_ACTIVE = 0,
     TRACE_HANDLE_DISPOSING,
     TRACE_HANDLE_DISPOSED
-};
+} trace_handle_state;
 
 /**
  *  @brief  トレース フック エントリ構造体 (内部定義) です。
@@ -143,7 +143,7 @@ struct cplat_tracer
     cplat_trace_level file_level;
     cplat_trace_level stderr_level;
     int running;
-    int lifecycle_state;
+    trace_handle_state lifecycle_state;
 
     cplat_tracer_hook_entry *hook_head;
 };
@@ -259,9 +259,9 @@ static int to_etw_level(const cplat_trace_level lv);
 /**
  *  @brief          トレース レベルを EventLog のレベルへ変換します。
  *  @param[in]      lv  変換元のトレース レベル。
- *  @return         対応する EventLog のレベル値 (0 から 5)。定義されていない値はそのまま返します。
+ *  @return         対応する EventLog のレベル値 (CRITICAL から DEBUG)。定義されていない値はそのまま返します。
  */
-static int to_eventlog_level(const cplat_trace_level lv);
+static cplat_trace_level to_eventlog_level(const cplat_trace_level lv);
 #endif /* PLATFORM_ */
 
 /**
@@ -1949,23 +1949,23 @@ static int to_etw_level(const cplat_trace_level lv)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int to_eventlog_level(const cplat_trace_level lv)
+static cplat_trace_level to_eventlog_level(const cplat_trace_level lv)
 {
     switch (lv)
     {
     case CPLAT_TRACE_LEVEL_FORCE_CRITICAL:
-        return (int)CPLAT_TRACE_LEVEL_CRITICAL;
+        return CPLAT_TRACE_LEVEL_CRITICAL;
     case CPLAT_TRACE_LEVEL_FORCE_ERROR:
-        return (int)CPLAT_TRACE_LEVEL_ERROR;
+        return CPLAT_TRACE_LEVEL_ERROR;
     case CPLAT_TRACE_LEVEL_FORCE_WARNING:
-        return (int)CPLAT_TRACE_LEVEL_WARNING;
+        return CPLAT_TRACE_LEVEL_WARNING;
 
     /* 強制出力の VERBOSE、DEBUG、NONE は EventLog 側の運用方針に合わせ、常時記録の INFO へ引き上げる。 */
     case CPLAT_TRACE_LEVEL_FORCE_INFO:
     case CPLAT_TRACE_LEVEL_FORCE_VERBOSE:
     case CPLAT_TRACE_LEVEL_FORCE_DEBUG:
     case CPLAT_TRACE_LEVEL_FORCE_NONE:
-        return (int)CPLAT_TRACE_LEVEL_INFO;
+        return CPLAT_TRACE_LEVEL_INFO;
     case CPLAT_TRACE_LEVEL_CRITICAL:
     case CPLAT_TRACE_LEVEL_ERROR:
     case CPLAT_TRACE_LEVEL_WARNING:
@@ -1974,7 +1974,7 @@ static int to_eventlog_level(const cplat_trace_level lv)
     case CPLAT_TRACE_LEVEL_DEBUG:
     case CPLAT_TRACE_LEVEL_NONE:
     default:
-        return (int)lv;
+        return lv;
     }
 }
 
@@ -2587,7 +2587,7 @@ static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const
     if (handle->file_handle != NULL && should_output(level, handle->file_level))
     {
         file_result =
-            cplat_internal_trace_file_sink_write_text(handle->file_handle, (int)level, effective_timestamp, ts, msg);
+            cplat_internal_trace_file_sink_write_text(handle->file_handle, level, effective_timestamp, ts, msg);
     }
 
     if (should_output(level, handle->stderr_level))

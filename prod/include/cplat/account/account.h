@@ -38,6 +38,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/cplat_export.h>
 
+#include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -67,6 +68,7 @@ extern "C"
         CPLAT_ACCOUNT_KIND_USER = 1, /**< ユーザー。 */
         CPLAT_ACCOUNT_KIND_GROUP = 2 /**< グループ。 */
     } cplat_account_kind;
+    static_assert(sizeof(cplat_account_kind) == sizeof(int), "cplat_account_kind must be int-sized");
 
     /** 現在のプロセスから取得するアカウントの区分。 */
     typedef enum cplat_account_current
@@ -75,12 +77,13 @@ extern "C"
         CPLAT_ACCOUNT_CURRENT_EFFECTIVE =
             2 /**< Linux: 実効 ID / Windows: 偽装中はスレッドのトークン、それ以外はプロセスのトークン。 */
     } cplat_account_current;
+    static_assert(sizeof(cplat_account_current) == sizeof(int), "cplat_account_current must be int-sized");
 
     /** アカウント識別子。値型であり、代入でコピーできます。 */
     typedef struct cplat_account_id
     {
-        uint32_t kind; /**< cplat_account_kind の値。 */
-        uint32_t size; /**< value の有効な長さ [byte]。 */
+        cplat_account_kind kind; /**< 種別。 */
+        uint32_t size;           /**< value の有効な長さ [byte]。 */
         uint8_t value
             [CPLAT_ACCOUNT_ID_VALUE_SIZE]; /**< Linux: uid または gid (4 [byte]、ホストのバイト順) / Windows: SID。 */
     } cplat_account_id;

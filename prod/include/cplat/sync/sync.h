@@ -35,6 +35,7 @@
 #ifndef CPLAT_SYNC_H
 #define CPLAT_SYNC_H
 
+#include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -58,6 +59,8 @@ extern "C"
     {
         CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE = 1 /**< ロック ファイルを使用するバックエンド。 */
     } cplat_interprocess_sync_backend;
+    static_assert(sizeof(cplat_interprocess_sync_backend) == sizeof(int),
+                  "cplat_interprocess_sync_backend must be int-sized");
 
     typedef struct cplat_local_lock cplat_local_lock;                   /**< プロセス内ミューテックス。 */
     typedef struct cplat_condvar cplat_condvar;                         /**< プロセス内条件変数。 */

@@ -605,20 +605,20 @@ TEST(sessionWindowsTest, enumerate_returns_sessions)
     EXPECT_EQ(3U, count);                        // [確認_正常系] - 件数が 3 であること。
     EXPECT_STREQ("1", infos[0].session_id.text); // [確認_正常系] - 1 件目の識別子が "1" であること。
     // [確認_正常系] - 1 件目の状態が CPLAT_SESSION_STATE_ACTIVE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_ACTIVE), infos[0].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_ACTIVE, infos[0].state);
     EXPECT_EQ(0U, infos[0].flags); // [確認_正常系] - 1 件目のフラグが 0 であること。
     // [確認_正常系] - 1 件目のユーザーが alice の識別子であること。
     EXPECT_EQ(0, std::memcmp(&alice_id, &infos[0].user, sizeof(infos[0].user)));
     EXPECT_STREQ("2", infos[1].session_id.text); // [確認_正常系] - 2 件目の識別子が "2" であること。
     // [確認_正常系] - 2 件目の状態が CPLAT_SESSION_STATE_DISCONNECTED であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_DISCONNECTED), infos[1].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_DISCONNECTED, infos[1].state);
     // [確認_正常系] - 2 件目のフラグが CPLAT_SESSION_FLAG_REMOTE であること。
     EXPECT_EQ(CPLAT_SESSION_FLAG_REMOTE, infos[1].flags);
     // [確認_正常系] - 2 件目のユーザーが bob の識別子であること。
     EXPECT_EQ(0, std::memcmp(&bob_id, &infos[1].user, sizeof(infos[1].user)));
     EXPECT_STREQ("3", infos[2].session_id.text); // [確認_正常系] - 3 件目の識別子が "3" であること。
     // [確認_正常系] - 3 件目の状態が CPLAT_SESSION_STATE_NO_USER であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_NO_USER), infos[2].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_NO_USER, infos[2].state);
     EXPECT_EQ(0U, infos[2].flags); // [確認_正常系] - 3 件目のフラグが 0 であること。
     // [確認_正常系] - 3 件目のユーザーが未設定 (kind が NONE) であること。
     EXPECT_EQ(0, std::memcmp(&none_user, &infos[2].user, sizeof(infos[2].user)));
@@ -694,7 +694,7 @@ TEST(sessionWindowsTest, enumerate_sets_user_none_when_lookup_name_fails)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);            // [確認_正常系] - 件数が 1 であること (セッションは含める)。
     // [確認_正常系] - 状態が CPLAT_SESSION_STATE_ACTIVE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_ACTIVE), infos[0].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_ACTIVE, infos[0].state);
     // [確認_正常系] - ユーザーが未設定 (kind が NONE) であること。
     EXPECT_EQ(0, std::memcmp(&none_user, &infos[0].user, sizeof(infos[0].user)));
 }
@@ -731,7 +731,7 @@ TEST(sessionWindowsTest, enumerate_excludes_listen_session)
     EXPECT_EQ(1U, count);                        // [確認_正常系] - 件数が 1 であること (WTSListen を含まない)。
     EXPECT_STREQ("1", infos[0].session_id.text); // [確認_正常系] - 1 件目の識別子が "1" であること。
     // [確認_正常系] - 1 件目の状態が CPLAT_SESSION_STATE_NO_USER であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_NO_USER), infos[0].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_NO_USER, infos[0].state);
     EXPECT_TRUE(is_filled_info(infos[1])); // [確認_正常系] - 2 件目が書き換えられていないこと。
 }
 
@@ -758,7 +758,7 @@ TEST(sessionWindowsTest, enumerate_maps_other_state_to_other)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);            // [確認_正常系] - 件数が 1 であること。
     // [確認_正常系] - 状態が CPLAT_SESSION_STATE_OTHER であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_SESSION_STATE_OTHER), infos[0].state);
+    EXPECT_EQ(CPLAT_SESSION_STATE_OTHER, infos[0].state);
 }
 
 // WTSEnumerateSessionsW() が失敗した場合に、結果コードと詳細を報告することの確認
@@ -1966,9 +1966,9 @@ TEST(sessionWindowsTest, token_from_id_returns_invalid_argument_when_arguments_a
     cplat_session_id session_id = make_id("2");          // [状態] - セッション 2 の識別子を用意する。
     cplat_session_id bad_session_id = make_id("c1");     // [状態] - 10 進の数字でない識別子を用意する。
     cplat_account_id user_id =
-        make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));         // [状態] - ユーザーの識別子を用意する。
-    cplat_account_id group_id = user_id;                             // [状態] - ユーザーの識別子を複製する。
-    group_id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP); // [状態] - 種別を GROUP にする。
+        make_sid_id(kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - ユーザーの識別子を用意する。
+    cplat_account_id group_id = user_id;                     // [状態] - ユーザーの識別子を複製する。
+    group_id.kind = CPLAT_ACCOUNT_KIND_GROUP;                // [状態] - 種別を GROUP にする。
     cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
     // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_account_token *const original = token; // [状態] - 出力先の元の値を控える。

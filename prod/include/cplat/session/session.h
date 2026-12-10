@@ -41,6 +41,7 @@
 #include <cplat/runtime/process.h>
 #include <cplat/session/session_id.h>
 
+#include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -63,6 +64,7 @@ extern "C"
         CPLAT_SESSION_STATE_NO_USER = 3, /**< ユーザーがいない (ログオン前の画面など)。 */
         CPLAT_SESSION_STATE_OTHER = 4    /**< 上記以外 (接続中、終了処理中など)。 */
     } cplat_session_state;
+    static_assert(sizeof(cplat_session_state) == sizeof(int), "cplat_session_state must be int-sized");
 
 /** @brief リモートからのセッション。 */
 #define CPLAT_SESSION_FLAG_REMOTE 0x00000001U
@@ -71,7 +73,7 @@ extern "C"
     typedef struct cplat_session_info
     {
         cplat_session_id session_id; /**< セッション識別子。 */
-        uint32_t state;              /**< cplat_session_state の値。 */
+        cplat_session_state state;   /**< セッションの状態。 */
         uint32_t flags;              /**< CPLAT_SESSION_FLAG_* の論理和。 */
         cplat_account_id user;       /**< ログイン中のユーザー。いない場合は kind が NONE。 */
     } cplat_session_info;
@@ -82,6 +84,8 @@ extern "C"
         CPLAT_SESSION_TOKEN_ELEVATION_LIMITED = 1, /**< セッションのユーザーの通常のトークン。 */
         CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED = 2 /**< 管理者権限へ昇格したトークン (Windows の UAC)。 */
     } cplat_session_token_elevation;
+    static_assert(sizeof(cplat_session_token_elevation) == sizeof(int),
+                  "cplat_session_token_elevation must be int-sized");
 
 /** @brief 起動先のユーザーのプロファイルと環境変数を用意しない。 */
 #define CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT 0x00000001U

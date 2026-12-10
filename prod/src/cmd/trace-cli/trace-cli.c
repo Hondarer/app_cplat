@@ -38,13 +38,6 @@ static const char *const s_trace_level_names[] = {
     "CRITICAL", "ERROR", "WARNING", "INFO", "VERBOSE", "DEBUG", "NONE",
 };
 
-/* tracer ハンドルが存在しないときのプロンプト表示状態。 */
-enum trace_cli_prompt_state
-{
-    TRACE_CLI_PROMPT_STATE_UNCREATED = 0,
-    TRACE_CLI_PROMPT_STATE_DISPOSED = 1
-};
-
 /**
  *  @brief  CLI コマンド 1 個の定義 (名前・usage・ハンドラー) です。
  *

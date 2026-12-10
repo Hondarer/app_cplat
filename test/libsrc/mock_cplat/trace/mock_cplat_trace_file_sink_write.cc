@@ -1,8 +1,8 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, int level, const cplat_utc_time *timestamp,
-                                              const char *message)
+int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, cplat_trace_level level,
+                                              const cplat_utc_time *timestamp, const char *message)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_trace_file_sink_write)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_trace_file_sink_write"));
@@ -10,7 +10,7 @@ int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, int
     return real_fn(handle, level, timestamp, message);
 }
 
-MOCK_WEAK_IMPL(int, cplat_trace_file_sink_write, cplat_trace_file_sink *handle, int level,
+MOCK_WEAK_IMPL(int, cplat_trace_file_sink_write, cplat_trace_file_sink *handle, cplat_trace_level level,
                const cplat_utc_time *timestamp, const char *message)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
@@ -31,7 +31,7 @@ MOCK_WEAK_IMPL(int, cplat_trace_file_sink_write, cplat_trace_file_sink *handle, 
         {
             message_text = message;
         }
-        printf("  > %s %d 0x%p \"%s\"", __func__, level, (const void *)timestamp, message_text);
+        printf("  > %s %d 0x%p \"%s\"", __func__, (int)level, (const void *)timestamp, message_text);
         if (getTraceLevel() >= TRACE_DETAIL)
         {
             printf(" -> %d\n", mock_ret);

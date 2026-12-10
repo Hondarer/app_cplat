@@ -167,7 +167,7 @@ static bool emit_constant(compiler *state, const string_catalog_filter_constant_
  *  @param[out]     kind_out 追加した定数の種類。
  *  @return         追加できた場合は true、失敗した場合は false。
  */
-static bool parse_literal(compiler *state, uint8_t *kind_out);
+static bool parse_literal(compiler *state, string_catalog_filter_constant_kind *kind_out);
 
 /** `arg.name` または `arg[n]` を読み、判定要素のフィールドを設定します。 */
 static bool parse_argument_reference(compiler *state, string_catalog_filter_instruction *instruction);
@@ -177,7 +177,7 @@ static bool parse_operator(compiler *state, string_catalog_filter_instruction *i
 
 /** 比較対象を 1 個読み、フィールドと判定演算子との組み合わせを確認します。 */
 static bool parse_checked_literal(compiler *state, const string_catalog_filter_instruction *instruction,
-                                  uint8_t *kind_out);
+                                  string_catalog_filter_constant_kind *kind_out);
 
 /**
  *  @brief          正規表現のパターンを 1 個読み、構文を確かめて、行内のパターンの番号を割り当てます。
@@ -190,7 +190,8 @@ static bool parse_checked_literal(compiler *state, const string_catalog_filter_i
  *  フィルター オブジェクトはポインターを含まない領域であるためです。
  */
 static bool parse_pattern(compiler *state, const string_catalog_filter_instruction *instruction);
-static bool is_same_class(const uint8_t first_kind, const uint8_t kind);
+static bool is_same_class(const string_catalog_filter_constant_kind first_kind,
+                          const string_catalog_filter_constant_kind kind);
 static bool parse_predicate(compiler *state);
 static bool enter_nesting(compiler *state);
 static bool parse_unary(compiler *state);
@@ -462,11 +463,12 @@ int cplat_string_catalog_filter_insert_line(void *image, const size_t image_size
 
 /* Doxygen コメントは、宣言に記載 */
 
-int string_catalog_filter_create_pattern(const char *pattern, const uint8_t operator_kind, cplat_regex **regex_out)
+int string_catalog_filter_create_pattern(const char *pattern, const string_catalog_filter_operator operator_kind,
+                                         cplat_regex **regex_out)
 {
     unsigned int flags = CPLAT_REGEX_DEFAULT | CPLAT_REGEX_NOSUB;
 
-    if (operator_kind == (uint8_t)STRING_CATALOG_FILTER_OPERATOR_MATCHES_I)
+    if (operator_kind == STRING_CATALOG_FILTER_OPERATOR_MATCHES_I)
     {
         flags |= CPLAT_REGEX_ICASE;
     }
@@ -1084,7 +1086,7 @@ static bool emit_constant(compiler *state, const string_catalog_filter_constant_
 
 /* Doxygen コメントは、宣言に記載 */
 
-static bool parse_literal(compiler *state, uint8_t *kind_out)
+static bool parse_literal(compiler *state, string_catalog_filter_constant_kind *kind_out)
 {
     string_catalog_filter_constant_header header = {0};
     const token *current = &state->current;
@@ -1170,7 +1172,7 @@ static bool parse_literal(compiler *state, uint8_t *kind_out)
         return false;
     }
 
-    *kind_out = header.kind;
+    *kind_out = (string_catalog_filter_constant_kind)header.kind;
 
     return advance(state);
 }
@@ -1347,7 +1349,7 @@ static bool parse_operator(compiler *state, string_catalog_filter_instruction *i
 /* Doxygen コメントは、宣言に記載 */
 
 static bool parse_checked_literal(compiler *state, const string_catalog_filter_instruction *instruction,
-                                  uint8_t *kind_out)
+                                  string_catalog_filter_constant_kind *kind_out)
 {
     const uint32_t column = state->current.column;
 
@@ -1356,7 +1358,8 @@ static bool parse_checked_literal(compiler *state, const string_catalog_filter_i
         return false;
     }
 
-    if (string_catalog_filter_is_constant_allowed(instruction->field, instruction->operator_kind, *kind_out) == 0)
+    if (string_catalog_filter_is_constant_allowed(instruction->field, instruction->operator_kind, (uint8_t)*kind_out) ==
+        0)
     {
         return fail(state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, column);
     }
@@ -1374,7 +1377,7 @@ static bool parse_pattern(compiler *state, const string_catalog_filter_instructi
     const uint32_t column = state->current.column;
     const uint32_t offset = state->constant_size;
     cplat_regex *regex = NULL;
-    uint8_t kind = 0U;
+    string_catalog_filter_constant_kind kind = STRING_CATALOG_FILTER_CONSTANT_KIND_PATTERN;
 
     if ((state->current.kind != TOKEN_KIND_STRING) ||
         (string_catalog_filter_is_constant_allowed(instruction->field, instruction->operator_kind,
@@ -1400,8 +1403,8 @@ static bool parse_pattern(compiler *state, const string_catalog_filter_instructi
     memcpy(constants + offset, &header, sizeof(header));
 
     if (string_catalog_filter_create_pattern(
-            (const char *)(constants + offset + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE), instruction->operator_kind,
-            &regex) != CPLAT_OK)
+            (const char *)(constants + offset + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE),
+            (string_catalog_filter_operator)instruction->operator_kind, &regex) != CPLAT_OK)
     {
         return fail(state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN, column);
     }
@@ -1417,10 +1420,11 @@ static bool parse_pattern(compiler *state, const string_catalog_filter_instructi
  * 2 つの定数の型分類 (文字列型か否か) が一致するかを判定する。
  * in 演算子のリスト要素で型分類が一致していれば true、混在していれば false を返す。
  */
-static bool is_same_class(const uint8_t first_kind, const uint8_t kind)
+static bool is_same_class(const string_catalog_filter_constant_kind first_kind,
+                          const string_catalog_filter_constant_kind kind)
 {
-    const bool is_first_string = (first_kind == (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_STRING);
-    const bool is_string = (kind == (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_STRING);
+    const bool is_first_string = (first_kind == STRING_CATALOG_FILTER_CONSTANT_KIND_STRING);
+    const bool is_string = (kind == STRING_CATALOG_FILTER_CONSTANT_KIND_STRING);
 
     return is_first_string == is_string;
 }
@@ -1430,8 +1434,8 @@ static bool parse_predicate(compiler *state)
 {
     string_catalog_filter_instruction instruction = {0};
     uint32_t literal_offset;
-    uint8_t first_kind = 0U;
-    uint8_t kind = 0U;
+    string_catalog_filter_constant_kind first_kind = STRING_CATALOG_FILTER_CONSTANT_KIND_INTEGER;
+    string_catalog_filter_constant_kind kind = STRING_CATALOG_FILTER_CONSTANT_KIND_INTEGER;
 
     instruction.opcode = (uint8_t)STRING_CATALOG_FILTER_OPCODE_PREDICATE;
 

@@ -1150,6 +1150,7 @@ def emit_header(document: dict, strings: list[dict], definition_name: str, out_r
     out.extend(
         includes
         + [
+            "#include <assert.h>",
             "#include <stdarg.h>",
             "#include <stddef.h>",
             "#include <stdint.h>",
@@ -1183,6 +1184,9 @@ def emit_header(document: dict, strings: list[dict], definition_name: str, out_r
         out.append(f"        {entry['key']} = {position + 1}{comma} /**< {entry['brief']} */")
 
     out.append(f"    }} {key_enum_name(document)};")
+    # 公開の enum の型は、大きさが int と同じことをビルド時に確かめる (enum の型の大きさは処理系が決めるため)。
+    enum_name = key_enum_name(document)
+    out.append(f'    static_assert(sizeof({enum_name}) == sizeof(int), "{enum_name} must be int-sized");')
     out.append("")
     out.append(expand(ACCESSOR_DECLARATIONS, module, library, macros))
     if is_trace(document):

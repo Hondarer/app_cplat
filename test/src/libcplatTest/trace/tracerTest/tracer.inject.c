@@ -79,7 +79,7 @@ int test_tracer_to_syslog_level(const cplat_trace_level level)
 #elif defined(PLATFORM_WINDOWS)
 int test_tracer_to_eventlog_level(const cplat_trace_level level)
 {
-    return to_eventlog_level(level);
+    return (int)to_eventlog_level(level);
 }
 #endif /* PLATFORM_ */
 

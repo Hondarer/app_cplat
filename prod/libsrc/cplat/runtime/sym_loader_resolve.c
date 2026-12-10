@@ -67,12 +67,13 @@ static void free_name_pairs(cplat_sym_loader_name_pair *list, size_t count);
 static void free_reject_items(cplat_sym_loader_reject_item *list, size_t count);
 static void free_usable_items(cplat_sym_loader_usable *list, size_t count);
 static int append_reject_copy(cplat_sym_loader_reject_item **list, size_t *count, const char *lib_name,
-                              const char *func_name, int reason);
+                              const char *func_name, cplat_sym_loader_reject_reason reason);
 static int names_are_both_default(const char *lib_name, const char *func_name);
 static int pending_has_both_default(const cplat_sym_loader_entry_impl *impl);
-static int open_configured_symbol(const char *lib_name, const char *func_name, int *reason,
+static int open_configured_symbol(const char *lib_name, const char *func_name, cplat_sym_loader_reject_reason *reason,
                                   cplat_sym_loader_usable *slot);
-static int classify_one(const char *lib_name, const char *func_name, int *reason, cplat_sym_loader_usable *slot);
+static int classify_one(const char *lib_name, const char *func_name, cplat_sym_loader_reject_reason *reason,
+                        cplat_sym_loader_usable *slot);
 static void publish_resolved(cplat_sym_loader_entry *fobj, cplat_sym_loader_usable *usable, size_t usable_count,
                              cplat_sym_loader_reject_item *rejects, size_t reject_count, int is_default);
 static int classify_pending(cplat_sym_loader_entry *fobj);
@@ -259,7 +260,7 @@ int cplat_sym_loader_reject_count(cplat_sym_loader_entry *fobj, size_t *count_ou
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_sym_loader_reject_get(cplat_sym_loader_entry *fobj, size_t index, const char **lib_name,
-                                const char **func_name, int *reason)
+                                const char **func_name, cplat_sym_loader_reject_reason *reason)
 {
     const cplat_sym_loader_reject_item *item;
 
@@ -405,7 +406,7 @@ static void free_usable_items(cplat_sym_loader_usable *list, size_t count)
 }
 
 static int append_reject_copy(cplat_sym_loader_reject_item **list, size_t *count, const char *lib_name,
-                              const char *func_name, int reason)
+                              const char *func_name, cplat_sym_loader_reject_reason reason)
 {
     cplat_sym_loader_reject_item *grown;
     char *lib_copy;
@@ -471,8 +472,8 @@ static int pending_has_both_default(const cplat_sym_loader_entry_impl *impl)
     return 0;
 }
 
-/* 開けたときは slot を埋め、reason を 0 にします。診断のときは reason を負の値にします。 */
-static int open_configured_symbol(const char *lib_name, const char *func_name, int *reason,
+/* 開けたときは slot を埋め、reason を CPLAT_SYM_LOADER_REJECT_NONE にします。診断のときは reason を負の値にします。 */
+static int open_configured_symbol(const char *lib_name, const char *func_name, cplat_sym_loader_reject_reason *reason,
                                   cplat_sym_loader_usable *slot)
 {
     char lib_with_ext[CONFIGURED_NAME_LIMIT + (sizeof(k_module_ext) - 1u) + 1u];
@@ -536,12 +537,13 @@ static int open_configured_symbol(const char *lib_name, const char *func_name, i
     slot->func_name = func_copy;
     slot->handle = handle;
     slot->func_ptr = func_ptr;
-    *reason = 0;
+    *reason = CPLAT_SYM_LOADER_REJECT_NONE;
 
     return 0;
 }
 
-static int classify_one(const char *lib_name, const char *func_name, int *reason, cplat_sym_loader_usable *slot)
+static int classify_one(const char *lib_name, const char *func_name, cplat_sym_loader_reject_reason *reason,
+                        cplat_sym_loader_usable *slot)
 {
     int lib_is_default;
     int func_is_default;
@@ -657,14 +659,14 @@ static int classify_pending(cplat_sym_loader_entry *fobj)
 
         for (index = 0; (failed == 0) && (index < impl->pending_count); index++)
         {
-            int reason = 0;
+            cplat_sym_loader_reject_reason reason = CPLAT_SYM_LOADER_REJECT_NONE;
 
             if (classify_one(impl->pending[index].lib_name, impl->pending[index].func_name, &reason,
                              &usable[usable_count]) != 0)
             {
                 failed = 1;
             }
-            else if (reason == 0)
+            else if (reason == CPLAT_SYM_LOADER_REJECT_NONE)
             {
                 usable_count++;
             }

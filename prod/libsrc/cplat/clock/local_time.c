@@ -18,27 +18,28 @@
 
 #include "clock_time_internal.h"
 
-static_assert(sizeof(cplat_local_time) == 32, "cplat: local time must be 32 bytes");
+static_assert(sizeof(cplat_local_time) == 40, "cplat: local time must be 40 bytes");
 static_assert(_Alignof(cplat_local_time) == 8, "cplat: local time must be 8-byte aligned");
 static_assert(offsetof(cplat_local_time, utc) == 0, "cplat: local time UTC offset mismatch");
 static_assert(offsetof(cplat_local_time, utc_offset_seconds) == 16, "cplat: local time UTC offset seconds mismatch");
-static_assert(offsetof(cplat_local_time, year) == 20, "cplat: local time year offset mismatch");
-static_assert(offsetof(cplat_local_time, month) == 22, "cplat: local time month offset mismatch");
-static_assert(offsetof(cplat_local_time, day) == 23, "cplat: local time day offset mismatch");
-static_assert(offsetof(cplat_local_time, hour) == 24, "cplat: local time hour offset mismatch");
-static_assert(offsetof(cplat_local_time, minute) == 25, "cplat: local time minute offset mismatch");
-static_assert(offsetof(cplat_local_time, second) == 26, "cplat: local time second offset mismatch");
-static_assert(offsetof(cplat_local_time, weekday) == 27, "cplat: local time weekday offset mismatch");
-static_assert(offsetof(cplat_local_time, is_dst) == 28, "cplat: local time DST offset mismatch");
-static_assert(offsetof(cplat_local_time, ambiguous) == 29, "cplat: local time ambiguity offset mismatch");
-static_assert(offsetof(cplat_local_time, state) == 30, "cplat: local time state offset mismatch");
-static_assert(offsetof(cplat_local_time, reserved) == 31, "cplat: local time reserved offset mismatch");
+static_assert(offsetof(cplat_local_time, ambiguous) == 20, "cplat: local time ambiguity offset mismatch");
+static_assert(offsetof(cplat_local_time, year) == 24, "cplat: local time year offset mismatch");
+static_assert(offsetof(cplat_local_time, month) == 26, "cplat: local time month offset mismatch");
+static_assert(offsetof(cplat_local_time, day) == 27, "cplat: local time day offset mismatch");
+static_assert(offsetof(cplat_local_time, hour) == 28, "cplat: local time hour offset mismatch");
+static_assert(offsetof(cplat_local_time, minute) == 29, "cplat: local time minute offset mismatch");
+static_assert(offsetof(cplat_local_time, second) == 30, "cplat: local time second offset mismatch");
+static_assert(offsetof(cplat_local_time, weekday) == 31, "cplat: local time weekday offset mismatch");
+static_assert(offsetof(cplat_local_time, is_dst) == 32, "cplat: local time DST offset mismatch");
+static_assert(offsetof(cplat_local_time, state) == 33, "cplat: local time state offset mismatch");
+static_assert(offsetof(cplat_local_time, reserved) == 34, "cplat: local time reserved offset mismatch");
 
 /* 推奨サイズは、小数秒 9 桁と UTC オフセットを含む RFC 3339 文字列と終端 NUL の 36 [byte] 以上とする。 */
 static_assert(CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE >= 36U,
               "cplat: local RFC 3339 buffer size must hold 9 fractional digits, the offset, and the terminator");
 
 static int clock_local_time_is_valid(const cplat_local_time *value);
+static int clock_local_time_reserved_is_zero(const cplat_local_time *value);
 static int clock_local_time_resolve(cplat_local_time *value);
 static int clock_local_time_days_from_civil(const cplat_local_time *value, int64_t *days_out);
 static int clock_local_time_get_resolved_utc(const cplat_local_time *value, cplat_utc_time *utc_out);
@@ -78,7 +79,8 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_from_civil(const int year, const int
                                                        const int minute, const int second, const int64_t nanosecond,
                                                        cplat_local_time *value_out)
 {
-    return cplat_local_time_from_civil_with_ambiguous(year, month, day, hour, minute, second, nanosecond, 0, value_out);
+    return cplat_local_time_from_civil_with_ambiguous(year, month, day, hour, minute, second, nanosecond,
+                                                      CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, value_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -86,14 +88,15 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_from_civil(const int year, const int
 CPLAT_EXPORT int CPLAT_API cplat_local_time_from_civil_with_ambiguous(const int year, const int month, const int day,
                                                                       const int hour, const int minute,
                                                                       const int second, const int64_t nanosecond,
-                                                                      const int ambiguous, cplat_local_time *value_out)
+                                                                      const cplat_local_time_ambiguous ambiguous,
+                                                                      cplat_local_time *value_out)
 {
     cplat_local_time result;
     int days;
 
     if (value_out == NULL || year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour < 0 ||
         hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 ||
-        nanosecond >= CLOCK_TIME_NANOSECONDS_PER_SECOND || ambiguous < 0 || ambiguous > 1 ||
+        nanosecond >= CLOCK_TIME_NANOSECONDS_PER_SECOND || !cplat_internal_clock_local_ambiguous_is_valid(ambiguous) ||
         cplat_internal_clock_days_in_month(year, month, &days) != CPLAT_OK || day > days)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
@@ -108,7 +111,7 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_from_civil_with_ambiguous(const int 
     result.minute = (uint8_t)minute;
     result.second = (uint8_t)second;
     result.is_dst = -1;
-    result.ambiguous = (uint8_t)ambiguous;
+    result.ambiguous = ambiguous;
     result.state = CLOCK_LOCAL_STATE_CIVIL;
     *value_out = result;
 
@@ -221,7 +224,8 @@ CLOCK_LOCAL_CIVIL_GETTER(cplat_local_time_get_second, second, int)
     }
 
 CLOCK_LOCAL_RESOLVED_GETTER(cplat_local_time_get_is_dst, is_dst, int, CLOCK_LOCAL_STATE_AMBIGUOUS)
-CLOCK_LOCAL_RESOLVED_GETTER(cplat_local_time_get_ambiguous, ambiguous, int, CLOCK_LOCAL_STATE_AMBIGUOUS)
+CLOCK_LOCAL_RESOLVED_GETTER(cplat_local_time_get_ambiguous, ambiguous, cplat_local_time_ambiguous,
+                            CLOCK_LOCAL_STATE_AMBIGUOUS)
 CLOCK_LOCAL_RESOLVED_GETTER(cplat_local_time_get_offset_seconds, utc_offset_seconds, int32_t, CLOCK_LOCAL_STATE_OFFSET)
 
 #undef CLOCK_LOCAL_RESOLVED_GETTER
@@ -411,12 +415,13 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_complete(cplat_local_time *value)
 
 /* Doxygen コメントは、宣言に記載 */
 
-CPLAT_EXPORT int CPLAT_API cplat_local_time_set_ambiguous(cplat_local_time *value, const int ambiguous)
+CPLAT_EXPORT int CPLAT_API cplat_local_time_set_ambiguous(cplat_local_time *value,
+                                                          const cplat_local_time_ambiguous ambiguous)
 {
     cplat_local_time updated;
     int ret;
 
-    if (value == NULL || ambiguous < 0 || ambiguous > 1 || !clock_local_time_is_valid(value))
+    if (value == NULL || !cplat_internal_clock_local_ambiguous_is_valid(ambiguous) || !clock_local_time_is_valid(value))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -431,7 +436,7 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_set_ambiguous(cplat_local_time *valu
         }
     }
 
-    updated.ambiguous = (uint8_t)ambiguous;
+    updated.ambiguous = ambiguous;
     updated.state &=
         (uint8_t)(~(CLOCK_LOCAL_STATE_UTC | CLOCK_LOCAL_STATE_OFFSET | CLOCK_LOCAL_STATE_AMBIGUOUS) & 0xffU);
     updated.utc.tv_sec = 0;
@@ -696,8 +701,8 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_format_rfc3339(cplat_local_time *val
 
 static int clock_local_time_is_valid(const cplat_local_time *value)
 {
-    if (value == NULL || value->reserved != 0U || (value->state & 0xe0U) != 0U || value->utc.tv_nsec < 0 ||
-        value->utc.tv_nsec >= CLOCK_TIME_NANOSECONDS_PER_SECOND)
+    if (value == NULL || !clock_local_time_reserved_is_zero(value) || (value->state & 0xe0U) != 0U ||
+        value->utc.tv_nsec < 0 || value->utc.tv_nsec >= CLOCK_TIME_NANOSECONDS_PER_SECOND)
     {
         return 0;
     }
@@ -719,7 +724,8 @@ static int clock_local_time_is_valid(const cplat_local_time *value)
         return 0;
     }
 
-    if ((value->state & CLOCK_LOCAL_STATE_AMBIGUOUS) != 0U && value->ambiguous > 1U)
+    if ((value->state & CLOCK_LOCAL_STATE_AMBIGUOUS) != 0U &&
+        !cplat_internal_clock_local_ambiguous_is_valid(value->ambiguous))
     {
         return 0;
     }
@@ -740,6 +746,21 @@ static int clock_local_time_is_valid(const cplat_local_time *value)
 
         if (cplat_internal_clock_days_in_month((int)value->year, (int)value->month, &days) != CPLAT_OK ||
             value->day > (uint8_t)days)
+        {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+static int clock_local_time_reserved_is_zero(const cplat_local_time *value)
+{
+    size_t index;
+
+    for (index = 0U; index < sizeof(value->reserved); index++)
+    {
+        if (value->reserved[index] != 0U)
         {
             return 0;
         }
@@ -783,7 +804,7 @@ static int clock_local_time_resolve(cplat_local_time *value)
     }
 
     ret = cplat_internal_clock_local_resolve(year, month, day, hour, minute, second, value->utc.tv_nsec, has_utc,
-                                             value->utc.tv_sec, (int)value->ambiguous, &resolution);
+                                             value->utc.tv_sec, value->ambiguous, &resolution);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -877,7 +898,7 @@ static int clock_local_time_from_resolved(const cplat_internal_clock_local_resol
     result.ambiguous = resolution->ambiguous;
     result.state =
         CLOCK_LOCAL_STATE_UTC | CLOCK_LOCAL_STATE_CIVIL | CLOCK_LOCAL_STATE_OFFSET | CLOCK_LOCAL_STATE_AMBIGUOUS;
-    result.reserved = 0U;
+    (void)memset(result.reserved, 0, sizeof(result.reserved));
     *value_out = result;
 
     return CPLAT_OK;

@@ -1140,8 +1140,8 @@ extern int delegate_real_cplat_utc_time_compare(const cplat_utc_time *, const cp
 extern int delegate_real_cplat_utc_time_equals(const cplat_utc_time *, const cplat_utc_time *, bool *);
 extern int delegate_real_cplat_utc_time_format_rfc3339(const cplat_utc_time *, int, char *, size_t);
 extern int delegate_real_cplat_local_time_from_civil(int, int, int, int, int, int, int64_t, cplat_local_time *);
-extern int delegate_real_cplat_local_time_from_civil_with_ambiguous(int, int, int, int, int, int, int64_t, int,
-                                                                    cplat_local_time *);
+extern int delegate_real_cplat_local_time_from_civil_with_ambiguous(int, int, int, int, int, int, int64_t,
+                                                                    cplat_local_time_ambiguous, cplat_local_time *);
 extern int delegate_real_cplat_local_time_from_utc(const cplat_utc_time *, cplat_local_time *);
 extern int delegate_real_cplat_local_time_now(cplat_local_time *);
 extern int delegate_real_cplat_local_time_get_year(cplat_local_time *, int *);
@@ -1152,14 +1152,14 @@ extern int delegate_real_cplat_local_time_get_minute(cplat_local_time *, int *);
 extern int delegate_real_cplat_local_time_get_second(cplat_local_time *, int *);
 extern int delegate_real_cplat_local_time_get_weekday(cplat_local_time *, int *);
 extern int delegate_real_cplat_local_time_get_is_dst(cplat_local_time *, int *);
-extern int delegate_real_cplat_local_time_get_ambiguous(cplat_local_time *, int *);
+extern int delegate_real_cplat_local_time_get_ambiguous(cplat_local_time *, cplat_local_time_ambiguous *);
 extern int delegate_real_cplat_local_time_get_nanosecond(cplat_local_time *, int64_t *);
 extern int delegate_real_cplat_local_time_get_offset_seconds(cplat_local_time *, int32_t *);
 extern int delegate_real_cplat_local_time_get_utc(cplat_local_time *, cplat_utc_time *);
 extern int delegate_real_cplat_local_time_get_civil(cplat_local_time *, int *, int *, int *, int *, int *, int *,
                                                     int64_t *);
 extern int delegate_real_cplat_local_time_complete(cplat_local_time *);
-extern int delegate_real_cplat_local_time_set_ambiguous(cplat_local_time *, int);
+extern int delegate_real_cplat_local_time_set_ambiguous(cplat_local_time *, cplat_local_time_ambiguous);
 extern int delegate_real_cplat_local_time_add_timespan(const cplat_local_time *, const cplat_timespan *,
                                                        cplat_local_time *);
 extern int delegate_real_cplat_local_time_subtract_timespan(const cplat_local_time *, const cplat_timespan *,
@@ -1593,7 +1593,7 @@ extern int delegate_real_cplat_sym_loader_count(cplat_sym_loader_entry *fobj, si
 extern int delegate_real_cplat_sym_loader_get(cplat_sym_loader_entry *fobj, size_t index, void **address_out);
 extern int delegate_real_cplat_sym_loader_reject_count(cplat_sym_loader_entry *fobj, size_t *count_out);
 extern int delegate_real_cplat_sym_loader_reject_get(cplat_sym_loader_entry *fobj, size_t index, const char **lib_name,
-                                                     const char **func_name, int *reason);
+                                                     const char **func_name, cplat_sym_loader_reject_reason *reason);
 
 // cplat/service/service.h
 extern int delegate_real_cplat_service_prepare_run(void);
@@ -1744,7 +1744,7 @@ extern void delegate_real_cplat_thread_yield(void);
 // cplat/trace/trace_file.h
 extern cplat_trace_file_sink *delegate_real_cplat_trace_file_sink_create(const char *path, size_t max_bytes,
                                                                          int generations, int flags);
-extern int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, int level,
+extern int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, cplat_trace_level level,
                                                      const cplat_utc_time *timestamp, const char *message);
 extern void delegate_real_cplat_trace_file_sink_dispose(cplat_trace_file_sink *handle);
 
@@ -1850,9 +1850,9 @@ extern void delegate_real_cplat_etw_session_stop(cplat_etw_session *session);
 
 // cplat/trace/eventlog.h
 extern cplat_eventlog_sink *delegate_real_cplat_eventlog_sink_create(const char *source_name);
-extern int delegate_real_cplat_eventlog_sink_write(cplat_eventlog_sink *handle, int level, int64_t file_identifier,
-                                                   const char *instance_name, int64_t instance_identifier,
-                                                   const char *message);
+extern int delegate_real_cplat_eventlog_sink_write(cplat_eventlog_sink *handle, cplat_trace_level level,
+                                                   int64_t file_identifier, const char *instance_name,
+                                                   int64_t instance_identifier, const char *message);
 extern void delegate_real_cplat_eventlog_sink_dispose(cplat_eventlog_sink *handle);
 extern int delegate_real_cplat_eventlog_register_source(const char *source_name, const char *message_file_path);
 extern int delegate_real_cplat_eventlog_unregister_source(const char *source_name);
@@ -2163,7 +2163,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_utc_time_format_rfc3339, (const cplat_utc_time *, int, char *, size_t));
     MOCK_METHOD(int, cplat_local_time_from_civil, (int, int, int, int, int, int, int64_t, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_from_civil_with_ambiguous,
-                (int, int, int, int, int, int, int64_t, int, cplat_local_time *));
+                (int, int, int, int, int, int, int64_t, cplat_local_time_ambiguous, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_from_utc, (const cplat_utc_time *, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_now, (cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_get_year, (cplat_local_time *, int *));
@@ -2174,14 +2174,14 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_local_time_get_second, (cplat_local_time *, int *));
     MOCK_METHOD(int, cplat_local_time_get_weekday, (cplat_local_time *, int *));
     MOCK_METHOD(int, cplat_local_time_get_is_dst, (cplat_local_time *, int *));
-    MOCK_METHOD(int, cplat_local_time_get_ambiguous, (cplat_local_time *, int *));
+    MOCK_METHOD(int, cplat_local_time_get_ambiguous, (cplat_local_time *, cplat_local_time_ambiguous *));
     MOCK_METHOD(int, cplat_local_time_get_nanosecond, (cplat_local_time *, int64_t *));
     MOCK_METHOD(int, cplat_local_time_get_offset_seconds, (cplat_local_time *, int32_t *));
     MOCK_METHOD(int, cplat_local_time_get_utc, (cplat_local_time *, cplat_utc_time *));
     MOCK_METHOD(int, cplat_local_time_get_civil,
                 (cplat_local_time *, int *, int *, int *, int *, int *, int *, int64_t *));
     MOCK_METHOD(int, cplat_local_time_complete, (cplat_local_time *));
-    MOCK_METHOD(int, cplat_local_time_set_ambiguous, (cplat_local_time *, int));
+    MOCK_METHOD(int, cplat_local_time_set_ambiguous, (cplat_local_time *, cplat_local_time_ambiguous));
     MOCK_METHOD(int, cplat_local_time_add_timespan,
                 (const cplat_local_time *, const cplat_timespan *, cplat_local_time *));
     MOCK_METHOD(int, cplat_local_time_subtract_timespan,
@@ -2560,7 +2560,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_sym_loader_get, (cplat_sym_loader_entry *, size_t, void **));
     MOCK_METHOD(int, cplat_sym_loader_reject_count, (cplat_sym_loader_entry *, size_t *));
     MOCK_METHOD(int, cplat_sym_loader_reject_get,
-                (cplat_sym_loader_entry *, size_t, const char **, const char **, int *));
+                (cplat_sym_loader_entry *, size_t, const char **, const char **, cplat_sym_loader_reject_reason *));
 
     // cplat/service/service.h
     MOCK_METHOD(int, cplat_service_prepare_run, ());
@@ -2688,7 +2688,8 @@ class Mock_cplat
 
     // cplat/trace/trace_file.h
     MOCK_METHOD(cplat_trace_file_sink *, cplat_trace_file_sink_create, (const char *, size_t, int, int));
-    MOCK_METHOD(int, cplat_trace_file_sink_write, (cplat_trace_file_sink *, int, const cplat_utc_time *, const char *));
+    MOCK_METHOD(int, cplat_trace_file_sink_write,
+                (cplat_trace_file_sink *, cplat_trace_level, const cplat_utc_time *, const char *));
     MOCK_METHOD(void, cplat_trace_file_sink_dispose, (cplat_trace_file_sink *));
 
     // cplat/trace/tracer.h
@@ -2780,7 +2781,7 @@ class Mock_cplat
     // cplat/trace/eventlog.h
     MOCK_METHOD(cplat_eventlog_sink *, cplat_eventlog_sink_create, (const char *));
     MOCK_METHOD(int, cplat_eventlog_sink_write,
-                (cplat_eventlog_sink *, int, int64_t, const char *, int64_t, const char *));
+                (cplat_eventlog_sink *, cplat_trace_level, int64_t, const char *, int64_t, const char *));
     MOCK_METHOD(void, cplat_eventlog_sink_dispose, (cplat_eventlog_sink *));
     MOCK_METHOD(int, cplat_eventlog_register_source, (const char *, const char *));
     MOCK_METHOD(int, cplat_eventlog_unregister_source, (const char *));

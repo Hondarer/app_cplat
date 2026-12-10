@@ -221,6 +221,7 @@ typedef enum cplat_trace_level
     CPLAT_TRACE_LEVEL_DEBUG = 5,           /**< 最も詳細な診断情報。 */
     CPLAT_TRACE_LEVEL_NONE = 6             /**< 出力しない。 */
 } cplat_trace_level;
+static_assert(sizeof(cplat_trace_level) == sizeof(int), "cplat_trace_level must be int-sized");
 
 /**
  *  @brief          通常のトレース レベルと強制出力のトレース レベルの差です。
@@ -269,6 +270,7 @@ typedef enum cplat_tracer_state
     CPLAT_TRACER_STATE_STARTED = 1, /**< 作成済みで実行中。 */
     CPLAT_TRACER_STATE_DISPOSED = 2 /**< 利用不可または解放済み。 */
 } cplat_tracer_state;
+static_assert(sizeof(cplat_tracer_state) == sizeof(int), "cplat_tracer_state must be int-sized");
 
 /**
  *  @enum           cplat_tracer_concurrency_mode
@@ -300,6 +302,7 @@ typedef enum cplat_tracer_concurrency_mode
      */
     CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED = 1
 } cplat_tracer_concurrency_mode;
+static_assert(sizeof(cplat_tracer_concurrency_mode) == sizeof(int), "cplat_tracer_concurrency_mode must be int-sized");
 
 /* ===== 既定のトレース レベル ===== */
 

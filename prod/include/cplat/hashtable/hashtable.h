@@ -133,6 +133,7 @@ extern "C"
         CPLAT_HASHTABLE_FIELD_FIXED_STRING = 1,   /**< 固定長領域の NUL 終端文字列。 */
         CPLAT_HASHTABLE_FIELD_VARIABLE_STRING = 2 /**< 固定容量ストレージ上の可変長 NUL 終端文字列。 */
     } cplat_hashtable_field_type;
+    static_assert(sizeof(cplat_hashtable_field_type) == sizeof(int), "cplat_hashtable_field_type must be int-sized");
 
 /** @ref CPLAT_HASHTABLE_FIELD_FIXED_STRING の別名 (互換用のキー格納形式定数) です。 */
 #define CPLAT_HASHTABLE_KEY_STRING CPLAT_HASHTABLE_FIELD_FIXED_STRING
@@ -161,6 +162,8 @@ extern "C"
         CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE = 0, /**< テーブル横断の変更時刻だけを持つ。 */
         CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD = 1 /**< テーブル横断に加え、レコードごとの変更時刻も持つ。 */
     } cplat_hashtable_timestamp_scope;
+    static_assert(sizeof(cplat_hashtable_timestamp_scope) == sizeof(int),
+                  "cplat_hashtable_timestamp_scope must be int-sized");
 
     /**
      *  @brief          ハッシュ テーブルの生成設定です。
@@ -448,6 +451,8 @@ extern "C"
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE = 0, /**< 既定。value で上書きして復活させます。 */
         CPLAT_HASHTABLE_ADD_DELETED_REVIVE = 1     /**< value を無視し、削除前の値のまま復活させます。 */
     } cplat_hashtable_add_deleted_policy;
+    static_assert(sizeof(cplat_hashtable_add_deleted_policy) == sizeof(int),
+                  "cplat_hashtable_add_deleted_policy must be int-sized");
 
     /**
      *  @brief          キーを新規追加します。

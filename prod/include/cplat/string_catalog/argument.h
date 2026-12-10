@@ -119,6 +119,8 @@ extern "C"
         CPLAT_STRING_CATALOG_ARGUMENT_KIND_DOUBLE = 18,  /**< 倍精度浮動小数点数。有効桁を保った簡潔な表現にします。 */
         CPLAT_STRING_CATALOG_ARGUMENT_KIND_ERROR_CODE = 19 /**< OS のエラー コード。10 進数と 16 進数を併記します。 */
     } cplat_string_catalog_argument_kind;
+    static_assert(sizeof(cplat_string_catalog_argument_kind) == sizeof(int),
+                  "cplat_string_catalog_argument_kind must be int-sized");
 
 #ifdef __cplusplus
 }

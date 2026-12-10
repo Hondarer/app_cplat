@@ -490,7 +490,7 @@ TEST_F(serviceWindowsSessionTest, session_change_without_record_and_query_dispat
     // Assert
     ASSERT_EQ(1U, g_session_events.size()); // [確認_異常系] - 配送されたイベントが 1 件であること。
     // [確認_異常系] - ユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE), g_session_events[0].user.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_NONE, g_session_events[0].user.kind);
     // [確認_異常系] - ユーザーが記録されないこと。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&session_id, &actual_user, nullptr));
 }

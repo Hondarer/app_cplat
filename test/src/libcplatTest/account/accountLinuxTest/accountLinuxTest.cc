@@ -68,7 +68,7 @@ cplat_account_id make_number_id(uint32_t number)
 {
     cplat_account_id id = {};
 
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_USER);
+    id.kind = CPLAT_ACCOUNT_KIND_USER;
     id.size = 4U;
     std::memcpy(id.value, &number, sizeof(number));
 
@@ -775,9 +775,9 @@ TEST(accountLinuxTest, get_name_returns_group_name)
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                               // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    cplat_account_id id = make_number_id(4321U);               // [状態] - gid 4321 の識別子を用意する。
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP); // [状態] - kind を GROUP にする。
+                          99UL};                 // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_account_id id = make_number_id(4321U); // [状態] - gid 4321 の識別子を用意する。
+    id.kind = CPLAT_ACCOUNT_KIND_GROUP;          // [状態] - kind を GROUP にする。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getgrgid_r() が gid 4321 と 1024 [byte] の領域を指定して 1 回呼び出されること。
@@ -960,10 +960,10 @@ TEST(accountLinuxTest, get_name_returns_invalid_argument_when_kind_is_none)
 {
     // Arrange
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                              // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'};               // [状態] - 名前の出力先を用意する。
-    cplat_account_id id = make_number_id(1U);                 // [状態] - 識別子を用意する。
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE); // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
+                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
+    cplat_account_id id = make_number_id(1U);   // [状態] - 識別子を用意する。
+    id.kind = CPLAT_ACCOUNT_KIND_NONE;          // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
 
     // Act
     int actual_ret =

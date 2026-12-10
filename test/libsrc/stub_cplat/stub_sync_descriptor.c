@@ -12,8 +12,10 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/sync/sync_descriptor.h>
 
-int cplat_internal_interprocess_sync_descriptor_export(const char *identity, const uint8_t kind, const uint8_t backend,
-                                                       void *descriptor, size_t *descriptor_size)
+int cplat_internal_interprocess_sync_descriptor_export(const char *identity,
+                                                       const cplat_internal_interprocess_sync_kind kind,
+                                                       const cplat_interprocess_sync_backend backend, void *descriptor,
+                                                       size_t *descriptor_size)
 {
     uint8_t *out;
     size_t identity_len;
@@ -36,8 +38,8 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity, con
     }
 
     out = (uint8_t *)descriptor;
-    out[0] = kind;
-    out[1] = backend;
+    out[0] = (uint8_t)kind;
+    out[1] = (uint8_t)backend;
     out[2] = (uint8_t)identity_len;
     memcpy(out + 3U, identity, identity_len);
     *descriptor_size = required;
@@ -45,7 +47,9 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity, con
 }
 
 int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, const size_t descriptor_size,
-                                                       const uint8_t kind, const uint8_t backend, char **identity_out)
+                                                       const cplat_internal_interprocess_sync_kind kind,
+                                                       const cplat_interprocess_sync_backend backend,
+                                                       char **identity_out)
 {
     const uint8_t *in = (const uint8_t *)descriptor;
     size_t identity_len;
@@ -55,7 +59,7 @@ int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, c
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
-    if (descriptor_size < 3U || in[0] != kind || in[1] != backend)
+    if (descriptor_size < 3U || in[0] != (uint8_t)kind || in[1] != (uint8_t)backend)
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }

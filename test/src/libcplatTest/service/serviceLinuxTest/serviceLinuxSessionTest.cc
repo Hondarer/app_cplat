@@ -342,7 +342,7 @@ TEST_F(serviceLinuxSessionTest, session_new_without_uid_dispatches_logon_without
     // [確認_異常系] - イベント種別が CPLAT_SERVICE_EVENT_SESSION_LOGON であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGON, g_session_events[0].type);
     // [確認_異常系] - ユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE), g_session_events[0].user.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_NONE, g_session_events[0].user.kind);
     // [確認_異常系] - ユーザーが記録されないこと。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&session_id, &recorded_user, nullptr));
 }
@@ -390,7 +390,7 @@ TEST_F(serviceLinuxSessionTest, session_removed_dispatches_logoff_with_recorded_
     // [確認_正常系] - 2 件目の種別が CPLAT_SERVICE_EVENT_SESSION_LOGOFF であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGOFF, g_session_events[1].type);
     // [確認_正常系] - 2 件目のユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE), g_session_events[1].user.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_NONE, g_session_events[1].user.kind);
     EXPECT_EQ(0U, g_session_events[1].flags); // [確認_正常系] - 2 件目のフラグが 0 であること。
 }
 
@@ -471,7 +471,7 @@ TEST_F(serviceLinuxSessionTest, properties_changed_with_active_and_locked_hint_d
     // [確認_正常系] - 2 件目の種別が CPLAT_SERVICE_EVENT_SESSION_LOCK であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOCK, g_session_events[1].type);
     // [確認_正常系] - 記録がない場合の 1 件目のユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
-    EXPECT_EQ(static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_NONE), g_session_events[0].user.kind);
+    EXPECT_EQ(CPLAT_ACCOUNT_KIND_NONE, g_session_events[0].user.kind);
 }
 
 // セッションのインターフェイス以外の通知を配送しないことの確認

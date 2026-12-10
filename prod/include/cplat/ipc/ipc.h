@@ -46,6 +46,7 @@
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/ipc/ipc_export.h>
+#include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -85,6 +86,7 @@ extern "C"
         CPLAT_IPC_SCOPE_SYSTEM = 1, /**< 共通サービス空間 (daemon / Windows Service。未対応)。 */
         CPLAT_IPC_SCOPE_CUSTOM = 2  /**< 呼び出し側指定の任意ベース ディレクトリ (テスト隔離向け)。 */
     } cplat_ipc_scope;
+    static_assert(sizeof(cplat_ipc_scope) == sizeof(int), "cplat_ipc_scope must be int-sized");
 
     /** @brief 内部トランスポート バックエンド種別。 */
     typedef enum cplat_ipc_backend
@@ -93,6 +95,7 @@ extern "C"
         CPLAT_IPC_BACKEND_AF_UNIX = 1,   /**< Unix ドメイン ソケット (SOCK_STREAM)。 */
         CPLAT_IPC_BACKEND_NAMED_PIPE = 2 /**< Windows 名前付きパイプ (Linux では CPLAT_ERR_UNSUPPORTED)。 */
     } cplat_ipc_backend;
+    static_assert(sizeof(cplat_ipc_backend) == sizeof(int), "cplat_ipc_backend must be int-sized");
 
     /** @brief サーバー側エンドポイントのアクセス権ポリシー種別。 */
     typedef enum cplat_ipc_access_mode
@@ -101,6 +104,7 @@ extern "C"
         CPLAT_IPC_ACCESS_GROUP = 1,              /**< 指定グループへ許可 (SYSTEM スコープ向け予約)。 */
         CPLAT_IPC_ACCESS_AUTHENTICATED_USERS = 2 /**< 認証済みローカル ユーザーへ許可 (SYSTEM スコープ向け予約)。 */
     } cplat_ipc_access_mode;
+    static_assert(sizeof(cplat_ipc_access_mode) == sizeof(int), "cplat_ipc_access_mode must be int-sized");
 
     /** @brief サーバー側エンドポイントのアクセス権ポリシー。 */
     typedef struct cplat_ipc_access_policy

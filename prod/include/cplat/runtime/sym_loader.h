@@ -38,6 +38,7 @@
 #include <cplat/sync/sync.h>
 #include <cplat/cplat_export.h>
 
+#include <assert.h>
 #include <stddef.h>
 
 #if defined(PLATFORM_LINUX)
@@ -85,6 +86,7 @@ extern "C"
      */
     typedef enum cplat_sym_loader_reject_reason
     {
+        CPLAT_SYM_LOADER_REJECT_NONE = 0,              /**< 診断の列へ入れていない (拒否していない) ことを表します。 */
         CPLAT_SYM_LOADER_REJECT_EMPTY_NAME = -1,       /**< 名前が空である診断理由です。 */
         CPLAT_SYM_LOADER_REJECT_NAME_TOO_LONG = -2,    /**< 名前が長すぎる診断理由です。 */
         CPLAT_SYM_LOADER_REJECT_OPEN_FAILED = -3,      /**< ライブラリを開けない診断理由です。 */
@@ -96,6 +98,8 @@ extern "C"
         CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY =
             -7 /**< 同じキーの後の値で置き換えたため、前の先を捨てた診断理由です。 */
     } cplat_sym_loader_reject_reason;
+    static_assert(sizeof(cplat_sym_loader_reject_reason) == sizeof(int),
+                  "cplat_sym_loader_reject_reason must be int-sized");
 
     /** 移譲先の列と診断の列を保持する非公開の管理構造体です。 */
     typedef struct cplat_sym_loader_entry_impl cplat_sym_loader_entry_impl;
@@ -280,7 +284,8 @@ extern "C"
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_sym_loader_reject_get(cplat_sym_loader_entry *fobj, size_t index,
-                                                           const char **lib_name, const char **func_name, int *reason);
+                                                           const char **lib_name, const char **func_name,
+                                                           cplat_sym_loader_reject_reason *reason);
 
 #ifdef __cplusplus
 }

@@ -155,7 +155,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_trace_file_sink_write(cplat_trace_file_sink *handle, int level,
+    CPLAT_EXPORT int CPLAT_API cplat_trace_file_sink_write(cplat_trace_file_sink *handle, cplat_trace_level level,
                                                            const cplat_utc_time *timestamp, const char *message);
 
     /**

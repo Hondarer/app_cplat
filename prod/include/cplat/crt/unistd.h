@@ -20,6 +20,7 @@
 #ifndef CPLAT_CRT_UNISTD_H
 #define CPLAT_CRT_UNISTD_H
 
+#include <assert.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -70,6 +71,7 @@ typedef enum cplat_stream
     CPLAT_STREAM_STDOUT = 1, /**< 標準出力 (stdout)。 */
     CPLAT_STREAM_STDERR = 2  /**< 標準エラー出力 (stderr)。 */
 } cplat_stream;
+static_assert(sizeof(cplat_stream) == sizeof(int), "cplat_stream must be int-sized");
 
 #ifdef __cplusplus
 extern "C"

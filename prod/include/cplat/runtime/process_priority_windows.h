@@ -47,6 +47,7 @@
 #ifndef CPLAT_PROCESS_PRIORITY_WINDOWS_H
 #define CPLAT_PROCESS_PRIORITY_WINDOWS_H
 
+#include <assert.h>
 #include <stdint.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/error.h>
@@ -77,6 +78,8 @@ extern "C"
         CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_HIGH = 4,         /**< `HIGH_PRIORITY_CLASS`。 */
         CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_REAL_TIME = 5     /**< `REALTIME_PRIORITY_CLASS`。 */
     } cplat_process_priority_windows_class;
+    static_assert(sizeof(cplat_process_priority_windows_class) == sizeof(int),
+                  "cplat_process_priority_windows_class must be int-sized");
 
     /**
      *  @brief          プロセスのメモリ優先度です。
@@ -89,6 +92,8 @@ extern "C"
         CPLAT_PROCESS_PRIORITY_WINDOWS_MEMORY_PRIORITY_BELOW_NORMAL = 4, /**< `MEMORY_PRIORITY_BELOW_NORMAL`。 */
         CPLAT_PROCESS_PRIORITY_WINDOWS_MEMORY_PRIORITY_NORMAL = 5        /**< `MEMORY_PRIORITY_NORMAL`。 */
     } cplat_process_priority_windows_memory_priority;
+    static_assert(sizeof(cplat_process_priority_windows_memory_priority) == sizeof(int),
+                  "cplat_process_priority_windows_memory_priority must be int-sized");
 
     /**
      *  @brief          プロセスの電力スロットリング (実行速度の抑制) の状態です。
@@ -99,6 +104,8 @@ extern "C"
         CPLAT_PROCESS_PRIORITY_WINDOWS_POWER_THROTTLING_ENABLED = 1,        /**< 常に抑制します (EcoQoS)。 */
         CPLAT_PROCESS_PRIORITY_WINDOWS_POWER_THROTTLING_DISABLED = 2        /**< 常に抑制しません。 */
     } cplat_process_priority_windows_power_throttling;
+    static_assert(sizeof(cplat_process_priority_windows_power_throttling) == sizeof(int),
+                  "cplat_process_priority_windows_power_throttling must be int-sized");
 
     /**
      *  @brief          優先度クラス内のスレッドの相対優先度です。
@@ -113,6 +120,8 @@ extern "C"
         CPLAT_PROCESS_PRIORITY_WINDOWS_THREAD_PRIORITY_HIGHEST = 5,      /**< `THREAD_PRIORITY_HIGHEST`。 */
         CPLAT_PROCESS_PRIORITY_WINDOWS_THREAD_PRIORITY_TIME_CRITICAL = 6 /**< `THREAD_PRIORITY_TIME_CRITICAL`。 */
     } cplat_process_priority_windows_thread_priority;
+    static_assert(sizeof(cplat_process_priority_windows_thread_priority) == sizeof(int),
+                  "cplat_process_priority_windows_thread_priority must be int-sized");
 
     /**
      *  @brief          プロセスの優先度クラスを設定します。

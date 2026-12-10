@@ -31,6 +31,7 @@
 #ifndef CPLAT_MMAP_MMAP_H
 #define CPLAT_MMAP_MMAP_H
 
+#include <assert.h>
 #include <stddef.h>
 
 #include <cplat/base/result.h>
@@ -53,6 +54,7 @@ extern "C"
         CPLAT_MMAP_ACCESS_READ_ONLY = 0, /**< 読み取り専用でマップする。既存ファイルが必要。 */
         CPLAT_MMAP_ACCESS_READ_WRITE = 1 /**< 読み書き両用でマップする。存在しなければ新規作成する。 */
     } cplat_mmap_access;
+    static_assert(sizeof(cplat_mmap_access) == sizeof(int), "cplat_mmap_access must be int-sized");
 
     /** @brief メモリ マップド ファイルのハンドル (不透明構造体)。 */
     typedef struct cplat_mmap cplat_mmap;

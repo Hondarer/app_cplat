@@ -197,7 +197,7 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
     }
 
     /* 形の検査は OS の関数を使わない共通の変換で行い、続けて IsValidSid() と GetLengthSid() で確かめる。 */
-    ret = cplat_internal_account_id_from_sid_bytes(id->value, id->size, (cplat_account_kind)id->kind, &checked);
+    ret = cplat_internal_account_id_from_sid_bytes(id->value, id->size, id->kind, &checked);
     if (ret != CPLAT_OK)
     {
         cplat_internal_error_record_success(detail_out);

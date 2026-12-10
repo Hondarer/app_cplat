@@ -54,6 +54,7 @@
 #ifndef CPLAT_PROCESS_PRIORITY_LINUX_H
 #define CPLAT_PROCESS_PRIORITY_LINUX_H
 
+#include <assert.h>
 #include <stdint.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/error.h>
@@ -84,6 +85,8 @@ extern "C"
         CPLAT_PROCESS_PRIORITY_LINUX_POLICY_ROUND_ROBIN = 4, /**< リアルタイムのラウンド ロビン (`SCHED_RR`)。 */
         CPLAT_PROCESS_PRIORITY_LINUX_POLICY_DEADLINE = 5     /**< デッド ライン (`SCHED_DEADLINE`)。取得専用。 */
     } cplat_process_priority_linux_policy;
+    static_assert(sizeof(cplat_process_priority_linux_policy) == sizeof(int),
+                  "cplat_process_priority_linux_policy must be int-sized");
 
     /**
      *  @brief          デッド ライン スケジューリングのパラメーターです。
@@ -107,6 +110,8 @@ extern "C"
         CPLAT_PROCESS_PRIORITY_LINUX_IO_CLASS_BEST_EFFORT = 2, /**< ベスト エフォート (`IOPRIO_CLASS_BE`)。 */
         CPLAT_PROCESS_PRIORITY_LINUX_IO_CLASS_IDLE = 3         /**< アイドル時のみ (`IOPRIO_CLASS_IDLE`)。 */
     } cplat_process_priority_linux_io_class;
+    static_assert(sizeof(cplat_process_priority_linux_io_class) == sizeof(int),
+                  "cplat_process_priority_linux_io_class must be int-sized");
 
     /**
      *  @brief          スケジューリング ポリシーと静的優先度を設定します。

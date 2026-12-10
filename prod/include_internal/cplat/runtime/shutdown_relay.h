@@ -25,14 +25,13 @@ extern "C"
 {
 #endif /* __cplusplus */
 
-    /** @brief 中継の通知を受けていないことを表す、cplat_internal_shutdown_relay_check() の戻り値です。 */
-#define CPLAT_INTERNAL_SHUTDOWN_RELAY_NONE 0
-
-    /** @brief 終了要求を受け、終了の依頼と猶予の後に強制終了することを表す戻り値です。 */
-#define CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST 1
-
-    /** @brief 終了要求を受け、ハンドラーがすでに強制終了したことを表す戻り値です (Windows)。 */
-#define CPLAT_INTERNAL_SHUTDOWN_RELAY_FORCED 2
+    /** @brief cplat_internal_shutdown_relay_check() が返す、中継の通知の内容です。 */
+    typedef enum cplat_internal_shutdown_relay_notice
+    {
+        CPLAT_INTERNAL_SHUTDOWN_RELAY_NONE = 0,    /**< 中継の通知を受けていない。 */
+        CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST = 1, /**< 終了要求を受け、終了の依頼と猶予の後に強制終了する。 */
+        CPLAT_INTERNAL_SHUTDOWN_RELAY_FORCED = 2   /**< 終了要求を受け、ハンドラーがすでに強制終了した (Windows)。 */
+    } cplat_internal_shutdown_relay_notice;
 
     /**
      *  @brief          中継の対象の同期の実行 1 件分の登録です。
@@ -86,7 +85,8 @@ extern "C"
      *  NONE を返した場合も、ほかの要素がまだ確かめていない通知が残っている間は、通知の資源が通知を示し続ける
      *  ことがあります。
      */
-    int cplat_internal_shutdown_relay_check(cplat_internal_shutdown_relay_waiter *waiter);
+    cplat_internal_shutdown_relay_notice
+    cplat_internal_shutdown_relay_check(cplat_internal_shutdown_relay_waiter *waiter);
 
     /**
      *  @brief          通知を待つのをやめます。

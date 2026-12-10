@@ -688,7 +688,7 @@ TEST(accountTokenWindowsTest, from_id_returns_invalid_argument_when_id_is_group)
     reset_captures();                                                          // [状態] - 記録を初期化する。
     cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - USER の識別子を作る。
     cplat_account_token *token = kFilledToken;                                 // [状態] - 出力先へ値を入れる。
-    id.kind = static_cast<uint32_t>(CPLAT_ACCOUNT_KIND_GROUP);                 // [状態] - 種別を GROUP にする。
+    id.kind = CPLAT_ACCOUNT_KIND_GROUP;                                        // [状態] - 種別を GROUP にする。
 
     // Act
     int actual_ret = cplat_account_token_from_id(&id, &token, nullptr); // [手順] - GROUP の識別子を指定して呼び出す。

@@ -78,7 +78,7 @@ static void session_windows_format_id(DWORD number, cplat_session_id *id_out);
  *  @param[in]      state WTS のセッションの状態。
  *  @return         @ref cplat_session_state の値を返します。
  */
-static uint32_t session_windows_convert_state(WTS_CONNECTSTATE_CLASS state);
+static cplat_session_state session_windows_convert_state(WTS_CONNECTSTATE_CLASS state);
 
 /**
  *  @brief          セッションのユーザーの識別子を求めます。
@@ -354,7 +354,7 @@ int cplat_session_token_from_id(const cplat_session_id *session_id, const cplat_
     int ret;
 
     if (token_out == NULL || session_windows_parse_session_number(session_id, &session_number) == 0 || id == NULL ||
-        id->kind != (uint32_t)CPLAT_ACCOUNT_KIND_USER)
+        id->kind != CPLAT_ACCOUNT_KIND_USER)
     {
         cplat_internal_error_record_success(detail_out);
 
@@ -435,7 +435,7 @@ static void session_windows_build_info(const WTS_SESSION_INFOW *wts_info, cplat_
 
     if (has_user == 0)
     {
-        info_out->state = (uint32_t)CPLAT_SESSION_STATE_NO_USER;
+        info_out->state = CPLAT_SESSION_STATE_NO_USER;
     }
 
     if (session_windows_is_remote(wts_info->SessionId) != 0)
@@ -470,19 +470,19 @@ static void session_windows_format_id(const DWORD number, cplat_session_id *id_o
 
 /* Doxygen コメントは、宣言に記載 */
 
-static uint32_t session_windows_convert_state(const WTS_CONNECTSTATE_CLASS state)
+static cplat_session_state session_windows_convert_state(const WTS_CONNECTSTATE_CLASS state)
 {
     if (state == WTSActive)
     {
-        return (uint32_t)CPLAT_SESSION_STATE_ACTIVE;
+        return CPLAT_SESSION_STATE_ACTIVE;
     }
 
     if (state == WTSDisconnected)
     {
-        return (uint32_t)CPLAT_SESSION_STATE_DISCONNECTED;
+        return CPLAT_SESSION_STATE_DISCONNECTED;
     }
 
-    return (uint32_t)CPLAT_SESSION_STATE_OTHER;
+    return CPLAT_SESSION_STATE_OTHER;
 }
 
 /* Doxygen コメントは、宣言に記載 */

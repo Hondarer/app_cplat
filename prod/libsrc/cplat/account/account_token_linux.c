@@ -100,7 +100,7 @@ int cplat_account_token_from_id(const cplat_account_id *id, cplat_account_token 
     uint32_t number = 0U;
     int ret;
 
-    if (id == NULL || token_out == NULL || id->kind != (uint32_t)CPLAT_ACCOUNT_KIND_USER)
+    if (id == NULL || token_out == NULL || id->kind != CPLAT_ACCOUNT_KIND_USER)
     {
         cplat_internal_error_record_success(detail_out);
 

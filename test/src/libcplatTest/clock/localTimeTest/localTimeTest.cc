@@ -48,42 +48,42 @@ TEST_F(localTimeTest, local_time_layout_matches_public_abi)
 {
     // Arrange
     static_assert(!std::is_same<cplat_local_time, cplat_utc_time>::value, "local and UTC types must differ");
-    static_assert(sizeof(cplat_local_time) == 32U, "local time layout size mismatch");
+    static_assert(sizeof(cplat_local_time) == 40U, "local time layout size mismatch");
     static_assert(alignof(cplat_local_time) == 8U, "local time layout alignment mismatch");
     static_assert(offsetof(cplat_local_time, utc) == 0U, "local time UTC offset mismatch");
     static_assert(offsetof(cplat_local_time, utc_offset_seconds) == 16U, "local time UTC offset seconds mismatch");
-    static_assert(offsetof(cplat_local_time, year) == 20U, "local time year offset mismatch");
-    static_assert(offsetof(cplat_local_time, month) == 22U, "local time month offset mismatch");
-    static_assert(offsetof(cplat_local_time, day) == 23U, "local time day offset mismatch");
-    static_assert(offsetof(cplat_local_time, hour) == 24U, "local time hour offset mismatch");
-    static_assert(offsetof(cplat_local_time, minute) == 25U, "local time minute offset mismatch");
-    static_assert(offsetof(cplat_local_time, second) == 26U, "local time second offset mismatch");
-    static_assert(offsetof(cplat_local_time, weekday) == 27U, "local time weekday offset mismatch");
-    static_assert(offsetof(cplat_local_time, is_dst) == 28U, "local time DST offset mismatch");
-    static_assert(offsetof(cplat_local_time, ambiguous) == 29U, "local time ambiguity offset mismatch");
-    static_assert(offsetof(cplat_local_time, state) == 30U, "local time state offset mismatch");
-    static_assert(offsetof(cplat_local_time, reserved) == 31U, "local time reserved offset mismatch");
+    static_assert(offsetof(cplat_local_time, ambiguous) == 20U, "local time ambiguity offset mismatch");
+    static_assert(offsetof(cplat_local_time, year) == 24U, "local time year offset mismatch");
+    static_assert(offsetof(cplat_local_time, month) == 26U, "local time month offset mismatch");
+    static_assert(offsetof(cplat_local_time, day) == 27U, "local time day offset mismatch");
+    static_assert(offsetof(cplat_local_time, hour) == 28U, "local time hour offset mismatch");
+    static_assert(offsetof(cplat_local_time, minute) == 29U, "local time minute offset mismatch");
+    static_assert(offsetof(cplat_local_time, second) == 30U, "local time second offset mismatch");
+    static_assert(offsetof(cplat_local_time, weekday) == 31U, "local time weekday offset mismatch");
+    static_assert(offsetof(cplat_local_time, is_dst) == 32U, "local time DST offset mismatch");
+    static_assert(offsetof(cplat_local_time, state) == 33U, "local time state offset mismatch");
+    static_assert(offsetof(cplat_local_time, reserved) == 34U, "local time reserved offset mismatch");
 
     // Pre-Assert
 
     // Act
 
     // Assert
-    EXPECT_EQ(32U, sizeof(cplat_local_time));                       // [確認_正常系] - ローカル日時型は32 byteである。
+    EXPECT_EQ(40U, sizeof(cplat_local_time));                       // [確認_正常系] - ローカル日時型は40 byteである。
     EXPECT_EQ(8U, alignof(cplat_local_time));                       // [確認_正常系] - アラインメントは8 byteである。
     EXPECT_EQ(0U, offsetof(cplat_local_time, utc));                 // [確認_正常系] - UTC メンバーは先頭にある。
     EXPECT_EQ(16U, offsetof(cplat_local_time, utc_offset_seconds)); // [確認_正常系] - オフセットの位置を確認する。
-    EXPECT_EQ(20U, offsetof(cplat_local_time, year));               // [確認_正常系] - 年の位置を確認する。
-    EXPECT_EQ(22U, offsetof(cplat_local_time, month));              // [確認_正常系] - 月の位置を確認する。
-    EXPECT_EQ(23U, offsetof(cplat_local_time, day));                // [確認_正常系] - 日の位置を確認する。
-    EXPECT_EQ(24U, offsetof(cplat_local_time, hour));               // [確認_正常系] - 時の位置を確認する。
-    EXPECT_EQ(25U, offsetof(cplat_local_time, minute));             // [確認_正常系] - 分の位置を確認する。
-    EXPECT_EQ(26U, offsetof(cplat_local_time, second));             // [確認_正常系] - 秒の位置を確認する。
-    EXPECT_EQ(27U, offsetof(cplat_local_time, weekday));            // [確認_正常系] - 曜日の位置を確認する。
-    EXPECT_EQ(28U, offsetof(cplat_local_time, is_dst));             // [確認_正常系] - DST 状態の位置を確認する。
-    EXPECT_EQ(29U, offsetof(cplat_local_time, ambiguous));          // [確認_正常系] - 先後の位置を確認する。
-    EXPECT_EQ(30U, offsetof(cplat_local_time, state));              // [確認_正常系] - state の位置を確認する。
-    EXPECT_EQ(31U, offsetof(cplat_local_time, reserved));           // [確認_正常系] - reserved の位置を確認する。
+    EXPECT_EQ(20U, offsetof(cplat_local_time, ambiguous));          // [確認_正常系] - 先後の位置を確認する。
+    EXPECT_EQ(24U, offsetof(cplat_local_time, year));               // [確認_正常系] - 年の位置を確認する。
+    EXPECT_EQ(26U, offsetof(cplat_local_time, month));              // [確認_正常系] - 月の位置を確認する。
+    EXPECT_EQ(27U, offsetof(cplat_local_time, day));                // [確認_正常系] - 日の位置を確認する。
+    EXPECT_EQ(28U, offsetof(cplat_local_time, hour));               // [確認_正常系] - 時の位置を確認する。
+    EXPECT_EQ(29U, offsetof(cplat_local_time, minute));             // [確認_正常系] - 分の位置を確認する。
+    EXPECT_EQ(30U, offsetof(cplat_local_time, second));             // [確認_正常系] - 秒の位置を確認する。
+    EXPECT_EQ(31U, offsetof(cplat_local_time, weekday));            // [確認_正常系] - 曜日の位置を確認する。
+    EXPECT_EQ(32U, offsetof(cplat_local_time, is_dst));             // [確認_正常系] - DST 状態の位置を確認する。
+    EXPECT_EQ(33U, offsetof(cplat_local_time, state));              // [確認_正常系] - state の位置を確認する。
+    EXPECT_EQ(34U, offsetof(cplat_local_time, reserved));           // [確認_正常系] - reserved の位置を確認する。
 }
 
 // 暦入力を遅延保持し、ナノ秒と暦属性の取得が規則照会を要求しないことの確認
@@ -201,10 +201,12 @@ TEST_F(localTimeTest, fallback_overlap_selects_earlier_and_later_utc_candidates)
 
     // [状態] - earlier に 2026-11-01 01:30:00 の重複時刻の早い候補を設定する。
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0, 0, &earlier));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0,
+                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &earlier));
     // [状態] - later に 2026-11-01 01:30:00 の重複時刻の遅い候補を設定する。
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0, 1, &later));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0,
+                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_LATER, &later));
 
     // Pre-Assert
 
@@ -268,10 +270,12 @@ TEST_F(localTimeTest, kyiv_1990_overlap_uses_utc_order_when_both_candidates_are_
 
     // [状態] - earlier に 1990-07-01 01:30:00 の重複時刻の早い候補を設定する。
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0, 0, &earlier));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0,
+                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &earlier));
     // [状態] - later に 1990-07-01 01:30:00 の重複時刻の遅い候補を設定する。
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0, 1, &later));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0,
+                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_LATER, &later));
 
     // Pre-Assert
 
@@ -489,7 +493,7 @@ TEST_F(localTimeTest, set_ambiguous_on_utc_value_keeps_civil_time)
     // Pre-Assert
 
     // Act
-    int actual_set = cplat_local_time_set_ambiguous(&value, 1);
+    int actual_set = cplat_local_time_set_ambiguous(&value, CPLAT_LOCAL_TIME_AMBIGUOUS_LATER);
     int actual_utc = cplat_local_time_get_utc(&value, &selected_utc);
     int actual_civil = cplat_local_time_get_civil(&value, &year, &month, &day, &hour, &minute, &second, &nanosecond);
 
@@ -543,7 +547,8 @@ TEST_F(localTimeTest, zero_calendar_and_span_operations_preserve_input_cache)
 
     // [状態] - value に 2026-11-01 01:30:00.000000009 の重複時刻の遅い候補を設定する。
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 9, 1, &value));
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 9,
+                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_LATER, &value));
     const cplat_local_time before_lazy = value;
 
     // Pre-Assert

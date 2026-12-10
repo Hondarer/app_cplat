@@ -72,7 +72,8 @@ static int clock_windows_same_civil(const SYSTEMTIME *value, int year, int month
 
 int cplat_internal_clock_local_resolve(const int year, const int month, const int day, const int hour, const int minute,
                                        const int second, const int64_t nanosecond, const int has_utc,
-                                       const int64_t known_utc_seconds, const int ambiguous_request,
+                                       const int64_t known_utc_seconds,
+                                       const cplat_local_time_ambiguous ambiguous_request,
                                        cplat_internal_clock_local_resolution *resolution_out)
 {
     clock_windows_zone_snapshot snapshot;
@@ -93,7 +94,7 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
     cplat_internal_clock_local_resolution result;
 
     if (resolution_out == NULL || nanosecond < 0 || nanosecond >= CLOCK_TIME_NANOSECONDS_PER_SECOND ||
-        ambiguous_request < 0 || ambiguous_request > 1 ||
+        !cplat_internal_clock_local_ambiguous_is_valid(ambiguous_request) ||
         (has_utc == 0 && (year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour < 0 || hour > 23 ||
                           minute < 0 || minute > 59 || second < 0 || second > 59)))
     {
@@ -273,8 +274,9 @@ int cplat_internal_clock_local_resolve(const int year, const int month, const in
     result.minute = (uint8_t)resolved_minute;
     result.second = (uint8_t)resolved_second;
     result.is_dst = (int8_t)candidates[i].is_dst;
-    result.ambiguous = candidate_count == 2U && i == 1U ? 1U : 0U;
-    result.padding = 0U;
+    result.ambiguous =
+        candidate_count == 2U && i == 1U ? CPLAT_LOCAL_TIME_AMBIGUOUS_LATER : CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER;
+    (void)memset(result.padding, 0, sizeof(result.padding));
     *resolution_out = result;
 
     return CPLAT_OK;

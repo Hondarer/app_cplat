@@ -309,7 +309,7 @@ static bool is_category_matched(const describe_context *context, const string_ca
  */
 static void append_category_predicate(describe_context *context, const string_catalog_filter_instruction *instruction);
 static void append_predicate(describe_context *context, const string_catalog_filter_instruction *instruction);
-static int precedence_of(const uint8_t opcode);
+static string_catalog_filter_precedence precedence_of(const string_catalog_filter_opcode opcode);
 
 /**
  *  @brief          演算子の木を自然文で書き出します。
@@ -320,7 +320,8 @@ static int precedence_of(const uint8_t opcode);
  *  論理積と論理和は結合法則が成り立つため、同じ演算子の連なりには括弧を付けません。\n
  *  否定は対象を括弧で囲む文型のため、対象の優先順位によらず括弧を重ねません。
  */
-static void append_node(describe_context *context, const uint16_t node, const int parent_precedence);
+static void append_node(describe_context *context, const uint16_t node,
+                        const string_catalog_filter_precedence parent_precedence);
 
 /**
  *  @brief          型区分が混在する引数名を、説明文の末尾に注記します。
@@ -415,7 +416,7 @@ int string_catalog_filter_describe_record(const string_catalog_filter_describe_s
     dest[0] = '\0';
 
     root = string_catalog_filter_build_tree(source->record, context.left, context.right);
-    append_node(&context, root, 0);
+    append_node(&context, root, STRING_CATALOG_FILTER_PRECEDENCE_ROOT);
     append_mixed_notes(&context);
 
     if (context.writer.is_truncated)
@@ -1019,7 +1020,7 @@ static void append_predicate(describe_context *context, const string_catalog_fil
     }
 }
 
-static int precedence_of(const uint8_t opcode)
+static string_catalog_filter_precedence precedence_of(const string_catalog_filter_opcode opcode)
 {
     switch (opcode)
     {
@@ -1029,6 +1030,9 @@ static int precedence_of(const uint8_t opcode)
         return STRING_CATALOG_FILTER_PRECEDENCE_AND;
     case STRING_CATALOG_FILTER_OPCODE_NOT:
         return STRING_CATALOG_FILTER_PRECEDENCE_NOT;
+    case STRING_CATALOG_FILTER_OPCODE_PREDICATE:
+    case STRING_CATALOG_FILTER_OPCODE_JUMP_IF_FALSE:
+    case STRING_CATALOG_FILTER_OPCODE_JUMP_IF_TRUE:
     default:
         return STRING_CATALOG_FILTER_PRECEDENCE_PREDICATE;
     }
@@ -1036,15 +1040,16 @@ static int precedence_of(const uint8_t opcode)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static void append_node(describe_context *context, const uint16_t node, const int parent_precedence)
+static void append_node(describe_context *context, const uint16_t node,
+                        const string_catalog_filter_precedence parent_precedence)
 {
     const language_phrases *phrases = context->phrases;
     string_catalog_filter_instruction instruction;
-    int precedence;
+    string_catalog_filter_precedence precedence;
     bool needs_parenthesis;
 
     string_catalog_filter_read_instruction(context->source->record, node, &instruction);
-    precedence = precedence_of(instruction.opcode);
+    precedence = precedence_of((string_catalog_filter_opcode)instruction.opcode);
     needs_parenthesis = (precedence < parent_precedence) && (parent_precedence != STRING_CATALOG_FILTER_PRECEDENCE_NOT);
 
     if (needs_parenthesis)

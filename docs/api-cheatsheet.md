@@ -310,12 +310,12 @@ Table: 時間幅・時刻点の API 群
 | 単調時刻 | `cplat_monotonic_time_from_parts` / `normalize` / `now` / `add_timespan` / `subtract_timespan` / `difference` / `compare` / `equals` | 期限や経過時間に使用します。同じ OS 起動内で得た単調時刻だけを比較します |
 | 待機の期限 | `cplat_deadline` / `cplat_deadline_from_timespan` / `cplat_deadline_remaining` / `cplat_deadline_remaining_wait_milliseconds`、`cplat_timespan_is_valid_timeout` / `cplat_timespan_to_wait_milliseconds` | 待機の時間幅 (無期限または 0 以上) から単調時刻の期限を作り、残り時間と OS の待機に渡すミリ秒を求めます。時間幅 0 の期限は時計を読まずに期限切れとし、残り時間 0 とミリ秒 0 は期限切れを表します。ミリ秒は端数を切り上げて `INT32_MAX` で飽和させ、無期限は -1 です |
 | UTC 時刻 | `cplat_utc_time_from_parts` / `normalize` / `now` / `add_timespan` / `subtract_timespan` / `difference` / `compare` / `equals` / `format_rfc3339` | Unix/POSIX epoch の時刻点です。単調時刻とは異なる型で、相互に演算できません |
-| ローカル日時 | `cplat_local_time_from_civil` / `from_civil_with_ambiguous` / `from_utc` / `now` / `get_*` / `complete` / `set_ambiguous` | UTC と年月日時分秒を保持し、必要な属性を OS の時刻規則で補完します |
+| ローカル日時 | `cplat_local_time_from_civil` / `from_civil_with_ambiguous` / `from_utc` / `now` / `get_*` / `complete` / `set_ambiguous` | UTC と年月日時分秒を保持し、必要な属性を OS の時刻規則で補完します。重複する時刻の先後は `cplat_local_time_ambiguous` (`CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER` / `_LATER`) で指定します |
 | 暦補助 | `cplat_local_time_add_timespan` / `subtract_timespan` / `add_days` / `add_months` / `add_years` / `difference` / `compare` / `equals` / `get_day_of_year`、`cplat_calendar_days_in_month` / `is_leap_year` | 固定時間幅の演算と暦の加算を使い分けます。 |
 
 Linux の単調時刻は `CLOCK_MONOTONIC`、Windows は `QueryUnbiasedInterruptTimePrecise` を使い、OS の休止時間を除きます。通常のスレッド待機中は時計が進みます。UTC の取得は Linux の `CLOCK_REALTIME` と Windows のシステム時刻を Unix/POSIX epoch へ変換します。
 
-時間幅と時刻点の各型は 16 バイト、ローカル日時型は 32 バイトです。OS・CRT・C++ 標準ライブラリとの境界では、各 API の型と単位へ値として変換し、異なる構造体ポインターをキャストしません。
+時間幅と時刻点の各型は 16 バイト、ローカル日時型は 40 バイトです。OS・CRT・C++ 標準ライブラリとの境界では、各 API の型と単位へ値として変換し、異なる構造体ポインターをキャストしません。
 
 時刻を文字列へ変換する関数の出力先は、各関数を宣言する公開ヘッダーの定数で配列を宣言し、容量には配列の `sizeof` を渡します。  
 定数は終端 NUL を含む推奨サイズで、変換に必要な最大の容量を 8 バイト単位に切り上げた値です。関数は実際の出力に必要な容量 (最小容量) で判定します。
@@ -1046,7 +1046,7 @@ Table: 動的シンボル解決における用途別 cplat API
 | 内部失敗が有効かを確認します。有効な失敗は、この取得では解消しません。 | `cplat_sym_loader_is_failed` |
 | 利用側の列を表示します。内部失敗や解放待ちはエラーです。 | `cplat_sym_loader_info` |
 | 診断の件数を取得します。 | `cplat_sym_loader_reject_count` |
-| 診断のライブラリ名、関数名、理由を取得します。 | `cplat_sym_loader_reject_get` |
+| 診断のライブラリ名、関数名、理由 (`cplat_sym_loader_reject_reason`) を取得します。 | `cplat_sym_loader_reject_get` |
 
 ### アカウントと起動用のトークン (account)
 

@@ -58,6 +58,9 @@ typedef enum account_id_decimal_status
  *  @brief          種別が USER または GROUP かを判定します。
  *  @param[in]      kind 種別の値。
  *  @return         USER または GROUP の場合は 1、それ以外は 0 を返します。
+ *
+ *  @ref cplat_account_kind の型の引数とメンバーにも、利用者が範囲外の値を入れられるため、
+ *  公開の境界で受けた種別は、本関数で検証します。
  */
 static int account_id_is_kind_valid(uint32_t kind);
 
@@ -207,7 +210,7 @@ int cplat_internal_account_id_from_number(const uint32_t number, const cplat_acc
     }
 
     memset(&id, 0, sizeof(id));
-    id.kind = (uint32_t)kind;
+    id.kind = kind;
     id.size = ACCOUNT_NUMBER_SIZE;
     memcpy(id.value, &number, ACCOUNT_NUMBER_SIZE);
 
@@ -227,7 +230,7 @@ int cplat_internal_account_id_to_number(const cplat_account_id *id, uint32_t *nu
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (account_id_is_kind_valid(id->kind) == 0 || id->size != ACCOUNT_NUMBER_SIZE)
+    if (account_id_is_kind_valid((uint32_t)id->kind) == 0 || id->size != ACCOUNT_NUMBER_SIZE)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -257,7 +260,7 @@ int cplat_internal_account_id_from_sid_bytes(const void *sid, const size_t sid_s
     }
 
     memset(&id, 0, sizeof(id));
-    id.kind = (uint32_t)kind;
+    id.kind = kind;
     id.size = (uint32_t)sid_size;
     memcpy(id.value, sid, sid_size);
 
@@ -282,7 +285,7 @@ static int account_id_is_kind_valid(const uint32_t kind)
 
 static int account_id_is_valid(const cplat_account_id *id)
 {
-    if (account_id_is_kind_valid(id->kind) == 0)
+    if (account_id_is_kind_valid((uint32_t)id->kind) == 0)
     {
         return 0;
     }

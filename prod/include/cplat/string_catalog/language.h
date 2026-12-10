@@ -24,6 +24,8 @@
 #ifndef CPLAT_STRING_CATALOG_LANGUAGE_H
 #define CPLAT_STRING_CATALOG_LANGUAGE_H
 
+#include <assert.h>
+
 /**
  *  @ingroup        CPLAT_STRING_CATALOG
  *  @{
@@ -51,6 +53,8 @@ extern "C"
         CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH = 2,  /**< 英語。 */
         CPLAT_STRING_CATALOG_LANGUAGE_COUNT = 3     /**< 言語の総数。 */
     } cplat_string_catalog_language;
+    static_assert(sizeof(cplat_string_catalog_language) == sizeof(int),
+                  "cplat_string_catalog_language must be int-sized");
 
 #ifdef __cplusplus
 }

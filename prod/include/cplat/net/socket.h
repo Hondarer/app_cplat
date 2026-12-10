@@ -39,6 +39,7 @@
 #include <cplat/clock/timespan.h>
 #include <cplat/cplat_export.h>
 #include <cplat/net/endpoint.h>
+#include <assert.h>
 #include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -107,6 +108,7 @@ extern "C"
         CPLAT_SOCKET_TCP = 0, /**< 接続指向のストリーム ソケット。 */
         CPLAT_SOCKET_UDP = 1  /**< データグラム ソケット。 */
     } cplat_socket_kind;
+    static_assert(sizeof(cplat_socket_kind) == sizeof(int), "cplat_socket_kind must be int-sized");
 
     /**
      *  @brief          IPv4 ソケットを生成します。

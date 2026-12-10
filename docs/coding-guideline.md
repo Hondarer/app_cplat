@@ -1212,7 +1212,7 @@ Table: cplat 時間型の使い分け
 | `cplat_utc_time` | 外部時刻との照合や記録に使用します。負の秒値を許容し、POSIX 尺度として扱います |
 | `cplat_local_time` | UTC と年月日時分秒の両表現を保持します。未計算属性は必要時に補完し、共有アクセスで補完や更新が発生する場合は呼び出し側で排他します |
 | OS・CRT 境界 | `struct timespec`、`time_t`、`struct tm`、FILETIME などへは、該当する OS API の型と単位に値で変換します。異なる構造体ポインターをキャストしません |
-| レイアウト | 時間幅・単調時刻・UTC 時刻は 16 バイト、ローカル日時は 32 バイトです。Linux x86-64 の native `timespec` と互換な配置は該当する型の Doxygen 契約に従います |
+| レイアウト | 時間幅・単調時刻・UTC 時刻は 16 バイト、ローカル日時は 40 バイトです。Linux x86-64 の native `timespec` と互換な配置は該当する型の Doxygen 契約に従います |
 
 詳細は `prod/include/cplat/clock/timespan.h`、`monotonic_time.h`、`utc_time.h`、`local_time.h` の Doxygen コメントを参照してください。
 

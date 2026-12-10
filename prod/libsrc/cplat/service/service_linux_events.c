@@ -142,7 +142,7 @@ typedef struct svc_linux_events_ctx
     uint64_t watchdog_interval_usec;
     uint32_t watchdog_seen_count;
     int watchdog_warned;
-    int init_state;
+    svc_linux_events_init_state init_state;
     int stop_fd;
     int join_timeout_ms;
     int pad;
@@ -183,7 +183,7 @@ static int on_reload_requested(sd_event_source *source, const struct signalfd_si
 static int on_watchdog_timer(sd_event_source *source, uint64_t usec, void *userdata);
 static int setup_watchdog_timer(void);
 static void setup_bus_monitoring(void);
-static void notify_init_state(const int state);
+static void notify_init_state(const svc_linux_events_init_state state);
 static void release_event_loop(void);
 static int setup_required_sources(void);
 static void events_thread_func(void *arg);
@@ -278,7 +278,7 @@ int cplat_internal_service_linux_events_is_stopping(void)
 int cplat_internal_service_linux_events_start(const cplat_service_definition *def)
 {
     int result;
-    int init_state;
+    svc_linux_events_init_state init_state;
 
     if (def == NULL)
     {
@@ -1332,7 +1332,7 @@ static void setup_bus_monitoring(void)
     }
 }
 
-static void notify_init_state(const int state)
+static void notify_init_state(const svc_linux_events_init_state state)
 {
     if (cplat_local_lock_lock(s_ctx.init_lock, cplat_timespan_infinity()) != CPLAT_OK)
     {

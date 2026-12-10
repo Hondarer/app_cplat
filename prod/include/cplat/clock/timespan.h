@@ -24,6 +24,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/cplat_export.h>
+#include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -59,6 +60,7 @@ extern "C"
         CPLAT_TIMESPAN_CONTROL_VALUE = 1,   /**< `cplat_timespan_setting.value` の時間幅を使用します。 */
         CPLAT_TIMESPAN_CONTROL_DISABLED = 2 /**< 機能を無効にします。無効の意味を持つ項目だけが受理します。 */
     } cplat_timespan_control;
+    static_assert(sizeof(cplat_timespan_control) == sizeof(int), "cplat_timespan_control must be int-sized");
 
     /**
      *  @brief          設定の時間項目を、制御種別と時間幅の組で表します。

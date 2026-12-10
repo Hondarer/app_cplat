@@ -383,8 +383,9 @@
     /* cplat/clock/local_time.h */ \
     EXPORT_ENTRY(cplat_local_time_from_civil, \
                  int(CPLAT_API *)(int, int, int, int, int, int, int64_t, cplat_local_time *)) \
-    EXPORT_ENTRY(cplat_local_time_from_civil_with_ambiguous, \
-                 int(CPLAT_API *)(int, int, int, int, int, int, int64_t, int, cplat_local_time *)) \
+    EXPORT_ENTRY( \
+        cplat_local_time_from_civil_with_ambiguous, \
+        int(CPLAT_API *)(int, int, int, int, int, int, int64_t, cplat_local_time_ambiguous, cplat_local_time *)) \
     EXPORT_ENTRY(cplat_local_time_from_utc, int(CPLAT_API *)(const cplat_utc_time *, cplat_local_time *)) \
     EXPORT_ENTRY(cplat_local_time_now, int(CPLAT_API *)(cplat_local_time *)) \
     EXPORT_ENTRY(cplat_local_time_get_year, int(CPLAT_API *)(cplat_local_time *, int *)) \
@@ -395,14 +396,14 @@
     EXPORT_ENTRY(cplat_local_time_get_second, int(CPLAT_API *)(cplat_local_time *, int *)) \
     EXPORT_ENTRY(cplat_local_time_get_weekday, int(CPLAT_API *)(cplat_local_time *, int *)) \
     EXPORT_ENTRY(cplat_local_time_get_is_dst, int(CPLAT_API *)(cplat_local_time *, int *)) \
-    EXPORT_ENTRY(cplat_local_time_get_ambiguous, int(CPLAT_API *)(cplat_local_time *, int *)) \
+    EXPORT_ENTRY(cplat_local_time_get_ambiguous, int(CPLAT_API *)(cplat_local_time *, cplat_local_time_ambiguous *)) \
     EXPORT_ENTRY(cplat_local_time_get_nanosecond, int(CPLAT_API *)(cplat_local_time *, int64_t *)) \
     EXPORT_ENTRY(cplat_local_time_get_offset_seconds, int(CPLAT_API *)(cplat_local_time *, int32_t *)) \
     EXPORT_ENTRY(cplat_local_time_get_utc, int(CPLAT_API *)(cplat_local_time *, cplat_utc_time *)) \
     EXPORT_ENTRY(cplat_local_time_get_civil, \
                  int(CPLAT_API *)(cplat_local_time *, int *, int *, int *, int *, int *, int *, int64_t *)) \
     EXPORT_ENTRY(cplat_local_time_complete, int(CPLAT_API *)(cplat_local_time *)) \
-    EXPORT_ENTRY(cplat_local_time_set_ambiguous, int(CPLAT_API *)(cplat_local_time *, int)) \
+    EXPORT_ENTRY(cplat_local_time_set_ambiguous, int(CPLAT_API *)(cplat_local_time *, cplat_local_time_ambiguous)) \
     EXPORT_ENTRY(cplat_local_time_add_timespan, \
                  int(CPLAT_API *)(const cplat_local_time *, const cplat_timespan *, cplat_local_time *)) \
     EXPORT_ENTRY(cplat_local_time_subtract_timespan, \
@@ -861,7 +862,7 @@
     EXPORT_ENTRY(cplat_sym_loader_reject_count, int(CPLAT_API *)(cplat_sym_loader_entry * fobj, size_t *count_out)) \
     EXPORT_ENTRY(cplat_sym_loader_reject_get, \
                  int(CPLAT_API *)(cplat_sym_loader_entry * fobj, size_t index, const char **lib_name, \
-                                  const char **func_name, int *reason)) \
+                                  const char **func_name, cplat_sym_loader_reject_reason *reason)) \
     /* cplat/service/service.h */ \
     EXPORT_ENTRY(cplat_service_prepare_run, int(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_service_install, \
@@ -1026,8 +1027,9 @@
     /* cplat/trace/trace_file.h */ \
     EXPORT_ENTRY(cplat_trace_file_sink_create, \
                  cplat_trace_file_sink *(CPLAT_API *)(const char *path, size_t max_bytes, int generations, int flags)) \
-    EXPORT_ENTRY(cplat_trace_file_sink_write, int(CPLAT_API *)(cplat_trace_file_sink * handle, int level, \
-                                                               const cplat_utc_time *timestamp, const char *message)) \
+    EXPORT_ENTRY(cplat_trace_file_sink_write, \
+                 int(CPLAT_API *)(cplat_trace_file_sink * handle, cplat_trace_level level, \
+                                  const cplat_utc_time *timestamp, const char *message)) \
     EXPORT_ENTRY(cplat_trace_file_sink_dispose, void(CPLAT_API *)(cplat_trace_file_sink * handle)) \
     /* cplat/trace/tracer.h */ \
     EXPORT_ENTRY(cplat_tracer_create, cplat_tracer *(CPLAT_API *)(cplat_tracer_concurrency_mode)) \
@@ -1152,7 +1154,7 @@
         /* cplat/trace/eventlog.h */ \
         EXPORT_ENTRY(cplat_eventlog_sink_create, cplat_eventlog_sink *(CPLAT_API *)(const char *source_name)) \
         EXPORT_ENTRY(cplat_eventlog_sink_write, \
-                     int(CPLAT_API *)(cplat_eventlog_sink * handle, int level, int64_t file_identifier, \
+                     int(CPLAT_API *)(cplat_eventlog_sink * handle, cplat_trace_level level, int64_t file_identifier, \
                                       const char *instance_name, int64_t instance_identifier, const char *message)) \
         EXPORT_ENTRY(cplat_eventlog_sink_dispose, void(CPLAT_API *)(cplat_eventlog_sink * handle)) \
         EXPORT_ENTRY(cplat_eventlog_register_source, \
