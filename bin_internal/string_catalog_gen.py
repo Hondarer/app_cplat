@@ -793,6 +793,8 @@ def trace_context_doc_lines(document: dict) -> list[str]:
         f" *  利用者が記載した引数は `{{0}}` から順に並び、"
         f"`{{{CONTEXT_ARGUMENT_BASE}}}` から次のコンテキスト引数が並びます。",
         " *",
+        " *  Table: トレースへ付与するコンテキスト引数",
+        " *",
         " *  | 位置指定 | 引数名 | 引数種別 | 値 |",
         " *  | --- | --- | --- | --- |",
     ]
@@ -1315,7 +1317,7 @@ ACCESSOR_DECLARATIONS = """\
      *  @param[in]      string_key 参照する文字列のキー。
      *  @return         カタログ項目へのポインターです。見つからない場合は NULL を返します。
      *
-     *  本カタログ定義から文字列キーに対応する項目を取得するための簡易関数です。\n
+     *  本カタログ定義から文字列キーに対応する項目を取得するための簡易関数です。\\n
      *  内部で @c @MODULE@_catalog と @c @LIBRARY@_get_entry を使用します。
      *  項目の識別には @c key を使用します。@c id は処理では意味を持たない補足の文字列です。
      *  @c id、@c details、@c remarks は、定義で省略されている場合に NULL です。
