@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <string>
@@ -4192,11 +4193,27 @@ static void record_managed_output(cplat_process_output_stream stream, const char
     }
 }
 
-/** 終了要求コールバックで、呼ばれたことを標準エラー出力へ書きます (テストの補助。確認は含みません)。 */
+/** 終了要求コールバックが呼ばれたことを示す印です (テストの補助)。 */
+static std::atomic<bool> s_request_callback_called{false};
+
+/** 終了要求コールバックで、呼ばれたことを標準エラー出力へ書き、印を立てます (テストの補助。確認は含みません)。 */
 static void print_request_callback(const cplat_shutdown_event *, void *)
 {
     std::fprintf(stderr, "request-callback\n");
     std::fflush(stderr);
+    s_request_callback_called.store(true);
+}
+
+/**
+ * 終了要求コールバックが呼ばれるまで、最大 5 秒待ちます (テストの補助。確認は含みません)。
+ * コールバックは終了処理の専用のスレッドで呼ばれ、中継で子が終わって同期の実行が戻る時点とは順序が決まらないためです。
+ */
+static void wait_request_callback()
+{
+    for (int i = 0; i < 500 && !s_request_callback_called.load(); ++i)
+    {
+        usleep(10000);
+    }
 }
 
 /** 終了コールバックで、呼ばれたことを標準エラー出力へ書きます (テストの補助。確認は含みません)。 */
@@ -4234,6 +4251,7 @@ static void scenario_relay_and_continue()
     std::thread sender = send_signal_later(SIGTERM, 500);
     int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
     sender.join();
+    wait_request_callback();
     std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
     std::fflush(stderr);
     exit(0);
@@ -4254,6 +4272,7 @@ static void scenario_plain_no_relay()
     std::thread sender = send_signal_later(SIGTERM, 300);
     int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code);
     sender.join();
+    wait_request_callback();
     std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
     std::fflush(stderr);
     exit(0);
