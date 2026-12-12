@@ -1237,10 +1237,6 @@ TEST_F(ipcServerEventTest, DisposeKeepsServerWhenStopFailsThenCompletes)
 /*
  * 次の条件は、公開 API とトランスポートの操作テーブルの差し替えでは到達できない
  * (how-to-test.md「到達できない条件への対処」手順 3)。
- * - worker_thread の `(server->queue_count == 0U) && (server->stopping != 0)` で、
- *   queue_count が 0 かつ stopping が 0 の組み合わせ:
- *   直前の while が、queue_count が 0 の間は stopping が 0 以外になるまで待つため、
- *   この判定に来た時点で queue_count が 0 なら stopping は必ず 0 以外である。
  * - handle_accept_event の空きスロットを探す for の終了と `free_slot == NULL`:
  *   直前で active_connections が max_connections 未満であることを確かめており、
  *   active_connections は使用中のスロットの数と一致するため、空きスロットが必ず 1 つ以上ある。

@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-07 09:30:00 JST
-最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53QX58Mr98Ysb42caFt
+最終更新日時: 2026-12-11 07:50:06 JST
+最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261201-clock-time-types-followup-overview.md` (全体管理文書)、`261201-clock-time-types-followup-design.md` (最終仕様)、`261201-clock-time-types-followup-discussion.md` (検討用 Markdown)、`261201-clock-time-types-followup-lightadr.md` (簡易 ADR)、`261129-clock-time-types-backlog.md` (転記元の残課題一覧)。いずれも未作成の場合や、削除されている場合があります。
-下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)、`261205-service-dispatcher-testfw-mock-lightadr.md` (簡易 ADR)、`261205-service-dispatcher-testfw-mock-design.md` (最終仕様)。
+下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)、`261205-service-dispatcher-testfw-mock-lightadr.md` (簡易 ADR)、`261205-service-dispatcher-testfw-mock-design.md` (最終仕様)。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業でこのファイルの残課題を対策する場合は、項目を削除せず、状態と経緯を更新してください。
 -->
 
@@ -28,8 +28,8 @@ Table: 残課題一覧
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-001 | システム休止を伴う待機の実機確認が未実施 | 過去 backlog からの転記 | 低 | 未着手 |
-| BL-002 | 送出可能キャッシュの格納、fallback、単調時刻の読み取りが旧版の 2 倍を超える | 作業中の気付き (性能測定) | 低 | 未着手 |
+| BL-001 | システム休止を伴う待機の実機確認が未実施 | 過去 backlog からの転記 | 低 | 未着手 (機材待ち) |
+| BL-002 | 送出可能キャッシュの格納、fallback、単調時刻の読み取りが旧版の 2 倍を超える | 作業中の気付き (性能測定) | 低 | 未着手 (保留) |
 | BL-003 | serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま | 作業中の気付き (外部関数の mock の方針) | 低 | 対応済み (継続案件 261205-service-dispatcher-testfw-mock) |
 
 ## BL-001 システム休止を伴う待機の実機確認が未実施
@@ -43,6 +43,7 @@ Table: 残課題一覧
 
 - **摘出契機**: 過去 backlog からの引き継ぎです。転記元は `261129-clock-time-types-backlog.md` の BL-105 です。
 - **今回の見送り理由**: 2026-12-01 の検討で、この継続案件で実施する検証として BL-104 (性能測定) だけが選ばれました。実機の休止の確認は、WSL 上では再現できず、Windows 側のセッションとユーザーによる休止の操作が必要です。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) で機材待ちとしました。システムの休止ができる Linux と Windows の実機が用意できた時点で着手します (状態: 未着手 (機材待ち))。
 
 ### 影響範囲とリスク
 
@@ -79,6 +80,7 @@ Table: 残課題一覧
 
 - **摘出契機**: この案件の U4 の性能測定です。
 - **今回の見送り理由**: この案件の範囲は測定と記録で、性能の改善は含みません。旧版はキャッシュが 64 slot で、期限をミリ秒の 64 ビット原子変数 1 個に保持していました。現在の版は 1024 slot で、秒とナノ秒を seqlock で保持します。差には、型の移行以外の変更 (slot 数、検証の追加) も含まれる見込みです。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) で保留としました。性能の要求が出るまで保留とし、案件 P16 (porter の性能の測定方法と再評価) の結果を見て着手するかを判断します (状態: 未着手 (保留))。
 
 ### 影響範囲とリスク
 

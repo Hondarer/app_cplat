@@ -277,6 +277,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
 int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat_error *detail_out)
 {
     cplat_socket_wait_cancel *cancel;
+    int startup_result;
 
     if (cancel_out == NULL)
     {
@@ -285,9 +286,11 @@ int cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out, cplat
 
     *cancel_out = NULL;
 
-    if (cplat_internal_socket_startup(detail_out) != CPLAT_OK)
+    /* cplat_socket_open() と同じく、Winsock の初期化の結果コードをそのまま返す。 */
+    startup_result = cplat_internal_socket_startup(detail_out);
+    if (startup_result != CPLAT_OK)
     {
-        return CPLAT_ERR_UNKNOWN;
+        return startup_result;
     }
 
     cancel = (cplat_socket_wait_cancel *)cplat_malloc(sizeof(*cancel));
@@ -382,17 +385,26 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
 {
     cplat_socket_watch *watch;
     int last_error;
+    int startup_result;
 
-    if (sock == CPLAT_INVALID_SOCKET || watch_out == NULL)
+    if (watch_out == NULL)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
+    /* 失敗時は NULL を格納する契約のため、ほかの引数の検証より先に出力先を NULL にする。 */
     *watch_out = NULL;
 
-    if (cplat_internal_socket_startup(detail_out) != CPLAT_OK)
+    if (sock == CPLAT_INVALID_SOCKET)
     {
-        return CPLAT_ERR_UNKNOWN;
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
+    }
+
+    /* cplat_socket_open() と同じく、Winsock の初期化の結果コードをそのまま返す。 */
+    startup_result = cplat_internal_socket_startup(detail_out);
+    if (startup_result != CPLAT_OK)
+    {
+        return startup_result;
     }
 
     /* WSAEventSelect はソケットを非ブロッキングにし、選択中の登録を置き換えるため最後に呼びます。

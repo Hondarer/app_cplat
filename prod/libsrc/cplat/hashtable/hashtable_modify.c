@@ -23,6 +23,20 @@
 static int input_points_into_table(const cplat_hashtable *ht, const void *input);
 
 /**
+ *  @brief          今の容量に収まらない可変長の文字列のキーを、自動拡張で収められるかを判定します。
+ *  @param[in]      ht         対象。NULL を渡してはなりません。
+ *  @param[in]      key        キー。NULL を渡してはなりません。
+ *  @param[in]      growth_out 拡張要求の格納先。NULL の場合は拡張しない呼び出しとして 0 を返します。
+ *  @return         収められる場合は 1、収められない場合は 0 を返します。
+ *
+ *  自動拡張のテーブルで、キーの型が @ref CPLAT_HASHTABLE_FIELD_VARIABLE_STRING であり、
+ *  キーの長さ (終端 NUL を含む) が `max_key_storage_size` 以下 (0 は上限なし) の場合に 1 を返します。\n
+ *  容量が固定のテーブルと、固定長のキーでは常に 0 を返し、従来どおり範囲外とします。
+ */
+static int key_fits_after_growth(const cplat_hashtable *ht, const void *key,
+                                 const struct hashtable_growth_request *growth_out);
+
+/**
  *  @brief          start_idx 以降の最小空きスロットを 1 相対で返します。
  *  @param[in]      ht         対象。NULL を渡してはなりません。
  *  @param[in]      start_idx  走査開始の 0 相対インデックス。
@@ -185,7 +199,12 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (!hashtable_key_fits(ht, key, key_length))
+    /*
+     * 自動拡張のテーブルでは、今の key_storage_size を超える可変長の文字列のキーも、
+     * max_key_storage_size の範囲であれば後段のキー ストレージの拡張要求へ進める。
+     * 今の容量を超えるキーは格納済みのキーと一致しないため、検索はそのまま行える。
+     */
+    if (!hashtable_key_fits(ht, key, key_length) && (key_fits_after_growth(ht, key, growth_out) == 0))
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
@@ -947,6 +966,24 @@ static int input_points_into_table(const cplat_hashtable *ht, const void *input)
     (void)hashtable_data_region_size(&ht->hdr->config, &data_size);
 
     return ((p >= mgmt) && (p - mgmt < mgmt_size)) || ((p >= data) && (p - data < data_size));
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int key_fits_after_growth(const cplat_hashtable *ht, const void *key,
+                                 const struct hashtable_growth_request *growth_out)
+{
+    size_t needed;
+
+    if ((growth_out == NULL) || (ht->growable == 0) ||
+        (ht->hdr->config.key_type != CPLAT_HASHTABLE_FIELD_VARIABLE_STRING))
+    {
+        return 0;
+    }
+
+    needed = hashtable_field_input_size(ht->hdr->config.key_type, 0, key);
+
+    return (ht->growth.max_key_storage_size == 0) || (needed <= ht->growth.max_key_storage_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */

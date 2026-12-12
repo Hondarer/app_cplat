@@ -23,6 +23,8 @@
 
 #if defined(PLATFORM_LINUX)
     #include <errno.h>
+    #include <poll.h>
+    #include <pthread.h>
     #include <signal.h>
     #include <sys/eventfd.h>
     #include <unistd.h>
@@ -64,6 +66,9 @@
 
 /* s_relay_active のうち、登録中の同期の実行の数を表すビット。 */
     #define SHUTDOWN_RELAY_COUNT_MASK ((int32_t)0x3FFFFFFF)
+
+/* 専用スレッドへ渡すシグナル番号の上限 (この値を含まない)。s_signal_pending のビットの数と同じ。 */
+    #define SHUTDOWN_SIGNAL_NUMBER_LIMIT 32
 #endif
 
 typedef struct shutdown_callback_entry
@@ -83,12 +88,23 @@ static int invoke_shutdown_request_callbacks_once(const cplat_shutdown_event *ev
 static void shutdown_atexit_callback(void);
 #if defined(PLATFORM_LINUX)
 static void shutdown_signal_handler(int signal_number);
+static void *signal_worker_main(void *arg);
+static void signal_worker_dispatch(int signal_number);
 #elif defined(PLATFORM_WINDOWS)
 static BOOL WINAPI shutdown_console_ctrl_handler(DWORD ctrl_type);
 #endif
 static void install_shutdown_hooks(void);
 static int prepare_shutdown(void);
+#if defined(PLATFORM_LINUX)
+static void init_signal_worker(void);
+static int ensure_signal_worker(void);
+static int start_signal_worker(void);
+static void shutdown_atfork_child(void);
+#endif
 static void init_relay(void);
+#if defined(PLATFORM_LINUX)
+static int relay_open_doorbell(void);
+#endif
 static void relay_remove_locked(const cplat_internal_shutdown_relay_waiter *waiter);
 static void relay_drain_doorbell_locked(void);
 static void relay_notify(void);
@@ -96,7 +112,7 @@ static void relay_notify(void);
 static int relay_try_enter_locked(void);
 static int32_t relay_mark_decided(void);
 static int relay_defer_signal(int signal_number);
-static void relay_run_deferred_signal(int signal_number);
+static void run_signal_shutdown(int signal_number);
 #elif defined(PLATFORM_WINDOWS)
 static int relay_is_decided(void);
 static void relay_hold_for_waiters(DWORD ctrl_type);
@@ -117,6 +133,29 @@ static int s_shutdown_lock_result = CPLAT_OK;
 static int s_shutdown_hook_result = CPLAT_OK;
 static int s_shutdown_started = 0;
 static int s_shutdown_request_started = 0;
+
+#if defined(PLATFORM_LINUX)
+/*
+ * シグナルを受けた後の処理 (終了要求コールバック、終了コールバック、シグナルの再送出) を行う専用スレッドの状態。
+ * シグナル ハンドラーは、受けたシグナルの番号を s_signal_pending に記録し、s_signal_fd (eventfd) へ書き込むだけにする。
+ * 専用スレッドと eventfd は、プロセスで最初の終了処理の準備で作り、プロセスが終了するまで残す。
+ * fork() の子には専用スレッドが引き継がれないため、子では s_signal_ready を 0 にして eventfd を閉じ、
+ * 子でコールバックを登録し直した時点で作り直す。
+ */
+static cplat_once_flag s_signal_worker_once = {0};
+
+/* 専用スレッドの準備 (pthread_atfork の登録と、専用スレッドと eventfd の生成) の結果。 */
+static int s_signal_worker_result = CPLAT_OK;
+
+/* 0 以外: このプロセスに専用スレッドがある。シグナル ハンドラーと fork() の子のハンドラーが読み書きする。 */
+static cplat_atomic_i32 s_signal_ready = CPLAT_ATOMIC_INIT(0);
+
+/* 専用スレッドへの通知の eventfd。未作成は -1。 */
+static cplat_atomic_i32 s_signal_fd = CPLAT_ATOMIC_INIT(-1);
+
+/* 専用スレッドが処理していないシグナルの番号のビット (1U << シグナル番号) の集合。 */
+static cplat_atomic_u32 s_signal_pending = CPLAT_ATOMIC_INIT(0U);
+#endif
 
 /*
  * cplat_exit はロックなしで書き、atexit 経路が読む。
@@ -139,13 +178,13 @@ static cplat_atomic_u32 s_relay_generation = CPLAT_ATOMIC_INIT(0U);
 
 /*
  * 登録中の同期の実行の数。
- * Linux では、SHUTDOWN_RELAY_DECIDED_BIT に親の終了が決まったことを合わせて持つ。シグナル ハンドラーは
- * s_relay_lock を取れないため、登録 (数の増加) と親の終了の判定を、s_relay_lock の中の 1 語の比較交換で行う。
- * ハンドラーが判定のビットを立てる操作と、登録の比較交換は、必ずどちらかが先に定まる。
+ * Linux では、SHUTDOWN_RELAY_DECIDED_BIT に親の終了が決まったことを合わせて持つ。親の終了を判定する専用スレッドは
+ * s_relay_lock を取らないため、登録 (数の増加) と親の終了の判定を、s_relay_lock の中の 1 語の比較交換で行う。
+ * 専用スレッドが判定のビットを立てる操作と、登録の比較交換は、必ずどちらかが先に定まる。
  */
 static cplat_atomic_i32 s_relay_active = CPLAT_ATOMIC_INIT(0);
 #if defined(PLATFORM_LINUX)
-/* 通知の資源 (eventfd)。未作成は -1。シグナル ハンドラーが読むため、不可分の変数にする。 */
+/* 通知の資源 (eventfd)。未作成と、fork() の子で閉じた後は -1。シグナル ハンドラーが読むため、不可分の変数にする。 */
 static cplat_atomic_i32 s_relay_doorbell = CPLAT_ATOMIC_INIT(-1);
 
 /* 保留した終了要求のシグナル番号。0 は保留なし。 */
@@ -186,6 +225,14 @@ int cplat_shutdown_register(cplat_shutdown_fn callback, void *context)
     {
         return CPLAT_ERR_UNKNOWN;
     }
+
+#if defined(PLATFORM_LINUX)
+    /* fork() の子で専用スレッドがなければ、ここで作り直す。 */
+    if (ensure_signal_worker() != CPLAT_OK)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+#endif
 
     entry = (shutdown_callback_entry *)cplat_malloc(sizeof(*entry));
     if (entry == NULL)
@@ -250,6 +297,14 @@ int cplat_shutdown_request_register(cplat_shutdown_fn callback, void *context)
     {
         return CPLAT_ERR_UNKNOWN;
     }
+
+#if defined(PLATFORM_LINUX)
+    /* fork() の子で専用スレッドがなければ、ここで作り直す。 */
+    if (ensure_signal_worker() != CPLAT_OK)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+#endif
 
     entry = (shutdown_callback_entry *)cplat_malloc(sizeof(*entry));
     if (entry == NULL)
@@ -410,8 +465,17 @@ int cplat_internal_shutdown_relay_begin(cplat_internal_shutdown_relay_waiter *wa
 
     cplat_internal_local_lock_lock_or_abort(s_relay_lock);
 
+#if defined(PLATFORM_LINUX)
+    /* fork() の子では、子のハンドラーが通知の資源を閉じているため、ここで作り直す。 */
+    if (relay_open_doorbell() != CPLAT_OK)
+    {
+        cplat_local_lock_unlock(s_relay_lock);
+        return CPLAT_ERR_UNKNOWN;
+    }
+#endif
+
     /*
-     * 登録の時点の世代は、登録と判定より前に読む。登録が判定より先に定まった場合、ハンドラーは判定の後に
+     * 登録の時点の世代は、登録と判定より前に読む。登録が判定より先に定まった場合、親の終了を判定する側は判定の後に
      * もう一度世代を進めるため、この要素は必ずその通知を受ける。
      */
     generation = cplat_atomic_load_u32(&s_relay_generation, CPLAT_MEMORY_ORDER_SEQ_CST);
@@ -419,7 +483,7 @@ int cplat_internal_shutdown_relay_begin(cplat_internal_shutdown_relay_waiter *wa
     /*
      * 親の終了の判定と登録を、このロックの中で行う。親の終了が決まった後に登録を始めた実行は、待機中に数えず、
      * 子を起動させずに CPLAT_ERR_CANCELED を返す。
-     * Linux のシグナル ハンドラーはロックを取らないため、判定と登録 (数の増加) を 1 語の比較交換で行う。
+     * Linux の専用スレッドはロックを取らないため、判定と登録 (数の増加) を 1 語の比較交換で行う。
      * Windows のハンドラーは、このロックの中で親の終了が決まったことを記録する。
      */
 #if defined(PLATFORM_LINUX)
@@ -559,17 +623,17 @@ void cplat_internal_shutdown_relay_end(cplat_internal_shutdown_relay_waiter *wai
 #if defined(PLATFORM_LINUX)
     /*
      * 数の減少と、親の終了が決まったかの読み取りを 1 語の操作で行う。最後の要素で親の終了が決まっていれば、
-     * ハンドラーは待機中の要素を見て保留したため、ここで処理する。
+     * 専用スレッドは待機中の要素を見て保留したため、ここで処理する。
      */
     previous = cplat_atomic_fetch_sub_i32(&s_relay_active, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
     if ((previous & SHUTDOWN_RELAY_COUNT_MASK) == 1 && (previous & SHUTDOWN_RELAY_DECIDED_BIT) != 0)
     {
         const int32_t signal_number = cplat_atomic_load_i32(&s_relay_pending_signal, CPLAT_MEMORY_ORDER_SEQ_CST);
 
-        /* 保留した終了要求を、既存のハンドラーと同じ手順で処理する。親が終了するため、通常は戻らない。 */
+        /* 保留した終了要求を、専用スレッドと同じ手順で処理する。親が終了するため、通常は戻らない。 */
         if (signal_number != 0)
         {
-            relay_run_deferred_signal((int)signal_number);
+            run_signal_shutdown((int)signal_number);
         }
     }
 #elif defined(PLATFORM_WINDOWS)
@@ -759,6 +823,10 @@ static int invoke_shutdown_request_callbacks_once(const cplat_shutdown_event *ev
     return 0;
 }
 
+/*
+ * 通常の終了で、登録済みの終了コールバックを実行する。シグナルを受けた専用スレッドがすでに終了コールバックの
+ * 実行を始めている場合 (exit() とシグナルが重なった場合) は、その完了を待たずに戻る。
+ */
 static void shutdown_atexit_callback(void)
 {
     cplat_shutdown_event event = make_normal_exit_event();
@@ -768,21 +836,132 @@ static void shutdown_atexit_callback(void)
 }
 
 #if defined(PLATFORM_LINUX)
-static void shutdown_signal_handler(int signal_number)
+/*
+ * 終了のシグナルを受ける。シグナル ハンドラーでは async-signal-safe な操作 (errno の保存と復元、不可分の変数の操作、
+ * write()、signal()、raise()) だけを行う。排他ロック、メモリの解放、コールバックの呼び出しは、専用スレッドで行う。
+ * 専用スレッドがない場合 (fork() の子で登録し直す前) は、コールバックを呼ばず、既定の動作に戻して再送出する。
+ * see: https://man7.org/linux/man-pages/man7/signal-safety.7.html
+ */
+static void shutdown_signal_handler(const int signal_number)
+{
+    const int saved_errno = errno;
+
+    /* 待機中の同期の実行を、既存の処理より前に起こす。 */
+    relay_notify();
+
+    if (cplat_atomic_load_i32(&s_signal_ready, CPLAT_MEMORY_ORDER_ACQUIRE) == 0 || signal_number <= 0 ||
+        signal_number >= SHUTDOWN_SIGNAL_NUMBER_LIMIT)
+    {
+        /*
+         * signal_number はこのハンドラーを設置したシグナルであり、シグナル ハンドラーには失敗を伝える先がないため、
+         * signal と raise の戻り値は明示的に破棄する。ハンドラーの実行中は同じシグナルがブロックされているため、
+         * 再送出したシグナルは、ハンドラーから戻った時点で既定の動作により処理される。
+         */
+        (void)signal(signal_number, SIG_DFL);
+        (void)raise(signal_number);
+    }
+    else
+    {
+        const uint32_t bit = 1U << (uint32_t)signal_number;
+        const int fd = (int)cplat_atomic_load_i32(&s_signal_fd, CPLAT_MEMORY_ORDER_ACQUIRE);
+        const uint64_t one = 1U;
+        uint32_t pending = cplat_atomic_load_u32(&s_signal_pending, CPLAT_MEMORY_ORDER_SEQ_CST);
+        ssize_t written;
+
+        /* 失敗した場合は pending が最新の値になるため、その値にビットを加え直す。 */
+        while (cplat_atomic_compare_exchange_u32(&s_signal_pending, &pending, pending | bit,
+                                                 CPLAT_MEMORY_ORDER_SEQ_CST) == 0)
+        {
+        }
+
+        /*
+         * eventfd は非ブロックで、値の上限に達しても通知の状態は保たれる。シグナル ハンドラーには失敗を伝える先が
+         * ないため、戻り値は明示的に破棄する。
+         */
+        written = write(fd, &one, sizeof(one));
+        (void)written;
+    }
+
+    errno = saved_errno;
+}
+
+/*
+ * 専用スレッドの本体。eventfd の通知を待ち、記録されたシグナルを番号の小さい順に処理する。
+ * 通知の資源は、取り出したシグナルの処理を終えるまで通知の状態に保ち、処理を終えた後に通知のない状態へ戻す。
+ * 戻した後にまだ処理していないシグナルがあれば、その通知を失わないよう、もう一度通知の状態にする。
+ * 番号の小さい順に処理するのは、Linux が同時に保留した標準のシグナルを番号の小さい順に配送するのと合わせるためである。
+ * see: https://man7.org/linux/man-pages/man7/signal.7.html
+ */
+static void *signal_worker_main(void *arg)
+{
+    const int fd = (int)(intptr_t)arg;
+
+    for (;;)
+    {
+        struct pollfd pfd;
+        uint32_t pending;
+        uint64_t value = 0U;
+        ssize_t transferred;
+        int signal_number;
+
+        pfd.fd = fd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+
+        /*
+         * 専用スレッドはすべてのシグナルをブロックしており、有効な 1 つの記述子を待つため、失敗は一時的なもの
+         * (ENOMEM など) に限られる。失敗した場合も、通知のビットを確かめてから待ち直す。
+         * see: https://man7.org/linux/man-pages/man2/poll.2.html
+         */
+        if (ppoll(&pfd, 1U, NULL, NULL) < 0)
+        {
+            continue;
+        }
+
+        pending = cplat_atomic_exchange_u32(&s_signal_pending, 0U, CPLAT_MEMORY_ORDER_SEQ_CST);
+
+        for (signal_number = 1; signal_number < SHUTDOWN_SIGNAL_NUMBER_LIMIT; signal_number++)
+        {
+            if ((pending & (1U << (uint32_t)signal_number)) != 0U)
+            {
+                signal_worker_dispatch(signal_number);
+            }
+        }
+
+        /* 非ブロックの eventfd の読み取りは、値を 0 へ戻す。値が 0 の場合の EAGAIN は戻す必要がないことを表す。 */
+        transferred = read(fd, &value, sizeof(value));
+        (void)transferred;
+
+        if (cplat_atomic_load_u32(&s_signal_pending, CPLAT_MEMORY_ORDER_SEQ_CST) != 0U)
+        {
+            const uint64_t one = 1U;
+
+            /* 書き込みは非ブロックで、値の上限に達しても通知の状態は保たれるため、戻り値は明示的に破棄する。 */
+            transferred = write(fd, &one, sizeof(one));
+            (void)transferred;
+        }
+    }
+
+    return NULL;
+}
+
+/*
+ * 受けた 1 つのシグナルを、専用スレッドの通常の文脈で処理する。
+ * 終了要求コールバックを登録していればそれを呼び出して戻る。登録していなければ、中継の対象の同期の実行が
+ * 待機中の場合は終了を保留し、それ以外は終了コールバックを実行して同じシグナルを再送出する。
+ */
+static void signal_worker_dispatch(const int signal_number)
 {
     cplat_shutdown_event event;
     int handled = 0;
     int request_result;
-
-    /* 待機中の同期の実行を、既存の処理より前に起こす。 */
-    relay_notify();
 
     event.reason = CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT;
     event.code_kind = CPLAT_SHUTDOWN_CODE_KIND_SIGNAL_NUMBER;
     event.code = signal_number;
 
     request_result = invoke_shutdown_request_callbacks_once(&event, &handled);
-    if (request_result == 0 && handled)
+    if (request_result == 0 && handled != 0)
     {
         return;
     }
@@ -798,16 +977,7 @@ static void shutdown_signal_handler(int signal_number)
         return;
     }
 
-    /* 局所変数を渡すため -1 は返らず、1 は別の経路が先に実行したことを表すだけのため、戻り値は明示的に破棄する。 */
-    (void)invoke_shutdown_callbacks_once(&event);
-
-    /*
-     * 既定の動作に戻して同じシグナルを再送出し、シグナルによる終了として親プロセスへ伝える。
-     * signal_number はこのハンドラーを登録した有効なシグナルであり、シグナル ハンドラーには失敗を伝える先がないため、
-     * signal と raise の戻り値は明示的に破棄する。
-     */
-    (void)signal(signal_number, SIG_DFL);
-    (void)raise(signal_number);
+    run_signal_shutdown(signal_number);
 }
 #elif defined(PLATFORM_WINDOWS)
 /*
@@ -892,9 +1062,9 @@ static void install_shutdown_hooks(void)
 }
 
 /*
- * 終了処理の準備 (排他ロックの生成と終了フックの設置) を一度だけ行い、結果を返す。
- * 排他ロックを先に生成し、生成できた場合だけ終了フックを設置する。排他ロックがないまま
- * 終了フックが動く経路を作らないためである。どちらかが失敗した場合は CPLAT_ERR_UNKNOWN を返す。
+ * 終了処理の準備 (排他ロックの生成、専用スレッドの準備、終了フックの設置) を一度だけ行い、結果を返す。
+ * 排他ロックと専用スレッドを先に用意し、用意できた場合だけ終了フックを設置する。排他ロックや専用スレッドがないまま
+ * 終了フックが動く経路を作らないためである。いずれかが失敗した場合は CPLAT_ERR_UNKNOWN を返す。
  * once のため、以後の呼び出しも同じ結果を返す。
  */
 static int prepare_shutdown(void)
@@ -906,6 +1076,15 @@ static int prepare_shutdown(void)
         return CPLAT_ERR_UNKNOWN;
     }
 
+#if defined(PLATFORM_LINUX)
+    cplat_call_once(&s_signal_worker_once, init_signal_worker);
+
+    if (s_signal_worker_result != CPLAT_OK)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+#endif
+
     cplat_call_once(&s_shutdown_hook_once, install_shutdown_hooks);
 
     if (s_shutdown_hook_result != CPLAT_OK)
@@ -915,6 +1094,143 @@ static int prepare_shutdown(void)
 
     return CPLAT_OK;
 }
+
+#if defined(PLATFORM_LINUX)
+/*
+ * fork() の子のハンドラーを登録し、専用スレッドと eventfd を作り、結果を s_signal_worker_result に記録する。
+ * prepare_shutdown() の once から一度だけ呼ぶ。fork() の子は once の状態を引き継ぐため、子では呼ばれない。
+ * see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_atfork.html
+ */
+static void init_signal_worker(void)
+{
+    if (pthread_atfork(NULL, NULL, shutdown_atfork_child) != 0)
+    {
+        s_signal_worker_result = CPLAT_ERR_UNKNOWN;
+        return;
+    }
+
+    s_signal_worker_result = start_signal_worker();
+}
+
+/*
+ * このプロセスに専用スレッドがなければ (fork() の子で登録し直す場合)、専用スレッドと eventfd を作り直す。
+ * 作れた場合とすでにある場合は CPLAT_OK、作れない場合は CPLAT_ERR_UNKNOWN を返す。
+ */
+static int ensure_signal_worker(void)
+{
+    int result = CPLAT_OK;
+
+    if (cplat_atomic_load_i32(&s_signal_ready, CPLAT_MEMORY_ORDER_ACQUIRE) != 0)
+    {
+        return CPLAT_OK;
+    }
+
+    shutdown_lock();
+
+    if (cplat_atomic_load_i32(&s_signal_ready, CPLAT_MEMORY_ORDER_ACQUIRE) == 0)
+    {
+        result = start_signal_worker();
+    }
+
+    shutdown_unlock();
+
+    return result;
+}
+
+/*
+ * 専用スレッドと、専用スレッドへの通知の eventfd を作る。作れた場合は CPLAT_OK、作れない場合は CPLAT_ERR_UNKNOWN を返す。
+ * 専用スレッドは、すべてのシグナルをブロックして作る。プロセスへ送られたシグナルを、アプリケーションのスレッドと
+ * 同じ条件で受けるようにし、専用スレッドを受け手に加えないためである。
+ * once の中、または排他ロックを保持して呼ぶ。
+ * see: https://man7.org/linux/man-pages/man3/pthread_sigmask.3.html
+ */
+static int start_signal_worker(void)
+{
+    sigset_t all_signals;
+    sigset_t previous_signals;
+    pthread_t thread;
+    int fd;
+    int ret;
+
+    /*
+     * シグナル ハンドラーから書き込むため、書き込みが待たないように非ブロックにする。
+     * see: https://man7.org/linux/man-pages/man2/eventfd.2.html
+     */
+    fd = eventfd(0U, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (fd < 0)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    /* 作り直す場合に、親から引き継いだ未処理のシグナルの記録を捨てる。 */
+    cplat_atomic_store_u32(&s_signal_pending, 0U, CPLAT_MEMORY_ORDER_SEQ_CST);
+
+    /*
+     * sigfillset の失敗の条件は、シグナル番号を受け取る関数の EINVAL だけであり、集合の領域を渡すだけの
+     * この呼び出しには当たらないため、戻り値は明示的に破棄する。
+     * see: https://man7.org/linux/man-pages/man3/sigsetops.3.html
+     */
+    (void)sigfillset(&all_signals);
+
+    ret = pthread_sigmask(SIG_SETMASK, &all_signals, &previous_signals);
+    if (ret != 0)
+    {
+        /* 失敗の経路の後始末であり、すでに CPLAT_ERR_UNKNOWN を返す経路のため、戻り値は明示的に破棄する。 */
+        (void)close(fd);
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    ret = pthread_create(&thread, NULL, signal_worker_main, (void *)(intptr_t)fd);
+
+    /* 直前に取得した呼び出し元のマスクへ戻すだけであり、失敗の条件 (how の不正) に当たらないため、戻り値は明示的に破棄する。 */
+    (void)pthread_sigmask(SIG_SETMASK, &previous_signals, NULL);
+
+    if (ret != 0)
+    {
+        /* 失敗の経路の後始末であり、すでに CPLAT_ERR_UNKNOWN を返す経路のため、戻り値は明示的に破棄する。 */
+        (void)close(fd);
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    /* 作ったばかりの合流できるスレッドを指定し、失敗してもスレッドの資源が残るだけのため、戻り値は明示的に破棄する。 */
+    (void)pthread_detach(thread);
+
+    cplat_atomic_store_i32(&s_signal_fd, (int32_t)fd, CPLAT_MEMORY_ORDER_RELEASE);
+    cplat_atomic_store_i32(&s_signal_ready, 1, CPLAT_MEMORY_ORDER_RELEASE);
+
+    return CPLAT_OK;
+}
+
+/*
+ * fork() の子で、fork() の直後に呼ばれる。子には専用スレッドが引き継がれないため、専用スレッドがない印を立て、
+ * 子の eventfd (専用スレッドへの通知と、中継の通知の資源) を閉じる。親と共有する eventfd へ子が通知し、親が子の通知を
+ * 読むことを防ぐためである。複数のスレッドを持つプロセスの fork() の子は exec までに async-signal-safe な操作だけを
+ * 行えるため、不可分の変数の操作と close() だけを使い、メモリの確保やスレッドの生成を行わない。
+ * see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html
+ * see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_atfork.html
+ * see: https://man7.org/linux/man-pages/man7/signal-safety.7.html
+ */
+static void shutdown_atfork_child(void)
+{
+    int fd;
+
+    /* 印を先に立て、eventfd を閉じる間に届いたシグナルを、ハンドラーが既定の動作で処理するようにする。 */
+    cplat_atomic_store_i32(&s_signal_ready, 0, CPLAT_MEMORY_ORDER_SEQ_CST);
+
+    /* 閉じる記述子は、子のハンドラーが引き継いだ有効な記述子であり、失敗を伝える先がないため、戻り値は明示的に破棄する。 */
+    fd = (int)cplat_atomic_exchange_i32(&s_signal_fd, -1, CPLAT_MEMORY_ORDER_SEQ_CST);
+    if (fd >= 0)
+    {
+        (void)close(fd);
+    }
+
+    fd = (int)cplat_atomic_exchange_i32(&s_relay_doorbell, -1, CPLAT_MEMORY_ORDER_SEQ_CST);
+    if (fd >= 0)
+    {
+        (void)close(fd);
+    }
+}
+#endif
 
 /*
  * 中継の状態 (一覧の排他ロックと通知の資源) を一度だけ作り、結果を s_relay_init_result に記録する。
@@ -932,19 +1248,11 @@ static void init_relay(void)
     }
 
 #if defined(PLATFORM_LINUX)
+    result = relay_open_doorbell();
+    if (result != CPLAT_OK)
     {
-        /*
-         * シグナル ハンドラーから書き込むため、書き込みが待たないように非ブロックにする。
-         * see: https://man7.org/linux/man-pages/man2/eventfd.2.html
-         */
-        const int fd = eventfd(0U, EFD_CLOEXEC | EFD_NONBLOCK);
-        if (fd < 0)
-        {
-            s_relay_init_result = CPLAT_ERR_UNKNOWN;
-            return;
-        }
-
-        cplat_atomic_store_i32(&s_relay_doorbell, (int32_t)fd, CPLAT_MEMORY_ORDER_RELEASE);
+        s_relay_init_result = result;
+        return;
     }
 #elif defined(PLATFORM_WINDOWS)
     s_relay_doorbell = CreateEventW(NULL, TRUE, FALSE, NULL);
@@ -964,6 +1272,37 @@ static void init_relay(void)
 
     s_relay_init_result = CPLAT_OK;
 }
+
+#if defined(PLATFORM_LINUX)
+/*
+ * 通知の資源 (eventfd) がなければ作る。中継の状態を作るときと、fork() の子のハンドラーが閉じた後に
+ * 中継の対象を登録するときに呼ぶ。作れた場合とすでにある場合は CPLAT_OK、作れない場合は CPLAT_ERR_UNKNOWN を返す。
+ * once の中、または s_relay_lock を保持して呼ぶ。
+ */
+static int relay_open_doorbell(void)
+{
+    int fd;
+
+    if (cplat_atomic_load_i32(&s_relay_doorbell, CPLAT_MEMORY_ORDER_ACQUIRE) >= 0)
+    {
+        return CPLAT_OK;
+    }
+
+    /*
+     * シグナル ハンドラーから書き込むため、書き込みが待たないように非ブロックにする。
+     * see: https://man7.org/linux/man-pages/man2/eventfd.2.html
+     */
+    fd = eventfd(0U, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (fd < 0)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    cplat_atomic_store_i32(&s_relay_doorbell, (int32_t)fd, CPLAT_MEMORY_ORDER_RELEASE);
+
+    return CPLAT_OK;
+}
+#endif
 
 /* 一覧から要素を取り除く。s_relay_lock を保持して呼ぶ。 */
 static void relay_remove_locked(const cplat_internal_shutdown_relay_waiter *waiter)
@@ -1069,7 +1408,7 @@ static void relay_notify(void)
 #if defined(PLATFORM_LINUX)
 /*
  * 親の終了が決まっていなければ、登録中の数を 1 増やして 1 を返す。決まっていれば、数を変えずに 0 を返す。
- * 判定と数の増加を 1 語の比較交換で行うため、シグナル ハンドラーの relay_mark_decided() と必ず順序が定まる。
+ * 判定と数の増加を 1 語の比較交換で行うため、専用スレッドの relay_mark_decided() と必ず順序が定まる。
  * s_relay_lock を保持して呼ぶ。
  */
 static int relay_try_enter_locked(void)
@@ -1092,9 +1431,8 @@ static int relay_try_enter_locked(void)
 }
 
 /*
- * 親の終了が決まったことを表すビットを立て、立てる前の値を返す。シグナル ハンドラーから呼ぶため、
- * ロックを取らず、ロックなしの不可分の比較交換だけを使う。
- * see: https://man7.org/linux/man-pages/man7/signal-safety.7.html
+ * 親の終了が決まったことを表すビットを立て、立てる前の値を返す。専用スレッドから呼ぶ。
+ * 登録と 1 語の比較交換で順序を定めるため、ロックを取らず、ロックなしの不可分の比較交換だけを使う。
  */
 static int32_t relay_mark_decided(void)
 {
@@ -1111,7 +1449,7 @@ static int32_t relay_mark_decided(void)
 
 /*
  * 終了要求コールバックを登録していない親の終了要求を記録し、中継の対象の同期の実行が待機中であれば 1 を返す。
- * 1 を返した場合、シグナル ハンドラーは終了の処理を行わずに戻り、最後の実行が relay_run_deferred_signal() を呼ぶ。
+ * 1 を返した場合、専用スレッドは終了の処理を行わずに戻り、最後の実行が run_signal_shutdown() を呼ぶ。
  * 待機中の数を読む前に記録するため、登録の解除と競合しても、どちらかが必ず終了の処理を行う。
  */
 static int relay_defer_signal(const int signal_number)
@@ -1137,11 +1475,12 @@ static int relay_defer_signal(const int signal_number)
 }
 
 /*
- * 保留した終了要求を、シグナル ハンドラーと同じ手順 (終了コールバックの実行、既定の扱いへの復帰、
- * 同じシグナルの再送出) で処理する。呼び出したスレッドがシグナルをブロックしていても終了するよう、
+ * 終了要求コールバックを登録していない親の終了要求を、既存の手順 (終了コールバックの実行、既定の扱いへの復帰、
+ * 同じシグナルの再送出) で処理する。専用スレッドと、保留した終了要求を処理する最後の登録の解除から呼ぶ。
+ * 呼び出したスレッドがシグナルをブロックしていても終了するよう (専用スレッドはすべてのシグナルをブロックしている)、
  * 再送出の前にそのシグナルのブロックを解く。
  */
-static void relay_run_deferred_signal(const int signal_number)
+static void run_signal_shutdown(const int signal_number)
 {
     cplat_shutdown_event event;
     sigset_t unblock_set;

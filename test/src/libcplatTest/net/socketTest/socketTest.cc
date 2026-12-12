@@ -388,6 +388,62 @@ TEST_F(socketTest, open_propagates_startup_failure)
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
 // [サブ手順参照 名前=socketTest.TearDown]
+
+// Winsock の初期化失敗の結果コードを、待機の解除のオブジェクトの生成がそのまま返すことの確認
+TEST_F(socketTest, wait_cancel_create_propagates_startup_result)
+{
+    // Arrange
+    // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
+    cplat_socket_wait_cancel *cancel = reinterpret_cast<cplat_socket_wait_cancel *>(static_cast<uintptr_t>(0x1000U));
+    cplat_error detail = {};
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - WSAStartup() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAStartup() から WSAENOBUFS を返す。
+    EXPECT_CALL(mock_winsock_, WSAStartup(_, _, _, _, _)).WillOnce(Return(WSAENOBUFS));
+
+    // Act
+    int actual_ret = cplat_socket_wait_cancel_create(
+        &cancel, &detail); // [手順] - Winsock の初期化が失敗する状態で cplat_socket_wait_cancel_create() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - 戻り値が WSAENOBUFS に対応する CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+    EXPECT_EQ(nullptr, cancel); // [確認_異常系] - cancel が nullptr であること。
+    // 詳細エラーに Winsock ドメインと、戻り値と同じ結果コードと、OS のエラー値が記録されること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
+    expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_OUT_OF_MEMORY, static_cast<unsigned long>(WSAENOBUFS));
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// Winsock の初期化失敗の結果コードを、ソケットの登録がそのまま返すことの確認
+TEST_F(socketTest, watch_attach_propagates_startup_result)
+{
+    // Arrange
+    // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
+    cplat_socket_watch *watch = reinterpret_cast<cplat_socket_watch *>(static_cast<uintptr_t>(0x1000U));
+    cplat_error detail = {};
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - WSAStartup() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAStartup() から WSAENOBUFS を返す。
+    EXPECT_CALL(mock_winsock_, WSAStartup(_, _, _, _, _)).WillOnce(Return(WSAENOBUFS));
+    // [Pre-Assert確認_異常系] - WSAEventSelect() が呼び出されないこと。
+    EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, _, _, _)).Times(0);
+
+    // Act
+    int actual_ret = cplat_socket_watch_attach(
+        kSocket, &watch, &detail); // [手順] - Winsock の初期化が失敗する状態で cplat_socket_watch_attach() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - 戻り値が WSAENOBUFS に対応する CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+    EXPECT_EQ(nullptr, watch); // [確認_異常系] - watch が nullptr であること。
+    // 詳細エラーに Winsock ドメインと、戻り値と同じ結果コードと、OS のエラー値が記録されること。
+    // [サブ手順参照 名前=socketTest.expect_detail]
+    expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_OUT_OF_MEMORY, static_cast<unsigned long>(WSAENOBUFS));
+}
+// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 // 無効なソケットを閉じる場合に OS API が呼ばれないことの確認
@@ -746,6 +802,55 @@ TEST_F(socketTest, accept_rejects_invalid_arguments)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_socket);
     // [確認_異常系] - 出力先が nullptr の cplat_socket_accept() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_output);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 待ち受けソケットが無効な場合も、accept が出力先へ無効値を格納することの確認
+TEST_F(socketTest, accept_stores_invalid_socket_when_listener_is_invalid)
+{
+    // Arrange
+    cplat_socket accepted = kSocket; // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
+
+    // Pre-Assert
+#if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - accept() が呼び出されないこと。
+    EXPECT_CALL(mock_sys_socket_, accept(_, _, _, _, _, _)).Times(0);
+#elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_異常系] - accept() が呼び出されないこと。
+    EXPECT_CALL(mock_winsock_, accept(_, _, _, _, _, _)).Times(0);
+#endif /* PLATFORM_ */
+
+    // Act
+    int actual_ret =
+        cplat_socket_accept(CPLAT_INVALID_SOCKET, nullptr, &accepted,
+                            nullptr); // [手順] - 無効な待ち受けソケットを指定して cplat_socket_accept() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_socket_accept() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - accepted が CPLAT_INVALID_SOCKET であること。(出力先へ無効値を格納したことの確認)
+    EXPECT_EQ(CPLAT_INVALID_SOCKET, accepted);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// ソケットが無効な場合も、watch_attach が出力先へ NULL を格納することの確認
+TEST_F(socketTest, watch_attach_stores_null_when_socket_is_invalid)
+{
+    // Arrange
+    // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
+    cplat_socket_watch *watch = reinterpret_cast<cplat_socket_watch *>(static_cast<uintptr_t>(0x1000U));
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_socket_watch_attach(
+        CPLAT_INVALID_SOCKET, &watch,
+        nullptr); // [手順] - 無効なソケットを指定して cplat_socket_watch_attach() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_socket_watch_attach() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    EXPECT_EQ(nullptr, watch); // [確認_異常系] - watch が nullptr であること。(出力先へ NULL を格納したことの確認)
 }
 // [サブ手順参照 名前=socketTest.TearDown]
 

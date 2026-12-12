@@ -5007,6 +5007,66 @@ TEST(processTest, run_shell_sync_rejects_invalid_arguments)
 }
 
 #if defined(PLATFORM_WINDOWS)
+// argv の各要素を、子の C ランタイムが元の引数へ分け直せるように引用したコマンド ラインを CreateProcessW へ渡すことの確認
+// (二重引用符の直前のバックスラッシュ 1 個と 2 個、末尾のバックスラッシュ、空の引数、空白を含む引数を境界とする)
+TEST(processTest, StartQuotesArgumentsForWindowsCommandLine)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = R"(C:\Windows\System32\cmd.exe)";
+    char one_slash_quote[] = R"(a\"b)";
+    char two_slash_quote[] = R"(a\\"b)";
+    char slash_quote_space[] = R"(x\" y)";
+    char trailing_slash[] = R"(C:\Program Files\)";
+    char empty_arg[] = "";
+    char space_arg[] = "a b";
+    char plain_arg[] = "abc";
+    char *argv[] = {arg0,      one_slash_quote, two_slash_quote, slash_quote_space, trailing_slash, empty_arg,
+                    space_arg, plain_arg,       nullptr};
+    HANDLE process_handle = reinterpret_cast<HANDLE>(0x830);
+    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x831);
+    std::wstring command_line;
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x930));
+    options.argv = argv; // [状態] - 引用の境界の値を含む argv とする。
+    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateProcessW() が受け取ったコマンド ラインを写し取り、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(
+            [process_handle, thread_handle, &command_line](
+                const char *, const int, const char *, LPCWSTR, LPWSTR received_command_line, LPSECURITY_ATTRIBUTES,
+                LPSECURITY_ATTRIBUTES, BOOL, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+            {
+                if (received_command_line != nullptr)
+                {
+                    command_line = received_command_line;
+                }
+
+                return fill_process_information(info, process_handle, thread_handle);
+            });
+
+    // Act
+    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - command_line が引用の規則どおりの文字列であること。(\" の前の n 個のバックスラッシュが 2n+1 個、末尾の n 個が 2n 個になり、空の引数と空白を含む引数を囲み、ほかはそのままであることの確認)
+    EXPECT_EQ(
+        std::wstring(LR"(C:\Windows\System32\cmd.exe "a\\\"b" "a\\\\\"b" "x\\\" y" "C:\Program Files\\" "" "a b" abc)"),
+        command_line);
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
 // TOKEN の起動が、トークンのハンドルを CreateProcessAsUserW へ渡し、CreateProcessW を呼ばないことの確認
 TEST(processTest, TokenStartPassesTokenHandleToCreateProcessAsUser)
 {

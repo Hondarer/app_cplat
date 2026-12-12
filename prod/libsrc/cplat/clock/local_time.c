@@ -280,7 +280,7 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_get_weekday(cplat_local_time *value,
 
 /* Doxygen コメントは、宣言に記載 */
 
-CPLAT_EXPORT int CPLAT_API cplat_local_time_get_nanosecond(cplat_local_time *value, int64_t *nanosecond_out)
+CPLAT_EXPORT int CPLAT_API cplat_local_time_get_nanosecond(const cplat_local_time *value, int64_t *nanosecond_out)
 {
     if (value == NULL || nanosecond_out == NULL || !clock_local_time_is_valid(value))
     {
@@ -488,6 +488,12 @@ CPLAT_EXPORT int CPLAT_API cplat_local_time_add_years(const cplat_local_time *va
                                                       cplat_local_time *value_out)
 {
     int64_t months;
+
+    /* add_days と add_months と同じく、ポインターと入力の妥当性を年数の範囲より先に検査する。 */
+    if (value == NULL || value_out == NULL || !clock_local_time_is_valid(value))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
 
     if (years > INT64_MAX / INT64_C(12) || years < INT64_MIN / INT64_C(12))
     {
@@ -951,13 +957,29 @@ static int clock_local_time_add_calendar(const cplat_local_time *value, const in
     if (operation == 0)
     {
         int64_t target_seconds;
+        int64_t minimum_days;
+        int64_t maximum_days;
+
         ret = clock_local_time_days_from_civil(&copy, &days);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
 
-        if ((amount > 0 && days > INT64_MAX - amount) || (amount < 0 && days < INT64_MIN - amount))
+        /* 秒への乗算で桁あふれしないよう、加算の前に結果の日を 1970-01-01 から 9999-12-31 の範囲に限る。 */
+        ret = cplat_internal_clock_days_from_civil(1970, 1, 1, &minimum_days);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+
+        ret = cplat_internal_clock_days_from_civil(9999, 12, 31, &maximum_days);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
+
+        if ((amount > 0 && amount > maximum_days - days) || (amount < 0 && amount < minimum_days - days))
         {
             return CPLAT_ERR_OUT_OF_RANGE;
         }

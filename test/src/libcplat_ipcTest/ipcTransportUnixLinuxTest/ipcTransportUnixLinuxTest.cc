@@ -1774,17 +1774,6 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptRetriesAfterEintr)
     EXPECT_NE(nullptr, server_conn_); // [確認_正常系] - 受け付けた接続を返すこと。
 }
 
-/*
- * 次の条件は、到達できない (how-to-test.md「到達できない条件への対処」手順 3)。
- * - unix_linux_conn_send_all、unix_linux_conn_recv_all、unix_linux_conn_recv_some の
- *   (err == EWOULDBLOCK) と、unix_linux_conn_peer_alive の (errno == EWOULDBLOCK) が真になる分岐:
- *   Linux では EWOULDBLOCK と EAGAIN が同じ値のため、直前の (err == EAGAIN) が真になり、
- *   EWOULDBLOCK の比較は偽の場合にだけ評価される。
- * - unix_linux_reactor_wait の (entry == NULL) が真になる分岐:
- *   poll_map の 2 番目以降の要素は、直前で &reactor->entries[i] を設定しており、NULL にならない。
- *   NULL を設定するのは、poll_map の先頭の 2 つ (起床用と待ち受け) だけで、ループは 2 番目から始まる。
- */
-
 } // namespace
 
 #endif // PLATFORM_LINUX

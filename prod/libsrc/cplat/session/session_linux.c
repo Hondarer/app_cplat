@@ -344,7 +344,9 @@ int cplat_session_token_logon(const cplat_session_id *session_id, const char *na
 int cplat_session_token_from_id(const cplat_session_id *session_id, const cplat_account_id *id,
                                 cplat_account_token **token_out, cplat_error *detail_out)
 {
-    if (token_out == NULL || session_linux_is_valid_session_id(session_id) == 0 || id == NULL)
+    /* Windows と同じく、ユーザー以外の識別子は引数の誤りとして、提供しない旨より先に返す。 */
+    if (token_out == NULL || session_linux_is_valid_session_id(session_id) == 0 || id == NULL ||
+        id->kind != CPLAT_ACCOUNT_KIND_USER)
     {
         cplat_internal_error_record_success(detail_out);
 

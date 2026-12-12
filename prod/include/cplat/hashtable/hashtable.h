@@ -282,6 +282,9 @@ extern "C"
      *
      *  @ref cplat_hashtable_add と @ref cplat_hashtable_upsert は、空きレコード、
      *  可変長キー ストレージ、または可変長値ストレージが不足したときに自動拡張します。\n
+     *  可変長の文字列のキーは、1 つのキーの長さ (終端 NUL を含む) が今の key_storage_size を超えても、
+     *  growth_config の max_key_storage_size (0 は上限なし) 以下であれば自動拡張して格納します。
+     *  max_key_storage_size を超えるキーは @ref CPLAT_ERR_OUT_OF_RANGE です。\n
      *  @ref cplat_hashtable_update と @ref cplat_hashtable_update_rec は、可変長値
      *  ストレージが不足したときに自動拡張します。\n
      *  総空き容量が足りていて断片化だけが原因の場合は、容量を増やさず再構築します。\n
@@ -466,6 +469,9 @@ extern "C"
      *
      *  文字列キーは key_size バイト以内に NUL が無いと
      *  @ref CPLAT_ERR_OUT_OF_RANGE です。\n
+     *  可変長の文字列のキーは、長さ (終端 NUL を含む) が key_storage_size を超えると
+     *  @ref CPLAT_ERR_OUT_OF_RANGE です。@ref cplat_hashtable_create_growable で構築したテーブルでは、
+     *  max_key_storage_size (0 は上限なし) を超える場合だけ @ref CPLAT_ERR_OUT_OF_RANGE です。\n
      *  固定長文字列の未使用部分は内部で 0 埋めするため、呼び出し側で
      *  key_size または value_size バイトへ拡張して渡す必要はありません。\n
      *  使用中の同一キーは、@p deleted_policy に関わらず常に
@@ -583,7 +589,9 @@ extern "C"
      *  @return         @ref CPLAT_OK 、@ref CPLAT_SKIPPED 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、@ref CPLAT_ERR_DUPLICATE_KEY 、
-     *                  @ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_STORAGE_FULL 。\n
+     *                  @ref CPLAT_SKIPPED は、`status >= 2` かつ先の lifetime が有限で `status` が lifetime 以上の
+     *                  ため、書き込みを省略した場合に返します。
      *
      *  マイグレーションや再構築で、番号を保ったままレコードを置くための入口です。\n
      *  レコード番号が 0 または capacity を超える場合は
@@ -603,6 +611,8 @@ extern "C"
      *  この経路ではテーブル時刻とテーブルの世代カウンターを進めません。
      *  固定長文字列の未使用部分は内部で 0 埋めするため、呼び出し側で
      *  key_size または value_size バイトへ拡張して渡す必要はありません。
+     *
+     *  @attention      戻り値を `CPLAT_OK` との一致だけで判定すると、@ref CPLAT_SKIPPED を失敗として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n
@@ -625,12 +635,16 @@ extern "C"
      *  @return         @ref CPLAT_OK 、@ref CPLAT_SKIPPED 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、@ref CPLAT_ERR_DUPLICATE_KEY 、
-     *                  @ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_STORAGE_FULL 。\n
+     *                  @ref CPLAT_SKIPPED は、`status >= 2` かつ先の lifetime が有限で `status` が lifetime 以上の
+     *                  ため、書き込みを省略した場合に返します。
      *
      *  @ref cplat_hashtable_insert_direct と同じ振る舞いで、キーの有効長を @p key_length とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
      *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *
+     *  @attention      戻り値を `CPLAT_OK` との一致だけで判定すると、@ref CPLAT_SKIPPED を失敗として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n

@@ -230,6 +230,38 @@ TEST(tempFileTest, truncates_prefix_to_three_chars)
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 }
 
+// 接頭辞のサロゲート ペアを 1 文字と数え、組の途中で切らずに先頭 3 文字を名前に使うことの確認
+// [サブ手順参照 名前=tempFileTest.setup_create_success]
+TEST(tempFileTest, counts_surrogate_pair_as_one_prefix_char)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    wchar_t *path = nullptr;
+    int random_calls = 0;
+    setup_create_success(mock_cplat, mock_windows, &random_calls);
+    g_temp_dir = L"C:\\Short\\"; // [状態] - 一時ディレクトリを "C:\Short\" とする。
+    cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 接頭辞 "a" + U+1D11E + "bc" で cplat_internal_create_temp_file_w() を呼び出す。
+    int rc = cplat_internal_create_temp_file_w(L"a\xD834\xDD1E"
+                                               L"bc",
+                                               &path, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    // [確認_正常系] - path が "C:\Short\a" + U+1D11E + "b0102030405060708.tmp" であること。
+    EXPECT_EQ(std::wstring(L"C:\\Short\\a\xD834\xDD1E"
+                           L"b0102030405060708.tmp"),
+              take_path(path));
+
+    // Cleanup
+    cplat_internal_temp_dir_set_resolver_for_test(nullptr);
+}
+
 // 接頭辞が NULL の場合に、接頭辞のない名前を使うことの確認
 // [サブ手順参照 名前=tempFileTest.setup_create_success]
 TEST(tempFileTest, null_prefix_uses_name_without_prefix)

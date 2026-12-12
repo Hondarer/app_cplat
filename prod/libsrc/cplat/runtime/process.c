@@ -538,8 +538,13 @@ static int wide_buffer_append_text(wide_buffer *buf, const wchar_t *text);
  *  @param[in]      arg 引用する引数。
  *  @return         成功した場合は 0、失敗した場合は -1 を返します。
  *
- *  Windows のコマンド ライン解析規則に従い、引数をエスケープして引用符で囲む。
+ *  Microsoft が公開している ArgvQuote と同じ手順で、子プロセスの C ランタイムと CommandLineToArgvW が
+ *  元の引数へ分け直せるように書き換える。空の引数と、空白、タブ、改行、垂直タブ、二重引用符を含む引数は
+ *  二重引用符で囲む。二重引用符の直前の n 個のバックスラッシュは 2n 個にして `\"` を続け、引数の末尾の
+ *  n 個のバックスラッシュは閉じる二重引用符の前で 2n 個にする。それ以外の位置のバックスラッシュはそのまま書く。
+ *  see: https://learn.microsoft.com/en-us/archive/blogs/twistylittlepassagesallalike/everyone-quotes-command-line-arguments-the-wrong-way
  *  see: https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-commandlinetoargvw
+ *  see: https://learn.microsoft.com/en-us/cpp/c-language/parsing-c-command-line-arguments
  */
 static int append_windows_quoted_arg(wide_buffer *buf, const wchar_t *arg);
 
@@ -2450,28 +2455,10 @@ static int wide_buffer_append_text(wide_buffer *buf, const wchar_t *text)
 static int append_windows_quoted_arg(wide_buffer *buf, const wchar_t *arg)
 {
     size_t i;
-    int need_quote;
+    size_t slash_count;
 
-    need_quote = 0;
-
-    /* 空文字列、または空白文字や二重引用符を含む場合は引用符で囲む必要がある。 */
-    if (arg[0] == L'\0')
-    {
-        need_quote = 1;
-    }
-
-    i = 0;
-    while (arg[i] != L'\0')
-    {
-        if (arg[i] == L' ' || arg[i] == L'\t' || arg[i] == L'"')
-        {
-            need_quote = 1;
-        }
-
-        i++;
-    }
-
-    if (need_quote == 0)
+    /* 空でなく、空白、タブ、改行、垂直タブ、二重引用符を含まない引数は、そのまま書く。 */
+    if (arg[0] != L'\0' && wcspbrk(arg, L" \t\n\v\"") == NULL)
     {
         return wide_buffer_append_text(buf, arg);
     }
@@ -2481,12 +2468,10 @@ static int append_windows_quoted_arg(wide_buffer *buf, const wchar_t *arg)
         return -1;
     }
 
-    /* 連続するバックスラッシュを数え、二重引用符の直前であれば 2 倍にエスケープする。 */
     i = 0;
-    while (arg[i] != L'\0')
-    {
-        size_t slash_count;
 
+    for (;;)
+    {
         slash_count = 0;
 
         while (arg[i] == L'\\')
@@ -2495,59 +2480,38 @@ static int append_windows_quoted_arg(wide_buffer *buf, const wchar_t *arg)
             i++;
         }
 
-        if (arg[i] == L'"')
+        if (arg[i] == L'\0')
         {
-            while (slash_count > 0)
-            {
-                if (wide_buffer_append_char(buf, L'\\') != 0)
-                {
-                    return -1;
-                }
+            /* 閉じる二重引用符を文字として読ませないよう、末尾のバックスラッシュを 2n 個にする。 */
+            slash_count *= 2U;
+        }
+        else if (arg[i] == L'"')
+        {
+            /* 2n 個にし、二重引用符そのものを表す 1 個を足す。 */
+            slash_count = slash_count * 2U + 1U;
+        }
 
-                slash_count--;
-            }
-
-            if (wide_buffer_append_char(buf, L'\\') != 0 || wide_buffer_append_char(buf, L'"') != 0)
+        while (slash_count > 0)
+        {
+            if (wide_buffer_append_char(buf, L'\\') != 0)
             {
                 return -1;
             }
 
-            i++;
+            slash_count--;
         }
-        else
+
+        if (arg[i] == L'\0')
         {
-            while (slash_count > 0)
-            {
-                if (wide_buffer_append_char(buf, L'\\') != 0)
-                {
-                    return -1;
-                }
-
-                slash_count--;
-            }
-
-            if (arg[i] != L'\0')
-            {
-                if (wide_buffer_append_char(buf, arg[i]) != 0)
-                {
-                    return -1;
-                }
-
-                i++;
-            }
+            break;
         }
-    }
 
-    /* 引数末尾のバックスラッシュは、閉じる二重引用符をエスケープしないよう 2 倍にする。 */
-    i = wcslen(arg);
-    while (i > 0 && arg[i - 1] == L'\\')
-    {
-        if (wide_buffer_append_char(buf, L'\\') != 0)
+        if (wide_buffer_append_char(buf, arg[i]) != 0)
         {
             return -1;
         }
 
-        i--;
+        i++;
     }
 
     return wide_buffer_append_char(buf, L'"');

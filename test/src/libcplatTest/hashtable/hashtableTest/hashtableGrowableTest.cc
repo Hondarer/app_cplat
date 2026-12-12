@@ -667,3 +667,174 @@ TEST_F(hashtableGrowableTest, add_grows_key_storage_even_when_record_slots_are_e
     // Cleanup
     cplat_hashtable_dispose(ht);
 }
+
+// 1 つの可変長キーが今の key_storage_size を超えても、add が自動拡張して格納することの確認
+TEST_F(hashtableGrowableTest, add_grows_key_storage_for_single_key_longer_than_current_storage)
+{
+    // Arrange
+    cplat_hashtable_config config = fixed_config(4);
+    cplat_hashtable_growth_config growth = {};
+    cplat_hashtable_config current = {};
+    cplat_hashtable *ht = nullptr;
+    const void *value = nullptr;
+    const char long_key[] = "0123456789abcde"; // 終端 NUL を含めて 16 byte
+
+    config.key_type = CPLAT_HASHTABLE_FIELD_VARIABLE_STRING;
+    config.key_size = 0;
+    config.key_storage_size = 8;
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - key_storage_size 8 のテーブルへ 16 byte のキーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, long_key, "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    int actual_ret_config = cplat_hashtable_get_config_val(ht, &current);
+    int actual_ret_find = cplat_hashtable_find_value_ref(ht, long_key, &value);
+    int actual_ret_validate = cplat_hashtable_validate(ht);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret_add); // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret_config); // [確認_正常系] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - key_storage_size が 16 以上へ拡張されること。
+    EXPECT_GE(current.key_storage_size, sizeof(long_key));
+    EXPECT_EQ(4U, current.capacity);                      // [確認_正常系] - レコード容量 4 は増えないこと。
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);                 // [確認_正常系] - 追加したキーを検索できること。
+    EXPECT_STREQ("v1", static_cast<const char *>(value)); // [確認_正常系] - 追加したキーの値が読めること。
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret_validate); // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+
+    // Cleanup
+    cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
+}
+
+// 1 つの可変長キーが今の key_storage_size を超えても、upsert が自動拡張して格納することの確認
+TEST_F(hashtableGrowableTest, upsert_grows_key_storage_for_single_key_longer_than_current_storage)
+{
+    // Arrange
+    cplat_hashtable_config config = fixed_config(4);
+    cplat_hashtable_growth_config growth = {};
+    cplat_hashtable_config current = {};
+    cplat_hashtable *ht = nullptr;
+    const void *value = nullptr;
+    int inserted = -1;
+    const char long_key[] = "0123456789abcde"; // 終端 NUL を含めて 16 byte
+
+    config.key_type = CPLAT_HASHTABLE_FIELD_VARIABLE_STRING;
+    config.key_size = 0;
+    config.key_storage_size = 8;
+    growth.max_key_storage_size = 32;
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - key_storage_size 8 のテーブルへ 16 byte のキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_upsert = cplat_hashtable_upsert(ht, long_key, "v1", &inserted);
+    int actual_ret_config = cplat_hashtable_get_config_val(ht, &current);
+    int actual_ret_find = cplat_hashtable_find_value_ref(ht, long_key, &value);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret_upsert); // [確認_正常系] - cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, inserted);                 // [確認_正常系] - 新規追加として inserted に 1 が格納されること。
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret_config); // [確認_正常系] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - key_storage_size が 16 以上へ拡張されること。
+    EXPECT_GE(current.key_storage_size, sizeof(long_key));
+    // [確認_正常系] - key_storage_size が max_key_storage_size の 32 以下であること。
+    EXPECT_LE(current.key_storage_size, 32U);
+    EXPECT_EQ(CPLAT_OK, actual_ret_find);                 // [確認_正常系] - 追加したキーを検索できること。
+    EXPECT_STREQ("v1", static_cast<const char *>(value)); // [確認_正常系] - 追加したキーの値が読めること。
+
+    // Cleanup
+    cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
+}
+
+// 1 つの可変長キーが max_key_storage_size を超える場合に、OUT_OF_RANGE を返しテーブルを変えないことの確認
+TEST_F(hashtableGrowableTest, add_rejects_single_key_longer_than_max_key_storage)
+{
+    // Arrange
+    cplat_hashtable_config config = fixed_config(4);
+    cplat_hashtable_growth_config growth = {};
+    cplat_hashtable_config current = {};
+    cplat_hashtable *ht = nullptr;
+    size_t count = 99;
+    int inserted = -1;
+    const char long_key[] = "0123456789abcde"; // 終端 NUL を含めて 16 byte
+
+    config.key_type = CPLAT_HASHTABLE_FIELD_VARIABLE_STRING;
+    config.key_size = 0;
+    config.key_storage_size = 8;
+    growth.max_key_storage_size = 15;
+    // [状態確認] - cplat_hashtable_create_growable() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - max_key_storage_size 15 のテーブルへ 16 byte のキーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, long_key, "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    // [手順] - 同じキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_upsert = cplat_hashtable_upsert(ht, long_key, "v1", &inserted);
+    int actual_ret_config = cplat_hashtable_get_config_val(ht, &current);
+    int actual_ret_count = cplat_hashtable_count(ht, &count);
+
+    // Assert
+    // [確認_異常系] - cplat_hashtable_add() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_add);
+    // [確認_異常系] - cplat_hashtable_upsert() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_upsert);
+    EXPECT_EQ(-1, inserted); // [確認_異常系] - inserted が書き換えられないこと。
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret_config); // [確認_異常系] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(8U, current.key_storage_size); // [確認_異常系] - key_storage_size が 8 のまま変わらないこと。
+    EXPECT_EQ(CPLAT_OK, actual_ret_count);   // [確認_異常系] - cplat_hashtable_count() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0U, count);                    // [確認_異常系] - 件数が 0 のまま変わらないこと。
+
+    // Cleanup
+    cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
+}
+
+// 容量が固定のテーブルは、今の key_storage_size を超える 1 つの可変長キーを従来どおり OUT_OF_RANGE とすることの確認
+TEST_F(hashtableGrowableTest, fixed_table_rejects_single_key_longer_than_key_storage)
+{
+    // Arrange
+    cplat_hashtable_config config = fixed_config(4);
+    cplat_hashtable_config current = {};
+    cplat_hashtable *ht = nullptr;
+    size_t count = 99;
+    const char long_key[] = "0123456789abcde"; // 終端 NUL を含めて 16 byte
+
+    config.key_type = CPLAT_HASHTABLE_FIELD_VARIABLE_STRING;
+    config.key_size = 0;
+    config.key_storage_size = 8;
+    // [状態確認] - cplat_hashtable_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 容量が固定のテーブルへ 16 byte のキーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, long_key, "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    // [手順] - 同じキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_upsert = cplat_hashtable_upsert(ht, long_key, "v1", nullptr);
+    int actual_ret_config = cplat_hashtable_get_config_val(ht, &current);
+    int actual_ret_count = cplat_hashtable_count(ht, &count);
+
+    // Assert
+    // [確認_異常系] - cplat_hashtable_add() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_add);
+    // [確認_異常系] - cplat_hashtable_upsert() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_upsert);
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret_config); // [確認_異常系] - cplat_hashtable_get_config_val() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(8U, current.key_storage_size); // [確認_異常系] - key_storage_size が 8 のまま変わらないこと。
+    EXPECT_EQ(CPLAT_OK, actual_ret_count);   // [確認_異常系] - cplat_hashtable_count() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0U, count);                    // [確認_異常系] - 件数が 0 のまま変わらないこと。
+
+    // Cleanup
+    cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
+}

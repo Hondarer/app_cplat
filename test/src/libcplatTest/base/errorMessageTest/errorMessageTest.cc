@@ -49,7 +49,10 @@ static std::vector<int> all_error_codes()
                             CPLAT_ERR_IN_PROGRESS,
                             CPLAT_ERR_WOULD_BLOCK,
                             CPLAT_ERR_IDENTITY_MISMATCH,
-                            CPLAT_ERR_VERSION_MISMATCH};
+                            CPLAT_ERR_VERSION_MISMATCH,
+                            CPLAT_ERR_NOT_FOUND,
+                            CPLAT_ERR_AUTHENTICATION_FAILED,
+                            CPLAT_ERR_CORRUPT_DATA};
 }
 
 class errorMessageTest : public Test
@@ -109,6 +112,32 @@ TEST_F(errorMessageTest, would_block_has_specific_text)
     // Assert
     // [確認_正常系] - CPLAT_ERR_WOULD_BLOCK に対する説明が "operation would block" であること。
     EXPECT_STREQ("operation would block", text);
+}
+
+// 変換表に加えた結果コードが固有の説明になることの確認
+TEST_F(errorMessageTest, added_codes_have_specific_texts)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    const char *skipped = cplat_result_to_string(
+        CPLAT_SKIPPED); // [手順] - CPLAT_SKIPPED を指定して cplat_result_to_string() を呼び出す。
+    const char *not_found = cplat_result_to_string(
+        CPLAT_ERR_NOT_FOUND); // [手順] - CPLAT_ERR_NOT_FOUND を指定して cplat_result_to_string() を呼び出す。
+    const char *authentication_failed = cplat_result_to_string(
+        CPLAT_ERR_AUTHENTICATION_FAILED); // [手順] - CPLAT_ERR_AUTHENTICATION_FAILED を指定して cplat_result_to_string() を呼び出す。
+    const char *corrupt_data = cplat_result_to_string(
+        CPLAT_ERR_CORRUPT_DATA); // [手順] - CPLAT_ERR_CORRUPT_DATA を指定して cplat_result_to_string() を呼び出す。
+
+    // Assert
+    EXPECT_STREQ("skipped", skipped);     // [確認_正常系] - CPLAT_SKIPPED に対する説明が "skipped" であること。
+    EXPECT_STREQ("not found", not_found); // [確認_正常系] - CPLAT_ERR_NOT_FOUND に対する説明が "not found" であること。
+    // [確認_正常系] - CPLAT_ERR_AUTHENTICATION_FAILED に対する説明が "authentication failed" であること。
+    EXPECT_STREQ("authentication failed", authentication_failed);
+    // [確認_正常系] - CPLAT_ERR_CORRUPT_DATA に対する説明が "corrupt data" であること。
+    EXPECT_STREQ("corrupt data", corrupt_data);
 }
 
 // errno がメッセージへ変換されることの確認
@@ -280,6 +309,29 @@ TEST_F(errorMessageTest, gai_domain_is_converted_to_message_on_linux)
     EXPECT_EQ(CPLAT_OK, result);
     // [確認_正常系] - buf[0] が '\0' 以外であること。(GAI エラー メッセージが格納されたことの確認)
     EXPECT_NE('\0', buf[0]);
+}
+
+// GAI ドメインのメッセージがバッファーに収まらない場合に、切り詰めて CPLAT_OK を返すことの確認
+TEST_F(errorMessageTest, gai_domain_message_is_truncated_on_linux)
+{
+    // Arrange
+    char buf[4] = {'X', 'X', 'X', 'X'};
+    const cplat_error error = {CPLAT_ERROR_DOMAIN_GAI, CPLAT_ERR_UNKNOWN, static_cast<unsigned long>(EAI_NONAME)};
+    const std::string expected =
+        std::string(gai_strerror(EAI_NONAME)).substr(0U, sizeof(buf) - 1U); // [状態] - 期待する先頭 3 バイトを求める。
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_error_message(
+        buf, sizeof(buf),
+        &error); // [手順] - 4 バイトのバッファーと GAI ドメインの詳細エラーを指定して cplat_error_message() を呼び出す。
+
+    // Assert
+    // [確認_正常系] - 小さいバッファーに対する cplat_error_message() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result);
+    // [確認_正常系] - buf が gai_strerror() のメッセージの先頭 3 バイトであること。
+    EXPECT_STREQ(expected.c_str(), buf);
 }
 
 // 未知のエラー ドメインが不正引数として拒否されることの確認

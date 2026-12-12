@@ -237,6 +237,7 @@ extern "C"
      *  @brief          ユーザーの識別子から、パスワードなしでセッション向けのトークンを取得します。
      *  @param[in]      session_id  対象のセッション。NULL を渡してはなりません。
      *  @param[in]      id          ユーザーの識別子。NULL を渡してはなりません。
+     *                              @ref CPLAT_ACCOUNT_KIND_USER 以外の識別子は受け付けません。
      *  @param[out]     token_out   トークンの格納先。NULL を渡してはなりません。
      *                              検証の後、処理を始める前に NULL を格納します。
      *                              成功した場合は、@ref cplat_account_token_dispose で破棄してください。
@@ -247,10 +248,11 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
      *                  いずれかを返します。
      *
-     *  引数が NULL の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  引数が NULL の場合、@p id の `kind` が @ref CPLAT_ACCOUNT_KIND_USER 以外の場合は、両 OS とも
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *
      *  @par            OS の差
-     *  - Linux: @ref CPLAT_ERR_UNSUPPORTED を返します。
+     *  - Linux: 引数の検証の後、@ref CPLAT_ERR_UNSUPPORTED を返します。
      *  - Windows: 対象のセッションのログオン SID を加えたトークンを、S4U ログオンで得ます。
      *    S4U ログオンの制約は @ref cplat_account_token_from_id と同じです。
      *

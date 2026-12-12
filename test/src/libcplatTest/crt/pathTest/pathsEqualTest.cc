@@ -146,8 +146,8 @@ TEST_F(pathsEqualTest, compares_relative_and_absolute_current_directory_as_equal
     EXPECT_EQ(1, equal);     // [確認_正常系] - equal が 1 であること。(一致であることの確認)
 }
 
-// ".." やバックスラッシュを含むパスが正規化されて比較されることの確認
-TEST_F(pathsEqualTest, normalizes_dotdot_and_backslash_segments_before_comparing)
+// バックスラッシュを、Windows では区切り文字、Linux では通常の文字として扱って比較することの確認
+TEST_F(pathsEqualTest, compares_backslash_by_platform_rule)
 {
     // Arrange
     char base[PLATFORM_PATH_MAX] = {};
@@ -172,7 +172,14 @@ TEST_F(pathsEqualTest, normalizes_dotdot_and_backslash_segments_before_comparing
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_path_equal() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1, equal);     // [確認_正常系] - equal が 1 であること。(正規化後に一致であることの確認)
+#if defined(PLATFORM_WINDOWS)
+    EXPECT_EQ(
+        1, equal); // [確認_正常系] - equal が 1 であること。(Windows では "alpha\\.." が解消されて一致することの確認)
+#else
+    EXPECT_EQ(
+        0,
+        equal); // [確認_正常系] - equal が 0 であること。(Linux では "alpha\\.." が 1 つの名前として残り、不一致となることの確認)
+#endif /* PLATFORM_WINDOWS */
 }
 
 // 異なるパスが不一致と判定されることの確認

@@ -275,7 +275,7 @@ extern "C"
      *
      *  失敗時は出力先を変更しません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_local_time_get_nanosecond(cplat_local_time *value, int64_t *nanosecond_out);
+    CPLAT_EXPORT int CPLAT_API cplat_local_time_get_nanosecond(const cplat_local_time *value, int64_t *nanosecond_out);
 
     /**
      *  @brief          UTC オフセットを秒単位で取得します。

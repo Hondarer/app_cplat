@@ -14,8 +14,6 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 
-#include <cplat/crt/string.h>
-
 #include <errno.h>
 #include <string.h>
 
@@ -46,6 +44,9 @@ const char *cplat_result_to_string(const int result)
     case CPLAT_OK:
         text = "success";
         break;
+    case CPLAT_SKIPPED:
+        text = "skipped";
+        break;
     case CPLAT_ERR_UNKNOWN:
         text = "unknown error";
         break;
@@ -57,6 +58,9 @@ const char *cplat_result_to_string(const int result)
         break;
     case CPLAT_ERR_PERMISSION_DENIED:
         text = "permission denied";
+        break;
+    case CPLAT_ERR_NOT_FOUND:
+        text = "not found";
         break;
     case CPLAT_ERR_DUPLICATE_DEFINITION:
         text = "duplicate definition";
@@ -139,6 +143,12 @@ const char *cplat_result_to_string(const int result)
     case CPLAT_ERR_WOULD_BLOCK:
         text = "operation would block";
         break;
+    case CPLAT_ERR_AUTHENTICATION_FAILED:
+        text = "authentication failed";
+        break;
+    case CPLAT_ERR_CORRUPT_DATA:
+        text = "corrupt data";
+        break;
     default:
         text = "unknown result code";
         break;
@@ -183,7 +193,18 @@ int cplat_error_message(char *buf, const size_t buf_size, const cplat_error *err
          * glibc の gai_strerror() はスレッド セーフであり、静的な定数文字列を返す。
          * see: https://man7.org/linux/man-pages/man3/gai_strerror.3.html
          */
-        result = cplat_strcpy(buf, buf_size, gai_strerror((int)error->code));
+        const char *message = gai_strerror((int)error->code);
+        size_t len = strlen(message);
+
+        /* ほかのドメインと同じく、収まらない場合は切り詰めて成功とする。 */
+        if (len >= buf_size)
+        {
+            len = buf_size - 1U;
+        }
+
+        memcpy(buf, message, len);
+        buf[len] = '\0';
+        result = CPLAT_OK;
 #elif defined(PLATFORM_WINDOWS)
         /*
          * Windows の EAI_* は Winsock エラー コードと同一値のため FormatMessage で

@@ -143,7 +143,11 @@ extern "C"
      *  @param[in]      fobj_length  配列の要素数。
      *  @param[in]      configpath   JSONC 定義ファイルのパス。NULL または空は設定を省略します。
      *  @return         CPLAT_OK、CPLAT_SKIPPED、CPLAT_ERR_INVALID_ARGUMENT、CPLAT_ERR_BUSY、
-     *                  その他の読み込み・解析・適用エラーの結果コード。
+     *                  その他の読み込み・解析・適用エラーの結果コード。\n
+     *                  @ref CPLAT_SKIPPED は、@p configpath が NULL または空の場合と、ファイルが存在しない場合に、
+     *                  設定を変更せずに返します。
+     *
+     *  @attention      戻り値を `CPLAT_OK` との一致だけで判定すると、@ref CPLAT_SKIPPED を失敗として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n

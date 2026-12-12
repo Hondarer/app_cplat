@@ -253,12 +253,18 @@ int cplat_socket_accept(const cplat_socket sock, cplat_ipv4_endpoint *peer_out, 
     SOCKET accepted;
     u_long blocking_mode = 0UL;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (sock_out == NULL))
+    if (sock_out == NULL)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
+    /* cplat_socket_open() と同じく、ほかの引数の検証より先に出力先を無効値にする。 */
     *sock_out = CPLAT_INVALID_SOCKET;
+
+    if (sock == CPLAT_INVALID_SOCKET)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
+    }
 
     accepted = accept((SOCKET)sock, (struct sockaddr *)&native, &native_len);
     if (accepted == INVALID_SOCKET)

@@ -20,6 +20,9 @@ extern "C"
 
 #if defined(PLATFORM_LINUX)
     extern void test_shutdown_signal_handler(int signal_number);
+    extern int test_shutdown_prepare_signal_worker(void);
+    extern void test_shutdown_wait_signal_worker(void);
+    extern int test_shutdown_signal_worker_ready(void);
 #elif defined(PLATFORM_WINDOWS)
 extern void test_shutdown_relay_hold(unsigned long ctrl_type);
 extern int test_shutdown_relay_query_limit(unsigned long ctrl_type, uint64_t *limit_ms_out);

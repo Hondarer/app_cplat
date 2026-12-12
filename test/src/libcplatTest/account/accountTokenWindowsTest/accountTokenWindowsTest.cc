@@ -337,7 +337,7 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_user_part_is_e
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
-    EXPECT_EQ(nullptr, token); // [確認_異常系] - token_out に NULL が格納されること。
+    EXPECT_EQ(kFilledToken, token); // [確認_異常系] - 書式の検証で失敗し、token_out が書き換えられないこと。
 }
 
 // 名前が `\名前` の場合に INVALID_ARGUMENT を返すことの確認
@@ -360,7 +360,7 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_domain_part_is
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
-    EXPECT_EQ(nullptr, token); // [確認_異常系] - token_out に NULL が格納されること。
+    EXPECT_EQ(kFilledToken, token); // [確認_異常系] - 書式の検証で失敗し、token_out が書き換えられないこと。
 }
 
 // ERROR_LOGON_FAILURE の場合に PERMISSION_DENIED を返し、パスワードを消去することの確認
@@ -456,7 +456,7 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_encoding_when_name_is_invali
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ENCODING であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, actual_ret);
-    EXPECT_EQ(nullptr, token); // [確認_異常系] - token_out に NULL が格納されること。
+    EXPECT_EQ(kFilledToken, token); // [確認_異常系] - 名前の検証で失敗し、token_out が書き換えられないこと。
 }
 
 // パスワードが不正な UTF-8 の場合に INVALID_ENCODING を返すことの確認
@@ -692,6 +692,27 @@ TEST(accountTokenWindowsTest, from_id_returns_invalid_argument_when_id_is_group)
 
     // Act
     int actual_ret = cplat_account_token_from_id(&id, &token, nullptr); // [手順] - GROUP の識別子を指定して呼び出す。
+
+    // Assert
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    EXPECT_EQ(0, g_s4u.calls);      // [確認_異常系] - 代役が呼び出されないこと。
+    EXPECT_EQ(kFilledToken, token); // [確認_異常系] - token_out が書き換えられないこと。
+}
+
+// from_id が SID として不正な識別子を拒否し、token_out を書き換えないことの確認
+TEST(accountTokenWindowsTest, from_id_keeps_token_out_when_sid_is_invalid)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;                                           // [状態] - cplat の mock を用意する。
+    reset_captures();                                                          // [状態] - 記録を初期化する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - USER の識別子を作る。
+    cplat_account_token *token = kFilledToken;                                 // [状態] - 出力先へ値を入れる。
+    id.value[0] = 2U;                                                          // [状態] - SID の版を 1 以外にする。
+
+    // Act
+    int actual_ret =
+        cplat_account_token_from_id(&id, &token, nullptr); // [手順] - 不正な SID の識別子を指定して呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

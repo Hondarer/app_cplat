@@ -169,8 +169,8 @@ TEST_F(pathGetFullTest, expands_current_directory_to_absolute_path)
     EXPECT_STREQ(expected, actual);
 }
 
-// ".." やバックスラッシュを含むセグメントが正規化されることの確認
-TEST_F(pathGetFullTest, normalizes_dotdot_and_backslash_segments)
+// バックスラッシュを、Windows では区切り文字、Linux では通常の文字として扱うことの確認
+TEST_F(pathGetFullTest, treats_backslash_by_platform_rule)
 {
     // Arrange
 #if defined(PLATFORM_LINUX)
@@ -189,8 +189,14 @@ TEST_F(pathGetFullTest, normalizes_dotdot_and_backslash_segments)
     // [サブ手順参照 名前=pathGetFullTest.build_three_part_path]
     build_three_part_path(candidate, sizeof(candidate), base, "alpha\\..",
                           "beta.txt"); // [状態] - 入力を "alpha\\.." を挟んだ表記ゆれパスとする。
+#if defined(PLATFORM_WINDOWS)
     // [サブ手順参照 名前=pathGetFullTest.build_path]
     build_path(expected, sizeof(expected), base, "beta.txt"); // [状態] - 期待値を正規化済みパスとする。
+#else
+    // [サブ手順参照 名前=pathGetFullTest.build_three_part_path]
+    build_three_part_path(expected, sizeof(expected), base, "alpha\\..",
+                          "beta.txt"); // [状態] - 期待値を、"alpha\\.." を 1 つの名前として残したパスとする。
+#endif /* PLATFORM_WINDOWS */
 
     // Pre-Assert
 
@@ -201,7 +207,7 @@ TEST_F(pathGetFullTest, normalizes_dotdot_and_backslash_segments)
         candidate); // [手順] - '\\' と '..' を含むパスを指定して assert_path_get_full_success() を呼び出す。
 
     // Assert
-    // [確認_正常系] - actual が expected と一致すること。(".." とバックスラッシュを含むセグメントが正規化されたことの確認)
+    // [確認_正常系] - actual が expected と一致すること。(Windows では "alpha\\.." が区切り文字と ".." として解消され、Linux では 1 つの名前として残ることの確認)
     EXPECT_STREQ(expected, actual);
 }
 

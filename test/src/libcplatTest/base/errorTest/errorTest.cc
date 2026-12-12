@@ -2,6 +2,7 @@
 #include <cplat/base/error.h>
 #include <cplat/base/error_internal.h>
 #include <cplat/base/result.h>
+#include <cplat/base/result_internal.h>
 
 #include <errno.h>
 
@@ -322,6 +323,31 @@ TEST_F(errorTest, report_errno_records_success_and_explicit_result)
     EXPECT_EQ(EIO, cplat_error_get_errno(&detail));
     // [確認_正常系] - TLS 詳細エラーに対する cplat_error_to_result() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, cplat_error_to_result(&last_error));
+}
+
+// 汎用の errno の報告が EAGAIN を cplat_internal_result_from_errno() と同じく CPLAT_ERR_BUSY にすることの確認
+TEST_F(errorTest, report_errno_maps_eagain_to_busy)
+{
+    // Arrange
+    cplat_error detail;
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - EAGAIN を指定して cplat_internal_error_report_errno() を呼び出す。
+    int actual_result = cplat_internal_error_report_errno(&detail, EAGAIN);
+
+    // Assert
+    // [確認_正常系] - cplat_internal_error_report_errno() の戻り値が CPLAT_ERR_BUSY であること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, actual_result);
+    // [確認_正常系] - 戻り値が cplat_internal_result_from_errno() の変換と一致すること。
+    EXPECT_EQ(cplat_internal_result_from_errno(EAGAIN), actual_result);
+    // [確認_正常系] - detail.domain が CPLAT_ERROR_DOMAIN_ERRNO であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+    // [確認_正常系] - detail.result が CPLAT_ERR_BUSY であること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, detail.result);
+    // [確認_正常系] - cplat_error_get_errno() の戻り値が EAGAIN であること。
+    EXPECT_EQ(EAGAIN, cplat_error_get_errno(&detail));
 }
 
 // 成功報告が詳細エラーと TLS の双方をクリアすることの確認

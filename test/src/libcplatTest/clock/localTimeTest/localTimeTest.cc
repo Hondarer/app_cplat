@@ -6,6 +6,7 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/clock/utc_time.h>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <type_traits>
 
@@ -108,6 +109,128 @@ TEST_F(localTimeTest, civil_builder_keeps_local_fields_lazy)
     EXPECT_EQ(CPLAT_OK, actual_nanosecond); // [確認_正常系] - 共有ナノ秒を取得する。
     EXPECT_EQ(123456789, nanosecond);       // [確認_正常系] - 入力したナノ秒を保つ。
     EXPECT_EQ(0x02, value.state);           // [確認_正常系] - UTC や OS 属性をまだ計算しない。
+}
+
+// const のローカル日時からナノ秒を取得できることの確認
+TEST_F(localTimeTest, get_nanosecond_accepts_const_value)
+{
+    // Arrange
+    cplat_local_time source = {};
+    int64_t nanosecond = -1;
+
+    // [状態] - source に 2024-02-29 12:34:56.123456789 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 2, 29, 12, 34, 56, 123456789, &source));
+    const cplat_local_time value = source; // [状態] - const の値へ複製する。
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_local_time_get_nanosecond(&value, &nanosecond); // [手順] - const の値を指定して呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret);                           // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(123456789, nanosecond);                          // [確認_正常系] - 保持したナノ秒を返すこと。
+    EXPECT_EQ(0, std::memcmp(&source, &value, sizeof(value))); // [確認_正常系] - 値を変更しないこと。
+}
+
+// 秒への換算で桁あふれする日数を、未定義動作を起こさず範囲外として拒否することの確認
+TEST_F(localTimeTest, add_days_rejects_huge_days_as_out_of_range)
+{
+    // Arrange
+    cplat_local_time value = {};
+    cplat_local_time output = {};
+
+    // [状態] - value に 2024-01-02 03:04:05.000000006 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 6, &value));
+    std::memset(&output, 0x5A, sizeof(output)); // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
+    const cplat_local_time before = output;
+
+    // Pre-Assert
+
+    // Act
+    int actual_half_max =
+        cplat_local_time_add_days(&value, INT64_MAX / 2, &output); // [手順] - INT64_MAX / 2 日を加算する。
+    int actual_half_min =
+        cplat_local_time_add_days(&value, INT64_MIN / 2, &output);          // [手順] - INT64_MIN / 2 日を加算する。
+    int actual_max = cplat_local_time_add_days(&value, INT64_MAX, &output); // [手順] - INT64_MAX 日を加算する。
+    int actual_min = cplat_local_time_add_days(&value, INT64_MIN, &output); // [手順] - INT64_MIN 日を加算する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_half_max); // [確認_異常系] - INT64_MAX / 2 日を範囲外として拒否する。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_half_min); // [確認_異常系] - INT64_MIN / 2 日を範囲外として拒否する。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_max);      // [確認_異常系] - INT64_MAX 日を範囲外として拒否する。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_min);      // [確認_異常系] - INT64_MIN 日を範囲外として拒否する。
+    EXPECT_EQ(0, std::memcmp(&before, &output, sizeof(output))); // [確認_異常系] - 出力先を変更しない。
+}
+
+// 日数の加算が 9999-12-31 までを受け付け、その翌日を範囲外とすることの確認
+TEST_F(localTimeTest, add_days_accepts_last_supported_day_and_rejects_next_day)
+{
+    // Arrange
+    cplat_local_time value = {};
+    cplat_local_time output = {};
+    int year = 0;
+    int month = 0;
+    int day = 0;
+
+    // [状態] - value に 9999-12-30 23:59:59 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(9999, 12, 30, 23, 59, 59, 0, &value));
+
+    // Pre-Assert
+
+    // Act
+    int actual_last = cplat_local_time_add_days(&value, 1, &output); // [手順] - 1 日を加算する。
+    // [手順] - 結果の暦年、月、日を取得する。
+    int actual_year = cplat_local_time_get_year(&output, &year);
+    int actual_month = cplat_local_time_get_month(&output, &month);
+    int actual_day = cplat_local_time_get_day(&output, &day);
+    int actual_next = cplat_local_time_add_days(&value, 2, &output); // [手順] - 2 日を加算する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_last);               // [確認_正常系] - 9999-12-31 への加算を受け付ける。
+    EXPECT_EQ(CPLAT_OK, actual_year);               // [確認_正常系] - 結果の暦年を取得する。
+    EXPECT_EQ(CPLAT_OK, actual_month);              // [確認_正常系] - 結果の月を取得する。
+    EXPECT_EQ(CPLAT_OK, actual_day);                // [確認_正常系] - 結果の日を取得する。
+    EXPECT_EQ(9999, year);                          // [確認_正常系] - 結果の暦年が 9999 であること。
+    EXPECT_EQ(12, month);                           // [確認_正常系] - 結果の月が 12 であること。
+    EXPECT_EQ(31, day);                             // [確認_正常系] - 結果の日が 31 であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_next); // [確認_異常系] - 10000-01-01 への加算を範囲外として拒否する。
+}
+
+// 年数の加算が、年数の範囲より先にポインターと入力の妥当性を検査することの確認
+TEST_F(localTimeTest, add_years_checks_arguments_before_years_range)
+{
+    // Arrange
+    cplat_local_time value = {};
+    cplat_local_time invalid = {};
+    cplat_local_time output = {};
+
+    // [状態] - value に 2024-01-02 03:04:05 の日時を設定する。
+    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value));
+    invalid = value;
+    invalid.state = 0xe0U; // [状態] - 未定義の状態のビットを立てた不正な値を作る。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - value に nullptr、years に INT64_MAX を指定して呼び出す。
+    int actual_null_value = cplat_local_time_add_years(nullptr, INT64_MAX, &output);
+    // [手順] - value_out に nullptr、years に INT64_MIN を指定して呼び出す。
+    int actual_null_output = cplat_local_time_add_years(&value, INT64_MIN, nullptr);
+    // [手順] - 不正な値と INT64_MAX を指定して呼び出す。
+    int actual_invalid = cplat_local_time_add_years(&invalid, INT64_MAX, &output);
+    // [手順] - 正しい値と INT64_MAX を指定して呼び出す。
+    int actual_range = cplat_local_time_add_years(&value, INT64_MAX, &output);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_value);  // [確認_異常系] - NULL の入力を不正な引数とする。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_output); // [確認_異常系] - NULL の出力先を不正な引数とする。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_invalid);     // [確認_異常系] - 不正な値を不正な引数とする。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_range);           // [確認_異常系] - 正しい値では年数を範囲外とする。
 }
 
 #if defined(PLATFORM_LINUX)

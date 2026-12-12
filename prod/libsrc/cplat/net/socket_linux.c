@@ -264,12 +264,18 @@ int cplat_socket_accept(const cplat_socket sock, cplat_ipv4_endpoint *peer_out, 
     socklen_t native_len = (socklen_t)sizeof(native);
     int accepted;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (sock_out == NULL))
+    if (sock_out == NULL)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
+    /* cplat_socket_open() と同じく、ほかの引数の検証より先に出力先を無効値にする。 */
     *sock_out = CPLAT_INVALID_SOCKET;
+
+    if (sock == CPLAT_INVALID_SOCKET)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
+    }
 
     /* Linux の accept はリスナーの O_NONBLOCK を受け付けたソケットへ引き継ぎません。
      * see: https://man7.org/linux/man-pages/man2/accept.2.html

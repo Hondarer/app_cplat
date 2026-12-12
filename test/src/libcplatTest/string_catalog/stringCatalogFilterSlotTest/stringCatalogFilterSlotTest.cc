@@ -396,6 +396,51 @@ TEST_F(stringCatalogFilterSlotTest, vformat_rejects_null_dest)
 }
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
 
+// slot または matched_out が NULL の場合も、vformat と format が有効な格納先へ空文字列を格納することの確認
+// [サブ手順参照 名前=stringCatalogFilterSlotTest.SetUp]
+TEST_F(stringCatalogFilterSlotTest, vformat_and_format_clear_dest_when_slot_or_matched_out_is_null)
+{
+    // Arrange
+    char null_slot_dest[16];
+    char null_matched_dest[16];
+    char format_dest[16];
+    int actual_matched = 1;
+    // [状態] - スロットを作成する。
+    // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr,
+                                                                kLineCapacity, kLineWidth, &slot));
+    memset(null_slot_dest, 'X', sizeof(null_slot_dest)); // [状態] - 格納先へ、書き換わったことが分かる値を入れる。
+    memset(null_matched_dest, 'X',
+           sizeof(null_matched_dest));             // [状態] - 格納先へ、書き換わったことが分かる値を入れる。
+    memset(format_dest, 'X', sizeof(format_dest)); // [状態] - 格納先へ、書き換わったことが分かる値を入れる。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - slot に nullptr を指定して call_slot_vformat() を呼び出す。
+    int actual_null_slot = call_slot_vformat(nullptr, null_slot_dest, sizeof(null_slot_dest), &actual_matched,
+                                             FILTER_TEST_CATALOG_KEY_NUMBER, (int32_t)7);
+    // [手順] - matched_out に nullptr を指定して call_slot_vformat() を呼び出す。
+    int actual_null_matched = call_slot_vformat(slot, null_matched_dest, sizeof(null_matched_dest), nullptr,
+                                                FILTER_TEST_CATALOG_KEY_NUMBER, (int32_t)7);
+    // [手順] - slot と matched_out に nullptr を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
+    int actual_format = cplat_string_catalog_filter_slot_format(nullptr, format_dest, sizeof(format_dest), nullptr,
+                                                                FILTER_TEST_CATALOG_KEY_NUMBER, (int32_t)7);
+
+    // Assert
+    // [確認_異常系] - slot が nullptr の call_slot_vformat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_slot);
+    EXPECT_EQ(0, actual_matched);       // [確認_異常系] - actual_matched が 0 であること。
+    EXPECT_EQ('\0', null_slot_dest[0]); // [確認_異常系] - null_slot_dest が空文字列であること。
+    // [確認_異常系] - matched_out が nullptr の call_slot_vformat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_null_matched);
+    EXPECT_EQ('\0', null_matched_dest[0]); // [確認_異常系] - null_matched_dest が空文字列であること。
+    // [確認_異常系] - cplat_string_catalog_filter_slot_format() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_format);
+    EXPECT_EQ('\0', format_dest[0]); // [確認_異常系] - format_dest が空文字列であること。
+}
+// [サブ手順参照 名前=stringCatalogFilterSlotTest.TearDown]
+
 // 分類値の名前に不正な設定がある場合は拒否することの確認
 // [サブ手順参照 名前=stringCatalogFilterSlotTest.SetUp]
 TEST_F(stringCatalogFilterSlotTest, create_rejects_invalid_category_names)

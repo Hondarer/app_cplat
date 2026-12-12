@@ -31,7 +31,7 @@ extern "C"
 
 #if defined(PLATFORM_WINDOWS)
 
-    /** 一時ファイルの名前の接頭辞として採用する最大の文字数 [wchar_t] です。 */
+    /** 一時ファイルの名前の接頭辞として採用する最大の文字数です。サロゲート ペアは 1 文字として数えます。 */
     #define CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX 3U
 
     /** 名前の衝突で作成をやり直す最大の回数 (最初の試行を含む) です。 */
@@ -42,6 +42,7 @@ extern "C"
      *  @param[in]      prefix     ファイル名の先頭に付ける接頭辞。NULL 可 (接頭辞なし)。
      *                             `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX` 文字を超える場合は先頭の
      *                             `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX` 文字を採用します。
+     *                             サロゲート ペアは 1 文字として数え、組の途中で切りません。
      *  @param[out]     path_out   作成したファイルの完全なパス (NUL 終端) の格納先。
      *                             成功時は cplat_free で解放します。失敗時は NULL を格納します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。

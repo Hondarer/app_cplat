@@ -9,6 +9,11 @@
 
 #include "shutdown.inject.h"
 
+#if defined(PLATFORM_LINUX)
+    #include <poll.h>
+    #include <time.h>
+#endif /* PLATFORM_LINUX */
+
 void test_shutdown_reset_hook_once(void)
 {
     const cplat_once_flag initial_once = {0};
@@ -35,6 +40,53 @@ void test_shutdown_reset_prepare(void)
 void test_shutdown_signal_handler(const int signal_number)
 {
     shutdown_signal_handler(signal_number);
+}
+
+/* 専用スレッドを準備し (テストのプロセスで 1 回だけ作り、残す)、準備の結果を返す。 */
+int test_shutdown_prepare_signal_worker(void)
+{
+    cplat_call_once(&s_signal_worker_once, init_signal_worker);
+
+    return s_signal_worker_result;
+}
+
+/*
+ * 専用スレッドが、呼び出しより前に受け取った通知をすべて処理し終えるまで待つ。
+ * ハンドラーはビットを記録してから eventfd へ書き込み、専用スレッドはビットを取り出して処理を終えた後に
+ * eventfd を読んで戻す。このため、ビットが空であることを確かめた後に eventfd が通知を示していなければ、
+ * それまでに取り出したビットの処理は終わっている。専用スレッドがない場合は、待たずに戻る。
+ */
+void test_shutdown_wait_signal_worker(void)
+{
+    for (;;)
+    {
+        const uint32_t pending = cplat_atomic_load_u32(&s_signal_pending, CPLAT_MEMORY_ORDER_SEQ_CST);
+        const int fd = (int)cplat_atomic_load_i32(&s_signal_fd, CPLAT_MEMORY_ORDER_ACQUIRE);
+        const struct timespec no_wait = {0, 0};
+        const struct timespec interval = {0, 1000000L};
+        struct pollfd pfd;
+
+        if (cplat_atomic_load_i32(&s_signal_ready, CPLAT_MEMORY_ORDER_ACQUIRE) == 0 || fd < 0)
+        {
+            return;
+        }
+
+        pfd.fd = fd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+
+        if (pending == 0U && ppoll(&pfd, 1U, &no_wait, NULL) == 0)
+        {
+            return;
+        }
+
+        (void)nanosleep(&interval, NULL); /* 中断されても条件を確かめ直すため、戻り値は明示的に破棄する */
+    }
+}
+
+int test_shutdown_signal_worker_ready(void)
+{
+    return (int)cplat_atomic_load_i32(&s_signal_ready, CPLAT_MEMORY_ORDER_ACQUIRE);
 }
 #endif /* PLATFORM_LINUX */
 

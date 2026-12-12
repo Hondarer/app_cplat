@@ -397,7 +397,7 @@
     EXPORT_ENTRY(cplat_local_time_get_weekday, int(CPLAT_API *)(cplat_local_time *, int *)) \
     EXPORT_ENTRY(cplat_local_time_get_is_dst, int(CPLAT_API *)(cplat_local_time *, int *)) \
     EXPORT_ENTRY(cplat_local_time_get_ambiguous, int(CPLAT_API *)(cplat_local_time *, cplat_local_time_ambiguous *)) \
-    EXPORT_ENTRY(cplat_local_time_get_nanosecond, int(CPLAT_API *)(cplat_local_time *, int64_t *)) \
+    EXPORT_ENTRY(cplat_local_time_get_nanosecond, int(CPLAT_API *)(const cplat_local_time *, int64_t *)) \
     EXPORT_ENTRY(cplat_local_time_get_offset_seconds, int(CPLAT_API *)(cplat_local_time *, int32_t *)) \
     EXPORT_ENTRY(cplat_local_time_get_utc, int(CPLAT_API *)(cplat_local_time *, cplat_utc_time *)) \
     EXPORT_ENTRY(cplat_local_time_get_civil, \

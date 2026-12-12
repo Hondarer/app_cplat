@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-07 09:30:00 JST
-最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53QX58Mr98Ysb42caFt
+最終更新日時: 2026-12-11 07:50:06 JST
+最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-overview.md` (全体管理文書)、`261130-cplat-account-session-design.md` (最終仕様)、`261130-cplat-account-session-discussion.md` (検討用 Markdown)、`261130-cplat-account-session-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
-下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `../../../../general/docs/prompts/current/261205-checker-run-workflow-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-lightadr.md` (簡易 ADR)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-design.md` (最終仕様)。
+下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `../../../../general/docs/prompts/current/261205-checker-run-workflow-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-lightadr.md` (簡易 ADR)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-design.md` (最終仕様)。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱います。その開始には agree-before-implement を原則として使い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業によってこのファイルの残課題を対策する場合は、このファイルや各項目の記載を削除することなく、継続作業の開始時 (全体管理文書と検討用 Markdown の作成時) から検討・設計・実装・整理の各段階において、このファイルのメタ情報、各項目の状態、および経緯と対処を随時更新することを原則とします。また、フェーズ分けした対策で対処できていない項目がある場合は、当該継続作業の backlog にも必ず転記し、最新作業の backlog を見れば残件が把握できるようにしてください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
@@ -42,7 +42,7 @@ Table: cplat アカウントとセッションの残課題
 
 - **摘出契機**: 前提検討時に見送り ([Q-006](261130-cplat-account-session-discussion.md#q-006-linux-でのパスワードによるログオン) の案 A。[LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式))。
 - **今回の見送り理由**: ユーザーが示した要求は Windows を対象としたもので、Linux でのパスワードの検証は示されていません。対応には libpam へのリンクと、testfw への PAM の mock の追加が必要です。
-- **継続作業での経緯と対処**: 未着手。
+- **継続作業での経緯と対処**: 未着手。 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P13 に割り当てました (状態: 未着手)。
 
 ### 影響範囲とリスク
 
@@ -65,7 +65,7 @@ Table: cplat アカウントとセッションの残課題
 
 - **摘出契機**: 作業の着手時 (2026-12-02、全体管理文書の「着手時の前提の確認 (2026-12-02)」)。
 - **今回の見送り理由**: 環境がなく、自走の指示 (実現できない仕様は残課題へ送って先へ進む) に従いました。実装は、W0 の各項目の「期待」が成り立つ前提で、最終仕様の既定の指定のとおりに行い、単体テスト (mock) で検証します。
-- **継続作業での経緯と対処**: 2026-12-03 に、Linux (WSL) で実施できる範囲を実施しました。W0 の P8 は、`SessionNew`、`SessionRemoved`、`LockedHint` の `PropertiesChanged` を確認しました (`Active` の変化は未確認)。W14 は、M1 (Linux) と M4 が合格し、M9 は Linux のログオン、ロック、ロック解除、ログオフだけ確認しました。残りは、W0 の P1 から P7 と P9、W14 の M1 (Windows)、M2、M3、M5 から M8、M9 (Windows と、Linux の接続と切断) です。詳細は全体管理文書の「反映と検証の記録」にあります。
+- **継続作業での経緯と対処**: 2026-12-03 に、Linux (WSL) で実施できる範囲を実施しました。W0 の P8 は、`SessionNew`、`SessionRemoved`、`LockedHint` の `PropertiesChanged` を確認しました (`Active` の変化は未確認)。W14 は、M1 (Linux) と M4 が合格し、M9 は Linux のログオン、ロック、ロック解除、ログオフだけ確認しました。残りは、W0 の P1 から P7 と P9、W14 の M1 (Windows)、M2、M3、M5 から M8、M9 (Windows と、Linux の接続と切断) です。詳細は全体管理文書の「反映と検証の記録」にあります。 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。
 
 ### 影響範囲とリスク
 

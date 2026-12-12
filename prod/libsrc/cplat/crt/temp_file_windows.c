@@ -19,6 +19,7 @@
 
 #if defined(PLATFORM_WINDOWS)
 
+    #include <cplat/base/char_code.h>
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
     #include <cplat/base/windows_sdk.h>
@@ -40,10 +41,13 @@
     #define TEMP_FILE_EXTENDED_PREFIX_MAX 8U
 
 /**
- *  @brief          接頭辞のうち、名前に採用する文字数を数えます。
+ *  @brief          接頭辞のうち、名前に採用する長さを数えます。
  *  @param[in]      prefix 接頭辞。NULL 可。
- *  @return         NUL の前までの文字数と `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX` の小さいほうを返します。
+ *  @return         先頭から最大 `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX` 文字の長さ [wchar_t] を返します。
  *                  @p prefix が NULL の場合は 0 を返します。
+ *
+ *  上位と下位のサロゲートの組は 1 文字として数え、組の途中で切りません。
+ *  戻り値は `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX * 2` 以下です。
  */
 static size_t count_prefix_chars(const wchar_t *prefix);
 
@@ -121,9 +125,9 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     separator_chars = (dir_length > 0U && dir[dir_length - 1U] != L'\\') ? 1U : 0U;
 
     /* 一時ディレクトリの長さは OS の拡張パスの上限 (32767 文字) で抑えられるが、加算の桁あふれを念のため防ぐ。 */
-    if (dir_length >
-        ((SIZE_MAX / sizeof(wchar_t)) - (TEMP_FILE_EXTENDED_PREFIX_MAX + 1U + CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX +
-                                         TEMP_FILE_RANDOM_CHARS + suffix_chars + 1U)))
+    if (dir_length > ((SIZE_MAX / sizeof(wchar_t)) -
+                      (TEMP_FILE_EXTENDED_PREFIX_MAX + 1U + (CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX * 2U) +
+                       TEMP_FILE_RANDOM_CHARS + suffix_chars + 1U)))
     {
         cplat_free(dir);
         return cplat_internal_error_report_errno(detail_out, ENOMEM);
@@ -214,19 +218,34 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
 
 static size_t count_prefix_chars(const wchar_t *prefix)
 {
-    size_t count = 0U;
+    size_t length = 0U;
+    size_t chars = 0U;
 
     if (prefix == NULL)
     {
         return 0U;
     }
 
-    while (count < CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX && prefix[count] != L'\0')
+    while (chars < CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX && prefix[length] != L'\0')
     {
-        ++count;
+        const unsigned int unit = (unsigned int)prefix[length];
+        const unsigned int next = (unsigned int)prefix[length + 1U];
+
+        /* 上位サロゲートに下位サロゲートが続く場合は、組を 1 文字として扱う。 */
+        if (unit >= CPLAT_UTF16_HIGH_SURROGATE_MIN && unit <= CPLAT_UTF16_HIGH_SURROGATE_MAX &&
+            next >= CPLAT_UTF16_LOW_SURROGATE_MIN && next <= CPLAT_UTF16_LOW_SURROGATE_MAX)
+        {
+            length += 2U;
+        }
+        else
+        {
+            ++length;
+        }
+
+        ++chars;
     }
 
-    return count;
+    return length;
 }
 
 /* Doxygen コメントは、宣言に記載 */

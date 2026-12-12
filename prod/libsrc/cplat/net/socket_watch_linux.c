@@ -235,12 +235,18 @@ int cplat_socket_watch_attach(const cplat_socket sock, cplat_socket_watch **watc
     cplat_socket_watch *watch;
     int flags;
 
-    if (sock == CPLAT_INVALID_SOCKET || watch_out == NULL)
+    if (watch_out == NULL)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
+    /* 失敗時は NULL を格納する契約のため、ほかの引数の検証より先に出力先を NULL にする。 */
     *watch_out = NULL;
+
+    if (sock == CPLAT_INVALID_SOCKET)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
+    }
 
     watch = (cplat_socket_watch *)cplat_malloc(sizeof(*watch));
     if (watch == NULL)

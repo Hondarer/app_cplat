@@ -175,7 +175,7 @@ extern "C"
     CPLAT_EXPORT char *CPLAT_API cplat_path_normalize_sep(char *path);
 
     /**
-     *  @brief          パスを絶対化し、区切り文字を '/' に正規化して返します。
+     *  @brief          パスを絶対化し、'.' と '..' を解消して返します。
      *  @param[out]     path_out    絶対化済みパス (UTF-8) の格納先。NULL を渡してはなりません。
      *  @param[in]      path_size   @p path_out のサイズ [byte]。0 を渡してはなりません。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
@@ -188,6 +188,7 @@ extern "C"
      *  相対パスはカレント ディレクトリ基準で絶対化します。\n
      *  Linux では realpath() による symlink 解決を可能な範囲で試み、失敗した場合は
      *  '.' / '..' を解消した絶対パス文字列を返します。\n
+     *  Linux では `'\\'` を通常文字として扱い、区切り文字へ変換しません。\n
      *  正規化用メモリを確保できない場合、@p detail_out に errno ドメインの `ENOMEM` を格納します。\n
      *  Windows では GetFullPathNameW() により絶対化し、返却値は常に
      *  @ref PLATFORM_PATH_SEP (`"/"`) 区切りへ正規化されます。\n
@@ -215,7 +216,8 @@ extern "C"
      *                  いずれかを返します。
      *
      *  内部でそれぞれのパスに対して cplat_path_get_full() を呼び、絶対化と
-     *  区切り文字の正規化を行ったうえで比較します。\n
+     *  '.' / '..' の解消 (Windows では区切り文字の正規化も) を行ったうえで比較します。\n
+     *  Linux では `'\\'` を通常文字として扱います。\n
      *  Windows では、UTF-16 へ変換し、OS の大文字の表で大文字と小文字を区別せずに比べます
      *  (CompareStringOrdinal。言語の規則による同一視は行いません)。\n
      *  Linux では、絶対化と正規化の後、realpath() が成功した場合はリンクを解決したパス、

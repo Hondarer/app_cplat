@@ -1029,8 +1029,6 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_syslog_sink_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_syslog_sink_dispose));
 #endif /* PLATFORM_LINUX */
 
-    TESTFW_REGISTER_MOCK_INSTANCE(_mock_cplat);
-
     // cplat wait APIs
     ON_CALL(*this, cplat_local_lock_lock(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_lock_lock));
     ON_CALL(*this, cplat_condvar_wait(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_condvar_wait));
@@ -1065,6 +1063,11 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_socket_watch_connect(_, _, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_socket_watch_connect));
     ON_CALL(*this, cplat_service_wait_for_stop(_)).WillByDefault(Invoke(delegate_real_cplat_service_wait_for_stop));
+
+    // 登録の直後に別のスレッドから呼ばれても既定の委譲が効くよう、すべての ON_CALL を設定してから登録する。
+    // 登録が先だと、その間に呼ばれた cplat_local_lock_lock() が gmock の既定値 0 を返してロックを取らずに進み、
+    // 続く実体の unlock で mutex の利用数がずれて、破棄が失敗する。
+    TESTFW_REGISTER_MOCK_INSTANCE(_mock_cplat);
 }
 
 Mock_cplat::~Mock_cplat()

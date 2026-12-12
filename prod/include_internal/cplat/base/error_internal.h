@@ -29,6 +29,10 @@ extern "C"
      *                  エラー詳細を設定せず、返却しません。
      *  @param[in]      errno_value errno の値。
      *  @return         errno に対応する共通結果コードを返します。
+     *
+     *  結果コードへの変換は cplat_internal_result_from_errno() と同じです。`EAGAIN` は
+     *  @ref CPLAT_ERR_BUSY になります。@ref CPLAT_ERR_WOULD_BLOCK が要るソケットの操作には
+     *  cplat_internal_error_report_socket_errno() を使用します。
      */
     int cplat_internal_error_report_errno(cplat_error *detail_out, int errno_value);
 

@@ -170,7 +170,8 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                              エラー詳細を設定せず、返却しません。
      *                              NULL 以外を指定した場合、成功時と省略時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_SKIPPED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_SKIPPED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。\n
+     *                  @ref CPLAT_SKIPPED は、すでにモード中のため開始を省略した場合に返します。
      *
      *  CPU に加えて、I/O とメモリの優先度も下げます。自プロセスだけに適用できます。\n
      *  すでにモード中の場合は何もせず @ref CPLAT_SKIPPED を返します。\n
@@ -189,9 +190,12 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                              エラー詳細を設定せず、返却しません。
      *                              NULL 以外を指定した場合、成功時と省略時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_SKIPPED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_SKIPPED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。\n
+     *                  @ref CPLAT_SKIPPED は、モード中でないため終了を省略した場合に返します。
      *
      *  モード中でない場合は何もせず @ref CPLAT_SKIPPED を返します。
+     *
+     *  @attention      戻り値を `CPLAT_OK` との一致だけで判定すると、@ref CPLAT_SKIPPED を失敗として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

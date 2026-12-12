@@ -1270,6 +1270,31 @@ TEST(sessionLinuxTest, token_from_id_returns_invalid_argument_when_arguments_are
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
 }
 
+// token_from_id の id がユーザー以外の種別の場合に、Windows と同じく INVALID_ARGUMENT を返すことの確認
+TEST(sessionLinuxTest, token_from_id_returns_invalid_argument_when_id_is_not_user)
+{
+    // Arrange
+    cplat_session_id session_id = make_id("2");      // [状態] - セッション "2" の識別子を用意する。
+    cplat_account_id group_id = make_user_id(1000U); // [状態] - id 1000 の識別子を用意する。
+    group_id.kind = CPLAT_ACCOUNT_KIND_GROUP;        // [状態] - 種別を GROUP にする。
+    cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
+    // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // Act
+    int actual_ret = cplat_session_token_from_id(
+        &session_id, &group_id, &token,
+        &detail); // [手順] - GROUP の識別子を指定して cplat_session_token_from_id() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - 検証で失敗し、出力先が書き換えられないこと。
+    EXPECT_EQ(reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U)), token);
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
+}
+
 // process_start が、launch の各項目と options->process を内部関数へ渡し、プロセスと結果コードを伝えることの確認
 TEST(sessionLinuxTest, process_start_passes_launch_and_returns_process_when_succeeds)
 {

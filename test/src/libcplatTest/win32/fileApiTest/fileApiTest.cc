@@ -1,13 +1,6 @@
 #include <testfw.h>
 #include <cplat/base/platform.h>
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
 #include <cplat/win32/win32.h>
-#ifdef __cplusplus
-}
-#endif /* __cplusplus */
 #include <mock_cplat.h>
 #include <mock_windows.h>
 
@@ -463,6 +456,36 @@ TEST_F(fileApiTest, get_module_file_name_rejects_null_buffer_and_zero_size)
     EXPECT_EQ(0U, zero_ret); // [確認_異常系] - nSize が 0 のとき戻り値が 0 であること。
     // [確認_異常系] - nSize が 0 のとき ERROR_INVALID_PARAMETER が設定されること。
     EXPECT_EQ(ERROR_INVALID_PARAMETER, zero_err);
+}
+
+// lpszVolumePathName が NULL または cchBufferLength が 0 の場合に ERROR_INVALID_PARAMETER で FALSE を返すことの確認
+TEST_F(fileApiTest, get_volume_path_name_rejects_null_buffer_and_zero_size)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    char buf[16] = {'X'};
+
+    // Pre-Assert
+    EXPECT_CALL(mock_cplat, cplat_utf8_to_wstr_alloc(_, _))
+        .Times(0); // [Pre-Assert確認_異常系] - cplat_utf8_to_wstr_alloc() が呼び出されないこと。
+
+    // Act
+    // [手順] - lpszVolumePathName に nullptr を渡して GetVolumePathNameU() を呼び出す。
+    BOOL null_ret = GetVolumePathNameU("C:\\", nullptr, sizeof(buf));
+    DWORD null_err = GetLastError();
+    SetLastError(ERROR_SUCCESS);
+    // [手順] - cchBufferLength に 0 を渡して GetVolumePathNameU() を呼び出す。
+    BOOL zero_ret = GetVolumePathNameU("C:\\", buf, 0U);
+    DWORD zero_err = GetLastError();
+
+    // Assert
+    EXPECT_EQ(FALSE, null_ret); // [確認_異常系] - lpszVolumePathName が nullptr のとき戻り値が FALSE であること。
+    // [確認_異常系] - lpszVolumePathName が nullptr のとき ERROR_INVALID_PARAMETER が設定されること。
+    EXPECT_EQ(static_cast<DWORD>(ERROR_INVALID_PARAMETER), null_err);
+    EXPECT_EQ(FALSE, zero_ret); // [確認_異常系] - cchBufferLength が 0 のとき戻り値が FALSE であること。
+    // [確認_異常系] - cchBufferLength が 0 のとき ERROR_INVALID_PARAMETER が設定されること。
+    EXPECT_EQ(static_cast<DWORD>(ERROR_INVALID_PARAMETER), zero_err);
+    EXPECT_EQ('X', buf[0]); // [確認_異常系] - cchBufferLength が 0 のとき buf が書き換えられないこと。
 }
 
 // GetModuleFileNameW が 0 を返した場合に 0 を返すことの確認

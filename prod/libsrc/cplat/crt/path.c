@@ -137,8 +137,7 @@ int cplat_path_get_full(char *path_out, const size_t path_size, cplat_error *det
             return build_result;
         }
 
-        cplat_path_normalize_sep(candidate);
-
+        /* Linux では '\\' を通常の文字として扱うため、区切り文字の正規化を行わない。 */
         {
             int normalize_result = normalize_absolute_posix_path(candidate);
             if (normalize_result != CPLAT_OK)

@@ -117,11 +117,16 @@ extern "C"
      *  @param[in]      length   反映対象のサイズ [byte]。@p address が NULL の場合は無視されます。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
-     *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
+     *                  NULL 以外を指定した場合、成功時と省略時は空の値を格納します。
+     *  @return         成功時は @ref CPLAT_OK 、読み取り専用のマップでは @ref CPLAT_SKIPPED 、
+     *                  失敗時は共通結果コードを返します。
      *
      *  Linux では `msync(MS_SYNC)`、Windows では `FlushViewOfFile` に続けて
-     *  `FlushFileBuffers` を呼び出します。
+     *  `FlushFileBuffers` を呼び出します。\n
+     *  @ref CPLAT_MMAP_ACCESS_READ_ONLY で開いたマップには書き戻す変更がないため、両 OS とも
+     *  引数の検証の後に何もせず @ref CPLAT_SKIPPED を返します。
+     *
+     *  @attention      戻り値を `CPLAT_OK` との一致だけで判定すると、@ref CPLAT_SKIPPED を失敗として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

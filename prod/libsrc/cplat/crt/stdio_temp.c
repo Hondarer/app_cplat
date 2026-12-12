@@ -9,6 +9,7 @@
  */
 
 #include <cplat/crt/stdio.h>
+#include <cplat/base/char_code.h>
 #include <cplat/crt/path.h>
 
 #include <cplat/crt/wchar_conv.h>
@@ -22,6 +23,7 @@
 #include <string.h>
 
 #if defined(PLATFORM_LINUX)
+    #include <cplat/crt/utf8.h>
     #include <fcntl.h>
     #include <stdlib.h>
     #include <unistd.h>
@@ -43,10 +45,24 @@ static_assert(CPLAT_TEMP_PREFIX_MAX == CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX,
               "cplat: CPLAT_TEMP_PREFIX_MAX must match the internal temp file prefix limit");
 #endif /* PLATFORM_WINDOWS */
 
-/* prefix 省略時に用いる既定の接頭辞 */
+/* prefix が NULL または空文字列の場合に用いる既定の接頭辞 */
 static const char s_default_temp_prefix[] = "cu_";
 static_assert((sizeof(s_default_temp_prefix) - 1U) <= CPLAT_TEMP_PREFIX_MAX,
               "cplat: default temp prefix exceeds CPLAT_TEMP_PREFIX_MAX");
+
+#if defined(PLATFORM_LINUX)
+/**
+ *  @brief          prefix の先頭から `CPLAT_TEMP_PREFIX_MAX` 文字分のバイト数を、UTF-8 の文字の境界で求めます。
+ *  @param[in]      prefix 接頭辞 (UTF-8、NUL 終端)。NULL を渡してはなりません。
+ *                         cplat_internal_utf8_is_valid() で検査済みの、正しい UTF-8 であることを前提とします。
+ *  @return         採用するバイト数を返します。`CPLAT_TEMP_PREFIX_MAX * CPLAT_UTF8_MAX_BYTES` 以下です。
+ *
+ *  先頭バイトが示す長さ (1 から 4 [byte]) を 1 文字とします。\n
+ *  検査済みの入力では先頭バイトが示す数の後続バイト (`10xxxxxx`) が続くため、後続バイトを確かめずに進めても
+ *  文字の途中で切らず、終端 NUL を越えて読みません。
+ */
+static size_t stdio_temp_prefix_length(const char *prefix);
+#endif /* PLATFORM_LINUX */
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -63,23 +79,32 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
     {
         char tmpdir_buf[PLATFORM_PATH_MAX];
         const char *tmpdir;
-        char pfx_buf[CPLAT_TEMP_PREFIX_MAX + 1u];
+        char pfx_buf[(CPLAT_TEMP_PREFIX_MAX * CPLAT_UTF8_MAX_BYTES) + 1u];
         const char *pfx;
         int fd;
         FILE *fp;
 
-        if (prefix != NULL)
+        /* Windows と同じく、空文字列は NULL と同じく既定の接頭辞を使う。 */
+        if (prefix != NULL && prefix[0] != '\0')
         {
-            if (strlen(prefix) > CPLAT_TEMP_PREFIX_MAX)
+            size_t pfx_length;
+
+            /*
+             * Windows の UTF-16 への変換 (MB_ERR_INVALID_CHARS) と同じ基準で、切り詰める前の prefix 全体を検査し、
+             * 不正な UTF-8 は EILSEQ (CPLAT_ERR_INVALID_ENCODING) で失敗とする。
+             */
+            if (cplat_internal_utf8_is_valid(prefix, strlen(prefix)) == 0)
             {
-                memcpy(pfx_buf, prefix, CPLAT_TEMP_PREFIX_MAX);
-                pfx_buf[CPLAT_TEMP_PREFIX_MAX] = '\0';
-                pfx = pfx_buf;
+                cplat_internal_error_record_errno(detail_out, EILSEQ);
+                return NULL;
             }
-            else
-            {
-                pfx = prefix;
-            }
+
+            /* マルチバイト文字の途中で切らないよう、UTF-8 の文字の境界で先頭 3 文字に切り詰める。 */
+            pfx_length = stdio_temp_prefix_length(prefix);
+
+            memcpy(pfx_buf, prefix, pfx_length);
+            pfx_buf[pfx_length] = '\0';
+            pfx = pfx_buf;
         }
         else
         {
@@ -139,7 +164,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
 #elif defined(PLATFORM_WINDOWS)
     {
         wchar_t *wfile = NULL;
-        wchar_t wprefix[CPLAT_TEMP_PREFIX_MAX + 1u];
+        wchar_t *wprefix = NULL;
         wchar_t wmodes[CRT_WMODES_CAPACITY];
         FILE *fp = NULL;
         errno_t err;
@@ -158,12 +183,16 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
                 pfx = s_default_temp_prefix;
             }
 
-            err = mbstowcs_s(&converted, wprefix, sizeof(wprefix) / sizeof(wprefix[0]), pfx, _TRUNCATE);
-
-            /* STRUNCATE は 4 文字以上の prefix が CPLAT_TEMP_PREFIX_MAX に切り詰められた場合であり、正常として扱う。 */
-            if (err != 0 && err != STRUNCATE)
+            /*
+             * mbstowcs_s() は C ロケールに依存し UTF-8 を正しく変換できないため、UTF-8 から UTF-16 へ変換する。
+             * 不正な UTF-8 は置換せず EILSEQ (CPLAT_ERR_INVALID_ENCODING) で失敗とする。
+             * 先頭 3 文字への切り詰めは、サロゲート ペアを 1 文字として内部の共通関数が行う。
+             * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/mbstowcs-s-mbstowcs-s-l
+             */
+            rc = cplat_utf8_to_wstr_alloc(&wprefix, pfx);
+            if (rc != CPLAT_OK)
             {
-                cplat_internal_error_record_errno(detail_out, EINVAL);
+                cplat_internal_error_record_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 0));
                 return NULL;
             }
         }
@@ -173,6 +202,8 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
          * 内部の共通関数へ集約する。一時ディレクトリが長い場合は、拡張パスの接頭辞 (\\?\) 付きのパスが返る。
          */
         rc = cplat_internal_create_temp_file_w(wprefix, &wfile, detail_out);
+        cplat_free(wprefix);
+
         if (rc != CPLAT_OK)
         {
             return NULL;
@@ -221,3 +252,42 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
     }
 #endif /* PLATFORM_ */
 }
+
+#if defined(PLATFORM_LINUX)
+/* Doxygen コメントは、宣言に記載 */
+
+static size_t stdio_temp_prefix_length(const char *prefix)
+{
+    size_t length = 0u;
+    size_t chars = 0u;
+
+    while (chars < CPLAT_TEMP_PREFIX_MAX && prefix[length] != '\0')
+    {
+        const unsigned char lead = (unsigned char)prefix[length];
+        size_t char_bytes;
+
+        if ((lead & CPLAT_UTF8_LEAD2_MASK) == CPLAT_UTF8_LEAD2_VALUE)
+        {
+            char_bytes = 2u;
+        }
+        else if ((lead & CPLAT_UTF8_LEAD3_MASK) == CPLAT_UTF8_LEAD3_VALUE)
+        {
+            char_bytes = 3u;
+        }
+        else if ((lead & CPLAT_UTF8_LEAD4_MASK) == CPLAT_UTF8_LEAD4_VALUE)
+        {
+            char_bytes = CPLAT_UTF8_MAX_BYTES;
+        }
+        else
+        {
+            char_bytes = 1u;
+        }
+
+        /* 検査済みの prefix では、先頭バイトが示す数の後続バイトが続き、終端 NUL を越えない。 */
+        length += char_bytes;
+        ++chars;
+    }
+
+    return length;
+}
+#endif /* PLATFORM_LINUX */

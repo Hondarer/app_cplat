@@ -77,7 +77,8 @@ extern "C"
      *                                        エラー詳細を設定せず、返却しません。
      *                                        NULL 以外を指定した場合、成功時と省略時は空の値を格納します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_SKIPPED 、@ref CPLAT_ERR_PERMISSION_DENIED 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。\n
+     *                  @ref CPLAT_SKIPPED は、ソフト リミットがすでにハード リミットと等しく、引き上げを省略した場合に返します。
      *
      *  Linux 専用の API です。呼び出し元は `#if defined(PLATFORM_LINUX)` の中でのみ使用してください。\n
      *  自プロセスのスタック サイズの資源上限 (`RLIMIT_STACK`) のソフト リミットを

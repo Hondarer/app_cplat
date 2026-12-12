@@ -1153,7 +1153,7 @@ extern int delegate_real_cplat_local_time_get_second(cplat_local_time *, int *);
 extern int delegate_real_cplat_local_time_get_weekday(cplat_local_time *, int *);
 extern int delegate_real_cplat_local_time_get_is_dst(cplat_local_time *, int *);
 extern int delegate_real_cplat_local_time_get_ambiguous(cplat_local_time *, cplat_local_time_ambiguous *);
-extern int delegate_real_cplat_local_time_get_nanosecond(cplat_local_time *, int64_t *);
+extern int delegate_real_cplat_local_time_get_nanosecond(const cplat_local_time *, int64_t *);
 extern int delegate_real_cplat_local_time_get_offset_seconds(cplat_local_time *, int32_t *);
 extern int delegate_real_cplat_local_time_get_utc(cplat_local_time *, cplat_utc_time *);
 extern int delegate_real_cplat_local_time_get_civil(cplat_local_time *, int *, int *, int *, int *, int *, int *,
@@ -2175,7 +2175,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_local_time_get_weekday, (cplat_local_time *, int *));
     MOCK_METHOD(int, cplat_local_time_get_is_dst, (cplat_local_time *, int *));
     MOCK_METHOD(int, cplat_local_time_get_ambiguous, (cplat_local_time *, cplat_local_time_ambiguous *));
-    MOCK_METHOD(int, cplat_local_time_get_nanosecond, (cplat_local_time *, int64_t *));
+    MOCK_METHOD(int, cplat_local_time_get_nanosecond, (const cplat_local_time *, int64_t *));
     MOCK_METHOD(int, cplat_local_time_get_offset_seconds, (cplat_local_time *, int32_t *));
     MOCK_METHOD(int, cplat_local_time_get_utc, (cplat_local_time *, cplat_utc_time *));
     MOCK_METHOD(int, cplat_local_time_get_civil,

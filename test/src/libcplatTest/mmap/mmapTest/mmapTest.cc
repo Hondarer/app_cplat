@@ -324,3 +324,43 @@ TEST_F(mmapTest, flush_succeeds_for_explicit_address_range)
     // Cleanup
     (void)cplat_mmap_detach(map, nullptr);
 }
+
+// 読み取り専用のマップの書き戻しが、OS の関数を呼ばずに CPLAT_SKIPPED を返すことの確認
+// [サブ手順参照 名前=mmapTestFixture.SetUp]
+TEST_F(mmapTest, flush_skips_read_only_map)
+{
+    // Arrange
+    cplat_mmap *map = nullptr;
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL}; // [状態] - 詳細へ値を入れる。
+    // [状態確認] - 読み取り専用の cplat_mmap_attach() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_mmap_attach(kPath, CPLAT_MMAP_ACCESS_READ_ONLY, 0u, &map, nullptr));
+    ASSERT_NE(nullptr, map); // [状態確認] - map が nullptr 以外であること。
+
+    // Pre-Assert
+#if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - msync() が呼び出されないこと。
+    EXPECT_CALL(mock_sys_mman_, msync(_, _, _, _, _, _)).Times(0);
+#elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_正常系] - FlushViewOfFile() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, FlushViewOfFile(_, _, _, _, _)).Times(0);
+    // [Pre-Assert確認_正常系] - FlushFileBuffers() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, FlushFileBuffers(_, _, _, _)).Times(0);
+#endif /* PLATFORM_ */
+
+    // Act
+    // [手順] - アドレスに nullptr を指定して cplat_mmap_flush() を呼び出す。
+    int actual_whole = cplat_mmap_flush(map, nullptr, 0u, &detail);
+    // [手順] - マップ先頭の 1 byte を指定して cplat_mmap_flush() を呼び出す。
+    int actual_range = cplat_mmap_flush(map, mapped_buf_, 1u, nullptr);
+
+    // Assert
+    // [確認_正常系] - マップ全体を対象にした cplat_mmap_flush() の戻り値が CPLAT_SKIPPED であること。
+    EXPECT_EQ(CPLAT_SKIPPED, actual_whole);
+    // [確認_正常系] - detail のドメインが CPLAT_ERROR_DOMAIN_NONE であること。(省略時に空の値を格納することの確認)
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
+    // [確認_正常系] - アドレス範囲を指定した cplat_mmap_flush() の戻り値が CPLAT_SKIPPED であること。
+    EXPECT_EQ(CPLAT_SKIPPED, actual_range);
+
+    // Cleanup
+    (void)cplat_mmap_detach(map, nullptr);
+}

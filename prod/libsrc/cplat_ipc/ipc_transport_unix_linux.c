@@ -18,6 +18,7 @@
 
     #include <cplat/crt/stdlib.h>
     #include <cplat/sync/sync.h>
+    #include <assert.h>
     #include <errno.h>
     #include <fcntl.h>
     #include <poll.h>
@@ -28,6 +29,13 @@
     #include <sys/socket.h>
     #include <sys/un.h>
     #include <unistd.h>
+
+/*
+ * 非ブロックの操作が待つ必要を表す値の比較を EAGAIN だけで行うため、EWOULDBLOCK と同じ値であることを確かめる。
+ * Linux では 2 つは同じ値であり、POSIX は異なる値を許すため、異なる環境ではコンパイルを止める。
+ * see: https://man7.org/linux/man-pages/man3/errno.3.html
+ */
+static_assert(EAGAIN == EWOULDBLOCK, "EAGAIN and EWOULDBLOCK must have the same value");
 
 struct cplat_ipc_internal_transport_conn
 {
@@ -399,7 +407,7 @@ static int unix_linux_conn_send_all(cplat_ipc_internal_transport_conn *conn, con
                 continue;
             }
 
-            if ((err == EAGAIN) || (err == EWOULDBLOCK))
+            if (err == EAGAIN)
             {
                 int rc = wait_fd_ready(conn->fd, POLLOUT, deadline, detail_out);
                 if (rc != CPLAT_OK)
@@ -454,7 +462,7 @@ static int unix_linux_conn_recv_all(cplat_ipc_internal_transport_conn *conn, voi
                 continue;
             }
 
-            if ((err == EAGAIN) || (err == EWOULDBLOCK))
+            if (err == EAGAIN)
             {
                 int rc = wait_fd_ready(conn->fd, POLLIN, deadline, detail_out);
                 if (rc != CPLAT_OK)
@@ -506,7 +514,7 @@ static int unix_linux_conn_recv_some(cplat_ipc_internal_transport_conn *conn, vo
                 continue;
             }
 
-            if ((err == EAGAIN) || (err == EWOULDBLOCK))
+            if (err == EAGAIN)
             {
                 return CPLAT_OK;
             }
@@ -537,7 +545,7 @@ static int unix_linux_conn_peer_alive(cplat_ipc_internal_transport_conn *conn)
 
     if (n < 0)
     {
-        return ((errno == EAGAIN) || (errno == EWOULDBLOCK)) ? 1 : 0;
+        return (errno == EAGAIN) ? 1 : 0;
     }
 
     return 0;
@@ -880,7 +888,8 @@ static int unix_linux_reactor_wait(cplat_ipc_internal_transport_reactor *reactor
         void *user_data = NULL;
         int still_active = 0;
 
-        if ((revents == 0) || (entry == NULL))
+        /* poll_map の添字 2 以降には、直前で entries の要素を設定しており、NULL にならない (NULL は先頭の 2 つだけ)。 */
+        if (revents == 0)
         {
             continue;
         }

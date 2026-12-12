@@ -45,7 +45,7 @@ extern "C"
 
     /**
      *  @brief          共通結果コードの名称を返します。
-     *  @param[in]      result  共通結果コード (@ref CPLAT_OK または `CPLAT_ERR_*`)。
+     *  @param[in]      result  共通結果コード (@ref CPLAT_OK 、@ref CPLAT_SKIPPED 、または `CPLAT_ERR_*`)。
      *  @return         結果コードに対応する静的文字列を返します。NULL は返しません。
      *
      *  返す文字列はコード名に対応する英小文字の短い説明です。

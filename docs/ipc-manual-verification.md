@@ -83,7 +83,7 @@ Windows の `AF_UNIX` では、クライアントとサーバーの両方で、�
 
 ## Windows でのトランスポート性能比較結果
 
-計測コマンドの手順は、[オーケストレーターの Windows 実機検証手順の「Windows でのトランスポート性能比較ベンチマーク」](../../process-orchestration-sample/docs/verification-guide.md#windows-でのトランスポート性能比較ベンチマーク) を参照してください。
+計測の条件は、バックエンド (`af_unix`、`named_pipe`)、モード (`oneshot`、`persistent`)、ペイロード [byte]、並列接続数、反復回数の組み合わせです。条件ごとの値は、後の表に示します。
 
 計測の環境は、次のとおりです。各コマンドを 3 回実行し、モードごとに、スループットが中央値の回の値を記録しました。
 

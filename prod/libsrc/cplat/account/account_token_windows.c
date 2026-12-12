@@ -74,6 +74,15 @@ static void account_token_windows_name_free(account_token_windows_name *parts);
  */
 static int account_token_windows_convert_part(const char *text, size_t length, wchar_t **wide_out);
 
+/**
+ *  @brief          ユーザーの識別子が SID として正しいかを確かめます。
+ *  @param[in]      id 確かめる識別子。NULL を渡してはなりません。
+ *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+ *
+ *  OS の関数を使わない共通の変換で形を検査し、続けて `IsValidSid()` と `GetLengthSid()` で確かめます。
+ */
+static int account_token_windows_check_user_sid(const cplat_account_id *id);
+
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_account_token_logon(const char *name, const char *password, cplat_account_token **token_out,
@@ -93,8 +102,7 @@ int cplat_account_token_logon(const char *name, const char *password, cplat_acco
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    *token_out = NULL;
-
+    /* 名前の書式の検証を終えてから、処理を始める前に出力先を NULL にする。 */
     ret = account_token_windows_split_name(name, &parts);
     if (ret != CPLAT_OK)
     {
@@ -102,6 +110,8 @@ int cplat_account_token_logon(const char *name, const char *password, cplat_acco
 
         return ret;
     }
+
+    *token_out = NULL;
 
     ret = cplat_utf8_to_wstr_alloc(&wide_password, password);
     if (ret != CPLAT_OK)
@@ -159,6 +169,15 @@ int cplat_account_token_from_id(const cplat_account_id *id, cplat_account_token 
         cplat_internal_error_record_success(detail_out);
 
         return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* SID の検証を終えてから、処理を始める前に出力先を NULL にする。 */
+    ret = account_token_windows_check_user_sid(id);
+    if (ret != CPLAT_OK)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return ret;
     }
 
     *token_out = NULL;
@@ -348,6 +367,30 @@ static int account_token_windows_convert_part(const char *text, const size_t len
     cplat_free(copy);
 
     return ret;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int account_token_windows_check_user_sid(const cplat_account_id *id)
+{
+    cplat_account_id checked;
+    BYTE sid[SECURITY_MAX_SID_SIZE];
+    int ret;
+
+    ret = cplat_internal_account_id_from_sid_bytes(id->value, id->size, CPLAT_ACCOUNT_KIND_USER, &checked);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    memcpy(sid, id->value, id->size);
+
+    if (IsValidSid(sid) == FALSE || (size_t)GetLengthSid(sid) != (size_t)id->size)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    return CPLAT_OK;
 }
 
 #endif /* PLATFORM_WINDOWS */

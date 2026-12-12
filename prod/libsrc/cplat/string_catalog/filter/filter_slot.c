@@ -876,6 +876,12 @@ int cplat_string_catalog_filter_slot_vformat(cplat_string_catalog_filter_slot *s
             *matched_out = 0;
         }
 
+        /* 組み立てより前の失敗では、出力先が有効なら空文字列を格納する契約のため、引数不正でも空にする。 */
+        if ((dest != NULL) && (dest_size > 0U))
+        {
+            dest[0] = '\0';
+        }
+
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 

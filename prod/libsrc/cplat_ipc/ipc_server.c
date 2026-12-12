@@ -698,7 +698,8 @@ static void worker_thread(void *arg)
             cplat_condvar_wait(server->queue_cv, server->lock, cplat_timespan_infinity());
         }
 
-        if ((server->queue_count == 0U) && (server->stopping != 0))
+        /* 直前の while は、queue_count が 0 の間は stopping が 0 以外になるまで待つため、ここでは stopping を確かめない。 */
+        if (server->queue_count == 0U)
         {
             cplat_local_lock_unlock(server->lock);
             break;
@@ -743,6 +744,10 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
         }
     }
 
+    /*
+     * active_connections は使用中のスロットの数と一致し、直前で max_connections 未満を確かめたため、空きスロットは
+     * 必ず見つかる。この対応はスロットの扱いだけで保たれ、検査では保証しないため、NULL を使わないよう判定を残す。
+     */
     if (free_slot == NULL)
     {
         cplat_local_lock_unlock(server->lock);
@@ -981,6 +986,10 @@ static void send_ipc_result(cplat_ipc_server *server, cplat_ipc_internal_conn_sl
         const cplat_timespan no_wait = cplat_timespan_zero();
         cplat_deadline deadline;
 
+        /*
+         * 時間幅 0 の cplat_deadline_from_timespan() は時計を読まず、失敗しない。関数の契約は時間幅 0 の成功を明示して
+         * おらず、戻り値を捨てない規範もあるため、判定を残す。
+         */
         if (cplat_deadline_from_timespan(&no_wait, &deadline) == CPLAT_OK)
         {
             /* 送れない場合も、呼び出し元が拒否の結果コードを返して接続を閉じる扱いは変わらないため、戻り値は明示的に破棄する。 */
@@ -1109,6 +1118,10 @@ static void enqueue_slot_locked(cplat_ipc_server *server, cplat_ipc_internal_con
 
 static void release_slot_locked(cplat_ipc_server *server, cplat_ipc_internal_conn_slot *slot)
 {
+    /*
+     * 使用中のスロットだけに呼ばれ、使用中のスロットは必ず接続を持つ。この保証はスロットをリアクターのスレッドだけが
+     * 扱うことで成り立ち、検査では保証しないため、判定を残す。
+     */
     if (slot->conn != NULL)
     {
         server->ops->conn_close(slot->conn);
@@ -1119,6 +1132,10 @@ static void release_slot_locked(cplat_ipc_server *server, cplat_ipc_internal_con
     slot->in_use = 0;
     slot->in_worker = 0;
 
+    /*
+     * 使用中のスロットは active_connections に数えられているため、0 にはならない。破れた場合に符号なしの値が下回り、
+     * 受け付けが止まることを防ぐため、判定を残す。
+     */
     if (server->active_connections > 0U)
     {
         server->active_connections--;

@@ -209,6 +209,17 @@ BOOL GetVolumePathNameU(const char *lpszFileName, char *lpszVolumePathName, DWOR
     wchar_t wroot[PLATFORM_PATH_MAX];
     int rc;
 
+    /*
+     * GetVolumePathNameW() と同じく、出力先は必須とする。GetVolumeInformationU() の省略できる出力向けの
+     * copy_wstr_as_utf8() は NULL とサイズ 0 で何もせず成功するため、先に検査する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getvolumepathnamew
+     */
+    if (lpszVolumePathName == NULL || cchBufferLength == 0U)
+    {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
     rc = cplat_utf8_to_wstr_alloc(&wpath, lpszFileName);
     if (rc != CPLAT_OK)
     {

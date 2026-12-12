@@ -487,7 +487,12 @@ extern "C"
     /**
      *  @brief          一意な一時ファイルを atomic に作成し、指定されたモードで開きます。
      *  @param[in]      prefix       ファイル名先頭につける識別子 (UTF-8)。NULL 可。
-     *                               4 文字以上を渡した場合は先頭 3 文字を採用します。
+     *                               NULL または空文字列の場合は、既定の接頭辞 `cu_` を使います。
+     *                               4 文字以上を渡した場合は、UTF-8 の文字の境界で先頭 3 文字を採用します。
+     *                               Windows では UTF-16 へ変換し、サロゲート ペアを 1 文字として数えます。
+     *                               両 OS とも、切り詰める前の prefix 全体を UTF-8 として検査します。
+     *                               不正な UTF-8 の場合は一時ファイルを作成せずに NULL を返し、@p detail_out に
+     *                               errno ドメインの EILSEQ (@ref CPLAT_ERR_INVALID_ENCODING) を格納します。
      *  @param[in]      modes        fopen 互換のモード文字列 ("wb", "w", "w+b" など)。
      *                               NULL を渡した場合は NULL を返し、@p detail_out に errno ドメインの
      *                               EINVAL を格納します。
@@ -500,7 +505,7 @@ extern "C"
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
      *  @return         成功時はオープンされた FILE*、失敗時は NULL を返します。
      *
-     *  Windows でパスの UTF-8/UTF-16 変換に失敗した場合は置換せず、@p detail_out に詳細を記録します。
+     *  Windows でパスまたは @p prefix の UTF-8/UTF-16 変換に失敗した場合は置換せず、@p detail_out に詳細を記録します。
      *  不正な文字コードの場合、結果コードは @ref CPLAT_ERR_INVALID_ENCODING です。
      *
      *  Linux 環境では TMPDIR (未設定なら "/tmp") に "{prefix}XXXXXX" のテンプレートで

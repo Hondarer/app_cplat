@@ -168,6 +168,18 @@ int cplat_mmap_flush(cplat_mmap *map, void *address, size_t length, cplat_error 
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
+    /*
+     * 読み取り専用 (CPLAT_MMAP_ACCESS_READ_ONLY) のマップは、書き込みアクセスなしでファイルを開いている。
+     * 書き戻す変更がないため、何もせず省略を返す。
+     * FlushFileBuffers() は GENERIC_WRITE のないハンドルでは失敗するため、呼び出さない。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers
+     */
+    if (map->file.writable == 0)
+    {
+        cplat_internal_error_record_success(detail_out);
+        return CPLAT_SKIPPED;
+    }
+
     if (address == NULL)
     {
         target = map->address;

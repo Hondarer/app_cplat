@@ -205,6 +205,11 @@ extern "C"
      *  @p status_out へ格納します。サーバーの IPC 層が処理側を呼ばずに返した結果 (未登録のメソッドの
      *  `CPLAT_ERR_NOT_FOUND`、応答が大きすぎる場合の `CPLAT_ERR_LIMIT_EXCEEDED`) は、戻り値として返します。
      *
+     *  クライアントの要求と応答のペイロードの上限は、@ref CPLAT_IPC_DEFAULT_MAX_PAYLOAD_SIZE (1 MiB) に固定されています。
+     *  サーバーの `max_payload_size` を大きくしても、この上限は変わりません。@p request_size が上限を超える場合は
+     *  送信せずに `CPLAT_ERR_LIMIT_EXCEEDED` を返します。上限を超える応答は不正なフレームとして扱い、
+     *  `CPLAT_ERR_CORRUPT_DATA` を返します。
+     *
      *  Windows で Unix ドメイン ソケットを使う場合は、接続相手のプロセスのユーザーを確かめます。
      *  相手のユーザーを調べられなかった場合は `CPLAT_ERR_UNSUPPORTED`、調べた結果が別のユーザーだった場合は
      *  `CPLAT_ERR_PERMISSION_DENIED` を返し、どちらも接続しません。`CPLAT_ERR_UNSUPPORTED` には、確認に対応しない
@@ -269,6 +274,11 @@ extern "C"
      *  サーバーのアイドル切断の境界では、まれに 1 回この結果になる場合があります。\n
      *  `CPLAT_ERR_BUFFER_TOO_SMALL`、サーバーの IPC 層の判定 (`CPLAT_ERR_NOT_FOUND` など)、および処理側の結果は、
      *  接続を閉じません。
+     *
+     *  クライアントの要求と応答のペイロードの上限は、@ref CPLAT_IPC_DEFAULT_MAX_PAYLOAD_SIZE (1 MiB) に固定されています。
+     *  サーバーの `max_payload_size` を大きくしても、この上限は変わりません。@p request_size が上限を超える場合は
+     *  送信せずに `CPLAT_ERR_LIMIT_EXCEEDED` を返します。上限を超える応答は不正なフレームとして扱い、
+     *  `CPLAT_ERR_CORRUPT_DATA` を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。同一 @p client に対する複数スレッドからの呼び出しは内部ロックで直列化します。

@@ -185,12 +185,13 @@ extern "C"
      *  @brief          待ち受け中のソケットで接続を受け付けます。
      *  @param[in]      sock       待ち受け中のソケット。
      *  @param[out]     peer_out   接続元のエンドポイントの格納先。NULL 可。
-     *  @param[out]     sock_out   受け付けたソケットの格納先。
+     *  @param[out]     sock_out   受け付けたソケットの格納先。NULL を渡してはなりません。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
-     *  失敗した場合、@p sock_out へ @ref CPLAT_INVALID_SOCKET を格納します。\n
+     *  失敗した場合、@p sock_out へ @ref CPLAT_INVALID_SOCKET を格納します。
+     *  @p sock が @ref CPLAT_INVALID_SOCKET の場合も同じです。\n
      *  返すソケットは、リスナーの登録やモードにかかわらず、登録なしでブロッキング モードです。
      *  正規化に失敗した場合は返すソケットを閉じ、@p sock_out に @ref CPLAT_INVALID_SOCKET を格納します。
      *  非ブロッキング モードで接続待ちがない場合は @ref CPLAT_ERR_WOULD_BLOCK を返し、
@@ -687,7 +688,8 @@ extern "C"
     /**
      *  @brief          ソケットを解除できる待機の対象として登録します。
      *  @param[in]      sock       対象のソケット。
-     *  @param[out]     watch_out  登録のオブジェクトの格納先。失敗時は NULL を格納します。
+     *  @param[out]     watch_out  登録のオブジェクトの格納先。NULL を渡してはなりません。
+     *                             失敗時は、@p sock が @ref CPLAT_INVALID_SOCKET の場合を含め、NULL を格納します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  OS の失敗に対応する結果コードのいずれかを返します。

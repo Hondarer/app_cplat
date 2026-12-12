@@ -1,13 +1,6 @@
 #include <testfw.h>
 #include <cplat/base/platform.h>
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
 #include <cplat/win32/win32.h>
-#ifdef __cplusplus
-}
-#endif /* __cplusplus */
 #include <mock_cplat.h>
 #include <mock_windows.h>
 #include <cstddef>
