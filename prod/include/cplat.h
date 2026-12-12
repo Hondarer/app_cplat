@@ -253,6 +253,7 @@
 #include <cplat/regex/regex.h>
 
 #include <cplat/runtime/abort.h>
+#include <cplat/runtime/elevated_process.h>
 #include <cplat/runtime/host.h>
 #include <cplat/runtime/module.h>
 #include <cplat/runtime/memory_lock.h>
@@ -267,6 +268,7 @@
 
 #include <cplat/string_catalog/argument.h>
 #include <cplat/string_catalog/catalog.h>
+#include <cplat/string_catalog/filter.h>
 #include <cplat/string_catalog/language.h>
 #include <cplat/string_catalog/string_catalog.h>
 
