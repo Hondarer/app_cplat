@@ -148,7 +148,6 @@
 /* ===== 共通トレース レベル ===== */
 
 /**
- *  @enum           cplat_trace_level
  *  @brief          アプリケーション共通トレース レベルです。
  *
  *  OS 非依存のトレース レベルを定義します。重大度は上から下へ低下します。\n
@@ -261,7 +260,6 @@ static_assert(CPLAT_TRACE_LEVEL_FORCE_OFFSET == ((int)CPLAT_TRACE_LEVEL_NONE + 1
 #define CPLAT_TRACE_LEVEL_IS_FORCE(level) ((int)(level) < 0)
 
 /**
- *  @enum           cplat_tracer_state
  *  @brief          tracer handle のライフサイクル状態です。
  */
 typedef enum cplat_tracer_state
@@ -273,7 +271,6 @@ typedef enum cplat_tracer_state
 static_assert(sizeof(cplat_tracer_state) == sizeof(int), "cplat_tracer_state must be int-sized");
 
 /**
- *  @enum           cplat_tracer_concurrency_mode
  *  @brief          同一 tracer handle への並行呼び出しを管理する主体を指定します。
  *
  *  cplat_tracer_create に渡したモードはハンドルの生存期間中に変更できません。
@@ -354,7 +351,7 @@ static_assert(sizeof(cplat_tracer_concurrency_mode) == sizeof(int), "cplat_trace
 
 /* ===== 不透明ハンドル型 ===== */
 
-/** トレース プロバイダー ハンドル (不透明型)。 */
+/** @brief トレース プロバイダー ハンドル (不透明型) です。 */
 typedef struct cplat_tracer cplat_tracer;
 
 /* ===== フック (コールバック) ===== */
@@ -418,8 +415,7 @@ extern "C"
      *  (`CPLAT_TRACER_DEFAULT_PROVIDER_NAME`) を使用します。\n
      *  識別名を変更するには cplat_tracer_set_name を呼び出してください。
      *
-     *  既定の出力先はファイル トレースのみです
-     *  (OS トレースと stderr トレースの既定のレベルは CPLAT_TRACE_LEVEL_NONE)。\n
+     *  すべての出力先 (OS / ETW / ファイル / stderr) の既定のレベルは CPLAT_TRACE_LEVEL_NONE (無効) です。\n
      *  ファイル トレースの出力先は既定で実行ファイルのディレクトリ配下の
      *  `log/{ファイル名}.log` であり、占有モード、最大
      *  CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_BYTES バイト、
@@ -503,10 +499,10 @@ extern "C"
      *  同一 @p handle に対する操作は、CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED で生成したハンドルでは同時に実行できます。CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED では、呼び出し側で直列化してください。\n
      *  内部で排他制御を行います。
      *
-     *  @warning        別プロセスとの間では占有モードの排他が働くため、同一実行ファイルを複数プロセス
-     *                  起動すると既定パスのオープンが 2 プロセス目以降で失敗する場合があります
-     *                  (Windows)。cplat_tracer_set_file_name のファイル識別、または
-     *                  cplat_tracer_set_file_level の明示パスでプロセスごとにファイルを分けてください。
+     *  @warning        単一プロセス モード (既定) は OS の排他的オープンを行わないため、複数プロセスから
+     *                  同一パスへ出力する場合は cplat_tracer_set_file_name のファイル識別や
+     *                  cplat_tracer_set_file_level の明示パスでファイルを分けるか、
+     *                  @ref CPLAT_TRACE_FILE_SINK_SHARED を指定してください。
      *
      *  @see            cplat_tracer_stop
      */
@@ -701,8 +697,8 @@ extern "C"
      *  OS トレース (syslog ident / EventLog のインスタンス名) と ETW (サービス名) で
      *  使用する識別名を設定します。
      *  識別名は `{name}` (identifier が 0 の場合) または `{name}_{identifier}` です。\n
-     *  EventLog はソースが cplat 共通のため、本識別名を本文先頭に付与して
-     *  インスタンスを判別可能にします。\n
+     *  EventLog はソースが cplat 共通のため、本設定のインスタンス名とインスタンス識別子を
+     *  EventLog の置換文字列として渡し、インスタンスを判別可能にします。\n
      *  本関数はトレース ファイル名には影響しません。トレース ファイル名とファイル識別は
      *  cplat_tracer_set_file_name で独立して設定します。
      *
@@ -892,7 +888,8 @@ extern "C"
      *
      *  ETW は Windows 専用の独立した診断チャネルであり、OS トレース (EventLog) とは
      *  別の軸として制御します。既定値は CPLAT_TRACER_DEFAULT_ETW_LEVEL です。\n
-     *  Linux では ETW が存在しないため、本関数は何もせず @ref CPLAT_OK を返します。
+     *  Linux では ETW が存在しないため、@p level が通常のトレース レベルの範囲内であれば何もせず
+     *  @ref CPLAT_OK を返します (範囲外の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します)。
      *
      *  @param[in]      handle   cplat_tracer_create の戻り値。
      *  @param[in]      level    新しいスレッショルド レベル (cplat_trace_level)。
@@ -1115,13 +1112,17 @@ extern "C"
                                                             const char *message);
 
     /**
-     *  @brief  HEX 出力用ラベル セパレータを返すヘルパー関数です。
+     *  @brief          HEX 出力用ラベル セパレータを返すヘルパー関数です。
+     *  @param[in]      message  ラベル文字列。NULL 可。
+     *  @return         @p message が NULL でなく空文字列でもない場合は `" "`、それ以外は `""` を返します。
      *  @internal
      */
     CPLAT_EXPORT const char *CPLAT_API cplat_tracer_hex_sep(const char *message);
 
     /**
-     *  @brief  HEX 出力用ラベル文字列を返すヘルパー関数 (NULL ガード) です。
+     *  @brief          HEX 出力用ラベル文字列を返すヘルパー関数 (NULL ガード) です。
+     *  @param[in]      message  ラベル文字列。NULL 可。
+     *  @return         @p message が NULL でない場合は @p message 、NULL の場合は `""` を返します。
      *  @internal
      */
     CPLAT_EXPORT const char *CPLAT_API cplat_tracer_hex_msg(const char *message);

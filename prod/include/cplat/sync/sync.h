@@ -69,13 +69,13 @@ extern "C"
     typedef struct cplat_interprocess_lock cplat_interprocess_lock;     /**< プロセス横断ミューテックス。 */
     typedef struct cplat_interprocess_rwlock cplat_interprocess_rwlock; /**< プロセス横断読み書きロック。 */
 
-    /** スレッド関数ポインター型。 */
+    /** @brief スレッド関数ポインター型。 */
     typedef void (*cplat_thread_fn)(void *);
 
-    /** call_once で 1 回だけ呼び出される関数ポインター型。 */
+    /** @brief call_once で 1 回だけ呼び出される関数ポインター型。 */
     typedef void (*cplat_once_fn)(void);
 
-    /** call_once 状態。静的領域では 0 初期化して用いる。 */
+    /** @brief call_once 状態。静的領域では 0 初期化して用いる。 */
     typedef struct cplat_once_flag
     {
         cplat_atomic_i32 state; /**< 0=未実行、1=実行中、2=実行済み。cplat_call_once 以外から操作しないこと。 */
@@ -100,9 +100,6 @@ extern "C"
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
-     *  @attention      OS がロック取得に失敗した場合は、排他状態を保てないため
-     *                  プロセスを異常終了させます。
-     *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
@@ -122,7 +119,7 @@ extern "C"
 
     /**
      *  @brief          ミューテックスを破棄します。
-     *  @param[in]      mtx  破棄するミューテックス。NULL を渡してはなりません。
+     *  @param[in]      mtx  破棄するミューテックス。NULL を渡した場合は何もしません。
      *
      *  @attention      Linux では、OS が破棄に失敗した場合 (ロックしたままの破棄など) は、使用中の領域を解放しないよう、
      *                  プロセスを異常終了させます。
@@ -152,9 +149,6 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
-     *
-     *  @attention      OS が待機またはミューテックスの再取得に失敗した場合は、同期状態を保てないため
-     *                  プロセスを異常終了させます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -187,7 +181,7 @@ extern "C"
 
     /**
      *  @brief          条件変数を破棄します。
-     *  @param[in]      cv  破棄する条件変数。NULL を渡してはなりません。
+     *  @param[in]      cv  破棄する条件変数。NULL を渡した場合は何もしません。
      *
      *  @attention      Linux では、OS が破棄に失敗した場合 (ロックしたままの破棄など) は、使用中の領域を解放しないよう、
      *                  プロセスを異常終了させます。
@@ -264,7 +258,7 @@ extern "C"
 
     /**
      *  @brief          読み書きロックを破棄します。
-     *  @param[in]      rwlock  破棄する読み書きロック。NULL を渡してはなりません。
+     *  @param[in]      rwlock  破棄する読み書きロック。NULL を渡した場合は何もしません。
      *
      *  @attention      Linux では、OS が破棄に失敗した場合 (ロックしたままの破棄など) は、使用中の領域を解放しないよう、
      *                  プロセスを異常終了させます。
@@ -306,7 +300,7 @@ extern "C"
 
     /**
      *  @brief          スレッドを切り離します。切り離し後はリソースを自動解放します。
-     *  @param[in]      thread  切り離すスレッド ハンドル。NULL を渡してはなりません。
+     *  @param[in]      thread  切り離すスレッド ハンドル。NULL を渡した場合は何もしません。
      *
      *  切り離しに失敗しても、失敗は通知しません。呼び出し側に、失敗を受けて取れる手段がないためです。
      *  失敗は、すでに切り離しまたは join をしたハンドルに限られます。
@@ -374,8 +368,8 @@ extern "C"
      *  @param[in]      lock             エクスポートするロック。NULL を渡してはなりません。
      *  @param[out]     descriptor       エクスポート先バッファー。NULL の場合はサイズのみ取得します。
      *  @param[in,out]  descriptor_size  入力: @p descriptor のサイズ。出力: 必要サイズ。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -399,7 +393,8 @@ extern "C"
     /**
      *  @brief          プロセス横断ミューテックスをロック解除します。
      *  @param[in]      lock  対象のロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_UNKNOWN を返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -408,7 +403,7 @@ extern "C"
 
     /**
      *  @brief          プロセス横断ミューテックスを破棄します。
-     *  @param[in]      lock  破棄するロック。NULL を渡してはなりません。
+     *  @param[in]      lock  破棄するロック。NULL を渡した場合は何もしません。
      *
      *  破棄の途中の失敗は通知しません。呼び出し側に、失敗を受けて取れる手段がないためです。
      *  ロックを保持したまま呼んだ場合は、破棄の中で解除します。
@@ -459,8 +454,8 @@ extern "C"
      *  @param[in]      lock             エクスポートするロック。NULL を渡してはなりません。
      *  @param[out]     descriptor       エクスポート先バッファー。NULL の場合はサイズのみ取得します。
      *  @param[in,out]  descriptor_size  入力: @p descriptor のサイズ。出力: 必要サイズ。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -499,7 +494,8 @@ extern "C"
     /**
      *  @brief          プロセス横断読み書きロックを解放します。
      *  @param[in]      lock  対象のロック。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_UNKNOWN を返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -508,7 +504,7 @@ extern "C"
 
     /**
      *  @brief          プロセス横断読み書きロックを破棄します。
-     *  @param[in]      lock  破棄するロック。NULL を渡してはなりません。
+     *  @param[in]      lock  破棄するロック。NULL を渡した場合は何もしません。
      *
      *  破棄の途中の失敗は通知しません。呼び出し側に、失敗を受けて取れる手段がないためです。
      *  ロックを保持したまま呼んだ場合は、破棄の中で解除します。
@@ -523,8 +519,8 @@ extern "C"
     /**
      *  @brief          @p func をプロセス内で 1 回だけ呼び出します。
      *  @param[in]      flag  呼び出し状態を管理するフラグ。静的領域で 0 初期化して使用してください。
-     *                        NULL を渡してはなりません。
-     *  @param[in]      func  1 回だけ実行する関数。NULL を渡してはなりません。
+     *                        NULL を渡した場合は何もしません。
+     *  @param[in]      func  1 回だけ実行する関数。NULL を渡した場合は何もしません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

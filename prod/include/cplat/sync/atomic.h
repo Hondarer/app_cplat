@@ -72,12 +72,14 @@
 #define CPLAT_ATOMIC_INIT(initial_value) {(initial_value)}
 
 #if defined(COMPILER_MSVC)
+    /** @cond */
     /*
      * _ReadWriteBarrier はコンパイラの並べ替えだけを止める。MSVC の標準ライブラリと同じく、非推奨の警告を抑止して使う。
      * see: https://learn.microsoft.com/cpp/intrinsics/readwritebarrier
      */
     #define CPLAT_ATOMIC_COMPILER_BARRIER() \
         __pragma(warning(push)) __pragma(warning(disable : 4996)) _ReadWriteBarrier() __pragma(warning(pop))
+    /** @endcond */
 #endif /* COMPILER_MSVC */
 
 #ifdef __cplusplus
@@ -98,37 +100,37 @@ extern "C"
     } cplat_memory_order;
     static_assert(sizeof(cplat_memory_order) == sizeof(int), "cplat_memory_order must be int-sized");
 
-    /** アトミックに操作する符号なし 8 ビット整数です。状態値の配列など、小さな値に使います。 */
+    /** @brief アトミックに操作する符号なし 8 ビット整数です。状態値の配列など、小さな値に使います。 */
     typedef struct cplat_atomic_u8
     {
         uint8_t value; /**< 値。本ヘッダーの関数以外から読み書きしないでください。 */
     } cplat_atomic_u8;
 
-    /** アトミックに操作する符号付き 32 ビット整数です。 */
+    /** @brief アトミックに操作する符号付き 32 ビット整数です。 */
     typedef struct cplat_atomic_i32
     {
         int32_t value; /**< 値。本ヘッダーの関数以外から読み書きしないでください。 */
     } cplat_atomic_i32;
 
-    /** アトミックに操作する符号なし 32 ビット整数です。 */
+    /** @brief アトミックに操作する符号なし 32 ビット整数です。 */
     typedef struct cplat_atomic_u32
     {
         uint32_t value; /**< 値。本ヘッダーの関数以外から読み書きしないでください。 */
     } cplat_atomic_u32;
 
-    /** アトミックに操作する符号付き 64 ビット整数です。 */
+    /** @brief アトミックに操作する符号付き 64 ビット整数です。 */
     typedef struct cplat_atomic_i64
     {
         int64_t value; /**< 値。本ヘッダーの関数以外から読み書きしないでください。 */
     } cplat_atomic_i64;
 
-    /** アトミックに操作する符号なし 64 ビット整数です。 */
+    /** @brief アトミックに操作する符号なし 64 ビット整数です。 */
     typedef struct cplat_atomic_u64
     {
         uint64_t value; /**< 値。本ヘッダーの関数以外から読み書きしないでください。 */
     } cplat_atomic_u64;
 
-    /** アトミックに操作するポインターです。 */
+    /** @brief アトミックに操作するポインターです。 */
     typedef struct cplat_atomic_ptr
     {
         void *value; /**< 値。本ヘッダーの関数以外から読み書きしないでください。 */
@@ -143,7 +145,8 @@ extern "C"
      * see: https://gcc.gnu.org/onlinedocs/gcc/_005f_005fatomic-Builtins.html
      */
 
-    /** 読み取りに使えない順序 (RELEASE と ACQ_REL) は SEQ_CST として扱います。 */
+    /** @cond */
+    /* 読み取りに使えない順序 (RELEASE と ACQ_REL) は SEQ_CST として扱う。 */
     #define CPLAT_ATOMIC_GCC_LOAD(type, pointer, order) \
         __extension__({ \
             type cplat_atomic_loaded_; \
@@ -165,7 +168,7 @@ extern "C"
             cplat_atomic_loaded_; \
         })
 
-    /** 書き込みに使えない順序 (ACQUIRE と ACQ_REL) は SEQ_CST として扱います。 */
+    /* 書き込みに使えない順序 (ACQUIRE と ACQ_REL) は SEQ_CST として扱う。 */
     #define CPLAT_ATOMIC_GCC_STORE(pointer, desired, order) \
         do \
         { \
@@ -186,7 +189,7 @@ extern "C"
             } \
         } while (0)
 
-    /** 読み書きを伴う操作は、すべての順序を指定できます。 */
+    /* 読み書きを伴う操作は、すべての順序を指定できる。 */
     #define CPLAT_ATOMIC_GCC_RMW(type, builtin, pointer, operand, order) \
         __extension__({ \
             type cplat_atomic_previous_; \
@@ -212,7 +215,7 @@ extern "C"
             cplat_atomic_previous_; \
         })
 
-    /** 比較交換の失敗時の順序は、成功時の順序から C11 の既定と同じ規則で導きます。 */
+    /* 比較交換の失敗時の順序は、成功時の順序から C11 の既定と同じ規則で導く。 */
     #define CPLAT_ATOMIC_GCC_CAS(pointer, expected, desired, order) \
         __extension__({ \
             int cplat_atomic_exchanged_; \
@@ -242,6 +245,7 @@ extern "C"
             } \
             cplat_atomic_exchanged_; \
         })
+        /** @endcond */
 
 #elif defined(COMPILER_MSVC)
 
@@ -325,8 +329,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 8 ビット整数を交換し、交換前の値を返します。
-     *
-     *  引数と戻り値は @ref cplat_atomic_exchange_i32 と同じです。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      desired 新しい値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         交換前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -344,8 +350,14 @@ extern "C"
 
     /**
      *  @brief          符号なし 8 ビット整数の強い比較交換です。
+     *  @param[in,out]  atomic   操作する値。NULL を渡してはなりません。
+     *  @param[in,out]  expected 期待値。交換しなかった場合は、読み取った現在の値を格納します。NULL を渡してはなりません。
+     *  @param[in]      desired  新しい値。
+     *  @param[in]      order    交換した場合のメモリ順序。交換しなかった場合の順序は C11 の既定と同じ規則で導きます
+     *                           (RELEASE は RELAXED、ACQ_REL は ACQUIRE)。
+     *  @return         交換した場合は 0 以外、交換しなかった場合は 0。
      *
-     *  引数と戻り値は @ref cplat_atomic_compare_exchange_i32 と同じです。
+     *  見かけ上の失敗 (値が等しいのに失敗すること) は起きません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -518,8 +530,12 @@ extern "C"
 
     /**
      *  @brief          値から減算し、減算前の値を返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      operand 減算する値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         減算前の値。
      *
-     *  引数、戻り値、折り返しは @ref cplat_atomic_fetch_add_i32 と同じです。
+     *  桁あふれした場合は、2 の補数表現で折り返します (C の符号付き減算と異なり、未定義動作になりません)。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -539,8 +555,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 32 ビット整数をアトミックに読みます。
-     *
-     *  引数と戻り値は @ref cplat_atomic_load_i32 と同じです。
+     *  @param[in]      atomic 読み取る値。NULL を渡してはなりません。
+     *  @param[in]      order  メモリ順序。RELAXED、ACQUIRE、SEQ_CST のいずれかを指定します。
+     *                         それ以外は SEQ_CST として扱います。
+     *  @return         読み取った値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -552,8 +570,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 32 ビット整数をアトミックに書き込みます。
-     *
-     *  引数は @ref cplat_atomic_store_i32 と同じです。
+     *  @param[out]     atomic  書き込み先。NULL を渡してはなりません。
+     *  @param[in]      desired 書き込む値。
+     *  @param[in]      order   メモリ順序。RELAXED、RELEASE、SEQ_CST のいずれかを指定します。
+     *                          それ以外は SEQ_CST として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -566,8 +586,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 32 ビット整数を交換し、交換前の値を返します。
-     *
-     *  引数と戻り値は @ref cplat_atomic_exchange_i32 と同じです。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      desired 新しい値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         交換前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -580,8 +602,14 @@ extern "C"
 
     /**
      *  @brief          符号なし 32 ビット整数の強い比較交換です。
+     *  @param[in,out]  atomic   操作する値。NULL を渡してはなりません。
+     *  @param[in,out]  expected 期待値。交換しなかった場合は、読み取った現在の値を格納します。NULL を渡してはなりません。
+     *  @param[in]      desired  新しい値。
+     *  @param[in]      order    交換した場合のメモリ順序。交換しなかった場合の順序は C11 の既定と同じ規則で導きます
+     *                           (RELEASE は RELAXED、ACQ_REL は ACQUIRE)。
+     *  @return         交換した場合は 0 以外、交換しなかった場合は 0。
      *
-     *  引数と戻り値は @ref cplat_atomic_compare_exchange_i32 と同じです。
+     *  見かけ上の失敗 (値が等しいのに失敗すること) は起きません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -600,6 +628,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 32 ビット整数に加算し、加算前の値を返します。2^32 を法として折り返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      operand 加算する値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         加算前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -612,6 +644,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 32 ビット整数から減算し、減算前の値を返します。2^32 を法として折り返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      operand 減算する値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         減算前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -626,8 +662,10 @@ extern "C"
 
     /**
      *  @brief          符号付き 64 ビット整数をアトミックに読みます。
-     *
-     *  引数と戻り値は @ref cplat_atomic_load_i32 と同じです。
+     *  @param[in]      atomic 読み取る値。NULL を渡してはなりません。
+     *  @param[in]      order  メモリ順序。RELAXED、ACQUIRE、SEQ_CST のいずれかを指定します。
+     *                         それ以外は SEQ_CST として扱います。
+     *  @return         読み取った値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -650,8 +688,10 @@ extern "C"
 
     /**
      *  @brief          符号付き 64 ビット整数をアトミックに書き込みます。
-     *
-     *  引数は @ref cplat_atomic_store_i32 と同じです。
+     *  @param[out]     atomic  書き込み先。NULL を渡してはなりません。
+     *  @param[in]      desired 書き込む値。
+     *  @param[in]      order   メモリ順序。RELAXED、RELEASE、SEQ_CST のいずれかを指定します。
+     *                          それ以外は SEQ_CST として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -684,8 +724,10 @@ extern "C"
 
     /**
      *  @brief          符号付き 64 ビット整数を交換し、交換前の値を返します。
-     *
-     *  引数と戻り値は @ref cplat_atomic_exchange_i32 と同じです。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      desired 新しい値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         交換前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -703,8 +745,14 @@ extern "C"
 
     /**
      *  @brief          符号付き 64 ビット整数の強い比較交換です。
+     *  @param[in,out]  atomic   操作する値。NULL を渡してはなりません。
+     *  @param[in,out]  expected 期待値。交換しなかった場合は、読み取った現在の値を格納します。NULL を渡してはなりません。
+     *  @param[in]      desired  新しい値。
+     *  @param[in]      order    交換した場合のメモリ順序。交換しなかった場合の順序は C11 の既定と同じ規則で導きます
+     *                           (RELEASE は RELAXED、ACQ_REL は ACQUIRE)。
+     *  @return         交換した場合は 0 以外、交換しなかった場合は 0。
      *
-     *  引数と戻り値は @ref cplat_atomic_compare_exchange_i32 と同じです。
+     *  見かけ上の失敗 (値が等しいのに失敗すること) は起きません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -733,8 +781,12 @@ extern "C"
 
     /**
      *  @brief          符号付き 64 ビット整数に加算し、加算前の値を返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      operand 加算する値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         加算前の値。
      *
-     *  引数、戻り値、折り返しは @ref cplat_atomic_fetch_add_i32 と同じです。
+     *  桁あふれした場合は、2 の補数表現で折り返します (C の符号付き加算と異なり、未定義動作になりません)。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -752,8 +804,12 @@ extern "C"
 
     /**
      *  @brief          符号付き 64 ビット整数から減算し、減算前の値を返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      operand 減算する値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         減算前の値。
      *
-     *  引数、戻り値、折り返しは @ref cplat_atomic_fetch_add_i32 と同じです。
+     *  桁あふれした場合は、2 の補数表現で折り返します (C の符号付き減算と異なり、未定義動作になりません)。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -771,8 +827,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 64 ビット整数をアトミックに読みます。
-     *
-     *  引数と戻り値は @ref cplat_atomic_load_i32 と同じです。
+     *  @param[in]      atomic 読み取る値。NULL を渡してはなりません。
+     *  @param[in]      order  メモリ順序。RELAXED、ACQUIRE、SEQ_CST のいずれかを指定します。
+     *                         それ以外は SEQ_CST として扱います。
+     *  @return         読み取った値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -784,8 +842,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 64 ビット整数をアトミックに書き込みます。
-     *
-     *  引数は @ref cplat_atomic_store_i32 と同じです。
+     *  @param[out]     atomic  書き込み先。NULL を渡してはなりません。
+     *  @param[in]      desired 書き込む値。
+     *  @param[in]      order   メモリ順序。RELAXED、RELEASE、SEQ_CST のいずれかを指定します。
+     *                          それ以外は SEQ_CST として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -798,6 +858,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 64 ビット整数を交換し、交換前の値を返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      desired 新しい値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         交換前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -810,8 +874,14 @@ extern "C"
 
     /**
      *  @brief          符号なし 64 ビット整数の強い比較交換です。
+     *  @param[in,out]  atomic   操作する値。NULL を渡してはなりません。
+     *  @param[in,out]  expected 期待値。交換しなかった場合は、読み取った現在の値を格納します。NULL を渡してはなりません。
+     *  @param[in]      desired  新しい値。
+     *  @param[in]      order    交換した場合のメモリ順序。交換しなかった場合の順序は C11 の既定と同じ規則で導きます
+     *                           (RELEASE は RELAXED、ACQ_REL は ACQUIRE)。
+     *  @return         交換した場合は 0 以外、交換しなかった場合は 0。
      *
-     *  引数と戻り値は @ref cplat_atomic_compare_exchange_i32 と同じです。
+     *  見かけ上の失敗 (値が等しいのに失敗すること) は起きません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -830,6 +900,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 64 ビット整数に加算し、加算前の値を返します。2^64 を法として折り返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      operand 加算する値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         加算前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -842,6 +916,10 @@ extern "C"
 
     /**
      *  @brief          符号なし 64 ビット整数から減算し、減算前の値を返します。2^64 を法として折り返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      operand 減算する値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         減算前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -856,8 +934,10 @@ extern "C"
 
     /**
      *  @brief          ポインターをアトミックに読みます。
-     *
-     *  引数は @ref cplat_atomic_load_i32 と同じです。
+     *  @param[in]      atomic 読み取る値。NULL を渡してはなりません。
+     *  @param[in]      order  メモリ順序。RELAXED、ACQUIRE、SEQ_CST のいずれかを指定します。
+     *                         それ以外は SEQ_CST として扱います。
+     *  @return         読み取った値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -873,8 +953,10 @@ extern "C"
 
     /**
      *  @brief          ポインターをアトミックに書き込みます。
-     *
-     *  引数は @ref cplat_atomic_store_i32 と同じです。
+     *  @param[out]     atomic  書き込み先。NULL を渡してはなりません。
+     *  @param[in]      desired 書き込む値。
+     *  @param[in]      order   メモリ順序。RELAXED、RELEASE、SEQ_CST のいずれかを指定します。
+     *                          それ以外は SEQ_CST として扱います。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -890,6 +972,10 @@ extern "C"
 
     /**
      *  @brief          ポインターを交換し、交換前の値を返します。
+     *  @param[in,out]  atomic  操作する値。NULL を渡してはなりません。
+     *  @param[in]      desired 新しい値。
+     *  @param[in]      order   メモリ順序。
+     *  @return         交換前の値。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -907,8 +993,14 @@ extern "C"
 
     /**
      *  @brief          ポインターの強い比較交換です。
+     *  @param[in,out]  atomic   操作する値。NULL を渡してはなりません。
+     *  @param[in,out]  expected 期待値。交換しなかった場合は、読み取った現在の値を格納します。NULL を渡してはなりません。
+     *  @param[in]      desired  新しい値。
+     *  @param[in]      order    交換した場合のメモリ順序。交換しなかった場合の順序は C11 の既定と同じ規則で導きます
+     *                           (RELEASE は RELAXED、ACQ_REL は ACQUIRE)。
+     *  @return         交換した場合は 0 以外、交換しなかった場合は 0。
      *
-     *  引数と戻り値は @ref cplat_atomic_compare_exchange_i32 と同じです。
+     *  見かけ上の失敗 (値が等しいのに失敗すること) は起きません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

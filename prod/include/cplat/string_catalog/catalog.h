@@ -11,7 +11,7 @@
  *  利用側で用意するのは文字列キーの列挙と本構造体の配列の 2 点のみです。\n
  *  項目の `key` は処理から項目を参照する識別子で、定義間で一意な値とします。\n
  *  項目の `id` は処理では意味を持たない補足の文字列です。ライブラリは解釈も検査もしません。\n
- *  言語、引数種別、レベル、書式の構文はライブラリが定めます。
+ *  言語、引数種別、書式の構文はライブラリが定めます。
  *
  *  文字列キーの型を列挙にせず `int` としているのは、列挙を利用者側で定義できるようにするためです。\n
  *  利用者は任意の名前の列挙を定義し、その定数をそのまま渡せます。
@@ -57,8 +57,10 @@ extern "C"
     {
         cplat_string_catalog_argument_kind kind; /**< 引数の種別です。 */
         unsigned int pad;                        /**< 明示的アラインメントです。0 を指定します。 */
-        const char *name;                        /**< 引数の名前です。NULL にできません。 */
-        const char *description;                 /**< 引数の説明です。NULL にできません。 */
+        const char *
+            name; /**< 引数の名前です。@ref CPLAT_STRING_CATALOG_ARGUMENT_KIND_UNUSED の場合は NULL を指定でき、それ以外は NULL にできません。 */
+        const char *
+            description; /**< 引数の説明です。@ref CPLAT_STRING_CATALOG_ARGUMENT_KIND_UNUSED の場合は NULL を指定でき、それ以外は NULL にできません。 */
     } cplat_string_catalog_argument;
 
     /**

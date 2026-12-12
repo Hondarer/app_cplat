@@ -64,29 +64,29 @@
  */
 #define CPLAT_STRING_CATALOG_FILTER_LINE_MAX 1024U
 
-/** 行幅の下限 [byte] (終端 NUL を含む) です。最も短い判定要素 `key<1` と NUL 終端を格納できる幅です。 */
+/** @brief 行幅の下限 [byte] (終端 NUL を含む) です。最も短い判定要素 `key<1` と NUL 終端を格納できる幅です。 */
 #define CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN 8U
 
-/** 行幅の上限 [byte] です。定数のオフセットを 16 ビットで表すためです。 */
+/** @brief 行幅の上限 [byte] です。定数のオフセットを 16 ビットで表すためです。 */
 #define CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX 1024U
 
 static_assert((sizeof("key<1") <= CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) &&
                   (CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN <= CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX),
               "cplat: minimum width invalid");
 
-/** 1 行に記述できる判定要素の上限です。 */
+/** @brief 1 行に記述できる判定要素の上限です。 */
 #define CPLAT_STRING_CATALOG_FILTER_PREDICATE_MAX 32U
 
-/** 1 行に記述できる括弧と `!` のネストの上限です。構文解析の再帰の深さを抑えます。 */
+/** @brief 1 行に記述できる括弧と `!` のネストの上限です。構文解析の再帰の深さを抑えます。 */
 #define CPLAT_STRING_CATALOG_FILTER_NESTING_MAX 16U
 
-/** 1 行が名前で参照できる引数の種類の上限です。 */
+/** @brief 1 行が名前で参照できる引数の種類の上限です。 */
 #define CPLAT_STRING_CATALOG_FILTER_ARGUMENT_REFERENCE_MAX 8U
 
-/** 1 行に記述できる、文字列キーの名前 (識別子の定数) の上限です。 */
+/** @brief 1 行に記述できる、文字列キーの名前 (識別子の定数) の上限です。 */
 #define CPLAT_STRING_CATALOG_FILTER_IDENTIFIER_REFERENCE_MAX 16U
 
-/** 1 行に記述できる正規表現のパターン (`matches` と `matches_i`) の上限です。 */
+/** @brief 1 行に記述できる正規表現のパターン (`matches` と `matches_i`) の上限です。 */
 #define CPLAT_STRING_CATALOG_FILTER_PATTERN_REFERENCE_MAX 4U
 
 /**
@@ -98,16 +98,16 @@ static_assert((sizeof("key<1") <= CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) &&
  */
 #define CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX 512U
 
-/** フィルター オブジェクトのヘッダーのバイト数です。 */
+/** @brief フィルター オブジェクトのヘッダーのバイト数です。 */
 #define CPLAT_STRING_CATALOG_FILTER_HEADER_SIZE 64U
 
-/** 行レコードの見出しのバイト数です。 */
+/** @brief 行レコードの見出しのバイト数です。 */
 #define CPLAT_STRING_CATALOG_FILTER_RECORD_HEADER_SIZE 16U
 
-/** 行幅 1 [byte] あたりの命令領域のサイズ [byte] です。 */
+/** @brief 行幅 1 [byte] あたりの命令領域のサイズ [byte] です。 */
 #define CPLAT_STRING_CATALOG_FILTER_INSTRUCTION_SIZE 8U
 
-/** 行幅 1 [byte] あたりの定数領域のサイズ [byte] です。 */
+/** @brief 行幅 1 [byte] あたりの定数領域のサイズ [byte] です。 */
 #define CPLAT_STRING_CATALOG_FILTER_CONSTANT_AREA_SCALE 8U
 
 static_assert((CPLAT_STRING_CATALOG_FILTER_CONSTANT_AREA_SCALE * CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX) <=
@@ -133,10 +133,10 @@ static_assert((CPLAT_STRING_CATALOG_FILTER_CONSTANT_AREA_SCALE * CPLAT_STRING_CA
 #define CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(lines, width) \
     (CPLAT_STRING_CATALOG_FILTER_HEADER_SIZE + ((size_t)(lines) * CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(width)))
 
-/** ソース領域のヘッダーのバイト数です。フィルター オブジェクトはこの位置から始まります。 */
+/** @brief ソース領域のヘッダーのバイト数です。フィルター オブジェクトはこの位置から始まります。 */
 #define CPLAT_STRING_CATALOG_FILTER_SOURCE_HEADER_SIZE 64U
 
-/** ソース領域の先頭アドレスに求めるアラインメント [byte] です。版番号をアトミックに読み書きするためです。 */
+/** @brief ソース領域の先頭アドレスに求めるアラインメント [byte] です。版番号をアトミックに読み書きするためです。 */
 #define CPLAT_STRING_CATALOG_FILTER_SOURCE_ALIGNMENT 8U
 
 static_assert((CPLAT_STRING_CATALOG_FILTER_SOURCE_ALIGNMENT & (CPLAT_STRING_CATALOG_FILTER_SOURCE_ALIGNMENT - 1U)) ==
@@ -352,7 +352,7 @@ extern "C"
             *subject_neutral; /**< ニュートラル言語の文型で主語にする名前 (例: "the level")。NULL にできません。 */
     } cplat_string_catalog_filter_category_names;
 
-    /** フィルター スロット (不透明型)。 */
+    /** @brief フィルター スロット (不透明型) です。 */
     typedef struct cplat_string_catalog_filter_slot cplat_string_catalog_filter_slot;
 
     /* ===== コンパイルの層 (カタログ定義を参照しない) ===== */
@@ -571,6 +571,7 @@ extern "C"
      *  @return         @p source が 0 で埋まっておらず、ソース領域の署名またはヘッダー長が異なる場合は
      *                  `CPLAT_ERR_CORRUPT_DESCRIPTOR` を返します。
      *  @return         @p lock の排他を取得できない場合は、取得する関数の結果コードを返します。
+     *  @return         現在時刻の取得に失敗した場合は、`cplat_utc_time_now` の結果コードを返します。
      *
      *  失敗した場合は、ソース領域を変更しません。\n
      *  引数と @p image の検証は、排他を取得する前に行います。ソース領域のヘッダーの確認と書き込みは、排他の下で行います。
@@ -744,7 +745,6 @@ extern "C"
      *  @param[out]     status_out 状態の格納先。
      *  @return         成功時は `CPLAT_OK` を返します。
      *  @return         引数が NULL の場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
-     *  @return         同期に失敗した場合は、同期関数の結果コードを返します。
      *
      *  適用に失敗した公開内容も取り込み済みとして記録し、同じ版番号の取り込みを繰り返しません。\n
      *  失敗の原因は @ref cplat_string_catalog_filter_source_status::last_result で確認します。
@@ -759,7 +759,7 @@ extern "C"
 
     /**
      *  @brief          フィルター オブジェクトをスロットへ適用します。
-     *  @param[in,out]  slot                フィルター スロット。
+     *  @param[in]      slot                フィルター スロット。
      *  @param[in]      image               フィルター オブジェクトの先頭。
      *  @param[in]      image_size          @p image のバイト数。
      *  @param[out]     diagnostics         無効にした行の診断情報の格納先。NULL を指定できます。
@@ -796,7 +796,7 @@ extern "C"
 
     /**
      *  @brief          フィルター オブジェクトを適用せずに確かめ、型が合わない比較要素を警告として返します。
-     *  @param[in,out]  slot                フィルター スロット。判定に使う内容は変わりません。
+     *  @param[in]      slot                フィルター スロット。判定に使う内容は変わりません。
      *  @param[in]      image               フィルター オブジェクトの先頭。
      *  @param[in]      image_size          @p image のバイト数。
      *  @param[out]     diagnostics         無効にする行の診断情報の格納先。NULL を指定できます。
@@ -859,7 +859,6 @@ extern "C"
      *  @return         成功時は `CPLAT_OK` を返します。
      *  @return         引数が NULL の場合、または @p line_index が適用中のフィルター オブジェクトの行数以上の場合は
      *                  `CPLAT_ERR_INVALID_ARGUMENT` を返します。
-     *  @return         同期に失敗した場合は、同期関数の結果コードを返します。
      *
      *  適用の時点で名前を解決できなかった行や、正規表現をコンパイルできなかった行は、無効として原因を返します。
      *
@@ -931,13 +930,11 @@ extern "C"
      *                  `CPLAT_ERR_INVALID_ARGUMENT` を返します。
      *  @return         文字列キーの項目の検索、引数の取り出し、文字列の組み立てに失敗した場合は、
      *                  `cplat_string_catalog_vformat` と同じ結果コードを返します。
-     *  @return         判定のための同期に失敗した場合は、同期関数の結果コードを返します。
      *
      *  可変長引数は 1 回だけ取り出し、判定と文字列の組み立てで同じ値を使用します。\n
      *  判定できた場合は、一致の有無にかかわらず文字列を組み立てます。一致した文字列の扱いは呼び出し側が決めます。\n
      *  カタログに存在しない文字列キーは判定せず、`CPLAT_ERR_NOT_FOUND` を返します。
      *
-     *  判定のための同期に失敗した場合は、不一致と区別するため文字列を組み立てません。\n
      *  @p matched_out が NULL でなければ、失敗時は 0 を格納します。\n
      *  @p dest が NULL でなく @p dest_size が 1 以上であれば、組み立てより前に失敗した場合は空文字列を格納します。\n
      *  組み立てで失敗した場合の @p dest の内容は、`cplat_string_catalog_vformat` と同じです。
@@ -966,8 +963,19 @@ extern "C"
 
     /**
      *  @brief          条件式で判定したうえで、文字列を組み立てます。
+     *  @param[in]      slot        フィルター スロット。
+     *  @param[out]     dest        組み立てた文字列の格納先。
+     *  @param[in]      dest_size   @p dest のバイト数。
+     *  @param[out]     matched_out いずれかの行に一致した場合は 0 以外、一致しない場合は 0 の格納先。
+     *  @param[in]      string_key  文字列キー。
+     *  @param[in]      ...         文字列キーの引数スキーマに従う可変長引数。
+     *  @return         成功時は `CPLAT_OK` を返します。
+     *  @return         @p slot 、@p matched_out 、@p dest のいずれかが NULL の場合、または @p dest_size が 0 の場合は
+     *                  `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *  @return         文字列キーの項目の検索、引数の取り出し、文字列の組み立てに失敗した場合は、
+     *                  `cplat_string_catalog_vformat` と同じ結果コードを返します。
      *
-     *  引数と戻り値は @ref cplat_string_catalog_filter_slot_vformat と同じです。
+     *  振る舞いは @ref cplat_string_catalog_filter_slot_vformat と同じです。
      *
      *  @attention      検証済みの内容を複製した面で、未知の命令や評価後のスタックの深さの不整合を検出した場合は、
      *                  面の内容が壊れているため、プロセスを異常終了させます。

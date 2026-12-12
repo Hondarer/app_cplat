@@ -15,7 +15,7 @@
  *  @file           syslog.h
  *  @brief          syslog への出力を補助する API を提供します。
  *
- *  Linux syslog (RFC5424 系実装) のラッパー関数群を提供します。\n
+ *  Linux syslog (RFC 3164 形式) のラッパー関数群を提供します。\n
  *  Linux 専用ライブラリです。呼び出し元は `#if defined(PLATFORM_LINUX)` の
  *  中でのみ使用してください。
  *
@@ -32,7 +32,7 @@
 
 /* ===== 不透明ハンドル型 ===== */
 
-/** syslog プロバイダー ハンドル (不透明型)。 */
+/** @brief syslog プロバイダー ハンドル (不透明型) です。 */
 typedef struct cplat_syslog_sink cplat_syslog_sink;
 
     /* ===== API 関数 ===== */
@@ -66,7 +66,7 @@ extern "C"
      *                             不正な明示タイムスタンプが渡された場合は現在時刻へ代替し、
      *                             出力は継続しつつ戻り値は @ref CPLAT_ERR_UNKNOWN を返します。
      *  @param[in]      message  null 終端 UTF-8 文字列。NULL は無視。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_UNKNOWN 、または内部ロック API の共通結果コードを返します。
+     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_UNKNOWN を返します。
      *  @note           名前の参照から送信完了まで、識別子の変更と同じロックで保護します。
      *
      *  @par            スレッド セーフ
@@ -83,7 +83,6 @@ extern "C"
      *  @retval         CPLAT_OK                    識別子を変更しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT  @p handle または @p new_ident が NULL です。
      *  @retval         CPLAT_ERR_OUT_OF_MEMORY     識別子を複製するメモリを確保できません。
-     *  @return         上記以外の失敗時は、内部ロック API の共通結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

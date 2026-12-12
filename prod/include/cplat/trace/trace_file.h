@@ -12,9 +12,9 @@
  *
  *  @par            出力フォーマット
     @code
-   2026-03-31 12:34:56.789 I メッセージテキスト
+   2026-03-31T12:34:56.789+09:00 I メッセージテキスト
     @endcode
- *  レベル文字: C=CRITICAL / E=ERROR / W=WARNING / I=INFO / V=VERBOSE
+ *  レベル文字: C=CRITICAL / E=ERROR / W=WARNING / I=INFO / V=VERBOSE / D=DEBUG
  *
  *  @hideincludedbygraph
  *
@@ -80,7 +80,7 @@
 
 /* ===== 不透明ハンドル型 ===== */
 
-/** ファイル トレース プロバイダー ハンドル (不透明型)。 */
+/** @brief ファイル トレース プロバイダー ハンドル (不透明型) です。 */
 typedef struct cplat_trace_file_sink cplat_trace_file_sink;
 
 /* ===== API 関数 ===== */

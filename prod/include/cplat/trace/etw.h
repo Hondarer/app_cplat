@@ -30,7 +30,6 @@
  */
 
 /**
- *  @struct         cplat_etw_event
  *  @brief          ETW consumer が受け取るイベント情報です。
  *
  *  event_name / service / message は callback 呼び出し中のみ有効なポインターです。
@@ -102,7 +101,7 @@ typedef struct _tlgProvider_t const *cplat_etw_provider_ref_t;
 
 /* ===== 不透明ハンドル型 ===== */
 
-/** ETW プロバイダー ハンドル (不透明型)。 */
+/** @brief ETW プロバイダー ハンドル (不透明型) です。 */
 typedef struct cplat_etw_provider cplat_etw_provider;
 
     /* ===== API 関数 ===== */
@@ -151,7 +150,7 @@ extern "C"
 
     /* ===== セッション (Consumer) API ===== */
 
-    /** ETW セッション ハンドル (不透明型)。 */
+    /** @brief ETW セッション ハンドル (不透明型) です。 */
     typedef struct cplat_etw_session cplat_etw_session;
 
     /**
@@ -175,7 +174,7 @@ extern "C"
      *  @param[in]      context            コールバックに渡すユーザー データ。
      *  @param[out]     session_out        開始したセッションのハンドルの格納先。NULL を渡してはなりません。\n
      *                  失敗時は NULL を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_PERMISSION_DENIED 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
@@ -199,7 +198,7 @@ extern "C"
      *  停止の要求が失敗した場合、セッションが OS 側に残ることがあります。\n
      *  本関数から戻った後は、コールバックは呼び出されません。
      *
-     *  @param[in]      session  cplat_etw_session_start の戻り値。NULL は無視。
+     *  @param[in]      session  cplat_etw_session_start の session_out で受け取ったセッション ハンドル。NULL は無視。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n
