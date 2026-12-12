@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-12 19:55:13 JST
+最終更新日時: 2026-12-12 21:23:57 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (案件 P03)。対策元の残課題一覧 `261204-managed-system-backlog.md` の BL-001 と BL-002、`261205-service-dispatcher-testfw-mock-backlog.md` の BL-001、`../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-012、BL-019、BL-021。削除されている場合があります。
@@ -49,6 +49,7 @@
     - ✅ 4.4. Windows での確認 (c-mod-sub-win)。5 節は MSVC で成功 (processTest 63 件、serviceApiTest 11 件、fileApiTest 18 件、exportTest 2 件、ipcServerTest 50 件、Windows のトランスポートのテスト 26 件、process-orchestration-sample 34 件)。シグナル ハンドラーの分も成功 (shutdownTest 21 件、processTest 63 件、serviceTest 21 件)。内容のある `.warn` なし。4.7 の mock_cplat の 1 行の移動は、コミット後の取り込みの確認で Windows のビルドを確かめる
     - ✅ 4.5. 正本文書への反映の確認 (`shutdown.h`、`prerequisites.md`) と、対策元の残課題一覧の状態の更新。`shutdown.h`、`prerequisites.md`、ソースの `see:` を確認。対策元の 6 件を対策済みに更新
     - ✅ 4.6. 簡易 ADR の最終確認と、残課題一覧の再構築と整理。LADR-001 から LADR-008 を確認。残課題一覧 (BL-001 から BL-004) を雛形の形式にそろえて整理済みにした
+    - ✅ 4.8. CI (48951989050 の ol9 と ol10) で失敗した processTest の `managed_run_sync_returns_canceled_while_parent_termination_is_pending` の原因の調査と修正 (全件を 1 プロセスで流すと手元でも必ず失敗し、単独では成功する。原因は、fork した子で終了処理を登録せずに中継の対象の同期の実行を呼んだとき、`cplat_internal_shutdown_relay_begin()` が専用のスレッドを作り直さないこと。`relay_begin` で専用のスレッドを作り直すよう修正し、shutdownTest に fork した子のテストを追加。Linux で processTest 78 件 (1 プロセス)、shutdownTest 56 件 x3、serviceTest 21 件が成功。Windows は変更が Linux の節だけのため CI で確認)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート。推進計画の方針で、全案件の完了時にまとめて提示)
 
 ## 対象と参照資料
@@ -145,3 +146,6 @@ Table: 対象の残課題
 - 2026-12-12 17:24: cplat b51dbc46 とルート debab1ca をコミットして push しました (CI 48951989050)。c-mod-sub-win に取り込み前の状態の報告を依頼しました。
 - 2026-12-12 17:54: c-mod-sub-win が、パッチを外して push 済みのコミットを fast-forward で取り込みました (ルート debab1ca、cplat b51dbc46)。mock_cplat の make と ipcClientTest 23 件が成功し、内容のある `.warn` はありません。
 - 2026-12-12 19:55: 正本文書への反映を確認し、対策元の残課題一覧の 6 件 (`261204-managed-system-backlog.md` の BL-001 と BL-002、`261205-service-dispatcher-testfw-mock-backlog.md` の BL-001、process-orchestration-sample の BL-012、BL-019、BL-021) を対策済みにしました。残課題一覧を整理済みにし、4.5、4.6、4 を完了にしました。第 3 ゲートは、ほかの案件と合わせて最後にまとめて提示します。
+- 2026-12-12 20:56: PC の再起動の後に CI を確認しました。48951989050 (debab1ca、P03 を含む) の ol9 と ol10 で、processTest の `managed_run_sync_returns_canceled_while_parent_termination_is_pending` が約 30 秒で失敗しました (子の出力が空)。手元でも processTest の全件を流すと必ず再現し、単独では成功します。P03 の終了のシグナル ハンドラーの変更 (fork した子の扱い) との関係が疑わしいため、作業 WBS に 4.8 を加え、原因の調査を Fable に依頼しました。
+- 2026-12-12 21:02: Fable の調査の結果を受領しました。製品側の不具合です。fork した子で、登録せずに中継の対象の同期の実行を呼ぶと、通知の資源だけが作り直され、専用のスレッドが作り直されません。SIGTERM を受けた子は保留せずに終わり、子孫が孤児として残ります (30 秒は孤児の `sleep 30` がパイプを持ち続けたため)。`prerequisites.md` の表の「中継の対象の同期の実行が待機中なら保留」が fork した子で守られていませんでした。`relay_begin` で専用のスレッドを作り直す修正 (Fable の写しで processTest 全 78 件が成功) と、文書、shutdownTest のテストの追加を kiro-cli に依頼しました (LADR-002)。
+- 2026-12-12 21:23: kiro-cli の修正を受領し、差分を確認しました。手元で processTest の全 78 件を 1 プロセスで流して成功を確かめ、作業 WBS 4.8 を完了にしました。

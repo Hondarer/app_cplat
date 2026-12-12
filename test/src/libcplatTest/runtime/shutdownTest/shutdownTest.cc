@@ -1105,6 +1105,7 @@ struct fork_child_report
     int relay_result;      /* 子での中継の対象の登録の戻り値 */
     int callback_code;     /* 子で終了要求 callback が受けたシグナル番号 (呼ばれなければ 0) */
     int doorbell_signaled; /* 子の中継の通知の資源が通知を示したか */
+    int relay_notice;      /* 子で終了要求を受けた後に、中継の対象で確かめた結果 */
 };
 
 /** 子プロセスで終了要求 callback が受けたシグナル番号です (テストの補助)。 */
@@ -1225,6 +1226,27 @@ static void child_reregistration_fails(int fd)
     raise(SIGTERM);
 }
 
+/** 登録し直さずに中継の対象を登録し、SIGTERM を受けた後に登録を解除する子の役を実行します (fork() の子で実行するテストの補助。確認は含みません)。 */
+static void child_relays_signal_without_reregistration(int fd)
+{
+    fork_child_report report = {};
+    cplat_internal_shutdown_relay_waiter waiter = {};
+    intptr_t doorbell = -1;
+
+    report.ready_before = test_shutdown_signal_worker_ready();
+    report.relay_result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell);
+    report.ready_after = test_shutdown_signal_worker_ready();
+    raise(SIGTERM);
+    test_shutdown_wait_signal_worker();
+    report.relay_notice = (report.relay_result == CPLAT_OK) ? (int)cplat_internal_shutdown_relay_check(&waiter) : -1;
+    write_child_report(fd, &report);
+    if (report.relay_result == CPLAT_OK)
+    {
+        cplat_internal_shutdown_relay_end(&waiter);
+    }
+    _exit(0);
+}
+
 // fork() した子が登録し直す前に終了要求を受けると、終了要求 callback を呼ばずに既定の動作で終了することの確認
 // [サブ手順参照 名前=shutdownTest.SetUp]
 TEST_F(shutdownTest, test_forked_child_terminates_by_default_without_reregistration)
@@ -1338,6 +1360,46 @@ TEST_F(shutdownTest, test_forked_child_reregistration_fails_when_worker_creation
     EXPECT_TRUE(WIFSIGNALED(status)); // [確認_異常系] - 子がシグナルで終了したこと。
     EXPECT_EQ(SIGTERM,
               WTERMSIG(status)); // [確認_異常系] - 子が SIGTERM で終了したこと。(既定の動作で終了することの確認)
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// fork() した子が登録し直さずに中継の対象を登録すると、専用スレッドを作り直し、終了要求を受けても中継の対象の登録の解除まで終了を保留することの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_forked_child_defers_signal_while_relay_waiter_without_reregistration)
+{
+    // Arrange
+    fork_child_report report = {};
+    int status = 0;
+
+    test_shutdown_relay_reset();
+    // [状態] - 終了処理を登録せずに、親で専用スレッドを準備する。
+    // [状態確認] - test_shutdown_prepare_signal_worker() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, test_shutdown_prepare_signal_worker());
+    // [状態確認] - 親に専用スレッドがあること。
+    ASSERT_EQ(1, test_shutdown_signal_worker_ready());
+
+    // Pre-Assert
+
+    // Act
+    int ran = run_in_forked_child(
+        child_relays_signal_without_reregistration, &report,
+        &status); // [手順] - fork() した子で、登録し直さずに中継の対象を登録し、raise(SIGTERM) を発生させた後に登録を解除する。
+
+    // Assert
+    // [確認_正常系] - 子の観測の結果と終了の状態を受け取れること。(終了要求を受けた時点で子が終了しないことの確認)
+    EXPECT_EQ(1, ran);
+    EXPECT_EQ(0, report.ready_before);        // [確認_正常系] - 中継の対象を登録する前の子に専用スレッドがないこと。
+    EXPECT_EQ(CPLAT_OK, report.relay_result); // [確認_正常系] - 子での中継の対象の登録が CPLAT_OK であること。
+    // [確認_正常系] - 中継の対象を登録した後の子に専用スレッドがあること。(中継の対象の登録で作り直されたことの確認)
+    EXPECT_EQ(1, report.ready_after);
+    // [確認_正常系] - 子の中継の対象へ終了要求が届くこと。(終了を保留し、中継することの確認)
+    EXPECT_EQ(static_cast<int>(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST), report.relay_notice);
+    EXPECT_TRUE(WIFSIGNALED(status)); // [確認_正常系] - 子がシグナルで終了したこと。
+    // [確認_正常系] - 子が SIGTERM で終了したこと。(登録の解除で、保留した終了要求により終了することの確認)
+    EXPECT_EQ(SIGTERM, WTERMSIG(status));
+
+    // Cleanup
+    test_shutdown_relay_reset();
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 #elif defined(PLATFORM_WINDOWS)

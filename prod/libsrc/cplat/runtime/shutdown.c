@@ -140,7 +140,7 @@ static int s_shutdown_request_started = 0;
  * シグナル ハンドラーは、受けたシグナルの番号を s_signal_pending に記録し、s_signal_fd (eventfd) へ書き込むだけにする。
  * 専用スレッドと eventfd は、プロセスで最初の終了処理の準備で作り、プロセスが終了するまで残す。
  * fork() の子には専用スレッドが引き継がれないため、子では s_signal_ready を 0 にして eventfd を閉じ、
- * 子でコールバックを登録し直した時点で作り直す。
+ * 子でコールバックを登録し直した時点、または中継の対象の実行を登録した時点で作り直す。
  */
 static cplat_once_flag s_signal_worker_once = {0};
 
@@ -455,6 +455,17 @@ int cplat_internal_shutdown_relay_begin(cplat_internal_shutdown_relay_waiter *wa
     {
         return CPLAT_ERR_UNKNOWN;
     }
+
+#if defined(PLATFORM_LINUX)
+    /*
+     * fork() の子でも、中継の対象の実行で専用スレッドを作り直す。終了処理を登録していない子でも、親の終了を
+     * 保留できるようにするためである。通知の資源は、この後に作り直す。
+     */
+    if (ensure_signal_worker() != CPLAT_OK)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+#endif
 
     cplat_call_once(&s_relay_once, init_relay);
 
@@ -1113,7 +1124,7 @@ static void init_signal_worker(void)
 }
 
 /*
- * このプロセスに専用スレッドがなければ (fork() の子で登録し直す場合)、専用スレッドと eventfd を作り直す。
+ * このプロセスに専用スレッドがなければ (fork() の子で登録し直す場合と、中継の対象の実行を登録する場合)、専用スレッドと eventfd を作り直す。
  * 作れた場合とすでにある場合は CPLAT_OK、作れない場合は CPLAT_ERR_UNKNOWN を返す。
  */
 static int ensure_signal_worker(void)
