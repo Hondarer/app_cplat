@@ -81,7 +81,6 @@ extern "C"
 #define CPLAT_SYM_LOADER_NAME_MAX 256U
 
     /**
-     *  @enum           cplat_sym_loader_reject_reason
      *  @brief          移譲先が診断の列へ入れられた理由です。
      */
     typedef enum cplat_sym_loader_reject_reason
@@ -101,7 +100,7 @@ extern "C"
     static_assert(sizeof(cplat_sym_loader_reject_reason) == sizeof(int),
                   "cplat_sym_loader_reject_reason must be int-sized");
 
-    /** 移譲先の列と診断の列を保持する非公開の管理構造体です。 */
+    /** @brief 移譲先の列と診断の列を保持する非公開の管理構造体です。 */
     typedef struct cplat_sym_loader_entry_impl cplat_sym_loader_entry_impl;
 
     /**
@@ -272,16 +271,16 @@ extern "C"
      *  @brief          診断の列から、ライブラリ名、関数名、理由を取得します。
      *
      *  成功時は 3 つの出力引数へ書き、CPLAT_OK を返します。\n
-     *  範囲外の添字、または出力引数のいずれかが NULL のときは CPLAT_ERR_INVALID_ARGUMENT を返し、出力引数へは書きません。\n
+     *  @p fobj または出力引数のいずれかが NULL、あるいは範囲外の添字のときは CPLAT_ERR_INVALID_ARGUMENT を返し、出力引数へは書きません。\n
      *  返した文字列は対象エントリを含む init または dispose の開始前まで有効です。呼び出し側は解放しません。理由の値は、本関数の戻り値ではありません。
      *
-     *  @param[in]      fobj       cplat_sym_loader_entry へのポインター。
+     *  @param[in]      fobj       cplat_sym_loader_entry へのポインター。NULL を渡してはなりません。
      *  @param[in]      index      診断の列の添字。
      *  @param[out]     lib_name   ライブラリ名の受け取り先。NULL を渡してはなりません。
      *  @param[out]     func_name  関数名の受け取り先。NULL を渡してはなりません。
      *  @param[out]     reason     診断理由の受け取り先。NULL を渡してはなりません。
      *  @retval         CPLAT_OK                   名前と理由を書き込んだ。
-     *  @retval         CPLAT_ERR_INVALID_ARGUMENT 添字が範囲外、または出力引数が NULL。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT @p fobj または出力引数が NULL、あるいは添字が範囲外。
      *  @retval         CPLAT_ERR_UNKNOWN          解決または解放に失敗しています。出力は変更しません。
      *
      *  @par            スレッド セーフ

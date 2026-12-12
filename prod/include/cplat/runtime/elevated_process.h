@@ -84,8 +84,8 @@ extern "C"
     /**
      *  @brief          管理者/root 権限が必要な処理のため、必要に応じて昇格実行します。
      *  @param[in]      arguments      昇格実行時に現在の実行ファイルへ渡す引数文字列。NULL 可。
-     *  @param[out]     exit_code_out  昇格プロセスの終了コード、または 0 の格納先。
-     *  @param[out]     handled_out    昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。
+     *  @param[out]     exit_code_out  昇格プロセスの終了コード、または 0 の格納先。NULL を渡してはなりません。
+     *  @param[out]     handled_out    昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
@@ -116,8 +116,8 @@ extern "C"
      *  @brief          管理者/root 権限が必要な処理のため、必要に応じて昇格実行し、
      *                  昇格プロセスが報告した結果メッセージを取得します。
      *  @param[in]      arguments            昇格実行時に現在の実行ファイルへ渡す引数文字列。NULL 可。
-     *  @param[out]     exit_code_out        昇格プロセスの終了コード、または 0 の格納先。
-     *  @param[out]     handled_out          昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。
+     *  @param[out]     exit_code_out        昇格プロセスの終了コード、または 0 の格納先。NULL を渡してはなりません。
+     *  @param[out]     handled_out          昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。NULL を渡してはなりません。
      *  @param[out]     result_message       昇格プロセスが報告したメッセージ (UTF-8) の格納先。NULL 可。
      *  @param[in]      result_message_size  @p result_message のバイト数。
      *                                       通常は @ref CPLAT_ELEVATED_PROCESS_RESULT_MESSAGE_SIZE を指定します。
@@ -135,8 +135,8 @@ extern "C"
      *  呼び出し、処理結果を cplat_elevated_process_report_result() で報告してください。\n
      *  cplat_elevated_process_run_if_needed() と同様、未昇格かつセッション 0 (非対話
      *  セッション) の場合は、昇格を試みず失敗を返します。\n
-     *  Linux では cplat_elevated_process_run_if_needed() と同じ判定を行い、
-     *  @p result_message は変更しません (別プロセスを起動しないため報告の余地がない)。
+     *  Linux では cplat_elevated_process_run_if_needed() と同じ判定を行います。
+     *  @p result_message が NULL でなく @p result_message_size が 1 以上の場合は空文字列を格納します。
      *  Windows では、実行ファイル パスまたは @p arguments が不正な UTF-8 の場合、置換せず
      *  @ref CPLAT_ERR_INVALID_ENCODING を返します。
      *
@@ -196,8 +196,8 @@ extern "C"
      *  @param[in]      output_fn      昇格プロセスの出力を受け取るコールバック。NULL 可。
      *                             NULL の場合は、呼び出し元の標準出力と標準エラー出力へそのまま書き込みます。
      *  @param[in]      context        @p output_fn へ渡す任意のコンテキスト。NULL 可。
-     *  @param[out]     exit_code_out  昇格プロセスの終了コード、または 0 の格納先。
-     *  @param[out]     handled_out    昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。
+     *  @param[out]     exit_code_out  昇格プロセスの終了コード、または 0 の格納先。NULL を渡してはなりません。
+     *  @param[out]     handled_out    昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *

@@ -160,7 +160,7 @@ extern "C"
     } cplat_service_event_type;
     static_assert(sizeof(cplat_service_event_type) == sizeof(int), "cplat_service_event_type must be int-sized");
 
-/** @ref cplat_service_event_info の `flags` に設定する、リモートからのセッションを表すフラグ。 */
+/** @brief @ref cplat_service_event_info の `flags` に設定する、リモートからのセッションを表すフラグ。 */
 #define CPLAT_SERVICE_EVENT_FLAG_REMOTE 0x00000001U
 
     /**

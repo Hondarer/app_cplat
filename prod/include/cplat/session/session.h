@@ -55,7 +55,7 @@ extern "C"
 {
 #endif /* __cplusplus */
 
-    /** セッションの状態。 */
+    /** @brief セッションの状態。 */
     typedef enum cplat_session_state
     {
         CPLAT_SESSION_STATE_ACTIVE = 1, /**< ユーザーがいて、画面が前面にある。 */
@@ -69,7 +69,7 @@ extern "C"
 /** @brief リモートからのセッション。 */
 #define CPLAT_SESSION_FLAG_REMOTE 0x00000001U
 
-    /** 列挙したセッションの情報。 */
+    /** @brief 列挙したセッションの情報。 */
     typedef struct cplat_session_info
     {
         cplat_session_id session_id; /**< セッション識別子。 */
@@ -78,7 +78,7 @@ extern "C"
         cplat_account_id user;       /**< ログイン中のユーザー。いない場合は kind が NONE。 */
     } cplat_session_info;
 
-    /** セッションのユーザーのトークンの昇格の指定。 */
+    /** @brief セッションのユーザーのトークンの昇格の指定。 */
     typedef enum cplat_session_token_elevation
     {
         CPLAT_SESSION_TOKEN_ELEVATION_LIMITED = 1, /**< セッションのユーザーの通常のトークン。 */
@@ -90,7 +90,7 @@ extern "C"
 /** @brief 起動先のユーザーのプロファイルと環境変数を用意しない。 */
 #define CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT 0x00000001U
 
-    /** セッション上でのプロセスの起動オプション。 */
+    /** @brief セッション上でのプロセスの起動オプション。 */
     typedef struct cplat_session_process_options
     {
         cplat_session_id session_id; /**< 起動先のセッション。 */
@@ -182,7 +182,7 @@ extern "C"
      *                  @ref CPLAT_ERR_NOT_FOUND 、@ref CPLAT_ERR_PERMISSION_DENIED 、
      *                  その他の OS の失敗に対応する結果コードのいずれかを返します。
      *
-     *  @p session_id が NULL、@p token_out が NULL、@p elevation が未定義の場合は
+     *  @p session_id が NULL・空・形式不正、@p token_out が NULL、@p elevation が未定義の場合は
      *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *
      *  @par            OS の差
@@ -217,7 +217,7 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
      *                  いずれかを返します。
      *
-     *  引数が NULL または空の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  引数が NULL または空の場合、@p session_id が形式不正の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *
      *  @par            OS の差
      *  - Linux: @ref CPLAT_ERR_UNSUPPORTED を返します。
@@ -248,7 +248,7 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
      *                  いずれかを返します。
      *
-     *  引数が NULL の場合、@p id の `kind` が @ref CPLAT_ACCOUNT_KIND_USER 以外の場合は、両 OS とも
+     *  引数が NULL の場合、@p session_id が空または形式不正の場合、@p id の `kind` が @ref CPLAT_ACCOUNT_KIND_USER 以外の場合は、両 OS とも
      *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *
      *  @par            OS の差
@@ -278,7 +278,7 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
      *                  いずれかを返します。
      *
-     *  @p options または @p process_out が NULL、`token` が NULL、`process.identity` がゼロでない、
+     *  @p options または @p process_out が NULL、`session_id` が空または形式不正、`token` が NULL、`process.identity` がゼロでない、
      *  `pad` が 0 でない、`flags` に未定義のビットがある、Linux で `desktop` が NULL でない場合は
      *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
      *  対象のセッション向けでないトークン (`cplat_account_token_*` で得たもの、別のセッション向けのもの) の場合は

@@ -41,10 +41,10 @@ extern "C"
 {
 #endif /* __cplusplus */
 
-/** セッション識別子の文字列を収める配列の大きさ [byte]。 */
+/** @brief セッション識別子の文字列を収める配列の大きさ [byte]。 */
 #define CPLAT_SESSION_ID_TEXT_SIZE 64U
 
-    /** ログイン セッションの識別子。 */
+    /** @brief ログイン セッションの識別子。 */
     typedef struct cplat_session_id
     {
         char text

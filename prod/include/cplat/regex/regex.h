@@ -128,8 +128,8 @@ extern "C"
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_INVALID_PATTERN 、
-     *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、
-     *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
+     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  @ref CPLAT_REGEX_EXTENDED と @ref CPLAT_REGEX_BASIC の同時指定、および
      *  未定義のビットの指定は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n

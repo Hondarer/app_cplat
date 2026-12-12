@@ -56,9 +56,9 @@ extern "C"
 
     /**
      *  @brief          固定プロンプトの補完関数を登録します。
-     *  @param[in,out]  screen ハンドルです。
+     *  @param[in]      screen ハンドルです。
      *  @param[in]      fn 補完関数です。NULL で解除します。
-     *  @param[in,out]  user_data 補完関数へ渡す値です。所有権は移りません。
+     *  @param[in]      user_data 補完関数へ渡す値です。所有権は移りません。
      *  @retval         CPLAT_OK 登録または解除しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ハンドルが NULL です。
      *  @par            スレッド セーフ
@@ -74,8 +74,8 @@ extern "C"
      */
     typedef enum cplat_pinned_prompt_channel
     {
-        CPLAT_PINNED_PROMPT_CHANNEL_STDOUT = 0,
-        CPLAT_PINNED_PROMPT_CHANNEL_STDERR = 1
+        CPLAT_PINNED_PROMPT_CHANNEL_STDOUT = 0, /**< 標準出力。 */
+        CPLAT_PINNED_PROMPT_CHANNEL_STDERR = 1  /**< 標準エラー出力。 */
     } cplat_pinned_prompt_channel;
     static_assert(sizeof(cplat_pinned_prompt_channel) == sizeof(int), "cplat_pinned_prompt_channel must be int-sized");
 
@@ -84,8 +84,8 @@ extern "C"
      */
     typedef enum cplat_pinned_prompt_status_position
     {
-        CPLAT_PINNED_PROMPT_STATUS_POSITION_TOP = 0,
-        CPLAT_PINNED_PROMPT_STATUS_POSITION_BOTTOM = 1
+        CPLAT_PINNED_PROMPT_STATUS_POSITION_TOP = 0,   /**< 画面上部のステータス領域。 */
+        CPLAT_PINNED_PROMPT_STATUS_POSITION_BOTTOM = 1 /**< 画面下部のステータス領域。 */
     } cplat_pinned_prompt_status_position;
     static_assert(sizeof(cplat_pinned_prompt_status_position) == sizeof(int),
                   "cplat_pinned_prompt_status_position must be int-sized");
@@ -95,8 +95,8 @@ extern "C"
      */
     typedef enum cplat_pinned_prompt_status_align
     {
-        CPLAT_PINNED_PROMPT_STATUS_ALIGN_LEFT = 0,
-        CPLAT_PINNED_PROMPT_STATUS_ALIGN_RIGHT = 1
+        CPLAT_PINNED_PROMPT_STATUS_ALIGN_LEFT = 0, /**< 左寄せ。 */
+        CPLAT_PINNED_PROMPT_STATUS_ALIGN_RIGHT = 1 /**< 右寄せ。 */
     } cplat_pinned_prompt_status_align;
     static_assert(sizeof(cplat_pinned_prompt_status_align) == sizeof(int),
                   "cplat_pinned_prompt_status_align must be int-sized");
@@ -326,7 +326,7 @@ extern "C"
      *  履歴をさかのぼったあとに最新の側へ戻ると、初期値 (編集した場合はその内容) へ戻ります。
      *
      *  初期値は、端末かどうかによらず次の規則で検証し、受け入れられない場合は入力を受け付けずに戻ります。
-     *  - 改行などの制御文字 (0x00 から 0x1F、および 0x7F) を含む場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  - 改行などの制御文字 (0x01 から 0x1F、および 0x7F) を含む場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *    入力欄は 1 行のためです。
      *  - NUL 終端を含めて入力欄の上限 (@ref cplat_prompt_options::input_max_bytes) を超える場合は
      *    @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
@@ -487,7 +487,7 @@ extern "C"
 
     /**
      *  @brief          固定プロンプトの入力待機を中止し、ハンドル破棄まで入力中止状態を維持します。
-     *  @param[in,out]  screen  固定プロンプト ハンドルです。
+     *  @param[in]      screen  固定プロンプト ハンドルです。
      *  @retval         CPLAT_OK                    中止要求を受け付けました。すでに中止済みの場合も返します。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT  @p screen が NULL です。
      *  @retval         CPLAT_ERR_UNKNOWN           OS の中止通知操作に失敗しました。

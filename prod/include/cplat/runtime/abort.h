@@ -55,7 +55,6 @@ extern "C"
 #endif /* __cplusplus */
 
     /**
-     *  @enum           cplat_abort_kind
      *  @brief          異常終了に至った入口の種別です。
      */
     typedef enum cplat_abort_kind

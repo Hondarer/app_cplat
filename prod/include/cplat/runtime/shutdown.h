@@ -46,7 +46,6 @@ extern "C"
 #endif /* __cplusplus */
 
     /**
-     *  @enum           cplat_shutdown_reason
      *  @brief          終了理由の種別です。
      */
     typedef enum cplat_shutdown_reason
@@ -58,7 +57,6 @@ extern "C"
     static_assert(sizeof(cplat_shutdown_reason) == sizeof(int), "cplat_shutdown_reason must be int-sized");
 
     /**
-     *  @enum           cplat_shutdown_code_kind
      *  @brief          終了イベントに付随する数値コードの意味です。
      */
     typedef enum cplat_shutdown_code_kind
