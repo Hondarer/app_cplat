@@ -100,6 +100,9 @@ extern "C"
      *
      *  UTC と OS 規則依存の属性は計算しません。時差切り替えで不存在となる日時も構築します。
      *  曜日は入力しないため未計算です。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持たず、タイム ゾーン設定を参照しません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_from_civil(int year, int month, int day, int hour, int minute,
                                                            int second, int64_t nanosecond, cplat_local_time *value_out);
@@ -120,6 +123,9 @@ extern "C"
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 入力または出力先が不正です。
      *
      *  先後の要求は解決まで保持します。ほかの属性は計算しません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持たず、タイム ゾーン設定を参照しません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_from_civil_with_ambiguous(int year, int month, int day, int hour,
                                                                           int minute, int second, int64_t nanosecond,
@@ -134,6 +140,9 @@ extern "C"
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 入力または出力先が不正です。
      *
      *  UTC の秒とナノ秒だけを保持し、ローカル表現を計算しません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持たず、タイム ゾーン設定を参照しません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_from_utc(const cplat_utc_time *utc, cplat_local_time *value_out);
 
@@ -145,6 +154,9 @@ extern "C"
      *  @retval         OS エラー OS の取得失敗を共通結果コードで返します。
      *
      *  UTC の秒とナノ秒だけを保持し、ローカル表現は計算しません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持たず、タイム ゾーン設定を参照しません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_now(cplat_local_time *value_out);
 
@@ -158,6 +170,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_year(cplat_local_time *value, int *year_out);
 
@@ -171,6 +188,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_month(cplat_local_time *value, int *month_out);
 
@@ -184,6 +206,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_day(cplat_local_time *value, int *day_out);
 
@@ -197,6 +224,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_hour(cplat_local_time *value, int *hour_out);
 
@@ -210,6 +242,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_minute(cplat_local_time *value, int *minute_out);
 
@@ -223,6 +260,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_second(cplat_local_time *value, int *second_out);
 
@@ -236,6 +278,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_weekday(cplat_local_time *value, int *weekday_out);
 
@@ -249,6 +296,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_is_dst(cplat_local_time *value, int *is_dst_out);
 
@@ -263,6 +315,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  重複しない日時は @ref CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER を格納します。失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_ambiguous(cplat_local_time *value,
                                                               cplat_local_time_ambiguous *ambiguous_out);
@@ -275,6 +332,9 @@ extern "C"
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 値または出力先が不正です。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持たず、タイム ゾーン設定を参照しません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_nanosecond(const cplat_local_time *value, int64_t *nanosecond_out);
 
@@ -288,6 +348,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_offset_seconds(cplat_local_time *value, int32_t *offset_out);
 
@@ -301,6 +366,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_utc(cplat_local_time *value, cplat_utc_time *utc_out);
 
@@ -320,6 +390,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  暦属性が未計算ならまとめて補完します。失敗時は値と全出力を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_civil(cplat_local_time *value, int *year_out, int *month_out,
                                                           int *day_out, int *hour_out, int *minute_out, int *second_out,
@@ -334,6 +409,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な規則を対応範囲内で確定できません。
      *
      *  失敗時は値と既知ビットを変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_complete(cplat_local_time *value);
 
@@ -348,6 +428,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 分解日時を確定できません。
      *
      *  失敗時は値と既知ビットを変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  属性の更新で @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_set_ambiguous(cplat_local_time *value,
                                                               cplat_local_time_ambiguous ambiguous);
@@ -363,6 +448,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ出力領域へ複数スレッドから同時に書き込まない場合、並行して呼び出せます。
+     *  入力の @p value を他スレッドが同時に更新する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_add_timespan(const cplat_local_time *value, const cplat_timespan *span,
                                                              cplat_local_time *value_out);
@@ -378,6 +468,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ出力領域へ複数スレッドから同時に書き込まない場合、並行して呼び出せます。
+     *  入力の @p value を他スレッドが同時に更新する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_subtract_timespan(const cplat_local_time *value,
                                                                   const cplat_timespan *span,
@@ -395,6 +490,11 @@ extern "C"
      *
      *  時分秒とナノ秒を保ち、@p days が 0 以外の場合は UTC を未計算にします (@p days が 0 の場合は入力をそのまま複製します)。
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ出力領域へ複数スレッドから同時に書き込まない場合、並行して呼び出せます。
+     *  入力の @p value を他スレッドが同時に更新する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_add_days(const cplat_local_time *value, int64_t days,
                                                          cplat_local_time *value_out);
@@ -410,6 +510,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  同じ日がない月は月末へ丸めます。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ出力領域へ複数スレッドから同時に書き込まない場合、並行して呼び出せます。
+     *  入力の @p value を他スレッドが同時に更新する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_add_months(const cplat_local_time *value, int64_t months,
                                                            cplat_local_time *value_out);
@@ -425,6 +530,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  閏日に同じ日がない年は月末へ丸めます。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ出力領域へ複数スレッドから同時に書き込まない場合、並行して呼び出せます。
+     *  入力の @p value を他スレッドが同時に更新する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_add_years(const cplat_local_time *value, int64_t years,
                                                           cplat_local_time *value_out);
@@ -440,6 +550,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を確定できません。
      *
      *  入力値のキャッシュは変更しません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ出力領域へ複数スレッドから同時に書き込まない場合、並行して呼び出せます。
+     *  入力の @p left や @p right を他スレッドが同時に更新する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_difference(const cplat_local_time *left, const cplat_local_time *right,
                                                            cplat_timespan *span_out);
@@ -454,6 +569,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を確定できません。
      *
      *  入力値のキャッシュは変更しません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ出力領域へ複数スレッドから同時に書き込まない場合、並行して呼び出せます。
+     *  入力の @p left や @p right を他スレッドが同時に更新する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_compare(const cplat_local_time *left, const cplat_local_time *right,
                                                         int *order_out);
@@ -468,6 +588,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を確定できません。
      *
      *  入力値のキャッシュは変更しません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ出力領域へ複数スレッドから同時に書き込まない場合、並行して呼び出せます。
+     *  入力の @p left や @p right を他スレッドが同時に更新する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_equals(const cplat_local_time *left, const cplat_local_time *right,
                                                        bool *equal_out);
@@ -482,6 +607,11 @@ extern "C"
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_get_day_of_year(cplat_local_time *value, int *day_out);
 
@@ -492,6 +622,9 @@ extern "C"
      *  @param[out]     days_out 日数です。NULL は許可しません。
      *  @retval         CPLAT_OK 計算に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 年、月、または出力先が不正です。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持たず、タイム ゾーン設定を参照しません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_calendar_days_in_month(int year, int month, int *days_out);
 
@@ -501,6 +634,9 @@ extern "C"
      *  @param[out]     leap_out うるう年の場合に true を格納します。
      *  @retval         CPLAT_OK 判定に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 年または出力先が不正です。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持たず、タイム ゾーン設定を参照しません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_calendar_is_leap_year(int year, bool *leap_out);
 
@@ -522,6 +658,11 @@ extern "C"
      *  小数秒の下位桁を切り捨てます。曜日は計算しません。失敗時は値とバッファーを変更しません。
      *
      *  @see https://www.rfc-editor.org/rfc/rfc3339#section-5.6
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。
+     *  プロセス全体のタイム ゾーン設定 (Linux の環境変数 `TZ` や `TZDIR` を含む) を並行変更せず、同じ @p value や同じ出力領域へ複数スレッドから同時にアクセスしない場合、並行して呼び出せます。
+     *  未計算の属性を補完する際に @p value を書き換えるため、同じ @p value に対する操作は呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_format_rfc3339(cplat_local_time *value, int fractional_digits,
                                                                char *buffer_out, size_t buffer_size);

@@ -71,6 +71,9 @@ extern "C"
      *
      *  無期限は -1 に変換します。有限の時間幅は、ミリ秒未満の端数を切り上げ、`INT32_MAX` で飽和させます。
      *  このため、0 より大きい時間幅の結果は 1 以上です。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_to_wait_milliseconds(const cplat_timespan *span, int32_t *wait_ms_out);
 
@@ -85,6 +88,9 @@ extern "C"
      *
      *  無期限からは無期限の期限を作ります。時間幅 0 からは、時計を読まずに待たない期限を作ります。
      *  正の時間幅からは、現在の単調時刻に時間幅を加えた期限を作ります。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_deadline_from_timespan(const cplat_timespan *timeout,
                                                             cplat_deadline *deadline_out);
@@ -100,6 +106,9 @@ extern "C"
      *  無期限の期限には無期限を返します。待たない期限には、時計を読まずに 0 を返します。
      *  そのほかの有限の期限には期限までの残り時間を返し、期限を過ぎていれば 0 を返します。
      *  結果が 0 であることは、期限切れと同じです。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_deadline_remaining(const cplat_deadline *deadline, cplat_timespan *remaining_out);
 
@@ -116,6 +125,9 @@ extern "C"
      *  結果が 0 であることは、期限切れと同じです。
      *  `INT32_MAX` より小さい上限が要る場合は、結果を上限と比べ、小さいほうを使ってください。
      *  -1 は上限を超えるものとして扱います。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_deadline_remaining_wait_milliseconds(const cplat_deadline *deadline,
                                                                           int32_t *wait_ms_out);

@@ -67,6 +67,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 正規化した秒部を表現できません。
      *
      *  秒とナノ秒を合成して正規化します。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_from_parts(int64_t seconds, int64_t nanoseconds,
                                                          cplat_utc_time *value_out);
@@ -80,6 +83,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_normalize(const cplat_utc_time *value, cplat_utc_time *value_out);
 
@@ -92,6 +98,9 @@ extern "C"
      *
      *  時刻同期の補正を受ける実時刻を取得します。秒単位のうるう秒は表現しません。
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_now(cplat_utc_time *value_out);
 
@@ -105,6 +114,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_add_timespan(const cplat_utc_time *value, const cplat_timespan *span,
                                                            cplat_utc_time *value_out);
@@ -119,6 +131,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_subtract_timespan(const cplat_utc_time *value, const cplat_timespan *span,
                                                                 cplat_utc_time *value_out);
@@ -133,6 +148,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 差を表現できません。
      *
      *  うるう秒を含む厳密な SI 経過時間ではありません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_difference(const cplat_utc_time *left, const cplat_utc_time *right,
                                                          cplat_timespan *span_out);
@@ -144,6 +162,9 @@ extern "C"
      *  @param[out]     order_out left の順序です。-1、0、1 のいずれかを格納します。
      *  @retval         CPLAT_OK 比較に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインターまたは不正表現です。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_compare(const cplat_utc_time *left, const cplat_utc_time *right,
                                                       int *order_out);
@@ -157,6 +178,9 @@ extern "C"
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインターまたは不正表現です。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_equals(const cplat_utc_time *left, const cplat_utc_time *right,
                                                      bool *equal_out);
@@ -179,6 +203,9 @@ extern "C"
      *  失敗時はバッファーを変更しません。
      *
      *  @see https://www.rfc-editor.org/rfc/rfc3339#section-5.6
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_utc_time_format_rfc3339(const cplat_utc_time *value, int fractional_digits,
                                                              char *buffer_out, size_t buffer_size);

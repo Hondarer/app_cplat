@@ -124,6 +124,10 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_MEMORY 1 件目の保持領域を確保できません。
      *
      *  NUL は候補の終端です。不正な候補は件数に数えません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。
+     *  補完コールバックを呼び出したスレッドから、その呼び出し中だけ使用してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_prompt_completions_add(cplat_prompt_completions *completions, size_t start,
                                                             const char *candidate);

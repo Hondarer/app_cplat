@@ -1116,6 +1116,9 @@ extern "C"
      *  @param[in]      message  ラベル文字列。NULL 可。
      *  @return         @p message が NULL でなく空文字列でもない場合は `" "`、それ以外は `""` を返します。
      *  @internal
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT const char *CPLAT_API cplat_tracer_hex_sep(const char *message);
 
@@ -1124,6 +1127,9 @@ extern "C"
      *  @param[in]      message  ラベル文字列。NULL 可。
      *  @return         @p message が NULL でない場合は @p message 、NULL の場合は `""` を返します。
      *  @internal
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT const char *CPLAT_API cplat_tracer_hex_msg(const char *message);
 

@@ -126,6 +126,9 @@ extern "C"
      *
      *  入力を数値として扱います。たとえば (0, -1) は有限の -1 ナノ秒です。
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_from_parts(int64_t seconds, int64_t nanoseconds,
                                                          cplat_timespan *value_out);
@@ -140,6 +143,9 @@ extern "C"
      *
      *  既存値の無期限表現は維持します。それ以外は有限値として正規化します。
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_normalize(const cplat_timespan *value, cplat_timespan *value_out);
 
@@ -149,6 +155,9 @@ extern "C"
      *  @param[out]     span_out 構築結果です。NULL は許可しません。
      *  @retval         CPLAT_OK 構築に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 出力先が NULL です。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_from_nanoseconds(int64_t value, cplat_timespan *span_out);
 
@@ -161,6 +170,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を int64_t で表現できません。
      *
      *  ナノ秒未満の端数はありません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_to_nanoseconds(const cplat_timespan *span, int64_t *value_out);
 
@@ -171,6 +183,9 @@ extern "C"
      *  @retval         CPLAT_OK 構築に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 出力先が NULL です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_from_microseconds(int64_t value, cplat_timespan *span_out);
 
@@ -183,6 +198,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を int64_t で表現できません。
      *
      *  マイクロ秒未満は 0 方向へ切り捨てます。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_to_microseconds(const cplat_timespan *span, int64_t *value_out);
 
@@ -193,6 +211,9 @@ extern "C"
      *  @retval         CPLAT_OK 構築に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 出力先が NULL です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_from_milliseconds(int64_t value, cplat_timespan *span_out);
 
@@ -205,6 +226,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を int64_t で表現できません。
      *
      *  ミリ秒未満は 0 方向へ切り捨てます。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_to_milliseconds(const cplat_timespan *span, int64_t *value_out);
 
@@ -214,6 +238,9 @@ extern "C"
      *  @param[out]     span_out 構築結果です。NULL は許可しません。
      *  @retval         CPLAT_OK 構築に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 出力先が NULL です。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_from_seconds(int64_t value, cplat_timespan *span_out);
 
@@ -226,6 +253,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を int64_t で表現できません。
      *
      *  秒未満は 0 方向へ切り捨てます。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_to_seconds(const cplat_timespan *span, int64_t *value_out);
 
@@ -239,6 +269,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_add(const cplat_timespan *left, const cplat_timespan *right,
                                                   cplat_timespan *span_out);
@@ -253,6 +286,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_subtract(const cplat_timespan *left, const cplat_timespan *right,
                                                        cplat_timespan *span_out);
@@ -264,6 +300,9 @@ extern "C"
      *  @retval         CPLAT_OK 計算に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正表現、または無期限です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_negate(const cplat_timespan *value, cplat_timespan *span_out);
 
@@ -274,6 +313,9 @@ extern "C"
      *  @param[out]     order_out left の順序です。-1、0、1 のいずれかを格納します。
      *  @retval         CPLAT_OK 比較に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正表現、または無期限です。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_compare(const cplat_timespan *left, const cplat_timespan *right,
                                                       int *order_out);
@@ -287,6 +329,9 @@ extern "C"
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインターまたは不正表現です。
      *
      *  無期限同士は等しく、無期限と有限値は等しくありません。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_timespan_equals(const cplat_timespan *left, const cplat_timespan *right,
                                                      bool *equal_out);

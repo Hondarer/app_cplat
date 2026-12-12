@@ -58,6 +58,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 正規化した秒部を表現できません。
      *
      *  秒とナノ秒を合成して正規化します。失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_from_parts(int64_t seconds, int64_t nanoseconds,
                                                                cplat_monotonic_time *value_out);
@@ -71,6 +74,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 正規化した秒部を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_normalize(const cplat_monotonic_time *value,
                                                               cplat_monotonic_time *value_out);
@@ -88,6 +94,9 @@ extern "C"
      *
      *  @see https://man7.org/linux/man-pages/man2/clock_gettime.2.html
      *  @see https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryunbiasedinterrupttimeprecise
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_now(cplat_monotonic_time *value_out);
 
@@ -101,6 +110,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_add_timespan(const cplat_monotonic_time *value,
                                                                  const cplat_timespan *span,
@@ -116,6 +128,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_subtract_timespan(const cplat_monotonic_time *value,
                                                                       const cplat_timespan *span,
@@ -131,6 +146,9 @@ extern "C"
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 差を表現できません。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_difference(const cplat_monotonic_time *left,
                                                                const cplat_monotonic_time *right,
@@ -143,6 +161,9 @@ extern "C"
      *  @param[out]     order_out left の順序です。-1、0、1 のいずれかを格納します。
      *  @retval         CPLAT_OK 比較に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインターまたは不正表現です。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_compare(const cplat_monotonic_time *left,
                                                             const cplat_monotonic_time *right, int *order_out);
@@ -156,6 +177,9 @@ extern "C"
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインターまたは不正表現です。
      *
      *  失敗時は出力先を変更しません。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_equals(const cplat_monotonic_time *left,
                                                            const cplat_monotonic_time *right, bool *equal_out);
