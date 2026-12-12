@@ -80,13 +80,14 @@
      *
      *  Table: 共有ライブラリのエクスポート・インポート修飾子
      *
-     *  | 条件                                              | 展開値                                      |
-     *  | ------------------------------------------------- | ------------------------------------------- |
-     *  | Linux / 静的リンク (`PREFIX_STATIC` 定義あり)     | (空)                                        |
-     *  | Linux / 共有ライブラリ (静的リンクでない)         | `__attribute__((visibility("default")))`   |
-     *  | Windows / 静的リンク (`PREFIX_STATIC` 定義あり)   | (空)                                        |
-     *  | Windows / DLL ビルド (`PREFIX_EXPORTS` 定義あり)  | `__declspec(dllexport)`                     |
-     *  | Windows / DLL 利用側                              | `__declspec(dllimport)`                     |
+     *  | 条件                                                 | 展開値                                   |
+     *  | ---------------------------------------------------- | ---------------------------------------- |
+     *  | Linux / `PREFIX_STATIC` が 1 の場合 (静的リンク)     | (空)                                     |
+     *  | Linux / `PREFIX_STATIC` が 0 の場合 (共有ライブラリ) | `__attribute__((visibility("default")))` |
+     *  | Windows / `__INTELLISENSE__` 定義時                  | (空)                                     |
+     *  | Windows / `PREFIX_STATIC` が 1 の場合 (静的リンク)   | (空)                                     |
+     *  | Windows / `PREFIX_EXPORTS` が 1 の場合 (DLL ビルド)  | `__declspec(dllexport)`                  |
+     *  | Windows / `PREFIX_EXPORTS` が 0 の場合 (DLL 利用側)  | `__declspec(dllimport)`                  |
      *
      *  Linux の共有ライブラリはビルド時に `-fvisibility=hidden` を併用し、
      *  本マクロを付けた公開 API だけを動的シンボル表へ載せます。

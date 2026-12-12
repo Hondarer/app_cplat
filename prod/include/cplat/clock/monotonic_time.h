@@ -97,7 +97,7 @@ extern "C"
      *  @param[in]      span 有限時間幅です。NULL は許可しません。
      *  @param[out]     value_out 和です。入力と同一でも構いません。
      *  @retval         CPLAT_OK 計算に成功しました。
-     *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正表現、無期限、または負の結果です。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正表現、または無期限です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。
@@ -112,7 +112,7 @@ extern "C"
      *  @param[in]      span 有限時間幅です。NULL は許可しません。
      *  @param[out]     value_out 差です。入力と同一でも構いません。
      *  @retval         CPLAT_OK 計算に成功しました。
-     *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正表現、無期限、または負の結果です。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正表現、または無期限です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
      *
      *  失敗時は出力先を変更しません。

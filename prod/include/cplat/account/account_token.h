@@ -50,7 +50,7 @@ extern "C"
 {
 #endif /* __cplusplus */
 
-    /** 起動用のトークン。内容は非公開です。 */
+    /** @brief 起動用のトークンです。内容は非公開です。 */
     typedef struct cplat_account_token cplat_account_token;
 
     /**

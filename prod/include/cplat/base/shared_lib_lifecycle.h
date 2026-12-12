@@ -76,8 +76,8 @@
      *
      *  @param[in]      msg 出力する null 終端 UTF-8 文字列。
      *
-     *  @warning        Windows では変換後のワイド文字列が 1024 文字を超える場合、
-     *                  1019 文字で切り捨てて末尾に `" ..."` を付与して出力します。
+     *  @warning        Windows では変換後のワイド文字列が終端 NUL を含めて 1024 `wchar_t` (1023 文字) を超える場合、
+     *                  1019 `wchar_t` で切り捨てて末尾に `" ..."` を付与して出力します。
      */
     #define CPLAT_DLLMAIN_INFO_MSG(msg)
 #else /* !DOXYGEN */

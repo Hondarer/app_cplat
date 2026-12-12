@@ -66,14 +66,19 @@ extern "C"
      *  @param[in]      buf_size @p buf のバイト数。1 以上を指定してください。
      *  @param[in]      error    文字列化する詳細エラー。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。\n
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_INVALID_ENCODING 、
+     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。\n
      *                  メッセージが収まらない場合も切り詰めて格納し @ref CPLAT_OK を返します。
      *
-     *  errno ドメインはスレッド セーフな CRT API、Win32 ドメインは
-     *  `FormatMessageW` を使用して UTF-8 のメッセージへ変換します。\n
-     *  Windows のメッセージが不正な UTF-16 の場合は、置換せず @ref CPLAT_ERR_INVALID_ENCODING を返します。\n
+     *  @ref CPLAT_ERROR_DOMAIN_ERRNO および @ref CPLAT_ERROR_DOMAIN_SOCKET_ERRNO はスレッド セーフな CRT API、
+     *  @ref CPLAT_ERROR_DOMAIN_WINDOWS および @ref CPLAT_ERROR_DOMAIN_WINSOCK は `FormatMessageW` を使用して
+     *  UTF-8 のメッセージへ変換します。\n
+     *  @ref CPLAT_ERROR_DOMAIN_GAI は、Linux では `gai_strerror`、Windows では `FormatMessageW` を使用します。\n
+     *  Windows のメッセージ変換でメモリ確保に失敗した場合は @ref CPLAT_ERR_OUT_OF_MEMORY 、
+     *  メッセージが不正な UTF-16 の場合は置換せず @ref CPLAT_ERR_INVALID_ENCODING を返します。\n
      *  ドメインが @ref CPLAT_ERROR_DOMAIN_NONE の場合は "no error" を格納します。\n
-     *  Linux で Win32 ドメインを指定した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  Linux で @ref CPLAT_ERROR_DOMAIN_WINDOWS または @ref CPLAT_ERROR_DOMAIN_WINSOCK を指定した場合は
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

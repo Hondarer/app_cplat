@@ -42,12 +42,12 @@
  *  @{
  */
 
-/** 圧縮ペイロード先頭に付加する展開後長さフィールドのバイト数。 */
+/** @brief 圧縮ペイロード先頭に付加する展開後長さフィールドのバイト数です。 */
 #define CPLAT_COMPRESS_HEADER_SIZE 8U
 
 static_assert(sizeof(uint64_t) == CPLAT_COMPRESS_HEADER_SIZE, "cplat: header must hold a 64-bit length");
 
-/** 圧縮および展開が扱う展開後長さの上限 [byte]。4 [GiB] 未満です。 */
+/** @brief 圧縮および展開が扱う展開後長さの上限 [byte] です。4 [GiB] 未満です。 */
 #define CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE UINT32_MAX
 
 #ifdef __cplusplus
@@ -57,16 +57,20 @@ extern "C"
 
     /**
      *  @brief          データを圧縮します。
-     *  @param[out]     dst      圧縮後データを格納するバッファー。
+     *  @param[out]     dst      圧縮後データを格納するバッファー。NULL を渡してはなりません。
      *                           先頭 8 [byte] に元サイズ (NBO) が書き込まれます。
-     *  @param[in,out]  dst_len  入力: dst のバッファー サイズ。
-     *                           出力: 書き込んだバイト数。
-     *  @param[in]      src      圧縮前データへのポインター。
+     *  @param[in,out]  dst_len  NULL を渡してはなりません。\n
+     *                           入力: @p dst のバッファー サイズ [byte]。@ref CPLAT_COMPRESS_HEADER_SIZE + 1 [byte] 以上を指定します。\n
+     *                           出力: 書き込んだバイト数 [byte]。
+     *  @param[in]      src      圧縮前データへのポインター。NULL を渡してはなりません。
      *  @param[in]      src_len  圧縮前データのバイト数。
      *                           1 以上 @ref CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE 以下で指定します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  zlib の初期化または処理中のメモリ不足は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。
+     *
+     *  @note           成功時だけ @p dst_len を更新します。
+     *                  失敗時は @p dst にヘッダーや途中結果が書き込まれ得るため、出力内容は使用できません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -75,11 +79,13 @@ extern "C"
 
     /**
      *  @brief          圧縮データを展開します。
-     *  @param[out]     dst      展開後データを格納するバッファー。
-     *  @param[in,out]  dst_len  入力: dst のバッファー サイズ。
-     *                           出力: 書き込んだバイト数。
-     *  @param[in]      src      圧縮後データへのポインター (先頭 8 [byte] は元サイズ)。
+     *  @param[out]     dst      展開後データを格納するバッファー。NULL を渡してはなりません。
+     *  @param[in,out]  dst_len  NULL を渡してはなりません。\n
+     *                           入力: @p dst のバッファー サイズ [byte]。\n
+     *                           出力: 書き込んだバイト数 [byte]。
+     *  @param[in]      src      圧縮後データへのポインター (先頭 8 [byte] は元サイズ)。NULL を渡してはなりません。
      *  @param[in]      src_len  圧縮後データのバイト数 (ヘッダーを含む)。
+     *                           @ref CPLAT_COMPRESS_HEADER_SIZE より大きい値を指定します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_CORRUPT_DATA 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  zlib の初期化または処理中のメモリ不足は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。

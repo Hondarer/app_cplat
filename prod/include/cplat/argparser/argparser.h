@@ -256,7 +256,11 @@ extern "C"
 
     /**
      *  @brief          フラグ (値なしオプション) を、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[out]     storage      出現回数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化し、出現ごとに 1 加算します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
@@ -302,7 +306,13 @@ extern "C"
 
     /**
      *  @brief          int 値を取るオプションを、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
@@ -349,7 +359,15 @@ extern "C"
 
     /**
      *  @brief          文字列値を取るオプションを、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。\n
+     *                               格納する文字列は argv 内の文字列を指します (コピーしません)。
+     *                               寿命は argv に従います。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
@@ -395,7 +413,18 @@ extern "C"
 
     /**
      *  @brief          複数回指定できる int 値オプションを、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
@@ -445,7 +474,20 @@ extern "C"
 
     /**
      *  @brief          複数回指定できる文字列値オプションを、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。\n
+     *                               格納する文字列は argv 内の文字列を指します (コピーしません)。
+     *                               寿命は argv に従います。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
@@ -488,9 +530,13 @@ extern "C"
 
     /**
      *  @brief          int 値の位置引数を、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
      *
      *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
@@ -531,9 +577,15 @@ extern "C"
 
     /**
      *  @brief          文字列値の位置引数を、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。\n
+     *                               格納する文字列は argv 内の文字列を指します (コピーしません)。
+     *                               寿命は argv に従います。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
      *
      *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
@@ -578,9 +630,17 @@ extern "C"
 
     /**
      *  @brief          可変長の int 値位置引数を、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
      *
      *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
@@ -626,9 +686,19 @@ extern "C"
 
     /**
      *  @brief          可変長の文字列値位置引数を、プロセス共有の既定パーサーへ登録します。
-     *
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *                               格納する文字列は argv 内の文字列を指します (コピーしません)。
+     *                               寿命は argv に従います。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
      *
      *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
@@ -656,8 +726,7 @@ extern "C"
      *                  @ref CPLAT_ERR_MISSING_REQUIRED 、
      *                  @ref CPLAT_ERR_DUPLICATE_OPTION 、
      *                  @ref CPLAT_ERR_TOO_MANY_ARGUMENTS 、
-     *                  @ref CPLAT_ERR_TOO_MANY_OCCURRENCES 、
-     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。\n
+     *                  @ref CPLAT_ERR_TOO_MANY_OCCURRENCES のいずれかを返します。\n
      *                  解析エラーの場合は、検出した種別に対応する結果コードを返します。\n
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT は、@p parser が NULL の場合、
      *                  または cplat_argparser_handle_create() に渡した argc が 1 未満か
@@ -697,8 +766,7 @@ extern "C"
      *                  @ref CPLAT_ERR_MISSING_REQUIRED 、
      *                  @ref CPLAT_ERR_DUPLICATE_OPTION 、
      *                  @ref CPLAT_ERR_TOO_MANY_ARGUMENTS 、
-     *                  @ref CPLAT_ERR_TOO_MANY_OCCURRENCES 、
-     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @ref CPLAT_ERR_TOO_MANY_OCCURRENCES のいずれかを返します。
      *
      *  解析対象は cplat_argparser_init() で受け取った argc と argv です。\n
      *  解析する引数を差し替える場合は、cplat_argparser_init() から呼び出し直してください。
@@ -727,6 +795,8 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、直前の解析エラー種別を取得します。
+     *  @return         解析エラー種別を返します。解析が成功した場合と未解析の場合は
+     *                  @ref CPLAT_OK を返します。
      *  @see            cplat_argparser_handle_get_error
      *
      *  @par            スレッド セーフ
@@ -740,7 +810,8 @@ extern "C"
      *  @param[in]      parser  引数パーサー ハンドルです。NULL の場合は NULL を返します。
      *  @return         エラーの対象を示す文字列 (オプション名、位置引数名、または該当トークン) を返します。\n
      *                  エラーがない場合と対象がない場合は NULL を返します。\n
-     *                  返却する文字列はハンドルが所有します。次回の cplat_argparser_handle_parse() または
+     *                  返却する文字列はハンドルが所有します。次回の cplat_argparser_handle_parse()、
+     *                  cplat_argparser_handle_set_validation_error()、または
      *                  cplat_argparser_handle_dispose() まで有効です。
      *
      *  @par            スレッド セーフ
@@ -752,6 +823,11 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、直前の解析エラーの対象名を取得します。
+     *  @return         エラーの対象を示す文字列 (オプション名、位置引数名、または該当トークン) を返します。\n
+     *                  エラーがない場合と対象がない場合は NULL を返します。\n
+     *                  返却する文字列はパーサーが所有します。次回の cplat_argparser_parse()、
+     *                  cplat_argparser_set_validation_error()、cplat_argparser_init()、または
+     *                  プロセス終了時の自動解放まで有効です。
      *  @see            cplat_argparser_handle_get_error_target
      *
      *  @par            スレッド セーフ
@@ -776,6 +852,9 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、直前の解析エラーが発生した argv のインデックスを取得します。
+     *  @return         エラーを起こしたトークンの argv インデックスを返します。\n
+     *                  エラーがない場合と、特定のトークンに対応しないエラー
+     *                  (必須引数の欠落など) の場合は -1 を返します。
      *  @see            cplat_argparser_handle_get_error_index
      *
      *  @par            スレッド セーフ
@@ -807,7 +886,9 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、直前の解析エラーのメッセージを組み立てます。
-     *
+     *  @param[out]     buffer       メッセージの格納先バッファーです。NULL を渡してはなりません。\n
+     *                               常に NUL 終端します。
+     *  @param[in]      buffer_size  @p buffer のバイト数です。1 以上を指定してください。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *  @see            cplat_argparser_handle_get_error_message
@@ -820,7 +901,7 @@ extern "C"
 
     /**
      *  @brief          コマンドが独自に行った検証の誤りを、解析の誤りとして記録します。
-     *  @param[in,out]  parser   対象のハンドル。NULL を渡してはなりません。
+     *  @param[in]      parser   対象のハンドル。NULL を渡してはなりません。
      *  @param[in]      error    誤りの種類。@ref CPLAT_ERR_UNKNOWN_OPTION 、@ref CPLAT_ERR_MISSING_VALUE 、
      *                           @ref CPLAT_ERR_UNEXPECTED_VALUE 、@ref CPLAT_ERR_INVALID_INTEGER 、
      *                           @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_MISSING_REQUIRED 、
@@ -834,7 +915,7 @@ extern "C"
      *  @ref cplat_argparser_handle_get_error_target 、@ref cplat_argparser_handle_get_error_message で参照でき、
      *  @ref cplat_argparser_handle_print_error_messages が同じ書式 (`error: <説明>` と空行) で表示します。
      *  誤りの位置 (@ref cplat_argparser_handle_get_error_index) は -1 です。\n
-     *  既に記録された誤り (解析の誤りを含む) は、この誤りで置き換えます。次の解析の開始、再初期化、ハンドルの破棄で消えます。\n
+     *  すでに記録された誤り (解析の誤りを含む) は、この誤りで置き換えます。次の解析の開始、再初期化、ハンドルの破棄で消えます。\n
      *  @p target と @p message は複製して保持します。複製に失敗した場合も @p error は記録し
      *  (対象名がない場合は `?`、説明の文がない場合は既定の文で表示します)、@ref CPLAT_ERR_OUT_OF_MEMORY を返します。\n
      *  @p parser が NULL、または @p error が上の値のいずれでもない場合は、何も記録せず
@@ -904,7 +985,8 @@ extern "C"
      *                                 NULL の場合は @p required_size_out への必要サイズの出力のみを行います
      *                                 (このとき @p required_size_out に NULL を渡してはなりません)。\n
      *                                 NULL でない場合は常に NUL 終端します。
-     *  @param[in]      buffer_size        @p buffer のバイト数です。@p buffer が NULL の場合は無視します。
+     *  @param[in]      buffer_size        @p buffer のバイト数です。@p buffer が NULL でない場合は 1 以上を指定してください。
+     *                                     @p buffer が NULL の場合は無視します。
      *  @param[out]     required_size_out  NUL 終端を含む必要バイト数の格納先です。不要な場合は NULL も指定できます。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。\n
@@ -930,7 +1012,13 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの登録内容から usage 文字列を組み立てます。
-     *
+     *  @param[out]     buffer             usage 文字列の格納先バッファーです。\n
+     *                                     NULL の場合は @p required_size_out への必要サイズの出力のみを行います
+     *                                     (このとき @p required_size_out に NULL を渡してはなりません)。\n
+     *                                     NULL でない場合は常に NUL 終端します。
+     *  @param[in]      buffer_size        @p buffer のバイト数です。@p buffer が NULL でない場合は 1 以上を指定してください。
+     *                                     @p buffer が NULL の場合は無視します。
+     *  @param[out]     required_size_out  NUL 終端を含む必要バイト数の格納先です。不要な場合は NULL も指定できます。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *  @see            cplat_argparser_handle_get_usage
@@ -962,11 +1050,12 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの usage を指定ストリームへ出力します。
+     *  @param[in]      stream  出力先ストリームです (stdout / stderr など)。NULL を渡してはなりません。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
      *
      *  @p stream への書き込みの失敗は戻り値で返しません。呼び出し元が @p stream を `ferror()` で検査してください。
      *
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
      *  @see            cplat_argparser_handle_print_usage
      *
      *  @par            スレッド セーフ
@@ -985,7 +1074,7 @@ extern "C"
      *
      *  内部で cplat_argparser_handle_get_error_message() を用いてエラー メッセージを組み立ててから、
      *  "error: {メッセージ}\n" の形式で @p stream へ書き出し、続けて区切りの空行を出力します。\n
-     *  エラーがない場合や対象がない場合は何も出力しません。\n
+     *  エラーがない場合は何も出力しません。\n
      *  @p stream への書き込みの失敗は戻り値で返しません。呼び出し元が @p stream を `ferror()` で検査してください。
      *
      *  @par            スレッド セーフ
@@ -997,11 +1086,12 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、直前の解析エラーのメッセージを出力します。
+     *  @param[in]      stream  出力先ストリームです (stdout / stderr など)。NULL を渡してはなりません。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *
      *  @p stream への書き込みの失敗は戻り値で返しません。呼び出し元が @p stream を `ferror()` で検査してください。
      *
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *  @see            cplat_argparser_handle_print_error_messages
      *
      *  @par            スレッド セーフ
@@ -1030,6 +1120,7 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、register 系呼び出しで発生したエラーの件数を取得します。
+     *  @return         これまでに行った register 系呼び出しのうち、@ref CPLAT_OK 以外を返した回数を返します。
      *  @see            cplat_argparser_handle_get_register_error_count
      *
      *  @par            スレッド セーフ
@@ -1055,6 +1146,10 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、register 系エラーの結果コードを取得します。
+     *  @param[in]      index   取得するエラーの番号 (0 起点、発生順)。
+     *  @return         @p index 件目のエラーの結果コードを返します。\n
+     *                  @p index が cplat_argparser_get_register_error_count() 以上の場合は
+     *                  @ref CPLAT_OK を返します。
      *  @see            cplat_argparser_handle_get_register_error
      *
      *  @par            スレッド セーフ
@@ -1081,6 +1176,11 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、register 系エラーの対象名を取得します。
+     *  @param[in]      index   取得するエラーの番号 (0 起点、発生順)。
+     *  @return         エラーの対象を示す文字列 (オプション名または位置引数名) を返します。\n
+     *                  @p index が範囲外の場合と対象がない場合は NULL を返します。\n
+     *                  返却する文字列はパーサーが所有します。次回の cplat_argparser_init() または
+     *                  プロセス終了時の自動解放まで有効です。
      *  @see            cplat_argparser_handle_get_register_error_target
      *
      *  @par            スレッド セーフ
@@ -1115,7 +1215,11 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、register 系エラーのメッセージを組み立てます。
-     *
+     *  @param[in]      index        取得するエラーの番号 (0 起点、発生順)。
+     *                               cplat_argparser_get_register_error_count() 以上を指定してはなりません。
+     *  @param[out]     buffer       メッセージの格納先バッファーです。NULL を渡してはなりません。\n
+     *                               常に NUL 終端します。
+     *  @param[in]      buffer_size  @p buffer のバイト数です。1 以上を指定してください。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *  @see            cplat_argparser_handle_get_register_error_message
@@ -1153,11 +1257,12 @@ extern "C"
 
     /**
      *  @brief          プロセス共有の既定パーサーの、register 系エラーのメッセージを全件出力します。
+     *  @param[in]      stream  出力先ストリームです (stdout / stderr など)。NULL を渡してはなりません。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *
      *  @p stream への書き込みの失敗は戻り値で返しません。呼び出し元が @p stream を `ferror()` で検査してください。
      *
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *  @see            cplat_argparser_handle_print_register_error_messages
      *
      *  @par            スレッド セーフ

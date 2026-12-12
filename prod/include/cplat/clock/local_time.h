@@ -9,7 +9,7 @@
  *  UTC と年月日時分秒を保持し、必要な属性だけを OS の現在規則で補完します。
  *
  *  @par            スレッド セーフ
- *  タイムゾーン設定を並行変更せず、同じ `cplat_local_time` を同時に更新しない場合、異なる値に対する呼び出しは並行実行できます。
+ *  タイム ゾーン設定を並行変更せず、同じ `cplat_local_time` を同時に更新しない場合、異なる値に対する呼び出しは並行実行できます。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
  *
@@ -233,6 +233,7 @@ extern "C"
      *  @retval         CPLAT_OK 取得に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 値または出力先が不正です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 暦日時を表現できません。
+     *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は値と出力先を変更しません。
      */
@@ -315,6 +316,7 @@ extern "C"
      *  @param[out]     nanosecond_out ナノ秒の格納先です。NULL は許可しません。
      *  @retval         CPLAT_OK 取得に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 必須ポインターまたは日時が不正です。
+     *  @retval         CPLAT_ERR_OUT_OF_RANGE 暦日時を表現できません。
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  暦属性が未計算ならまとめて補完します。失敗時は値と全出力を変更しません。
@@ -328,6 +330,7 @@ extern "C"
      *  @param[in,out]  value 補完する値です。NULL は許可しません。
      *  @retval         CPLAT_OK すべての属性が確定しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 値が不正または不存在日時です。
+     *  @retval         CPLAT_ERR_OUT_OF_RANGE 暦日時または UTC 時刻を表現できません。
      *  @retval         CPLAT_ERR_UNSUPPORTED 必要な規則を対応範囲内で確定できません。
      *
      *  失敗時は値と既知ビットを変更しません。
@@ -341,6 +344,7 @@ extern "C"
      *                  @ref CPLAT_LOCAL_TIME_AMBIGUOUS_LATER を指定します。
      *  @retval         CPLAT_OK 更新に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 値または要求が不正です。
+     *  @retval         CPLAT_ERR_OUT_OF_RANGE 暦日時を表現できません。
      *  @retval         CPLAT_ERR_UNSUPPORTED 分解日時を確定できません。
      *
      *  失敗時は値と既知ビットを変更しません。
@@ -356,6 +360,7 @@ extern "C"
      *  @retval         CPLAT_OK 計算に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正表現、または無期限です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
+     *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は出力先を変更しません。
      */
@@ -370,6 +375,7 @@ extern "C"
      *  @retval         CPLAT_OK 計算に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT ポインター、不正表現、または無期限です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果を表現できません。
+     *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  失敗時は出力先を変更しません。
      */
@@ -385,8 +391,10 @@ extern "C"
      *  @retval         CPLAT_OK 計算に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 入力日時または出力先が不正です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果の年を 1970〜9999 で表現できません。
+     *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
-     *  時分秒とナノ秒を保ち、UTC は未計算にします。失敗時は出力先を変更しません。
+     *  時分秒とナノ秒を保ち、@p days が 0 以外の場合は UTC を未計算にします (@p days が 0 の場合は入力をそのまま複製します)。
+     *  失敗時は出力先を変更しません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_local_time_add_days(const cplat_local_time *value, int64_t days,
                                                          cplat_local_time *value_out);
@@ -399,6 +407,7 @@ extern "C"
      *  @retval         CPLAT_OK 計算に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 入力日時または出力先が不正です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果の年を 1970〜9999 で表現できません。
+     *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  同じ日がない月は月末へ丸めます。失敗時は出力先を変更しません。
      */
@@ -413,6 +422,7 @@ extern "C"
      *  @retval         CPLAT_OK 計算に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 入力日時または出力先が不正です。
      *  @retval         CPLAT_ERR_OUT_OF_RANGE 結果の年を 1970〜9999 で表現できません。
+     *  @retval         CPLAT_ERR_UNSUPPORTED 必要な OS 規則を利用できません。
      *
      *  閏日に同じ日がない年は月末へ丸めます。失敗時は出力先を変更しません。
      */

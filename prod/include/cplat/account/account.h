@@ -52,16 +52,16 @@ extern "C"
 {
 #endif /* __cplusplus */
 
-/** アカウント識別子の値の最大長 [byte]。Windows の SECURITY_MAX_SID_SIZE に合わせる。 */
+/** @brief アカウント識別子の値の最大長 [byte] です。Windows の SECURITY_MAX_SID_SIZE に合わせます。 */
 #define CPLAT_ACCOUNT_ID_VALUE_SIZE 68U
 
-/** アカウント識別子の文字列表現を収める配列の大きさ [byte]。SID の文字列の最大 183 文字と終端を収める。 */
+/** @brief アカウント識別子の文字列表現を収める配列の大きさ [byte] です。SID の文字列の最大 183 文字と終端を収めます。 */
 #define CPLAT_ACCOUNT_ID_TEXT_SIZE 192U
 
-/** アカウントの名前を収める配列の大きさ [byte]。Windows の「ドメイン\名前」(各 256 文字) の UTF-8 と終端を収める。 */
+/** @brief アカウントの名前を収める配列の大きさ [byte] です。Windows の「ドメイン\名前」(各 256 文字) の UTF-8 と終端を収めます。 */
 #define CPLAT_ACCOUNT_NAME_SIZE 1540U
 
-    /** アカウントの種別。 */
+    /** @brief アカウントの種別です。 */
     typedef enum cplat_account_kind
     {
         CPLAT_ACCOUNT_KIND_NONE = 0, /**< 識別子が未設定。 */
@@ -70,7 +70,7 @@ extern "C"
     } cplat_account_kind;
     static_assert(sizeof(cplat_account_kind) == sizeof(int), "cplat_account_kind must be int-sized");
 
-    /** 現在のプロセスから取得するアカウントの区分。 */
+    /** @brief 現在のプロセスから取得するアカウントの区分です。 */
     typedef enum cplat_account_current
     {
         CPLAT_ACCOUNT_CURRENT_REAL = 1, /**< Linux: 実 ID / Windows: プロセスのトークン。 */
@@ -79,7 +79,7 @@ extern "C"
     } cplat_account_current;
     static_assert(sizeof(cplat_account_current) == sizeof(int), "cplat_account_current must be int-sized");
 
-    /** アカウント識別子。値型であり、代入でコピーできます。 */
+    /** @brief アカウント識別子です。値型であり、代入でコピーできます。 */
     typedef struct cplat_account_id
     {
         cplat_account_kind kind; /**< 種別。 */
@@ -245,7 +245,8 @@ extern "C"
      *  @param[in]      left  1 つ目の識別子。NULL 可。
      *  @param[in]      right 2 つ目の識別子。NULL 可。
      *  @return         `kind`、`size`、`value` の先頭 `size` [byte] がすべて等しい場合は 1、
-     *                  それ以外は 0 を返します。どちらかが NULL の場合は 0 を返します。
+     *                  それ以外は 0 を返します。どちらかが NULL の場合、または `size` が
+     *                  @ref CPLAT_ACCOUNT_ID_VALUE_SIZE を超える場合は 0 を返します。
      *
      *  `value` の `size` より後ろは比較しません。
      *
