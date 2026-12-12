@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-13 08:37:46 JST
+最終更新日時: 2026-12-13 08:53:13 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -23,7 +23,7 @@ Table: Windows の長いパスの決定
 | [LADR-004](#ladr-004-昇格プロセスの報告先のパス) | 昇格プロセスの報告先のパス | 2026-12-13 | [Q-010](261213-windows-long-path-cplat-discussion.md#q-010-昇格プロセスの報告先のパスの保持) |
 | [LADR-005](#ladr-005-porter-test-と-porter-の結合テスト) | porter-test と porter の結合テスト | 2026-12-13 | [Q-011](261213-windows-long-path-cplat-discussion.md#q-011-porter-test-の一時ファイルのパスの扱い)、[Q-012](261213-windows-long-path-cplat-discussion.md#q-012-長い一時ディレクトリでの-porter-の結合テスト) |
 | [LADR-006](#ladr-006-dll-に依存する実行ファイルの起動の制約) | DLL に依存する実行ファイルの起動の制約 | 2026-12-13 | [Q-013](261213-windows-long-path-cplat-discussion.md#q-013-dll-に依存する実行ファイルの配置の制約の扱い)、[Q-014](261213-windows-long-path-cplat-discussion.md#q-014-cplat-に依存しない-dll-との比較)、[Q-027](261213-windows-long-path-cplat-discussion.md#q-027-ローダーの原因を特定する手段)、[Q-028](261213-windows-long-path-cplat-discussion.md#q-028-ローダーの原因の特定の到達点) |
-| [LADR-007](#ladr-007-longpathaware-の既定での導入) | longPathAware の既定での導入 | 2026-12-13 | [Q-015](261213-windows-long-path-cplat-discussion.md#q-015-マニフェストの手順の範囲)、[Q-029](261213-windows-long-path-cplat-discussion.md#q-029-longpathaware-を既定にする方法) |
+| [LADR-007](#ladr-007-longpathaware-の既定での導入) | longPathAware の既定での導入 | 2026-12-13 | [Q-015](261213-windows-long-path-cplat-discussion.md#q-015-マニフェストの手順の範囲)、[Q-029](261213-windows-long-path-cplat-discussion.md#q-029-longpathaware-を既定にする方法)、[Q-034](261213-windows-long-path-cplat-discussion.md#q-034-マニフェストの既定の指定の名前)、[Q-035](261213-windows-long-path-cplat-discussion.md#q-035-従来の指定の値-utf8-の扱い) |
 | [LADR-008](#ladr-008-windows-だけの成果物の長さの数え方) | Windows だけの成果物の長さの数え方 | 2026-12-13 | [Q-016](261213-windows-long-path-cplat-discussion.md#q-016-windows-だけの成果物の長さの数え方) |
 | [LADR-009](#ladr-009-testfw-の-windows-api-の-mock) | testfw の Windows API の mock | 2026-12-13 | [Q-017](261213-windows-long-path-cplat-discussion.md#q-017-testfw-の-windows-api-の-mock-の追加)、[Q-031](261213-windows-long-path-cplat-discussion.md#q-031-testfw-に-mock-を加える-api-の範囲) |
 | [LADR-010](#ladr-010-実機での確認) | 実機での確認 | 2026-12-13 | [Q-018](261213-windows-long-path-cplat-discussion.md#q-018-実際の昇格を含む往復の確認)、[Q-019](261213-windows-long-path-cplat-discussion.md#q-019-unc-のパスの確認)、[Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認)、[Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法) |
@@ -202,12 +202,14 @@ cplat の DLL に依存する実行ファイルを、`MAX_PATH` を超えるデ�
 
 `longPathAware` を既定で導入します。調査では導入を見送るべき問題は見つかりませんでした。`framework/makefw/docs/windows-utf8-console.md` を改め、取り出した XML に `activeCodePage` と `longPathAware` の両方が残ることを確かめます。既定にする方法と範囲、レジストリの両方の値での確認は、追加の質問で決めます。問題が見つかった場合はユーザーに報告します。
 
-`longPathAware` は、既存の `utf8` のマニフェストに加える方式で導入します。指定の名前は今後の設定の追加も想定した名前に変えます (名前と従来の `utf8` の扱いは確認中)。
+`longPathAware` は、makefw の既定のマニフェストに加える方式で導入します。既定のマニフェストの指定は `WIN32_MANIFEST = standard`、ファイル名は `standard.manifest` に改め、従来の `utf8` の指定は受け付けません。リポジトリ内の指定 (`app/makepart.mk`) は同じ変更で書き換えます。
 
 ### 経緯
 
 - [Q-015](261213-windows-long-path-cplat-discussion.md#q-015-マニフェストの手順の範囲) で B (`longPathAware` を既定で導入する) を選択。補足は「全実行ファイルの動作の変更ではあるが、特別の注意は不要という認識。問題が予想される場合は A もありうる。問題があったらユーザーに報告すること」。調査の結果、導入を見送るべき問題はなく、BL-024 はこの導入で解消しない見込みであることを Assessment に記録しました。
 - [Q-029](261213-windows-long-path-cplat-discussion.md#q-029-longpathaware-を既定にする方法) で A を選択。既存の `utf8` のマニフェストに `longPathAware` を加えます。補足: マニフェスト名 `utf8` は、今後も想定した適切な名称に変更すべきでは。
+- [Q-034](261213-windows-long-path-cplat-discussion.md#q-034-マニフェストの既定の指定の名前) で B を選択。指定の名前を `standard` にします。
+- [Q-035](261213-windows-long-path-cplat-discussion.md#q-035-従来の指定の値-utf8-の扱い) で A を選択。従来の `utf8` は受け付けず、リポジトリ内の指定を同じ変更で書き換えます。
 
 ## LADR-008 Windows だけの成果物の長さの数え方
 
