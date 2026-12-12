@@ -257,6 +257,27 @@ class TraceOutputTest(unittest.TestCase):
         wrapper = gen.emit_wrapper(self.document, self.strings[0])
         self.assertIn("cplat_process_get_pid(), cplat_process_get_tid()", wrapper)
 
+    def test_wrapper_emits_thread_safety_after_return(self):
+        wrapper = gen.emit_wrapper(self.document, self.strings[0])
+        lines = wrapper.splitlines()
+        with_source_index = next(index for index, line in enumerate(lines) if "_with_source(" in line)
+        doc_lines = lines[:with_source_index]
+        return_index = next(index for index, line in enumerate(doc_lines) if "@return" in line)
+
+        self.assertEqual("     *  @par            スレッド セーフ", doc_lines[return_index + 1])
+        self.assertNotIn("@LIBRARY@", wrapper)
+
+    def test_wrapper_shares_thread_safety_with_write_declaration(self):
+        # キーごとのラッパーと <prefix>_write の宣言は、同じ文面のスレッド セーフを出力する。
+        wrapper = gen.emit_wrapper(self.document, self.strings[0])
+        header = gen.emit_header(self.document, self.strings, "example.jsonc")
+        expected = gen.expand(gen.TRACE_WRITE_THREAD_SAFETY, "sample_trace", gen.LIBRARY_PREFIX)
+        write_index = header.index("int sample_trace_write(int string_key, ...);")
+
+        self.assertIn(expected, wrapper + "\n")
+        self.assertIn(expected + "     */\n    int sample_trace_write(", header)
+        self.assertLess(header.index(expected), write_index)
+
     def test_macro_passes_call_site(self):
         wrapper = gen.emit_wrapper(self.document, self.strings[0])
         self.assertIn(
@@ -739,14 +760,30 @@ class GeneratedOutputTest(unittest.TestCase):
         lines = wrapper.splitlines()
         details_index = lines.index("     *  あを組み立てます。")
         return_index = next(index for index, line in enumerate(lines) if "@return" in line)
+        thread_index = lines.index("     *  @par            スレッド セーフ")
         remark_index = lines.index("     *  @remark         あを組み立てます。")
         format_index = next(index for index, line in enumerate(lines) if "@par            書式" in line)
 
         self.assertLess(details_index, return_index)
         self.assertLess(return_index, remark_index)
         self.assertLess(remark_index, format_index)
-        self.assertEqual(return_index + 1, remark_index)
+        # @return の直後にスレッド セーフの記載が入り、その後に @remark が続く。
+        self.assertEqual(return_index + 1, thread_index)
+        self.assertLess(thread_index, remark_index)
         self.assertEqual(remark_index + 1, format_index)
+
+    def test_typed_formatter_emits_thread_safety_after_return(self):
+        wrapper = gen.emit_wrapper(self.document, self.strings[0])
+        lines = wrapper.splitlines()
+        return_index = next(index for index, line in enumerate(lines) if "@return" in line)
+        thread_index = lines.index("     *  @par            スレッド セーフ")
+        format_index = next(index for index, line in enumerate(lines) if "@par            書式" in line)
+
+        self.assertEqual(return_index + 1, thread_index)
+        self.assertLess(thread_index, format_index)
+        self.assertEqual("     *  本関数は条件付きスレッド セーフです。\\n", lines[thread_index + 1])
+        self.assertIn("     *  @c cplat_string_catalog_set_language で言語を設定しておらず、", wrapper)
+        self.assertNotIn("@LIBRARY@", wrapper)
 
     def test_source_emits_remarks(self):
         self.document["strings"][0]["remarks"] = ["補足", "説明"]

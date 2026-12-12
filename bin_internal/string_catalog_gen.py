@@ -860,6 +860,7 @@ def emit_trace_wrapper(document: dict, entry: dict) -> str:
         lines.append(f"{continuation}引数種別は @c {kind_constant(document, argument['kind'])} です。")
 
     lines.append(f"     *  @return         戻り値は @c {module}_write と同じです。")
+    lines.extend(expand(TRACE_WRITE_THREAD_SAFETY, module, LIBRARY_PREFIX).splitlines())
     lines.append("     */")
 
     parameters = [parameter_declaration(argument) for argument in arguments + macro_context]
@@ -945,6 +946,7 @@ def emit_wrapper(document: dict, entry: dict) -> str:
 
     module = document["module_prefix"]
     lines.append(f"     *  @return         戻り値は @c {module}_format と同じです。")
+    lines.extend(expand(FORMAT_WRAPPER_THREAD_SAFETY, module, LIBRARY_PREFIX).splitlines())
 
     lines.extend(remark_doc_lines(entry))
     lines.extend(format_par_lines(document, entry))
@@ -1435,7 +1437,37 @@ ACCESSOR_DECLARATIONS = """\
 """
 
 
-TRACE_WRITE_DECLARATION = """\
+# 文字列キーごとの型付きラッパーのスレッド セーフの記載。
+# ラッパーは <prefix>_format を呼ぶだけのため、同関数と同じ条件を記載する。
+FORMAT_WRAPPER_THREAD_SAFETY = """\
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\\n
+     *  言語設定を同時に変更しない場合は、同時に実行できます。\\n
+     *  他スレッドが言語設定を変更する場合は、呼び出し側で同期してください。\\n
+     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、
+     *  環境変数から言語を決定します。\\n
+     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
+"""
+
+
+# トレースのキーごとのラッパーと <prefix>_write の宣言が共用するスレッド セーフの記載。
+# ラッパーは <prefix>_write を呼ぶだけで条件が同じため、文面を 1 か所にまとめて食い違いを防ぐ。
+TRACE_WRITE_THREAD_SAFETY = """\
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\\n
+     *  出力先の設定、条件式フィルターの接続、および言語設定を同時に変更しない場合は、同時に実行できます。\\n
+     *  他スレッドがそれらを同時に変更する場合は、呼び出し側で同期してください。\\n
+     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、
+     *  環境変数から言語を決定します。\\n
+     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。\\n
+     *  接続したスロットへの @c @LIBRARY@_filter_slot_attach_source とは、同時に呼び出さないでください。\\n
+     *  出力先のトレーサーを @c CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED で生成した場合は、
+     *  同じトレーサーへの呼び出しを呼び出し側で直列化してください。
+"""
+
+
+TRACE_WRITE_DECLARATION = (
+    """\
     /**
      *  @brief          本カタログの出力先となるトレーサーを設定します。
      *  @param[in]      tracer 出力先のトレーサー ハンドル。NULL を指定すると出力しない状態へ戻します。
@@ -1566,19 +1598,13 @@ TRACE_WRITE_DECLARATION = """\
      *  @c @MODULE@_set_filter で接続した条件式に一致した場合は、@c CPLAT_TRACE_LEVEL_TO_FORCE で強制出力のレベルへ変更します。\\n
      *  呼び出し位置は引数として受け取るため、トレース側で重ねて付与しません。
      *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\\n
-     *  出力先の設定、条件式フィルターの接続、および言語設定を同時に変更しない場合は、同時に実行できます。\\n
-     *  他スレッドがそれらを同時に変更する場合は、呼び出し側で同期してください。\\n
-     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、
-     *  環境変数から言語を決定します。\\n
-     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。\\n
-     *  接続したスロットへの @c @LIBRARY@_filter_slot_attach_source とは、同時に呼び出さないでください。\\n
-     *  出力先のトレーサーを @c CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED で生成した場合は、
-     *  同じトレーサーへの呼び出しを呼び出し側で直列化してください。
+"""
+    + TRACE_WRITE_THREAD_SAFETY
+    + """\
      */
     @EXPORT@int @API@@MODULE@_write(int string_key, ...);
 """
+)
 
 
 TRACE_SOURCE_TAIL = """\
