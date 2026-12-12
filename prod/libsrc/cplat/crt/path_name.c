@@ -4,7 +4,7 @@
  *  @brief          パス文字列からベース名・親ディレクトリ・拡張子を取り出す API を実装します。
  *
  *  basename / dirname / extension / セパレータ補完付き結合を提供します。\n
- *  プラットフォーム分岐を持たない純粋な文字列処理です。
+ *  プラットフォームで分岐するのは、結合で断片の境界を区切りとみなす文字の判定だけです。
  *
  *******************************************************************************
  */
@@ -17,6 +17,7 @@
 #include <string.h>
 
 static int path_is_sep(const char c);
+static int path_is_join_sep(const char c);
 static int copy_path_name_text(char *path_out, const size_t path_size, cplat_error *detail_out, const char *text);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -216,7 +217,7 @@ int cplat_vpath_join_n(char *path_out, const size_t path_size, cplat_error *deta
                 continue;
             }
 
-            part_starts_with_sep = path_is_sep(part[0]);
+            part_starts_with_sep = path_is_join_sep(part[0]);
 
             if (have_prev_nonempty)
             {
@@ -251,7 +252,7 @@ int cplat_vpath_join_n(char *path_out, const size_t path_size, cplat_error *deta
             required_size += part_len - skip_leading;
 
             have_prev_nonempty = 1;
-            prev_ends_with_sep = path_is_sep(part[part_len - 1u]);
+            prev_ends_with_sep = path_is_join_sep(part[part_len - 1u]);
         }
     }
 
@@ -271,8 +272,8 @@ int cplat_vpath_join_n(char *path_out, const size_t path_size, cplat_error *deta
 
         if (offset > 0u)
         {
-            int prev_ends_with_sep = path_is_sep(path_out[offset - 1u]);
-            int part_starts_with_sep = path_is_sep(part[0]);
+            int prev_ends_with_sep = path_is_join_sep(path_out[offset - 1u]);
+            int part_starts_with_sep = path_is_join_sep(part[0]);
 
             if (prev_ends_with_sep && part_starts_with_sep)
             {
@@ -314,9 +315,27 @@ int cplat_path_join_n(char *path_out, const size_t path_size, cplat_error *detai
     return result;
 }
 
+/*
+ * basename / dirname / extension 系で区切りとみなす文字かを判定する。
+ * 全プラットフォームで '/' と '\\' を区切りとみなす (path.h の「basename / dirname / extension 系の例外」)。
+ */
 static int path_is_sep(const char c)
 {
     return c == '/' || c == '\\';
+}
+
+/*
+ * cplat_vpath_join_n() が断片の境界 (前の断片の末尾と次の断片の先頭) で区切りとみなす文字かを判定する。
+ * Linux では '/' だけを区切りとみなし、'\\' は通常の文字として扱う。
+ * Windows では '/' と '\\' の両方を区切りとみなす。
+ */
+static int path_is_join_sep(const char c)
+{
+#if defined(PLATFORM_LINUX)
+    return c == '/';
+#elif defined(PLATFORM_WINDOWS)
+    return c == '/' || c == '\\';
+#endif /* PLATFORM_ */
 }
 
 /*

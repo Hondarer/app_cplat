@@ -78,6 +78,52 @@ TEST_F(pathNameJoinTest, preserves_leading_separator_at_boundary)
     EXPECT_STREQ("a/b", actual);     // [確認_正常系] - actual が "a/b" であること。
 }
 
+// 前の断片の末尾の '\\' を、Windows では区切り、Linux では通常の文字として扱うことの確認
+TEST_F(pathNameJoinTest, treats_trailing_backslash_at_boundary_by_platform_rule)
+{
+    // Arrange
+    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+#if defined(PLATFORM_LINUX)
+    const char *expected = "a\\/b"; // [状態] - 期待値を、'\\' の後ろに '/' を補完した "a\\/b" とする。
+#elif defined(PLATFORM_WINDOWS)
+    const char *expected = "a\\b"; // [状態] - 期待値を、'\\' を区切りとみなして補完しない "a\\b" とする。
+#endif /* PLATFORM_ */
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a\\",
+                                     "b"); // [手順] - 末尾に '\\' を持つ断片を指定して cplat_path_join() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - actual が expected と一致すること。(Windows では "a\\b"、Linux では "a\\/b" であることの確認)
+    EXPECT_STREQ(expected, actual);
+}
+
+// 次の断片の先頭の '\\' を、Windows では区切り、Linux では通常の文字として扱うことの確認
+TEST_F(pathNameJoinTest, treats_leading_backslash_at_boundary_by_platform_rule)
+{
+    // Arrange
+    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+#if defined(PLATFORM_LINUX)
+    const char *expected = "a/\\b"; // [状態] - 期待値を、'\\' の前に '/' を補完した "a/\\b" とする。
+#elif defined(PLATFORM_WINDOWS)
+    const char *expected = "a\\b"; // [状態] - 期待値を、'\\' を区切りとみなして補完しない "a\\b" とする。
+#endif /* PLATFORM_ */
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a",
+                                     "\\b"); // [手順] - 先頭に '\\' を持つ断片を指定して cplat_path_join() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - actual が expected と一致すること。(Windows では "a\\b"、Linux では "a/\\b" であることの確認)
+    EXPECT_STREQ(expected, actual);
+}
+
 // 先頭断片の絶対パス性が保持されることの確認
 TEST_F(pathNameJoinTest, preserves_absolute_first_fragment)
 {
