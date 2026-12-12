@@ -33,12 +33,12 @@
 #include <limits.h>
 #include <stddef.h>
 
-#define CPLAT_CRYPTO_RANDOM_MAX_BYTES ((size_t)INT_MAX) /**< @ref cplat_random_bytes で指定できる最大バイト数。 */
-
 /**
  *  @ingroup        CPLAT_CRYPTO
  *  @{
  */
+
+#define CPLAT_CRYPTO_RANDOM_MAX_BYTES ((size_t)INT_MAX) /**< @ref cplat_random_bytes で指定できる最大バイト数。 */
 
 #ifdef __cplusplus
 extern "C"

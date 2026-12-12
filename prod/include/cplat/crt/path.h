@@ -108,11 +108,13 @@
     #define PLATFORM_NULL_DEVICE_PATH "NUL"
 #endif /* DOXYGEN */
 
+/** @cond */
 #define CPLAT_PATH_CONCAT_COUNT_IMPL(_1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, count, \
                                      ...) \
     count
 #define CPLAT_PATH_CONCAT_COUNT(...) \
     CPLAT_PATH_CONCAT_COUNT_IMPL(__VA_ARGS__, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1)
+/** @endcond */
 
 /**
  *  @brief          パス断片を指定順にそのまま連結します。
@@ -123,6 +125,7 @@
  *                  エラー詳細を設定せず、返却しません。
  *                  NULL 以外を指定した場合、成功時は空の値を格納します。
  *  @param[in]      ...        連結する UTF-8 文字列断片。1 個以上 16 個以下を指定してください。
+ *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
  *
  *  断片は自動補正せず、そのまま連結されます。\n
  *  断片が 16 個を超える場合は cplat_path_concat_n() (または cplat_path_join_n()) を使用してください。\n
@@ -143,6 +146,7 @@
  *                  エラー詳細を設定せず、返却しません。
  *                  NULL 以外を指定した場合、成功時は空の値を格納します。
  *  @param[in]      ...        連結する UTF-8 文字列断片。1 個以上 16 個以下を指定してください。
+ *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
  *
  *  cplat_path_concat() と異なり、断片間に @ref PLATFORM_PATH_SEP を自動的に補完します。\n
  *  断片が 16 個を超える場合は cplat_path_concat_n() (または cplat_path_join_n()) を使用してください。\n
@@ -166,7 +170,7 @@ extern "C"
      *
      *  環境変数や設定ファイルから読み取ったパスに Windows スタイルの '\\' が含まれる場合に
      *  使用します。\n
-     *  本ライブラリが出力するパス (@p path_out 等) はすでに @ref PLATFORM_PATH_SEP (`"/"`) に
+     *  本ライブラリが出力するパス (`path_out` 等) はすでに @ref PLATFORM_PATH_SEP (`"/"`) に
      *  正規化済みのため、本関数を呼び出す必要はありません。
      *
      *  @par            スレッド セーフ
@@ -183,7 +187,9 @@ extern "C"
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
      *  @param[in]      path        入力パス (UTF-8)。NULL および空文字は渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
-     *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_INVALID_ENCODING 、
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、@ref CPLAT_ERR_NOT_FOUND 、@ref CPLAT_ERR_UNKNOWN などの
+     *                  共通結果コードを返します。
      *
      *  相対パスはカレント ディレクトリ基準で絶対化します。\n
      *  Linux では realpath() による symlink 解決を可能な範囲で試み、失敗した場合は
@@ -321,8 +327,8 @@ extern "C"
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL のいずれかを返します。
      *
      *  断片は自動補正せず、そのまま連結されます。\n
-     *  いずれかの断片が NULL、または @p part_count が 0 の場合は EINVAL を返します。\n
-     *  結果が @p path_out に収まらない場合は ENAMETOOLONG を返します。
+     *  いずれかの断片が NULL、または @p part_count が 0 の場合は @ref CPLAT_ERR_INVALID_ARGUMENT (詳細 `EINVAL`) を返します。\n
+     *  結果が @p path_out に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL (詳細 `ENAMETOOLONG`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -383,8 +389,8 @@ extern "C"
      *  出力は常に @ref PLATFORM_PATH_SEP (`"/"`) 区切りに正規化されます。\n
      *  本関数は `'\\'` もセパレータとして扱います。詳細は本ヘッダー冒頭の
      *  「basename / dirname / extension 系の例外」を参照してください。\n
-     *  いずれかの引数が不正な場合は EINVAL、結果が @p path_out に収まらない場合は
-     *  ENAMETOOLONG を返します。
+     *  いずれかの引数が不正な場合は @ref CPLAT_ERR_INVALID_ARGUMENT (詳細 `EINVAL`)、
+     *  結果が @p path_out に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL (詳細 `ENAMETOOLONG`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -426,8 +432,8 @@ extern "C"
      *  拡張子が見つからない場合は @p path をそのままコピーします。\n
      *  本関数は `'\\'` もセパレータとして扱います。詳細は本ヘッダー冒頭の
      *  「basename / dirname / extension 系の例外」を参照してください。\n
-     *  いずれかの引数が不正な場合は EINVAL、結果が @p path_out に収まらない場合は
-     *  ENAMETOOLONG を返します。
+     *  いずれかの引数が不正な場合は @ref CPLAT_ERR_INVALID_ARGUMENT (詳細 `EINVAL`)、
+     *  結果が @p path_out に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL (詳細 `ENAMETOOLONG`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -453,8 +459,8 @@ extern "C"
      *  先頭断片が `'/'` から始まる場合、その絶対パスとしての性質は保持されます。\n
      *  断片の途中にある連続セパレータや `'\\'` は正規化しません。必要な場合は
      *  事前に cplat_path_normalize_sep() を適用してください。\n
-     *  いずれかの断片が NULL、または @p part_count が 0 の場合は EINVAL を返します。\n
-     *  結果が @p path_out に収まらない場合は ENAMETOOLONG を返します。
+     *  いずれかの断片が NULL、または @p part_count が 0 の場合は @ref CPLAT_ERR_INVALID_ARGUMENT (詳細 `EINVAL`) を返します。\n
+     *  結果が @p path_out に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL (詳細 `ENAMETOOLONG`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

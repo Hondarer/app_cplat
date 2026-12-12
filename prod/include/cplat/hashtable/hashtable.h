@@ -135,11 +135,12 @@ extern "C"
     } cplat_hashtable_field_type;
     static_assert(sizeof(cplat_hashtable_field_type) == sizeof(int), "cplat_hashtable_field_type must be int-sized");
 
-/** @ref CPLAT_HASHTABLE_FIELD_FIXED_STRING の別名 (互換用のキー格納形式定数) です。 */
+/** @brief @ref CPLAT_HASHTABLE_FIELD_FIXED_STRING の別名 (互換用のキー格納形式定数) です。 */
 #define CPLAT_HASHTABLE_KEY_STRING CPLAT_HASHTABLE_FIELD_FIXED_STRING
-/** @ref CPLAT_HASHTABLE_FIELD_BINARY の別名 (互換用のキー格納形式定数) です。 */
+/** @brief @ref CPLAT_HASHTABLE_FIELD_BINARY の別名 (互換用のキー格納形式定数) です。 */
 #define CPLAT_HASHTABLE_KEY_BINARY CPLAT_HASHTABLE_FIELD_BINARY
-    typedef cplat_hashtable_field_type cplat_hashtable_key_type;
+    typedef cplat_hashtable_field_type
+        cplat_hashtable_key_type; /**< @ref cplat_hashtable_field_type の別名 (互換用のキー格納形式型) です。 */
 
 #define CPLAT_HASHTABLE_LIFETIME_INFINITE 255 /**< 削除済みを空へ戻さない寿命です。 */
 
@@ -227,7 +228,7 @@ extern "C"
      *
      *  @p mgmt_size_out と @p data_size_out の両方に NULL を渡してはなりません。\n
      *  @ref cplat_hashtable_create と同じ基準で @p config を検証します。\n
-     *  @p timestamp_scope は管理領域サイズに使います。\n
+     *  `timestamp_scope` は管理領域サイズに使います。\n
      *  フィールド型、固定長サイズ、可変長ストレージ容量はレイアウトに使います。
      *
      *  @par            スレッド セーフ
@@ -239,9 +240,9 @@ extern "C"
     /**
      *  @brief          ハッシュ テーブルを構築します。
      *  @param[in]      config         設定。NULL を渡してはなりません。
-     *  @param[in]      buf_mgmt       管理領域。NULL のときは内部確保します。
+     *  @param[out]     buf_mgmt       管理領域。NULL のときは内部確保します。
      *  @param[in]      buf_mgmt_size  @p buf_mgmt のバイト数。@p buf_mgmt が NULL のときは無視します。
-     *  @param[in]      buf_data       データ領域。NULL のときは内部確保します。
+     *  @param[out]     buf_data       データ領域。NULL のときは内部確保します。
      *  @param[in]      buf_data_size  @p buf_data のバイト数。@p buf_data が NULL のときは無視します。
      *  @param[out]     ht_out         ハンドルの格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
@@ -255,7 +256,7 @@ extern "C"
      *  ともに非 NULL のとき、容量不足やアラインメント不正なら領域へアクセスせずに失敗します。\n
      *  容量不足は @ref CPLAT_ERR_BUFFER_TOO_SMALL 、アラインメント不正は
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p timestamp_scope は @ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE または
+     *  `timestamp_scope` は @ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE または
      *  @ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD である必要があります。\n
      *  @p buf_mgmt は内部ヘッダーのアラインメント境界が必要です。\n
      *  @p buf_data に必要な境界は値の形式で決まります。固定長値で value_align が 0 の
@@ -330,19 +331,20 @@ extern "C"
 
     /**
      *  @brief          構築済み領域へ、既存内容を保ったまま再接続します。
-     *  @param[in,out]  buf_mgmt       初期化済み管理領域。NULL を渡してはなりません。
+     *  @param[in]      buf_mgmt       初期化済み管理領域。NULL を渡してはなりません。
      *  @param[in]      buf_mgmt_size  @p buf_mgmt のバイト数。
      *  @param[in]      buf_data       データ領域。NULL を渡してはなりません。
      *  @param[in]      buf_data_size  @p buf_data のバイト数。
      *  @param[out]     ht_out         ハンドルの格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
-     *                  @ref CPLAT_ERR_CORRUPT_DESCRIPTOR 。
+     *                  @ref CPLAT_ERR_CORRUPT_DESCRIPTOR 、@ref CPLAT_ERR_VERSION_MISMATCH 。
      *
+     *  失敗時は *@p ht_out を NULL にします。\n
      *  マジックと版番号、ヘッダー範囲、保存されている設定と件数を検証します。\n
      *  保存ヘッダーが不正な場合は @ref CPLAT_ERR_CORRUPT_DESCRIPTOR 、版番号が異なる場合は
      *  @ref CPLAT_ERR_VERSION_MISMATCH です。\n
-     *  管理領域のアラインメント不正は @ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *  管理領域またはデータ領域のアラインメント不正は @ref CPLAT_ERR_INVALID_ARGUMENT 、
      *  管理領域またはデータ領域の容量不足は @ref CPLAT_ERR_BUFFER_TOO_SMALL です。\n
      *  チェーンの整合性は検証しないため、必要なら直後に
      *  @ref cplat_hashtable_validate を呼び出してください。\n
@@ -363,7 +365,7 @@ extern "C"
      *  @brief          内部整合性を検証します。
      *  @param[in]      ht  対象。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_CORRUPT_DESCRIPTOR 、@ref CPLAT_ERR_VERSION_MISMATCH 。
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_CORRUPT_DESCRIPTOR 。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n
@@ -459,13 +461,15 @@ extern "C"
 
     /**
      *  @brief          キーを新規追加します。
-     *  @param[in,out]  ht              対象。NULL を渡してはなりません。
+     *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
      *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
      *  @param[in]      deleted_policy  削除済みの同一キーが見つかった場合の振る舞い。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_DUPLICATE_KEY 、
-     *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_STORAGE_FULL 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  文字列キーは key_size バイト以内に NUL が無いと
      *  @ref CPLAT_ERR_OUT_OF_RANGE です。\n
@@ -487,8 +491,8 @@ extern "C"
      *  @ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD のときは、レコードにも変更時刻を刻み、
      *  増やしたあとのテーブルの世代カウンターをレコードの世代カウンターにします。\n
      *  該当キーが存在せず、空き (status=0) のレコードも無い場合、
-     *  @p reuse_deleted が有効 (非 0) なら削除中 (status>=2) のレコードを再利用します。\n
-     *  status が最大、同点なら変更時刻が最も古い (@ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE
+     *  `reuse_deleted` が有効 (非 0) なら削除中 (status>=2) のレコードを再利用します。\n
+     *  status が最大、同点なら世代カウンターが最も小さい (@ref CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE
      *  のときはレコード番号が最も小さい) レコードを選び、そこにあった削除中のキーを
      *  追い出して新しいキーを追加します。\n
      *  該当する削除中のレコードも無ければ @ref CPLAT_ERR_LIMIT_EXCEEDED です。
@@ -502,14 +506,16 @@ extern "C"
 
     /**
      *  @brief          有効長を指定してキーを新規追加します。
-     *  @param[in,out]  ht              対象。NULL を渡してはなりません。
+     *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
      *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
      *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
      *  @param[in]      deleted_policy  削除済みの同一キーが見つかった場合の振る舞い。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_DUPLICATE_KEY 、
-     *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_STORAGE_FULL 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  @ref cplat_hashtable_add と同じ振る舞いで、キーの有効長を @p key_length とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
@@ -526,13 +532,14 @@ extern "C"
 
     /**
      *  @brief          キーが無ければ追加し、あれば値を書き換えます。
-     *  @param[in,out]  ht            対象。NULL を渡してはなりません。
+     *  @param[in]      ht            対象。NULL を渡してはなりません。
      *  @param[in]      key           キー。NULL を渡してはなりません。
      *  @param[in]      value         設定した形式の値。NULL を渡してはなりません。
      *  @param[out]     inserted_out  新規追加なら 1、既存更新なら 0。不要なら NULL を渡せます。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、
-     *                  @ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_STORAGE_FULL 、@ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  @p inserted_out は @ref CPLAT_OK のときだけ書きます。\n
      *  使用中の同一キーは値を書き換え、@p inserted_out に 0 を格納します。
@@ -542,7 +549,7 @@ extern "C"
      *  @ref CPLAT_HASHTABLE_ADD_DELETED_REVIVE に相当する振る舞いは選べません。
      *  値を無視する意味になり、本関数の意味と両立しないためです。\n
      *  該当キーが存在しない場合の空きの選び方と @ref CPLAT_ERR_LIMIT_EXCEEDED の条件は、
-     *  @ref cplat_hashtable_add と同じです。@p reuse_deleted が有効なら削除中のレコードを
+     *  @ref cplat_hashtable_add と同じです。`reuse_deleted` が有効なら削除中のレコードを
      *  再利用し、そのレコードにあったキーを追い出します。\n
      *  成功時の変更時刻と世代カウンターの刻み方も @ref cplat_hashtable_add と同じです。
      *
@@ -555,14 +562,15 @@ extern "C"
 
     /**
      *  @brief          有効長を指定し、キーが無ければ追加し、あれば値を書き換えます。
-     *  @param[in,out]  ht              対象。NULL を渡してはなりません。
+     *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
      *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
      *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
      *  @param[out]     inserted_out    新規追加なら 1、既存更新なら 0。不要なら NULL を渡せます。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、
-     *                  @ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_STORAGE_FULL 、@ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  @ref cplat_hashtable_upsert と同じ振る舞いで、キーの有効長を @p key_length とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
@@ -579,7 +587,7 @@ extern "C"
 
     /**
      *  @brief          レコード番号を指定してキーと値と変更時刻を直接書き込みます。
-     *  @param[in,out]  ht      対象。NULL を渡してはなりません。
+     *  @param[in]      ht      対象。NULL を渡してはなりません。
      *  @param[in]      record  1 相対のレコード番号。
      *  @param[in]      key     キー。NULL を渡してはなりません。
      *  @param[in]      status  書き込む使用状況。1 は使用中、2 以上は削除済みの加齢です。
@@ -624,7 +632,7 @@ extern "C"
 
     /**
      *  @brief          有効長を指定し、レコード番号を指定してキーと値と変更時刻を直接書き込みます。
-     *  @param[in,out]  ht          対象。NULL を渡してはなりません。
+     *  @param[in]      ht          対象。NULL を渡してはなりません。
      *  @param[in]      record      1 相対のレコード番号。
      *  @param[in]      key         キー。NULL を渡してはなりません。
      *  @param[in]      key_length  キーの有効長。0 以上 key_size 以下。
@@ -658,12 +666,13 @@ extern "C"
 
     /**
      *  @brief          使用中の既存キーの値を書き換えます。
-     *  @param[in,out]  ht     対象。NULL を渡してはなりません。
+     *  @param[in]      ht     対象。NULL を渡してはなりません。
      *  @param[in]      key    キー。NULL を渡してはなりません。
      *  @param[in]      value  設定した形式の値。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 、
-     *                  @ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_STORAGE_FULL 、@ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  成功時は、テーブルの変更時刻を @ref cplat_utc_time_now で刻み、テーブルの
      *  世代カウンターを 1 増やします。\n
@@ -680,13 +689,14 @@ extern "C"
 
     /**
      *  @brief          有効長を指定し、使用中の既存キーの値を書き換えます。
-     *  @param[in,out]  ht              対象。NULL を渡してはなりません。
+     *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
      *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
      *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 、
-     *                  @ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_STORAGE_FULL 、@ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  @ref cplat_hashtable_update と同じ振る舞いで、キーの有効長を @p key_length とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
@@ -702,12 +712,13 @@ extern "C"
 
     /**
      *  @brief          レコード番号で値を書き換えます。
-     *  @param[in,out]  ht      対象。NULL を渡してはなりません。
+     *  @param[in]      ht      対象。NULL を渡してはなりません。
      *  @param[in]      record  1 相対のレコード番号。
      *  @param[in]      value   設定した形式の値。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 、
-     *                  @ref CPLAT_ERR_STORAGE_FULL 。
+     *                  @ref CPLAT_ERR_STORAGE_FULL 、@ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  成功時は、テーブルの変更時刻を @ref cplat_utc_time_now で刻み、テーブルの
      *  世代カウンターを 1 増やします。\n
@@ -1088,11 +1099,7 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_get_status(const cplat_hashtable *ht, uint64_t record, int *status_out);
 
-    /**
-     *  @brief          走査で対象とする使用状況のビットです。
-     *
-     *  @ref cplat_hashtable_next_record の status_mask へ、和を取って渡します。
-     */
+    /* 走査で対象とする使用状況のビット (cplat_hashtable_next_record の status_mask へ和を取って渡す)。 */
 #define CPLAT_HASHTABLE_SCAN_IN_USE  0x1U /**< status が 1 のレコードを対象にします。 */
 #define CPLAT_HASHTABLE_SCAN_DELETED 0x2U /**< status が 2 以上のレコードを対象にします。 */
 #define CPLAT_HASHTABLE_SCAN_EMPTY   0x4U /**< status が 0 のレコードを対象にします。 */
@@ -1295,10 +1302,11 @@ extern "C"
 
     /**
      *  @brief          キーでレコードを削除します。
-     *  @param[in,out]  ht   対象。NULL を渡してはなりません。
+     *  @param[in]      ht   対象。NULL を渡してはなりません。
      *  @param[in]      key  キー。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  通常は削除済み (状態 2) にします。lifetime が 2 のときは直ちに空へ戻します。\n
      *  テーブルの変更時刻を刻み、テーブルの世代カウンターを 1 増やします。\n
@@ -1314,11 +1322,12 @@ extern "C"
 
     /**
      *  @brief          有効長を指定し、キーでレコードを削除します。
-     *  @param[in,out]  ht              対象。NULL を渡してはなりません。
+     *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
      *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  @ref cplat_hashtable_delete と同じ振る舞いで、キーの有効長を @p key_length とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
@@ -1335,10 +1344,11 @@ extern "C"
     /**
      *  @brief          レコード番号で削除します。加齢ルールは
      *                  @ref cplat_hashtable_delete と同じです。
-     *  @param[in,out]  ht      対象。NULL を渡してはなりません。
+     *  @param[in]      ht      対象。NULL を渡してはなりません。
      *  @param[in]      record  1 相対のレコード番号。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_NOT_FOUND 。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n
@@ -1348,7 +1358,7 @@ extern "C"
 
     /**
      *  @brief          削除済みレコードを 1 段階加齢し、寿命到達分を空へ戻します。
-     *  @param[in,out]  ht  対象。NULL を渡してはなりません。
+     *  @param[in]      ht  対象。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、または @ref CPLAT_ERR_INVALID_ARGUMENT 。
      *
      *  lifetime が @ref CPLAT_HASHTABLE_LIFETIME_INFINITE のとき、
@@ -1365,7 +1375,7 @@ extern "C"
 
     /**
      *  @brief          削除済みレコードを加齢せずすべて空へ戻します。
-     *  @param[in,out]  ht  対象。NULL を渡してはなりません。
+     *  @param[in]      ht  対象。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、または @ref CPLAT_ERR_INVALID_ARGUMENT 。
      *
      *  残したレコードとテーブルの変更時刻および世代カウンターは変えません。\n
@@ -1380,7 +1390,7 @@ extern "C"
 
     /**
      *  @brief          可変長キーおよび値のストレージを圧縮します。
-     *  @param[in,out]  ht  対象。NULL を渡してはなりません。
+     *  @param[in]      ht  対象。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、または @ref CPLAT_ERR_INVALID_ARGUMENT 。
      *
      *  可変長に設定されたキーと値をそれぞれストレージ先頭へ詰め、未使用領域を
@@ -1404,7 +1414,7 @@ extern "C"
 
     /**
      *  @brief          内部確保のテーブルを、レコード数とストレージ容量だけ変えて作り直します。
-     *  @param[in,out]  ht          対象。NULL を渡してはなりません。
+     *  @param[in]      ht          対象。NULL を渡してはなりません。
      *  @param[in]      new_config  移行後の設定。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
@@ -1441,9 +1451,9 @@ extern "C"
      *  @brief          呼び出し側が用意した新しい領域へ、内容を保ったまま作り直します。
      *  @param[in]      src            移行元。NULL を渡してはなりません。
      *  @param[in]      new_config     移行後の設定。NULL を渡してはなりません。
-     *  @param[in]      buf_mgmt       新しい管理領域。NULL を渡してはなりません。
+     *  @param[out]     buf_mgmt       新しい管理領域。NULL を渡してはなりません。
      *  @param[in]      buf_mgmt_size  @p buf_mgmt のバイト数。
-     *  @param[in]      buf_data       新しいデータ領域。NULL を渡してはなりません。
+     *  @param[out]     buf_data       新しいデータ領域。NULL を渡してはなりません。
      *  @param[in]      buf_data_size  @p buf_data のバイト数。
      *  @param[out]     ht_out         移行先ハンドルの格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
@@ -1473,8 +1483,9 @@ extern "C"
 
     /**
      *  @brief          使用中と削除済みを含めてテーブルを空にします。
-     *  @param[in,out]  ht  対象。NULL を渡してはなりません。
+     *  @param[in]      ht  対象。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、または @ref CPLAT_ERR_INVALID_ARGUMENT 。
+     *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
      *  設定と所有権は変えません。\n
      *  空にしたスロットは 0 埋めします。\n
@@ -1496,8 +1507,8 @@ extern "C"
      *  管理領域とデータ領域を外部指定した場合や @ref cplat_hashtable_attach で
      *  再接続した場合でも、ハンドル自体の解放のため本関数を必ず呼び出してください。\n
      *  @ref cplat_hashtable_create に両方 NULL を渡して内部確保した場合のみ、
-     *  管理領域とデータ領域もあわせて解放します。外部指定時は、@p buf_mgmt と
-     *  @p buf_data それぞれの解放 (メモリ マップド ファイルであれば
+     *  管理領域とデータ領域もあわせて解放します。外部指定時は、`buf_mgmt` と
+     *  `buf_data` それぞれの解放 (メモリ マップド ファイルであれば
      *  @c cplat_mmap_detach 等) が呼び出し側の責務です。
      *
      *  @par            スレッド セーフ

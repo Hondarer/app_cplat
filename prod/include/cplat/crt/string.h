@@ -51,12 +51,15 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_strcpy(char *dest, size_t dest_size, const char *src);
 
     /**
-     *  @brief          バッファー サイズ付き安全 strncpy (`strncpy_s` 相当) です。
+     *  @brief          バッファー サイズ付き安全 strncpy です。
      *  @param[out]     dest       コピー先バッファー。NULL を渡してはなりません。
      *  @param[in]      dest_size  @p dest のサイズ [byte]。0 を渡してはなりません。
-     *  @param[in]      src        コピー元文字列。NULL を渡してはなりません。
+     *  @param[in]      src        コピー元文字列 (null 終端)。NULL を渡してはなりません。
      *  @param[in]      count      コピーする最大文字数。
      *  @return         成功時は @ref CPLAT_OK 、引数不正時は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コピー長が @p dest_size 以上の場合はエラーを返さず @p dest_size - 1 バイトに切り詰めて
+     *  常に null 終端し、@ref CPLAT_OK を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

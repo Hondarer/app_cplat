@@ -61,7 +61,7 @@ extern "C"
 
     /**
      *  @brief          ファイルをアタッチし、プロセスのアドレス空間へマップします。
-     *  @param[in]      path         マップするファイルのパス (UTF-8)。NULL を渡してはなりません。
+     *  @param[in]      path         マップするファイルのパス (UTF-8)。NULL または空文字列を渡してはなりません。
      *  @param[in]      access       アクセス モード (@ref cplat_mmap_access)。
      *  @param[in]      create_size  新規作成時のファイル サイズ [byte]。\n
      *                               @p access が @ref CPLAT_MMAP_ACCESS_READ_WRITE で、
@@ -82,7 +82,7 @@ extern "C"
      *  `mmap`/`MapViewOfFile` がサイズ 0 を扱えないため @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
      *  @warning        @p path はローカル ファイル システム上のファイルを指定してください。
      *                  ネットワーク ファイル システム上のファイルを指定した場合、
-     *                  プロセス間の一貫性は保証されません (本ファイル冒頭の @warning を参照)。
+     *                  プロセス間の一貫性は保証されません (本ファイル冒頭の警告を参照)。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -92,7 +92,7 @@ extern "C"
 
     /**
      *  @brief          マップ済みアドレスを取得します。
-     *  @param[in]      map  対象のハンドル。NULL を渡してはなりません。
+     *  @param[in]      map  対象のハンドル。NULL 可。
      *  @return         マップ済みアドレス。@p map が NULL の場合は NULL を返します。
      *
      *  @par            スレッド セーフ
@@ -102,7 +102,7 @@ extern "C"
 
     /**
      *  @brief          マップ サイズを取得します。
-     *  @param[in]      map  対象のハンドル。NULL を渡してはなりません。
+     *  @param[in]      map  対象のハンドル。NULL 可。
      *  @return         マップ サイズ [byte]。@p map が NULL の場合は 0 を返します。
      *
      *  @par            スレッド セーフ
@@ -140,6 +140,8 @@ extern "C"
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
      *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
+     *
+     *  失敗した場合でもハンドルは解放されるため、再度使用してはなりません。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n

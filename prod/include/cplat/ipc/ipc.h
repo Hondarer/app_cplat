@@ -131,7 +131,7 @@ extern "C"
         const char *instance_name;  /**< インスタンス識別子 (NULL または空文字列時は既定 "default")。 */
         const char *target_name;    /**< 宛先プロセス識別名 (NULL・空文字列不可)。 */
         const char *
-            custom_dir; /**< CPLAT_IPC_SCOPE_CUSTOM 時のベース ディレクトリ (UTF-8)。Linux では名前の算出にだけ使う。 */
+            custom_dir; /**< CPLAT_IPC_SCOPE_CUSTOM 時のベース ディレクトリ (UTF-8。NULL と空文字列は不可)。Linux では名前の算出にだけ使う。 */
     } cplat_ipc_endpoint;
 
     /** @brief 持続接続クライアント ハンドル (不透明型)。 */
@@ -305,8 +305,9 @@ extern "C"
      *  @param[in]      options    サーバー オプション。NULL の場合はすべて既定値を使用します。
      *  @param[out]     server_out 生成したサーバー ハンドルの格納先。NULL 不可。失敗時は NULL。
      *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
-     *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。オプションの時間幅が負値、非正規形、または
-     *                  無期限の場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。オプションの時間幅が 0、負値、非正規形、
+     *                  無期限、または制御種別が無効 (`CPLAT_TIMESPAN_CONTROL_DISABLED` 等) の場合は
+     *                  `CPLAT_ERR_INVALID_ARGUMENT` を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -336,7 +337,8 @@ extern "C"
      *  @param[in]      server     対象のサーバー。NULL 不可。
      *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
      *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
-     *                  同一エンドポイントで別サーバーが稼働中の場合は `CPLAT_ERR_BUSY` を返します。
+     *                  すでに起動済みのサーバー、または同一エンドポイントで別サーバーが稼働中の場合は
+     *                  `CPLAT_ERR_BUSY` を返します。
      *
      *  @par            スレッド セーフ
      *  同一サーバーに対する操作は呼び出し側で直列化してください。

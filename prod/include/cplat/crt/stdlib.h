@@ -72,6 +72,7 @@ extern "C"
      *  @brief          環境変数の値を設定します。
      *
      *  Linux では `setenv`、Windows では `_putenv_s` を使用します。\n
+     *  Windows では @p value に空文字列 `""` を指定すると `_putenv_s` の仕様により環境変数が削除されます。\n
      *  設定は呼び出し元プロセスにのみ反映され、親プロセスへは伝わりません。
      *
      *  @param[in]      name       環境変数名 (null 終端文字列)。NULL、空文字列、

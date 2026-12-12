@@ -61,9 +61,9 @@
 typedef struct cplat_file
 {
 #if defined(PLATFORM_LINUX)
-    int handle;
+    int handle; /**< OS 固有のファイル ハンドル (Linux は fd、Windows は HANDLE)。 */
 #elif defined(PLATFORM_WINDOWS)
-    HANDLE handle;
+    HANDLE handle; /**< OS 固有のファイル ハンドル (Linux は fd、Windows は HANDLE)。 */
 #endif            /* PLATFORM_ */
     int writable; /**< cplat_file_open() で書き込みアクセスを要求した場合に 0 以外。 */
 } cplat_file;
@@ -115,8 +115,7 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_INVALID_ENCODING 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
      *
      *  @par            ファイル共有と排他制御
      *  @ref CPLAT_FILE_OPEN_READ と @ref CPLAT_FILE_OPEN_WRITE は、本関数が作成するハンドルの
@@ -143,8 +142,7 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_PERMISSION_DENIED 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。\n
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。\n
      *                  読み取り専用でオープンしたハンドルに対しては、OS の書き込み呼び出しを
      *                  行わずに @ref CPLAT_ERR_PERMISSION_DENIED を返します。
      *
@@ -165,8 +163,7 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
      *
      *  ファイル終端に達した場合は @p read_out に 0 を格納して @ref CPLAT_OK を返します。\n
      *  @p read_out が @p len より小さい値になることは終端以外でも起こりうるため、
@@ -187,7 +184,7 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_UNKNOWN を返します。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
@@ -204,7 +201,7 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_UNKNOWN を返します。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
@@ -220,7 +217,7 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK または @ref CPLAT_ERR_UNKNOWN を返します。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
      *
      *  Linux では fstat、Windows では GetFileInformationByHandle で取得します。
      *
@@ -239,8 +236,8 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_INVALID_ENCODING 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します (パスが存在しない場合を含む)。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します
+     *                  (パスが存在しない場合は @ref CPLAT_ERR_NOT_FOUND を返します)。
      *
      *  `cplat_file_get_id()` の結果と比較することで、開いているファイルが
      *  そのパスの最新の実体を指しているかを判定できます。\n
@@ -259,8 +256,7 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
      *
      *  Linux では `fstat` の `st_mtim`、Windows では `GetFileTime` の最終書き込み日時を使用します。\n
      *  `cplat_stat()` の `st_mtime` は秒精度ですが、本関数はサブ秒の値も返します。
@@ -284,9 +280,7 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、@ref CPLAT_ERR_UNKNOWN の
-     *                  いずれかを返します。\n
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。\n
      *                  読み取り専用でオープンしたハンドルに対しては、OS の呼び出しを
      *                  行わずに @ref CPLAT_ERR_PERMISSION_DENIED を返します。
      *
@@ -316,9 +310,8 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_INVALID_ENCODING 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します
-     *                  (パスが存在しない場合を含みます)。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します
+     *                  (パスが存在しない場合は @ref CPLAT_ERR_NOT_FOUND を返します)。
      *
      *  Windows では属性読み取りアクセス (FILE_READ_ATTRIBUTES) で一時的に開いて取得するため、
      *  他プロセスの共有モードによらず取得できます。
@@ -336,9 +329,8 @@ extern "C"
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_INVALID_ENCODING 、
-     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、@ref CPLAT_ERR_UNKNOWN の
-     *                  いずれかを返します (パスが存在しない場合を含みます)。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します
+     *                  (パスが存在しない場合は @ref CPLAT_ERR_NOT_FOUND を返します)。
      *
      *  最終アクセス日時は変更しません。\n
      *  Linux では `utimensat`、Windows では属性書き込みアクセス (FILE_WRITE_ATTRIBUTES) で

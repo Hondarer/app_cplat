@@ -37,7 +37,7 @@ extern "C"
 #endif /* __cplusplus */
 
     /**
-     *  @brief          UTF-8 パスでファイル記述子を開きます (`open` / `_wopen` ラッパー)。
+     *  @brief          UTF-8 パスでファイル記述子を開きます (`open` / `_wsopen_s` ラッパー)。
      *  @param[in]      path   開くファイルのパス (UTF-8)。NULL を渡してはなりません。
      *  @param[in]      flags  オープン フラグ (O_RDONLY、O_WRONLY、O_RDWR など)。
      *  @param[in]      mode   ファイル生成時のパーミッション (O_CREAT 指定時に使用)。
@@ -71,7 +71,7 @@ extern "C"
      *  @param[in]      ...     書式引数。
      *  @return         成功時はファイル記述子、失敗時は -1 を返します。
      *
-     *  展開後のパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
+     *  Windows で展開後のパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
      *  @ref CPLAT_ERR_INVALID_ENCODING になります。
      *
      *  @par            スレッド セーフ
@@ -94,7 +94,7 @@ extern "C"
      *  @param[in]      args    書式引数リスト。
      *  @return         成功時はファイル記述子、失敗時は -1 を返します。
      *
-     *  展開後のパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
+     *  Windows で展開後のパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
      *  @ref CPLAT_ERR_INVALID_ENCODING になります。
      *
      *  @par            スレッド セーフ

@@ -231,7 +231,7 @@ extern "C"
      *  @param[in]      ...     書式引数。
      *  @return         アクセス可能時は 0、不可時は -1 を返します。
      *
-     *  展開後のパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
+     *  Windows で展開後のパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
      *  @ref CPLAT_ERR_INVALID_ENCODING になります。
      *
      *  @par            スレッド セーフ
@@ -253,7 +253,7 @@ extern "C"
      *  @param[in]      args    書式引数リスト。
      *  @return         アクセス可能時は 0、不可時は -1 を返します。
      *
-     *  展開後のパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
+     *  Windows で展開後のパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
      *  @ref CPLAT_ERR_INVALID_ENCODING になります。
      *
      *  @par            スレッド セーフ

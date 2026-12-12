@@ -41,14 +41,14 @@
      *
      *  Table: CPLAT_IPC_EXPORT のビルド条件別の展開値
      *
-     *  | 条件                                                  | 値                                        |
-     *  | ----------------------------------------------------- | ----------------------------------------- |
-     *  | Linux / `CPLAT_IPC_STATIC` 定義時 (静的リンク)        | (空)                                      |
-     *  | Linux / 共有ライブラリ (静的リンクでない)             | `__attribute__((visibility("default")))` |
-     *  | Windows / `__INTELLISENSE__` 定義時                   | (空)                                      |
-     *  | Windows / `CPLAT_IPC_STATIC` 定義時 (静的リンク)      | (空)                                      |
-     *  | Windows / `CPLAT_IPC_EXPORTS` 定義時 (DLL ビルド)     | `__declspec(dllexport)`                   |
-     *  | Windows / `CPLAT_IPC_EXPORTS` 未定義時 (DLL 利用側)   | `__declspec(dllimport)`                   |
+     *  | 条件                                                                   | 値                                       |
+     *  | ---------------------------------------------------------------------- | ---------------------------------------- |
+     *  | Linux / `CPLAT_IPC_STATIC` が 1 の場合 (静的リンク)                    | (空)                                     |
+     *  | Linux / `CPLAT_IPC_STATIC` が 0 (または未定義) の場合 (共有ライブラリ) | `__attribute__((visibility("default")))` |
+     *  | Windows / `__INTELLISENSE__` 定義時                                    | (空)                                     |
+     *  | Windows / `CPLAT_IPC_STATIC` が 1 の場合 (静的リンク)                  | (空)                                     |
+     *  | Windows / `CPLAT_IPC_EXPORTS` が 1 の場合 (DLL ビルド)                 | `__declspec(dllexport)`                  |
+     *  | Windows / `CPLAT_IPC_EXPORTS` が 0 (または未定義) の場合 (DLL 利用側)  | `__declspec(dllimport)`                  |
      */
     #define CPLAT_IPC_EXPORT
 

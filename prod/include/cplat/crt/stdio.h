@@ -9,7 +9,7 @@
  *  ファイル パスを受け取る関数は UTF-8 文字列として扱い、Windows では内部で
  *  Unicode (_W 系関数) に変換します。\n
  *  出力パス (@p path_out 等) はプラットフォームによらず @ref PLATFORM_PATH_SEP (`"/"`) に
- *  統一されます。パスセパレータの詳細な方針は @ref path.h を参照してください。
+ *  統一されます。パス セパレーターの詳細な方針は @ref path.h を参照してください。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
  *
@@ -177,7 +177,7 @@ extern "C"
      *  取得した行の末尾にある改行 (LF、CR、CRLF) は除去して格納します。
      *
      *  @param[out]     dest       行の格納先バッファー。NULL を渡してはなりません。
-     *  @param[in]      dest_size  @p dest のサイズ [byte]。0 を渡してはなりません。
+     *  @param[in]      dest_size  @p dest のサイズ [byte]。1 以上 `INT_MAX` 以下を指定してください。
      *  @param[in]      stream     読み取り元ストリーム。NULL を渡してはなりません。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
@@ -187,7 +187,7 @@ extern "C"
      *  @return         引数不正時は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *  @return         行が @p dest に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。\n
      *                  このとき読み取り位置は行の途中に留まるため、行の残りは次の呼び出しで取得されます。
-     *  @return         ストリーム エラーの場合は @ref CPLAT_ERR_UNKNOWN を返し、@p detail_out へ詳細を格納します。
+     *  @return         ストリーム エラーの場合は `errno` に対応する共通結果コードを返し、@p detail_out へ詳細を格納します。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
@@ -222,7 +222,7 @@ extern "C"
      *  @brief          UTF-8 パスでストリームを再オープンします (`freopen` ラッパー)。
      *  @param[in]      path       再オープンするファイルのパス (UTF-8)。NULL を渡してはなりません。
      *  @param[in]      modes      freopen 互換のモード文字列 ("r"、"w"、"rb" など)。NULL を渡してはなりません。
-     *  @param[in,out]  stream     再オープン対象のストリーム。NULL を渡してはなりません。
+     *  @param[in]      stream     再オープン対象のストリーム。NULL を渡してはなりません。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
@@ -278,10 +278,10 @@ extern "C"
 
     /**
      *  @brief          ストリームから要素を読み取ります (`fread` ラッパー)。
-     *  @param[out]     buffer     読み取り先。
+     *  @param[out]     buffer     読み取り先。@p size > 0 かつ @p count > 0 のときは NULL を渡してはなりません。
      *  @param[in]      size       1 要素のバイト数。
      *  @param[in]      count      読み取る要素数。
-     *  @param[in]      stream     読み取り元ストリーム。
+     *  @param[in]      stream     読み取り元ストリーム。NULL を渡してはなりません。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時およびファイル終端時は空の値を格納します。
@@ -297,10 +297,10 @@ extern "C"
 
     /**
      *  @brief          ストリームへ要素を書き込みます (`fwrite` ラッパー)。
-     *  @param[in]      buffer     書き込むデータ。
+     *  @param[in]      buffer     書き込むデータ。@p size > 0 かつ @p count > 0 のときは NULL を渡してはなりません。
      *  @param[in]      size       1 要素のバイト数。
      *  @param[in]      count      書き込む要素数。
-     *  @param[in]      stream     書き込み先ストリーム。
+     *  @param[in]      stream     書き込み先ストリーム。NULL を渡してはなりません。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
@@ -331,7 +331,7 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_remove(const char *path, cplat_error *detail_out);
 
     /**
-     *  @brief          UTF-8 パスのファイルを改名します (`rename` / `_wrename` ラッパー)。
+     *  @brief          UTF-8 パスのファイルを改名します (`rename` / `MoveFileExW` ラッパー)。
      *  @param[in]      oldpath  変更前のパス (UTF-8)。NULL を渡してはなりません。
      *  @param[in]      newpath  変更後のパス (UTF-8)。NULL を渡してはなりません。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
@@ -339,6 +339,8 @@ extern "C"
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
      *  @return         成功時は 0、失敗時は -1 を返します。
      *
+     *  Windows では `MoveFileExW` に `MOVEFILE_REPLACE_EXISTING` を指定して呼び出すため、
+     *  @p newpath がすでに存在する場合は上書きします。\n
      *  Windows でいずれかのパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
      *  @ref CPLAT_ERR_INVALID_ENCODING になります。
      *
@@ -498,8 +500,8 @@ extern "C"
      *                               EINVAL を格納します。
      *                               一時ファイルは常に新規作成のため "r"/"rb" は意味を持ちませんが、
      *                               API 層での制限は課しません。
-     *  @param[out]     path_out     生成された一時ファイル絶対パス (UTF-8) の格納先。
-     *  @param[in]      path_size    @p path_out のサイズ [byte]。PLATFORM_PATH_UTF8_MAX 以上を推奨します。
+     *  @param[out]     path_out     生成された一時ファイル絶対パス (UTF-8) の格納先。NULL を渡してはなりません。
+     *  @param[in]      path_size    @p path_out のサイズ [byte]。0 を渡してはなりません。PLATFORM_PATH_UTF8_MAX 以上を推奨します。
      *  @param[out]     detail_out   エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
@@ -527,7 +529,7 @@ extern "C"
      *  @p path_out には wchar から UTF-8 へ変換し、区切り文字を `'/'` へ正規化した結果が格納されます。
      *  拡張パスの接頭辞を付けた場合は `//?/C:/...` の形になり、そのまま Win32 のファイル API へ渡すことはできません。
      *  @p path_size が変換結果に足りない場合は、作成したファイルを削除して NULL を返します。\n
-     *  呼び出し元は不要になったら fclose() でクローズし、
+     *  呼び出し元は不要になったら cplat_fclose() でクローズし、
      *  必要なら cplat_remove() でファイルを削除する責任があります。
      *  ただし、cplat_remove() は Windows で `MAX_PATH` 文字以上のパスを扱えないため、拡張パスの接頭辞を付けた
      *  一時ファイルは、区切り文字を `'\\'` へ戻したワイド文字列のパスで `DeleteFileW()` などにより削除してください。

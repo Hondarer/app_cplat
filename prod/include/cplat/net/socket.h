@@ -44,22 +44,22 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** @ref cplat_socket_listen へ既定の待ち受けキュー長を指定する値。 */
+/** @brief @ref cplat_socket_listen へ既定の待ち受けキュー長を指定する値。 */
 #define CPLAT_SOCKET_BACKLOG_DEFAULT 0
 
-/** @ref cplat_socket_set_multicast_ttl へ指定できる TTL の最大値。 */
+/** @brief @ref cplat_socket_set_multicast_ttl へ指定できる TTL の最大値。 */
 #define CPLAT_SOCKET_MULTICAST_TTL_MAX 255U
 
-/** @ref cplat_socket_wait_readable_multi へ一度に指定できるソケットの最大数。 */
+/** @brief @ref cplat_socket_wait_readable_multi へ一度に指定できるソケットの最大数。 */
 #define CPLAT_SOCKET_WAIT_MAX 16U
 
-/** @ref cplat_socket_watch_wait_readable_multi へ一度に指定できる登録の最大数。 */
+/** @brief @ref cplat_socket_watch_wait_readable_multi へ一度に指定できる登録の最大数。 */
 #define CPLAT_SOCKET_WATCH_WAIT_MAX CPLAT_SOCKET_WAIT_MAX
 
-/** 1 回の送受信で扱えるバイト数の上限。 */
+/** @brief 1 回の送受信で扱えるバイト数の上限。 */
 #define CPLAT_SOCKET_MAX_TRANSFER ((size_t)INT_MAX)
 
-/** @ref cplat_socket_watch_sendto_multi へ一度に指定できるデータグラムの最大数。 */
+/** @brief @ref cplat_socket_watch_sendto_multi へ一度に指定できるデータグラムの最大数。 */
 #define CPLAT_SOCKET_SENDTO_MULTI_MAX 64U
 
 /**
@@ -81,10 +81,10 @@ extern "C"
      */
     typedef intptr_t cplat_socket;
 
-    /** 待機の解除のオブジェクト (不透明型)。 */
+    /** @brief 待機の解除のオブジェクト (不透明型)。 */
     typedef struct cplat_socket_wait_cancel cplat_socket_wait_cancel;
 
-    /** ソケットの登録のオブジェクト (不透明型)。 */
+    /** @brief ソケットの登録のオブジェクト (不透明型)。 */
     typedef struct cplat_socket_watch cplat_socket_watch;
 
     /**
@@ -97,7 +97,7 @@ extern "C"
         const cplat_ipv4_endpoint *endpoint; /**< 送信先のエンドポイント。 */
     } cplat_socket_datagram;
 
-/** 無効なソケットを表す値。 */
+/** @brief 無効なソケットを表す値。 */
 #define CPLAT_INVALID_SOCKET ((cplat_socket) - 1)
 
     /**
@@ -116,7 +116,7 @@ extern "C"
      *  @param[out]     sock_out 生成したソケットの格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  失敗した場合、@p sock_out へ @ref CPLAT_INVALID_SOCKET を格納します。
      *
@@ -132,7 +132,7 @@ extern "C"
      *
      *  本関数は直前エラー (@ref cplat_error_get_last) を保存し、復元してから返ります。\n
      *  解放経路で呼び出しても、呼び出し前に記録された診断情報が失われません。\n
-     *  閉じる処理が失敗しても、失敗は通知しません。呼び出し側に、失敗を受けて取れる手段がないためです。
+     *  閉じる処理が失敗しても、失敗は通知しません。失敗に応じて取れる対処がないためです。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
@@ -159,7 +159,7 @@ extern "C"
      *  @param[in]      endpoint   割り当てるエンドポイント。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -174,7 +174,7 @@ extern "C"
      *                             指定した場合、OS の既定の最大値を使用します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -188,7 +188,7 @@ extern "C"
      *  @param[out]     sock_out   受け付けたソケットの格納先。NULL を渡してはなりません。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  失敗した場合、@p sock_out へ @ref CPLAT_INVALID_SOCKET を格納します。
      *  @p sock が @ref CPLAT_INVALID_SOCKET の場合も同じです。\n
@@ -212,7 +212,7 @@ extern "C"
      *  @param[in]      endpoint   接続先のエンドポイント。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_IN_PROGRESS 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、または OS の失敗に対応する結果コードを返します。
      *
      *  非ブロッキング モードで接続が完了しなかった場合は、戻り値が
      *  @ref CPLAT_ERR_IN_PROGRESS になります。@p detail_out にはプラットフォームの
@@ -235,8 +235,8 @@ extern "C"
      *  @brief          ソケットに保留されているエラーを取得します。
      *  @param[in]      sock       対象のソケット。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
-     *  @return         保留エラーがない場合は @ref CPLAT_OK 、
-     *                  保留エラーがある場合はそれに対応する @ref CPLAT_ERR_UNKNOWN 等を返します。
+     *  @return         保留エラーがない場合は @ref CPLAT_OK 、無効な引数の場合は @ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  保留エラーがある場合または取得に失敗した場合は OS のエラーに対応する結果コードを返します。
      *
      *  非ブロッキングの接続が完了したかどうかの判定に使用します。
      *
@@ -251,7 +251,7 @@ extern "C"
      *  @param[out]     size_out   受信用の領域の大きさ [byte] の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  OS の `SO_RCVBUF` の取得値をそのまま @p size_out へ格納します。
      *  取得値が 0 の場合も、エラーとはせず 0 を格納して @ref CPLAT_OK を返します。
@@ -274,7 +274,7 @@ extern "C"
      *  @param[in]      size       要求する受信用の領域の大きさ [byte]。1 以上 `INT_MAX` 以下を指定します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  OS の `SO_RCVBUF` へ @p size をそのまま設定します。\n
      *  @p size に 0 または `INT_MAX` を超える値を指定した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
@@ -297,7 +297,7 @@ extern "C"
      *  @param[in]      enable     非ブロッキングにする場合は 0 以外、ブロッキングにする場合は 0。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -310,7 +310,7 @@ extern "C"
      *  @param[in]      enable     許可する場合は 0 以外、許可しない場合は 0。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -323,7 +323,7 @@ extern "C"
      *  @param[in]      enable     許可する場合は 0 以外、許可しない場合は 0。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -357,7 +357,7 @@ extern "C"
      *                             (ネットワーク バイト オーダー)。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -398,7 +398,7 @@ extern "C"
      *                             @ref CPLAT_IPV4_ADDR_ANY を指定した場合は OS が選択します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -416,7 +416,7 @@ extern "C"
      *                             @ref cplat_socket_join_multicast_group へ指定した値と同じ値を指定します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  ソケットを閉じると参加中のグループからは自動的に離脱するため、閉じる前に
      *  明示的な離脱を通知する場合に使用します。
@@ -435,12 +435,12 @@ extern "C"
      *  @param[out]     sent_out   送信できたバイト数の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  1 回の呼び出しで @p len 全体を送信するとは限りません。\n
      *  全体の送信を保証する場合は @ref cplat_socket_send_all を使用します。
      *  Linux では、切断済みの接続への送信による SIGPIPE を配信しません。\n
-     *  送信エラーは @ref CPLAT_ERR_UNKNOWN で通知し、@p detail_out へ詳細を格納します。
+     *  送信エラーは OS の失敗に対応する結果コードで通知し、@p detail_out へ詳細を格納します。
      *  非ブロッキング ソケットで待つ必要がある場合は @ref CPLAT_ERR_WOULD_BLOCK を返します。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、@ref cplat_socket_watch_send を使用します。
      *
@@ -460,7 +460,7 @@ extern "C"
      *  @param[out]     received_out 受信したバイト数の格納先。0 は相手が送信を終了したことを表します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  非ブロッキング ソケットで待つ必要がある場合は @ref CPLAT_ERR_WOULD_BLOCK を返します。
      *  @ref cplat_socket_watch_attach 中のソケットでも使用できます。待つ必要がある場合は、
@@ -483,7 +483,7 @@ extern "C"
      *  @param[out]     sent_out   送信できたバイト数の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  非ブロッキング ソケットで待つ必要がある場合は @ref CPLAT_ERR_WOULD_BLOCK を返します。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、@ref cplat_socket_watch_sendto を使用します。
@@ -504,10 +504,10 @@ extern "C"
      *  @param[out]     received_out 受信したバイト数の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  非ブロッキング ソケットで待つ必要がある場合は @ref CPLAT_ERR_WOULD_BLOCK を返します。
-     *  @ref cplat_socket_watch_attach 中のソケットでは使用できます。
+     *  @ref cplat_socket_watch_attach 中のソケットでも使用できます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -523,10 +523,10 @@ extern "C"
      *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  または OS の失敗に対応する結果コードを返します。
      *
      *  @p len 全体を送信するまで繰り返します。途中で送信できなくなった場合は
-     *  @ref CPLAT_ERR_UNKNOWN を返します。\n
+     *  OS の失敗に対応する結果コードを返します。\n
      *  ブロッキング モードのソケットで使用します。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、@ref cplat_socket_watch_send_all を使用します。
      *  Linux では、切断済みの接続への送信による SIGPIPE を配信しません。\n
@@ -547,7 +547,7 @@ extern "C"
      *  @param[in]      len        受信するバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_EOF 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *                  @ref CPLAT_ERR_EOF 、または OS の失敗に対応する結果コードを返します。
      *
      *  @p len 全体を受信するまで繰り返します。\n
      *  受信し終える前に相手が送信を終了した場合は @ref CPLAT_ERR_EOF を返します。
