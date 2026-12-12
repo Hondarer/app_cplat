@@ -73,7 +73,7 @@ extern "C"
      *
      *  Linux では `stat`、Windows では `_wstat64` を使用します。\n
      *  Windows で入力パスが不正な UTF-8 の場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING
-     *  (詳細 @c EILSEQ ) を返します。\n
+     *  (詳細 `EILSEQ`) を返します。\n
      *  Windows の `_wstat64` は時刻欄を現地時刻経由で `time_t` へ変換するため、
      *  タイム ゾーン設定によっては Unix epoch UTC と秒部に差異が生じます。
      *  本関数は `GetFileAttributesExW` が返す UTC の `FILETIME` から秒部を取り直し、
@@ -98,7 +98,7 @@ extern "C"
      *
      *  Linux では `mkdir()` へ 0755 を指定し、プロセスの umask が適用されます。Windows では権限を指定しません。\n
      *  Windows で入力パスが不正な UTF-8 の場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING
-     *  (詳細 @c EILSEQ ) を返します。
+     *  (詳細 `EILSEQ`) を返します。
      *
      *  @see            https://man7.org/linux/man-pages/man2/mkdir.2.html
      *
@@ -132,7 +132,7 @@ extern "C"
      *  失敗した場合も、それまでに作成した中間ディレクトリは削除しません。\n
      *  作成するディレクトリの権限は `cplat_mkdir()` と同じです。\n
      *  Windows で入力パスが不正な UTF-8 の場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING
-     *  (詳細 @c EILSEQ ) を返します。\n
+     *  (詳細 `EILSEQ`) を返します。\n
      *  Windows では、`\\?\C:\...` または `\\.\...` で始まるパスの動作は保証しません。
      *
      *  @par            スレッド セーフ
@@ -154,7 +154,7 @@ extern "C"
      *  ディレクトリが空でない場合、存在しない場合はいずれも失敗します。\n
      *  cplat_makedirs() のように中間ディレクトリを再帰的に削除することはありません。\n
      *  Windows で入力パスが不正な UTF-8 の場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING
-     *  (詳細 @c EILSEQ ) を返します。
+     *  (詳細 `EILSEQ`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -176,7 +176,7 @@ extern "C"
      *
      *  書式展開後のパスを `cplat_stat()` へ渡します。\n
      *  Windows で不正な UTF-8 のパスが生成された場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING
-     *  (詳細 @c EILSEQ ) を返します。
+     *  (詳細 `EILSEQ`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -202,7 +202,7 @@ extern "C"
      *
      *  書式展開後のパスを `cplat_stat()` へ渡します。\n
      *  Windows で不正な UTF-8 のパスが生成された場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING
-     *  (詳細 @c EILSEQ ) を返します。
+     *  (詳細 `EILSEQ`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -228,7 +228,7 @@ extern "C"
      *
      *  作成するディレクトリの権限は `cplat_mkdir()` と同じです。\n
      *  Windows で不正な UTF-8 のパスが生成された場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING
-     *  (詳細 @c EILSEQ ) を返します。
+     *  (詳細 `EILSEQ`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -253,7 +253,7 @@ extern "C"
      *
      *  作成するディレクトリの権限は `cplat_mkdir()` と同じです。\n
      *  Windows で不正な UTF-8 のパスが生成された場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING
-     *  (詳細 @c EILSEQ ) を返します。
+     *  (詳細 `EILSEQ`) を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
