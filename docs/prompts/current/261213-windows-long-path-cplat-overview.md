@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 08:25:49 JST
+最終更新日時: 2026-12-13 08:37:46 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -22,7 +22,7 @@
 
 検討 ID: 261213-windows-long-path-cplat
 
-検討用 Markdown の版: 2
+検討用 Markdown の版: 3
 
 状態: 検討中
 
@@ -38,7 +38,8 @@
     - ✅ 1.3. Q&A ターンごとのユーザー回答の受付と記録 (JST 日時、Git ユーザー名または発言者)。版 1 の回答 (2026-12-13 07:57:37 JST 保存) を受け付けました
     - ✅ 1.4. 回答に基づく前提・制約の検証、簡易 ADR (`261213-windows-long-path-cplat-lightadr.md`) への決定事項の反映、作業 WBS の見直し (対策元の残課題一覧へ合意方針と見送りの決定を随時反映)。Fable の検証で、18 件を解決済み、Q-007 を未解決とし、簡易 ADR に LADR-001 から LADR-010 を記録
     - ✅ 1.5. 回答から派生した追加の質問 ([Q-020](261213-windows-long-path-cplat-discussion.md#q-020-fileidinfo-から従来の照会へ切り替える条件) から [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い)) の作成
-    - 🚫 1.6. 版 2 の回答の受付と検証 (ユーザーの回答待ち: [Q-020](261213-windows-long-path-cplat-discussion.md#q-020-fileidinfo-から従来の照会へ切り替える条件) から [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い)) ← **CURRENT**
+    - ✅ 1.6. 版 2 の回答の受付と検証 ([Q-020](261213-windows-long-path-cplat-discussion.md#q-020-fileidinfo-から従来の照会へ切り替える条件) から [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い)。2026-12-13 08:34:16 JST 保存の回答ですべて解決済み。Q-007 も Q-026 で解決)
+    - 🚫 1.7. 版 3 の回答の受付と検証 (ユーザーの回答待ち: [Q-034](261213-windows-long-path-cplat-discussion.md#q-034-マニフェストの既定の指定の名前)、[Q-035](261213-windows-long-path-cplat-discussion.md#q-035-従来の指定の値-utf8-の扱い)) ← **CURRENT**
 - ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
     - ⏸️ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ⏸️ 2.2. 方針・前提条件の合意確定 (簡易 ADR の決定事項と、根拠となった解決済み Q の回答またはユーザーの明示的な指示との一致を確認し、懸念がないことをもってフェーズ 2 へ着手)
@@ -91,11 +92,11 @@ Table: 対象の残課題
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 確認済み | 外部の利用者は想定しない ([Q-005](261213-windows-long-path-cplat-discussion.md#q-005-再コンパイルせずに使う利用者の想定)、LADR-001) |
-| 範囲・境界 | 未解決 | 版 1 の回答で crt 全体を対象にしました (LADR-003)。crt の外の固定長の領域 ([Q-023](261213-windows-long-path-cplat-discussion.md#q-023-crt-以外にある固定長のパスの扱い))、testfw の mock の範囲 ([Q-031](261213-windows-long-path-cplat-discussion.md#q-031-testfw-に-mock-を加える-api-の範囲))、検証機を待つ間の後続の案件 ([Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い)) が未解決です。版 1 の記録: API の範囲 ([Q-006](261213-windows-long-path-cplat-discussion.md#q-006-長いパスに対応させる-api-の範囲))、ディレクトリの識別子 ([Q-003](261213-windows-long-path-cplat-discussion.md#q-003-ディレクトリの識別子の取得))、BL-024 の扱い ([Q-013](261213-windows-long-path-cplat-discussion.md#q-013-dll-に依存する実行ファイルの配置の制約の扱い))、BL-025 の範囲 ([Q-015](261213-windows-long-path-cplat-discussion.md#q-015-マニフェストの手順の範囲))、testfw の変更 ([Q-017](261213-windows-long-path-cplat-discussion.md#q-017-testfw-の-windows-api-の-mock-の追加)) |
+| 範囲・境界 | 確認済み | cplat の製品コード全体とほかの app の固定長の領域を対象にしました (LADR-003)。testfw の mock の範囲 (LADR-009) と、後続の案件の扱い (LADR-011) も決まりました |
 | 入力・根拠 | 確認済み | 着手前の調査の報告で、8 件の前提がいずれも現在のコードで成り立つことを、ファイルと行で確かめた。Windows の実際の動作は未確認 (段階 7 で確認) |
-| 整合性・依存関係 | 未解決 | 版 1 の回答どうしに矛盾はありません。短いパスの扱い ([Q-007](261213-windows-long-path-cplat-discussion.md#q-007-短いパスの扱い)、[Q-026](261213-windows-long-path-cplat-discussion.md#q-026-拡張パスの接頭辞を付ける条件)) と、返すパスの形 ([Q-025](261213-windows-long-path-cplat-discussion.md#q-025-cplat-が返す長いパスの形))、領域の大きさの契約 ([Q-024](261213-windows-long-path-cplat-discussion.md#q-024-長いパスを受け取る領域の大きさの契約)) が未解決です。版 1 の記録: 構造体の変更と規範の整合 ([Q-001](261213-windows-long-path-cplat-discussion.md#q-001-ファイル識別子の構造体の大きさの変更)、[Q-002](261213-windows-long-path-cplat-discussion.md#q-002-ファイル識別子の表現))、既存の実装との一貫性 ([Q-004](261213-windows-long-path-cplat-discussion.md#q-004-fileidinfo-が失敗するファイル-システムでの扱い)、[Q-007](261213-windows-long-path-cplat-discussion.md#q-007-短いパスの扱い))、公開 API と mock の変更 ([Q-010](261213-windows-long-path-cplat-discussion.md#q-010-昇格プロセスの報告先のパスの保持)、[Q-011](261213-windows-long-path-cplat-discussion.md#q-011-porter-test-の一時ファイルのパスの扱い))。porter-packet-trace との順序は作業 WBS の段階 5 で扱う |
-| 実現性・例外 | 未解決 | 識別子の切り替えの条件と通知 ([Q-020](261213-windows-long-path-cplat-discussion.md#q-020-fileidinfo-から従来の照会へ切り替える条件)、[Q-021](261213-windows-long-path-cplat-discussion.md#q-021-切り替えて得た識別子であることの通知))、ローダーの原因の特定の手段と到達点 ([Q-027](261213-windows-long-path-cplat-discussion.md#q-027-ローダーの原因を特定する手段)、[Q-028](261213-windows-long-path-cplat-discussion.md#q-028-ローダーの原因の特定の到達点))、longPathAware の方法 ([Q-029](261213-windows-long-path-cplat-discussion.md#q-029-longpathaware-を既定にする方法)) が未解決です。版 1 の記録: 入力の形 ([Q-008](261213-windows-long-path-cplat-discussion.md#q-008-拡張パスの形の入力の受け付け))、失敗の分類 ([Q-009](261213-windows-long-path-cplat-discussion.md#q-009-同一ファイルの判定の失敗の分類))、検査の数え方 ([Q-016](261213-windows-long-path-cplat-discussion.md#q-016-windows-だけの成果物の長さの数え方)) |
-| 受入条件・検証 | 未解決 | 実ボリューム ([Q-022](261213-windows-long-path-cplat-discussion.md#q-022-fat-系と-refs-の実ボリュームでの確認))、レジストリの両方の値 ([Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認))、UNC の共有 ([Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法)) での確認が未解決です。版 1 の記録: 結合テスト ([Q-012](261213-windows-long-path-cplat-discussion.md#q-012-長い一時ディレクトリでの-porter-の結合テスト))、DLL の比較 ([Q-014](261213-windows-long-path-cplat-discussion.md#q-014-cplat-に依存しない-dll-との比較))、昇格の往復 ([Q-018](261213-windows-long-path-cplat-discussion.md#q-018-実際の昇格を含む往復の確認))、UNC ([Q-019](261213-windows-long-path-cplat-discussion.md#q-019-unc-のパスの確認)) |
+| 整合性・依存関係 | 確認済み | 短いパスの扱い、返すパスの形、領域の大きさの契約が決まりました (LADR-003)。回答どうしの矛盾はありません |
+| 実現性・例外 | 未解決 | 識別子の切り替え (LADR-002)、ローダーの原因の特定 (LADR-006) は決まりました。マニフェストの指定の名前 ([Q-034](261213-windows-long-path-cplat-discussion.md#q-034-マニフェストの既定の指定の名前)) と従来の `utf8` の扱い ([Q-035](261213-windows-long-path-cplat-discussion.md#q-035-従来の指定の値-utf8-の扱い)) が未解決です |
+| 受入条件・検証 | 確認済み | 実ボリューム、レジストリの両方の値、UNC の共有を、検証機 (Hyper-V の VM) で確かめます (LADR-002、LADR-010) |
 
 ## 質問一覧
 
@@ -109,7 +110,7 @@ Table: 対象の残課題
 | [Q-004](261213-windows-long-path-cplat-discussion.md#q-004-fileidinfo-が失敗するファイル-システムでの扱い) | FileIdInfo が失敗するファイル システムでの扱い | 解決済み | BL-021、Q-001 | LADR-002 |
 | [Q-005](261213-windows-long-path-cplat-discussion.md#q-005-再コンパイルせずに使う利用者の想定) | 再コンパイルせずに使う利用者の想定 | 解決済み | BL-021、Q-001 | LADR-001 |
 | [Q-006](261213-windows-long-path-cplat-discussion.md#q-006-長いパスに対応させる-api-の範囲) | 長いパスに対応させる API の範囲 | 解決済み | BL-018、BL-021、BL-022、Q-007 から Q-009 | LADR-003 |
-| [Q-007](261213-windows-long-path-cplat-discussion.md#q-007-短いパスの扱い) | 短いパスの扱い | 未解決 (再考の依頼。[Q-026](261213-windows-long-path-cplat-discussion.md#q-026-拡張パスの接頭辞を付ける条件) で確認) | Q-006、Q-008 | 未定 |
+| [Q-007](261213-windows-long-path-cplat-discussion.md#q-007-短いパスの扱い) | 短いパスの扱い | 解決済み (Q-026 で解決) | Q-006、Q-008 | LADR-003 |
 | [Q-008](261213-windows-long-path-cplat-discussion.md#q-008-拡張パスの形の入力の受け付け) | 拡張パスの形の入力の受け付け | 解決済み | BL-018、Q-006、Q-007 | LADR-003 |
 | [Q-009](261213-windows-long-path-cplat-discussion.md#q-009-同一ファイルの判定の失敗の分類) | 同一ファイルの判定の失敗の分類 | 解決済み | BL-022、Q-006 | LADR-003 |
 | [Q-010](261213-windows-long-path-cplat-discussion.md#q-010-昇格プロセスの報告先のパスの保持) | 昇格プロセスの報告先のパスの保持 | 解決済み | BL-019、Q-018 | LADR-004 |
@@ -122,20 +123,22 @@ Table: 対象の残課題
 | [Q-017](261213-windows-long-path-cplat-discussion.md#q-017-testfw-の-windows-api-の-mock-の追加) | testfw の Windows API の mock の追加 | 解決済み | Q-001、Q-010、Q-011 | LADR-009 |
 | [Q-018](261213-windows-long-path-cplat-discussion.md#q-018-実際の昇格を含む往復の確認) | 実際の昇格を含む往復の確認 | 解決済み | BL-019、Q-010 | LADR-010 |
 | [Q-019](261213-windows-long-path-cplat-discussion.md#q-019-unc-のパスの確認) | UNC のパスの確認 | 解決済み | BL-022、Q-006、Q-018 | LADR-010 |
-| [Q-020](261213-windows-long-path-cplat-discussion.md#q-020-fileidinfo-から従来の照会へ切り替える条件) | FileIdInfo から従来の照会へ切り替える条件 | 未回答 | | |
-| [Q-021](261213-windows-long-path-cplat-discussion.md#q-021-切り替えて得た識別子であることの通知) | 切り替えて得た識別子であることの通知 | 未回答 | | |
-| [Q-022](261213-windows-long-path-cplat-discussion.md#q-022-fat-系と-refs-の実ボリュームでの確認) | FAT 系と ReFS の実ボリュームでの確認 | 未回答 | | |
-| [Q-023](261213-windows-long-path-cplat-discussion.md#q-023-crt-以外にある固定長のパスの扱い) | crt 以外にある固定長のパスの扱い | 未回答 | | |
-| [Q-024](261213-windows-long-path-cplat-discussion.md#q-024-長いパスを受け取る領域の大きさの契約) | 長いパスを受け取る領域の大きさの契約 | 未回答 | | |
-| [Q-025](261213-windows-long-path-cplat-discussion.md#q-025-cplat-が返す長いパスの形) | cplat が返す長いパスの形 | 未回答 | | |
-| [Q-026](261213-windows-long-path-cplat-discussion.md#q-026-拡張パスの接頭辞を付ける条件) | 拡張パスの接頭辞を付ける条件 | 未回答 | | |
-| [Q-027](261213-windows-long-path-cplat-discussion.md#q-027-ローダーの原因を特定する手段) | ローダーの原因を特定する手段 | 未回答 | | |
-| [Q-028](261213-windows-long-path-cplat-discussion.md#q-028-ローダーの原因の特定の到達点) | ローダーの原因の特定の到達点 | 未回答 | | |
-| [Q-029](261213-windows-long-path-cplat-discussion.md#q-029-longpathaware-を既定にする方法) | longPathAware を既定にする方法 | 未回答 | | |
-| [Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認) | LongPathsEnabled の両方の値での確認 | 未回答 | | |
-| [Q-031](261213-windows-long-path-cplat-discussion.md#q-031-testfw-に-mock-を加える-api-の範囲) | testfw に mock を加える API の範囲 | 未回答 | | |
-| [Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法) | UNC の共有を用意する方法 | 未回答 | | |
-| [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い) | 検証機を待つ間の依存する案件の扱い | 未回答 | | |
+| [Q-020](261213-windows-long-path-cplat-discussion.md#q-020-fileidinfo-から従来の照会へ切り替える条件) | FileIdInfo から従来の照会へ切り替える条件 | 解決済み | | LADR-002 |
+| [Q-021](261213-windows-long-path-cplat-discussion.md#q-021-切り替えて得た識別子であることの通知) | 切り替えて得た識別子であることの通知 | 解決済み | | LADR-002 |
+| [Q-022](261213-windows-long-path-cplat-discussion.md#q-022-fat-系と-refs-の実ボリュームでの確認) | FAT 系と ReFS の実ボリュームでの確認 | 解決済み | | LADR-002、LADR-010 |
+| [Q-023](261213-windows-long-path-cplat-discussion.md#q-023-crt-以外にある固定長のパスの扱い) | crt 以外にある固定長のパスの扱い | 解決済み | | LADR-003 |
+| [Q-024](261213-windows-long-path-cplat-discussion.md#q-024-長いパスを受け取る領域の大きさの契約) | 長いパスを受け取る領域の大きさの契約 | 解決済み | | LADR-003 |
+| [Q-025](261213-windows-long-path-cplat-discussion.md#q-025-cplat-が返す長いパスの形) | cplat が返す長いパスの形 | 解決済み | | LADR-003 |
+| [Q-026](261213-windows-long-path-cplat-discussion.md#q-026-拡張パスの接頭辞を付ける条件) | 拡張パスの接頭辞を付ける条件 | 解決済み | | LADR-003 |
+| [Q-027](261213-windows-long-path-cplat-discussion.md#q-027-ローダーの原因を特定する手段) | ローダーの原因を特定する手段 | 解決済み | | LADR-006 |
+| [Q-028](261213-windows-long-path-cplat-discussion.md#q-028-ローダーの原因の特定の到達点) | ローダーの原因の特定の到達点 | 解決済み | | LADR-006 |
+| [Q-029](261213-windows-long-path-cplat-discussion.md#q-029-longpathaware-を既定にする方法) | longPathAware を既定にする方法 | 解決済み | | LADR-007 |
+| [Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認) | LongPathsEnabled の両方の値での確認 | 解決済み | | LADR-010 |
+| [Q-031](261213-windows-long-path-cplat-discussion.md#q-031-testfw-に-mock-を加える-api-の範囲) | testfw に mock を加える API の範囲 | 解決済み | | LADR-009 |
+| [Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法) | UNC の共有を用意する方法 | 解決済み | | LADR-010 |
+| [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い) | 検証機を待つ間の依存する案件の扱い | 解決済み | | LADR-011 |
+| [Q-034](261213-windows-long-path-cplat-discussion.md#q-034-マニフェストの既定の指定の名前) | マニフェストの既定の指定の名前 | 未回答 | Q-029 | |
+| [Q-035](261213-windows-long-path-cplat-discussion.md#q-035-従来の指定の値-utf8-の扱い) | 従来の指定の値 utf8 の扱い | 未回答 | Q-029、Q-034 | |
 
 ## 対象成果物と合意版
 
@@ -157,6 +160,7 @@ Table: 対象の残課題
 | --- | --- | --- |
 | 2026-12-13 00:12 | 案件の開始 | 全体管理文書と検討用 Markdown (版 1、Q-001 から Q-019) を作成。対策元の記録の訂正は最終仕様で扱う |
 | 2026-12-13 08:25 | 版 1 の回答の検証と版 2 の質問の作成 | 版 1 の回答 (2026-12-13 07:57:37 JST 保存) を Fable で検証し、18 件を解決済み、Q-007 (再考の依頼) を未解決にしました。簡易 ADR を作成し、追加の質問 Q-020 から Q-033 を作成しました。Q-017 の回答により、推進計画の P04 の変更するリポジトリに `framework/testfw` が加わります |
+| 2026-12-13 08:37 | 版 2 の回答の検証と版 3 の質問の作成 | Q-020 から Q-033 の回答 (2026-12-13 08:34:16 JST 保存) を検証し、すべて解決済みにしました。Q-007 も Q-026 の回答で解決しました。Q-029 の補足 (マニフェスト名の変更) から Q-034 と Q-035 を作成しました。Q-023 の回答で、変更するリポジトリに `app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample` が加わります |
 
 ## 反映と検証の記録
 
