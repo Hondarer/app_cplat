@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-12 17:22:39 JST
+最終更新日時: 2026-12-12 19:55:13 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (案件 P03)。対策元の残課題一覧 `261204-managed-system-backlog.md` の BL-001 と BL-002、`261205-service-dispatcher-testfw-mock-backlog.md` の BL-001、`../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-012、BL-019、BL-021。削除されている場合があります。
@@ -41,14 +41,14 @@
     - ✅ 3.1. `261212-cplat-defect-suspects-design.md` の作成 (対策元の残課題一覧に確定方針を反映)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)。2026-12-12 にユーザーが承認
-- 🔁️ 4. 承認された最終仕様に従った作業の実施 (対象ファイルは最終仕様で確定)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (対象ファイルは最終仕様で確定)
     - ✅ 4.1. 実装とテストの追加: 引数の引用、シグナル ハンドラー、IPC の条件、`win32.h` (kiro-cli の `claude-opus-5.5`)。シグナル ハンドラーは専用スレッド、eventfd、`pthread_atfork` の子での印と eventfd の閉鎖、登録し直した時点の作り直しで実装。shutdownTest は 27 件 (3 件追加) が 3 回の繰り返しで毎回成功
     - ✅ 4.2. process-orchestration-sample の `ws2_32` の削除と、`ipc-manual-verification.md` の参照の削除 (kiro-cli。Linux の make と make test は成功、68 件)
     - ✅ 4.3. WSL での確認 (cplat の make、shutdownTest 27 件、processTest 78 件、serviceTest、tracerTest、consoleTest、argparserTest、exportTest、shutdown を使う cmd のテストがすべて成功。内容のある `.warn` なし)
-    - ✅ 4.7. mock_cplat の登録の順序の修正 (ユーザーの指示で追加。`test/libsrc/mock_cplat/mock_cplat.cc` のコンストラクターの登録を ON_CALL の後へ移した。mock_cplat の make が成功し、ipcClientTest 26 件、ipcServerTest 50 件が成功。Windows のビルドは取り込み後に確かめる)
+    - ✅ 4.7. mock_cplat の登録の順序の修正 (ユーザーの指示で追加。`test/libsrc/mock_cplat/mock_cplat.cc` のコンストラクターの登録を ON_CALL の後へ移した。mock_cplat の make が成功し、ipcClientTest 26 件、ipcServerTest 50 件が成功。Windows でも取り込み後に mock_cplat の make と ipcClientTest 23 件が成功)
     - ✅ 4.4. Windows での確認 (c-mod-sub-win)。5 節は MSVC で成功 (processTest 63 件、serviceApiTest 11 件、fileApiTest 18 件、exportTest 2 件、ipcServerTest 50 件、Windows のトランスポートのテスト 26 件、process-orchestration-sample 34 件)。シグナル ハンドラーの分も成功 (shutdownTest 21 件、processTest 63 件、serviceTest 21 件)。内容のある `.warn` なし。4.7 の mock_cplat の 1 行の移動は、コミット後の取り込みの確認で Windows のビルドを確かめる
-    - 🔁️ 4.5. 正本文書への反映の確認 (`shutdown.h`、`prerequisites.md`) と、対策元の残課題一覧の状態の更新 ← **CURRENT**
-    - ⏸️ 4.6. 簡易 ADR の最終確認と、残課題一覧の再構築と整理
+    - ✅ 4.5. 正本文書への反映の確認 (`shutdown.h`、`prerequisites.md`) と、対策元の残課題一覧の状態の更新。`shutdown.h`、`prerequisites.md`、ソースの `see:` を確認。対策元の 6 件を対策済みに更新
+    - ✅ 4.6. 簡易 ADR の最終確認と、残課題一覧の再構築と整理。LADR-001 から LADR-008 を確認。残課題一覧 (BL-001 から BL-004) を雛形の形式にそろえて整理済みにした
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート。推進計画の方針で、全案件の完了時にまとめて提示)
 
 ## 対象と参照資料
@@ -142,3 +142,6 @@ Table: 対象の残課題
 - 2026-12-12 16:31: ユーザーの指示 (ipcClientTest の異常終了は原因が分かったならこの回次で修正) を受け、この案件に mock_cplat の登録の順序の修正を加えました (LADR-008、作業 WBS 4.7)。ほかの mock の順序はまとめ役が全数を確かめ、逆の順は mock_cplat だけでした。破棄側の同種の競合は残課題一覧の BL-004 に記録しました。推進計画の新しい案件の候補からは外します。
 - 2026-12-12 16:38: c-mod-sub-win から最後の Windows での確認の結果 (すべて成功) を受領し、4.4 を完了にしました。
 - 2026-12-12 17:22: 4.7 を完了にしました (WSL の確認は成功)。コミットと push に進みます。
+- 2026-12-12 17:24: cplat b51dbc46 とルート debab1ca をコミットして push しました (CI 48951989050)。c-mod-sub-win に取り込み前の状態の報告を依頼しました。
+- 2026-12-12 17:54: c-mod-sub-win が、パッチを外して push 済みのコミットを fast-forward で取り込みました (ルート debab1ca、cplat b51dbc46)。mock_cplat の make と ipcClientTest 23 件が成功し、内容のある `.warn` はありません。
+- 2026-12-12 19:55: 正本文書への反映を確認し、対策元の残課題一覧の 6 件 (`261204-managed-system-backlog.md` の BL-001 と BL-002、`261205-service-dispatcher-testfw-mock-backlog.md` の BL-001、process-orchestration-sample の BL-012、BL-019、BL-021) を対策済みにしました。残課題一覧を整理済みにし、4.5、4.6、4 を完了にしました。第 3 ゲートは、ほかの案件と合わせて最後にまとめて提示します。

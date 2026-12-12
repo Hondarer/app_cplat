@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-12 10:13:57 JST
+最終更新日時: 2026-12-12 19:54:29 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261204-managed-system-overview.md` (全体管理文書)、`261204-managed-system-design.md` (最終仕様)、`261204-managed-system-discussion.md` (検討用 Markdown)、`261204-managed-system-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -23,8 +23,8 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-001 | Windows の引数の引用でバックスラッシュが不足する疑い | 作業中摘出 | 中 | 対応中 (継続案件 261212-cplat-defect-suspects) |
-| BL-002 | Linux の終了処理のシグナル ハンドラーが排他ロックを取る | 作業中摘出 | 中 | 対応中 (継続案件 261212-cplat-defect-suspects) |
+| BL-001 | Windows の引数の引用でバックスラッシュが不足する疑い | 作業中摘出 | 中 | 対策済み (継続案件 261212-cplat-defect-suspects) |
+| BL-002 | Linux の終了処理のシグナル ハンドラーが排他ロックを取る | 作業中摘出 | 中 | 対策済み (継続案件 261212-cplat-defect-suspects) |
 
 ## BL-001 Windows の引数の引用でバックスラッシュが不足する疑い
 
@@ -37,7 +37,7 @@
 
 - **摘出契機**: 2026-12-04 の前提調査で、バッチ ファイルへ渡す引数の問題を確認するために該当の関数を読んだ際に気付きました。
 - **今回の見送り理由**: 最終仕様では、バッチ ファイルの経路でこの関数を使わない構成にしました。実行体の経路の引数の引用の確認と修正は、この案件の範囲 (管理された system 関数) の外です。
-- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P03 に割り当てました (状態: 未着手)。 2026-12-12: 推進計画の案件 P03 として継続案件 `261212-cplat-defect-suspects` (全体管理文書 `261212-cplat-defect-suspects-overview.md`) を開始しました (状態: 検討中)。 2026-12-12: 継続案件 `261212-cplat-defect-suspects` の Q&A で、Q-001 は意図不明となり、具体例を加えた再質問 (Q-013) で確認中です。 2026-12-12: 再質問 (Q-013) で方針が決まりました (LADR-007)。`append_windows_quoted_arg` を Microsoft の `ArgvQuote` と同じ形に書き直し、Windows 用のテストを加えます。 2026-12-12: 継続案件の最終仕様 (`261212-cplat-defect-suspects-design.md`) を作成し、状態を「対応中」にしました。第 2 ゲートの承認の後に実装します。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P03 に割り当てました (状態: 未着手)。 2026-12-12: 推進計画の案件 P03 として継続案件 `261212-cplat-defect-suspects` (全体管理文書 `261212-cplat-defect-suspects-overview.md`) を開始しました (状態: 検討中)。 2026-12-12: 継続案件 `261212-cplat-defect-suspects` の Q&A で、Q-001 は意図不明となり、具体例を加えた再質問 (Q-013) で確認中です。 2026-12-12: 再質問 (Q-013) で方針が決まりました (LADR-007)。`append_windows_quoted_arg` を Microsoft の `ArgvQuote` と同じ形に書き直し、Windows 用のテストを加えます。 2026-12-12: 継続案件の最終仕様 (`261212-cplat-defect-suspects-design.md`) を作成し、状態を「対応中」にしました。第 2 ゲートの承認の後に実装します。 2026-12-12: 継続案件 `261212-cplat-defect-suspects` で対策しました (状態: 対策済み)。Windows の引数の引用を Microsoft の ArgvQuote と同じ手順に書き直し、processTest に引用のテストを加えました (cplat b51dbc46、ルート debab1ca)。Linux と Windows の make test は成功しました。
 
 ### 影響範囲とリスク
 
@@ -60,7 +60,7 @@
 
 - **摘出契機**: 作業 4.10 (Q-045 B の競合の修正) で、中継の仕組みのハンドラーをロックなしにした際に、実装の担当 (kiro-cli、claude-opus-5.5) が気付きました。
 - **今回の見送り理由**: 終了要求コールバックの既存の呼び出しの仕組みで、この案件の範囲 (中継と保留) の外です。
-- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P03 に割り当てました (状態: 未着手)。 2026-12-12: 推進計画の案件 P03 として継続案件 `261212-cplat-defect-suspects` (全体管理文書 `261212-cplat-defect-suspects-overview.md`) を開始しました (状態: 検討中)。 2026-12-12: 継続案件 `261212-cplat-defect-suspects` の Q&A で、方針が決まりました (LADR-002)。ハンドラーは errno の保存と復元、中継の通知、シグナル番号の記録、eventfd への書き込みだけを行い、要求と通常の終了のコールバックとシグナルの再送出は専用スレッドで行います。 2026-12-12: 継続案件の最終仕様 (`261212-cplat-defect-suspects-design.md`) を作成し、状態を「対応中」にしました。第 2 ゲートの承認の後に実装します。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P03 に割り当てました (状態: 未着手)。 2026-12-12: 推進計画の案件 P03 として継続案件 `261212-cplat-defect-suspects` (全体管理文書 `261212-cplat-defect-suspects-overview.md`) を開始しました (状態: 検討中)。 2026-12-12: 継続案件 `261212-cplat-defect-suspects` の Q&A で、方針が決まりました (LADR-002)。ハンドラーは errno の保存と復元、中継の通知、シグナル番号の記録、eventfd への書き込みだけを行い、要求と通常の終了のコールバックとシグナルの再送出は専用スレッドで行います。 2026-12-12: 継続案件の最終仕様 (`261212-cplat-defect-suspects-design.md`) を作成し、状態を「対応中」にしました。第 2 ゲートの承認の後に実装します。 2026-12-12: 継続案件 `261212-cplat-defect-suspects` で対策しました (状態: 対策済み)。Linux の終了処理のシグナル ハンドラーを、eventfd で専用のスレッドへ通知する方式に改め、ハンドラーから排他ロックをなくしました。fork した子の扱いと前提の文書 (`docs/prerequisites.md`) も更新しました (cplat b51dbc46)。Linux と Windows の make test は成功しました。
 
 ### 影響範囲とリスク
 
