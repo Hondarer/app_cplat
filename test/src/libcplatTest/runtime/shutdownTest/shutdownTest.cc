@@ -1808,3 +1808,300 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_console_event_arrives_afte
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 #endif
+
+// ===== 内部の後始末の段のテスト =====
+
+namespace
+{
+
+int g_internal_cleanup_call_count = 0;
+int g_internal_cleanup_order[8] = {};
+
+void reset_internal_cleanup_records()
+{
+    g_internal_cleanup_call_count = 0;
+    memset(g_internal_cleanup_order, 0, sizeof(g_internal_cleanup_order));
+}
+
+void internal_cleanup_callback_1(void)
+{
+    g_internal_cleanup_order[g_internal_cleanup_call_count++] = 1;
+}
+
+void internal_cleanup_callback_2(void)
+{
+    g_internal_cleanup_order[g_internal_cleanup_call_count++] = 2;
+}
+
+void internal_cleanup_callback_3(void)
+{
+    g_internal_cleanup_order[g_internal_cleanup_call_count++] = 3;
+}
+
+} // namespace
+
+// 内部の後始末の登録が成功することの確認
+TEST_F(shutdownTest, internal_cleanup_register_succeeds)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+    reset_internal_cleanup_records();
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_internal_cleanup_register(internal_cleanup_callback_1);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result);                          // [確認_正常系] - 登録が成功すること。
+    EXPECT_EQ(1, test_shutdown_internal_cleanup_count()); // [確認_正常系] - 登録数が 1 であること。
+
+    // Cleanup
+    test_shutdown_internal_cleanup_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 内部の後始末が登録の逆順で実行されることの確認
+TEST_F(shutdownTest, internal_cleanup_executes_in_reverse_order)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+    reset_internal_cleanup_records();
+    cplat_internal_cleanup_register(internal_cleanup_callback_1);
+    cplat_internal_cleanup_register(internal_cleanup_callback_2);
+    cplat_internal_cleanup_register(internal_cleanup_callback_3);
+
+    // Pre-Assert
+    EXPECT_EQ(3, test_shutdown_internal_cleanup_count()); // [Pre-Assert確認_正常系] - 登録数が 3 であること。
+
+    // Act
+    test_shutdown_invoke_internal_cleanup();
+
+    // Assert
+    EXPECT_EQ(3, g_internal_cleanup_call_count); // [確認_正常系] - 3 回呼ばれること。
+    EXPECT_EQ(3, g_internal_cleanup_order[0]);   // [確認_正常系] - 1 回目は最後に登録したコールバック。
+    EXPECT_EQ(2, g_internal_cleanup_order[1]);   // [確認_正常系] - 2 回目は 2 番目に登録したコールバック。
+    EXPECT_EQ(1, g_internal_cleanup_order[2]);   // [確認_正常系] - 3 回目は最初に登録したコールバック。
+
+    // Cleanup
+    test_shutdown_internal_cleanup_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// NULL を登録しようとすると CPLAT_ERR_INVALID_ARGUMENT になることの確認
+TEST_F(shutdownTest, internal_cleanup_register_rejects_null)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_internal_cleanup_register(nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);        // [確認_異常系] - NULL は拒否されること。
+    EXPECT_EQ(0, test_shutdown_internal_cleanup_count()); // [確認_異常系] - 登録数が 0 のままであること。
+
+    // Cleanup
+    test_shutdown_internal_cleanup_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 内部の後始末を 2 回呼んでも安全なことの確認
+TEST_F(shutdownTest, internal_cleanup_can_be_called_twice)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+    reset_internal_cleanup_records();
+    cplat_internal_cleanup_register(internal_cleanup_callback_1);
+
+    // Pre-Assert
+
+    // Act
+    test_shutdown_invoke_internal_cleanup();
+    int first_count = g_internal_cleanup_call_count;
+    test_shutdown_invoke_internal_cleanup();
+    int second_count = g_internal_cleanup_call_count;
+
+    // Assert
+    EXPECT_EQ(1, first_count);  // [確認_正常系] - 1 回目は呼ばれること。
+    EXPECT_EQ(2, second_count); // [確認_正常系] - 2 回目も呼ばれること (冪等性はコールバック側の責任)。
+
+    // Cleanup
+    test_shutdown_internal_cleanup_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 登録なしで後始末を呼んでも安全なことの確認
+TEST_F(shutdownTest, internal_cleanup_handles_empty_list)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+    reset_internal_cleanup_records();
+
+    // Pre-Assert
+    EXPECT_EQ(0, test_shutdown_internal_cleanup_count()); // [Pre-Assert確認_正常系] - 登録数が 0 であること。
+
+    // Act
+    test_shutdown_invoke_internal_cleanup();
+
+    // Assert
+    EXPECT_EQ(0, g_internal_cleanup_call_count); // [確認_正常系] - 何も呼ばれないこと。
+
+    // Cleanup
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 登録簿上限を超えた登録が拒否されることの確認
+TEST_F(shutdownTest, internal_cleanup_register_rejects_when_full)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+    const int max_count = test_shutdown_internal_cleanup_max();
+    int last_ok_result = CPLAT_OK;
+    int overflow_result = CPLAT_OK;
+
+    // Pre-Assert
+
+    // Act
+    for (int i = 0; i < max_count; i++)
+    {
+        last_ok_result = cplat_internal_cleanup_register(internal_cleanup_callback_1);
+    }
+
+    overflow_result = cplat_internal_cleanup_register(internal_cleanup_callback_2);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, last_ok_result);                          // [確認_正常系] - 上限までは登録できること。
+    EXPECT_EQ(max_count, test_shutdown_internal_cleanup_count()); // [確認_正常系] - 登録数が上限に達していること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, overflow_result);         // [確認_異常系] - 上限を超えた登録が拒否されること。
+
+    // Cleanup
+    test_shutdown_internal_cleanup_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// シグナルの経路 (cplat_shutdown_invoke_for_test) では内部の後始末を実行しないことの確認
+// (内部の後始末は shutdown_atexit_callback からのみ呼ばれるため)
+TEST_F(shutdownTest, internal_cleanup_not_called_via_signal_path)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+    reset_internal_cleanup_records();
+    cplat_internal_cleanup_register(internal_cleanup_callback_1);
+    int id1 = 1;
+    cplat_shutdown_register(record_callback, &id1);
+
+    // Pre-Assert
+    EXPECT_EQ(
+        1, test_shutdown_internal_cleanup_count()); // [Pre-Assert確認_正常系] - 内部の後始末が 1 件登録されていること。
+
+    // Act - シグナルの経路を模擬 (cplat_shutdown_invoke_for_test は invoke_shutdown_callbacks_once を呼ぶ)
+#if defined(PLATFORM_LINUX)
+    cplat_shutdown_event signal_event =
+        make_event(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT, CPLAT_SHUTDOWN_CODE_KIND_SIGNAL_NUMBER, SIGTERM);
+#elif defined(PLATFORM_WINDOWS)
+    cplat_shutdown_event signal_event = make_event(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
+                                                   CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, CTRL_C_EVENT);
+#endif
+    int invoked = 0;
+    cplat_shutdown_invoke_for_test(&signal_event, &invoked);
+
+    // Assert
+    EXPECT_EQ(1, invoked);                       // [確認_正常系] - 利用者の終了コールバックは実行されること。
+    EXPECT_EQ(1, g_call_count);                  // [確認_正常系] - 利用者コールバックが 1 回呼ばれること。
+    EXPECT_EQ(0, g_internal_cleanup_call_count); // [確認_正常系] - 内部の後始末は呼ばれないこと。
+
+    // Cleanup
+    test_shutdown_internal_cleanup_reset();
+    cplat_shutdown_reset_for_test();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// シグナルの経路で利用者の終了処理を実行した後でも、atexit の処理では内部の後始末を実行することの確認
+TEST_F(shutdownTest, internal_cleanup_called_in_atexit_even_after_signal_path)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+    reset_internal_cleanup_records();
+    cplat_internal_cleanup_register(internal_cleanup_callback_1);
+    int id1 = 1;
+    cplat_shutdown_register(record_callback, &id1);
+
+    // Pre-Assert
+
+    // Act - シグナルの経路を先に実行
+#if defined(PLATFORM_LINUX)
+    cplat_shutdown_event signal_event =
+        make_event(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT, CPLAT_SHUTDOWN_CODE_KIND_SIGNAL_NUMBER, SIGTERM);
+#elif defined(PLATFORM_WINDOWS)
+    cplat_shutdown_event signal_event = make_event(CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
+                                                   CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, CTRL_C_EVENT);
+#endif
+    cplat_shutdown_invoke_for_test(&signal_event, nullptr);
+
+    int call_count_after_signal = g_internal_cleanup_call_count;
+
+    // Act - atexit の経路を後で実行 (内部の後始末を直接呼ぶことで模擬)
+    test_shutdown_invoke_internal_cleanup();
+
+    // Assert
+    EXPECT_EQ(0, call_count_after_signal);       // [確認_正常系] - シグナル経路では内部の後始末は呼ばれないこと。
+    EXPECT_EQ(1, g_internal_cleanup_call_count); // [確認_正常系] - atexit 経路では内部の後始末が呼ばれること。
+
+    // Cleanup
+    test_shutdown_internal_cleanup_reset();
+    cplat_shutdown_reset_for_test();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// 利用者の終了処理の後に内部の後始末が動くことの順序確認
+// (これは実際の shutdown_atexit_callback の動作をテストするもの。実際にはテスト内で再現困難なため、
+// invoke_shutdown_callbacks_once と invoke_internal_cleanup を別々に呼んで順序を確認する)
+TEST_F(shutdownTest, internal_cleanup_runs_after_user_callbacks)
+{
+    // Arrange
+    test_shutdown_internal_cleanup_reset();
+    reset_internal_cleanup_records();
+
+    // 順序を記録するために、利用者コールバックでも g_internal_cleanup_order を使う
+    static int s_user_callback_recorded = 0;
+    s_user_callback_recorded = 0;
+
+    struct
+    {
+        static void user_callback(const cplat_shutdown_event *, void *)
+        {
+            // 利用者コールバックでは 100 を記録
+            g_internal_cleanup_order[g_internal_cleanup_call_count++] = 100;
+            s_user_callback_recorded = 1;
+        }
+    } helper;
+
+    cplat_shutdown_register(helper.user_callback, nullptr);
+    cplat_internal_cleanup_register(internal_cleanup_callback_1); // 1 を記録
+
+    // Pre-Assert
+
+    // Act - 利用者コールバックを実行
+    cplat_shutdown_event event = make_event(CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE, 0);
+    cplat_shutdown_invoke_for_test(&event, nullptr);
+
+    int count_after_user = g_internal_cleanup_call_count;
+
+    // Act - 内部の後始末を実行
+    test_shutdown_invoke_internal_cleanup();
+
+    // Assert
+    EXPECT_EQ(1, s_user_callback_recorded);      // [確認_正常系] - 利用者コールバックが実行されたこと。
+    EXPECT_EQ(1, count_after_user);              // [確認_正常系] - 利用者コールバック後は 1 回 (利用者コールバック分)。
+    EXPECT_EQ(2, g_internal_cleanup_call_count); // [確認_正常系] - 内部の後始末後は 2 回。
+    EXPECT_EQ(100, g_internal_cleanup_order[0]); // [確認_正常系] - 1 回目は利用者コールバック (100)。
+    EXPECT_EQ(1, g_internal_cleanup_order[1]);   // [確認_正常系] - 2 回目は内部の後始末コールバック (1)。
+
+    // Cleanup
+    test_shutdown_internal_cleanup_reset();
+    cplat_shutdown_reset_for_test();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]

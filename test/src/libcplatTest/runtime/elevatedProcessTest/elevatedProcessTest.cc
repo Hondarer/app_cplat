@@ -20,6 +20,7 @@ using testing::Return;
 #if defined(PLATFORM_WINDOWS)
     #include <cplat/crt/temp_dir_internal.h>
     #include <cplat/runtime/process_internal.h>
+    #include <cplat/runtime/shutdown_internal.h>
     #include <mock_shellapi.h>
     #include <mock_stdio.h>
     #include <mock_windows.h>
@@ -36,6 +37,15 @@ extern "C" cplat_process *cplat_internal_process_adopt_native(intptr_t native_ha
     (void)native_handle;
     static int dummy_process = 0;
     return reinterpret_cast<cplat_process *>(&dummy_process);
+}
+
+// 内部の後始末の段 (shutdown.c) の実体を持たないため、登録された後始末を記録する fake とする。
+static cplat_internal_cleanup_fn s_registered_cleanup = nullptr;
+
+extern "C" int cplat_internal_cleanup_register(cplat_internal_cleanup_fn cleanup)
+{
+    s_registered_cleanup = cleanup;
+    return CPLAT_OK;
 }
 #endif /* PLATFORM_WINDOWS */
 
@@ -940,6 +950,63 @@ TEST(elevatedProcessTest, extract_result_target_replaces_on_re_extract)
     EXPECT_EQ(CPLAT_OK, result2);       // [確認_正常系] - 2 回目の抽出 (再設定) が成功すること。
     EXPECT_EQ(1, detected2);            // [確認_正常系] - 2 回目も検出すること。
     EXPECT_EQ(CPLAT_OK, report_result); // [確認_正常系] - 報告が成功すること。
+}
+
+// 内部の後始末の段で報告先の領域を解放し、解放後も再設定できることの確認
+TEST(elevatedProcessTest, result_target_is_released_by_internal_cleanup)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    HANDLE fake_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x620U));
+    std::string first_path = "/cleanup/first";
+    std::string second_path = "/cleanup/second";
+    std::string first_arg = "--cplat-result-file=" + first_path;
+    std::string second_arg = "--cplat-result-file=" + second_path;
+    char program[] = "program";
+    char *argv1[] = {program, &first_arg[0], nullptr};
+    char *argv2[] = {program, &second_arg[0], nullptr};
+    int argc1 = 2;
+    int argc2 = 2;
+    int detected1 = 0;
+    int detected2 = 0;
+    int result1 = cplat_elevated_process_extract_result_target(
+        &argc1, argv1, &detected1);           // [状態] - 報告先を設定し、内部の後始末を登録させる。
+    ASSERT_EQ(CPLAT_OK, result1);             // [状態確認] - 報告先の設定が成功すること。
+    ASSERT_NE(nullptr, s_registered_cleanup); // [状態確認] - 内部の後始末が登録されていること。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 解放後の報告で CreateFileU() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, CreateFileU(StrEq(first_path), _, _, _, _, _, _)).Times(0);
+    // [Pre-Assert確認_正常系] - 再設定後の報告で CreateFileU() が再設定したパスを指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileU() から偽のハンドルを返す。
+    EXPECT_CALL(mock_cplat, CreateFileU(StrEq(second_path), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+                                        FILE_ATTRIBUTE_NORMAL, nullptr))
+        .WillOnce(Return(fake_handle));
+    EXPECT_CALL(mock_windows, WriteFile(_, _, _, fake_handle, _, _, _, _))
+        .WillOnce(
+            [](const char *, int, const char *, HANDLE, LPCVOID, DWORD size, LPDWORD written, LPOVERLAPPED) -> BOOL
+            {
+                if (written != nullptr)
+                {
+                    *written = size;
+                }
+                return TRUE;
+            });
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_handle)).WillOnce(Return(TRUE));
+
+    // Act
+    s_registered_cleanup();                                                // [手順] - 内部の後始末を呼び出す。
+    s_registered_cleanup();                                                // [手順] - 内部の後始末をもう一度呼び出す。
+    int released_report = cplat_elevated_process_report_result("message"); // [手順] - 解放後に報告する。
+    int result2 = cplat_elevated_process_extract_result_target(&argc2, argv2, &detected2); // [手順] - 再設定する。
+    int report_result = cplat_elevated_process_report_result("message"); // [手順] - 再設定後に報告する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, released_report); // [確認_正常系] - 解放後の報告は報告先がないため失敗すること。
+    EXPECT_EQ(CPLAT_OK, result2);                  // [確認_正常系] - 解放後の再設定が成功すること。
+    EXPECT_EQ(1, detected2);                       // [確認_正常系] - 再設定で検出すること。
+    EXPECT_EQ(CPLAT_OK, report_result);            // [確認_正常系] - 再設定後の報告が成功すること。
 }
 
 // 確保の失敗で CPLAT_ERR_OUT_OF_MEMORY を返すことの確認

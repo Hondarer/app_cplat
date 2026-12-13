@@ -24,6 +24,7 @@
 #include <cplat/runtime/elevated_process.h>
 #include <cplat/runtime/process.h>
 #include <cplat/runtime/process_internal.h>
+#include <cplat/runtime/shutdown_internal.h>
 #include <cplat/console/console_internal.h>
 #include <cplat/crypto/random.h>
 #include <cplat/crt/path.h>
@@ -321,10 +322,24 @@ static int extract_output_pipes_arg(int *argc, char **argv, char *token_out, con
  *  @brief          昇格プロセスへ報告先を引き継ぐ内部状態です。
  *
  *  cplat_elevated_process_extract_result_target() が検出したパスを動的に確保して保持します。
- *  再設定時は前の領域を解放して置き換えます。プロセス終了時に OS がまとめて回収します。
+ *  再設定時は前の領域を解放して置き換えます。正常な終了時は内部の後始末の段で解放します。
  */
 static char *s_result_target_path = NULL;
-#endif /* PLATFORM_ */
+
+/**
+ *  @brief          昇格プロセスの報告先の後始末を登録済みかを表します。
+ *
+ *  初回の確保時に後始末を登録し、以降は登録しません。
+ */
+static int s_result_target_cleanup_registered = 0;
+
+/**
+ *  @brief          昇格プロセスの報告先の領域を解放します。
+ *
+ *  正常な終了時に内部の後始末の段から呼ばれます。何度呼んでも安全です。
+ */
+static void result_target_cleanup(void);
+#endif /* PLATFORM_WINDOWS */
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -373,7 +388,7 @@ int cplat_elevated_process_is_elevated(int *elevated_out)
     }
 #else
     return CPLAT_ERR_UNSUPPORTED;
-#endif /* PLATFORM_ */
+#endif /* PLATFORM_WINDOWS */
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -686,7 +701,7 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
     *exit_code_out = EXIT_FAILURE;
 
     return CPLAT_ERR_UNSUPPORTED;
-#endif /* PLATFORM_ */
+#endif /* PLATFORM_WINDOWS */
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -958,7 +973,7 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
     *exit_code_out = EXIT_FAILURE;
 
     return CPLAT_ERR_UNSUPPORTED;
-#endif /* PLATFORM_ */
+#endif /* PLATFORM_WINDOWS */
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1006,6 +1021,13 @@ int cplat_elevated_process_extract_result_target(int *argc, char **argv, int *de
         memcpy(new_path, argv[i] + prefix_len, value_len);
         new_path[value_len] = '\0';
 
+        /* 初回の確保時に後始末を登録する。登録の失敗は、解放しないだけのため、無視する。 */
+        if (s_result_target_cleanup_registered == 0)
+        {
+            (void)cplat_internal_cleanup_register(result_target_cleanup);
+            s_result_target_cleanup_registered = 1;
+        }
+
         cplat_free(s_result_target_path);
         s_result_target_path = new_path;
 
@@ -1036,7 +1058,7 @@ int cplat_elevated_process_extract_result_target(int *argc, char **argv, int *de
     }
 
     return CPLAT_OK;
-#endif /* PLATFORM_ */
+#endif /* PLATFORM_WINDOWS */
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1081,7 +1103,7 @@ int cplat_elevated_process_report_result(const char *message)
     (void)message;
 
     return CPLAT_ERR_UNKNOWN;
-#endif /* PLATFORM_ */
+#endif /* PLATFORM_WINDOWS */
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1337,7 +1359,7 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
     *exit_code_out = EXIT_FAILURE;
 
     return CPLAT_ERR_UNSUPPORTED;
-#endif /* PLATFORM_ */
+#endif /* PLATFORM_WINDOWS */
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1464,7 +1486,7 @@ int cplat_elevated_process_attach_output_pipes(int *argc, char **argv, int *atta
     (void)argv;
 
     return CPLAT_OK;
-#endif /* PLATFORM_ */
+#endif /* PLATFORM_WINDOWS */
 }
 
 #if defined(PLATFORM_LINUX)
@@ -2143,4 +2165,14 @@ static int extract_output_pipes_arg(int *argc, char **argv, char *token_out, con
 
     return 1;
 }
-#endif /* PLATFORM_ */
+#endif /* PLATFORM_WINDOWS */
+
+#if defined(PLATFORM_WINDOWS)
+/* Doxygen コメントは、宣言に記載 */
+
+static void result_target_cleanup(void)
+{
+    cplat_free(s_result_target_path);
+    s_result_target_path = NULL;
+}
+#endif /* PLATFORM_WINDOWS */

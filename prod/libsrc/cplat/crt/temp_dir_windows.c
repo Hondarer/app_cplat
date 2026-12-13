@@ -30,6 +30,10 @@
 static void resolve_temp_path_fn(void);
 static DWORD call_temp_path_api(DWORD capacity, LPWSTR buffer);
 
+/*
+ * 一時ディレクトリ取得 API の解決状態。s_resolved_fn は関数ポインターであり、ヒープ確保ではない。
+ * プロセス終了時に OS が回収するため、内部の後始末の段で解放しない。
+ */
 static cplat_once_flag s_resolve_once = {CPLAT_ATOMIC_INIT(0)};
 static cplat_internal_temp_path_w_fn s_resolved_fn = NULL;
 static cplat_internal_temp_path_w_fn s_test_resolver = NULL;

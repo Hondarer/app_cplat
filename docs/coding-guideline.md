@@ -387,8 +387,9 @@ Table: プラットフォーム差異吸収における共通契約方針と具�
 `level` と `optname` を引数に取る汎用の `setsockopt` 相当 API は公開しません。  
 `SOL_SOCKET`、`SO_REUSEADDR`、`SO_BROADCAST`、`IPPROTO_IP`、`IP_MULTICAST_IF`、`IP_ADD_MEMBERSHIP`、`IP_DROP_MEMBERSHIP` などのシステム ヘッダーが定義する定数は、`net` の実装ファイル内部でのみ使用します。
 
-Winsock の初期化と終了は公開 API にしません。  
-`net` の内部で初回利用時に初期化し、共有ライブラリのアンロード時に終了します。
+Winsock の初期化は公開 API にしません。  
+`net` の内部で初回利用時に初期化し、プロセスの終了時に OS が回収します。  
+`WSAStartup` と `WSACleanup` は補助の DLL のロードとアンロードを伴うため、ローダー ロックの中で呼ぶとデッドロックのおそれがあります。
 
 バイト オーダー変換は `cplat/net/byteorder.h` の `static inline` 関数として実装し、`htons` などの OS API を呼び出しません。  
 OS API への依存が消えるため、変換の検証にモックが不要になります。

@@ -60,6 +60,12 @@ TRACELOGGING_DEFINE_PROVIDER(s_trace_provider_ref, CPLAT_TRACER_DEFAULT_PROVIDER
 static size_t s_trace_ref = 0;
 static cplat_etw_provider *s_etw_handle = NULL;
 static cplat_eventlog_sink *s_eventlog_handle = NULL;
+
+/*
+ * トレース登録簿の排他ロック。シグナルの経路 (run_signal_shutdown → invoke_shutdown_callbacks_once
+ * → trace_shutdown_callback → cplat_internal_trace_registry_dispose_all_on_shutdown) で使うため、
+ * 内部の後始末の段で解放しない。once の状態を戻せないため、解放後の再初期化は安全ではない。
+ */
 static cplat_local_lock *s_registry_lock;
 static cplat_once_flag s_registry_lock_once = {0};
 
@@ -68,6 +74,11 @@ static cplat_once_flag s_registry_lock_once = {0};
     #include <syslog.h>
     #include <unistd.h>
 
+/*
+ * トレース登録簿の排他ロック。シグナルの経路 (run_signal_shutdown → invoke_shutdown_callbacks_once
+ * → trace_shutdown_callback → cplat_internal_trace_registry_dispose_all_on_shutdown) で使うため、
+ * 内部の後始末の段で解放しない。once の状態を戻せないため、解放後の再初期化は安全ではない。
+ */
 static cplat_local_lock *s_registry_lock;
 static cplat_once_flag s_registry_lock_once = {0};
 

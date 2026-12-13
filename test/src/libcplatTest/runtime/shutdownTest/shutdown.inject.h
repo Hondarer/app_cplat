@@ -6,6 +6,7 @@
 #define SHUTDOWN_INJECT_H
 
 #include <stdint.h>
+#include <cplat/runtime/shutdown_internal.h>
 
 #ifdef __cplusplus
 extern "C"
@@ -17,6 +18,10 @@ extern "C"
     extern void test_shutdown_relay_reset(void);
     extern void *test_shutdown_relay_lock(void);
     extern int test_shutdown_relay_active_count(void);
+    extern void test_shutdown_internal_cleanup_reset(void);
+    extern int test_shutdown_internal_cleanup_count(void);
+    extern int test_shutdown_internal_cleanup_max(void);
+    extern void test_shutdown_invoke_internal_cleanup(void);
 
 #if defined(PLATFORM_LINUX)
     extern void test_shutdown_signal_handler(int signal_number);

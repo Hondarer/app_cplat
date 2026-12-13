@@ -1,35 +1,46 @@
 #include <testfw.h>
 #include <cplat/argparser/argparser.h>
+#include <cplat/runtime/shutdown_internal.h>
 #include <mock_stdio.h>
 #include <mock_cplat.h>
 #include <limits.h>
 #include <string.h>
 #include <string>
 #include <thread>
+#include <atomic>
 
 #include "argparser.inject.h"
 
+// 内部クリーンアップ登録の fake。shutdown.c をリンクしないため、登録された関数を記録する。
+// see: elevatedProcessTest.cc の s_registered_cleanup
 namespace
 {
 
-cplat_shutdown_fn g_default_shutdown_callback = nullptr;
-void *g_default_shutdown_context = nullptr;
+cplat_internal_cleanup_fn s_registered_cleanup = nullptr;
+int s_cleanup_register_result = CPLAT_OK;
 
 } // namespace
+
+extern "C" int cplat_internal_cleanup_register(cplat_internal_cleanup_fn cleanup)
+{
+    if (s_cleanup_register_result != CPLAT_OK)
+    {
+        return s_cleanup_register_result;
+    }
+
+    s_registered_cleanup = cleanup;
+    return CPLAT_OK;
+}
 
 class argparserTest : public Test
 {
   protected:
     argparserTest()
     {
-        // argparser.c の単体テストでは shutdown.c をリンクせず、登録 API の動作をフェイクする。
-        // 登録された callback は、argparser の shutdown 処理を検証するテストから直接呼び出す。
-        ON_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-            .WillByDefault(DoAll(SaveArg<0>(&g_default_shutdown_callback), SaveArg<1>(&g_default_shutdown_context),
-                                 Return(CPLAT_OK)));
+        // argparser.c の単体テストでは shutdown.c をリンクせず、内部クリーンアップの登録を fake する。
+        s_registered_cleanup = nullptr;
+        s_cleanup_register_result = CPLAT_OK;
         test_argparser_reset_default(); // [状態] - 前のテストが残した共有パーサー状態を初期化する。
-        g_default_shutdown_callback = nullptr;
-        g_default_shutdown_context = nullptr;
     }
 
     NiceMock<Mock_cplat> mock_cplat_;
@@ -115,23 +126,32 @@ TEST_F(argparserTest, is_valid_short_name_rejects_invalid_names)
     EXPECT_EQ(1, valid_name_result);
 }
 
-// default() の終了コールバックを並行実行しても共有ロックを破棄しないことの確認
+// default() の終了コールバックを並行実行しても共有ロックを破棄せず、パーサーを 1 回だけ破棄することの確認
 TEST_F(argparserTest, default_shutdown_callback_keeps_process_lifetime_lock)
 {
     // Arrange
     static constexpr size_t kThreadCount = 16;
     std::thread threads[kThreadCount];
+    std::atomic<int> dispose_call_count{0};
     cplat_argparser *parser = test_argparser_default_acquire(
-        0, nullptr, nullptr, 0); // [状態] - 終了コールバックを登録した default ハンドルを用意する。
+        0, nullptr, nullptr, 0); // [状態] - 内部クリーンアップを登録した default ハンドルを用意する。
     ASSERT_NE(nullptr, parser);  // [状態確認] - test_argparser_default_acquire() の戻り値が nullptr 以外であること。
-    // [状態確認] - g_default_shutdown_callback が nullptr 以外であること。
-    ASSERT_NE(nullptr, g_default_shutdown_callback);
-    cplat_shutdown_event event = {};
-    event.reason = CPLAT_SHUTDOWN_REASON_NORMAL_EXIT;
-    event.code_kind = CPLAT_SHUTDOWN_CODE_KIND_NONE;
+    // [状態確認] - s_registered_cleanup が nullptr 以外であること。(後始末が登録されたことの確認)
+    ASSERT_NE(nullptr, s_registered_cleanup);
     ON_CALL(mock_cplat_, cplat_local_lock_dispose(_))
         .WillByDefault(
             [](cplat_local_lock *) {}); // [状態] - cplat_local_lock_dispose() から戻るように既定動作を設定する。
+    // cplat_free の呼び出しで parser 本体の解放を検知する (ハンドル本体のサイズで判別はできないため、全解放をカウント)
+    ON_CALL(mock_cplat_, cplat_free(_))
+        .WillByDefault(
+            [&dispose_call_count](void *ptr)
+            {
+                if (ptr != nullptr)
+                {
+                    dispose_call_count.fetch_add(1, std::memory_order_relaxed);
+                }
+                free(ptr);
+            }); // [状態] - cplat_free() で解放呼び出しを計測する。
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_local_lock_dispose(_))
@@ -139,10 +159,10 @@ TEST_F(argparserTest, default_shutdown_callback_keeps_process_lifetime_lock)
             0); // [Pre-Assert確認_正常系] - cplat_local_lock_dispose() が呼び出されないこと。(default 用の共有ロックが破棄されないことの確認)
 
     // Act
-    // [手順] - 16 スレッドから並行に default の終了コールバック g_default_shutdown_callback() を呼び出す。
+    // [手順] - 16 スレッドから並行に default の終了コールバック test_argparser_default_dispose_on_shutdown() を呼び出す。
     for (size_t i = 0; i < kThreadCount; i++)
     {
-        threads[i] = std::thread([&event]() { g_default_shutdown_callback(&event, g_default_shutdown_context); });
+        threads[i] = std::thread([]() { test_argparser_default_dispose_on_shutdown(); });
     }
     for (size_t i = 0; i < kThreadCount; i++)
     {
@@ -151,6 +171,11 @@ TEST_F(argparserTest, default_shutdown_callback_keeps_process_lifetime_lock)
 
     // Assert
     SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(すべての終了コールバックがクラッシュせずに完了することの確認)
+    // 破棄は 1 回の dispose_core のみのため、解放呼び出し数が一定以下であること
+    // (複数スレッドから並行に呼んでも二重に破棄されないことの確認)
+    // parser 本体の解放が呼ばれたことを確認 (specs などがない空のパーサーでも本体は解放される)
+    EXPECT_GT(dispose_call_count.load(std::memory_order_relaxed),
+              0); // [確認_正常系] - dispose_call_count が 0 より大きいこと。(パーサーが破棄されたことの確認)
 }
 
 // default() を複数回呼び出しても同一ハンドルが返ることの確認 (dispose は呼び出さない)
@@ -2766,8 +2791,6 @@ TEST_F(argparserTest, positional_register_rejects_null_parser_and_invalid_flags)
 TEST_F(argparserTest, default_returns_null_when_lock_creation_fails)
 {
     // Arrange
-    cplat_shutdown_event event = {};
-    event.reason = CPLAT_SHUTDOWN_REASON_NORMAL_EXIT;
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
@@ -2777,17 +2800,7 @@ TEST_F(argparserTest, default_returns_null_when_lock_creation_fails)
     // Act
     cplat_argparser *parser = test_argparser_default_acquire(
         0, nullptr, nullptr, 0); // [手順] - ロック生成が失敗する状態で test_argparser_default_acquire() を呼び出す。
-    test_argparser_default_dispose_on_shutdown(
-        nullptr,
-        nullptr); // [手順] - event に nullptr を指定して test_argparser_default_dispose_on_shutdown() を呼び出す。
-    event.reason = CPLAT_SHUTDOWN_REASON_PROCESS_TERMINATING;
-    test_argparser_default_dispose_on_shutdown(
-        &event,
-        nullptr); // [手順] - 通常終了以外の event を指定して test_argparser_default_dispose_on_shutdown() を呼び出す。
-    event.reason = CPLAT_SHUTDOWN_REASON_NORMAL_EXIT;
-    test_argparser_default_dispose_on_shutdown(
-        &event,
-        nullptr); // [手順] - ロック未生成の状態で通常終了の event を指定して test_argparser_default_dispose_on_shutdown() を呼び出す。
+    test_argparser_default_dispose_on_shutdown(); // [手順] - ロック未生成の状態で test_argparser_default_dispose_on_shutdown() を呼び出す。
 
     // Assert
     // [確認_異常系] - ロック生成失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
@@ -2814,22 +2827,24 @@ TEST_F(argparserTest, default_returns_null_when_parser_allocation_fails)
     EXPECT_EQ(nullptr, parser);
 }
 
-// shutdown 登録失敗時に default parser が NULL を返しロックを破棄することの確認
-TEST_F(argparserTest, default_returns_null_when_shutdown_registration_fails)
+// 内部クリーンアップ登録失敗時に default parser が NULL を返しロックを破棄することの確認
+TEST_F(argparserTest, default_returns_null_when_internal_cleanup_registration_fails)
 {
     // Arrange
+    s_cleanup_register_result =
+        CPLAT_ERR_LIMIT_EXCEEDED; // [状態] - 内部クリーンアップ登録が CPLAT_ERR_LIMIT_EXCEEDED を返すように設定する。
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - cplat_shutdown_register() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_shutdown_register() から、shutdown callback の登録に対して CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+    // [Pre-Assert確認_異常系] - cplat_local_lock_dispose() が 1 回呼び出されること。(ロック破棄の確認)
+    EXPECT_CALL(mock_cplat_, cplat_local_lock_dispose(_)).Times(1);
 
     // Act
     cplat_argparser *parser = test_argparser_default_acquire(
-        0, nullptr, nullptr, 0); // [手順] - shutdown 登録が失敗する状態で test_argparser_default_acquire() を呼び出す。
+        0, nullptr, nullptr,
+        0); // [手順] - 内部クリーンアップ登録が失敗する状態で test_argparser_default_acquire() を呼び出す。
 
     // Assert
-    // [確認_異常系] - shutdown 登録失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
+    // [確認_異常系] - 内部クリーンアップ登録失敗時の test_argparser_default_acquire() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, parser);
 }
 

@@ -231,15 +231,6 @@ class socketTest : public Test
         ON_CALL(mock_winsock_, WSACleanup).WillByDefault(Return(0));
 #endif /* PLATFORM_WINDOWS */
     }
-
-#if defined(PLATFORM_WINDOWS)
-    // [サブ手順 名前=socketTest.TearDown]
-    void TearDown() override
-    {
-        cplat_internal_socket_cleanup();
-    }
-    // [サブ手順終了]
-#endif /* PLATFORM_WINDOWS */
 };
 
 // ソケットの引数不正が拒否されることの確認
@@ -267,7 +258,6 @@ TEST_F(socketTest, open_rejects_invalid_arguments)
     // [確認_異常系] - 不正な種別の指定時の socket が CPLAT_INVALID_SOCKET であること。
     EXPECT_EQ(CPLAT_INVALID_SOCKET, socket);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // ソケットが TCP と UDP の種別に応じて生成されることの確認
 TEST_F(socketTest, open_returns_socket_for_each_kind)
@@ -310,7 +300,6 @@ TEST_F(socketTest, open_returns_socket_for_each_kind)
     // [確認_正常系] - udp_socket が 8 であること。(UDP に返したハンドルであることの確認)
     EXPECT_EQ((cplat_socket)8, udp_socket);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // OS のソケット生成失敗が通知されることの確認
 TEST_F(socketTest, open_reports_socket_failure)
@@ -355,7 +344,6 @@ TEST_F(socketTest, open_reports_socket_failure)
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 #endif /* PLATFORM_ */
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 #if defined(PLATFORM_WINDOWS)
 // Winsock の初期化失敗がソケット生成へ伝播することの確認
@@ -387,7 +375,6 @@ TEST_F(socketTest, open_propagates_startup_failure)
 
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // Winsock の初期化失敗の結果コードを、待機の解除のオブジェクトの生成がそのまま返すことの確認
 TEST_F(socketTest, wait_cancel_create_propagates_startup_result)
@@ -414,7 +401,6 @@ TEST_F(socketTest, wait_cancel_create_propagates_startup_result)
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_OUT_OF_MEMORY, static_cast<unsigned long>(WSAENOBUFS));
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // Winsock の初期化失敗の結果コードを、ソケットの登録がそのまま返すことの確認
 TEST_F(socketTest, watch_attach_propagates_startup_result)
@@ -443,7 +429,6 @@ TEST_F(socketTest, watch_attach_propagates_startup_result)
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_OUT_OF_MEMORY, static_cast<unsigned long>(WSAENOBUFS));
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 // 無効なソケットを閉じる場合に OS API が呼ばれないことの確認
@@ -462,7 +447,6 @@ TEST_F(socketTest, close_ignores_invalid_socket)
     // [確認_正常系] - verifyExpectations() の戻り値が true であること。(無効なソケットの指定時に下位のクローズ API が呼び出されないことの確認)
     EXPECT_TRUE(verifyExpectations());
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 有効なソケットを閉じる場合に OS API が呼ばれることの確認
 TEST_F(socketTest, close_calls_os_close)
@@ -488,7 +472,6 @@ TEST_F(socketTest, close_calls_os_close)
     // [確認_正常系] - verifyExpectations() の戻り値が true であること。(下位のクローズ API への呼び出し期待が満たされることの確認)
     EXPECT_TRUE(verifyExpectations());
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // クローズが呼び出し前の直前エラーを保存および復元することの確認
 TEST_F(socketTest, close_preserves_last_error)
@@ -544,7 +527,6 @@ TEST_F(socketTest, close_preserves_last_error)
     // Cleanup
     cplat_error_clear_last();
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 無効なソケットのシャットダウンが無視されることの確認
 TEST_F(socketTest, shutdown_ignores_invalid_socket)
@@ -563,7 +545,6 @@ TEST_F(socketTest, shutdown_ignores_invalid_socket)
     // [確認_正常系] - verifyExpectations() の戻り値が true であること。(無効なソケットの指定時に下位のシャットダウン API が呼び出されないことの確認)
     EXPECT_TRUE(verifyExpectations());
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 有効なソケットのシャットダウンが OS API へ委譲されることの確認
 TEST_F(socketTest, shutdown_calls_os_shutdown)
@@ -589,7 +570,6 @@ TEST_F(socketTest, shutdown_calls_os_shutdown)
     // [確認_正常系] - verifyExpectations() の戻り値が true であること。(下位のシャットダウン API への呼び出し期待が満たされることの確認)
     EXPECT_TRUE(verifyExpectations());
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // bind、listen、connect の引数不正が拒否されることの確認
 TEST_F(socketTest, connection_operations_reject_invalid_arguments)
@@ -629,7 +609,6 @@ TEST_F(socketTest, connection_operations_reject_invalid_arguments)
     // [確認_異常系] - nullptr のエンドポイントを指定した cplat_socket_connect() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_connect_endpoint);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // bind、listen、connect が成功することの確認
 TEST_F(socketTest, connection_operations_succeed)
@@ -685,7 +664,6 @@ TEST_F(socketTest, connection_operations_succeed)
     EXPECT_EQ(CPLAT_OK, actual_ret_listen_explicit);
     EXPECT_EQ(CPLAT_OK, actual_ret_connect); // [確認_正常系] - cplat_socket_connect() の戻り値が CPLAT_OK であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // bind、listen、connect の OS 失敗が通知されることの確認
 TEST_F(socketTest, connection_operations_report_os_failures)
@@ -741,7 +719,6 @@ TEST_F(socketTest, connection_operations_report_os_failures)
     // [確認_異常系] - OS 失敗時の cplat_socket_connect() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_connect);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 非ブロッキング connect の継続状態がプラットフォーム共通の結果コードになることの確認
 TEST_F(socketTest, connect_reports_in_progress_for_nonblocking_completion)
@@ -780,7 +757,6 @@ TEST_F(socketTest, connect_reports_in_progress_for_nonblocking_completion)
     EXPECT_EQ(CPLAT_CAUSE_WOULD_BLOCK, cplat_error_get_cause(&detail));
 #endif /* PLATFORM_ */
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // accept が無効な引数を拒否することの確認
 TEST_F(socketTest, accept_rejects_invalid_arguments)
@@ -803,7 +779,6 @@ TEST_F(socketTest, accept_rejects_invalid_arguments)
     // [確認_異常系] - 出力先が nullptr の cplat_socket_accept() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_output);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 待ち受けソケットが無効な場合も、accept が出力先へ無効値を格納することの確認
 TEST_F(socketTest, accept_stores_invalid_socket_when_listener_is_invalid)
@@ -831,7 +806,6 @@ TEST_F(socketTest, accept_stores_invalid_socket_when_listener_is_invalid)
     // [確認_異常系] - accepted が CPLAT_INVALID_SOCKET であること。(出力先へ無効値を格納したことの確認)
     EXPECT_EQ(CPLAT_INVALID_SOCKET, accepted);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // ソケットが無効な場合も、watch_attach が出力先へ NULL を格納することの確認
 TEST_F(socketTest, watch_attach_stores_null_when_socket_is_invalid)
@@ -852,7 +826,6 @@ TEST_F(socketTest, watch_attach_stores_null_when_socket_is_invalid)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ(nullptr, watch); // [確認_異常系] - watch が nullptr であること。(出力先へ NULL を格納したことの確認)
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // accept が接続元エンドポイントと新しいソケットを返すことの確認
 TEST_F(socketTest, accept_returns_peer_and_socket)
@@ -930,7 +903,6 @@ TEST_F(socketTest, accept_returns_peer_and_socket)
     // [確認_正常系] - peer.port が 54321U を変換した cplat_hton16() の戻り値と一致すること。(接続元ポートであることの確認)
     EXPECT_EQ(cplat_hton16((uint16_t)54321U), peer.port);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // accept の OS 失敗が通知されることの確認
 TEST_F(socketTest, accept_reports_os_failure)
@@ -964,7 +936,6 @@ TEST_F(socketTest, accept_reports_os_failure)
     // [確認_異常系] - OS 失敗時の accepted が CPLAT_INVALID_SOCKET であること。
     EXPECT_EQ(CPLAT_INVALID_SOCKET, accepted);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 保留エラーの取得結果が分類されることの確認
 TEST_F(socketTest, pending_error_reports_empty_pending_and_failure)
@@ -1034,7 +1005,6 @@ TEST_F(socketTest, pending_error_reports_empty_pending_and_failure)
     // [確認_異常系] - getsockopt() 失敗時の cplat_socket_get_pending_error() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 受信用の領域の大きさの取得結果が分類されることの確認
 TEST_F(socketTest, receive_buffer_size_reports_value_zero_and_failure)
@@ -1137,7 +1107,6 @@ TEST_F(socketTest, receive_buffer_size_reports_value_zero_and_failure)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_failure);
     EXPECT_EQ(1U, size_failure); // [確認_異常系] - getsockopt() 失敗時の size_failure が変更されないこと。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 受信用の領域の大きさの設定の成功、引数不正、OS 失敗が処理されることの確認
 TEST_F(socketTest, set_receive_buffer_size_reports_success_invalid_and_failure)
@@ -1206,7 +1175,6 @@ TEST_F(socketTest, set_receive_buffer_size_reports_success_invalid_and_failure)
     // [確認_異常系] - setsockopt() 失敗時の cplat_socket_set_receive_buffer_size() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 非ブロッキング設定の引数不正と OS 失敗が処理されることの確認
 TEST_F(socketTest, nonblocking_reports_invalid_and_os_failure)
@@ -1276,7 +1244,6 @@ TEST_F(socketTest, nonblocking_reports_invalid_and_os_failure)
     // [確認_異常系] - 非ブロッキング設定失敗時の cplat_socket_set_nonblocking() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 #if defined(PLATFORM_LINUX)
 // F_SETFL の失敗が通知されることの確認
@@ -1302,7 +1269,6 @@ TEST_F(socketTest, nonblocking_reports_set_failure)
     // [確認_異常系] - F_SETFL 失敗時の cplat_socket_set_nonblocking() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_LINUX */
 
 // ソケット オプションの設定が成功することの確認
@@ -1396,7 +1362,6 @@ TEST_F(socketTest, socket_options_succeed)
     // [確認_正常系] - cplat_socket_leave_multicast_group() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_leave);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // ソケット オプションの引数不正と OS 失敗が処理されることの確認
 TEST_F(socketTest, socket_options_report_invalid_and_os_failure)
@@ -1497,7 +1462,6 @@ TEST_F(socketTest, socket_options_report_invalid_and_os_failure)
     // [確認_異常系] - グループ離脱失敗時の cplat_socket_leave_multicast_group() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_leave_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // IP_MULTICAST_TTL が UDP ソケットに指定した値を保持することの確認
 TEST_F(socketTest, multicast_ttl_round_trips_on_real_udp_socket)
@@ -1549,7 +1513,6 @@ TEST_F(socketTest, multicast_ttl_round_trips_on_real_udp_socket)
     EXPECT_EQ(0, ::close((int)sock)); // [状態確認] - ::close() の戻り値が 0 であること。
 #endif
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // IP_MULTICAST_TTL の範囲外と無効なソケットが OS 呼び出し前に拒否されることの確認
 TEST_F(socketTest, multicast_ttl_rejects_out_of_range_and_invalid_socket)
@@ -1584,7 +1547,6 @@ TEST_F(socketTest, multicast_ttl_rejects_out_of_range_and_invalid_socket)
     // [確認_異常系] - 無効なソケットを指定した cplat_socket_set_multicast_ttl() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_socket);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // IP_MULTICAST_TTL の OS 失敗が結果コードと詳細エラーへ記録されることの確認
 TEST_F(socketTest, multicast_ttl_reports_setsockopt_failure)
@@ -1622,7 +1584,6 @@ TEST_F(socketTest, multicast_ttl_reports_setsockopt_failure)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, (unsigned long)WSAENOPROTOOPT);
 #endif /* PLATFORM_ */
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 解除の事前通知、リセット、待機中の通知、期限まで待つ動作の確認
 TEST_F(socketTest, watch_cancel_is_persistent_resettable_and_interrupts_waiters)
@@ -1707,7 +1668,6 @@ TEST_F(socketTest, watch_cancel_is_persistent_resettable_and_interrupts_waiters)
     EXPECT_EQ(0, ::close((int)sock)); // [状態確認] - ::close() の戻り値が 0 であること。
 #endif
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 登録前からあるデータと複数登録の選択が受信待機で検出されることの確認
 TEST_F(socketTest, watch_readable_multi_detects_queued_data_for_matching_watch)
@@ -1839,7 +1799,6 @@ TEST_F(socketTest, watch_readable_multi_detects_queued_data_for_matching_watch)
     EXPECT_EQ(0, ::close((int)receiver_a)); // [状態確認] - ::close() の戻り値が 0 であること。
 #endif
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 全量受信と全量送信が途中解除を返し、処理済みバイト数を保つことの確認
 TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
@@ -2126,7 +2085,6 @@ TEST_F(socketTest, watch_transfer_all_preserves_partial_counts_on_cancel)
     EXPECT_EQ(0, ::close((int)listener)); // [状態確認] - ::close() の戻り値が 0 であること。
 #endif
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 #if defined(PLATFORM_LINUX)
 // eventfd の生成失敗が出力を無効のままにして返ることの確認
@@ -2153,7 +2111,6 @@ TEST_F(socketTest, watch_cancel_reports_eventfd_creation_failure)
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_UNKNOWN, (unsigned long)EMFILE);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // eventfd への通知失敗後も原子的な通知状態で待機を解除することの確認
 TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_poll)
@@ -2215,7 +2172,6 @@ TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_poll)
     cplat_socket_watch_detach(watch);
     EXPECT_EQ(0, ::close((int)sock)); // [状態確認] - ::close() の戻り値が 0 であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // fcntl による既存モードの取得または非ブロッキング化が失敗した場合に登録を返さないことの確認
 TEST_F(socketTest, watch_attach_reports_fcntl_failures)
@@ -2268,7 +2224,6 @@ TEST_F(socketTest, watch_attach_reports_fcntl_failures)
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_PERMISSION_DENIED, (unsigned long)EACCES);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_LINUX */
 
 #if defined(PLATFORM_WINDOWS)
@@ -2299,7 +2254,6 @@ TEST_F(socketTest, watch_cancel_reports_event_creation_failure)
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_OUT_OF_MEMORY, (unsigned long)WSAENOBUFS);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // WSASetEvent の失敗後も原子的な通知状態で待機を解除することの確認
 TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_wait)
@@ -2357,7 +2311,6 @@ TEST_F(socketTest, watch_cancel_signal_failure_is_detected_by_finite_wait)
     cplat_socket_watch_detach(watch);
     EXPECT_EQ(0, ::closesocket((SOCKET)sock)); // [状態確認] - ::closesocket() の戻り値が 0 であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // watch 登録の各イベント生成段階で失敗すると準備済みのイベントを回収することの確認
 TEST_F(socketTest, watch_attach_cleans_up_each_event_creation_failure)
@@ -2461,7 +2414,6 @@ TEST_F(socketTest, watch_attach_cleans_up_each_event_creation_failure)
 
     EXPECT_EQ(0, ::closesocket((SOCKET)sock)); // [状態確認] - ::closesocket() の戻り値が 0 であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 待機 API の失敗と WSAEnumNetworkEvents() の失敗が両方向へ保持されることの確認
 TEST_F(socketTest, watch_wait_propagates_wait_and_enumeration_failures)
@@ -2559,7 +2511,6 @@ TEST_F(socketTest, watch_wait_propagates_wait_and_enumeration_failures)
     // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(登録の解除で WSAEventSelect() の呼び出し期待が満たされたことの確認)
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // FD_WRITE だけの通知で受信待機が起床しないことの確認
 TEST_F(socketTest, watch_read_wait_ignores_write_only_notification)
@@ -2671,7 +2622,6 @@ TEST_F(socketTest, watch_read_wait_ignores_write_only_notification)
     // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(登録の解除で WSAEventSelect() と WSACloseEvent() の呼び出し期待が満たされたことの確認)
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 最大登録数の受信待機と方向別待機が上限内のイベント数を使うことの確認
 TEST_F(socketTest, watch_wait_uses_bounded_event_arrays)
@@ -2796,7 +2746,6 @@ TEST_F(socketTest, watch_wait_uses_bounded_event_arrays)
     // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(イベントの生成と解放が上限内の個数で行われ、呼び出し期待が満たされたことの確認)
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 namespace
 {
@@ -3426,7 +3375,6 @@ TEST_F(socketTest, watch_writer_wakes_by_write_event_set_by_reader)
     cplat_socket_wait_cancel_dispose(writer_cancel);
     cplat_socket_wait_cancel_dispose(reader_cancel);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 受信側が E_r をリセットして待機の直前で止まる間に送信側が FD_READ または FD_ACCEPT を取得しても、受信側が E_r で起床することの確認
 TEST_F(socketTest, watch_reader_wakes_by_read_event_set_by_writer)
@@ -3558,7 +3506,6 @@ TEST_F(socketTest, watch_reader_wakes_by_read_event_set_by_writer)
         EXPECT_EQ(CPLAT_ERR_CANCELED, actual_ret_writer[index]);
     }
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 一方の方向だけが待機して他方向の通知を取得した後に、他方向が待機を始めても通知を失わないことの確認
 TEST_F(socketTest, watch_later_direction_uses_notification_taken_by_other_direction)
@@ -3697,7 +3644,6 @@ TEST_F(socketTest, watch_later_direction_uses_notification_taken_by_other_direct
     cplat_socket_wait_cancel_dispose(writer_cancel);
     cplat_socket_wait_cancel_dispose(reader_cancel);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 両方向が E_s で起床し、後続側の列挙が空になる順でも、後続側が待機を続けることの確認
 TEST_F(socketTest, watch_follower_keeps_waiting_after_empty_enumeration)
@@ -3833,7 +3779,6 @@ TEST_F(socketTest, watch_follower_keeps_waiting_after_empty_enumeration)
     cplat_socket_wait_cancel_dispose(writer_cancel);
     cplat_socket_wait_cancel_dispose(reader_cancel);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // FD_READ だけの通知で、送信の待機がタイムアウト 0 の即時起床を反復しないことの確認
 TEST_F(socketTest, watch_write_wait_ignores_read_only_notification)
@@ -3917,7 +3862,6 @@ TEST_F(socketTest, watch_write_wait_ignores_read_only_notification)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 全方向の列挙と状態の更新が同じ登録のロックの中で行われ、各方向が相手のイベントをリセットしないことの確認
 TEST_F(socketTest, watch_enumeration_and_state_update_share_watch_lock)
@@ -4056,7 +4000,6 @@ TEST_F(socketTest, watch_enumeration_and_state_update_share_watch_lock)
     cplat_socket_wait_cancel_dispose(writer_cancel);
     cplat_socket_wait_cancel_dispose(reader_cancel);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 両方向の待機の開始後に FD_CLOSE だけを通知し、先行側が取得した後に後続側を再開しても、両方が終了を検出することの確認
 TEST_F(socketTest, watch_close_notification_reaches_both_directions)
@@ -4174,7 +4117,6 @@ TEST_F(socketTest, watch_close_notification_reaches_both_directions)
     cplat_socket_wait_cancel_dispose(writer_cancel);
     cplat_socket_wait_cancel_dispose(reader_cancel);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 受信の通知の取得後の一部の受信と、送信の WSAEWOULDBLOCK と FD_WRITE の取得の前後で、状態と世代を更新して再び待機することの確認
 TEST_F(socketTest, watch_waits_rearm_after_partial_receive_and_write_generation_update)
@@ -4372,7 +4314,6 @@ TEST_F(socketTest, watch_waits_rearm_after_partial_receive_and_write_generation_
     cplat_socket_wait_cancel_dispose(writer_cancel);
     cplat_socket_wait_cancel_dispose(reader_cancel);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 // 登録済み UDP ソケットの送信待ちを結果コードで区別することの確認
@@ -4453,7 +4394,6 @@ TEST_F(socketTest, watch_sendto_returns_would_block)
     // [確認_正常系] - verifyExpectations() の戻り値が true であること。(下位の呼び出し期待が満たされたことの確認)
     ASSERT_TRUE(verifyExpectations());
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 1 回の呼び出しで、各データグラムをそれぞれの送信先へ同じ内容と順序で送ることの確認
 TEST_F(socketTest, watch_sendto_multi_sends_each_datagram_to_its_endpoint)
@@ -4577,7 +4517,6 @@ TEST_F(socketTest, watch_sendto_multi_sends_each_datagram_to_its_endpoint)
     (void)::close((int)receiver_a);
 #endif
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 不正な引数で、OS の送信を呼ばずに CPLAT_ERR_INVALID_ARGUMENT を返すことの確認
 TEST_F(socketTest, watch_sendto_multi_rejects_invalid_arguments)
@@ -4678,7 +4617,6 @@ TEST_F(socketTest, watch_sendto_multi_rejects_invalid_arguments)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 先頭のデータグラムで送信の空きがない場合に CPLAT_ERR_WOULD_BLOCK を返すことの確認
 TEST_F(socketTest, watch_sendto_multi_returns_would_block_when_first_blocks)
@@ -4730,7 +4668,6 @@ TEST_F(socketTest, watch_sendto_multi_returns_would_block_when_first_blocks)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 先頭のデータグラムの送信が OS の失敗の場合に、対応する結果コードと OS のエラーを返すことの確認
 TEST_F(socketTest, watch_sendto_multi_reports_first_error)
@@ -4784,7 +4721,6 @@ TEST_F(socketTest, watch_sendto_multi_reports_first_error)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 #if defined(PLATFORM_LINUX)
 // sendmmsg() が要求より少ない数を返した場合に、送れた数を返すことの確認
@@ -4843,7 +4779,6 @@ TEST_F(socketTest, watch_sendto_multi_returns_partial_count)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 全量を送れなかったデータグラムの手前までを、送れた数とすることの確認
 TEST_F(socketTest, watch_sendto_multi_counts_only_full_datagrams)
@@ -4888,7 +4823,6 @@ TEST_F(socketTest, watch_sendto_multi_counts_only_full_datagrams)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // sendmmsg() が EINTR で失敗した場合に、呼び直すことの確認
 TEST_F(socketTest, watch_sendto_multi_retries_after_interrupt)
@@ -4932,7 +4866,6 @@ TEST_F(socketTest, watch_sendto_multi_retries_after_interrupt)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_LINUX */
 
 #if defined(PLATFORM_WINDOWS)
@@ -4994,7 +4927,6 @@ TEST_F(socketTest, watch_sendto_multi_stops_at_failed_datagram)
     // Cleanup
     cplat_socket_watch_detach(watch);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 // 受け付けたソケットがブロッキングかつ未登録であることの確認
@@ -5241,7 +5173,6 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     EXPECT_EQ(0, ::close((int)listener)); // [状態確認] - listener の ::close() の戻り値が 0 であること。
 #endif
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 #if defined(PLATFORM_WINDOWS)
 // 受け付けたソケットの正規化失敗時に破棄して失敗を返すことの確認
@@ -5336,7 +5267,6 @@ TEST_F(socketTest, accept_closes_socket_when_normalization_fails)
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_PERMISSION_DENIED, (unsigned long)WSAEACCES);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 // 登録済みのソケットで非ブロッキング接続の完了と拒否理由を取得することの確認
@@ -5519,7 +5449,6 @@ TEST_F(socketTest, watch_connect_reports_success_and_connection_refused)
     EXPECT_EQ(0, ::close((int)listener));       // [状態確認] - listener の ::close() の戻り値が 0 であること。
 #endif
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // TCP_NODELAY の有効化、0 以外の 1 への正規化、無効化、detail_out の nullptr、引数不正、OS 失敗が処理されることの確認
 TEST_F(socketTest, socket_set_nodelay_reports_enable_disable_and_failure)
@@ -5596,7 +5525,6 @@ TEST_F(socketTest, socket_set_nodelay_reports_enable_disable_and_failure)
     // [確認_異常系] - TCP_NODELAY の設定失敗時の cplat_socket_set_nodelay() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 送受信の引数不正、成功、失敗が処理されることの確認
 TEST_F(socketTest, send_and_recv_report_results)
@@ -5704,7 +5632,6 @@ TEST_F(socketTest, send_and_recv_report_results)
     // [確認_異常系] - 受信失敗を注入した cplat_socket_recv() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_recv_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // sendto と recvfrom がエンドポイントを変換して送受信することの確認
 TEST_F(socketTest, datagram_operations_succeed)
@@ -5771,7 +5698,6 @@ TEST_F(socketTest, datagram_operations_succeed)
     // [確認_正常系] - peer.port が kEndpoint.port と一致すること。(受信した接続元ポートであることの確認)
     EXPECT_EQ(kEndpoint.port, peer.port);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // sendto と recvfrom の引数不正および OS 失敗が処理されることの確認
 TEST_F(socketTest, datagram_operations_report_invalid_and_os_failure)
@@ -5863,7 +5789,6 @@ TEST_F(socketTest, datagram_operations_report_invalid_and_os_failure)
     // [確認_異常系] - 失敗を注入した cplat_socket_recvfrom() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_recv_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // send_all の全送信、部分送信、ゼロ送信、失敗が処理されることの確認
 TEST_F(socketTest, send_all_reports_results)
@@ -5942,7 +5867,6 @@ TEST_F(socketTest, send_all_reports_results)
     // [確認_異常系] - 最大転送量を超える長さを指定した cplat_socket_send_all() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_length);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // recv_all の全受信、部分受信、EOF、失敗が処理されることの確認
 TEST_F(socketTest, recv_all_reports_results)
@@ -6020,7 +5944,6 @@ TEST_F(socketTest, recv_all_reports_results)
     // [確認_異常系] - 最大転送量を超える長さを指定した cplat_socket_recv_all() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_length);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 下位 API が要求量を超える転送量を返した場合に、単発の送受信が異常を返し出力値を 0 のままにすることの確認
 TEST_F(socketTest, send_and_recv_reject_transfer_exceeding_request)
@@ -6092,7 +6015,6 @@ TEST_F(socketTest, send_and_recv_reject_transfer_exceeding_request)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_recvfrom);
     EXPECT_EQ((size_t)0, received_from); // [確認_異常系] - 要求量超過時の received_from が 0 であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 下位 API が残量を超える転送量を返した場合に、全量送受信が異常を返すことの確認
 TEST_F(socketTest, send_all_and_recv_all_reject_transfer_exceeding_remaining)
@@ -6146,7 +6068,6 @@ TEST_F(socketTest, send_all_and_recv_all_reject_transfer_exceeding_remaining)
     // [確認_異常系] - 残量超過時の cplat_socket_recv_all() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_recv_all);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 単一ソケット待機の引数不正、タイムアウト、準備完了、失敗が処理されることの確認
 TEST_F(socketTest, wait_single_reports_results)
@@ -6249,7 +6170,6 @@ TEST_F(socketTest, wait_single_reports_results)
     // [確認_異常系] - 待機 API 失敗時の cplat_socket_wait_readable() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 複数ソケット待機の入力検証と全無効ソケット処理が行われることの確認
 TEST_F(socketTest, wait_multi_rejects_invalid_and_waits_without_valid_socket)
@@ -6330,7 +6250,6 @@ TEST_F(socketTest, wait_multi_rejects_invalid_and_waits_without_valid_socket)
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret_wait_without_timeout);
     EXPECT_EQ(0U, ready[0]); // [確認_正常系] - ready[0] が 0U であること。(無効ソケットは準備完了にならないことの確認)
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 複数ソケット待機のタイムアウト、準備完了、失敗が処理されることの確認
 TEST_F(socketTest, wait_multi_reports_results)
@@ -6413,7 +6332,6 @@ TEST_F(socketTest, wait_multi_reports_results)
     // [確認_異常系] - 待機失敗時の cplat_socket_wait_readable_multi() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_failure);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 #if defined(PLATFORM_LINUX)
 
@@ -6444,7 +6362,6 @@ TEST_F(socketTest, wait_single_retries_after_interrupt)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_socket_wait_readable() の戻り値が CPLAT_OK であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 無期限の単一ソケット待機がシグナル中断後に期限を計算せず再待機することの確認
 TEST_F(socketTest, wait_single_retries_without_deadline_after_interrupt)
@@ -6476,7 +6393,6 @@ TEST_F(socketTest, wait_single_retries_without_deadline_after_interrupt)
     // [確認_正常系] - 無期限の cplat_socket_wait_readable() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 期限付きの単一ソケット待機がシグナル中断後に残り時間で再待機することの確認
 TEST_F(socketTest, wait_single_recomputes_remaining_after_interrupt)
@@ -6514,7 +6430,6 @@ TEST_F(socketTest, wait_single_recomputes_remaining_after_interrupt)
     // [確認_正常系] - タイムアウト 100 ms の cplat_socket_wait_readable() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 期限付きの単一ソケット待機がシグナル中断で期限を過ぎた場合にタイムアウトとなることの確認
 TEST_F(socketTest, wait_single_reports_not_ready_when_deadline_expires_after_interrupt)
@@ -6547,7 +6462,6 @@ TEST_F(socketTest, wait_single_reports_not_ready_when_deadline_expires_after_int
     // [確認_正常系] - 期限超過後の cplat_socket_wait_readable() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 複数ソケット待機がシグナル中断後に再待機することの確認
 TEST_F(socketTest, wait_multi_retries_after_interrupt)
@@ -6584,7 +6498,6 @@ TEST_F(socketTest, wait_multi_retries_after_interrupt)
     // [確認_正常系] - ready[1] が 0U であること。(2 番目のソケットは準備完了にならないことの確認)
     EXPECT_EQ(0U, ready[1]);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 接続受け付けがシグナル中断後に再試行することの確認
 TEST_F(socketTest, accept_retries_after_interrupt)
@@ -6610,7 +6523,6 @@ TEST_F(socketTest, accept_retries_after_interrupt)
     // [確認_正常系] - accepted が 8 であること。(再試行で受け付けたソケットが返されることの確認)
     EXPECT_EQ((cplat_socket)8, accepted);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 送信と受信がシグナル中断後に再試行することの確認
 TEST_F(socketTest, send_and_recv_retry_after_interrupt)
@@ -6648,7 +6560,6 @@ TEST_F(socketTest, send_and_recv_retry_after_interrupt)
     EXPECT_EQ(CPLAT_OK, actual_ret_recv); // [確認_正常系] - cplat_socket_recv() の戻り値が CPLAT_OK であること。
     EXPECT_EQ((size_t)4, received);       // [確認_正常系] - 再試行後の received が 4 であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // データグラムの送信と受信がシグナル中断後に再試行することの確認
 TEST_F(socketTest, sendto_and_recvfrom_retry_after_interrupt)
@@ -6688,7 +6599,6 @@ TEST_F(socketTest, sendto_and_recvfrom_retry_after_interrupt)
     EXPECT_EQ(CPLAT_OK, actual_ret_recvfrom);
     EXPECT_EQ((size_t)4, received); // [確認_正常系] - 再試行後の received が 4 であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 全量送信と全量受信がシグナル中断後に再試行することの確認
 TEST_F(socketTest, send_all_and_recv_all_retry_after_interrupt)
@@ -6724,7 +6634,6 @@ TEST_F(socketTest, send_all_and_recv_all_retry_after_interrupt)
     // [確認_正常系] - cplat_socket_recv_all() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_recv_all);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // ブロッキング接続がシグナル中断後に完了を待って成功を確定することの確認
 TEST_F(socketTest, connect_completes_after_interrupt)
@@ -6764,7 +6673,6 @@ TEST_F(socketTest, connect_completes_after_interrupt)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 中断後の cplat_socket_connect() の戻り値が CPLAT_OK であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // ブロッキング接続がシグナル中断後の完了確認で保留エラーを検出することの確認
 TEST_F(socketTest, connect_reports_pending_error_after_interrupt)
@@ -6808,7 +6716,6 @@ TEST_F(socketTest, connect_reports_pending_error_after_interrupt)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_UNKNOWN,
                   (unsigned long)ECONNREFUSED); // 詳細に接続拒否が記録されること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // ブロッキング接続がシグナル中断後の待機失敗を通知することの確認
 TEST_F(socketTest, connect_reports_wait_failure_after_interrupt)
@@ -6839,7 +6746,6 @@ TEST_F(socketTest, connect_reports_wait_failure_after_interrupt)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_UNKNOWN,
                   (unsigned long)EBADF); // 詳細に待機失敗の要因が記録されること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // ブロッキング接続がシグナル中断後の待機で条件不成立となった場合にタイムアウトを通知することの確認
 TEST_F(socketTest, connect_reports_timeout_when_not_writable_after_interrupt)
@@ -6867,7 +6773,6 @@ TEST_F(socketTest, connect_reports_timeout_when_not_writable_after_interrupt)
     // [確認_異常系] - 条件不成立の場合の cplat_socket_connect() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 #endif /* PLATFORM_LINUX */
 
@@ -6893,7 +6798,6 @@ TEST_F(socketTest, clock_failure_does_not_poll)
     // [確認_異常系] - cplat_socket_wait_readable() の戻り値が CPLAT_OK 以外であること。(時計の取得失敗時に待機失敗を返すことの確認)
     EXPECT_NE(CPLAT_OK, result);
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 #endif
 
 // 単一ソケット待機が POLLHUP のみで準備完了を返すことの確認
@@ -6933,7 +6837,6 @@ TEST_F(socketTest, wait_readable_returns_ready_on_pollhup)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - POLLHUP のみでも戻り値が CPLAT_OK であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 単一ソケット待機が POLLERR のみで準備完了を返すことの確認
 TEST_F(socketTest, wait_readable_returns_ready_on_pollerr)
@@ -6972,7 +6875,6 @@ TEST_F(socketTest, wait_readable_returns_ready_on_pollerr)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - POLLERR のみでも戻り値が CPLAT_OK であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]
 
 // 無期限待機および cplat_test_timespan_infinity() が下位の待機 API へ -1 を渡すことの確認
 TEST_F(socketTest, indefinite_and_wait_forever_pass_negative_one_to_native_poll)
@@ -7053,4 +6955,3 @@ TEST_F(socketTest, indefinite_and_wait_forever_pass_negative_one_to_native_poll)
     EXPECT_EQ(1U, ready[0]); // [確認_正常系] - ready[0] が 1U であること。
     EXPECT_EQ(0U, ready[1]); // [確認_正常系] - ready[1] が 0U であること。
 }
-// [サブ手順参照 名前=socketTest.TearDown]

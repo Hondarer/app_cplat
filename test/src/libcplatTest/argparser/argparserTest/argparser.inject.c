@@ -19,9 +19,9 @@ int test_argparser_is_valid_long_name(const char *name)
     return argparser_is_valid_long_name(name);
 }
 
-void test_argparser_default_dispose_on_shutdown(const cplat_shutdown_event *event, void *context)
+void test_argparser_default_dispose_on_shutdown(void)
 {
-    argparser_default_dispose_on_shutdown(event, context);
+    argparser_default_dispose_on_shutdown();
 }
 
 cplat_argparser *test_argparser_default_acquire(int argc, char *const *argv, const cplat_argparser_options *options,
@@ -37,10 +37,11 @@ void test_argparser_apply_args(cplat_argparser *parser, int argc, char *const *a
 
 void test_argparser_reset_default(void)
 {
-    if (s_default_parser != NULL)
+    cplat_argparser *parser =
+        (cplat_argparser *)cplat_atomic_exchange_ptr(&s_default_parser, NULL, CPLAT_MEMORY_ORDER_ACQ_REL);
+    if (parser != NULL)
     {
-        argparser_dispose_core(s_default_parser);
-        s_default_parser = NULL;
+        argparser_dispose_core(parser);
     }
     if (s_default_lock != NULL)
     {

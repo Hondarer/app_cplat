@@ -161,9 +161,18 @@ static int build_source_key_path(const char *source_name, wchar_t *key_path, con
  */
 static int registry_status(const LONG rc);
 
+/*
+ * イベント ログの書き込みで使う実行ファイル パスのキャッシュ。シグナルの経路 (invoke_shutdown_callbacks_once
+ * → trace_shutdown_callback → cplat_internal_eventlog_sink_dispose_on_shutdown) で eventlog が
+ * 破棄されるため、その間に書き込みが行われる可能性がある。内部の後始末の段で解放しない。
+ * once の状態を戻せないため、解放後の再初期化は安全ではない。
+ */
 static cplat_once_flag s_executable_path_once = {0};
 static wchar_t *s_executable_path = NULL;
 
+/*
+ * イベント ログの書き込みで使うユーザー SID のキャッシュ。理由は s_executable_path と同様。
+ */
 static cplat_once_flag s_user_sid_once = {0};
 
 /*

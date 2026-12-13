@@ -14,6 +14,7 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/runtime/process.h>
 #include <cplat/runtime/shutdown.h>
+#include <cplat/runtime/shutdown_internal.h>
 #include <cplat/runtime/shutdown_relay.h>
 #include <cplat/sync/sync.h>
 #include <cplat/sync/sync_internal.h>
@@ -59,6 +60,12 @@
  * ハンドラーの中の処理と、親の終了の手順に要する時間を見込む。
  */
 #define SHUTDOWN_RELAY_LIMIT_MARGIN_MS 1000U
+
+/*
+ * 内部の後始末の登録簿の上限。現在の用途 (昇格プロセスの報告先、既定の引数パーサー) に対して余裕を持つ。
+ * 上限を超える登録は CPLAT_ERR_LIMIT_EXCEEDED を返し、開発時に検出できるようにする。
+ */
+#define INTERNAL_CLEANUP_MAX 16
 
 #if defined(PLATFORM_LINUX)
 /* s_relay_active のうち、終了要求コールバックを登録していない親が終了要求を受け、親の終了が決まったことを表すビット。 */
@@ -119,6 +126,7 @@ static void relay_hold_for_waiters(DWORD ctrl_type);
 static int relay_query_limit(DWORD ctrl_type, uint64_t *limit_ms_out);
 static int relay_fits_limit(uint64_t grace_ms, uint64_t limit_ms);
 #endif
+static void invoke_internal_cleanup(void);
 
 static shutdown_callback_entry *s_shutdown_callbacks = NULL;
 static shutdown_callback_entry *s_shutdown_request_callbacks = NULL;
@@ -208,6 +216,17 @@ static int s_relay_waited_count = 0;
 /* 0 以外: cplat_service_run() が SCM のディスパッチャーへの接続に成功している。 */
 static cplat_atomic_i32 s_relay_service_connected = CPLAT_ATOMIC_INIT(0);
 #endif
+
+/*
+ * 内部の後始末の登録簿。正常な終了 (atexit) のとき、利用者の終了コールバックの後に逆順で実行する。
+ * シグナルやコンソールを閉じる操作の経路では実行しない。
+ *
+ * shutdown.c 自身の資源 (s_shutdown_lock, s_relay_lock) は、この段そのものが使う資源であり、
+ * invoke_internal_cleanup が s_shutdown_lock の中から呼ばれないため、解放しない。
+ * 他のモジュールの資源は、各モジュールのソースにコメントを残す。
+ */
+static cplat_internal_cleanup_fn s_internal_cleanup[INTERNAL_CLEANUP_MAX];
+static int s_internal_cleanup_count = 0;
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -679,6 +698,39 @@ void cplat_internal_shutdown_set_service_connected(const int connected)
 #endif
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_internal_cleanup_register(cplat_internal_cleanup_fn cleanup)
+{
+    int result = CPLAT_OK;
+
+    if (cleanup == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    if (prepare_shutdown() != CPLAT_OK)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    shutdown_lock();
+
+    if (s_internal_cleanup_count >= INTERNAL_CLEANUP_MAX)
+    {
+        result = CPLAT_ERR_LIMIT_EXCEEDED;
+    }
+    else
+    {
+        s_internal_cleanup[s_internal_cleanup_count] = cleanup;
+        s_internal_cleanup_count++;
+    }
+
+    shutdown_unlock();
+
+    return result;
+}
+
 static void init_shutdown_lock(void)
 {
     s_shutdown_lock_result = cplat_local_lock_create(&s_shutdown_lock);
@@ -837,6 +889,7 @@ static int invoke_shutdown_request_callbacks_once(const cplat_shutdown_event *ev
 /*
  * 通常の終了で、登録済みの終了コールバックを実行する。シグナルを受けた専用スレッドがすでに終了コールバックの
  * 実行を始めている場合 (exit() とシグナルが重なった場合) は、その完了を待たずに戻る。
+ * 利用者の終了コールバックの後に、内部の後始末を実行する。
  */
 static void shutdown_atexit_callback(void)
 {
@@ -844,6 +897,9 @@ static void shutdown_atexit_callback(void)
 
     /* 局所変数を渡すため -1 は返らず、1 は別の経路が先に実行したことを表すだけのため、戻り値は明示的に破棄する。 */
     (void)invoke_shutdown_callbacks_once(&event);
+
+    /* 利用者の終了コールバックの後に、内部の後始末を実行する。 */
+    invoke_internal_cleanup();
 }
 
 #if defined(PLATFORM_LINUX)
@@ -1648,3 +1704,27 @@ static int relay_fits_limit(const uint64_t grace_ms, const uint64_t limit_ms)
     return 1;
 }
 #endif
+
+/*
+ * 内部の後始末を登録の逆順で実行する。正常な終了 (atexit) のときだけ呼ぶ。
+ * Windows でプロセスが終了するときは、ローダー ロックの中で、ほかのスレッドが終了した後に動くため、
+ * 排他ロックの取得、スレッドの待ち合わせ、DLL のロードとアンロードを伴う処理を行わない。
+ */
+static void invoke_internal_cleanup(void)
+{
+    int i;
+
+    /*
+     * ロックを取らずに、登録の逆順で実行する。atexit の経路ではほかのスレッドの実行順が定まらないため、
+     * 登録の数が変わる可能性があるが、登録は増えることしかなく、すでに登録済みの要素は変わらない。
+     * 配列の末尾から先頭へ向かうため、実行中に増えた要素は実行しないが、それは登録のタイミングの問題であり、
+     * 登録したモジュールの責任である。
+     */
+    for (i = s_internal_cleanup_count - 1; i >= 0; i--)
+    {
+        if (s_internal_cleanup[i] != NULL)
+        {
+            s_internal_cleanup[i]();
+        }
+    }
+}

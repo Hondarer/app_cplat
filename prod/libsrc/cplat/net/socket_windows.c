@@ -110,19 +110,6 @@ int cplat_internal_socket_startup(cplat_error *detail_out)
 
 /* Doxygen コメントは、宣言に記載 */
 
-void cplat_internal_socket_cleanup(void)
-{
-    if (s_startup_done == 0)
-    {
-        return;
-    }
-
-    (void)WSACleanup(); /* 終了時の後始末であり、失敗を受けても取れる行動がないため、戻り値は明示的に破棄する */
-    s_startup_done = 0;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
 int cplat_socket_open(const cplat_socket_kind kind, cplat_socket *sock_out, cplat_error *detail_out)
 {
     int native_type;

@@ -72,6 +72,12 @@ struct cplat_ipc_internal_transport_reactor
     uint32_t pad;
 };
 
+/*
+ * Winsock の初期化状態。WSAStartup と WSACleanup は補助の DLL のロードとアンロードを伴うため、
+ * ローダー ロックの中 (atexit の処理) で呼ぶとデッドロックのおそれがある。内部の後始末の段で
+ * WSACleanup を呼ばず、プロセスの終了時に OS が回収する。
+ * see: https://learn.microsoft.com/en-us/windows/win32/api/winsock/nf-winsock-wsastartup
+ */
 static cplat_once_flag g_wsa_once;
 static int g_wsa_init_rc = CPLAT_ERR_UNKNOWN;
 

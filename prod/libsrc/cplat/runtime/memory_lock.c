@@ -75,6 +75,11 @@ struct cplat_memory_lock_scope
 #endif
 };
 
+/*
+ * self scope の共有状態を保護する local lock。利用者が cplat_shutdown_register で終了処理を登録し、
+ * その中で cplat_memory_lock_scope_release を呼ぶ場合、シグナルの経路からも使われる可能性がある。
+ * また、atexit の他の処理から使われる可能性もある。内部の後始末の段で解放しない。
+ */
 static cplat_local_lock *s_memory_lock_lock;          /**< self scope の共有状態を保護する local lock。 */
 static cplat_once_flag s_memory_lock_lock_once = {0}; /**< local lock 初期化を 1 回だけ実行する once flag。 */
 

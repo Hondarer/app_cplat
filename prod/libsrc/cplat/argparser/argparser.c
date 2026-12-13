@@ -20,7 +20,7 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/crt/string.h>
 #include <cplat/crt/utf8.h>
-#include <cplat/runtime/shutdown.h>
+#include <cplat/runtime/shutdown_internal.h>
 #include <cplat/sync/sync.h>
 #include <assert.h>
 #include <stdlib.h>
@@ -433,7 +433,7 @@ static int argparser_apply_options(cplat_argparser *parser, const cplat_argparse
  *  cplat_argparser_handle_parse() が CPLAT_ERR_INVALID_ARGUMENT を返します。
  */
 static void argparser_apply_args(cplat_argparser *parser, int argc, char *const *argv);
-static void argparser_default_dispose_on_shutdown(const cplat_shutdown_event *event, void *context);
+static void argparser_default_dispose_on_shutdown(void);
 static void argparser_default_initialize(void);
 
 /**
@@ -450,8 +450,8 @@ static void argparser_default_initialize(void);
 static cplat_argparser *argparser_default_acquire(const int argc, char *const *argv,
                                                   const cplat_argparser_options *options, int reset_existing);
 
-/* プロセス共有の既定パーサー ハンドル */
-static cplat_argparser *s_default_parser = NULL;
+/* プロセス共有の既定パーサー ハンドル。ロックの中でアトミックに読み書きする。 */
+static cplat_atomic_ptr s_default_parser = CPLAT_ATOMIC_INIT(NULL);
 
 /* 破棄と並行取得の競合を避けるため、初期化後はプロセス終了まで同じロックを使用する。 */
 static cplat_local_lock *s_default_lock = NULL;
@@ -2564,29 +2564,19 @@ static void argparser_apply_args(cplat_argparser *parser, int argc, char *const 
 }
 
 /*
- * プロセス正常終了時に、プロセス共有の既定パーサー ハンドルを破棄する。
- * 排他ロック下でインスタンス ポインターを取り出し、ロック解放後に領域を解放する。
+ * 正常終了時に、プロセス共有の既定パーサー ハンドルを破棄する。
+ * 内部の後始末の段から呼ばれるため、引数を取らない。何度呼んでも安全である。
+ *
+ * Windows でプロセスが終了するときは、ローダー ロックの中で、ほかのスレッドが
+ * 終了した後に動く。そのため、排他ロックの取得を行わず、アトミックな交換で
+ * 既定パーサーを 1 回だけ取り出して破棄する。複数のスレッドから並行に呼ばれても、
+ * 交換に成功した 1 つだけがパーサーを破棄する。
+ * 後始末の契約は、内部ヘッダー shutdown_internal.h の cplat_internal_cleanup_fn を参照。
  */
-static void argparser_default_dispose_on_shutdown(const cplat_shutdown_event *event, void *context)
+static void argparser_default_dispose_on_shutdown(void)
 {
-    (void)context;
-
-    if (event == NULL || event->reason != CPLAT_SHUTDOWN_REASON_NORMAL_EXIT)
-    {
-        return;
-    }
-
-    cplat_local_lock *lock = s_default_lock;
-    if (lock == NULL)
-    {
-        return;
-    }
-
-    cplat_internal_local_lock_lock_or_abort(lock);
-
-    cplat_argparser *parser = s_default_parser;
-    s_default_parser = NULL;
-    cplat_local_lock_unlock(lock);
+    cplat_argparser *parser =
+        (cplat_argparser *)cplat_atomic_exchange_ptr(&s_default_parser, NULL, CPLAT_MEMORY_ORDER_ACQ_REL);
 
     if (parser != NULL)
     {
@@ -2595,7 +2585,7 @@ static void argparser_default_dispose_on_shutdown(const cplat_shutdown_event *ev
 }
 
 /*
- * 既定パーサー用の排他ロックを生成し、シャットダウン時の自動破棄コールバックを登録する。
+ * 既定パーサー用の排他ロックを生成し、内部の後始末の段に自動破棄を登録する。
  * cplat_call_once() から 1 度だけ呼び出される。
  */
 static void argparser_default_initialize(void)
@@ -2606,7 +2596,7 @@ static void argparser_default_initialize(void)
         return;
     }
 
-    if (cplat_shutdown_register(argparser_default_dispose_on_shutdown, NULL) != CPLAT_OK)
+    if (cplat_internal_cleanup_register(argparser_default_dispose_on_shutdown) != CPLAT_OK)
     {
         cplat_local_lock_dispose(s_default_lock);
         s_default_lock = NULL;
@@ -2629,34 +2619,38 @@ static cplat_argparser *argparser_default_acquire(const int argc, char *const *a
 
     cplat_internal_local_lock_lock_or_abort(lock);
 
-    if (s_default_parser == NULL)
+    cplat_argparser *current = (cplat_argparser *)cplat_atomic_load_ptr(&s_default_parser, CPLAT_MEMORY_ORDER_RELAXED);
+    if (current == NULL)
     {
-        s_default_parser = cplat_argparser_handle_create(argc, argv, options);
-        if (s_default_parser != NULL)
+        cplat_argparser *new_parser = cplat_argparser_handle_create(argc, argv, options);
+        if (new_parser != NULL)
         {
-            s_default_parser->library_owned = 1;
+            new_parser->library_owned = 1;
+            cplat_atomic_store_ptr(&s_default_parser, new_parser, CPLAT_MEMORY_ORDER_RELAXED);
         }
+
+        current = new_parser;
     }
     else if (reset_existing != 0)
     {
-        argparser_reset_core(s_default_parser);
+        argparser_reset_core(current);
 
-        if (argparser_apply_options(s_default_parser, options) != 0)
+        if (argparser_apply_options(current, options) != 0)
         {
             /*
              * 名前や説明の複製に失敗したパーサーは返さず、新しく作る経路の失敗の後と同じ状態に戻す。
              * 次の取得では、引数なしのパーサーが作られる。
              */
-            failed_parser = s_default_parser;
-            s_default_parser = NULL;
+            failed_parser = current;
+            cplat_atomic_store_ptr(&s_default_parser, NULL, CPLAT_MEMORY_ORDER_RELAXED);
+            current = NULL;
         }
         else
         {
-            argparser_apply_args(s_default_parser, argc, argv);
+            argparser_apply_args(current, argc, argv);
         }
     }
 
-    cplat_argparser *parser = s_default_parser;
     cplat_local_lock_unlock(lock);
 
     if (failed_parser != NULL)
@@ -2664,5 +2658,5 @@ static cplat_argparser *argparser_default_acquire(const int argc, char *const *a
         argparser_dispose_core(failed_parser);
     }
 
-    return parser;
+    return current;
 }

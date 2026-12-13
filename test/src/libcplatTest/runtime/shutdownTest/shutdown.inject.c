@@ -135,6 +135,33 @@ void test_shutdown_relay_reset(void)
     }
 }
 
+void test_shutdown_internal_cleanup_reset(void)
+{
+    int i;
+
+    for (i = 0; i < INTERNAL_CLEANUP_MAX; i++)
+    {
+        s_internal_cleanup[i] = NULL;
+    }
+
+    s_internal_cleanup_count = 0;
+}
+
+int test_shutdown_internal_cleanup_count(void)
+{
+    return s_internal_cleanup_count;
+}
+
+int test_shutdown_internal_cleanup_max(void)
+{
+    return INTERNAL_CLEANUP_MAX;
+}
+
+void test_shutdown_invoke_internal_cleanup(void)
+{
+    invoke_internal_cleanup();
+}
+
 void *test_shutdown_relay_lock(void)
 {
     cplat_call_once(&s_relay_once, init_relay);

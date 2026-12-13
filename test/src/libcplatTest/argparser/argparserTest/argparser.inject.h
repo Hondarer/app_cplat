@@ -18,7 +18,7 @@ extern "C"
     extern int test_argparser_is_valid_long_name(const char *name);
 
     /* argparser.c のファイル内 static 関数 argparser_default_dispose_on_shutdown へのアクセサー。 */
-    extern void test_argparser_default_dispose_on_shutdown(const cplat_shutdown_event *event, void *context);
+    extern void test_argparser_default_dispose_on_shutdown(void);
 
     /* argparser.c のファイル内 static 関数 argparser_default_acquire へのアクセサー。 */
     extern cplat_argparser *test_argparser_default_acquire(int argc, char *const *argv,

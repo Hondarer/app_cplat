@@ -322,6 +322,12 @@ static cplat_trace_file_sink *create_new_sink(const char *path, const size_t pat
                                               const int generations, const int flags);
 
 static struct sink_registry s_sink_registry = {0};
+
+/*
+ * sink レジストリの排他ロック。シグナルの経路 (invoke_shutdown_callbacks_once → trace_shutdown_callback
+ * → trace_handle_release_on_shutdown → cplat_trace_file_sink_release) で使うため、内部の後始末の段で
+ * 解放しない。once の状態を戻せないため、解放後の再初期化は安全ではない。
+ */
 static cplat_local_lock *s_sink_registry_lock;
 static int s_sink_registry_lock_result = CPLAT_ERR_UNKNOWN;
 static cplat_once_flag s_sink_registry_lock_once = {0};
