@@ -71,8 +71,9 @@ static int compress_cli_run_decompress(const char *input_path, const char *outpu
 int main(int argc, char *argv[])
 {
     compress_cli_options options;
-    char input_full[PLATFORM_PATH_UTF8_MAX];
-    char output_full[PLATFORM_PATH_UTF8_MAX];
+    char *input_full = NULL;
+    char *output_full = NULL;
+    int exit_code = EXIT_SUCCESS;
 
     cplat_console_init();
 
@@ -169,12 +170,28 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    if (compress_cli_resolve_paths(&options, input_full, sizeof(input_full), output_full, sizeof(output_full)) != 0)
+    input_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (input_full == NULL)
     {
+        (void)fprintf(stderr, "メモリの確保に失敗しました。\n");
         return EXIT_FAILURE;
     }
 
-    int exit_code = EXIT_SUCCESS;
+    output_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (output_full == NULL)
+    {
+        cplat_free(input_full);
+        (void)fprintf(stderr, "メモリの確保に失敗しました。\n");
+        return EXIT_FAILURE;
+    }
+
+    if (compress_cli_resolve_paths(&options, input_full, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, output_full,
+                                   (size_t)PLATFORM_LONG_PATH_UTF8_MAX) != 0)
+    {
+        cplat_free(output_full);
+        cplat_free(input_full);
+        return EXIT_FAILURE;
+    }
 
     /* 指定されたモードに応じて圧縮または展開を実行する。 */
     if (options.mode == COMPRESS_CLI_MODE_COMPRESS)
@@ -192,6 +209,9 @@ int main(int argc, char *argv[])
             exit_code = EXIT_FAILURE;
         }
     }
+
+    cplat_free(output_full);
+    cplat_free(input_full);
 
     return exit_code;
 }

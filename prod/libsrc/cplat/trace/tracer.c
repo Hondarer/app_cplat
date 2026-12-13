@@ -558,7 +558,7 @@ size_t cplat_internal_trace_registry_capacity(void)
 cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrency_mode)
 {
     cplat_tracer *handle;
-    char path_buf[PLATFORM_PATH_UTF8_MAX];
+    char *path_buf = NULL;
     const char *effective_name;
 
     if (concurrency_mode != CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED &&
@@ -580,7 +580,13 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         return NULL;
     }
 
-    effective_name = get_process_basename(path_buf, sizeof(path_buf));
+    path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (path_buf == NULL)
+    {
+        return NULL;
+    }
+
+    effective_name = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_MAX);
 
 #if defined(PLATFORM_LINUX)
     {
@@ -589,6 +595,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         sp = cplat_syslog_sink_create(effective_name, LOG_USER);
         if (sp == NULL)
         {
+            cplat_free(path_buf);
             return NULL;
         }
 
@@ -596,6 +603,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         if (handle == NULL)
         {
             cplat_syslog_sink_dispose(sp);
+            cplat_free(path_buf);
             return NULL;
         }
 
@@ -622,6 +630,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         {
             cplat_syslog_sink_dispose(sp);
             cplat_free(handle);
+            cplat_free(path_buf);
             return NULL;
         }
 
@@ -631,6 +640,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
             cplat_syslog_sink_dispose(sp);
             cplat_free(handle->effective_name);
             cplat_free(handle);
+            cplat_free(path_buf);
             return NULL;
         }
     }
@@ -642,6 +652,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         svc = cplat_strdup(effective_name);
         if (svc == NULL)
         {
+            cplat_free(path_buf);
             return NULL;
         }
 
@@ -649,6 +660,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         if (eventlog_name == NULL)
         {
             cplat_free(svc);
+            cplat_free(path_buf);
             return NULL;
         }
 
@@ -657,6 +669,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         {
             cplat_free(eventlog_name);
             cplat_free(svc);
+            cplat_free(path_buf);
             return NULL;
         }
 
@@ -686,6 +699,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
             cplat_free(handle->eventlog_instance_name);
             cplat_free(handle->service_name);
             cplat_free(handle);
+            cplat_free(path_buf);
             return NULL;
         }
     }
@@ -707,8 +721,11 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         }
 
         cplat_free(handle);
+        cplat_free(path_buf);
         return NULL;
     }
+
+    cplat_free(path_buf);
 
     return handle;
 }
@@ -2133,7 +2150,7 @@ static int tracer_enter_exclusive_stopped(cplat_tracer *handle)
 
 static char *build_effective_name(const char *name, const int64_t identifier)
 {
-    char path_buf[PLATFORM_PATH_UTF8_MAX];
+    char *path_buf = NULL;
     const char *base;
     char *result;
 
@@ -2143,12 +2160,20 @@ static char *build_effective_name(const char *name, const int64_t identifier)
     }
     else
     {
-        base = get_process_basename(path_buf, sizeof(path_buf));
+        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        if (path_buf == NULL)
+        {
+            return NULL;
+        }
+
+        base = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_MAX);
     }
 
     if (identifier == 0)
     {
-        return cplat_strdup(base);
+        result = cplat_strdup(base);
+        cplat_free(path_buf);
+        return result;
     }
 
     {
@@ -2163,15 +2188,18 @@ static char *build_effective_name(const char *name, const int64_t identifier)
         result = (char *)cplat_malloc(total);
         if (result == NULL)
         {
+            cplat_free(path_buf);
             return NULL;
         }
 
         if (cplat_snprintf(result, total, "%s_%" PRId64, base, identifier) != CPLAT_OK)
         {
             cplat_free(result);
+            cplat_free(path_buf);
             return NULL;
         }
 
+        cplat_free(path_buf);
         return result;
     }
 }
@@ -2182,8 +2210,9 @@ static char *build_effective_name(const char *name, const int64_t identifier)
 
 static char *build_eventlog_instance_name(const char *name)
 {
-    char path_buf[PLATFORM_PATH_UTF8_MAX];
+    char *path_buf = NULL;
     const char *base;
+    char *result;
 
     if (name != NULL)
     {
@@ -2191,10 +2220,19 @@ static char *build_eventlog_instance_name(const char *name)
     }
     else
     {
-        base = get_process_basename(path_buf, sizeof(path_buf));
+        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        if (path_buf == NULL)
+        {
+            return NULL;
+        }
+
+        base = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_MAX);
     }
 
-    return cplat_strdup(base);
+    result = cplat_strdup(base);
+    cplat_free(path_buf);
+
+    return result;
 }
 #endif /* PLATFORM_WINDOWS */
 
@@ -2237,9 +2275,17 @@ static int resolve_file_name(const cplat_tracer *handle, char *file_name_out, co
     }
     else
     {
-        char path_buf[PLATFORM_PATH_UTF8_MAX];
+        char *path_buf;
 
-        ret = cplat_snprintf(name_buf, sizeof(name_buf), "%s", get_process_basename(path_buf, sizeof(path_buf)));
+        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        if (path_buf == NULL)
+        {
+            return CPLAT_ERR_UNKNOWN;
+        }
+
+        ret = cplat_snprintf(name_buf, sizeof(name_buf), "%s",
+                             get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_MAX));
+        cplat_free(path_buf);
 #if defined(PLATFORM_WINDOWS)
         if (ret == CPLAT_OK)
         {
@@ -2274,10 +2320,11 @@ static int resolve_file_name(const cplat_tracer *handle, char *file_name_out, co
 
 static int build_default_file_path(const cplat_tracer *handle, char *path_out, const size_t path_size)
 {
-    char exe_path[PLATFORM_PATH_UTF8_MAX];
-    char exe_dir[PLATFORM_PATH_UTF8_MAX];
+    char *exe_path = NULL;
+    char *exe_dir = NULL;
     char name_buf[TRACER_FILE_NAME_BUF_SIZE];
     char log_file_name[TRACER_LOG_FILE_NAME_BUF_SIZE];
+    int result;
 
     if (resolve_file_name(handle, name_buf, sizeof(name_buf)) != 0)
     {
@@ -2289,16 +2336,35 @@ static int build_default_file_path(const cplat_tracer *handle, char *path_out, c
         return -1;
     }
 
-    if (cplat_process_get_executable_path(exe_path, sizeof(exe_path)) == CPLAT_OK)
+    exe_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (exe_path == NULL)
     {
-        if (cplat_path_dirname(exe_dir, sizeof(exe_dir), NULL, exe_path) == CPLAT_OK)
+        return -1;
+    }
+
+    exe_dir = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (exe_dir == NULL)
+    {
+        cplat_free(exe_path);
+        return -1;
+    }
+
+    if (cplat_process_get_executable_path(exe_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX) == CPLAT_OK)
+    {
+        if (cplat_path_dirname(exe_dir, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, NULL, exe_path) == CPLAT_OK)
         {
             if (strcmp(exe_dir, ".") != 0)
             {
-                return cplat_path_join(path_out, path_size, NULL, exe_dir, "log", log_file_name);
+                result = cplat_path_join(path_out, path_size, NULL, exe_dir, "log", log_file_name);
+                cplat_free(exe_dir);
+                cplat_free(exe_path);
+                return result;
             }
         }
     }
+
+    cplat_free(exe_dir);
+    cplat_free(exe_path);
 
     return cplat_path_join(path_out, path_size, NULL, "log", log_file_name);
 }
@@ -2309,22 +2375,31 @@ static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, co
                                                   const int generations, const int flags)
 {
     const char *eff_path = path;
-    char default_path[PLATFORM_PATH_UTF8_MAX];
+    char *default_path = NULL;
+    cplat_trace_file_sink *sink;
 
     if (eff_path == NULL)
     {
-        if (build_default_file_path(handle, default_path, sizeof(default_path)) == 0)
+        default_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        if (default_path != NULL)
         {
-            eff_path = default_path;
+            if (build_default_file_path(handle, default_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX) == 0)
+            {
+                eff_path = default_path;
+            }
         }
     }
 
     if (eff_path == NULL)
     {
+        cplat_free(default_path);
         return NULL;
     }
 
-    return cplat_trace_file_sink_create(eff_path, max_bytes, generations, flags);
+    sink = cplat_trace_file_sink_create(eff_path, max_bytes, generations, flags);
+    cplat_free(default_path);
+
+    return sink;
 }
 
 /* Doxygen コメントは、宣言に記載 */

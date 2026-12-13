@@ -50,10 +50,10 @@ TEST_F(tracerAllocFailureTest, create_returns_null_when_handle_allocation_fails)
 {
     // Arrange
     // Pre-Assert
-    /* cplat_tracer は不透明型でサイズを指定できない。生成時の malloc はハンドル確保の 1 回だけである */
-    // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
-    EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
+    /* cplat_tracer は不透明型でサイズを指定できない。生成時の malloc は、プロセス名の作業領域、ハンドルの順である */
+    // [Pre-Assert確認_異常系] - cplat_malloc() が 2 回呼び出されること。
+    // [Pre-Assert手順] - cplat_malloc() は 1 回目 (プロセス名の作業領域) を libcplat の処理へ委譲し、2 回目 (ハンドル) で nullptr を返す。
+    EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(DoDefault()).WillOnce(Return(nullptr));
 #if defined(PLATFORM_LINUX)
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_dispose(os_handle_))
         .Times(

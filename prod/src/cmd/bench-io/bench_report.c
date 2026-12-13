@@ -343,7 +343,14 @@ static void collect_fs_type(const char *dir, bench_environment *env)
     copy_text(env->fs_type, sizeof(env->fs_type), text);
 #elif defined(PLATFORM_WINDOWS)
     char fs_name[MAX_PATH + 1];
-    char root[PLATFORM_PATH_UTF8_MAX];
+    char *root;
+
+    root = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (root == NULL)
+    {
+        copy_text(env->fs_type, sizeof(env->fs_type), NULL);
+        return;
+    }
 
     /*
      * GetVolumeInformationU はボリュームのルート パスを要求するため、
@@ -351,18 +358,21 @@ static void collect_fs_type(const char *dir, bench_environment *env)
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getvolumeinformationw
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getvolumepathnamew
      */
-    if (GetVolumePathNameU(dir, root, (DWORD)sizeof(root)) == 0)
+    if (GetVolumePathNameU(dir, root, (DWORD)PLATFORM_LONG_PATH_UTF8_MAX) == 0)
     {
+        cplat_free(root);
         copy_text(env->fs_type, sizeof(env->fs_type), NULL);
         return;
     }
 
     if (GetVolumeInformationU(root, NULL, 0, NULL, NULL, NULL, fs_name, (DWORD)sizeof(fs_name)) == 0)
     {
+        cplat_free(root);
         copy_text(env->fs_type, sizeof(env->fs_type), NULL);
         return;
     }
 
+    cplat_free(root);
     copy_text(env->fs_type, sizeof(env->fs_type), fs_name);
 #else
     (void)dir;

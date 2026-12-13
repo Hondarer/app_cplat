@@ -27,10 +27,7 @@
     #include <string.h>
     #include <wchar.h>
 
-    /* Windows の拡張パス最大長 (32767 文字と終端 NUL) に合わせた中間 wchar_t 配列の要素数 [wchar_t]。 */
-    #define CPLAT_WIN32_LONG_PATH_WCHAR_CAP 32768U
-
-static_assert(CPLAT_WIN32_LONG_PATH_WCHAR_CAP > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
+static_assert(PLATFORM_LONG_PATH_MAX > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
 
 static int copy_wstr_as_utf8(char *utf8_buf, const DWORD size, const wchar_t *wtext);
 
@@ -99,15 +96,15 @@ DWORD GetModuleFileNameU(HMODULE hModule, char *lpFilename, DWORD nSize)
         return 0U;
     }
 
-    wbuf = (wchar_t *)cplat_malloc((size_t)CPLAT_WIN32_LONG_PATH_WCHAR_CAP * sizeof(wchar_t));
+    wbuf = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
     if (wbuf == NULL)
     {
         cplat_internal_win32_set_last_error_from_result(CPLAT_ERR_OUT_OF_MEMORY);
         return 0U;
     }
 
-    wlen = GetModuleFileNameW(hModule, wbuf, (DWORD)CPLAT_WIN32_LONG_PATH_WCHAR_CAP);
-    if (wlen == 0U || wlen >= (DWORD)CPLAT_WIN32_LONG_PATH_WCHAR_CAP)
+    wlen = GetModuleFileNameW(hModule, wbuf, (DWORD)PLATFORM_LONG_PATH_MAX);
+    if (wlen == 0U || wlen >= (DWORD)PLATFORM_LONG_PATH_MAX)
     {
         /* 解放が最終エラーを変えても、GetModuleFileNameW() の最終エラーを呼び出し元へ伝えます。 */
         cplat_internal_win32_free_keep_last_error(wbuf);
@@ -206,7 +203,8 @@ BOOL WriteConsoleU(HANDLE hConsoleOutput, const char *lpBuffer, DWORD nNumberOfC
 BOOL GetVolumePathNameU(const char *lpszFileName, char *lpszVolumePathName, DWORD cchBufferLength)
 {
     wchar_t *wpath = NULL;
-    wchar_t wroot[PLATFORM_PATH_MAX];
+    wchar_t *wroot = NULL;
+    DWORD wroot_cap;
     int rc;
 
     /*
@@ -227,8 +225,24 @@ BOOL GetVolumePathNameU(const char *lpszFileName, char *lpszVolumePathName, DWOR
         return FALSE;
     }
 
-    if (!GetVolumePathNameW(wpath, wroot, (DWORD)(sizeof(wroot) / sizeof(wroot[0]))))
+    /* ボリューム ルートの長さは入力パスの長さを超えないため、入力の長さに基づいて確保する。 */
+    wroot_cap = (DWORD)(wcslen(wpath) + 1U);
+    if (wroot_cap < (DWORD)(MAX_PATH + 1U))
     {
+        wroot_cap = (DWORD)(MAX_PATH + 1U);
+    }
+
+    wroot = (wchar_t *)cplat_malloc((size_t)wroot_cap * sizeof(wchar_t));
+    if (wroot == NULL)
+    {
+        cplat_internal_win32_free_keep_last_error(wpath);
+        cplat_internal_win32_set_last_error_from_result(CPLAT_ERR_OUT_OF_MEMORY);
+        return FALSE;
+    }
+
+    if (!GetVolumePathNameW(wpath, wroot, wroot_cap))
+    {
+        cplat_internal_win32_free_keep_last_error(wroot);
         cplat_internal_win32_free_keep_last_error(wpath);
         return FALSE;
     }
@@ -236,6 +250,8 @@ BOOL GetVolumePathNameU(const char *lpszFileName, char *lpszVolumePathName, DWOR
     cplat_internal_win32_free_keep_last_error(wpath);
 
     rc = copy_wstr_as_utf8(lpszVolumePathName, cchBufferLength, wroot);
+    cplat_internal_win32_free_keep_last_error(wroot);
+
     if (rc != CPLAT_OK)
     {
         cplat_internal_win32_set_last_error_from_result(rc);

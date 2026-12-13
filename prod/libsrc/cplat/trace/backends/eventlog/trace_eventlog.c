@@ -162,7 +162,7 @@ static int build_source_key_path(const char *source_name, wchar_t *key_path, con
 static int registry_status(const LONG rc);
 
 static cplat_once_flag s_executable_path_once = {0};
-static wchar_t s_executable_path[PLATFORM_PATH_MAX] = L"";
+static wchar_t *s_executable_path = NULL;
 
 static cplat_once_flag s_user_sid_once = {0};
 
@@ -545,14 +545,19 @@ static void copy_wstr(wchar_t *dst, const size_t dst_count, const wchar_t *src)
 
 static void init_executable_path_cache(void)
 {
-    char path[PLATFORM_PATH_UTF8_MAX];
+    char *path;
     char *p;
     wchar_t *wpath;
 
-    s_executable_path[0] = L'\0';
-
-    if (cplat_process_get_executable_path(path, sizeof(path)) != CPLAT_OK)
+    path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (path == NULL)
     {
+        return;
+    }
+
+    if (cplat_process_get_executable_path(path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX) != CPLAT_OK)
+    {
+        cplat_free(path);
         return;
     }
 
@@ -572,11 +577,12 @@ static void init_executable_path_cache(void)
 
     if (cplat_utf8_to_wstr_alloc(&wpath, path) != CPLAT_OK)
     {
+        cplat_free(path);
         return;
     }
 
-    copy_wstr(s_executable_path, sizeof(s_executable_path) / sizeof(s_executable_path[0]), wpath);
-    cplat_free(wpath);
+    cplat_free(path);
+    s_executable_path = wpath;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -584,7 +590,7 @@ static void init_executable_path_cache(void)
 static const wchar_t *cached_executable_path(void)
 {
     cplat_call_once(&s_executable_path_once, init_executable_path_cache);
-    return s_executable_path;
+    return (s_executable_path != NULL) ? s_executable_path : L"";
 }
 
 /* Doxygen コメントは、宣言に記載 */

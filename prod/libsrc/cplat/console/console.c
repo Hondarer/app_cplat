@@ -858,7 +858,7 @@ static int build_console_diag_log_path(wchar_t *path_out, size_t path_len)
 
 static void console_diag_write_v(const char *fmt, va_list args)
 {
-    wchar_t path[PLATFORM_PATH_MAX];
+    wchar_t *path = NULL;
     char line[CONSOLE_DIAG_LINE_BYTES];
     char message[CONSOLE_DIAG_MESSAGE_BYTES];
     SYSTEMTIME now;
@@ -867,8 +867,15 @@ static void console_diag_write_v(const char *fmt, va_list args)
     int prefix_len;
     int message_len;
 
-    if (build_console_diag_log_path(path, sizeof(path) / sizeof(path[0])) != 0)
+    path = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
+    if (path == NULL)
     {
+        return;
+    }
+
+    if (build_console_diag_log_path(path, (size_t)PLATFORM_LONG_PATH_MAX) != 0)
+    {
+        cplat_free(path);
         return;
     }
 
@@ -879,6 +886,7 @@ static void console_diag_write_v(const char *fmt, va_list args)
                        (unsigned int)now.wMinute, (unsigned int)now.wSecond, (unsigned int)now.wMilliseconds,
                        (unsigned long)GetCurrentProcessId()) != CPLAT_OK)
     {
+        cplat_free(path);
         return;
     }
 
@@ -888,6 +896,7 @@ static void console_diag_write_v(const char *fmt, va_list args)
 
     if (message_len < 0)
     {
+        cplat_free(path);
         return;
     }
 
@@ -896,6 +905,7 @@ static void console_diag_write_v(const char *fmt, va_list args)
         message_len = (int)sizeof(line) - prefix_len - CONSOLE_DIAG_LINE_SUFFIX_BYTES;
         if (message_len < 0)
         {
+            cplat_free(path);
             return;
         }
     }
@@ -909,12 +919,14 @@ static void console_diag_write_v(const char *fmt, va_list args)
                          FILE_ATTRIBUTE_NORMAL, NULL);
     if (handle == INVALID_HANDLE_VALUE)
     {
+        cplat_free(path);
         return;
     }
 
     /* 診断ログ自体の書き込みと後始末であり、失敗を出力する先がほかにないため、戻り値は明示的に破棄する。 */
     (void)WriteFile(handle, line, (DWORD)(prefix_len + message_len + 1), &written, NULL);
     (void)CloseHandle(handle);
+    cplat_free(path);
 }
 
 /* Doxygen コメントは、宣言に記載 */

@@ -72,10 +72,9 @@ extern char **environ;
      */
     #pragma comment(lib, "Userenv.lib")
 
-/* Windows の拡張パス最大長 (32767 文字と終端 NUL) に合わせた中間 wchar_t 配列の要素数 [wchar_t]。 */
-    #define CPLAT_PROCESS_LONG_PATH_WCHAR_CAP  32768U
+/* Windows の拡張パスの最大長を表す PLATFORM_LONG_PATH_MAX は path.h で定義する。 */
 
-static_assert(CPLAT_PROCESS_LONG_PATH_WCHAR_CAP > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
+static_assert(PLATFORM_LONG_PATH_MAX > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
 
 /*
  * CreateProcessWithTokenW と CreateProcessWithLogonW が受け付けるコマンド ラインの最大文字数 (終端を除く)。
@@ -1095,7 +1094,7 @@ int cplat_process_get_executable_path(char *path_out, const size_t path_size)
         DWORD n;
         int result;
 
-        wbuf = (wchar_t *)cplat_malloc((size_t)CPLAT_PROCESS_LONG_PATH_WCHAR_CAP * sizeof(wchar_t));
+        wbuf = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
         if (wbuf == NULL)
         {
             path_out[0] = '\0';
@@ -1106,7 +1105,7 @@ int cplat_process_get_executable_path(char *path_out, const size_t path_size)
          * GetModuleFileNameU はパス区切り文字を正規化しない。
          * '\\' を '/' へ正規化する cplat_wpath_to_utf8 を使うため、ここでは W 版を直接使う。
          */
-        n = GetModuleFileNameW(NULL, wbuf, (DWORD)CPLAT_PROCESS_LONG_PATH_WCHAR_CAP);
+        n = GetModuleFileNameW(NULL, wbuf, (DWORD)PLATFORM_LONG_PATH_MAX);
         if (n == 0)
         {
             DWORD err_code = GetLastError();
@@ -1115,7 +1114,7 @@ int cplat_process_get_executable_path(char *path_out, const size_t path_size)
             return cplat_internal_result_from_windows_error(err_code);
         }
 
-        if (n >= (DWORD)CPLAT_PROCESS_LONG_PATH_WCHAR_CAP)
+        if (n >= (DWORD)PLATFORM_LONG_PATH_MAX)
         {
             cplat_free(wbuf);
             path_out[0] = '\0';

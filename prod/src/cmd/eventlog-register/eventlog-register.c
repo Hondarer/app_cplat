@@ -308,10 +308,10 @@ static int do_install(void)
     int handled = 0;
     int rc;
     int ret;
-    char module_path[PLATFORM_PATH_UTF8_MAX];
-    char directory[PLATFORM_PATH_UTF8_MAX];
-    char message_file[PLATFORM_PATH_UTF8_MAX];
-    wchar_t wpath[PLATFORM_PATH_MAX];
+    char *module_path = NULL;
+    char *directory = NULL;
+    char *message_file = NULL;
+    wchar_t *wpath = NULL;
     HMODULE resources;
     HRSRC table;
 
@@ -322,28 +322,76 @@ static int do_install(void)
         return rc;
     }
 
+    module_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (module_path == NULL)
+    {
+        return report_status(CPLAT_ERR_NOMEM, "登録", NULL);
+    }
+
+    directory = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (directory == NULL)
+    {
+        cplat_free(module_path);
+        return report_status(CPLAT_ERR_NOMEM, "登録", NULL);
+    }
+
+    message_file = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (message_file == NULL)
+    {
+        cplat_free(directory);
+        cplat_free(module_path);
+        return report_status(CPLAT_ERR_NOMEM, "登録", NULL);
+    }
+
+    wpath = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
+    if (wpath == NULL)
+    {
+        cplat_free(message_file);
+        cplat_free(directory);
+        cplat_free(module_path);
+        return report_status(CPLAT_ERR_NOMEM, "登録", NULL);
+    }
+
     /* 使用中の libcplat と同じディレクトリに配置したリソース DLL を登録する。 */
-    ret = cplat_module_get_path(module_path, sizeof(module_path), (const void *)cplat_eventlog_register_source);
+    ret = cplat_module_get_path(module_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX,
+                                (const void *)cplat_eventlog_register_source);
     if (ret != CPLAT_OK)
     {
+        cplat_free(wpath);
+        cplat_free(message_file);
+        cplat_free(directory);
+        cplat_free(module_path);
         return report_status(ret, "登録", NULL);
     }
 
-    ret = cplat_path_dirname(directory, sizeof(directory), NULL, module_path);
+    ret = cplat_path_dirname(directory, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, NULL, module_path);
     if (ret != CPLAT_OK)
     {
+        cplat_free(wpath);
+        cplat_free(message_file);
+        cplat_free(directory);
+        cplat_free(module_path);
         return report_status(ret, "登録", NULL);
     }
 
-    ret = cplat_path_join(message_file, sizeof(message_file), NULL, directory, "libcplat_eventlog_messages.dll");
+    ret = cplat_path_join(message_file, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, NULL, directory,
+                          "libcplat_eventlog_messages.dll");
     if (ret != CPLAT_OK)
     {
+        cplat_free(wpath);
+        cplat_free(message_file);
+        cplat_free(directory);
+        cplat_free(module_path);
         return report_status(ret, "登録", NULL);
     }
 
-    ret = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, message_file);
+    ret = cplat_utf8_to_wpath(wpath, (size_t)PLATFORM_LONG_PATH_MAX, NULL, message_file);
     if (ret != CPLAT_OK)
     {
+        cplat_free(wpath);
+        cplat_free(message_file);
+        cplat_free(directory);
+        cplat_free(module_path);
         return report_status(ret, "登録", NULL);
     }
 
@@ -363,6 +411,10 @@ static int do_install(void)
     resources = LoadLibraryExW(wpath, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     if (resources == NULL)
     {
+        cplat_free(wpath);
+        cplat_free(message_file);
+        cplat_free(directory);
+        cplat_free(module_path);
         return report_status(CPLAT_ERR_NOT_FOUND, "登録", NULL);
     }
 
@@ -377,14 +429,26 @@ static int do_install(void)
 
     if (table == NULL)
     {
+        cplat_free(wpath);
+        cplat_free(message_file);
+        cplat_free(directory);
+        cplat_free(module_path);
         return report_status(CPLAT_ERR_CORRUPT_DESCRIPTOR, "登録", NULL);
     }
 
     ret = cplat_eventlog_register_source(CPLAT_TRACER_DEFAULT_PROVIDER_NAME, message_file);
+    cplat_free(wpath);
+    cplat_free(directory);
+    cplat_free(module_path);
+
     if (ret == CPLAT_OK)
     {
-        return report_status(ret, "登録", message_file);
+        rc = report_status(ret, "登録", message_file);
+        cplat_free(message_file);
+        return rc;
     }
+
+    cplat_free(message_file);
 
     return report_status(ret, "登録", NULL);
 }
