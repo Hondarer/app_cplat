@@ -824,6 +824,7 @@ TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
     HANDLE fake_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x600U));
     std::vector<size_t> target_lengths = {779U, 780U, 781U};
 
@@ -850,10 +851,10 @@ TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
         std::string written_message;
 
         // Pre-Assert
-        // [Pre-Assert確認_正常系] - CreateFileW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - CreateFileW() から偽のハンドルを返す。
-        EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
-                                              FILE_ATTRIBUTE_NORMAL, nullptr))
+        // [Pre-Assert確認_正常系] - CreateFileU() が、設定した報告先と等しいパスを指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - CreateFileU() から偽のハンドルを返す。
+        EXPECT_CALL(mock_cplat, CreateFileU(StrEq(path), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+                                            FILE_ATTRIBUTE_NORMAL, nullptr))
             .WillOnce(Return(fake_handle));
         // [Pre-Assert確認_正常系] - WriteFile() が 1 回呼び出されること。
         // [Pre-Assert手順] - WriteFile() で書き込み内容を記録して TRUE を返す。
@@ -887,6 +888,7 @@ TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
         EXPECT_EQ("test-message", written_message) << "target_len=" << target_len;
 
         testing::Mock::VerifyAndClearExpectations(&mock_windows);
+        testing::Mock::VerifyAndClearExpectations(&mock_cplat);
     }
 }
 
@@ -895,6 +897,7 @@ TEST(elevatedProcessTest, extract_result_target_replaces_on_re_extract)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
     HANDLE fake_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x610U));
     std::string first_path = "/first/path";
     std::string second_path = "/second/path/longer";
@@ -907,23 +910,13 @@ TEST(elevatedProcessTest, extract_result_target_replaces_on_re_extract)
     int argc2 = 2;
     int detected1 = 0;
     int detected2 = 0;
-    std::wstring captured_path;
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - 2 回目の報告で CreateFileW() が新しいパスで呼び出されること。
-    // [Pre-Assert手順] - CreateFileW() からパスを記録して偽のハンドルを返す。
-    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
-                                          FILE_ATTRIBUTE_NORMAL, nullptr))
-        .WillOnce(
-            [&captured_path, fake_handle](const char *, int, const char *, LPCWSTR path, DWORD, DWORD,
-                                          LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE) -> HANDLE
-            {
-                if (path != nullptr)
-                {
-                    captured_path = path;
-                }
-                return fake_handle;
-            });
+    // [Pre-Assert確認_正常系] - 報告で CreateFileU() が 2 回目に設定したパスと等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileU() から偽のハンドルを返す。
+    EXPECT_CALL(mock_cplat, CreateFileU(StrEq(second_path), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+                                        FILE_ATTRIBUTE_NORMAL, nullptr))
+        .WillOnce(Return(fake_handle));
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, fake_handle, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, LPCVOID, DWORD size, LPDWORD written, LPOVERLAPPED) -> BOOL
@@ -942,13 +935,11 @@ TEST(elevatedProcessTest, extract_result_target_replaces_on_re_extract)
     int report_result = cplat_elevated_process_report_result("message");
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result1);  // [確認_正常系] - 1 回目の抽出が成功すること。
-    EXPECT_EQ(1, detected1);       // [確認_正常系] - 1 回目で検出すること。
-    EXPECT_EQ(CPLAT_OK, result2);  // [確認_正常系] - 2 回目の抽出 (再設定) が成功すること。
-    EXPECT_EQ(1, detected2);       // [確認_正常系] - 2 回目も検出すること。
+    EXPECT_EQ(CPLAT_OK, result1);       // [確認_正常系] - 1 回目の抽出が成功すること。
+    EXPECT_EQ(1, detected1);            // [確認_正常系] - 1 回目で検出すること。
+    EXPECT_EQ(CPLAT_OK, result2);       // [確認_正常系] - 2 回目の抽出 (再設定) が成功すること。
+    EXPECT_EQ(1, detected2);            // [確認_正常系] - 2 回目も検出すること。
     EXPECT_EQ(CPLAT_OK, report_result); // [確認_正常系] - 報告が成功すること。
-    // [確認_正常系] - 報告で使われたパスが 2 回目に設定したパスであること。
-    EXPECT_NE(std::wstring::npos, captured_path.find(L"second"));
 }
 
 // 確保の失敗で CPLAT_ERR_OUT_OF_MEMORY を返すことの確認

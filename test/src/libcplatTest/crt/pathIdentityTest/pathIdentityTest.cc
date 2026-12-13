@@ -697,12 +697,12 @@ TEST_F(pathIdentityTest, get_file_id_other_failure_returns_unknown)
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - GetFileInformationByHandleEx() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetFileInformationByHandleEx() から、最終エラーに ERROR_INVALID_PARAMETER を設定して FALSE を返す。
+    // [Pre-Assert手順] - GetFileInformationByHandleEx() から、最終エラーに ERROR_GEN_FAILURE (切り替えの対象外のエラー) を設定して FALSE を返す。
     EXPECT_CALL(mock_windows, GetFileInformationByHandleEx(_, _, _, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, FILE_INFO_BY_HANDLE_CLASS, LPVOID, DWORD)
             {
-                SetLastError(ERROR_INVALID_PARAMETER);
+                SetLastError(ERROR_GEN_FAILURE);
                 return FALSE;
             });
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
@@ -711,12 +711,12 @@ TEST_F(pathIdentityTest, get_file_id_other_failure_returns_unknown)
     // Act
     const int rc = cplat_path_is_same_file(
         path("a.txt").c_str(), path("b.txt").c_str(), &same,
-        &detail); // [手順] - 識別子の取得が ERROR_INVALID_PARAMETER で失敗する状態で cplat_path_is_same_file() を呼び出す。
+        &detail); // [手順] - 識別子の取得が ERROR_GEN_FAILURE で失敗する状態で cplat_path_is_same_file() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
-    // [確認_異常系] - detail の Win32 エラーが ERROR_INVALID_PARAMETER であること。
-    EXPECT_EQ((unsigned long)ERROR_INVALID_PARAMETER, cplat_error_get_windows_error(&detail));
+    // [確認_異常系] - detail の Win32 エラーが ERROR_GEN_FAILURE であること。
+    EXPECT_EQ((unsigned long)ERROR_GEN_FAILURE, cplat_error_get_windows_error(&detail));
     EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
