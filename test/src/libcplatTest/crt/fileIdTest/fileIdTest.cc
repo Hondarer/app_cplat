@@ -536,7 +536,8 @@ TEST_F(fileIdTest, from_handle_fallback_fails_on_windows)
         kFakeHandle, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。(ERROR_INVALID_HANDLE は分類済みの結果コードに対応しない)
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);
     EXPECT_EQ(static_cast<unsigned long>(ERROR_INVALID_HANDLE),
               cplat_error_get_windows_error(
                   &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_INVALID_HANDLE であること。
