@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 15:22:05 JST
+最終更新日時: 2026-12-13 16:00:27 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -24,7 +24,7 @@
 
 検討用 Markdown の版: 5
 
-状態: 実施中 (最終仕様を承認済み。段階 3 から 5 の Windows での確認中。段階 5 の解放の時点を Q-039 で確認中)
+状態: 実施中 (最終仕様を承認済み。段階 0 から 4 は完了。段階 5 は解放の時点の判断待ち)
 
 ## 作業 WBS と進捗管理
 
@@ -54,7 +54,7 @@
     - ✅ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え (kiro-cli が実装。Linux と Windows (c-mod-sub-win) の確認を完了。mt.exe の長いパスの記載を実機の結果に合わせて修正)
     - ✅ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない (kiro-cli が実装し、Linux の testfw の make test が成功して push 済み。Windows でも testfw の make test (PASSED 16 個)、cplat の crt (472 件)、win32 (29 件)、trace (180 件) がすべて成功し、内容のある .warn なし)
     - ⚠️ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022) (kiro-cli (auto) が実装し、Linux の crt と exportTest の make test が成功して push 済み。未確認: Windows での MSVC のコンパイルと crt のテスト (nativePathTest の Windows 専用の 17 件を含む) を c-mod-sub-win に依頼中)
-    - ⚠️ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet) (kiro-cli (sonnet と opus) が実装し、私がテストの引き込み、削除されたテストの復元、trace のテストの修正を行った。Linux の crt、trace、exportTest、traceFileIntegrationTest の make test が成功。未確認: Windows での確認 (FileIdInfo の照会と切り替えのテストを含む))
+    - ✅ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet) (Windows で crt (fileIdTest、pathIdentityTest を含む)、trace、exportTest、traceFileIntegrationTest がすべて成功)
     - 🚫 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`) (動的な確保、779 から 781 バイト、再設定、確保の失敗のテストを実装して push 済み。停止理由: 解放の時点が最終仕様から一意に決まらないため [Q-039](261213-windows-long-path-cplat-discussion.md#q-039-昇格プロセスの報告先の領域を解放する時点) で確認中。Windows での確認も依頼中)
     - ⏸️ 4.6. 段階 6: crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド)
     - ⏸️ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`)
@@ -187,6 +187,7 @@ Table: 対象の残課題
 | 2026-12-13 14:30 | 段階 3 の修正と段階 4 の実装 | Windows の再確認で失敗した sysStatPathConversionTest.makedirs_intermediate_invalid_encoding_skips_os_calls は、段階 3 で crt_check_wpath_length() を廃止した際に cplat_makedirs() のパス全体の事前の検査が消えた退行でした。Windows で全体を native_path の変換で先に検査する形に戻しました。段階 4 は kiro-cli (sonnet) が製品コードを書き、テストと文書が未完了のため opus に仕上げを依頼しました。opus が fstat の差し替えが効かないとして既存のテスト 3 件を削除していたため、file_id.c を TEST_SRCS に移してテストを戻しました。traceFileTest の識別子の代入、mock のライブラリの作り直しの漏れも直しました |
 | 2026-12-13 15:22 | 段階 5 の実装と版 5 の質問 | kiro-cli (opus) が報告先と実行ファイルのパスの動的な確保と、検証の表のテストを実装しました。最終仕様の「cplat の内部の終了処理で解放」は、ライブラリ全体の終了処理がないため一意に決まらず、Q-039 にしました。Windows の再確認で失敗した 4 件 (pathIdentityTest の差し替えの対象、fileIdTest の期待) を直し、段階 5 と合わせて push しました |
 | 2026-12-13 15:56 | 段階 4 と 5 の Windows での確認 | 段階 4 の修正は fileIdTest が成功し、pathIdentityTest の 1 件は、切り替えの対象のエラー (ERROR_INVALID_PARAMETER) を失敗として注入していたテストの誤りでした。段階 5 の 2 件は、報告の書き込みが CreateFileU (libcplat の関数) を通るのに CreateFileW の mock で確かめていたテストの誤りでした。3 件を直して push しました。ADD_SRCS から TEST_SRCS へ移したソースのオブジェクトが作り直されない makefw の問題は、残課題一覧の BL-001 に記録しました |
+| 2026-12-13 16:00 | 段階 3 と 4 の完了 | ルート 433db215 で、Windows の pathIdentityTest (20 件) と elevatedProcessTest (29 件) が成功し、段階 3 と 4 で失敗していたテストはすべて成功しました。4.3 と 4.4 を完了にしました。段階 5 は、動的な確保とテストが Windows で成功し、解放の時点 (Q-039 と、その扱い) の判断を待っています |
 
 ## 反映と検証の記録
 
