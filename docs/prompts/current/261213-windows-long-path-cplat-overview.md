@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 22:25:11 JST
+最終更新日時: 2026-12-14 05:11:34 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -60,7 +60,7 @@
     - ✅ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) (3 つの app の固定長のパスの領域をヒープの確保に改め、Linux と Windows の make と make test が成功 (ルート a7d73ec7))
     - ⏸️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後
     - ✅ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024。c-mod-sub-win。対策は framework/makefw f2d9b2f0 で、マニフェストを EXE だけに埋め込み、文書は `framework/makefw/docs/path-restrictions.md`)
-    - 🔁️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI を起動) ← **CURRENT**
+    - 🔁️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49121069743 は Linux が成功、Windows は socketTest の 3 件が失敗。c-mod-sub-win が再現と原因を調査中) ← **CURRENT**
     - ⏸️ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
     - ⏸️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
     - ⏸️ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
@@ -203,6 +203,7 @@ Table: 対象の残課題
 | 2026-12-13 20:55 | 前提合意版 7 の承認 | ユーザーの指示 (「承認します。」、2026-12-13 20:55:37 JST に受領) で、調査の結果と対策の節を加えた前提合意版 7 の最終仕様が承認されました。makefw の変更を kiro-cli (opus) に依頼しました |
 | 2026-12-13 21:25 | 段階 9 の完了と段階 10 の着手 | makefw がマニフェストを EXE だけに埋め込むよう改め (framework/makefw f2d9b2f0)、Windows で DLL にマニフェストがなく、長いパスに置いた DLL で起動できることを確かめました。ユーザーの指示 (「Windowsの直しができたら前のCI完了を待たずにpushしましょう」) で CI を起動しました |
 | 2026-12-13 22:25 | 段階 6 のテストの漏れの修正 | CI (49096501122) の ol9 と ol10 で compress_cliTest の 1 件が失敗しました。段階 6 で加えたパスの領域の確保に、テストが追従していませんでした。テストを直し、Linux で `test/src/cmd` の全件の成功を確かめて CI を起動し直しました (ルート 002f8e46)。古い CI (49109304573) は取り消しました |
+| 2026-12-14 05:11 | CI の Windows の失敗と調査の依頼 | CI (49121069743、ルート 011bc345) は、Linux の 3 つのジョブと docs が成功し、警告の成果物はありません。Windows は socketTest の 3 件 (WSAStartup の失敗を伝えるテスト) が失敗しました。Doxygen の警告 (process.h、file_id_internal.h、native_path.h) は app/cplat で直しました。再現と原因の調査を c-mod-sub-win に依頼しました |
 
 ## 反映と検証の記録
 
