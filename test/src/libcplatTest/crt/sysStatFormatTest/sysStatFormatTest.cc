@@ -1,6 +1,8 @@
+#include <string>
 #include <testfw.h>
 #include <mock_cplat.h>
 #include <cplat/base/result.h>
+#include <cplat/crt/path.h>
 #include <cplat/crt/sys/stat.h>
 #include <string.h>
 
@@ -53,9 +55,8 @@ TEST_F(sysStatFormatTest, test_buffer_overflow)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     cplat_file_stat_t st;
-    char long_string[5000];
-    memset(long_string, 'a', sizeof(long_string) - 1);
-    long_string[sizeof(long_string) - 1] = '\0'; // [状態] - バッファー サイズを超える 4999 文字のファイル名を用意する。
+    // [状態] - 書式化のバッファー (PLATFORM_LONG_PATH_UTF8_MAX バイト) を超えるファイル名を用意する。
+    std::string long_string((size_t)PLATFORM_LONG_PATH_UTF8_MAX, 'a');
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_stat(_, _, _))
@@ -64,7 +65,7 @@ TEST_F(sysStatFormatTest, test_buffer_overflow)
     // Act
     int actual_ret = cplat_stat_fmt(
         &st, nullptr, "%s.txt",
-        long_string); // [手順] - バッファー サイズを超えるファイル名を指定して cplat_stat_fmt() を呼び出す。
+        long_string.c_str()); // [手順] - バッファー サイズを超えるファイル名を指定して cplat_stat_fmt() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_stat_fmt() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。

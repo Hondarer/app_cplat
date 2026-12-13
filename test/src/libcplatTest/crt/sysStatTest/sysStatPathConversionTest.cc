@@ -54,19 +54,15 @@ TEST(sysStatPathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_e
     int results[8] = {};
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 8 個の公開 API が不正パスを 1 回ずつ変換すること。
-    // [Pre-Assert手順] - cplat_utf8_to_wpath() から CPLAT_ERR_INVALID_ENCODING を返す。
-    EXPECT_CALL(mock_cplat, cplat_utf8_to_wpath(_, _, _, StrEq(invalid_path)))
+    // [Pre-Assert手順] - cplat_utf8_to_wstr_alloc() から CPLAT_ERR_INVALID_ENCODING を返す。
+    EXPECT_CALL(mock_cplat, cplat_utf8_to_wstr_alloc(_, StrEq(invalid_path)))
         .Times(8)
         .WillRepeatedly(Invoke(
-            [](wchar_t *dest, size_t dest_size, size_t *count_out, const char *)
+            [](wchar_t **wtext_out, const char *)
             {
-                if (dest != nullptr && dest_size > 0U)
+                if (wtext_out != nullptr)
                 {
-                    dest[0] = L'\0';
-                }
-                if (count_out != nullptr)
-                {
-                    *count_out = 0U;
+                    *wtext_out = nullptr;
                 }
                 return CPLAT_ERR_INVALID_ENCODING;
             }));
@@ -121,19 +117,15 @@ TEST(sysStatPathConversionTest, makedirs_intermediate_invalid_encoding_skips_os_
     cplat_error detail;
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - invalid_nested と等しい文字列を指定した cplat_utf8_to_wpath() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_utf8_to_wpath() から、出力を空にして CPLAT_ERR_INVALID_ENCODING を返す。
-    EXPECT_CALL(mock_cplat, cplat_utf8_to_wpath(_, _, _, StrEq(invalid_nested)))
+    // [Pre-Assert確認_異常系] - invalid_nested と等しい文字列を指定した cplat_utf8_to_wstr_alloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_utf8_to_wstr_alloc() から、出力を nullptr にして CPLAT_ERR_INVALID_ENCODING を返す。
+    EXPECT_CALL(mock_cplat, cplat_utf8_to_wstr_alloc(_, StrEq(invalid_nested)))
         .WillOnce(Invoke(
-            [](wchar_t *dest, size_t dest_size, size_t *count_out, const char *)
+            [](wchar_t **wtext_out, const char *)
             {
-                if (dest != nullptr && dest_size > 0U)
+                if (wtext_out != nullptr)
                 {
-                    dest[0] = L'\0';
-                }
-                if (count_out != nullptr)
-                {
-                    *count_out = 0U;
+                    *wtext_out = nullptr;
                 }
                 return CPLAT_ERR_INVALID_ENCODING;
             }));
