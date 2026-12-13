@@ -56,7 +56,7 @@
     - ✅ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022) (Windows で crt のテストがすべて成功。cplat_makedirs() の事前の検査を戻した修正を含む)
     - ✅ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet) (Windows で crt (fileIdTest、pathIdentityTest を含む)、trace、exportTest、traceFileIntegrationTest がすべて成功)
     - 🔁️ 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`) (動的な確保とテストは Windows で成功。前提合意版 6 の承認を受け、内部の後始末の段と資源の移行、Winsock の後始末の削除を段階 6 の確認の後に実装する) (内部の後始末の段は kiro-cli (opus) に実装を依頼済み)
-    - ✅ 4.6. 段階 6: crt の外の cplat の製品コード (Linux と Windows の make と make test が成功 (app/cplat c0db0cf7)。Windows で見つかった eventlog-register のコンパイル エラーとトレースの作成時の上限の直し漏れを修正)
+    - ✅ 4.6. 段階 6: crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド) (Linux と Windows の make と make test が成功 (app/cplat c0db0cf7)。Windows で見つかった eventlog-register のコンパイル エラーとトレースの作成時の上限の直し漏れを修正)
     - ⏸️ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`)
     - ⏸️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後
     - ⏸️ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024: `app/cplat/docs/prerequisites.md`。c-mod-sub-win)
