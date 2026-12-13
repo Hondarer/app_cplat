@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 17:10:04 JST
+最終更新日時: 2026-12-13 17:35:41 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -24,7 +24,7 @@
 
 検討用 Markdown の版: 6
 
-状態: 実施中 (段階 0 から 4 は完了。Q-040 と Q-041 の回答で最終仕様を前提合意版 6 に改め、段階 5 の追加部分の承認待ち)
+状態: 実施中 (前提合意版 6 の最終仕様を承認済み。段階 0 から 4 は完了)
 
 ## 作業 WBS と進捗管理
 
@@ -55,7 +55,7 @@
     - ✅ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない (kiro-cli が実装し、Linux の testfw の make test が成功して push 済み。Windows でも testfw の make test (PASSED 16 個)、cplat の crt (472 件)、win32 (29 件)、trace (180 件) がすべて成功し、内容のある .warn なし)
     - ✅ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022) (Windows で crt のテストがすべて成功。cplat_makedirs() の事前の検査を戻した修正を含む)
     - ✅ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet) (Windows で crt (fileIdTest、pathIdentityTest を含む)、trace、exportTest、traceFileIntegrationTest がすべて成功)
-    - 🚫 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`) (動的な確保、779 から 781 バイト、再設定、確保の失敗のテストを実装して push 済み。停止理由: Q-040 と Q-041 の回答で、内部の後始末の段と Winsock の後始末の削除を段階 5 に加えた最終仕様 (前提合意版 6) の承認待ち。動的な確保とテストは Windows で成功)
+    - 🔁️ 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`) (動的な確保とテストは Windows で成功。前提合意版 6 の承認を受け、内部の後始末の段と資源の移行、Winsock の後始末の削除を段階 6 の確認の後に実装する)
     - 🔁️ 4.6. 段階 6: crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド) (kiro-cli (opus) に実装を依頼済み)
     - ⏸️ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`)
     - ⏸️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後
@@ -160,7 +160,7 @@ Table: 対象の残課題
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 4
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 前提合意版 4 で承認済み (2026-12-13 09:29:12 JST)
+最終仕様 (design.md) の合意版 (第 2 ゲート): 前提合意版 6 で承認済み (2026-12-13 17:35:41 JST。前提合意版 4 の承認に、内部の後始末の段の章を加えたもの)
 
 更新予定の成果物: 未確定
 
@@ -192,6 +192,7 @@ Table: 対象の残課題
 | 2026-12-13 16:00 | 段階 3 と 4 の完了 | ルート 433db215 で、Windows の pathIdentityTest (20 件) と elevatedProcessTest (29 件) が成功し、段階 3 と 4 で失敗していたテストはすべて成功しました。4.3 と 4.4 を完了にしました。段階 5 は、動的な確保とテストが Windows で成功し、解放の時点 (Q-039 と、その扱い) の判断を待っています |
 | 2026-12-13 16:28 | 版 6 の質問 | ユーザーの指摘で、アンロード時の後始末の基盤と atexit の側の汎用化を Fable に比べさせ、Q-039 を取り下げて Q-040 (内部の後始末の仕組み) と Q-041 (Winsock の後始末) を追加しました (「40,41を追加して」の指示による) |
 | 2026-12-13 17:09 | 版 6 の回答と最終仕様の改訂 | 対話で Q-040 は A (補足: 関連機能も最終形に移行すること)、Q-041 は B の回答を受けました。LADR-012 と LADR-013 を加え、最終仕様に「内部の後始末の段」の章を加えて前提合意版 6 にしました。承認済みの最終仕様を変えたため、追加部分の承認を求めます |
+| 2026-12-13 17:35 | 前提合意版 6 の承認 | ユーザーの指示 (「P04の着手を承認」、2026-12-13 17:35:41 JST に受領) で、内部の後始末の段の章を加えた前提合意版 6 の最終仕様が承認されました |
 
 ## 反映と検証の記録
 
