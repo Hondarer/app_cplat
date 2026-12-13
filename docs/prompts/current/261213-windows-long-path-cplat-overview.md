@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 09:52:17 JST
+最終更新日時: 2026-12-13 10:30:44 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -53,7 +53,7 @@
     - ✅ 4.0. 段階 0: 実装の最初に実機で確かめる事項 (V-1 から V-6) の確認 (c-mod-sub-win)。あわせて、test-bed マシンの条件の確認を c-mod-sub-win に依頼 (結果は「反映と検証の記録」。V-3 は検証機で確認)
     - ✅ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え (kiro-cli が実装。Linux と Windows (c-mod-sub-win) の確認を完了。mt.exe の長いパスの記載を実機の結果に合わせて修正)
     - ⚠️ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない (kiro-cli が実装し、Linux の testfw の make test が成功して push 済み。未確認: Windows での testfw と cplat の crt、win32、trace のテストを c-mod-sub-win に依頼中)
-    - 🔁️ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022) (kiro-cli (auto) に実装を依頼済み)
+    - ⚠️ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022) (kiro-cli (auto) が実装し、Linux の crt と exportTest の make test が成功して push 済み。未確認: Windows での MSVC のコンパイルと crt のテスト (nativePathTest の Windows 専用の 17 件を含む) を c-mod-sub-win に依頼中)
     - ⏸️ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet)
     - ⏸️ 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`)
     - ⏸️ 4.6. 段階 6: crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド)
@@ -181,6 +181,7 @@ Table: 対象の残課題
 | 2026-12-13 09:29 | 第 2 ゲートの通過と段階 0 の着手 | ユーザーの指示 (「P04 の最終仕様を承認する。test-bed-adminは起動しておいた。」、2026-12-13 09:29:12 JST に受領) で、前提合意版 4 の最終仕様が承認されました。段階 0 として、V-1 から V-6 の実機の確認を c-mod-sub-win に、test-bed マシンの条件の確認を test-bed-admin に依頼しました |
 | 2026-12-13 09:30 | test-bed マシンの条件の確認の結果 | test-bed-admin から回答を受けました (読み取りだけ)。満たす: Windows 11 Enterprise (ビルド 26300、開発ドライブ (ReFS) が有効。通常の ReFS の作成は未確認)、管理者権限 (昇格済み)、FAT 系の VHD (diskpart で作成の見込み)、SMB の共有 (作成の見込み)、`LongPathsEnabled` の切り替え (現在 0)。満たさない: Process Monitor (未導入。winget で導入可)、作業環境 (MSVC、Python、Git、リポジトリがない)。同じマシンで別リポジトリの案件が Hyper-V のチェックポイントを使う予定があり、構成を変える時期の調整が要ります。Process Monitor と作業環境の導入、時期の調整は、段階 11 の前にユーザーに確認します |
 | 2026-12-13 09:32 | 段階 0 の完了 | c-mod-sub-win から V-1 から V-6 の結果を受けました。最終仕様の変更は不要で、未確定の事項 U-4 (接頭辞でも制限を外せない操作) は、作業ディレクトリの指定と変更が該当すると分かったため、最終仕様の規則どおり制約として文書に記載します。ユーザーの指示 (kiro-cli の積極利用をサブエージェントにも伝える。test-bed-admin のマシンには kiro-cli がない) により、c-mod-sub-win に kiro-cli の積極利用を伝えました |
+| 2026-12-13 10:30 | 段階 3 の実装 | kiro-cli (auto) が共通の変換 (`crt/native_path.c`) と crt の全体を実装しました。最終仕様にない細部として、次の 4 点を実装で決めました。空文字列は絶対化せず OS に渡します。`cplat_path_get_full()` に拡張パスを渡すと、絶対化せずに接頭辞を除いた形で返します (`\\.\` のデバイスのパスは接頭辞を保ちます)。`cplat_makedirs()` は `//?/C:/` と `//?/UNC/server/share` をルートとして扱います。`cplat_makedirs()` の上限は `PLATFORM_LONG_PATH_UTF8_MAX` です。作業ディレクトリの指定の制約は `process.h` と機能仕様に記載しました。固定長の領域の残りは、段階 4 から 6 に振り分けました |
 
 ## 反映と検証の記録
 
