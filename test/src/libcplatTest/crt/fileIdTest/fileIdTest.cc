@@ -465,9 +465,9 @@ TEST_F(fileIdTest, from_handle_no_fallback_on_access_denied_on_windows)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ(
-        static_cast<unsigned long>(ERROR_ACCESS_DENIED),
-        cplat_error_get_win32(&detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED),
+              cplat_error_get_windows_error(
+                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
 }
 
 // GetFileInformationByHandleEx() が ERROR_GEN_FAILURE で失敗した場合に切り替えずにエラーを返すことの確認 (Windows)
@@ -498,9 +498,9 @@ TEST_F(fileIdTest, from_handle_no_fallback_on_gen_failure_on_windows)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(
-        static_cast<unsigned long>(ERROR_GEN_FAILURE),
-        cplat_error_get_win32(&detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_GEN_FAILURE であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_GEN_FAILURE),
+              cplat_error_get_windows_error(
+                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_GEN_FAILURE であること。
 }
 
 // 切り替え後の GetFileInformationByHandle() が失敗した場合にエラーを返すことの確認 (Windows)
@@ -537,9 +537,9 @@ TEST_F(fileIdTest, from_handle_fallback_fails_on_windows)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        static_cast<unsigned long>(ERROR_INVALID_HANDLE),
-        cplat_error_get_win32(&detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_INVALID_HANDLE であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_INVALID_HANDLE),
+              cplat_error_get_windows_error(
+                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_INVALID_HANDLE であること。
 }
 
 #endif /* PLATFORM_WINDOWS */
