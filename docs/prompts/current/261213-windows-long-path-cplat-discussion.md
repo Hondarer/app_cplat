@@ -2038,11 +2038,11 @@ Table: 案ごとの違い
 
 選択方式: 単一選択
 
--   A: (推奨) 正常な終了のとき、shutdown.c の atexit の処理から解放する。
--   B: 正常な終了のとき、elevated_process.c が登録する atexit の処理で解放する。
--   C: 解放せず、OS の回収に任せる (最終仕様の記載を改める)。
--   D: その他
--   X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) 正常な終了のとき、shutdown.c の atexit の処理から解放する。
+- ➖ B: 正常な終了のとき、elevated_process.c が登録する atexit の処理で解放する。
+- ➖ C: 解放せず、OS の回収に任せる (最終仕様の記載を改める)。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
 
@@ -2074,9 +2074,9 @@ cplat の内部の資源 (昇格プロセスの報告先の領域など) を、�
 
 - **経緯と背景**: [Q-039](#q-039-昇格プロセスの報告先の領域を解放する時点) は、昇格プロセスの報告先の領域を解放する時点を問いました。ユーザーから「cplat にはライブラリのアンロード時に任意の後始末を行う基盤があったのではないか」との指摘を受け、atexit の側を汎用化する案と、アンロードの側を汎用化する案を比べました (2026-12-13 16:28:12 JST に指示を受領)。
 - **調べた事実**:
-  - アンロード時の基盤 `prod/include/cplat/base/shared_lib_lifecycle.h` (Windows の `DllMain`、Linux の destructor) は存在します。ただし同ヘッダーの 11 行目に「`cplat` 本体はこの仕組みを使用しません」とあり、利用者のライブラリ向けの補助です。cplat 本体は、コミット `6acc71cb` (終了処理の見直し) で、この基盤から `runtime/shutdown.c` へ移しています。
-  - 現在、内部の後始末は公開 API の `cplat_shutdown_register()` に登録しています (`console.c`、`tracer.c`、`argparser.c`)。この登録は、正常な終了 (atexit) と、シグナルやコンソールを閉じる操作の経路 (専用のスレッド) の両方で呼ばれます。
-  - 共有ライブラリの中で登録した atexit の処理は、Linux (glibc) でも Windows (MSVC の CRT) でも、ライブラリのアンロード時に実行されます。Windows では `DLL_PROCESS_DETACH` の中で動きます。
+    - アンロード時の基盤 `prod/include/cplat/base/shared_lib_lifecycle.h` (Windows の `DllMain`、Linux の destructor) は存在します。ただし同ヘッダーの 11 行目に「`cplat` 本体はこの仕組みを使用しません」とあり、利用者のライブラリ向けの補助です。cplat 本体は、コミット `6acc71cb` (終了処理の見直し) で、この基盤から `runtime/shutdown.c` へ移しています。
+    - 現在、内部の後始末は公開 API の `cplat_shutdown_register()` に登録しています (`console.c`、`tracer.c`、`argparser.c`)。この登録は、正常な終了 (atexit) と、シグナルやコンソールを閉じる操作の経路 (専用のスレッド) の両方で呼ばれます。
+    - 共有ライブラリの中で登録した atexit の処理は、Linux (glibc) でも Windows (MSVC の CRT) でも、ライブラリのアンロード時に実行されます。Windows では `DLL_PROCESS_DETACH` の中で動きます。
 - **2 つの案の比較**:
 
 Table: 汎用化する側の比較
