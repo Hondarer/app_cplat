@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 14:30:50 JST
+最終更新日時: 2026-12-13 14:38:39 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -55,7 +55,7 @@
     - ✅ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない (kiro-cli が実装し、Linux の testfw の make test が成功して push 済み。Windows でも testfw の make test (PASSED 16 個)、cplat の crt (472 件)、win32 (29 件)、trace (180 件) がすべて成功し、内容のある .warn なし)
     - ⚠️ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022) (kiro-cli (auto) が実装し、Linux の crt と exportTest の make test が成功して push 済み。未確認: Windows での MSVC のコンパイルと crt のテスト (nativePathTest の Windows 専用の 17 件を含む) を c-mod-sub-win に依頼中)
     - ⚠️ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet) (kiro-cli (sonnet と opus) が実装し、私がテストの引き込み、削除されたテストの復元、trace のテストの修正を行った。Linux の crt、trace、exportTest、traceFileIntegrationTest の make test が成功。未確認: Windows での確認 (FileIdInfo の照会と切り替えのテストを含む))
-    - ⏸️ 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`)
+    - 🔁️ 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`) (kiro-cli (opus) が領域の動的な確保を実装。終了処理での解放と、検証の表の 779 から 781 バイト、再設定、確保の失敗のテストが未実施のため、続きを依頼中)
     - ⏸️ 4.6. 段階 6: crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド)
     - ⏸️ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`)
     - ⏸️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後
