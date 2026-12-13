@@ -347,7 +347,7 @@ cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size
     path_len = strlen(path);
 
     /* パスが長すぎてローテーションやロック ファイルのサフィックスを付加できない場合は拒否する。 */
-    if (path_len + TRACE_FILE_SUFFIX_MAX >= (size_t)PLATFORM_PATH_UTF8_MAX)
+    if (path_len + TRACE_FILE_SUFFIX_MAX >= (size_t)PLATFORM_LONG_PATH_UTF8_MAX)
     {
         return NULL;
     }

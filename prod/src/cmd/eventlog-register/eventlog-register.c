@@ -35,6 +35,7 @@
 
     #include <cplat/base/windows_sdk.h>
     #include <cplat/crt/path.h>
+    #include <cplat/crt/stdlib.h>
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/module.h>
     #include <cplat/trace/eventlog.h>
@@ -325,14 +326,14 @@ static int do_install(void)
     module_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
     if (module_path == NULL)
     {
-        return report_status(CPLAT_ERR_NOMEM, "登録", NULL);
+        return report_status(CPLAT_ERR_OUT_OF_MEMORY, "登録", NULL);
     }
 
     directory = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
     if (directory == NULL)
     {
         cplat_free(module_path);
-        return report_status(CPLAT_ERR_NOMEM, "登録", NULL);
+        return report_status(CPLAT_ERR_OUT_OF_MEMORY, "登録", NULL);
     }
 
     message_file = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
@@ -340,7 +341,7 @@ static int do_install(void)
     {
         cplat_free(directory);
         cplat_free(module_path);
-        return report_status(CPLAT_ERR_NOMEM, "登録", NULL);
+        return report_status(CPLAT_ERR_OUT_OF_MEMORY, "登録", NULL);
     }
 
     wpath = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
@@ -349,7 +350,7 @@ static int do_install(void)
         cplat_free(message_file);
         cplat_free(directory);
         cplat_free(module_path);
-        return report_status(CPLAT_ERR_NOMEM, "登録", NULL);
+        return report_status(CPLAT_ERR_OUT_OF_MEMORY, "登録", NULL);
     }
 
     /* 使用中の libcplat と同じディレクトリに配置したリソース DLL を登録する。 */

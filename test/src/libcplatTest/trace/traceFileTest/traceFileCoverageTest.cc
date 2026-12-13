@@ -490,7 +490,7 @@ TEST_F(traceFileCoverageTest, shared_rotation_reports_interprocess_unlock_failur
 TEST_F(traceFileCoverageTest, create_rejects_lock_failure_and_long_path)
 {
     // Arrange
-    std::string long_path(PLATFORM_PATH_UTF8_MAX, 'x');
+    std::string long_path(PLATFORM_LONG_PATH_UTF8_MAX, 'x');
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 2 回呼び出されること。(レジストリ用ロックに続く sink 用ロックを生成することの確認)
@@ -503,7 +503,7 @@ TEST_F(traceFileCoverageTest, create_rejects_lock_failure_and_long_path)
         0); // [手順] - ロック生成が失敗する状態で、"lock-create-error.log" を指定して cplat_trace_file_sink_create() を呼び出す。
     cplat_trace_file_sink *too_long = cplat_trace_file_sink_create(
         long_path.c_str(), 0, 0,
-        0); // [手順] - PLATFORM_PATH_UTF8_MAX バイトのパスを指定して cplat_trace_file_sink_create() を呼び出す。
+        0); // [手順] - PLATFORM_LONG_PATH_UTF8_MAX バイトのパスを指定して cplat_trace_file_sink_create() を呼び出す。
 
     // Assert
     // [確認_異常系] - ロック生成失敗時の cplat_trace_file_sink_create() の戻り値が nullptr であること。
