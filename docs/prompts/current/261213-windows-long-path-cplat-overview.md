@@ -59,7 +59,7 @@
     - ✅ 4.6. 段階 6: crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド) (Linux と Windows の make と make test が成功 (app/cplat c0db0cf7)。Windows で見つかった eventlog-register のコンパイル エラーとトレースの作成時の上限の直し漏れを修正)
     - ✅ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) (3 つの app の固定長のパスの領域をヒープの確保に改め、Linux と Windows の make と make test が成功 (ルート a7d73ec7))
     - ⏸️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後
-    - 🔁️ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024: `app/cplat/docs/prerequisites.md`。c-mod-sub-win) (手順 1 から 3 で原因を特定。makefw の DLL へのマニフェストの埋め込みの停止と文書化を kiro-cli (opus) に依頼済み)
+    - 🔁️ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024: `app/cplat/docs/prerequisites.md`。c-mod-sub-win) (手順 1 から 3 で原因を特定。makefw の DLL へのマニフェストの埋め込みの停止と文書化を実装し、makefw のテストが Linux で成功 (framework/makefw f2d9b2f0)。Windows での確認を c-mod-sub-win に依頼中)
     - ⏸️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録
     - ⏸️ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
     - ⏸️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
