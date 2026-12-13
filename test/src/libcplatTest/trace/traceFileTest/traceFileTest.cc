@@ -58,7 +58,9 @@ constexpr uint64_t kDefaultFileIndex = 100;
 static void set_file_id(cplat_file_id *id_out, uint64_t index)
 {
     id_out->volume = 1;
-    id_out->index = index;
+    /* 識別子の 16 バイトのうち、先頭 8 バイトに index を置き、残りを 0 にする。 */
+    memset(id_out->index, 0, sizeof(id_out->index));
+    memcpy(id_out->index, &index, sizeof(index));
 }
 
 } // namespace

@@ -72,16 +72,28 @@ typedef struct cplat_file
  *  @brief  ファイル実体の同一性を表す構造体です。
  *
  *  同じボリューム上の同じファイル実体であれば、開き直しても同じ値になります。\n
- *  Linux では stat の st_dev と st_ino、Windows では GetFileInformationByHandle の
- *  dwVolumeSerialNumber と nFileIndexHigh / nFileIndexLow に対応します。\n
+ *  Linux では @c stat の @c st_dev と @c st_ino 、Windows では @c FileIdInfo の @c VolumeSerialNumber と
+ *  @c FileId.Identifier に対応します。\n
+ *  値は同じ機械の中で比べるためだけに使い、保存や通信には使いません。\n
  *  リネームではファイル実体が変わらないため値は変化せず、
  *  同一パスにファイルが作り直されたことの検出に使用できます。
+ *
+ *  @par            プラットフォーム差
+ *  FAT 系のファイル システムでは、識別子が時間の経過で変わる場合があります
+ *  (一部のデフラグ製品、長い名前へのリネーム)。\n
+ *  その場で 2 つのパスを比べる @ref cplat_path_is_same_file には影響しません。\n
+ *  識別子を保持して後で比べる処理 (トレースのファイル出力による、作り直しの検出) は、
+ *  FAT 系のボリュームで、作り直していないファイルを「作り直された」と判定する場合があります。\n
+ *  別のファイルを同じと判定する方向の誤りは起きません。
  */
 typedef struct cplat_file_id
 {
     /* OS のファイル識別子の幅に合わせるため、コーディング規範の例外として uint64_t を使用する。 */
-    uint64_t volume; /**< ボリューム識別子 (Linux は st_dev、Windows は dwVolumeSerialNumber)。 */
-    uint64_t index;  /**< ファイル識別子 (Linux は st_ino、Windows は nFileIndexHigh / nFileIndexLow の連結)。 */
+    uint64_t volume;   /**< ボリューム識別子 (Linux は st_dev、Windows は FILE_ID_INFO.VolumeSerialNumber)。 */
+    uint8_t index[16]; /**< ファイル識別子。Linux は st_ino を uint64_t にして先頭 8 バイトへ格納、残り 8 バイトは 0。
+                            Windows は FILE_ID_INFO.FileId.Identifier の 16 バイト。
+                            従来の照会へ切り替えた場合は、nFileIndexHigh と nFileIndexLow を連結した uint64_t の値を
+                            先頭 8 バイトへ格納、残り 8 バイトは 0。 */
 } cplat_file_id;
 
 #ifdef __cplusplus
@@ -219,7 +231,8 @@ extern "C"
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
      *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
      *
-     *  Linux では fstat、Windows では GetFileInformationByHandle で取得します。
+     *  Linux では @c fstat 、Windows では @c GetFileInformationByHandleEx の @c FileIdInfo で取得します。\n
+     *  Windows で @c FileIdInfo を扱えないファイル システムでは、@c GetFileInformationByHandle へ切り替えます。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
@@ -242,12 +255,26 @@ extern "C"
      *  `cplat_file_get_id()` の結果と比較することで、開いているファイルが
      *  そのパスの最新の実体を指しているかを判定できます。\n
      *  Windows では属性読み取りアクセス (FILE_READ_ATTRIBUTES) で一時的に開いて取得するため、
-     *  他プロセスの共有モードによらず取得できます。
+     *  他プロセスの共有モードによらず取得できます。\n
+     *  Windows で @c FileIdInfo を扱えないファイル システムでも、ファイルとディレクトリの識別子を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error *detail_out);
+
+    /**
+     *  @brief          2 つのファイル識別子が等しいかを判定します。
+     *  @param[in]      left  比較する左辺の識別子。NULL を指定できます。
+     *  @param[in]      right 比較する右辺の識別子。NULL を指定できます。
+     *  @return         @p left と @p right が両方とも NULL 以外で、@c volume が等しく、
+     *                  @c index の 16 バイトがすべて等しい場合に 1 を返します。\n
+     *                  それ以外の場合と、どちらかが NULL の場合は 0 を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_file_id_equals(const cplat_file_id *left, const cplat_file_id *right);
 
     /**
      *  @brief          開いているファイルの最終更新日時を取得します。

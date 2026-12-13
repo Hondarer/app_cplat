@@ -1,5 +1,6 @@
 /error.c
 /file.c
+/file_id.c
 /mock_cplat_eventlog_sink_dispose_on_unload.cc
 /native_path.c
 /process.c

@@ -5,12 +5,14 @@
  *
  *  パスの文字列ではなく、OS のファイルの識別子で比べます。\n
  *  Linux は stat() の st_dev と st_ino、Windows は GetFileInformationByHandleEx() の
- *  FileIdInfo (ボリュームのシリアル番号と 128 ビットのファイル識別子) を使います。
+ *  FileIdInfo (ボリュームのシリアル番号と 128 ビットのファイル識別子) を使います。\n
+ *  FileIdInfo を扱えないファイル システムでは、GetFileInformationByHandle() へ切り替えます。
  *
  *******************************************************************************
  */
 
 #include <cplat/crt/path.h>
+#include <cplat/crt/file_id_internal.h>
 #include <cplat/base/error_internal.h>
 #include <cplat/base/result.h>
 
@@ -26,19 +28,7 @@
     #include <cplat/crt/stdlib.h>
 #endif /* PLATFORM_ */
 
-/* 1 つのパスが指す実体の識別子。 */
-typedef struct path_identity
-{
-#if defined(PLATFORM_LINUX)
-    dev_t device; /* 実体を含むデバイスの番号 (st_dev)。 */
-    ino_t inode;  /* デバイス内の実体の番号 (st_ino)。 */
-#elif defined(PLATFORM_WINDOWS)
-    FILE_ID_INFO info; /* ボリュームのシリアル番号と 128 ビットのファイル識別子。 */
-#endif /* PLATFORM_ */
-} path_identity;
-
-static int query_path_identity(const char *path, path_identity *identity_out, int *exists_out, cplat_error *detail_out);
-static int path_identity_equal(const path_identity *lhs, const path_identity *rhs);
+static int query_path_identity(const char *path, cplat_file_id *identity_out, int *exists_out, cplat_error *detail_out);
 #if defined(PLATFORM_LINUX)
 static int report_query_errno(cplat_error *detail_out, int errno_value);
 #elif defined(PLATFORM_WINDOWS)
@@ -50,8 +40,8 @@ static int is_reported_query_result(int result);
 
 int cplat_path_is_same_file(const char *lhs, const char *rhs, int *same_out, cplat_error *detail_out)
 {
-    path_identity lhs_identity;
-    path_identity rhs_identity;
+    cplat_file_id lhs_identity;
+    cplat_file_id rhs_identity;
     int lhs_exists = 0;
     int rhs_exists = 0;
     int ret;
@@ -86,7 +76,7 @@ int cplat_path_is_same_file(const char *lhs, const char *rhs, int *same_out, cpl
         return cplat_internal_error_report_success(detail_out);
     }
 
-    *same_out = path_identity_equal(&lhs_identity, &rhs_identity);
+    *same_out = cplat_internal_file_id_equals(&lhs_identity, &rhs_identity);
 
     return cplat_internal_error_report_success(detail_out);
 }
@@ -97,7 +87,7 @@ int cplat_path_is_same_file(const char *lhs, const char *rhs, int *same_out, cpl
  * パスが存在しなければ *exists_out に 0 を格納して CPLAT_OK を返す。
  * それ以外の失敗は、結果コードを返し、OS のエラー値を detail_out に記録する。
  */
-static int query_path_identity(const char *path, path_identity *identity_out, int *exists_out, cplat_error *detail_out)
+static int query_path_identity(const char *path, cplat_file_id *identity_out, int *exists_out, cplat_error *detail_out)
 {
 #if defined(PLATFORM_LINUX)
     struct stat st;
@@ -116,17 +106,25 @@ static int query_path_identity(const char *path, path_identity *identity_out, in
         return report_query_errno(detail_out, errno_value);
     }
 
-    identity_out->device = st.st_dev;
-    identity_out->inode = st.st_ino;
+    identity_out->volume = (uint64_t)st.st_dev;
+
+    /* st_ino を uint64_t にして先頭 8 バイトへ格納し、残り 8 バイトは 0 にする。 */
+    {
+        const uint64_t ino_value = (uint64_t)st.st_ino;
+
+        (void)memcpy(&identity_out->index[0], &ino_value, sizeof(ino_value));
+        (void)memset(&identity_out->index[sizeof(ino_value)], 0, sizeof(identity_out->index) - sizeof(ino_value));
+    }
+
     *exists_out = 1;
     return CPLAT_OK;
 #elif defined(PLATFORM_WINDOWS)
     wchar_t *wpath = NULL;
     HANDLE handle;
-    BOOL got_info;
     int rc;
+    int result;
 
-    rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
+    rc = cplat_internal_full_path_from_utf8(path, &wpath, detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;
@@ -157,50 +155,22 @@ static int query_path_identity(const char *path, path_identity *identity_out, in
 
     cplat_free(wpath);
 
-    /*
-     * FileIdInfo は、ReFS の 128 ビットのファイル識別子を切り詰めずに返す。
-     * GetFileInformationByHandle() の nFileIndexHigh と nFileIndexLow (64 ビット) は、ReFS で一意とは限らない。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_id_info
-     */
-    got_info = GetFileInformationByHandleEx(handle, FileIdInfo, &identity_out->info, (DWORD)sizeof(identity_out->info));
-    if (!got_info)
-    {
-        const DWORD error_code = GetLastError();
-
-        (void)CloseHandle(handle); /* 識別子の取得の失敗を返す経路の後始末のため、戻り値は明示的に破棄する */
-        return report_query_windows_error(detail_out, error_code);
-    }
+    result = cplat_internal_file_id_from_handle(handle, identity_out, detail_out);
 
     if (!CloseHandle(handle))
     {
+        /* 識別子の取得に成功していても、ハンドルのクローズの失敗を返す。 */
         return report_query_windows_error(detail_out, GetLastError());
+    }
+
+    if (result != CPLAT_OK)
+    {
+        return result;
     }
 
     *exists_out = 1;
 
     return CPLAT_OK;
-#endif /* PLATFORM_ */
-}
-
-/*
- * 2 つの識別子が同じ実体を表すかを判定する。同じなら 1、異なれば 0 を返す。
- */
-static int path_identity_equal(const path_identity *lhs, const path_identity *rhs)
-{
-#if defined(PLATFORM_LINUX)
-    return (lhs->device == rhs->device && lhs->inode == rhs->inode) ? 1 : 0;
-#elif defined(PLATFORM_WINDOWS)
-    if (lhs->info.VolumeSerialNumber != rhs->info.VolumeSerialNumber)
-    {
-        return 0;
-    }
-
-    if (memcmp(lhs->info.FileId.Identifier, rhs->info.FileId.Identifier, sizeof(lhs->info.FileId.Identifier)) != 0)
-    {
-        return 0;
-    }
-
-    return 1;
 #endif /* PLATFORM_ */
 }
 

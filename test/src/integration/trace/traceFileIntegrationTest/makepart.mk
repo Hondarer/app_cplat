@@ -10,6 +10,7 @@ ADD_SRCS := \
     $(MYAPP_DIR)/prod/libsrc/cplat/runtime/shutdown.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/crt/time.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/crt/file.c \
+    $(MYAPP_DIR)/prod/libsrc/cplat/crt/file_id.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/crt/stdio.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/trace/backends/file/trace_file.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/trace/backends/syslog/trace_syslog.c \

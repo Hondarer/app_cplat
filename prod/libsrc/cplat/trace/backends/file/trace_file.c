@@ -883,7 +883,7 @@ static int sink_points_to_current_file(const cplat_trace_file_sink *p)
         return 0;
     }
 
-    if (path_id.volume == p->self_id.volume && path_id.index == p->self_id.index)
+    if (cplat_file_id_equals(&path_id, &p->self_id))
     {
         return 1;
     }

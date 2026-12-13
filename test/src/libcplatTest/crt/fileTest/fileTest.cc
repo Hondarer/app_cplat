@@ -395,8 +395,8 @@ TEST_F(fileTest, file_id_matches_between_handle_and_path)
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_id); // [確認_正常系] - cplat_file_get_id() の戻り値が CPLAT_OK であること。
     // [確認_正常系] - cplat_file_get_path_id() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_path_id);
-    EXPECT_EQ(handle_id.volume, path_id.volume); // [確認_正常系] - path_id.volume が handle_id.volume と一致すること。
-    EXPECT_EQ(handle_id.index, path_id.index);   // [確認_正常系] - path_id.index が handle_id.index と一致すること。
+    // [確認_正常系] - cplat_file_id_equals() の戻り値が 1 であること。(handle_id と path_id が一致することの確認)
+    EXPECT_EQ(1, cplat_file_id_equals(&handle_id, &path_id));
 
     // Cleanup
     (void)cplat_file_close(&file, nullptr);
@@ -447,8 +447,8 @@ TEST_F(fileTest, file_id_differs_when_path_stat_differs)
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_id); // [確認_正常系] - cplat_file_get_id() の戻り値が CPLAT_OK であること。
     // [確認_正常系] - cplat_file_get_path_id() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_path_id);
-    // [確認_正常系] - handle_id.volume == path_id.volume && handle_id.index == path_id.index が false であること。(volume と index の組が一致しないことの確認)
-    EXPECT_FALSE(handle_id.volume == path_id.volume && handle_id.index == path_id.index);
+    // [確認_正常系] - cplat_file_id_equals() の戻り値が 0 であること。(handle_id と path_id が一致しないことの確認)
+    EXPECT_EQ(0, cplat_file_id_equals(&handle_id, &path_id));
 
     // Cleanup
     (void)cplat_file_close(&file, nullptr);

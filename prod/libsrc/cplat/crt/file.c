@@ -10,11 +10,13 @@
 
 #include <cplat/crt/file.h>
 #include <cplat/crt/path.h>
+#include <cplat/crt/file_id_internal.h>
 
 #include <cplat/base/result.h>
 #include <cplat/base/error_internal.h>
 
 #include <errno.h>
+#include <string.h>
 
 #if defined(PLATFORM_LINUX)
     #include <fcntl.h>
@@ -495,33 +497,7 @@ int cplat_file_get_id(const cplat_file *file, cplat_file_id *id_out, cplat_error
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
-#if defined(PLATFORM_LINUX)
-    {
-        struct stat st;
-
-        if (fstat(file->handle, &st) != 0)
-        {
-            return cplat_internal_error_report_errno(detail_out, errno);
-        }
-
-        id_out->volume = (uint64_t)st.st_dev;
-        id_out->index = (uint64_t)st.st_ino;
-        return cplat_internal_error_report_success(detail_out);
-    }
-#elif defined(PLATFORM_WINDOWS)
-    {
-        BY_HANDLE_FILE_INFORMATION info;
-
-        if (!GetFileInformationByHandle(file->handle, &info))
-        {
-            return cplat_internal_error_report_windows_error(detail_out, GetLastError());
-        }
-
-        id_out->volume = (uint64_t)info.dwVolumeSerialNumber;
-        id_out->index = ((uint64_t)info.nFileIndexHigh << 32) | (uint64_t)info.nFileIndexLow;
-        return cplat_internal_error_report_success(detail_out);
-    }
-#endif /* PLATFORM_ */
+    return cplat_internal_file_id_from_handle(file->handle, id_out, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -543,7 +519,15 @@ int cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error 
         }
 
         id_out->volume = (uint64_t)st.st_dev;
-        id_out->index = (uint64_t)st.st_ino;
+
+        /* st_ino を uint64_t にして先頭 8 バイトへ格納し、残り 8 バイトは 0 にする。 */
+        {
+            const uint64_t ino_value = (uint64_t)st.st_ino;
+
+            (void)memcpy(&id_out->index[0], &ino_value, sizeof(ino_value));
+            (void)memset(&id_out->index[sizeof(ino_value)], 0, sizeof(id_out->index) - sizeof(ino_value));
+        }
+
         return cplat_internal_error_report_success(detail_out);
     }
 #elif defined(PLATFORM_WINDOWS)
@@ -551,18 +535,20 @@ int cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error 
         wchar_t *wpath = NULL;
         int ret;
         HANDLE handle;
-        BY_HANDLE_FILE_INFORMATION info;
-        BOOL got_info;
+        int result;
 
-        ret = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
+        ret = cplat_internal_full_path_from_utf8(path, &wpath, detail_out);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
 
-        /* 属性読み取り専用で開くため、他プロセスの共有モードの影響を受けない。 */
+        /*
+         * 属性読み取り専用で開くため、他プロセスの共有モードの影響を受けない。
+         * FILE_FLAG_BACKUP_SEMANTICS を指定し、ディレクトリも開けるようにする。
+         */
         handle = CreateFileW(wpath, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-                             OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+                             OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
         if (handle == INVALID_HANDLE_VALUE)
         {
             const DWORD error_code = GetLastError();
@@ -573,25 +559,24 @@ int cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error 
 
         cplat_free(wpath);
 
-        got_info = GetFileInformationByHandle(handle, &info);
-        if (!got_info)
-        {
-            const DWORD error_code = GetLastError();
-
-            (void)CloseHandle(handle); /* ファイル情報の取得の失敗を返す経路の後始末のため、戻り値は明示的に破棄する */
-            return cplat_internal_error_report_windows_error(detail_out, error_code);
-        }
+        result = cplat_internal_file_id_from_handle(handle, id_out, detail_out);
 
         if (!CloseHandle(handle))
         {
+            /* 識別子の取得に成功していても、ハンドルのクローズの失敗を返す。 */
             return cplat_internal_error_report_windows_error(detail_out, GetLastError());
         }
 
-        id_out->volume = (uint64_t)info.dwVolumeSerialNumber;
-        id_out->index = ((uint64_t)info.nFileIndexHigh << 32) | (uint64_t)info.nFileIndexLow;
-        return cplat_internal_error_report_success(detail_out);
+        return result;
     }
 #endif /* PLATFORM_ */
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_file_id_equals(const cplat_file_id *left, const cplat_file_id *right)
+{
+    return cplat_internal_file_id_equals(left, right);
 }
 
 /* Doxygen コメントは、宣言に記載 */

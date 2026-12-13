@@ -253,6 +253,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_file_get_size)
 MOCK_CPLAT_LINK_IMPL(cplat_file_set_size)
 MOCK_CPLAT_LINK_IMPL(cplat_file_get_id)
 MOCK_CPLAT_LINK_IMPL(cplat_file_get_path_id)
+MOCK_CPLAT_LINK_IMPL(cplat_file_id_equals)
 MOCK_CPLAT_LINK_IMPL(cplat_file_get_modified_timestamp)
 MOCK_CPLAT_LINK_IMPL(cplat_file_set_modified_timestamp)
 MOCK_CPLAT_LINK_IMPL(cplat_file_get_path_modified_timestamp)
@@ -1205,6 +1206,7 @@ extern int delegate_real_cplat_file_get_size(const cplat_file *file, size_t *siz
 extern int delegate_real_cplat_file_set_size(cplat_file *file, size_t size, cplat_error *detail_out);
 extern int delegate_real_cplat_file_get_id(const cplat_file *file, cplat_file_id *id_out, cplat_error *detail_out);
 extern int delegate_real_cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error *detail_out);
+extern int delegate_real_cplat_file_id_equals(const cplat_file_id *left, const cplat_file_id *right);
 extern int delegate_real_cplat_file_get_modified_timestamp(const cplat_file *file, cplat_utc_time *timestamp_out,
                                                            cplat_error *detail_out);
 extern int delegate_real_cplat_file_set_modified_timestamp(cplat_file *file, const cplat_utc_time *timestamp,
@@ -2225,6 +2227,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_file_set_size, (cplat_file *, size_t, cplat_error *));
     MOCK_METHOD(int, cplat_file_get_id, (const cplat_file *, cplat_file_id *, cplat_error *));
     MOCK_METHOD(int, cplat_file_get_path_id, (const char *, cplat_file_id *, cplat_error *));
+    MOCK_METHOD(int, cplat_file_id_equals, (const cplat_file_id *, const cplat_file_id *));
     MOCK_METHOD(int, cplat_file_get_modified_timestamp, (const cplat_file *, cplat_utc_time *, cplat_error *));
     MOCK_METHOD(int, cplat_file_set_modified_timestamp, (cplat_file *, const cplat_utc_time *, cplat_error *));
     MOCK_METHOD(int, cplat_file_get_path_modified_timestamp, (const char *, cplat_utc_time *, cplat_error *));

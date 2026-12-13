@@ -356,6 +356,7 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_file_set_size(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_file_set_size));
     ON_CALL(*this, cplat_file_get_id(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_file_get_id));
     ON_CALL(*this, cplat_file_get_path_id(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_file_get_path_id));
+    ON_CALL(*this, cplat_file_id_equals(_, _)).WillByDefault(Invoke(delegate_real_cplat_file_id_equals));
     ON_CALL(*this, cplat_file_get_modified_timestamp(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_file_get_modified_timestamp));
     ON_CALL(*this, cplat_file_set_modified_timestamp(_, _, _))

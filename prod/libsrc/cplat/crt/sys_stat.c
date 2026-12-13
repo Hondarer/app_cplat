@@ -143,6 +143,20 @@ int cplat_makedirs(const char *path, cplat_error *detail_out)
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
+#if defined(PLATFORM_WINDOWS)
+    {
+        /* 途中の階層を作る前にパス全体を変換し、不正な符号化や長さの超過では何も作らずに失敗する。 */
+        wchar_t *whole = NULL;
+        result = cplat_internal_native_path_from_utf8(path, &whole, detail_out);
+        if (result != CPLAT_OK)
+        {
+            return result;
+        }
+
+        cplat_free(whole);
+    }
+#endif /* PLATFORM_WINDOWS */
+
     path_len = strlen(path);
     if (path_len >= (size_t)PLATFORM_LONG_PATH_UTF8_MAX)
     {

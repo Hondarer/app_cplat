@@ -451,6 +451,7 @@
                  int(CPLAT_API *)(const cplat_file *file, cplat_file_id *id_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_get_path_id, \
                  int(CPLAT_API *)(const char *path, cplat_file_id *id_out, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_file_id_equals, int(CPLAT_API *)(const cplat_file_id *left, const cplat_file_id *right)) \
     EXPORT_ENTRY(cplat_file_get_modified_timestamp, \
                  int(CPLAT_API *)(const cplat_file *file, cplat_utc_time *timestamp_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_set_modified_timestamp, \
