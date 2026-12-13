@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-13 09:12:13 JST
+最終更新日時: 2026-12-13 17:09:02 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -28,6 +28,8 @@ Table: Windows の長いパスの決定
 | [LADR-009](#ladr-009-testfw-の-windows-api-の-mock) | testfw の Windows API の mock | 2026-12-13 | [Q-017](261213-windows-long-path-cplat-discussion.md#q-017-testfw-の-windows-api-の-mock-の追加)、[Q-031](261213-windows-long-path-cplat-discussion.md#q-031-testfw-に-mock-を加える-api-の範囲) |
 | [LADR-010](#ladr-010-実機での確認) | 実機での確認 | 2026-12-13 | [Q-018](261213-windows-long-path-cplat-discussion.md#q-018-実際の昇格を含む往復の確認)、[Q-019](261213-windows-long-path-cplat-discussion.md#q-019-unc-のパスの確認)、[Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認)、[Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法)、[Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意) |
 | [LADR-011](#ladr-011-検証機を待つ間の後続の案件) | 検証機を待つ間の後続の案件 | 2026-12-13 | [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い) |
+| [LADR-012](#ladr-012-内部の後始末の段) | 内部の後始末の段 | 2026-12-13 | [Q-040](261213-windows-long-path-cplat-discussion.md#q-040-内部の後始末を行う仕組み) |
+| [LADR-013](#ladr-013-winsock-の後始末) | Winsock の後始末 | 2026-12-13 | [Q-041](261213-windows-long-path-cplat-discussion.md#q-041-winsock-の後始末の扱い) |
 
 ## LADR-001 ファイル識別子の構造体と比較の関数
 
@@ -309,3 +311,51 @@ mock を加える範囲は、この案件で変更する関数が呼ぶ Windows 
 ### 経緯
 
 - [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い) で A を選択。一般ユーザーの環境での確認と CI が済んだ時点で依存する案件を始めてよく、P04 は検証機での確認が済むまで完了にしません。
+
+## LADR-012 内部の後始末の段
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-13
+
+### 背景と課題
+
+昇格プロセスの報告先の領域を動的な確保に改めたため、解放する時点が要ります。cplat には、正常な終了とアンロードのときに内部の資源を解放する共通の仕組みがありません。
+
+### 得られた事実
+
+- `prod/include/cplat/base/shared_lib_lifecycle.h` は利用者のライブラリ向けの補助で、11 行目に「`cplat` 本体はこの仕組みを使用しません」とあります。cplat 本体はコミット `6acc71cb` でこの仕組みから `runtime/shutdown.c` へ移しています。
+- 内部の後始末は公開 API の `cplat_shutdown_register()` に登録しており (`console.c`、`tracer.c`、`argparser.c`)、正常な終了とシグナルなどの経路の両方で呼ばれます。
+- 共有ライブラリの中の atexit の処理は、Linux と Windows の両方でアンロード時にも実行されます。Windows ではローダー ロックの中で動きます。
+
+### 決定
+
+`runtime/shutdown.c` に、正常な終了とアンロードのときだけ動く内部の後始末の段を設けます。内部の関数で登録し、利用者の終了処理の後に登録の逆順で実行します。シグナルの経路では実行せず、シグナルの経路で利用者の終了処理を実行済みでも、この段は実行します。登録簿は固定長にし、後始末の処理は何度呼んでも安全にします。後始末では、排他ロックの取得、スレッドの待ち合わせ、DLL のロードを伴う処理を避けます。
+
+昇格プロセスの報告先の領域と、既定の引数パーサーの破棄をこの段へ移します。プロセスの終了まで保持している cplat の内部の資源 (once で作る排他ロックなど) も同じ変更で調べ、正常な終了のときに解放してよい資源はこの段へ移します。シグナルの経路でも使う資源と、後始末の段そのものが使う資源は残し、理由をコードのコメントに残します。実態と合わない記載 (`shared_lib_lifecycle.h`、`console/README.md`、`runtime/README.md`) を直します。
+
+### 経緯
+
+- [Q-039](261213-windows-long-path-cplat-discussion.md#q-039-昇格プロセスの報告先の領域を解放する時点) で、昇格プロセスの報告先の領域を解放する時点を質問しました。ユーザーから、アンロード時の後始末の基盤と atexit の側の汎用化を比べるよう指示を受け、汎用の仕組みの案がないため取り下げました。
+- [Q-040](261213-windows-long-path-cplat-discussion.md#q-040-内部の後始末を行う仕組み) で A を選択。shutdown.c に正常な終了とアンロードのときだけ動く内部の後始末の段を新設し、昇格プロセスの報告先の領域と既定の引数パーサーの破棄を移します。補足: 関連機能も最終形に移行すること。
+
+## LADR-013 Winsock の後始末
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-13
+
+### 背景と課題
+
+`cplat_internal_socket_cleanup()` は、宣言と規範が「共有ライブラリのアンロード時に呼び出します」としていますが、製品コードから呼ばれていません。
+
+### 得られた事実
+
+- 呼び出し元は単体テスト (`socketTest.cc:239`) だけです。
+- `WSAStartup` は `DllMain` から呼べません (補助の DLL のロードによるデッドロック)。
+
+### 決定
+
+Winsock の後始末は行わず、プロセスの終了時に OS の回収に任せます。`cplat_internal_socket_cleanup()` を削除し、`socket_internal.h` の宣言と `docs/coding-guideline.md` の記載を実態に合わせます。
+
+### 経緯
+
+- [Q-041](261213-windows-long-path-cplat-discussion.md#q-041-winsock-の後始末の扱い) で B を選択。呼ばないことにして、関数を削除し、宣言と規範の記載を実態に合わせます。

@@ -1,10 +1,10 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-13 09:14:44 JST
+最終更新日時: 2026-12-13 17:09:21 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
-前提合意版: 4 (検討用 Markdown の版)
+前提合意版: 6 (検討用 Markdown の版)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)、`261213-windows-long-path-cplat-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
@@ -253,9 +253,49 @@ Windows の照会は、次の順で行います。
 
 - 受け取ったパスの長さに 1 を足した大きさを確保します。
 - 報告先を再び設定した場合は、前の領域を解放して置き換えます。
-- 解放は、cplat の内部の終了処理で行います。解放のための公開 API は加えません。
+- 解放は、[内部の後始末の段](#内部の後始末の段) で行います。解放のための公開 API は加えません。
 - 確保の失敗は `CPLAT_ERR_OUT_OF_MEMORY` で返します。`elevated_process.h` の戻り値の記載を改めます。
 - 同じファイルにある、自分の実行ファイルのパスを受ける固定長の領域も、[対象の範囲](#対象の範囲) のとおり動的な確保へ改めます。
+
+## 内部の後始末の段
+
+`app/cplat/prod/libsrc/cplat/runtime/shutdown.c` に、cplat の内部の資源を、正常な終了とライブラリのアンロードのときに解放する段を設けます。
+
+- 内部の関数 (内部ヘッダーで宣言する) で後始末の処理を登録します。登録は、資源を初めて確保した時点で 1 回だけ行います。
+- 正常な終了 (`atexit`) のとき、利用者が `cplat_shutdown_register()` で登録した終了処理の後に、登録の逆順で実行します。共有ライブラリの中の `atexit` の処理はアンロード時にも実行されるため、`dlclose` と `FreeLibrary` でも実行されます。
+- シグナルやコンソールを閉じる操作の経路では実行しません。シグナルの経路で利用者の終了処理を実行済みでも、正常な終了の時点でこの段は実行します。
+- 登録簿は固定長の配列にし、登録簿自体を動的に確保しません。上限を超える登録は、開発時に検出できるよう失敗として扱います。
+- 後始末の処理は、何度呼んでも安全にし、解放した後はポインターを `NULL` に戻します。
+- Windows でプロセスが終了するときは、ローダー ロックの中で、ほかのスレッドが終了した後に動きます。後始末では、排他ロックの取得、スレッドの待ち合わせ、DLL のロードとアンロードを伴う処理を行いません。
+
+> [!NOTE]
+> cplat 本体は、`shared_lib_lifecycle.h` (`DllMain` と destructor) を使いません。`DllMain` で後始末を行うと、Windows だけ、内部の資源の解放が利用者の終了処理より先になります。
+
+Table: 内部の後始末の段へ移す資源
+
+| 資源 | 現在の扱い | 変更 |
+| --- | --- | --- |
+| 昇格プロセスの報告先の領域 (`runtime/elevated_process.c`) | 解放しない | この段で解放します |
+| 既定の引数パーサー (`argparser/argparser.c`) | `cplat_shutdown_register()` に登録し、正常な終了のときだけ破棄 | この段へ移します |
+| プロセスの終了まで保持する内部の資源 (once で作る排他ロックなど。`runtime/shutdown.c`、`trace/tracer.c`、`trace/backends/file/trace_file.c`、`trace/backends/eventlog/trace_eventlog.c`、`memory_lock.c`、`sync_linux.c`、`sync_windows.c`、`crt/temp_dir_windows.c`、`cplat_ipc` の `ipc_transport_unix_windows.c`) | 解放しない | 1 件ずつ調べ、正常な終了のときに解放してよい資源はこの段へ移します。シグナルの経路でも使う資源と、この段そのものが使う資源は残し、理由をコードのコメントに残します |
+
+コンソールとトレースの終了処理は、シグナルの経路でも必要なため、`cplat_shutdown_register()` の登録のまま残します。
+
+### Winsock の後始末
+
+Winsock の後始末は行わず、プロセスの終了時に OS の回収に任せます。
+
+- `cplat_internal_socket_cleanup()` (`net/socket_windows.c`) を削除し、`net/socket_internal.h` の宣言を除きます。この関数を呼ぶ単体テスト (`socketTest.cc`) も改めます。
+- `docs/coding-guideline.md` の Winsock の記載を、プロセスの終了時に OS が回収する実態に合わせます。
+
+> [!NOTE]
+> `WSAStartup` と `WSACleanup` は補助の DLL のロードとアンロードを伴うため、ローダー ロックの中で呼ぶとデッドロックのおそれがあります。see: https://learn.microsoft.com/en-us/windows/win32/api/winsock/nf-winsock-wsastartup
+
+### 実態と合わない記載の修正
+
+- `prod/include/cplat/base/shared_lib_lifecycle.h` の、cplat 本体との関係の記載
+- `prod/libsrc/cplat/console/README.md` の「ライブラリ アンロード時の自動解放」
+- `prod/libsrc/cplat/runtime/README.md` の終了処理の節 (内部の後始末の段を加える)
 
 ## porter の変更
 
@@ -413,7 +453,7 @@ Table: 作業の段階
 | 2 | testfw の mock の追加 | `framework/testfw` | 段階 0 |
 | 3 | 拡張パスの上限のマクロ、共通の変換、crt の全体の対応、返すパスの形の変更 | `app/cplat` | 段階 0、段階 2 |
 | 4 | ファイルの識別子 (構造体、比較の関数、照会の共通化と切り替え、トレースのファイル出力) | `app/cplat` | 段階 3 |
-| 5 | 昇格プロセスの報告先のパス | `app/cplat` | 段階 3 |
+| 5 | 昇格プロセスの報告先のパス、[内部の後始末の段](#内部の後始末の段) と資源の移行、Winsock の後始末の削除 | `app/cplat` | 段階 3 |
 | 6 | crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド) | `app/cplat` | 段階 3 |
 | 7 | ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) | ルート | 段階 3、段階 6 |
 | 8 | porter-test、テストの補助、結合テスト | `app/porter` | 段階 3。porter の送受信トレースの案件の後 |
@@ -465,6 +505,7 @@ Table: Windows の一般ユーザーの環境での実機の確認
 | 同一ファイルの判定 | カレント ディレクトリと相対パスを合わせた長さが 260 文字を超える場合に、同一、別の実体、不存在を判定すること。`compress-cli` が同じ入出力を拒否すること |
 | ファイルの識別子 | NTFS での同一性、リネーム、置換。ディレクトリの識別子。`cplat_file_get_id()` と `cplat_file_get_path_id()` の値の一致。上位の 8 バイトだけが異なる識別子の比較と、切り替えの経路 (mock) |
 | 昇格プロセスの報告先 | UTF-8 で 779、780、781 バイトの報告先 (非 ASCII を含む)。再設定。確保の失敗 (mock)。昇格せずに呼べる、抽出と書き込みの経路 |
+| 内部の後始末の段 | 登録した順の逆順で実行すること。正常な終了で実行し、シグナルの経路では実行しないこと。シグナルの経路の後の正常な終了でも実行すること。登録簿の上限。後始末を 2 回呼んでも安全なこと。移した資源 (報告先の領域、既定の引数パーサーなど) が解放されること |
 | cplat の製品コードの全体 | 長いディレクトリに置いた実行ファイルからの、トレースの既定の出力先の組み立て。長い出力先へのトレースのファイル出力 |
 | porter | 長い `TMP` での porter-test の受信と保存、保存先の表示、失敗後の削除。`porterSendRecvTest` の成功 |
 | マニフェスト | 実行ファイルから取り出した XML に、`activeCodePage` と `longPathAware` の両方が残ること。`WIN32_MANIFEST = utf8` の指定がビルドで失敗すること |
