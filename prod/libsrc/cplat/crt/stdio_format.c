@@ -12,6 +12,7 @@
 #include <cplat/crt/path.h>
 
 #include <cplat/crt/path_format.h>
+#include <cplat/crt/stdlib.h>
 #include <cplat/base/error_internal.h>
 
 #include <errno.h>
@@ -20,8 +21,9 @@
 
 FILE *cplat_vfopen_fmt(const char *modes, cplat_error *detail_out, const char *format, va_list args)
 {
-    char filename[PLATFORM_PATH_UTF8_MAX] = {0};
+    char *filename;
     int format_error;
+    FILE *result;
 
     if (modes == NULL)
     {
@@ -29,13 +31,24 @@ FILE *cplat_vfopen_fmt(const char *modes, cplat_error *detail_out, const char *f
         return NULL;
     }
 
-    if (cplat_internal_vformat_path(filename, sizeof(filename), format, args, &format_error) != 0)
+    filename = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (filename == NULL)
     {
+        cplat_internal_error_record_errno(detail_out, ENOMEM);
+        return NULL;
+    }
+
+    if (cplat_internal_vformat_path(filename, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, format, args, &format_error) != 0)
+    {
+        cplat_free(filename);
         cplat_internal_error_record_errno(detail_out, format_error);
         return NULL;
     }
 
-    return cplat_fopen(filename, modes, detail_out);
+    result = cplat_fopen(filename, modes, detail_out);
+    cplat_free(filename);
+
+    return result;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -56,16 +69,28 @@ FILE *cplat_fopen_fmt(const char *modes, cplat_error *detail_out, const char *fo
 
 int cplat_vremove_fmt(cplat_error *detail_out, const char *format, va_list args)
 {
-    char filename[PLATFORM_PATH_UTF8_MAX] = {0};
+    char *filename;
     int format_error;
+    int result;
 
-    if (cplat_internal_vformat_path(filename, sizeof(filename), format, args, &format_error) != 0)
+    filename = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (filename == NULL)
     {
+        cplat_internal_error_record_errno(detail_out, ENOMEM);
+        return -1;
+    }
+
+    if (cplat_internal_vformat_path(filename, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, format, args, &format_error) != 0)
+    {
+        cplat_free(filename);
         cplat_internal_error_record_errno(detail_out, format_error);
         return -1;
     }
 
-    return cplat_remove(filename, detail_out);
+    result = cplat_remove(filename, detail_out);
+    cplat_free(filename);
+
+    return result;
 }
 
 /* Doxygen コメントは、宣言に記載 */

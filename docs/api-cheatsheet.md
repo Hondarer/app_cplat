@@ -137,7 +137,8 @@ Table: 標準 I/O・ファイル操作 API と cplat 代替ラッパーの差異
 
 書式指定パスでファイルを開く/削除する用途には `cplat_fopen_fmt` / `cplat_vfopen_fmt` / `cplat_remove_fmt` / `cplat_vremove_fmt` を使用します。  
 一意な一時ファイルの作成には `cplat_fopen_temp(prefix, modes, path_out, path_size, detail_out)` を使用します。  
-Windows で一時ファイルのパスが `MAX_PATH` 文字以上になる場合、`path_out` は拡張パスの接頭辞付きのパス (`//?/C:/...`) になり、`cplat_remove` では削除できません。  
+`cplat_fopen_temp` が返す `path_out` は、Windows でも長さによらず接頭辞のない通常の形 (`C:/...`) で、そのまま `cplat_remove` などへ渡せます。  
+Windows のパスを受け取る cplat の API は、`\\?\` の接頭辞を付けなくても拡張パスの上限 (`PLATFORM_LONG_PATH_MAX`) まで扱えます。  
 Windows では、これらのパス変換を厳密に行い、不正な UTF-8 を置換しません。  
 `stdio` ラッパーとメモリ マップド ファイル (後述) のどちらを使うべきかの選定基準は [fileio-api-selection-guideline.md](fileio-api-selection-guideline.md) を参照してください。
 
@@ -191,7 +192,9 @@ Table: パスの操作 API と cplat 代替ラッパーの差異
 | 生 API | cplat 代替 | 差異の要点 |
 |---|---|---|
 | `PATH_MAX` (POSIX) / `MAX_PATH` (Win32) | `PLATFORM_PATH_MAX` | OS 固有のパス最大長 (終端を含む)。Linux は `PATH_MAX` [byte]、Windows は `MAX_PATH` (UTF-16 の文字数) |
-| (UTF-8 のバッファーの大きさ) | `PLATFORM_PATH_UTF8_MAX` | `PLATFORM_PATH_MAX` の長さのパスを UTF-8 で格納できる大きさ [byte] |
+| (UTF-8 のバッファーの大きさ) | `PLATFORM_PATH_UTF8_MAX` | `PLATFORM_PATH_MAX` の長さのパスを UTF-8 で格納できる大きさ [byte]。Windows では従来の短いパスの上限 |
+| (拡張パスの要素数) | `PLATFORM_LONG_PATH_MAX` | 拡張パスの最大長 (終端を含む)。Linux は `PATH_MAX`、Windows は 32768 (UTF-16 の要素数) |
+| (長いパスの UTF-8 のバッファーの大きさ) | `PLATFORM_LONG_PATH_UTF8_MAX` | 長いパスを UTF-8 で受け取る領域の大きさ [byte]。Linux は `PATH_MAX`、Windows は 98304。長いパスを扱う領域はヒープに確保し、スタックには置かない |
 | `"/"` / `"\\"` | `PLATFORM_PATH_SEP` / `PLATFORM_PATH_SEP_CHR` | 区切りの文字列 `"/"` と文字 `'/'`。全プラットフォームで同じ |
 | `"/dev/null"` (POSIX) / `"NUL"` (Win32) | `PLATFORM_NULL_DEVICE_PATH` | 標準入出力を破棄する null device のパス |
 | (区切りの置換) | `cplat_path_normalize_sep(path)` | `\` を `/` へその場で置き換え、`path` を返す。環境変数や設定ファイルから得たパスに使う |

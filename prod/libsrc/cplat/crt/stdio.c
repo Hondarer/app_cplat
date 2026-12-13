@@ -16,6 +16,8 @@
 #include <cplat/crt/stdio.h>
 #include <cplat/crt/path.h>
 
+#include <cplat/crt/native_path.h>
+#include <cplat/crt/stdlib.h>
 #include <cplat/crt/wchar_conv.h>
 #include <cplat/win32/wchar_conv_internal.h>
 #include <cplat/base/error_internal.h>
@@ -64,24 +66,23 @@ FILE *cplat_fopen(const char *path, const char *modes, cplat_error *detail_out)
     }
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
+        wchar_t *wpath = NULL;
         wchar_t wmodes[CRT_WMODES_CAPACITY];
         FILE *fp = NULL;
         errno_t err;
         size_t converted;
         int rc;
 
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
-        if (rc != CPLAT_OK)
-        {
-            cplat_internal_error_record_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
-            return NULL;
-        }
-
         err = mbstowcs_s(&converted, wmodes, sizeof(wmodes) / sizeof(wmodes[0]), modes, _TRUNCATE);
         if (err != 0)
         {
             cplat_internal_error_record_errno(detail_out, EINVAL);
+            return NULL;
+        }
+
+        rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
+        if (rc != CPLAT_OK)
+        {
             return NULL;
         }
 
@@ -96,9 +97,12 @@ FILE *cplat_fopen(const char *path, const char *modes, cplat_error *detail_out)
         {
             const int errno_value = errno;
 
+            cplat_free(wpath);
             cplat_internal_error_record_errno(detail_out, errno_value);
             return NULL;
         }
+
+        cplat_free(wpath);
 
         cplat_internal_error_record_success(detail_out);
         return fp;
@@ -136,7 +140,7 @@ FILE *cplat_freopen(const char *path, const char *modes, FILE *stream, cplat_err
     }
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
+        wchar_t *wpath = NULL;
         wchar_t wmodes[CRT_WMODES_CAPACITY];
         FILE *new_fp = NULL;
         errno_t err;
@@ -145,17 +149,16 @@ FILE *cplat_freopen(const char *path, const char *modes, FILE *stream, cplat_err
         int old_fd;
         int rc;
 
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
-        if (rc != CPLAT_OK)
-        {
-            cplat_internal_error_record_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
-            return NULL;
-        }
-
         err = mbstowcs_s(&converted, wmodes, sizeof(wmodes) / sizeof(wmodes[0]), modes, _TRUNCATE);
         if (err != 0)
         {
             cplat_internal_error_record_errno(detail_out, EINVAL);
+            return NULL;
+        }
+
+        rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
+        if (rc != CPLAT_OK)
+        {
             return NULL;
         }
 
@@ -171,9 +174,12 @@ FILE *cplat_freopen(const char *path, const char *modes, FILE *stream, cplat_err
         {
             const int errno_value = errno;
 
+            cplat_free(wpath);
             cplat_internal_error_record_errno(detail_out, errno_value);
             return NULL;
         }
+
+        cplat_free(wpath);
 
         /*
          * Linux の分岐が使う freopen() は、POSIX でフラッシュの失敗を無視すると定められており、
@@ -383,18 +389,28 @@ int cplat_remove(const char *path, cplat_error *detail_out)
     result = remove(path);
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
+        wchar_t *wpath = NULL;
         int rc;
 
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
+        rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (rc != CPLAT_OK)
         {
-            cplat_internal_error_record_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
             return -1;
         }
 
         errno = 0;
         result = _wremove(wpath);
+        if (result != 0)
+        {
+            const int errno_value = errno;
+
+            cplat_free(wpath);
+            errno = errno_value;
+        }
+        else
+        {
+            cplat_free(wpath);
+        }
     }
 #endif /* PLATFORM_ */
 
@@ -440,32 +456,37 @@ int cplat_rename(const char *oldpath, const char *newpath, cplat_error *detail_o
     }
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t woldpath[PLATFORM_PATH_MAX];
-        wchar_t wnewpath[PLATFORM_PATH_MAX];
+        wchar_t *woldpath = NULL;
+        wchar_t *wnewpath = NULL;
+        BOOL moved;
         int rc;
 
-        rc = cplat_utf8_to_wpath(woldpath, sizeof(woldpath) / sizeof(woldpath[0]), NULL, oldpath);
+        rc = cplat_internal_native_path_from_utf8(oldpath, &woldpath, detail_out);
         if (rc != CPLAT_OK)
         {
-            cplat_internal_error_record_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
             return -1;
         }
 
-        rc = cplat_utf8_to_wpath(wnewpath, sizeof(wnewpath) / sizeof(wnewpath[0]), NULL, newpath);
+        rc = cplat_internal_native_path_from_utf8(newpath, &wnewpath, detail_out);
         if (rc != CPLAT_OK)
         {
-            cplat_internal_error_record_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
+            cplat_free(woldpath);
             return -1;
         }
 
-        if (!MoveFileExW(woldpath, wnewpath, MOVEFILE_REPLACE_EXISTING))
+        moved = MoveFileExW(woldpath, wnewpath, MOVEFILE_REPLACE_EXISTING);
+        if (!moved)
         {
             const DWORD error_code = GetLastError();
 
+            cplat_free(woldpath);
+            cplat_free(wnewpath);
             cplat_internal_error_record_windows_error(detail_out, error_code);
             return -1;
         }
 
+        cplat_free(woldpath);
+        cplat_free(wnewpath);
         cplat_internal_error_record_success(detail_out);
         return 0;
     }

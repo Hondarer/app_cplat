@@ -11,6 +11,8 @@
 #include <cplat/crt/fcntl.h>
 #include <cplat/crt/path.h>
 
+#include <cplat/crt/native_path.h>
+#include <cplat/crt/stdlib.h>
 #include <cplat/crt/wchar_conv.h>
 #include <cplat/win32/wchar_conv_internal.h>
 #include <cplat/base/error_internal.h>
@@ -45,20 +47,21 @@ int cplat_open(const char *path, const int flags, const int mode, cplat_error *d
     } while ((fd < 0) && (errno == EINTR));
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
+        wchar_t *wpath = NULL;
         errno_t err;
         int rc;
 
         fd = -1;
 
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
+        rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (rc != CPLAT_OK)
         {
-            cplat_internal_error_record_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
             return -1;
         }
 
         err = _wsopen_s(&fd, wpath, flags, _SH_DENYNO, mode);
+        cplat_free(wpath);
+
         if (err != 0)
         {
             cplat_internal_error_record_errno(detail_out, (int)err);

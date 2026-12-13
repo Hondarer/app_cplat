@@ -524,6 +524,22 @@ libc 関数のモックは `framework/testfw/libsrc/mock_libc/` が提供する�
 > **利用件数の多さは抽象価値の根拠になりません。**  
 > 上記の関数はリポジトリ内で最も多く使われていますが、ラッパーを作る条件のいずれにも該当しないため対象外です。
 
+### パスを受け取る領域の規則
+
+パスを受け取る領域の大きさは、扱うパスの長さに応じて次のマクロを使い分けます。
+
+Table: パスを受け取る領域のマクロの使い分け
+
+| 用途 | 使用するマクロ | 確保先 |
+|---|---|---|
+| 短いパスで足りる (Linux の `PATH_MAX` で足りる、または Windows の従来の短いパスで足りる) | `PLATFORM_PATH_MAX` (要素数)、`PLATFORM_PATH_UTF8_MAX` (UTF-8 の [byte]) | スタックでもヒープでもよい |
+| 長いパスを扱う (Windows の拡張パスの上限まで) | `PLATFORM_LONG_PATH_MAX` (要素数)、`PLATFORM_LONG_PATH_UTF8_MAX` (UTF-8 の [byte]) | ヒープ。スタックには置かない |
+
+- 公開 API はパスを UTF-8 で受け渡すため、利用側が領域の大きさに使うのは `PLATFORM_LONG_PATH_UTF8_MAX` または `PLATFORM_PATH_UTF8_MAX` です。
+- Windows のパス (UTF-8) を OS の API または CRT のワイド文字の関数へ渡す場合は、固定長のワイド文字配列へ変換せず、内部ヘッダー `cplat/crt/native_path.h` の共通の変換 (`cplat_internal_native_path_from_utf8()`) を使います。変換の規則としきい値の根拠は同ヘッダーを参照してください。
+- OS から受け取った Windows のパスを利用側へ返す場合は、`cplat_internal_native_path_to_utf8()` で、接頭辞のない `/` 区切りの形へ戻します。
+- OS の仕様で長さが `MAX_PATH` に限られる値 (ボリュームの名前、ファイル システムの名前、システム ディレクトリ) を受ける領域は、この規則の対象外です。
+
 ### ラッパーがある関数の使用
 
 ラッパーが存在することだけを理由に、`app/` 配下のすべての呼び出しをラッパーへ置き換えることは要求しません。  
@@ -1166,7 +1182,7 @@ Table: 接頭辞 CPLAT_ を付けない汎用ヘルパー マクロ
 
 | ヘッダー | マクロ |
 |---|---|
-| `include/cplat/base/platform.h` と `include/cplat/crt/path.h` | `PLATFORM_WINDOWS`、`PLATFORM_LINUX`、`PLATFORM_UNKNOWN`、`PLATFORM_NAME`、`ARCH_NAME`、`PLATFORM_PATH_MAX`、`PLATFORM_PATH_UTF8_MAX`、`PLATFORM_PATH_SEP`、`PLATFORM_PATH_SEP_CHR`、`PLATFORM_NULL_DEVICE_PATH` |
+| `include/cplat/base/platform.h` と `include/cplat/crt/path.h` | `PLATFORM_WINDOWS`、`PLATFORM_LINUX`、`PLATFORM_UNKNOWN`、`PLATFORM_NAME`、`ARCH_NAME`、`PLATFORM_PATH_MAX`、`PLATFORM_PATH_UTF8_MAX`、`PLATFORM_LONG_PATH_MAX`、`PLATFORM_LONG_PATH_UTF8_MAX`、`PLATFORM_PATH_SEP`、`PLATFORM_PATH_SEP_CHR`、`PLATFORM_NULL_DEVICE_PATH` |
 | `include/cplat/base/compiler.h` | `COMPILER_GCC`、`COMPILER_MSVC`、`COMPILER_UNKNOWN`、`COMPILER_NAME`、`COMPILER_VERSION`、`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL` |
 
 文字符号の規格が定める値 (UTF-8 のマスク、サロゲートの範囲、置換文字など) の名前付き定数は、公開ヘッダー `cplat/base/char_code.h` に定義します。  

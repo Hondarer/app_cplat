@@ -16,7 +16,7 @@
 #include <cplat/win32/wchar_conv_internal.h>
 #include <cplat/base/error_internal.h>
 #include <cplat/base/result.h>
-#include "crt.h"
+#include <cplat/crt/native_path.h>
 #include <assert.h>
 #include <errno.h>
 #include <stdarg.h>
@@ -28,6 +28,8 @@
 #endif /* PLATFORM_LINUX */
 
 static_assert(PLATFORM_PATH_UTF8_MAX >= PLATFORM_PATH_MAX, "PLATFORM_PATH_UTF8_MAX must be at least PLATFORM_PATH_MAX");
+static_assert(PLATFORM_LONG_PATH_UTF8_MAX >= PLATFORM_LONG_PATH_MAX,
+              "PLATFORM_LONG_PATH_UTF8_MAX must be at least PLATFORM_LONG_PATH_MAX");
 
 /* 親ディレクトリを示す ".." セグメントのバイト数。 */
 #define PATH_PARENT_SEGMENT_LEN (2U)
@@ -161,51 +163,20 @@ int cplat_path_get_full(char *path_out, const size_t path_size, cplat_error *det
     }
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
-        wchar_t wfull[PLATFORM_PATH_MAX];
-        DWORD needed;
-        int check_result;
+        wchar_t *wfull = NULL;
         int rc;
 
-        check_result = crt_check_wpath_length(path, detail_out);
-        if (check_result != CPLAT_OK)
-        {
-            path_out[0] = '\0';
-            return check_result;
-        }
-
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
+        rc = cplat_internal_full_path_from_utf8(path, &wfull, detail_out);
         if (rc != CPLAT_OK)
         {
             path_out[0] = '\0';
-            return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
+            return rc;
         }
 
-        /* 区切りを '/' へそろえてから絶対化する (\\?\ で始まる入力の動作を変えないため)。 */
-        for (wchar_t *wp = wpath; *wp != L'\0'; ++wp)
-        {
-            if (*wp == L'\\')
-            {
-                *wp = L'/';
-            }
-        }
+        /* OS が返す拡張パスの接頭辞は、利用者へ返す前に通常の形へ戻す。 */
+        rc = cplat_internal_native_path_to_utf8(path_out, path_size, NULL, wfull);
+        cplat_free(wfull);
 
-        needed = GetFullPathNameW(wpath, (DWORD)(sizeof(wfull) / sizeof(wfull[0])), wfull, NULL);
-        if (needed == 0u)
-        {
-            const DWORD error_code = GetLastError();
-
-            path_out[0] = '\0';
-            return cplat_internal_error_report_windows_error(detail_out, error_code);
-        }
-
-        if (needed >= (DWORD)(sizeof(wfull) / sizeof(wfull[0])))
-        {
-            path_out[0] = '\0';
-            return cplat_internal_error_report_errno(detail_out, ENAMETOOLONG);
-        }
-
-        rc = cplat_wpath_to_utf8(path_out, path_size, NULL, wfull);
         if (rc != CPLAT_OK)
         {
             path_out[0] = '\0';
@@ -221,8 +192,8 @@ int cplat_path_get_full(char *path_out, const size_t path_size, cplat_error *det
 
 int cplat_path_equal(const char *lhs, const char *rhs, int *equal_out, cplat_error *detail_out)
 {
-    char lhs_full[PLATFORM_PATH_UTF8_MAX];
-    char rhs_full[PLATFORM_PATH_UTF8_MAX];
+    char *lhs_full;
+    char *rhs_full;
     int ret;
 
     if (equal_out == NULL)
@@ -230,19 +201,31 @@ int cplat_path_equal(const char *lhs, const char *rhs, int *equal_out, cplat_err
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
-    ret = cplat_path_get_full(lhs_full, sizeof(lhs_full), detail_out, lhs);
-    if (ret != CPLAT_OK)
+    /* 長いパスの領域はスタックに置かず、ヒープに確保する。 */
+    lhs_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    rhs_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (lhs_full == NULL || rhs_full == NULL)
     {
-        return ret;
+        cplat_free(lhs_full);
+        cplat_free(rhs_full);
+        return cplat_internal_error_report_errno(detail_out, ENOMEM);
     }
 
-    ret = cplat_path_get_full(rhs_full, sizeof(rhs_full), detail_out, rhs);
-    if (ret != CPLAT_OK)
+    ret = cplat_path_get_full(lhs_full, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, detail_out, lhs);
+    if (ret == CPLAT_OK)
     {
-        return ret;
+        ret = cplat_path_get_full(rhs_full, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, detail_out, rhs);
     }
 
-    return compare_normalized_paths(lhs_full, rhs_full, equal_out, detail_out);
+    if (ret == CPLAT_OK)
+    {
+        ret = compare_normalized_paths(lhs_full, rhs_full, equal_out, detail_out);
+    }
+
+    cplat_free(lhs_full);
+    cplat_free(rhs_full);
+
+    return ret;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -308,7 +291,8 @@ int cplat_path_get_temp_dir(char *path_out, const size_t path_size, cplat_error 
             return rc;
         }
 
-        rc = cplat_wpath_to_utf8(path_out, path_size, NULL, wdir);
+        /* 取得したパスに拡張パスの接頭辞が付いている場合は、通常の形へ戻す。 */
+        rc = cplat_internal_native_path_to_utf8(path_out, path_size, NULL, wdir);
         cplat_free(wdir);
 
         if (rc != CPLAT_OK)
@@ -375,20 +359,21 @@ static int copy_path_text(char *path_out, const size_t path_size, cplat_error *d
 static int compare_normalized_paths(const char *lhs, const char *rhs, int *equal_out, cplat_error *detail_out)
 {
 #if defined(PLATFORM_WINDOWS)
-    wchar_t lhs_w[PLATFORM_PATH_MAX];
-    wchar_t rhs_w[PLATFORM_PATH_MAX];
+    wchar_t *lhs_w = NULL;
+    wchar_t *rhs_w = NULL;
     int cmp;
     int rc;
 
-    rc = cplat_utf8_to_wpath(lhs_w, sizeof(lhs_w) / sizeof(lhs_w[0]), NULL, lhs);
+    rc = cplat_utf8_to_wstr_alloc(&lhs_w, lhs);
     if (rc != CPLAT_OK)
     {
         return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
     }
 
-    rc = cplat_utf8_to_wpath(rhs_w, sizeof(rhs_w) / sizeof(rhs_w[0]), NULL, rhs);
+    rc = cplat_utf8_to_wstr_alloc(&rhs_w, rhs);
     if (rc != CPLAT_OK)
     {
+        cplat_free(lhs_w);
         return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
     }
 
@@ -397,8 +382,13 @@ static int compare_normalized_paths(const char *lhs, const char *rhs, int *equal
     {
         const DWORD error_code = GetLastError();
 
+        cplat_free(lhs_w);
+        cplat_free(rhs_w);
         return cplat_internal_error_report_windows_error(detail_out, error_code);
     }
+
+    cplat_free(lhs_w);
+    cplat_free(rhs_w);
 
     *equal_out = (cmp == CSTR_EQUAL) ? 1 : 0;
     return cplat_internal_error_report_success(detail_out);

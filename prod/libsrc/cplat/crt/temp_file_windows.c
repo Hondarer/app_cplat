@@ -23,6 +23,7 @@
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
     #include <cplat/base/windows_sdk.h>
+    #include <cplat/crt/native_path.h>
     #include <cplat/crt/temp_dir_internal.h>
     #include <cplat/crypto/random.h>
 
@@ -137,7 +138,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
 
     /*
      * Win32 のファイル API は、拡張パスの接頭辞 (\\?\) のないパスを MAX_PATH 文字 (終端 NUL を含む) に制限する。
-     * 一時ディレクトリが長い場合だけ接頭辞を付け、通常の長さのパスは従来どおり接頭辞なしで返す。
+     * 共通の変換 (native_path.h) と同じしきい値 (248 文字) で、一時ディレクトリが長い場合だけ接頭辞を付ける。
      * see: https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation
      */
     extended_prefix = select_extended_prefix(dir, full_length, &skip_chars);
@@ -267,7 +268,7 @@ static const wchar_t *select_extended_prefix(const wchar_t *dir, const size_t fu
 {
     *skip_out = 0U;
 
-    if (full_length < (size_t)MAX_PATH)
+    if (full_length < (size_t)CPLAT_INTERNAL_NATIVE_PATH_EXTENDED_THRESHOLD)
     {
         return L"";
     }

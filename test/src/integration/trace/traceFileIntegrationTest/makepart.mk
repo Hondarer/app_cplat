@@ -4,6 +4,7 @@
 # process.c が終了要求の中継の内部関数 (cplat_internal_shutdown_relay_*) を呼ぶため、shutdown.c も取り込む
 # see: framework/testfw/docs/how-to-test.md の「統合テストは TEST_SRCS を宣言しない」
 ADD_SRCS := \
+    $(MYAPP_DIR)/prod/libsrc/cplat/crt/native_path.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/trace/tracer.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/runtime/process.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/runtime/shutdown.c \

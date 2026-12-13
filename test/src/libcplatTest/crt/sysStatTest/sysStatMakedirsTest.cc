@@ -178,11 +178,12 @@ TEST_F(sysStatMakedirsTest, mkdir_reports_existing_directory)
 }
 #endif /* PLATFORM_LINUX */
 
-// PLATFORM_PATH_MAX 以上のパスが拒否されることの確認
+// PLATFORM_LONG_PATH_UTF8_MAX 以上のパスが拒否されることの確認
 TEST_F(sysStatMakedirsTest, overlong_path_returns_name_too_long)
 {
     // Arrange
-    const std::string path(PLATFORM_PATH_MAX, 'x'); // [状態] - PLATFORM_PATH_MAX 以上のパスを用意する。
+    const std::string path(PLATFORM_LONG_PATH_UTF8_MAX,
+                           'x'); // [状態] - PLATFORM_LONG_PATH_UTF8_MAX 以上のパスを用意する。
 
     // Pre-Assert
 

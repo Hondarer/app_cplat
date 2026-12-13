@@ -2,6 +2,7 @@
 #include <mock_cplat.h>
 #include <cplat/base/platform.h>
 #include <cplat/crt/stdio.h>
+#include <cplat/crt/unistd.h>
 #include <cerrno>
 #include <cstring>
 
@@ -75,8 +76,8 @@ class TmpEnvGuard
 
 } // namespace
 
-// 一時ファイルのパスが MAX_PATH 以上になる実在の一時ディレクトリで、作成、書き込み、削除ができ、
-// path_out が拡張パスの接頭辞付きのパスになることの確認
+// 一時ファイルのパスが MAX_PATH 以上になる実在の一時ディレクトリで、作成、書き込み、cplat_remove() による削除ができ、
+// path_out が接頭辞のない通常の形のパスになることの確認
 TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
 {
     // Arrange
@@ -108,8 +109,8 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
     size_t written = 0U;
     size_t read = 0U;
     int close_result = -1;
-    BOOL deleted = FALSE;
-    DWORD attributes_after = 0U;
+    int removed = -1;
+    int access_after = 0;
 
     // Pre-Assert
 
@@ -123,22 +124,22 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
         (void)std::fseek(fp, 0L, SEEK_SET);                      // [手順] - 先頭へ戻す。
         read = std::fread(read_back, 1U, sizeof(data) - 1U, fp); // [手順] - 5 バイトを読み戻す。
         close_result = std::fclose(fp);                          // [手順] - ストリームを閉じる。
-        const std::wstring wide_path = utf8_path_to_backslash_wide(path);
-        deleted = DeleteFileW(wide_path.c_str()); // [手順] - 区切りを '\' へ戻したパスで DeleteFileW() を呼び出す。
-        attributes_after = GetFileAttributesW(wide_path.c_str()); // [手順] - 削除後のファイルの属性を取得する。
+        removed = cplat_remove(path, &detail); // [手順] - 返されたパスをそのまま cplat_remove() へ渡す。
+        // [手順] - 削除後のファイルの存在を cplat_access() で確かめる。
+        access_after = cplat_access(path, CPLAT_ACCESS_FMT_F_OK, nullptr);
     }
 
     // Assert
     EXPECT_NE(nullptr, fp); // [確認_正常系] - cplat_fopen_temp() の戻り値が nullptr 以外であること。
-    // [確認_正常系] - path が "//?/" を前置した作業用のディレクトリの直下の "ptr" + 16 進 16 文字 + ".tmp" であること。
-    EXPECT_TRUE(is_temp_file_path(path, "//?/" + to_utf8_with_slashes(work.dir()), "ptr"));
+    // [確認_正常系] - path が接頭辞のない、作業用のディレクトリの直下の "ptr" + 16 進 16 文字 + ".tmp" であること。
+    EXPECT_TRUE(is_temp_file_path(path, to_utf8_with_slashes(work.dir()), "ptr"));
     // [確認_正常系] - path の長さが MAX_PATH 以上であること。
     EXPECT_GE(std::strlen(path), static_cast<size_t>(MAX_PATH));
     EXPECT_EQ(sizeof(data) - 1U, written); // [確認_正常系] - 書き込めたバイト数が 5 であること。
     EXPECT_EQ(sizeof(data) - 1U, read);    // [確認_正常系] - 読み戻せたバイト数が 5 であること。
     EXPECT_STREQ(data, read_back);         // [確認_正常系] - 読み戻した内容が "hello" であること。
     EXPECT_EQ(0, close_result);            // [確認_正常系] - fclose() の戻り値が 0 であること。
-    EXPECT_NE(FALSE, deleted);             // [確認_正常系] - DeleteFileW() の戻り値が FALSE 以外であること。
-    EXPECT_EQ(INVALID_FILE_ATTRIBUTES, attributes_after); // [確認_正常系] - 削除後にファイルが存在しないこと。
+    EXPECT_EQ(0, removed);                 // [確認_正常系] - cplat_remove() の戻り値が 0 であること。
+    EXPECT_EQ(-1, access_after); // [確認_正常系] - 削除後に cplat_access() が -1 を返すこと (ファイルが存在しない)。
 }
 #endif /* PLATFORM_WINDOWS */

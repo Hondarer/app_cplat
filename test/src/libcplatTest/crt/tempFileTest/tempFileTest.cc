@@ -7,6 +7,7 @@
 #include <cplat/crt/stdlib.h>
 
 #if defined(PLATFORM_WINDOWS)
+    #include <cplat/crt/native_path.h>
     #include <cplat/crt/temp_dir_internal.h>
     #include <cplat/crt/temp_file_internal.h>
     #include <mock_windows.h>
@@ -27,6 +28,9 @@ const HANDLE kFakeHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x123
 
 // 一時ファイルの名前の長さ (接頭辞 3 文字、乱数の 16 進表記 16 文字、".tmp" の 4 文字) [wchar_t]。
 const size_t kTempNameLength = 3U + 16U + 4U;
+
+// 拡張パスの接頭辞を付ける、完全なパスの長さのしきい値 [wchar_t]。
+const size_t kExtendedThreshold = CPLAT_INTERNAL_NATIVE_PATH_EXTENDED_THRESHOLD;
 
 // 一時ディレクトリの取得の差し替えで返すパス。テストごとに設定する。
 std::wstring g_temp_dir;
@@ -290,9 +294,9 @@ TEST(tempFileTest, null_prefix_uses_name_without_prefix)
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 }
 
-// 完全なパスが MAX_PATH 未満の場合は、拡張パスの接頭辞を付けないことの確認
+// 完全なパスがしきい値 (248 文字) 未満の場合は、拡張パスの接頭辞を付けないことの確認
 // [サブ手順参照 名前=tempFileTest.setup_create_success]
-TEST(tempFileTest, path_shorter_than_max_path_has_no_extended_prefix)
+TEST(tempFileTest, path_shorter_than_threshold_has_no_extended_prefix)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
@@ -300,8 +304,8 @@ TEST(tempFileTest, path_shorter_than_max_path_has_no_extended_prefix)
     wchar_t *path = nullptr;
     int random_calls = 0;
     setup_create_success(mock_cplat, mock_windows, &random_calls);
-    g_temp_dir = make_drive_dir(MAX_PATH - 1U - kTempNameLength);
-    // [状態] - 完全なパスが MAX_PATH - 1 文字になるドライブの一時ディレクトリを用意する。
+    g_temp_dir = make_drive_dir(kExtendedThreshold - 1U - kTempNameLength);
+    // [状態] - 完全なパスがしきい値 - 1 文字になるドライブの一時ディレクトリを用意する。
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
     const std::wstring expected = g_temp_dir + L"ptr0102030405060708.tmp";
 
@@ -315,14 +319,14 @@ TEST(tempFileTest, path_shorter_than_max_path_has_no_extended_prefix)
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);      // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(expected, created); // [確認_正常系] - path が接頭辞のない一時ディレクトリ配下のパスであること。
-    // [確認_正常系] - path の長さが MAX_PATH - 1 であること。
-    EXPECT_EQ(static_cast<size_t>(MAX_PATH - 1U), created.size());
+    // [確認_正常系] - path の長さがしきい値 - 1 であること。
+    EXPECT_EQ(kExtendedThreshold - 1U, created.size());
 
     // Cleanup
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 }
 
-// 完全なパスがちょうど MAX_PATH の場合に、ドライブのパスへ \\?\ を前置することの確認
+// 完全なパスがちょうどしきい値 (248 文字) の場合に、ドライブのパスへ \\?\ を前置することの確認
 // [サブ手順参照 名前=tempFileTest.setup_create_success]
 TEST(tempFileTest, long_drive_path_has_extended_prefix)
 {
@@ -332,8 +336,8 @@ TEST(tempFileTest, long_drive_path_has_extended_prefix)
     wchar_t *path = nullptr;
     int random_calls = 0;
     setup_create_success(mock_cplat, mock_windows, &random_calls);
-    g_temp_dir = make_drive_dir(MAX_PATH - kTempNameLength);
-    // [状態] - 完全なパスがちょうど MAX_PATH 文字になるドライブの一時ディレクトリを用意する。
+    g_temp_dir = make_drive_dir(kExtendedThreshold - kTempNameLength);
+    // [状態] - 完全なパスがちょうどしきい値の文字数になるドライブの一時ディレクトリを用意する。
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
     const std::wstring expected = L"\\\\?\\" + g_temp_dir + L"ptr0102030405060708.tmp";
 
@@ -353,7 +357,7 @@ TEST(tempFileTest, long_drive_path_has_extended_prefix)
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 }
 
-// 完全なパスが MAX_PATH 以上の UNC のパスを \\?\UNC\ の形にすることの確認
+// 完全なパスがしきい値以上の UNC のパスを \\?\UNC\ の形にすることの確認
 // [サブ手順参照 名前=tempFileTest.setup_create_success]
 TEST(tempFileTest, long_unc_path_has_extended_unc_prefix)
 {
@@ -364,8 +368,7 @@ TEST(tempFileTest, long_unc_path_has_extended_unc_prefix)
     int random_calls = 0;
     setup_create_success(mock_cplat, mock_windows, &random_calls);
     const std::wstring share_part = L"server\\share\\" + std::wstring(240U, L'u') + L"\\";
-    g_temp_dir =
-        L"\\\\" + share_part; // [状態] - 完全なパスが MAX_PATH 文字以上になる UNC の一時ディレクトリを用意する。
+    g_temp_dir = L"\\\\" + share_part; // [状態] - 完全なパスがしきい値以上になる UNC の一時ディレクトリを用意する。
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
     const std::wstring expected = L"\\\\?\\UNC\\" + share_part + L"ptr0102030405060708.tmp";
 
@@ -393,8 +396,8 @@ TEST(tempFileTest, already_extended_temp_dir_is_not_prefixed_again)
     wchar_t *path = nullptr;
     int random_calls = 0;
     setup_create_success(mock_cplat, mock_windows, &random_calls);
-    g_temp_dir = L"\\\\?\\" + make_drive_dir(MAX_PATH);
-    // [状態] - \\?\ で始まり、完全なパスが MAX_PATH 文字以上になる一時ディレクトリを用意する。
+    g_temp_dir = L"\\\\?\\" + make_drive_dir(kExtendedThreshold);
+    // [状態] - \\?\ で始まり、完全なパスがしきい値以上になる一時ディレクトリを用意する。
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
     const std::wstring expected = g_temp_dir + L"ptr0102030405060708.tmp";
 

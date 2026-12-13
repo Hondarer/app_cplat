@@ -409,13 +409,13 @@ TEST_F(fileTimestampTest, null_arguments_are_rejected)
 
 #if defined(PLATFORM_WINDOWS)
 
-// Windows でパスがワイド文字へ変換できない場合に取得が名称長超過になることの確認
+// Windows でパスが拡張パスの上限を超える場合に取得が名称長超過になることの確認
 // [サブ手順参照 名前=fileTimestampTest.SetUp]
-TEST_F(fileTimestampTest, get_path_reports_name_too_long_when_path_exceeds_wide_buffer)
+TEST_F(fileTimestampTest, get_path_reports_name_too_long_when_path_exceeds_long_path_limit)
 {
     // Arrange
-    const std::string long_path(PLATFORM_PATH_MAX + 1u,
-                                'a'); // [状態] - PLATFORM_PATH_MAX を 1 文字超えるパスを用意する。
+    const std::string long_path(PLATFORM_LONG_PATH_MAX + 1u,
+                                'a'); // [状態] - PLATFORM_LONG_PATH_MAX を 1 文字超えるパスを用意する。
     cplat_utc_time actual = make_timestamp(0, 0);
     cplat_error detail;
 
@@ -436,13 +436,13 @@ TEST_F(fileTimestampTest, get_path_reports_name_too_long_when_path_exceeds_wide_
 }
 // [サブ手順参照 名前=fileTimestampTest.TearDown]
 
-// Windows でパスがワイド文字へ変換できない場合に設定が名称長超過になることの確認
+// Windows でパスが拡張パスの上限を超える場合に設定が名称長超過になることの確認
 // [サブ手順参照 名前=fileTimestampTest.SetUp]
-TEST_F(fileTimestampTest, set_path_reports_name_too_long_when_path_exceeds_wide_buffer)
+TEST_F(fileTimestampTest, set_path_reports_name_too_long_when_path_exceeds_long_path_limit)
 {
     // Arrange
-    const std::string long_path(PLATFORM_PATH_MAX + 1u,
-                                'a'); // [状態] - PLATFORM_PATH_MAX を 1 文字超えるパスを用意する。
+    const std::string long_path(PLATFORM_LONG_PATH_MAX + 1u,
+                                'a'); // [状態] - PLATFORM_LONG_PATH_MAX を 1 文字超えるパスを用意する。
     const cplat_utc_time timestamp = make_timestamp(1000000000, 0);
     cplat_error detail;
 

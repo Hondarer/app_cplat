@@ -29,6 +29,7 @@
     #include <unistd.h>
 #elif defined(PLATFORM_WINDOWS)
     #include "crt.h"
+    #include <cplat/crt/native_path.h>
     #include <cplat/crt/temp_file_internal.h>
     #include <share.h>
     #include <stdlib.h>
@@ -200,6 +201,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
         /*
          * 一時ディレクトリの取得 (GetTempPath2W / GetTempPathW の実行時選択) と、一意な名前の空ファイルの作成を
          * 内部の共通関数へ集約する。一時ディレクトリが長い場合は、拡張パスの接頭辞 (\\?\) 付きのパスが返る。
+         * 利用者へ返すパスは、接頭辞のない通常の形へ戻す。OS へ渡すパス (_wfsopen と DeleteFileW) は接頭辞付きのまま使う。
          */
         rc = cplat_internal_create_temp_file_w(wprefix, &wfile, detail_out);
         cplat_free(wprefix);
@@ -213,7 +215,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
          * 作成した一時ファイルの削除は、失敗を返す経路の後始末であり、削除できなくても返す結果が変わらないため、
          * この分岐の DeleteFileW の戻り値は明示的に破棄する。
          */
-        rc = cplat_wpath_to_utf8(path_out, path_size, NULL, wfile);
+        rc = cplat_internal_native_path_to_utf8(path_out, path_size, NULL, wfile);
         if (rc != CPLAT_OK)
         {
             (void)DeleteFileW(wfile);

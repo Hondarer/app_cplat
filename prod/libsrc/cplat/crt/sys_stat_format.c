@@ -14,6 +14,7 @@
 #include <cplat/base/result.h>
 #include <cplat/base/error_internal.h>
 #include <cplat/crt/path_format.h>
+#include <cplat/crt/stdlib.h>
 
 #include <errno.h>
 
@@ -21,20 +22,31 @@
 
 int cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, va_list args)
 {
-    char filename[PLATFORM_PATH_UTF8_MAX] = {0};
+    char *filename;
     int format_error;
+    int result;
 
     if (buf == NULL)
     {
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
-    if (cplat_internal_vformat_path(filename, sizeof(filename), format, args, &format_error) != 0)
+    filename = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (filename == NULL)
     {
+        return cplat_internal_error_report_errno(detail_out, ENOMEM);
+    }
+
+    if (cplat_internal_vformat_path(filename, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, format, args, &format_error) != 0)
+    {
+        cplat_free(filename);
         return cplat_internal_error_report_errno(detail_out, format_error);
     }
 
-    return cplat_stat(buf, detail_out, filename);
+    result = cplat_stat(buf, detail_out, filename);
+    cplat_free(filename);
+
+    return result;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -55,15 +67,26 @@ int cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *
 
 int cplat_vmkdir_fmt(cplat_error *detail_out, const char *format, va_list args)
 {
-    char filename[PLATFORM_PATH_UTF8_MAX] = {0};
+    char *filename;
     int format_error;
+    int result;
 
-    if (cplat_internal_vformat_path(filename, sizeof(filename), format, args, &format_error) != 0)
+    filename = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    if (filename == NULL)
     {
+        return cplat_internal_error_report_errno(detail_out, ENOMEM);
+    }
+
+    if (cplat_internal_vformat_path(filename, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, format, args, &format_error) != 0)
+    {
+        cplat_free(filename);
         return cplat_internal_error_report_errno(detail_out, format_error);
     }
 
-    return cplat_mkdir(filename, detail_out);
+    result = cplat_mkdir(filename, detail_out);
+    cplat_free(filename);
+
+    return result;
 }
 
 /* Doxygen コメントは、宣言に記載 */

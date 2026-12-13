@@ -22,8 +22,8 @@
     #include <sys/types.h>
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/base/windows_sdk.h>
-    #include <cplat/crt/wchar_conv.h>
-    #include <cplat/win32/wchar_conv_internal.h>
+    #include <cplat/crt/native_path.h>
+    #include <cplat/crt/stdlib.h>
 #endif /* PLATFORM_ */
 
 /* 1 つのパスが指す実体の識別子。 */
@@ -121,15 +121,15 @@ static int query_path_identity(const char *path, path_identity *identity_out, in
     *exists_out = 1;
     return CPLAT_OK;
 #elif defined(PLATFORM_WINDOWS)
-    wchar_t wpath[PLATFORM_PATH_MAX];
+    wchar_t *wpath = NULL;
     HANDLE handle;
     BOOL got_info;
     int rc;
 
-    rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
+    rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
     if (rc != CPLAT_OK)
     {
-        return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
+        return rc;
     }
 
     /*
@@ -144,6 +144,8 @@ static int query_path_identity(const char *path, path_identity *identity_out, in
     {
         const DWORD error_code = GetLastError();
 
+        cplat_free(wpath);
+
         if (error_code == ERROR_FILE_NOT_FOUND || error_code == ERROR_PATH_NOT_FOUND)
         {
             *exists_out = 0;
@@ -152,6 +154,8 @@ static int query_path_identity(const char *path, path_identity *identity_out, in
 
         return report_query_windows_error(detail_out, error_code);
     }
+
+    cplat_free(wpath);
 
     /*
      * FileIdInfo は、ReFS の 128 ビットのファイル識別子を切り詰めずに返す。

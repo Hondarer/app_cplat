@@ -35,9 +35,9 @@
     #define UTIMENS_TIMES_COUNT (2U)
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/clock/filetime_conv.h>
+    #include <cplat/crt/native_path.h>
+    #include <cplat/crt/stdlib.h>
     #include <cplat/win32/win32.h>
-
-    #include "crt.h"
 #endif /* PLATFORM_ */
 
 static int file_is_open(const cplat_file *file);
@@ -286,20 +286,27 @@ static void stat_to_timestamp(const struct stat *file_stat, cplat_utc_time *time
  */
 static HANDLE open_for_attributes(const char *path, DWORD desired_access, cplat_error *detail_out, int *failed_out)
 {
+    wchar_t *wpath = NULL;
     HANDLE handle;
 
-    *failed_out = crt_check_wpath_length(path, detail_out);
+    *failed_out = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
     if (*failed_out != CPLAT_OK)
     {
         return INVALID_HANDLE_VALUE;
     }
 
-    handle = CreateFileU(path, desired_access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+    handle = CreateFileW(wpath, desired_access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (handle == INVALID_HANDLE_VALUE)
     {
-        *failed_out = cplat_internal_error_report_windows_error(detail_out, GetLastError());
+        const DWORD error_code = GetLastError();
+
+        cplat_free(wpath);
+        *failed_out = cplat_internal_error_report_windows_error(detail_out, error_code);
+        return handle;
     }
+
+    cplat_free(wpath);
 
     return handle;
 }

@@ -24,9 +24,9 @@
     /* 新規ファイル作成時のパーミッション 8 進モード (rw-r--r--)。変更時は作成ファイルの既定権限だけが変わる。 */
     #define CRT_FILE_CREATE_MODE (0644)
 #elif defined(PLATFORM_WINDOWS)
+    #include <cplat/crt/native_path.h>
+    #include <cplat/crt/stdlib.h>
     #include <cplat/win32/win32.h>
-
-    #include "crt.h"
 #endif /* PLATFORM_ */
 
 static int file_is_open(const cplat_file *file);
@@ -142,6 +142,7 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
     }
 #elif defined(PLATFORM_WINDOWS)
     {
+        wchar_t *wpath = NULL;
         int ret;
 
         /*
@@ -162,7 +163,7 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
             has_write = 1; /* 既定は書き込み専用として扱い、CPLAT_FILE_OPEN_WRITE が指定されているものとして扱う */
         }
 
-        ret = crt_check_wpath_length(path, detail_out);
+        ret = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (ret != CPLAT_OK)
         {
             return ret;
@@ -226,12 +227,17 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
             desired_access = GENERIC_READ;
         }
 
-        file->handle = CreateFileU(path, desired_access, share_mode, NULL, creation_disposition, file_flags, NULL);
+        file->handle = CreateFileW(wpath, desired_access, share_mode, NULL, creation_disposition, file_flags, NULL);
 
         if (!file_is_open(file))
         {
-            return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+            const DWORD error_code = GetLastError();
+
+            cplat_free(wpath);
+            return cplat_internal_error_report_windows_error(detail_out, error_code);
         }
+
+        cplat_free(wpath);
 
         file->writable = has_write;
 
@@ -542,24 +548,30 @@ int cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error 
     }
 #elif defined(PLATFORM_WINDOWS)
     {
+        wchar_t *wpath = NULL;
         int ret;
         HANDLE handle;
         BY_HANDLE_FILE_INFORMATION info;
         BOOL got_info;
 
-        ret = crt_check_wpath_length(path, detail_out);
+        ret = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
 
         /* 属性読み取り専用で開くため、他プロセスの共有モードの影響を受けない。 */
-        handle = CreateFileU(path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+        handle = CreateFileW(wpath, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (handle == INVALID_HANDLE_VALUE)
         {
-            return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+            const DWORD error_code = GetLastError();
+
+            cplat_free(wpath);
+            return cplat_internal_error_report_windows_error(detail_out, error_code);
         }
+
+        cplat_free(wpath);
 
         got_info = GetFileInformationByHandle(handle, &info);
         if (!got_info)

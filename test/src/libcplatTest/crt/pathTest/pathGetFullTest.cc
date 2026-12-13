@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 
 #if defined(PLATFORM_LINUX)
     #include <unistd.h>
@@ -323,19 +324,22 @@ TEST_F(pathGetFullTest, returns_full_path_for_non_ascii_path_over_260_bytes_wind
     EXPECT_STREQ(input.c_str(), actual); // [確認_正常系] - actual が入力パスと一致すること。
 }
 
-// UTF-16 文字数が PLATFORM_PATH_MAX を超える場合に ENAMETOOLONG で失敗することの確認 (Windows)
+// UTF-16 文字数が PLATFORM_LONG_PATH_MAX を超える場合に ENAMETOOLONG で失敗することの確認 (Windows)
 TEST_F(pathGetFullTest, returns_enametoolong_when_wide_length_exceeds_limit_windows)
 {
     // Arrange
-    std::string input = "C:/" + std::string(300u, 'a'); // [状態] - ASCII 303 文字の絶対パスを用意する。
-    char actual[PLATFORM_PATH_UTF8_MAX] = {'x'};
+    std::string input =
+        "C:/" + std::string(PLATFORM_LONG_PATH_MAX,
+                            'a'); // [状態] - UTF-16 で PLATFORM_LONG_PATH_MAX 文字を超える絶対パスを用意する。
+    std::vector<char> actual_buffer(PLATFORM_LONG_PATH_UTF8_MAX, 'x');
+    char *actual = actual_buffer.data();
     cplat_error err; // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
 
     // Act
     int actual_ret = cplat_path_get_full(
-        actual, sizeof(actual), &err,
+        actual, actual_buffer.size(), &err,
         input.c_str()); // [手順] - UTF-16 文字数が上限を超える絶対パスを指定して cplat_path_get_full() を呼び出す。
 
     // Assert

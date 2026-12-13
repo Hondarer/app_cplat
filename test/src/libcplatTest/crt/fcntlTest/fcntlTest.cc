@@ -139,21 +139,20 @@ TEST_F(fcntlTest, open_retries_after_interrupt)
 
 #if defined(PLATFORM_WINDOWS)
 
-// Windows でパスがワイド文字へ変換できない場合に ENAMETOOLONG が返ることの確認
-// Windows の cplat_open は _wsopen_s を呼ぶ前に cplat_utf8_to_wpath で変換するため、
-// この分岐は Windows のみに存在する
-TEST_F(fcntlTest, returns_enametoolong_when_path_exceeds_wide_buffer)
+// Windows でパスが拡張パスの上限を超える場合に ENAMETOOLONG が返ることの確認
+// Windows の cplat_open は _wsopen_s を呼ぶ前に共通の変換を通すため、この分岐は Windows のみに存在する
+TEST_F(fcntlTest, returns_enametoolong_when_path_exceeds_long_path_limit)
 {
     // Arrange
-    std::string long_path(PLATFORM_PATH_MAX + 1u,
-                          'a'); // [状態] - PLATFORM_PATH_MAX を 1 文字超えるパスを用意する。
+    std::string long_path(PLATFORM_LONG_PATH_MAX + 1u,
+                          'a'); // [状態] - PLATFORM_LONG_PATH_MAX を 1 文字超えるパスを用意する。
     cplat_error detail;         // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
 
     // Act
     int fd = cplat_open(long_path.c_str(), O_RDONLY, 0,
-                        &detail); // [手順] - 変換先バッファーに収まらないパスで cplat_open() を呼び出す。
+                        &detail); // [手順] - 拡張パスの上限を超えるパスで cplat_open() を呼び出す。
 
     // Assert
     EXPECT_EQ(-1, fd); // [確認_異常系] - cplat_open() の戻り値が -1 であること。

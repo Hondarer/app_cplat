@@ -14,6 +14,8 @@
 
 #include <stdio.h>
 
+#include <cplat/crt/native_path.h>
+#include <cplat/crt/stdlib.h>
 #include <cplat/crt/wchar_conv.h>
 #include <cplat/win32/wchar_conv_internal.h>
 #include <cplat/base/error_internal.h>
@@ -352,17 +354,28 @@ int cplat_access(const char *path, const int mode, cplat_error *detail_out)
     result = access(path, mode);
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
+        wchar_t *wpath = NULL;
         int rc;
 
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
+        rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (rc != CPLAT_OK)
         {
-            cplat_internal_error_record_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
             return -1;
         }
 
+        errno = 0;
         result = _waccess(wpath, mode);
+        if (result != 0)
+        {
+            const int errno_value = errno;
+
+            cplat_free(wpath);
+            errno = errno_value;
+        }
+        else
+        {
+            cplat_free(wpath);
+        }
     }
 #endif /* PLATFORM_ */
 

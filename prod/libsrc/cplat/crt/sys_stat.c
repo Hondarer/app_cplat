@@ -13,10 +13,10 @@
 
 #include <cplat/base/result.h>
 #include <cplat/base/error_internal.h>
+#include <cplat/crt/native_path.h>
+#include <cplat/crt/stdlib.h>
 #include <cplat/crt/wchar_conv.h>
 #include <cplat/win32/wchar_conv_internal.h>
-#include "crt.h"
-
 #include <stddef.h>
 #include <errno.h>
 #include <string.h>
@@ -33,10 +33,16 @@
     #include <direct.h>
 
     /* Windows ドライブ文字ルート先頭 ("C:\\") の長さ [byte] */
-    #define DRIVE_ROOT_PREFIX_LEN (3U)
+    #define DRIVE_ROOT_PREFIX_LEN   (3U)
 
     /* Windows UNC パス先頭 ("\\\\") の長さ [byte] */
-    #define UNC_PREFIX_LEN        (2U)
+    #define UNC_PREFIX_LEN          (2U)
+
+    /* 拡張パスのドライブ ルート先頭 ("//?/C:/") の長さ [byte] */
+    #define EXTENDED_DRIVE_ROOT_LEN (7U)
+
+    /* 拡張パスの共有のパス ("//?/UNC/server/share") で、サーバー名が始まる位置 [byte] */
+    #define EXTENDED_UNC_SERVER_POS (8U)
 #endif /* PLATFORM_ */
 
 /**
@@ -69,6 +75,7 @@ static int ensure_one_dir(const char *dir, cplat_error *detail_out);
 #if defined(PLATFORM_WINDOWS)
 static int is_ascii_alpha(const char ch);
 static void overlay_utc_file_times(const wchar_t *wpath, cplat_file_stat_t *buf);
+static size_t unc_root_len(const char *path, const size_t start);
 #endif /* PLATFORM_WINDOWS */
 static size_t path_root_prefix_len(const char *path);
 
@@ -88,16 +95,28 @@ int cplat_rmdir(const char *path, cplat_error *detail_out)
     result = rmdir(path);
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
+        wchar_t *wpath = NULL;
         int rc;
 
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
+        rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (rc != CPLAT_OK)
         {
-            return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
+            return rc;
         }
 
+        errno = 0;
         result = _wrmdir(wpath);
+        if (result != 0)
+        {
+            const int errno_value = errno;
+
+            cplat_free(wpath);
+            errno = errno_value;
+        }
+        else
+        {
+            cplat_free(wpath);
+        }
     }
 #endif /* PLATFORM_ */
 
@@ -113,7 +132,7 @@ int cplat_rmdir(const char *path, cplat_error *detail_out)
 
 int cplat_makedirs(const char *path, cplat_error *detail_out)
 {
-    char buf[PLATFORM_PATH_UTF8_MAX];
+    char *buf;
     size_t path_len;
     size_t root_len;
     size_t i;
@@ -124,20 +143,16 @@ int cplat_makedirs(const char *path, cplat_error *detail_out)
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
-#if defined(PLATFORM_WINDOWS)
-    {
-        int check_result = crt_check_wpath_length(path, detail_out);
-        if (check_result != CPLAT_OK)
-        {
-            return check_result;
-        }
-    }
-#endif /* PLATFORM_WINDOWS */
-
     path_len = strlen(path);
-    if (path_len >= (size_t)PLATFORM_PATH_UTF8_MAX)
+    if (path_len >= (size_t)PLATFORM_LONG_PATH_UTF8_MAX)
     {
         return cplat_internal_error_report_errno(detail_out, ENAMETOOLONG);
+    }
+
+    buf = (char *)cplat_malloc(path_len + 1U);
+    if (buf == NULL)
+    {
+        return cplat_internal_error_report_errno(detail_out, ENOMEM);
     }
 
     memcpy(buf, path, path_len + 1);
@@ -161,6 +176,7 @@ int cplat_makedirs(const char *path, cplat_error *detail_out)
                 result = ensure_one_dir(buf, detail_out);
                 if (result != CPLAT_OK)
                 {
+                    cplat_free(buf);
                     return result;
                 }
 
@@ -170,7 +186,10 @@ int cplat_makedirs(const char *path, cplat_error *detail_out)
     }
 
     /* 末尾要素 (= パス全体) を生成する。 */
-    return ensure_one_dir(buf, detail_out);
+    result = ensure_one_dir(buf, detail_out);
+    cplat_free(buf);
+
+    return result;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -189,19 +208,28 @@ int cplat_stat(cplat_file_stat_t *stat_out, cplat_error *detail_out, const char 
     result = stat(path, stat_out);
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
+        wchar_t *wpath = NULL;
         int rc;
 
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
+        rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (rc != CPLAT_OK)
         {
-            return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
+            return rc;
         }
 
+        errno = 0;
         result = _wstat64(wpath, stat_out);
         if (result == 0)
         {
             overlay_utc_file_times(wpath, stat_out);
+            cplat_free(wpath);
+        }
+        else
+        {
+            const int errno_value = errno;
+
+            cplat_free(wpath);
+            errno = errno_value;
         }
     }
 #endif /* PLATFORM_ */
@@ -230,16 +258,28 @@ int cplat_mkdir(const char *path, cplat_error *detail_out)
     result = mkdir(path, CRT_MKDIR_MODE);
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wpath[PLATFORM_PATH_MAX];
+        wchar_t *wpath = NULL;
         int rc;
 
-        rc = cplat_utf8_to_wpath(wpath, sizeof(wpath) / sizeof(wpath[0]), NULL, path);
+        rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (rc != CPLAT_OK)
         {
-            return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
+            return rc;
         }
 
+        errno = 0;
         result = _wmkdir(wpath);
+        if (result != 0)
+        {
+            const int errno_value = errno;
+
+            cplat_free(wpath);
+            errno = errno_value;
+        }
+        else
+        {
+            cplat_free(wpath);
+        }
     }
 #endif /* PLATFORM_ */
 
@@ -393,11 +433,53 @@ static void overlay_utc_file_times(const wchar_t *wpath, cplat_file_stat_t *buf)
 }
 #endif /* PLATFORM_WINDOWS */
 
+#if defined(PLATFORM_WINDOWS)
+/*
+ * 共有のパスのルート (サーバー名と共有名) の長さ [byte] を算出する。
+ * start は、サーバー名の先頭の位置を表す。
+ */
+static size_t unc_root_len(const char *path, const size_t start)
+{
+    size_t i = start;
+
+    /* サーバー名部分を走査する。 */
+    while (path[i] != '\0' && path[i] != PLATFORM_PATH_SEP_CHR)
+    {
+        i++;
+    }
+
+    if (path[i] == '\0')
+    {
+        return i;
+    }
+
+    /* サーバー名と共有名の間のセパレーターをスキップする。 */
+    while (path[i] == PLATFORM_PATH_SEP_CHR)
+    {
+        i++;
+    }
+
+    if (path[i] == '\0')
+    {
+        return i;
+    }
+
+    /* 共有名部分を走査する。 */
+    while (path[i] != '\0' && path[i] != PLATFORM_PATH_SEP_CHR)
+    {
+        i++;
+    }
+
+    return i;
+}
+#endif /* PLATFORM_WINDOWS */
+
 /*
  * パスのルート接頭辞の長さを算出する。
  * ドライブ レター接頭辞、UNC サーバー・共有名接頭辞、またはルート セパレーターの長さ [byte] を返す。
  * ルート接頭辞を持たない相対パスの場合は 0 を返す。
- * 区切りの正規化後に "//?/" または "//./" で始まるパスは解析の対象外で、'?' または '.' をサーバー名として扱う。
+ * 区切りの正規化後に "//?/" で始まる拡張パスは、"//?/C:/" (ドライブ) と "//?/UNC/server/share" (共有) を
+ * ルートとして扱う。"//./" で始まるデバイスのパスは解析の対象外で、'.' をサーバー名として扱う。
  * see: https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file
  */
 static size_t path_root_prefix_len(const char *path)
@@ -410,37 +492,23 @@ static size_t path_root_prefix_len(const char *path)
 
     if (path[0] == PLATFORM_PATH_SEP_CHR && path[1] == PLATFORM_PATH_SEP_CHR)
     {
-        size_t i = UNC_PREFIX_LEN;
-
-        /* サーバー名部分を走査する。 */
-        while (path[i] != '\0' && path[i] != PLATFORM_PATH_SEP_CHR)
+        if (path[2] == '?' && path[3] == PLATFORM_PATH_SEP_CHR)
         {
-            i++;
+            /* "//?/C:/" の形。ドライブ ルートの直後までをルートとする。 */
+            if (is_ascii_alpha(path[4]) && path[5] == ':' && path[6] == PLATFORM_PATH_SEP_CHR)
+            {
+                return EXTENDED_DRIVE_ROOT_LEN;
+            }
+
+            /* "//?/UNC/server/share" の形。 */
+            if ((path[4] == 'U' || path[4] == 'u') && (path[5] == 'N' || path[5] == 'n') &&
+                (path[6] == 'C' || path[6] == 'c') && path[7] == PLATFORM_PATH_SEP_CHR)
+            {
+                return unc_root_len(path, EXTENDED_UNC_SERVER_POS);
+            }
         }
 
-        if (path[i] == '\0')
-        {
-            return i;
-        }
-
-        /* サーバー名と共有名の間のセパレーターをスキップする。 */
-        while (path[i] == PLATFORM_PATH_SEP_CHR)
-        {
-            i++;
-        }
-
-        if (path[i] == '\0')
-        {
-            return i;
-        }
-
-        /* 共有名部分を走査する。 */
-        while (path[i] != '\0' && path[i] != PLATFORM_PATH_SEP_CHR)
-        {
-            i++;
-        }
-
-        return i;
+        return unc_root_len(path, UNC_PREFIX_LEN);
     }
 #endif /* PLATFORM_WINDOWS */
 
