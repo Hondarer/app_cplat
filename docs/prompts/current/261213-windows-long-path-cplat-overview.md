@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 09:15:57 JST
+最終更新日時: 2026-12-13 09:29:12 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -24,7 +24,7 @@
 
 検討用 Markdown の版: 4
 
-状態: 合意済み (版 4 で第 1 ゲートを通過。最終仕様の承認待ち)
+状態: 実施中 (最終仕様を承認済み。段階 0 の実機の確認中)
 
 ## 作業 WBS と進捗管理
 
@@ -45,12 +45,12 @@
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手) (版 3 での通過を版 4 の質問の追加で取り消し、版 4 で再び通過)
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ✅ 2.2. 方針・前提条件の合意確定 (簡易 ADR の決定事項と、根拠となった解決済み Q の回答またはユーザーの明示的な指示との一致を確認し、懸念がないことをもってフェーズ 2 へ着手)
-- 🚫 3. 最終決定事項 (最終仕様) の作成と承認の受付
+- ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
     - ✅ 3.1. `261213-windows-long-path-cplat-design.md` の作成 (対策元の残課題一覧へ確定方針と状態を反映。対策元の記録の訂正もここで扱う) (Fable が作成し、版 4 の回答を反映済み。作業 WBS の 4 を最終仕様の段階に合わせて見直し済み)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (対象の 8 件がすべて段階に割り当てられていること、未確定の事項が実機の結果待ちの 2 件だけであることを確認。対策元の残課題一覧の 8 件を「対応中」にし、最終仕様のパスを記録)
-    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意。ユーザーの承認待ち) ← **CURRENT**
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (段階の番号と順序は最終仕様の「作業の段階と順序」に従う。各段階の完了時に対策元の残課題一覧の該当課題を更新)
-    - ⏸️ 4.0. 段階 0: 実装の最初に実機で確かめる事項 (V-1 から V-6) の確認 (c-mod-sub-win)。あわせて、test-bed マシンの条件の確認を c-mod-sub-win に依頼
+    - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 前提合意版 4 の最終仕様を 2026-12-13 09:29:12 JST に承認)
+- 🔁️ 4. 承認された最終仕様に従った作業の実施 (段階の番号と順序は最終仕様の「作業の段階と順序」に従う。各段階の完了時に対策元の残課題一覧の該当課題を更新)
+    - 🔁️ 4.0. 段階 0: 実装の最初に実機で確かめる事項 (V-1 から V-6) の確認 (c-mod-sub-win)。あわせて、test-bed マシンの条件の確認を c-mod-sub-win に依頼 (V-1 から V-6 を c-mod-sub-win に、test-bed マシンの条件を test-bed-admin に依頼済み)
     - ⏸️ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え
     - ⏸️ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない
     - ⏸️ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022)
@@ -157,7 +157,7 @@ Table: 対象の残課題
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 4
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認
+最終仕様 (design.md) の合意版 (第 2 ゲート): 前提合意版 4 で承認済み (2026-12-13 09:29:12 JST)
 
 更新予定の成果物: 未確定
 
@@ -178,6 +178,7 @@ Table: 対象の残課題
 | 2026-12-13 09:15 | 最終仕様の改訂と作業 WBS の見直し | 版 4 の回答 (マクロの名前、UTF-8 用のマクロ、検証機を test-bed マシンにしてエージェントが確認) を最終仕様に反映しました。作業 WBS の 4 を、最終仕様の段階 0 から 11 に合わせて組み直しました |
 | 2026-12-13 09:16 | 検証機の条件の確認の依頼 | Q-038 の補足に従い、test-bed マシンの条件 (エディションと ReFS、管理者権限、FAT 系、UNC の共有、`LongPathsEnabled`、Process Monitor、作業環境) の確認を c-mod-sub-win に依頼しました (確認だけ) |
 | 2026-12-13 09:17 | 検証機の条件の確認の結果 | c-mod-sub-win から、test-bed マシンへの接続手段がなく、7 項目とも分からないとの回答を受けました。セッションの一覧には test-bed-admin (Remote Control、offline) があります。c-mod-sub-win の作業用の機械は Windows 11 Pro for Workstations (ビルド 10.0.26300) で、ReFS を作れるエディションです。確認の相手をユーザーに確認します |
+| 2026-12-13 09:29 | 第 2 ゲートの通過と段階 0 の着手 | ユーザーの指示 (「P04 の最終仕様を承認する。test-bed-adminは起動しておいた。」、2026-12-13 09:29:12 JST に受領) で、前提合意版 4 の最終仕様が承認されました。段階 0 として、V-1 から V-6 の実機の確認を c-mod-sub-win に、test-bed マシンの条件の確認を test-bed-admin に依頼しました |
 
 ## 反映と検証の記録
 
