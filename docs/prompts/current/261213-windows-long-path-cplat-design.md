@@ -1,10 +1,10 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-13 08:54:31 JST
+最終更新日時: 2026-12-13 09:14:44 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
-前提合意版: 3 (検討用 Markdown の版)
+前提合意版: 4 (検討用 Markdown の版)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)、`261213-windows-long-path-cplat-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
@@ -44,14 +44,12 @@ Table: 対象の残課題と対策
 
 ## 未確定の事項
 
-次の事項は、合意済みの回答から一意に決まりません。作業の着手の前に確定が要ります。この文書の本文では、確定していない値を仮の表記で示します。
+次の事項は、実機の確認や調査の結果が出るまで決まりません。結果が出た時点で確定します。
 
 Table: 未確定の事項
 
 | 番号 | 事項 | 決まっていること | 決まっていないこと |
 | --- | --- | --- | --- |
-| U-1 | 拡張パスの上限を表す公開マクロ | 既存の `PLATFORM_PATH_MAX` と `PLATFORM_PATH_UTF8_MAX` は変えず、新しい公開マクロを加えること。Linux では `PATH_MAX` と同じ値にすること | マクロの名前、Windows での値、UTF-16 の要素数用と UTF-8 のバイト数用の 2 つを設けるか。この文書では `<拡張パスの上限のマクロ>` と表記します。cplat の内部には、長いパス用の上限 32768 要素が 2 か所に定義されています (`win32/file_api.c:30-33`、`runtime/process.c:76-78`) |
-| U-2 | 検証機 (Hyper-V の VM) の用意 | 検証機を Hyper-V の VM にすること。依頼を 1 回にまとめること | VM を誰がいつ用意するか、VM の Windows の版とエディション (ReFS のボリュームを作れるか) |
 | U-3 | BL-024 の原因が分かった後の対策 | 原因の特定までを行うこと。到達点は [調査の到達点](#調査の到達点) のとおり | 原因が cplat の側で回避できるものだった場合に、回避策を実装するか。原因によって内容が変わるため、特定の後に確定します |
 | U-4 | 接頭辞を付けても長さの制限を外せない操作の扱い | 該当の操作が見つかった場合は、制約として文書に記載すること | 該当の操作の有無 (子プロセスの作業ディレクトリの指定など)。[実装の最初に実機で確かめる事項](#実装の最初に実機で確かめる事項) の結果で確定します |
 
@@ -95,12 +93,21 @@ CPLAT_EXPORT int CPLAT_API cplat_file_id_equals(const cplat_file_id *left, const
 
 ### 拡張パスの上限のマクロ
 
-`app/cplat/prod/include/cplat/crt/path.h` に、拡張パスの上限を表す公開マクロ (`<拡張パスの上限のマクロ>`、未確定の事項 U-1) を加えます。
+`app/cplat/prod/include/cplat/crt/path.h` に、拡張パスの上限を表す次の 2 つの公開マクロを加えます。
+
+Table: 拡張パスの上限のマクロ
+
+| マクロ | 意味 | Windows の値 | Linux の値 |
+| --- | --- | --- | --- |
+| `PLATFORM_LONG_PATH_MAX` | 長いパスを受け取る領域の要素数 (終端 NUL を含む) | 32768 (UTF-16 の要素数) | `PATH_MAX` |
+| `PLATFORM_LONG_PATH_UTF8_MAX` | 長いパスを UTF-8 で受け取る領域の大きさ [byte] (終端 NUL を含む) | 98304 (`PLATFORM_LONG_PATH_MAX` の 3 倍) | `PATH_MAX` |
+
+- 公開 API はパスを UTF-8 で受け渡すため、利用側が領域の大きさに使うのは `PLATFORM_LONG_PATH_UTF8_MAX` です。既存の `PLATFORM_PATH_MAX` と `PLATFORM_PATH_UTF8_MAX` の組と同じ使い分けにします。
 
 - `PLATFORM_PATH_MAX` と `PLATFORM_PATH_UTF8_MAX` の値と意味は変えません。意味は「Windows の従来の短いパスの上限」です。
 - 長いパスを受け取る利用側は、新しいマクロの大きさの領域をヒープに確保します。スタックには置きません。
 - 領域が足りない場合、パスを返す API は今と同じく `CPLAT_ERR_BUFFER_TOO_SMALL` を返します。
-- cplat の内部に 2 か所ある長いパス用の上限の定義は、新しいマクロへまとめます。
+- cplat の内部に 2 か所ある長いパス用の上限の定義 (`win32/file_api.c` と `runtime/process.c` の 32768 要素) は、`PLATFORM_LONG_PATH_MAX` へまとめます。
 
 ### 既存の公開 API の契約の変更
 
@@ -119,7 +126,7 @@ Table: 既存の公開 API の契約の変更
 
 - `app/cplat/test/include/mock_cplat.h` と `test/libsrc/mock_cplat/` に、`cplat_file_id_equals()` の mock を加えます。既定の動作は、実際の `libcplat` への委譲です。
 - `app/cplat/test/src/libcplatTest/exportTest/exportTest.cc` のエクスポートの表に、`cplat_file_id_equals()` を加えます。
-- `app/cplat/docs/api-cheatsheet.md` を、上の変更に合わせて改めます。対象は、`cplat_file_id_equals()` の追加、拡張パスの上限のマクロの追加、`cplat_fopen_temp()` の削除の制限の記載の削除です。
+- `app/cplat/docs/api-cheatsheet.md` を、上の変更に合わせて改めます。対象は、`cplat_file_id_equals()` の追加、`PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX` の追加、`cplat_fopen_temp()` の削除の制限の記載の削除です。
 
 ## 長いパスの扱い
 
@@ -256,7 +263,7 @@ Windows の照会は、次の順で行います。
 
 `app/porter/prod/src/cmd/porter-test/porter-test.c` の、受信データを保存する一時ファイルの扱いを改めます。
 
-- パスの領域は、`<拡張パスの上限のマクロ>` の大きさをヒープに確保します。
+- パスの領域は、`PLATFORM_LONG_PATH_UTF8_MAX` の大きさをヒープに確保します。
 - `cplat_fopen_temp()` の詳細エラーを受け取り、保存に失敗した場合は原因を出力します。
 - 失敗時の削除を、CRT の `remove()` から `cplat_remove()` へ改めます。
 
@@ -401,7 +408,7 @@ Table: 作業の段階
 
 | 段階 | 内容 | リポジトリ | 前提 |
 | --- | --- | --- | --- |
-| 0 | [実装の最初に実機で確かめる事項](#実装の最初に実機で確かめる事項) の確認 | なし (c-mod-sub-win での確認) | 未確定の事項 U-1 の確定 |
+| 0 | [実装の最初に実機で確かめる事項](#実装の最初に実機で確かめる事項) の確認 | なし (c-mod-sub-win での確認) | なし |
 | 1 | パスの長さの上限の検査、既定のマニフェスト、`app/makepart.mk` の書き換え | `framework/makefw`、ルート | なし |
 | 2 | testfw の mock の追加 | `framework/testfw` | 段階 0 |
 | 3 | 拡張パスの上限のマクロ、共通の変換、crt の全体の対応、返すパスの形の変更 | `app/cplat` | 段階 0、段階 2 |
@@ -412,7 +419,7 @@ Table: 作業の段階
 | 8 | porter-test、テストの補助、結合テスト | `app/porter` | 段階 3。porter の送受信トレースの案件の後 |
 | 9 | DLL に依存する実行ファイルの起動の制約の調査と文書化 | `app/cplat` (文書) | 段階 1 |
 | 10 | Windows の一般ユーザーの環境での確認と CI | 全体 | 段階 1 から 8 |
-| 11 | 検証機での確認 | 全体 | 段階 10、未確定の事項 U-2 の確定 |
+| 11 | 検証機での確認 | 全体 | 段階 10、検証機の条件の確認 |
 
 - 段階 1 は、cplat の段階と並行できます。
 - 段階 2 の間は、テストを実行するほかの案件と並行させません。段階 3 以降で mock の追加が要ると分かった場合も、同じ扱いにします。
@@ -446,7 +453,7 @@ Table: 検証の環境と内容
 | Linux (WSL) | 一般ユーザー | 変更を含む最も狭いディレクトリでの `make` と `make test`。`cplat_file_id` の変更の後も、同一性、リネームでの不変、作り直しの検出が保たれること。変更した API の既存の動作とエラーの伝達が変わらないこと。porter-test が長い `TMPDIR` で保存でき、失敗時に原因を出力すること。makefw の `bin_test` のテスト (`test_windows_long_path`、`test_build_signature`) と、`check_windows_path_budget.py` の実行。内容がある `.warn` の確認。Markdown の `text_style_jp.py` |
 | Windows (c-mod-sub-win) | 一般ユーザー | 同じディレクトリでの `make` と `make test`。次の表の実機の確認。BL-024 の調査の手順 1 から 3 |
 | CI | なし | Linux と Windows のジョブの成功。警告のまとめと、警告のアーティファクトの確認。ランナーの `LongPathsEnabled` の値の記録 |
-| 検証機 (Hyper-V の VM) | 管理者 | 次の「検証機での確認」の表 |
+| 検証機 (test-bed マシン) | 管理者 | 次の「検証機での確認」の表 |
 
 Table: Windows の一般ユーザーの環境での実機の確認
 
@@ -474,6 +481,13 @@ Table: 検証機での確認
 | 昇格 | 実際に管理者へ昇格し、長い報告先のパスで、結果を返す往復が成功すること |
 | Process Monitor | BL-024 の調査が、一般ユーザーの手段で到達点に届かなかった場合に、ファイルの操作の記録を取ること |
 
+- 検証機は、利用できる test-bed マシンとし、その中の確認の作業はエージェントが行います。
+- test-bed マシンが次の条件を満たすかを、c-mod-sub-win に確認します。満たさない条件がある場合は、その条件で確かめる項目と代わりの手段をユーザーに確認します。
+    - 管理者権限を使えること
+    - FAT 系のボリュームと ReFS のボリュームを用意できること (ReFS は Windows のエディションで作成が制限されます)
+    - フォルダーを共有にし、UNC のパスで開けること
+    - `LongPathsEnabled` の値を 0 と 1 に切り替えられること
+    - Process Monitor を使えること
 - 検証機への依頼は、上の表の内容を 1 回にまとめます。
 - 共有の場所や機械の名前は、文書とコードに残しません。
 

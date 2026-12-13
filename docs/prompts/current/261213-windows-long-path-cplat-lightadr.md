@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-13 08:53:13 JST
+最終更新日時: 2026-12-13 09:12:13 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -19,14 +19,14 @@ Table: Windows の長いパスの決定
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-ファイル識別子の構造体と比較の関数) | ファイル識別子の構造体と比較の関数 | 2026-12-13 | [Q-001](261213-windows-long-path-cplat-discussion.md#q-001-ファイル識別子の構造体の大きさの変更)、[Q-002](261213-windows-long-path-cplat-discussion.md#q-002-ファイル識別子の表現)、[Q-005](261213-windows-long-path-cplat-discussion.md#q-005-再コンパイルせずに使う利用者の想定) |
 | [LADR-002](#ladr-002-ファイル識別子の照会の共通化と切り替え) | ファイル識別子の照会の共通化と切り替え | 2026-12-13 | [Q-003](261213-windows-long-path-cplat-discussion.md#q-003-ディレクトリの識別子の取得)、[Q-004](261213-windows-long-path-cplat-discussion.md#q-004-fileidinfo-が失敗するファイル-システムでの扱い)、[Q-020](261213-windows-long-path-cplat-discussion.md#q-020-fileidinfo-から従来の照会へ切り替える条件)、[Q-021](261213-windows-long-path-cplat-discussion.md#q-021-切り替えて得た識別子であることの通知)、[Q-022](261213-windows-long-path-cplat-discussion.md#q-022-fat-系と-refs-の実ボリュームでの確認) |
-| [LADR-003](#ladr-003-長いパスに対応させる範囲) | 長いパスに対応させる範囲 | 2026-12-13 | [Q-006](261213-windows-long-path-cplat-discussion.md#q-006-長いパスに対応させる-api-の範囲)、[Q-008](261213-windows-long-path-cplat-discussion.md#q-008-拡張パスの形の入力の受け付け)、[Q-009](261213-windows-long-path-cplat-discussion.md#q-009-同一ファイルの判定の失敗の分類)、[Q-007](261213-windows-long-path-cplat-discussion.md#q-007-短いパスの扱い)、[Q-023](261213-windows-long-path-cplat-discussion.md#q-023-crt-以外にある固定長のパスの扱い)、[Q-024](261213-windows-long-path-cplat-discussion.md#q-024-長いパスを受け取る領域の大きさの契約)、[Q-025](261213-windows-long-path-cplat-discussion.md#q-025-cplat-が返す長いパスの形)、[Q-026](261213-windows-long-path-cplat-discussion.md#q-026-拡張パスの接頭辞を付ける条件) |
+| [LADR-003](#ladr-003-長いパスに対応させる範囲) | 長いパスに対応させる範囲 | 2026-12-13 | [Q-006](261213-windows-long-path-cplat-discussion.md#q-006-長いパスに対応させる-api-の範囲)、[Q-008](261213-windows-long-path-cplat-discussion.md#q-008-拡張パスの形の入力の受け付け)、[Q-009](261213-windows-long-path-cplat-discussion.md#q-009-同一ファイルの判定の失敗の分類)、[Q-007](261213-windows-long-path-cplat-discussion.md#q-007-短いパスの扱い)、[Q-023](261213-windows-long-path-cplat-discussion.md#q-023-crt-以外にある固定長のパスの扱い)、[Q-024](261213-windows-long-path-cplat-discussion.md#q-024-長いパスを受け取る領域の大きさの契約)、[Q-025](261213-windows-long-path-cplat-discussion.md#q-025-cplat-が返す長いパスの形)、[Q-026](261213-windows-long-path-cplat-discussion.md#q-026-拡張パスの接頭辞を付ける条件)、[Q-036](261213-windows-long-path-cplat-discussion.md#q-036-拡張パスの上限のマクロの名前)、[Q-037](261213-windows-long-path-cplat-discussion.md#q-037-utf-8-のバイト数のマクロの追加) |
 | [LADR-004](#ladr-004-昇格プロセスの報告先のパス) | 昇格プロセスの報告先のパス | 2026-12-13 | [Q-010](261213-windows-long-path-cplat-discussion.md#q-010-昇格プロセスの報告先のパスの保持) |
 | [LADR-005](#ladr-005-porter-test-と-porter-の結合テスト) | porter-test と porter の結合テスト | 2026-12-13 | [Q-011](261213-windows-long-path-cplat-discussion.md#q-011-porter-test-の一時ファイルのパスの扱い)、[Q-012](261213-windows-long-path-cplat-discussion.md#q-012-長い一時ディレクトリでの-porter-の結合テスト) |
 | [LADR-006](#ladr-006-dll-に依存する実行ファイルの起動の制約) | DLL に依存する実行ファイルの起動の制約 | 2026-12-13 | [Q-013](261213-windows-long-path-cplat-discussion.md#q-013-dll-に依存する実行ファイルの配置の制約の扱い)、[Q-014](261213-windows-long-path-cplat-discussion.md#q-014-cplat-に依存しない-dll-との比較)、[Q-027](261213-windows-long-path-cplat-discussion.md#q-027-ローダーの原因を特定する手段)、[Q-028](261213-windows-long-path-cplat-discussion.md#q-028-ローダーの原因の特定の到達点) |
 | [LADR-007](#ladr-007-longpathaware-の既定での導入) | longPathAware の既定での導入 | 2026-12-13 | [Q-015](261213-windows-long-path-cplat-discussion.md#q-015-マニフェストの手順の範囲)、[Q-029](261213-windows-long-path-cplat-discussion.md#q-029-longpathaware-を既定にする方法)、[Q-034](261213-windows-long-path-cplat-discussion.md#q-034-マニフェストの既定の指定の名前)、[Q-035](261213-windows-long-path-cplat-discussion.md#q-035-従来の指定の値-utf8-の扱い) |
 | [LADR-008](#ladr-008-windows-だけの成果物の長さの数え方) | Windows だけの成果物の長さの数え方 | 2026-12-13 | [Q-016](261213-windows-long-path-cplat-discussion.md#q-016-windows-だけの成果物の長さの数え方) |
 | [LADR-009](#ladr-009-testfw-の-windows-api-の-mock) | testfw の Windows API の mock | 2026-12-13 | [Q-017](261213-windows-long-path-cplat-discussion.md#q-017-testfw-の-windows-api-の-mock-の追加)、[Q-031](261213-windows-long-path-cplat-discussion.md#q-031-testfw-に-mock-を加える-api-の範囲) |
-| [LADR-010](#ladr-010-実機での確認) | 実機での確認 | 2026-12-13 | [Q-018](261213-windows-long-path-cplat-discussion.md#q-018-実際の昇格を含む往復の確認)、[Q-019](261213-windows-long-path-cplat-discussion.md#q-019-unc-のパスの確認)、[Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認)、[Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法) |
+| [LADR-010](#ladr-010-実機での確認) | 実機での確認 | 2026-12-13 | [Q-018](261213-windows-long-path-cplat-discussion.md#q-018-実際の昇格を含む往復の確認)、[Q-019](261213-windows-long-path-cplat-discussion.md#q-019-unc-のパスの確認)、[Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認)、[Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法)、[Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意) |
 | [LADR-011](#ladr-011-検証機を待つ間の後続の案件) | 検証機を待つ間の後続の案件 | 2026-12-13 | [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い) |
 
 ## LADR-001 ファイル識別子の構造体と比較の関数
@@ -104,6 +104,8 @@ crt 全体 (記録にない API を含む) を長いパスに対応させ、`crt
 
 crt の外も含め、cplat の製品コード全体とほかの app (`app/porter`、`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) の固定長のパスの領域を長いパスに対応させます。既存の `PLATFORM_PATH_MAX` と `PLATFORM_PATH_UTF8_MAX` は変えず、拡張パスの上限を表す公開マクロを加えます。cplat が返すパスは接頭辞のない通常の形にし、接頭辞は OS を呼び出す直前に内部でだけ付けます。接頭辞はパスが長い場合だけ付け、しきい値はファイルとディレクトリで一律に 248 文字にします (一時ファイルの作成の規則も同じ)。
 
+拡張パスの上限を表す公開マクロは `PLATFORM_LONG_PATH_MAX` (Windows は 32768、Linux は `PATH_MAX`) と、UTF-8 のバイト数の `PLATFORM_LONG_PATH_UTF8_MAX` (Windows は 98304、Linux は `PATH_MAX`) の 2 つです。
+
 ### 経緯
 
 - [Q-006](261213-windows-long-path-cplat-discussion.md#q-006-長いパスに対応させる-api-の範囲) で B (crt 全体) を選択。補足は「やりきって」。
@@ -114,6 +116,8 @@ crt の外も含め、cplat の製品コード全体とほかの app (`app/porte
 - [Q-024](261213-windows-long-path-cplat-discussion.md#q-024-長いパスを受け取る領域の大きさの契約) で A を選択。既存のマクロは変えず、拡張パスの上限を表す公開マクロを加えます。補足: B は、ファイル パスを利用している箇所は多く、Windows の拡張パスの上限とすると、サイズが大きくなりすぎる懸念がある。
 - [Q-025](261213-windows-long-path-cplat-discussion.md#q-025-cplat-が返す長いパスの形) で A を選択。接頭辞のない通常の形で返します。
 - [Q-026](261213-windows-long-path-cplat-discussion.md#q-026-拡張パスの接頭辞を付ける条件) で A を選択。長い場合だけ付け、しきい値を一律に 248 文字にします。
+- [Q-036](261213-windows-long-path-cplat-discussion.md#q-036-拡張パスの上限のマクロの名前) で A を選択。名前を `PLATFORM_LONG_PATH_MAX` にします。
+- [Q-037](261213-windows-long-path-cplat-discussion.md#q-037-utf-8-のバイト数のマクロの追加) で A を選択。UTF-8 のバイト数のマクロも設けます。
 
 ## LADR-004 昇格プロセスの報告先のパス
 
@@ -273,7 +277,9 @@ mock を加える範囲は、この案件で変更する関数が呼ぶ Windows 
 
 実際の昇格を含む往復の確認と、UNC のパスの確認を P04 に含め、検証機に依頼します。共有を用意して P04 の中で確かめます。依頼は 1 回にまとめます。共有の用意の方法と、検証機を待つ間の後続の案件の扱いは、追加の質問で決めます。
 
-検証機は Hyper-V の VM とします。レジストリの `LongPathsEnabled` は 0 と 1 の両方で確かめ、UNC の共有も検証機で作ります。FAT 系と ReFS の確認を含め、依頼は 1 回にまとめます。
+検証機は確認の条件を満たすマシン (Hyper-V の VM または test-bed マシン) とします。レジストリの `LongPathsEnabled` は 0 と 1 の両方で確かめ、UNC の共有も検証機で作ります。FAT 系と ReFS の確認を含め、依頼は 1 回にまとめます。
+
+検証機は、利用できる test-bed マシンとし、その中の確認の作業はエージェントが行います。test-bed マシンの条件は c-mod-sub-win に確認を依頼します。
 
 ### 経緯
 
@@ -281,6 +287,7 @@ mock を加える範囲は、この案件で変更する関数が呼ぶ Windows 
 - [Q-019](261213-windows-long-path-cplat-discussion.md#q-019-unc-のパスの確認) で B (含め、共有を用意して P04 の中で確かめる) を選択。
 - [Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認) で A を選択。両方の値で確かめ、検証機への依頼にまとめます。
 - [Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法) で A を選択。検証機で共有を作り、Q-018 の確認と同じ依頼にまとめます。
+- [Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意) で B を選択。ユーザーが VM を用意し、その中の作業はエージェントが行う。補足: test-bed マシンが利用できる。c-mod-sub-win に確認を依頼してください。
 
 ## LADR-011 検証機を待つ間の後続の案件
 

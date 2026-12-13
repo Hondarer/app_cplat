@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 08:58:41 JST
+最終更新日時: 2026-12-13 09:15:57 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -24,7 +24,7 @@
 
 検討用 Markdown の版: 4
 
-状態: 検討中 (版 4 の回答待ち)
+状態: 合意済み (版 4 で第 1 ゲートを通過。最終仕様の承認待ち)
 
 ## 作業 WBS と進捗管理
 
@@ -32,7 +32,7 @@
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
-- 🚫 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (kiro-cli、`claude-opus-5.5`、読み取りだけ。対策元 8 件の前提、依存、利用箇所、検証の方法、段階の案を報告)
     - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261213-windows-long-path-cplat-discussion.md#q-001-ファイル識別子の構造体の大きさの変更) から [Q-019](261213-windows-long-path-cplat-discussion.md#q-019-unc-のパスの確認)) の作成
     - ✅ 1.3. Q&A ターンごとのユーザー回答の受付と記録 (JST 日時、Git ユーザー名または発言者)。版 1 の回答 (2026-12-13 07:57:37 JST 保存) を受け付けました
@@ -41,30 +41,36 @@
     - ✅ 1.6. 版 2 の回答の受付と検証 ([Q-020](261213-windows-long-path-cplat-discussion.md#q-020-fileidinfo-から従来の照会へ切り替える条件) から [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い)。2026-12-13 08:34:16 JST 保存の回答ですべて解決済み。Q-007 も Q-026 で解決)
     - ✅ 1.7. 版 3 の回答の受付と検証 ([Q-034](261213-windows-long-path-cplat-discussion.md#q-034-マニフェストの既定の指定の名前)、[Q-035](261213-windows-long-path-cplat-discussion.md#q-035-従来の指定の値-utf8-の扱い)。2026-12-13 08:52:16 JST 保存の回答で解決済み)
     - ✅ 1.8. 最終仕様の作成で回答から一意に決まらなかった点から、版 4 の質問 ([Q-036](261213-windows-long-path-cplat-discussion.md#q-036-拡張パスの上限のマクロの名前) から [Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意)) の作成
-    - 🚫 1.9. 版 4 の回答の受付と検証 (ユーザーの回答待ち: [Q-036](261213-windows-long-path-cplat-discussion.md#q-036-拡張パスの上限のマクロの名前) から [Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意)) ← **CURRENT**
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手) (版 3 で通過したが、版 4 の質問の追加で取り消し)
-    - ⏸️ 2.1. 全論点に対する未解決事項および質問の解消確認
-    - ⏸️ 2.2. 方針・前提条件の合意確定 (簡易 ADR の決定事項と、根拠となった解決済み Q の回答またはユーザーの明示的な指示との一致を確認し、懸念がないことをもってフェーズ 2 へ着手)
-- 🔁️ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - 🔁️ 3.1. `261213-windows-long-path-cplat-design.md` の作成 (対策元の残課題一覧へ確定方針と状態を反映。対策元の記録の訂正もここで扱う) (Fable が作成済み。版 4 の回答の反映と、作業 WBS の 4 の段階の見直しが残る)
-    - ⏸️ 3.2. 最終仕様における受入条件と整合性の確認
-    - ⏸️ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意)
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (段階の順は最終仕様で確定する。各段階の完了時に対策元の残課題一覧の該当課題を更新)
-    - ⏸️ 4.1. 段階 1: F16 BL-001 (`framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`) と BL-025 (`framework/makefw/docs/windows-utf8-console.md`)。cplat の段階と並行できる
-    - ⏸️ 4.2. 段階 2: 長いパスの共通関数 (`app/cplat/prod/include_internal/cplat/crt/` の新しい内部ヘッダーとソース) と、BL-018 (`crt/stdio.c`、`stdio.h`、`docs/api-cheatsheet.md`、`docs/functional-spec/crt.md`)、BL-022 (`crt/path_identity.c`)
-    - ⏸️ 4.3. 段階 3: BL-021 (`prod/include/cplat/crt/file.h`、`crt/file.c`、`trace/backends/file/trace_file.c`、関係するテスト。`FileIdInfo` の照会の共通化を含む)
-    - ⏸️ 4.4. 段階 4: BL-019 (`runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`)
-    - ⏸️ 4.5. 段階 5: BL-020 (`app/porter/prod/src/cmd/porter-test/porter-test.c`、回答によっては `app/porter/test/include/porter_test_helper.h` と `porterSendRecvTest`)。porter の送受信トレースの案件 (app/porter/docs/prompts/current/261212-porter-packet-trace-*) の後に行う
-    - ⏸️ 4.6. 段階 6: BL-024 の Windows の実機の観測と文書化 (`app/cplat/docs/prerequisites.md`。c-mod-sub-win)
-    - ⏸️ 4.7. 段階 7: Windows/MSVC での make と make test、実機の確認の一括 (c-mod-sub-win) と CI
-    - ⏸️ 4.8. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (ReFS の実ボリュームでの確認など機材待ちの項目、範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
+    - ✅ 1.9. 版 4 の回答の受付と検証 ([Q-036](261213-windows-long-path-cplat-discussion.md#q-036-拡張パスの上限のマクロの名前) から [Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意)。2026-12-13 09:06:47 JST 保存の回答で解決済み)
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手) (版 3 での通過を版 4 の質問の追加で取り消し、版 4 で再び通過)
+    - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
+    - ✅ 2.2. 方針・前提条件の合意確定 (簡易 ADR の決定事項と、根拠となった解決済み Q の回答またはユーザーの明示的な指示との一致を確認し、懸念がないことをもってフェーズ 2 へ着手)
+- 🚫 3. 最終決定事項 (最終仕様) の作成と承認の受付
+    - ✅ 3.1. `261213-windows-long-path-cplat-design.md` の作成 (対策元の残課題一覧へ確定方針と状態を反映。対策元の記録の訂正もここで扱う) (Fable が作成し、版 4 の回答を反映済み。作業 WBS の 4 を最終仕様の段階に合わせて見直し済み)
+    - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (対象の 8 件がすべて段階に割り当てられていること、未確定の事項が実機の結果待ちの 2 件だけであることを確認。対策元の残課題一覧の 8 件を「対応中」にし、最終仕様のパスを記録)
+    - 🚫 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意。ユーザーの承認待ち) ← **CURRENT**
+- ⏸️ 4. 承認された最終仕様に従った作業の実施 (段階の番号と順序は最終仕様の「作業の段階と順序」に従う。各段階の完了時に対策元の残課題一覧の該当課題を更新)
+    - ⏸️ 4.0. 段階 0: 実装の最初に実機で確かめる事項 (V-1 から V-6) の確認 (c-mod-sub-win)。あわせて、test-bed マシンの条件の確認を c-mod-sub-win に依頼
+    - ⏸️ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え
+    - ⏸️ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない
+    - ⏸️ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022)
+    - ⏸️ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet)
+    - ⏸️ 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`)
+    - ⏸️ 4.6. 段階 6: crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド)
+    - ⏸️ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`)
+    - ⏸️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後
+    - ⏸️ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024: `app/cplat/docs/prerequisites.md`。c-mod-sub-win)
+    - ⏸️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録
+    - ⏸️ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
+    - ⏸️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
+    - ⏸️ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート。推進計画の方針で、全案件の完了時にまとめて提示)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付 (「承認」または「完了」の受領によるスキル完了)
 
 ## 対象と参照資料
 
-対象成果物: 対策元の 8 件の残課題 (下表) の対策。変更するリポジトリは、推進計画のとおり `app/cplat`、`app/porter`、`framework/makefw` です。
+対象成果物: 対策元の 8 件の残課題 (下表) の対策。変更するリポジトリは、`app/cplat`、`app/porter`、`framework/makefw`、`framework/testfw`、ルート (`app/makepart.mk`、`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) です。
 
 Table: 対象の残課題
 
@@ -97,7 +103,7 @@ Table: 対象の残課題
 | 範囲・境界 | 確認済み | cplat の製品コード全体とほかの app の固定長の領域を対象にしました (LADR-003)。testfw の mock の範囲 (LADR-009) と、後続の案件の扱い (LADR-011) も決まりました |
 | 入力・根拠 | 確認済み | 着手前の調査の報告で、8 件の前提がいずれも現在のコードで成り立つことを、ファイルと行で確かめた。Windows の実際の動作は未確認 (段階 7 で確認) |
 | 整合性・依存関係 | 確認済み | 短いパスの扱い、返すパスの形、領域の大きさの契約が決まりました (LADR-003)。回答どうしの矛盾はありません |
-| 実現性・例外 | 未解決 | 拡張パスの上限のマクロ ([Q-036](261213-windows-long-path-cplat-discussion.md#q-036-拡張パスの上限のマクロの名前)、[Q-037](261213-windows-long-path-cplat-discussion.md#q-037-utf-8-のバイト数のマクロの追加)) と検証機の用意 ([Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意)) の回答待ちです。識別子の切り替え (LADR-002)、ローダーの原因の特定 (LADR-006)、マニフェストの指定の名前と従来の指定の扱い (LADR-007) が決まりました |
+| 実現性・例外 | 確認済み | 識別子の切り替え (LADR-002)、上限のマクロ (LADR-003)、ローダーの原因の特定 (LADR-006)、マニフェスト (LADR-007)、検証機 (LADR-010) が決まりました |
 | 受入条件・検証 | 確認済み | 実ボリューム、レジストリの両方の値、UNC の共有を、検証機 (Hyper-V の VM) で確かめます (LADR-002、LADR-010) |
 
 ## 質問一覧
@@ -141,15 +147,15 @@ Table: 対象の残課題
 | [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い) | 検証機を待つ間の依存する案件の扱い | 解決済み | | LADR-011 |
 | [Q-034](261213-windows-long-path-cplat-discussion.md#q-034-マニフェストの既定の指定の名前) | マニフェストの既定の指定の名前 | 解決済み | Q-029 | LADR-007 |
 | [Q-035](261213-windows-long-path-cplat-discussion.md#q-035-従来の指定の値-utf8-の扱い) | 従来の指定の値 utf8 の扱い | 解決済み | Q-029、Q-034 | LADR-007 |
-| [Q-036](261213-windows-long-path-cplat-discussion.md#q-036-拡張パスの上限のマクロの名前) | 拡張パスの上限のマクロの名前 | 未回答 | Q-024 | |
-| [Q-037](261213-windows-long-path-cplat-discussion.md#q-037-utf-8-のバイト数のマクロの追加) | UTF-8 のバイト数のマクロの追加 | 未回答 | Q-024、Q-036 | |
-| [Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意) | 検証機の VM の用意 | 未回答 | Q-022、Q-033 | |
+| [Q-036](261213-windows-long-path-cplat-discussion.md#q-036-拡張パスの上限のマクロの名前) | 拡張パスの上限のマクロの名前 | 解決済み | Q-024 | LADR-003 |
+| [Q-037](261213-windows-long-path-cplat-discussion.md#q-037-utf-8-のバイト数のマクロの追加) | UTF-8 のバイト数のマクロの追加 | 解決済み | Q-024、Q-036 | LADR-003 |
+| [Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意) | 検証機の VM の用意 | 解決済み | Q-022、Q-033 | LADR-010 |
 
 ## 対象成果物と合意版
 
 最終決定事項 (最終仕様) の設計書: `261213-windows-long-path-cplat-design.md` (未作成)
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定 (版 3 で通過したが、版 4 の質問の追加で取り消し)
+検討用 Markdown の合意版 (第 1 ゲート): 版 4
 
 最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認
 
@@ -168,6 +174,8 @@ Table: 対象の残課題
 | 2026-12-13 08:37 | 版 2 の回答の検証と版 3 の質問の作成 | Q-020 から Q-033 の回答 (2026-12-13 08:34:16 JST 保存) を検証し、すべて解決済みにしました。Q-007 も Q-026 の回答で解決しました。Q-029 の補足 (マニフェスト名の変更) から Q-034 と Q-035 を作成しました。Q-023 の回答で、変更するリポジトリに `app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample` が加わります |
 | 2026-12-13 08:53 | 版 3 の回答の検証と第 1 ゲートの通過 | Q-034 (B: `standard`) と Q-035 (A: 従来の `utf8` を受け付けない) の回答 (2026-12-13 08:52:16 JST 保存) を検証し、解決済みにしました。未解決の Q と観点がなくなったため第 1 ゲートを通過とし、版 3 を合意版として最終仕様の作成に着手しました |
 | 2026-12-13 08:58 | 最終仕様の作成と版 4 の質問 | Fable が最終仕様を作成しました。回答から一意に決まらない点のうち、拡張パスの上限のマクロの名前と UTF-8 用のマクロ、検証機の用意を Q-036 から Q-038 にし、第 1 ゲートの通過を取り消しました。BL-024 の原因が分かった後の対策と、接頭辞でも制限を外せない操作の扱いは、実機の結果が出た時点で質問します |
+| 2026-12-13 09:12 | 版 4 の回答の検証と第 1 ゲートの通過 | Q-036 (A)、Q-037 (A)、Q-038 (B、補足: test-bed マシンが利用できる。c-mod-sub-win に確認を依頼) の回答 (2026-12-13 09:06:47 JST 保存) を検証し、解決済みにしました。第 1 ゲートを通過とし、最終仕様の改訂に入りました |
+| 2026-12-13 09:15 | 最終仕様の改訂と作業 WBS の見直し | 版 4 の回答 (マクロの名前、UTF-8 用のマクロ、検証機を test-bed マシンにしてエージェントが確認) を最終仕様に反映しました。作業 WBS の 4 を、最終仕様の段階 0 から 11 に合わせて組み直しました |
 
 ## 反映と検証の記録
 
