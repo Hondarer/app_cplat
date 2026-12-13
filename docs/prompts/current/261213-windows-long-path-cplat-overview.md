@@ -51,7 +51,7 @@
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 前提合意版 4 の最終仕様を 2026-12-13 09:29:12 JST に承認)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (段階の番号と順序は最終仕様の「作業の段階と順序」に従う。各段階の完了時に対策元の残課題一覧の該当課題を更新)
     - ✅ 4.0. 段階 0: 実装の最初に実機で確かめる事項 (V-1 から V-6) の確認 (c-mod-sub-win)。あわせて、test-bed マシンの条件の確認を c-mod-sub-win に依頼 (結果は「反映と検証の記録」。V-3 は検証機で確認)
-    - ⚠️ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え (kiro-cli が実装し、Linux の確認 (bin_test 27 件、パスの検査、app/calc の make) を済ませて push 済み。未確認: Windows での確認を c-mod-sub-win に依頼中)
+    - ✅ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え (kiro-cli が実装。Linux と Windows (c-mod-sub-win) の確認を完了。mt.exe の長いパスの記載を実機の結果に合わせて修正)
     - 🔁️ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない (kiro-cli (claude-sonnet-5.5) に実装を依頼済み)
     - ⏸️ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022)
     - ⏸️ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet)
@@ -198,3 +198,9 @@ Table: 段階 0 の結果
 | V-4 | 248 から 259 文字のディレクトリの作成は、接頭辞なしで失敗し (エラー 206)、接頭辞付きで成功しました。247 文字以下は接頭辞なしで成功しました。260 文字以上ではエラーが 3 に変わります。`_wmkdir` はどちらの失敗も `ENOENT` に写します | しきい値 248 文字の根拠として、コードのコメントに残します |
 | V-5 | 313 文字のディレクトリで、`CreateProcessW` の作業ディレクトリの指定 (エラー 267) と `SetCurrentDirectoryW` (エラー 206) は、接頭辞を付けても失敗しました。`LoadLibraryExW` は接頭辞なしでも成功しました (データ ファイルとしての読み込みだけ、接頭辞なしで失敗) | 最終仕様の規則どおり、作業ディレクトリの指定と変更を、長いパスで使えない制約として文書に記載します。`LoadLibraryExW` の結果は段階 9 の調査の材料にします |
 | V-6 | `ShellExecuteExW` の引数は、実行ファイルのパスを含めて 32767 文字 (終端を含む) まで渡せました。`ShellExecuteExW` に独自の上限はありませんでした | 昇格プロセスの報告先のパスの実際の上限として、文書に記載します |
+
+### 段階 1: マニフェストとパスの長さの上限の検査 (2026-12-13)
+
+- Linux: `bin_test` の 27 件が成功。`check_windows_path_budget.py` は最大長 143 文字で、通るルートの長さの上限は 115 文字 (保証は 100 文字)。`app/calc` の make が成功し、内容のある `.warn` はなし。
+- Windows (c-mod-sub-win): `bin_test` の 27 件が成功 (1 件は Linux 専用でスキップ。pytest がないため unittest で実行)。`app/calc` の make と make test (50 件) が成功し、`.warn` はなし。`calc.exe` から取り出したマニフェストに `activeCodePage` と `longPathAware` の両方があることを確認。`WIN32_MANIFEST=utf8` は意図したエラーで止まることを確認。
+- `mt.exe`: `-outputresource` の単独の指定で既存のマニフェストが置き換わり、`-manifest` に元と追加分を合わせると結合できることを確認。321 文字のパスの実行ファイルへの埋め込みは、`\\?\` を付けてもエラー `c101008d` で失敗し、取り出しと長いパスのマニフェストの読み込みは成功。文書の記載をこの結果に合わせて改めました。
