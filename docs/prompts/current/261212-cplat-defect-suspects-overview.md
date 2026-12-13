@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 22:41:04 JST
+最終更新日時: 2026-12-13 23:26:26 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (案件 P03)。対策元の残課題一覧 `261204-managed-system-backlog.md` の BL-001 と BL-002、`261205-service-dispatcher-testfw-mock-backlog.md` の BL-001、`../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-012、BL-019、BL-021。削除されている場合があります。
@@ -21,7 +21,7 @@
 
 検討用 Markdown の版: 5
 
-状態: 成果物の承認待ち (第 3 ゲートは全案件の完了時にまとめて提示)
+状態: 完了 (2026-12-13 23:26 に成果物の承認を受領)
 
 ## 作業 WBS と進捗管理
 
@@ -51,7 +51,7 @@
     - ✅ 4.6. 簡易 ADR の最終確認と、残課題一覧の再構築と整理。LADR-001 から LADR-008 を確認。残課題一覧 (BL-001 から BL-004) を雛形の形式にそろえて整理済みにした
     - ✅ 4.8. CI (48951989050 の ol9 と ol10) で失敗した processTest の `managed_run_sync_returns_canceled_while_parent_termination_is_pending` の原因の調査と修正 (全件を 1 プロセスで流すと手元でも必ず失敗し、単独では成功する。原因は、fork した子で終了処理を登録せずに中継の対象の同期の実行を呼んだとき、`cplat_internal_shutdown_relay_begin()` が専用のスレッドを作り直さないこと。`relay_begin` で専用のスレッドを作り直すよう修正し、shutdownTest に fork した子のテストを追加。Linux で processTest 78 件 (1 プロセス)、shutdownTest 56 件 x3、serviceTest 21 件が成功。Windows は変更が Linux の節だけのため CI で確認)
     - ✅ 4.9. CI 48973838464 (ol9) で失敗した processTest の `managed_run_sync_relays_shutdown_request_and_parent_continues` の修正 (終了要求コールバックは専用のスレッドで呼ばれ、中継で子が終わって同期の実行が戻る時点との順序が決まらない。テストの子で、コールバックが呼ばれるまで最大 5 秒待ってから結果を書くよう直した。Linux で processTest 78 件を 1 プロセスで 3 回、対象の 2 件を 30 回流してすべて成功)
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート。推進計画の方針で、全案件の完了時にまとめて提示)
+- ✅ 5. 成果物の承認の受付 (第 3 ゲート。推進計画の方針で、全案件の完了時にまとめて提示)
 
 ## 対象と参照資料
 
@@ -119,6 +119,7 @@ Table: 対象の残課題
 ## 経緯
 
 - 2026-12-12 08:39: ユーザーの指示「P03 の開始と Windows の make doxy の確認を進めて」を受け、推進計画の案件 P03 を開始しました。この文書と検討用 Markdown を作成し、着手前の調査を codex (`gpt-6.3-astra`、`high`、読み取りだけ) に依頼しました。
+- 2026-12-13 23:26: ユーザーの指示 (「P01,03,05,公開ヘッダーの Doxygen の棚卸し は承認。pastに移せる案件はpastに移動して。」、2026-12-13 23:26:26 JST に受領) で成果物が承認され、第 3 ゲートを通過しました。
 
 ## 反映と検証の記録
 
