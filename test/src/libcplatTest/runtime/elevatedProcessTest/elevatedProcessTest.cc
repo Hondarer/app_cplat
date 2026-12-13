@@ -796,11 +796,167 @@ TEST(elevatedProcessTest, run_apis_reject_linux_non_root)
 #endif /* PLATFORM_LINUX */
 
 #if defined(PLATFORM_WINDOWS)
-// 長すぎる報告先を拒否したときに引数配列を変更しないことの確認
-TEST(elevatedProcessTest, long_result_target_preserves_arguments)
+// 長い報告先を動的に確保して保持することの確認
+TEST(elevatedProcessTest, long_result_target_is_dynamically_allocated)
 {
     // Arrange
     std::string argument = "--cplat-result-file=" + std::string(32768, 'x');
+    char program[] = "program";
+    char *argv[] = {program, &argument[0], nullptr};
+    int argc = 2;
+    int detected = 0;
+
+    // Pre-Assert
+
+    // Act
+    int result = cplat_elevated_process_extract_result_target(&argc, argv, &detected);
+
+    // [手順] - 32768 バイトの報告先を指定して cplat_elevated_process_extract_result_target() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 動的確保で成功すること。
+    EXPECT_EQ(1, detected);      // [確認_正常系] - 検出の状態を返すこと。
+    EXPECT_EQ(1, argc);          // [確認_正常系] - 引数の数を 1 減らすこと。
+}
+
+// UTF-8 で 779、780、781 バイトの報告先 (非 ASCII を含む) を設定して書き込めることの確認
+TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    HANDLE fake_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x600U));
+    std::vector<size_t> target_lengths = {779U, 780U, 781U};
+
+    for (size_t target_len : target_lengths)
+    {
+        // 非 ASCII を含む UTF-8 パスを作成 ("日本語" = 9 バイト、"a" = 1 バイト)
+        std::string path;
+        const char *jp_chars = "\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e"; // "日本語" (9 bytes)
+        while (path.size() + 9U <= target_len)
+        {
+            path += jp_chars;
+        }
+        while (path.size() < target_len)
+        {
+            path += 'a';
+        }
+        ASSERT_EQ(target_len, path.size());
+
+        std::string argument = "--cplat-result-file=" + path;
+        char program[] = "program";
+        char *argv[] = {program, &argument[0], nullptr};
+        int argc = 2;
+        int detected = 0;
+        std::string written_message;
+
+        // Pre-Assert
+        // [Pre-Assert確認_正常系] - CreateFileW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - CreateFileW() から偽のハンドルを返す。
+        EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+                                              FILE_ATTRIBUTE_NORMAL, nullptr))
+            .WillOnce(Return(fake_handle));
+        // [Pre-Assert確認_正常系] - WriteFile() が 1 回呼び出されること。
+        // [Pre-Assert手順] - WriteFile() で書き込み内容を記録して TRUE を返す。
+        EXPECT_CALL(mock_windows, WriteFile(_, _, _, fake_handle, _, _, _, _))
+            .WillOnce(
+                [&written_message](const char *, int, const char *, HANDLE, LPCVOID data, DWORD size, LPDWORD written,
+                                   LPOVERLAPPED) -> BOOL
+                {
+                    written_message = std::string(static_cast<const char *>(data), size);
+                    if (written != nullptr)
+                    {
+                        *written = size;
+                    }
+                    return TRUE;
+                });
+        // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+        EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_handle)).WillOnce(Return(TRUE));
+
+        // Act
+        int extract_result = cplat_elevated_process_extract_result_target(&argc, argv, &detected);
+        int report_result = cplat_elevated_process_report_result("test-message");
+
+        // Assert
+        // [確認_正常系] - 779/780/781 バイトの報告先で cplat_elevated_process_extract_result_target() が CPLAT_OK を返すこと。
+        EXPECT_EQ(CPLAT_OK, extract_result) << "target_len=" << target_len;
+        // [確認_正常系] - detected が 1 であること。
+        EXPECT_EQ(1, detected) << "target_len=" << target_len;
+        // [確認_正常系] - cplat_elevated_process_report_result() が CPLAT_OK を返すこと。
+        EXPECT_EQ(CPLAT_OK, report_result) << "target_len=" << target_len;
+        // [確認_正常系] - 書き込み内容が "test-message" であること。
+        EXPECT_EQ("test-message", written_message) << "target_len=" << target_len;
+
+        testing::Mock::VerifyAndClearExpectations(&mock_windows);
+    }
+}
+
+// 報告先の再設定で新しい値に置き換わることの確認
+TEST(elevatedProcessTest, extract_result_target_replaces_on_re_extract)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    HANDLE fake_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x610U));
+    std::string first_path = "/first/path";
+    std::string second_path = "/second/path/longer";
+    std::string first_arg = "--cplat-result-file=" + first_path;
+    std::string second_arg = "--cplat-result-file=" + second_path;
+    char program[] = "program";
+    char *argv1[] = {program, &first_arg[0], nullptr};
+    char *argv2[] = {program, &second_arg[0], nullptr};
+    int argc1 = 2;
+    int argc2 = 2;
+    int detected1 = 0;
+    int detected2 = 0;
+    std::wstring captured_path;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 2 回目の報告で CreateFileW() が新しいパスで呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() からパスを記録して偽のハンドルを返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+                                          FILE_ATTRIBUTE_NORMAL, nullptr))
+        .WillOnce(
+            [&captured_path, fake_handle](const char *, int, const char *, LPCWSTR path, DWORD, DWORD,
+                                          LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE) -> HANDLE
+            {
+                if (path != nullptr)
+                {
+                    captured_path = path;
+                }
+                return fake_handle;
+            });
+    EXPECT_CALL(mock_windows, WriteFile(_, _, _, fake_handle, _, _, _, _))
+        .WillOnce(
+            [](const char *, int, const char *, HANDLE, LPCVOID, DWORD size, LPDWORD written, LPOVERLAPPED) -> BOOL
+            {
+                if (written != nullptr)
+                {
+                    *written = size;
+                }
+                return TRUE;
+            });
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_handle)).WillOnce(Return(TRUE));
+
+    // Act
+    int result1 = cplat_elevated_process_extract_result_target(&argc1, argv1, &detected1);
+    int result2 = cplat_elevated_process_extract_result_target(&argc2, argv2, &detected2);
+    int report_result = cplat_elevated_process_report_result("message");
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result1);  // [確認_正常系] - 1 回目の抽出が成功すること。
+    EXPECT_EQ(1, detected1);       // [確認_正常系] - 1 回目で検出すること。
+    EXPECT_EQ(CPLAT_OK, result2);  // [確認_正常系] - 2 回目の抽出 (再設定) が成功すること。
+    EXPECT_EQ(1, detected2);       // [確認_正常系] - 2 回目も検出すること。
+    EXPECT_EQ(CPLAT_OK, report_result); // [確認_正常系] - 報告が成功すること。
+    // [確認_正常系] - 報告で使われたパスが 2 回目に設定したパスであること。
+    EXPECT_NE(std::wstring::npos, captured_path.find(L"second"));
+}
+
+// 確保の失敗で CPLAT_ERR_OUT_OF_MEMORY を返すことの確認
+TEST(elevatedProcessTest, extract_result_target_returns_out_of_memory_on_allocation_failure)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    std::string argument = "--cplat-result-file=/some/path";
     char program[] = "program";
     char *argv[] = {program, &argument[0], nullptr};
     char *original = argv[1];
@@ -808,17 +964,20 @@ TEST(elevatedProcessTest, long_result_target_preserves_arguments)
     int detected = 1;
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_malloc() から NULL を返す。
+    EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
     int result = cplat_elevated_process_extract_result_target(&argc, argv, &detected);
 
-    // [手順] - 保持先へ収まらない長さの結果報告先を指定する。
+    // [手順] - cplat_malloc() が失敗する状態で cplat_elevated_process_extract_result_target() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, result); // [確認_異常系] - 容量不足を返すこと。
-    EXPECT_EQ(0, detected);                        // [確認_異常系] - 未検出の状態を返すこと。
-    EXPECT_EQ(2, argc);                            // [確認_異常系] - 引数の数を変更しないこと。
-    EXPECT_EQ(original, argv[1]);                  // [確認_異常系] - 引数配列を変更しないこと。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result); // [確認_異常系] - メモリ不足を返すこと。
+    EXPECT_EQ(0, detected);                     // [確認_異常系] - 未検出の状態を返すこと。
+    EXPECT_EQ(2, argc);                         // [確認_異常系] - 引数の数を変更しないこと。
+    EXPECT_EQ(original, argv[1]);               // [確認_異常系] - 引数配列を変更しないこと。
 }
 
 namespace
