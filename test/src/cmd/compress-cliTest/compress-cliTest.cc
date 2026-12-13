@@ -508,6 +508,8 @@ TEST_F(compress_cliTest, main_rejects_decompress_when_max_original_size_allocati
     EXPECT_CALL(mock_stdio_, fclose(_, _, _, input_file)).WillOnce(Return(0));
     EXPECT_CALL(mock_cplat_, cplat_malloc(_))
         .WillOnce(DoDefault())
+        .WillOnce(DoDefault())
+        .WillOnce(DoDefault())
         .WillOnce(
             [](size_t size)
             {
@@ -515,8 +517,8 @@ TEST_F(compress_cliTest, main_rejects_decompress_when_max_original_size_allocati
                     (size_t)UINT32_MAX,
                     size); // [Pre-Assert確認_異常系] - size が UINT32_MAX であること。(展開バッファー確保が UINT32_MAX byte で呼び出されることの確認)
                 return nullptr;
-            }); // [Pre-Assert確認_異常系] - cplat_malloc() が 2 回呼び出されること。
-    // [Pre-Assert手順] - cplat_malloc() から 1 回目は入力バッファー用に製品 (prod) の処理へ委譲し、2 回目は nullptr を返す。
+            }); // [Pre-Assert確認_異常系] - cplat_malloc() が 4 回呼び出されること。
+    // [Pre-Assert手順] - cplat_malloc() から 1 回目と 2 回目は入力と出力のパス用、3 回目は入力バッファー用に製品 (prod) の処理へ委譲し、4 回目は nullptr を返す。
     EXPECT_CALL(mock_cplat_, cplat_decompress(_, _, _, _))
         .Times(
             0); // [Pre-Assert確認_異常系] - cplat_decompress() が呼び出されないこと。(展開バッファーの確保に失敗した後は展開処理へ進まないことの確認)
