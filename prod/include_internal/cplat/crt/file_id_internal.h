@@ -38,7 +38,7 @@ extern "C"
      *  落ちないようにするためです。ReFS の 64 ビットの識別子は一意とは限りません。\n
      *  see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/ns-fileapi-by_handle_file_information
      */
-#if defined(PLATFORM_LINUX)
+#if defined(PLATFORM_LINUX) || defined(DOXYGEN)
     int cplat_internal_file_id_from_handle(int handle, cplat_file_id *id_out, cplat_error *detail_out);
 #elif defined(PLATFORM_WINDOWS)
 int cplat_internal_file_id_from_handle(HANDLE handle, cplat_file_id *id_out, cplat_error *detail_out);
