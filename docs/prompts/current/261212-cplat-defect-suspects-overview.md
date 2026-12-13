@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 01:26:16 JST
+最終更新日時: 2026-12-13 22:41:04 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (案件 P03)。対策元の残課題一覧 `261204-managed-system-backlog.md` の BL-001 と BL-002、`261205-service-dispatcher-testfw-mock-backlog.md` の BL-001、`../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-012、BL-019、BL-021。削除されている場合があります。
@@ -21,7 +21,7 @@
 
 検討用 Markdown の版: 5
 
-状態: 検討中
+状態: 成果物の承認待ち (第 3 ゲートは全案件の完了時にまとめて提示)
 
 ## 作業 WBS と進捗管理
 
