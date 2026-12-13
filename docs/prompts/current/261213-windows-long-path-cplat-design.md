@@ -1,10 +1,10 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-13 17:09:21 JST
+最終更新日時: 2026-12-13 20:43:29 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
-前提合意版: 6 (検討用 Markdown の版)
+前提合意版: 7 (検討用 Markdown の版)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)、`261213-windows-long-path-cplat-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
@@ -50,7 +50,6 @@ Table: 未確定の事項
 
 | 番号 | 事項 | 決まっていること | 決まっていないこと |
 | --- | --- | --- | --- |
-| U-3 | BL-024 の原因が分かった後の対策 | 原因の特定までを行うこと。到達点は [調査の到達点](#調査の到達点) のとおり | 原因が cplat の側で回避できるものだった場合に、回避策を実装するか。原因によって内容が変わるため、特定の後に確定します |
 | U-4 | 接頭辞を付けても長さの制限を外せない操作の扱い | 該当の操作が見つかった場合は、制約として文書に記載すること | 該当の操作の有無 (子プロセスの作業ディレクトリの指定など)。[実装の最初に実機で確かめる事項](#実装の最初に実機で確かめる事項) の結果で確定します |
 
 ## 公開 API の変更
@@ -414,11 +413,23 @@ Table: mock を加える API (現時点で分かっているもの)
 
 Windows の内部の処理の説明までは求めません。
 
-### 調査の結果の扱い
+### 調査の結果と対策
 
-- 観測した Windows の版、失敗する条件、回避策 (`lpApplicationName` に `\\?\` 付きのパスを渡すこと、または配置を `MAX_PATH` 未満にすること) を、`app/cplat/docs/prerequisites.md` の「アプリケーションへの制約」に記載します。
-- 制約が DLL への依存の一般のものだった場合の記載先は、結果を示したうえでユーザーに確認します。
-- cplat の側で回避できる場合の対策は、未確定の事項 U-3 のとおり、特定の後に確定します。
+調査で、次のことが分かりました (Windows 10 26H2、build 26300、`LongPathsEnabled=1`、一般ユーザー)。
+
+- 失敗する操作: ローダーは DLL の探索とマップに成功した後、DLL に埋め込まれたマニフェスト (`RT_MANIFEST`) のアクティベーション コンテキストを作る段で、`0xC0000106` (`STATUS_NAME_TOO_LONG`) を受けて失敗します (ローダーの記録 `SXS: BasepCreateActCtx() Calling csrss server failed`)。
+- 失敗の条件: マニフェストを埋め込んだ DLL の完全なパスが 251 文字以上で、実行ファイルを `lpApplicationName` に接頭辞なしのパスで起動した場合です。実行ファイルのパスの長さと、実行ファイルのマニフェストの有無は、結果を変えません。
+- 制約の範囲: cplat に固有ではなく、マニフェストを埋め込んだ DLL に一般の制約です。マニフェストを埋め込まない DLL は、同じ置き場所で起動できます。
+
+対策として、makefw はマニフェストを EXE のリンクだけに埋め込み、DLL のリンク (`LIB_TYPE` が `shared` または `both`) には埋め込みません。`activeCodePage` と `longPathAware` はプロセス全体の設定であり、EXE のマニフェストだけが効きます。
+
+- `framework/makefw/makefiles/_flags.mk` で、`/MANIFEST:EMBED` と `/MANIFESTINPUT` を EXE のリンクだけに付けます。
+- `framework/makefw` の単体テストで、DLL のリンクにマニフェストの指定が付かないこと、EXE のリンクには付くことを確かめます。
+- Windows で、cplat の DLL にマニフェストが埋め込まれていないことと、DLL の完全なパスが 251 文字以上の配置から接頭辞なしで起動できることを確かめます。
+- 制約と回避策 (DLL にマニフェストを埋め込まない、`lpApplicationName` に `\\?\` 付きのパスを渡す、DLL を短いパスに置いて `PATH` か `SetDllDirectory` で解決させる) を `framework/makefw/docs/path-restrictions.md` に記載し、`framework/makefw/docs/windows-utf8-console.md` のマニフェストの説明から参照します。
+
+> [!NOTE]
+> 第三者が配布する DLL にマニフェストが埋め込まれている場合、この制約は残ります。その場合の回避策も同じ文書に記載します。
 
 ## 成果物
 
@@ -432,7 +443,7 @@ Table: リポジトリごとの成果物
 | `app/cplat` | 文書 | `docs/api-cheatsheet.md`、`docs/functional-spec/crt.md`、`docs/functional-spec/trace.md`、`docs/prerequisites.md`、`docs/coding-guideline.md`、`docs/proposals/file-copy-design.md` |
 | `app/porter` | 製品コード | `prod/src/cmd/porter-test/porter-test.c` |
 | `app/porter` | テスト | `test/include/porter_test_helper.h`、`test/src/integration/porterSendRecvTest` |
-| `framework/makefw` | 製品 | `makefiles/standard.manifest` (`utf8_manifest.manifest` から改名し、`longPathAware` を追加)、`makefiles/_flags.mk`、`bin/check_windows_path_budget.py` |
+| `framework/makefw` | 製品 | `makefiles/standard.manifest` (`utf8_manifest.manifest` から改名し、`longPathAware` を追加)、`makefiles/_flags.mk` (DLL へのマニフェストの埋め込みの停止を含む)、`bin/check_windows_path_budget.py` |
 | `framework/makefw` | テスト | `bin_test/test_windows_long_path.py`、`bin_test/test_build_signature.py` (マニフェストのファイル名) |
 | `framework/makefw` | 文書 | `docs/windows-utf8-console.md`、`docs/path-restrictions.md`、`docs/build-configurations.md` (マニフェストのファイル名) |
 | `framework/testfw` | mock | `include/mock_windows.h` などの mock のヘッダーと、対応する `libsrc/` の実装 ([testfw の mock の追加](#testfw-の-mock-の追加) の API) |
@@ -457,7 +468,7 @@ Table: 作業の段階
 | 6 | crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド) | `app/cplat` | 段階 3 |
 | 7 | ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) | ルート | 段階 3、段階 6 |
 | 8 | porter-test、テストの補助、結合テスト | `app/porter` | 段階 3。porter の送受信トレースの案件の後 |
-| 9 | DLL に依存する実行ファイルの起動の制約の調査と文書化 | `app/cplat` (文書) | 段階 1 |
+| 9 | DLL に依存する実行ファイルの起動の制約の調査、makefw の DLL へのマニフェストの埋め込みの停止、文書化 | `framework/makefw`、ルート | 段階 1 |
 | 10 | Windows の一般ユーザーの環境での確認と CI | 全体 | 段階 1 から 8 |
 | 11 | 検証機での確認 | 全体 | 段階 10、検証機の条件の確認 |
 
@@ -540,7 +551,7 @@ Table: 検証機での確認
 - `crt_check_wpath_length()` が残っていないこと。
 - [検証の環境と内容](#検証の環境と内容) の、Linux、Windows の一般ユーザーの環境、CI の検証が成功していること。
 - 検証機での確認が成功していること。
-- BL-024 の調査が [調査の到達点](#調査の到達点) に届き、結果が `prerequisites.md` に記載されていること。
+- BL-024 の調査が [調査の到達点](#調査の到達点) に届き、[調査の結果と対策](#調査の結果と対策) の対策と文書の記載が済んでいること。
 - [知見の反映の計画](#知見の反映の計画) の文書とコメントが、変更と同じ変更の中で改められていること。
 - 対象の Markdown に、`text_style_jp.py` の指摘が残っていないこと。
 
@@ -562,10 +573,10 @@ Table: 正本の文書への反映
 | `app/cplat/docs/functional-spec/trace.md` | FAT 系のボリュームで、作り直しの検出が誤って働く場合があること |
 | `app/cplat/docs/api-cheatsheet.md` | `cplat_file_id_equals()`、拡張パスの上限のマクロ、長いパスを受け取る領域の用意の方法、`cplat_fopen_temp()` の削除の記載 |
 | `app/cplat/docs/coding-guideline.md` | パスを受け取る領域の規則 (短いパスで足りる場合と、長いパスを扱う場合のマクロの使い分け。長いパスの領域はヒープに確保すること)。Windows のパスを OS へ渡す場合に、共通の変換を使うこと |
-| `app/cplat/docs/prerequisites.md` | DLL に依存する実行ファイルの配置の制約と回避策。`longPathAware` と `LongPathsEnabled` の関係。接頭辞を付けても長さの制限を外せない操作 (見つかった場合) |
+| `app/cplat/docs/prerequisites.md` | `longPathAware` と `LongPathsEnabled` の関係。接頭辞を付けても長さの制限を外せない操作 (見つかった場合) |
 | `app/cplat/docs/proposals/file-copy-design.md` | `cplat_file_id` の説明 (`volume` と `index` の形) |
-| `framework/makefw/docs/windows-utf8-console.md` | [文書に記載する手順](#文書に記載する手順) の内容 |
-| `framework/makefw/docs/path-restrictions.md` | Windows だけにある成果物の数え方 |
+| `framework/makefw/docs/windows-utf8-console.md` | [文書に記載する手順](#文書に記載する手順) の内容。マニフェストを EXE だけに埋め込むことと、その理由 (`path-restrictions.md` を参照) |
+| `framework/makefw/docs/path-restrictions.md` | Windows だけにある成果物の数え方。マニフェストを埋め込んだ DLL の起動の制約と回避策 |
 | `framework/makefw/docs/build-configurations.md` | マニフェストのファイル名 |
 
 - 機能仕様には、関数名、型名、実装の方式を記載しません。利用側から見た振る舞いと制約だけを記載します。

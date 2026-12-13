@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-13 20:38:37 JST
+最終更新日時: 2026-12-13 20:43:09 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)。削除されている場合があります。
@@ -2178,7 +2178,7 @@ B を選択されました (対話での回答「Q41はB」)。cplat_internal_so
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -2207,12 +2207,19 @@ Table: 案ごとの違い
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) makefw で、マニフェストを EXE だけに埋め込み、DLL には埋め込まない。
-- [ ] B: 対策せず、制約と回避策を文書に記載する。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) makefw で、マニフェストを EXE だけに埋め込み、DLL には埋め込まない。
+- ➖ B: 対策せず、制約と回避策を文書に記載する。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-13 20:42:49 JST (ファイルの保存時刻)
+
+**Assessment**
+
+A を選択されました。makefw で、マニフェストを EXE のリンクだけに埋め込み、DLL のリンク (`LIB_TYPE` が `shared` または `both`) には埋め込みません。cplat の DLL は長いパスに置いても、依存する実行ファイルの起動を妨げなくなります。最終仕様の未確定の事項 U-3 を、この回答で確定します。
 
 **Recommendation**
 
@@ -2228,7 +2235,7 @@ Table: 案ごとの違い
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -2247,13 +2254,20 @@ Table: 案ごとの違い
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `framework/makefw/docs/path-restrictions.md` に制約と回避策を記載し、`windows-utf8-console.md` のマニフェストの説明から参照する。
-- [ ] B: `app/cplat/docs/prerequisites.md` の「アプリケーションへの制約」に記載する。
-- [ ] C: A と B の両方に記載する。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `framework/makefw/docs/path-restrictions.md` に制約と回避策を記載し、`windows-utf8-console.md` のマニフェストの説明から参照する。
+- ➖ B: `app/cplat/docs/prerequisites.md` の「アプリケーションへの制約」に記載する。
+- ➖ C: A と B の両方に記載する。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-13 20:42:49 JST (ファイルの保存時刻)
+
+**Assessment**
+
+A を選択されました。制約 (マニフェストを埋め込んだ DLL を、完全なパスが 251 文字以上の場所に置くと、依存する実行ファイルが `0xC0000106` で起動できない) と回避策を `framework/makefw/docs/path-restrictions.md` に記載し、`windows-utf8-console.md` のマニフェストの説明から参照します。`app/cplat/docs/prerequisites.md` には制約として記載しません。
 
 **Recommendation**
 

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-13 17:09:02 JST
+最終更新日時: 2026-12-13 20:43:48 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -30,6 +30,7 @@ Table: Windows の長いパスの決定
 | [LADR-011](#ladr-011-検証機を待つ間の後続の案件) | 検証機を待つ間の後続の案件 | 2026-12-13 | [Q-033](261213-windows-long-path-cplat-discussion.md#q-033-検証機を待つ間の依存する案件の扱い) |
 | [LADR-012](#ladr-012-内部の後始末の段) | 内部の後始末の段 | 2026-12-13 | [Q-040](261213-windows-long-path-cplat-discussion.md#q-040-内部の後始末を行う仕組み) |
 | [LADR-013](#ladr-013-winsock-の後始末) | Winsock の後始末 | 2026-12-13 | [Q-041](261213-windows-long-path-cplat-discussion.md#q-041-winsock-の後始末の扱い) |
+| [LADR-014](#ladr-014-マニフェストを埋め込んだ-dll-の起動の制約) | マニフェストを埋め込んだ DLL の起動の制約 | 2026-12-13 | [Q-042](261213-windows-long-path-cplat-discussion.md#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策)、[Q-043](261213-windows-long-path-cplat-discussion.md#q-043-マニフェストを埋め込んだ-dll-の制約の記載先) |
 
 ## LADR-001 ファイル識別子の構造体と比較の関数
 
@@ -359,3 +360,28 @@ Winsock の後始末は行わず、プロセスの終了時に OS の回収に�
 ### 経緯
 
 - [Q-041](261213-windows-long-path-cplat-discussion.md#q-041-winsock-の後始末の扱い) で B を選択。呼ばないことにして、関数を削除し、宣言と規範の記載を実態に合わせます。
+
+## LADR-014 マニフェストを埋め込んだ DLL の起動の制約
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-13
+
+### 背景と課題
+
+cplat の DLL に依存する実行ファイルを、`MAX_PATH` を超えるディレクトリから `\\?\` なしで起動すると、子プロセスが `0xC0000106` で終了します (BL-024)。原因を特定した後の対策と、制約の記載先が決まっていませんでした。
+
+### 得られた事実
+
+- 段階 9 の調査 (c-mod-sub-win、2026-12-13、build 26300、`LongPathsEnabled=1`) で、ローダーが DLL に埋め込まれたマニフェストのアクティベーション コンテキストを作る段 (`BasepCreateActCtx`) で `0xC0000106` を受けることを、ローダーの記録で確かめました。
+- 失敗の境界は DLL の完全なパスの長さで、250 文字以下は成功、251 文字以上は失敗です。
+- cplat と無関係の DLL でも、マニフェストを埋め込むと同じく失敗し、埋め込まなければ成功します。cplat の DLL からマニフェストを取り除くと起動できました。
+- cplat の DLL にマニフェストが入るのは、`framework/makefw/makefiles/_flags.mk` が `WIN32_MANIFEST` の指定で `/MANIFEST:EMBED` を DLL のリンクにも付けているためです。
+
+### 決定
+
+makefw は、マニフェストを EXE のリンクだけに埋め込み、DLL のリンクには埋め込みません。制約と回避策は `framework/makefw/docs/path-restrictions.md` に記載し、`framework/makefw/docs/windows-utf8-console.md` のマニフェストの説明から参照します。`app/cplat/docs/prerequisites.md` には、この制約を記載しません。
+
+### 経緯
+
+- [Q-042](261213-windows-long-path-cplat-discussion.md#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) で A を選択。makefw で、マニフェストを EXE だけに埋め込み、DLL には埋め込みません。
+- [Q-043](261213-windows-long-path-cplat-discussion.md#q-043-マニフェストを埋め込んだ-dll-の制約の記載先) で A を選択。`path-restrictions.md` に制約と回避策を記載し、`windows-utf8-console.md` から参照します。
