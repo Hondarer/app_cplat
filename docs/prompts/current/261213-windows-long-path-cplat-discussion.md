@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-13 17:09:02 JST
+最終更新日時: 2026-12-13 20:38:37 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)。削除されている場合があります。
@@ -2173,3 +2173,94 @@ B を選択されました (対話での回答「Q41はB」)。cplat_internal_so
 **Related**
 
 [Q-040](#q-040-内部の後始末を行う仕組み)
+
+### Q-042 マニフェストを埋め込んだ DLL の起動の制約への対策
+
+**Status**
+
+未回答
+
+**Question**
+
+段階 9 で特定した「マニフェストを埋め込んだ DLL を長いパスに置くと、依存する実行ファイルが起動できない」制約に対して、cplat の側でどの対策を取りますか (最終仕様の未確定の事項 U-3)。
+
+**Context**
+
+- **経緯と背景**: 段階 9 の調査 (c-mod-sub-win、2026-12-13。Windows 10 Pro for Workstations 26H2、build 26300.10253、`LongPathsEnabled=1`、一般ユーザー) で、原因を特定しました。
+    - ローダーは DLL の探索とマップには成功し、その後、DLL に埋め込まれたマニフェスト (`RT_MANIFEST` の id 2) のアクティベーション コンテキストを作る段で失敗します。ローダーの記録は `SXS: BasepCreateActCtx() Calling csrss server failed. Status = 0xc0000106` と `LdrpFindDllActivationContext - ERROR` です。
+    - 失敗の境界は、実行ファイルではなく DLL の完全なパスの長さで決まります (250 文字以下は成功、251 文字以上は `0xC0000106`)。実行ファイルのパスが 248 文字でも、DLL のパスが 251 文字なら失敗します。
+    - cplat に固有ではありません。cplat と無関係の自作の DLL にマニフェストだけを埋め込むと同じく失敗し、埋め込まない同じ DLL は成功します。
+    - cplat の 3 つの DLL (`libcplat.dll`、`libcjson_app.dll`、`libzlib_app.dll`) からマニフェストだけを取り除いた複製では、長いパスから起動できました。
+    - 子のマニフェスト (`longPathAware` の有無) は結果を変えません。`lpApplicationName` に `\\?\` 付きのパスを渡すと起動できます。DLL を短いパスの別のディレクトリに置き、`PATH` か `SetDllDirectory` で解決させても起動できます。
+- **cplat の DLL にマニフェストが入る理由**: `app/makepart.mk` の `WIN32_MANIFEST = standard` を受けて、`framework/makefw/makefiles/_flags.mk` が `LDFLAGS += /MANIFEST:EMBED /MANIFESTINPUT:...` を加えます。同じファイルのコメントは「Windows EXE のみ」としていますが、DLL のリンクにも効いています。
+- **DLL のマニフェストの役割**: マニフェストの `activeCodePage` と `longPathAware` は、プロセス全体の設定で、アプリケーション (EXE) のマニフェストに書く設定です (see: https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation と see: https://learn.microsoft.com/en-us/windows/apps/design/globalizing/use-utf8-code-page)。DLL に埋め込んでも効かないと考えられます (実験では確かめていません)。
+- **makefw で EXE だけに埋め込む場合**: DLL のリンク (`LIB_TYPE` が `shared` または `both`) では `/MANIFEST:EMBED` を付けないようにします。cplat を含め、makefw でビルドするすべての DLL からマニフェストがなくなります。確認は、`framework/makefw` の単体テストと、cplat の DLL にマニフェストがないことの確認、長いパスからの起動の確認です。
+
+Table: 案ごとの違い
+
+| 案 | cplat の DLL | 利用側の制約 | 変える箇所 |
+| --- | --- | --- | --- |
+| A | マニフェストを埋め込まない | なくなる (マニフェストを埋め込んだ第三者の DLL には残る) | `framework/makefw` の `_flags.mk` とテスト、文書 |
+| B | 今のまま | 残る。回避策 (`\\?\` 付きの起動、DLL を短いパスに置く) を文書に記載する | 文書だけ |
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) makefw で、マニフェストを EXE だけに埋め込み、DLL には埋め込まない。
+- [ ] B: 対策せず、制約と回避策を文書に記載する。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 利用側に制約を残さないこと、makefw の記載 (「Windows EXE のみ」) と動作を一致させること  
+理由: DLL のマニフェストは、`activeCodePage` と `longPathAware` の目的に役立たず、長いパスでの起動を妨げるだけです。原因と回避の効果は実験で確かめています。B では、cplat を使うすべての利用者が、配置や起動の方法に制約を負います。
+
+**Related**
+
+[Q-043](#q-043-マニフェストを埋め込んだ-dll-の制約の記載先)
+
+### Q-043 マニフェストを埋め込んだ DLL の制約の記載先
+
+**Status**
+
+未回答
+
+**Question**
+
+「マニフェストを埋め込んだ DLL を長いパスに置くと、依存する実行ファイルが起動できない」という一般の制約を、どの文書に記載しますか。
+
+**Context**
+
+- **経緯と背景**: 最終仕様は、制約が DLL への依存の一般のものだった場合の記載先を、結果を示したうえでユーザーに確認するとしています。調査の結果は [Q-042](#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) の Context のとおり、マニフェストを埋め込んだ DLL に一般の制約でした。
+- **記載する内容**: 観測した Windows の版、失敗する条件 (DLL の完全なパスが 251 文字以上で、DLL にマニフェストが埋め込まれている)、回避策 (`lpApplicationName` に `\\?\` 付きのパスを渡す、DLL を短いパスに置く、DLL にマニフェストを埋め込まない)。
+- **候補の文書**:
+    - `framework/makefw/docs/path-restrictions.md`: Windows のパスの制約をまとめた makefw の文書です。マニフェストを埋め込む仕組みも makefw にあります。
+    - `framework/makefw/docs/windows-utf8-console.md`: `standard.manifest` (`activeCodePage` と `longPathAware`) を説明する文書です。
+    - `app/cplat/docs/prerequisites.md` の「アプリケーションへの制約」: cplat の利用者向けの前提条件です。[Q-042](#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) で A を選んだ場合、cplat の DLL はこの制約を受けなくなります。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `framework/makefw/docs/path-restrictions.md` に制約と回避策を記載し、`windows-utf8-console.md` のマニフェストの説明から参照する。
+- [ ] B: `app/cplat/docs/prerequisites.md` の「アプリケーションへの制約」に記載する。
+- [ ] C: A と B の両方に記載する。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 制約の性質 (cplat に固有でない) に合った文書に置くこと、同じ内容を複数の正本に重ねないこと  
+理由: 制約は DLL へのマニフェストの埋め込みという makefw の仕組みに関わり、cplat 以外の DLL にも当てはまります。[Q-042](#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) で A を選んだ場合、cplat の利用者向けの文書に制約として書く対象がなくなります。B を選んだ場合 (cplat の DLL に制約が残る場合) は、cplat の利用者向けにも記載が要るため、C が適します。
+
+**Related**
+
+[Q-042](#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策)
