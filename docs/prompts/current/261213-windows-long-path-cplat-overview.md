@@ -186,6 +186,7 @@ Table: 対象の残課題
 | 2026-12-13 11:29 | 段階 2 の Windows での確認 | c-mod-sub-win がルート 90169fca で確かめました。testfw は make (2938 秒) と make test (1045 秒) が成功し、MSVC のエラーと警告は 0 件です。cplat の crt は 472 件、win32 は 29 件、trace は 180 件がすべて成功しました。未解決の mock のシンボルはなく、内容のある .warn もありません。段階 2 を完了にしました |
 | 2026-12-13 14:30 | 段階 3 の修正と段階 4 の実装 | Windows の再確認で失敗した sysStatPathConversionTest.makedirs_intermediate_invalid_encoding_skips_os_calls は、段階 3 で crt_check_wpath_length() を廃止した際に cplat_makedirs() のパス全体の事前の検査が消えた退行でした。Windows で全体を native_path の変換で先に検査する形に戻しました。段階 4 は kiro-cli (sonnet) が製品コードを書き、テストと文書が未完了のため opus に仕上げを依頼しました。opus が fstat の差し替えが効かないとして既存のテスト 3 件を削除していたため、file_id.c を TEST_SRCS に移してテストを戻しました。traceFileTest の識別子の代入、mock のライブラリの作り直しの漏れも直しました |
 | 2026-12-13 15:22 | 段階 5 の実装と版 5 の質問 | kiro-cli (opus) が報告先と実行ファイルのパスの動的な確保と、検証の表のテストを実装しました。最終仕様の「cplat の内部の終了処理で解放」は、ライブラリ全体の終了処理がないため一意に決まらず、Q-039 にしました。Windows の再確認で失敗した 4 件 (pathIdentityTest の差し替えの対象、fileIdTest の期待) を直し、段階 5 と合わせて push しました |
+| 2026-12-13 15:56 | 段階 4 と 5 の Windows での確認 | 段階 4 の修正は fileIdTest が成功し、pathIdentityTest の 1 件は、切り替えの対象のエラー (ERROR_INVALID_PARAMETER) を失敗として注入していたテストの誤りでした。段階 5 の 2 件は、報告の書き込みが CreateFileU (libcplat の関数) を通るのに CreateFileW の mock で確かめていたテストの誤りでした。3 件を直して push しました。ADD_SRCS から TEST_SRCS へ移したソースのオブジェクトが作り直されない makefw の問題は、残課題一覧の BL-001 に記録しました |
 
 ## 反映と検証の記録
 
