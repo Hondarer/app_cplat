@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-13 09:29:12 JST
+最終更新日時: 2026-12-13 09:32:09 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -50,8 +50,8 @@
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (対象の 8 件がすべて段階に割り当てられていること、未確定の事項が実機の結果待ちの 2 件だけであることを確認。対策元の残課題一覧の 8 件を「対応中」にし、最終仕様のパスを記録)
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 前提合意版 4 の最終仕様を 2026-12-13 09:29:12 JST に承認)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (段階の番号と順序は最終仕様の「作業の段階と順序」に従う。各段階の完了時に対策元の残課題一覧の該当課題を更新)
-    - 🔁️ 4.0. 段階 0: 実装の最初に実機で確かめる事項 (V-1 から V-6) の確認 (c-mod-sub-win)。あわせて、test-bed マシンの条件の確認を c-mod-sub-win に依頼 (V-1 から V-6 を c-mod-sub-win に、test-bed マシンの条件を test-bed-admin に依頼済み)
-    - ⏸️ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え
+    - ✅ 4.0. 段階 0: 実装の最初に実機で確かめる事項 (V-1 から V-6) の確認 (c-mod-sub-win)。あわせて、test-bed マシンの条件の確認を c-mod-sub-win に依頼 (結果は「反映と検証の記録」。V-3 は検証機で確認)
+    - 🔁️ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え (kiro-cli (claude-sonnet-5.5) に実装を依頼済み)
     - ⏸️ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない
     - ⏸️ 4.3. 段階 3: `PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX`、共通の変換 (`prod/include_internal/cplat/crt/`、`prod/libsrc/cplat/crt/`)、crt の全体の対応、返すパスの形の変更 (BL-018、BL-022)
     - ⏸️ 4.4. 段階 4: ファイルの識別子 (BL-021: `cplat_file_id`、`cplat_file_id_equals()`、照会の共通化と切り替え、トレースのファイル出力、mock、exportTest、api-cheatsheet)
@@ -179,7 +179,22 @@ Table: 対象の残課題
 | 2026-12-13 09:16 | 検証機の条件の確認の依頼 | Q-038 の補足に従い、test-bed マシンの条件 (エディションと ReFS、管理者権限、FAT 系、UNC の共有、`LongPathsEnabled`、Process Monitor、作業環境) の確認を c-mod-sub-win に依頼しました (確認だけ) |
 | 2026-12-13 09:17 | 検証機の条件の確認の結果 | c-mod-sub-win から、test-bed マシンへの接続手段がなく、7 項目とも分からないとの回答を受けました。セッションの一覧には test-bed-admin (Remote Control、offline) があります。c-mod-sub-win の作業用の機械は Windows 11 Pro for Workstations (ビルド 10.0.26300) で、ReFS を作れるエディションです。確認の相手をユーザーに確認します |
 | 2026-12-13 09:29 | 第 2 ゲートの通過と段階 0 の着手 | ユーザーの指示 (「P04 の最終仕様を承認する。test-bed-adminは起動しておいた。」、2026-12-13 09:29:12 JST に受領) で、前提合意版 4 の最終仕様が承認されました。段階 0 として、V-1 から V-6 の実機の確認を c-mod-sub-win に、test-bed マシンの条件の確認を test-bed-admin に依頼しました |
+| 2026-12-13 09:30 | test-bed マシンの条件の確認の結果 | test-bed-admin から回答を受けました (読み取りだけ)。満たす: Windows 11 Enterprise (ビルド 26300、開発ドライブ (ReFS) が有効。通常の ReFS の作成は未確認)、管理者権限 (昇格済み)、FAT 系の VHD (diskpart で作成の見込み)、SMB の共有 (作成の見込み)、`LongPathsEnabled` の切り替え (現在 0)。満たさない: Process Monitor (未導入。winget で導入可)、作業環境 (MSVC、Python、Git、リポジトリがない)。同じマシンで別リポジトリの案件が Hyper-V のチェックポイントを使う予定があり、構成を変える時期の調整が要ります。Process Monitor と作業環境の導入、時期の調整は、段階 11 の前にユーザーに確認します |
+| 2026-12-13 09:32 | 段階 0 の完了 | c-mod-sub-win から V-1 から V-6 の結果を受けました。最終仕様の変更は不要で、未確定の事項 U-4 (接頭辞でも制限を外せない操作) は、作業ディレクトリの指定と変更が該当すると分かったため、最終仕様の規則どおり制約として文書に記載します。ユーザーの指示 (kiro-cli の積極利用をサブエージェントにも伝える。test-bed-admin のマシンには kiro-cli がない) により、c-mod-sub-win に kiro-cli の積極利用を伝えました |
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+### 段階 0: 実機の確認 (c-mod-sub-win、2026-12-13)
+
+環境: Windows 11 Pro for Workstations 26H2 (ビルド 10.0.26300.10253)、`LongPathsEnabled` は 1、MSVC 14.50、`longPathAware` を宣言しないプロセス。
+
+Table: 段階 0 の結果
+
+| 番号 | 結果 | 実装と文書への扱い |
+| --- | --- | --- |
+| V-1 | CRT のワイド文字の 7 関数は、`\\?\` 付きのパス (短いものと 323 から 329 文字) をすべて受け付けました | Win32 の API への置き換えは不要です |
+| V-2 | `GetFullPathNameW()` は、長いパスを宣言していないプロセスでも 260 文字以上の結果を返しました。末尾のドットと空白を削り、`..` を畳み (ルートと共有名より上には出ない)、`/` を `\` に置き換えます。`\\?\` と `//?/` で始まる入力も正規化し、`//?/` は `\\?\` に変えます | 共通の変換の手順 2 (拡張パスは `GetFullPathNameW()` に渡さない) と手順 3 は、最終仕様のまま実装します |
+| V-3 | この機械には FAT 系のボリュームがありません | 検証機での確認に含めます |
+| V-4 | 248 から 259 文字のディレクトリの作成は、接頭辞なしで失敗し (エラー 206)、接頭辞付きで成功しました。247 文字以下は接頭辞なしで成功しました。260 文字以上ではエラーが 3 に変わります。`_wmkdir` はどちらの失敗も `ENOENT` に写します | しきい値 248 文字の根拠として、コードのコメントに残します |
+| V-5 | 313 文字のディレクトリで、`CreateProcessW` の作業ディレクトリの指定 (エラー 267) と `SetCurrentDirectoryW` (エラー 206) は、接頭辞を付けても失敗しました。`LoadLibraryExW` は接頭辞なしでも成功しました (データ ファイルとしての読み込みだけ、接頭辞なしで失敗) | 最終仕様の規則どおり、作業ディレクトリの指定と変更を、長いパスで使えない制約として文書に記載します。`LoadLibraryExW` の結果は段階 9 の調査の材料にします |
+| V-6 | `ShellExecuteExW` の引数は、実行ファイルのパスを含めて 32767 文字 (終端を含む) まで渡せました。`ShellExecuteExW` に独自の上限はありませんでした | 昇格プロセスの報告先のパスの実際の上限として、文書に記載します |
