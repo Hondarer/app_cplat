@@ -1020,6 +1020,9 @@ int cplat_file_copy_security(const char *src_path, const char *dst_path, cplat_e
         PSID owner = NULL;
         PSID group = NULL;
         PACL dacl = NULL;
+        PSECURITY_DESCRIPTOR dst_sd = NULL;
+        PSID dst_owner = NULL;
+        PSID dst_group = NULL;
         SECURITY_DESCRIPTOR_CONTROL control = 0U;
         DWORD revision = 0U;
         SECURITY_INFORMATION set_info;
@@ -1074,9 +1077,42 @@ int cplat_file_copy_security(const char *src_path, const char *dst_path, cplat_e
          * 引き継ぎ先に所有者、グループ、DACL を設定する。
          * 継承の保護の有無も引き継ぐ。指定しないと、引き継ぎ先の親ディレクトリから継承する ACE が加わり、
          * 引き継ぎ元と読める利用者が変わるためである。
+         * 所有者とグループは、引き継ぎ先と異なる場合だけ指定する。同じ値でも指定すると WRITE_OWNER の権利が要り、
+         * 実行ユーザーに変更 (M) の権利しかないディレクトリでは拒否されるためである。
          * see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-setnamedsecurityinfow
          */
-        set_info = OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION;
+        set_info = DACL_SECURITY_INFORMATION;
+        result = GetNamedSecurityInfoW(wdst_path, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION,
+                                       &dst_owner, &dst_group, NULL, NULL, &dst_sd);
+        if (result != ERROR_SUCCESS)
+        {
+            LocalFree(psd);
+            cplat_free(wsrc_path);
+            cplat_free(wdst_path);
+
+            if (result == ERROR_FILE_NOT_FOUND || result == ERROR_PATH_NOT_FOUND)
+            {
+                return cplat_internal_error_report_errno(detail_out, ENOENT);
+            }
+            else if (result == ERROR_ACCESS_DENIED)
+            {
+                return cplat_internal_error_report_errno(detail_out, EACCES);
+            }
+
+            return cplat_internal_error_report_windows_error(detail_out, result);
+        }
+
+        if (owner != NULL && (dst_owner == NULL || !EqualSid(owner, dst_owner)))
+        {
+            set_info |= OWNER_SECURITY_INFORMATION;
+        }
+
+        if (group != NULL && (dst_group == NULL || !EqualSid(group, dst_group)))
+        {
+            set_info |= GROUP_SECURITY_INFORMATION;
+        }
+
+        LocalFree(dst_sd);
         set_info |= ((control & SE_DACL_PROTECTED) != 0U) ? PROTECTED_DACL_SECURITY_INFORMATION
                                                           : UNPROTECTED_DACL_SECURITY_INFORMATION;
         result = SetNamedSecurityInfoW(wdst_path, SE_FILE_OBJECT, set_info, owner, group, dacl, NULL);
