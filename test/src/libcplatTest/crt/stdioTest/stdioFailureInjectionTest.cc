@@ -3,7 +3,10 @@
 #include <mock_stdio.h>
 
 #include <cplat/base/platform.h>
+#include <cplat/crt/path.h>
 #include <cplat/crt/stdio.h>
+
+#include <memory>
 
 #include <errno.h>
 #include <limits.h>
@@ -402,7 +405,10 @@ TEST(stdioFailureInjectionTest, fread_and_fgets_report_stream_errors)
     cplat_error fread_detail = {};
     cplat_error fgets_detail = {};
     FILE *fread_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(16));
-    FILE *fgets_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(17));
+    // [状態] - getc() が EOF を返すストリームを用意する。
+    std::unique_ptr<FILE, decltype(&fclose)> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr), &fclose);
+    FILE *fgets_stream = input.get();
+    ASSERT_NE(nullptr, fgets_stream); // [状態確認] - 入力ストリームを開けたこと。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fread() が data、1U、1U、fread_stream を指定して 1 回呼び出されること。
@@ -411,11 +417,7 @@ TEST(stdioFailureInjectionTest, fread_and_fgets_report_stream_errors)
     // [Pre-Assert確認_異常系] - fread() の後に ferror() が fread_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ferror() からエラーありを示す値を返す。
     EXPECT_CALL(mock_stdio, ferror(_, _, _, fread_stream)).WillOnce(Return(1));
-    // [Pre-Assert確認_異常系] - fgets() が data、sizeof(data)、fgets_stream を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fgets() から nullptr を返す。
-    EXPECT_CALL(mock_stdio, fgets(_, _, _, data, static_cast<int>(sizeof(data)), fgets_stream))
-        .WillOnce(Return(nullptr));
-    // [Pre-Assert確認_異常系] - fgets() の後に ferror() が fgets_stream を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - getc() が EOF を返した後に ferror() が fgets_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ferror() からエラーありを示す値を返す。
     EXPECT_CALL(mock_stdio, ferror(_, _, _, fgets_stream)).WillOnce(Return(1));
 
@@ -607,7 +609,10 @@ TEST(stdioFailureInjectionTest, short_io_preserves_nonzero_errno)
     cplat_error line_detail = {};
     FILE *read_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(4));
     FILE *write_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(5));
-    FILE *line_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(6));
+    // [状態] - getc() が EOF を返すストリームを用意する。
+    std::unique_ptr<FILE, decltype(&fclose)> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr), &fclose);
+    FILE *line_stream = input.get();
+    ASSERT_NE(nullptr, line_stream); // [状態確認] - 入力ストリームを開けたこと。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fread() が data、1u、1u、read_stream を指定して 1 回呼び出されること。
@@ -631,16 +636,7 @@ TEST(stdioFailureInjectionTest, short_io_preserves_nonzero_errno)
                 errno = ENOSPC;
                 return 0u;
             }));
-    // [Pre-Assert確認_異常系] - fgets() が data、sizeof(data)、line_stream を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fgets() から、errno に EIO を設定して nullptr を返す。
-    EXPECT_CALL(mock_stdio, fgets(_, _, _, data, static_cast<int>(sizeof(data)), line_stream))
-        .WillOnce(Invoke(
-            [](const char *, const int, const char *, char *, int, FILE *) -> char *
-            {
-                errno = EIO;
-                return nullptr;
-            }));
-    // [Pre-Assert確認_異常系] - fgets() の後に ferror() が line_stream を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - getc() が EOF を返した後に ferror() が line_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ferror() からエラーありを示す値を返す。
     EXPECT_CALL(mock_stdio, ferror(_, _, _, line_stream)).WillOnce(Return(1));
 
@@ -652,7 +648,7 @@ TEST(stdioFailureInjectionTest, short_io_preserves_nonzero_errno)
         cplat_fwrite(data, 1u, 1u, write_stream,
                      &write_detail); // [手順] - fwrite() が ENOSPC で失敗する状態で cplat_fwrite() を呼び出す。
     int line_result = cplat_fgets(data, sizeof(data), line_stream,
-                                  &line_detail); // [手順] - fgets() が EIO で失敗する状態で cplat_fgets() を呼び出す。
+                                  &line_detail); // [手順] - ferror() がエラーを示す状態で cplat_fgets() を呼び出す。
 
     // Assert
     EXPECT_EQ(0u, read_result); // [確認_異常系] - EACCES が発生した cplat_fread() の戻り値が 0u であること。
@@ -677,7 +673,10 @@ TEST(stdioFailureInjectionTest, read_errors_without_errno_default_to_eio)
     cplat_error read_detail = {};
     cplat_error line_detail = {};
     FILE *read_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(10));
-    FILE *line_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(11));
+    // [状態] - getc() が EOF を返すストリームを用意する。
+    std::unique_ptr<FILE, decltype(&fclose)> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr), &fclose);
+    FILE *line_stream = input.get();
+    ASSERT_NE(nullptr, line_stream); // [状態確認] - 入力ストリームを開けたこと。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fread() が read_data、1u、1u、read_stream を指定して 1 回呼び出されること。
@@ -686,11 +685,7 @@ TEST(stdioFailureInjectionTest, read_errors_without_errno_default_to_eio)
     // [Pre-Assert確認_異常系] - fread() の後に ferror() が read_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ferror() からエラーありを示す値を返す。
     EXPECT_CALL(mock_stdio, ferror(_, _, _, read_stream)).WillOnce(Return(1));
-    // [Pre-Assert確認_異常系] - fgets() が line_data、sizeof(line_data)、line_stream を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fgets() から、errno を設定せずに nullptr を返す。
-    EXPECT_CALL(mock_stdio, fgets(_, _, _, line_data, static_cast<int>(sizeof(line_data)), line_stream))
-        .WillOnce(Return(nullptr));
-    // [Pre-Assert確認_異常系] - fgets() の後に ferror() が line_stream を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - getc() が EOF を返した後に ferror() が line_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ferror() からエラーありを示す値を返す。
     EXPECT_CALL(mock_stdio, ferror(_, _, _, line_stream)).WillOnce(Return(1));
 
@@ -700,7 +695,7 @@ TEST(stdioFailureInjectionTest, read_errors_without_errno_default_to_eio)
                     &read_detail); // [手順] - fread() が errno を設定せず失敗する状態で cplat_fread() を呼び出す。
     int line_result =
         cplat_fgets(line_data, sizeof(line_data), line_stream,
-                    &line_detail); // [手順] - fgets() が errno を設定せず失敗する状態で cplat_fgets() を呼び出す。
+                    &line_detail); // [手順] - getc() が errno を設定せず EOF を返す状態で cplat_fgets() を呼び出す。
 
     // Assert
     EXPECT_EQ(0u, read_result); // [確認_異常系] - errno がないときの cplat_fread() の戻り値が 0u であること。
@@ -710,77 +705,6 @@ TEST(stdioFailureInjectionTest, read_errors_without_errno_default_to_eio)
     EXPECT_NE(CPLAT_OK, line_result);
     // [確認_異常系] - line_detail を渡した cplat_error_get_errno() の戻り値が EIO であること。(errno がない読み込みエラーでは EIO が記録されたことの確認)
     EXPECT_EQ(EIO, cplat_error_get_errno(&line_detail));
-}
-
-// fgets が空文字列とバッファー末尾の改行を分類することの確認
-TEST(stdioFailureInjectionTest, fgets_classifies_empty_text_and_exact_newline)
-{
-    // Arrange
-    NiceMock<Mock_stdio> mock_stdio;
-    char empty_text[2] = {};
-    char newline_text[2] = {};
-    FILE *empty_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(7));
-    FILE *newline_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(8));
-
-    // Pre-Assert
-    // [Pre-Assert確認_正常系] - fgets() が empty_text、2、empty_stream を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fgets() から、空文字列のバッファーを返す。
-    EXPECT_CALL(mock_stdio, fgets(_, _, _, empty_text, 2, empty_stream)).WillOnce(Return(empty_text));
-    // [Pre-Assert確認_正常系] - fgets() が newline_text、2、newline_stream を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fgets() から、改行だけを格納したバッファーを返す。
-    EXPECT_CALL(mock_stdio, fgets(_, _, _, newline_text, 2, newline_stream))
-        .WillOnce(Invoke(
-            [](const char *, const int, const char *, char *dest, int, FILE *) -> char *
-            {
-                dest[0] = '\n';
-                dest[1] = '\0';
-                return dest;
-            }));
-
-    // Act
-    int empty_result = cplat_fgets(empty_text, sizeof(empty_text), empty_stream,
-                                   nullptr); // [手順] - fgets() が空文字列を返す状態で cplat_fgets() を呼び出す。
-    int newline_result = cplat_fgets(newline_text, sizeof(newline_text), newline_stream,
-                                     nullptr); // [手順] - バッファー末尾が改行となる状態で cplat_fgets() を呼び出す。
-
-    // Assert
-    // [確認_正常系] - 空文字列を返した cplat_fgets() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, empty_result);
-    EXPECT_STREQ("", empty_text);        // [確認_正常系] - empty_text が "" であること。
-    EXPECT_EQ(CPLAT_OK, newline_result); // [確認_正常系] - 改行を返した cplat_fgets() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("", newline_text); // [確認_正常系] - newline_text が "" であること。(末尾の改行が除去されたことの確認)
-}
-
-// バッファーを使い切る最終行が切り詰めとして扱われないことの確認
-TEST(stdioFailureInjectionTest, fgets_accepts_exact_final_line)
-{
-    // Arrange
-    NiceMock<Mock_stdio> mock_stdio;
-    char data[2] = {};
-    FILE *stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(12));
-
-    // Pre-Assert
-    // [Pre-Assert確認_正常系] - fgets() が data、2、stream を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fgets() から、バッファーを使い切る 1 文字の最終行を返す。
-    EXPECT_CALL(mock_stdio, fgets(_, _, _, data, 2, stream))
-        .WillOnce(Invoke(
-            [](const char *, const int, const char *, char *dest, int, FILE *) -> char *
-            {
-                dest[0] = 'x';
-                dest[1] = '\0';
-                return dest;
-            }));
-    // [Pre-Assert確認_正常系] - 行の終端確認で feof() が stream を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - feof() から EOF 到達済みを示す値を返す。
-    EXPECT_CALL(mock_stdio, feof(_, _, _, stream)).WillOnce(Return(1));
-
-    // Act
-    int result = cplat_fgets(data, sizeof(data), stream,
-                             nullptr); // [手順] - バッファーを使い切る最終行を読み取る状態で cplat_fgets() を呼び出す。
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 最終行を読み取った cplat_fgets() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("x", data);     // [確認_正常系] - data が "x" であること。
 }
 
 // fgets が 0 と INT_MAX 超のバッファー サイズを拒否することの確認

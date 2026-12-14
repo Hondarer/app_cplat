@@ -293,6 +293,9 @@ MOCK_CPLAT_LINK_IMPL(cplat_fscanf)
 MOCK_CPLAT_LINK_IMPL(cplat_vfscanf)
 MOCK_CPLAT_LINK_IMPL(cplat_snprintf)
 MOCK_CPLAT_LINK_IMPL(cplat_vsnprintf)
+MOCK_CPLAT_LINK_IMPL(cplat_line_buffer_init)
+MOCK_CPLAT_LINK_IMPL(cplat_line_buffer_read)
+MOCK_CPLAT_LINK_IMPL(cplat_line_buffer_dispose)
 MOCK_CPLAT_LINK_IMPL(cplat_fgets)
 MOCK_CPLAT_LINK_IMPL(cplat_fprintf)
 MOCK_CPLAT_LINK_IMPL(cplat_vfprintf)
@@ -1262,6 +1265,9 @@ extern int delegate_real_cplat_fscanf(FILE *stream, const char *format, va_list 
 extern int delegate_real_cplat_vfscanf(FILE *stream, const char *format, va_list args);
 extern int delegate_real_cplat_snprintf(char *dest, size_t dest_size, const char *format, ...);
 extern int delegate_real_cplat_vsnprintf(char *dest, size_t dest_size, const char *format, va_list args);
+extern void delegate_real_cplat_line_buffer_init(cplat_line_buffer *buffer);
+extern int delegate_real_cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, size_t max_bytes, cplat_error *detail_out);
+extern void delegate_real_cplat_line_buffer_dispose(cplat_line_buffer *buffer);
 extern int delegate_real_cplat_fgets(char *dest, size_t dest_size, FILE *stream, cplat_error *detail_out);
 extern int delegate_real_cplat_fprintf(FILE *stream, const char *format, ...);
 extern int delegate_real_cplat_vfprintf(FILE *stream, const char *format, va_list args);
@@ -2273,6 +2279,9 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_vfscanf, (FILE *, const char *, va_list));
     MOCK_METHOD(int, cplat_snprintf, (char *, size_t, const char *));
     MOCK_METHOD(int, cplat_vsnprintf, (char *, size_t, const char *));
+    MOCK_METHOD(void, cplat_line_buffer_init, (cplat_line_buffer *));
+    MOCK_METHOD(int, cplat_line_buffer_read, (cplat_line_buffer *, FILE *, size_t, cplat_error *));
+    MOCK_METHOD(void, cplat_line_buffer_dispose, (cplat_line_buffer *));
     MOCK_METHOD(int, cplat_fgets, (char *, size_t, FILE *, cplat_error *));
     MOCK_METHOD(int, cplat_fprintf, (FILE *, const char *));
     MOCK_METHOD(int, cplat_vfprintf, (FILE *, const char *));

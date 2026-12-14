@@ -401,6 +401,9 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_vfscanf(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_vfscanf));
     ON_CALL(*this, cplat_snprintf(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_snprintf));
     ON_CALL(*this, cplat_vsnprintf(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_snprintf));
+    ON_CALL(*this, cplat_line_buffer_init(_)).WillByDefault(Invoke(delegate_real_cplat_line_buffer_init));
+    ON_CALL(*this, cplat_line_buffer_read(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_line_buffer_read));
+    ON_CALL(*this, cplat_line_buffer_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_line_buffer_dispose));
     ON_CALL(*this, cplat_fgets(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_fgets));
     ON_CALL(*this, cplat_fprintf(_, _)).WillByDefault(Invoke(delegate_real_cplat_fprintf));
     ON_CALL(*this, cplat_vfprintf(_, _)).WillByDefault(Invoke(delegate_real_cplat_fprintf));

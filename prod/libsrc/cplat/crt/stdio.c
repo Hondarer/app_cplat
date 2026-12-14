@@ -14,6 +14,7 @@
  */
 
 #include <cplat/crt/stdio.h>
+#include <cplat/crt/stdio_internal.h>
 #include <cplat/crt/path.h>
 
 #include <cplat/crt/native_path.h>
@@ -35,6 +36,44 @@
     #include <stdlib.h>
     #include <wchar.h>
 #endif /* PLATFORM_ */
+
+/**
+ *  @brief          1 バイトを読み取り、入力の終端と読み取りエラーを区別します。
+ *
+ *  @param[in,out]  stream     入力ストリーム。
+ *  @param[out]     value      読み取ったバイトまたは入力の終端を示す EOF。
+ *  @param[out]     detail_out 失敗時の詳細。NULL を指定できます。
+ *  @return         入力の終端を含む成功時は CPLAT_OK、失敗時は errno に対応する結果コードを返します。
+ */
+static int read_line_byte(FILE *stream, int *value, cplat_error *detail_out);
+
+/**
+ *  @brief          確保済みの領域と行数を保ち、行の内容を空にします。
+ *
+ *  @param[in,out]  buffer     初期化済みの行の領域。
+ */
+static void clear_line(cplat_line_buffer *buffer);
+
+/**
+ *  @brief          終端用の 1 バイトを残して行の末尾に 1 バイトを追加します。
+ *
+ *  @param[in,out]  buffer     読み取り中の行の領域。
+ *  @param[in]      value      追加するバイト。
+ *  @param[in]      limit      終端を含む容量の上限。
+ *  @return         成功時は CPLAT_OK、上限超過時は CPLAT_ERR_LIMIT_EXCEEDED を返します。
+ *  @return         確保に失敗した場合は CPLAT_ERR_OUT_OF_MEMORY を返します。
+ */
+static int append_line_byte(cplat_line_buffer *buffer, int value, size_t limit);
+
+/**
+ *  @brief          行の領域が不足する場合に、上限までの範囲で容量を増やします。
+ *
+ *  @param[in,out]  buffer     初期化済みの行の領域。
+ *  @param[in]      needed     終端を含む必要なバイト数。limit 以下を指定します。
+ *  @param[in]      limit      終端を含む容量の上限。
+ *  @return         成功時は CPLAT_OK、確保に失敗した場合は CPLAT_ERR_OUT_OF_MEMORY を返します。
+ */
+static int reserve_line(cplat_line_buffer *buffer, size_t needed, size_t limit);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -640,9 +679,37 @@ int cplat_vsnprintf(char *dest, const size_t dest_size, const char *format, va_l
 
 /* Doxygen コメントは、宣言に記載 */
 
+void cplat_line_buffer_init(cplat_line_buffer *buffer)
+{
+    buffer->data = NULL;
+    buffer->length = 0;
+    buffer->capacity = 0;
+    buffer->lines_read = 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, const size_t max_bytes, cplat_error *detail_out)
+{
+    return cplat_internal_line_buffer_read(buffer, stream, max_bytes, 1, 1, detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+void cplat_line_buffer_dispose(cplat_line_buffer *buffer)
+{
+    if (buffer != NULL)
+    {
+        cplat_free(buffer->data);
+        cplat_line_buffer_init(buffer);
+    }
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_fgets(char *dest, const size_t dest_size, FILE *stream, cplat_error *detail_out)
 {
-    size_t len;
+    size_t length = 0;
 
     if (dest == NULL || dest_size == 0 || stream == NULL || dest_size > (size_t)INT_MAX)
     {
@@ -650,61 +717,278 @@ int cplat_fgets(char *dest, const size_t dest_size, FILE *stream, cplat_error *d
     }
 
     dest[0] = '\0';
-    errno = 0;
+    cplat_internal_error_record_success(detail_out);
 
-    if (fgets(dest, (int)dest_size, stream) == NULL)
+    for (;;)
     {
-        if (ferror(stream) != 0)
+        int value;
+        int rc = read_line_byte(stream, &value, detail_out);
+        if (rc != CPLAT_OK)
         {
-            /*
-             * Windows UCRT では NUL の書き込み専用ストリームを fgets() で読み取ると、
-             * ストリームのエラー指示は ferror() に反映されても errno が 0 の場合がある。
-             * ferror() はストリームのエラー指示を返すが、errno はシステム呼び出しのエラー値と
-             * 常に一致するとは限らないため、errno == 0 のストリーム エラーを EIO で表す。
-             * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/ferror?view=msvc-170
-             * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/errno-doserrno-sys-errlist-and-sys-nerr?view=msvc-170
-             */
-            int errno_value = errno;
-
-            if (errno_value == 0)
-            {
-                errno_value = EIO;
-            }
-
-            return cplat_internal_error_report_errno(detail_out, errno_value);
+            dest[0] = '\0';
+            return rc;
         }
 
-        /* EOF は OS 呼び出し由来の詳細を持たないため、詳細をクリアして結果コードだけで表す。 */
-        cplat_internal_error_record_success(detail_out);
-        return CPLAT_ERR_EOF;
+        if (value == EOF)
+        {
+            if (length == 0)
+            {
+                return CPLAT_ERR_EOF;
+            }
+
+            break;
+        }
+
+        if (value == '\n')
+        {
+            if (length > 0 && dest[length - 1U] == '\r')
+            {
+                --length;
+            }
+
+            break;
+        }
+
+        if (length == dest_size - 1U)
+        {
+            if (value == '\r')
+            {
+                rc = read_line_byte(stream, &value, detail_out);
+                if (rc != CPLAT_OK)
+                {
+                    dest[0] = '\0';
+                    return rc;
+                }
+
+                if (value == '\n')
+                {
+                    break;
+                }
+            }
+
+            dest[0] = '\0';
+
+            while (value != EOF && value != '\n')
+            {
+                rc = read_line_byte(stream, &value, detail_out);
+                if (rc != CPLAT_OK)
+                {
+                    return rc;
+                }
+            }
+
+            return CPLAT_ERR_BUFFER_TOO_SMALL;
+        }
+
+        dest[length++] = (char)value;
     }
 
-    len = strlen(dest);
-
-    /*
-     * 宛先を使い切っており、かつ改行で終わっていない場合は、行の途中で打ち切られている。
-     * ファイル末尾が改行なしで終わる場合は EOF フラグが立つため、切り詰めと区別できる。
-     * dest_size が 1 のときは len が 0 になり 1 文字も格納できないため、常に切り詰めとして扱う。
-     */
-    if (len + 1 == dest_size && (len == 0 || dest[len - 1] != '\n') && feof(stream) == 0)
-    {
-        dest[0] = '\0';
-        cplat_internal_error_record_success(detail_out);
-        return CPLAT_ERR_BUFFER_TOO_SMALL;
-    }
-
-    /* 末尾の改行文字 (CR、LF) を除去する。 */
-    if (len > 0 && dest[len - 1] == '\n')
-    {
-        len--;
-        dest[len] = '\0';
-    }
-
-    if (len > 0 && dest[len - 1] == '\r')
-    {
-        len--;
-        dest[len] = '\0';
-    }
+    dest[length] = '\0';
 
     return cplat_internal_error_report_success(detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_internal_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, const size_t max_bytes,
+                                    const int strip_bom, const int count_line, cplat_error *detail_out)
+{
+    static const unsigned char bom[] = {0xef, 0xbb, 0xbf};
+    const size_t limit = max_bytes == 0 ? CPLAT_LINE_BUFFER_MAX_BYTES_DEFAULT : max_bytes;
+    size_t matched = 0;
+    int check_bom;
+    int pending_cr = 0;
+    int started = 0;
+    int result = CPLAT_OK;
+
+    if (buffer == NULL)
+    {
+        return cplat_internal_error_report_errno(detail_out, EINVAL);
+    }
+
+    clear_line(buffer);
+
+    if (stream == NULL || limit == 1U)
+    {
+        return cplat_internal_error_report_errno(detail_out, EINVAL);
+    }
+
+    check_bom = strip_bom && buffer->lines_read == 0;
+
+    for (;;)
+    {
+        int value;
+        int rc = read_line_byte(stream, &value, detail_out);
+        if (rc != CPLAT_OK)
+        {
+            clear_line(buffer);
+            return rc;
+        }
+
+        if (value == EOF && !started)
+        {
+            cplat_internal_error_record_success(detail_out);
+            return CPLAT_ERR_EOF;
+        }
+
+        started = 1;
+
+        /* BOM と確定するまで上限に算入せず、不一致なら保留したバイトを本文へ戻す。 */
+        if (check_bom)
+        {
+            if (value == bom[matched])
+            {
+                if (++matched == sizeof(bom))
+                {
+                    check_bom = 0;
+                }
+
+                continue;
+            }
+
+            check_bom = 0;
+
+            for (size_t i = 0; i < matched && result == CPLAT_OK; ++i)
+            {
+                result = append_line_byte(buffer, bom[i], limit);
+            }
+        }
+
+        if (result == CPLAT_OK && pending_cr && value != '\n')
+        {
+            result = append_line_byte(buffer, '\r', limit);
+        }
+
+        if (value == EOF || value == '\n')
+        {
+            break;
+        }
+
+        pending_cr = value == '\r';
+        if (result == CPLAT_OK && !pending_cr)
+        {
+            result = append_line_byte(buffer, value, limit);
+        }
+
+        /* 上限超過時だけ、格納せずに行末まで読み進める。 */
+        if (result == CPLAT_ERR_OUT_OF_MEMORY)
+        {
+            break;
+        }
+    }
+
+    if (result == CPLAT_OK)
+    {
+        result = reserve_line(buffer, buffer->length + 1U, limit);
+    }
+
+    if (result != CPLAT_OK)
+    {
+        clear_line(buffer);
+
+        if (result == CPLAT_ERR_OUT_OF_MEMORY)
+        {
+            return cplat_internal_error_report_errno(detail_out, ENOMEM);
+        }
+    }
+    else
+    {
+        buffer->data[buffer->length] = '\0';
+    }
+
+    if (count_line && (result == CPLAT_OK || result == CPLAT_ERR_LIMIT_EXCEEDED))
+    {
+        ++buffer->lines_read;
+    }
+
+    cplat_internal_error_record_success(detail_out);
+
+    return result;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int read_line_byte(FILE *stream, int *value, cplat_error *detail_out)
+{
+    errno = 0;
+    *value = getc(stream);
+    if (*value == EOF)
+    {
+        const int saved_errno = errno;
+
+        if (ferror(stream) != 0)
+        {
+            /* UCRT ではエラー指示があっても errno が 0 の場合がある。
+             * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/ferror?view=msvc-170
+             */
+            return cplat_internal_error_report_errno(detail_out, saved_errno == 0 ? EIO : saved_errno);
+        }
+    }
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void clear_line(cplat_line_buffer *buffer)
+{
+    buffer->length = 0;
+
+    if (buffer->data != NULL)
+    {
+        buffer->data[0] = '\0';
+    }
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int append_line_byte(cplat_line_buffer *buffer, const int value, const size_t limit)
+{
+    if (buffer->length >= limit - 1U)
+    {
+        return CPLAT_ERR_LIMIT_EXCEEDED;
+    }
+
+    if (reserve_line(buffer, buffer->length + 2U, limit) != CPLAT_OK)
+    {
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    buffer->data[buffer->length++] = (char)value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int reserve_line(cplat_line_buffer *buffer, const size_t needed, const size_t limit)
+{
+    size_t capacity;
+    char *data;
+
+    if (needed <= buffer->capacity)
+    {
+        return CPLAT_OK;
+    }
+
+    capacity = buffer->capacity;
+    if (capacity == 0)
+    {
+        capacity = limit < 128U ? limit : 128U;
+    }
+    while (capacity < needed)
+    {
+        capacity = capacity > limit / 2U ? limit : capacity * 2U;
+    }
+
+    data = buffer->data == NULL ? cplat_malloc(capacity) : cplat_realloc(buffer->data, capacity, 1U);
+    if (data == NULL)
+    {
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    buffer->data = data;
+    buffer->capacity = capacity;
+
+    return CPLAT_OK;
 }

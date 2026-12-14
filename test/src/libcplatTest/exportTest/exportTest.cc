@@ -506,6 +506,9 @@
     EXPORT_ENTRY(cplat_vfscanf, int(CPLAT_API *)(FILE * stream, const char *format, va_list args)) \
     EXPORT_ENTRY(cplat_snprintf, int(CPLAT_API *)(char *dest, size_t dest_size, const char *format, ...)) \
     EXPORT_ENTRY(cplat_vsnprintf, int(CPLAT_API *)(char *dest, size_t dest_size, const char *format, va_list args)) \
+    EXPORT_ENTRY(cplat_line_buffer_init, void(CPLAT_API *)(cplat_line_buffer *buffer)) \
+    EXPORT_ENTRY(cplat_line_buffer_read, int(CPLAT_API *)(cplat_line_buffer *buffer, FILE *stream, size_t max_bytes, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_line_buffer_dispose, void(CPLAT_API *)(cplat_line_buffer *buffer)) \
     EXPORT_ENTRY(cplat_fgets, int(CPLAT_API *)(char *dest, size_t dest_size, FILE *stream, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_fprintf, int(CPLAT_API *)(FILE * stream, const char *format, ...)) \
     EXPORT_ENTRY(cplat_vfprintf, int(CPLAT_API *)(FILE * stream, const char *format, va_list args)) \

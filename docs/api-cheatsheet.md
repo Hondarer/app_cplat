@@ -40,7 +40,7 @@ Table: 危険な標準文字列操作 API と cplat 代替関数
 | `strdup` / `_strdup` | MSVC では `strdup` が非推奨 (C4996) であり名前が異なります。 | `cplat_strdup(src)` |
 | `strtok` | 解析状態をライブラリ内の静的変数に持ち、再入できません。 | `cplat_strtok_r(str, delim, saveptr)` |
 | `strtok_r` / `strtok_s` | Linux と Windows で名前が異なり、直接呼び出すと呼び出し側にプラットフォームごとの分岐が必要になります。 | `cplat_strtok_r(str, delim, saveptr)` |
-| `gets` | 宛先の容量を指定できません。C11 で標準から削除された | `cplat_fgets(dest, dest_size, stream, detail_out)` |
+| `gets` | 宛先の容量を指定できません。C11 で標準から削除された | `cplat_line_buffer_read` を既定とし、ヒープを使えない経路や固定長で足りる用途には `cplat_fgets` を使います。 |
 
 ### 書式化・行入力
 
@@ -48,7 +48,7 @@ Table: 標準の書式化・行入力 API と cplat 代替関数
 
 | 生 API | 問題 | cplat 代替 |
 |---|---|---|
-| `fgets` | 切り詰めと EOF を戻り値で区別できず、改行の有無を呼び出し側が判定する必要がある | `cplat_fgets(dest, dest_size, stream, detail_out)` |
+| `fgets` | 切り詰めと EOF を戻り値で区別できず、改行の有無を呼び出し側が判定する必要がある | `cplat_line_buffer_read` を既定とし、ヒープを使えない経路や固定長で足りる用途には `cplat_fgets` を使います。 |
 | `sprintf` / `vsprintf` | 出力先の容量を受け取らず、境界を検査しません。 | `cplat_snprintf(dest, dest_size, format, ...)` / `cplat_vsnprintf` |
 | `snprintf` / `vsnprintf` | 境界は検査するが、切り詰めの検出を呼び出し側の戻り値検査に委ねている | `cplat_snprintf` / `cplat_vsnprintf` (戻り値は文字数ではなく共通結果コード) |
 | `scanf` / `fscanf` / `sscanf` と各 `v*` 版 | 幅を指定しない `%s` が境界外書き込みを起こす | `cplat_scanf` / `cplat_fscanf` / `cplat_sscanf` と各 `v*` 版 |
@@ -126,6 +126,8 @@ Table: 標準 I/O・ファイル操作 API と cplat 代替ラッパーの差異
 | `freopen` | `cplat_freopen(path, modes, stream, detail_out)` | `fopen` と同じ共有モード吸収。テキスト/バイナリ モード フラグは元の `stream` を引き継ぐ。不正な UTF-8 は置換せず、結果コード `CPLAT_ERR_INVALID_ENCODING` と詳細 `EILSEQ` で通知します。 |
 | `fclose` | `cplat_fclose(stream, detail_out)` | OS エラー詳細を `detail_out` へ格納する以外は元の戻り値規約 (0/EOF) を保持 |
 | `fflush` | `cplat_fflush(stream, detail_out)` | 同上 |
+| `gets` / `fgets` | `cplat_line_buffer_init(buffer)`、`cplat_line_buffer_read(buffer, stream, max_bytes, detail_out)`、`cplat_line_buffer_dispose(buffer)` | `cplat_line_buffer` を初期化し、行ごとに再利用して最後に破棄します。終端の NUL を含む上限 (0 を指定すると 4096 バイト) を超えた行は読み捨てます。この領域で最初に読む行だけ、行頭の UTF-8 BOM を除去します。途中の NUL も `length` に含めます。 |
+| `fgets` | `cplat_fgets(dest, dest_size, stream, detail_out)` | LF と CRLF を除去し、単独の CR は残します。途中に NUL があると C の文字列としては短く見えます。NUL の検出には `cplat_line_buffer_read` を使います。 |
 | `fread` | `cplat_fread(buffer, size, count, stream, detail_out)` | 同上 |
 | `fwrite` | `cplat_fwrite(buffer, size, count, stream, detail_out)` | 同上 |
 | `remove` / `_wremove` | `cplat_remove(path, detail_out)` | パスは UTF-8。不正な UTF-8 は置換せず、結果コード `CPLAT_ERR_INVALID_ENCODING` と詳細 `EILSEQ` で通知します。 |
