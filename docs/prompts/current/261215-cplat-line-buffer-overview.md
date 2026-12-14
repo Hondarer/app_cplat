@@ -1,0 +1,122 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 全体管理文書 (overview)
+最終更新日時: 2026-12-15 05:59:26 JST
+最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
+稼働 OS: Linux (WSL)
+上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
+下流文書: `261215-cplat-line-buffer-discussion.md`、`261215-cplat-line-buffer-lightadr.md`、`261215-cplat-line-buffer-design.md`、`261215-cplat-line-buffer-backlog.md` (未作成・削除あり)
+再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。この文書と最新の検討用 Markdown、対象成果物の実態を照合し、作業 WBS の `← **CURRENT**` (並行待機時は `🔁️`) から再開します。
+-->
+
+# 261215 cplat 行バッファー管理 全体管理
+
+## 案件の識別
+
+検討 ID: 261215-cplat-line-buffer
+
+検討用 Markdown の版: 1
+
+状態: 検討中 (版 1 の質問の回答待ち)
+
+## 作業 WBS と進捗管理
+
+凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
+
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+    - ✅ 1.1. 前提条件と要求事項の調査 (調査結果のアドバイザリと対策元の残課題一覧の確認、Fable による読み取りだけのレビュー、主な指摘 2 件のコードでの確認)
+    - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸) から [Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限)) の作成
+    - 🔁️ 1.3. ユーザー回答の受付と記録 ← **CURRENT**
+    - ⏸️ 1.4. 回答検証、簡易 ADR (`261215-cplat-line-buffer-lightadr.md`) 反映、WBS 見直し
+- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
+    - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+- ⏸️ 3. 最終仕様 (`261215-cplat-line-buffer-design.md`) の作成と承認の受付 (第 2 ゲート)
+    - ⏸️ 3.1. 最終仕様の作成 (対策元の残課題一覧へ下流文書と確定方針を追記し、状態を「対応中」へ)
+    - ⏸️ 3.2. 受入条件と整合性の確認
+    - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
+- ⏸️ 4. 承認された最終仕様に従った作業の実施 (対象と順序は最終仕様の承認後に具体化)
+    - ⏸️ 4.1. cplat の公開 API、実装、mock_cplat、exportTest、api-cheatsheet、機能仕様、単体テストの作成・更新
+    - ⏸️ 4.2. 既存コードの移行 (範囲は回答で確定)
+    - ⏸️ 4.3. コーディング規範など正本ドキュメントへの永続的知見の反映
+    - ⏸️ 4.4. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI)
+    - ⏸️ 4.5. 受入条件への適合確認
+    - ⏸️ 4.6. 簡易 ADR の最終確認
+    - ⏸️ 4.7. 残課題一覧 (`261215-cplat-line-buffer-backlog.md`) の再構築と整理、対策元の残課題一覧の最終状態の記録
+- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
+
+## 対象と参照資料
+
+対象成果物: cplat の行の読み込みの API (`prod/include/cplat/crt/stdio.h`、`prod/include/cplat/prompt/` と実装) と、範囲を回答で確定する既存の利用箇所
+
+今回の対象範囲: 対策元の残課題一覧 (`261214-cplat-line-buffer-backlog.md`) の BL-001 と、調査結果のレビューで見つかった 2 つの欠陥 (対話の入力の無通知の切り詰め、`cplat_fgets` の容量ちょうどの最終行の誤判定)。範囲の確定は [Q-015](261215-cplat-line-buffer-discussion.md#q-015-既存コードの移行範囲)、[Q-018](261215-cplat-line-buffer-discussion.md#q-018-対象外の範囲)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位) の回答による
+
+書き込み可能な検討文書: この文書、検討用 Markdown (`261215-cplat-line-buffer-discussion.md`)、簡易 ADR (`261215-cplat-line-buffer-lightadr.md`)、残課題一覧 (`261215-cplat-line-buffer-backlog.md`、必要時)、対策元の残課題一覧 (`261214-cplat-line-buffer-backlog.md`)
+
+参照資料と版:
+
+- [調査結果のアドバイザリ](261214-cplat-line-buffer-advisory.md) (2026-12-14 19:30:28 JST 版、agy 作成)
+- [対策元の残課題一覧](261214-cplat-line-buffer-backlog.md) (2026-12-14 19:30:28 JST 版)
+- [空白区切りの行解析のアドバイザリ](261214-cplat-scan-fields-advisory.md) と [残課題一覧](261214-cplat-scan-fields-backlog.md) (関連案件)
+- Fable による読み取りだけのレビュー (2026-12-15、このセッションの対話内。事実の誤り、調査の漏れ、論点の抜けの指摘。主な指摘のうち `prompt.c:926-936` と `stdio.c:683-690` はコードで確認済み)
+
+## 観点別の確認
+
+| 観点 | 状態 | 根拠・関連 Q |
+| --- | --- | --- |
+| 目的・利用者 | 未解決 | [Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸)、[Q-002](261215-cplat-line-buffer-discussion.md#q-002-対話プロンプトの受け渡し) |
+| 範囲・境界 | 未解決 | [Q-015](261215-cplat-line-buffer-discussion.md#q-015-既存コードの移行範囲)、[Q-016](261215-cplat-line-buffer-discussion.md#q-016-テスト-コードの生の-fgets)、[Q-018](261215-cplat-line-buffer-discussion.md#q-018-対象外の範囲)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位)、[Q-020](261215-cplat-line-buffer-discussion.md#q-020-空白区切りの行解析の案件との順序) |
+| 入力・根拠 | 確認済み | 参照資料と版のとおり |
+| 整合性・依存関係 | 未解決 | [Q-003](261215-cplat-line-buffer-discussion.md#q-003-既存の-cplat_fgets-の扱い)、[Q-017](261215-cplat-line-buffer-discussion.md#q-017-規範の改定と再発防止)、[Q-020](261215-cplat-line-buffer-discussion.md#q-020-空白区切りの行解析の案件との順序) |
+| 実現性・例外 | 未解決 | [Q-004](261215-cplat-line-buffer-discussion.md#q-004-動的に読む-api-の形) から [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) |
+| 受入条件・検証 | 未解決 | 回答後に最終仕様で定める ([Q-007](261215-cplat-line-buffer-discussion.md#q-007-上限を超えた行のストリームの位置)、[Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) の契約を含む) |
+
+## 質問一覧
+
+| Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
+| --- | --- | --- | --- | --- |
+| [Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸) | 方式の主軸 | 未回答 | Q-002、Q-003、Q-004、Q-015 | 未反映 |
+| [Q-002](261215-cplat-line-buffer-discussion.md#q-002-対話プロンプトの受け渡し) | 対話プロンプトの受け渡し | 未回答 | Q-001、Q-004、Q-021 | 未反映 |
+| [Q-003](261215-cplat-line-buffer-discussion.md#q-003-既存の-cplat_fgets-の扱い) | 既存の cplat_fgets の扱い | 未回答 | Q-001、Q-008、Q-017 | 未反映 |
+| [Q-004](261215-cplat-line-buffer-discussion.md#q-004-動的に読む-api-の形) | 動的に読む API の形 | 未回答 | Q-001、Q-002、Q-005、Q-014 | 未反映 |
+| [Q-005](261215-cplat-line-buffer-discussion.md#q-005-安全上限の指定方法) | 安全上限の指定方法 | 未回答 | Q-004、Q-006 | 未反映 |
+| [Q-006](261215-cplat-line-buffer-discussion.md#q-006-安全上限の既定値) | 安全上限の既定値 | 未回答 | Q-005 | 未反映 |
+| [Q-007](261215-cplat-line-buffer-discussion.md#q-007-上限を超えた行のストリームの位置) | 上限を超えた行のストリームの位置 | 未回答 | Q-003、Q-005 | 未反映 |
+| [Q-008](261215-cplat-line-buffer-discussion.md#q-008-行の途中の-nul) | 行の途中の NUL | 未回答 | Q-003、Q-011、Q-020 | 未反映 |
+| [Q-009](261215-cplat-line-buffer-discussion.md#q-009-改行の扱い) | 改行の扱い | 未回答 | Q-003、Q-013 | 未反映 |
+| [Q-010](261215-cplat-line-buffer-discussion.md#q-010-先頭の-bom) | 先頭の BOM | 未回答 | Q-011、Q-012 | 未反映 |
+| [Q-011](261215-cplat-line-buffer-discussion.md#q-011-文字コードの検証) | 文字コードの検証 | 未回答 | Q-008、Q-010 | 未反映 |
+| [Q-012](261215-cplat-line-buffer-discussion.md#q-012-対象とするストリームの種類) | 対象とするストリームの種類 | 未回答 | Q-004、Q-018 | 未反映 |
+| [Q-013](261215-cplat-line-buffer-discussion.md#q-013-windows-のテキスト-モード) | Windows のテキスト モード | 未回答 | Q-009 | 未反映 |
+| [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) | 失敗時の出力の扱い | 未回答 | Q-004 | 未反映 |
+| [Q-015](261215-cplat-line-buffer-discussion.md#q-015-既存コードの移行範囲) | 既存コードの移行範囲 | 未回答 | Q-001、Q-002、Q-016、Q-017 | 未反映 |
+| [Q-016](261215-cplat-line-buffer-discussion.md#q-016-テスト-コードの生の-fgets) | テスト コードの生の fgets | 未回答 | Q-015 | 未反映 |
+| [Q-017](261215-cplat-line-buffer-discussion.md#q-017-規範の改定と再発防止) | 規範の改定と再発防止 | 未回答 | Q-003、Q-015 | 未反映 |
+| [Q-018](261215-cplat-line-buffer-discussion.md#q-018-対象外の範囲) | 対象外の範囲 | 未回答 | Q-012、Q-015 | 未反映 |
+| [Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位) | 欠陥の扱いの単位 | 未回答 | Q-002、Q-003 | 未反映 |
+| [Q-020](261215-cplat-line-buffer-discussion.md#q-020-空白区切りの行解析の案件との順序) | 空白区切りの行解析の案件との順序 | 未回答 | Q-008 | 未反映 |
+| [Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限) | porter-test の入力上限 | 未回答 | Q-002、Q-005 | 未反映 |
+
+## 対象成果物と合意版
+
+最終仕様の設計書: `261215-cplat-line-buffer-design.md`
+
+検討用 Markdown の合意版 (第 1 ゲート): 未確定
+
+最終仕様の合意版 (第 2 ゲート): 未承認
+
+更新予定の成果物: 未確定
+
+受入条件: 未確定
+
+## 経緯
+
+| 日時 (JST) | 出来事 | 内容・参照先 |
+| --- | --- | --- |
+| 2026-12-15 05:59 | 案件の開始 | ユーザーの指示 (対策元の残課題一覧を空いた時間に推進し、Fable に確認させ、決める事項を検討用 Markdown に起こす) を受けました。Fable の読み取りだけのレビューで、対話の入力の無通知の切り詰めと `cplat_fgets` の容量ちょうどの最終行の誤判定 (コードで確認済み)、調査の漏れ、論点の抜けが分かりました。全体管理文書と、版 1 の質問 (Q-001 から Q-021) の検討用 Markdown を作成し、対策元の残課題一覧の BL-001 を「検討中」にしました |
+
+## 反映と検証の記録
+
+未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
