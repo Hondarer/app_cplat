@@ -5,8 +5,7 @@
 #include <cplat/crt/file.h>
 
 #if defined(PLATFORM_WINDOWS)
-    #include <windows.h>
-    #include <aclapi.h>
+    #include <cplat/base/windows_sdk.h>
 
 namespace
 {
@@ -19,25 +18,25 @@ const wchar_t kCopyDstPathW[] = L"copy_dst_windows.dat";
 // ファイルの DACL が保護されているか (継承しないか) を返す。読めない場合は -1 を返す。
 int dacl_is_protected(const wchar_t *path, DWORD *ace_count_out)
 {
-    PSECURITY_DESCRIPTOR sd = NULL;
+    // aclapi.h は rpcndr.h を引き込み、testfw.h の using namespace std; と byte がぶつかるため、
+    // windows_sdk.h の範囲の GetFileSecurityW で読む。
+    BYTE buffer[4096];
+    PSECURITY_DESCRIPTOR sd = reinterpret_cast<PSECURITY_DESCRIPTOR>(buffer);
+    DWORD needed = 0U;
     PACL dacl = NULL;
+    BOOL present = FALSE;
+    BOOL defaulted = FALSE;
     SECURITY_DESCRIPTOR_CONTROL control = 0U;
     DWORD revision = 0U;
 
-    if (GetNamedSecurityInfoW(path, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, NULL, NULL, &dacl, NULL, &sd) !=
-        ERROR_SUCCESS)
+    if (!GetFileSecurityW(path, DACL_SECURITY_INFORMATION, sd, (DWORD)sizeof(buffer), &needed) ||
+        !GetSecurityDescriptorDacl(sd, &present, &dacl, &defaulted) ||
+        !GetSecurityDescriptorControl(sd, &control, &revision))
     {
         return -1;
     }
 
-    *ace_count_out = (dacl != NULL) ? (DWORD)dacl->AceCount : 0U;
-    if (!GetSecurityDescriptorControl(sd, &control, &revision))
-    {
-        LocalFree(sd);
-        return -1;
-    }
-
-    LocalFree(sd);
+    *ace_count_out = (present && dacl != NULL) ? (DWORD)dacl->AceCount : 0U;
     return ((control & SE_DACL_PROTECTED) != 0U) ? 1 : 0;
 }
 

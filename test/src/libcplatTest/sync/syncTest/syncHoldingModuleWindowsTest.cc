@@ -6,7 +6,7 @@
 #include <cplat/sync/sync.h>
 
 #if defined(PLATFORM_WINDOWS)
-    #include <windows.h>
+    #include <cplat/base/windows_sdk.h>
 
 namespace
 {

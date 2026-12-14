@@ -1387,12 +1387,9 @@ static unsigned __stdcall thread_start_proc_holding_module(void *opaque)
 
     /*
      * FreeLibraryAndExitThread は参照カウントを減らし、スレッドを終了する。
-     * この関数は戻らないため、この後のコードは実行されない。
+     * 戻らない関数 (DECLSPEC_NORETURN) のため、後に return を置かない。
      */
     FreeLibraryAndExitThread(module_handle, 0U);
-
-    /* FreeLibraryAndExitThread は戻らないが、コンパイラの警告を避けるため return を配置。 */
-    return 0U;
 }
 
 #endif /* PLATFORM_WINDOWS */
