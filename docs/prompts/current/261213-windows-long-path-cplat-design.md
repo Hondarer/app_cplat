@@ -1,10 +1,10 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-13 20:43:29 JST
+最終更新日時: 2026-12-14 11:44:57 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
-前提合意版: 7 (検討用 Markdown の版)
+前提合意版: 9 (検討用 Markdown の版)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)、`261213-windows-long-path-cplat-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認し、決定事項を簡易 ADR で、判断の経緯を検討用 Markdown の Q&A で確認します。存在しない場合は、この文書を単体の最終仕様として扱います。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
@@ -119,6 +119,7 @@ Table: 既存の公開 API の契約の変更
 | `cplat_path_is_same_file()` | 長いパスも照会します。OS が長さで失敗した場合は `CPLAT_ERR_BUFFER_TOO_SMALL` を返し、「存在しない」と区別します。`FileIdInfo` を扱えないファイル システムでも判定します |
 | `cplat_file_get_id()`、`cplat_file_get_path_id()` | Windows で `FileIdInfo` の 128 ビットの識別子を返します。`cplat_file_get_path_id()` はディレクトリの識別子も返します |
 | `cplat_fopen_temp()` | `path_out` に、接頭辞のない通常の形のパスを返します。返したパスは、`cplat_remove()` などの cplat の API へそのまま渡せます。`DeleteFileW()` で削除するよう求める記載を削除します |
+| `cplat_path_get_temp_dir()`、`cplat_fopen_temp()` | Windows で、TMP (定義がなければ TEMP) が長い場合も一時ディレクトリを返します。規則は [一時ディレクトリの取得](#一時ディレクトリの取得) のとおりです |
 | `cplat_elevated_process` の報告先の設定 | 報告先のパスの長さの上限 (780 バイト) を廃止します。領域の確保に失敗した場合は `CPLAT_ERR_OUT_OF_MEMORY` を返します |
 
 ### 公開 API の変更に伴う同期
@@ -156,6 +157,30 @@ Table: 接頭辞を付ける条件
 > [!NOTE]
 > 248 文字は、Windows がディレクトリの作成で課す上限 (`MAX_PATH` から 12 を引いた値) です。この値を一律に使うと、ディレクトリの作成の上限を満たしたうえで、長さの境界が 1 つになります。  
 > see: <https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation>
+
+### 一時ディレクトリの取得
+
+Windows で一時ディレクトリを得る処理 (`crt/temp_dir_windows.c`) は、OS の関数を呼ぶ前に、OS が使う環境変数の長さを調べます。長いパスを宣言したプロセスでは、OS の関数 (`GetTempPath2W()`、`GetTempPathW()`) が 262 文字以上の結果を返せず、戻らなくなるためです。
+
+1. 環境変数 TMP を調べ、定義がなければ TEMP を調べます。どちらも定義がなければ、OS の関数を呼びます。
+2. 値を、共通の変換と同じ方法で完全なパスにします。
+3. 末尾の区切りを含めた長さが 261 文字以下なら、OS の関数を呼び、その結果を返します。
+4. 262 文字以上なら、OS の関数を呼ばずに、完全なパスに末尾の区切りを付けたものを返します。
+
+Table: 一時ディレクトリの取得の経路
+
+| TMP (または TEMP) の完全なパスの長さ (末尾の区切りを含む) | 経路 |
+| --- | --- |
+| 261 文字以下、または環境変数の定義なし | OS の関数 |
+| 262 文字以上 | 環境変数の値 |
+
+- 返す形は、ほかのパスを返す API と同じです ([返すパスの形](#返すパスの形))。
+- SYSTEM として動くプロセスで TMP が長い場合は、`GetTempPath2W()` の返す `C:\Windows\SystemTemp` ではなく TMP を返します。この違いを `cplat_path_get_temp_dir()` と `cplat_fopen_temp()` の説明に記載します。
+- 経路の選択は、環境変数の値と OS の関数を mock で差し替えて、長い値で OS の関数を呼ばないことをテストで確かめます。
+
+> [!NOTE]
+> Microsoft の文書は、両関数の戻り値の最大を `MAX_PATH + 1` (261) としています。長い TMP で関数が戻らない動作は、文書にありません。  
+> see: <https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2w>
 
 ### 返すパスの形
 
@@ -512,7 +537,7 @@ Table: Windows の一般ユーザーの環境での実機の確認
 | --- | --- |
 | 共通の変換 | 絶対パスが 247、248、249 文字と、259、260、261 文字の境界。相対パス。非 ASCII のパス。接頭辞付きの入力 (`\\?\`、`//?/`)。共有の形のパスから `\\?\UNC\` への変換 (文字列の変換として) |
 | 長いパスの操作 | 長いパスでの、作成、開く、読み書き、改名、削除、属性の照会、ディレクトリの作成と削除、中間のディレクトリを含む作成、日時の取得と設定 |
-| 一時ファイル | 長い一時ディレクトリで、`cplat_fopen_temp()` が返したパスが通常の形であること。そのパスを `cplat_remove()`、`cplat_fopen()`、`cplat_rename()` へ渡せること |
+| 一時ファイル | 長い一時ディレクトリで、`cplat_fopen_temp()` が返したパスが通常の形であること。そのパスを `cplat_remove()`、`cplat_fopen()`、`cplat_rename()` へ渡せること。TMP が 261 文字以上でも、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` が戻り、TMP の下に一時ファイルを作れること |
 | 同一ファイルの判定 | カレント ディレクトリと相対パスを合わせた長さが 260 文字を超える場合に、同一、別の実体、不存在を判定すること。`compress-cli` が同じ入出力を拒否すること |
 | ファイルの識別子 | NTFS での同一性、リネーム、置換。ディレクトリの識別子。`cplat_file_get_id()` と `cplat_file_get_path_id()` の値の一致。上位の 8 バイトだけが異なる識別子の比較と、切り替えの経路 (mock) |
 | 昇格プロセスの報告先 | UTF-8 で 779、780、781 バイトの報告先 (非 ASCII を含む)。再設定。確保の失敗 (mock)。昇格せずに呼べる、抽出と書き込みの経路 |

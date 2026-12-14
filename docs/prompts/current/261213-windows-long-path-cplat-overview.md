@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-14 11:42:07 JST
+最終更新日時: 2026-12-14 11:44:57 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -22,7 +22,7 @@
 
 検討 ID: 261213-windows-long-path-cplat
 
-検討用 Markdown の版: 8
+検討用 Markdown の版: 9
 
 状態: 実施中 (前提合意版 7 の最終仕様を承認済み。段階 0 から 7 と段階 9 は完了)
 
@@ -60,7 +60,10 @@
     - ✅ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) (3 つの app の固定長のパスの領域をヒープの確保に改め、Linux と Windows の make と make test が成功 (ルート a7d73ec7))
     - ⏸️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後
     - ✅ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024。c-mod-sub-win。対策は framework/makefw f2d9b2f0 で、マニフェストを EXE だけに埋め込み、文書は `framework/makefw/docs/path-restrictions.md`)
-    - 🚫 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49163919144 は全ジョブが成功。実機の確認は porter の行を除く 10 行のうち 9 行が問題なし。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと OS の一時ディレクトリの取得が戻らないことが分かり、対策を [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) で確認中。porter の行は段階 8 の後) ← **CURRENT**
+    - 🔁️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49163919144 は全ジョブが成功。実機の確認は porter の行を除く 10 行のうち 9 行が問題なし。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと OS の一時ディレクトリの取得が戻らないことが分かり、対策を [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) で A (cplat で長い TMP を扱う) に決定。porter の行は段階 8 の後)
+        - 🔁️ 4.10.1. 長い TMP の対策 (LADR-015) の最終仕様の改訂 (「一時ディレクトリの取得」の節、契約の表、確認の表。前提合意版 9) と改訂部分の承認 ← **CURRENT**
+        - ⏸️ 4.10.2. 長い TMP の対策の実装 (`crt/temp_dir_windows.c`、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` の説明、テスト) と Linux の局所テスト
+        - ⏸️ 4.10.3. 長い TMP の対策の Windows での確認 (c-mod-sub-win。TMP が 261 文字以上で戻ること) と CI
     - ⏸️ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
     - ⏸️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
     - ⏸️ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
@@ -155,7 +158,7 @@ Table: 対象の残課題
 | [Q-041](261213-windows-long-path-cplat-discussion.md#q-041-winsock-の後始末の扱い) | Winsock の後始末の扱い | 解決済み | Q-040 | LADR-013 |
 | [Q-042](261213-windows-long-path-cplat-discussion.md#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) | マニフェストを埋め込んだ DLL の起動の制約への対策 (U-3) | 解決済み | [Q-043](261213-windows-long-path-cplat-discussion.md#q-043-マニフェストを埋め込んだ-dll-の制約の記載先) | LADR-014 |
 | [Q-043](261213-windows-long-path-cplat-discussion.md#q-043-マニフェストを埋め込んだ-dll-の制約の記載先) | マニフェストを埋め込んだ DLL の制約の記載先 | 解決済み | [Q-042](261213-windows-long-path-cplat-discussion.md#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) | LADR-014 |
-| [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) | 長い TMP で一時ディレクトリの取得が戻らない問題への対策 | 未回答 | なし | 未定 |
+| [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) | 長い TMP で一時ディレクトリの取得が戻らない問題への対策 | 解決済み | なし | LADR-015 |
 
 ## 対象成果物と合意版
 
@@ -163,7 +166,7 @@ Table: 対象の残課題
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 4
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 前提合意版 7 で承認済み (2026-12-13 20:55:37 JST。前提合意版 6 の承認に、調査の結果と対策の節を加えたもの)
+最終仕様 (design.md) の合意版 (第 2 ゲート): 前提合意版 7 で承認済み (2026-12-13 20:55:37 JST。前提合意版 6 の承認に、調査の結果と対策の節を加えたもの)。前提合意版 9 (一時ディレクトリの取得の節を追加) の承認待ち
 
 更新予定の成果物: 未確定
 
@@ -208,6 +211,7 @@ Table: 対象の残課題
 | 2026-12-14 06:06 | socketTest の失敗の修正と CI の起動 | c-mod-sub-win の調査で、CI の Windows の quicktest が全テストを 1 プロセスで実行し、段階 5 で後始末を除いた Winsock の初期化の成功が後のテストに残ることが原因と分かりました。テストに inject のアクセサーを加え、各テストの後に初期化の状態を戻すようにしました (app/cplat 907750ab)。Linux の make test と Windows の make が成功した時点で、ユーザーの指示 (「コンパイル出来た時点でpushしてci並列」) で CI を起動しました |
 | 2026-12-14 11:21 | 段階 10 の CI の成功と実機の確認の依頼 | socketTest の修正を含む CI (49163919144、ルート a2fc9766) は全ジョブが成功し、警告の成果物と注釈はありません。最終仕様の「Windows の一般ユーザーの環境での実機の確認」の表のうち、porter の行を除く項目を c-mod-sub-win に依頼しました。porter の行は段階 8 の後に確かめます |
 | 2026-12-14 11:42 | 段階 10 の実機の確認の結果と版 8 の質問 | c-mod-sub-win が、porter の行を除く 10 行を cplat の 20 ディレクトリの単体テストと実機の操作で確かめ、9 行は問題ありませんでした。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと `GetTempPath2W()` と `GetTempPathW()` が戻らないことが分かりました。対策を Q-044 にしました (版 8)。4.10 を止めています |
+| 2026-12-14 11:44 | Q-044 の回答と最終仕様の改訂 | Q-044 の回答 (11:43:52 保存、A、補足なし) を記録し、LADR-015 を加えました。最終仕様に「一時ディレクトリの取得」の節を加え、契約の表と確認の表を改めて前提合意版 9 にしました。改訂部分の承認を求めます |
 
 ## 反映と検証の記録
 

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-13 20:43:48 JST
+最終更新日時: 2026-12-14 11:44:57 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -31,6 +31,7 @@ Table: Windows の長いパスの決定
 | [LADR-012](#ladr-012-内部の後始末の段) | 内部の後始末の段 | 2026-12-13 | [Q-040](261213-windows-long-path-cplat-discussion.md#q-040-内部の後始末を行う仕組み) |
 | [LADR-013](#ladr-013-winsock-の後始末) | Winsock の後始末 | 2026-12-13 | [Q-041](261213-windows-long-path-cplat-discussion.md#q-041-winsock-の後始末の扱い) |
 | [LADR-014](#ladr-014-マニフェストを埋め込んだ-dll-の起動の制約) | マニフェストを埋め込んだ DLL の起動の制約 | 2026-12-13 | [Q-042](261213-windows-long-path-cplat-discussion.md#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策)、[Q-043](261213-windows-long-path-cplat-discussion.md#q-043-マニフェストを埋め込んだ-dll-の制約の記載先) |
+| [LADR-015](#ladr-015-長い-tmp-での一時ディレクトリの取得) | 長い TMP での一時ディレクトリの取得 | 2026-12-14 | [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) |
 
 ## LADR-001 ファイル識別子の構造体と比較の関数
 
@@ -385,3 +386,27 @@ makefw は、マニフェストを EXE のリンクだけに埋め込み、DLL �
 
 - [Q-042](261213-windows-long-path-cplat-discussion.md#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) で A を選択。makefw で、マニフェストを EXE だけに埋め込み、DLL には埋め込みません。
 - [Q-043](261213-windows-long-path-cplat-discussion.md#q-043-マニフェストを埋め込んだ-dll-の制約の記載先) で A を選択。`path-restrictions.md` に制約と回避策を記載し、`windows-utf8-console.md` から参照します。
+
+## LADR-015 長い TMP での一時ディレクトリの取得
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-14
+
+### 背景と課題
+
+段階 10 の確認で、長いパスを宣言したプロセスでは TMP が長いと一時ディレクトリの取得が戻らないことが分かりました。cplat での対処が決まっていませんでした。
+
+### 得られた事実
+
+- 段階 10 の確認 (c-mod-sub-win、2026-12-14、Windows 10.0.26300、`LongPathsEnabled=1`、一般ユーザー) で、`longPathAware` を宣言したプロセスでは、TMP が 261 文字以上 (末尾の `\` を含む結果が 262 文字以上) のとき、`GetTempPath2W()` と `GetTempPathW()` が戻らず CPU を使い続けました。TMP が 259 文字と 260 文字では正常に戻りました。
+- 宣言のないプロセスでは、同じ TMP で 16 文字 (`C:\WINDOWS\TEMP\` にあたる長さ) を返しました。
+- Microsoft の文書は、両関数の戻り値の最大を `MAX_PATH + 1` (261) としています。
+- makefw は既定で実行ファイルに `longPathAware` を含むマニフェストを埋め込むため、TMP が長い環境では `cplat_fopen_temp()` と `cplat_path_get_temp_dir()` が戻りません。
+
+### 決定
+
+cplat は、OS が使う環境変数 (TMP、定義がなければ TEMP) の値を先に調べます。値を完全なパスにし、末尾の区切りを含めた長さが 261 文字以下なら、従来どおり OS の関数を呼びます。262 文字以上なら、OS の関数を呼ばずに、その完全なパスに末尾の区切りを付けたものを一時ディレクトリとします。SYSTEM として動くプロセスで TMP が長い場合は `SystemTemp` ではなく TMP を返す違いを、関数の説明に記載します。
+
+### 経緯
+
+- [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) で A を選択 (補足なし)。長い TMP を cplat で扱い、OS の関数が動く範囲は OS に任せます。
