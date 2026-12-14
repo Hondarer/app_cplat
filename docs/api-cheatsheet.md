@@ -197,6 +197,7 @@ Table: パスの操作 API と cplat 代替ラッパーの差異
 | (長いパスの UTF-8 のバッファーの大きさ) | `PLATFORM_LONG_PATH_UTF8_MAX` | 長いパスを UTF-8 で受け取る領域の大きさ [byte]。Linux は `PATH_MAX`、Windows は 98304。長いパスを扱う領域はヒープに確保し、スタックには置かない |
 | `"/"` / `"\\"` | `PLATFORM_PATH_SEP` / `PLATFORM_PATH_SEP_CHR` | 区切りの文字列 `"/"` と文字 `'/'`。全プラットフォームで同じ |
 | `"/dev/null"` (POSIX) / `"NUL"` (Win32) | `PLATFORM_NULL_DEVICE_PATH` | 標準入出力を破棄する null device のパス |
+| (絶対パスの判定) | `cplat_path_is_absolute(path)` | 絶対パスなら 1、相対パスや NULL や空文字列は 0。ファイル システムにはアクセスしない純粋な文字列判定。Linux は先頭が `/`、Windows は `X:\`・`X:/` または `\\`・`//` で始まるパスを絶対パスとする。共通結果コードの適用対象外 |
 | (区切りの置換) | `cplat_path_normalize_sep(path)` | `\` を `/` へその場で置き換え、`path` を返す。環境変数や設定ファイルから得たパスに使う |
 | `realpath` (POSIX) / `GetFullPathNameW` (Win32) | `cplat_path_get_full(path_out, path_size, detail_out, path)` | 絶対パスにし、区切りを `/` にする。Linux はシンボリック リンクを可能な範囲で解決し、できない場合は `.` と `..` を解消した文字列を返す |
 | (絶対パスにしてからの文字列の比較) | `cplat_path_equal(lhs, rhs, equal_out, detail_out)` | 両方を `cplat_path_get_full` で絶対パスにして文字列として比較する。Windows は UTF-16 へ変換し OS の大文字の表で Unicode の大文字と小文字を区別せず、シンボリック リンクを解決しない。Linux は `realpath()` が成功した場合にリンクを解決した文字列を、失敗した場合は正規化済みの絶対パスをバイト列で比較する。両 OS ともハード リンクによる同一性は判定しない。実体の同一性は `cplat_path_is_same_file` で判定する |

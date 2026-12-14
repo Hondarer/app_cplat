@@ -19,6 +19,50 @@
 static int path_is_sep(const char c);
 static int path_is_join_sep(const char c);
 static int copy_path_name_text(char *path_out, const size_t path_size, cplat_error *detail_out, const char *text);
+#if defined(PLATFORM_WINDOWS)
+static int is_drive_letter(const char c);
+#endif /* PLATFORM_WINDOWS */
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_path_is_absolute(const char *path)
+{
+    /*
+     * Linux: 先頭が '/' であれば絶対パス。
+     * see: https://man7.org/linux/man-pages/man7/path_resolution.7.html
+     *
+     * Windows: 次を絶対パスとして扱う。
+     *   - X:\ または X:/ (X は英字)
+     *   - \\ または // で始まる UNC (\\?\、//?/、\\.\ を含む)
+     * 次は絶対パスではない。
+     *   - \foo や /foo (現在のドライブのルートからの相対)
+     *   - C:foo (ドライブ相対)
+     *   - C: だけ
+     * see: https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats
+     */
+    if (path == NULL || path[0] == '\0')
+    {
+        return 0;
+    }
+
+#if defined(PLATFORM_LINUX)
+    return path[0] == '/';
+#elif defined(PLATFORM_WINDOWS)
+    /* UNC パス: 先頭が \\ または // で始まる。 */
+    if ((path[0] == '\\' || path[0] == '/') && (path[1] == '\\' || path[1] == '/'))
+    {
+        return 1;
+    }
+
+    /* ドライブ付きパス: X:\ または X:/ (X は英字)。 */
+    if (is_drive_letter(path[0]) && path[1] == ':' && (path[2] == '\\' || path[2] == '/'))
+    {
+        return 1;
+    }
+
+    return 0;
+#endif /* PLATFORM_ */
+}
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -362,3 +406,13 @@ static int copy_path_name_text(char *path_out, const size_t path_size, cplat_err
 
     return cplat_internal_error_report_success(detail_out);
 }
+
+#if defined(PLATFORM_WINDOWS)
+/*
+ * ドライブ文字として有効な英字かを判定する。
+ */
+static int is_drive_letter(const char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+#endif /* PLATFORM_WINDOWS */

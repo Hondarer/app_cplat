@@ -463,6 +463,7 @@
     EXPORT_ENTRY(cplat_file_flush, int(CPLAT_API *)(cplat_file * file, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_file_close, int(CPLAT_API *)(cplat_file * file, cplat_error * detail_out)) \
     /* cplat/crt/path.h */ \
+    EXPORT_ENTRY(cplat_path_is_absolute, int(CPLAT_API *)(const char *path)) \
     EXPORT_ENTRY(cplat_path_normalize_sep, char *(CPLAT_API *)(char *path)) \
     EXPORT_ENTRY(cplat_path_get_full, \
                  int(CPLAT_API *)(char *path_out, size_t path_size, cplat_error *detail_out, const char *path)) \

@@ -262,6 +262,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_file_flush)
 MOCK_CPLAT_LINK_IMPL(cplat_file_close)
 
 // cplat/crt/path.h
+MOCK_CPLAT_LINK_IMPL(cplat_path_is_absolute)
 MOCK_CPLAT_LINK_IMPL(cplat_path_normalize_sep)
 MOCK_CPLAT_LINK_IMPL(cplat_path_get_full)
 MOCK_CPLAT_LINK_IMPL(cplat_path_equal)
@@ -1219,6 +1220,7 @@ extern int delegate_real_cplat_file_flush(cplat_file *file, cplat_error *detail_
 extern int delegate_real_cplat_file_close(cplat_file *file, cplat_error *detail_out);
 
 // cplat/crt/path.h
+extern int delegate_real_cplat_path_is_absolute(const char *path);
 extern char *delegate_real_cplat_path_normalize_sep(char *path);
 extern int delegate_real_cplat_path_get_full(char *path_out, size_t path_size, cplat_error *detail_out,
                                              const char *path);
@@ -2236,6 +2238,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_file_close, (cplat_file *, cplat_error *));
 
     // cplat/crt/path.h
+    MOCK_METHOD(int, cplat_path_is_absolute, (const char *));
     MOCK_METHOD(char *, cplat_path_normalize_sep, (char *));
     MOCK_METHOD(int, cplat_path_get_full, (char *, size_t, cplat_error *, const char *));
     MOCK_METHOD(int, cplat_path_equal, (const char *, const char *, int *, cplat_error *));

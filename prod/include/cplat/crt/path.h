@@ -198,6 +198,32 @@ extern "C"
 #endif /* __cplusplus */
 
     /**
+     *  @brief          パスが絶対パスかを判定します。
+     *  @param[in]      path  判定対象のパス (UTF-8)。NULL 可。
+     *  @return         絶対パスであれば 1、相対パスまたは NULL または空文字列であれば 0 を返します。
+     *
+     *  ファイル システムにはアクセスしない純粋な文字列判定であり、パスが実在するかは確認しません。\n
+     *  判定はビルドした OS の規則に従います。\n
+     *  Linux では、先頭が `'/'` であれば絶対パスです。\n
+     *  Windows では、次を絶対パスとして扱います。
+     *  - `X:\` または `X:/` で始まるドライブ付きパス (X は英字のドライブ文字)
+     *  - `\\` または `//` で始まる UNC パス (拡張パスの `\\?\`、`//?/`、`\\.\` を含む)
+     *
+     *  Windows で次のパスは絶対パスではありません。
+     *  - `\foo` や `/foo` (現在のドライブのルートからの相対)
+     *  - `C:foo` (ドライブ相対)
+     *  - `C:` だけ (ドライブのみ)
+     *  - 通常の相対パス
+     *
+     *  see: https://man7.org/linux/man-pages/man7/path_resolution.7.html (Linux)\n
+     *  see: https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats (Windows)
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_path_is_absolute(const char *path);
+
+    /**
      *  @brief          パス文字列内の '\\' を '/' に正規化します (インプレース)。
      *  @param[in,out]  path  正規化対象のパス文字列 (UTF-8)。NULL を渡してはなりません。
      *  @return         path を返します (連鎖呼び出し用)。

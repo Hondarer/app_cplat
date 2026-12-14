@@ -369,6 +369,7 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_file_close(_, _)).WillByDefault(Invoke(delegate_real_cplat_file_close));
 
     // cplat/crt/path.h
+    ON_CALL(*this, cplat_path_is_absolute(_)).WillByDefault(Invoke(delegate_real_cplat_path_is_absolute));
     ON_CALL(*this, cplat_path_normalize_sep(_)).WillByDefault(Invoke(delegate_real_cplat_path_normalize_sep));
     ON_CALL(*this, cplat_path_get_full(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_path_get_full));
     ON_CALL(*this, cplat_path_equal(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_path_equal));
