@@ -13,6 +13,7 @@
     #include <cerrno>
     #include <cstring>
     #include <cwchar>
+    #include <string>
 
 using testing::_;
 using testing::DoDefault;
@@ -447,6 +448,226 @@ TEST_F(tempDirTest, rejects_null_dir_out)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc);         // [確認_異常系] - CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail)); // [確認_異常系] - EINVAL が記録されること。
 }
+// [サブ手順参照 名前=tempDirTest.TearDown]
+
+namespace
+{
+/* "C:\" に続けて fill_count 個の 'a' を並べたパスを作ります。 */
+std::wstring make_drive_path(size_t fill_count)
+{
+    return std::wstring(L"C:\\") + std::wstring(fill_count, L'a');
+}
+
+/* 環境変数の値を退避します。定義がない場合は has_value を false にします。 */
+struct saved_env
+{
+    bool has_value;
+    std::wstring value;
+};
+
+saved_env save_env(const wchar_t *name)
+{
+    saved_env saved = {false, std::wstring()};
+    const DWORD needed = GetEnvironmentVariableW(name, nullptr, 0U);
+    if (needed > 0U)
+    {
+        std::wstring buffer((size_t)needed, L'\0');
+        const DWORD written = GetEnvironmentVariableW(name, &buffer[0], needed);
+        buffer.resize((size_t)written);
+        saved.has_value = true;
+        saved.value = buffer;
+    }
+    return saved;
+}
+
+void restore_env(const wchar_t *name, const saved_env &saved)
+{
+    SetEnvironmentVariableW(name, saved.has_value ? saved.value.c_str() : nullptr);
+}
+} // namespace
+
+class tempDirLongEnvTest : public tempDirTest
+{
+  protected:
+    saved_env saved_tmp_ = {false, std::wstring()};
+    saved_env saved_temp_ = {false, std::wstring()};
+
+    // [サブ手順 名前=tempDirLongEnvTest.SetUp]
+    void SetUp() override
+    {
+        tempDirTest::SetUp();
+        saved_tmp_ = save_env(L"TMP");
+        saved_temp_ = save_env(L"TEMP");
+        cplat_internal_temp_dir_set_resolver_for_test(fake_get_temp_path2_success);
+    }
+    // [サブ手順終了]
+
+    // [サブ手順 名前=tempDirLongEnvTest.TearDown]
+    void TearDown() override
+    {
+        restore_env(L"TMP", saved_tmp_);
+        restore_env(L"TEMP", saved_temp_);
+        tempDirTest::TearDown();
+    }
+    // [サブ手順終了]
+};
+
+// TMP の完全なパスが末尾の区切りを含めて 262 文字の場合に、OS の関数を呼ばずに TMP を返すことの確認
+// [サブ手順参照 名前=tempDirTest.SetUp]
+// [サブ手順参照 名前=tempDirLongEnvTest.SetUp]
+TEST_F(tempDirLongEnvTest, uses_tmp_without_os_call_when_length_is_262)
+{
+    // Arrange
+    wchar_t *dir = nullptr;
+    size_t length = 0U;
+    cplat_error detail;
+    const std::wstring tmp = make_drive_path(258U); // [状態] - 261 文字のドライブのパスを用意する。
+    SetEnvironmentVariableW(L"TMP", tmp.c_str());   // [状態] - TMP に 261 文字のパスを設定する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - TMP が 261 文字の状態で cplat_internal_get_temp_dir_w() を呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+
+    // Assert
+    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - g_fake_temp_path2_calls が 0 であること。(OS の関数を呼ばなかったことの確認)
+    EXPECT_EQ(0, g_fake_temp_path2_calls);
+    ASSERT_NE(nullptr, dir); // [確認_正常系] - dir が nullptr 以外であること。
+    // [確認_正常系] - dir が tmp に "\\" を付けた文字列と一致すること。
+    EXPECT_EQ(tmp + L"\\", std::wstring(dir));
+    EXPECT_EQ(262U, length); // [確認_正常系] - length が 262 であること。
+
+    // Cleanup
+    cplat_free(dir);
+}
+// [サブ手順参照 名前=tempDirLongEnvTest.TearDown]
+// [サブ手順参照 名前=tempDirTest.TearDown]
+
+// TMP の完全なパスが末尾の区切りを含めて 261 文字の場合に、OS の関数を呼ぶことの確認
+// [サブ手順参照 名前=tempDirTest.SetUp]
+// [サブ手順参照 名前=tempDirLongEnvTest.SetUp]
+TEST_F(tempDirLongEnvTest, calls_os_when_length_is_261)
+{
+    // Arrange
+    wchar_t *dir = nullptr;
+    size_t length = 0U;
+    cplat_error detail;
+    const std::wstring tmp = make_drive_path(257U); // [状態] - 260 文字のドライブのパスを用意する。
+    SetEnvironmentVariableW(L"TMP", tmp.c_str());   // [状態] - TMP に 260 文字のパスを設定する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - TMP が 260 文字の状態で cplat_internal_get_temp_dir_w() を呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+
+    // Assert
+    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - g_fake_temp_path2_calls が 1 であること。(OS の関数に任せたことの確認)
+    EXPECT_EQ(1, g_fake_temp_path2_calls);
+    ASSERT_NE(nullptr, dir);                      // [確認_正常系] - dir が nullptr 以外であること。
+    EXPECT_STREQ(L"C:\\CustomSystemTemp\\", dir); // [確認_正常系] - dir が "C:\\CustomSystemTemp\\" であること。
+
+    // Cleanup
+    cplat_free(dir);
+}
+// [サブ手順参照 名前=tempDirLongEnvTest.TearDown]
+// [サブ手順参照 名前=tempDirTest.TearDown]
+
+// TMP が末尾に区切りを持つ場合に、区切りを重ねずに返すことの確認
+// [サブ手順参照 名前=tempDirTest.SetUp]
+// [サブ手順参照 名前=tempDirLongEnvTest.SetUp]
+TEST_F(tempDirLongEnvTest, keeps_single_trailing_separator)
+{
+    // Arrange
+    wchar_t *dir = nullptr;
+    size_t length = 0U;
+    cplat_error detail;
+    const std::wstring tmp = make_drive_path(258U) + L"\\"; // [状態] - 末尾が区切りの 262 文字のパスを用意する。
+    SetEnvironmentVariableW(L"TMP", tmp.c_str());           // [状態] - TMP に用意したパスを設定する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - TMP の末尾が区切りの状態で cplat_internal_get_temp_dir_w() を呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+
+    // Assert
+    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0, g_fake_temp_path2_calls); // [確認_正常系] - g_fake_temp_path2_calls が 0 であること。
+    ASSERT_NE(nullptr, dir);               // [確認_正常系] - dir が nullptr 以外であること。
+    EXPECT_EQ(tmp, std::wstring(dir));     // [確認_正常系] - dir が tmp と一致すること。
+    EXPECT_EQ(262U, length);               // [確認_正常系] - length が 262 であること。
+
+    // Cleanup
+    cplat_free(dir);
+}
+// [サブ手順参照 名前=tempDirLongEnvTest.TearDown]
+// [サブ手順参照 名前=tempDirTest.TearDown]
+
+// TMP が未定義で TEMP が長い場合に、OS の関数を呼ばずに TEMP を返すことの確認
+// [サブ手順参照 名前=tempDirTest.SetUp]
+// [サブ手順参照 名前=tempDirLongEnvTest.SetUp]
+TEST_F(tempDirLongEnvTest, uses_temp_when_tmp_is_undefined)
+{
+    // Arrange
+    wchar_t *dir = nullptr;
+    size_t length = 0U;
+    cplat_error detail;
+    const std::wstring temp = make_drive_path(300U); // [状態] - 303 文字のドライブのパスを用意する。
+    SetEnvironmentVariableW(L"TMP", nullptr);        // [状態] - TMP の定義を削除する。
+    SetEnvironmentVariableW(L"TEMP", temp.c_str());  // [状態] - TEMP に 303 文字のパスを設定する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - TMP が未定義で TEMP が長い状態で cplat_internal_get_temp_dir_w() を呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+
+    // Assert
+    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0, g_fake_temp_path2_calls); // [確認_正常系] - g_fake_temp_path2_calls が 0 であること。
+    ASSERT_NE(nullptr, dir);               // [確認_正常系] - dir が nullptr 以外であること。
+    // [確認_正常系] - dir が temp に "\\" を付けた文字列と一致すること。
+    EXPECT_EQ(temp + L"\\", std::wstring(dir));
+    EXPECT_EQ(304U, length); // [確認_正常系] - length が 304 であること。
+
+    // Cleanup
+    cplat_free(dir);
+}
+// [サブ手順参照 名前=tempDirLongEnvTest.TearDown]
+// [サブ手順参照 名前=tempDirTest.TearDown]
+
+// TMP が短く TEMP が長い場合は、TMP を優先して OS の関数を呼ぶことの確認
+// [サブ手順参照 名前=tempDirTest.SetUp]
+// [サブ手順参照 名前=tempDirLongEnvTest.SetUp]
+TEST_F(tempDirLongEnvTest, prefers_short_tmp_over_long_temp)
+{
+    // Arrange
+    wchar_t *dir = nullptr;
+    size_t length = 0U;
+    cplat_error detail;
+    const std::wstring temp = make_drive_path(300U); // [状態] - 303 文字のドライブのパスを用意する。
+    SetEnvironmentVariableW(L"TMP", L"C:\\t");       // [状態] - TMP に短いパス "C:\\t" を設定する。
+    SetEnvironmentVariableW(L"TEMP", temp.c_str());  // [状態] - TEMP に 303 文字のパスを設定する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - TMP が短く TEMP が長い状態で cplat_internal_get_temp_dir_w() を呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+
+    // Assert
+    ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - g_fake_temp_path2_calls が 1 であること。(TEMP を見ずに OS の関数に任せたことの確認)
+    EXPECT_EQ(1, g_fake_temp_path2_calls);
+
+    // Cleanup
+    cplat_free(dir);
+}
+// [サブ手順参照 名前=tempDirLongEnvTest.TearDown]
 // [サブ手順参照 名前=tempDirTest.TearDown]
 
 #else /* PLATFORM_LINUX */

@@ -523,6 +523,10 @@ extern "C"
      *  環境変数 `SystemTemp` の値、未設定時は既定のシステム用一時ディレクトリ (`C:\\Windows\\SystemTemp`) に
      *  なります。SYSTEM 以外のアカウント (管理者へ昇格した通常の利用者のプロセスを含む) は `GetTempPathW()` と
      *  同じ規則に従います。\n
+     *  ただし、環境変数 `TMP` (未設定または空なら `TEMP`) の完全なパスが、末尾の区切りを含めて 262 文字以上の
+     *  場合は、OS の関数を呼ばずにそのパスを使います。長いパスを宣言したプロセスでは、この場合に OS の関数が
+     *  戻らないためです。このとき SYSTEM アカウントのプロセスでも、`SystemTemp` ではなく `TMP` (または `TEMP`)
+     *  の値を使います (cplat_path_get_temp_dir() と同じ規則です)。\n
      *  一時ファイルの完全なパスが 248 文字以上になる場合は、OS へ渡すときだけ拡張パスの接頭辞を付けて作成します
      *  (ドライブのパスは `\\?\C:\...`、UNC のパスは `\\?\UNC\server\share\...`)。
      *  see: https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation \n
@@ -540,7 +544,7 @@ extern "C"
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
-     *  Linux 環境では環境変数 `TMPDIR` を参照します。\n
+     *  Linux 環境では環境変数 `TMPDIR`、Windows 環境では `TMP` と `TEMP` を参照します。\n
      *  他スレッドが環境変数を同時に変更しない場合は、同時に実行できます。\n
      *  他スレッドが同時に環境変数を変更する場合は、呼び出し側で同期してください。
      */

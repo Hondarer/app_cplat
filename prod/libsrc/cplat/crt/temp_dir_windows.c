@@ -7,6 +7,8 @@
  *  @version        1.0.0
  *
  *  GetTempPath2W / GetTempPathW による一時ディレクトリの取得を実装します。\n
+ *  長いパスを宣言したプロセスでは、OS の関数が 262 文字以上の結果を返せずに戻らなくなるため、
+ *  TMP (なければ TEMP) が長い場合は OS の関数を呼ばずに環境変数の値を使います。\n
  *  Linux では空の翻訳単位になります。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
@@ -26,9 +28,26 @@
     #include <cplat/sync/sync.h>
 
     #include <errno.h>
+    #include <string.h>
+
+/* OS の一時ディレクトリの関数が返せる最大の長さ (終端を含まない)。MAX_PATH + 1。 */
+    #define TEMP_DIR_OS_RESULT_MAX ((size_t)MAX_PATH + 1U)
+
+/* GetFullPathNameW の長さの照会と取得の間に結果が伸びた場合に、取得をやり直す最大の回数。 */
+    #define TEMP_DIR_FULL_ATTEMPT_MAX 3
+
+/*
+ * 環境変数の値と完全なパスを、ヒープを確保せずに受ける領域の要素数。
+ * 終端と末尾の区切りを含めて、OS の関数の返せる長さ (MAX_PATH + 1) を判定できる大きさとする。
+ */
+    #define TEMP_DIR_STACK_CAPACITY ((size_t)MAX_PATH + 3U)
 
 static void resolve_temp_path_fn(void);
 static DWORD call_temp_path_api(DWORD capacity, LPWSTR buffer);
+static int read_env(const wchar_t *name, wchar_t *stack_buffer, DWORD stack_capacity, const wchar_t **value_out,
+                    wchar_t **heap_out, cplat_error *detail_out);
+static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *length_out, cplat_error *detail_out);
+static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_error *detail_out);
 
 /*
  * 一時ディレクトリ取得 API の解決状態。s_resolved_fn は関数ポインターであり、ヒープ確保ではない。
@@ -65,6 +84,21 @@ int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_e
     if (length_out != NULL)
     {
         *length_out = 0U;
+    }
+
+    /*
+     * 長いパスを宣言したプロセスでは、TMP が長いと GetTempPath2W / GetTempPathW が戻らない
+     * (Windows 10.0.26300 で確認)。OS の関数が返せる長さ (MAX_PATH + 1) を超える場合は、
+     * OS の関数を呼ばずに環境変数の値を一時ディレクトリとする。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2w
+     */
+    {
+        const int long_rc = get_long_env_temp_dir(dir_out, length_out, detail_out);
+
+        if (long_rc != CPLAT_OK || *dir_out != NULL)
+        {
+            return long_rc;
+        }
     }
 
     if (s_test_resolver == NULL)
@@ -178,6 +212,203 @@ static DWORD call_temp_path_api(DWORD capacity, LPWSTR buffer)
     }
 
     return GetTempPathW(capacity, buffer);
+}
+
+/*
+ * 環境変数の値を読み出す。値が短い場合は呼び出し元の領域 (stack_buffer、stack_capacity 要素) へ、
+ * 長い場合は確保した領域 (*heap_out) へ格納し、*value_out に格納先を設定する。
+ * 定義がない場合と空の場合は、CPLAT_OK を返して *value_out を NULL のままにする。
+ */
+static int read_env(const wchar_t *name, wchar_t *stack_buffer, DWORD stack_capacity, const wchar_t **value_out,
+                    wchar_t **heap_out, cplat_error *detail_out)
+{
+    DWORD capacity = stack_capacity;
+    wchar_t *buffer = stack_buffer;
+    int attempt;
+
+    *value_out = NULL;
+    *heap_out = NULL;
+
+    for (attempt = 0; attempt < TEMP_DIR_FULL_ATTEMPT_MAX; ++attempt)
+    {
+        /* 成功時は終端を含まない長さ、容量が足りない場合は終端を含む必要な要素数、定義がなければ 0 が返る。 */
+        const DWORD written = GetEnvironmentVariableW(name, buffer, capacity);
+
+        if (written == 0U)
+        {
+            cplat_free(*heap_out);
+            *heap_out = NULL;
+            return CPLAT_OK;
+        }
+
+        if (written < capacity)
+        {
+            *value_out = buffer;
+            return CPLAT_OK;
+        }
+
+        cplat_free(*heap_out);
+        *heap_out = (wchar_t *)cplat_malloc((size_t)written * sizeof(wchar_t));
+        if (*heap_out == NULL)
+        {
+            return cplat_internal_error_report_errno(detail_out, ENOMEM);
+        }
+
+        buffer = *heap_out;
+        capacity = written;
+    }
+
+    cplat_free(*heap_out);
+    *heap_out = NULL;
+    return CPLAT_OK;
+}
+
+/*
+ * GetFullPathNameW で絶対パスを、確保した領域へ求める。
+ */
+static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *length_out, cplat_error *detail_out)
+{
+    DWORD capacity;
+    int attempt;
+
+    *full_out = NULL;
+    *length_out = 0U;
+
+    /*
+     * バッファーに NULL と 0 を渡すと、終端を含む必要な要素数が返る。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfullpathnamew
+     */
+    capacity = GetFullPathNameW(path, 0U, NULL, NULL);
+
+    for (attempt = 0; attempt < TEMP_DIR_FULL_ATTEMPT_MAX; ++attempt)
+    {
+        wchar_t *buffer;
+        DWORD written;
+
+        if (capacity == 0U)
+        {
+            return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+        }
+
+        /* 末尾の区切りを付け足す 1 要素を含めて確保する。 */
+        buffer = (wchar_t *)cplat_malloc(((size_t)capacity + 1U) * sizeof(wchar_t));
+        if (buffer == NULL)
+        {
+            return cplat_internal_error_report_errno(detail_out, ENOMEM);
+        }
+
+        written = GetFullPathNameW(path, capacity, buffer, NULL);
+        if (written == 0U)
+        {
+            const DWORD error_code = GetLastError();
+
+            cplat_free(buffer);
+            return cplat_internal_error_report_windows_error(detail_out, error_code);
+        }
+
+        if (written < capacity)
+        {
+            *full_out = buffer;
+            *length_out = (size_t)written;
+            return CPLAT_OK;
+        }
+
+        cplat_free(buffer);
+        capacity = written;
+    }
+
+    return cplat_internal_error_report_errno(detail_out, ENAMETOOLONG);
+}
+
+/*
+ * TMP (定義がなければ TEMP) を完全なパスにし、末尾の区切りを含めた長さが OS の関数の返せる長さを
+ * 超える場合に、その値を一時ディレクトリとして返す。
+ * 超えない場合と、環境変数の定義がない場合は、CPLAT_OK を返して *dir_out を NULL のままにする。
+ * 短い場合はヒープを確保しない (OS の関数の経路の確保の回数を変えないため)。
+ */
+static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_error *detail_out)
+{
+    wchar_t value_stack[TEMP_DIR_STACK_CAPACITY];
+    wchar_t full_stack[TEMP_DIR_STACK_CAPACITY];
+    const wchar_t *value = NULL;
+    wchar_t *value_heap = NULL;
+    wchar_t *full = NULL;
+    size_t full_length;
+    size_t total;
+    DWORD written;
+    int rc;
+
+    /* GetTempPath2W / GetTempPathW と同じく、TMP、TEMP の順に調べる。 */
+    rc = read_env(L"TMP", value_stack, (DWORD)TEMP_DIR_STACK_CAPACITY, &value, &value_heap, detail_out);
+    if (rc == CPLAT_OK && value == NULL)
+    {
+        rc = read_env(L"TEMP", value_stack, (DWORD)TEMP_DIR_STACK_CAPACITY, &value, &value_heap, detail_out);
+    }
+
+    if (rc != CPLAT_OK || value == NULL)
+    {
+        return rc;
+    }
+
+    written = GetFullPathNameW(value, (DWORD)TEMP_DIR_STACK_CAPACITY, full_stack, NULL);
+    if (written == 0U)
+    {
+        /* 完全なパスにできない値は、OS の関数の扱いに任せる。 */
+        cplat_free(value_heap);
+        return CPLAT_OK;
+    }
+
+    if (written < (DWORD)TEMP_DIR_STACK_CAPACITY)
+    {
+        full_length = (size_t)written;
+        total = full_length;
+        if (full_stack[full_length - 1U] != L'\\' && full_stack[full_length - 1U] != L'/')
+        {
+            total += 1U;
+        }
+
+        if (total <= TEMP_DIR_OS_RESULT_MAX)
+        {
+            cplat_free(value_heap);
+            return CPLAT_OK;
+        }
+
+        full = (wchar_t *)cplat_malloc((full_length + 2U) * sizeof(wchar_t));
+        if (full == NULL)
+        {
+            cplat_free(value_heap);
+            return cplat_internal_error_report_errno(detail_out, ENOMEM);
+        }
+        memcpy(full, full_stack, (full_length + 1U) * sizeof(wchar_t));
+    }
+    else
+    {
+        rc = get_full_path_alloc(value, &full, &full_length, detail_out);
+        if (rc != CPLAT_OK)
+        {
+            cplat_free(value_heap);
+            return rc;
+        }
+    }
+
+    cplat_free(value_heap);
+
+    total = full_length;
+    if (full_length == 0U || (full[full_length - 1U] != L'\\' && full[full_length - 1U] != L'/'))
+    {
+        /* OS の関数の結果と同じく、末尾を区切りにする。領域は区切りの 1 要素を含めて確保済み。 */
+        full[full_length] = L'\\';
+        full[full_length + 1U] = L'\0';
+        total += 1U;
+    }
+
+    *dir_out = full;
+    if (length_out != NULL)
+    {
+        *length_out = total;
+    }
+
+    return cplat_internal_error_report_success(detail_out);
 }
 
 #endif /* PLATFORM_WINDOWS */
