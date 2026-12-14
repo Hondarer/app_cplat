@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-13 20:43:09 JST
+最終更新日時: 2026-12-14 11:42:07 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)。削除されている場合があります。
@@ -2278,3 +2278,47 @@ A を選択されました。制約 (マニフェストを埋め込んだ DLL �
 **Related**
 
 [Q-042](#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策)
+
+### Q-044 長い TMP で一時ディレクトリの取得が戻らない問題への対策
+
+**Status**
+
+未回答
+
+**Question**
+
+長いパスを宣言したプロセスで、TMP が 261 文字以上だと一時ディレクトリの取得が戻らない問題に、cplat でどう対処しますか。
+
+**Context**
+
+- **経緯と背景**: 段階 10 の Windows の一般ユーザーの環境での確認 (c-mod-sub-win、Windows 10.0.26300、`LongPathsEnabled=1`) で見つかりました。`longPathAware` を宣言したプロセスでは、TMP が 261 文字以上 (末尾の `\` を含む結果が 262 文字以上) のとき、`GetTempPath2W()` と `GetTempPathW()` が戻らず、CPU を使い続けます。TMP が 259 文字と 260 文字では正常に戻ります。宣言のないプロセスでは、同じ TMP で `C:\WINDOWS\TEMP\` にあたる 16 文字を返します。
+- **影響**: makefw は既定で実行ファイルに `standard.manifest` (`longPathAware` を含む) を埋め込みます。そのため、TMP が長い環境では、`cplat_fopen_temp()` と `cplat_path_get_temp_dir()` が戻らなくなります。停止は OS の関数の中で、cplat の再確保の繰り返し (3 回まで) には入りません。
+- **OS の仕様**: Microsoft の文書は、`GetTempPathW()` と `GetTempPath2W()` の戻り値の最大を `MAX_PATH + 1` (261) としています。長い TMP で戻らない動作は文書にありません。同じ条件の無限の繰り返し (1 文字の容量の誤りによる `STATUS_BUFFER_TOO_SMALL` の繰り返し) を報告した例が 1 件ありますが、Microsoft による確認は見つかりませんでした。
+- **OS の関数が TMP を調べる順**: TMP、TEMP、USERPROFILE、Windows のディレクトリの順です。`GetTempPath2W()` は、SYSTEM として動くプロセスでは、環境変数によらず `C:\Windows\SystemTemp` を返します。
+- **各案の具体像**:
+    - A: cplat が TMP、TEMP の値を先に調べます。OS の関数が使う値が 260 文字以下なら、従来どおり OS の関数を呼びます。261 文字以上なら、OS の関数を呼ばずに、その値を完全なパスにして末尾に区切りを付けたものを返します。長い TMP でも一時ファイルを作れます。SYSTEM として動くプロセスで TMP が長い場合は、`SystemTemp` ではなく TMP を返す点が OS と異なります。
+    - B: A と同じ事前の検査をし、261 文字以上なら OS の関数を呼ばずに、パスが長すぎることを表すエラー (`CPLAT_ERR_NAME_TOO_LONG`) を返します。戻らない状態は防げますが、長い TMP では一時ファイルを作れません。
+    - C: cplat の実装は変えず、`app/cplat/docs/prerequisites.md` に「TMP は 260 文字以下にする」制約を記載します。戻らない状態は残ります。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 長い TMP を cplat で扱う。260 文字以下は OS の関数に任せ、261 文字以上は環境変数の値を完全なパスにして返す。
+- [ ] B: 長い TMP を誤り (`CPLAT_ERR_NAME_TOO_LONG`) として返し、OS の関数を呼ばない。
+- [ ] C: 実装は変えず、TMP の長さの制約を文書に記載する。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 案件の目的 (長いパスを Windows で扱えること) との一貫性、戻らない状態を確実に防ぐこと  
+理由: この案件は、cplat の API が長いパスを扱えるようにすることが目的です。B と C は、長い TMP を扱えないまま残します。A は、OS の関数が正しく動く範囲では OS に任せ、動かない範囲だけを cplat が補います。SYSTEM として動くプロセスで TMP が長い場合の違いは、関数の説明に記載します。  
+重要な制約: A と B は、OS の関数が環境変数を調べる順を cplat が再現します。テストでは、環境変数の値を変えて、OS の関数を呼ばないことを mock で確かめます。
+
+**Related**
+
+最終仕様の「Windows の一般ユーザーの環境での実機の確認」の「一時ファイル」の行。

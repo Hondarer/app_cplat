@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-14 11:21:43 JST
+最終更新日時: 2026-12-14 11:42:07 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -22,7 +22,7 @@
 
 検討 ID: 261213-windows-long-path-cplat
 
-検討用 Markdown の版: 7
+検討用 Markdown の版: 8
 
 状態: 実施中 (前提合意版 7 の最終仕様を承認済み。段階 0 から 7 と段階 9 は完了)
 
@@ -60,7 +60,7 @@
     - ✅ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) (3 つの app の固定長のパスの領域をヒープの確保に改め、Linux と Windows の make と make test が成功 (ルート a7d73ec7))
     - ⏸️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後
     - ✅ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024。c-mod-sub-win。対策は framework/makefw f2d9b2f0 で、マニフェストを EXE だけに埋め込み、文書は `framework/makefw/docs/path-restrictions.md`)
-    - 🔁️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49121069743 は Windows の socketTest の 3 件が失敗。修正後の CI 49163919144 は全ジョブが成功。一般ユーザーの環境での実機の確認は、porter の行を除いて c-mod-sub-win に依頼中。porter の行は段階 8 の後) ← **CURRENT**
+    - 🚫 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49163919144 は全ジョブが成功。実機の確認は porter の行を除く 10 行のうち 9 行が問題なし。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと OS の一時ディレクトリの取得が戻らないことが分かり、対策を [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) で確認中。porter の行は段階 8 の後) ← **CURRENT**
     - ⏸️ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
     - ⏸️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
     - ⏸️ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
@@ -155,6 +155,7 @@ Table: 対象の残課題
 | [Q-041](261213-windows-long-path-cplat-discussion.md#q-041-winsock-の後始末の扱い) | Winsock の後始末の扱い | 解決済み | Q-040 | LADR-013 |
 | [Q-042](261213-windows-long-path-cplat-discussion.md#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) | マニフェストを埋め込んだ DLL の起動の制約への対策 (U-3) | 解決済み | [Q-043](261213-windows-long-path-cplat-discussion.md#q-043-マニフェストを埋め込んだ-dll-の制約の記載先) | LADR-014 |
 | [Q-043](261213-windows-long-path-cplat-discussion.md#q-043-マニフェストを埋め込んだ-dll-の制約の記載先) | マニフェストを埋め込んだ DLL の制約の記載先 | 解決済み | [Q-042](261213-windows-long-path-cplat-discussion.md#q-042-マニフェストを埋め込んだ-dll-の起動の制約への対策) | LADR-014 |
+| [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) | 長い TMP で一時ディレクトリの取得が戻らない問題への対策 | 未回答 | なし | 未定 |
 
 ## 対象成果物と合意版
 
@@ -206,6 +207,7 @@ Table: 対象の残課題
 | 2026-12-14 05:11 | CI の Windows の失敗と調査の依頼 | CI (49121069743、ルート 011bc345) は、Linux の 3 つのジョブと docs が成功し、警告の成果物はありません。Windows は socketTest の 3 件 (WSAStartup の失敗を伝えるテスト) が失敗しました。Doxygen の警告 (process.h、file_id_internal.h、native_path.h) は app/cplat で直しました。再現と原因の調査を c-mod-sub-win に依頼しました |
 | 2026-12-14 06:06 | socketTest の失敗の修正と CI の起動 | c-mod-sub-win の調査で、CI の Windows の quicktest が全テストを 1 プロセスで実行し、段階 5 で後始末を除いた Winsock の初期化の成功が後のテストに残ることが原因と分かりました。テストに inject のアクセサーを加え、各テストの後に初期化の状態を戻すようにしました (app/cplat 907750ab)。Linux の make test と Windows の make が成功した時点で、ユーザーの指示 (「コンパイル出来た時点でpushしてci並列」) で CI を起動しました |
 | 2026-12-14 11:21 | 段階 10 の CI の成功と実機の確認の依頼 | socketTest の修正を含む CI (49163919144、ルート a2fc9766) は全ジョブが成功し、警告の成果物と注釈はありません。最終仕様の「Windows の一般ユーザーの環境での実機の確認」の表のうち、porter の行を除く項目を c-mod-sub-win に依頼しました。porter の行は段階 8 の後に確かめます |
+| 2026-12-14 11:42 | 段階 10 の実機の確認の結果と版 8 の質問 | c-mod-sub-win が、porter の行を除く 10 行を cplat の 20 ディレクトリの単体テストと実機の操作で確かめ、9 行は問題ありませんでした。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと `GetTempPath2W()` と `GetTempPathW()` が戻らないことが分かりました。対策を Q-044 にしました (版 8)。4.10 を止めています |
 
 ## 反映と検証の記録
 
@@ -235,3 +237,15 @@ Table: 段階 0 の結果
 - 原因 (c-mod-sub-win): マニフェストを埋め込んだ DLL の完全なパスが 251 文字以上で、実行ファイルを接頭辞 (`\\?\`) なしのパスで起動すると、SxS のアクティベーション コンテキストの作成で 0xC0000106 になります。マニフェストを埋め込んだ DLL が 1 つでもあれば失敗し、cplat に固有ではありません。
 - Linux: framework/makefw の `bin_test` の 109 件が成功 (2 件は環境の条件で省略)。実際のリンクの引数で、EXE にだけ `/MANIFEST:EMBED` が付くことを確かめるテストを加え、修正の前に失敗することを確認。
 - Windows (c-mod-sub-win): makefw のテスト 111 件が成功 (13 件は Linux 専用で省略)。作り直した libcplat、libcplat_ipc、libcplat_eventlog_messages、libcjson_app、libzlib_app の DLL に RT_MANIFEST がなく、EXE には `longPathAware` と `activeCodePage` を含む RT_MANIFEST があることを確認。新しい DLL の組を 306 文字以上のパスに置き、接頭辞なしと `\\?\` 付きの両方で子が exit=0 になることを確認。runtime のテスト 232 件が成功し、内容のある `.warn` はなし。
+
+### 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win、2026-12-14)
+
+- 環境: Windows 10.0.26300、`LongPathsEnabled=1`、一般ユーザー。ルート 533e8030、app/cplat b231d0d4。
+- CI: 49163919144 (ルート a2fc9766) は全ジョブが成功し、警告の成果物と注釈はありません。
+- 単体テスト: cplat の 20 ディレクトリ (crt の nativePathTest、pathTest、fileTest、sysStatTest、unistdTest、fcntlTest、fileTimestampTest、stdioTest、stdioTempTest、tempFileTest、tempDirTest、pathIdentityTest、fileIdTest、win32 の fileApiTest、runtime の elevatedProcessTest、shutdownTest、trace の traceFileTest、tracerTest、cmd の compress-cliTest、integration の traceFileIntegrationTest) の make と make test が成功しました。内容のある `.warn` はありません。
+- 共通の変換、長いパスの操作、同一ファイルの判定、ファイルの識別子、cplat の製品コードの全体: 単体テストと、247 文字から 330 文字のパスでの実機の操作で確かめました。
+- 昇格プロセスの報告先、内部の後始末の段: 単体テストで確かめました。実際の昇格は検証機の項目です。
+- マニフェスト: 実行ファイルに `longPathAware` と `activeCodePage` が残り、`libcplat.dll` にマニフェストがないこと、`WIN32_MANIFEST = utf8` で make が止まることを確かめました。
+- パスの長さの上限の検査: `obj/` の配下の最長の相対パスは 142 文字で、`check_windows_path_budget.py` の見積もりの最大 150 文字以下です。
+- 一時ファイル: TMP が 200 文字から 260 文字では、`cplat_fopen_temp()` と `cplat_path_get_temp_dir()` が成功し、返したパスを `cplat_fopen()`、`cplat_rename()`、`cplat_remove()` に渡せました。TMP が 261 文字以上では、長いパスを宣言したプロセスで `GetTempPath2W()` と `GetTempPathW()` が戻りません ([Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策))。
+- そのほかの気付き: `app/cplat/prod/cbin` の `libcplat.dll` が古いまま (2026-12-10) 残り、その場で起動した `compress-cli.exe` が古い DLL を読みました。makefw に `cbin` へ DLL を置く規則はなく、c-mod-sub-win の作業ツリーに残った古い生成物です。
