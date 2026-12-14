@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 06:20:00 JST
+最終更新日時: 2026-12-15 06:29:55 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -15,29 +15,29 @@
 
 検討 ID: 261215-cplat-line-buffer
 
-検討用 Markdown の版: 2
+検討用 Markdown の版: 3
 
-状態: 検討中 (版 2 の質問 Q-022 の回答待ち)
+状態: 合意済み (最終仕様の承認待ち)
 
 ## 作業 WBS と進捗管理
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (調査結果のアドバイザリと対策元の残課題一覧の確認、Fable による読み取りだけのレビュー、主な指摘 2 件のコードでの確認)
     - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸) から [Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限)) の作成
     - ✅ 1.3. ユーザー回答の受付と記録
     - ✅ 1.4. 回答検証、簡易 ADR (`261215-cplat-line-buffer-lightadr.md`) 反映、WBS 見直し (Q-010 の選択肢と補足の食い違いを Q-022 で確認)
-    - 🔁️ 1.5. 版 2 の質問 ([Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式)) の回答の受付と記録 ← **CURRENT**
-    - ⏸️ 1.6. 版 2 の回答検証、簡易 ADR 反映
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
-    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
-    - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
-- ⏸️ 3. 最終仕様 (`261215-cplat-line-buffer-design.md`) の作成と承認の受付 (第 2 ゲート)
-    - ⏸️ 3.1. 最終仕様の作成 (対策元の残課題一覧へ下流文書と確定方針を追記し、状態を「対応中」へ)
-    - ⏸️ 3.2. 受入条件と整合性の確認
-    - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (対象と順序は最終仕様の承認後に具体化)
+    - ✅ 1.5. 版 2 の質問 ([Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式)) の回答の受付と記録
+    - ✅ 1.6. 版 2 の回答検証、簡易 ADR 反映 (Q-010 と Q-022 を解決済みにし、LADR-003 を補足)
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ✅ 2.1. 全論点の未解決事項・質問の解消確認
+    - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+- 🔁️ 3. 最終仕様 (`261215-cplat-line-buffer-design.md`) の作成と承認の受付 (第 2 ゲート)
+    - ✅ 3.1. 最終仕様の作成 (対策元の残課題一覧へ下流文書と確定方針を追記し、状態を「対応中」へ)
+    - ✅ 3.2. 受入条件と整合性の確認
+    - 🔁️ 3.3. 最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
+- ⏸️ 4. 承認された最終仕様に従った作業の実施 (対象と順序は最終仕様の承認後に具体化。実装の一部は codex の GPT-6.3-Astra (推論の強さ low) へ委譲し、まとめ役が確認して取り込む)
     - ⏸️ 4.1. cplat の公開 API、実装、mock_cplat、exportTest、api-cheatsheet、機能仕様、単体テストの作成・更新
     - ⏸️ 4.2. 既存コードの移行 (範囲は回答で確定)
     - ⏸️ 4.3. コーディング規範など正本ドキュメントへの永続的知見の反映
@@ -72,8 +72,8 @@
 | 範囲・境界 | 確認済み | [Q-015](261215-cplat-line-buffer-discussion.md#q-015-既存コードの移行範囲)、[Q-016](261215-cplat-line-buffer-discussion.md#q-016-テスト-コードの生の-fgets)、[Q-018](261215-cplat-line-buffer-discussion.md#q-018-対象外の範囲)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位)、[Q-020](261215-cplat-line-buffer-discussion.md#q-020-空白区切りの行解析の案件との順序) |
 | 入力・根拠 | 確認済み | 参照資料と版のとおり |
 | 整合性・依存関係 | 確認済み | [Q-003](261215-cplat-line-buffer-discussion.md#q-003-既存の-cplat_fgets-の扱い)、[Q-017](261215-cplat-line-buffer-discussion.md#q-017-規範の改定と再発防止)、[Q-020](261215-cplat-line-buffer-discussion.md#q-020-空白区切りの行解析の案件との順序) |
-| 実現性・例外 | 未解決 | [Q-004](261215-cplat-line-buffer-discussion.md#q-004-動的に読む-api-の形) から [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) は解決済み。先頭の BOM の扱いを [Q-010](261215-cplat-line-buffer-discussion.md#q-010-先頭の-bom) と [Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) で確認中 |
-| 受入条件・検証 | 未解決 | 回答後に最終仕様で定める ([Q-007](261215-cplat-line-buffer-discussion.md#q-007-上限を超えた行のストリームの位置)、[Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) の契約を含む) |
+| 実現性・例外 | 確認済み | [Q-004](261215-cplat-line-buffer-discussion.md#q-004-動的に読む-api-の形) から [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い)、[Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) |
+| 受入条件・検証 | 確認済み | 決定した契約 (LADR-002、LADR-003) を単体テストで確かめ、Linux、Windows 側のセッション、CI で検証する。受入条件は「対象成果物と合意版」に記録 |
 
 ## 質問一覧
 
@@ -88,7 +88,7 @@
 | [Q-007](261215-cplat-line-buffer-discussion.md#q-007-上限を超えた行のストリームの位置) | 上限を超えた行のストリームの位置 | 解決済み | Q-003、Q-005 | [LADR-003](261215-cplat-line-buffer-lightadr.md#ladr-003-動的に行を読む-api-の契約) |
 | [Q-008](261215-cplat-line-buffer-discussion.md#q-008-行の途中の-nul) | 行の途中の NUL | 解決済み | Q-003、Q-011、Q-020 | [LADR-003](261215-cplat-line-buffer-lightadr.md#ladr-003-動的に行を読む-api-の契約) |
 | [Q-009](261215-cplat-line-buffer-discussion.md#q-009-改行の扱い) | 改行の扱い | 解決済み | Q-003、Q-013 | [LADR-003](261215-cplat-line-buffer-lightadr.md#ladr-003-動的に行を読む-api-の契約) |
-| [Q-010](261215-cplat-line-buffer-discussion.md#q-010-先頭の-bom) | 先頭の BOM | 未解決 | Q-011、Q-012、Q-022 | 未反映 (Q-022 の回答後) |
+| [Q-010](261215-cplat-line-buffer-discussion.md#q-010-先頭の-bom) | 先頭の BOM | 解決済み | Q-011、Q-012、Q-022 | [LADR-003](261215-cplat-line-buffer-lightadr.md#ladr-003-動的に行を読む-api-の契約) |
 | [Q-011](261215-cplat-line-buffer-discussion.md#q-011-文字コードの検証) | 文字コードの検証 | 解決済み | Q-008、Q-010 | [LADR-003](261215-cplat-line-buffer-lightadr.md#ladr-003-動的に行を読む-api-の契約) |
 | [Q-012](261215-cplat-line-buffer-discussion.md#q-012-対象とするストリームの種類) | 対象とするストリームの種類 | 解決済み | Q-004、Q-018 | [LADR-003](261215-cplat-line-buffer-lightadr.md#ladr-003-動的に行を読む-api-の契約) |
 | [Q-013](261215-cplat-line-buffer-discussion.md#q-013-windows-のテキスト-モード) | Windows のテキスト モード | 解決済み | Q-009 | [LADR-004](261215-cplat-line-buffer-lightadr.md#ladr-004-行を読むファイルはバイナリ-モードで開く) |
@@ -100,19 +100,22 @@
 | [Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位) | 欠陥の扱いの単位 | 解決済み | Q-002、Q-003 | [LADR-001](261215-cplat-line-buffer-lightadr.md#ladr-001-動的に読む方式を主軸にする)、[LADR-002](261215-cplat-line-buffer-lightadr.md#ladr-002-固定長の-cplat_fgets-を残して直す) |
 | [Q-020](261215-cplat-line-buffer-discussion.md#q-020-空白区切りの行解析の案件との順序) | 空白区切りの行解析の案件との順序 | 解決済み | Q-008 | [LADR-006](261215-cplat-line-buffer-lightadr.md#ladr-006-空白区切りの行解析の案件より先に進める) |
 | [Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限) | porter-test の入力上限 | 解決済み | Q-002、Q-005 | [LADR-001](261215-cplat-line-buffer-lightadr.md#ladr-001-動的に読む方式を主軸にする) |
-| [Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) | BOM を取り除く方式 | 未回答 | Q-010、Q-004、Q-012 | 未反映 |
+| [Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) | BOM を取り除く方式 | 解決済み | Q-010、Q-004、Q-012 | [LADR-003](261215-cplat-line-buffer-lightadr.md#ladr-003-動的に行を読む-api-の契約) |
 
 ## 対象成果物と合意版
 
 最終仕様の設計書: `261215-cplat-line-buffer-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定
+検討用 Markdown の合意版 (第 1 ゲート): 版 3
 
 最終仕様の合意版 (第 2 ゲート): 未承認
 
-更新予定の成果物: 未確定
+更新予定の成果物: 最終仕様の「対象と変更点」の節のとおり (cplat の行の読み込みの API、対話の入力の API、mock_cplat、exportTest、機能仕様、コーディング規範、api-cheatsheet、移行する各 app のコード)
 
-受入条件: 未確定
+受入条件:
+
+- 最終仕様の「受入条件」の節の各項目を満たすこと
+- Linux の局所テスト、Windows 側のセッションでの局所テスト、CI が成功し、内容のある `.warn` と CI の警告のまとめがないこと
 
 ## 経緯
 
@@ -120,6 +123,8 @@
 | --- | --- | --- |
 | 2026-12-15 05:59 | 案件の開始 | ユーザーの指示 (対策元の残課題一覧を空いた時間に推進し、Fable に確認させ、決める事項を検討用 Markdown に起こす) を受けました。Fable の読み取りだけのレビューで、対話の入力の無通知の切り詰めと `cplat_fgets` の容量ちょうどの最終行の誤判定 (コードで確認済み)、調査の漏れ、論点の抜けが分かりました。全体管理文書と、版 1 の質問 (Q-001 から Q-021) の検討用 Markdown を作成し、対策元の残課題一覧の BL-001 を「検討中」にしました |
 | 2026-12-15 06:20 | 版 1 の回答の受領と版 2 の質問 | ユーザーが Q-001 から Q-021 に回答しました。Q-010 以外の 20 件を解決済みにし、簡易 ADR (LADR-001 から LADR-006) を作成しました。Q-010 は選択肢 (オプションで選べる) と補足 (常に取り除いてよい) が食い違うため未解決とし、補足で求められた懸念の説明を添えて Q-022 を追加しました |
+| 2026-12-15 06:28 | 版 2 の回答の受領と第 1 ゲートの通過 | ユーザーが Q-022 に回答しました (A: 常に取り除く)。Q-010 と Q-022 を解決済みにし、LADR-003 を補足しました。未解決の質問と観点がなく、簡易 ADR が回答と一致することを確かめ、第 1 ゲートを通過しました (合意版: 版 3) |
+| 2026-12-15 06:29 | 最終仕様の作成と承認の依頼 | 最終仕様 (`261215-cplat-line-buffer-design.md`) を作成し、受入条件と簡易 ADR との整合を確かめて、第 2 ゲートの承認を依頼しました。cplat の作業で codex の GPT-6.3-Astra (推論の強さ low) を使うユーザーの指示を受け、実装の一部を委譲する予定です |
 
 ## 反映と検証の記録
 

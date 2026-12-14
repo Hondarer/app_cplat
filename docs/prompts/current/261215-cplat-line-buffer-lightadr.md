@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-15 06:20:00 JST
+最終更新日時: 2026-12-15 06:26:16 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-line-buffer-overview.md`、`261215-cplat-line-buffer-discussion.md` (削除あり)
@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-動的に読む方式を主軸にする) | 動的に読む方式を主軸にする | 2026-12-15 | [Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸)、[Q-002](261215-cplat-line-buffer-discussion.md#q-002-対話プロンプトの受け渡し)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位)、[Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限) |
 | [LADR-002](#ladr-002-固定長の-cplat_fgets-を残して直す) | 固定長の cplat_fgets を残して直す | 2026-12-15 | [Q-003](261215-cplat-line-buffer-discussion.md#q-003-既存の-cplat_fgets-の扱い)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位) |
-| [LADR-003](#ladr-003-動的に行を読む-api-の契約) | 動的に行を読む API の契約 | 2026-12-15 | [Q-004](261215-cplat-line-buffer-discussion.md#q-004-動的に読む-api-の形) から [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) (Q-010 と Q-013 を除く) |
+| [LADR-003](#ladr-003-動的に行を読む-api-の契約) | 動的に行を読む API の契約 | 2026-12-15 | [Q-004](261215-cplat-line-buffer-discussion.md#q-004-動的に読む-api-の形) から [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) (Q-013 を除く)、[Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) |
 | [LADR-004](#ladr-004-行を読むファイルはバイナリ-モードで開く) | 行を読むファイルはバイナリ モードで開く | 2026-12-15 | [Q-013](261215-cplat-line-buffer-discussion.md#q-013-windows-のテキスト-モード) |
 | [LADR-005](#ladr-005-移行の範囲と規範の改定) | 移行の範囲と規範の改定 | 2026-12-15 | [Q-015](261215-cplat-line-buffer-discussion.md#q-015-既存コードの移行範囲) から [Q-018](261215-cplat-line-buffer-discussion.md#q-018-対象外の範囲) |
 | [LADR-006](#ladr-006-空白区切りの行解析の案件より先に進める) | 空白区切りの行解析の案件より先に進める | 2026-12-15 | [Q-020](261215-cplat-line-buffer-discussion.md#q-020-空白区切りの行解析の案件との順序) |
@@ -86,10 +86,11 @@
 
 ### 背景と課題
 
-動的版の API の形と、上限、改行、NUL、失敗時などの契約を決める必要がありました。先頭の BOM の扱いは、Q-010 と Q-022 で確認中です。
+動的版の API の形と、上限、改行、NUL、先頭の BOM、失敗時などの契約を決める必要がありました。
 
 ### 得られた事実
 
+- 先頭の BOM を扱う利用箇所は `sample_filter_file.c` の 1 か所だけで、読んだ行をそのまま書き戻す利用箇所はありません (コードの確認)。
 - 行を読む移行の候補は、定義ファイル、ベンチマークの結果、対話の入力で、いずれも `FILE *` から読みます (調査結果のアドバイザリ、Fable のレビュー)。
 
 ### 決定
@@ -99,6 +100,7 @@
 - 上限を超えた行は、行末まで読み捨て、次の呼び出しは次の行の先頭から読みます。
 - 行の途中の NUL は拒否せず、読んだ長さを返して利用側が判断できるようにします。
 - LF と CRLF を行の区切りとして取り除きます。単独の CR は本文として残します。
+- 最初に読む行の先頭の UTF-8 の BOM を、常に取り除きます (オプションは設けません)。このことを機能仕様と公開ヘッダーの Doxygen に明記します。
 - 文字コードは API で検証しません。利用側が必要に応じて検証します。
 - 対象は `FILE *` だけです。
 - 失敗時は、長さを 0 にし、内容を空の文字列にします。確保済みの領域は残します。
@@ -113,9 +115,11 @@
 | 2026-12-15 06:16 | [Q-007](261215-cplat-line-buffer-discussion.md#q-007-上限を超えた行のストリームの位置) | A: 行末まで読み捨てる | なし | 決定を補足 |
 | 2026-12-15 06:16 | [Q-008](261215-cplat-line-buffer-discussion.md#q-008-行の途中の-nul) | B: 拒否せず長さを返す | なし | 決定を補足 |
 | 2026-12-15 06:16 | [Q-009](261215-cplat-line-buffer-discussion.md#q-009-改行の扱い) | A: LF と CRLF を取り除き、単独の CR は残す | なし | 決定を補足 |
+| 2026-12-15 06:16 | [Q-010](261215-cplat-line-buffer-discussion.md#q-010-先頭の-bom) | A: API が取り除く (オプションで選べるようにする) | 常に取り除いてもよいと思うが、懸念があれば教えてください | 決定を保留 (オプションの有無を Q-022 で確認) |
 | 2026-12-15 06:16 | [Q-011](261215-cplat-line-buffer-discussion.md#q-011-文字コードの検証) | B: API では検証しない | なし | 決定を補足 |
 | 2026-12-15 06:16 | [Q-012](261215-cplat-line-buffer-discussion.md#q-012-対象とするストリームの種類) | A: `FILE *` だけ | なし | 決定を補足 |
 | 2026-12-15 06:16 | [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) | A: 長さ 0 と空の文字列、領域は残す | なし | 決定を補足 |
+| 2026-12-15 06:24 | [Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) | A: 常に取り除く (オプションを設けない) | 仕様や Doxygen には明記しておく | 決定を補足 |
 
 ## LADR-004 行を読むファイルはバイナリ モードで開く
 
