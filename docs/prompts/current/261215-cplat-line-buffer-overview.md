@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 07:54:49 JST
+最終更新日時: 2026-12-15 08:03:55 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -40,8 +40,8 @@
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
     - ✅ 3.4. [Q-023](261215-cplat-line-buffer-discussion.md#q-023-cplat_fgets-の収まらない行の残り) の回答による最終仕様の改訂 (「cplat_fgets の欠陥の修正」の節と受入条件の 2) と、改訂部分の承認の受付 (2026-12-15 07:54 に承認)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (実装の一部は codex の GPT-6.3-Astra (推論の強さ low) へ委譲し、まとめ役が確認して取り込む)
-    - 🔁️ 4.1. cplat の行の領域 (`cplat_line_buffer` と 3 つの関数) の追加と `cplat_fgets` の欠陥の修正 (`stdio.h`、`stdio.c`、stdioTest、mock_cplat、exportTest) ← **CURRENT** (codex が実装し、Linux の stdioTest 61 件と exportTest が成功。レビューで、規範の違反 (関数の記載順、static 関数の前方宣言と Doxygen、空行) と、確保の失敗で行の数が増える不備、`fgets(byte, 2)` の遠回りな読み取りを見つけた。`cplat_fgets` の境界の CR で 2 バイトの押し戻しが要り、最終仕様の契約を移植性のある形で実現できないため、[Q-023](261215-cplat-line-buffer-discussion.md#q-023-cplat_fgets-の収まらない行の残り) で確認中。`cplat_fgets` 以外の修正は回答を待たずに進め、codex が直して 3 つの検査が 0 件、stdioTest 62 件が成功。Q-023 は A で解決し、最終仕様の改訂部分を承認済み。`cplat_fgets` の修正を codex に依頼)
-    - ⏸️ 4.2. 対話の入力の受け取り口の変更 (`prompt.h`、`pinned_prompt.h`、実装、`prompt_windows.c`、prompt のテスト、mock_cplat)
+    - ✅ 4.1. cplat の行の領域 (`cplat_line_buffer` と 3 つの関数) の追加と `cplat_fgets` の欠陥の修正 (`stdio.h`、`stdio.c`、stdioTest、mock_cplat、exportTest) (codex が実装し、レビューの指摘を反映。Q-023 の改訂のとおり `cplat_fgets` を直した。Linux の stdioTest と exportTest が成功し、3 つの検査は 0 件。cplat 1a5a0734。Windows の確認は 4.6)
+    - 🔁️ 4.2. 対話の入力の受け取り口の変更 (`prompt.h`、`pinned_prompt.h`、実装、`prompt_windows.c`、prompt のテスト、mock_cplat) ← **CURRENT** (codex に依頼)
     - ⏸️ 4.3. cplat の利用箇所の移行 (trace-cli、pinned-prompt、bench-io) とテスト
     - ⏸️ 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト
     - ⏸️ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md)
@@ -134,6 +134,7 @@
 | 2026-12-15 07:16 | 4.1 のレビューと版 4 の質問 | codex の 4.1 の実装をレビューし、規範の違反と 2 つの不備を見つけました。`cplat_fgets` は境界の CR で 2 バイトの押し戻しが要り、最終仕様の「収まらない行の残りは次の呼び出しで読む」を移植性のある形で実現できないため、4.1 を 🚫 にし、Q-023 で確認します。`cplat_fgets` 以外の修正は先に進めます |
 | 2026-12-15 07:41 | 版 4 の回答の受領 | ユーザーが対話セッションで Q-023 に回答しました (A: 収まらない行は行末まで読み捨てる。補足: CR のときは次が LF かどうかを確かめる)。解決済みにし、LADR-002 を変更しました。最終仕様の「cplat_fgets の欠陥の修正」の節を改訂し、改訂部分の承認を依頼します |
 | 2026-12-15 07:54 | 改訂部分の承認と 4.1 の再開 | ユーザーが、Q-023 による最終仕様の改訂部分を承認しました。4.1 を再開し、`cplat_fgets` の修正とテストを codex の GPT-6.3-Astra (推論の強さ low) に依頼します |
+| 2026-12-15 08:03 | 4.1 の完了と 4.2 の着手 | codex の `cplat_fgets` の修正を検査とレビューで確かめ、4.1 を cplat 1a5a0734 でコミットしました。4.2 (対話の入力の受け取り口の変更) を codex の GPT-6.3-Astra (推論の強さ low) に依頼しました。mock_cplat のヘッダーを変えるため、完了まで cplat に依存するほかの app の局所のビルドを行いません |
 
 ## 反映と検証の記録
 
