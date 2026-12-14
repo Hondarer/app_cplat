@@ -5,7 +5,9 @@
 
 #if defined(PLATFORM_LINUX)
 
+    #include <mock_dlfcn.h>
     #include <mock_pthread.h>
+    #include <unistd.h>
 
 using testing::DoDefault;
 using testing::NiceMock;
@@ -304,6 +306,297 @@ TEST_F(syncFailureInjectionTest, condvar_create_reports_condition_attribute_fail
     // [確認_異常系] - 属性初期化失敗時の cplat_condvar_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(nullptr, cv); // [確認_異常系] - 生成失敗時の cv が nullptr であること。
+}
+
+/*
+ * cplat_thread_create_holding_module
+ */
+
+// テスト用のダミースレッド関数
+static void dummy_thread_func(void *)
+{
+    // 何もしない
+}
+
+// dladdr が関数アドレスを解決できない場合に失敗することの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_fails_when_dladdr_fails)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - dladdr() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - dladdr() から 1 回目は 0 を返し (失敗)、以降は libc の処理へ委譲する。
+    EXPECT_CALL(mock_dlfcn, dladdr(_, _, _, _, _)).WillOnce(Return(0)).WillRepeatedly(DoDefault());
+
+    // Act
+    int actual_ret = cplat_thread_create_holding_module(
+        &thread, dummy_thread_func,
+        nullptr); // [手順] - dladdr() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+    EXPECT_EQ(nullptr, thread); // [確認_異常系] - thread が nullptr であること。
+}
+
+// スレッド ハンドルの確保に失敗した場合に dlclose でクリーンアップされることの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_calloc_fails)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
+    void *fake_handle = reinterpret_cast<void *>(0x12345678);
+
+    // dladdr は成功させる
+    ON_CALL(mock_dlfcn, dladdr(_, _, _, _, _))
+        .WillByDefault(
+            [](const char *, int, const char *, const void *, void *info)
+            {
+                Dl_info *dl = reinterpret_cast<Dl_info *>(info);
+                dl->dli_fname = "/lib/x86_64-linux-gnu/libc.so.6";
+                dl->dli_fbase = nullptr;
+                dl->dli_sname = nullptr;
+                dl->dli_saddr = nullptr;
+                return 1;
+            });
+    // dlopen は成功させる (偽のハンドルを返す)
+    ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
+    // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    ON_CALL(mock_cplat, cplat_calloc(_, _)).WillByDefault(Return(nullptr));
+    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
+    // 偽のハンドルを実際の dlclose に渡すとクラッシュするため、成功 (0) を返す。
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
+
+    // Act
+    int actual_ret = cplat_thread_create_holding_module(
+        &thread, dummy_thread_func,
+        nullptr); // [手順] - cplat_calloc() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+    EXPECT_EQ(nullptr, thread); // [確認_異常系] - thread が nullptr であること。
+}
+
+// コンテキストの確保に失敗した場合に dlclose でクリーンアップされることの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_malloc_fails)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
+    void *fake_handle = reinterpret_cast<void *>(0x12345678);
+
+    // dladdr は成功させる
+    ON_CALL(mock_dlfcn, dladdr(_, _, _, _, _))
+        .WillByDefault(
+            [](const char *, int, const char *, const void *, void *info)
+            {
+                Dl_info *dl = reinterpret_cast<Dl_info *>(info);
+                dl->dli_fname = "/lib/x86_64-linux-gnu/libc.so.6";
+                dl->dli_fbase = nullptr;
+                dl->dli_sname = nullptr;
+                dl->dli_saddr = nullptr;
+                return 1;
+            });
+    // dlopen は成功させる (偽のハンドルを返す)
+    ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
+    // cplat_calloc は製品コードへ委譲 (スレッド ハンドル用の実メモリ確保)
+    // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
+    ON_CALL(mock_cplat, cplat_malloc(_)).WillByDefault(Return(nullptr));
+    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
+    // 偽のハンドルを実際の dlclose に渡すとクラッシュするため、成功 (0) を返す。
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
+
+    // Act
+    int actual_ret = cplat_thread_create_holding_module(
+        &thread, dummy_thread_func,
+        nullptr); // [手順] - cplat_malloc() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+    EXPECT_EQ(nullptr, thread); // [確認_異常系] - thread が nullptr であること。
+}
+
+// pthread_create が失敗した場合に dlclose でクリーンアップされることの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_pthread_create_fails)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    NiceMock<Mock_pthread> mock_pthread;
+    cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
+    void *fake_handle = reinterpret_cast<void *>(0x12345678);
+
+    // dladdr は成功させる
+    ON_CALL(mock_dlfcn, dladdr(_, _, _, _, _))
+        .WillByDefault(
+            [](const char *, int, const char *, const void *, void *info)
+            {
+                Dl_info *dl = reinterpret_cast<Dl_info *>(info);
+                dl->dli_fname = "/lib/x86_64-linux-gnu/libc.so.6";
+                dl->dli_fbase = nullptr;
+                dl->dli_sname = nullptr;
+                dl->dli_saddr = nullptr;
+                return 1;
+            });
+    // dlopen は成功させる (偽のハンドルを返す)
+    ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
+    // [Pre-Assert確認_異常系] - pthread_create() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - pthread_create() から 1 回目は EAGAIN を返し、以降は libc の処理へ委譲する。
+    EXPECT_CALL(mock_pthread, pthread_create(_, _, _, _, _, _, _)).WillOnce(Return(EAGAIN)).WillRepeatedly(DoDefault());
+    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
+    // 偽のハンドルを実際の dlclose に渡すとクラッシュするため、成功 (0) を返す。
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
+
+    // Act
+    int actual_ret = cplat_thread_create_holding_module(
+        &thread, dummy_thread_func,
+        nullptr); // [手順] - pthread_create() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+    EXPECT_EQ(nullptr, thread); // [確認_異常系] - thread が nullptr であること。
+}
+
+// NULL の thread 引数が拒否されることの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_rejects_null_thread)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_thread_create_holding_module(nullptr, dummy_thread_func,
+                                                        nullptr); // [手順] - nullptr を thread に指定して呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+}
+
+// NULL の func 引数が拒否されることの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_rejects_null_func)
+{
+    // Arrange
+    cplat_thread *thread = nullptr;
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret =
+        cplat_thread_create_holding_module(&thread, nullptr, nullptr); // [手順] - nullptr を func に指定して呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    EXPECT_EQ(nullptr, thread); // [確認_異常系] - thread が nullptr であること。
+}
+
+// スレッド関数に arg を渡す。終了の印を立てる
+static void holding_module_set_flag(void *arg)
+{
+    *static_cast<volatile int *>(arg) = 1;
+}
+
+// 参照を保持したスレッドが関数を実行し、join で終わることと、終了後に参照を 1 回手放すことの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_runs_and_releases_after_end)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
+    volatile int flag = 0;          // [状態] - スレッド関数が立てる印を用意する。
+
+    // [状態] - dladdr() は libc のパスを返す (読み込み済みのため RTLD_NOLOAD で開ける)。
+    ON_CALL(mock_dlfcn, dladdr(_, _, _, _, _))
+        .WillByDefault(
+            [](const char *, int, const char *, const void *, void *info)
+            {
+                Dl_info *dl = reinterpret_cast<Dl_info *>(info);
+                dl->dli_fname = "libc.so.6";
+                dl->dli_fbase = nullptr;
+                dl->dli_sname = nullptr;
+                dl->dli_saddr = nullptr;
+                return 1;
+            });
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - dlclose() が 1 回呼び出されること。(スレッドの終了後に参照を手放すことの確認)
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(DoDefault());
+
+    // Act
+    int actual_ret = cplat_thread_create_holding_module(
+        &thread, holding_module_set_flag,
+        const_cast<int *>(&flag)); // [手順] - cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret_join =
+        cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - cplat_thread_join() で終了を待つ。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret); // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_join); // [確認_正常系] - cplat_thread_join() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, flag);                   // [確認_正常系] - スレッド関数が arg に印を立てていること。
+}
+
+// 実行ファイル本体の関数 (dlopen が NULL を返す) でも、参照を保持せずに成功することの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_succeeds_without_hold_for_executable)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
+    volatile int flag = 0;          // [状態] - スレッド関数が立てる印を用意する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - dlopen() が 1 回呼び出されること。
+    // [Pre-Assert手順] - dlopen() から nullptr を返す。(実行ファイル本体を名前で開けない場合)
+    EXPECT_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillOnce(Return(nullptr));
+    // [Pre-Assert確認_正常系] - dlclose() が呼び出されないこと。
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(0);
+
+    // Act
+    int actual_ret = cplat_thread_create_holding_module(
+        &thread, holding_module_set_flag,
+        const_cast<int *>(&flag)); // [手順] - cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret_join =
+        cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - cplat_thread_join() で終了を待つ。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret); // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_join); // [確認_正常系] - cplat_thread_join() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, flag);                   // [確認_正常系] - スレッド関数が arg に印を立てていること。
+}
+
+// 参照を保持したスレッドを detach しても、スレッド関数が実行されることの確認
+TEST_F(syncFailureInjectionTest, thread_create_holding_module_can_detach)
+{
+    // Arrange
+    cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
+    volatile int flag = 0;          // [状態] - スレッド関数が立てる印を用意する。
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_thread_create_holding_module(
+        &thread, holding_module_set_flag,
+        const_cast<int *>(&flag)); // [手順] - cplat_thread_create_holding_module() を呼び出す。
+    cplat_thread_detach(thread);   // [手順] - cplat_thread_detach() で切り離す。
+    for (int i = 0; i < 500 && flag == 0; i++)
+    {
+        cplat_thread_yield(); // [手順] - 印が立つまで (最大 500 回) cplat_thread_yield() で待つ。
+        usleep(10000);
+    }
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK,
+              actual_ret); // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, flag);    // [確認_正常系] - 切り離した後もスレッド関数が arg に印を立てること。
 }
 
 #endif /* PLATFORM_LINUX */

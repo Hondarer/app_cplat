@@ -62,6 +62,8 @@ DEFINE_SYNC_VOID(cplat_local_rwlock_unlock_exclusive, (rwlock), cplat_local_rwlo
 DEFINE_SYNC_VOID(cplat_local_rwlock_dispose, (rwlock), cplat_local_rwlock *rwlock)
 
 DEFINE_SYNC_RET(int, cplat_thread_create, (thread, func, arg), cplat_thread **thread, cplat_thread_fn func, void *arg)
+DEFINE_SYNC_RET(int, cplat_thread_create_holding_module, (thread, func, arg), cplat_thread **thread,
+                cplat_thread_fn func, void *arg)
 DEFINE_SYNC_VOID(cplat_thread_detach, (thread), cplat_thread *thread)
 
 DEFINE_SYNC_RET(int, cplat_interprocess_lock_open, (identity, lock), const char *identity,

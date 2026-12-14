@@ -366,6 +366,7 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_file_set_path_modified_timestamp(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_file_set_path_modified_timestamp));
     ON_CALL(*this, cplat_file_flush(_, _)).WillByDefault(Invoke(delegate_real_cplat_file_flush));
+    ON_CALL(*this, cplat_file_copy_security(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_file_copy_security));
     ON_CALL(*this, cplat_file_close(_, _)).WillByDefault(Invoke(delegate_real_cplat_file_close));
 
     // cplat/crt/path.h
@@ -840,6 +841,8 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_local_rwlock_unlock_exclusive));
     ON_CALL(*this, cplat_local_rwlock_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_local_rwlock_dispose));
     ON_CALL(*this, cplat_thread_create(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_thread_create));
+    ON_CALL(*this, cplat_thread_create_holding_module(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_thread_create_holding_module));
     ON_CALL(*this, cplat_thread_detach(_)).WillByDefault(Invoke(delegate_real_cplat_thread_detach));
     ON_CALL(*this, cplat_interprocess_lock_open(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_interprocess_lock_open));

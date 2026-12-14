@@ -20,6 +20,7 @@
     #include <sys/file.h>
     #include <time.h>
     #include <unistd.h>
+    #include <dlfcn.h>
 
     #include <cplat/runtime/abort.h>
     #include <cplat/clock/deadline.h>
@@ -84,6 +85,14 @@ struct cplat_thread_start_ctx
     void *arg;
 };
 
+/** ライブラリ参照を保持するスレッド用のコンテキスト。 */
+struct cplat_thread_holding_module_ctx
+{
+    cplat_thread_fn func;
+    void *arg;
+    void *module_handle; /**< dlopen で取得したライブラリ ハンドル。 */
+};
+
 static int cond_init_monotonic(pthread_cond_t *cond);
 static void rwlock_state_lock(cplat_local_rwlock *rwlock);
 static void rwlock_state_unlock(cplat_local_rwlock *rwlock);
@@ -91,6 +100,7 @@ static void rwlock_wake_one(pthread_cond_t *cond);
 static void rwlock_wake_all(pthread_cond_t *cond);
 static int map_wait_rc(int rc);
 static void *thread_start_proc(void *opaque);
+static void *thread_start_proc_holding_module(void *opaque);
 static int open_lock_file(const char *identity, int *fd_out, char **identity_out);
 static int app_lock_open_identity(const char *identity, cplat_interprocess_rwlock **lock);
 static int interprocess_lock_open_identity(const char *identity, cplat_interprocess_lock **lock);
@@ -559,6 +569,72 @@ int cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg)
     rc = pthread_create(&new_thread->native, NULL, thread_start_proc, ctx);
     if (rc != 0)
     {
+        cplat_free(ctx);
+        cplat_free(new_thread);
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    *thread = new_thread;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn func, void *arg)
+{
+    struct cplat_thread_holding_module_ctx *ctx;
+    cplat_thread *new_thread;
+    void *module_handle;
+    Dl_info info;
+    int rc;
+
+    if (thread == NULL || func == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /*
+     * func のアドレスを含むライブラリを特定し、RTLD_NODELETE で開いてアンロードの対象から外す。
+     * dladdr で情報を取得し、そのパスで dlopen を呼ぶ。
+     * see: https://man7.org/linux/man-pages/man3/dladdr.3.html
+     */
+    if (dladdr((void *)func, &info) == 0 || info.dli_fname == NULL)
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    /*
+     * 読み込み済みのライブラリを RTLD_NOLOAD | RTLD_NODELETE で開き直し、アンロードの対象から外す。
+     * RTLD_NOLOAD により、新たに読み込むことはない。
+     * 実行ファイル本体はこの名前で開けず NULL になるが、本体はアンロードされないため、保持せずに続ける。
+     * see: https://man7.org/linux/man-pages/man3/dlopen.3.html
+     */
+    module_handle = dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD | RTLD_NODELETE);
+
+    new_thread = (cplat_thread *)cplat_calloc(1, sizeof(*new_thread));
+    ctx = (struct cplat_thread_holding_module_ctx *)cplat_malloc(sizeof(*ctx));
+    if (new_thread == NULL || ctx == NULL)
+    {
+        if (module_handle != NULL)
+        {
+            (void)dlclose(module_handle); /* 確保失敗の経路の後始末のため、戻り値は明示的に破棄する */
+        }
+        cplat_free(new_thread);
+        cplat_free(ctx);
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    ctx->func = func;
+    ctx->arg = arg;
+    ctx->module_handle = module_handle;
+    rc = pthread_create(&new_thread->native, NULL, thread_start_proc_holding_module, ctx);
+    if (rc != 0)
+    {
+        if (module_handle != NULL)
+        {
+            (void)dlclose(module_handle); /* 作成失敗の経路の後始末のため、戻り値は明示的に破棄する */
+        }
         cplat_free(ctx);
         cplat_free(new_thread);
         return CPLAT_ERR_UNKNOWN;
@@ -1092,6 +1168,33 @@ static void *thread_start_proc(void *opaque)
      */
     cplat_free(ctx);
     func(arg);
+
+    return NULL;
+}
+
+static void *thread_start_proc_holding_module(void *opaque)
+{
+    struct cplat_thread_holding_module_ctx *ctx = (struct cplat_thread_holding_module_ctx *)opaque;
+    cplat_thread_fn func = ctx->func;
+    void *arg = ctx->arg;
+    void *module_handle = ctx->module_handle;
+
+    /*
+     * 起動情報 ctx の所有権は新スレッドへ移っている。
+     * func() が戻らずにスレッドが終了してもリークしないよう、引数を退避して呼び出し前に解放する。
+     */
+    cplat_free(ctx);
+    func(arg);
+
+    /*
+     * スレッド終了時に dlclose を呼ぶ。
+     * RTLD_NODELETE で開いたためライブラリはアンロードされないが、参照カウントは減少する。
+     * Linux では dlclose 後もライブラリはメモリに残るため、スレッドの実行コードは失われない。
+     */
+    if (module_handle != NULL)
+    {
+        (void)dlclose(module_handle); /* 増やした参照を戻す。RTLD_NODELETE のためアンロードはされない */
+    }
 
     return NULL;
 }

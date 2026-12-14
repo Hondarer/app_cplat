@@ -259,6 +259,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_file_set_modified_timestamp)
 MOCK_CPLAT_LINK_IMPL(cplat_file_get_path_modified_timestamp)
 MOCK_CPLAT_LINK_IMPL(cplat_file_set_path_modified_timestamp)
 MOCK_CPLAT_LINK_IMPL(cplat_file_flush)
+MOCK_CPLAT_LINK_IMPL(cplat_file_copy_security)
 MOCK_CPLAT_LINK_IMPL(cplat_file_close)
 
 // cplat/crt/path.h
@@ -637,6 +638,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_local_rwlock_unlock_shared)
 MOCK_CPLAT_LINK_IMPL(cplat_local_rwlock_unlock_exclusive)
 MOCK_CPLAT_LINK_IMPL(cplat_local_rwlock_dispose)
 MOCK_CPLAT_LINK_IMPL(cplat_thread_create)
+MOCK_CPLAT_LINK_IMPL(cplat_thread_create_holding_module)
 MOCK_CPLAT_LINK_IMPL(cplat_thread_join)
 MOCK_CPLAT_LINK_IMPL(cplat_thread_detach)
 MOCK_CPLAT_LINK_IMPL(cplat_interprocess_lock_open)
@@ -1217,6 +1219,7 @@ extern int delegate_real_cplat_file_get_path_modified_timestamp(const char *path
 extern int delegate_real_cplat_file_set_path_modified_timestamp(const char *path, const cplat_utc_time *timestamp,
                                                                 cplat_error *detail_out);
 extern int delegate_real_cplat_file_flush(cplat_file *file, cplat_error *detail_out);
+extern int delegate_real_cplat_file_copy_security(const char *src_path, const char *dst_path, cplat_error *detail_out);
 extern int delegate_real_cplat_file_close(cplat_file *file, cplat_error *detail_out);
 
 // cplat/crt/path.h
@@ -1727,6 +1730,7 @@ extern void delegate_real_cplat_local_rwlock_unlock_shared(cplat_local_rwlock *r
 extern void delegate_real_cplat_local_rwlock_unlock_exclusive(cplat_local_rwlock *rwlock);
 extern void delegate_real_cplat_local_rwlock_dispose(cplat_local_rwlock *rwlock);
 extern int delegate_real_cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg);
+extern int delegate_real_cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn func, void *arg);
 extern void delegate_real_cplat_thread_detach(cplat_thread *thread);
 extern int delegate_real_cplat_interprocess_lock_open(const char *identity, cplat_interprocess_lock **lock);
 extern int delegate_real_cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t descriptor_size,
@@ -2235,6 +2239,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_file_get_path_modified_timestamp, (const char *, cplat_utc_time *, cplat_error *));
     MOCK_METHOD(int, cplat_file_set_path_modified_timestamp, (const char *, const cplat_utc_time *, cplat_error *));
     MOCK_METHOD(int, cplat_file_flush, (cplat_file *, cplat_error *));
+    MOCK_METHOD(int, cplat_file_copy_security, (const char *, const char *, cplat_error *));
     MOCK_METHOD(int, cplat_file_close, (cplat_file *, cplat_error *));
 
     // cplat/crt/path.h
@@ -2673,6 +2678,7 @@ class Mock_cplat
     MOCK_METHOD(void, cplat_local_rwlock_unlock_exclusive, (cplat_local_rwlock *));
     MOCK_METHOD(void, cplat_local_rwlock_dispose, (cplat_local_rwlock *));
     MOCK_METHOD(int, cplat_thread_create, (cplat_thread **, cplat_thread_fn, void *));
+    MOCK_METHOD(int, cplat_thread_create_holding_module, (cplat_thread **, cplat_thread_fn, void *));
 
     MOCK_METHOD(void, cplat_thread_detach, (cplat_thread *));
     MOCK_METHOD(int, cplat_interprocess_lock_open, (const char *, cplat_interprocess_lock **));

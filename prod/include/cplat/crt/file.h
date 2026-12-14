@@ -54,6 +54,15 @@
     (1 << 6) /**< 新規作成のみ許可する。既存ファイルがある場合は失敗する。\
                   @ref CPLAT_FILE_OPEN_CREATE の指定が必須であり、指定しない場合 \
                   cplat_file_open() は呼び出し自体を @ref CPLAT_ERR_INVALID_ARGUMENT で失敗させる。 */
+#define CPLAT_FILE_OPEN_OWNER_ONLY \
+    (1 << 7) /**< 所有者だけが読み書きできる権限でファイルを作成する。\
+                  Linux ではモード 0600 で作成し、作成後に 0600 へ設定し直して確かめる (umask に依存しない)。\
+                  Windows では、継承しない DACL で、実行ユーザー、Administrators、SYSTEM だけを許可して作成し、\
+                  作成後に DACL を読み直して確かめる。\
+                  @ref CPLAT_FILE_OPEN_CREATE_NEW と @ref CPLAT_FILE_OPEN_CREATE の両方の指定が必須であり、\
+                  いずれかが欠ける場合は @ref CPLAT_ERR_INVALID_ARGUMENT で失敗させる。\
+                  権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返す。\
+                  ファイル システムが権限を保持できない場合は @ref CPLAT_ERR_NOT_SUPPORTED を返す。 */
 
 /**
  *  @brief  ファイル ハンドルの抽象化構造体 (Linux の fd、Windows の HANDLE を保持) です。
@@ -388,6 +397,32 @@ extern "C"
      *  同一 @p file に対する並行操作は、呼び出し側で同期してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_file_flush(cplat_file *file, cplat_error *detail_out);
+
+    /**
+     *  @brief          ファイルの所有者、グループ、権限を別のファイルへ引き継ぎます。
+     *  @param[in]      src_path   引き継ぎ元のファイル パス (UTF-8)。NULL を渡してはなりません。
+     *  @param[in]      dst_path   引き継ぎ先のファイル パス (UTF-8)。NULL を渡してはなりません。
+     *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
+     *                  エラー詳細を設定せず、返却しません。
+     *                  NULL 以外を指定した場合、成功時は空の値を格納します。
+     *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
+     *
+     *  @par            引き継ぐ属性
+     *  Linux では、所有者 (uid)、グループ (gid)、ファイル モード (権限ビット) を引き継ぎます。\n
+     *  Windows では、所有者、グループ、DACL (アクセス許可) と、DACL の継承の保護の有無を引き継ぎます。
+     *
+     *  @par            失敗条件
+     *  引き継ぎ元または引き継ぎ先のファイルが存在しない場合は @ref CPLAT_ERR_NOT_FOUND を返します。\n
+     *  実行ユーザーに属性を取得または設定する権限がない場合は @ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
+     *  引き継ぎ先のファイル システムが権限を保持できない場合は @ref CPLAT_ERR_NOT_SUPPORTED を返します。\n
+     *  失敗した場合、引き継ぎ先には一部の属性だけが設定されていることがあります。
+     *  呼び出し元は、失敗した引き継ぎ先のファイルを使わずに削除してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_file_copy_security(const char *src_path, const char *dst_path,
+                                                        cplat_error *detail_out);
 
     /**
      *  @brief          ファイルを閉じます。

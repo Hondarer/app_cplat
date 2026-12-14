@@ -284,6 +284,35 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg);
 
     /**
+     *  @brief          スレッドを生成して起動し、スレッドが自分のライブラリへの参照を保持します。
+     *  @param[out]     thread  生成したスレッド ハンドルの格納先。NULL を渡してはなりません。
+     *  @param[in]      func    スレッド関数。NULL を渡してはなりません。
+     *  @param[in]      arg     @p func に渡す引数。NULL 可。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
+     *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *
+     *  @details        スレッドが実行するコードを含むライブラリへの参照を保持し、スレッドの終了時に解放します。\n
+     *                  利用者がスレッドの終了前にライブラリをアンロードしても、スレッドの実行は継続します。
+     *
+     *  @par            プラットフォーム差
+     *  Windows では `GetModuleHandleExW` でライブラリ参照を取得し、スレッドの終了時に
+     *  `FreeLibraryAndExitThread` で参照を解放します。\n
+     *  Linux では `dlopen` に `RTLD_NOLOAD` と `RTLD_NODELETE` を指定し、ライブラリをアンロードの対象から外します。
+     *  利用者が `dlclose` を呼んでも、プロセスの終了までライブラリはメモリに残ります。
+     *  @p func が実行ファイル本体にある場合は、本体がアンロードされないため、参照を保持せずに成功します。\n
+     *  参照を保持するライブラリは、@p func を含むライブラリです。
+     *  @p func が戻った後、スレッドの終了までの処理は cplat の中で行います。
+     *  @ref cplat_thread_join と @ref cplat_thread_detach は、@ref cplat_thread_create と同じく使えます。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     *
+     *  @see            cplat_thread_create
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn func,
+                                                                  void *arg);
+
+    /**
      *  @brief          指定時間内にスレッドの終了を待機し、終了後にハンドルを解放します。
      *  @param[in]      thread   対象のスレッド ハンドル。NULL を渡してはなりません。
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。

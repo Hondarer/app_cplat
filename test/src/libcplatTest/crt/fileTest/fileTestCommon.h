@@ -30,6 +30,7 @@ namespace
 {
 
 const char kPath[] = "file.dat";
+const char kPath2[] = "file2.dat";
 
 #if defined(PLATFORM_LINUX)
 const int kFakeFd = 7;

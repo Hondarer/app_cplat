@@ -461,6 +461,8 @@
     EXPORT_ENTRY(cplat_file_set_path_modified_timestamp, \
                  int(CPLAT_API *)(const char *path, const cplat_utc_time *timestamp, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_flush, int(CPLAT_API *)(cplat_file * file, cplat_error * detail_out)) \
+    EXPORT_ENTRY(cplat_file_copy_security, \
+                 int(CPLAT_API *)(const char *src_path, const char *dst_path, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_file_close, int(CPLAT_API *)(cplat_file * file, cplat_error * detail_out)) \
     /* cplat/crt/path.h */ \
     EXPORT_ENTRY(cplat_path_is_absolute, int(CPLAT_API *)(const char *path)) \
@@ -1003,6 +1005,8 @@
     EXPORT_ENTRY(cplat_local_rwlock_unlock_exclusive, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
     EXPORT_ENTRY(cplat_local_rwlock_dispose, void(CPLAT_API *)(cplat_local_rwlock * rwlock)) \
     EXPORT_ENTRY(cplat_thread_create, int(CPLAT_API *)(cplat_thread * *thread, cplat_thread_fn func, void *arg)) \
+    EXPORT_ENTRY(cplat_thread_create_holding_module, \
+                 int(CPLAT_API *)(cplat_thread * *thread, cplat_thread_fn func, void *arg)) \
     EXPORT_ENTRY(cplat_thread_join, int(CPLAT_API *)(cplat_thread *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_thread_detach, void(CPLAT_API *)(cplat_thread * thread)) \
     EXPORT_ENTRY(cplat_interprocess_lock_open, int(CPLAT_API *)(const char *identity, cplat_interprocess_lock **lock)) \

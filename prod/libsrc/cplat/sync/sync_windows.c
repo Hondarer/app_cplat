@@ -1307,4 +1307,92 @@ static int wait_deadline_timeout(const cplat_deadline *deadline, DWORD *timeout_
     return result;
 }
 
+/** ライブラリ参照を保持するスレッド用のコンテキスト。 */
+struct cplat_thread_holding_module_ctx
+{
+    cplat_thread_fn func;
+    void *arg;
+    HMODULE module_handle; /**< GetModuleHandleExW で取得したモジュール ハンドル。 */
+};
+
+static unsigned __stdcall thread_start_proc_holding_module(void *opaque);
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn func, void *arg)
+{
+    struct cplat_thread_holding_module_ctx *ctx;
+    cplat_thread *new_thread;
+    HMODULE module_handle;
+    uintptr_t handle;
+
+    if (thread == NULL || func == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /*
+     * func のアドレスを含むモジュールのハンドルを取得し、参照カウントを増やす。
+     * GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS でアドレスからモジュールを特定する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-getmodulehandleexw
+     */
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)func, &module_handle))
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    new_thread = (cplat_thread *)cplat_calloc(1, sizeof(*new_thread));
+    ctx = (struct cplat_thread_holding_module_ctx *)cplat_malloc(sizeof(*ctx));
+    if (new_thread == NULL || ctx == NULL)
+    {
+        (void)FreeLibrary(module_handle); /* 確保失敗の経路の後始末のため、戻り値は明示的に破棄する */
+        cplat_free(new_thread);
+        cplat_free(ctx);
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    ctx->func = func;
+    ctx->arg = arg;
+    ctx->module_handle = module_handle;
+    handle = _beginthreadex(NULL, 0U, thread_start_proc_holding_module, ctx, 0U, NULL);
+    if (handle == 0U)
+    {
+        (void)FreeLibrary(module_handle);
+        cplat_free(ctx);
+        cplat_free(new_thread);
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    new_thread->native = (HANDLE)handle;
+    *thread = new_thread;
+
+    return CPLAT_OK;
+}
+
+/*
+ * ライブラリ参照を保持するスレッドの起動用関数。
+ * FreeLibraryAndExitThread でモジュール参照を解放してからスレッドを終了する。
+ * これにより、スレッド終了後にモジュールがアンロードされても安全になる。
+ * see: https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-freelibraryandexitthread
+ */
+static unsigned __stdcall thread_start_proc_holding_module(void *opaque)
+{
+    struct cplat_thread_holding_module_ctx *ctx = (struct cplat_thread_holding_module_ctx *)opaque;
+    cplat_thread_fn func = ctx->func;
+    void *arg = ctx->arg;
+    HMODULE module_handle = ctx->module_handle;
+
+    cplat_free(ctx);
+    func(arg);
+
+    /*
+     * FreeLibraryAndExitThread は参照カウントを減らし、スレッドを終了する。
+     * この関数は戻らないため、この後のコードは実行されない。
+     */
+    FreeLibraryAndExitThread(module_handle, 0U);
+
+    /* FreeLibraryAndExitThread は戻らないが、コンパイラの警告を避けるため return を配置。 */
+    return 0U;
+}
+
 #endif /* PLATFORM_WINDOWS */
