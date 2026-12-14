@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキルを参考に作成
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-15 05:59:36 JST
+最終更新日時: 2026-12-15 06:20:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261214-cplat-line-buffer-advisory.md
@@ -77,3 +77,4 @@ Table: 案件開始時に詰める受け入れ条件案
 ## 継続作業での経緯と対処
 
 - 2026-12-15 05:59 (JST): 継続案件 [261215-cplat-line-buffer-overview.md](261215-cplat-line-buffer-overview.md) を開始し、BL-001 を「検討中」にしました。調査結果のレビュー (Fable) で、対話の入力の無通知の切り詰めと `cplat_fgets` の容量ちょうどの最終行の誤判定が見つかったため、扱いを含めて [検討用 Markdown](261215-cplat-line-buffer-discussion.md) の質問にしました。
+- 2026-12-15 06:20 (JST): 検討用 Markdown の版 1 の回答を受け、方針を合意しました。動的に読む方式を主軸にし、対話の入力も動的版へそろえ、固定長の `cplat_fgets` は残して 2 つの欠陥を直し、第一者のすべての app の候補を同じ変更で移行します (詳細は [簡易 ADR](261215-cplat-line-buffer-lightadr.md))。先頭の BOM の扱いは確認中です。
