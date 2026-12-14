@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-15 06:26:16 JST
+最終更新日時: 2026-12-15 07:41:53 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-line-buffer-overview.md`、`261215-cplat-line-buffer-discussion.md` (削除あり)
@@ -17,7 +17,7 @@
 | 決定 ID | 題名 | 最終更新日 | 源泉 |
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-動的に読む方式を主軸にする) | 動的に読む方式を主軸にする | 2026-12-15 | [Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸)、[Q-002](261215-cplat-line-buffer-discussion.md#q-002-対話プロンプトの受け渡し)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位)、[Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限) |
-| [LADR-002](#ladr-002-固定長の-cplat_fgets-を残して直す) | 固定長の cplat_fgets を残して直す | 2026-12-15 | [Q-003](261215-cplat-line-buffer-discussion.md#q-003-既存の-cplat_fgets-の扱い)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位) |
+| [LADR-002](#ladr-002-固定長の-cplat_fgets-を残して直す) | 固定長の cplat_fgets を残して直す | 2026-12-15 | [Q-003](261215-cplat-line-buffer-discussion.md#q-003-既存の-cplat_fgets-の扱い)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位)、[Q-023](261215-cplat-line-buffer-discussion.md#q-023-cplat_fgets-の収まらない行の残り) |
 | [LADR-003](#ladr-003-動的に行を読む-api-の契約) | 動的に行を読む API の契約 | 2026-12-15 | [Q-004](261215-cplat-line-buffer-discussion.md#q-004-動的に読む-api-の形) から [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) (Q-013 を除く)、[Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) |
 | [LADR-004](#ladr-004-行を読むファイルはバイナリ-モードで開く) | 行を読むファイルはバイナリ モードで開く | 2026-12-15 | [Q-013](261215-cplat-line-buffer-discussion.md#q-013-windows-のテキスト-モード) |
 | [LADR-005](#ladr-005-移行の範囲と規範の改定) | 移行の範囲と規範の改定 | 2026-12-15 | [Q-015](261215-cplat-line-buffer-discussion.md#q-015-既存コードの移行範囲) から [Q-018](261215-cplat-line-buffer-discussion.md#q-018-対象外の範囲) |
@@ -66,11 +66,14 @@
 
 - 改行のない最終行が領域をちょうど満たす場合、ファイルの終わりの印がまだ立っていないため、`CPLAT_ERR_BUFFER_TOO_SMALL` を誤って返します (`stdio.c:683-690`)。
 - 行の途中に NUL バイトがあると、文字列の長さで切り詰めを判定する利用側が、切り詰めを見落とします (Fable のレビュー)。
+- 領域をちょうど満たした直後に CR を読み、次のバイトが LF でない場合、行の残りを次の呼び出しで読めるようにするには 2 バイトの押し戻しが要ります。C の規格が保証する押し戻しは 1 バイトだけです (4.1 の実装のレビュー)。
+- 製品コードで `cplat_fgets` を使う 2 か所 (`sample_filter_file.c`、`prompt_windows.c`) は、この案件で行の領域へ移行します (コードの確認)。
 
 ### 決定
 
 - `cplat_fgets` を残し、2 つの欠陥をこの案件で直します。
 - `cplat_fgets` は、ヒープを使えない経路と、固定長で足りる用途に使います。
+- 行が領域に収まらない場合は、行末まで読み捨てて容量不足を返し、次の呼び出しは次の行の先頭から読みます。領域をちょうど満たした直後に CR を読んだ場合は、次の 1 バイトが LF なら成功とし、LF 以外なら行末まで読み捨てます。
 
 ### 経緯
 
@@ -78,6 +81,7 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-15 06:16 | [Q-003](261215-cplat-line-buffer-discussion.md#q-003-既存の-cplat_fgets-の扱い) | A: 残し、2 つの欠陥を直す | なし | 新規に決定 |
 | 2026-12-15 06:16 | [Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位) | A: この案件に含めて直す | プラットフォーム共通の処理基盤として適切な形にしてください | 決定を補足 |
+| 2026-12-15 07:41 | [Q-023](261215-cplat-line-buffer-discussion.md#q-023-cplat_fgets-の収まらない行の残り) (対話セッション) | A: 収まらない行は行末まで読み捨てる契約に変える | CR のときは次が LF かどうかをチェックするという理解をした | 決定を変更 (収まらない行の残りを次の呼び出しで読む契約を廃止) |
 
 ## LADR-003 動的に行を読む API の契約
 
