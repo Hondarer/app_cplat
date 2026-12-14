@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-14 12:33:19 JST
+最終更新日時: 2026-12-14 12:40:30 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -63,7 +63,7 @@
     - 🔁️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49163919144 は全ジョブが成功。実機の確認は porter の行を除く 10 行のうち 9 行が問題なし。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと OS の一時ディレクトリの取得が戻らないことが分かり、対策を [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) で A (cplat で長い TMP を扱う) に決定。porter の行は段階 8 の後)
         - ✅ 4.10.1. 長い TMP の対策 (LADR-015) の最終仕様の改訂 (「一時ディレクトリの取得」の節、契約の表、確認の表。前提合意版 9) と改訂部分の承認 (2026-12-14 12:14:33 JST に承認)
         - ✅ 4.10.2. 長い TMP の対策の実装 (`crt/temp_dir_windows.c`、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` の説明、テスト) と Linux の局所テスト (Linux は空の翻訳単位のため、既存の動作の確認として tempDirTest、tempFileTest、stdioTempTest、pathTest、elevatedProcessTest、consoleTest が成功。Windows のコンパイルとテストは 4.10.3)
-        - 🔁️ 4.10.3. 長い TMP の対策の Windows での確認 (c-mod-sub-win。TMP が 261 文字以上で戻ること) と CI ← **CURRENT**
+        - 🔁️ 4.10.3. 長い TMP の対策の Windows での確認 (c-mod-sub-win。TMP が 261 文字以上で戻ること) と CI (Windows の確認は成功。CI 49206141673 の結果待ち) ← **CURRENT**
     - ⏸️ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
     - ⏸️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
     - ⏸️ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
@@ -214,6 +214,7 @@ Table: 対象の残課題
 | 2026-12-14 11:44 | Q-044 の回答と最終仕様の改訂 | Q-044 の回答 (11:43:52 保存、A、補足なし) を記録し、LADR-015 を加えました。最終仕様に「一時ディレクトリの取得」の節を加え、契約の表と確認の表を改めて前提合意版 9 にしました。改訂部分の承認を求めます |
 | 2026-12-14 12:14 | 前提合意版 9 の承認 | ユーザーの「承認」で、一時ディレクトリの取得の節を加えた前提合意版 9 の最終仕様が承認されました。4.10.2 に着手します |
 | 2026-12-14 12:33 | 長い TMP の対策の実装 | `crt/temp_dir_windows.c` で、TMP (なければ TEMP) の完全なパスが末尾の区切りを含めて 262 文字以上なら OS の関数を呼ばずにその値を返すようにしました。短い場合はヒープを確保しません。`path.h`、`stdio.h`、`api-cheatsheet.md` の説明と、tempDirTest の Windows のテスト 5 件を加えました。Windows での確認を c-mod-sub-win に依頼します |
+| 2026-12-14 12:40 | 長い TMP の対策の Windows での確認 | c-mod-sub-win で、cplat の make と、tempDirTest (追加の 5 件を含む 14 件)、tempFileTest、stdioTempTest、pathTest、elevatedProcessTest、consoleTest が成功しました。実機で、TMP が 260、261、262、300 文字、TEMP だけが 300 文字、末尾に区切りのある 262 文字の 6 つの条件で、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` が戻り、期待どおりのパスを返しました。CI 49206141673 を待ちます |
 
 ## 反映と検証の記録
 
@@ -255,3 +256,4 @@ Table: 段階 0 の結果
 - パスの長さの上限の検査: `obj/` の配下の最長の相対パスは 142 文字で、`check_windows_path_budget.py` の見積もりの最大 150 文字以下です。
 - 一時ファイル: TMP が 200 文字から 260 文字では、`cplat_fopen_temp()` と `cplat_path_get_temp_dir()` が成功し、返したパスを `cplat_fopen()`、`cplat_rename()`、`cplat_remove()` に渡せました。TMP が 261 文字以上では、長いパスを宣言したプロセスで `GetTempPath2W()` と `GetTempPathW()` が戻りません ([Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策))。
 - そのほかの気付き: `app/cplat/prod/cbin` の `libcplat.dll` が古いまま (2026-12-10) 残り、その場で起動した `compress-cli.exe` が古い DLL を読みました。makefw に `cbin` へ DLL を置く規則はなく、c-mod-sub-win の作業ツリーに残った古い生成物です。
+- 一時ファイル (対策の後、2026-12-14): TMP が 261 文字以上でも、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` が戻り、TMP (または TEMP) の値を返すことを確かめました (app/cplat a86b2f7e、LADR-015)。
