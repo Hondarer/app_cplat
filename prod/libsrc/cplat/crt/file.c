@@ -902,7 +902,7 @@ static int owner_only_sid_is_allowed(PSID sid, PSID user_sid)
 
 /*
  * 作成したファイルの DACL が保護されていて (継承しない)、許可の ACE が 3 つの SID だけであることを確かめる。
- * DACL がない場合 (FAT など、権限を保持できないファイル システム) は CPLAT_ERR_NOT_SUPPORTED を返す。
+ * DACL がない場合 (FAT など、権限を保持できないファイル システム) は CPLAT_ERR_UNSUPPORTED を返す。
  * see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo
  */
 static int owner_only_verify(HANDLE handle, cplat_error *detail_out)

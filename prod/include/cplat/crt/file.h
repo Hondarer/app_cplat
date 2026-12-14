@@ -62,7 +62,7 @@
                   @ref CPLAT_FILE_OPEN_CREATE_NEW と @ref CPLAT_FILE_OPEN_CREATE の両方の指定が必須であり、\
                   いずれかが欠ける場合は @ref CPLAT_ERR_INVALID_ARGUMENT で失敗させる。\
                   権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返す。\
-                  ファイル システムが権限を保持できない場合は @ref CPLAT_ERR_NOT_SUPPORTED を返す。 */
+                  ファイル システムが権限を保持できない場合は @ref CPLAT_ERR_UNSUPPORTED を返す。 */
 
 /**
  *  @brief  ファイル ハンドルの抽象化構造体 (Linux の fd、Windows の HANDLE を保持) です。
@@ -417,7 +417,7 @@ extern "C"
      *  @par            失敗条件
      *  引き継ぎ元または引き継ぎ先のファイルが存在しない場合は @ref CPLAT_ERR_NOT_FOUND を返します。\n
      *  実行ユーザーに属性を取得または設定する権限がない場合は @ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
-     *  引き継ぎ先のファイル システムが権限を保持できない場合は @ref CPLAT_ERR_NOT_SUPPORTED を返します。\n
+     *  引き継ぎ先のファイル システムが権限を保持できない場合は @ref CPLAT_ERR_UNSUPPORTED を返します。\n
      *  失敗した場合、引き継ぎ先には一部の属性だけが設定されていることがあります。
      *  呼び出し元は、失敗した引き継ぎ先のファイルを使わずに削除してください。
      *

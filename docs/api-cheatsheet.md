@@ -182,7 +182,7 @@ Table: ファイル システム操作 API と cplat 代替ラッパーの差異
 
 所有者だけが読み書きできる権限でファイルを作成するには、`cplat_file_open` のフラグに `CPLAT_FILE_OPEN_OWNER_ONLY | CPLAT_FILE_OPEN_CREATE_NEW | CPLAT_FILE_OPEN_CREATE` を指定します。  
 Linux ではモード 0600 で作成し、umask によらず 0600 にそろえて確かめます。Windows では継承しない DACL で、実行ユーザー、Administrators、SYSTEM だけを許可して作成し、作成後に確かめます。  
-権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返します。ファイル システムが権限を保持できない場合は `CPLAT_ERR_NOT_SUPPORTED` を返します。
+権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返します。ファイル システムが権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。
 
 別のファイルの所有者、グループ、権限を引き継ぐには `cplat_file_copy_security(src_path, dst_path, detail_out)` を使用します。  
 Linux では uid、gid、ファイル モードを、Windows では所有者、グループ、DACL と DACL の継承の保護の有無を引き継ぎます。
