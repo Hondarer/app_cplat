@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 #include "../../../../../prod/libsrc/cplat/prompt/prompt_state.h"
 #include <mock_termios.h>
 #include <mock_unistd.h>
@@ -589,7 +590,7 @@ TEST_F(promptLinuxTest, poll_distinguishes_cancel_pipe_hup_and_errors)
 }
 
 // 非 TTY の共通行入力が CRLF 除去、空行、EOF 前部分行、超過後の残余読取を処理できることの確認
-TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_truncation_remainder)
+TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_limit_exceeded)
 {
     // Arrange
     NiceMock<Mock_poll> mock_poll;
@@ -598,7 +599,7 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_truncation_remainde
     handle_.cancel_pipe[1] = 61;
     handle_.cancel_pipe_active = 1;
 
-    static const char kStream[] = "ab\r\n\ncdefg\nxy";
+    static const char kStream[] = "abcd\r\n\ncdefg\n\xef\xbb\xbfZ\nxy";
     size_t pos = 0U;
 
     ON_CALL(mock_poll, poll(_, _, _, _, 2U, -1))
@@ -620,31 +621,34 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_truncation_remainde
                 return 1;
             })); // [状態] - read() から、kStream の次の 1 バイトを書き込んで 1 を返し、kStream の末尾では 0 を返すように既定動作を設定する。
 
-    char buf[5] = {};
+    PromptTestLine buf(0U);
 
     // Act / Assert
     // [確認_正常系] - 1 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("ab", buf); // [確認_正常系] - buf が "ab" であること。(CRLF を除去したことの確認)
+    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, &buf, 5U));
+    EXPECT_STREQ("abcd", buf.data); // [確認_正常系] - buf が "abcd" であること。(CRLF を除去したことの確認)
 
     // [確認_正常系] - 2 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("", buf); // [確認_正常系] - buf が "" であること。(空行を返したことの確認)
+    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, &buf, 5U));
+    EXPECT_STREQ("", buf.data); // [確認_正常系] - buf が "" であること。(空行を返したことの確認)
 
-    // [確認_異常系] - 3 回目の prompt_platform_read_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。
+    // [確認_異常系] - 3 回目の prompt_platform_read_line() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, prompt_platform_read_line(&handle_, &buf, 5U));
+    EXPECT_EQ(0U, buf.length); // [確認_異常系] - 上限超過時に長さが 0 になること。
+    EXPECT_STREQ("", buf.data); // [確認_異常系] - buf が "" であること。
 
     // [確認_正常系] - 4 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("g", buf); // [確認_正常系] - buf が "g" であること。(超過後の残りを読み取ったことの確認)
+    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, &buf, 5U));
+    EXPECT_STREQ("\xef\xbb\xbfZ", buf.data); // [確認_正常系] - 次の行の BOM を含めて返すこと。
+    EXPECT_EQ(4U, buf.length); // [確認_正常系] - BOM を含む長さが 4 であること。
+    EXPECT_EQ(0U, buf.lines_read); // [確認_正常系] - 読み捨てた行も行数に含めないこと。
 
     // [確認_正常系] - 5 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
-    EXPECT_STREQ("xy", buf); // [確認_正常系] - buf が "xy" であること。(EOF 前の部分行を返したことの確認)
+    EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, &buf, 5U));
+    EXPECT_STREQ("xy", buf.data); // [確認_正常系] - buf が "xy" であること。(EOF 前の部分行を返したことの確認)
 
     // [確認_異常系] - 6 回目の prompt_platform_read_line() の戻り値が CPLAT_ERR_EOF であること。
-    EXPECT_EQ(CPLAT_ERR_EOF, prompt_platform_read_line(&handle_, buf, sizeof(buf)));
+    EXPECT_EQ(CPLAT_ERR_EOF, prompt_platform_read_line(&handle_, &buf, 5U));
 }
 
 #endif /* PLATFORM_LINUX */

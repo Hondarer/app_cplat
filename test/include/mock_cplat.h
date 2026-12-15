@@ -1483,14 +1483,13 @@ extern int delegate_real_cplat_socket_watch_sendto_multi(cplat_socket_watch *wat
 // cplat/prompt/pinned_prompt.h
 extern cplat_pinned_prompt *delegate_real_cplat_pinned_prompt_create(const cplat_pinned_prompt_options *options);
 extern void delegate_real_cplat_pinned_prompt_dispose(cplat_pinned_prompt *screen);
-extern int delegate_real_cplat_pinned_prompt_readline_at(cplat_pinned_prompt *screen, char *buf, size_t buf_size,
-                                                         const char *prompt_str, const char *file, int line);
-extern int delegate_real_cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, char *buf,
-                                                                      size_t buf_size, const char *prompt_str,
+extern int delegate_real_cplat_pinned_prompt_readline_at(cplat_pinned_prompt *screen, cplat_line_buffer *line,
+                                                         const char *prompt_str, const char *file, int source_line);
+extern int delegate_real_cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, cplat_line_buffer *line, const char *prompt_str,
                                                                       const char *initial_text, const char *file,
-                                                                      int line);
-extern int delegate_real_cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, char *buf, size_t buf_size,
-                                                             const char *file, int line, const char *fmt, va_list args);
+                                                                      int source_line);
+extern int delegate_real_cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, cplat_line_buffer *line,
+                                                             const char *file, int source_line, const char *fmt, va_list args);
 extern int delegate_real_cplat_pinned_prompt_write(cplat_pinned_prompt *screen, cplat_pinned_prompt_channel channel,
                                                    const void *data, size_t size, size_t *written_out);
 extern int delegate_real_cplat_pinned_prompt_printf(cplat_pinned_prompt *screen, cplat_pinned_prompt_channel channel,
@@ -1511,13 +1510,13 @@ extern int delegate_real_cplat_pinned_prompt_completion_set(cplat_pinned_prompt 
                                                             void *user_data);
 extern cplat_prompt *delegate_real_cplat_prompt_create(const cplat_prompt_options *options);
 extern void delegate_real_cplat_prompt_dispose(cplat_prompt *prompt);
-extern int delegate_real_cplat_prompt_readline_at(cplat_prompt *prompt, char *buf, size_t buf_size,
-                                                  const char *prompt_str, const char *file, int line);
-extern int delegate_real_cplat_prompt_readline_with_initial_at(cplat_prompt *prompt, char *buf, size_t buf_size,
+extern int delegate_real_cplat_prompt_readline_at(cplat_prompt *prompt, cplat_line_buffer *line,
+                                                  const char *prompt_str, const char *file, int source_line);
+extern int delegate_real_cplat_prompt_readline_with_initial_at(cplat_prompt *prompt, cplat_line_buffer *line,
                                                                const char *prompt_str, const char *initial_text,
-                                                               const char *file, int line);
-extern int delegate_real_cplat_prompt_readline_fmt_at(cplat_prompt *p, char *buf, size_t buf_size, const char *file,
-                                                      int line, const char *fmt, va_list args);
+                                                               const char *file, int source_line);
+extern int delegate_real_cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffer *line, const char *file,
+                                                      int source_line, const char *fmt, va_list args);
 
 // cplat/runtime/abort.h
 extern int delegate_real_cplat_abort_register(cplat_abort_fn callback, void *context);
@@ -2475,11 +2474,11 @@ class Mock_cplat
     MOCK_METHOD(cplat_pinned_prompt *, cplat_pinned_prompt_create, (const cplat_pinned_prompt_options *));
     MOCK_METHOD(void, cplat_pinned_prompt_dispose, (cplat_pinned_prompt *));
     MOCK_METHOD(int, cplat_pinned_prompt_readline_at,
-                (cplat_pinned_prompt *, char *, size_t, const char *, const char *, int));
+                (cplat_pinned_prompt *, cplat_line_buffer *, const char *, const char *, int));
     MOCK_METHOD(int, cplat_pinned_prompt_readline_with_initial_at,
-                (cplat_pinned_prompt *, char *, size_t, const char *, const char *, const char *, int));
+                (cplat_pinned_prompt *, cplat_line_buffer *, const char *, const char *, const char *, int));
     MOCK_METHOD(int, cplat_pinned_prompt_readline_fmt_at,
-                (cplat_pinned_prompt *, char *, size_t, const char *, int, const char *, va_list));
+                (cplat_pinned_prompt *, cplat_line_buffer *, const char *, int, const char *, va_list));
     MOCK_METHOD(int, cplat_pinned_prompt_write,
                 (cplat_pinned_prompt *, cplat_pinned_prompt_channel, const void *, size_t, size_t *));
     MOCK_METHOD(int, cplat_pinned_prompt_printf, (cplat_pinned_prompt *, cplat_pinned_prompt_channel, const char *));
@@ -2496,11 +2495,11 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_pinned_prompt_completion_set, (cplat_pinned_prompt *, cplat_prompt_completion_fn, void *));
     MOCK_METHOD(cplat_prompt *, cplat_prompt_create, (const cplat_prompt_options *));
     MOCK_METHOD(void, cplat_prompt_dispose, (cplat_prompt *));
-    MOCK_METHOD(int, cplat_prompt_readline_at, (cplat_prompt *, char *, size_t, const char *, const char *, int));
+    MOCK_METHOD(int, cplat_prompt_readline_at, (cplat_prompt *, cplat_line_buffer *, const char *, const char *, int));
     MOCK_METHOD(int, cplat_prompt_readline_with_initial_at,
-                (cplat_prompt *, char *, size_t, const char *, const char *, const char *, int));
+                (cplat_prompt *, cplat_line_buffer *, const char *, const char *, const char *, int));
     MOCK_METHOD(int, cplat_prompt_readline_fmt_at,
-                (cplat_prompt *, char *, size_t, const char *, int, const char *, va_list));
+                (cplat_prompt *, cplat_line_buffer *, const char *, int, const char *, va_list));
 
     // cplat/runtime/abort.h
     MOCK_METHOD(int, cplat_abort_register, (cplat_abort_fn, void *));

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 #include <mock_cplat.h>
 #include <cplat/base/result.h>
 #include <cplat/prompt/prompt.h>
@@ -74,13 +75,13 @@ TEST_F(promptAllocFailureTest, create_returns_null_when_edit_buffer_allocation_f
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]
 
-// コンテキスト配列の拡張に失敗した場合に cplat_fgets へフォールバックすることの確認
+// コンテキスト配列の拡張に失敗した場合に cplat_line_buffer_read へフォールバックすることの確認
 // [サブ手順参照 名前=promptAllocFailureTest.SetUp]
 TEST_F(promptAllocFailureTest, readline_falls_back_when_context_expansion_fails)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char buf[32]; // [状態] - 出力バッファーを用意する。
+    PromptTestLine buf(32U); // [状態] - 出力バッファーを用意する。
 
     promptFakeSetInput("abc\r");
 
@@ -90,24 +91,24 @@ TEST_F(promptAllocFailureTest, readline_falls_back_when_context_expansion_fails)
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
 
     // Act
-    int actual_ret = cplat_prompt_readline_at(prompt_, buf, sizeof(buf), ">> ", "promptAllocFailureTest.cc",
+    int actual_ret = cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc",
                                               1); // [手順] - cplat_prompt_readline_at() を呼び出す。
 
     // Assert
-    // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。(コンテキストを取得できず cplat_fgets へフォールバックし、標準入力が EOF であることの確認)
+    // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。(コンテキストを取得できず cplat_line_buffer_read へフォールバックし、標準入力が EOF であることの確認)
     EXPECT_EQ(CPLAT_ERR_EOF, actual_ret);
     // [確認_異常系] - promptFakeEnterRawCount() の戻り値が 0 であること。(raw モードへ移行しないことの確認)
     EXPECT_EQ(0, promptFakeEnterRawCount());
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]
 
-// 履歴の退避バッファーの確保に失敗した場合に cplat_fgets へフォールバックすることの確認
+// 履歴の退避バッファーの確保に失敗した場合に cplat_line_buffer_read へフォールバックすることの確認
 // [サブ手順参照 名前=promptAllocFailureTest.SetUp]
 TEST_F(promptAllocFailureTest, readline_falls_back_when_saved_line_allocation_fails)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char buf[32]; // [状態] - 出力バッファーを用意する。
+    PromptTestLine buf(32U); // [状態] - 出力バッファーを用意する。
 
     promptFakeSetInput("abc\r");
 
@@ -117,11 +118,11 @@ TEST_F(promptAllocFailureTest, readline_falls_back_when_saved_line_allocation_fa
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
-    int actual_ret = cplat_prompt_readline_at(prompt_, buf, sizeof(buf), ">> ", "promptAllocFailureTest.cc",
+    int actual_ret = cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc",
                                               2); // [手順] - cplat_prompt_readline_at() を呼び出す。
 
     // Assert
-    // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。(コンテキストを取得できず cplat_fgets へフォールバックし、標準入力が EOF であることの確認)
+    // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。(コンテキストを取得できず cplat_line_buffer_read へフォールバックし、標準入力が EOF であることの確認)
     EXPECT_EQ(CPLAT_ERR_EOF, actual_ret);
     // [確認_異常系] - promptFakeEnterRawCount() の戻り値が 0 であること。(raw モードへ移行しないことの確認)
     EXPECT_EQ(0, promptFakeEnterRawCount());
@@ -134,7 +135,7 @@ TEST_F(promptAllocFailureTest, readline_succeeds_when_history_entry_allocation_f
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char buf[32]; // [状態] - 出力バッファーを用意する。
+    PromptTestLine buf(32U); // [状態] - 出力バッファーを用意する。
 
     promptFakeSetInput("abc\r");
     /* 1 回目はコンテキスト生成時の退避バッファー、2 回目が履歴エントリの確保になる */
@@ -146,13 +147,13 @@ TEST_F(promptAllocFailureTest, readline_succeeds_when_history_entry_allocation_f
 
     // Act
     int actual_ret =
-        cplat_prompt_readline_at(prompt_, buf, sizeof(buf), ">> ", "promptAllocFailureTest.cc",
+        cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc",
                                  3); // [手順] - "abc" と Enter を入力した状態で cplat_prompt_readline_at() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。(履歴へ残せなくても行の確定が成功することの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret);
-    EXPECT_STREQ("abc", buf); // [確認_正常系] - buf が "abc" であること。
+    EXPECT_STREQ("abc", buf.data); // [確認_正常系] - buf が "abc" であること。
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]
 
@@ -162,7 +163,7 @@ TEST_F(promptAllocFailureTest, readline_fmt_continues_with_empty_prompt_when_all
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char buf[32]; // [状態] - 出力バッファーを用意する。
+    PromptTestLine buf(32U); // [状態] - 出力バッファーを用意する。
 
     promptFakeSetInput("abc\r");
 
@@ -178,12 +179,12 @@ TEST_F(promptAllocFailureTest, readline_fmt_continues_with_empty_prompt_when_all
 
     // Act
     int actual_ret = cplat_prompt_readline_fmt_at(
-        prompt_, buf, sizeof(buf), "promptAllocFailureTest.cc", 4, "[%d] ",
+        prompt_, &buf, "promptAllocFailureTest.cc", 4, "[%d] ",
         7); // [手順] - 書式付きプロンプトを指定して cplat_prompt_readline_fmt_at() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc", buf);        // [確認_正常系] - buf が "abc" であること。
+    EXPECT_STREQ("abc", buf.data);        // [確認_正常系] - buf が "abc" であること。
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]
 
@@ -192,7 +193,7 @@ TEST_F(promptAllocFailureTest, readline_fmt_continues_with_empty_prompt_when_all
 TEST_F(promptAllocFailureTest, readline_fmt_uses_empty_prompt_when_reallocation_fails)
 {
     // Arrange
-    char buf[32];
+    PromptTestLine buf(32U);
     std::string long_prompt(512u, 'p'); // [状態] - 初期容量 256 を超える長さのプロンプト文字列を用意する。
 
     /* 同じ呼び出し位置で 1 度読み取り、コンテキストと書式バッファーを確保済みにする。
@@ -201,7 +202,7 @@ TEST_F(promptAllocFailureTest, readline_fmt_uses_empty_prompt_when_reallocation_
     // [状態] - 同じ呼び出し位置でコンテキストと書式バッファーを確保する。
     // [状態確認] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
-              cplat_prompt_readline_fmt_at(prompt_, buf, sizeof(buf), "promptAllocFailureTest.cc", 5, "%s", "short"));
+              cplat_prompt_readline_fmt_at(prompt_, &buf, "promptAllocFailureTest.cc", 5, "%s", "short"));
 
     NiceMock<Mock_cplat> mock_cplat;
 
@@ -214,12 +215,12 @@ TEST_F(promptAllocFailureTest, readline_fmt_uses_empty_prompt_when_reallocation_
 
     // Act
     int actual_ret = cplat_prompt_readline_fmt_at(
-        prompt_, buf, sizeof(buf), "promptAllocFailureTest.cc", 5, "%s",
+        prompt_, &buf, "promptAllocFailureTest.cc", 5, "%s",
         long_prompt.c_str()); // [手順] - 長いプロンプトを指定して cplat_prompt_readline_fmt_at() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc", buf);        // [確認_正常系] - buf が "abc" であること。
+    EXPECT_STREQ("abc", buf.data);        // [確認_正常系] - buf が "abc" であること。
     EXPECT_STREQ("", prompt_->prompt_fmt_buf); // [確認_異常系] - prompt_->prompt_fmt_buf が空文字列 "" であること。
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]
@@ -229,7 +230,7 @@ TEST_F(promptAllocFailureTest, readline_fmt_uses_empty_prompt_when_reallocation_
 TEST_F(promptAllocFailureTest, readline_with_initial_reports_out_of_memory_when_edit_buffer_expansion_fails)
 {
     // Arrange
-    char buf[32] = "stale";
+    PromptTestLine buf(32U, "stale");
     std::string long_initial(300u, 'i'); // [状態] - 編集バッファーの初期容量 256 を超える長さの初期値を用意する。
 
     /* 同じ呼び出し位置で 1 度読み取り、コンテキストを確保済みにする。
@@ -237,7 +238,7 @@ TEST_F(promptAllocFailureTest, readline_with_initial_reports_out_of_memory_when_
     promptFakeSetInput("x\r");
     // [状態] - 同じ呼び出し位置でコンテキストを確保する。
     // [状態確認] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_at(prompt_, buf, sizeof(buf), ">> ", "promptAllocFailureTest.cc", 6));
+    ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc", 6));
 
     NiceMock<Mock_cplat> mock_cplat;
     int leave_raw_count_before = promptFakeLeaveRawCount();
@@ -249,13 +250,13 @@ TEST_F(promptAllocFailureTest, readline_with_initial_reports_out_of_memory_when_
 
     // Act
     int actual_ret = cplat_prompt_readline_with_initial_at(
-        prompt_, buf, sizeof(buf), ">> ", long_initial.c_str(), "promptAllocFailureTest.cc",
+        prompt_, &buf, ">> ", long_initial.c_str(), "promptAllocFailureTest.cc",
         6); // [手順] - 長い初期値を指定して cplat_prompt_readline_with_initial_at() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
-    EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。
+    EXPECT_STREQ("", buf.data); // [確認_異常系] - buf が "" であること。
     // [確認_異常系] - promptFakeLeaveRawCount() の戻り値が leave_raw_count_before + 1 と一致すること。(raw モードを解除して戻ることの確認)
     EXPECT_EQ(leave_raw_count_before + 1, promptFakeLeaveRawCount());
 }
@@ -275,7 +276,7 @@ TEST_F(promptAllocFailureTest, completion_allocation_failure_keeps_input)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char output[16] = {};
+    PromptTestLine output(16U);
     int add_result = CPLAT_OK;
     cplat_prompt_completion_set(prompt_, allocation_completion, &add_result);
     promptFakeSetInput("s\t\r");
@@ -288,11 +289,41 @@ TEST_F(promptAllocFailureTest, completion_allocation_failure_keeps_input)
     // [Pre-Assert手順] - メモリ不足を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, 1U)).WillOnce(Return(nullptr));
     // Act
-    int result = cplat_prompt_readline_at(prompt_, output, sizeof(output), "", "allocation", 1);
+    int result = cplat_prompt_readline_at(prompt_, &output, "", "allocation", 1);
     // [手順] - 候補の確保に失敗する入力を読み取る。
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                    // [確認_正常系] - 入力を継続できること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, add_result); // [確認_異常系] - 候補の追加がメモリ不足を返すこと。
-    EXPECT_STREQ("s", output);                      // [確認_異常系] - 入力済みの内容を維持すること。
+    EXPECT_STREQ("s", output.data);                      // [確認_異常系] - 入力済みの内容を維持すること。
+}
+// [サブ手順参照 名前=promptAllocFailureTest.TearDown]
+
+// [サブ手順参照 名前=promptAllocFailureTest.SetUp]
+TEST_F(promptAllocFailureTest, confirmed_line_growth_failure_preserves_allocation)
+{
+    // Arrange
+    PromptTestLine line(4U, "old");
+    char *const original = line.data;
+    line.lines_read = 7U;
+    promptFakeSetInput("abcdef\r");
+    NiceMock<Mock_cplat> mock_cplat;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 履歴コンテキストの確保を実装へ委譲すること。
+    EXPECT_CALL(mock_cplat, cplat_realloc(nullptr, _, sizeof(prompt_history_context))).WillOnce(DoDefault());
+    // [Pre-Assert確認_異常系] - 確定した行の領域を 1 回広げようとすること。
+    // [Pre-Assert手順] - 元の領域を保持したまま確保に失敗させる。
+    EXPECT_CALL(mock_cplat, cplat_realloc(original, _, 1U)).WillOnce(Return(nullptr));
+
+    // Act
+    int result = cplat_prompt_readline(prompt_, &line, ""); // [手順] - 既存の領域より長い行を確定する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result); // [確認_異常系] - メモリ不足を返すこと。
+    EXPECT_EQ(original, line.data);             // [確認_異常系] - 元の領域を保持すること。
+    EXPECT_EQ(4U, line.capacity);               // [確認_異常系] - 容量を変更しないこと。
+    EXPECT_EQ(0U, line.length);                 // [確認_異常系] - 長さが 0 であること。
+    EXPECT_STREQ("", line.data);                // [確認_異常系] - 空文字列にすること。
+    EXPECT_EQ(7U, line.lines_read);             // [確認_異常系] - 行数を変更しないこと。
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]

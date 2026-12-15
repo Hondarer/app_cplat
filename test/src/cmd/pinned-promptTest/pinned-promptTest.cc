@@ -18,6 +18,23 @@ class pinned_promptTest : public Test
         ON_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
     }
 
+    static auto input(const std::string &text)
+    {
+        return [text](cplat_pinned_prompt *, cplat_line_buffer *line, const char *, const char *, int) -> int
+        {
+            delegate_real_cplat_line_buffer_dispose(line);
+            line->data = delegate_real_cplat_strdup(text.c_str());
+            if (line->data == nullptr)
+            {
+                return CPLAT_ERR_OUT_OF_MEMORY;
+            }
+
+            line->length = text.size();
+            line->capacity = text.size() + 1U;
+            return CPLAT_OK;
+        };
+    }
+
     NiceMock<Mock_stdio> mock_stdio_;
     NiceMock<Mock_cplat> mock_cplat_;
     cplat_pinned_prompt *screen_ = reinterpret_cast<cplat_pinned_prompt *>(static_cast<uintptr_t>(0x1234));
@@ -151,4 +168,94 @@ TEST_F(pinned_promptTest, process_status_reports_status_set_failure)
     // Assert
     // [確認_異常系] - SUCCEED() に到達すること。(設定の失敗の後も process_status() が戻り、対話を続けられることの確認)
     SUCCEED();
+}
+
+// 主入力と read の入力が互いに上書きされないことの確認
+TEST_F(pinned_promptTest, main_keeps_read_argument_while_reading_answer)
+{
+    // Arrange
+    char program[] = "pinned-prompt";
+    char *argv[] = {program, nullptr};
+    const std::string answer(1500U, 'x');
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_create(_)).WillByDefault(Return(screen_));
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_completion_set(_, _, _)).WillByDefault(Return(CPLAT_OK));
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_dispose(_)).WillByDefault(Return());
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 主入力、追加の入力、次の主入力の順に 3 回読み取ること。
+    // [Pre-Assert手順] - read primary、従来の配列より長い応答、EOF の順で返す。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_readline_at(screen_, _, _, _, _))
+        .WillOnce(input("read primary"))
+        .WillOnce(input(answer))
+        .WillOnce(Return(CPLAT_ERR_EOF));
+    // [Pre-Assert確認_正常系] - 案内などの出力を任意の回数行うこと。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).Times(AnyNumber());
+    // [Pre-Assert確認_正常系] - 入力元と応答の全文を 1 回表示すること。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT,
+                                                       StrEq("read primary: " + answer + "\n"))).Times(1);
+
+    // Act
+    int rc = __real_main(1, argv); // [手順] - 対話を開始する。
+
+    // Assert
+    EXPECT_EQ(EXIT_SUCCESS, rc); // [確認_正常系] - EOF で正常終了すること。
+}
+
+// 入力行を複製できない場合は終了コマンドを実行せず、次の入力を読むことの確認
+TEST_F(pinned_promptTest, main_continues_when_line_copy_fails)
+{
+    // Arrange
+    char program[] = "pinned-prompt";
+    char *argv[] = {program, nullptr};
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_create(_)).WillByDefault(Return(screen_));
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_completion_set(_, _, _)).WillByDefault(Return(CPLAT_OK));
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_dispose(_)).WillByDefault(Return());
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - exit の入力後も次の入力を読み、合計 2 回読み取ること。
+    // [Pre-Assert手順] - exit、EOF の順で返す。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_readline_at(screen_, _, _, _, _))
+        .WillOnce(input("exit"))
+        .WillOnce(Return(CPLAT_ERR_EOF));
+    // [Pre-Assert確認_異常系] - exit の複製を 1 回試みること。
+    // [Pre-Assert手順] - cplat_strdup() から nullptr を返す。
+    EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq("exit"))).WillOnce(Return(nullptr));
+    // [Pre-Assert確認_異常系] - 案内などの出力を任意の回数行うこと。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, _)).Times(AnyNumber());
+    // [Pre-Assert確認_異常系] - 入力行の複製失敗を標準エラー用のチャネルに 1 回表示すること。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
+                                                       HasSubstr("failed to copy input line"))).Times(1);
+
+    // Act
+    int rc = __real_main(1, argv); // [手順] - 対話を開始する。
+
+    // Assert
+    EXPECT_EQ(EXIT_SUCCESS, rc); // [確認_異常系] - EOF で正常終了すること。
+}
+
+// status の引数を複製できない場合はステータスを変更しないことの確認
+TEST_F(pinned_promptTest, process_status_reports_argument_copy_failure)
+{
+    // Arrange
+    const char *arg = "set-top-left text";
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - status の引数の複製を 1 回試みること。
+    // [Pre-Assert手順] - cplat_strdup() から nullptr を返す。
+    EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq(arg))).WillOnce(Return(nullptr));
+    // [Pre-Assert確認_異常系] - ステータスを設定しないこと。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_status_set(_, _, _, _)).Times(0);
+    // [Pre-Assert確認_異常系] - 引数の複製失敗を標準エラー用のチャネルに 1 回表示すること。
+    // [Pre-Assert手順] - cplat_pinned_prompt_printf() から 0 を返す。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
+                                                       HasSubstr("failed to copy status argument")))
+        .WillOnce(Return(0));
+
+    // Act
+    test_pinned_prompt_cli_process_status(screen_, arg); // [手順] - ステータスの設定を指示する。
+
+    // Assert
+    SUCCEED(); // [確認_異常系] - 複製失敗後も呼び出し元へ戻ること。
 }

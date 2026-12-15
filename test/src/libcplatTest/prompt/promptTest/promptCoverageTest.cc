@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 #include <mock_stdio.h>
 #include <mock_cplat.h>
 #include <cplat/base/result.h>
@@ -36,10 +37,10 @@ class promptCoverageTest : public Test
     }
     // [サブ手順終了]
 
-    int readline(const std::string &input, char *buf, size_t buf_size, const char *prompt_string = "> ")
+    int readline(const std::string &input, cplat_line_buffer *buf, const char *prompt_string = "> ")
     {
         promptFakeSetInput(input);
-        return cplat_prompt_readline_at(prompt_, buf, buf_size, prompt_string, "promptCoverageTest.cc", 1);
+        return cplat_prompt_readline_at(prompt_, buf, prompt_string, "promptCoverageTest.cc", 1);
     }
 };
 
@@ -48,17 +49,16 @@ class promptCoverageTest : public Test
 TEST_F(promptCoverageTest, readline_accepts_lf_and_ctrl_h)
 {
     // Arrange
-    char buf[16]; // [状態] - 出力バッファーを用意する。
+    PromptTestLine buf(16U); // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
     // Act
-    int actual_ret = readline("ab\x08\n", buf,
-                              sizeof(buf)); // [手順] - "ab"、Ctrl+H、LF の順の入力を指定して readline() を呼び出す。
+    int actual_ret = readline("ab\x08\n", &buf); // [手順] - "ab"、Ctrl+H、LF の順の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("a", buf);          // [確認_正常系] - buf が "a" であること。(Ctrl+H で末尾を削除したことの確認)
+    EXPECT_STREQ("a", buf.data);          // [確認_正常系] - buf が "a" であること。(Ctrl+H で末尾を削除したことの確認)
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -67,19 +67,17 @@ TEST_F(promptCoverageTest, readline_accepts_lf_and_ctrl_h)
 TEST_F(promptCoverageTest, readline_ignores_remaining_unknown_sequences)
 {
     // Arrange
-    char buf[16]; // [状態] - 出力バッファーを用意する。
+    PromptTestLine buf(16U); // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
     // Act
     int actual_ret = readline(
-        "\x01\x1Bx\x1B[1X\x1B[4Xq\n", buf,
-        sizeof(
-            buf)); // [手順] - 未対応制御文字、未知 ESC、終端が不正な Home と End、"q"、LF の順の入力を指定して readline() を呼び出す。
+        "\x01\x1Bx\x1B[1X\x1B[4Xq\n", &buf); // [手順] - 未対応制御文字、未知 ESC、終端が不正な Home と End、"q"、LF の順の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("q", buf);          // [確認_正常系] - buf が "q" であること。(未対応入力が無視されたことの確認)
+    EXPECT_STREQ("q", buf.data);          // [確認_正常系] - buf が "q" であること。(未対応入力が無視されたことの確認)
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -88,19 +86,17 @@ TEST_F(promptCoverageTest, readline_ignores_remaining_unknown_sequences)
 TEST_F(promptCoverageTest, readline_ignores_editing_keys_at_line_edges)
 {
     // Arrange
-    char buf[16]; // [状態] - 空行へ行端用の編集キーを入力する。
+    PromptTestLine buf(16U); // [状態] - 空行へ行端用の編集キーを入力する。
 
     // Pre-Assert
 
     // Act
     int actual_ret = readline(
-        "\x1B[3~\x1B[D\x1B[C\x1B[H\x1B[F\n", buf,
-        sizeof(
-            buf)); // [手順] - 空行に対する Delete、Left、Right、Home、End、LF の順の入力を指定して readline() を呼び出す。
+        "\x1B[3~\x1B[D\x1B[C\x1B[H\x1B[F\n", &buf); // [手順] - 空行に対する Delete、Left、Right、Home、End、LF の順の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("", buf);           // [確認_正常系] - buf が "" であること。(行端用の編集キーが無視されたことの確認)
+    EXPECT_STREQ("", buf.data);           // [確認_正常系] - buf が "" であること。(行端用の編集キーが無視されたことの確認)
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -109,7 +105,7 @@ TEST_F(promptCoverageTest, readline_ignores_editing_keys_at_line_edges)
 TEST_F(promptCoverageTest, readline_redisplays_after_resize_with_null_prompt)
 {
     // Arrange
-    char buf[16];
+    PromptTestLine buf(16U);
     const std::vector<int> results = {-2, 'z', '\n'}; // [状態] - リサイズ通知、"z"、LF の入力結果列を用意する。
     promptFakeSetResults(results);
 
@@ -117,12 +113,12 @@ TEST_F(promptCoverageTest, readline_redisplays_after_resize_with_null_prompt)
 
     // Act
     int actual_ret = cplat_prompt_readline_at(
-        prompt_, buf, sizeof(buf), nullptr, "promptCoverageTest.cc",
+        prompt_, &buf, nullptr, "promptCoverageTest.cc",
         2); // [手順] - プロンプトに nullptr を指定し、リサイズ通知後の入力を読み取る状態で cplat_prompt_readline_at() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("z", buf);          // [確認_正常系] - buf が "z" であること。
+    EXPECT_STREQ("z", buf.data);          // [確認_正常系] - buf が "z" であること。
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -134,15 +130,15 @@ TEST_F(promptCoverageTest, readline_fallback_paths_return_input)
     NiceMock<Mock_cplat> mock_cplat;
     char first_input[] = "first";
     char second_input[] = "second";
-    char first_output[16] = {};
-    char second_output[16] = {}; // [状態] - fallback から返す 2 行を用意する。
+    PromptTestLine first_output(16U);
+    PromptTestLine second_output(16U); // [状態] - fallback から返す 2 行を用意する。
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - cplat_fgets() が 2 回呼び出されること。
-    // [Pre-Assert手順] - cplat_fgets() から、1 回目は "first"、2 回目は "second" を出力引数に設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(first_input, first_input + sizeof(first_input)), Return(CPLAT_OK)))
-        .WillOnce(DoAll(SetArrayArgument<0>(second_input, second_input + sizeof(second_input)), Return(CPLAT_OK)));
+    // [Pre-Assert確認_正常系] - cplat_line_buffer_read() が 2 回呼び出されること。
+    // [Pre-Assert手順] - cplat_line_buffer_read() から、1 回目は "first"、2 回目は "second" を出力引数に設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
+        .WillOnce(Invoke(returnPromptInput(first_input)))
+        .WillOnce(Invoke(returnPromptInput(second_input)));
     // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
@@ -150,19 +146,19 @@ TEST_F(promptCoverageTest, readline_fallback_paths_return_input)
     // Act
     prompt_->is_tty = 0;
     int actual_ret_non_tty =
-        cplat_prompt_readline_at(prompt_, first_output, sizeof(first_output), "> ", "fallback.c", 1);
+        cplat_prompt_readline_at(prompt_, &first_output, "> ", "fallback.c", 1);
     prompt_->is_tty = 1;
     int actual_ret_allocation = cplat_prompt_readline_at(
-        prompt_, second_output, sizeof(second_output), nullptr, "fallback.c",
+        prompt_, &second_output, nullptr, "fallback.c",
         2); // [手順] - 非 TTY と確保失敗の fallback の状態で cplat_prompt_readline_at() を呼び出す。
 
     // Assert
     // [確認_正常系] - 非 TTY の cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_non_tty);
-    EXPECT_STREQ("first", first_output); // [確認_正常系] - first_output が "first" であること。
+    EXPECT_STREQ("first", first_output.data); // [確認_正常系] - first_output が "first" であること。
     // [確認_正常系] - コンテキスト確保失敗時の cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_allocation);
-    EXPECT_STREQ("second", second_output); // [確認_正常系] - second_output が "second" であること。
+    EXPECT_STREQ("second", second_output.data); // [確認_正常系] - second_output が "second" であること。
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -308,7 +304,7 @@ TEST_F(promptCoverageTest, readline_fmt_handles_null_error_and_growth)
 {
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
-    char buf[16];
+    PromptTestLine buf(16U);
     std::string long_prompt(300u, 'p'); // [状態] - nullptr 書式、書式エラー、初期容量を超える書式を試験する。
 
     // Pre-Assert
@@ -318,7 +314,7 @@ TEST_F(promptCoverageTest, readline_fmt_handles_null_error_and_growth)
 
     // Act
     promptFakeSetInput("a\n");
-    int actual_ret_error = cplat_prompt_readline_fmt_at(prompt_, buf, sizeof(buf), "format.c", 1, "%s", "x");
+    int actual_ret_error = cplat_prompt_readline_fmt_at(prompt_, &buf, "format.c", 1, "%s", "x");
 
     // Assert
     // [確認_正常系] - 書式エラー直後の prompt_->prompt_fmt_buf が "" であること。
@@ -326,10 +322,10 @@ TEST_F(promptCoverageTest, readline_fmt_handles_null_error_and_growth)
 
     // Act_2
     promptFakeSetInput("b\n");
-    int actual_ret_null = cplat_prompt_readline_fmt_at(prompt_, buf, sizeof(buf), "format.c", 2, nullptr);
+    int actual_ret_null = cplat_prompt_readline_fmt_at(prompt_, &buf, "format.c", 2, nullptr);
     promptFakeSetInput("c\n");
     int actual_ret_growth = cplat_prompt_readline_fmt_at(
-        prompt_, buf, sizeof(buf), "format.c", 3, "%s",
+        prompt_, &buf, "format.c", 3, "%s",
         long_prompt.c_str()); // [手順] - 長い書式を指定して cplat_prompt_readline_fmt_at() を呼び出す。
 
     // Assert_2
@@ -339,7 +335,7 @@ TEST_F(promptCoverageTest, readline_fmt_handles_null_error_and_growth)
     EXPECT_EQ(CPLAT_OK, actual_ret_null);
     // [確認_正常系] - 長い書式の cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_growth);
-    EXPECT_STREQ("c", buf); // [確認_正常系] - buf が "c" であること。
+    EXPECT_STREQ("c", buf.data); // [確認_正常系] - buf が "c" であること。
     // [確認_正常系] - prompt_->prompt_fmt_cap が 301 であること。(終端を含む書式バッファーの容量であることの確認)
     EXPECT_EQ(301u, prompt_->prompt_fmt_cap);
 }

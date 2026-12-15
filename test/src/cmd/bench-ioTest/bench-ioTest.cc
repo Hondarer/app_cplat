@@ -6,6 +6,13 @@
 #include <cstdlib>
 #include <string>
 
+#if defined(PLATFORM_LINUX)
+extern "C"
+{
+#include "bench_case.h"
+}
+#endif
+
 namespace
 {
 
@@ -257,3 +264,29 @@ TEST_F(bench_ioTest, main_does_not_report_huge_skip_without_huge_option)
     // [確認_異常系] - 標準エラー出力に --huge 省略の通知が出ないこと。
     EXPECT_THAT(errors, Not(HasSubstr("error: --huge skipped due to earlier failures")));
 }
+
+#if defined(PLATFORM_LINUX)
+// 上限を超えた行の途中を CPU 名と誤認せず、次の行を調べることの確認
+TEST_F(bench_ioTest, collect_environment_reads_model_after_overlong_line)
+{
+    // Arrange
+    bench_environment env{};
+    FILE *stream = std::tmpfile();
+    ASSERT_NE(nullptr, stream); // [状態確認] - 一時ファイルを開けたこと。
+    const std::string contents = std::string(255U, 'x') + "model name: fragment" +
+                                 std::string(CPLAT_LINE_BUFFER_MAX_BYTES_DEFAULT, 'x') + "\nmodel name\t: Test CPU\r\n";
+    ASSERT_EQ(contents.size(), std::fwrite(contents.data(), 1U, contents.size(), stream)); // [状態確認] - 全文を書けたこと。
+    std::rewind(stream);
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - /proc/cpuinfo をバイナリモードで 1 回開くこと。
+    // [Pre-Assert手順] - cplat_fopen() から一時ファイルを返す。収集処理が閉じる。
+    EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("rb"), _)).WillOnce(Return(stream));
+
+    // Act
+    bench_report_collect_environment("/tmp", &env); // [手順] - 測定環境を取得する。
+
+    // Assert
+    EXPECT_STREQ("Test CPU", env.cpu_model); // [確認_正常系] - 次の行から CPU 名を取得すること。
+}
+#endif

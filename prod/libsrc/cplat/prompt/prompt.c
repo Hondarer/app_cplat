@@ -85,30 +85,28 @@ static prompt_history_context *find_or_create_ctx(cplat_prompt *p, const char *f
 /**
  *  @brief          非 TTY または初期化失敗時に 1 行を読み取ります。
  *  @param[in,out]  p           プロンプト操作の状態です。
- *  @param[out]     buf         入力の格納先です。
- *  @param[in]      buf_size    @p buf のサイズです。
+ *  @param[in,out]  line         入力の格納先です。
  *  @param[in]      prompt_str  表示するプロンプトです。NULL のときは表示しません。
  *  @return         共通の行入力の結果コードです。
  */
-static int prompt_readline_fallback(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str);
+static int prompt_readline_fallback(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str);
 
 /**
  *  @brief          入力欄の初期値を指定して 1 行を読み取ります。
  *  @param[in,out]  p               プロンプト操作の状態。
- *  @param[out]     buf             入力結果の格納先。
- *  @param[in]      buf_size        @p buf のバイト数。
+ *  @param[in,out]  line             入力結果の格納先。
  *  @param[in]      prompt_str      プロンプト。NULL の場合は表示しません。
  *  @param[in]      initial_text    入力欄の初期値。検証済みであること。NULL は空文字列として扱います。
  *  @param[in]      initial_length  @p initial_text のバイト数 (NUL を除く) です。
  *  @param[in]      file            呼び出し元のファイル名。
- *  @param[in]      line            呼び出し元の行番号。
+ *  @param[in]      source_line     呼び出し元の行番号。
  *  @return         共通結果コードを返します。
  *
  *  cplat_prompt_readline_at() と cplat_prompt_readline_with_initial_at() が共有する本体です。\n
  *  TTY でない場合は初期値を使用しません。入力側が行全体を与えるためです。
  */
-static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str,
-                                const char *initial_text, const size_t initial_length, const char *file, int line);
+static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str,
+                                const char *initial_text, const size_t initial_length, const char *file, int source_line);
 
 /*
  * ================================================================
@@ -207,31 +205,33 @@ void cplat_prompt_dispose(cplat_prompt *prompt)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_prompt_readline_at(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str,
-                             const char *file, int line)
+int cplat_prompt_readline_at(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str,
+                             const char *file, int source_line)
 {
-    if (p == NULL || buf == NULL || buf_size == 0)
+    prompt_line_clear(line);
+
+    if (p == NULL || line == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return prompt_readline_core(p, buf, buf_size, prompt_str, NULL, 0U, file, line);
+    return prompt_readline_core(p, line, prompt_str, NULL, 0U, file, source_line);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_prompt_readline_with_initial_at(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str,
-                                          const char *initial_text, const char *file, int line)
+int cplat_prompt_readline_with_initial_at(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str,
+                                          const char *initial_text, const char *file, int source_line)
 {
     size_t initial_length;
     int ret;
 
-    if (p == NULL || buf == NULL || buf_size == 0)
+    prompt_line_clear(line);
+
+    if (p == NULL || line == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
-
-    buf[0] = '\0';
 
     /* TTY かどうかによらず同じ規則で検証し、契約を経路に依存させない。 */
     ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, p->input_max_bytes, &initial_length);
@@ -240,19 +240,21 @@ int cplat_prompt_readline_with_initial_at(cplat_prompt *p, char *buf, const size
         return ret;
     }
 
-    return prompt_readline_core(p, buf, buf_size, prompt_str, initial_text, initial_length, file, line);
+    return prompt_readline_core(p, line, prompt_str, initial_text, initial_length, file, source_line);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_prompt_readline_fmt_at(cplat_prompt *p, char *buf, size_t buf_size, const char *file, int line,
+int cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffer *line, const char *file, int source_line,
                                  const char *fmt, ...)
 {
     va_list ap;
     int needed;
     const char *fmt_str;
 
-    if (p == NULL)
+    prompt_line_clear(line);
+
+    if (p == NULL || line == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -264,7 +266,7 @@ int cplat_prompt_readline_fmt_at(cplat_prompt *p, char *buf, size_t buf_size, co
         p->prompt_fmt_buf = (char *)cplat_malloc(p->prompt_fmt_cap);
         if (p->prompt_fmt_buf == NULL)
         {
-            return cplat_prompt_readline_at(p, buf, buf_size, "", file, line);
+            return cplat_prompt_readline_at(p, line, "", file, source_line);
         }
     }
 
@@ -310,7 +312,7 @@ int cplat_prompt_readline_fmt_at(cplat_prompt *p, char *buf, size_t buf_size, co
         }
     }
 
-    return cplat_prompt_readline_at(p, buf, buf_size, p->prompt_fmt_buf, file, line);
+    return cplat_prompt_readline_at(p, line, p->prompt_fmt_buf, file, source_line);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -788,7 +790,7 @@ static prompt_history_context *find_or_create_ctx(cplat_prompt *p, const char *f
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int prompt_readline_fallback(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str)
+static int prompt_readline_fallback(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str)
 {
     if (prompt_str != NULL)
     {
@@ -800,17 +802,15 @@ static int prompt_readline_fallback(cplat_prompt *p, char *buf, const size_t buf
         (void)fflush(stdout);
     }
 
-    return prompt_platform_read_line(&p->platform, buf, buf_size);
+    return prompt_platform_read_line(&p->platform, line, p->input_max_bytes);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_size, const char *prompt_str,
-                                const char *initial_text, const size_t initial_length, const char *file, int line)
+static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str,
+                                const char *initial_text, const size_t initial_length, const char *file, int source_line)
 {
     prompt_history_context *ctx;
-
-    buf[0] = '\0';
 
     /* TTY でなければ画面制御を行わず共通の行入力へフォールバックする。 */
     if (!p->is_tty)
@@ -820,11 +820,11 @@ static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_siz
             return CPLAT_ERR_UNKNOWN;
         }
 
-        return prompt_readline_fallback(p, buf, buf_size, prompt_str);
+        return prompt_readline_fallback(p, line, prompt_str);
     }
 
     /* 呼び出し元に対応する履歴コンテキストを取得する。 */
-    ctx = find_or_create_ctx(p, file, line);
+    ctx = find_or_create_ctx(p, file, source_line);
     if (ctx == NULL)
     {
         /* コンテキスト取得失敗時は共通の行入力へフォールバックする。 */
@@ -833,7 +833,7 @@ static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_siz
             return CPLAT_ERR_UNKNOWN;
         }
 
-        return prompt_readline_fallback(p, buf, buf_size, prompt_str);
+        return prompt_readline_fallback(p, line, prompt_str);
     }
 
     /* 文字単位入力のため raw モードへ移行する。 */
@@ -845,7 +845,7 @@ static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_siz
 
     if (enter_result > 0)
     {
-        return prompt_readline_fallback(p, buf, buf_size, prompt_str);
+        return prompt_readline_fallback(p, line, prompt_str);
     }
 
     /* 編集バッファーを初期化する。初期値があれば入力欄へ格納し、カーソルを末尾に配置する。 */
@@ -920,22 +920,6 @@ static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_siz
             (void)putchar('\n');
             (void)fflush(stdout);
 
-            {
-                size_t copy;
-
-                if (p->edit_len < buf_size - 1)
-                {
-                    copy = p->edit_len;
-                }
-                else
-                {
-                    copy = buf_size - 1;
-                }
-
-                memcpy(buf, p->edit_buf, copy);
-                buf[copy] = '\0';
-            }
-
             if (p->edit_len > 0)
             {
                 history_add(p, ctx, p->edit_buf);
@@ -946,10 +930,9 @@ static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_siz
                 return CPLAT_ERR_UNKNOWN;
             }
 
-            return CPLAT_OK;
+            return prompt_line_store(line, p->edit_buf, p->edit_len);
 
         case KEY_ERROR:
-            buf[0] = '\0';
 
             /*
              * 読み取りエラー時は端末設定の復元の成否にかかわらず CPLAT_ERR_UNKNOWN を返すため、
@@ -962,7 +945,6 @@ static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_siz
             /* 入力欄を閉じる改行は画面で確認する表示であり、入力の結果は変わらないため、戻り値は明示的に破棄する。 */
             (void)putchar('\n');
             (void)fflush(stdout);
-            buf[0] = '\0';
 
             if (prompt_platform_leave_raw(&p->platform) != 0)
             {
@@ -975,7 +957,6 @@ static int prompt_readline_core(cplat_prompt *p, char *buf, const size_t buf_siz
             /* 入力欄を閉じる改行は画面で確認する表示であり、入力の結果は変わらないため、戻り値は明示的に破棄する。 */
             (void)putchar('\n');
             (void)fflush(stdout);
-            buf[0] = '\0';
 
             if (prompt_platform_leave_raw(&p->platform) != 0)
             {

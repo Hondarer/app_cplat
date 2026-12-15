@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 #include <mock_cplat.h>
 #include "../../../../../prod/libsrc/cplat/prompt/prompt_state.h"
 
@@ -712,7 +713,7 @@ TEST_F(promptWindowsTest, stop_input_retries_cancel_when_input_stays_active_afte
 }
 
 // 非 TTY の行入力でも別スレッドの stop_input 後に通常読取結果を上書きして CPLAT_ERR_CANCELED を返すことの確認
-TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_fgets_completion)
+TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completion)
 {
 
     // Arrange
@@ -736,26 +737,28 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_fgets_complet
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
 
-    std::atomic<bool> in_fgets{false};
+    std::atomic<bool> in_line_read{false};
     std::atomic<int> stop_ret{CPLAT_ERR_UNKNOWN};
     std::thread stopper(
         [&]()
         {
-            (void)wait_until_ms([&]() { return in_fgets.load(); }, 2000);
+            (void)wait_until_ms([&]() { return in_line_read.load(); }, 2000);
             stop_ret.store(prompt_platform_stop_input(&handle_));
         });
 
     bool saw_canceled = false;
-    char buf[32] = "stale";
-    // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_fgets() から、dst に "ok" を書き込んで CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
+    PromptTestLine buf(32U, "stale");
+    // [Pre-Assert確認_正常系] - cplat_line_buffer_read() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_line_buffer_read() から、dst に "ok" を書き込んで CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
         .WillOnce(Invoke(
-            [this, &in_fgets, &saw_canceled](char *dst, size_t, FILE *, cplat_error *) -> int
+            [this, &in_line_read, &saw_canceled](cplat_line_buffer *line, FILE *, size_t, cplat_error *) -> int
             {
-                in_fgets.store(true);
+                in_line_read.store(true);
                 saw_canceled =
                     wait_until_ms([this]() { return prompt_platform_is_input_canceled(&handle_) != 0; }, 2000);
+                char *dst = line->data;
+                line->length = 2U;
                 dst[0] = 'o';
                 dst[1] = 'k';
                 dst[2] = '\0';
@@ -763,7 +766,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_fgets_complet
             }));
 
     // Act
-    const int read_ret = prompt_platform_read_line(&handle_, buf, sizeof(buf));
+    const int read_ret = prompt_platform_read_line(&handle_, &buf, 32U);
     stopper.join();
     test_prompt_windows_reset_cancel_sync_io_fn();
 
@@ -773,9 +776,21 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_fgets_complet
     EXPECT_EQ(CPLAT_OK, stop_ret.load()); // [確認_正常系] - stop_ret.load() の戻り値が CPLAT_OK であること。
     // [確認_異常系] - prompt_platform_read_line() の戻り値が CPLAT_ERR_CANCELED であること。
     EXPECT_EQ(CPLAT_ERR_CANCELED, read_ret);
-    EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。
+    EXPECT_STREQ("", buf.data); // [確認_異常系] - buf が "" であること。
 
     // Cleanup
     prompt_platform_dispose(&handle_);
+}
+#endif
+#if defined(PLATFORM_WINDOWS)
+    #include <cplat/crt/stdio_internal.h>
+
+// Windows の内部関数をテスト用に差し替え、引数を確認して mock へ渡す。
+extern "C" int cplat_internal_line_buffer_read(cplat_line_buffer *line, FILE *stream, size_t max_bytes,
+                                               int strip_bom, int count_line, cplat_error *detail)
+{
+    EXPECT_EQ(0, strip_bom);
+    EXPECT_EQ(0, count_line);
+    return cplat_line_buffer_read(line, stream, max_bytes, detail);
 }
 #endif

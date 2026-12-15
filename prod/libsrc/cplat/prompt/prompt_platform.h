@@ -8,6 +8,7 @@
 #define PROMPT_PLATFORM_PRIVATE_H
 
 #include <cplat/base/platform.h>
+#include <cplat/crt/stdio.h>
 #include <cplat/prompt/prompt_edit.h>
 #include <cplat/sync/atomic.h>
 #if defined(PLATFORM_LINUX)
@@ -127,14 +128,29 @@ extern "C"
     int prompt_platform_is_input_canceled(const prompt_platform_context *context);
 
     /**
+     *  @brief          確保済みの領域と行数を維持して入力結果を空にします。
+     *  @param[in,out]  line 初期化済みの行の領域です。NULL の場合は何もしません。
+     */
+    void prompt_line_clear(cplat_line_buffer *line);
+
+    /**
+     *  @brief          確定した入力を空の行の領域に格納します。
+     *  @param[in,out]  line 入力結果の格納先です。
+     *  @param[in]      text 確定した入力です。
+     *  @param[in]      length 終端を除く入力のバイト数です。
+     *  @return         CPLAT_OK または CPLAT_ERR_OUT_OF_MEMORY を返します。
+     */
+    int prompt_line_store(cplat_line_buffer *line, const char *text, size_t length);
+
+    /**
      *  @brief          非 TTY 向けの共通 1 行入力を読み取ります。
      *  @param[in,out]  context  入力状態です。NULL は指定できません。
-     *  @param[out]     buf      格納先バッファーです。NULL は指定できません。
-     *  @param[in]      buf_size @p buf のバイト数です。
-     *  @return         CPLAT_OK、CPLAT_ERR_EOF、CPLAT_ERR_CANCELED、CPLAT_ERR_BUFFER_TOO_SMALL、
+     *  @param[in,out]  line     初期化済みの行の領域です。NULL は指定できません。
+     *  @param[in]      max_bytes 終端を含む入力の上限 [byte]です。
+     *  @return         CPLAT_OK、CPLAT_ERR_EOF、CPLAT_ERR_CANCELED、CPLAT_ERR_LIMIT_EXCEEDED、CPLAT_ERR_OUT_OF_MEMORY、
      *                  CPLAT_ERR_INVALID_ARGUMENT、または CPLAT_ERR_UNKNOWN を返します。
      */
-    int prompt_platform_read_line(prompt_platform_context *context, char *buf, size_t buf_size);
+    int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, size_t max_bytes);
 
     /**
      *  @brief          OS の端末サイズを取得します。

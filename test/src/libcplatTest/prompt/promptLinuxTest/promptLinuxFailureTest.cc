@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 #include <mock_cplat.h>
 #include "prompt_platform.h"
 #if defined(PLATFORM_LINUX)
@@ -243,8 +244,8 @@ TEST(promptLinuxFailureTest, stop_input_handles_errors_and_eagain)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, prompt_platform_stop_input(&ctx));
 }
 
-// 非 TTY の行入力におけるエラー・中止・バッファー不足の境界を確認する
-TEST(promptLinuxFailureTest, read_line_handles_cancel_errors_and_small_buffer)
+// 非 TTY の行入力におけるエラー・中止・入力上限の境界を確認する
+TEST(promptLinuxFailureTest, read_line_handles_cancel_errors_and_invalid_limit)
 {
     // Arrange
     NiceMock<Mock_poll> poll_mock;
@@ -253,17 +254,17 @@ TEST(promptLinuxFailureTest, read_line_handles_cancel_errors_and_small_buffer)
     ctx.cancel_pipe[0] = 30;
     ctx.cancel_pipe[1] = 31;
     ctx.cancel_pipe_active = 1;
-    char buf[4] = "old";
+    PromptTestLine buf(4U, "old");
 
-    // Act / Assert: 引数異常と buf_size == 1
+    // Act / Assert: 引数異常と入力上限 1
     // [確認_異常系] - nullptr の ctx を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(NULL, buf, sizeof(buf)));
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(NULL, &buf, 4U));
     // [確認_異常系] - nullptr の buf を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(&ctx, NULL, sizeof(buf)));
-    // [確認_異常系] - buf のサイズに 0 を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(&ctx, buf, 0U));
-    // [確認_異常系] - buf のサイズに 1 を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, prompt_platform_read_line(&ctx, buf, 1U));
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(&ctx, NULL, 4U));
+    // [確認_異常系] - 入力上限に 0 を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(&ctx, &buf, 0U));
+    // [確認_異常系] - 入力上限に 1 を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(&ctx, &buf, 1U));
 
     // Pre-Assert
     // 2 バイト読んで部分行のままパイプ中止される
@@ -306,7 +307,7 @@ TEST(promptLinuxFailureTest, read_line_handles_cancel_errors_and_small_buffer)
 
     // Act / Assert: 部分行でも中止なら空文字と CPLAT_ERR_CANCELED
     // [確認_異常系] - 部分行を読んだ後に中止された prompt_platform_read_line() の戻り値が CPLAT_ERR_CANCELED であること。
-    EXPECT_EQ(CPLAT_ERR_CANCELED, prompt_platform_read_line(&ctx, buf, sizeof(buf)));
-    EXPECT_STREQ("", buf); // [確認_異常系] - buf が "" であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, prompt_platform_read_line(&ctx, &buf, 4U));
+    EXPECT_STREQ("", buf.data); // [確認_異常系] - buf が "" であること。
 }
 #endif

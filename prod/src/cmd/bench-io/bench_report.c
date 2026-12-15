@@ -31,9 +31,6 @@
 
 #include "bench_case.h"
 
-/** /proc/cpuinfo の 1 行を読む配列の大きさ [byte] (終端を含む) です。 */
-#define BENCH_CPUINFO_LINE_SIZE 256U
-
 /**
  *  @brief          文字列に含まれるカンマを空白へ置き換えます。
  *  @param[in,out]  text  対象の文字列。NULL を渡してはなりません。
@@ -262,8 +259,9 @@ static void trim_trailing(char *text)
 static void collect_cpu_model(bench_environment *env)
 {
 #if defined(PLATFORM_LINUX)
-    FILE *stream = cplat_fopen("/proc/cpuinfo", "r", NULL);
-    char line[BENCH_CPUINFO_LINE_SIZE];
+    FILE *stream = cplat_fopen("/proc/cpuinfo", "rb", NULL);
+    cplat_line_buffer line;
+    int rc;
 
     copy_text(env->cpu_model, sizeof(env->cpu_model), NULL);
 
@@ -272,11 +270,24 @@ static void collect_cpu_model(bench_environment *env)
         return;
     }
 
-    while (fgets(line, (int)sizeof(line), stream) != NULL)
+    cplat_line_buffer_init(&line);
+
+    for (;;)
     {
-        if (strncmp(line, "model name", sizeof("model name") - 1U) == 0)
+        rc = cplat_line_buffer_read(&line, stream, 0U, NULL);
+        if (rc == CPLAT_ERR_LIMIT_EXCEEDED)
         {
-            const char *separator = strchr(line, ':');
+            continue;
+        }
+
+        if (rc != CPLAT_OK)
+        {
+            break;
+        }
+
+        if (strncmp(line.data, "model name", sizeof("model name") - 1U) == 0)
+        {
+            const char *separator = strchr(line.data, ':');
 
             if (separator != NULL)
             {
@@ -295,6 +306,8 @@ static void collect_cpu_model(bench_environment *env)
             break;
         }
     }
+
+    cplat_line_buffer_dispose(&line);
 
     /* 補助的な読み取りのクローズであり、取得済みの CPU 情報を維持するため、戻り値は明示的に破棄する。 */
     (void)fclose(stream);

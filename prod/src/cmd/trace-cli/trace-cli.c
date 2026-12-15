@@ -31,8 +31,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define TRACE_CLI_LINE_MAX 4096 /* 入力行バッファーの最大長 [byte] */
-
 /* トレース レベル値に対応する表示名の一覧。 */
 static const char *const s_trace_level_names[] = {
     "CRITICAL", "ERROR", "WARNING", "INFO", "VERBOSE", "DEBUG", "NONE",
@@ -123,7 +121,7 @@ static const struct trace_cli_command s_commands[] = {
 int main(int argc, char *argv[])
 {
     trace_cli_session session;
-    char line[TRACE_CLI_LINE_MAX];
+    cplat_line_buffer line;
     cplat_prompt *prompt;
     int need_help = 0;
     int parse_result;
@@ -175,19 +173,20 @@ int main(int argc, char *argv[])
 
     /* 対話セッションを初期化し、案内メッセージを表示する。 */
     trace_cli_session_init(&session);
+    cplat_line_buffer_init(&line);
     prompt = cplat_prompt_create(NULL);
     print_interactive_hint();
 
     /* ユーザーからの入力行を 1 行ずつ読み取ってコマンドを実行する。 */
     while (!session.exit_requested)
     {
-        if (cplat_prompt_readline_fmt(prompt, line, sizeof(line), "trace-cli[%s]> ",
+        if (cplat_prompt_readline_fmt(prompt, &line, "trace-cli[%s]> ",
                                       session_prompt_state_to_name(&session)) != CPLAT_OK)
         {
             break;
         }
 
-        if (line[0] == '\0')
+        if (line.data[0] == '\0')
         {
             continue;
         }
@@ -196,11 +195,12 @@ int main(int argc, char *argv[])
          * エラーはコマンドの中で標準エラー出力へ診断済みであり、エラー時も対話ループを継続するため、
          * 戻り値は明示的に破棄する。
          */
-        (void)trace_cli_process_line(&session, line);
+        (void)trace_cli_process_line(&session, line.data);
     }
 
     /* セッションとプロンプトの資源を解放する。 */
     trace_cli_session_dispose(&session);
+    cplat_line_buffer_dispose(&line);
     cplat_prompt_dispose(prompt);
 
     if (fflush(stdout) != 0 || ferror(stdout) != 0)
@@ -260,7 +260,8 @@ void trace_cli_print_help(void)
 
 int trace_cli_process_line(trace_cli_session *session, const char *line)
 {
-    char buffer[TRACE_CLI_LINE_MAX];
+    char *buffer;
+    int result;
     char *cursor;
     char *command;
     const struct trace_cli_command *cmd;
@@ -270,17 +271,21 @@ int trace_cli_process_line(trace_cli_session *session, const char *line)
         return -1;
     }
 
-    /*
-     * 失敗は引数が不正な場合だけであり、line は直前で NULL でないことを検査済みで、
-     * buffer の大きさと文字数の上限は固定の値のため、戻り値は明示的に破棄する。
-     */
-    (void)cplat_strncpy(buffer, sizeof(buffer), line, sizeof(buffer) - 1U);
+    buffer = cplat_strdup(line);
+    if (buffer == NULL)
+    {
+        /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
+        (void)fprintf(stderr, "エラー: 入力行の複製に失敗しました。\n");
+        return -1;
+    }
+
     trim_right(buffer);
 
     cursor = buffer;
     command = next_token(&cursor);
     if (command == NULL)
     {
+        cplat_free(buffer);
         return 0;
     }
 
@@ -289,17 +294,22 @@ int trace_cli_process_line(trace_cli_session *session, const char *line)
     {
         /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
         (void)fprintf(stderr, "エラー: 不明なコマンドです: %s\n", command);
-        return -1;
+        result = -1;
     }
-
-    /* 引数を取らないコマンドに余剰引数が渡された場合はエラーとする。 */
-    if (cmd->no_args && next_token(&cursor) != NULL)
+    else if (cmd->no_args && next_token(&cursor) != NULL)
     {
+        /* 引数を取らないコマンドに余剰引数が渡された場合はエラーとする。 */
         print_command_usage(cmd);
-        return -1;
+        result = -1;
+    }
+    else
+    {
+        result = cmd->handler(session, cmd, &cursor);
     }
 
-    return cmd->handler(session, cmd, &cursor);
+    cplat_free(buffer);
+
+    return result;
 }
 
 /*

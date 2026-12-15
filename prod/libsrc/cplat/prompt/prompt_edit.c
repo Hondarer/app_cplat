@@ -4,6 +4,7 @@
  */
 
 #include <cplat/prompt/prompt_edit.h>
+#include "prompt_platform.h"
 
 #include <cplat/base/char_code.h>
 #include <cplat/base/result.h>
@@ -61,6 +62,39 @@ static_assert(PROMPT_EDIT_CAPACITY_GROWTH_FACTOR >= 2U, "cplat: growth factor mu
 #define PROMPT_EDIT_CSI_INTER_MAX 0x2FU
 
 static int utf8_is_continuation(unsigned char c);
+
+/* Doxygen コメントは、宣言に記載 */
+
+void prompt_line_clear(cplat_line_buffer *line)
+{
+    if (line != NULL)
+    {
+        line->length = 0U;
+
+        if (line->data != NULL)
+        {
+            line->data[0] = '\0';
+        }
+    }
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int prompt_line_store(cplat_line_buffer *line, const char *text, const size_t length)
+{
+    const size_t required = length + 1U;
+
+    if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->capacity, required, required) != 0)
+    {
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    memcpy(line->data, text, length);
+    line->data[length] = '\0';
+    line->length = length;
+
+    return CPLAT_OK;
+}
 
 /* Doxygen コメントは、宣言に記載 */
 

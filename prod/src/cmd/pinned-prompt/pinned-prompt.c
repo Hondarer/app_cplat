@@ -12,6 +12,8 @@
 #include <cplat/clock/timespan.h>
 #include <cplat/argparser/argparser.h>
 #include <cplat/console/console.h>
+#include <cplat/crt/stdio.h>
+#include <cplat/crt/stdlib.h>
 #include <cplat/crt/string.h>
 #include <cplat/prompt/pinned_prompt.h>
 #include <cplat/sync/sync.h>
@@ -22,8 +24,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/** @brief 入力行を格納する配列の大きさ [byte] (終端 NUL を含む) です。 */
-#define PINNED_PROMPT_CLI_LINE_MAX 1024U
 /** @brief tick を出力する待機間隔 [ms] です。 */
 #define PINNED_PROMPT_CLI_TICK_MS 1000
 
@@ -69,9 +69,9 @@ static pinned_prompt_cli_worker *find_worker(pinned_prompt_cli_session *session,
 static void process_start(pinned_prompt_cli_session *session, const char *arg);
 static void process_stop(pinned_prompt_cli_session *session, const char *arg);
 static void process_status(pinned_prompt_cli_session *session, const char *arg);
-static int read_primary_history(cplat_pinned_prompt *screen, char *buf, size_t buf_size);
-static int read_secondary_history(cplat_pinned_prompt *screen, char *buf, size_t buf_size);
-static int read_formatted_history(cplat_pinned_prompt *screen, char *buf, size_t buf_size);
+static int read_primary_history(cplat_pinned_prompt *screen, cplat_line_buffer *line);
+static int read_secondary_history(cplat_pinned_prompt *screen, cplat_line_buffer *line);
+static int read_formatted_history(cplat_pinned_prompt *screen, cplat_line_buffer *line);
 static void process_read(pinned_prompt_cli_session *session, const char *arg);
 static void process_line(pinned_prompt_cli_session *session, char *line);
 static int session_init(pinned_prompt_cli_session *session);
@@ -80,7 +80,7 @@ static void session_dispose(pinned_prompt_cli_session *session);
 int main(int argc, char *argv[])
 {
     pinned_prompt_cli_session session;
-    char line[PINNED_PROMPT_CLI_LINE_MAX];
+    cplat_line_buffer line;
     int ret;
 
     cplat_console_init();
@@ -135,20 +135,22 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    cplat_line_buffer_init(&line);
     print_help(session.screen);
 
     /* 終了要求を受け取るまで対話的に 1 行ずつ読み込み、コマンドを処理する。 */
     while (!session.exit_requested)
     {
-        ret = cplat_pinned_prompt_readline(session.screen, line, sizeof(line), "pinned-prompt> ");
+        ret = cplat_pinned_prompt_readline(session.screen, &line, "pinned-prompt> ");
         if (ret != CPLAT_OK)
         {
             break;
         }
 
-        process_line(&session, line);
+        process_line(&session, line.data);
     }
 
+    cplat_line_buffer_dispose(&line);
     session_dispose(&session);
 
     return EXIT_SUCCESS;
@@ -583,7 +585,7 @@ static void process_status(pinned_prompt_cli_session *session, const char *arg)
 {
     char *subcmd;
     char *subarg;
-    char arg_copy[PINNED_PROMPT_CLI_LINE_MAX];
+    char *arg_copy;
     int set_result = CPLAT_OK;
 
     /*
@@ -600,11 +602,15 @@ static void process_status(pinned_prompt_cli_session *session, const char *arg)
         return;
     }
 
-    /*
-     * arg は main の入力行バッファー (PINNED_PROMPT_CLI_LINE_MAX) の一部であり、
-     * 同じ大きさの arg_copy に収まって切り詰めと失敗が起きないため、戻り値は明示的に破棄する。
-     */
-    (void)cplat_strcpy(arg_copy, sizeof(arg_copy), arg);
+    arg_copy = cplat_strdup(arg);
+
+    if (arg_copy == NULL)
+    {
+        (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
+                                         "failed to copy status argument\n");
+        return;
+    }
+
     (void)split_command(arg_copy, &subcmd, &subarg); /* split_command は常に 0 を返すため、戻り値は明示的に破棄する */
 
     if (strcmp(subcmd, "show") == 0)
@@ -693,26 +699,28 @@ static void process_status(pinned_prompt_cli_session *session, const char *arg)
         (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
                                          "status %s failed: result=%d\n", subcmd, set_result);
     }
+
+    cplat_free(arg_copy);
 }
 
-static int read_primary_history(cplat_pinned_prompt *screen, char *buf, size_t buf_size)
+static int read_primary_history(cplat_pinned_prompt *screen, cplat_line_buffer *line)
 {
-    return cplat_pinned_prompt_readline(screen, buf, buf_size, "primary> ");
+    return cplat_pinned_prompt_readline(screen, line, "primary> ");
 }
 
-static int read_secondary_history(cplat_pinned_prompt *screen, char *buf, size_t buf_size)
+static int read_secondary_history(cplat_pinned_prompt *screen, cplat_line_buffer *line)
 {
-    return cplat_pinned_prompt_readline(screen, buf, buf_size, "secondary> ");
+    return cplat_pinned_prompt_readline(screen, line, "secondary> ");
 }
 
-static int read_formatted_history(cplat_pinned_prompt *screen, char *buf, size_t buf_size)
+static int read_formatted_history(cplat_pinned_prompt *screen, cplat_line_buffer *line)
 {
-    return cplat_pinned_prompt_readline_fmt(screen, buf, buf_size, "%s> ", "formatted");
+    return cplat_pinned_prompt_readline_fmt(screen, line, "%s> ", "formatted");
 }
 
 static void process_read(pinned_prompt_cli_session *session, const char *arg)
 {
-    char buf[PINNED_PROMPT_CLI_LINE_MAX];
+    cplat_line_buffer line;
     int ret;
 
     /*
@@ -726,61 +734,72 @@ static void process_read(pinned_prompt_cli_session *session, const char *arg)
         return;
     }
 
+    cplat_line_buffer_init(&line);
+
     if (strcmp(arg, "primary") == 0)
     {
-        ret = read_primary_history(session->screen, buf, sizeof(buf));
+        ret = read_primary_history(session->screen, &line);
     }
     else if (strcmp(arg, "secondary") == 0)
     {
-        ret = read_secondary_history(session->screen, buf, sizeof(buf));
+        ret = read_secondary_history(session->screen, &line);
     }
     else if (strcmp(arg, "formatted") == 0)
     {
-        ret = read_formatted_history(session->screen, buf, sizeof(buf));
+        ret = read_formatted_history(session->screen, &line);
     }
     else
     {
         (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
                                          "usage: read primary|secondary|formatted\n");
+        cplat_line_buffer_dispose(&line);
         return;
     }
 
     if (ret == CPLAT_OK)
     {
         (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, "read %s: %s\n", arg,
-                                         buf);
+                                         line.data);
     }
     else
     {
         (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, "read %s cancelled\n",
                                          arg);
     }
+
+    cplat_line_buffer_dispose(&line);
 }
 
 static void process_line(pinned_prompt_cli_session *session, char *line)
 {
-    char original_line[PINNED_PROMPT_CLI_LINE_MAX];
+    char *original_line;
     char *command;
     char *arg;
 
     /*
-     * line は main の入力行バッファー (PINNED_PROMPT_CLI_LINE_MAX) であり、
-     * 同じ大きさの original_line に収まって切り詰めと失敗が起きないため、戻り値は明示的に破棄する。
+     * 複製失敗の診断、入力の表示、コマンドの応答は利用者が画面で確認する対話の応答であるため、
+     * この関数の cplat_pinned_prompt_printf の戻り値は明示的に破棄する。
      */
-    (void)cplat_strcpy(original_line, sizeof(original_line), line);
+    original_line = cplat_strdup(line);
+
+    if (original_line == NULL)
+    {
+        (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
+                                         "failed to copy input line\n");
+        return;
+    }
 
     (void)split_command(line, &command, &arg); /* split_command は常に 0 を返すため、戻り値は明示的に破棄する */
 
     if (command == NULL)
     {
+        cplat_free(original_line);
         return;
     }
 
-    /*
-     * 入力の表示とコマンドの応答は利用者が画面で確認する対話の応答であるため、
-     * この関数の cplat_pinned_prompt_printf の戻り値は明示的に破棄する。
-     */
     (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, "echo: %s\n", original_line);
+    cplat_free(original_line);
+    original_line = NULL;
 
     /* 入力されたコマンド名に応じて各処理を実行する。 */
     if (strcmp(command, "help") == 0)

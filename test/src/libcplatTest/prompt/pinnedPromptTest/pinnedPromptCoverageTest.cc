@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 
 #include <cstring>
 
@@ -515,10 +516,9 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
     #else
     char input[] = "fallback";
     #endif
-    char output[16] = {};
+    PromptTestLine output(16U);
     int invalid_screen = 0;
     int invalid_buffer = 0;
-    int invalid_size = 0;
     int raw_failure = 0;
     int history_failure = 0;
     int prompt_failure = 0;
@@ -554,10 +554,10 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
                 return 1;
             }));
     #else
-    // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_fgets() から、入力 "fallback" を設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
+    // [Pre-Assert確認_異常系] - cplat_line_buffer_read() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_line_buffer_read() から、入力 "fallback" を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
+        .WillOnce(Invoke(returnPromptInput(input)));
     #endif
     // 6 回目の readline: プロンプト文字列の再確保失敗
     // [Pre-Assert確認_異常系] - cplat_realloc() が 3 回呼び出されること。
@@ -569,22 +569,19 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
 
     // Act
     invalid_screen = cplat_pinned_prompt_readline_at(
-        nullptr, output, sizeof(output), "", "invalid.c",
+        nullptr, &output, "", "invalid.c",
         1); // [手順] - ハンドルに nullptr を指定して cplat_pinned_prompt_readline_at() を呼び出す。
     invalid_buffer = cplat_pinned_prompt_readline_at(
-        screen, nullptr, sizeof(output), "", "invalid.c",
+        screen, nullptr, "", "invalid.c",
         2); // [手順] - 出力バッファーに nullptr を指定して cplat_pinned_prompt_readline_at() を呼び出す。
-    invalid_size = cplat_pinned_prompt_readline_at(
-        screen, output, 0U, "", "invalid.c",
-        3); // [手順] - 出力バッファーのサイズに 0 を指定して cplat_pinned_prompt_readline_at() を呼び出す。
     test_pinned_prompt_set_tty(screen, 1);
     raw_failure = cplat_pinned_prompt_readline_at(
-        screen, output, sizeof(output), "", "raw.c",
+        screen, &output, "", "raw.c",
         4); // [手順] - raw モードへの移行が失敗する状態で cplat_pinned_prompt_readline_at() を呼び出す。
     test_pinned_prompt_failures(2, 0);
     test_pinned_prompt_set_raw_active(screen, 1);
     history_failure = cplat_pinned_prompt_readline_at(
-        screen, output, sizeof(output), "", "history-failure.c",
+        screen, &output, "", "history-failure.c",
         5); // [手順] - 履歴コンテキストの確保が失敗する状態で cplat_pinned_prompt_readline_at() を呼び出す。
     int actual_ret_history_state = test_pinned_prompt_history_failure_state(
         screen, "prompt-failure.c",
@@ -594,7 +591,7 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
     test_pinned_prompt_failures(2, 0);
     test_pinned_prompt_set_raw_active(screen, 1);
     prompt_failure = cplat_pinned_prompt_readline_at(
-        screen, output, sizeof(output), "long prompt", "prompt-failure.c",
+        screen, &output, "long prompt", "prompt-failure.c",
         6); // [手順] - プロンプトの再確保が失敗する状態で cplat_pinned_prompt_readline_at() を呼び出す。
 
     // Assert
@@ -602,8 +599,6 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_screen);
     // [確認_異常系] - nullptr 出力バッファーの cplat_pinned_prompt_readline_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_buffer);
-    // [確認_異常系] - サイズ 0 の出力バッファーに対する cplat_pinned_prompt_readline_at() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_size);
     // [確認_異常系] - raw モード移行失敗時の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。(fallback 入力が成功したことの確認)
     EXPECT_EQ(CPLAT_OK, raw_failure);
     // [確認_異常系] - 履歴コンテキスト確保失敗時の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -616,7 +611,7 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
     test_pinned_prompt_failures(0, 0);
 }
 
-// readline がクリア、移動、未知キー、切り捨て、EOF を処理することの確認
+// readline がクリア、移動、未知キー、領域の拡張、EOF を処理することの確認
 TEST(pinnedPromptCoverageTest, readline_covers_remaining_key_actions)
 {
     // Arrange
@@ -632,9 +627,9 @@ TEST(pinnedPromptCoverageTest, readline_covers_remaining_key_actions)
                                    0x1BU, '[', '3',   'x', 0x1BU, 0x01U, '\n', 'a', 'b',   'c', '\n'};
     size_t input_pos = 0U;
     int nb_poll_count = 0;
-    char first_output[8] = {};
-    char short_output[2] = {};
-    char eof_output[2] = {};
+    PromptTestLine first_output(8U);
+    PromptTestLine short_output(2U);
+    PromptTestLine eof_output(2U);
     size.ws_col = 80U;
     size.ws_row = 24U;
 
@@ -683,28 +678,28 @@ TEST(pinnedPromptCoverageTest, readline_covers_remaining_key_actions)
     test_pinned_prompt_failures(2, 0);
     test_pinned_prompt_set_raw_active(screen, 1);
     int first_result = cplat_pinned_prompt_readline_at(
-        screen, first_output, sizeof(first_output), "", "keys.c",
+        screen, &first_output, "", "keys.c",
         1); // [手順] - 右移動、Home、End、削除、クリア、未知キーを含む入力の状態で cplat_pinned_prompt_readline_at() を呼び出す。
     test_pinned_prompt_failures(2, 0);
     test_pinned_prompt_set_raw_active(screen, 1);
     int short_result = cplat_pinned_prompt_readline_at(
-        screen, short_output, sizeof(short_output), "", "keys.c",
+        screen, &short_output, "", "keys.c",
         2); // [手順] - 出力バッファーより長い入力の状態で cplat_pinned_prompt_readline_at() を呼び出す。
     test_pinned_prompt_failures(2, 0);
     test_pinned_prompt_set_raw_active(screen, 1);
     int eof_result = cplat_pinned_prompt_readline_at(
-        screen, eof_output, sizeof(eof_output), "", "keys.c",
+        screen, &eof_output, "", "keys.c",
         3); // [手順] - EOF を受信する状態で cplat_pinned_prompt_readline_at() を呼び出す。
 
     // Assert
     // [確認_正常系] - 残りのキー操作を含む cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, first_result);
     // [確認_正常系] - first_output が "" であること。(クリア後の確定入力が空文字列であることの確認)
-    EXPECT_STREQ("", first_output);
+    EXPECT_STREQ("", first_output.data);
     // [確認_正常系] - 長い入力の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, short_result);
-    // [確認_正常系] - short_output が "a" であること。(長い入力が出力容量内へ切り捨てられたことの確認)
-    EXPECT_STREQ("a", short_output);
+    // [確認_正常系] - 領域を広げて入力全体を返すこと。
+    EXPECT_STREQ("abc", short_output.data);
     // [確認_正常系] - EOF を受信した cplat_pinned_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。
     EXPECT_EQ(CPLAT_ERR_EOF, eof_result);
 
@@ -1131,7 +1126,7 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_alloca
 #else
     char input[] = "ok";
 #endif
-    char output[16] = {};
+    PromptTestLine output(16U);
     int readline_result = CPLAT_ERR_UNKNOWN;
 
     // Pre-Assert
@@ -1162,22 +1157,22 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_alloca
                 return 1;
             }));
 #else
-    // [Pre-Assert確認_異常系] - cplat_fgets() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_fgets() から、入力 "ok" を設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_fgets(_, _, _, _))
-        .WillOnce(DoAll(SetArrayArgument<0>(input, input + sizeof(input)), Return(CPLAT_OK)));
+    // [Pre-Assert確認_異常系] - cplat_line_buffer_read() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_line_buffer_read() から、入力 "ok" を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
+        .WillOnce(Invoke(returnPromptInput(input)));
 #endif
 
     // Act
     readline_result = cplat_pinned_prompt_readline_fmt(
-        screen, output, sizeof(output), "%s",
+        screen, &output, "%s",
         "prompt"); // [手順] - 書式バッファーの確保が失敗する状態で cplat_pinned_prompt_readline_fmt() を呼び出す。
 
     // Assert
     // [確認_異常系] - format 失敗後の cplat_pinned_prompt_readline_fmt() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, readline_result);
     // [確認_異常系] - output が "ok" であること。(format 失敗後に空プロンプトで入力を受け取ったことの確認)
-    EXPECT_STREQ("ok", output);
+    EXPECT_STREQ("ok", output.data);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1219,12 +1214,12 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_reallo
     test_pinned_prompt_failures(2, 0);
     const int inputs[] = {'a', '\n', 'b', '\n'};
     test_pinned_prompt_input_results(inputs, 4U);
-    char first_output[16] = {};
-    char second_output[16] = {};
+    PromptTestLine first_output(16U);
+    PromptTestLine second_output(16U);
     std::string long_prompt(300U, 'p');
 
     // [状態確認] - 1 回目の呼び出しで書式バッファーと履歴コンテキストを確保したこと。
-    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_fmt_at(screen, first_output, sizeof(first_output), "fmt-realloc.c",
+    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_fmt_at(screen, &first_output, "fmt-realloc.c",
                                                             1, "%s", "init"));
 
     NiceMock<Mock_cplat> mock_cplat;
@@ -1243,13 +1238,13 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_reallo
 
     // Act
     int result = cplat_pinned_prompt_readline_fmt_at(
-        screen, second_output, sizeof(second_output), "fmt-realloc.c", 1, "%s",
+        screen, &second_output, "fmt-realloc.c", 1, "%s",
         long_prompt
             .c_str()); // [手順] - 300 文字の書式結果で再確保が失敗する状態で cplat_pinned_prompt_readline_fmt_at() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result);      // [確認_異常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("b", second_output); // [確認_異常系] - second_output が "b" であること。
+    EXPECT_STREQ("b", second_output.data); // [確認_異常系] - second_output が "b" であること。
     // [確認_異常系] - 保持しているプロンプト文字列が空文字列 "" であること。
     EXPECT_STREQ("", test_pinned_prompt_prompt_text(screen));
 
@@ -1269,7 +1264,7 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_formatting_fa
     test_pinned_prompt_failures(2, 0);
     const int inputs[] = {'o', 'k', '\n'};
     test_pinned_prompt_input_results(inputs, 3U);
-    char output[16] = {};
+    PromptTestLine output(16U);
     NiceMock<Mock_stdio> mock_stdio;
     ON_CALL(mock_stdio, printf(_, _, _, _))
         .WillByDefault(Return(0)); // [状態] - printf() から 0 を返すように既定動作を設定する。
@@ -1285,12 +1280,12 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_formatting_fa
 
     // Act
     int result = cplat_pinned_prompt_readline_fmt_at(
-        screen, output, sizeof(output), "fmt-error.c", 1, "%s",
+        screen, &output, "fmt-error.c", 1, "%s",
         "prompt"); // [手順] - vsnprintf() が -1 を返す状態で cplat_pinned_prompt_readline_fmt_at() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_異常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("ok", output);  // [確認_異常系] - output が "ok" であること。
+    EXPECT_STREQ("ok", output.data);  // [確認_異常系] - output が "ok" であること。
     // [確認_異常系] - 保持しているプロンプト文字列が空文字列 "" であること。
     EXPECT_STREQ("", test_pinned_prompt_prompt_text(screen));
 

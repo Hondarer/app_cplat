@@ -735,14 +735,14 @@
                  cplat_pinned_prompt *(CPLAT_API *)(const cplat_pinned_prompt_options *options)) \
     EXPORT_ENTRY(cplat_pinned_prompt_dispose, void(CPLAT_API *)(cplat_pinned_prompt * screen)) \
     EXPORT_ENTRY(cplat_pinned_prompt_readline_at, \
-                 int(CPLAT_API *)(cplat_pinned_prompt * screen, char *buf, size_t buf_size, const char *prompt_str, \
-                                  const char *file, int line)) \
+                 int(CPLAT_API *)(cplat_pinned_prompt * screen, cplat_line_buffer *line, const char *prompt_str, \
+                                  const char *file, int source_line)) \
     EXPORT_ENTRY(cplat_pinned_prompt_readline_with_initial_at, \
-                 int(CPLAT_API *)(cplat_pinned_prompt * screen, char *buf, size_t buf_size, const char *prompt_str, \
-                                  const char *initial_text, const char *file, int line)) \
+                 int(CPLAT_API *)(cplat_pinned_prompt * screen, cplat_line_buffer *line, const char *prompt_str, \
+                                  const char *initial_text, const char *file, int source_line)) \
     EXPORT_ENTRY(cplat_pinned_prompt_readline_fmt_at, \
-                 int(CPLAT_API *)(cplat_pinned_prompt * screen, char *buf, size_t buf_size, const char *file, \
-                                  int line, const char *fmt, ...)) \
+                 int(CPLAT_API *)(cplat_pinned_prompt * screen, cplat_line_buffer *line, const char *file, \
+                                  int source_line, const char *fmt, ...)) \
     EXPORT_ENTRY(cplat_pinned_prompt_write, \
                  int(CPLAT_API *)(cplat_pinned_prompt * screen, cplat_pinned_prompt_channel channel, const void *data, \
                                   size_t size, size_t *written_out)) \
@@ -765,13 +765,13 @@
                  int(CPLAT_API *)(cplat_pinned_prompt * screen, cplat_prompt_completion_fn fn, void *user_data)) \
     EXPORT_ENTRY(cplat_prompt_create, cplat_prompt *(CPLAT_API *)(const cplat_prompt_options *options)) \
     EXPORT_ENTRY(cplat_prompt_dispose, void(CPLAT_API *)(cplat_prompt * prompt)) \
-    EXPORT_ENTRY(cplat_prompt_readline_at, int(CPLAT_API *)(cplat_prompt * prompt, char *buf, size_t buf_size, \
-                                                            const char *prompt_str, const char *file, int line)) \
+    EXPORT_ENTRY(cplat_prompt_readline_at, int(CPLAT_API *)(cplat_prompt * prompt, cplat_line_buffer *line, \
+                                                            const char *prompt_str, const char *file, int source_line)) \
     EXPORT_ENTRY(cplat_prompt_readline_with_initial_at, \
-                 int(CPLAT_API *)(cplat_prompt * prompt, char *buf, size_t buf_size, const char *prompt_str, \
-                                  const char *initial_text, const char *file, int line)) \
-    EXPORT_ENTRY(cplat_prompt_readline_fmt_at, int(CPLAT_API *)(cplat_prompt * p, char *buf, size_t buf_size, \
-                                                                const char *file, int line, const char *fmt, ...)) \
+                 int(CPLAT_API *)(cplat_prompt * prompt, cplat_line_buffer *line, const char *prompt_str, \
+                                  const char *initial_text, const char *file, int source_line)) \
+    EXPORT_ENTRY(cplat_prompt_readline_fmt_at, int(CPLAT_API *)(cplat_prompt * p, cplat_line_buffer *line, \
+                                                                const char *file, int source_line, const char *fmt, ...)) \
     /* cplat/runtime/abort.h */ \
     EXPORT_ENTRY(cplat_abort_register, int(CPLAT_API *)(cplat_abort_fn callback, void *context)) \
     EXPORT_ENTRY(cplat_abort_at, void(CPLAT_API *)(cplat_abort_kind kind, const char *message, const char *file, \

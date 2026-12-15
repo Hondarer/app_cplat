@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 #include <cplat/base/platform.h>
 #if defined(PLATFORM_LINUX)
     #include <mock_ioctl.h>
@@ -60,17 +61,17 @@ TEST_P(pinnedPromptCompletionKeysTest, keys_and_trigger_conditions)
     NiceMock<Mock_poll> mock_poll;
     NiceMock<Mock_unistd> mock_unistd;
     int calls = 0;
-    char output[64] = {};
+    PromptTestLine output(64U);
     cplat_pinned_prompt_completion_set(screen, pinned_completion, &calls);
     // Pre-Assert
     expect_tty_input(mock_ioctl, mock_signal, mock_termios, mock_poll, mock_unistd, std::get<0>(GetParam()));
     // [サブ手順参照 名前=pinnedPromptTest.expect_tty_input]
     // Act
-    int result = cplat_pinned_prompt_readline(screen, output, sizeof(output), "\033[32m\xE3\x81\x82> \033[0m");
+    int result = cplat_pinned_prompt_readline(screen, &output, "\033[32m\xE3\x81\x82> \033[0m");
     // [手順] - パラメーターの入力列を固定プロンプトで読み取る。
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                   // [確認_正常系] - 入力が成功すること。
-    EXPECT_STREQ(std::get<1>(GetParam()), output); // [確認_正常系] - 入力結果が期待値と一致すること。
+    EXPECT_STREQ(std::get<1>(GetParam()), output.data); // [確認_正常系] - 入力結果が期待値と一致すること。
     EXPECT_EQ(std::get<2>(GetParam()), calls);     // [確認_正常系] - 補完の呼び出し回数が一致すること。
     // Cleanup
     cplat_pinned_prompt_dispose(screen);

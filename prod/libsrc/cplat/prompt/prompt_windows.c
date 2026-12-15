@@ -12,7 +12,7 @@
     #include <cplat/sync/sync_internal.h>
     #include <cplat/clock/timespan.h>
     #include <cplat/base/result.h>
-    #include <cplat/crt/stdio.h>
+    #include <cplat/crt/stdio_internal.h>
 
 typedef BOOL(WINAPI *prompt_windows_cancel_sync_io_fn)(HANDLE thread_handle);
 
@@ -121,7 +121,7 @@ int prompt_platform_stop_input(prompt_platform_context *context)
      * 排他区間内で入力区間の在籍を確認してから CancelSynchronousIo() を呼び出す。
      * - 呼び出し元には THREAD_TERMINATE 権限が必要。
      * - 開始直前の競合では ERROR_NOT_FOUND となるため、入力区間が終わるまで 50 ms 上限で待機して再試行する。
-     * - CancelSynchronousIo() の TRUE は受け付けだけであり、対象 I/O が通常完了して cplat_fgets などが次の
+     * - CancelSynchronousIo() の TRUE は受け付けだけであり、対象 I/O が通常完了して行入力処理が次の
      *   ReadFile へ進んだ場合にも input_active が継続し得るため、TRUE 後も 50 ms 上限の条件変数待機で待機し、
      *   区間継続中なら再要求する。
      * - condvar 待機中は排他を一時解放し、CPLAT_OK / CPLAT_ERR_TIMEOUT 以外の待機失敗ではロックを解放して
@@ -371,17 +371,18 @@ int prompt_platform_read_char_nb(prompt_platform_context *context)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int prompt_platform_read_line(prompt_platform_context *context, char *buf, const size_t buf_size)
+int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, const size_t max_bytes)
 {
     int sync_status;
     int ret;
 
-    if (context == NULL || buf == NULL || buf_size == 0U)
+    prompt_line_clear(line);
+
+    if (context == NULL || line == NULL || max_bytes < 2U)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    buf[0] = '\0';
     sync_status = prompt_windows_begin_sync_input(context);
     if (sync_status == PROMPT_PLATFORM_CANCELED)
     {
@@ -393,7 +394,7 @@ int prompt_platform_read_line(prompt_platform_context *context, char *buf, const
         return CPLAT_ERR_UNKNOWN;
     }
 
-    ret = cplat_fgets(buf, buf_size, stdin, NULL);
+    ret = cplat_internal_line_buffer_read(line, stdin, max_bytes, 0, 0, NULL);
 
     if (prompt_windows_end_sync_input(context) != 0)
     {
@@ -402,7 +403,7 @@ int prompt_platform_read_line(prompt_platform_context *context, char *buf, const
             clearerr(stdin);
         }
 
-        buf[0] = '\0';
+        prompt_line_clear(line);
         return CPLAT_ERR_CANCELED;
     }
 

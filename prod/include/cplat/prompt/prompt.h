@@ -27,11 +27,13 @@
     #include <cplat/prompt/prompt.h>
 
     int main(void) {
-        char buf[256];
+        cplat_line_buffer line;
+        cplat_line_buffer_init(&line);
         cplat_prompt *prompt = cplat_prompt_create(NULL);
-        while (cplat_prompt_readline(prompt, buf, sizeof(buf), ">> ") == CPLAT_OK) {
-            printf("入力: %s\n", buf);
+        while (cplat_prompt_readline(prompt, &line, ">> ") == CPLAT_OK) {
+            printf("入力: %s\n", line.data);
         }
+        cplat_line_buffer_dispose(&line);
         cplat_prompt_dispose(prompt);
         return 0;
     }
@@ -39,7 +41,7 @@
  *
  *  @par 使用例 (フォーマット プロンプト)
     @code{.c}
-    while (cplat_prompt_readline_fmt(prompt, buf, sizeof(buf),
+    while (cplat_prompt_readline_fmt(prompt, &line,
                                         "[%s]> ", state_name) == CPLAT_OK) {
         // ...
     }
@@ -68,6 +70,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/compiler.h>
 #include <cplat/base/result.h>
+#include <cplat/crt/stdio.h>
 #include <cplat/cplat_export.h>
 
 /**
@@ -207,11 +210,10 @@ extern "C"
 /**
  *  @brief          固定プロンプト文字列を表示して 1 行入力を受け取ります。
  *  @param[in]      p           プロンプト ハンドルです。
- *  @param[out]     buf         入力結果を格納するバッファーです。終端の改行は格納しません。
- *  @param[in]      buf_size    @p buf のバイト数です。
+ *  @param[in,out]  line        初期化済みの行の領域です。NULL は指定できません。使用後は @ref cplat_line_buffer_dispose で解放します。
  *  @param[in]      prompt_str  表示するプロンプト文字列です。NULL の場合は空文字列として扱います。
  *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_EOF 、@ref CPLAT_ERR_CANCELED 、
- *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
+ *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
  *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
  *
  *  端末サイズの取得に成功した場合は幅と高さを独立に判定し、0 以下の幅は 80 列、
@@ -219,8 +221,10 @@ extern "C"
  *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
  *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
  *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
- *  フォールバック時に入力行が @p buf に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返し、
- *  @p buf は空文字列になります。行の残りは次の呼び出しで取得できます。\n
+ *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+ *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
+ *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
+ *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
  *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
  *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
  *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -234,18 +238,17 @@ extern "C"
  *  そのため、異なるハンドルへの呼び出しも含め、
  *  入力を受け付ける関数 (cplat_pinned_prompt の入力関数を含む) の呼び出しを、プロセス全体で直列化してください。
  */
-#define cplat_prompt_readline(p, buf, buf_size, prompt_str) \
-    cplat_prompt_readline_at((p), (buf), (buf_size), (prompt_str), __FILE__, __LINE__)
+#define cplat_prompt_readline(p, line, prompt_str) \
+    cplat_prompt_readline_at((p), (line), (prompt_str), __FILE__, __LINE__)
 
 /**
  *  @brief          printf 形式でプロンプトを生成して 1 行入力を受け取ります。
  *  @param[in]      p         プロンプト ハンドルです。
- *  @param[out]     buf       入力結果を格納するバッファーです。終端の改行は格納しません。
- *  @param[in]      buf_size  @p buf のバイト数です。
+ *  @param[in,out]  line        初期化済みの行の領域です。NULL は指定できません。使用後は @ref cplat_line_buffer_dispose で解放します。
  *  @param[in]      fmt       printf 形式の書式文字列です。NULL の場合は空文字列として扱います。
  *  @param[in]      ...       @p fmt に対応する書式引数です。
  *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_EOF 、@ref CPLAT_ERR_CANCELED 、
- *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
+ *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
  *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
  *
  *  端末サイズの取得に成功した場合は幅と高さを独立に判定し、0 以下の幅は 80 列、
@@ -253,8 +256,10 @@ extern "C"
  *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
  *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
  *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
- *  フォールバック時に入力行が @p buf に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返し、
- *  @p buf は空文字列になります。行の残りは次の呼び出しで取得できます。\n
+ *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+ *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
+ *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
+ *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
  *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
  *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
  *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -271,14 +276,13 @@ extern "C"
  *  そのため、異なるハンドルへの呼び出しも含め、
  *  入力を受け付ける関数 (cplat_pinned_prompt の入力関数を含む) の呼び出しを、プロセス全体で直列化してください。
  */
-#define cplat_prompt_readline_fmt(p, buf, buf_size, fmt, ...) \
-    cplat_prompt_readline_fmt_at((p), (buf), (buf_size), __FILE__, __LINE__, (fmt), ##__VA_ARGS__)
+#define cplat_prompt_readline_fmt(p, line, fmt, ...) \
+    cplat_prompt_readline_fmt_at((p), (line), __FILE__, __LINE__, (fmt), ##__VA_ARGS__)
 
 /**
  *  @brief          入力欄に初期値を入れた状態で 1 行入力を受け取ります。
  *  @param[in]      p             プロンプト ハンドルです。
- *  @param[out]     buf           入力結果を格納するバッファーです。終端の改行は格納しません。
- *  @param[in]      buf_size      @p buf のバイト数です。
+ *  @param[in,out]  line        初期化済みの行の領域です。NULL は指定できません。使用後は @ref cplat_line_buffer_dispose で解放します。
  *  @param[in]      prompt_str    表示するプロンプト文字列です。NULL の場合は空文字列として扱います。
  *  @param[in]      initial_text  入力欄の初期値です。NULL と空文字列は、初期値なしとして扱います。
  *  @return         cplat_prompt_readline() と同じ結果コードに加え、
@@ -288,6 +292,10 @@ extern "C"
  *
  *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
  *  ハンドラーを復元できた場合は、初期値を適用せず画面制御を行わない共通の行入力へフォールバックします。\n
+ *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+ *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
+ *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
+ *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
  *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
  *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
  *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -302,8 +310,8 @@ extern "C"
  *  そのため、異なるハンドルへの呼び出しも含め、
  *  入力を受け付ける関数 (cplat_pinned_prompt の入力関数を含む) の呼び出しを、プロセス全体で直列化してください。
  */
-#define cplat_prompt_readline_with_initial(p, buf, buf_size, prompt_str, initial_text) \
-    cplat_prompt_readline_with_initial_at((p), (buf), (buf_size), (prompt_str), (initial_text), __FILE__, __LINE__)
+#define cplat_prompt_readline_with_initial(p, line, prompt_str, initial_text) \
+    cplat_prompt_readline_with_initial_at((p), (line), (prompt_str), (initial_text), __FILE__, __LINE__)
 
     /**
      *  @brief          呼び出し元を明示して 1 行入力を受け取ります。
@@ -311,13 +319,12 @@ extern "C"
      *  通常は cplat_prompt_readline() を使用してください。
      *
      *  @param[in]      prompt      プロンプト ハンドルです。
-     *  @param[out]     buf         入力結果を格納するバッファーです。
-     *  @param[in]      buf_size    @p buf のバイト数です。
+     *  @param[in,out]  line        初期化済みの行の領域です。NULL は指定できません。使用後は @ref cplat_line_buffer_dispose で解放します。
      *  @param[in]      prompt_str  表示するプロンプト文字列です。NULL の場合は空文字列として扱います。
      *  @param[in]      file        履歴を識別する呼び出し元ファイル名です。
-     *  @param[in]      line        履歴を識別する呼び出し元行番号です。
+     *  @param[in]      source_line 履歴を識別する呼び出し元行番号です。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_EOF 、@ref CPLAT_ERR_CANCELED 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  端末サイズの取得に成功した場合は幅と高さを独立に判定し、0 以下の幅は 80 列、
@@ -325,8 +332,10 @@ extern "C"
      *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
      *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
      *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
-     *  フォールバック時に入力行が @p buf に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返し、
-     *  @p buf は空文字列になります。行の残りは次の呼び出しで取得できます。\n
+     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+     *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
+     *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
+     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
      *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
      *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
      *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -340,8 +349,8 @@ extern "C"
      *  そのため、異なるハンドルへの呼び出しも含め、
      *  入力を受け付ける関数 (cplat_pinned_prompt の入力関数を含む) の呼び出しを、プロセス全体で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_prompt_readline_at(cplat_prompt *prompt, char *buf, size_t buf_size,
-                                                        const char *prompt_str, const char *file, int line);
+    CPLAT_EXPORT int CPLAT_API cplat_prompt_readline_at(cplat_prompt *prompt, cplat_line_buffer *line,
+                                                        const char *prompt_str, const char *file, int source_line);
 
     /**
      *  @brief          呼び出し元を明示し、入力欄に初期値を入れた状態で 1 行入力を受け取ります。
@@ -349,14 +358,13 @@ extern "C"
      *  通常は cplat_prompt_readline_with_initial() を使用してください。
      *
      *  @param[in]      prompt        プロンプト ハンドルです。
-     *  @param[out]     buf           入力結果を格納するバッファーです。
-     *  @param[in]      buf_size      @p buf のバイト数です。
+     *  @param[in,out]  line        初期化済みの行の領域です。NULL は指定できません。使用後は @ref cplat_line_buffer_dispose で解放します。
      *  @param[in]      prompt_str    表示するプロンプト文字列です。NULL の場合は空文字列として扱います。
      *  @param[in]      initial_text  入力欄の初期値です。NULL と空文字列は、初期値なしとして扱います。
      *  @param[in]      file          履歴を識別する呼び出し元ファイル名です。
-     *  @param[in]      line          履歴を識別する呼び出し元行番号です。
+     *  @param[in]      source_line 履歴を識別する呼び出し元行番号です。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_EOF 、@ref CPLAT_ERR_CANCELED 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  入力欄に @p initial_text を入れ、カーソルを末尾に置いてから入力を受け付けます。\n
@@ -375,8 +383,10 @@ extern "C"
      *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
      *  ハンドラーを復元できた場合は、cplat_prompt_readline_at() と同じく共通の行入力へ
      *  フォールバックし、初期値を使用しません。入力側が行全体を与えるためです。\n
-     *  フォールバック時に入力行が @p buf に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返し、
-     *  @p buf は空文字列になります。行の残りは次の呼び出しで取得できます。\n
+     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+     *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
+     *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
+     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
      *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
      *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
      *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -390,9 +400,9 @@ extern "C"
      *  そのため、異なるハンドルへの呼び出しも含め、
      *  入力を受け付ける関数 (cplat_pinned_prompt の入力関数を含む) の呼び出しを、プロセス全体で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_prompt_readline_with_initial_at(cplat_prompt *prompt, char *buf, size_t buf_size,
+    CPLAT_EXPORT int CPLAT_API cplat_prompt_readline_with_initial_at(cplat_prompt *prompt, cplat_line_buffer *line,
                                                                      const char *prompt_str, const char *initial_text,
-                                                                     const char *file, int line);
+                                                                     const char *file, int source_line);
 
     /**
      *  @brief          呼び出し元を明示し、printf 形式のプロンプトで 1 行入力を受け取ります。
@@ -400,14 +410,13 @@ extern "C"
      *  通常は cplat_prompt_readline_fmt() を使用してください。
      *
      *  @param[in]      p         プロンプト ハンドルです。
-     *  @param[out]     buf       入力結果を格納するバッファーです。
-     *  @param[in]      buf_size  @p buf のバイト数です。
+     *  @param[in,out]  line        初期化済みの行の領域です。NULL は指定できません。使用後は @ref cplat_line_buffer_dispose で解放します。
      *  @param[in]      file      履歴を識別する呼び出し元ファイル名です。
-     *  @param[in]      line      履歴を識別する呼び出し元行番号です。
+     *  @param[in]      source_line 履歴を識別する呼び出し元行番号です。
      *  @param[in]      fmt       printf 形式の書式文字列です。NULL の場合は空文字列として扱います。
      *  @param[in]      ...       @p fmt に対応する書式引数です。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_EOF 、@ref CPLAT_ERR_CANCELED 、
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  端末サイズの取得に成功した場合は幅と高さを独立に判定し、0 以下の幅は 80 列、
@@ -415,8 +424,10 @@ extern "C"
      *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
      *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
      *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
-     *  フォールバック時に入力行が @p buf に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返し、
-     *  @p buf は空文字列になります。行の残りは次の呼び出しで取得できます。\n
+     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+     *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
+     *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
+     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
      *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
      *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
      *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -431,10 +442,10 @@ extern "C"
      *  そのため、異なるハンドルへの呼び出しも含め、
      *  入力を受け付ける関数 (cplat_pinned_prompt の入力関数を含む) の呼び出しを、プロセス全体で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_prompt_readline_fmt_at(cplat_prompt *p, char *buf, size_t buf_size,
-                                                            const char *file, int line, const char *fmt, ...)
+    CPLAT_EXPORT int CPLAT_API cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffer *line,
+                                                            const char *file, int source_line, const char *fmt, ...)
 #if defined(COMPILER_GCC)
-        __attribute__((format(printf, 6, 7)))
+        __attribute__((format(printf, 5, 6)))
 #endif /* COMPILER_GCC */
         ;
 

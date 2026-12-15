@@ -5,7 +5,6 @@
 
 #include <vector>
 #include <string>
-#include <cerrno>
 #include <cstring>
 #include <cstdint>
 #include <cstdlib>
@@ -25,46 +24,18 @@ namespace
 static const char *const kRcSuccessTty = "\033[32mrc=0\033[0m\n";
 static const char *const kRcErrorTty = "\033[31mrc=-1\033[0m\n";
 
-static char *copy_line(char *dst, int size, const char *src)
+static int copy_line(cplat_line_buffer *line, const char *src)
 {
-    size_t len = strlen(src);
-
-    if (size <= 0)
+    delegate_real_cplat_line_buffer_dispose(line);
+    line->data = delegate_real_cplat_strdup(src);
+    if (line->data == nullptr)
     {
-        return nullptr;
+        return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    if (len >= (size_t)size)
-    {
-        len = (size_t)size - 1U;
-    }
-    memcpy(dst, src, len);
-    dst[len] = '\0';
-    return dst;
-}
-
-static int emulate_cplat_strncpy(char *dest, size_t dest_size, const char *src, size_t count)
-{
-    size_t len;
-
-    if (dest == nullptr || dest_size == 0U || src == nullptr)
-    {
-        return EINVAL;
-    }
-
-    len = strlen(src);
-    if (len > count)
-    {
-        len = count;
-    }
-    if (len >= dest_size)
-    {
-        len = dest_size - 1U;
-    }
-
-    memcpy(dest, src, len);
-    dest[len] = '\0';
-    return 0;
+    line->length = std::strlen(src);
+    line->capacity = line->length + 1U;
+    return CPLAT_OK;
 }
 
 } // namespace
@@ -81,8 +52,6 @@ class trace_cliTest : public Test
     void SetUp() override
     {
         trace_cli_session_init(&session_);
-        // [状態] - cplat_strncpy() から、引数が不正なら EINVAL、それ以外は渡された文字列を出力先へ複写して 0 を返すように既定動作を設定する。
-        ON_CALL(mock_cplat_, cplat_strncpy(_, _, _, _)).WillByDefault(emulate_cplat_strncpy);
         // [状態] - cplat_isatty() から 1 を返すように既定動作を設定する。
         ON_CALL(mock_cplat_, cplat_isatty(CPLAT_STREAM_STDOUT)).WillByDefault(Return(1));
         // [状態] - cplat_tracer_dispose() から戻るように既定動作を設定する。
@@ -101,6 +70,29 @@ class trace_cliTest : public Test
     }
     // [サブ手順終了]
 };
+
+// 行の複製に失敗した場合はコマンドを実行しないことの確認
+// [サブ手順参照 名前=trace_cliTest.SetUp]
+TEST_F(trace_cliTest, process_line_reports_copy_failure)
+{
+    // Arrange
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - "exit" の複製を 1 回試みること。
+    // [Pre-Assert手順] - cplat_strdup() から nullptr を返す。
+    EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq("exit"))).WillOnce(Return(nullptr));
+    // [Pre-Assert確認_異常系] - 複製失敗の診断を標準エラー出力に 1 回書くこと。
+    // [Pre-Assert手順] - fprintf() から 0 を返す。
+    EXPECT_CALL(mock_stdio_, fprintf(_, _, _, stderr, HasSubstr("入力行の複製に失敗"))).WillOnce(Return(0));
+
+    // Act
+    int rc = trace_cli_process_line(&session_, "exit"); // [手順] - 終了コマンドを渡す。
+
+    // Assert
+    EXPECT_EQ(-1, rc);                      // [確認_異常系] - エラーを返すこと。
+    EXPECT_EQ(0, session_.exit_requested); // [確認_異常系] - 終了要求が設定されないこと。
+}
+// [サブ手順参照 名前=trace_cliTest.TearDown]
 
 // create で handle が生成され、2 回目の create が拒否されることの確認
 // [サブ手順参照 名前=trace_cliTest.SetUp]
@@ -452,16 +444,15 @@ TEST_F(trace_cliTest, main_runs_interactive_sequence_and_disposes_handle)
     EXPECT_CALL(mock_cplat_, cplat_tracer_dispose(Pointee(handle_))).WillOnce(Return());
     // [Pre-Assert確認_正常系] - cplat_prompt_readline_fmt_at() が prompt_handle を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - cplat_prompt_readline_fmt_at() から、入力列を 1 行ずつ出力引数に設定して CPLAT_OK を返し、尽きたら CPLAT_ERR_EOF を返す。
-    EXPECT_CALL(mock_cplat_, cplat_prompt_readline_fmt_at(prompt_handle, _, _, _, _, _, _))
+    EXPECT_CALL(mock_cplat_, cplat_prompt_readline_fmt_at(prompt_handle, _, _, _, _, _))
         .WillRepeatedly(
-            [&](cplat_prompt *, char *buf, size_t buf_size, const char *, int, const char *, va_list) -> int
+            [&](cplat_prompt *, cplat_line_buffer *line, const char *, int, const char *, va_list) -> int
             {
                 if (index >= lines.size())
                 {
                     return CPLAT_ERR_EOF;
                 }
-                copy_line(buf, (int)buf_size, lines[index++].c_str());
-                return CPLAT_OK;
+                return copy_line(line, lines[index++].c_str());
             });
     // [Pre-Assert確認_正常系] - printf() が任意の回数呼び出されること。
     // [Pre-Assert手順] - printf() から、help を含むその他の stdout 出力に対して 0 を返す。
@@ -590,12 +581,11 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_flush_fails)
         .WillByDefault(Return(prompt_handle)); // [状態] - cplat_prompt_create() から prompt_handle を返す。
     ON_CALL(mock_cplat_, cplat_prompt_dispose(prompt_handle))
         .WillByDefault(Return()); // [状態] - cplat_prompt_dispose() から戻る。
-    ON_CALL(mock_cplat_, cplat_prompt_readline_fmt_at(prompt_handle, _, _, _, _, _, _))
+    ON_CALL(mock_cplat_, cplat_prompt_readline_fmt_at(prompt_handle, _, _, _, _, _))
         .WillByDefault(
-            [](cplat_prompt *, char *buf, size_t buf_size, const char *, int, const char *, va_list) -> int
+            [](cplat_prompt *, cplat_line_buffer *line, const char *, int, const char *, va_list) -> int
             {
-                copy_line(buf, (int)buf_size, "exit");
-                return CPLAT_OK;
+                return copy_line(line, "exit");
             }); // [状態] - cplat_prompt_readline_fmt_at() から、入力行 "exit" を設定して CPLAT_OK を返す。
     const char *argv[] = {"trace-cli"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
@@ -631,12 +621,11 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_stream_has_error)
         .WillByDefault(Return(prompt_handle)); // [状態] - cplat_prompt_create() から prompt_handle を返す。
     ON_CALL(mock_cplat_, cplat_prompt_dispose(prompt_handle))
         .WillByDefault(Return()); // [状態] - cplat_prompt_dispose() から戻る。
-    ON_CALL(mock_cplat_, cplat_prompt_readline_fmt_at(prompt_handle, _, _, _, _, _, _))
+    ON_CALL(mock_cplat_, cplat_prompt_readline_fmt_at(prompt_handle, _, _, _, _, _))
         .WillByDefault(
-            [](cplat_prompt *, char *buf, size_t buf_size, const char *, int, const char *, va_list) -> int
+            [](cplat_prompt *, cplat_line_buffer *line, const char *, int, const char *, va_list) -> int
             {
-                copy_line(buf, (int)buf_size, "exit");
-                return CPLAT_OK;
+                return copy_line(line, "exit");
             }); // [状態] - cplat_prompt_readline_fmt_at() から、入力行 "exit" を設定して CPLAT_OK を返す。
     const char *argv[] = {"trace-cli"};
     const int argc = (int)(sizeof(argv) / sizeof(argv[0]));

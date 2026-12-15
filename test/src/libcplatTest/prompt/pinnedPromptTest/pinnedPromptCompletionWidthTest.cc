@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 #include <cplat/base/platform.h>
 #if defined(PLATFORM_LINUX)
     #include <mock_ioctl.h>
@@ -61,7 +62,7 @@ TEST_P(pinnedPromptCompletionWidthTest, clips_at_right_edge)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_stdio> mock_stdio;
     int calls = 0;
-    char output[16] = {};
+    PromptTestLine output(16U);
     std::string written;
     cplat_pinned_prompt_completion_set(screen, pinned_completion, &calls);
     // Pre-Assert
@@ -78,11 +79,11 @@ TEST_P(pinnedPromptCompletionWidthTest, clips_at_right_edge)
                 return count;
             }));
     // Act
-    int result = cplat_pinned_prompt_readline(screen, output, sizeof(output), "\033[32m\xE3\x81\x82> \033[0m");
+    int result = cplat_pinned_prompt_readline(screen, &output, "\033[32m\xE3\x81\x82> \033[0m");
     // [手順] - 日本語のプロンプトでパラメーターの端末幅の入力を読む。
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
-    EXPECT_STREQ("s", output);   // [確認_正常系] - 表示した候補を Enter で含めないこと。
+    EXPECT_STREQ("s", output.data);   // [確認_正常系] - 表示した候補を Enter で含めないこと。
     // [確認_正常系] - 残り 1 桁の場合だけ候補の先頭 1 文字を描くこと。
     EXPECT_EQ(GetParam() == 7U, written.find("r|") != std::string::npos);
     // Cleanup

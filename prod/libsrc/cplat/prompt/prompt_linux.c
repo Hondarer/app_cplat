@@ -285,88 +285,105 @@ int prompt_platform_read_char_nb(prompt_platform_context *context)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int prompt_platform_read_line(prompt_platform_context *context, char *buf, const size_t buf_size)
+int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, const size_t max_bytes)
 {
     size_t len = 0U;
-    int saw_newline = 0;
-    int saw_eof = 0;
+    int result = CPLAT_OK;
 
-    if (context == NULL || buf == NULL || buf_size == 0U)
+    prompt_line_clear(line);
+
+    if (context == NULL || line == NULL || max_bytes < 2U)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
-
-    buf[0] = '\0';
 
     if (prompt_platform_is_input_canceled(context))
     {
         return CPLAT_ERR_CANCELED;
     }
 
-    if (buf_size == 1U)
+    /* 上限超過の後も行末まで同じ経路で読み捨てる。 */
+    for (;;)
     {
-        return CPLAT_ERR_BUFFER_TOO_SMALL;
-    }
-
-    /* 部分行や残余データも待機可能な共通の 1 バイト経路で読み取る。 */
-    while (len + 1U < buf_size)
-    {
-        int ch = prompt_linux_read_byte(context, -1, 0);
+        const int ch = prompt_linux_read_byte(context, -1, 0);
 
         if (ch == PROMPT_PLATFORM_CANCELED)
         {
-            buf[0] = '\0';
-            return CPLAT_ERR_CANCELED;
+            result = CPLAT_ERR_CANCELED;
+            break;
         }
 
-        if (ch == PROMPT_PLATFORM_ERROR || ch == PROMPT_PLATFORM_TIMEOUT || ch == PROMPT_PLATFORM_RESIZE)
+        if (ch == PROMPT_PLATFORM_EOF || ch == '\n')
         {
-            buf[0] = '\0';
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        if (ch == PROMPT_PLATFORM_EOF)
-        {
-            if (len == 0U)
+            if (result != CPLAT_OK)
             {
-                buf[0] = '\0';
+                break;
+            }
+
+            if (ch == PROMPT_PLATFORM_EOF && len == 0U)
+            {
                 return CPLAT_ERR_EOF;
             }
 
-            saw_eof = 1;
-            break;
+            if (len > 0U && line->data[len - 1U] == '\r')
+            {
+                len--;
+            }
+
+            if (len == 0U)
+            {
+                return prompt_line_store(line, "", 0U);
+            }
+
+            if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->capacity, max_bytes, len + 1U) != 0)
+            {
+                result = CPLAT_ERR_OUT_OF_MEMORY;
+                break;
+            }
+
+            line->data[len] = '\0';
+            line->length = len;
+            return CPLAT_OK;
         }
 
-        buf[len++] = (char)(unsigned char)ch;
-
-        if (ch == '\n')
+        if (ch < 0)
         {
-            saw_newline = 1;
+            result = CPLAT_ERR_UNKNOWN;
             break;
         }
+
+        if (result != CPLAT_OK)
+        {
+            continue;
+        }
+
+        /* 終端用の 1 バイトには改行直前の CR を一時的に保持できる。 */
+        if (len == max_bytes || (len == max_bytes - 1U && ch != '\r'))
+        {
+            result = CPLAT_ERR_LIMIT_EXCEEDED;
+            continue;
+        }
+
+        /* 未確保の場合は短い行のために上限全体を確保しない。 */
+        size_t limit = max_bytes;
+
+        if (line->capacity == 0U && limit > CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT)
+        {
+            limit = CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT;
+        }
+
+        if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->capacity, limit, len + 1U) != 0)
+        {
+            result = CPLAT_ERR_OUT_OF_MEMORY;
+            break;
+        }
+
+        line->data[len++] = (char)(unsigned char)ch;
     }
 
-    if (!saw_newline && !saw_eof)
-    {
-        buf[0] = '\0';
-        return CPLAT_ERR_BUFFER_TOO_SMALL;
-    }
+    prompt_line_clear(line);
 
-    if (len > 0U && buf[len - 1U] == '\n')
-    {
-        len--;
-        buf[len] = '\0';
-    }
-
-    if (len > 0U && buf[len - 1U] == '\r')
-    {
-        len--;
-        buf[len] = '\0';
-    }
-
-    buf[len] = '\0';
-
-    return CPLAT_OK;
+    return result;
 }
 
 /*

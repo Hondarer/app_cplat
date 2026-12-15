@@ -194,34 +194,32 @@ static int pinned_prompt_format_prompt(cplat_pinned_prompt *screen, const char *
 /**
  *  @brief          非 TTY または raw 移行失敗時に共通の行入力で 1 行を読み取ります。
  *  @param[in,out]  screen      固定プロンプト ハンドルです。
- *  @param[out]     buf         入力の格納先です。
- *  @param[in]      buf_size    @p buf のサイズです。
+ *  @param[in,out]  line         入力の格納先です。
  *  @param[in]      prompt_str  表示するプロンプトです。NULL のときは表示しません。
  *  @return         共通の行入力の結果コードです。
  */
-static int pinned_prompt_readline_fallback(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
+static int pinned_prompt_readline_fallback(cplat_pinned_prompt *screen, cplat_line_buffer *line,
                                            const char *prompt_str);
 static void pinned_prompt_complete(cplat_pinned_prompt *screen);
 
 /**
  *  @brief          入力欄の初期値を指定して 1 行のコマンド入力を受け取ります。
  *  @param[in,out]  screen          固定プロンプト画面の状態。
- *  @param[out]     buf             入力結果の格納先。
- *  @param[in]      buf_size        @p buf のバイト数。
+ *  @param[in,out]  line             入力結果の格納先。
  *  @param[in]      prompt_str      プロンプト。NULL の場合は表示しません。
  *  @param[in]      initial_text    入力欄の初期値。検証済みであること。NULL は空文字列として扱います。
  *  @param[in]      initial_length  @p initial_text のバイト数 (NUL を除く) です。
  *  @param[in]      file            呼び出し元のファイル名。
- *  @param[in]      line            呼び出し元の行番号。
+ *  @param[in]      source_line     呼び出し元の行番号。
  *  @return         共通結果コードを返します。
  *
  *  cplat_pinned_prompt_readline_at() と cplat_pinned_prompt_readline_with_initial_at() が共有する本体です。\n
  *  TTY でない場合は初期値を使用しません。入力側が行全体を与えるためです。\n
  *  履歴をさかのぼる最初の操作で編集中の行を退避するため、初期値 (編集途中ならその内容) へ ↓ で戻れます。
  */
-static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
+static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_buffer *line,
                                        const char *prompt_str, const char *initial_text, const size_t initial_length,
-                                       const char *file, int line);
+                                       const char *file, int source_line);
 static int pinned_prompt_set_status_content(char **buf, size_t *cap, const char *content);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -364,32 +362,34 @@ void cplat_pinned_prompt_dispose(cplat_pinned_prompt *screen)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_pinned_prompt_readline_at(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
-                                    const char *prompt_str, const char *file, int line)
+int cplat_pinned_prompt_readline_at(cplat_pinned_prompt *screen, cplat_line_buffer *line,
+                                    const char *prompt_str, const char *file, int source_line)
 {
-    if (screen == NULL || buf == NULL || buf_size == 0U)
+    prompt_line_clear(line);
+
+    if (screen == NULL || line == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return pinned_prompt_readline_core(screen, buf, buf_size, prompt_str, NULL, 0U, file, line);
+    return pinned_prompt_readline_core(screen, line, prompt_str, NULL, 0U, file, source_line);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
+int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, cplat_line_buffer *line,
                                                  const char *prompt_str, const char *initial_text, const char *file,
-                                                 int line)
+                                                 int source_line)
 {
     size_t initial_length;
     int ret;
 
-    if (screen == NULL || buf == NULL || buf_size == 0U)
+    prompt_line_clear(line);
+
+    if (screen == NULL || line == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
-
-    buf[0] = '\0';
 
     /* TTY かどうかによらず同じ規則で検証し、契約を経路に依存させない。 */
     ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, screen->input_max_bytes, &initial_length);
@@ -398,18 +398,20 @@ int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, ch
         return ret;
     }
 
-    return pinned_prompt_readline_core(screen, buf, buf_size, prompt_str, initial_text, initial_length, file, line);
+    return pinned_prompt_readline_core(screen, line, prompt_str, initial_text, initial_length, file, source_line);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, char *buf, size_t buf_size, const char *file,
-                                        int line, const char *fmt, ...)
+int cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, cplat_line_buffer *line, const char *file,
+                                        int source_line, const char *fmt, ...)
 {
     va_list ap;
     int rc;
 
-    if (screen == NULL)
+    prompt_line_clear(line);
+
+    if (screen == NULL || line == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -420,10 +422,10 @@ int cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, char *buf, 
 
     if (rc != CPLAT_OK)
     {
-        return cplat_pinned_prompt_readline_at(screen, buf, buf_size, "", file, line);
+        return cplat_pinned_prompt_readline_at(screen, line, "", file, source_line);
     }
 
-    return cplat_pinned_prompt_readline_at(screen, buf, buf_size, screen->fmt_buf, file, line);
+    return cplat_pinned_prompt_readline_at(screen, line, screen->fmt_buf, file, source_line);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1671,7 +1673,7 @@ static int pinned_prompt_format_prompt(cplat_pinned_prompt *screen, const char *
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int pinned_prompt_readline_fallback(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
+static int pinned_prompt_readline_fallback(cplat_pinned_prompt *screen, cplat_line_buffer *line,
                                            const char *prompt_str)
 {
     if (prompt_platform_is_input_canceled(&screen->platform))
@@ -1689,7 +1691,7 @@ static int pinned_prompt_readline_fallback(cplat_pinned_prompt *screen, char *bu
         (void)fflush(stdout);
     }
 
-    return prompt_platform_read_line(&screen->platform, buf, buf_size);
+    return prompt_platform_read_line(&screen->platform, line, screen->input_max_bytes);
 }
 
 /* 登録済みの補完関数を呼び出し、現在の入力文字列に対する補完候補を更新する。 */
@@ -1701,15 +1703,13 @@ static void pinned_prompt_complete(cplat_pinned_prompt *screen)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, const size_t buf_size,
+static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_buffer *line,
                                        const char *prompt_str, const char *initial_text, const size_t initial_length,
-                                       const char *file, int line)
+                                       const char *file, int source_line)
 {
     int done;
     int result;
     pinned_prompt_history_ctx *history_ctx;
-
-    buf[0] = '\0';
 
     if (prompt_platform_is_input_canceled(&screen->platform))
     {
@@ -1728,7 +1728,7 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, c
             return CPLAT_ERR_UNKNOWN;
         }
 
-        return pinned_prompt_readline_fallback(screen, buf, buf_size, prompt_str);
+        return pinned_prompt_readline_fallback(screen, line, prompt_str);
     }
 
     int enter_result = prompt_platform_enter_raw(&screen->platform);
@@ -1739,12 +1739,12 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, c
 
     if (enter_result > 0)
     {
-        return pinned_prompt_readline_fallback(screen, buf, buf_size, prompt_str);
+        return pinned_prompt_readline_fallback(screen, line, prompt_str);
     }
 
     pinned_prompt_lock(screen);
 
-    history_ctx = pinned_prompt_find_or_create_history_ctx(screen, file, line);
+    history_ctx = pinned_prompt_find_or_create_history_ctx(screen, file, source_line);
     if (history_ctx == NULL)
     {
         pinned_prompt_unlock(screen);
@@ -1843,44 +1843,24 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, c
 
         case PINNED_PROMPT_KEY_ENTER:
         {
-            size_t copy;
-
-            if (screen->edit_len < buf_size - 1U)
-            {
-                copy = screen->edit_len;
-            }
-            else
-            {
-                copy = buf_size - 1U;
-            }
-
-            if (copy > 0U)
-            {
-                memcpy(buf, screen->edit_buf, copy);
-            }
-
-            buf[copy] = '\0';
             pinned_prompt_history_add(screen, history_ctx, screen->edit_buf);
             pinned_prompt_finish_prompt_locked(screen);
-            result = CPLAT_OK;
+            result = prompt_line_store(line, screen->edit_buf, screen->edit_len);
             done = 1;
             break;
         }
         case PINNED_PROMPT_KEY_ERROR:
-            buf[0] = '\0';
             pinned_prompt_cleanup_terminal_locked(screen);
             result = CPLAT_ERR_UNKNOWN;
             done = 1;
             break;
         case PINNED_PROMPT_KEY_EOF:
-            buf[0] = '\0';
             pinned_prompt_finish_prompt_locked(screen);
             result = CPLAT_ERR_EOF;
             done = 1;
             break;
         case PINNED_PROMPT_KEY_CTRL_C:
         case PINNED_PROMPT_KEY_CANCELED:
-            buf[0] = '\0';
             pinned_prompt_cleanup_terminal_locked(screen);
             result = CPLAT_ERR_CANCELED;
             done = 1;
@@ -1943,6 +1923,7 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, char *buf, c
 
     if (prompt_platform_leave_raw(&screen->platform) != 0)
     {
+        prompt_line_clear(line);
         return CPLAT_ERR_UNKNOWN;
     }
 

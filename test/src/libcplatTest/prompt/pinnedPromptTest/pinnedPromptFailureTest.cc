@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../promptTestLine.h"
 #include <string>
 #include <vector>
 #include "prompt_platform.h"
@@ -28,8 +29,8 @@ TEST(pinnedPromptFailureTest, escape_sequence_errors_reach_caller)
         test_pinned_prompt_set_tty(screen, 1);
         test_pinned_prompt_failures(2, 0);
         test_pinned_prompt_input_results(input.data(), input.size());
-        char output[16] = {};
-        int result = cplat_pinned_prompt_readline(screen, output, sizeof(output),
+        PromptTestLine output(16U);
+        int result = cplat_pinned_prompt_readline(screen, &output,
                                                   nullptr); // [手順] - キーの各段階を失敗させる。6 回実施。
         EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);               // [確認_異常系] - 入力エラーを EOF と区別すること。6 件。
         cplat_pinned_prompt_dispose(screen);
@@ -46,7 +47,7 @@ TEST(pinnedPromptFailureTest, acquisition_failure_requires_restoration_before_fa
     ASSERT_NE(nullptr, screen); // [状態確認] - ハンドルを確保できたこと。
     test_pinned_prompt_set_tty(screen, 1);
     test_pinned_prompt_failures(1, 0);
-    char output[16] = {};
+    PromptTestLine output(16U);
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_poll> poll_mock;
@@ -64,16 +65,16 @@ TEST(pinnedPromptFailureTest, acquisition_failure_requires_restoration_before_fa
         .Times(0); // [Pre-Assert確認_正常系] - STDIN_FILENO を指定した read() の呼び出しがないこと。
 #else
     NiceMock<Mock_cplat> mock;
-    // [Pre-Assert確認_正常系] - cplat_fgets() が 1 回呼び出されること。(復元済みの移行失敗だけ行入力へ切り替えることの確認)
-    // [Pre-Assert手順] - cplat_fgets() から CPLAT_ERR_EOF を返す。
-    EXPECT_CALL(mock, cplat_fgets(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
+    // [Pre-Assert確認_正常系] - cplat_line_buffer_read() が 1 回呼び出されること。(復元済みの移行失敗だけ行入力へ切り替えることの確認)
+    // [Pre-Assert手順] - cplat_line_buffer_read() から CPLAT_ERR_EOF を返す。
+    EXPECT_CALL(mock, cplat_line_buffer_read(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
 #endif
     // Act
-    int fallback = cplat_pinned_prompt_readline(screen, output, sizeof(output),
+    int fallback = cplat_pinned_prompt_readline(screen, &output,
                                                 nullptr); // [手順] - 切替可能な移行失敗を注入する。
     test_pinned_prompt_failures(-1, -1);
     int unrestored =
-        cplat_pinned_prompt_readline(screen, output, sizeof(output), nullptr); // [手順] - 復元未完を注入する。
+        cplat_pinned_prompt_readline(screen, &output, nullptr); // [手順] - 復元未完を注入する。
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, fallback);       // [確認_正常系] - 行入力の結果が返ること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, unrestored); // [確認_異常系] - 復元失敗は行入力へ切り替えないこと。
@@ -96,8 +97,8 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_input_results)
         test_pinned_prompt_set_tty(screen, 1);
         test_pinned_prompt_failures(2, -1);
         test_pinned_prompt_input_results(&input, 1);
-        char output[16] = {};
-        int result = cplat_pinned_prompt_readline(screen, output, sizeof(output),
+        PromptTestLine output(16U);
+        int result = cplat_pinned_prompt_readline(screen, &output,
                                                   nullptr); // [手順] - 各入力終了後の復元を失敗させる。3 回実施。
         EXPECT_EQ(CPLAT_ERR_UNKNOWN, result); // [確認_異常系] - 復元失敗が入力結果より優先されること。3 件。
         cplat_pinned_prompt_dispose(screen);
@@ -112,13 +113,13 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_allocation_and_fallb
     // Arrange
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr);
     ASSERT_NE(nullptr, screen); // [状態確認] - ハンドルを確保できたこと。
-    char output[16] = {};
+    PromptTestLine output(16U);
     test_pinned_prompt_set_tty(screen, 1);
     test_pinned_prompt_failures(2, 0);
     const int newline = '\n';
     test_pinned_prompt_input_results(&newline, 1);
     // [状態確認] - 同じ入力位置の履歴とプロンプトを確保したこと。
-    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, output, sizeof(output), nullptr, "restore-oom", 1));
+    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, &output, nullptr, "restore-oom", 1));
     std::string initial(300U, 'x');
     NiceMock<Mock_cplat> mock;
     test_pinned_prompt_failures(2, -1);
@@ -131,16 +132,16 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_allocation_and_fallb
     EXPECT_CALL(poll_mock, poll(_, _, _, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - poll() が呼び出されないこと。(復元未完では行入力を呼ばないことの確認)
 #else
-    EXPECT_CALL(mock, cplat_fgets(_, _, _, _))
+    EXPECT_CALL(mock, cplat_line_buffer_read(_, _, _, _))
         .Times(
-            0); // [Pre-Assert確認_異常系] - cplat_fgets() が呼び出されないこと。(復元未完では行入力を呼ばないことの確認)
+            0); // [Pre-Assert確認_異常系] - cplat_line_buffer_read() が呼び出されないこと。(復元未完では行入力を呼ばないことの確認)
 #endif
     // Act
-    int allocation = cplat_pinned_prompt_readline_with_initial_at(screen, output, sizeof(output), nullptr,
+    int allocation = cplat_pinned_prompt_readline_with_initial_at(screen, &output, nullptr,
                                                                   initial.c_str(), "restore-oom", 1);
     // [手順] - 編集バッファーの確保と復元を失敗させる。
     test_pinned_prompt_set_tty(screen, 0);
-    int fallback = cplat_pinned_prompt_readline(screen, output, sizeof(output),
+    int fallback = cplat_pinned_prompt_readline(screen, &output,
                                                 nullptr); // [手順] - 非端末入力への切替前の復元を失敗させる。
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, allocation); // [確認_異常系] - 復元失敗がメモリ不足より優先されること。
@@ -166,8 +167,8 @@ TEST(pinnedPromptFailureTest, eof_after_escape_and_resize_are_not_input_errors)
         test_pinned_prompt_set_tty(screen, 1);
         test_pinned_prompt_failures(2, 0);
         test_pinned_prompt_input_results(inputs[i].data(), inputs[i].size());
-        char output[16] = {};
-        int result = cplat_pinned_prompt_readline(screen, output, sizeof(output), nullptr);
+        PromptTestLine output(16U);
+        int result = cplat_pinned_prompt_readline(screen, &output, nullptr);
         // [手順] - ESC 途中の EOF と、入力中のリサイズ通知を与える。2 回実施。
         EXPECT_EQ(expected[i], result); // [確認_正常系] - EOF は入力終端、リサイズ後は入力成功を返すこと。2 件。
         cplat_pinned_prompt_dispose(screen);
@@ -189,19 +190,19 @@ TEST(pinnedPromptFailureTest, stop_input_prioritizes_restoration_failure_and_per
     test_pinned_prompt_failures(2, -1);
     const int inputs[] = {'a', PROMPT_PLATFORM_CANCELED};
     test_pinned_prompt_input_results(inputs, 2);
-    char output[16] = "stale";
+    PromptTestLine output(16U, "stale");
 
     // Act / Assert: 中止要求が成立していても、raw 復元失敗時は CPLAT_ERR_UNKNOWN を優先する
     // [確認_正常系] - cplat_pinned_prompt_stop_input() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_pinned_prompt_stop_input(screen));
     // [確認_異常系] - 復元失敗時の cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_pinned_prompt_readline(screen, output, sizeof(output), nullptr));
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_pinned_prompt_readline(screen, &output, nullptr));
 
     // Act / Assert: 復元が成功しても永続中止状態が残り、以降は入力待ちせず CPLAT_ERR_CANCELED と空文字を返す
     test_pinned_prompt_failures(2, 0);
     // [確認_異常系] - 復元成功後の cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。
-    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline(screen, output, sizeof(output), nullptr));
-    EXPECT_STREQ("", output); // [確認_異常系] - output が "" であること。(永続中止状態で空出力を返すことの確認)
+    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline(screen, &output, nullptr));
+    EXPECT_STREQ("", output.data); // [確認_異常系] - output が "" であること。(永続中止状態で空出力を返すことの確認)
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -291,13 +292,13 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_prompt_allocation_fa
     // Arrange
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr);
     ASSERT_NE(nullptr, screen); // [状態確認] - ハンドルを確保できたこと。
-    char output[16] = {};
+    PromptTestLine output(16U);
     test_pinned_prompt_set_tty(screen, 1);
     test_pinned_prompt_failures(2, 0);
     const int newline = '\n';
     test_pinned_prompt_input_results(&newline, 1);
     // [状態確認] - 同じ入力位置の履歴を確保したこと。
-    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, output, sizeof(output), "p", "restore-prompt-oom", 1));
+    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, &output, "p", "restore-prompt-oom", 1));
     NiceMock<Mock_cplat> mock;
     test_pinned_prompt_failures(2, -1);
 
@@ -308,7 +309,7 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_prompt_allocation_fa
 
     // Act
     int result =
-        cplat_pinned_prompt_readline_at(screen, output, sizeof(output), "long prompt", "restore-prompt-oom",
+        cplat_pinned_prompt_readline_at(screen, &output, "long prompt", "restore-prompt-oom",
                                         1); // [手順] - プロンプト文字列の確保と端末の設定の復元の両方を失敗させる。
 
     // Assert
@@ -326,7 +327,7 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_history_context_allo
     // Arrange
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr);
     ASSERT_NE(nullptr, screen); // [状態確認] - ハンドルを確保できたこと。
-    char output[16] = {};
+    PromptTestLine output(16U);
     test_pinned_prompt_set_tty(screen, 1);
     test_pinned_prompt_failures(2, -1);
     NiceMock<Mock_cplat> mock;
@@ -338,7 +339,7 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_history_context_allo
 
     // Act
     int result = cplat_pinned_prompt_readline_at(
-        screen, output, sizeof(output), nullptr, "restore-history-oom",
+        screen, &output, nullptr, "restore-history-oom",
         1); // [手順] - 新しい呼び出し位置で履歴コンテキストの確保と端末の設定の復元の両方を失敗させる。
 
     // Assert
@@ -347,4 +348,38 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_history_context_allo
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
     test_pinned_prompt_failures(0, 0);
+}
+TEST(pinnedPromptFailureTest, confirmed_line_growth_failure_clears_output)
+{
+    // Arrange
+    cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr);
+    ASSERT_NE(nullptr, screen); // [状態確認] - ハンドルを作成できること。
+    const int keys[] = {'a', 'b', 'c', 'd', '\n'};
+    test_pinned_prompt_set_tty(screen, 1);
+    test_pinned_prompt_failures(2, 0);
+    test_pinned_prompt_input_results(keys, 5U);
+    PromptTestLine line(4U, "old");
+    char *const original = line.data;
+    NiceMock<Mock_cplat> mock;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 出力先以外の領域の確保は実装へ委譲すること。
+    EXPECT_CALL(mock, cplat_realloc(_, _, _)).Times(AnyNumber());
+    // [Pre-Assert確認_異常系] - 行の領域を 1 回広げようとすること。
+    // [Pre-Assert手順] - 出力先の拡張を失敗させる。
+    EXPECT_CALL(mock, cplat_realloc(original, _, 1U)).WillOnce(Return(nullptr));
+
+    // Act
+    int result = cplat_pinned_prompt_readline(screen, &line, ""); // [手順] - 4 文字を確定する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result); // [確認_異常系] - メモリ不足を返すこと。
+    EXPECT_EQ(original, line.data);             // [確認_異常系] - 確保済みの領域を保持すること。
+    EXPECT_EQ(0U, line.length);                 // [確認_異常系] - 長さが 0 であること。
+    EXPECT_STREQ("", line.data);                // [確認_異常系] - 空文字列にすること。
+
+    // Cleanup
+    cplat_pinned_prompt_dispose(screen);
+    test_pinned_prompt_failures(0, 0);
+    test_pinned_prompt_input_results(nullptr, 0);
 }
