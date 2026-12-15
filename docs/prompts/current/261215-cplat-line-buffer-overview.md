@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 21:46:48 JST
+最終更新日時: 2026-12-15 22:41:29 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -48,7 +48,7 @@
     - ✅ 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト (codex が移行し、porter-bench.cc の読み込みはレビューで既定の上限と読み捨てに直した。string-catalog-filter-sampleTest、sampleFilterTest、patchTest、structMetaSampleTest (8 件)、porterTestOutputTest (24 件)、porterTestOutputTracerTest が成功し、変更した .c の 3 つの検査は 0 件。porter 77d2be4、ルート 943fa991)
     - ✅ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md) (codex がコーディング規範、api-cheatsheet、crt.md (CPLAT-CRT-FUNC-011 の具体化と 012 の追加)、prompt.md (CPLAT-PROMPT-FUNC-012、013 の追加) を更新し、prompt の TESTING.md の古い記載をまとめ役が直した。check_functional_spec が成功 (596 件))
     - 🔁️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (Windows 側のセッションでの確認は成功。CI 49459199303 は Linux の 3 ジョブが失敗し、テストを直して再実行。CI 49497729181 は ol8 だけが ipcClientTest の異常終了で失敗し、失敗したジョブを再実行中)
-    - ⏸️ 4.7. 受入条件への適合確認
+    - 🔁️ 4.7. 受入条件への適合確認 (条件 1 から 5 はテストとの対応づけを完了。条件 6 は CI の再実行の結果を待つ)
     - ⏸️ 4.8. 簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧 (`261215-cplat-line-buffer-backlog.md`) の再構築と整理、対策元の残課題一覧の最終状態の記録
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
@@ -147,6 +147,7 @@
 | 2026-12-15 13:35 | Windows での確認の完了 | Windows 側のセッションで、ルート 51a28f0c (cplat 150aa88d、porter 77d2be49) の局所確認がすべて成功しました。stdio.h の Doxygen の `fgets` の推奨を直しました (cplat 44219c54。空白区切り行解析の案件の調査で判明) |
 | 2026-12-15 17:28 | CI の失敗と修正 | CI 49459199303 は Linux の 3 ジョブ (ol8、ol9、ol10) で benchReportTest の 3 件が失敗しました。bench_report.c の `cplat_fopen` を `"rb"` にした変更にテストの期待値 (`"r"`) が追随していませんでした。ol10 では stdioFailureInjectionTest の `decltype(&fclose)` が `-Wignored-attributes` の警告になりました。テストを直し、CI を再実行します |
 | 2026-12-15 21:46 | CI の再実行 | CI 49497729181 (root 4e315e39) は、ol9、ol10、Windows、docs、警告のまとめが成功し、`*-warns` はありませんでした。ol8 だけが、この案件と関係のない ipcClientTest の異常終了で失敗しました。過去の実行では同じテストが ol8 で成功しているため一過性と判断し、失敗したジョブを再実行しました。事象は残課題一覧の BL-001 に記録しました |
+| 2026-12-15 22:41 | 受入条件の照合 | 受入条件 1 から 5 を、テストとの対応づけで確かめました。結果は「反映と検証の記録」に記録しました。条件 6 は CI 49497729181 の再実行の結果で確かめます |
 
 ## 反映と検証の記録
 
@@ -157,3 +158,18 @@
 4.6 の CI 49459199303 (ルート 20a99b68): Windows、docs は成功しました。Linux の 3 ジョブは benchReportTest の 3 件 (`cplat_fopen` のモードの期待値が `"r"` のまま) で失敗しました。警告のアーティファクトは linux-ol10-warns の 1 件で、stdioFailureInjectionTest.cc の `decltype(&fclose)` に対する `-Wignored-attributes` (3 か所) です。porter の Doxygen の警告は出ていません。期待値を `"rb"` に直し、削除子を関数オブジェクト `FileCloser` に替えました。Linux の局所テスト (benchReportTest 3 件、stdioTest) は成功し、`.warn` はありません。
 
 CI 49497729181 の結果 (2026-12-15 21:46): ol9、ol10、Windows、docs、警告のまとめは成功し、`*-warns` のアーティファクトはありませんでした。ol8 は Run tests で失敗しました。原因は `ipcClientTest.ClientOpenLockCreateFailure` の異常終了 (`CPLAT_ABORT: local lock を破棄できません`、`sync_linux.c` 255 行、終了コード 134) で、同じバッチの残り 24 件が未実行になりました。この案件の変更 (行の領域、対話の入力、benchReport、stdioTest) とは関係がありません。CI 49459199303 では同じテストが ol8 で成功しているため一過性と判断し、失敗したジョブを再実行しています (attempt 2)。
+
+受入条件の照合 (2026-12-15 22:41、テストの読み取りによる対応づけ。テストの実行結果は 4.6 の記録のとおり):
+
+Table: 受入条件と確かめたテスト
+
+| 条件 | 判定 | 確かめたテスト |
+| --- | --- | --- |
+| 1 `cplat_line_buffer_read` | 充足 | stdioFgetsTest.cc の stdioLineBufferTest (LF、CRLF、単独の CR、改行のない最後の行、空の行、上限ちょうどと 1 バイト超過、超過の後の次の行、上限 0 で 4096、BOM、行の途中の NUL、EOF、ストリームの失敗、領域を広げられない場合、引数の誤り) |
+| 2 `cplat_fgets` | 充足 | stdioFgetsTest (容量ちょうどの最後の行、NUL を含む収まらない行、判定の表の各行、読み捨ての後の次の行、BOM と単独の CR と NUL を変えない契約) |
+| 3 対話の入力 | 充足 | promptTest、pinnedPromptCoverageTest (切り詰めない)、promptLinuxTest と pinnedPromptTest (上限超過と読み捨て)、promptTest (BOM)、promptAllocFailureTest と pinnedPromptFailureTest (領域を広げられない場合) |
+| 4 移行した app と porter-test | 充足 | 4.3、4.4 の局所テストの成功。porterTestOutputTracerTest.send_checks_payload_size_after_parsing (65535 バイトを受け付け、65536 バイトをエラーにする) |
+| 5 公開と機能仕様 | 充足 | exportTest.symbol_names_match (3 関数)。`check_functional_spec` は 4.5 で成功 |
+| 6 局所テストと CI | 確認中 | CI 49497729181 の ol8 の再実行の結果を待つ |
+
+条件 3 の補足: Windows の端末でない入力の経路 (`prompt_windows.c` の同期の読み込み) は、`cplat_internal_line_buffer_read` の戻り値をそのまま返します。上限超過と読み捨ての動作は、Windows でも実行した stdioTest の stdioLineBufferTest で確かめています。promptWindowsTest は、この経路が行の読み込みへ委ねることを確かめています。Windows の経路で `CPLAT_ERR_LIMIT_EXCEEDED` が返ることを直接確かめるテストはありませんが、戻り値を変えない 1 行の受け渡しのため、充足と判断しました。
