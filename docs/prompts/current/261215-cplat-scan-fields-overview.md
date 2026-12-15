@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-16 00:57:08 JST
+最終更新日時: 2026-12-16 01:52:50 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261214-cplat-scan-fields-backlog.md、261214-cplat-scan-fields-advisory.md
@@ -183,6 +183,7 @@
 | 2026-12-15 21:02 | 4.1 の完了 | Fable が cplat の基盤を実装し、局所テストが成功しました。仕様にない細部の扱いを「反映と検証の記録」に記録しました。4.2 と 4.3 を同じ Fable に順に依頼しました |
 | 2026-12-15 22:57 | 4.2 と 4.3 の完了 | Fable がコメントと空行の読み飛ばし (2 関数) と引数解析 (登録の 40 関数の追加、既存の 8 関数のラッパー化、指定の有無の 2 関数) を実装し、局所テストが成功しました。4.4 と 4.5 (各 app の移行) を同じ Fable に順に依頼しました |
 | 2026-12-16 00:57 | 4.4 と 4.5 の完了と 4.6 の依頼 | Fable が各 app の移行を終え、Linux の局所テストが成功しました。cplat f8155cd7、porter 71e8aed、root a0c0c315 にコミットし、Windows 側のセッションに 4.6 の確認を依頼しました |
+| 2026-12-16 01:52 | 4.6 の Windows の確認と修正 | Windows 側のセッションの確認で、crt/stringTest だけがリンクに失敗しました。使用例のテストの翻訳単位が mock_cplat.h をインクルードしておらず、Windows で実装オブジェクトが取り込まれなかったためです。インクルードを加え (cplat b84bd895)、stringTest だけの再確認を依頼しました |
 
 ## 反映と検証の記録
 
@@ -234,3 +235,11 @@
 最終仕様から一意に導いた細部: LF を含む行の通知文 (既存の文の言語に合わせた)、console.c の値の複製先の大きさ (32 byte)、hashtable-required-size の条件付きの検査は既定の文を使い使用方法を表示しないこと (従来どおり)、範囲の外の値を期待していた既存のテストの文言の見直し。
 
 未完了: Windows 専用の変更 (GUID の解析、console.c、tcpServer_windows.c、etw-viewer.c、orchestrator-ctl の Windows での負の数) は Linux では未コンパイルで、4.6 で確かめます。
+
+### Windows での確認 (2026-12-16 01:52、Windows 側のセッション、MSVC 19.50.35724 x64)
+
+対象: root 210a1c29、cplat 95e9f049、porter 71e8aed。cplat の prod/libsrc、mock_cplat、porter の prod/libsrc と、テストの対象のコマンドのビルドが成功しました。
+
+成功したテスト: stdlibTest 174 件、stdioTest 59 件、exportTest 2 件、resultTest 8 件、errorMessageTest 10 件、argparserTest 126 件、traceEtwSessionTest 16 件 (GUID の事前検査)、consoleTest 36 件 (`extract_handover_args`)、etw-viewerTest 19 件 (`--pid`)、trace-cliTest 20 件、pinned-promptTest 10 件、bench-hashtableTest 10 件、hashtable-required-sizeTest 8 件、string-catalog-filter-required-sizeTest 4 件、bench-ioTest 9 件、bench-tracerTest 6 件、tcpServerWindowsTest 17 件 (`--child`、`--conns-per-worker`)、tcpServerTest 11 件、porterTestOutputTest 25 件、porterTestOutputTracerTest 3 件、orchestrationE2ETest 6 件 (orchestrator-ctl の負の数の拒否)。内容のある `.warn` はありません。
+
+失敗: crt/stringTest のリンク (LNK2019 が 6 件)。原因と修正は経緯のとおりです。末尾の `%` を標準関数に渡すテストの期待値 (戻り値 1、値 12) は、MSVC の CRT の `vsscanf` を直接呼んで一致を確かめました。stringTest の再確認を待っています。
