@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-15 19:23:44 JST
+最終更新日時: 2026-12-15 19:30:02 JST
 最終更新エージェント: claude code (Fable)
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-scan-fields-overview.md`、`261215-cplat-scan-fields-discussion.md`、`261215-cplat-scan-fields-lightadr.md` (削除あり)
@@ -21,6 +21,7 @@ cplat には、容量を検査する複製 (`cplat_strcpy`) と、項目全体�
 - 結果コード `CPLAT_ERR_MULTIPLE_LINES` を追加します。
 - 行のコメントを取り除く関数と、空行を判定する関数の 2 関数を追加します。
 - コマンド ラインの引数解析 (argparser) の整数の値に、下限と上限を指定できるようにします。値の型に `int64_t` と `uint64_t` を加えます。
+- 引数解析に、項目が指定されたかを問い合わせる関数を追加します。
 - `cplat_sscanf` と `cplat_vsscanf` は残し、用途を固定幅の数値と区切り文字の照合に絞ります。境界外へ書き込む書式は実行時に拒否します。
 - 標準入力とストリームから直接読む `cplat_scanf`、`cplat_vscanf`、`cplat_fscanf`、`cplat_vfscanf` を廃止します。
 - 第一者の既存コードのうち、scanf 系の呼び出し、手書きの空白区切りの分割、`strtoul` などの直接呼び出し、`cplat_parse_*` の後に利用側で範囲を検査している箇所、引数解析の後に利用側で範囲を検査している箇所を移行します。
@@ -622,6 +623,61 @@ Table: 整数の値に関する誤り
 | 解析 | 値が整数として解釈できない、または末尾に余分な文字が残る | `CPLAT_ERR_INVALID_INTEGER` (既存の動作) |
 | 解析 | 値が型の範囲を超える、または `min_value` より小さい、`max_value` より大きい。`uint64_t` に符号 `-` で始まる値を渡した場合も含みます | `CPLAT_ERR_OUT_OF_RANGE` |
 
+### 項目が指定されたかの問い合わせ
+
+省略できる項目が、コマンド ラインで指定されたかどうかを、登録した名前で問い合わせる関数を追加します。整数の格納先には「未指定」を表す値がないため、指定の有無が要る場合はこの関数を使います。整数に限らず、フラグ、文字列、配列を含むすべての種類の項目に使えます。
+
+```c
+/* プロセス共有の既定のパーサーに問い合わせます。 */
+CPLAT_EXPORT int CPLAT_API cplat_argparser_is_specified(const char *name, int *specified_out);
+
+/* ハンドルを渡す版です。 */
+CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_is_specified(const cplat_argparser *parser, const char *name,
+                                                               int *specified_out);
+```
+
+Table: cplat_argparser_is_specified の引数
+
+| 引数 | 向き | 内容 |
+| --- | --- | --- |
+| `parser` | 入力 | 引数パーサー ハンドルです (ハンドルを渡す版だけ)。NULL は指定できません |
+| `name` | 入力 | 登録した項目の名前です。NULL は指定できません |
+| `specified_out` | 出力 | 指定の有無の格納先です。NULL は指定できません。指定された場合は 1、指定されなかった場合は 0 を格納します |
+
+Table: cplat_argparser_is_specified の戻り値
+
+| 戻り値 | 条件 | 出力 |
+| --- | --- | --- |
+| `CPLAT_OK` | `name` の項目が登録されている | `*specified_out` に 1 または 0 を格納します |
+| `CPLAT_ERR_INVALID_ARGUMENT` | `parser`、`name`、`specified_out` のいずれかが NULL | `*specified_out` を変更しません |
+| `CPLAT_ERR_NOT_FOUND` | `name` の項目が登録されていない | 同上 |
+
+- 名前の照合は、登録のときに渡した文字列との完全一致です。オプションは、短い名前 (`-c`) と長い名前 (`--count`) のどちらでも問い合わせでき、同じ結果になります。先頭の `-` と `--` を含めて渡します。位置引数は、登録した名前 (`service_id`) を渡します。大文字と小文字を区別します。
+- 「指定された」は、直前の解析で、その項目がコマンド ラインに 1 回以上現れたことです。フラグ、複数回指定できるオプション、複数個の位置引数は、1 回以上現れていれば 1 です。
+- 解析の前に呼んだ場合は、`CPLAT_OK` を返し、0 を格納します。直前の解析の誤りを返す関数 (`cplat_argparser_get_error`) が、未解析の場合に「誤りなし」を返すのと同じ扱いです。
+- 解析が失敗した場合は、誤りを検出するまでに現れた項目について 1 を格納します。値の変換に失敗した項目も、現れていれば 1 です。
+- 次の解析の開始で、すべての項目が 0 に戻ります。
+- 結果コードと出力引数の形にするのは、登録されていない名前を誤りとして返す必要があるためです。値そのものを返す `cplat_line_is_blank` とは形が異なります。cplat の既存の関数にも、結果コードと `int` の出力引数で真偽を返すもの (`cplat_path_is_same_file`、`cplat_elevated_process_is_elevated`) があります。
+- スレッド セーフの条件は、直前の解析の誤りを返す関数と同じです。ハンドルを渡す版は、異なるハンドルに対して同時に実行できます。既定のパーサーの版は、呼び出し側で直列化します。
+
+```c
+/* 省略できる 64 bit の位置引数と、指定の有無の判定 */
+int64_t service_id = 0;
+int service_id_specified = 0;
+
+(void)cplat_argparser_register_positional_int64("service_id", "サービス ID。", 0, &service_id);
+/* ... 登録の誤りの確認、解析、解析の誤りの処理 ... */
+
+if (cplat_argparser_is_specified("service_id", &service_id_specified) != CPLAT_OK)
+{
+    /* 名前の誤り。コーディングの誤りとして扱う */
+}
+if (service_id_specified != 0)
+{
+    /* service_id を使う処理 */
+}
+```
+
 ### 範囲の外の値の文言
 
 `CPLAT_ERR_OUT_OF_RANGE` の既定の文言に、登録された範囲を加えます。使用方法の表示 (`cplat_argparser_print_usage`) は変更しません。
@@ -831,7 +887,7 @@ Table: cplat のコーディング規範の変更
 | 「検証」の `grep` | 標準の `scanf` 系の残存確認と、注記のない呼び出しの確認を加えます |
 | 「危険な標準関数とマクロの代替」の表と、「使用しない関数の残存確認」の `grep` | MSVC 固有の `_strtoi64`、`_strtoui64`、`_atoi64` を、`strtoll`、`strtoull`、`atoll` と同じく `cplat_parse_*` へ置き換える対象として加えます |
 | 新しい節「行のコメントと空行の読み飛ばし」 | コメントの規則 (`#` に固定、行頭か空白の直後、引用符とエスケープを解釈しない)、2 関数の呼び出しの順、定義ファイルを読むループの例を記載します。定義ファイルのコメントを利用側で手書きしないことを定めます |
-| 引数解析に関する記載 | 整数の値に用途上の範囲がある場合は、範囲付きの登録関数を使い、解析の後に利用側で範囲を検査しないことを定めます。`int` に収まらない値は、`int64_t` または `uint64_t` の登録を使い、文字列で受け取って利用側で変換しないことを定めます |
+| 引数解析に関する記載 | 省略できる項目の指定の有無は、`cplat_argparser_is_specified` で判定し、格納先の既定値との比較で判定しないことを定めます。整数の値に用途上の範囲がある場合は、範囲付きの登録関数を使い、解析の後に利用側で範囲を検査しないことを定めます。`int` に収まらない値は、`int64_t` または `uint64_t` の登録を使い、文字列で受け取って利用側で変換しないことを定めます |
 | 「共通戻り値規約」の適用対象外の表 | `cplat_sscanf` の行は残します。「値をそのまま返す関数」の行の例に、`cplat_line_is_blank` を加えます。そのほかの追加する関数は共通結果コードを返すため、表に加えません |
 | 「cplat 結果コードの分類・数値・意味一覧」の表 | 入力解析の分類に、`CPLAT_ERR_MULTIPLE_LINES` (-32) の行を追加します。`CPLAT_ERR_TOO_MANY_ARGUMENTS` の意味を「引数または項目の受入数の超過」に改めます |
 
@@ -845,7 +901,7 @@ Table: cplat のコーディング規範の変更
 - 「空白で区切られた行を項目に分ける」の逆引きを追加します。行末で `CPLAT_ERR_EOF`、改行を含む入力で `CPLAT_ERR_MULTIPLE_LINES`、項目の超過で `CPLAT_ERR_TOO_MANY_ARGUMENTS` を返すことを記載します。
 - `va_list` 版の一覧の「書式入力」を、`cplat_vsscanf` だけに改めます。
 - 「行のコメントを取り除く」と「空行を判定する」の逆引きを追加します。コメントの規則を注意として記載します。
-- 引数解析の表 (対象ヘッダー `cplat/argparser/argparser.h`) の登録の行に、`int64_t` と `uint64_t` の登録と、範囲付きの登録を加えます。範囲の外の値の文言に範囲が入ることを記載します。
+- 引数解析の表 (対象ヘッダー `cplat/argparser/argparser.h`) の登録の行に、`int64_t` と `uint64_t` の登録と、範囲付きの登録を加えます。範囲の外の値の文言に範囲が入ることを記載します。「項目が指定されたかを確認します」の行を追加し、`cplat_argparser_is_specified` と `cplat_argparser_handle_is_specified` を記載します。
 
 ### 機能仕様
 
@@ -886,6 +942,7 @@ Table: 引数解析の機能要件の追加と変更
 | `CPLAT-ARGPARSER-FUNC-001` | 変更 (UUID は変えません) | 「整数」を、「整数 (環境の標準の整数、64 bit の符号付き整数、64 bit の符号なし整数)」に改めます |
 | `CPLAT-ARGPARSER-FUNC-012` | 追加 | 整数の項目に下限と上限を定義でき、範囲の外の値が指定された場合に解析を成功させません。複数の値を取る項目では、値ごとに検査します |
 | `CPLAT-ARGPARSER-FUNC-013` | 追加 | 範囲の外の値の説明に、定義された範囲を含めます |
+| `CPLAT-ARGPARSER-FUNC-014` | 追加 | 定義した項目が利用者の引数で指定されたかどうかを、項目の名前で取得できるようにします。定義されていない名前は、指定されなかった場合と区別して通知します |
 
 - 「誤りの通知」の節に、範囲超過が型の範囲と定義された範囲の両方を指すこと、説明に範囲を含めること、下限が上限より大きい定義を定義側の誤りとして検出することを加えます。
 - 利用側の独自の検証の記載は変更しません。
@@ -897,7 +954,7 @@ Table: 引数解析の機能要件の追加と変更
 - `cplat/crt/stdio.h`: 廃止する 4 関数の宣言とコメントを削除します。`cplat_line_buffer_read` と `cplat_fgets` のコメントは変更しません。
 - `cplat/base/result.h`: `CPLAT_ERR_MULTIPLE_LINES` に、意味を記載します。`CPLAT_ERR_TOO_MANY_ARGUMENTS` の説明を改めます。
 - `cplat/crt/string.h`: `cplat_line_strip_comment` と `cplat_line_is_blank` に、引数、戻り値、コメントの規則、スレッド セーフ、使用例を記載します。`cplat_line_is_blank` には、NULL を指定できることと、そのときの戻り値を `@param` に記載します。
-- `cplat/argparser/argparser.h`: 追加する 40 関数に、既存の登録関数と同じ項目を記載します。範囲付きの版には、範囲の適用 (各要素、既定値は対象外) と、範囲の外の値の結果を記載します。範囲のない版には、型の全範囲を受け付けることを記載します。冒頭の使用例を書き換えます。`CPLAT_ERR_OUT_OF_RANGE` の文言の説明がある箇所を改めます。
+- `cplat/argparser/argparser.h`: 項目が指定されたかを問い合わせる 2 関数に、引数、戻り値、名前の照合の規則、解析の前と失敗の後の結果、スレッド セーフ、使用例を記載します。追加する登録の 40 関数に、既存の登録関数と同じ項目を記載します。範囲付きの版には、範囲の適用 (各要素、既定値は対象外) と、範囲の外の値の結果を記載します。範囲のない版には、型の全範囲を受け付けることを記載します。冒頭の使用例を書き換えます。`CPLAT_ERR_OUT_OF_RANGE` の文言の説明がある箇所を改めます。
 
 ## 既存コードの移行
 
@@ -1016,7 +1073,7 @@ Table: 範囲の検査の移行 (引数解析)
 | `cplat/prod/src/cmd/bench-io/bench-io.c` 232–233 行 | `--min-ms`、`--trials` | 274 行 | 1 から `INT_MAX`、1 から `BENCH_TIMER_MAX_TRIALS` |
 
 - 移行した箇所では、解析の後の範囲の検査と、その独自のエラーの表示を削除します。範囲の外の値は、各コマンドの解析の失敗の経路 (解析の誤りの表示と使用方法の表示) で通知されます。
-- `hashtable-required-size` の `--key-size`、`--value-size`、`--key-storage-size`、`--value-storage-size` は、ほかのフラグの指定に応じて 1 以上を要求する条件付きの検査です (101–105 行)。範囲では表せないため、利用側の検査として残します。
+- `hashtable-required-size` の `--key-size`、`--value-size`、`--key-storage-size`、`--value-storage-size` は、ほかのフラグの指定に応じて 1 以上を要求する条件付きの検査です (101–105 行)。範囲では表せないため、利用側の検査として残します。誤りの表示は、独自の出力から、`cplat_argparser_set_validation_error` による記録と `cplat_argparser_print_error_messages` による表示に替えます。 記録する結果コードは、必要な項目が省略された場合 (`cplat_argparser_is_specified` で判定) は `CPLAT_ERR_MISSING_REQUIRED`、0 以下が指定された場合は `CPLAT_ERR_OUT_OF_RANGE` とし、対象には該当のオプションの名前を渡します。
 - 範囲の検査と同じ `if` で、範囲以外の検査 (バックエンドの名前の解釈など) も行っている箇所は、範囲以外の検査だけを残します。
 
 範囲の検査が漏れている箇所にも、範囲を指定します。
@@ -1034,15 +1091,17 @@ Table: 文字列で受け取っている整数の値の移行
 
 | 場所 | 現在 | 移行後 |
 | --- | --- | --- |
-| `cplat/prod/src/cmd/etw-viewer/etw-viewer.c` 100 行の `--pid` | 文字列のオプションとして登録し、解析の後に `parse_process_id_arg` で変換する。誤りは `cplat_argparser_set_validation_error` で記録する (133–146 行付近) | `cplat_argparser_register_option_uint64_range` で、0 から `UINT32_MAX` の範囲を登録します。解析の後の変換と、誤りの記録の処理を削除します。格納した値を `uint32_t` へ変換して使います |
-| `porter/prod/src/cmd/porter-test/porter-test.c` 515 行の位置引数 `service_id` | 文字列の位置引数として登録し、解析の後に `cplat_parse_int64` で変換する (659 行) | `cplat_argparser_register_positional_int64` で登録します。解析の後の変換を削除します |
+| `cplat/prod/src/cmd/etw-viewer/etw-viewer.c` 100 行の `--pid` | 文字列のオプションとして登録し、解析の後に `parse_process_id_arg` で変換する。誤りは `cplat_argparser_set_validation_error` で記録する (133–146 行付近) | `cplat_argparser_register_option_uint64_range` で、0 から `UINT32_MAX` の範囲を登録します。解析の後の変換と、誤りの記録の処理を削除します。指定の有無は、`cplat_argparser_is_specified("--pid", ...)` で判定します。指定された場合に、格納した値を `uint32_t` へ変換して使います |
+| `porter/prod/src/cmd/porter-test/porter-test.c` 515 行の位置引数 `service_id` | 文字列の位置引数として登録し、解析の後に `cplat_parse_int64` で変換する (659 行) | `cplat_argparser_register_positional_int64` で登録します。解析の後の変換と、変換の失敗の表示を削除します。指定の有無は、`cplat_argparser_is_specified("service_id", ...)` で判定し、位置引数の個数の集計 (536–558 行付近) に使います |
 
 移行によって、次の動作が変わります。
 
 - 範囲の外の値に対する表示が、コマンドの独自の文 (日本語の文を含みます) から、引数解析の既定の文 (英語。範囲を含みます) に変わります。引数解析のほかの誤りと同じ言語、同じ書式になります。
 - `orchestrator-child`、`orchestrator-ctl`、`orchestrator-bench`、`orchestrator-parent` は、範囲の外の値に対して、理由を示さない文 (`オプション値が不正です。`) ではなく、対象のオプションと範囲を示す文を表示します。
 - tcpServer は、`--workers` と `--conns-per-worker` の 0 と負の数を拒否します。
-- porter-test は、整数として解釈できない `service_id` を、起動時の引数解析の誤りとして通知します。
+- porter-test は、整数として解釈できない `service_id` を、起動時の引数解析の誤りとして通知し、失敗で終了します。これまでは、エラーを表示した後に対話コンソールへ進んでいました。対話コンソールの中の `open` コマンドの `service_id` の扱いは変わりません。
+- 範囲の外の値で終わる場合の終了コードは、各コマンドの解析の失敗の経路の終了コードです。独自の検査で別の終了コードを返していたコマンドは、終了コードが変わります。`orchestrator-child`、`orchestrator-ctl`、`orchestrator-bench`、`orchestrator-parent` は、解析の失敗と独自の検査のどちらも 2 を返しているため、終了コードは変わりません。
+- `hashtable-required-size` は、条件付きの検査の誤りを、引数解析の誤りと同じ書式 (`error: <説明>`) で表示します。
 
 ### 移行の対象外
 
@@ -1073,6 +1132,7 @@ Table: mock_cplat の変更
 | `cplat_scanf`、`cplat_vscanf`、`cplat_fscanf`、`cplat_vfscanf` | mock を削除します。`mock_cplat.h` の 4 関数分の記載、`mock_cplat.cc` の `ON_CALL`、`test/libsrc/mock_cplat/crt/` の `mock_cplat_scanf.cc`、`mock_cplat_vscanf.cc`、`mock_cplat_fscanf.cc`、`mock_cplat_vfscanf.cc` が対象です |
 | `cplat_sscanf`、`cplat_vsscanf` | シグネチャが変わらないため、変更しません |
 | `cplat_line_strip_comment`、`cplat_line_is_blank` | 項目分割の 2 関数と同じ形で mock を追加します |
+| `cplat_argparser_is_specified`、`cplat_argparser_handle_is_specified` | 既存の引数解析の mock と同じ形で mock を追加します |
 | 引数解析の追加する 40 関数 | 既存の登録関数の mock (`test/libsrc/mock_cplat/argparser/mock_cplat_argparser.cc`) と同じ形で mock を追加します。既存の 8 関数の mock は、シグネチャが変わらないため、変更しません |
 
 > [!IMPORTANT]
@@ -1080,13 +1140,13 @@ Table: mock_cplat の変更
 
 ### エクスポート テスト
 
-`test/src/libcplatTest/exportTest/exportTest.cc` の `CPLAT_EXPORT_TABLE_COMMON` から廃止する 4 関数を削除し、追加する 61 関数を、型の検査を含めて加えます。内訳は、項目分割の 2 関数、範囲付きの整数変換の 17 関数、コメントと空行の 2 関数、引数解析の 40 関数です。
+`test/src/libcplatTest/exportTest/exportTest.cc` の `CPLAT_EXPORT_TABLE_COMMON` から廃止する 4 関数を削除し、追加する 63 関数を、型の検査を含めて加えます。内訳は、項目分割の 2 関数、範囲付きの整数変換の 17 関数、コメントと空行の 2 関数、引数解析の登録の 40 関数、項目が指定されたかの問い合わせの 2 関数です。
 
 ### testfw の mock
 
 `framework/testfw` には、標準の `scanf`、`vscanf`、`vfscanf` の mock があります (`include/mock_stdio.h`、`libsrc/mock_libc/` の `mock_scanf.cc`、`mock_vscanf.cc`、`mock_vfscanf.cc`)。第一者の app でこれらを使うテストは、削除する `stdioScanfTest.cc` だけです。testfw は app に依存しない汎用の層のため、これらの mock は変更しません。
 
-標準の `sscanf` と `vsscanf` の mock は、testfw にありません。`cplat_sscanf` と `cplat_vsscanf` のテストは、これまでどおり実物の標準関数を通して確かめます。追加する 61 関数は OS の API を新しく呼ばないため、testfw に追加する mock はありません。
+標準の `sscanf` と `vsscanf` の mock は、testfw にありません。`cplat_sscanf` と `cplat_vsscanf` のテストは、これまでどおり実物の標準関数を通して確かめます。追加する 63 関数は OS の API を新しく呼ばないため、testfw に追加する mock はありません。
 
 ### cplat の単体テスト
 
@@ -1103,6 +1163,7 @@ Table: 追加、変更、削除するテスト
 | GUID の解析 | `test/src/libcplatTest/trace/traceEtwSessionTest/` | 受け付ける形式と拒否する形式のテストを追加します。Windows だけで実行されます |
 | コメントと空行の 2 関数 | `test/src/libcplatTest/crt/stringTest/` | 受入条件の入力を確かめるテストを追加します。定義ファイルを読む使用例のループを、テスト コードに実装して確かめます |
 | 引数解析の整数の値 | `test/src/libcplatTest/argparser/argparserTest/` | 3 つの型、4 種類の項目、範囲の有無、ハンドルの有無の組み合わせで、登録、範囲の中と外の値、文言、登録の誤りを確かめるテストを追加します。既存の `int` のテストは、変更なしで成功することを確かめます |
+| 項目が指定されたかの問い合わせ | `test/src/libcplatTest/argparser/argparserTest/` | 項目の種類ごとに、指定した場合としない場合、短い名前と長い名前、登録されていない名前、解析の前、解析の失敗の後、再度の解析の後を確かめるテストを追加します |
 | 結果コード | `test/src/libcplatTest/base/resultTest/resultTest.cc`、`test/src/libcplatTest/base/errorMessageTest/errorMessageTest.cc` | `CPLAT_ERR_MULTIPLE_LINES` の値の検査を追加し、全エラー コードの一覧に加えます |
 
 ### 各 app のテスト
@@ -1238,6 +1299,22 @@ Table: 引数解析の受入条件
 | A-17 | 範囲付きで登録した項目がある場合の使用方法の表示 | 範囲のない登録の場合と同じ表示 |
 | A-18 | 既存の引数解析の単体テスト | 変更なしで成功する |
 
+Table: 項目が指定されたかの問い合わせの受入条件
+
+| 番号 | 入力と条件 | 期待する結果 |
+| --- | --- | --- |
+| P-1 | 省略できるオプション `-c`、`--count` を登録し、`--count 3` を指定して解析 | `"-c"` と `"--count"` のどちらの問い合わせも、`CPLAT_OK` で 1 |
+| P-2 | 同じ登録で、オプションを指定せずに解析 | `CPLAT_OK` で 0。格納先は既定値のまま |
+| P-3 | 省略できる位置引数 `service_id` を `int64_t` で登録し、指定した場合と、しない場合 | `"service_id"` の問い合わせが、それぞれ 1 と 0 |
+| P-4 | 登録されていない名前 (`"--nothing"`、`"count"`、`"COUNT"`、空文字列) | `CPLAT_ERR_NOT_FOUND`。`*specified_out` を変更しない |
+| P-5 | `name` または `specified_out` が NULL。ハンドルの版で `parser` が NULL | `CPLAT_ERR_INVALID_ARGUMENT`。`*specified_out` を変更しない |
+| P-6 | 登録の後、解析の前に問い合わせる | `CPLAT_OK` で 0 |
+| P-7 | フラグ、文字列のオプション、複数回指定できるオプション、複数個の位置引数 | 1 回以上現れていれば 1、現れていなければ 0 |
+| P-8 | `--count 3 --unknown` のように、項目の後ろに誤りがある引数を解析 (解析は失敗) | `"--count"` の問い合わせは 1 |
+| P-9 | `--count 12x` のように、値の変換に失敗する引数を解析 | `"--count"` の問い合わせは 1。格納先は変更しない |
+| P-10 | 項目を指定して解析した後、同じパーサーで、項目を指定しない引数を解析し直す | 0 に戻る |
+| P-11 | ハンドルを渡す版と既定のパーサーの版 | 結果が同じ。2 つのハンドルの結果は互いに影響しない |
+
 ### 範囲を指定する整数変換
 
 17 関数のそれぞれで、次を確かめます。
@@ -1277,7 +1354,7 @@ Table: 廃止と注記の受入条件
 | 番号 | 確認の方法 | 期待する結果 |
 | --- | --- | --- |
 | D-1 | `grep -rnE 'cplat_v?f?scanf[^a-z_]' app framework` (検討文書と生成物を除く) | `cplat_scanf`、`cplat_vscanf`、`cplat_fscanf`、`cplat_vfscanf` が 0 件 |
-| D-2 | エクスポート テスト | 廃止する 4 関数がなく、追加する 61 関数があり、型が一致する |
+| D-2 | エクスポート テスト | 廃止する 4 関数がなく、追加する 63 関数があり、型が一致する |
 | D-3 | 注記のない呼び出しを探すコマンド | 出力が 0 行 |
 | D-4 | `cplat_sscanf` と `cplat_vsscanf` の Doxygen コメント | 拒否する変換指定と戻り値を記載した `@warning` がある |
 
@@ -1317,8 +1394,10 @@ Table: 移行の受入条件
 | M-13 | 移行の対象 (オ) の範囲の検査の 10 か所 | 範囲付きの登録を呼び、解析の後の範囲の検査と独自のエラーの表示がない (`hashtable-required-size` の条件付きの検査を除く) |
 | M-14 | tcpServer の `--port` に `0` と `65536`、`--workers` と `--conns-per-worker` に `0` と `-1` | 解析の誤りになり、範囲を含む文を表示して失敗で終了する |
 | M-15 | orchestrator-child の `--child-id` に `0` と `4` | 解析の誤りになり、`--child-id` と範囲を含む文を表示して失敗で終了する |
-| M-16 | etw-viewer の `--pid` に `4294967295`、`4294967296`、`-1`、`12x` (Windows) | 1 つ目だけを受け付ける。ほかは解析の誤りになる |
-| M-17 | porter-test の位置引数 `service_id` に `12x` | 解析の誤りになる |
+| M-16 | etw-viewer の `--pid` に `4294967295`、`4294967296`、`-1`、`12x` (Windows)。`--pid` を指定しない場合と、`--pid 0` | 1 つ目だけを受け付ける。あとの 3 つは解析の誤りになる。指定しない場合は絞り込みなしで動作し、`--pid 0` は「指定あり」として扱う |
+| M-17 | porter-test の位置引数 `service_id` に `12x`。3 個の位置引数を正しく指定した場合と、位置引数を指定しない場合 | `12x` は解析の誤りになり、対話コンソールへ進まずに失敗で終了する。正しく指定した場合は起動時に `open` を実行し、指定しない場合は対話コンソールへ進む |
+| M-19 | `hashtable-required-size` で、固定長のキーを使う指定のまま `--key-size` を省略、または 0 を指定 | `cplat_argparser_set_validation_error` で記録した誤りを、引数解析の誤りと同じ書式で表示して失敗で終了する |
+| M-20 | orchestrator の 4 コマンドに範囲の外の値を指定 | 終了コードは、これまでと同じ 2 |
 | M-18 | 整数の値を文字列のオプションまたは位置引数で受け取り、解析の後に `cplat_parse_*` で変換している箇所の検索 (第一者のコマンド) | etw-viewer の `--pid` と porter-test の `service_id` が検出されない |
 
 ### 文書
@@ -1338,7 +1417,7 @@ Table: 作業の小項目
 | --- | --- | --- | --- | --- |
 | 4.1 | cplat の基盤 (行の解析と数値変換) | cplat (サブモジュール) | 機能仕様 (`crt.md`) の要件の追加。結果コード `CPLAT_ERR_MULTIPLE_LINES` の追加 (定義、既定の文言、テスト、規範の表)。項目分割の 2 関数、範囲付きの整数変換の 17 関数、`cplat_sscanf` の拒否、4 関数の廃止。mock_cplat、エクスポート テスト、単体テスト。コーディング規範と公開 API の逆引き | 変更を含む最も狭いディレクトリで `make` と `make test`。mock_cplat の変更後は cplat の `make` |
 | 4.2 | コメントと空行の読み飛ばし | cplat (サブモジュール) | 機能仕様 (`crt.md`) の要件の追加。`cplat_line_strip_comment` と `cplat_line_is_blank`。mock_cplat、エクスポート テスト、単体テスト。コーディング規範と公開 API の逆引き | 同上 |
-| 4.3 | 引数解析 | cplat (サブモジュール) | 機能仕様 (`argparser.md`) の要件の追加と変更。登録の 40 関数の追加、既存の 8 関数の実装の変更、範囲の外の値の文言。公開ヘッダーの使用例の書き換え。mock_cplat、エクスポート テスト、単体テスト。コーディング規範と公開 API の逆引き | 同上 |
+| 4.3 | 引数解析 | cplat (サブモジュール) | 機能仕様 (`argparser.md`) の要件の追加と変更。登録の 40 関数の追加、既存の 8 関数の実装の変更、範囲の外の値の文言。項目が指定されたかを問い合わせる 2 関数の追加。公開ヘッダーの使用例の書き換え。mock_cplat、エクスポート テスト、単体テスト。コーディング規範と公開 API の逆引き | 同上 |
 | 4.4 | 各 app の移行 (行の解析と数値変換) | cplat、porter (サブモジュール)、string-catalog-sample、struct-meta、process-orchestration-sample (ルート) | 移行のア、イ、ウ、エ。cplat は GUID の解析、trace-cli、pinned-prompt、console.c、範囲の検査。porter は porter-test、config_decode.c、tcpServer_windows.c。ルートの 3 app は、手書きの分割、直接呼び出し、範囲の検査。テストの見直し。app の間は互いに依存しないため、並行して進められます | 変更したソースとテストのディレクトリで `make` と `make test` |
 | 4.5 | 各 app の移行 (引数解析) | cplat、porter (サブモジュール)、process-orchestration-sample (ルート) | 移行のオ。cplat は bench-hashtable、hashtable-required-size、string-catalog-filter-required-size、bench-io、etw-viewer。porter は porter-test、tcpServer。process-orchestration-sample は orchestrator の 4 コマンド。テストの見直し | 同上 |
 | 4.6 | Windows での確認 | cplat、porter、process-orchestration-sample | GUID の解析のテスト、console.c の移行、orchestrator-ctl の負の数の拒否、`cplat_sscanf` の拒否 (MSVC)、tcpServer_windows.c (範囲の検査と `_strtoui64`)、etw-viewer の `--pid`、引数解析の 64 bit の値の文言。Windows 側のセッションに依頼します | Windows での `make` と `make test` |
@@ -1363,6 +1442,7 @@ Table: 知見と反映先
 | 定義ファイルを読むループの形 (行を読む、コメントを取り除く、空行を読み飛ばす、項目に分ける) と、誤りのある行の番号の求め方 | cplat のコーディング規範の「行のコメントと空行の読み飛ばし」の節の例、`cplat_line_strip_comment` の Doxygen コメントの使用例 |
 | 引用符で囲んだ文字列を持つ形式 (条件式の一覧) には、行末コメントの除去を使わない | cplat のコーディング規範の「行のコメントと空行の読み飛ばし」の節 |
 | 引数解析の整数の値は、用途上の範囲を登録に書く。解析の後に利用側で検査しない。`int` に収まらない値は 64 bit の登録を使う | cplat のコーディング規範の引数解析に関する記載、公開 API の逆引き、公開ヘッダーの使用例 |
+| 省略できる項目の指定の有無は、名前で問い合わせる。格納先の既定値との比較で判定しない | cplat のコーディング規範の引数解析に関する記載、公開 API の逆引き、`cplat_argparser_is_specified` の Doxygen コメントの使用例 |
 | 範囲では表せない検査 (ほかのオプションに応じて変わる条件) は、利用側で検査し、`cplat_argparser_set_validation_error` で記録する | cplat のコーディング規範の引数解析に関する記載 |
 | 用途上の範囲は、範囲付きの関数に渡す。`cplat_parse_*` の後に範囲を手書きで検査しない | cplat のコーディング規範の「数値変換」の節 |
 | GUID のような固定の形式は、長さと文字の種類を先に検査してから `cplat_sscanf` で読む | `parse_guid` のコード コメント、cplat のコーディング規範の「scanf 系ラッパー」の節の例 |
