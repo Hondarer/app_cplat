@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 22:57:52 JST
+最終更新日時: 2026-12-16 00:57:08 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261214-cplat-scan-fields-backlog.md、261214-cplat-scan-fields-advisory.md
@@ -51,9 +51,9 @@
     - ✅ 4.1. cplat の基盤 (行の解析と数値変換): 機能仕様、`CPLAT_ERR_MULTIPLE_LINES`、項目分割の 2 関数、範囲付きの整数変換の 17 関数、`cplat_sscanf` の拒否、4 関数の廃止、mock_cplat、テスト、規範と逆引き
     - ✅ 4.2. コメントと空行の読み飛ばし: `cplat_line_strip_comment`、`cplat_line_is_blank`、機能仕様、mock_cplat、テスト、規範と逆引き
     - ✅ 4.3. 引数解析: 範囲付きと 64 bit の登録の 40 関数、既存の 8 関数の実装の変更、`cplat_argparser_is_specified` の 2 関数、文言、機能仕様、mock_cplat、テスト、規範と逆引き
-    - 🔁️ 4.4. 各 app の移行 (行の解析と数値変換): cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sample ← **CURRENT**
-    - ⏸️ 4.5. 各 app の移行 (引数解析): cplat、porter、process-orchestration-sample
-    - ⏸️ 4.6. Windows での確認 (Windows 側のセッションに依頼)
+    - ✅ 4.4. 各 app の移行 (行の解析と数値変換): cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sample (Linux で確認。Windows 専用の変更は 4.6)
+    - ✅ 4.5. 各 app の移行 (引数解析): cplat、porter、process-orchestration-sample (Linux で確認。Windows 専用の変更は 4.6)
+    - 🔁️ 4.6. Windows での確認 (Windows 側のセッションに依頼) ← **CURRENT**
     - ⏸️ 4.7. 全体の確認 (注記と残存確認の grep、機能仕様の検証、サブモジュールの参照の更新、CI)
     - ⏸️ 4.8. 受入条件との照合と、簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧の再構築と整理、起点の残課題一覧の最終状態の記録
@@ -182,6 +182,7 @@
 | 2026-12-15 19:33 | 第 2 ゲートの通過 | ユーザーが「cplat scanf の最終仕様を承認します。」と回答しました。BL-001 と BL-002 を含む最終仕様 (cplat df0655d1) に従い、4.1 から段階ごとに着手します |
 | 2026-12-15 21:02 | 4.1 の完了 | Fable が cplat の基盤を実装し、局所テストが成功しました。仕様にない細部の扱いを「反映と検証の記録」に記録しました。4.2 と 4.3 を同じ Fable に順に依頼しました |
 | 2026-12-15 22:57 | 4.2 と 4.3 の完了 | Fable がコメントと空行の読み飛ばし (2 関数) と引数解析 (登録の 40 関数の追加、既存の 8 関数のラッパー化、指定の有無の 2 関数) を実装し、局所テストが成功しました。4.4 と 4.5 (各 app の移行) を同じ Fable に順に依頼しました |
+| 2026-12-16 00:57 | 4.4 と 4.5 の完了と 4.6 の依頼 | Fable が各 app の移行を終え、Linux の局所テストが成功しました。cplat f8155cd7、porter 71e8aed、root a0c0c315 にコミットし、Windows 側のセッションに 4.6 の確認を依頼しました |
 
 ## 反映と検証の記録
 
@@ -221,3 +222,15 @@
 最終仕様から一意に導いた細部: 変換に失敗した項目も指定ありと報告するため、項目の出現の記録を値の変換の前に移しました。範囲入りの文言のため、直前の誤りの型と範囲をパーサーに固定長で持たせました (メモリの確保は増えない)。範囲超過の文言の説明を `cplat_argparser_handle_get_error_message` の Doxygen に書きました。
 
 未完了: Windows/MSVC での確認 (4.6)。
+
+### 各 app の移行 (2026-12-16 00:57)
+
+対応箇所: 移行のア (GUID の解析の事前検査と注記)、イ (手書きの分割 5 か所を項目分割へ)、ウ (標準の変換関数の直接呼び出しを `cplat_parse_*` へ)、エ (変換の後の範囲の検査を範囲付きの変換へ)、オ (引数解析の後の範囲の検査を範囲付きの登録へ。etw-viewer の `--pid` と porter-test の `service_id` を 64 bit の登録と指定の有無の取得へ)。対象は cplat 23 ファイル、porter 8 ファイル、ルートの string-catalog-sample、struct-meta、process-orchestration-sample の 14 ファイルです。
+
+検証結果: 変更を含む各ディレクトリで `make` と `make test` を直列に実行し、すべて成功しました (trace-cliTest 20 件、pinned-promptTest 10 件、bench-tracerTest 6 件、traceSyslogTest 35 件、configDecodeTest 8 件、porterTestOutputTest 25 件、porterTestOutputTracerTest 3 件、tcpServerTest 11 件、string-catalog-filter-sampleTest 6 件、patchTest 18 件、structMetaSampleTest 9 件、orchestrationE2ETest 6 件、bench-hashtableTest 10 件、hashtable-required-sizeTest 8 件、string-catalog-filter-required-sizeTest 4 件、bench-ioTest 10 件など)。内容のある `.warn` はなく、C の 3 検査は 0 件です。規範の残存確認の `grep` で、移行対象の残りはありません。
+
+終了コードが変わるのは 2 つの動作です。porter-test は整数でない `service_id` で対話コンソールへ進まず 1 で終了し、tcpServer は `--workers` と `--conns-per-worker` の 0 以下の値を 1 で拒否します。ほかのコマンドの範囲の外の値の終了コードは変わりません。
+
+最終仕様から一意に導いた細部: LF を含む行の通知文 (既存の文の言語に合わせた)、console.c の値の複製先の大きさ (32 byte)、hashtable-required-size の条件付きの検査は既定の文を使い使用方法を表示しないこと (従来どおり)、範囲の外の値を期待していた既存のテストの文言の見直し。
+
+未完了: Windows 専用の変更 (GUID の解析、console.c、tcpServer_windows.c、etw-viewer.c、orchestrator-ctl の Windows での負の数) は Linux では未コンパイルで、4.6 で確かめます。
