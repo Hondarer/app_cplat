@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 10:15:40 JST
+最終更新日時: 2026-12-15 10:28:28 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -15,15 +15,15 @@
 
 検討 ID: 261215-cplat-line-buffer
 
-検討用 Markdown の版: 4
+検討用 Markdown の版: 5
 
-状態: 実施中 (最終仕様と Q-023 による改訂部分を承認済み)
+状態: 実施中 (4.4 の porter-test の上限を版 5 の質問 Q-024 で確認中)
 
 ## 作業 WBS と進捗管理
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (調査結果のアドバイザリと対策元の残課題一覧の確認、Fable による読み取りだけのレビュー、主な指摘 2 件のコードでの確認)
     - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸) から [Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限)) の作成
     - ✅ 1.3. ユーザー回答の受付と記録
@@ -31,6 +31,7 @@
     - ✅ 1.5. 版 2 の質問 ([Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式)) の回答の受付と記録
     - ✅ 1.6. 版 2 の回答検証、簡易 ADR 反映 (Q-010 と Q-022 を解決済みにし、LADR-003 を補足)
     - ✅ 1.7. 4.1 の実装で見つかった `cplat_fgets` の契約の、版 4 の質問 ([Q-023](261215-cplat-line-buffer-discussion.md#q-023-cplat_fgets-の収まらない行の残り)) の回答の受付と記録
+    - 🔁️ 1.8. 4.4 の実装で見つかった porter-test の入力の上限の、版 5 の質問 ([Q-024](261215-cplat-line-buffer-discussion.md#q-024-porter-test-の入力の上限)) の回答の受付と記録
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ✅ 2.1. 全論点の未解決事項・質問の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
@@ -43,7 +44,7 @@
     - ✅ 4.1. cplat の行の領域 (`cplat_line_buffer` と 3 つの関数) の追加と `cplat_fgets` の欠陥の修正 (`stdio.h`、`stdio.c`、stdioTest、mock_cplat、exportTest) (codex が実装し、レビューの指摘を反映。Q-023 の改訂のとおり `cplat_fgets` を直した。Linux の stdioTest と exportTest が成功し、3 つの検査は 0 件。cplat 1a5a0734。Windows の確認は 4.6)
     - ✅ 4.2. 対話の入力の受け取り口の変更 (`prompt.h`、`pinned_prompt.h`、実装、`prompt_windows.c`、prompt のテスト、mock_cplat) (codex が実装。Linux の prompt 配下のテスト 269 件と exportTest が成功し、5 ファイルの 3 つの検査は 0 件。Windows の確認は 4.6。コミットは 4.3 と 4.4 の完了後にまとめて行う)
     - 🔁️ 4.3. cplat の利用箇所の移行 (trace-cli、pinned-prompt、bench-io) とテスト (codex に依頼)
-    - 🔁️ 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト (codex に依頼。4.3 と並行)
+    - 🚫 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト ← **CURRENT** (porter-test の入力の上限が最終仕様と受入条件の 4 で両立しないため、[Q-024](261215-cplat-line-buffer-discussion.md#q-024-porter-test-の入力の上限) の回答待ち。codex は 5 ファイルを変更した途中で停止し、porter-bench.cc とテストは未変更)
     - ⏸️ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md)
     - ⏸️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI)
     - ⏸️ 4.7. 受入条件への適合確認
@@ -106,6 +107,7 @@
 | [Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限) | porter-test の入力上限 | 解決済み | Q-002、Q-005 | [LADR-001](261215-cplat-line-buffer-lightadr.md#ladr-001-動的に読む方式を主軸にする) |
 | [Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) | BOM を取り除く方式 | 解決済み | Q-010、Q-004、Q-012 | [LADR-003](261215-cplat-line-buffer-lightadr.md#ladr-003-動的に行を読む-api-の契約) |
 | [Q-023](261215-cplat-line-buffer-discussion.md#q-023-cplat_fgets-の収まらない行の残り) | cplat_fgets の収まらない行の残り | 解決済み | Q-003、Q-007、Q-019 | [LADR-002](261215-cplat-line-buffer-lightadr.md#ladr-002-固定長の-cplat_fgets-を残して直す) |
+| [Q-024](261215-cplat-line-buffer-discussion.md#q-024-porter-test-の入力の上限) | porter-test の入力の上限 | 未回答 | Q-021 | 未反映 (LADR-005 を更新する予定) |
 
 ## 対象成果物と合意版
 
@@ -136,6 +138,7 @@
 | 2026-12-15 07:54 | 改訂部分の承認と 4.1 の再開 | ユーザーが、Q-023 による最終仕様の改訂部分を承認しました。4.1 を再開し、`cplat_fgets` の修正とテストを codex の GPT-6.3-Astra (推論の強さ low) に依頼します |
 | 2026-12-15 08:03 | 4.1 の完了と 4.2 の着手 | codex の `cplat_fgets` の修正を検査とレビューで確かめ、4.1 を cplat 1a5a0734 でコミットしました。4.2 (対話の入力の受け取り口の変更) を codex の GPT-6.3-Astra (推論の強さ low) に依頼しました。mock_cplat のヘッダーを変えるため、完了まで cplat に依存するほかの app の局所のビルドを行いません |
 | 2026-12-15 10:15 | 4.2 の完了と 4.3、4.4 の着手 | codex の 4.2 を検査とレビューで確かめました (コメントの余分な空白 1 か所を修正)。4.2 の後は cplat のコマンドとほかの app のビルドが通らないため、コミットは 4.3 と 4.4 の完了後にまとめて行います。4.3 と 4.4 は変更するファイルが重ならないため、codex に並行して依頼しました |
+| 2026-12-15 10:28 | 4.4 の停止と版 5 の質問 | codex が、porter-test の入力行が `send [-c\|--compress] <message>` の形のため、最終仕様の上限 65536 では 65535 バイトの本文を受け取れず、受入条件の 4 と両立しないことを見つけて停止しました。4.4 を 🚫 にし、Q-024 で確認します。4.3 は codex が完了しました |
 
 ## 反映と検証の記録
 
