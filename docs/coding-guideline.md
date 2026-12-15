@@ -290,7 +290,7 @@ Table: 共通戻り値規約の適用対象外 API 群と適用除外理由
 詳細は上位規範の [NULL を正当入力とする API](../../general/docs/coding-guideline.md#null-を正当入力とする-api) に従います。
 
 > [!IMPORTANT]
-> [危険な標準関数とマクロの代替](#危険な標準関数とマクロの代替) が定める代替 API のうち、`cplat_snprintf`、`cplat_vsnprintf`、`cplat_fgets`、`cplat_parse_*` は共通結果コードを返し、**上表の対象外には含まれません**。  
+> [危険な標準関数とマクロの代替](#危険な標準関数とマクロの代替) が定める代替 API のうち、`cplat_snprintf`、`cplat_vsnprintf`、`cplat_line_buffer_read`、`cplat_fgets`、`cplat_parse_*` は共通結果コードを返し、**上表の対象外には含まれません**。  
 > これらは元 API の戻り値規約を保存せず、検査を内包した結果コードへ正規化することが設計意図です。
 
 > [!IMPORTANT]
@@ -337,7 +337,7 @@ Table: cplat ラッパー API の追加許容条件と具体例
 | Windows における UTF-8 / UTF-16 相互変換 | `cplat_fopen`、`cplat_access`、`CreateFileU` |
 | 戻り値およびエラー伝達規約の正規化 | `cplat_dup2` (POSIX は newfd、Windows は 0 を返すため 0 へ統一)、`cplat_strcpy` (`ERANGE` を返す) |
 | MSVC セキュア版との有意な挙動差の吸収 | `cplat_vfprintf` (`vfprintf_s` は不正な書式を拒否する) |
-| 境界検査または失敗通知の追加による安全化 | `cplat_snprintf` (切り詰めを検出する)、`cplat_parse_int64` (完全消費と範囲を検査する)、`cplat_fgets` (切り詰めと EOF を区別する) |
+| 境界検査または失敗通知の追加による安全化 | `cplat_snprintf` (切り詰めを検出する)、`cplat_parse_int64` (完全消費と範囲を検査する)、`cplat_line_buffer_read` (上限超過を通知する)、`cplat_fgets` (容量不足を通知する) |
 | cplat 固有型の取り扱い | `cplat_timespan_*`、`cplat_monotonic_time_*`、`cplat_utc_time_*`、`cplat_local_time_*`、`cplat_file_*` |
 | cplat 他機能との統合 | `cplat_exit` (登録済みシャットダウン コールバックを実行する) |
 
@@ -575,8 +575,8 @@ Table: 使用を禁止する標準関数・マクロと cplat 代替一覧
 | `strdup` / `_strdup` | MSVC で `strdup` が非推奨 (C4996) であり関数名が不一致 | `cplat_strdup(src)` |
 | `strtok` | 解析状態をライブラリ内静的変数に保持し再入不能 | `cplat_strtok_r(str, delim, saveptr)` |
 | `strtok_r` / `strtok_s` | プラットフォーム間で関数名が不一致 (呼び出し側に OS 分岐が必要) | `cplat_strtok_r(str, delim, saveptr)` |
-| `gets` | 宛先容量の指定不能 (C11 で標準から削除) | `cplat_fgets(dest, dest_size, stream, detail_out)` |
-| `fgets` | 切り詰めと EOF を戻り値で区別不能 (改行有無の判定が必要) | `cplat_fgets(dest, dest_size, stream, detail_out)` |
+| `gets` | 宛先容量の指定不能 (C11 で標準から削除) | `cplat_line_buffer_read` (既定)、`cplat_fgets` ([行入力](#行入力) を参照) |
+| `fgets` | 切り詰めと EOF を戻り値で区別不能 (改行有無の判定が必要) | `cplat_line_buffer_read` (既定)、`cplat_fgets` ([行入力](#行入力) を参照) |
 | `sprintf` / `vsprintf` | 出力先の容量引数を取らず境界未検査 | `cplat_snprintf(dest, dest_size, format, ...)` / `cplat_vsnprintf` |
 | `snprintf` / `vsnprintf` | 切り詰めの検出が呼び出し側の戻り値検査に委ねられている | `cplat_snprintf` / `cplat_vsnprintf` ([書式化](#書式化) を参照) |
 | `atoi` / `atol` / `atoll` / `atof` | 変換失敗を通知せず、範囲外入力が未定義動作となる | `cplat_parse_int` / `cplat_parse_int64` / `cplat_parse_double` ([数値変換](#数値変換) を参照) |
@@ -637,11 +637,14 @@ if (ret != CPLAT_OK)
 
 #### 行入力
 
-ストリームからの 1 行読み取りは `cplat_fgets` を使用します。  
-戻り値は 1 行を取得した場合に `CPLAT_OK`、読み取る行がない場合に `CPLAT_ERR_EOF`、行が宛先に収まらない場合に `CPLAT_ERR_BUFFER_TOO_SMALL` です。  
-取得した行の末尾にある改行 (LF、CR、CRLF) は除去して格納されるため、呼び出し側での改行除去は不要です。
+ストリームから 1 行を読み取る場合は、原則として `cplat_line_buffer_read` を使用します。  
+ヒープを使えない経路や固定長で足りる用途には `cplat_fgets` を使用します。  
+Windows のテキスト モードによる改行の変換を避けるため、行を読むファイルはバイナリ モード (`"rb"`) で開きます。
 
-非信頼なストリーム入力は `cplat_fgets` で 1 行を読み取ってから `cplat_sscanf` で解析します。
+どちらの関数も LF と CRLF を取り除き、単独の CR は本文に残します。  
+1 行を取得すると `CPLAT_OK`、読み取る行がないときは `CPLAT_ERR_EOF` を返します。  
+安全上限を超えた場合は `cplat_line_buffer_read` が `CPLAT_ERR_LIMIT_EXCEEDED` を、宛先に収まらない場合は `cplat_fgets` が `CPLAT_ERR_BUFFER_TOO_SMALL` を返します。  
+どちらの場合も行末まで読み捨てるため、次の呼び出しでは次の行の先頭から読み取ります。
 
 > [!WARNING]
 > `fgets` は、行が宛先に収まらない場合も EOF に達した場合と同じく「途中まで格納して成功を返す」か「NULL を返す」かでしか区別できません。  
@@ -841,7 +844,7 @@ cplat 自身のラッパー実装 (`prod/libsrc/cplat/crt/`、`prod/libsrc/cplat
 幅は宛先バッファーの要素数より小さくなければなりません。  
 `%c`、`%C` は終端文字を追加しないため、指定幅以上の要素数を持つ宛先を渡します。
 
-非信頼なストリーム入力は `cplat_fgets` で 1 行を読み取ってから `cplat_sscanf` で解析します。  
+信頼できないストリームからの入力は、[行入力](#行入力) の規則に従って 1 行を読み取ってから `cplat_sscanf` で解析します。  
 `cplat_scanf` と `cplat_fscanf` は、既存の scanf 形式との互換が必要な場合に使用します。
 
 > [!WARNING]

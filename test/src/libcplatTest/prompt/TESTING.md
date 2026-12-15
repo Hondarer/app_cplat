@@ -119,7 +119,7 @@ ADD_SRCS := \
 
 テスト対象は次のとおりです。
 
-- 非 TTY の `cplat_fgets` fallback、EOF、バッファー不足
+- 非 TTY の行の読み取り、EOF、上限超過
 - status API の上下位置、左右配置、NULL 引数
 - `ioctl` による端末サイズ取得と既定値 fallback
 - raw モードの移行と復帰、SIGWINCH ハンドラーの登録

@@ -40,7 +40,7 @@ Table: 危険な標準文字列操作 API と cplat 代替関数
 | `strdup` / `_strdup` | MSVC では `strdup` が非推奨 (C4996) であり名前が異なります。 | `cplat_strdup(src)` |
 | `strtok` | 解析状態をライブラリ内の静的変数に持ち、再入できません。 | `cplat_strtok_r(str, delim, saveptr)` |
 | `strtok_r` / `strtok_s` | Linux と Windows で名前が異なり、直接呼び出すと呼び出し側にプラットフォームごとの分岐が必要になります。 | `cplat_strtok_r(str, delim, saveptr)` |
-| `gets` | 宛先の容量を指定できません。C11 で標準から削除された | `cplat_line_buffer_read` を既定とし、ヒープを使えない経路や固定長で足りる用途には `cplat_fgets` を使います。 |
+| `gets` | 宛先の容量を指定できません。C11 で標準から削除された | `cplat_line_buffer_read` (既定)、`cplat_fgets` (固定長) |
 
 ### 書式化・行入力
 
@@ -48,7 +48,7 @@ Table: 標準の書式化・行入力 API と cplat 代替関数
 
 | 生 API | 問題 | cplat 代替 |
 |---|---|---|
-| `fgets` | 切り詰めと EOF を戻り値で区別できず、改行の有無を呼び出し側が判定する必要がある | `cplat_line_buffer_read` を既定とし、ヒープを使えない経路や固定長で足りる用途には `cplat_fgets` を使います。 |
+| `fgets` | 切り詰めと EOF を戻り値で区別できず、改行の有無を呼び出し側が判定する必要がある | `cplat_line_buffer_read` (既定)、`cplat_fgets` (固定長) |
 | `sprintf` / `vsprintf` | 出力先の容量を受け取らず、境界を検査しません。 | `cplat_snprintf(dest, dest_size, format, ...)` / `cplat_vsnprintf` |
 | `snprintf` / `vsnprintf` | 境界は検査するが、切り詰めの検出を呼び出し側の戻り値検査に委ねている | `cplat_snprintf` / `cplat_vsnprintf` (戻り値は文字数ではなく共通結果コード) |
 | `scanf` / `fscanf` / `sscanf` と各 `v*` 版 | 幅を指定しない `%s` が境界外書き込みを起こす | `cplat_scanf` / `cplat_fscanf` / `cplat_sscanf` と各 `v*` 版 |
@@ -127,7 +127,7 @@ Table: 標準 I/O・ファイル操作 API と cplat 代替ラッパーの差異
 | `fclose` | `cplat_fclose(stream, detail_out)` | OS エラー詳細を `detail_out` へ格納する以外は元の戻り値規約 (0/EOF) を保持 |
 | `fflush` | `cplat_fflush(stream, detail_out)` | 同上 |
 | `gets` / `fgets` | `cplat_line_buffer_init(buffer)`、`cplat_line_buffer_read(buffer, stream, max_bytes, detail_out)`、`cplat_line_buffer_dispose(buffer)` | `cplat_line_buffer` を初期化し、行ごとに再利用して最後に破棄します。終端の NUL を含む上限 (0 を指定すると 4096 バイト) を超えた行は読み捨てます。この領域で最初に読む行だけ、行頭の UTF-8 BOM を除去します。途中の NUL も `length` に含めます。 |
-| `fgets` | `cplat_fgets(dest, dest_size, stream, detail_out)` | LF と CRLF を除去し、単独の CR は残します。途中に NUL があると C の文字列としては短く見えます。NUL の検出には `cplat_line_buffer_read` を使います。 |
+| `fgets` | `cplat_fgets(dest, dest_size, stream, detail_out)` | ヒープを使えない経路や固定長で足りる用途に使います。宛先に収まらない行は行末まで読み捨て、宛先を空にして `CPLAT_ERR_BUFFER_TOO_SMALL` を返します。NUL の検出には `cplat_line_buffer_read` を使います。 |
 | `fread` | `cplat_fread(buffer, size, count, stream, detail_out)` | 同上 |
 | `fwrite` | `cplat_fwrite(buffer, size, count, stream, detail_out)` | 同上 |
 | `remove` / `_wremove` | `cplat_remove(path, detail_out)` | パスは UTF-8。不正な UTF-8 は置換せず、結果コード `CPLAT_ERR_INVALID_ENCODING` と詳細 `EILSEQ` で通知します。 |
@@ -136,6 +136,8 @@ Table: 標準 I/O・ファイル操作 API と cplat 代替ラッパーの差異
 | `vfprintf` | `cplat_vfprintf(stream, format, args)` | 同上 |
 | `fseek` | `cplat_fseek(stream, offset, whence)` | `offset` が 64bit (`int64_t`) 対応 |
 | `ftell` | `cplat_ftell(stream)` | 戻り値が 64bit (`int64_t`) 対応 |
+
+`cplat_line_buffer_read` と `cplat_fgets` は LF と CRLF を取り除き、単独の CR は本文に残します。
 
 書式指定パスでファイルを開く/削除する用途には `cplat_fopen_fmt` / `cplat_vfopen_fmt` / `cplat_remove_fmt` / `cplat_vremove_fmt` を使用します。  
 一意な一時ファイルの作成には `cplat_fopen_temp(prefix, modes, path_out, path_size, detail_out)` を使用します。  
@@ -944,7 +946,9 @@ Table: コマンド ライン引数解析における用途別 cplat API
 対象ヘッダー: `cplat/prompt/prompt.h`、`cplat/prompt/pinned_prompt.h`
 
 `fgets(stdin)`/`readline` (POSIX) や `ReadConsole` (Win32) を直接使う代わりに使用します。  
-非 TTY では `cplat_fgets` へフォールバックし、行がバッファーに収まらないときは `CPLAT_ERR_BUFFER_TOO_SMALL` を返します。
+通常プロンプトと固定プロンプトの入力関数には、初期化した行バッファーへのポインター `cplat_line_buffer *line` を渡します。  
+確定した入力は改行を除いて切り詰めずに格納します。BOM は取り除かず、`lines_read` は変更しません。  
+端末でない入力がプロンプト作成時に設定した上限を超えると、行末まで読み捨てて `CPLAT_ERR_LIMIT_EXCEEDED` を返します。次の呼び出しでは次の行を読み取ります。
 
 Table: 対話的プロンプト入力における用途別 cplat API
 
