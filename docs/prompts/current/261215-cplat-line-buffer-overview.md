@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 12:33:11 JST
+最終更新日時: 2026-12-15 12:53:18 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -44,10 +44,10 @@
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (実装の一部は codex の GPT-6.3-Astra (推論の強さ low) へ委譲し、まとめ役が確認して取り込む)
     - ✅ 4.1. cplat の行の領域 (`cplat_line_buffer` と 3 つの関数) の追加と `cplat_fgets` の欠陥の修正 (`stdio.h`、`stdio.c`、stdioTest、mock_cplat、exportTest) (codex が実装し、レビューの指摘を反映。Q-023 の改訂のとおり `cplat_fgets` を直した。Linux の stdioTest と exportTest が成功し、3 つの検査は 0 件。cplat 1a5a0734。Windows の確認は 4.6)
     - ✅ 4.2. 対話の入力の受け取り口の変更 (`prompt.h`、`pinned_prompt.h`、実装、`prompt_windows.c`、prompt のテスト、mock_cplat) (codex が実装。Linux の prompt 配下のテスト 269 件と exportTest が成功し、5 ファイルの 3 つの検査は 0 件。Windows の確認は 4.6。コミットは 4.3 と 4.4 の完了後にまとめて行う)
-    - 🔁️ 4.3. cplat の利用箇所の移行 (trace-cli、pinned-prompt、bench-io) とテスト (codex が移行し、テスト 33 件が成功。レビューで見つけた pinned-prompt の固定長の作業配列 2 つの置き換えを codex に依頼)
-    - 🔁️ 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト (Q-024 の改訂のとおり再開し、codex に依頼)
-    - ⏸️ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md)
-    - ⏸️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI)
+    - ✅ 4.3. cplat の利用箇所の移行 (trace-cli、pinned-prompt、bench-io) とテスト (codex が移行し、レビューの指摘で pinned-prompt の作業用の配列 2 つを行の複製に置き換えた。trace-cliTest、pinned-promptTest (8 件)、bench-ioTest が成功し、3 つの検査は 0 件。cplat 5a111ced)
+    - ✅ 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト (codex が移行し、porter-bench.cc の読み込みはレビューで既定の上限と読み捨てに直した。string-catalog-filter-sampleTest、sampleFilterTest、patchTest、structMetaSampleTest (8 件)、porterTestOutputTest (24 件)、porterTestOutputTracerTest が成功し、変更した .c の 3 つの検査は 0 件。porter 77d2be4、ルート 943fa991)
+    - 🔁️ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md) (codex に依頼)
+    - 🔁️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (コードの Windows 側のセッションでの確認を 4.5 と並行して依頼。CI は 4.5 の後)
     - ⏸️ 4.7. 受入条件への適合確認
     - ⏸️ 4.8. 簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧 (`261215-cplat-line-buffer-backlog.md`) の再構築と整理、対策元の残課題一覧の最終状態の記録
@@ -142,6 +142,7 @@
 | 2026-12-15 10:28 | 4.4 の停止と版 5 の質問 | codex が、porter-test の入力行が `send [-c\|--compress] <message>` の形のため、最終仕様の上限 65536 では 65535 バイトの本文を受け取れず、受入条件の 4 と両立しないことを見つけて停止しました。4.4 を 🚫 にし、Q-024 で確認します。4.3 は codex が完了しました |
 | 2026-12-15 12:27 | 版 5 の回答の受領 | ユーザーが対話セッションで Q-024 に回答しました (B: 1024 バイトの余裕を加え、本文の長さは解析の後に確かめる)。解決済みにし、LADR-001 を補足しました。最終仕様の porter-test の行と受入条件の 4 を改訂し、改訂部分の承認を依頼します |
 | 2026-12-15 12:33 | 改訂部分の承認と 4.4 の再開 | ユーザーが、Q-024 による最終仕様の改訂部分を承認しました。4.4 の再開と、4.3 のレビューで見つけた pinned-prompt の固定長の作業配列 (`arg_copy`、`original_line`) の行の複製への置き換えを、codex に並行して依頼します |
+| 2026-12-15 12:53 | 4.3、4.4 の完了と 4.5、4.6 の着手 | codex の 4.3 の追加と 4.4 を検査とレビューで確かめ、porter-bench.cc の読み込み (上限 `SIZE_MAX` と 511 バイトずつの解析) を、既定の上限と上限超過の行の読み捨てに直しました。codex の環境でソケットを作れずに失敗した porterTestOutputTest は、手元で 24 件が成功しました。4.2 から 4.4 をコミットしました (cplat 5a111ced、porter 77d2be4、ルート 943fa991)。4.5 を codex に、コードの Windows での確認を Windows 側のセッションに、並行して依頼します |
 
 ## 反映と検証の記録
 
