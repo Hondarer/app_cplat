@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-15 07:42:06 JST
+最終更新日時: 2026-12-15 12:27:19 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-line-buffer-overview.md`、`261215-cplat-line-buffer-discussion.md`、`261215-cplat-line-buffer-lightadr.md` (削除あり)
@@ -163,7 +163,7 @@ Table: 移行する利用箇所
 | string-catalog-sample | `string-catalog-filter-sample.c` | 対話の入力を `cplat_line_buffer` で受け取ります。次の入力欄の初期値の固定長の配列 (`s_next_input`) を、確保した文字列に置き換えます。 |
 | string-catalog-sample | `sample_filter_file.c` | `cplat_fgets` と読み捨てのループと自前の BOM の除去を、`cplat_line_buffer_read` に置き換えます。フィルターの行の幅の検査は、読み込んだ後の長さの検査として残します。 |
 | struct-meta | `struct_meta_sample.c`、`patch.c` | 対話の入力を `cplat_line_buffer` で受け取ります。 |
-| porter | `porter-test` | 対話の入力を `cplat_line_buffer` で受け取り、65537 バイトの配列を廃止します。プロンプトの `input_max_bytes` を、メッセージの上限 (65535) に終端の NUL を加えた 65536 にし、端末からも最長のメッセージを入力できるようにします。 |
+| porter | `porter-test` | 対話の入力を `cplat_line_buffer` で受け取り、65537 バイトの配列を廃止します。プロンプトの `input_max_bytes` を、メッセージの上限 (`POTR_MAX_MESSAGE_SIZE`) にコマンドと選択肢と空白のための余裕 (1024 バイト) を加えた値にし、端末からも最長のメッセージを入力できるようにします。`send` の本文の長さは入力行を解析した後に確かめ、メッセージの上限を超える場合は上限を示すエラーを表示します。 |
 | porter | `porter-bench.cc` | 生の `std::fgets` を `cplat_line_buffer_read` に置き換え、`"rb"` で開きます。 |
 
 各 app の単体テストと mock (mock_cplat の対話の入力の mock を含む) を、新しい引数に合わせて直します。
@@ -208,6 +208,6 @@ Table: 更新する成果物
     - 引数の誤り。
 2. `cplat_fgets` の単体テストで、2 つの欠陥が直ったこと (容量ちょうどの最後の行、行の途中の NUL を含む収まらない行)、ちょうど満たした後の判定の表の各行、収まらない行を読み捨てて次の呼び出しが次の行を読むこと、変えない契約を確かめます。
 3. 対話の入力の単体テストで、端末の入力を切り詰めずに返すこと、端末でない入力の上限超過で行を読み捨てて `CPLAT_ERR_LIMIT_EXCEEDED` を返すこと、BOM を取り除かないこと、領域を広げられない場合の戻り値を確かめます。
-4. 移行した各 app の単体テストが成功し、porter-test が 65535 バイトのメッセージを対話の入力で受け取れることを確かめます。
+4. 移行した各 app の単体テストが成功し、porter-test が 65535 バイトの本文を `send` で受け付け、65536 バイトの本文をエラーにすることを確かめます。
 5. exportTest が新しい関数の公開を確かめます。機能仕様の検査 (`check_functional_spec`) が成功します。
 6. Linux の局所テスト、Windows 側のセッションでの局所テスト、CI が成功し、内容のある `.warn` と CI の警告のまとめがありません。

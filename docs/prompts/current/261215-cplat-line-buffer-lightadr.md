@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-15 07:41:53 JST
+最終更新日時: 2026-12-15 12:27:19 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-line-buffer-overview.md`、`261215-cplat-line-buffer-discussion.md` (削除あり)
@@ -16,7 +16,7 @@
 
 | 決定 ID | 題名 | 最終更新日 | 源泉 |
 | --- | --- | --- | --- |
-| [LADR-001](#ladr-001-動的に読む方式を主軸にする) | 動的に読む方式を主軸にする | 2026-12-15 | [Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸)、[Q-002](261215-cplat-line-buffer-discussion.md#q-002-対話プロンプトの受け渡し)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位)、[Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限) |
+| [LADR-001](#ladr-001-動的に読む方式を主軸にする) | 動的に読む方式を主軸にする | 2026-12-15 | [Q-001](261215-cplat-line-buffer-discussion.md#q-001-方式の主軸)、[Q-002](261215-cplat-line-buffer-discussion.md#q-002-対話プロンプトの受け渡し)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位)、[Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限)、[Q-024](261215-cplat-line-buffer-discussion.md#q-024-porter-test-の入力の上限) |
 | [LADR-002](#ladr-002-固定長の-cplat_fgets-を残して直す) | 固定長の cplat_fgets を残して直す | 2026-12-15 | [Q-003](261215-cplat-line-buffer-discussion.md#q-003-既存の-cplat_fgets-の扱い)、[Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位)、[Q-023](261215-cplat-line-buffer-discussion.md#q-023-cplat_fgets-の収まらない行の残り) |
 | [LADR-003](#ladr-003-動的に行を読む-api-の契約) | 動的に行を読む API の契約 | 2026-12-15 | [Q-004](261215-cplat-line-buffer-discussion.md#q-004-動的に読む-api-の形) から [Q-014](261215-cplat-line-buffer-discussion.md#q-014-失敗時の出力の扱い) (Q-013 を除く)、[Q-022](261215-cplat-line-buffer-discussion.md#q-022-bom-を取り除く方式) |
 | [LADR-004](#ladr-004-行を読むファイルはバイナリ-モードで開く) | 行を読むファイルはバイナリ モードで開く | 2026-12-15 | [Q-013](261215-cplat-line-buffer-discussion.md#q-013-windows-のテキスト-モード) |
@@ -36,13 +36,14 @@
 
 - 対話の入力は、端末の入力を `buf_size - 1` バイトに切り詰め、成功を返します (`prompt.c:926-936`、`pinned_prompt.c:1848-1854`)。
 - porter-test はメッセージ用に 65537 バイトの配列を持ちますが、対話の入力の上限は 4096 バイトです (Fable のレビュー)。
+- porter-test の入力行は `send [-c|--compress] <message>` の形で、メッセージの前にコマンドと選択肢と空白が付きます (4.4 の実装)。
 
 ### 決定
 
 - 行の長さに合わせて確保して読む方式 (動的版) を主軸にし、ファイルの入力と対話の入力の両方を動的版へそろえます。汎用の行の長さの共通定数は新設しません。
 - 対話の入力の固定長の受け取り口を廃止し、確保した行を返す動的版へ置き換えます。既存の利用箇所はすべて移行します。
 - 対話の入力の無通知の切り詰めは、この案件で直します。直し方は、局所の対症療法にせず、cplat のプラットフォーム共通の処理基盤として適切な形にします。
-- porter-test は、対話の入力の上限をメッセージの上限に合わせて指定し、端末からも長いメッセージを入力できるようにします。
+- porter-test は、対話の入力の上限を、メッセージの上限にコマンドと選択肢と空白のための余裕 (1024 バイト) を加えた値に指定し、端末からも最長のメッセージを入力できるようにします。本文の長さは、入力行を解析した後に確かめます。
 
 ### 経緯
 
@@ -52,6 +53,7 @@
 | 2026-12-15 06:16 | [Q-002](261215-cplat-line-buffer-discussion.md#q-002-対話プロンプトの受け渡し) | A: 動的版に置き換え、固定長の受け取り口を廃止する | なし | 決定を補足 |
 | 2026-12-15 06:16 | [Q-019](261215-cplat-line-buffer-discussion.md#q-019-欠陥の扱いの単位) | A: この案件に含めて直す | プラットフォーム共通の処理基盤として適切な形にしてください | 決定を補足 |
 | 2026-12-15 06:16 | [Q-021](261215-cplat-line-buffer-discussion.md#q-021-porter-test-の入力上限) | A: 対話の入力の上限をメッセージの上限に合わせる | なし | 決定を補足 |
+| 2026-12-15 12:27 | [Q-024](261215-cplat-line-buffer-discussion.md#q-024-porter-test-の入力の上限) (対話セッション) | B: 1024 バイトの余裕を加え、本文の長さは解析の後に確かめる | なし | 決定を補足 (上限の値を具体化) |
 
 ## LADR-002 固定長の cplat_fgets を残して直す
 
