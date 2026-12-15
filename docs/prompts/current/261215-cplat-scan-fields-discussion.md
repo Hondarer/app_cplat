@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-15 17:54:07 JST
+最終更新日時: 2026-12-15 18:44:40 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-scan-fields-overview.md`、`261214-cplat-scan-fields-backlog.md` (未作成・削除あり)
@@ -2255,7 +2255,7 @@ cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sam
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -2282,12 +2282,19 @@ rc = cplat_str_next_field(&cursor, &field);
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `cplat_line_split_fields` と `cplat_line_next_field`
-- [ ] B: `cplat_str_split_fields` と `cplat_str_next_field` (版 2 の仮称)
-- [ ] C: その他 (補足に名前を記入)
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `cplat_line_split_fields` と `cplat_line_next_field`
+- ➖ B: `cplat_str_split_fields` と `cplat_str_next_field` (版 2 の仮称)
+- ➖ C: その他 (補足に名前を記入)
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-15 18:44:12 JST
+
+**Assessment**
+
+選択は推奨の A です。補足はありません。2 関数の名前を `cplat_line_split_fields` と `cplat_line_next_field` に確定します。決定は LADR-003 に反映します。
 
 **Recommendation**
 
@@ -2303,7 +2310,7 @@ rc = cplat_str_next_field(&cursor, &field);
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -2330,12 +2337,19 @@ if (field == NULL) { /* 項目がないのか、失敗なのか分からない *
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 結果コードを返し、項目は引数で受け取る
-- [ ] B: 項目を返す形にし、改行を含む入力は項目がない場合と同じ NULL にする
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 結果コードを返し、項目は引数で受け取る
+- ➖ B: 項目を返す形にし、改行を含む入力は項目がない場合と同じ NULL にする
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-15 18:44:12 JST
+
+**Assessment**
+
+選択は推奨の A です。補足はありません。`cplat_line_next_field` は結果コードを返し、項目は引数で受け取ります。決定は LADR-003 に反映します。
 
 **Recommendation**
 
@@ -2351,7 +2365,7 @@ if (field == NULL) { /* 項目がないのか、失敗なのか分からない *
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -2383,12 +2397,19 @@ while ((rc = cplat_line_next_field(&cursor, &field)) == CPLAT_OK)
 
 選択方式: 単一選択
 
-- [ ] A: `CPLAT_OK` を返し、項目に NULL を格納する
-- [ ] B: (推奨) `CPLAT_ERR_EOF` を返す
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: `CPLAT_OK` を返し、項目に NULL を格納する
+- ✅ B: (推奨) `CPLAT_ERR_EOF` を返す
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-15 18:44:12 JST
+
+**Assessment**
+
+選択は推奨の B です。補足はありません。行末まで項目がない場合は `CPLAT_ERR_EOF` を返します。決定は LADR-003 に反映します。
 
 **Recommendation**
 
@@ -2404,7 +2425,7 @@ while ((rc = cplat_line_next_field(&cursor, &field)) == CPLAT_OK)
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -2425,12 +2446,19 @@ cplat の共通結果コードには、入力の解析の失敗を表す群 (`CP
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 結果コード `CPLAT_ERR_MULTIPLE_LINES` を新設する
-- [ ] B: 既存の `CPLAT_ERR_INVALID_ARGUMENT` を返す
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 結果コード `CPLAT_ERR_MULTIPLE_LINES` を新設する
+- ➖ B: 既存の `CPLAT_ERR_INVALID_ARGUMENT` を返す
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-15 18:44:12 JST
+
+**Assessment**
+
+選択は推奨の A です。補足はありません。入力解析の群に `CPLAT_ERR_MULTIPLE_LINES` (-32) を新設し、項目分割の 2 関数が改行を含む入力に返します。結果コードの新設に伴い、エラー メッセージの表と、結果コードを列挙する文書とテストも更新します。決定は LADR-003 に反映します。
 
 **Recommendation**
 
@@ -2446,7 +2474,7 @@ cplat の共通結果コードには、入力の解析の失敗を表す群 (`CP
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -2466,13 +2494,20 @@ cplat の共通結果コードには、入力の解析の失敗を表す群 (`CP
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `CPLAT_ERR_TOO_MANY_ARGUMENTS`
-- [ ] B: `CPLAT_ERR_BUFFER_TOO_SMALL`
-- [ ] C: `CPLAT_ERR_LIMIT_EXCEEDED`
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `CPLAT_ERR_TOO_MANY_ARGUMENTS`
+- ➖ B: `CPLAT_ERR_BUFFER_TOO_SMALL`
+- ➖ C: `CPLAT_ERR_LIMIT_EXCEEDED`
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-15 18:44:12 JST
+
+**Assessment**
+
+選択は推奨の A です。補足はありません。`cplat_line_split_fields` は、項目が受け取れる個数を超えた場合に `CPLAT_ERR_TOO_MANY_ARGUMENTS` を返します。決定は LADR-003 に反映します。
 
 **Recommendation**
 

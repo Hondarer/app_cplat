@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-15 17:42:42 JST
+最終更新日時: 2026-12-15 18:44:40 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261215-cplat-scan-fields-overview.md、261215-cplat-scan-fields-discussion.md (削除あり)
@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-解析の成功条件) | 解析の成功条件 | 2026-12-15 | [Q-002](261215-cplat-scan-fields-discussion.md#q-002-解決する問題) |
 | [LADR-002](#ladr-002-検査の入力元) | 検査の入力元 | 2026-12-15 | [Q-003](261215-cplat-scan-fields-discussion.md#q-003-対象とする入力元)、[Q-036](261215-cplat-scan-fields-discussion.md#q-036-ストリーム版の-scanf-系の扱い) |
-| [LADR-003](#ladr-003-項目分割の-api) | 項目分割の API | 2026-12-15 | [Q-029](261215-cplat-scan-fields-discussion.md#q-029-理想の-abi-の全体案) |
+| [LADR-003](#ladr-003-項目分割の-api) | 項目分割の API | 2026-12-15 | [Q-029](261215-cplat-scan-fields-discussion.md#q-029-理想の-abi-の全体案)、Q-037、Q-040 から Q-045 |
 | [LADR-004](#ladr-004-項目分割と-scanf-系の使い分け) | 項目分割と scanf 系の使い分け | 2026-12-15 | [Q-031](261215-cplat-scan-fields-discussion.md#q-031-項目分割と-scanf-系の使い分け) |
 | [LADR-005](#ladr-005-scanf-系の安全な使い方) | scanf 系の安全な使い方 | 2026-12-15 | [Q-032](261215-cplat-scan-fields-discussion.md#q-032-scanf-系に残す変換指定) |
 | [LADR-006](#ladr-006-範囲を指定する数値変換) | 範囲を指定する数値変換 | 2026-12-15 | [Q-038](261215-cplat-scan-fields-discussion.md#q-038-範囲を指定する数値変換) |
@@ -89,7 +89,8 @@ scanf 系の `%3s` のような幅指定は、格納先の容量と幅を二重�
 
 ### 決定
 
-- 行をその場で区切り、項目の先頭を返す関数を cplat に追加します (仮称 `cplat_str_split_fields` と `cplat_str_next_field`)。項目の位置と長さを返す形、`sscanf_s` 相当、書式を使わない型付きの一括解析、`%ms` は追加しません。
+- 行をその場で区切り、項目の先頭を返す関数 `cplat_line_split_fields` と `cplat_line_next_field` を cplat に追加します。`cplat_line_next_field` は結果コードを返し、項目は引数で受け取ります。行末まで項目がない場合は `CPLAT_ERR_EOF` を返します。
+- 改行を含む入力には、入力解析の群に新設する `CPLAT_ERR_MULTIPLE_LINES` (-32) を返します。`cplat_line_split_fields` は、項目が受け取れる個数を超えた場合に `CPLAT_ERR_TOO_MANY_ARGUMENTS` を返します。項目の位置と長さを返す形、`sscanf_s` 相当、書式を使わない型付きの一括解析、`%ms` は追加しません。
 - 末尾に任意の個数の項目が続く形式は、`cplat_str_next_field` で決まった個数を取り出した後、残りを項目がなくなるまで取り出して扱います。最終仕様には定義ファイルの例を使った使用例を載せ、受入条件に含めます。
 - `#` による行末のコメントと空行の読み飛ばしは、この案件の範囲外とし、残課題として記録します。
 - 区切りの空白は、半角空白、タブ、垂直タブ、改ページ、復帰の 5 文字に固定し、ロケールに依存しません。改行 (LF) を含む入力は 1 行ではないとして失敗させます。全角空白は区切りにしません。
@@ -102,6 +103,11 @@ scanf 系の `%3s` のような幅指定は、格納先の容量と幅を二重�
 | 2026-12-15 17:34 | [Q-037](261215-cplat-scan-fields-discussion.md#q-037-項目を取り出す-api-の形) | A | なし | その場で区切り、項目の先頭を返す形に決定 |
 | 2026-12-15 17:34 | [Q-030](261215-cplat-scan-fields-discussion.md#q-030-空白の定義) | C (その他、条件付きで A) | 改行を区切りに含めると複数の行にまたがって解析できてしまう懸念。事実上 A で問題ないなら A | 条件が一部しか成り立たないため、Q-040 で確認 |
 | 2026-12-15 17:42 | [Q-040](261215-cplat-scan-fields-discussion.md#q-040-改行を含む入力の扱い) | B | なし | 区切りは改行を除く 5 文字、改行を含む入力は失敗と決定 |
+| 2026-12-15 18:44 | [Q-041](261215-cplat-scan-fields-discussion.md#q-041-項目分割の関数の名前) | A | なし | 名前を確定 |
+| 2026-12-15 18:44 | [Q-042](261215-cplat-scan-fields-discussion.md#q-042-項目を-1-個ずつ取り出す関数の形) | A | なし | 結果コードを返す形に決定 |
+| 2026-12-15 18:44 | [Q-043](261215-cplat-scan-fields-discussion.md#q-043-取り出す項目がない場合の結果) | B | なし | CPLAT_ERR_EOF を返すと決定 |
+| 2026-12-15 18:44 | [Q-044](261215-cplat-scan-fields-discussion.md#q-044-改行を含む入力の結果コード) | A | なし | CPLAT_ERR_MULTIPLE_LINES の新設を決定 |
+| 2026-12-15 18:44 | [Q-045](261215-cplat-scan-fields-discussion.md#q-045-項目が多すぎる場合の結果コード) | A | なし | CPLAT_ERR_TOO_MANY_ARGUMENTS を返すと決定 |
 
 ## LADR-004 項目分割と scanf 系の使い分け
 
@@ -176,7 +182,7 @@ scanf 系の `%3s` のような幅指定は、格納先の容量と幅を二重�
 
 ### 決定
 
-`cplat_parse_*` の整数の 17 関数それぞれに、下限と上限を引数に取る関数を追加します。引数の型は、対応する `cplat_parse_*` の結果の型と同じにします。
+`cplat_parse_*` の整数の 17 関数それぞれに、下限と上限を引数に取る関数を追加します。引数の型は、対応する `cplat_parse_*` の結果の型と同じにします。`cplat_parse_*` の後に利用側で範囲を検査している既存の箇所も、同じ変更で範囲付きの関数へ移行します (cplat は新しい機構の導入時に既存箇所を先送りせず移行するという、ユーザーの既存の指示による)。
 
 ### 経緯
 
