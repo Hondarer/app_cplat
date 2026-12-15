@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-15 19:25:05 JST
+最終更新日時: 2026-12-15 19:28:25 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-scan-fields-overview.md`、`261214-cplat-scan-fields-backlog.md` (未作成・削除あり)
@@ -3238,7 +3238,7 @@ error: value of '--port' is out of range
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -3291,13 +3291,20 @@ int service_id_specified = 0;
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 名前で問い合わせる関数を追加する
-- [ ] B: 登録のときに、指定の有無の格納先を渡す
-- [ ] C: API を追加せず、2 か所は移行しない
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 名前で問い合わせる関数を追加する
+- ➖ B: 登録のときに、指定の有無の格納先を渡す
+- ➖ C: API を追加せず、2 か所は移行しない
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-15 19:28:00 JST
+
+**Assessment**
+
+選択は推奨の A です。補足はありません。項目が指定されたかを名前で問い合わせる `cplat_argparser_is_specified` と、ハンドルの版を追加します。登録されていない名前には `CPLAT_ERR_NOT_FOUND` を返します。porter-test の `service_id` と etw-viewer の `--pid` は、整数の登録へ移行し、この関数で指定の有無を判定します。決定は LADR-009 に反映します。
 
 **Recommendation**
 
