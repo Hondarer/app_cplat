@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキルを参考に作成
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-15 17:38:12 JST
+最終更新日時: 2026-12-15 18:52:38 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261214-cplat-scan-fields-advisory.md
-下流文書: 継続案件 261215-cplat-scan-fields-overview.md、261215-cplat-scan-fields-discussion.md (未作成・削除の場合あり)
+下流文書: 継続案件 261215-cplat-scan-fields-overview.md、261215-cplat-scan-fields-discussion.md、261215-cplat-scan-fields-design.md (未作成・削除の場合あり)
 再開手順: agree-before-implement の SKILL.md を環境内で探索して読み込み、BL-001 を起点に新規案件として検討してください。対策元の残課題一覧を保持し、継続作業の進捗を記録してください。
 -->
 
@@ -68,3 +68,4 @@ Table: 行入力から変数への反映までの追加の受け入れ条件案
 
 - 2026-12-15 13:01 (JST): 継続案件 [261215-cplat-scan-fields-overview.md](261215-cplat-scan-fields-overview.md) を開始し、BL-001 を「検討中」にしました。現状把握と検討用 Markdown の版 1 の作成を、codex の GPT-6.3-Astra (推論の強さ medium) に委譲しました。
 - 2026-12-15 17:38 (JST): 継続案件の検討を版 3 まで進めました。理想の ABI の全体案 (項目分割の関数と範囲付きの数値変換の追加、scanf 系の用途の限定、ストリーム版の 4 関数の廃止、既存コードの移行) をユーザーが採用しました。決定は [261215-cplat-scan-fields-lightadr.md](261215-cplat-scan-fields-lightadr.md) に記録しています。
+- 2026-12-15 18:52 (JST): 最終仕様 [261215-cplat-scan-fields-design.md](261215-cplat-scan-fields-design.md) を作成し、承認を依頼しました。
