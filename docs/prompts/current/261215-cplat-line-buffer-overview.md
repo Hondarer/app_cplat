@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 12:57:44 JST
+最終更新日時: 2026-12-15 13:35:07 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -47,7 +47,7 @@
     - ✅ 4.3. cplat の利用箇所の移行 (trace-cli、pinned-prompt、bench-io) とテスト (codex が移行し、レビューの指摘で pinned-prompt の作業用の配列 2 つを行の複製に置き換えた。trace-cliTest、pinned-promptTest (8 件)、bench-ioTest が成功し、3 つの検査は 0 件。cplat 5a111ced)
     - ✅ 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト (codex が移行し、porter-bench.cc の読み込みはレビューで既定の上限と読み捨てに直した。string-catalog-filter-sampleTest、sampleFilterTest、patchTest、structMetaSampleTest (8 件)、porterTestOutputTest (24 件)、porterTestOutputTracerTest が成功し、変更した .c の 3 つの検査は 0 件。porter 77d2be4、ルート 943fa991)
     - ✅ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md) (codex がコーディング規範、api-cheatsheet、crt.md (CPLAT-CRT-FUNC-011 の具体化と 012 の追加)、prompt.md (CPLAT-PROMPT-FUNC-012、013 の追加) を更新し、prompt の TESTING.md の古い記載をまとめ役が直した。check_functional_spec が成功 (596 件))
-    - 🔁️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (Windows 側のセッションでの確認と CI を実行中)
+    - 🔁️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (Windows 側のセッションでの確認は成功。CI を実行中)
     - ⏸️ 4.7. 受入条件への適合確認
     - ⏸️ 4.8. 簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧 (`261215-cplat-line-buffer-backlog.md`) の再構築と整理、対策元の残課題一覧の最終状態の記録
@@ -144,7 +144,10 @@
 | 2026-12-15 12:33 | 改訂部分の承認と 4.4 の再開 | ユーザーが、Q-024 による最終仕様の改訂部分を承認しました。4.4 の再開と、4.3 のレビューで見つけた pinned-prompt の固定長の作業配列 (`arg_copy`、`original_line`) の行の複製への置き換えを、codex に並行して依頼します |
 | 2026-12-15 12:53 | 4.3、4.4 の完了と 4.5、4.6 の着手 | codex の 4.3 の追加と 4.4 を検査とレビューで確かめ、porter-bench.cc の読み込み (上限 `SIZE_MAX` と 511 バイトずつの解析) を、既定の上限と上限超過の行の読み捨てに直しました。codex の環境でソケットを作れずに失敗した porterTestOutputTest は、手元で 24 件が成功しました。4.2 から 4.4 をコミットしました (cplat 5a111ced、porter 77d2be4、ルート 943fa991)。4.5 を codex に、コードの Windows での確認を Windows 側のセッションに、並行して依頼します |
 | 2026-12-15 12:57 | 4.5 の完了と CI の起動 | codex の 4.5 をレビューし、prompt の TESTING.md に残っていた古い記載 (非 TTY の `cplat_fgets`) を直しました。4.5 をコミットし、CI を起動します |
+| 2026-12-15 13:35 | Windows での確認の完了 | Windows 側のセッションで、ルート 51a28f0c (cplat 150aa88d、porter 77d2be49) の局所確認がすべて成功しました。stdio.h の Doxygen の `fgets` の推奨を直しました (cplat 44219c54。空白区切り行解析の案件の調査で判明) |
 
 ## 反映と検証の記録
 
 未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+
+4.6 の Windows の局所確認 (2026-12-15 13:35、Windows 側のセッション): cplat の prod/libsrc と mock_cplat を作り直し、stdioTest (63 件)、promptWindowsTest (24 件)、promptTest (80 件)、promptEditTest (63 件)、pinnedPromptTest (63 件)、promptPlatformTest (4 件)、exportTest (2 件)、trace-cliTest (18 件)、pinned-promptTest (8 件)、bench-ioTest (8 件)、porterTestOutputTest (24 件)、porterTestOutputTracerTest (2 件)、string-catalog-filter-sampleTest (3 件)、sampleFilterTest (29 件)、patchTest (18 件)、structMetaSampleTest (7 件) が成功しました。コマンドのビルド (trace-cli、pinned-prompt、bench-io、porter-test、porter-bench、string-catalog-filter-sample、struct-meta) も成功し、4 つの app に内容のある `.warn` はありません。
