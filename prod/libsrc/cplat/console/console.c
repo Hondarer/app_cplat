@@ -29,14 +29,20 @@
     #include <errno.h>
     #include <fcntl.h>
     #include <io.h>
-    #include <stdint.h> /* uintptr_t */
+    #include <stdint.h> /* uintptr_t, uint32_t, uint64_t */
     #include <stdarg.h> /* va_list */
     #include <stdio.h>  /* stdout, stderr */
-    #include <stdlib.h> /* strtoul, strtoull */
-    #include <string.h> /* strncmp, strlen */
+    #include <stdlib.h>
+    #include <string.h> /* strncmp, strlen, strchr, memcpy */
 
 /* 診断ログ有効化環境変数の読み取りバッファー長 [byte] (終端 NUL を含む)。 */
     #define CONSOLE_DIAG_ENV_VALUE_BYTES (8U)
+
+    /**
+     *  引き継ぎフラグの値 "<PID>[:<HWND>]" を複製する領域の大きさ [byte] です。\n
+     *  PID の最大 10 桁、区切りの ':'、ウィンドウ ハンドルの最大 20 桁、終端の NUL の合計です。
+     */
+    #define HANDOVER_VALUE_TEXT_SIZE (32U)
 
 /* 診断ログ 1 行分の組み立てバッファー長 [byte] (改行と終端 NUL を含む)。 */
     #define CONSOLE_DIAG_LINE_BYTES (1024U)
@@ -1007,8 +1013,12 @@ static int extract_handover_args(int *argc, char **argv, DWORD *pid_out, HWND *w
     /* argv から引き継ぎフラグを探索する。 */
     for (i = 1; i < n; i++)
     {
-        char *endp;
-        unsigned long value;
+        char value_text[HANDOVER_VALUE_TEXT_SIZE];
+        const char *value_arg;
+        char *separator;
+        size_t value_len;
+        uint32_t pid_value;
+        uint64_t window_value;
         int j;
 
         if (argv[i] == NULL || strncmp(argv[i], prefix, prefix_len) != 0)
@@ -1016,25 +1026,35 @@ static int extract_handover_args(int *argc, char **argv, DWORD *pid_out, HWND *w
             continue;
         }
 
-        endp = NULL;
-        value = strtoul(argv[i] + prefix_len, &endp, 10);
-        if (endp != argv[i] + prefix_len && (*endp == '\0' || *endp == ':') && value != 0)
+        /* argv を書き換えずに ':' の位置で 2 つに分けるため、フラグの値を局所の領域へ複製する。 */
+        value_arg = argv[i] + prefix_len;
+        value_len = strlen(value_arg);
+
+        /* 局所の領域に収まらない値は、PID とウィンドウ ハンドルの最大の桁数を超えるため、不正値として扱う。 */
+        if (value_len < sizeof(value_text))
         {
-            pid = (DWORD)value;
-            found = 1;
+            memcpy(value_text, value_arg, value_len + 1U);
 
-            /* 区切り ':' に続く HWND を任意で解析する (旧形式の PID のみでも受理する)。 */
-            if (*endp == ':')
+            separator = strchr(value_text, ':');
+            if (separator != NULL)
             {
-                const char *window_text = endp + 1;
-                char *window_endp = NULL;
-                unsigned long long window_value;
+                *separator = '\0';
+            }
 
-                window_value = strtoull(window_text, &window_endp, 10);
+            pid_value = 0U;
+            if (cplat_parse_uint32(&pid_value, value_text, 10) == CPLAT_OK && pid_value != 0U)
+            {
+                pid = (DWORD)pid_value;
+                found = 1;
 
-                if (window_endp != window_text && *window_endp == '\0')
+                /* 区切り ':' に続く HWND を任意で解析する (旧形式の PID のみでも受理する)。 */
+                if (separator != NULL)
                 {
-                    window = (HWND)(uintptr_t)window_value;
+                    window_value = 0U;
+                    if (cplat_parse_uint64(&window_value, separator + 1, 10) == CPLAT_OK)
+                    {
+                        window = (HWND)(uintptr_t)window_value;
+                    }
                 }
             }
         }

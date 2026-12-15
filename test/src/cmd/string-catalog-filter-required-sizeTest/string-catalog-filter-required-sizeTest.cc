@@ -88,3 +88,57 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_s
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
+
+// --line-capacity と --line-width の下限と上限を受け付け、その外側の値を、範囲を含む解析の誤りとして異常終了することの確認
+TEST_F(string_catalog_filter_required_sizeTest, main_checks_line_capacity_and_line_width_range)
+{
+    // Arrange
+    // [状態] - 行数と行幅の下限 (1、8) と上限 (1024、1024) を指定する引数を用意する。
+    const char *lower_argv[] = {"string-catalog-filter-required-size", "--line-capacity", "1", "--line-width", "8"};
+    const char *upper_argv[] = {"string-catalog-filter-required-size", "--line-capacity", "1024", "--line-width",
+                                "1024"};
+    // [状態] - 行数が 0 と 1025、行幅が 7 と 1025 の引数を用意する。
+    const char *capacity_low_argv[] = {"string-catalog-filter-required-size", "--line-capacity", "0", "--line-width",
+                                       "8"};
+    const char *capacity_high_argv[] = {"string-catalog-filter-required-size", "--line-capacity", "1025",
+                                        "--line-width", "8"};
+    const char *width_low_argv[] = {"string-catalog-filter-required-size", "--line-capacity", "1", "--line-width", "7"};
+    const char *width_high_argv[] = {"string-catalog-filter-required-size", "--line-capacity", "1", "--line-width",
+                                     "1025"};
+    const char *const *out_of_range_argv[] = {capacity_low_argv, capacity_high_argv, width_low_argv, width_high_argv};
+    int out_of_range_rc[4] = {0};
+    std::string out_of_range_errors[4];
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 下限の行数と行幅を指定して __real_main() を呼び出す。
+    int lower_rc = __real_main(5, const_cast<char **>(lower_argv));
+    // [手順] - 上限の行数と行幅を指定して __real_main() を呼び出す。
+    int upper_rc = __real_main(5, const_cast<char **>(upper_argv));
+    for (size_t index = 0U; index < 4U; index++)
+    {
+        testing::internal::CaptureStderr();
+        // [手順] - 範囲の外の行数または行幅を指定して __real_main() を呼び出す。4 回実施。
+        out_of_range_rc[index] = __real_main(5, const_cast<char **>(out_of_range_argv[index]));
+        out_of_range_errors[index] = testing::internal::GetCapturedStderr();
+    }
+
+    // Assert
+    EXPECT_EQ(EXIT_SUCCESS, lower_rc); // [確認_正常系] - 下限の値の __real_main() の戻り値が EXIT_SUCCESS であること。
+    EXPECT_EQ(EXIT_SUCCESS, upper_rc); // [確認_正常系] - 上限の値の __real_main() の戻り値が EXIT_SUCCESS であること。
+    for (size_t index = 0U; index < 4U; index++)
+    {
+        SCOPED_TRACE(index);
+        // [確認_異常系 回数=4] - __real_main() の戻り値が EXIT_FAILURE であること。
+        EXPECT_EQ(EXIT_FAILURE, out_of_range_rc[index]);
+    }
+    // [確認_異常系] - 行数が 0 の標準エラー出力に "error: value of '--line-capacity' must be between 1 and 1024" が出ること。
+    EXPECT_THAT(out_of_range_errors[0], HasSubstr("error: value of '--line-capacity' must be between 1 and 1024"));
+    // [確認_異常系] - 行数が 1025 の標準エラー出力に "error: value of '--line-capacity' must be between 1 and 1024" が出ること。
+    EXPECT_THAT(out_of_range_errors[1], HasSubstr("error: value of '--line-capacity' must be between 1 and 1024"));
+    // [確認_異常系] - 行幅が 7 の標準エラー出力に "error: value of '--line-width' must be between 8 and 1024" が出ること。
+    EXPECT_THAT(out_of_range_errors[2], HasSubstr("error: value of '--line-width' must be between 8 and 1024"));
+    // [確認_異常系] - 行幅が 1025 の標準エラー出力に "error: value of '--line-width' must be between 8 and 1024" が出ること。
+    EXPECT_THAT(out_of_range_errors[3], HasSubstr("error: value of '--line-width' must be between 8 and 1024"));
+}

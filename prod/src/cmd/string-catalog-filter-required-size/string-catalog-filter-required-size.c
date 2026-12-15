@@ -76,23 +76,6 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    /* スロットの作成と同じ範囲に限る。範囲外の値で求めた大きさは、どのスロットにも結び付けられないためである。 */
-    if ((options.line_capacity < 1) || (options.line_capacity > (int)CPLAT_STRING_CATALOG_FILTER_LINE_MAX))
-    {
-        /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
-        (void)fprintf(stderr, "line capacity must be between 1 and %u.\n", CPLAT_STRING_CATALOG_FILTER_LINE_MAX);
-        return EXIT_FAILURE;
-    }
-
-    if ((options.line_width < (int)CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) ||
-        (options.line_width > (int)CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX))
-    {
-        /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
-        (void)fprintf(stderr, "line width must be between %u and %u.\n", CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN,
-                      CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX);
-        return EXIT_FAILURE;
-    }
-
     /* ソース領域とフィルター オブジェクトに必要なバイト数を標準出力へ出力する。 */
     if (printf("%zu %zu\n", (size_t)CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(options.line_capacity, options.line_width),
                (size_t)CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(options.line_capacity, options.line_width)) < 0)
@@ -126,10 +109,14 @@ static int register_options(filter_required_size_options *options)
      * この関数の登録の関数の戻り値は明示的に破棄する。
      */
     (void)cplat_argparser_register_flag("-h", "--help", "show this help", &options->need_help);
-    (void)cplat_argparser_register_option_int("-l", "--line-capacity", "N", capacity_help, CPLAT_ARGPARSER_REQUIRED,
-                                              &options->line_capacity);
-    (void)cplat_argparser_register_option_int("-w", "--line-width", "N", width_help, CPLAT_ARGPARSER_REQUIRED,
-                                              &options->line_width);
+
+    /* スロットの作成と同じ範囲に限る。範囲外の値で求めた大きさは、どのスロットにも結び付けられないためである。 */
+    (void)cplat_argparser_register_option_int_range("-l", "--line-capacity", "N", capacity_help,
+                                                    CPLAT_ARGPARSER_REQUIRED, &options->line_capacity, 1,
+                                                    (int)CPLAT_STRING_CATALOG_FILTER_LINE_MAX);
+    (void)cplat_argparser_register_option_int_range(
+        "-w", "--line-width", "N", width_help, CPLAT_ARGPARSER_REQUIRED, &options->line_width,
+        (int)CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN, (int)CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX);
 
     if (cplat_argparser_get_register_error_count() > 0)
     {

@@ -38,6 +38,8 @@
 
     /** GUID 書式の 16 進項目数です。 */
     #define GUID_FIELD_COUNT 11
+    /** GUID 文字列 "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" の長さ [文字] です。 */
+    #define GUID_TEXT_LENGTH 36U
 
     /**
      *  停止の要求とトレースを閉じる処理の両方が失敗した場合に、処理スレッドの終了を待つ上限 [ms] です。
@@ -101,8 +103,21 @@ static void dispose_session(cplat_etw_session *session);
  *  @param[in]  str   解析する GUID 文字列。NULL の場合は失敗します。
  *  @param[out] guid  解析結果の書き込み先。NULL の場合は失敗します。
  *  @return 成功 0 / 失敗 -1。
+ *
+ *  36 文字の決まった形式だけを受け付けます。\n
+ *  空白、符号、`0x`、末尾の余分な文字を含む文字列と、波括弧で囲んだ形式は失敗します。
  */
 static int parse_guid(const char *str, GUID *guid);
+
+/**
+ *  @brief  文字列が GUID の決まった形式であるかを判定します。
+ *  @param[in] str  判定する文字列。NULL を渡してはなりません。
+ *  @return 長さが 36 文字で、先頭から 9、14、19、24 文字目が `-`、
+ *          それ以外の 32 文字が 16 進数字の場合は 1、それ以外は 0。
+ *
+ *  16 進数字の判定は文字の範囲の比較で行い、ロケールに依存する関数を使いません。
+ */
+static int guid_text_is_well_formed(const char *str);
 
 /**
  *  @brief  GUID 一致判定です。
@@ -532,6 +547,13 @@ static int parse_guid(const char *str, GUID *guid)
         return -1;
     }
 
+    /* sscanf の数値の変換は、先頭の空白、符号、0x を受け付け、末尾の余りを無視する。形式を先に検査して拒否する。 */
+    if (guid_text_is_well_formed(str) == 0)
+    {
+        return -1;
+    }
+
+    /* 安全な scanf 書式: すべての変換に幅があり、8 桁以下の 16 進数は unsigned int に収まる。文字列は格納しない。 */
     n = cplat_sscanf(str, "%8x-%4x-%4x-%2x%2x-%2x%2x%2x%2x%2x%2x", &d[0], &d[1], &d[2], &d[3], &d[4], &d[5], &d[6],
                      &d[7], &d[8], &d[9], &d[10]);
 
@@ -553,6 +575,33 @@ static int parse_guid(const char *str, GUID *guid)
     guid->Data4[7] = (UCHAR)d[10];
 
     return 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int guid_text_is_well_formed(const char *str)
+{
+    size_t index;
+
+    for (index = 0U; index < GUID_TEXT_LENGTH; index++)
+    {
+        const char ch = str[index];
+
+        /* 36 文字に満たない文字列は、終端の NUL がどちらの検査にも合格しないため、ここで失敗する。 */
+        if (index == 8U || index == 13U || index == 18U || index == 23U)
+        {
+            if (ch != '-')
+            {
+                return 0;
+            }
+        }
+        else if (!((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')))
+        {
+            return 0;
+        }
+    }
+
+    return (str[GUID_TEXT_LENGTH] == '\0') ? 1 : 0;
 }
 
 /* Doxygen コメントは、宣言に記載 */

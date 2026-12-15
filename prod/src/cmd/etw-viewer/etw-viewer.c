@@ -64,7 +64,6 @@
     #define ETW_VIEWER_NS_PER_100NS 100LL
 
 static void etw_viewer_shutdown_request_callback(const cplat_shutdown_event *event, void *context);
-static int parse_process_id_arg(const char *text, uint32_t *process_id_out);
 static char etw_viewer_priority_letter(int level);
 static void print_access_error(void);
 static void print_start_error(int ret, const char *session_name);
@@ -78,7 +77,8 @@ int main(int argc, char *argv[])
     cplat_etw_session *session;
     int ret;
     char session_name[ETW_VIEWER_SESSION_NAME_MAX];
-    const char *pid_value = NULL;
+    uint64_t pid_value = 0U;
+    int pid_specified = 0;
 
     cplat_console_init();
     g_stop_requested = 0;
@@ -97,7 +97,10 @@ int main(int argc, char *argv[])
      * 登録の関数の戻り値は明示的に破棄する。
      */
     (void)cplat_argparser_register_flag("-h", "--help", "ヘルプを表示します。", &options.need_help);
-    (void)cplat_argparser_register_option_string(NULL, "--pid", "process-id", "表示するプロセス ID。", 0, &pid_value);
+
+    /* プロセス ID は Windows の DWORD のため、UINT32_MAX を上限にする。 */
+    (void)cplat_argparser_register_option_uint64_range(NULL, "--pid", "process-id", "表示するプロセス ID。", 0,
+                                                       &pid_value, 0U, UINT32_MAX);
 
     if (cplat_argparser_get_register_error_count() > 0)
     {
@@ -130,23 +133,11 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    if (pid_value != NULL)
+    /* 0 も有効なプロセス ID のため、指定の有無は値ではなく、引数解析への問い合わせで判定する。 */
+    if (cplat_argparser_is_specified("--pid", &pid_specified) == CPLAT_OK && pid_specified != 0)
     {
-        int pid_result = parse_process_id_arg(pid_value, &options.process_id_filter);
-        if (pid_result != CPLAT_OK)
-        {
-            if (cplat_argparser_set_validation_error(pid_result, "--pid", NULL) == CPLAT_ERR_INVALID_ARGUMENT)
-            {
-                /* 記録失敗時も終了コードはすでに失敗に決まっており、エラー表示を続けるため戻り値は明示的に破棄する。 */
-                (void)cplat_argparser_set_validation_error(CPLAT_ERR_INVALID_INTEGER, "--pid", NULL);
-            }
-
-            /* 終了コードはすでに失敗に決まっているため、この 2 つの表示の関数の戻り値は明示的に破棄する。 */
-            (void)cplat_argparser_print_error_messages(stderr);
-            (void)cplat_argparser_print_usage(stderr);
-            return EXIT_FAILURE;
-        }
-
+        /* 登録の範囲が UINT32_MAX 以下のため、uint32_t へ変換しても値は変わらない。 */
+        options.process_id_filter = (uint32_t)pid_value;
         options.has_process_id_filter = 1;
     }
 
@@ -382,38 +373,6 @@ static void etw_viewer_shutdown_request_callback(const cplat_shutdown_event *eve
     (void)event;
     (void)context;
     g_stop_requested = 1;
-}
-
-static int parse_process_id_arg(const char *text, uint32_t *process_id_out)
-{
-    uint64_t value;
-    int parse_result;
-
-    if (text == NULL || process_id_out == NULL)
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    if (text[0] == '\0')
-    {
-        return CPLAT_ERR_INVALID_INTEGER;
-    }
-
-    /* プロセス ID は Windows DWORD のため、コーディング規範の例外として UINT32_MAX 上限を維持する。 */
-    parse_result = cplat_parse_uint64(&value, text, 10);
-    if (parse_result != CPLAT_OK)
-    {
-        return parse_result;
-    }
-
-    if (value > UINT32_MAX)
-    {
-        return CPLAT_ERR_OUT_OF_RANGE;
-    }
-
-    *process_id_out = (uint32_t)value;
-
-    return CPLAT_OK;
 }
 
 /*

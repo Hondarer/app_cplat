@@ -37,6 +37,7 @@
     #include <unistd.h>
     #include <time.h>
     #include <errno.h>
+    #include <limits.h>
     #include <stdio.h>
     #include <stdlib.h>
     #include <string.h>
@@ -369,7 +370,6 @@ static int try_open_socket_locked(cplat_syslog_sink *h)
 static void read_test_fd(int *exists_out, int *fd_out)
 {
     char value[SYSLOG_TEST_FD_TEXT_SIZE];
-    int fd;
 
     *exists_out = 0;
     *fd_out = -1;
@@ -379,10 +379,8 @@ static void read_test_fd(int *exists_out, int *fd_out)
         return;
     }
 
-    if (cplat_parse_int(&fd, value, 10) == CPLAT_OK && fd >= 0)
-    {
-        *fd_out = fd;
-    }
+    /* 失敗時は格納先を変更しないため、*fd_out は -1 のままになる。 */
+    (void)cplat_parse_int_range(fd_out, value, 10, 0, INT_MAX);
 }
 
 /* Doxygen コメントは、宣言に記載 */

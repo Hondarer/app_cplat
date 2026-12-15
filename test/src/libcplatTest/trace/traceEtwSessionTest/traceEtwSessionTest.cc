@@ -1041,4 +1041,84 @@ TEST_F(traceEtwSessionTest, stop_waits_running_callback_before_abandoning_worker
     }
 }
 
+// 決まった形式の GUID 文字列を受け付け、各欄の値が一致することの確認
+TEST_F(traceEtwSessionTest, parse_guid_accepts_well_formed_text)
+{
+    // Arrange
+    GUID lower_guid = {}; // [状態] - 解析結果の格納先を 0 で初期化する。
+    GUID upper_guid = {};
+    const GUID lower_expected = {
+        0x12345678UL, 0x1234U, 0x1234U, {0x12U, 0x34U, 0x12U, 0x34U, 0x56U, 0x78U, 0x9aU, 0xbcU}};
+    const GUID upper_expected = {
+        0xABCDEF01UL, 0x2345U, 0x6789U, {0xABU, 0xCDU, 0xEFU, 0x01U, 0x23U, 0x45U, 0x67U, 0x89U}};
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 小文字の 16 進数字の "12345678-1234-1234-1234-123456789abc" を指定して parse_guid() を呼び出す。
+    int lower_ret = test_trace_etw_session_parse_guid("12345678-1234-1234-1234-123456789abc", &lower_guid);
+    // [手順] - 大文字の 16 進数字の "ABCDEF01-2345-6789-ABCD-EF0123456789" を指定して parse_guid() を呼び出す。
+    int upper_ret = test_trace_etw_session_parse_guid("ABCDEF01-2345-6789-ABCD-EF0123456789", &upper_guid);
+
+    // Assert
+    EXPECT_EQ(0, lower_ret); // [確認_正常系] - 小文字の GUID の parse_guid() の戻り値が 0 であること。
+    // [確認_正常系] - lower_guid の各欄が 12345678-1234-1234-1234-123456789abc であること。
+    EXPECT_EQ(0, std::memcmp(&lower_expected, &lower_guid, sizeof(GUID)));
+    EXPECT_EQ(0, upper_ret); // [確認_正常系] - 大文字の GUID の parse_guid() の戻り値が 0 であること。
+    // [確認_正常系] - upper_guid の各欄が ABCDEF01-2345-6789-ABCD-EF0123456789 であること。
+    EXPECT_EQ(0, std::memcmp(&upper_expected, &upper_guid, sizeof(GUID)));
+}
+
+// 決まった形式ではない GUID 文字列と NULL を拒否し、格納先を変更しないことの確認
+TEST_F(traceEtwSessionTest, parse_guid_rejects_malformed_text)
+{
+    // Arrange
+    // [状態] - 末尾に余分な文字がある文字列、空白と符号と 0x を含む文字列、36 文字で先頭が符号の文字列、桁が足りない文字列、
+    //          波括弧付きの文字列、空文字列、区切りが - でない文字列、36 文字で 16 進数字ではない文字を含む文字列を用意する。
+    const std::vector<const char *> texts = {
+        "12345678-1234-1234-1234-123456789abcXYZ", " -1234567- +12- 0x1-1234-123456789abc",
+        "-2345678-1234-1234-1234-123456789abc",    "1-2-3-45-6789abcdef01",
+        "{12345678-1234-1234-1234-123456789abc}",  "",
+        "12345678_1234-1234-1234-123456789abc",    "1234567g-1234-1234-1234-123456789abc",
+    };
+    std::vector<int> actual_ret(texts.size(), 0);
+    std::vector<GUID> guids(texts.size());
+    GUID untouched;
+    GUID null_text_guid;
+
+    std::memset(&untouched, 0x5A, sizeof(untouched)); // [状態] - 格納先の全バイトを 0x5A で埋めておく。
+    std::memset(&null_text_guid, 0x5A, sizeof(null_text_guid));
+    for (GUID &guid : guids)
+    {
+        std::memset(&guid, 0x5A, sizeof(guid));
+    }
+
+    // Pre-Assert
+
+    // Act
+    for (std::size_t index = 0U; index < texts.size(); index++)
+    {
+        // [手順] - 各文字列を指定して parse_guid() を呼び出す。
+        actual_ret[index] = test_trace_etw_session_parse_guid(texts[index], &guids[index]);
+    }
+    // [手順] - str に nullptr を指定して parse_guid() を呼び出す。
+    int null_text_ret = test_trace_etw_session_parse_guid(nullptr, &null_text_guid);
+    // [手順] - guid に nullptr を指定して parse_guid() を呼び出す。
+    int null_guid_ret = test_trace_etw_session_parse_guid("12345678-1234-1234-1234-123456789abc", nullptr);
+
+    // Assert
+    for (std::size_t index = 0U; index < texts.size(); index++)
+    {
+        SCOPED_TRACE(texts[index]);
+        // [確認_異常系 回数=8] - parse_guid() の戻り値が -1 であること。
+        EXPECT_EQ(-1, actual_ret[index]);
+        // [確認_異常系 回数=8] - 格納先の全バイトが 0x5A のままであること。(格納先を変更しないことの確認)
+        EXPECT_EQ(0, std::memcmp(&untouched, &guids[index], sizeof(GUID)));
+    }
+    EXPECT_EQ(-1, null_text_ret); // [確認_異常系] - str が nullptr の parse_guid() の戻り値が -1 であること。
+    // [確認_異常系] - str が nullptr の場合に、格納先の全バイトが 0x5A のままであること。
+    EXPECT_EQ(0, std::memcmp(&untouched, &null_text_guid, sizeof(GUID)));
+    EXPECT_EQ(-1, null_guid_ret); // [確認_異常系] - guid が nullptr の parse_guid() の戻り値が -1 であること。
+}
+
 #endif /* PLATFORM_WINDOWS */

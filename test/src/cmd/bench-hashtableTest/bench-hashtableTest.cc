@@ -248,8 +248,8 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_max_capacity_is_below_mini
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    // [確認_異常系] - 標準エラー出力に最小値の診断が出ること。
-    EXPECT_THAT(errors, HasSubstr("max capacity must be at least 256."));
+    // [確認_異常系] - 標準エラー出力に、引数解析の既定の文で、オプション名と最小値を含む診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: value of '--max-capacity' must be at least 256"));
 
     // Cleanup
     (void)std::remove(csv_path.c_str());
@@ -271,8 +271,8 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_max_capacity_is_zero)
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
-    // [確認_異常系] - 標準エラー出力に最小値の診断が出ること。
-    EXPECT_THAT(errors, HasSubstr("max capacity must be at least 256."));
+    // [確認_異常系] - 標準エラー出力に、引数解析の既定の文で、オプション名と最小値を含む診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("error: value of '--max-capacity' must be at least 256"));
 }
 
 // --help の出力に既定値 16384 と最小値 256 が含まれることの確認

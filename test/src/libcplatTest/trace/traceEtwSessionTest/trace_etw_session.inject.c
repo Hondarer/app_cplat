@@ -18,6 +18,12 @@ void test_trace_etw_session_extract_event_fields(PEVENT_RECORD event_record, con
     extract_event_fields(event_record, info, service_out, message_out, process_id_out);
 }
 
+/* GUID 文字列の解析を呼び出す。 */
+int test_trace_etw_session_parse_guid(const char *str, GUID *guid)
+{
+    return parse_guid(str, guid);
+}
+
 /* 停止の要求とトレースを閉じる処理の両方が失敗した場合の待機の上限 [ms] を設定する。 */
 void test_trace_etw_session_set_stop_abandon_timeout_ms(int timeout_ms)
 {

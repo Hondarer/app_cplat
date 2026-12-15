@@ -259,3 +259,60 @@ TEST_F(pinned_promptTest, process_status_reports_argument_copy_failure)
     // Assert
     SUCCEED(); // [確認_異常系] - 複製失敗後も呼び出し元へ戻ること。
 }
+
+// 副命令と引数の区切りに、半角空白とタブ以外の空白 (\v、\f、\r) も使えることの確認
+TEST_F(pinned_promptTest, process_status_splits_subcommand_at_every_field_space)
+{
+    // Arrange
+    // [状態] - cplat_pinned_prompt_printf() から 0 を返すように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_pinned_prompt_status_set() が "text" を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_pinned_prompt_status_set() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_status_set(screen_, _, _, testing::StrEq("text")))
+        .WillOnce(Return(CPLAT_OK));
+
+    // Act
+    // [手順] - 副命令の前に \r、副命令と引数の間に \v と \f を置いた文字列を指定して process_status() を呼び出す。
+    test_pinned_prompt_cli_process_status(screen_, "\rset-top-left\v\ftext");
+
+    // Assert
+    // [確認_正常系] - SUCCEED() に到達すること。(process_status() が戻ることの確認)
+    SUCCEED();
+}
+
+// LF を含む入力行を、コマンドを実行せずに標準エラー出力のチャネルへ伝えて、次の入力を読むことの確認
+TEST_F(pinned_promptTest, main_reports_line_with_line_feed)
+{
+    // Arrange
+    char program[] = "pinned-prompt";
+    char *argv[] = {program, nullptr};
+    // [状態] - cplat_pinned_prompt_create() から screen_ を返すように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_create(_)).WillByDefault(Return(screen_));
+    // [状態] - cplat_pinned_prompt_completion_set() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_completion_set(_, _, _)).WillByDefault(Return(CPLAT_OK));
+    // [状態] - cplat_pinned_prompt_dispose() から戻るように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_dispose(_)).WillByDefault(Return());
+    // [状態] - cplat_pinned_prompt_printf() から 0 を返すように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - LF を含む行、EOF の順に 2 回読み取ること。(LF を含む行の quit を実行しないことの確認)
+    // [Pre-Assert手順] - "quit\nhelp"、EOF の順で返す。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_readline_at(screen_, _, _, _, _))
+        .WillOnce(input("quit\nhelp"))
+        .WillOnce(Return(CPLAT_ERR_EOF));
+    // [Pre-Assert確認_正常系] - 案内などの出力を任意の回数行うこと。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).Times(AnyNumber());
+    // [Pre-Assert確認_異常系] - cplat_pinned_prompt_printf() が STDERR のチャネルと "line feed" を含む文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat_,
+                cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR, HasSubstr("line feed")))
+        .Times(1);
+
+    // Act
+    int rc = __real_main(1, argv); // [手順] - 対話を開始する。
+
+    // Assert
+    EXPECT_EQ(EXIT_SUCCESS, rc); // [確認_正常系] - EOF で正常終了すること。
+}

@@ -3,6 +3,8 @@
 
 #if defined(PLATFORM_LINUX)
 
+    #include <limits.h>
+
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_syslog_test_fd_write(const char *buf, const size_t nbytes)
@@ -20,7 +22,7 @@ int cplat_syslog_test_fd_write(const char *buf, const size_t nbytes)
      * FD 番号の解析や write() が失敗しても実 syslog へ流さない契約であり、結果を返却値に反映しないため、
      * write() の戻り値は明示的に破棄する。
      */
-    if (cplat_parse_int(&test_fd, fd_str, 10) == CPLAT_OK && test_fd >= 0)
+    if (cplat_parse_int_range(&test_fd, fd_str, 10, 0, INT_MAX) == CPLAT_OK)
     {
         (void)write(test_fd, buf, nbytes);
     }

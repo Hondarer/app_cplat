@@ -290,3 +290,43 @@ TEST_F(bench_ioTest, collect_environment_reads_model_after_overlong_line)
     EXPECT_STREQ("Test CPU", env.cpu_model); // [確認_正常系] - 次の行から CPU 名を取得すること。
 }
 #endif
+
+// --min-ms と --trials に範囲の外の値を指定した場合に、範囲を含む解析の誤りを表示して、測定せずに異常終了することの確認
+TEST_F(bench_ioTest, main_rejects_min_ms_and_trials_out_of_range)
+{
+    // Arrange
+    // [状態] - --min-ms に下限より小さい 0、--trials に下限より小さい 0 と上限より大きい 33 を指定する引数を用意する。
+    const char *min_ms_argv[] = {"bench-io", "--sizes", "4K", "--min-ms", "0"};
+    const char *trials_low_argv[] = {"bench-io", "--sizes", "4K", "--trials", "0"};
+    const char *trials_high_argv[] = {"bench-io", "--sizes", "4K", "--trials", "33"};
+
+    // Pre-Assert
+
+    // Act
+    testing::internal::CaptureStderr();
+    // [手順] - --min-ms 0 を指定して __real_main() を呼び出す。
+    int min_ms_rc = __real_main(5, const_cast<char **>(min_ms_argv));
+    std::string min_ms_errors = testing::internal::GetCapturedStderr();
+    testing::internal::CaptureStderr();
+    // [手順] - --trials 0 を指定して __real_main() を呼び出す。
+    int trials_low_rc = __real_main(5, const_cast<char **>(trials_low_argv));
+    std::string trials_low_errors = testing::internal::GetCapturedStderr();
+    testing::internal::CaptureStderr();
+    // [手順] - --trials 33 を指定して __real_main() を呼び出す。
+    int trials_high_rc = __real_main(5, const_cast<char **>(trials_high_argv));
+    std::string trials_high_errors = testing::internal::GetCapturedStderr();
+
+    // Assert
+    EXPECT_EQ(EXIT_FAILURE,
+              min_ms_rc); // [確認_異常系] - --min-ms 0 の __real_main() の戻り値が EXIT_FAILURE であること。
+    // [確認_異常系] - 標準エラー出力に "error: value of '--min-ms' must be at least 1" が出ること。
+    EXPECT_THAT(min_ms_errors, HasSubstr("error: value of '--min-ms' must be at least 1"));
+    EXPECT_EQ(EXIT_FAILURE,
+              trials_low_rc); // [確認_異常系] - --trials 0 の __real_main() の戻り値が EXIT_FAILURE であること。
+    // [確認_異常系] - 標準エラー出力に "error: value of '--trials' must be between 1 and 32" が出ること。
+    EXPECT_THAT(trials_low_errors, HasSubstr("error: value of '--trials' must be between 1 and 32"));
+    EXPECT_EQ(EXIT_FAILURE,
+              trials_high_rc); // [確認_異常系] - --trials 33 の __real_main() の戻り値が EXIT_FAILURE であること。
+    // [確認_異常系] - 標準エラー出力に "error: value of '--trials' must be between 1 and 32" が出ること。
+    EXPECT_THAT(trials_high_errors, HasSubstr("error: value of '--trials' must be between 1 and 32"));
+}

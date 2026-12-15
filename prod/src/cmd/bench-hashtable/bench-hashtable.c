@@ -271,13 +271,6 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    if (options.max_capacity < (int)BENCH_MIN_CAPACITY)
-    {
-        /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
-        (void)fprintf(stderr, "max capacity must be at least %u.\n", BENCH_MIN_CAPACITY);
-        return EXIT_FAILURE;
-    }
-
     max_capacity = (size_t)options.max_capacity;
 
     if (options.csv_path != NULL)
@@ -647,7 +640,8 @@ static int register_options(bench_hashtable_options *options)
      * この関数の登録の関数の戻り値は明示的に破棄する。
      */
     (void)cplat_argparser_register_flag("-h", "--help", "show this help", &options->need_help);
-    (void)cplat_argparser_register_option_int(NULL, "--max-capacity", "N", max_cap_desc, 0, &options->max_capacity);
+    (void)cplat_argparser_register_option_int_range(NULL, "--max-capacity", "N", max_cap_desc, 0,
+                                                    &options->max_capacity, (int)BENCH_MIN_CAPACITY, INT_MAX);
     (void)cplat_argparser_register_option_string(NULL, "--csv", "PATH", "also write results as CSV", 0,
                                                  &options->csv_path);
 

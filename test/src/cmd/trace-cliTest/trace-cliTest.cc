@@ -647,3 +647,55 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_stream_has_error)
     EXPECT_THAT(errors, HasSubstr("エラー: 標準出力へ書き込めませんでした。"));
 }
 // [サブ手順参照 名前=trace_cliTest.TearDown]
+
+// 項目の区切りの 5 文字 (半角空白、\t、\v、\f、\r) のどれでも字句を区切れることの確認
+// [サブ手順参照 名前=trace_cliTest.SetUp]
+TEST_F(trace_cliTest, process_line_splits_tokens_at_every_field_space)
+{
+    // Arrange
+    session_.handle = handle_; // [状態] - 既存 handle を持つ session とする。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_tracer_set_file_level() が handle_、nullptr、CPLAT_TRACE_LEVEL_INFO、0U、0、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_set_file_level() から 0 を返す。
+    EXPECT_CALL(mock_cplat_, cplat_tracer_set_file_level(handle_, nullptr, CPLAT_TRACE_LEVEL_INFO, 0U, 0, 0))
+        .WillOnce(Return(0));
+
+    // Act
+    // [手順] - 行頭に \t と \v、字句の間に \f と \r、行末に半角空白と \t を置いた行を指定して trace_cli_process_line() を呼び出す。
+    int rc = trace_cli_process_line(&session_, "\t\vset-file-level\fnull\rINFO \t");
+
+    // Assert
+    EXPECT_EQ(0, rc); // [確認_正常系] - trace_cli_process_line() の戻り値が 0 であること。(継続であることの確認)
+}
+// [サブ手順参照 名前=trace_cliTest.TearDown]
+
+// 行の途中に LF を含む入力を、コマンドを実行せずにエラーにすることの確認
+// [サブ手順参照 名前=trace_cliTest.SetUp]
+TEST_F(trace_cliTest, process_line_rejects_line_with_line_feed)
+{
+    // Arrange
+    session_.handle = handle_; // [状態] - 既存 handle を持つ session とする。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_tracer_set_file_level() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_tracer_set_file_level(_, _, _, _, _, _)).Times(0);
+    // [Pre-Assert確認_異常系] - fprintf() が "改行を含めることはできません" を含む文字列を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - fprintf() から 0 を返す。
+    EXPECT_CALL(mock_stdio_, fprintf(_, _, _, _, HasSubstr("改行を含めることはできません")))
+        .Times(2)
+        .WillRepeatedly(Return(0));
+
+    // Act
+    // [手順] - 字句の間に LF がある行を指定して trace_cli_process_line() を呼び出す。
+    int unquoted_rc = trace_cli_process_line(&session_, "set-file-level null\nINFO");
+    // [手順] - 引用符で囲んだ字句の中に LF がある行を指定して trace_cli_process_line() を呼び出す。
+    int quoted_rc = trace_cli_process_line(&session_, "set-file-level \"a\nb\" INFO");
+
+    // Assert
+    // [確認_異常系] - 字句の間に LF がある行の trace_cli_process_line() の戻り値が 0 より小さいこと。
+    EXPECT_LT(unquoted_rc, 0);
+    // [確認_異常系] - 引用符の中に LF がある行の trace_cli_process_line() の戻り値が 0 より小さいこと。
+    EXPECT_LT(quoted_rc, 0);
+}
+// [サブ手順参照 名前=trace_cliTest.TearDown]

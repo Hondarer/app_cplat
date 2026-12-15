@@ -590,8 +590,59 @@ TEST_F(etw_viewerTest, main_prints_validation_error_messages_for_invalid_and_out
     // [確認_異常系] - "4294967296" を指定した __real_main() の戻り値が EXIT_SUCCESS 以外であること。
     EXPECT_NE(EXIT_SUCCESS, rc_range);
     EXPECT_THAT(err_range, HasSubstr("error: ")); // [確認_異常系] - err_range が "error: " を含む文字列であること。
-    // [確認_異常系] - err_range が "is out of range" を含む文字列であること。
-    EXPECT_THAT(err_range, HasSubstr("is out of range"));
+    // [確認_異常系] - err_range が "value of '--pid' must be at most 4294967295" を含む文字列であること。
+    EXPECT_THAT(err_range, HasSubstr("value of '--pid' must be at most 4294967295"));
+}
+
+// --pid の上限の値と 0 を「指定あり」として受け付け、--pid を指定しない場合は絞り込みなしで動作することの確認
+// [サブ手順参照 名前=etw_viewerTest.SetUp]
+TEST_F(etw_viewerTest, main_distinguishes_specified_pid_from_omitted_pid)
+{
+    // Arrange
+    // [状態] - --pid に上限の 4294967295 を指定する引数、0 を指定する引数、--pid を指定しない引数を用意する。
+    const char *max_argv[] = {"etw-viewer", "--pid", "4294967295"};
+    const char *zero_argv[] = {"etw-viewer", "--pid", "0"};
+    const char *omitted_argv[] = {"etw-viewer"};
+    etw_viewer_context captured_contexts[3] = {};
+    size_t captured_count = 0U;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_etw_session_check_access() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_etw_session_check_access() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat_, cplat_etw_session_check_access()).Times(3).WillRepeatedly(Return(CPLAT_OK));
+    // [Pre-Assert確認_正常系] - cplat_etw_session_start() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_etw_session_start() から、渡された context を捕捉して CPLAT_ERR_INVALID_ARGUMENT を返す。
+    EXPECT_CALL(mock_cplat_, cplat_etw_session_start(_, _, _, _, _))
+        .Times(3)
+        .WillRepeatedly(Invoke(
+            [&captured_contexts, &captured_count](const char *, const char *, cplat_etw_event_fn, void *context,
+                                                  cplat_etw_session **session_out)
+            {
+                captured_contexts[captured_count++] = *static_cast<const etw_viewer_context *>(context);
+                *session_out = nullptr;
+                return CPLAT_ERR_INVALID_ARGUMENT;
+            }));
+
+    // Act
+    // [手順] - --pid 4294967295 を指定して __real_main() を呼び出す。
+    (void)__real_main(3, const_cast<char **>(max_argv));
+    // [手順] - --pid 0 を指定して __real_main() を呼び出す。
+    (void)__real_main(3, const_cast<char **>(zero_argv));
+    // [手順] - --pid を指定せずに __real_main() を呼び出す。
+    (void)__real_main(1, const_cast<char **>(omitted_argv));
+
+    // Assert
+    ASSERT_EQ(3U, captured_count); // [確認_正常系] - セッションの開始が 3 回行われたこと。
+    // [確認_正常系] - --pid 4294967295 の has_process_id_filter が 1 であること。
+    EXPECT_EQ(1, captured_contexts[0].has_process_id_filter);
+    // [確認_正常系] - --pid 4294967295 の process_id_filter が UINT32_MAX であること。
+    EXPECT_EQ(UINT32_MAX, captured_contexts[0].process_id_filter);
+    // [確認_正常系] - --pid 0 の has_process_id_filter が 1 であること。(0 を「指定あり」として扱うことの確認)
+    EXPECT_EQ(1, captured_contexts[1].has_process_id_filter);
+    // [確認_正常系] - --pid 0 の process_id_filter が 0 であること。
+    EXPECT_EQ(0U, captured_contexts[1].process_id_filter);
+    // [確認_正常系] - --pid を指定しない場合の has_process_id_filter が 0 であること。(絞り込みなしで動作することの確認)
+    EXPECT_EQ(0, captured_contexts[2].has_process_id_filter);
 }
 
 #endif

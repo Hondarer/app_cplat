@@ -27,6 +27,7 @@
 
 #include <ctype.h>
 #include <inttypes.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -281,6 +282,15 @@ int trace_cli_process_line(trace_cli_session *session, const char *line)
 
     trim_right(buffer);
 
+    /* 項目の分割は LF を含む行を受け付けない。引用符で始まる字句から読む場合も同じ扱いにするため、先に検査する。 */
+    if (strchr(buffer, '\n') != NULL)
+    {
+        /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
+        (void)fprintf(stderr, "エラー: 入力行に改行を含めることはできません。\n");
+        cplat_free(buffer);
+        return -1;
+    }
+
     cursor = buffer;
     command = next_token(&cursor);
     if (command == NULL)
@@ -314,11 +324,12 @@ int trace_cli_process_line(trace_cli_session *session, const char *line)
 
 /*
  * 文字列の先頭から空白文字を読み飛ばす。
+ * 空白文字は、cplat_line_next_field() の項目の区切りと同じ 5 文字 (半角空白、\t、\v、\f、\r) とする。
  * 最初の非空白文字または終端文字へのポインターを返す。引数が NULL の場合は NULL を返す。
  */
 static char *skip_spaces(char *p)
 {
-    while (p != NULL && *p != '\0' && isspace((unsigned char)*p))
+    while (p != NULL && (*p == ' ' || *p == '\t' || *p == '\v' || *p == '\f' || *p == '\r'))
     {
         p++;
     }
@@ -378,7 +389,9 @@ static int is_null_keyword(const char *token)
 /*
  * 文字列から次のトークンを 1 個切り出し、cursor を次の位置へ進める。
  * クォート (' または ") で囲まれたトークンは、囲みを除去して内部の文字列を返す。
- * トークンを検出した場合はその先頭ポインターを返し、トークンがない場合または未終端クォートの場合は NULL を返す。
+ * クォートで始まらないトークンは cplat_line_next_field() で切り出す。
+ * トークンを検出した場合はその先頭ポインターを返し、トークンがない場合、未終端クォートの場合、
+ * または cplat_line_next_field() が失敗した場合は NULL を返す。
  */
 static char *next_token(char **cursor)
 {
@@ -421,17 +434,10 @@ static char *next_token(char **cursor)
     }
 
     /* 空白区切りの通常のトークンを切り出す。 */
-    start = p;
-
-    while (*p != '\0' && !isspace((unsigned char)*p))
+    if (cplat_line_next_field(&p, &start) != CPLAT_OK)
     {
-        p++;
-    }
-
-    if (*p != '\0')
-    {
-        *p = '\0';
-        p++;
+        *cursor = p;
+        return NULL;
     }
 
     *cursor = p;
@@ -600,7 +606,8 @@ static int parse_size_value(const char *token, size_t *value)
         return 0;
     }
 
-    if (cplat_parse_uint64(&parsed, token, 10) != CPLAT_OK)
+    /* size_t が 64 bit より小さい環境でも値が切れないよう、size_t の最大値を上限にする。 */
+    if (cplat_parse_uint64_range(&parsed, token, 10, 0U, (uint64_t)SIZE_MAX) != CPLAT_OK)
     {
         return 0;
     }

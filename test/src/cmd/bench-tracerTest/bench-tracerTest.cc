@@ -44,6 +44,42 @@ TEST(bench_tracerTest, rejects_invalid_numeric_arguments)
     }
 }
 
+// プロセス数とメッセージ数が、数値として解釈できない値と 1 以上 INT_MAX 以下の範囲の外の値の場合に、使い方を表示して 1 を返すことの確認
+TEST(bench_tracerTest, shows_usage_for_invalid_and_out_of_range_counts)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_stdio> mock_stdio;
+    // [状態] - 下限より小さい値、負の数、数値として解釈できない値、int の範囲を超える値を用意する。
+    const char *invalid[] = {"0", "-1", "abc", "99999999999"};
+    int results[8] = {0};
+    size_t index = 0;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - 測定用 tracer の生成が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_tracer_create(_)).Times(0);
+    // [Pre-Assert確認_異常系] - fprintf() が "usage: bench-tracer" を含む文字列を指定して 8 回呼び出されること。
+    // [Pre-Assert手順] - fprintf() から 0 を返す。
+    EXPECT_CALL(mock_stdio, fprintf(_, _, _, _, HasSubstr("usage: bench-tracer"))).Times(8).WillRepeatedly(Return(0));
+
+    // Act
+    for (const char *text : invalid)
+    {
+        const char *process_args[] = {"bench-tracer", "unused.log", text, "1"};
+        const char *message_args[] = {"bench-tracer", "unused.log", "1", text};
+        // [手順] - 各値をプロセス数に指定して __real_main() を呼び出す。
+        results[index++] = __real_main(4, const_cast<char **>(process_args));
+        // [手順] - 各値をメッセージ数に指定して __real_main() を呼び出す。
+        results[index++] = __real_main(4, const_cast<char **>(message_args));
+    }
+
+    // Assert
+    for (int result : results)
+    {
+        EXPECT_EQ(1, result); // [確認_異常系 回数=8] - __real_main() の戻り値が 1 であること。
+    }
+}
+
 // プロセス数とメッセージ数の積が int に収まらないとき、測定へ進まないことの確認
 TEST(bench_tracerTest, rejects_product_that_does_not_fit_in_int)
 {

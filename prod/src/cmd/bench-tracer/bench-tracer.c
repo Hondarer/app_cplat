@@ -109,25 +109,23 @@ int main(int argc, char **argv)
 
     if (argc > 2)
     {
-        if (cplat_parse_int(&processes, argv[2], 10) != CPLAT_OK)
+        /* 数値として解釈できない値と、1 以上 INT_MAX 以下の範囲の外の値は、どちらも使い方を表示する。 */
+        if (cplat_parse_int_range(&processes, argv[2], 10, 1, INT_MAX) != CPLAT_OK)
         {
+            /* 失敗の経路の使い方の表示であり、診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
+            (void)fprintf(stderr, "usage: bench-tracer [path [processes [messages]]]\n");
             return 1;
         }
     }
 
     if (argc > 3)
     {
-        if (cplat_parse_int(&messages, argv[3], 10) != CPLAT_OK)
+        if (cplat_parse_int_range(&messages, argv[3], 10, 1, INT_MAX) != CPLAT_OK)
         {
+            /* 失敗の経路の使い方の表示であり、診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
+            (void)fprintf(stderr, "usage: bench-tracer [path [processes [messages]]]\n");
             return 1;
         }
-    }
-
-    if (processes <= 0 || messages <= 0)
-    {
-        /* 失敗の経路の使い方の表示であり、診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
-        (void)fprintf(stderr, "usage: bench-tracer [path [processes [messages]]]\n");
-        return 1;
     }
 
     if (messages > INT_MAX / processes)

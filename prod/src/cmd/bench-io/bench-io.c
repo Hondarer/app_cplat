@@ -16,6 +16,7 @@
  */
 
 #include <assert.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -229,8 +230,10 @@ int main(int argc, char *argv[])
                                                  &api_list);
     (void)cplat_argparser_register_option_string(NULL, "--patterns", "LIST",
                                                  "測定するアクセス パターンを絞り込みます。", 0U, &pattern_list);
-    (void)cplat_argparser_register_option_int(NULL, "--min-ms", "MS", "1 試行の測定区間の下限 (ミリ秒)。", 0U, &min_ms);
-    (void)cplat_argparser_register_option_int(NULL, "--trials", "N", "1 条件あたりの試行回数。", 0U, &trials);
+    (void)cplat_argparser_register_option_int_range(NULL, "--min-ms", "MS", "1 試行の測定区間の下限 (ミリ秒)。", 0U,
+                                                    &min_ms, 1, INT_MAX);
+    (void)cplat_argparser_register_option_int_range(NULL, "--trials", "N", "1 条件あたりの試行回数。", 0U, &trials, 1,
+                                                    (int)BENCH_TIMER_MAX_TRIALS);
 
     if (cplat_snprintf(huge_help, sizeof(huge_help), "%u GB のケースを追加します。", BENCH_HUGE_FILE_GIB) != CPLAT_OK)
     {
@@ -268,14 +271,6 @@ int main(int argc, char *argv[])
         /* 終了コードはすでに失敗に決まっているため、この 2 つの表示の関数の戻り値は明示的に破棄する。 */
         (void)cplat_argparser_print_error_messages(stderr);
         (void)cplat_argparser_print_usage(stderr);
-        return EXIT_FAILURE;
-    }
-
-    if (min_ms <= 0 || trials <= 0 || (unsigned int)trials > BENCH_TIMER_MAX_TRIALS)
-    {
-        /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
-        (void)cplat_fprintf(stderr, "error: --min-ms は 1 以上、--trials は 1 以上 %u 以下を指定してください。\n",
-                            BENCH_TIMER_MAX_TRIALS);
         return EXIT_FAILURE;
     }
 

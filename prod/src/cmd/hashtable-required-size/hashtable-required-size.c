@@ -22,6 +22,7 @@
 #include <cplat/base/result.h>
 #include <cplat/console/console.h>
 #include <cplat/hashtable/hashtable.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -43,6 +44,7 @@ typedef struct hashtable_required_size_options
 } hashtable_required_size_options;
 
 static int register_options(hashtable_required_size_options *options);
+static int validate_selected_size(const char *name, const int value);
 
 int main(int argc, char **argv)
 {
@@ -90,22 +92,17 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    if (options.value_align < 0)
+    /*
+     * 選択された形式のキーと値の大きさが、指定されていて正の値であることを検証する。
+     * どの大きさが必要かは --variable-key と --variable-value の指定で変わり、登録の範囲では表せない。
+     */
+    if ((validate_selected_size((options.variable_key != 0) ? "--key-storage-size" : "--key-size",
+                                (options.variable_key != 0) ? options.key_storage_size : options.key_size) != 0) ||
+        (validate_selected_size((options.variable_value != 0) ? "--value-storage-size" : "--value-size",
+                                (options.variable_value != 0) ? options.value_storage_size : options.value_size) != 0))
     {
-        /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
-        (void)fprintf(stderr, "value alignment must not be negative.\n");
-        return EXIT_FAILURE;
-    }
-
-    /* キャパシティおよび選択された形式のキー・値サイズが正の値であることを検証する。 */
-    if ((options.capacity <= 0) ||
-        (((options.variable_key == 0) && (options.key_size <= 0)) ||
-         ((options.variable_key != 0) && (options.key_storage_size <= 0))) ||
-        (((options.variable_value == 0) && (options.value_size <= 0)) ||
-         ((options.variable_value != 0) && (options.value_storage_size <= 0))))
-    {
-        /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
-        (void)fprintf(stderr, "capacity and the selected field sizes must be positive.\n");
+        /* 終了コードはすでに失敗に決まっているため、戻り値は明示的に破棄する。 */
+        (void)cplat_argparser_print_error_messages(stderr);
         return EXIT_FAILURE;
     }
 
@@ -177,8 +174,8 @@ static int register_options(hashtable_required_size_options *options)
      * この関数の登録の関数の戻り値は明示的に破棄する。
      */
     (void)cplat_argparser_register_flag("-h", "--help", "show this help", &options->need_help);
-    (void)cplat_argparser_register_option_int("-c", "--capacity", "N", "number of slots", CPLAT_ARGPARSER_REQUIRED,
-                                              &options->capacity);
+    (void)cplat_argparser_register_option_int_range("-c", "--capacity", "N", "number of slots",
+                                                    CPLAT_ARGPARSER_REQUIRED, &options->capacity, 1, INT_MAX);
     (void)cplat_argparser_register_option_int("-k", "--key-size", "N", "bytes per fixed key", 0, &options->key_size);
     (void)cplat_argparser_register_option_int("-v", "--value-size", "N", "bytes per fixed value", 0,
                                               &options->value_size);
@@ -190,8 +187,9 @@ static int register_options(hashtable_required_size_options *options)
                                         &options->variable_key);
     (void)cplat_argparser_register_flag(NULL, "--variable-value", "store variable strings as values",
                                         &options->variable_value);
-    (void)cplat_argparser_register_option_int(
-        NULL, "--value-align", "N", "alignment boundary for fixed values (0 packs them)", 0, &options->value_align);
+    (void)cplat_argparser_register_option_int_range(NULL, "--value-align", "N",
+                                                    "alignment boundary for fixed values (0 packs them)", 0,
+                                                    &options->value_align, 0, INT_MAX);
     (void)cplat_argparser_register_flag(NULL, "--record-timestamp",
                                         "include per-record timestamps and generations in the management region",
                                         &options->record_timestamp);
@@ -204,4 +202,38 @@ static int register_options(hashtable_required_size_options *options)
     }
 
     return 0;
+}
+
+/*
+ * 選択された形式で必要な大きさのオプションが、指定されていて正の値であることを検証する。
+ * 省略された場合は CPLAT_ERR_MISSING_REQUIRED、0 以下の場合は CPLAT_ERR_OUT_OF_RANGE を、
+ * 引数解析の誤りとして記録して -1 を返す。問題がなければ 0 を返す。
+ */
+static int validate_selected_size(const char *name, const int value)
+{
+    int specified = 0;
+    int error = CPLAT_OK;
+
+    /* 名前は登録済みのオプションだけを渡すため、問い合わせは失敗しない。失敗した場合は省略として扱う。 */
+    if (cplat_argparser_is_specified(name, &specified) != CPLAT_OK || specified == 0)
+    {
+        error = CPLAT_ERR_MISSING_REQUIRED;
+    }
+    else if (value <= 0)
+    {
+        error = CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    if (error == CPLAT_OK)
+    {
+        return 0;
+    }
+
+    /*
+     * 記録の関数は、文言の複製に失敗しても誤りの種別を記録する。
+     * 呼び出し元が続けて表示し、終了コードは失敗に決まっているため、戻り値は明示的に破棄する。
+     */
+    (void)cplat_argparser_set_validation_error(error, name, NULL);
+
+    return -1;
 }

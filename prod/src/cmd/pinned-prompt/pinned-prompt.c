@@ -54,8 +54,6 @@ typedef struct pinned_prompt_cli_session
 } pinned_prompt_cli_session;
 
 static void complete_command(const char *line, size_t cursor, cplat_prompt_completions *completions, void *user_data);
-static char *skip_spaces(char *s);
-static int split_command(char *line, char **command, char **arg);
 static void decode_cli_escapes(char *s);
 static void print_help(cplat_pinned_prompt *screen);
 static void worker_init(pinned_prompt_cli_worker *worker, cplat_pinned_prompt *screen,
@@ -179,55 +177,6 @@ static void complete_command(const char *line, size_t cursor, cplat_prompt_compl
             (void)cplat_prompt_completions_add(completions, 0U, commands[i]);
         }
     }
-}
-
-static char *skip_spaces(char *s)
-{
-    while (*s == ' ' || *s == '\t')
-    {
-        s++;
-    }
-
-    return s;
-}
-
-static int split_command(char *line, char **command, char **arg)
-{
-    char *cursor;
-
-    cursor = line;
-    cursor = skip_spaces(cursor);
-    if (*cursor == '\0')
-    {
-        *command = NULL;
-        *arg = NULL;
-        return 0;
-    }
-
-    *command = cursor;
-
-    while (*cursor != '\0' && *cursor != ' ' && *cursor != '\t')
-    {
-        cursor++;
-    }
-
-    if (*cursor != '\0')
-    {
-        *cursor = '\0';
-        cursor++;
-    }
-
-    cursor = skip_spaces(cursor);
-    if (*cursor != '\0')
-    {
-        *arg = cursor;
-    }
-    else
-    {
-        *arg = NULL;
-    }
-
-    return 0;
 }
 
 /*
@@ -585,6 +534,7 @@ static void process_status(pinned_prompt_cli_session *session, const char *arg)
 {
     char *subcmd;
     char *subarg;
+    char *subcursor;
     char *arg_copy;
     int set_result = CPLAT_OK;
 
@@ -611,7 +561,18 @@ static void process_status(pinned_prompt_cli_session *session, const char *arg)
         return;
     }
 
-    (void)split_command(arg_copy, &subcmd, &subarg); /* split_command は常に 0 を返すため、戻り値は明示的に破棄する */
+    subcursor = arg_copy;
+    if (cplat_line_next_field(&subcursor, &subcmd) != CPLAT_OK)
+    {
+        (void)cplat_pinned_prompt_printf(
+            session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
+            "usage: status show|hide|set-top-left|set-top-right|set-bottom-left|set-bottom-right\n");
+        cplat_free(arg_copy);
+        return;
+    }
+
+    /* 残りが空文字列の場合は、引数なしとして扱う。 */
+    subarg = (*subcursor != '\0') ? subcursor : NULL;
 
     if (strcmp(subcmd, "show") == 0)
     {
@@ -775,6 +736,8 @@ static void process_line(pinned_prompt_cli_session *session, char *line)
     char *original_line;
     char *command;
     char *arg;
+    char *cursor;
+    int field_result;
 
     /*
      * 複製失敗の診断、入力の表示、コマンドの応答は利用者が画面で確認する対話の応答であるため、
@@ -789,13 +752,23 @@ static void process_line(pinned_prompt_cli_session *session, char *line)
         return;
     }
 
-    (void)split_command(line, &command, &arg); /* split_command は常に 0 を返すため、戻り値は明示的に破棄する */
-
-    if (command == NULL)
+    cursor = line;
+    field_result = cplat_line_next_field(&cursor, &command);
+    if (field_result != CPLAT_OK)
     {
+        /* コマンド名がない行 (CPLAT_ERR_EOF) は何もしない。LF を含む行は、行の解析の失敗として通知する。 */
+        if (field_result != CPLAT_ERR_EOF)
+        {
+            (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
+                                             "input line must not contain a line feed\n");
+        }
+
         cplat_free(original_line);
         return;
     }
+
+    /* 残りが空文字列の場合は、引数なしとして扱う。 */
+    arg = (*cursor != '\0') ? cursor : NULL;
 
     (void)cplat_pinned_prompt_printf(session->screen, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, "echo: %s\n", original_line);
     cplat_free(original_line);

@@ -24,6 +24,8 @@ extern "C"
                                                             const char **service_out, const char **message_out,
                                                             uint32_t *process_id_out);
 
+    extern int test_trace_etw_session_parse_guid(const char *str, GUID *guid);
+
     extern void test_trace_etw_session_set_stop_abandon_timeout_ms(int timeout_ms);
 
     extern void test_trace_etw_session_reset_stop_abandon_timeout_ms(void);
