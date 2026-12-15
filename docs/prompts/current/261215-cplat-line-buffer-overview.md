@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 22:41:29 JST
+最終更新日時: 2026-12-15 22:41:51 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -49,7 +49,7 @@
     - ✅ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md) (codex がコーディング規範、api-cheatsheet、crt.md (CPLAT-CRT-FUNC-011 の具体化と 012 の追加)、prompt.md (CPLAT-PROMPT-FUNC-012、013 の追加) を更新し、prompt の TESTING.md の古い記載をまとめ役が直した。check_functional_spec が成功 (596 件))
     - 🔁️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (Windows 側のセッションでの確認は成功。CI 49459199303 は Linux の 3 ジョブが失敗し、テストを直して再実行。CI 49497729181 は ol8 だけが ipcClientTest の異常終了で失敗し、失敗したジョブを再実行中)
     - 🔁️ 4.7. 受入条件への適合確認 (条件 1 から 5 はテストとの対応づけを完了。条件 6 は CI の再実行の結果を待つ)
-    - ⏸️ 4.8. 簡易 ADR の最終確認
+    - ✅ 4.8. 簡易 ADR の最終確認 (LADR-001 から 006 の決定が、公開ヘッダー、実装、規範、porter-test の上限 (メッセージの上限に 1024 バイトを加える) と一致。覆った決定が「決定」に残っていないことも確認)
     - ⏸️ 4.9. 残課題一覧 (`261215-cplat-line-buffer-backlog.md`) の再構築と整理、対策元の残課題一覧の最終状態の記録
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
@@ -148,6 +148,7 @@
 | 2026-12-15 17:28 | CI の失敗と修正 | CI 49459199303 は Linux の 3 ジョブ (ol8、ol9、ol10) で benchReportTest の 3 件が失敗しました。bench_report.c の `cplat_fopen` を `"rb"` にした変更にテストの期待値 (`"r"`) が追随していませんでした。ol10 では stdioFailureInjectionTest の `decltype(&fclose)` が `-Wignored-attributes` の警告になりました。テストを直し、CI を再実行します |
 | 2026-12-15 21:46 | CI の再実行 | CI 49497729181 (root 4e315e39) は、ol9、ol10、Windows、docs、警告のまとめが成功し、`*-warns` はありませんでした。ol8 だけが、この案件と関係のない ipcClientTest の異常終了で失敗しました。過去の実行では同じテストが ol8 で成功しているため一過性と判断し、失敗したジョブを再実行しました。事象は残課題一覧の BL-001 に記録しました |
 | 2026-12-15 22:41 | 受入条件の照合 | 受入条件 1 から 5 を、テストとの対応づけで確かめました。結果は「反映と検証の記録」に記録しました。条件 6 は CI 49497729181 の再実行の結果で確かめます |
+| 2026-12-15 22:41 | 簡易 ADR の最終確認 | LADR-001 から LADR-006 の決定と、成果物 (公開ヘッダーの 3 関数、`cplat_fgets` の修正、`"rb"` の規範、移行の範囲、porter-test の上限) が一致することを確かめました |
 
 ## 反映と検証の記録
 
