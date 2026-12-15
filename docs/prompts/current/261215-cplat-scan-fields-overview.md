@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-16 01:59:13 JST
+最終更新日時: 2026-12-16 07:23:54 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261214-cplat-scan-fields-backlog.md、261214-cplat-scan-fields-advisory.md
@@ -54,8 +54,8 @@
     - ✅ 4.4. 各 app の移行 (行の解析と数値変換): cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sample (Linux で確認。Windows 専用の変更は 4.6)
     - ✅ 4.5. 各 app の移行 (引数解析): cplat、porter、process-orchestration-sample (Linux で確認。Windows 専用の変更は 4.6)
     - ✅ 4.6. Windows での確認 (Windows 側のセッションに依頼) (Windows 側のセッションで全項目が成功。stringTest は修正後の再確認で 78 件成功)
-    - 🔁️ 4.7. 全体の確認 (注記と残存確認の grep、機能仕様の検証、サブモジュールの参照の更新、CI) ← **CURRENT**
-    - ⏸️ 4.8. 受入条件との照合と、簡易 ADR の最終確認
+    - ✅ 4.7. 全体の確認 (注記と残存確認の grep、機能仕様の検証、サブモジュールの参照の更新、CI) (CI 49596443621 の全ジョブが成功、`*-warns` なし)
+    - 🔁️ 4.8. 受入条件との照合と、簡易 ADR の最終確認 (照合表の作成を実装の委譲先に依頼) ← **CURRENT**
     - ⏸️ 4.9. 残課題一覧の再構築と整理、起点の残課題一覧の最終状態の記録
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
@@ -185,6 +185,7 @@
 | 2026-12-16 00:57 | 4.4 と 4.5 の完了と 4.6 の依頼 | Fable が各 app の移行を終え、Linux の局所テストが成功しました。cplat f8155cd7、porter 71e8aed、root a0c0c315 にコミットし、Windows 側のセッションに 4.6 の確認を依頼しました |
 | 2026-12-16 01:52 | 4.6 の Windows の確認と修正 | Windows 側のセッションの確認で、crt/stringTest だけがリンクに失敗しました。使用例のテストの翻訳単位が mock_cplat.h をインクルードしておらず、Windows で実装オブジェクトが取り込まれなかったためです。インクルードを加え (cplat b84bd895)、stringTest だけの再確認を依頼しました |
 | 2026-12-16 01:59 | 4.6 の完了と 4.7 の着手 | Windows 側のセッションの再確認で stringTest が 78 件成功し (末尾の `%` のテストも成功)、4.6 を完了にしました。4.7 で、注記のない `cplat_sscanf` の確認 (0 件)、ストリーム版の 4 関数の残存確認 (0 件)、機能仕様の検証 (要件 604 件) を行い、CI を起動しました |
+| 2026-12-16 07:23 | 4.7 の完了と 4.8 の着手 | CI 49596443621 (root 633c3f11) の全ジョブが成功し、`*-warns` のアーティファクトはありませんでした。4.7 を完了にし、4.8 の受入条件とテストの照合表の作成を、実装の委譲先に依頼しました |
 
 ## 反映と検証の記録
 
@@ -246,3 +247,5 @@
 失敗: crt/stringTest のリンク (LNK2019 が 6 件)。原因と修正は経緯のとおりです。末尾の `%` を標準関数に渡すテストの期待値 (戻り値 1、値 12) は、MSVC の CRT の `vsscanf` を直接呼んで一致を確かめました。stringTest の再確認を待っています。
 
 stringTest の再確認 (Windows 側のセッション、cplat b84bd895): 78 件すべて成功し、`vsscanf_does_not_reject_incomplete_conversion_at_end` も成功しました。内容のある `.warn` はありません。
+
+CI 49596443621 (2026-12-16 07:23、root 633c3f11): ol8、ol9、ol10、Windows、docs、verify-gen、警告のまとめ、deploy-pages がすべて成功しました。`*-warns` のアーティファクトはありません。注釈は、Pages の成果物が 1 GB を超えた (1093370297 バイト) という警告 1 件だけで、この案件の変更とは関係しません。
