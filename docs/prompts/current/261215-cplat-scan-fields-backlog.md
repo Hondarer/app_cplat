@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-15 19:19:15 JST
+最終更新日時: 2026-12-15 19:33:44 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261215-cplat-scan-fields-overview.md、261215-cplat-scan-fields-design.md、261215-cplat-scan-fields-discussion.md、261215-cplat-scan-fields-lightadr.md (削除あり)
