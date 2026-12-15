@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 17:28:28 JST
+最終更新日時: 2026-12-15 21:46:48 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -47,7 +47,7 @@
     - ✅ 4.3. cplat の利用箇所の移行 (trace-cli、pinned-prompt、bench-io) とテスト (codex が移行し、レビューの指摘で pinned-prompt の作業用の配列 2 つを行の複製に置き換えた。trace-cliTest、pinned-promptTest (8 件)、bench-ioTest が成功し、3 つの検査は 0 件。cplat 5a111ced)
     - ✅ 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト (codex が移行し、porter-bench.cc の読み込みはレビューで既定の上限と読み捨てに直した。string-catalog-filter-sampleTest、sampleFilterTest、patchTest、structMetaSampleTest (8 件)、porterTestOutputTest (24 件)、porterTestOutputTracerTest が成功し、変更した .c の 3 つの検査は 0 件。porter 77d2be4、ルート 943fa991)
     - ✅ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md) (codex がコーディング規範、api-cheatsheet、crt.md (CPLAT-CRT-FUNC-011 の具体化と 012 の追加)、prompt.md (CPLAT-PROMPT-FUNC-012、013 の追加) を更新し、prompt の TESTING.md の古い記載をまとめ役が直した。check_functional_spec が成功 (596 件))
-    - 🔁️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (Windows 側のセッションでの確認は成功。CI 49459199303 は Linux の 3 ジョブが失敗し、テストを直して再実行)
+    - 🔁️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (Windows 側のセッションでの確認は成功。CI 49459199303 は Linux の 3 ジョブが失敗し、テストを直して再実行。CI 49497729181 は ol8 だけが ipcClientTest の異常終了で失敗し、失敗したジョブを再実行中)
     - ⏸️ 4.7. 受入条件への適合確認
     - ⏸️ 4.8. 簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧 (`261215-cplat-line-buffer-backlog.md`) の再構築と整理、対策元の残課題一覧の最終状態の記録
@@ -146,6 +146,7 @@
 | 2026-12-15 12:57 | 4.5 の完了と CI の起動 | codex の 4.5 をレビューし、prompt の TESTING.md に残っていた古い記載 (非 TTY の `cplat_fgets`) を直しました。4.5 をコミットし、CI を起動します |
 | 2026-12-15 13:35 | Windows での確認の完了 | Windows 側のセッションで、ルート 51a28f0c (cplat 150aa88d、porter 77d2be49) の局所確認がすべて成功しました。stdio.h の Doxygen の `fgets` の推奨を直しました (cplat 44219c54。空白区切り行解析の案件の調査で判明) |
 | 2026-12-15 17:28 | CI の失敗と修正 | CI 49459199303 は Linux の 3 ジョブ (ol8、ol9、ol10) で benchReportTest の 3 件が失敗しました。bench_report.c の `cplat_fopen` を `"rb"` にした変更にテストの期待値 (`"r"`) が追随していませんでした。ol10 では stdioFailureInjectionTest の `decltype(&fclose)` が `-Wignored-attributes` の警告になりました。テストを直し、CI を再実行します |
+| 2026-12-15 21:46 | CI の再実行 | CI 49497729181 (root 4e315e39) は、ol9、ol10、Windows、docs、警告のまとめが成功し、`*-warns` はありませんでした。ol8 だけが、この案件と関係のない ipcClientTest の異常終了で失敗しました。過去の実行では同じテストが ol8 で成功しているため一過性と判断し、失敗したジョブを再実行しました。事象は残課題一覧の BL-001 に記録しました |
 
 ## 反映と検証の記録
 
@@ -154,3 +155,5 @@
 4.6 の Windows の局所確認 (2026-12-15 13:35、Windows 側のセッション): cplat の prod/libsrc と mock_cplat を作り直し、stdioTest (63 件)、promptWindowsTest (24 件)、promptTest (80 件)、promptEditTest (63 件)、pinnedPromptTest (63 件)、promptPlatformTest (4 件)、exportTest (2 件)、trace-cliTest (18 件)、pinned-promptTest (8 件)、bench-ioTest (8 件)、porterTestOutputTest (24 件)、porterTestOutputTracerTest (2 件)、string-catalog-filter-sampleTest (3 件)、sampleFilterTest (29 件)、patchTest (18 件)、structMetaSampleTest (7 件) が成功しました。コマンドのビルド (trace-cli、pinned-prompt、bench-io、porter-test、porter-bench、string-catalog-filter-sample、struct-meta) も成功し、4 つの app に内容のある `.warn` はありません。
 
 4.6 の CI 49459199303 (ルート 20a99b68): Windows、docs は成功しました。Linux の 3 ジョブは benchReportTest の 3 件 (`cplat_fopen` のモードの期待値が `"r"` のまま) で失敗しました。警告のアーティファクトは linux-ol10-warns の 1 件で、stdioFailureInjectionTest.cc の `decltype(&fclose)` に対する `-Wignored-attributes` (3 か所) です。porter の Doxygen の警告は出ていません。期待値を `"rb"` に直し、削除子を関数オブジェクト `FileCloser` に替えました。Linux の局所テスト (benchReportTest 3 件、stdioTest) は成功し、`.warn` はありません。
+
+CI 49497729181 の結果 (2026-12-15 21:46): ol9、ol10、Windows、docs、警告のまとめは成功し、`*-warns` のアーティファクトはありませんでした。ol8 は Run tests で失敗しました。原因は `ipcClientTest.ClientOpenLockCreateFailure` の異常終了 (`CPLAT_ABORT: local lock を破棄できません`、`sync_linux.c` 255 行、終了コード 134) で、同じバッチの残り 24 件が未実行になりました。この案件の変更 (行の領域、対話の入力、benchReport、stdioTest) とは関係がありません。CI 49459199303 では同じテストが ol8 で成功しているため一過性と判断し、失敗したジョブを再実行しています (attempt 2)。
