@@ -9,5 +9,6 @@ ADD_SRCS := \
 	$(MYAPP_DIR)/prod/libsrc/cplat/base/result.c
 
 # ライブラリの指定
-# mock_cplat は、定義ファイルを読む使用例のテストが行の読み取りと一時ファイルの操作に使う
+# mock_cplat は、定義ファイルを読む使用例のテストが行の読み取りと一時ファイルの操作に使う。
+# Windows で実装オブジェクトを取り込むため、テストの翻訳単位は mock_cplat.h をインクルードする
 LIBS += mock_libc mock_cplat

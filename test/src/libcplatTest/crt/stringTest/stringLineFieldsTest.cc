@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_cplat.h>
 #include <cplat/crt/stdio.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/crt/string.h>
