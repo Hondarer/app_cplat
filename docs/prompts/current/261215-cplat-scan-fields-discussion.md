@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-15 19:18:37 JST
+最終更新日時: 2026-12-15 19:25:05 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-scan-fields-overview.md`、`261214-cplat-scan-fields-backlog.md` (未作成・削除あり)
@@ -3233,3 +3233,78 @@ error: value of '--port' is out of range
 **Related**
 
 [Q-051](#q-051-引数解析の範囲指定の全体案)、[Q-052](#q-052-範囲を指定する登録関数の形)
+
+### Q-055 項目が指定されたかを知る手段
+
+**Status**
+
+未回答
+
+**Question**
+
+argparser で、省略できる整数の項目が指定されたかどうかを、利用側はどの手段で知りますか?
+
+**Context**
+
+[Q-053](#q-053-範囲を指定できる型) の B で、`int` に収まらない値を文字列で受け取っている 2 か所を、`int64_t` と `uint64_t` の登録へ移行すると決まりました。最終仕様を書く中で、移行後のコードが成り立たない点が見つかりました。
+
+2 か所とも、省略できる項目です。現在は、文字列の格納先が NULL のままかどうかで、指定されたかを判定しています。
+
+```c
+/* porter-test (現在): service_id は省略できる位置引数 */
+if (service_id_arg != NULL)
+{
+    positional_count++;
+}
+
+/* etw-viewer (現在): --pid は省略できるオプション */
+if (pid_value != NULL)
+{
+    rc = parse_process_id_arg(pid_value, &options.process_id_filter);
+}
+```
+
+整数の格納先には NULL がありません。解析の前に入れておいた既定値のままかどうかで判定するには、指定されることのない値が必要です。しかし `service_id` は `int64_t` の全範囲が正しい値のため、そのような値がありません。argparser には、項目が指定されたかどうかを返す API がありません。
+
+```c
+/* 案 A: 名前で問い合わせる関数を追加する (ハンドル版も追加) */
+int specified = 0;
+rc = cplat_argparser_is_specified("service_id", &specified);
+if (rc == CPLAT_OK && specified != 0) { ... }
+
+/* 案 B: 登録のときに、指定の有無の格納先を渡す (範囲付きの登録関数の引数を 1 個増やす) */
+int service_id_specified = 0;
+(void)cplat_argparser_register_positional_int64_range("service_id", "サービス ID。", CPLAT_ARGPARSER_OPTIONAL,
+                                                      &service_id, &service_id_specified, INT64_MIN, INT64_MAX);
+
+/* 案 C: API を追加しない。2 か所は移行せず、現在どおり文字列で受け取って範囲付きの変換を呼ぶ */
+```
+
+| 観点 | 案 A | 案 B | 案 C |
+| --- | --- | --- | --- |
+| 名前の誤り | 実行時に分かります (登録されていない名前は `CPLAT_ERR_NOT_FOUND`) | 起こりません | 起こりません |
+| 関数の数 | 2 個の追加 (既定のパーサーの版とハンドルの版) | 登録関数の全 48 個の引数が 1 個増えます | 増えません |
+| 世間の事例 | Go の `flag.Visit`、CLI11 の `count()`、clap の `contains_id` | Python の `argparse` は既定値 `None` で表します (C にはない形) | なし |
+| ほかの型への効果 | 文字列、フラグ、配列も含め、すべての項目で使えます | 整数の登録だけです | なし |
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 名前で問い合わせる関数を追加する
+- [ ] B: 登録のときに、指定の有無の格納先を渡す
+- [ ] C: API を追加せず、2 か所は移行しない
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 世間の事例に近く学習コストが少ない。すべての種類の項目に効く  
+理由: 指定の有無は、整数に限らず項目一般の性質で、事例も名前による問い合わせが主流です。登録されていない名前はエラーとして返るため、誤りは見落とされません。B は名前の誤りが起こらない点で安全ですが、整数の登録関数すべての引数が増え、指定の有無が要らない大多数の呼び出しにも負担がかかります。C は、[Q-053](#q-053-範囲を指定できる型) で決めた移行の一部を取りやめることになります。
+
+**Related**
+
+[Q-052](#q-052-範囲を指定する登録関数の形)、[Q-053](#q-053-範囲を指定できる型)
