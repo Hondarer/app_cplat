@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 19:33:44 JST
+最終更新日時: 2026-12-15 21:02:25 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261214-cplat-scan-fields-backlog.md、261214-cplat-scan-fields-advisory.md
@@ -48,8 +48,8 @@
     - ✅ 3.3. 最終仕様への BL-001 と BL-002 の追加 (Fable が追加と 2 回の改訂を行い、まとめ役が確認して条件付きの検査の結果コードを補記)
     - ✅ 3.4. 最終仕様の承認の受付 (第 2 ゲート。BL-001 と BL-002 を加えた最終仕様で改めて依頼)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (段階に分けて進める。ユーザーの了承済み)
-    - 🔁️ 4.1. cplat の基盤 (行の解析と数値変換): 機能仕様、`CPLAT_ERR_MULTIPLE_LINES`、項目分割の 2 関数、範囲付きの整数変換の 17 関数、`cplat_sscanf` の拒否、4 関数の廃止、mock_cplat、テスト、規範と逆引き ← **CURRENT**
-    - ⏸️ 4.2. コメントと空行の読み飛ばし: `cplat_line_strip_comment`、`cplat_line_is_blank`、機能仕様、mock_cplat、テスト、規範と逆引き
+    - ✅ 4.1. cplat の基盤 (行の解析と数値変換): 機能仕様、`CPLAT_ERR_MULTIPLE_LINES`、項目分割の 2 関数、範囲付きの整数変換の 17 関数、`cplat_sscanf` の拒否、4 関数の廃止、mock_cplat、テスト、規範と逆引き
+    - 🔁️ 4.2. コメントと空行の読み飛ばし: `cplat_line_strip_comment`、`cplat_line_is_blank`、機能仕様、mock_cplat、テスト、規範と逆引き ← **CURRENT**
     - ⏸️ 4.3. 引数解析: 範囲付きと 64 bit の登録の 40 関数、既存の 8 関数の実装の変更、`cplat_argparser_is_specified` の 2 関数、文言、機能仕様、mock_cplat、テスト、規範と逆引き
     - ⏸️ 4.4. 各 app の移行 (行の解析と数値変換): cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sample
     - ⏸️ 4.5. 各 app の移行 (引数解析): cplat、porter、process-orchestration-sample
@@ -180,6 +180,7 @@
 | 2026-12-15 19:28 | 第 1 ゲートの再通過 | ユーザーが [Q-055](261215-cplat-scan-fields-discussion.md#q-055-項目が指定されたかを知る手段) に A (名前で問い合わせる関数を追加) と回答しました (19:28 保存)。LADR-009 に反映し、版 10 で第 1 ゲートを再通過しました。最終仕様への反映を Fable に委譲しました |
 | 2026-12-15 19:31 | 最終仕様の提示 (BL-001 と BL-002 を含む) | Fable が Q-055 と 8 件の決定を最終仕様に反映しました。報告された 5 件のうち、`--pid 0` は既存の別のフラグで指定の有無を持つため問題なく、hashtable-required-size の条件付きの検査の結果コード (省略は `CPLAT_ERR_MISSING_REQUIRED`、0 以下は `CPLAT_ERR_OUT_OF_RANGE`) をまとめ役が補記しました。残り 3 件 (空の名前は `CPLAT_ERR_NOT_FOUND`、変換に失敗した項目も指定ありとする、終了コードは実装時に全件確認) は下書きのとおりとし、第 2 ゲートの承認を依頼します |
 | 2026-12-15 19:33 | 第 2 ゲートの通過 | ユーザーが「cplat scanf の最終仕様を承認します。」と回答しました。BL-001 と BL-002 を含む最終仕様 (cplat df0655d1) に従い、4.1 から段階ごとに着手します |
+| 2026-12-15 21:02 | 4.1 の完了 | Fable が cplat の基盤を実装し、局所テストが成功しました。仕様にない細部の扱いを「反映と検証の記録」に記録しました。4.2 と 4.3 を同じ Fable に順に依頼しました |
 
 ## 反映と検証の記録
 
@@ -193,3 +194,19 @@
 - `isspace`: 既定の C ロケールと、`setlocale(LC_ALL, "")` の後 (`Japanese_Japan.932`、マニフェスト付きで `Japanese_Japan.utf8`) のどれでも、真になるのは 0x09 から 0x0D と 0x20 だけでした。
 
 作業後の対応箇所、検証結果、未完了項目は、実装の後に記録します。
+
+### cplat の基盤の実装 (2026-12-15 21:02)
+
+対応箇所: 結果コード `CPLAT_ERR_MULTIPLE_LINES` (-32) と文言、`cplat_line_split_fields`、`cplat_line_next_field`、範囲付きの整数変換の 17 関数、`cplat_sscanf` と `cplat_vsscanf` の書式の拒否、ストリーム版の scanf 系 4 関数の廃止、mock_cplat (追加 19、削除 4)、機能仕様の要件 CPLAT-CRT-FUNC-013 から 015、コーディング規範、公開 API の逆引き。
+
+検証結果: `prod/libsrc/cplat` と `test/libsrc/mock_cplat` の `make` が成功しました。局所テストは stringTest 64 件、stdlibTest 176 件、stdioTest 60 件、exportTest 2 件、resultTest 4 件、errorMessageTest 16 件がすべて成功しました。`string.c` は行 100%、分岐 94%、`stdlib.c` は行と分岐が 100% です。内容のある `.warn` はありません。C の 3 検査、機能仕様の検証 (要件 599 件)、text_style_jp も指摘なしです。
+
+最終仕様に書かれていない細部は、次のとおり扱いました。いずれも最終仕様の決定から一意に導けるため、新しい Q にしていません。
+
+- 受入条件 C-2 の確認先: 最終仕様は `cplat_error_message` と書いていますが、結果コードから文言を得る関数は `cplat_result_to_string` です。こちらで確認しました。
+- `%*ms` のように `*` と `m` を両方持つ変換指定も拒否します (`m` 修飾子を拒否するという決定どおり)。
+- `format` が NULL の場合と、末尾に変換指定子のない `%` がある場合は、従来どおり標準関数に渡します (最終仕様は動作を変えていません)。末尾の `%` のテストの戻り値は glibc の動作に依存するため、4.6 で MSVC の結果を確かめます。
+- コーディング規範の scanf 系の節にあった、Coverity と ASan で幅のない `%s` を検出する確認の NOTE を削除しました。改定後の規範は `%s` を幅の有無によらず使わないため、前提がなくなりました。
+- 汎用規範 (app/general) は変更していません (最終仕様の反映先は cplat の規範)。
+
+未完了: Windows/MSVC での確認 (4.6)。`trace_etw_session.c` の GUID の解析への注記 (受入条件 D-3) は 4.4 で移行します。

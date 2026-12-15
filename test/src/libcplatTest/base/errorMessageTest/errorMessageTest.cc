@@ -44,6 +44,7 @@ static std::vector<int> all_error_codes()
                             CPLAT_ERR_INVALID_PATTERN,
                             CPLAT_ERR_INVALID_ENCODING,
                             CPLAT_ERR_MALFORMED_DEFINITION,
+                            CPLAT_ERR_MULTIPLE_LINES,
                             CPLAT_ERR_EOF,
                             CPLAT_ERR_CANCELED,
                             CPLAT_ERR_IN_PROGRESS,
@@ -112,6 +113,22 @@ TEST_F(errorMessageTest, would_block_has_specific_text)
     // Assert
     // [確認_正常系] - CPLAT_ERR_WOULD_BLOCK に対する説明が "operation would block" であること。
     EXPECT_STREQ("operation would block", text);
+}
+
+// 複数の行を含む入力を表す結果コードに固有の説明を返すことの確認
+TEST_F(errorMessageTest, multiple_lines_has_specific_text)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - CPLAT_ERR_MULTIPLE_LINES を指定して cplat_result_to_string() を呼び出す。
+    const char *text = cplat_result_to_string(CPLAT_ERR_MULTIPLE_LINES);
+
+    // Assert
+    // [確認_正常系] - cplat_result_to_string() の戻り値が "input contains multiple lines" であること。(未知の結果コードの文言にならないことの確認)
+    EXPECT_STREQ("input contains multiple lines", text);
 }
 
 // 変換表に加えた結果コードが固有の説明になることの確認

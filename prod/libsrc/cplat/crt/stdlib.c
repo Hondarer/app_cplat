@@ -704,6 +704,515 @@ int cplat_parse_ulonglong(unsigned long long *value_out, const char *text, const
 
 /* Doxygen コメントは、宣言に記載 */
 
+int cplat_parse_int8_range(int8_t *value_out, const char *text, const int base, const int8_t min_value,
+                           const int8_t max_value)
+{
+    int8_t value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_int8(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_int16_range(int16_t *value_out, const char *text, const int base, const int16_t min_value,
+                            const int16_t max_value)
+{
+    int16_t value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_int16(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_int32_range(int32_t *value_out, const char *text, const int base, const int32_t min_value,
+                            const int32_t max_value)
+{
+    int32_t value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_int32(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_int64_range(int64_t *value_out, const char *text, const int base, const int64_t min_value,
+                            const int64_t max_value)
+{
+    int64_t value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_int64(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_uint8_range(uint8_t *value_out, const char *text, const int base, const uint8_t min_value,
+                            const uint8_t max_value)
+{
+    uint8_t value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_uint8(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_uint16_range(uint16_t *value_out, const char *text, const int base, const uint16_t min_value,
+                             const uint16_t max_value)
+{
+    uint16_t value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_uint16(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_uint32_range(uint32_t *value_out, const char *text, const int base, const uint32_t min_value,
+                             const uint32_t max_value)
+{
+    uint32_t value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_uint32(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_uint64_range(uint64_t *value_out, const char *text, const int base, const uint64_t min_value,
+                             const uint64_t max_value)
+{
+    uint64_t value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_uint64(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_char_range(char *value_out, const char *text, const int base, const char min_value,
+                           const char max_value)
+{
+    char value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_char(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_schar_range(signed char *value_out, const char *text, const int base, const signed char min_value,
+                            const signed char max_value)
+{
+    signed char value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_schar(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_uchar_range(unsigned char *value_out, const char *text, const int base, const unsigned char min_value,
+                            const unsigned char max_value)
+{
+    unsigned char value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_uchar(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_short_range(short *value_out, const char *text, const int base, const short min_value,
+                            const short max_value)
+{
+    short value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_short(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_ushort_range(unsigned short *value_out, const char *text, const int base,
+                             const unsigned short min_value, const unsigned short max_value)
+{
+    unsigned short value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_ushort(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_int_range(int *value_out, const char *text, const int base, const int min_value, const int max_value)
+{
+    int value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_int(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_uint_range(unsigned int *value_out, const char *text, const int base, const unsigned int min_value,
+                           const unsigned int max_value)
+{
+    unsigned int value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_uint(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_longlong_range(long long *value_out, const char *text, const int base, const long long min_value,
+                               const long long max_value)
+{
+    long long value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_longlong(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_parse_ulonglong_range(unsigned long long *value_out, const char *text, const int base,
+                                const unsigned long long min_value, const unsigned long long max_value)
+{
+    unsigned long long value;
+    int ret;
+
+    if (value_out == NULL || min_value > max_value)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に出力先を変更しないため、一時領域へ変換し、範囲の検査に合格した場合だけ格納する。 */
+    ret = cplat_parse_ulonglong(&value, text, base);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (value < min_value || value > max_value)
+    {
+        return CPLAT_ERR_OUT_OF_RANGE;
+    }
+
+    *value_out = value;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_parse_double(double *value_out, const char *text)
 {
     char *end;

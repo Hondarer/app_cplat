@@ -453,6 +453,464 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_parse_ulonglong(unsigned long long *value_out, const char *text, int base);
 
     /**
+     *  @brief          文字列を 8 bit 符号付き整数へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_int8 と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_int8_range(int8_t *value_out, const char *text, int base, int8_t min_value,
+                                                      int8_t max_value);
+
+    /**
+     *  @brief          文字列を 16 bit 符号付き整数へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_int16 と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_int16_range(int16_t *value_out, const char *text, int base,
+                                                       int16_t min_value, int16_t max_value);
+
+    /**
+     *  @brief          文字列を 32 bit 符号付き整数へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_int32 と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_int32_range(int32_t *value_out, const char *text, int base,
+                                                       int32_t min_value, int32_t max_value);
+
+    /**
+     *  @brief          文字列を 64 bit 符号付き整数へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_int64 と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_int64_range(int64_t *value_out, const char *text, int base,
+                                                       int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          文字列を 8 bit 符号なし整数へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_uint8 と同じです。\n
+     *  符号 `'-'` で始まる文字列は、負のゼロも含めて範囲外として拒否します。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *                  符号 `'-'` で始まる入力も、この結果になります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_uint8_range(uint8_t *value_out, const char *text, int base,
+                                                       uint8_t min_value, uint8_t max_value);
+
+    /**
+     *  @brief          文字列を 16 bit 符号なし整数へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_uint16 と同じです。\n
+     *  符号 `'-'` で始まる文字列は、負のゼロも含めて範囲外として拒否します。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *                  符号 `'-'` で始まる入力も、この結果になります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_uint16_range(uint16_t *value_out, const char *text, int base,
+                                                        uint16_t min_value, uint16_t max_value);
+
+    /**
+     *  @brief          文字列を 32 bit 符号なし整数へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_uint32 と同じです。\n
+     *  符号 `'-'` で始まる文字列は、負のゼロも含めて範囲外として拒否します。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *                  符号 `'-'` で始まる入力も、この結果になります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_uint32_range(uint32_t *value_out, const char *text, int base,
+                                                        uint32_t min_value, uint32_t max_value);
+
+    /**
+     *  @brief          文字列を 64 bit 符号なし整数へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_uint64 と同じです。\n
+     *  符号 `'-'` で始まる文字列は、負のゼロも含めて範囲外として拒否します。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *                  符号 `'-'` で始まる入力も、この結果になります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_uint64_range(uint64_t *value_out, const char *text, int base,
+                                                        uint64_t min_value, uint64_t max_value);
+
+    /**
+     *  @brief          文字列を `char` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_char と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_char_range(char *value_out, const char *text, int base, char min_value,
+                                                      char max_value);
+
+    /**
+     *  @brief          文字列を `signed char` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_schar と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_schar_range(signed char *value_out, const char *text, int base,
+                                                       signed char min_value, signed char max_value);
+
+    /**
+     *  @brief          文字列を `unsigned char` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_uchar と同じです。\n
+     *  符号 `'-'` で始まる文字列は、負のゼロも含めて範囲外として拒否します。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *                  符号 `'-'` で始まる入力も、この結果になります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_uchar_range(unsigned char *value_out, const char *text, int base,
+                                                       unsigned char min_value, unsigned char max_value);
+
+    /**
+     *  @brief          文字列を `short` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_short と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_short_range(short *value_out, const char *text, int base, short min_value,
+                                                       short max_value);
+
+    /**
+     *  @brief          文字列を `unsigned short` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_ushort と同じです。\n
+     *  符号 `'-'` で始まる文字列は、負のゼロも含めて範囲外として拒否します。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *                  符号 `'-'` で始まる入力も、この結果になります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_ushort_range(unsigned short *value_out, const char *text, int base,
+                                                        unsigned short min_value, unsigned short max_value);
+
+    /**
+     *  @brief          文字列を `int` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_int と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_int_range(int *value_out, const char *text, int base, int min_value,
+                                                     int max_value);
+
+    /**
+     *  @brief          文字列を `unsigned int` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_uint と同じです。\n
+     *  符号 `'-'` で始まる文字列は、負のゼロも含めて範囲外として拒否します。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *                  符号 `'-'` で始まる入力も、この結果になります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_uint_range(unsigned int *value_out, const char *text, int base,
+                                                      unsigned int min_value, unsigned int max_value);
+
+    /**
+     *  @brief          文字列を `long long` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_longlong と同じです。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_longlong_range(long long *value_out, const char *text, int base,
+                                                          long long min_value, long long max_value);
+
+    /**
+     *  @brief          文字列を `unsigned long long` へ変換し、値が指定した範囲に収まることを検査します。
+     *
+     *  文字列の解釈の規則 (先頭の空白と符号の許容、文字列全体の解釈の検査) は @ref cplat_parse_ulonglong と同じです。\n
+     *  符号 `'-'` で始まる文字列は、負のゼロも含めて範囲外として拒否します。\n
+     *  変換した値が @p min_value 以上 @p max_value 以下の場合だけ、結果を出力先へ格納します。
+     *
+     *  @param[out]     value_out  変換結果の格納先。NULL を渡してはなりません。失敗時は変更しません。
+     *  @param[in]      text       変換する文字列 (null 終端)。NULL を渡してはなりません。
+     *  @param[in]      base       基数。2 から 36、または 0 (接頭辞による自動判別) を指定します。
+     *  @param[in]      min_value  受け付ける値の下限。この値を含みます。
+     *  @param[in]      max_value  受け付ける値の上限。この値を含みます。@p min_value 以上を指定します。
+     *  @return         文字列の全体が整数として解釈でき、値が @p min_value 以上 @p max_value 以下の場合は
+     *                  @ref CPLAT_OK を返します。
+     *  @return         @p value_out もしくは @p text が NULL の場合、@p base が範囲外の場合、
+     *                  または @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         整数として解釈できない場合、または末尾に余分な文字が残る場合は
+     *                  @ref CPLAT_ERR_INVALID_INTEGER を返します。
+     *  @return         値が型の範囲を超える場合、@p min_value より小さい場合、または @p max_value より大きい場合は
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+     *                  符号 `'-'` で始まる入力も、この結果になります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_parse_ulonglong_range(unsigned long long *value_out, const char *text, int base,
+                                                           unsigned long long min_value, unsigned long long max_value);
+
+    /**
      *  @brief          文字列を `double` へ変換します (`atof` の安全版)。
      *
      *  検査の方針は @ref cplat_parse_int64 と同じで、文字列全体が数値として解釈されたことを検査します。\n

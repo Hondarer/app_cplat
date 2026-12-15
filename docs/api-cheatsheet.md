@@ -38,8 +38,8 @@ Table: 危険な標準文字列操作 API と cplat 代替関数
 | `strncat` | 連結先の容量を受け取らない。`count` は連結元から読む最大文字数であり、終端の 1 バイトも別に必要 | `cplat_strncat(dest, dest_size, src, count)` |
 | `wcscpy` | `strcpy` と同じ | `cplat_wcscpy(dest, dest_size, src)` |
 | `strdup` / `_strdup` | MSVC では `strdup` が非推奨 (C4996) であり名前が異なります。 | `cplat_strdup(src)` |
-| `strtok` | 解析状態をライブラリ内の静的変数に持ち、再入できません。 | `cplat_strtok_r(str, delim, saveptr)` |
-| `strtok_r` / `strtok_s` | Linux と Windows で名前が異なり、直接呼び出すと呼び出し側にプラットフォームごとの分岐が必要になります。 | `cplat_strtok_r(str, delim, saveptr)` |
+| `strtok` | 解析状態をライブラリ内の静的変数に持ち、再入できません。 | `cplat_strtok_r(str, delim, saveptr)`。空白区切りの場合は `cplat_line_split_fields` / `cplat_line_next_field` ([空白で区切られた行を項目に分ける](#空白で区切られた行を項目に分ける) を参照) |
+| `strtok_r` / `strtok_s` | Linux と Windows で名前が異なり、直接呼び出すと呼び出し側にプラットフォームごとの分岐が必要になります。 | 同上 |
 | `gets` | 宛先の容量を指定できません。C11 で標準から削除された | `cplat_line_buffer_read` (既定)、`cplat_fgets` (固定長) |
 
 ### 書式化・行入力
@@ -51,7 +51,19 @@ Table: 標準の書式化・行入力 API と cplat 代替関数
 | `fgets` | 切り詰めと EOF を戻り値で区別できず、改行の有無を呼び出し側が判定する必要がある | `cplat_line_buffer_read` (既定)、`cplat_fgets` (固定長) |
 | `sprintf` / `vsprintf` | 出力先の容量を受け取らず、境界を検査しません。 | `cplat_snprintf(dest, dest_size, format, ...)` / `cplat_vsnprintf` |
 | `snprintf` / `vsnprintf` | 境界は検査するが、切り詰めの検出を呼び出し側の戻り値検査に委ねている | `cplat_snprintf` / `cplat_vsnprintf` (戻り値は文字数ではなく共通結果コード) |
-| `scanf` / `fscanf` / `sscanf` と各 `v*` 版 | 幅を指定しない `%s` が境界外書き込みを起こす | `cplat_scanf` / `cplat_fscanf` / `cplat_sscanf` と各 `v*` 版 |
+| `scanf` / `fscanf` と各 `v*` 版 | 幅を指定しない `%s` が境界外書き込みを起こす。幅のない数値は桁あふれを起こし、項目の切れ目も見落とす。書式と入力が合わないと、行の途中まで読んだ状態で戻る | `cplat_line_buffer_read` で 1 行を読んでから解析する |
+| `sscanf` / `vsscanf` | 幅を指定しない `%s` が境界外書き込みを起こす。幅のない数値は桁あふれを起こし、項目の切れ目も見落とす | `cplat_sscanf(buffer, format, ...)` / `cplat_vsscanf`。用途は固定幅の数値と区切り文字の照合に限る |
+
+`cplat_sscanf` と `cplat_vsscanf` は、標準の `sscanf` と異なり、次の変換指定を含む書式を拒否します。  
+拒否した場合は、入力を読まず、格納先を変更せず、`EOF` を返します。戻り値は、必ず期待する変換数と比べてください。
+
+- 幅のない `%s`、`%[`、`%S` (`%ls`、`%l[` を含みます)
+- 割り当て修飾子 `m` を含む変換指定 (`%ms` など)
+
+代入を抑止する `*` が付いた変換指定 (`%*s` など) は拒否しません。  
+使ってよい変換指定は、型に収まる幅を付けた整数 (`%2x`、`%4d` など)、幅を省略した `%c`、`%n`、`%%`、`*` を付けた読み飛ばしだけです。  
+呼び出しの直前には、`安全な scanf 書式:` で始まるコメントで、書式が安全である理由を記載します。  
+詳細は [cplat コーディング規範](coding-guideline.md) の「scanf 系ラッパー」を参照してください。
 
 ### 数値変換
 
@@ -75,6 +87,41 @@ char 系は 8 bit、short 系は 16 bit、int 系は 32 bit、long long 系は 6
 
 `strtoull` が負値を符号なしの折り返し値として受け付ける挙動とは異なります。  
 幅が処理系に依存する `long` を返す変換 API は提供しません。
+
+値に用途上の下限と上限がある場合は、範囲付きの関数を使用します。変換の後に、利用側で範囲を検査しません。  
+整数の変換関数のそれぞれに、名前の末尾へ `_range` を付けた関数があります。`cplat_parse_double` にはありません。
+
+Table: 範囲を指定する整数変換の関数
+
+| 結果の型 | 関数 |
+|---|---|
+| 固定幅の符号付き整数 | `cplat_parse_int8_range` / `cplat_parse_int16_range` / `cplat_parse_int32_range` / `cplat_parse_int64_range` |
+| 固定幅の符号なし整数 | `cplat_parse_uint8_range` / `cplat_parse_uint16_range` / `cplat_parse_uint32_range` / `cplat_parse_uint64_range` |
+| 基本整数型 | `cplat_parse_char_range` / `cplat_parse_schar_range` / `cplat_parse_uchar_range`、`cplat_parse_short_range` / `cplat_parse_ushort_range`、`cplat_parse_int_range` / `cplat_parse_uint_range`、`cplat_parse_longlong_range` / `cplat_parse_ulonglong_range` |
+
+シグネチャは、対応する関数の引数の後に、下限 `min_value` と上限 `max_value` を加えた形です (例: `cplat_parse_uint16_range(value_out, text, base, min_value, max_value)`)。下限と上限の型は、結果の型と同じです。  
+下限と上限は、どちらもその値を含みます。値が範囲の外にある場合は、型の範囲を超える場合と同じく `CPLAT_ERR_OUT_OF_RANGE` を返します。  
+下限が上限より大きい場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。  
+文字列の解釈の規則は、対応する関数と同じです。範囲付きの関数は、すべての型で、失敗時に出力先を変更しません。
+
+### 空白で区切られた行を項目に分ける
+
+対象ヘッダー: `cplat/crt/string.h`
+
+Table: 空白で区切られた行を項目に分ける関数
+
+| 目的 | cplat API | 要点 |
+|---|---|---|
+| 1 行を空白で分け、各項目の先頭を配列に格納する | `cplat_line_split_fields(line, fields, fields_capacity, field_count_out)` | 項目の個数に上限がある形式に使う。項目が `fields_capacity` 個を超えると `CPLAT_ERR_TOO_MANY_ARGUMENTS` を返す。項目の不足は判定しないため、利用側が `*field_count_out` を期待する個数と比べる。失敗時は行と出力を変更しない |
+| 1 行から、項目を先頭から 1 個ずつ取り出す | `cplat_line_next_field(cursor, field_out)` | 「コマンド名と残り全部」の形と、末尾に任意の個数の項目が続く形式に使う。項目がなくなると `CPLAT_ERR_EOF` を返し、`*field_out` に NULL を格納する。取り出した後の `*cursor` は、残りの文字列の先頭を指す |
+
+- 行は NUL で終わる、書き換えてよい文字列です。どちらの関数も、項目の直後の空白 1 文字を NUL に書き換えます。各項目は `cplat_strcpy` や `cplat_parse_*` へそのまま渡せます。
+- 項目を区切る空白は、半角空白、タブ、垂直タブ、改ページ、復帰の 5 文字に固定で、ロケールの設定に依存しません。0x80 以上のバイトと全角空白は、項目の一部です。
+- 連続する空白は 1 つの区切りです。行頭と行末の空白は無視します。引用符とエスケープは解釈しません。
+- 改行 (LF) を含む入力は 1 行ではないものとして扱い、`CPLAT_ERR_MULTIPLE_LINES` を返します。標準入力やファイルは、`cplat_line_buffer_read` で 1 行を読んでから分割します。
+- 項目がなくなるまで取り出す処理は、`while ((rc = cplat_line_next_field(&cursor, &field)) == CPLAT_OK)` の形で書きます。ループを抜けた後の `rc` が `CPLAT_ERR_EOF` であれば、行末まで読めています。
+
+使用例は [cplat コーディング規範](coding-guideline.md) の「空白区切りの項目分割」を参照してください。
 
 ### エラー文字列化
 
@@ -1245,7 +1292,7 @@ Table: 文字符号定数の一覧
 - パス: `cplat_path_normalize_sep`、`cplat_path_get_full`、`cplat_path_equal`、`cplat_path_is_same_file`、`cplat_path_get_temp_dir`、`cplat_path_concat`、`cplat_path_concat_n`、`cplat_vpath_concat_n`、`cplat_path_basename`、`cplat_path_dirname`、`cplat_path_extension`、`cplat_path_strip_extension`、`cplat_path_join`、`cplat_path_join_n`、`cplat_vpath_join_n`
 - 文字列: `cplat_strcasecmp`、`cplat_strncasecmp`
 - 文字列カタログ: `cplat_string_catalog_set_language`、`cplat_string_catalog_get_language`、`cplat_string_catalog_language_from_tag`、`cplat_string_catalog_format`、`cplat_string_catalog_vformat`、`cplat_string_catalog_verify`、`cplat_string_catalog_get_entry`、`cplat_string_catalog_get_category`、`cplat_string_catalog_get_key`、`cplat_string_catalog_get_note`
-- 書式入力: `cplat_vscanf`、`cplat_vfscanf`、`cplat_vsscanf`
+- 書式入力: `cplat_vsscanf`
 - 暗号: `cplat_passphrase_to_key`
 - エラー: `cplat_error_clear`、`cplat_error_capture_errno`、`cplat_error_capture_current_errno`、`cplat_error_get_last`、`cplat_error_set_last`、`cplat_error_clear_last`、`cplat_error_is_set`、`cplat_error_get_domain`、`cplat_error_get_errno`、`cplat_error_to_result`、`cplat_error_get_cause`、`cplat_error_is`、`cplat_result_to_string`
 - メモリ マップド ファイル: `cplat_mmap_get_address`、`cplat_mmap_get_size`

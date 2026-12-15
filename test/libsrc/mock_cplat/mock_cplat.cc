@@ -395,10 +395,6 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_fwrite(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_fwrite));
     ON_CALL(*this, cplat_remove(_, _)).WillByDefault(Invoke(delegate_real_cplat_remove));
     ON_CALL(*this, cplat_rename(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_rename));
-    ON_CALL(*this, cplat_scanf(_, _)).WillByDefault(Invoke(delegate_real_cplat_scanf));
-    ON_CALL(*this, cplat_vscanf(_, _)).WillByDefault(Invoke(delegate_real_cplat_vscanf));
-    ON_CALL(*this, cplat_fscanf(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_fscanf));
-    ON_CALL(*this, cplat_vfscanf(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_vfscanf));
     ON_CALL(*this, cplat_snprintf(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_snprintf));
     ON_CALL(*this, cplat_vsnprintf(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_snprintf));
     ON_CALL(*this, cplat_line_buffer_init(_)).WillByDefault(Invoke(delegate_real_cplat_line_buffer_init));
@@ -427,6 +423,29 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_parse_uint(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_uint));
     ON_CALL(*this, cplat_parse_longlong(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_longlong));
     ON_CALL(*this, cplat_parse_ulonglong(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_ulonglong));
+    ON_CALL(*this, cplat_parse_int8_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_int8_range));
+    ON_CALL(*this, cplat_parse_int16_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_int16_range));
+    ON_CALL(*this, cplat_parse_int32_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_int32_range));
+    ON_CALL(*this, cplat_parse_int64_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_int64_range));
+    ON_CALL(*this, cplat_parse_uint8_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_uint8_range));
+    ON_CALL(*this, cplat_parse_uint16_range(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_parse_uint16_range));
+    ON_CALL(*this, cplat_parse_uint32_range(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_parse_uint32_range));
+    ON_CALL(*this, cplat_parse_uint64_range(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_parse_uint64_range));
+    ON_CALL(*this, cplat_parse_char_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_char_range));
+    ON_CALL(*this, cplat_parse_schar_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_schar_range));
+    ON_CALL(*this, cplat_parse_uchar_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_uchar_range));
+    ON_CALL(*this, cplat_parse_short_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_short_range));
+    ON_CALL(*this, cplat_parse_ushort_range(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_parse_ushort_range));
+    ON_CALL(*this, cplat_parse_int_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_int_range));
+    ON_CALL(*this, cplat_parse_uint_range(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_uint_range));
+    ON_CALL(*this, cplat_parse_longlong_range(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_parse_longlong_range));
+    ON_CALL(*this, cplat_parse_ulonglong_range(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_parse_ulonglong_range));
     ON_CALL(*this, cplat_parse_int8(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_int8));
     ON_CALL(*this, cplat_parse_int16(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_int16));
     ON_CALL(*this, cplat_parse_int32(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_parse_int32));
@@ -469,6 +488,8 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_strcat(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_strcat));
     ON_CALL(*this, cplat_strncat(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_strncat));
     ON_CALL(*this, cplat_strtok_r(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_strtok_r));
+    ON_CALL(*this, cplat_line_split_fields(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_line_split_fields));
+    ON_CALL(*this, cplat_line_next_field(_, _)).WillByDefault(Invoke(delegate_real_cplat_line_next_field));
     ON_CALL(*this, cplat_strdup(_)).WillByDefault(Invoke(delegate_real_cplat_strdup));
     ON_CALL(*this, cplat_strcasecmp(_, _)).WillByDefault(Invoke(delegate_real_cplat_strcasecmp));
     ON_CALL(*this, cplat_strncasecmp(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_strncasecmp));

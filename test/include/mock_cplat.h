@@ -287,10 +287,6 @@ MOCK_CPLAT_LINK_IMPL(cplat_fread)
 MOCK_CPLAT_LINK_IMPL(cplat_fwrite)
 MOCK_CPLAT_LINK_IMPL(cplat_remove)
 MOCK_CPLAT_LINK_IMPL(cplat_rename)
-MOCK_CPLAT_LINK_IMPL(cplat_scanf)
-MOCK_CPLAT_LINK_IMPL(cplat_vscanf)
-MOCK_CPLAT_LINK_IMPL(cplat_fscanf)
-MOCK_CPLAT_LINK_IMPL(cplat_vfscanf)
 MOCK_CPLAT_LINK_IMPL(cplat_snprintf)
 MOCK_CPLAT_LINK_IMPL(cplat_vsnprintf)
 MOCK_CPLAT_LINK_IMPL(cplat_line_buffer_init)
@@ -319,6 +315,23 @@ MOCK_CPLAT_LINK_IMPL(cplat_parse_ushort)
 MOCK_CPLAT_LINK_IMPL(cplat_parse_uint)
 MOCK_CPLAT_LINK_IMPL(cplat_parse_longlong)
 MOCK_CPLAT_LINK_IMPL(cplat_parse_ulonglong)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_int8_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_int16_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_int32_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_int64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_uint8_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_uint16_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_uint32_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_uint64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_char_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_schar_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_uchar_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_short_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_ushort_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_int_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_uint_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_longlong_range)
+MOCK_CPLAT_LINK_IMPL(cplat_parse_ulonglong_range)
 MOCK_CPLAT_LINK_IMPL(cplat_parse_int8)
 MOCK_CPLAT_LINK_IMPL(cplat_parse_int16)
 MOCK_CPLAT_LINK_IMPL(cplat_parse_int32)
@@ -342,6 +355,8 @@ MOCK_CPLAT_LINK_IMPL(cplat_strncpy)
 MOCK_CPLAT_LINK_IMPL(cplat_strcat)
 MOCK_CPLAT_LINK_IMPL(cplat_strncat)
 MOCK_CPLAT_LINK_IMPL(cplat_strtok_r)
+MOCK_CPLAT_LINK_IMPL(cplat_line_split_fields)
+MOCK_CPLAT_LINK_IMPL(cplat_line_next_field)
 MOCK_CPLAT_LINK_IMPL(cplat_strdup)
 MOCK_CPLAT_LINK_IMPL(cplat_strcasecmp)
 MOCK_CPLAT_LINK_IMPL(cplat_strncasecmp)
@@ -1259,10 +1274,6 @@ extern size_t delegate_real_cplat_fwrite(const void *buffer, size_t size, size_t
                                          cplat_error *detail_out);
 extern int delegate_real_cplat_remove(const char *path, cplat_error *detail_out);
 extern int delegate_real_cplat_rename(const char *oldpath, const char *newpath, cplat_error *detail_out);
-extern int delegate_real_cplat_scanf(const char *format, va_list args);
-extern int delegate_real_cplat_vscanf(const char *format, va_list args);
-extern int delegate_real_cplat_fscanf(FILE *stream, const char *format, va_list args);
-extern int delegate_real_cplat_vfscanf(FILE *stream, const char *format, va_list args);
 extern int delegate_real_cplat_snprintf(char *dest, size_t dest_size, const char *format, ...);
 extern int delegate_real_cplat_vsnprintf(char *dest, size_t dest_size, const char *format, va_list args);
 extern void delegate_real_cplat_line_buffer_init(cplat_line_buffer *buffer);
@@ -1294,6 +1305,40 @@ extern int delegate_real_cplat_parse_ushort(unsigned short *value_out, const cha
 extern int delegate_real_cplat_parse_uint(unsigned int *value_out, const char *text, int base);
 extern int delegate_real_cplat_parse_longlong(long long *value_out, const char *text, int base);
 extern int delegate_real_cplat_parse_ulonglong(unsigned long long *value_out, const char *text, int base);
+extern int delegate_real_cplat_parse_int8_range(int8_t *value_out, const char *text, int base, int8_t min_value,
+                                                int8_t max_value);
+extern int delegate_real_cplat_parse_int16_range(int16_t *value_out, const char *text, int base, int16_t min_value,
+                                                 int16_t max_value);
+extern int delegate_real_cplat_parse_int32_range(int32_t *value_out, const char *text, int base, int32_t min_value,
+                                                 int32_t max_value);
+extern int delegate_real_cplat_parse_int64_range(int64_t *value_out, const char *text, int base, int64_t min_value,
+                                                 int64_t max_value);
+extern int delegate_real_cplat_parse_uint8_range(uint8_t *value_out, const char *text, int base, uint8_t min_value,
+                                                 uint8_t max_value);
+extern int delegate_real_cplat_parse_uint16_range(uint16_t *value_out, const char *text, int base, uint16_t min_value,
+                                                  uint16_t max_value);
+extern int delegate_real_cplat_parse_uint32_range(uint32_t *value_out, const char *text, int base, uint32_t min_value,
+                                                  uint32_t max_value);
+extern int delegate_real_cplat_parse_uint64_range(uint64_t *value_out, const char *text, int base, uint64_t min_value,
+                                                  uint64_t max_value);
+extern int delegate_real_cplat_parse_char_range(char *value_out, const char *text, int base, char min_value,
+                                                char max_value);
+extern int delegate_real_cplat_parse_schar_range(signed char *value_out, const char *text, int base,
+                                                 signed char min_value, signed char max_value);
+extern int delegate_real_cplat_parse_uchar_range(unsigned char *value_out, const char *text, int base,
+                                                 unsigned char min_value, unsigned char max_value);
+extern int delegate_real_cplat_parse_short_range(short *value_out, const char *text, int base, short min_value,
+                                                 short max_value);
+extern int delegate_real_cplat_parse_ushort_range(unsigned short *value_out, const char *text, int base,
+                                                  unsigned short min_value, unsigned short max_value);
+extern int delegate_real_cplat_parse_int_range(int *value_out, const char *text, int base, int min_value,
+                                               int max_value);
+extern int delegate_real_cplat_parse_uint_range(unsigned int *value_out, const char *text, int base,
+                                                unsigned int min_value, unsigned int max_value);
+extern int delegate_real_cplat_parse_longlong_range(long long *value_out, const char *text, int base,
+                                                    long long min_value, long long max_value);
+extern int delegate_real_cplat_parse_ulonglong_range(unsigned long long *value_out, const char *text, int base,
+                                                     unsigned long long min_value, unsigned long long max_value);
 extern int delegate_real_cplat_parse_int8(int8_t *value_out, const char *text, int base);
 extern int delegate_real_cplat_parse_int16(int16_t *value_out, const char *text, int base);
 extern int delegate_real_cplat_parse_int32(int32_t *value_out, const char *text, int base);
@@ -1331,6 +1376,9 @@ extern int delegate_real_cplat_strncpy(char *dest, size_t dest_size, const char 
 extern int delegate_real_cplat_strcat(char *dest, size_t dest_size, const char *src);
 extern int delegate_real_cplat_strncat(char *dest, size_t dest_size, const char *src, size_t count);
 extern char *delegate_real_cplat_strtok_r(char *str, const char *delim, char **saveptr);
+extern int delegate_real_cplat_line_split_fields(char *line, char **fields, size_t fields_capacity,
+                                                 size_t *field_count_out);
+extern int delegate_real_cplat_line_next_field(char **cursor, char **field_out);
 extern char *delegate_real_cplat_strdup(const char *src);
 extern int delegate_real_cplat_strcasecmp(const char *lhs, const char *rhs);
 extern int delegate_real_cplat_strncasecmp(const char *lhs, const char *rhs, size_t count);
@@ -2272,10 +2320,6 @@ class Mock_cplat
     MOCK_METHOD(size_t, cplat_fwrite, (const void *, size_t, size_t, FILE *, cplat_error *));
     MOCK_METHOD(int, cplat_remove, (const char *, cplat_error *));
     MOCK_METHOD(int, cplat_rename, (const char *, const char *, cplat_error *));
-    MOCK_METHOD(int, cplat_scanf, (const char *, va_list));
-    MOCK_METHOD(int, cplat_vscanf, (const char *, va_list));
-    MOCK_METHOD(int, cplat_fscanf, (FILE *, const char *, va_list));
-    MOCK_METHOD(int, cplat_vfscanf, (FILE *, const char *, va_list));
     MOCK_METHOD(int, cplat_snprintf, (char *, size_t, const char *));
     MOCK_METHOD(int, cplat_vsnprintf, (char *, size_t, const char *));
     MOCK_METHOD(void, cplat_line_buffer_init, (cplat_line_buffer *));
@@ -2304,6 +2348,24 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_parse_uint, (unsigned int *, const char *, int));
     MOCK_METHOD(int, cplat_parse_longlong, (long long *, const char *, int));
     MOCK_METHOD(int, cplat_parse_ulonglong, (unsigned long long *, const char *, int));
+    MOCK_METHOD(int, cplat_parse_int8_range, (int8_t *, const char *, int, int8_t, int8_t));
+    MOCK_METHOD(int, cplat_parse_int16_range, (int16_t *, const char *, int, int16_t, int16_t));
+    MOCK_METHOD(int, cplat_parse_int32_range, (int32_t *, const char *, int, int32_t, int32_t));
+    MOCK_METHOD(int, cplat_parse_int64_range, (int64_t *, const char *, int, int64_t, int64_t));
+    MOCK_METHOD(int, cplat_parse_uint8_range, (uint8_t *, const char *, int, uint8_t, uint8_t));
+    MOCK_METHOD(int, cplat_parse_uint16_range, (uint16_t *, const char *, int, uint16_t, uint16_t));
+    MOCK_METHOD(int, cplat_parse_uint32_range, (uint32_t *, const char *, int, uint32_t, uint32_t));
+    MOCK_METHOD(int, cplat_parse_uint64_range, (uint64_t *, const char *, int, uint64_t, uint64_t));
+    MOCK_METHOD(int, cplat_parse_char_range, (char *, const char *, int, char, char));
+    MOCK_METHOD(int, cplat_parse_schar_range, (signed char *, const char *, int, signed char, signed char));
+    MOCK_METHOD(int, cplat_parse_uchar_range, (unsigned char *, const char *, int, unsigned char, unsigned char));
+    MOCK_METHOD(int, cplat_parse_short_range, (short *, const char *, int, short, short));
+    MOCK_METHOD(int, cplat_parse_ushort_range, (unsigned short *, const char *, int, unsigned short, unsigned short));
+    MOCK_METHOD(int, cplat_parse_int_range, (int *, const char *, int, int, int));
+    MOCK_METHOD(int, cplat_parse_uint_range, (unsigned int *, const char *, int, unsigned int, unsigned int));
+    MOCK_METHOD(int, cplat_parse_longlong_range, (long long *, const char *, int, long long, long long));
+    MOCK_METHOD(int, cplat_parse_ulonglong_range,
+                (unsigned long long *, const char *, int, unsigned long long, unsigned long long));
     MOCK_METHOD(int, cplat_parse_int8, (int8_t *, const char *, int));
     MOCK_METHOD(int, cplat_parse_int16, (int16_t *, const char *, int));
     MOCK_METHOD(int, cplat_parse_int32, (int32_t *, const char *, int));
@@ -2334,6 +2396,8 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_strcat, (char *, size_t, const char *));
     MOCK_METHOD(int, cplat_strncat, (char *, size_t, const char *, size_t));
     MOCK_METHOD(char *, cplat_strtok_r, (char *, const char *, char **));
+    MOCK_METHOD(int, cplat_line_split_fields, (char *, char **, size_t, size_t *));
+    MOCK_METHOD(int, cplat_line_next_field, (char **, char **));
     MOCK_METHOD(char *, cplat_strdup, (const char *));
     MOCK_METHOD(int, cplat_strcasecmp, (const char *, const char *));
     MOCK_METHOD(int, cplat_strncasecmp, (const char *, const char *, size_t));

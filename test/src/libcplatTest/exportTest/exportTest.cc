@@ -500,10 +500,6 @@
                                                    cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_remove, int(CPLAT_API *)(const char *path, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_rename, int(CPLAT_API *)(const char *oldpath, const char *newpath, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_scanf, int(CPLAT_API *)(const char *format, ...)) \
-    EXPORT_ENTRY(cplat_vscanf, int(CPLAT_API *)(const char *format, va_list args)) \
-    EXPORT_ENTRY(cplat_fscanf, int(CPLAT_API *)(FILE * stream, const char *format, ...)) \
-    EXPORT_ENTRY(cplat_vfscanf, int(CPLAT_API *)(FILE * stream, const char *format, va_list args)) \
     EXPORT_ENTRY(cplat_snprintf, int(CPLAT_API *)(char *dest, size_t dest_size, const char *format, ...)) \
     EXPORT_ENTRY(cplat_vsnprintf, int(CPLAT_API *)(char *dest, size_t dest_size, const char *format, va_list args)) \
     EXPORT_ENTRY(cplat_line_buffer_init, void(CPLAT_API *)(cplat_line_buffer *buffer)) \
@@ -536,6 +532,41 @@
     EXPORT_ENTRY(cplat_parse_uint, int(CPLAT_API *)(unsigned int *value_out, const char *text, int base)) \
     EXPORT_ENTRY(cplat_parse_longlong, int(CPLAT_API *)(long long *value_out, const char *text, int base)) \
     EXPORT_ENTRY(cplat_parse_ulonglong, int(CPLAT_API *)(unsigned long long *value_out, const char *text, int base)) \
+    EXPORT_ENTRY(cplat_parse_int8_range, \
+                 int(CPLAT_API *)(int8_t *value_out, const char *text, int base, int8_t min_value, int8_t max_value)) \
+    EXPORT_ENTRY(cplat_parse_int16_range, int(CPLAT_API *)(int16_t *value_out, const char *text, int base, \
+                                                           int16_t min_value, int16_t max_value)) \
+    EXPORT_ENTRY(cplat_parse_int32_range, int(CPLAT_API *)(int32_t *value_out, const char *text, int base, \
+                                                           int32_t min_value, int32_t max_value)) \
+    EXPORT_ENTRY(cplat_parse_int64_range, int(CPLAT_API *)(int64_t *value_out, const char *text, int base, \
+                                                           int64_t min_value, int64_t max_value)) \
+    EXPORT_ENTRY(cplat_parse_uint8_range, int(CPLAT_API *)(uint8_t *value_out, const char *text, int base, \
+                                                           uint8_t min_value, uint8_t max_value)) \
+    EXPORT_ENTRY(cplat_parse_uint16_range, int(CPLAT_API *)(uint16_t *value_out, const char *text, int base, \
+                                                            uint16_t min_value, uint16_t max_value)) \
+    EXPORT_ENTRY(cplat_parse_uint32_range, int(CPLAT_API *)(uint32_t *value_out, const char *text, int base, \
+                                                            uint32_t min_value, uint32_t max_value)) \
+    EXPORT_ENTRY(cplat_parse_uint64_range, int(CPLAT_API *)(uint64_t *value_out, const char *text, int base, \
+                                                            uint64_t min_value, uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_parse_char_range, \
+                 int(CPLAT_API *)(char *value_out, const char *text, int base, char min_value, char max_value)) \
+    EXPORT_ENTRY(cplat_parse_schar_range, int(CPLAT_API *)(signed char *value_out, const char *text, int base, \
+                                                           signed char min_value, signed char max_value)) \
+    EXPORT_ENTRY(cplat_parse_uchar_range, int(CPLAT_API *)(unsigned char *value_out, const char *text, int base, \
+                                                           unsigned char min_value, unsigned char max_value)) \
+    EXPORT_ENTRY(cplat_parse_short_range, \
+                 int(CPLAT_API *)(short *value_out, const char *text, int base, short min_value, short max_value)) \
+    EXPORT_ENTRY(cplat_parse_ushort_range, int(CPLAT_API *)(unsigned short *value_out, const char *text, int base, \
+                                                            unsigned short min_value, unsigned short max_value)) \
+    EXPORT_ENTRY(cplat_parse_int_range, \
+                 int(CPLAT_API *)(int *value_out, const char *text, int base, int min_value, int max_value)) \
+    EXPORT_ENTRY(cplat_parse_uint_range, int(CPLAT_API *)(unsigned int *value_out, const char *text, int base, \
+                                                          unsigned int min_value, unsigned int max_value)) \
+    EXPORT_ENTRY(cplat_parse_longlong_range, int(CPLAT_API *)(long long *value_out, const char *text, int base, \
+                                                              long long min_value, long long max_value)) \
+    EXPORT_ENTRY(cplat_parse_ulonglong_range, \
+                 int(CPLAT_API *)(unsigned long long *value_out, const char *text, int base, \
+                                  unsigned long long min_value, unsigned long long max_value)) \
     EXPORT_ENTRY(cplat_parse_int8, int(CPLAT_API *)(int8_t *value_out, const char *text, int base)) \
     EXPORT_ENTRY(cplat_parse_int16, int(CPLAT_API *)(int16_t *value_out, const char *text, int base)) \
     EXPORT_ENTRY(cplat_parse_int32, int(CPLAT_API *)(int32_t *value_out, const char *text, int base)) \
@@ -558,6 +589,9 @@
     EXPORT_ENTRY(cplat_strcat, int(CPLAT_API *)(char *dest, size_t dest_size, const char *src)) \
     EXPORT_ENTRY(cplat_strncat, int(CPLAT_API *)(char *dest, size_t dest_size, const char *src, size_t count)) \
     EXPORT_ENTRY(cplat_strtok_r, char *(CPLAT_API *)(char *str, const char *delim, char **saveptr)) \
+    EXPORT_ENTRY(cplat_line_split_fields, \
+                 int(CPLAT_API *)(char *line, char **fields, size_t fields_capacity, size_t *field_count_out)) \
+    EXPORT_ENTRY(cplat_line_next_field, int(CPLAT_API *)(char **cursor, char **field_out)) \
     EXPORT_ENTRY(cplat_strdup, char *(CPLAT_API *)(const char *src)) \
     EXPORT_ENTRY(cplat_strcasecmp, int(CPLAT_API *)(const char *lhs, const char *rhs)) \
     EXPORT_ENTRY(cplat_strncasecmp, int(CPLAT_API *)(const char *lhs, const char *rhs, size_t count)) \

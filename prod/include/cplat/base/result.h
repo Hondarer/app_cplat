@@ -213,7 +213,7 @@
 #define CPLAT_ERR_OUT_OF_RANGE         (-24) /**< 値が表現可能な範囲を超えています。 */
 #define CPLAT_ERR_MISSING_REQUIRED     (-25) /**< 必須の項目が指定されていません。 */
 #define CPLAT_ERR_DUPLICATE_OPTION     (-26) /**< 単数指定の項目が複数回指定されました。 */
-#define CPLAT_ERR_TOO_MANY_ARGUMENTS   (-27) /**< 引数の個数が受入数を超えています。 */
+#define CPLAT_ERR_TOO_MANY_ARGUMENTS   (-27) /**< 引数または項目の個数が受入数を超えています。 */
 #define CPLAT_ERR_TOO_MANY_OCCURRENCES (-28) /**< 同一項目の出現回数が容量を超えています。 */
 #define CPLAT_ERR_INVALID_PATTERN      (-29) /**< 正規表現パターンの構文が不正です。 */
 /**
@@ -224,6 +224,7 @@
  */
 #define CPLAT_ERR_INVALID_ENCODING     (-30)
 #define CPLAT_ERR_MALFORMED_DEFINITION (-31) /**< 与えられた定義の内容が構文または整合の点で不正です。 */
+#define CPLAT_ERR_MULTIPLE_LINES       (-32) /**< 入力が複数の行を含みます。 */
 
 /* 制御: -40 〜 -49 */
 #define CPLAT_ERR_EOF      (-40) /**< 入力が EOF に達しました。 */

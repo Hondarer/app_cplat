@@ -534,54 +534,6 @@ int cplat_rename(const char *oldpath, const char *newpath, cplat_error *detail_o
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_scanf(const char *format, ...)
-{
-    va_list args;
-    int result;
-
-    va_start(args, format);
-    result = cplat_vscanf(format, args);
-    va_end(args);
-
-    return result;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_vscanf(const char *format, va_list args)
-{
-#if defined(COMPILER_MSVC)
-    #pragma warning(suppress : 4996)
-#endif /* COMPILER_MSVC */
-    return vscanf(format, args);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_fscanf(FILE *stream, const char *format, ...)
-{
-    va_list args;
-    int result;
-
-    va_start(args, format);
-    result = cplat_vfscanf(stream, format, args);
-    va_end(args);
-
-    return result;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_vfscanf(FILE *stream, const char *format, va_list args)
-{
-#if defined(COMPILER_MSVC)
-    #pragma warning(suppress : 4996)
-#endif /* COMPILER_MSVC */
-    return vfscanf(stream, format, args);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
 int cplat_fprintf(FILE *stream, const char *format, ...)
 {
     int result;

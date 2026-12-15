@@ -117,6 +117,157 @@ extern "C"
     CPLAT_EXPORT char *CPLAT_API cplat_strtok_r(char *str, const char *delim, char **saveptr);
 
     /**
+     *  @brief          1 行を空白で分け、各項目の先頭を配列へ格納します。
+     *
+     *  項目の個数に上限がある形式 (固定の個数、または末尾の項目を省略できる形式) に使用します。\n
+     *  項目は、空白を含まない 1 [byte] 以上の並びです。\n
+     *  項目を区切る空白は、半角空白 (0x20)、タブ (0x09)、垂直タブ (0x0B)、改ページ (0x0C)、復帰 (0x0D) の
+     *  5 文字に固定します。判定はロケールの設定に依存しません。\n
+     *  0x80 以上のバイトは空白として扱わないため、UTF-8 の文字の途中では分割しません。
+     *  全角空白 (U+3000) は項目の一部です。\n
+     *  連続する空白は 1 つの区切りです。行頭と行末の空白は無視します。空の項目はありません。
+     *
+     *  改行 (LF、0x0A) は区切りに含めません。LF を含む文字列は 1 行ではないものとして拒否します。\n
+     *  複数の行にまたがる文字列が渡されたときに、項目の数が偶然一致して成功する経路を閉じるためです。\n
+     *  @ref cplat_line_buffer_read で読んだ行には LF が含まれません。
+     *
+     *  成功時は、各項目の直後の空白 1 文字を NUL に書き換えます。\n
+     *  各項目は NUL で終わる通常の文字列になり、@ref cplat_strcpy や `cplat_parse_*` へそのまま渡せます。\n
+     *  失敗時は @p line 、@p fields 、@p field_count_out の指す先を変更しません。\n
+     *  項目の不足は判定しません。呼び出し側が @p field_count_out の値を、期待する個数と比べてください。
+     *
+     *  @param[in,out]  line             分割する 1 行。NUL で終わる、書き換えてよい文字列を渡します。
+     *                                   NULL を渡してはなりません。
+     *  @param[out]     fields           各項目の先頭を格納する配列。NULL を渡してはなりません。\n
+     *                                   成功時は、先頭から項目の個数だけ書き込みます。残りの要素は変更しません。
+     *  @param[in]      fields_capacity  @p fields の要素数。1 以上を指定します。
+     *  @param[out]     field_count_out  項目の個数の格納先。NULL を渡してはなりません。\n
+     *                                   項目のない行 (空の行、空白だけの行) では 0 を格納します。
+     *  @return         項目が 0 個以上、@p fields_capacity 個以下の場合は @ref CPLAT_OK を返します。
+     *  @return         @p line 、@p fields 、@p field_count_out のいずれかが NULL の場合、
+     *                  または @p fields_capacity が 0 の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         @p line が LF を含む場合は @ref CPLAT_ERR_MULTIPLE_LINES を返します。
+     *  @return         項目が @p fields_capacity 個を超える場合は @ref CPLAT_ERR_TOO_MANY_ARGUMENTS を返します。\n
+     *                  LF を含み、かつ項目が @p fields_capacity 個を超える行では、
+     *                  @ref CPLAT_ERR_MULTIPLE_LINES を返します。
+     *
+     *  @par            使用例
+     *  @code{.c}
+     *  // "server01 192.168.1.10 8080" を、名前、アドレス、ポート番号に読み込む
+     *  char *fields[3];
+     *  size_t field_count = 0U;
+     *  sample_server server;
+     *
+     *  int rc = cplat_line_split_fields(line, fields, 3U, &field_count); // 4 個以上あれば失敗
+     *  if (rc == CPLAT_OK && field_count != 3U)
+     *  {
+     *      rc = SAMPLE_ERR_FIELD_COUNT; // 項目の不足。利用側が定めるエラー
+     *  }
+     *  if (rc == CPLAT_OK)
+     *  {
+     *      rc = cplat_strcpy(server.name, sizeof server.name, fields[0]); // 収まらなければ失敗
+     *  }
+     *  if (rc == CPLAT_OK)
+     *  {
+     *      rc = cplat_strcpy(server.address, sizeof server.address, fields[1]);
+     *  }
+     *  if (rc == CPLAT_OK)
+     *  {
+     *      rc = cplat_parse_uint16_range(&server.port, fields[2], 10, 1U, 65535U);
+     *  }
+     *  if (rc == CPLAT_OK)
+     *  {
+     *      *server_out = server; // すべて成功した場合だけ反映
+     *  }
+     *  @endcode
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。解析の状態を関数の内部に持ちません。\n
+     *  同じ行を複数のスレッドから同時に分割する場合は、呼び出し側で同期してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_line_split_fields(char *line, char **fields, size_t fields_capacity,
+                                                       size_t *field_count_out);
+
+    /**
+     *  @brief          1 行から、項目を先頭から 1 個ずつ取り出します。
+     *
+     *  「コマンド名と残り全部」の形の入力と、末尾に任意の個数の項目が続く形式に使用します。\n
+     *  項目と空白の定義、および LF を含む文字列を拒否する点は、@ref cplat_line_split_fields と同じです。
+     *
+     *  項目を取り出した場合は、項目の直後の空白 1 文字を NUL に書き換え、
+     *  @p cursor の指す現在位置を、続く空白を読み飛ばした位置 (次の項目の先頭、または行の終端の NUL) へ進めます。\n
+     *  進めた後の現在位置は、残りの文字列の先頭です。
+     *  残りを 1 つの文字列として使う場合は、現在位置をそのまま使用してください。残りの末尾の空白は取り除きません。
+     *
+     *  項目の有無は、戻り値で判定します。\n
+     *  現在位置から行末までに項目がない場合は @ref CPLAT_ERR_EOF を返します。
+     *  行末に達した後に続けて呼び出しても、同じく @ref CPLAT_ERR_EOF を返します。\n
+     *  @ref CPLAT_ERR_EOF は、行を読む @ref cplat_line_buffer_read が「読む行がない」ことを表すのと同じ結果コードです。
+     *
+     *  呼び出しのたびに、現在位置から行末までの LF の有無を確かめます。
+     *  LF の判定は、項目の有無の判定より先に行います。
+     *
+     *  @param[in,out]  cursor     行の中の現在位置を指すポインターの格納先。
+     *                             最初の呼び出しの前に、行の先頭を設定します。\n
+     *                             @p cursor と、@p cursor の指す現在位置に NULL を渡してはなりません。\n
+     *                             行は NUL で終わる、書き換えてよい文字列です。
+     *  @param[out]     field_out  取り出した項目の先頭の格納先。NULL を渡してはなりません。\n
+     *                             行末まで項目がない場合は NULL を格納します。
+     *  @return         項目を取り出した場合は @ref CPLAT_OK を返します。
+     *  @return         現在位置から行末までに項目がない場合は @ref CPLAT_ERR_EOF を返します。\n
+     *                  @p field_out の指す先に NULL を格納し、現在位置を行の終端の NUL へ進めます。
+     *                  行は書き換えません。
+     *  @return         @p cursor 、@p cursor の指す現在位置、@p field_out のいずれかが NULL の場合は
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *                  行、現在位置、@p field_out の指す先を変更しません。
+     *  @return         現在位置から行末までに LF を含む場合は @ref CPLAT_ERR_MULTIPLE_LINES を返します。
+     *                  行、現在位置、@p field_out の指す先を変更しません。
+     *
+     *  @par            使用例
+     *  @code{.c}
+     *  // "2 entry_no_2 200 define_2-1 define2-2" のように、決まった項目の後に任意の個数の項目が続く行
+     *  char *cursor = line;
+     *  char *field = NULL;
+     *  size_t define_count = 0U;
+     *
+     *  int rc = cplat_line_next_field(&cursor, &field); // 番号。項目がなければ CPLAT_ERR_EOF
+     *  if (rc == CPLAT_OK)
+     *  {
+     *      rc = cplat_parse_uint32(&entry.number, field, 10);
+     *  }
+     *  // ... 名前と値も同じ形で取り出す ...
+     *
+     *  // 残りの項目を、なくなるまで取り出す
+     *  if (rc == CPLAT_OK)
+     *  {
+     *      while ((rc = cplat_line_next_field(&cursor, &field)) == CPLAT_OK)
+     *      {
+     *          if (define_count >= SAMPLE_DEFINE_MAX)
+     *          {
+     *              rc = SAMPLE_ERR_FIELD_COUNT; // 項目が多すぎる。利用側が定めるエラー
+     *              break;
+     *          }
+     *          rc = cplat_strcpy(entry.defines[define_count], sizeof entry.defines[0], field);
+     *          if (rc != CPLAT_OK)
+     *          {
+     *              break;
+     *          }
+     *          define_count++;
+     *      }
+     *      if (rc == CPLAT_ERR_EOF)
+     *      {
+     *          rc = CPLAT_OK; // 行末まで読めた
+     *      }
+     *  }
+     *  @endcode
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。解析の状態を関数の内部に持ちません。\n
+     *  同じ行を複数のスレッドから同時に分割する場合は、呼び出し側で同期してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_line_next_field(char **cursor, char **field_out);
+
+    /**
      *  @brief          文字列を複製します (`strdup` / `_strdup` ラッパー)。
      *  @param[in]      src  複製元の文字列 (null 終端)。NULL を渡した場合は NULL を返します。
      *  @return         複製した文字列へのポインター。確保に失敗した場合は NULL を返します。
@@ -186,14 +337,24 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_wcscpy(wchar_t *dest, size_t dest_size, const wchar_t *src);
 
     /**
-     *  @brief          文字列から書式化データを読み取ります (`sscanf` ラッパー)。
+     *  @brief          文字列から書式化データを読み取ります (`sscanf` の危険な書式を拒否する版)。
      *  @param[in]      buffer  スキャン対象の文字列。NULL を渡してはなりません。
      *  @param[in]      format  scanf 形式の書式文字列。NULL を渡してはなりません。
      *  @param[out]     ...     変換結果の格納先。
-     *  @return         成功時は変換した項目数、失敗または EOF 時は EOF を返します。
+     *  @return         変換した項目数を返します。最初の変換の前に入力が尽きた場合は EOF を返します。
+     *  @return         拒否する変換指定を書式が含む場合は、入力を読まずに EOF を返します。
      *
-     *  `%s`、`%S`、`%[` で文字列を格納するときは、必ず宛先バッファー容量より小さい幅を指定してください。
-     *  `%c`、`%C` は終端文字を追加しないため、指定幅以上の要素数を持つ宛先を渡してください。
+     *  @warning        標準の `sscanf` と異なり、次の変換指定を含む書式を拒否します。\n
+     *                  拒否した場合は、入力を読まず、格納先を変更せず、EOF を返します。\n
+     *                  戻り値は、必ず期待する変換数と比べてください。\n
+     *                  - 幅のない `%s`、`%[`、`%S` (`%ls`、`%l[` を含みます)\n
+     *                  - 割り当て修飾子 `m` を含む変換指定 (`%ms` など)
+     *
+     *  @warning        拒否されない書式にも、使ってはならないものがあります。\n
+     *                  使ってよい変換指定は、型に収まる幅を付けた整数 (`%2x`、`%4d` など)、
+     *                  幅を省略した `%c`、`%n`、`%%`、`*` を付けた読み飛ばしだけです。\n
+     *                  文字列の取り出しには @ref cplat_line_split_fields または @ref cplat_line_next_field と
+     *                  @ref cplat_strcpy を、幅を決められない数値には `cplat_parse_*` を使ってください。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -205,13 +366,24 @@ extern "C"
         ;
 
     /**
-     *  @brief          文字列から書式化データを読み取ります (`cplat_sscanf` の `va_list` 版)。
+     *  @brief          文字列から書式化データを読み取ります (@ref cplat_sscanf の `va_list` 版)。
      *  @param[in]      buffer  スキャン対象の文字列。NULL を渡してはなりません。
      *  @param[in]      format  scanf 形式の書式文字列。NULL を渡してはなりません。
      *  @param[in]      args    書式引数リスト。
-     *  @return         成功時は変換した項目数、失敗または EOF 時は EOF を返します。
+     *  @return         変換した項目数を返します。最初の変換の前に入力が尽きた場合は EOF を返します。
+     *  @return         拒否する変換指定を書式が含む場合は、入力を読まずに EOF を返します。
      *
-     *  文字列とスキャン セットの変換には @ref cplat_sscanf と同じ幅指定規約が適用されます。
+     *  @warning        標準の `sscanf` と異なり、次の変換指定を含む書式を拒否します。\n
+     *                  拒否した場合は、入力を読まず、格納先を変更せず、EOF を返します。\n
+     *                  戻り値は、必ず期待する変換数と比べてください。\n
+     *                  - 幅のない `%s`、`%[`、`%S` (`%ls`、`%l[` を含みます)\n
+     *                  - 割り当て修飾子 `m` を含む変換指定 (`%ms` など)
+     *
+     *  @warning        拒否されない書式にも、使ってはならないものがあります。\n
+     *                  使ってよい変換指定は、型に収まる幅を付けた整数 (`%2x`、`%4d` など)、
+     *                  幅を省略した `%c`、`%n`、`%%`、`*` を付けた読み飛ばしだけです。\n
+     *                  文字列の取り出しには @ref cplat_line_split_fields または @ref cplat_line_next_field と
+     *                  @ref cplat_strcpy を、幅を決められない数値には `cplat_parse_*` を使ってください。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

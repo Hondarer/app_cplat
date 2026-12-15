@@ -47,6 +47,7 @@ static_assert(CPLAT_ERR_IN_PROGRESS == -42, "cplat: CPLAT_ERR_IN_PROGRESS の AB
 static_assert(CPLAT_ERR_WOULD_BLOCK == -43, "cplat: CPLAT_ERR_WOULD_BLOCK の ABI 値が一致しません。");
 
 static_assert(CPLAT_ERR_MALFORMED_DEFINITION == -31, "cplat: malformed definition code ABI");
+static_assert(CPLAT_ERR_MULTIPLE_LINES == -32, "cplat: CPLAT_ERR_MULTIPLE_LINES の ABI 値が一致しません。");
 static_assert(CPLAT_ERR_AUTHENTICATION_FAILED == -50, "cplat: authentication code ABI");
 static_assert(CPLAT_ERR_CORRUPT_DATA == -51, "cplat: corrupt data code ABI");
 
@@ -80,6 +81,7 @@ static std::vector<int> all_error_codes()
                             CPLAT_ERR_INVALID_PATTERN,
                             CPLAT_ERR_INVALID_ENCODING,
                             CPLAT_ERR_MALFORMED_DEFINITION,
+                            CPLAT_ERR_MULTIPLE_LINES,
                             CPLAT_ERR_EOF,
                             CPLAT_ERR_CANCELED,
                             CPLAT_ERR_IN_PROGRESS,

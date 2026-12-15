@@ -1,0 +1,42 @@
+#include <testfw.h>
+#include <mock_cplat.h>
+
+int delegate_real_cplat_parse_int32_range(int32_t *value_out, const char *text, int base, int32_t min_value,
+                                          int32_t max_value)
+{
+    static auto real_fn = reinterpret_cast<decltype(&cplat_parse_int32_range)>(
+        resolveSharedSymbolOrExit(kLibCplatName, "cplat_parse_int32_range"));
+
+    return real_fn(value_out, text, base, min_value, max_value);
+}
+
+MOCK_WEAK_IMPL(int, cplat_parse_int32_range, int32_t *value_out, const char *text, int base, int32_t min_value,
+               int32_t max_value)
+{
+    int mock_ret = -1;
+
+    if (_mock_cplat != nullptr)
+    {
+        mock_ret = _mock_cplat->cplat_parse_int32_range(value_out, text, base, min_value, max_value);
+    }
+    else
+    {
+        mock_ret = delegate_real_cplat_parse_int32_range(value_out, text, base, min_value, max_value);
+    }
+
+    if (getTraceLevel() > TRACE_NONE)
+    {
+        printf("  > %s 0x%p, %s, %d, %lld, %lld", __func__, (void *)value_out, text, base, (long long)min_value,
+               (long long)max_value);
+        if (getTraceLevel() >= TRACE_DETAIL)
+        {
+            printf(" -> %d\n", mock_ret);
+        }
+        else
+        {
+            printf("\n");
+        }
+    }
+
+    return mock_ret;
+}

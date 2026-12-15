@@ -131,6 +131,9 @@ const char *cplat_result_to_string(const int result)
     case CPLAT_ERR_MALFORMED_DEFINITION:
         text = "malformed definition";
         break;
+    case CPLAT_ERR_MULTIPLE_LINES:
+        text = "input contains multiple lines";
+        break;
     case CPLAT_ERR_EOF:
         text = "end of input";
         break;

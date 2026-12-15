@@ -4,12 +4,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <array>
+
 static int call_cplat_vsscanf(const char *buffer, const char *format, ...)
 {
     va_list args;
     int result;
 
     va_start(args, format);
+    // 安全な scanf 書式: 書式は呼び出し元が指定する。
     result = cplat_vsscanf(buffer, format, args);
     va_end(args);
     return result;
@@ -386,104 +389,347 @@ TEST_F(stringTest, strtok_r_null_saveptr_returns_null)
     EXPECT_EQ(nullptr, token);
 }
 
-// 3 つのトークンが読み取られることの確認
-TEST_F(stringTest, sscanf_reads_three_tokens)
+// 区切り文字で隣り合う 3 つの固定幅の数値が読み取られることの確認
+TEST_F(stringTest, sscanf_reads_three_fixed_width_numbers)
 {
     // Arrange
-    char token1[8];
-    char token2[8];
-    char token3[8]; // [状態] - トークンの受け取り先バッファーを 3 つ用意する。
+    int year = 0;
+    int month = 0;
+    int day = 0; // [状態] - 数値の受け取り先を 3 つ用意する。
 
     // Pre-Assert
 
     // Act
-    int count = cplat_sscanf("one two three", "%7s %7s %7s", token1, token2,
-                             token3); // [手順] - 入力 "one two three" と %7s x 3 を指定して cplat_sscanf() を呼び出す。
+    // 安全な scanf 書式: すべての変換に幅があり、4 桁以下の 10 進数は int に収まる。
+    // [手順] - 入力 "2026-12-15" と "%4d-%2d-%2d" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("2026-12-15", "%4d-%2d-%2d", &year, &month, &day);
 
     // Assert
-    // [確認_正常系] - cplat_sscanf() の戻り値が 3 であること。(3 つのトークンを読み取ったことの確認)
+    // [確認_正常系] - cplat_sscanf() の戻り値が 3 であること。(3 つの数値を読み取ったことの確認)
     EXPECT_EQ(3, count);
-    EXPECT_STREQ("one", token1);   // [確認_正常系] - token1 が "one" であること。
-    EXPECT_STREQ("two", token2);   // [確認_正常系] - token2 が "two" であること。
-    EXPECT_STREQ("three", token3); // [確認_正常系] - token3 が "three" であること。
+    EXPECT_EQ(2026, year); // [確認_正常系] - year が 2026 であること。
+    EXPECT_EQ(12, month);  // [確認_正常系] - month が 12 であること。
+    EXPECT_EQ(15, day);    // [確認_正常系] - day が 15 であること。
 }
 
 // 入力が不足している場合に読み取れた数だけが返ることの確認
 TEST_F(stringTest, sscanf_returns_partial_count_for_short_input)
 {
     // Arrange
-    char token1[8];
-    char token2[8];
-    char token3[8]; // [状態] - トークンの受け取り先バッファーを 3 つ用意する。
+    int first = -1;
+    int second = -1; // [状態] - 数値の受け取り先を 2 つ用意し、-1 で初期化する。
 
     // Pre-Assert
 
     // Act
-    int count = cplat_sscanf(
-        "one two", "%7s %7s %7s", token1, token2,
-        token3); // [手順] - トークンが 2 つの入力 "one two" と %7s x 3 を指定して cplat_sscanf() を呼び出す。
+    // 安全な scanf 書式: すべての変換に幅があり、2 桁以下の 10 進数は int に収まる。
+    // [手順] - 数値が 1 つの入力 "12" と "%2d %2d" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("12", "%2d %2d", &first, &second);
 
     // Assert
-    // [確認_正常系] - cplat_sscanf() の戻り値が 2 であること。(入力が不足し読み取れた数が 2 であることの確認)
-    EXPECT_EQ(2, count);
+    // [確認_正常系] - cplat_sscanf() の戻り値が 1 であること。(標準の sscanf と同じく、読み取れた数を返すことの確認)
+    EXPECT_EQ(1, count);
+    EXPECT_EQ(12, first);  // [確認_正常系] - first が 12 であること。
+    EXPECT_EQ(-1, second); // [確認_正常系] - second が -1 であること。(読み取れなかった格納先を変更しないことの確認)
 }
 
 // 連続する空白やタブが読み飛ばされることの確認
 TEST_F(stringTest, sscanf_skips_repeated_spaces)
 {
     // Arrange
-    char token1[8];
-    char token2[8];
-    char token3[8]; // [状態] - トークンの受け取り先バッファーを 3 つ用意する。
+    int first = 0;
+    int second = 0;
+    int third = 0; // [状態] - 数値の受け取り先を 3 つ用意する。
 
     // Pre-Assert
 
     // Act
-    int count =
-        cplat_sscanf("  one   two\tthree", "%7s %7s %7s", token1, token2,
-                     token3); // [手順] - 連続空白とタブを含む入力と %7s x 3 を指定して cplat_sscanf() を呼び出す。
+    // 安全な scanf 書式: すべての変換に幅があり、2 桁以下の 10 進数は int に収まる。
+    // [手順] - 連続空白とタブを含む入力 "  12   34\t56" と "%2d %2d %2d" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("  12   34\t56", "%2d %2d %2d", &first, &second, &third);
 
     // Assert
     // [確認_正常系] - cplat_sscanf() の戻り値が 3 であること。(連続する空白やタブを読み飛ばして 3 件読み取ったことの確認)
     EXPECT_EQ(3, count);
-    EXPECT_STREQ("one", token1);   // [確認_正常系] - token1 が "one" であること。
-    EXPECT_STREQ("two", token2);   // [確認_正常系] - token2 が "two" であること。
-    EXPECT_STREQ("three", token3); // [確認_正常系] - token3 が "three" であること。
+    EXPECT_EQ(12, first);  // [確認_正常系] - first が 12 であること。
+    EXPECT_EQ(34, second); // [確認_正常系] - second が 34 であること。
+    EXPECT_EQ(56, third);  // [確認_正常系] - third が 56 であること。
 }
 
-// 幅指定を超える入力が切り詰められることの確認
+// 幅指定を超える桁を読み取らないことの確認
 TEST_F(stringTest, sscanf_respects_width_limit)
 {
     // Arrange
-    char token[4]; // [状態] - 4 バイトのトークン受け取り先バッファーを用意する。
+    int value = 0; // [状態] - 数値の受け取り先を用意する。
 
     // Pre-Assert
 
     // Act
-    int count = cplat_sscanf("abcdef", "%3s",
-                             token); // [手順] - 6 文字の入力 "abcdef" と %3s を指定して cplat_sscanf() を呼び出す。
+    // 安全な scanf 書式: 変換に幅があり、3 桁以下の 10 進数は int に収まる。
+    // [手順] - 6 桁の入力 "123456" と "%3d" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("123456", "%3d", &value);
 
     // Assert
     EXPECT_EQ(1, count); // [確認_正常系] - cplat_sscanf() の戻り値が 1 であること。(幅指定で 1 件読み取ったことの確認)
-    EXPECT_STREQ("abc", token); // [確認_正常系] - token が "abc" であること。(幅 3 で切り詰められたことの確認)
+    EXPECT_EQ(123, value); // [確認_正常系] - value が 123 であること。(先頭の 3 桁だけを読み取ったことの確認)
 }
 
-// vsscanf 版でも幅指定した文字列が読み取られることの確認
-TEST_F(stringTest, vsscanf_reads_width_limited_token)
+// vsscanf 版でも幅指定した数値が読み取られることの確認
+TEST_F(stringTest, vsscanf_reads_width_limited_number)
 {
     // Arrange
-    char token[4]; // [状態] - 4 バイトのトークン受け取り先バッファーを用意する。
+    int value = 0; // [状態] - 数値の受け取り先を用意する。
 
     // Pre-Assert
 
     // Act
-    int count = call_cplat_vsscanf("abcdef", "%3s",
-                                   token); // [手順] - "abcdef" と %3s を指定して call_cplat_vsscanf() を呼び出す。
+    // 安全な scanf 書式: 変換に幅があり、3 桁以下の 10 進数は int に収まる。
+    // [手順] - "123456" と "%3d" を指定して call_cplat_vsscanf() を呼び出す。
+    int count = call_cplat_vsscanf("123456", "%3d", &value);
 
     // Assert
     // [確認_正常系] - call_cplat_vsscanf() の戻り値が 1 であること。(幅指定で 1 件読み取ったことの確認)
     EXPECT_EQ(1, count);
-    EXPECT_STREQ("abc", token); // [確認_正常系] - token が "abc" であること。(先頭 3 文字が読み取られることの確認)
+    EXPECT_EQ(123, value); // [確認_正常系] - value が 123 であること。(先頭の 3 桁だけを読み取ったことの確認)
+}
+
+// 幅のない文字列の変換指定と割り当て修飾子を含む書式が拒否されることの確認
+TEST_F(stringTest, vsscanf_rejects_unbounded_string_and_allocation_formats)
+{
+    // Arrange
+    const std::array<const char *, 8> formats = {{
+        "%s",
+        "%[^,]",
+        "%ls",
+        "%l[a-z]",
+        "%S",
+        "%ms",
+        "%m[a-z]",
+        "%mc",
+    }}; // [状態] - 幅のない %s、%[、%S (長さ修飾子付きを含む) と、割り当て修飾子 m を含む書式を用意する。
+    alignas(8) char dest[64];
+    char original[64];
+    std::array<int, 8> actual_ret = {};
+    std::array<int, 8> dest_diff = {};
+
+    memset(dest, 'X', sizeof(dest)); // [状態] - 格納先を 'X' で埋めておく。
+    memcpy(original, dest, sizeof(original));
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < formats.size(); i++)
+    {
+        // 安全な scanf 書式: 実行時に拒否される書式の確認。拒否されるため、格納先の型は書式と照合されない。
+        // [手順] - 入力 "abc,def" と各書式を指定して call_cplat_vsscanf() を呼び出す。
+        actual_ret[i] = call_cplat_vsscanf("abc,def", formats[i], dest);
+        dest_diff[i] = memcmp(original, dest, sizeof(dest));
+    }
+
+    // Assert
+    for (size_t i = 0; i < formats.size(); i++)
+    {
+        SCOPED_TRACE(formats[i]);
+        // [確認_異常系 回数=8] - call_cplat_vsscanf() の戻り値が EOF であること。
+        EXPECT_EQ(EOF, actual_ret[i]);
+        // [確認_異常系 回数=8] - dest_diff[i] が 0 であること。(格納先を変更しないことの確認)
+        EXPECT_EQ(0, dest_diff[i]);
+    }
+}
+
+// cplat_sscanf でも幅のない %s が拒否されることの確認
+TEST_F(stringTest, sscanf_rejects_unbounded_string_format)
+{
+    // Arrange
+    char token[8] = "keep"; // [状態] - 格納先に "keep" を設定しておく。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: 実行時に拒否される書式の確認。
+    // [手順] - 入力 "abc" と "%s" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("abc", "%s", token);
+
+    // Assert
+    EXPECT_EQ(EOF, count);       // [確認_異常系] - cplat_sscanf() の戻り値が EOF であること。
+    EXPECT_STREQ("keep", token); // [確認_異常系] - token が "keep" であること。(格納先を変更しないことの確認)
+}
+
+// 拒否する変換指定が 2 番目にある書式で、1 番目の格納先も変更しないことの確認
+TEST_F(stringTest, sscanf_rejects_format_before_reading_input)
+{
+    // Arrange
+    int value = -1;         // [状態] - 1 番目の格納先を -1 で初期化する。
+    char token[8] = "keep"; // [状態] - 2 番目の格納先に "keep" を設定しておく。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: 実行時に拒否される書式の確認。
+    // [手順] - 入力 "1234 abc" と "%4d %s" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("1234 abc", "%4d %s", &value, token);
+
+    // Assert
+    EXPECT_EQ(EOF, count); // [確認_異常系] - cplat_sscanf() の戻り値が EOF であること。
+    // [確認_異常系] - value が -1 であること。(入力を読まず、1 番目の格納先も変更しないことの確認)
+    EXPECT_EQ(-1, value);
+    EXPECT_STREQ("keep", token); // [確認_異常系] - token が "keep" であること。
+}
+
+// 代入を抑止した幅のない文字列の変換指定が拒否されないことの確認
+TEST_F(stringTest, sscanf_accepts_suppressed_string_conversions)
+{
+    // Arrange
+    int skipped_value = 0;
+    int scanset_value = 0; // [状態] - 数値の受け取り先を 2 つ用意する。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: 文字列は読み飛ばすだけで格納しない。4 桁以下の 10 進数は int に収まる。
+    // [手順] - 入力 "skip 1234" と "%*s %4d" を指定して cplat_sscanf() を呼び出す。
+    int skipped_count = cplat_sscanf("skip 1234", "%*s %4d", &skipped_value);
+    // 安全な scanf 書式: 文字列は読み飛ばすだけで格納しない。2 桁以下の 10 進数は int に収まる。
+    // [手順] - 入力 "key,12" と "%*[^,],%2d" を指定して cplat_sscanf() を呼び出す。
+    int scanset_count = cplat_sscanf("key,12", "%*[^,],%2d", &scanset_value);
+
+    // Assert
+    EXPECT_EQ(1, skipped_count);    // [確認_正常系] - "%*s %4d" に対する cplat_sscanf() の戻り値が 1 であること。
+    EXPECT_EQ(1234, skipped_value); // [確認_正常系] - skipped_value が 1234 であること。
+    EXPECT_EQ(1, scanset_count);    // [確認_正常系] - "%*[^,],%2d" に対する cplat_sscanf() の戻り値が 1 であること。
+    EXPECT_EQ(12, scanset_value);   // [確認_正常系] - scanset_value が 12 であること。
+}
+
+// %% が変換指定として数えられないことの確認
+TEST_F(stringTest, sscanf_does_not_treat_percent_literal_as_conversion)
+{
+    // Arrange
+    int value = 0; // [状態] - 数値の受け取り先を用意する。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: %% は文字 % との照合で、続く s は通常の文字である。2 桁以下の 10 進数は int に収まる。
+    // [手順] - 入力 "%s 12" と "%%s %2d" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("%s 12", "%%s %2d", &value);
+
+    // Assert
+    EXPECT_EQ(1, count);  // [確認_正常系] - cplat_sscanf() の戻り値が 1 であること。(%%s を拒否しないことの確認)
+    EXPECT_EQ(12, value); // [確認_正常系] - value が 12 であること。
+}
+
+// 文字の集合の中の ] を集合の要素として読み飛ばすことの確認
+TEST_F(stringTest, sscanf_skips_scanset_containing_closing_bracket)
+{
+    // Arrange
+    int unmatched_value = -1;
+    int matched_value = -1; // [状態] - 数値の受け取り先を 2 つ用意し、-1 で初期化する。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: 文字列は読み飛ばすだけで格納しない。2 桁以下の 10 進数は int に収まる。
+    // [手順] - 入力 "ab]12" と "%*[^]]%2d" を指定して cplat_sscanf() を呼び出す。
+    int unmatched_count = cplat_sscanf("ab]12", "%*[^]]%2d", &unmatched_value);
+    // 安全な scanf 書式: 文字列は読み飛ばすだけで格納しない。2 桁以下の 10 進数は int に収まる。
+    // [手順] - 入力 "ab]12" と "%*[^]]]%2d" を指定して cplat_sscanf() を呼び出す。
+    int matched_count = cplat_sscanf("ab]12", "%*[^]]]%2d", &matched_value);
+
+    // Assert
+    // [確認_正常系] - "%*[^]]%2d" に対する cplat_sscanf() の戻り値が 0 であること。(書式を拒否せず、標準の sscanf が入力の ] で照合を終えたことの確認)
+    EXPECT_EQ(0, unmatched_count);
+    EXPECT_EQ(-1, unmatched_value); // [確認_正常系] - unmatched_value が -1 であること。
+    // [確認_正常系] - "%*[^]]]%2d" に対する cplat_sscanf() の戻り値が 1 であること。(集合の後の %2d を変換指定として読めたことの確認)
+    EXPECT_EQ(1, matched_count);
+    EXPECT_EQ(12, matched_value); // [確認_正常系] - matched_value が 12 であること。
+}
+
+// 幅付きの 16 進数で GUID の各欄が読み取られることの確認
+TEST_F(stringTest, sscanf_reads_guid_fields)
+{
+    // Arrange
+    unsigned int d[11] = {}; // [状態] - GUID の各欄の受け取り先を 11 個用意する。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: すべての変換に幅があり、8 桁以下の 16 進数は unsigned int に収まる。文字列は格納しない。
+    // [手順] - 入力 "12345678-1234-5678-9abc-def012345678" と GUID の書式を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("12345678-1234-5678-9abc-def012345678", "%8x-%4x-%4x-%2x%2x-%2x%2x%2x%2x%2x%2x", &d[0],
+                             &d[1], &d[2], &d[3], &d[4], &d[5], &d[6], &d[7], &d[8], &d[9], &d[10]);
+
+    // Assert
+    EXPECT_EQ(11, count);         // [確認_正常系] - cplat_sscanf() の戻り値が 11 であること。
+    EXPECT_EQ(0x12345678U, d[0]); // [確認_正常系] - d[0] が 0x12345678 であること。
+    EXPECT_EQ(0x1234U, d[1]);     // [確認_正常系] - d[1] が 0x1234 であること。
+    EXPECT_EQ(0x5678U, d[2]);     // [確認_正常系] - d[2] が 0x5678 であること。
+    EXPECT_EQ(0x9aU, d[3]);       // [確認_正常系] - d[3] が 0x9a であること。
+    EXPECT_EQ(0x78U, d[10]);      // [確認_正常系] - d[10] が 0x78 であること。
+}
+
+// %n で読んだ文字数を取得できることの確認
+TEST_F(stringTest, sscanf_reports_consumed_length)
+{
+    // Arrange
+    unsigned int year = 0U;
+    unsigned int month = 0U;
+    unsigned int day = 0U; // [状態] - 数値の受け取り先を 3 つ用意する。
+    int consumed = -1;     // [状態] - 読んだ文字数の受け取り先を -1 で初期化する。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: すべての変換に幅があり、4 桁以下の 10 進数は unsigned int に収まる。%n は int に格納する。
+    // [手順] - 入力 "2026-12-15" と "%4u-%2u-%2u%n" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("2026-12-15", "%4u-%2u-%2u%n", &year, &month, &day, &consumed);
+
+    // Assert
+    // [確認_正常系] - cplat_sscanf() の戻り値が 3 であること。(%n は変換数に含まれないことの確認)
+    EXPECT_EQ(3, count);
+    EXPECT_EQ(2026U, year);  // [確認_正常系] - year が 2026 であること。
+    EXPECT_EQ(12U, month);   // [確認_正常系] - month が 12 であること。
+    EXPECT_EQ(15U, day);     // [確認_正常系] - day が 15 であること。
+    EXPECT_EQ(10, consumed); // [確認_正常系] - consumed が 10 であること。(入力の全体を読んだことの確認)
+}
+
+// 幅付きの文字列の変換指定は拒否されず標準どおりに動作することの確認
+TEST_F(stringTest, sscanf_does_not_reject_width_limited_string)
+{
+    // Arrange
+    char token[8] = {}; // [状態] - 8 バイトの格納先を用意する。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: 実行時に拒否されない書式の確認。幅 7 は 8 バイトの格納先に収まる。規範では使わない変換指定である。
+    // [手順] - 入力 "abcdefghij" と "%7s" を指定して cplat_sscanf() を呼び出す。
+    int count = cplat_sscanf("abcdefghij", "%7s", token);
+
+    // Assert
+    EXPECT_EQ(1, count);            // [確認_正常系] - cplat_sscanf() の戻り値が 1 であること。
+    EXPECT_STREQ("abcdefg", token); // [確認_正常系] - token が "abcdefg" であること。(幅 7 で切れることの確認)
+}
+
+// 変換指定子のない末尾の % を含む書式が、書式の検査で拒否されないことの確認
+TEST_F(stringTest, vsscanf_does_not_reject_incomplete_conversion_at_end)
+{
+    // Arrange
+    const std::array<const char *, 1> formats = {{
+        "%2d%",
+    }}; // [状態] - 幅付きの数値の後に、変換指定子のない % で終わる書式を用意する。
+    int value = -1; // [状態] - 格納先を -1 にしておく。
+
+    // Pre-Assert
+
+    // Act
+    // 安全な scanf 書式: 実行時に拒否されない書式の確認。%2d は int の格納先と一致する。
+    // [手順] - 入力 "12" と "%2d%" を指定して call_cplat_vsscanf() を呼び出す。
+    int count = call_cplat_vsscanf("12", formats[0], &value);
+
+    // Assert
+    // [確認_正常系] - call_cplat_vsscanf() の戻り値が 1 であること。(書式の検査で拒否されず、%2d を読み取ったことの確認)
+    EXPECT_EQ(1, count);
+    EXPECT_EQ(12, value); // [確認_正常系] - value が 12 であること。
 }
 
 // cplat_strdup が文字列を複製することの確認
