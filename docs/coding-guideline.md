@@ -281,7 +281,7 @@ Table: 共通戻り値規約の適用対象外 API 群と適用除外理由
 | `win32/win32.h` の UTF-8 ラッパー (`CreateFileU` など) | `HANDLE`、`BOOL` など Windows ネイティブ規約 | 元 API の差し替えとして使えることが設計意図。引数の規則は「Win32 UTF-8 ラッパーの引数と構造体」を参照 |
 | `cplat_strtok_r` | トークンへのポインター / 終了時 NULL | 元 API (`strtok_r` / `strtok_s`) の差し替えとして使えることが設計意図 |
 | ハンドル生成系 (`*_create` など) | 成功時ポインター / 失敗時 NULL | ポインター返却 API の慣用 |
-| 値をそのまま返す関数 (getter、`cplat_timespan_is_zero`、`cplat_strcasecmp`、`cplat_strncasecmp` など) | 値そのもの | 結果コードの概念が適用されない |
+| 値をそのまま返す関数 (getter、`cplat_timespan_is_zero`、`cplat_strcasecmp`、`cplat_strncasecmp`、`cplat_line_is_blank` など) | 値そのもの | 結果コードの概念が適用されない |
 | 戻り値を持たない関数 (`*_destroy` など) | `void` | 同上 |
 
 対象外の API 群を新設する場合は、元 API との対応と戻り値規約をヘッダーの Doxygen コメントに明記します。
@@ -1250,6 +1250,141 @@ if (rc == CPLAT_OK)
     rc = cplat_parse_uint32(&line_number, number_token, 10);
 }
 const char *expression = cursor;                        /* 残りの "a == b" */
+```
+
+### 行のコメントと空行の読み飛ばし
+
+定義ファイルのように、コメントと空行を書ける入力を読む場合は、`cplat_line_strip_comment` でコメントを取り除き、`cplat_line_is_blank` で空行を読み飛ばします。  
+コメントの開始の判定と空行の判定を、利用側で手書きしません。
+
+#### コメントの規則
+
+- コメントの開始文字は `#` に固定です。
+- 行頭にある `#` と、空白の直後にある `#` だけが、コメントの開始です。空白は、項目分割と同じ 5 文字です。
+- 項目の途中にある `#` は、コメントの開始ではありません。項目の一部です。
+- 引用符とエスケープは解釈しません。引用符の中にあっても、空白の直後の `#` はコメントの開始です。
+
+Table: コメントを取り除いた結果
+
+| 入力の行 | 取り除いた後 | 説明 |
+| --- | --- | --- |
+| `# 定義ファイルの例` | 長さ 0 の行 | 行コメントです |
+| (空白 2 個の後に) `# 説明` | 空白 2 個だけの行 | 行頭の空白の後の行コメントです。空行になります |
+| `1 entry_no_1 100 # 説明` | `1 entry_no_1 100` と空白 1 個 | 行末コメントです。`#` の前の空白は残ります |
+| `2 color#2 200` | 変更なし | 項目の途中の `#` は、項目の一部です |
+| `3 entry_no_3 300# 説明` | 変更なし | `300#` の `#` は項目の途中にあるため、コメントの開始ではありません。`300#` と `説明` が項目として残り、数値変換が失敗します |
+| `name "a # b" 100` | `name "a` と空白 1 個 | 引用符を解釈しないため、空白の直後の `#` から後ろを取り除きます |
+
+> [!NOTE]
+> 項目の途中の `#` をコメントとして扱わないのは、データの一部を、誤りとして検出せずに捨てる経路を作らないためです。  
+> `300# 説明` のように空白を書き忘れた行は、後続の数値変換の失敗として検出されます。POSIX のシェルと同じ規則です。
+
+> [!IMPORTANT]
+> 引用符で囲んだ文字列を持つ形式 (条件式の一覧など) には、`cplat_line_strip_comment` による行末コメントの除去を使いません。  
+> 引用符の中の `#` をコメントの開始として取り除いてしまうためです。
+
+#### 呼び出しの順
+
+1 行を読んだ後、項目に分ける前に、次の順で呼び出します。
+
+1. `cplat_line_buffer_read` で 1 行を読みます。
+2. `cplat_line_strip_comment` でコメントを取り除きます。コメントを始める `#` の 1 文字を NUL に書き換えます。`#` の前の空白は残ります。
+3. `cplat_line_is_blank` が 0 以外を返す行を読み飛ばします。空行、行コメント、空白とコメントだけの行が該当します。
+4. `cplat_line_split_fields` または `cplat_line_next_field` で項目に分けます。
+
+- `cplat_line_is_blank` はコメントを判定しません。行コメントを空行として扱うには、先に `cplat_line_strip_comment` を呼び出します。
+- `cplat_line_is_blank` の戻り値は、共通結果コードではなく、判定の結果 (空行であれば 1、そうでなければ 0) です。
+- LF を含む行は、`cplat_line_strip_comment` が `CPLAT_ERR_MULTIPLE_LINES` で失敗させます。`cplat_line_is_blank` は、LF を含む行と NULL を空行ではないと判定するため、読み飛ばされずに後続の項目分割へ渡り、そこで失敗として検出されます。
+- `cplat_line_strip_comment` は `cplat_line_buffer` の `length` を更新しません。取り除いた後の長さが必要な場合は、`strlen` で求めます。
+
+#### 定義ファイルを読むループ
+
+```c
+cplat_line_buffer line;
+int rc;
+
+cplat_line_buffer_init(&line);
+while ((rc = cplat_line_buffer_read(&line, fp, 0U, NULL)) == CPLAT_OK)
+{
+    sample_entry entry;
+
+    rc = cplat_line_strip_comment(line.data);
+    if (rc != CPLAT_OK)
+    {
+        break;
+    }
+    if (cplat_line_is_blank(line.data) != 0)
+    {
+        continue; /* 空行、行コメント、空白とコメントだけの行 */
+    }
+    rc = parse_entry_line(line.data, &entry); /* 項目分割と変換 */
+    if (rc != CPLAT_OK)
+    {
+        break;
+    }
+    /* entry を使う処理 */
+}
+cplat_line_buffer_dispose(&line);
+/* ループの後の rc が CPLAT_ERR_EOF であれば、ファイルの終わりまで読めています。 */
+```
+
+誤りのある行の番号は、`line.lines_read` で分かります。空行とコメントの行も数に含まれるため、ファイルの行番号と一致します。
+
+### 引数解析の整数の値と指定の有無
+
+コマンド ライン引数の整数の値は、`cplat/argparser/argparser.h` の登録関数に、型と用途上の範囲を書いて受け取ります。
+
+#### 整数の値の範囲
+
+- 整数の値に用途上の下限と上限がある場合は、範囲付きの登録関数 (`cplat_argparser_register_option_int_range` など、名前の末尾が `_range` の関数) を使用します。解析の後に、利用側で範囲を検査しません。
+- `int` に収まらない値は、`int64_t` または `uint64_t` の登録関数 (`cplat_argparser_register_option_int64`、`cplat_argparser_register_positional_uint64_range` など) を使用します。文字列で受け取って、利用側で変換しません。
+- 範囲の外の値は、解析の誤り `CPLAT_ERR_OUT_OF_RANGE` として通知されます。既定の説明には、登録した範囲が入ります (例: `value of '--port' must be between 1 and 65535`)。
+- 範囲は、コマンド ラインに現れた値だけを検査します。解析の前に格納先へ設定した既定値は検査しません。配列の登録では、値ごとに検査します。
+- 下限が上限より大きい登録は、登録の誤り `CPLAT_ERR_INVALID_ARGUMENT` になります。
+- ほかのオプションの指定に応じて変わる条件のように、範囲では表せない検査は、利用側で検査し、`cplat_argparser_set_validation_error` で記録します。
+
+```c
+/* 望ましくない: 解析の後に、利用側が範囲を検査する */
+(void)cplat_argparser_register_option_int(NULL, "--port", "port", "待ち受けポート番号。", 0, &port);
+/* ... 解析 ... */
+if (port < PORT_MIN || port > PORT_MAX)
+{
+    (void)fprintf(stderr, "エラー: --port には %d から %d を指定してください。\n\n", PORT_MIN, PORT_MAX);
+    (void)cplat_argparser_print_usage(stderr);
+    return EXIT_FAILURE;
+}
+
+/* 望ましい: 登録に範囲を書く。範囲の外の値は、解析の誤りとして通知される */
+(void)cplat_argparser_register_option_int_range(NULL, "--port", "port", "待ち受けポート番号。", 0, &port, PORT_MIN,
+                                                PORT_MAX);
+(void)cplat_argparser_register_option_int_range(NULL, "--workers", "count", "ワーカー数。", 0, &workers, 1, INT_MAX);
+```
+
+#### 省略できる項目の指定の有無
+
+省略できる項目がコマンド ラインで指定されたかどうかは、`cplat_argparser_is_specified` (ハンドルを渡す版は `cplat_argparser_handle_is_specified`) で判定します。  
+格納先の既定値との比較では判定しません。整数の格納先には「未指定」を表す値がなく、利用者が既定値と同じ値を指定した場合と区別できないためです。
+
+- 名前は、登録のときに渡した文字列と完全に一致するものを渡します。オプションは、短い名前 (`-c`) と長い名前 (`--count`) のどちらでも問い合わせできます。位置引数は、登録した名前を渡します。
+- 登録されていない名前は `CPLAT_ERR_NOT_FOUND` で、コーディングの誤りとして扱います。
+- 整数に限らず、フラグ、文字列、配列を含むすべての種類の項目に使用できます。
+
+```c
+/* 省略できる 64 bit の位置引数と、指定の有無の判定 */
+int64_t service_id = 0;
+int service_id_specified = 0;
+
+(void)cplat_argparser_register_positional_int64("service_id", "サービス ID。", 0, &service_id);
+/* ... 登録の誤りの確認、解析、解析の誤りの処理 ... */
+
+if (cplat_argparser_is_specified("service_id", &service_id_specified) != CPLAT_OK)
+{
+    /* 名前の誤り。コーディングの誤りとして扱う */
+}
+if (service_id_specified != 0)
+{
+    /* service_id を使う処理 */
+}
 ```
 
 ### Win32 API の UTF-8 ラッパーの適用範囲

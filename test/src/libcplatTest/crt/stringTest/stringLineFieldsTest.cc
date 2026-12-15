@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <cplat/crt/stdio.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/crt/string.h>
 
@@ -7,6 +8,7 @@
 
 #include <array>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -110,10 +112,82 @@ sample_entry make_marked_entry()
     memcpy(entry.name, "marked", sizeof("marked"));
     return entry;
 }
+
+// コメントのある定義ファイルを、終わりまで、または誤りのある行まで読む。
+// 読み込んだ定義を entries_out へ追加し、読んだ行の数を lines_read_out へ格納する。
+int read_entry_file(FILE *stream, std::vector<sample_entry> *entries_out, size_t *lines_read_out)
+{
+    cplat_line_buffer line;
+    int rc;
+
+    cplat_line_buffer_init(&line);
+    while ((rc = cplat_line_buffer_read(&line, stream, 0U, nullptr)) == CPLAT_OK)
+    {
+        sample_entry entry = {};
+
+        rc = cplat_line_strip_comment(line.data);
+        if (rc != CPLAT_OK)
+        {
+            break;
+        }
+        if (cplat_line_is_blank(line.data) != 0)
+        {
+            continue; // 空行、行コメント、空白とコメントだけの行
+        }
+        rc = parse_entry_line(line.data, &entry);
+        if (rc != CPLAT_OK)
+        {
+            break;
+        }
+        entries_out->push_back(entry);
+    }
+    *lines_read_out = line.lines_read;
+    cplat_line_buffer_dispose(&line);
+    return rc;
+}
 } // namespace
 
 class stringLineFieldsTest : public Test
 {
+};
+
+class stringLineCommentTest : public Test
+{
+};
+
+class stringLineCommentFileTest : public Test
+{
+  protected:
+    char path[4096] = {};
+    FILE *stream = nullptr;
+
+    // [サブ手順 名前=stringLineCommentFileTest.SetUp]
+    void SetUp() override
+    {
+        // [状態] - バイナリ モードで読み書きできる一時ファイルを作成する。
+        stream = cplat_fopen_temp("lin", "w+b", path, sizeof(path), nullptr);
+        ASSERT_NE(nullptr, stream); // [状態確認] - 一時ファイルを開けたこと。
+    }
+    // [サブ手順終了]
+
+    // [サブ手順 名前=stringLineCommentFileTest.Prepare]
+    void Prepare(const std::string &input)
+    {
+        // [状態] - 定義ファイルの内容を書き込む。
+        // [状態確認] - 内容の全バイトを書き込めたこと。
+        ASSERT_EQ(input.size(), fwrite(input.data(), 1U, input.size(), stream));
+        rewind(stream); // [状態] - 読み取り位置を先頭へ戻す。
+    }
+    // [サブ手順終了]
+
+    void TearDown() override
+    {
+        if (stream != nullptr)
+        {
+            cplat_fclose(stream, nullptr);
+            cplat_remove(path, nullptr);
+        }
+    }
 };
 
 // 空白で区切られた 3 項目が分割されることの確認
@@ -692,4 +766,444 @@ TEST_F(stringLineFieldsTest, entry_line_with_error_keeps_output)
         // [確認_異常系 回数=5] - entry_diff[i] が 0 であること。(出力を変更しないことの確認)
         EXPECT_EQ(0, entry_diff[i]);
     }
+}
+
+// 行コメントが取り除かれ、行頭の空白だけが残ることの確認
+TEST_F(stringLineCommentTest, strip_comment_removes_line_comment)
+{
+    // Arrange
+    char head_line[] = "# comment";         // [状態] - 行頭の # で始まる行を用意する。
+    char indented_line[] = "  \t# comment"; // [状態] - 半角空白 2 個とタブの後の # で始まる行を用意する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "# comment" を指定して cplat_line_strip_comment() を呼び出す。
+    int head_ret = cplat_line_strip_comment(head_line);
+    // [手順] - "  \t# comment" を指定して cplat_line_strip_comment() を呼び出す。
+    int indented_ret = cplat_line_strip_comment(indented_line);
+
+    // Assert
+    // [確認_正常系] - "# comment" に対する cplat_line_strip_comment() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, head_ret);
+    EXPECT_STREQ("", head_line); // [確認_正常系] - head_line が長さ 0 の行であること。
+    // [確認_正常系] - "  \t# comment" に対する cplat_line_strip_comment() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, indented_ret);
+    // [確認_正常系] - indented_line が "  \t" であること。(空白とタブだけの行になることの確認)
+    EXPECT_STREQ("  \t", indented_line);
+}
+
+// 行末コメントが取り除かれ、# の前の空白が残り、2 回目の呼び出しで結果が変わらないことの確認
+TEST_F(stringLineCommentTest, strip_comment_removes_trailing_comment_and_is_idempotent)
+{
+    // Arrange
+    char line[] = "1 entry_no_1 100 # note"; // [状態] - 項目の後ろに行末コメントのある行を用意する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "1 entry_no_1 100 # note" を指定して cplat_line_strip_comment() を呼び出す。
+    int first_ret = cplat_line_strip_comment(line);
+    std::string first_line = line;
+    // [手順] - 同じ行を指定して、もう一度 cplat_line_strip_comment() を呼び出す。
+    int second_ret = cplat_line_strip_comment(line);
+
+    // Assert
+    // [確認_正常系] - 1 回目の cplat_line_strip_comment() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, first_ret);
+    // [確認_正常系] - 1 回目の後の行が "1 entry_no_1 100 " であること。(# の前の空白が残ることの確認)
+    EXPECT_EQ("1 entry_no_1 100 ", first_line);
+    // [確認_正常系] - 2 回目の cplat_line_strip_comment() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, second_ret);
+    // [確認_正常系] - line が "1 entry_no_1 100 " であること。(2 回目の呼び出しで行を変更しないことの確認)
+    EXPECT_STREQ("1 entry_no_1 100 ", line);
+}
+
+// コメントの開始ではない # を含む行と、# のない行が変更されないことの確認
+TEST_F(stringLineCommentTest, strip_comment_keeps_lines_without_comment_start)
+{
+    // Arrange
+    // [状態] - 項目の途中の #、項目の末尾の #、\ の直後の #、長さ 0 の行、# のない行、全角空白 (U+3000) の直後の # を用意する。
+    const std::array<const char *, 6> lines = {{
+        "2 color#2 200",
+        "3 entry_no_3 300# note",
+        "a \\# b",
+        "",
+        "abc",
+        "a\xE3\x80\x80#x",
+    }};
+    std::array<int, 6> actual_ret = {};
+    std::array<std::string, 6> actual_lines;
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        char line[64];
+
+        cplat_strcpy(line, sizeof(line), lines[i]);
+        // [手順] - 各行を指定して cplat_line_strip_comment() を呼び出す。
+        actual_ret[i] = cplat_line_strip_comment(line);
+        actual_lines[i] = line;
+    }
+
+    // Assert
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        SCOPED_TRACE(lines[i]);
+        // [確認_正常系 回数=6] - cplat_line_strip_comment() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, actual_ret[i]);
+        // [確認_正常系 回数=6] - 呼び出しの後の行が、呼び出しの前の行と一致すること。(行を変更しないことの確認)
+        EXPECT_EQ(lines[i], actual_lines[i]);
+    }
+}
+
+// 5 文字の空白のすべてについて、直後の # がコメントの開始になることの確認
+TEST_F(stringLineCommentTest, strip_comment_starts_comment_after_each_space_character)
+{
+    // Arrange
+    const std::array<const char *, 5> lines = {{
+        "a #x",
+        "a\t#x",
+        "a\v#x",
+        "a\f#x",
+        "a\r#x",
+    }}; // [状態] - 半角空白、タブ、垂直タブ、改ページ、復帰の直後に # がある行を用意する。
+    const std::array<const char *, 5> expected = {{
+        "a ",
+        "a\t",
+        "a\v",
+        "a\f",
+        "a\r",
+    }};
+    std::array<int, 5> actual_ret = {};
+    std::array<std::string, 5> actual_lines;
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        char line[16];
+
+        cplat_strcpy(line, sizeof(line), lines[i]);
+        // [手順] - 各行を指定して cplat_line_strip_comment() を呼び出す。
+        actual_ret[i] = cplat_line_strip_comment(line);
+        actual_lines[i] = line;
+    }
+
+    // Assert
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        SCOPED_TRACE(i);
+        // [確認_正常系 回数=5] - cplat_line_strip_comment() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, actual_ret[i]);
+        // [確認_正常系 回数=5] - 呼び出しの後の行が、# から後ろを取り除いた行であること。(空白は残ることの確認)
+        EXPECT_EQ(expected[i], actual_lines[i]);
+    }
+}
+
+// 引用符を解釈せず、最初のコメントの開始で行を切ることの確認
+TEST_F(stringLineCommentTest, strip_comment_ignores_quotes_and_cuts_at_first_comment_start)
+{
+    // Arrange
+    char quoted_line[] = "name \"a # b\" 100"; // [状態] - 引用符の中に、空白の直後の # がある行を用意する。
+    char repeated_line[] = "a # b # c";        // [状態] - コメントの開始が 2 個ある行を用意する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "name \"a # b\" 100" を指定して cplat_line_strip_comment() を呼び出す。
+    int quoted_ret = cplat_line_strip_comment(quoted_line);
+    // [手順] - "a # b # c" を指定して cplat_line_strip_comment() を呼び出す。
+    int repeated_ret = cplat_line_strip_comment(repeated_line);
+
+    // Assert
+    // [確認_正常系] - 引用符のある行に対する cplat_line_strip_comment() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, quoted_ret);
+    // [確認_正常系] - quoted_line が "name \"a " であること。(引用符を解釈しないことの確認)
+    EXPECT_STREQ("name \"a ", quoted_line);
+    // [確認_正常系] - コメントの開始が 2 個ある行に対する cplat_line_strip_comment() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, repeated_ret);
+    EXPECT_STREQ("a ", repeated_line); // [確認_正常系] - repeated_line が "a " であること。
+}
+
+// LF を含む行を拒否し、行を変更しないことの確認
+TEST_F(stringLineCommentTest, strip_comment_rejects_multiple_lines)
+{
+    // Arrange
+    char comment_lf_line[] = "a # b\nc"; // [状態] - コメントの中に LF がある行を用意する。
+    char lf_line[] = "a\nb";             // [状態] - コメントがなく LF がある行を用意する。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "a # b\nc" を指定して cplat_line_strip_comment() を呼び出す。
+    int comment_lf_ret = cplat_line_strip_comment(comment_lf_line);
+    // [手順] - "a\nb" を指定して cplat_line_strip_comment() を呼び出す。
+    int lf_ret = cplat_line_strip_comment(lf_line);
+
+    // Assert
+    // [確認_異常系] - "a # b\nc" に対する cplat_line_strip_comment() の戻り値が CPLAT_ERR_MULTIPLE_LINES であること。
+    EXPECT_EQ(CPLAT_ERR_MULTIPLE_LINES, comment_lf_ret);
+    // [確認_異常系] - comment_lf_line が "a # b\nc" であること。(行を変更しないことの確認)
+    EXPECT_STREQ("a # b\nc", comment_lf_line);
+    // [確認_異常系] - "a\nb" に対する cplat_line_strip_comment() の戻り値が CPLAT_ERR_MULTIPLE_LINES であること。
+    EXPECT_EQ(CPLAT_ERR_MULTIPLE_LINES, lf_ret);
+    EXPECT_STREQ("a\nb", lf_line); // [確認_異常系] - lf_line が "a\nb" であること。
+}
+
+// NULL の行を拒否することの確認
+TEST_F(stringLineCommentTest, strip_comment_rejects_null_line)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - line に nullptr を指定して cplat_line_strip_comment() を呼び出す。
+    int actual_ret = cplat_line_strip_comment(nullptr);
+
+    // Assert
+    // [確認_異常系] - cplat_line_strip_comment() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+}
+
+// 長さ 0 の行と、5 文字の空白だけの行が空行と判定されることの確認
+TEST_F(stringLineCommentTest, is_blank_returns_one_for_empty_and_space_only_lines)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    int empty_ret = cplat_line_is_blank(""); // [手順] - "" を指定して cplat_line_is_blank() を呼び出す。
+    // [手順] - 半角空白、タブ、垂直タブ、改ページ、復帰だけを並べた行を指定して cplat_line_is_blank() を呼び出す。
+    int spaces_ret = cplat_line_is_blank(" \t\v\f\r");
+
+    // Assert
+    EXPECT_EQ(1, empty_ret); // [確認_正常系] - "" に対する cplat_line_is_blank() の戻り値が 1 であること。
+    // [確認_正常系] - 5 文字の空白だけの行に対する cplat_line_is_blank() の戻り値が 1 であること。
+    EXPECT_EQ(1, spaces_ret);
+}
+
+// 空白以外の文字を含む行、LF を含む行、NULL が空行ではないと判定されることの確認
+TEST_F(stringLineCommentTest, is_blank_returns_zero_for_non_blank_lines)
+{
+    // Arrange
+    // [状態] - 項目のある行、LF だけの行、空白と LF の行、NULL、取り除く前の行コメント、全角空白 (U+3000) だけの行を用意する。
+    const std::array<const char *, 6> lines = {{
+        " a ",
+        "\n",
+        " \n",
+        nullptr,
+        "# comment",
+        "\xE3\x80\x80",
+    }};
+    std::array<int, 6> actual_ret = {};
+
+    actual_ret.fill(-1);
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        actual_ret[i] = cplat_line_is_blank(lines[i]); // [手順] - 各行を指定して cplat_line_is_blank() を呼び出す。
+    }
+
+    // Assert
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        SCOPED_TRACE(i);
+        // [確認_正常系 回数=6] - cplat_line_is_blank() の戻り値が 0 であること。(LF は空白ではなく、NULL も空行ではないことの確認)
+        EXPECT_EQ(0, actual_ret[i]);
+    }
+}
+
+// 空行の判定が、項目分割の項目の個数と一致することの確認
+TEST_F(stringLineCommentTest, is_blank_matches_field_count_of_split_fields)
+{
+    // Arrange
+    const std::array<const char *, 6> lines = {{
+        "",
+        " \t\v\f\r",
+        "   ",
+        " a ",
+        "# comment",
+        "\xE3\x80\x80",
+    }}; // [状態] - 空行と判定される 3 行と、空行ではないと判定される 3 行 (LF を含まないもの) を用意する。
+    const std::array<int, 6> expected_blank = {{1, 1, 1, 0, 0, 0}};
+    std::array<int, 6> blank_ret = {};
+    std::array<int, 6> split_ret = {};
+    std::array<size_t, 6> field_counts = {};
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        char line[32];
+        char *fields[4] = {};
+
+        cplat_strcpy(line, sizeof(line), lines[i]);
+        blank_ret[i] = cplat_line_is_blank(line); // [手順] - 各行を指定して cplat_line_is_blank() を呼び出す。
+        field_counts[i] = 99U;
+        // [手順] - 同じ行と容量 4 を指定して cplat_line_split_fields() を呼び出す。
+        split_ret[i] = cplat_line_split_fields(line, fields, 4U, &field_counts[i]);
+    }
+
+    // Assert
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        SCOPED_TRACE(i);
+        // [確認_正常系 回数=6] - cplat_line_is_blank() の戻り値が、各行の期待値 (先頭の 3 行は 1、残りの 3 行は 0) と一致すること。
+        EXPECT_EQ(expected_blank[i], blank_ret[i]);
+        // [確認_正常系 回数=6] - cplat_line_split_fields() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, split_ret[i]);
+        // [確認_正常系 回数=6] - 空行と判定された行は項目の個数が 0、空行ではないと判定された行は項目の個数が 1 以上であること。
+        EXPECT_EQ(blank_ret[i] != 0, field_counts[i] == 0U);
+    }
+}
+
+// 行コメント、空行、行末コメントのある定義ファイルを読み込めることの確認
+// [サブ手順参照 名前=stringLineCommentFileTest.SetUp]
+TEST_F(stringLineCommentFileTest, reads_entries_from_file_with_comments)
+{
+    // Arrange
+    std::vector<sample_entry> entries;
+    size_t lines_read = 0U;
+
+    // [状態] - 行コメント、定義名 1 個の行、空行、行末コメントのある定義名 2 個の行からなる 4 行の定義ファイルを用意する。
+    // [サブ手順参照 名前=stringLineCommentFileTest.Prepare]
+    Prepare("# 定義ファイルの例\n"
+            "1 entry_no_1 100 define_1\n"
+            "\n"
+            "2 entry_no_2 200 define_2-1 define2-2   # 定義名が 2 個\n");
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 一時ファイルを指定して read_entry_file() を呼び出す。(行を読む、コメントを取り除く、空行を読み飛ばす、項目に分けるループ)
+    int actual_ret = read_entry_file(stream, &entries, &lines_read);
+
+    // Assert
+    // [確認_正常系] - read_entry_file() の戻り値が CPLAT_ERR_EOF であること。(ファイルの終わりまで読めたことの確認)
+    EXPECT_EQ(CPLAT_ERR_EOF, actual_ret);
+    ASSERT_EQ(2U, entries.size());                   // [確認_正常系] - entries の件数が 2 であること。
+    EXPECT_EQ(4U, lines_read);                       // [確認_正常系] - lines_read が 4 であること。
+    EXPECT_EQ(1U, entries[0].number);                // [確認_正常系] - entries[0].number が 1 であること。
+    EXPECT_STREQ("entry_no_1", entries[0].name);     // [確認_正常系] - entries[0].name が "entry_no_1" であること。
+    EXPECT_EQ(100U, entries[0].value);               // [確認_正常系] - entries[0].value が 100 であること。
+    ASSERT_EQ(1U, entries[0].define_count);          // [確認_正常系] - entries[0].define_count が 1 であること。
+    EXPECT_STREQ("define_1", entries[0].defines[0]); // [確認_正常系] - entries[0].defines[0] が "define_1" であること。
+    EXPECT_EQ(2U, entries[1].number);                // [確認_正常系] - entries[1].number が 2 であること。
+    EXPECT_STREQ("entry_no_2", entries[1].name);     // [確認_正常系] - entries[1].name が "entry_no_2" であること。
+    EXPECT_EQ(200U, entries[1].value);               // [確認_正常系] - entries[1].value が 200 であること。
+    ASSERT_EQ(2U, entries[1].define_count);          // [確認_正常系] - entries[1].define_count が 2 であること。
+    // [確認_正常系] - entries[1].defines[0] が "define_2-1" であること。
+    EXPECT_STREQ("define_2-1", entries[1].defines[0]);
+    // [確認_正常系] - entries[1].defines[1] が "define2-2" であること。(行末コメントが項目にならないことの確認)
+    EXPECT_STREQ("define2-2", entries[1].defines[1]);
+}
+
+// コメントと空行だけの定義ファイルから 1 件も読み込まないことの確認
+// [サブ手順参照 名前=stringLineCommentFileTest.SetUp]
+TEST_F(stringLineCommentFileTest, reads_no_entries_from_file_with_only_comments_and_blank_lines)
+{
+    // Arrange
+    std::vector<sample_entry> entries;
+    size_t lines_read = 0U;
+
+    // [状態] - 行コメント、長さ 0 の行、空白だけの行、空白の後の行コメントからなる 4 行の定義ファイルを用意する。
+    // [サブ手順参照 名前=stringLineCommentFileTest.Prepare]
+    Prepare("# comment\n"
+            "\n"
+            "  \t \n"
+            "   # comment\n");
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 一時ファイルを指定して read_entry_file() を呼び出す。
+    int actual_ret = read_entry_file(stream, &entries, &lines_read);
+
+    // Assert
+    // [確認_正常系] - read_entry_file() の戻り値が CPLAT_ERR_EOF であること。
+    EXPECT_EQ(CPLAT_ERR_EOF, actual_ret);
+    EXPECT_EQ(0U, entries.size()); // [確認_正常系] - entries の件数が 0 であること。
+    EXPECT_EQ(4U, lines_read);     // [確認_正常系] - lines_read が 4 であること。
+}
+
+// # の前の空白を書き忘れた行が、数値変換の失敗として検出されることの確認
+// [サブ手順参照 名前=stringLineCommentFileTest.SetUp]
+TEST_F(stringLineCommentFileTest, detects_missing_space_before_comment_as_invalid_integer)
+{
+    // Arrange
+    std::vector<sample_entry> entries;
+    size_t lines_read = 0U;
+
+    // [状態] - 3 行目に "3 entry_no_3 300# 説明" を含む 4 行の定義ファイルを用意する。
+    // [サブ手順参照 名前=stringLineCommentFileTest.Prepare]
+    Prepare("# 定義ファイルの例\n"
+            "1 entry_no_1 100 define_1\n"
+            "3 entry_no_3 300# 説明\n"
+            "4 entry_no_4 400 define_4\n");
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 一時ファイルを指定して read_entry_file() を呼び出す。
+    int actual_ret = read_entry_file(stream, &entries, &lines_read);
+
+    // Assert
+    // [確認_異常系] - read_entry_file() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。("300#" が項目として残ることの確認)
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, actual_ret);
+    // [確認_異常系] - lines_read が 3 であること。(誤りのある行の番号と一致することの確認)
+    EXPECT_EQ(3U, lines_read);
+    // [確認_異常系] - entries の件数が 1 であること。(3 行目より前の定義だけを読み込んだことの確認)
+    EXPECT_EQ(1U, entries.size());
+}
+
+// CRLF の改行と先頭の BOM を持つ定義ファイルを、LF のファイルと同じ結果で読み込めることの確認
+// [サブ手順参照 名前=stringLineCommentFileTest.SetUp]
+TEST_F(stringLineCommentFileTest, reads_entries_from_file_with_crlf_and_bom)
+{
+    // Arrange
+    std::vector<sample_entry> entries;
+    size_t lines_read = 0U;
+
+    // [状態] - 先頭に UTF-8 の BOM を持ち、改行が CRLF の 4 行の定義ファイルを用意する。
+    // [サブ手順参照 名前=stringLineCommentFileTest.Prepare]
+    Prepare("\xEF\xBB\xBF# 定義ファイルの例\r\n"
+            "1 entry_no_1 100 define_1\r\n"
+            "\r\n"
+            "2 entry_no_2 200 define_2-1 define2-2   # 定義名が 2 個\r\n");
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 一時ファイルを指定して read_entry_file() を呼び出す。
+    int actual_ret = read_entry_file(stream, &entries, &lines_read);
+
+    // Assert
+    // [確認_正常系] - read_entry_file() の戻り値が CPLAT_ERR_EOF であること。
+    EXPECT_EQ(CPLAT_ERR_EOF, actual_ret);
+    ASSERT_EQ(2U, entries.size()); // [確認_正常系] - entries の件数が 2 であること。
+    EXPECT_EQ(4U, lines_read);     // [確認_正常系] - lines_read が 4 であること。
+    // [確認_正常系] - entries[0].number が 1 であること。(BOM の後の # が行コメントになることの確認)
+    EXPECT_EQ(1U, entries[0].number);
+    EXPECT_STREQ("entry_no_1", entries[0].name);     // [確認_正常系] - entries[0].name が "entry_no_1" であること。
+    EXPECT_EQ(100U, entries[0].value);               // [確認_正常系] - entries[0].value が 100 であること。
+    ASSERT_EQ(1U, entries[0].define_count);          // [確認_正常系] - entries[0].define_count が 1 であること。
+    EXPECT_STREQ("define_1", entries[0].defines[0]); // [確認_正常系] - entries[0].defines[0] が "define_1" であること。
+    EXPECT_EQ(2U, entries[1].number);                // [確認_正常系] - entries[1].number が 2 であること。
+    EXPECT_STREQ("entry_no_2", entries[1].name);     // [確認_正常系] - entries[1].name が "entry_no_2" であること。
+    EXPECT_EQ(200U, entries[1].value);               // [確認_正常系] - entries[1].value が 200 であること。
+    ASSERT_EQ(2U, entries[1].define_count);          // [確認_正常系] - entries[1].define_count が 2 であること。
+    // [確認_正常系] - entries[1].defines[0] が "define_2-1" であること。
+    EXPECT_STREQ("define_2-1", entries[1].defines[0]);
+    // [確認_正常系] - entries[1].defines[1] が "define2-2" であること。
+    EXPECT_STREQ("define2-2", entries[1].defines[1]);
 }

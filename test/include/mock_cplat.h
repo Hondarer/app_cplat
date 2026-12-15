@@ -55,6 +55,48 @@ MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_int_array)
 MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_int_array)
 MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_string_array)
 MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_string_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_int_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_int_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_int64)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_int64)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_int64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_int64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_uint64)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_uint64)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_uint64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_uint64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_int_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_int_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_int64_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_int64_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_int64_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_int64_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_uint64_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_uint64_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_option_uint64_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_option_uint64_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_int_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_int_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_int64)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_int64)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_int64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_int64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_uint64)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_uint64)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_uint64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_uint64_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_int_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_int_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_int64_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_int64_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_int64_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_int64_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_uint64_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_uint64_array)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_register_positional_uint64_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_register_positional_uint64_array_range)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_is_specified)
+MOCK_CPLAT_LINK_IMPL(cplat_argparser_is_specified)
 MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_parse)
 MOCK_CPLAT_LINK_IMPL(cplat_argparser_parse)
 MOCK_CPLAT_LINK_IMPL(cplat_argparser_handle_get_error)
@@ -357,6 +399,8 @@ MOCK_CPLAT_LINK_IMPL(cplat_strncat)
 MOCK_CPLAT_LINK_IMPL(cplat_strtok_r)
 MOCK_CPLAT_LINK_IMPL(cplat_line_split_fields)
 MOCK_CPLAT_LINK_IMPL(cplat_line_next_field)
+MOCK_CPLAT_LINK_IMPL(cplat_line_strip_comment)
+MOCK_CPLAT_LINK_IMPL(cplat_line_is_blank)
 MOCK_CPLAT_LINK_IMPL(cplat_strdup)
 MOCK_CPLAT_LINK_IMPL(cplat_strcasecmp)
 MOCK_CPLAT_LINK_IMPL(cplat_strncasecmp)
@@ -966,6 +1010,151 @@ extern int delegate_real_cplat_argparser_handle_register_positional_string_array
 extern int delegate_real_cplat_argparser_register_positional_string_array(const char *name, const char *description,
                                                                           unsigned int flags, const char **storage,
                                                                           size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_handle_register_option_int_range(cplat_argparser *parser,
+                                                                          const char *short_name, const char *long_name,
+                                                                          const char *value_name,
+                                                                          const char *description, unsigned int flags,
+                                                                          int *storage, int min_value, int max_value);
+extern int delegate_real_cplat_argparser_register_option_int_range(const char *short_name, const char *long_name,
+                                                                   const char *value_name, const char *description,
+                                                                   unsigned int flags, int *storage, int min_value,
+                                                                   int max_value);
+extern int delegate_real_cplat_argparser_handle_register_option_int64(cplat_argparser *parser, const char *short_name,
+                                                                      const char *long_name, const char *value_name,
+                                                                      const char *description, unsigned int flags,
+                                                                      int64_t *storage);
+extern int delegate_real_cplat_argparser_register_option_int64(const char *short_name, const char *long_name,
+                                                               const char *value_name, const char *description,
+                                                               unsigned int flags, int64_t *storage);
+extern int delegate_real_cplat_argparser_handle_register_option_int64_range(
+    cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+    const char *description, unsigned int flags, int64_t *storage, int64_t min_value, int64_t max_value);
+extern int delegate_real_cplat_argparser_register_option_int64_range(const char *short_name, const char *long_name,
+                                                                     const char *value_name, const char *description,
+                                                                     unsigned int flags, int64_t *storage,
+                                                                     int64_t min_value, int64_t max_value);
+extern int delegate_real_cplat_argparser_handle_register_option_uint64(cplat_argparser *parser, const char *short_name,
+                                                                       const char *long_name, const char *value_name,
+                                                                       const char *description, unsigned int flags,
+                                                                       uint64_t *storage);
+extern int delegate_real_cplat_argparser_register_option_uint64(const char *short_name, const char *long_name,
+                                                                const char *value_name, const char *description,
+                                                                unsigned int flags, uint64_t *storage);
+extern int delegate_real_cplat_argparser_handle_register_option_uint64_range(
+    cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+    const char *description, unsigned int flags, uint64_t *storage, uint64_t min_value, uint64_t max_value);
+extern int delegate_real_cplat_argparser_register_option_uint64_range(const char *short_name, const char *long_name,
+                                                                      const char *value_name, const char *description,
+                                                                      unsigned int flags, uint64_t *storage,
+                                                                      uint64_t min_value, uint64_t max_value);
+extern int delegate_real_cplat_argparser_handle_register_option_int_array_range(
+    cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+    const char *description, unsigned int flags, int *storage, size_t capacity, size_t *count_out, int min_value,
+    int max_value);
+extern int delegate_real_cplat_argparser_register_option_int_array_range(
+    const char *short_name, const char *long_name, const char *value_name, const char *description, unsigned int flags,
+    int *storage, size_t capacity, size_t *count_out, int min_value, int max_value);
+extern int delegate_real_cplat_argparser_handle_register_option_int64_array(
+    cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+    const char *description, unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_register_option_int64_array(const char *short_name, const char *long_name,
+                                                                     const char *value_name, const char *description,
+                                                                     unsigned int flags, int64_t *storage,
+                                                                     size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_handle_register_option_int64_array_range(
+    cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+    const char *description, unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out,
+    int64_t min_value, int64_t max_value);
+extern int delegate_real_cplat_argparser_register_option_int64_array_range(
+    const char *short_name, const char *long_name, const char *value_name, const char *description, unsigned int flags,
+    int64_t *storage, size_t capacity, size_t *count_out, int64_t min_value, int64_t max_value);
+extern int delegate_real_cplat_argparser_handle_register_option_uint64_array(
+    cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+    const char *description, unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_register_option_uint64_array(const char *short_name, const char *long_name,
+                                                                      const char *value_name, const char *description,
+                                                                      unsigned int flags, uint64_t *storage,
+                                                                      size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_handle_register_option_uint64_array_range(
+    cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+    const char *description, unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out,
+    uint64_t min_value, uint64_t max_value);
+extern int delegate_real_cplat_argparser_register_option_uint64_array_range(
+    const char *short_name, const char *long_name, const char *value_name, const char *description, unsigned int flags,
+    uint64_t *storage, size_t capacity, size_t *count_out, uint64_t min_value, uint64_t max_value);
+extern int delegate_real_cplat_argparser_handle_register_positional_int_range(cplat_argparser *parser, const char *name,
+                                                                              const char *description,
+                                                                              unsigned int flags, int *storage,
+                                                                              int min_value, int max_value);
+extern int delegate_real_cplat_argparser_register_positional_int_range(const char *name, const char *description,
+                                                                       unsigned int flags, int *storage, int min_value,
+                                                                       int max_value);
+extern int delegate_real_cplat_argparser_handle_register_positional_int64(cplat_argparser *parser, const char *name,
+                                                                          const char *description, unsigned int flags,
+                                                                          int64_t *storage);
+extern int delegate_real_cplat_argparser_register_positional_int64(const char *name, const char *description,
+                                                                   unsigned int flags, int64_t *storage);
+extern int delegate_real_cplat_argparser_handle_register_positional_int64_range(cplat_argparser *parser,
+                                                                                const char *name,
+                                                                                const char *description,
+                                                                                unsigned int flags, int64_t *storage,
+                                                                                int64_t min_value, int64_t max_value);
+extern int delegate_real_cplat_argparser_register_positional_int64_range(const char *name, const char *description,
+                                                                         unsigned int flags, int64_t *storage,
+                                                                         int64_t min_value, int64_t max_value);
+extern int delegate_real_cplat_argparser_handle_register_positional_uint64(cplat_argparser *parser, const char *name,
+                                                                           const char *description, unsigned int flags,
+                                                                           uint64_t *storage);
+extern int delegate_real_cplat_argparser_register_positional_uint64(const char *name, const char *description,
+                                                                    unsigned int flags, uint64_t *storage);
+extern int delegate_real_cplat_argparser_handle_register_positional_uint64_range(
+    cplat_argparser *parser, const char *name, const char *description, unsigned int flags, uint64_t *storage,
+    uint64_t min_value, uint64_t max_value);
+extern int delegate_real_cplat_argparser_register_positional_uint64_range(const char *name, const char *description,
+                                                                          unsigned int flags, uint64_t *storage,
+                                                                          uint64_t min_value, uint64_t max_value);
+extern int delegate_real_cplat_argparser_handle_register_positional_int_array_range(
+    cplat_argparser *parser, const char *name, const char *description, unsigned int flags, int *storage,
+    size_t capacity, size_t *count_out, int min_value, int max_value);
+extern int delegate_real_cplat_argparser_register_positional_int_array_range(const char *name, const char *description,
+                                                                             unsigned int flags, int *storage,
+                                                                             size_t capacity, size_t *count_out,
+                                                                             int min_value, int max_value);
+extern int delegate_real_cplat_argparser_handle_register_positional_int64_array(cplat_argparser *parser,
+                                                                                const char *name,
+                                                                                const char *description,
+                                                                                unsigned int flags, int64_t *storage,
+                                                                                size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_register_positional_int64_array(const char *name, const char *description,
+                                                                         unsigned int flags, int64_t *storage,
+                                                                         size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_handle_register_positional_int64_array_range(
+    cplat_argparser *parser, const char *name, const char *description, unsigned int flags, int64_t *storage,
+    size_t capacity, size_t *count_out, int64_t min_value, int64_t max_value);
+extern int delegate_real_cplat_argparser_register_positional_int64_array_range(const char *name,
+                                                                               const char *description,
+                                                                               unsigned int flags, int64_t *storage,
+                                                                               size_t capacity, size_t *count_out,
+                                                                               int64_t min_value, int64_t max_value);
+extern int delegate_real_cplat_argparser_handle_register_positional_uint64_array(cplat_argparser *parser,
+                                                                                 const char *name,
+                                                                                 const char *description,
+                                                                                 unsigned int flags, uint64_t *storage,
+                                                                                 size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_register_positional_uint64_array(const char *name, const char *description,
+                                                                          unsigned int flags, uint64_t *storage,
+                                                                          size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_argparser_handle_register_positional_uint64_array_range(
+    cplat_argparser *parser, const char *name, const char *description, unsigned int flags, uint64_t *storage,
+    size_t capacity, size_t *count_out, uint64_t min_value, uint64_t max_value);
+extern int delegate_real_cplat_argparser_register_positional_uint64_array_range(const char *name,
+                                                                                const char *description,
+                                                                                unsigned int flags, uint64_t *storage,
+                                                                                size_t capacity, size_t *count_out,
+                                                                                uint64_t min_value, uint64_t max_value);
+extern int delegate_real_cplat_argparser_handle_is_specified(const cplat_argparser *parser, const char *name,
+                                                             int *specified_out);
+extern int delegate_real_cplat_argparser_is_specified(const char *name, int *specified_out);
 extern int delegate_real_cplat_argparser_handle_parse(cplat_argparser *parser);
 extern int delegate_real_cplat_argparser_parse(void);
 extern int delegate_real_cplat_argparser_handle_get_error(const cplat_argparser *parser);
@@ -1379,6 +1568,8 @@ extern char *delegate_real_cplat_strtok_r(char *str, const char *delim, char **s
 extern int delegate_real_cplat_line_split_fields(char *line, char **fields, size_t fields_capacity,
                                                  size_t *field_count_out);
 extern int delegate_real_cplat_line_next_field(char **cursor, char **field_out);
+extern int delegate_real_cplat_line_strip_comment(char *line);
+extern int delegate_real_cplat_line_is_blank(const char *line);
 extern char *delegate_real_cplat_strdup(const char *src);
 extern int delegate_real_cplat_strcasecmp(const char *lhs, const char *rhs);
 extern int delegate_real_cplat_strncasecmp(const char *lhs, const char *rhs, size_t count);
@@ -2066,6 +2257,100 @@ class Mock_cplat
                 (cplat_argparser *, const char *, const char *, unsigned int, const char **, size_t, size_t *));
     MOCK_METHOD(int, cplat_argparser_register_positional_string_array,
                 (const char *, const char *, unsigned int, const char **, size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_int_range,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, int *, int,
+                 int));
+    MOCK_METHOD(int, cplat_argparser_register_option_int_range,
+                (const char *, const char *, const char *, const char *, unsigned int, int *, int, int));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_int64,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, int64_t *));
+    MOCK_METHOD(int, cplat_argparser_register_option_int64,
+                (const char *, const char *, const char *, const char *, unsigned int, int64_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_int64_range,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, int64_t *,
+                 int64_t, int64_t));
+    MOCK_METHOD(int, cplat_argparser_register_option_int64_range,
+                (const char *, const char *, const char *, const char *, unsigned int, int64_t *, int64_t, int64_t));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_uint64,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, uint64_t *));
+    MOCK_METHOD(int, cplat_argparser_register_option_uint64,
+                (const char *, const char *, const char *, const char *, unsigned int, uint64_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_uint64_range,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, uint64_t *,
+                 uint64_t, uint64_t));
+    MOCK_METHOD(int, cplat_argparser_register_option_uint64_range,
+                (const char *, const char *, const char *, const char *, unsigned int, uint64_t *, uint64_t, uint64_t));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_int_array_range,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, int *, size_t,
+                 size_t *, int, int));
+    MOCK_METHOD(int, cplat_argparser_register_option_int_array_range,
+                (const char *, const char *, const char *, const char *, unsigned int, int *, size_t, size_t *, int,
+                 int));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_int64_array,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, int64_t *,
+                 size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_register_option_int64_array,
+                (const char *, const char *, const char *, const char *, unsigned int, int64_t *, size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_int64_array_range,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, int64_t *,
+                 size_t, size_t *, int64_t, int64_t));
+    MOCK_METHOD(int, cplat_argparser_register_option_int64_array_range,
+                (const char *, const char *, const char *, const char *, unsigned int, int64_t *, size_t, size_t *,
+                 int64_t, int64_t));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_uint64_array,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, uint64_t *,
+                 size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_register_option_uint64_array,
+                (const char *, const char *, const char *, const char *, unsigned int, uint64_t *, size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_option_uint64_array_range,
+                (cplat_argparser *, const char *, const char *, const char *, const char *, unsigned int, uint64_t *,
+                 size_t, size_t *, uint64_t, uint64_t));
+    MOCK_METHOD(int, cplat_argparser_register_option_uint64_array_range,
+                (const char *, const char *, const char *, const char *, unsigned int, uint64_t *, size_t, size_t *,
+                 uint64_t, uint64_t));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_int_range,
+                (cplat_argparser *, const char *, const char *, unsigned int, int *, int, int));
+    MOCK_METHOD(int, cplat_argparser_register_positional_int_range,
+                (const char *, const char *, unsigned int, int *, int, int));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_int64,
+                (cplat_argparser *, const char *, const char *, unsigned int, int64_t *));
+    MOCK_METHOD(int, cplat_argparser_register_positional_int64, (const char *, const char *, unsigned int, int64_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_int64_range,
+                (cplat_argparser *, const char *, const char *, unsigned int, int64_t *, int64_t, int64_t));
+    MOCK_METHOD(int, cplat_argparser_register_positional_int64_range,
+                (const char *, const char *, unsigned int, int64_t *, int64_t, int64_t));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_uint64,
+                (cplat_argparser *, const char *, const char *, unsigned int, uint64_t *));
+    MOCK_METHOD(int, cplat_argparser_register_positional_uint64,
+                (const char *, const char *, unsigned int, uint64_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_uint64_range,
+                (cplat_argparser *, const char *, const char *, unsigned int, uint64_t *, uint64_t, uint64_t));
+    MOCK_METHOD(int, cplat_argparser_register_positional_uint64_range,
+                (const char *, const char *, unsigned int, uint64_t *, uint64_t, uint64_t));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_int_array_range,
+                (cplat_argparser *, const char *, const char *, unsigned int, int *, size_t, size_t *, int, int));
+    MOCK_METHOD(int, cplat_argparser_register_positional_int_array_range,
+                (const char *, const char *, unsigned int, int *, size_t, size_t *, int, int));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_int64_array,
+                (cplat_argparser *, const char *, const char *, unsigned int, int64_t *, size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_register_positional_int64_array,
+                (const char *, const char *, unsigned int, int64_t *, size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_int64_array_range,
+                (cplat_argparser *, const char *, const char *, unsigned int, int64_t *, size_t, size_t *, int64_t,
+                 int64_t));
+    MOCK_METHOD(int, cplat_argparser_register_positional_int64_array_range,
+                (const char *, const char *, unsigned int, int64_t *, size_t, size_t *, int64_t, int64_t));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_uint64_array,
+                (cplat_argparser *, const char *, const char *, unsigned int, uint64_t *, size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_register_positional_uint64_array,
+                (const char *, const char *, unsigned int, uint64_t *, size_t, size_t *));
+    MOCK_METHOD(int, cplat_argparser_handle_register_positional_uint64_array_range,
+                (cplat_argparser *, const char *, const char *, unsigned int, uint64_t *, size_t, size_t *, uint64_t,
+                 uint64_t));
+    MOCK_METHOD(int, cplat_argparser_register_positional_uint64_array_range,
+                (const char *, const char *, unsigned int, uint64_t *, size_t, size_t *, uint64_t, uint64_t));
+    MOCK_METHOD(int, cplat_argparser_handle_is_specified, (const cplat_argparser *, const char *, int *));
+    MOCK_METHOD(int, cplat_argparser_is_specified, (const char *, int *));
     MOCK_METHOD(int, cplat_argparser_handle_parse, (cplat_argparser *));
     MOCK_METHOD(int, cplat_argparser_parse, ());
     MOCK_METHOD(int, cplat_argparser_handle_get_error, (const cplat_argparser *));
@@ -2398,6 +2683,8 @@ class Mock_cplat
     MOCK_METHOD(char *, cplat_strtok_r, (char *, const char *, char **));
     MOCK_METHOD(int, cplat_line_split_fields, (char *, char **, size_t, size_t *));
     MOCK_METHOD(int, cplat_line_next_field, (char **, char **));
+    MOCK_METHOD(int, cplat_line_strip_comment, (char *));
+    MOCK_METHOD(int, cplat_line_is_blank, (const char *));
     MOCK_METHOD(char *, cplat_strdup, (const char *));
     MOCK_METHOD(int, cplat_strcasecmp, (const char *, const char *));
     MOCK_METHOD(int, cplat_strncasecmp, (const char *, const char *, size_t));

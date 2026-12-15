@@ -4,10 +4,14 @@
 #include <mock_stdio.h>
 #include <mock_cplat.h>
 #include <limits.h>
+#include <stdint.h>
 #include <string.h>
+#include <array>
+#include <initializer_list>
 #include <string>
 #include <thread>
 #include <atomic>
+#include <vector>
 
 #include "argparser.inject.h"
 
@@ -4229,4 +4233,1348 @@ TEST_F(argparserTest, set_validation_error_replaces_parse_error_and_supports_def
     EXPECT_EQ(CPLAT_OK, cplat_argparser_get_error_message(buf, sizeof(buf)));
     // [確認_正常系] - buf が "'--input' is required" と等しい文字列であること。
     EXPECT_STREQ("'--input' is required", buf);
+}
+
+// 整数の値の範囲と、項目が指定されたかの問い合わせのテストで使う fixture。
+// 引数なしで生成した parser を用意し、解析対象の引数をテストごとに差し替える。
+class argparserIntegerTest : public argparserTest
+{
+  protected:
+    cplat_argparser *parser_ = nullptr;
+    std::vector<char *> argv_;
+
+    // [サブ手順 名前=argparserIntegerTest.SetUp]
+    void SetUp() override
+    {
+        parser_ = cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
+        // [状態確認] - cplat_argparser_handle_create() の戻り値が (cplat_argparser *)nullptr 以外であること。
+        ASSERT_NE(nullptr, parser_);
+    }
+    // [サブ手順終了]
+
+    void TearDown() override
+    {
+        cplat_argparser_handle_dispose(parser_);
+        parser_ = nullptr;
+    }
+
+    // "prog" の後に args を並べた引数を parser に設定し、解析した結果を返す。
+    int Parse(cplat_argparser *parser, std::initializer_list<const char *> args)
+    {
+        argv_.clear();
+        argv_.push_back(cstr("prog"));
+        for (const char *arg : args)
+        {
+            argv_.push_back(cstr(arg));
+        }
+        test_argparser_apply_args(parser, (int)argv_.size(), argv_.data());
+        return cplat_argparser_handle_parse(parser);
+    }
+
+    // parser_ を対象に解析する。
+    int Parse(std::initializer_list<const char *> args)
+    {
+        return Parse(parser_, args);
+    }
+
+    // 直前の解析エラーのメッセージを返す。
+    std::string ErrorMessage()
+    {
+        char buffer[256] = {};
+
+        (void)cplat_argparser_handle_get_error_message(parser_, buffer, sizeof(buffer));
+        return buffer;
+    }
+};
+
+namespace
+{
+
+// 型 T の整数の値を登録する 16 個の関数 (4 種類の項目、範囲の有無、ハンドルの有無)。
+template <typename T> struct integer_registrars
+{
+    int(CPLAT_API *handle_option)(cplat_argparser *, const char *, const char *, const char *, const char *,
+                                  unsigned int, T *);
+    int(CPLAT_API *handle_option_range)(cplat_argparser *, const char *, const char *, const char *, const char *,
+                                        unsigned int, T *, T, T);
+    int(CPLAT_API *handle_option_array)(cplat_argparser *, const char *, const char *, const char *, const char *,
+                                        unsigned int, T *, size_t, size_t *);
+    int(CPLAT_API *handle_option_array_range)(cplat_argparser *, const char *, const char *, const char *, const char *,
+                                              unsigned int, T *, size_t, size_t *, T, T);
+    int(CPLAT_API *handle_positional)(cplat_argparser *, const char *, const char *, unsigned int, T *);
+    int(CPLAT_API *handle_positional_range)(cplat_argparser *, const char *, const char *, unsigned int, T *, T, T);
+    int(CPLAT_API *handle_positional_array)(cplat_argparser *, const char *, const char *, unsigned int, T *, size_t,
+                                            size_t *);
+    int(CPLAT_API *handle_positional_array_range)(cplat_argparser *, const char *, const char *, unsigned int, T *,
+                                                  size_t, size_t *, T, T);
+    int(CPLAT_API *option)(const char *, const char *, const char *, const char *, unsigned int, T *);
+    int(CPLAT_API *option_range)(const char *, const char *, const char *, const char *, unsigned int, T *, T, T);
+    int(CPLAT_API *option_array)(const char *, const char *, const char *, const char *, unsigned int, T *, size_t,
+                                 size_t *);
+    int(CPLAT_API *option_array_range)(const char *, const char *, const char *, const char *, unsigned int, T *,
+                                       size_t, size_t *, T, T);
+    int(CPLAT_API *positional)(const char *, const char *, unsigned int, T *);
+    int(CPLAT_API *positional_range)(const char *, const char *, unsigned int, T *, T, T);
+    int(CPLAT_API *positional_array)(const char *, const char *, unsigned int, T *, size_t, size_t *);
+    int(CPLAT_API *positional_array_range)(const char *, const char *, unsigned int, T *, size_t, size_t *, T, T);
+};
+
+const integer_registrars<int> kIntRegistrars = {
+    cplat_argparser_handle_register_option_int,
+    cplat_argparser_handle_register_option_int_range,
+    cplat_argparser_handle_register_option_int_array,
+    cplat_argparser_handle_register_option_int_array_range,
+    cplat_argparser_handle_register_positional_int,
+    cplat_argparser_handle_register_positional_int_range,
+    cplat_argparser_handle_register_positional_int_array,
+    cplat_argparser_handle_register_positional_int_array_range,
+    cplat_argparser_register_option_int,
+    cplat_argparser_register_option_int_range,
+    cplat_argparser_register_option_int_array,
+    cplat_argparser_register_option_int_array_range,
+    cplat_argparser_register_positional_int,
+    cplat_argparser_register_positional_int_range,
+    cplat_argparser_register_positional_int_array,
+    cplat_argparser_register_positional_int_array_range,
+};
+
+const integer_registrars<int64_t> kInt64Registrars = {
+    cplat_argparser_handle_register_option_int64,
+    cplat_argparser_handle_register_option_int64_range,
+    cplat_argparser_handle_register_option_int64_array,
+    cplat_argparser_handle_register_option_int64_array_range,
+    cplat_argparser_handle_register_positional_int64,
+    cplat_argparser_handle_register_positional_int64_range,
+    cplat_argparser_handle_register_positional_int64_array,
+    cplat_argparser_handle_register_positional_int64_array_range,
+    cplat_argparser_register_option_int64,
+    cplat_argparser_register_option_int64_range,
+    cplat_argparser_register_option_int64_array,
+    cplat_argparser_register_option_int64_array_range,
+    cplat_argparser_register_positional_int64,
+    cplat_argparser_register_positional_int64_range,
+    cplat_argparser_register_positional_int64_array,
+    cplat_argparser_register_positional_int64_array_range,
+};
+
+const integer_registrars<uint64_t> kUint64Registrars = {
+    cplat_argparser_handle_register_option_uint64,
+    cplat_argparser_handle_register_option_uint64_range,
+    cplat_argparser_handle_register_option_uint64_array,
+    cplat_argparser_handle_register_option_uint64_array_range,
+    cplat_argparser_handle_register_positional_uint64,
+    cplat_argparser_handle_register_positional_uint64_range,
+    cplat_argparser_handle_register_positional_uint64_array,
+    cplat_argparser_handle_register_positional_uint64_array_range,
+    cplat_argparser_register_option_uint64,
+    cplat_argparser_register_option_uint64_range,
+    cplat_argparser_register_option_uint64_array,
+    cplat_argparser_register_option_uint64_array_range,
+    cplat_argparser_register_positional_uint64,
+    cplat_argparser_register_positional_uint64_range,
+    cplat_argparser_register_positional_uint64_array,
+    cplat_argparser_register_positional_uint64_array_range,
+};
+
+// 7 個の登録関数 (末尾の可変長位置引数は範囲のない版) で項目を登録し、
+// "prog --a 1 --b 2 --c 3 --c 4 --d 5 --d 6 7 8 9 10" を解析した結果を、文字列の並びにして返す。
+// 並びは、7 個の登録の戻り値、解析の戻り値、格納された 10 個の値、3 個の出現数の順である。
+// use_default が true の場合は既定のパーサーの版、false の場合はハンドルを渡す版を使う。
+template <typename T>
+std::vector<std::string> register_seven_items_and_parse(const integer_registrars<T> &api, const bool use_default)
+{
+    char *argv[] = {cstr("prog"), cstr("--a"), cstr("1"), cstr("--b"), cstr("2"), cstr("--c"),
+                    cstr("3"),    cstr("--c"), cstr("4"), cstr("--d"), cstr("5"), cstr("--d"),
+                    cstr("6"),    cstr("7"),   cstr("8"), cstr("9"),   cstr("10")};
+    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const T range_min = 1;
+    const T range_max = 100;
+    T option = 0;
+    T option_range = 0;
+    T option_array[2] = {};
+    T option_array_range[2] = {};
+    T positional = 0;
+    T positional_range = 0;
+    T positional_array[2] = {};
+    size_t option_array_count = 0U;
+    size_t option_array_range_count = 0U;
+    size_t positional_array_count = 0U;
+    std::vector<std::string> result;
+
+    if (use_default)
+    {
+        result.push_back(std::to_string(cplat_argparser_init(argc, argv, nullptr)));
+        result.push_back(std::to_string(api.option(nullptr, "--a", nullptr, nullptr, 0U, &option)));
+        result.push_back(std::to_string(
+            api.option_range(nullptr, "--b", nullptr, nullptr, 0U, &option_range, range_min, range_max)));
+        result.push_back(std::to_string(
+            api.option_array(nullptr, "--c", nullptr, nullptr, 0U, option_array, 2U, &option_array_count)));
+        result.push_back(std::to_string(api.option_array_range(nullptr, "--d", nullptr, nullptr, 0U, option_array_range,
+                                                               2U, &option_array_range_count, range_min, range_max)));
+        result.push_back(std::to_string(api.positional("p1", nullptr, 0U, &positional)));
+        result.push_back(
+            std::to_string(api.positional_range("p2", nullptr, 0U, &positional_range, range_min, range_max)));
+        result.push_back(
+            std::to_string(api.positional_array("rest", nullptr, 0U, positional_array, 2U, &positional_array_count)));
+        result.push_back(std::to_string(cplat_argparser_parse()));
+    }
+    else
+    {
+        cplat_argparser *parser = cplat_argparser_handle_create(argc, argv, nullptr);
+
+        result.push_back(std::to_string((parser != nullptr) ? CPLAT_OK : CPLAT_ERR_OUT_OF_MEMORY));
+        result.push_back(std::to_string(api.handle_option(parser, nullptr, "--a", nullptr, nullptr, 0U, &option)));
+        result.push_back(std::to_string(api.handle_option_range(parser, nullptr, "--b", nullptr, nullptr, 0U,
+                                                                &option_range, range_min, range_max)));
+        result.push_back(std::to_string(api.handle_option_array(parser, nullptr, "--c", nullptr, nullptr, 0U,
+                                                                option_array, 2U, &option_array_count)));
+        result.push_back(std::to_string(api.handle_option_array_range(parser, nullptr, "--d", nullptr, nullptr, 0U,
+                                                                      option_array_range, 2U, &option_array_range_count,
+                                                                      range_min, range_max)));
+        result.push_back(std::to_string(api.handle_positional(parser, "p1", nullptr, 0U, &positional)));
+        result.push_back(std::to_string(
+            api.handle_positional_range(parser, "p2", nullptr, 0U, &positional_range, range_min, range_max)));
+        result.push_back(std::to_string(
+            api.handle_positional_array(parser, "rest", nullptr, 0U, positional_array, 2U, &positional_array_count)));
+        result.push_back(std::to_string(cplat_argparser_handle_parse(parser)));
+        cplat_argparser_handle_dispose(parser);
+    }
+
+    result.push_back(std::to_string(option));
+    result.push_back(std::to_string(option_range));
+    result.push_back(std::to_string(option_array[0]));
+    result.push_back(std::to_string(option_array[1]));
+    result.push_back(std::to_string(option_array_range[0]));
+    result.push_back(std::to_string(option_array_range[1]));
+    result.push_back(std::to_string(positional));
+    result.push_back(std::to_string(positional_range));
+    result.push_back(std::to_string(positional_array[0]));
+    result.push_back(std::to_string(positional_array[1]));
+    result.push_back(std::to_string(option_array_count));
+    result.push_back(std::to_string(option_array_range_count));
+    result.push_back(std::to_string(positional_array_count));
+    return result;
+}
+
+// register_seven_items_and_parse() が、すべて成功した場合に返す並び。
+const std::vector<std::string> kSevenItemsExpected = {"0", "0", "0", "0", "0", "0", "0", "0",  "0", "1", "2",
+                                                      "3", "4", "5", "6", "7", "8", "9", "10", "2", "2", "2"};
+
+// 範囲付きの可変長位置引数を登録し、"prog 11 12" を解析した結果を、文字列の並びにして返す。
+// 並びは、準備の戻り値、登録の戻り値、解析の戻り値、格納された 2 個の値、出現数の順である。
+template <typename T>
+std::vector<std::string> register_positional_array_range_and_parse(const integer_registrars<T> &api,
+                                                                   const bool use_default)
+{
+    char *argv[] = {cstr("prog"), cstr("11"), cstr("12")};
+    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const T range_min = 1;
+    const T range_max = 100;
+    T values[2] = {};
+    size_t count = 0U;
+    std::vector<std::string> result;
+
+    if (use_default)
+    {
+        result.push_back(std::to_string(cplat_argparser_init(argc, argv, nullptr)));
+        result.push_back(
+            std::to_string(api.positional_array_range("rest", nullptr, 0U, values, 2U, &count, range_min, range_max)));
+        result.push_back(std::to_string(cplat_argparser_parse()));
+    }
+    else
+    {
+        cplat_argparser *parser = cplat_argparser_handle_create(argc, argv, nullptr);
+
+        result.push_back(std::to_string((parser != nullptr) ? CPLAT_OK : CPLAT_ERR_OUT_OF_MEMORY));
+        result.push_back(std::to_string(
+            api.handle_positional_array_range(parser, "rest", nullptr, 0U, values, 2U, &count, range_min, range_max)));
+        result.push_back(std::to_string(cplat_argparser_handle_parse(parser)));
+        cplat_argparser_handle_dispose(parser);
+    }
+
+    result.push_back(std::to_string(values[0]));
+    result.push_back(std::to_string(values[1]));
+    result.push_back(std::to_string(count));
+    return result;
+}
+
+// register_positional_array_range_and_parse() が、すべて成功した場合に返す並び。
+const std::vector<std::string> kPositionalArrayRangeExpected = {"0", "0", "0", "11", "12", "2"};
+
+} // namespace
+
+// int の 16 個の登録関数で登録と解析ができ、ハンドルを渡す版と既定のパーサーの版の結果が同じであることの確認
+TEST_F(argparserTest, integer_registrars_of_int_register_and_parse)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - ハンドルを渡す版の 7 個の登録関数で項目を登録し、"--a 1 --b 2 --c 3 --c 4 --d 5 --d 6 7 8 9 10" を解析する。
+    const std::vector<std::string> handle_seven = register_seven_items_and_parse(kIntRegistrars, false);
+    // [手順] - 既定のパーサーの版の 7 個の登録関数で同じ項目を登録し、同じ引数を解析する。
+    const std::vector<std::string> default_seven = register_seven_items_and_parse(kIntRegistrars, true);
+    // [手順] - ハンドルを渡す版の範囲付きの可変長位置引数を登録し、"11 12" を解析する。
+    const std::vector<std::string> handle_array = register_positional_array_range_and_parse(kIntRegistrars, false);
+    // [手順] - 既定のパーサーの版の範囲付きの可変長位置引数を登録し、"11 12" を解析する。
+    const std::vector<std::string> default_array = register_positional_array_range_and_parse(kIntRegistrars, true);
+
+    // Assert
+    // [確認_正常系] - ハンドルを渡す版の 7 個の登録と解析の戻り値がすべて CPLAT_OK で、格納された値が 1 から 10、出現数がすべて 2 であること。
+    EXPECT_EQ(kSevenItemsExpected, handle_seven);
+    // [確認_正常系] - 既定のパーサーの版の結果が、ハンドルを渡す版の結果と一致すること。
+    EXPECT_EQ(handle_seven, default_seven);
+    // [確認_正常系] - ハンドルを渡す版の範囲付きの可変長位置引数の登録と解析の戻り値が CPLAT_OK で、格納された値が 11 と 12、出現数が 2 であること。
+    EXPECT_EQ(kPositionalArrayRangeExpected, handle_array);
+    // [確認_正常系] - 既定のパーサーの版の結果が、ハンドルを渡す版の結果と一致すること。
+    EXPECT_EQ(handle_array, default_array);
+}
+
+// int64_t の 16 個の登録関数で登録と解析ができ、ハンドルを渡す版と既定のパーサーの版の結果が同じであることの確認
+TEST_F(argparserTest, integer_registrars_of_int64_register_and_parse)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - ハンドルを渡す版の 7 個の登録関数で項目を登録し、"--a 1 --b 2 --c 3 --c 4 --d 5 --d 6 7 8 9 10" を解析する。
+    const std::vector<std::string> handle_seven = register_seven_items_and_parse(kInt64Registrars, false);
+    // [手順] - 既定のパーサーの版の 7 個の登録関数で同じ項目を登録し、同じ引数を解析する。
+    const std::vector<std::string> default_seven = register_seven_items_and_parse(kInt64Registrars, true);
+    // [手順] - ハンドルを渡す版の範囲付きの可変長位置引数を登録し、"11 12" を解析する。
+    const std::vector<std::string> handle_array = register_positional_array_range_and_parse(kInt64Registrars, false);
+    // [手順] - 既定のパーサーの版の範囲付きの可変長位置引数を登録し、"11 12" を解析する。
+    const std::vector<std::string> default_array = register_positional_array_range_and_parse(kInt64Registrars, true);
+
+    // Assert
+    // [確認_正常系] - ハンドルを渡す版の 7 個の登録と解析の戻り値がすべて CPLAT_OK で、格納された値が 1 から 10、出現数がすべて 2 であること。
+    EXPECT_EQ(kSevenItemsExpected, handle_seven);
+    // [確認_正常系] - 既定のパーサーの版の結果が、ハンドルを渡す版の結果と一致すること。
+    EXPECT_EQ(handle_seven, default_seven);
+    // [確認_正常系] - ハンドルを渡す版の範囲付きの可変長位置引数の登録と解析の戻り値が CPLAT_OK で、格納された値が 11 と 12、出現数が 2 であること。
+    EXPECT_EQ(kPositionalArrayRangeExpected, handle_array);
+    // [確認_正常系] - 既定のパーサーの版の結果が、ハンドルを渡す版の結果と一致すること。
+    EXPECT_EQ(handle_array, default_array);
+}
+
+// uint64_t の 16 個の登録関数で登録と解析ができ、ハンドルを渡す版と既定のパーサーの版の結果が同じであることの確認
+TEST_F(argparserTest, integer_registrars_of_uint64_register_and_parse)
+{
+    // Arrange
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - ハンドルを渡す版の 7 個の登録関数で項目を登録し、"--a 1 --b 2 --c 3 --c 4 --d 5 --d 6 7 8 9 10" を解析する。
+    const std::vector<std::string> handle_seven = register_seven_items_and_parse(kUint64Registrars, false);
+    // [手順] - 既定のパーサーの版の 7 個の登録関数で同じ項目を登録し、同じ引数を解析する。
+    const std::vector<std::string> default_seven = register_seven_items_and_parse(kUint64Registrars, true);
+    // [手順] - ハンドルを渡す版の範囲付きの可変長位置引数を登録し、"11 12" を解析する。
+    const std::vector<std::string> handle_array = register_positional_array_range_and_parse(kUint64Registrars, false);
+    // [手順] - 既定のパーサーの版の範囲付きの可変長位置引数を登録し、"11 12" を解析する。
+    const std::vector<std::string> default_array = register_positional_array_range_and_parse(kUint64Registrars, true);
+
+    // Assert
+    // [確認_正常系] - ハンドルを渡す版の 7 個の登録と解析の戻り値がすべて CPLAT_OK で、格納された値が 1 から 10、出現数がすべて 2 であること。
+    EXPECT_EQ(kSevenItemsExpected, handle_seven);
+    // [確認_正常系] - 既定のパーサーの版の結果が、ハンドルを渡す版の結果と一致すること。
+    EXPECT_EQ(handle_seven, default_seven);
+    // [確認_正常系] - ハンドルを渡す版の範囲付きの可変長位置引数の登録と解析の戻り値が CPLAT_OK で、格納された値が 11 と 12、出現数が 2 であること。
+    EXPECT_EQ(kPositionalArrayRangeExpected, handle_array);
+    // [確認_正常系] - 既定のパーサーの版の結果が、ハンドルを渡す版の結果と一致すること。
+    EXPECT_EQ(handle_array, default_array);
+}
+
+// 範囲付きの int オプションが、下限、上限、その間の値を受け付けることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, option_int_range_accepts_values_within_range)
+{
+    // Arrange
+    const std::array<const char *, 3> values = {{"1", "65535", "8080"}}; // [状態] - 下限、上限、その間の値を用意する。
+    const std::array<int, 3> expected = {{1, 65535, 8080}};
+    std::array<int, 3> parse_ret = {};
+    std::array<int, 3> stored = {};
+    int port = 0;
+
+    // [状態] - int オプション "--port" を 1 から 65535 の範囲で登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_range(parser_, "-p", "--port", "port", nullptr, 0U,
+                                                                         &port, 1, 65535));
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < values.size(); i++)
+    {
+        port = 0;
+        // [手順] - "--port" と各値を解析対象として cplat_argparser_handle_parse() を呼び出す。
+        parse_ret[i] = Parse({"--port", values[i]});
+        stored[i] = port;
+    }
+
+    // Assert
+    for (size_t i = 0; i < values.size(); i++)
+    {
+        SCOPED_TRACE(values[i]);
+        // [確認_正常系 回数=3] - cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, parse_ret[i]);
+        // [確認_正常系 回数=3] - port が指定した値であること。
+        EXPECT_EQ(expected[i], stored[i]);
+    }
+}
+
+// 範囲付きの int オプションが、範囲の外の値を拒否し、格納先を変更せず、範囲を含む説明を返すことの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, option_int_range_rejects_values_out_of_range)
+{
+    // Arrange
+    // [状態] - 下限より小さい値、上限より大きい値、負の数、int の範囲を超える値を用意する。
+    const std::array<const char *, 4> values = {{"0", "65536", "-1", "99999999999"}};
+    std::array<int, 4> parse_ret = {};
+    std::array<int, 4> stored = {};
+    std::array<int, 4> error_index = {};
+    std::array<std::string, 4> targets;
+    std::array<std::string, 4> messages;
+    int port = 0;
+
+    // [状態] - int オプション "--port" を 1 から 65535 の範囲で登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_range(parser_, "-p", "--port", "port", nullptr, 0U,
+                                                                         &port, 1, 65535));
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < values.size(); i++)
+    {
+        port = 7777; // [状態] - 格納先を 7777 にしておく。
+        // [手順] - "--port" と各値を解析対象として cplat_argparser_handle_parse() を呼び出す。
+        parse_ret[i] = Parse({"--port", values[i]});
+        stored[i] = port;
+        error_index[i] = cplat_argparser_handle_get_error_index(parser_);
+        targets[i] = cplat_argparser_handle_get_error_target(parser_);
+        messages[i] = ErrorMessage();
+    }
+
+    // Assert
+    for (size_t i = 0; i < values.size(); i++)
+    {
+        SCOPED_TRACE(values[i]);
+        // [確認_異常系 回数=4] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+        EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, parse_ret[i]);
+        // [確認_異常系 回数=4] - port が 7777 であること。(格納先を変更しないことの確認)
+        EXPECT_EQ(7777, stored[i]);
+        // [確認_異常系 回数=4] - cplat_argparser_handle_get_error_target() の戻り値が "--port" であること。
+        EXPECT_EQ("--port", targets[i]);
+        // [確認_異常系 回数=4] - cplat_argparser_handle_get_error_index() の戻り値が 2 であること。
+        EXPECT_EQ(2, error_index[i]);
+        // [確認_異常系 回数=4] - エラーの説明が "value of '--port' must be between 1 and 65535" であること。
+        EXPECT_EQ("value of '--port' must be between 1 and 65535", messages[i]);
+    }
+}
+
+// 範囲付きの int オプションが、整数として解釈できない値を、範囲の誤りではなく整数の誤りとして通知することの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, option_int_range_reports_invalid_integer)
+{
+    // Arrange
+    // [状態] - 末尾に余分な文字がある値と、空文字列を用意する。
+    const std::array<const char *, 2> values = {{"12x", ""}};
+    std::array<int, 2> parse_ret = {};
+    std::array<int, 2> stored = {};
+    std::array<std::string, 2> messages;
+    int port = 0;
+
+    // [状態] - int オプション "--port" を 1 から 65535 の範囲で登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_range(parser_, "-p", "--port", "port", nullptr, 0U,
+                                                                         &port, 1, 65535));
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < values.size(); i++)
+    {
+        port = 7777; // [状態] - 格納先を 7777 にしておく。
+        // [手順] - "--port" と各値を解析対象として cplat_argparser_handle_parse() を呼び出す。
+        parse_ret[i] = Parse({"--port", values[i]});
+        stored[i] = port;
+        messages[i] = ErrorMessage();
+    }
+
+    // Assert
+    for (size_t i = 0; i < values.size(); i++)
+    {
+        SCOPED_TRACE(i);
+        // [確認_異常系 回数=2] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+        EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, parse_ret[i]);
+        // [確認_異常系 回数=2] - port が 7777 であること。(格納先を変更しないことの確認)
+        EXPECT_EQ(7777, stored[i]);
+        // [確認_異常系 回数=2] - エラーの説明が "value of '--port' must be an integer" であること。
+        EXPECT_EQ("value of '--port' must be an integer", messages[i]);
+    }
+}
+
+// 範囲の外の値の説明が、登録された下限と上限のうち、型の端ではないものだけを含むことの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, out_of_range_message_contains_registered_bounds)
+{
+    // Arrange
+    int workers = 1;
+    int offset = 0;
+    int count = 0;
+    int64_t delta = 0;
+    int64_t floor_value = 0;
+    int64_t ceiling_value = 0;
+    uint64_t size = 0U;
+    uint64_t minimum_size = 5U;
+    uint64_t window = 20U;
+
+    // [状態] - int の "--workers" (1 から INT_MAX)、"--offset" (INT_MIN から 100)、範囲のない "--count" を登録する。
+    // [状態確認] - 3 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_range(parser_, nullptr, "--workers", nullptr,
+                                                                         nullptr, 0U, &workers, 1, INT_MAX));
+    // [状態確認] - cplat_argparser_handle_register_option_int_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_range(parser_, nullptr, "--offset", nullptr, nullptr,
+                                                                         0U, &offset, INT_MIN, 100));
+    // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_int(parser_, nullptr, "--count", nullptr, nullptr, 0U, &count));
+    // [状態] - int64_t の "--delta" (-10 から 10)、"--floor" (-5 から INT64_MAX)、"--ceiling" (INT64_MIN から -5) を登録する。
+    // [状態確認] - 3 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int64_range(parser_, nullptr, "--delta", nullptr,
+                                                                           nullptr, 0U, &delta, -10, 10));
+    // [状態確認] - cplat_argparser_handle_register_option_int64_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int64_range(parser_, nullptr, "--floor", nullptr,
+                                                                           nullptr, 0U, &floor_value, -5, INT64_MAX));
+    // [状態確認] - cplat_argparser_handle_register_option_int64_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int64_range(parser_, nullptr, "--ceiling", nullptr,
+                                                                           nullptr, 0U, &ceiling_value, INT64_MIN, -5));
+    // [状態] - uint64_t の "--size" (0 から UINT32_MAX)、"--minimum-size" (5 から UINT64_MAX)、"--window" (10 から 20) を登録する。
+    // [状態確認] - 3 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_uint64_range(parser_, nullptr, "--size", nullptr,
+                                                                            nullptr, 0U, &size, 0U, UINT32_MAX));
+    // [状態確認] - cplat_argparser_handle_register_option_uint64_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_uint64_range(
+                            parser_, nullptr, "--minimum-size", nullptr, nullptr, 0U, &minimum_size, 5U, UINT64_MAX));
+    // [状態確認] - cplat_argparser_handle_register_option_uint64_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_uint64_range(parser_, nullptr, "--window", nullptr,
+                                                                            nullptr, 0U, &window, 10U, 20U));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "--workers 0" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int workers_ret = Parse({"--workers", "0"});
+    std::string workers_message = ErrorMessage();
+    // [手順] - "--offset 101" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int offset_ret = Parse({"--offset", "101"});
+    std::string offset_message = ErrorMessage();
+    // [手順] - "--count 2147483648" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int count_ret = Parse({"--count", "2147483648"});
+    std::string count_message = ErrorMessage();
+    // [手順] - "--delta -11" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int delta_ret = Parse({"--delta", "-11"});
+    std::string delta_message = ErrorMessage();
+    // [手順] - "--floor -6" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int floor_ret = Parse({"--floor", "-6"});
+    std::string floor_message = ErrorMessage();
+    // [手順] - "--ceiling -4" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int ceiling_ret = Parse({"--ceiling", "-4"});
+    std::string ceiling_message = ErrorMessage();
+    // [手順] - "--size 4294967296" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int size_ret = Parse({"--size", "4294967296"});
+    std::string size_message = ErrorMessage();
+    // [手順] - "--minimum-size 4" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int minimum_size_ret = Parse({"--minimum-size", "4"});
+    std::string minimum_size_message = ErrorMessage();
+    // [手順] - "--window 21" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int window_ret = Parse({"--window", "21"});
+    std::string window_message = ErrorMessage();
+
+    // Assert
+    // [確認_異常系] - "--workers 0" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, workers_ret);
+    // [確認_異常系] - 上限が int の最大値の場合の説明が "value of '--workers' must be at least 1" であること。
+    EXPECT_EQ("value of '--workers' must be at least 1", workers_message);
+    // [確認_異常系] - "--offset 101" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, offset_ret);
+    // [確認_異常系] - 下限が int の最小値の場合の説明が "value of '--offset' must be at most 100" であること。
+    EXPECT_EQ("value of '--offset' must be at most 100", offset_message);
+    // [確認_異常系] - "--count 2147483648" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, count_ret);
+    // [確認_異常系] - 範囲のない登録の場合の説明が "value of '--count' is out of range" であること。
+    EXPECT_EQ("value of '--count' is out of range", count_message);
+    // [確認_異常系] - "--delta -11" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, delta_ret);
+    // [確認_異常系] - int64_t の説明が "value of '--delta' must be between -10 and 10" であること。
+    EXPECT_EQ("value of '--delta' must be between -10 and 10", delta_message);
+    // [確認_異常系] - "--floor -6" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, floor_ret);
+    // [確認_異常系] - 上限が int64_t の最大値の場合の説明が "value of '--floor' must be at least -5" であること。
+    EXPECT_EQ("value of '--floor' must be at least -5", floor_message);
+    // [確認_異常系] - "--ceiling -4" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, ceiling_ret);
+    // [確認_異常系] - 下限が int64_t の最小値の場合の説明が "value of '--ceiling' must be at most -5" であること。
+    EXPECT_EQ("value of '--ceiling' must be at most -5", ceiling_message);
+    // [確認_異常系] - "--size 4294967296" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, size_ret);
+    // [確認_異常系] - 下限が 0 の uint64_t の説明が "value of '--size' must be at most 4294967295" であること。
+    EXPECT_EQ("value of '--size' must be at most 4294967295", size_message);
+    EXPECT_EQ(0U, size); // [確認_異常系] - size が 0 であること。(格納先を変更しないことの確認)
+    // [確認_異常系] - "--minimum-size 4" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, minimum_size_ret);
+    // [確認_異常系] - 上限が uint64_t の最大値の場合の説明が "value of '--minimum-size' must be at least 5" であること。
+    EXPECT_EQ("value of '--minimum-size' must be at least 5", minimum_size_message);
+    // [確認_異常系] - "--window 21" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, window_ret);
+    // [確認_異常系] - uint64_t の説明が "value of '--window' must be between 10 and 20" であること。
+    EXPECT_EQ("value of '--window' must be between 10 and 20", window_message);
+}
+
+// 下限が上限より大きい登録が、登録の誤りとして拒否され、記録されることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, register_rejects_min_greater_than_max)
+{
+    // Arrange
+    int int_value = 0;
+    int64_t int64_value = 0;
+    uint64_t uint64_values[2] = {};
+    int64_t int64_values[2] = {};
+    size_t uint64_count = 0U;
+    size_t int64_count = 0U;
+    size_t count_before = cplat_argparser_handle_get_register_error_count(parser_);
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 下限 10、上限 1 を指定して cplat_argparser_handle_register_option_int_range() を呼び出す。
+    int option_ret = cplat_argparser_handle_register_option_int_range(parser_, "-p", "--port", nullptr, nullptr, 0U,
+                                                                      &int_value, 10, 1);
+    size_t count_after_option = cplat_argparser_handle_get_register_error_count(parser_);
+    // [手順] - 下限 2、上限 1 を指定して cplat_argparser_handle_register_option_uint64_array_range() を呼び出す。
+    int option_array_ret = cplat_argparser_handle_register_option_uint64_array_range(
+        parser_, nullptr, "--size", nullptr, nullptr, 0U, uint64_values, 2U, &uint64_count, 2U, 1U);
+    // [手順] - 下限 1、上限 0 を指定して cplat_argparser_handle_register_positional_int64_range() を呼び出す。
+    int positional_ret =
+        cplat_argparser_handle_register_positional_int64_range(parser_, "id", nullptr, 0U, &int64_value, 1, 0);
+    // [手順] - 下限 0、上限 -1 を指定して cplat_argparser_handle_register_positional_int64_array_range() を呼び出す。
+    int positional_array_ret = cplat_argparser_handle_register_positional_int64_array_range(
+        parser_, "ids", nullptr, 0U, int64_values, 2U, &int64_count, 0, -1);
+    size_t count_after_all = cplat_argparser_handle_get_register_error_count(parser_);
+    int first_error = cplat_argparser_handle_get_register_error(parser_, 0U);
+    std::string first_target = cplat_argparser_handle_get_register_error_target(parser_, 0U);
+    // [手順] - 登録に失敗した "--port" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int specified = -1;
+    int is_specified_ret = cplat_argparser_handle_is_specified(parser_, "--port", &specified);
+
+    // Assert
+    EXPECT_EQ(0U, count_before); // [確認_正常系] - 登録の前の、登録の誤りの件数が 0 であること。
+    // [確認_異常系] - cplat_argparser_handle_register_option_int_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_ret);
+    EXPECT_EQ(1U, count_after_option); // [確認_異常系] - 登録の誤りの件数が 1 増えて 1 であること。
+    // [確認_異常系] - cplat_argparser_handle_register_option_uint64_array_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, option_array_ret);
+    // [確認_異常系] - cplat_argparser_handle_register_positional_int64_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_ret);
+    // [確認_異常系] - cplat_argparser_handle_register_positional_int64_array_range() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, positional_array_ret);
+    EXPECT_EQ(4U, count_after_all); // [確認_異常系] - 4 回の登録の後の、登録の誤りの件数が 4 であること。
+    // [確認_異常系] - 1 件目の登録の誤りが CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, first_error);
+    EXPECT_EQ("--port", first_target); // [確認_異常系] - 1 件目の登録の誤りの対象が "--port" であること。
+    // [確認_異常系] - cplat_argparser_handle_is_specified() の戻り値が CPLAT_ERR_NOT_FOUND であること。(項目が登録されていないことの確認)
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, is_specified_ret);
+}
+
+// 下限と上限が等しい登録が、その値だけを受け付けることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, option_int_range_accepts_single_value_range)
+{
+    // Arrange
+    int level = 0;
+
+    // [状態] - int オプション "--level" を、下限と上限がどちらも 5 の範囲で登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_range(parser_, nullptr, "--level", nullptr, nullptr,
+                                                                         0U, &level, 5, 5));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "--level 5" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int equal_ret = Parse({"--level", "5"});
+    int equal_level = level;
+    // [手順] - "--level 4" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int below_ret = Parse({"--level", "4"});
+    std::string below_message = ErrorMessage();
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, equal_ret); // [確認_正常系] - "--level 5" の解析の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(5, equal_level);      // [確認_正常系] - level が 5 であること。
+    // [確認_異常系] - "--level 4" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, below_ret);
+    // [確認_異常系] - エラーの説明が "value of '--level' must be between 5 and 5" であること。
+    EXPECT_EQ("value of '--level' must be between 5 and 5", below_message);
+}
+
+// 範囲付きの配列のオプションが、範囲を各要素に適用し、範囲の外の値の位置を通知することの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, option_int_array_range_checks_each_value)
+{
+    // Arrange
+    int numbers[4] = {-1, -1, -1, -1}; // [状態] - 格納先の配列の全要素を -1 にしておく。
+    size_t number_count = 0U;
+
+    // [状態] - int の配列のオプション "--num" を、容量 4、1 から 10 の範囲で登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int_array_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_array_range(parser_, "-n", "--num", nullptr, nullptr,
+                                                                               0U, numbers, 4U, &number_count, 1, 10));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "-n 1 -n 10 -n 11" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int actual_ret = Parse({"-n", "1", "-n", "10", "-n", "11"});
+    std::string target = cplat_argparser_handle_get_error_target(parser_);
+    int error_index = cplat_argparser_handle_get_error_index(parser_);
+    std::string message = ErrorMessage();
+
+    // Assert
+    // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
+    EXPECT_EQ("--num", target); // [確認_異常系] - 誤りの対象が "--num" であること。
+    EXPECT_EQ(6, error_index);  // [確認_異常系] - 誤りの位置が 6 であること。(範囲の外の値 "11" の位置であることの確認)
+    // [確認_異常系] - エラーの説明が "value of '--num' must be between 1 and 10" であること。
+    EXPECT_EQ("value of '--num' must be between 1 and 10", message);
+    // [確認_異常系] - number_count が 2 であること。(範囲の中の 2 個だけを格納したことの確認)
+    EXPECT_EQ(2U, number_count);
+    EXPECT_EQ(1, numbers[0]);  // [確認_異常系] - numbers[0] が 1 であること。
+    EXPECT_EQ(10, numbers[1]); // [確認_異常系] - numbers[1] が 10 であること。
+    EXPECT_EQ(-1, numbers[2]); // [確認_異常系] - numbers[2] が -1 であること。(範囲の外の値を格納しないことの確認)
+}
+
+// 格納先の既定値が範囲の外でも、項目を指定しなければ検査されないことの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, range_does_not_check_default_value)
+{
+    // Arrange
+    int port = 0; // [状態] - 格納先の既定値を、範囲の外の 0 にしておく。
+
+    // [状態] - int オプション "--port" を 1 から 65535 の範囲で登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_range(parser_, "-p", "--port", "port", nullptr, 0U,
+                                                                         &port, 1, 65535));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - オプションを指定しない引数を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int actual_ret = Parse({});
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0, port);              // [確認_正常系] - port が 0 であること。(既定値を変更しないことの確認)
+}
+
+// 範囲のない int64_t のオプションが、int64_t の全範囲を受け付け、範囲を超える値を拒否することの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, option_int64_accepts_full_range)
+{
+    // Arrange
+    int64_t id = 0;
+
+    // [状態] - 範囲のない int64_t オプション "--id" を登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int64() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_int64(parser_, nullptr, "--id", nullptr, nullptr, 0U, &id));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "--id 9223372036854775807" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int max_ret = Parse({"--id", "9223372036854775807"});
+    int64_t max_id = id;
+    // [手順] - "--id -9223372036854775808" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int min_ret = Parse({"--id", "-9223372036854775808"});
+    int64_t min_id = id;
+    id = 7; // [状態] - 格納先を 7 にしておく。
+    // [手順] - "--id 9223372036854775808" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int over_ret = Parse({"--id", "9223372036854775808"});
+    std::string over_message = ErrorMessage();
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, max_ret); // [確認_正常系] - INT64_MAX の解析の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(INT64_MAX, max_id); // [確認_正常系] - id が INT64_MAX であること。
+    EXPECT_EQ(CPLAT_OK, min_ret); // [確認_正常系] - INT64_MIN の解析の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(INT64_MIN, min_id); // [確認_正常系] - id が INT64_MIN であること。
+    // [確認_異常系] - INT64_MAX + 1 の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, over_ret);
+    EXPECT_EQ(7, id); // [確認_異常系] - id が 7 であること。(格納先を変更しないことの確認)
+    // [確認_異常系] - エラーの説明が "value of '--id' is out of range" であること。
+    EXPECT_EQ("value of '--id' is out of range", over_message);
+}
+
+// 範囲のない uint64_t のオプションが、uint64_t の全範囲を受け付け、範囲を超える値と負の数を拒否することの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, option_uint64_accepts_full_range_and_rejects_negative)
+{
+    // Arrange
+    uint64_t size = 0U;
+
+    // [状態] - 範囲のない uint64_t オプション "--size" を登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_uint64() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_uint64(parser_, nullptr, "--size", nullptr, nullptr, 0U, &size));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "--size 18446744073709551615" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int max_ret = Parse({"--size", "18446744073709551615"});
+    uint64_t max_size = size;
+    size = 7U; // [状態] - 格納先を 7 にしておく。
+    // [手順] - "--size 18446744073709551616" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int over_ret = Parse({"--size", "18446744073709551616"});
+    std::string over_message = ErrorMessage();
+    // [手順] - "--size -1" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int negative_ret = Parse({"--size", "-1"});
+    std::string negative_message = ErrorMessage();
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, max_ret);    // [確認_正常系] - UINT64_MAX の解析の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(UINT64_MAX, max_size); // [確認_正常系] - size が UINT64_MAX であること。
+    // [確認_異常系] - UINT64_MAX + 1 の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, over_ret);
+    // [確認_異常系] - UINT64_MAX + 1 のエラーの説明が "value of '--size' is out of range" であること。
+    EXPECT_EQ("value of '--size' is out of range", over_message);
+    // [確認_異常系] - "-1" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。(負の数を折り返した値として受け付けないことの確認)
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, negative_ret);
+    // [確認_異常系] - "-1" のエラーの説明が "value of '--size' is out of range" であること。
+    EXPECT_EQ("value of '--size' is out of range", negative_message);
+    EXPECT_EQ(7U, size); // [確認_異常系] - size が 7 であること。(格納先を変更しないことの確認)
+}
+
+// 範囲付きの uint64_t のオプションが、上限の値を受け付け、上限を超える値を拒否することの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, option_uint64_range_checks_upper_bound)
+{
+    // Arrange
+    uint64_t size = 0U;
+
+    // [状態] - uint64_t オプション "--size" を 0 から UINT32_MAX の範囲で登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_uint64_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_uint64_range(parser_, nullptr, "--size", nullptr,
+                                                                            nullptr, 0U, &size, 0U, UINT32_MAX));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "--size 4294967295" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int max_ret = Parse({"--size", "4294967295"});
+    uint64_t max_size = size;
+    // [手順] - "--size 4294967296" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int over_ret = Parse({"--size", "4294967296"});
+    std::string over_message = ErrorMessage();
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, max_ret);    // [確認_正常系] - "--size 4294967295" の解析の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(UINT32_MAX, max_size); // [確認_正常系] - size が UINT32_MAX であること。
+    // [確認_異常系] - "--size 4294967296" の解析の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, over_ret);
+    // [確認_異常系] - エラーの説明が "value of '--size' must be at most 4294967295" であること。
+    EXPECT_EQ("value of '--size' must be at most 4294967295", over_message);
+    EXPECT_EQ(UINT32_MAX, size); // [確認_異常系] - size が UINT32_MAX のままであること。(格納先を変更しないことの確認)
+}
+
+// int64_t と uint64_t の位置引数に渡した負の数が、短いオプションではなく位置引数として扱われることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, negative_number_is_assigned_to_int64_and_uint64_positionals)
+{
+    // Arrange
+    int64_t delta = 0;
+    uint64_t size = 7U; // [状態] - uint64_t の格納先を 7 にしておく。
+
+    // [状態] - int64_t の位置引数 "delta" と、uint64_t の位置引数 "size" を、この順に登録する。
+    // [状態確認] - 2 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int64(parser_, "delta", nullptr, 0U, &delta));
+    // [状態確認] - cplat_argparser_handle_register_positional_uint64() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_uint64(parser_, "size", nullptr, 0U, &size));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "-5 -5" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int actual_ret = Parse({"-5", "-5"});
+    std::string target = cplat_argparser_handle_get_error_target(parser_);
+    int error_index = cplat_argparser_handle_get_error_index(parser_);
+
+    // Assert
+    // [確認_異常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。(未知のオプションにならないことの確認)
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
+    // [確認_正常系] - delta が -5 であること。(int64_t の位置引数は負の数を格納することの確認)
+    EXPECT_EQ(-5, delta);
+    // [確認_異常系] - 誤りの対象が "size" であること。(uint64_t の位置引数は範囲の外の値として通知することの確認)
+    EXPECT_EQ("size", target);
+    EXPECT_EQ(2, error_index); // [確認_異常系] - 誤りの位置が 2 であること。
+    EXPECT_EQ(7U, size);       // [確認_異常系] - size が 7 であること。(格納先を変更しないことの確認)
+}
+
+// 範囲付きで登録した項目の使用方法の表示が、範囲のない登録の場合と同じであることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, usage_is_same_for_range_and_plain_registration)
+{
+    // Arrange
+    cplat_argparser *plain_parser =
+        cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 範囲のない登録に使う parser を用意する。
+    // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, plain_parser);
+    int port = 0;
+    int64_t id = 0;
+    int plain_port = 0;
+    int64_t plain_id = 0;
+    char range_usage[1024] = {};
+    char plain_usage[1024] = {};
+    size_t range_required = 0U;
+    size_t plain_required = 0U;
+
+    // [状態] - parser_ に、範囲付きの int オプション "--port" と、範囲付きの int64_t の位置引数 "id" を登録する。
+    // [状態確認] - 2 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_range(parser_, "-p", "--port", "port",
+                                                                         "待ち受けポート番号", 0U, &port, 1, 65535));
+    // [状態確認] - cplat_argparser_handle_register_positional_int64_range() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int64_range(parser_, "id", "識別子",
+                                                                               CPLAT_ARGPARSER_REQUIRED, &id, 1, 100));
+    // [状態] - plain_parser に、同じ名前と説明で、範囲のない int オプションと int64_t の位置引数を登録する。
+    // [状態確認] - 2 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(plain_parser, "-p", "--port", "port",
+                                                                   "待ち受けポート番号", 0U, &plain_port));
+    // [状態確認] - cplat_argparser_handle_register_positional_int64() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int64(plain_parser, "id", "識別子",
+                                                                         CPLAT_ARGPARSER_REQUIRED, &plain_id));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - parser_ を指定して cplat_argparser_handle_get_usage() を呼び出す。
+    int range_ret = cplat_argparser_handle_get_usage(parser_, range_usage, sizeof(range_usage), &range_required);
+    // [手順] - plain_parser を指定して cplat_argparser_handle_get_usage() を呼び出す。
+    int plain_ret = cplat_argparser_handle_get_usage(plain_parser, plain_usage, sizeof(plain_usage), &plain_required);
+    cplat_argparser_handle_dispose(plain_parser);
+
+    // Assert
+    // [確認_正常系] - 範囲付きの登録の cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, range_ret);
+    // [確認_正常系] - 範囲のない登録の cplat_argparser_handle_get_usage() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, plain_ret);
+    // [確認_正常系] - range_usage が plain_usage と等しい文字列であること。(範囲が使用方法の表示に現れないことの確認)
+    EXPECT_STREQ(plain_usage, range_usage);
+    EXPECT_EQ(plain_required, range_required); // [確認_正常系] - 必要な大きさが一致すること。
+}
+
+// 省略できるオプションの指定の有無を、短い名前と長い名前のどちらでも問い合わせできることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, is_specified_reports_option_by_short_and_long_name)
+{
+    // Arrange
+    int count = 1; // [状態] - 格納先の既定値を 1 にしておく。
+    int short_specified = -1;
+    int long_specified = -1;
+
+    // [状態] - 省略できる int オプション "-c" / "--count" を登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser_, "-c", "--count", "N", nullptr, 0U, &count));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "--count 3" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int parse_ret = Parse({"--count", "3"});
+    // [手順] - "-c" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int short_ret = cplat_argparser_handle_is_specified(parser_, "-c", &short_specified);
+    // [手順] - "--count" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int long_ret = cplat_argparser_handle_is_specified(parser_, "--count", &long_specified);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, parse_ret); // [確認_正常系] - cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - "-c" の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, short_ret);
+    EXPECT_EQ(1, short_specified); // [確認_正常系] - short_specified が 1 であること。
+    // [確認_正常系] - "--count" の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, long_ret);
+    EXPECT_EQ(1, long_specified); // [確認_正常系] - long_specified が 1 であること。
+}
+
+// 指定しなかったオプションの問い合わせが 0 を返し、解析し直すと 1 から 0 に戻ることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, is_specified_returns_zero_when_option_is_omitted)
+{
+    // Arrange
+    int count = 1; // [状態] - 格納先の既定値を 1 にしておく。
+    int before_parse = -1;
+    int first_specified = -1;
+    int second_short_specified = -1;
+    int second_long_specified = -1;
+
+    // [状態] - 省略できる int オプション "-c" / "--count" を登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser_, "-c", "--count", "N", nullptr, 0U, &count));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 解析の前に、"--count" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int before_parse_ret = cplat_argparser_handle_is_specified(parser_, "--count", &before_parse);
+    // [手順] - "-c 3" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int first_parse_ret = Parse({"-c", "3"});
+    // [手順] - "--count" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int first_ret = cplat_argparser_handle_is_specified(parser_, "--count", &first_specified);
+    count = 1; // [状態] - 格納先を既定値の 1 に戻す。
+    // [手順] - 同じ parser で、オプションを指定しない引数を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int second_parse_ret = Parse({});
+    // [手順] - "-c" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int second_short_ret = cplat_argparser_handle_is_specified(parser_, "-c", &second_short_specified);
+    // [手順] - "--count" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int second_long_ret = cplat_argparser_handle_is_specified(parser_, "--count", &second_long_specified);
+
+    // Assert
+    // [確認_正常系] - 解析の前の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, before_parse_ret);
+    // [確認_正常系] - before_parse が 0 であること。(解析の前は指定なしであることの確認)
+    EXPECT_EQ(0, before_parse);
+    // [確認_正常系] - 1 回目の cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, first_parse_ret);
+    // [確認_正常系] - 1 回目の解析の後の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, first_ret);
+    EXPECT_EQ(1, first_specified); // [確認_正常系] - first_specified が 1 であること。
+    // [確認_正常系] - 2 回目の cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, second_parse_ret);
+    // [確認_正常系] - "-c" の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, second_short_ret);
+    // [確認_正常系] - second_short_specified が 0 であること。(解析し直すと 0 に戻ることの確認)
+    EXPECT_EQ(0, second_short_specified);
+    // [確認_正常系] - "--count" の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, second_long_ret);
+    EXPECT_EQ(0, second_long_specified); // [確認_正常系] - second_long_specified が 0 であること。
+    // [確認_正常系] - count が 1 であること。(格納先が既定値のままであることの確認)
+    EXPECT_EQ(1, count);
+}
+
+// 省略できる int64_t の位置引数の指定の有無を、登録した名前で問い合わせできることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, is_specified_reports_optional_positional)
+{
+    // Arrange
+    int64_t service_id = 0;
+    int given_specified = -1;
+    int omitted_specified = -1;
+
+    // [状態] - 省略できる int64_t の位置引数 "service_id" を登録する。
+    // [状態確認] - cplat_argparser_handle_register_positional_int64() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_int64(parser_, "service_id", "サービス ID。", 0U,
+                                                                         &service_id));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "42" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int given_parse_ret = Parse({"42"});
+    // [手順] - "service_id" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int given_ret = cplat_argparser_handle_is_specified(parser_, "service_id", &given_specified);
+    int64_t given_service_id = service_id;
+    // [手順] - 位置引数を指定しない引数を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int omitted_parse_ret = Parse({});
+    // [手順] - "service_id" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int omitted_ret = cplat_argparser_handle_is_specified(parser_, "service_id", &omitted_specified);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, given_parse_ret); // [確認_正常系] - "42" の解析の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 指定した場合の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, given_ret);
+    EXPECT_EQ(1, given_specified);          // [確認_正常系] - given_specified が 1 であること。
+    EXPECT_EQ(42, given_service_id);        // [確認_正常系] - service_id が 42 であること。
+    EXPECT_EQ(CPLAT_OK, omitted_parse_ret); // [確認_正常系] - 位置引数を指定しない解析の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 指定しない場合の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, omitted_ret);
+    EXPECT_EQ(0, omitted_specified); // [確認_正常系] - omitted_specified が 0 であること。
+}
+
+// 登録されていない名前の問い合わせが、指定されなかった場合と区別して通知されることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, is_specified_returns_not_found_for_unregistered_name)
+{
+    // Arrange
+    // [状態] - 登録していないオプション名、先頭の "--" を除いた名前、大文字の名前、空文字列を用意する。
+    const std::array<const char *, 4> names = {{"--nothing", "count", "COUNT", ""}};
+    std::array<int, 4> actual_ret = {};
+    std::array<int, 4> specified = {};
+    int count = 1;
+
+    specified.fill(-1); // [状態] - 指定の有無の格納先を -1 にしておく。
+    // [状態] - int オプション "-c" / "--count" を登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser_, "-c", "--count", "N", nullptr, 0U, &count));
+    // [状態] - "--count 3" を解析する。
+    // [状態確認] - cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, Parse({"--count", "3"}));
+
+    // Pre-Assert
+
+    // Act
+    for (size_t i = 0; i < names.size(); i++)
+    {
+        // [手順] - 各名前を指定して cplat_argparser_handle_is_specified() を呼び出す。
+        actual_ret[i] = cplat_argparser_handle_is_specified(parser_, names[i], &specified[i]);
+    }
+
+    // Assert
+    for (size_t i = 0; i < names.size(); i++)
+    {
+        SCOPED_TRACE(i);
+        // [確認_異常系 回数=4] - cplat_argparser_handle_is_specified() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+        EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret[i]);
+        // [確認_異常系 回数=4] - specified が -1 であること。(格納先を変更しないことの確認)
+        EXPECT_EQ(-1, specified[i]);
+    }
+}
+
+// NULL の引数を拒否し、格納先を変更しないことの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, is_specified_rejects_null_arguments)
+{
+    // Arrange
+    int count = 1;
+    int specified = -1; // [状態] - 指定の有無の格納先を -1 にしておく。
+
+    // [状態] - int オプション "-c" / "--count" を登録する。
+    // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser_, "-c", "--count", "N", nullptr, 0U, &count));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - parser に nullptr を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int null_parser_ret = cplat_argparser_handle_is_specified(nullptr, "--count", &specified);
+    // [手順] - name に nullptr を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int null_name_ret = cplat_argparser_handle_is_specified(parser_, nullptr, &specified);
+    // [手順] - specified_out に nullptr を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int null_out_ret = cplat_argparser_handle_is_specified(parser_, "--count", nullptr);
+    // [手順] - name に nullptr を指定して cplat_argparser_is_specified() を呼び出す。
+    int default_null_name_ret = cplat_argparser_is_specified(nullptr, &specified);
+    // [手順] - specified_out に nullptr を指定して cplat_argparser_is_specified() を呼び出す。
+    int default_null_out_ret = cplat_argparser_is_specified("--count", nullptr);
+
+    // Assert
+    // [確認_異常系] - parser が nullptr の cplat_argparser_handle_is_specified() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_parser_ret);
+    // [確認_異常系] - name が nullptr の cplat_argparser_handle_is_specified() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_name_ret);
+    // [確認_異常系] - specified_out が nullptr の cplat_argparser_handle_is_specified() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_out_ret);
+    // [確認_異常系] - name が nullptr の cplat_argparser_is_specified() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, default_null_name_ret);
+    // [確認_異常系] - specified_out が nullptr の cplat_argparser_is_specified() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, default_null_out_ret);
+    EXPECT_EQ(-1, specified); // [確認_異常系] - specified が -1 であること。(格納先を変更しないことの確認)
+}
+
+// フラグ、文字列のオプション、複数回指定できるオプション、複数個の位置引数の指定の有無を問い合わせできることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, is_specified_reports_every_kind_of_item)
+{
+    // Arrange
+    // [状態] - 問い合わせる名前として、フラグ、長い名前だけの文字列のオプション、短い名前だけの整数のオプション、配列のオプション、複数個の位置引数を用意する。
+    const std::array<const char *, 5> names = {{"-v", "--name", "-x", "--num", "files"}};
+    std::array<int, 5> given_ret = {};
+    std::array<int, 5> given_specified = {};
+    std::array<int, 5> omitted_ret = {};
+    std::array<int, 5> omitted_specified = {};
+    int verbose = 0;
+    const char *name = nullptr;
+    int extra = 0;
+    int numbers[4] = {};
+    size_t number_count = 0U;
+    const char *files[4] = {};
+    size_t file_count = 0U;
+
+    given_specified.fill(-1);
+    omitted_specified.fill(-1);
+    // [状態] - フラグ "-v" / "--verbose"、文字列のオプション "--name"、短い名前だけの int オプション "-x"、int の配列のオプション "--num"、文字列の可変長位置引数 "files" を登録する。
+    // [状態確認] - 5 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_flag(parser_, "-v", "--verbose", nullptr, &verbose));
+    // [状態確認] - cplat_argparser_handle_register_option_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_string(parser_, nullptr, "--name", nullptr, nullptr, 0U, &name));
+    // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_int(parser_, "-x", nullptr, nullptr, nullptr, 0U, &extra));
+    // [状態確認] - cplat_argparser_handle_register_option_int_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int_array(parser_, "-n", "--num", nullptr, nullptr, 0U,
+                                                                         numbers, 4U, &number_count));
+    // [状態確認] - cplat_argparser_handle_register_positional_string_array() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_positional_string_array(parser_, "files", nullptr, 0U, files,
+                                                                                4U, &file_count));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "-v --name x -x 1 --num 1 --num 2 a b" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int given_parse_ret = Parse({"-v", "--name", "x", "-x", "1", "--num", "1", "--num", "2", "a", "b"});
+    for (size_t i = 0; i < names.size(); i++)
+    {
+        // [手順] - 各名前を指定して cplat_argparser_handle_is_specified() を呼び出す。
+        given_ret[i] = cplat_argparser_handle_is_specified(parser_, names[i], &given_specified[i]);
+    }
+    // [手順] - 項目を 1 個も指定しない引数を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int omitted_parse_ret = Parse({});
+    for (size_t i = 0; i < names.size(); i++)
+    {
+        // [手順] - 各名前を指定して cplat_argparser_handle_is_specified() を呼び出す。
+        omitted_ret[i] = cplat_argparser_handle_is_specified(parser_, names[i], &omitted_specified[i]);
+    }
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, given_parse_ret);   // [確認_正常系] - 全項目を指定した解析の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, omitted_parse_ret); // [確認_正常系] - 項目を指定しない解析の戻り値が CPLAT_OK であること。
+    for (size_t i = 0; i < names.size(); i++)
+    {
+        SCOPED_TRACE(names[i]);
+        // [確認_正常系 回数=5] - 項目を指定した解析の後の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, given_ret[i]);
+        // [確認_正常系 回数=5] - 項目を指定した解析の後の指定の有無が 1 であること。(複数回現れた項目も 1 であることの確認)
+        EXPECT_EQ(1, given_specified[i]);
+        // [確認_正常系 回数=5] - 項目を指定しない解析の後の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, omitted_ret[i]);
+        // [確認_正常系 回数=5] - 項目を指定しない解析の後の指定の有無が 0 であること。
+        EXPECT_EQ(0, omitted_specified[i]);
+    }
+}
+
+// 解析が失敗した場合に、誤りを検出するまでに現れた項目と、値の変換に失敗した項目が、指定されたと報告されることの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, is_specified_reports_items_seen_before_parse_error)
+{
+    // Arrange
+    int count = 1; // [状態] - 格納先の既定値を 1 にしておく。
+    int level = 0;
+    int unknown_count_specified = -1;
+    int unknown_level_specified = -1;
+    int invalid_count_specified = -1;
+
+    // [状態] - int オプション "-c" / "--count" と "--level" を登録する。
+    // [状態確認] - 2 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser_, "-c", "--count", "N", nullptr, 0U, &count));
+    // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_argparser_handle_register_option_int(parser_, nullptr, "--level", nullptr, nullptr, 0U, &level));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - "--count 3 --unknown --level 2" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int unknown_parse_ret = Parse({"--count", "3", "--unknown", "--level", "2"});
+    // [手順] - "--count" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int unknown_count_ret = cplat_argparser_handle_is_specified(parser_, "--count", &unknown_count_specified);
+    // [手順] - "--level" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int unknown_level_ret = cplat_argparser_handle_is_specified(parser_, "--level", &unknown_level_specified);
+    count = 1; // [状態] - 格納先を既定値の 1 に戻す。
+    // [手順] - "--count 12x" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int invalid_parse_ret = Parse({"--count", "12x"});
+    // [手順] - "--count" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int invalid_count_ret = cplat_argparser_handle_is_specified(parser_, "--count", &invalid_count_specified);
+
+    // Assert
+    // [確認_異常系] - "--count 3 --unknown --level 2" の解析の戻り値が CPLAT_ERR_UNKNOWN_OPTION であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN_OPTION, unknown_parse_ret);
+    // [確認_正常系] - "--count" の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, unknown_count_ret);
+    // [確認_正常系] - unknown_count_specified が 1 であること。(誤りを検出するまでに現れた項目は 1 であることの確認)
+    EXPECT_EQ(1, unknown_count_specified);
+    // [確認_正常系] - "--level" の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, unknown_level_ret);
+    // [確認_正常系] - unknown_level_specified が 0 であること。(誤りの後ろにある項目は 0 であることの確認)
+    EXPECT_EQ(0, unknown_level_specified);
+    // [確認_異常系] - "--count 12x" の解析の戻り値が CPLAT_ERR_INVALID_INTEGER であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_INTEGER, invalid_parse_ret);
+    // [確認_正常系] - "--count" の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, invalid_count_ret);
+    // [確認_正常系] - invalid_count_specified が 1 であること。(値の変換に失敗した項目も 1 であることの確認)
+    EXPECT_EQ(1, invalid_count_specified);
+    EXPECT_EQ(1, count); // [確認_異常系] - count が 1 であること。(格納先を変更しないことの確認)
+}
+
+// 既定のパーサーの版がハンドルを渡す版と同じ結果を返し、2 つのハンドルの結果が互いに影響しないことの確認
+// [サブ手順参照 名前=argparserIntegerTest.SetUp]
+TEST_F(argparserIntegerTest, is_specified_of_default_parser_and_handles_are_independent)
+{
+    // Arrange
+    ARGV(cstr("prog"), cstr("--count"), cstr("3"));
+    cplat_argparser *other_parser =
+        cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 2 つ目の parser を用意する。
+    // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, other_parser);
+    int count = 1;
+    int other_count = 1;
+    int default_count = 1;
+    int handle_specified = -1;
+    int other_specified = -1;
+    int default_short_specified = -1;
+    int default_long_specified = -1;
+    int default_unknown_specified = -1;
+
+    // [状態] - parser_ と other_parser のそれぞれに、int オプション "-c" / "--count" を登録する。
+    // [状態確認] - 2 個の登録関数の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(parser_, "-c", "--count", "N", nullptr, 0U, &count));
+    // [状態確認] - cplat_argparser_handle_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_register_option_int(other_parser, "-c", "--count", "N", nullptr, 0U,
+                                                                   &other_count));
+    // [状態] - 既定のパーサーを "--count 3" で初期化し、int オプション "-c" / "--count" を登録する。
+    // [状態確認] - cplat_argparser_init() と cplat_argparser_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_init(argc, argv, nullptr));
+    // [状態確認] - cplat_argparser_register_option_int() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_argparser_register_option_int("-c", "--count", "N", nullptr, 0U, &default_count));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - parser_ で "--count 3" を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int handle_parse_ret = Parse(parser_, {"--count", "3"});
+    // [手順] - other_parser で、オプションを指定しない引数を解析対象として cplat_argparser_handle_parse() を呼び出す。
+    int other_parse_ret = Parse(other_parser, {});
+    int default_parse_ret = cplat_argparser_parse(); // [手順] - cplat_argparser_parse() を呼び出す。
+    // [手順] - parser_ と "--count" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int handle_ret = cplat_argparser_handle_is_specified(parser_, "--count", &handle_specified);
+    // [手順] - other_parser と "--count" を指定して cplat_argparser_handle_is_specified() を呼び出す。
+    int other_ret = cplat_argparser_handle_is_specified(other_parser, "--count", &other_specified);
+    // [手順] - "-c" を指定して cplat_argparser_is_specified() を呼び出す。
+    int default_short_ret = cplat_argparser_is_specified("-c", &default_short_specified);
+    // [手順] - "--count" を指定して cplat_argparser_is_specified() を呼び出す。
+    int default_long_ret = cplat_argparser_is_specified("--count", &default_long_specified);
+    // [手順] - 登録していない "--nothing" を指定して cplat_argparser_is_specified() を呼び出す。
+    int default_unknown_ret = cplat_argparser_is_specified("--nothing", &default_unknown_specified);
+    cplat_argparser_handle_dispose(other_parser);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, handle_parse_ret);  // [確認_正常系] - parser_ の解析の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, other_parse_ret);   // [確認_正常系] - other_parser の解析の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, default_parse_ret); // [確認_正常系] - cplat_argparser_parse() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - parser_ の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, handle_ret);
+    EXPECT_EQ(1, handle_specified); // [確認_正常系] - handle_specified が 1 であること。
+    // [確認_正常系] - other_parser の cplat_argparser_handle_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, other_ret);
+    // [確認_正常系] - other_specified が 0 であること。(別のハンドルの解析の結果に影響されないことの確認)
+    EXPECT_EQ(0, other_specified);
+    // [確認_正常系] - "-c" の cplat_argparser_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, default_short_ret);
+    EXPECT_EQ(1, default_short_specified); // [確認_正常系] - default_short_specified が 1 であること。
+    // [確認_正常系] - "--count" の cplat_argparser_is_specified() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, default_long_ret);
+    // [確認_正常系] - default_long_specified が 1 であること。(ハンドルを渡す版と同じ結果であることの確認)
+    EXPECT_EQ(1, default_long_specified);
+    // [確認_異常系] - "--nothing" の cplat_argparser_is_specified() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, default_unknown_ret);
+    EXPECT_EQ(-1, default_unknown_specified); // [確認_異常系] - default_unknown_specified が -1 であること。
 }

@@ -81,6 +81,178 @@ DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_string_array,
                         (parser, name, description, flags, storage, capacity, count_out), cplat_argparser *parser,
                         const char *name, const char *description, unsigned int flags, const char **storage,
                         size_t capacity, size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_int_range,
+                        (parser, short_name, long_name, value_name, description, flags, storage, min_value, max_value),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, int *storage, int min_value, int max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_int_range,
+                        (short_name, long_name, value_name, description, flags, storage, min_value, max_value),
+                        const char *short_name, const char *long_name, const char *value_name, const char *description,
+                        unsigned int flags, int *storage, int min_value, int max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_int64,
+                        (parser, short_name, long_name, value_name, description, flags, storage),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, int64_t *storage)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_int64,
+                        (short_name, long_name, value_name, description, flags, storage), const char *short_name,
+                        const char *long_name, const char *value_name, const char *description, unsigned int flags,
+                        int64_t *storage)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_int64_range,
+                        (parser, short_name, long_name, value_name, description, flags, storage, min_value, max_value),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, int64_t *storage, int64_t min_value,
+                        int64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_int64_range,
+                        (short_name, long_name, value_name, description, flags, storage, min_value, max_value),
+                        const char *short_name, const char *long_name, const char *value_name, const char *description,
+                        unsigned int flags, int64_t *storage, int64_t min_value, int64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_uint64,
+                        (parser, short_name, long_name, value_name, description, flags, storage),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, uint64_t *storage)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_uint64,
+                        (short_name, long_name, value_name, description, flags, storage), const char *short_name,
+                        const char *long_name, const char *value_name, const char *description, unsigned int flags,
+                        uint64_t *storage)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_uint64_range,
+                        (parser, short_name, long_name, value_name, description, flags, storage, min_value, max_value),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, uint64_t *storage, uint64_t min_value,
+                        uint64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_uint64_range,
+                        (short_name, long_name, value_name, description, flags, storage, min_value, max_value),
+                        const char *short_name, const char *long_name, const char *value_name, const char *description,
+                        unsigned int flags, uint64_t *storage, uint64_t min_value, uint64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_int_array_range,
+                        (parser, short_name, long_name, value_name, description, flags, storage, capacity, count_out,
+                         min_value, max_value),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, int *storage, size_t capacity, size_t *count_out,
+                        int min_value, int max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_int_array_range,
+                        (short_name, long_name, value_name, description, flags, storage, capacity, count_out, min_value,
+                         max_value),
+                        const char *short_name, const char *long_name, const char *value_name, const char *description,
+                        unsigned int flags, int *storage, size_t capacity, size_t *count_out, int min_value,
+                        int max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_int64_array,
+                        (parser, short_name, long_name, value_name, description, flags, storage, capacity, count_out),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, int64_t *storage, size_t capacity,
+                        size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_int64_array,
+                        (short_name, long_name, value_name, description, flags, storage, capacity, count_out),
+                        const char *short_name, const char *long_name, const char *value_name, const char *description,
+                        unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_int64_array_range,
+                        (parser, short_name, long_name, value_name, description, flags, storage, capacity, count_out,
+                         min_value, max_value),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, int64_t *storage, size_t capacity,
+                        size_t *count_out, int64_t min_value, int64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_int64_array_range,
+                        (short_name, long_name, value_name, description, flags, storage, capacity, count_out, min_value,
+                         max_value),
+                        const char *short_name, const char *long_name, const char *value_name, const char *description,
+                        unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out, int64_t min_value,
+                        int64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_uint64_array,
+                        (parser, short_name, long_name, value_name, description, flags, storage, capacity, count_out),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, uint64_t *storage, size_t capacity,
+                        size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_uint64_array,
+                        (short_name, long_name, value_name, description, flags, storage, capacity, count_out),
+                        const char *short_name, const char *long_name, const char *value_name, const char *description,
+                        unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_option_uint64_array_range,
+                        (parser, short_name, long_name, value_name, description, flags, storage, capacity, count_out,
+                         min_value, max_value),
+                        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+                        const char *description, unsigned int flags, uint64_t *storage, size_t capacity,
+                        size_t *count_out, uint64_t min_value, uint64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_option_uint64_array_range,
+                        (short_name, long_name, value_name, description, flags, storage, capacity, count_out, min_value,
+                         max_value),
+                        const char *short_name, const char *long_name, const char *value_name, const char *description,
+                        unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out, uint64_t min_value,
+                        uint64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_int_range,
+                        (parser, name, description, flags, storage, min_value, max_value), cplat_argparser *parser,
+                        const char *name, const char *description, unsigned int flags, int *storage, int min_value,
+                        int max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_int_range,
+                        (name, description, flags, storage, min_value, max_value), const char *name,
+                        const char *description, unsigned int flags, int *storage, int min_value, int max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_int64, (parser, name, description, flags, storage),
+                        cplat_argparser *parser, const char *name, const char *description, unsigned int flags,
+                        int64_t *storage)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_int64, (name, description, flags, storage),
+                        const char *name, const char *description, unsigned int flags, int64_t *storage)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_int64_range,
+                        (parser, name, description, flags, storage, min_value, max_value), cplat_argparser *parser,
+                        const char *name, const char *description, unsigned int flags, int64_t *storage,
+                        int64_t min_value, int64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_int64_range,
+                        (name, description, flags, storage, min_value, max_value), const char *name,
+                        const char *description, unsigned int flags, int64_t *storage, int64_t min_value,
+                        int64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_uint64, (parser, name, description, flags, storage),
+                        cplat_argparser *parser, const char *name, const char *description, unsigned int flags,
+                        uint64_t *storage)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_uint64, (name, description, flags, storage),
+                        const char *name, const char *description, unsigned int flags, uint64_t *storage)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_uint64_range,
+                        (parser, name, description, flags, storage, min_value, max_value), cplat_argparser *parser,
+                        const char *name, const char *description, unsigned int flags, uint64_t *storage,
+                        uint64_t min_value, uint64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_uint64_range,
+                        (name, description, flags, storage, min_value, max_value), const char *name,
+                        const char *description, unsigned int flags, uint64_t *storage, uint64_t min_value,
+                        uint64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_int_array_range,
+                        (parser, name, description, flags, storage, capacity, count_out, min_value, max_value),
+                        cplat_argparser *parser, const char *name, const char *description, unsigned int flags,
+                        int *storage, size_t capacity, size_t *count_out, int min_value, int max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_int_array_range,
+                        (name, description, flags, storage, capacity, count_out, min_value, max_value),
+                        const char *name, const char *description, unsigned int flags, int *storage, size_t capacity,
+                        size_t *count_out, int min_value, int max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_int64_array,
+                        (parser, name, description, flags, storage, capacity, count_out), cplat_argparser *parser,
+                        const char *name, const char *description, unsigned int flags, int64_t *storage,
+                        size_t capacity, size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_int64_array,
+                        (name, description, flags, storage, capacity, count_out), const char *name,
+                        const char *description, unsigned int flags, int64_t *storage, size_t capacity,
+                        size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_int64_array_range,
+                        (parser, name, description, flags, storage, capacity, count_out, min_value, max_value),
+                        cplat_argparser *parser, const char *name, const char *description, unsigned int flags,
+                        int64_t *storage, size_t capacity, size_t *count_out, int64_t min_value, int64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_int64_array_range,
+                        (name, description, flags, storage, capacity, count_out, min_value, max_value),
+                        const char *name, const char *description, unsigned int flags, int64_t *storage,
+                        size_t capacity, size_t *count_out, int64_t min_value, int64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_uint64_array,
+                        (parser, name, description, flags, storage, capacity, count_out), cplat_argparser *parser,
+                        const char *name, const char *description, unsigned int flags, uint64_t *storage,
+                        size_t capacity, size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_uint64_array,
+                        (name, description, flags, storage, capacity, count_out), const char *name,
+                        const char *description, unsigned int flags, uint64_t *storage, size_t capacity,
+                        size_t *count_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_register_positional_uint64_array_range,
+                        (parser, name, description, flags, storage, capacity, count_out, min_value, max_value),
+                        cplat_argparser *parser, const char *name, const char *description, unsigned int flags,
+                        uint64_t *storage, size_t capacity, size_t *count_out, uint64_t min_value, uint64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_register_positional_uint64_array_range,
+                        (name, description, flags, storage, capacity, count_out, min_value, max_value),
+                        const char *name, const char *description, unsigned int flags, uint64_t *storage,
+                        size_t capacity, size_t *count_out, uint64_t min_value, uint64_t max_value)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_is_specified, (parser, name, specified_out),
+                        const cplat_argparser *parser, const char *name, int *specified_out)
+DEFINE_ARGPARSER_RESULT(cplat_argparser_is_specified, (name, specified_out), const char *name, int *specified_out)
 DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_parse, (parser), cplat_argparser *parser)
 DEFINE_ARGPARSER_RESULT(cplat_argparser_handle_get_error_message, (parser, buffer, buffer_size),
                         const cplat_argparser *parser, char *buffer, size_t buffer_size)

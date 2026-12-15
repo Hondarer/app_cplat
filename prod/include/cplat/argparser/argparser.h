@@ -34,6 +34,7 @@
  *  @par 使用例
     @code{.c}
     #include <cplat/argparser/argparser.h>
+    #include <limits.h>
     #include <stdio.h>
     #include <stdlib.h>
 
@@ -51,7 +52,8 @@
         const char *input = NULL;
 
         cplat_argparser_register_flag("-h", "--help", "ヘルプを表示する", &need_help);
-        cplat_argparser_register_option_int("-c", "--count", "N", "繰り返し回数", 0, &count);
+        // 値の範囲は登録に書く。範囲の外の値は、解析の誤りとして通知される
+        cplat_argparser_register_option_int_range("-c", "--count", "N", "繰り返し回数", 0, &count, 1, INT_MAX);
         cplat_argparser_register_positional_string("input", "入力ファイル",
                                                       CPLAT_ARGPARSER_REQUIRED, &input);
 
@@ -72,14 +74,6 @@
 
         if (parse_result != CPLAT_OK)
         {
-            cplat_argparser_print_error_messages(stderr);
-            cplat_argparser_print_usage(stderr);
-            return EXIT_FAILURE;
-        }
-
-        if (count < 1)
-        {
-            (void)cplat_argparser_set_validation_error(CPLAT_ERR_OUT_OF_RANGE, "--count", NULL);
             cplat_argparser_print_error_messages(stderr);
             cplat_argparser_print_usage(stderr);
             return EXIT_FAILURE;
@@ -107,6 +101,7 @@
 #define CPLAT_ARGPARSER_H
 
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #include <cplat/base/result.h>
@@ -329,6 +324,330 @@ extern "C"
                                                                    unsigned int flags, int *storage);
 
     /**
+     *  @brief          値の範囲を指定して、int 値を取るオプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  同一コマンド ラインで複数回指定された場合は解析エラー
+     *  (@ref CPLAT_ERR_DUPLICATE_OPTION) になります。\n
+     *  複数回の指定を許可する場合は cplat_argparser_handle_register_option_int_array_range() を使用してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_int_range(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, int *storage, int min_value, int max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、int 値を取るオプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_int_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_int_range(const char *short_name, const char *long_name,
+                                                                         const char *value_name,
+                                                                         const char *description, unsigned int flags,
+                                                                         int *storage, int min_value, int max_value);
+
+    /**
+     *  @brief          int64_t 値を取るオプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  int64_t の全範囲 (`INT64_MIN` から `INT64_MAX`) の値を受け付けます。\n
+     *  int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  値に用途上の範囲がある場合は cplat_argparser_handle_register_option_int64_range() を使用してください。
+     *
+     *  同一コマンド ラインで複数回指定された場合は解析エラー
+     *  (@ref CPLAT_ERR_DUPLICATE_OPTION) になります。\n
+     *  複数回の指定を許可する場合は cplat_argparser_handle_register_option_int64_array() を使用してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_int64(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, int64_t *storage);
+
+    /**
+     *  @brief          int64_t 値を取るオプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  int64_t の全範囲 (`INT64_MIN` から `INT64_MAX`) の値を受け付けます。\n
+     *  int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  値に用途上の範囲がある場合は cplat_argparser_register_option_int64_range() を使用してください。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_int64
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_int64(const char *short_name, const char *long_name,
+                                                                     const char *value_name, const char *description,
+                                                                     unsigned int flags, int64_t *storage);
+
+    /**
+     *  @brief          値の範囲を指定して、int64_t 値を取るオプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  同一コマンド ラインで複数回指定された場合は解析エラー
+     *  (@ref CPLAT_ERR_DUPLICATE_OPTION) になります。\n
+     *  複数回の指定を許可する場合は cplat_argparser_handle_register_option_int64_array_range() を使用してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_int64_range(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, int64_t *storage, int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、int64_t 値を取るオプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_int64_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_int64_range(
+        const char *short_name, const char *long_name, const char *value_name, const char *description,
+        unsigned int flags, int64_t *storage, int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          uint64_t 値を取るオプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  uint64_t の全範囲 (0 から `UINT64_MAX`) の値を受け付けます。\n
+     *  uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *  値に用途上の範囲がある場合は cplat_argparser_handle_register_option_uint64_range() を使用してください。
+     *
+     *  同一コマンド ラインで複数回指定された場合は解析エラー
+     *  (@ref CPLAT_ERR_DUPLICATE_OPTION) になります。\n
+     *  複数回の指定を許可する場合は cplat_argparser_handle_register_option_uint64_array() を使用してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_uint64(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, uint64_t *storage);
+
+    /**
+     *  @brief          uint64_t 値を取るオプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  uint64_t の全範囲 (0 から `UINT64_MAX`) の値を受け付けます。\n
+     *  uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *  値に用途上の範囲がある場合は cplat_argparser_register_option_uint64_range() を使用してください。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_uint64
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_uint64(const char *short_name, const char *long_name,
+                                                                      const char *value_name, const char *description,
+                                                                      unsigned int flags, uint64_t *storage);
+
+    /**
+     *  @brief          値の範囲を指定して、uint64_t 値を取るオプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *
+     *  同一コマンド ラインで複数回指定された場合は解析エラー
+     *  (@ref CPLAT_ERR_DUPLICATE_OPTION) になります。\n
+     *  複数回の指定を許可する場合は cplat_argparser_handle_register_option_uint64_array_range() を使用してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_uint64_range(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, uint64_t *storage, uint64_t min_value, uint64_t max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、uint64_t 値を取るオプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               オプションが出現した場合のみ書き込みます。既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_uint64_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_uint64_range(
+        const char *short_name, const char *long_name, const char *value_name, const char *description,
+        unsigned int flags, uint64_t *storage, uint64_t min_value, uint64_t max_value);
+
+    /**
      *  @brief          文字列値を取るオプションを登録します。
      *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
      *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
@@ -443,6 +762,363 @@ extern "C"
                                                                          size_t *count_out);
 
     /**
+     *  @brief          値の範囲を指定して、複数回指定できる int 値オプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_int_array_range(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, int *storage, size_t capacity, size_t *count_out, int min_value,
+        int max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、複数回指定できる int 値オプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_int_array_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_int_array_range(
+        const char *short_name, const char *long_name, const char *value_name, const char *description,
+        unsigned int flags, int *storage, size_t capacity, size_t *count_out, int min_value, int max_value);
+
+    /**
+     *  @brief          複数回指定できる int64_t 値オプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  int64_t の全範囲 (`INT64_MIN` から `INT64_MAX`) の値を受け付けます。\n
+     *  int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  値に用途上の範囲がある場合は cplat_argparser_handle_register_option_int64_array_range() を使用してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_int64_array(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          複数回指定できる int64_t 値オプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  int64_t の全範囲 (`INT64_MIN` から `INT64_MAX`) の値を受け付けます。\n
+     *  int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  値に用途上の範囲がある場合は cplat_argparser_register_option_int64_array_range() を使用してください。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_int64_array
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_int64_array(
+        const char *short_name, const char *long_name, const char *value_name, const char *description,
+        unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          値の範囲を指定して、複数回指定できる int64_t 値オプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_int64_array_range(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out,
+        int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、複数回指定できる int64_t 値オプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_int64_array_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_int64_array_range(
+        const char *short_name, const char *long_name, const char *value_name, const char *description,
+        unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out, int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          複数回指定できる uint64_t 値オプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  uint64_t の全範囲 (0 から `UINT64_MAX`) の値を受け付けます。\n
+     *  uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *  値に用途上の範囲がある場合は cplat_argparser_handle_register_option_uint64_array_range() を使用してください。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_uint64_array(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          複数回指定できる uint64_t 値オプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  uint64_t の全範囲 (0 から `UINT64_MAX`) の値を受け付けます。\n
+     *  uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *  値に用途上の範囲がある場合は cplat_argparser_register_option_uint64_array_range() を使用してください。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_uint64_array
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_uint64_array(
+        const char *short_name, const char *long_name, const char *value_name, const char *description,
+        unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          値の範囲を指定して、複数回指定できる uint64_t 値オプションを登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_option_uint64_array_range(
+        cplat_argparser *parser, const char *short_name, const char *long_name, const char *value_name,
+        const char *description, unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out,
+        uint64_t min_value, uint64_t max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、複数回指定できる uint64_t 値オプションを、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
+     *  @param[in]      long_name    長いオプション名 (`--xxx` 形式) です。@p short_name を指定する場合は NULL も指定できます。
+     *  @param[in]      value_name   usage に表示する値の名前です。NULL の場合は "VALUE" を使用します。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 回以上の出現を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_OCCURRENCES) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_DUPLICATE_DEFINITION 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_option_uint64_array_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_option_uint64_array_range(
+        const char *short_name, const char *long_name, const char *value_name, const char *description,
+        unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out, uint64_t min_value,
+        uint64_t max_value);
+
+    /**
      *  @brief          複数回指定できる文字列値オプションを登録します。
      *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
      *  @param[in]      short_name   短いオプション名 (`-x` 形式) です。@p long_name を指定する場合は NULL も指定できます。
@@ -550,6 +1226,323 @@ extern "C"
                                                                        unsigned int flags, int *storage);
 
     /**
+     *  @brief          値の範囲を指定して、int 値の位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  位置引数は登録順にコマンド ラインの非オプション トークンへ割り当てます。\n
+     *  任意 (REQUIRED なし) の位置引数の後に必須の位置引数を登録した場合は
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_int_range(cplat_argparser *parser,
+                                                                                    const char *name,
+                                                                                    const char *description,
+                                                                                    unsigned int flags, int *storage,
+                                                                                    int min_value, int max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、int 値の位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_int_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_int_range(const char *name, const char *description,
+                                                                             unsigned int flags, int *storage,
+                                                                             int min_value, int max_value);
+
+    /**
+     *  @brief          int64_t 値の位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  int64_t の全範囲 (`INT64_MIN` から `INT64_MAX`) の値を受け付けます。\n
+     *  int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  値に用途上の範囲がある場合は cplat_argparser_handle_register_positional_int64_range() を使用してください。
+     *
+     *  位置引数は登録順にコマンド ラインの非オプション トークンへ割り当てます。\n
+     *  任意 (REQUIRED なし) の位置引数の後に必須の位置引数を登録した場合は
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_int64(cplat_argparser *parser,
+                                                                                const char *name,
+                                                                                const char *description,
+                                                                                unsigned int flags, int64_t *storage);
+
+    /**
+     *  @brief          int64_t 値の位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  int64_t の全範囲 (`INT64_MIN` から `INT64_MAX`) の値を受け付けます。\n
+     *  int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  値に用途上の範囲がある場合は cplat_argparser_register_positional_int64_range() を使用してください。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_int64
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_int64(const char *name, const char *description,
+                                                                         unsigned int flags, int64_t *storage);
+
+    /**
+     *  @brief          値の範囲を指定して、int64_t 値の位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  位置引数は登録順にコマンド ラインの非オプション トークンへ割り当てます。\n
+     *  任意 (REQUIRED なし) の位置引数の後に必須の位置引数を登録した場合は
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_int64_range(
+        cplat_argparser *parser, const char *name, const char *description, unsigned int flags, int64_t *storage,
+        int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、int64_t 値の位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_int64_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_int64_range(const char *name,
+                                                                               const char *description,
+                                                                               unsigned int flags, int64_t *storage,
+                                                                               int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          uint64_t 値の位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  uint64_t の全範囲 (0 から `UINT64_MAX`) の値を受け付けます。\n
+     *  uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *  値に用途上の範囲がある場合は cplat_argparser_handle_register_positional_uint64_range() を使用してください。
+     *
+     *  位置引数は登録順にコマンド ラインの非オプション トークンへ割り当てます。\n
+     *  任意 (REQUIRED なし) の位置引数の後に必須の位置引数を登録した場合は
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_uint64(cplat_argparser *parser,
+                                                                                 const char *name,
+                                                                                 const char *description,
+                                                                                 unsigned int flags, uint64_t *storage);
+
+    /**
+     *  @brief          uint64_t 値の位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  uint64_t の全範囲 (0 から `UINT64_MAX`) の値を受け付けます。\n
+     *  uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *  値に用途上の範囲がある場合は cplat_argparser_register_positional_uint64_range() を使用してください。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_uint64
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_uint64(const char *name, const char *description,
+                                                                          unsigned int flags, uint64_t *storage);
+
+    /**
+     *  @brief          値の範囲を指定して、uint64_t 値の位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *
+     *  位置引数は登録順にコマンド ラインの非オプション トークンへ割り当てます。\n
+     *  任意 (REQUIRED なし) の位置引数の後に必須の位置引数を登録した場合は
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_uint64_range(
+        cplat_argparser *parser, const char *name, const char *description, unsigned int flags, uint64_t *storage,
+        uint64_t min_value, uint64_t max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、uint64_t 値の位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます。
+     *  @param[out]     storage      解析した値の格納先です。NULL を渡してはなりません。\n
+     *                               位置引数が出現した場合のみ書き込みます。
+     *                               既定値は解析前に呼び出し側で設定してください。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_uint64_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_uint64_range(const char *name,
+                                                                                const char *description,
+                                                                                unsigned int flags, uint64_t *storage,
+                                                                                uint64_t min_value, uint64_t max_value);
+
+    /**
      *  @brief          文字列値の位置引数を登録します。
      *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
      *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
@@ -653,6 +1646,358 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_int_array(const char *name, const char *description,
                                                                              unsigned int flags, int *storage,
                                                                              size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          値の範囲を指定して、可変長の int 値位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  可変長位置引数は 1 件だけ登録でき、位置引数列の末尾に配置する必要があります。
+     *  本関数の後に別の位置引数を登録した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_int_array_range(
+        cplat_argparser *parser, const char *name, const char *description, unsigned int flags, int *storage,
+        size_t capacity, size_t *count_out, int min_value, int max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、可変長の int 値位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_int_array_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_int_array_range(const char *name,
+                                                                                   const char *description,
+                                                                                   unsigned int flags, int *storage,
+                                                                                   size_t capacity, size_t *count_out,
+                                                                                   int min_value, int max_value);
+
+    /**
+     *  @brief          可変長の int64_t 値位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  int64_t の全範囲 (`INT64_MIN` から `INT64_MAX`) の値を受け付けます。\n
+     *  int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  値に用途上の範囲がある場合は cplat_argparser_handle_register_positional_int64_array_range() を使用してください。
+     *
+     *  可変長位置引数は 1 件だけ登録でき、位置引数列の末尾に配置する必要があります。
+     *  本関数の後に別の位置引数を登録した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_int64_array(
+        cplat_argparser *parser, const char *name, const char *description, unsigned int flags, int64_t *storage,
+        size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          可変長の int64_t 値位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  int64_t の全範囲 (`INT64_MIN` から `INT64_MAX`) の値を受け付けます。\n
+     *  int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  値に用途上の範囲がある場合は cplat_argparser_register_positional_int64_array_range() を使用してください。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_int64_array
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_int64_array(const char *name,
+                                                                               const char *description,
+                                                                               unsigned int flags, int64_t *storage,
+                                                                               size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          値の範囲を指定して、可変長の int64_t 値位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  可変長位置引数は 1 件だけ登録でき、位置引数列の末尾に配置する必要があります。
+     *  本関数の後に別の位置引数を登録した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_int64_array_range(
+        cplat_argparser *parser, const char *name, const char *description, unsigned int flags, int64_t *storage,
+        size_t capacity, size_t *count_out, int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、可変長の int64_t 値位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、int64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_int64_array_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_int64_array_range(
+        const char *name, const char *description, unsigned int flags, int64_t *storage, size_t capacity,
+        size_t *count_out, int64_t min_value, int64_t max_value);
+
+    /**
+     *  @brief          可変長の uint64_t 値位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  uint64_t の全範囲 (0 から `UINT64_MAX`) の値を受け付けます。\n
+     *  uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *  値に用途上の範囲がある場合は cplat_argparser_handle_register_positional_uint64_array_range() を使用してください。
+     *
+     *  可変長位置引数は 1 件だけ登録でき、位置引数列の末尾に配置する必要があります。
+     *  本関数の後に別の位置引数を登録した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_uint64_array(
+        cplat_argparser *parser, const char *name, const char *description, unsigned int flags, uint64_t *storage,
+        size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          可変長の uint64_t 値位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *
+     *  uint64_t の全範囲 (0 から `UINT64_MAX`) の値を受け付けます。\n
+     *  uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、格納先を変更しません。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *  値に用途上の範囲がある場合は cplat_argparser_register_positional_uint64_array_range() を使用してください。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_uint64_array
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_uint64_array(const char *name,
+                                                                                const char *description,
+                                                                                unsigned int flags, uint64_t *storage,
+                                                                                size_t capacity, size_t *count_out);
+
+    /**
+     *  @brief          値の範囲を指定して、可変長の uint64_t 値位置引数を登録します。
+     *  @param[in]      parser       引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_handle_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *
+     *  可変長位置引数は 1 件だけ登録でき、位置引数列の末尾に配置する必要があります。
+     *  本関数の後に別の位置引数を登録した場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  次に割り当てる位置引数が本関数で登録した項目の場合、`-5` のような負の数は、
+     *  短いオプションではなく位置引数として扱います。
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_register_positional_uint64_array_range(
+        cplat_argparser *parser, const char *name, const char *description, unsigned int flags, uint64_t *storage,
+        size_t capacity, size_t *count_out, uint64_t min_value, uint64_t max_value);
+
+    /**
+     *  @brief          値の範囲を指定して、可変長の uint64_t 値位置引数を、プロセス共有の既定パーサーへ登録します。
+     *  @param[in]      name         usage に表示する位置引数の名前です。NULL を渡してはなりません。
+     *  @param[in]      description  usage に表示する説明文です。NULL も指定できます。
+     *  @param[in]      flags        登録フラグです。@ref CPLAT_ARGPARSER_REQUIRED を指定できます
+     *                               (1 個以上の位置引数を必須とします)。
+     *  @param[out]     storage      解析した値を出現順に格納する配列です。NULL を渡してはなりません。
+     *  @param[in]      capacity     @p storage の要素数です。1 以上を指定してください。\n
+     *                               出現数が @p capacity を超えた場合は解析エラー
+     *                               (@ref CPLAT_ERR_TOO_MANY_ARGUMENTS) になります。
+     *  @param[out]     count_out    出現数の格納先です。NULL を渡してはなりません。\n
+     *                               cplat_argparser_parse() の開始時に 0 へ初期化します。
+     *  @param[in]      min_value    値の下限です。この値を含みます。
+     *  @param[in]      max_value    値の上限です。この値を含みます。@p min_value 以上を指定してください。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
+     *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
+     *                  @p min_value が @p max_value より大きい場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *
+     *  コマンド ラインに現れた値が @p min_value 以上、@p max_value 以下であることを検査します。値ごとに検査します。\n
+     *  解析前に @p storage へ設定した既定値は検査しません。\n
+     *  範囲の外の値と、uint64_t で表現できない値は解析エラー (@ref CPLAT_ERR_OUT_OF_RANGE) になり、
+     *  格納先を変更しません。エラーの説明には、登録した範囲が入ります。
+     *  符号 `-` で始まる値も、同じ解析エラーになります。
+     *
+     *  登録エラーは内部にも記録され、cplat_argparser_get_register_error_count() でも確認できます。
+     *  @see            cplat_argparser_handle_register_positional_uint64_array_range
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_register_positional_uint64_array_range(
+        const char *name, const char *description, unsigned int flags, uint64_t *storage, size_t capacity,
+        size_t *count_out, uint64_t min_value, uint64_t max_value);
 
     /**
      *  @brief          可変長の文字列値位置引数を登録します。
@@ -780,6 +2125,98 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_argparser_parse(void);
 
     /**
+     *  @brief          登録した項目が、直前の解析でコマンド ラインに指定されたかどうかを取得します。
+     *  @param[in]      parser         引数パーサー ハンドルです。NULL を渡してはなりません。
+     *  @param[in]      name           登録した項目の名前です。NULL を渡してはなりません。
+     *  @param[out]     specified_out  指定の有無の格納先です。NULL を渡してはなりません。\n
+     *                                 指定された場合は 1、指定されなかった場合は 0 を格納します。
+     *  @return         @p name の項目が登録されている場合は @ref CPLAT_OK を返します。
+     *  @return         @p parser 、@p name 、@p specified_out のいずれかが NULL の場合は
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。@p specified_out の指す先を変更しません。
+     *  @return         @p name の項目が登録されていない場合は @ref CPLAT_ERR_NOT_FOUND を返します。
+     *                  @p specified_out の指す先を変更しません。
+     *
+     *  省略できる項目の指定の有無を判定する場合に使用します。
+     *  整数の格納先には「未指定」を表す値がないため、格納先の既定値との比較では判定しないでください。\n
+     *  整数に限らず、フラグ、文字列、配列を含むすべての種類の項目に使用できます。
+     *
+     *  名前は、登録のときに渡した文字列と完全に一致するものを照合します。大文字と小文字を区別します。\n
+     *  オプションは、短い名前 (`-c`) と長い名前 (`--count`) のどちらでも問い合わせでき、同じ結果になります。
+     *  先頭の `-` と `--` を含めて渡してください。\n
+     *  位置引数は、登録した名前 (`service_id`) を渡してください。
+     *
+     *  「指定された」とは、直前の解析で、その項目がコマンド ラインに 1 回以上現れたことです。\n
+     *  フラグ、複数回指定できるオプション、可変長位置引数は、1 回以上現れていれば 1 です。\n
+     *  解析の前に呼び出した場合は、@ref CPLAT_OK を返し、0 を格納します。\n
+     *  解析が失敗した場合は、誤りを検出するまでに現れた項目について 1 を格納します。
+     *  値の変換に失敗した項目も、現れていれば 1 です。\n
+     *  次の解析の開始で、すべての項目が 0 に戻ります。
+     *
+     *  @par            使用例
+     *  @code{.c}
+     *  // 省略できる 64 bit の位置引数と、指定の有無の判定
+     *  int64_t service_id = 0;
+     *  int service_id_specified = 0;
+     *
+     *  (void)cplat_argparser_handle_register_positional_int64(parser, "service_id", "サービス ID。", 0, &service_id);
+     *  // ... 登録の誤りの確認、解析、解析の誤りの処理 ...
+     *
+     *  if (cplat_argparser_handle_is_specified(parser, "service_id", &service_id_specified) != CPLAT_OK)
+     *  {
+     *      // 名前の誤り。コーディングの誤りとして扱う
+     *  }
+     *  if (service_id_specified != 0)
+     *  {
+     *      // service_id を使う処理
+     *  }
+     *  @endcode
+     *
+     *  @par            スレッド セーフ
+     *  本関数は条件付きスレッド セーフです。\n
+     *  異なる @p parser ハンドルに対する操作は同時に実行できます。\n
+     *  同一 @p parser に対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_handle_is_specified(const cplat_argparser *parser, const char *name,
+                                                                   int *specified_out);
+
+    /**
+     *  @brief          登録した項目が、プロセス共有の既定パーサーの直前の解析で指定されたかどうかを取得します。
+     *  @param[in]      name           登録した項目の名前です。NULL を渡してはなりません。
+     *  @param[out]     specified_out  指定の有無の格納先です。NULL を渡してはなりません。\n
+     *                                 指定された場合は 1、指定されなかった場合は 0 を格納します。
+     *  @return         @p name の項目が登録されている場合は @ref CPLAT_OK を返します。
+     *  @return         @p name または @p specified_out が NULL の場合は
+     *                  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。@p specified_out の指す先を変更しません。
+     *  @return         @p name の項目が登録されていない場合は @ref CPLAT_ERR_NOT_FOUND を返します。
+     *                  @p specified_out の指す先を変更しません。
+     *
+     *  名前の照合の規則と、解析の前、解析の失敗の後、次の解析の後の結果は、
+     *  cplat_argparser_handle_is_specified() と同じです。
+     *
+     *  @par            使用例
+     *  @code{.c}
+     *  int count = 1; // 既定値
+     *  int count_specified = 0;
+     *
+     *  (void)cplat_argparser_register_option_int_range("-c", "--count", "N", "繰り返し回数", 0, &count, 1, INT_MAX);
+     *  // ... 登録の誤りの確認、解析、解析の誤りの処理 ...
+     *
+     *  // "-c" と "--count" のどちらで問い合わせても、同じ結果になる
+     *  if (cplat_argparser_is_specified("--count", &count_specified) == CPLAT_OK && count_specified != 0)
+     *  {
+     *      // --count が指定された場合の処理
+     *  }
+     *  @endcode
+     *
+     *  @see            cplat_argparser_handle_is_specified
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフではありません。\n
+     *  プロセス共有のパーサーに対する操作は、呼び出し側で直列化してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_argparser_is_specified(const char *name, int *specified_out);
+
+    /**
      *  @brief          直前の cplat_argparser_handle_parse() の解析エラー種別を取得します。
      *  @param[in]      parser  引数パーサー ハンドルです。NULL の場合は
      *                          @ref CPLAT_OK を返します。
@@ -875,6 +2312,15 @@ extern "C"
      *                  切り詰めたメッセージを格納します。UTF-8 の文字の途中では切りません。
      *
      *  本 API は組み立てた文字列を返すだけで、表示は行いません。表示は呼び出し側で行ってください。
+     *
+     *  解析で検出した @ref CPLAT_ERR_OUT_OF_RANGE のメッセージには、登録した値の範囲が入ります。\n
+     *  - 下限と上限のどちらも型の端ではない場合: `value of '--port' must be between 1 and 65535`
+     *  - 上限が型の最大値の場合: `value of '--workers' must be at least 1`
+     *  - 下限が型の最小値の場合: `value of '--offset' must be at most 100`
+     *  - 範囲のない登録の場合 (型の最小値から最大値): `value of 'arg1' is out of range`
+     *
+     *  cplat_argparser_handle_set_validation_error() で記録した @ref CPLAT_ERR_OUT_OF_RANGE は、
+     *  説明の文を省略した場合、範囲を含まない `is out of range` のメッセージになります。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n

@@ -23,6 +23,9 @@
 #include <cplat/runtime/shutdown_internal.h>
 #include <cplat/sync/sync.h>
 #include <assert.h>
+#include <inttypes.h>
+#include <limits.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -86,20 +89,47 @@ typedef enum
     ARGPARSER_SPEC_POSITIONAL_STRING_ARRAY = 8
 } argparser_spec_kind;
 
+/* 整数の値の型 */
+typedef enum
+{
+    ARGPARSER_INTEGER_NONE = 0, /* 整数の値ではない */
+    ARGPARSER_INTEGER_INT = 1,
+    ARGPARSER_INTEGER_INT64 = 2,
+    ARGPARSER_INTEGER_UINT64 = 3
+} argparser_integer_type;
+
+/* 整数の値の格納先と範囲 */
+typedef struct argparser_integer_slot
+{
+    argparser_integer_type type;
+    unsigned int pad;         /* 明示的アラインメント */
+    int *int_storage;         /* type が INT の場合の格納先 (他は NULL) */
+    int64_t *int64_storage;   /* type が INT64 の場合の格納先 (他は NULL) */
+    uint64_t *uint64_storage; /* type が UINT64 の場合の格納先 (他は NULL) */
+    int64_t signed_min;       /* type が INT または INT64 の場合の下限 */
+    int64_t signed_max;       /* type が INT または INT64 の場合の上限 */
+    uint64_t unsigned_min;    /* type が UINT64 の場合の下限 */
+    uint64_t unsigned_max;    /* type が UINT64 の場合の上限 */
+} argparser_integer_slot;
+
+/* 範囲の外の値の文言に使う、下限または上限の文字列の大きさ [byte] (符号、20 桁、終端の NUL) */
+#define ARGPARSER_INTEGER_TEXT_BYTES (24U)
+
 /* 登録項目 */
 typedef struct argparser_spec
 {
     argparser_spec_kind kind;
     unsigned int flags;
-    char *short_name;  /* "-x" 形式 (位置引数では NULL) */
-    char *long_name;   /* "--xxx" 形式 (位置引数では名前を保持) */
-    char *value_name;  /* 値付きオプションの値表示名 (他は NULL) */
-    char *description; /* usage 用説明文 (NULL 可) */
-    int *int_storage;
+    char *short_name;               /* "-x" 形式 (位置引数では NULL) */
+    char *long_name;                /* "--xxx" 形式 (位置引数では名前を保持) */
+    char *value_name;               /* 値付きオプションの値表示名 (他は NULL) */
+    char *description;              /* usage 用説明文 (NULL 可) */
+    int *int_storage;               /* フラグの出現回数の格納先 (他は NULL) */
+    argparser_integer_slot integer; /* 整数の値の格納先と範囲 (整数の項目以外は type が NONE) */
     const char **string_storage;
     size_t capacity; /* 配列オプションの要素数 (他は 0) */
     size_t *count;   /* 配列オプションの出現数出力先 (他は NULL) */
-    size_t found;    /* 解析中の出現回数 */
+    size_t found;    /* 解析中にコマンド ラインへ現れた回数 (値の変換に失敗した出現を含む) */
 } argparser_spec;
 
 /* register 系呼び出しで発生した 1 件のエラー */
@@ -128,6 +158,7 @@ struct cplat_argparser
     argparser_register_error *register_errors; /* register 系エラーを発生順に積み上げる配列 (NULL 可) */
     size_t register_error_count;
     size_t register_error_capacity;
+    argparser_integer_slot last_error_integer; /* 範囲の外の値を検出した項目の型と範囲 (なければ type が NONE) */
 };
 
 /*
@@ -332,6 +363,133 @@ static int argparser_store_option_value(cplat_argparser *parser, argparser_spec 
  */
 static int argparser_store_positional(cplat_argparser *parser, const char *token, const int index,
                                       size_t *positional_index);
+
+/**
+ *  @brief          int の格納先と範囲を組み立てます。
+ *  @param[in]      storage    格納先。
+ *  @param[in]      min_value  下限。
+ *  @param[in]      max_value  上限。
+ *  @return         組み立てた格納先と範囲を返します。
+ */
+static argparser_integer_slot argparser_integer_slot_int(int *storage, const int min_value, const int max_value);
+
+/**
+ *  @brief          int64_t の格納先と範囲を組み立てます。
+ *  @param[in]      storage    格納先。
+ *  @param[in]      min_value  下限。
+ *  @param[in]      max_value  上限。
+ *  @return         組み立てた格納先と範囲を返します。
+ */
+static argparser_integer_slot argparser_integer_slot_int64(int64_t *storage, const int64_t min_value,
+                                                           const int64_t max_value);
+
+/**
+ *  @brief          uint64_t の格納先と範囲を組み立てます。
+ *  @param[in]      storage    格納先。
+ *  @param[in]      min_value  下限。
+ *  @param[in]      max_value  上限。
+ *  @return         組み立てた格納先と範囲を返します。
+ */
+static argparser_integer_slot argparser_integer_slot_uint64(uint64_t *storage, const uint64_t min_value,
+                                                            const uint64_t max_value);
+
+/**
+ *  @brief          整数の値の格納先と範囲が、登録できる内容かどうかを判定します。
+ *  @param[in]      slot  判定する格納先と範囲。
+ *  @return         格納先が NULL ではなく、下限が上限以下の場合は 1、それ以外は 0 を返します。
+ */
+static int argparser_integer_slot_is_valid(const argparser_integer_slot *slot);
+
+/**
+ *  @brief          整数の値を取るオプションの共通登録処理です。
+ *  @param[in,out]  parser       対象のハンドル。
+ *  @param[in]      kind         登録項目の種別 (@c ARGPARSER_SPEC_OPTION_INT または @c ARGPARSER_SPEC_OPTION_INT_ARRAY)。
+ *  @param[in]      short_name   短いオプション名。NULL 可。
+ *  @param[in]      long_name    長いオプション名。NULL 可。
+ *  @param[in]      value_name   値表示名。NULL の場合は既定名を使用します。
+ *  @param[in]      description  説明文。NULL 可。
+ *  @param[in]      flags        登録フラグ。
+ *  @param[in]      slot         整数の値の格納先と範囲。
+ *  @param[in]      capacity     配列の要素数。配列ではない種別では 0 を指定します。
+ *  @param[in]      count_out    配列の出現数の格納先。配列ではない種別では NULL を指定します。
+ *  @return         登録結果を返します。格納先が NULL の場合、下限が上限より大きい場合、
+ *                  配列の種別で @p capacity が 0 または @p count_out が NULL の場合は、
+ *                  登録の誤りとして記録し、@ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+ */
+static int argparser_register_integer_option(cplat_argparser *parser, argparser_spec_kind kind, const char *short_name,
+                                             const char *long_name, const char *value_name, const char *description,
+                                             const unsigned int flags, const argparser_integer_slot *slot,
+                                             const size_t capacity, size_t *count_out);
+
+/**
+ *  @brief          整数の値の位置引数の共通登録処理です。
+ *  @param[in,out]  parser       対象のハンドル。
+ *  @param[in]      kind         登録項目の種別 (@c ARGPARSER_SPEC_POSITIONAL_INT または
+ *                               @c ARGPARSER_SPEC_POSITIONAL_INT_ARRAY)。
+ *  @param[in]      name         位置引数の名前。
+ *  @param[in]      description  説明文。NULL 可。
+ *  @param[in]      flags        登録フラグ。
+ *  @param[in]      slot         整数の値の格納先と範囲。
+ *  @param[in]      capacity     配列の要素数。配列ではない種別では 0 を指定します。
+ *  @param[in]      count_out    配列の出現数の格納先。配列ではない種別では NULL を指定します。
+ *  @return         登録結果を返します。格納先が NULL の場合、下限が上限より大きい場合、
+ *                  配列の種別で @p capacity が 0 または @p count_out が NULL の場合は、
+ *                  登録の誤りとして記録し、@ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+ */
+static int argparser_register_integer_positional(cplat_argparser *parser, argparser_spec_kind kind, const char *name,
+                                                 const char *description, const unsigned int flags,
+                                                 const argparser_integer_slot *slot, const size_t capacity,
+                                                 size_t *count_out);
+
+/**
+ *  @brief          文字列を、登録項目の型と範囲で整数へ変換し、格納先へ書き込みます。
+ *  @param[in]      spec           対象の登録項目 (整数の項目)。
+ *  @param[in]      element_index  格納先の要素の位置。配列ではない項目では 0 を指定します。
+ *  @param[in]      text           変換する文字列。
+ *  @return         成功時は @ref CPLAT_OK 、整数として解釈できない場合は @ref CPLAT_ERR_INVALID_INTEGER 、
+ *                  型または登録された範囲の外の場合は @ref CPLAT_ERR_OUT_OF_RANGE を返します。
+ *                  失敗時は格納先を変更しません。
+ */
+static int argparser_store_integer(const argparser_spec *spec, const size_t element_index, const char *text);
+
+/**
+ *  @brief          整数の値の変換の誤りを、解析の誤りとして記録します。
+ *  @param[in,out]  parser  対象のハンドル。
+ *  @param[in]      error   変換の誤り。
+ *  @param[in]      spec    誤りのあった登録項目。
+ *  @param[in]      target  誤りの対象名。
+ *  @param[in]      index   誤りの argv インデックス。
+ *  @return         @p error をそのまま返します。
+ *
+ *  範囲の外の値の場合は、文言に範囲を含めるため、登録項目の型と範囲も記録します。
+ */
+static int argparser_set_integer_error(cplat_argparser *parser, const int error, const argparser_spec *spec,
+                                       const char *target, const int index);
+
+/**
+ *  @brief          範囲の外の値の既定の文言を組み立てます。
+ *  @param[out]     buffer       文言の格納先。
+ *  @param[in]      buffer_size  @p buffer の大きさ [byte]。
+ *  @param[in]      target       誤りの対象名。
+ *  @param[in]      slot         範囲の外の値を検出した項目の型と範囲。type が NONE の場合は範囲なしとして扱います。
+ *  @return         snprintf と同じく、切り詰めがない場合に書き込む長さを返します。
+ *
+ *  下限が型の最小値ではなく、上限が型の最大値ではない場合は、両方を含む文言にします。
+
+ *  片方だけが型の端ではない場合は、その片方だけを含む文言にします。
+
+ *  どちらも型の端の場合と、範囲がない場合は、範囲を含まない文言にします。
+ */
+static int argparser_format_out_of_range(char *buffer, const size_t buffer_size, const char *target,
+                                         const argparser_integer_slot *slot);
+
+/**
+ *  @brief          登録した名前に完全一致する登録項目を検索します。
+ *  @param[in]      parser  対象のハンドル。
+ *  @param[in]      name    短いオプション名、長いオプション名、または位置引数の名前。
+ *  @return         一致した登録項目。見つからない場合は NULL を返します。
+ */
+static const argparser_spec *argparser_find_by_name(const cplat_argparser *parser, const char *name);
 
 /**
  *  @brief          argv[0] からベース名を求めてハンドルに保持します。
@@ -546,23 +704,8 @@ int cplat_argparser_handle_register_option_int(cplat_argparser *parser, const ch
                                                const char *value_name, const char *description,
                                                const unsigned int flags, int *storage)
 {
-    if (storage == NULL)
-    {
-        argparser_record_register_result(parser, CPLAT_ERR_INVALID_ARGUMENT, short_name, long_name);
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    argparser_spec *spec = NULL;
-    int result = argparser_register_option_core(parser, ARGPARSER_SPEC_OPTION_INT, short_name, long_name, value_name,
-                                                description, flags, &spec);
-    if (result != CPLAT_OK)
-    {
-        return result;
-    }
-
-    spec->int_storage = storage;
-
-    return CPLAT_OK;
+    return cplat_argparser_handle_register_option_int_range(parser, short_name, long_name, value_name, description,
+                                                            flags, storage, INT_MIN, INT_MAX);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -572,6 +715,118 @@ int cplat_argparser_register_option_int(const char *short_name, const char *long
 {
     return cplat_argparser_handle_register_option_int(argparser_default_acquire(0, NULL, NULL, 0), short_name,
                                                       long_name, value_name, description, flags, storage);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_int_range(cplat_argparser *parser, const char *short_name,
+                                                     const char *long_name, const char *value_name,
+                                                     const char *description, const unsigned int flags, int *storage,
+                                                     const int min_value, const int max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_int(storage, min_value, max_value);
+
+    return argparser_register_integer_option(parser, ARGPARSER_SPEC_OPTION_INT, short_name, long_name, value_name,
+                                             description, flags, &slot, 0U, NULL);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_int_range(const char *short_name, const char *long_name, const char *value_name,
+                                              const char *description, const unsigned int flags, int *storage,
+                                              const int min_value, const int max_value)
+{
+    return cplat_argparser_handle_register_option_int_range(argparser_default_acquire(0, NULL, NULL, 0), short_name,
+                                                            long_name, value_name, description, flags, storage,
+                                                            min_value, max_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_int64(cplat_argparser *parser, const char *short_name, const char *long_name,
+                                                 const char *value_name, const char *description,
+                                                 const unsigned int flags, int64_t *storage)
+{
+    return cplat_argparser_handle_register_option_int64_range(parser, short_name, long_name, value_name, description,
+                                                              flags, storage, INT64_MIN, INT64_MAX);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_int64(const char *short_name, const char *long_name, const char *value_name,
+                                          const char *description, const unsigned int flags, int64_t *storage)
+{
+    return cplat_argparser_handle_register_option_int64(argparser_default_acquire(0, NULL, NULL, 0), short_name,
+                                                        long_name, value_name, description, flags, storage);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_int64_range(cplat_argparser *parser, const char *short_name,
+                                                       const char *long_name, const char *value_name,
+                                                       const char *description, const unsigned int flags,
+                                                       int64_t *storage, const int64_t min_value,
+                                                       const int64_t max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_int64(storage, min_value, max_value);
+
+    return argparser_register_integer_option(parser, ARGPARSER_SPEC_OPTION_INT, short_name, long_name, value_name,
+                                             description, flags, &slot, 0U, NULL);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_int64_range(const char *short_name, const char *long_name, const char *value_name,
+                                                const char *description, const unsigned int flags, int64_t *storage,
+                                                const int64_t min_value, const int64_t max_value)
+{
+    return cplat_argparser_handle_register_option_int64_range(argparser_default_acquire(0, NULL, NULL, 0), short_name,
+                                                              long_name, value_name, description, flags, storage,
+                                                              min_value, max_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_uint64(cplat_argparser *parser, const char *short_name,
+                                                  const char *long_name, const char *value_name,
+                                                  const char *description, const unsigned int flags, uint64_t *storage)
+{
+    return cplat_argparser_handle_register_option_uint64_range(parser, short_name, long_name, value_name, description,
+                                                               flags, storage, 0U, UINT64_MAX);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_uint64(const char *short_name, const char *long_name, const char *value_name,
+                                           const char *description, const unsigned int flags, uint64_t *storage)
+{
+    return cplat_argparser_handle_register_option_uint64(argparser_default_acquire(0, NULL, NULL, 0), short_name,
+                                                         long_name, value_name, description, flags, storage);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_uint64_range(cplat_argparser *parser, const char *short_name,
+                                                        const char *long_name, const char *value_name,
+                                                        const char *description, const unsigned int flags,
+                                                        uint64_t *storage, const uint64_t min_value,
+                                                        const uint64_t max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_uint64(storage, min_value, max_value);
+
+    return argparser_register_integer_option(parser, ARGPARSER_SPEC_OPTION_INT, short_name, long_name, value_name,
+                                             description, flags, &slot, 0U, NULL);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_uint64_range(const char *short_name, const char *long_name, const char *value_name,
+                                                 const char *description, const unsigned int flags, uint64_t *storage,
+                                                 const uint64_t min_value, const uint64_t max_value)
+{
+    return cplat_argparser_handle_register_option_uint64_range(argparser_default_acquire(0, NULL, NULL, 0), short_name,
+                                                               long_name, value_name, description, flags, storage,
+                                                               min_value, max_value);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -616,25 +871,8 @@ int cplat_argparser_handle_register_option_int_array(cplat_argparser *parser, co
                                                      const char *description, const unsigned int flags, int *storage,
                                                      const size_t capacity, size_t *count_out)
 {
-    if (storage == NULL || capacity == 0 || count_out == NULL)
-    {
-        argparser_record_register_result(parser, CPLAT_ERR_INVALID_ARGUMENT, short_name, long_name);
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    argparser_spec *spec = NULL;
-    int result = argparser_register_option_core(parser, ARGPARSER_SPEC_OPTION_INT_ARRAY, short_name, long_name,
-                                                value_name, description, flags, &spec);
-    if (result != CPLAT_OK)
-    {
-        return result;
-    }
-
-    spec->int_storage = storage;
-    spec->capacity = capacity;
-    spec->count = count_out;
-
-    return CPLAT_OK;
+    return cplat_argparser_handle_register_option_int_array_range(
+        parser, short_name, long_name, value_name, description, flags, storage, capacity, count_out, INT_MIN, INT_MAX);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -646,6 +884,132 @@ int cplat_argparser_register_option_int_array(const char *short_name, const char
     return cplat_argparser_handle_register_option_int_array(argparser_default_acquire(0, NULL, NULL, 0), short_name,
                                                             long_name, value_name, description, flags, storage,
                                                             capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_int_array_range(cplat_argparser *parser, const char *short_name,
+                                                           const char *long_name, const char *value_name,
+                                                           const char *description, const unsigned int flags,
+                                                           int *storage, const size_t capacity, size_t *count_out,
+                                                           const int min_value, const int max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_int(storage, min_value, max_value);
+
+    return argparser_register_integer_option(parser, ARGPARSER_SPEC_OPTION_INT_ARRAY, short_name, long_name, value_name,
+                                             description, flags, &slot, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_int_array_range(const char *short_name, const char *long_name,
+                                                    const char *value_name, const char *description,
+                                                    const unsigned int flags, int *storage, const size_t capacity,
+                                                    size_t *count_out, const int min_value, const int max_value)
+{
+    return cplat_argparser_handle_register_option_int_array_range(argparser_default_acquire(0, NULL, NULL, 0),
+                                                                  short_name, long_name, value_name, description, flags,
+                                                                  storage, capacity, count_out, min_value, max_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_int64_array(cplat_argparser *parser, const char *short_name,
+                                                       const char *long_name, const char *value_name,
+                                                       const char *description, const unsigned int flags,
+                                                       int64_t *storage, const size_t capacity, size_t *count_out)
+{
+    return cplat_argparser_handle_register_option_int64_array_range(parser, short_name, long_name, value_name,
+                                                                    description, flags, storage, capacity, count_out,
+                                                                    INT64_MIN, INT64_MAX);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_int64_array(const char *short_name, const char *long_name, const char *value_name,
+                                                const char *description, const unsigned int flags, int64_t *storage,
+                                                const size_t capacity, size_t *count_out)
+{
+    return cplat_argparser_handle_register_option_int64_array(argparser_default_acquire(0, NULL, NULL, 0), short_name,
+                                                              long_name, value_name, description, flags, storage,
+                                                              capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_int64_array_range(cplat_argparser *parser, const char *short_name,
+                                                             const char *long_name, const char *value_name,
+                                                             const char *description, const unsigned int flags,
+                                                             int64_t *storage, const size_t capacity, size_t *count_out,
+                                                             const int64_t min_value, const int64_t max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_int64(storage, min_value, max_value);
+
+    return argparser_register_integer_option(parser, ARGPARSER_SPEC_OPTION_INT_ARRAY, short_name, long_name, value_name,
+                                             description, flags, &slot, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_int64_array_range(const char *short_name, const char *long_name,
+                                                      const char *value_name, const char *description,
+                                                      const unsigned int flags, int64_t *storage, const size_t capacity,
+                                                      size_t *count_out, const int64_t min_value,
+                                                      const int64_t max_value)
+{
+    return cplat_argparser_handle_register_option_int64_array_range(
+        argparser_default_acquire(0, NULL, NULL, 0), short_name, long_name, value_name, description, flags, storage,
+        capacity, count_out, min_value, max_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_uint64_array(cplat_argparser *parser, const char *short_name,
+                                                        const char *long_name, const char *value_name,
+                                                        const char *description, const unsigned int flags,
+                                                        uint64_t *storage, const size_t capacity, size_t *count_out)
+{
+    return cplat_argparser_handle_register_option_uint64_array_range(
+        parser, short_name, long_name, value_name, description, flags, storage, capacity, count_out, 0U, UINT64_MAX);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_uint64_array(const char *short_name, const char *long_name, const char *value_name,
+                                                 const char *description, const unsigned int flags, uint64_t *storage,
+                                                 const size_t capacity, size_t *count_out)
+{
+    return cplat_argparser_handle_register_option_uint64_array(argparser_default_acquire(0, NULL, NULL, 0), short_name,
+                                                               long_name, value_name, description, flags, storage,
+                                                               capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_option_uint64_array_range(cplat_argparser *parser, const char *short_name,
+                                                              const char *long_name, const char *value_name,
+                                                              const char *description, const unsigned int flags,
+                                                              uint64_t *storage, const size_t capacity,
+                                                              size_t *count_out, const uint64_t min_value,
+                                                              const uint64_t max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_uint64(storage, min_value, max_value);
+
+    return argparser_register_integer_option(parser, ARGPARSER_SPEC_OPTION_INT_ARRAY, short_name, long_name, value_name,
+                                             description, flags, &slot, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_option_uint64_array_range(const char *short_name, const char *long_name,
+                                                       const char *value_name, const char *description,
+                                                       const unsigned int flags, uint64_t *storage,
+                                                       const size_t capacity, size_t *count_out,
+                                                       const uint64_t min_value, const uint64_t max_value)
+{
+    return cplat_argparser_handle_register_option_uint64_array_range(
+        argparser_default_acquire(0, NULL, NULL, 0), short_name, long_name, value_name, description, flags, storage,
+        capacity, count_out, min_value, max_value);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -692,23 +1056,8 @@ int cplat_argparser_register_option_string_array(const char *short_name, const c
 int cplat_argparser_handle_register_positional_int(cplat_argparser *parser, const char *name, const char *description,
                                                    const unsigned int flags, int *storage)
 {
-    if (storage == NULL)
-    {
-        argparser_record_register_result(parser, CPLAT_ERR_INVALID_ARGUMENT, name, NULL);
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    argparser_spec *spec = NULL;
-    int result =
-        argparser_register_positional_core(parser, ARGPARSER_SPEC_POSITIONAL_INT, name, description, flags, &spec);
-    if (result != CPLAT_OK)
-    {
-        return result;
-    }
-
-    spec->int_storage = storage;
-
-    return CPLAT_OK;
+    return cplat_argparser_handle_register_positional_int_range(parser, name, description, flags, storage, INT_MIN,
+                                                                INT_MAX);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -718,6 +1067,109 @@ int cplat_argparser_register_positional_int(const char *name, const char *descri
 {
     return cplat_argparser_handle_register_positional_int(argparser_default_acquire(0, NULL, NULL, 0), name,
                                                           description, flags, storage);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_int_range(cplat_argparser *parser, const char *name,
+                                                         const char *description, const unsigned int flags,
+                                                         int *storage, const int min_value, const int max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_int(storage, min_value, max_value);
+
+    return argparser_register_integer_positional(parser, ARGPARSER_SPEC_POSITIONAL_INT, name, description, flags, &slot,
+                                                 0U, NULL);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_int_range(const char *name, const char *description, const unsigned int flags,
+                                                  int *storage, const int min_value, const int max_value)
+{
+    return cplat_argparser_handle_register_positional_int_range(argparser_default_acquire(0, NULL, NULL, 0), name,
+                                                                description, flags, storage, min_value, max_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_int64(cplat_argparser *parser, const char *name, const char *description,
+                                                     const unsigned int flags, int64_t *storage)
+{
+    return cplat_argparser_handle_register_positional_int64_range(parser, name, description, flags, storage, INT64_MIN,
+                                                                  INT64_MAX);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_int64(const char *name, const char *description, const unsigned int flags,
+                                              int64_t *storage)
+{
+    return cplat_argparser_handle_register_positional_int64(argparser_default_acquire(0, NULL, NULL, 0), name,
+                                                            description, flags, storage);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_int64_range(cplat_argparser *parser, const char *name,
+                                                           const char *description, const unsigned int flags,
+                                                           int64_t *storage, const int64_t min_value,
+                                                           const int64_t max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_int64(storage, min_value, max_value);
+
+    return argparser_register_integer_positional(parser, ARGPARSER_SPEC_POSITIONAL_INT, name, description, flags, &slot,
+                                                 0U, NULL);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_int64_range(const char *name, const char *description, const unsigned int flags,
+                                                    int64_t *storage, const int64_t min_value, const int64_t max_value)
+{
+    return cplat_argparser_handle_register_positional_int64_range(argparser_default_acquire(0, NULL, NULL, 0), name,
+                                                                  description, flags, storage, min_value, max_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_uint64(cplat_argparser *parser, const char *name,
+                                                      const char *description, const unsigned int flags,
+                                                      uint64_t *storage)
+{
+    return cplat_argparser_handle_register_positional_uint64_range(parser, name, description, flags, storage, 0U,
+                                                                   UINT64_MAX);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_uint64(const char *name, const char *description, const unsigned int flags,
+                                               uint64_t *storage)
+{
+    return cplat_argparser_handle_register_positional_uint64(argparser_default_acquire(0, NULL, NULL, 0), name,
+                                                             description, flags, storage);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_uint64_range(cplat_argparser *parser, const char *name,
+                                                            const char *description, const unsigned int flags,
+                                                            uint64_t *storage, const uint64_t min_value,
+                                                            const uint64_t max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_uint64(storage, min_value, max_value);
+
+    return argparser_register_integer_positional(parser, ARGPARSER_SPEC_POSITIONAL_INT, name, description, flags, &slot,
+                                                 0U, NULL);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_uint64_range(const char *name, const char *description,
+                                                     const unsigned int flags, uint64_t *storage,
+                                                     const uint64_t min_value, const uint64_t max_value)
+{
+    return cplat_argparser_handle_register_positional_uint64_range(argparser_default_acquire(0, NULL, NULL, 0), name,
+                                                                   description, flags, storage, min_value, max_value);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -760,25 +1212,8 @@ int cplat_argparser_handle_register_positional_int_array(cplat_argparser *parser
                                                          const char *description, const unsigned int flags,
                                                          int *storage, const size_t capacity, size_t *count_out)
 {
-    if (storage == NULL || capacity == 0 || count_out == NULL)
-    {
-        argparser_record_register_result(parser, CPLAT_ERR_INVALID_ARGUMENT, name, NULL);
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    argparser_spec *spec = NULL;
-    int result = argparser_register_positional_core(parser, ARGPARSER_SPEC_POSITIONAL_INT_ARRAY, name, description,
-                                                    flags, &spec);
-    if (result != CPLAT_OK)
-    {
-        return result;
-    }
-
-    spec->int_storage = storage;
-    spec->capacity = capacity;
-    spec->count = count_out;
-
-    return CPLAT_OK;
+    return cplat_argparser_handle_register_positional_int_array_range(parser, name, description, flags, storage,
+                                                                      capacity, count_out, INT_MIN, INT_MAX);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -788,6 +1223,121 @@ int cplat_argparser_register_positional_int_array(const char *name, const char *
 {
     return cplat_argparser_handle_register_positional_int_array(argparser_default_acquire(0, NULL, NULL, 0), name,
                                                                 description, flags, storage, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_int_array_range(cplat_argparser *parser, const char *name,
+                                                               const char *description, const unsigned int flags,
+                                                               int *storage, const size_t capacity, size_t *count_out,
+                                                               const int min_value, const int max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_int(storage, min_value, max_value);
+
+    return argparser_register_integer_positional(parser, ARGPARSER_SPEC_POSITIONAL_INT_ARRAY, name, description, flags,
+                                                 &slot, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_int_array_range(const char *name, const char *description,
+                                                        const unsigned int flags, int *storage, const size_t capacity,
+                                                        size_t *count_out, const int min_value, const int max_value)
+{
+    return cplat_argparser_handle_register_positional_int_array_range(argparser_default_acquire(0, NULL, NULL, 0), name,
+                                                                      description, flags, storage, capacity, count_out,
+                                                                      min_value, max_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_int64_array(cplat_argparser *parser, const char *name,
+                                                           const char *description, const unsigned int flags,
+                                                           int64_t *storage, const size_t capacity, size_t *count_out)
+{
+    return cplat_argparser_handle_register_positional_int64_array_range(parser, name, description, flags, storage,
+                                                                        capacity, count_out, INT64_MIN, INT64_MAX);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_int64_array(const char *name, const char *description, const unsigned int flags,
+                                                    int64_t *storage, const size_t capacity, size_t *count_out)
+{
+    return cplat_argparser_handle_register_positional_int64_array(argparser_default_acquire(0, NULL, NULL, 0), name,
+                                                                  description, flags, storage, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_int64_array_range(cplat_argparser *parser, const char *name,
+                                                                 const char *description, const unsigned int flags,
+                                                                 int64_t *storage, const size_t capacity,
+                                                                 size_t *count_out, const int64_t min_value,
+                                                                 const int64_t max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_int64(storage, min_value, max_value);
+
+    return argparser_register_integer_positional(parser, ARGPARSER_SPEC_POSITIONAL_INT_ARRAY, name, description, flags,
+                                                 &slot, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_int64_array_range(const char *name, const char *description,
+                                                          const unsigned int flags, int64_t *storage,
+                                                          const size_t capacity, size_t *count_out,
+                                                          const int64_t min_value, const int64_t max_value)
+{
+    return cplat_argparser_handle_register_positional_int64_array_range(argparser_default_acquire(0, NULL, NULL, 0),
+                                                                        name, description, flags, storage, capacity,
+                                                                        count_out, min_value, max_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_uint64_array(cplat_argparser *parser, const char *name,
+                                                            const char *description, const unsigned int flags,
+                                                            uint64_t *storage, const size_t capacity, size_t *count_out)
+{
+    return cplat_argparser_handle_register_positional_uint64_array_range(parser, name, description, flags, storage,
+                                                                         capacity, count_out, 0U, UINT64_MAX);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_uint64_array(const char *name, const char *description,
+                                                     const unsigned int flags, uint64_t *storage, const size_t capacity,
+                                                     size_t *count_out)
+{
+    return cplat_argparser_handle_register_positional_uint64_array(argparser_default_acquire(0, NULL, NULL, 0), name,
+                                                                   description, flags, storage, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_handle_register_positional_uint64_array_range(cplat_argparser *parser, const char *name,
+                                                                  const char *description, const unsigned int flags,
+                                                                  uint64_t *storage, const size_t capacity,
+                                                                  size_t *count_out, const uint64_t min_value,
+                                                                  const uint64_t max_value)
+{
+    const argparser_integer_slot slot = argparser_integer_slot_uint64(storage, min_value, max_value);
+
+    return argparser_register_integer_positional(parser, ARGPARSER_SPEC_POSITIONAL_INT_ARRAY, name, description, flags,
+                                                 &slot, capacity, count_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_register_positional_uint64_array_range(const char *name, const char *description,
+                                                           const unsigned int flags, uint64_t *storage,
+                                                           const size_t capacity, size_t *count_out,
+                                                           const uint64_t min_value, const uint64_t max_value)
+{
+    return cplat_argparser_handle_register_positional_uint64_array_range(argparser_default_acquire(0, NULL, NULL, 0),
+                                                                         name, description, flags, storage, capacity,
+                                                                         count_out, min_value, max_value);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1080,6 +1630,33 @@ int cplat_argparser_parse(void)
 
 /* Doxygen コメントは、宣言に記載 */
 
+int cplat_argparser_handle_is_specified(const cplat_argparser *parser, const char *name, int *specified_out)
+{
+    if (parser == NULL || name == NULL || specified_out == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    const argparser_spec *spec = argparser_find_by_name(parser, name);
+    if (spec == NULL)
+    {
+        return CPLAT_ERR_NOT_FOUND;
+    }
+
+    *specified_out = (spec->found > 0U) ? 1 : 0;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_argparser_is_specified(const char *name, int *specified_out)
+{
+    return cplat_argparser_handle_is_specified(argparser_default_acquire(0, NULL, NULL, 0), name, specified_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_argparser_handle_get_error(const cplat_argparser *parser)
 {
     if (parser == NULL)
@@ -1176,8 +1753,7 @@ int cplat_argparser_handle_get_error_message(const cplat_argparser *parser, char
                                target); /* 置換対象外: 意図的な切り詰め */
             break;
         case CPLAT_ERR_OUT_OF_RANGE:
-            written = snprintf(buffer, buffer_size, "value of '%s' is out of range",
-                               target); /* 置換対象外: 意図的な切り詰め */
+            written = argparser_format_out_of_range(buffer, buffer_size, target, &parser->last_error_integer);
             break;
         case CPLAT_ERR_MISSING_REQUIRED:
             written = snprintf(buffer, buffer_size, "'%s' is required", target); /* 置換対象外: 意図的な切り詰め */
@@ -1768,6 +2344,7 @@ static void argparser_clear_error(cplat_argparser *parser)
     cplat_free(parser->last_error_message);
     parser->last_error_message = NULL;
     parser->last_error_index = -1;
+    memset(&parser->last_error_integer, 0, sizeof(parser->last_error_integer));
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -2114,12 +2691,15 @@ static int argparser_store_option_value(cplat_argparser *parser, argparser_spec 
             return argparser_set_error(parser, CPLAT_ERR_DUPLICATE_OPTION, display_name, index);
         }
 
+        /* 値の変換に失敗しても、コマンド ラインに現れた項目として数える。 */
+        spec->found++;
+
         if (spec->kind == ARGPARSER_SPEC_OPTION_INT)
         {
-            int int_error = cplat_parse_int(spec->int_storage, value, 10);
+            int int_error = argparser_store_integer(spec, 0U, value);
             if (int_error != CPLAT_OK)
             {
-                return argparser_set_error(parser, int_error, display_name, index);
+                return argparser_set_integer_error(parser, int_error, spec, display_name, index);
             }
         }
         else
@@ -2129,6 +2709,9 @@ static int argparser_store_option_value(cplat_argparser *parser, argparser_spec 
     }
     else
     {
+        /* 出現数の超過と値の変換の失敗でも、コマンド ラインに現れた項目として数える。 */
+        spec->found++;
+
         /* 配列オプションの出現数超過を検査し、値を変換または格納する。 */
         if (*spec->count >= spec->capacity)
         {
@@ -2137,10 +2720,10 @@ static int argparser_store_option_value(cplat_argparser *parser, argparser_spec 
 
         if (spec->kind == ARGPARSER_SPEC_OPTION_INT_ARRAY)
         {
-            int int_error = cplat_parse_int(&spec->int_storage[*spec->count], value, 10);
+            int int_error = argparser_store_integer(spec, *spec->count, value);
             if (int_error != CPLAT_OK)
             {
-                return argparser_set_error(parser, int_error, display_name, index);
+                return argparser_set_integer_error(parser, int_error, spec, display_name, index);
             }
         }
         else
@@ -2150,8 +2733,6 @@ static int argparser_store_option_value(cplat_argparser *parser, argparser_spec 
 
         (*spec->count)++;
     }
-
-    spec->found++;
 
     return CPLAT_OK;
 }
@@ -2172,6 +2753,9 @@ static int argparser_store_positional(cplat_argparser *parser, const char *token
         }
 
         /* 可変長位置引数は positional_index を進めずに配列へ追記する。 */
+        /* 個数の超過と値の変換の失敗でも、コマンド ラインに現れた項目として数える。 */
+        spec->found++;
+
         if (argparser_spec_is_positional_array(spec) != 0)
         {
             if (*spec->count >= spec->capacity)
@@ -2181,10 +2765,10 @@ static int argparser_store_positional(cplat_argparser *parser, const char *token
 
             if (spec->kind == ARGPARSER_SPEC_POSITIONAL_INT_ARRAY)
             {
-                int int_error = cplat_parse_int(&spec->int_storage[*spec->count], token, 10);
+                int int_error = argparser_store_integer(spec, *spec->count, token);
                 if (int_error != CPLAT_OK)
                 {
-                    return argparser_set_error(parser, int_error, spec->long_name, index);
+                    return argparser_set_integer_error(parser, int_error, spec, spec->long_name, index);
                 }
             }
             else
@@ -2193,7 +2777,6 @@ static int argparser_store_positional(cplat_argparser *parser, const char *token
             }
 
             (*spec->count)++;
-            spec->found++;
 
             return CPLAT_OK;
         }
@@ -2203,10 +2786,10 @@ static int argparser_store_positional(cplat_argparser *parser, const char *token
         /* 単数位置引数は値を変換または格納し、次の位置引数へ進める。 */
         if (spec->kind == ARGPARSER_SPEC_POSITIONAL_INT)
         {
-            int int_error = cplat_parse_int(spec->int_storage, token, 10);
+            int int_error = argparser_store_integer(spec, 0U, token);
             if (int_error != CPLAT_OK)
             {
-                return argparser_set_error(parser, int_error, spec->long_name, index);
+                return argparser_set_integer_error(parser, int_error, spec, spec->long_name, index);
             }
         }
         else
@@ -2214,12 +2797,245 @@ static int argparser_store_positional(cplat_argparser *parser, const char *token
             *spec->string_storage = token;
         }
 
-        spec->found++;
-
         return CPLAT_OK;
     }
 
     return argparser_set_error(parser, CPLAT_ERR_TOO_MANY_ARGUMENTS, token, index);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static argparser_integer_slot argparser_integer_slot_int(int *storage, const int min_value, const int max_value)
+{
+    argparser_integer_slot slot;
+
+    memset(&slot, 0, sizeof(slot));
+    slot.type = ARGPARSER_INTEGER_INT;
+    slot.int_storage = storage;
+    slot.signed_min = min_value;
+    slot.signed_max = max_value;
+
+    return slot;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static argparser_integer_slot argparser_integer_slot_int64(int64_t *storage, const int64_t min_value,
+                                                           const int64_t max_value)
+{
+    argparser_integer_slot slot;
+
+    memset(&slot, 0, sizeof(slot));
+    slot.type = ARGPARSER_INTEGER_INT64;
+    slot.int64_storage = storage;
+    slot.signed_min = min_value;
+    slot.signed_max = max_value;
+
+    return slot;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static argparser_integer_slot argparser_integer_slot_uint64(uint64_t *storage, const uint64_t min_value,
+                                                            const uint64_t max_value)
+{
+    argparser_integer_slot slot;
+
+    memset(&slot, 0, sizeof(slot));
+    slot.type = ARGPARSER_INTEGER_UINT64;
+    slot.uint64_storage = storage;
+    slot.unsigned_min = min_value;
+    slot.unsigned_max = max_value;
+
+    return slot;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int argparser_integer_slot_is_valid(const argparser_integer_slot *slot)
+{
+    if (slot->int_storage == NULL && slot->int64_storage == NULL && slot->uint64_storage == NULL)
+    {
+        return 0;
+    }
+
+    if (slot->type == ARGPARSER_INTEGER_UINT64)
+    {
+        return (slot->unsigned_min <= slot->unsigned_max) ? 1 : 0;
+    }
+
+    return (slot->signed_min <= slot->signed_max) ? 1 : 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int argparser_register_integer_option(cplat_argparser *parser, argparser_spec_kind kind, const char *short_name,
+                                             const char *long_name, const char *value_name, const char *description,
+                                             const unsigned int flags, const argparser_integer_slot *slot,
+                                             const size_t capacity, size_t *count_out)
+{
+    const int is_array = (kind == ARGPARSER_SPEC_OPTION_INT_ARRAY) ? 1 : 0;
+
+    if (argparser_integer_slot_is_valid(slot) == 0 || (is_array != 0 && (capacity == 0 || count_out == NULL)))
+    {
+        argparser_record_register_result(parser, CPLAT_ERR_INVALID_ARGUMENT, short_name, long_name);
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    argparser_spec *spec = NULL;
+    int result =
+        argparser_register_option_core(parser, kind, short_name, long_name, value_name, description, flags, &spec);
+    if (result != CPLAT_OK)
+    {
+        return result;
+    }
+
+    spec->integer = *slot;
+    spec->capacity = capacity;
+    spec->count = count_out;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int argparser_register_integer_positional(cplat_argparser *parser, argparser_spec_kind kind, const char *name,
+                                                 const char *description, const unsigned int flags,
+                                                 const argparser_integer_slot *slot, const size_t capacity,
+                                                 size_t *count_out)
+{
+    const int is_array = (kind == ARGPARSER_SPEC_POSITIONAL_INT_ARRAY) ? 1 : 0;
+
+    if (argparser_integer_slot_is_valid(slot) == 0 || (is_array != 0 && (capacity == 0 || count_out == NULL)))
+    {
+        argparser_record_register_result(parser, CPLAT_ERR_INVALID_ARGUMENT, name, NULL);
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    argparser_spec *spec = NULL;
+    int result = argparser_register_positional_core(parser, kind, name, description, flags, &spec);
+    if (result != CPLAT_OK)
+    {
+        return result;
+    }
+
+    spec->integer = *slot;
+    spec->capacity = capacity;
+    spec->count = count_out;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int argparser_store_integer(const argparser_spec *spec, const size_t element_index, const char *text)
+{
+    const argparser_integer_slot *slot = &spec->integer;
+
+    if (slot->type == ARGPARSER_INTEGER_INT)
+    {
+        /* int の登録では、下限と上限を int の値から設定しているため、int へ戻しても値は変わらない。 */
+        return cplat_parse_int_range(&slot->int_storage[element_index], text, 10, (int)slot->signed_min,
+                                     (int)slot->signed_max);
+    }
+
+    if (slot->type == ARGPARSER_INTEGER_INT64)
+    {
+        return cplat_parse_int64_range(&slot->int64_storage[element_index], text, 10, slot->signed_min,
+                                       slot->signed_max);
+    }
+
+    return cplat_parse_uint64_range(&slot->uint64_storage[element_index], text, 10, slot->unsigned_min,
+                                    slot->unsigned_max);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int argparser_set_integer_error(cplat_argparser *parser, const int error, const argparser_spec *spec,
+                                       const char *target, const int index)
+{
+    (void)argparser_set_error(parser, error, target, index);
+
+    if (error == CPLAT_ERR_OUT_OF_RANGE)
+    {
+        /* argparser_set_error() が前回の記録を消した後に、今回の項目の型と範囲を記録する。 */
+        parser->last_error_integer = spec->integer;
+    }
+
+    return error;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int argparser_format_out_of_range(char *buffer, const size_t buffer_size, const char *target,
+                                         const argparser_integer_slot *slot)
+{
+    char min_text[ARGPARSER_INTEGER_TEXT_BYTES] = "";
+    char max_text[ARGPARSER_INTEGER_TEXT_BYTES] = "";
+    int has_lower_bound = 0;
+    int has_upper_bound = 0;
+
+    /* 下限と上限は 20 桁以内で、符号と終端の NUL を含めても格納先に収まるため、切り詰めは起きない。 */
+    if (slot->type == ARGPARSER_INTEGER_UINT64)
+    {
+        has_lower_bound = (slot->unsigned_min != 0U) ? 1 : 0;
+        has_upper_bound = (slot->unsigned_max != UINT64_MAX) ? 1 : 0;
+        (void)cplat_snprintf(min_text, sizeof(min_text), "%" PRIu64, slot->unsigned_min);
+        (void)cplat_snprintf(max_text, sizeof(max_text), "%" PRIu64, slot->unsigned_max);
+    }
+    else if (slot->type != ARGPARSER_INTEGER_NONE)
+    {
+        const int64_t type_min = (slot->type == ARGPARSER_INTEGER_INT) ? (int64_t)INT_MIN : INT64_MIN;
+        const int64_t type_max = (slot->type == ARGPARSER_INTEGER_INT) ? (int64_t)INT_MAX : INT64_MAX;
+
+        has_lower_bound = (slot->signed_min != type_min) ? 1 : 0;
+        has_upper_bound = (slot->signed_max != type_max) ? 1 : 0;
+        (void)cplat_snprintf(min_text, sizeof(min_text), "%" PRId64, slot->signed_min);
+        (void)cplat_snprintf(max_text, sizeof(max_text), "%" PRId64, slot->signed_max);
+    }
+
+    if (has_lower_bound != 0 && has_upper_bound != 0)
+    {
+        return snprintf(buffer, buffer_size, "value of '%s' must be between %s and %s", target, min_text,
+                        max_text); /* 置換対象外: 意図的な切り詰め */
+    }
+
+    if (has_lower_bound != 0)
+    {
+        return snprintf(buffer, buffer_size, "value of '%s' must be at least %s", target,
+                        min_text); /* 置換対象外: 意図的な切り詰め */
+    }
+
+    if (has_upper_bound != 0)
+    {
+        return snprintf(buffer, buffer_size, "value of '%s' must be at most %s", target,
+                        max_text); /* 置換対象外: 意図的な切り詰め */
+    }
+
+    return snprintf(buffer, buffer_size, "value of '%s' is out of range", target); /* 置換対象外: 意図的な切り詰め */
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static const argparser_spec *argparser_find_by_name(const cplat_argparser *parser, const char *name)
+{
+    for (size_t i = 0; i < parser->spec_count; i++)
+    {
+        const argparser_spec *spec = &parser->specs[i];
+
+        /* 位置引数の名前は long_name に保持している。 */
+        if (spec->short_name != NULL && strcmp(spec->short_name, name) == 0)
+        {
+            return spec;
+        }
+
+        if (spec->long_name != NULL && strcmp(spec->long_name, name) == 0)
+        {
+            return spec;
+        }
+    }
+
+    return NULL;
 }
 
 /* Doxygen コメントは、宣言に記載 */

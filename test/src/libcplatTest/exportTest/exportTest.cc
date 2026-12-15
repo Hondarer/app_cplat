@@ -164,6 +164,150 @@
     EXPORT_ENTRY(cplat_argparser_register_positional_string_array, \
                  int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, const char **storage, \
                                   size_t capacity, size_t *count)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_int_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, int *storage, \
+                                  int min_value, int max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_int_range, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, int *storage, int min_value, \
+                                  int max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_int64, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, \
+                                  int64_t *storage)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_int64, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, int64_t *storage)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_int64_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, \
+                                  int64_t *storage, int64_t min_value, int64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_int64_range, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, int64_t *storage, int64_t min_value, \
+                                  int64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_uint64, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, \
+                                  uint64_t *storage)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_uint64, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, uint64_t *storage)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_uint64_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, \
+                                  uint64_t *storage, uint64_t min_value, uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_uint64_range, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, uint64_t *storage, uint64_t min_value, \
+                                  uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_int_array_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, int *storage, \
+                                  size_t capacity, size_t *count_out, int min_value, int max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_int_array_range, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, int *storage, size_t capacity, \
+                                  size_t *count_out, int min_value, int max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_int64_array, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, \
+                                  int64_t *storage, size_t capacity, size_t *count_out)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_int64_array, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, int64_t *storage, size_t capacity, \
+                                  size_t *count_out)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_int64_array_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, \
+                                  int64_t *storage, size_t capacity, size_t *count_out, int64_t min_value, \
+                                  int64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_int64_array_range, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, int64_t *storage, size_t capacity, \
+                                  size_t *count_out, int64_t min_value, int64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_uint64_array, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, \
+                                  uint64_t *storage, size_t capacity, size_t *count_out)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_uint64_array, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, uint64_t *storage, size_t capacity, \
+                                  size_t *count_out)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_option_uint64_array_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *short_name, const char *long_name, \
+                                  const char *value_name, const char *description, unsigned int flags, \
+                                  uint64_t *storage, size_t capacity, size_t *count_out, uint64_t min_value, \
+                                  uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_option_uint64_array_range, \
+                 int(CPLAT_API *)(const char *short_name, const char *long_name, const char *value_name, \
+                                  const char *description, unsigned int flags, uint64_t *storage, size_t capacity, \
+                                  size_t *count_out, uint64_t min_value, uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_int_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, int *storage, int min_value, int max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_int_range, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, int *storage, \
+                                  int min_value, int max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_int64, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, int64_t *storage)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_int64, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, int64_t *storage)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_int64_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, int64_t *storage, int64_t min_value, int64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_int64_range, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, int64_t *storage, \
+                                  int64_t min_value, int64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_uint64, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, uint64_t *storage)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_uint64, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, uint64_t *storage)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_uint64_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, uint64_t *storage, uint64_t min_value, uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_uint64_range, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, uint64_t *storage, \
+                                  uint64_t min_value, uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_int_array_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, int *storage, size_t capacity, size_t *count_out, int min_value, \
+                                  int max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_int_array_range, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, int *storage, \
+                                  size_t capacity, size_t *count_out, int min_value, int max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_int64_array, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_int64_array, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, int64_t *storage, \
+                                  size_t capacity, size_t *count_out)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_int64_array_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, int64_t *storage, size_t capacity, size_t *count_out, \
+                                  int64_t min_value, int64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_int64_array_range, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, int64_t *storage, \
+                                  size_t capacity, size_t *count_out, int64_t min_value, int64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_uint64_array, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_uint64_array, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, uint64_t *storage, \
+                                  size_t capacity, size_t *count_out)) \
+    EXPORT_ENTRY(cplat_argparser_handle_register_positional_uint64_array_range, \
+                 int(CPLAT_API *)(cplat_argparser * parser, const char *name, const char *description, \
+                                  unsigned int flags, uint64_t *storage, size_t capacity, size_t *count_out, \
+                                  uint64_t min_value, uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_register_positional_uint64_array_range, \
+                 int(CPLAT_API *)(const char *name, const char *description, unsigned int flags, uint64_t *storage, \
+                                  size_t capacity, size_t *count_out, uint64_t min_value, uint64_t max_value)) \
+    EXPORT_ENTRY(cplat_argparser_handle_is_specified, \
+                 int(CPLAT_API *)(const cplat_argparser *parser, const char *name, int *specified_out)) \
+    EXPORT_ENTRY(cplat_argparser_is_specified, int(CPLAT_API *)(const char *name, int *specified_out)) \
     EXPORT_ENTRY(cplat_argparser_handle_parse, int(CPLAT_API *)(cplat_argparser * parser)) \
     EXPORT_ENTRY(cplat_argparser_parse, int(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_argparser_handle_get_error, int(CPLAT_API *)(const cplat_argparser *parser)) \
@@ -592,6 +736,8 @@
     EXPORT_ENTRY(cplat_line_split_fields, \
                  int(CPLAT_API *)(char *line, char **fields, size_t fields_capacity, size_t *field_count_out)) \
     EXPORT_ENTRY(cplat_line_next_field, int(CPLAT_API *)(char **cursor, char **field_out)) \
+    EXPORT_ENTRY(cplat_line_strip_comment, int(CPLAT_API *)(char *line)) \
+    EXPORT_ENTRY(cplat_line_is_blank, int(CPLAT_API *)(const char *line)) \
     EXPORT_ENTRY(cplat_strdup, char *(CPLAT_API *)(const char *src)) \
     EXPORT_ENTRY(cplat_strcasecmp, int(CPLAT_API *)(const char *lhs, const char *rhs)) \
     EXPORT_ENTRY(cplat_strncasecmp, int(CPLAT_API *)(const char *lhs, const char *rhs, size_t count)) \

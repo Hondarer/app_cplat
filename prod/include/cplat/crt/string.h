@@ -268,6 +268,105 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_line_next_field(char **cursor, char **field_out);
 
     /**
+     *  @brief          行のコメントを取り除きます。
+     *
+     *  1 行を読んだ後、項目に分ける前に使用します。\n
+     *  コメントの開始文字は `#` に固定です。
+     *  行頭にある `#` と、空白の直後にある `#` だけを、コメントの開始として扱い、そこから行末までを取り除きます。\n
+     *  空白は、@ref cplat_line_split_fields と同じ 5 文字
+     *  (半角空白、タブ、垂直タブ、改ページ、復帰) です。全角空白 (U+3000) は空白ではありません。\n
+     *  項目の途中にある `#` (`color#2` や `300#` など) は、コメントの開始として扱いません。項目の一部です。\n
+     *  引用符とエスケープは解釈しません。引用符の中にあっても、空白の直後の `#` はコメントの開始です。
+     *  `\#` の `#` は、項目の途中の `#` です。
+     *
+     *  コメントがある場合は、コメントを始める最初の `#` の 1 文字だけを NUL に書き換えます。\n
+     *  `#` の前の空白は取り除きません。項目の分割が行末の空白を無視するためです。\n
+     *  領域は広げません。同じ行に 2 回呼び出しても、結果は変わりません。\n
+     *  @ref cplat_line_buffer の `length` は更新しません。
+     *  取り除いた後の長さが必要な場合は、呼び出し側が `strlen` で求めてください。
+     *
+     *  LF を含む文字列は 1 行ではないものとして拒否します。コメントの中の LF も対象です。
+     *
+     *  @param[in,out]  line  1 行。NUL で終わる、書き換えてよい文字列を渡します。NULL を渡してはなりません。\n
+     *                        コメントがある場合は、コメントを始める `#` を NUL に書き換えます。
+     *  @return         コメントを取り除いた場合、またはコメントがない場合は @ref CPLAT_OK を返します。
+     *                  コメントのない行は変更しません。
+     *  @return         @p line が NULL の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         @p line が LF を含む場合は @ref CPLAT_ERR_MULTIPLE_LINES を返します。@p line を変更しません。
+     *
+     *  @par            使用例
+     *  @code{.c}
+     *  // 行コメント、行末コメント、空行のある定義ファイルを読む
+     *  cplat_line_buffer line;
+     *  int rc;
+     *
+     *  cplat_line_buffer_init(&line);
+     *  while ((rc = cplat_line_buffer_read(&line, fp, 0U, NULL)) == CPLAT_OK)
+     *  {
+     *      sample_entry entry;
+     *
+     *      rc = cplat_line_strip_comment(line.data);
+     *      if (rc != CPLAT_OK)
+     *      {
+     *          break;
+     *      }
+     *      if (cplat_line_is_blank(line.data) != 0)
+     *      {
+     *          continue; // 空行、行コメント、空白とコメントだけの行
+     *      }
+     *      rc = parse_entry_line(line.data, &entry); // 項目分割と変換
+     *      if (rc != CPLAT_OK)
+     *      {
+     *          break; // 誤りのある行の番号は line.lines_read
+     *      }
+     *      // entry を使う処理
+     *  }
+     *  cplat_line_buffer_dispose(&line);
+     *  // ループの後の rc が CPLAT_ERR_EOF であれば、ファイルの終わりまで読めています。
+     *  @endcode
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。解析の状態を関数の内部に持ちません。\n
+     *  同じ行を複数のスレッドから同時に書き換える場合は、呼び出し側で同期してください。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_line_strip_comment(char *line);
+
+    /**
+     *  @brief          行が空行であるかどうかを判定します。
+     *
+     *  空行は、項目が 1 個もない行です。長さ 0 の行と、空白だけの行が該当します。\n
+     *  空白は、@ref cplat_line_split_fields と同じ 5 文字
+     *  (半角空白、タブ、垂直タブ、改ページ、復帰) です。全角空白 (U+3000) は空白ではありません。\n
+     *  LF は空白に含めません。LF を含む行は空行ではないと判定するため、読み飛ばされずに後続の項目の分割へ渡り、
+     *  そこで @ref CPLAT_ERR_MULTIPLE_LINES として検出されます。
+     *
+     *  コメントは判定しません。行コメントを空行として扱うには、先に @ref cplat_line_strip_comment を呼び出してください。\n
+     *  本関数が 1 を返す行は、@ref cplat_line_split_fields で項目の個数が 0 になり、
+     *  @ref cplat_line_next_field の最初の呼び出しが @ref CPLAT_ERR_EOF を返す行と一致します。
+     *
+     *  @param[in]      line  判定する 1 行 (NUL 終端)。書き換えません。\n
+     *                        NULL を指定できます。NULL の場合は 0 を返します。
+     *                        後続の関数が @ref CPLAT_ERR_INVALID_ARGUMENT として検出します。
+     *  @return         長さ 0 の行、または空白だけの行の場合は 1 を返します。
+     *  @return         空白以外の文字を 1 文字以上含む行の場合は 0 を返します。
+     *                  LF を含む行と、@p line が NULL の場合も 0 を返します。
+     *  @note           戻り値は共通結果コードではなく、判定の結果そのものです。
+     *
+     *  @par            使用例
+     *  @code{.c}
+     *  rc = cplat_line_strip_comment(line.data); // 先にコメントを取り除く
+     *  if (rc == CPLAT_OK && cplat_line_is_blank(line.data) != 0)
+     *  {
+     *      continue; // 空行、行コメント、空白とコメントだけの行を読み飛ばす
+     *  }
+     *  @endcode
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_line_is_blank(const char *line);
+
+    /**
      *  @brief          文字列を複製します (`strdup` / `_strdup` ラッパー)。
      *  @param[in]      src  複製元の文字列 (null 終端)。NULL を渡した場合は NULL を返します。
      *  @return         複製した文字列へのポインター。確保に失敗した場合は NULL を返します。

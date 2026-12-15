@@ -100,6 +100,17 @@ static size_t line_count_fields(char *line);
 static char *line_terminate_field(char *field);
 
 /**
+ *  @brief          行のコメントを始める `#` を探します。
+ *
+ *  行頭にある `#` と、空白の直後にある `#` だけがコメントの開始です。
+ *  項目の途中にある `#` は項目の一部です。引用符とエスケープは解釈しません。
+ *
+ *  @param[in]      line  対象の行 (NUL 終端)。
+ *  @return         コメントを始める最初の `#` の位置です。コメントがない場合は NULL です。
+ */
+static char *line_find_comment(char *line);
+
+/**
  *  @brief          scanf 形式の書式が、拒否する変換指定を含むかどうかを判定します。
  *
  *  次の変換指定を拒否します。代入を抑止する `*` が付いた `%s`、`%[`、`%S` は拒否しません。\n
@@ -352,6 +363,56 @@ int cplat_line_next_field(char **cursor, char **field_out)
     *field_out = field;
 
     return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_line_strip_comment(char *line)
+{
+    char *comment;
+
+    if (line == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /* 失敗時に行を書き換えないため、書き換える前に行の全体を調べる。コメントの中の LF も対象にする。 */
+    if (line_contains_lf(line) != 0)
+    {
+        return CPLAT_ERR_MULTIPLE_LINES;
+    }
+
+    comment = line_find_comment(line);
+    if (comment != NULL)
+    {
+        /* # の前の空白は残す。項目の分割が行末の空白を無視する。 */
+        *comment = '\0';
+    }
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_line_is_blank(const char *line)
+{
+    const char *cursor;
+
+    if (line == NULL)
+    {
+        return 0;
+    }
+
+    /* LF は空白に含めない。LF を含む行は空行ではないと判定し、後続の項目の分割に検出させる。 */
+    for (cursor = line; *cursor != '\0'; cursor++)
+    {
+        if (line_char_is_space(*cursor) == 0)
+        {
+            return 0;
+        }
+    }
+
+    return 1;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -635,6 +696,29 @@ static char *line_terminate_field(char *field)
     *end = '\0';
 
     return line_skip_spaces(end + 1);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static char *line_find_comment(char *line)
+{
+    char *cursor;
+    int after_space;
+
+    /* 行頭は、空白の直後と同じに扱う。 */
+    after_space = 1;
+
+    for (cursor = line; *cursor != '\0'; cursor++)
+    {
+        if (*cursor == '#' && after_space != 0)
+        {
+            return cursor;
+        }
+
+        after_space = line_char_is_space(*cursor);
+    }
+
+    return NULL;
 }
 
 /* Doxygen コメントは、宣言に記載 */

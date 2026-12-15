@@ -67,6 +67,90 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_string_array));
     ON_CALL(*this, cplat_argparser_register_positional_string_array(_, _, _, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_string_array));
+    ON_CALL(*this, cplat_argparser_handle_register_option_int_range(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_int_range));
+    ON_CALL(*this, cplat_argparser_register_option_int_range(_, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_int_range));
+    ON_CALL(*this, cplat_argparser_handle_register_option_int64(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_int64));
+    ON_CALL(*this, cplat_argparser_register_option_int64(_, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_int64));
+    ON_CALL(*this, cplat_argparser_handle_register_option_int64_range(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_int64_range));
+    ON_CALL(*this, cplat_argparser_register_option_int64_range(_, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_int64_range));
+    ON_CALL(*this, cplat_argparser_handle_register_option_uint64(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_uint64));
+    ON_CALL(*this, cplat_argparser_register_option_uint64(_, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_uint64));
+    ON_CALL(*this, cplat_argparser_handle_register_option_uint64_range(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_uint64_range));
+    ON_CALL(*this, cplat_argparser_register_option_uint64_range(_, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_uint64_range));
+    ON_CALL(*this, cplat_argparser_handle_register_option_int_array_range(_, _, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_int_array_range));
+    ON_CALL(*this, cplat_argparser_register_option_int_array_range(_, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_int_array_range));
+    ON_CALL(*this, cplat_argparser_handle_register_option_int64_array(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_int64_array));
+    ON_CALL(*this, cplat_argparser_register_option_int64_array(_, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_int64_array));
+    ON_CALL(*this, cplat_argparser_handle_register_option_int64_array_range(_, _, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_int64_array_range));
+    ON_CALL(*this, cplat_argparser_register_option_int64_array_range(_, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_int64_array_range));
+    ON_CALL(*this, cplat_argparser_handle_register_option_uint64_array(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_uint64_array));
+    ON_CALL(*this, cplat_argparser_register_option_uint64_array(_, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_uint64_array));
+    ON_CALL(*this, cplat_argparser_handle_register_option_uint64_array_range(_, _, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_option_uint64_array_range));
+    ON_CALL(*this, cplat_argparser_register_option_uint64_array_range(_, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_option_uint64_array_range));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_int_range(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_int_range));
+    ON_CALL(*this, cplat_argparser_register_positional_int_range(_, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_int_range));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_int64(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_int64));
+    ON_CALL(*this, cplat_argparser_register_positional_int64(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_int64));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_int64_range(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_int64_range));
+    ON_CALL(*this, cplat_argparser_register_positional_int64_range(_, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_int64_range));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_uint64(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_uint64));
+    ON_CALL(*this, cplat_argparser_register_positional_uint64(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_uint64));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_uint64_range(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_uint64_range));
+    ON_CALL(*this, cplat_argparser_register_positional_uint64_range(_, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_uint64_range));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_int_array_range(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_int_array_range));
+    ON_CALL(*this, cplat_argparser_register_positional_int_array_range(_, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_int_array_range));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_int64_array(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_int64_array));
+    ON_CALL(*this, cplat_argparser_register_positional_int64_array(_, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_int64_array));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_int64_array_range(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_int64_array_range));
+    ON_CALL(*this, cplat_argparser_register_positional_int64_array_range(_, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_int64_array_range));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_uint64_array(_, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_uint64_array));
+    ON_CALL(*this, cplat_argparser_register_positional_uint64_array(_, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_uint64_array));
+    ON_CALL(*this, cplat_argparser_handle_register_positional_uint64_array_range(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_register_positional_uint64_array_range));
+    ON_CALL(*this, cplat_argparser_register_positional_uint64_array_range(_, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_register_positional_uint64_array_range));
+    ON_CALL(*this, cplat_argparser_handle_is_specified(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_handle_is_specified));
+    ON_CALL(*this, cplat_argparser_is_specified(_, _))
+        .WillByDefault(Invoke(delegate_real_cplat_argparser_is_specified));
     ON_CALL(*this, cplat_argparser_handle_parse(_)).WillByDefault(Invoke(delegate_real_cplat_argparser_handle_parse));
     ON_CALL(*this, cplat_argparser_parse()).WillByDefault(Invoke(delegate_real_cplat_argparser_parse));
     ON_CALL(*this, cplat_argparser_handle_get_error(_))
@@ -490,6 +574,8 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_strtok_r(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_strtok_r));
     ON_CALL(*this, cplat_line_split_fields(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_line_split_fields));
     ON_CALL(*this, cplat_line_next_field(_, _)).WillByDefault(Invoke(delegate_real_cplat_line_next_field));
+    ON_CALL(*this, cplat_line_strip_comment(_)).WillByDefault(Invoke(delegate_real_cplat_line_strip_comment));
+    ON_CALL(*this, cplat_line_is_blank(_)).WillByDefault(Invoke(delegate_real_cplat_line_is_blank));
     ON_CALL(*this, cplat_strdup(_)).WillByDefault(Invoke(delegate_real_cplat_strdup));
     ON_CALL(*this, cplat_strcasecmp(_, _)).WillByDefault(Invoke(delegate_real_cplat_strcasecmp));
     ON_CALL(*this, cplat_strncasecmp(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_strncasecmp));

@@ -123,6 +123,28 @@ Table: 空白で区切られた行を項目に分ける関数
 
 使用例は [cplat コーディング規範](coding-guideline.md) の「空白区切りの項目分割」を参照してください。
 
+### 行のコメントを取り除く、空行を判定する
+
+対象ヘッダー: `cplat/crt/string.h`
+
+Table: 行のコメントを取り除く関数と空行を判定する関数
+
+| 目的 | cplat API | 要点 |
+|---|---|---|
+| 行のコメントを取り除く | `cplat_line_strip_comment(line)` | コメントを始める `#` の 1 文字を NUL に書き換える。`#` の前の空白は残る。コメントのない行は変更しない。領域は広げない。LF を含む行は `CPLAT_ERR_MULTIPLE_LINES` を返し、行を変更しない |
+| 空行を判定する | `cplat_line_is_blank(line)` | 長さ 0 の行、または空白だけの行であれば 1、そうでなければ 0 を返す。戻り値は共通結果コードではない。LF を含む行と NULL は 0。コメントは判定しない |
+
+> [!IMPORTANT]
+> コメントの開始文字は `#` に固定です。行頭にある `#` と、空白 (項目分割と同じ 5 文字) の直後にある `#` だけが、コメントの開始です。  
+> 項目の途中にある `#` (`color#2`、`300#` など) は項目の一部で、取り除きません。  
+> 引用符とエスケープは解釈しません。引用符の中にあっても、空白の直後の `#` から後ろを取り除きます。
+
+- 1 行を読んだ後、項目に分ける前に、`cplat_line_strip_comment`、`cplat_line_is_blank` の順で呼び出します。行コメントは、コメントを取り除いた後に空行として読み飛ばせます。
+- `cplat_line_is_blank` が 1 を返す行は、`cplat_line_split_fields` で項目の個数が 0 になる行と一致します。
+- `cplat_line_buffer` の `length` は更新されません。取り除いた後の長さは `strlen` で求めます。
+
+使用例は [cplat コーディング規範](coding-guideline.md) の「行のコメントと空行の読み飛ばし」を参照してください。
+
 ### エラー文字列化
 
 Table: 標準エラー文字列化 API と cplat 代替関数
@@ -981,12 +1003,19 @@ Table: コマンド ライン引数解析における用途別 cplat API
 |---|---|
 | パーサーを argc/argv とともに生成/初期化します (`cplat_argparser_init` は確保や複製の失敗で `CPLAT_ERR_OUT_OF_MEMORY` を返す)。 | `cplat_argparser_handle_create` / `cplat_argparser_init` / `cplat_argparser_handle_dispose` |
 | フラグ/オプション/位置引数を登録します。 | `cplat_argparser_register_flag` / `_register_option_int` / `_register_option_int_array` / `_register_option_string` / `_register_option_string_array` / `_register_positional_int` / `_register_positional_int_array` / `_register_positional_string` / `_register_positional_string_array` |
+| `int` に収まらない整数の値を登録します。 | `int64_t`: `cplat_argparser_register_option_int64` / `_register_option_int64_array` / `_register_positional_int64` / `_register_positional_int64_array`。`uint64_t`: `cplat_argparser_register_option_uint64` / `_register_option_uint64_array` / `_register_positional_uint64` / `_register_positional_uint64_array` (符号 `-` で始まる値は `CPLAT_ERR_OUT_OF_RANGE`) |
+| 整数の値を、用途上の範囲とともに登録します。 | 上の整数の登録関数 12 個の名前の末尾に `_range` を付けた関数 (`cplat_argparser_register_option_int_range` / `_register_option_int64_array_range` / `_register_positional_uint64_range` など)。引数の末尾に下限 `min_value` と上限 `max_value` を加える。範囲の外の値は解析の誤り `CPLAT_ERR_OUT_OF_RANGE` になり、既定の説明に範囲が入る (例: `value of '--port' must be between 1 and 65535`)。格納先の既定値は検査しない。下限が上限より大きい登録は `CPLAT_ERR_INVALID_ARGUMENT` |
 | 登録エラーを確認します。 | `cplat_argparser_get_register_error` / `_get_register_error_count` / `_get_register_error_target` / `_get_register_error_message` / `_print_register_error_messages` |
 | 初期化時に受け取ったコマンド ラインを解析します。 | `cplat_argparser_parse` |
 | 解析エラーを確認します。 | `cplat_argparser_get_error` / `_get_error_index` / `_get_error_target` / `_get_error_message` / `_print_error_messages` |
+| 項目が指定されたかを確認します。 | `cplat_argparser_is_specified(name, specified_out)` / `cplat_argparser_handle_is_specified(parser, name, specified_out)` (登録した名前の完全一致。オプションは短い名前と長い名前のどちらでもよい。指定されていれば 1、されていなければ 0 を格納する。登録されていない名前は `CPLAT_ERR_NOT_FOUND`。解析の前は 0) |
 | 独自の検証の誤りを記録します。 | `cplat_argparser_handle_set_validation_error` / `cplat_argparser_set_validation_error` (置き換え、次の解析開始、再初期化、破棄で消去。位置は `-1`。複製の一部に失敗しても記録して `CPLAT_ERR_OUT_OF_MEMORY` を返し、対象名欠落は `?`、文欠落は既定文で表示) |
 | プログラム名を取得します。 | `cplat_argparser_get_program_name` |
 | 使用方法を表示します。 | `cplat_argparser_get_usage` / `cplat_argparser_print_usage` |
+
+整数の登録関数は、ハンドルを渡す版 (`cplat_argparser_handle_register_*`) を含めて 48 個あります。型 (`int`、`int64`、`uint64`)、項目の種類 (`option`、`option_*_array`、`positional`、`positional_*_array`)、範囲の有無 (`_range`) の組み合わせです。  
+省略できる項目の指定の有無は、格納先の既定値との比較ではなく、`cplat_argparser_is_specified` で判定します。  
+使用例は [cplat コーディング規範](coding-guideline.md) の「引数解析の整数の値と指定の有無」を参照してください。
 
 ### 対話的プロンプト
 
