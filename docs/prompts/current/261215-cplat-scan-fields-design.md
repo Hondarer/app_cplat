@@ -1,0 +1,851 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 最終仕様 (design)
+最終更新日時: 2026-12-15 17:51:29 JST
+最終更新エージェント: claude code (Fable)
+稼働 OS: Linux (WSL)
+上流文書: `261215-cplat-scan-fields-overview.md`、`261215-cplat-scan-fields-discussion.md`、`261215-cplat-scan-fields-lightadr.md` (削除あり)
+再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。上流の `overview.md` がある場合はそこから進行位置を確認し、なければ単体の最終仕様として扱います。
+-->
+
+# 261215 cplat 空白区切り行解析 最終仕様
+
+## 目的と方針
+
+文字列から項目を取り出す処理を、「空白で項目に分け、項目ごとに複製または数値へ変換する」方式に統一します。項目全体が格納先に収まる場合だけ受理し、項目の途中で切って次の項目へ回す読み方はエラーにします。
+
+cplat には、容量を検査する複製 (`cplat_strcpy`) と、項目全体と型の範囲を検査する数値変換 (`cplat_parse_*`) がすでにあります。この案件では、足りない部品を追加し、危険な経路を閉じます。
+
+- 空白区切りの項目分割の 2 関数を追加します。
+- 下限と上限を引数に取る整数変換の 17 関数を追加します。
+- `cplat_sscanf` と `cplat_vsscanf` は残し、用途を固定幅の数値と区切り文字の照合に絞ります。境界外へ書き込む書式は実行時に拒否します。
+- 標準入力とストリームから直接読む `cplat_scanf`、`cplat_vscanf`、`cplat_fscanf`、`cplat_vfscanf` を廃止します。
+- 第一者の既存コードのうち、scanf 系の呼び出し、手書きの空白区切りの分割、`strtoul` などの直接呼び出しを移行します。
+
+> [!NOTE]
+> 検査の対象は、読み込み済みの 1 行 (NUL で終わる文字列) です。標準入力やファイルは、`cplat_line_buffer_read` で 1 行を読んでから解析します。
+
+次のものは追加しません。
+
+- `sscanf_s` 相当の関数。容量の引数を書き忘れてもコンパイル エラーにならず、境界外への書き込みにつながるためです。
+- 項目の位置と長さを返す形の分割。NUL で終わらない項目を受け取る複製と数値変換の関数が、別に必要になるためです。
+- 書式を使わない型付きの一括解析と、`%ms` (領域を自動で確保する POSIX の拡張)。
+- `#` で始まるコメントと空行の読み飛ばし。この案件の残課題一覧に記録済みです。
+- 引用符とエスケープの解釈、16 進のバイト列の解析。
+
+## 入力の形と手段の使い分け
+
+入力の形から、使う手段が 1 つに決まります。この表を cplat のコーディング規範に記載します。
+
+Table: 入力の形と使う手段
+
+| 入力の形 | 例 | 使う手段 |
+| --- | --- | --- |
+| 項目の間に必ず 1 文字以上の空白があり、項目自身は空白を含まない | `server01 192.168.1.10 8080` | `cplat_line_split_fields` または `cplat_line_next_field` で分けた後、`cplat_strcpy` と `cplat_parse_*` |
+| 区切りなしで隣り合う固定幅の数値や、決まった位置の区切り文字 | `12345678-1234-1234-1234-123456789abc`、`20261215` | `cplat_sscanf` と、幅付きの数値の変換指定 |
+| 空白以外の文字で区切られた項目 | `key=value`、`a,b,c` | `cplat_strtok_r` で分けた後、`cplat_strcpy` と `cplat_parse_*` |
+
+## 空白区切りの項目分割
+
+### 項目と空白の定義
+
+項目は、空白を含まない 1 バイト以上の並びです。項目を区切る空白は、次の 5 文字に固定します。
+
+Table: 項目を区切る空白
+
+| 文字 | 値 |
+| --- | --- |
+| 半角空白 | 0x20 |
+| タブ (`\t`) | 0x09 |
+| 垂直タブ (`\v`) | 0x0B |
+| 改ページ (`\f`) | 0x0C |
+| 復帰 (`\r`) | 0x0D |
+
+- 判定は cplat の実装が持つ固定の集合で行い、標準関数の `isspace` を呼びません。ロケールの設定によって結果は変わりません。
+- 0x80 以上のバイトは空白として扱いません。UTF-8 の文字の途中で分割することはありません。全角空白 (U+3000) は項目の一部です。
+- 連続する空白は 1 つの区切りです。行頭と行末の空白は無視します。空の項目はありません。
+- 改行 (LF、0x0A) を含む文字列は 1 行ではないものとして扱い、失敗させます。
+
+> [!NOTE]
+> `cplat_line_buffer_read` で読んだ行には LF が含まれないため、通常の使い方では LF による失敗は起きません。単独の CR は行末に残ることがあるため、区切りとして扱います。LF を区切りに含めないのは、複数の行にまたがる文字列が渡されたときに、項目の数がたまたま合って成功する経路を閉じるためです。
+
+### 関数の仕様
+
+2 関数とも、`cplat/crt/string.h` で宣言し、`prod/libsrc/cplat/crt/string.c` に実装します。標準関数の差し替えではないため、共通結果コードを返します。
+
+```c
+/* 1 行を空白で分け、各項目の先頭を fields に格納します。 */
+CPLAT_EXPORT int CPLAT_API cplat_line_split_fields(char *line, char **fields, size_t fields_capacity,
+                                                   size_t *field_count_out);
+
+/* 1 行から、項目を先頭から 1 個ずつ取り出します。 */
+CPLAT_EXPORT int CPLAT_API cplat_line_next_field(char **cursor, char **field_out);
+```
+
+名前は、cplat の命名規約の `cplat_<カテゴリ名詞>_<動詞>` に従い、カテゴリ名詞を `line` としました。行を読む `cplat_line_buffer_read` と対になります。
+
+#### cplat_line_split_fields
+
+項目の個数に上限がある形式 (固定の個数、または末尾の項目を省略できる形式) に使います。
+
+Table: cplat_line_split_fields の引数
+
+| 引数 | 向き | 内容 |
+| --- | --- | --- |
+| `line` | 入出力 | 分割する 1 行です。NUL で終わる、書き換えてよい文字列を渡します。NULL は指定できません。成功時は、各項目の直後の空白 1 文字を NUL に書き換えます |
+| `fields` | 出力 | 各項目の先頭を格納する配列です。NULL は指定できません。成功時は、先頭から項目の個数だけ書き込みます。残りの要素は変更しません |
+| `fields_capacity` | 入力 | `fields` の要素数です。1 以上を指定します |
+| `field_count_out` | 出力 | 項目の個数の格納先です。NULL は指定できません |
+
+Table: cplat_line_split_fields の戻り値
+
+| 戻り値 | 条件 | 出力 |
+| --- | --- | --- |
+| `CPLAT_OK` | 項目が 0 個以上、`fields_capacity` 個以下 | 個数と各項目の先頭を格納します。項目のない行 (空の行、空白だけの行) では、個数は 0 です |
+| `CPLAT_ERR_INVALID_ARGUMENT` | `line`、`fields`、`field_count_out` のいずれかが NULL、`fields_capacity` が 0、または `line` が LF を含む | `line`、`fields`、`*field_count_out` を変更しません |
+| `CPLAT_ERR_BUFFER_TOO_SMALL` | 項目が `fields_capacity` 個を超える | 同上 |
+
+- 失敗時は `line` を書き換えません。実装は、書き換える前に行の全体を調べ、LF の有無と項目の個数を確かめます。
+- 各項目は NUL で終わる通常の文字列になり、`cplat_strcpy`、`cplat_parse_*`、`strcmp` へそのまま渡せます。
+- 項目の不足は、この関数では判定しません。利用側が `*field_count_out` を期待する個数と比べます。
+
+#### cplat_line_next_field
+
+「コマンド名と残り全部」の形の入力と、末尾に任意の個数の項目が続く形式に使います。
+
+Table: cplat_line_next_field の引数
+
+| 引数 | 向き | 内容 |
+| --- | --- | --- |
+| `cursor` | 入出力 | 行の中の現在位置を指すポインターの格納先です。最初の呼び出しの前に、行の先頭を設定します。`cursor` と `*cursor` に NULL は指定できません。行は NUL で終わる、書き換えてよい文字列です |
+| `field_out` | 出力 | 取り出した項目の先頭の格納先です。NULL は指定できません。項目がない場合は NULL を格納します |
+
+Table: cplat_line_next_field の戻り値
+
+| 戻り値 | 条件 | 出力 |
+| --- | --- | --- |
+| `CPLAT_OK` | 項目を取り出した | `*field_out` に項目の先頭を格納し、項目の直後の空白 1 文字を NUL に書き換えます。`*cursor` は、続く空白を読み飛ばした位置 (次の項目の先頭、または行の終端の NUL) へ進めます |
+| `CPLAT_OK` | 現在位置から行末までに項目がない | `*field_out` に NULL を格納し、`*cursor` を行の終端の NUL へ進めます。行は書き換えません |
+| `CPLAT_ERR_INVALID_ARGUMENT` | `cursor`、`*cursor`、`field_out` のいずれかが NULL、または現在位置から行末までに LF を含む | 行、`*cursor`、`*field_out` を変更しません |
+
+- 項目を取り出した後の `*cursor` は、残りの文字列の先頭です。残りを 1 つの文字列として使う場合は、`*cursor` をそのまま使います。残りの末尾の空白は取り除きません。
+- 項目がないことは失敗ではありません。項目の有無は `*field_out` が NULL かどうかで判定します。
+- 呼び出しのたびに、現在位置から行末までの LF の有無を確かめます。
+
+#### スレッド セーフ
+
+2 関数ともスレッド セーフです。解析の状態を関数の内部に持ちません。同じ行を複数のスレッドから同時に分割する場合は、呼び出し側で同期します。
+
+### 使用例: 個数の決まった定義行
+
+定義ファイルの 1 行 `server01 192.168.1.10 8080` を、名前、アドレス、ポート番号に読み込みます。一時領域へ読み込み、すべて成功した場合だけ出力へ反映します。
+
+```c
+typedef struct
+{
+    char name[32];
+    char address[64];
+    uint16_t port;
+} sample_server;
+
+static int parse_server_line(char *line, sample_server *server_out)
+{
+    char *fields[3];
+    size_t field_count = 0U;
+    sample_server server;
+
+    int rc = cplat_line_split_fields(line, fields, 3U, &field_count); /* 4 個以上あれば失敗 */
+    if (rc == CPLAT_OK && field_count != 3U)
+    {
+        rc = SAMPLE_ERR_FIELD_COUNT; /* 項目の不足。利用側が定めるエラー */
+    }
+    if (rc == CPLAT_OK)
+    {
+        rc = cplat_strcpy(server.name, sizeof server.name, fields[0]); /* 収まらなければ失敗 */
+    }
+    if (rc == CPLAT_OK)
+    {
+        rc = cplat_strcpy(server.address, sizeof server.address, fields[1]);
+    }
+    if (rc == CPLAT_OK)
+    {
+        rc = cplat_parse_uint16_range(&server.port, fields[2], 10, 1U, 65535U); /* 8080x、0、70000、-1 は失敗 */
+    }
+    if (rc == CPLAT_OK)
+    {
+        *server_out = server; /* すべて成功した場合だけ反映 */
+    }
+    return rc;
+}
+```
+
+Table: 4 バイトの配列 2 個に 2 項目を読む場合の結果
+
+| 入力 | 結果 |
+| --- | --- |
+| `abc def` | 成功 (`abc`、`def`) |
+| `abcdef` | 項目が 1 個のため、利用側が項目の不足として失敗させます |
+| `abcd ef` | `abcd` が 4 バイトに収まらないため、`cplat_strcpy` が `CPLAT_ERR_BUFFER_TOO_SMALL` を返します |
+| `abc def ghi` | 項目が 3 個のため、`cplat_line_split_fields` が `CPLAT_ERR_BUFFER_TOO_SMALL` を返します |
+
+### 使用例: 末尾に任意の個数の項目が続く定義行
+
+次の定義ファイルは、番号、名前、値の 3 項目の後に、1 個以上の定義名が続きます。
+
+```text
+1 entry_no_1 100 define_1
+2 entry_no_2 200 define_2-1 define2-2
+```
+
+決まった 3 項目を 1 個ずつ取り出し、残りを項目がなくなるまで取り出します。
+
+```c
+#define SAMPLE_DEFINE_MAX 8U
+
+typedef struct
+{
+    uint32_t number;
+    char name[32];
+    uint32_t value;
+    char defines[SAMPLE_DEFINE_MAX][32];
+    size_t define_count;
+} sample_entry;
+
+/* 必須の項目を 1 個取り出します。項目がなければ、利用側のエラーを返します。 */
+static int next_required_field(char **cursor, char **field_out)
+{
+    int rc = cplat_line_next_field(cursor, field_out);
+    if (rc == CPLAT_OK && *field_out == NULL)
+    {
+        rc = SAMPLE_ERR_FIELD_COUNT;
+    }
+    return rc;
+}
+
+static int parse_entry_line(char *line, sample_entry *entry_out)
+{
+    char *cursor = line;
+    char *field = NULL;
+    sample_entry entry;
+
+    entry.define_count = 0U;
+
+    int rc = next_required_field(&cursor, &field);
+    if (rc == CPLAT_OK)
+    {
+        rc = cplat_parse_uint32(&entry.number, field, 10);
+    }
+    if (rc == CPLAT_OK)
+    {
+        rc = next_required_field(&cursor, &field);
+    }
+    if (rc == CPLAT_OK)
+    {
+        rc = cplat_strcpy(entry.name, sizeof entry.name, field);
+    }
+    if (rc == CPLAT_OK)
+    {
+        rc = next_required_field(&cursor, &field);
+    }
+    if (rc == CPLAT_OK)
+    {
+        rc = cplat_parse_uint32(&entry.value, field, 10);
+    }
+
+    /* 残りの項目を、なくなるまで取り出します。 */
+    while (rc == CPLAT_OK)
+    {
+        rc = cplat_line_next_field(&cursor, &field);
+        if (rc != CPLAT_OK || field == NULL)
+        {
+            break;
+        }
+        if (entry.define_count >= SAMPLE_DEFINE_MAX)
+        {
+            rc = SAMPLE_ERR_FIELD_COUNT; /* 定義名が多すぎる */
+            break;
+        }
+        rc = cplat_strcpy(entry.defines[entry.define_count], sizeof entry.defines[0], field);
+        entry.define_count++;
+    }
+    if (rc == CPLAT_OK && entry.define_count == 0U)
+    {
+        rc = SAMPLE_ERR_FIELD_COUNT; /* 定義名が 1 個もない */
+    }
+    if (rc == CPLAT_OK)
+    {
+        *entry_out = entry;
+    }
+    return rc;
+}
+```
+
+2 行目の `2 entry_no_2 200 define_2-1 define2-2` では、番号が 2、名前が `entry_no_2`、値が 200、定義名が `define_2-1` と `define2-2` の 2 個になります。
+
+### 使用例: コマンド名と残りの文字列
+
+対話コマンド `insert 12 a == b` を、コマンド名、行番号、残りの式に分けます。
+
+```c
+char *cursor = line.data;
+char *command = NULL;
+char *number_token = NULL;
+uint32_t line_number = 0U;
+
+int rc = cplat_line_next_field(&cursor, &command);      /* "insert" */
+if (rc == CPLAT_OK && command != NULL)
+{
+    rc = cplat_line_next_field(&cursor, &number_token); /* "12" */
+}
+if (rc == CPLAT_OK && number_token != NULL)
+{
+    rc = cplat_parse_uint32(&line_number, number_token, 10);
+}
+const char *expression = cursor;                        /* 残りの "a == b" */
+```
+
+## 範囲を指定する整数変換
+
+### 関数の仕様
+
+整数の `cplat_parse_*` の 17 関数それぞれに、下限と上限を引数に取る関数を追加します。名前は、対応する関数名の末尾に `_range` を付けます。`cplat/crt/stdlib.h` で宣言し、`prod/libsrc/cplat/crt/stdlib.c` に実装します。`cplat_parse_double` には追加しません。
+
+Table: 追加する 17 関数
+
+| 関数 | 結果、下限、上限の型 | 対応する既存の関数 |
+| --- | --- | --- |
+| `cplat_parse_int8_range` | `int8_t` | `cplat_parse_int8` |
+| `cplat_parse_int16_range` | `int16_t` | `cplat_parse_int16` |
+| `cplat_parse_int32_range` | `int32_t` | `cplat_parse_int32` |
+| `cplat_parse_int64_range` | `int64_t` | `cplat_parse_int64` |
+| `cplat_parse_uint8_range` | `uint8_t` | `cplat_parse_uint8` |
+| `cplat_parse_uint16_range` | `uint16_t` | `cplat_parse_uint16` |
+| `cplat_parse_uint32_range` | `uint32_t` | `cplat_parse_uint32` |
+| `cplat_parse_uint64_range` | `uint64_t` | `cplat_parse_uint64` |
+| `cplat_parse_char_range` | `char` | `cplat_parse_char` |
+| `cplat_parse_schar_range` | `signed char` | `cplat_parse_schar` |
+| `cplat_parse_uchar_range` | `unsigned char` | `cplat_parse_uchar` |
+| `cplat_parse_short_range` | `short` | `cplat_parse_short` |
+| `cplat_parse_ushort_range` | `unsigned short` | `cplat_parse_ushort` |
+| `cplat_parse_int_range` | `int` | `cplat_parse_int` |
+| `cplat_parse_uint_range` | `unsigned int` | `cplat_parse_uint` |
+| `cplat_parse_longlong_range` | `long long` | `cplat_parse_longlong` |
+| `cplat_parse_ulonglong_range` | `unsigned long long` | `cplat_parse_ulonglong` |
+
+シグネチャは、対応する既存の関数の引数の後に、下限と上限を加えた形です。`uint16_t` の例を示します。ほかの 16 関数は、型だけが異なります。
+
+```c
+CPLAT_EXPORT int CPLAT_API cplat_parse_uint16_range(uint16_t *value_out, const char *text, int base,
+                                                    uint16_t min_value, uint16_t max_value);
+```
+
+Table: 範囲付きの関数の引数
+
+| 引数 | 向き | 内容 |
+| --- | --- | --- |
+| `value_out` | 出力 | 変換結果の格納先です。NULL は指定できません。失敗時は変更しません |
+| `text` | 入力 | 変換する文字列 (NUL 終端) です。NULL は指定できません |
+| `base` | 入力 | 基数です。2 から 36、または 0 (接頭辞による自動判別) を指定します |
+| `min_value` | 入力 | 受け付ける値の下限です。この値を含みます |
+| `max_value` | 入力 | 受け付ける値の上限です。この値を含みます。`min_value` 以上を指定します |
+
+Table: 範囲付きの関数の戻り値
+
+| 戻り値 | 条件 |
+| --- | --- |
+| `CPLAT_OK` | 文字列の全体が整数として解釈でき、値が `min_value` 以上 `max_value` 以下 |
+| `CPLAT_ERR_INVALID_ARGUMENT` | `value_out` または `text` が NULL、`base` が範囲外、または `min_value` が `max_value` より大きい |
+| `CPLAT_ERR_INVALID_INTEGER` | 整数として解釈できない、または末尾に余分な文字が残る |
+| `CPLAT_ERR_OUT_OF_RANGE` | 値が型の範囲を超える、値が `min_value` より小さい、または `max_value` より大きい。符号なしの型では、符号 `-` で始まる入力もこの結果になります |
+
+- 文字列の解釈の規則 (先頭の空白と符号の許容、完全な消費の検査、符号なしの型での負号の拒否) は、対応する既存の関数と同じです。実装は、対応する既存の関数で変換した後に範囲を検査します。
+- 17 関数のすべてで、失敗時は `*value_out` を変更しません。
+- すべてスレッド セーフです。
+
+> [!NOTE]
+> 既存の `cplat_parse_*` の仕様は変更しません。`cplat_parse_int64`、`cplat_parse_uint64`、`cplat_parse_double` の「失敗時の出力先の内容は不定」という記載も、そのままです。
+
+### 使用例
+
+```c
+uint32_t child_id = 0U;
+
+/* 1 から 3 の番号だけを受け付けます。"0"、"4"、"-1"、"2x"、"" は失敗します。 */
+int rc = cplat_parse_uint32_range(&child_id, text, 10, 1U, 3U);
+```
+
+## scanf 系の変更
+
+### 廃止する関数
+
+次の 4 関数を廃止します。旧名は残しません。
+
+- `cplat_scanf`
+- `cplat_vscanf`
+- `cplat_fscanf`
+- `cplat_vfscanf`
+
+標準入力やファイルから読む場合は、`cplat_line_buffer_read` で 1 行を読んでから解析します。
+
+```c
+/* 書き換え前 (レガシ コード) */
+if (fscanf(fp, "%4d-%2d-%2d", &year, &month, &day) != 3)
+
+/* 書き換え後 */
+if (cplat_line_buffer_read(&line, fp, 0U, NULL) != CPLAT_OK)
+{
+    /* EOF またはエラーの処理 */
+}
+/* 安全な scanf 書式: すべての変換に幅があり、4 桁以下の 10 進数は int に収まる。 */
+if (cplat_sscanf(line.data, "%4d-%2d-%2d", &year, &month, &day) != 3)
+```
+
+> [!NOTE]
+> 入力を読み進めながら解析する scanf は、書式と入力が合わなかったときに、行の途中まで読んだ状態で戻ります。書式の中の空白は改行も読み飛ばすため、行の境界も分からなくなります。1 行を読んでから解析すれば、どちらも起きません。
+
+### cplat_sscanf と cplat_vsscanf の動作
+
+シグネチャと、GCC の書式検査の属性 (`format(scanf, ...)`) は変更しません。標準の `vsscanf` を呼ぶ前に、書式を先頭から調べます。拒否する変換指定が 1 つでもあれば、標準の関数を呼ばずに `EOF` を返します。
+
+Table: 実行時に拒否する変換指定
+
+| 拒否する変換指定 | 例 | 理由 |
+| --- | --- | --- |
+| 幅のない `%s` | `%s`、`%ls` | 入力の長さだけ書き込み、格納先の境界を越えます |
+| 幅のない `%[` | `%[^,]`、`%l[a-z]` | 同上 |
+| 幅のない `%S` | `%S` | 同上 (ワイド文字列を格納する変換指定) |
+| 割り当て修飾子 `m` を含む変換指定 | `%ms`、`%m[a-z]`、`%mc` | MSVC にない POSIX の拡張で、Linux と Windows の結果が変わります |
+
+- 代入を抑止する `*` が付いた変換指定 (`%*s`、`%*[^,]`) は、格納しないため拒否しません。
+- `%%` は変換指定として数えません。`%[` の後の文字の集合は、閉じる `]` までを読み飛ばしてから、続きを調べます。
+- 拒否した場合は、入力を読まず、どの格納先も変更しません。
+- 拒否しない書式の動作と戻り値は、標準の `sscanf` と同じです。
+- 判定は cplat の中で行うため、Linux と Windows で同じ結果になります。
+- スレッド セーフである点は変わりません。
+
+> [!IMPORTANT]
+> 実行時の拒否は、境界外への書き込みに直結する書き方だけを止める最後の手段です。規範で使わないと定める変換指定のすべてを止めるものではありません。幅のない数値や幅付きの `%s` は、拒否されずに標準どおり動作します。規範と注記の検証で防ぎます。
+
+### Doxygen コメントの警告
+
+標準の `sscanf` と動作が異なるため、`cplat_sscanf` と `cplat_vsscanf` の Doxygen コメントに `@warning` を置きます。`cplat_sscanf` には次の内容を記載し、`cplat_vsscanf` には同じ警告を省略せずに記載します。
+
+```c
+/**
+ *  @brief          文字列から書式化データを読み取ります (`sscanf` の危険な書式を拒否する版)。
+ *  @param[in]      buffer  スキャン対象の文字列。NULL を渡してはなりません。
+ *  @param[in]      format  scanf 形式の書式文字列。NULL を渡してはなりません。
+ *  @param[out]     ...     変換結果の格納先。
+ *  @return         変換した項目数を返します。最初の変換の前に入力が尽きた場合は EOF を返します。
+ *  @return         拒否する変換指定を書式が含む場合は、入力を読まずに EOF を返します。
+ *
+ *  @warning        標準の `sscanf` と異なり、次の変換指定を含む書式を拒否します。\n
+ *                  拒否した場合は、入力を読まず、格納先を変更せず、EOF を返します。\n
+ *                  戻り値は、必ず期待する変換数と比べてください。\n
+ *                  - 幅のない `%s`、`%[`、`%S` (`%ls`、`%l[` を含みます)\n
+ *                  - 割り当て修飾子 `m` を含む変換指定 (`%ms` など)
+ *
+ *  @warning        拒否されない書式にも、使ってはならないものがあります。\n
+ *                  使ってよい変換指定は、型に収まる幅を付けた整数 (`%2x`、`%4d` など)、
+ *                  幅を省略した `%c`、`%n`、`%%`、`*` を付けた読み飛ばしだけです。\n
+ *                  文字列の取り出しには @ref cplat_line_split_fields または @ref cplat_line_next_field と
+ *                  @ref cplat_strcpy を、幅を決められない数値には `cplat_parse_*` を使ってください。
+ */
+```
+
+## scanf 系の安全な使い方の規範
+
+### 使ってよい変換指定
+
+`cplat_sscanf` と `cplat_vsscanf` で使ってよい変換指定は、次のものに限ります。
+
+Table: 使ってよい変換指定
+
+| 変換指定 | 条件 |
+| --- | --- |
+| 10 進の整数 (`%d`、`%u`) | 下の表の上限以下の幅を付けます |
+| 16 進の整数 (`%x`、`%X`) | 同上 |
+| `%c` | 幅を省略します (1 文字を `char` 1 個に格納します) |
+| `%n` | 読んだ文字数を `int` に格納します。末尾の余りの検出に使います |
+| `%%` | `%` の 1 文字と照合します |
+| `*` を付けた読み飛ばし | 格納しないため、どの変換指定でも使えます |
+| 変換指定ではない文字 | 区切り文字 (`-`、`:` など) との照合に使えます |
+
+Table: 整数の変換指定の幅の上限
+
+| 格納先の大きさ | 長さ修飾子 | 16 進 (`%x`、`%X`) | 10 進 (`%d`、`%u`) |
+| --- | --- | --- | --- |
+| 8 bit | `hh` | 2 | 2 |
+| 16 bit | `h` | 4 | 4 |
+| 32 bit | なし | 8 | 9 |
+| 64 bit | `ll` | 16 | 18 |
+
+次の変換指定は使いません。
+
+Table: 使わない変換指定と代わりの手段
+
+| 使わない変換指定 | 理由 | 代わりの手段 |
+| --- | --- | --- |
+| `%s`、`%[`、`%S` (幅の有無によらない) | 幅がないと境界外へ書き込みます。幅があっても、配列の大きさと幅を 2 か所で管理することになり、項目の途中で切れた入力を成功として扱います | 項目分割と `cplat_strcpy` |
+| 幅のない整数 (`%d`、`%hu` など) | 値が型の範囲を超えたときの動作が、C の規格で未定義です | `cplat_parse_*` |
+| 浮動小数 (`%f`、`%lf`、`%e`、`%g`、`%a`) | 範囲の超過と末尾の余りを検出できません | `cplat_parse_double` |
+| `long` を格納する変換指定 (`%ld`、`%lu`、`%lx`) | `long` は Linux で 64 bit、Windows で 32 bit のため、結果が変わります | `ll` 付きの変換指定、または `cplat_parse_*` |
+| 上の表に上限のない整数の変換指定 (`%i`、`%o`) と長さ修飾子 (`j`、`z`、`t`) | 桁あふれを起こさない幅を定めていません | `cplat_parse_*` |
+| 幅を付けた `%c` | 終端の NUL を書かない固定長の読み取りで、配列の大きさと幅を 2 か所で管理することになります | 文字列の一部を直接参照します |
+
+> [!NOTE]
+> 幅付きの整数は、どんな入力でも境界外へ書き込まず、桁あふれも起こしません。`%2x` は最大 2 文字を読み、2 桁の 16 進数の最大値は 0xFF です。一方、`%x` は数字の前の空白、符号、`0x` も受け付け、末尾の余りも見ません。決まった形式だけを受け付ける必要がある場合は、長さと文字の種類を先に検査します。
+
+### 呼び出し箇所の注記
+
+`cplat_sscanf` または `cplat_vsscanf` を呼び出す文の直前に、`安全な scanf 書式:` で始まるコメントを書き、書式が安全である理由を記載します。コメントは 3 行以内とし、接頭辞は最初の行に書きます。
+
+```c
+/* 安全な scanf 書式: すべての変換に幅があり、8 桁以下の 16 進数は unsigned int に収まる。文字列は格納しない。 */
+n = cplat_sscanf(str, "%8x-%4x-%4x-%2x%2x-%2x%2x%2x%2x%2x%2x", &d[0], &d[1], /* 省略 */ &d[10]);
+```
+
+- テスト コードの呼び出しにも書きます。実行時の拒否を確かめるテストでは、理由に「実行時に拒否される書式の確認」と記載します。
+- 書式を引数で受け取って `cplat_vsscanf` へ渡す関数では、理由に「書式は呼び出し元が指定する」と記載し、その関数の呼び出し元にも注記を書きます。
+
+注記のない呼び出しは、次のコマンドで探します。出力が 0 行であれば、すべての呼び出しに注記があります。このコマンドを、cplat のコーディング規範の検証手順に加えます。
+
+```bash
+# 注記のない cplat_sscanf / cplat_vsscanf の呼び出しの確認 (ワークスペース ルートで実行)
+# cplat の宣言、実装、mock_cplat は対象外
+grep -rlE '(^|[^A-Za-z0-9_])cplat_v?sscanf[[:space:]]*\(' app --include=*.c --include=*.h --include=*.cc \
+  | grep -vE 'app/(lua|sqlite|cjson)/|/obj/|doxybook2_' \
+  | grep -vE 'app/cplat/(prod/include/cplat/crt/string\.h|prod/libsrc/cplat/crt/string\.c|test/libsrc/mock_cplat/)' \
+  | xargs awk 'FNR == 1 { noted = 0 }
+      /安全な scanf 書式:/ { noted = FNR }
+      { code = $0; sub(/\/\/.*$/, "", code) }
+      code ~ /(^|[^A-Za-z0-9_])cplat_v?sscanf[[:space:]]*\(/ && code !~ /^[[:space:]]*\*/ \
+        && (noted == 0 || FNR - noted > 3) { print FILENAME ":" FNR ": " $0 }'
+```
+
+> [!NOTE]
+> このコマンドは、移行前のツリーで、注記のない呼び出し 6 か所 (GUID の解析 1 か所と、cplat のテスト 5 か所) だけを出力することを確かめています。
+
+標準の `scanf` 系の直接呼び出しも、既存の「使用しない関数の残存確認」の `grep` に加えます。関数名の一覧に `scanf`、`fscanf`、`sscanf`、`vscanf`、`vfscanf`、`vsscanf` を加え、除外する名前に `cplat_sscanf` と `cplat_vsscanf` を加えます。
+
+## 文書の変更
+
+### cplat のコーディング規範
+
+`docs/coding-guideline.md` を次のとおり改めます。
+
+Table: cplat のコーディング規範の変更
+
+| 箇所 | 変更 |
+| --- | --- |
+| 「危険な標準関数とマクロの代替」の表の `scanf` 系の行 | `scanf`、`fscanf` と各 `v*` 版の代替を「`cplat_line_buffer_read` で 1 行を読んでから解析する」に改めます。`sscanf`、`vsscanf` の代替は `cplat_sscanf`、`cplat_vsscanf` とし、危険の説明に「幅のない数値の桁あふれ」と「項目の切れ目の見落とし」を加えます |
+| 同じ表の `strtok` 系の行 | 空白区切りの場合の代替として、`cplat_line_split_fields` と `cplat_line_next_field` を加えます |
+| 「数値変換」の節 | 用途上の下限と上限がある場合は、範囲付きの関数を使うことと、その例を加えます |
+| 「scanf 系ラッパー」の節 | 全体を書き換えます。入力の形と手段の使い分け、使ってよい変換指定、幅の上限、使わない変換指定と代わりの手段、実行時に拒否する変換指定、注記の規則を記載します。「Linux の scanf 書式と可変長引数の契約を正とする」の記載は、「実行時に拒否する変換指定を除いて」と改めます。`cplat_scanf` と `cplat_fscanf` の記載を削除します |
+| 新しい節「空白区切りの項目分割」 | 空白の定義、2 関数の使い分け、一時領域へ読み込んでから反映する書き方、個数の決まった行と末尾に任意の個数が続く行の例を記載します |
+| 「検証」の `grep` | 標準の `scanf` 系の残存確認と、注記のない呼び出しの確認を加えます |
+| 「共通戻り値規約」の適用対象外の表 | `cplat_sscanf` の行は残します。追加する 19 関数は共通結果コードを返すため、表に加えません |
+
+### 公開 API の逆引き
+
+`docs/api-cheatsheet.md` を次のとおり改めます。
+
+- 危険な標準関数の表の `scanf` 系の行を、コーディング規範と同じ内容に改めます。`cplat_sscanf` が拒否する変換指定と、拒否したときの戻り値を、注意として記載します。
+- `strtok` 系の行に、空白区切りの場合の `cplat_line_split_fields` と `cplat_line_next_field` を加えます。
+- 数値変換の説明に、範囲付きの 17 関数を加えます。
+- 「空白で区切られた行を項目に分ける」の逆引きを追加します。
+- `va_list` 版の一覧の「書式入力」を、`cplat_vsscanf` だけに改めます。
+
+### 機能仕様
+
+`docs/functional-spec/crt.md` に、次の 3 件の要件を追加します。要件 ID は現在の連番の続きとし、UUID は実装時に新しく採番します。機能仕様には関数名を書きません。
+
+Table: 追加する機能要件
+
+| 要件 ID | 要件の内容 |
+| --- | --- |
+| `CPLAT-CRT-FUNC-013` | 空白で区切られた 1 行を項目に分割します。空白の定義はロケールの設定に依存しません。改行を含む入力は 1 行ではないものとして拒否します |
+| `CPLAT-CRT-FUNC-014` | 文字列から整数へ変換する場合、利用側が指定した下限と上限の範囲に値が収まることを検査します |
+| `CPLAT-CRT-FUNC-015` | 書式に従って文字列を解析する場合、格納先の容量を超えて書き込みうる書式を拒否し、拒否を通知します |
+
+- 「解決する課題」に、書式による入力が格納先の容量を受け取らず、項目の切れ目と数値の範囲を検査しないことを加えます。
+- 機能ごとの節として「行の項目分割」を追加し、空白の 5 文字、連続する空白の扱い、改行を含む入力の拒否、受け取れる個数を超えた場合の通知、残りの文字列の取り出しを記載します。
+- 「境界検査を伴う処理」の節に、範囲を指定する整数変換と、書式による解析で拒否する書式を加えます。
+- 「適用範囲外」に、標準入力とストリームから書式で直接読み取る操作を加えます。
+- 廃止する 4 関数に対応する要件は現在の機能仕様にないため、削除する要件はありません。
+
+### 公開ヘッダーの Doxygen コメント
+
+- `cplat/crt/string.h`: `cplat_sscanf` と `cplat_vsscanf` のコメントを前述の内容に改めます。追加する 2 関数に、引数、戻り値、スレッド セーフ、使用例を記載します。
+- `cplat/crt/stdlib.h`: 追加する 17 関数に、引数、戻り値、スレッド セーフを記載します。
+- `cplat/crt/stdio.h`: 廃止する 4 関数の宣言とコメントを削除します。`cplat_line_buffer_read` と `cplat_fgets` のコメントは変更しません。
+
+## 既存コードの移行
+
+パスは、ワークスペースの `app/` からの相対です。cplat と porter はサブモジュール、string-catalog-sample、struct-meta、process-orchestration-sample はルート リポジトリの app です。
+
+### ア: scanf 系の呼び出し
+
+Table: scanf 系の呼び出しの移行
+
+| 場所 | 現在 | 移行後 |
+| --- | --- | --- |
+| `cplat/prod/libsrc/cplat/trace/backends/etw/trace_etw_session.c` の `parse_guid` | `cplat_sscanf` で GUID を読む。末尾の余分な文字、空白、符号、`0x` を含む入力を受け付ける | 長さと文字の種類を先に検査し、36 文字の決まった形式だけを受け付けます。書式は変えず、注記を付けます |
+| `cplat/test/src/libcplatTest/crt/stringTest/stringTest.cc` の scanf 系のテスト 5 件 | `%7s %7s %7s` と `%3s` を使う | 幅付きの数値の書式を使うテストに書き換え、実行時の拒否のテストを加えます。すべての呼び出しに注記を付けます |
+| `cplat/test/src/libcplatTest/crt/stdioTest/stdioScanfTest.cc` のテスト 4 件 | 廃止する 4 関数のテスト | ファイルごと削除します |
+
+GUID の検査は、`parse_guid` の先頭に置きます。
+
+- 長さが 36 文字であること。
+- 先頭から 9、14、19、24 文字目が `-` であること。
+- それ以外の 32 文字が 16 進数字 (`0` から `9`、`a` から `f`、`A` から `F`) であること。判定は文字の範囲の比較で行い、ロケールに依存する関数を使いません。
+
+検査に合格した文字列だけを `cplat_sscanf` へ渡すため、空白、符号、`0x`、末尾の余りを含む入力は、すべて拒否されます。波括弧で囲んだ形式は、これまでどおり受け付けません。
+
+### イ: 手書きの空白区切りの分割
+
+Table: 手書きの分割の移行
+
+| 場所 | 現在 | 移行後 |
+| --- | --- | --- |
+| `cplat/prod/src/cmd/trace-cli/trace-cli.c` の `skip_spaces`、`next_token`、`rest_argument` | `isspace` で空白を判定する。引用符で囲んだ字句も扱う | 引用符で始まらない字句の切り出しを `cplat_line_next_field` に置き換えます。引用符の処理は trace-cli に残し、その中の空白の判定は、項目分割と同じ 5 文字にそろえます |
+| `cplat/prod/src/cmd/pinned-prompt/pinned-prompt.c` の `skip_spaces`、`split_command` | 半角空白とタブで、コマンド名と残りに分ける | `cplat_line_next_field` でコマンド名を取り出し、`*cursor` を残りとして使います。手書きの関数は削除します |
+| `porter/prod/src/cmd/porter-test/porter-test.c` の `skip_spaces`、`next_token` | 半角空白とタブで、字句を 1 個ずつ取り出す | `next_token` の呼び出しを `cplat_line_next_field` に置き換え、手書きの関数は削除します。残りの文字列の扱いに `skip_spaces` や `trim_right` が要る箇所は、その用途に限って残します |
+| `string-catalog-sample/prod/src/cmd/string-catalog-filter-sample/string-catalog-filter-sample.c` の `skip_spaces`、`split_first_token` | 半角空白とタブで、先頭の字句と残りに分ける | `cplat_line_next_field` で先頭の項目を取り出し、`*cursor` を残りとして使います。残りが空文字列の場合は、これまでの「残りなし」と同じに扱います |
+| `struct-meta/prod/src/cmd/struct-meta-sample/struct_meta_sample.c` の `match_command` | 行の先頭をコマンド名と前方一致で比べ、直後の半角空白とタブを読み飛ばす | `cplat_line_next_field` で先頭の項目を 1 回取り出し、コマンド名と `strcmp` で比べます。引数は `*cursor` を使います |
+
+移行によって、次の動作が変わります。
+
+- 垂直タブ、改ページ、復帰も区切りになります (半角空白とタブだけを区切りにしていた 4 か所)。
+- LF を含む入力は失敗になります。各コマンドは、`CPLAT_ERR_INVALID_ARGUMENT` を、その行の解析の失敗として扱います。
+- struct-meta-sample は、行頭に空白があるコマンドも受け付けます。
+
+項目がない場合の扱い、エラー メッセージ、コマンドの戻り値は変えません。
+
+### ウ: strtoul などの直接呼び出し
+
+Table: 直接呼び出しの移行
+
+| 場所 | 現在 | 移行後 |
+| --- | --- | --- |
+| `string-catalog-sample/prod/src/cmd/string-catalog-filter-sample/string-catalog-filter-sample.c` の行番号 3 か所 | `strtoul(token, NULL, 10)`。`12abc` は 12、`-1` は最大値になる | `cplat_parse_uint32_range` で、1 以上の行番号として変換します。失敗は、これまでの「行番号は 1 以上」のエラーとして扱います |
+| 同じファイルのワーカー数と間隔 2 か所 | `strtoul(token, NULL, 10)` の後に範囲を検査する | ワーカー数は `cplat_parse_uint32_range` で 1 から最大数まで、間隔は `cplat_parse_uint32` で変換します。失敗は、これまでの使用方法のエラーとして扱います |
+| `process-orchestration-sample/prod/src/cmd/orchestrator-ctl/main.c` の `parse_child_id_str` | `strtoul` の後に範囲を検査する。負の数を拒否しない | `cplat_parse_uint32_range` に、子プロセス番号の最小値と最大値を渡します。失敗は、これまでどおり `CPLAT_ERR_INVALID_ARGUMENT` を返します |
+| `struct-meta/prod/libsrc/struct_meta/patch/patch.c` の `parse_int`、`parse_signed_integer`、`parse_unsigned_integer`、`parse_double` | `strtol`、`strtoll`、`strtoull`、`strtod` を直接呼び、検査を手書きしている | それぞれ `cplat_parse_int`、`cplat_parse_int64`、`cplat_parse_uint64`、`cplat_parse_double` に置き換えます。空文字列で `CPLAT_ERR_EOF` を返す動作と、変換の失敗で `CPLAT_ERR_INVALID_INTEGER` を返す動作は変えません |
+| `cplat/prod/libsrc/cplat/console/console.c` の引き継ぎフラグの解析 | `strtoul` で PID を読み、`:` の後を `strtoull` でウィンドウ ハンドルとして読む | フラグの値を局所の領域へ複製し、`:` の位置で 2 つに分けてから、`cplat_parse_uint32` と `cplat_parse_uint64` で変換します。PID が 0 のフラグを採用しない動作と、ウィンドウ ハンドルの変換に失敗しても PID だけで受け付ける動作は変えません |
+
+移行によって、`12abc` のように数値の後に文字が続く入力、`-1` のような負の数、型の範囲を超える値は、すべて変換の失敗になります。
+
+### 移行の対象外
+
+Table: 移行しない箇所と理由
+
+| 場所 | 理由 |
+| --- | --- |
+| `cplat/prod/libsrc/cplat/string_catalog/filter/filter_compile.c` と `filter_image.c` の `strtod` | 条件式の字句解析が、数字の並びを確かめた後に呼びます。変換位置と有限値を検査しています |
+| `porter/prod/src/cmd/porter-bench/porter-bench.cc` の `std::strtoull` | C++ のコードです |
+| `cplat_parse_*` の後に利用側が範囲を検査している既存の箇所 (porter-test の件数など) | 検査は正しく行われており、移行の範囲 (scanf 系、手書きの分割、直接呼び出し) に含まれません |
+| porter の設定ファイルの読み込み、struct-meta の Doxygen コメントの解析 | 空白区切りの項目の並びではありません |
+| 外部由来の app (cjson、lua、openssl、sqlite、zlib) | 手動変更の対象外です |
+
+## mock とテスト
+
+### mock_cplat
+
+mock_cplat の変更は、`create-mock-cplat-mock` スキルと `docs/mock-cplat-guideline.md` に従います。
+
+Table: mock_cplat の変更
+
+| 対象 | 変更 |
+| --- | --- |
+| `cplat_line_split_fields`、`cplat_line_next_field` | mock を追加します (`test/include/mock_cplat.h` の宣言、`MOCK_METHOD`、`MOCK_CPLAT_LINK_IMPL`、`test/libsrc/mock_cplat/mock_cplat.cc` の `ON_CALL`、`test/libsrc/mock_cplat/crt/` の関数ごとのファイル)。既定では実物の libcplat へ委譲します |
+| 範囲付きの 17 関数 | 同じ形で mock を追加します |
+| `cplat_scanf`、`cplat_vscanf`、`cplat_fscanf`、`cplat_vfscanf` | mock を削除します。`mock_cplat.h` の 4 関数分の記載、`mock_cplat.cc` の `ON_CALL`、`test/libsrc/mock_cplat/crt/` の `mock_cplat_scanf.cc`、`mock_cplat_vscanf.cc`、`mock_cplat_fscanf.cc`、`mock_cplat_vfscanf.cc` が対象です |
+| `cplat_sscanf`、`cplat_vsscanf` | シグネチャが変わらないため、変更しません |
+
+> [!IMPORTANT]
+> `mock_cplat.h` を変更した後は、cplat で `make` を実行してから、利用側の app のテストを実行します。古い mock のライブラリとリンクすると、定義の不一致による誤動作が起きます。
+
+### エクスポート テスト
+
+`test/src/libcplatTest/exportTest/exportTest.cc` の `CPLAT_EXPORT_TABLE_COMMON` から廃止する 4 関数を削除し、追加する 19 関数を、型の検査を含めて加えます。
+
+### testfw の mock
+
+`framework/testfw` には、標準の `scanf`、`vscanf`、`vfscanf` の mock があります (`include/mock_stdio.h`、`libsrc/mock_libc/` の `mock_scanf.cc`、`mock_vscanf.cc`、`mock_vfscanf.cc`)。第一者の app でこれらを使うテストは、削除する `stdioScanfTest.cc` だけです。testfw は app に依存しない汎用の層のため、これらの mock は変更しません。
+
+標準の `sscanf` と `vsscanf` の mock は、testfw にありません。`cplat_sscanf` と `cplat_vsscanf` のテストは、これまでどおり実物の標準関数を通して確かめます。追加する 19 関数は OS の API を新しく呼ばないため、testfw に追加する mock はありません。
+
+### cplat の単体テスト
+
+テストの配置とエビデンスの書き方は、testfw のテスト作成手順に従います。
+
+Table: 追加、変更、削除するテスト
+
+| 対象 | 場所 | 内容 |
+| --- | --- | --- |
+| 項目分割の 2 関数 | `test/src/libcplatTest/crt/stringTest/` | 受入条件の入力を確かめるテストを追加します |
+| 範囲付きの 17 関数 | `test/src/libcplatTest/crt/stdlibTest/` | 型ごとに、下限、上限、その外側、型の範囲の外側、不正な文字、引数の誤りを確かめるテストを追加します |
+| `cplat_sscanf`、`cplat_vsscanf` | `test/src/libcplatTest/crt/stringTest/stringTest.cc` | 既存の 5 件を、幅付きの数値の書式に書き換えます。拒否する書式と拒否しない書式のテストを追加します |
+| 廃止する 4 関数 | `test/src/libcplatTest/crt/stdioTest/stdioScanfTest.cc` | 削除します |
+| GUID の解析 | `test/src/libcplatTest/trace/traceEtwSessionTest/` | 受け付ける形式と拒否する形式のテストを追加します。Windows だけで実行されます |
+
+### 各 app のテスト
+
+移行した処理に既存のテストがある app は、動作が変わる入力 (数値の後に文字が続く入力、負の数、空白以外の区切り) の期待を見直し、不足するテストを追加します。
+
+## 受入条件
+
+### 項目分割
+
+Table: cplat_line_split_fields の受入条件
+
+| 番号 | 入力と条件 | 期待する結果 |
+| --- | --- | --- |
+| S-1 | `"one two three"`、容量 3 | `CPLAT_OK`、個数 3、項目は `one`、`two`、`three` |
+| S-2 | `"  one \t two\v\fthree\r"`、容量 3 | `CPLAT_OK`、個数 3、項目は `one`、`two`、`three` |
+| S-3 | `"one two"`、容量 3 | `CPLAT_OK`、個数 2。`fields[2]` は変更しない |
+| S-4 | `""` と `" \t "`、容量 3 | `CPLAT_OK`、個数 0。行を書き換えない |
+| S-5 | `"a b c d"`、容量 3 | `CPLAT_ERR_BUFFER_TOO_SMALL`。行、`fields`、個数を変更しない |
+| S-6 | `"one\ntwo"`、容量 3 | `CPLAT_ERR_INVALID_ARGUMENT`。行、`fields`、個数を変更しない |
+| S-7 | 引数のいずれかが NULL、または容量 0 | `CPLAT_ERR_INVALID_ARGUMENT` |
+| S-8 | `名前`、全角空白 (U+3000)、`値`、半角空白、`x` を順に並べた UTF-8 の行、容量 3 | `CPLAT_OK`、個数 2。1 個目の項目は全角空白を含み、2 個目は `x` |
+| S-9 | 0x85 と 0xA0 のバイトを項目の途中に含む行、容量 3 | `CPLAT_OK`。0x85 と 0xA0 の位置で分割しない |
+| S-10 | `"abcdef"`、容量 2 | `CPLAT_OK`、個数 1 |
+
+Table: cplat_line_next_field の受入条件
+
+| 番号 | 入力と条件 | 期待する結果 |
+| --- | --- | --- |
+| N-1 | `"insert 12   a == b"` を 2 回取り出す | 1 回目は `insert`、2 回目は `12`。2 回目の後の `*cursor` は `a == b` を指す |
+| N-2 | `"one"` を 2 回取り出す | 1 回目は `one`、`*cursor` は空文字列を指す。2 回目は `CPLAT_OK` で `*field_out` が NULL |
+| N-3 | `""` と `"  \t"` | `CPLAT_OK` で `*field_out` が NULL。`*cursor` は終端の NUL を指す。行を書き換えない |
+| N-4 | `"one two\nthree"` の 1 回目 | `CPLAT_ERR_INVALID_ARGUMENT`。行、`*cursor`、`*field_out` を変更しない |
+| N-5 | `cursor`、`*cursor`、`field_out` のいずれかが NULL | `CPLAT_ERR_INVALID_ARGUMENT` |
+| N-6 | `"2 entry_no_2 200 define_2-1 define2-2"` を、項目がなくなるまで取り出す | `2`、`entry_no_2`、`200`、`define_2-1`、`define2-2` の 5 個を順に取り出し、6 回目は `*field_out` が NULL |
+| N-7 | `"1 entry_no_1 100 define_1"` を、項目がなくなるまで取り出す | 4 個を順に取り出し、5 回目は `*field_out` が NULL |
+
+「末尾に任意の個数の項目が続く定義行」の使用例の関数を、テスト コードに実装して確かめます。
+
+Table: 末尾に任意の個数の項目が続く定義行の受入条件
+
+| 番号 | 入力 | 期待する結果 |
+| --- | --- | --- |
+| V-1 | `1 entry_no_1 100 define_1` | 成功。番号 1、名前 `entry_no_1`、値 100、定義名 1 個 |
+| V-2 | `2 entry_no_2 200 define_2-1 define2-2` | 成功。番号 2、名前 `entry_no_2`、値 200、定義名 2 個 |
+| V-3 | `3 entry_no_3 300` (定義名がない) | 失敗。出力を変更しない |
+| V-4 | `4 entry_no_4 40x define_4` (値が数値でない) | `CPLAT_ERR_INVALID_INTEGER`。出力を変更しない |
+| V-5 | 定義名が 9 個ある行 (上限は 8 個) | 失敗。出力を変更しない |
+| V-6 | 名前が 32 文字以上の行 | `CPLAT_ERR_BUFFER_TOO_SMALL`。出力を変更しない |
+
+### 範囲を指定する整数変換
+
+17 関数のそれぞれで、次を確かめます。
+
+Table: 範囲付きの関数の受入条件
+
+| 番号 | 入力と条件 | 期待する結果 |
+| --- | --- | --- |
+| R-1 | 値が下限と等しい、上限と等しい、その間にある | `CPLAT_OK` で値を格納 |
+| R-2 | 値が下限より 1 小さい、上限より 1 大きい | `CPLAT_ERR_OUT_OF_RANGE`。出力を変更しない |
+| R-3 | 値が型の範囲を超える | `CPLAT_ERR_OUT_OF_RANGE`。出力を変更しない |
+| R-4 | 符号なしの型に `-1` と `-0` | `CPLAT_ERR_OUT_OF_RANGE`。出力を変更しない |
+| R-5 | `""`、`"abc"`、`"12abc"` | `CPLAT_ERR_INVALID_INTEGER`。出力を変更しない |
+| R-6 | 下限が上限より大きい | `CPLAT_ERR_INVALID_ARGUMENT`。出力を変更しない |
+| R-7 | `value_out` または `text` が NULL、基数が 1 または 37 | `CPLAT_ERR_INVALID_ARGUMENT` |
+| R-8 | 下限と上限が等しく、値がその値 | `CPLAT_OK` |
+| R-9 | 下限と上限が型の最小値と最大値 | 対応する既存の関数と同じ結果 |
+
+### scanf 系
+
+Table: cplat_sscanf と cplat_vsscanf の受入条件
+
+| 番号 | 入力と条件 | 期待する結果 |
+| --- | --- | --- |
+| F-1 | 書式 `"%s"`、`"%[^,]"`、`"%ls"`、`"%l[a-z]"`、`"%S"`、`"%ms"`、`"%m[a-z]"` | `EOF`。格納先を変更しない |
+| F-2 | 書式 `"%4d %s"` (拒否する変換指定が 2 番目にある) | `EOF`。1 番目の格納先も変更しない |
+| F-3 | 書式 `"%*s %4d"`、入力 `"skip 1234"` | 1。値は 1234 |
+| F-4 | 書式 `"%%s %2d"`、入力 `"%s 12"` | 1。値は 12 |
+| F-5 | 書式 `"%*[^]]%2d"` (集合の中に `]` を含む読み飛ばし) | 拒否しない |
+| F-6 | 書式 `"%8x-%4x-%4x-%2x%2x-%2x%2x%2x%2x%2x%2x"`、正しい GUID | 11 |
+| F-7 | 書式 `"%4u-%2u-%2u%n"`、入力 `"2026-12-15"` | 3。`%n` の値は 10 |
+| F-8 | 書式 `"%2d %2d"`、入力 `"12"` | 1 (標準の `sscanf` と同じ部分的な成功) |
+| F-9 | 書式 `"%7s"` (幅付きの文字列。規範では使わない) | 拒否せず、標準どおりに動作する |
+
+Table: 廃止と注記の受入条件
+
+| 番号 | 確認の方法 | 期待する結果 |
+| --- | --- | --- |
+| D-1 | `grep -rnE 'cplat_v?f?scanf[^a-z_]' app framework` (検討文書と生成物を除く) | `cplat_scanf`、`cplat_vscanf`、`cplat_fscanf`、`cplat_vfscanf` が 0 件 |
+| D-2 | エクスポート テスト | 廃止する 4 関数がなく、追加する 19 関数があり、型が一致する |
+| D-3 | 注記のない呼び出しを探すコマンド | 出力が 0 行 |
+| D-4 | `cplat_sscanf` と `cplat_vsscanf` の Doxygen コメント | 拒否する変換指定と戻り値を記載した `@warning` がある |
+
+### GUID の解析
+
+Windows で確かめます。
+
+Table: GUID の解析の受入条件
+
+| 番号 | 入力 | 期待する結果 |
+| --- | --- | --- |
+| G-1 | `12345678-1234-1234-1234-123456789abc`、`ABCDEF01-2345-6789-ABCD-EF0123456789` | 受け付け、各欄の値が一致する |
+| G-2 | `12345678-1234-1234-1234-123456789abcXYZ` (末尾に余分な文字) | 拒否 |
+| G-3 | ` -1234567- +12- 0x1-1234-123456789abc` (空白、符号、`0x` を含む) | 拒否 |
+| G-4 | `-2345678-1234-1234-1234-123456789abc` (36 文字で、先頭が符号) | 拒否 |
+| G-5 | `1-2-3-45-6789abcdef01` (桁が足りない)、`{12345678-1234-1234-1234-123456789abc}` (波括弧付き)、空文字列 | 拒否 |
+| G-6 | `12345678_1234-1234-1234-123456789abc` (区切りが `-` でない) | 拒否 |
+
+### 移行
+
+Table: 移行の受入条件
+
+| 番号 | 確認の方法 | 期待する結果 |
+| --- | --- | --- |
+| M-1 | コーディング規範の「使用しない関数の残存確認」の `grep` (scanf 系を加えた版) | 移行の対象 (ウ) の 12 か所と、標準の scanf 系の直接呼び出しが検出されない (cplat のラッパー実装を除く) |
+| M-2 | 手書きの分割の関数 (`split_command`、`split_first_token`、porter-test の `next_token`) の検索 | 0 件 |
+| M-3 | string-catalog-filter-sample の `insert 12abc 式`、`insert -1 式` | 行番号のエラーになる |
+| M-4 | orchestrator-ctl の子プロセス番号に `-4294967295`、`0`、`4`、`2x` | Linux と Windows の両方で拒否する |
+| M-5 | struct-meta の patch の既存のテスト | 変更なしで成功する |
+| M-6 | 各 app の `make` と `make test` | 成功し、内容のある `.warn` ファイルがない |
+
+### 文書
+
+- cplat のコーディング規範、公開 API の逆引き、機能仕様が、この仕様の「文書の変更」のとおりに改められていること。
+- 公開 API の逆引きと公開ヘッダーの関数、シグネチャが一致していること。
+- 機能仕様の要件 ID と UUID の検証コマンドが成功すること。
+- 変更した Markdown が、`text_style_jp.py --dry-run` で指摘なしになること。
+
+## 作業 WBS の案
+
+全体管理文書の 4 番の下に置く小項目の案です。4.1 を先に完了させます。4.2 から 4.5 は互いに依存しないため、並行して進められます。
+
+Table: 作業の小項目
+
+| 番号 | 対象 | 作業 | 確認 |
+| --- | --- | --- | --- |
+| 4.1 | cplat (サブモジュール) | 機能仕様の要件の追加。項目分割の 2 関数、範囲付きの 17 関数、`cplat_sscanf` の拒否、4 関数の廃止。mock_cplat、エクスポート テスト、単体テスト。コーディング規範と公開 API の逆引き。cplat の中の移行 (GUID の解析、trace-cli、pinned-prompt、console.c) | 変更を含む最も狭いディレクトリで `make` と `make test`。mock_cplat の変更後は cplat の `make` |
+| 4.2 | porter (サブモジュール) | porter-test の手書きの分割の移行 | porter-test のディレクトリで `make`。関連するテストの `make test` |
+| 4.3 | string-catalog-sample (ルート) | string-catalog-filter-sample の手書きの分割と `strtoul` の移行。テストの見直し | 該当のコマンドとテストのディレクトリで `make` と `make test` |
+| 4.4 | struct-meta (ルート) | struct-meta-sample の手書きの分割と、patch.c の直接呼び出しの移行 | 同上 |
+| 4.5 | process-orchestration-sample (ルート) | orchestrator-ctl の `strtoul` の移行 | 同上 |
+| 4.6 | Windows での確認 | GUID の解析のテスト、console.c の移行、orchestrator-ctl の負の数の拒否、`cplat_sscanf` の拒否 (MSVC)。Windows 側のセッションに依頼します | Windows での `make` と `make test` |
+| 4.7 | ワークスペース全体 | 注記のない呼び出しの確認、残存確認の `grep`、機能仕様の検証コマンド、サブモジュールの参照の更新、CI | CI の成功と、警告のまとめに新しい警告がないこと |
+
+## 永続的な知見の反映計画
+
+Table: 知見と反映先
+
+| 知見 | 反映先 |
+| --- | --- |
+| 入力の形 (空白区切り、固定幅、空白以外の区切り) と手段の使い分け | cplat のコーディング規範の「scanf 系ラッパー」と「空白区切りの項目分割」の節、公開 API の逆引き |
+| scanf 系の危険の種類 (境界外への書き込み、幅と容量の二重管理、項目の切れ目の見落とし、数値の桁あふれ、末尾の余り) | cplat のコーディング規範の「scanf 系ラッパー」の節 |
+| 使ってよい変換指定と、桁あふれを起こさない幅の上限 | 同上 |
+| `cplat_sscanf` が標準と異なり拒否する書式と、その戻り値 | 公開ヘッダーの `@warning`、cplat のコーディング規範、公開 API の逆引き |
+| 注記の接頭辞と、注記のない呼び出しを探すコマンド | cplat のコーディング規範の「検証」 |
+| 空白の 5 文字と、LF を区切りに含めない理由 | 公開ヘッダーの Doxygen コメント、機能仕様の「行の項目分割」の節 |
+| 行の全体が正しい場合だけ出力へ反映する書き方 (一時領域へ読み込んでから代入する) | cplat のコーディング規範の「空白区切りの項目分割」の節の例 |
+| 末尾に任意の個数の項目が続く形式の読み方 | 同上、および `cplat_line_next_field` の Doxygen コメントの使用例 |
+| 用途上の範囲は、範囲付きの関数に渡す | cplat のコーディング規範の「数値変換」の節 |
+| GUID のような固定の形式は、長さと文字の種類を先に検査してから `cplat_sscanf` で読む | `parse_guid` のコード コメント、cplat のコーディング規範の「scanf 系ラッパー」の節の例 |
+| `strtoul` は `unsigned long` の幅が Linux と Windows で異なり、負の数を折り返した値として受け付ける | cplat のコーディング規範の「数値変換」の節の警告 |

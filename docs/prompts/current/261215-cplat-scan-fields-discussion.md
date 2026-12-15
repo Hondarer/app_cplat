@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-15 17:42:42 JST
+最終更新日時: 2026-12-15 17:54:07 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-scan-fields-overview.md`、`261214-cplat-scan-fields-backlog.md` (未作成・削除あり)
@@ -2178,6 +2178,10 @@ cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sam
 
 選択は推奨の A です。補足はありません。[Q-004](#q-004-対象アプリケーション) の補足 (第一者の app すべてを精査し、あれば移行する) の範囲が、ア (scanf 系)、イ (手書きの分割)、ウ (`strtoul` などの直接呼び出し) のすべてと確定しました。決定は LADR-007 に反映します。
 
+**History**
+
+- 2026-12-15 17:54:07 JST: Context の「cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sample はそれぞれ別のリポジトリ (サブモジュール)」は誤りでした。サブモジュールは cplat と porter だけで、ほかの 3 つはルート リポジトリの app です。移行の範囲の決定には影響しません。
+
 **Recommendation**
 
 推奨: A  
@@ -2246,3 +2250,236 @@ cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sam
 **Related**
 
 [Q-001](#q-001-主な利用者)、[Q-030](#q-030-空白の定義)、[Q-037](#q-037-項目を取り出す-api-の形)
+
+### Q-041 項目分割の関数の名前
+
+**Status**
+
+未回答
+
+**Question**
+
+項目分割の 2 関数の名前を、どれにしますか?
+
+**Context**
+
+最終仕様の作成で、版 2 の全体案で仮称とした名前を確定する必要が生じました。cplat の文字列関数には、標準関数の安全版 (`cplat_strcpy`、`cplat_strtok_r` など) と、cplat 独自の機能を `cplat_<カテゴリ名詞>_<動詞>` で表す関数 (`cplat_line_buffer_read` など) があります。項目分割は標準関数の安全版ではなく、cplat 独自の機能です。
+
+```c
+/* 案 A: 行を扱う関数として、cplat_line_buffer_read と対にする */
+rc = cplat_line_buffer_read(&line, stream, 0U, NULL);
+rc = cplat_line_split_fields(line.data, fields, 3U, &field_count);
+rc = cplat_line_next_field(&cursor, &field);
+
+/* 案 B: 版 2 の仮称のまま、文字列を扱う関数とする */
+rc = cplat_str_split_fields(line.data, fields, 3U, &field_count);
+rc = cplat_str_next_field(&cursor, &field);
+```
+
+関数は 1 行 (改行を含まない文字列) だけを受け付けるため ([Q-040](#q-040-改行を含む入力の扱い))、扱う対象は「行」です。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `cplat_line_split_fields` と `cplat_line_next_field`
+- [ ] B: `cplat_str_split_fields` と `cplat_str_next_field` (版 2 の仮称)
+- [ ] C: その他 (補足に名前を記入)
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 学習コストの少なさ (名前から対象と契約が分かる)  
+理由: 改行を含む入力を拒否する「行」の関数であることが名前から分かり、行を読む `cplat_line_buffer_read` と並べて覚えられます。B の `str` は任意の文字列を受け付ける印象を与え、改行で失敗する契約と食い違います。
+
+**Related**
+
+[Q-037](#q-037-項目を取り出す-api-の形)、[Q-040](#q-040-改行を含む入力の扱い)
+
+### Q-042 項目を 1 個ずつ取り出す関数の形
+
+**Status**
+
+未回答
+
+**Question**
+
+項目を 1 個ずつ取り出す関数 (`cplat_line_next_field`) は、結果コードを返す形と、項目を返す形のどちらにしますか?
+
+**Context**
+
+版 2 の全体案では、`char *cplat_str_next_field(char **cursor)` のように項目の先頭を返し、項目がなければ NULL を返す形を示しました。その後、[Q-040](#q-040-改行を含む入力の扱い) で、改行を含む入力を失敗にすると決まりました。項目を返す形では、「項目がない」と「改行を含むため失敗」を区別して返せません。
+
+```c
+/* 案 A: 結果コードを返し、項目は引数で受け取る */
+char *field = NULL;
+int rc = cplat_line_next_field(&cursor, &field);
+if (rc != CPLAT_OK) { /* 改行を含む、引数が NULL など */ }
+
+/* 案 B: 項目を返す (版 2 の形)。改行を含む入力も NULL になり、項目がない場合と区別できない */
+char *field = cplat_line_next_field(&cursor);
+if (field == NULL) { /* 項目がないのか、失敗なのか分からない */ }
+```
+
+標準の `strtok_r` は B の形ですが、失敗の概念がありません。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 結果コードを返し、項目は引数で受け取る
+- [ ] B: 項目を返す形にし、改行を含む入力は項目がない場合と同じ NULL にする
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全性 (誤った入力を正常な終わりと区別する)  
+理由: B では、複数行の文字列を渡した誤りが「項目がない」に見え、[Q-040](#q-040-改行を含む入力の扱い) で決めた拒否が利用側に伝わりません。A は `cplat_line_split_fields` やほかの cplat の関数と同じく、結果コードで成否を判定できます。
+
+**Related**
+
+[Q-037](#q-037-項目を取り出す-api-の形)、[Q-040](#q-040-改行を含む入力の扱い)、[Q-043](#q-043-取り出す項目がない場合の結果)
+
+### Q-043 取り出す項目がない場合の結果
+
+**Status**
+
+未回答
+
+**Question**
+
+`cplat_line_next_field` で、行末まで項目がない場合に、どの結果を返しますか?
+
+**Context**
+
+[Q-042](#q-042-項目を-1-個ずつ取り出す関数の形) で A (結果コードを返す形) を選んだ場合に、行末に達したことの表し方を決める必要があります。行を読む `cplat_line_buffer_read` は、読む行がなくなると `CPLAT_ERR_EOF` を返します。
+
+```c
+/* 案 A: CPLAT_OK を返し、field に NULL を格納する */
+while ((rc = cplat_line_next_field(&cursor, &field)) == CPLAT_OK && field != NULL)
+{
+    /* field を使う */
+}
+/* ループ後: rc == CPLAT_OK なら行末、それ以外は失敗 */
+
+/* 案 B: CPLAT_ERR_EOF を返す (cplat_line_buffer_read と同じ) */
+while ((rc = cplat_line_next_field(&cursor, &field)) == CPLAT_OK)
+{
+    /* field を使う */
+}
+/* ループ後: rc == CPLAT_ERR_EOF なら行末、それ以外は失敗 */
+```
+
+必須の項目が足りない場合は、A では「`CPLAT_OK` かつ NULL」、B では「`CPLAT_ERR_EOF`」を、利用側が項目の不足として扱います。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: `CPLAT_OK` を返し、項目に NULL を格納する
+- [ ] B: (推奨) `CPLAT_ERR_EOF` を返す
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: B  
+優先した基準: 学習コストの少なさ (cplat の既存の関数と同じ使い方)  
+理由: 行を読む `cplat_line_buffer_read` と同じく、`CPLAT_OK` の間だけ繰り返す書き方になり、ループの条件が 1 つで済みます。A は成功のたびに NULL も調べる必要があり、調べ忘れると NULL を項目として使うおそれがあります。
+
+**Related**
+
+[Q-042](#q-042-項目を-1-個ずつ取り出す関数の形)
+
+### Q-044 改行を含む入力の結果コード
+
+**Status**
+
+未回答
+
+**Question**
+
+項目分割の関数に改行を含む入力が渡された場合に、どの結果コードを返しますか?
+
+**Context**
+
+[Q-040](#q-040-改行を含む入力の扱い) の B で、改行を含む入力を失敗させると決まりました。選択肢の文面は「1 行ではないとして失敗させる」で、どの結果コードにするかは決まっていません。
+
+cplat の共通結果コードには、入力の解析の失敗を表す群 (`CPLAT_ERR_INVALID_INTEGER`、`CPLAT_ERR_OUT_OF_RANGE` など、-20 から -39) があります。既存の結果コードには、改行を含むことを表すものはありません。
+
+| 案 | 結果コード | 利用側から見た違い |
+| --- | --- | --- |
+| A | 新設する `CPLAT_ERR_MULTIPLE_LINES` (入力解析の群、-32。「入力が複数の行を含みます」) | NULL の引数などのプログラムの誤りと区別でき、コマンド行引数など利用者の入力に改行が含まれた場合に、その旨を利用者へ伝えられます |
+| B | 既存の `CPLAT_ERR_INVALID_ARGUMENT` | NULL の引数などと同じ結果になり、原因を区別できません。結果コードは増えません |
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 結果コード `CPLAT_ERR_MULTIPLE_LINES` を新設する
+- [ ] B: 既存の `CPLAT_ERR_INVALID_ARGUMENT` を返す
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全性 (誤りの原因を利用側が正しく扱える)  
+理由: 改行は、プログラムの誤りだけでなく、コマンド行引数や外部から受け取った文字列など、利用者の入力から入ることがあります。専用の結果コードにすると、利用側は「改行を含む入力は受け付けない」と利用者へ伝えられます。B では、利用者の入力の誤りがプログラムの誤りと同じに見えます。
+
+**Related**
+
+[Q-040](#q-040-改行を含む入力の扱い)、[Q-045](#q-045-項目が多すぎる場合の結果コード)
+
+### Q-045 項目が多すぎる場合の結果コード
+
+**Status**
+
+未回答
+
+**Question**
+
+`cplat_line_split_fields` で、項目が受け取れる個数 (`fields_capacity`) を超えた場合に、どの結果コードを返しますか?
+
+**Context**
+
+`cplat_line_split_fields` は、項目の先頭を格納する配列とその要素数を受け取ります。行の項目がこの要素数を超えると失敗します。たとえば 3 項目の定義行に 4 項目が書かれていた場合です。
+
+| 案 | 結果コード | 既存の意味 |
+| --- | --- | --- |
+| A | `CPLAT_ERR_TOO_MANY_ARGUMENTS` | 入力解析の群。「引数の個数が受入数を超えています」。コマンド行の解析で、余分な引数に使っています |
+| B | `CPLAT_ERR_BUFFER_TOO_SMALL` | 「出力バッファーが不足しています」。`cplat_strcpy` の容量不足と同じです |
+| C | `CPLAT_ERR_LIMIT_EXCEEDED` | 「リソースの上限を超過しました」。`cplat_line_buffer_read` の行の長さの上限に使っています |
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `CPLAT_ERR_TOO_MANY_ARGUMENTS`
+- [ ] B: `CPLAT_ERR_BUFFER_TOO_SMALL`
+- [ ] C: `CPLAT_ERR_LIMIT_EXCEEDED`
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 学習コストの少なさ (既存の結果コードの意味と一致する)  
+理由: 項目が多すぎるのは入力の誤りで、配列を大きくすれば解決するものではありません。入力解析の群の「受入数を超えた」が意味として一致します。B は、項目をコピーする `cplat_strcpy` の容量不足と同じ結果になり、どちらの失敗か利用側で区別しにくくなります。
+
+**Related**
+
+[Q-044](#q-044-改行を含む入力の結果コード)
