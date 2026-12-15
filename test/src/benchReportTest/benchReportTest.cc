@@ -60,7 +60,7 @@ TEST(benchReportTest, collect_environment_trims_leading_space_of_cpu_model)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
     // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
-    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _)).WillOnce(Return(cpuinfo));
+    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("rb"), _)).WillOnce(Return(cpuinfo));
 
     // Act
     bench_report_collect_environment("/tmp", &env); // [手順] - bench_report_collect_environment() を呼び出す。
@@ -83,7 +83,7 @@ TEST(benchReportTest, collect_environment_trims_leading_tabs_and_spaces_of_cpu_m
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
     // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
-    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _)).WillOnce(Return(cpuinfo));
+    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("rb"), _)).WillOnce(Return(cpuinfo));
 
     // Act
     bench_report_collect_environment("/tmp", &env); // [手順] - bench_report_collect_environment() を呼び出す。
@@ -106,7 +106,7 @@ TEST(benchReportTest, collect_environment_keeps_cpu_model_without_leading_space)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
     // [Pre-Assert手順] - 用意した一時ファイルのストリームを返す。
-    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("r"), _)).WillOnce(Return(cpuinfo));
+    EXPECT_CALL(mock, cplat_fopen(StrEq("/proc/cpuinfo"), StrEq("rb"), _)).WillOnce(Return(cpuinfo));
 
     // Act
     bench_report_collect_environment("/tmp", &env); // [手順] - bench_report_collect_environment() を呼び出す。

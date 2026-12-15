@@ -23,6 +23,21 @@ using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
 
+namespace
+{
+// fclose を呼ぶ削除子。decltype(&fclose) は glibc の関数属性が型引数で無視される警告になるため、関数オブジェクトにする。
+struct FileCloser
+{
+    void operator()(FILE *stream) const
+    {
+        if (stream != nullptr)
+        {
+            fclose(stream);
+        }
+    }
+};
+} // namespace
+
 // fopen の OS エラーを詳細エラーへ記録することの確認
 TEST(stdioFailureInjectionTest, fopen_reports_mocked_os_failure)
 {
@@ -406,7 +421,7 @@ TEST(stdioFailureInjectionTest, fread_and_fgets_report_stream_errors)
     cplat_error fgets_detail = {};
     FILE *fread_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(16));
     // [状態] - getc() が EOF を返すストリームを用意する。
-    std::unique_ptr<FILE, decltype(&fclose)> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr), &fclose);
+    std::unique_ptr<FILE, FileCloser> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr));
     FILE *fgets_stream = input.get();
     ASSERT_NE(nullptr, fgets_stream); // [状態確認] - 入力ストリームを開けたこと。
 
@@ -610,7 +625,7 @@ TEST(stdioFailureInjectionTest, short_io_preserves_nonzero_errno)
     FILE *read_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(4));
     FILE *write_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(5));
     // [状態] - getc() が EOF を返すストリームを用意する。
-    std::unique_ptr<FILE, decltype(&fclose)> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr), &fclose);
+    std::unique_ptr<FILE, FileCloser> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr));
     FILE *line_stream = input.get();
     ASSERT_NE(nullptr, line_stream); // [状態確認] - 入力ストリームを開けたこと。
 
@@ -674,7 +689,7 @@ TEST(stdioFailureInjectionTest, read_errors_without_errno_default_to_eio)
     cplat_error line_detail = {};
     FILE *read_stream = reinterpret_cast<FILE *>(static_cast<uintptr_t>(10));
     // [状態] - getc() が EOF を返すストリームを用意する。
-    std::unique_ptr<FILE, decltype(&fclose)> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr), &fclose);
+    std::unique_ptr<FILE, FileCloser> input(cplat_fopen(PLATFORM_NULL_DEVICE_PATH, "rb", nullptr));
     FILE *line_stream = input.get();
     ASSERT_NE(nullptr, line_stream); // [状態確認] - 入力ストリームを開けたこと。
 
