@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-16 01:52:50 JST
+最終更新日時: 2026-12-16 01:59:13 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: 261214-cplat-scan-fields-backlog.md、261214-cplat-scan-fields-advisory.md
@@ -53,8 +53,8 @@
     - ✅ 4.3. 引数解析: 範囲付きと 64 bit の登録の 40 関数、既存の 8 関数の実装の変更、`cplat_argparser_is_specified` の 2 関数、文言、機能仕様、mock_cplat、テスト、規範と逆引き
     - ✅ 4.4. 各 app の移行 (行の解析と数値変換): cplat、porter、string-catalog-sample、struct-meta、process-orchestration-sample (Linux で確認。Windows 専用の変更は 4.6)
     - ✅ 4.5. 各 app の移行 (引数解析): cplat、porter、process-orchestration-sample (Linux で確認。Windows 専用の変更は 4.6)
-    - 🔁️ 4.6. Windows での確認 (Windows 側のセッションに依頼) ← **CURRENT**
-    - ⏸️ 4.7. 全体の確認 (注記と残存確認の grep、機能仕様の検証、サブモジュールの参照の更新、CI)
+    - ✅ 4.6. Windows での確認 (Windows 側のセッションに依頼) (Windows 側のセッションで全項目が成功。stringTest は修正後の再確認で 78 件成功)
+    - 🔁️ 4.7. 全体の確認 (注記と残存確認の grep、機能仕様の検証、サブモジュールの参照の更新、CI) ← **CURRENT**
     - ⏸️ 4.8. 受入条件との照合と、簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧の再構築と整理、起点の残課題一覧の最終状態の記録
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
@@ -184,6 +184,7 @@
 | 2026-12-15 22:57 | 4.2 と 4.3 の完了 | Fable がコメントと空行の読み飛ばし (2 関数) と引数解析 (登録の 40 関数の追加、既存の 8 関数のラッパー化、指定の有無の 2 関数) を実装し、局所テストが成功しました。4.4 と 4.5 (各 app の移行) を同じ Fable に順に依頼しました |
 | 2026-12-16 00:57 | 4.4 と 4.5 の完了と 4.6 の依頼 | Fable が各 app の移行を終え、Linux の局所テストが成功しました。cplat f8155cd7、porter 71e8aed、root a0c0c315 にコミットし、Windows 側のセッションに 4.6 の確認を依頼しました |
 | 2026-12-16 01:52 | 4.6 の Windows の確認と修正 | Windows 側のセッションの確認で、crt/stringTest だけがリンクに失敗しました。使用例のテストの翻訳単位が mock_cplat.h をインクルードしておらず、Windows で実装オブジェクトが取り込まれなかったためです。インクルードを加え (cplat b84bd895)、stringTest だけの再確認を依頼しました |
+| 2026-12-16 01:59 | 4.6 の完了と 4.7 の着手 | Windows 側のセッションの再確認で stringTest が 78 件成功し (末尾の `%` のテストも成功)、4.6 を完了にしました。4.7 で、注記のない `cplat_sscanf` の確認 (0 件)、ストリーム版の 4 関数の残存確認 (0 件)、機能仕様の検証 (要件 604 件) を行い、CI を起動しました |
 
 ## 反映と検証の記録
 
@@ -243,3 +244,5 @@
 成功したテスト: stdlibTest 174 件、stdioTest 59 件、exportTest 2 件、resultTest 8 件、errorMessageTest 10 件、argparserTest 126 件、traceEtwSessionTest 16 件 (GUID の事前検査)、consoleTest 36 件 (`extract_handover_args`)、etw-viewerTest 19 件 (`--pid`)、trace-cliTest 20 件、pinned-promptTest 10 件、bench-hashtableTest 10 件、hashtable-required-sizeTest 8 件、string-catalog-filter-required-sizeTest 4 件、bench-ioTest 9 件、bench-tracerTest 6 件、tcpServerWindowsTest 17 件 (`--child`、`--conns-per-worker`)、tcpServerTest 11 件、porterTestOutputTest 25 件、porterTestOutputTracerTest 3 件、orchestrationE2ETest 6 件 (orchestrator-ctl の負の数の拒否)。内容のある `.warn` はありません。
 
 失敗: crt/stringTest のリンク (LNK2019 が 6 件)。原因と修正は経緯のとおりです。末尾の `%` を標準関数に渡すテストの期待値 (戻り値 1、値 12) は、MSVC の CRT の `vsscanf` を直接呼んで一致を確かめました。stringTest の再確認を待っています。
+
+stringTest の再確認 (Windows 側のセッション、cplat b84bd895): 78 件すべて成功し、`vsscanf_does_not_reject_incomplete_conversion_at_end` も成功しました。内容のある `.warn` はありません。
