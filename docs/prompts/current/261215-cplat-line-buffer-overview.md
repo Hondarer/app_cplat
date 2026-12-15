@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-15 22:41:51 JST
+最終更新日時: 2026-12-16 02:19:40 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261214-cplat-line-buffer-backlog.md` (対策元の残課題一覧の BL-001)、`261214-cplat-line-buffer-advisory.md` (調査結果)
@@ -17,7 +17,7 @@
 
 検討用 Markdown の版: 5
 
-状態: 実施中 (最終仕様と Q-023、Q-024 による改訂部分を承認済み)
+状態: 成果物の承認待ち (第 3 ゲート。全案件の完了時に一覧で提示)
 
 ## 作業 WBS と進捗管理
 
@@ -41,18 +41,18 @@
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
     - ✅ 3.4. [Q-023](261215-cplat-line-buffer-discussion.md#q-023-cplat_fgets-の収まらない行の残り) の回答による最終仕様の改訂 (「cplat_fgets の欠陥の修正」の節と受入条件の 2) と、改訂部分の承認の受付 (2026-12-15 07:54 に承認)
     - ✅ 3.5. [Q-024](261215-cplat-line-buffer-discussion.md#q-024-porter-test-の入力の上限) の回答による最終仕様の改訂 (「既存のコードの移行」の porter-test の行と受入条件の 4) と、改訂部分の承認の受付 (2026-12-15 12:33 に承認)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施 (実装の一部は codex の GPT-6.3-Astra (推論の強さ low) へ委譲し、まとめ役が確認して取り込む)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (実装の一部は codex の GPT-6.3-Astra (推論の強さ low) へ委譲し、まとめ役が確認して取り込む)
     - ✅ 4.1. cplat の行の領域 (`cplat_line_buffer` と 3 つの関数) の追加と `cplat_fgets` の欠陥の修正 (`stdio.h`、`stdio.c`、stdioTest、mock_cplat、exportTest) (codex が実装し、レビューの指摘を反映。Q-023 の改訂のとおり `cplat_fgets` を直した。Linux の stdioTest と exportTest が成功し、3 つの検査は 0 件。cplat 1a5a0734。Windows の確認は 4.6)
     - ✅ 4.2. 対話の入力の受け取り口の変更 (`prompt.h`、`pinned_prompt.h`、実装、`prompt_windows.c`、prompt のテスト、mock_cplat) (codex が実装。Linux の prompt 配下のテスト 269 件と exportTest が成功し、5 ファイルの 3 つの検査は 0 件。Windows の確認は 4.6。コミットは 4.3 と 4.4 の完了後にまとめて行う)
     - ✅ 4.3. cplat の利用箇所の移行 (trace-cli、pinned-prompt、bench-io) とテスト (codex が移行し、レビューの指摘で pinned-prompt の作業用の配列 2 つを行の複製に置き換えた。trace-cliTest、pinned-promptTest (8 件)、bench-ioTest が成功し、3 つの検査は 0 件。cplat 5a111ced)
     - ✅ 4.4. ほかの app の利用箇所の移行 (string-catalog-sample、struct-meta、porter) とテスト (codex が移行し、porter-bench.cc の読み込みはレビューで既定の上限と読み捨てに直した。string-catalog-filter-sampleTest、sampleFilterTest、patchTest、structMetaSampleTest (8 件)、porterTestOutputTest (24 件)、porterTestOutputTracerTest が成功し、変更した .c の 3 つの検査は 0 件。porter 77d2be4、ルート 943fa991)
     - ✅ 4.5. 正本ドキュメントへの反映 (コーディング規範、api-cheatsheet、機能仕様の crt.md と prompt.md) (codex がコーディング規範、api-cheatsheet、crt.md (CPLAT-CRT-FUNC-011 の具体化と 012 の追加)、prompt.md (CPLAT-PROMPT-FUNC-012、013 の追加) を更新し、prompt の TESTING.md の古い記載をまとめ役が直した。check_functional_spec が成功 (596 件))
-    - 🔁️ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (Windows 側のセッションでの確認は成功。CI 49459199303 は Linux の 3 ジョブが失敗し、テストを直して再実行。CI 49497729181 は ol8 だけが ipcClientTest の異常終了で失敗し、失敗したジョブを再実行中)
-    - 🔁️ 4.7. 受入条件への適合確認 (条件 1 から 5 はテストとの対応づけを完了。条件 6 は CI の再実行の結果を待つ)
+    - ✅ 4.6. 局所テストと機械的検証 (Linux、Windows 側のセッション、CI) (Windows 側のセッションでの確認は成功。CI 49459199303 は Linux の 3 ジョブが失敗し、テストを直して再実行。CI 49497729181 は ol8 だけが ipcClientTest の異常終了で失敗し、失敗したジョブを再実行中。再実行 (attempt 2) で ol8 が成功し、build と test の全ジョブと警告のまとめが成功、`*-warns` なし)
+    - ✅ 4.7. 受入条件への適合確認 (条件 1 から 6 を充足)
     - ✅ 4.8. 簡易 ADR の最終確認 (LADR-001 から 006 の決定が、公開ヘッダー、実装、規範、porter-test の上限 (メッセージの上限に 1024 バイトを加える) と一致。覆った決定が「決定」に残っていないことも確認)
-    - ⏸️ 4.9. 残課題一覧 (`261215-cplat-line-buffer-backlog.md`) の再構築と整理、対策元の残課題一覧の最終状態の記録
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ✅ 4.9. 残課題一覧 (`261215-cplat-line-buffer-backlog.md`) の再構築と整理、対策元の残課題一覧の最終状態の記録
+- 🔁️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - 🔁️ 5.1. 成果物・検証結果・残課題の提示 (全案件の完了時に一覧で提示する) ← **CURRENT**
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
 
 ## 対象と参照資料
@@ -149,6 +149,7 @@
 | 2026-12-15 21:46 | CI の再実行 | CI 49497729181 (root 4e315e39) は、ol9、ol10、Windows、docs、警告のまとめが成功し、`*-warns` はありませんでした。ol8 だけが、この案件と関係のない ipcClientTest の異常終了で失敗しました。過去の実行では同じテストが ol8 で成功しているため一過性と判断し、失敗したジョブを再実行しました。事象は残課題一覧の BL-001 に記録しました |
 | 2026-12-15 22:41 | 受入条件の照合 | 受入条件 1 から 5 を、テストとの対応づけで確かめました。結果は「反映と検証の記録」に記録しました。条件 6 は CI 49497729181 の再実行の結果で確かめます |
 | 2026-12-15 22:41 | 簡易 ADR の最終確認 | LADR-001 から LADR-006 の決定と、成果物 (公開ヘッダーの 3 関数、`cplat_fgets` の修正、`"rb"` の規範、移行の範囲、porter-test の上限) が一致することを確かめました |
+| 2026-12-16 02:19 | 4.6 から 4.9 の完了 | CI 49497729181 の再実行で ol8 が成功し、build と test の全ジョブ、警告のまとめが成功しました (`*-warns` なし)。deploy-pages だけが GitHub Pages のデプロイの待ち時間切れで失敗しましたが、成果物の検証には関係しません。受入条件 6 を充足とし、残課題一覧を整理しました。第 3 ゲートは全案件の完了時に一覧で提示します |
 
 ## 反映と検証の記録
 
@@ -171,6 +172,8 @@ Table: 受入条件と確かめたテスト
 | 3 対話の入力 | 充足 | promptTest、pinnedPromptCoverageTest (切り詰めない)、promptLinuxTest と pinnedPromptTest (上限超過と読み捨て)、promptTest (BOM)、promptAllocFailureTest と pinnedPromptFailureTest (領域を広げられない場合) |
 | 4 移行した app と porter-test | 充足 | 4.3、4.4 の局所テストの成功。porterTestOutputTracerTest.send_checks_payload_size_after_parsing (65535 バイトを受け付け、65536 バイトをエラーにする) |
 | 5 公開と機能仕様 | 充足 | exportTest.symbol_names_match (3 関数)。`check_functional_spec` は 4.5 で成功 |
-| 6 局所テストと CI | 確認中 | CI 49497729181 の ol8 の再実行の結果を待つ |
+| 6 局所テストと CI | 充足 | Linux と Windows 側のセッションの局所テスト (4.6)。CI 49497729181 の再実行で build と test の全ジョブと警告のまとめが成功し、`*-warns` なし |
 
 条件 3 の補足: Windows の端末でない入力の経路 (`prompt_windows.c` の同期の読み込み) は、`cplat_internal_line_buffer_read` の戻り値をそのまま返します。上限超過と読み捨ての動作は、Windows でも実行した stdioTest の stdioLineBufferTest で確かめています。promptWindowsTest は、この経路が行の読み込みへ委ねることを確かめています。Windows の経路で `CPLAT_ERR_LIMIT_EXCEEDED` が返ることを直接確かめるテストはありませんが、戻り値を変えない 1 行の受け渡しのため、充足と判断しました。
+
+CI 49497729181 の再実行 (2026-12-16 02:19): ol8 の再実行が成功し、ol8、ol9、ol10、Windows、docs、verify-gen、警告のまとめがすべて成功しました。`*-warns` のアーティファクトと注釈の警告はありません。deploy-pages は、GitHub Pages へのデプロイが 2 回とも待ち時間切れ (`Timeout reached, aborting!`) で失敗しました。ビルドとテストの結果には関係しないため、次の CI のデプロイで確かめます。ipcClientTest の異常終了は再発しませんでした。
