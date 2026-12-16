@@ -1,0 +1,1161 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 検討用 Markdown (discussion)
+最終更新日時: 2026-12-16 18:03:10 JST
+最終更新エージェント: claude code (Fable)
+稼働 OS: Linux (WSL)
+上流文書: `261216-cplat-utility-macros-overview.md` (削除あり)
+下流文書: `261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
+再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。最新版を読み直し、上流の `overview.md` がある場合はその `← **CURRENT**` から、なければ未回答・未解決の Q から再開します。
+-->
+
+# 261216 cplat 便利マクロ 検討
+
+## 明確化のための確認項目
+
+### Q-001 案件の範囲の境界
+
+**Status**
+
+未回答
+
+**Question**
+
+この案件で cplat に置くマクロは、コンパイラや OS で書き方が変わるものに限りますか?
+
+**Context**
+
+- **経緯と背景**: ご指示は「コンパイラや OS で書き方が変わるマクロの抽象化」です。一方、挙げていただいた候補には、標準の C だけで書けるもの (stringify、連結、`container_of`、MIN と MAX、切り上げ、ビットの定数) も含まれます。前者は cplat が吸収する差異があり、後者は差異がなく、書き方の統一だけが目的になります。境界によって、採否の基準と案件の大きさが変わります。
+- **根拠資料**: [候補の調査結果](261216-cplat-utility-macros-overview.md#候補の調査結果) の C-01 から C-24 が差異のある候補、C-25 から C-30 が標準の C で書ける候補です。[コーディング規範](../../../../general/docs/coding-guideline.md) の「マクロにしてよい用途」は、「処理系・ABI の抽象」を許す一方、「仮引数を本体で複数回評価する計算」をマクロにせず関数へ移すと定めています。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A (推奨): 差異があるものだけを置く。標準の C で書けるものは、規範の書き方をそのまま使う */
+CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size, const char *format, ...)
+    CPLAT_PRINTF_FORMAT(3, 4); /* GCC の属性を包む */
+```
+
+```c
+/* 案 B: 標準の C で書ける便利マクロも置く */
+#define CPLAT_STRINGIFY(token)            CPLAT_STRINGIFY_EXPAND(token)
+#define CPLAT_SIZEOF_MEMBER(type, member) (sizeof(((type *)0)->member))
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) コンパイラや OS で書き方が変わるものに限ります。標準の C で書ける便利マクロは、この案件に入れません。
+- [ ] B: 標準の C で書ける便利マクロも範囲に入れます。入れるものは [Q-009](#q-009-標準-c-で書ける便利マクロの採否) で選びます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、次に C 標準と同じ使い勝手を優先しました。  
+理由: 差異のない処理は、標準の書き方 (`offsetof`、`static_assert`、`#` と `##`) をそのまま読めるほうが、C 標準と同じ使い勝手になります。標準の C で書ける候補の使用件数は少なく (定義は stringify が 1 ファイル、メンバーの `sizeof` が 4 か所、`container_of` 相当が Windows 専用の 2 か所)、MIN と MAX は規範 (複数回の評価の禁止、三項演算子の禁止) に反します。B を選ぶ場合も、採否は候補ごとに決められます。
+
+**Related**
+
+関連する質問は [Q-009](#q-009-標準-c-で書ける便利マクロの採否)、[Q-010](#q-010-置かない候補の再検討) です。
+
+### Q-002 書式検査マクロの採否
+
+**Status**
+
+未回答
+
+**Question**
+
+printf 形式と scanf 形式の書式を検査させる属性を包むマクロを、cplat に置きますか?
+
+**Context**
+
+- **経緯と背景**: cplat の公開ヘッダーは、GCC の `__attribute__((format(...)))` を、`#if defined(COMPILER_GCC)` で囲んで 21 か所に直接書いています (printf が 19、scanf が 2)。1 か所につき 3 行を使い、関数の宣言が読みにくくなっています。testfw には、同じ目的の `PRINTF_ATTR` と `SCANF_ATTR` が `format_attr.h` にあり、17 行で使われています。framework は app を参照できないため、cplat からは使えません。
+- **根拠資料**: [stdio.h](../../../prod/include/cplat/crt/stdio.h)、[testfw の format_attr.h](../../../../../framework/testfw/include/format_attr.h)、[GCC 8.5 の関数の属性](https://gcc.gnu.org/onlinedocs/gcc-8.5.0/gcc/Common-Function-Attributes.html)。MSVC には、利用者が定義した関数の書式をコンパイル時に検査する属性がありません。C4473 から C4477 の警告は、CRT の printf 系の関数だけが対象です ([C4477](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/c4477))。
+- **現状または判断対象のコード引用**:
+
+```c
+/* 現状 (stdio.h) */
+    CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size, const char *format, ...)
+#if defined(COMPILER_GCC)
+        __attribute__((format(printf, 3, 4)))
+#endif /* COMPILER_GCC */
+        ;
+```
+
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A (推奨) の理想の形。compiler.h の定義 */
+#if defined(COMPILER_GCC)
+    #define CPLAT_PRINTF_FORMAT(format_index, first_argument_index) \
+        __attribute__((format(printf, format_index, first_argument_index)))
+    #define CPLAT_SCANF_FORMAT(format_index, first_argument_index) \
+        __attribute__((format(scanf, format_index, first_argument_index)))
+#else /* !COMPILER_GCC */
+    #define CPLAT_PRINTF_FORMAT(format_index, first_argument_index)
+    #define CPLAT_SCANF_FORMAT(format_index, first_argument_index)
+#endif /* COMPILER_GCC */
+
+/* 利用側。va_list 版は、2 つ目の引数に 0 を渡す */
+CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size, const char *format, ...)
+    CPLAT_PRINTF_FORMAT(3, 4);
+CPLAT_EXPORT int CPLAT_API cplat_vsnprintf(char *dest, size_t dest_size, const char *format, va_list args)
+    CPLAT_PRINTF_FORMAT(3, 0);
+```
+
+```c
+/* 案 B: マクロを置かず、現状の直書きを続ける */
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `CPLAT_PRINTF_FORMAT` と `CPLAT_SCANF_FORMAT` を置きます (名前と置き場所は [Q-011](#q-011-新設マクロの置き場所) と [Q-012](#q-012-新設マクロの接頭辞) で決めます)。
+- [ ] B: 置きません。現状の直書きを続けます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先しました。  
+理由: 書式と引数の不一致は、未定義動作につながります。属性を 1 行で書けるようにすると、付け漏れ (現在 6 関数。[Q-005](#q-005-書式の属性の付け漏れの扱い)) を防ぎやすくなり、cplat を使う app も同じ書き方で自分の関数に付けられます。GCC 8.5 の C17 と C++17 で、マクロ経由の属性が不一致を警告することを確かめました ([試しのコンパイルの結果](261216-cplat-utility-macros-overview.md#試しのコンパイルの結果))。MSVC では空に展開され、検査は働きません。
+
+**Related**
+
+関連する質問は [Q-003](#q-003-sal-の書式注釈の採否)、[Q-004](#q-004-clang-での属性の有効化)、[Q-005](#q-005-書式の属性の付け漏れの扱い)、[Q-015](#q-015-既存の直書きの移行範囲) です。
+
+### Q-003 SAL の書式注釈の採否
+
+**Status**
+
+未回答
+
+**Question**
+
+MSVC の SAL の書式注釈 (`_Printf_format_string_` と `_Scanf_format_string_`) を包むマクロも置きますか?
+
+**Context**
+
+- **経緯と背景**: MSVC で利用者の関数の書式を検査する手段は、引数に付ける SAL の注釈です。この注釈は、コード分析 (`/analyze`) を有効にしたビルドでだけ検査されます ([SAL の注釈](https://learn.microsoft.com/en-us/cpp/code-quality/annotating-function-parameters-and-return-values))。makefw の既定の警告の指定は `/W4` で、`/analyze` を指定している箇所は makefw、`app/makepart.mk`、CI の定義にありません (grep で 0 件)。testfw の `format_attr.h` は `PRINTF_FMT` として定義していますが、同じ理由で、現在のビルドでは検査されていません。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A (推奨): 属性のマクロだけを使う */
+CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, const char *format, ...) CPLAT_PRINTF_FORMAT(2, 3);
+```
+
+```c
+/* 案 B: 引数にも注釈のマクロを付ける (Windows では _Printf_format_string_ に、ほかでは空に展開する) */
+CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+    CPLAT_PRINTF_FORMAT(2, 3);
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 置きません。`/analyze` の導入を残課題一覧に記録し、導入する案件で注釈を加えます。
+- [ ] B: 置きます。21 か所と付け漏れの関数の引数に注釈を付けます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、効果を確かめられることを条件にしました。  
+理由: 現在のビルドでは注釈が検査されず、付けても安全性は上がりません。正しく付いたかどうかも確かめられません。宣言が長くなり、`mock_cplat` の再宣言と Doxygen の引数の表示にも影響します。`/analyze` を導入する場合は、ビルド時間と既存の指摘の件数を測る必要があり、別の案件として扱うのが適切です。MSVC での SAL の動作は、この環境では確かめていません。
+
+**Related**
+
+関連する質問は [Q-002](#q-002-書式検査マクロの採否) です。
+
+### Q-004 Clang での属性の有効化
+
+**Status**
+
+未回答
+
+**Question**
+
+新設する属性のマクロは、Clang でも属性に展開しますか?
+
+**Context**
+
+- **経緯と背景**: `compiler.h` は Clang をサポート対象外とし、`COMPILER_UNKNOWN` に分類します。現状の書式の属性は `#if defined(COMPILER_GCC)` で囲まれているため、Clang では検査が働きません。一方、`CPLAT_COUNTOF` は `defined(COMPILER_GCC) || defined(__clang__)` で、Clang でも型の検査を有効にしています。新設するマクロでどちらに合わせるかを決める必要があります。この環境に Clang はなく、Clang での動作は確かめていません。
+- **根拠資料**: [compiler.h](../../../prod/include/cplat/base/compiler.h)、[compiler.md](../../../prod/include/cplat/base/compiler.md) の「設計の考え方」。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `CPLAT_COUNTOF` と同じく、GCC と Clang の両方で属性に展開します。
+- [ ] B: 現状の書式の属性と同じく、GCC だけで属性に展開します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全と、既存の実装 (`CPLAT_COUNTOF`) との統一を優先しました。  
+理由: Clang は GCC の `__attribute__` の構文を受け付けるため、利用者が Clang でビルドした場合にも検査が働きます。サポート対象外であることは変わらず、検証は GCC と MSVC だけで行います。Clang で確かめていないことは、最終仕様に明記します。
+
+**Related**
+
+関連する質問は [Q-002](#q-002-書式検査マクロの採否)、[Q-006](#q-006-fallthrough-マクロの採否) です。
+
+### Q-005 書式の属性の付け漏れの扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+書式の属性が付いていない既存の 6 関数に、この案件で属性を付けますか?
+
+**Context**
+
+- **経緯と背景**: printf 形式の書式を受け取るのに属性のない関数が、次の 6 つあります。属性を付けると、呼び出し側の書式と引数の不一致が警告されます。`app/makepart.mk` は `-Wformat=2` を指定しており、文字列リテラルでない書式を渡す呼び出しにも警告 (`-Wformat-nonliteral`) が出ます。新しく出る警告の件数は、ビルドを伴うため、まだ測っていません。
+
+| 場所 | 関数 |
+| --- | --- |
+| cplat の公開ヘッダー `cplat/trace/tracer.h` | `cplat_tracer_writef_at`、`cplat_tracer_write_hexf_at`、`cplat_tracer_vwrite_hexf_at` |
+| porter の内部ヘッダー `porter/infra/potr_trace.h` | `potr_internal_trace_socket_failure_at` |
+| override-sample の公開ヘッダー `base/base_spec.h` | `base_console_output` |
+| struct-meta の内部ヘッダー `struct_meta/parse/diagnostic.h` | `struct_meta_internal_diagnose` |
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 6 関数すべてに付けます。新しく出た警告は、同じ案件で呼び出し側を直します。
+- [ ] B: cplat の 3 関数だけに付けます。ほかの app の 3 関数は残課題一覧に記録します。
+- [ ] C: 付けません。マクロの追加と、既存の 21 か所の置き換えだけを行います。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、規範の追加と同じ変更で既存のコードを移行する方針に従いました。  
+理由: トレースの書式は、cplat の中で呼び出しが最も多い書式の入口です。付け漏れを残すと、マクロを用意しても検査の穴が残ります。警告の件数が多い場合に備え、最終仕様の前に一時ディレクトリで件数を測り、[Q-018](#q-018-属性の追加で増える警告の扱い) の方針で扱います。porter、override-sample、struct-meta は、いずれも cplat に依存しており、cplat のマクロを使えます。
+
+**Related**
+
+関連する質問は [Q-002](#q-002-書式検査マクロの採否)、[Q-015](#q-015-既存の直書きの移行範囲)、[Q-018](#q-018-属性の追加で増える警告の扱い) です。
+
+### Q-006 fallthrough マクロの採否
+
+**Status**
+
+未回答
+
+**Question**
+
+`switch` の意図した fallthrough を示すマクロを、cplat に置きますか?
+
+**Context**
+
+- **経緯と背景**: GCC は `-Wextra` に含まれる `-Wimplicit-fallthrough` で、注釈のない fallthrough を警告します。現在の注釈は、porter の `/* fall through */` というコメントが 2 か所だけで、cplat とほかの app にはありません。コメントによる抑止は GCC の機能で、MSVC は解釈しません。MSVC の C には、fallthrough の警告がありません (C++ には C26819 と C5262 がありますが、既定では出ません。[C26819](https://learn.microsoft.com/en-us/cpp/code-quality/c26819)、[C5262](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/c5262))。
+- **根拠資料**: [GCC 8.5 の警告のオプション](https://gcc.gnu.org/onlinedocs/gcc-8.5.0/gcc/Warning-Options.html)、[GCC 8.5 の文の属性](https://gcc.gnu.org/onlinedocs/gcc-8.5.0/gcc/Statement-Attributes.html)。GCC 8.5 の C17 と C++17 で、`__attribute__((fallthrough));` が `-Wpedantic` の下でも警告なく通ること、C17 では `[[fallthrough]]` がコンパイル エラーになることを確かめました。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A (推奨) の理想の形 */
+#if defined(COMPILER_GCC)
+    #define CPLAT_FALLTHROUGH __attribute__((fallthrough))
+#elif defined(__cplusplus)
+    #define CPLAT_FALLTHROUGH [[fallthrough]] /* C++17 */
+#else
+    #define CPLAT_FALLTHROUGH ((void)0)
+#endif
+
+switch (state)
+{
+case SAMPLE_STATE_OPENING:
+    prepare();
+    CPLAT_FALLTHROUGH;
+case SAMPLE_STATE_OPEN:
+    run();
+    break;
+default:
+    break;
+}
+```
+
+```c
+/* 案 B: マクロを置かず、コメントで示す (現状の porter) */
+    prepare();
+    /* fall through */
+case SAMPLE_STATE_OPEN:
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `CPLAT_FALLTHROUGH` を置き、porter の 2 か所を置き換えます。
+- [ ] B: 置きません。コメントで示す書き方を規範に定めます。
+- [ ] C: 置きません。規範にも定めません (現状のまま)。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先しました。  
+理由: コメントは、文言が GCC の認識する形から外れると警告が戻り、整形やコメントの見直しで意図せず変わることがあります。マクロは文として書くため、コンパイラが構文として検査します (`switch` の外に書くと GCC がエラーにします)。使用箇所は 2 か所と少なく、効果は限定的です。効果の小ささを重く見る場合は B が妥当です。
+
+**Related**
+
+関連する質問は [Q-004](#q-004-clang-での属性の有効化)、[Q-016](#q-016-規範での使用の義務づけ)、[Q-024](#q-024-c23-の属性構文への分岐) です。
+
+### Q-007 戻り値の無視の警告の採否
+
+**Status**
+
+未回答
+
+**Question**
+
+戻り値を使わない呼び出しを警告させる属性を包むマクロを、この案件で cplat に置きますか?
+
+**Context**
+
+- **経緯と背景**: cplat の公開関数の多くは、結果コードを `int` で返します (`CPLAT_EXPORT int` の宣言が 636 行)。戻り値の無視を警告できれば、検査の漏れを検出できます。ただし、規範は、失敗を伝える先がない呼び出しを `(void)` で明示的に破棄することを認めています。GCC の `warn_unused_result` は、`(void)` を付けても警告します。GCC 8.5 の C17 と C++17 で確かめました。cplat の `process.c` にも「glibc の warn_unused_result は (void) で抑止できない」というコメントがあります。
+- **影響の件数**: `(void)cplat_xxx(...)` の形の呼び出しは、cplat の製品コードに 388 行、cplat のテストに 644 行、porter に 242 行、ほかの app に 264 行あります (合計 1538 行)。全公開関数に `warn_unused_result` を付けると、これらがすべて警告になります。
+- **処理系ごとの手段**:
+
+| 処理系 | 手段 | `(void)` での抑止 |
+| --- | --- | --- |
+| GCC の C (8.5) | `__attribute__((warn_unused_result))` | できない (確認済み) |
+| GCC の C++17 | `[[nodiscard]]` | できる (確認済み) |
+| GCC の C17 での `[[nodiscard]]` | コンパイル エラー (確認済み) | なし |
+| MSVC の C++17 | `[[nodiscard]]` ([C4834](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/c4834)) | できる (未確認) |
+| MSVC の C | `_Check_return_` (`/analyze` のときだけ。[C6031](https://learn.microsoft.com/en-us/cpp/code-quality/c6031)) | 未確認 |
+
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 B の形: C++ から取り込んだ場合だけ [[nodiscard]] に展開する */
+#if defined(__cplusplus)
+    #define CPLAT_NODISCARD [[nodiscard]]
+#else
+    #define CPLAT_NODISCARD
+#endif
+
+CPLAT_NODISCARD CPLAT_EXPORT int CPLAT_API cplat_strcpy(char *dest, size_t dest_size, const char *source);
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) この案件では置きません。構文解析に基づく検出 (規範が候補に挙げる clang-tidy の `bugprone-unused-return-value`) の検討とあわせて、残課題一覧に記録します。
+- [ ] B: C++ から取り込んだ場合だけ `[[nodiscard]]` に展開するマクロを置き、cplat の公開関数に付けます。
+- [ ] C: GCC の C でも `warn_unused_result` に展開するマクロを置き、`(void)` による破棄を別の書き方に改めます。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、既存の規範 (明示的な破棄) との整合を条件にしました。  
+理由: C の製品コードで検査が働く手段は、GCC 8.5 では `warn_unused_result` だけで、規範の `(void)` と両立しません。C は 1538 行の書き換えと、破棄の規範の改定を伴います。B は検査が C++ のテスト コードに限られ、製品コードの C には効きません。そのうえ、636 の宣言に付ける作業と、`mock_cplat` と エクスポート テストへの影響の確認が必要です。効果と変更量が見合わないため、この案件では見送り、検出の手段を別の案件で検討することを推奨します。
+
+**Related**
+
+関連する質問は [Q-019](#q-019-mock-の宣言への属性の付与)、[Q-024](#q-024-c23-の属性構文への分岐) です。
+
+### Q-008 整数オーバーフロー検査の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+整数の加減乗算のオーバーフロー検査 (`__builtin_*_overflow` と `<intsafe.h>` の抽象化) を、この案件の範囲に入れますか?
+
+**Context**
+
+- **経緯と背景**: 共通の規範は、処理系の組み込み (`__builtin_add_overflow` など) を使わず、演算の前に上限との関係で検査すると定めています。同じ節に「加減乗算の検査を共通 API へ切り出す必要が生じた時点で、cplat への追加を検討します」とあります。cplat の規範も「一般の加減乗算を検査する API は提供しません」としています。手書きの事前検査とみられる行は、粗い検索 (`SIZE_MAX` や `INT_MAX` との比較) で、cplat の製品コードに 11 行、cplat のテストに 18 行、porter に 26 行、ほかの app に 15 行あります。
+- **根拠資料**: [コーディング規範](../../../../general/docs/coding-guideline.md) の「符号付き整数のオーバーフロー」、[cplat コーディング規範](../../coding-guideline.md) の「整数演算の安全性」、[GCC の組み込み](https://gcc.gnu.org/onlinedocs/gcc-8.5.0/gcc/Integer-Overflow-Builtins.html)、[intsafe.h](https://learn.microsoft.com/en-us/windows/win32/api/intsafe/)。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 B の理想の形: マクロではなく、型ごとの関数にする (結果コードを返し、出力引数に結果を書く) */
+CPLAT_EXPORT int CPLAT_API cplat_size_add(size_t left, size_t right, size_t *sum_out);
+CPLAT_EXPORT int CPLAT_API cplat_size_multiply(size_t left, size_t right, size_t *product_out);
+
+if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
+{
+    return CPLAT_ERR_OUT_OF_RANGE;
+}
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) この案件に入れません。検査付きの演算の関数を追加する別の案件として、残課題一覧に記録します。
+- [ ] B: この案件に入れ、関数として設計します。
+- [ ] C: 入れません。残課題一覧にも記録しません (規範の現状のまま)。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、案件の範囲を 1 つの目的に保つことを条件にしました。  
+理由: オーバーフローの検査は、マクロではなく公開関数として設計するのが適切です (型ごとの関数、結果コード、mock、機能仕様、エクスポート テストが要ります)。属性のマクロとは設計の論点が異なり、同じ案件に入れると合意と検証が長くなります。安全への効果は大きいため、記録を残して別の案件にすることを推奨します。
+
+**Related**
+
+関連する質問は [Q-010](#q-010-置かない候補の再検討) です。
+
+### Q-009 標準 C で書ける便利マクロの採否
+
+**Status**
+
+未回答
+
+**Question**
+
+標準の C で書ける便利マクロのうち、cplat に置くものはどれですか? ([Q-001](#q-001-案件の範囲の境界) で A を選んだ場合は、回答は不要です)
+
+**Context**
+
+- **経緯と背景**: 候補ごとの現状は次のとおりです。件数は、確定版 (HEAD) に対する `git grep` の行数です。
+
+| 候補 | 理想の形 | 現状 | 懸念 |
+| --- | --- | --- | --- |
+| stringify と連結 | `CPLAT_STRINGIFY(token)`、`CPLAT_CONCAT(left, right)` | 定義は override-sample のテストの `TOSTRING` と `_STRINGIFY` だけ。cplat に非公開の `CPLAT_DLL_PP_CAT`、testfw に `CAT` | 利用が 1 ファイル。`_STRINGIFY` は予約識別子で規範違反 (この案件と別に直せる) |
+| メンバーの大きさ | `CPLAT_SIZEOF_MEMBER(type, member)` | `sizeof(((type *)0)->member)` が porter に 3 行、struct-meta の生成器の出力に 2 行 | 生成器の出力は、cplat に依存しない生成物の契約に関わる |
+| `container_of` | `CPLAT_CONTAINER_OF(pointer, type, member)` | Windows 専用の `ipc_transport_pipe_windows.c` が SDK の `CONTAINING_RECORD` を 2 か所で使用。Linux 側は 0 件 | `const` を外すキャストと、型の検査がない点 |
+| MIN と MAX | なし | マクロの定義は 0 件。C++ のテストは `std::min` と `std::max` | 引数を 2 回評価する。三項演算子を使う。型の混在で `-Wsign-compare` と `-Wsign-conversion` が出る (確認済み)。GCC の文の式は `-Wpedantic` で警告になり、MSVC では使えない |
+| 切り上げと整列 | なし | cplat の hashtable に、検査付きの関数 `hashtable_align_up_checked` | オーバーフローの検査が要るため、マクロに向かない |
+| ビットの定数 | `CPLAT_BIT(index)` | porter に定義が 1 つ | 幅と符号を型で決める必要がある。規範はビット フラグを `#define` の整数定数で書く |
+
+**Answer**
+
+選択方式: 複数選択
+
+- [ ] A: (推奨) どれも置きません。
+- [ ] B: stringify と連結
+- [ ] C: メンバーの大きさ
+- [ ] D: `container_of`
+- [ ] E: MIN と MAX
+- [ ] F: 切り上げと整列
+- [ ] G: ビットの定数
+- [ ] H: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、次に C 標準と同じ使い勝手を優先しました。  
+理由: MIN と MAX、切り上げは、規範に反するか、検査付きの関数のほうが安全です。残りは使用件数が少なく、標準の書き方で読めます。必要になった時点で、利用箇所とともに追加できます。[Q-001](#q-001-案件の範囲の境界) で B を選ぶ場合は、利用実績のある B (stringify と連結) と C (メンバーの大きさ) が候補になります。
+
+**Related**
+
+関連する質問は [Q-001](#q-001-案件の範囲の境界) です。
+
+### Q-010 置かない候補の再検討
+
+**Status**
+
+未回答
+
+**Question**
+
+置かないと判断した差異のある候補のうち、検討に戻すものはどれですか?
+
+**Context**
+
+- **経緯と背景**: 次の候補は、調査の結果、cplat にマクロを置かないことを推奨します。詳細は [候補の調査結果](261216-cplat-utility-macros-overview.md#候補の調査結果) にあります。検討に戻すものを選んでいただいた場合は、候補ごとに理想の形を示す質問を追加します。
+
+| 候補 | 置かない理由 |
+| --- | --- |
+| 未使用の引数と変数 (`[[maybe_unused]]`、`UNREFERENCED_PARAMETER`) | `(void)name;` が GCC と MSVC の両方で通り、cplat の製品コードだけで 151 行の実績がある。属性は C17 の GCC 8.5 で使えない |
+| 廃止の印 (`deprecated`) | 使用 0 件。破壊的変更を認める方針で、段階的な廃止を行っていない |
+| `noreturn` の標準の書き方 | `NO_RETURN` がすでにある。`_Noreturn` は C++ でエラー、`[[noreturn]]` は C17 の GCC 8.5 でエラー (確認済み)。属性での実装が、共有ヘッダーで使える唯一の形 |
+| `likely` と `unlikely` | 使用 0 件。効果は計測でしか確かめられず、MSVC の C に同等の機能がない |
+| `restrict` | 規範が `.c` の中の `static` 関数に限定しており、C17 のキーワードで足りる |
+| `packed` | 使用 0 件。規範は、パディングを明示のメンバーで表す |
+| `alignof` と `alignas` | C のソースは `_Alignof` (cplat の製品コードに 20 行) で、GCC と MSVC の両方で通る。C++ と共有するヘッダーでの使用は 0 件 |
+| `static_assert` | 規範が `<assert.h>` の `static_assert` に統一済み (cplat に 343 か所) |
+| 関数名 (`__func__`) | C99 の標準で、両方で使える。`__FUNCTION__` などの使用は 0 件 |
+| デバッグ ブレーク | 使用 0 件。異常の検出は `CPLAT_ABORT` と `cplat_abort_at` が受け持つ |
+| 到達しない箇所 (`unreachable`) | 使用 0 件。到達した場合に未定義動作になり、安全の優先に反する。規範は、異常の検出に `CPLAT_ABORT` を使う |
+| ビット演算の組み込み (popcount など) | 使用 0 件。必要になった場合は関数として追加する |
+| 型の幅の検査 | `static_assert(sizeof(型) == 値, ...)` で足りる |
+| バイト オーダーの変換 | `cplat/net/byteorder.h` の `cplat_hton16` などの関数がすでにある |
+| ゼロ クリア | 規範が `= {0}` と `memset` の使い分けを定めている。秘匿データの消去は `cplat/runtime/memory_lock.h` の関数が受け持つ |
+| 警告の抑止の `#pragma` | マクロにするには `_Pragma` と `__pragma` が要り、抑止を書きやすくする。規範は、抑止より原因の解消を求める |
+
+**Answer**
+
+選択方式: 複数選択
+
+- [ ] A: (推奨) 検討に戻すものはありません。
+- [ ] B: 未使用の引数と変数
+- [ ] C: 廃止の印
+- [ ] D: `likely` と `unlikely`
+- [ ] E: `alignof` と `alignas`
+- [ ] F: デバッグ ブレーク
+- [ ] G: 到達しない箇所
+- [ ] H: ビット演算の組み込み
+- [ ] I: 警告の抑止の `#pragma`
+- [ ] J: その他 (表のほかの候補、または表にない候補)
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、次に C 標準と同じ使い勝手を優先しました。  
+理由: どの候補も、標準の書き方か既存の cplat の機能で足りるか、使用実績がありません。使われないマクロは、検証されないまま残り、Windows と Linux の一方で壊れても気付けません。
+
+**Related**
+
+関連する質問は [Q-001](#q-001-案件の範囲の境界)、[Q-008](#q-008-整数オーバーフロー検査の扱い)、[Q-022](#q-022-置かない候補の記録先) です。
+
+### Q-011 新設マクロの置き場所
+
+**Status**
+
+未回答
+
+**Question**
+
+新設するマクロは、どのヘッダーに置きますか?
+
+**Context**
+
+- **経緯と背景**: 候補は、関数の宣言に付ける属性 (書式の検査) と、文として書く印 (fallthrough) です。属性は公開ヘッダーの宣言に付けるため、置き場所のヘッダーは、多くの公開ヘッダーから取り込まれます。`compiler.h` は、すでに 12 の公開ヘッダーと `platform.h` から取り込まれており、`FORCE_INLINE`、`NO_RETURN`、`CPLAT_COUNTOF` を持ちます。`platform.h` は OS とアーキテクチャーの判定を受け持ち、コンパイラの属性は扱っていません。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A (推奨) */
+#include <cplat/base/compiler.h> /* CPLAT_PRINTF_FORMAT、CPLAT_FALLTHROUGH、CPLAT_COUNTOF、判定マクロ */
+```
+
+```c
+/* 案 B: 属性のヘッダーを分ける */
+#include <cplat/base/attribute.h> /* CPLAT_PRINTF_FORMAT、CPLAT_FALLTHROUGH と、既存の属性のマクロ */
+#include <cplat/base/compiler.h>  /* 判定マクロと CPLAT_COUNTOF */
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `cplat/base/compiler.h` に集めます。
+- [ ] B: 新しいヘッダー (`cplat/base/attribute.h`) に、新設のマクロと既存の属性のマクロを移します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 設計の統一と、利用側の分かりやすさを優先しました。  
+理由: `compiler.h` の役割は「コンパイラの差異を 1 か所に集約する」ことで、新設のマクロはこの役割に当たります。追加するマクロは 3 つ (推奨どおりの場合) で、ファイルを分けるほどの量がありません。分けると、利用側が 2 つのヘッダーを使い分ける必要が生じます。属性のマクロが今後 10 を超えるなど、`compiler.h` が読みにくくなった時点で分けられます。
+
+**Related**
+
+関連する質問は [Q-012](#q-012-新設マクロの接頭辞)、[Q-013](#q-013-既存マクロの改名の範囲) です。
+
+### Q-012 新設マクロの接頭辞
+
+**Status**
+
+未回答
+
+**Question**
+
+新設するマクロの名前に、`CPLAT_` を付けますか?
+
+**Context**
+
+- **経緯と背景**: 共通の規範は、公開ヘッダーのマクロにライブラリの接頭辞を求めます。例外として、処理環境そのものを表す汎用のマクロ (`PLATFORM_WINDOWS`、`COMPILER_GCC`、`FORCE_INLINE`、`NO_INLINE`、`THREAD_LOCAL`) に、用途が分かる接頭辞を認めています。cplat の規範は「新設する同種のマクロにも用途を表す接頭辞を使用」するとしています。一方、最近追加した `CPLAT_COUNTOF` は `CPLAT_` を付けています。規範の文言と、直近の実装が食い違っています。
+- **衝突の事実**: testfw の `format_attr.h` は `PRINTF_ATTR` と `SCANF_ATTR` を、接頭辞なしで定義しています。テストは cplat のヘッダーと testfw のヘッダーの両方を取り込みます。同梱の OSS (zlib、lua、sqlite、cjson、openssl) には、`FORCE_INLINE`、`NO_RETURN`、`THREAD_LOCAL` などと同じ名前の定義はありません (grep で 0 件)。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A (推奨) */
+int sample_log(const char *format, ...) CPLAT_PRINTF_FORMAT(1, 2);
+CPLAT_FALLTHROUGH;
+```
+
+```c
+/* 案 B: 用途を表す名前だけにする */
+int sample_log(const char *format, ...) PRINTF_FORMAT(1, 2);
+FALLTHROUGH;
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `CPLAT_` を付けます (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`、`CPLAT_FALLTHROUGH`)。cplat の規範の「新設する同種のマクロ」の文言を、これに合わせて改めます。
+- [ ] B: `CPLAT_` を付けません。cplat の規範の現在の文言に従います。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全 (名前の衝突の回避) を優先しました。  
+理由: 接頭辞のない短い名前は、ほかのライブラリやテストの基盤のマクロと衝突しやすく、衝突するとマクロが黙って再定義されます。`CPLAT_COUNTOF` と同じ形にそろえると、「cplat が提供する道具は `CPLAT_`」という 1 つの規則で説明できます。既存の `FORCE_INLINE` などの扱いは [Q-013](#q-013-既存マクロの改名の範囲) で決めます。
+
+**Related**
+
+関連する質問は [Q-011](#q-011-新設マクロの置き場所)、[Q-013](#q-013-既存マクロの改名の範囲) です。
+
+### Q-013 既存マクロの改名の範囲
+
+**Status**
+
+未回答
+
+**Question**
+
+`CPLAT_` の付いていない既存のマクロのうち、どこまでを `CPLAT_` 付きに改名しますか?
+
+**Context**
+
+- **経緯と背景**: 新設のマクロに `CPLAT_` を付けると ([Q-012](#q-012-新設マクロの接頭辞) の A)、`compiler.h` の中で、`CPLAT_` の付く名前と付かない名前が混在します。既存のマクロは、性質で 2 つに分けられます。1 つは、`#if` で判定に使うマクロ (`COMPILER_*`、`PLATFORM_*`、`ARCH_NAME`) です。もう 1 つは、宣言に付ける道具 (`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL`) です。
+- **利用側の件数** (確定版の行数。定義と文書の行を含む):
+
+| マクロ | cplat の製品コード | cplat のテスト | porter | ほかの app | 実際の使用箇所 |
+| --- | --- | --- | --- | --- | --- |
+| `FORCE_INLINE` | 6 | 0 | 0 | 0 | 0 (定義と文書の例だけ) |
+| `NO_INLINE` | 8 | 2 | 0 | 0 | 3 (`memory_lock.c` に 2、`regexCoverageTest.cc` に 1) |
+| `NO_RETURN` | 5 | 0 | 0 | 0 | 1 (`abort.h`) |
+| `THREAD_LOCAL` | 8 | 0 | 0 | 0 | 2 (`error.c`、`abort.c`) |
+| `COMPILER_GCC` など 5 つ | 128 | 8 | 5 | 12 | 多数 |
+| `PLATFORM_*` | 886 | 1424 | 477 | 92 | 多数 |
+
+- **文書への影響**: 共通の規範 (例外の例示、`static FORCE_INLINE` の規則、検証コマンド)、cplat の規範の「汎用ヘルパー マクロの名前」の表、`api-cheatsheet.md` の対応表、`compiler.md` が、改名に合わせた更新の対象になります。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A (推奨): 宣言に付ける道具だけを改名する。判定マクロは維持する */
+#if defined(COMPILER_GCC) && defined(PLATFORM_LINUX)
+static CPLAT_THREAD_LOCAL cplat_error cplat_error_last;
+CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
+#endif
+```
+
+```c
+/* 案 C: 判定マクロも改名する */
+#if defined(CPLAT_COMPILER_GCC) && defined(PLATFORM_LINUX)
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 宣言に付ける 4 つ (`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL`) を `CPLAT_` 付きに改名します。判定マクロ (`COMPILER_*`、`PLATFORM_*`、`ARCH_NAME`) は維持します。
+- [ ] B: 改名しません。新設のマクロだけが `CPLAT_` を持ちます。
+- [ ] C: A に加えて、`COMPILER_*` の 5 つも改名します。
+- [ ] D: C に加えて、`PLATFORM_*` と `ARCH_NAME` も改名します。
+- [ ] E: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全 (名前の衝突の回避) と設計の統一を優先し、理想の最終形を先送りしない方針に従いました。  
+理由: `FORCE_INLINE`、`NO_RETURN`、`THREAD_LOCAL` は、ほかのライブラリが同じ名前を定義しやすい一般的な語です。実際の使用箇所は合計 6 か所で、移行は小さく済みます。A の後は、「判定は `PLATFORM_` と `COMPILER_`、cplat が提供する道具は `CPLAT_`」という規則で説明できます。判定マクロは `#if` の条件として読む名前で、`PLATFORM_*` は 2879 行に及びます。改名の効果 (衝突の回避) に対して変更が大きく、別の利点がないため、維持を推奨します。ただし、判定マクロも同じ規則にそろえることを理想とされる場合は、C または D が該当します。
+
+**Related**
+
+関連する質問は [Q-012](#q-012-新設マクロの接頭辞)、[Q-014](#q-014-旧名の互換定義)、[Q-021](#q-021-char-配列の容量の案件との順序) です。
+
+### Q-014 旧名の互換定義
+
+**Status**
+
+未回答
+
+**Question**
+
+マクロを改名する場合、旧名の定義を互換のために残しますか? ([Q-013](#q-013-既存マクロの改名の範囲) で B を選んだ場合は、回答は不要です)
+
+**Context**
+
+- **経緯と背景**: 旧名を残すと、cplat の外の利用者のコードがそのままコンパイルできます。一方、名前の衝突の懸念は残り、2 つの名前が併存します。リポジトリの中の利用箇所は、同じ変更ですべて移行できます ([Q-013](#q-013-既存マクロの改名の範囲) の件数)。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 残しません。リポジトリの中の利用箇所を、同じ変更ですべて新しい名前に改めます。
+- [ ] B: 残します (旧名を新しい名前の別名として定義します)。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 理想の最終形を保つ方針と、破壊的変更を認める方針に従いました。  
+理由: 旧名を残すと、改名の目的 (衝突の回避と規則の統一) が達成されません。製造中の段階であり、互換のための定義は不要と考えます。
+
+**Related**
+
+関連する質問は [Q-013](#q-013-既存マクロの改名の範囲) です。
+
+### Q-015 既存の直書きの移行範囲
+
+**Status**
+
+未回答
+
+**Question**
+
+処理系の属性を直接書いている既存の箇所は、どの範囲まで新しいマクロに置き換えますか?
+
+**Context**
+
+- **経緯と背景**: 置き換えの対象になりうる箇所は、次のとおりです。
+
+| 場所 | 現状 | 件数 |
+| --- | --- | --- |
+| cplat の公開ヘッダー | `__attribute__((format(...)))` を `#if defined(COMPILER_GCC)` で囲む | 21 か所 |
+| cplat のテスト `stackLimitTest.cc` | `__attribute__((noinline))` と `[[noreturn]]` (Linux 専用の C++ のテスト) | 2 か所 |
+| porter の製品コード | `/* fall through */` のコメント | 2 か所 |
+| testfw | `PRINTF_ATTR`、`SCANF_ATTR`、`PRINTF_FMT`、`SCANF_FMT` | 17 行 |
+
+- **制約**: framework は app を参照しないため、testfw は cplat のマクロを使えません。可視性 (`CPLAT_EXPORT` など)、`constructor` と `destructor` (`shared_lib_lifecycle.h`)、testfw の `weak` は、それぞれ専用の仕組みがすでにあり、この案件の対象にしません。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) cplat と、cplat に依存するすべての app (porter を含む) の該当箇所を、同じ変更で置き換えます。testfw は対象外とします。
+- [ ] B: cplat の中だけを置き換えます。ほかの app は残課題一覧に記録します。
+- [ ] C: A に加えて、testfw の `format_attr.h` のマクロの名前も、衝突しない名前に改めます。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 規範の追加と同じ変更で既存のコードを移行する方針と、汎用層から個別の app を参照しない制約に従いました。  
+理由: 対象は 25 か所で、同じ変更で移行できる量です。testfw のマクロは、接頭辞がないものの、cplat の新しい名前 (`CPLAT_` 付き) とは衝突しません。testfw の名前の見直しは、testfw の案件として扱うのが適切です。`stackLimitTest.cc` の `[[noreturn]]` は C++17 の標準の書き方で、C++ だけのファイルでは置き換える必要がありません (`__attribute__((noinline))` だけを置き換えます)。
+
+**Related**
+
+関連する質問は [Q-002](#q-002-書式検査マクロの採否)、[Q-005](#q-005-書式の属性の付け漏れの扱い)、[Q-006](#q-006-fallthrough-マクロの採否)、[Q-016](#q-016-規範での使用の義務づけ) です。
+
+### Q-016 規範での使用の義務づけ
+
+**Status**
+
+未回答
+
+**Question**
+
+新設するマクロの使用を、コーディング規範で義務づけますか?
+
+**Context**
+
+- **経緯と背景**: 共通の規範は、処理系の拡張 (`__attribute__`、`__declspec`) の参照を認めています。cplat は任意の依存であり、cplat を使わない app もあります (共通の規範は、関数を伴う部分を cplat の規範に置く分担を取っています)。義務づける場合は、どの文書に何を書くかを決める必要があります。
+- **各案の具体例・コード比較**:
+
+```text
+案 A (推奨) の規範の文面の例 (cplat の規範):
+- printf 形式または scanf 形式の書式を受け取る関数の宣言には、CPLAT_PRINTF_FORMAT または CPLAT_SCANF_FORMAT を付けます。
+- __attribute__((format(...))) と __attribute__((fallthrough)) を直接書きません。
+- switch の意図した fallthrough には、CPLAT_FALLTHROUGH; を書きます。コメントだけで示しません。
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) cplat の規範で、cplat と cplat に依存する app に義務づけます。共通の規範には、cplat の規範への参照だけを加えます。
+- [ ] B: 義務づけません。`compiler.md` と `api-cheatsheet.md` に使い方を載せるだけにします。
+- [ ] C: 共通の規範で、すべての app に義務づけます。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、cplat が任意の依存であることとの整合を条件にしました。  
+理由: 書式を受け取る関数に属性を付けることを義務にしないと、付け漏れが再び生じます。C は、cplat に依存しない app (framework の利用例など) に cplat を強制することになり、既存の分担と合いません。
+
+**Related**
+
+関連する質問は [Q-015](#q-015-既存の直書きの移行範囲)、[Q-017](#q-017-機械検査の方法) です。
+
+### Q-017 機械検査の方法
+
+**Status**
+
+未回答
+
+**Question**
+
+規範を守れていることを、どの方法で確かめますか?
+
+**Context**
+
+- **経緯と背景**: 共通の規範は、節ごとに「検証」として grep のコマンドを載せる形式を取っています。char 配列の容量の案件は、専用の検査スクリプトを追加しています。この案件で検査したい点は、属性の直書きがないことと、書式を受け取る関数に属性が付いていることの 2 つです。前者は 1 行の正規表現で検出できます。後者は、宣言が複数行にまたがるため、行単位の grep では候補の抽出にとどまります。
+
+```bash
+# 案 A の検証コマンドの例 (0 件であること)
+git grep -nE '__attribute__ *\(\((format|fallthrough|noinline|noreturn|always_inline)' -- 'app/*/prod' 'app/*/test' \
+    ':!app/cplat/prod/include/cplat/base/compiler.h'
+# 書式の引数を持つ宣言の候補 (属性の有無を目視で確かめる)
+git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/prod/include*'
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 規範の「検証」に grep のコマンドを載せます。専用のスクリプトは作りません。
+- [ ] B: 専用の検査スクリプトを作り、書式を受け取る宣言に属性がないことをエラーにします。
+- [ ] C: 機械検査を加えません。レビューで確かめます。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 検査の確実さと、道具の保守の量の釣り合いを優先しました。  
+理由: 直書きの検出は grep で確実に行えます。書式を受け取る宣言は、リポジトリ全体で 30 程度と少なく、候補の抽出と目視で足ります。専用のスクリプトは、宣言の構文解析とテストが必要になり、対象の少なさに対して保守の量が大きくなります。
+
+**Related**
+
+関連する質問は [Q-016](#q-016-規範での使用の義務づけ) です。
+
+### Q-018 属性の追加で増える警告の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+属性を付けたことで新しく出る警告は、どう扱いますか?
+
+**Context**
+
+- **経緯と背景**: この案件は、新しい警告のオプションを足しません。`-Wimplicit-fallthrough` は `-Wextra` に、書式の検査は `-Wall` と `-Wformat=2` に含まれ、すでに有効です。警告が増えるのは、属性のなかった 6 関数 ([Q-005](#q-005-書式の属性の付け漏れの扱い)) に属性を付けた場合です。書式と引数の不一致 (`-Wformat=`) と、文字列リテラルでない書式 (`-Wformat-nonliteral`) が、呼び出し側に出る可能性があります。リポジトリは `-Werror` を設定せず、警告を `.warn` ファイルと CI の成果物で確かめ、0 件に保つ運用です。件数は、最終仕様の前に、一時ディレクトリへ複製したソースで測る予定です。
+- **MSVC**: 属性のマクロは空に展開されるため、MSVC の警告は増えません。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 同じ案件で、すべて解消します (呼び出し側の書式または引数を直します)。件数が多い場合は、最終仕様の承認の前に件数と内訳を示します。
+- [ ] B: 書式と引数の不一致だけを解消します。文字列リテラルでない書式の警告は、該当する関数に属性を付けないことで避けます。
+- [ ] C: 警告が出た関数には属性を付けず、残課題一覧に記録します。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全を優先し、警告を 0 件に保つ運用に従いました。  
+理由: 新しく出る警告は、これまで検査されていなかった不一致の候補です。直すことが、この案件の効果そのものです。文字列リテラルでない書式を意図して渡す箇所 (書式を転送する関数) は、転送する側の関数にも属性を付けることで、警告なく書けます。警告の抑止の `#pragma` は使いません。
+
+**Related**
+
+関連する質問は [Q-005](#q-005-書式の属性の付け漏れの扱い)、[Q-020](#q-020-検証方法) です。
+
+### Q-019 mock の宣言への属性の付与
+
+**Status**
+
+未回答
+
+**Question**
+
+`mock_cplat` が持つ関数の宣言と定義にも、属性のマクロを付けますか?
+
+**Context**
+
+- **経緯と背景**: `mock_cplat` は、公開ヘッダーの宣言を取り込んだうえで、同じ名前の関数を `MOCK_WEAK_IMPL` で属性なしに定義し、実体へ委譲する `delegate_real_*` を別に宣言します。GCC では、先の宣言の属性が後の宣言にも引き継がれます (`warn_unused_result` で確かめました)。属性のない再宣言は、エラーにも警告にもなりません。エクスポート テストは、書式の属性の付いた関数ポインターの型を比較するときの `-Wignored-attributes` を、`#pragma` ですでに抑止しています。testfw の mock (標準ライブラリの差し替え) は、cplat の属性の影響を受けません。
+- **判断が要る点**: 書式を受け取る `delegate_real_*` (たとえば `delegate_real_cplat_snprintf`) は、テストのコードからだけ呼ばれます。属性がなくても、公開の関数の側で検査されます。
+- **根拠資料**: [mock-cplat-guideline.md](../../mock-cplat-guideline.md)、`test/include/mock_cplat.h`、`test/src/libcplatTest/exportTest/exportTest.cc`。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 付けません。公開ヘッダーの宣言の属性だけで検査します。属性を新しく付けた関数 ([Q-005](#q-005-書式の属性の付け漏れの扱い)) について、`mock_cplat` とエクスポート テストがコンパイルできることを確かめます。
+- [ ] B: `delegate_real_*` の宣言にも付けます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 変更量の抑制と、検査の実効を優先しました。  
+理由: `delegate_real_*` は、mock の内部から、整形済みの文字列を渡して呼ばれます。属性を付けても、検査される呼び出しが実質的にありません。公開の関数の検査は、公開ヘッダーの宣言で働きます。MSVC での mock のビルドへの影響は、属性が空に展開されるため、ないと考えますが、Windows で確かめる必要があります。
+
+**Related**
+
+関連する質問は [Q-005](#q-005-書式の属性の付け漏れの扱い)、[Q-007](#q-007-戻り値の無視の警告の採否)、[Q-020](#q-020-検証方法) です。
+
+### Q-020 検証方法
+
+**Status**
+
+未回答
+
+**Question**
+
+マクロが期待どおりに警告またはエラーを出すことを、どの方法で確かめますか?
+
+**Context**
+
+- **経緯と背景**: 確かめたいことは 3 種類あります。1 つ目は、正しい使い方がコンパイルできることです (Linux と Windows、C と C++)。2 つ目は、誤った使い方が警告になることです (書式と引数の不一致、注釈のない fallthrough)。3 つ目は、警告のない状態が保たれることです。2 つ目は「コンパイルが失敗する、または警告が出る」ことの確認で、通常の単体テスト (Google Test) では表せません。`CPLAT_COUNTOF` は、使い捨ての確認用のソースで 1 回確かめ、結果を全体管理文書に記録する方式を取りました。
+- **各案の具体例**:
+
+```text
+案 A (推奨):
+- 正しい使い方: 既存の製品コード (公開ヘッダーの宣言、porter の switch) のビルドと、compilerTest への使用例の追加で確かめる。
+- 誤った使い方: 使い捨ての確認用のソースを、GCC の C と C++、MSVC の C と C++ で 1 回コンパイルし、
+  警告の有無を全体管理文書の「反映と検証の記録」に書く。MSVC は Windows 側のセッションに依頼する。
+- 警告のない状態: 変更した範囲の .warn ファイルと、CI の警告のまとめで確かめる。
+```
+
+```text
+案 B:
+- 誤った使い方のソースをリポジトリに置き、make test で「警告が出ること」を検査するテストの仕組みを加える。
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 使い捨ての確認用のソースで 1 回確かめ、結果を記録します (`CPLAT_COUNTOF` と同じ方式)。
+- [ ] B: 警告またはエラーが出ることを検査するテストを、リポジトリに常設します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 既存の方式との統一と、道具の保守の量を優先しました。  
+理由: 常設のテストは、警告の文言とコンパイラの版に依存し、makefw と testfw に新しい仕組みが要ります。マクロの定義は変わりにくく、1 回の確認と記録で足ります。常設の仕組みは、`CPLAT_COUNTOF` を含めた共通の課題として、必要になった時点で framework の案件にできます。
+
+**Related**
+
+関連する質問は [Q-018](#q-018-属性の追加で増える警告の扱い)、[Q-019](#q-019-mock-の宣言への属性の付与)、[Q-023](#q-023-cplat_countof-の扱い) です。
+
+### Q-021 char 配列の容量の案件との順序
+
+**Status**
+
+未回答
+
+**Question**
+
+この案件の実装は、実施中の char 配列の容量の案件と、どの順序で進めますか?
+
+**Context**
+
+- **経緯と背景**: char 配列の容量の案件 (`261215-char-array-size`) は実施中で、`compiler.h`、`compiler.md`、`api-cheatsheet.md`、cplat の規範、共通の規範を変更します。あわせて、別のエージェントが、公開の定数を規則に合わせる改名を、app/cplat と app/porter の作業ツリーで進めています (未コミット)。この案件も、同じファイルと、多数の公開ヘッダー (書式の属性の 21 か所) を変更します。同じファイルを並行して変更すると、作業ツリーで変更が混ざります。
+- **根拠資料**: [char 配列の容量の案件の最終仕様](../../../../general/docs/prompts/current/261215-char-array-size-design.md)。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 検討と最終仕様の作成 (フェーズ 1 から 3) は並行して進めます。実装 (フェーズ 4) は、char 配列の容量の案件と公開の定数の改名がコミットされた後に始めます。
+- [ ] B: 実装も並行して進めます。同じファイルの変更は、まとめ役が調整します。
+- [ ] C: char 配列の容量の案件が完了するまで、この案件の検討も止めます。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 作業ツリーの安全 (並行する変更の混在の回避) を優先しました。  
+理由: 検討用の文書は、ほかの案件のファイルと重なりません。実装は、同じヘッダーの同じ宣言の近くを変更するため、順に進めるほうが、差分の確認とコミットの分離が確実です。件数の調査は確定版 (HEAD) で行ったため、先行する案件のコミットの後に、件数を数え直します。
+
+**Related**
+
+関連する質問は [Q-013](#q-013-既存マクロの改名の範囲)、[Q-023](#q-023-cplat_countof-の扱い) です。
+
+### Q-022 置かない候補の記録先
+
+**Status**
+
+未回答
+
+**Question**
+
+置かないと判断した候補と理由は、どこに記録しますか?
+
+**Context**
+
+- **経緯と背景**: 候補の多くは、置かない判断になる見込みです ([Q-010](#q-010-置かない候補の再検討))。記録がないと、同じ候補が再び提案され、同じ調査を繰り返します。一方、正本の文書には経緯を残さず、最終の仕様だけを書く方針があります。「未使用の引数は `(void)name;` と書く」のように、マクロの代わりに使う書き方は、経緯ではなく現行の仕様として書けます。
+- **各案の具体例・コード比較**:
+
+```markdown
+<!-- 案 A (推奨): compiler.md に、現行の書き方の対応表を載せる (経緯は書かない) -->
+Table: マクロを用意しない処理と、その書き方
+
+| 処理 | 書き方 |
+| --- | --- |
+| 未使用の引数 | `(void)name;` |
+| コンパイル時の検査 | `<assert.h>` の `static_assert` |
+| 到達しない箇所 | `CPLAT_ABORT` |
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 判断と理由は、この案件の簡易 ADR と最終仕様に記録します。`compiler.md` には、マクロを用意しない処理の書き方の対応表だけを載せます。
+- [ ] B: この案件の簡易 ADR と最終仕様だけに記録します。正本の文書には載せません。
+- [ ] C: `compiler.md` に、候補ごとの置かない理由も載せます。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 正本の文書に経緯を残さない方針と、利用者が書き方を引けることを優先しました。  
+理由: 利用者が知りたいのは「この処理はどう書くか」で、対応表はその答えになります。置かない理由の詳細は判断の記録であり、案件の文書に置くのが方針に合います。
+
+**Related**
+
+関連する質問は [Q-010](#q-010-置かない候補の再検討) です。
+
+### Q-023 CPLAT_COUNTOF の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+`CPLAT_COUNTOF` を、この案件の変更の対象に含めますか?
+
+**Context**
+
+- **経緯と背景**: ご提示の `ARRAY_SIZE` に当たるマクロは、char 配列の容量の案件で `CPLAT_COUNTOF(array)` として `compiler.h` に追加済みです。Windows の `_countof` と Linux のカーネルの `ARRAY_SIZE` を抽象化し、GCC の C と C++ でポインターをコンパイル エラーにします。この案件で同じ機能を重ねて作ることはしません。残る論点は、名前と置き場所を見直すかどうかと、未了の確認 (MSVC の C++ でポインターがコンパイル エラーになること。char 配列の容量の案件の受入条件 A-7) をどちらの案件で扱うかです。
+- **根拠資料**: [char 配列の容量の案件の最終仕様](../../../../general/docs/prompts/current/261215-char-array-size-design.md) の「CPLAT_COUNTOF の仕様」、[_countof](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/countof-macro)。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 含めません。名前と置き場所は現状のままとし、未了の確認は char 配列の容量の案件で完了させます。
+- [ ] B: 未了の確認 (MSVC の C++) を、この案件の検証 ([Q-020](#q-020-検証方法)) とあわせて行います。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 案件ごとの責任の明確さを優先しました。  
+理由: `CPLAT_COUNTOF` の名前 (`CPLAT_` 付き) と置き場所 (`compiler.h`) は、この案件の推奨 ([Q-011](#q-011-新設マクロの置き場所)、[Q-012](#q-012-新設マクロの接頭辞)) と一致しており、見直す点がありません。受入条件の確認は、条件を定めた案件で完了させるほうが、記録が 1 か所にまとまります。Windows 側のセッションへの依頼を 1 回にまとめたい場合は、B が該当します。
+
+**Related**
+
+関連する質問は [Q-020](#q-020-検証方法)、[Q-021](#q-021-char-配列の容量の案件との順序) です。
+
+### Q-024 C23 の属性構文への分岐
+
+**Status**
+
+未回答
+
+**Question**
+
+新設するマクロに、C23 の属性の構文 (`[[fallthrough]]` など) へ展開する分岐を持たせますか?
+
+**Context**
+
+- **経緯と背景**: 規範は C17 を前提とし、C23 でだけ使える機能を使いません。GCC 8.5 は、C で `[[...]]` の構文を受け付けません (確認済み)。一方、`CPLAT_COUNTOF` は、`__STDC_VERSION__` が 202311L より大きい場合に `_Countof` へ展開する分岐を持ちます。MSVC の C には fallthrough の印がないため、MSVC が C23 の属性に対応した場合は、分岐があると MSVC の C でも印が解釈されます。MSVC の C が C23 の属性に対応しているかどうかは、確かめていません。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 B: C23 の分岐を持つ */
+#if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 202311L)
+    #define CPLAT_FALLTHROUGH [[fallthrough]]
+#elif defined(COMPILER_GCC)
+    #define CPLAT_FALLTHROUGH __attribute__((fallthrough))
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 持たせません。C17 と C++17 で確かめられる分岐だけを実装します。
+- [ ] B: 持たせます (`CPLAT_COUNTOF` と同じく、将来の標準への分岐を先に用意します)。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全 (検証できる経路だけを持つこと) を優先しました。  
+理由: この環境のコンパイラでは C23 の分岐をコンパイルできず、正しさを確かめられません。GCC は `__attribute__` の構文をどの標準の指定でも受け付けるため、C23 の分岐がなくても動作は変わりません。`_Countof` の分岐は、MSVC の C でポインターを検出できるという固有の効果があり、事情が異なります。
+
+**Related**
+
+関連する質問は [Q-006](#q-006-fallthrough-マクロの採否)、[Q-007](#q-007-戻り値の無視の警告の採否) です。

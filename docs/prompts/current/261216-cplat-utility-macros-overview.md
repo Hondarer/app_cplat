@@ -1,0 +1,213 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 全体管理文書 (overview)
+最終更新日時: 2026-12-16 18:03:10 JST
+最終更新エージェント: claude code (Fable)
+稼働 OS: Linux (WSL)
+下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
+再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。この文書と最新の検討用 Markdown、対象成果物の実態を照合し、作業 WBS の `← **CURRENT**` (並行待機時は `🔁️`) から再開します。
+-->
+
+# 261216 cplat 便利マクロ 全体管理
+
+## 案件の識別
+
+検討 ID: 261216-cplat-utility-macros
+
+検討用 Markdown の版: 1
+
+状態: 検討中
+
+## 作業 WBS と進捗管理
+
+凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
+
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+    - ✅ 1.1. 前提条件と要求事項の調査 (候補の洗い出し、処理系ごとの書き方、cplat と porter とルートの app と framework の使用件数、GCC 8.5 での試しのコンパイル。Fable に委譲。結果は「[候補の調査結果](#候補の調査結果)」)
+    - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1 の質問 [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)) の作成 (Fable に委譲)
+    - 🔁️ 1.3. ユーザー回答の受付と記録 (版 1。Q-001 から Q-024 の回答待ち)
+    - ⏸️ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
+- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
+    - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+- ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - ⏸️ 3.1. 属性を付けた場合に新しく出る警告の件数の測定 (一時ディレクトリへ複製したソースで測る。[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) と [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) の回答による)
+    - ⏸️ 3.2. 最終仕様 (`261216-cplat-utility-macros-design.md`) の作成
+    - ⏸️ 3.3. 受入条件と整合性の確認
+    - ⏸️ 3.4. 最終仕様の承認の受付 (第 2 ゲート)
+- ⏸️ 4. 承認された最終仕様に従った作業の実施 (項目は回答の確定後に具体化する)
+    - ⏸️ 4.1. `app/cplat/prod/include/cplat/base/compiler.h` へのマクロの追加と、既存マクロの改名 (回答による)
+    - ⏸️ 4.2. cplat の公開ヘッダーの直書きの置き換えと、付け漏れの関数への属性の付与
+    - ⏸️ 4.3. cplat に依存する app (porter を含む) の該当箇所の移行
+    - ⏸️ 4.4. 正本ドキュメント・コード コメントへの永続的知見の反映 (`compiler.md`、`api-cheatsheet.md`、cplat の規範、共通の規範)
+    - ⏸️ 4.5. 局所テストおよび機械的検証 (Linux の `make` と `make test`、`.warn` の確認、Windows 側のセッションでの確認、使い捨ての確認用のソースでの警告の確認)
+    - ⏸️ 4.6. 受入条件への適合確認
+    - ⏸️ 4.7. 簡易 ADR (`lightadr.md`) の最終確認
+    - ⏸️ 4.8. 残課題一覧 (`backlog.md`) の再構築と整理
+- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
+
+## 対象と参照資料
+
+対象成果物: 未確定 (候補: `app/cplat/prod/include/cplat/base/compiler.h`、`app/cplat/prod/include/cplat/base/compiler.md`、書式の属性を直接書いている cplat の公開ヘッダー 7 ファイル、`app/cplat/prod/include/cplat/trace/tracer.h`、`app/cplat/docs/api-cheatsheet.md`、`app/cplat/docs/coding-guideline.md`、`app/general/docs/coding-guideline.md`、`app/cplat/test/src/libcplatTest/base/compilerTest/compilerTest.cc`、porter と override-sample と struct-meta の該当ファイル)
+
+今回の対象範囲: 未確定 (ご指示は「コンパイラや OS で書き方が変わるマクロの抽象化」。境界は [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界)、候補ごとの採否は Q-002 から Q-010 で確認します)
+
+書き込み可能な検討文書: この文書、検討用 Markdown (`discussion.md`)、簡易 ADR (`lightadr.md`)、残課題一覧 (`backlog.md`、必要時)
+
+参照資料と版:
+
+- ユーザーの指示 (2026-12-16 17:50 JST)。配列の要素数を求めるマクロ `ARRAY_SIZE` の例を示し、「こういった便利マクロを cplat に置くとすると、どこがいいか。また、他に候補はあるか」と質問のうえ、「上記の抽象化について案件ファイルを作成して。懸念や確認事項もすべて含み、候補を Fable に考えさせてください」と指示。
+- app/cplat の確定版 (HEAD)。作業ツリーには、別のエージェントによる公開の定数の改名の未コミットの変更があるため、件数は `git grep <pattern> HEAD` で数えました。
+- app/porter、ルートのリポジトリ、framework/testfw、framework/makefw の確定版 (HEAD)。
+- `app/general/docs/coding-guideline.md` (前提とする言語標準、マクロ、予約識別子の回避、整数演算の安全性、エラー処理と戻り値規約、制御構造の制限、restrict と inline の節)。
+- `app/cplat/docs/coding-guideline.md` (汎用ヘルパー マクロの名前、整数演算の安全性)、`app/cplat/prod/include/cplat/base/compiler.md`、`app/cplat/docs/api-cheatsheet.md`。
+- `app/general/docs/prompts/current/261215-char-array-size-design.md` (CPLAT_COUNTOF の仕様。実施中の案件)。
+- `framework/makefw/makefiles/_flags.mk` と `app/makepart.mk` (言語標準と警告の指定)。
+- GCC 8.5.0 (この環境のコンパイラ) と、その文書 (<https://gcc.gnu.org/onlinedocs/gcc-8.5.0/gcc/>)。
+- Microsoft の文書 (<https://learn.microsoft.com/en-us/cpp/>)。MSVC はこの環境で実行できないため、記憶している文書の内容に基づく記載で、URL の内容をこの作業では再確認していません。
+
+### 前提となる事実
+
+- 言語標準は C17 と C++17 です。C23 でだけ使える機能は、規範で使用しないと定めています。
+- Linux のコンパイラは GCC 8.5.0 です。`STRICT` の既定は `ON` で、`-Wpedantic` が付きます。app の警告の指定は `-Wall -Wextra -Wformat=2 -Wshadow -Wundef -Wpointer-arith -Wcast-qual -Wcast-align -Wswitch-enum -Wswitch-default -Wpacked -Wpadded -Wunknown-pragmas -Wconversion -Wsign-conversion` です。
+- Windows の警告の指定は `/W4` です。`/analyze` の指定はありません。`-Werror` と `/WX` は設定せず、警告は `.warn` ファイルと CI の成果物で確かめます。
+- `compiler.h` は Clang をサポート対象外とし、`COMPILER_UNKNOWN` に分類します。この環境に Clang はありません。
+- cplat の規範は、処理環境を表す既存のマクロ (`PLATFORM_*`、`COMPILER_*`、`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL`) の現行名を維持すると定めています。`CPLAT_COUNTOF` は `CPLAT_` を付けています。
+- framework は app を参照しません。testfw は cplat のマクロを使えません。
+
+### 候補の調査結果
+
+件数は、確定版 (HEAD) の C と C++ のソースとヘッダーに対する `git grep -E` の行数です。「cplat」は製品コード (`prod`) とテスト (`test`) の順、「app」は porter を除くルートの app です。正規表現による概数で、コメントの中の一致を含みます。
+
+Table: コンパイラや OS で書き方が変わる候補
+
+| ID | 候補 | GCC (Clang も同じ構文) | MSVC | C23 と C++ の標準 | 使用件数 | 結論 | 関連 Q |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C-01 | 書式の検査 | `__attribute__((format(printf, m, n)))` | 属性はない。SAL の `_Printf_format_string_` を `/analyze` で検査 | なし | cplat の公開ヘッダーに直書き 21 (printf 19、scanf 2)。testfw に `PRINTF_ATTR` など 17 行。属性のない関数が 6 | 推奨する | Q-002 から Q-005 |
+| C-02 | 戻り値の無視の警告 | `__attribute__((warn_unused_result))`。`(void)` で抑止できない | `_Check_return_` (`/analyze`)。C++17 は `[[nodiscard]]` | C23 と C++17 の `[[nodiscard]]` | 直書き 0。`(void)cplat_xxx(...)` が cplat 388 と 644、porter 242、app 264 | 条件付き (この案件では見送りを推奨) | Q-007 |
+| C-03 | fallthrough | `__attribute__((fallthrough))`、または認識されるコメント | C に印はない。C++17 は `[[fallthrough]]` | C23 と C++17 の `[[fallthrough]]` | 属性 0。コメントが porter に 2 | 推奨する (効果は小) | Q-006 |
+| C-04 | 未使用の引数と変数 | `__attribute__((unused))`、`(void)name;` | `UNREFERENCED_PARAMETER`、`(void)name;` (C4100 を抑止) | C23 と C++17 の `[[maybe_unused]]` | 属性 0。`(void)name;` が cplat 151 と 154、porter 53、app 53、testfw 1685 | 置かない | Q-010 |
+| C-05 | 廃止の印 | `__attribute__((deprecated("...")))` | `__declspec(deprecated("..."))` | C23 と C++14 の `[[deprecated]]` | 0 | 置かない | Q-010 |
+| C-06 | 戻らない関数 | `__attribute__((noreturn))` | `__declspec(noreturn)` | C11 の `_Noreturn` (C++ で使えない)、C23 と C++11 の `[[noreturn]]` | `NO_RETURN` が既存。使用 1 (`abort.h`)。テストに `[[noreturn]]` が 1 | 既存のまま (改名だけを確認) | Q-013 |
+| C-07 | `likely` と `unlikely` | `__builtin_expect` | C に同等の機能はない | C++20 の `[[likely]]` | 0 | 置かない | Q-010 |
+| C-08 | `restrict` | `restrict` (C)、`__restrict` (C++) | `restrict` (C11 以降の指定)、`__restrict` | C99 の `restrict`。C++ にはない | 0 | 置かない | Q-010 |
+| C-09 | `packed` | `__attribute__((packed))` | `#pragma pack` | なし | 0 | 置かない | Q-010 |
+| C-10 | `alignof` と `alignas` | `_Alignof`、`__alignof__` | `_Alignof` (C11 以降の指定)、`__alignof` | C11 の `_Alignof` と `<stdalign.h>`、C++11 の `alignof` | `_Alignof` と `alignof` が cplat 20 と 34、app 10。`<stdalign.h>` は 0 | 置かない | Q-010 |
+| C-11 | `static_assert` | `_Static_assert`、`<assert.h>` の `static_assert` | 同じ (C11 以降の指定) | C11 と C++11 | `static_assert` が cplat 225 と 118、porter 179、app 38 | 置かない (規範で統一済み) | Q-010 |
+| C-12 | 関数名 | `__func__`、`__FUNCTION__`、`__PRETTY_FUNCTION__` | `__func__`、`__FUNCTION__`、`__FUNCSIG__` | C99 と C++11 の `__func__` | `__func__` が cplat 2 と 565、porter 7、app 5、testfw 450。ほかは 0 | 置かない | Q-010 |
+| C-13 | デバッグ ブレーク | `__builtin_trap`、`raise(SIGTRAP)` | `__debugbreak` | なし | 0 | 置かない | Q-010 |
+| C-14 | 到達しない箇所 | `__builtin_unreachable` | `__assume(0)` | C23 の `unreachable`、C++23 の `std::unreachable` | 0 | 置かない | Q-010 |
+| C-15 | ビット演算の組み込み | `__builtin_popcount`、`__builtin_clz` など | `__popcnt`、`_BitScanForward` など | C23 の `<stdbit.h>`、C++20 の `<bit>` | 0 | 置かない | Q-010 |
+| C-16 | 整数のオーバーフローの検査 | `__builtin_add_overflow` など | `<intsafe.h>` の `SizeTAdd` など | C23 の `<stdckdint.h>` | 組み込み 0 (規範で禁止)。手書きの事前検査の候補が cplat 11 と 18、porter 26、app 15 | 条件付き (関数として別の案件を推奨) | Q-008 |
+| C-17 | バイト オーダーの変換 | `__builtin_bswap32`、`htonl` など | `_byteswap_ulong`、`htonl` など | C23 の `<stdbit.h>` のエンディアンの判定だけ | cplat の `cplat_hton16` などが既存。関連の行が cplat 24 と 115、porter 222 | 置かない (既存の関数で足りる) | Q-010 |
+| C-18 | ゼロ クリア | `memset`、`explicit_bzero` | `memset`、`SecureZeroMemory` | C23 の `memset_explicit` | `memset(..., 0, ...)` が cplat 146 と 75、porter 144、app 29 | 置かない (規範と `memory_lock.h` で足りる) | Q-010 |
+| C-19 | 配列の要素数 | なし (カーネルの `ARRAY_SIZE` はユーザー空間にない) | `_countof`、`ARRAYSIZE` | C2y の `_Countof`、C++17 の `std::size` | `CPLAT_COUNTOF` が既存 (cplat 11 と 14)。割り算の直書きが cplat 42 と 175、porter 32、app 22 (char 配列の容量の案件が移行中) | 対象外 (追加済み) | Q-023 |
+| C-20 | 型の幅の検査 | `static_assert(sizeof(型) == 値, ...)` | 同じ | 同じ | `sizeof` と数値の比較が cplat 51 と 22、porter 18、app 14 | 置かない | Q-010 |
+| C-21 | 警告の抑止 | `#pragma GCC diagnostic`、`_Pragma` | `#pragma warning`、`__pragma` | なし | cplat 16 と 6 (うち C4206 の抑止が 13)、porter 4、app 6、testfw 28 | 置かない | Q-010 |
+| C-22 | シンボルの可視性 | `__attribute__((visibility("default")))` | `__declspec(dllexport)` | なし | `CPLAT_EXPORT` と `dll_exports.h` が既存 | 対象外 (既存) | なし |
+| C-23 | ライブラリの読み込み時の処理 | `__attribute__((constructor))` | `DllMain` | なし | `shared_lib_lifecycle.h` が既存 | 対象外 (既存) | なし |
+| C-24 | インラインの強制と抑止、スレッド ローカル | `always_inline`、`noinline`、`_Thread_local` | `__forceinline`、`__declspec(noinline)`、`__declspec(thread)` | C11 の `_Thread_local`、C++11 の `thread_local` | `FORCE_INLINE` の使用 0、`NO_INLINE` 3、`THREAD_LOCAL` 2 | 既存のまま (改名だけを確認) | Q-013 |
+
+Table: 標準の C で書ける便利マクロの候補
+
+| ID | 候補 | 書き方 | 使用件数 | 懸念 | 結論 | 関連 Q |
+| --- | --- | --- | --- | --- | --- | --- |
+| C-25 | stringify と連結 | `#` と `##` の 2 段のマクロ | 定義は override-sample のテストの 1 ファイル。cplat に非公開の `CPLAT_DLL_PP_CAT`、testfw に `CAT` | 使用が少ない。MSVC は `/Zc:preprocessor` を指定済みで、展開の差は出にくい | 置かない (Q-001 が B の場合は候補) | Q-009 |
+| C-26 | `container_of` | `(type *)((char *)(pointer) - offsetof(type, member))` | Windows 専用のファイルが SDK の `CONTAINING_RECORD` を 2 か所で使用 | 型の検査がない。`-Wcast-qual` と `-Wcast-align` への配慮が要る | 置かない | Q-009 |
+| C-27 | メンバーの大きさ | `sizeof(((type *)0)->member)` | porter 3、struct-meta の生成器の出力 2 | 生成器の出力は cplat に依存しない契約に関わる | 置かない (Q-001 が B の場合は候補) | Q-009 |
+| C-28 | MIN と MAX | 三項演算子のマクロ、または GCC の文の式 | マクロの定義 0。C++ は `std::min` と `std::max` | 引数の 2 回の評価、三項演算子の禁止、型の混在の警告、文の式は `-Wpedantic` の警告で MSVC では使えない | 置かない | Q-009 |
+| C-29 | 切り上げと整列 | `((value + (alignment - 1)) & ~(alignment - 1))` | cplat の hashtable に検査付きの関数 | 加算のオーバーフローの検査が要る | 置かない | Q-009 |
+| C-30 | ビットの定数 | `(1U << index)` | porter に定義 1。シフトの定数が cplat 11、porter 34 | 幅と符号の指定が要る | 置かない | Q-009 |
+
+### 試しのコンパイルの結果
+
+一時ディレクトリの使い捨てのソースを、GCC 8.5.0 で `-std=c17` と `-std=c++17` (どちらも `-Wpedantic -Wall -Wextra`) でコンパイルした結果です。MSVC では確かめていません。
+
+| 確かめたこと | C17 | C++17 |
+| --- | --- | --- |
+| マクロ経由の `format(printf, ...)` が、書式と引数の不一致を警告する | 警告する (`-Wformat=`) | 警告する |
+| 関数ポインターの typedef に `format` の属性を付けられる | 通る | 通る |
+| `__attribute__((fallthrough));` が注釈のない fallthrough の警告を抑止する | 抑止する。`-Wpedantic` の警告なし | 同じ |
+| `/* fall through */` のコメントが警告を抑止する | 抑止する | 抑止する |
+| 注釈のない fallthrough が警告になる | 警告する (`-Wimplicit-fallthrough=`) | 警告する |
+| `__attribute__((fallthrough));` を `switch` の外に書く | コンパイル エラー | 未確認 |
+| `warn_unused_result` を付けた関数の呼び出しに `(void)` を付ける | 警告が残る (`-Wunused-result`) | 警告が残る |
+| `[[nodiscard]]` を付けた関数の呼び出しに `(void)` を付ける | `[[nodiscard]]` がコンパイル エラー | 警告なし |
+| `[[noreturn]]` と `[[fallthrough]]` | コンパイル エラー | 通る |
+| `_Noreturn` と `_Alignof` | 通る | コンパイル エラー |
+| 属性のある宣言の後に、属性のない再宣言と定義を書く (mock と同じ形) | 通る。属性は引き継がれる | 未確認 |
+| `__attribute__((unused))`、`__attribute__((deprecated("...")))`、`__builtin_unreachable`、`__builtin_expect`、`__builtin_trap` | 通る | 通る |
+| `<assert.h>` の `static_assert` と `<stdalign.h>` の `alignof` | 通る | 通る |
+| GCC の文の式で書いた MIN に `int` と `unsigned` を渡す (app の警告の指定) | `-Wpedantic`、`-Wsign-compare`、`-Wsign-conversion` の警告 | 未確認 |
+
+### 確かめられなかった点
+
+- MSVC での動作のすべて (空に展開したマクロを宣言の末尾に置いた場合のコンパイル、`[[fallthrough]]` と `[[nodiscard]]` の C++17 での動作、SAL の注釈の検査、C での C23 の属性への対応)。
+- Clang での動作。
+- 属性のない 6 関数に属性を付けた場合に、新しく出る警告の件数 (ビルドを伴うため、作業 WBS の 3.1 で測ります)。
+- `(void)cplat_xxx(...)` の件数は行単位の正規表現によるもので、複数行にまたがる呼び出しを含みません。
+
+## 観点別の確認
+
+| 観点 | 状態 | 根拠・関連 Q |
+| --- | --- | --- |
+| 目的・利用者 | 未解決 | 目的はユーザーの指示 (コンパイラや OS で書き方が変わるマクロの抽象化) で示されています。対象の境界は [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界)、利用者への義務づけは [Q-016](261216-cplat-utility-macros-discussion.md#q-016-規範での使用の義務づけ) |
+| 範囲・境界 | 未解決 | [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界)、[Q-002](261216-cplat-utility-macros-discussion.md#q-002-書式検査マクロの採否)、[Q-003](261216-cplat-utility-macros-discussion.md#q-003-sal-の書式注釈の採否)、[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い)、[Q-006](261216-cplat-utility-macros-discussion.md#q-006-fallthrough-マクロの採否)、[Q-007](261216-cplat-utility-macros-discussion.md#q-007-戻り値の無視の警告の採否)、[Q-008](261216-cplat-utility-macros-discussion.md#q-008-整数オーバーフロー検査の扱い)、[Q-009](261216-cplat-utility-macros-discussion.md#q-009-標準-c-で書ける便利マクロの採否)、[Q-010](261216-cplat-utility-macros-discussion.md#q-010-置かない候補の再検討)、[Q-015](261216-cplat-utility-macros-discussion.md#q-015-既存の直書きの移行範囲)、[Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) |
+| 入力・根拠 | 未解決 | 件数と GCC の動作は「[候補の調査結果](#候補の調査結果)」と「[試しのコンパイルの結果](#試しのコンパイルの結果)」で確認済みです。MSVC の動作と、新しく出る警告の件数が未確認です (「[確かめられなかった点](#確かめられなかった点)」) |
+| 整合性・依存関係 | 未解決 | 規範の文言と `CPLAT_COUNTOF` の食い違いは [Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) と [Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲)、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義)。置き場所は [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所)。実施中の案件との順序は [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序)。mock は [Q-019](261216-cplat-utility-macros-discussion.md#q-019-mock-の宣言への属性の付与) |
+| 実現性・例外 | 未解決 | Clang は [Q-004](261216-cplat-utility-macros-discussion.md#q-004-clang-での属性の有効化)、C23 の分岐は [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)、警告の増加は [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) |
+| 受入条件・検証 | 未解決 | [Q-017](261216-cplat-utility-macros-discussion.md#q-017-機械検査の方法)、[Q-020](261216-cplat-utility-macros-discussion.md#q-020-検証方法)、[Q-022](261216-cplat-utility-macros-discussion.md#q-022-置かない候補の記録先) |
+
+## 質問一覧
+
+| Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
+| --- | --- | --- | --- | --- |
+| [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) | 案件の範囲の境界 | 未回答 | Q-009、Q-010 | 未反映 |
+| [Q-002](261216-cplat-utility-macros-discussion.md#q-002-書式検査マクロの採否) | 書式検査マクロの採否 | 未回答 | Q-003、Q-004、Q-005、Q-015 | 未反映 |
+| [Q-003](261216-cplat-utility-macros-discussion.md#q-003-sal-の書式注釈の採否) | SAL の書式注釈の採否 | 未回答 | Q-002 | 未反映 |
+| [Q-004](261216-cplat-utility-macros-discussion.md#q-004-clang-での属性の有効化) | Clang での属性の有効化 | 未回答 | Q-002、Q-006 | 未反映 |
+| [Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) | 書式の属性の付け漏れの扱い | 未回答 | Q-002、Q-015、Q-018 | 未反映 |
+| [Q-006](261216-cplat-utility-macros-discussion.md#q-006-fallthrough-マクロの採否) | fallthrough マクロの採否 | 未回答 | Q-004、Q-016、Q-024 | 未反映 |
+| [Q-007](261216-cplat-utility-macros-discussion.md#q-007-戻り値の無視の警告の採否) | 戻り値の無視の警告の採否 | 未回答 | Q-019、Q-024 | 未反映 |
+| [Q-008](261216-cplat-utility-macros-discussion.md#q-008-整数オーバーフロー検査の扱い) | 整数オーバーフロー検査の扱い | 未回答 | Q-010 | 未反映 |
+| [Q-009](261216-cplat-utility-macros-discussion.md#q-009-標準-c-で書ける便利マクロの採否) | 標準 C で書ける便利マクロの採否 | 未回答 | Q-001 (A の場合は回答不要) | 未反映 |
+| [Q-010](261216-cplat-utility-macros-discussion.md#q-010-置かない候補の再検討) | 置かない候補の再検討 | 未回答 | Q-001、Q-008、Q-022 | 未反映 |
+| [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所) | 新設マクロの置き場所 | 未回答 | Q-012、Q-013 | 未反映 |
+| [Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) | 新設マクロの接頭辞 | 未回答 | Q-011、Q-013 | 未反映 |
+| [Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲) | 既存マクロの改名の範囲 | 未回答 | Q-012、Q-014、Q-021 | 未反映 |
+| [Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義) | 旧名の互換定義 | 未回答 | Q-013 (B の場合は回答不要) | 未反映 |
+| [Q-015](261216-cplat-utility-macros-discussion.md#q-015-既存の直書きの移行範囲) | 既存の直書きの移行範囲 | 未回答 | Q-002、Q-005、Q-006、Q-016 | 未反映 |
+| [Q-016](261216-cplat-utility-macros-discussion.md#q-016-規範での使用の義務づけ) | 規範での使用の義務づけ | 未回答 | Q-015、Q-017 | 未反映 |
+| [Q-017](261216-cplat-utility-macros-discussion.md#q-017-機械検査の方法) | 機械検査の方法 | 未回答 | Q-016 | 未反映 |
+| [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) | 属性の追加で増える警告の扱い | 未回答 | Q-005、Q-020 | 未反映 |
+| [Q-019](261216-cplat-utility-macros-discussion.md#q-019-mock-の宣言への属性の付与) | mock の宣言への属性の付与 | 未回答 | Q-005、Q-007、Q-020 | 未反映 |
+| [Q-020](261216-cplat-utility-macros-discussion.md#q-020-検証方法) | 検証方法 | 未回答 | Q-018、Q-019、Q-023 | 未反映 |
+| [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序) | char 配列の容量の案件との順序 | 未回答 | Q-013、Q-023 | 未反映 |
+| [Q-022](261216-cplat-utility-macros-discussion.md#q-022-置かない候補の記録先) | 置かない候補の記録先 | 未回答 | Q-010 | 未反映 |
+| [Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) | CPLAT_COUNTOF の扱い | 未回答 | Q-020、Q-021 | 未反映 |
+| [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐) | C23 の属性構文への分岐 | 未回答 | Q-006、Q-007 | 未反映 |
+
+## 対象成果物と合意版
+
+最終仕様の設計書: `261216-cplat-utility-macros-design.md`
+
+検討用 Markdown の合意版 (第 1 ゲート): 未確定
+
+最終仕様の合意版 (第 2 ゲート): 未承認
+
+更新予定の成果物: 未確定 (候補は「[対象と参照資料](#対象と参照資料)」の対象成果物の行)
+
+受入条件: 未確定
+
+## 経緯
+
+| 日時 (JST) | 出来事 | 内容・参照先 |
+| --- | --- | --- |
+| 2026-12-16 17:50 | 案件の開始 | ユーザーの指示で開始。候補の洗い出しと案件文書の作成を Fable に委譲 |
+| 2026-12-16 18:03 | 検討用 Markdown の版 1 の作成 | 全体管理文書と検討用 Markdown を作成。候補 30 件を調査し、質問 [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐) を提示 |
+
+## 反映と検証の記録
+
+未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
