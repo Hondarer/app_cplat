@@ -166,7 +166,7 @@ cplat_sym_loader_entry *const fobj_array[] = {
 ### ロード時に設定ファイルを読む
 
 ```c
-int rc = cplat_sym_loader_init(fobj_array, fobj_length, configpath);
+int rc = cplat_sym_loader_init(fobj_array, fobj_count, configpath);
 if (rc != CPLAT_OK && rc != CPLAT_SKIPPED) {
     /* 設定の読み込みまたは適用の失敗を処理する */
 }
@@ -195,7 +195,7 @@ return fp(a, b, result);
 ### 明示的アンロード前に解放する
 
 ```c
-if (cplat_sym_loader_dispose(fobj_array, fobj_length) != CPLAT_OK) {
+if (cplat_sym_loader_dispose(fobj_array, fobj_count) != CPLAT_OK) {
     /* アンロードせずに解放を再試行する */
 }
 ```

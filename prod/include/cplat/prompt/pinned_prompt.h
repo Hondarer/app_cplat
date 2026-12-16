@@ -169,10 +169,10 @@ extern "C"
  *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
  *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
  *  プロンプト文字列または入力履歴を保持するメモリを確保できない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します (端末復元失敗時は @ref CPLAT_ERR_UNKNOWN を優先)。\n
- *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
+ *  入力の上限は作成時の input_max_size (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
  *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
  *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
- *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
+ *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は len を 0 にし、確保済みの data を空文字列にします。\n
  *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
  *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
  *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -209,10 +209,10 @@ extern "C"
  *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
  *  プロンプト文字列または入力履歴を保持するメモリを確保できない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します (端末復元失敗時は @ref CPLAT_ERR_UNKNOWN を優先)。\n
  *  書式化に失敗した場合、または書式化のためのメモリを確保できない場合は、空のプロンプトで入力を続けます。\n
- *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
+ *  入力の上限は作成時の input_max_size (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
  *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
  *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
- *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
+ *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は len を 0 にし、確保済みの data を空文字列にします。\n
  *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
  *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
  *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -245,10 +245,10 @@ extern "C"
  *
  *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
  *  ハンドラーを復元できた場合は、初期値を適用せず画面制御を行わない共通の行入力へフォールバックします。\n
- *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
+ *  入力の上限は作成時の input_max_size (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
  *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
  *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
- *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
+ *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は len を 0 にし、確保済みの data を空文字列にします。\n
  *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
  *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
  *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -288,10 +288,10 @@ extern "C"
      *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
      *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
      *  プロンプト文字列または入力履歴を保持するメモリを確保できない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します (端末復元失敗時は @ref CPLAT_ERR_UNKNOWN を優先)。\n
-     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
+     *  入力の上限は作成時の input_max_size (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
      *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
      *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
-     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
+     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は len を 0 にし、確保済みの data を空文字列にします。\n
      *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
      *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
      *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -333,7 +333,7 @@ extern "C"
      *  初期値は、端末かどうかによらず次の規則で検証し、受け入れられない場合は入力を受け付けずに戻ります。
      *  - 改行などの制御文字 (0x01 から 0x1F、および 0x7F) を含む場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *    入力欄は 1 行のためです。
-     *  - NUL 終端を含めて入力欄の上限 (@ref cplat_prompt_options::input_max_bytes) を超える場合は
+     *  - NUL 終端を含めて入力欄の上限 (@ref cplat_prompt_options::input_max_size) を超える場合は
      *    @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
      *    途中で切り詰めると、UTF-8 の文字の途中で切れた値を編集させることになるためです。
      *
@@ -343,10 +343,10 @@ extern "C"
      *  ハンドラーを復元できた場合は、cplat_pinned_prompt_readline_at() と同じく共通の行入力へ
      *  フォールバックし、初期値を使用しません。入力側が行全体を与えるためです。\n
      *  プロンプト文字列、入力履歴、または初期値のためのメモリを確保できない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します (端末復元失敗時は @ref CPLAT_ERR_UNKNOWN を優先)。\n
-     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
+     *  入力の上限は作成時の input_max_size (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
      *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
      *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
-     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
+     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は len を 0 にし、確保済みの data を空文字列にします。\n
      *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
      *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
      *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n
@@ -387,10 +387,10 @@ extern "C"
      *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
      *  プロンプト文字列または入力履歴を保持するメモリを確保できない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します (端末復元失敗時は @ref CPLAT_ERR_UNKNOWN を優先)。\n
      *  書式化に失敗した場合、または書式化のためのメモリを確保できない場合は、空のプロンプトで入力を続けます。\n
-     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
+     *  入力の上限は作成時の input_max_size (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
      *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
      *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
-     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
+     *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は len を 0 にし、確保済みの data を空文字列にします。\n
      *  OS の入力エラーは @ref CPLAT_ERR_EOF と区別して @ref CPLAT_ERR_UNKNOWN を返します。\n
      *  端末設定または SIGWINCH ハンドラーの復元に失敗した場合は、行入力へフォールバックせず、
      *  入力結果より優先して @ref CPLAT_ERR_UNKNOWN を返します。\n

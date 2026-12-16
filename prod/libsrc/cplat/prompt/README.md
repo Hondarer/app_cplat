@@ -39,13 +39,13 @@ short-title: "prompt"
 - `cplat_pinned_prompt_create(NULL)` は既定設定で pinned prompt ハンドルを作成します。
 - `cplat_prompt_options` と `cplat_pinned_prompt_options.input` は、履歴数、入力バッファー初期容量、入力バッファー最大容量を指定します。
 - `history_max == 0` は `CPLAT_PROMPT_HISTORY_DEFAULT` を使います。
-- `input_max_bytes == 0` は `CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE` を使います。
+- `input_max_size == 0` は `CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE` を使います。
 - `cplat_pinned_prompt_readline()` は Enter で `CPLAT_OK`、EOF で `CPLAT_ERR_EOF`、Ctrl+C または `cplat_pinned_prompt_stop_input()` による中止で `CPLAT_ERR_CANCELED` を返します (端末復元に失敗した場合は `CPLAT_ERR_UNKNOWN` を優先します)。
 - `cplat_pinned_prompt_stop_input()` は標準入力を閉じずに入力待機を終了させ、ハンドル破棄まで入力中止状態を保持します。描画用 mutex を取得しないため別スレッドの出力中も相互に待機せず、Ctrl+C と異なりハンドル再利用はできません。非同期シグナル セーフではないため、シグナル ハンドラーから直接呼び出さず、`cplat_pinned_prompt_dispose()` とは並行実行しないでください。
 - 標準入力はプロンプト API が専有します。`scanf`・`fgets`・`read` などを同じ標準入力へ混用せず、`cplat_prompt` と `cplat_pinned_prompt` の入力関数呼び出しはプロセス全体で直列化してください。
 - 通常プロンプトと固定プロンプトは、確定した入力を切り詰めずに `cplat_line_buffer` に格納します。BOM は取り除かず、`lines_read` は変更しません。
-- 端末以外からの入力が `input_max_bytes` (終端の NUL を含む) を超えると、行末まで読み捨てて `CPLAT_ERR_LIMIT_EXCEEDED` を返します。次の呼び出しでは次の行の先頭から読みます。
-- 行の領域を広げられない場合は `CPLAT_ERR_OUT_OF_MEMORY` を返します。入力に失敗すると、`length` を 0 にし、確保済みの `data` を空文字列にします。
+- 端末以外からの入力が `input_max_size` (終端の NUL を含む) を超えると、行末まで読み捨てて `CPLAT_ERR_LIMIT_EXCEEDED` を返します。次の呼び出しでは次の行の先頭から読みます。
+- 行の領域を広げられない場合は `CPLAT_ERR_OUT_OF_MEMORY` を返します。入力に失敗すると、`len` を 0 にし、確保済みの `data` を空文字列にします。
 - 履歴リングは `cplat_pinned_prompt_readline()` / `cplat_pinned_prompt_readline_fmt()` の呼び出し元ごとに分かれます。
 - `cplat_pinned_prompt_write()` と `cplat_pinned_prompt_printf()` は、入力中でも呼び出せます。
 - `cplat_pinned_prompt_write()` は渡されたバイト列だけを書き込み、改行を自動追加しません。

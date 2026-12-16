@@ -36,7 +36,7 @@ static void free_name_pairs(cplat_sym_loader_name_pair *list, size_t count);
 static void free_reject_items(cplat_sym_loader_reject_item *list, size_t count);
 static void free_usable_items(cplat_sym_loader_usable *list, size_t count);
 static int release_loaded_lists(cplat_sym_loader_entry *entry);
-static cplat_sym_loader_entry *find_entry(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length,
+static cplat_sym_loader_entry *find_entry(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count,
                                           const char *func_key);
 static int ensure_impl(cplat_sym_loader_entry *entry, const char *configpath);
 static void mark_storage_failure(cplat_sym_loader_entry *entry, const char *configpath);
@@ -44,20 +44,20 @@ static int append_name_pair(cplat_sym_loader_name_pair **list, size_t *count, co
                             const char *func_name);
 static int move_name_to_duplicates(cplat_sym_loader_entry_impl *impl, char *lib_name, char *func_name);
 static int move_pending_to_duplicates(cplat_sym_loader_entry_impl *impl);
-static int install_targets(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length, const char *func_key,
+static int install_targets(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count, const char *func_key,
                            cplat_sym_loader_name_pair *list, size_t count, const char *configpath);
 static int append_object_value(const cJSON *object, cplat_sym_loader_name_pair **list, size_t *count);
 static int append_array_targets(const cJSON *array, cplat_sym_loader_name_pair **list, size_t *count);
-static int mark_key_storage_failure(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length, const char *func_key,
+static int mark_key_storage_failure(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count, const char *func_key,
                                     const char *configpath);
-static int handle_property(const cJSON *item, cplat_sym_loader_entry *const *fobj_array, size_t fobj_length,
+static int handle_property(const cJSON *item, cplat_sym_loader_entry *const *fobj_array, size_t fobj_count,
                            const char *configpath);
-static void begin_apply(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length);
-static int finish_absent_keys(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length);
+static void begin_apply(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count);
+static int finish_absent_keys(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count);
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_sym_loader_apply_config(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length, const char *configpath)
+int cplat_sym_loader_apply_config(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count, const char *configpath)
 {
     FILE *fp;
     char *buffer;
@@ -152,18 +152,18 @@ int cplat_sym_loader_apply_config(cplat_sym_loader_entry *const *fobj_array, siz
         goto out_free_json;
     }
 
-    begin_apply(fobj_array, fobj_length);
+    begin_apply(fobj_array, fobj_count);
     applied = CPLAT_OK;
 
     for (entry = root->child; entry != NULL; entry = entry->next)
     {
-        if (handle_property(entry, fobj_array, fobj_length, configpath) != 0)
+        if (handle_property(entry, fobj_array, fobj_count, configpath) != 0)
         {
             applied = CPLAT_ERR_UNKNOWN;
         }
     }
 
-    if (finish_absent_keys(fobj_array, fobj_length) != 0)
+    if (finish_absent_keys(fobj_array, fobj_count) != 0)
     {
         applied = CPLAT_ERR_UNKNOWN;
     }
@@ -183,16 +183,16 @@ out_close:
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_length, const char *configpath)
+int cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_count, const char *configpath)
 {
     size_t index;
 
-    if ((fobj_length > 0u) && (fobj_array == NULL))
+    if ((fobj_count > 0u) && (fobj_array == NULL))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    for (index = 0; index < fobj_length; index++)
+    for (index = 0; index < fobj_count; index++)
     {
         if (fobj_array[index] == NULL)
         {
@@ -200,7 +200,7 @@ int cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array, const size_
         }
     }
 
-    for (index = 0; index < fobj_length; index++)
+    for (index = 0; index < fobj_count; index++)
     {
         if ((fobj_array[index]->impl != NULL) && (fobj_array[index]->impl->release_pending != 0))
         {
@@ -208,7 +208,7 @@ int cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array, const size_
         }
     }
 
-    return cplat_sym_loader_apply_config(fobj_array, fobj_length, configpath);
+    return cplat_sym_loader_apply_config(fobj_array, fobj_count, configpath);
 }
 
 static void free_name_pairs(cplat_sym_loader_name_pair *list, size_t count)
@@ -302,7 +302,7 @@ static int release_loaded_lists(cplat_sym_loader_entry *entry)
     return 0;
 }
 
-static cplat_sym_loader_entry *find_entry(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length,
+static cplat_sym_loader_entry *find_entry(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count,
                                           const char *func_key)
 {
     size_t index;
@@ -312,7 +312,7 @@ static cplat_sym_loader_entry *find_entry(cplat_sym_loader_entry *const *fobj_ar
         return NULL;
     }
 
-    for (index = 0; index < fobj_length; index++)
+    for (index = 0; index < fobj_count; index++)
     {
         cplat_sym_loader_entry *cache = fobj_array[index];
 
@@ -487,10 +487,10 @@ static int move_pending_to_duplicates(cplat_sym_loader_entry_impl *impl)
 }
 
 /* list の所有権を受け取ります。失敗したときも解放します。 */
-static int install_targets(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length, const char *func_key,
+static int install_targets(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count, const char *func_key,
                            cplat_sym_loader_name_pair *list, size_t count, const char *configpath)
 {
-    cplat_sym_loader_entry *entry = find_entry(fobj_array, fobj_length, func_key);
+    cplat_sym_loader_entry *entry = find_entry(fobj_array, fobj_count, func_key);
 
     if (entry == NULL)
     {
@@ -598,10 +598,10 @@ static int append_array_targets(const cJSON *array, cplat_sym_loader_name_pair *
     return 0;
 }
 
-static int mark_key_storage_failure(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length, const char *func_key,
+static int mark_key_storage_failure(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count, const char *func_key,
                                     const char *configpath)
 {
-    cplat_sym_loader_entry *entry = find_entry(fobj_array, fobj_length, func_key);
+    cplat_sym_loader_entry *entry = find_entry(fobj_array, fobj_count, func_key);
 
     if (entry == NULL)
     {
@@ -618,7 +618,7 @@ static int mark_key_storage_failure(cplat_sym_loader_entry *const *fobj_array, s
     return -1;
 }
 
-static int handle_property(const cJSON *item, cplat_sym_loader_entry *const *fobj_array, size_t fobj_length,
+static int handle_property(const cJSON *item, cplat_sym_loader_entry *const *fobj_array, size_t fobj_count,
                            const char *configpath)
 {
     const char *func_key;
@@ -637,10 +637,10 @@ static int handle_property(const cJSON *item, cplat_sym_loader_entry *const *fob
         if (append_object_value(item, &list, &count) < 0)
         {
             free_name_pairs(list, count);
-            return mark_key_storage_failure(fobj_array, fobj_length, func_key, configpath);
+            return mark_key_storage_failure(fobj_array, fobj_count, func_key, configpath);
         }
 
-        return install_targets(fobj_array, fobj_length, func_key, list, count, configpath);
+        return install_targets(fobj_array, fobj_count, func_key, list, count, configpath);
     }
 
     if (cjson_app_cJSON_IsArray(item) != 0)
@@ -648,16 +648,16 @@ static int handle_property(const cJSON *item, cplat_sym_loader_entry *const *fob
         if (append_array_targets(item, &list, &count) != 0)
         {
             free_name_pairs(list, count);
-            return mark_key_storage_failure(fobj_array, fobj_length, func_key, configpath);
+            return mark_key_storage_failure(fobj_array, fobj_count, func_key, configpath);
         }
 
-        return install_targets(fobj_array, fobj_length, func_key, list, count, configpath);
+        return install_targets(fobj_array, fobj_count, func_key, list, count, configpath);
     }
 
     return 0;
 }
 
-static void begin_apply(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length)
+static void begin_apply(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count)
 {
     size_t index;
 
@@ -666,7 +666,7 @@ static void begin_apply(cplat_sym_loader_entry *const *fobj_array, size_t fobj_l
         return;
     }
 
-    for (index = 0; index < fobj_length; index++)
+    for (index = 0; index < fobj_count; index++)
     {
         cplat_sym_loader_entry *entry = fobj_array[index];
 
@@ -681,7 +681,7 @@ static void begin_apply(cplat_sym_loader_entry *const *fobj_array, size_t fobj_l
 }
 
 /* 読み直せたファイルにキーが無いエントリは、移譲先 0 件として再試行を終えます。 */
-static int finish_absent_keys(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length)
+static int finish_absent_keys(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count)
 {
     size_t index;
     int failed = 0;
@@ -691,7 +691,7 @@ static int finish_absent_keys(cplat_sym_loader_entry *const *fobj_array, size_t 
         return 0;
     }
 
-    for (index = 0; index < fobj_length; index++)
+    for (index = 0; index < fobj_count; index++)
     {
         cplat_sym_loader_entry *entry = fobj_array[index];
         cplat_sym_loader_entry_impl *impl;

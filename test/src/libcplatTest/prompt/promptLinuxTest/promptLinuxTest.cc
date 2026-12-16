@@ -634,13 +634,13 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_limit_exceeded)
 
     // [確認_異常系] - 3 回目の prompt_platform_read_line() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, prompt_platform_read_line(&handle_, &buf, 5U));
-    EXPECT_EQ(0U, buf.length); // [確認_異常系] - 上限超過時に長さが 0 になること。
+    EXPECT_EQ(0U, buf.len);     // [確認_異常系] - 上限超過時に長さが 0 になること。
     EXPECT_STREQ("", buf.data); // [確認_異常系] - buf が "" であること。
 
     // [確認_正常系] - 4 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, &buf, 5U));
     EXPECT_STREQ("\xef\xbb\xbfZ", buf.data); // [確認_正常系] - 次の行の BOM を含めて返すこと。
-    EXPECT_EQ(4U, buf.length); // [確認_正常系] - BOM を含む長さが 4 であること。
+    EXPECT_EQ(4U, buf.len);                  // [確認_正常系] - BOM を含む長さが 4 であること。
     EXPECT_EQ(0U, buf.lines_read); // [確認_正常系] - 読み捨てた行も行数に含めないこと。
 
     // [確認_正常系] - 5 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。

@@ -41,11 +41,11 @@ static uint64_t to_limit_bytes(rlim_t os_limit);
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_stack_limit_linux_get(uint64_t *soft_limit_bytes_out, uint64_t *hard_limit_bytes_out, cplat_error *detail_out)
+int cplat_stack_limit_linux_get(uint64_t *soft_limit_size_out, uint64_t *hard_limit_size_out, cplat_error *detail_out)
 {
     struct rlimit os_limit;
 
-    if ((soft_limit_bytes_out == NULL) || (hard_limit_bytes_out == NULL))
+    if ((soft_limit_size_out == NULL) || (hard_limit_size_out == NULL))
     {
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
@@ -55,15 +55,15 @@ int cplat_stack_limit_linux_get(uint64_t *soft_limit_bytes_out, uint64_t *hard_l
         return cplat_internal_error_report_errno(detail_out, errno);
     }
 
-    *soft_limit_bytes_out = to_limit_bytes(os_limit.rlim_cur);
-    *hard_limit_bytes_out = to_limit_bytes(os_limit.rlim_max);
+    *soft_limit_size_out = to_limit_bytes(os_limit.rlim_cur);
+    *hard_limit_size_out = to_limit_bytes(os_limit.rlim_max);
 
     return cplat_internal_error_report_success(detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_bytes_out, cplat_error *detail_out)
+int cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_size_out, cplat_error *detail_out)
 {
     struct rlimit os_limit;
 
@@ -74,9 +74,9 @@ int cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_bytes_out, 
 
     if (os_limit.rlim_cur == os_limit.rlim_max)
     {
-        if (soft_limit_bytes_out != NULL)
+        if (soft_limit_size_out != NULL)
         {
-            *soft_limit_bytes_out = to_limit_bytes(os_limit.rlim_cur);
+            *soft_limit_size_out = to_limit_bytes(os_limit.rlim_cur);
         }
 
         cplat_internal_error_record_success(detail_out);
@@ -94,9 +94,9 @@ int cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_bytes_out, 
         return cplat_internal_error_report_errno(detail_out, errno);
     }
 
-    if (soft_limit_bytes_out != NULL)
+    if (soft_limit_size_out != NULL)
     {
-        *soft_limit_bytes_out = to_limit_bytes(os_limit.rlim_cur);
+        *soft_limit_size_out = to_limit_bytes(os_limit.rlim_cur);
     }
 
     return cplat_internal_error_report_success(detail_out);

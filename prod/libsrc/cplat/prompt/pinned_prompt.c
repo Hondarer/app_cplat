@@ -132,7 +132,7 @@ struct cplat_pinned_prompt
     size_t cursor;
     size_t view_start;
     size_t history_max;
-    size_t input_max_bytes;
+    size_t input_max_size;
     size_t prompt_cap;
     size_t fmt_cap;
     size_t history_ctx_count;
@@ -228,8 +228,8 @@ cplat_pinned_prompt *cplat_pinned_prompt_create(const cplat_pinned_prompt_option
 {
     cplat_pinned_prompt *screen;
     size_t history_max;
-    size_t input_initial_capacity;
-    size_t input_max_bytes;
+    size_t input_initial_size;
+    size_t input_max_size;
 
     cplat_console_init();
 
@@ -242,18 +242,18 @@ cplat_pinned_prompt *cplat_pinned_prompt_create(const cplat_pinned_prompt_option
     if (options != NULL)
     {
         cplat_internal_prompt_edit_resolve_options(
-            options->input.history_max, options->input.input_initial_capacity, options->input.input_max_bytes,
-            CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT, &history_max, &input_initial_capacity, &input_max_bytes);
+            options->input.history_max, options->input.input_initial_size, options->input.input_max_size,
+            CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT, &history_max, &input_initial_size, &input_max_size);
     }
     else
     {
         cplat_internal_prompt_edit_resolve_options(0U, 0U, 0U, CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT,
-                                                   &history_max, &input_initial_capacity, &input_max_bytes);
+                                                   &history_max, &input_initial_size, &input_max_size);
     }
 
     screen->history_max = history_max;
-    screen->input_max_bytes = input_max_bytes;
-    screen->edit_cap = input_initial_capacity;
+    screen->input_max_size = input_max_size;
+    screen->edit_cap = input_initial_size;
     screen->is_tty = prompt_platform_is_tty();
     pinned_prompt_update_size(screen);
 
@@ -392,7 +392,7 @@ int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, cp
     }
 
     /* TTY かどうかによらず同じ規則で検証し、契約を経路に依存させない。 */
-    ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, screen->input_max_bytes, &initial_length);
+    ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, screen->input_max_size, &initial_length);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -1400,7 +1400,7 @@ static pinned_prompt_history_ctx *pinned_prompt_find_or_create_history_ctx(cplat
     ctx->file = file;
     ctx->line = line;
     ctx->entries = (char **)cplat_calloc(screen->history_max, sizeof(char *));
-    ctx->saved_line = (char *)cplat_malloc(screen->input_max_bytes);
+    ctx->saved_line = (char *)cplat_malloc(screen->input_max_size);
     ctx->browse_idx = -1;
 
     if (ctx->entries == NULL || ctx->saved_line == NULL)
@@ -1465,7 +1465,7 @@ static void pinned_prompt_set_edit_line(cplat_pinned_prompt *screen, const char 
     size_t len;
 
     len = cstr_len(line);
-    if (cplat_internal_prompt_edit_ensure_capacity(&screen->edit_buf, &screen->edit_cap, screen->input_max_bytes,
+    if (cplat_internal_prompt_edit_ensure_capacity(&screen->edit_buf, &screen->edit_cap, screen->input_max_size,
                                                    len + 1U) != 0)
     {
         len = screen->edit_cap - 1U;
@@ -1511,7 +1511,7 @@ static void pinned_prompt_history_prev(cplat_pinned_prompt *screen, pinned_promp
     if (ctx->browse_idx == -1)
     {
         /*
-         * 宛先は input_max_bytes で確保され、渡す大きさ edit_cap は input_max_bytes 以下であり、
+         * 宛先は input_max_size で確保され、渡す大きさ edit_cap は input_max_size 以下であり、
          * edit_buf は常に edit_len + 1 <= edit_cap で NUL 終端されており、
          * 切り詰めと失敗は起きないため、戻り値は明示的に破棄する。
          */
@@ -1567,7 +1567,7 @@ static void pinned_prompt_history_next(cplat_pinned_prompt *screen, pinned_promp
 static void pinned_prompt_insert_byte(cplat_pinned_prompt *screen, int ch)
 {
     /* 挿入 1 [byte] と終端 NUL 1 [byte] の余裕を確保する。 */
-    if (cplat_internal_prompt_edit_ensure_capacity(&screen->edit_buf, &screen->edit_cap, screen->input_max_bytes,
+    if (cplat_internal_prompt_edit_ensure_capacity(&screen->edit_buf, &screen->edit_cap, screen->input_max_size,
                                                    screen->edit_len + 1U + 1U) != 0)
     {
         return;
@@ -1691,14 +1691,14 @@ static int pinned_prompt_readline_fallback(cplat_pinned_prompt *screen, cplat_li
         (void)fflush(stdout);
     }
 
-    return prompt_platform_read_line(&screen->platform, line, screen->input_max_bytes);
+    return prompt_platform_read_line(&screen->platform, line, screen->input_max_size);
 }
 
 /* 登録済みの補完関数を呼び出し、現在の入力文字列に対する補完候補を更新する。 */
 static void pinned_prompt_complete(cplat_pinned_prompt *screen)
 {
     cplat_internal_prompt_edit_complete(&screen->completions, screen->completion_fn, screen->completion_user_data,
-                                        screen->edit_buf, screen->edit_len, screen->cursor, screen->input_max_bytes);
+                                        screen->edit_buf, screen->edit_len, screen->cursor, screen->input_max_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1779,7 +1779,7 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_b
     if (initial_length > 0U)
     {
         /* 検証済みの長さは上限以内のため、確保に失敗するのはメモリ不足のときだけである。 */
-        if (cplat_internal_prompt_edit_ensure_capacity(&screen->edit_buf, &screen->edit_cap, screen->input_max_bytes,
+        if (cplat_internal_prompt_edit_ensure_capacity(&screen->edit_buf, &screen->edit_cap, screen->input_max_size,
                                                        initial_length + 1U) != 0)
         {
             pinned_prompt_unlock(screen);
@@ -1828,7 +1828,7 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_b
         {
         case PINNED_PROMPT_KEY_TAB:
             if (cplat_internal_prompt_edit_completion_accept(&screen->completions, &screen->edit_buf, &screen->edit_cap,
-                                                             screen->input_max_bytes, &screen->edit_len,
+                                                             screen->input_max_size, &screen->edit_len,
                                                              &screen->cursor))
             {
                 pinned_prompt_complete(screen);

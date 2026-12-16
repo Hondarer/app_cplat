@@ -1332,7 +1332,7 @@ cplat_trace_level cplat_tracer_get_file_level(cplat_tracer *handle)
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cplat_trace_level level,
-                                const size_t max_bytes, const int generations, const int flags)
+                                const size_t max_size, const int generations, const int flags)
 {
     char *path_copy = NULL;
 
@@ -1376,7 +1376,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
             cplat_free(handle->file_path);
             handle->file_path = path_copy;
             handle->file_level = CPLAT_TRACE_LEVEL_NONE;
-            handle->file_max_bytes = max_bytes;
+            handle->file_max_bytes = max_size;
             handle->file_generations = generations;
             handle->file_flags = flags;
             config_unlock_exclusive(handle);
@@ -1390,7 +1390,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
         if (handle->file_handle != NULL &&
             ((path == NULL && handle->file_path == NULL) ||
              (path != NULL && handle->file_path != NULL && strcmp(path, handle->file_path) == 0)) &&
-            max_bytes == handle->file_max_bytes && generations == handle->file_generations &&
+            max_size == handle->file_max_bytes && generations == handle->file_generations &&
             flags == handle->file_flags)
         {
             handle->file_level = level;
@@ -1404,7 +1404,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
          * オープン失敗時は旧ハンドルと旧設定を保持して CPLAT_ERR_UNKNOWN を返す。
          */
         {
-            cplat_trace_file_sink *new_sink = open_file_sink_with(handle, path, max_bytes, generations, flags);
+            cplat_trace_file_sink *new_sink = open_file_sink_with(handle, path, max_size, generations, flags);
             if (new_sink == NULL)
             {
                 config_unlock_exclusive(handle);
@@ -1421,7 +1421,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
             cplat_free(handle->file_path);
             handle->file_path = path_copy;
             handle->file_level = level;
-            handle->file_max_bytes = max_bytes;
+            handle->file_max_bytes = max_size;
             handle->file_generations = generations;
             handle->file_flags = flags;
             config_unlock_exclusive(handle);
@@ -1439,7 +1439,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
     cplat_free(handle->file_path);
     handle->file_path = path_copy;
     handle->file_level = level;
-    handle->file_max_bytes = max_bytes;
+    handle->file_max_bytes = max_size;
     handle->file_generations = generations;
     handle->file_flags = flags;
 

@@ -375,7 +375,7 @@ TEST(pinnedPromptFailureTest, confirmed_line_growth_failure_clears_output)
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result); // [確認_異常系] - メモリ不足を返すこと。
     EXPECT_EQ(original, line.data);             // [確認_異常系] - 確保済みの領域を保持すること。
-    EXPECT_EQ(0U, line.length);                 // [確認_異常系] - 長さが 0 であること。
+    EXPECT_EQ(0U, line.len);                    // [確認_異常系] - 長さが 0 であること。
     EXPECT_STREQ("", line.data);                // [確認_異常系] - 空文字列にすること。
 
     // Cleanup

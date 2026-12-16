@@ -120,8 +120,8 @@ cplat_prompt *cplat_prompt_create(const cplat_prompt_options *options)
 {
     cplat_prompt *p = (cplat_prompt *)cplat_calloc(1, sizeof(*p));
     size_t history_max;
-    size_t input_initial_capacity;
-    size_t input_max_bytes;
+    size_t input_initial_size;
+    size_t input_max_size;
     size_t opt_history_max;
     size_t opt_input_initial_capacity;
     size_t opt_input_max_bytes;
@@ -134,8 +134,8 @@ cplat_prompt *cplat_prompt_create(const cplat_prompt_options *options)
     if (options != NULL)
     {
         opt_history_max = options->history_max;
-        opt_input_initial_capacity = options->input_initial_capacity;
-        opt_input_max_bytes = options->input_max_bytes;
+        opt_input_initial_capacity = options->input_initial_size;
+        opt_input_max_bytes = options->input_max_size;
     }
     else
     {
@@ -146,11 +146,11 @@ cplat_prompt *cplat_prompt_create(const cplat_prompt_options *options)
 
     cplat_internal_prompt_edit_resolve_options(opt_history_max, opt_input_initial_capacity, opt_input_max_bytes,
                                                CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT, &history_max,
-                                               &input_initial_capacity, &input_max_bytes);
+                                               &input_initial_size, &input_max_size);
 
     p->history_max = history_max;
-    p->input_max_bytes = input_max_bytes;
-    p->edit_cap = input_initial_capacity;
+    p->input_max_size = input_max_size;
+    p->edit_cap = input_initial_size;
     p->edit_buf = (char *)cplat_malloc(p->edit_cap);
     if (p->edit_buf == NULL)
     {
@@ -234,7 +234,7 @@ int cplat_prompt_readline_with_initial_at(cplat_prompt *p, cplat_line_buffer *li
     }
 
     /* TTY かどうかによらず同じ規則で検証し、契約を経路に依存させない。 */
-    ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, p->input_max_bytes, &initial_length);
+    ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, p->input_max_size, &initial_length);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -451,7 +451,7 @@ static void redisplay(cplat_prompt *p, const char *prompt_str, const char *buf, 
 static void prompt_complete(cplat_prompt *p)
 {
     cplat_internal_prompt_edit_complete(&p->completions, p->completion_fn, p->completion_user_data, p->edit_buf,
-                                        p->edit_len, p->cursor, p->input_max_bytes);
+                                        p->edit_len, p->cursor, p->input_max_size);
 }
 
 /*
@@ -655,7 +655,7 @@ static void history_browse_prev(cplat_prompt *p, prompt_history_context *ctx, co
     }
 
     len = strlen(entry);
-    if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_bytes, len + 1U) != 0)
+    if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_size, len + 1U) != 0)
     {
         len = p->edit_cap - 1U;
     }
@@ -700,7 +700,7 @@ static void history_browse_next(cplat_prompt *p, prompt_history_context *ctx, co
     {
         /* 保存した現在行に戻る。 */
         size_t len = strlen(ctx->saved_line);
-        if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_bytes, len + 1U) != 0)
+        if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_size, len + 1U) != 0)
         {
             len = p->edit_cap - 1U;
         }
@@ -770,7 +770,7 @@ static prompt_history_context *find_or_create_ctx(cplat_prompt *p, const char *f
     ctx->file = file;
     ctx->line = line;
     ctx->entries = (char **)cplat_calloc(p->history_max, sizeof(char *));
-    ctx->saved_line = (char *)cplat_malloc(p->input_max_bytes);
+    ctx->saved_line = (char *)cplat_malloc(p->input_max_size);
     ctx->browse_idx = -1;
 
     if (ctx->entries == NULL || ctx->saved_line == NULL)
@@ -802,7 +802,7 @@ static int prompt_readline_fallback(cplat_prompt *p, cplat_line_buffer *line, co
         (void)fflush(stdout);
     }
 
-    return prompt_platform_read_line(&p->platform, line, p->input_max_bytes);
+    return prompt_platform_read_line(&p->platform, line, p->input_max_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -859,7 +859,7 @@ static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const 
     if (initial_length > 0U)
     {
         /* 検証済みの長さは上限以内のため、確保に失敗するのはメモリ不足のときだけである。 */
-        if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_bytes,
+        if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_size,
                                                        initial_length + 1U) != 0)
         {
             if (prompt_platform_leave_raw(&p->platform) != 0)
@@ -903,7 +903,7 @@ static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const 
         {
         case KEY_TAB:
             if (cplat_internal_prompt_edit_completion_accept(&p->completions, &p->edit_buf, &p->edit_cap,
-                                                             p->input_max_bytes, &p->edit_len, &p->cursor))
+                                                             p->input_max_size, &p->edit_len, &p->cursor))
             {
                 prompt_complete(p);
             }
@@ -1036,7 +1036,7 @@ static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const 
 
         case KEY_CHAR:
             /* 挿入する 1 [byte] と終端 NUL の 1 [byte] を確保する。 */
-            if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_bytes,
+            if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_size,
                                                            p->edit_len + 1U + 1U) == 0)
             {
                 memmove(p->edit_buf + p->cursor + 1, p->edit_buf + p->cursor, p->edit_len - p->cursor + 1);

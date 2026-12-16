@@ -134,10 +134,10 @@ void test_pinned_prompt_set_mutex_active(cplat_pinned_prompt *screen, int mutex_
     screen->mutex_active = mutex_active;
 }
 
-void test_pinned_prompt_set_input_limits(cplat_pinned_prompt *screen, size_t history_max, size_t input_max_bytes)
+void test_pinned_prompt_set_input_limits(cplat_pinned_prompt *screen, size_t history_max, size_t input_max_size)
 {
     screen->history_max = history_max;
-    screen->input_max_bytes = input_max_bytes;
+    screen->input_max_size = input_max_size;
 }
 
 void test_pinned_prompt_lock_and_unlock(cplat_pinned_prompt *screen)

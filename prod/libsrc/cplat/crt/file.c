@@ -372,9 +372,9 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_file_write(cplat_file *file, const void *buf, size_t len, cplat_error *detail_out)
+int cplat_file_write(cplat_file *file, const void *buf, size_t size, cplat_error *detail_out)
 {
-    if (!file_is_open(file) || (buf == NULL && len > 0u))
+    if (!file_is_open(file) || (buf == NULL && size > 0u))
     {
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
@@ -384,7 +384,7 @@ int cplat_file_write(cplat_file *file, const void *buf, size_t len, cplat_error 
         return cplat_internal_error_report_errno(detail_out, EACCES);
     }
 
-    if (len == 0u)
+    if (size == 0u)
     {
         return cplat_internal_error_report_success(detail_out);
     }
@@ -392,7 +392,7 @@ int cplat_file_write(cplat_file *file, const void *buf, size_t len, cplat_error 
 #if defined(PLATFORM_LINUX)
     {
         const char *cursor = (const char *)buf;
-        size_t remaining = len;
+        size_t remaining = size;
 
         while (remaining > 0u)
         {
@@ -421,7 +421,7 @@ int cplat_file_write(cplat_file *file, const void *buf, size_t len, cplat_error 
 #elif defined(PLATFORM_WINDOWS)
     {
         const char *cursor = (const char *)buf;
-        size_t remaining = len;
+        size_t remaining = size;
 
         while (remaining > 0u)
         {
@@ -499,7 +499,7 @@ int cplat_file_set_size(cplat_file *file, size_t size, cplat_error *detail_out)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_file_read(cplat_file *file, void *buf, const size_t len, size_t *read_out, cplat_error *detail_out)
+int cplat_file_read(cplat_file *file, void *buf, const size_t size, size_t *read_out, cplat_error *detail_out)
 {
     if (!file_is_open(file) || buf == NULL || read_out == NULL)
     {
@@ -508,7 +508,7 @@ int cplat_file_read(cplat_file *file, void *buf, const size_t len, size_t *read_
 
     *read_out = 0u;
 
-    if (len == 0u)
+    if (size == 0u)
     {
         return cplat_internal_error_report_success(detail_out);
     }
@@ -520,7 +520,7 @@ int cplat_file_read(cplat_file *file, void *buf, const size_t len, size_t *read_
         /* シグナルによる中断を吸収する。EINTR を利用者へ観測させない規範に従う。 */
         do
         {
-            bytes = read(file->handle, buf, len);
+            bytes = read(file->handle, buf, size);
         } while ((bytes < 0) && (errno == EINTR));
 
         if (bytes < 0)
@@ -537,13 +537,13 @@ int cplat_file_read(cplat_file *file, void *buf, const size_t len, size_t *read_
         DWORD bytes = 0;
 
         /* ReadFile の DWORD 境界に合わせるため、コーディング規範の例外として UINT32_MAX を維持する。 */
-        if (len > (size_t)UINT32_MAX)
+        if (size > (size_t)UINT32_MAX)
         {
             chunk = UINT32_MAX;
         }
         else
         {
-            chunk = (DWORD)len;
+            chunk = (DWORD)size;
         }
 
         if (!ReadFile(file->handle, buf, chunk, &bytes, NULL))

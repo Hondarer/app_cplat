@@ -139,7 +139,7 @@ extern "C"
      *  本関数の開始後は、以前取得した関数ポインターと診断文字列を使わないでください。
      *
      *  @param[in]      fobj_array   cplat_sym_loader_entry ポインター配列。要素数 0 の場合は NULL 可。
-     *  @param[in]      fobj_length  配列の要素数。
+     *  @param[in]      fobj_count   配列の要素数。
      *  @param[in]      configpath   JSONC 定義ファイルのパス。NULL または空は設定を省略します。
      *  @return         CPLAT_OK、CPLAT_SKIPPED、CPLAT_ERR_INVALID_ARGUMENT、CPLAT_ERR_BUSY、
      *                  その他の読み込み・解析・適用エラーの結果コード。\n
@@ -153,8 +153,8 @@ extern "C"
      *  同一エントリの取得・診断・情報表示と、取得済み関数ポインターの利用に並行して呼び出さないでください。\n
      *  Windows の DllMain 内では、モジュール解放を伴う再初期化を行わないでください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array,
-                                                     const size_t fobj_length, const char *configpath);
+    CPLAT_EXPORT int CPLAT_API cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_count,
+                                                     const char *configpath);
 
     /**
      *  @brief          cplat_sym_loader_entry ポインター配列の移譲先を解放します。
@@ -163,7 +163,7 @@ extern "C"
      *  本関数の開始後は、以前取得した関数ポインターと診断文字列を使わないでください。
      *
      *  @param[in]      fobj_array   cplat_sym_loader_entry ポインター配列。要素数 0 の場合は NULL 可。
-     *  @param[in]      fobj_length  配列の要素数。
+     *  @param[in]      fobj_count   配列の要素数。
      *  @return         CPLAT_OK、CPLAT_ERR_INVALID_ARGUMENT、CPLAT_ERR_UNKNOWN のいずれか。
      *
      *  @par            スレッド セーフ
@@ -172,7 +172,7 @@ extern "C"
      *  Windows の DllMain 内では呼び出さないでください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array,
-                                                        const size_t fobj_length);
+                                                        const size_t fobj_count);
 
     /**
      *  @brief          cplat_sym_loader_entry が明示的既定値かどうかを返します。
@@ -212,7 +212,7 @@ extern "C"
      *  未解決なら、表示する前に解決を試みます。内部失敗時は表示済みの内容を取り消しません。
      *
      *  @param[in]      fobj_array   cplat_sym_loader_entry ポインター配列。要素数が 0 の場合は NULL 可。
-     *  @param[in]      fobj_length  配列の要素数。
+     *  @param[in]      fobj_count   配列の要素数。
      *  @retval         CPLAT_OK                   引数が正しい。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 配列または配列要素が NULL です。
      *  @retval         CPLAT_ERR_UNKNOWN          解決または解放に失敗しています。
@@ -221,7 +221,7 @@ extern "C"
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_sym_loader_info(cplat_sym_loader_entry *const *fobj_array,
-                                                     const size_t fobj_length);
+                                                     const size_t fobj_count);
 
     /**
      *  @brief          利用側へ渡す移譲先の件数を返します。

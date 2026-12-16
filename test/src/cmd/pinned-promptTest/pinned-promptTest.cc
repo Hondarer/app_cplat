@@ -29,8 +29,8 @@ class pinned_promptTest : public Test
                 return CPLAT_ERR_OUT_OF_MEMORY;
             }
 
-            line->length = text.size();
-            line->capacity = text.size() + 1U;
+            line->len = text.size();
+            line->size = text.size() + 1U;
             return CPLAT_OK;
         };
     }

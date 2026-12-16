@@ -409,7 +409,7 @@ int string_catalog_filter_describe_record(const string_catalog_filter_describe_s
     }
 
     string_catalog_filter_read_record_header(source->record, &header);
-    context.constants = string_catalog_filter_record_constants(source->record, source->line_width);
+    context.constants = string_catalog_filter_record_constants(source->record, source->line_size);
     context.constant_size = header.constant_size;
     context.writer.dest = dest;
     context.writer.size = dest_size;

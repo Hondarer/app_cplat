@@ -1345,8 +1345,8 @@ TEST_F(tracerCoverageTest, remaining_gcov_branches)
     ASSERT_EQ(CPLAT_OK, actual_ret_set_level_same2);
     int actual_ret_set_level_max_bytes = cplat_tracer_set_file_level(
         handle, "/tmp/same2.log", CPLAT_TRACE_LEVEL_INFO, 16, 2,
-        1); // [手順] - 同一パスのまま max_bytes だけを変えて cplat_tracer_set_file_level() を呼び出す。
-    // [確認_正常系] - 同一パスで max_bytes だけ変えた cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
+        1); // [手順] - 同一パスのまま max_size だけを変えて cplat_tracer_set_file_level() を呼び出す。
+    // [確認_正常系] - 同一パスで max_size だけ変えた cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_set_level_max_bytes);
     int actual_ret_set_level_generations = cplat_tracer_set_file_level(
         handle, "/tmp/same2.log", CPLAT_TRACE_LEVEL_INFO, 16, 3,

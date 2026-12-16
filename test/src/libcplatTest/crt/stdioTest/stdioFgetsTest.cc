@@ -381,8 +381,8 @@ class stdioLineBufferTest : public stdioFgetsTest
     void CheckEmpty(const char *previous, size_t capacity, size_t count)
     {
         ASSERT_EQ(previous, line.data);     // [確認_異常系] - 確保した領域を保持すること。
-        EXPECT_EQ(capacity, line.capacity); // [確認_異常系] - 確保済みの容量が変わらないこと。
-        EXPECT_EQ(0U, line.length);         // [確認_異常系] - 長さが 0 であること。
+        EXPECT_EQ(capacity, line.size);     // [確認_異常系] - 確保済みの容量が変わらないこと。
+        EXPECT_EQ(0U, line.len);            // [確認_異常系] - 長さが 0 であること。
         EXPECT_STREQ("", line.data);        // [確認_異常系] - 文字列が空であること。
         EXPECT_EQ(count, line.lines_read);  // [確認_異常系] - 読み終えた行数が期待値と一致すること。
     }
@@ -403,7 +403,7 @@ TEST_F(stdioLineBufferTest, reads_binary_lines_and_preserves_storage_at_eof)
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);     // [確認_正常系] - 空行を取得できること。
-    EXPECT_EQ(0U, line.length);  // [確認_正常系] - 長さが 0 であること。
+    EXPECT_EQ(0U, line.len);     // [確認_正常系] - 長さが 0 であること。
     EXPECT_STREQ("", line.data); // [確認_正常系] - 空文字列を返すこと。
 
     // Act_2
@@ -411,7 +411,7 @@ TEST_F(stdioLineBufferTest, reads_binary_lines_and_preserves_storage_at_eof)
 
     // Assert_2
     ASSERT_EQ(CPLAT_OK, rc);                    // [確認_正常系] - CRLF を除いた行を取得できること。
-    EXPECT_EQ(3U, line.length);                 // [確認_正常系] - NUL を含めた長さが 3 であること。
+    EXPECT_EQ(3U, line.len);                    // [確認_正常系] - NUL を含めた長さが 3 であること。
     EXPECT_EQ(0, memcmp("a\0b", line.data, 4)); // [確認_正常系] - NUL の後の b と終端を保持すること。
 
     // Act_3
@@ -424,7 +424,7 @@ TEST_F(stdioLineBufferTest, reads_binary_lines_and_preserves_storage_at_eof)
 
     // Arrange_4
     const char *previous = line.data;
-    size_t capacity = line.capacity;
+    size_t capacity = line.size;
 
     // Act_4
     rc = cplat_line_buffer_read(&line, stream, 0, nullptr); // [手順] - 入力の終わりで読み込む。
@@ -449,7 +449,7 @@ TEST_F(stdioLineBufferTest, strips_bom_once_per_buffer)
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);      // [確認_正常系] - BOM を上限に含めずに読めること。
     EXPECT_STREQ("x", line.data); // [確認_正常系] - BOM が残らないこと。
-    EXPECT_EQ(2U, line.capacity); // [確認_正常系] - 上限の 2 バイトだけを確保すること。
+    EXPECT_EQ(2U, line.size);     // [確認_正常系] - 上限の 2 バイトだけを確保すること。
 
     // Act_2
     rc = cplat_line_buffer_read(&line, stream, 5, nullptr); // [手順] - 領域を広げて次の行を読む。
@@ -457,7 +457,7 @@ TEST_F(stdioLineBufferTest, strips_bom_once_per_buffer)
     // Assert_2
     ASSERT_EQ(CPLAT_OK, rc);                  // [確認_正常系] - 2 行目を取得できること。
     EXPECT_STREQ("\xef\xbb\xbfy", line.data); // [確認_正常系] - 2 行目の BOM を残すこと。
-    EXPECT_EQ(5U, line.capacity);             // [確認_正常系] - 新しい上限で拡張を止めること。
+    EXPECT_EQ(5U, line.size);                 // [確認_正常系] - 新しい上限で拡張を止めること。
 
     // Act_3
     cplat_line_buffer_dispose(nullptr); // [手順] - NULL を指定して破棄する。
@@ -465,8 +465,8 @@ TEST_F(stdioLineBufferTest, strips_bom_once_per_buffer)
 
     // Assert_3
     EXPECT_EQ(nullptr, line.data);  // [確認_正常系] - 領域が未確保になること。
-    EXPECT_EQ(0U, line.capacity);   // [確認_正常系] - 容量が 0 になること。
-    EXPECT_EQ(0U, line.length);     // [確認_正常系] - 長さが 0 になること。
+    EXPECT_EQ(0U, line.size);       // [確認_正常系] - 容量が 0 になること。
+    EXPECT_EQ(0U, line.len);        // [確認_正常系] - 長さが 0 になること。
     EXPECT_EQ(0U, line.lines_read); // [確認_正常系] - 行数が 0 になること。
 
     // Act_4
@@ -492,8 +492,8 @@ TEST_F(stdioLineBufferTest, discards_overlong_lines_and_reuses_capacity)
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);               // [確認_正常系] - 既定の上限ちょうどの行を取得できること。
-    EXPECT_EQ(4095U, line.length);         // [確認_正常系] - 長さが 4095 であること。
-    EXPECT_EQ(4096U, line.capacity);       // [確認_正常系] - 4096 バイトまで拡張したこと。
+    EXPECT_EQ(4095U, line.len);            // [確認_正常系] - 長さが 4095 であること。
+    EXPECT_EQ(4096U, line.size);           // [確認_正常系] - 4096 バイトまで拡張したこと。
     EXPECT_STREQ(text.c_str(), line.data); // [確認_正常系] - 全文を保持すること。
 
     // Arrange_2
@@ -751,8 +751,8 @@ TEST_F(stdioFgetsTest, delegates_line_buffer_operations)
 
     // Assert
     EXPECT_EQ(nullptr, buffer.data);  // [確認_正常系] - 初期化時に領域を確保しないこと。
-    EXPECT_EQ(0U, buffer.length);     // [確認_正常系] - 長さが 0 であること。
-    EXPECT_EQ(0U, buffer.capacity);   // [確認_正常系] - 容量が 0 であること。
+    EXPECT_EQ(0U, buffer.len);        // [確認_正常系] - 長さが 0 であること。
+    EXPECT_EQ(0U, buffer.size);       // [確認_正常系] - 容量が 0 であること。
     EXPECT_EQ(0U, buffer.lines_read); // [確認_正常系] - 行数が 0 であること。
 
     // Act_2

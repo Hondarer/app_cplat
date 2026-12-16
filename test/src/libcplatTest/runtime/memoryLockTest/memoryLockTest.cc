@@ -33,7 +33,7 @@ static void lock_self_current_in_thread(self_lock_thread_result *thread_result)
 
     thread_result->scope = nullptr;
     options.flags = CPLAT_MEMORY_LOCK_CURRENT;
-    options.stack_prefault_bytes = 4096U;
+    options.stack_prefault_size = 4096U;
     thread_result->result = cplat_memory_lock_self(&options, &thread_result->scope);
 }
 
@@ -230,7 +230,7 @@ TEST_F(memoryLockTest, test_lock_self_reports_stack_attribute_failure)
     cplat_memory_lock_self_options options = {};
     cplat_memory_lock_scope *scope = nullptr;
     options.flags = CPLAT_MEMORY_LOCK_CURRENT;
-    options.stack_prefault_bytes = 1U;
+    options.stack_prefault_size = 1U;
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - pthread_getattr_np() が 1 回呼び出されること。
@@ -525,7 +525,7 @@ TEST_F(memoryLockTest, test_lock_self_rejects_insufficient_stack_range)
     cplat_memory_lock_self_options options = {};
     cplat_memory_lock_scope *scope = nullptr;
     options.flags = CPLAT_MEMORY_LOCK_CURRENT;
-    options.stack_prefault_bytes = 1U;
+    options.stack_prefault_size = 1U;
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - pthread_getattr_np() が 1 回呼び出されること。
@@ -612,20 +612,20 @@ TEST_F(memoryLockTest, test_scope_release_accepts_null)
     EXPECT_EQ(CPLAT_OK, actual_ret_memory_lock);
 }
 
-// 過大な stack_prefault_bytes が拒否されることの確認
+// 過大な stack_prefault_size が拒否されることの確認
 TEST_F(memoryLockTest, test_lock_self_rejects_excessive_stack_prefault)
 {
     // Arrange
     cplat_memory_lock_scope *scope = nullptr;
     cplat_memory_lock_self_options options = {};
     options.flags = CPLAT_MEMORY_LOCK_CURRENT;
-    options.stack_prefault_bytes = static_cast<size_t>(-1); // [状態] - stack_prefault_bytes を過大な SIZE_MAX とする。
+    options.stack_prefault_size = static_cast<size_t>(-1); // [状態] - stack_prefault_size を過大な SIZE_MAX とする。
 
     // Pre-Assert
 
     // Act
     int actual_ret_memory_lock = cplat_memory_lock_self(
-        &options, &scope); // [手順] - 過大な stack_prefault_bytes を指定して cplat_memory_lock_self() を呼び出す。
+        &options, &scope); // [手順] - 過大な stack_prefault_size を指定して cplat_memory_lock_self() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_memory_lock_self() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。

@@ -72,12 +72,12 @@ cplat_timespan span_ms(int64_t milliseconds)
 }
 
 int echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                 size_t response_capacity, size_t *response_size_out, void *user_context)
+                 size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)user_context;
 
-    if (request_size > response_capacity)
+    if (request_size > response_size)
     {
         *response_size_out = 0U;
         return CPLAT_ERR_BUFFER_TOO_SMALL;
@@ -95,11 +95,11 @@ int echo_handler(uint32_t method_id, const void *request_data, size_t request_si
 
 // 呼び出し回数を数えてから、echo_handler へ委ねる。
 int counting_echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                          size_t response_capacity, size_t *response_size_out, void *user_context)
+                          size_t response_size, size_t *response_size_out, void *user_context)
 {
     g_handler_calls.fetch_add(1);
 
-    return echo_handler(method_id, request_data, request_size, response_buffer, response_capacity, response_size_out,
+    return echo_handler(method_id, request_data, request_size, response_buffer, response_size, response_size_out,
                         user_context);
 }
 

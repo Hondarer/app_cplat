@@ -567,26 +567,26 @@ int cplat_socket_leave_multicast_group(const cplat_socket sock, const uint32_t g
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_send(const cplat_socket sock, const void *buf, const size_t len, size_t *sent_out,
+int cplat_socket_send(const cplat_socket sock, const void *buf, const size_t size, size_t *sent_out,
                       cplat_error *detail_out)
 {
     ssize_t transferred;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (sent_out == NULL) || (len > CPLAT_SOCKET_MAX_TRANSFER))
+    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (sent_out == NULL) || (size > CPLAT_SOCKET_MAX_TRANSFER))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
     *sent_out = 0U;
 
-    transferred = retry_send((int)sock, buf, len);
+    transferred = retry_send((int)sock, buf, size);
     if (transferred < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
 
     /* OS が要求量を超える転送量を返すことはないが、出力値を守るため異常として扱う。 */
-    if ((size_t)transferred > len)
+    if ((size_t)transferred > size)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
@@ -598,26 +598,26 @@ int cplat_socket_send(const cplat_socket sock, const void *buf, const size_t len
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_recv(const cplat_socket sock, void *buf, const size_t len, size_t *received_out,
+int cplat_socket_recv(const cplat_socket sock, void *buf, const size_t size, size_t *received_out,
                       cplat_error *detail_out)
 {
     ssize_t transferred;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (received_out == NULL) || (len > CPLAT_SOCKET_MAX_TRANSFER))
+    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (received_out == NULL) || (size > CPLAT_SOCKET_MAX_TRANSFER))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
     *received_out = 0U;
 
-    transferred = retry_recv((int)sock, buf, len);
+    transferred = retry_recv((int)sock, buf, size);
     if (transferred < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
 
     /* OS が要求量を超える転送量を返すことはないが、出力値を守るため異常として扱う。 */
-    if ((size_t)transferred > len)
+    if ((size_t)transferred > size)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
@@ -629,14 +629,14 @@ int cplat_socket_recv(const cplat_socket sock, void *buf, const size_t len, size
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_sendto(const cplat_socket sock, const void *buf, const size_t len, const cplat_ipv4_endpoint *endpoint,
-                        size_t *sent_out, cplat_error *detail_out)
+int cplat_socket_sendto(const cplat_socket sock, const void *buf, const size_t size,
+                        const cplat_ipv4_endpoint *endpoint, size_t *sent_out, cplat_error *detail_out)
 {
     struct sockaddr_in native;
     ssize_t transferred;
 
     if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (endpoint == NULL) || (sent_out == NULL) ||
-        (len > CPLAT_SOCKET_MAX_TRANSFER))
+        (size > CPLAT_SOCKET_MAX_TRANSFER))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
@@ -644,14 +644,14 @@ int cplat_socket_sendto(const cplat_socket sock, const void *buf, const size_t l
     *sent_out = 0U;
     endpoint_to_native(endpoint, &native);
 
-    transferred = retry_sendto((int)sock, buf, len, (const struct sockaddr *)&native, (socklen_t)sizeof(native));
+    transferred = retry_sendto((int)sock, buf, size, (const struct sockaddr *)&native, (socklen_t)sizeof(native));
     if (transferred < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
 
     /* OS が要求量を超える転送量を返すことはないが、出力値を守るため異常として扱う。 */
-    if ((size_t)transferred > len)
+    if ((size_t)transferred > size)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
@@ -663,28 +663,28 @@ int cplat_socket_sendto(const cplat_socket sock, const void *buf, const size_t l
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_recvfrom(const cplat_socket sock, void *buf, const size_t len, cplat_ipv4_endpoint *peer_out,
+int cplat_socket_recvfrom(const cplat_socket sock, void *buf, const size_t size, cplat_ipv4_endpoint *peer_out,
                           size_t *received_out, cplat_error *detail_out)
 {
     struct sockaddr_in native = {0};
     socklen_t native_len = (socklen_t)sizeof(native);
     ssize_t transferred;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (received_out == NULL) || (len > CPLAT_SOCKET_MAX_TRANSFER))
+    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (received_out == NULL) || (size > CPLAT_SOCKET_MAX_TRANSFER))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
     *received_out = 0U;
 
-    transferred = retry_recvfrom((int)sock, buf, len, (struct sockaddr *)&native, &native_len);
+    transferred = retry_recvfrom((int)sock, buf, size, (struct sockaddr *)&native, &native_len);
     if (transferred < 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }
 
     /* OS が要求量を超える転送量を返すことはないが、出力値を守るため異常として扱う。 */
-    if ((size_t)transferred > len)
+    if ((size_t)transferred > size)
     {
         return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
     }
@@ -701,19 +701,19 @@ int cplat_socket_recvfrom(const cplat_socket sock, void *buf, const size_t len, 
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_send_all(const cplat_socket sock, const void *buf, const size_t len, cplat_error *detail_out)
+int cplat_socket_send_all(const cplat_socket sock, const void *buf, const size_t size, cplat_error *detail_out)
 {
     const uint8_t *cursor = (const uint8_t *)buf;
     size_t sent = 0U;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (len > CPLAT_SOCKET_MAX_TRANSFER))
+    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (size > CPLAT_SOCKET_MAX_TRANSFER))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    while (sent < len)
+    while (sent < size)
     {
-        const size_t remaining = len - sent;
+        const size_t remaining = size - sent;
         const ssize_t transferred = retry_send((int)sock, cursor + sent, remaining);
 
         if (transferred < 0)
@@ -740,19 +740,19 @@ int cplat_socket_send_all(const cplat_socket sock, const void *buf, const size_t
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_recv_all(const cplat_socket sock, void *buf, const size_t len, cplat_error *detail_out)
+int cplat_socket_recv_all(const cplat_socket sock, void *buf, const size_t size, cplat_error *detail_out)
 {
     uint8_t *cursor = (uint8_t *)buf;
     size_t received = 0U;
 
-    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (len > CPLAT_SOCKET_MAX_TRANSFER))
+    if ((sock == CPLAT_INVALID_SOCKET) || (buf == NULL) || (size > CPLAT_SOCKET_MAX_TRANSFER))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    while (received < len)
+    while (received < size)
     {
-        const size_t remaining = len - received;
+        const size_t remaining = size - received;
         const ssize_t transferred = retry_recv((int)sock, cursor + received, remaining);
 
         if (transferred < 0)

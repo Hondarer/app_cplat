@@ -395,15 +395,15 @@ int cplat_hashtable_add(cplat_hashtable *ht, const void *key, const void *value,
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_add_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
-                                        cplat_hashtable_add_deleted_policy deleted_policy)
+int cplat_hashtable_add_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
+                                      cplat_hashtable_add_deleted_policy deleted_policy)
 {
     if (hashtable_rejects_key_length(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return hashtable_put_with_growth(ht, key, key_length, value, deleted_policy, 0, NULL);
+    return hashtable_put_with_growth(ht, key, key_size, value, deleted_policy, 0, NULL);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -416,16 +416,15 @@ int cplat_hashtable_upsert(cplat_hashtable *ht, const void *key, const void *val
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_upsert_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
-                                           int *inserted_out)
+int cplat_hashtable_upsert_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
+                                         int *inserted_out)
 {
     if (hashtable_rejects_key_length(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return hashtable_put_with_growth(ht, key, key_length, value, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE, 1,
-                                     inserted_out);
+    return hashtable_put_with_growth(ht, key, key_size, value, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE, 1, inserted_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -439,16 +438,16 @@ int cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const vo
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t record, const void *key,
-                                                  size_t key_length, int status, const void *value,
-                                                  const cplat_utc_time *timestamp, uint64_t generation)
+int cplat_hashtable_insert_direct_with_key_size(cplat_hashtable *ht, uint64_t record, const void *key, size_t key_size,
+                                                int status, const void *value, const cplat_utc_time *timestamp,
+                                                uint64_t generation)
 {
     if (hashtable_rejects_key_length(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return hashtable_insert_direct(ht, record, key, key_length, status, value, timestamp, generation);
+    return hashtable_insert_direct(ht, record, key, key_size, status, value, timestamp, generation);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -678,14 +677,14 @@ int cplat_hashtable_update(cplat_hashtable *ht, const void *key, const void *val
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_update_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length, const void *value)
+int cplat_hashtable_update_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size, const void *value)
 {
     if (hashtable_rejects_key_length(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return hashtable_update_with_growth(ht, key, key_length, value);
+    return hashtable_update_with_growth(ht, key, key_size, value);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -769,14 +768,14 @@ int cplat_hashtable_delete(cplat_hashtable *ht, const void *key)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_hashtable_delete_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length)
+int cplat_hashtable_delete_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size)
 {
     if (hashtable_rejects_key_length(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return hashtable_delete(ht, key, key_length);
+    return hashtable_delete(ht, key, key_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */

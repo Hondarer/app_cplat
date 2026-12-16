@@ -171,7 +171,7 @@ TEST(pinnedPromptTest, fallback_readline_reports_limit_exceeded)
 {
     // Arrange
     cplat_pinned_prompt_options options = {};
-    options.input.input_max_bytes = 8U;
+    options.input.input_max_size = 8U;
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(&options); // [状態] - ハンドルを用意する。
     ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
     test_pinned_prompt_set_tty(screen, 0);
@@ -224,13 +224,13 @@ TEST(pinnedPromptTest, fallback_readline_reports_limit_exceeded)
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret);
     EXPECT_STREQ("", output.data); // [確認_異常系] - output が "" であること。(上限超過時に出力先が空になることの確認)
 
-    EXPECT_EQ(0U, output.length); // [確認_異常系] - 上限超過時に長さを 0 にすること。
+    EXPECT_EQ(0U, output.len); // [確認_異常系] - 上限超過時に長さを 0 にすること。
 
     // Act / Assert
     int next = cplat_pinned_prompt_readline(screen, &output, nullptr); // [手順] - 次の行を読み取る。
     EXPECT_EQ(CPLAT_OK, next); // [確認_正常系] - 上限ちょうどの行を取得できること。
     EXPECT_STREQ("\xef\xbb\xbfnext", output.data); // [確認_正常系] - 次の行を BOM から返すこと。
-    EXPECT_EQ(7U, output.length); // [確認_正常系] - 終端を除いて 7 バイトであること。
+    EXPECT_EQ(7U, output.len);                     // [確認_正常系] - 終端を除いて 7 バイトであること。
     EXPECT_EQ(0U, output.lines_read); // [確認_正常系] - 行数を更新しないこと。
 
     // Cleanup

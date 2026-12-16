@@ -134,10 +134,10 @@ static int convert_flags_to_mlockall_flags(int flags, int *native_flags);
 
 /**
  *  @brief          Linux で呼び出しスレッドのスタックをロック前に committed page 化します。
- *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
+ *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
  *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
  */
-static int prefault_stack(size_t stack_prefault_bytes);
+static int prefault_stack(size_t stack_prefault_size);
 #elif defined(PLATFORM_WINDOWS)
 /**
  *  @brief          Windows エラー コードをメモリ ロック結果コードへ変換します。
@@ -249,17 +249,17 @@ static int acquire_windows_range(cplat_memory_lock_scope *scope, uintptr_t base,
 
 /**
  *  @brief          Windows で呼び出しスレッドのスタックをロック前に committed page 化します。
- *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
+ *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
  *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
  */
-static int prefault_stack(size_t stack_prefault_bytes);
+static int prefault_stack(size_t stack_prefault_size);
 #else
 /**
  *  @brief          未対応プラットフォームで stack prefault の結果を返します。
- *  @param[in]      stack_prefault_bytes 追加でアクセスするスタック サイズ。0 可。
+ *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
  *  @return         0 の場合は CPLAT_OK、それ以外は CPLAT_ERR_UNSUPPORTED を返します。
  */
-static int prefault_stack(size_t stack_prefault_bytes);
+static int prefault_stack(size_t stack_prefault_size);
 #endif
 
 /* Doxygen コメントは、宣言に記載 */
@@ -341,7 +341,7 @@ int cplat_memory_lock_self(const cplat_memory_lock_self_options *options, cplat_
     {
         *scope_out = NULL;
 
-        result = prefault_stack(options->stack_prefault_bytes);
+        result = prefault_stack(options->stack_prefault_size);
 
         if (result != CPLAT_OK)
         {
@@ -660,11 +660,11 @@ static int convert_flags_to_mlockall_flags(int flags, int *native_flags)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int prefault_stack(size_t stack_prefault_bytes)
+static int prefault_stack(size_t stack_prefault_size)
 {
     int result = CPLAT_OK;
 
-    if (stack_prefault_bytes > 0U)
+    if (stack_prefault_size > 0U)
     {
         pthread_attr_t attr;
         void *stack_addr = NULL;
@@ -704,13 +704,13 @@ static int prefault_stack(size_t stack_prefault_bytes)
                 }
 
                 if ((available <= CPLAT_MEMORY_LOCK_STACK_SAFETY_MARGIN) ||
-                    (stack_prefault_bytes > (available - CPLAT_MEMORY_LOCK_STACK_SAFETY_MARGIN)))
+                    (stack_prefault_size > (available - CPLAT_MEMORY_LOCK_STACK_SAFETY_MARGIN)))
                 {
                     result = CPLAT_ERR_LIMIT_EXCEEDED;
                 }
                 else
                 {
-                    prefault_stack_recursive(stack_prefault_bytes);
+                    prefault_stack_recursive(stack_prefault_size);
                 }
             }
         }
@@ -1109,11 +1109,11 @@ static int acquire_windows_range(cplat_memory_lock_scope *scope, uintptr_t base,
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int prefault_stack(size_t stack_prefault_bytes)
+static int prefault_stack(size_t stack_prefault_size)
 {
     int result = CPLAT_OK;
 
-    if (stack_prefault_bytes > 0U)
+    if (stack_prefault_size > 0U)
     {
         ULONG_PTR stack_low = 0U;
         ULONG_PTR stack_high = 0U;
@@ -1130,13 +1130,13 @@ static int prefault_stack(size_t stack_prefault_bytes)
         }
 
         if ((available <= CPLAT_MEMORY_LOCK_STACK_SAFETY_MARGIN) ||
-            (stack_prefault_bytes > (available - CPLAT_MEMORY_LOCK_STACK_SAFETY_MARGIN)))
+            (stack_prefault_size > (available - CPLAT_MEMORY_LOCK_STACK_SAFETY_MARGIN)))
         {
             result = CPLAT_ERR_LIMIT_EXCEEDED;
         }
         else
         {
-            prefault_stack_recursive(stack_prefault_bytes);
+            prefault_stack_recursive(stack_prefault_size);
         }
     }
 
@@ -1145,11 +1145,11 @@ static int prefault_stack(size_t stack_prefault_bytes)
 #else
 /* Doxygen コメントは、宣言に記載 */
 
-static int prefault_stack(size_t stack_prefault_bytes)
+static int prefault_stack(size_t stack_prefault_size)
 {
     int result = CPLAT_OK;
 
-    if (stack_prefault_bytes > 0U)
+    if (stack_prefault_size > 0U)
     {
         result = CPLAT_ERR_UNSUPPORTED;
     }

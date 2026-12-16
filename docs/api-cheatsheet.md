@@ -141,7 +141,7 @@ Table: 行のコメントを取り除く関数と空行を判定する関数
 
 - 1 行を読んだ後、項目に分ける前に、`cplat_line_strip_comment`、`cplat_line_is_blank` の順で呼び出します。行コメントは、コメントを取り除いた後に空行として読み飛ばせます。
 - `cplat_line_is_blank` が 1 を返す行は、`cplat_line_split_fields` で項目の個数が 0 になる行と一致します。
-- `cplat_line_buffer` の `length` は更新されません。取り除いた後の長さは `strlen` で求めます。
+- `cplat_line_buffer` の `len` は更新されません。取り除いた後の長さは `strlen` で求めます。
 
 使用例は [cplat コーディング規範](coding-guideline.md) の「行のコメントと空行の読み飛ばし」を参照してください。
 
@@ -195,7 +195,7 @@ Table: 標準 I/O・ファイル操作 API と cplat 代替ラッパーの差異
 | `freopen` | `cplat_freopen(path, modes, stream, detail_out)` | `fopen` と同じ共有モード吸収。テキスト/バイナリ モード フラグは元の `stream` を引き継ぐ。不正な UTF-8 は置換せず、結果コード `CPLAT_ERR_INVALID_ENCODING` と詳細 `EILSEQ` で通知します。 |
 | `fclose` | `cplat_fclose(stream, detail_out)` | OS エラー詳細を `detail_out` へ格納する以外は元の戻り値規約 (0/EOF) を保持 |
 | `fflush` | `cplat_fflush(stream, detail_out)` | 同上 |
-| `gets` / `fgets` | `cplat_line_buffer_init(buffer)`、`cplat_line_buffer_read(buffer, stream, max_bytes, detail_out)`、`cplat_line_buffer_dispose(buffer)` | `cplat_line_buffer` を初期化し、行ごとに再利用して最後に破棄します。終端の NUL を含む上限 (0 を指定すると 4096 バイト) を超えた行は読み捨てます。この領域で最初に読む行だけ、行頭の UTF-8 BOM を除去します。途中の NUL も `length` に含めます。 |
+| `gets` / `fgets` | `cplat_line_buffer_init(buffer)`、`cplat_line_buffer_read(buffer, stream, max_size, detail_out)`、`cplat_line_buffer_dispose(buffer)` | `cplat_line_buffer` を初期化し、行ごとに再利用して最後に破棄します。終端の NUL を含む上限 (0 を指定すると 4096 バイト) を超えた行は読み捨てます。この領域で最初に読む行だけ、行頭の UTF-8 BOM を除去します。途中の NUL も `len` に含めます。 |
 | `fgets` | `cplat_fgets(dest, dest_size, stream, detail_out)` | ヒープを使えない経路や固定長で足りる用途に使います。宛先に収まらない行は行末まで読み捨て、宛先を空にして `CPLAT_ERR_BUFFER_TOO_SMALL` を返します。NUL の検出には `cplat_line_buffer_read` を使います。 |
 | `fread` | `cplat_fread(buffer, size, count, stream, detail_out)` | 同上 |
 | `fwrite` | `cplat_fwrite(buffer, size, count, stream, detail_out)` | 同上 |
@@ -833,10 +833,10 @@ Table: Windows SDK ヘッダー取り込み構文と cplat ヘッダーの差異
 
 バイナリ キーは `key_size` を上限とし、レコードごとに有効長を持ちます。  
 有効長を受け取らない関数は `key_size` を有効長として扱います。  
-`key_size` より短いキーは、`_with_key_length` の付く関数へ有効長と一緒に渡します。呼び出し側で `key_size` まで 0 埋めする必要はありません。  
+`key_size` より短いキーは、`_with_key_size` の付く関数へ有効長と一緒に渡します。呼び出し側で `key_size` まで 0 埋めする必要はありません。  
 キーは有効長と有効長までのバイト列がともに等しい場合に一致するため、末尾の 0 だけが異なるキーも有効長が異なれば別のキーです。  
-`_with_key_length` の関数は、バイナリ キー以外のテーブルでは `CPLAT_ERR_INVALID_ARGUMENT`、有効長が `key_size` を超えると `CPLAT_ERR_OUT_OF_RANGE` です。  
-格納済みキーの有効長は、`cplat_hashtable_get_key_ref` の `key_length_out` または `cplat_hashtable_get_key_copy` の必要量で得られます。
+`_with_key_size` の関数は、バイナリ キー以外のテーブルでは `CPLAT_ERR_INVALID_ARGUMENT`、有効長が `key_size` を超えると `CPLAT_ERR_OUT_OF_RANGE` です。  
+格納済みキーの有効長は、`cplat_hashtable_get_key_ref` の `key_size_out` または `cplat_hashtable_get_key_copy` の必要量で得られます。
 
 テーブルは変更時刻と世代カウンターの両方を持ちます。  
 変更時刻は実時刻のため時計の巻き戻しで逆行しますが、世代カウンターは変更のたびに 1 ずつ増える単調な値です。  
@@ -861,7 +861,7 @@ Table: ハッシュ テーブル操作における用途別 cplat API
 | 削除済み同一キーの追加方針 | `CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE` は新しい値で復活 / `CPLAT_HASHTABLE_ADD_DELETED_REVIVE` は削除前の値で復活 |
 | 空きがない場合に削除済みを再利用 | 設定 `reuse_deleted` を非 0 にする。既定値は 0 (0 のままでは自動拡張テーブルも削除済みを再利用せず拡張を選ぶ) |
 | レコード番号を指定して直接書き込む | `cplat_hashtable_insert_direct` |
-| バイナリ キーを有効長を指定して扱う | `cplat_hashtable_add_with_key_length` / `cplat_hashtable_upsert_with_key_length` / `cplat_hashtable_insert_direct_with_key_length` / `cplat_hashtable_update_with_key_length` / `cplat_hashtable_find_value_ref_with_key_length` / `cplat_hashtable_find_value_copy_with_key_length` / `cplat_hashtable_find_recno_with_key_length` / `cplat_hashtable_find_timestamp_ref_with_key_length` / `cplat_hashtable_find_timestamp_val_with_key_length` / `cplat_hashtable_find_generation_with_key_length` / `cplat_hashtable_delete_with_key_length` |
+| バイナリ キーを有効長を指定して扱う | `cplat_hashtable_add_with_key_size` / `cplat_hashtable_upsert_with_key_size` / `cplat_hashtable_insert_direct_with_key_size` / `cplat_hashtable_update_with_key_size` / `cplat_hashtable_find_value_ref_with_key_size` / `cplat_hashtable_find_value_copy_with_key_size` / `cplat_hashtable_find_recno_with_key_size` / `cplat_hashtable_find_timestamp_ref_with_key_size` / `cplat_hashtable_find_timestamp_val_with_key_size` / `cplat_hashtable_find_generation_with_key_size` / `cplat_hashtable_delete_with_key_size` |
 | 検索 | `cplat_hashtable_find_value_ref` / `cplat_hashtable_find_value_copy` / `cplat_hashtable_find_recno` / `cplat_hashtable_find_timestamp_ref` / `cplat_hashtable_find_timestamp_val` |
 | レコード番号から読む | `cplat_hashtable_get_key_ref` / `cplat_hashtable_get_key_copy` / `cplat_hashtable_get_value_ref` / `cplat_hashtable_get_value_copy` / `cplat_hashtable_get_status` / `cplat_hashtable_get_timestamp_ref` / `cplat_hashtable_get_timestamp_val` |
 | テーブル横断の変更時刻 | `cplat_hashtable_get_table_timestamp_ref` / `cplat_hashtable_get_table_timestamp_val` |
@@ -1274,9 +1274,9 @@ Table: プロセス間通信における用途別 cplat API
 
 | 用途 | cplat API |
 |---|---|
-| 単発接続で同期要求を送信し応答を受け取る | `cplat_ipc_call(endpoint, method_id, request_data, request_size, response_buffer, response_capacity, response_size_out, status_out, timeout, detail_out)` |
+| 単発接続で同期要求を送信し応答を受け取る | `cplat_ipc_call(endpoint, method_id, request_data, request_size, response_buffer, response_size, response_size_out, status_out, timeout, detail_out)` |
 | 持続接続クライアントを開く | `cplat_ipc_client_open(endpoint, timeout, client_out, detail_out)` |
-| 持続接続上で同期要求を送信し応答を受け取る | `cplat_ipc_client_call(client, method_id, request_data, request_size, response_buffer, response_capacity, response_size_out, status_out, timeout, detail_out)` |
+| 持続接続上で同期要求を送信し応答を受け取る | `cplat_ipc_client_call(client, method_id, request_data, request_size, response_buffer, response_size, response_size_out, status_out, timeout, detail_out)` |
 | 持続接続クライアントを閉じて破棄する | `cplat_ipc_client_close(client)` |
 | 汎用 IPC サーバーを生成する (待ち受けはまだ開始しない) | `cplat_ipc_server_create(endpoint, options, server_out, detail_out)` |
 | サーバーへメソッド ハンドラーを登録する | `cplat_ipc_server_register_handler(server, method_id, handler, user_context)` |

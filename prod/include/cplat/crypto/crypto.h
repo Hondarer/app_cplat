@@ -17,7 +17,7 @@
  *
  *  暗号化ペイロードのフォーマット:
     @code
-    [暗号文: src_len バイト] [GCM 認証タグ: CPLAT_CRYPTO_TAG_SIZE バイト]
+    [暗号文: src_size バイト] [GCM 認証タグ: CPLAT_CRYPTO_TAG_SIZE バイト]
     @endcode
  *
  *  ノンス構成 (12 [byte]):
@@ -64,19 +64,19 @@ extern "C"
     /**
      *  @brief          AES-256-GCM でデータを暗号化します。
      *  @param[out]     dst      暗号化後データを格納するバッファー。NULL を渡してはなりません。\n
-     *                           内容: [暗号文: src_len バイト][GCM タグ: CPLAT_CRYPTO_TAG_SIZE バイト]\n
+     *                           内容: [暗号文: src_size バイト][GCM タグ: CPLAT_CRYPTO_TAG_SIZE バイト]\n
      *                           dst == src の in-place 暗号化も可能。
-     *  @param[in,out]  dst_len  入力: dst のバッファー サイズ (>= src_len + CPLAT_CRYPTO_TAG_SIZE)。NULL を渡してはなりません。\n
-     *                           出力: 書き込んだバイト数 (= src_len + CPLAT_CRYPTO_TAG_SIZE)。
-     *  @param[in]      src      平文データへのポインター。@p src_len が 0 の場合のみ NULL 可。
-     *  @param[in]      src_len  平文データのバイト数。
+     *  @param[in,out]  dst_size 入力: dst のバッファー サイズ (>= src_size + CPLAT_CRYPTO_TAG_SIZE)。NULL を渡してはなりません。\n
+     *                           出力: 書き込んだバイト数 (= src_size + CPLAT_CRYPTO_TAG_SIZE)。
+     *  @param[in]      src      平文データへのポインター。@p src_size が 0 の場合のみ NULL 可。
+     *  @param[in]      src_size 平文データのバイト数。
      *  @param[in]      key      AES-256 鍵 (CPLAT_CRYPTO_KEY_SIZE バイト)。NULL を渡してはなりません。
      *  @param[in]      nonce    ノンス (CPLAT_CRYPTO_NONCE_SIZE バイト)。NULL を渡してはなりません。
      *  @param[in]      aad      追加認証データへのポインター。NULL の場合は AAD なし。
-     *  @param[in]      aad_len  AAD のバイト数。
+     *  @param[in]      aad_size AAD のバイト数。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
-     *  @note           成功時だけ dst_len を更新します (@ref CPLAT_ERR_BUFFER_TOO_SMALL を含む失敗時は変更しません)。
+     *  @note           成功時だけ dst_size を更新します (@ref CPLAT_ERR_BUFFER_TOO_SMALL を含む失敗時は変更しません)。
      *                  本文と非 NULL の AAD は INT_MAX [byte] 以下です。
      *                  NULL の AAD では長さを無視します。範囲外は CPLAT_ERR_OUT_OF_RANGE を返し、出力を変更しません。
      *
@@ -87,25 +87,25 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len,
+    CPLAT_EXPORT int CPLAT_API cplat_crypto_encrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size,
                                                     const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
-                                                    size_t aad_len);
+                                                    size_t aad_size);
 
     /**
      *  @brief          AES-256-GCM でデータを復号し、認証タグを検証します。
      *  @param[out]     dst      復号後データを格納するバッファー。
-     *  @param[in,out]  dst_len  入力: dst のバッファー サイズ (>= src_len - CPLAT_CRYPTO_TAG_SIZE)。\n
-     *                           出力: 書き込んだバイト数 (= src_len - CPLAT_CRYPTO_TAG_SIZE)。
+     *  @param[in,out]  dst_size 入力: dst のバッファー サイズ (>= src_size - CPLAT_CRYPTO_TAG_SIZE)。\n
+     *                           出力: 書き込んだバイト数 (= src_size - CPLAT_CRYPTO_TAG_SIZE)。
      *  @param[in]      src      暗号化データへのポインター。\n
-     *                           内容: [暗号文: src_len - CPLAT_CRYPTO_TAG_SIZE バイト][GCM タグ: CPLAT_CRYPTO_TAG_SIZE バイト]
-     *  @param[in]      src_len  暗号化データのバイト数 (タグを含む)。>= CPLAT_CRYPTO_TAG_SIZE。
+     *                           内容: [暗号文: src_size - CPLAT_CRYPTO_TAG_SIZE バイト][GCM タグ: CPLAT_CRYPTO_TAG_SIZE バイト]
+     *  @param[in]      src_size 暗号化データのバイト数 (タグを含む)。>= CPLAT_CRYPTO_TAG_SIZE。
      *  @param[in]      key      AES-256 鍵 (CPLAT_CRYPTO_KEY_SIZE バイト)。
      *  @param[in]      nonce    ノンス (CPLAT_CRYPTO_NONCE_SIZE バイト)。
      *  @param[in]      aad      追加認証データへのポインター。NULL の場合は AAD なし。
-     *  @param[in]      aad_len  AAD のバイト数。
+     *  @param[in]      aad_size AAD のバイト数。
      *  @return         @ref CPLAT_OK (認証タグ検証 OK)、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_AUTHENTICATION_FAILED (認証タグ不一致)、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
-     *  @note           認証に失敗した出力は平文として使用できません。成功時だけ dst_len を更新します。
+     *  @note           認証に失敗した出力は平文として使用できません。成功時だけ dst_size を更新します。
      *                  タグを除いた本文と非 NULL の AAD は INT_MAX [byte] 以下です。
      *                  NULL の AAD では長さを無視します。範囲外は CPLAT_ERR_OUT_OF_RANGE を返し、出力を変更しません。
      *
@@ -116,9 +116,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_crypto_decrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len,
+    CPLAT_EXPORT int CPLAT_API cplat_crypto_decrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size,
                                                     const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
-                                                    size_t aad_len);
+                                                    size_t aad_size);
 
     /**
      *  @brief          任意のパスフレーズを SHA-256 ハッシュにより AES-256 鍵に変換します。
@@ -128,7 +128,7 @@ extern "C"
      *
      *  @param[out]     key_out         出力鍵バッファー (CPLAT_CRYPTO_KEY_SIZE = 32 [byte])。
      *  @param[in]      passphrase      パスフレーズへのポインター (任意のバイト列)。
-     *  @param[in]      passphrase_len  パスフレーズの長さ [byte]。0 の場合も有効。
+     *  @param[in]      passphrase_size パスフレーズの長さ [byte]。0 の場合も有効。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  @note           パスフレーズは UINT32_MAX [byte] 以下です。超過は CPLAT_ERR_OUT_OF_RANGE を返します。
@@ -142,7 +142,7 @@ extern "C"
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase,
-                                                       size_t passphrase_len);
+                                                       size_t passphrase_size);
 
 #ifdef __cplusplus
 }

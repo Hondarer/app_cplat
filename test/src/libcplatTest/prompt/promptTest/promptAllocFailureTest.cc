@@ -321,8 +321,8 @@ TEST_F(promptAllocFailureTest, confirmed_line_growth_failure_preserves_allocatio
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result); // [確認_異常系] - メモリ不足を返すこと。
     EXPECT_EQ(original, line.data);             // [確認_異常系] - 元の領域を保持すること。
-    EXPECT_EQ(4U, line.capacity);               // [確認_異常系] - 容量を変更しないこと。
-    EXPECT_EQ(0U, line.length);                 // [確認_異常系] - 長さが 0 であること。
+    EXPECT_EQ(4U, line.size);                   // [確認_異常系] - 容量を変更しないこと。
+    EXPECT_EQ(0U, line.len);                    // [確認_異常系] - 長さが 0 であること。
     EXPECT_STREQ("", line.data);                // [確認_異常系] - 空文字列にすること。
     EXPECT_EQ(7U, line.lines_read);             // [確認_異常系] - 行数を変更しないこと。
 }

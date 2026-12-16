@@ -172,7 +172,7 @@ extern "C"
         uint16_t format_version;  /**< @ref STRING_CATALOG_FILTER_FORMAT_VERSION */
         uint16_t byte_order_mark; /**< @ref STRING_CATALOG_FILTER_BYTE_ORDER_MARK */
         uint32_t line_capacity;   /**< 行数の上限。 */
-        uint32_t line_width;      /**< 行幅。 */
+        uint32_t line_size;       /**< 行幅。 */
         uint32_t line_count;      /**< 格納している条件式の数。 */
         uint32_t record_size;     /**< 行レコードのバイト数。 */
         uint64_t image_size;      /**< 全体のバイト数。 */
@@ -240,10 +240,10 @@ extern "C"
     /* ===== レイアウトの読み書き ===== */
 
     /** 行幅に対する命令領域の命令数です。 */
-    uint32_t string_catalog_filter_instruction_capacity(uint32_t line_width);
+    uint32_t string_catalog_filter_instruction_capacity(uint32_t line_size);
 
     /** 行幅に対する定数領域のバイト数です。 */
-    uint32_t string_catalog_filter_constant_capacity(uint32_t line_width);
+    uint32_t string_catalog_filter_constant_capacity(uint32_t line_size);
 
     /** 行レコードの先頭アドレスを返します。境界は呼び出し側が確認済みであることを前提とします。 */
     unsigned char *string_catalog_filter_record_address(void *image, uint32_t record_size, uint32_t line_index);
@@ -264,7 +264,7 @@ extern "C"
                                                  const string_catalog_filter_instruction *instruction);
 
     /** 行レコードの定数領域の先頭アドレスを返します。 */
-    const unsigned char *string_catalog_filter_record_constants(const unsigned char *record, uint32_t line_width);
+    const unsigned char *string_catalog_filter_record_constants(const unsigned char *record, uint32_t line_size);
 
     /**
      *  @brief          定数を 1 個読み取ります。
@@ -287,7 +287,7 @@ extern "C"
     uint64_t string_catalog_filter_hash_bytes(uint64_t hash, const void *data, size_t size);
 
     /** 行レコードの使用範囲からハッシュ値を算出します。 */
-    uint64_t string_catalog_filter_compute_line_hash(const unsigned char *record, uint32_t line_width);
+    uint64_t string_catalog_filter_compute_line_hash(const unsigned char *record, uint32_t line_size);
 
     /** ヘッダーの行数の上限、行幅、行数と、有効な行レコードからハッシュ値を算出します。 */
     uint64_t string_catalog_filter_compute_content_hash(const void *image,
@@ -304,7 +304,7 @@ extern "C"
      *  @brief          行レコード 1 件の形式と、命令と定数の参照先を確認します。
      *  @return         `CPLAT_OK` または `CPLAT_ERR_CORRUPT_DESCRIPTOR`。
      */
-    int string_catalog_filter_check_record(const unsigned char *record, uint32_t line_width);
+    int string_catalog_filter_check_record(const unsigned char *record, uint32_t line_size);
 
     /**
      *  @brief          ヘッダーの行数と内容のハッシュ値を更新します。
@@ -350,7 +350,7 @@ extern "C"
         const cplat_string_catalog_entry *single_entry; /**< この行が一致し得る唯一の項目。複数の場合は NULL。 */
         const cplat_string_catalog_filter_category_names
             *category_names; /**< 分類値の名前。NULL の場合は数値で表す。 */
-        uint32_t line_width; /**< 行幅。 */
+        uint32_t line_size;  /**< 行幅。 */
         int is_japanese;     /**< 日本語の文型を使う場合は 0 以外。 */
     } string_catalog_filter_describe_source;
 
@@ -394,13 +394,13 @@ extern "C"
      *  @brief          1 行の条件式を行レコードへコンパイルします。
      *  @param[in]      text         条件式の先頭。NUL 終端でなくてもかまいません。
      *  @param[in]      text_length  条件式のバイト数。
-     *  @param[in]      line_width   行幅。
+     *  @param[in]      line_size    行幅。
      *  @param[out]     record       行レコードの格納先。@ref CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE バイトを 0 で埋めてから書き込みます。
      *  @param[out]     error_out    失敗の原因。
      *  @param[out]     column_out   失敗した位置。
      *  @return         成功時は `CPLAT_OK`、条件式が不正な場合は `CPLAT_ERR_MALFORMED_DEFINITION`。
      */
-    int string_catalog_filter_compile_record(const char *text, size_t text_length, uint32_t line_width,
+    int string_catalog_filter_compile_record(const char *text, size_t text_length, uint32_t line_size,
                                              unsigned char *record, cplat_string_catalog_filter_line_error *error_out,
                                              uint32_t *column_out);
 
@@ -417,7 +417,7 @@ extern "C"
         uint16_t format_version;                /**< @ref STRING_CATALOG_FILTER_SOURCE_FORMAT_VERSION */
         uint16_t header_size;                   /**< @ref CPLAT_STRING_CATALOG_FILTER_SOURCE_HEADER_SIZE */
         uint32_t line_capacity;                 /**< フィルター オブジェクトの行数の上限。 */
-        uint32_t line_width;                    /**< フィルター オブジェクトの行幅。 */
+        uint32_t line_size;                     /**< フィルター オブジェクトの行幅。 */
         uint64_t image_size;                    /**< フィルター オブジェクトのバイト数。 */
         cplat_atomic_u64 published_revision;    /**< 版番号。0 は未公開、奇数は書き込み中。 */
         int64_t published_realtime_seconds;     /**< 公開した実時刻の秒部。 */

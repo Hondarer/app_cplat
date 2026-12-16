@@ -54,7 +54,7 @@ extern "C"
         char *edit_buf;         /* 編集中の入力バッファー */
         size_t edit_len;        /* 現在の文字数 (NUL 除く) */
         size_t edit_cap;        /* edit_buf の容量 */
-        size_t input_max_bytes; /* edit_buf の最大容量 */
+        size_t input_max_size;  /* edit_buf の最大容量 */
         size_t cursor;          /* カーソル位置 (バイト オフセット、0〜edit_len) */
 
         /* 履歴コンテキスト管理 */

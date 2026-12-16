@@ -61,7 +61,7 @@ TEST_F(cryptoTest, round_trip_with_aad)
     const uint8_t plain[] = "payload";
     const uint8_t aad[] = "header";
     const size_t plain_len = sizeof(plain) - 1u;
-    const size_t aad_len = sizeof(aad) - 1u;
+    const size_t aad_size = sizeof(aad) - 1u;
     std::vector<uint8_t> cipher(plain_len + CPLAT_CRYPTO_TAG_SIZE);
     std::vector<uint8_t> restored(plain_len);
     size_t cipher_len = cipher.size();
@@ -72,10 +72,10 @@ TEST_F(cryptoTest, round_trip_with_aad)
     // Act
     int actual_ret_encrypt =
         cplat_crypto_encrypt(cipher.data(), &cipher_len, plain, plain_len, key_, nonce_, aad,
-                             aad_len); // [手順] - AAD を指定して cplat_crypto_encrypt() を呼び出す。
+                             aad_size); // [手順] - AAD を指定して cplat_crypto_encrypt() を呼び出す。
     int actual_ret_decrypt =
         cplat_crypto_decrypt(restored.data(), &restored_len, cipher.data(), cipher_len, key_, nonce_, aad,
-                             aad_len); // [手順] - 同じ AAD を指定して cplat_crypto_decrypt() を呼び出す。
+                             aad_size); // [手順] - 同じ AAD を指定して cplat_crypto_decrypt() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_encrypt); // [確認_正常系] - cplat_crypto_encrypt() の戻り値が CPLAT_OK であること。
@@ -92,7 +92,7 @@ TEST_F(cryptoTest, round_trip_with_nonnull_zero_length_aad)
     const uint8_t plain[] = "payload";
     const uint8_t aad[] = "ignored";
     const size_t plain_len = sizeof(plain) - 1u;
-    const size_t aad_len = 0u;
+    const size_t aad_size = 0u;
     std::vector<uint8_t> cipher(plain_len + CPLAT_CRYPTO_TAG_SIZE);
     std::vector<uint8_t> restored(plain_len);
     size_t cipher_len = cipher.size();
@@ -103,10 +103,10 @@ TEST_F(cryptoTest, round_trip_with_nonnull_zero_length_aad)
     // Act
     int actual_ret_encrypt = cplat_crypto_encrypt(
         cipher.data(), &cipher_len, plain, plain_len, key_, nonce_, aad,
-        aad_len); // [手順] - nullptr 以外で長さ 0 の AAD を指定して cplat_crypto_encrypt() を呼び出す。
+        aad_size); // [手順] - nullptr 以外で長さ 0 の AAD を指定して cplat_crypto_encrypt() を呼び出す。
     int actual_ret_decrypt = cplat_crypto_decrypt(
         restored.data(), &restored_len, cipher.data(), cipher_len, key_, nonce_, aad,
-        aad_len); // [手順] - nullptr 以外で長さ 0 の AAD を指定して cplat_crypto_decrypt() を呼び出す。
+        aad_size); // [手順] - nullptr 以外で長さ 0 の AAD を指定して cplat_crypto_decrypt() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_encrypt); // [確認_正常系] - cplat_crypto_encrypt() の戻り値が CPLAT_OK であること。
@@ -221,14 +221,14 @@ TEST_F(cryptoTest, encrypt_rejects_invalid_arguments)
     int actual_ret_null_key = cplat_crypto_encrypt(cipher, &cipher_len, plain, plain_len, nullptr, nonce_, nullptr, 0u);
     int actual_ret_null_nonce = cplat_crypto_encrypt(
         cipher, &cipher_len, plain, plain_len, key_, nullptr, nullptr,
-        0u); // [手順] - dst、dst_len、src、key、nonce に順に nullptr を指定して cplat_crypto_encrypt() を呼び出す。
+        0u); // [手順] - dst、dst_size、src、key、nonce に順に nullptr を指定して cplat_crypto_encrypt() を呼び出す。
 
     // Assert
     // [確認_異常系] - dst が nullptr の cplat_crypto_encrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_dst);
-    // [確認_異常系] - dst_len が nullptr の cplat_crypto_encrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - dst_size が nullptr の cplat_crypto_encrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_dst_len);
-    // [確認_異常系] - src が nullptr かつ src_len が 0 より大きい cplat_crypto_encrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - src が nullptr かつ src_size が 0 より大きい cplat_crypto_encrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_src);
     // [確認_異常系] - key が nullptr の cplat_crypto_encrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
@@ -282,16 +282,16 @@ TEST_F(cryptoTest, decrypt_rejects_invalid_arguments)
         cplat_crypto_decrypt(restored, &restored_len, cipher, sizeof(cipher), nullptr, nonce_, nullptr, 0u);
     int actual_ret_null_nonce = cplat_crypto_decrypt(
         restored, &restored_len, cipher, sizeof(cipher), key_, nullptr, nullptr,
-        0u); // [手順] - dst、dst_len、src、src_len、key、nonce に順に不正値を指定して cplat_crypto_decrypt() を呼び出す。
+        0u); // [手順] - dst、dst_size、src、src_size、key、nonce に順に不正値を指定して cplat_crypto_decrypt() を呼び出す。
 
     // Assert
     // [確認_異常系] - dst が nullptr の cplat_crypto_decrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_dst);
-    // [確認_異常系] - dst_len が nullptr の cplat_crypto_decrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - dst_size が nullptr の cplat_crypto_decrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_dst_len);
     // [確認_異常系] - src が nullptr の cplat_crypto_decrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_src);
-    // [確認_異常系] - src_len がタグ長未満の cplat_crypto_decrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - src_size がタグ長未満の cplat_crypto_decrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_short_src);
     // [確認_異常系] - key が nullptr の cplat_crypto_decrypt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);

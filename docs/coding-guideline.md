@@ -1295,7 +1295,7 @@ Table: コメントを取り除いた結果
 - `cplat_line_is_blank` はコメントを判定しません。行コメントを空行として扱うには、先に `cplat_line_strip_comment` を呼び出します。
 - `cplat_line_is_blank` の戻り値は、共通結果コードではなく、判定の結果 (空行であれば 1、そうでなければ 0) です。
 - LF を含む行は、`cplat_line_strip_comment` が `CPLAT_ERR_MULTIPLE_LINES` で失敗させます。`cplat_line_is_blank` は、LF を含む行と NULL を空行ではないと判定するため、読み飛ばされずに後続の項目分割へ渡り、そこで失敗として検出されます。
-- `cplat_line_strip_comment` は `cplat_line_buffer` の `length` を更新しません。取り除いた後の長さが必要な場合は、`strlen` で求めます。
+- `cplat_line_strip_comment` は `cplat_line_buffer` の `len` を更新しません。取り除いた後の長さが必要な場合は、`strlen` で求めます。
 
 #### 定義ファイルを読むループ
 

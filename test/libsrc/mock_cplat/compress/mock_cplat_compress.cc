@@ -1,25 +1,25 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_compress(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len)
+int delegate_real_cplat_compress(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size)
 {
     static auto real_compress =
         reinterpret_cast<decltype(&cplat_compress)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_compress"));
 
-    return real_compress(dst, dst_len, src, src_len);
+    return real_compress(dst, dst_size, src, src_size);
 }
 
-MOCK_WEAK_IMPL(int, cplat_compress, uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len)
+MOCK_WEAK_IMPL(int, cplat_compress, uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
     if (_mock_cplat != nullptr)
     {
-        mock_ret = _mock_cplat->cplat_compress(dst, dst_len, src, src_len);
+        mock_ret = _mock_cplat->cplat_compress(dst, dst_size, src, src_size);
     }
     else
     {
-        mock_ret = delegate_real_cplat_compress(dst, dst_len, src, src_len);
+        mock_ret = delegate_real_cplat_compress(dst, dst_size, src, src_size);
     }
 
     if (getTraceLevel() > TRACE_NONE)

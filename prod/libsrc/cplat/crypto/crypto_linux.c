@@ -34,25 +34,25 @@ static_assert(CPLAT_CRYPTO_KEY_SIZE == SHA256_DIGEST_LENGTH, "cplat: key size mu
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size_t src_len, const uint8_t *key,
-                         const uint8_t *nonce, const uint8_t *aad, const size_t aad_len)
+int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, const size_t src_size, const uint8_t *key,
+                         const uint8_t *nonce, const uint8_t *aad, const size_t aad_size)
 {
     EVP_CIPHER_CTX *ctx;
     int outl;
     int final_len;
 
-    if (dst == NULL || dst_len == NULL || (src == NULL && src_len > 0) || key == NULL || nonce == NULL)
+    if (dst == NULL || dst_size == NULL || (src == NULL && src_size > 0) || key == NULL || nonce == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (src_len > (size_t)INT_MAX || (aad != NULL && aad_len > (size_t)INT_MAX) ||
-        src_len > SIZE_MAX - CPLAT_CRYPTO_TAG_SIZE)
+    if (src_size > (size_t)INT_MAX || (aad != NULL && aad_size > (size_t)INT_MAX) ||
+        src_size > SIZE_MAX - CPLAT_CRYPTO_TAG_SIZE)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
-    if (*dst_len < src_len + CPLAT_CRYPTO_TAG_SIZE)
+    if (*dst_size < src_size + CPLAT_CRYPTO_TAG_SIZE)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -91,9 +91,9 @@ int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
      * ヘッダーの改ざん検知に使う。
      * see: https://docs.openssl.org/3.5/man3/EVP_EncryptInit/
      */
-    if (aad != NULL && aad_len > 0)
+    if (aad != NULL && aad_size > 0)
     {
-        if (EVP_EncryptUpdate(ctx, NULL, &outl, aad, (int)aad_len) != 1)
+        if (EVP_EncryptUpdate(ctx, NULL, &outl, aad, (int)aad_size) != 1)
         {
             EVP_CIPHER_CTX_free(ctx);
             return CPLAT_ERR_UNKNOWN;
@@ -107,9 +107,9 @@ int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
      */
     outl = 0;
 
-    if (src_len > 0)
+    if (src_size > 0)
     {
-        if (EVP_EncryptUpdate(ctx, dst, &outl, src, (int)src_len) != 1)
+        if (EVP_EncryptUpdate(ctx, dst, &outl, src, (int)src_size) != 1)
         {
             EVP_CIPHER_CTX_free(ctx);
             return CPLAT_ERR_UNKNOWN;
@@ -130,13 +130,13 @@ int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
      * 認証タグは終端処理の後でなければ取り出せない。暗号文の直後へ書き込む。
      * see: https://docs.openssl.org/3.5/man3/EVP_EncryptInit/
      */
-    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, (int)CPLAT_CRYPTO_TAG_SIZE, dst + src_len) != 1)
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, (int)CPLAT_CRYPTO_TAG_SIZE, dst + src_size) != 1)
     {
         EVP_CIPHER_CTX_free(ctx);
         return CPLAT_ERR_UNKNOWN;
     }
 
-    *dst_len = src_len + CPLAT_CRYPTO_TAG_SIZE;
+    *dst_size = src_size + CPLAT_CRYPTO_TAG_SIZE;
 
     EVP_CIPHER_CTX_free(ctx);
 
@@ -145,27 +145,27 @@ int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_crypto_decrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size_t src_len, const uint8_t *key,
-                         const uint8_t *nonce, const uint8_t *aad, const size_t aad_len)
+int cplat_crypto_decrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, const size_t src_size, const uint8_t *key,
+                         const uint8_t *nonce, const uint8_t *aad, const size_t aad_size)
 {
     EVP_CIPHER_CTX *ctx;
     size_t plain_len;
     int outl;
     int final_len;
 
-    if (dst == NULL || dst_len == NULL || src == NULL || src_len < CPLAT_CRYPTO_TAG_SIZE || key == NULL ||
+    if (dst == NULL || dst_size == NULL || src == NULL || src_size < CPLAT_CRYPTO_TAG_SIZE || key == NULL ||
         nonce == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    plain_len = src_len - CPLAT_CRYPTO_TAG_SIZE;
-    if (plain_len > (size_t)INT_MAX || (aad != NULL && aad_len > (size_t)INT_MAX))
+    plain_len = src_size - CPLAT_CRYPTO_TAG_SIZE;
+    if (plain_len > (size_t)INT_MAX || (aad != NULL && aad_size > (size_t)INT_MAX))
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
-    if (plain_len > 0 && *dst_len < plain_len)
+    if (plain_len > 0 && *dst_size < plain_len)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -204,9 +204,9 @@ int cplat_crypto_decrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
      * ヘッダーの改ざん検知に使う。
      * see: https://docs.openssl.org/3.5/man3/EVP_EncryptInit/
      */
-    if (aad != NULL && aad_len > 0)
+    if (aad != NULL && aad_size > 0)
     {
-        if (EVP_DecryptUpdate(ctx, NULL, &outl, aad, (int)aad_len) != 1)
+        if (EVP_DecryptUpdate(ctx, NULL, &outl, aad, (int)aad_size) != 1)
         {
             EVP_CIPHER_CTX_free(ctx);
             return CPLAT_ERR_UNKNOWN;
@@ -253,7 +253,7 @@ int cplat_crypto_decrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
         return CPLAT_ERR_AUTHENTICATION_FAILED;
     }
 
-    *dst_len = plain_len;
+    *dst_size = plain_len;
 
     EVP_CIPHER_CTX_free(ctx);
 
@@ -262,7 +262,7 @@ int cplat_crypto_decrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, const size_t passphrase_len)
+int cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, const size_t passphrase_size)
 {
     EVP_MD_CTX *ctx;
 
@@ -273,12 +273,12 @@ int cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, const s
      */
     unsigned int len = CPLAT_CRYPTO_KEY_SIZE;
 
-    if (key_out == NULL || (passphrase == NULL && passphrase_len > 0))
+    if (key_out == NULL || (passphrase == NULL && passphrase_size > 0))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (passphrase_len > (size_t)UINT32_MAX)
+    if (passphrase_size > (size_t)UINT32_MAX)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
@@ -306,7 +306,7 @@ int cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, const s
             pass_data = (const uint8_t *)"";
         }
 
-        if (EVP_DigestInit_ex(ctx, EVP_sha256(), NULL) != 1 || EVP_DigestUpdate(ctx, pass_data, passphrase_len) != 1 ||
+        if (EVP_DigestInit_ex(ctx, EVP_sha256(), NULL) != 1 || EVP_DigestUpdate(ctx, pass_data, passphrase_size) != 1 ||
             EVP_DigestFinal_ex(ctx, key_out, &len) != 1)
         {
             EVP_MD_CTX_free(ctx);

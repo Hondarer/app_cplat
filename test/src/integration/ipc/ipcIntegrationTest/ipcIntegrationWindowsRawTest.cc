@@ -47,7 +47,7 @@ struct RawExchange
 
 // Unix ドメイン ソケットのパスへ、トランスポートを通さずに接続し、要求を送って、応答を受け取る。
 RawExchange exchange_af_unix(const char *path, const uint8_t *request, size_t request_size, uint8_t *response,
-                             size_t response_capacity)
+                             size_t response_size)
 {
     RawExchange result;
     WSADATA wsa_data;
@@ -79,10 +79,10 @@ RawExchange exchange_af_unix(const char *path, const uint8_t *request, size_t re
             const int sent = send(sock, reinterpret_cast<const char *>(request), static_cast<int>(request_size), 0);
             result.sent = (sent > 0) ? static_cast<size_t>(sent) : 0U;
 
-            while (result.received < response_capacity)
+            while (result.received < response_size)
             {
                 const int n = recv(sock, reinterpret_cast<char *>(response) + result.received,
-                                   static_cast<int>(response_capacity - result.received), 0);
+                                   static_cast<int>(response_size - result.received), 0);
                 if (n <= 0)
                 {
                     break;
@@ -138,7 +138,7 @@ DWORD pipe_io(HANDLE pipe, bool is_write, void *buf, DWORD len)
 
 // 名前付きパイプの名前へ、トランスポートを通さずに接続し、要求を送って、応答を受け取る。
 RawExchange exchange_named_pipe(const char *name, const uint8_t *request, size_t request_size, uint8_t *response,
-                                size_t response_capacity)
+                                size_t response_size)
 {
     RawExchange result;
     HANDLE pipe =
@@ -158,10 +158,10 @@ RawExchange exchange_named_pipe(const char *name, const uint8_t *request, size_t
     result.connected = true;
     result.sent = pipe_io(pipe, true, const_cast<uint8_t *>(request), static_cast<DWORD>(request_size));
 
-    while (result.received < response_capacity)
+    while (result.received < response_size)
     {
         const DWORD n =
-            pipe_io(pipe, false, response + result.received, static_cast<DWORD>(response_capacity - result.received));
+            pipe_io(pipe, false, response + result.received, static_cast<DWORD>(response_size - result.received));
         if (n == 0U)
         {
             break;

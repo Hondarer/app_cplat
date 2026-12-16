@@ -69,7 +69,7 @@ void prompt_line_clear(cplat_line_buffer *line)
 {
     if (line != NULL)
     {
-        line->length = 0U;
+        line->len = 0U;
 
         if (line->data != NULL)
         {
@@ -84,14 +84,14 @@ int prompt_line_store(cplat_line_buffer *line, const char *text, const size_t le
 {
     const size_t required = length + 1U;
 
-    if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->capacity, required, required) != 0)
+    if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->size, required, required) != 0)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
     memcpy(line->data, text, length);
     line->data[length] = '\0';
-    line->length = length;
+    line->len = length;
 
     return CPLAT_OK;
 }

@@ -38,7 +38,7 @@ static uInt zlib_avail(const size_t remaining);
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_compress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size_t src_len)
+int cplat_compress(uint8_t *dst, size_t *dst_size, const uint8_t *src, const size_t src_size)
 {
     uint64_t orig_len_nbo;
     z_stream z = {0};
@@ -46,33 +46,33 @@ int cplat_compress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size
     size_t dst_capacity;
     size_t out_remaining;
 
-    if (dst == NULL || dst_len == NULL || src == NULL || src_len == 0)
+    if (dst == NULL || dst_size == NULL || src == NULL || src_size == 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (src_len > (size_t)CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE)
+    if (src_size > (size_t)CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE)
     {
         return CPLAT_ERR_LIMIT_EXCEEDED;
     }
 
     /* ヘッダーの直後に圧縮データを 1 [byte] 以上書く必要がある。 */
-    if (*dst_len < CPLAT_COMPRESS_HEADER_SIZE + 1U)
+    if (*dst_size < CPLAT_COMPRESS_HEADER_SIZE + 1U)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
 
     /* 先頭 8 [byte] に元サイズ (NBO) を書く。 */
-    orig_len_nbo = cplat_hton64((uint64_t)src_len);
+    orig_len_nbo = cplat_hton64((uint64_t)src_size);
     memcpy(dst, &orig_len_nbo, CPLAT_COMPRESS_HEADER_SIZE);
 
-    dst_capacity = *dst_len;
+    dst_capacity = *dst_size;
     out_remaining = dst_capacity - CPLAT_COMPRESS_HEADER_SIZE;
 
     /* raw DEFLATE (windowBits = -15) で圧縮する。 */
     z.next_in = (Bytef *)(uintptr_t)src; /* z_const 未定義時の next_in は非 const であり -Wcast-qual を避ける */
 
-    z.avail_in = (uInt)src_len; /* CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE 以下のため uInt に収まる */
+    z.avail_in = (uInt)src_size; /* CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE 以下のため uInt に収まる */
     z.next_out = dst + CPLAT_COMPRESS_HEADER_SIZE;
 
     /*
@@ -132,21 +132,21 @@ int cplat_compress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size
      * out_remaining の初期値はヘッダーを除いた容量である。
      * dst_capacity との差が、ヘッダーを含む書き込み長になる。
      */
-    *dst_len = dst_capacity - out_remaining;
+    *dst_size = dst_capacity - out_remaining;
 
     return CPLAT_OK;
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_decompress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size_t src_len)
+int cplat_decompress(uint8_t *dst, size_t *dst_size, const uint8_t *src, const size_t src_size)
 {
     uint64_t orig_len_nbo;
     uint64_t orig_len;
     z_stream z = {0};
     int ret;
 
-    if (dst == NULL || dst_len == NULL || src == NULL || src_len <= CPLAT_COMPRESS_HEADER_SIZE)
+    if (dst == NULL || dst_size == NULL || src == NULL || src_size <= CPLAT_COMPRESS_HEADER_SIZE)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -160,7 +160,7 @@ int cplat_decompress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const si
         return CPLAT_ERR_LIMIT_EXCEEDED;
     }
 
-    if (*dst_len < (size_t)orig_len)
+    if (*dst_size < (size_t)orig_len)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -170,7 +170,7 @@ int cplat_decompress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const si
      * see: https://zlib.net/manual.html
      */
     {
-        size_t input_remaining = src_len - CPLAT_COMPRESS_HEADER_SIZE;
+        size_t input_remaining = src_size - CPLAT_COMPRESS_HEADER_SIZE;
         size_t output_remaining = (size_t)orig_len;
         uint8_t scratch;
         int result = CPLAT_ERR_CORRUPT_DATA;
@@ -242,7 +242,7 @@ int cplat_decompress(uint8_t *dst, size_t *dst_len, const uint8_t *src, const si
         }
     }
 
-    *dst_len = (size_t)orig_len;
+    *dst_size = (size_t)orig_len;
 
     return CPLAT_OK;
 }

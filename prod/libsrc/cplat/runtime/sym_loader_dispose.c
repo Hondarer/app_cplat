@@ -24,17 +24,17 @@ static void free_entry_impl(cplat_sym_loader_entry_impl *impl);
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_length)
+int cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_count)
 {
     size_t fobj_index;
     int failed = 0;
 
-    if ((fobj_length > 0u) && (fobj_array == NULL))
+    if ((fobj_count > 0u) && (fobj_array == NULL))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    for (fobj_index = 0; fobj_index < fobj_length; fobj_index++)
+    for (fobj_index = 0; fobj_index < fobj_count; fobj_index++)
     {
         if (fobj_array[fobj_index] == NULL)
         {
@@ -42,7 +42,7 @@ int cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array, const si
         }
     }
 
-    for (fobj_index = 0; fobj_index < fobj_length; fobj_index++)
+    for (fobj_index = 0; fobj_index < fobj_count; fobj_index++)
     {
         cplat_sym_loader_entry *cache = fobj_array[fobj_index];
         size_t previous;

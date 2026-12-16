@@ -158,7 +158,7 @@ size_t cplat_mmap_get_size(const cplat_mmap *map)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_mmap_flush(cplat_mmap *map, void *address, size_t length, cplat_error *detail_out)
+int cplat_mmap_flush(cplat_mmap *map, void *address, size_t size, cplat_error *detail_out)
 {
     void *target;
     size_t target_len;
@@ -188,7 +188,7 @@ int cplat_mmap_flush(cplat_mmap *map, void *address, size_t length, cplat_error 
     else
     {
         target = address;
-        target_len = length;
+        target_len = size;
     }
 
     /*

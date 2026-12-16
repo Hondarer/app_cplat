@@ -576,29 +576,29 @@ int cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wai
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
+int cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, const size_t size, size_t *sent_out,
                             cplat_error *detail_out)
 {
     if (watch == NULL || watch->sock == INVALID_SOCKET || buf == NULL || sent_out == NULL ||
-        len > CPLAT_SOCKET_MAX_TRANSFER)
+        size > CPLAT_SOCKET_MAX_TRANSFER)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
     *sent_out = 0U;
 
-    return send_once(watch, buf, len, sent_out, 0, NULL, 0, 1, NULL, detail_out);
+    return send_once(watch, buf, size, sent_out, 0, NULL, 0, 1, NULL, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const size_t len,
+int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const size_t size,
                               const cplat_ipv4_endpoint *endpoint, size_t *sent_out, cplat_error *detail_out)
 {
     struct sockaddr_in native;
 
     if (watch == NULL || watch->sock == INVALID_SOCKET || buf == NULL || endpoint == NULL || sent_out == NULL ||
-        len > CPLAT_SOCKET_MAX_TRANSFER)
+        size > CPLAT_SOCKET_MAX_TRANSFER)
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
@@ -609,7 +609,7 @@ int cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, const 
     memcpy(&native.sin_port, &endpoint->port, sizeof(native.sin_port));
     *sent_out = 0U;
 
-    return send_once(watch, buf, len, sent_out, 1, (const struct sockaddr *)&native, (int)sizeof(native), 1, NULL,
+    return send_once(watch, buf, size, sent_out, 1, (const struct sockaddr *)&native, (int)sizeof(native), 1, NULL,
                      detail_out);
 }
 
@@ -643,7 +643,7 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
     for (index = 0U; index < count; index++)
     {
         if (datagrams[index].buf == NULL || datagrams[index].endpoint == NULL ||
-            datagrams[index].len > CPLAT_SOCKET_MAX_TRANSFER)
+            datagrams[index].size > CPLAT_SOCKET_MAX_TRANSFER)
         {
             return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
         }
@@ -661,7 +661,7 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
         memcpy(&native.sin_port, &datagrams[index].endpoint->port, sizeof(native.sin_port));
 
         /* WSAEWOULDBLOCK の場合の送信可能の状態の更新は、send_once() が行う。 */
-        result = send_once(watch, datagrams[index].buf, datagrams[index].len, &sent, 1,
+        result = send_once(watch, datagrams[index].buf, datagrams[index].size, &sent, 1,
                            (const struct sockaddr *)&native, (int)sizeof(native), 1, NULL, detail_out);
         if (result != CPLAT_OK)
         {
@@ -674,7 +674,7 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
         }
 
         /* 全量を送れなかったデータグラムは送れなかったものとし、そこで止める。 */
-        if (sent != datagrams[index].len)
+        if (sent != datagrams[index].size)
         {
             if (index == 0U)
             {
@@ -693,12 +693,12 @@ int cplat_socket_watch_sendto_multi(cplat_socket_watch *watch, const cplat_socke
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, const size_t len,
+int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, const size_t size,
                                 cplat_socket_wait_cancel *cancel, const cplat_timespan timeout, size_t *sent_out,
                                 cplat_error *detail_out)
 {
     size_t transferred = 0U;
-    const int result = transfer_all(watch, (void *)buf, len, cancel, timeout, &transferred, 1, detail_out);
+    const int result = transfer_all(watch, (void *)buf, size, cancel, timeout, &transferred, 1, detail_out);
 
     if (sent_out != NULL)
     {
@@ -710,12 +710,12 @@ int cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, cons
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, const size_t len,
+int cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, const size_t size,
                                 cplat_socket_wait_cancel *cancel, const cplat_timespan timeout, size_t *received_out,
                                 cplat_error *detail_out)
 {
     size_t transferred = 0U;
-    const int result = transfer_all(watch, buf, len, cancel, timeout, &transferred, 0, detail_out);
+    const int result = transfer_all(watch, buf, size, cancel, timeout, &transferred, 0, detail_out);
 
     if (received_out != NULL)
     {

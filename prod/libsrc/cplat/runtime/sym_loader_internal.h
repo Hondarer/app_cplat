@@ -133,11 +133,10 @@ int cplat_sym_loader_ensure(cplat_sym_loader_entry *fobj);
  *  エントリごとの失敗を記録し、残りのエントリの適用を続けます。
  *
  *  @param[in,out]  fobj_array   対象のエントリ配列。
- *  @param[in]      fobj_length  配列の要素数。
+ *  @param[in]      fobj_count   配列の要素数。
  *  @param[in]      configpath   JSONC 定義ファイルのパス。
  *  @return         共通の結果コード。
  */
-int cplat_sym_loader_apply_config(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length,
-                                  const char *configpath);
+int cplat_sym_loader_apply_config(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count, const char *configpath);
 
 #endif /* CPLAT_SYM_LOADER_INTERNAL_H */

@@ -265,7 +265,7 @@ TEST_F(compress_cliTest, main_compresses_input_and_writes_output)
     EXPECT_CALL(mock_stdio_, fclose(_, _, _, input_file)).WillOnce(Return(0));
     EXPECT_CALL(mock_cplat_, cplat_compress(_, _, _, sizeof(kPlainInput)))
         .WillOnce(
-            [](uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t)
+            [](uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t)
             {
                 EXPECT_EQ(
                     0,
@@ -273,10 +273,10 @@ TEST_F(compress_cliTest, main_compresses_input_and_writes_output)
                         src, kPlainInput,
                         sizeof(
                             kPlainInput))); // [Pre-Assert確認_正常系] - std::memcmp() の戻り値が 0 であること。(圧縮 API に読み込んだ平文データがそのまま渡ることの確認)
-                EXPECT_GE(*dst_len, sizeof(kCompressedPayload));
-                // [Pre-Assert確認_正常系] - *dst_len が sizeof(kCompressedPayload) 以上であること。
+                EXPECT_GE(*dst_size, sizeof(kCompressedPayload));
+                // [Pre-Assert確認_正常系] - *dst_size が sizeof(kCompressedPayload) 以上であること。
                 std::memcpy(dst, kCompressedPayload, sizeof(kCompressedPayload));
-                *dst_len = sizeof(kCompressedPayload);
+                *dst_size = sizeof(kCompressedPayload);
                 return 0;
             }); // [Pre-Assert確認_正常系] - cplat_compress() が sizeof(kPlainInput) を指定して 1 回呼び出されること。
                 // [Pre-Assert手順] - cplat_compress() から、圧縮済みデータ 7 byte を出力引数に設定して 0 を返す。
@@ -657,13 +657,13 @@ TEST_F(compress_cliTest, main_decompresses_one_byte_input)
     EXPECT_CALL(mock_stdio_, fclose(_, _, _, input_file)).WillOnce(Return(0));
     EXPECT_CALL(mock_cplat_, cplat_decompress(_, _, _, sizeof(compressed_input)))
         .WillOnce(
-            [&](uint8_t *dst, size_t *dst_len, const uint8_t *, size_t)
+            [&](uint8_t *dst, size_t *dst_size, const uint8_t *, size_t)
             {
                 EXPECT_EQ(
                     (size_t)1u,
-                    *dst_len); // [Pre-Assert確認_正常系] - *dst_len が 1u であること。(展開 API にヘッダー値 1 byte が出力サイズとして渡ることの確認)
+                    *dst_size); // [Pre-Assert確認_正常系] - *dst_size が 1u であること。(展開 API にヘッダー値 1 byte が出力サイズとして渡ることの確認)
                 std::memcpy(dst, decompressed_output, sizeof(decompressed_output));
-                *dst_len = sizeof(decompressed_output);
+                *dst_size = sizeof(decompressed_output);
                 return CPLAT_OK;
             }); // [Pre-Assert確認_正常系] - cplat_decompress() が sizeof(compressed_input) を指定して 1 回呼び出されること。
                 // [Pre-Assert手順] - cplat_decompress() から、展開済みデータ 1 byte を出力引数に設定して 0 を返す。
@@ -750,13 +750,13 @@ TEST_F(compress_cliTest, main_rejects_decompress_output_when_size_mismatches_hea
     EXPECT_CALL(mock_stdio_, fclose(_, _, _, input_file)).WillOnce(Return(0));
     EXPECT_CALL(mock_cplat_, cplat_decompress(_, _, _, sizeof(kCompressedPayload)))
         .WillOnce(
-            [](uint8_t *dst, size_t *dst_len, const uint8_t *, size_t)
+            [](uint8_t *dst, size_t *dst_size, const uint8_t *, size_t)
             {
                 EXPECT_EQ(
                     (size_t)6u,
-                    *dst_len); // [Pre-Assert確認_正常系] - *dst_len が 6u であること。(展開 API にヘッダー値 6 byte が出力サイズとして渡ることの確認)
+                    *dst_size); // [Pre-Assert確認_正常系] - *dst_size が 6u であること。(展開 API にヘッダー値 6 byte が出力サイズとして渡ることの確認)
                 std::memcpy(dst, kDecompressedOutput, sizeof(kDecompressedOutput));
-                *dst_len = sizeof(kDecompressedOutput) - 1u;
+                *dst_size = sizeof(kDecompressedOutput) - 1u;
                 return 0;
             }); // [Pre-Assert確認_異常系] - cplat_decompress() が sizeof(kCompressedPayload) を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_decompress() から、展開後サイズをヘッダー値より 1 byte 少ない 5 byte に設定して 0 を返す。
@@ -833,10 +833,10 @@ TEST_F(compress_cliTest, main_removes_partial_output_when_write_fails)
     // [Pre-Assert手順] - cplat_decompress() から、展開済みデータ 6 byte を出力引数に設定して 0 を返す。
     EXPECT_CALL(mock_cplat_, cplat_decompress(_, _, _, sizeof(kCompressedPayload)))
         .WillOnce(
-            [](uint8_t *dst, size_t *dst_len, const uint8_t *, size_t)
+            [](uint8_t *dst, size_t *dst_size, const uint8_t *, size_t)
             {
                 std::memcpy(dst, kDecompressedOutput, sizeof(kDecompressedOutput));
-                *dst_len = sizeof(kDecompressedOutput);
+                *dst_size = sizeof(kDecompressedOutput);
                 return 0;
             });
     // [Pre-Assert確認_正常系] - cplat_fopen() が "/tmp/output.bin" と等しい文字列、"wb" と等しい文字列を指定して 1 回呼び出されること。

@@ -960,7 +960,7 @@ static int cmd_set_file_level(trace_cli_session *session, const struct trace_cli
     char *generations_token;
     const char *path = NULL;
     cplat_trace_level level;
-    size_t max_bytes = 0U;
+    size_t max_size = 0U;
     int generations = 0;
     int ret;
 
@@ -980,7 +980,7 @@ static int cmd_set_file_level(trace_cli_session *session, const struct trace_cli
     }
 
     max_bytes_token = next_token(cursor);
-    if (max_bytes_token != NULL && !parse_size_value(max_bytes_token, &max_bytes))
+    if (max_bytes_token != NULL && !parse_size_value(max_bytes_token, &max_size))
     {
         /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
         (void)fprintf(stderr, "エラー: max-bytes は 0 以上の整数で指定してください。\n");
@@ -1006,7 +1006,7 @@ static int cmd_set_file_level(trace_cli_session *session, const struct trace_cli
         path = path_token;
     }
 
-    ret = cplat_tracer_set_file_level(session->handle, path, level, max_bytes, generations, 0);
+    ret = cplat_tracer_set_file_level(session->handle, path, level, max_size, generations, 0);
     print_rc_result(ret);
 
     return 0;

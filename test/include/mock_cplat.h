@@ -139,20 +139,20 @@ MOCK_CPLAT_LINK_IMPL(cplat_hashtable_get_config_val)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_buffer_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_buffer_ref)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_add)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_add_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_add_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_upsert)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_upsert_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_upsert_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_insert_direct)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_insert_direct_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_insert_direct_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_update)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_update_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_update_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_update_rec)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_value_ref)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_value_ref_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_value_ref_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_value_copy)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_value_copy_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_value_copy_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_recno)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_recno_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_recno_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_get_key_ref)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_get_key_copy)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_get_value_ref)
@@ -166,17 +166,17 @@ MOCK_CPLAT_LINK_IMPL(cplat_hashtable_get_table_timestamp_ref)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_get_table_timestamp_val)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_get_table_generation)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_timestamp_ref)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_timestamp_ref_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_timestamp_ref_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_timestamp_val)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_timestamp_val_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_timestamp_val_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_generation)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_generation_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_find_generation_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_count_status)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_count)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_deleted_count)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_empty_count)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_delete)
-MOCK_CPLAT_LINK_IMPL(cplat_hashtable_delete_with_key_length)
+MOCK_CPLAT_LINK_IMPL(cplat_hashtable_delete_with_key_size)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_delete_rec)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_push_deleted)
 MOCK_CPLAT_LINK_IMPL(cplat_hashtable_purge_deleted)
@@ -909,10 +909,10 @@ extern int delegate_real_cplat_socket_watch_wait_readable_multi(cplat_socket_wat
                                                                 cplat_error *detail_out);
 extern int delegate_real_cplat_socket_watch_wait_writable(cplat_socket_watch *watch, cplat_socket_wait_cancel *cancel,
                                                           cplat_timespan timeout, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, size_t len,
+extern int delegate_real_cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, size_t size,
                                                      cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
                                                      size_t *sent_out, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, size_t len,
+extern int delegate_real_cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, size_t size,
                                                      cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
                                                      size_t *received_out, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_watch_connect(cplat_socket_watch *watch, const cplat_ipv4_endpoint *endpoint,
@@ -1213,39 +1213,38 @@ extern int delegate_real_cplat_hashtable_buffer_ref(const cplat_hashtable *ht, c
                                                     const void **data_out);
 extern int delegate_real_cplat_hashtable_add(cplat_hashtable *ht, const void *key, const void *value,
                                              cplat_hashtable_add_deleted_policy deleted_policy);
-extern int delegate_real_cplat_hashtable_add_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length,
-                                                             const void *value,
-                                                             cplat_hashtable_add_deleted_policy deleted_policy);
+extern int delegate_real_cplat_hashtable_add_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size,
+                                                           const void *value,
+                                                           cplat_hashtable_add_deleted_policy deleted_policy);
 extern int delegate_real_cplat_hashtable_upsert(cplat_hashtable *ht, const void *key, const void *value,
                                                 int *inserted_out);
-extern int delegate_real_cplat_hashtable_upsert_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length,
-                                                                const void *value, int *inserted_out);
+extern int delegate_real_cplat_hashtable_upsert_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size,
+                                                              const void *value, int *inserted_out);
 extern int delegate_real_cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key,
                                                        int status, const void *value, const cplat_utc_time *timestamp,
                                                        uint64_t generation);
-extern int delegate_real_cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t record,
-                                                                       const void *key, size_t key_length, int status,
-                                                                       const void *value,
-                                                                       const cplat_utc_time *timestamp,
-                                                                       uint64_t generation);
+extern int delegate_real_cplat_hashtable_insert_direct_with_key_size(cplat_hashtable *ht, uint64_t record,
+                                                                     const void *key, size_t key_size, int status,
+                                                                     const void *value, const cplat_utc_time *timestamp,
+                                                                     uint64_t generation);
 extern int delegate_real_cplat_hashtable_update(cplat_hashtable *ht, const void *key, const void *value);
-extern int delegate_real_cplat_hashtable_update_with_key_length(cplat_hashtable *ht, const void *key, size_t key_length,
-                                                                const void *value);
+extern int delegate_real_cplat_hashtable_update_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size,
+                                                              const void *value);
 extern int delegate_real_cplat_hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value);
 extern int delegate_real_cplat_hashtable_find_value_ref(const cplat_hashtable *ht, const void *key,
                                                         const void **value_out);
-extern int delegate_real_cplat_hashtable_find_value_ref_with_key_length(const cplat_hashtable *ht, const void *key,
-                                                                        size_t key_length, const void **value_out);
+extern int delegate_real_cplat_hashtable_find_value_ref_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                      size_t key_size, const void **value_out);
 extern int delegate_real_cplat_hashtable_find_value_copy(const cplat_hashtable *ht, const void *key, void *dest,
                                                          size_t dest_size, size_t *required_size_out);
-extern int delegate_real_cplat_hashtable_find_value_copy_with_key_length(const cplat_hashtable *ht, const void *key,
-                                                                         size_t key_length, void *dest,
-                                                                         size_t dest_size, size_t *required_size_out);
+extern int delegate_real_cplat_hashtable_find_value_copy_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                       size_t key_size, void *dest, size_t dest_size,
+                                                                       size_t *required_size_out);
 extern int delegate_real_cplat_hashtable_find_recno(const cplat_hashtable *ht, const void *key, uint64_t *record_out);
-extern int delegate_real_cplat_hashtable_find_recno_with_key_length(const cplat_hashtable *ht, const void *key,
-                                                                    size_t key_length, uint64_t *record_out);
+extern int delegate_real_cplat_hashtable_find_recno_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                  size_t key_size, uint64_t *record_out);
 extern int delegate_real_cplat_hashtable_get_key_ref(const cplat_hashtable *ht, uint64_t record, const void **key_out,
-                                                     size_t *key_length_out);
+                                                     size_t *key_size_out);
 extern int delegate_real_cplat_hashtable_get_key_copy(const cplat_hashtable *ht, uint64_t record, void *dest,
                                                       size_t dest_size, size_t *required_size_out);
 extern int delegate_real_cplat_hashtable_get_value_ref(const cplat_hashtable *ht, uint64_t record,
@@ -1268,26 +1267,25 @@ extern int delegate_real_cplat_hashtable_get_table_timestamp_val(const cplat_has
 extern int delegate_real_cplat_hashtable_get_table_generation(const cplat_hashtable *ht, uint64_t *generation_out);
 extern int delegate_real_cplat_hashtable_find_timestamp_ref(const cplat_hashtable *ht, const void *key,
                                                             const cplat_utc_time **timestamp_out);
-extern int delegate_real_cplat_hashtable_find_timestamp_ref_with_key_length(const cplat_hashtable *ht, const void *key,
-                                                                            size_t key_length,
-                                                                            const cplat_utc_time **timestamp_out);
+extern int delegate_real_cplat_hashtable_find_timestamp_ref_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                          size_t key_size,
+                                                                          const cplat_utc_time **timestamp_out);
 extern int delegate_real_cplat_hashtable_find_timestamp_val(const cplat_hashtable *ht, const void *key,
                                                             cplat_utc_time *timestamp_out);
-extern int delegate_real_cplat_hashtable_find_timestamp_val_with_key_length(const cplat_hashtable *ht, const void *key,
-                                                                            size_t key_length,
-                                                                            cplat_utc_time *timestamp_out);
+extern int delegate_real_cplat_hashtable_find_timestamp_val_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                          size_t key_size,
+                                                                          cplat_utc_time *timestamp_out);
 extern int delegate_real_cplat_hashtable_find_generation(const cplat_hashtable *ht, const void *key,
                                                          uint64_t *generation_out);
-extern int delegate_real_cplat_hashtable_find_generation_with_key_length(const cplat_hashtable *ht, const void *key,
-                                                                         size_t key_length, uint64_t *generation_out);
+extern int delegate_real_cplat_hashtable_find_generation_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                       size_t key_size, uint64_t *generation_out);
 extern int delegate_real_cplat_hashtable_count_status(const cplat_hashtable *ht, size_t *in_use_out,
                                                       size_t *deleted_out, size_t *empty_out);
 extern int delegate_real_cplat_hashtable_count(const cplat_hashtable *ht, size_t *count_out);
 extern int delegate_real_cplat_hashtable_deleted_count(const cplat_hashtable *ht, size_t *count_out);
 extern int delegate_real_cplat_hashtable_empty_count(const cplat_hashtable *ht, size_t *count_out);
 extern int delegate_real_cplat_hashtable_delete(cplat_hashtable *ht, const void *key);
-extern int delegate_real_cplat_hashtable_delete_with_key_length(cplat_hashtable *ht, const void *key,
-                                                                size_t key_length);
+extern int delegate_real_cplat_hashtable_delete_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size);
 extern int delegate_real_cplat_hashtable_delete_rec(cplat_hashtable *ht, uint64_t record);
 extern int delegate_real_cplat_hashtable_push_deleted(cplat_hashtable *ht);
 extern int delegate_real_cplat_hashtable_purge_deleted(cplat_hashtable *ht);
@@ -1388,8 +1386,8 @@ extern int delegate_real_cplat_calendar_is_leap_year(int, bool *);
 extern int delegate_real_cplat_local_time_format_rfc3339(cplat_local_time *, int, char *, size_t);
 
 // cplat/compress/compress.h
-extern int delegate_real_cplat_compress(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len);
-extern int delegate_real_cplat_decompress(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len);
+extern int delegate_real_cplat_compress(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size);
+extern int delegate_real_cplat_decompress(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size);
 
 // cplat/console/console.h
 extern void delegate_real_cplat_console_init(void);
@@ -1409,8 +1407,8 @@ extern int delegate_real_cplat_vopen_fmt(int flags, int mode, cplat_error *detai
 // cplat/crt/file.h
 extern void delegate_real_cplat_file_init(cplat_file *file);
 extern int delegate_real_cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *detail_out);
-extern int delegate_real_cplat_file_write(cplat_file *file, const void *buf, size_t len, cplat_error *detail_out);
-extern int delegate_real_cplat_file_read(cplat_file *file, void *buf, size_t len, size_t *read_out,
+extern int delegate_real_cplat_file_write(cplat_file *file, const void *buf, size_t size, cplat_error *detail_out);
+extern int delegate_real_cplat_file_read(cplat_file *file, void *buf, size_t size, size_t *read_out,
                                          cplat_error *detail_out);
 extern int delegate_real_cplat_file_get_size(const cplat_file *file, size_t *size_out, cplat_error *detail_out);
 extern int delegate_real_cplat_file_set_size(cplat_file *file, size_t size, cplat_error *detail_out);
@@ -1466,7 +1464,8 @@ extern int delegate_real_cplat_rename(const char *oldpath, const char *newpath, 
 extern int delegate_real_cplat_snprintf(char *dest, size_t dest_size, const char *format, ...);
 extern int delegate_real_cplat_vsnprintf(char *dest, size_t dest_size, const char *format, va_list args);
 extern void delegate_real_cplat_line_buffer_init(cplat_line_buffer *buffer);
-extern int delegate_real_cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, size_t max_bytes, cplat_error *detail_out);
+extern int delegate_real_cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, size_t max_size,
+                                                cplat_error *detail_out);
 extern void delegate_real_cplat_line_buffer_dispose(cplat_line_buffer *buffer);
 extern int delegate_real_cplat_fgets(char *dest, size_t dest_size, FILE *stream, cplat_error *detail_out);
 extern int delegate_real_cplat_fprintf(FILE *stream, const char *format, ...);
@@ -1607,13 +1606,13 @@ extern int delegate_real_cplat_access_fmt(int mode, cplat_error *detail_out, con
 extern int delegate_real_cplat_vaccess_fmt(int mode, cplat_error *detail_out, const char *format, va_list args);
 
 // cplat/crypto/crypto.h
-extern int delegate_real_cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len,
+extern int delegate_real_cplat_crypto_encrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size,
                                               const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
-                                              size_t aad_len);
-extern int delegate_real_cplat_crypto_decrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len,
+                                              size_t aad_size);
+extern int delegate_real_cplat_crypto_decrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size,
                                               const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
-                                              size_t aad_len);
-extern int delegate_real_cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, size_t passphrase_len);
+                                              size_t aad_size);
+extern int delegate_real_cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, size_t passphrase_size);
 
 // cplat/base/error.h
 extern void delegate_real_cplat_error_clear(cplat_error *error);
@@ -1644,7 +1643,7 @@ extern int delegate_real_cplat_mmap_attach(const char *path, cplat_mmap_access a
                                            cplat_mmap **map_out, cplat_error *detail_out);
 extern void *delegate_real_cplat_mmap_get_address(const cplat_mmap *map);
 extern size_t delegate_real_cplat_mmap_get_size(const cplat_mmap *map);
-extern int delegate_real_cplat_mmap_flush(cplat_mmap *map, void *address, size_t length, cplat_error *detail_out);
+extern int delegate_real_cplat_mmap_flush(cplat_mmap *map, void *address, size_t size, cplat_error *detail_out);
 extern int delegate_real_cplat_mmap_detach(cplat_mmap *map, cplat_error *detail_out);
 
 // cplat/net/byteorder.h
@@ -1692,17 +1691,18 @@ extern int delegate_real_cplat_socket_join_multicast_group(cplat_socket sock, ui
                                                            uint32_t interface_address, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_leave_multicast_group(cplat_socket sock, uint32_t group_address,
                                                             uint32_t interface_address, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_send(cplat_socket sock, const void *buf, size_t len, size_t *sent_out,
+extern int delegate_real_cplat_socket_send(cplat_socket sock, const void *buf, size_t size, size_t *sent_out,
                                            cplat_error *detail_out);
-extern int delegate_real_cplat_socket_recv(cplat_socket sock, void *buf, size_t len, size_t *received_out,
+extern int delegate_real_cplat_socket_recv(cplat_socket sock, void *buf, size_t size, size_t *received_out,
                                            cplat_error *detail_out);
-extern int delegate_real_cplat_socket_sendto(cplat_socket sock, const void *buf, size_t len,
+extern int delegate_real_cplat_socket_sendto(cplat_socket sock, const void *buf, size_t size,
                                              const cplat_ipv4_endpoint *endpoint, size_t *sent_out,
                                              cplat_error *detail_out);
-extern int delegate_real_cplat_socket_recvfrom(cplat_socket sock, void *buf, size_t len, cplat_ipv4_endpoint *peer_out,
+extern int delegate_real_cplat_socket_recvfrom(cplat_socket sock, void *buf, size_t size, cplat_ipv4_endpoint *peer_out,
                                                size_t *received_out, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_send_all(cplat_socket sock, const void *buf, size_t len, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_recv_all(cplat_socket sock, void *buf, size_t len, cplat_error *detail_out);
+extern int delegate_real_cplat_socket_send_all(cplat_socket sock, const void *buf, size_t size,
+                                               cplat_error *detail_out);
+extern int delegate_real_cplat_socket_recv_all(cplat_socket sock, void *buf, size_t size, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_cancel_create(cplat_socket_wait_cancel **cancel_out,
                                                          cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_cancel_signal(cplat_socket_wait_cancel *cancel, cplat_error *detail_out);
@@ -1711,9 +1711,9 @@ extern void delegate_real_cplat_socket_wait_cancel_dispose(cplat_socket_wait_can
 extern int delegate_real_cplat_socket_watch_attach(cplat_socket sock, cplat_socket_watch **watch_out,
                                                    cplat_error *detail_out);
 extern void delegate_real_cplat_socket_watch_detach(cplat_socket_watch *watch);
-extern int delegate_real_cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, size_t len,
+extern int delegate_real_cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, size_t size,
                                                  size_t *sent_out, cplat_error *detail_out);
-extern int delegate_real_cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, size_t len,
+extern int delegate_real_cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, size_t size,
                                                    const cplat_ipv4_endpoint *endpoint, size_t *sent_out,
                                                    cplat_error *detail_out);
 extern int delegate_real_cplat_socket_watch_sendto_multi(cplat_socket_watch *watch,
@@ -1834,12 +1834,12 @@ extern int delegate_real_cplat_shutdown_request_invoke_for_test(const cplat_shut
 extern void delegate_real_cplat_shutdown_reset_for_test(void);
 
 // cplat/runtime/sym_loader.h
-extern int delegate_real_cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length,
+extern int delegate_real_cplat_sym_loader_init(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count,
                                                const char *configpath);
-extern int delegate_real_cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length);
+extern int delegate_real_cplat_sym_loader_dispose(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count);
 extern int delegate_real_cplat_sym_loader_is_default(cplat_sym_loader_entry *fobj, int *value_out);
 extern int delegate_real_cplat_sym_loader_is_failed(cplat_sym_loader_entry *fobj, int *value_out);
-extern int delegate_real_cplat_sym_loader_info(cplat_sym_loader_entry *const *fobj_array, size_t fobj_length);
+extern int delegate_real_cplat_sym_loader_info(cplat_sym_loader_entry *const *fobj_array, size_t fobj_count);
 extern int delegate_real_cplat_sym_loader_count(cplat_sym_loader_entry *fobj, size_t *count_out);
 extern int delegate_real_cplat_sym_loader_get(cplat_sym_loader_entry *fobj, size_t index, void **address_out);
 extern int delegate_real_cplat_sym_loader_reject_count(cplat_sym_loader_entry *fobj, size_t *count_out);
@@ -1894,7 +1894,7 @@ extern const char *delegate_real_cplat_string_catalog_get_id(const cplat_string_
 extern const char *delegate_real_cplat_string_catalog_get_note(const cplat_string_catalog *catalog, int string_key);
 
 // cplat/string_catalog/filter.h
-extern int delegate_real_cplat_string_catalog_filter_compile(const char *lines, size_t line_count, size_t line_width,
+extern int delegate_real_cplat_string_catalog_filter_compile(const char *lines, size_t line_count, size_t line_size,
                                                              size_t line_capacity, void *image_out, size_t image_size,
                                                              cplat_string_catalog_filter_diagnostic *diagnostics,
                                                              size_t diagnostic_capacity, size_t *invalid_count_out);
@@ -1914,7 +1914,7 @@ extern int delegate_real_cplat_string_catalog_filter_decompile_line(const void *
                                                                     size_t line_index, char *dest, size_t dest_size);
 extern int delegate_real_cplat_string_catalog_filter_slot_create(
     const cplat_string_catalog *catalog, const cplat_string_catalog_filter_key_name *key_names, size_t key_name_count,
-    const cplat_string_catalog_filter_category_names *category_names, size_t line_capacity, size_t line_width,
+    const cplat_string_catalog_filter_category_names *category_names, size_t line_capacity, size_t line_size,
     cplat_string_catalog_filter_slot **slot_out);
 extern void delegate_real_cplat_string_catalog_filter_slot_dispose(cplat_string_catalog_filter_slot **slot);
 extern const cplat_string_catalog *
@@ -1994,7 +1994,7 @@ extern void delegate_real_cplat_call_once(cplat_once_flag *flag, cplat_once_fn f
 extern void delegate_real_cplat_thread_yield(void);
 
 // cplat/trace/trace_file.h
-extern cplat_trace_file_sink *delegate_real_cplat_trace_file_sink_create(const char *path, size_t max_bytes,
+extern cplat_trace_file_sink *delegate_real_cplat_trace_file_sink_create(const char *path, size_t max_size,
                                                                          int generations, int flags);
 extern int delegate_real_cplat_trace_file_sink_write(cplat_trace_file_sink *handle, cplat_trace_level level,
                                                      const cplat_utc_time *timestamp, const char *message);
@@ -2037,7 +2037,7 @@ extern cplat_trace_level delegate_real_cplat_tracer_get_etw_level(cplat_tracer *
 extern int delegate_real_cplat_tracer_set_etw_level(cplat_tracer *handle, cplat_trace_level level);
 extern cplat_trace_level delegate_real_cplat_tracer_get_file_level(cplat_tracer *handle);
 extern int delegate_real_cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, cplat_trace_level level,
-                                                     size_t max_bytes, int generations, int flags);
+                                                     size_t max_size, int generations, int flags);
 extern cplat_trace_level delegate_real_cplat_tracer_get_stderr_level(cplat_tracer *handle);
 extern int delegate_real_cplat_tracer_set_stderr_level(cplat_tracer *handle, cplat_trace_level level);
 extern void delegate_real_cplat_tracer_dispose(cplat_tracer **handle);
@@ -2183,9 +2183,9 @@ extern int delegate_real_cplat_process_priority_linux_get_utilization_clamp(uint
                                                                             cplat_error *detail_out);
 
 // cplat/runtime/stack_limit_linux.h
-extern int delegate_real_cplat_stack_limit_linux_get(uint64_t *soft_limit_bytes_out, uint64_t *hard_limit_bytes_out,
+extern int delegate_real_cplat_stack_limit_linux_get(uint64_t *soft_limit_size_out, uint64_t *hard_limit_size_out,
                                                      cplat_error *detail_out);
-extern int delegate_real_cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_bytes_out,
+extern int delegate_real_cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_size_out,
                                                                      cplat_error *detail_out);
 
 // cplat/trace/syslog.h
@@ -2397,28 +2397,28 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_hashtable_buffer_ref, (const cplat_hashtable *, const void **, const void **));
     MOCK_METHOD(int, cplat_hashtable_add,
                 (cplat_hashtable *, const void *, const void *, cplat_hashtable_add_deleted_policy));
-    MOCK_METHOD(int, cplat_hashtable_add_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_add_with_key_size,
                 (cplat_hashtable *, const void *, size_t, const void *, cplat_hashtable_add_deleted_policy));
     MOCK_METHOD(int, cplat_hashtable_upsert, (cplat_hashtable *, const void *, const void *, int *));
-    MOCK_METHOD(int, cplat_hashtable_upsert_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_upsert_with_key_size,
                 (cplat_hashtable *, const void *, size_t, const void *, int *));
     MOCK_METHOD(int, cplat_hashtable_insert_direct,
                 (cplat_hashtable *, uint64_t, const void *, int, const void *, const cplat_utc_time *, uint64_t));
-    MOCK_METHOD(int, cplat_hashtable_insert_direct_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_insert_direct_with_key_size,
                 (cplat_hashtable *, uint64_t, const void *, size_t, int, const void *, const cplat_utc_time *,
                  uint64_t));
     MOCK_METHOD(int, cplat_hashtable_update, (cplat_hashtable *, const void *, const void *));
-    MOCK_METHOD(int, cplat_hashtable_update_with_key_length, (cplat_hashtable *, const void *, size_t, const void *));
+    MOCK_METHOD(int, cplat_hashtable_update_with_key_size, (cplat_hashtable *, const void *, size_t, const void *));
     MOCK_METHOD(int, cplat_hashtable_update_rec, (cplat_hashtable *, uint64_t, const void *));
     MOCK_METHOD(int, cplat_hashtable_find_value_ref, (const cplat_hashtable *, const void *, const void **));
-    MOCK_METHOD(int, cplat_hashtable_find_value_ref_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_find_value_ref_with_key_size,
                 (const cplat_hashtable *, const void *, size_t, const void **));
     MOCK_METHOD(int, cplat_hashtable_find_value_copy,
                 (const cplat_hashtable *, const void *, void *, size_t, size_t *));
-    MOCK_METHOD(int, cplat_hashtable_find_value_copy_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_find_value_copy_with_key_size,
                 (const cplat_hashtable *, const void *, size_t, void *, size_t, size_t *));
     MOCK_METHOD(int, cplat_hashtable_find_recno, (const cplat_hashtable *, const void *, uint64_t *));
-    MOCK_METHOD(int, cplat_hashtable_find_recno_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_find_recno_with_key_size,
                 (const cplat_hashtable *, const void *, size_t, uint64_t *));
     MOCK_METHOD(int, cplat_hashtable_get_key_ref, (const cplat_hashtable *, uint64_t, const void **, size_t *));
     MOCK_METHOD(int, cplat_hashtable_get_key_copy, (const cplat_hashtable *, uint64_t, void *, size_t, size_t *));
@@ -2434,20 +2434,20 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_hashtable_get_table_generation, (const cplat_hashtable *, uint64_t *));
     MOCK_METHOD(int, cplat_hashtable_find_timestamp_ref,
                 (const cplat_hashtable *, const void *, const cplat_utc_time **));
-    MOCK_METHOD(int, cplat_hashtable_find_timestamp_ref_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_find_timestamp_ref_with_key_size,
                 (const cplat_hashtable *, const void *, size_t, const cplat_utc_time **));
     MOCK_METHOD(int, cplat_hashtable_find_timestamp_val, (const cplat_hashtable *, const void *, cplat_utc_time *));
-    MOCK_METHOD(int, cplat_hashtable_find_timestamp_val_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_find_timestamp_val_with_key_size,
                 (const cplat_hashtable *, const void *, size_t, cplat_utc_time *));
     MOCK_METHOD(int, cplat_hashtable_find_generation, (const cplat_hashtable *, const void *, uint64_t *));
-    MOCK_METHOD(int, cplat_hashtable_find_generation_with_key_length,
+    MOCK_METHOD(int, cplat_hashtable_find_generation_with_key_size,
                 (const cplat_hashtable *, const void *, size_t, uint64_t *));
     MOCK_METHOD(int, cplat_hashtable_count_status, (const cplat_hashtable *, size_t *, size_t *, size_t *));
     MOCK_METHOD(int, cplat_hashtable_count, (const cplat_hashtable *, size_t *));
     MOCK_METHOD(int, cplat_hashtable_deleted_count, (const cplat_hashtable *, size_t *));
     MOCK_METHOD(int, cplat_hashtable_empty_count, (const cplat_hashtable *, size_t *));
     MOCK_METHOD(int, cplat_hashtable_delete, (cplat_hashtable *, const void *));
-    MOCK_METHOD(int, cplat_hashtable_delete_with_key_length, (cplat_hashtable *, const void *, size_t));
+    MOCK_METHOD(int, cplat_hashtable_delete_with_key_size, (cplat_hashtable *, const void *, size_t));
     MOCK_METHOD(int, cplat_hashtable_delete_rec, (cplat_hashtable *, uint64_t));
     MOCK_METHOD(int, cplat_hashtable_push_deleted, (cplat_hashtable *));
     MOCK_METHOD(int, cplat_hashtable_purge_deleted, (cplat_hashtable *));

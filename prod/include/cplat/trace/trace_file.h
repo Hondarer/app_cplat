@@ -43,7 +43,7 @@
  *  @brief          トレース ファイル 1 世代あたりの大きさの上限の既定値 [byte] です。
  *
  *  この値を超えるとローテーションが実行されます。\n
- *  cplat_trace_file_sink_create の max_bytes に 0 を指定した場合に使用されます。
+ *  cplat_trace_file_sink_create の max_size に 0 を指定した場合に使用されます。
  */
 #define CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE ((size_t)(1 * 1024 * 1024))
 
@@ -96,7 +96,7 @@ extern "C"
      *  指定されたファイル パスへの書き込みを開始します。\n
      *  ファイルが存在する場合は追記します。存在しない場合は新規作成します。\n
      *  親ディレクトリが存在しない場合は再帰的に自動生成します (`mkdir -p` 相当)。\n
-     *  max_bytes に 0 を指定した場合は CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE を使用します。\n
+     *  max_size に 0 を指定した場合は CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE を使用します。\n
      *  generations に 0 以下を指定した場合は CPLAT_TRACE_FILE_SINK_DEFAULT_GENERATIONS を使用します。
      *
      *  flags に 0 を指定した場合は単一プロセス専用です。このモードは OS の排他的オープンを
@@ -113,12 +113,12 @@ extern "C"
      *  本関数を複数回呼び出した場合、新しいハンドルは生成せず、既存のハンドルを参照カウントで
      *  共有して返します。書き込みはハンドル内部の mutex で排他されるため、単一プロセス モードでも
      *  同一プロセス内の複数の利用者が同一ファイルへ安全に出力できます。このとき:
-     *  - max_bytes / generations は最初の生成時の値が有効です (2 回目以降の指定は無視されます)。
+     *  - max_size / generations は最初の生成時の値が有効です (2 回目以降の指定は無視されます)。
      *  - 既存ハンドルと flags の共有モード設定が一致しない場合は NULL を返します。
      *  - 解放には利用者ごとに cplat_trace_file_sink_dispose の呼び出しが必要です。
      *
      *  @param[in]      path         出力ファイル パス。NULL の場合は NULL を返します。
-     *  @param[in]      max_bytes    1 ファイルあたりの最大バイト数。0 で既定値を使用。
+     *  @param[in]      max_size     1 ファイルあたりの最大バイト数。0 で既定値を使用。
      *  @param[in]      generations  保持する旧世代数。0 以下で既定値を使用。
      *  @param[in]      flags        @ref CPLAT_TRACE_FILE_SINK_SHARED と
      *                               @ref CPLAT_TRACE_FILE_SINK_OS_BUFFERED の OR 結合、または 0。
@@ -131,7 +131,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT cplat_trace_file_sink *CPLAT_API cplat_trace_file_sink_create(const char *path, size_t max_bytes,
+    CPLAT_EXPORT cplat_trace_file_sink *CPLAT_API cplat_trace_file_sink_create(const char *path, size_t max_size,
                                                                                int generations, int flags);
 
     /**

@@ -634,16 +634,16 @@ int cplat_vsnprintf(char *dest, const size_t dest_size, const char *format, va_l
 void cplat_line_buffer_init(cplat_line_buffer *buffer)
 {
     buffer->data = NULL;
-    buffer->length = 0;
-    buffer->capacity = 0;
+    buffer->len = 0;
+    buffer->size = 0;
     buffer->lines_read = 0;
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, const size_t max_bytes, cplat_error *detail_out)
+int cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, const size_t max_size, cplat_error *detail_out)
 {
-    return cplat_internal_line_buffer_read(buffer, stream, max_bytes, 1, 1, detail_out);
+    return cplat_internal_line_buffer_read(buffer, stream, max_size, 1, 1, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -831,7 +831,7 @@ int cplat_internal_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, con
 
     if (result == CPLAT_OK)
     {
-        result = reserve_line(buffer, buffer->length + 1U, limit);
+        result = reserve_line(buffer, buffer->len + 1U, limit);
     }
 
     if (result != CPLAT_OK)
@@ -845,7 +845,7 @@ int cplat_internal_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, con
     }
     else
     {
-        buffer->data[buffer->length] = '\0';
+        buffer->data[buffer->len] = '\0';
     }
 
     if (count_line && (result == CPLAT_OK || result == CPLAT_ERR_LIMIT_EXCEEDED))
@@ -884,7 +884,7 @@ static int read_line_byte(FILE *stream, int *value, cplat_error *detail_out)
 
 static void clear_line(cplat_line_buffer *buffer)
 {
-    buffer->length = 0;
+    buffer->len = 0;
 
     if (buffer->data != NULL)
     {
@@ -896,17 +896,17 @@ static void clear_line(cplat_line_buffer *buffer)
 
 static int append_line_byte(cplat_line_buffer *buffer, const int value, const size_t limit)
 {
-    if (buffer->length >= limit - 1U)
+    if (buffer->len >= limit - 1U)
     {
         return CPLAT_ERR_LIMIT_EXCEEDED;
     }
 
-    if (reserve_line(buffer, buffer->length + 2U, limit) != CPLAT_OK)
+    if (reserve_line(buffer, buffer->len + 2U, limit) != CPLAT_OK)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    buffer->data[buffer->length++] = (char)value;
+    buffer->data[buffer->len++] = (char)value;
 
     return CPLAT_OK;
 }
@@ -918,12 +918,12 @@ static int reserve_line(cplat_line_buffer *buffer, const size_t needed, const si
     size_t capacity;
     char *data;
 
-    if (needed <= buffer->capacity)
+    if (needed <= buffer->size)
     {
         return CPLAT_OK;
     }
 
-    capacity = buffer->capacity;
+    capacity = buffer->size;
     if (capacity == 0)
     {
         capacity = limit < 128U ? limit : 128U;
@@ -940,7 +940,7 @@ static int reserve_line(cplat_line_buffer *buffer, const size_t needed, const si
     }
 
     buffer->data = data;
-    buffer->capacity = capacity;
+    buffer->size = capacity;
 
     return CPLAT_OK;
 }

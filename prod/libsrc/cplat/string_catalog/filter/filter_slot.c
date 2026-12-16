@@ -76,7 +76,7 @@ struct cplat_string_catalog_filter_slot
     uint64_t catalog_id;    /**< カタログの識別値。ソース領域の公開内容がこのカタログ向けかを確かめます。 */
     size_t image_size;
     uint32_t line_capacity;
-    uint32_t line_width;
+    uint32_t line_size;
     uint32_t record_size;
     int active_plane; /**< 判定が参照する面。plane_lock の下で読み書きします。 */
     const cplat_string_catalog_filter_category_names
@@ -424,7 +424,7 @@ int cplat_string_catalog_filter_slot_create(const cplat_string_catalog *catalog,
                                             const cplat_string_catalog_filter_key_name *key_names,
                                             const size_t key_name_count,
                                             const cplat_string_catalog_filter_category_names *category_names,
-                                            const size_t line_capacity, const size_t line_width,
+                                            const size_t line_capacity, const size_t line_size,
                                             cplat_string_catalog_filter_slot **slot_out)
 {
     cplat_string_catalog_filter_slot *slot;
@@ -440,8 +440,8 @@ int cplat_string_catalog_filter_slot_create(const cplat_string_catalog *catalog,
     if ((catalog == NULL) || (catalog->entry_count < 0) || ((catalog->entry_count > 0) && (catalog->entries == NULL)) ||
         ((key_names == NULL) && (key_name_count > 0U)) || (line_capacity == 0U) ||
         (line_capacity > CPLAT_STRING_CATALOG_FILTER_LINE_MAX) ||
-        (line_width < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
-        (line_width > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE))
+        (line_size < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
+        (line_size > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -476,9 +476,9 @@ int cplat_string_catalog_filter_slot_create(const cplat_string_catalog *catalog,
     slot->category_names = category_names;
     slot->entry_count = (size_t)catalog->entry_count;
     slot->line_capacity = (uint32_t)line_capacity;
-    slot->line_width = (uint32_t)line_width;
-    slot->record_size = (uint32_t)CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_width);
-    slot->image_size = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(line_capacity, line_width);
+    slot->line_size = (uint32_t)line_size;
+    slot->record_size = (uint32_t)CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_size);
+    slot->image_size = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(line_capacity, line_size);
     slot->line_word_count = (line_capacity + LINE_WORD_BITS - 1U) / LINE_WORD_BITS;
 
     /* 失敗の条件は作成時に拒否する引数と同じで、ここでは失敗しないため、戻り値は明示的に破棄する。 */
@@ -508,7 +508,7 @@ int cplat_string_catalog_filter_slot_create(const cplat_string_catalog *catalog,
      * 行数、行幅、領域の大きさは作成時に検査済みであり、行数が 0 のコンパイルは失敗しないため、
      * 戻り値は明示的に破棄する。
      */
-    (void)cplat_string_catalog_filter_compile(NULL, 0U, line_width, line_capacity, slot->planes[0].image,
+    (void)cplat_string_catalog_filter_compile(NULL, 0U, line_size, line_capacity, slot->planes[0].image,
                                               slot->image_size, NULL, 0U, NULL);
     slot->active_plane = 0;
 
@@ -831,7 +831,7 @@ int cplat_string_catalog_filter_slot_describe_line(cplat_string_catalog_filter_s
             string_catalog_filter_record_address_const(plane->image, slot->record_size, (uint32_t)line_index);
         source.identifier_values = identifier_values_of(plane, (uint32_t)line_index);
         source.category_names = slot->category_names;
-        source.line_width = slot->line_width;
+        source.line_size = slot->line_size;
         source.is_japanese = (cplat_string_catalog_get_language() == CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
         /* 事前計算で「常に不一致」とならなかった項目が 1 つだけなら、その行は 1 つの項目に限定されている。 */
@@ -1933,7 +1933,7 @@ static cplat_string_catalog_filter_line_error compile_line_patterns(const cplat_
 {
     const unsigned char *record =
         string_catalog_filter_record_address_const(plane->image, slot->record_size, line_index);
-    const unsigned char *constants = string_catalog_filter_record_constants(record, slot->line_width);
+    const unsigned char *constants = string_catalog_filter_record_constants(record, slot->line_size);
     cplat_regex **patterns = patterns_of(plane, line_index);
     string_catalog_filter_record_header header;
     string_catalog_filter_instruction instruction;
@@ -1984,7 +1984,7 @@ static cplat_string_catalog_filter_line_error resolve_line(const cplat_string_ca
 {
     const unsigned char *record =
         string_catalog_filter_record_address_const(plane->image, slot->record_size, line_index);
-    const unsigned char *constants = string_catalog_filter_record_constants(record, slot->line_width);
+    const unsigned char *constants = string_catalog_filter_record_constants(record, slot->line_size);
     string_catalog_filter_record_header header;
     string_catalog_filter_constant constant;
     uint8_t *states = line_states_of(slot, plane, line_index);
@@ -2260,7 +2260,7 @@ static int validate_copied_image(const cplat_string_catalog_filter_slot *slot, c
     {
         string_catalog_filter_read_image_header(target->image, &header);
 
-        if ((header.line_capacity != slot->line_capacity) || (header.line_width != slot->line_width))
+        if ((header.line_capacity != slot->line_capacity) || (header.line_size != slot->line_size))
         {
             ret = CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
@@ -2366,7 +2366,7 @@ static void collect_line_warnings(const cplat_string_catalog_filter_slot *slot, 
 {
     const unsigned char *record =
         string_catalog_filter_record_address_const(plane->image, slot->record_size, line_index);
-    const unsigned char *constants = string_catalog_filter_record_constants(record, slot->line_width);
+    const unsigned char *constants = string_catalog_filter_record_constants(record, slot->line_size);
     const int8_t *maps = argument_maps_of(slot, plane, line_index);
     const char *noted[CPLAT_STRING_CATALOG_FILTER_ARGUMENT_REFERENCE_MAX];
     size_t noted_count = 0U;
@@ -2552,9 +2552,8 @@ static void refresh_from_source(cplat_string_catalog_filter_slot *slot)
     /* ヘッダーも版番号の読み直しで一貫性を確かめる。一貫しない場合は次の判定で改めて取り込む。 */
     memcpy(&header, slot->source, sizeof(header));
     ret = string_catalog_filter_source_check_header(&header);
-    if ((ret == CPLAT_OK) &&
-        ((header.line_capacity != slot->line_capacity) || (header.line_width != slot->line_width) ||
-         (header.image_size != (uint64_t)slot->image_size)))
+    if ((ret == CPLAT_OK) && ((header.line_capacity != slot->line_capacity) || (header.line_size != slot->line_size) ||
+                              (header.image_size != (uint64_t)slot->image_size)))
     {
         ret = CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
@@ -2622,7 +2621,7 @@ static bool is_line_matched(const cplat_string_catalog_filter_slot *slot, filter
     evaluation_context context = {0};
     context.entry = &slot->catalog->entries[entry_index];
     context.record = record;
-    context.constants = string_catalog_filter_record_constants(record, slot->line_width);
+    context.constants = string_catalog_filter_record_constants(record, slot->line_size);
     context.constant_size = header.constant_size;
     context.argument_map =
         argument_maps_of(slot, plane, line_index) + (entry_index * CPLAT_STRING_CATALOG_FILTER_ARGUMENT_REFERENCE_MAX);

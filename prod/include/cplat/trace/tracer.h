@@ -952,7 +952,7 @@ extern "C"
      *  @param[in]      level        ファイル トレースのスレッショルド レベル。
      *                               CPLAT_TRACE_LEVEL_NONE でファイル トレースを無効化。
      *                               強制出力のレベルは指定できません。
-     *  @param[in]      max_bytes    1 ファイルあたりの最大バイト数。0 で既定値を使用。
+     *  @param[in]      max_size     1 ファイルあたりの最大バイト数。0 で既定値を使用。
      *  @param[in]      generations  保持する旧世代数。0 以下で既定値を使用。
      *  @param[in]      flags        ファイル sink の動作フラグの OR 結合、または 0。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
@@ -962,7 +962,7 @@ extern "C"
      *  @par            started 中の即時反映
      *  started 状態でも呼び出せます。この場合は設定を記録するだけでなく、変更を即座に反映します。\n
      *  level に CPLAT_TRACE_LEVEL_NONE を指定するとファイル出力を停止します。\n
-     *  出力ファイル パスや max_bytes / generations / flags を変更した場合 (または無効状態から
+     *  出力ファイル パスや max_size / generations / flags を変更した場合 (または無効状態から
      *  有効化した場合) は、新しい設定でトレース ファイルを開き直します。新しいファイルのオープンに
      *  失敗した場合は、開いていたファイルと従来の設定を保持したまま @ref CPLAT_ERR_UNKNOWN を返します。\n
      *  パスとパラメーターが現状と一致し、しきい値レベルのみを変更する場合はファイルを開き直しません。
@@ -975,7 +975,7 @@ extern "C"
      *  旧閾値と新閾値の両方で出力対象となるトレースを取りこぼしません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_set_file_level(cplat_tracer *handle, const char *path,
-                                                           cplat_trace_level level, size_t max_bytes, int generations,
+                                                           cplat_trace_level level, size_t max_size, int generations,
                                                            int flags);
 
     /**

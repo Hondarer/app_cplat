@@ -1,25 +1,25 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_mmap_flush(cplat_mmap *map, void *address, size_t length, cplat_error *detail_out)
+int delegate_real_cplat_mmap_flush(cplat_mmap *map, void *address, size_t size, cplat_error *detail_out)
 {
     static auto real_fn =
         reinterpret_cast<decltype(&cplat_mmap_flush)>(resolveSharedSymbolOrExit(kLibCplatName, "cplat_mmap_flush"));
 
-    return real_fn(map, address, length, detail_out);
+    return real_fn(map, address, size, detail_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_mmap_flush, cplat_mmap *map, void *address, size_t length, cplat_error *detail_out)
+MOCK_WEAK_IMPL(int, cplat_mmap_flush, cplat_mmap *map, void *address, size_t size, cplat_error *detail_out)
 {
     int mock_ret;
 
     if (_mock_cplat != nullptr)
     {
-        mock_ret = _mock_cplat->cplat_mmap_flush(map, address, length, detail_out);
+        mock_ret = _mock_cplat->cplat_mmap_flush(map, address, size, detail_out);
     }
     else
     {
-        mock_ret = delegate_real_cplat_mmap_flush(map, address, length, detail_out);
+        mock_ret = delegate_real_cplat_mmap_flush(map, address, size, detail_out);
     }
 
     if (getTraceLevel() > TRACE_NONE)

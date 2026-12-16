@@ -264,7 +264,7 @@ int cplat_string_catalog_filter_source_publish(void *source, const size_t source
     header->format_version = (uint16_t)STRING_CATALOG_FILTER_SOURCE_FORMAT_VERSION;
     header->header_size = (uint16_t)CPLAT_STRING_CATALOG_FILTER_SOURCE_HEADER_SIZE;
     header->line_capacity = info.line_capacity;
-    header->line_width = info.line_width;
+    header->line_size = info.line_size;
     header->image_size = info.image_size;
     header->published_realtime_seconds = (int64_t)realtime.tv_sec;
     header->published_realtime_nanoseconds = realtime.tv_nsec;
@@ -335,7 +335,7 @@ int cplat_string_catalog_filter_source_get_info(const void *source, const size_t
     info_out->published_realtime.tv_nsec = copy.published_realtime_nanoseconds;
     info_out->publisher_process_id = copy.publisher_process_id;
     info_out->line_capacity = copy.line_capacity;
-    info_out->line_width = copy.line_width;
+    info_out->line_size = copy.line_size;
     info_out->catalog_id = copy.catalog_id;
 
     return CPLAT_OK;

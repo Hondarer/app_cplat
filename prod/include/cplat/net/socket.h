@@ -93,7 +93,7 @@ extern "C"
     typedef struct cplat_socket_datagram
     {
         const void *buf;                     /**< 送信するデータ。 */
-        size_t len;                          /**< buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。 */
+        size_t size;                         /**< buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。 */
         const cplat_ipv4_endpoint *endpoint; /**< 送信先のエンドポイント。 */
     } cplat_socket_datagram;
 
@@ -431,13 +431,13 @@ extern "C"
      *  @brief          接続済みソケットへ送信します。
      *  @param[in]      sock       対象のソケット。
      *  @param[in]      buf        送信するデータ。
-     *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
+     *  @param[in]      size       @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
      *  @param[out]     sent_out   送信できたバイト数の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  または OS の失敗に対応する結果コードを返します。
      *
-     *  1 回の呼び出しで @p len 全体を送信するとは限りません。\n
+     *  1 回の呼び出しで @p size 全体を送信するとは限りません。\n
      *  全体の送信を保証する場合は @ref cplat_socket_send_all を使用します。
      *  Linux では、切断済みの接続への送信による SIGPIPE を配信しません。\n
      *  送信エラーは OS の失敗に対応する結果コードで通知し、@p detail_out へ詳細を格納します。
@@ -449,14 +449,14 @@ extern "C"
      *  異なるソケットに対する呼び出しは同時に実行できます。\n
      *  同一 @p sock に対する並行操作は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_send(cplat_socket sock, const void *buf, size_t len, size_t *sent_out,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_send(cplat_socket sock, const void *buf, size_t size, size_t *sent_out,
                                                  cplat_error *detail_out);
 
     /**
      *  @brief          接続済みソケットから受信します。
      *  @param[in]      sock       対象のソケット。
      *  @param[out]     buf        受信データの格納先。
-     *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
+     *  @param[in]      size       @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
      *  @param[out]     received_out 受信したバイト数の格納先。0 は相手が送信を終了したことを表します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
@@ -471,14 +471,14 @@ extern "C"
      *  異なるソケットに対する呼び出しは同時に実行できます。\n
      *  同一 @p sock に対する並行操作は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_recv(cplat_socket sock, void *buf, size_t len, size_t *received_out,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_recv(cplat_socket sock, void *buf, size_t size, size_t *received_out,
                                                  cplat_error *detail_out);
 
     /**
      *  @brief          指定したエンドポイントへ送信します。
      *  @param[in]      sock       対象のソケット。
      *  @param[in]      buf        送信するデータ。
-     *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
+     *  @param[in]      size       @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
      *  @param[in]      endpoint   送信先のエンドポイント。
      *  @param[out]     sent_out   送信できたバイト数の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
@@ -491,7 +491,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_sendto(cplat_socket sock, const void *buf, size_t len,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_sendto(cplat_socket sock, const void *buf, size_t size,
                                                    const cplat_ipv4_endpoint *endpoint, size_t *sent_out,
                                                    cplat_error *detail_out);
 
@@ -499,7 +499,7 @@ extern "C"
      *  @brief          任意のエンドポイントから受信します。
      *  @param[in]      sock       対象のソケット。
      *  @param[out]     buf        受信データの格納先。
-     *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
+     *  @param[in]      size       @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
      *  @param[out]     peer_out   送信元のエンドポイントの格納先。NULL 可。
      *  @param[out]     received_out 受信したバイト数の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
@@ -512,7 +512,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_recvfrom(cplat_socket sock, void *buf, size_t len,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_recvfrom(cplat_socket sock, void *buf, size_t size,
                                                      cplat_ipv4_endpoint *peer_out, size_t *received_out,
                                                      cplat_error *detail_out);
 
@@ -520,12 +520,12 @@ extern "C"
      *  @brief          指定したバイト数をすべて送信します。
      *  @param[in]      sock       対象のソケット。
      *  @param[in]      buf        送信するデータ。
-     *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
+     *  @param[in]      size       @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  または OS の失敗に対応する結果コードを返します。
      *
-     *  @p len 全体を送信するまで繰り返します。途中で送信できなくなった場合は
+     *  @p size 全体を送信するまで繰り返します。途中で送信できなくなった場合は
      *  OS の失敗に対応する結果コードを返します。\n
      *  ブロッキング モードのソケットで使用します。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、@ref cplat_socket_watch_send_all を使用します。
@@ -537,19 +537,19 @@ extern "C"
      *  異なるソケットに対する呼び出しは同時に実行できます。\n
      *  同一 @p sock に対する並行操作は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_send_all(cplat_socket sock, const void *buf, size_t len,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_send_all(cplat_socket sock, const void *buf, size_t size,
                                                      cplat_error *detail_out);
 
     /**
      *  @brief          指定したバイト数をすべて受信します。
      *  @param[in]      sock       対象のソケット。
      *  @param[out]     buf        受信データの格納先。
-     *  @param[in]      len        受信するバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
+     *  @param[in]      size       受信するバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下を指定します。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_EOF 、または OS の失敗に対応する結果コードを返します。
      *
-     *  @p len 全体を受信するまで繰り返します。\n
+     *  @p size 全体を受信するまで繰り返します。\n
      *  受信し終える前に相手が送信を終了した場合は @ref CPLAT_ERR_EOF を返します。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、@ref cplat_socket_watch_recv_all を使用します。
      *
@@ -558,7 +558,8 @@ extern "C"
      *  異なるソケットに対する呼び出しは同時に実行できます。\n
      *  同一 @p sock に対する並行操作は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_recv_all(cplat_socket sock, void *buf, size_t len, cplat_error *detail_out);
+    CPLAT_EXPORT int CPLAT_API cplat_socket_recv_all(cplat_socket sock, void *buf, size_t size,
+                                                     cplat_error *detail_out);
 
     /**
      *  @brief          ソケットが受信可能になるまで指定時間内で待機します。
@@ -790,26 +791,26 @@ extern "C"
      *  @brief          登録した接続済みソケットへ待たずに 1 回送信します。
      *  @param[in]      watch      対象の登録。
      *  @param[in]      buf        送信するデータ。
-     *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
+     *  @param[in]      size       @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
      *  @param[out]     sent_out   送信できたバイト数の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_WOULD_BLOCK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  OS の失敗に対応する結果コードのいずれかを返します。
      *
-     *  送信の空きがない場合は何も送らず @ref CPLAT_ERR_WOULD_BLOCK を返します。@p len の一部だけ送る場合があります。
+     *  送信の空きがない場合は何も送らず @ref CPLAT_ERR_WOULD_BLOCK を返します。@p size の一部だけ送る場合があります。
      *  Linux では切断済みの接続への送信による SIGPIPE を配信しません。
      *
      *  @par            スレッド セーフ
      *  @ref cplat_socket_watch_wait_writable と同じ送信側の規則です。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, size_t len,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_send(cplat_socket_watch *watch, const void *buf, size_t size,
                                                        size_t *sent_out, cplat_error *detail_out);
 
     /**
      *  @brief          登録したソケットから指定エンドポイントへ待たずに 1 回送信します。
      *  @param[in]      watch      対象の登録。
      *  @param[in]      buf        送信するデータ。
-     *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
+     *  @param[in]      size       @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
      *  @param[in]      endpoint   送信先のエンドポイント。
      *  @param[out]     sent_out   送信できたバイト数の格納先。
      *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
@@ -820,7 +821,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  @ref cplat_socket_watch_wait_writable と同じ送信側の規則です。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, size_t len,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_sendto(cplat_socket_watch *watch, const void *buf, size_t size,
                                                          const cplat_ipv4_endpoint *endpoint, size_t *sent_out,
                                                          cplat_error *detail_out);
 
@@ -843,7 +844,7 @@ extern "C"
      *  次の場合は何も送らず @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *  - @p watch 、@p datagrams 、@p sent_count_out が NULL の場合。
      *  - @p count が範囲の外の場合。
-     *  - いずれかの要素の `buf` または `endpoint` が NULL、`len` が @ref CPLAT_SOCKET_MAX_TRANSFER を超える場合。
+     *  - いずれかの要素の `buf` または `endpoint` が NULL、`size` が @ref CPLAT_SOCKET_MAX_TRANSFER を超える場合。
      *
      *  Table: cplat_socket_watch_sendto_multi のプラットフォーム別の実装
      *
@@ -868,7 +869,7 @@ extern "C"
      *  @brief          登録した接続済みソケットへ指定バイト数をすべて送信します。
      *  @param[in]      watch      対象の登録。
      *  @param[in]      buf        送信するデータ。
-     *  @param[in]      len        @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
+     *  @param[in]      size       @p buf のバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
      *  @param[in]      cancel     解除オブジェクト。NULL 可。
      *  @param[in]      timeout 全体の待機時間幅。有限値、ゼロ、または @ref cplat_timespan_infinity を指定できます。
      *  @param[out]     sent_out   送信できたバイト数。NULL 可。失敗時も送信済みの数を格納します。
@@ -889,7 +890,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  @ref cplat_socket_watch_wait_writable と同じ送信側の規則です。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, size_t len,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_send_all(cplat_socket_watch *watch, const void *buf, size_t size,
                                                            cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
                                                            size_t *sent_out, cplat_error *detail_out);
 
@@ -897,7 +898,7 @@ extern "C"
      *  @brief          登録した接続済みソケットから指定バイト数をすべて受信します。
      *  @param[in]      watch        対象の登録。
      *  @param[out]     buf          受信データの格納先。
-     *  @param[in]      len          受信するバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
+     *  @param[in]      size         受信するバイト数。@ref CPLAT_SOCKET_MAX_TRANSFER 以下。
      *  @param[in]      cancel       解除オブジェクト。NULL 可。
      *  @param[in]      timeout   全体の待機時間幅。有限値、ゼロ、または @ref cplat_timespan_infinity を指定できます。
      *  @param[out]     received_out 受信したバイト数。NULL 可。失敗時も受信済みの数を格納します。
@@ -915,7 +916,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  @ref cplat_socket_watch_wait_readable_multi と同じ受信側の規則です。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, size_t len,
+    CPLAT_EXPORT int CPLAT_API cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, size_t size,
                                                            cplat_socket_wait_cancel *cancel, cplat_timespan timeout,
                                                            size_t *received_out, cplat_error *detail_out);
 

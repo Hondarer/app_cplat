@@ -75,7 +75,7 @@ extern "C"
     extern size_t test_pinned_prompt_view_start(const cplat_pinned_prompt *screen);
     extern void test_pinned_prompt_set_mutex_active(cplat_pinned_prompt *screen, int mutex_active);
     extern void test_pinned_prompt_set_input_limits(cplat_pinned_prompt *screen, size_t history_max,
-                                                    size_t input_max_bytes);
+                                                    size_t input_max_size);
     extern void test_pinned_prompt_lock_and_unlock(cplat_pinned_prompt *screen);
     extern void test_pinned_prompt_lock(cplat_pinned_prompt *screen);
     extern void test_pinned_prompt_unlock(cplat_pinned_prompt *screen);

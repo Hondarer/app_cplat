@@ -62,28 +62,28 @@ TEST_F(compressTest, compress_rejects_invalid_arguments)
     // Arrange
     uint8_t dst[64];
     const uint8_t src[] = "data";
-    size_t dst_len = sizeof(dst); // [状態] - 64 byte の出力バッファーを用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 64 byte の出力バッファーを用意する。
 
     // Pre-Assert
 
     // Act
     int actual_ret_null_dst = cplat_compress(
-        nullptr, &dst_len, src, sizeof(src)); // [手順] - dst に nullptr を指定して cplat_compress() を呼び出す。
+        nullptr, &dst_size, src, sizeof(src)); // [手順] - dst に nullptr を指定して cplat_compress() を呼び出す。
     int actual_ret_null_dst_len = cplat_compress(
-        dst, nullptr, src, sizeof(src)); // [手順] - dst_len に nullptr を指定して cplat_compress() を呼び出す。
+        dst, nullptr, src, sizeof(src)); // [手順] - dst_size に nullptr を指定して cplat_compress() を呼び出す。
     int actual_ret_null_src = cplat_compress(
-        dst, &dst_len, nullptr, sizeof(src)); // [手順] - src に nullptr を指定して cplat_compress() を呼び出す。
+        dst, &dst_size, nullptr, sizeof(src)); // [手順] - src に nullptr を指定して cplat_compress() を呼び出す。
     int actual_ret_zero_src_len =
-        cplat_compress(dst, &dst_len, src, 0u); // [手順] - src_len に 0 を指定して cplat_compress() を呼び出す。
+        cplat_compress(dst, &dst_size, src, 0u); // [手順] - src_size に 0 を指定して cplat_compress() を呼び出す。
 
     // Assert
     // [確認_異常系] - dst が nullptr のとき cplat_compress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_dst);
-    // [確認_異常系] - dst_len が nullptr のとき cplat_compress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - dst_size が nullptr のとき cplat_compress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_dst_len);
     // [確認_異常系] - src が nullptr のとき cplat_compress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_src);
-    // [確認_異常系] - src_len が 0 のとき cplat_compress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - src_size が 0 のとき cplat_compress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero_src_len);
 }
 
@@ -94,19 +94,19 @@ TEST_F(compressTest, compress_returns_limit_exceeded_when_src_len_exceeds_max)
     // Arrange
     uint8_t dst[64];
     const uint8_t src[] = "data";
-    size_t dst_len = sizeof(dst); // [状態] - 64 byte の出力バッファーを用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 64 byte の出力バッファーを用意する。
     size_t too_large_src_len = (size_t)CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE +
                                1u; // [状態] - 処理上限を 1 byte 超える入力サイズを用意する。実データは確保しない。
 
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_compress(dst, &dst_len, src,
-                       too_large_src_len); // [手順] - 処理上限を超える src_len を指定して cplat_compress() を呼び出す。
+    int actual_ret = cplat_compress(
+        dst, &dst_size, src,
+        too_large_src_len); // [手順] - 処理上限を超える src_size を指定して cplat_compress() を呼び出す。
 
     // Assert
-    // [確認_異常系] - src_len が処理上限を超えるとき cplat_compress() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    // [確認_異常系] - src_size が処理上限を超えるとき cplat_compress() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret);
 }
 
@@ -119,13 +119,13 @@ TEST_F(compressTest, compress_returns_buffer_too_small_for_header_only_buffer)
     // Arrange
     uint8_t dst[CPLAT_COMPRESS_HEADER_SIZE];
     const uint8_t src[] = "data";
-    size_t dst_len = sizeof(dst); // [状態] - ヘッダー分ちょうどの出力バッファーを用意する。
+    size_t dst_size = sizeof(dst); // [状態] - ヘッダー分ちょうどの出力バッファーを用意する。
 
     // Pre-Assert
 
     // Act
     int actual_ret = cplat_compress(
-        dst, &dst_len, src,
+        dst, &dst_size, src,
         sizeof(src)); // [手順] - ヘッダー分しかない出力バッファーを指定して cplat_compress() を呼び出す。
 
     // Assert
@@ -141,13 +141,13 @@ TEST_F(compressTest, compress_returns_buffer_too_small_when_output_does_not_fit)
 
     // ヘッダーの最低容量を満たし、圧縮結果が収まらない容量を選ぶ。
     uint8_t dst[CPLAT_COMPRESS_HEADER_SIZE + 3u];
-    size_t dst_len = sizeof(dst); // [状態] - 圧縮結果が収まらない出力バッファーを用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 圧縮結果が収まらない出力バッファーを用意する。
 
     // Pre-Assert
 
     // Act
     int actual_ret =
-        cplat_compress(dst, &dst_len, reinterpret_cast<const uint8_t *>(plain.data()),
+        cplat_compress(dst, &dst_size, reinterpret_cast<const uint8_t *>(plain.data()),
                        plain.size()); // [手順] - 収まらない出力サイズを指定して cplat_compress() を呼び出す。
 
     // Assert
@@ -161,29 +161,29 @@ TEST_F(compressTest, decompress_rejects_invalid_arguments)
     // Arrange
     uint8_t dst[64];
     uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 64 byte の出力バッファーを用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 64 byte の出力バッファーを用意する。
 
     // Pre-Assert
 
     // Act
     int actual_ret_null_dst = cplat_decompress(
-        nullptr, &dst_len, src, sizeof(src)); // [手順] - dst に nullptr を指定して cplat_decompress() を呼び出す。
+        nullptr, &dst_size, src, sizeof(src)); // [手順] - dst に nullptr を指定して cplat_decompress() を呼び出す。
     int actual_ret_null_dst_len = cplat_decompress(
-        dst, nullptr, src, sizeof(src)); // [手順] - dst_len に nullptr を指定して cplat_decompress() を呼び出す。
+        dst, nullptr, src, sizeof(src)); // [手順] - dst_size に nullptr を指定して cplat_decompress() を呼び出す。
     int actual_ret_null_src = cplat_decompress(
-        dst, &dst_len, nullptr, sizeof(src)); // [手順] - src に nullptr を指定して cplat_decompress() を呼び出す。
+        dst, &dst_size, nullptr, sizeof(src)); // [手順] - src に nullptr を指定して cplat_decompress() を呼び出す。
     int actual_ret_header_only = cplat_decompress(
-        dst, &dst_len, src,
-        CPLAT_COMPRESS_HEADER_SIZE); // [手順] - src_len にヘッダー長ちょうどを指定して cplat_decompress() を呼び出す。
+        dst, &dst_size, src,
+        CPLAT_COMPRESS_HEADER_SIZE); // [手順] - src_size にヘッダー長ちょうどを指定して cplat_decompress() を呼び出す。
 
     // Assert
     // [確認_異常系] - dst が nullptr のとき cplat_decompress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_dst);
-    // [確認_異常系] - dst_len が nullptr のとき cplat_decompress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - dst_size が nullptr のとき cplat_decompress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_dst_len);
     // [確認_異常系] - src が nullptr のとき cplat_decompress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_src);
-    // [確認_異常系] - src_len がヘッダー長以下のとき cplat_decompress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - src_size がヘッダー長以下のとき cplat_decompress() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_header_only);
 }
 
@@ -195,7 +195,7 @@ TEST_F(compressTest, decompress_returns_buffer_too_small_when_dst_is_shorter_tha
     std::vector<uint8_t> compressed(plain.size() + CPLAT_COMPRESS_HEADER_SIZE + 64u);
     size_t compressed_len = compressed.size();
     uint8_t dst[16];
-    size_t dst_len = sizeof(dst); // [状態] - 元サイズに満たない 16 byte の出力バッファーを用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 元サイズに満たない 16 byte の出力バッファーを用意する。
 
     // [状態] - 平文を圧縮しておく。
     // [状態確認] - cplat_compress() の戻り値が CPLAT_OK であること。
@@ -206,7 +206,7 @@ TEST_F(compressTest, decompress_returns_buffer_too_small_when_dst_is_shorter_tha
 
     // Act
     int actual_ret = cplat_decompress(
-        dst, &dst_len, compressed.data(),
+        dst, &dst_size, compressed.data(),
         compressed_len); // [手順] - 元サイズに満たない出力バッファーを指定して cplat_decompress() を呼び出す。
 
     // Assert
@@ -220,7 +220,7 @@ TEST_F(compressTest, decompress_returns_unknown_for_corrupt_stream)
     // Arrange
     uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u];
     uint8_t dst[64];
-    size_t dst_len = sizeof(dst);
+    size_t dst_size = sizeof(dst);
 
     memset(src, 0xFF, sizeof(src));
     src[0] = 0x00;
@@ -236,7 +236,7 @@ TEST_F(compressTest, decompress_returns_unknown_for_corrupt_stream)
 
     // Act
     int actual_ret =
-        cplat_decompress(dst, &dst_len, src,
+        cplat_decompress(dst, &dst_size, src,
                          sizeof(src)); // [手順] - 不正な DEFLATE ストリームを指定して cplat_decompress() を呼び出す。
 
     // Assert
@@ -251,7 +251,7 @@ TEST_F(compressTest, decompress_returns_limit_exceeded_when_original_size_exceed
     // Arrange
     uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 1u] = {0};
     uint8_t dst[16];
-    size_t dst_len = sizeof(dst);
+    size_t dst_size = sizeof(dst);
 
     src[3] = 0x01; // [状態] - 展開後長さ 4 GiB を示す 8 バイト ヘッダーと 1 byte の本体を用意する。
 
@@ -259,7 +259,7 @@ TEST_F(compressTest, decompress_returns_limit_exceeded_when_original_size_exceed
 
     // Act
     int actual_ret = cplat_decompress(
-        dst, &dst_len, src,
+        dst, &dst_size, src,
         sizeof(src)); // [手順] - 展開後長さが処理上限以上のヘッダーを指定して cplat_decompress() を呼び出す。
 
     // Assert
@@ -274,7 +274,7 @@ TEST_F(compressTest, compress_returns_out_of_memory_when_deflate_init_fails)
     NiceMock<Mock_zlib> mock_zlib;
     const uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
     uint8_t dst[64] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - zlib_app_deflateInit2_() が Z_DEFAULT_COMPRESSION、Z_DEFLATED、-15、8、Z_DEFAULT_STRATEGY、ZLIB_VERSION と等しい文字列、sizeof(z_stream) を指定して 1 回呼び出されること。
@@ -292,14 +292,14 @@ TEST_F(compressTest, compress_returns_out_of_memory_when_deflate_init_fails)
 
     // Act
     int actual_ret =
-        cplat_compress(dst, &dst_len, src,
+        cplat_compress(dst, &dst_size, src,
                        sizeof(src)); // [手順] - zlib_app_deflateInit2_() が失敗する状態で cplat_compress() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_compress() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
-    // [確認_異常系] - dst_len が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
-    EXPECT_EQ(sizeof(dst), dst_len);
+    // [確認_異常系] - dst_size が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
+    EXPECT_EQ(sizeof(dst), dst_size);
 }
 
 // zlib_app_deflate の init 失敗を結果コードへ変換することの確認
@@ -309,7 +309,7 @@ TEST_F(compressTest, compress_returns_unknown_when_deflate_init_fails)
     NiceMock<Mock_zlib> mock_zlib;
     const uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
     uint8_t dst[64] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - zlib_app_deflateInit2_() が Z_DEFAULT_COMPRESSION、Z_DEFLATED、-15、8、Z_DEFAULT_STRATEGY、ZLIB_VERSION と等しい文字列、sizeof(z_stream) を指定して 1 回呼び出されること。
@@ -327,14 +327,14 @@ TEST_F(compressTest, compress_returns_unknown_when_deflate_init_fails)
 
     // Act
     int actual_ret =
-        cplat_compress(dst, &dst_len, src,
+        cplat_compress(dst, &dst_size, src,
                        sizeof(src)); // [手順] - zlib_app_deflateInit2_() が失敗する状態で cplat_compress() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_compress() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    // [確認_異常系] - dst_len が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
-    EXPECT_EQ(sizeof(dst), dst_len);
+    // [確認_異常系] - dst_size が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
+    EXPECT_EQ(sizeof(dst), dst_size);
 }
 
 // zlib_app_inflate の init 失敗を結果コードへ変換することの確認
@@ -344,7 +344,7 @@ TEST_F(compressTest, decompress_returns_out_of_memory_when_inflate_init_fails)
     NiceMock<Mock_zlib> mock_zlib;
     const uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
     uint8_t dst[64] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - zlib_app_inflateInit2_() が -15、ZLIB_VERSION と等しい文字列、sizeof(z_stream) を指定して 1 回呼び出されること。
@@ -361,14 +361,14 @@ TEST_F(compressTest, decompress_returns_out_of_memory_when_inflate_init_fails)
 
     // Act
     int actual_ret = cplat_decompress(
-        dst, &dst_len, src,
+        dst, &dst_size, src,
         sizeof(src)); // [手順] - zlib_app_inflateInit2_() が失敗する状態で cplat_decompress() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_decompress() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
-    // [確認_異常系] - dst_len が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
-    EXPECT_EQ(sizeof(dst), dst_len);
+    // [確認_異常系] - dst_size が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
+    EXPECT_EQ(sizeof(dst), dst_size);
 }
 
 // zlib_app_inflate の init 失敗を結果コードへ変換することの確認
@@ -378,7 +378,7 @@ TEST_F(compressTest, decompress_returns_unknown_when_inflate_init_fails)
     NiceMock<Mock_zlib> mock_zlib;
     const uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
     uint8_t dst[64] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - zlib_app_inflateInit2_() が -15、ZLIB_VERSION と等しい文字列、sizeof(z_stream) を指定して 1 回呼び出されること。
@@ -395,14 +395,14 @@ TEST_F(compressTest, decompress_returns_unknown_when_inflate_init_fails)
 
     // Act
     int actual_ret = cplat_decompress(
-        dst, &dst_len, src,
+        dst, &dst_size, src,
         sizeof(src)); // [手順] - zlib_app_inflateInit2_() が失敗する状態で cplat_decompress() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_decompress() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    // [確認_異常系] - dst_len が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
-    EXPECT_EQ(sizeof(dst), dst_len);
+    // [確認_異常系] - dst_size が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
+    EXPECT_EQ(sizeof(dst), dst_size);
 }
 
 // zlib_app_deflate の processing 失敗を結果コードへ変換することの確認
@@ -412,7 +412,7 @@ TEST_F(compressTest, compress_returns_out_of_memory_when_deflate_processing_fail
     NiceMock<Mock_zlib> mock_zlib;
     const uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
     uint8_t dst[64] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
     InSequence sequence;
@@ -425,14 +425,14 @@ TEST_F(compressTest, compress_returns_out_of_memory_when_deflate_processing_fail
 
     // Act
     int actual_ret =
-        cplat_compress(dst, &dst_len, src,
+        cplat_compress(dst, &dst_size, src,
                        sizeof(src)); // [手順] - zlib_app_deflate() が失敗する状態で cplat_compress() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_compress() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
-    // [確認_異常系] - dst_len が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
-    EXPECT_EQ(sizeof(dst), dst_len);
+    // [確認_異常系] - dst_size が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
+    EXPECT_EQ(sizeof(dst), dst_size);
 }
 
 // zlib_app_deflate の processing 失敗を結果コードへ変換することの確認
@@ -442,7 +442,7 @@ TEST_F(compressTest, compress_returns_unknown_when_deflate_processing_fails)
     NiceMock<Mock_zlib> mock_zlib;
     const uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
     uint8_t dst[64] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
     InSequence sequence;
@@ -455,14 +455,14 @@ TEST_F(compressTest, compress_returns_unknown_when_deflate_processing_fails)
 
     // Act
     int actual_ret =
-        cplat_compress(dst, &dst_len, src,
+        cplat_compress(dst, &dst_size, src,
                        sizeof(src)); // [手順] - zlib_app_deflate() が失敗する状態で cplat_compress() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_compress() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    // [確認_異常系] - dst_len が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
-    EXPECT_EQ(sizeof(dst), dst_len);
+    // [確認_異常系] - dst_size が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
+    EXPECT_EQ(sizeof(dst), dst_size);
 }
 
 // zlib_app_inflate の processing 失敗を結果コードへ変換することの確認
@@ -472,7 +472,7 @@ TEST_F(compressTest, decompress_returns_out_of_memory_when_inflate_processing_fa
     NiceMock<Mock_zlib> mock_zlib;
     const uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
     uint8_t dst[64] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
     InSequence sequence;
@@ -485,14 +485,14 @@ TEST_F(compressTest, decompress_returns_out_of_memory_when_inflate_processing_fa
 
     // Act
     int actual_ret =
-        cplat_decompress(dst, &dst_len, src,
+        cplat_decompress(dst, &dst_size, src,
                          sizeof(src)); // [手順] - zlib_app_inflate() が失敗する状態で cplat_decompress() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_decompress() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
-    // [確認_異常系] - dst_len が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
-    EXPECT_EQ(sizeof(dst), dst_len);
+    // [確認_異常系] - dst_size が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
+    EXPECT_EQ(sizeof(dst), dst_size);
 }
 
 // zlib_app_inflate の processing 失敗を結果コードへ変換することの確認
@@ -502,7 +502,7 @@ TEST_F(compressTest, decompress_returns_unknown_when_inflate_processing_fails)
     NiceMock<Mock_zlib> mock_zlib;
     const uint8_t src[CPLAT_COMPRESS_HEADER_SIZE + 8u] = {0};
     uint8_t dst[64] = {0};
-    size_t dst_len = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
+    size_t dst_size = sizeof(dst); // [状態] - 初期検査を通過する入出力を用意する。
 
     // Pre-Assert
     InSequence sequence;
@@ -515,14 +515,14 @@ TEST_F(compressTest, decompress_returns_unknown_when_inflate_processing_fails)
 
     // Act
     int actual_ret =
-        cplat_decompress(dst, &dst_len, src,
+        cplat_decompress(dst, &dst_size, src,
                          sizeof(src)); // [手順] - zlib_app_inflate() が失敗する状態で cplat_decompress() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_decompress() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    // [確認_異常系] - dst_len が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
-    EXPECT_EQ(sizeof(dst), dst_len);
+    // [確認_異常系] - dst_size が sizeof(dst) と一致すること。(失敗時に出力長を更新しないことの確認)
+    EXPECT_EQ(sizeof(dst), dst_size);
 }
 
 // 変更前の Linux 実装が出力した圧縮データを復元することの確認

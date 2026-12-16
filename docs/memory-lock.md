@@ -32,7 +32,7 @@ int cplat_memory_unlock_range(const void *address, size_t size);
 typedef struct cplat_memory_lock_self_options
 {
     int flags;
-    size_t stack_prefault_bytes;
+    size_t stack_prefault_size;
 } cplat_memory_lock_self_options;
 
 int
@@ -48,7 +48,7 @@ cplat_memory_lock_scope_release(cplat_memory_lock_scope *scope);
 `scope == NULL` を `cplat_memory_lock_scope_release()` に渡した場合は何もせず `CPLAT_OK` を返します。  
 成功した `scope` は 1 回だけ `cplat_memory_lock_scope_release()` に渡してください。  
 同一 `scope` の二重解放、または複数スレッドからの同時解放は未定義です。  
-`options->stack_prefault_bytes` に 0 より大きい値を指定すると、ロック前に呼び出しスレッドのスタックへ指定サイズ分だけアクセスします。  
+`options->stack_prefault_size` に 0 より大きい値を指定すると、ロック前に呼び出しスレッドのスタックへ指定サイズ分だけアクセスします。  
 この指定は、未使用スタックを先に committed page にしてからロック対象へ含めたい場合に使います。
 
 ## flag の意味
@@ -79,15 +79,15 @@ Windows で `CPLAT_MEMORY_LOCK_FUTURE` または `CPLAT_MEMORY_LOCK_ONFAULT` を
 範囲 API と scope API は、互いのロック状態を共有しません。  
 同じページに対して `cplat_memory_lock_range()` と `cplat_memory_lock_self()` を混在させる場合、解除順序は呼び出し側で管理します。
 
-## stack_prefault_bytes
+## stack_prefault_size
 
-`stack_prefault_bytes` は、`cplat_memory_lock_self()` の内部で追加消費するスタック サイズです。  
+`stack_prefault_size` は、`cplat_memory_lock_self()` の内部で追加消費するスタック サイズです。  
 対象は呼び出しスレッドのスタックだけです。  
 別スレッドのスタックをロック対象にしたい場合は、そのスレッド自身が `cplat_memory_lock_self()` を呼び出します。
 
 Windows の `CPLAT_MEMORY_LOCK_CURRENT` は、`VirtualQuery()` で列挙した時点の committed region をロックします。  
 未使用のスタック予約領域は committed region ではないため、そのままでは `VirtualLock()` の対象に入りません。  
-`stack_prefault_bytes` を指定すると、列挙前に呼び出しスレッドのスタックへアクセスするため、その範囲が committed page になり、`CPLAT_MEMORY_LOCK_CURRENT` の対象に含まれます。
+`stack_prefault_size` を指定すると、列挙前に呼び出しスレッドのスタックへアクセスするため、その範囲が committed page になり、`CPLAT_MEMORY_LOCK_CURRENT` の対象に含まれます。
 
 Linux でも同じ指定を受け付けます。  
 `mlockall(MCL_CURRENT)` は呼び出し時点でマップ済みのページを対象にするため、ロック前にスタックへアクセスする効果があります。
@@ -110,7 +110,7 @@ sequenceDiagram
 
     Caller->>API: options, &scope
     API->>API: 引数と flag を検証
-    opt stack_prefault_bytes > 0
+    opt stack_prefault_size > 0
         API->>API: 呼び出しスレッドのスタックへアクセス
     end
     API->>Lock: 取得
@@ -274,7 +274,7 @@ Windows で現在のスレッド スタックを追加で 64 KiB 触ってから
 cplat_memory_lock_scope *scope = NULL;
 cplat_memory_lock_self_options options = {0};
 options.flags = CPLAT_MEMORY_LOCK_CURRENT;
-options.stack_prefault_bytes = 64U * 1024U;
+options.stack_prefault_size = 64U * 1024U;
 int result = cplat_memory_lock_self(&options, &scope);
 ```
 

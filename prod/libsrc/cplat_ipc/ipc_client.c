@@ -41,11 +41,11 @@ static int validate_timeout(cplat_timespan timeout);
  *  @param[in]      request_data      要求ペイロード。
  *  @param[in]      request_size      要求ペイロード長 [byte]。
  *  @param[in]      response_buffer   応答ペイロードの格納先。
- *  @param[in]      response_capacity @p response_buffer の容量 [byte]。
+ *  @param[in]      response_size     @p response_buffer の容量 [byte]。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
 static int validate_call_args(const void *request_data, size_t request_size, void *response_buffer,
-                              size_t response_capacity);
+                              size_t response_size);
 
 /**
  *  @brief          1 回の要求と応答を行い、接続を再利用できるかを @p reusable_out へ格納します。
@@ -56,7 +56,7 @@ static int validate_call_args(const void *request_data, size_t request_size, voi
  *  @param[in]      request_data      要求ペイロード。
  *  @param[in]      request_size      要求ペイロード長 [byte]。
  *  @param[out]     response_buffer   応答ペイロードの格納先。
- *  @param[in]      response_capacity @p response_buffer の容量 [byte]。
+ *  @param[in]      response_size     @p response_buffer の容量 [byte]。
  *  @param[out]     response_size_out 応答ペイロード長 [byte] の格納先。
  *  @param[out]     status_out        処理側の結果コードの格納先。NULL 可。
  *  @param[in]      deadline          単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
@@ -68,13 +68,13 @@ static int validate_call_args(const void *request_data, size_t request_size, voi
  */
 static int exchange(const cplat_ipc_internal_transport_ops *ops, cplat_ipc_internal_transport_conn *conn,
                     uint64_t request_id, uint32_t method_id, const void *request_data, size_t request_size,
-                    void *response_buffer, size_t response_capacity, size_t *response_size_out, int *status_out,
+                    void *response_buffer, size_t response_size, size_t *response_size_out, int *status_out,
                     cplat_deadline deadline, int *reusable_out, cplat_error *detail_out);
 
 /* Doxygen コメントは、宣言に記載 */
 
 int CPLAT_IPC_API cplat_ipc_call(const cplat_ipc_endpoint *endpoint, uint32_t method_id, const void *request_data,
-                                 size_t request_size, void *response_buffer, size_t response_capacity,
+                                 size_t request_size, void *response_buffer, size_t response_size,
                                  size_t *response_size_out, int *status_out, cplat_timespan timeout,
                                  cplat_error *detail_out)
 {
@@ -97,7 +97,7 @@ int CPLAT_IPC_API cplat_ipc_call(const cplat_ipc_endpoint *endpoint, uint32_t me
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    rc = validate_call_args(request_data, request_size, response_buffer, response_capacity);
+    rc = validate_call_args(request_data, request_size, response_buffer, response_size);
     if (rc != CPLAT_OK)
     {
         return rc;
@@ -128,7 +128,7 @@ int CPLAT_IPC_API cplat_ipc_call(const cplat_ipc_endpoint *endpoint, uint32_t me
         return rc;
     }
 
-    rc = exchange(ops, conn, 1U, method_id, request_data, request_size, response_buffer, response_capacity,
+    rc = exchange(ops, conn, 1U, method_id, request_data, request_size, response_buffer, response_size,
                   response_size_out, status_out, deadline, &reusable, detail_out);
     ops->conn_close(conn);
 
@@ -206,7 +206,7 @@ int CPLAT_IPC_API cplat_ipc_client_open(const cplat_ipc_endpoint *endpoint, cpla
 /* Doxygen コメントは、宣言に記載 */
 
 int CPLAT_IPC_API cplat_ipc_client_call(cplat_ipc_client *client, uint32_t method_id, const void *request_data,
-                                        size_t request_size, void *response_buffer, size_t response_capacity,
+                                        size_t request_size, void *response_buffer, size_t response_size,
                                         size_t *response_size_out, int *status_out, cplat_timespan timeout,
                                         cplat_error *detail_out)
 {
@@ -226,7 +226,7 @@ int CPLAT_IPC_API cplat_ipc_client_call(cplat_ipc_client *client, uint32_t metho
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    rc = validate_call_args(request_data, request_size, response_buffer, response_capacity);
+    rc = validate_call_args(request_data, request_size, response_buffer, response_size);
     if (rc != CPLAT_OK)
     {
         return rc;
@@ -260,7 +260,7 @@ int CPLAT_IPC_API cplat_ipc_client_call(cplat_ipc_client *client, uint32_t metho
     }
 
     rc = exchange(client->ops, client->conn, client->next_request_id, method_id, request_data, request_size,
-                  response_buffer, response_capacity, response_size_out, status_out, deadline, &reusable, detail_out);
+                  response_buffer, response_size, response_size_out, status_out, deadline, &reusable, detail_out);
     client->next_request_id++;
 
     /* IPC 層の失敗で終わった接続は、要求と応答がずれる原因になるため閉じる。失敗した要求は再送しない。 */
@@ -312,14 +312,14 @@ static int validate_timeout(cplat_timespan timeout)
 /* Doxygen コメントは、宣言に記載 */
 
 static int validate_call_args(const void *request_data, size_t request_size, void *response_buffer,
-                              size_t response_capacity)
+                              size_t response_size)
 {
     if ((request_size > 0U) && (request_data == NULL))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if ((response_capacity > 0U) && (response_buffer == NULL))
+    if ((response_size > 0U) && (response_buffer == NULL))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -336,7 +336,7 @@ static int validate_call_args(const void *request_data, size_t request_size, voi
 
 static int exchange(const cplat_ipc_internal_transport_ops *ops, cplat_ipc_internal_transport_conn *conn,
                     uint64_t request_id, uint32_t method_id, const void *request_data, size_t request_size,
-                    void *response_buffer, size_t response_capacity, size_t *response_size_out, int *status_out,
+                    void *response_buffer, size_t response_size, size_t *response_size_out, int *status_out,
                     cplat_deadline deadline, int *reusable_out, cplat_error *detail_out)
 {
     cplat_ipc_internal_frame_header req_hdr;
@@ -362,7 +362,7 @@ static int exchange(const cplat_ipc_internal_transport_ops *ops, cplat_ipc_inter
 
     memset(&resp_hdr, 0, sizeof(resp_hdr));
     rc = cplat_ipc_internal_frame_recv_response(ops, conn, request_id, method_id, CPLAT_IPC_DEFAULT_MAX_PAYLOAD_SIZE,
-                                                &resp_hdr, response_buffer, response_capacity, deadline, detail_out);
+                                                &resp_hdr, response_buffer, response_size, deadline, detail_out);
     if (rc == CPLAT_ERR_BUFFER_TOO_SMALL)
     {
         *reusable_out = 1;

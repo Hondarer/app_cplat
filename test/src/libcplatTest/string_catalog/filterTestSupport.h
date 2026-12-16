@@ -51,12 +51,12 @@ constexpr std::size_t kImageSize = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(kLineC
 constexpr std::size_t kMaxTestLines = 16U;
 
 /**
-     *  @brief          条件式の配列を、既定の行幅で `char[count][line_width]` へ並べてコンパイルします。
+     *  @brief          条件式の配列を、既定の行幅で `char[count][line_size]` へ並べてコンパイルします。
      *
      *  @p texts の各要素は NUL 終端の条件式 (または空行、コメント行) です。
      */
 inline int compile_lines(const char *const *texts, std::size_t count, void *image, std::size_t image_size = kImageSize,
-                         std::size_t line_width = kLineSize, std::size_t line_capacity = kLineCapacity,
+                         std::size_t line_size = kLineSize, std::size_t line_capacity = kLineCapacity,
                          cplat_string_catalog_filter_diagnostic *diagnostics = nullptr,
                          std::size_t diagnostic_capacity = 0U, std::size_t *invalid_count_out = nullptr)
 {
@@ -67,47 +67,46 @@ inline int compile_lines(const char *const *texts, std::size_t count, void *imag
     for (std::size_t index = 0; index < count; index++)
     {
         const std::size_t text_length = std::strlen(texts[index]);
-        const std::size_t copy_length = (text_length < (line_width - 1U)) ? text_length : (line_width - 1U);
+        const std::size_t copy_length = (text_length < (line_size - 1U)) ? text_length : (line_size - 1U);
 
         std::memcpy(rows[index], texts[index], copy_length);
     }
 
     return cplat_string_catalog_filter_compile(
-        &rows[0][0], count, line_width, line_capacity, image, image_size, diagnostics, diagnostic_capacity,
+        &rows[0][0], count, line_size, line_capacity, image, image_size, diagnostics, diagnostic_capacity,
         (invalid_count_out != nullptr) ? invalid_count_out : &local_invalid_count);
 }
 
 /** 条件式 1 個だけを既定の行幅・行数上限でコンパイルします。 */
 inline int compile_single_line(const char *text, void *image, std::size_t image_size = kImageSize,
-                               std::size_t line_width = kLineSize, std::size_t line_capacity = kLineCapacity,
+                               std::size_t line_size = kLineSize, std::size_t line_capacity = kLineCapacity,
                                cplat_string_catalog_filter_diagnostic *diagnostics = nullptr,
                                std::size_t diagnostic_capacity = 0U, std::size_t *invalid_count_out = nullptr)
 {
-    return compile_lines(&text, 1U, image, image_size, line_width, line_capacity, diagnostics, diagnostic_capacity,
+    return compile_lines(&text, 1U, image, image_size, line_size, line_capacity, diagnostics, diagnostic_capacity,
                          invalid_count_out);
 }
 
 /**
      *  @brief          フィルター オブジェクト内の行レコードの先頭を求めます。
      *  @param[in]      image      フィルター オブジェクト。
-     *  @param[in]      line_width 行幅。
+     *  @param[in]      line_size  行幅。
      *  @param[in]      line_index 行の位置 (0 起点)。
      *  @return         行レコードの先頭。
      *
      *  公開マクロのヘッダーと行レコードのバイト数から求め、ライブラリの内部関数には依存しません。
      */
-inline unsigned char *filter_test_record_address(void *image, std::size_t line_width, std::size_t line_index)
+inline unsigned char *filter_test_record_address(void *image, std::size_t line_size, std::size_t line_index)
 {
     return static_cast<unsigned char *>(image) + CPLAT_STRING_CATALOG_FILTER_HEADER_SIZE +
-           (line_index * CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_width));
+           (line_index * CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_size));
 }
 
 /** @copydoc filter_test_record_address */
-inline const unsigned char *filter_test_record_address(const void *image, std::size_t line_width,
-                                                       std::size_t line_index)
+inline const unsigned char *filter_test_record_address(const void *image, std::size_t line_size, std::size_t line_index)
 {
     return static_cast<const unsigned char *>(image) + CPLAT_STRING_CATALOG_FILTER_HEADER_SIZE +
-           (line_index * CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_width));
+           (line_index * CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_size));
 }
 } // namespace filter_test
 

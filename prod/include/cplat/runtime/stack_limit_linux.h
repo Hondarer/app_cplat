@@ -45,10 +45,10 @@ extern "C"
 
     /**
      *  @brief          自プロセスのスタック サイズの資源上限 (`RLIMIT_STACK`) を取得します。
-     *  @param[out]     soft_limit_bytes_out  ソフト リミット [byte] の格納先。上限がない場合は
+     *  @param[out]     soft_limit_size_out   ソフト リミット [byte] の格納先。上限がない場合は
      *                                        @ref CPLAT_STACK_LIMIT_LINUX_UNLIMITED を格納します。
      *                                        NULL を渡してはなりません。
-     *  @param[out]     hard_limit_bytes_out  ハード リミット [byte] の格納先。上限がない場合は
+     *  @param[out]     hard_limit_size_out   ハード リミット [byte] の格納先。上限がない場合は
      *                                        @ref CPLAT_STACK_LIMIT_LINUX_UNLIMITED を格納します。
      *                                        NULL を渡してはなりません。
      *  @param[out]     detail_out            エラー詳細の格納先。NULL を指定した場合、本引数へは
@@ -60,17 +60,17 @@ extern "C"
      *  Linux 専用の API です。呼び出し元は `#if defined(PLATFORM_LINUX)` の中でのみ使用してください。\n
      *  失敗時は @p detail_out とスレッド ローカルの直前値 (cplat_error_get_last()) に errno を記録し、
      *  成功時は両方をクリアします。\n
-     *  失敗時に @p soft_limit_bytes_out と @p hard_limit_bytes_out は変更しません。
+     *  失敗時に @p soft_limit_size_out と @p hard_limit_size_out は変更しません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_stack_limit_linux_get(uint64_t *soft_limit_bytes_out,
-                                                           uint64_t *hard_limit_bytes_out, cplat_error *detail_out);
+    CPLAT_EXPORT int CPLAT_API cplat_stack_limit_linux_get(uint64_t *soft_limit_size_out, uint64_t *hard_limit_size_out,
+                                                           cplat_error *detail_out);
 
     /**
      *  @brief          自プロセスのスタック サイズのソフト リミットを、ハード リミットまで引き上げます。
-     *  @param[out]     soft_limit_bytes_out  処理後のソフト リミット [byte] の格納先。上限がない場合は
+     *  @param[out]     soft_limit_size_out   処理後のソフト リミット [byte] の格納先。上限がない場合は
      *                                        @ref CPLAT_STACK_LIMIT_LINUX_UNLIMITED を格納します。
      *                                        NULL を指定した場合は格納しません。
      *  @param[out]     detail_out            エラー詳細の格納先。NULL を指定した場合、本引数へは
@@ -87,7 +87,7 @@ extern "C"
      *  ソフト リミットがすでにハード リミットと等しい場合は、何もせず @ref CPLAT_SKIPPED を返します。\n
      *  失敗時は @p detail_out とスレッド ローカルの直前値 (cplat_error_get_last()) に errno を記録し、
      *  成功時と省略時は両方をクリアします。\n
-     *  失敗時に @p soft_limit_bytes_out は変更しません。
+     *  失敗時に @p soft_limit_size_out は変更しません。
      *
      *  @par            効果が及ぶ範囲
      *  @parblock
@@ -133,7 +133,7 @@ extern "C"
      *  本関数はスレッド セーフです。他のスレッドが同時に資源上限を変更した場合は、
      *  後に実行された変更が残ります。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_bytes_out,
+    CPLAT_EXPORT int CPLAT_API cplat_stack_limit_linux_raise_to_hard_limit(uint64_t *soft_limit_size_out,
                                                                            cplat_error *detail_out);
 
     #ifdef __cplusplus

@@ -758,7 +758,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
                 saw_canceled =
                     wait_until_ms([this]() { return prompt_platform_is_input_canceled(&handle_) != 0; }, 2000);
                 char *dst = line->data;
-                line->length = 2U;
+                line->len = 2U;
                 dst[0] = 'o';
                 dst[1] = 'k';
                 dst[2] = '\0';

@@ -36,12 +36,12 @@ inline cplat_timespan span_ms(int64_t milliseconds)
 }
 
 inline int echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                        size_t response_capacity, size_t *response_size_out, void *user_context)
+                        size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)user_context;
 
-    if (request_size > response_capacity)
+    if (request_size > response_size)
     {
         *response_size_out = 0U;
         return CPLAT_ERR_BUFFER_TOO_SMALL;

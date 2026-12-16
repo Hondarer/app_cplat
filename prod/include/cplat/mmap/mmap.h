@@ -114,7 +114,7 @@ extern "C"
      *  @brief          マップした内容をディスクへ反映します。
      *  @param[in]      map      対象のハンドル。NULL を渡してはなりません。
      *  @param[in]      address  反映対象の先頭アドレス。NULL の場合はマップ全体を対象にします。
-     *  @param[in]      length   反映対象のサイズ [byte]。@p address が NULL の場合は無視されます。
+     *  @param[in]      size     反映対象のサイズ [byte]。@p address が NULL の場合は無視されます。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時と省略時は空の値を格納します。
@@ -131,7 +131,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_mmap_flush(cplat_mmap *map, void *address, size_t length, cplat_error *detail_out);
+    CPLAT_EXPORT int CPLAT_API cplat_mmap_flush(cplat_mmap *map, void *address, size_t size, cplat_error *detail_out);
 
     /**
      *  @brief          マッピングを解除し、ハンドルを破棄します。

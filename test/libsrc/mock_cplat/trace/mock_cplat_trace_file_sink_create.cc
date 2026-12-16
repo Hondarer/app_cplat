@@ -1,27 +1,27 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-cplat_trace_file_sink *delegate_real_cplat_trace_file_sink_create(const char *path, size_t max_bytes, int generations,
+cplat_trace_file_sink *delegate_real_cplat_trace_file_sink_create(const char *path, size_t max_size, int generations,
                                                                   int flags)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_trace_file_sink_create)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_trace_file_sink_create"));
 
-    return real_fn(path, max_bytes, generations, flags);
+    return real_fn(path, max_size, generations, flags);
 }
 
-MOCK_WEAK_IMPL(cplat_trace_file_sink *, cplat_trace_file_sink_create, const char *path, size_t max_bytes,
+MOCK_WEAK_IMPL(cplat_trace_file_sink *, cplat_trace_file_sink_create, const char *path, size_t max_size,
                int generations, int flags)
 {
     cplat_trace_file_sink *mock_ret = nullptr;
 
     if (_mock_cplat != nullptr)
     {
-        mock_ret = _mock_cplat->cplat_trace_file_sink_create(path, max_bytes, generations, flags);
+        mock_ret = _mock_cplat->cplat_trace_file_sink_create(path, max_size, generations, flags);
     }
     else
     {
-        mock_ret = delegate_real_cplat_trace_file_sink_create(path, max_bytes, generations, flags);
+        mock_ret = delegate_real_cplat_trace_file_sink_create(path, max_size, generations, flags);
     }
 
     if (getTraceLevel() > TRACE_NONE)

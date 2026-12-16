@@ -35,30 +35,30 @@ static int bcrypt_result(const NTSTATUS status);
 static void destroy_key_or_abort(const BCRYPT_KEY_HANDLE h_key);
 static void destroy_hash_or_abort(const BCRYPT_HASH_HANDLE h_hash);
 static void close_algorithm_or_abort(const BCRYPT_ALG_HANDLE h_alg);
-static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_len, const uint8_t *src,
-                          const size_t src_len, const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
-                          const size_t aad_len, uint8_t *tag, const ULONG tag_len);
+static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_size, const uint8_t *src,
+                          const size_t src_size, const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
+                          const size_t aad_size, uint8_t *tag, const ULONG tag_len);
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size_t src_len, const uint8_t *key,
-                         const uint8_t *nonce, const uint8_t *aad, const size_t aad_len)
+int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, const size_t src_size, const uint8_t *key,
+                         const uint8_t *nonce, const uint8_t *aad, const size_t aad_size)
 {
     uint8_t tag[CPLAT_CRYPTO_TAG_SIZE];
     size_t enc_len;
 
-    if (dst == NULL || dst_len == NULL || (src == NULL && src_len > 0) || key == NULL || nonce == NULL)
+    if (dst == NULL || dst_size == NULL || (src == NULL && src_size > 0) || key == NULL || nonce == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (src_len > (size_t)INT_MAX || (aad != NULL && aad_len > (size_t)INT_MAX) ||
-        src_len > SIZE_MAX - CPLAT_CRYPTO_TAG_SIZE)
+    if (src_size > (size_t)INT_MAX || (aad != NULL && aad_size > (size_t)INT_MAX) ||
+        src_size > SIZE_MAX - CPLAT_CRYPTO_TAG_SIZE)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
-    if (*dst_len < src_len + CPLAT_CRYPTO_TAG_SIZE)
+    if (*dst_size < src_size + CPLAT_CRYPTO_TAG_SIZE)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -67,7 +67,7 @@ int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
      * 暗号文長は平文長と等しい。正本は app/cplat/docs/functional-spec/crypto.md の「暗号化の形式」節である。
      * 認証タグは tag へ出るため、BCrypt へ渡す出力先の長さは平文長である。
      */
-    enc_len = src_len;
+    enc_len = src_size;
 
     {
         /*
@@ -90,7 +90,7 @@ int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
             actual_src = empty_src;
         }
 
-        bcrypt_result = bcrypt_aes_gcm(TRUE, dst, &enc_len, actual_src, src_len, key, nonce, aad, aad_len, tag,
+        bcrypt_result = bcrypt_aes_gcm(TRUE, dst, &enc_len, actual_src, src_size, key, nonce, aad, aad_size, tag,
                                        (ULONG)CPLAT_CRYPTO_TAG_SIZE);
         if (bcrypt_result != CPLAT_OK)
         {
@@ -100,31 +100,31 @@ int cplat_crypto_encrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
 
     /* 認証タグを暗号文の直後に付加する。 */
     memcpy(dst + enc_len, tag, CPLAT_CRYPTO_TAG_SIZE);
-    *dst_len = enc_len + CPLAT_CRYPTO_TAG_SIZE;
+    *dst_size = enc_len + CPLAT_CRYPTO_TAG_SIZE;
 
     return CPLAT_OK;
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_crypto_decrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, const size_t src_len, const uint8_t *key,
-                         const uint8_t *nonce, const uint8_t *aad, const size_t aad_len)
+int cplat_crypto_decrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, const size_t src_size, const uint8_t *key,
+                         const uint8_t *nonce, const uint8_t *aad, const size_t aad_size)
 {
     size_t plain_len;
 
-    if (dst == NULL || dst_len == NULL || src == NULL || src_len < CPLAT_CRYPTO_TAG_SIZE || key == NULL ||
+    if (dst == NULL || dst_size == NULL || src == NULL || src_size < CPLAT_CRYPTO_TAG_SIZE || key == NULL ||
         nonce == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    plain_len = src_len - CPLAT_CRYPTO_TAG_SIZE;
-    if (plain_len > (size_t)INT_MAX || (aad != NULL && aad_len > (size_t)INT_MAX))
+    plain_len = src_size - CPLAT_CRYPTO_TAG_SIZE;
+    if (plain_len > (size_t)INT_MAX || (aad != NULL && aad_size > (size_t)INT_MAX))
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
-    if (plain_len > 0 && *dst_len < plain_len)
+    if (plain_len > 0 && *dst_size < plain_len)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -133,13 +133,13 @@ int cplat_crypto_decrypt(uint8_t *dst, size_t *dst_len, const uint8_t *src, cons
      * タグは暗号文の末尾 CPLAT_CRYPTO_TAG_SIZE [byte] である。BCryptDecrypt() がタグを検証する。
      * STATUS_AUTH_TAG_MISMATCH のときは CPLAT_ERR_AUTHENTICATION_FAILED を返す。
      */
-    return bcrypt_aes_gcm(FALSE, dst, dst_len, src, plain_len, key, nonce, aad, aad_len, (uint8_t *)(src + plain_len),
+    return bcrypt_aes_gcm(FALSE, dst, dst_size, src, plain_len, key, nonce, aad, aad_size, (uint8_t *)(src + plain_len),
                           (ULONG)CPLAT_CRYPTO_TAG_SIZE);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, const size_t passphrase_len)
+int cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, const size_t passphrase_size)
 {
     BCRYPT_ALG_HANDLE h_alg = NULL;
     BCRYPT_HASH_HANDLE h_hash = NULL;
@@ -149,12 +149,12 @@ int cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, const s
     ULONG data_len;
 
     /* 引数検証は Linux 実装 (crypto_linux.c) と同じく、関数の先頭で行う。 */
-    if (key_out == NULL || (passphrase == NULL && passphrase_len > 0))
+    if (key_out == NULL || (passphrase == NULL && passphrase_size > 0))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (passphrase_len > (size_t)UINT32_MAX)
+    if (passphrase_size > (size_t)UINT32_MAX)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
@@ -162,7 +162,7 @@ int cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, const s
     if (passphrase != NULL)
     {
         data = passphrase;
-        data_len = (ULONG)passphrase_len;
+        data_len = (ULONG)passphrase_size;
     }
     else
     {
@@ -267,16 +267,16 @@ static void close_algorithm_or_abort(const BCRYPT_ALG_HANDLE h_alg)
 /*
  * BCrypt で AES-256-GCM の暗号化または復号を行う。
  * is_encrypt が TRUE のときは暗号化し、FALSE のときは復号する。復号ではタグ検証を含む。
- * src と src_len は、暗号化では平文、復号ではタグを除いた暗号文である。
+ * src と src_size は、暗号化では平文、復号ではタグを除いた暗号文である。
  * tag は、暗号化では出力バッファー、復号では検証する入力バッファーである。
- * 成功したときは CPLAT_OK を返し、dst_len に書き込んだバイト数を格納する。
+ * 成功したときは CPLAT_OK を返し、dst_size に書き込んだバイト数を格納する。
  * 認証不一致は CPLAT_ERR_AUTHENTICATION_FAILED、識別できるメモリ不足は CPLAT_ERR_OUT_OF_MEMORY を返す。
  * これらに分類できないバックエンドの失敗は CPLAT_ERR_UNKNOWN を返す。
- * これらの失敗時は dst_len を更新しない。
+ * これらの失敗時は dst_size を更新しない。
  */
-static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_len, const uint8_t *src,
-                          const size_t src_len, const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
-                          const size_t aad_len, uint8_t *tag, const ULONG tag_len)
+static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_size, const uint8_t *src,
+                          const size_t src_size, const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
+                          const size_t aad_size, uint8_t *tag, const ULONG tag_len)
 {
     BCRYPT_ALG_HANDLE h_alg = NULL;
     BCRYPT_KEY_HANDLE h_key = NULL;
@@ -316,12 +316,12 @@ static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_len, 
 
     /*
      * 追加認証データがない場合、API は pbAuthData を NULL、cbAuthData を 0 にするよう要求する。
-     * aad が NULL のときは aad_len を使わない。
+     * aad が NULL のときは aad_size を使わない。
      * see: https://learn.microsoft.com/windows/win32/api/bcrypt/ns-bcrypt-bcrypt_authenticated_cipher_mode_info
      */
     if (aad != NULL)
     {
-        auth_info.cbAuthData = (ULONG)aad_len;
+        auth_info.cbAuthData = (ULONG)aad_size;
     }
     else
     {
@@ -337,12 +337,12 @@ static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_len, 
      */
     if (is_encrypt)
     {
-        status = BCryptEncrypt(h_key, (PUCHAR)src, (ULONG)src_len, &auth_info, NULL, 0, (PUCHAR)dst, (ULONG)src_len,
+        status = BCryptEncrypt(h_key, (PUCHAR)src, (ULONG)src_size, &auth_info, NULL, 0, (PUCHAR)dst, (ULONG)src_size,
                                &len, 0);
     }
     else
     {
-        status = BCryptDecrypt(h_key, (PUCHAR)src, (ULONG)src_len, &auth_info, NULL, 0, (PUCHAR)dst, (ULONG)src_len,
+        status = BCryptDecrypt(h_key, (PUCHAR)src, (ULONG)src_size, &auth_info, NULL, 0, (PUCHAR)dst, (ULONG)src_size,
                                &len, 0);
     }
 
@@ -354,7 +354,7 @@ static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_len, 
         return bcrypt_result(status);
     }
 
-    *dst_len = (size_t)len;
+    *dst_size = (size_t)len;
 
     return CPLAT_OK;
 }

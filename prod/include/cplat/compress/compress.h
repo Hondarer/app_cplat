@@ -59,32 +59,32 @@ extern "C"
      *  @brief          データを圧縮します。
      *  @param[out]     dst      圧縮後データを格納するバッファー。NULL を渡してはなりません。
      *                           先頭 8 [byte] に元サイズ (NBO) が書き込まれます。
-     *  @param[in,out]  dst_len  NULL を渡してはなりません。\n
+     *  @param[in,out]  dst_size NULL を渡してはなりません。\n
      *                           入力: @p dst のバッファー サイズ [byte]。@ref CPLAT_COMPRESS_HEADER_SIZE + 1 [byte] 以上を指定します。\n
      *                           出力: 書き込んだバイト数 [byte]。
      *  @param[in]      src      圧縮前データへのポインター。NULL を渡してはなりません。
-     *  @param[in]      src_len  圧縮前データのバイト数。
+     *  @param[in]      src_size 圧縮前データのバイト数。
      *                           1 以上 @ref CPLAT_COMPRESS_MAX_UNCOMPRESSED_SIZE 以下で指定します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  zlib の初期化または処理中のメモリ不足は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。
      *
-     *  @note           成功時だけ @p dst_len を更新します。
+     *  @note           成功時だけ @p dst_size を更新します。
      *                  失敗時は @p dst にヘッダーや途中結果が書き込まれ得るため、出力内容は使用できません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_compress(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len);
+    CPLAT_EXPORT int CPLAT_API cplat_compress(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size);
 
     /**
      *  @brief          圧縮データを展開します。
      *  @param[out]     dst      展開後データを格納するバッファー。NULL を渡してはなりません。
-     *  @param[in,out]  dst_len  NULL を渡してはなりません。\n
+     *  @param[in,out]  dst_size NULL を渡してはなりません。\n
      *                           入力: @p dst のバッファー サイズ [byte]。\n
      *                           出力: 書き込んだバイト数 [byte]。
      *  @param[in]      src      圧縮後データへのポインター (先頭 8 [byte] は元サイズ)。NULL を渡してはなりません。
-     *  @param[in]      src_len  圧縮後データのバイト数 (ヘッダーを含む)。
+     *  @param[in]      src_size 圧縮後データのバイト数 (ヘッダーを含む)。
      *                           @ref CPLAT_COMPRESS_HEADER_SIZE より大きい値を指定します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_BUFFER_TOO_SMALL 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_CORRUPT_DATA 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
@@ -92,13 +92,13 @@ extern "C"
      *
      *  @note           不正または途中で切れたストリーム、宣言長と実際の展開長の不一致は
      *                  CPLAT_ERR_CORRUPT_DATA を返します。宣言長を超えて dst へ書き込みません。
-     *                  成功時だけ dst_len を更新します。失敗時の出力内容は使用できません。
+     *                  成功時だけ dst_size を更新します。失敗時の出力内容は使用できません。
      *                  ストリーム終端後の付加バイトは許可します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_decompress(uint8_t *dst, size_t *dst_len, const uint8_t *src, size_t src_len);
+    CPLAT_EXPORT int CPLAT_API cplat_decompress(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size);
 
 #ifdef __cplusplus
 }

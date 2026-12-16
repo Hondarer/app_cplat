@@ -75,13 +75,13 @@ constexpr int kHandlerStatus = 7;
 
 // 呼び出し回数を数え、要求をそのまま返す処理側の関数。
 int counting_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                     size_t response_capacity, size_t *response_size_out, void *user_context)
+                     size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)user_context;
     g_handler_calls.fetch_add(1);
 
-    if (request_size > response_capacity)
+    if (request_size > response_size)
     {
         *response_size_out = 0U;
         return CPLAT_ERR_BUFFER_TOO_SMALL;
@@ -99,13 +99,13 @@ int counting_handler(uint32_t method_id, const void *request_data, size_t reques
 
 // 呼び出し回数を数え、ペイロードなしで kHandlerStatus を返す処理側の関数。
 int status_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                   size_t response_capacity, size_t *response_size_out, void *user_context)
+                   size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)request_data;
     (void)request_size;
     (void)response_buffer;
-    (void)response_capacity;
+    (void)response_size;
     (void)user_context;
     g_handler_calls.fetch_add(1);
     *response_size_out = 0U;
@@ -115,13 +115,13 @@ int status_handler(uint32_t method_id, const void *request_data, size_t request_
 
 // 呼び出し回数を数え、g_release_blocked が true になるまで (最長 5 秒) 応答しない処理側の関数。
 int blocking_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                     size_t response_capacity, size_t *response_size_out, void *user_context)
+                     size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)request_data;
     (void)request_size;
     (void)response_buffer;
-    (void)response_capacity;
+    (void)response_size;
     (void)user_context;
     g_handler_calls.fetch_add(1);
 

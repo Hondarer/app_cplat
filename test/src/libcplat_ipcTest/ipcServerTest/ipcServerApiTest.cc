@@ -39,12 +39,12 @@ cplat_timespan span_ms(int64_t milliseconds)
 }
 
 int echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                 size_t response_capacity, size_t *response_size_out, void *user_context)
+                 size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)user_context;
 
-    if (request_size > response_capacity)
+    if (request_size > response_size)
     {
         *response_size_out = 0U;
         return CPLAT_ERR_BUFFER_TOO_SMALL;
@@ -62,12 +62,12 @@ int echo_handler(uint32_t method_id, const void *request_data, size_t request_si
 
 // 要求によらず、1 バイトの "C" を返す。
 int constant_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                     size_t response_capacity, size_t *response_size_out, void *user_context)
+                     size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)request_data;
     (void)request_size;
-    (void)response_capacity;
+    (void)response_size;
     (void)user_context;
 
     static_cast<char *>(response_buffer)[0] = 'C';
@@ -78,7 +78,7 @@ int constant_handler(uint32_t method_id, const void *request_data, size_t reques
 
 // 応答の領域の容量より 1 バイト大きい応答長を返す。
 int oversized_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                      size_t response_capacity, size_t *response_size_out, void *user_context)
+                      size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)request_data;
@@ -86,7 +86,7 @@ int oversized_handler(uint32_t method_id, const void *request_data, size_t reque
     (void)response_buffer;
     (void)user_context;
 
-    *response_size_out = response_capacity + 1U;
+    *response_size_out = response_size + 1U;
 
     return CPLAT_OK;
 }

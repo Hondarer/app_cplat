@@ -101,7 +101,7 @@ typedef struct compiler
     unsigned char *record;
     token current;
 
-    uint32_t line_width;
+    uint32_t line_size;
     uint32_t instruction_capacity;
     uint32_t constant_capacity;
     uint32_t instruction_count;
@@ -231,14 +231,14 @@ static void record_diagnostic(cplat_string_catalog_filter_diagnostic *diagnostic
 /**
  *  @brief          1 行の条件式を作業領域へコンパイルします。
  *  @param[in]      text            条件式の 1 行。
- *  @param[in]      line_width      行の幅 [byte]。
+ *  @param[in]      line_size       行の幅 [byte]。
  *  @param[out]     record          作業領域の行レコード。
  *  @param[out]     diagnostic_out  診断情報の格納先。NULL の場合は記録しません。
  *  @return         コンパイルできた場合は `CPLAT_OK` 、それ以外は `CPLAT_ERR_MALFORMED_DEFINITION` 。
  *
  *  失敗した場合にフィルター オブジェクトを変更しないよう、作業領域を使用します。
  */
-static int compile_text(const char *text, const uint32_t line_width, unsigned char *record,
+static int compile_text(const char *text, const uint32_t line_size, unsigned char *record,
                         cplat_string_catalog_filter_diagnostic *diagnostic_out);
 
 /** 行単位の編集に共通する事前確認です。 */
@@ -247,26 +247,26 @@ static int prepare_edit(void *image, const size_t image_size, const char *text,
 
 /* Doxygen コメントは、宣言に記載 */
 
-int string_catalog_filter_compile_record(const char *text, const size_t text_length, const uint32_t line_width,
+int string_catalog_filter_compile_record(const char *text, const size_t text_length, const uint32_t line_size,
                                          unsigned char *record, cplat_string_catalog_filter_line_error *error_out,
                                          uint32_t *column_out)
 {
     string_catalog_filter_record_header header = {0};
     compiler state = {0};
 
-    memset(record, 0, CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_width));
+    memset(record, 0, CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_size));
 
     state.text = text;
     state.text_length = text_length;
     state.record = record;
-    state.line_width = line_width;
-    state.instruction_capacity = string_catalog_filter_instruction_capacity(line_width);
-    state.constant_capacity = string_catalog_filter_constant_capacity(line_width);
+    state.line_size = line_size;
+    state.instruction_capacity = string_catalog_filter_instruction_capacity(line_size);
+    state.constant_capacity = string_catalog_filter_constant_capacity(line_size);
 
     /* 条件式の長さ上限を確認し、論理和から順に構文解析を行う。 */
-    if (text_length > line_width)
+    if (text_length > line_size)
     {
-        fail(&state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED, line_width);
+        fail(&state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED, line_size);
     }
     else if (advance(&state) && parse_or(&state) && (state.current.kind != TOKEN_KIND_END))
     {
@@ -280,7 +280,7 @@ int string_catalog_filter_compile_record(const char *text, const size_t text_len
 
     if (state.error != CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE)
     {
-        memset(record, 0, CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_width));
+        memset(record, 0, CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_size));
         *error_out = state.error;
         *column_out = state.error_column;
         return CPLAT_ERR_MALFORMED_DEFINITION;
@@ -295,7 +295,7 @@ int string_catalog_filter_compile_record(const char *text, const size_t text_len
     header.pattern_count = (uint8_t)state.pattern_count;
     string_catalog_filter_write_record_header(record, &header);
 
-    header.line_hash = string_catalog_filter_compute_line_hash(record, line_width);
+    header.line_hash = string_catalog_filter_compute_line_hash(record, line_size);
     string_catalog_filter_write_record_header(record, &header);
 
     *error_out = CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
@@ -306,7 +306,7 @@ int string_catalog_filter_compile_record(const char *text, const size_t text_len
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_string_catalog_filter_compile(const char *lines, const size_t line_count, const size_t line_width,
+int cplat_string_catalog_filter_compile(const char *lines, const size_t line_count, const size_t line_size,
                                         const size_t line_capacity, void *image_out, const size_t image_size,
                                         cplat_string_catalog_filter_diagnostic *diagnostics,
                                         const size_t diagnostic_capacity, size_t *invalid_count_out)
@@ -315,37 +315,37 @@ int cplat_string_catalog_filter_compile(const char *lines, const size_t line_cou
     size_t invalid_count = 0U;
 
     if ((image_out == NULL) || ((lines == NULL) && (line_count > 0U)) ||
-        (line_width < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
-        (line_width > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) || (line_capacity == 0U) ||
+        (line_size < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
+        (line_size > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) || (line_capacity == 0U) ||
         (line_capacity > CPLAT_STRING_CATALOG_FILTER_LINE_MAX))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (image_size < CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(line_capacity, line_width))
+    if (image_size < CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(line_capacity, line_size))
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
 
-    memset(image_out, 0, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(line_capacity, line_width));
+    memset(image_out, 0, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(line_capacity, line_size));
     header.signature = STRING_CATALOG_FILTER_SIGNATURE;
     header.format_version = STRING_CATALOG_FILTER_FORMAT_VERSION;
     header.byte_order_mark = STRING_CATALOG_FILTER_BYTE_ORDER_MARK;
     header.line_capacity = (uint32_t)line_capacity;
-    header.line_width = (uint32_t)line_width;
-    header.record_size = (uint32_t)CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_width);
-    header.image_size = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(line_capacity, line_width);
+    header.line_size = (uint32_t)line_size;
+    header.record_size = (uint32_t)CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_size);
+    header.image_size = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(line_capacity, line_size);
 
     /* 各行をコンパイルして行レコードへ格納し、診断情報を記録する。 */
     for (size_t index = 0; index < line_count; index++)
     {
-        const char *row = lines + (index * line_width);
+        const char *row = lines + (index * line_size);
         cplat_string_catalog_filter_line_error error;
         uint32_t column;
         size_t start;
         size_t length;
 
-        if (!trim_line(row, line_width, &start, &length))
+        if (!trim_line(row, line_size, &start, &length))
         {
             continue;
         }
@@ -359,7 +359,7 @@ int cplat_string_catalog_filter_compile(const char *lines, const size_t line_cou
         }
 
         if (string_catalog_filter_compile_record(
-                row + start, length, header.line_width,
+                row + start, length, header.line_size,
                 string_catalog_filter_record_address(image_out, header.record_size, header.line_count), &error,
                 &column) != CPLAT_OK)
         {
@@ -400,7 +400,7 @@ int cplat_string_catalog_filter_compile_line(void *image, const size_t image_siz
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    ret = compile_text(text, header.line_width, record, diagnostic_out);
+    ret = compile_text(text, header.line_size, record, diagnostic_out);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -443,7 +443,7 @@ int cplat_string_catalog_filter_insert_line(void *image, const size_t image_size
         return CPLAT_ERR_STORAGE_FULL;
     }
 
-    ret = compile_text(text, header.line_width, record, diagnostic_out);
+    ret = compile_text(text, header.line_size, record, diagnostic_out);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -1216,7 +1216,7 @@ static bool parse_argument_reference(compiler *state, string_catalog_filter_inst
 
         name = state->text + state->current.column;
         name_length = state->current.length;
-        constants = string_catalog_filter_record_constants(state->record, state->line_width);
+        constants = string_catalog_filter_record_constants(state->record, state->line_size);
 
         /* 同じ引数名には同じ参照番号を割り当てる。適用時の名前解決を種類の数だけに抑えるためである。 */
         for (slot = 0U; slot < state->argument_reference_count; slot++)
@@ -1733,7 +1733,7 @@ static void record_diagnostic(cplat_string_catalog_filter_diagnostic *diagnostic
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int compile_text(const char *text, const uint32_t line_width, unsigned char *record,
+static int compile_text(const char *text, const uint32_t line_size, unsigned char *record,
                         cplat_string_catalog_filter_diagnostic *diagnostic_out)
 {
     const size_t text_length = strlen(text);
@@ -1743,14 +1743,14 @@ static int compile_text(const char *text, const uint32_t line_width, unsigned ch
     size_t length;
     int ret = CPLAT_ERR_MALFORMED_DEFINITION;
 
-    if (text_length > line_width)
+    if (text_length > line_size)
     {
         error = CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED;
-        column = line_width;
+        column = line_size;
     }
     else if (trim_line(text, text_length, &start, &length))
     {
-        ret = string_catalog_filter_compile_record(text + start, length, line_width, record, &error, &column);
+        ret = string_catalog_filter_compile_record(text + start, length, line_size, record, &error, &column);
         column += (uint32_t)start;
     }
 

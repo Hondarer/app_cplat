@@ -35,12 +35,12 @@ inline constexpr char kLibCplatIpcName[] = "libcplat_ipc" TESTFW_SHARED_LIBRARY_
 // cplat/ipc/ipc.h
 extern int delegate_real_cplat_ipc_call(const cplat_ipc_endpoint *endpoint, uint32_t method_id,
                                         const void *request_data, size_t request_size, void *response_buffer,
-                                        size_t response_capacity, size_t *response_size_out, int *status_out,
+                                        size_t response_size, size_t *response_size_out, int *status_out,
                                         cplat_timespan timeout, cplat_error *detail_out);
 extern int delegate_real_cplat_ipc_client_open(const cplat_ipc_endpoint *endpoint, cplat_timespan timeout,
                                                cplat_ipc_client **client_out, cplat_error *detail_out);
 extern int delegate_real_cplat_ipc_client_call(cplat_ipc_client *client, uint32_t method_id, const void *request_data,
-                                               size_t request_size, void *response_buffer, size_t response_capacity,
+                                               size_t request_size, void *response_buffer, size_t response_size,
                                                size_t *response_size_out, int *status_out, cplat_timespan timeout,
                                                cplat_error *detail_out);
 extern void delegate_real_cplat_ipc_client_close(cplat_ipc_client *client);

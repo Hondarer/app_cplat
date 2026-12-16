@@ -121,17 +121,17 @@ TEST_F(stackLimitTest, get_rejects_null_outputs)
     // Act
     int actual_ret_soft = cplat_stack_limit_linux_get(
         nullptr, &limit_bytes,
-        &detail); // [手順] - soft_limit_bytes_out に nullptr を指定して cplat_stack_limit_linux_get() を呼び出す。
+        &detail); // [手順] - soft_limit_size_out に nullptr を指定して cplat_stack_limit_linux_get() を呼び出す。
     int actual_ret_hard = cplat_stack_limit_linux_get(
         &limit_bytes, nullptr,
-        nullptr); // [手順] - hard_limit_bytes_out に nullptr を指定して cplat_stack_limit_linux_get() を呼び出す。
+        nullptr); // [手順] - hard_limit_size_out に nullptr を指定して cplat_stack_limit_linux_get() を呼び出す。
 
     // Assert
-    // [確認_異常系] - nullptr の soft_limit_bytes_out に対する cplat_stack_limit_linux_get() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr の soft_limit_size_out に対する cplat_stack_limit_linux_get() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_soft);
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
-    // [確認_異常系] - nullptr の hard_limit_bytes_out に対する cplat_stack_limit_linux_get() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - nullptr の hard_limit_size_out に対する cplat_stack_limit_linux_get() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_hard);
 }
 
@@ -333,7 +333,7 @@ TEST_F(stackLimitTest, raise_reports_get_failure_without_setting)
     // Act
     int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(
         nullptr,
-        &detail); // [手順] - soft_limit_bytes_out に nullptr を指定して cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+        &detail); // [手順] - soft_limit_size_out に nullptr を指定して cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_stack_limit_linux_raise_to_hard_limit() の戻り値が CPLAT_ERR_UNKNOWN であること。

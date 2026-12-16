@@ -1,27 +1,27 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_socket_sendto(cplat_socket sock, const void *buf, size_t len,
+int delegate_real_cplat_socket_sendto(cplat_socket sock, const void *buf, size_t size,
                                       const cplat_ipv4_endpoint *endpoint, size_t *sent_out, cplat_error *detail_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_socket_sendto)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_socket_sendto"));
 
-    return real_fn(sock, buf, len, endpoint, sent_out, detail_out);
+    return real_fn(sock, buf, size, endpoint, sent_out, detail_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_socket_sendto, cplat_socket sock, const void *buf, size_t len,
+MOCK_WEAK_IMPL(int, cplat_socket_sendto, cplat_socket sock, const void *buf, size_t size,
                const cplat_ipv4_endpoint *endpoint, size_t *sent_out, cplat_error *detail_out)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
     if (_mock_cplat != nullptr)
     {
-        mock_ret = _mock_cplat->cplat_socket_sendto(sock, buf, len, endpoint, sent_out, detail_out);
+        mock_ret = _mock_cplat->cplat_socket_sendto(sock, buf, size, endpoint, sent_out, detail_out);
     }
     else
     {
-        mock_ret = delegate_real_cplat_socket_sendto(sock, buf, len, endpoint, sent_out, detail_out);
+        mock_ret = delegate_real_cplat_socket_sendto(sock, buf, size, endpoint, sent_out, detail_out);
     }
 
     if (getTraceLevel() > TRACE_NONE)

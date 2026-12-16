@@ -9,7 +9,7 @@
  *  キーと値は個別にバイナリ、固定長文字列、可変長文字列を選択できます。\n
  *  バイナリ キーは key_size を最大長とし、レコードごとに有効長を持ちます。
  *  有効長を受け取らない関数は key_size を有効長として扱い、
- *  `_with_key_length` の付く関数は呼び出し側が指定した有効長を使います。\n
+ *  `_with_key_size` の付く関数は呼び出し側が指定した有効長を使います。\n
  *  @ref cplat_hashtable_create で構築したテーブルのレコード数と可変長文字列の
  *  ストレージ容量は固定です。\n
  *  断片化で連続領域が不足した場合は @ref CPLAT_ERR_STORAGE_FULL を返すため、
@@ -508,7 +508,7 @@ extern "C"
      *  @brief          有効長を指定してキーを新規追加します。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
      *  @param[in]      deleted_policy  削除済みの同一キーが見つかった場合の振る舞い。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
@@ -517,18 +517,18 @@ extern "C"
      *                  @ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
      *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
-     *  @ref cplat_hashtable_add と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_add と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n
      *  同一テーブルへの同時呼び出しは、呼び出し側で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_add_with_key_length(cplat_hashtable *ht, const void *key,
-                                                                   size_t key_length, const void *value,
-                                                                   cplat_hashtable_add_deleted_policy deleted_policy);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_add_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size,
+                                                                 const void *value,
+                                                                 cplat_hashtable_add_deleted_policy deleted_policy);
 
     /**
      *  @brief          キーが無ければ追加し、あれば値を書き換えます。
@@ -564,7 +564,7 @@ extern "C"
      *  @brief          有効長を指定し、キーが無ければ追加し、あれば値を書き換えます。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
      *  @param[out]     inserted_out    新規追加なら 1、既存更新なら 0。不要なら NULL を渡せます。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
@@ -572,18 +572,18 @@ extern "C"
      *                  @ref CPLAT_ERR_STORAGE_FULL 、@ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
      *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
-     *  @ref cplat_hashtable_upsert と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_upsert と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n
      *  同一テーブルへの同時呼び出しは、呼び出し側で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_upsert_with_key_length(cplat_hashtable *ht, const void *key,
-                                                                      size_t key_length, const void *value,
-                                                                      int *inserted_out);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_upsert_with_key_size(cplat_hashtable *ht, const void *key,
+                                                                    size_t key_size, const void *value,
+                                                                    int *inserted_out);
 
     /**
      *  @brief          レコード番号を指定してキーと値と変更時刻を直接書き込みます。
@@ -635,7 +635,7 @@ extern "C"
      *  @param[in]      ht          対象。NULL を渡してはなりません。
      *  @param[in]      record      1 相対のレコード番号。
      *  @param[in]      key         キー。NULL を渡してはなりません。
-     *  @param[in]      key_length  キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size    キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[in]      status      書き込む使用状況。1 は使用中、2 以上は削除済みの加齢です。
      *  @param[in]      value       設定した形式の値。NULL を渡してはなりません。
      *  @param[in]      timestamp   書き込む変更時刻。粒度と対応する要否があります。
@@ -647,10 +647,10 @@ extern "C"
      *                  @ref CPLAT_SKIPPED は、`status >= 2` かつ先の lifetime が有限で `status` が lifetime 以上の
      *                  ため、書き込みを省略した場合に返します。
      *
-     *  @ref cplat_hashtable_insert_direct と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_insert_direct と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @attention      戻り値を `CPLAT_OK` との一致だけで判定すると、@ref CPLAT_SKIPPED を失敗として扱います。
      *
@@ -658,11 +658,11 @@ extern "C"
      *  本関数はスレッド セーフではありません。\n
      *  同一テーブルへの同時呼び出しは、呼び出し側で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_insert_direct_with_key_length(cplat_hashtable *ht, uint64_t record,
-                                                                             const void *key, size_t key_length,
-                                                                             int status, const void *value,
-                                                                             const cplat_utc_time *timestamp,
-                                                                             uint64_t generation);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_insert_direct_with_key_size(cplat_hashtable *ht, uint64_t record,
+                                                                           const void *key, size_t key_size, int status,
+                                                                           const void *value,
+                                                                           const cplat_utc_time *timestamp,
+                                                                           uint64_t generation);
 
     /**
      *  @brief          使用中の既存キーの値を書き換えます。
@@ -691,24 +691,24 @@ extern "C"
      *  @brief          有効長を指定し、使用中の既存キーの値を書き換えます。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 、
      *                  @ref CPLAT_ERR_STORAGE_FULL 、@ref CPLAT_ERR_OUT_OF_MEMORY (自動拡張時)。
      *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
-     *  @ref cplat_hashtable_update と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_update と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n
      *  同一テーブルへの同時呼び出しは、呼び出し側で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_update_with_key_length(cplat_hashtable *ht, const void *key,
-                                                                      size_t key_length, const void *value);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_update_with_key_size(cplat_hashtable *ht, const void *key,
+                                                                    size_t key_size, const void *value);
 
     /**
      *  @brief          レコード番号で値を書き換えます。
@@ -755,24 +755,23 @@ extern "C"
      *  @brief          有効長を指定し、キーで値への参照を取得します。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[out]     value_out       参照の格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 。
      *
-     *  @ref cplat_hashtable_find_value_ref と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_find_value_ref と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なるテーブルへの同時呼び出しはできます。\n
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_value_ref_with_key_length(const cplat_hashtable *ht,
-                                                                              const void *key, size_t key_length,
-                                                                              const void **value_out);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_value_ref_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                            size_t key_size, const void **value_out);
 
     /**
      *  @brief          キーで値を容量検査付きで複製します。
@@ -802,7 +801,7 @@ extern "C"
      *  @brief          有効長を指定し、キーで値を容量検査付きで複製します。
      *  @param[in]      ht                 対象。NULL を渡してはなりません。
      *  @param[in]      key                キー。NULL を渡してはなりません。
-     *  @param[in]      key_length         キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size           キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[out]     dest               複製先。必要量照会では NULL。
      *  @param[in]      dest_size          複製先容量。必要量照会では 0。
      *  @param[out]     required_size_out  必要バイト数。文字列では NUL を含みます。
@@ -810,20 +809,20 @@ extern "C"
      *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  @ref CPLAT_ERR_NOT_FOUND 。
      *
-     *  @ref cplat_hashtable_find_value_copy と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_find_value_copy と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なるテーブルへの同時呼び出しはできます。\n
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_value_copy_with_key_length(const cplat_hashtable *ht,
-                                                                               const void *key, size_t key_length,
-                                                                               void *dest, size_t dest_size,
-                                                                               size_t *required_size_out);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_value_copy_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                             size_t key_size, void *dest,
+                                                                             size_t dest_size,
+                                                                             size_t *required_size_out);
 
     /**
      *  @brief          キーからレコード番号を取得します。
@@ -845,23 +844,23 @@ extern "C"
      *  @brief          有効長を指定し、キーからレコード番号を取得します。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[out]     record_out      1 相対番号の格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 。
      *
-     *  @ref cplat_hashtable_find_recno と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_find_recno と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なるテーブルへの同時呼び出しはできます。\n
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_recno_with_key_length(const cplat_hashtable *ht, const void *key,
-                                                                          size_t key_length, uint64_t *record_out);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_recno_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                        size_t key_size, uint64_t *record_out);
 
     /**
      *  @brief          キーで変更時刻への参照を取得します。
@@ -888,25 +887,25 @@ extern "C"
      *  @brief          有効長を指定し、キーで変更時刻への参照を取得します。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[out]     timestamp_out   参照の格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  @ref CPLAT_ERR_NOT_FOUND 。
      *
-     *  @ref cplat_hashtable_find_timestamp_ref と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_find_timestamp_ref と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なるテーブルへの同時呼び出しはできます。\n
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_timestamp_ref_with_key_length(const cplat_hashtable *ht,
-                                                                                  const void *key, size_t key_length,
-                                                                                  const cplat_utc_time **timestamp_out);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_timestamp_ref_with_key_size(const cplat_hashtable *ht,
+                                                                                const void *key, size_t key_size,
+                                                                                const cplat_utc_time **timestamp_out);
 
     /**
      *  @brief          キーで変更時刻を呼び出し側へ複製します。
@@ -929,25 +928,25 @@ extern "C"
      *  @brief          有効長を指定し、キーで変更時刻を呼び出し側へ複製します。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[out]     timestamp_out   複製先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  @ref CPLAT_ERR_NOT_FOUND 。
      *
-     *  @ref cplat_hashtable_find_timestamp_val と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_find_timestamp_val と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なるテーブルへの同時呼び出しはできます。\n
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_timestamp_val_with_key_length(const cplat_hashtable *ht,
-                                                                                  const void *key, size_t key_length,
-                                                                                  cplat_utc_time *timestamp_out);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_timestamp_val_with_key_size(const cplat_hashtable *ht,
+                                                                                const void *key, size_t key_size,
+                                                                                cplat_utc_time *timestamp_out);
 
     /**
      *  @brief          キーで世代カウンターを取得します。
@@ -974,39 +973,38 @@ extern "C"
      *  @brief          有効長を指定し、キーで世代カウンターを取得します。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @param[out]     generation_out  格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  @ref CPLAT_ERR_NOT_FOUND 。
      *
-     *  @ref cplat_hashtable_find_generation と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_find_generation と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なるテーブルへの同時呼び出しはできます。\n
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_generation_with_key_length(const cplat_hashtable *ht,
-                                                                               const void *key, size_t key_length,
-                                                                               uint64_t *generation_out);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_find_generation_with_key_size(const cplat_hashtable *ht, const void *key,
+                                                                             size_t key_size, uint64_t *generation_out);
 
     /**
      *  @brief          レコード番号からキーへの参照と有効長を取得します。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      record          1 相対のレコード番号。
      *  @param[out]     key_out         参照の格納先。NULL を渡してはなりません。
-     *  @param[out]     key_length_out  キーのバイト数の格納先。不要なら NULL を渡せます。
+     *  @param[out]     key_size_out    キーのバイト数の格納先。不要なら NULL を渡せます。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_NOT_FOUND 。
      *
      *  空は失敗、削除済みはキーを返します。\n
-     *  @p key_length_out へ格納するバイト数は、バイナリでは有効長、
+     *  @p key_size_out へ格納するバイト数は、バイナリでは有効長、
      *  文字列では実際の文字列長と終端 NUL の合計です。\n
-     *  @p key_length_out は @ref CPLAT_OK のときだけ書きます。
+     *  @p key_size_out は @ref CPLAT_OK のときだけ書きます。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
@@ -1014,7 +1012,7 @@ extern "C"
      *  同一テーブルへの書き込みと同時に呼び出してはなりません。
      */
     CPLAT_EXPORT int CPLAT_API cplat_hashtable_get_key_ref(const cplat_hashtable *ht, uint64_t record,
-                                                           const void **key_out, size_t *key_length_out);
+                                                           const void **key_out, size_t *key_size_out);
 
     /**
      *  @brief          レコード番号からキーを容量検査付きで複製します。
@@ -1324,22 +1322,22 @@ extern "C"
      *  @brief          有効長を指定し、キーでレコードを削除します。
      *  @param[in]      ht              対象。NULL を渡してはなりません。
      *  @param[in]      key             キー。NULL を渡してはなりません。
-     *  @param[in]      key_length      キーの有効長。0 以上 key_size 以下。
+     *  @param[in]      key_size        キーの有効長。0 以上テーブルの key_size 以下。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 。
      *                  時刻取得失敗時は @ref cplat_utc_time_now が返すエラー コードを返します。
      *
-     *  @ref cplat_hashtable_delete と同じ振る舞いで、キーの有効長を @p key_length とします。\n
+     *  @ref cplat_hashtable_delete と同じ振る舞いで、キーの有効長を @p key_size とします。\n
      *  バイナリ キーのテーブルだけで使えます。それ以外のテーブルでは
      *  @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
-     *  @p key_length が key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
+     *  @p key_size がテーブルの key_size を超える場合は @ref CPLAT_ERR_OUT_OF_RANGE です。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。\n
      *  同一テーブルへの同時呼び出しは、呼び出し側で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_hashtable_delete_with_key_length(cplat_hashtable *ht, const void *key,
-                                                                      size_t key_length);
+    CPLAT_EXPORT int CPLAT_API cplat_hashtable_delete_with_key_size(cplat_hashtable *ht, const void *key,
+                                                                    size_t key_size);
 
     /**
      *  @brief          レコード番号で削除します。加齢ルールは

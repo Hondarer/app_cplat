@@ -348,7 +348,7 @@ TEST_F(cryptoFailureInjectionTest, decrypt_returns_unknown_when_aad_update_fails
     const uint8_t aad[] = "header";
     const uint8_t plain[] = "payload";
     const size_t plain_len = sizeof(plain) - 1u;
-    const size_t aad_len = sizeof(aad) - 1u;
+    const size_t aad_size = sizeof(aad) - 1u;
     std::vector<uint8_t> cipher(plain_len + CPLAT_CRYPTO_TAG_SIZE);
     size_t cipher_len = cipher.size();
     std::vector<uint8_t> restored(plain_len);
@@ -356,7 +356,8 @@ TEST_F(cryptoFailureInjectionTest, decrypt_returns_unknown_when_aad_update_fails
 
     // [状態] - AAD 付きの復号対象を用意する。
     // [状態確認] - cplat_crypto_encrypt() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_crypto_encrypt(cipher.data(), &cipher_len, plain, plain_len, key_, nonce_, aad, aad_len));
+    ASSERT_EQ(CPLAT_OK,
+              cplat_crypto_encrypt(cipher.data(), &cipher_len, plain, plain_len, key_, nonce_, aad, aad_size));
 
     NiceMock<Mock_openssl> mock_openssl;
 
@@ -369,7 +370,7 @@ TEST_F(cryptoFailureInjectionTest, decrypt_returns_unknown_when_aad_update_fails
 
     // Act
     int actual_ret = cplat_crypto_decrypt(restored.data(), &restored_len, cipher.data(), cipher_len, key_, nonce_, aad,
-                                          aad_len); // [手順] - AAD を指定して cplat_crypto_decrypt() を呼び出す。
+                                          aad_size); // [手順] - AAD を指定して cplat_crypto_decrypt() を呼び出す。
 
     // Assert
     // [確認_異常系] - AAD の入力失敗時の cplat_crypto_decrypt() の戻り値が CPLAT_ERR_UNKNOWN であること。

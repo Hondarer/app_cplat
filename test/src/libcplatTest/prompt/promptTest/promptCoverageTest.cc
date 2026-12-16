@@ -226,7 +226,7 @@ TEST_F(promptCoverageTest, history_helpers_cover_remaining_boundaries)
     test_prompt_history_prev(prompt_, context, nullptr);
     context->entries[0] = first_entry;
     prompt_->edit_cap = 4u;
-    prompt_->input_max_bytes = 4u;
+    prompt_->input_max_size = 4u;
     context->browse_idx = -1;
     test_prompt_history_prev(prompt_, context, nullptr);
     (void)cplat_strcpy(context->saved_line, CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE, "saved");

@@ -20,17 +20,17 @@
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_sym_loader_info(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_length)
+int cplat_sym_loader_info(cplat_sym_loader_entry *const *fobj_array, const size_t fobj_count)
 {
     size_t fobj_index;
 
-    if (fobj_length > 0 && fobj_array == NULL)
+    if (fobj_count > 0 && fobj_array == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
     /* 配列要素に NULL が含まれていないか検証する。 */
-    for (fobj_index = 0; fobj_index < fobj_length; fobj_index++)
+    for (fobj_index = 0; fobj_index < fobj_count; fobj_index++)
     {
         if (fobj_array[fobj_index] == NULL)
         {
@@ -39,7 +39,7 @@ int cplat_sym_loader_info(cplat_sym_loader_entry *const *fobj_array, const size_
     }
 
     /* 診断用の状態の表示であり、表示の成否は戻り値の契約に含めないため、printf の戻り値は明示的に破棄する。 */
-    for (fobj_index = 0; fobj_index < fobj_length; fobj_index++)
+    for (fobj_index = 0; fobj_index < fobj_count; fobj_index++)
     {
         cplat_sym_loader_entry *fobj = fobj_array[fobj_index];
         int is_default = 0;

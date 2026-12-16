@@ -142,16 +142,16 @@ static void write_node(decompile_context *context, const uint16_t node,
 
 /* Doxygen コメントは、宣言に記載 */
 
-uint32_t string_catalog_filter_instruction_capacity(const uint32_t line_width)
+uint32_t string_catalog_filter_instruction_capacity(const uint32_t line_size)
 {
-    return line_width;
+    return line_size;
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-uint32_t string_catalog_filter_constant_capacity(const uint32_t line_width)
+uint32_t string_catalog_filter_constant_capacity(const uint32_t line_size)
 {
-    return STRING_CATALOG_FILTER_CONSTANT_BYTES_PER_WIDTH * line_width;
+    return STRING_CATALOG_FILTER_CONSTANT_BYTES_PER_WIDTH * line_size;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -207,10 +207,10 @@ void string_catalog_filter_write_instruction(unsigned char *record, const uint32
 
 /* Doxygen コメントは、宣言に記載 */
 
-const unsigned char *string_catalog_filter_record_constants(const unsigned char *record, const uint32_t line_width)
+const unsigned char *string_catalog_filter_record_constants(const unsigned char *record, const uint32_t line_size)
 {
     return record + CPLAT_STRING_CATALOG_FILTER_RECORD_HEADER_SIZE +
-           ((size_t)string_catalog_filter_instruction_capacity(line_width) * sizeof(string_catalog_filter_instruction));
+           ((size_t)string_catalog_filter_instruction_capacity(line_size) * sizeof(string_catalog_filter_instruction));
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -377,7 +377,7 @@ uint64_t string_catalog_filter_hash_bytes(uint64_t hash, const void *data, const
 
 /* Doxygen コメントは、宣言に記載 */
 
-uint64_t string_catalog_filter_compute_line_hash(const unsigned char *record, const uint32_t line_width)
+uint64_t string_catalog_filter_compute_line_hash(const unsigned char *record, const uint32_t line_size)
 {
     string_catalog_filter_record_header header;
     uint64_t hash = STRING_CATALOG_FILTER_FNV1A_64_OFFSET_BASIS;
@@ -390,7 +390,7 @@ uint64_t string_catalog_filter_compute_line_hash(const unsigned char *record, co
     hash =
         string_catalog_filter_hash_bytes(hash, record + CPLAT_STRING_CATALOG_FILTER_RECORD_HEADER_SIZE,
                                          (size_t)header.instruction_count * sizeof(string_catalog_filter_instruction));
-    hash = string_catalog_filter_hash_bytes(hash, string_catalog_filter_record_constants(record, line_width),
+    hash = string_catalog_filter_hash_bytes(hash, string_catalog_filter_record_constants(record, line_size),
                                             header.constant_size);
 
     return hash;
@@ -403,7 +403,7 @@ uint64_t string_catalog_filter_compute_content_hash(const void *image, const str
     uint64_t hash = STRING_CATALOG_FILTER_FNV1A_64_OFFSET_BASIS;
 
     hash = string_catalog_filter_hash_bytes(hash, &header->line_capacity, sizeof(header->line_capacity));
-    hash = string_catalog_filter_hash_bytes(hash, &header->line_width, sizeof(header->line_width));
+    hash = string_catalog_filter_hash_bytes(hash, &header->line_size, sizeof(header->line_size));
     hash = string_catalog_filter_hash_bytes(hash, &header->line_count, sizeof(header->line_count));
     hash = string_catalog_filter_hash_bytes(hash,
                                             string_catalog_filter_record_address_const(image, header->record_size, 0U),
@@ -447,15 +447,15 @@ int string_catalog_filter_check_header(const void *image, const size_t image_siz
         return CPLAT_ERR_VERSION_MISMATCH;
     }
 
-    if ((header.line_width < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
-        (header.line_width > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) || (header.line_capacity == 0U) ||
+    if ((header.line_size < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
+        (header.line_size > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) || (header.line_capacity == 0U) ||
         (header.line_capacity > CPLAT_STRING_CATALOG_FILTER_LINE_MAX) || (header.line_count > header.line_capacity))
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
 
-    if ((header.record_size != CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(header.line_width)) ||
-        (header.image_size != CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(header.line_capacity, header.line_width)) ||
+    if ((header.record_size != CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(header.line_size)) ||
+        (header.image_size != CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(header.line_capacity, header.line_size)) ||
         (header.image_size > image_size))
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
@@ -484,12 +484,12 @@ int string_catalog_filter_is_constant_allowed(const uint8_t field, const uint8_t
 
 /* Doxygen コメントは、宣言に記載 */
 
-int string_catalog_filter_check_record(const unsigned char *record, const uint32_t line_width)
+int string_catalog_filter_check_record(const unsigned char *record, const uint32_t line_size)
 {
     string_catalog_filter_record_header header;
     string_catalog_filter_instruction instruction;
     string_catalog_filter_constant constant;
-    const unsigned char *constants = string_catalog_filter_record_constants(record, line_width);
+    const unsigned char *constants = string_catalog_filter_record_constants(record, line_size);
     uint8_t constant_starts[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE] = {0};
     int16_t depth_before[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE + 1U];
     uint32_t offset = 0U;
@@ -499,8 +499,8 @@ int string_catalog_filter_check_record(const unsigned char *record, const uint32
     string_catalog_filter_read_record_header(record, &header);
 
     if ((header.instruction_count == 0U) ||
-        (header.instruction_count > string_catalog_filter_instruction_capacity(line_width)) ||
-        (header.constant_size > string_catalog_filter_constant_capacity(line_width)) ||
+        (header.instruction_count > string_catalog_filter_instruction_capacity(line_size)) ||
+        (header.constant_size > string_catalog_filter_constant_capacity(line_size)) ||
         ((header.constant_size % STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) != 0U) ||
         (header.pattern_count > CPLAT_STRING_CATALOG_FILTER_PATTERN_REFERENCE_MAX) ||
         (header.argument_reference_count > CPLAT_STRING_CATALOG_FILTER_ARGUMENT_REFERENCE_MAX) ||
@@ -521,7 +521,7 @@ int string_catalog_filter_check_record(const unsigned char *record, const uint32
          * コンパイルは行幅を超える条件式を拒否するため、条件式から生成した定数の長さは行幅を超えない。
          * 説明文の作業配列 (filter_describe.c の CONSTANT_TEXT_SIZE) は、この上限を前提とする。
          */
-        if (constant.header.length > line_width)
+        if (constant.header.length > line_size)
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
@@ -635,7 +635,7 @@ int string_catalog_filter_check_record(const unsigned char *record, const uint32
         }
     }
 
-    if (header.line_hash != string_catalog_filter_compute_line_hash(record, line_width))
+    if (header.line_hash != string_catalog_filter_compute_line_hash(record, line_size))
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
@@ -664,7 +664,7 @@ int cplat_string_catalog_filter_validate(const void *image, const size_t image_s
     for (uint32_t index = 0; index < header.line_count; index++)
     {
         if (string_catalog_filter_check_record(
-                string_catalog_filter_record_address_const(image, header.record_size, index), header.line_width) !=
+                string_catalog_filter_record_address_const(image, header.record_size, index), header.line_size) !=
             CPLAT_OK)
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
@@ -702,7 +702,7 @@ int cplat_string_catalog_filter_get_info(const void *image, const size_t image_s
     info_out->image_size = header.image_size;
     info_out->content_hash = header.content_hash;
     info_out->line_capacity = header.line_capacity;
-    info_out->line_width = header.line_width;
+    info_out->line_size = header.line_size;
     info_out->line_count = header.line_count;
     info_out->format_version = header.format_version;
 
@@ -837,13 +837,13 @@ int cplat_string_catalog_filter_decompile_line(const void *image, const size_t i
     }
 
     context.record = string_catalog_filter_record_address_const(image, header.record_size, (uint32_t)line_index);
-    if (string_catalog_filter_check_record(context.record, header.line_width) != CPLAT_OK)
+    if (string_catalog_filter_check_record(context.record, header.line_size) != CPLAT_OK)
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
 
     string_catalog_filter_read_record_header(context.record, &record_header);
-    context.constants = string_catalog_filter_record_constants(context.record, header.line_width);
+    context.constants = string_catalog_filter_record_constants(context.record, header.line_size);
     context.constant_size = record_header.constant_size;
     context.writer.dest = dest;
     context.writer.size = dest_size;

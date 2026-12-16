@@ -54,8 +54,8 @@ extern "C"
     typedef struct cplat_memory_lock_self_options
     {
         int flags;                   /**< ロック対象を示す flag。0 または未知の bit を指定してはなりません。 */
-        unsigned int pad;            /**< x64 で stack_prefault_bytes のアラインメントを明示するパディング。 */
-        size_t stack_prefault_bytes; /**< ロック前に呼び出しスレッドで追加消費するスタック サイズ。0 可。 */
+        unsigned int pad;            /**< x64 で stack_prefault_size のアラインメントを明示するパディング。 */
+        size_t stack_prefault_size;  /**< ロック前に呼び出しスレッドで追加消費するスタック サイズ。0 可。 */
     } cplat_memory_lock_self_options;
 
     /**
@@ -112,7 +112,7 @@ extern "C"
      *  @param[out]     scope_out  解除情報の格納先。NULL を渡してはなりません。
      *  @return         結果コードを返します。
      *
-     *  @p options の stack_prefault_bytes が 0 より大きい場合、ロック前に呼び出しスレッドのスタックへ
+     *  @p options の stack_prefault_size が 0 より大きい場合、ロック前に呼び出しスレッドのスタックへ
      *  指定サイズ分だけアクセスします。\n
      *  この処理は呼び出しスレッドだけを対象にします。\n
      *  Linux では mlockall() を使用します。\n
@@ -123,7 +123,7 @@ extern "C"
      *  返された @p scope_out は cplat_memory_lock_scope_release() で破棄してください。
      *
      *  @par            呼び出しタイミング
-     *  ロック対象のスタックを先に committed page にしたい場合は、@p options の stack_prefault_bytes を指定して
+     *  ロック対象のスタックを先に committed page にしたい場合は、@p options の stack_prefault_size を指定して
      *  本関数を呼び出します。\n
      *  関数が成功して @p scope_out が返った後、ページ フォルトを避けたい処理を実行します。
      *
@@ -136,7 +136,7 @@ extern "C"
 
                 Caller->>API: options, &scope_out
                 API->>API: 引数と flag を検証
-                opt stack_prefault_bytes > 0
+                opt stack_prefault_size > 0
                     API->>API: 呼び出しスレッドのスタックへアクセス
                 end
                 API->>Lock: 取得

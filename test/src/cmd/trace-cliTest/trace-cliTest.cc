@@ -33,8 +33,8 @@ static int copy_line(cplat_line_buffer *line, const char *src)
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    line->length = std::strlen(src);
-    line->capacity = line->length + 1U;
+    line->len = std::strlen(src);
+    line->size = line->len + 1U;
     return CPLAT_OK;
 }
 

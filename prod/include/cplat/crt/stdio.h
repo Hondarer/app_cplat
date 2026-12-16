@@ -97,8 +97,8 @@ extern "C"
     typedef struct cplat_line_buffer
     {
         char *data;        /**< 読んだ行です。常に NUL で終わります。未確保の場合は NULL です。 */
-        size_t length;     /**< 読んだ行の長さ [byte] です。改行と終端の NUL を含みません。 */
-        size_t capacity;   /**< data の確保済みの大きさ [byte] です。 */
+        size_t len;        /**< 読んだ行の長さ [byte] です。改行と終端の NUL を含みません。 */
+        size_t size;       /**< data の確保済みの大きさ [byte] です。 */
         size_t lines_read; /**< これまでに読んだ行の数です (上限を超えて読み捨てた行を含みます)。 */
     } cplat_line_buffer;
 
@@ -117,24 +117,24 @@ extern "C"
      *  改行のない最終行も返します。文字コードは検証しません。
      *  この領域で最初に読む行 (lines_read が 0) だけ、行頭の UTF-8 BOM を取り除きます。
      *  ファイルの先頭かどうかは判定しないため、途中から読み始めても最初の行が対象です。
-     *  2 行目以降の BOM は残します。途中の NUL も length に含めるので、`strlen(data) != length` で検出できます。
+     *  2 行目以降の BOM は残します。途中の NUL も len に含めるので、`strlen(data) != len` で検出できます。
      *  成功時と上限を超えた行を読み捨てたときに lines_read を 1 増やします。
-     *  確保済みの領域は縮めずに再利用します。成功時以外は length を 0 にし、確保済みの data を空文字列にします。
+     *  確保済みの領域は縮めずに再利用します。成功時以外は len を 0 にし、確保済みの data を空文字列にします。
      *
      *  @param[in,out]  buffer     初期化済みの領域。NULL は指定できません。使用後は @ref cplat_line_buffer_dispose で解放します。
      *  @param[in]      stream     入力ストリーム。NULL は指定できません。
-     *  @param[in]      max_bytes  終端の NUL を含む今回の上限 [byte]。0 は @ref CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE (4096) です。
+     *  @param[in]      max_size   終端の NUL を含む今回の上限 [byte]。0 は @ref CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE (4096) です。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定できます。成功時は空の値を格納します。
      *  @return         1 行を読んだ場合は @ref CPLAT_OK 、読む行がない場合は @ref CPLAT_ERR_EOF を返します。
      *  @return         上限を超えると LF または入力の終わりまで読み捨て、@ref CPLAT_ERR_LIMIT_EXCEEDED を返します。
      *  @return         確保に失敗した場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。
-     *  @return         buffer または stream が NULL、または max_bytes が 1 の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @return         buffer または stream が NULL、または max_size が 1 の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *  @return         読み取りエラーでは errno (0 なら EIO) に対応する共通結果コードを返し、詳細を格納します。
      *  @par            スレッド セーフ
      *  異なるストリームと領域に対して同時に実行できます。共有する場合は呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, size_t max_bytes,
-                                                     cplat_error *detail_out);
+    CPLAT_EXPORT int CPLAT_API cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, size_t max_size,
+                                                      cplat_error *detail_out);
 
     /**
      *  @brief          行の領域を解放し、全項目を 0 または NULL に戻します。破棄後も再び読み込めます。

@@ -339,7 +339,7 @@ static cplat_once_flag s_sink_registry_lock_once = {0};
 
 /* Doxygen コメントは、宣言に記載 */
 
-cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size_t max_bytes, const int generations,
+cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size_t max_size, const int generations,
                                                     const int flags)
 {
     cplat_trace_file_sink *handle;
@@ -400,7 +400,7 @@ cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size
         return handle;
     }
 
-    handle = create_new_sink(path, path_len, max_bytes, generations, flags);
+    handle = create_new_sink(path, path_len, max_size, generations, flags);
     if (handle == NULL)
     {
         sink_registry_unlock();

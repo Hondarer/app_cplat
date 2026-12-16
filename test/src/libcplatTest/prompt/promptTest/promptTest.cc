@@ -64,8 +64,8 @@ TEST_F(promptTest, create_applies_default_options)
     ASSERT_NE(nullptr, handle); // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
     // [確認_正常系] - handle->history_max が CPLAT_PROMPT_HISTORY_DEFAULT であること。
     EXPECT_EQ((size_t)CPLAT_PROMPT_HISTORY_DEFAULT, handle->history_max);
-    // [確認_正常系] - handle->input_max_bytes が CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE であること。
-    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE, handle->input_max_bytes);
+    // [確認_正常系] - handle->input_max_size が CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE であること。
+    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE, handle->input_max_size);
 
     // Cleanup
     cplat_prompt_dispose(handle);
@@ -80,8 +80,8 @@ TEST_F(promptTest, create_applies_given_options)
     cplat_prompt_options options = {};
 
     options.history_max = 4u;
-    options.input_initial_capacity = 8u;
-    options.input_max_bytes = 64u; // [状態] - 履歴 4 件、初期容量 8、入力上限 64 のオプションを用意する。
+    options.input_initial_size = 8u;
+    options.input_max_size = 64u; // [状態] - 履歴 4 件、初期容量 8、入力上限 64 のオプションを用意する。
 
     // Pre-Assert
 
@@ -93,7 +93,7 @@ TEST_F(promptTest, create_applies_given_options)
     ASSERT_NE(nullptr, handle);         // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
     EXPECT_EQ(4u, handle->history_max); // [確認_正常系] - handle->history_max が 4 であること。
     EXPECT_EQ(8u, handle->edit_cap);    // [確認_正常系] - handle->edit_cap が 8 であること。
-    EXPECT_EQ(64u, handle->input_max_bytes); // [確認_正常系] - handle->input_max_bytes が 64 であること。
+    EXPECT_EQ(64u, handle->input_max_size); // [確認_正常系] - handle->input_max_size が 64 であること。
 
     // Cleanup
     cplat_prompt_dispose(handle);
@@ -465,7 +465,7 @@ TEST_F(promptTest, readline_grows_line_without_truncation)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
     // [確認_正常系] - 確定した 6 バイトを切り詰めずに返すこと。
     EXPECT_STREQ("abcdef", buf.data);
-    EXPECT_EQ(6U, buf.length); // [確認_正常系] - 終端を除く長さが 6 であること。
+    EXPECT_EQ(6U, buf.len); // [確認_正常系] - 終端を除く長さが 6 であること。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -484,7 +484,7 @@ TEST_F(promptTest, readline_preserves_bom_and_line_count)
     // Assert
     EXPECT_EQ(CPLAT_OK, result);             // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ("\xef\xbb\xbfZ", line.data); // [確認_正常系] - BOM を取り除かないこと。
-    EXPECT_EQ(4U, line.length);              // [確認_正常系] - BOM を含む長さが 4 であること。
+    EXPECT_EQ(4U, line.len);                  // [確認_正常系] - BOM を含む長さが 4 であること。
     EXPECT_EQ(9U, line.lines_read);          // [確認_正常系] - 既存の行数を変更しないこと。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
@@ -497,7 +497,7 @@ TEST_F(promptTest, readline_stops_accepting_characters_at_input_limit)
     PromptTestLine buf(32U);
     cplat_prompt_options options = {};
 
-    options.input_max_bytes = 4u;
+    options.input_max_size = 4u;
 
     cplat_prompt *limited = cplat_prompt_create(&options); // [状態] - 入力上限 4 バイトのハンドルを用意する。
     ASSERT_NE(nullptr, limited); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
@@ -975,8 +975,8 @@ TEST_F(promptTest, readline_with_initial_rejects_text_over_input_limit)
     cplat_prompt_options options = {};
     PromptTestLine buf(32U, "stale");
 
-    options.input_initial_capacity = 4u;
-    options.input_max_bytes = 8u; // [状態] - 入力上限 8 バイトのハンドルを用意する。
+    options.input_initial_size = 4u;
+    options.input_max_size = 8u; // [状態] - 入力上限 8 バイトのハンドルを用意する。
     cplat_prompt *handle = cplat_prompt_create(&options);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
     handle->is_tty = 1;

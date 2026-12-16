@@ -1530,7 +1530,7 @@ TRACE_WRITE_DECLARATION = (
      *  @param[in]      category_names 分類値の名前。分類値を数値だけで扱う場合は NULL を指定します。
      *                                 スロットを破棄するまで有効である必要があります。
      *  @param[in]      line_capacity  適用するフィルター オブジェクトの行数の上限。
-     *  @param[in]      line_width     適用するフィルター オブジェクトの行幅。
+     *  @param[in]      line_size      適用するフィルター オブジェクトの 1 行の容量 [byte] (終端 NUL を含む)。
      *  @param[out]     slot_out       作成したスロットの格納先。
      *  @return         戻り値は @c @LIBRARY@_filter_slot_create と同じです。
      *
@@ -1544,7 +1544,7 @@ TRACE_WRITE_DECLARATION = (
      *  本関数はスレッド セーフです。
      */
     @EXPORT@int @API@@MODULE@_create_filter(const @LIBRARY@_filter_category_names *category_names,
-                                            size_t line_capacity, size_t line_width,
+                                            size_t line_capacity, size_t line_size,
                                             @LIBRARY@_filter_slot **slot_out);
 
     /**
@@ -1645,10 +1645,10 @@ size_t @MODULE@_key_name_count(void)
 /* Doxygen コメントは、宣言に記載 */
 
 int @MODULE@_create_filter(const @LIBRARY@_filter_category_names *category_names, const size_t line_capacity,
-                           const size_t line_width, @LIBRARY@_filter_slot **slot_out)
+                           const size_t line_size, @LIBRARY@_filter_slot **slot_out)
 {
     return @LIBRARY@_filter_slot_create(&s_catalog, s_key_names, @MODULE@_key_name_count(), category_names,
-                                        line_capacity, line_width, slot_out);
+                                        line_capacity, line_size, slot_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */

@@ -21,9 +21,9 @@ struct PromptTestLine : cplat_line_buffer
                 throw std::bad_alloc();
             }
 
-            capacity = bytes;
-            length = std::strlen(initial);
-            std::memcpy(data, initial, length + 1U);
+            size = bytes;
+            len = std::strlen(initial);
+            std::memcpy(data, initial, len + 1U);
         }
     }
 
@@ -41,13 +41,13 @@ inline auto returnPromptInput(const char *text)
     return [text](cplat_line_buffer *line, FILE *, size_t, cplat_error *) -> int
     {
         const size_t length = std::strlen(text);
-        if (length >= line->capacity)
+        if (length >= line->size)
         {
             return CPLAT_ERR_LIMIT_EXCEEDED;
         }
 
         std::memcpy(line->data, text, length + 1U);
-        line->length = length;
+        line->len = length;
         return CPLAT_OK;
     };
 }

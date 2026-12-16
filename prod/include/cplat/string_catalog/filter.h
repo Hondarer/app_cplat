@@ -246,7 +246,7 @@ extern "C"
         uint64_t image_size;     /**< 全体のバイト数。 */
         uint64_t content_hash;   /**< 有効な行の内容から算出したハッシュ値。 */
         uint32_t line_capacity;  /**< 行数の上限。 */
-        uint32_t line_width;     /**< 行幅。 */
+        uint32_t line_size;      /**< 1 行の容量 [byte] (終端 NUL を含む)。 */
         uint32_t line_count;     /**< 格納している条件式の数。 */
         uint32_t format_version; /**< 形式版。 */
     } cplat_string_catalog_filter_info;
@@ -260,7 +260,7 @@ extern "C"
         cplat_utc_time published_realtime; /**< 公開した実時刻。未公開の場合は 0 です。 */
         uint32_t publisher_process_id;     /**< 公開したプロセスの ID。未公開の場合は 0 です。 */
         uint32_t line_capacity;            /**< 公開したフィルター オブジェクトの行数の上限。未公開の場合は 0 です。 */
-        uint32_t line_width;               /**< 公開したフィルター オブジェクトの行幅。未公開の場合は 0 です。 */
+        uint32_t line_size; /**< 公開したフィルター オブジェクトの 1 行の容量 [byte]。未公開の場合は 0 です。 */
         uint32_t pad;                      /**< 明示的アラインメントです。 */
         uint64_t catalog_id;               /**< 公開時に指定したカタログの識別値。未公開の場合は 0 です。 */
     } cplat_string_catalog_filter_source_info;
@@ -362,7 +362,7 @@ extern "C"
      *  @param[in]      lines               条件式リストの先頭。`char lines[N][M]` の `&lines[0][0]`。
      *                                      @p line_count が 0 の場合は NULL を指定できます。
      *  @param[in]      line_count          条件式リストの行数 `N`。
-     *  @param[in]      line_width          条件式リストの行幅 `M`。フィルター オブジェクトの行幅になります。
+     *  @param[in]      line_size           条件式リストの 1 行の容量 `M` [byte] (終端 NUL を含む)。フィルター オブジェクトの 1 行の容量になります。
      *  @param[in]      line_capacity       フィルター オブジェクトの行数の上限。
      *  @param[out]     image_out           フィルター オブジェクトの格納先。
      *  @param[in]      image_size          @p image_out のバイト数。
@@ -384,7 +384,7 @@ extern "C"
      *  同一 @p image_out に対する並行操作は、呼び出し側で直列化してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_string_catalog_filter_compile(const char *lines, size_t line_count,
-                                                                   size_t line_width, size_t line_capacity,
+                                                                   size_t line_size, size_t line_capacity,
                                                                    void *image_out, size_t image_size,
                                                                    cplat_string_catalog_filter_diagnostic *diagnostics,
                                                                    size_t diagnostic_capacity,
@@ -631,7 +631,7 @@ extern "C"
      *  @param[in]      category_names 分類値の名前。分類値を数値だけで扱う場合は NULL を指定します。
      *                                 スロットを破棄するまで有効である必要があります。
      *  @param[in]      line_capacity  適用するフィルター オブジェクトの行数の上限。
-     *  @param[in]      line_width     適用するフィルター オブジェクトの行幅。
+     *  @param[in]      line_size      適用するフィルター オブジェクトの 1 行の容量 [byte] (終端 NUL を含む)。
      *  @param[out]     slot_out       作成したスロットの格納先。
      *  @return         成功時は `CPLAT_OK` を返します。
      *  @return         引数が不正な場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
@@ -665,7 +665,7 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_string_catalog_filter_slot_create(
         const cplat_string_catalog *catalog, const cplat_string_catalog_filter_key_name *key_names,
         size_t key_name_count, const cplat_string_catalog_filter_category_names *category_names, size_t line_capacity,
-        size_t line_width, cplat_string_catalog_filter_slot **slot_out);
+        size_t line_size, cplat_string_catalog_filter_slot **slot_out);
 
     /**
      *  @brief          フィルター スロットを破棄します。

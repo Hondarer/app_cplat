@@ -34,7 +34,7 @@ int read_int_value(const cplat_hashtable *ht, const void *key, size_t key_length
     int value = -1;
     size_t required = 0;
 
-    (void)cplat_hashtable_find_value_copy_with_key_length(ht, key, key_length, &value, sizeof(value), &required);
+    (void)cplat_hashtable_find_value_copy_with_key_size(ht, key, key_length, &value, sizeof(value), &required);
     return value;
 }
 
@@ -62,12 +62,12 @@ TEST_F(hashtableKeyLengthTest, keys_with_different_lengths_are_distinct)
                                  &ht); // [状態] - バイナリ キーのテーブルを構築しておく。
 
     // Act
-    int actual_ret_short = cplat_hashtable_add_with_key_length(
+    int actual_ret_short = cplat_hashtable_add_with_key_size(
         ht, k_short_key, sizeof(k_short_key), &value_short,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 有効長 2 のキーを指定して cplat_hashtable_add_with_key_length() を呼び出す。
-    int actual_ret_with_zero = cplat_hashtable_add_with_key_length(
+        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 有効長 2 のキーを指定して cplat_hashtable_add_with_key_size() を呼び出す。
+    int actual_ret_with_zero = cplat_hashtable_add_with_key_size(
         ht, k_short_key_with_zero, sizeof(k_short_key_with_zero), &value_with_zero,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 末尾に 0 を足した有効長 3 のキーを指定して cplat_hashtable_add_with_key_length() を呼び出す。
+        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 末尾に 0 を足した有効長 3 のキーを指定して cplat_hashtable_add_with_key_size() を呼び出す。
     int actual_ret_full = cplat_hashtable_add(
         ht, k_full_key, &value_full,
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 0 埋めした key_size のキーを指定して cplat_hashtable_add() を呼び出す。
@@ -78,9 +78,9 @@ TEST_F(hashtableKeyLengthTest, keys_with_different_lengths_are_distinct)
     int actual_ret_validate = cplat_hashtable_validate(ht);
 
     // Assert
-    // [確認_正常系] - 有効長 2 のキーを渡した cplat_hashtable_add_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 有効長 2 のキーを渡した cplat_hashtable_add_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_short);
-    // [確認_正常系] - 有効長 3 のキーを渡した cplat_hashtable_add_with_key_length() の戻り値が CPLAT_OK であること。(末尾の 0 だけが異なるキーが重複と判定されないことの確認)
+    // [確認_正常系] - 有効長 3 のキーを渡した cplat_hashtable_add_with_key_size() の戻り値が CPLAT_OK であること。(末尾の 0 だけが異なるキーが重複と判定されないことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_with_zero);
     // [確認_正常系] - 0 埋めした key_size のキーを渡した cplat_hashtable_add() の戻り値が CPLAT_OK であること。(有効長が key_size のキーが別のキーとして扱われることの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_full);
@@ -120,79 +120,79 @@ TEST_F(hashtableKeyLengthTest, key_length_variants_operate_on_the_given_length)
                                  &ht); // [状態] - レコード時刻を持つテーブルを構築しておく。
 
     // Act
-    int actual_ret_upsert_insert = cplat_hashtable_upsert_with_key_length(
+    int actual_ret_upsert_insert = cplat_hashtable_upsert_with_key_size(
         ht, k_short_key, sizeof(k_short_key), &value_first,
-        &inserted_first); // [手順] - 未登録の短いキーを指定して cplat_hashtable_upsert_with_key_length() を呼び出す。
-    int actual_ret_upsert_update = cplat_hashtable_upsert_with_key_length(
+        &inserted_first); // [手順] - 未登録の短いキーを指定して cplat_hashtable_upsert_with_key_size() を呼び出す。
+    int actual_ret_upsert_update = cplat_hashtable_upsert_with_key_size(
         ht, k_short_key, sizeof(k_short_key), &value_second,
-        &inserted_second); // [手順] - 同じ短いキーを指定して cplat_hashtable_upsert_with_key_length() を呼び出す。
-    int actual_ret_update = cplat_hashtable_update_with_key_length(
+        &inserted_second); // [手順] - 同じ短いキーを指定して cplat_hashtable_upsert_with_key_size() を呼び出す。
+    int actual_ret_update = cplat_hashtable_update_with_key_size(
         ht, k_short_key, sizeof(k_short_key),
-        &value_third); // [手順] - 短いキーと新しい値を指定して cplat_hashtable_update_with_key_length() を呼び出す。
-    int actual_ret_value_ref = cplat_hashtable_find_value_ref_with_key_length(
+        &value_third); // [手順] - 短いキーと新しい値を指定して cplat_hashtable_update_with_key_size() を呼び出す。
+    int actual_ret_value_ref = cplat_hashtable_find_value_ref_with_key_size(
         ht, k_short_key, sizeof(k_short_key),
-        &value_ref); // [手順] - 短いキーを指定して cplat_hashtable_find_value_ref_with_key_length() を呼び出す。
-    int actual_ret_recno = cplat_hashtable_find_recno_with_key_length(
+        &value_ref); // [手順] - 短いキーを指定して cplat_hashtable_find_value_ref_with_key_size() を呼び出す。
+    int actual_ret_recno = cplat_hashtable_find_recno_with_key_size(
         ht, k_short_key, sizeof(k_short_key),
-        &record); // [手順] - 短いキーを指定して cplat_hashtable_find_recno_with_key_length() を呼び出す。
-    int actual_ret_timestamp_ref = cplat_hashtable_find_timestamp_ref_with_key_length(
+        &record); // [手順] - 短いキーを指定して cplat_hashtable_find_recno_with_key_size() を呼び出す。
+    int actual_ret_timestamp_ref = cplat_hashtable_find_timestamp_ref_with_key_size(
         ht, k_short_key, sizeof(k_short_key),
-        &timestamp_ref); // [手順] - 短いキーを指定して cplat_hashtable_find_timestamp_ref_with_key_length() を呼び出す。
-    int actual_ret_timestamp_val = cplat_hashtable_find_timestamp_val_with_key_length(
+        &timestamp_ref); // [手順] - 短いキーを指定して cplat_hashtable_find_timestamp_ref_with_key_size() を呼び出す。
+    int actual_ret_timestamp_val = cplat_hashtable_find_timestamp_val_with_key_size(
         ht, k_short_key, sizeof(k_short_key),
-        &timestamp_val); // [手順] - 短いキーを指定して cplat_hashtable_find_timestamp_val_with_key_length() を呼び出す。
+        &timestamp_val); // [手順] - 短いキーを指定して cplat_hashtable_find_timestamp_val_with_key_size() を呼び出す。
     int actual_timestamp_compare = (timestamp_ref != nullptr)
                                        ? std::memcmp(timestamp_ref, &timestamp_val, sizeof(timestamp_val))
                                        : -1; // [手順] - 削除で 0 埋めされる前に、参照先と複製した変更時刻を比べる。
-    int actual_ret_generation = cplat_hashtable_find_generation_with_key_length(
+    int actual_ret_generation = cplat_hashtable_find_generation_with_key_size(
         ht, k_short_key, sizeof(k_short_key),
-        &generation); // [手順] - 短いキーを指定して cplat_hashtable_find_generation_with_key_length() を呼び出す。
+        &generation); // [手順] - 短いキーを指定して cplat_hashtable_find_generation_with_key_size() を呼び出す。
     int actual_ret_full_key = cplat_hashtable_find_recno(
         ht, k_full_key,
         &record_after_delete); // [手順] - 0 埋めした key_size のキーを指定して cplat_hashtable_find_recno() を呼び出す。
-    int actual_ret_delete = cplat_hashtable_delete_with_key_length(
+    int actual_ret_delete = cplat_hashtable_delete_with_key_size(
         ht, k_short_key,
-        sizeof(k_short_key)); // [手順] - 短いキーを指定して cplat_hashtable_delete_with_key_length() を呼び出す。
-    int actual_ret_after_delete = cplat_hashtable_find_recno_with_key_length(
+        sizeof(k_short_key)); // [手順] - 短いキーを指定して cplat_hashtable_delete_with_key_size() を呼び出す。
+    int actual_ret_after_delete = cplat_hashtable_find_recno_with_key_size(
         ht, k_short_key, sizeof(k_short_key),
-        &record_after_delete); // [手順] - 削除後に短いキーを指定して cplat_hashtable_find_recno_with_key_length() を呼び出す。
+        &record_after_delete); // [手順] - 削除後に短いキーを指定して cplat_hashtable_find_recno_with_key_size() を呼び出す。
 
     // Assert
-    // [確認_正常系] - 未登録のキーに対する cplat_hashtable_upsert_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 未登録のキーに対する cplat_hashtable_upsert_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_upsert_insert);
     // [確認_正常系] - inserted_first が 1 であること。(新規追加として報告されたことの確認)
     EXPECT_EQ(1, inserted_first);
-    // [確認_正常系] - 登録済みのキーに対する cplat_hashtable_upsert_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 登録済みのキーに対する cplat_hashtable_upsert_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_upsert_update);
     // [確認_正常系] - inserted_second が 0 であること。(既存更新として報告されたことの確認)
     EXPECT_EQ(0, inserted_second);
-    // [確認_正常系] - cplat_hashtable_update_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_update_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_update);
-    // [確認_正常系] - cplat_hashtable_find_value_ref_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_find_value_ref_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_value_ref);
     ASSERT_NE(nullptr, value_ref); // [確認_正常系] - value_ref が nullptr 以外であること。
     int actual_value = 0;
     std::memcpy(&actual_value, value_ref, sizeof(actual_value));
     // [確認_正常系] - 参照先の値が value_third であること。(update が反映されたことの確認)
     EXPECT_EQ(value_third, actual_value);
-    // [確認_正常系] - cplat_hashtable_find_recno_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_find_recno_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_recno);
     EXPECT_EQ(1u, record); // [確認_正常系] - record が 1 であること。
-    // [確認_正常系] - cplat_hashtable_find_timestamp_ref_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_find_timestamp_ref_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_timestamp_ref);
     ASSERT_NE(nullptr, timestamp_ref); // [確認_正常系] - timestamp_ref が nullptr 以外であること。
-    // [確認_正常系] - cplat_hashtable_find_timestamp_val_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_find_timestamp_val_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_timestamp_val);
     EXPECT_EQ(0, actual_timestamp_compare); // [確認_正常系] - 複製した変更時刻が参照先と一致すること。
-    // [確認_正常系] - cplat_hashtable_find_generation_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_find_generation_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_generation);
     // [確認_正常系] - generation が 3 であること。(upsert 2 回と update 1 回で世代が進んだことの確認)
     EXPECT_EQ(3u, generation);
     // [確認_正常系] - 0 埋めした key_size のキーを渡した cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。(有効長の異なるキーと一致しないことの確認)
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_full_key);
-    // [確認_正常系] - cplat_hashtable_delete_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_delete_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_delete);
-    // [確認_正常系] - 削除後の cplat_hashtable_find_recno_with_key_length() の戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_正常系] - 削除後の cplat_hashtable_find_recno_with_key_size() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_after_delete);
 
     // Cleanup
@@ -200,7 +200,7 @@ TEST_F(hashtableKeyLengthTest, key_length_variants_operate_on_the_given_length)
 }
 
 // 有効長版の insert_direct と find_value_copy が、有効長で指定したキーを扱うことの確認
-TEST_F(hashtableKeyLengthTest, insert_direct_and_copy_with_key_length)
+TEST_F(hashtableKeyLengthTest, insert_direct_and_copy_with_key_size)
 {
     // Arrange
     cplat_hashtable_config config = {};
@@ -214,17 +214,17 @@ TEST_F(hashtableKeyLengthTest, insert_direct_and_copy_with_key_length)
                                  &ht); // [状態] - バイナリ キーのテーブルを構築しておく。
 
     // Act
-    int actual_ret_insert = cplat_hashtable_insert_direct_with_key_length(
+    int actual_ret_insert = cplat_hashtable_insert_direct_with_key_size(
         ht, 3, k_short_key, sizeof(k_short_key), 1, &value, nullptr,
-        0); // [手順] - レコード 3 と短いキーを指定して cplat_hashtable_insert_direct_with_key_length() を呼び出す。
-    int actual_ret_copy = cplat_hashtable_find_value_copy_with_key_length(
+        0); // [手順] - レコード 3 と短いキーを指定して cplat_hashtable_insert_direct_with_key_size() を呼び出す。
+    int actual_ret_copy = cplat_hashtable_find_value_copy_with_key_size(
         ht, k_short_key, sizeof(k_short_key), &copied, sizeof(copied),
-        &required); // [手順] - 短いキーを指定して cplat_hashtable_find_value_copy_with_key_length() を呼び出す。
+        &required); // [手順] - 短いキーを指定して cplat_hashtable_find_value_copy_with_key_size() を呼び出す。
 
     // Assert
-    // [確認_正常系] - cplat_hashtable_insert_direct_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_insert_direct_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_insert);
-    // [確認_正常系] - cplat_hashtable_find_value_copy_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_hashtable_find_value_copy_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_copy);
     EXPECT_EQ(sizeof(int), required); // [確認_正常系] - required が sizeof(int) であること。
     EXPECT_EQ(value, copied);         // [確認_正常系] - copied が value であること。
@@ -249,11 +249,10 @@ TEST_F(hashtableKeyLengthTest, get_key_returns_effective_length)
     fill_binary_config(&config, CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE);
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
                                  &ht); // [状態] - バイナリ キーのテーブルを構築しておく。
-    (void)cplat_hashtable_add_with_key_length(
-        ht, k_short_key, sizeof(k_short_key), &value,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
-    (void)cplat_hashtable_find_recno_with_key_length(ht, k_short_key, sizeof(k_short_key),
-                                                     &record); // [状態] - レコード番号を得ておく。
+    (void)cplat_hashtable_add_with_key_size(ht, k_short_key, sizeof(k_short_key), &value,
+                                            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
+    (void)cplat_hashtable_find_recno_with_key_size(ht, k_short_key, sizeof(k_short_key),
+                                                   &record); // [状態] - レコード番号を得ておく。
 
     // Act
     int actual_ret_ref = cplat_hashtable_get_key_ref(
@@ -301,26 +300,26 @@ TEST_F(hashtableKeyLengthTest, string_key_table_rejects_key_length_variants)
     // Act
     int actual_ret_ref = cplat_hashtable_get_key_ref(
         ht, 1, &key_ref, &key_length); // [手順] - レコード 1 を指定して cplat_hashtable_get_key_ref() を呼び出す。
-    int actual_ret_add = cplat_hashtable_add_with_key_length(
+    int actual_ret_add = cplat_hashtable_add_with_key_size(
         ht, "xyz", 3, &value,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 有効長 3 のキー "xyz" を指定して cplat_hashtable_add_with_key_length() を呼び出す。
-    int actual_ret_find = cplat_hashtable_find_recno_with_key_length(
+        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 有効長 3 のキー "xyz" を指定して cplat_hashtable_add_with_key_size() を呼び出す。
+    int actual_ret_find = cplat_hashtable_find_recno_with_key_size(
         ht, "abc", 3,
-        &record); // [手順] - 有効長 3 のキー "abc" を指定して cplat_hashtable_find_recno_with_key_length() を呼び出す。
-    int actual_ret_delete = cplat_hashtable_delete_with_key_length(
+        &record); // [手順] - 有効長 3 のキー "abc" を指定して cplat_hashtable_find_recno_with_key_size() を呼び出す。
+    int actual_ret_delete = cplat_hashtable_delete_with_key_size(
         ht, "abc",
-        3); // [手順] - 有効長 3 のキー "abc" を指定して cplat_hashtable_delete_with_key_length() を呼び出す。
+        3); // [手順] - 有効長 3 のキー "abc" を指定して cplat_hashtable_delete_with_key_size() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_hashtable_get_key_ref() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_ref);
     // [確認_正常系] - key_length が 4 であること。(文字列長と終端 NUL の合計であることの確認)
     EXPECT_EQ(4u, key_length);
-    // [確認_異常系] - 文字列キーのテーブルへの cplat_hashtable_add_with_key_length() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 文字列キーのテーブルへの cplat_hashtable_add_with_key_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_add);
-    // [確認_異常系] - 文字列キーのテーブルへの cplat_hashtable_find_recno_with_key_length() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 文字列キーのテーブルへの cplat_hashtable_find_recno_with_key_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_find);
-    // [確認_異常系] - 文字列キーのテーブルへの cplat_hashtable_delete_with_key_length() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 文字列キーのテーブルへの cplat_hashtable_delete_with_key_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_delete);
 
     // Cleanup
@@ -342,27 +341,27 @@ TEST_F(hashtableKeyLengthTest, rejects_invalid_key_length_arguments)
                                  &ht); // [状態] - バイナリ キーのテーブルを構築しておく。
 
     // Act
-    int actual_ret_add_long = cplat_hashtable_add_with_key_length(
+    int actual_ret_add_long = cplat_hashtable_add_with_key_size(
         ht, long_key, sizeof(long_key), &value,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - key_size を超える有効長を指定して cplat_hashtable_add_with_key_length() を呼び出す。
-    int actual_ret_find_long = cplat_hashtable_find_recno_with_key_length(
+        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - key_size を超える有効長を指定して cplat_hashtable_add_with_key_size() を呼び出す。
+    int actual_ret_find_long = cplat_hashtable_find_recno_with_key_size(
         ht, long_key, sizeof(long_key),
-        &record); // [手順] - key_size を超える有効長を指定して cplat_hashtable_find_recno_with_key_length() を呼び出す。
-    int actual_ret_null_ht = cplat_hashtable_add_with_key_length(
+        &record); // [手順] - key_size を超える有効長を指定して cplat_hashtable_find_recno_with_key_size() を呼び出す。
+    int actual_ret_null_ht = cplat_hashtable_add_with_key_size(
         nullptr, k_short_key, sizeof(k_short_key), &value,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - ht に nullptr を指定して cplat_hashtable_add_with_key_length() を呼び出す。
-    int actual_ret_null_key = cplat_hashtable_find_recno_with_key_length(
+        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - ht に nullptr を指定して cplat_hashtable_add_with_key_size() を呼び出す。
+    int actual_ret_null_key = cplat_hashtable_find_recno_with_key_size(
         ht, nullptr, 0,
-        &record); // [手順] - key に nullptr を指定して cplat_hashtable_find_recno_with_key_length() を呼び出す。
+        &record); // [手順] - key に nullptr を指定して cplat_hashtable_find_recno_with_key_size() を呼び出す。
 
     // Assert
-    // [確認_異常系] - key_size を超える有効長を渡した cplat_hashtable_add_with_key_length() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - key_size を超える有効長を渡した cplat_hashtable_add_with_key_size() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_add_long);
-    // [確認_異常系] - key_size を超える有効長を渡した cplat_hashtable_find_recno_with_key_length() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
+    // [確認_異常系] - key_size を超える有効長を渡した cplat_hashtable_find_recno_with_key_size() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_find_long);
-    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_add_with_key_length() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_add_with_key_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
-    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_recno_with_key_length() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - key に nullptr を渡した cplat_hashtable_find_recno_with_key_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
 
     // Cleanup
@@ -384,9 +383,9 @@ TEST_F(hashtableKeyLengthTest, accepts_zero_length_key)
                                  &ht); // [状態] - バイナリ キーのテーブルを構築しておく。
 
     // Act
-    int actual_ret_empty = cplat_hashtable_add_with_key_length(
+    int actual_ret_empty = cplat_hashtable_add_with_key_size(
         ht, zeros, 0, &value_empty,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 有効長 0 のキーを指定して cplat_hashtable_add_with_key_length() を呼び出す。
+        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 有効長 0 のキーを指定して cplat_hashtable_add_with_key_size() を呼び出す。
     int actual_ret_zeros = cplat_hashtable_add(
         ht, zeros, &value_zeros,
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - すべて 0 のキーを指定して cplat_hashtable_add() を呼び出す。
@@ -394,7 +393,7 @@ TEST_F(hashtableKeyLengthTest, accepts_zero_length_key)
     int actual_value_zeros = read_int_value(ht, zeros, sizeof(zeros));
 
     // Assert
-    // [確認_正常系] - 有効長 0 を渡した cplat_hashtable_add_with_key_length() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 有効長 0 を渡した cplat_hashtable_add_with_key_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_empty);
     // [確認_正常系] - すべて 0 のキーを渡した cplat_hashtable_add() の戻り値が CPLAT_OK であること。(有効長 0 のキーと重複しないことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_zeros);
@@ -422,9 +421,8 @@ TEST_F(hashtableKeyLengthTest, key_length_survives_attach_and_resize)
     fill_binary_config(&config, CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE);
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
                                  &ht); // [状態] - バイナリ キーのテーブルを構築しておく。
-    (void)cplat_hashtable_add_with_key_length(
-        ht, k_short_key, sizeof(k_short_key), &value,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
+    (void)cplat_hashtable_add_with_key_size(ht, k_short_key, sizeof(k_short_key), &value,
+                                            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
     (void)cplat_hashtable_buffer_size(ht, &mgmt_size, &data_size);
     (void)cplat_hashtable_buffer_ref(ht, &mgmt, &data);
     std::vector<uint64_t> mgmt_copy((mgmt_size + sizeof(uint64_t) - 1) / sizeof(uint64_t));
@@ -472,12 +470,10 @@ TEST_F(hashtableKeyLengthTest, validate_detects_broken_key_length)
                                  &ht_long); // [状態] - 有効長を壊すテーブルを構築しておく。
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
                                  &ht_padding); // [状態] - 0 埋めを壊すテーブルを構築しておく。
-    (void)cplat_hashtable_add_with_key_length(
-        ht_long, k_short_key, sizeof(k_short_key), &value,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
-    (void)cplat_hashtable_add_with_key_length(
-        ht_padding, k_short_key, sizeof(k_short_key), &value,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
+    (void)cplat_hashtable_add_with_key_size(ht_long, k_short_key, sizeof(k_short_key), &value,
+                                            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
+    (void)cplat_hashtable_add_with_key_size(ht_padding, k_short_key, sizeof(k_short_key), &value,
+                                            CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
     *test_hashtable_entry_key_length(ht_long, 0) =
         static_cast<uint32_t>(sizeof(k_full_key) + 1); // [状態] - 有効長へ key_size を超える値を書く。
     test_hashtable_entry_key(ht_padding, 0)[sizeof(k_short_key)] = 0x7F; // [状態] - 有効長の直後へ 0 以外を書く。

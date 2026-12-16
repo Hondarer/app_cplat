@@ -159,7 +159,7 @@ extern "C"
      *  @param[in]      file  書き込み対象のファイル。NULL を渡してはなりません。\n
      *                        @ref CPLAT_FILE_OPEN_WRITE を指定して開いている必要があります。
      *  @param[in]      buf   書き込むデータ。NULL を渡してはなりません。
-     *  @param[in]      len   書き込むバイト数。
+     *  @param[in]      size  書き込むバイト数。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
@@ -172,14 +172,15 @@ extern "C"
      *  異なる @p file に対する呼び出しは同時に実行できます。\n
      *  同一 @p file への並行書き込みは、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_file_write(cplat_file *file, const void *buf, size_t len, cplat_error *detail_out);
+    CPLAT_EXPORT int CPLAT_API cplat_file_write(cplat_file *file, const void *buf, size_t size,
+                                                cplat_error *detail_out);
 
     /**
      *  @brief          ファイルからバイト列を読み取ります。
      *  @param[in]      file      読み取り対象のファイル。NULL を渡してはなりません。\n
      *                            @ref CPLAT_FILE_OPEN_READ を指定して開いている必要があります。
      *  @param[out]     buf       読み取り先。NULL を渡してはなりません。
-     *  @param[in]      len       読み取る最大バイト数。
+     *  @param[in]      size      読み取る最大バイト数。
      *  @param[out]     read_out  実際に読み取ったバイト数の格納先。NULL を渡してはなりません。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
@@ -187,7 +188,7 @@ extern "C"
      *  @return         成功時は @ref CPLAT_OK 、失敗時は共通結果コードを返します。
      *
      *  ファイル終端に達した場合は @p read_out に 0 を格納して @ref CPLAT_OK を返します。\n
-     *  @p read_out が @p len より小さい値になることは終端以外でも起こりうるため、
+     *  @p read_out が @p size より小さい値になることは終端以外でも起こりうるため、
      *  必要なバイト数が揃うまで呼び出し側で繰り返してください。
      *
      *  @par            スレッド セーフ
@@ -195,7 +196,7 @@ extern "C"
      *  異なる @p file に対する呼び出しは同時に実行できます。\n
      *  同一 @p file への並行読み取りは、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_file_read(cplat_file *file, void *buf, size_t len, size_t *read_out,
+    CPLAT_EXPORT int CPLAT_API cplat_file_read(cplat_file *file, void *buf, size_t size, size_t *read_out,
                                                cplat_error *detail_out);
 
     /**

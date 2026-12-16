@@ -146,7 +146,7 @@ extern "C"
      *  @param[in]      request_data      要求ペイロード。`request_size == 0` の場合は NULL 可。
      *  @param[in]      request_size      要求ペイロード長 [byte]。
      *  @param[out]     response_buffer   応答ペイロードの格納先。
-     *  @param[in]      response_capacity @p response_buffer の容量 [byte]。
+     *  @param[in]      response_size     @p response_buffer の容量 [byte]。
      *  @param[out]     response_size_out 書き込んだ応答ペイロード長 [byte] の格納先。
      *  @param[in]      user_context      登録時に渡した任意コンテキスト。
      *  @return         処理結果コード (`CPLAT_OK` または `CPLAT_ERR_*`)。クライアントの `status_out` へ返却されます。
@@ -159,7 +159,7 @@ extern "C"
      *  ハンドラーは複数のワーカー スレッドから同時に呼び出されるため、共有状態は呼び出し側で同期してください。
      */
     typedef int (*cplat_ipc_handler_fn)(uint32_t method_id, const void *request_data, size_t request_size,
-                                        void *response_buffer, size_t response_capacity, size_t *response_size_out,
+                                        void *response_buffer, size_t response_size, size_t *response_size_out,
                                         void *user_context);
 
     /**
@@ -188,8 +188,8 @@ extern "C"
      *  @param[in]      method_id         呼び出すメソッド ID。
      *  @param[in]      request_data      要求ペイロード。`request_size == 0` の場合のみ NULL 可。
      *  @param[in]      request_size      要求ペイロード長 [byte]。
-     *  @param[out]     response_buffer   応答ペイロード格納先。`response_capacity == 0` の場合のみ NULL 可。
-     *  @param[in]      response_capacity @p response_buffer の容量 [byte]。
+     *  @param[out]     response_buffer   応答ペイロード格納先。`response_size == 0` の場合のみ NULL 可。
+     *  @param[in]      response_size     @p response_buffer の容量 [byte]。
      *  @param[out]     response_size_out 応答ペイロード長 [byte] の格納先。NULL 可。
      *                                    `CPLAT_ERR_BUFFER_TOO_SMALL` 時には必要なバイト数を格納します。
      *  @param[out]     status_out        サーバーの処理側の関数が返した結果コードの格納先。NULL 可。
@@ -221,7 +221,7 @@ extern "C"
      */
     CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_call(const cplat_ipc_endpoint *endpoint, uint32_t method_id,
                                                       const void *request_data, size_t request_size,
-                                                      void *response_buffer, size_t response_capacity,
+                                                      void *response_buffer, size_t response_size,
                                                       size_t *response_size_out, int *status_out,
                                                       cplat_timespan timeout, cplat_error *detail_out);
 
@@ -253,8 +253,8 @@ extern "C"
      *  @param[in]      method_id         呼び出すメソッド ID。
      *  @param[in]      request_data      要求ペイロード。`request_size == 0` の場合のみ NULL 可。
      *  @param[in]      request_size      要求ペイロード長 [byte]。
-     *  @param[out]     response_buffer   応答ペイロード格納先。`response_capacity == 0` の場合のみ NULL 可。
-     *  @param[in]      response_capacity @p response_buffer の容量 [byte]。
+     *  @param[out]     response_buffer   応答ペイロード格納先。`response_size == 0` の場合のみ NULL 可。
+     *  @param[in]      response_size     @p response_buffer の容量 [byte]。
      *  @param[out]     response_size_out 応答ペイロード長 [byte] の格納先。NULL 可。
      *                                    `CPLAT_ERR_BUFFER_TOO_SMALL` 時には必要なバイト数を格納します。
      *  @param[out]     status_out        サーバーの処理側の関数が返した結果コードの格納先。NULL 可。
@@ -286,7 +286,7 @@ extern "C"
      */
     CPLAT_IPC_EXPORT int CPLAT_IPC_API cplat_ipc_client_call(cplat_ipc_client *client, uint32_t method_id,
                                                              const void *request_data, size_t request_size,
-                                                             void *response_buffer, size_t response_capacity,
+                                                             void *response_buffer, size_t response_size,
                                                              size_t *response_size_out, int *status_out,
                                                              cplat_timespan timeout, cplat_error *detail_out);
 

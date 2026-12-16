@@ -226,7 +226,7 @@ cplat_tracer_write(tracer, CPLAT_TRACE_LEVEL_INFO, NULL, "service ready");
 cplat_tracer_dispose(&tracer);
 ```
 
-`max_bytes == 0` は既定値、`generations <= 0` も既定値として扱われます。  
+`max_size == 0` は既定値、`generations <= 0` も既定値として扱われます。  
 末尾の引数は動作フラグで、0 はプロセス間調停を行わない単一プロセス専用モード、`CPLAT_TRACE_FILE_SINK_SHARED` は複数プロセス共有モードです。
 
 ## プラットフォームごとの動作

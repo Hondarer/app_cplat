@@ -27,7 +27,7 @@
 typedef struct filter_required_size_options
 {
     int line_capacity; /* 条件行数の上限 */
-    int line_width;    /* 条件行 1 行あたりのバイト数 */
+    int line_size;     /* 条件行 1 行あたりのバイト数 */
     int need_help;
 } filter_required_size_options;
 
@@ -77,8 +77,8 @@ int main(int argc, char **argv)
     }
 
     /* ソース領域とフィルター オブジェクトに必要なバイト数を標準出力へ出力する。 */
-    if (printf("%zu %zu\n", (size_t)CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(options.line_capacity, options.line_width),
-               (size_t)CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(options.line_capacity, options.line_width)) < 0)
+    if (printf("%zu %zu\n", (size_t)CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(options.line_capacity, options.line_size),
+               (size_t)CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(options.line_capacity, options.line_size)) < 0)
     {
         return EXIT_FAILURE;
     }
@@ -114,9 +114,9 @@ static int register_options(filter_required_size_options *options)
     (void)cplat_argparser_register_option_int_range("-l", "--line-capacity", "N", capacity_help,
                                                     CPLAT_ARGPARSER_REQUIRED, &options->line_capacity, 1,
                                                     (int)CPLAT_STRING_CATALOG_FILTER_LINE_MAX);
-    (void)cplat_argparser_register_option_int_range(
-        "-w", "--line-width", "N", width_help, CPLAT_ARGPARSER_REQUIRED, &options->line_width,
-        (int)CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE, (int)CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE);
+    (void)cplat_argparser_register_option_int_range("-w", "--line-width", "N", width_help, CPLAT_ARGPARSER_REQUIRED,
+                                                    &options->line_size, (int)CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE,
+                                                    (int)CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE);
 
     if (cplat_argparser_get_register_error_count() > 0)
     {

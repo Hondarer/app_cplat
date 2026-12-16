@@ -335,14 +335,14 @@ int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffe
                 return prompt_line_store(line, "", 0U);
             }
 
-            if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->capacity, max_bytes, len + 1U) != 0)
+            if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->size, max_bytes, len + 1U) != 0)
             {
                 result = CPLAT_ERR_OUT_OF_MEMORY;
                 break;
             }
 
             line->data[len] = '\0';
-            line->length = len;
+            line->len = len;
             return CPLAT_OK;
         }
 
@@ -367,12 +367,12 @@ int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffe
         /* 未確保の場合は短い行のために上限全体を確保しない。 */
         size_t limit = max_bytes;
 
-        if (line->capacity == 0U && limit > CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT)
+        if (line->size == 0U && limit > CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT)
         {
             limit = CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT;
         }
 
-        if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->capacity, limit, len + 1U) != 0)
+        if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->size, limit, len + 1U) != 0)
         {
             result = CPLAT_ERR_OUT_OF_MEMORY;
             break;

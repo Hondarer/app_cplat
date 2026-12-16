@@ -356,8 +356,8 @@ TEST(pinnedPromptCoverageTest, edit_helpers_preserve_text_when_capacity_is_exhau
 {
     // Arrange
     cplat_pinned_prompt_options options = {};
-    options.input.input_initial_capacity = 2U;
-    options.input.input_max_bytes = 2U;
+    options.input.input_initial_size = 2U;
+    options.input.input_max_size = 2U;
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(&options); // [状態] - 指定オプションのハンドルを用意する。
     ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
 

@@ -19,14 +19,14 @@
     EXPORT_ENTRY(cplat_ipc_call, \
                  int(CPLAT_IPC_API *)(const cplat_ipc_endpoint *endpoint, uint32_t method_id, \
                                       const void *request_data, size_t request_size, void *response_buffer, \
-                                      size_t response_capacity, size_t *response_size_out, int *status_out, \
+                                      size_t response_size, size_t *response_size_out, int *status_out, \
                                       cplat_timespan timeout, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_ipc_client_open, \
                  int(CPLAT_IPC_API *)(const cplat_ipc_endpoint *endpoint, cplat_timespan timeout, \
                                       cplat_ipc_client **client_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_ipc_client_call, \
                  int(CPLAT_IPC_API *)(cplat_ipc_client * client, uint32_t method_id, const void *request_data, \
-                                      size_t request_size, void *response_buffer, size_t response_capacity, \
+                                      size_t request_size, void *response_buffer, size_t response_size, \
                                       size_t *response_size_out, int *status_out, cplat_timespan timeout, \
                                       cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_ipc_client_close, void(CPLAT_IPC_API *)(cplat_ipc_client * client)) \
