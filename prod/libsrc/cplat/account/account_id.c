@@ -43,8 +43,8 @@ static_assert(CPLAT_ACCOUNT_ID_VALUE_SIZE == 68U, "cplat: account id value size 
 /** Linux の識別子の長さ [byte]。 */
 #define ACCOUNT_NUMBER_SIZE 4U
 
-/** 識別子権限を 16 進で表す場合の桁数。 */
-#define ACCOUNT_SID_AUTHORITY_HEX_DIGITS 12U
+/** 識別子権限を 16 進で表す場合の長さ [byte] (終端 NUL を含まない)。 */
+#define ACCOUNT_SID_AUTHORITY_HEX_LEN 12U
 
 /** 10 進の数値の解析結果。 */
 typedef enum account_id_decimal_status
@@ -371,9 +371,9 @@ static size_t account_id_format(const cplat_account_id *id, char *text)
         text[length] = 'x';
         length++;
 
-        for (size_t i = 0U; i < ACCOUNT_SID_AUTHORITY_HEX_DIGITS; i++)
+        for (size_t i = 0U; i < ACCOUNT_SID_AUTHORITY_HEX_LEN; i++)
         {
-            const unsigned int shift = (unsigned int)(4U * (ACCOUNT_SID_AUTHORITY_HEX_DIGITS - 1U - i));
+            const unsigned int shift = (unsigned int)(4U * (ACCOUNT_SID_AUTHORITY_HEX_LEN - 1U - i));
 
             text[length] = hex_digits[(authority >> shift) & 0xFU];
             length++;
@@ -584,7 +584,7 @@ static int account_id_read_authority(const char **cursor, uint64_t *authority_ou
     {
         position += 2;
 
-        for (size_t i = 0U; i < ACCOUNT_SID_AUTHORITY_HEX_DIGITS; i++)
+        for (size_t i = 0U; i < ACCOUNT_SID_AUTHORITY_HEX_LEN; i++)
         {
             const char ch = position[i];
             uint64_t nibble;
@@ -609,7 +609,7 @@ static int account_id_read_authority(const char **cursor, uint64_t *authority_ou
             authority = ((authority << 4) | nibble);
         }
 
-        *cursor = position + ACCOUNT_SID_AUTHORITY_HEX_DIGITS;
+        *cursor = position + ACCOUNT_SID_AUTHORITY_HEX_LEN;
         *authority_out = authority;
 
         return 1;

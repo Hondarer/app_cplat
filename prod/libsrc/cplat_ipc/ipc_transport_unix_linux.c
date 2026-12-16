@@ -989,7 +989,7 @@ static void unix_linux_reactor_destroy(cplat_ipc_internal_transport_reactor *rea
 static int build_abstract_sockaddr(const char *name, struct sockaddr_un *addr_out, socklen_t *len_out)
 {
     size_t name_len = strlen(name);
-    if ((name_len == 0U) || (name_len > CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX))
+    if ((name_len == 0U) || (name_len > CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX_LEN))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }

@@ -46,25 +46,25 @@ static_assert(ARGPARSER_CAPACITY_GROWTH_FACTOR >= 2U, "cplat: growth factor must
 /* usage で短いオプション名 ("-x, ") が占める表示幅 [文字]。 */
 #define ARGPARSER_USAGE_SHORT_NAME_WIDTH (4U)
 
-/* 短いオプション名 ("-x") の長さ [byte]。 */
-#define ARGPARSER_SHORT_NAME_LENGTH (2U)
+/* 短いオプション名 ("-x") の長さ [byte] (終端 NUL を含まない)。 */
+#define ARGPARSER_SHORT_NAME_LEN (2U)
 
 /* 長いオプション名の接頭辞。 */
 static const char s_long_option_prefix[] = "--";
 
-/* 長いオプション名の接頭辞の長さ [byte] (終端 NUL を除く)。 */
-#define ARGPARSER_LONG_PREFIX_LENGTH (sizeof(s_long_option_prefix) - 1U)
+/* 長いオプション名の接頭辞の長さ [byte] (終端 NUL を含まない)。 */
+#define ARGPARSER_LONG_PREFIX_LEN (sizeof(s_long_option_prefix) - 1U)
 
-/* 長いオプション名の最小長 [byte] (接頭辞 + 1 文字以上)。 */
-#define ARGPARSER_LONG_NAME_MIN_LENGTH (sizeof(s_long_option_prefix))
+/* 長いオプション名の長さの下限 [byte] (終端 NUL を含まない。接頭辞 + 1 文字以上)。 */
+#define ARGPARSER_LONG_NAME_MIN_LEN (sizeof(s_long_option_prefix))
 
 /*
  * print_error_messages と print_register_error_messages が、エラー メッセージを組み立てるスタック上の
- * バッファーの大きさ [byte]。メッセージは長さに上限のない対象文字列を含むため、512 は上限の保証ではない。
+ * バッファーの容量 [byte] (終端 NUL を含む)。メッセージは長さに上限のない対象文字列を含むため、512 は上限の保証ではない。
  * 超過分は切り詰めて出力する。解析エラーの出力は、切り詰めた場合に CPLAT_ERR_BUFFER_TOO_SMALL を返す。
  * 登録エラーの出力は、1 件でも失敗した場合に、最初に起きた失敗の結果コードを返す。
  */
-#define ARGPARSER_ERROR_MESSAGE_BYTES (512U)
+#define ARGPARSER_ERROR_MESSAGE_SIZE (512U)
 
 /* value_name 未指定時の既定表示名 */
 static const char s_default_value_name[] = "VALUE";
@@ -112,8 +112,8 @@ typedef struct argparser_integer_slot
     uint64_t unsigned_max;    /* type が UINT64 の場合の上限 */
 } argparser_integer_slot;
 
-/* 範囲の外の値の文言に使う、下限または上限の文字列の大きさ [byte] (符号、20 桁、終端の NUL) */
-#define ARGPARSER_INTEGER_TEXT_BYTES (24U)
+/* 範囲の外の値の文言に使う、下限または上限の文字列の容量 [byte] (終端 NUL を含む。符号、20 桁、終端の NUL) */
+#define ARGPARSER_INTEGER_TEXT_SIZE (24U)
 
 /* 登録項目 */
 typedef struct argparser_spec
@@ -1420,8 +1420,8 @@ int cplat_argparser_handle_parse(cplat_argparser *parser)
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
-        if (strncmp(token, s_long_option_prefix, ARGPARSER_LONG_PREFIX_LENGTH) == 0 &&
-            token[ARGPARSER_LONG_PREFIX_LENGTH] != '\0')
+        if (strncmp(token, s_long_option_prefix, ARGPARSER_LONG_PREFIX_LEN) == 0 &&
+            token[ARGPARSER_LONG_PREFIX_LEN] != '\0')
         {
             /* 長いオプション ("--xxx" または "--xxx=value") を解析する。 */
             const char *equal = strchr(token, '=');
@@ -1502,7 +1502,7 @@ int cplat_argparser_handle_parse(cplat_argparser *parser)
 
             argparser_spec *spec = NULL;
 
-            if (name_len == ARGPARSER_SHORT_NAME_LENGTH)
+            if (name_len == ARGPARSER_SHORT_NAME_LEN)
             {
                 spec = argparser_find_short(parser, token, name_len);
             }
@@ -2003,7 +2003,7 @@ int cplat_argparser_handle_print_error_messages(const cplat_argparser *parser, F
     }
 
     /* 書き込みの失敗はストリームに残り、呼び出し元が検査するため、この関数の fprintf の戻り値は明示的に破棄する。 */
-    char message[ARGPARSER_ERROR_MESSAGE_BYTES];
+    char message[ARGPARSER_ERROR_MESSAGE_SIZE];
     int result = cplat_argparser_handle_get_error_message(parser, message, sizeof(message));
     if (result == CPLAT_OK || result == CPLAT_ERR_BUFFER_TOO_SMALL)
     {
@@ -2161,7 +2161,7 @@ int cplat_argparser_handle_print_register_error_messages(const cplat_argparser *
     /* 書き込みの失敗はストリームに残り、呼び出し元が検査するため、この関数の fprintf の戻り値は明示的に破棄する。 */
     for (size_t i = 0; i < parser->register_error_count; i++)
     {
-        char message[ARGPARSER_ERROR_MESSAGE_BYTES];
+        char message[ARGPARSER_ERROR_MESSAGE_SIZE];
         int result = cplat_argparser_handle_get_register_error_message(parser, i, message, sizeof(message));
         if (result != CPLAT_OK && first_failure == CPLAT_OK)
         {
@@ -2225,7 +2225,7 @@ static int argparser_is_valid_short_name(const char *name)
         return 0;
     }
 
-    if (strlen(name) != ARGPARSER_SHORT_NAME_LENGTH)
+    if (strlen(name) != ARGPARSER_SHORT_NAME_LEN)
     {
         return 0;
     }
@@ -2252,12 +2252,12 @@ static int argparser_is_valid_long_name(const char *name)
         return 0;
     }
 
-    if (strlen(name) < ARGPARSER_LONG_NAME_MIN_LENGTH)
+    if (strlen(name) < ARGPARSER_LONG_NAME_MIN_LEN)
     {
         return 0;
     }
 
-    if (strncmp(name, s_long_option_prefix, ARGPARSER_LONG_PREFIX_LENGTH) != 0)
+    if (strncmp(name, s_long_option_prefix, ARGPARSER_LONG_PREFIX_LEN) != 0)
     {
         return 0;
     }
@@ -2970,8 +2970,8 @@ static int argparser_set_integer_error(cplat_argparser *parser, const int error,
 static int argparser_format_out_of_range(char *buffer, const size_t buffer_size, const char *target,
                                          const argparser_integer_slot *slot)
 {
-    char min_text[ARGPARSER_INTEGER_TEXT_BYTES] = "";
-    char max_text[ARGPARSER_INTEGER_TEXT_BYTES] = "";
+    char min_text[ARGPARSER_INTEGER_TEXT_SIZE] = "";
+    char max_text[ARGPARSER_INTEGER_TEXT_SIZE] = "";
     int has_lower_bound = 0;
     int has_upper_bound = 0;
 

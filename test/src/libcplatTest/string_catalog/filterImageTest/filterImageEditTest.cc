@@ -19,8 +19,8 @@ TEST_F(filterImageEditTest, remove_line_shifts_following_lines)
     static unsigned char image[kImageSize];
     const char *lines[] = {"key == 1", "key == 2", "key == 3"};
     cplat_string_catalog_filter_info actual_info;
-    char actual_line0[kLineWidth];
-    char actual_line1[kLineWidth];
+    char actual_line0[kLineSize];
+    char actual_line1[kLineSize];
     int actual_remove_ret;
 
     // [状態] - 3 行の条件式をコンパイルする。

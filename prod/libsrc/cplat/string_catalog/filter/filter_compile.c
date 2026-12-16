@@ -75,6 +75,10 @@ typedef enum token_kind
     TOKEN_KIND_NOT
 } token_kind;
 
+/** 文字列の字句の復号結果の容量 [byte] (終端 NUL を含む。8 [byte] 単位に切り上げた大きさ) です。 */
+#define FILTER_COMPILE_STRING_SIZE \
+    (CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT)
+
 /** 字句 1 個です。 */
 typedef struct token
 {
@@ -116,7 +120,7 @@ typedef struct compiler
     uint32_t pattern_count; /**< 正規表現のパターンの定数の数。 */
 
     /** 文字列の字句の復号結果。NUL の 1 [byte] を含め、8 [byte] 単位に切り上げた大きさです。 */
-    char string_buffer[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT];
+    char string_buffer[FILTER_COMPILE_STRING_SIZE];
 } compiler;
 
 static bool is_space(const char character);

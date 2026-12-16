@@ -24,8 +24,8 @@ extern "C"
 {
 #endif /* __cplusplus */
 
-/** 実行ファイル パスを格納する配列の大きさ [byte] (終端 NUL を含む)。 */
-#define CPLAT_SERVICE_EXEC_PATH_MAX 4096U
+/** 実行ファイル パスを格納する配列の容量 [byte] (終端 NUL を含む)。 */
+#define CPLAT_SERVICE_EXEC_PATH_SIZE 4096U
 
 /** 既定の異常終了から自動再起動までの遅延 [s]。 */
 #define CPLAT_SERVICE_DEFAULT_RESTART_DELAY_SEC 5U

@@ -175,7 +175,7 @@ int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
     }
     else
     {
-        char temp_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
+        char temp_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
         uint64_t user_hash;
 
         rc = cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), detail_out);
@@ -318,7 +318,7 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
                             ns, inst, endpoint->target_name);
     }
 
-    if ((rc != CPLAT_OK) || (strlen(resolved_out->address) > CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX))
+    if ((rc != CPLAT_OK) || (strlen(resolved_out->address) > CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX_LEN))
     {
         resolved_out->address[0] = '\0';
         return CPLAT_ERR_INVALID_ARGUMENT;
@@ -334,7 +334,7 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
 static int resolve_unix_socket_path(const cplat_ipc_endpoint *endpoint, const char *ns, const char *inst,
                                     cplat_ipc_internal_resolved_endpoint *resolved_out, cplat_error *detail_out)
 {
-    char base_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
+    char base_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
     int rc;
 
     if (endpoint->scope == CPLAT_IPC_SCOPE_CUSTOM)
@@ -390,7 +390,7 @@ static int resolve_unix_socket_path(const cplat_ipc_endpoint *endpoint, const ch
      * 長すぎるパスは、Linux の抽象名と同じく引数不正とする。
      * see: https://devblogs.microsoft.com/commandline/af_unix-comes-to-windows/
      */
-    if (strlen(resolved_out->address) >= CPLAT_IPC_INTERNAL_UNIX_PATH_MAX)
+    if (strlen(resolved_out->address) >= CPLAT_IPC_INTERNAL_UNIX_PATH_SIZE)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -403,7 +403,7 @@ static int resolve_unix_socket_path(const cplat_ipc_endpoint *endpoint, const ch
 static int resolve_af_unix_user_dir(const char *ns, const char *inst, char *dir_out, size_t dir_size,
                                     cplat_error *detail_out)
 {
-    char temp_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
+    char temp_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
     int rc = cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), detail_out);
 
     if (rc != CPLAT_OK)

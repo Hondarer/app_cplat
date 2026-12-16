@@ -632,7 +632,7 @@ TEST_F(ipcEndpointTest, ResolveCustomScopeRejectsOversizedCustomDir)
 {
     // Arrange
     cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
-    const std::string long_dir(CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX, 'd');
+    const std::string long_dir(CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE, 'd');
     ep.custom_dir = long_dir.c_str();
     cplat_ipc_internal_resolved_endpoint resolved{};
 

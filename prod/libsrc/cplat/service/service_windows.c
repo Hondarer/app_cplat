@@ -61,11 +61,14 @@
     /** セッション ID (DWORD の 10 進表記) を格納する作業用の配列の大きさ [byte]。 */
     #define SVC_SESSION_ID_TEXT_SIZE 16U
 
-    /** 「ドメイン\名前」を組み立てる UTF-16 の配列の大きさ [文字] (ドメイン名と名前が各 256 文字、区切りと終端を含む)。 */
-    #define SVC_ACCOUNT_NAME_CHARS 515U
+    /** 「ドメイン\名前」を組み立てる UTF-16 の配列の要素数 [wchar_t] (終端 NUL を含む。ドメイン名と名前が各 256 文字、区切りと終端を含む)。 */
+    #define SVC_ACCOUNT_NAME_WCHAR_COUNT 515U
 
     /** binPath の実行ファイル パス以外の分 (引用符、空白、run_args) [byte]。 */
-    #define SVC_BIN_PATH_EXTRA_BYTES 512U
+    #define SVC_BIN_PATH_EXTRA_SIZE 512U
+
+    /** binPath の容量 [byte] (終端 NUL を含む)。 */
+    #define SVC_BIN_PATH_SIZE (CPLAT_SERVICE_EXEC_PATH_SIZE + SVC_BIN_PATH_EXTRA_SIZE)
 
     /** 停止完了を待つ上限 [ms]。 */
     #define SVC_STOP_TIMEOUT_MS 30000ULL
@@ -266,8 +269,8 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
 {
     SC_HANDLE scm = NULL;
     SC_HANDLE svc = NULL;
-    char bin_path[CPLAT_SERVICE_EXEC_PATH_MAX + SVC_BIN_PATH_EXTRA_BYTES];
-    char exe_path[CPLAT_SERVICE_EXEC_PATH_MAX];
+    char bin_path[SVC_BIN_PATH_SIZE];
+    char exe_path[CPLAT_SERVICE_EXEC_PATH_SIZE];
     const char *description_text;
     cplat_internal_service_install_settings settings;
     DWORD restart_delay_ms = 0;
@@ -846,7 +849,7 @@ static int query_session_user(const DWORD session_number, cplat_account_id *user
 {
     LPWSTR user_name = NULL;
     LPWSTR domain_name = NULL;
-    wchar_t full_name[SVC_ACCOUNT_NAME_CHARS];
+    wchar_t full_name[SVC_ACCOUNT_NAME_WCHAR_COUNT];
     char utf8_name[CPLAT_ACCOUNT_NAME_SIZE];
     cplat_account_id user;
     size_t user_length;
@@ -875,7 +878,7 @@ static int query_session_user(const DWORD session_number, cplat_account_id *user
     }
 
     /* 名前が配列に収まらない場合は、問い合わせない。 */
-    if (user_length + domain_length + 2U <= SVC_ACCOUNT_NAME_CHARS)
+    if (user_length + domain_length + 2U <= SVC_ACCOUNT_NAME_WCHAR_COUNT)
     {
         if (domain_length != 0U)
         {

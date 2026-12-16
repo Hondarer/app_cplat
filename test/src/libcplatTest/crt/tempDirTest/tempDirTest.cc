@@ -23,7 +23,8 @@ using testing::Return;
 
 namespace
 {
-constexpr DWORD kInitialCapacity = MAX_PATH + 2U;
+// 初期の要素数 [wchar_t] (終端 NUL を含む)。
+constexpr DWORD kInitialWcharCount = MAX_PATH + 2U;
 int g_fake_temp_path2_calls = 0;
 
 DWORD WINAPI fake_get_temp_path2_success(DWORD buffer_length, LPWSTR buffer)
@@ -130,9 +131,9 @@ TEST_F(tempDirTest, falls_back_to_get_temp_pathw_when_get_proc_address_returns_n
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, testing::StrEq("GetTempPath2W")))
         .WillOnce(Return(nullptr));
-    // [Pre-Assert確認_正常系] - kInitialCapacity を指定した GetTempPathW() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTempPathW() から、バッファーへフォールバック先のパスを書き込んで、その長さを返す。
-    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _))
+    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
         .WillOnce(Invoke(
             [](const char *, int, const char *, DWORD buf_len, LPWSTR buf) -> DWORD
             {
@@ -203,9 +204,9 @@ TEST_F(tempDirTest, returns_windows_error_when_api_returns_zero)
     // [Pre-Assert確認_異常系] - fake_kernel32 を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
-    // [Pre-Assert確認_異常系] - kInitialCapacity を指定した GetTempPathW() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTempPathW() から 0 を返す。
-    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _)).WillOnce(Return(0U));
+    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _)).WillOnce(Return(0U));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_ACCESS_DENIED));
@@ -241,9 +242,9 @@ TEST_F(tempDirTest, succeeds_at_capacity_minus_one)
     // [Pre-Assert確認_正常系] - fake_kernel32 を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
-    // [Pre-Assert確認_正常系] - kInitialCapacity を指定した GetTempPathW() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTempPathW() から、バッファーへ容量 - 1 の長さのパスを書き込んで、その長さを返す。
-    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _))
+    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
         .WillOnce(Invoke(
             [](const char *, int, const char *, DWORD buf_len, LPWSTR buf) -> DWORD
             {
@@ -263,7 +264,7 @@ TEST_F(tempDirTest, succeeds_at_capacity_minus_one)
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);                  // [確認_正常系] - 戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, dir);                  // [確認_正常系] - dir が nullptr 以外であること。
-    EXPECT_EQ(kInitialCapacity - 1U, length); // [確認_正常系] - length が MAX_PATH + 1 であること。
+    EXPECT_EQ(kInitialWcharCount - 1U, length); // [確認_正常系] - length が MAX_PATH + 1 であること。
     EXPECT_EQ(L'\\', dir[length - 1U]);       // [確認_正常系] - 末尾の文字が保持されていること。
     EXPECT_EQ(L'\0', dir[length]);            // [確認_正常系] - NUL 終端されていること。
 
@@ -293,12 +294,12 @@ TEST_F(tempDirTest, reallocates_when_return_equals_or_exceeds_capacity)
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
     {
         testing::InSequence seq;
-        // [Pre-Assert確認_正常系] - kInitialCapacity を指定した GetTempPathW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - GetTempPathW() から kInitialCapacity を返す。
-        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _)).WillOnce(Return(kInitialCapacity));
-        // [Pre-Assert確認_正常系] - kInitialCapacity + 1U を指定した GetTempPathW() が続けて 1 回呼び出されること。
+        // [Pre-Assert確認_正常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount を返す。
+        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _)).WillOnce(Return(kInitialWcharCount));
+        // [Pre-Assert確認_正常系] - kInitialWcharCount + 1U を指定した GetTempPathW() が続けて 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から、バッファーへ "C:\\" を書き込んで 3 を返す。
-        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity + 1U, _))
+        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 1U, _))
             .WillOnce(Invoke(
                 [](const char *, int, const char *, DWORD buf_len, LPWSTR buf) -> DWORD
                 {
@@ -309,12 +310,13 @@ TEST_F(tempDirTest, reallocates_when_return_equals_or_exceeds_capacity)
                     buf[3] = L'\0';
                     return 3U;
                 }));
-        // [Pre-Assert確認_正常系] - kInitialCapacity を指定した GetTempPathW() が続けて 1 回呼び出されること。
-        // [Pre-Assert手順] - GetTempPathW() から kInitialCapacity + 1U を返す。
-        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _)).WillOnce(Return(kInitialCapacity + 1U));
-        // [Pre-Assert確認_正常系] - kInitialCapacity + 2U を指定した GetTempPathW() が続けて 1 回呼び出されること。
+        // [Pre-Assert確認_正常系] - kInitialWcharCount を指定した GetTempPathW() が続けて 1 回呼び出されること。
+        // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount + 1U を返す。
+        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
+            .WillOnce(Return(kInitialWcharCount + 1U));
+        // [Pre-Assert確認_正常系] - kInitialWcharCount + 2U を指定した GetTempPathW() が続けて 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から、バッファーへ "D:\\" を書き込んで 3 を返す。
-        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity + 2U, _))
+        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 2U, _))
             .WillOnce(Invoke(
                 [](const char *, int, const char *, DWORD buf_len, LPWSTR buf) -> DWORD
                 {
@@ -365,17 +367,18 @@ TEST_F(tempDirTest, returns_buffer_too_small_when_retries_exhausted)
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
     {
         testing::InSequence seq;
-        // [Pre-Assert確認_異常系] - kInitialCapacity を指定した GetTempPathW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - GetTempPathW() から kInitialCapacity + 1U を返す。
-        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _)).WillOnce(Return(kInitialCapacity + 1U));
-        // [Pre-Assert確認_異常系] - kInitialCapacity + 2U を指定した GetTempPathW() が 続けて 1 回呼び出されること。
-        // [Pre-Assert手順] - GetTempPathW() から kInitialCapacity + 5U を返す。
-        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity + 2U, _))
-            .WillOnce(Return(kInitialCapacity + 5U));
-        // [Pre-Assert確認_異常系] - kInitialCapacity + 6U を指定した GetTempPathW() が続けて 1 回呼び出されること。
-        // [Pre-Assert手順] - GetTempPathW() から kInitialCapacity + 10U を返す。
-        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity + 6U, _))
-            .WillOnce(Return(kInitialCapacity + 10U));
+        // [Pre-Assert確認_異常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
+        // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount + 1U を返す。
+        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
+            .WillOnce(Return(kInitialWcharCount + 1U));
+        // [Pre-Assert確認_異常系] - kInitialWcharCount + 2U を指定した GetTempPathW() が 続けて 1 回呼び出されること。
+        // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount + 5U を返す。
+        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 2U, _))
+            .WillOnce(Return(kInitialWcharCount + 5U));
+        // [Pre-Assert確認_異常系] - kInitialWcharCount + 6U を指定した GetTempPathW() が続けて 1 回呼び出されること。
+        // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount + 10U を返す。
+        EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 6U, _))
+            .WillOnce(Return(kInitialWcharCount + 10U));
     }
 
     // Act
@@ -414,9 +417,9 @@ TEST_F(tempDirTest, returns_out_of_memory_when_malloc_fails)
     // [Pre-Assert確認_異常系] - cplat_malloc() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲し、3 回目は nullptr を返す。
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillOnce(DoDefault()).WillOnce(Return(nullptr));
-    // [Pre-Assert確認_異常系] - kInitialCapacity を指定した GetTempPathW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTempPathW() から kInitialCapacity を返す。
-    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialCapacity, _)).WillOnce(Return(kInitialCapacity));
+    // [Pre-Assert確認_異常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount を返す。
+    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _)).WillOnce(Return(kInitialWcharCount));
 
     // Act
     int rc_first = cplat_internal_get_temp_dir_w(&dir, &length, &detail_first); // [手順] - 初回確保の失敗。

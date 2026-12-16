@@ -28,8 +28,8 @@ const char *const kEnvironmentNames[] = {"LC_ALL", "LC_MESSAGES", "LANG"};
 /** `kEnvironmentNames` の要素数です。 */
 const size_t kEnvironmentNameCount = sizeof(kEnvironmentNames) / sizeof(kEnvironmentNames[0]);
 
-/** 退避する環境変数の値の最大長です (NUL 終端込み)。 */
-const size_t kEnvironmentValueMax = 256U;
+/** 退避する環境変数の値の容量 [byte] (終端 NUL を含む) です。 */
+const size_t kEnvironmentValueSize = 256U;
 
 /**
  *  退避した環境変数の値です。
@@ -37,7 +37,7 @@ const size_t kEnvironmentValueMax = 256U;
  *  テスト フィクスチャのメンバーにすると、基底クラスを含む大きさが整列の境界に満たず、
  *  -Wpadded の警告が発生します。テストは 1 つずつ順に実行されるため、ファイル内で保持します。
  */
-char g_saved_values[kEnvironmentNameCount][kEnvironmentValueMax];
+char g_saved_values[kEnvironmentNameCount][kEnvironmentValueSize];
 
 /** 退避した環境変数が設定されていたかどうかです。 */
 int g_saved_exists[kEnvironmentNameCount];
@@ -56,7 +56,8 @@ class uiLanguageTest : public Test
             int exists = 0;
 
             g_saved_values[index][0] = '\0';
-            (void)cplat_getenv(kEnvironmentNames[index], g_saved_values[index], kEnvironmentValueMax, &exists, nullptr);
+            (void)cplat_getenv(kEnvironmentNames[index], g_saved_values[index], kEnvironmentValueSize, &exists,
+                               nullptr);
             g_saved_exists[index] = exists;
             (void)cplat_unsetenv(kEnvironmentNames[index], nullptr);
         }

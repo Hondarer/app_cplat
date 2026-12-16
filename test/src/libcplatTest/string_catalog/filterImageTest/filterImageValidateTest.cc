@@ -81,8 +81,8 @@ TEST_F(filterImageValidateTest, single_byte_content_change_is_detected_by_hash)
     /* 命令数・定数サイズの使用域より後方 (レコード末尾の未使用パディング) を 1 バイト改変する。
      * 行のハッシュ値は使用域だけを対象とするため check_record は通過するが、
      * イメージ全体のハッシュ値はレコードの全バイトを対象とするため不一致を検出する。 */
-    record = filter_test_record_address(image, kLineWidth, 0U);
-    record[CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(kLineWidth) - 1U] ^=
+    record = filter_test_record_address(image, kLineSize, 0U);
+    record[CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(kLineSize) - 1U] ^=
         0xFFU; // [手順] - 先頭行レコードの末尾 1 バイトを反転する。
     actual_validate_ret_after = cplat_string_catalog_filter_validate(
         image,

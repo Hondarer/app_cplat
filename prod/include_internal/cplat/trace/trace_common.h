@@ -18,10 +18,13 @@
 #include <cplat/trace/tracer.h>
 
 #define CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTION          "000"
-#define CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTIONAL_DIGITS ((int)(sizeof(CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTION) - 1U))
+/** 時刻文字列の小数部の長さ [byte] (終端 NUL を含まない) です。 */
+#define CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTIONAL_LEN ((int)(sizeof(CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTION) - 1U))
 #define CPLAT_INTERNAL_TRACE_TIMESTAMP_FORMAT "2000-01-01T00:00:00." CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTION "+00:00"
-#define CPLAT_INTERNAL_TRACE_TIMESTAMP_LENGTH (sizeof(CPLAT_INTERNAL_TRACE_TIMESTAMP_FORMAT) - 1U)
-#define CPLAT_INTERNAL_TRACE_TIMESTAMP_BUFFER_SIZE sizeof(CPLAT_INTERNAL_TRACE_TIMESTAMP_FORMAT)
+/** 時刻文字列の長さ [byte] (終端 NUL を含まない) です。 */
+#define CPLAT_INTERNAL_TRACE_TIMESTAMP_LEN (sizeof(CPLAT_INTERNAL_TRACE_TIMESTAMP_FORMAT) - 1U)
+/** 時刻文字列の容量 [byte] (終端 NUL を含む) です。 */
+#define CPLAT_INTERNAL_TRACE_TIMESTAMP_SIZE sizeof(CPLAT_INTERNAL_TRACE_TIMESTAMP_FORMAT)
 
 #ifdef __cplusplus
 extern "C"
@@ -47,7 +50,7 @@ extern "C"
     /**
      *  @brief          実時刻を ISO 8601 ローカル時刻文字列としてバッファーへ書き込みます。
      *  @param[out]     dest       書き込み先バッファー。
-     *  @param[in]      dest_size  バッファーのバイト数 (CPLAT_INTERNAL_TRACE_TIMESTAMP_BUFFER_SIZE 以上を推奨)。
+     *  @param[in]      dest_size  バッファーのバイト数 (CPLAT_INTERNAL_TRACE_TIMESTAMP_SIZE 以上を推奨)。
      *  @param[in]      timestamp  使用する実時刻。
      *  @return         タイムスタンプ不正時は CPLAT_ERR_INVALID_ARGUMENT を返します。それ以外の場合は
      *                  cplat_local_time_format_rfc3339() の戻り値を返します。

@@ -111,9 +111,9 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
     DWORD system_sid_size = sizeof(system_sid);
     // [状態確認] - LocalSystem の SID を作れること。
     ASSERT_TRUE(CreateWellKnownSid(WinLocalSystemSid, NULL, system_sid, &system_sid_size));
-    wchar_t wide_name[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
+    wchar_t wide_name[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
     // [状態確認] - パイプ名を UTF-16 に変換できること。
-    ASSERT_GT(MultiByteToWideChar(CP_UTF8, 0, resolved_.address, -1, wide_name, CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX),
+    ASSERT_GT(MultiByteToWideChar(CP_UTF8, 0, resolved_.address, -1, wide_name, CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE),
               0);
     const HANDLE pipe = CreateFileW(wide_name, GENERIC_READ, 0U, NULL, OPEN_EXISTING, 0U, NULL);
     ASSERT_NE(INVALID_HANDLE_VALUE, pipe); // [状態確認] - 作成ユーザーとして、パイプを開けること。

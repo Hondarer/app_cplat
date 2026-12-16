@@ -29,8 +29,8 @@ extern "C"
 
 #if defined(PLATFORM_WINDOWS)
 
-    /** Windows `_wfsopen()` 用のモード変換ワイド文字列バッファーの要素数 [wchar_t 要素数] (終端 NUL を含む) です。 */
-    #define CRT_WMODES_CAPACITY (64U)
+    /** Windows `_wfsopen()` 用のモード変換ワイド文字列バッファーの要素数 [wchar_t] (終端 NUL を含む) です。 */
+    #define CRT_WMODES_WCHAR_COUNT (64U)
 
 #endif /* PLATFORM_WINDOWS */
 

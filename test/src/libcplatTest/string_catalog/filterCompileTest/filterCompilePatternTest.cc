@@ -33,7 +33,7 @@ class filterCompilePatternTest : public Test
         std::size_t invalid_count = 0U;
 
         std::memset(&diagnostic, 0, sizeof(diagnostic));
-        (void)compile_single_line(text, image_, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U, &invalid_count);
+        (void)compile_single_line(text, image_, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U, &invalid_count);
         if (invalid_count == 0U)
         {
             return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
@@ -62,8 +62,8 @@ TEST_F(filterCompilePatternTest, pattern_constants_are_numbered_per_line)
         compile_single_line("id matches \"^FILTER\" && arg.job_name matches_i \"IMP\"",
                             image_); // [手順] - 2 つのパターンを含む条件式を指定して compile_single_line() を呼び出す。
     ASSERT_EQ(CPLAT_OK, actual_ret_compile); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
-    record = filter_test_record_address(image_, kLineWidth, 0U);
-    constants = string_catalog_filter_record_constants(record, (uint32_t)kLineWidth);
+    record = filter_test_record_address(image_, kLineSize, 0U);
+    constants = string_catalog_filter_record_constants(record, (uint32_t)kLineSize);
     string_catalog_filter_read_record_header(record, &header);
     while (offset < header.constant_size)
     {
@@ -106,7 +106,7 @@ TEST_F(filterCompilePatternTest, invalid_pattern_is_diagnosed_at_compile)
 
     // Act
     (void)compile_single_line(
-        "arg.job_name matches \"(imp\"", image_, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "arg.job_name matches \"(imp\"", image_, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &invalid_count); // [手順] - 閉じていない括弧を含むパターンを指定して compile_single_line() を呼び出す。
 
     // Assert

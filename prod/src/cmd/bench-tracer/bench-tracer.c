@@ -32,8 +32,8 @@
 /** @brief 数値引数を文字列へ変換する配列の大きさ [byte] (終端 NUL を含む) です。 */
 #define NUMBER_TEXT_SIZE 32U
 
-/** ファイル出力先の 1 世代あたり最大サイズ [byte] です。 */
-#define BENCH_TRACER_SINK_MAX_BYTES 4096U
+/** ファイル出力先の 1 世代あたりの大きさの上限 [byte] です。 */
+#define BENCH_TRACER_SINK_MAX_SIZE 4096U
 
 /** ファイル出力先の保持世代数です。 */
 #define BENCH_TRACER_SINK_GENERATIONS 3
@@ -184,7 +184,7 @@ static int run_worker(const char *path, int messages, int buffered)
         flags |= CPLAT_TRACE_FILE_SINK_OS_BUFFERED;
     }
 
-    sink = cplat_trace_file_sink_create(path, BENCH_TRACER_SINK_MAX_BYTES, BENCH_TRACER_SINK_GENERATIONS, flags);
+    sink = cplat_trace_file_sink_create(path, BENCH_TRACER_SINK_MAX_SIZE, BENCH_TRACER_SINK_GENERATIONS, flags);
     if (sink == NULL)
     {
         return 1;

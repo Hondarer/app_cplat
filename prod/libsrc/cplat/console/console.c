@@ -35,8 +35,8 @@
     #include <stdlib.h>
     #include <string.h> /* strncmp, strlen, strchr, memcpy */
 
-/* 診断ログ有効化環境変数の読み取りバッファー長 [byte] (終端 NUL を含む)。 */
-    #define CONSOLE_DIAG_ENV_VALUE_BYTES (8U)
+/* 診断ログ有効化環境変数の読み取りバッファーの容量 [byte] (終端 NUL を含む)。 */
+    #define CONSOLE_DIAG_ENV_VALUE_SIZE (8U)
 
     /**
      *  引き継ぎフラグの値 "<PID>[:<HWND>]" を複製する領域の大きさ [byte] です。\n
@@ -44,16 +44,16 @@
      */
     #define HANDOVER_VALUE_TEXT_SIZE (32U)
 
-/* 診断ログ 1 行分の組み立てバッファー長 [byte] (改行と終端 NUL を含む)。 */
-    #define CONSOLE_DIAG_LINE_BYTES (1024U)
+/* 診断ログ 1 行分の組み立てバッファーの容量 [byte] (改行と終端 NUL を含む)。 */
+    #define CONSOLE_DIAG_LINE_SIZE (1024U)
 
-/* 診断ログ本文のフォーマットバッファー長 [byte]。line より小さくして切り詰め計算を安全にする。 */
-    #define CONSOLE_DIAG_MESSAGE_BYTES (896U)
+/* 診断ログ本文のフォーマットバッファーの容量 [byte] (終端 NUL を含む)。line より小さくして切り詰め計算を安全にする。 */
+    #define CONSOLE_DIAG_MESSAGE_SIZE (896U)
 
-/* 診断ログ行末に付加する改行と終端 NUL の合計バイト数。 */
-    #define CONSOLE_DIAG_LINE_SUFFIX_BYTES (2)
+/* 診断ログ行末に付加する改行と終端 NUL の大きさ [byte] (終端 NUL を含む)。 */
+    #define CONSOLE_DIAG_LINE_SUFFIX_SIZE (2)
 
-static_assert(CONSOLE_DIAG_MESSAGE_BYTES < CONSOLE_DIAG_LINE_BYTES,
+static_assert(CONSOLE_DIAG_MESSAGE_SIZE < CONSOLE_DIAG_LINE_SIZE,
               "cplat: diag message buffer must be smaller than line buffer");
 
 static void register_console_shutdown_callback(void);
@@ -808,7 +808,7 @@ static int reopen_crt_std_fd(HANDLE handle, FILE *stream, const char *name, int 
  */
 static int console_diag_enabled(void)
 {
-    char value[CONSOLE_DIAG_ENV_VALUE_BYTES];
+    char value[CONSOLE_DIAG_ENV_VALUE_SIZE];
     DWORD len;
 
     len = GetEnvironmentVariableA(CPLAT_CONSOLE_ATTACH_DIAG_ENV, value, (DWORD)sizeof(value));
@@ -865,8 +865,8 @@ static int build_console_diag_log_path(wchar_t *path_out, size_t path_len)
 static void console_diag_write_v(const char *fmt, va_list args)
 {
     wchar_t *path = NULL;
-    char line[CONSOLE_DIAG_LINE_BYTES];
-    char message[CONSOLE_DIAG_MESSAGE_BYTES];
+    char line[CONSOLE_DIAG_LINE_SIZE];
+    char message[CONSOLE_DIAG_MESSAGE_SIZE];
     SYSTEMTIME now;
     HANDLE handle;
     DWORD written;
@@ -906,9 +906,9 @@ static void console_diag_write_v(const char *fmt, va_list args)
         return;
     }
 
-    if (prefix_len + message_len + CONSOLE_DIAG_LINE_SUFFIX_BYTES >= (int)sizeof(line))
+    if (prefix_len + message_len + CONSOLE_DIAG_LINE_SUFFIX_SIZE >= (int)sizeof(line))
     {
-        message_len = (int)sizeof(line) - prefix_len - CONSOLE_DIAG_LINE_SUFFIX_BYTES;
+        message_len = (int)sizeof(line) - prefix_len - CONSOLE_DIAG_LINE_SUFFIX_SIZE;
         if (message_len < 0)
         {
             cplat_free(path);

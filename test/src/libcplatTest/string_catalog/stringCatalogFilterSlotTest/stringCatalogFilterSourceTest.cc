@@ -436,8 +436,8 @@ TEST_F(stringCatalogFilterSourceTest, get_info_reports_each_state)
     EXPECT_EQ(published_revision, actual_published.published_revision);
     // [確認_正常系] - actual_published.line_capacity が kLineCapacity と一致すること。(行数の上限を返すことの確認)
     EXPECT_EQ((uint32_t)kLineCapacity, actual_published.line_capacity);
-    // [確認_正常系] - actual_published.line_width が kLineWidth と一致すること。(行幅を返すことの確認)
-    EXPECT_EQ((uint32_t)kLineWidth, actual_published.line_width);
+    // [確認_正常系] - actual_published.line_width が kLineSize と一致すること。(行幅を返すことの確認)
+    EXPECT_EQ((uint32_t)kLineSize, actual_published.line_width);
     // [確認_正常系] - actual_published.publisher_process_id が 0U 以外であること。(プロセス ID を返すことの確認)
     EXPECT_NE(0U, actual_published.publisher_process_id);
     // [確認_正常系] - (long long)actual_published.published_realtime.tv_sec が 0 以外であること。(実時刻を返すことの確認)

@@ -49,20 +49,29 @@
     /** sd_notify の通知文を組み立てる配列の大きさ [byte] (終端 NUL を含む)。 */
     #define SD_NOTIFY_MESSAGE_SIZE 512U
 
-    /** サービス名を複製する配列の大きさ [byte] (終端 NUL を含む)。 */
-    #define SVC_NAME_BUFFER_SIZE 256U
+    /** サービス名を複製する配列の容量 [byte] (終端 NUL を含む)。 */
+    #define SVC_NAME_SIZE 256U
 
     /** ユニット ファイルのパスを格納する配列の大きさ [byte] (終端 NUL を含む)。 */
     #define SYSTEMD_UNIT_PATH_SIZE 512U
 
     /** ユニット ファイルの内容のうち、実行ファイル パス以外の分の大きさ [byte]。 */
-    #define UNIT_CONTENT_EXTRA_BYTES 2048U
+    #define UNIT_CONTENT_EXTRA_SIZE 2048U
+
+    /** ユニット ファイルの内容の容量 [byte] (終端 NUL を含む)。 */
+    #define UNIT_CONTENT_SIZE (CPLAT_SERVICE_EXEC_PATH_SIZE + UNIT_CONTENT_EXTRA_SIZE)
+
+    /** ExecStart の行のうち、実行ファイル パス以外の分の大きさ [byte]。 */
+    #define EXEC_START_EXTRA_SIZE 512U
+
+    /** ExecStart の行の容量 [byte] (終端 NUL を含む)。 */
+    #define EXEC_START_LINE_SIZE (CPLAT_SERVICE_EXEC_PATH_SIZE + EXEC_START_EXTRA_SIZE)
 
     /** systemd の時間指定 (符号なし 64 ビットの 10 進数と単位) を格納する配列の大きさ [byte] (終端 NUL を含む)。 */
     #define SYSTEMD_TIMESPAN_TEXT_SIZE 32U
 
-    /** エラー メッセージ整形用バッファーの大きさ [byte]。 */
-    #define ERR_MSG_BUFFER_SIZE 256U
+    /** エラー メッセージ整形用バッファーの容量 [byte] (終端 NUL を含む)。 */
+    #define ERR_MSG_SIZE 256U
 
     /*
      * systemctl stop の実行の期限 [s]。--no-block を付けないため、停止のジョブの完了まで待つ。
@@ -98,7 +107,7 @@ typedef struct systemctl_version_capture
     int unused;                             /**< 8 [byte] アラインメント用の明示パディングです。値は参照しません。 */
 } systemctl_version_capture;
 
-static_assert((sizeof(SYSTEMD_UNIT_DIR) - 1U) + 1U + (SVC_NAME_BUFFER_SIZE - 1U) + (sizeof(".service") - 1U) + 1U <=
+static_assert((sizeof(SYSTEMD_UNIT_DIR) - 1U) + 1U + (SVC_NAME_SIZE - 1U) + (sizeof(".service") - 1U) + 1U <=
                   SYSTEMD_UNIT_PATH_SIZE,
               "unit path buffer must hold SYSTEMD_UNIT_DIR and the longest service name");
 
@@ -373,16 +382,16 @@ int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit
 
 int cplat_internal_service_os_install(const cplat_service_definition *def, const cplat_service_install_options *options)
 {
-    char exec_path[CPLAT_SERVICE_EXEC_PATH_MAX];
+    char exec_path[CPLAT_SERVICE_EXEC_PATH_SIZE];
     char unit_path[SYSTEMD_UNIT_PATH_SIZE];
-    char unit_content[CPLAT_SERVICE_EXEC_PATH_MAX + UNIT_CONTENT_EXTRA_BYTES];
-    char svc_name_buf[SVC_NAME_BUFFER_SIZE];
+    char unit_content[UNIT_CONTENT_SIZE];
+    char svc_name_buf[SVC_NAME_SIZE];
     char start_limit_section[128];
     char restart_section[128];
     char watchdog_section[64];
     char oom_section[128];
-    char exec_start_line[CPLAT_SERVICE_EXEC_PATH_MAX + 512U];
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char exec_start_line[EXEC_START_LINE_SIZE];
+    char err_msg[ERR_MSG_SIZE];
     char restart_delay_text[SYSTEMD_TIMESPAN_TEXT_SIZE];
     char start_limit_interval_text[SYSTEMD_TIMESPAN_TEXT_SIZE];
     char watchdog_timeout_text[SYSTEMD_TIMESPAN_TEXT_SIZE];
@@ -632,8 +641,8 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
 int cplat_internal_service_os_uninstall(const cplat_service_definition *def)
 {
     char unit_path[SYSTEMD_UNIT_PATH_SIZE];
-    char svc_name_buf[SVC_NAME_BUFFER_SIZE];
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char svc_name_buf[SVC_NAME_SIZE];
+    char err_msg[ERR_MSG_SIZE];
     char *argv_stop[] = {"systemctl", "stop", svc_name_buf, NULL};
     char *argv_disable[] = {"systemctl", "disable", svc_name_buf, NULL};
     char *argv_daemon_reload[] = {"systemctl", "daemon-reload", NULL};
@@ -972,7 +981,7 @@ static void trace_notify_failure(const char *message, const int result)
 {
     if (result < 0)
     {
-        char err_msg[ERR_MSG_BUFFER_SIZE];
+        char err_msg[ERR_MSG_SIZE];
         format_errno_message(-result, err_msg, sizeof(err_msg));
 
         /* トレースは補助の記録であり、出力の失敗で処理を変えないため、戻り値は明示的に破棄する。 */

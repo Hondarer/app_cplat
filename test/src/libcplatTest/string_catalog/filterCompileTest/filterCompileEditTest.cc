@@ -17,9 +17,9 @@ TEST_F(filterCompileEditTest, insert_line_at_head_and_tail_are_reflected)
 {
     // Arrange
     static unsigned char image[kImageSize];
-    char actual_line0[kLineWidth];
-    char actual_line1[kLineWidth];
-    char actual_line2[kLineWidth];
+    char actual_line0[kLineSize];
+    char actual_line1[kLineSize];
+    char actual_line2[kLineSize];
     int actual_insert_head_ret;
     int actual_insert_tail_ret;
 
@@ -66,8 +66,8 @@ TEST_F(filterCompileEditTest, compile_line_replaces_only_target_line)
     // Arrange
     static unsigned char image[kImageSize];
     const char *lines[] = {"key == 1", "key == 2"};
-    char actual_line0[kLineWidth];
-    char actual_line1[kLineWidth];
+    char actual_line0[kLineSize];
+    char actual_line1[kLineSize];
     int actual_ret;
 
     // [状態] - 2 行の条件式をコンパイルする。
@@ -158,19 +158,19 @@ TEST_F(filterCompileEditTest, malformed_insert_line_leaves_image_unchanged)
 TEST_F(filterCompileEditTest, insert_line_at_full_capacity_returns_storage_full)
 {
     // Arrange
-    static unsigned char image[CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineWidth)];
+    static unsigned char image[CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineSize)];
     int actual_ret;
 
     // [状態] - 行数の上限 1 いっぱいまで条件式を格納する。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineWidth),
-                                            kLineWidth, 1U));
+    ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineSize),
+                                            kLineSize, 1U));
 
     // Pre-Assert
 
     // Act
     actual_ret = cplat_string_catalog_filter_insert_line(
-        image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineWidth), 1U, "key == 2",
+        image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(1U, kLineSize), 1U, "key == 2",
         nullptr); // [手順] - 上限に達した状態で末尾を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
 
     // Assert

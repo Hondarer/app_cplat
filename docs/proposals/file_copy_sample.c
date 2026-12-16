@@ -47,12 +47,12 @@
 /* ------------------------------------------------------------------------- */
 
 /*
- *  転送バッファーのサイズです。
+ *  転送バッファーの大きさ [byte] です。
  *  1 回開いて全体を 1 度だけ通す逐次処理では、ブロック単位の読み書きが最良であり、
  *  64 KB 程度をまとめる指針に従います。
  *  see: app/cplat/docs/fileio-api-selection-guideline.md の「判断手順」
  */
-#define SAMPLE_COPY_BUFFER_SIZE ((size_t)64 * 1024)
+#define SAMPLE_COPY_CHUNK_SIZE ((size_t)64 * 1024)
 
 /* ------------------------------------------------------------------------- */
 /*  公開関数のプロトタイプ (app へ移す際は公開ヘッダーへ移動する)            */
@@ -191,7 +191,7 @@ static int copy_verified(const char *from_path, const char *to_path, int64_t exp
     cplat_file_init(&from_file);
     cplat_file_init(&to_file);
 
-    buffer = (uint8_t *)cplat_calloc(SAMPLE_COPY_BUFFER_SIZE, sizeof(*buffer));
+    buffer = (uint8_t *)cplat_calloc(SAMPLE_COPY_CHUNK_SIZE, sizeof(*buffer));
     if (buffer == NULL)
     {
         return SAMPLE_ERR_OUT_OF_MEMORY;
@@ -222,7 +222,7 @@ static int copy_verified(const char *from_path, const char *to_path, int64_t exp
         goto cleanup;
     }
 
-    result = copy_content(&from_file, &to_file, buffer, SAMPLE_COPY_BUFFER_SIZE, expected_size, detail);
+    result = copy_content(&from_file, &to_file, buffer, SAMPLE_COPY_CHUNK_SIZE, expected_size, detail);
     if (result != SAMPLE_OK)
     {
         goto cleanup;

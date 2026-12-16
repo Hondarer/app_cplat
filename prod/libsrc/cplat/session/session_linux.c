@@ -58,6 +58,12 @@
     /** `/run/user/<uid>` を組み立てる配列の大きさ [byte] (uid は 10 桁以内)。 */
     #define SESSION_LINUX_RUNTIME_DIR_SIZE 32U
 
+    /** バスのパスのうち、実行時ディレクトリ以外の分 ("unix:path=" を除く "/bus" の余裕) の大きさ [byte]。 */
+    #define SESSION_LINUX_BUS_SUFFIX_SIZE 16U
+
+    /** バスのパスの容量 [byte] (終端 NUL を含む)。 */
+    #define SESSION_LINUX_BUS_PATH_SIZE (SESSION_LINUX_RUNTIME_DIR_SIZE + SESSION_LINUX_BUS_SUFFIX_SIZE)
+
 /**
  *  @brief          sd-login の関数の失敗を詳細へ記録し、結果コードを返します。
  *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
@@ -490,7 +496,7 @@ static void session_linux_free_ids(char **ids)
 static int session_linux_build_session_env(const cplat_session_id *session_id, const uid_t uid, char ***env_out)
 {
     char runtime_dir[SESSION_LINUX_RUNTIME_DIR_SIZE];
-    char bus_path[SESSION_LINUX_RUNTIME_DIR_SIZE + 16U];
+    char bus_path[SESSION_LINUX_BUS_PATH_SIZE];
     char *display = NULL;
     char **env;
     size_t count = 0U;

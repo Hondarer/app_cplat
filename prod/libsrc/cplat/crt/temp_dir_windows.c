@@ -30,17 +30,17 @@
     #include <errno.h>
     #include <string.h>
 
-/* OS の一時ディレクトリの関数が返せる最大の長さ (終端を含まない)。MAX_PATH + 1。 */
-    #define TEMP_DIR_OS_RESULT_MAX ((size_t)MAX_PATH + 1U)
+/* OS の一時ディレクトリの関数が返せる長さの上限 [wchar_t] (終端 NUL を含まない)。MAX_PATH + 1。 */
+    #define TEMP_DIR_OS_RESULT_MAX_WCHAR_LEN ((size_t)MAX_PATH + 1U)
 
 /* GetFullPathNameW の長さの照会と取得の間に結果が伸びた場合に、取得をやり直す最大の回数。 */
     #define TEMP_DIR_FULL_ATTEMPT_MAX 3
 
 /*
- * 環境変数の値と完全なパスを、ヒープを確保せずに受ける領域の要素数。
+ * 環境変数の値と完全なパスを、ヒープを確保せずに受ける領域の要素数 [wchar_t] (終端 NUL を含む)。
  * 終端と末尾の区切りを含めて、OS の関数の返せる長さ (MAX_PATH + 1) を判定できる大きさとする。
  */
-    #define TEMP_DIR_STACK_CAPACITY ((size_t)MAX_PATH + 3U)
+    #define TEMP_DIR_STACK_WCHAR_COUNT ((size_t)MAX_PATH + 3U)
 
 static void resolve_temp_path_fn(void);
 static DWORD call_temp_path_api(DWORD capacity, LPWSTR buffer);
@@ -328,8 +328,8 @@ static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *
  */
 static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_error *detail_out)
 {
-    wchar_t value_stack[TEMP_DIR_STACK_CAPACITY];
-    wchar_t full_stack[TEMP_DIR_STACK_CAPACITY];
+    wchar_t value_stack[TEMP_DIR_STACK_WCHAR_COUNT];
+    wchar_t full_stack[TEMP_DIR_STACK_WCHAR_COUNT];
     const wchar_t *value = NULL;
     wchar_t *value_heap = NULL;
     wchar_t *full = NULL;
@@ -339,10 +339,10 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_er
     int rc;
 
     /* GetTempPath2W / GetTempPathW と同じく、TMP、TEMP の順に調べる。 */
-    rc = read_env(L"TMP", value_stack, (DWORD)TEMP_DIR_STACK_CAPACITY, &value, &value_heap, detail_out);
+    rc = read_env(L"TMP", value_stack, (DWORD)TEMP_DIR_STACK_WCHAR_COUNT, &value, &value_heap, detail_out);
     if (rc == CPLAT_OK && value == NULL)
     {
-        rc = read_env(L"TEMP", value_stack, (DWORD)TEMP_DIR_STACK_CAPACITY, &value, &value_heap, detail_out);
+        rc = read_env(L"TEMP", value_stack, (DWORD)TEMP_DIR_STACK_WCHAR_COUNT, &value, &value_heap, detail_out);
     }
 
     if (rc != CPLAT_OK || value == NULL)
@@ -350,7 +350,7 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_er
         return rc;
     }
 
-    written = GetFullPathNameW(value, (DWORD)TEMP_DIR_STACK_CAPACITY, full_stack, NULL);
+    written = GetFullPathNameW(value, (DWORD)TEMP_DIR_STACK_WCHAR_COUNT, full_stack, NULL);
     if (written == 0U)
     {
         /* 完全なパスにできない値は、OS の関数の扱いに任せる。 */
@@ -358,7 +358,7 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_er
         return CPLAT_OK;
     }
 
-    if (written < (DWORD)TEMP_DIR_STACK_CAPACITY)
+    if (written < (DWORD)TEMP_DIR_STACK_WCHAR_COUNT)
     {
         full_length = (size_t)written;
         total = full_length;
@@ -367,7 +367,7 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_er
             total += 1U;
         }
 
-        if (total <= TEMP_DIR_OS_RESULT_MAX)
+        if (total <= TEMP_DIR_OS_RESULT_MAX_WCHAR_LEN)
         {
             cplat_free(value_heap);
             return CPLAT_OK;

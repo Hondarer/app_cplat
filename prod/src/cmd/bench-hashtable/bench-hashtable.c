@@ -31,11 +31,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-/** @brief キー 1 件あたりのストレージ確保量 [byte] です。 */
-#define BENCH_KEY_BYTES 16U
+/** @brief キー 1 件あたりのストレージ確保の大きさ [byte] です。 */
+#define BENCH_KEY_SIZE 16U
 
-/** @brief 値 1 件あたりのストレージ確保量 [byte] です。 */
-#define BENCH_VALUE_BYTES 24U
+/** @brief 値 1 件あたりのストレージ確保の大きさ [byte] です。 */
+#define BENCH_VALUE_SIZE 24U
 
 /** @brief 1 ケースあたりの試行回数です。 */
 #define BENCH_TRIALS 5U
@@ -80,8 +80,8 @@ static_assert(BENCH_TEXT_SIZE >= (6U + 20U + 1U), "\"value-\" と size_t 最大 
  */
 #define BENCH_DEFAULT_MAX_CAPACITY 16384U
 
-/** @brief --max-capacity のヘルプ説明文を組み立てる作業配列の大きさ [byte] です。 */
-#define BENCH_HELP_DESC_BYTES 128U
+/** @brief --max-capacity のヘルプ説明文を組み立てる作業配列の容量 [byte] (終端 NUL を含む) です。 */
+#define BENCH_HELP_DESC_SIZE 128U
 
 static_assert(BENCH_LIFETIME >= 2U, "lifetime must be at least 2");
 static_assert(BENCH_LIFETIME < (unsigned int)CPLAT_HASHTABLE_LIFETIME_INFINITE,
@@ -408,8 +408,8 @@ static void bench_make_config(size_t capacity, cplat_hashtable_config *config_ou
     config_out->capacity = capacity;
     config_out->key_type = CPLAT_HASHTABLE_FIELD_VARIABLE_STRING;
     config_out->value_type = CPLAT_HASHTABLE_FIELD_VARIABLE_STRING;
-    config_out->key_storage_size = capacity * BENCH_KEY_BYTES;
-    config_out->value_storage_size = capacity * BENCH_VALUE_BYTES;
+    config_out->key_storage_size = capacity * BENCH_KEY_SIZE;
+    config_out->value_storage_size = capacity * BENCH_VALUE_SIZE;
     config_out->lifetime = (unsigned char)BENCH_LIFETIME;
 }
 
@@ -626,11 +626,11 @@ static int bench_run_case(FILE *csv, const bench_hashtable_case *item)
 
 static int register_options(bench_hashtable_options *options)
 {
-    char max_cap_desc[BENCH_HELP_DESC_BYTES];
+    char max_cap_desc[BENCH_HELP_DESC_SIZE];
 
     /*
      * 書式結果の最大長は固定文言 64 [byte] + uint 最大 10 桁 × 2 + NUL 1 = 85 [byte] であり、
-     * BENCH_HELP_DESC_BYTES (128) に収まって切り詰めが起きないため、戻り値は明示的に破棄する。
+     * BENCH_HELP_DESC_SIZE (128) に収まって切り詰めが起きないため、戻り値は明示的に破棄する。
      */
     (void)snprintf(max_cap_desc, sizeof(max_cap_desc), "largest number of slots to measure (default %u, minimum %u)",
                    BENCH_DEFAULT_MAX_CAPACITY, BENCH_MIN_CAPACITY);

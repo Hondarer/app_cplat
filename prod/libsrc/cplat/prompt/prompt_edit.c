@@ -222,9 +222,9 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
         resolved_max_bytes = CPLAT_PROMPT_INPUT_BYTES_DEFAULT;
     }
 
-    if (resolved_max_bytes < CPLAT_PROMPT_EDIT_CAPACITY_MIN_BYTES)
+    if (resolved_max_bytes < CPLAT_PROMPT_EDIT_MIN_SIZE)
     {
-        resolved_max_bytes = CPLAT_PROMPT_EDIT_CAPACITY_MIN_BYTES;
+        resolved_max_bytes = CPLAT_PROMPT_EDIT_MIN_SIZE;
     }
 
     /* 初期容量が未指定の場合は既定値を補い、最小 2 [byte] から最大容量の範囲に収める。 */
@@ -233,9 +233,9 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
         resolved_initial_capacity = initial_capacity_default;
     }
 
-    if (resolved_initial_capacity < CPLAT_PROMPT_EDIT_CAPACITY_MIN_BYTES)
+    if (resolved_initial_capacity < CPLAT_PROMPT_EDIT_MIN_SIZE)
     {
-        resolved_initial_capacity = CPLAT_PROMPT_EDIT_CAPACITY_MIN_BYTES;
+        resolved_initial_capacity = CPLAT_PROMPT_EDIT_MIN_SIZE;
     }
 
     if (resolved_initial_capacity > resolved_max_bytes)

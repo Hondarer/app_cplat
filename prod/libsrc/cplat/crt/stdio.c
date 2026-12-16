@@ -106,7 +106,7 @@ FILE *cplat_fopen(const char *path, const char *modes, cplat_error *detail_out)
 #elif defined(PLATFORM_WINDOWS)
     {
         wchar_t *wpath = NULL;
-        wchar_t wmodes[CRT_WMODES_CAPACITY];
+        wchar_t wmodes[CRT_WMODES_WCHAR_COUNT];
         FILE *fp = NULL;
         errno_t err;
         size_t converted;
@@ -180,7 +180,7 @@ FILE *cplat_freopen(const char *path, const char *modes, FILE *stream, cplat_err
 #elif defined(PLATFORM_WINDOWS)
     {
         wchar_t *wpath = NULL;
-        wchar_t wmodes[CRT_WMODES_CAPACITY];
+        wchar_t wmodes[CRT_WMODES_WCHAR_COUNT];
         FILE *new_fp = NULL;
         errno_t err;
         size_t converted;

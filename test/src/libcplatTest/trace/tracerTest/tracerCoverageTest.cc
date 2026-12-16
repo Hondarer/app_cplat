@@ -613,7 +613,7 @@ TEST_F(tracerCoverageTest, snprintf_and_hex_edge_paths)
     hex_long = test_tracer_hex_write_impl(
         handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data),
         long_label
-            .c_str()); // [手順] - MAX_BODY に近い長さの label を指定して test_tracer_hex_write_impl() を呼び出す。
+            .c_str()); // [手順] - MESSAGE_BODY_MAX_LEN に近い長さの label を指定して test_tracer_hex_write_impl() を呼び出す。
     hex_mid = test_tracer_hex_write_impl(
         handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, 400U,
         mid_label

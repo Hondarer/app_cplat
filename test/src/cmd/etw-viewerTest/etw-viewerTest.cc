@@ -172,7 +172,7 @@ TEST_F(etw_viewerTest, main_rejects_out_of_range_pid)
 TEST_F(etw_viewerTest, build_default_session_name_formats_process_id)
 {
     // Arrange
-    char buffer[ETW_VIEWER_SESSION_NAME_MAX];
+    char buffer[ETW_VIEWER_SESSION_NAME_SIZE];
 
     // Pre-Assert
 

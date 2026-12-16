@@ -102,8 +102,8 @@ static_assert(SVC_WATCHDOG_CHECK_DIVISOR >= 2U, "watchdog check interval must be
     #define LOGIND_PROPERTY_ACTIVE    "Active"
     #define LOGIND_PROPERTY_LOCKED    "LockedHint"
 
-    /** エラー メッセージ整形用バッファーの大きさ [byte]。 */
-    #define ERR_MSG_BUFFER_SIZE 256U
+    /** エラー メッセージ整形用バッファーの容量 [byte] (終端 NUL を含む)。 */
+    #define ERR_MSG_SIZE 256U
 
 typedef enum svc_linux_events_init_state
 {
@@ -526,7 +526,7 @@ static void acquire_inhibit_lock_sync(svc_inhibit_lock *lock)
     sd_bus_error error = SD_BUS_ERROR_NULL;
     sd_bus_message *m = NULL;
     sd_bus_message *reply = NULL;
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char err_msg[ERR_MSG_SIZE];
     int rc;
 
     lock->fd = -1;
@@ -608,7 +608,7 @@ static void cancel_inhibit_request(svc_inhibit_lock *lock)
 static void request_inhibit_lock_async(svc_inhibit_lock *lock)
 {
     sd_bus_message *m = NULL;
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char err_msg[ERR_MSG_SIZE];
     int rc;
 
     if ((lock->fd >= 0) || (lock->slot != NULL))
@@ -819,7 +819,7 @@ static void record_existing_sessions(void)
     count = sd_get_sessions(&sessions);
     if (count < 0)
     {
-        char err_msg[ERR_MSG_BUFFER_SIZE];
+        char err_msg[ERR_MSG_SIZE];
 
         format_errno_message(-count, err_msg, sizeof(err_msg));
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
@@ -1135,7 +1135,7 @@ static int on_watchdog_timer(sd_event_source *source, uint64_t usec, void *userd
     int trace_stall_allowed;
     int notify_result = 0;
     int trace_stall = 0;
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char err_msg[ERR_MSG_SIZE];
 
     (void)userdata;
 
@@ -1195,7 +1195,7 @@ static int setup_watchdog_timer(void)
 {
     uint64_t watchdog_usec = 0U;
     uint64_t now = 0U;
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char err_msg[ERR_MSG_SIZE];
     int rc;
 
     rc = sd_watchdog_enabled(0, &watchdog_usec);
@@ -1254,7 +1254,7 @@ static int setup_watchdog_timer(void)
 
 static void setup_bus_monitoring(void)
 {
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char err_msg[ERR_MSG_SIZE];
     int rc;
 
     rc = sd_bus_open_system(&s_ctx.bus);
@@ -1369,7 +1369,7 @@ static void release_event_loop(void)
 
 static int setup_required_sources(void)
 {
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char err_msg[ERR_MSG_SIZE];
     int rc;
 
     rc = sd_event_new(&s_ctx.event);
@@ -1420,7 +1420,7 @@ static int setup_required_sources(void)
 
 static void events_thread_func(void *arg)
 {
-    char err_msg[ERR_MSG_BUFFER_SIZE];
+    char err_msg[ERR_MSG_SIZE];
     int rc;
 
     (void)arg;

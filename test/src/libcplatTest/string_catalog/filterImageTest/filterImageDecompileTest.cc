@@ -26,7 +26,7 @@ bool decompiled_text_recompiles_to_same_bytes(const void *original_image, std::s
     int recompile_ret;
 
     decompile_ret =
-        cplat_string_catalog_filter_decompile_line(original_image, kImageSize, line_index, decoded, kLineWidth);
+        cplat_string_catalog_filter_decompile_line(original_image, kImageSize, line_index, decoded, kLineSize);
     if (decompile_ret != CPLAT_OK)
     {
         return false;
@@ -37,9 +37,9 @@ bool decompiled_text_recompiles_to_same_bytes(const void *original_image, std::s
         return false;
     }
 
-    original_record = filter_test_record_address(original_image, kLineWidth, line_index);
-    recompiled_record = filter_test_record_address(recompiled_image, kLineWidth, 0U);
-    return std::memcmp(original_record, recompiled_record, CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(kLineWidth)) == 0;
+    original_record = filter_test_record_address(original_image, kLineSize, line_index);
+    recompiled_record = filter_test_record_address(recompiled_image, kLineSize, 0U);
+    return std::memcmp(original_record, recompiled_record, CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(kLineSize)) == 0;
 }
 } // namespace
 
@@ -52,7 +52,7 @@ TEST_F(filterImageDecompileTest, decompile_then_recompile_matches_original_bytes
         "key in [1, 2, 3]",   "arg.priority between -5 and 10", "category == 0x03", "arg.ratio == 1.5",
         "arg.command == 's'", "arg.job_name == \"a\\\"b\\nc\"", "has(arg[45])",
     };
-    char decoded[kLineWidth];
+    char decoded[kLineSize];
     int actual_compile_ret;
     bool actual_matches_in;
     bool actual_matches_between;
@@ -107,7 +107,7 @@ TEST_F(filterImageDecompileTest, not_of_predicate_is_decompiled_with_parenthesis
 {
     // Arrange
     static unsigned char image[kImageSize];
-    char actual_text[kLineWidth];
+    char actual_text[kLineSize];
     int actual_compile_ret;
     int actual_decompile_ret;
 
@@ -132,7 +132,7 @@ TEST_F(filterImageDecompileTest, right_grouped_and_chain_keeps_parenthesis)
 {
     // Arrange
     static unsigned char image[kImageSize];
-    char actual_text[kLineWidth];
+    char actual_text[kLineSize];
     int actual_compile_ret;
     int actual_decompile_ret;
 

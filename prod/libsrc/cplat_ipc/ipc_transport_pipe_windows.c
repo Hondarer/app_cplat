@@ -62,7 +62,7 @@ struct cplat_ipc_internal_transport_conn
 
 struct cplat_ipc_internal_transport_listener
 {
-    char address[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
+    char address[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
     HANDLE first_pipe;
 };
 

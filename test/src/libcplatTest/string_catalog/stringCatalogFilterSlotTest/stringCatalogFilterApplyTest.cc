@@ -24,7 +24,7 @@ class stringCatalogFilterApplyTest : public Test
         // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_trace_catalog(), filter_test_trace_key_names(),
-                                filter_test_trace_key_name_count(), nullptr, kLineCapacity, kLineWidth, &slot_));
+                                filter_test_trace_key_name_count(), nullptr, kLineCapacity, kLineSize, &slot_));
     }
     // [サブ手順終了]
 
@@ -387,12 +387,12 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_structurally_broken_image_keeps_
     // [状態] - 別の内容をコンパイルする。
     // [状態確認] - 別の内容をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", broken_image));
-    record = filter_test_record_address(broken_image, kLineWidth, 0U);
+    record = filter_test_record_address(broken_image, kLineSize, 0U);
     string_catalog_filter_read_instruction(record, 0U, &instruction);
     instruction.opcode = 0x7FU;
     string_catalog_filter_write_instruction(record, 0U, &instruction); // [状態] - 命令の種類を存在しない値にする。
     string_catalog_filter_read_record_header(record, &record_header);
-    record_header.line_hash = string_catalog_filter_compute_line_hash(record, (uint32_t)kLineWidth);
+    record_header.line_hash = string_catalog_filter_compute_line_hash(record, (uint32_t)kLineSize);
     string_catalog_filter_write_record_header(record, &record_header);
     string_catalog_filter_read_image_header(broken_image, &image_header);
     string_catalog_filter_update_content_hash(broken_image, &image_header); // [状態] - ハッシュ値を計算し直す。
@@ -502,9 +502,9 @@ TEST_F(stringCatalogFilterApplyTest, lines_beyond_64_are_evaluated)
 {
     // Arrange
     constexpr std::size_t kWideCapacity = 130U;
-    constexpr std::size_t kWideImageSize = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(kWideCapacity, kLineWidth);
+    constexpr std::size_t kWideImageSize = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(kWideCapacity, kLineSize);
     static unsigned char image[kWideImageSize];
-    static char rows[kWideCapacity][kLineWidth];
+    static char rows[kWideCapacity][kLineSize];
     cplat_string_catalog_filter_slot *wide_slot = nullptr;
     cplat_string_catalog_filter_line_error actual_last_error = CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX;
     char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
@@ -515,15 +515,15 @@ TEST_F(stringCatalogFilterApplyTest, lines_beyond_64_are_evaluated)
     std::memset(rows, 0, sizeof(rows));
     for (std::size_t index = 0; index < kWideCapacity; index++)
     {
-        (void)std::snprintf(rows[index], kLineWidth, "arg.worker_index == %zu", 1000U + index);
+        (void)std::snprintf(rows[index], kLineSize, "arg.worker_index == %zu", 1000U + index);
     }
     // [状態] - 130 行の条件式をコンパイルする。
     // [状態確認] - cplat_string_catalog_filter_compile() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_compile(&rows[0][0], kWideCapacity, kLineWidth, kWideCapacity,
-                                                            image, sizeof(image), nullptr, 0U, &invalid_count));
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_compile(&rows[0][0], kWideCapacity, kLineSize, kWideCapacity, image,
+                                                            sizeof(image), nullptr, 0U, &invalid_count));
     // [状態] - 行数の上限 130 のスロットを作成する。
     // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kWideCapacity, kLineWidth, &wide_slot));
+    ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kWideCapacity, kLineSize, &wide_slot));
     // [状態] - 130 行を適用する。
     // [状態確認] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(wide_slot, image, sizeof(image), nullptr, 0U, nullptr));

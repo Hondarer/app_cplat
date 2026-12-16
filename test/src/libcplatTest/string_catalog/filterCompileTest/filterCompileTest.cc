@@ -53,7 +53,7 @@ TEST_F(filterCompileTest, lexical_errors_are_diagnosed)
 
     // Act
     actual_ret = compile_single_line(
-        "id == \"abc", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "id == \"abc", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - 閉じない引用符の行を指定して compile_single_line() を呼び出す。
 
     // Assert
@@ -68,7 +68,7 @@ TEST_F(filterCompileTest, lexical_errors_are_diagnosed)
 
     // Act_2
     actual_ret = compile_single_line(
-        "key == 0x", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "key == 0x", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - 0x の後に桁がない行を指定して compile_single_line() を呼び出す。
 
     // Assert_2
@@ -82,7 +82,7 @@ TEST_F(filterCompileTest, lexical_errors_are_diagnosed)
 
     // Act_3
     actual_ret = compile_single_line(
-        "key == -0x1", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "key == -0x1", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - 符号付き 16 進数の行を指定して compile_single_line() を呼び出す。
 
     // Assert_3
@@ -108,7 +108,7 @@ TEST_F(filterCompileTest, syntax_errors_are_diagnosed)
 
     // Act
     actual_ret = compile_single_line(
-        "key == 1 &&", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "key == 1 &&", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - 右辺が続かない "&&" の行を指定して compile_single_line() を呼び出す。
 
     // Assert
@@ -122,7 +122,7 @@ TEST_F(filterCompileTest, syntax_errors_are_diagnosed)
 
     // Act_2
     actual_ret = compile_single_line(
-        "x.y", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "x.y", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - key/id/category/arg のいずれでもない識別子の行を指定して compile_single_line() を呼び出す。
 
     // Assert_2
@@ -148,7 +148,7 @@ TEST_F(filterCompileTest, type_mismatch_errors_are_diagnosed)
 
     // Act
     actual_ret = compile_single_line(
-        "category starts_with \"x\"", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "category starts_with \"x\"", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - 数値フィールドへ文字列演算子を使う行を指定して compile_single_line() を呼び出す。
 
     // Assert
@@ -160,7 +160,7 @@ TEST_F(filterCompileTest, type_mismatch_errors_are_diagnosed)
 
     // Act_2
     actual_ret = compile_single_line(
-        "id < 3", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "id < 3", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - 文字列フィールドへ大小比較を使う行を指定して compile_single_line() を呼び出す。
 
     // Assert_2
@@ -172,7 +172,7 @@ TEST_F(filterCompileTest, type_mismatch_errors_are_diagnosed)
 
     // Act_3
     actual_ret = compile_single_line(
-        "key == null", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "key == null", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - null と比較できないフィールドへ null を使う行を指定して compile_single_line() を呼び出す。
 
     // Assert_3
@@ -196,7 +196,7 @@ TEST_F(filterCompileTest, argument_index_limit_exceeded_is_diagnosed)
 
     // Act
     actual_ret = compile_single_line(
-        "arg[50] == 1", image, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U,
+        "arg[50] == 1", image, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - 引数個数の上限 (50) と同じ添字の行を指定して compile_single_line() を呼び出す。
 
     // Assert
@@ -210,7 +210,7 @@ TEST_F(filterCompileTest, argument_index_limit_exceeded_is_diagnosed)
 TEST_F(filterCompileTest, line_capacity_exceeded_is_diagnosed)
 {
     // Arrange
-    static unsigned char image[CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(2U, kLineWidth)];
+    static unsigned char image[CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(2U, kLineSize)];
     const char *lines[] = {"key == 1", "key == 2", "key == 3"};
     cplat_string_catalog_filter_diagnostic diagnostic;
     cplat_string_catalog_filter_info actual_info;
@@ -221,10 +221,10 @@ TEST_F(filterCompileTest, line_capacity_exceeded_is_diagnosed)
 
     // Act
     actual_compile_ret = compile_lines(
-        lines, 3U, image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(2U, kLineWidth), kLineWidth, 2U, &diagnostic, 1U,
+        lines, 3U, image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(2U, kLineSize), kLineSize, 2U, &diagnostic, 1U,
         &actual_invalid_count); // [手順] - 行数の上限 2 に対し、有効な行を 3 行指定して compile_lines() を呼び出す。
     (void)cplat_string_catalog_filter_get_info(
-        image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(2U, kLineWidth),
+        image, CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(2U, kLineSize),
         &actual_info); // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_get_info() を呼び出す。
 
     // Assert
@@ -264,7 +264,7 @@ TEST_F(filterCompileTest, out_of_range_width_or_capacity_returns_invalid_argumen
 {
     // Arrange
     unsigned char image[kImageSize];
-    char row[kLineWidth];
+    char row[kLineSize];
     int actual_ret_narrow_width;
     int actual_ret_wide_width;
     int actual_ret_zero_capacity;
@@ -284,10 +284,10 @@ TEST_F(filterCompileTest, out_of_range_width_or_capacity_returns_invalid_argumen
         row, 1U, CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX + 1U, kLineCapacity, image, kImageSize, nullptr, 0U,
         &invalid_count); // [手順] - 行幅の上限より 1 大きい行幅を指定して cplat_string_catalog_filter_compile() を呼び出す。
     actual_ret_zero_capacity = cplat_string_catalog_filter_compile(
-        row, 1U, kLineWidth, 0U, image, kImageSize, nullptr, 0U,
+        row, 1U, kLineSize, 0U, image, kImageSize, nullptr, 0U,
         &invalid_count); // [手順] - 行数の上限 0 を指定して cplat_string_catalog_filter_compile() を呼び出す。
     actual_ret_large_capacity = cplat_string_catalog_filter_compile(
-        row, 1U, kLineWidth, CPLAT_STRING_CATALOG_FILTER_LINE_MAX + 1U, image, kImageSize, nullptr, 0U,
+        row, 1U, kLineSize, CPLAT_STRING_CATALOG_FILTER_LINE_MAX + 1U, image, kImageSize, nullptr, 0U,
         &invalid_count); // [手順] - 行数の上限より 1 大きい行数上限を指定して cplat_string_catalog_filter_compile() を呼び出す。
 
     // Assert

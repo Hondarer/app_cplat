@@ -37,8 +37,11 @@
 
 #include "sym_loader_internal.h"
 
-/** 設定名として解決できる終端を除く最大バイト数です。CPLAT_SYM_LOADER_NAME_MAX とは別です。 */
-#define CONFIGURED_NAME_LIMIT 255u
+/** 設定名として解決できる長さの上限 [byte] (終端 NUL を含まない) です。CPLAT_SYM_LOADER_NAME_MAX とは別です。 */
+#define CONFIGURED_NAME_MAX_LEN 255u
+
+/** 設定名に拡張子を付けた名前の容量 [byte] (終端 NUL を含む) です。 */
+#define LIB_WITH_EXT_SIZE (CONFIGURED_NAME_MAX_LEN + (sizeof(k_module_ext) - 1U) + 1U)
 
 /** キャッシュ エントリのロックの初期化状態です。 */
 enum sym_loader_lock_state
@@ -476,7 +479,7 @@ static int pending_has_both_default(const cplat_sym_loader_entry_impl *impl)
 static int open_configured_symbol(const char *lib_name, const char *func_name, cplat_sym_loader_reject_reason *reason,
                                   cplat_sym_loader_usable *slot)
 {
-    char lib_with_ext[CONFIGURED_NAME_LIMIT + (sizeof(k_module_ext) - 1u) + 1u];
+    char lib_with_ext[LIB_WITH_EXT_SIZE];
     CPLAT_MODULE_HANDLE handle;
     void *func_ptr;
     char *lib_copy;
@@ -571,7 +574,7 @@ static int classify_one(const char *lib_name, const char *func_name, cplat_sym_l
         return 0;
     }
 
-    if ((lib_len > CONFIGURED_NAME_LIMIT) || (func_len > CONFIGURED_NAME_LIMIT))
+    if ((lib_len > CONFIGURED_NAME_MAX_LEN) || (func_len > CONFIGURED_NAME_MAX_LEN))
     {
         *reason = CPLAT_SYM_LOADER_REJECT_NAME_TOO_LONG;
         return 0;

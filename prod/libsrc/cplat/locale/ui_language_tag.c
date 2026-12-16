@@ -20,24 +20,24 @@
 #include <ctype.h>
 #include <string.h>
 
-/** 言語の区別として受け付ける最小の文字数です。 */
-#define LANGUAGE_LENGTH_MIN 2U
+/** 言語の区別として受け付ける長さの下限 [byte] (終端 NUL を含まない) です。 */
+#define LANGUAGE_MIN_LEN 2U
 
-/** 言語の区別として受け付ける最大の文字数です。 */
-#define LANGUAGE_LENGTH_MAX 3U
-static_assert(LANGUAGE_LENGTH_MIN <= LANGUAGE_LENGTH_MAX, "cplat: language length min > max");
+/** 言語の区別として受け付ける長さの上限 [byte] (終端 NUL を含まない) です。 */
+#define LANGUAGE_MAX_LEN 3U
+static_assert(LANGUAGE_MIN_LEN <= LANGUAGE_MAX_LEN, "cplat: language length min > max");
 
-/** 表記体系の区別の文字数です。 */
-#define SCRIPT_LENGTH 4U
+/** 表記体系の区別の長さ [byte] (終端 NUL を含まない) です。 */
+#define SCRIPT_LEN 4U
 
-/** 英字で表す地域の区別の文字数です。 */
-#define REGION_ALPHA_LENGTH 2U
+/** 英字で表す地域の区別の長さ [byte] (終端 NUL を含まない) です。 */
+#define REGION_ALPHA_LEN 2U
 
-/** 数字で表す地域の区別の文字数です。 */
-#define REGION_DIGIT_LENGTH 3U
+/** 数字で表す地域の区別の長さ [byte] (終端 NUL を含まない) です。 */
+#define REGION_DIGIT_LEN 3U
 
 /* 言語・表記体系・地域 (最大長) と 2 個の区切りハイフンおよび終端 NUL が領域上限内に収まることを保証する。 */
-static_assert(LANGUAGE_LENGTH_MAX + SCRIPT_LENGTH + REGION_DIGIT_LENGTH + 3U <= (size_t)CPLAT_UI_LANGUAGE_TAG_MAX,
+static_assert(LANGUAGE_MAX_LEN + SCRIPT_LEN + REGION_DIGIT_LEN + 3U <= (size_t)CPLAT_UI_LANGUAGE_TAG_MAX,
               "cplat: tag max");
 
 /**
@@ -120,7 +120,7 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
     }
 
     offset = subtag_length(work);
-    if ((offset < LANGUAGE_LENGTH_MIN) || (offset > LANGUAGE_LENGTH_MAX) || (is_alpha_text(work, offset) == 0))
+    if ((offset < LANGUAGE_MIN_LEN) || (offset > LANGUAGE_MAX_LEN) || (is_alpha_text(work, offset) == 0))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -142,13 +142,13 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
         }
 
         /* 表記体系は、地域より前に現れた場合だけ受け付ける。 */
-        if ((has_script == 0) && (has_region == 0) && (length == SCRIPT_LENGTH) && (is_alpha_text(subtag, length) != 0))
+        if ((has_script == 0) && (has_region == 0) && (length == SCRIPT_LEN) && (is_alpha_text(subtag, length) != 0))
         {
             append_subtag(tag, &tag_length, subtag, length, 1U); /* 表記体系は先頭だけ大文字 */
             has_script = 1;
         }
-        else if ((has_region == 0) && ((((length == REGION_ALPHA_LENGTH) && (is_alpha_text(subtag, length) != 0))) ||
-                                       ((length == REGION_DIGIT_LENGTH) && (is_digit_text(subtag, length) != 0))))
+        else if ((has_region == 0) && ((((length == REGION_ALPHA_LEN) && (is_alpha_text(subtag, length) != 0))) ||
+                                       ((length == REGION_DIGIT_LEN) && (is_digit_text(subtag, length) != 0))))
         {
             append_subtag(tag, &tag_length, subtag, length, length); /* 地域は大文字 */
             has_region = 1;

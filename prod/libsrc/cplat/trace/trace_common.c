@@ -83,8 +83,7 @@ int cplat_internal_trace_format_local_timestamp(char *dest, const size_t dest_si
         return ret;
     }
 
-    return cplat_local_time_format_rfc3339(&local_time, CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTIONAL_DIGITS, dest,
-                                           dest_size);
+    return cplat_local_time_format_rfc3339(&local_time, CPLAT_INTERNAL_TRACE_TIMESTAMP_FRACTIONAL_LEN, dest, dest_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */

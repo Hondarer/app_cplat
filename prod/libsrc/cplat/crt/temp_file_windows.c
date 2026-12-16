@@ -32,23 +32,23 @@
     #include <string.h>
     #include <wchar.h>
 
-    /* 名前に用いる乱数のバイト数。16 進表記で 2 倍の文字数になる。 */
-    #define TEMP_FILE_RANDOM_BYTES 8U
+    /* 名前に用いる乱数の大きさ [byte]。16 進表記で 2 倍の文字数になる。 */
+    #define TEMP_FILE_RANDOM_SIZE 8U
 
-    /* 名前の乱数部の文字数 [wchar_t]。 */
-    #define TEMP_FILE_RANDOM_CHARS (TEMP_FILE_RANDOM_BYTES * 2U)
+    /* 名前の乱数部の長さ [wchar_t] (終端 NUL を含まない)。 */
+    #define TEMP_FILE_RANDOM_WCHAR_LEN (TEMP_FILE_RANDOM_SIZE * 2U)
 
-    /* 拡張パスの接頭辞の最大の文字数 [wchar_t] (`\\?\UNC\` の 8 文字)。 */
-    #define TEMP_FILE_EXTENDED_PREFIX_MAX 8U
+    /* 拡張パスの接頭辞の長さの上限 [wchar_t] (終端 NUL を含まない。`\\?\UNC\` の 8 文字)。 */
+    #define TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_LEN 8U
 
 /**
  *  @brief          接頭辞のうち、名前に採用する長さを数えます。
  *  @param[in]      prefix 接頭辞。NULL 可。
- *  @return         先頭から最大 `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX` 文字の長さ [wchar_t] を返します。
+ *  @return         先頭から最大 `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT` 文字の長さ [wchar_t] を返します。
  *                  @p prefix が NULL の場合は 0 を返します。
  *
  *  上位と下位のサロゲートの組は 1 文字として数え、組の途中で切りません。
- *  戻り値は `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX * 2` 以下です。
+ *  戻り値は `CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT * 2` 以下です。
  */
 static size_t count_prefix_chars(const wchar_t *prefix);
 
@@ -73,8 +73,8 @@ static const wchar_t *select_extended_prefix(const wchar_t *dir, size_t full_len
 
 /**
  *  @brief          乱数のバイト列を、小文字の 16 進表記で書き込みます。
- *  @param[out]     dest         書き込み先。`TEMP_FILE_RANDOM_CHARS` 文字の領域が必要です (NUL は書き込まない)。
- *  @param[in]      random_bytes `TEMP_FILE_RANDOM_BYTES` バイトの乱数。
+ *  @param[out]     dest         書き込み先。`TEMP_FILE_RANDOM_WCHAR_LEN` 文字の領域が必要です (NUL は書き込まない)。
+ *  @param[in]      random_bytes `TEMP_FILE_RANDOM_SIZE` バイトの乱数。
  */
 static void write_random_name(wchar_t *dest, const uint8_t *random_bytes);
 
@@ -126,15 +126,15 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     separator_chars = (dir_length > 0U && dir[dir_length - 1U] != L'\\') ? 1U : 0U;
 
     /* 一時ディレクトリの長さは OS の拡張パスの上限 (32767 文字) で抑えられるが、加算の桁あふれを念のため防ぐ。 */
-    if (dir_length > ((SIZE_MAX / sizeof(wchar_t)) -
-                      (TEMP_FILE_EXTENDED_PREFIX_MAX + 1U + (CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX * 2U) +
-                       TEMP_FILE_RANDOM_CHARS + suffix_chars + 1U)))
+    if (dir_length > ((SIZE_MAX / sizeof(wchar_t)) - (TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_LEN + 1U +
+                                                      (CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT * 2U) +
+                                                      TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars + 1U)))
     {
         cplat_free(dir);
         return cplat_internal_error_report_errno(detail_out, ENOMEM);
     }
 
-    full_length = dir_length + separator_chars + prefix_chars + TEMP_FILE_RANDOM_CHARS + suffix_chars;
+    full_length = dir_length + separator_chars + prefix_chars + TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars;
 
     /*
      * Win32 のファイル API は、拡張パスの接頭辞 (\\?\) のないパスを MAX_PATH 文字 (終端 NUL を含む) に制限する。
@@ -174,7 +174,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
 
     for (attempt = 0; attempt < CPLAT_INTERNAL_TEMP_FILE_ATTEMPT_MAX; ++attempt)
     {
-        uint8_t random_bytes[TEMP_FILE_RANDOM_BYTES];
+        uint8_t random_bytes[TEMP_FILE_RANDOM_SIZE];
         HANDLE handle;
 
         rc = cplat_random_bytes(random_bytes, sizeof(random_bytes));
@@ -185,7 +185,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
         }
 
         write_random_name(path + name_offset, random_bytes);
-        memcpy(path + name_offset + TEMP_FILE_RANDOM_CHARS, s_temp_file_suffix, sizeof(s_temp_file_suffix));
+        memcpy(path + name_offset + TEMP_FILE_RANDOM_WCHAR_LEN, s_temp_file_suffix, sizeof(s_temp_file_suffix));
 
         /*
          * CREATE_NEW は同じ名前のファイルがある場合に失敗するため、ほかのプロセスが作ったファイルを開いたり
@@ -227,7 +227,7 @@ static size_t count_prefix_chars(const wchar_t *prefix)
         return 0U;
     }
 
-    while (chars < CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX && prefix[length] != L'\0')
+    while (chars < CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT && prefix[length] != L'\0')
     {
         const unsigned int unit = (unsigned int)prefix[length];
         const unsigned int next = (unsigned int)prefix[length + 1U];
@@ -295,7 +295,7 @@ static void write_random_name(wchar_t *dest, const uint8_t *random_bytes)
     static const wchar_t hex_digits[] = L"0123456789abcdef";
     size_t i;
 
-    for (i = 0U; i < TEMP_FILE_RANDOM_BYTES; ++i)
+    for (i = 0U; i < TEMP_FILE_RANDOM_SIZE; ++i)
     {
         dest[i * 2U] = hex_digits[(random_bytes[i] >> 4U) & 0x0FU];
         dest[(i * 2U) + 1U] = hex_digits[random_bytes[i] & 0x0FU];

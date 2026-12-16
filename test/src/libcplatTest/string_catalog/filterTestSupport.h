@@ -38,14 +38,14 @@
 
 namespace filter_test
 {
-/** テストで共通して使用する行幅です。実在するどの条件式の例より十分に広く取ります。 */
-constexpr std::size_t kLineWidth = 160U;
+/** テストで共通して使用する行の容量 [byte] (終端 NUL を含む) です。実在するどの条件式の例より十分に広く取ります。 */
+constexpr std::size_t kLineSize = 160U;
 
 /** テストで共通して使用する行数の上限です。 */
 constexpr std::size_t kLineCapacity = 8U;
 
-/** kLineWidth と kLineCapacity から求まるフィルター オブジェクトのバイト数です。 */
-constexpr std::size_t kImageSize = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(kLineCapacity, kLineWidth);
+/** kLineSize と kLineCapacity から求まるフィルター オブジェクトのバイト数です。 */
+constexpr std::size_t kImageSize = CPLAT_STRING_CATALOG_FILTER_IMAGE_SIZE(kLineCapacity, kLineSize);
 
 /** compile_lines に渡せる行数の上限です (テストの入力配列のバッファー サイズ)。 */
 constexpr std::size_t kMaxTestLines = 16U;
@@ -56,11 +56,11 @@ constexpr std::size_t kMaxTestLines = 16U;
      *  @p texts の各要素は NUL 終端の条件式 (または空行、コメント行) です。
      */
 inline int compile_lines(const char *const *texts, std::size_t count, void *image, std::size_t image_size = kImageSize,
-                         std::size_t line_width = kLineWidth, std::size_t line_capacity = kLineCapacity,
+                         std::size_t line_width = kLineSize, std::size_t line_capacity = kLineCapacity,
                          cplat_string_catalog_filter_diagnostic *diagnostics = nullptr,
                          std::size_t diagnostic_capacity = 0U, std::size_t *invalid_count_out = nullptr)
 {
-    char rows[kMaxTestLines][kLineWidth];
+    char rows[kMaxTestLines][kLineSize];
     std::size_t local_invalid_count = 0U;
 
     std::memset(rows, 0, sizeof(rows));
@@ -79,7 +79,7 @@ inline int compile_lines(const char *const *texts, std::size_t count, void *imag
 
 /** 条件式 1 個だけを既定の行幅・行数上限でコンパイルします。 */
 inline int compile_single_line(const char *text, void *image, std::size_t image_size = kImageSize,
-                               std::size_t line_width = kLineWidth, std::size_t line_capacity = kLineCapacity,
+                               std::size_t line_width = kLineSize, std::size_t line_capacity = kLineCapacity,
                                cplat_string_catalog_filter_diagnostic *diagnostics = nullptr,
                                std::size_t diagnostic_capacity = 0U, std::size_t *invalid_count_out = nullptr)
 {

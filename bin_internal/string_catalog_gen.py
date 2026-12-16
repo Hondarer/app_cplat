@@ -48,8 +48,8 @@ LIBRARY_HEADER = "cplat/string_catalog/string_catalog.h"
 LANGUAGES = ("neutral", "japanese", "english")
 
 # 位置指定のインデックスに書ける最大の桁数。
-# prod/libsrc/cplat/string_catalog/string_catalog_render.c の INDEX_DIGITS_MAX と揃える。
-INDEX_DIGITS_MAX = 2
+# prod/libsrc/cplat/string_catalog/string_catalog_render.c の INDEX_MAX_LEN と揃える。
+INDEX_MAX_LEN = 2
 
 # 1 つの文字列が取れる引数の最大個数。CPLAT_STRING_CATALOG_ARGUMENT_MAX と揃える。
 ARGUMENT_MAX = 50
@@ -288,7 +288,7 @@ def placeholder_indices(text: str) -> list[int]:
 
         digits = 0
         while (
-            digits < INDEX_DIGITS_MAX
+            digits < INDEX_MAX_LEN
             and (index + 1 + digits) < length
             and text[index + 1 + digits].isdigit()
             and text[index + 1 + digits].isascii()

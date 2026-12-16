@@ -38,8 +38,8 @@
 
     /** GUID 書式の 16 進項目数です。 */
     #define GUID_FIELD_COUNT 11
-    /** GUID 文字列 "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" の長さ [文字] です。 */
-    #define GUID_TEXT_LENGTH 36U
+    /** GUID 文字列 "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" の長さ [byte] (終端 NUL を含まない) です。 */
+    #define GUID_TEXT_LEN 36U
 
     /**
      *  停止の要求とトレースを閉じる処理の両方が失敗した場合に、処理スレッドの終了を待つ上限 [ms] です。
@@ -583,7 +583,7 @@ static int guid_text_is_well_formed(const char *str)
 {
     size_t index;
 
-    for (index = 0U; index < GUID_TEXT_LENGTH; index++)
+    for (index = 0U; index < GUID_TEXT_LEN; index++)
     {
         const char ch = str[index];
 
@@ -601,7 +601,7 @@ static int guid_text_is_well_formed(const char *str)
         }
     }
 
-    return (str[GUID_TEXT_LENGTH] == '\0') ? 1 : 0;
+    return (str[GUID_TEXT_LEN] == '\0') ? 1 : 0;
 }
 
 /* Doxygen コメントは、宣言に記載 */

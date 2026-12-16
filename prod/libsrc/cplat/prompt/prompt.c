@@ -29,14 +29,14 @@
 #define PROMPT_HISTORY_CTX_GROWTH_FACTOR 2U
 
 /*
- * プロンプトの書式化バッファーの初期容量 [byte]。書式化後が (PROMPT_FMT_INITIAL_CAPACITY - 1) [byte] 以下なら再確保しない。
+ * プロンプトの書式化バッファーの初期の容量 [byte] (終端 NUL を含む)。書式化後が (PROMPT_FMT_INITIAL_SIZE - 1) [byte] 以下なら再確保しない。
  * 制約: 1 以上とすること。変更時は初回の確保量と再確保のしきい値だけが変わる。
  */
-#define PROMPT_FMT_INITIAL_CAPACITY 256U
+#define PROMPT_FMT_INITIAL_SIZE 256U
 
 static_assert(PROMPT_HISTORY_CTX_INITIAL_CAPACITY >= 1U, "initial context capacity must be at least 1");
 static_assert(PROMPT_HISTORY_CTX_GROWTH_FACTOR >= 2U, "growth factor must be at least 2");
-static_assert(PROMPT_FMT_INITIAL_CAPACITY >= 1U, "initial format buffer capacity must be at least 1");
+static_assert(PROMPT_FMT_INITIAL_SIZE >= 1U, "initial format buffer capacity must be at least 1");
 
 /*
  * ================================================================
@@ -262,7 +262,7 @@ int cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffer *line, const
     /* 初回呼び出し時に書式付きプロンプト用のバッファーを確保する。 */
     if (p->prompt_fmt_buf == NULL)
     {
-        p->prompt_fmt_cap = PROMPT_FMT_INITIAL_CAPACITY;
+        p->prompt_fmt_cap = PROMPT_FMT_INITIAL_SIZE;
         p->prompt_fmt_buf = (char *)cplat_malloc(p->prompt_fmt_cap);
         if (p->prompt_fmt_buf == NULL)
         {

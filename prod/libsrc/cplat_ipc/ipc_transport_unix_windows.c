@@ -48,7 +48,7 @@ struct cplat_ipc_internal_transport_listener
 {
     SOCKET sock;
     HANDLE instance_mutex;
-    char address[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX];
+    char address[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
 };
 
 typedef struct cplat_ipc_internal_win_unix_entry

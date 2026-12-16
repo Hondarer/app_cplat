@@ -29,16 +29,16 @@
 #include <string.h>
 
 /** 判定演算子の数 (インデックス 0 は未使用) です。 */
-#define OPERATOR_TABLE_SIZE ((size_t)STRING_CATALOG_FILTER_OPERATOR_MATCHES_I + 1U)
+#define OPERATOR_TABLE_COUNT ((size_t)STRING_CATALOG_FILTER_OPERATOR_MATCHES_I + 1U)
 
 /**
- *  定数 1 個の表記の最大バイト数です。
+ *  定数 1 個の表記の容量 [byte] (終端 NUL を含む) です。
  *
  *  検証 (string_catalog_filter_check_record) は、長さが行幅を超える定数を拒否します。
  *  書き出しは 1 [byte] を最大 4 [byte] (`\xHH`) にするため、行幅の上限の 4 倍に、
  *  引用符・NUL 等の余裕 16 [byte] を加えます。余裕は引用符 2 [byte] と終端 NUL の最小 3 [byte] 以上です。
  */
-#define CONSTANT_TEXT_MAX (CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX * 4U + 16U)
+#define CONSTANT_TEXT_SIZE (CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX * 4U + 16U)
 
 /** 引数番号表記 "{255} " 用の作業配列 [byte] です。 */
 #define DESCRIBE_ARGUMENT_TEXT_SIZE 32U
@@ -86,7 +86,7 @@ typedef struct language_phrases
     const char *mixed_types_suffix;    /**< 型区分が混在する引数の注記: 引数名の後置。 */
     int inserts_space_after_ascii;     /**< 主語が ASCII で終わる場合に before の前へ空白を置くなら 0 以外。 */
     unsigned int pad;                  /**< 明示的アラインメントです。 */
-    operator_phrase operators[OPERATOR_TABLE_SIZE]; /**< 判定演算子ごとの文型。 */
+    operator_phrase operators[OPERATOR_TABLE_COUNT]; /**< 判定演算子ごとの文型。 */
 } language_phrases;
 
 /** 日本語の文型です。 */
@@ -506,7 +506,7 @@ static void append_before(describe_context *context, const char *before)
 
 static void append_constant(describe_context *context, const string_catalog_filter_constant *constant)
 {
-    char text[CONSTANT_TEXT_MAX];
+    char text[CONSTANT_TEXT_SIZE];
 
     if (constant->header.kind == (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_NULL)
     {
@@ -514,7 +514,7 @@ static void append_constant(describe_context *context, const string_catalog_filt
         return;
     }
 
-    /* 検証済みのレコードの定数は表記が CONSTANT_TEXT_MAX に収まり、切り詰めが起きないため、戻り値は明示的に破棄する。 */
+    /* 検証済みのレコードの定数は表記が CONSTANT_TEXT_SIZE に収まり、切り詰めが起きないため、戻り値は明示的に破棄する。 */
     (void)string_catalog_filter_format_constant(constant, text, sizeof(text));
     append_text(&context->writer, text);
 }
@@ -1002,7 +1002,7 @@ static void append_predicate(describe_context *context, const string_catalog_fil
         return;
     }
 
-    if (instruction->operator_kind >= OPERATOR_TABLE_SIZE)
+    if (instruction->operator_kind >= OPERATOR_TABLE_COUNT)
     {
         return;
     }

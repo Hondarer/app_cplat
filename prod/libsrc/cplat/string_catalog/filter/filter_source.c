@@ -31,8 +31,8 @@
 static_assert(sizeof(string_catalog_filter_source_header) == CPLAT_STRING_CATALOG_FILTER_SOURCE_HEADER_SIZE,
               "cplat: source header size");
 
-/** NULL の文字列を表す長さです。空の文字列と区別するために使います。 */
-#define CATALOG_ID_NULL_LENGTH 0xFFFFFFFFU
+/** NULL の文字列を表す長さの印 [byte] です。空の文字列と区別するために使います。 */
+#define CATALOG_ID_NULL_LEN 0xFFFFFFFFU
 
 /** 版番号のうち、書き込み中を表すビットです。 */
 #define REVISION_WRITING_BIT 1ULL
@@ -394,7 +394,7 @@ static uint64_t hash_text(const uint64_t hash, const char *text)
 {
     if (text == NULL)
     {
-        return hash_u32(hash, CATALOG_ID_NULL_LENGTH);
+        return hash_u32(hash, CATALOG_ID_NULL_LEN);
     }
 
     return hash_bytes(hash_u32(hash, (uint32_t)strlen(text)), (const unsigned char *)text, strlen(text));

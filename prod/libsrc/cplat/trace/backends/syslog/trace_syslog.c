@@ -66,17 +66,17 @@ static_assert(BACKOFF_INIT_SEC > 0 && BACKOFF_INIT_SEC <= BACKOFF_MAX_SEC,
               "初回バックオフ間隔は正で最大間隔以下であること");
 
     /**
-     * メッセージの作業配列の大きさ [byte] です。
+     * メッセージの作業配列の容量 [byte] (終端 NUL を含む) です。
      * RFC 3164 の上限は 1024 [byte] です。RFC 5424 の 6.1 節は受信側に 2048 [byte] までの受信を推奨します。
      * 本配列の大きさは RFC の上限を表す値ではなく、従来の 2048 [byte] を維持します。
      */
-    #define SYSLOG_BUF_SIZE 2048
+    #define SYSLOG_MESSAGE_SIZE 2048
 
     /**
-     * SYSLOG_TEST_FD 向けの作業配列の大きさ [byte] です。
+     * SYSLOG_TEST_FD 向けの作業配列の容量 [byte] (終端 NUL を含む) です。
      * timestamp に加え、空白・改行・終端の最小 +2 に、余裕 2 [byte] を足した +4 を確保します。
      */
-    #define SYSLOG_DEBUG_BUF_SIZE (SYSLOG_BUF_SIZE + CPLAT_INTERNAL_TRACE_TIMESTAMP_LENGTH + 4U)
+    #define SYSLOG_DEBUG_MESSAGE_SIZE (SYSLOG_MESSAGE_SIZE + CPLAT_INTERNAL_TRACE_TIMESTAMP_LEN + 4U)
 
     /** 再接続失敗時の待機時間倍率です。 */
     #define BACKOFF_MULTIPLIER 2
@@ -402,9 +402,9 @@ static void write_test_fd(const int test_fd, const char *buf, const size_t nbyte
 static int write_locked(cplat_syslog_sink *handle, const int level, const cplat_utc_time *timestamp,
                         const char *message)
 {
-    char buf[SYSLOG_BUF_SIZE];
-    char debug_buf[SYSLOG_DEBUG_BUF_SIZE];
-    char timestamp_text[CPLAT_INTERNAL_TRACE_TIMESTAMP_BUFFER_SIZE];
+    char buf[SYSLOG_MESSAGE_SIZE];
+    char debug_buf[SYSLOG_DEBUG_MESSAGE_SIZE];
+    char timestamp_text[CPLAT_INTERNAL_TRACE_TIMESTAMP_SIZE];
     cplat_utc_time resolved;
     const cplat_utc_time *effective_timestamp = NULL;
     int fallback_used = 0;

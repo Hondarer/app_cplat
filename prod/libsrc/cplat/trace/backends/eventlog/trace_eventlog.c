@@ -67,8 +67,8 @@
 
 static_assert(EVENTLOG_IDENTIFIER_TEXT_SIZE >= 21U, "identifier text buffer must fit int64_t and NUL");
 
-    /** レジストリ キー パスの作業配列長 [UTF-16] です。 */
-    #define EVENTLOG_KEY_PATH_CHARS 512U
+    /** レジストリ キー パスの作業配列の要素数 [wchar_t] (終端 NUL を含む) です。 */
+    #define EVENTLOG_KEY_PATH_WCHAR_COUNT 512U
 
 /**
  *  @brief  EventLog シンク ハンドル構造体 (内部定義) です。
@@ -342,7 +342,7 @@ void cplat_internal_eventlog_sink_dispose_on_shutdown(cplat_eventlog_sink *handl
 
 int cplat_eventlog_register_source(const char *source_name, const char *message_file_path)
 {
-    wchar_t key_path[EVENTLOG_KEY_PATH_CHARS];
+    wchar_t key_path[EVENTLOG_KEY_PATH_WCHAR_COUNT];
     HKEY hkey;
     LONG rc;
     DWORD disposition;
@@ -431,7 +431,7 @@ int cplat_eventlog_register_source(const char *source_name, const char *message_
 
 int cplat_eventlog_unregister_source(const char *source_name)
 {
-    wchar_t key_path[EVENTLOG_KEY_PATH_CHARS];
+    wchar_t key_path[EVENTLOG_KEY_PATH_WCHAR_COUNT];
     LONG rc;
 
     if (source_name == NULL)

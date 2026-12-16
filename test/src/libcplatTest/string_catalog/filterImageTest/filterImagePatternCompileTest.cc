@@ -23,7 +23,7 @@ void rehash(unsigned char *image, unsigned char *record)
     string_catalog_filter_image_header image_header;
 
     string_catalog_filter_read_record_header(record, &record_header);
-    record_header.line_hash = string_catalog_filter_compute_line_hash(record, (uint32_t)kLineWidth);
+    record_header.line_hash = string_catalog_filter_compute_line_hash(record, (uint32_t)kLineSize);
     string_catalog_filter_write_record_header(record, &record_header);
     string_catalog_filter_read_image_header(image, &image_header);
     string_catalog_filter_update_content_hash(image, &image_header);
@@ -49,7 +49,7 @@ class filterImagePatternCompileTest : public Test
         std::size_t invalid_count = 0U;
 
         std::memset(&diagnostic, 0, sizeof(diagnostic));
-        (void)compile_single_line(text, image_, kImageSize, kLineWidth, kLineCapacity, &diagnostic, 1U, &invalid_count);
+        (void)compile_single_line(text, image_, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U, &invalid_count);
         if (invalid_count == 0U)
         {
             return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
@@ -64,7 +64,7 @@ TEST_F(filterImagePatternCompileTest, decompiled_pattern_recompiles_to_same_byte
 {
     // Arrange
     static unsigned char recompiled[kImageSize];
-    char actual_text[kLineWidth];
+    char actual_text[kLineSize];
 
     // [状態] - エスケープを含むパターンをコンパイルする。
     // [状態確認] - エスケープを含むパターンをコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
@@ -88,9 +88,9 @@ TEST_F(filterImagePatternCompileTest, decompiled_pattern_recompiles_to_same_byte
     // [確認_正常系] - actual_text が "arg.job_name matches \"^imp\\\\.[0-9]+\\\"x\" || id matches_i \"0005$\"" であること。(元の表記へ復元したことの確認)
     EXPECT_STREQ("arg.job_name matches \"^imp\\\\.[0-9]+\\\"x\" || id matches_i \"0005$\"", actual_text);
     // [確認_正常系] - std::memcmp() の戻り値が 0 であること。(元と同じ表現であることの確認)
-    EXPECT_EQ(0, std::memcmp(filter_test_record_address(image_, kLineWidth, 0U),
-                             filter_test_record_address(recompiled, kLineWidth, 0U),
-                             CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(kLineWidth)));
+    EXPECT_EQ(0, std::memcmp(filter_test_record_address(image_, kLineSize, 0U),
+                             filter_test_record_address(recompiled, kLineSize, 0U),
+                             CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(kLineSize)));
 }
 
 // パターンの番号が見出しのパターンの数を超える場合は、構造の検査で拒否することの確認
@@ -105,7 +105,7 @@ TEST_F(filterImagePatternCompileTest, pattern_slot_beyond_count_is_rejected)
     // [状態] - パターンを 1 個含む条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("id matches \"0005$\"", image_));
-    record = filter_test_record_address(image_, kLineWidth, 0U);
+    record = filter_test_record_address(image_, kLineSize, 0U);
 
     // Pre-Assert
 

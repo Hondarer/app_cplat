@@ -76,7 +76,7 @@ int main(int argc, char *argv[])
     etw_viewer_context viewer_context;
     cplat_etw_session *session;
     int ret;
-    char session_name[ETW_VIEWER_SESSION_NAME_MAX];
+    char session_name[ETW_VIEWER_SESSION_NAME_SIZE];
     uint64_t pid_value = 0U;
     int pid_specified = 0;
 

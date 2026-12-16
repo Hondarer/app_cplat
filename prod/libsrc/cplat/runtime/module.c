@@ -51,25 +51,25 @@
  * GetModuleFileNameW() の nSize 引数と同じ DWORD 型に合わせて符号なしとし、上限確認に使用する。
  * see: https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation
  */
-    #define MODULE_WIN32_EXTENDED_PATH_CAP 32768U
+    #define MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT 32768U
 
-static_assert(MODULE_WIN32_EXTENDED_PATH_CAP == 32767U + 1U, "extended path capacity must include NUL");
-static_assert(MODULE_WIN32_EXTENDED_PATH_CAP <= (size_t)INT_MAX, "must fit in int for WideCharToMultiByte");
+static_assert(MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT == 32767U + 1U, "extended path capacity must include NUL");
+static_assert(MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT <= (size_t)INT_MAX, "must fit in int for WideCharToMultiByte");
 #endif /* PLATFORM_ */
 
 /*
- * cplat_module_get_basename() がモジュールのパス全体を受け取る作業領域の上限 [byte] (終端 NUL を含む)。
+ * cplat_module_get_basename() がモジュールのパス全体を受け取る作業領域の容量の上限 [byte] (終端 NUL を含む)。
  * Windows は、拡張パスの上限の文字数を UTF-8 へ変換した場合の最大とする。
  * UTF-16 の 1 単位は、UTF-8 で最大 3 [byte] になる (サロゲート ペアは 2 単位で 4 [byte])。
  * Linux の cplat_path_get_full() は PATH_MAX を超えるパスを扱わないため、作業領域を広げても結果は変わらない。
  */
 #if defined(PLATFORM_LINUX)
-    #define MODULE_PATH_UTF8_CAP_MAX PLATFORM_PATH_UTF8_MAX
+    #define MODULE_PATH_UTF8_MAX_SIZE PLATFORM_PATH_UTF8_MAX
 #elif defined(PLATFORM_WINDOWS)
-    #define MODULE_PATH_UTF8_CAP_MAX (MODULE_WIN32_EXTENDED_PATH_CAP * 3U)
+    #define MODULE_PATH_UTF8_MAX_SIZE (MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT * 3U)
 #endif /* PLATFORM_ */
 
-static_assert(MODULE_PATH_UTF8_CAP_MAX >= PLATFORM_PATH_UTF8_MAX, "work area limit must cover the initial size");
+static_assert(MODULE_PATH_UTF8_MAX_SIZE >= PLATFORM_PATH_UTF8_MAX, "work area limit must cover the initial size");
 
 /** Linux の共有ライブラリの拡張子です。 */
 #define MODULE_SO_EXT ".so"
@@ -220,7 +220,7 @@ int cplat_module_get_basename(char *basename_out, const size_t basename_size, co
         }
 
         st = cplat_module_get_path(path_buf, path_cap, func_addr);
-        if (st == CPLAT_ERR_BUFFER_TOO_SMALL && path_cap < (size_t)MODULE_PATH_UTF8_CAP_MAX)
+        if (st == CPLAT_ERR_BUFFER_TOO_SMALL && path_cap < (size_t)MODULE_PATH_UTF8_MAX_SIZE)
         {
             /*
              * 作業領域が足りないため、広げて取得し直す。
@@ -228,9 +228,9 @@ int cplat_module_get_basename(char *basename_out, const size_t basename_size, co
              */
             cplat_free(path_buf);
 
-            if (path_cap > (size_t)MODULE_PATH_UTF8_CAP_MAX / 2U)
+            if (path_cap > (size_t)MODULE_PATH_UTF8_MAX_SIZE / 2U)
             {
-                path_cap = (size_t)MODULE_PATH_UTF8_CAP_MAX;
+                path_cap = (size_t)MODULE_PATH_UTF8_MAX_SIZE;
             }
             else
             {
@@ -355,15 +355,15 @@ static int get_self_path_w_alloc(const void *func_addr, wchar_t **wpath_out)
         return CPLAT_ERR_UNKNOWN;
     }
 
-    wbuf = (wchar_t *)cplat_malloc((size_t)MODULE_WIN32_EXTENDED_PATH_CAP * sizeof(wchar_t));
+    wbuf = (wchar_t *)cplat_malloc((size_t)MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT * sizeof(wchar_t));
     if (wbuf == NULL)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
     /* 本関数はワイド文字列を出力するため、UTF-8 を返す GetModuleFileNameU() は使えない。 */
-    n = GetModuleFileNameW(hm, wbuf, (DWORD)MODULE_WIN32_EXTENDED_PATH_CAP);
-    if (n == 0U || n >= (DWORD)MODULE_WIN32_EXTENDED_PATH_CAP)
+    n = GetModuleFileNameW(hm, wbuf, (DWORD)MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT);
+    if (n == 0U || n >= (DWORD)MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT)
     {
         cplat_free(wbuf);
         return CPLAT_ERR_UNKNOWN;

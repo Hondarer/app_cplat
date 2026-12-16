@@ -55,15 +55,15 @@
 #define PINNED_PROMPT_HISTORY_CTX_GROWTH_FACTOR 2U
 
 /*
- * プロンプトの書式化バッファーの初期容量 [byte]。
- * 書式化後が (PINNED_PROMPT_FMT_INITIAL_CAPACITY - 1) [byte] 以下なら再確保しない。
+ * プロンプトの書式化バッファーの初期の容量 [byte] (終端 NUL を含む)。
+ * 書式化後が (PINNED_PROMPT_FMT_INITIAL_SIZE - 1) [byte] 以下なら再確保しない。
  * 制約: 1 以上とすること。変更時は初回の確保量と再確保のしきい値だけが変わる。
  */
-#define PINNED_PROMPT_FMT_INITIAL_CAPACITY 256U
+#define PINNED_PROMPT_FMT_INITIAL_SIZE 256U
 
 static_assert(PINNED_PROMPT_HISTORY_CTX_INITIAL_CAPACITY >= 1U, "initial context capacity must be at least 1");
 static_assert(PINNED_PROMPT_HISTORY_CTX_GROWTH_FACTOR >= 2U, "growth factor must be at least 2");
-static_assert(PINNED_PROMPT_FMT_INITIAL_CAPACITY >= 1U, "initial format buffer capacity must be at least 1");
+static_assert(PINNED_PROMPT_FMT_INITIAL_SIZE >= 1U, "initial format buffer capacity must be at least 1");
 
 typedef enum pinned_prompt_key
 {
@@ -1623,7 +1623,7 @@ static int pinned_prompt_format_prompt(cplat_pinned_prompt *screen, const char *
 
     if (screen->fmt_buf == NULL)
     {
-        screen->fmt_cap = PINNED_PROMPT_FMT_INITIAL_CAPACITY;
+        screen->fmt_cap = PINNED_PROMPT_FMT_INITIAL_SIZE;
         screen->fmt_buf = (char *)cplat_malloc(screen->fmt_cap);
         if (screen->fmt_buf == NULL)
         {

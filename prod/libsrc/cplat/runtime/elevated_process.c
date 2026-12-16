@@ -40,31 +40,27 @@
 /** 追加引数の作業配列サイズ [byte] です。 */
 #define CPLAT_PROCESS_EXTRA_ARGUMENT_SIZE 80U
 
-/** PID の 10 進表記の最大桁数です。 */
-#define CPLAT_PROCESS_PID_DIGITS_MAX 10U
+/** PID の 10 進表記の長さの上限 [byte] (終端 NUL を含まない) です。 */
+#define CPLAT_PROCESS_PID_MAX_LEN 10U
 
-/** ハンドルの 10 進表記の最大桁数です。 */
-#define CPLAT_PROCESS_HANDLE_DIGITS_MAX 20U
+/** ハンドルの 10 進表記の長さの上限 [byte] (終端 NUL を含まない) です。 */
+#define CPLAT_PROCESS_HANDLE_MAX_LEN 20U
 
-/** 引数の区切り空白の長さ [byte] です。 */
-#define CPLAT_PROCESS_ARGUMENT_SPACE_BYTES 1U
+/** 引数の区切り空白の長さ [byte] (終端 NUL を含まない) です。 */
+#define CPLAT_PROCESS_ARGUMENT_SPACE_LEN 1U
 
-/** 引数内の '=' または ':' の長さ [byte] です。 */
-#define CPLAT_PROCESS_ARGUMENT_SEPARATOR_BYTES 1U
+/** 引数内の '=' または ':' の長さ [byte] (終端 NUL を含まない) です。 */
+#define CPLAT_PROCESS_ARGUMENT_SEPARATOR_LEN 1U
 
-/** 引数の終端 NUL の長さ [byte] です。 */
-#define CPLAT_PROCESS_ARGUMENT_NUL_BYTES 1U
+/** コンソール引き継ぎ引数の作業領域の余裕の大きさ [byte] です。 */
+#define CPLAT_PROCESS_HANDOVER_MARGIN_SIZE 15U
 
-/** コンソール引き継ぎ引数の作業領域の余裕 [byte] です。 */
-#define CPLAT_PROCESS_HANDOVER_MARGIN_BYTES 15U
+/** コンソール引き継ぎ引数のフラグ以外の作業領域の大きさ [byte] (終端 NUL の 1 [byte] を含む) です。 */
+#define CPLAT_PROCESS_HANDOVER_EXTRA_SIZE \
+    (CPLAT_PROCESS_ARGUMENT_SPACE_LEN + CPLAT_PROCESS_ARGUMENT_SEPARATOR_LEN + CPLAT_PROCESS_PID_MAX_LEN + \
+     CPLAT_PROCESS_ARGUMENT_SEPARATOR_LEN + CPLAT_PROCESS_HANDLE_MAX_LEN + 1U + CPLAT_PROCESS_HANDOVER_MARGIN_SIZE)
 
-/** コンソール引き継ぎ引数のフラグ以外の作業領域 [byte] です。 */
-#define CPLAT_PROCESS_HANDOVER_EXTRA_BYTES \
-    (CPLAT_PROCESS_ARGUMENT_SPACE_BYTES + CPLAT_PROCESS_ARGUMENT_SEPARATOR_BYTES + CPLAT_PROCESS_PID_DIGITS_MAX + \
-     CPLAT_PROCESS_ARGUMENT_SEPARATOR_BYTES + CPLAT_PROCESS_HANDLE_DIGITS_MAX + CPLAT_PROCESS_ARGUMENT_NUL_BYTES + \
-     CPLAT_PROCESS_HANDOVER_MARGIN_BYTES)
-
-static_assert(CPLAT_PROCESS_HANDOVER_EXTRA_BYTES == 49U, "コンソール引き継ぎ引数の余裕を維持すること");
+static_assert(CPLAT_PROCESS_HANDOVER_EXTRA_SIZE == 49U, "コンソール引き継ぎ引数の余裕を維持すること");
 
 #if defined(PLATFORM_LINUX)
     #include <unistd.h>
@@ -105,21 +101,27 @@ static_assert(CPLAT_PROCESS_HANDOVER_EXTRA_BYTES == 49U, "コンソール引き�
  */
     #define CPLAT_PROCESS_OUTPUT_CHUNK_SIZE        4096
 
-/* パイプのトークンに付与する暗号論的乱数のバイト数 (16 進数で 32 桁)。 */
-    #define CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_BYTES 16U
+/* パイプのトークンに付与する暗号論的乱数の大きさ [byte] (16 進数で 32 桁)。 */
+    #define CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_SIZE  16U
 
-/* Windows の DWORD (32 bit 符号なし整数) の 10 進表記の最大桁数。 */
-    #define CPLAT_ELEVATED_PIPE_PID_MAX_DIGITS     10U
+/* Windows の DWORD (32 bit 符号なし整数) の 10 進表記の長さの上限 [byte] (終端 NUL を含まない)。 */
+    #define CPLAT_ELEVATED_PIPE_PID_MAX_LEN        10U
 
 /* トークン文字列 ("{PID}-{乱数 32 桁}") の最大文字数。 */
     #define CPLAT_ELEVATED_PIPE_TOKEN_MAX_LEN \
-        (CPLAT_ELEVATED_PIPE_PID_MAX_DIGITS + 1U + (CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_BYTES * 2U))
+        (CPLAT_ELEVATED_PIPE_PID_MAX_LEN + 1U + (CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_SIZE * 2U))
+
+/* トークン文字列の容量 [byte] (終端 NUL を含む)。 */
+    #define CPLAT_ELEVATED_PIPE_TOKEN_SIZE               (CPLAT_ELEVATED_PIPE_TOKEN_MAX_LEN + 1U)
+
+/* トークンの乱数の 16 進表記の容量 [byte] (終端 NUL を含む)。 */
+    #define CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_HEX_SIZE    ((CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_SIZE * 2U) + 1U)
 
 /* 名前付きパイプの作成時に指定する受信バッファーの助言サイズ [byte]。 */
-    #define CPLAT_ELEVATED_PIPE_IN_BUFFER_BYTES    65536U
+    #define CPLAT_ELEVATED_PIPE_IN_BUFFER_SIZE           65536U
 
 /* 名前付きパイプの作成時に指定する送信バッファーの助言サイズ [byte] (片方向受信のため 0)。 */
-    #define CPLAT_ELEVATED_PIPE_OUT_BUFFER_BYTES   0U
+    #define CPLAT_ELEVATED_PIPE_OUT_BUFFER_SIZE          0U
 
 /* 名前付きパイプの最大インスタンス数 (先取りの検出と後続の接続拒否のため 1 に固定)。 */
     #define CPLAT_ELEVATED_PIPE_MAX_INSTANCES      1U
@@ -129,17 +131,17 @@ static_assert(CPLAT_PROCESS_HANDOVER_EXTRA_BYTES == 49U, "コンソール引き�
     #define CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX      L"-out"
     #define CPLAT_ELEVATED_PIPE_STDERR_SUFFIX      L"-err"
 
-/* CreateNamedPipeW が許すパイプ名全体の最大文字数 (終端 NUL を含む上限の目安)。 */
-    #define CPLAT_ELEVATED_PIPE_NAME_API_MAX_CHARS 256U
+/* CreateNamedPipeW が許すパイプ名全体の要素数の上限 [wchar_t] (終端 NUL を含む上限の目安)。 */
+    #define CPLAT_ELEVATED_PIPE_NAME_API_MAX_WCHAR_COUNT 256U
 
-/* パイプ名バッファーの要素数 [wchar_t] (接頭辞 + トークン + 接尾辞 + 終端 NUL)。 */
-    #define CPLAT_ELEVATED_PIPE_NAME_CAP \
+/* パイプ名バッファーの要素数 [wchar_t] (終端 NUL を含む。接頭辞 + トークン + 接尾辞 + 終端 NUL)。 */
+    #define CPLAT_ELEVATED_PIPE_NAME_WCHAR_COUNT \
         ((sizeof(CPLAT_ELEVATED_PIPE_NAME_PREFIX) / sizeof(wchar_t) - 1U) + CPLAT_ELEVATED_PIPE_TOKEN_MAX_LEN + \
          (sizeof(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX) / sizeof(wchar_t)))
 
 static_assert(sizeof(CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX) == sizeof(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX),
               "pipe suffix sizes must match");
-static_assert(CPLAT_ELEVATED_PIPE_NAME_CAP <= CPLAT_ELEVATED_PIPE_NAME_API_MAX_CHARS,
+static_assert(CPLAT_ELEVATED_PIPE_NAME_WCHAR_COUNT <= CPLAT_ELEVATED_PIPE_NAME_API_MAX_WCHAR_COUNT,
               "pipe name must fit within CreateNamedPipeW limit");
 
 /**
@@ -502,7 +504,7 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
             {
                 parent_pid = GetCurrentProcessId();
                 parent_console_window = (unsigned long long)(uintptr_t)GetConsoleWindow();
-                buf_sz += strlen(CPLAT_CONSOLE_HANDOVER_FLAG) + CPLAT_PROCESS_HANDOVER_EXTRA_BYTES;
+                buf_sz += strlen(CPLAT_CONSOLE_HANDOVER_FLAG) + CPLAT_PROCESS_HANDOVER_EXTRA_SIZE;
             }
 
             combined_arguments = (char *)cplat_malloc(buf_sz);
@@ -1125,9 +1127,9 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
         elevated_pipe_security pipe_security;
         elevated_pipe_channel stdout_ch;
         elevated_pipe_channel stderr_ch;
-        char token[CPLAT_ELEVATED_PIPE_TOKEN_MAX_LEN + 1U];
-        wchar_t stdout_pipe_name[CPLAT_ELEVATED_PIPE_NAME_CAP];
-        wchar_t stderr_pipe_name[CPLAT_ELEVATED_PIPE_NAME_CAP];
+        char token[CPLAT_ELEVATED_PIPE_TOKEN_SIZE];
+        wchar_t stdout_pipe_name[CPLAT_ELEVATED_PIPE_NAME_WCHAR_COUNT];
+        wchar_t stderr_pipe_name[CPLAT_ELEVATED_PIPE_NAME_WCHAR_COUNT];
         char *combined_arguments;
         const char *base_arguments;
         const char *separator;
@@ -1376,9 +1378,9 @@ int cplat_elevated_process_attach_output_pipes(int *argc, char **argv, int *atta
         HANDLE stdout_handle;
         HANDLE stderr_handle;
         HANDLE stdin_handle;
-        char token[CPLAT_ELEVATED_PIPE_TOKEN_MAX_LEN + 1U];
-        wchar_t stdout_pipe_name[CPLAT_ELEVATED_PIPE_NAME_CAP];
-        wchar_t stderr_pipe_name[CPLAT_ELEVATED_PIPE_NAME_CAP];
+        char token[CPLAT_ELEVATED_PIPE_TOKEN_SIZE];
+        wchar_t stdout_pipe_name[CPLAT_ELEVATED_PIPE_NAME_WCHAR_COUNT];
+        wchar_t stderr_pipe_name[CPLAT_ELEVATED_PIPE_NAME_WCHAR_COUNT];
         int found;
 
         found = extract_output_pipes_arg(argc, argv, token, sizeof(token));
@@ -1646,8 +1648,8 @@ static int is_valid_pipe_token(const char *token)
 static int generate_pipe_token(char *token_out, const size_t token_out_size)
 {
     static const char hex_digits[] = "0123456789abcdef";
-    uint8_t random_bytes[CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_BYTES];
-    char random_hex[(CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_BYTES * 2U) + 1U];
+    uint8_t random_bytes[CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_SIZE];
+    char random_hex[CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_HEX_SIZE];
     size_t i;
 
     if (cplat_random_bytes(random_bytes, sizeof(random_bytes)) != CPLAT_OK)
@@ -1859,8 +1861,8 @@ static int init_pipe_channel(elevated_pipe_channel *ch, const cplat_elevated_pro
     /* パイプ名はワイド文字列で組み立てるため CreateNamedPipeU を使わない。 */
     ch->pipe = CreateNamedPipeW(pipe_name, PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_OVERLAPPED,
                                 PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                                CPLAT_ELEVATED_PIPE_MAX_INSTANCES, CPLAT_ELEVATED_PIPE_OUT_BUFFER_BYTES,
-                                CPLAT_ELEVATED_PIPE_IN_BUFFER_BYTES, 0, sec_attr);
+                                CPLAT_ELEVATED_PIPE_MAX_INSTANCES, CPLAT_ELEVATED_PIPE_OUT_BUFFER_SIZE,
+                                CPLAT_ELEVATED_PIPE_IN_BUFFER_SIZE, 0, sec_attr);
     if (ch->pipe == INVALID_HANDLE_VALUE)
     {
         return -1;

@@ -46,11 +46,14 @@
     /** NTSTATUS が成功かどうかを返す (ntstatus.h を取り込まずに判定する)。 */
     #define ACCOUNT_LSA_NT_SUCCESS(status) ((NTSTATUS)(status) >= 0)
 
-    /** LookupAccountSidW() で受けるドメイン名と名前の配列の大きさ [文字] (終端を含む)。 */
-    #define ACCOUNT_LSA_NAME_CHARS 257U
+    /** LookupAccountSidW() で受けるドメイン名と名前の配列の要素数 [wchar_t] (終端 NUL を含む)。 */
+    #define ACCOUNT_LSA_NAME_WCHAR_COUNT 257U
 
-    /** UNICODE_STRING の Length (USHORT、バイト数) に収まる最大の文字数。 */
-    #define ACCOUNT_LSA_MAX_STRING_CHARS 32767U
+    /** コンピューター名を受ける配列の要素数 [wchar_t] (終端 NUL を含む)。 */
+    #define ACCOUNT_LSA_COMPUTER_NAME_WCHAR_COUNT (MAX_COMPUTERNAME_LENGTH + 1U)
+
+    /** UNICODE_STRING の Length (USHORT、バイト数) に収まる長さの上限 [wchar_t] (終端 NUL を含まない)。 */
+    #define ACCOUNT_LSA_STRING_MAX_WCHAR_LEN 32767U
 
     /** ログオン SID に指定するグループの属性。 */
     #define ACCOUNT_LSA_LOGON_SID_ATTRIBUTES \
@@ -255,12 +258,12 @@ int cplat_internal_account_lsa_logon_s4u(const cplat_account_id *id, PSID logon_
 {
     cplat_account_id checked;
     BYTE sid[SECURITY_MAX_SID_SIZE];
-    WCHAR name[ACCOUNT_LSA_NAME_CHARS] = {0};
-    DWORD name_chars = ACCOUNT_LSA_NAME_CHARS;
-    WCHAR domain[ACCOUNT_LSA_NAME_CHARS] = {0};
-    DWORD domain_chars = ACCOUNT_LSA_NAME_CHARS;
-    WCHAR computer[MAX_COMPUTERNAME_LENGTH + 1U] = {0};
-    DWORD computer_chars = (DWORD)(MAX_COMPUTERNAME_LENGTH + 1U);
+    WCHAR name[ACCOUNT_LSA_NAME_WCHAR_COUNT] = {0};
+    DWORD name_chars = ACCOUNT_LSA_NAME_WCHAR_COUNT;
+    WCHAR domain[ACCOUNT_LSA_NAME_WCHAR_COUNT] = {0};
+    DWORD domain_chars = ACCOUNT_LSA_NAME_WCHAR_COUNT;
+    WCHAR computer[ACCOUNT_LSA_COMPUTER_NAME_WCHAR_COUNT] = {0};
+    DWORD computer_chars = ACCOUNT_LSA_COMPUTER_NAME_WCHAR_COUNT;
     SID_NAME_USE use = SidTypeUnknown;
     account_lsa_request request;
     void *information = NULL;
@@ -544,7 +547,7 @@ static int account_lsa_total_chars(const wchar_t *const *texts, const size_t cou
             chars = wcslen(texts[index]);
         }
 
-        if (chars > ACCOUNT_LSA_MAX_STRING_CHARS)
+        if (chars > ACCOUNT_LSA_STRING_MAX_WCHAR_LEN)
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
         }

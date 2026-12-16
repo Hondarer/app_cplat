@@ -35,20 +35,23 @@
 
 /* ===== 内部定数 ===== */
 
-/** 1 行分のスタック バッファー サイズ [byte] です。 */
-#define TRACE_FILE_LINE_BUF 1100
+/** 1 行分のスタック バッファーの容量 [byte] (終端 NUL を含む) です。 */
+#define TRACE_FILE_LINE_SIZE 1100
 
 /** ファイル書き込みロック取得のタイムアウト [ms]。 */
 #define FILE_LOCK_TIMEOUT_MS 100
 
 /** タイムスタンプ部分の文字数 ("YYYY-MM-DDTHH:MM:SS.sss+09:00" = 29 文字)。 */
-#define TRACE_FILE_TS_LEN CPLAT_INTERNAL_TRACE_TIMESTAMP_LENGTH
+#define TRACE_FILE_TS_LEN CPLAT_INTERNAL_TRACE_TIMESTAMP_LEN
+
+/** タイムスタンプ部分の容量 [byte] (終端 NUL を含む)。 */
+#define TRACE_FILE_TS_SIZE (TRACE_FILE_TS_LEN + 1U)
 
 /** ローテーション排他用ロック ファイルのサフィックス。 */
 #define TRACE_FILE_LOCK_SUFFIX ".lock"
 
-/** パスに付加するサフィックスの最大長 (".lock\0" = 6 文字 >= ".999\0" = 5 文字)。 */
-#define TRACE_FILE_SUFFIX_MAX sizeof(TRACE_FILE_LOCK_SUFFIX)
+/** パスに付加するサフィックスの容量 [byte] (終端 NUL を含む。".lock\0" = 6 文字 >= ".999\0" = 5 文字)。 */
+#define TRACE_FILE_SUFFIX_SIZE sizeof(TRACE_FILE_LOCK_SUFFIX)
 
 /** ファイル オープン失敗時のリトライ回数。 */
 #define TRACE_FILE_OPEN_RETRY_COUNT 3
@@ -59,9 +62,9 @@
 /** プロセス内 sink レジストリの初期容量。 */
 #define SINK_REGISTRY_INITIAL_CAPACITY 4U
 
-static_assert(TRACE_FILE_LINE_BUF >= TRACE_FILE_TS_LEN + CPLAT_TRACER_MESSAGE_MAX_BYTES + 4U,
+static_assert(TRACE_FILE_LINE_SIZE >= TRACE_FILE_TS_LEN + CPLAT_TRACER_MESSAGE_MAX_BYTES + 4U,
               "時刻と本文と区切りが 1 行の作業配列に収まること");
-static_assert(TRACE_FILE_SUFFIX_MAX >= sizeof(".999"), "世代サフィックスがロック用サフィックスの領域に収まること");
+static_assert(TRACE_FILE_SUFFIX_SIZE >= sizeof(".999"), "世代サフィックスがロック用サフィックスの領域に収まること");
 static_assert(SINK_REGISTRY_INITIAL_CAPACITY > 0U, "出力先レジストリの初期容量が正であること");
 
 /** 出力先レジストリの容量を拡張する倍率です。 */
@@ -353,7 +356,7 @@ cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size
     path_len = strlen(path);
 
     /* パスが長すぎてローテーションやロック ファイルのサフィックスを付加できない場合は拒否する。 */
-    if (path_len + TRACE_FILE_SUFFIX_MAX >= (size_t)PLATFORM_LONG_PATH_UTF8_MAX)
+    if (path_len + TRACE_FILE_SUFFIX_SIZE >= (size_t)PLATFORM_LONG_PATH_UTF8_MAX)
     {
         return NULL;
     }
@@ -424,7 +427,7 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
                                               const cplat_utc_time *timestamp, const char *timestamp_text,
                                               const char *message)
 {
-    char buf[TRACE_FILE_LINE_BUF];
+    char buf[TRACE_FILE_LINE_SIZE];
     int len;
     int ret;
     int rotate_ret;
@@ -521,7 +524,7 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
 int cplat_trace_file_sink_write(cplat_trace_file_sink *handle, const cplat_trace_level level,
                                 const cplat_utc_time *timestamp, const char *message)
 {
-    char timestamp_text[TRACE_FILE_TS_LEN + 1];
+    char timestamp_text[TRACE_FILE_TS_SIZE];
     cplat_utc_time resolved;
     int fallback_used = 0;
     int ret;

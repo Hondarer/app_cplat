@@ -95,14 +95,14 @@ static_assert(TRACE_REGISTRY_INITIAL_CAPACITY > 0U, "トレース レジスト�
 /** トレース レジストリの容量を拡張する倍率です。 */
 #define TRACE_REGISTRY_GROWTH_FACTOR 2U
 
-/** プロセス名・ファイル名の作業配列 [byte] です。 */
-#define TRACER_PROCESS_NAME_BUF_SIZE 256U
+/** プロセス名・ファイル名の作業配列の容量 [byte] (終端 NUL を含む) です。 */
+#define TRACER_PROCESS_NAME_SIZE 256U
 
-/** ベース名 255 + "_" + int64 最大 20 桁 + NUL を収める配列 [byte] です。 */
-#define TRACER_FILE_NAME_BUF_SIZE 280U
+/** ベース名 255 + "_" + int64 最大 20 桁 + NUL を収める配列の容量 [byte] (終端 NUL を含む) です。 */
+#define TRACER_FILE_NAME_SIZE 280U
 
-/** TRACER_FILE_NAME_BUF_SIZE と ".log" を収める配列 [byte] です。 */
-#define TRACER_LOG_FILE_NAME_BUF_SIZE 288U
+/** TRACER_FILE_NAME_SIZE と ".log" を収める配列の容量 [byte] (終端 NUL を含む) です。 */
+#define TRACER_LOG_FILE_NAME_SIZE 288U
 
 typedef enum trace_handle_state
 {
@@ -175,11 +175,11 @@ static int s_shutdown_registration_result = CPLAT_ERR_UNKNOWN;
 /** 設定の共有ロック取得を待つタイムアウト時間 [ms] です。 */
 #define LOCK_TIMEOUT_MS 100
 
-/** 終端 NUL を除く本文の最大バイト数です。 */
-#define MAX_BODY ((size_t)CPLAT_TRACER_MESSAGE_MAX_BYTES - 1U)
+/** 本文の長さの上限 [byte] (終端 NUL を含まない) です。 */
+#define MESSAGE_BODY_MAX_LEN ((size_t)CPLAT_TRACER_MESSAGE_MAX_BYTES - 1U)
 
-/** 時刻文字列と終端 NUL の作業配列 [byte] です。 */
-#define STDERR_TS_BUF_SIZE CPLAT_INTERNAL_TRACE_TIMESTAMP_BUFFER_SIZE
+/** 時刻文字列の作業配列の容量 [byte] (終端 NUL を含む) です。 */
+#define STDERR_TIMESTAMP_SIZE CPLAT_INTERNAL_TRACE_TIMESTAMP_SIZE
 
 static const char s_hex_chars[] = "0123456789ABCDEF";
 
@@ -846,9 +846,9 @@ int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, c
     len = strlen(message);
 
     /* メッセージ長が上限を超える場合は、UTF-8 の文字境界で切り詰める。 */
-    if (len > MAX_BODY)
+    if (len > MESSAGE_BODY_MAX_LEN)
     {
-        size_t safe_len = utf8_safe_truncate(message, MAX_BODY);
+        size_t safe_len = utf8_safe_truncate(message, MESSAGE_BODY_MAX_LEN);
         memcpy(buf, message, safe_len);
         buf[safe_len] = '\0';
         msg = buf;
@@ -2277,7 +2277,7 @@ static void strip_exe_suffix(char *name)
 
 static int resolve_file_name(const cplat_tracer *handle, char *file_name_out, const size_t file_name_size)
 {
-    char name_buf[TRACER_PROCESS_NAME_BUF_SIZE];
+    char name_buf[TRACER_PROCESS_NAME_SIZE];
     int ret;
 
     if (handle->file_name != NULL)
@@ -2333,8 +2333,8 @@ static int build_default_file_path(const cplat_tracer *handle, char *path_out, c
 {
     char *exe_path = NULL;
     char *exe_dir = NULL;
-    char name_buf[TRACER_FILE_NAME_BUF_SIZE];
-    char log_file_name[TRACER_LOG_FILE_NAME_BUF_SIZE];
+    char name_buf[TRACER_FILE_NAME_SIZE];
+    char log_file_name[TRACER_LOG_FILE_NAME_SIZE];
     int result;
 
     if (resolve_file_name(handle, name_buf, sizeof(name_buf)) != 0)
@@ -2642,7 +2642,7 @@ static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const
     int needs_text_timestamp;
     cplat_utc_time resolved;
     const cplat_utc_time *effective_timestamp = NULL;
-    char ts[STDERR_TS_BUF_SIZE];
+    char ts[STDERR_TIMESTAMP_SIZE];
 
     needs_text_timestamp = (handle->file_handle != NULL && should_output(level, handle->file_level)) ||
                            should_output(level, handle->stderr_level) ||
@@ -2724,17 +2724,17 @@ static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, c
     if (label != NULL && label[0] != '\0')
     {
         size_t lbl_len = strlen(label);
-        if (lbl_len + HEX_DUMP_LABEL_SEP_LEN >= MAX_BODY)
+        if (lbl_len + HEX_DUMP_LABEL_SEP_LEN >= MESSAGE_BODY_MAX_LEN)
         {
             size_t copy_len;
 
-            if (lbl_len < MAX_BODY)
+            if (lbl_len < MESSAGE_BODY_MAX_LEN)
             {
                 copy_len = lbl_len;
             }
             else
             {
-                copy_len = MAX_BODY;
+                copy_len = MESSAGE_BODY_MAX_LEN;
             }
 
             memcpy(buf, label, copy_len);
@@ -2748,23 +2748,23 @@ static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, c
     }
 
     /*
-     * 以降の書き込みは、終端を含めて buf[MAX_BODY] までに収める。
+     * 以降の書き込みは、終端を含めて buf[MESSAGE_BODY_MAX_LEN] までに収める。
      * 1 [byte] は区切りの空白を含めて 3 文字で、先頭の 1 [byte] だけ空白を付けない。
      */
-    max_data_bytes = (MAX_BODY - pos + 1) / HEX_DUMP_CHARS_PER_BYTE;
+    max_data_bytes = (MESSAGE_BODY_MAX_LEN - pos + 1) / HEX_DUMP_CHARS_PER_BYTE;
 
     if (effective_size > max_data_bytes)
     {
         truncated = 1;
 
-        if (pos + ELLIPSIS_LEN > MAX_BODY)
+        if (pos + ELLIPSIS_LEN > MESSAGE_BODY_MAX_LEN)
         {
             buf[pos] = '\0';
             return write_dual(handle, level, timestamp, buf);
         }
 
-        /* 本体 (3 * max_data_bytes - 1 文字) と末尾の " ..." (4 文字) の合計を MAX_BODY - pos 以下に収める。 */
-        max_data_bytes = (MAX_BODY - pos - ELLIPSIS_LEN) / HEX_DUMP_CHARS_PER_BYTE;
+        /* 本体 (3 * max_data_bytes - 1 文字) と末尾の " ..." (4 文字) の合計を MESSAGE_BODY_MAX_LEN - pos 以下に収める。 */
+        max_data_bytes = (MESSAGE_BODY_MAX_LEN - pos - ELLIPSIS_LEN) / HEX_DUMP_CHARS_PER_BYTE;
         if (max_data_bytes == 0)
         {
             memcpy(buf + pos, HEX_DUMP_ELLIPSIS, ELLIPSIS_LEN);

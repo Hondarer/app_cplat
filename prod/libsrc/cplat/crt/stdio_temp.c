@@ -37,26 +37,29 @@
 #endif /* PLATFORM_ */
 
 /*
- * prefix の有効文字数上限。一時ファイルの名前は、Linux では prefix と mkostemp() の 6 文字、
+ * prefix の有効文字数の上限 [文字] (終端 NUL を含まない)。一時ファイルの名前は、Linux では prefix と mkostemp() の 6 文字、
  * Windows では prefix と乱数の 16 進表記の 16 文字と ".tmp" であり、両方で prefix の先頭 3 文字までを採用する。
  */
-#define CPLAT_TEMP_PREFIX_MAX 3u
+#define CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT 3u
+
+/* UTF-8 へ変換した prefix の容量 [byte] (終端 NUL を含む)。 */
+#define CPLAT_TEMP_PREFIX_SIZE ((CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT * CPLAT_UTF8_MAX_BYTES) + 1U)
 #if defined(PLATFORM_WINDOWS)
-static_assert(CPLAT_TEMP_PREFIX_MAX == CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX,
-              "cplat: CPLAT_TEMP_PREFIX_MAX must match the internal temp file prefix limit");
+static_assert(CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT == CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT,
+              "cplat: CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT must match the internal temp file prefix limit");
 #endif /* PLATFORM_WINDOWS */
 
 /* prefix が NULL または空文字列の場合に用いる既定の接頭辞 */
 static const char s_default_temp_prefix[] = "cu_";
-static_assert((sizeof(s_default_temp_prefix) - 1U) <= CPLAT_TEMP_PREFIX_MAX,
-              "cplat: default temp prefix exceeds CPLAT_TEMP_PREFIX_MAX");
+static_assert((sizeof(s_default_temp_prefix) - 1U) <= CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT,
+              "cplat: default temp prefix exceeds CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT");
 
 #if defined(PLATFORM_LINUX)
 /**
- *  @brief          prefix の先頭から `CPLAT_TEMP_PREFIX_MAX` 文字分のバイト数を、UTF-8 の文字の境界で求めます。
+ *  @brief          prefix の先頭から `CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT` 文字分のバイト数を、UTF-8 の文字の境界で求めます。
  *  @param[in]      prefix 接頭辞 (UTF-8、NUL 終端)。NULL を渡してはなりません。
  *                         cplat_internal_utf8_is_valid() で検査済みの、正しい UTF-8 であることを前提とします。
- *  @return         採用するバイト数を返します。`CPLAT_TEMP_PREFIX_MAX * CPLAT_UTF8_MAX_BYTES` 以下です。
+ *  @return         採用するバイト数を返します。`CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT * CPLAT_UTF8_MAX_BYTES` 以下です。
  *
  *  先頭バイトが示す長さ (1 から 4 [byte]) を 1 文字とします。\n
  *  検査済みの入力では先頭バイトが示す数の後続バイト (`10xxxxxx`) が続くため、後続バイトを確かめずに進めても
@@ -80,7 +83,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
     {
         char tmpdir_buf[PLATFORM_PATH_MAX];
         const char *tmpdir;
-        char pfx_buf[(CPLAT_TEMP_PREFIX_MAX * CPLAT_UTF8_MAX_BYTES) + 1u];
+        char pfx_buf[CPLAT_TEMP_PREFIX_SIZE];
         const char *pfx;
         int fd;
         FILE *fp;
@@ -166,7 +169,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
     {
         wchar_t *wfile = NULL;
         wchar_t *wprefix = NULL;
-        wchar_t wmodes[CRT_WMODES_CAPACITY];
+        wchar_t wmodes[CRT_WMODES_WCHAR_COUNT];
         FILE *fp = NULL;
         errno_t err;
         size_t converted;
@@ -263,7 +266,7 @@ static size_t stdio_temp_prefix_length(const char *prefix)
     size_t length = 0u;
     size_t chars = 0u;
 
-    while (chars < CPLAT_TEMP_PREFIX_MAX && prefix[length] != '\0')
+    while (chars < CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT && prefix[length] != '\0')
     {
         const unsigned char lead = (unsigned char)prefix[length];
         size_t char_bytes;

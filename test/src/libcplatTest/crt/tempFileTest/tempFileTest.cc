@@ -26,8 +26,8 @@ namespace
 
 const HANDLE kFakeHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1234));
 
-// 一時ファイルの名前の長さ (接頭辞 3 文字、乱数の 16 進表記 16 文字、".tmp" の 4 文字) [wchar_t]。
-const size_t kTempNameLength = 3U + 16U + 4U;
+// 一時ファイルの名前の長さ [wchar_t] (終端 NUL を含まない。接頭辞 3 文字、乱数の 16 進表記 16 文字、".tmp" の 4 文字)。
+const size_t kTempNameWcharLen = 3U + 16U + 4U;
 
 // 拡張パスの接頭辞を付ける、完全なパスの長さのしきい値 [wchar_t]。
 const size_t kExtendedThreshold = CPLAT_INTERNAL_NATIVE_PATH_EXTENDED_THRESHOLD;
@@ -304,7 +304,7 @@ TEST(tempFileTest, path_shorter_than_threshold_has_no_extended_prefix)
     wchar_t *path = nullptr;
     int random_calls = 0;
     setup_create_success(mock_cplat, mock_windows, &random_calls);
-    g_temp_dir = make_drive_dir(kExtendedThreshold - 1U - kTempNameLength);
+    g_temp_dir = make_drive_dir(kExtendedThreshold - 1U - kTempNameWcharLen);
     // [状態] - 完全なパスがしきい値 - 1 文字になるドライブの一時ディレクトリを用意する。
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
     const std::wstring expected = g_temp_dir + L"ptr0102030405060708.tmp";
@@ -336,7 +336,7 @@ TEST(tempFileTest, long_drive_path_has_extended_prefix)
     wchar_t *path = nullptr;
     int random_calls = 0;
     setup_create_success(mock_cplat, mock_windows, &random_calls);
-    g_temp_dir = make_drive_dir(kExtendedThreshold - kTempNameLength);
+    g_temp_dir = make_drive_dir(kExtendedThreshold - kTempNameWcharLen);
     // [状態] - 完全なパスがちょうどしきい値の文字数になるドライブの一時ディレクトリを用意する。
     cplat_internal_temp_dir_set_resolver_for_test(temp_file_resolver_from_global);
     const std::wstring expected = L"\\\\?\\" + g_temp_dir + L"ptr0102030405060708.tmp";

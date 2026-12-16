@@ -19,6 +19,7 @@
     #include <cplat/base/windows_sdk.h>
     #include <wtsapi32.h>
 
+    #include <assert.h>
     #include <stddef.h>
     #include <stdint.h>
     #include <string.h>
@@ -51,11 +52,17 @@ typedef union session_windows_logon_sid_buffer
     /** desktop が NULL の場合に、STARTUPINFO の lpDesktop へ指定するデスクトップ名 (UTF-8)。 */
     #define SESSION_WINDOWS_DEFAULT_DESKTOP "winsta0\\default"
 
-    /** セッション番号の 10 進表記の最大桁数 (UINT32_MAX は 10 桁)。 */
-    #define SESSION_WINDOWS_ID_MAX_DIGITS 10U
+    /** セッション番号の 10 進表記の長さの上限 [byte] (終端 NUL を含まない。UINT32_MAX は 10 桁)。 */
+    #define SESSION_WINDOWS_ID_MAX_LEN 10U
 
-    /** 「ドメイン\名前」を組み立てる UTF-16 の配列の大きさ [文字] (ドメイン名と名前が各 256 文字、区切りと終端を含む)。 */
-    #define SESSION_WINDOWS_ACCOUNT_NAME_CHARS 515U
+    /** セッション番号の 10 進表記を入れる配列の容量 [byte] (終端 NUL を含む)。 */
+    #define SESSION_WINDOWS_ID_TEXT_SIZE (SESSION_WINDOWS_ID_MAX_LEN + 1U)
+
+static_assert(SESSION_WINDOWS_ID_MAX_LEN == 10U && SESSION_WINDOWS_ID_TEXT_SIZE == 11U,
+              "UINT32_MAX は 10 桁で、終端 NUL を加えて 11 [byte] であること");
+
+    /** 「ドメイン\名前」を組み立てる UTF-16 の配列の要素数 [wchar_t] (終端 NUL を含む。ドメイン名と名前が各 256 文字、区切りと終端を含む)。 */
+    #define SESSION_WINDOWS_ACCOUNT_NAME_WCHAR_COUNT 515U
 
 /**
  *  @brief          1 件のセッションの情報を組み立てます。
@@ -448,7 +455,7 @@ static void session_windows_build_info(const WTS_SESSION_INFOW *wts_info, cplat_
 
 static void session_windows_format_id(const DWORD number, cplat_session_id *id_out)
 {
-    char digits[SESSION_WINDOWS_ID_MAX_DIGITS];
+    char digits[SESSION_WINDOWS_ID_TEXT_SIZE];
     size_t digit_count = 0U;
     size_t index;
     DWORD rest = number;
@@ -461,6 +468,8 @@ static void session_windows_format_id(const DWORD number, cplat_session_id *id_o
         digit_count++;
         rest /= 10UL;
     } while (rest != 0UL);
+
+    digits[digit_count] = '\0';
 
     for (index = 0U; index < digit_count; index++)
     {
@@ -491,7 +500,7 @@ static void session_windows_resolve_user(const DWORD session_number, cplat_accou
 {
     LPWSTR user_name = NULL;
     LPWSTR domain_name = NULL;
-    wchar_t full_name[SESSION_WINDOWS_ACCOUNT_NAME_CHARS];
+    wchar_t full_name[SESSION_WINDOWS_ACCOUNT_NAME_WCHAR_COUNT];
     char utf8_name[CPLAT_ACCOUNT_NAME_SIZE];
     size_t user_length;
     size_t domain_length = 0U;
@@ -521,7 +530,7 @@ static void session_windows_resolve_user(const DWORD session_number, cplat_accou
     }
 
     /* 名前が配列に収まらない場合は、識別子を求めずに未設定のままにする。 */
-    if (user_length + domain_length + 2U > SESSION_WINDOWS_ACCOUNT_NAME_CHARS)
+    if (user_length + domain_length + 2U > SESSION_WINDOWS_ACCOUNT_NAME_WCHAR_COUNT)
     {
         if (has_domain != 0)
         {
@@ -636,13 +645,19 @@ static int session_windows_is_valid_session_id(const cplat_session_id *session_i
 
     while (length < CPLAT_SESSION_ID_TEXT_SIZE && session_id->text[length] != '\0')
     {
-        if (session_id->text[length] < '0' || session_id->text[length] > '9' || length >= SESSION_WINDOWS_ID_MAX_DIGITS)
+        if (session_id->text[length] < '0' || session_id->text[length] > '9')
         {
             return 0;
         }
 
-        value = value * 10U + (uint64_t)(session_id->text[length] - '0');
         length++;
+
+        if (length > SESSION_WINDOWS_ID_MAX_LEN)
+        {
+            return 0;
+        }
+
+        value = value * 10U + (uint64_t)(session_id->text[length - 1U] - '0');
     }
 
     if (length == 0U || length >= CPLAT_SESSION_ID_TEXT_SIZE || value > (uint64_t)UINT32_MAX)

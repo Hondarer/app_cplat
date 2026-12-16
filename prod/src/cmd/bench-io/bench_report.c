@@ -31,6 +31,11 @@
 
 #include "bench_case.h"
 
+#if defined(PLATFORM_WINDOWS)
+/** @brief ファイル システム名を受ける配列の容量 [byte] (終端 NUL を含む) です。 */
+    #define BENCH_REPORT_FILE_SYSTEM_NAME_SIZE (MAX_PATH + 1U)
+#endif /* PLATFORM_ */
+
 /**
  *  @brief          文字列に含まれるカンマを空白へ置き換えます。
  *  @param[in,out]  text  対象の文字列。NULL を渡してはなりません。
@@ -355,7 +360,7 @@ static void collect_fs_type(const char *dir, bench_environment *env)
     (void)cplat_snprintf(text, sizeof(text), "magic=0x%lx", (unsigned long)info.f_type);
     copy_text(env->fs_type, sizeof(env->fs_type), text);
 #elif defined(PLATFORM_WINDOWS)
-    char fs_name[MAX_PATH + 1];
+    char fs_name[BENCH_REPORT_FILE_SYSTEM_NAME_SIZE];
     char *root;
 
     root = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);

@@ -1541,6 +1541,32 @@ TEST(sessionWindowsTest, token_from_id_returns_session_bound_token)
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
+// token_from_id が、長さの上限 (10 桁) の識別子 "4294967295" を受け付けることの確認
+TEST(sessionWindowsTest, token_from_id_accepts_session_id_of_max_length)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;                 // [状態] - windows の mock を用意する。
+    NiceMock<Mock_wtsapi32> mock_wtsapi32;               // [状態] - wtsapi32 の mock を用意する。
+    install_fake_token_api(mock_windows, mock_wtsapi32); // [状態] - OS の関数の mock を、成功する動作にする。
+    cplat_session_id session_id = make_id("4294967295"); // [状態] - 10 桁の識別子を用意する。
+    cplat_account_token *token = nullptr;                // [状態] - 出力先を用意する。
+    cplat_account_id user_id =
+        make_sid_id(kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - ユーザーの識別子を用意する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - WTSQueryUserToken() がセッション番号 4294967295 で 1 回呼び出されること。
+    EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(4294967295UL)), _)).Times(1);
+
+    // Act
+    int actual_ret = cplat_session_token_from_id(&session_id, &user_id, &token,
+                                                 nullptr); // [手順] - cplat_session_token_from_id() を呼び出す。
+
+    // Assert
+    ASSERT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    ASSERT_NE(nullptr, token);                             // [確認_正常系] - トークンが出力されること。
+    EXPECT_STREQ("4294967295", token->bound_session.text); // [確認_正常系] - bound_session が "4294967295" であること。
+}
+
 // token_logon が、TokenLogonSid の取得に失敗した場合に、トークンを閉じてログオンしないことの確認
 TEST(sessionWindowsTest, token_logon_closes_handle_when_get_logon_sid_fails)
 {

@@ -22,14 +22,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** @brief AF_UNIX の sun_path 最大バイト数 (終端 NUL 含む。Linux・Windows 共通)。 */
-#define CPLAT_IPC_INTERNAL_UNIX_PATH_MAX 108U
+/** @brief AF_UNIX の sun_path の容量 [byte] (終端 NUL を含む。Linux・Windows 共通)。 */
+#define CPLAT_IPC_INTERNAL_UNIX_PATH_SIZE 108U
 
-/** @brief 抽象名前空間の AF_UNIX アドレス名の最大バイト数 (先頭の NUL を除く)。 */
-#define CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX (CPLAT_IPC_INTERNAL_UNIX_PATH_MAX - 1U)
+/** @brief 抽象名前空間の AF_UNIX アドレス名の長さの上限 [byte] (終端 NUL を含まない。先頭の NUL を除く)。 */
+#define CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX_LEN (CPLAT_IPC_INTERNAL_UNIX_PATH_SIZE - 1U)
 
-/** @brief 解決済みアドレス文字列の格納バッファー サイズ [byte]。 */
-#define CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX 512U
+/** @brief 解決済みアドレス文字列の容量 [byte] (終端 NUL を含む)。 */
+#define CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE 512U
 
 #ifdef __cplusplus
 extern "C"
@@ -42,9 +42,9 @@ extern "C"
         cplat_ipc_backend backend; /**< 解決後の実バックエンド (AF_UNIX または NAMED_PIPE)。 */
         cplat_ipc_scope scope;     /**< 元の空間スコープ。 */
         char address
-            [CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX]; /**< 抽象名 (Linux)、ソケット パス (Windows の AF_UNIX)、パイプ名。 */
+            [CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE]; /**< 抽象名 (Linux)、ソケット パス (Windows の AF_UNIX)、パイプ名。 */
         char parent_dir
-            [CPLAT_IPC_INTERNAL_RESOLVED_ADDR_MAX]; /**< Windows の AF_UNIX 用の親ディレクトリ パス (不要時は空文字列)。 */
+            [CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE]; /**< Windows の AF_UNIX 用の親ディレクトリ パス (不要時は空文字列)。 */
     } cplat_ipc_internal_resolved_endpoint;
 
     /** @brief トランスポート接続ハンドル (バックエンド固有の不透明型)。 */

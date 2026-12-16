@@ -29,6 +29,12 @@
 
 static_assert(PLATFORM_LONG_PATH_MAX > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
 
+/** ボリューム名を受ける配列の要素数 [wchar_t] (終端 NUL を含む)。 */
+    #define FILE_API_VOLUME_NAME_WCHAR_COUNT (MAX_PATH + 1U)
+
+/** ファイル システム名を受ける配列の要素数 [wchar_t] (終端 NUL を含む)。 */
+    #define FILE_API_FILE_SYSTEM_NAME_WCHAR_COUNT (MAX_PATH + 1U)
+
 static int copy_wstr_as_utf8(char *utf8_buf, const DWORD size, const wchar_t *wtext);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -268,8 +274,8 @@ BOOL GetVolumeInformationU(const char *lpRootPathName, char *lpVolumeNameBuffer,
                            char *lpFileSystemNameBuffer, DWORD nFileSystemNameSize)
 {
     wchar_t *wroot = NULL;
-    wchar_t wvolume[MAX_PATH + 1];
-    wchar_t wfs[MAX_PATH + 1];
+    wchar_t wvolume[FILE_API_VOLUME_NAME_WCHAR_COUNT];
+    wchar_t wfs[FILE_API_FILE_SYSTEM_NAME_WCHAR_COUNT];
     int rc = CPLAT_OK;
 
     if (lpRootPathName != NULL)

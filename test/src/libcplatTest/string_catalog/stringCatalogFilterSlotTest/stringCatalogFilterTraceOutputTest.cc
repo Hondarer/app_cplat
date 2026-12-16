@@ -74,7 +74,7 @@ class stringCatalogFilterTraceOutputTest : public Test
     void connect_with_line(const char *text)
     {
         // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth, &slot_));
+        ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineSize, &slot_));
         // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, compile_single_line(text, image_));
         // [状態確認] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
@@ -176,7 +176,7 @@ TEST_F(stringCatalogFilterTraceOutputTest, set_filter_rejects_slot_of_another_ca
     // [状態] - 別のカタログでスロットを作成する。
     // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(filter_test_catalog(), nullptr, 0U, nullptr,
-                                                                kLineCapacity, kLineWidth, &other_slot));
+                                                                kLineCapacity, kLineSize, &other_slot));
 
     // Pre-Assert
 
@@ -239,7 +239,7 @@ TEST_F(stringCatalogFilterTraceOutputTest, create_filter_binds_own_catalog_and_k
 
     // Act
     int actual_ret_create =
-        filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth,
+        filter_test_trace_create_filter(nullptr, kLineCapacity, kLineSize,
                                         &slot_); // [手順] - filter_test_trace_create_filter() を呼び出す。
     // [確認_正常系] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_create);
@@ -264,11 +264,11 @@ TEST_F(stringCatalogFilterTraceOutputTest, create_filter_binds_own_catalog_and_k
 TEST_F(stringCatalogFilterTraceOutputTest, attached_source_is_taken_on_write)
 {
     // Arrange
-    alignas(8) static unsigned char source[CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(kLineCapacity, kLineWidth)];
+    alignas(8) static unsigned char source[CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(kLineCapacity, kLineSize)];
     memset(source, 0, sizeof(source));
     // [状態] - スロットを作成する。
     // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth, &slot_));
+    ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineSize, &slot_));
     // [状態] - ソース領域を結び付ける。
     // [状態確認] - cplat_string_catalog_filter_slot_attach_source() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_attach_source(slot_, source, sizeof(source), nullptr));

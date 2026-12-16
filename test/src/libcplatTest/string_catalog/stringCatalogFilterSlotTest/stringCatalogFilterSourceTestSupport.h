@@ -28,7 +28,7 @@ using testing::Return;
 namespace
 {
 /** テストで使用するソース領域のバイト数です。 */
-constexpr std::size_t kSourceSize = CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(kLineCapacity, kLineWidth);
+constexpr std::size_t kSourceSize = CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(kLineCapacity, kLineSize);
 } // namespace
 
 class stringCatalogFilterSourceTest : public Test
@@ -60,7 +60,7 @@ class stringCatalogFilterSourceTest : public Test
         // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_trace_catalog(), filter_test_trace_key_names(),
-                                filter_test_trace_key_name_count(), nullptr, kLineCapacity, kLineWidth, &slot_));
+                                filter_test_trace_key_name_count(), nullptr, kLineCapacity, kLineSize, &slot_));
     }
     // [サブ手順終了]
 

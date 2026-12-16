@@ -21,13 +21,13 @@
 #include <cplat/base/char_code.h>
 #include <cplat/prompt/prompt.h>
 
-/** NUL 終端を含む入力編集バッファーの最小バイト数です。 */
-#define CPLAT_PROMPT_EDIT_CAPACITY_MIN_BYTES 2U
+/** 入力編集バッファーの容量の下限 [byte] (終端 NUL を含む) です。 */
+#define CPLAT_PROMPT_EDIT_MIN_SIZE 2U
 
 /** 入力編集バッファー初期容量の既定値 [byte] です。 */
 #define CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT 256U
 
-static_assert((CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT >= CPLAT_PROMPT_EDIT_CAPACITY_MIN_BYTES) &&
+static_assert((CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT >= CPLAT_PROMPT_EDIT_MIN_SIZE) &&
                   (CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT <= CPLAT_PROMPT_INPUT_BYTES_DEFAULT),
               "cplat: prompt initial input capacity out of range");
 

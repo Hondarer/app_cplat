@@ -29,7 +29,7 @@ class stringCatalogFilterPatternTest : public Test
         saved_language_ = cplat_string_catalog_get_language();
         std::memset(image_, 0, sizeof(image_));
         // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
-        ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineWidth, &slot_));
+        ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineSize, &slot_));
     }
     // [サブ手順終了]
 

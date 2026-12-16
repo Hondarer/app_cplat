@@ -77,17 +77,17 @@ extern char **environ;
 static_assert(PLATFORM_LONG_PATH_MAX > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
 
 /*
- * CreateProcessWithTokenW と CreateProcessWithLogonW が受け付けるコマンド ラインの最大文字数 (終端を除く)。
+ * CreateProcessWithTokenW と CreateProcessWithLogonW が受け付けるコマンド ラインの長さの上限 [wchar_t] (終端 NUL を含まない)。
  * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
  * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw
  */
-    #define PROCESS_LOGON_COMMAND_LINE_MAX     1024U
+    #define PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN 1024U
 
-/* アカウント名とドメイン名を受ける配列の要素数 [wchar_t]。各 256 文字と終端を収める。 */
-    #define PROCESS_ACCOUNT_NAME_WCHAR_CAP     257U
+/* アカウント名とドメイン名を受ける配列の要素数 [wchar_t] (終端 NUL を含む)。各 256 文字と終端を収める。 */
+    #define PROCESS_ACCOUNT_NAME_WCHAR_COUNT         257U
 
-/* システム ディレクトリのパスを受ける配列の要素数 [wchar_t]。 */
-    #define PROCESS_SYSTEM_DIRECTORY_WCHAR_CAP (MAX_PATH + 1U)
+/* システム ディレクトリのパスを受ける配列の要素数 [wchar_t] (終端 NUL を含む)。 */
+    #define PROCESS_SYSTEM_DIRECTORY_WCHAR_COUNT     (MAX_PATH + 1U)
 
 /* ジョブの強制終了で設定する終了コード。 */
     #define PROCESS_JOB_EXIT_CODE              1U
@@ -129,8 +129,8 @@ enum process_managed_event
 /** exec 失敗時の終了コード (shutdown.h も参照) です。 */
 #define CHILD_EXIT_CODE_EXEC_FAILED 127
 
-/** ワイド文字バッファーの初期要素数です。 */
-#define WIDE_BUFFER_INITIAL_CAPACITY 64U
+/** ワイド文字バッファーの初期の要素数 [wchar_t] (終端 NUL を含む) です。 */
+#define WIDE_BUFFER_INITIAL_WCHAR_COUNT 64U
 
 /** ワイド文字バッファーの容量を拡張する倍率です。 */
 #define WIDE_BUFFER_GROWTH_FACTOR 2U
@@ -2396,7 +2396,7 @@ static int wide_buffer_reserve(wide_buffer *buf, const size_t need)
     new_cap = buf->cap;
     if (new_cap == 0)
     {
-        new_cap = WIDE_BUFFER_INITIAL_CAPACITY;
+        new_cap = WIDE_BUFFER_INITIAL_WCHAR_COUNT;
     }
     while (new_cap < need)
     {
@@ -2659,20 +2659,20 @@ static int validate_batch_arguments(char *const *argv)
 static int get_system_shell_path(wchar_t **path_out)
 {
     static const wchar_t shell_name[] = L"\\cmd.exe";
-    wchar_t directory[PROCESS_SYSTEM_DIRECTORY_WCHAR_CAP];
+    wchar_t directory[PROCESS_SYSTEM_DIRECTORY_WCHAR_COUNT];
     wchar_t *path;
     UINT len;
     size_t total;
 
     *path_out = NULL;
 
-    len = GetSystemDirectoryW(directory, (UINT)PROCESS_SYSTEM_DIRECTORY_WCHAR_CAP);
+    len = GetSystemDirectoryW(directory, (UINT)PROCESS_SYSTEM_DIRECTORY_WCHAR_COUNT);
     if (len == 0U)
     {
         return cplat_internal_result_from_windows_error(GetLastError());
     }
 
-    if (len >= (UINT)PROCESS_SYSTEM_DIRECTORY_WCHAR_CAP)
+    if (len >= (UINT)PROCESS_SYSTEM_DIRECTORY_WCHAR_COUNT)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -3080,11 +3080,11 @@ static int load_user_profile(const cplat_account_token *token, struct process_us
                              cplat_error *detail_out)
 {
     union process_token_user_buffer buffer;
-    wchar_t user_name[PROCESS_ACCOUNT_NAME_WCHAR_CAP];
-    wchar_t domain_name[PROCESS_ACCOUNT_NAME_WCHAR_CAP];
+    wchar_t user_name[PROCESS_ACCOUNT_NAME_WCHAR_COUNT];
+    wchar_t domain_name[PROCESS_ACCOUNT_NAME_WCHAR_COUNT];
     DWORD returned_size = 0U;
-    DWORD user_name_size = PROCESS_ACCOUNT_NAME_WCHAR_CAP;
-    DWORD domain_name_size = PROCESS_ACCOUNT_NAME_WCHAR_CAP;
+    DWORD user_name_size = PROCESS_ACCOUNT_NAME_WCHAR_COUNT;
+    DWORD domain_name_size = PROCESS_ACCOUNT_NAME_WCHAR_COUNT;
     DWORD error_code;
     SID_NAME_USE name_use;
     PROFILEINFOW info = {0};
@@ -3567,7 +3567,7 @@ static int create_process_with_token(const cplat_internal_process_launch *launch
     DWORD create_flags = CREATE_UNICODE_ENVIRONMENT;
     DWORD error_code;
 
-    if (wcslen(res->command_line) > PROCESS_LOGON_COMMAND_LINE_MAX)
+    if (wcslen(res->command_line) > PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN)
     {
         cplat_internal_error_record_success(detail_out);
         return CPLAT_ERR_LIMIT_EXCEEDED;
@@ -3753,7 +3753,7 @@ static int start_with_credential(const cplat_process_options *options, cplat_pro
         goto out_release_resources;
     }
 
-    if (wcslen(res.command_line) > PROCESS_LOGON_COMMAND_LINE_MAX)
+    if (wcslen(res.command_line) > PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN)
     {
         ret = CPLAT_ERR_LIMIT_EXCEEDED;
         goto out_release_resources;

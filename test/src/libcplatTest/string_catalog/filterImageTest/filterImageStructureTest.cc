@@ -22,7 +22,7 @@ void rehash(unsigned char *image, unsigned char *record)
     string_catalog_filter_image_header image_header;
 
     string_catalog_filter_read_record_header(record, &record_header);
-    record_header.line_hash = string_catalog_filter_compute_line_hash(record, (uint32_t)kLineWidth);
+    record_header.line_hash = string_catalog_filter_compute_line_hash(record, (uint32_t)kLineSize);
     string_catalog_filter_write_record_header(record, &record_header);
     string_catalog_filter_read_image_header(image, &image_header);
     string_catalog_filter_update_content_hash(image, &image_header);
@@ -80,7 +80,7 @@ class filterImageStructureTest : public Test
         ASSERT_EQ(CPLAT_OK, compile_single_line(text, image));
         // [状態確認] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_validate(image, kImageSize));
-        record = filter_test_record_address(image, kLineWidth, 0U);
+        record = filter_test_record_address(image, kLineSize, 0U);
     }
     // [サブ手順終了]
 
@@ -369,7 +369,7 @@ TEST_F(filterImageStructureTest, unknown_constant_kind_is_rejected)
     // Pre-Assert
 
     // Act
-    constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineWidth) - record);
+    constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
     constants[read_instruction(record, 0U).operand] = 0x7FU; // [手順] - 参照先の定数の種類を存在しない値へ書き換える。
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
@@ -469,15 +469,15 @@ TEST_F(filterImageStructureTest, string_constant_as_long_as_line_width_is_accept
     // Pre-Assert
 
     // Act
-    constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineWidth) - record);
+    constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
     std::memcpy(&constant_header, constants, sizeof(constant_header));
-    constant_header.length = (uint32_t)kLineWidth;
+    constant_header.length = (uint32_t)kLineSize;
     std::memcpy(constants, &constant_header, sizeof(constant_header));
-    std::memset(constants + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE, 'a', kLineWidth);
-    constants[STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE + kLineWidth] = '\0';
+    std::memset(constants + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE, 'a', kLineSize);
+    constants[STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE + kLineSize] = '\0';
     record_header = read_record_header(record);
     record_header.constant_size = (uint16_t)(STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE +
-                                             (((kLineWidth + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) /
+                                             (((kLineSize + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) /
                                                STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) *
                                               STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT));
     // [手順] - 文字列定数の長さを行幅 (160) にしてヘッダーと定数領域を書き換える。
@@ -498,7 +498,7 @@ TEST_F(filterImageStructureTest, string_constant_longer_than_line_width_is_rejec
     string_catalog_filter_record_header record_header;
     string_catalog_filter_constant_header constant_header;
     unsigned char *constants;
-    const std::size_t too_long_length = kLineWidth + 1U;
+    const std::size_t too_long_length = kLineSize + 1U;
     int actual_ret;
 
     // [サブ手順参照 名前=filterImageStructureTest.prepare]
@@ -507,7 +507,7 @@ TEST_F(filterImageStructureTest, string_constant_longer_than_line_width_is_rejec
     // Pre-Assert
 
     // Act
-    constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineWidth) - record);
+    constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
     std::memcpy(&constant_header, constants, sizeof(constant_header));
     constant_header.length = (uint32_t)too_long_length;
     std::memcpy(constants, &constant_header, sizeof(constant_header));
@@ -547,7 +547,7 @@ TEST_F(filterImageStructureTest, non_finite_float_constant_is_rejected)
     // Pre-Assert
 
     // Act
-    constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineWidth) - record);
+    constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
     for (std::size_t index = 0U; index < 3U; index++)
     {
         // [手順] - 定数の値を非有限値へ書き換える。

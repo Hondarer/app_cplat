@@ -30,6 +30,9 @@
     #define CLOCK_TZ_MAX_NAME_SIZE   4096U
     #define CLOCK_TZ_MAX_OFFSETS     260U
 
+    /** 設定のタイム ゾーン ディレクトリとゾーン名を連結したパスの容量 [byte] (終端 NUL を含む)。 */
+    #define CLOCK_TZ_PATH_SIZE (CLOCK_TZ_MAX_NAME_SIZE * 2U)
+
 typedef struct clock_tz_counts
 {
     uint32_t isutcnt;
@@ -1041,7 +1044,7 @@ static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned ch
 {
     char zone[CLOCK_TZ_MAX_NAME_SIZE];
     char zone_dir[CLOCK_TZ_MAX_NAME_SIZE];
-    char path[CLOCK_TZ_MAX_NAME_SIZE * 2U];
+    char path[CLOCK_TZ_PATH_SIZE];
     int has_zone = 0;
     int has_zone_dir = 0;
     int ret;

@@ -21,7 +21,7 @@ class stringCatalogFilterDescribeTest : public Test
         // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_trace_catalog(), filter_test_trace_key_names(),
-                                filter_test_trace_key_name_count(), nullptr, kLineCapacity, kLineWidth, &slot_));
+                                filter_test_trace_key_name_count(), nullptr, kLineCapacity, kLineSize, &slot_));
     }
     // [サブ手順終了]
 
@@ -39,7 +39,7 @@ class stringCatalogFilterDescribeTest : public Test
         cplat_string_catalog_filter_slot_dispose(&slot_);
         return cplat_string_catalog_filter_slot_create(filter_test_trace_catalog(), filter_test_trace_key_names(),
                                                        filter_test_trace_key_name_count(), category_names,
-                                                       kLineCapacity, kLineWidth, &slot_);
+                                                       kLineCapacity, kLineSize, &slot_);
     }
 
     /** 1 行の条件式を適用し、その行の説明文を得ます。 */

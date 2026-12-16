@@ -27,22 +27,28 @@
 #include <stdint.h>
 #include <string.h>
 
-/** 1 個の値を文字列化する一時領域のバイト数です。最長はエラー コードの併記表現で 24 [byte] です。 */
-#define VALUE_TEXT_MAX 64
+/** 1 個の値を文字列化する一時領域の容量 [byte] (終端 NUL を含む) です。最長はエラー コードの併記表現で 24 [byte] です。 */
+#define VALUE_TEXT_SIZE 64
 
-static_assert(VALUE_TEXT_MAX >= 24U, "値の最長表記が一時領域に収まること");
+static_assert(VALUE_TEXT_SIZE >= 24U, "値の最長表記が一時領域に収まること");
 
-/** 10 進数へ変換した符号なし 64 bit 整数の最大桁数です。 */
-#define DECIMAL_DIGITS_MAX 20
+/** 10 進数へ変換した符号なし 64 bit 整数の長さの上限 [byte] (終端 NUL を含まない) です。 */
+#define DECIMAL_MAX_LEN 20
+
+/** 10 進数へ変換した符号なし 64 bit 整数を入れる配列の容量 [byte] (終端 NUL を含む) です。 */
+#define DECIMAL_TEXT_SIZE (DECIMAL_MAX_LEN + 1U)
+
+static_assert(DECIMAL_MAX_LEN == 20U && DECIMAL_TEXT_SIZE == 21U,
+              "符号なし 64 bit 整数の 10 進表記は 20 桁で、終端 NUL を加えて 21 [byte] であること");
 
 /** 文字列引数が NULL のときに出力する表現です。 */
 #define NULL_STRING_TEXT "(null)"
 
-/** 位置指定のインデックスに指定可能な最大桁数です。@ref CPLAT_STRING_CATALOG_ARGUMENT_MAX の桁数と一致させます。 */
-#define INDEX_DIGITS_MAX 2
+/** 位置指定のインデックスに指定可能な長さの上限 [byte] (終端 NUL を含まない) です。@ref CPLAT_STRING_CATALOG_ARGUMENT_MAX の桁数と一致させます。 */
+#define INDEX_MAX_LEN 2
 
 static_assert(CPLAT_STRING_CATALOG_ARGUMENT_MAX >= 10U && CPLAT_STRING_CATALOG_ARGUMENT_MAX <= 99U &&
-                  INDEX_DIGITS_MAX == 2,
+                  INDEX_MAX_LEN == 2,
               "引数の上限とインデックスの桁数が一致すること");
 
 /** 16 進数表記の接頭辞です。 */
@@ -85,7 +91,7 @@ typedef struct render_buffer
 
 /**
  *  @brief          符号なし整数を 10 進数へ変換します。
- *  @param[out]     out   書き込み先。@ref DECIMAL_DIGITS_MAX バイト以上の空きが必要です。
+ *  @param[out]     out   書き込み先。@ref DECIMAL_MAX_LEN バイト以上の空きが必要です。
  *  @param[in]      value 変換する値。
  *  @return         書き込んだバイト数を返します。NUL 終端しません。
  *
@@ -96,7 +102,7 @@ static size_t decimal_from_uint64(char *const out, uint64_t value);
 
 /**
  *  @brief          符号付き整数を 10 進数へ変換します。
- *  @param[out]     out   書き込み先。@ref DECIMAL_DIGITS_MAX に 1 を加えたバイト数以上の空きが必要です。
+ *  @param[out]     out   書き込み先。@ref DECIMAL_MAX_LEN に 1 を加えたバイト数以上の空きが必要です。
  *  @param[in]      value 変換する値。
  *  @return         書き込んだバイト数を返します。NUL 終端しません。
  */
@@ -200,7 +206,7 @@ int string_catalog_validate_text(const char *text, const cplat_string_catalog_ar
 
 static size_t decimal_from_uint64(char *const out, uint64_t value)
 {
-    char digits[DECIMAL_DIGITS_MAX];
+    char digits[DECIMAL_TEXT_SIZE];
     size_t count = 0U;
     size_t index;
 
@@ -211,6 +217,8 @@ static size_t decimal_from_uint64(char *const out, uint64_t value)
         value /= 10U;
         count++;
     } while (value != 0U);
+
+    digits[count] = '\0';
 
     for (index = 0U; index < count; index++)
     {
@@ -293,8 +301,8 @@ static void render_buffer_append_string(render_buffer *buffer, const char *text)
 static int render_buffer_append_argument(render_buffer *buffer,
                                          const cplat_internal_string_catalog_argument_value *value)
 {
-    /* 各種別の出力は VALUE_TEXT_MAX に収まるため、切り詰めは発生しない。 */
-    char value_text[VALUE_TEXT_MAX];
+    /* 各種別の出力は VALUE_TEXT_SIZE に収まるため、切り詰めは発生しない。 */
+    char value_text[VALUE_TEXT_SIZE];
     size_t text_length;
 
     switch (value->kind)
@@ -318,7 +326,7 @@ static int render_buffer_append_argument(render_buffer *buffer,
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_DOUBLE:
         /*
          * 有効桁数を保つ丸め処理は独自実装せず、標準ライブラリに委任する。
-         * %g の出力は VALUE_TEXT_MAX に収まり、切り詰めが起きないため、戻り値は明示的に破棄する。
+         * %g の出力は VALUE_TEXT_SIZE に収まり、切り詰めが起きないため、戻り値は明示的に破棄する。
          */
         (void)cplat_snprintf(value_text, sizeof(value_text), "%g", value->value.double_value);
         render_buffer_append_string(buffer, value_text);
@@ -479,13 +487,13 @@ static int render_scan_text(render_buffer *buffer, const char *text,
         }
 
         /*
-         * 位置指定のインデックスは 10 進数で、桁数は INDEX_DIGITS_MAX までとする。
+         * 位置指定のインデックスは 10 進数で、桁数は INDEX_MAX_LEN までとする。
          * 同一インデックスの表記揺れを防ぐため、先行ゼロは許可しない。
          */
         digit_count = 0;
         index = 0;
 
-        while ((digit_count < INDEX_DIGITS_MAX) && (text[position + 1U + (size_t)digit_count] >= '0') &&
+        while ((digit_count < INDEX_MAX_LEN) && (text[position + 1U + (size_t)digit_count] >= '0') &&
                (text[position + 1U + (size_t)digit_count] <= '9'))
         {
             index = (index * 10) + (text[position + 1U + (size_t)digit_count] - '0');

@@ -29,8 +29,11 @@
     #include <cplat/crt/stdlib.h>
     #include <cplat/crt/wchar_conv.h>
 
-    /** LookupAccountNameW() と LookupAccountSidW() で受けるドメイン名と名前の配列の大きさ [文字] (終端を含む)。 */
-    #define ACCOUNT_WINDOWS_NAME_CHARS 257U
+    /** LookupAccountNameW() と LookupAccountSidW() で受けるドメイン名と名前の配列の要素数 [wchar_t] (終端 NUL を含む)。 */
+    #define ACCOUNT_WINDOWS_NAME_WCHAR_COUNT 257U
+
+    /** 「ドメイン\名前」を組み立てる配列の要素数 [wchar_t] (終端 NUL を含む。区切りの 1 文字と終端を含む)。 */
+    #define ACCOUNT_WINDOWS_FULL_NAME_WCHAR_COUNT ((ACCOUNT_WINDOWS_NAME_WCHAR_COUNT * 2U) + 1U)
 
 /** TokenUser と TokenPrimaryGroup の問い合わせ結果を受ける領域。SID の実体を同じ領域の後ろに収める。 */
 typedef union account_windows_token_buffer
@@ -106,8 +109,8 @@ int cplat_account_lookup_name(const char *name, const cplat_account_kind kind, c
     wchar_t *wide_name = NULL;
     BYTE sid[SECURITY_MAX_SID_SIZE];
     DWORD sid_size = (DWORD)sizeof(sid);
-    WCHAR domain[ACCOUNT_WINDOWS_NAME_CHARS] = {0};
-    DWORD domain_size = ACCOUNT_WINDOWS_NAME_CHARS;
+    WCHAR domain[ACCOUNT_WINDOWS_NAME_WCHAR_COUNT] = {0};
+    DWORD domain_size = ACCOUNT_WINDOWS_NAME_WCHAR_COUNT;
     SID_NAME_USE use = SidTypeUnknown;
     BOOL succeeded;
     DWORD error_code;
@@ -168,11 +171,11 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
 {
     cplat_account_id checked;
     BYTE sid[SECURITY_MAX_SID_SIZE];
-    WCHAR name[ACCOUNT_WINDOWS_NAME_CHARS] = {0};
-    DWORD name_chars = ACCOUNT_WINDOWS_NAME_CHARS;
-    WCHAR domain[ACCOUNT_WINDOWS_NAME_CHARS] = {0};
-    DWORD domain_chars = ACCOUNT_WINDOWS_NAME_CHARS;
-    WCHAR full_name[(ACCOUNT_WINDOWS_NAME_CHARS * 2U) + 1U] = {0};
+    WCHAR name[ACCOUNT_WINDOWS_NAME_WCHAR_COUNT] = {0};
+    DWORD name_chars = ACCOUNT_WINDOWS_NAME_WCHAR_COUNT;
+    WCHAR domain[ACCOUNT_WINDOWS_NAME_WCHAR_COUNT] = {0};
+    DWORD domain_chars = ACCOUNT_WINDOWS_NAME_WCHAR_COUNT;
+    WCHAR full_name[ACCOUNT_WINDOWS_FULL_NAME_WCHAR_COUNT] = {0};
     SID_NAME_USE use = SidTypeUnknown;
     size_t domain_length;
     size_t name_length;

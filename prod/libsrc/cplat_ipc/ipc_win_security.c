@@ -24,6 +24,15 @@
     #include <cplat/crt/wchar_conv.h>
     #include <stdint.h>
 
+/** SDDL の文字列のうち、SID の文字列以外の分の大きさ [byte]。 */
+    #define IPC_SDDL_EXTRA_SIZE 64U
+
+/** SDDL の文字列 (UTF-8) の容量 [byte] (終端 NUL を含む)。 */
+    #define IPC_SDDL_TEXT_SIZE (CPLAT_ACCOUNT_ID_TEXT_SIZE + IPC_SDDL_EXTRA_SIZE)
+
+/** SDDL の文字列 (UTF-16) の要素数 [wchar_t] (終端 NUL を含む)。UTF-8 の文字列と同じ値を使う。 */
+    #define IPC_SDDL_WCHAR_COUNT IPC_SDDL_TEXT_SIZE
+
 /**
  *  @brief          トークンのユーザー情報を、呼び出し側が cplat_free で解放するバッファーへ取得します。
  *  @param[in]      token      対象のトークン。
@@ -62,8 +71,8 @@ int cplat_ipc_internal_win_make_owner_security(int include_system, SECURITY_ATTR
                                                PSECURITY_DESCRIPTOR *descriptor_out, cplat_error *detail_out)
 {
     char sid_text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
-    char sddl_text[CPLAT_ACCOUNT_ID_TEXT_SIZE + 64U];
-    wchar_t sddl[CPLAT_ACCOUNT_ID_TEXT_SIZE + 64U];
+    char sddl_text[IPC_SDDL_TEXT_SIZE];
+    wchar_t sddl[IPC_SDDL_WCHAR_COUNT];
     PSECURITY_DESCRIPTOR descriptor = NULL;
     int rc;
 
