@@ -16,7 +16,7 @@
 
 ## 代表マクロ
 
-`compiler.h` では、大きく 2 種類のマクロを提供します。
+`compiler.h` では、コンパイラ差異を吸収するマクロと、配列の要素数を求めるマクロを提供します。
 
 ### コンパイラ判定
 
@@ -42,6 +42,30 @@
 プロセスを終了させるなど、呼び出し元へ戻らない関数の宣言に付けます。  
 コンパイラは呼び出し後の到達不能な経路を把握でき、未初期化変数などの誤検出を減らせます。  
 C17 の `_Noreturn` は C++ から参照するヘッダーで使えないため、コンパイラごとの属性で表します。
+
+### 配列の要素数
+
+- `CPLAT_COUNTOF(array)`
+
+配列の要素数を返します。結果の型は `size_t` で、整数定数式です。配列の要素数、`static_assert`、ほかの定数の定義に使えます。  
+引数は評価しません。2 次元の配列を渡した場合は、最も外側の要素数 (行の数) を返します。可変長配列は対象外です。
+
+ポインターを渡した場合の動作は、処理系ごとに異なります。
+
+Table: CPLAT_COUNTOF の実装とポインターを渡した場合の動作
+
+| 処理系 | 実装 | ポインターを渡した場合 |
+| --- | --- | --- |
+| C2y の `_Countof` が使える C (`__STDC_VERSION__` が 202311L より大きい) | `_Countof(array)` | コンパイル エラー |
+| GCC と Clang の C | `sizeof(array) / sizeof((array)[0])` に、配列でない場合に幅が負のビット フィールドになる構造体の `sizeof` の 0 倍を足す | コンパイル エラー |
+| C++ (GCC、Clang、MSVC) | 配列の参照を受け取る関数テンプレートの戻り値の型の `sizeof` | コンパイル エラー |
+| MSVC の C、その他 | `sizeof(array) / sizeof((array)[0])` | 検出しない |
+
+> [!NOTE]
+> MSVC の C では、ポインターを渡してもコンパイル エラーになりません。Linux と Windows の両方でビルドするコードは、GCC のビルドで誤りを検出できます。Windows だけでビルドする C のコードは、レビューで確かめます。
+
+要素が 1 [byte] の `char` の配列の容量には、`CPLAT_COUNTOF` ではなく `sizeof(配列)` を使います。  
+`CPLAT_COUNTOF_REQUIRE_ARRAY` と `cplat_countof_helper` は実装の補助で、利用側は使いません。
 
 ## 設計の考え方
 
@@ -89,6 +113,30 @@ FORCE_INLINE int fast_add(int a, int b)
 NO_INLINE void debug_dump(const char *msg)
 {
     fprintf(stderr, "%s\n", msg);
+}
+```
+
+### 配列の要素数を求める
+
+```c
+#include <cplat/base/compiler.h>
+
+static const int kLimits[] = {10, 20, 30};
+
+/* 定数の定義と static_assert に使える。 */
+enum { kLimitCount = CPLAT_COUNTOF(kLimits) };
+static_assert(CPLAT_COUNTOF(kLimits) == 3U, "kLimits の要素数が想定と異なる");
+
+size_t sum_limits(void)
+{
+    size_t sum = 0U;
+
+    for (size_t i = 0U; i < CPLAT_COUNTOF(kLimits); i++)
+    {
+        sum += (size_t)kLimits[i];
+    }
+
+    return sum;
 }
 ```
 
