@@ -1583,7 +1583,7 @@ TEST_F(regexTest, replace_iter_split_reject_limits_and_invalid_encoding)
     size_t part_count = 0U;
     int matched = -1;
     const std::string invalid("\xC0\x80", 2);
-    const std::string large(CPLAT_REGEX_MAX_LENGTH + 1U, 'a');
+    const std::string large(CPLAT_REGEX_MAX_LEN + 1U, 'a');
 
     // [状態] - 境界テスト用のパターンをコンパイルしておく。
     // [状態確認] - cplat_regex_create() の戻り値が CPLAT_OK であること。
@@ -1714,7 +1714,7 @@ TEST_F(regexTest, replace_checks_replacement_limit_and_sed_flag)
     // Arrange
     cplat_regex *regex = nullptr;
     char buffer[32] = {};
-    const std::string large_replacement(CPLAT_REGEX_MAX_LENGTH + 1U, 'x');
+    const std::string large_replacement(CPLAT_REGEX_MAX_LEN + 1U, 'x');
 
     // [状態] - 捕捉グループを持つパターンをコンパイルしておく。
     // [状態確認] - cplat_regex_create() の戻り値が CPLAT_OK であること。

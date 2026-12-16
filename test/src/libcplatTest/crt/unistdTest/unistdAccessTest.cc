@@ -104,8 +104,8 @@ TEST_F(unistdAccessTest, returns_minus1_for_null_path)
 TEST_F(unistdAccessTest, returns_enametoolong_when_path_exceeds_long_path_limit)
 {
     // Arrange
-    std::string long_path(PLATFORM_LONG_PATH_MAX + 1u,
-                          'a'); // [状態] - PLATFORM_LONG_PATH_MAX を 1 文字超えるパスを用意する。
+    std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u,
+                          'a'); // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
     cplat_error detail;         // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert

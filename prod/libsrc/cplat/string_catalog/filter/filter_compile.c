@@ -46,7 +46,7 @@
 #define HEX_LITERAL_PREFIX_LEN (sizeof("0x") - 1U)
 
 /* 行レコードのバイト数はヘッダーへ 32 ビットで格納するため、行幅の上限で収まることを固定する。 */
-static_assert(CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX) <= UINT32_MAX,
+static_assert(CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) <= UINT32_MAX,
               "cplat: filter record size must fit in uint32_t");
 
 /** 字句の種類です。 */
@@ -77,7 +77,7 @@ typedef enum token_kind
 
 /** 文字列の字句の復号結果の容量 [byte] (終端 NUL を含む。8 [byte] 単位に切り上げた大きさ) です。 */
 #define FILTER_COMPILE_STRING_SIZE \
-    (CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT)
+    (CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT)
 
 /** 字句 1 個です。 */
 typedef struct token
@@ -315,8 +315,8 @@ int cplat_string_catalog_filter_compile(const char *lines, const size_t line_cou
     size_t invalid_count = 0U;
 
     if ((image_out == NULL) || ((lines == NULL) && (line_count > 0U)) ||
-        (line_width < CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) ||
-        (line_width > CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX) || (line_capacity == 0U) ||
+        (line_width < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
+        (line_width > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) || (line_capacity == 0U) ||
         (line_capacity > CPLAT_STRING_CATALOG_FILTER_LINE_MAX))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
@@ -386,7 +386,7 @@ int cplat_string_catalog_filter_compile(const char *lines, const size_t line_cou
 int cplat_string_catalog_filter_compile_line(void *image, const size_t image_size, const size_t line_index,
                                              const char *text, cplat_string_catalog_filter_diagnostic *diagnostic_out)
 {
-    unsigned char record[CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX)];
+    unsigned char record[CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE)];
     string_catalog_filter_image_header header;
     int ret = prepare_edit(image, image_size, text, &header);
 
@@ -423,7 +423,7 @@ int cplat_string_catalog_filter_compile_line(void *image, const size_t image_siz
 int cplat_string_catalog_filter_insert_line(void *image, const size_t image_size, const size_t line_index,
                                             const char *text, cplat_string_catalog_filter_diagnostic *diagnostic_out)
 {
-    unsigned char record[CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX)];
+    unsigned char record[CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE)];
     string_catalog_filter_image_header header;
     unsigned char *target;
     int ret = prepare_edit(image, image_size, text, &header);

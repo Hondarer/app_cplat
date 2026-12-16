@@ -33,13 +33,13 @@
  */
 
 /**
- *  @brief          言語タグの格納に使う配列サイズです (NUL 終端込み)。
+ *  @brief          言語タグの容量 [byte] (終端 NUL を含む) です。
  *
- *  `char tag[CPLAT_UI_LANGUAGE_TAG_MAX];` として @ref cplat_ui_language_get_tag へ渡せば、
+ *  `char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];` として @ref cplat_ui_language_get_tag へ渡せば、
  *  Linux と Windows が示す表示言語の言語タグが収まる想定です。\n
  *  Windows の `LOCALE_NAME_MAX_LENGTH` (85) に合わせています。
  */
-#define CPLAT_UI_LANGUAGE_TAG_MAX 85U
+#define CPLAT_UI_LANGUAGE_TAG_SIZE 85U
 
 #ifdef __cplusplus
 extern "C"

@@ -53,8 +53,8 @@
 /** @brief 不参加の捕捉グループを表すオフセット値。 */
 #define CPLAT_REGEX_NPOS ((size_t)-1)
 
-/** @brief 入力またはパターンとして受け付ける最大バイト数。 */
-#define CPLAT_REGEX_MAX_LENGTH (1024U * 1024U)
+/** @brief 入力またはパターンの長さの上限 [byte] (終端 NUL を含まない) です。 */
+#define CPLAT_REGEX_MAX_LEN (1024U * 1024U)
 
 /**
  *  @name           コンパイル フラグ
@@ -133,7 +133,7 @@ extern "C"
      *
      *  @ref CPLAT_REGEX_EXTENDED と @ref CPLAT_REGEX_BASIC の同時指定、および
      *  未定義のビットの指定は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
-     *  `pattern` が @ref CPLAT_REGEX_MAX_LENGTH バイトを超える場合は
+     *  `pattern` が @ref CPLAT_REGEX_MAX_LEN バイトを超える場合は
      *  @ref CPLAT_ERR_LIMIT_EXCEEDED を返します。\n
      *  生成したハンドルは @ref cplat_regex_dispose() で破棄してください。
      *

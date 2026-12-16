@@ -125,17 +125,17 @@
 /* ===== メッセージ長制限 ===== */
 
 /**
- *  @brief          cplat_tracer_write が受け付けるメッセージの最大バイト数 (null 終端含む) です。
+ *  @brief          cplat_tracer_write が受け付けるメッセージの容量 [byte] (終端 NUL を含む) です。
  *
  *  ETW (約 65,000 [byte]) と syslog (RFC 3164: 1,024 [byte]) の
  *  推奨上限のうち小さい方を採用し、クロスプラットフォームでの
  *  安全な転送を保証します。\n
- *  本文の最大長は `CPLAT_TRACER_MESSAGE_MAX_BYTES` @c - @c 1 (= 1,023) バイトです。
+ *  本文の最大長は `CPLAT_TRACER_MESSAGE_SIZE` @c - @c 1 (= 1,023) バイトです。
  */
-#define CPLAT_TRACER_MESSAGE_MAX_BYTES 1024U
+#define CPLAT_TRACER_MESSAGE_SIZE 1024U
 
 /**
- *  @brief          cplat_tracer_write_hex がラベルなしで HEX 出力できるバイナリ データの最大バイト数です。
+ *  @brief          cplat_tracer_write_hex がラベルなしで HEX 出力できるバイナリ データの大きさの上限 [byte] です。
  *
  *  1 [byte] あたり 3 文字 (HH + スペース) を消費し、最終バイトは 2 文字です。\n
  *  ラベル (@p message) を指定した場合はラベル長 + セパレータ (": ") 分だけ
@@ -143,7 +143,7 @@
  *  データがこの上限を超える場合は切り詰めが行われ、
  *  末尾に `"..."` が付与されます。
  */
-#define CPLAT_TRACER_HEX_MAX_DATA_BYTES (CPLAT_TRACER_MESSAGE_MAX_BYTES / 3U)
+#define CPLAT_TRACER_HEX_MAX_DATA_SIZE (CPLAT_TRACER_MESSAGE_SIZE / 3U)
 
 /* ===== 共通トレース レベル ===== */
 
@@ -418,7 +418,7 @@ extern "C"
      *  すべての出力先 (OS / ETW / ファイル / stderr) の既定のレベルは CPLAT_TRACE_LEVEL_NONE (無効) です。\n
      *  ファイル トレースの出力先は既定で実行ファイルのディレクトリ配下の
      *  `log/{ファイル名}.log` であり、占有モード、最大
-     *  CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_BYTES バイト、
+     *  CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE バイト、
      *  CPLAT_TRACE_FILE_SINK_DEFAULT_GENERATIONS 世代で運用されます。
      *  ファイル名の既定値はプロセス名 (実行ファイルのベース名。Windows は末尾の `.exe` を除く) です。\n
      *  パスとパラメーターは cplat_tracer_set_file_level で、

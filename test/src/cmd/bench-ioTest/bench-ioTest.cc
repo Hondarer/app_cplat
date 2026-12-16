@@ -274,7 +274,7 @@ TEST_F(bench_ioTest, collect_environment_reads_model_after_overlong_line)
     FILE *stream = std::tmpfile();
     ASSERT_NE(nullptr, stream); // [状態確認] - 一時ファイルを開けたこと。
     const std::string contents = std::string(255U, 'x') + "model name: fragment" +
-                                 std::string(CPLAT_LINE_BUFFER_MAX_BYTES_DEFAULT, 'x') + "\nmodel name\t: Test CPU\r\n";
+                                 std::string(CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE, 'x') + "\nmodel name\t: Test CPU\r\n";
     ASSERT_EQ(contents.size(), std::fwrite(contents.data(), 1U, contents.size(), stream)); // [状態確認] - 全文を書けたこと。
     std::rewind(stream);
 

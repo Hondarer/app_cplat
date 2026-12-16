@@ -327,7 +327,7 @@ TEST_F(regexCoverageTest, remaining_source_conditions)
     cplat_regex_match extra[4] = {};
     int matched = 0;
     size_t part_count = 0;
-    const std::string long_pattern(CPLAT_REGEX_MAX_LENGTH + 1U, 'a');
+    const std::string long_pattern(CPLAT_REGEX_MAX_LEN + 1U, 'a');
     const wchar_t two_low[] = {static_cast<wchar_t>(0xDC00), static_cast<wchar_t>(0xDC00), L'\0'};
     const wchar_t bmp_pair[] = {L'a', L'b', L'\0'};
     unsigned int class_at = 0;

@@ -85,7 +85,7 @@ size_t cplat_internal_utf8_trimmed_length(const char *text, const size_t len)
     cont_count = 0U;
 
     /* 末尾の連続する後続バイト (10xxxxxx) を、最大 3 [byte] までさかのぼって先頭バイトの位置を探す。 */
-    while (pos > 0U && cont_count < CPLAT_UTF8_MAX_CONT_BYTES &&
+    while (pos > 0U && cont_count < CPLAT_UTF8_MAX_CONT_SIZE &&
            (((unsigned char)text[pos] & CPLAT_UTF8_CONT_MASK) == CPLAT_UTF8_CONT_VALUE))
     {
         pos--;

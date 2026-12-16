@@ -40,10 +40,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** @brief IPv4 アドレス文字列を格納するために必要なバッファー サイズ [byte] (終端 NUL を含む)。 */
-#define CPLAT_IPV4_ADDR_STRLEN 16U
+/** @brief IPv4 アドレス文字列の容量 [byte] (終端 NUL を含む) です。 */
+#define CPLAT_IPV4_ADDR_TEXT_SIZE 16U
 
-static_assert(sizeof("255.255.255.255") == CPLAT_IPV4_ADDR_STRLEN, "cplat: buffer must hold the longest IPv4 text");
+static_assert(sizeof("255.255.255.255") == CPLAT_IPV4_ADDR_TEXT_SIZE, "cplat: buffer must hold the longest IPv4 text");
 
 /** @brief 任意のアドレスを表す IPv4 アドレス (0.0.0.0)。ネットワーク バイト オーダー。 */
 #define CPLAT_IPV4_ADDR_ANY ((uint32_t)0U)
@@ -119,7 +119,7 @@ extern "C"
      *  @brief          IPv4 アドレスをドット区切りの文字列へ変換します。
      *  @param[in]      address     変換元のアドレス (ネットワーク バイト オーダー)。
      *  @param[out]     buffer      文字列の格納先。
-     *  @param[in]      buffer_size @p buffer のバイト数。@ref CPLAT_IPV4_ADDR_STRLEN 以上を指定します。
+     *  @param[in]      buffer_size @p buffer のバイト数。@ref CPLAT_IPV4_ADDR_TEXT_SIZE 以上を指定します。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_BUFFER_TOO_SMALL 、または OS の失敗に対応する結果コードを返します。

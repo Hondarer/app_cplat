@@ -100,7 +100,7 @@ TEST_F(randomTest, size_over_int_max_returns_invalid_argument)
 
     // Act
     int actual_ret = cplat_random_bytes(
-        buf, CPLAT_CRYPTO_RANDOM_MAX_BYTES +
+        buf, CPLAT_CRYPTO_RANDOM_MAX_SIZE +
                  1U); // [手順] - 共通最大サイズを 1 byte 超えるサイズを指定して cplat_random_bytes() を呼び出す。
 
     // Assert

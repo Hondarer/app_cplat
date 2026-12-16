@@ -64,14 +64,14 @@
  */
 #define CPLAT_STRING_CATALOG_FILTER_LINE_MAX 1024U
 
-/** @brief 行幅の下限 [byte] (終端 NUL を含む) です。最も短い判定要素 `key<1` と NUL 終端を格納できる幅です。 */
-#define CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN 8U
+/** @brief 行の容量の下限 [byte] (終端 NUL を含む) です。最も短い判定要素 `key<1` と NUL 終端を格納できる幅です。 */
+#define CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE 8U
 
-/** @brief 行幅の上限 [byte] です。定数のオフセットを 16 ビットで表すためです。 */
-#define CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX 1024U
+/** @brief 行の容量の上限 [byte] (終端 NUL を含む) です。定数のオフセットを 16 ビットで表すためです。 */
+#define CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE 1024U
 
-static_assert((sizeof("key<1") <= CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) &&
-                  (CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN <= CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX),
+static_assert((sizeof("key<1") <= CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) &&
+                  (CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE <= CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE),
               "cplat: minimum width invalid");
 
 /** @brief 1 行に記述できる判定要素の上限です。 */
@@ -90,13 +90,13 @@ static_assert((sizeof("key<1") <= CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) &&
 #define CPLAT_STRING_CATALOG_FILTER_PATTERN_REFERENCE_MAX 4U
 
 /**
- *  @brief          正規表現で照合する文字列のバイト数の上限です。
+ *  @brief          正規表現で照合する文字列の長さの上限 [byte] (終端 NUL を含まない) です。
  *
  *  照合はバックトラッキングで行うため、長い文字列と複雑なパターンの組み合わせで時間やスタックを消費します。\n
  *  これを超える文字列は照合せず、`matches` と `matches_i` を偽とします。
- *  トレースの組み立て結果の上限 (`CPLAT_STRING_CATALOG_TEXT_MAX`) と同じ値です。
+ *  トレースの組み立て結果の上限 (`CPLAT_STRING_CATALOG_TEXT_SIZE`) と同じ値です。
  */
-#define CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX 512U
+#define CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX_LEN 512U
 
 /** @brief フィルター オブジェクトのヘッダーのバイト数です。 */
 #define CPLAT_STRING_CATALOG_FILTER_HEADER_SIZE 64U
@@ -110,7 +110,7 @@ static_assert((sizeof("key<1") <= CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) &&
 /** @brief 行幅 1 [byte] あたりの定数領域のサイズ [byte] です。 */
 #define CPLAT_STRING_CATALOG_FILTER_CONSTANT_AREA_SCALE 8U
 
-static_assert((CPLAT_STRING_CATALOG_FILTER_CONSTANT_AREA_SCALE * CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX) <=
+static_assert((CPLAT_STRING_CATALOG_FILTER_CONSTANT_AREA_SCALE * CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) <=
                   UINT16_MAX,
               "cplat: constant area fits in 16 bits");
 

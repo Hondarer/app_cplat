@@ -61,58 +61,70 @@
 
 #ifdef DOXYGEN
     /**
-     *  @brief          OS 固有の短いパスの最大長 (配列の要素数、終端 NUL を含む) です。char 配列では [byte]、wchar_t 配列では wchar_t の要素数を表します。
-     *                  Linux では PATH_MAX [byte]、Windows では MAX_PATH (UTF-16 の文字数) です。
-     *                  UTF-8 のパスを受け取るバッファーの大きさには @ref PLATFORM_PATH_UTF8_MAX を使用してください。
+     *  @brief          OS 固有の短いパスの容量 [byte] (終端 NUL を含む) です。char 配列の要素数に使います。
+     *                  Linux では PATH_MAX、Windows では MAX_PATH です。
+     *                  UTF-8 のパスを受け取るバッファーの大きさには @ref PLATFORM_PATH_UTF8_SIZE を使用してください。
+     *                  wchar_t 配列の要素数には @ref PLATFORM_PATH_WCHAR_COUNT を使用してください。
      *
      *  Windows では、従来の短いパスの上限を表します。長いパスを受け取る領域には使用せず、
-     *  @ref PLATFORM_LONG_PATH_MAX と @ref PLATFORM_LONG_PATH_UTF8_MAX を使用してください。
+     *  @ref PLATFORM_LONG_PATH_WCHAR_COUNT と @ref PLATFORM_LONG_PATH_UTF8_SIZE を使用してください。
      */
-    #define PLATFORM_PATH_MAX 4096
+    #define PLATFORM_PATH_SIZE 4096
 
     /**
-     *  @brief          PLATFORM_PATH_MAX の長さのパスを UTF-8 で格納できるバッファーの大きさ [byte] です (終端 NUL を含む)。
+     *  @brief          OS 固有の短いパスの要素数 [wchar_t] (終端 NUL を含む) です。wchar_t 配列の要素数に使います。
+     *                  値は @ref PLATFORM_PATH_SIZE と同じです。
+     *
+     *  Windows では、従来の短いパスの上限を表します。長いパスを受け取る領域には使用せず、
+     *  @ref PLATFORM_LONG_PATH_WCHAR_COUNT を使用してください。
+     */
+    #define PLATFORM_PATH_WCHAR_COUNT 4096
+
+    /**
+     *  @brief          PLATFORM_PATH_SIZE の長さのパスを UTF-8 で格納できるバッファーの容量 [byte] (終端 NUL を含む) です。
      *                  Linux では PATH_MAX、Windows では MAX_PATH の 3 倍です。
      *
      *  Windows では、従来の短いパスの上限を表します。長いパスを受け取る領域には使用せず、
-     *  @ref PLATFORM_LONG_PATH_UTF8_MAX を使用してください。
+     *  @ref PLATFORM_LONG_PATH_UTF8_SIZE を使用してください。
      */
-    #define PLATFORM_PATH_UTF8_MAX 4096U
+    #define PLATFORM_PATH_UTF8_SIZE 4096U
 
     /**
-     *  @brief          拡張パスの最大長 (配列の要素数、終端 NUL を含む) です。wchar_t 配列では wchar_t の要素数を表します。
+     *  @brief          拡張パスの要素数 [wchar_t] (終端 NUL を含む) です。wchar_t 配列の要素数に使います。
      *                  Linux では PATH_MAX、Windows では 32768 (UTF-16 の要素数) です。
      *
      *  Windows の拡張パス (`\\?\` の接頭辞付きのパス) が扱える長さの上限です。
      *  cplat のパスを受け取る API は、Windows でもこの長さまでのパスを扱います。
-     *  UTF-8 のパスを受け取る領域の大きさには @ref PLATFORM_LONG_PATH_UTF8_MAX を使用してください。\n
+     *  UTF-8 のパスを受け取る領域の大きさには @ref PLATFORM_LONG_PATH_UTF8_SIZE を使用してください。\n
      *  この大きさの領域はヒープに確保し、スタックには置かないでください。
      */
-    #define PLATFORM_LONG_PATH_MAX 32768
+    #define PLATFORM_LONG_PATH_WCHAR_COUNT 32768
 
     /**
-     *  @brief          長いパスを UTF-8 で格納できるバッファーの大きさ [byte] です (終端 NUL を含む)。
-     *                  Linux では PATH_MAX、Windows では @ref PLATFORM_LONG_PATH_MAX の 3 倍 (98304) です。
+     *  @brief          長いパスを UTF-8 で格納できるバッファーの容量 [byte] (終端 NUL を含む) です。
+     *                  Linux では PATH_MAX、Windows では @ref PLATFORM_LONG_PATH_WCHAR_COUNT の 3 倍 (98304) です。
      *
      *  公開 API はパスを UTF-8 で受け渡すため、長いパスを受け取る領域の大きさには本マクロを使用します。
-     *  既存の @ref PLATFORM_PATH_MAX と @ref PLATFORM_PATH_UTF8_MAX の組と同じ使い分けです。\n
+     *  既存の @ref PLATFORM_PATH_SIZE と @ref PLATFORM_PATH_UTF8_SIZE の組と同じ使い分けです。\n
      *  この大きさの領域はヒープに確保し、スタックには置かないでください。
      *  領域が足りない場合、パスを返す API は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
      */
-    #define PLATFORM_LONG_PATH_UTF8_MAX 4096U
+    #define PLATFORM_LONG_PATH_UTF8_SIZE 4096U
 #else /* !DOXYGEN */
     #if defined(PLATFORM_LINUX)
         #include <limits.h>
-        #define PLATFORM_PATH_MAX           PATH_MAX
-        #define PLATFORM_PATH_UTF8_MAX      (PATH_MAX * 1U)
-        #define PLATFORM_LONG_PATH_MAX      PATH_MAX
-        #define PLATFORM_LONG_PATH_UTF8_MAX (PATH_MAX * 1U)
+        #define PLATFORM_PATH_SIZE             PATH_MAX
+        #define PLATFORM_PATH_WCHAR_COUNT      PATH_MAX
+        #define PLATFORM_PATH_UTF8_SIZE        (PATH_MAX * 1U)
+        #define PLATFORM_LONG_PATH_WCHAR_COUNT PATH_MAX
+        #define PLATFORM_LONG_PATH_UTF8_SIZE   (PATH_MAX * 1U)
     #elif defined(PLATFORM_WINDOWS)
         #include <cplat/base/windows_sdk.h>
-        #define PLATFORM_PATH_MAX           MAX_PATH
-        #define PLATFORM_PATH_UTF8_MAX      (MAX_PATH * 3U)
-        #define PLATFORM_LONG_PATH_MAX      32768
-        #define PLATFORM_LONG_PATH_UTF8_MAX (PLATFORM_LONG_PATH_MAX * 3U)
+        #define PLATFORM_PATH_SIZE             MAX_PATH
+        #define PLATFORM_PATH_WCHAR_COUNT      MAX_PATH
+        #define PLATFORM_PATH_UTF8_SIZE        (MAX_PATH * 3U)
+        #define PLATFORM_LONG_PATH_WCHAR_COUNT 32768
+        #define PLATFORM_LONG_PATH_UTF8_SIZE   (PLATFORM_LONG_PATH_WCHAR_COUNT * 3U)
     #endif /* PLATFORM_ */
 #endif     /* DOXYGEN */
 
@@ -261,7 +273,7 @@ extern "C"
      *  Windows では、入力が `\\?\` や `//?/` で始まる拡張パスの場合は、絶対化せず、接頭辞 (`\\?\C:\`、`\\?\UNC\`) を
      *  除いた形で返します。結果は接頭辞のない `/` 区切りの形です。\n
      *  Windows では、結果が @p path_size に収まらない場合だけ @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
-     *  入力または結果が UTF-16 で @ref PLATFORM_LONG_PATH_MAX 文字 (終端を含む) を超える場合も同じです。
+     *  入力または結果が UTF-16 で @ref PLATFORM_LONG_PATH_WCHAR_COUNT 文字 (終端を含む) を超える場合も同じです。
      *  入力が不正な UTF-8 の場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING と詳細 EILSEQ を返します。
      *
      *  @par            スレッド セーフ
@@ -295,7 +307,7 @@ extern "C"
      *  ファイル システムが持つ大文字の表との違いは考慮しません。\n
      *  本関数はパスの文字列を比べ、ファイル システムの実体は調べません。2 つのパスが同じ実体を指すか
      *  (ハード リンクや別の表記のパスを含む) を判定する場合は、cplat_path_is_same_file() を使用してください。\n
-     *  Windows でも、@ref PLATFORM_LONG_PATH_MAX 文字 (終端を含む) までのパスを扱います。
+     *  Windows でも、@ref PLATFORM_LONG_PATH_WCHAR_COUNT 文字 (終端を含む) までのパスを扱います。
      *  絶対化した結果が内部の領域に収まらない場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
      *  どちらかの入力が不正な UTF-8 の場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING と詳細 EILSEQ を返します。\n
      *  失敗した場合、@p equal_out は変更しません。
@@ -331,7 +343,7 @@ extern "C"
      *  存在しないものとして扱います。\n
      *  Windows では、アクセス権 0 (属性の照会だけ)、`FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`、
      *  `FILE_FLAG_BACKUP_SEMANTICS` で一時的に開くため、他プロセスが開いているファイルとディレクトリも比べられます。\n
-     *  Windows でも、@ref PLATFORM_LONG_PATH_MAX 文字 (終端を含む) までの入力を扱います。
+     *  Windows でも、@ref PLATFORM_LONG_PATH_WCHAR_COUNT 文字 (終端を含む) までの入力を扱います。
      *  入力がそれを超える場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
      *  どちらかの入力が不正な UTF-8 の場合は置換せず、@ref CPLAT_ERR_INVALID_ENCODING と詳細 EILSEQ を返します。\n
      *  OS の照会の失敗は、権限の拒否を @ref CPLAT_ERR_PERMISSION_DENIED 、パスの長さの超過を

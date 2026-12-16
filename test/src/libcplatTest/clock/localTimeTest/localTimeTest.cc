@@ -778,13 +778,13 @@ TEST_F(localTimeTest, format_boundary_buffer_sizes)
     EXPECT_STREQ("2024-01-02T03:04:05.123456789+00:00", exact_nano_fraction);
 }
 
-// 公開定数 CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE で宣言した配列へ 9 桁小数で整形できることの確認
+// 公開定数 CPLAT_LOCAL_TIME_RFC3339_TEXT_SIZE で宣言した配列へ 9 桁小数で整形できることの確認
 TEST_F(localTimeTest, format_succeeds_with_public_buffer_size)
 {
     // Arrange
     set_local_time_test_timezone("EST5");
     cplat_local_time value = {};
-    char output[CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE] = {}; // [状態] - 公開定数の大きさで出力先を宣言する。
+    char output[CPLAT_LOCAL_TIME_RFC3339_TEXT_SIZE] = {}; // [状態] - 公開定数の大きさで出力先を宣言する。
     // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
@@ -796,8 +796,8 @@ TEST_F(localTimeTest, format_succeeds_with_public_buffer_size)
         cplat_local_time_format_rfc3339(&value, 9, output, sizeof(output)); // [手順] - 配列の sizeof を渡して整形する。
 
     // Assert
-    // [確認_正常系] - CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE が 36 以上であること。(終端込みの最大必要量を満たすことの確認)
-    EXPECT_GE(CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE, 36U);
+    // [確認_正常系] - CPLAT_LOCAL_TIME_RFC3339_TEXT_SIZE が 36 以上であること。(終端込みの最大必要量を満たすことの確認)
+    EXPECT_GE(CPLAT_LOCAL_TIME_RFC3339_TEXT_SIZE, 36U);
     EXPECT_EQ(CPLAT_OK, actual_format);                          // [確認_正常系] - 9 桁小数の整形に成功する。
     EXPECT_STREQ("2024-01-02T03:04:05.123456789-05:00", output); // [確認_正常系] - 負のオフセットを含めて返す。
 }

@@ -140,7 +140,7 @@ TEST(nativePathTest, invalid_utf8_returns_invalid_encoding)
     EXPECT_EQ(EILSEQ, cplat_error_get_errno(&detail)); // [確認_異常系] - detail の errno が EILSEQ であること。
 }
 
-// 変換後の長さが PLATFORM_LONG_PATH_MAX を超える入力が ENAMETOOLONG で失敗することの確認
+// 変換後の長さが PLATFORM_LONG_PATH_WCHAR_COUNT を超える入力が ENAMETOOLONG で失敗することの確認
 TEST(nativePathTest, input_longer_than_long_path_max_returns_name_too_long)
 {
     // Arrange
@@ -148,7 +148,7 @@ TEST(nativePathTest, input_longer_than_long_path_max_returns_name_too_long)
     wchar_t *wpath = nullptr;
     cplat_error detail;
     const std::string input =
-        "C:/" + std::string(PLATFORM_LONG_PATH_MAX, 'a'); // [状態] - 終端を含めて上限を超える入力を用意する。
+        "C:/" + std::string(PLATFORM_LONG_PATH_WCHAR_COUNT, 'a'); // [状態] - 終端を含めて上限を超える入力を用意する。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
@@ -348,7 +348,7 @@ TEST(nativePathTest, get_full_path_name_failure_reports_windows_error)
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), cplat_error_get_windows_error(&detail));
 }
 
-// 必要な長さが PLATFORM_LONG_PATH_MAX を超える場合に、領域を確保せず ENAMETOOLONG で失敗することの確認
+// 必要な長さが PLATFORM_LONG_PATH_WCHAR_COUNT を超える場合に、領域を確保せず ENAMETOOLONG で失敗することの確認
 TEST(nativePathTest, required_length_over_long_path_max_returns_name_too_long)
 {
     // Arrange
@@ -360,7 +360,7 @@ TEST(nativePathTest, required_length_over_long_path_max_returns_name_too_long)
         .WillByDefault(
             [](const char *, const int, const char *, LPCWSTR, DWORD, LPWSTR, LPWSTR *) -> DWORD
             {
-                return static_cast<DWORD>(PLATFORM_LONG_PATH_MAX) + 1U;
+                return static_cast<DWORD>(PLATFORM_LONG_PATH_WCHAR_COUNT) + 1U;
             }); // [状態] - 必要な長さとして上限より 1 大きい値を返すようにする。
 
     // Pre-Assert

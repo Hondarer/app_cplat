@@ -64,12 +64,12 @@ static_assert(MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT <= (size_t)INT_MAX, "must f
  * Linux の cplat_path_get_full() は PATH_MAX を超えるパスを扱わないため、作業領域を広げても結果は変わらない。
  */
 #if defined(PLATFORM_LINUX)
-    #define MODULE_PATH_UTF8_MAX_SIZE PLATFORM_PATH_UTF8_MAX
+    #define MODULE_PATH_UTF8_MAX_SIZE PLATFORM_PATH_UTF8_SIZE
 #elif defined(PLATFORM_WINDOWS)
     #define MODULE_PATH_UTF8_MAX_SIZE (MODULE_WIN32_EXTENDED_PATH_WCHAR_COUNT * 3U)
 #endif /* PLATFORM_ */
 
-static_assert(MODULE_PATH_UTF8_MAX_SIZE >= PLATFORM_PATH_UTF8_MAX, "work area limit must cover the initial size");
+static_assert(MODULE_PATH_UTF8_MAX_SIZE >= PLATFORM_PATH_UTF8_SIZE, "work area limit must cover the initial size");
 
 /** Linux の共有ライブラリの拡張子です。 */
 #define MODULE_SO_EXT ".so"
@@ -208,7 +208,7 @@ int cplat_module_get_basename(char *basename_out, const size_t basename_size, co
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    path_cap = (size_t)PLATFORM_PATH_UTF8_MAX;
+    path_cap = (size_t)PLATFORM_PATH_UTF8_SIZE;
 
     for (;;)
     {

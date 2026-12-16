@@ -40,12 +40,12 @@
 /* ===== 設定定数 ===== */
 
 /**
- *  @brief          トレース ファイル 1 世代あたりの既定最大サイズ [byte] です。
+ *  @brief          トレース ファイル 1 世代あたりの大きさの上限の既定値 [byte] です。
  *
  *  この値を超えるとローテーションが実行されます。\n
  *  cplat_trace_file_sink_create の max_bytes に 0 を指定した場合に使用されます。
  */
-#define CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_BYTES ((size_t)(1 * 1024 * 1024))
+#define CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE ((size_t)(1 * 1024 * 1024))
 
 /**
  *  @brief          保持するトレース ファイル世代数の既定値です。
@@ -96,7 +96,7 @@ extern "C"
      *  指定されたファイル パスへの書き込みを開始します。\n
      *  ファイルが存在する場合は追記します。存在しない場合は新規作成します。\n
      *  親ディレクトリが存在しない場合は再帰的に自動生成します (`mkdir -p` 相当)。\n
-     *  max_bytes に 0 を指定した場合は CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_BYTES を使用します。\n
+     *  max_bytes に 0 を指定した場合は CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE を使用します。\n
      *  generations に 0 以下を指定した場合は CPLAT_TRACE_FILE_SINK_DEFAULT_GENERATIONS を使用します。
      *
      *  flags に 0 を指定した場合は単一プロセス専用です。このモードは OS の排他的オープンを

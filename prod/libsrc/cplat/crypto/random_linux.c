@@ -38,7 +38,7 @@ int cplat_random_bytes(void *dest, const size_t dest_size)
     }
 
     /* クロスプラットフォームの最大値を超える要求は、OS API へ渡す前に引数不正として扱う。 */
-    if (dest_size > CPLAT_CRYPTO_RANDOM_MAX_BYTES)
+    if (dest_size > CPLAT_CRYPTO_RANDOM_MAX_SIZE)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }

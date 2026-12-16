@@ -27,7 +27,8 @@
     #include <string.h>
     #include <wchar.h>
 
-static_assert(PLATFORM_LONG_PATH_MAX > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
+static_assert(PLATFORM_LONG_PATH_WCHAR_COUNT > PLATFORM_PATH_WCHAR_COUNT,
+              "long path buffer must exceed PLATFORM_PATH_WCHAR_COUNT");
 
 /** ボリューム名を受ける配列の要素数 [wchar_t] (終端 NUL を含む)。 */
     #define FILE_API_VOLUME_NAME_WCHAR_COUNT (MAX_PATH + 1U)
@@ -102,15 +103,15 @@ DWORD GetModuleFileNameU(HMODULE hModule, char *lpFilename, DWORD nSize)
         return 0U;
     }
 
-    wbuf = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
+    wbuf = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_WCHAR_COUNT * sizeof(wchar_t));
     if (wbuf == NULL)
     {
         cplat_internal_win32_set_last_error_from_result(CPLAT_ERR_OUT_OF_MEMORY);
         return 0U;
     }
 
-    wlen = GetModuleFileNameW(hModule, wbuf, (DWORD)PLATFORM_LONG_PATH_MAX);
-    if (wlen == 0U || wlen >= (DWORD)PLATFORM_LONG_PATH_MAX)
+    wlen = GetModuleFileNameW(hModule, wbuf, (DWORD)PLATFORM_LONG_PATH_WCHAR_COUNT);
+    if (wlen == 0U || wlen >= (DWORD)PLATFORM_LONG_PATH_WCHAR_COUNT)
     {
         /* 解放が最終エラーを変えても、GetModuleFileNameW() の最終エラーを呼び出し元へ伝えます。 */
         cplat_internal_win32_free_keep_last_error(wbuf);

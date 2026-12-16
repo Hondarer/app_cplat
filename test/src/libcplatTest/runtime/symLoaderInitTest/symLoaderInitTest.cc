@@ -444,7 +444,7 @@ TEST_F(symLoaderInitTest, ignores_unknown_func_key_and_applies_known)
 TEST_F(symLoaderInitTest, stores_name_longer_than_configured_limit)
 {
     // Arrange
-    std::string long_name(CPLAT_SYM_LOADER_NAME_MAX, 'a'); // 終端込み MAX バイト分の文字
+    std::string long_name(CPLAT_SYM_LOADER_NAME_SIZE, 'a'); // 終端込み MAX バイト分の文字
     std::string json = std::string("{\"sample_func\":{\"lib\":\"") + long_name + "\",\"func\":\"override_func\"}}";
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("sample_func");
     cplat_sym_loader_entry *entries[] = {&entry}; // [状態] - lib が上限超過の JSON を用意する。

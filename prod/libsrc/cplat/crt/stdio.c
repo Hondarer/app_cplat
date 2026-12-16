@@ -746,7 +746,7 @@ int cplat_internal_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, con
                                     const int strip_bom, const int count_line, cplat_error *detail_out)
 {
     static const unsigned char bom[] = {0xef, 0xbb, 0xbf};
-    const size_t limit = max_bytes == 0 ? CPLAT_LINE_BUFFER_MAX_BYTES_DEFAULT : max_bytes;
+    const size_t limit = max_bytes == 0 ? CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE : max_bytes;
     size_t matched = 0;
     int check_bom;
     int pending_cr = 0;

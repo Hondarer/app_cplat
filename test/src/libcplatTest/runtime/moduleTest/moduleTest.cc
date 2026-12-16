@@ -42,7 +42,7 @@ TEST_F(moduleTest, get_path_returns_absolute_path_of_owning_module_linux)
     // Arrange
     NiceMock<Mock_dlfcn> mock_dlfcn;
     NiceMock<Mock_cplat> mock_cplat;
-    char path[PLATFORM_PATH_MAX] = {0}; // [状態] - 出力バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {0}; // [状態] - 出力バッファーを用意する。
     const char kModulePath[] = "/opt/cplat/moduleTest";
 
     // Pre-Assert
@@ -87,7 +87,7 @@ TEST_F(moduleTest, get_path_returns_unknown_when_dladdr_fails)
 {
     // Arrange
     NiceMock<Mock_dlfcn> mock_dlfcn;
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - dladdr() が 1 回呼び出されること。
@@ -109,7 +109,7 @@ TEST_F(moduleTest, get_path_returns_unknown_when_dladdr_has_no_filename)
 {
     // Arrange
     NiceMock<Mock_dlfcn> mock_dlfcn;
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - dladdr() が 1 回呼び出されること。
@@ -138,7 +138,7 @@ TEST_F(moduleTest, get_path_returns_unknown_when_dladdr_has_empty_filename)
 {
     // Arrange
     NiceMock<Mock_dlfcn> mock_dlfcn;
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - dladdr() が 1 回呼び出されること。
@@ -168,7 +168,7 @@ TEST_F(moduleTest, get_path_returns_out_of_memory_when_normalization_reports_out
     // Arrange
     NiceMock<Mock_dlfcn> mock_dlfcn;
     NiceMock<Mock_cplat> mock_cplat;
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - dladdr() が 1 回呼び出されること。
@@ -205,7 +205,7 @@ TEST_F(moduleTest, get_path_returns_out_of_memory_when_normalization_reports_out
 TEST_F(moduleTest, get_path_returns_absolute_path_of_owning_module_windows)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {0}; // [状態] - 出力バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {0}; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -238,7 +238,7 @@ TEST_F(moduleTest, get_path_returns_non_ascii_path_over_260_bytes_windows)
     }
     wpath += L"\\mod.dll";
     expected += "/mod.dll";
-    char path[PLATFORM_PATH_UTF8_MAX] = {}; // [状態] - 300 バイト超の非 ASCII パス用の出力バッファーを用意する。
+    char path[PLATFORM_PATH_UTF8_SIZE] = {}; // [状態] - 300 バイト超の非 ASCII パス用の出力バッファーを用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - GetModuleFileNameW() が 1 回呼び出されること。
@@ -329,7 +329,7 @@ TEST_F(moduleTest, get_path_returns_unknown_when_module_file_name_fails_windows)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    char path[PLATFORM_PATH_UTF8_MAX] = {'x'};
+    char path[PLATFORM_PATH_UTF8_SIZE] = {'x'};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - GetModuleFileNameW() が 1 回呼び出されること。
@@ -352,7 +352,7 @@ TEST_F(moduleTest, get_path_returns_out_of_memory_when_allocation_fails_windows)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char path[PLATFORM_PATH_UTF8_MAX] = {'x'};
+    char path[PLATFORM_PATH_UTF8_SIZE] = {'x'};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
@@ -422,7 +422,7 @@ TEST_F(moduleTest, get_path_rejects_null_out_path)
 TEST_F(moduleTest, get_path_rejects_zero_size)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -440,7 +440,7 @@ TEST_F(moduleTest, get_path_rejects_zero_size)
 TEST_F(moduleTest, get_path_rejects_null_func_addr)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -477,7 +477,7 @@ TEST_F(moduleTest, get_path_returns_unknown_when_normalization_fails)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_path_get_full() が 1 回呼び出されること。
@@ -505,7 +505,7 @@ TEST_F(moduleTest, get_path_returns_buffer_too_small_when_normalization_reports_
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_path_get_full() が 1 回呼び出されること。
@@ -533,7 +533,7 @@ TEST_F(moduleTest, get_path_returns_buffer_too_small_when_normalization_reports_
 TEST_F(moduleTest, get_path_clears_output_for_null_function_address)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX];
+    char path[PLATFORM_PATH_SIZE];
     std::memset(path, 'X', sizeof(path));
 
     // Pre-Assert
@@ -557,7 +557,7 @@ TEST_F(moduleTest, get_path_clears_output_for_null_function_address)
 TEST_F(moduleTest, get_basename_returns_module_name_without_extension)
 {
     // Arrange
-    char basename[PLATFORM_PATH_MAX] = {0}; // [状態] - 出力バッファーを用意する。
+    char basename[PLATFORM_PATH_SIZE] = {0}; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -592,7 +592,7 @@ TEST_F(moduleTest, get_basename_rejects_null_out_basename)
 TEST_F(moduleTest, get_basename_rejects_zero_size)
 {
     // Arrange
-    char basename[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char basename[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -610,7 +610,7 @@ TEST_F(moduleTest, get_basename_rejects_zero_size)
 TEST_F(moduleTest, get_basename_propagates_get_path_failure)
 {
     // Arrange
-    char basename[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char basename[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     std::memset(basename, 'X', sizeof(basename));
 

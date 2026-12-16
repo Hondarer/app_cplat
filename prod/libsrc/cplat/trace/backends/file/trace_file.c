@@ -62,7 +62,7 @@
 /** プロセス内 sink レジストリの初期容量。 */
 #define SINK_REGISTRY_INITIAL_CAPACITY 4U
 
-static_assert(TRACE_FILE_LINE_SIZE >= TRACE_FILE_TS_LEN + CPLAT_TRACER_MESSAGE_MAX_BYTES + 4U,
+static_assert(TRACE_FILE_LINE_SIZE >= TRACE_FILE_TS_LEN + CPLAT_TRACER_MESSAGE_SIZE + 4U,
               "時刻と本文と区切りが 1 行の作業配列に収まること");
 static_assert(TRACE_FILE_SUFFIX_SIZE >= sizeof(".999"), "世代サフィックスがロック用サフィックスの領域に収まること");
 static_assert(SINK_REGISTRY_INITIAL_CAPACITY > 0U, "出力先レジストリの初期容量が正であること");
@@ -356,7 +356,7 @@ cplat_trace_file_sink *cplat_trace_file_sink_create(const char *path, const size
     path_len = strlen(path);
 
     /* パスが長すぎてローテーションやロック ファイルのサフィックスを付加できない場合は拒否する。 */
-    if (path_len + TRACE_FILE_SUFFIX_SIZE >= (size_t)PLATFORM_LONG_PATH_UTF8_MAX)
+    if (path_len + TRACE_FILE_SUFFIX_SIZE >= (size_t)PLATFORM_LONG_PATH_UTF8_SIZE)
     {
         return NULL;
     }
@@ -664,13 +664,13 @@ static char *build_registry_key(const char *path)
     size_t len;
 
     /* 確保の失敗で絶対化を省くと、同じファイルが別のキーになるため、失敗として扱う。 */
-    full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (full == NULL)
     {
         return NULL;
     }
 
-    if (cplat_path_get_full(full, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, NULL, path) == CPLAT_OK)
+    if (cplat_path_get_full(full, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, NULL, path) == CPLAT_OK)
     {
         src = full;
     }
@@ -938,13 +938,13 @@ static int rotate_file(cplat_trace_file_sink *p)
 
     close_ret = close_file(p);
 
-    old_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    old_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (old_path == NULL)
     {
         return CPLAT_ERR_UNKNOWN;
     }
 
-    new_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    new_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (new_path == NULL)
     {
         cplat_free(old_path);
@@ -952,7 +952,7 @@ static int rotate_file(cplat_trace_file_sink *p)
     }
 
     /* 最老世代のファイルを削除する。削除対象がない (CPLAT_ERR_NOT_FOUND) 場合は正常な不在として続行する。 */
-    if (cplat_snprintf(new_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, "%s.%d", p->path, p->generations) != CPLAT_OK)
+    if (cplat_snprintf(new_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, "%s.%d", p->path, p->generations) != CPLAT_OK)
     {
         result = CPLAT_ERR_UNKNOWN;
         goto cleanup;
@@ -969,7 +969,7 @@ static int rotate_file(cplat_trace_file_sink *p)
     /* path.(gen-1) を path.gen へ順にリネームする。 */
     for (gen = p->generations; gen >= 1; gen--)
     {
-        if (cplat_snprintf(new_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, "%s.%d", p->path, gen) != CPLAT_OK)
+        if (cplat_snprintf(new_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, "%s.%d", p->path, gen) != CPLAT_OK)
         {
             result = CPLAT_ERR_UNKNOWN;
             goto cleanup;
@@ -978,7 +978,7 @@ static int rotate_file(cplat_trace_file_sink *p)
         /* gen が 1 の移動元は、世代番号を付けない path そのものである。 */
         if (gen == 1)
         {
-            if (cplat_snprintf(old_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, "%s", p->path) != CPLAT_OK)
+            if (cplat_snprintf(old_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, "%s", p->path) != CPLAT_OK)
             {
                 result = CPLAT_ERR_UNKNOWN;
                 goto cleanup;
@@ -986,7 +986,7 @@ static int rotate_file(cplat_trace_file_sink *p)
         }
         else
         {
-            if (cplat_snprintf(old_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, "%s.%d", p->path, gen - 1) != CPLAT_OK)
+            if (cplat_snprintf(old_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, "%s.%d", p->path, gen - 1) != CPLAT_OK)
             {
                 result = CPLAT_ERR_UNKNOWN;
                 goto cleanup;
@@ -1155,7 +1155,7 @@ static cplat_trace_file_sink *create_new_sink(const char *path, const size_t pat
     }
     else
     {
-        handle->max_bytes = CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_BYTES;
+        handle->max_bytes = CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE;
     }
 
     if (generations > 0)
@@ -1185,10 +1185,10 @@ static cplat_trace_file_sink *create_new_sink(const char *path, const size_t pat
     handle->mutex_initialized = 1;
 
     /* 親ディレクトリの確認と生成は初回だけ行う。ローテーション後の再オープンでは繰り返さない。 */
-    dir = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    dir = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (dir != NULL)
     {
-        if (cplat_path_dirname(dir, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, NULL, handle->path) == CPLAT_OK &&
+        if (cplat_path_dirname(dir, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, NULL, handle->path) == CPLAT_OK &&
             strcmp(dir, ".") != 0)
         {
             (void)cplat_makedirs(dir, NULL); /* 失敗は直後のオープンで判定するため、戻り値は明示的に破棄する */

@@ -82,7 +82,7 @@ TEST_F(pathsEqualTest, returns_einval_for_null_lhs)
 TEST_F(pathsEqualTest, returns_error_when_rhs_path_cannot_be_resolved)
 {
     // Arrange
-    char lhs[PLATFORM_PATH_MAX] = {};
+    char lhs[PLATFORM_PATH_SIZE] = {};
     cplat_error err;
     int equal = 1;
 
@@ -127,7 +127,7 @@ TEST_F(pathsEqualTest, returns_invalid_argument_for_null_equal_out)
 TEST_F(pathsEqualTest, compares_relative_and_absolute_current_directory_as_equal)
 {
     // Arrange
-    char absolute_current_dir[PLATFORM_PATH_MAX] = {};
+    char absolute_current_dir[PLATFORM_PATH_SIZE] = {};
     cplat_error err;
     int equal = 0;
 
@@ -150,9 +150,9 @@ TEST_F(pathsEqualTest, compares_relative_and_absolute_current_directory_as_equal
 TEST_F(pathsEqualTest, compares_backslash_by_platform_rule)
 {
     // Arrange
-    char base[PLATFORM_PATH_MAX] = {};
-    char lhs[PLATFORM_PATH_MAX] = {};
-    char rhs[PLATFORM_PATH_MAX] = {};
+    char base[PLATFORM_PATH_SIZE] = {};
+    char lhs[PLATFORM_PATH_SIZE] = {};
+    char rhs[PLATFORM_PATH_SIZE] = {};
     cplat_error err;
     int equal = 0;
 
@@ -186,9 +186,9 @@ TEST_F(pathsEqualTest, compares_backslash_by_platform_rule)
 TEST_F(pathsEqualTest, returns_zero_for_different_paths)
 {
     // Arrange
-    char base[PLATFORM_PATH_MAX] = {};
-    char lhs[PLATFORM_PATH_MAX] = {};
-    char rhs[PLATFORM_PATH_MAX] = {};
+    char base[PLATFORM_PATH_SIZE] = {};
+    char lhs[PLATFORM_PATH_SIZE] = {};
+    char rhs[PLATFORM_PATH_SIZE] = {};
     cplat_error err;
     int equal = 1;
 
@@ -220,9 +220,9 @@ TEST_F(pathsEqualTest, returns_enomem_when_lhs_normalization_allocation_fails)
     int equal = 0;   // [状態] - equal_out の受け取り先を 0 で初期化する。
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - cplat_calloc() が PLATFORM_PATH_MAX、sizeof を指定して 1 回呼び出されること。(左辺パスの正規化用メモリを確保する呼び出しであることの確認)
+    // [Pre-Assert確認_異常系] - cplat_calloc() が PLATFORM_PATH_SIZE、sizeof を指定して 1 回呼び出されること。(左辺パスの正規化用メモリを確保する呼び出しであることの確認)
     // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
-    EXPECT_CALL(mock_cplat, cplat_calloc(PLATFORM_PATH_MAX, sizeof(size_t))).WillOnce(Return(nullptr));
+    EXPECT_CALL(mock_cplat, cplat_calloc(PLATFORM_PATH_SIZE, sizeof(size_t))).WillOnce(Return(nullptr));
 
     // Act
     int rc = cplat_path_equal("/lhs", "/rhs", &equal,
@@ -239,9 +239,9 @@ TEST_F(pathsEqualTest, returns_enomem_when_lhs_normalization_allocation_fails)
 TEST_F(pathsEqualTest, keeps_case_sensitive_comparison_on_linux)
 {
     // Arrange
-    char base[PLATFORM_PATH_MAX] = {};
-    char lhs[PLATFORM_PATH_MAX] = {};
-    char rhs[PLATFORM_PATH_MAX] = {};
+    char base[PLATFORM_PATH_SIZE] = {};
+    char lhs[PLATFORM_PATH_SIZE] = {};
+    char rhs[PLATFORM_PATH_SIZE] = {};
     cplat_error err;
     int equal = 1;
 
@@ -360,9 +360,9 @@ TEST_F(pathsEqualTest, compares_nonexistent_and_realpath_failing_paths_on_linux)
 TEST_F(pathsEqualTest, ignores_case_differences_on_windows)
 {
     // Arrange
-    char base[PLATFORM_PATH_MAX] = {};
-    char lhs[PLATFORM_PATH_MAX] = {};
-    char rhs[PLATFORM_PATH_MAX] = {};
+    char base[PLATFORM_PATH_SIZE] = {};
+    char lhs[PLATFORM_PATH_SIZE] = {};
+    char rhs[PLATFORM_PATH_SIZE] = {};
     cplat_error err;
     int equal = 0;
 
@@ -448,7 +448,7 @@ TEST_F(pathsEqualTest, compares_unicode_case_equivalences_and_differences_on_win
     EXPECT_EQ(0, diff_equal);         // [確認_正常系] - a.txt と b.txt が不一致であること。
     EXPECT_EQ(CPLAT_OK, rc_len);      // [確認_正常系] - 長さ違いの比較が成功すること。
     EXPECT_EQ(0, length_equal);       // [確認_正常系] - 長さ違いが不一致であること。
-    EXPECT_EQ(CPLAT_OK, rc_long);     // [確認_正常系] - PLATFORM_PATH_MAX 付近の非 ASCII 比較が成功すること。
+    EXPECT_EQ(CPLAT_OK, rc_long);     // [確認_正常系] - PLATFORM_PATH_SIZE 付近の非 ASCII 比較が成功すること。
     EXPECT_EQ(1, long_unicode_equal); // [確認_正常系] - 長い非 ASCII パスも大小文字同一視で一致すること。
 }
 

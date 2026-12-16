@@ -507,7 +507,7 @@ TEST_F(stringCatalogFilterApplyTest, lines_beyond_64_are_evaluated)
     static char rows[kWideCapacity][kLineSize];
     cplat_string_catalog_filter_slot *wide_slot = nullptr;
     cplat_string_catalog_filter_line_error actual_last_error = CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX;
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     std::size_t invalid_count = 0U;
     int actual_matched_last = 0;
     int actual_matched_other = 1;

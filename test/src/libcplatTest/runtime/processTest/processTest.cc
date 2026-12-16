@@ -838,7 +838,7 @@ TEST(processTest, RejectsInvalidArguments)
 TEST(processTest, GetsExecutablePath)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_unistd> mock_unistd;
     const char kResolvedPath[] = "/opt/cplat/processTest";
@@ -896,7 +896,7 @@ TEST(processTest, GetsExecutablePath)
 TEST(processTest, ExecutablePathRejectsInvalidOutputArguments)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
 
@@ -947,7 +947,7 @@ TEST(processTest, ExecutablePathReturnsNonAsciiPathOver260Bytes)
     }
     wpath += L".exe";
     expected += ".exe";
-    char path[PLATFORM_PATH_UTF8_MAX] = {}; // [状態] - 300 バイト超の非 ASCII パスを収容するバッファーを用意する。
+    char path[PLATFORM_PATH_UTF8_SIZE] = {}; // [状態] - 300 バイト超の非 ASCII パスを収容するバッファーを用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - GetModuleFileNameW() が nullptr を指定して 1 回呼び出されること。
@@ -965,7 +965,7 @@ TEST(processTest, ExecutablePathReturnsNonAsciiPathOver260Bytes)
     int actual_ret = cplat_process_get_executable_path(
         path,
         sizeof(
-            path)); // [手順] - PLATFORM_PATH_UTF8_MAX の出力先を指定して cplat_process_get_executable_path() を呼び出す。
+            path)); // [手順] - PLATFORM_PATH_UTF8_SIZE の出力先を指定して cplat_process_get_executable_path() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_process_get_executable_path() の戻り値が CPLAT_OK であること。
@@ -1039,7 +1039,7 @@ TEST(processTest, ExecutablePathReportsOutOfMemory)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char path[PLATFORM_PATH_UTF8_MAX] = {'x'};
+    char path[PLATFORM_PATH_UTF8_SIZE] = {'x'};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回呼び出されること。
@@ -1162,7 +1162,7 @@ TEST(processTest, ExecutablePathReportsReadlinkFailure)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    char path[PLATFORM_PATH_MAX] = {'x'};
+    char path[PLATFORM_PATH_SIZE] = {'x'};
     errno = EACCES;
 
     // Pre-Assert
@@ -2139,7 +2139,7 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
     // 全区間超過は ENAMETOOLONG、一部超過は残りの候補の結果
     // Pre-Assert_5
     {
-        std::string huge_dir(PLATFORM_PATH_MAX + 16U, 'd');
+        std::string huge_dir(PLATFORM_PATH_SIZE + 16U, 'd');
         std::string all_huge = "PATH=" + huge_dir + ":" + huge_dir;
         char *env_all_huge[] = {const_cast<char *>(all_huge.c_str()), nullptr};
         called_paths.clear();
@@ -2149,7 +2149,7 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
         // Act_5
         test_process_exec_with_path(
             tool_argv,
-            env_all_huge); // [手順] - PATH に PLATFORM_PATH_MAX を超える 2 区間を指定して test_process_exec_with_path() を呼び出す。
+            env_all_huge); // [手順] - PATH に PLATFORM_PATH_SIZE を超える 2 区間を指定して test_process_exec_with_path() を呼び出す。
 
         // Assert_5
         EXPECT_EQ(ENAMETOOLONG, errno); // [確認_異常系] - errno が ENAMETOOLONG であること。
@@ -2172,7 +2172,7 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
         // Act_6
         test_process_exec_with_path(
             tool_argv,
-            env_mixed); // [手順] - PATH に PLATFORM_PATH_MAX を超える区間と /b を指定して test_process_exec_with_path() を呼び出す。
+            env_mixed); // [手順] - PATH に PLATFORM_PATH_SIZE を超える区間と /b を指定して test_process_exec_with_path() を呼び出す。
 
         // Assert_6
         EXPECT_EQ(1U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 1U であること。
@@ -2592,7 +2592,7 @@ TEST(processTest, child_runner_classifies_each_preparation_failure)
     cplat_process_options options = {};
     char arg0[] = "missing-tool";
     char path_entry[] = "PATH=";
-    char current_directory[PLATFORM_PATH_MAX] = {};
+    char current_directory[PLATFORM_PATH_SIZE] = {};
     char *argv[] = {arg0, nullptr};
     char *envp[] = {path_entry, nullptr};
     options.argv = argv;

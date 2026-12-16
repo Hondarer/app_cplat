@@ -98,8 +98,8 @@ static int register_options(filter_required_size_options *options)
     if (cplat_snprintf(capacity_help, sizeof(capacity_help), "maximum number of condition lines (1-%u)",
                        CPLAT_STRING_CATALOG_FILTER_LINE_MAX) != CPLAT_OK ||
         cplat_snprintf(width_help, sizeof(width_help), "bytes per condition line (%u-%u)",
-                       CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN,
-                       CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX) != CPLAT_OK)
+                       CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE,
+                       CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) != CPLAT_OK)
     {
         return -1;
     }
@@ -116,7 +116,7 @@ static int register_options(filter_required_size_options *options)
                                                     (int)CPLAT_STRING_CATALOG_FILTER_LINE_MAX);
     (void)cplat_argparser_register_option_int_range(
         "-w", "--line-width", "N", width_help, CPLAT_ARGPARSER_REQUIRED, &options->line_width,
-        (int)CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN, (int)CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX);
+        (int)CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE, (int)CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE);
 
     if (cplat_argparser_get_register_error_count() > 0)
     {

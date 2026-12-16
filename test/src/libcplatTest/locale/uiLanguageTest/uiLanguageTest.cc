@@ -87,7 +87,7 @@ class uiLanguageTest : public Test
 TEST_F(uiLanguageTest, UsesLangWhenOnlyLangIsSet)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // [状態] - LANG へ日本語のロケールを設定する。
     // [状態確認] - LANG を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
@@ -109,7 +109,7 @@ TEST_F(uiLanguageTest, UsesLangWhenOnlyLangIsSet)
 TEST_F(uiLanguageTest, PrefersLcAllOverOtherVariables)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // [状態] - LC_ALL へ英語のロケールを設定する。
     // [状態確認] - LC_ALL を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
@@ -137,7 +137,7 @@ TEST_F(uiLanguageTest, PrefersLcAllOverOtherVariables)
 TEST_F(uiLanguageTest, PrefersLcMessagesOverLang)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // [状態] - LC_MESSAGES へ英語のロケールを設定する。
     // [状態確認] - LC_MESSAGES を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
@@ -162,7 +162,7 @@ TEST_F(uiLanguageTest, PrefersLcMessagesOverLang)
 TEST_F(uiLanguageTest, SkipsUninterpretableValue)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // [状態] - LC_ALL へ解釈できない値を設定する。
     // [状態確認] - LC_ALL を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
@@ -188,7 +188,7 @@ TEST_F(uiLanguageTest, SkipsUninterpretableValue)
 TEST_F(uiLanguageTest, StopsAtLanguageNeutralLocale)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // [状態] - LC_ALL へ C を設定する。
     // [状態確認] - LC_ALL を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
@@ -213,7 +213,7 @@ TEST_F(uiLanguageTest, StopsAtLanguageNeutralLocale)
 TEST_F(uiLanguageTest, ReturnsNeutralForCLocaleWithCodeset)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // [状態] - LANG へ C.UTF-8 を設定する。
     // [状態確認] - LANG を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
@@ -235,7 +235,7 @@ TEST_F(uiLanguageTest, ReturnsNeutralForCLocaleWithCodeset)
 TEST_F(uiLanguageTest, ReturnsNeutralForPosixLocale)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // [状態] - LANG へ POSIX を設定する。
     // [状態確認] - LANG を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
@@ -281,7 +281,7 @@ TEST_F(uiLanguageTest, ReportsSmallBuffer)
 TEST_F(uiLanguageTest, RejectsInvalidOutputArguments)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX] = {'x', '\0'};
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE] = {'x', '\0'};
 
     // Pre-Assert
 
@@ -308,7 +308,7 @@ TEST_F(uiLanguageTest, RejectsInvalidOutputArguments)
 TEST_F(uiLanguageTest, ReturnsNeutralWhenEnvironmentIsUnset)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // Pre-Assert
 
@@ -329,8 +329,8 @@ TEST_F(uiLanguageTest, ReturnsNeutralWhenEnvironmentIsUnset)
 TEST_F(uiLanguageTest, ReturnsWindowsUiLanguageWhenEnvironmentIsUnset)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char normalized[CPLAT_UI_LANGUAGE_TAG_MAX] = {};
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char normalized[CPLAT_UI_LANGUAGE_TAG_SIZE] = {};
     int normalize_ret = CPLAT_OK;
 
     // Pre-Assert
@@ -359,7 +359,7 @@ TEST_F(uiLanguageTest, ConvertsMockedWindowsUiLanguage)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - GetUserPreferredUILanguages() が MUI_LANGUAGE_NAME を指定して任意の回数呼び出されること。
@@ -410,7 +410,7 @@ TEST_F(uiLanguageTest, FallsBackToUserDefaultLocaleName)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - GetUserPreferredUILanguages() が任意の回数呼び出されること。
@@ -450,7 +450,7 @@ TEST_F(uiLanguageTest, ReturnsNeutralWhenWindowsApisFail)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - GetUserPreferredUILanguages() が任意の回数呼び出されること。

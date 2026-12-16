@@ -37,7 +37,7 @@ static_assert(LANGUAGE_MIN_LEN <= LANGUAGE_MAX_LEN, "cplat: language length min 
 #define REGION_DIGIT_LEN 3U
 
 /* 言語・表記体系・地域 (最大長) と 2 個の区切りハイフンおよび終端 NUL が領域上限内に収まることを保証する。 */
-static_assert(LANGUAGE_MAX_LEN + SCRIPT_LEN + REGION_DIGIT_LEN + 3U <= (size_t)CPLAT_UI_LANGUAGE_TAG_MAX,
+static_assert(LANGUAGE_MAX_LEN + SCRIPT_LEN + REGION_DIGIT_LEN + 3U <= (size_t)CPLAT_UI_LANGUAGE_TAG_SIZE,
               "cplat: tag max");
 
 /**
@@ -82,8 +82,8 @@ static void append_subtag(char *const tag, size_t *const tag_length_inout, const
 int cplat_internal_ui_language_normalize(const char *const value, char *const tag_out, const size_t tag_size)
 {
     /* 言語、表記体系、地域と区切りを合わせても言語タグの上限に収まるため、組み立て先は上限の配列とする。 */
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char work[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char work[CPLAT_UI_LANGUAGE_TAG_SIZE];
     size_t tag_length = 0U;
     size_t work_length;
     size_t offset;

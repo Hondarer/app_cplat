@@ -23,7 +23,7 @@
     #include <cplat/base/windows_sdk.h>
     #include <cplat/crt/wchar_conv.h>
 
-static_assert(CPLAT_UI_LANGUAGE_TAG_MAX >= LOCALE_NAME_MAX_LENGTH, "cplat: tag buffer too small");
+static_assert(CPLAT_UI_LANGUAGE_TAG_SIZE >= LOCALE_NAME_MAX_LENGTH, "cplat: tag buffer too small");
 #endif /* PLATFORM_WINDOWS */
 
 /**
@@ -124,7 +124,7 @@ int cplat_ui_language_get_tag(char *const tag_out, const size_t tag_size)
 
 static int decide_from_environment(char *const tag_out, const size_t tag_size, int *const decided_out)
 {
-    char value[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char value[CPLAT_UI_LANGUAGE_TAG_SIZE];
     size_t index;
 
     *decided_out = 0;
@@ -165,7 +165,7 @@ static int decide_from_windows(char *const tag_out, const size_t tag_size, int *
 {
     ULONG language_count = 0;
     ULONG buffer_length = 0;
-    char value[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char value[CPLAT_UI_LANGUAGE_TAG_SIZE];
     int ret = CPLAT_OK;
     int converted = 0;
 

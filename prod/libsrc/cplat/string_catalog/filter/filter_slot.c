@@ -182,7 +182,7 @@ static bool match_string(const string_catalog_filter_operator operator_kind, con
  *  @param[in]      subject  照合する文字列。NULL を渡してはなりません。
  *  @return         一致する場合は true。不一致、または照合しない場合は false。
  *
- *  @ref CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX を超える文字列は照合せず、不一致とします。
+ *  @ref CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX_LEN を超える文字列は照合せず、不一致とします。
  *  バックトラッキングの照合が、長い文字列で時間やスタックを消費しないようにするためです。\n
  *  照合に失敗した場合 (不正な UTF-8、メモリ不足など) も不一致とします。判定の失敗でトレースの出力を止めないためです。
  */
@@ -440,8 +440,8 @@ int cplat_string_catalog_filter_slot_create(const cplat_string_catalog *catalog,
     if ((catalog == NULL) || (catalog->entry_count < 0) || ((catalog->entry_count > 0) && (catalog->entries == NULL)) ||
         ((key_names == NULL) && (key_name_count > 0U)) || (line_capacity == 0U) ||
         (line_capacity > CPLAT_STRING_CATALOG_FILTER_LINE_MAX) ||
-        (line_width < CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) ||
-        (line_width > CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX))
+        (line_width < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
+        (line_width > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -1284,7 +1284,7 @@ static bool match_pattern(const cplat_regex *regex, const char *subject)
     const size_t subject_length = strlen(subject);
     int is_found = 0;
 
-    if ((regex == NULL) || (subject_length > CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX))
+    if ((regex == NULL) || (subject_length > CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX_LEN))
     {
         return false;
     }
@@ -1614,7 +1614,7 @@ static truth_value evaluate_line(const evaluation_context *context, const bool h
 {
     string_catalog_filter_record_header header;
     string_catalog_filter_instruction instruction;
-    uint8_t stack[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX];
+    uint8_t stack[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE];
     uint32_t depth = 0U;
     uint32_t index = 0U;
 

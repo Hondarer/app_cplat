@@ -369,11 +369,11 @@ TEST_F(timeTest, ctime_small_buf_zeroes_buf)
     }
 }
 
-// 公開定数 CPLAT_CTIME_BUFFER_SIZE で宣言した配列へ変換できることの確認
+// 公開定数 CPLAT_CTIME_TEXT_SIZE で宣言した配列へ変換できることの確認
 TEST_F(timeTest, ctime_succeeds_with_public_buffer_size)
 {
     // Arrange
-    char buf[CPLAT_CTIME_BUFFER_SIZE]; // [状態] - 公開定数の大きさで出力バッファーを宣言する。
+    char buf[CPLAT_CTIME_TEXT_SIZE];   // [状態] - 公開定数の大きさで出力バッファーを宣言する。
     time_t epoch = 0;                  // [状態] - 変換対象のエポック秒を 0 とする。
     size_t len;
     memset(buf, 0xff, sizeof(buf)); // [状態] - 出力バッファーを 0xff で埋め、書き換えを検出できるようにする。
@@ -385,8 +385,8 @@ TEST_F(timeTest, ctime_succeeds_with_public_buffer_size)
         cplat_ctime(buf, sizeof(buf), &epoch); // [手順] - 配列の sizeof を渡して cplat_ctime() を呼び出す。
 
     // Assert
-    // [確認_正常系] - CPLAT_CTIME_BUFFER_SIZE が 26 以上であること。(推奨サイズが改行と終端を含む必要量を満たすことの確認)
-    EXPECT_GE(CPLAT_CTIME_BUFFER_SIZE, 26U);
+    // [確認_正常系] - CPLAT_CTIME_TEXT_SIZE が 26 以上であること。(推奨サイズが改行と終端を含む必要量を満たすことの確認)
+    EXPECT_GE(CPLAT_CTIME_TEXT_SIZE, 26U);
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_ctime() の戻り値が CPLAT_OK であること。
     len = strlen(buf);
     EXPECT_LE(len, (size_t)25); // [確認_正常系] - len が 25 以下であること。(終端が配列内に書き込まれたことの確認)

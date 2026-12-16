@@ -27,7 +27,7 @@
 
 int main(int argc, char **argv)
 {
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
     int need_help = 0;
     int ret;
 

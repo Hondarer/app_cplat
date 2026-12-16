@@ -74,8 +74,8 @@ typedef struct decompile_context
     const unsigned char *constants;
     uint32_t constant_size;
     uint32_t pad; /**< 明示的アラインメントです。 */
-    uint16_t left[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX];
-    uint16_t right[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX];
+    uint16_t left[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE];
+    uint16_t right[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE];
     text_writer writer;
 } decompile_context;
 
@@ -447,8 +447,8 @@ int string_catalog_filter_check_header(const void *image, const size_t image_siz
         return CPLAT_ERR_VERSION_MISMATCH;
     }
 
-    if ((header.line_width < CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN) ||
-        (header.line_width > CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX) || (header.line_capacity == 0U) ||
+    if ((header.line_width < CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE) ||
+        (header.line_width > CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE) || (header.line_capacity == 0U) ||
         (header.line_capacity > CPLAT_STRING_CATALOG_FILTER_LINE_MAX) || (header.line_count > header.line_capacity))
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
@@ -490,8 +490,8 @@ int string_catalog_filter_check_record(const unsigned char *record, const uint32
     string_catalog_filter_instruction instruction;
     string_catalog_filter_constant constant;
     const unsigned char *constants = string_catalog_filter_record_constants(record, line_width);
-    uint8_t constant_starts[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX] = {0};
-    int16_t depth_before[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX + 1U];
+    uint8_t constant_starts[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE] = {0};
+    int16_t depth_before[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE + 1U];
     uint32_t offset = 0U;
     int depth = 0;
     int max_depth = 0;
@@ -754,7 +754,7 @@ uint16_t string_catalog_filter_build_tree(const unsigned char *record, uint16_t 
 {
     string_catalog_filter_record_header record_header;
     string_catalog_filter_instruction instruction;
-    uint16_t stack[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX];
+    uint16_t stack[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE];
     size_t depth = 0U;
 
     string_catalog_filter_read_record_header(record, &record_header);

@@ -176,7 +176,7 @@ static int s_shutdown_registration_result = CPLAT_ERR_UNKNOWN;
 #define LOCK_TIMEOUT_MS 100
 
 /** 本文の長さの上限 [byte] (終端 NUL を含まない) です。 */
-#define MESSAGE_BODY_MAX_LEN ((size_t)CPLAT_TRACER_MESSAGE_MAX_BYTES - 1U)
+#define MESSAGE_BODY_MAX_LEN ((size_t)CPLAT_TRACER_MESSAGE_SIZE - 1U)
 
 /** 時刻文字列の作業配列の容量 [byte] (終端 NUL を含む) です。 */
 #define STDERR_TIMESTAMP_SIZE CPLAT_INTERNAL_TRACE_TIMESTAMP_SIZE
@@ -591,13 +591,13 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         return NULL;
     }
 
-    path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (path_buf == NULL)
     {
         return NULL;
     }
 
-    effective_name = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    effective_name = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
 
 #if defined(PLATFORM_LINUX)
     {
@@ -821,7 +821,7 @@ int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, c
                           const char *message)
 {
     const char *msg;
-    char buf[CPLAT_TRACER_MESSAGE_MAX_BYTES];
+    char buf[CPLAT_TRACER_MESSAGE_SIZE];
     size_t len;
     int ret;
 
@@ -865,7 +865,7 @@ int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, c
 int cplat_tracer_vwritef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                             const char *format, va_list args)
 {
-    char buf[CPLAT_TRACER_MESSAGE_MAX_BYTES];
+    char buf[CPLAT_TRACER_MESSAGE_SIZE];
     int ret;
 
     if (handle == NULL || format == NULL)
@@ -985,7 +985,7 @@ int cplat_tracer_write_hex_at(cplat_tracer *handle, const cplat_trace_level leve
 int cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                                 const void *data, const size_t size, const char *format, va_list args)
 {
-    char label[CPLAT_TRACER_MESSAGE_MAX_BYTES];
+    char label[CPLAT_TRACER_MESSAGE_SIZE];
     int ret;
 
     if (handle == NULL || data == NULL || size == 0)
@@ -2171,13 +2171,13 @@ static char *build_effective_name(const char *name, const int64_t identifier)
     }
     else
     {
-        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
         if (path_buf == NULL)
         {
             return NULL;
         }
 
-        base = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        base = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     }
 
     if (identifier == 0)
@@ -2231,13 +2231,13 @@ static char *build_eventlog_instance_name(const char *name)
     }
     else
     {
-        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
         if (path_buf == NULL)
         {
             return NULL;
         }
 
-        base = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        base = get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     }
 
     result = cplat_strdup(base);
@@ -2288,14 +2288,14 @@ static int resolve_file_name(const cplat_tracer *handle, char *file_name_out, co
     {
         char *path_buf;
 
-        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        path_buf = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
         if (path_buf == NULL)
         {
             return CPLAT_ERR_UNKNOWN;
         }
 
         ret = cplat_snprintf(name_buf, sizeof(name_buf), "%s",
-                             get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_MAX));
+                             get_process_basename(path_buf, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE));
         cplat_free(path_buf);
 #if defined(PLATFORM_WINDOWS)
         if (ret == CPLAT_OK)
@@ -2347,22 +2347,22 @@ static int build_default_file_path(const cplat_tracer *handle, char *path_out, c
         return -1;
     }
 
-    exe_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    exe_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (exe_path == NULL)
     {
         return -1;
     }
 
-    exe_dir = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    exe_dir = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (exe_dir == NULL)
     {
         cplat_free(exe_path);
         return -1;
     }
 
-    if (cplat_process_get_executable_path(exe_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX) == CPLAT_OK)
+    if (cplat_process_get_executable_path(exe_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE) == CPLAT_OK)
     {
-        if (cplat_path_dirname(exe_dir, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, NULL, exe_path) == CPLAT_OK)
+        if (cplat_path_dirname(exe_dir, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, NULL, exe_path) == CPLAT_OK)
         {
             if (strcmp(exe_dir, ".") != 0)
             {
@@ -2391,10 +2391,10 @@ static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, co
 
     if (eff_path == NULL)
     {
-        default_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+        default_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
         if (default_path != NULL)
         {
-            if (build_default_file_path(handle, default_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX) == 0)
+            if (build_default_file_path(handle, default_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE) == 0)
             {
                 eff_path = default_path;
             }
@@ -2705,7 +2705,7 @@ static int write_dual(cplat_tracer *handle, const cplat_trace_level level, const
 static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
                           const void *data, const size_t size, const char *label)
 {
-    char buf[CPLAT_TRACER_MESSAGE_MAX_BYTES];
+    char buf[CPLAT_TRACER_MESSAGE_SIZE];
     const unsigned char *bytes = (const unsigned char *)data;
     size_t pos = 0;
     size_t max_data_bytes;

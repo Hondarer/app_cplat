@@ -76,13 +76,13 @@
 #define CPLAT_UTF8_BYTES_4 4U
 
 /**
- *  @brief          UTF-8 の 1 文字の最大バイト数です。
+ *  @brief          UTF-8 の 1 文字の大きさの上限 [byte] です。
  *  @see            https://datatracker.ietf.org/doc/html/rfc3629
  */
-#define CPLAT_UTF8_MAX_BYTES 4U
+#define CPLAT_UTF8_MAX_SIZE 4U
 
-/** @brief UTF-8 の 1 文字に含まれる後続バイトの最大数です (4 [byte] 文字の 2〜4 バイト目)。 */
-#define CPLAT_UTF8_MAX_CONT_BYTES 3U
+/** @brief UTF-8 の 1 文字に含まれる後続バイトの大きさの上限 [byte] です (4 [byte] 文字の 2〜4 バイト目)。 */
+#define CPLAT_UTF8_MAX_CONT_SIZE 3U
 
 /** @brief UTF-8 の 1 バイト ASCII 文字を判定する最上位ビット マスクです (`0xxxxxxx`)。 */
 #define CPLAT_UTF8_ASCII_MASK 0x80U
@@ -203,8 +203,8 @@
 #define CPLAT_UNICODE_REPLACEMENT_CHAR 0xFFFDU
 
 static_assert(CPLAT_ASCII_BOUND_U8 == (CPLAT_ASCII_DEL + 1U), "cplat: ASCII bound must follow DEL");
-static_assert(CPLAT_UTF8_MAX_BYTES == CPLAT_UTF8_BYTES_4, "cplat: UTF-8 max bytes must equal 4");
-static_assert(CPLAT_UTF8_MAX_CONT_BYTES == (CPLAT_UTF8_MAX_BYTES - 1U),
+static_assert(CPLAT_UTF8_MAX_SIZE == CPLAT_UTF8_BYTES_4, "cplat: UTF-8 max bytes must equal 4");
+static_assert(CPLAT_UTF8_MAX_CONT_SIZE == (CPLAT_UTF8_MAX_SIZE - 1U),
               "cplat: UTF-8 max continuation bytes must be max bytes - 1");
 static_assert((CPLAT_UTF8_CONT_MASK & CPLAT_UTF8_CONT_VALUE) == CPLAT_UTF8_CONT_VALUE,
               "cplat: UTF-8 continuation value must fit in mask");

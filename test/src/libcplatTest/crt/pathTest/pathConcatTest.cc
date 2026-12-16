@@ -18,7 +18,7 @@ class pathConcatTest : public Test
 TEST_F(pathConcatTest, concatenates_path_fragments)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - 出力バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - 出力バッファーを用意する。
     cplat_error err;
 
     // Pre-Assert
@@ -213,7 +213,7 @@ TEST_F(pathConcatTest, get_temp_dir_rejects_zero_output_size)
 TEST_F(pathConcatTest, get_temp_dir_returns_normalized_windows_path)
 {
     // Arrange
-    char output[PLATFORM_PATH_MAX] = {};
+    char output[PLATFORM_PATH_SIZE] = {};
     cplat_error err;
 
     // Pre-Assert
@@ -269,9 +269,9 @@ DWORD WINAPI path_test_resolver_default_system_temp(DWORD buffer_length, LPWSTR 
 TEST_F(pathConcatTest, get_temp_dir_matches_direct_get_temp_pathw_on_windows)
 {
     // Arrange
-    char output[PLATFORM_PATH_MAX] = {};
+    char output[PLATFORM_PATH_SIZE] = {};
     wchar_t wdirect[MAX_PATH + 2] = {};
-    char expected[PLATFORM_PATH_UTF8_MAX] = {};
+    char expected[PLATFORM_PATH_UTF8_SIZE] = {};
     cplat_error err;
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 
@@ -303,7 +303,7 @@ TEST_F(pathConcatTest, get_temp_dir_propagates_internal_failure_without_conversi
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char output[PLATFORM_PATH_MAX] = {};
+    char output[PLATFORM_PATH_SIZE] = {};
     cplat_error detail;
     cplat_internal_temp_dir_set_resolver_for_test(path_test_resolver_failing);
 
@@ -330,8 +330,8 @@ TEST_F(pathConcatTest, get_temp_dir_propagates_internal_failure_without_conversi
 TEST_F(pathConcatTest, get_temp_dir_preserves_system_temp_and_default_paths)
 {
     // Arrange
-    char custom_out[PLATFORM_PATH_MAX] = {};
-    char default_out[PLATFORM_PATH_MAX] = {};
+    char custom_out[PLATFORM_PATH_SIZE] = {};
+    char default_out[PLATFORM_PATH_SIZE] = {};
     cplat_error detail;
 
     // Pre-Assert
@@ -360,7 +360,7 @@ TEST_F(pathConcatTest, get_temp_dir_uses_default_when_tmpdir_is_empty)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char output[PLATFORM_PATH_MAX] = {};
+    char output[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_getenv() が 1 回呼び出されること。
@@ -389,7 +389,7 @@ TEST_F(pathConcatTest, get_temp_dir_removes_trailing_separators)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char output[PLATFORM_PATH_MAX] = {};
+    char output[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_getenv() が 1 回呼び出されること。
@@ -418,7 +418,7 @@ TEST_F(pathConcatTest, get_temp_dir_preserves_root_directory)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char output[PLATFORM_PATH_MAX] = {};
+    char output[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_getenv() が 1 回呼び出されること。
@@ -447,7 +447,7 @@ TEST_F(pathConcatTest, get_temp_dir_rejects_overlong_tmpdir)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char output[PLATFORM_PATH_MAX] = "stale";
+    char output[PLATFORM_PATH_SIZE] = "stale";
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_getenv() が 1 回呼び出されること。
@@ -469,7 +469,7 @@ TEST_F(pathConcatTest, get_temp_dir_reports_formatting_failure)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char output[PLATFORM_PATH_MAX] = {};
+    char output[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_getenv() が 1 回呼び出されること。

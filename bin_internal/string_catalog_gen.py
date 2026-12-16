@@ -1675,7 +1675,7 @@ int @MODULE@_set_filter(@LIBRARY@_filter_slot *slot)
 
 int @MODULE@_write(const int string_key, ...)
 {
-    char text[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char text[CPLAT_STRING_CATALOG_TEXT_SIZE];
     cplat_trace_level level;
     va_list args;
     int is_matched = 0;

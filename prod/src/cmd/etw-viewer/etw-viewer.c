@@ -310,7 +310,7 @@ int etw_viewer_format_timestamp_utc(int64_t timestamp_100ns, char *buffer, size_
 
 void etw_viewer_handle_event(const cplat_etw_event *event, void *context)
 {
-    char timestamp_text[CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE];
+    char timestamp_text[CPLAT_LOCAL_TIME_RFC3339_TEXT_SIZE];
     const char *timestamp_value;
     const char *tag;
     const char *message;

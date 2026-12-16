@@ -25,10 +25,13 @@
     #include <cplat/crt/wchar_conv.h>
     #include <windns.h>
 
-static_assert(CPLAT_HOST_NAME_MAX >= DNS_MAX_NAME_BUFFER_LENGTH, "cplat: host name limit");
+/** ホスト名の UTF-16 の要素数 [wchar_t] (終端 NUL を含む)。`CPLAT_HOST_NAME_SIZE` と同じ値。 */
+    #define HOST_NAME_WCHAR_COUNT CPLAT_HOST_NAME_SIZE
+
+static_assert(HOST_NAME_WCHAR_COUNT >= DNS_MAX_NAME_BUFFER_LENGTH, "cplat: host name limit");
 #endif /* PLATFORM_ */
 
-static_assert(CPLAT_HOST_NAME_MAX <= (unsigned int)INT_MAX, "cplat: host name limit must fit in int");
+static_assert(CPLAT_HOST_NAME_SIZE <= (unsigned int)INT_MAX, "cplat: host name limit must fit in int");
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -41,7 +44,7 @@ int cplat_host_get_name(char *name_out, const size_t name_size)
 
 #if defined(PLATFORM_LINUX)
     {
-        char tmp[CPLAT_HOST_NAME_MAX];
+        char tmp[CPLAT_HOST_NAME_SIZE];
 
         /*
          * gethostname() はバッファー不足時の振る舞いが実装で分かれる。
@@ -60,9 +63,9 @@ int cplat_host_get_name(char *name_out, const size_t name_size)
     }
 #elif defined(PLATFORM_WINDOWS)
     {
-        wchar_t wname[CPLAT_HOST_NAME_MAX];
+        wchar_t wname[HOST_NAME_WCHAR_COUNT];
 
-        /* CPLAT_HOST_NAME_MAX は 256 であり、DWORD の上限より小さい。 */
+        /* HOST_NAME_WCHAR_COUNT は 256 であり、DWORD の上限より小さい。 */
         DWORD wname_count = (DWORD)(sizeof(wname) / sizeof(wname[0]));
 
         /*

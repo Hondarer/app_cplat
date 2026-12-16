@@ -84,8 +84,8 @@
     #define CPLAT_DLLMAIN_INFO_MSG(msg)
 #else /* !DOXYGEN */
     #if defined(PLATFORM_LINUX)
-        /* DllMain / destructor 向け syslog 送信バッファーの容量 [byte] (終端改行を含む)。制約: 1 以上とすること。変更時は切り詰め長だけが変わる。 */
-        #define CPLAT_DLLMAIN_SYSLOG_BUF_SIZE 512U
+        /* DllMain / destructor 向け syslog 送信バッファーの容量 [byte] (末尾の改行を含む。送信する内容に終端 NUL は含めない)。制約: 1 以上とすること。変更時は切り詰め長だけが変わる。 */
+        #define CPLAT_DLLMAIN_SYSLOG_MESSAGE_SIZE 512U
 
         /* RFC 3164 の PRI 値 (LOG_USER | LOG_INFO)。 */
         #define CPLAT_DLLMAIN_SYSLOG_PRI      (LOG_USER | LOG_INFO)
@@ -99,7 +99,7 @@
  */
 static void dllmain_syslog_send(const char *msg)
 {
-    char buf[CPLAT_DLLMAIN_SYSLOG_BUF_SIZE];
+    char buf[CPLAT_DLLMAIN_SYSLOG_MESSAGE_SIZE];
     struct sockaddr_un sa;
     int fd;
     int n;
@@ -152,24 +152,25 @@ static void dllmain_syslog_send(const char *msg)
         #define CPLAT_DLLMAIN_INFO_MSG(msg)   dllmain_syslog_send(msg)
     #elif defined(PLATFORM_WINDOWS)
         /*
-         * OutputDebugStringW へ渡す診断メッセージ バッファーの要素数 [wchar_t 要素数] (終端 NUL を含む)。
+         * OutputDebugStringW へ渡す診断メッセージ バッファーの要素数 [wchar_t] (終端 NUL を含む)。
          * 制約: 接尾辞長 + 2 以上とすること。変更時は出力の切り詰め上限だけが変わる。
          */
-        #define CPLAT_DLLMAIN_DEBUG_BUF_LEN       1024U
+        #define CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT 1024U
 
         /* バッファー超過時に末尾へ付与する省略記号。 */
         #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX     L" ..."
 
-        /* 省略記号の wchar_t 要素数 (終端 NUL を除く)。 */
-        #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX_LEN ((sizeof(CPLAT_DLLMAIN_TRUNCATE_SUFFIX) / sizeof(wchar_t)) - 1U)
+        /* 省略記号の長さ [wchar_t] (終端 NUL を含まない)。 */
+        #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_LEN ((sizeof(CPLAT_DLLMAIN_TRUNCATE_SUFFIX) / sizeof(wchar_t)) - 1U)
 
-        /* 切り詰め時に本文として変換する最大 wchar_t 要素数。 */
-        #define CPLAT_DLLMAIN_DEBUG_TRUNCATE_MAX  (CPLAT_DLLMAIN_DEBUG_BUF_LEN - CPLAT_DLLMAIN_TRUNCATE_SUFFIX_LEN - 1U)
+        /* 切り詰め時に本文として変換する長さの上限 [wchar_t] (終端 NUL を含まない)。 */
+        #define CPLAT_DLLMAIN_DEBUG_TRUNCATE_MAX_WCHAR_LEN \
+            (CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT - CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_LEN - 1U)
 
         /* 補助平面のコード ポイント 1 文字が占める UTF-16 の wchar_t 要素数。 */
         #define CPLAT_DLLMAIN_SURROGATE_WCHAR_COUNT 2
 
-static_assert(CPLAT_DLLMAIN_DEBUG_BUF_LEN > (CPLAT_DLLMAIN_TRUNCATE_SUFFIX_LEN + 1U),
+static_assert(CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT > (CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_LEN + 1U),
               "cplat: debug buffer length must exceed truncate suffix");
 
 /*
@@ -177,7 +178,7 @@ static_assert(CPLAT_DLLMAIN_DEBUG_BUF_LEN > (CPLAT_DLLMAIN_TRUNCATE_SUFFIX_LEN +
  */
 static void dllmain_output_debug_msg(const char *msg)
 {
-    wchar_t buf[CPLAT_DLLMAIN_DEBUG_BUF_LEN];
+    wchar_t buf[CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT];
     int len;
     int enabled = 0;
 
@@ -192,10 +193,10 @@ static void dllmain_output_debug_msg(const char *msg)
         return;
     }
 
-    if (len <= (int)CPLAT_DLLMAIN_DEBUG_BUF_LEN)
+    if (len <= (int)CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT)
     {
         /* バッファーに収まる場合はそのまま変換する。変換に失敗した場合は、未初期化の buf を出力しない。 */
-        if (MultiByteToWideChar(CP_UTF8, 0, msg, -1, buf, (int)CPLAT_DLLMAIN_DEBUG_BUF_LEN) <= 0)
+        if (MultiByteToWideChar(CP_UTF8, 0, msg, -1, buf, (int)CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT) <= 0)
         {
             return;
         }
@@ -243,7 +244,7 @@ static void dllmain_output_debug_msg(const char *msg)
                 cw = 1;
             }
 
-            if ((wc_count + cw) > (int)CPLAT_DLLMAIN_DEBUG_TRUNCATE_MAX)
+            if ((wc_count + cw) > (int)CPLAT_DLLMAIN_DEBUG_TRUNCATE_MAX_WCHAR_LEN)
             {
                 break;
             }
@@ -252,7 +253,7 @@ static void dllmain_output_debug_msg(const char *msg)
             byte_pos += cb;
         }
 
-        written = MultiByteToWideChar(CP_UTF8, 0, msg, byte_pos, buf, (int)CPLAT_DLLMAIN_DEBUG_TRUNCATE_MAX);
+        written = MultiByteToWideChar(CP_UTF8, 0, msg, byte_pos, buf, (int)CPLAT_DLLMAIN_DEBUG_TRUNCATE_MAX_WCHAR_LEN);
         if (written <= 0)
         {
             return;

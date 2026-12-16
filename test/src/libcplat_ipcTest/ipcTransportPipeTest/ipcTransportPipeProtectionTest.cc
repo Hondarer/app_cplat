@@ -28,6 +28,9 @@ using testing::NiceMock;
 namespace
 {
 
+/** 解決済みのアドレスを UTF-16 に変換した名前の要素数 [wchar_t] (終端 NUL を含む)。 */
+constexpr unsigned int kResolvedAddrWcharCount = CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE;
+
 std::atomic<uint32_t> g_protection_seq{1U};
 
 // 現在のプロセスのユーザーの SID を、呼び出し側のバッファーへ写す。
@@ -111,10 +114,9 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
     DWORD system_sid_size = sizeof(system_sid);
     // [状態確認] - LocalSystem の SID を作れること。
     ASSERT_TRUE(CreateWellKnownSid(WinLocalSystemSid, NULL, system_sid, &system_sid_size));
-    wchar_t wide_name[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
+    wchar_t wide_name[kResolvedAddrWcharCount];
     // [状態確認] - パイプ名を UTF-16 に変換できること。
-    ASSERT_GT(MultiByteToWideChar(CP_UTF8, 0, resolved_.address, -1, wide_name, CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE),
-              0);
+    ASSERT_GT(MultiByteToWideChar(CP_UTF8, 0, resolved_.address, -1, wide_name, kResolvedAddrWcharCount), 0);
     const HANDLE pipe = CreateFileW(wide_name, GENERIC_READ, 0U, NULL, OPEN_EXISTING, 0U, NULL);
     ASSERT_NE(INVALID_HANDLE_VALUE, pipe); // [状態確認] - 作成ユーザーとして、パイプを開けること。
 

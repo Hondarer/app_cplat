@@ -89,9 +89,9 @@ extern "C"
 #define CPLAT_PROMPT_HISTORY_DEFAULT 64U
 
 /**
- *  @brief  NUL 終端を含む入力バッファーの既定最大バイト数です。
+ *  @brief  入力バッファーの容量の上限の既定値 [byte] (終端 NUL を含む) です。
  */
-#define CPLAT_PROMPT_INPUT_BYTES_DEFAULT 4096U
+#define CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE 4096U
 
     /**
      *  @brief  プロンプトを操作する不透明ハンドルです。
@@ -177,7 +177,7 @@ extern "C"
 
         /**
          *  @brief  NUL 終端を含む入力編集バッファーの最大バイト数です。
-         *          0 の場合は `CPLAT_PROMPT_INPUT_BYTES_DEFAULT` を使用します。
+         *          0 の場合は `CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE` を使用します。
          */
         size_t input_max_bytes;
     } cplat_prompt_options;
@@ -221,7 +221,7 @@ extern "C"
  *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
  *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
  *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
- *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+ *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
  *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
  *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
  *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
@@ -256,7 +256,7 @@ extern "C"
  *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
  *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
  *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
- *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+ *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
  *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
  *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
  *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
@@ -292,7 +292,7 @@ extern "C"
  *
  *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
  *  ハンドラーを復元できた場合は、初期値を適用せず画面制御を行わない共通の行入力へフォールバックします。\n
- *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+ *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
  *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
  *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
  *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
@@ -332,7 +332,7 @@ extern "C"
      *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
      *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
      *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
-     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
      *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
      *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
      *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
@@ -383,7 +383,7 @@ extern "C"
      *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
      *  ハンドラーを復元できた場合は、cplat_prompt_readline_at() と同じく共通の行入力へ
      *  フォールバックし、初期値を使用しません。入力側が行全体を与えるためです。\n
-     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
      *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
      *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
      *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n
@@ -424,7 +424,7 @@ extern "C"
      *  非 TTY の場合、または raw モードへの移行に失敗し変更済みの端末設定と Linux の SIGWINCH
      *  ハンドラーを復元できた場合は、画面制御を行わない共通の行入力へフォールバックします。\n
      *  Linux では非 TTY の行入力も端末待機と同じ入力経路で 1 バイトずつ読み取るため、CRT の先読みバッファーと競合しません。\n
-     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_BYTES_DEFAULT ) です。\n
+     *  入力の上限は作成時の input_max_bytes (終端の NUL を含み、0 の場合は @ref CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE ) です。\n
      *  確定した入力を改行を除いて切り詰めずに格納します。BOM は取り除かず、lines_read は変更しません。\n
      *  非端末の入力が上限を超えると行末まで読み捨てて @ref CPLAT_ERR_LIMIT_EXCEEDED を返し、次回は次の行から読みます。\n
      *  領域を広げられない場合は @ref CPLAT_ERR_OUT_OF_MEMORY を返します。失敗時は length を 0 にし、確保済みの data を空文字列にします。\n

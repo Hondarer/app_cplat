@@ -211,7 +211,7 @@ Table: 標準 I/O・ファイル操作 API と cplat 代替ラッパーの差異
 書式指定パスでファイルを開く/削除する用途には `cplat_fopen_fmt` / `cplat_vfopen_fmt` / `cplat_remove_fmt` / `cplat_vremove_fmt` を使用します。  
 一意な一時ファイルの作成には `cplat_fopen_temp(prefix, modes, path_out, path_size, detail_out)` を使用します。  
 `cplat_fopen_temp` が返す `path_out` は、Windows でも長さによらず接頭辞のない通常の形 (`C:/...`) で、そのまま `cplat_remove` などへ渡せます。  
-Windows のパスを受け取る cplat の API は、`\\?\` の接頭辞を付けなくても拡張パスの上限 (`PLATFORM_LONG_PATH_MAX`) まで扱えます。  
+Windows のパスを受け取る cplat の API は、`\\?\` の接頭辞を付けなくても拡張パスの上限 (`PLATFORM_LONG_PATH_WCHAR_COUNT`) まで扱えます。  
 Windows では、これらのパス変換を厳密に行い、不正な UTF-8 を置換しません。  
 `stdio` ラッパーとメモリ マップド ファイル (後述) のどちらを使うべきかの選定基準は [fileio-api-selection-guideline.md](fileio-api-selection-guideline.md) を参照してください。
 
@@ -271,10 +271,11 @@ Table: パスの操作 API と cplat 代替ラッパーの差異
 
 | 生 API | cplat 代替 | 差異の要点 |
 |---|---|---|
-| `PATH_MAX` (POSIX) / `MAX_PATH` (Win32) | `PLATFORM_PATH_MAX` | OS 固有のパス最大長 (終端を含む)。Linux は `PATH_MAX` [byte]、Windows は `MAX_PATH` (UTF-16 の文字数) |
-| (UTF-8 のバッファーの大きさ) | `PLATFORM_PATH_UTF8_MAX` | `PLATFORM_PATH_MAX` の長さのパスを UTF-8 で格納できる大きさ [byte]。Windows では従来の短いパスの上限 |
-| (拡張パスの要素数) | `PLATFORM_LONG_PATH_MAX` | 拡張パスの最大長 (終端を含む)。Linux は `PATH_MAX`、Windows は 32768 (UTF-16 の要素数) |
-| (長いパスの UTF-8 のバッファーの大きさ) | `PLATFORM_LONG_PATH_UTF8_MAX` | 長いパスを UTF-8 で受け取る領域の大きさ [byte]。Linux は `PATH_MAX`、Windows は 98304。長いパスを扱う領域はヒープに確保し、スタックには置かない |
+| `PATH_MAX` (POSIX) / `MAX_PATH` (Win32) | `PLATFORM_PATH_SIZE` | OS 固有の短いパスの容量 [byte] (終端 NUL を含む)。Linux は `PATH_MAX`、Windows は `MAX_PATH` |
+| (短いパスの要素数) | `PLATFORM_PATH_WCHAR_COUNT` | OS 固有の短いパスの要素数 [wchar_t] (終端 NUL を含む)。`PLATFORM_PATH_SIZE` と同じ値 |
+| (UTF-8 のバッファーの大きさ) | `PLATFORM_PATH_UTF8_SIZE` | `PLATFORM_PATH_SIZE` の長さのパスを UTF-8 で格納できる大きさ [byte]。Windows では従来の短いパスの上限 |
+| (拡張パスの要素数) | `PLATFORM_LONG_PATH_WCHAR_COUNT` | 拡張パスの要素数 [wchar_t] (終端 NUL を含む)。Linux は `PATH_MAX`、Windows は 32768 (UTF-16 の要素数) |
+| (長いパスの UTF-8 のバッファーの大きさ) | `PLATFORM_LONG_PATH_UTF8_SIZE` | 長いパスを UTF-8 で受け取る領域の大きさ [byte]。Linux は `PATH_MAX`、Windows は 98304。長いパスを扱う領域はヒープに確保し、スタックには置かない |
 | `"/"` / `"\\"` | `PLATFORM_PATH_SEP` / `PLATFORM_PATH_SEP_CHR` | 区切りの文字列 `"/"` と文字 `'/'`。全プラットフォームで同じ |
 | `"/dev/null"` (POSIX) / `"NUL"` (Win32) | `PLATFORM_NULL_DEVICE_PATH` | 標準入出力を破棄する null device のパス |
 | (絶対パスの判定) | `cplat_path_is_absolute(path)` | 絶対パスなら 1、相対パスや NULL や空文字列は 0。ファイル システムにはアクセスしない純粋な文字列判定。Linux は先頭が `/`、Windows は `X:\`・`X:/` または `\\`・`//` で始まるパスを絶対パスとする。共通結果コードの適用対象外 |
@@ -340,7 +341,7 @@ Table: 時刻変換 API と cplat 代替ラッパーの差異
 |---|---|---|
 | `gmtime` (非再入版) | `cplat_gmtime(utc_tm, timep)` | Linux は `gmtime_r`、Windows は `gmtime_s` を使用しスレッド セーフにします。 |
 | `localtime` (非再入版) | `cplat_localtime(local_tm, timep)` | Linux は `localtime_r`、Windows は `localtime_s` を使用 |
-| `ctime` (非再入版) | `cplat_ctime(buf, buf_size, timep)` | Linux は `ctime_r`、Windows は `ctime_s` を使用。`buf_size` は改行と終端 NUL を含めて 26 以上が必要。配列は `CPLAT_CTIME_BUFFER_SIZE` で宣言します (「クロック」の時刻文字列の配列の表を参照) |
+| `ctime` (非再入版) | `cplat_ctime(buf, buf_size, timep)` | Linux は `ctime_r`、Windows は `ctime_s` を使用。`buf_size` は改行と終端 NUL を含めて 26 以上が必要。配列は `CPLAT_CTIME_TEXT_SIZE` で宣言します (「クロック」の時刻文字列の配列の表を参照) |
 
 ### Win32 UTF-8 ラッパー (Windows 専用)
 
@@ -408,17 +409,17 @@ Table: 時刻文字列の配列の推奨サイズと最小容量 (バイト)
 
 | 関数 | 配列宣言に使う定数 | 推奨サイズ | 最小容量 (終端 NUL を含む) |
 |---|---|---:|---|
-| `cplat_ctime` | `CPLAT_CTIME_BUFFER_SIZE` | 32 | 26 (改行を含む) |
-| `cplat_utc_time_format_rfc3339` | `CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE` | 32 | 小数秒 0 桁で 21、9 桁で 31 |
-| `cplat_local_time_format_rfc3339` | `CPLAT_LOCAL_TIME_RFC3339_BUFFER_SIZE` | 40 | 小数秒 0 桁で 26、9 桁で 36 |
+| `cplat_ctime` | `CPLAT_CTIME_TEXT_SIZE` | 32 | 26 (改行を含む) |
+| `cplat_utc_time_format_rfc3339` | `CPLAT_UTC_TIME_RFC3339_TEXT_SIZE` | 32 | 小数秒 0 桁で 21、9 桁で 31 |
+| `cplat_local_time_format_rfc3339` | `CPLAT_LOCAL_TIME_RFC3339_TEXT_SIZE` | 40 | 小数秒 0 桁で 26、9 桁で 36 |
 
 小数秒が 1 から 9 桁の場合の最小容量は、小数秒なしの値に小数点の 1 バイトと桁数を加えた値です。
 
 ```c
-char text[CPLAT_CTIME_BUFFER_SIZE];
+char text[CPLAT_CTIME_TEXT_SIZE];
 int result = cplat_ctime(text, sizeof(text), &timestamp);
 
-char utc_text[CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE];
+char utc_text[CPLAT_UTC_TIME_RFC3339_TEXT_SIZE];
 result = cplat_utc_time_format_rfc3339(&utc, 9, utc_text, sizeof(utc_text));
 ```
 
@@ -537,7 +538,7 @@ Table: ホスト情報取得 API と cplat 代替ラッパーの差異
 
 | 生 API | cplat 代替 | 差異の要点 |
 |---|---|---|
-| `gethostname()` (POSIX) / `GetComputerNameExW(ComputerNameDnsHostname)` (Win32) | `cplat_host_get_name(name_out, name_size)` | 返る値は UTF-8 です。Windows は Winsock を使わず DNS ホスト名を取得します。不正な UTF-16 は置換せず `CPLAT_ERR_INVALID_ENCODING` を返します。FQDN であることは保証しません。推奨配列サイズは `CPLAT_HOST_NAME_MAX` |
+| `gethostname()` (POSIX) / `GetComputerNameExW(ComputerNameDnsHostname)` (Win32) | `cplat_host_get_name(name_out, name_size)` | 返る値は UTF-8 です。Windows は Winsock を使わず DNS ホスト名を取得します。不正な UTF-16 は置換せず `CPLAT_ERR_INVALID_ENCODING` を返します。FQDN であることは保証しません。推奨配列サイズは `CPLAT_HOST_NAME_SIZE` |
 
 ### 表示言語
 
@@ -547,7 +548,7 @@ Table: 表示言語取得 API と cplat 代替ラッパーの差異
 
 | 生 API | cplat 代替 | 差異の要点 |
 |---|---|---|
-| `getenv("LC_ALL" / "LC_MESSAGES" / "LANG")` (POSIX) / `GetUserPreferredUILanguages(MUI_LANGUAGE_NAME)` (Win32) | `cplat_ui_language_get_tag(tag_out, tag_size)` | 環境変数を両プラットフォームで優先し、Windows では環境変数で決定できない場合に OS の表示言語を使用します。`C` と `POSIX` の指定と、決定できない場合はニュートラル (空文字列) です。推奨配列サイズは `CPLAT_UI_LANGUAGE_TAG_MAX` |
+| `getenv("LC_ALL" / "LC_MESSAGES" / "LANG")` (POSIX) / `GetUserPreferredUILanguages(MUI_LANGUAGE_NAME)` (Win32) | `cplat_ui_language_get_tag(tag_out, tag_size)` | 環境変数を両プラットフォームで優先し、Windows では環境変数で決定できない場合に OS の表示言語を使用します。`C` と `POSIX` の指定と、決定できない場合はニュートラル (空文字列) です。推奨配列サイズは `CPLAT_UI_LANGUAGE_TAG_SIZE` |
 
 返る言語タグは、言語を小文字、表記体系を先頭だけ大文字、地域を大文字にした `ja`、`ja-JP`、`zh-Hans-CN` の表記です。  
 書式に使用する地域設定 (`GetUserDefaultLocaleName`) ではなく表示言語を対象とし、プロセスのロケール設定 (`setlocale`) は変更しません。  
@@ -1303,7 +1304,7 @@ Table: 文字符号定数の一覧
 | 用途 | 定数群 | 値の範囲・例 |
 |---|---|---|
 | ASCII 制御文字と印字可能範囲の境界 | `CPLAT_ASCII_ETX` / `CPLAT_ASCII_BS` / `CPLAT_ASCII_ESC` / `CPLAT_ASCII_PRINTABLE_MIN` / `CPLAT_ASCII_DEL` / `CPLAT_ASCII_BOUND_U8` | `0x03U`〜`0x80U` |
-| UTF-8 の符号長・バイト種別判定・先頭バイト有効範囲・符号化/復号 | `CPLAT_UTF8_MAX_BYTES` / `CPLAT_UTF8_MAX_CONT_BYTES` / `CPLAT_UTF8_CONT_MASK` / `CPLAT_UTF8_CONT_VALUE` / `CPLAT_UTF8_LEAD2_MASK` 等 | `4U`、`3U`、`0xC0U`、`0x80U` 他 |
+| UTF-8 の符号長・バイト種別判定・先頭バイト有効範囲・符号化/復号 | `CPLAT_UTF8_MAX_SIZE` / `CPLAT_UTF8_MAX_CONT_SIZE` / `CPLAT_UTF8_CONT_MASK` / `CPLAT_UTF8_CONT_VALUE` / `CPLAT_UTF8_LEAD2_MASK` 等 | `4U`、`3U`、`0xC0U`、`0x80U` 他 |
 | UTF-16 サロゲート ペア範囲と Unicode 定数 | `CPLAT_UTF16_HIGH_SURROGATE_MIN` / `_MAX`、`CPLAT_UTF16_LOW_SURROGATE_MIN` / `_MAX`、`CPLAT_UTF16_SURROGATE_BASE` / `_SHIFT`、`CPLAT_UNICODE_CODE_POINT_MAX`、`CPLAT_UNICODE_REPLACEMENT_CHAR` | `0xD800U`〜`0xDFFFU`、`0x10000U`、`10U`、`0x10FFFFU`、`0xFFFDU` |
 
 ## 公開関数名の補助索引

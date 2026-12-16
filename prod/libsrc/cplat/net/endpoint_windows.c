@@ -118,7 +118,7 @@ int cplat_ipv4_to_string(const uint32_t address, char *buffer, const size_t buff
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    if (buffer_size < (size_t)CPLAT_IPV4_ADDR_STRLEN)
+    if (buffer_size < (size_t)CPLAT_IPV4_ADDR_TEXT_SIZE)
     {
         return cplat_internal_error_report_errno_as(detail_out, ERANGE, CPLAT_ERR_BUFFER_TOO_SMALL);
     }

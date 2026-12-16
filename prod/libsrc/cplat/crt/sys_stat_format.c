@@ -31,13 +31,13 @@ int cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char 
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
-    filename = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    filename = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (filename == NULL)
     {
         return cplat_internal_error_report_errno(detail_out, ENOMEM);
     }
 
-    if (cplat_internal_vformat_path(filename, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, format, args, &format_error) != 0)
+    if (cplat_internal_vformat_path(filename, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, format, args, &format_error) != 0)
     {
         cplat_free(filename);
         return cplat_internal_error_report_errno(detail_out, format_error);
@@ -71,13 +71,13 @@ int cplat_vmkdir_fmt(cplat_error *detail_out, const char *format, va_list args)
     int format_error;
     int result;
 
-    filename = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    filename = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (filename == NULL)
     {
         return cplat_internal_error_report_errno(detail_out, ENOMEM);
     }
 
-    if (cplat_internal_vformat_path(filename, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, format, args, &format_error) != 0)
+    if (cplat_internal_vformat_path(filename, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, format, args, &format_error) != 0)
     {
         cplat_free(filename);
         return cplat_internal_error_report_errno(detail_out, format_error);

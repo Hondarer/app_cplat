@@ -178,12 +178,12 @@ TEST_F(sysStatMakedirsTest, mkdir_reports_existing_directory)
 }
 #endif /* PLATFORM_LINUX */
 
-// PLATFORM_LONG_PATH_UTF8_MAX 以上のパスが拒否されることの確認
+// PLATFORM_LONG_PATH_UTF8_SIZE 以上のパスが拒否されることの確認
 TEST_F(sysStatMakedirsTest, overlong_path_returns_name_too_long)
 {
     // Arrange
-    const std::string path(PLATFORM_LONG_PATH_UTF8_MAX,
-                           'x'); // [状態] - PLATFORM_LONG_PATH_UTF8_MAX 以上のパスを用意する。
+    const std::string path(PLATFORM_LONG_PATH_UTF8_SIZE,
+                           'x'); // [状態] - PLATFORM_LONG_PATH_UTF8_SIZE 以上のパスを用意する。
 
     // Pre-Assert
 
@@ -681,7 +681,7 @@ TEST_F(sysStatMakedirsTest, windows_separator_path_creates_directory)
 TEST_F(sysStatMakedirsTest, creates_non_ascii_directory_over_260_bytes_windows)
 {
     // Arrange
-    char temp_dir[PLATFORM_PATH_UTF8_MAX] = {};
+    char temp_dir[PLATFORM_PATH_UTF8_SIZE] = {};
     // [状態] - 一時ディレクトリを取得する。
     // [状態確認] - cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), nullptr));
@@ -712,7 +712,7 @@ TEST_F(sysStatMakedirsTest, creates_non_ascii_directory_over_260_bytes_windows)
 TEST_F(sysStatMakedirsTest, rejects_non_directory_and_keeps_idempotency_windows)
 {
     // Arrange
-    char temp_dir[PLATFORM_PATH_UTF8_MAX] = {};
+    char temp_dir[PLATFORM_PATH_UTF8_SIZE] = {};
     // [状態] - 一時ディレクトリを取得する。
     // [状態確認] - cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), nullptr));

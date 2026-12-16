@@ -278,10 +278,10 @@ TEST_F(filterCompileTest, out_of_range_width_or_capacity_returns_invalid_argumen
 
     // Act
     actual_ret_narrow_width = cplat_string_catalog_filter_compile(
-        row, 1U, CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN - 1U, kLineCapacity, image, kImageSize, nullptr, 0U,
+        row, 1U, CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE - 1U, kLineCapacity, image, kImageSize, nullptr, 0U,
         &invalid_count); // [手順] - 行幅の下限より 1 小さい行幅を指定して cplat_string_catalog_filter_compile() を呼び出す。
     actual_ret_wide_width = cplat_string_catalog_filter_compile(
-        row, 1U, CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX + 1U, kLineCapacity, image, kImageSize, nullptr, 0U,
+        row, 1U, CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE + 1U, kLineCapacity, image, kImageSize, nullptr, 0U,
         &invalid_count); // [手順] - 行幅の上限より 1 大きい行幅を指定して cplat_string_catalog_filter_compile() を呼び出す。
     actual_ret_zero_capacity = cplat_string_catalog_filter_compile(
         row, 1U, kLineSize, 0U, image, kImageSize, nullptr, 0U,

@@ -114,7 +114,7 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
     }
     if (resolved_max_bytes == 0U)
     {
-        resolved_max_bytes = CPLAT_PROMPT_INPUT_BYTES_DEFAULT;
+        resolved_max_bytes = CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE;
     }
     if (resolved_max_bytes < 2U)
     {

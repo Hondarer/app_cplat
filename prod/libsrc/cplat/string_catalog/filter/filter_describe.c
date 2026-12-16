@@ -38,7 +38,7 @@
  *  書き出しは 1 [byte] を最大 4 [byte] (`\xHH`) にするため、行幅の上限の 4 倍に、
  *  引用符・NUL 等の余裕 16 [byte] を加えます。余裕は引用符 2 [byte] と終端 NUL の最小 3 [byte] 以上です。
  */
-#define CONSTANT_TEXT_SIZE (CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX * 4U + 16U)
+#define CONSTANT_TEXT_SIZE (CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE * 4U + 16U)
 
 /** 引数番号表記 "{255} " 用の作業配列 [byte] です。 */
 #define DESCRIBE_ARGUMENT_TEXT_SIZE 32U
@@ -221,8 +221,8 @@ typedef struct describe_context
     const unsigned char *constants;
     uint32_t constant_size;
     uint32_t pad; /**< 明示的アラインメントです。 */
-    uint16_t left[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX];
-    uint16_t right[CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MAX];
+    uint16_t left[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE];
+    uint16_t right[CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE];
     describe_writer writer;
 } describe_context;
 

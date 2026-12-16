@@ -92,8 +92,8 @@ TEST_F(stdioFormatTest, test_buffer_overflow)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    // [状態] - 書式化のバッファー (PLATFORM_LONG_PATH_UTF8_MAX バイト) を超えるファイル名を用意する。
-    std::string long_string((size_t)PLATFORM_LONG_PATH_UTF8_MAX, 'a');
+    // [状態] - 書式化のバッファー (PLATFORM_LONG_PATH_UTF8_SIZE バイト) を超えるファイル名を用意する。
+    std::string long_string((size_t)PLATFORM_LONG_PATH_UTF8_SIZE, 'a');
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_fopen(_, _, _))

@@ -558,13 +558,13 @@ static void init_executable_path_cache(void)
     char *p;
     wchar_t *wpath;
 
-    path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (path == NULL)
     {
         return;
     }
 
-    if (cplat_process_get_executable_path(path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX) != CPLAT_OK)
+    if (cplat_process_get_executable_path(path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE) != CPLAT_OK)
     {
         cplat_free(path);
         return;

@@ -184,7 +184,7 @@ TEST_F(pathIdentityTest, same_path_is_same_file)
 TEST_F(pathIdentityTest, relative_and_absolute_paths_are_same_file)
 {
     // Arrange
-    char absolute[PLATFORM_PATH_UTF8_MAX];
+    char absolute[PLATFORM_PATH_UTF8_SIZE];
     int same = 0; // [状態] - same を 0 で初期化する。
     cplat_error detail;
     // [状態確認] - a.txt の絶対パスを取得できること。

@@ -37,7 +37,7 @@
 
 #include "sym_loader_internal.h"
 
-/** 設定名として解決できる長さの上限 [byte] (終端 NUL を含まない) です。CPLAT_SYM_LOADER_NAME_MAX とは別です。 */
+/** 設定名として解決できる長さの上限 [byte] (終端 NUL を含まない) です。CPLAT_SYM_LOADER_NAME_SIZE とは別です。 */
 #define CONFIGURED_NAME_MAX_LEN 255u
 
 /** 設定名に拡張子を付けた名前の容量 [byte] (終端 NUL を含む) です。 */

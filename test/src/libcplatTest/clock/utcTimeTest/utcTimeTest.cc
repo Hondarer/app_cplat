@@ -189,12 +189,12 @@ TEST_F(utcTimeTest, format_rfc3339_rejects_one_byte_short_buffers)
     EXPECT_STREQ("preserve", nano_fraction);            // [確認_異常系] - 失敗時に出力先を変更しない。
 }
 
-// 公開定数 CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE で宣言した配列へ9桁小数で整形できることの確認
+// 公開定数 CPLAT_UTC_TIME_RFC3339_TEXT_SIZE で宣言した配列へ9桁小数で整形できることの確認
 TEST_F(utcTimeTest, format_rfc3339_succeeds_with_public_buffer_size)
 {
     // Arrange
     const cplat_utc_time value = {0, 987654321};          // [状態] - epochと9桁の小数秒を用意する。
-    char output[CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE] = {}; // [状態] - 公開定数の大きさで出力先を宣言する。
+    char output[CPLAT_UTC_TIME_RFC3339_TEXT_SIZE] = {};   // [状態] - 公開定数の大きさで出力先を宣言する。
 
     // Pre-Assert
 
@@ -203,8 +203,8 @@ TEST_F(utcTimeTest, format_rfc3339_succeeds_with_public_buffer_size)
         cplat_utc_time_format_rfc3339(&value, 9, output, sizeof(output)); // [手順] - 配列の sizeof を渡して整形する。
 
     // Assert
-    // [確認_正常系] - CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE が 31 以上であること。(終端込みの最大必要量を満たすことの確認)
-    EXPECT_GE(CPLAT_UTC_TIME_RFC3339_BUFFER_SIZE, 31U);
+    // [確認_正常系] - CPLAT_UTC_TIME_RFC3339_TEXT_SIZE が 31 以上であること。(終端込みの最大必要量を満たすことの確認)
+    EXPECT_GE(CPLAT_UTC_TIME_RFC3339_TEXT_SIZE, 31U);
     EXPECT_EQ(CPLAT_OK, actual_nano);                       // [確認_正常系] - 9桁整形に成功する。
     EXPECT_STREQ("1970-01-01T00:00:00.987654321Z", output); // [確認_正常系] - ナノ秒を9桁で出力する。
 }

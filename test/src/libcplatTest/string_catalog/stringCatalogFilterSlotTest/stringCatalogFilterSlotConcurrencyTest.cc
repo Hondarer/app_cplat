@@ -29,7 +29,7 @@ struct worker_args
 void format_worker(void *raw_arg)
 {
     worker_args *args = static_cast<worker_args *>(raw_arg);
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int matched;
     int ret;
 

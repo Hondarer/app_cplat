@@ -158,7 +158,7 @@ int cplat_makedirs(const char *path, cplat_error *detail_out)
 #endif /* PLATFORM_WINDOWS */
 
     path_len = strlen(path);
-    if (path_len >= (size_t)PLATFORM_LONG_PATH_UTF8_MAX)
+    if (path_len >= (size_t)PLATFORM_LONG_PATH_UTF8_SIZE)
     {
         return cplat_internal_error_report_errno(detail_out, ENAMETOOLONG);
     }

@@ -18,7 +18,7 @@ class stringCatalogFilterPatternTest : public Test
   protected:
     unsigned char image_[kImageSize];
     /** 組み立てた文字列の格納先です。照合の上限を超える引数を含めて組み立てられる大きさにします。 */
-    char dest_[CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX * 4U];
+    char dest_[CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX_LEN * 4U];
     cplat_string_catalog_filter_slot *slot_ = nullptr;
     cplat_string_catalog_language saved_language_ = CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL;
     unsigned int pad_ = 0U; /**< 明示的アラインメントです。 */
@@ -205,7 +205,7 @@ TEST_F(stringCatalogFilterPatternTest, subject_longer_than_limit_is_not_matched)
 {
     // Arrange
     const std::string at_limit =
-        std::string("x") + std::string(CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX - 1U, 'a');
+        std::string("x") + std::string(CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX_LEN - 1U, 'a');
     const std::string over_limit = at_limit + "a";
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.apply_line]
     // [状態] - 先頭に一致するパターンを適用する。

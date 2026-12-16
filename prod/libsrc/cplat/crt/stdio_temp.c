@@ -43,7 +43,7 @@
 #define CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT 3u
 
 /* UTF-8 へ変換した prefix の容量 [byte] (終端 NUL を含む)。 */
-#define CPLAT_TEMP_PREFIX_SIZE ((CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT * CPLAT_UTF8_MAX_BYTES) + 1U)
+#define CPLAT_TEMP_PREFIX_SIZE ((CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT * CPLAT_UTF8_MAX_SIZE) + 1U)
 #if defined(PLATFORM_WINDOWS)
 static_assert(CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT == CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT,
               "cplat: CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT must match the internal temp file prefix limit");
@@ -59,7 +59,7 @@ static_assert((sizeof(s_default_temp_prefix) - 1U) <= CPLAT_TEMP_PREFIX_MAX_CHAR
  *  @brief          prefix の先頭から `CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT` 文字分のバイト数を、UTF-8 の文字の境界で求めます。
  *  @param[in]      prefix 接頭辞 (UTF-8、NUL 終端)。NULL を渡してはなりません。
  *                         cplat_internal_utf8_is_valid() で検査済みの、正しい UTF-8 であることを前提とします。
- *  @return         採用するバイト数を返します。`CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT * CPLAT_UTF8_MAX_BYTES` 以下です。
+ *  @return         採用するバイト数を返します。`CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT * CPLAT_UTF8_MAX_SIZE` 以下です。
  *
  *  先頭バイトが示す長さ (1 から 4 [byte]) を 1 文字とします。\n
  *  検査済みの入力では先頭バイトが示す数の後続バイト (`10xxxxxx`) が続くため、後続バイトを確かめずに進めても
@@ -81,7 +81,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
 
 #if defined(PLATFORM_LINUX)
     {
-        char tmpdir_buf[PLATFORM_PATH_MAX];
+        char tmpdir_buf[PLATFORM_PATH_SIZE];
         const char *tmpdir;
         char pfx_buf[CPLAT_TEMP_PREFIX_SIZE];
         const char *pfx;
@@ -281,7 +281,7 @@ static size_t stdio_temp_prefix_length(const char *prefix)
         }
         else if ((lead & CPLAT_UTF8_LEAD4_MASK) == CPLAT_UTF8_LEAD4_VALUE)
         {
-            char_bytes = CPLAT_UTF8_MAX_BYTES;
+            char_bytes = CPLAT_UTF8_MAX_SIZE;
         }
         else
         {

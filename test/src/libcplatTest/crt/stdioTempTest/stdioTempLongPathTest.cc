@@ -102,7 +102,7 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
     }
     // [状態確認] - 一時ディレクトリが TMP に設定したディレクトリであること。
     ASSERT_EQ(work.dir() + L"\\", resolved_dir);
-    char path[PLATFORM_PATH_UTF8_MAX] = {};
+    char path[PLATFORM_PATH_UTF8_SIZE] = {};
     cplat_error detail;
     const char data[] = "hello";
     char read_back[sizeof(data)] = {};

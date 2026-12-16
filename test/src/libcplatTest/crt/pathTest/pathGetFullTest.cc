@@ -83,7 +83,7 @@ class pathGetFullTest : public Test
 TEST_F(pathGetFullTest, returns_einval_for_null_path)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - 出力バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - 出力バッファーを用意する。
     cplat_error err;                   // [状態] - 詳細エラーの受け取り先を用意する。
     cplat_error last_error;
 
@@ -150,8 +150,8 @@ TEST_F(pathGetFullTest, expands_current_directory_to_absolute_path)
     stub_linux_path_resolution(&mock_unistd,
                                &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
 #endif                                        /* PLATFORM_LINUX */
-    char actual[PLATFORM_PATH_MAX] = {};
-    char expected[PLATFORM_PATH_MAX] = {}; // [状態] - 出力バッファーを 2 つ用意する。
+    char actual[PLATFORM_PATH_SIZE] = {};
+    char expected[PLATFORM_PATH_SIZE] = {}; // [状態] - 出力バッファーを 2 つ用意する。
 
     // Pre-Assert
 
@@ -180,10 +180,10 @@ TEST_F(pathGetFullTest, treats_backslash_by_platform_rule)
     stub_linux_path_resolution(&mock_unistd,
                                &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
 #endif                                        /* PLATFORM_LINUX */
-    char base[PLATFORM_PATH_MAX] = {};
-    char candidate[PLATFORM_PATH_MAX] = {};
-    char actual[PLATFORM_PATH_MAX] = {};
-    char expected[PLATFORM_PATH_MAX] = {};
+    char base[PLATFORM_PATH_SIZE] = {};
+    char candidate[PLATFORM_PATH_SIZE] = {};
+    char actual[PLATFORM_PATH_SIZE] = {};
+    char expected[PLATFORM_PATH_SIZE] = {};
 
     // [サブ手順参照 名前=pathGetFullTest.assert_path_get_full_success]
     assert_path_get_full_success(base, sizeof(base), ".");
@@ -217,7 +217,7 @@ TEST_F(pathGetFullTest, treats_backslash_by_platform_rule)
 TEST_F(pathGetFullTest, normalizes_repeated_separators)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX] = {};
+    char actual[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
 
@@ -236,10 +236,10 @@ TEST_F(pathGetFullTest, normalizes_repeated_separators)
 TEST_F(pathGetFullTest, normalizes_parent_above_root_and_two_character_segments)
 {
     // Arrange
-    char parent_actual[PLATFORM_PATH_MAX] = {};
-    char plain_actual[PLATFORM_PATH_MAX] = {};
-    char leading_dot_actual[PLATFORM_PATH_MAX] = {};
-    char trailing_dot_actual[PLATFORM_PATH_MAX] = {};
+    char parent_actual[PLATFORM_PATH_SIZE] = {};
+    char plain_actual[PLATFORM_PATH_SIZE] = {};
+    char leading_dot_actual[PLATFORM_PATH_SIZE] = {};
+    char trailing_dot_actual[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
 
@@ -282,7 +282,7 @@ TEST_F(pathGetFullTest, normalizes_parent_above_root_and_two_character_segments)
 TEST_F(pathGetFullTest, normalizes_repeated_windows_separators)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX] = {};
+    char actual[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
 
@@ -309,7 +309,7 @@ TEST_F(pathGetFullTest, returns_full_path_for_non_ascii_path_over_260_bytes_wind
     {
         input += "\xE3\x81\x82";
     }
-    char actual[PLATFORM_PATH_UTF8_MAX] =
+    char actual[PLATFORM_PATH_UTF8_SIZE] =
         {}; // [状態] - 300 バイト超・UTF-16 103 文字の非 ASCII パスと出力バッファーを用意する。
 
     // Pre-Assert
@@ -324,14 +324,14 @@ TEST_F(pathGetFullTest, returns_full_path_for_non_ascii_path_over_260_bytes_wind
     EXPECT_STREQ(input.c_str(), actual); // [確認_正常系] - actual が入力パスと一致すること。
 }
 
-// UTF-16 文字数が PLATFORM_LONG_PATH_MAX を超える場合に ENAMETOOLONG で失敗することの確認 (Windows)
+// UTF-16 文字数が PLATFORM_LONG_PATH_WCHAR_COUNT を超える場合に ENAMETOOLONG で失敗することの確認 (Windows)
 TEST_F(pathGetFullTest, returns_enametoolong_when_wide_length_exceeds_limit_windows)
 {
     // Arrange
     std::string input =
-        "C:/" + std::string(PLATFORM_LONG_PATH_MAX,
-                            'a'); // [状態] - UTF-16 で PLATFORM_LONG_PATH_MAX 文字を超える絶対パスを用意する。
-    std::vector<char> actual_buffer(PLATFORM_LONG_PATH_UTF8_MAX, 'x');
+        "C:/" + std::string(PLATFORM_LONG_PATH_WCHAR_COUNT,
+                            'a'); // [状態] - UTF-16 で PLATFORM_LONG_PATH_WCHAR_COUNT 文字を超える絶対パスを用意する。
+    std::vector<char> actual_buffer(PLATFORM_LONG_PATH_UTF8_SIZE, 'x');
     char *actual = actual_buffer.data();
     cplat_error err; // [状態] - 詳細エラーの受け取り先を用意する。
 
@@ -361,8 +361,8 @@ TEST_F(pathGetFullTest, returns_enametoolong_when_relative_path_is_too_long)
     stub_linux_path_resolution(&mock_unistd,
                                &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
 #endif                                        /* PLATFORM_LINUX */
-    char relative[PLATFORM_PATH_MAX] = {};
-    char output[PLATFORM_PATH_MAX] = {'x'};
+    char relative[PLATFORM_PATH_SIZE] = {};
+    char output[PLATFORM_PATH_SIZE] = {'x'};
     cplat_error err;
     std::memset(relative, 'a', sizeof(relative) - 1u);
 
@@ -420,10 +420,10 @@ TEST_F(pathGetFullTest, returns_absolute_path_for_nonexistent_target)
     stub_linux_path_resolution(&mock_unistd,
                                &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
 #endif                                        /* PLATFORM_LINUX */
-    char base[PLATFORM_PATH_MAX] = {};
-    char candidate[PLATFORM_PATH_MAX] = {};
-    char actual[PLATFORM_PATH_MAX] = {};
-    char expected[PLATFORM_PATH_MAX] = {};
+    char base[PLATFORM_PATH_SIZE] = {};
+    char candidate[PLATFORM_PATH_SIZE] = {};
+    char actual[PLATFORM_PATH_SIZE] = {};
+    char expected[PLATFORM_PATH_SIZE] = {};
 
     // [サブ手順参照 名前=pathGetFullTest.assert_path_get_full_success]
     assert_path_get_full_success(base, sizeof(base), ".");
@@ -452,13 +452,13 @@ TEST_F(pathGetFullTest, returns_enomem_when_normalization_allocation_fails)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    char path[PLATFORM_PATH_MAX] = {'x'}; // [状態] - 出力バッファーを空文字列以外で初期化する。
+    char path[PLATFORM_PATH_SIZE] = {'x'}; // [状態] - 出力バッファーを空文字列以外で初期化する。
     cplat_error err;                      // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - cplat_calloc() が PLATFORM_PATH_MAX、sizeof を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_calloc() が PLATFORM_PATH_SIZE、sizeof を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
-    EXPECT_CALL(mock_cplat, cplat_calloc(PLATFORM_PATH_MAX, sizeof(size_t))).WillOnce(Return(nullptr));
+    EXPECT_CALL(mock_cplat, cplat_calloc(PLATFORM_PATH_SIZE, sizeof(size_t))).WillOnce(Return(nullptr));
 
     // Act
     int rc = cplat_path_get_full(path, sizeof(path), &err,
@@ -478,7 +478,7 @@ TEST_F(pathGetFullTest, resolves_symlink_to_target_path_when_target_exists)
 {
     // Arrange
     NiceMock<Mock_stdlib> mock_stdlib;
-    char actual[PLATFORM_PATH_MAX] = {};
+    char actual[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - realpath() が "/work/target-link.bin" と等しい文字列を指定して 1 回呼び出されること。
@@ -512,7 +512,7 @@ TEST_F(pathGetFullTest, reports_errno_when_getcwd_fails)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error detail;             // [状態] - 詳細エラーの格納先を用意する。
 
     std::memset(actual, 'X', sizeof(actual));
@@ -543,7 +543,7 @@ TEST_F(pathGetFullTest, falls_back_to_normalized_path_when_realpath_fails)
 {
     // Arrange
     NiceMock<Mock_stdlib> mock_stdlib;
-    char actual[PLATFORM_PATH_MAX] = {0}; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE] = {0}; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - realpath() が 1 回以上呼び出されること。

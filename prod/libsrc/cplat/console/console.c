@@ -873,13 +873,13 @@ static void console_diag_write_v(const char *fmt, va_list args)
     int prefix_len;
     int message_len;
 
-    path = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
+    path = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_WCHAR_COUNT * sizeof(wchar_t));
     if (path == NULL)
     {
         return;
     }
 
-    if (build_console_diag_log_path(path, (size_t)PLATFORM_LONG_PATH_MAX) != 0)
+    if (build_console_diag_log_path(path, (size_t)PLATFORM_LONG_PATH_WCHAR_COUNT) != 0)
     {
         cplat_free(path);
         return;

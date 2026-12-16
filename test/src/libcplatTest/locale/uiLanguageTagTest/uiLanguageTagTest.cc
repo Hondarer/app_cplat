@@ -28,10 +28,10 @@ class uiLanguageTagTest : public Test
 TEST_F(uiLanguageTagTest, NormalizesSeparatorAndLetterCase)
 {
     // Arrange
-    char tag_underscore[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char tag_upper[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char tag_script[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char tag_digit_region[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag_underscore[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char tag_upper[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char tag_script[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char tag_digit_region[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // Pre-Assert
 
@@ -71,8 +71,8 @@ TEST_F(uiLanguageTagTest, NormalizesSeparatorAndLetterCase)
 TEST_F(uiLanguageTagTest, RemovesCodesetAndModifier)
 {
     // Arrange
-    char tag_codeset[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char tag_modifier[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag_codeset[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char tag_modifier[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // Pre-Assert
 
@@ -98,8 +98,8 @@ TEST_F(uiLanguageTagTest, RemovesCodesetAndModifier)
 TEST_F(uiLanguageTagTest, IgnoresSubtagsAfterRegion)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char tag_mixed[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char tag_mixed[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // Pre-Assert
 
@@ -126,10 +126,10 @@ TEST_F(uiLanguageTagTest, IgnoresSubtagsAfterRegion)
 TEST_F(uiLanguageTagTest, RejectsUninterpretableValue)
 {
     // Arrange
-    char tag_symbol[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char tag_short[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char tag_trailing[CPLAT_UI_LANGUAGE_TAG_MAX];
-    char tag_codeset_only[CPLAT_UI_LANGUAGE_TAG_MAX];
+    char tag_symbol[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char tag_short[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char tag_trailing[CPLAT_UI_LANGUAGE_TAG_SIZE];
+    char tag_codeset_only[CPLAT_UI_LANGUAGE_TAG_SIZE];
 
     // Pre-Assert
 
@@ -165,7 +165,7 @@ TEST_F(uiLanguageTagTest, RejectsUninterpretableValue)
 TEST_F(uiLanguageTagTest, RejectsInvalidArguments)
 {
     // Arrange
-    char tag[CPLAT_UI_LANGUAGE_TAG_MAX] = {'x', '\0'};
+    char tag[CPLAT_UI_LANGUAGE_TAG_SIZE] = {'x', '\0'};
 
     // Pre-Assert
 

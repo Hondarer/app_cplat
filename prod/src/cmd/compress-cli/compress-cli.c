@@ -170,14 +170,14 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    input_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    input_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (input_full == NULL)
     {
         (void)fprintf(stderr, "メモリの確保に失敗しました。\n");
         return EXIT_FAILURE;
     }
 
-    output_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    output_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (output_full == NULL)
     {
         cplat_free(input_full);
@@ -185,8 +185,8 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    if (compress_cli_resolve_paths(&options, input_full, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, output_full,
-                                   (size_t)PLATFORM_LONG_PATH_UTF8_MAX) != 0)
+    if (compress_cli_resolve_paths(&options, input_full, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, output_full,
+                                   (size_t)PLATFORM_LONG_PATH_UTF8_SIZE) != 0)
     {
         cplat_free(output_full);
         cplat_free(input_full);

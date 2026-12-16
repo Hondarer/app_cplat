@@ -296,7 +296,7 @@ static inline int sample_trace_key_file_open_failed_with_source(
 ```c
 int sample_trace_write(int string_key, ...)
 {
-    char text[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char text[CPLAT_STRING_CATALOG_TEXT_SIZE];
     va_list arguments;
     int result;
 

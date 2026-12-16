@@ -27,9 +27,10 @@
     #include <unistd.h>
 #endif /* PLATFORM_LINUX */
 
-static_assert(PLATFORM_PATH_UTF8_MAX >= PLATFORM_PATH_MAX, "PLATFORM_PATH_UTF8_MAX must be at least PLATFORM_PATH_MAX");
-static_assert(PLATFORM_LONG_PATH_UTF8_MAX >= PLATFORM_LONG_PATH_MAX,
-              "PLATFORM_LONG_PATH_UTF8_MAX must be at least PLATFORM_LONG_PATH_MAX");
+static_assert(PLATFORM_PATH_UTF8_SIZE >= PLATFORM_PATH_SIZE,
+              "PLATFORM_PATH_UTF8_SIZE must be at least PLATFORM_PATH_SIZE");
+static_assert(PLATFORM_LONG_PATH_UTF8_SIZE >= PLATFORM_LONG_PATH_WCHAR_COUNT,
+              "PLATFORM_LONG_PATH_UTF8_SIZE must be at least PLATFORM_LONG_PATH_WCHAR_COUNT");
 
 /* 親ディレクトリを示す ".." セグメントのバイト数。 */
 #define PATH_PARENT_SEGMENT_LEN (2U)
@@ -129,8 +130,8 @@ int cplat_path_get_full(char *path_out, const size_t path_size, cplat_error *det
 
 #if defined(PLATFORM_LINUX)
     {
-        char candidate[PLATFORM_PATH_MAX];
-        char resolved[PLATFORM_PATH_MAX];
+        char candidate[PLATFORM_PATH_SIZE];
+        char resolved[PLATFORM_PATH_SIZE];
 
         int build_result = build_absolute_posix_path(candidate, sizeof(candidate), detail_out, path);
         if (build_result != CPLAT_OK)
@@ -202,8 +203,8 @@ int cplat_path_equal(const char *lhs, const char *rhs, int *equal_out, cplat_err
     }
 
     /* 長いパスの領域はスタックに置かず、ヒープに確保する。 */
-    lhs_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
-    rhs_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    lhs_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
+    rhs_full = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (lhs_full == NULL || rhs_full == NULL)
     {
         cplat_free(lhs_full);
@@ -211,10 +212,10 @@ int cplat_path_equal(const char *lhs, const char *rhs, int *equal_out, cplat_err
         return cplat_internal_error_report_errno(detail_out, ENOMEM);
     }
 
-    ret = cplat_path_get_full(lhs_full, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, detail_out, lhs);
+    ret = cplat_path_get_full(lhs_full, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, detail_out, lhs);
     if (ret == CPLAT_OK)
     {
-        ret = cplat_path_get_full(rhs_full, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, detail_out, rhs);
+        ret = cplat_path_get_full(rhs_full, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, detail_out, rhs);
     }
 
     if (ret == CPLAT_OK)
@@ -239,7 +240,7 @@ int cplat_path_get_temp_dir(char *path_out, const size_t path_size, cplat_error 
 
 #if defined(PLATFORM_LINUX)
     {
-        char tmpdir_buf[PLATFORM_PATH_MAX];
+        char tmpdir_buf[PLATFORM_PATH_SIZE];
         const char *tmpdir;
         size_t len;
 
@@ -418,7 +419,7 @@ static int normalize_absolute_posix_path(char *path)
     size_t *restore_points;
     size_t restore_count = 0u;
 
-    restore_points = (size_t *)cplat_calloc((size_t)PLATFORM_PATH_MAX, sizeof(*restore_points));
+    restore_points = (size_t *)cplat_calloc((size_t)PLATFORM_PATH_SIZE, sizeof(*restore_points));
     if (restore_points == NULL)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
@@ -496,7 +497,7 @@ static int build_absolute_posix_path(char *path_out, const size_t path_size, cpl
     }
 
     {
-        char cwd[PLATFORM_PATH_MAX];
+        char cwd[PLATFORM_PATH_SIZE];
 
         if (getcwd(cwd, sizeof(cwd)) == NULL)
         {

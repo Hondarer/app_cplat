@@ -28,7 +28,7 @@
 #define CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT 256U
 
 static_assert((CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT >= CPLAT_PROMPT_EDIT_MIN_SIZE) &&
-                  (CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT <= CPLAT_PROMPT_INPUT_BYTES_DEFAULT),
+                  (CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT <= CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE),
               "cplat: prompt initial input capacity out of range");
 
 /** UTF-16 入力のサロゲートと、未取得の UTF-8 バイトを保持します。ゼロ初期化して使用します。 */
@@ -39,7 +39,7 @@ typedef struct cplat_internal_prompt_utf16_input
     unsigned int has_pending_unit;
     unsigned int length;
     unsigned int offset;
-    unsigned char bytes[CPLAT_UTF8_MAX_BYTES];
+    unsigned char bytes[CPLAT_UTF8_MAX_SIZE];
 } cplat_internal_prompt_utf16_input;
 
 #ifdef __cplusplus

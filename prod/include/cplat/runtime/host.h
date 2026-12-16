@@ -30,13 +30,13 @@
  */
 
 /**
- *  @brief          ホスト名の格納に使う配列サイズです (NUL 終端込み)。
+ *  @brief          ホスト名の容量 [byte] (終端 NUL を含む) です。
  *
- *  `char name[CPLAT_HOST_NAME_MAX];` として @ref cplat_host_get_name へ渡せば、
+ *  `char name[CPLAT_HOST_NAME_SIZE];` として @ref cplat_host_get_name へ渡せば、
  *  Linux と Windows の DNS ホスト名が収まる想定です。\n
  *  Windows の `DNS_MAX_NAME_BUFFER_LENGTH` (256) に合わせています。
  */
-#define CPLAT_HOST_NAME_MAX 256U
+#define CPLAT_HOST_NAME_SIZE 256U
 
 #ifdef __cplusplus
 extern "C"

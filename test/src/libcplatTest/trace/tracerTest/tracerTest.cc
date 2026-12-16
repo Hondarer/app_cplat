@@ -1036,7 +1036,7 @@ TEST_F(tracerTest, write_hex_appends_ellipsis_when_only_ellipsis_fits)
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
     unsigned char data[] = {0x48, 0x69};
-    std::string label(CPLAT_TRACER_MESSAGE_MAX_BYTES - 6, 'L');
+    std::string label(CPLAT_TRACER_MESSAGE_SIZE - 6, 'L');
     std::string expected = label + ": ...";
 
     // Pre-Assert
@@ -1082,8 +1082,8 @@ TEST_F(tracerTest, write_hex_appends_only_ellipsis_up_to_five_remaining_bytes)
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
     unsigned char data[] = {0x48, 0x69, 0x21};
-    std::string label_remaining_4(CPLAT_TRACER_MESSAGE_MAX_BYTES - 7, 'L');
-    std::string label_remaining_5(CPLAT_TRACER_MESSAGE_MAX_BYTES - 8, 'M');
+    std::string label_remaining_4(CPLAT_TRACER_MESSAGE_SIZE - 7, 'L');
+    std::string label_remaining_5(CPLAT_TRACER_MESSAGE_SIZE - 8, 'M');
     std::string expected_remaining_4 = label_remaining_4 + ": ...";
     std::string expected_remaining_5 = label_remaining_5 + ": ...";
 
@@ -1148,14 +1148,14 @@ TEST_F(tracerTest, write_hex_fits_one_byte_and_ellipsis_in_six_remaining_bytes)
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
     unsigned char data[] = {0x48, 0x69, 0x21};
-    std::string label(CPLAT_TRACER_MESSAGE_MAX_BYTES - 9, 'L');
+    std::string label(CPLAT_TRACER_MESSAGE_SIZE - 9, 'L');
     std::string expected = label + ": 48 ...";
 
-    // [状態確認] - expected.size() の戻り値が CPLAT_TRACER_MESSAGE_MAX_BYTES - 1 と一致すること。
-    ASSERT_EQ((size_t)(CPLAT_TRACER_MESSAGE_MAX_BYTES - 1), expected.size());
+    // [状態確認] - expected.size() の戻り値が CPLAT_TRACER_MESSAGE_SIZE - 1 と一致すること。
+    ASSERT_EQ((size_t)(CPLAT_TRACER_MESSAGE_SIZE - 1), expected.size());
 
     // Pre-Assert
-    // 本文の上限 (CPLAT_TRACER_MESSAGE_MAX_BYTES - 1 バイト) ちょうどの文字列が backend へ渡ること。
+    // 本文の上限 (CPLAT_TRACER_MESSAGE_SIZE - 1 バイト) ちょうどの文字列が backend へ渡ること。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、expected.c_str() の戻り値と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_syslog_sink_write() から 0 を返す。

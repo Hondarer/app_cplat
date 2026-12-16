@@ -286,7 +286,7 @@ namespace
 // 既定のトレース ファイルのパス (実行ファイルのディレクトリ + /log/<プロセス名>.log) を導出する
 static std::string build_expected_default_path(void)
 {
-    char exe_path[PLATFORM_PATH_MAX];
+    char exe_path[PLATFORM_PATH_SIZE];
     if (cplat_process_get_executable_path(exe_path, sizeof(exe_path)) != CPLAT_OK)
     {
         return std::string();

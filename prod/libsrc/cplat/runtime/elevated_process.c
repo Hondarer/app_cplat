@@ -441,14 +441,14 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
             return CPLAT_ERR_UNKNOWN;
         }
 
-        exe_path = (char *)cplat_malloc(PLATFORM_LONG_PATH_UTF8_MAX);
+        exe_path = (char *)cplat_malloc(PLATFORM_LONG_PATH_UTF8_SIZE);
         if (exe_path == NULL)
         {
             *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
-        if (cplat_process_get_executable_path(exe_path, PLATFORM_LONG_PATH_UTF8_MAX) != CPLAT_OK)
+        if (cplat_process_get_executable_path(exe_path, PLATFORM_LONG_PATH_UTF8_SIZE) != CPLAT_OK)
         {
             cplat_free(exe_path);
             *exit_code_out = EXIT_FAILURE;
@@ -761,14 +761,14 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
             return CPLAT_ERR_UNKNOWN;
         }
 
-        exe_path = (char *)cplat_malloc(PLATFORM_LONG_PATH_UTF8_MAX);
+        exe_path = (char *)cplat_malloc(PLATFORM_LONG_PATH_UTF8_SIZE);
         if (exe_path == NULL)
         {
             *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
-        if (cplat_process_get_executable_path(exe_path, PLATFORM_LONG_PATH_UTF8_MAX) != CPLAT_OK)
+        if (cplat_process_get_executable_path(exe_path, PLATFORM_LONG_PATH_UTF8_SIZE) != CPLAT_OK)
         {
             cplat_free(exe_path);
             *exit_code_out = EXIT_FAILURE;
@@ -1522,13 +1522,13 @@ static int start_elevated_self(const char *arguments, cplat_process **child_out,
     *child_out = NULL;
     *child_pid_out = 0;
 
-    exe_path = (char *)cplat_malloc(PLATFORM_LONG_PATH_UTF8_MAX);
+    exe_path = (char *)cplat_malloc(PLATFORM_LONG_PATH_UTF8_SIZE);
     if (exe_path == NULL)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    if (cplat_process_get_executable_path(exe_path, PLATFORM_LONG_PATH_UTF8_MAX) != CPLAT_OK)
+    if (cplat_process_get_executable_path(exe_path, PLATFORM_LONG_PATH_UTF8_SIZE) != CPLAT_OK)
     {
         cplat_free(exe_path);
         return CPLAT_ERR_UNKNOWN;

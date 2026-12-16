@@ -12,7 +12,7 @@ class pathNameDirnameTest : public Test
 TEST_F(pathNameDirnameTest, returns_parent_of_nested_path)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -29,7 +29,7 @@ TEST_F(pathNameDirnameTest, returns_parent_of_nested_path)
 TEST_F(pathNameDirnameTest, returns_dot_when_no_separator)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -46,7 +46,7 @@ TEST_F(pathNameDirnameTest, returns_dot_when_no_separator)
 TEST_F(pathNameDirnameTest, returns_root_for_root_path)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -63,7 +63,7 @@ TEST_F(pathNameDirnameTest, returns_root_for_root_path)
 TEST_F(pathNameDirnameTest, returns_root_for_top_level_path)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -80,7 +80,7 @@ TEST_F(pathNameDirnameTest, returns_root_for_top_level_path)
 TEST_F(pathNameDirnameTest, strips_trailing_separator_before_computing_parent)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -97,7 +97,7 @@ TEST_F(pathNameDirnameTest, strips_trailing_separator_before_computing_parent)
 TEST_F(pathNameDirnameTest, normalizes_backslash_separator_in_output)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -138,7 +138,7 @@ TEST_F(pathNameDirnameTest, returns_einval_for_null_path_out)
 TEST_F(pathNameDirnameTest, returns_einval_for_zero_path_size)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
@@ -158,7 +158,7 @@ TEST_F(pathNameDirnameTest, returns_einval_for_zero_path_size)
 TEST_F(pathNameDirnameTest, returns_einval_for_null_path)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
@@ -179,7 +179,7 @@ TEST_F(pathNameDirnameTest, returns_einval_for_null_path)
 TEST_F(pathNameDirnameTest, returns_einval_for_empty_path)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert

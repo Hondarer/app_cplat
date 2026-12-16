@@ -323,20 +323,20 @@ static int do_install(void)
         return rc;
     }
 
-    module_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    module_path = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (module_path == NULL)
     {
         return report_status(CPLAT_ERR_OUT_OF_MEMORY, "登録", NULL);
     }
 
-    directory = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    directory = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (directory == NULL)
     {
         cplat_free(module_path);
         return report_status(CPLAT_ERR_OUT_OF_MEMORY, "登録", NULL);
     }
 
-    message_file = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    message_file = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (message_file == NULL)
     {
         cplat_free(directory);
@@ -344,7 +344,7 @@ static int do_install(void)
         return report_status(CPLAT_ERR_OUT_OF_MEMORY, "登録", NULL);
     }
 
-    wpath = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
+    wpath = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_WCHAR_COUNT * sizeof(wchar_t));
     if (wpath == NULL)
     {
         cplat_free(message_file);
@@ -354,7 +354,7 @@ static int do_install(void)
     }
 
     /* 使用中の libcplat と同じディレクトリに配置したリソース DLL を登録する。 */
-    ret = cplat_module_get_path(module_path, (size_t)PLATFORM_LONG_PATH_UTF8_MAX,
+    ret = cplat_module_get_path(module_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE,
                                 (const void *)cplat_eventlog_register_source);
     if (ret != CPLAT_OK)
     {
@@ -365,7 +365,7 @@ static int do_install(void)
         return report_status(ret, "登録", NULL);
     }
 
-    ret = cplat_path_dirname(directory, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, NULL, module_path);
+    ret = cplat_path_dirname(directory, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, NULL, module_path);
     if (ret != CPLAT_OK)
     {
         cplat_free(wpath);
@@ -375,7 +375,7 @@ static int do_install(void)
         return report_status(ret, "登録", NULL);
     }
 
-    ret = cplat_path_join(message_file, (size_t)PLATFORM_LONG_PATH_UTF8_MAX, NULL, directory,
+    ret = cplat_path_join(message_file, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, NULL, directory,
                           "libcplat_eventlog_messages.dll");
     if (ret != CPLAT_OK)
     {
@@ -386,7 +386,7 @@ static int do_install(void)
         return report_status(ret, "登録", NULL);
     }
 
-    ret = cplat_utf8_to_wpath(wpath, (size_t)PLATFORM_LONG_PATH_MAX, NULL, message_file);
+    ret = cplat_utf8_to_wpath(wpath, (size_t)PLATFORM_LONG_PATH_WCHAR_COUNT, NULL, message_file);
     if (ret != CPLAT_OK)
     {
         cplat_free(wpath);

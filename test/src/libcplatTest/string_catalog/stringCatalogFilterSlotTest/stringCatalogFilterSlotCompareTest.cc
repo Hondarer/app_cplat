@@ -52,7 +52,7 @@ class stringCatalogFilterSlotCompareTest : public Test
 TEST_F(stringCatalogFilterSlotCompareTest, signed_int32_and_large_uint_constant_are_not_equal)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -82,7 +82,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, signed_int32_and_large_uint_constant_
 TEST_F(stringCatalogFilterSlotCompareTest, uint64_max_value_matches_equal)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -111,7 +111,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, uint64_max_value_matches_equal)
 TEST_F(stringCatalogFilterSlotCompareTest, nan_ratio_matches_not_equal)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -139,7 +139,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, nan_ratio_matches_not_equal)
 TEST_F(stringCatalogFilterSlotCompareTest, nan_ratio_does_not_match_less_than)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -166,7 +166,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, nan_ratio_does_not_match_less_than)
 TEST_F(stringCatalogFilterSlotCompareTest, starts_with_i_ignores_case)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -195,7 +195,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, starts_with_i_ignores_case)
 TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_matches_equal_null)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -224,7 +224,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_matches_equal_nu
 TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_does_not_match_starts_with)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -253,7 +253,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_does_not_match_s
 TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_matches_not_equal)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -282,7 +282,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, null_string_argument_matches_not_equa
 TEST_F(stringCatalogFilterSlotCompareTest, pointer_argument_equal_null_distinguishes_null_and_non_null)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int dummy_target = 0;
     int actual_matched_null = -1;
     int actual_matched_non_null = -1;
@@ -327,7 +327,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, pointer_argument_equal_null_distingui
 TEST_F(stringCatalogFilterSlotCompareTest, char_argument_matches_character_literal)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -355,7 +355,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, char_argument_matches_character_liter
 TEST_F(stringCatalogFilterSlotCompareTest, hex8_argument_matches_hexadecimal_literal)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -383,7 +383,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, hex8_argument_matches_hexadecimal_lit
 TEST_F(stringCatalogFilterSlotCompareTest, between_boundary_values_are_inclusive)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched_lower = -1;
     int actual_matched_upper = -1;
     int actual_matched_below = -1;
@@ -453,7 +453,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, between_boundary_values_are_inclusive
 TEST_F(stringCatalogFilterSlotCompareTest, in_operator_matches_any_listed_value)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched_listed = -1;
     int actual_matched_unlisted = -1;
 
@@ -495,7 +495,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, in_operator_matches_any_listed_value)
 TEST_F(stringCatalogFilterSlotCompareTest, has_argument_name_is_true_only_for_entries_with_that_argument)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched_with_argument = -1;
     int actual_matched_without_argument = -1;
 
@@ -536,7 +536,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, has_argument_name_is_true_only_for_en
 TEST_F(stringCatalogFilterSlotCompareTest, unused_argument_index_never_matches)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -564,7 +564,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, unused_argument_index_never_matches)
 TEST_F(stringCatalogFilterSlotCompareTest, generated_context_arguments_are_comparable)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched = -1;
     int actual_ret;
 
@@ -594,7 +594,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, generated_context_arguments_are_compa
 TEST_F(stringCatalogFilterSlotCompareTest, app_defined_sequence_number_context_argument_is_comparable)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     int actual_matched_equal = -1;
     int actual_matched_between = -1;
     int actual_matched_index_below = -1;
@@ -704,7 +704,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, has_sequence_number_is_always_match_f
 TEST_F(stringCatalogFilterSlotCompareTest, type_mismatched_predicate_is_always_false)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     cplat_string_catalog_filter_state actual_state;
     int actual_matched = -1;
     int actual_ret;
@@ -770,7 +770,7 @@ TEST_F(stringCatalogFilterSlotCompareTest, type_mismatched_not_equal_predicate_i
 TEST_F(stringCatalogFilterSlotCompareTest, negated_type_mismatched_predicate_is_true)
 {
     // Arrange
-    char dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     cplat_string_catalog_filter_state actual_state;
     int actual_matched = -1;
     int actual_ret;
@@ -834,8 +834,8 @@ TEST_F(stringCatalogFilterSlotCompareTest, missing_argument_predicate_is_false_a
 TEST_F(stringCatalogFilterSlotCompareTest, destination_is_formatted_regardless_of_match_result)
 {
     // Arrange
-    char actual_dest[CPLAT_STRING_CATALOG_TEXT_MAX];
-    char expected_dest[CPLAT_STRING_CATALOG_TEXT_MAX];
+    char actual_dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
+    char expected_dest[CPLAT_STRING_CATALOG_TEXT_SIZE];
     const int32_t sequence_number = 42;
     int actual_matched = -1;
     int actual_ret;

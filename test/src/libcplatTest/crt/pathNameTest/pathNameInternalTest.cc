@@ -33,7 +33,7 @@ TEST_F(pathNameInternalTest, copy_path_name_text_returns_einval_for_null_path_ou
 TEST_F(pathNameInternalTest, copy_path_name_text_returns_einval_for_zero_path_size)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
@@ -53,7 +53,7 @@ TEST_F(pathNameInternalTest, copy_path_name_text_returns_einval_for_zero_path_si
 TEST_F(pathNameInternalTest, copy_path_name_text_returns_einval_for_null_text)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
@@ -73,7 +73,7 @@ TEST_F(pathNameInternalTest, copy_path_name_text_returns_einval_for_null_text)
 TEST_F(pathNameInternalTest, copy_path_name_text_copies_text_into_buffer)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert

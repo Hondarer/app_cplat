@@ -309,8 +309,8 @@ static int convert_input(const char *utf8_path, wchar_t **wide_out, cplat_error 
         return cplat_internal_error_report_errno(detail_out, cplat_internal_errno_from_conv_result(rc, 1));
     }
 
-    /* 終端を含めて PLATFORM_LONG_PATH_MAX 要素を超えるパスは、OS も扱えない。 */
-    if (wcslen(wide) >= (size_t)PLATFORM_LONG_PATH_MAX)
+    /* 終端を含めて PLATFORM_LONG_PATH_WCHAR_COUNT 要素を超えるパスは、OS も扱えない。 */
+    if (wcslen(wide) >= (size_t)PLATFORM_LONG_PATH_WCHAR_COUNT)
     {
         cplat_free(wide);
         return cplat_internal_error_report_errno(detail_out, ENAMETOOLONG);
@@ -346,7 +346,7 @@ static int get_full_path_alloc(const wchar_t *wide, wchar_t **full_out, cplat_er
             return cplat_internal_error_report_windows_error(detail_out, GetLastError());
         }
 
-        if (capacity > (DWORD)PLATFORM_LONG_PATH_MAX)
+        if (capacity > (DWORD)PLATFORM_LONG_PATH_WCHAR_COUNT)
         {
             return cplat_internal_error_report_errno(detail_out, ENAMETOOLONG);
         }

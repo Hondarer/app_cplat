@@ -363,7 +363,7 @@ static void collect_fs_type(const char *dir, bench_environment *env)
     char fs_name[BENCH_REPORT_FILE_SYSTEM_NAME_SIZE];
     char *root;
 
-    root = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_MAX);
+    root = (char *)cplat_malloc((size_t)PLATFORM_LONG_PATH_UTF8_SIZE);
     if (root == NULL)
     {
         copy_text(env->fs_type, sizeof(env->fs_type), NULL);
@@ -376,7 +376,7 @@ static void collect_fs_type(const char *dir, bench_environment *env)
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getvolumeinformationw
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getvolumepathnamew
      */
-    if (GetVolumePathNameU(dir, root, (DWORD)PLATFORM_LONG_PATH_UTF8_MAX) == 0)
+    if (GetVolumePathNameU(dir, root, (DWORD)PLATFORM_LONG_PATH_UTF8_SIZE) == 0)
     {
         cplat_free(root);
         copy_text(env->fs_type, sizeof(env->fs_type), NULL);

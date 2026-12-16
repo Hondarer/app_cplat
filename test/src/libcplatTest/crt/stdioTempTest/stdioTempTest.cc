@@ -83,7 +83,7 @@ class stdioTempTest : public testing::Test
 TEST_F(stdioTempTest, opens_writable_file_and_reports_path)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - パスの受け取り先バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - mkostemp() が path、O_CLOEXEC を指定して 1 回呼び出されること。
@@ -109,7 +109,7 @@ TEST_F(stdioTempTest, opens_writable_file_and_reports_path)
 TEST_F(stdioTempTest, uses_tmpdir_when_getenv_returns_a_path)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - パスの受け取り先バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_getenv() が "TMPDIR" と等しい文字列を指定して 1 回呼び出されること。
@@ -146,10 +146,10 @@ TEST_F(stdioTempTest, uses_tmpdir_when_getenv_returns_a_path)
 TEST_F(stdioTempTest, returns_unique_paths_for_repeated_calls)
 {
     // Arrange
-    char path1[PLATFORM_PATH_MAX] = {};
-    char path2[PLATFORM_PATH_MAX] = {};
-    char path3[PLATFORM_PATH_MAX] = {};
-    char path4[PLATFORM_PATH_MAX] = {}; // [状態] - 4 回分のパス受け取り先を用意する。
+    char path1[PLATFORM_PATH_SIZE] = {};
+    char path2[PLATFORM_PATH_SIZE] = {};
+    char path3[PLATFORM_PATH_SIZE] = {};
+    char path4[PLATFORM_PATH_SIZE] = {}; // [状態] - 4 回分のパス受け取り先を用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - mkostemp() が O_CLOEXEC を指定して 4 回呼び出されること。
@@ -193,7 +193,7 @@ TEST_F(stdioTempTest, returns_unique_paths_for_repeated_calls)
 TEST_F(stdioTempTest, prefix_is_part_of_basename)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - パスの受け取り先バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - mkostemp() が path、O_CLOEXEC を指定して 1 回呼び出されること。
@@ -220,7 +220,7 @@ TEST_F(stdioTempTest, prefix_is_part_of_basename)
 TEST_F(stdioTempTest, null_prefix_is_accepted)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - パスの受け取り先バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - mkostemp() が path、O_CLOEXEC を指定して 1 回呼び出されること。
@@ -247,7 +247,7 @@ TEST_F(stdioTempTest, null_prefix_is_accepted)
 TEST_F(stdioTempTest, prefix_longer_than_three_chars_is_truncated)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - パスの受け取り先バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - mkostemp() が path、O_CLOEXEC を指定して 1 回呼び出されること。
@@ -275,7 +275,7 @@ TEST_F(stdioTempTest, prefix_longer_than_three_chars_is_truncated)
 TEST_F(stdioTempTest, empty_prefix_uses_default_prefix)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - パスの受け取り先バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
     std::string template_path;         // [状態] - mkostemp() が受け取ったテンプレートの記録先を用意する。
 
     // Pre-Assert
@@ -307,7 +307,7 @@ TEST_F(stdioTempTest, empty_prefix_uses_default_prefix)
 TEST_F(stdioTempTest, utf8_prefix_is_truncated_at_char_boundary)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {};       // [状態] - パスの受け取り先バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {};      // [状態] - パスの受け取り先バッファーを用意する。
     std::vector<std::string> template_paths; // [状態] - mkostemp() が受け取ったテンプレートの記録先を用意する。
 
     // Pre-Assert
@@ -349,7 +349,7 @@ TEST_F(stdioTempTest, utf8_prefix_is_truncated_at_char_boundary)
 TEST_F(stdioTempTest, invalid_utf8_prefix_returns_invalid_encoding)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {}; // [状態] - パスの受け取り先バッファーを用意する。
+    char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
     cplat_error detail_cont;           // [状態] - 後続バイトだけの prefix の詳細エラーの受け取り先を用意する。
     cplat_error detail_short;          // [状態] - 後続バイトが足りない prefix の詳細エラーの受け取り先を用意する。
     cplat_error detail_tail;           // [状態] - 4 文字目が不正な prefix の詳細エラーの受け取り先を用意する。
@@ -395,7 +395,7 @@ TEST_F(stdioTempTest, invalid_utf8_prefix_returns_invalid_encoding)
 TEST_F(stdioTempTest, null_modes_returns_einval)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
     cplat_error err; // [状態] - 詳細エラーの受け取り先を用意する。
     cplat_error last_error;
 
@@ -481,7 +481,7 @@ TEST_F(stdioTempTest, path_size_too_small_returns_enametoolong)
 TEST_F(stdioTempTest, tmpdir_buffer_too_small_returns_enametoolong)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
     cplat_error err; // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
@@ -504,7 +504,7 @@ TEST_F(stdioTempTest, tmpdir_buffer_too_small_returns_enametoolong)
 TEST_F(stdioTempTest, mkostemp_failure_reports_errno)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
     cplat_error err; // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
@@ -533,7 +533,7 @@ TEST_F(stdioTempTest, mkostemp_failure_reports_errno)
 TEST_F(stdioTempTest, invalid_modes_reports_fdopen_error)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
     cplat_error err; // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
@@ -573,7 +573,7 @@ TEST_F(stdioTempTest, invalid_modes_reports_fdopen_error)
 TEST_F(stdioTempTest, path_formatting_failure_returns_enametoolong)
 {
     // Arrange
-    char path[PLATFORM_PATH_MAX] = {};
+    char path[PLATFORM_PATH_SIZE] = {};
     cplat_error err; // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
@@ -620,7 +620,7 @@ DWORD WINAPI stdio_temp_resolver_from_global(DWORD buffer_length, LPWSTR buffer)
 TEST_F(stdioTempTest, internal_temp_dir_failure_returns_null)
 {
     // Arrange
-    char path[PLATFORM_PATH_UTF8_MAX] = {};
+    char path[PLATFORM_PATH_UTF8_SIZE] = {};
     cplat_error detail;
     cplat_internal_temp_dir_set_resolver_for_test(
         stdio_temp_resolver_failing); // [状態] - 一時ディレクトリの取得が ERROR_ACCESS_DENIED で失敗するように差し替える。
@@ -652,7 +652,7 @@ TEST_F(stdioTempTest, reports_path_with_default_prefix_under_temp_dir)
     ASSERT_FALSE(work.dir().empty()); // [状態確認] - work.dir() が空でないこと。
     g_temp_dir = work.dir() + L"\\";  // [状態] - 一時ディレクトリを、作業用のディレクトリとする。
     cplat_internal_temp_dir_set_resolver_for_test(stdio_temp_resolver_from_global);
-    char path[PLATFORM_PATH_UTF8_MAX] = {};
+    char path[PLATFORM_PATH_UTF8_SIZE] = {};
     int close_result = -1;
     BOOL deleted = FALSE;
 
@@ -686,8 +686,8 @@ TEST_F(stdioTempTest, utf8_prefix_is_converted_and_truncated_to_three_chars)
     ASSERT_FALSE(work.dir().empty()); // [状態確認] - work.dir() が空でないこと。
     g_temp_dir = work.dir() + L"\\";  // [状態] - 一時ディレクトリを、作業用のディレクトリとする。
     cplat_internal_temp_dir_set_resolver_for_test(stdio_temp_resolver_from_global);
-    char kana_path[PLATFORM_PATH_UTF8_MAX] = {};
-    char clef_path[PLATFORM_PATH_UTF8_MAX] = {};
+    char kana_path[PLATFORM_PATH_UTF8_SIZE] = {};
+    char clef_path[PLATFORM_PATH_UTF8_SIZE] = {};
     int kana_close = -1;
     int clef_close = -1;
     BOOL kana_deleted = FALSE;
@@ -740,7 +740,7 @@ TEST_F(stdioTempTest, invalid_utf8_prefix_returns_invalid_encoding)
     ASSERT_FALSE(work.dir().empty()); // [状態確認] - work.dir() が空でないこと。
     g_temp_dir = work.dir() + L"\\";  // [状態] - 一時ディレクトリを、作業用のディレクトリとする。
     cplat_internal_temp_dir_set_resolver_for_test(stdio_temp_resolver_from_global);
-    char path[PLATFORM_PATH_UTF8_MAX] = {};
+    char path[PLATFORM_PATH_UTF8_SIZE] = {};
     cplat_error detail;
 
     // Pre-Assert
@@ -796,7 +796,7 @@ TEST_F(stdioTempTest, wfsopen_failure_deletes_created_file)
     ASSERT_FALSE(work.dir().empty()); // [状態確認] - work.dir() が空でないこと。
     g_temp_dir = work.dir() + L"\\";  // [状態] - 一時ディレクトリを、作業用のディレクトリとする。
     cplat_internal_temp_dir_set_resolver_for_test(stdio_temp_resolver_from_global);
-    char path[PLATFORM_PATH_UTF8_MAX] = {};
+    char path[PLATFORM_PATH_UTF8_SIZE] = {};
     cplat_error detail;
 
     // Pre-Assert

@@ -64,8 +64,8 @@ TEST_F(promptTest, create_applies_default_options)
     ASSERT_NE(nullptr, handle); // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
     // [確認_正常系] - handle->history_max が CPLAT_PROMPT_HISTORY_DEFAULT であること。
     EXPECT_EQ((size_t)CPLAT_PROMPT_HISTORY_DEFAULT, handle->history_max);
-    // [確認_正常系] - handle->input_max_bytes が CPLAT_PROMPT_INPUT_BYTES_DEFAULT であること。
-    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_BYTES_DEFAULT, handle->input_max_bytes);
+    // [確認_正常系] - handle->input_max_bytes が CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE であること。
+    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE, handle->input_max_bytes);
 
     // Cleanup
     cplat_prompt_dispose(handle);

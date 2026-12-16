@@ -748,7 +748,7 @@ if (cplat_string_catalog_filter_compile(&lines[0][0], line_count, sizeof(lines[0
 
 /* トレースの出力 */
 int matched = 0;
-char text[CPLAT_STRING_CATALOG_TEXT_MAX];
+char text[CPLAT_STRING_CATALOG_TEXT_SIZE];
 
 if (cplat_string_catalog_filter_slot_format(slot, text, sizeof(text), &matched, SAMPLE_MESSAGES_KEY_FILE_OPEN_FAILED,
                                             path, error_code) == CPLAT_OK)
@@ -819,13 +819,13 @@ if (cplat_string_catalog_filter_slot_format(slot, text, sizeof(text), &matched, 
   | 制限 | 値 | 定数 |
   |---|---|---|
   | 行数の上限 | 1024 | `CPLAT_STRING_CATALOG_FILTER_LINE_MAX` |
-  | 行幅 | 8 以上 1024 以下 | `CPLAT_STRING_CATALOG_FILTER_LINE_WIDTH_MIN`、`_MAX` |
+  | 行幅 | 8 以上 1024 以下 | `CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE`、`_MAX` |
   | 1 行の判定要素 | 32 個以下 | `CPLAT_STRING_CATALOG_FILTER_PREDICATE_MAX` |
   | 括弧と否定の入れ子 | 16 段以下 | `CPLAT_STRING_CATALOG_FILTER_NESTING_MAX` |
   | 1 行が名前で参照する引数 | 8 種類以下 | `CPLAT_STRING_CATALOG_FILTER_ARGUMENT_REFERENCE_MAX` |
   | 1 行の文字列キーの名前 | 16 個以下 | `CPLAT_STRING_CATALOG_FILTER_IDENTIFIER_REFERENCE_MAX` |
   | 1 行の正規表現のパターン | 4 個以下 | `CPLAT_STRING_CATALOG_FILTER_PATTERN_REFERENCE_MAX` |
-  | 正規表現で照合する文字列 | 512 バイト以下 | `CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX` |
+  | 正規表現で照合する文字列 | 512 バイト以下 | `CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX_LEN` |
 
 - **フィルター オブジェクトとカタログ定義の対応の検証** (決定済み):  
   コンパイルはカタログ定義に依存しない方針を保つため、識別値はフィルター オブジェクトではなく、ソース領域のヘッダーへ記録します。  

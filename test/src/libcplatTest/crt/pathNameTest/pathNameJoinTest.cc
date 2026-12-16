@@ -12,7 +12,7 @@ class pathNameJoinTest : public Test
 TEST_F(pathNameJoinTest, inserts_separator_between_plain_fragments)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -29,7 +29,7 @@ TEST_F(pathNameJoinTest, inserts_separator_between_plain_fragments)
 TEST_F(pathNameJoinTest, collapses_duplicate_separators_at_boundary)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -46,7 +46,7 @@ TEST_F(pathNameJoinTest, collapses_duplicate_separators_at_boundary)
 TEST_F(pathNameJoinTest, preserves_trailing_separator_at_boundary)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -64,7 +64,7 @@ TEST_F(pathNameJoinTest, preserves_trailing_separator_at_boundary)
 TEST_F(pathNameJoinTest, preserves_leading_separator_at_boundary)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -82,7 +82,7 @@ TEST_F(pathNameJoinTest, preserves_leading_separator_at_boundary)
 TEST_F(pathNameJoinTest, treats_trailing_backslash_at_boundary_by_platform_rule)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 #if defined(PLATFORM_LINUX)
     const char *expected = "a\\/b"; // [状態] - 期待値を、'\\' の後ろに '/' を補完した "a\\/b" とする。
 #elif defined(PLATFORM_WINDOWS)
@@ -105,7 +105,7 @@ TEST_F(pathNameJoinTest, treats_trailing_backslash_at_boundary_by_platform_rule)
 TEST_F(pathNameJoinTest, treats_leading_backslash_at_boundary_by_platform_rule)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 #if defined(PLATFORM_LINUX)
     const char *expected = "a/\\b"; // [状態] - 期待値を、'\\' の前に '/' を補完した "a/\\b" とする。
 #elif defined(PLATFORM_WINDOWS)
@@ -128,7 +128,7 @@ TEST_F(pathNameJoinTest, treats_leading_backslash_at_boundary_by_platform_rule)
 TEST_F(pathNameJoinTest, preserves_absolute_first_fragment)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -145,7 +145,7 @@ TEST_F(pathNameJoinTest, preserves_absolute_first_fragment)
 TEST_F(pathNameJoinTest, skips_empty_fragments)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -162,7 +162,7 @@ TEST_F(pathNameJoinTest, skips_empty_fragments)
 TEST_F(pathNameJoinTest, succeeds_with_empty_result_when_all_fragments_empty)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -179,7 +179,7 @@ TEST_F(pathNameJoinTest, succeeds_with_empty_result_when_all_fragments_empty)
 TEST_F(pathNameJoinTest, returns_single_fragment_as_is)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -196,7 +196,7 @@ TEST_F(pathNameJoinTest, returns_single_fragment_as_is)
 TEST_F(pathNameJoinTest, joins_maximum_sixteen_fragments)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -215,7 +215,7 @@ TEST_F(pathNameJoinTest, joins_maximum_sixteen_fragments)
 TEST_F(pathNameJoinTest, returns_einval_for_null_fragment)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
     cplat_error last_error;
 
@@ -241,7 +241,7 @@ TEST_F(pathNameJoinTest, returns_einval_for_null_fragment)
 TEST_F(pathNameJoinTest, returns_einval_for_zero_part_count)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
@@ -261,7 +261,7 @@ TEST_F(pathNameJoinTest, returns_einval_for_zero_part_count)
 TEST_F(pathNameJoinTest, returns_einval_for_zero_path_size)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert

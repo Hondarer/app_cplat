@@ -12,7 +12,7 @@ class pathNameStripExtensionTest : public Test
 TEST_F(pathNameStripExtensionTest, removes_extension)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -29,7 +29,7 @@ TEST_F(pathNameStripExtensionTest, removes_extension)
 TEST_F(pathNameStripExtensionTest, copies_as_is_when_no_extension)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
 
     // Pre-Assert
 
@@ -70,7 +70,7 @@ TEST_F(pathNameStripExtensionTest, returns_einval_for_null_path_out)
 TEST_F(pathNameStripExtensionTest, returns_einval_for_zero_path_size)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
@@ -91,7 +91,7 @@ TEST_F(pathNameStripExtensionTest, returns_einval_for_zero_path_size)
 TEST_F(pathNameStripExtensionTest, returns_einval_for_null_path)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
@@ -111,7 +111,7 @@ TEST_F(pathNameStripExtensionTest, returns_einval_for_null_path)
 TEST_F(pathNameStripExtensionTest, returns_einval_for_empty_path)
 {
     // Arrange
-    char actual[PLATFORM_PATH_MAX]; // [状態] - 出力バッファーを用意する。
+    char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
     cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert

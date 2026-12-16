@@ -13,7 +13,7 @@ short-title: "locale"
 ## 構成
 
 - `cplat_ui_language_get_tag`: 実行環境が示す表示言語を言語タグで取得します。
-- `CPLAT_UI_LANGUAGE_TAG_MAX`: 言語タグ格納用の推奨配列サイズ (NUL 終端込み)
+- `CPLAT_UI_LANGUAGE_TAG_SIZE`: 言語タグ格納用の推奨配列サイズ (NUL 終端込み)
 
 ## 決定の順序
 
@@ -54,7 +54,7 @@ Windows では、表示言語の優先順位を返す `GetUserPreferredUILanguag
 #include <cplat/locale/ui_language.h>
 #include <cplat/string_catalog/string_catalog.h>
 
-char tag[CPLAT_UI_LANGUAGE_TAG_MAX];
+char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
 cplat_string_catalog_language language = CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL;
 
 if (cplat_ui_language_get_tag(tag, sizeof(tag)) == CPLAT_OK)

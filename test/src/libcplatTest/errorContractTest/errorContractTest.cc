@@ -217,7 +217,7 @@ TEST_F(errorContractTest, all_detail_out_apis_accept_null)
 TEST_F(errorContractTest, real_api_records_failure_and_clears_it_on_success)
 {
     // Arrange
-    char temp_path[PLATFORM_PATH_MAX] = {};
+    char temp_path[PLATFORM_PATH_SIZE] = {};
     cplat_error failure_error;
     cplat_error success_error;
 

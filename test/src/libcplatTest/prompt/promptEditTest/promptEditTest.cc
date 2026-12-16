@@ -360,8 +360,8 @@ TEST_F(promptEditTest, resolve_options_applies_defaults_for_zero)
     // Assert
     // [確認_正常系] - history_max が CPLAT_PROMPT_HISTORY_DEFAULT であること。
     EXPECT_EQ((size_t)CPLAT_PROMPT_HISTORY_DEFAULT, history_max);
-    // [確認_正常系] - max_bytes が CPLAT_PROMPT_INPUT_BYTES_DEFAULT であること。
-    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_BYTES_DEFAULT, max_bytes);
+    // [確認_正常系] - max_bytes が CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE であること。
+    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE, max_bytes);
     EXPECT_EQ(128u, initial_capacity); // [確認_正常系] - initial_capacity が 128 であること。
 }
 

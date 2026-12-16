@@ -17,7 +17,7 @@
 #include <cplat/base/result.h>
 
 /* 推奨サイズは、ctime_r() が要求する 26 [byte] (改行と終端 NUL を含む) 以上とする。 */
-static_assert(CPLAT_CTIME_BUFFER_SIZE >= 26U, "cplat: ctime buffer size must hold the newline and the terminator");
+static_assert(CPLAT_CTIME_TEXT_SIZE >= 26U, "cplat: ctime buffer size must hold the newline and the terminator");
 
 /* Doxygen コメントは、宣言に記載 */
 

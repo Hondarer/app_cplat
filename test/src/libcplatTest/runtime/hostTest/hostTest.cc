@@ -28,7 +28,7 @@ class hostTest : public Test
 TEST_F(hostTest, GetsHostnameSuccess)
 {
     // Arrange
-    char name[CPLAT_HOST_NAME_MAX];
+    char name[CPLAT_HOST_NAME_SIZE];
 
     memset(name, 'x', sizeof(name)); // [状態] - 出力先を非空で埋める。
     name[sizeof(name) - 1] = '\0';
@@ -49,7 +49,7 @@ TEST_F(hostTest, GetsHostnameSuccess)
 TEST_F(hostTest, RejectsInvalidOutputArguments)
 {
     // Arrange
-    char name[CPLAT_HOST_NAME_MAX] = {'x'};
+    char name[CPLAT_HOST_NAME_SIZE] = {'x'};
 
     // Pre-Assert
 
@@ -97,7 +97,7 @@ TEST_F(hostTest, CopiesMockedGethostname)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    char name[CPLAT_HOST_NAME_MAX] = {};
+    char name[CPLAT_HOST_NAME_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - gethostname() が 1 回呼び出されること。
@@ -131,7 +131,7 @@ TEST_F(hostTest, ReportsGethostnameNameTooLong)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    char name[CPLAT_HOST_NAME_MAX] = {'x'};
+    char name[CPLAT_HOST_NAME_SIZE] = {'x'};
 
     errno = ENAMETOOLONG; // [状態] - gethostname() 失敗時の errno を ENAMETOOLONG にする。
 
@@ -155,7 +155,7 @@ TEST_F(hostTest, ReportsGethostnameOsError)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    char name[CPLAT_HOST_NAME_MAX] = {'x'};
+    char name[CPLAT_HOST_NAME_SIZE] = {'x'};
 
     errno = EACCES; // [状態] - gethostname() 失敗時の errno を EACCES にする。
 
@@ -180,7 +180,7 @@ TEST_F(hostTest, CopiesMockedComputerName)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
-    char name[CPLAT_HOST_NAME_MAX] = {};
+    char name[CPLAT_HOST_NAME_SIZE] = {};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。
@@ -239,7 +239,7 @@ TEST_F(hostTest, ReportsWstrToUtf8OsError)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
-    char name[CPLAT_HOST_NAME_MAX] = {'x'};
+    char name[CPLAT_HOST_NAME_SIZE] = {'x'};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。
@@ -283,7 +283,7 @@ TEST_F(hostTest, ReportsComputerNameMoreData)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    char name[CPLAT_HOST_NAME_MAX] = {'x'};
+    char name[CPLAT_HOST_NAME_SIZE] = {'x'};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。
@@ -308,7 +308,7 @@ TEST_F(hostTest, ReportsComputerNameOsError)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    char name[CPLAT_HOST_NAME_MAX] = {'x'};
+    char name[CPLAT_HOST_NAME_SIZE] = {'x'};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。

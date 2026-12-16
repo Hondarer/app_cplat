@@ -78,7 +78,7 @@ extern "C"
      *                  原因を @p detail_out へ記録します。
      *
      *  変換の規則は、このヘッダーの説明を参照してください。\n
-     *  結果の長さが @ref PLATFORM_LONG_PATH_MAX (終端を含む) を超える場合は ENAMETOOLONG で失敗します。\n
+     *  結果の長さが @ref PLATFORM_LONG_PATH_WCHAR_COUNT (終端を含む) を超える場合は ENAMETOOLONG で失敗します。\n
      *  パスは `CreateFileW()`、`MoveFileExW()`、`DeleteFileW()` と、CRT のワイド文字の関数 (`_wfsopen()`、
      *  `_wsopen_s()`、`_waccess()`、`_wstat64()`、`_wmkdir()`、`_wrmdir()`、`_wremove()`) へそのまま渡せます。
      *

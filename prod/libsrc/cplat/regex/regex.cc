@@ -626,7 +626,7 @@ int cplat_regex_create(const char *pattern, const unsigned int flags, cplat_rege
     {
 #endif                                                                           /* !CPLAT_REGEX_NO_EXCEPTIONS */
         const std::size_t pattern_len = std::char_traits<char>::length(pattern); /* TESTFW_EXCL_EH_ARCS */
-        if (pattern_len > CPLAT_REGEX_MAX_LENGTH)
+        if (pattern_len > CPLAT_REGEX_MAX_LEN)
         {
             return report_plain(detail_out, CPLAT_ERR_LIMIT_EXCEEDED);
         }
@@ -711,7 +711,7 @@ int execute(const cplat_regex *regex, const char *text, std::size_t text_len, st
         return report_plain(detail_out, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    if (text_len > CPLAT_REGEX_MAX_LENGTH)
+    if (text_len > CPLAT_REGEX_MAX_LEN)
     {
         return report_plain(detail_out, CPLAT_ERR_LIMIT_EXCEEDED);
     }
@@ -834,7 +834,7 @@ int cplat_regex_replace(const cplat_regex *regex, const char *text, const size_t
         return report_plain(detail_out, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    if (text_len > CPLAT_REGEX_MAX_LENGTH)
+    if (text_len > CPLAT_REGEX_MAX_LEN)
     {
         return report_plain(detail_out, CPLAT_ERR_LIMIT_EXCEEDED);
     }
@@ -855,7 +855,7 @@ int cplat_regex_replace(const cplat_regex *regex, const char *text, const size_t
         }
 
         const std::size_t replacement_len = std::char_traits<char>::length(replacement); /* TESTFW_EXCL_EH_ARCS */
-        if (replacement_len > CPLAT_REGEX_MAX_LENGTH)
+        if (replacement_len > CPLAT_REGEX_MAX_LEN)
         {
             return report_plain(detail_out, CPLAT_ERR_LIMIT_EXCEEDED);
         }
@@ -1014,7 +1014,7 @@ int cplat_regex_iter_create(const cplat_regex *regex, const char *text, const si
         return report_plain(detail_out, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    if (text_len > CPLAT_REGEX_MAX_LENGTH)
+    if (text_len > CPLAT_REGEX_MAX_LEN)
     {
         return report_plain(detail_out, CPLAT_ERR_LIMIT_EXCEEDED);
     }
@@ -1152,7 +1152,7 @@ int cplat_regex_split(const cplat_regex *regex, const char *text, const size_t t
         return report_plain(detail_out, CPLAT_ERR_INVALID_ARGUMENT);
     }
 
-    if (text_len > CPLAT_REGEX_MAX_LENGTH)
+    if (text_len > CPLAT_REGEX_MAX_LEN)
     {
         return report_plain(detail_out, CPLAT_ERR_LIMIT_EXCEEDED);
     }

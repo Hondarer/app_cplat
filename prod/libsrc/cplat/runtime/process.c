@@ -72,9 +72,10 @@ extern char **environ;
      */
     #pragma comment(lib, "Userenv.lib")
 
-/* Windows の拡張パスの最大長を表す PLATFORM_LONG_PATH_MAX は path.h で定義する。 */
+/* Windows の拡張パスの最大長を表す PLATFORM_LONG_PATH_WCHAR_COUNT は path.h で定義する。 */
 
-static_assert(PLATFORM_LONG_PATH_MAX > PLATFORM_PATH_MAX, "long path buffer must exceed PLATFORM_PATH_MAX");
+static_assert(PLATFORM_LONG_PATH_WCHAR_COUNT > PLATFORM_PATH_WCHAR_COUNT,
+              "long path buffer must exceed PLATFORM_PATH_WCHAR_COUNT");
 
 /*
  * CreateProcessWithTokenW と CreateProcessWithLogonW が受け付けるコマンド ラインの長さの上限 [wchar_t] (終端 NUL を含まない)。
@@ -1094,7 +1095,7 @@ int cplat_process_get_executable_path(char *path_out, const size_t path_size)
         DWORD n;
         int result;
 
-        wbuf = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_MAX * sizeof(wchar_t));
+        wbuf = (wchar_t *)cplat_malloc((size_t)PLATFORM_LONG_PATH_WCHAR_COUNT * sizeof(wchar_t));
         if (wbuf == NULL)
         {
             path_out[0] = '\0';
@@ -1105,7 +1106,7 @@ int cplat_process_get_executable_path(char *path_out, const size_t path_size)
          * GetModuleFileNameU はパス区切り文字を正規化しない。
          * '\\' を '/' へ正規化する cplat_wpath_to_utf8 を使うため、ここでは W 版を直接使う。
          */
-        n = GetModuleFileNameW(NULL, wbuf, (DWORD)PLATFORM_LONG_PATH_MAX);
+        n = GetModuleFileNameW(NULL, wbuf, (DWORD)PLATFORM_LONG_PATH_WCHAR_COUNT);
         if (n == 0)
         {
             DWORD err_code = GetLastError();
@@ -1114,7 +1115,7 @@ int cplat_process_get_executable_path(char *path_out, const size_t path_size)
             return cplat_internal_result_from_windows_error(err_code);
         }
 
-        if (n >= (DWORD)PLATFORM_LONG_PATH_MAX)
+        if (n >= (DWORD)PLATFORM_LONG_PATH_WCHAR_COUNT)
         {
             cplat_free(wbuf);
             path_out[0] = '\0';
@@ -2088,7 +2089,7 @@ static void exec_with_path(char *const *argv, char *const *envp, char *enoexec_p
     /* PATH の各区間を先頭から走査し、実行ファイルを探索して起動を試行する。 */
     for (;;)
     {
-        char candidate[PLATFORM_PATH_MAX];
+        char candidate[PLATFORM_PATH_SIZE];
         const char *dir_ptr;
         size_t dir_len;
         int reached_end;
@@ -2316,7 +2317,7 @@ static char **build_shell_route_argv(char *shell_path, char *const *argv)
 static int run_child_process(const cplat_process_options *options, char *const *envp, const cplat_account_token *token,
                              char **route_argv)
 {
-    char enoexec_path[PLATFORM_PATH_MAX];
+    char enoexec_path[PLATFORM_PATH_SIZE];
 
     /*
      * 子孫の管理では、子を新しいプロセス グループの先頭にする。親も同じ呼び出しを行い、

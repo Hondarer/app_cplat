@@ -73,12 +73,12 @@ extern "C"
 #endif
 
 /**
- *  @brief          終端を含む名前バッファー長です。
+ *  @brief          名前の容量 [byte] (終端 NUL を含む) です。
  *
  *  設定された名前の上限そのものではありません。\n
  *  設定名は終端を除く 255 バイトまで解決でき、この定数は終端を含む 256 です。
  */
-#define CPLAT_SYM_LOADER_NAME_MAX 256U
+#define CPLAT_SYM_LOADER_NAME_SIZE 256U
 
     /**
      *  @brief          移譲先が診断の列へ入れられた理由です。

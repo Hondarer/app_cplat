@@ -90,8 +90,8 @@ extern "C"
 #endif /* COMPILER_GCC */
         ;
 
-    /** @brief 1 行の安全上限の既定値 [byte] です (終端の NUL を含みます)。 */
-    #define CPLAT_LINE_BUFFER_MAX_BYTES_DEFAULT 4096U
+    /** @brief 1 行の容量の上限の既定値 [byte] (終端 NUL を含む) です。 */
+    #define CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE 4096U
 
     /** @brief 1 行を保持する領域です。利用側は各項目を読み取るだけにしてください。 */
     typedef struct cplat_line_buffer
@@ -123,7 +123,7 @@ extern "C"
      *
      *  @param[in,out]  buffer     初期化済みの領域。NULL は指定できません。使用後は @ref cplat_line_buffer_dispose で解放します。
      *  @param[in]      stream     入力ストリーム。NULL は指定できません。
-     *  @param[in]      max_bytes  終端の NUL を含む今回の上限 [byte]。0 は @ref CPLAT_LINE_BUFFER_MAX_BYTES_DEFAULT (4096) です。
+     *  @param[in]      max_bytes  終端の NUL を含む今回の上限 [byte]。0 は @ref CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE (4096) です。
      *  @param[out]     detail_out エラー詳細の格納先。NULL を指定できます。成功時は空の値を格納します。
      *  @return         1 行を読んだ場合は @ref CPLAT_OK 、読む行がない場合は @ref CPLAT_ERR_EOF を返します。
      *  @return         上限を超えると LF または入力の終わりまで読み捨て、@ref CPLAT_ERR_LIMIT_EXCEEDED を返します。
@@ -479,7 +479,7 @@ extern "C"
      *                               一時ファイルは常に新規作成のため "r"/"rb" は意味を持ちませんが、
      *                               API 層での制限は課しません。
      *  @param[out]     path_out     生成された一時ファイル絶対パス (UTF-8) の格納先。NULL を渡してはなりません。
-     *  @param[in]      path_size    @p path_out のサイズ [byte]。0 を渡してはなりません。PLATFORM_PATH_UTF8_MAX 以上を推奨します。
+     *  @param[in]      path_size    @p path_out のサイズ [byte]。0 を渡してはなりません。PLATFORM_PATH_UTF8_SIZE 以上を推奨します。
      *  @param[out]     detail_out   エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。

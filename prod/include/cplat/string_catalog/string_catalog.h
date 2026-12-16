@@ -142,7 +142,7 @@ extern "C"
      *  @par            使用例
         @code{.c}
         static const cplat_string_catalog catalog = {entries, key_index, entry_count, key_index_count};
-        char text[CPLAT_STRING_CATALOG_TEXT_MAX];
+        char text[CPLAT_STRING_CATALOG_TEXT_SIZE];
         cplat_string_catalog_set_language(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
         int ret = cplat_string_catalog_format(&catalog, text, sizeof(text), SAMPLE_MESSAGES_KEY_FILE_OPEN_FAILED,
                                          "config.json", 2);

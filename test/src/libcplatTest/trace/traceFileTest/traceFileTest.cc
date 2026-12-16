@@ -1373,7 +1373,7 @@ TEST_F(traceFileTest, write_single_rotation_failures_do_not_truncate_and_return_
         cplat_trace_file_sink_create("remove-fail.log", 1, 2, 0); // [状態] - 削除失敗用の単一プロセス sink を用意する。
     cplat_trace_file_sink *handle_rename_fail = cplat_trace_file_sink_create(
         "rename-fail.log", 1, 2, 0); // [状態] - 名前変更失敗用の単一プロセス sink を用意する。
-    const std::string near_max_path(PLATFORM_LONG_PATH_UTF8_MAX - 7U, 'p');
+    const std::string near_max_path(PLATFORM_LONG_PATH_UTF8_SIZE - 7U, 'p');
     cplat_trace_file_sink *handle_path_fail =
         cplat_trace_file_sink_create(near_max_path.c_str(), 1, 100000,
                                      0);    // [状態] - 世代パス生成で上限を超える sink を用意する。
@@ -1528,7 +1528,7 @@ TEST_F(traceFileTest, write_shared_rotation_failures_return_expected_results)
         "shared-remove-err.log", 1, 2, CPLAT_TRACE_FILE_SINK_SHARED); // [状態] - remove 失敗用の共有 sink を用意する。
     cplat_trace_file_sink *handle_rename_err = cplat_trace_file_sink_create(
         "shared-rename-err.log", 1, 2, CPLAT_TRACE_FILE_SINK_SHARED); // [状態] - rename 失敗用の共有 sink を用意する。
-    const std::string near_max_path(PLATFORM_LONG_PATH_UTF8_MAX - 7U, 's');
+    const std::string near_max_path(PLATFORM_LONG_PATH_UTF8_SIZE - 7U, 's');
     cplat_trace_file_sink *handle_path_err =
         cplat_trace_file_sink_create(near_max_path.c_str(), 1, 100000,
                                      CPLAT_TRACE_FILE_SINK_SHARED); // [状態] - 世代パス超過用の共有 sink を用意する。
