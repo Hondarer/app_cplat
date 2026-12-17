@@ -1,5 +1,6 @@
 #include <testfw.h>
 #include "../promptTestLine.h"
+#include <cplat/base/macro.h>
 #include <cplat/base/platform.h>
 #if defined(PLATFORM_LINUX)
     #include <mock_ioctl.h>

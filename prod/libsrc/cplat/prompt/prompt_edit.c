@@ -7,6 +7,7 @@
 #include "prompt_platform.h"
 
 #include <cplat/base/char_code.h>
+#include <cplat/base/macro.h>
 #include <cplat/base/result.h>
 
 #include <cplat/prompt/prompt.h>

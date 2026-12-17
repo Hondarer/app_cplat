@@ -14,6 +14,7 @@
  *******************************************************************************
  */
 
+#include <cplat/base/macro.h>
 #include <cplat/win32/win32.h>
 #include <cplat/crt/stdlib.h>
 

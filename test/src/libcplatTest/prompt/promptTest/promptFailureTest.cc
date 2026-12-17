@@ -2,6 +2,7 @@
 #include "../promptTestLine.h"
 #include <string>
 #include <mock_cplat.h>
+#include <cplat/base/macro.h>
 #include "prompt_state.h"
 #include "promptPlatformFake.h"
 #include <vector>

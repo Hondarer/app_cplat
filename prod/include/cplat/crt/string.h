@@ -23,7 +23,7 @@
 #include <stddef.h>
 #include <stdarg.h>
 #include <wchar.h>
-#include <cplat/base/compiler.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/result.h>
 #include <cplat/cplat_export.h>
 
@@ -458,11 +458,8 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_sscanf(const char *buffer, const char *format, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(scanf, 2, 3)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_sscanf(const char *buffer, CPLAT_SCANF_FORMAT_STRING const char *format, ...)
+        CPLAT_SCANF_FORMAT(2, 3);
 
     /**
      *  @brief          文字列から書式化データを読み取ります (@ref cplat_sscanf の `va_list` 版)。
@@ -487,11 +484,8 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_vsscanf(const char *buffer, const char *format, va_list args)
-#if defined(COMPILER_GCC)
-        __attribute__((format(scanf, 2, 0)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_vsscanf(const char *buffer, CPLAT_SCANF_FORMAT_STRING const char *format,
+                                             va_list args) CPLAT_SCANF_FORMAT(2, 0);
 
 #ifdef __cplusplus
 }

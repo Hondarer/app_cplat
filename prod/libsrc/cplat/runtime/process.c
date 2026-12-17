@@ -18,6 +18,7 @@
 #include <cplat/runtime/process.h>
 #include <cplat/account/account_internal.h>
 #include <cplat/base/error_internal.h>
+#include <cplat/base/macro.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/runtime/process_internal.h>
 #include <cplat/runtime/shutdown_relay.h>

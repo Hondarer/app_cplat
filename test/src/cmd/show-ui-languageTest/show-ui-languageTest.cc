@@ -3,6 +3,7 @@
 #include <mock_cplat.h>
 #include <mock_stdio.h>
 
+#include <cplat/base/macro.h>
 #include <cplat/base/result.h>
 #include <cplat/locale/ui_language.h>
 

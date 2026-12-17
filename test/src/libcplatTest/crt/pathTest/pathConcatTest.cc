@@ -1,5 +1,6 @@
 #include <testfw.h>
 #include <mock_cplat.h>
+#include <cplat/base/macro.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/path.h>

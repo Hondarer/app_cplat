@@ -1,6 +1,6 @@
 #include <testfw.h>
 
-#include <cplat/base/compiler.h>
+#include <cplat/base/macro.h>
 
 #include <cstddef>
 #include <type_traits>

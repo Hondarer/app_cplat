@@ -12,6 +12,7 @@
 
 #include <cplat_ipc/ipc_transport.h>
 
+#include <cplat/base/macro.h>
 #include <cplat/base/platform.h>
 
 #if defined(PLATFORM_WINDOWS)

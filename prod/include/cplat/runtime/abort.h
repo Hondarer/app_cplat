@@ -39,6 +39,7 @@
 #ifndef CPLAT_RUNTIME_ABORT_H
 #define CPLAT_RUNTIME_ABORT_H
 
+#include <cplat/base/attribute.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/cplat_export.h>
@@ -138,8 +139,8 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT NO_RETURN void CPLAT_API cplat_abort_at(cplat_abort_kind kind, const char *message, const char *file,
-                                                         int line, const char *function);
+    CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(cplat_abort_kind kind, const char *message,
+                                                               const char *file, int line, const char *function);
 
 #ifdef __cplusplus
 }

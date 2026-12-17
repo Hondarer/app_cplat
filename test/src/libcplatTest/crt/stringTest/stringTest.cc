@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <cplat/base/macro.h>
 #include <cplat/crt/string.h>
 #include <errno.h>
 #include <stdlib.h>

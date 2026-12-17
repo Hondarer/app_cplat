@@ -1,6 +1,7 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
+#include <cplat/base/macro.h>
 #include <cplat/trace/trace_common.h>
 
 using namespace testing;

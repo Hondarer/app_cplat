@@ -33,7 +33,7 @@
 #include <assert.h>
 #include <stddef.h>
 
-#include <cplat/base/compiler.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/prompt/prompt.h>
@@ -407,12 +407,10 @@ extern "C"
      *  入力を受け付ける関数 (cplat_prompt の入力関数を含む) の呼び出しを、プロセス全体で直列化してください。\n
      *  ただし同じ @p screen への cplat_pinned_prompt_stop_input() は、入力中の別スレッドから呼び出せます。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, cplat_line_buffer *line, const char *file, int source_line,
-                                                                   const char *fmt, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 5, 6)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, cplat_line_buffer *line,
+                                                                   const char *file, int source_line,
+                                                                   CPLAT_PRINTF_FORMAT_STRING const char *fmt, ...)
+        CPLAT_PRINTF_FORMAT(5, 6);
 
     /**
      *  @brief          端末下部の固定プロンプトより上へデータを書き込みます。
@@ -450,11 +448,9 @@ extern "C"
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_pinned_prompt_printf(cplat_pinned_prompt *screen,
-                                                          cplat_pinned_prompt_channel channel, const char *fmt, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 3, 4)))
-#endif /* COMPILER_GCC */
-        ;
+                                                          cplat_pinned_prompt_channel channel,
+                                                          CPLAT_PRINTF_FORMAT_STRING const char *fmt, ...)
+        CPLAT_PRINTF_FORMAT(3, 4);
 
     /**
      *  @brief          指定位置のステータス領域を有効または無効にします。

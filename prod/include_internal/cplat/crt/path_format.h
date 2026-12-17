@@ -20,6 +20,7 @@
 
 #include <stdarg.h>
 #include <stddef.h>
+#include <cplat/base/attribute.h>
 
 #ifdef __cplusplus
 extern "C"
@@ -36,7 +37,8 @@ extern "C"
      *  @return         成功時は 0 を返します。引数不正、書式処理失敗、またはバッファー不足の場合は
      *                  -1 を返します。失敗時の @p path の内容は使用できません。
      */
-    int cplat_internal_vformat_path(char *path, size_t path_size, const char *format, va_list args, int *error_out);
+    int cplat_internal_vformat_path(char *path, size_t path_size, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                    va_list args, int *error_out) CPLAT_PRINTF_FORMAT(3, 0);
 
 #ifdef __cplusplus
 }

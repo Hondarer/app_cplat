@@ -68,7 +68,7 @@
 
 #include <stddef.h>
 #include <cplat/base/platform.h>
-#include <cplat/base/compiler.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/stdio.h>
 #include <cplat/cplat_export.h>
@@ -442,12 +442,9 @@ extern "C"
      *  そのため、異なるハンドルへの呼び出しも含め、
      *  入力を受け付ける関数 (cplat_pinned_prompt の入力関数を含む) の呼び出しを、プロセス全体で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffer *line,
-                                                            const char *file, int source_line, const char *fmt, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 5, 6)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffer *line, const char *file,
+                                                            int source_line, CPLAT_PRINTF_FORMAT_STRING const char *fmt,
+                                                            ...) CPLAT_PRINTF_FORMAT(5, 6);
 
 #ifdef __cplusplus
 }

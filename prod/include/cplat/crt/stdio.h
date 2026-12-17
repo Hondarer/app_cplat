@@ -29,7 +29,7 @@
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <cplat/base/compiler.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/error.h>
 #include <cplat/cplat_export.h>
 
@@ -63,11 +63,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size, const char *format, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 3, 4)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size,
+                                              CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+        CPLAT_PRINTF_FORMAT(3, 4);
 
     /**
      *  @brief          バッファーへ書式化して書き込みます (@ref cplat_snprintf の `va_list` 版)。
@@ -84,11 +82,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_vsnprintf(char *dest, size_t dest_size, const char *format, va_list args)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 3, 0)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_vsnprintf(char *dest, size_t dest_size,
+                                               CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
+        CPLAT_PRINTF_FORMAT(3, 0);
 
     /** @brief 1 行の容量の上限の既定値 [byte] (終端 NUL を含む) です。 */
     #define CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE 4096U
@@ -339,11 +335,8 @@ extern "C"
      *  異なるストリームに対する呼び出しは同時に実行できます。\n
      *  同一 @p stream に対する並行操作は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, const char *format, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 2, 3)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+        CPLAT_PRINTF_FORMAT(2, 3);
 
     /**
      *  @brief          ストリームへ書式化出力します (`cplat_fprintf` の `va_list` 版)。
@@ -357,11 +350,8 @@ extern "C"
      *  異なるストリームに対する呼び出しは同時に実行できます。\n
      *  同一 @p stream に対する並行操作は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_vfprintf(FILE *stream, const char *format, va_list args)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 2, 0)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_vfprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
+        CPLAT_PRINTF_FORMAT(2, 0);
 
     /**
      *  @brief          ストリーム位置を移動します (64bit 対応 `fseek` ラッパー)。
@@ -402,11 +392,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT FILE *CPLAT_API cplat_fopen_fmt(const char *modes, cplat_error *detail_out, const char *format, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 3, 4)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT FILE *CPLAT_API cplat_fopen_fmt(const char *modes, cplat_error *detail_out,
+                                                 CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+        CPLAT_PRINTF_FORMAT(3, 4);
 
     /**
      *  @brief          書式指定パスでファイルを開きます (`cplat_fopen_fmt` の `va_list` 版)。
@@ -421,12 +409,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT FILE *CPLAT_API cplat_vfopen_fmt(const char *modes, cplat_error *detail_out, const char *format,
-                                                  va_list args)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 3, 0)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT FILE *CPLAT_API cplat_vfopen_fmt(const char *modes, cplat_error *detail_out,
+                                                  CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
+        CPLAT_PRINTF_FORMAT(3, 0);
 
     /**
      *  @brief          書式指定パスのファイルを削除します。
@@ -440,11 +425,8 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_remove_fmt(cplat_error *detail_out, const char *format, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 2, 3)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_remove_fmt(cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                                ...) CPLAT_PRINTF_FORMAT(2, 3);
 
     /**
      *  @brief          書式指定パスのファイルを削除します (`cplat_remove_fmt` の `va_list` 版)。
@@ -458,11 +440,8 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_vremove_fmt(cplat_error *detail_out, const char *format, va_list args)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 2, 0)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_vremove_fmt(cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                                 va_list args) CPLAT_PRINTF_FORMAT(2, 0);
 
     /**
      *  @brief          一意な一時ファイルを atomic に作成し、指定されたモードで開きます。

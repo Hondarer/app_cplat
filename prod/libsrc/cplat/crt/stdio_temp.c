@@ -10,6 +10,7 @@
 
 #include <cplat/crt/stdio.h>
 #include <cplat/base/char_code.h>
+#include <cplat/base/macro.h>
 #include <cplat/crt/path.h>
 
 #include <cplat/crt/wchar_conv.h>

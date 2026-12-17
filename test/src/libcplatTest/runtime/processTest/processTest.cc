@@ -1,4 +1,5 @@
 /* mock_userenv.h が取り込む Windows SDK の COM 系のヘッダーの byte と std::byte のあいまいさを避ける。 */
+#include <cplat/base/macro.h>
 #include <cplat/base/platform.h>
 #if defined(PLATFORM_WINDOWS)
     #define _HAS_STD_BYTE 0

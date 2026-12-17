@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <cplat/base/macro.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 

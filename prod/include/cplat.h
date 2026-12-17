@@ -198,12 +198,14 @@
  *  @brief          テストからの利用を想定した補助 API です。
  */
 
+#include <cplat/base/attribute.h>
 #include <cplat/base/char_code.h>
 #include <cplat/base/compiler.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/dll_exports.h>
 #include <cplat/base/error.h>
 #include <cplat/base/error_message.h>
+#include <cplat/base/macro.h>
 #include <cplat/base/result.h>
 #include <cplat/base/windows_sdk.h>
 

@@ -10,7 +10,7 @@
  */
 
 #include <cplat/base/error_internal.h>
-#include <cplat/base/compiler.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/result_internal.h>
 
 #include <errno.h>
@@ -90,7 +90,7 @@ static cplat_error_cause error_cause_from_windows_error(const unsigned long erro
 #endif
 
 /* TLS 実体はヘッダーへ公開せず、エクスポート関数経由でのみ参照する。 */
-static THREAD_LOCAL cplat_error cplat_error_last;
+static CPLAT_THREAD_LOCAL cplat_error cplat_error_last;
 
 /* Doxygen コメントは、宣言に記載 */
 

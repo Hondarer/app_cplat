@@ -22,7 +22,7 @@
 
 #include <stdarg.h>
 #include <sys/stat.h>
-#include <cplat/base/compiler.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/error.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
@@ -181,11 +181,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 3, 4)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out,
+                                              CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+        CPLAT_PRINTF_FORMAT(3, 4);
 
     /**
      *  @brief          書式指定パスのファイル情報を取得します (`cplat_stat_fmt` の `va_list` 版)。
@@ -207,12 +205,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *format,
-                                               va_list args)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 3, 0)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out,
+                                               CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
+        CPLAT_PRINTF_FORMAT(3, 0);
 
     /**
      *  @brief          書式指定パスのディレクトリを作成します。
@@ -233,11 +228,8 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_mkdir_fmt(cplat_error *detail_out, const char *format, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 2, 3)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_mkdir_fmt(cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                               ...) CPLAT_PRINTF_FORMAT(2, 3);
 
     /**
      *  @brief          書式指定パスのディレクトリを作成します (`cplat_mkdir_fmt` の `va_list` 版)。
@@ -258,11 +250,8 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_vmkdir_fmt(cplat_error *detail_out, const char *format, va_list args)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 2, 0)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_vmkdir_fmt(cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                                va_list args) CPLAT_PRINTF_FORMAT(2, 0);
 
     /**
      *  @brief          ファイル情報が通常ファイルを表すかを返します。

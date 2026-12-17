@@ -10,6 +10,7 @@
 
 #include <cplat/runtime/host.h>
 
+#include <cplat/base/macro.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result_internal.h>
 #include <cplat/crt/string.h>

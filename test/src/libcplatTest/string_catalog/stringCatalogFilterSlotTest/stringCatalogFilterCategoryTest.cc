@@ -4,6 +4,7 @@
 
 #include "gen/filter_test_trace.h"
 
+#include <cplat/base/macro.h>
 #include <cplat/base/result.h>
 
 #include <cstdint>

@@ -2,6 +2,7 @@
 #include "../../cplat_test_timespan.h"
 #include <mock_stdio.h>
 #include <mock_cplat.h>
+#include <cplat/base/macro.h>
 
 #include <cstdint>
 #include <cstdlib>

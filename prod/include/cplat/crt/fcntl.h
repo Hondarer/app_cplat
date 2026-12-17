@@ -22,7 +22,7 @@
 
 #include <stdarg.h>
 #include <fcntl.h>
-#include <cplat/base/compiler.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/error.h>
 #include <cplat/cplat_export.h>
 
@@ -77,11 +77,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_open_fmt(int flags, int mode, cplat_error *detail_out, const char *format, ...)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 4, 5)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_open_fmt(int flags, int mode, cplat_error *detail_out,
+                                              CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+        CPLAT_PRINTF_FORMAT(4, 5);
 
     /**
      *  @brief          書式指定パスでファイル記述子を開きます (`cplat_open_fmt` の `va_list` 版)。
@@ -100,12 +98,9 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_vopen_fmt(int flags, int mode, cplat_error *detail_out, const char *format,
-                                               va_list args)
-#if defined(COMPILER_GCC)
-        __attribute__((format(printf, 4, 0)))
-#endif /* COMPILER_GCC */
-        ;
+    CPLAT_EXPORT int CPLAT_API cplat_vopen_fmt(int flags, int mode, cplat_error *detail_out,
+                                               CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
+        CPLAT_PRINTF_FORMAT(4, 0);
 
 #ifdef __cplusplus
 }

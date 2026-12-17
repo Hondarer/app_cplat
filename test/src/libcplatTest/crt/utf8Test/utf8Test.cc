@@ -1,5 +1,5 @@
 #include <testfw.h>
-#include <cplat/base/compiler.h>
+#include <cplat/base/macro.h>
 #include <cplat/crt/utf8.h>
 
 class utf8Test : public Test

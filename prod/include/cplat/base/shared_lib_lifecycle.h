@@ -38,6 +38,7 @@
 #include <string.h>
 
 #include <cplat/base/char_code.h>
+#include <cplat/base/macro.h>
 #include <cplat/base/platform.h>
 #include <cplat/crt/stdio.h>
 #include <cplat/crt/stdlib.h>

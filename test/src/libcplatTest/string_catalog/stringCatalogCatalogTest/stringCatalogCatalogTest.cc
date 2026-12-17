@@ -1,5 +1,6 @@
 #include <testfw.h>
 
+#include <cplat/base/macro.h>
 #include <cplat/string_catalog/catalog_internal.h>
 #include <cplat/string_catalog/string_catalog.h>
 #include <stddef.h>

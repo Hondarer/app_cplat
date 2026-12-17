@@ -14,6 +14,7 @@
  *******************************************************************************
  */
 
+#include <cplat/base/macro.h>
 #include <cplat/crt/temp_file_internal.h>
 #include <cplat/crt/stdlib.h>
 

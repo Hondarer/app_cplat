@@ -73,6 +73,7 @@
 #include <stddef.h>
 /* int64_t は cplat_tracer_set_name() で使用する。 */
 #include <stdint.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/utc_time.h>
@@ -594,7 +595,9 @@ extern "C"
      *  内部で共有ロックを取得して設定を参照し、複数スレッドから同時に呼び出せます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_writef_at(cplat_tracer *handle, cplat_trace_level level,
-                                                      const cplat_utc_time *timestamp, const char *format, ...);
+                                                      const cplat_utc_time *timestamp,
+                                                      CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+        CPLAT_PRINTF_FORMAT(4, 5);
 
     /**
      *  @brief          書式付きメッセージをトレースに書き込む低レベル関数 (`cplat_tracer_writef_at` の `va_list` 版) です。
@@ -615,8 +618,9 @@ extern "C"
      *  内部で共有ロックを取得して設定を参照し、複数スレッドから同時に呼び出せます。
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_vwritef_at(cplat_tracer *handle, cplat_trace_level level,
-                                                       const cplat_utc_time *timestamp, const char *format,
-                                                       va_list args);
+                                                       const cplat_utc_time *timestamp,
+                                                       CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
+        CPLAT_PRINTF_FORMAT(4, 0);
 
     /**
      *  @brief          バイナリ データを HEX テキスト形式でトレースに書き込む低レベル関数です。
@@ -665,7 +669,8 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_write_hexf_at(cplat_tracer *handle, cplat_trace_level level,
                                                           const cplat_utc_time *timestamp, const void *data,
-                                                          size_t size, const char *format, ...);
+                                                          size_t size, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                                          ...) CPLAT_PRINTF_FORMAT(6, 7);
 
     /**
      *  @brief          バイナリ データを HEX テキスト形式で書き込む低レベル関数 (`cplat_tracer_write_hexf_at` の `va_list` 版) です。
@@ -689,7 +694,8 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, cplat_trace_level level,
                                                            const cplat_utc_time *timestamp, const void *data,
-                                                           size_t size, const char *format, va_list args);
+                                                           size_t size, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                                           va_list args) CPLAT_PRINTF_FORMAT(6, 0);
 
     /**
      *  @brief          トレース プロバイダーのインスタンス名とインスタンス識別を設定します。

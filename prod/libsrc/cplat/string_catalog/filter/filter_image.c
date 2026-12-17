@@ -13,6 +13,7 @@
 #include "filter.h"
 
 #include <cplat/base/char_code.h>
+#include <cplat/base/macro.h>
 #include <float.h>
 #include <limits.h>
 #include <assert.h>

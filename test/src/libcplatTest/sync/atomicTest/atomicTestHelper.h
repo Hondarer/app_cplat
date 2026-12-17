@@ -2,6 +2,7 @@
 #ifndef ATOMIC_TEST_HELPER_H
 #define ATOMIC_TEST_HELPER_H
 
+#include <cplat/base/macro.h>
 #include <cplat/sync/atomic.h>
 
 #include <cstddef>

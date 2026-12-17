@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <cplat/base/macro.h>
 #include <cplat/argparser/argparser.h>
 #include <cplat/runtime/shutdown_internal.h>
 #include <mock_stdio.h>

@@ -23,6 +23,7 @@
 #include <assert.h>
 #include <cplat/string_catalog/string_catalog.h>
 
+#include <cplat/base/macro.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/string.h>
 #include <cplat/locale/ui_language.h>

@@ -8,6 +8,7 @@
  *******************************************************************************
  */
 
+#include <cplat/base/macro.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/argparser/argparser.h>

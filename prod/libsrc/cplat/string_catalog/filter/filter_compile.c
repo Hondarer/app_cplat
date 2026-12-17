@@ -25,6 +25,7 @@
 #include "filter.h"
 
 #include <assert.h>
+#include <cplat/base/macro.h>
 #include <cplat/base/result.h>
 
 #include <math.h>

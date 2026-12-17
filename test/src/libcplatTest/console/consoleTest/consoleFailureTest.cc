@@ -1,5 +1,6 @@
 #include <testfw.h>
 #include <mock_cplat.h>
+#include <cplat/base/macro.h>
 #include <cplat/console/console.h>
 #include <cplat/console/console_internal.h>
 

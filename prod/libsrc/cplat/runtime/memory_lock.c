@@ -15,6 +15,7 @@
 
 #include <assert.h>
 #include <cplat/runtime/memory_lock.h>
+#include <cplat/base/attribute.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/base/result_internal.h>
 #include <cplat/sync/sync.h>
@@ -111,7 +112,7 @@ static void memory_lock_unlock(void);
  *  @brief          指定サイズ分のスタック ページへアクセスします。
  *  @param[in]      remaining 追加でアクセスするスタック サイズ。
  */
-static NO_INLINE void prefault_stack_recursive(size_t remaining);
+static CPLAT_NO_INLINE void prefault_stack_recursive(size_t remaining);
 #if defined(PLATFORM_LINUX)
 /**
  *  @brief          errno をメモリ ロック結果コードへ変換します。
@@ -578,7 +579,7 @@ static void memory_lock_unlock(void)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static NO_INLINE void prefault_stack_recursive(size_t remaining)
+static CPLAT_NO_INLINE void prefault_stack_recursive(size_t remaining)
 {
     volatile unsigned char stack_page[CPLAT_MEMORY_LOCK_STACK_PREFAULT_CHUNK];
 

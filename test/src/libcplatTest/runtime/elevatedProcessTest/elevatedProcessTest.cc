@@ -1,3 +1,4 @@
+#include <cplat/base/macro.h>
 #include <cplat/base/platform.h>
 #if defined(PLATFORM_WINDOWS)
     // testfw.h が using namespace std; を行う前に Windows SDK の rpcndr.h (byte typedef) を取り込む。

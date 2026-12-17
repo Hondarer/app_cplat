@@ -22,6 +22,7 @@
 #include <cplat/crt/wchar_conv.h>
 #include <cplat/win32/wchar_conv_internal.h>
 #include <cplat/base/error_internal.h>
+#include <cplat/base/macro.h>
 
 #include <errno.h>
 #include <limits.h>

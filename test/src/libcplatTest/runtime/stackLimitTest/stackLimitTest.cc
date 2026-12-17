@@ -5,6 +5,7 @@
 
     #include <testfw.h>
     #include <sys/mock_resource.h>
+    #include <cplat/base/attribute.h>
     #include <cplat/runtime/stack_limit_linux.h>
 
     #include <cerrno>
@@ -46,7 +47,7 @@ auto fill_limit(rlim_t soft_limit, rlim_t hard_limit)
 
 // 再帰呼び出しで、メイン スレッドのスタックを remaining_size だけ消費する。
 // 各フレームのすべてのページへ書き込み、スタックを実際に拡張させる。
-__attribute__((noinline)) int consume_stack(size_t remaining_size)
+CPLAT_NO_INLINE int consume_stack(size_t remaining_size)
 {
     volatile char buffer[kStackChunkSize];
 

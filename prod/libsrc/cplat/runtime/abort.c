@@ -10,6 +10,7 @@
  *******************************************************************************
  */
 
+#include <cplat/base/attribute.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/base/result.h>
 #include <cplat/crt/stdlib.h>
@@ -45,7 +46,7 @@ static const char *kind_prefix(const cplat_abort_kind kind);
  */
 static cplat_atomic_ptr s_abort_callbacks = CPLAT_ATOMIC_INIT(NULL);
 static cplat_atomic_i32 s_abort_started = CPLAT_ATOMIC_INIT(0);
-static THREAD_LOCAL int s_abort_running_on_this_thread = 0;
+static CPLAT_THREAD_LOCAL int s_abort_running_on_this_thread = 0;
 
 /* Doxygen コメントは、宣言に記載 */
 
