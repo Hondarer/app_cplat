@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-17 19:46:44 JST
+最終更新日時: 2026-12-17 21:17:12 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -14,15 +14,15 @@
 
 検討 ID: 261216-cplat-utility-macros
 
-検討用 Markdown の版: 4
+検討用 Markdown の版: 5
 
-状態: 最終仕様の作成中
+状態: 検討中 (最終仕様の作成の途中で Q-029 を追加)
 
 ## 作業 WBS と進捗管理
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (候補の洗い出し、処理系ごとの書き方、cplat と porter とルートの app と framework の使用件数、GCC 8.5 での試しのコンパイル。Fable に委譲。結果は「[候補の調査結果](#候補の調査結果)」)
     - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1 の質問 [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)) の作成 (Fable に委譲)
     - ✅ 1.3. ユーザー回答の受付と記録 (版 1。Q-001 から Q-024)
@@ -31,11 +31,14 @@
     - ✅ 1.6. 回答検証、簡易 ADR 反映、WBS 見直し (版 3 で Q-028 を追加)
     - ✅ 1.7. ユーザー回答の受付と記録 (版 3。Q-028)
     - ✅ 1.8. 回答検証、簡易 ADR 反映、WBS 見直し (版 4。全質問の解決)
-- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - 🔁️ 1.9. ユーザー回答の受付と記録 (版 5。WBS 3.1 の測定で見つかった [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数)) ← **CURRENT**
+    - ⏸️ 1.10. 回答検証、簡易 ADR 反映、最終仕様の対象の関数の見直し (A の場合は 2 関数を加えて測り直す)
+- 🔁️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ✅ 2.1. 全論点の未解決事項・質問の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+    - ⏸️ 2.3. Q-029 の解決後の残懸念の再確認と合意版 (版 6) の記録
 - 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
-    - 🔁️ 3.1. 属性を付けた場合に新しく出る警告の件数の測定 (一時ディレクトリへ複製したソースで測る。[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) と [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) の回答による) (kiro-cli に委譲。`--trust-all-tools` で起動) ← **CURRENT**
+    - ✅ 3.1. 属性を付けた場合に新しく出る警告の件数の測定 (一時ディレクトリへ複製したソースで測る。[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) と [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) の回答による) (kiro-cli に委譲。`--trust-all-tools` で起動)。6 関数の新しい警告は 0 件。最終仕様の「新しく出る警告」に記載
     - ⏸️ 3.2. 最終仕様 (`261216-cplat-utility-macros-design.md`) の作成
     - ⏸️ 3.3. 受入条件と整合性の確認
     - ⏸️ 3.4. 最終仕様の承認の受付 (第 2 ゲート)
@@ -158,7 +161,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 確認済み | 目的はユーザーの指示 (コンパイラや OS で書き方が変わるマクロの抽象化) で示されています。対象の境界は [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界)、利用者への義務づけは [Q-016](261216-cplat-utility-macros-discussion.md#q-016-規範での使用の義務づけ) |
-| 範囲・境界 | 確認済み | 版 1 と版 2 の回答で範囲と移行の範囲を決めました ([LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ)、[LADR-005](261216-cplat-utility-macros-lightadr.md#ladr-005-置かないマクロ)、[LADR-007](261216-cplat-utility-macros-lightadr.md#ladr-007-既存の直書きの移行))。`compiler.h` からの取り込みは Q-028 で決めました |
+| 範囲・境界 | 未解決 | 属性を付ける関数の範囲は [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) で確認中です。版 1 と版 2 の回答で範囲と移行の範囲を決めました ([LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ)、[LADR-005](261216-cplat-utility-macros-lightadr.md#ladr-005-置かないマクロ)、[LADR-007](261216-cplat-utility-macros-lightadr.md#ladr-007-既存の直書きの移行))。`compiler.h` からの取り込みは Q-028 で決めました |
 | 入力・根拠 | 確認済み | 件数と GCC の動作は「[候補の調査結果](#候補の調査結果)」と「[試しのコンパイルの結果](#試しのコンパイルの結果)」で確認済みです。MSVC の動作は、使い捨ての確認用のソースで実装時に 1 回確かめます (Q-020)。新しく出る警告の件数は、最終仕様の承認の前に WBS 3.1 で測ります (Q-018) |
 | 整合性・依存関係 | 確認済み | 規範の文言と `CPLAT_COUNTOF` の食い違いは [Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) と [Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲)、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義)。置き場所は [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所)。実施中の案件との順序は [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序)。mock は [Q-019](261216-cplat-utility-macros-discussion.md#q-019-mock-の宣言への属性の付与) |
 | 実現性・例外 | 確認済み | Clang は [Q-004](261216-cplat-utility-macros-discussion.md#q-004-clang-での属性の有効化)、C23 の分岐は [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)、警告の増加は [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) |
@@ -196,6 +199,7 @@ Table: 標準の C で書ける便利マクロの候補
 | [Q-026](261216-cplat-utility-macros-discussion.md#q-026-testfw-の書式のマクロの新しい名前) | testfw の書式のマクロの新しい名前 | 解決済み | Q-003、Q-015 | [LADR-007](261216-cplat-utility-macros-lightadr.md#ladr-007-既存の直書きの移行) |
 | [Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲) | 標準 C の便利マクロの移行範囲 | 解決済み | Q-009、Q-015、Q-016 | [LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ) |
 | [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) | compiler.h からの取り込み | 解決済み | Q-011、Q-014、Q-025 | [LADR-006](261216-cplat-utility-macros-lightadr.md#ladr-006-置き場所と名前) |
+| [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) | 測定で見つかった属性のない 2 関数 | 未回答 | Q-005、Q-018 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -218,6 +222,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-17 19:36 | 版 1 の回答の反映と版 2 の作成 | [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐) の回答を反映し、Q-023 以外を解決済みにしました。簡易 ADR を作成しました (LADR-001 から LADR-010)。Q-023 の補足と Q-009、Q-015 の回答から一意に決まらない点を、Q-025 から Q-027 として追加しました (版 2) |
 | 2026-12-17 19:44 | 版 2 の回答の反映と版 3 の作成 | [Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所) (B)、[Q-026](261216-cplat-utility-macros-discussion.md#q-026-testfw-の書式のマクロの新しい名前) (A)、[Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲) (B) の回答を反映し、Q-023 も解決済みにしました。Q-027 の Context の「生成物は cplat に依存しない契約」は誤りで、struct-meta の生成コードはすでに libcplat に依存していると分かりました。3 ヘッダーへの分割で生じる取り込みの扱いを [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) として追加しました (版 3) |
 | 2026-12-17 19:46 | 版 3 の回答の反映と第 1 ゲートの通過 | [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) (A) の回答を反映し、全質問が解決しました (版 4)。6 観点を確認済みとし、第 1 ゲートを自動通過しました。WBS 3.1 (属性の追加で新しく出る警告の件数の測定) を kiro-cli に委譲しました (`--trust-all-tools` で起動) |
+| 2026-12-17 21:17 | WBS 3.1 の完了と Q-029 の追加 | kiro-cli の測定で、6 関数の新しい警告は 0 件でした (最終仕様に記載)。6 関数のほかに属性のない 2 関数が見つかったため、[Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) を追加しました (版 5) |
 
 ## 反映と検証の記録
 

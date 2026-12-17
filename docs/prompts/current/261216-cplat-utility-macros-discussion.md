@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-16 18:03:10 JST
+最終更新日時: 2026-12-17 21:17:12 JST
 最終更新エージェント: claude code (Fable)
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md` (削除あり)
@@ -1541,3 +1541,55 @@ override-sample のテストと porter の製品コードに加えて、struct-m
 **Related**
 
 関連する質問は [Q-011](#q-011-新設マクロの置き場所)、[Q-014](#q-014-旧名の互換定義)、[Q-025](#q-025-属性以外のマクロの置き場所) です。
+
+### Q-029 測定で見つかった属性のない 2 関数
+
+**Status**
+
+未回答
+
+**Question**
+
+[Q-005](#q-005-書式の属性の付け漏れの扱い) の 6 関数のほかに見つかった、書式の検査の属性のない 2 関数にも、この案件で属性を付けますか?
+
+**Context**
+
+- **経緯と背景**: 作業 WBS の 3.1 で、6 関数に属性を付けた場合の新しい警告を測りました (Linux の GCC。479 の翻訳単位、呼び出しは約 570 か所)。新しく出る警告は 0 件でした。測定の中で、6 関数に含まれていない次の 2 関数にも属性がないことが分かりました。どちらも `va_list` を受け取る形で、属性は `format(printf, 書式の位置, 0)` になります。
+
+| 関数 | 宣言 | 公開の区分 |
+| --- | --- | --- |
+| `cplat_tracer_vwritef_at` | `app/cplat/prod/include/cplat/trace/tracer.h` | 公開 API |
+| `cplat_internal_vformat_path` | `app/cplat/prod/include_internal/cplat/crt/path_format.h` | cplat の内部 |
+
+- **事実**: 同じ形の `cplat_tracer_vwrite_hexf_at` は、6 関数に含まれています。`va_list` の形の属性は、呼び出し側の引数を検査しません。書式の文字列のリテラルの妥当性と、書式を受け取る側の関数の中での `-Wformat-nonliteral` の判定に効きます。新しい警告が出るかは、2 関数を加えて測り直して確かめます。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A: 2 関数にも付ける */
+CPLAT_EXPORT int CPLAT_API cplat_tracer_vwritef_at(cplat_tracer *handle, cplat_trace_level level,
+                                                   const cplat_utc_time *timestamp,
+                                                   CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
+    CPLAT_PRINTF_FORMAT(4, 0);
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 2 関数にも付けます (付け漏れは 8 関数になります)。新しく出た警告は、同じ案件で直します。
+- [ ] B: 公開 API の `cplat_tracer_vwritef_at` だけに付けます。内部の関数は残課題一覧に記録します。
+- [ ] C: 付けません。残課題一覧に記録します。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: [Q-005](#q-005-書式の属性の付け漏れの扱い) の回答の趣旨 (付け漏れをこの案件ですべて直す) を優先しました。  
+理由: 2 関数は 6 関数の調査で見落としたもので、付け漏れである点は同じです。同じ形の `cplat_tracer_vwrite_hexf_at` に付けて `cplat_tracer_vwritef_at` に付けないと、規範に例外が生じます。内部の関数も、書式を組み立てる経路の検査に役立ちます。
+
+**Related**
+
+関連する質問は [Q-005](#q-005-書式の属性の付け漏れの扱い)、[Q-018](#q-018-属性の追加で増える警告の扱い) です。

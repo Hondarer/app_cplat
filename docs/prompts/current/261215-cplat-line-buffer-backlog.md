@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-17 19:33:44 JST
+最終更新日時: 2026-12-17 21:14:11 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-line-buffer-overview.md`、`261215-cplat-line-buffer-design.md`、`261215-cplat-line-buffer-discussion.md`、`261215-cplat-line-buffer-lightadr.md` (削除あり)
-下流文書: (この残課題一覧を対策する継続作業の生成物パスを追記。未作成・削除あり)
+下流文書: `../../../../../framework/testfw/docs/prompts/current/261217-testfw-mock-teardown-race-overview.md` ほか同じ案件の文書 (未作成・削除あり)
 再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。「整理状態」が「随時追記中」なら第 3 ゲート前に整理します。残課題を対策する場合は新規案件として開始し、このファイルは削除せず継続作業の進行に合わせて随時更新します。
 -->
 
@@ -51,3 +51,7 @@ CI 49497729181 (root 4e315e39) の ol8 のジョブで、`ipcClientTest.ClientOp
 ### 推奨される対応策
 
 根本の対策として、mock の呼び出し口で実行中の呼び出しを数え、mock のデストラクターが登録を解除した後に、その数が 0 になるまで待つようにします。mock の呼び出し口は `framework/testfw` のマクロとラッパーで作られるため、testfw の共通の改修になり、cplat 以外の mock にも効きます。根本の対策を入れるまでの間は、サーバーの稼働中に mock を作るテストで、mock を作る前にサーバーを止めることで回避できます。
+
+### 継続作業での経緯と対処
+
+2026-12-17 に、testfw の継続案件 `261217-testfw-mock-teardown-race` (`framework/testfw/docs/prompts/current/`) で検討を始めました。状態は検討中です。
