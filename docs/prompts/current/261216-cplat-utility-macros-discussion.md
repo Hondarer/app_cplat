@@ -17,7 +17,7 @@
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -45,12 +45,19 @@ CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size, const ch
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) コンパイラや OS で書き方が変わるものに限ります。標準の C で書ける便利マクロは、この案件に入れません。
-- [ ] B: 標準の C で書ける便利マクロも範囲に入れます。入れるものは [Q-009](#q-009-標準-c-で書ける便利マクロの採否) で選びます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) コンパイラや OS で書き方が変わるものに限ります。標準の C で書ける便利マクロは、この案件に入れません。
+- ✅ B: 標準の C で書ける便利マクロも範囲に入れます。入れるものは [Q-009](#q-009-標準-c-で書ける便利マクロの採否) で選びます。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+標準の C で書ける便利マクロも範囲に含めます。採否は [Q-009](#q-009-標準-c-で書ける便利マクロの採否) の回答 (B と C) で決まります。補足はありません。反映先は LADR-001 です。
 
 **Recommendation**
 
@@ -66,7 +73,7 @@ CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size, const ch
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -116,12 +123,19 @@ CPLAT_EXPORT int CPLAT_API cplat_vsnprintf(char *dest, size_t dest_size, const c
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `CPLAT_PRINTF_FORMAT` と `CPLAT_SCANF_FORMAT` を置きます (名前と置き場所は [Q-011](#q-011-新設マクロの置き場所) と [Q-012](#q-012-新設マクロの接頭辞) で決めます)。
-- [ ] B: 置きません。現状の直書きを続けます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `CPLAT_PRINTF_FORMAT` と `CPLAT_SCANF_FORMAT` を置きます (名前と置き場所は [Q-011](#q-011-新設マクロの置き場所) と [Q-012](#q-012-新設マクロの接頭辞) で決めます)。
+- ➖ B: 置きません。現状の直書きを続けます。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+`CPLAT_PRINTF_FORMAT` と `CPLAT_SCANF_FORMAT` を置きます。接頭辞は [Q-012](#q-012-新設マクロの接頭辞) の A と一致し、置き場所は [Q-011](#q-011-新設マクロの置き場所) の B (`cplat/base/attribute.h`) です。反映先は LADR-002 です。
 
 **Recommendation**
 
@@ -137,7 +151,7 @@ CPLAT_EXPORT int CPLAT_API cplat_vsnprintf(char *dest, size_t dest_size, const c
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -163,12 +177,19 @@ CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRIN
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 置きません。`/analyze` の導入を残課題一覧に記録し、導入する案件で注釈を加えます。
-- [ ] B: 置きます。21 か所と付け漏れの関数の引数に注釈を付けます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) 置きません。`/analyze` の導入を残課題一覧に記録し、導入する案件で注釈を加えます。
+- ✅ B: 置きます。21 か所と付け漏れの関数の引数に注釈を付けます。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+SAL の注釈を包むマクロ (`CPLAT_PRINTF_FORMAT_STRING` と `CPLAT_SCANF_FORMAT_STRING`) も置き、21 か所と付け漏れの関数の引数に付けます。現在のビルドは `/analyze` を使わないため、注釈は検査されません。この点は、推奨の理由に示した事実のままです。反映先は LADR-002 です。
 
 **Recommendation**
 
@@ -184,7 +205,7 @@ CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRIN
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -199,12 +220,19 @@ CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRIN
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `CPLAT_COUNTOF` と同じく、GCC と Clang の両方で属性に展開します。
-- [ ] B: 現状の書式の属性と同じく、GCC だけで属性に展開します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `CPLAT_COUNTOF` と同じく、GCC と Clang の両方で属性に展開します。
+- ➖ B: 現状の書式の属性と同じく、GCC だけで属性に展開します。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+GCC と Clang の両方で属性に展開します。`CPLAT_COUNTOF` の分岐と一致します。反映先は LADR-003 です。
 
 **Recommendation**
 
@@ -220,7 +248,7 @@ CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRIN
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -241,13 +269,20 @@ CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRIN
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 6 関数すべてに付けます。新しく出た警告は、同じ案件で呼び出し側を直します。
-- [ ] B: cplat の 3 関数だけに付けます。ほかの app の 3 関数は残課題一覧に記録します。
-- [ ] C: 付けません。マクロの追加と、既存の 21 か所の置き換えだけを行います。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 6 関数すべてに付けます。新しく出た警告は、同じ案件で呼び出し側を直します。
+- ➖ B: cplat の 3 関数だけに付けます。ほかの app の 3 関数は残課題一覧に記録します。
+- ➖ C: 付けません。マクロの追加と、既存の 21 か所の置き換えだけを行います。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+付け漏れの 6 関数すべてに属性を付け、新しく出た警告は同じ案件で直します。[Q-018](#q-018-属性の追加で増える警告の扱い) の A と一致します。反映先は LADR-002 です。
 
 **Recommendation**
 
@@ -263,7 +298,7 @@ CPLAT_EXPORT int CPLAT_API cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRIN
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -309,13 +344,20 @@ case SAMPLE_STATE_OPEN:
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `CPLAT_FALLTHROUGH` を置き、porter の 2 か所を置き換えます。
-- [ ] B: 置きません。コメントで示す書き方を規範に定めます。
-- [ ] C: 置きません。規範にも定めません (現状のまま)。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `CPLAT_FALLTHROUGH` を置き、porter の 2 か所を置き換えます。
+- ➖ B: 置きません。コメントで示す書き方を規範に定めます。
+- ➖ C: 置きません。規範にも定めません (現状のまま)。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+`CPLAT_FALLTHROUGH` を置き、porter の 2 か所を置き換えます。C23 の分岐は [Q-024](#q-024-c23-の属性構文への分岐) の B に従います。反映先は LADR-004 です。
 
 **Recommendation**
 
@@ -331,7 +373,7 @@ case SAMPLE_STATE_OPEN:
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -368,13 +410,20 @@ CPLAT_NODISCARD CPLAT_EXPORT int CPLAT_API cplat_strcpy(char *dest, size_t dest_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) この案件では置きません。構文解析に基づく検出 (規範が候補に挙げる clang-tidy の `bugprone-unused-return-value`) の検討とあわせて、残課題一覧に記録します。
-- [ ] B: C++ から取り込んだ場合だけ `[[nodiscard]]` に展開するマクロを置き、cplat の公開関数に付けます。
-- [ ] C: GCC の C でも `warn_unused_result` に展開するマクロを置き、`(void)` による破棄を別の書き方に改めます。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) この案件では置きません。構文解析に基づく検出 (規範が候補に挙げる clang-tidy の `bugprone-unused-return-value`) の検討とあわせて、残課題一覧に記録します。
+- ➖ B: C++ から取り込んだ場合だけ `[[nodiscard]]` に展開するマクロを置き、cplat の公開関数に付けます。
+- ➖ C: GCC の C でも `warn_unused_result` に展開するマクロを置き、`(void)` による破棄を別の書き方に改めます。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
-その他の回答 / 補足:
+その他の回答 / 補足: (void) による破棄を許容し、検査しないとして Backlog に残さない。
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+選択肢にチェックはなく、補足の自由回答「`(void)` による破棄を許容し、検査しない。残課題一覧にも残さない」が回答です。戻り値の無視を警告するマクロは置かず、検出の手段の検討を残課題一覧にも記録しません。選択肢 A の前半 (置かない) と同じで、後半 (残課題一覧への記録) を行わない内容として一意に解釈できます。反映先は LADR-005 です。
 
 **Recommendation**
 
@@ -390,7 +439,7 @@ CPLAT_NODISCARD CPLAT_EXPORT int CPLAT_API cplat_strcpy(char *dest, size_t dest_
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -417,13 +466,20 @@ if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) この案件に入れません。検査付きの演算の関数を追加する別の案件として、残課題一覧に記録します。
-- [ ] B: この案件に入れ、関数として設計します。
-- [ ] C: 入れません。残課題一覧にも記録しません (規範の現状のまま)。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) この案件に入れません。検査付きの演算の関数を追加する別の案件として、残課題一覧に記録します。
+- ➖ B: この案件に入れ、関数として設計します。
+- ✅ C: 入れません。残課題一覧にも記録しません (規範の現状のまま)。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+整数のオーバーフロー検査のマクロは入れず、残課題一覧にも記録しません。反映先は LADR-005 です。
 
 **Recommendation**
 
@@ -439,7 +495,7 @@ if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -462,17 +518,24 @@ if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
 
 選択方式: 複数選択
 
-- [ ] A: (推奨) どれも置きません。
-- [ ] B: stringify と連結
-- [ ] C: メンバーの大きさ
-- [ ] D: `container_of`
-- [ ] E: MIN と MAX
-- [ ] F: 切り上げと整列
-- [ ] G: ビットの定数
-- [ ] H: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) どれも置きません。
+- ✅ B: stringify と連結
+- ✅ C: メンバーの大きさ
+- ➖ D: `container_of`
+- ➖ E: MIN と MAX
+- ➖ F: 切り上げと整列
+- ➖ G: ビットの定数
+- ➖ H: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+複数選択で、B (stringify と連結) と C (メンバーの大きさ) を置きます。[Q-001](#q-001-案件の範囲の境界) の B と整合します。マクロの名前は Context の理想の形 (`CPLAT_STRINGIFY`、`CPLAT_CONCAT`、`CPLAT_SIZEOF_MEMBER`) とし、接頭辞は [Q-012](#q-012-新設マクロの接頭辞) の A と一致します。置き場所は、[Q-011](#q-011-新設マクロの置き場所) が属性のマクロだけを扱っていたため、[Q-025](#q-025-属性以外のマクロの置き場所) で確認します。既存の使用箇所の移行の範囲は、[Q-015](#q-015-既存の直書きの移行範囲) が処理系の属性だけを扱っていたため、[Q-027](#q-027-標準-c-の便利マクロの移行範囲) で確認します。反映先は LADR-001 です。
 
 **Recommendation**
 
@@ -488,7 +551,7 @@ if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -521,19 +584,26 @@ if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
 
 選択方式: 複数選択
 
-- [ ] A: (推奨) 検討に戻すものはありません。
-- [ ] B: 未使用の引数と変数
-- [ ] C: 廃止の印
-- [ ] D: `likely` と `unlikely`
-- [ ] E: `alignof` と `alignas`
-- [ ] F: デバッグ ブレーク
-- [ ] G: 到達しない箇所
-- [ ] H: ビット演算の組み込み
-- [ ] I: 警告の抑止の `#pragma`
-- [ ] J: その他 (表のほかの候補、または表にない候補)
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 検討に戻すものはありません。
+- ➖ B: 未使用の引数と変数
+- ➖ C: 廃止の印
+- ➖ D: `likely` と `unlikely`
+- ➖ E: `alignof` と `alignas`
+- ➖ F: デバッグ ブレーク
+- ➖ G: 到達しない箇所
+- ➖ H: ビット演算の組み込み
+- ➖ I: 警告の抑止の `#pragma`
+- ➖ J: その他 (表のほかの候補、または表にない候補)
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+検討に戻す候補はありません。反映先は LADR-005 です。
 
 **Recommendation**
 
@@ -549,7 +619,7 @@ if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -575,12 +645,19 @@ if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `cplat/base/compiler.h` に集めます。
-- [ ] B: 新しいヘッダー (`cplat/base/attribute.h`) に、新設のマクロと既存の属性のマクロを移します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) `cplat/base/compiler.h` に集めます。
+- ✅ B: 新しいヘッダー (`cplat/base/attribute.h`) に、新設のマクロと既存の属性のマクロを移します。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+新しいヘッダー `cplat/base/attribute.h` に、新設の属性のマクロと既存の属性のマクロ (`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL`。[Q-013](#q-013-既存マクロの改名の範囲) により `CPLAT_` 付きに改名) を移します。`compiler.h` には判定マクロを残します。属性以外のマクロ (`CPLAT_COUNTOF` と [Q-009](#q-009-標準-c-で書ける便利マクロの採否) のマクロ) の置き場所は、[Q-025](#q-025-属性以外のマクロの置き場所) で確認します。反映先は LADR-006 です。
 
 **Recommendation**
 
@@ -596,7 +673,7 @@ if (cplat_size_add(header_size, body_size, &total_size) != CPLAT_OK)
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -624,12 +701,19 @@ FALLTHROUGH;
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `CPLAT_` を付けます (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`、`CPLAT_FALLTHROUGH`)。cplat の規範の「新設する同種のマクロ」の文言を、これに合わせて改めます。
-- [ ] B: `CPLAT_` を付けません。cplat の規範の現在の文言に従います。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `CPLAT_` を付けます (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`、`CPLAT_FALLTHROUGH`)。cplat の規範の「新設する同種のマクロ」の文言を、これに合わせて改めます。
+- ➖ B: `CPLAT_` を付けません。cplat の規範の現在の文言に従います。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+新設のマクロに `CPLAT_` を付け、cplat の規範の「新設する同種のマクロ」の文言を改めます。反映先は LADR-006 です。
 
 **Recommendation**
 
@@ -645,7 +729,7 @@ FALLTHROUGH;
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -685,14 +769,21 @@ CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 宣言に付ける 4 つ (`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL`) を `CPLAT_` 付きに改名します。判定マクロ (`COMPILER_*`、`PLATFORM_*`、`ARCH_NAME`) は維持します。
-- [ ] B: 改名しません。新設のマクロだけが `CPLAT_` を持ちます。
-- [ ] C: A に加えて、`COMPILER_*` の 5 つも改名します。
-- [ ] D: C に加えて、`PLATFORM_*` と `ARCH_NAME` も改名します。
-- [ ] E: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 宣言に付ける 4 つ (`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL`) を `CPLAT_` 付きに改名します。判定マクロ (`COMPILER_*`、`PLATFORM_*`、`ARCH_NAME`) は維持します。
+- ➖ B: 改名しません。新設のマクロだけが `CPLAT_` を持ちます。
+- ➖ C: A に加えて、`COMPILER_*` の 5 つも改名します。
+- ➖ D: C に加えて、`PLATFORM_*` と `ARCH_NAME` も改名します。
+- ➖ E: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+宣言に付ける 4 つ (`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL`) を `CPLAT_` 付きに改名し、判定マクロ (`COMPILER_*`、`PLATFORM_*`、`ARCH_NAME`) は維持します。反映先は LADR-006 です。
 
 **Recommendation**
 
@@ -708,7 +799,7 @@ CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -722,12 +813,19 @@ CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 残しません。リポジトリの中の利用箇所を、同じ変更ですべて新しい名前に改めます。
-- [ ] B: 残します (旧名を新しい名前の別名として定義します)。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 残しません。リポジトリの中の利用箇所を、同じ変更ですべて新しい名前に改めます。
+- ➖ B: 残します (旧名を新しい名前の別名として定義します)。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+旧名の互換定義は残さず、リポジトリの中の利用箇所を同じ変更ですべて改めます。反映先は LADR-006 です。
 
 **Recommendation**
 
@@ -743,7 +841,7 @@ CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -766,13 +864,20 @@ CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) cplat と、cplat に依存するすべての app (porter を含む) の該当箇所を、同じ変更で置き換えます。testfw は対象外とします。
-- [ ] B: cplat の中だけを置き換えます。ほかの app は残課題一覧に記録します。
-- [ ] C: A に加えて、testfw の `format_attr.h` のマクロの名前も、衝突しない名前に改めます。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) cplat と、cplat に依存するすべての app (porter を含む) の該当箇所を、同じ変更で置き換えます。testfw は対象外とします。
+- ➖ B: cplat の中だけを置き換えます。ほかの app は残課題一覧に記録します。
+- ✅ C: A に加えて、testfw の `format_attr.h` のマクロの名前も、衝突しない名前に改めます。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+cplat と、cplat に依存するすべての app (porter を含む) の処理系の属性の直書きを、同じ変更で置き換えます。あわせて、testfw の `format_attr.h` のマクロの名前を、衝突しない名前に改めます。新しい名前は一意に決まらないため、[Q-026](#q-026-testfw-の書式のマクロの新しい名前) で確認します。反映先は LADR-007 です。
 
 **Recommendation**
 
@@ -788,7 +893,7 @@ CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -810,13 +915,20 @@ CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) cplat の規範で、cplat と cplat に依存する app に義務づけます。共通の規範には、cplat の規範への参照だけを加えます。
-- [ ] B: 義務づけません。`compiler.md` と `api-cheatsheet.md` に使い方を載せるだけにします。
-- [ ] C: 共通の規範で、すべての app に義務づけます。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) cplat の規範で、cplat と cplat に依存する app に義務づけます。共通の規範には、cplat の規範への参照だけを加えます。
+- ➖ B: 義務づけません。`compiler.md` と `api-cheatsheet.md` に使い方を載せるだけにします。
+- ➖ C: 共通の規範で、すべての app に義務づけます。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+cplat の規範で、cplat と cplat に依存する app に使用を義務づけ、共通の規範には cplat の規範への参照だけを加えます。反映先は LADR-008 です。
 
 **Recommendation**
 
@@ -832,7 +944,7 @@ CPLAT_EXPORT CPLAT_NO_RETURN void CPLAT_API cplat_abort_at(/* ... */);
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -854,13 +966,20 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 規範の「検証」に grep のコマンドを載せます。専用のスクリプトは作りません。
-- [ ] B: 専用の検査スクリプトを作り、書式を受け取る宣言に属性がないことをエラーにします。
-- [ ] C: 機械検査を加えません。レビューで確かめます。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 規範の「検証」に grep のコマンドを載せます。専用のスクリプトは作りません。
+- ➖ B: 専用の検査スクリプトを作り、書式を受け取る宣言に属性がないことをエラーにします。
+- ➖ C: 機械検査を加えません。レビューで確かめます。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+規範の「検証」に grep のコマンドを載せ、専用のスクリプトは作りません。反映先は LADR-008 です。
 
 **Recommendation**
 
@@ -876,7 +995,7 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -891,13 +1010,20 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 同じ案件で、すべて解消します (呼び出し側の書式または引数を直します)。件数が多い場合は、最終仕様の承認の前に件数と内訳を示します。
-- [ ] B: 書式と引数の不一致だけを解消します。文字列リテラルでない書式の警告は、該当する関数に属性を付けないことで避けます。
-- [ ] C: 警告が出た関数には属性を付けず、残課題一覧に記録します。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 同じ案件で、すべて解消します (呼び出し側の書式または引数を直します)。件数が多い場合は、最終仕様の承認の前に件数と内訳を示します。
+- ➖ B: 書式と引数の不一致だけを解消します。文字列リテラルでない書式の警告は、該当する関数に属性を付けないことで避けます。
+- ➖ C: 警告が出た関数には属性を付けず、残課題一覧に記録します。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+属性の追加で増える警告は、同じ案件ですべて解消します。件数が多い場合は、最終仕様の承認の前に件数と内訳を示します (WBS 3.1 で測ります)。反映先は LADR-002 です。
 
 **Recommendation**
 
@@ -913,7 +1039,7 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -929,12 +1055,19 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 付けません。公開ヘッダーの宣言の属性だけで検査します。属性を新しく付けた関数 ([Q-005](#q-005-書式の属性の付け漏れの扱い)) について、`mock_cplat` とエクスポート テストがコンパイルできることを確かめます。
-- [ ] B: `delegate_real_*` の宣言にも付けます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 付けません。公開ヘッダーの宣言の属性だけで検査します。属性を新しく付けた関数 ([Q-005](#q-005-書式の属性の付け漏れの扱い)) について、`mock_cplat` とエクスポート テストがコンパイルできることを確かめます。
+- ➖ B: `delegate_real_*` の宣言にも付けます。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+mock の宣言には属性を付けず、属性を新しく付けた関数について `mock_cplat` とエクスポート テストがコンパイルできることを確かめます。反映先は LADR-009 です。
 
 **Recommendation**
 
@@ -950,7 +1083,7 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -978,12 +1111,19 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 使い捨ての確認用のソースで 1 回確かめ、結果を記録します (`CPLAT_COUNTOF` と同じ方式)。
-- [ ] B: 警告またはエラーが出ることを検査するテストを、リポジトリに常設します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 使い捨ての確認用のソースで 1 回確かめ、結果を記録します (`CPLAT_COUNTOF` と同じ方式)。
+- ➖ B: 警告またはエラーが出ることを検査するテストを、リポジトリに常設します。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+使い捨ての確認用のソースで 1 回確かめ、結果を記録します。反映先は LADR-009 です。
 
 **Recommendation**
 
@@ -999,7 +1139,7 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1014,13 +1154,20 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 検討と最終仕様の作成 (フェーズ 1 から 3) は並行して進めます。実装 (フェーズ 4) は、char 配列の容量の案件と公開の定数の改名がコミットされた後に始めます。
-- [ ] B: 実装も並行して進めます。同じファイルの変更は、まとめ役が調整します。
-- [ ] C: char 配列の容量の案件が完了するまで、この案件の検討も止めます。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 検討と最終仕様の作成 (フェーズ 1 から 3) は並行して進めます。実装 (フェーズ 4) は、char 配列の容量の案件と公開の定数の改名がコミットされた後に始めます。
+- ➖ B: 実装も並行して進めます。同じファイルの変更は、まとめ役が調整します。
+- ➖ C: char 配列の容量の案件が完了するまで、この案件の検討も止めます。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+検討と最終仕様の作成は並行して進め、実装は char 配列の容量の案件と公開の定数の改名がコミットされた後に始めます。公開の定数の改名は、2026-12-17 にコミット済みです (char 配列の容量の案件の WBS 4.6 から 4.11)。反映先は LADR-010 です。
 
 **Recommendation**
 
@@ -1036,7 +1183,7 @@ git grep -nE 'const char \*(format|fmt)[a-z_]*, *(\.\.\.|va_list)' -- 'app/*/pro
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1062,13 +1209,20 @@ Table: マクロを用意しない処理と、その書き方
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 判断と理由は、この案件の簡易 ADR と最終仕様に記録します。`compiler.md` には、マクロを用意しない処理の書き方の対応表だけを載せます。
-- [ ] B: この案件の簡易 ADR と最終仕様だけに記録します。正本の文書には載せません。
-- [ ] C: `compiler.md` に、候補ごとの置かない理由も載せます。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 判断と理由は、この案件の簡易 ADR と最終仕様に記録します。`compiler.md` には、マクロを用意しない処理の書き方の対応表だけを載せます。
+- ➖ B: この案件の簡易 ADR と最終仕様だけに記録します。正本の文書には載せません。
+- ➖ C: `compiler.md` に、候補ごとの置かない理由も載せます。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+置かない候補の判断と理由は、この案件の簡易 ADR と最終仕様に記録し、`compiler.md` には、マクロを用意しない処理の書き方の対応表だけを載せます。反映先は LADR-005 です。
 
 **Recommendation**
 
@@ -1084,7 +1238,7 @@ Table: マクロを用意しない処理と、その書き方
 
 **Status**
 
-未回答
+回答済み
 
 **Question**
 
@@ -1099,12 +1253,19 @@ Table: マクロを用意しない処理と、その書き方
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 含めません。名前と置き場所は現状のままとし、未了の確認は char 配列の容量の案件で完了させます。
-- [ ] B: 未了の確認 (MSVC の C++) を、この案件の検証 ([Q-020](#q-020-検証方法)) とあわせて行います。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) 含めません。名前と置き場所は現状のままとし、未了の確認は char 配列の容量の案件で完了させます。
+- ➖ B: 未了の確認 (MSVC の C++) を、この案件の検証 ([Q-020](#q-020-検証方法)) とあわせて行います。
+- ✅ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
-その他の回答 / 補足:
+その他の回答 / 補足: 2 ファイルに分ける決定をしたので、適切な場所に置いてください。
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+「その他」で、補足は「2 ファイルに分ける決定をしたので、適切な場所に置いてください」です。名前 (`CPLAT_COUNTOF`) は変えず、置き場所を [Q-011](#q-011-新設マクロの置き場所) の 2 ファイルの分担に合わせる意図と読めます。ただし、`CPLAT_COUNTOF` は属性ではなく判定マクロでもないため、どちらのファイルが適切かは回答から一意に決まりません。[Q-009](#q-009-標準-c-で書ける便利マクロの採否) の標準の C のマクロも同じ問題を持つため、あわせて [Q-025](#q-025-属性以外のマクロの置き場所) で確認します。未了の確認 (MSVC の C++ でポインターがコンパイル エラーになること) は、2026-12-17 にユーザーが char 配列の容量の案件の全体の検証 (WBS 4.14) の実施を承認したため、その案件で行います。
 
 **Recommendation**
 
@@ -1120,7 +1281,7 @@ Table: マクロを用意しない処理と、その書き方
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1143,12 +1304,19 @@ Table: マクロを用意しない処理と、その書き方
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 持たせません。C17 と C++17 で確かめられる分岐だけを実装します。
-- [ ] B: 持たせます (`CPLAT_COUNTOF` と同じく、将来の標準への分岐を先に用意します)。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: (推奨) 持たせません。C17 と C++17 で確かめられる分岐だけを実装します。
+- ✅ B: 持たせます (`CPLAT_COUNTOF` と同じく、将来の標準への分岐を先に用意します)。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 19:30:13 JST
+
+**Assessment**
+
+新設するマクロのうち、C23 に標準の属性があるもの (`CPLAT_FALLTHROUGH` → `[[fallthrough]]`) に、`__STDC_VERSION__ >= 202311L` の分岐を持たせます。書式の属性には C23 の標準の属性がないため、分岐はありません。対象は「新設するマクロ」で、改名するだけの既存のマクロ ([Q-013](#q-013-既存マクロの改名の範囲)) には分岐を加えません。この環境のコンパイラは C23 の分岐をコンパイルできないため、分岐の正しさは確かめられません。反映先は LADR-004 です。
 
 **Recommendation**
 
@@ -1159,3 +1327,141 @@ Table: マクロを用意しない処理と、その書き方
 **Related**
 
 関連する質問は [Q-006](#q-006-fallthrough-マクロの採否)、[Q-007](#q-007-戻り値の無視の警告の採否) です。
+
+### Q-025 属性以外のマクロの置き場所
+
+**Status**
+
+未回答
+
+**Question**
+
+属性ではないマクロ (`CPLAT_COUNTOF`、`CPLAT_STRINGIFY`、`CPLAT_CONCAT`、`CPLAT_SIZEOF_MEMBER`) は、どのヘッダーに置きますか?
+
+**Context**
+
+- **経緯と背景**: [Q-011](#q-011-新設マクロの置き場所) の B で、属性のマクロを新しいヘッダー `cplat/base/attribute.h` に移し、`compiler.h` に判定マクロを残すことが決まりました。[Q-023](#q-023-cplat_countof-の扱い) の補足は「2 ファイルに分ける決定をしたので、適切な場所に置いてください」です。`CPLAT_COUNTOF` は、関数の宣言や文に付ける属性ではなく、式として使うマクロです。[Q-009](#q-009-標準-c-で書ける便利マクロの採否) で置くことにした 3 つのマクロも、式やトークンを作るマクロです。[Q-011](#q-011-新設マクロの置き場所) の B の例では、`compiler.h` に「判定マクロと `CPLAT_COUNTOF`」と書いていました。
+- **事実**: `CPLAT_COUNTOF` の実装は、C++、C2y の `_Countof`、GCC と Clang、そのほかの処理系で分岐します。`CPLAT_STRINGIFY`、`CPLAT_CONCAT`、`CPLAT_SIZEOF_MEMBER` は、処理系による分岐を持ちません。`compiler.h` は、12 の公開ヘッダーと `platform.h` から取り込まれています。
+- **各案の具体例・コード比較**:
+
+```c
+/* 案 A (推奨): 2 ファイル */
+#include <cplat/base/attribute.h> /* CPLAT_PRINTF_FORMAT、CPLAT_FALLTHROUGH、CPLAT_FORCE_INLINE など */
+#include <cplat/base/compiler.h>  /* 判定マクロ、CPLAT_COUNTOF、CPLAT_STRINGIFY、CPLAT_CONCAT、CPLAT_SIZEOF_MEMBER */
+```
+
+```c
+/* 案 B: 3 ファイル */
+#include <cplat/base/attribute.h> /* 属性のマクロ */
+#include <cplat/base/compiler.h>  /* 判定マクロだけ */
+#include <cplat/base/macro.h>     /* CPLAT_COUNTOF、CPLAT_STRINGIFY、CPLAT_CONCAT、CPLAT_SIZEOF_MEMBER */
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `compiler.h` に置きます。`compiler.h` は「判定マクロと、式やトークンを作るマクロ」、`attribute.h` は「宣言や文に付ける属性」を受け持ちます。
+- [ ] B: 新しいヘッダー `cplat/base/macro.h` に置き、`compiler.h` には判定マクロだけを残します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: ご回答の「2 ファイルに分ける」との一致と、利用側が取り込むヘッダーの少なさを優先しました。  
+理由: `CPLAT_COUNTOF` はすでに `compiler.h` にあり、処理系による分岐を持つため、`compiler.h` の「コンパイラの差異を集約する」役割に当たります。標準の C の 3 つのマクロは 4 つのうち処理系の分岐を持たない側ですが、件数が少なく、別のヘッダーを作るほどの量がありません。B は役割の分担がより明確になりますが、3 ファイルになり、ご回答の 2 ファイルと異なります。
+
+**Related**
+
+関連する質問は [Q-009](#q-009-標準-c-で書ける便利マクロの採否)、[Q-011](#q-011-新設マクロの置き場所)、[Q-023](#q-023-cplat_countof-の扱い) です。
+
+### Q-026 testfw の書式のマクロの新しい名前
+
+**Status**
+
+未回答
+
+**Question**
+
+testfw の `format_attr.h` の 4 つのマクロ (`PRINTF_ATTR`、`SCANF_ATTR`、`PRINTF_FMT`、`SCANF_FMT`) を、どの名前に改めますか?
+
+**Context**
+
+- **経緯と背景**: [Q-015](#q-015-既存の直書きの移行範囲) の C で、testfw の `format_attr.h` のマクロの名前を、衝突しない名前に改めることが決まりました。新しい名前は回答から一意に決まりません。framework は app を参照しないため、testfw は cplat のマクロを使えず、独自の名前が必要です。
+- **事実**: 4 つのマクロは `framework/testfw/include/format_attr.h` で定義され、testfw の `mock_stdio.h` と `test_com.h` が使います (17 行)。app からの使用はありません。testfw の公開ヘッダーには、`TESTFW_` などの共通の接頭辞の慣例はありません。インクルード ガードの `_FORMAT_ATTR_H` は予約識別子で、規範に反するため、名前とあわせて改めます。
+- **各案の具体例・コード比較**:
+
+| 現在の名前 | 案 A (推奨) | 案 B |
+| --- | --- | --- |
+| `PRINTF_ATTR(fmt_index, first_arg)` | `TESTFW_PRINTF_FORMAT(fmt_index, first_arg)` | `TEST_PRINTF_FORMAT(fmt_index, first_arg)` |
+| `SCANF_ATTR(fmt_index, first_arg)` | `TESTFW_SCANF_FORMAT(fmt_index, first_arg)` | `TEST_SCANF_FORMAT(fmt_index, first_arg)` |
+| `PRINTF_FMT` | `TESTFW_PRINTF_FORMAT_STRING` | `TEST_PRINTF_FORMAT_STRING` |
+| `SCANF_FMT` | `TESTFW_SCANF_FORMAT_STRING` | `TEST_SCANF_FORMAT_STRING` |
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `TESTFW_` を付け、cplat の新しい名前と同じ語にします (表の案 A)。
+- [ ] B: `TEST_` を付け、cplat の新しい名前と同じ語にします (表の案 B)。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 設計の統一 (cplat と同じ語) と、名前から定義元が分かることを優先しました。  
+理由: cplat の `CPLAT_PRINTF_FORMAT` などと同じ語にすると、両方を読む人が意味を取り違えません。`TESTFW_` はフレームワークの名前そのもので、定義元が分かります。`TEST_` は、gtest のマクロ (`TEST`、`TEST_F`) や各 app のテストの名前と紛れやすい語です。
+
+**Related**
+
+関連する質問は [Q-003](#q-003-sal-の書式注釈の採否)、[Q-015](#q-015-既存の直書きの移行範囲) です。
+
+### Q-027 標準 C の便利マクロの移行範囲
+
+**Status**
+
+未回答
+
+**Question**
+
+新設する標準の C のマクロ (`CPLAT_STRINGIFY`、`CPLAT_CONCAT`、`CPLAT_SIZEOF_MEMBER`) について、既存の同じ処理を、どの範囲まで置き換えますか?
+
+**Context**
+
+- **経緯と背景**: [Q-015](#q-015-既存の直書きの移行範囲) は処理系の属性の直書きだけを扱っており、[Q-009](#q-009-標準-c-で書ける便利マクロの採否) で置くことにしたマクロの既存の箇所の移行は決まっていません。[Q-016](#q-016-規範での使用の義務づけ) の A で、cplat と cplat に依存する app に新設のマクロの使用を義務づけます。
+- **事実**: 既存の同じ処理は次のとおりです (2026-12-17 の確定版に対する `git grep`)。版 1 の調査で挙げた cplat の非公開の `CPLAT_DLL_PP_CAT` は、現在の cplat にはありません。
+
+| 場所 | 現状 | 件数 | cplat への依存 |
+| --- | --- | --- | --- |
+| override-sample のテスト | `TOSTRING` と `_STRINGIFY` (予約識別子で規範違反) | 1 ファイル | あり |
+| porter の製品コード | `sizeof(((type *)0)->member)` | 3 行 | あり |
+| struct-meta の生成器の出力 | `sizeof(((type *)0)->member)` | 2 行 | 生成物は cplat に依存しない契約 |
+| testfw | `CAT` | 1 か所 | framework は app を参照しない |
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) override-sample のテストと porter の製品コードを置き換えます。struct-meta の生成器の出力と testfw は、cplat に依存できないため、そのままにします。
+- [ ] B: A に加えて、struct-meta の生成器の出力も、cplat のマクロを使う形に改めます (生成物が cplat に依存するようになります)。
+- [ ] C: 置き換えません。新しく書くコードだけで使います。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 規範を新設したら既存のコードも同じ変更で移行する方針と、依存の向きの制約に従いました。  
+理由: cplat に依存するコードは、義務づけ ([Q-016](#q-016-規範での使用の義務づけ)) の対象になるため、同じ変更で移行しないと規範に反したまま残ります。override-sample の `_STRINGIFY` の規範違反も、この移行で解消します。struct-meta の生成物は cplat に依存しない契約を持ち、testfw は app を参照しないため、置き換えられません。B は、生成物の契約の変更を伴うため、この案件の範囲を超えます。
+
+**Related**
+
+関連する質問は [Q-009](#q-009-標準-c-で書ける便利マクロの採否)、[Q-015](#q-015-既存の直書きの移行範囲)、[Q-016](#q-016-規範での使用の義務づけ) です。
