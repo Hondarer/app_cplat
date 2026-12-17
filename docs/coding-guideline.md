@@ -542,6 +542,12 @@ Table: パスを受け取る領域のマクロの使い分け
 - OS から受け取った Windows のパスを利用側へ返す場合は、`cplat_internal_native_path_to_utf8()` で、接頭辞のない `/` 区切りの形へ戻します。
 - OS の仕様で長さが `MAX_PATH` に限られる値 (ボリュームの名前、ファイル システムの名前、システム ディレクトリ) を受ける領域は、この規則の対象外です。
 
+### 配列の要素数
+
+配列の要素数は、`CPLAT_COUNTOF(array)` で求めます。`sizeof(a) / sizeof(a[0])` を直接書きません。  
+`CPLAT_COUNTOF` は `cplat/base/compiler.h` に定義します。結果は `size_t` の整数定数式で、ポインターを渡すとコンパイル エラーになる処理系 (GCC、Clang、C++) があります。MSVC の C ではポインターを検出しないため、レビューで確かめます。  
+要素が 1 [byte] の `char` の配列の容量には、`CPLAT_COUNTOF` ではなく `sizeof(配列)` を使います。仕様は [`compiler.md`](../prod/include/cplat/base/compiler.md) を参照してください。
+
 ### ラッパーがある関数の使用
 
 ラッパーが存在することだけを理由に、`app/` 配下のすべての呼び出しをラッパーへ置き換えることは要求しません。  
@@ -1142,14 +1148,16 @@ Table: 4 バイトの配列 2 個に 2 項目を読む場合の結果
 決まった 3 項目を 1 個ずつ取り出し、残りを項目がなくなるまで取り出します。
 
 ```c
-#define SAMPLE_DEFINE_MAX 8U
+#define SAMPLE_NAME_SIZE 32U /* 名前の容量 [byte] (終端 NUL を含む) */
+#define SAMPLE_DEFINE_SIZE 32U /* 定義名 1 個の容量 [byte] (終端 NUL を含む) */
+#define SAMPLE_DEFINE_MAX_COUNT 8U /* 定義名の個数の上限 */
 
 typedef struct
 {
     uint32_t number;
-    char name[32];
+    char name[SAMPLE_NAME_SIZE];
     uint32_t value;
-    char defines[SAMPLE_DEFINE_MAX][32];
+    char defines[SAMPLE_DEFINE_MAX_COUNT][SAMPLE_DEFINE_SIZE];
     size_t define_count;
 } sample_entry;
 
@@ -1199,7 +1207,7 @@ static int parse_entry_line(char *line, sample_entry *entry_out)
     {
         while ((rc = cplat_line_next_field(&cursor, &field)) == CPLAT_OK)
         {
-            if (entry.define_count >= SAMPLE_DEFINE_MAX)
+            if (entry.define_count >= SAMPLE_DEFINE_MAX_COUNT)
             {
                 rc = SAMPLE_ERR_FIELD_COUNT; /* 定義名が多すぎる */
                 break;

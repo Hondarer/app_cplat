@@ -766,6 +766,7 @@ Table: コンパイラ検出およびインライン制御マクロの対応
 | `__attribute__((noinline))` (GCC) / `__declspec(noinline)` (MSVC) | `NO_INLINE` |
 | `__attribute__((noreturn))` (GCC) / `__declspec(noreturn)` (MSVC) | `NO_RETURN` |
 | `_Thread_local` (C, GCC) / `thread_local` (C++, GCC) / `__declspec(thread)` (MSVC) | `THREAD_LOCAL` |
+| 配列の要素数を求める (`sizeof(a) / sizeof(a[0])`、`_countof`、`_Countof`) | `CPLAT_COUNTOF(array)` (`size_t` の整数定数式。ポインターを渡すとコンパイル エラーになる処理系がある。MSVC の C は検出しない。要素が 1 [byte] の `char` の配列の容量は `sizeof(配列)`) |
 
 ### Windows SDK の取り込み順序 (Windows 専用)
 
