@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-17 19:46:44 JST
+最終更新日時: 2026-12-17 21:29:20 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md`、`261216-cplat-utility-macros-discussion.md` (削除あり)
@@ -67,12 +67,13 @@ cplat の公開ヘッダーは、書式の検査の属性を `#if defined(COMPIL
 
 - `CPLAT_PRINTF_FORMAT(fmt_index, first_arg)` と `CPLAT_SCANF_FORMAT(fmt_index, first_arg)` を置きます。
 - SAL の注釈を包む `CPLAT_PRINTF_FORMAT_STRING` と `CPLAT_SCANF_FORMAT_STRING` を置き、21 か所と付け漏れの関数の書式の引数に付けます。
-- 付け漏れの 6 関数すべてに属性を付けます。
+- 付け漏れの 8 関数すべてに属性を付けます (Q-005 の 6 関数と、測定で見つかった `cplat_tracer_vwritef_at`、`cplat_internal_vformat_path`)。
 - 属性の追加で増える警告は、同じ案件ですべて解消します。件数が多い場合は、最終仕様の承認の前に件数と内訳を示します。
 
 ### 経緯
 
 - 2026-12-17 19:30: [Q-002](261216-cplat-utility-macros-discussion.md#q-002-書式検査マクロの採否) で A、[Q-003](261216-cplat-utility-macros-discussion.md#q-003-sal-の書式注釈の採否) で B、[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) で A、[Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) で A (版 1 の回答)。
+- 2026-12-17 21:25: 警告の測定で、6 関数のほかに属性のない 2 関数 (`cplat_tracer_vwritef_at`、`cplat_internal_vformat_path`) が見つかりました。[Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) で A が選ばれ、対象を 8 関数にしました。8 関数で新しく出る警告は 0 件でした。
 
 ## LADR-003 Clang での展開
 

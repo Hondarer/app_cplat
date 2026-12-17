@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-17 21:17:12 JST
+最終更新日時: 2026-12-17 21:29:20 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md`、`261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md` (削除あり)
@@ -155,7 +155,8 @@ Table: 属性を新しく付ける関数
 
 | 場所 | 関数 |
 | --- | --- |
-| cplat の公開ヘッダー `cplat/trace/tracer.h` | `cplat_tracer_writef_at`、`cplat_tracer_write_hexf_at`、`cplat_tracer_vwrite_hexf_at` |
+| cplat の公開ヘッダー `cplat/trace/tracer.h` | `cplat_tracer_writef_at`、`cplat_tracer_vwritef_at`、`cplat_tracer_write_hexf_at`、`cplat_tracer_vwrite_hexf_at` |
+| cplat の内部ヘッダー `cplat/crt/path_format.h` | `cplat_internal_vformat_path` |
 | porter の内部ヘッダー `porter/infra/potr_trace.h` | `potr_internal_trace_socket_failure_at` |
 | override-sample の公開ヘッダー `base/base_spec.h` | `base_console_output` |
 | struct-meta の内部ヘッダー `struct_meta/parse/diagnostic.h` | `struct_meta_internal_diagnose` |
@@ -164,16 +165,18 @@ Table: 属性を新しく付ける関数
 
 ### 新しく出る警告
 
-6 関数に属性を付けた場合の新しい警告を、Linux の GCC で測りました。ビルドの警告のフラグ (`-Wall -Wextra -Wformat=2` ほか) で、cplat、porter、override-sample、service-sample、struct-meta の製品とテストの 479 の翻訳単位 (C 349、C++ 130) を、属性のない状態と属性を付けた状態で比べました。マクロを経由する呼び出しを含め、呼び出しは約 570 か所です。
+属性を付けた場合の新しい警告を、Linux の GCC で測りました。6 関数 (`cplat_tracer_vwritef_at` と `cplat_internal_vformat_path` を除く) は、ビルドの警告のフラグ (`-Wall -Wextra -Wformat=2` ほか) で、cplat、porter、override-sample、service-sample、struct-meta の製品とテストの 479 の翻訳単位 (C 349、C++ 130) を、属性のない状態と属性を付けた状態で比べました。マクロを経由する呼び出しを含め、呼び出しは約 570 か所です。`cplat_tracer_vwritef_at` と `cplat_internal_vformat_path` は、宣言と呼び出しを含む cplat の 6 つのソース (`tracer.c`、`path_format.c` と、パスの書式を受け取る crt の 4 つのソース) と、C++ からの呼び出しの形を再現した確認用のソースで測りました。
 
 | 関数 | 属性 | 新しい警告 |
 | --- | --- | --- |
 | `cplat_tracer_writef_at` | `(4, 5)` | 0 |
+| `cplat_tracer_vwritef_at` | `(4, 0)` | 0 |
 | `cplat_tracer_write_hexf_at` | `(6, 7)` | 0 |
 | `cplat_tracer_vwrite_hexf_at` | `(6, 0)` | 0 |
 | `potr_internal_trace_socket_failure_at` | `(5, 6)` | 0 |
 | `base_console_output` | `(1, 2)` | 0 |
 | `struct_meta_internal_diagnose` | `(3, 4)` | 0 |
+| `cplat_internal_vformat_path` | `(3, 0)` | 0 |
 
 > [!NOTE]
 > Windows 専用のソース (`service_windows.c` など 5 件) と、クロスプラットフォームのソースの Windows 専用の部分は、Linux の GCC ではコンパイルされないため測っていません。`service_windows.c` の 21 か所の呼び出しは目視で確かめ、書式と引数の不一致はありませんでした。MSVC の `_Printf_format_string_` は、コード分析 (`/analyze`) を有効にしたときだけ検査するため、通常のビルドの警告は増えません。

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-17 21:17:12 JST
+最終更新日時: 2026-12-17 21:29:20 JST
 最終更新エージェント: claude code (Fable)
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md` (削除あり)
@@ -1546,7 +1546,7 @@ override-sample のテストと porter の製品コードに加えて、struct-m
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1576,13 +1576,20 @@ CPLAT_EXPORT int CPLAT_API cplat_tracer_vwritef_at(cplat_tracer *handle, cplat_t
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 2 関数にも付けます (付け漏れは 8 関数になります)。新しく出た警告は、同じ案件で直します。
-- [ ] B: 公開 API の `cplat_tracer_vwritef_at` だけに付けます。内部の関数は残課題一覧に記録します。
-- [ ] C: 付けません。残課題一覧に記録します。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 2 関数にも付けます (付け漏れは 8 関数になります)。新しく出た警告は、同じ案件で直します。
+- ➖ B: 公開 API の `cplat_tracer_vwritef_at` だけに付けます。内部の関数は残課題一覧に記録します。
+- ➖ C: 付けません。残課題一覧に記録します。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-17 21:25:08 JST
+
+**Assessment**
+
+A を選択しました。補足はありません。`cplat_tracer_vwritef_at` と `cplat_internal_vformat_path` にも属性を付け、付け漏れの対象は 8 関数になります。2 関数に `format(printf, 4, 0)` と `format(printf, 3, 0)` を付けた複製で、宣言と呼び出しを含む cplat の 6 つのソース (`fcntl_format.c`、`path_format.c`、`stdio_format.c`、`sys_stat_format.c`、`unistd_format.c`、`tracer.c`) を、ビルドと同じ警告のフラグで測り直しました。新しい警告は 0 件でした。C++ の呼び出し (`pathFormatTest.cc` の可変長引数の補助関数と、mock の関数ポインターによる呼び出し) は同じ形を再現した確認用のソースで確かめ、警告は 0 件でした。`va_list` を受け取る形の属性は、呼び出し側の書式がリテラルでなくても `-Wformat-nonliteral` を出しません。反映先は LADR-002 です。
 
 **Recommendation**
 
