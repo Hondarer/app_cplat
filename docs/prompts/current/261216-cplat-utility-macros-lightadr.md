@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-17 19:44:31 JST
+最終更新日時: 2026-12-17 19:46:44 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md`、`261216-cplat-utility-macros-discussion.md` (削除あり)
@@ -144,12 +144,13 @@ porter は意図した fallthrough をコメントで示しています。C23 �
 - [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所) で B、[Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) で A、[Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲) で A、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義) で A が選ばれました。
 - [Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) は「その他」で、補足は「2 ファイルに分ける決定をしたので、適切な場所に置いてください」でした。
 - [Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所) で B (`cplat/base/macro.h` に置き、`compiler.h` には判定マクロだけを残す) が選ばれました。
+- [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) で A (`compiler.h` から取り込まない) が選ばれました。
 
 ### 決定
 
 - 属性のマクロ (新設分と既存分) は、新しいヘッダー `cplat/base/attribute.h` に置きます。
 - 属性ではないマクロ (`CPLAT_COUNTOF`、`CPLAT_STRINGIFY`、`CPLAT_CONCAT`、`CPLAT_SIZEOF_MEMBER`) は、新しいヘッダー `cplat/base/macro.h` に置きます。`CPLAT_COUNTOF` は `compiler.h` から移します。
-- `compiler.h` には判定マクロだけを残します。`compiler.h` から 2 つのヘッダーを取り込むかは確認中です ([Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み))。
+- `compiler.h` には判定マクロだけを残します。`compiler.h` から `attribute.h` と `macro.h` を取り込みません。マクロを使うファイルが、必要なヘッダーを直接取り込みます。既存の利用箇所の取り込みも、同じ変更で改めます。
 - 新設のマクロに `CPLAT_` を付け、cplat の規範の「新設する同種のマクロ」の文言を改めます。
 - `FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL` を `CPLAT_` 付きに改名します。判定マクロ (`COMPILER_*`、`PLATFORM_*`、`ARCH_NAME`) は維持します。
 - 旧名の互換定義は残さず、リポジトリの中の利用箇所を同じ変更ですべて改めます。
@@ -159,6 +160,7 @@ porter は意図した fallthrough をコメントで示しています。C23 �
 
 - 2026-12-17 19:30: [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所) で B、[Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) で A、[Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲) で A、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義) で A、[Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) で C (版 1 の回答)。
 - 2026-12-17 19:43: [Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所) で B (版 2 の回答)。
+- 2026-12-17 19:46: [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) で A (版 3 の回答)。
 
 ## LADR-007 既存の直書きの移行
 
