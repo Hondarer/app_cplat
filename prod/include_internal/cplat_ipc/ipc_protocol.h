@@ -83,19 +83,19 @@ extern "C"
 
     /** @brief 固定長ヘッダーをネットワーク バイト オーダー (32 バイト) へシリアライズします。 */
     void cplat_ipc_internal_frame_encode_header(const cplat_ipc_internal_frame_header *header,
-                                                uint8_t out_bytes[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE]);
+                                                uint8_t out_data[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE]);
 
     /** @brief 32 バイト列からヘッダーをデコードします (検証はしません)。 */
-    void cplat_ipc_internal_frame_decode_header(const uint8_t in_bytes[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE],
+    void cplat_ipc_internal_frame_decode_header(const uint8_t in_data[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE],
                                                 cplat_ipc_internal_frame_header *header_out);
 
     /**
      *  @brief          受信した先頭 8 バイトで `magic` と `version` を検証します。
-     *  @param[in]      prefix_bytes 受信した先頭 @ref CPLAT_IPC_INTERNAL_FRAME_PREFIX_SIZE バイト。
+     *  @param[in]      prefix_data  受信した先頭 @ref CPLAT_IPC_INTERNAL_FRAME_PREFIX_SIZE バイト。
      *  @return         `CPLAT_OK`、`CPLAT_ERR_VERSION_MISMATCH` (`magic` が正しく版だけが異なる)、または
      *                  `CPLAT_ERR_CORRUPT_DATA` (`magic` が不一致) を返します。
      */
-    int cplat_ipc_internal_frame_check_prefix(const uint8_t prefix_bytes[CPLAT_IPC_INTERNAL_FRAME_PREFIX_SIZE]);
+    int cplat_ipc_internal_frame_check_prefix(const uint8_t prefix_data[CPLAT_IPC_INTERNAL_FRAME_PREFIX_SIZE]);
 
     /**
      *  @brief          デコード済みヘッダーを検証します。

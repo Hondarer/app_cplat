@@ -25,7 +25,7 @@
 
 /* Doxygen コメントは、宣言に記載 */
 
-size_t hashtable_hash_key(const cplat_hashtable *ht, const void *key, size_t key_length)
+size_t hashtable_hash_key(const cplat_hashtable *ht, const void *key, size_t key_size)
 {
     uint64_t hash = HASHTABLE_DJB2_INITIAL;
     const unsigned char *p = (const unsigned char *)key;
@@ -45,7 +45,7 @@ size_t hashtable_hash_key(const cplat_hashtable *ht, const void *key, size_t key
         size_t i;
 
         /* 有効長を超える 0 埋めはハッシュに入れない。 */
-        for (i = 0; i < key_length; i++)
+        for (i = 0; i < key_size; i++)
         {
             hash = ((hash << HASHTABLE_DJB2_SHIFT) + hash) + p[i];
         }
@@ -56,7 +56,7 @@ size_t hashtable_hash_key(const cplat_hashtable *ht, const void *key, size_t key
 
 /* Doxygen コメントは、宣言に記載 */
 
-int hashtable_key_equal(const cplat_hashtable *ht, size_t rec, const void *key, size_t key_length)
+int hashtable_key_equal(const cplat_hashtable *ht, size_t rec, const void *key, size_t key_size)
 {
     const char *stored_key = hashtable_entry_key(ht, rec);
 
@@ -66,21 +66,21 @@ int hashtable_key_equal(const cplat_hashtable *ht, size_t rec, const void *key, 
     }
 
     /* 有効長が異なれば、末尾の 0 だけが違うキーも別のキーである。 */
-    if ((size_t)*hashtable_entry_key_length(ht, rec) != key_length)
+    if ((size_t)*hashtable_entry_key_length(ht, rec) != key_size)
     {
         return 0;
     }
 
-    return memcmp(stored_key, key, key_length) == 0;
+    return memcmp(stored_key, key, key_size) == 0;
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int hashtable_key_fits(const cplat_hashtable *ht, const void *key, size_t key_length)
+int hashtable_key_fits(const cplat_hashtable *ht, const void *key, size_t key_size)
 {
     if (ht->hdr->config.key_type == CPLAT_HASHTABLE_FIELD_BINARY)
     {
-        return key_length <= ht->hdr->config.key_size;
+        return key_size <= ht->hdr->config.key_size;
     }
 
     if (ht->hdr->config.key_type == CPLAT_HASHTABLE_FIELD_VARIABLE_STRING)

@@ -508,7 +508,7 @@ TEST_F(promptWindowsTest, preserves_high_surrogate_across_timeout)
     int first = prompt_platform_read_char(&handle_); // [手順] - 続く下位サロゲートを受け取る。
     // Assert 2
     EXPECT_EQ(0xF0, first);                      // [確認_正常系] - 完成した UTF-8 の先頭を返すこと。
-    EXPECT_EQ(4U, handle_.windows_input.length); // [確認_正常系] - 4 バイトへ変換すること。
+    EXPECT_EQ(4U, handle_.windows_input.len);    // [確認_正常系] - 4 バイトへ変換すること。
 }
 
 // 不正なサロゲートの直後に来た ASCII を消費し直すことの確認
@@ -518,7 +518,7 @@ TEST_F(promptWindowsTest, drains_deferred_unit_before_waiting)
     NiceMock<Mock_windows> mock_windows;
     cplat_internal_prompt_edit_utf16_feed(&handle_.windows_input, 0xD800U);
     cplat_internal_prompt_edit_utf16_feed(&handle_.windows_input, 0x41U);
-    handle_.windows_input.offset = handle_.windows_input.length;
+    handle_.windows_input.offset = handle_.windows_input.len;
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 保留中の入力を待機せず処理すること。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, _)).Times(0);
@@ -786,11 +786,11 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
     #include <cplat/crt/stdio_internal.h>
 
 // Windows の内部関数をテスト用に差し替え、引数を確認して mock へ渡す。
-extern "C" int cplat_internal_line_buffer_read(cplat_line_buffer *line, FILE *stream, size_t max_bytes,
-                                               int strip_bom, int count_line, cplat_error *detail)
+extern "C" int cplat_internal_line_buffer_read(cplat_line_buffer *line, FILE *stream, size_t max_size, int strip_bom,
+                                               int count_line, cplat_error *detail)
 {
     EXPECT_EQ(0, strip_bom);
     EXPECT_EQ(0, count_line);
-    return cplat_line_buffer_read(line, stream, max_bytes, detail);
+    return cplat_line_buffer_read(line, stream, max_size, detail);
 }
 #endif

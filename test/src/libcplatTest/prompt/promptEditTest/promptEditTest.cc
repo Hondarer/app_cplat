@@ -348,20 +348,20 @@ TEST_F(promptEditTest, resolve_options_applies_defaults_for_zero)
     // Arrange
     size_t history_max = 0u;
     size_t initial_capacity = 0u;
-    size_t max_bytes = 0u; // [状態] - 解決結果の格納先を用意する。
+    size_t max_size = 0u; // [状態] - 解決結果の格納先を用意する。
 
     // Pre-Assert
 
     // Act
     cplat_internal_prompt_edit_resolve_options(
         0u, 0u, 0u, 128u, &history_max, &initial_capacity,
-        &max_bytes); // [手順] - 要求値をすべて 0、既定初期容量 128 を指定して cplat_internal_prompt_edit_resolve_options() を呼び出す。
+        &max_size); // [手順] - 要求値をすべて 0、既定初期容量 128 を指定して cplat_internal_prompt_edit_resolve_options() を呼び出す。
 
     // Assert
     // [確認_正常系] - history_max が CPLAT_PROMPT_HISTORY_DEFAULT であること。
     EXPECT_EQ((size_t)CPLAT_PROMPT_HISTORY_DEFAULT, history_max);
-    // [確認_正常系] - max_bytes が CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE であること。
-    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE, max_bytes);
+    // [確認_正常系] - max_size が CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE であること。
+    EXPECT_EQ((size_t)CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE, max_size);
     EXPECT_EQ(128u, initial_capacity); // [確認_正常系] - initial_capacity が 128 であること。
 }
 
@@ -371,18 +371,18 @@ TEST_F(promptEditTest, resolve_options_raises_values_below_minimum)
     // Arrange
     size_t history_max = 0u;
     size_t initial_capacity = 0u;
-    size_t max_bytes = 0u; // [状態] - 解決結果の格納先を用意する。
+    size_t max_size = 0u; // [状態] - 解決結果の格納先を用意する。
 
     // Pre-Assert
 
     // Act
     cplat_internal_prompt_edit_resolve_options(
         4u, 1u, 1u, 128u, &history_max, &initial_capacity,
-        &max_bytes); // [手順] - 初期容量と入力上限に 1 を指定して cplat_internal_prompt_edit_resolve_options() を呼び出す。
+        &max_size); // [手順] - 初期容量と入力上限に 1 を指定して cplat_internal_prompt_edit_resolve_options() を呼び出す。
 
     // Assert
     EXPECT_EQ(4u, history_max); // [確認_正常系] - history_max が 4 であること。
-    EXPECT_EQ(2u, max_bytes);   // [確認_正常系] - max_bytes が 2 であること。(下限へ引き上げられたことの確認)
+    EXPECT_EQ(2u, max_size);    // [確認_正常系] - max_size が 2 であること。(下限へ引き上げられたことの確認)
     // [確認_正常系] - initial_capacity が 2 であること。(下限へ引き上げられたことの確認)
     EXPECT_EQ(2u, initial_capacity);
 }
@@ -393,17 +393,17 @@ TEST_F(promptEditTest, resolve_options_clamps_initial_capacity_to_max_bytes)
     // Arrange
     size_t history_max = 0u;
     size_t initial_capacity = 0u;
-    size_t max_bytes = 0u; // [状態] - 解決結果の格納先を用意する。
+    size_t max_size = 0u; // [状態] - 解決結果の格納先を用意する。
 
     // Pre-Assert
 
     // Act
     cplat_internal_prompt_edit_resolve_options(
         4u, 64u, 16u, 128u, &history_max, &initial_capacity,
-        &max_bytes); // [手順] - 初期容量 64、入力上限 16 を指定して cplat_internal_prompt_edit_resolve_options() を呼び出す。
+        &max_size); // [手順] - 初期容量 64、入力上限 16 を指定して cplat_internal_prompt_edit_resolve_options() を呼び出す。
 
     // Assert
-    EXPECT_EQ(16u, max_bytes); // [確認_正常系] - max_bytes が 16 であること。
+    EXPECT_EQ(16u, max_size); // [確認_正常系] - max_size が 16 であること。
     // [確認_正常系] - initial_capacity が 16 であること。(入力上限へ丸められたことの確認)
     EXPECT_EQ(16u, initial_capacity);
 }

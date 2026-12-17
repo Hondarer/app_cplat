@@ -40,7 +40,7 @@ TEST_P(promptEditUtf16Test, decodes_units_without_losing_following_input)
         cplat_internal_prompt_edit_utf16_feed(&input, unit); // [手順] - コード単位を入力する。
         while (true)
         {
-            while (input.offset < input.length)
+            while (input.offset < input.len)
             {
                 actual.push_back(static_cast<char>(input.bytes[input.offset++]));
             }

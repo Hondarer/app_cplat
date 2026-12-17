@@ -241,22 +241,22 @@ DWORD WINAPI path_test_resolver_failing(DWORD, LPWSTR)
     return 0U;
 }
 
-DWORD WINAPI path_test_resolver_custom_system_temp(DWORD buffer_length, LPWSTR buffer)
+DWORD WINAPI path_test_resolver_custom_system_temp(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kPath[] = L"C:\\CustomSystemTemp\\";
     const DWORD len = (DWORD)(sizeof(kPath) / sizeof(kPath[0]) - 1U);
-    if (buffer != nullptr && buffer_length > len)
+    if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, kPath, sizeof(kPath));
     }
     return len;
 }
 
-DWORD WINAPI path_test_resolver_default_system_temp(DWORD buffer_length, LPWSTR buffer)
+DWORD WINAPI path_test_resolver_default_system_temp(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kPath[] = L"C:\\Windows\\SystemTemp\\";
     const DWORD len = (DWORD)(sizeof(kPath) / sizeof(kPath[0]) - 1U);
-    if (buffer != nullptr && buffer_length > len)
+    if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, kPath, sizeof(kPath));
     }

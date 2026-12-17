@@ -46,8 +46,8 @@ static void resolve_temp_path_fn(void);
 static DWORD call_temp_path_api(DWORD capacity, LPWSTR buffer);
 static int read_env(const wchar_t *name, wchar_t *stack_buffer, DWORD stack_capacity, const wchar_t **value_out,
                     wchar_t **heap_out, cplat_error *detail_out);
-static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *length_out, cplat_error *detail_out);
-static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_error *detail_out);
+static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *wchar_len_out, cplat_error *detail_out);
+static int get_long_env_temp_dir(wchar_t **dir_out, size_t *wchar_len_out, cplat_error *detail_out);
 
 /*
  * 一時ディレクトリ取得 API の解決状態。s_resolved_fn は関数ポインターであり、ヒープ確保ではない。
@@ -68,7 +68,7 @@ void cplat_internal_temp_dir_set_resolver_for_test(cplat_internal_temp_path_w_fn
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_error *detail_out)
+int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *wchar_len_out, cplat_error *detail_out)
 {
     DWORD capacity;
     wchar_t *buffer;
@@ -81,9 +81,9 @@ int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_e
 
     *dir_out = NULL;
 
-    if (length_out != NULL)
+    if (wchar_len_out != NULL)
     {
-        *length_out = 0U;
+        *wchar_len_out = 0U;
     }
 
     /*
@@ -93,7 +93,7 @@ int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_e
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2w
      */
     {
-        const int long_rc = get_long_env_temp_dir(dir_out, length_out, detail_out);
+        const int long_rc = get_long_env_temp_dir(dir_out, wchar_len_out, detail_out);
 
         if (long_rc != CPLAT_OK || *dir_out != NULL)
         {
@@ -139,9 +139,9 @@ int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_e
             buffer[written] = L'\0';
             *dir_out = buffer;
 
-            if (length_out != NULL)
+            if (wchar_len_out != NULL)
             {
-                *length_out = (size_t)written;
+                *wchar_len_out = (size_t)written;
             }
 
             return cplat_internal_error_report_success(detail_out);
@@ -266,13 +266,13 @@ static int read_env(const wchar_t *name, wchar_t *stack_buffer, DWORD stack_capa
 /*
  * GetFullPathNameW で絶対パスを、確保した領域へ求める。
  */
-static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *length_out, cplat_error *detail_out)
+static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *wchar_len_out, cplat_error *detail_out)
 {
     DWORD capacity;
     int attempt;
 
     *full_out = NULL;
-    *length_out = 0U;
+    *wchar_len_out = 0U;
 
     /*
      * バッファーに NULL と 0 を渡すと、終端を含む必要な要素数が返る。
@@ -309,7 +309,7 @@ static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *
         if (written < capacity)
         {
             *full_out = buffer;
-            *length_out = (size_t)written;
+            *wchar_len_out = (size_t)written;
             return CPLAT_OK;
         }
 
@@ -326,14 +326,14 @@ static int get_full_path_alloc(const wchar_t *path, wchar_t **full_out, size_t *
  * 超えない場合と、環境変数の定義がない場合は、CPLAT_OK を返して *dir_out を NULL のままにする。
  * 短い場合はヒープを確保しない (OS の関数の経路の確保の回数を変えないため)。
  */
-static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_error *detail_out)
+static int get_long_env_temp_dir(wchar_t **dir_out, size_t *wchar_len_out, cplat_error *detail_out)
 {
     wchar_t value_stack[TEMP_DIR_STACK_WCHAR_COUNT];
     wchar_t full_stack[TEMP_DIR_STACK_WCHAR_COUNT];
     const wchar_t *value = NULL;
     wchar_t *value_heap = NULL;
     wchar_t *full = NULL;
-    size_t full_length;
+    size_t full_wchar_len;
     size_t total;
     DWORD written;
     int rc;
@@ -360,9 +360,9 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_er
 
     if (written < (DWORD)TEMP_DIR_STACK_WCHAR_COUNT)
     {
-        full_length = (size_t)written;
-        total = full_length;
-        if (full_stack[full_length - 1U] != L'\\' && full_stack[full_length - 1U] != L'/')
+        full_wchar_len = (size_t)written;
+        total = full_wchar_len;
+        if (full_stack[full_wchar_len - 1U] != L'\\' && full_stack[full_wchar_len - 1U] != L'/')
         {
             total += 1U;
         }
@@ -373,17 +373,17 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_er
             return CPLAT_OK;
         }
 
-        full = (wchar_t *)cplat_malloc((full_length + 2U) * sizeof(wchar_t));
+        full = (wchar_t *)cplat_malloc((full_wchar_len + 2U) * sizeof(wchar_t));
         if (full == NULL)
         {
             cplat_free(value_heap);
             return cplat_internal_error_report_errno(detail_out, ENOMEM);
         }
-        memcpy(full, full_stack, (full_length + 1U) * sizeof(wchar_t));
+        memcpy(full, full_stack, (full_wchar_len + 1U) * sizeof(wchar_t));
     }
     else
     {
-        rc = get_full_path_alloc(value, &full, &full_length, detail_out);
+        rc = get_full_path_alloc(value, &full, &full_wchar_len, detail_out);
         if (rc != CPLAT_OK)
         {
             cplat_free(value_heap);
@@ -393,19 +393,19 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *length_out, cplat_er
 
     cplat_free(value_heap);
 
-    total = full_length;
-    if (full_length == 0U || (full[full_length - 1U] != L'\\' && full[full_length - 1U] != L'/'))
+    total = full_wchar_len;
+    if (full_wchar_len == 0U || (full[full_wchar_len - 1U] != L'\\' && full[full_wchar_len - 1U] != L'/'))
     {
         /* OS の関数の結果と同じく、末尾を区切りにする。領域は区切りの 1 要素を含めて確保済み。 */
-        full[full_length] = L'\\';
-        full[full_length + 1U] = L'\0';
+        full[full_wchar_len] = L'\\';
+        full[full_wchar_len + 1U] = L'\0';
         total += 1U;
     }
 
     *dir_out = full;
-    if (length_out != NULL)
+    if (wchar_len_out != NULL)
     {
-        *length_out = total;
+        *wchar_len_out = total;
     }
 
     return cplat_internal_error_report_success(detail_out);

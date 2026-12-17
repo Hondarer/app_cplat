@@ -80,18 +80,18 @@ void prompt_line_clear(cplat_line_buffer *line)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int prompt_line_store(cplat_line_buffer *line, const char *text, const size_t length)
+int prompt_line_store(cplat_line_buffer *line, const char *text, const size_t len)
 {
-    const size_t required = length + 1U;
+    const size_t required = len + 1U;
 
     if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->size, required, required) != 0)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    memcpy(line->data, text, length);
-    line->data[length] = '\0';
-    line->len = length;
+    memcpy(line->data, text, len);
+    line->data[len] = '\0';
+    line->len = len;
 
     return CPLAT_OK;
 }
@@ -152,7 +152,7 @@ size_t cplat_internal_prompt_edit_utf8_sanitize_boundary(const char *buf, size_t
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t max_bytes, size_t required)
+int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t max_size, size_t required)
 {
     size_t new_cap;
     char *new_buf;
@@ -169,7 +169,7 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
     }
 
     /* 要求容量が最大容量を超える場合は失敗とする。 */
-    if (required > max_bytes)
+    if (required > max_size)
     {
         return -1;
     }
@@ -180,9 +180,9 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
     while (new_cap < required)
     {
         size_t next_cap = new_cap * PROMPT_EDIT_CAPACITY_GROWTH_FACTOR;
-        if (next_cap <= new_cap || next_cap > max_bytes)
+        if (next_cap <= new_cap || next_cap > max_size)
         {
-            next_cap = max_bytes;
+            next_cap = max_size;
         }
 
         new_cap = next_cap;
@@ -203,11 +203,11 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
 /* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, size_t requested_initial_capacity,
-                                                size_t requested_max_bytes, size_t initial_capacity_default,
-                                                size_t *history_max, size_t *initial_capacity, size_t *max_bytes)
+                                                size_t requested_max_size, size_t initial_capacity_default,
+                                                size_t *history_max, size_t *initial_capacity, size_t *max_size)
 {
     size_t resolved_history_max = requested_history_max;
-    size_t resolved_max_bytes = requested_max_bytes;
+    size_t resolved_max_bytes = requested_max_size;
     size_t resolved_initial_capacity = requested_initial_capacity;
 
     /* 履歴の最大保持数が未指定の場合は既定値を補う。 */
@@ -253,24 +253,24 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
         *initial_capacity = resolved_initial_capacity;
     }
 
-    if (max_bytes != NULL)
+    if (max_size != NULL)
     {
-        *max_bytes = resolved_max_bytes;
+        *max_size = resolved_max_bytes;
     }
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, size_t max_bytes, size_t *length_out)
+int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, size_t max_size, size_t *len_out)
 {
-    size_t length = 0U;
+    size_t len = 0U;
 
-    if (length_out == NULL)
+    if (len_out == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    *length_out = 0U;
+    *len_out = 0U;
 
     if (initial_text == NULL)
     {
@@ -278,25 +278,25 @@ int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, s
     }
 
     /* 制御文字 (0x00〜0x1F、0x7F) が含まれていないか走査する。 */
-    while (initial_text[length] != '\0')
+    while (initial_text[len] != '\0')
     {
-        const unsigned char byte = (unsigned char)initial_text[length];
+        const unsigned char byte = (unsigned char)initial_text[len];
 
         if ((byte < CPLAT_ASCII_PRINTABLE_MIN) || (byte == CPLAT_ASCII_DEL))
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
-        length++;
+        len++;
     }
 
     /* 文字列長が入力欄の最大容量 (終端 NUL を除く) を超えていないか検査する。 */
-    if ((max_bytes == 0U) || (length > (max_bytes - 1U)))
+    if ((max_size == 0U) || (len > (max_size - 1U)))
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
 
-    *length_out = length;
+    *len_out = len;
 
     return CPLAT_OK;
 }
@@ -599,11 +599,11 @@ int cplat_internal_prompt_edit_utf8_complete(const char *buf, size_t len)
 /* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_completions_reset(cplat_prompt_completions *completions, const char *line,
-                                                  size_t cursor, size_t max_bytes)
+                                                  size_t cursor, size_t max_size)
 {
     completions->line = line;
     completions->cursor = cursor;
-    completions->max_bytes = max_bytes;
+    completions->max_size = max_size;
     completions->count = 0U;
     completions->start = 0U;
 }
@@ -642,7 +642,7 @@ const char *cplat_internal_prompt_edit_completion_suffix(const cplat_prompt_comp
 
 int cplat_prompt_completions_add(cplat_prompt_completions *completions, size_t start, const char *candidate)
 {
-    size_t length;
+    size_t len;
     size_t prefix;
     int result;
 
@@ -657,19 +657,19 @@ int cplat_prompt_completions_add(cplat_prompt_completions *completions, size_t s
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_prompt_edit_validate_initial_text(candidate, completions->max_bytes, &length);
+    result = cplat_internal_prompt_edit_validate_initial_text(candidate, completions->max_size, &len);
     if (result != CPLAT_OK)
     {
         return result;
     }
 
     prefix = completions->cursor - start;
-    if (length < prefix || memcmp(candidate, completions->line + start, prefix) != 0)
+    if (len < prefix || memcmp(candidate, completions->line + start, prefix) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (start >= completions->max_bytes || length >= completions->max_bytes - start)
+    if (start >= completions->max_size || len >= completions->max_size - start)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -677,12 +677,12 @@ int cplat_prompt_completions_add(cplat_prompt_completions *completions, size_t s
     if (completions->count == 0U)
     {
         if (cplat_internal_prompt_edit_ensure_capacity(&completions->candidate, &completions->capacity,
-                                                       completions->max_bytes, length + 1U) != 0)
+                                                       completions->max_size, len + 1U) != 0)
         {
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
-        memcpy(completions->candidate, candidate, length + 1U);
+        memcpy(completions->candidate, candidate, len + 1U);
         completions->start = start;
         completions->count = 1U;
     }
@@ -698,9 +698,9 @@ int cplat_prompt_completions_add(cplat_prompt_completions *completions, size_t s
 /* Doxygen コメントは、宣言に記載 */
 
 void cplat_internal_prompt_edit_complete(cplat_prompt_completions *completions, cplat_prompt_completion_fn fn,
-                                         void *user_data, const char *line, size_t len, size_t cursor, size_t max_bytes)
+                                         void *user_data, const char *line, size_t len, size_t cursor, size_t max_size)
 {
-    cplat_internal_prompt_edit_completions_reset(completions, line, cursor, max_bytes);
+    cplat_internal_prompt_edit_completions_reset(completions, line, cursor, max_size);
 
     if (fn != NULL && len > 0U && cursor == len && cplat_internal_prompt_edit_utf8_complete(line, len))
     {
@@ -711,25 +711,25 @@ void cplat_internal_prompt_edit_complete(cplat_prompt_completions *completions, 
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_prompt_edit_completion_accept(cplat_prompt_completions *completions, char **buf, size_t *cap,
-                                                 size_t max_bytes, size_t *len, size_t *cursor)
+                                                 size_t max_size, size_t *len, size_t *cursor)
 {
     const char *suffix = cplat_internal_prompt_edit_completion_suffix(completions);
-    size_t length;
+    size_t new_len;
 
     if (suffix == NULL)
     {
         return 0;
     }
 
-    length = completions->start + strlen(completions->candidate);
-    if (cplat_internal_prompt_edit_ensure_capacity(buf, cap, max_bytes, length + 1U) != 0)
+    new_len = completions->start + strlen(completions->candidate);
+    if (cplat_internal_prompt_edit_ensure_capacity(buf, cap, max_size, new_len + 1U) != 0)
     {
         return 0;
     }
 
-    memcpy(*buf + completions->start, completions->candidate, length - completions->start + 1U);
-    *len = length;
-    *cursor = length;
+    memcpy(*buf + completions->start, completions->candidate, new_len - completions->start + 1U);
+    *len = new_len;
+    *cursor = new_len;
     completions->count = 0U;
 
     return 1;
@@ -778,18 +778,18 @@ void cplat_internal_prompt_edit_utf16_feed(cplat_internal_prompt_utf16_input *in
     /* コード ポイントの範囲に応じて UTF-8 バイト列へエンコードする。 */
     if (code_point <= CPLAT_UTF8_1BYTE_CP_MAX)
     {
-        input->length = CPLAT_UTF8_BYTES_1;
+        input->len = CPLAT_UTF8_BYTES_1;
         input->bytes[0] = (unsigned char)code_point;
     }
     else if (code_point <= CPLAT_UTF8_2BYTE_CP_MAX)
     {
-        input->length = CPLAT_UTF8_BYTES_2;
+        input->len = CPLAT_UTF8_BYTES_2;
         input->bytes[0] = (unsigned char)(CPLAT_UTF8_LEAD2_VALUE | (code_point >> CPLAT_UTF8_CONT_SHIFT));
         input->bytes[1] = (unsigned char)(CPLAT_UTF8_CONT_VALUE | (code_point & CPLAT_UTF8_CONT_DATA_MASK));
     }
     else if (code_point <= CPLAT_UTF8_3BYTE_CP_MAX)
     {
-        input->length = CPLAT_UTF8_BYTES_3;
+        input->len = CPLAT_UTF8_BYTES_3;
         input->bytes[0] = (unsigned char)(CPLAT_UTF8_LEAD3_VALUE | (code_point >> CPLAT_UTF8_LEAD3_SHIFT));
         input->bytes[1] = (unsigned char)(CPLAT_UTF8_CONT_VALUE |
                                           ((code_point >> CPLAT_UTF8_CONT_SHIFT) & CPLAT_UTF8_CONT_DATA_MASK));
@@ -797,7 +797,7 @@ void cplat_internal_prompt_edit_utf16_feed(cplat_internal_prompt_utf16_input *in
     }
     else
     {
-        input->length = CPLAT_UTF8_BYTES_4;
+        input->len = CPLAT_UTF8_BYTES_4;
         input->bytes[0] = (unsigned char)(CPLAT_UTF8_LEAD4_VALUE | (code_point >> CPLAT_UTF8_LEAD4_SHIFT));
         input->bytes[1] = (unsigned char)(CPLAT_UTF8_CONT_VALUE |
                                           ((code_point >> CPLAT_UTF8_LEAD3_SHIFT) & CPLAT_UTF8_CONT_DATA_MASK));

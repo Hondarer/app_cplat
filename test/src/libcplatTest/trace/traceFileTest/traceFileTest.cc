@@ -332,9 +332,9 @@ TEST_F(traceFileTest, test_write_formats_info_line)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
-            [](cplat_file *, const void *buf, size_t len, cplat_error *)
+            [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
-                std::string actual((const char *)buf, len);
+                std::string actual((const char *)buf, size);
                 EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I hello\n", actual);
                 // [Pre-Assert確認_正常系] - actual が "2026-04-26T03:04:05.678+09:00 I hello\n" であること。
                 return 0;
@@ -366,9 +366,9 @@ TEST_F(traceFileTest, test_write_formats_debug_marker)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
-            [](cplat_file *, const void *buf, size_t len, cplat_error *)
+            [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
-                std::string actual((const char *)buf, len);
+                std::string actual((const char *)buf, size);
                 EXPECT_EQ("2026-04-26T03:04:05.678+09:00 D debug line\n", actual);
                 // [Pre-Assert確認_正常系] - actual が "2026-04-26T03:04:05.678+09:00 D debug line\n" であること。
                 return 0;
@@ -403,9 +403,9 @@ TEST_F(traceFileTest, test_write_uses_explicit_timestamp_without_internal_clock)
         .Times(0); // [Pre-Assert確認_正常系] - 明示タイムスタンプ指定時に cplat_utc_time_now() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
-            [](cplat_file *, const void *buf, size_t len, cplat_error *)
+            [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
-                std::string actual((const char *)buf, len);
+                std::string actual((const char *)buf, size);
                 EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I explicit hello\n", actual);
                 // [Pre-Assert確認_正常系] - actual が "2026-04-26T03:04:05.678+09:00 I explicit hello\n" であること。
                 return 0;
@@ -470,9 +470,9 @@ TEST_F(traceFileTest, test_write_falls_back_from_invalid_explicit_timestamp)
             1); // [Pre-Assert確認_異常系] - 不正な明示タイムスタンプのとき cplat_utc_time_now() が 1 回呼び出されること。(現在時刻へ代替したことの確認)
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
-            [](cplat_file *, const void *buf, size_t len, cplat_error *)
+            [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
-                std::string actual((const char *)buf, len);
+                std::string actual((const char *)buf, size);
                 EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I invalid\n", actual);
                 // [Pre-Assert確認_正常系] - actual が "2026-04-26T03:04:05.678+09:00 I invalid\n" であること。
                 return 0;
@@ -1218,9 +1218,9 @@ TEST_F(traceFileTest, test_shared_handle_survives_until_last_dispose)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
-            [](cplat_file *, const void *buf, size_t len, cplat_error *)
+            [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
-                std::string actual((const char *)buf, len);
+                std::string actual((const char *)buf, size);
                 EXPECT_NE(std::string::npos, actual.find("after first dispose"));
                 // [Pre-Assert確認_正常系] - "after first dispose" を探した actual.find() の戻り値が std::string::npos 以外であること。
                 return 0;
@@ -1761,7 +1761,7 @@ TEST_F(traceFileTest, write_reopen_rotates_immediately_when_size_is_at_or_above_
 }
 // [サブ手順参照 名前=traceFileRegistryTest.TearDown]
 
-// 開き直しのサイズ取得に失敗した場合に書き込みが続き、current_bytes が 0 から数え直されることの確認
+// 開き直しのサイズ取得に失敗した場合に書き込みが続き、current_size が 0 から数え直されることの確認
 // [サブ手順参照 名前=traceFileTest.SetUp]
 TEST_F(traceFileTest, write_reopen_resets_current_bytes_when_size_query_fails)
 {

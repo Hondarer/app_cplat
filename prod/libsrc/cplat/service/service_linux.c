@@ -102,7 +102,7 @@
 typedef struct systemctl_version_capture
 {
     char line[SYSTEMCTL_VERSION_LINE_SIZE]; /**< 受け取った 1 行目 (NUL 終端)。 */
-    size_t length;                          /**< 受け取った長さ [byte] (終端を除く)。 */
+    size_t len;                             /**< 受け取った長さ [byte] (終端を除く)。 */
     int line_complete;                      /**< 0 以外: 改行または領域の上限に達した。 */
     int unused;                             /**< 8 [byte] アラインメント用の明示パディングです。値は参照しません。 */
 } systemctl_version_capture;
@@ -884,16 +884,16 @@ static void capture_version_line(const cplat_process_output_stream stream, const
     /* fgets() と同じく、改行までか、領域の上限 (終端を除く) までを 1 行目として受け取る。 */
     for (i = 0U; i < size && capture->line_complete == 0; i++)
     {
-        capture->line[capture->length] = data[i];
-        capture->length++;
+        capture->line[capture->len] = data[i];
+        capture->len++;
 
-        if (data[i] == '\n' || capture->length + 1U >= sizeof(capture->line))
+        if (data[i] == '\n' || capture->len + 1U >= sizeof(capture->line))
         {
             capture->line_complete = 1;
         }
     }
 
-    capture->line[capture->length] = '\0';
+    capture->line[capture->len] = '\0';
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -948,7 +948,7 @@ static int get_systemd_major_version(void)
         return -1;
     }
 
-    if (capture.length == 0U)
+    if (capture.len == 0U)
     {
         return -1;
     }

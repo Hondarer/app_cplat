@@ -172,9 +172,9 @@ static bool is_order_accepted(const string_catalog_filter_operator operator_kind
 /** 数値の定数を比較用の数値へ変換します。 */
 static number number_from_constant(const evaluation_context *context, const string_catalog_filter_constant *constant);
 static unsigned char to_lower_ascii(const unsigned char character);
-static bool equals_bytes(const char *left, const char *right, const size_t length, const bool ignores_case);
+static bool equals_bytes(const char *left, const char *right, const size_t len, const bool ignores_case);
 static bool match_string(const string_catalog_filter_operator operator_kind, const char *subject, const char *pattern,
-                         const size_t pattern_length);
+                         const size_t pattern_len);
 
 /**
  *  @brief          文字列の一部が正規表現に一致するかを照合します。
@@ -1206,14 +1206,14 @@ static unsigned char to_lower_ascii(const unsigned char character)
     return character;
 }
 
-static bool equals_bytes(const char *left, const char *right, const size_t length, const bool ignores_case)
+static bool equals_bytes(const char *left, const char *right, const size_t len, const bool ignores_case)
 {
     if (!ignores_case)
     {
-        return memcmp(left, right, length) == 0;
+        return memcmp(left, right, len) == 0;
     }
 
-    for (size_t index = 0; index < length; index++)
+    for (size_t index = 0; index < len; index++)
     {
         if (to_lower_ascii((unsigned char)left[index]) != to_lower_ascii((unsigned char)right[index]))
         {
@@ -1225,7 +1225,7 @@ static bool equals_bytes(const char *left, const char *right, const size_t lengt
 }
 
 static bool match_string(const string_catalog_filter_operator operator_kind, const char *subject, const char *pattern,
-                         const size_t pattern_length)
+                         const size_t pattern_len)
 {
     const size_t subject_length = strlen(subject);
 
@@ -1239,25 +1239,25 @@ static bool match_string(const string_catalog_filter_operator operator_kind, con
     {
     case STRING_CATALOG_FILTER_OPERATOR_EQUAL:
     case STRING_CATALOG_FILTER_OPERATOR_IN:
-        return (subject_length == pattern_length) && equals_bytes(subject, pattern, pattern_length, false);
+        return (subject_length == pattern_len) && equals_bytes(subject, pattern, pattern_len, false);
     case STRING_CATALOG_FILTER_OPERATOR_NOT_EQUAL:
-        return (subject_length != pattern_length) || !equals_bytes(subject, pattern, pattern_length, false);
+        return (subject_length != pattern_len) || !equals_bytes(subject, pattern, pattern_len, false);
     case STRING_CATALOG_FILTER_OPERATOR_STARTS_WITH:
     case STRING_CATALOG_FILTER_OPERATOR_STARTS_WITH_I:
-        return (subject_length >= pattern_length) && equals_bytes(subject, pattern, pattern_length, ignores_case);
+        return (subject_length >= pattern_len) && equals_bytes(subject, pattern, pattern_len, ignores_case);
     case STRING_CATALOG_FILTER_OPERATOR_ENDS_WITH:
     case STRING_CATALOG_FILTER_OPERATOR_ENDS_WITH_I:
-        return (subject_length >= pattern_length) &&
-               equals_bytes(subject + (subject_length - pattern_length), pattern, pattern_length, ignores_case);
+        return (subject_length >= pattern_len) &&
+               equals_bytes(subject + (subject_length - pattern_len), pattern, pattern_len, ignores_case);
     case STRING_CATALOG_FILTER_OPERATOR_CONTAINS:
     case STRING_CATALOG_FILTER_OPERATOR_CONTAINS_I:
-        if (pattern_length > subject_length)
+        if (pattern_len > subject_length)
         {
             return false;
         }
-        for (size_t start = 0; start <= (subject_length - pattern_length); start++)
+        for (size_t start = 0; start <= (subject_length - pattern_len); start++)
         {
-            if (equals_bytes(subject + start, pattern, pattern_length, ignores_case))
+            if (equals_bytes(subject + start, pattern, pattern_len, ignores_case))
             {
                 return true;
             }
@@ -1347,7 +1347,7 @@ static truth_value evaluate_string(const evaluation_context *context,
             }
         }
         else if (match_string((string_catalog_filter_operator)instruction->operator_kind, subject, constant.text,
-                              constant.header.length))
+                              constant.header.len))
         {
             return TRUTH_VALUE_TRUE;
         }

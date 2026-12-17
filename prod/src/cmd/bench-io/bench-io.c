@@ -311,19 +311,19 @@ int main(int argc, char *argv[])
     {
         char token[BENCH_SIZE_TOKEN_SIZE];
         const char *separator = strchr(cursor, ',');
-        size_t length;
+        size_t len;
         size_t size = 0U;
 
         if (separator == NULL)
         {
-            length = strlen(cursor);
+            len = strlen(cursor);
         }
         else
         {
-            length = (size_t)(separator - cursor);
+            len = (size_t)(separator - cursor);
         }
 
-        if (length == 0U || length >= sizeof(token))
+        if (len == 0U || len >= sizeof(token))
         {
             /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
             (void)cplat_fprintf(stderr, "error: invalid size token\n");
@@ -331,8 +331,8 @@ int main(int argc, char *argv[])
             break;
         }
 
-        memcpy(token, cursor, length);
-        token[length] = '\0';
+        memcpy(token, cursor, len);
+        token[len] = '\0';
 
         if (parse_size(token, &size) != 0)
         {
@@ -642,18 +642,18 @@ static int list_contains(const char *list, const char *name)
     while (*cursor != '\0')
     {
         const char *separator = strchr(cursor, ',');
-        size_t length;
+        size_t len;
 
         if (separator == NULL)
         {
-            length = strlen(cursor);
+            len = strlen(cursor);
         }
         else
         {
-            length = (size_t)(separator - cursor);
+            len = (size_t)(separator - cursor);
         }
 
-        if (length == name_length && strncmp(cursor, name, length) == 0)
+        if (len == name_length && strncmp(cursor, name, len) == 0)
         {
             return 1;
         }

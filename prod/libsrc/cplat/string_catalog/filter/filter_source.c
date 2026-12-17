@@ -65,7 +65,7 @@ static int check_known_header(const string_catalog_filter_source_header *header)
 static uint64_t next_revision(const uint64_t base);
 
 /** バイト列を識別値のハッシュへ加えます。 */
-static uint64_t hash_bytes(uint64_t hash, const unsigned char *bytes, const size_t length);
+static uint64_t hash_bytes(uint64_t hash, const unsigned char *bytes, const size_t size);
 
 /** 32 ビットの値を、実行環境のバイト順序によらずリトル エンディアンの 4 [byte] としてハッシュへ加えます。 */
 static uint64_t hash_u32(const uint64_t hash, const uint32_t value);
@@ -367,9 +367,9 @@ static uint64_t next_revision(const uint64_t base)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static uint64_t hash_bytes(uint64_t hash, const unsigned char *bytes, const size_t length)
+static uint64_t hash_bytes(uint64_t hash, const unsigned char *bytes, const size_t size)
 {
-    for (size_t index = 0; index < length; index++)
+    for (size_t index = 0; index < size; index++)
     {
         hash ^= bytes[index];
         hash *= STRING_CATALOG_FILTER_FNV1A_64_PRIME;

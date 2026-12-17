@@ -60,7 +60,7 @@ size_t cplat_internal_prompt_edit_utf8_sanitize_boundary(const char *buf, size_t
     return pos;
 }
 
-int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t max_bytes, size_t required)
+int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t max_size, size_t required)
 {
     size_t new_cap;
     char *new_buf;
@@ -73,7 +73,7 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
     {
         return 0;
     }
-    if (required > max_bytes)
+    if (required > max_size)
     {
         return -1;
     }
@@ -82,9 +82,9 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
     while (new_cap < required)
     {
         size_t next_cap = new_cap * 2U;
-        if (next_cap <= new_cap || next_cap > max_bytes)
+        if (next_cap <= new_cap || next_cap > max_size)
         {
-            next_cap = max_bytes;
+            next_cap = max_size;
         }
         new_cap = next_cap;
     }
@@ -101,11 +101,11 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
 }
 
 void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, size_t requested_initial_capacity,
-                                                size_t requested_max_bytes, size_t initial_capacity_default,
-                                                size_t *history_max, size_t *initial_capacity, size_t *max_bytes)
+                                                size_t requested_max_size, size_t initial_capacity_default,
+                                                size_t *history_max, size_t *initial_capacity, size_t *max_size)
 {
     size_t resolved_history_max = requested_history_max;
-    size_t resolved_max_bytes = requested_max_bytes;
+    size_t resolved_max_bytes = requested_max_size;
     size_t resolved_initial_capacity = requested_initial_capacity;
 
     if (resolved_history_max == 0U)
@@ -141,43 +141,43 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
     {
         *initial_capacity = resolved_initial_capacity;
     }
-    if (max_bytes != NULL)
+    if (max_size != NULL)
     {
-        *max_bytes = resolved_max_bytes;
+        *max_size = resolved_max_bytes;
     }
 }
 
-int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, size_t max_bytes, size_t *length_out)
+int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, size_t max_size, size_t *len_out)
 {
-    size_t length = 0U;
+    size_t len = 0U;
 
-    if (length_out == NULL)
+    if (len_out == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
-    *length_out = 0U;
+    *len_out = 0U;
 
     if (initial_text == NULL)
     {
         return CPLAT_OK;
     }
 
-    while (initial_text[length] != '\0')
+    while (initial_text[len] != '\0')
     {
-        const unsigned char byte = (unsigned char)initial_text[length];
+        const unsigned char byte = (unsigned char)initial_text[len];
 
         if ((byte < 0x20U) || (byte == 0x7FU))
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
-        length++;
+        len++;
     }
 
-    if ((max_bytes == 0U) || (length > (max_bytes - 1U)))
+    if ((max_size == 0U) || (len > (max_size - 1U)))
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
 
-    *length_out = length;
+    *len_out = len;
     return CPLAT_OK;
 }

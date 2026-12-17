@@ -646,7 +646,7 @@ TEST_F(traceFileCoverageTest, write_avoids_current_size_overflow)
     // Arrange
     cplat_trace_file_sink *handle =
         cplat_trace_file_sink_create("size-overflow.log", (std::numeric_limits<size_t>::max)(), 1,
-                                     0); // [状態] - current_bytes が SIZE_MAX の sink を用意する。
+                                     0); // [状態] - current_size が SIZE_MAX の sink を用意する。
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
@@ -657,7 +657,7 @@ TEST_F(traceFileCoverageTest, write_avoids_current_size_overflow)
     // Act
     int result = cplat_trace_file_sink_write(
         handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "message"); // [手順] - current_bytes に行長を加算するとオーバーフローする状態で、"message" を指定して cplat_trace_file_sink_write() を呼び出す。
+        "message"); // [手順] - current_size に行長を加算するとオーバーフローする状態で、"message" を指定して cplat_trace_file_sink_write() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。(サイズ加算を行わずに書き込むことの確認)

@@ -33,12 +33,12 @@ using testing::StrEq;
 namespace
 {
 
-// 実在の一時ディレクトリの配下に、長さが dir_length 文字以上 (区切りを含まない) の作業用のディレクトリを作る。
+// 実在の一時ディレクトリの配下に、長さが dir_wchar_len 文字以上 (区切りを含まない) の作業用のディレクトリを作る。
 // 破棄で、作ったディレクトリを削除する。
 class TempWorkDir
 {
   public:
-    explicit TempWorkDir(size_t dir_length)
+    explicit TempWorkDir(size_t dir_wchar_len)
     {
         wchar_t base[MAX_PATH + 2] = {};
         const DWORD base_length = GetTempPathW(static_cast<DWORD>(sizeof(base) / sizeof(base[0])), base);
@@ -53,9 +53,9 @@ class TempWorkDir
             return;
         }
 
-        while (dir.size() < dir_length)
+        while (dir.size() < dir_wchar_len)
         {
-            const size_t remaining = dir_length - dir.size() - 1U;
+            const size_t remaining = dir_wchar_len - dir.size() - 1U;
             const size_t take = remaining < 50U ? remaining : 50U;
             if (take == 0U)
             {

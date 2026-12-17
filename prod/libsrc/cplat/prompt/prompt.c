@@ -97,7 +97,7 @@ static int prompt_readline_fallback(cplat_prompt *p, cplat_line_buffer *line, co
  *  @param[in,out]  line             入力結果の格納先。
  *  @param[in]      prompt_str      プロンプト。NULL の場合は表示しません。
  *  @param[in]      initial_text    入力欄の初期値。検証済みであること。NULL は空文字列として扱います。
- *  @param[in]      initial_length  @p initial_text のバイト数 (NUL を除く) です。
+ *  @param[in]      initial_len     @p initial_text のバイト数 (NUL を除く) です。
  *  @param[in]      file            呼び出し元のファイル名。
  *  @param[in]      source_line     呼び出し元の行番号。
  *  @return         共通結果コードを返します。
@@ -106,7 +106,7 @@ static int prompt_readline_fallback(cplat_prompt *p, cplat_line_buffer *line, co
  *  TTY でない場合は初期値を使用しません。入力側が行全体を与えるためです。
  */
 static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str,
-                                const char *initial_text, const size_t initial_length, const char *file, int source_line);
+                                const char *initial_text, const size_t initial_len, const char *file, int source_line);
 
 /*
  * ================================================================
@@ -124,7 +124,7 @@ cplat_prompt *cplat_prompt_create(const cplat_prompt_options *options)
     size_t input_max_size;
     size_t opt_history_max;
     size_t opt_input_initial_capacity;
-    size_t opt_input_max_bytes;
+    size_t opt_input_max_size;
 
     if (p == NULL)
     {
@@ -135,16 +135,16 @@ cplat_prompt *cplat_prompt_create(const cplat_prompt_options *options)
     {
         opt_history_max = options->history_max;
         opt_input_initial_capacity = options->input_initial_size;
-        opt_input_max_bytes = options->input_max_size;
+        opt_input_max_size = options->input_max_size;
     }
     else
     {
         opt_history_max = 0U;
         opt_input_initial_capacity = 0U;
-        opt_input_max_bytes = 0U;
+        opt_input_max_size = 0U;
     }
 
-    cplat_internal_prompt_edit_resolve_options(opt_history_max, opt_input_initial_capacity, opt_input_max_bytes,
+    cplat_internal_prompt_edit_resolve_options(opt_history_max, opt_input_initial_capacity, opt_input_max_size,
                                                CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT, &history_max,
                                                &input_initial_size, &input_max_size);
 
@@ -223,7 +223,7 @@ int cplat_prompt_readline_at(cplat_prompt *p, cplat_line_buffer *line, const cha
 int cplat_prompt_readline_with_initial_at(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str,
                                           const char *initial_text, const char *file, int source_line)
 {
-    size_t initial_length;
+    size_t initial_len;
     int ret;
 
     prompt_line_clear(line);
@@ -234,13 +234,13 @@ int cplat_prompt_readline_with_initial_at(cplat_prompt *p, cplat_line_buffer *li
     }
 
     /* TTY かどうかによらず同じ規則で検証し、契約を経路に依存させない。 */
-    ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, p->input_max_size, &initial_length);
+    ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, p->input_max_size, &initial_len);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
 
-    return prompt_readline_core(p, line, prompt_str, initial_text, initial_length, file, source_line);
+    return prompt_readline_core(p, line, prompt_str, initial_text, initial_len, file, source_line);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -808,7 +808,7 @@ static int prompt_readline_fallback(cplat_prompt *p, cplat_line_buffer *line, co
 /* Doxygen コメントは、宣言に記載 */
 
 static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const char *prompt_str,
-                                const char *initial_text, const size_t initial_length, const char *file, int source_line)
+                                const char *initial_text, const size_t initial_len, const char *file, int source_line)
 {
     prompt_history_context *ctx;
 
@@ -856,11 +856,11 @@ static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const 
     p->cursor = 0;
     ctx->browse_idx = -1;
 
-    if (initial_length > 0U)
+    if (initial_len > 0U)
     {
         /* 検証済みの長さは上限以内のため、確保に失敗するのはメモリ不足のときだけである。 */
         if (cplat_internal_prompt_edit_ensure_capacity(&p->edit_buf, &p->edit_cap, p->input_max_size,
-                                                       initial_length + 1U) != 0)
+                                                       initial_len + 1U) != 0)
         {
             if (prompt_platform_leave_raw(&p->platform) != 0)
             {
@@ -870,10 +870,10 @@ static int prompt_readline_core(cplat_prompt *p, cplat_line_buffer *line, const 
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
-        memcpy(p->edit_buf, initial_text, initial_length);
-        p->edit_buf[initial_length] = '\0';
-        p->edit_len = initial_length;
-        p->cursor = initial_length;
+        memcpy(p->edit_buf, initial_text, initial_len);
+        p->edit_buf[initial_len] = '\0';
+        p->edit_len = initial_len;
+        p->cursor = initial_len;
     }
 
     redisplay(p, prompt_str, p->edit_buf, p->edit_len, p->cursor);

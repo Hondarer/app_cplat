@@ -197,7 +197,7 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
     account_linux_entry entry;
     char *buffer = NULL;
     uint32_t number;
-    size_t length;
+    size_t len;
     int ret;
 
     if (name_out == NULL || name_size == 0U)
@@ -244,8 +244,8 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
         return ret;
     }
 
-    length = strlen(entry.name);
-    if (length >= name_size)
+    len = strlen(entry.name);
+    if (len >= name_size)
     {
         cplat_free(buffer);
         cplat_internal_error_record_success(detail_out);
@@ -253,7 +253,7 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
 
-    memcpy(name_out, entry.name, length + 1U);
+    memcpy(name_out, entry.name, len + 1U);
     cplat_free(buffer);
 
     return CPLAT_OK;

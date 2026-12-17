@@ -138,13 +138,13 @@ int blocking_handler(uint32_t method_id, const void *request_data, size_t reques
 
 #if defined(PLATFORM_LINUX)
 
-// 期限 timeout_ms [ms] まで待って、fd から len バイトを受け取る。受け取れた場合は true を返す。
-bool raw_recv_exact(int fd, void *buf, size_t len, int timeout_ms)
+// 期限 timeout_ms [ms] まで待って、fd から size バイトを受け取る。受け取れた場合は true を返す。
+bool raw_recv_exact(int fd, void *buf, size_t size, int timeout_ms)
 {
     uint8_t *ptr = static_cast<uint8_t *>(buf);
     size_t received = 0U;
 
-    while (received < len)
+    while (received < size)
     {
         struct pollfd pfd{};
         pfd.fd = fd;
@@ -155,7 +155,7 @@ bool raw_recv_exact(int fd, void *buf, size_t len, int timeout_ms)
             return false;
         }
 
-        const ssize_t n = recv(fd, ptr + received, len - received, 0);
+        const ssize_t n = recv(fd, ptr + received, size - received, 0);
         if (n <= 0)
         {
             return false;

@@ -365,15 +365,15 @@ int cplat_elevated_process_is_elevated(int *elevated_out)
     {
         HANDLE token = NULL;
         TOKEN_ELEVATION elevation;
-        DWORD returned_length;
+        DWORD returned_size;
         int rc;
 
         rc = CPLAT_ERR_UNKNOWN;
-        returned_length = 0;
+        returned_size = 0;
 
         if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
         {
-            if (GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &returned_length))
+            if (GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &returned_size))
             {
                 if (elevation.TokenIsElevated != 0)
                 {
@@ -1648,19 +1648,19 @@ static int is_valid_pipe_token(const char *token)
 static int generate_pipe_token(char *token_out, const size_t token_out_size)
 {
     static const char hex_digits[] = "0123456789abcdef";
-    uint8_t random_bytes[CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_SIZE];
+    uint8_t random_data[CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_SIZE];
     char random_hex[CPLAT_ELEVATED_PIPE_TOKEN_RANDOM_HEX_SIZE];
     size_t i;
 
-    if (cplat_random_bytes(random_bytes, sizeof(random_bytes)) != CPLAT_OK)
+    if (cplat_random_bytes(random_data, sizeof(random_data)) != CPLAT_OK)
     {
         return -1;
     }
 
-    for (i = 0; i < sizeof(random_bytes); i++)
+    for (i = 0; i < sizeof(random_data); i++)
     {
-        random_hex[i * 2U] = hex_digits[(random_bytes[i] >> 4U) & 0x0FU];
-        random_hex[(i * 2U) + 1U] = hex_digits[random_bytes[i] & 0x0FU];
+        random_hex[i * 2U] = hex_digits[(random_data[i] >> 4U) & 0x0FU];
+        random_hex[(i * 2U) + 1U] = hex_digits[random_data[i] & 0x0FU];
     }
 
     random_hex[sizeof(random_hex) - 1U] = '\0';

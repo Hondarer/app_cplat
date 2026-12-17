@@ -31,11 +31,11 @@ Table: hashtable 可変長ストレージ関連ファイルの責務
 struct hashtable_string_ref
 {
     uint64_t offset;
-    uint64_t length;
+    uint64_t size;
 };
 ```
 
-`length` が 0 のときは未使用です。
+`size` が 0 のときは未使用です。
 
 ストレージの空き領域は、descriptor とは別に「空きリスト」で管理します。  
 確保はこのディレクトリの先着適合で行い、既存ブロックを動かしません。
@@ -55,7 +55,7 @@ struct hashtable_string_ref
 
 ### 不変条件
 
-- 要素は `{uint64 offset, uint64 length}` で、`hashtable_string_ref` と同じ 16 バイトです。
+- 要素は `{uint64 offset, uint64 size}` で、`hashtable_string_ref` と同じ 16 バイトです。
 - オフセットの昇順に厳密に並びます。
 - 隣接する空きブロックは必ず結合します。すなわち、前の空きブロックの終端は次の空きブロックの開始より真に小さい値です。
 - 空きブロックと使用中ブロックは `[0, storage_size)` を過不足なく分割します。
@@ -81,12 +81,12 @@ L の上限は `capacity` のため、要素数の上限は `capacity + 1` で�
     | header                  |
     | bucket_head[N]          |
     | entries[N]              |
-    | key free list           |  // {offset, length} x (N + 1)
+    | key free list           |  // {offset, size} x (N + 1)
     | key storage             |  // key_storage_size バイト
 
 データ領域 (可変長値のとき):
     | value refs[N]           |
-    | value free list         |  // {offset, length} x (N + 1)
+    | value free list         |  // {offset, size} x (N + 1)
     | value storage           |  // value_storage_size バイト
 ```
 

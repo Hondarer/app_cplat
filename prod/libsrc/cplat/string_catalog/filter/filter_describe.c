@@ -208,7 +208,7 @@ typedef struct describe_writer
 {
     char *dest;
     size_t size;
-    size_t length;
+    size_t len;
     bool is_truncated;
     uint8_t pad[7]; /**< 明示的アラインメントです。 */
 } describe_writer;
@@ -226,7 +226,7 @@ typedef struct describe_context
     describe_writer writer;
 } describe_context;
 
-static void append(describe_writer *writer, const char *text, const size_t length);
+static void append(describe_writer *writer, const char *text, const size_t len);
 static void append_text(describe_writer *writer, const char *text);
 
 /**
@@ -429,14 +429,14 @@ int string_catalog_filter_describe_record(const string_catalog_filter_describe_s
 
 /* ===== 書き出し ===== */
 
-static void append(describe_writer *writer, const char *text, const size_t length)
+static void append(describe_writer *writer, const char *text, const size_t len)
 {
-    size_t copy_length = length;
+    size_t copy_length = len;
     size_t available;
 
-    if (writer->length >= (writer->size - 1U))
+    if (writer->len >= (writer->size - 1U))
     {
-        if (length > 0U)
+        if (len > 0U)
         {
             writer->is_truncated = true;
         }
@@ -444,7 +444,7 @@ static void append(describe_writer *writer, const char *text, const size_t lengt
         return;
     }
 
-    available = writer->size - 1U - writer->length;
+    available = writer->size - 1U - writer->len;
 
     if (copy_length > available)
     {
@@ -452,9 +452,9 @@ static void append(describe_writer *writer, const char *text, const size_t lengt
         writer->is_truncated = true;
     }
 
-    memcpy(writer->dest + writer->length, text, copy_length);
-    writer->length += copy_length;
-    writer->dest[writer->length] = '\0';
+    memcpy(writer->dest + writer->len, text, copy_length);
+    writer->len += copy_length;
+    writer->dest[writer->len] = '\0';
 }
 
 static void append_text(describe_writer *writer, const char *text)
@@ -492,9 +492,9 @@ static void append_before(describe_context *context, const char *before)
 {
     describe_writer *writer = &context->writer;
 
-    if ((context->phrases->inserts_space_after_ascii != 0) && (writer->length > 0U) &&
-        ((unsigned char)writer->dest[writer->length - 1U] < CPLAT_ASCII_BOUND_U8) &&
-        (writer->dest[writer->length - 1U] != ' '))
+    if ((context->phrases->inserts_space_after_ascii != 0) && (writer->len > 0U) &&
+        ((unsigned char)writer->dest[writer->len - 1U] < CPLAT_ASCII_BOUND_U8) &&
+        (writer->dest[writer->len - 1U] != ' '))
     {
         append_text(writer, " ");
     }

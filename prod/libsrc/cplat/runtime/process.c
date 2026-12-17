@@ -829,11 +829,11 @@ static int split_credential_name(const char *name, struct process_credential_nam
 /**
  *  @brief          UTF-8 の文字列の一部を UTF-16 へ変換します。
  *  @param[in]      text     先頭の文字。
- *  @param[in]      length   変換する長さ [byte]。
+ *  @param[in]      len      変換する長さ [byte]。
  *  @param[out]     wide_out 結果の格納先。成功時は cplat_free() で解放します。
  *  @return         `CPLAT_OK`、`CPLAT_ERR_INVALID_ENCODING`、`CPLAT_ERR_OUT_OF_MEMORY` のいずれかを返します。
  */
-static int convert_credential_part(const char *text, const size_t length, wchar_t **wide_out);
+static int convert_credential_part(const char *text, const size_t len, wchar_t **wide_out);
 
 /**
  *  @brief          split_credential_name() の結果を解放します。
@@ -3693,18 +3693,18 @@ static int split_credential_name(const char *name, struct process_credential_nam
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int convert_credential_part(const char *text, const size_t length, wchar_t **wide_out)
+static int convert_credential_part(const char *text, const size_t len, wchar_t **wide_out)
 {
     char *copy;
     int ret;
 
-    copy = (char *)cplat_calloc(length + 1U, sizeof(*copy));
+    copy = (char *)cplat_calloc(len + 1U, sizeof(*copy));
     if (copy == NULL)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    memcpy(copy, text, length);
+    memcpy(copy, text, len);
     ret = cplat_utf8_to_wstr_alloc(wide_out, copy);
     cplat_free(copy);
 

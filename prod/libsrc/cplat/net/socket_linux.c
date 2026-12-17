@@ -86,43 +86,43 @@ static int retry_accept(int fd, struct sockaddr *addr, socklen_t *addr_len);
 
 /**
  *  @brief          SIGPIPE とシグナルによる中断を吸収して send を実行します。
- *  @param[in]      fd  対象のソケットの記述子。
- *  @param[in]      buf 送信するデータ。
- *  @param[in]      len @p buf のバイト数。
+ *  @param[in]      fd   対象のソケットの記述子。
+ *  @param[in]      buf  送信するデータ。
+ *  @param[in]      size @p buf のバイト数。
  *  @return         send の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
  */
-static ssize_t retry_send(int fd, const void *buf, size_t len);
+static ssize_t retry_send(int fd, const void *buf, size_t size);
 
 /**
  *  @brief          シグナルによる中断を吸収して recv を実行します。
- *  @param[in]      fd  対象のソケットの記述子。
- *  @param[out]     buf 受信したデータの格納先。
- *  @param[in]      len @p buf のバイト数。
+ *  @param[in]      fd   対象のソケットの記述子。
+ *  @param[out]     buf  受信したデータの格納先。
+ *  @param[in]      size @p buf のバイト数。
  *  @return         recv の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
  */
-static ssize_t retry_recv(int fd, void *buf, size_t len);
+static ssize_t retry_recv(int fd, void *buf, size_t size);
 
 /**
  *  @brief          シグナルによる中断を吸収して sendto を実行します。
  *  @param[in]      fd       対象のソケットの記述子。
  *  @param[in]      buf      送信するデータ。
- *  @param[in]      len      @p buf のバイト数。
+ *  @param[in]      size     @p buf のバイト数。
  *  @param[in]      addr     送信先アドレス。
  *  @param[in]      addr_len @p addr のバイト数。
  *  @return         sendto の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
  */
-static ssize_t retry_sendto(int fd, const void *buf, size_t len, const struct sockaddr *addr, socklen_t addr_len);
+static ssize_t retry_sendto(int fd, const void *buf, size_t size, const struct sockaddr *addr, socklen_t addr_len);
 
 /**
  *  @brief          シグナルによる中断を吸収して recvfrom を実行します。
  *  @param[in]      fd       対象のソケットの記述子。
  *  @param[out]     buf      受信したデータの格納先。
- *  @param[in]      len      @p buf のバイト数。
+ *  @param[in]      size     @p buf のバイト数。
  *  @param[out]     addr     送信元アドレスの格納先。
  *  @param[in,out]  addr_len @p addr のバイト数。復帰時に実際の長さが格納されます。
  *  @return         recvfrom の戻り値を返します。失敗した場合は負値を返し、errno を保持します。
  */
-static ssize_t retry_recvfrom(int fd, void *buf, size_t len, struct sockaddr *addr, socklen_t *addr_len);
+static ssize_t retry_recvfrom(int fd, void *buf, size_t size, struct sockaddr *addr, socklen_t *addr_len);
 
 /**
  *  @brief          中断された接続確立の完了を待機します。
@@ -1024,7 +1024,7 @@ static int retry_accept(int fd, struct sockaddr *addr, socklen_t *addr_len)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static ssize_t retry_send(int fd, const void *buf, size_t len)
+static ssize_t retry_send(int fd, const void *buf, size_t size)
 {
     ssize_t transferred;
 
@@ -1035,7 +1035,7 @@ static ssize_t retry_send(int fd, const void *buf, size_t len)
          * EPIPE は従来どおり返される。
          * see: https://man7.org/linux/man-pages/man2/send.2.html
          */
-        transferred = send(fd, buf, len, MSG_NOSIGNAL);
+        transferred = send(fd, buf, size, MSG_NOSIGNAL);
     } while ((transferred < 0) && (errno == EINTR));
 
     return transferred;
@@ -1043,13 +1043,13 @@ static ssize_t retry_send(int fd, const void *buf, size_t len)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static ssize_t retry_recv(int fd, void *buf, size_t len)
+static ssize_t retry_recv(int fd, void *buf, size_t size)
 {
     ssize_t transferred;
 
     do
     {
-        transferred = recv(fd, buf, len, 0);
+        transferred = recv(fd, buf, size, 0);
     } while ((transferred < 0) && (errno == EINTR));
 
     return transferred;
@@ -1057,13 +1057,13 @@ static ssize_t retry_recv(int fd, void *buf, size_t len)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static ssize_t retry_sendto(int fd, const void *buf, size_t len, const struct sockaddr *addr, socklen_t addr_len)
+static ssize_t retry_sendto(int fd, const void *buf, size_t size, const struct sockaddr *addr, socklen_t addr_len)
 {
     ssize_t transferred;
 
     do
     {
-        transferred = sendto(fd, buf, len, 0, addr, addr_len);
+        transferred = sendto(fd, buf, size, 0, addr, addr_len);
     } while ((transferred < 0) && (errno == EINTR));
 
     return transferred;
@@ -1071,13 +1071,13 @@ static ssize_t retry_sendto(int fd, const void *buf, size_t len, const struct so
 
 /* Doxygen コメントは、宣言に記載 */
 
-static ssize_t retry_recvfrom(int fd, void *buf, size_t len, struct sockaddr *addr, socklen_t *addr_len)
+static ssize_t retry_recvfrom(int fd, void *buf, size_t size, struct sockaddr *addr, socklen_t *addr_len)
 {
     ssize_t transferred;
 
     do
     {
-        transferred = recvfrom(fd, buf, len, 0, addr, addr_len);
+        transferred = recvfrom(fd, buf, size, 0, addr, addr_len);
     } while ((transferred < 0) && (errno == EINTR));
 
     return transferred;

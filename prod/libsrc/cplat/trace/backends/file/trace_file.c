@@ -84,10 +84,10 @@ struct cplat_trace_file_sink
     char *lock_path;
 
     /** ファイル 1 世代あたりの最大バイト数。 */
-    size_t max_bytes;
+    size_t max_size;
 
     /** 現ファイルへの書き込み済みバイト数 (単一プロセス モードのインメモリ追跡)。 */
-    size_t current_bytes;
+    size_t current_size;
 
     /** スレッド安全のための mutex。 */
     cplat_local_lock *mutex;
@@ -218,7 +218,7 @@ static void sink_registry_remove_locked(struct sink_registry_entry *entry);
 static int base_open_flags(void);
 
 /**
- *  @brief  ファイルを追記モードで 1 回だけ開き current_bytes を初期サイズで初期化します。
+ *  @brief  ファイルを追記モードで 1 回だけ開き current_size を初期サイズで初期化します。
  *  @param[in,out]  p  ファイル sink。
  *  @return 成功 0 / 失敗 -1。
  *
@@ -242,7 +242,7 @@ static int open_file_with_retry(cplat_trace_file_sink *p);
  *  @param[in,out]  p  ファイル sink。
  *  @return 成功 0 / 失敗 -1。
  *
- *  current_bytes は必ず 0 に設定されます。
+ *  current_size は必ず 0 に設定されます。
  */
 static int open_file_truncate(cplat_trace_file_sink *p);
 
@@ -292,7 +292,7 @@ static int rotate_file(cplat_trace_file_sink *p);
  *                  失敗した場合は @ref CPLAT_ERR_UNKNOWN 、それ以外の場合は @ref CPLAT_OK を返します。
  *
  *  ローカル mutex 保持中、書き込み成功直後に呼び出される。\n
- *  全プロセス合計の実サイズ (ハンドル基準) が max_bytes 未満なら何もしない。\n
+ *  全プロセス合計の実サイズ (ハンドル基準) が max_size 未満なら何もしない。\n
  *  しきい値以上の場合はプロセス間ロックの取得を非ブロッキングで試行し、ロック下で同一性と実サイズを
  *  再確認してからローテーションする。他プロセスがローテーション済みの場合は
  *  再度開くだけにとどめる。\n
@@ -316,12 +316,12 @@ static void free_sink(cplat_trace_file_sink *p);
  *  @brief          新規 sink を生成してファイルを開く (レジストリ登録は行わない) です。
  *  @param[in]      path         出力ファイル パス。
  *  @param[in]      path_len     path のバイト数。
- *  @param[in]      max_bytes    1 ファイルあたりの最大バイト数。0 で既定値を使用。
+ *  @param[in]      max_size     1 ファイルあたりの最大バイト数。0 で既定値を使用。
  *  @param[in]      generations  保持する旧世代数。0 以下で既定値を使用。
  *  @param[in]      flags        動作フラグ。
  *  @return         成功時: ハンドル。失敗時: NULL。
  */
-static cplat_trace_file_sink *create_new_sink(const char *path, const size_t path_len, const size_t max_bytes,
+static cplat_trace_file_sink *create_new_sink(const char *path, const size_t path_len, const size_t max_size,
                                               const int generations, const int flags);
 
 static struct sink_registry s_sink_registry = {0};
@@ -495,12 +495,12 @@ int cplat_internal_trace_file_sink_write_text(cplat_trace_file_sink *handle, con
         else
         {
             /* size_t のオーバーフローを防ぐ。実用上は発生しないが防御的に扱う。 */
-            if (handle->current_bytes <= (size_t)-1 - (size_t)len)
+            if (handle->current_size <= (size_t)-1 - (size_t)len)
             {
-                handle->current_bytes += (size_t)len;
+                handle->current_size += (size_t)len;
             }
 
-            if (handle->current_bytes >= handle->max_bytes)
+            if (handle->current_size >= handle->max_size)
             {
                 rotate_ret = rotate_file(handle);
             }
@@ -809,15 +809,15 @@ static int open_file(cplat_trace_file_sink *p)
     if (cplat_file_open(&p->file, p->path, flags, NULL) != CPLAT_OK)
     {
         p->file_open = 0;
-        p->current_bytes = 0;
+        p->current_size = 0;
         return -1;
     }
 
     p->file_open = 1;
 
-    if (cplat_file_get_size(&p->file, &p->current_bytes, NULL) != CPLAT_OK)
+    if (cplat_file_get_size(&p->file, &p->current_size, NULL) != CPLAT_OK)
     {
-        p->current_bytes = 0;
+        p->current_size = 0;
     }
 
     if (p->shared != 0)
@@ -872,7 +872,7 @@ static int open_file_truncate(cplat_trace_file_sink *p)
         flags |= CPLAT_FILE_OPEN_WRITE_THROUGH;
     }
 
-    p->current_bytes = 0;
+    p->current_size = 0;
 
     if (cplat_file_open(&p->file, p->path, flags, NULL) != CPLAT_OK)
     {
@@ -1040,17 +1040,17 @@ cleanup:
 
 static int check_rotate_shared(cplat_trace_file_sink *p)
 {
-    size_t real_bytes;
+    size_t real_size;
     int lock_ret;
     int ret = CPLAT_OK;
 
     /* インメモリ集計ではなく実サイズで判定する。複数 writer の合計を反映する。 */
-    if (cplat_file_get_size(&p->file, &real_bytes, NULL) != CPLAT_OK)
+    if (cplat_file_get_size(&p->file, &real_size, NULL) != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }
 
-    if (real_bytes < p->max_bytes)
+    if (real_size < p->max_size)
     {
         return CPLAT_OK;
     }
@@ -1075,11 +1075,11 @@ static int check_rotate_shared(cplat_trace_file_sink *p)
     else
     {
         /* ロック下で実サイズを再確認してからローテーションする。 */
-        if (cplat_file_get_size(&p->file, &real_bytes, NULL) != CPLAT_OK)
+        if (cplat_file_get_size(&p->file, &real_size, NULL) != CPLAT_OK)
         {
             ret = CPLAT_ERR_UNKNOWN;
         }
-        else if (real_bytes >= p->max_bytes)
+        else if (real_size >= p->max_size)
         {
             ret = rotate_file(p);
         }
@@ -1118,7 +1118,7 @@ static void free_sink(cplat_trace_file_sink *p)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static cplat_trace_file_sink *create_new_sink(const char *path, const size_t path_len, const size_t max_bytes,
+static cplat_trace_file_sink *create_new_sink(const char *path, const size_t path_len, const size_t max_size,
                                               const int generations, const int flags)
 {
     cplat_trace_file_sink *handle;
@@ -1138,7 +1138,7 @@ static cplat_trace_file_sink *create_new_sink(const char *path, const size_t pat
     handle->mutex_initialized = 0;
     handle->self_id_valid = 0;
     handle->file_open = 0;
-    handle->current_bytes = 0;
+    handle->current_size = 0;
     handle->flags = flags;
     cplat_file_init(&handle->file);
 
@@ -1149,13 +1149,13 @@ static cplat_trace_file_sink *create_new_sink(const char *path, const size_t pat
         handle->shared = 1;
     }
 
-    if (max_bytes > 0)
+    if (max_size > 0)
     {
-        handle->max_bytes = max_bytes;
+        handle->max_size = max_size;
     }
     else
     {
-        handle->max_bytes = CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE;
+        handle->max_size = CPLAT_TRACE_FILE_SINK_DEFAULT_MAX_SIZE;
     }
 
     if (generations > 0)

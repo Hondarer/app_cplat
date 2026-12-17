@@ -3473,9 +3473,9 @@ static std::vector<std::wstring> split_environment_block(LPVOID block)
 }
 
 /** 指定した長さの ASCII の引数を作ります (テストの補助。確認は含みません)。 */
-static std::string make_long_argument(size_t length)
+static std::string make_long_argument(size_t len)
 {
-    return std::string(length, 'a');
+    return std::string(len, 'a');
 }
 #endif /* PLATFORM_ */
 

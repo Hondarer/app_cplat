@@ -119,7 +119,7 @@ cplat_string_catalog_language cplat_string_catalog_get_language(void)
 
 int cplat_string_catalog_language_from_tag(const char *const tag, cplat_string_catalog_language *const language_out)
 {
-    size_t length;
+    size_t len;
     size_t index;
 
     if ((tag == NULL) || (language_out == NULL))
@@ -136,14 +136,14 @@ int cplat_string_catalog_language_from_tag(const char *const tag, cplat_string_c
     }
 
     /* 表記体系と地域は言語の後ろに続く。対応付けには言語のみを使用する。 */
-    length = strcspn(tag, "-");
+    len = strcspn(tag, "-");
 
     /* 言語タグと一致する言語を対応表から線形探索する。 */
     for (index = 0U; index < LANGUAGE_MAP_COUNT; index++)
     {
         const char *const tag_language = s_language_map[index].tag_language;
 
-        if ((strlen(tag_language) == length) && (cplat_strncasecmp(tag, tag_language, length) == 0))
+        if ((strlen(tag_language) == len) && (cplat_strncasecmp(tag, tag_language, len) == 0))
         {
             *language_out = s_language_map[index].language;
             return CPLAT_OK;

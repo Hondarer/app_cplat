@@ -866,28 +866,28 @@ TEST_F(socketTest, accept_returns_peer_and_socket)
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - accept() が kSocket を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - accept() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに cplat_hton16() で変換した 54321U、*length に sizeof(*native) を設定して 8 を返す。
+    // [Pre-Assert手順] - accept() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに cplat_hton16() で変換した 54321U、*address_size に sizeof(*native) を設定して 8 を返す。
     EXPECT_CALL(mock_sys_socket_, accept(_, _, _, (int)kSocket, _, _))
         .WillRepeatedly(
-            [](const char *, const int, const char *, int, struct sockaddr *address, socklen_t *length)
+            [](const char *, const int, const char *, int, struct sockaddr *address, socklen_t *address_size)
             {
                 struct sockaddr_in *native = reinterpret_cast<struct sockaddr_in *>(address);
                 native->sin_addr.s_addr = cplat_ipv4_addr_loopback();
                 native->sin_port = cplat_hton16((uint16_t)54321U);
-                *length = (socklen_t)sizeof(*native);
+                *address_size = (socklen_t)sizeof(*native);
                 return 8;
             });
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - accept() が kSocket を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - accept() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに cplat_hton16() で変換した 54321U、*length に sizeof(*native) を設定して 8 を返す。
+    // [Pre-Assert手順] - accept() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに cplat_hton16() で変換した 54321U、*address_size に sizeof(*native) を設定して 8 を返す。
     EXPECT_CALL(mock_winsock_, accept(_, _, _, (SOCKET)kSocket, _, _))
         .WillRepeatedly(
-            [](const char *, const int, const char *, SOCKET, struct sockaddr *address, int *length)
+            [](const char *, const int, const char *, SOCKET, struct sockaddr *address, int *address_size)
             {
                 SOCKADDR_IN *native = reinterpret_cast<SOCKADDR_IN *>(address);
                 native->sin_addr.S_un.S_addr = cplat_ipv4_addr_loopback();
                 native->sin_port = cplat_hton16((uint16_t)54321U);
-                *length = (int)sizeof(*native);
+                *address_size = (int)sizeof(*native);
                 return (SOCKET)8;
             });
     // [Pre-Assert確認_正常系] - 受け付けたソケットのイベント登録解除が 2 回成功すること。

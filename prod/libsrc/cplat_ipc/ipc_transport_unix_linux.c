@@ -82,24 +82,24 @@ static int unix_linux_client_connect(const cplat_ipc_internal_resolved_endpoint 
  *  @brief          期限までに、指定した長さをすべて送信します。
  *  @param[in]      conn        対象の接続。
  *  @param[in]      buf         送信するデータ。
- *  @param[in]      len         長さ [byte]。
+ *  @param[in]      size        長さ [byte]。
  *  @param[in]      deadline    単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
  *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int unix_linux_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t len,
+static int unix_linux_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t size,
                                     cplat_deadline deadline, cplat_error *detail_out);
 
 /**
  *  @brief          期限までに、指定した長さをすべて受信します。
  *  @param[in]      conn        対象の接続。
  *  @param[out]     buf         受信したデータの格納先。
- *  @param[in]      len         長さ [byte]。
+ *  @param[in]      size        長さ [byte]。
  *  @param[in]      deadline    単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
  *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int unix_linux_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t len,
+static int unix_linux_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t size,
                                     cplat_deadline deadline, cplat_error *detail_out);
 
 /**
@@ -380,19 +380,19 @@ static int unix_linux_client_connect(const cplat_ipc_internal_resolved_endpoint 
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int unix_linux_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t len,
+static int unix_linux_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t size,
                                     cplat_deadline deadline, cplat_error *detail_out)
 {
     const uint8_t *ptr = (const uint8_t *)buf;
     size_t sent = 0U;
 
-    while (sent < len)
+    while (sent < size)
     {
         /*
          * 相手プロセス終了時に SIGPIPE で呼び出し元プロセスが落ちないよう MSG_NOSIGNAL を付与する。
          * see: https://man7.org/linux/man-pages/man2/send.2.html
          */
-        ssize_t n = send(conn->fd, ptr + sent, len - sent, MSG_NOSIGNAL);
+        ssize_t n = send(conn->fd, ptr + sent, size - sent, MSG_NOSIGNAL);
         if (n > 0)
         {
             sent += (size_t)n;
@@ -435,15 +435,15 @@ static int unix_linux_conn_send_all(cplat_ipc_internal_transport_conn *conn, con
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int unix_linux_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t len,
+static int unix_linux_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t size,
                                     cplat_deadline deadline, cplat_error *detail_out)
 {
     uint8_t *ptr = (uint8_t *)buf;
     size_t received = 0U;
 
-    while (received < len)
+    while (received < size)
     {
-        ssize_t n = recv(conn->fd, ptr + received, len - received, 0);
+        ssize_t n = recv(conn->fd, ptr + received, size - received, 0);
         if (n > 0)
         {
             received += (size_t)n;

@@ -140,7 +140,7 @@ struct cplat_tracer
     char *file_path;
     char *file_name;
     int64_t file_identifier;
-    size_t file_max_bytes;
+    size_t file_max_size;
     int file_generations;
     int file_flags;
 
@@ -423,7 +423,7 @@ static int build_default_file_path(const cplat_tracer *handle, char *path_out, c
  *  @brief          指定パラメーターでファイル トレース sink を開いて返します。
  *  @param[in]      handle       既定パス解決に用いるハンドル (file_name 等を参照)。
  *  @param[in]      path         出力ファイル パス。NULL の場合は既定パスを解決します。
- *  @param[in]      max_bytes    1 ファイルあたりの最大バイト数。
+ *  @param[in]      max_size     1 ファイルあたりの最大バイト数。
  *  @param[in]      generations  保持する旧世代数。
  *  @param[in]      flags        動作フラグ。
  *  @return         生成した sink。失敗時 NULL。
@@ -431,7 +431,7 @@ static int build_default_file_path(const cplat_tracer *handle, char *path_out, c
  *  呼び出し側で config の排他ロックを保持していることを前提とします。
  *  cplat_tracer_start と cplat_tracer_set_file_level の双方から使用します。
  */
-static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, const char *path, const size_t max_bytes,
+static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, const char *path, const size_t max_size,
                                                   const int generations, const int flags);
 
 /**
@@ -627,7 +627,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         handle->file_path = NULL;
         handle->file_name = NULL;
         handle->file_identifier = 0;
-        handle->file_max_bytes = 0;
+        handle->file_max_size = 0;
         handle->file_generations = 0;
         handle->file_flags = 0;
         handle->stderr_level = CPLAT_TRACER_DEFAULT_STDERR_LEVEL;
@@ -694,7 +694,7 @@ cplat_tracer *cplat_tracer_create(const cplat_tracer_concurrency_mode concurrenc
         handle->file_path = NULL;
         handle->file_name = NULL;
         handle->file_identifier = 0;
-        handle->file_max_bytes = 0;
+        handle->file_max_size = 0;
         handle->file_generations = 0;
         handle->file_flags = 0;
         handle->stderr_level = CPLAT_TRACER_DEFAULT_STDERR_LEVEL;
@@ -764,7 +764,7 @@ int cplat_tracer_start(cplat_tracer *handle)
      */
     if (handle->file_level != CPLAT_TRACE_LEVEL_NONE && handle->file_handle == NULL)
     {
-        handle->file_handle = open_file_sink_with(handle, handle->file_path, handle->file_max_bytes,
+        handle->file_handle = open_file_sink_with(handle, handle->file_path, handle->file_max_size,
                                                   handle->file_generations, handle->file_flags);
         if (handle->file_handle == NULL)
         {
@@ -1376,7 +1376,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
             cplat_free(handle->file_path);
             handle->file_path = path_copy;
             handle->file_level = CPLAT_TRACE_LEVEL_NONE;
-            handle->file_max_bytes = max_size;
+            handle->file_max_size = max_size;
             handle->file_generations = generations;
             handle->file_flags = flags;
             config_unlock_exclusive(handle);
@@ -1390,8 +1390,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
         if (handle->file_handle != NULL &&
             ((path == NULL && handle->file_path == NULL) ||
              (path != NULL && handle->file_path != NULL && strcmp(path, handle->file_path) == 0)) &&
-            max_size == handle->file_max_bytes && generations == handle->file_generations &&
-            flags == handle->file_flags)
+            max_size == handle->file_max_size && generations == handle->file_generations && flags == handle->file_flags)
         {
             handle->file_level = level;
             config_unlock_exclusive(handle);
@@ -1421,7 +1420,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
             cplat_free(handle->file_path);
             handle->file_path = path_copy;
             handle->file_level = level;
-            handle->file_max_bytes = max_size;
+            handle->file_max_size = max_size;
             handle->file_generations = generations;
             handle->file_flags = flags;
             config_unlock_exclusive(handle);
@@ -1439,7 +1438,7 @@ int cplat_tracer_set_file_level(cplat_tracer *handle, const char *path, const cp
     cplat_free(handle->file_path);
     handle->file_path = path_copy;
     handle->file_level = level;
-    handle->file_max_bytes = max_size;
+    handle->file_max_size = max_size;
     handle->file_generations = generations;
     handle->file_flags = flags;
 
@@ -2382,7 +2381,7 @@ static int build_default_file_path(const cplat_tracer *handle, char *path_out, c
 
 /* Doxygen コメントは、宣言に記載 */
 
-static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, const char *path, const size_t max_bytes,
+static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, const char *path, const size_t max_size,
                                                   const int generations, const int flags)
 {
     const char *eff_path = path;
@@ -2407,7 +2406,7 @@ static cplat_trace_file_sink *open_file_sink_with(const cplat_tracer *handle, co
         return NULL;
     }
 
-    sink = cplat_trace_file_sink_create(eff_path, max_bytes, generations, flags);
+    sink = cplat_trace_file_sink_create(eff_path, max_size, generations, flags);
     cplat_free(default_path);
 
     return sink;
@@ -2708,7 +2707,7 @@ static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, c
     char buf[CPLAT_TRACER_MESSAGE_SIZE];
     const unsigned char *bytes = (const unsigned char *)data;
     size_t pos = 0;
-    size_t max_data_bytes;
+    size_t max_data_size;
     size_t effective_size;
     int truncated = 0;
     size_t i;
@@ -2751,9 +2750,9 @@ static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, c
      * 以降の書き込みは、終端を含めて buf[MESSAGE_BODY_MAX_LEN] までに収める。
      * 1 [byte] は区切りの空白を含めて 3 文字で、先頭の 1 [byte] だけ空白を付けない。
      */
-    max_data_bytes = (MESSAGE_BODY_MAX_LEN - pos + 1) / HEX_DUMP_CHARS_PER_BYTE;
+    max_data_size = (MESSAGE_BODY_MAX_LEN - pos + 1) / HEX_DUMP_CHARS_PER_BYTE;
 
-    if (effective_size > max_data_bytes)
+    if (effective_size > max_data_size)
     {
         truncated = 1;
 
@@ -2763,9 +2762,9 @@ static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, c
             return write_dual(handle, level, timestamp, buf);
         }
 
-        /* 本体 (3 * max_data_bytes - 1 文字) と末尾の " ..." (4 文字) の合計を MESSAGE_BODY_MAX_LEN - pos 以下に収める。 */
-        max_data_bytes = (MESSAGE_BODY_MAX_LEN - pos - ELLIPSIS_LEN) / HEX_DUMP_CHARS_PER_BYTE;
-        if (max_data_bytes == 0)
+        /* 本体 (3 * max_data_size - 1 文字) と末尾の " ..." (4 文字) の合計を MESSAGE_BODY_MAX_LEN - pos 以下に収める。 */
+        max_data_size = (MESSAGE_BODY_MAX_LEN - pos - ELLIPSIS_LEN) / HEX_DUMP_CHARS_PER_BYTE;
+        if (max_data_size == 0)
         {
             memcpy(buf + pos, HEX_DUMP_ELLIPSIS, ELLIPSIS_LEN);
             pos += ELLIPSIS_LEN;
@@ -2773,7 +2772,7 @@ static int hex_write_impl(cplat_tracer *handle, const cplat_trace_level level, c
             return write_dual(handle, level, timestamp, buf);
         }
 
-        effective_size = max_data_bytes;
+        effective_size = max_data_size;
     }
 
     /* 各バイトを 16 進数文字列へ変換して空白区切りで格納する。 */

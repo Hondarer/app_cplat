@@ -44,9 +44,9 @@ auto fill_limit(rlim_t soft_limit, rlim_t hard_limit)
     };
 }
 
-// 再帰呼び出しで、メイン スレッドのスタックを remaining_bytes だけ消費する。
+// 再帰呼び出しで、メイン スレッドのスタックを remaining_size だけ消費する。
 // 各フレームのすべてのページへ書き込み、スタックを実際に拡張させる。
-__attribute__((noinline)) int consume_stack(size_t remaining_bytes)
+__attribute__((noinline)) int consume_stack(size_t remaining_size)
 {
     volatile char buffer[kStackChunkSize];
 
@@ -54,12 +54,12 @@ __attribute__((noinline)) int consume_stack(size_t remaining_bytes)
     {
         buffer[offset] = 1;
     }
-    if (remaining_bytes <= sizeof(buffer))
+    if (remaining_size <= sizeof(buffer))
     {
         return buffer[0];
     }
     // 戻り値へ buffer を使い、末尾呼び出しの最適化でフレームが再利用されないようにする。
-    return consume_stack(remaining_bytes - sizeof(buffer)) + buffer[sizeof(buffer) - 1U];
+    return consume_stack(remaining_size - sizeof(buffer)) + buffer[sizeof(buffer) - 1U];
 }
 
 // 子プロセスで、ソフト リミットを引き下げてからスタックを消費し、終了する。

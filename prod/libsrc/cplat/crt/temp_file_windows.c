@@ -62,21 +62,21 @@ static void normalize_separators(wchar_t *path);
 
 /**
  *  @brief          完全なパスの長さから、前置する拡張パスの接頭辞を選びます。
- *  @param[in]      dir         区切りを '\\' へそろえた一時ディレクトリ。
- *  @param[in]      full_length 接頭辞を付けない場合の完全なパスの長さ (NUL を含まない) [wchar_t]。
- *  @param[out]     skip_out    @p dir の先頭から読み飛ばす文字数の格納先。
+ *  @param[in]      dir            区切りを '\\' へそろえた一時ディレクトリ。
+ *  @param[in]      full_wchar_len 接頭辞を付けない場合の完全なパスの長さ (NUL を含まない) [wchar_t]。
+ *  @param[out]     skip_out       @p dir の先頭から読み飛ばす文字数の格納先。
  *  @return         前置する接頭辞を返します。付けない場合は空文字列を返します。
  *
  *  @details        UNC のパスは先頭の `\\` を `\\?\UNC\` へ置き換えるため、@p skip_out に 2 を格納します。
  */
-static const wchar_t *select_extended_prefix(const wchar_t *dir, size_t full_length, size_t *skip_out);
+static const wchar_t *select_extended_prefix(const wchar_t *dir, size_t full_wchar_len, size_t *skip_out);
 
 /**
  *  @brief          乱数のバイト列を、小文字の 16 進表記で書き込みます。
  *  @param[out]     dest         書き込み先。`TEMP_FILE_RANDOM_WCHAR_LEN` 文字の領域が必要です (NUL は書き込まない)。
- *  @param[in]      random_bytes `TEMP_FILE_RANDOM_SIZE` バイトの乱数。
+ *  @param[in]      random_data  `TEMP_FILE_RANDOM_SIZE` バイトの乱数。
  */
-static void write_random_name(wchar_t *dest, const uint8_t *random_bytes);
+static void write_random_name(wchar_t *dest, const uint8_t *random_data);
 
 /* ファイル名の末尾に付ける拡張子。 */
 static const wchar_t s_temp_file_suffix[] = L".tmp";
@@ -94,7 +94,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     size_t separator_chars;
     size_t extended_chars;
     size_t skip_chars = 0U;
-    size_t full_length;
+    size_t full_wchar_len;
     size_t capacity;
     size_t name_offset;
     DWORD last_error = ERROR_FILE_EXISTS;
@@ -134,17 +134,17 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
         return cplat_internal_error_report_errno(detail_out, ENOMEM);
     }
 
-    full_length = dir_length + separator_chars + prefix_chars + TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars;
+    full_wchar_len = dir_length + separator_chars + prefix_chars + TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars;
 
     /*
      * Win32 のファイル API は、拡張パスの接頭辞 (\\?\) のないパスを MAX_PATH 文字 (終端 NUL を含む) に制限する。
      * 共通の変換 (native_path.h) と同じしきい値 (248 文字) で、一時ディレクトリが長い場合だけ接頭辞を付ける。
      * see: https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation
      */
-    extended_prefix = select_extended_prefix(dir, full_length, &skip_chars);
+    extended_prefix = select_extended_prefix(dir, full_wchar_len, &skip_chars);
     extended_chars = wcslen(extended_prefix);
 
-    capacity = extended_chars + (full_length - skip_chars) + 1U;
+    capacity = extended_chars + (full_wchar_len - skip_chars) + 1U;
     path = (wchar_t *)cplat_malloc(capacity * sizeof(wchar_t));
     if (path == NULL)
     {
@@ -174,17 +174,17 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
 
     for (attempt = 0; attempt < CPLAT_INTERNAL_TEMP_FILE_ATTEMPT_MAX; ++attempt)
     {
-        uint8_t random_bytes[TEMP_FILE_RANDOM_SIZE];
+        uint8_t random_data[TEMP_FILE_RANDOM_SIZE];
         HANDLE handle;
 
-        rc = cplat_random_bytes(random_bytes, sizeof(random_bytes));
+        rc = cplat_random_bytes(random_data, sizeof(random_data));
         if (rc != CPLAT_OK)
         {
             cplat_free(path);
             return cplat_internal_error_report_errno_as(detail_out, EIO, rc);
         }
 
-        write_random_name(path + name_offset, random_bytes);
+        write_random_name(path + name_offset, random_data);
         memcpy(path + name_offset + TEMP_FILE_RANDOM_WCHAR_LEN, s_temp_file_suffix, sizeof(s_temp_file_suffix));
 
         /*
@@ -264,11 +264,11 @@ static void normalize_separators(wchar_t *path)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static const wchar_t *select_extended_prefix(const wchar_t *dir, const size_t full_length, size_t *skip_out)
+static const wchar_t *select_extended_prefix(const wchar_t *dir, const size_t full_wchar_len, size_t *skip_out)
 {
     *skip_out = 0U;
 
-    if (full_length < (size_t)CPLAT_INTERNAL_NATIVE_PATH_EXTENDED_THRESHOLD)
+    if (full_wchar_len < (size_t)CPLAT_INTERNAL_NATIVE_PATH_EXTENDED_THRESHOLD)
     {
         return L"";
     }
@@ -290,15 +290,15 @@ static const wchar_t *select_extended_prefix(const wchar_t *dir, const size_t fu
 
 /* Doxygen コメントは、宣言に記載 */
 
-static void write_random_name(wchar_t *dest, const uint8_t *random_bytes)
+static void write_random_name(wchar_t *dest, const uint8_t *random_data)
 {
     static const wchar_t hex_digits[] = L"0123456789abcdef";
     size_t i;
 
     for (i = 0U; i < TEMP_FILE_RANDOM_SIZE; ++i)
     {
-        dest[i * 2U] = hex_digits[(random_bytes[i] >> 4U) & 0x0FU];
-        dest[(i * 2U) + 1U] = hex_digits[random_bytes[i] & 0x0FU];
+        dest[i * 2U] = hex_digits[(random_data[i] >> 4U) & 0x0FU];
+        dest[(i * 2U) + 1U] = hex_digits[random_data[i] & 0x0FU];
     }
 }
 

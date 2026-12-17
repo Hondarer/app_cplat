@@ -71,7 +71,7 @@ int cplat_hashtable_validate(const cplat_hashtable *ht)
 static int validate_binary_key(const cplat_hashtable *ht, size_t rec)
 {
     const unsigned char *stored_key;
-    size_t key_length;
+    size_t key_size;
     size_t i;
 
     if (ht->hdr->config.key_type != CPLAT_HASHTABLE_FIELD_BINARY)
@@ -80,14 +80,14 @@ static int validate_binary_key(const cplat_hashtable *ht, size_t rec)
     }
 
     stored_key = (const unsigned char *)hashtable_entry_key(ht, rec);
-    key_length = hashtable_stored_key_length(ht, rec);
-    if (key_length > ht->hdr->config.key_size)
+    key_size = hashtable_stored_key_length(ht, rec);
+    if (key_size > ht->hdr->config.key_size)
     {
         return -1;
     }
 
     /* 有効長以降の未使用領域が 0 埋めされていることを確認する。 */
-    for (i = key_length; i < ht->hdr->config.key_size; i++)
+    for (i = key_size; i < ht->hdr->config.key_size; i++)
     {
         if (stored_key[i] != 0)
         {
@@ -211,9 +211,9 @@ static int hashtable_validate_impl(const cplat_hashtable *ht, unsigned char *vis
         if (status == REC_EMPTY)
         {
             if (((hashtable_field_is_variable(ht->hdr->config.key_type) != 0) &&
-                 (hashtable_key_ref_at(ht, i)->length != 0)) ||
+                 (hashtable_key_ref_at(ht, i)->size != 0)) ||
                 ((hashtable_field_is_variable(ht->hdr->config.value_type) != 0) &&
-                 (hashtable_value_ref_at(ht, i)->length != 0)))
+                 (hashtable_value_ref_at(ht, i)->size != 0)))
             {
                 return -1;
             }
@@ -241,38 +241,38 @@ static int hashtable_validate_impl(const cplat_hashtable *ht, unsigned char *vis
             {
                 struct hashtable_string_ref *ref = hashtable_key_ref_at(ht, i);
 
-                if ((ref->length == 0) || (ref->offset > ht->hdr->config.key_storage_size) ||
-                    (ref->length > ht->hdr->config.key_storage_size - ref->offset) ||
-                    (hashtable_key_storage(ht)[ref->offset + ref->length - 1u] != '\0'))
+                if ((ref->size == 0) || (ref->offset > ht->hdr->config.key_storage_size) ||
+                    (ref->size > ht->hdr->config.key_storage_size - ref->offset) ||
+                    (hashtable_key_storage(ht)[ref->offset + ref->size - 1u] != '\0'))
                 {
                     return -1;
                 }
 
-                if (hashtable_arena_validate_used_block(&key_arena, ref->offset, ref->length) != 0)
+                if (hashtable_arena_validate_used_block(&key_arena, ref->offset, ref->size) != 0)
                 {
                     return -1;
                 }
 
-                counted_key_storage += ref->length;
+                counted_key_storage += ref->size;
             }
 
             if (hashtable_field_is_variable(ht->hdr->config.value_type) != 0)
             {
                 struct hashtable_string_ref *ref = hashtable_value_ref_at(ht, i);
 
-                if ((ref->length == 0) || (ref->offset > ht->hdr->config.value_storage_size) ||
-                    (ref->length > ht->hdr->config.value_storage_size - ref->offset) ||
-                    (hashtable_value_storage(ht)[ref->offset + ref->length - 1u] != '\0'))
+                if ((ref->size == 0) || (ref->offset > ht->hdr->config.value_storage_size) ||
+                    (ref->size > ht->hdr->config.value_storage_size - ref->offset) ||
+                    (hashtable_value_storage(ht)[ref->offset + ref->size - 1u] != '\0'))
                 {
                     return -1;
                 }
 
-                if (hashtable_arena_validate_used_block(&value_arena, ref->offset, ref->length) != 0)
+                if (hashtable_arena_validate_used_block(&value_arena, ref->offset, ref->size) != 0)
                 {
                     return -1;
                 }
 
-                counted_value_storage += ref->length;
+                counted_value_storage += ref->size;
             }
             else if ((ht->hdr->config.value_type == CPLAT_HASHTABLE_FIELD_FIXED_STRING) &&
                      (hashtable_fixed_string_fits(ht->hdr->config.value_type, ht->hdr->config.value_size,
@@ -349,7 +349,7 @@ static int hashtable_validate_impl(const cplat_hashtable *ht, unsigned char *vis
                 struct hashtable_string_ref *a = hashtable_key_ref_at(ht, i);
                 struct hashtable_string_ref *b = hashtable_key_ref_at(ht, j);
 
-                if ((a->offset < b->offset + b->length) && (b->offset < a->offset + a->length))
+                if ((a->offset < b->offset + b->size) && (b->offset < a->offset + a->size))
                 {
                     return -1;
                 }
@@ -360,7 +360,7 @@ static int hashtable_validate_impl(const cplat_hashtable *ht, unsigned char *vis
                 struct hashtable_string_ref *a = hashtable_value_ref_at(ht, i);
                 struct hashtable_string_ref *b = hashtable_value_ref_at(ht, j);
 
-                if ((a->offset < b->offset + b->length) && (b->offset < a->offset + a->length))
+                if ((a->offset < b->offset + b->size) && (b->offset < a->offset + a->size))
                 {
                     return -1;
                 }

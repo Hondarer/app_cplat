@@ -221,7 +221,7 @@ extern "C"
         uint8_t kind;    /**< @ref string_catalog_filter_constant_kind */
         uint8_t flags;   /**< STRING_CATALOG_FILTER_CONSTANT_FLAG_* の組み合わせ。 */
         uint16_t slot;   /**< 識別子または引数参照の番号。それ以外は 0。 */
-        uint32_t length; /**< 文字列、識別子、引数名のバイト数 (NUL を除く)。それ以外は 0。 */
+        uint32_t len;    /**< 文字列、識別子、引数名のバイト数 (NUL を除く)。それ以外は 0。 */
     } string_catalog_filter_constant_header;
 
     /**
@@ -393,14 +393,14 @@ extern "C"
     /**
      *  @brief          1 行の条件式を行レコードへコンパイルします。
      *  @param[in]      text         条件式の先頭。NUL 終端でなくてもかまいません。
-     *  @param[in]      text_length  条件式のバイト数。
+     *  @param[in]      text_len     条件式のバイト数。
      *  @param[in]      line_size    行幅。
      *  @param[out]     record       行レコードの格納先。@ref CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE バイトを 0 で埋めてから書き込みます。
      *  @param[out]     error_out    失敗の原因。
      *  @param[out]     column_out   失敗した位置。
      *  @return         成功時は `CPLAT_OK`、条件式が不正な場合は `CPLAT_ERR_MALFORMED_DEFINITION`。
      */
-    int string_catalog_filter_compile_record(const char *text, size_t text_length, uint32_t line_size,
+    int string_catalog_filter_compile_record(const char *text, size_t text_len, uint32_t line_size,
                                              unsigned char *record, cplat_string_catalog_filter_line_error *error_out,
                                              uint32_t *column_out);
 

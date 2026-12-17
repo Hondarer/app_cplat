@@ -502,8 +502,8 @@ static void session_windows_resolve_user(const DWORD session_number, cplat_accou
     LPWSTR domain_name = NULL;
     wchar_t full_name[SESSION_WINDOWS_ACCOUNT_NAME_WCHAR_COUNT];
     char utf8_name[CPLAT_ACCOUNT_NAME_SIZE];
-    size_t user_length;
-    size_t domain_length = 0U;
+    size_t user_wchar_len;
+    size_t domain_wchar_len = 0U;
     int has_domain = 0;
 
     *has_user_out = 0;
@@ -513,8 +513,8 @@ static void session_windows_resolve_user(const DWORD session_number, cplat_accou
         return;
     }
 
-    user_length = wcslen(user_name);
-    if (user_length == 0U)
+    user_wchar_len = wcslen(user_name);
+    if (user_wchar_len == 0U)
     {
         WTSFreeMemory(user_name);
 
@@ -526,11 +526,11 @@ static void session_windows_resolve_user(const DWORD session_number, cplat_accou
     if (session_windows_query_text(session_number, WTSDomainName, &domain_name) != 0)
     {
         has_domain = 1;
-        domain_length = wcslen(domain_name);
+        domain_wchar_len = wcslen(domain_name);
     }
 
     /* 名前が配列に収まらない場合は、識別子を求めずに未設定のままにする。 */
-    if (user_length + domain_length + 2U > SESSION_WINDOWS_ACCOUNT_NAME_WCHAR_COUNT)
+    if (user_wchar_len + domain_wchar_len + 2U > SESSION_WINDOWS_ACCOUNT_NAME_WCHAR_COUNT)
     {
         if (has_domain != 0)
         {
@@ -542,15 +542,15 @@ static void session_windows_resolve_user(const DWORD session_number, cplat_accou
         return;
     }
 
-    if (domain_length != 0U)
+    if (domain_wchar_len != 0U)
     {
-        wmemcpy(full_name, domain_name, domain_length);
-        full_name[domain_length] = L'\\';
-        wmemcpy(&full_name[domain_length + 1U], user_name, user_length + 1U);
+        wmemcpy(full_name, domain_name, domain_wchar_len);
+        full_name[domain_wchar_len] = L'\\';
+        wmemcpy(&full_name[domain_wchar_len + 1U], user_name, user_wchar_len + 1U);
     }
     else
     {
-        wmemcpy(full_name, user_name, user_length + 1U);
+        wmemcpy(full_name, user_name, user_wchar_len + 1U);
     }
 
     if (has_domain != 0)

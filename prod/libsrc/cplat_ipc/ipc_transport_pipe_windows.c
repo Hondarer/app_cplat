@@ -94,24 +94,24 @@ static int pipe_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
  *  @brief          期限までに、指定した長さをすべて送信します。
  *  @param[in]      conn        対象の接続。
  *  @param[in]      buf         送信するデータ。
- *  @param[in]      len         長さ [byte]。
+ *  @param[in]      size        長さ [byte]。
  *  @param[in]      deadline    単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
  *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int pipe_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t len,
+static int pipe_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t size,
                                   cplat_deadline deadline, cplat_error *detail_out);
 
 /**
  *  @brief          期限までに、指定した長さをすべて受信します。
  *  @param[in]      conn        対象の接続。
  *  @param[out]     buf         受信したデータの格納先。
- *  @param[in]      len         長さ [byte]。
+ *  @param[in]      size        長さ [byte]。
  *  @param[in]      deadline    単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
  *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int pipe_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t len,
+static int pipe_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t size,
                                   cplat_deadline deadline, cplat_error *detail_out);
 
 /**
@@ -267,7 +267,7 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
  *  @param[in]      handle          対象のハンドル。
  *  @param[in]      is_write        0 以外なら書き込み、0 なら読み込み。
  *  @param[in,out]  buf             送受信するデータ。
- *  @param[in]      len             長さ [byte]。
+ *  @param[in]      size            長さ [byte]。
  *  @param[out]     transferred_out 転送したバイト数の格納先。
  *  @param[in]      deadline        単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
  *  @param[out]     detail_out      詳細エラーの格納先。NULL 可。
@@ -276,7 +276,7 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
  *  @details        IOCP に関連付け済みのハンドルでも、同期待ちへ完了を閉じ込めるため、イベントの下位ビット 1 を立てます。
  *  @see            https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-getqueuedcompletionstatus
  */
-static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD len, DWORD *transferred_out,
+static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD size, DWORD *transferred_out,
                           cplat_deadline deadline, cplat_error *detail_out);
 
 /**
@@ -429,16 +429,16 @@ static int pipe_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int pipe_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t len,
+static int pipe_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t size,
                                   cplat_deadline deadline, cplat_error *detail_out)
 {
     const uint8_t *ptr = (const uint8_t *)buf;
     size_t sent = 0U;
 
-    while (sent < len)
+    while (sent < size)
     {
         DWORD written = 0U;
-        size_t chunk = len - sent;
+        size_t chunk = size - sent;
         DWORD write_len = (chunk > (size_t)INT32_MAX) ? (DWORD)INT32_MAX : (DWORD)chunk;
         int rc =
             run_overlapped(conn->handle, 1, (void *)(uintptr_t)(ptr + sent), write_len, &written, deadline, detail_out);
@@ -455,23 +455,23 @@ static int pipe_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int pipe_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t len,
+static int pipe_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t size,
                                   cplat_deadline deadline, cplat_error *detail_out)
 {
     uint8_t *ptr = (uint8_t *)buf;
     size_t received = 0U;
 
-    if ((len > 0U) && (conn->has_peek_byte != 0))
+    if ((size > 0U) && (conn->has_peek_byte != 0))
     {
         ptr[0] = conn->peek_byte;
         conn->has_peek_byte = 0;
         received = 1U;
     }
 
-    while (received < len)
+    while (received < size)
     {
         DWORD nread = 0U;
-        size_t chunk = len - received;
+        size_t chunk = size - received;
         DWORD read_len = (chunk > (size_t)INT32_MAX) ? (DWORD)INT32_MAX : (DWORD)chunk;
         int rc = run_overlapped(conn->handle, 0, ptr + received, read_len, &nread, deadline, detail_out);
         if (rc != CPLAT_OK)
@@ -1190,7 +1190,7 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD len, DWORD *transferred_out,
+static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD size, DWORD *transferred_out,
                           cplat_deadline deadline, cplat_error *detail_out)
 {
     OVERLAPPED ov;
@@ -1210,8 +1210,8 @@ static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD len, DWO
     memset(&ov, 0, sizeof(ov));
     ov.hEvent = (HANDLE)((uintptr_t)evt | (uintptr_t)1U);
 
-    ok = (is_write != 0) ? WriteFile(handle, buf, len, transferred_out, &ov)
-                         : ReadFile(handle, buf, len, transferred_out, &ov);
+    ok = (is_write != 0) ? WriteFile(handle, buf, size, transferred_out, &ov)
+                         : ReadFile(handle, buf, size, transferred_out, &ov);
     if (!ok)
     {
         DWORD err = GetLastError();

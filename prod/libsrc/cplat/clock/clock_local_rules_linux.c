@@ -1069,7 +1069,7 @@ static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned ch
     {
         int requires_file = zone[0] == ':';
         const char *zone_name = requires_file != 0 ? zone + 1 : zone;
-        size_t zone_length;
+        size_t zone_len;
 
         if (zone_name[0] == '\0')
         {
@@ -1084,27 +1084,27 @@ static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned ch
 
         if (zone_name[0] == '/')
         {
-            zone_length = strlen(zone_name);
-            if (zone_length + 1U > sizeof(path))
+            zone_len = strlen(zone_name);
+            if (zone_len + 1U > sizeof(path))
             {
                 return CPLAT_ERR_BUFFER_TOO_SMALL;
             }
 
-            (void)memcpy(path, zone_name, zone_length + 1U);
+            (void)memcpy(path, zone_name, zone_len + 1U);
         }
         else
         {
             const char *directory = has_zone_dir != 0 ? zone_dir : "/usr/share/zoneinfo";
             size_t dir_length = strlen(directory);
-            zone_length = strlen(zone_name);
-            if (dir_length + zone_length + 2U > sizeof(path))
+            zone_len = strlen(zone_name);
+            if (dir_length + zone_len + 2U > sizeof(path))
             {
                 return CPLAT_ERR_BUFFER_TOO_SMALL;
             }
 
             (void)memcpy(path, directory, dir_length);
             path[dir_length] = '/';
-            (void)memcpy(path + dir_length + 1U, zone_name, zone_length + 1U);
+            (void)memcpy(path + dir_length + 1U, zone_name, zone_len + 1U);
         }
 
         ret = clock_tz_try_zone_file(path, rules_out, owned_data_out);

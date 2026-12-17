@@ -35,13 +35,13 @@ std::wstring g_full_path_input;
 
 // Win32 の契約どおりに g_full_path を返す。
 // 容量が足りない場合は終端を含む必要な要素数を返し、足りる場合は終端を含まない長さを返す。
-DWORD fake_get_full_path_name(const char *, const int, const char *, LPCWSTR file_name, DWORD buffer_length,
+DWORD fake_get_full_path_name(const char *, const int, const char *, LPCWSTR file_name, DWORD buffer_capacity,
                               LPWSTR buffer, LPWSTR *)
 {
     const DWORD needed = static_cast<DWORD>(g_full_path.size() + 1U);
 
     g_full_path_input = file_name;
-    if (buffer_length < needed)
+    if (buffer_capacity < needed)
     {
         return needed;
     }
@@ -66,17 +66,17 @@ std::wstring take_wpath(wchar_t *wpath)
     return result;
 }
 
-// 長さ total_length [wchar_t] のドライブの絶対パス ("C:\aaa...") を返す。
-std::wstring make_drive_path(size_t total_length)
+// 長さ total_wchar_len [wchar_t] のドライブの絶対パス ("C:\aaa...") を返す。
+std::wstring make_drive_path(size_t total_wchar_len)
 {
-    return L"C:\\" + std::wstring(total_length - 3U, L'a');
+    return L"C:\\" + std::wstring(total_wchar_len - 3U, L'a');
 }
 
-// 長さ total_length [wchar_t] の共有の絶対パス ("\\server\share\aaa...") を返す。
-std::wstring make_unc_path(size_t total_length)
+// 長さ total_wchar_len [wchar_t] の共有の絶対パス ("\\server\share\aaa...") を返す。
+std::wstring make_unc_path(size_t total_wchar_len)
 {
     const std::wstring head = L"\\\\server\\share\\";
-    return head + std::wstring(total_length - head.size(), L'u');
+    return head + std::wstring(total_wchar_len - head.size(), L'u');
 }
 
 } // namespace
@@ -411,7 +411,7 @@ TEST(nativePathTest, get_full_path_name_retries_when_result_grows)
     int calls = 0;
     ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
         .WillByDefault(
-            [&calls](const char *, const int, const char *, LPCWSTR, DWORD buffer_length, LPWSTR buffer,
+            [&calls](const char *, const int, const char *, LPCWSTR, DWORD buffer_capacity, LPWSTR buffer,
                      LPWSTR *) -> DWORD
             {
                 ++calls;
@@ -425,7 +425,7 @@ TEST(nativePathTest, get_full_path_name_retries_when_result_grows)
                     return 8U; // 取得: 4 要素では足りず、8 要素が必要になった。
                 }
 
-                if (buffer_length < 8U)
+                if (buffer_capacity < 8U)
                 {
                     return 8U;
                 }

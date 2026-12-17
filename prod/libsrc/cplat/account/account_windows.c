@@ -177,8 +177,8 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
     DWORD domain_chars = ACCOUNT_WINDOWS_NAME_WCHAR_COUNT;
     WCHAR full_name[ACCOUNT_WINDOWS_FULL_NAME_WCHAR_COUNT] = {0};
     SID_NAME_USE use = SidTypeUnknown;
-    size_t domain_length;
-    size_t name_length;
+    size_t domain_wchar_len;
+    size_t name_wchar_len;
     DWORD error_code;
     int ret;
 
@@ -230,18 +230,18 @@ int cplat_account_get_name(char *name_out, const size_t name_size, cplat_error *
         return cplat_internal_error_report_windows_error(detail_out, error_code);
     }
 
-    domain_length = wcslen(domain);
-    name_length = wcslen(name);
+    domain_wchar_len = wcslen(domain);
+    name_wchar_len = wcslen(name);
 
-    if (domain_length > 0U)
+    if (domain_wchar_len > 0U)
     {
-        wmemcpy(full_name, domain, domain_length);
-        full_name[domain_length] = L'\\';
-        wmemcpy(&full_name[domain_length + 1U], name, name_length);
+        wmemcpy(full_name, domain, domain_wchar_len);
+        full_name[domain_wchar_len] = L'\\';
+        wmemcpy(&full_name[domain_wchar_len + 1U], name, name_wchar_len);
     }
     else
     {
-        wmemcpy(full_name, name, name_length);
+        wmemcpy(full_name, name, name_wchar_len);
     }
 
     ret = cplat_wstr_to_utf8(name_out, name_size, NULL, full_name);

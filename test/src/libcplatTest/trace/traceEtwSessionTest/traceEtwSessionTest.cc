@@ -25,7 +25,7 @@ struct property_spec
     const wchar_t *name;
     USHORT flags;
     USHORT in_type;
-    USHORT length;
+    USHORT len;
     USHORT count;
     USHORT count_property_index;
 };
@@ -60,7 +60,7 @@ std::vector<unsigned char> build_trace_event_info(const std::vector<property_spe
         {
             prop->nonStructType.InType = spec.in_type;
         }
-        prop->length = spec.length;
+        prop->length = spec.len;
         prop->count = spec.count;
         if ((spec.flags & PropertyParamCount) != 0U)
         {

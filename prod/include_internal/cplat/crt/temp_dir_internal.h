@@ -36,21 +36,21 @@ extern "C"
 #if defined(PLATFORM_WINDOWS)
 
     /** 一時ディレクトリ取得関数 (`GetTempPath2W` / `GetTempPathW`) の関数ポインター型です。 */
-    typedef DWORD(WINAPI *cplat_internal_temp_path_w_fn)(DWORD buffer_length, LPWSTR buffer);
+    typedef DWORD(WINAPI *cplat_internal_temp_path_w_fn)(DWORD buffer_capacity, LPWSTR buffer);
 
     /**
      *  @brief          一時ディレクトリのパスを、確保した領域へ取得します (Windows だけ)。
-     *  @param[out]     dir_out    取得したパス (末尾の '\\' を含む、NUL 終端) の格納先。
-     *                             成功時は cplat_free で解放します。失敗時は NULL を格納します。
-     *  @param[out]     length_out 取得したパスの長さ (NUL を含まない要素数) の格納先。NULL 可。
-     *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+     *  @param[out]     dir_out       取得したパス (末尾の '\\' を含む、NUL 終端) の格納先。
+     *                                成功時は cplat_free で解放します。失敗時は NULL を格納します。
+     *  @param[out]     wchar_len_out 取得したパスの長さ (NUL を含まない要素数) の格納先。NULL 可。
+     *  @param[out]     detail_out    エラー詳細の格納先。NULL 可。
      *  @return         CPLAT_OK、CPLAT_ERR_INVALID_ARGUMENT、CPLAT_ERR_OUT_OF_MEMORY、CPLAT_ERR_BUFFER_TOO_SMALL、
      *                  OS の失敗に対応する結果コードのいずれかを返します。
      *
      *  GetTempPath2W がある Windows ではそれを使い、ない Windows では GetTempPathW を使います。
      *  パスが存在するかどうかは確かめません。
      */
-    int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *length_out, cplat_error *detail_out);
+    int cplat_internal_get_temp_dir_w(wchar_t **dir_out, size_t *wchar_len_out, cplat_error *detail_out);
 
     /**
      *  @brief          一時ディレクトリ取得の解決済み関数をテスト用に差し替えます (Windows だけ)。

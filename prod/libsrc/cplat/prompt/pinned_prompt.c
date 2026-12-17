@@ -208,7 +208,7 @@ static void pinned_prompt_complete(cplat_pinned_prompt *screen);
  *  @param[in,out]  line             入力結果の格納先。
  *  @param[in]      prompt_str      プロンプト。NULL の場合は表示しません。
  *  @param[in]      initial_text    入力欄の初期値。検証済みであること。NULL は空文字列として扱います。
- *  @param[in]      initial_length  @p initial_text のバイト数 (NUL を除く) です。
+ *  @param[in]      initial_len     @p initial_text のバイト数 (NUL を除く) です。
  *  @param[in]      file            呼び出し元のファイル名。
  *  @param[in]      source_line     呼び出し元の行番号。
  *  @return         共通結果コードを返します。
@@ -217,9 +217,9 @@ static void pinned_prompt_complete(cplat_pinned_prompt *screen);
  *  TTY でない場合は初期値を使用しません。入力側が行全体を与えるためです。\n
  *  履歴をさかのぼる最初の操作で編集中の行を退避するため、初期値 (編集途中ならその内容) へ ↓ で戻れます。
  */
-static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_buffer *line,
-                                       const char *prompt_str, const char *initial_text, const size_t initial_length,
-                                       const char *file, int source_line);
+static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_buffer *line, const char *prompt_str,
+                                       const char *initial_text, const size_t initial_len, const char *file,
+                                       int source_line);
 static int pinned_prompt_set_status_content(char **buf, size_t *cap, const char *content);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -381,7 +381,7 @@ int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, cp
                                                  const char *prompt_str, const char *initial_text, const char *file,
                                                  int source_line)
 {
-    size_t initial_length;
+    size_t initial_len;
     int ret;
 
     prompt_line_clear(line);
@@ -392,13 +392,13 @@ int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, cp
     }
 
     /* TTY かどうかによらず同じ規則で検証し、契約を経路に依存させない。 */
-    ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, screen->input_max_size, &initial_length);
+    ret = cplat_internal_prompt_edit_validate_initial_text(initial_text, screen->input_max_size, &initial_len);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
 
-    return pinned_prompt_readline_core(screen, line, prompt_str, initial_text, initial_length, file, source_line);
+    return pinned_prompt_readline_core(screen, line, prompt_str, initial_text, initial_len, file, source_line);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1002,7 +1002,7 @@ static void pinned_prompt_render_locked(cplat_pinned_prompt *screen)
 {
     size_t prompt_cols;
     size_t input_cols;
-    size_t visible_bytes;
+    size_t visible_size;
     size_t cursor_cols;
     size_t cursor_col;
     pinned_prompt_layout layout;
@@ -1033,8 +1033,8 @@ static void pinned_prompt_render_locked(cplat_pinned_prompt *screen)
         input_cols = 1U;
     }
 
-    visible_bytes = cplat_internal_prompt_edit_visible_bytes_from(screen->edit_buf, screen->edit_len,
-                                                                  screen->view_start, input_cols);
+    visible_size = cplat_internal_prompt_edit_visible_bytes_from(screen->edit_buf, screen->edit_len, screen->view_start,
+                                                                 input_cols);
     cursor_cols = cplat_internal_prompt_edit_display_width_between(screen->edit_buf, screen->edit_len,
                                                                    screen->view_start, screen->cursor);
     cursor_col = prompt_cols + cursor_cols + 1U;
@@ -1071,9 +1071,9 @@ static void pinned_prompt_render_locked(cplat_pinned_prompt *screen)
     (void)printf("\033[%d;1H\033[2K", layout.prompt_row);
     (void)fputs(screen->prompt_buf, stdout);
 
-    if (visible_bytes > 0U)
+    if (visible_size > 0U)
     {
-        (void)fwrite(screen->edit_buf + screen->view_start, 1U, visible_bytes, stdout);
+        (void)fwrite(screen->edit_buf + screen->view_start, 1U, visible_size, stdout);
     }
 
     {
@@ -1703,9 +1703,9 @@ static void pinned_prompt_complete(cplat_pinned_prompt *screen)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_buffer *line,
-                                       const char *prompt_str, const char *initial_text, const size_t initial_length,
-                                       const char *file, int source_line)
+static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_buffer *line, const char *prompt_str,
+                                       const char *initial_text, const size_t initial_len, const char *file,
+                                       int source_line)
 {
     int done;
     int result;
@@ -1776,11 +1776,11 @@ static int pinned_prompt_readline_core(cplat_pinned_prompt *screen, cplat_line_b
     screen->view_start = 0U;
     history_ctx->browse_idx = -1;
 
-    if (initial_length > 0U)
+    if (initial_len > 0U)
     {
         /* 検証済みの長さは上限以内のため、確保に失敗するのはメモリ不足のときだけである。 */
         if (cplat_internal_prompt_edit_ensure_capacity(&screen->edit_buf, &screen->edit_cap, screen->input_max_size,
-                                                       initial_length + 1U) != 0)
+                                                       initial_len + 1U) != 0)
         {
             pinned_prompt_unlock(screen);
 

@@ -285,14 +285,14 @@ int prompt_platform_read_char_nb(prompt_platform_context *context)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, const size_t max_bytes)
+int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, const size_t max_size)
 {
     size_t len = 0U;
     int result = CPLAT_OK;
 
     prompt_line_clear(line);
 
-    if (context == NULL || line == NULL || max_bytes < 2U)
+    if (context == NULL || line == NULL || max_size < 2U)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -335,7 +335,7 @@ int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffe
                 return prompt_line_store(line, "", 0U);
             }
 
-            if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->size, max_bytes, len + 1U) != 0)
+            if (cplat_internal_prompt_edit_ensure_capacity(&line->data, &line->size, max_size, len + 1U) != 0)
             {
                 result = CPLAT_ERR_OUT_OF_MEMORY;
                 break;
@@ -358,14 +358,14 @@ int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffe
         }
 
         /* 終端用の 1 バイトには改行直前の CR を一時的に保持できる。 */
-        if (len == max_bytes || (len == max_bytes - 1U && ch != '\r'))
+        if (len == max_size || (len == max_size - 1U && ch != '\r'))
         {
             result = CPLAT_ERR_LIMIT_EXCEEDED;
             continue;
         }
 
         /* 未確保の場合は短い行のために上限全体を確保しない。 */
-        size_t limit = max_bytes;
+        size_t limit = max_size;
 
         if (line->size == 0U && limit > CPLAT_INTERNAL_PROMPT_INPUT_INITIAL_DEFAULT)
         {

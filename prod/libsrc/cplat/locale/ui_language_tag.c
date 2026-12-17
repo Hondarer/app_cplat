@@ -43,18 +43,18 @@ static_assert(LANGUAGE_MAX_LEN + SCRIPT_LEN + REGION_DIGIT_LEN + 3U <= (size_t)C
 /**
  *  @brief          指定された範囲がすべて英字かどうかを判定します。
  *  @param[in]      text    判定する文字列。NULL を渡してはなりません。
- *  @param[in]      length  判定する文字数。
+ *  @param[in]      len     判定する文字数。
  *  @return         すべて英字の場合は 1、それ以外は 0 を返します。
  */
-static int is_alpha_text(const char *const text, const size_t length);
+static int is_alpha_text(const char *const text, const size_t len);
 
 /**
  *  @brief          指定された範囲がすべて数字かどうかを判定します。
  *  @param[in]      text    判定する文字列。NULL を渡してはなりません。
- *  @param[in]      length  判定する文字数。
+ *  @param[in]      len     判定する文字数。
  *  @return         すべて数字の場合は 1、それ以外は 0 を返します。
  */
-static int is_digit_text(const char *const text, const size_t length);
+static int is_digit_text(const char *const text, const size_t len);
 
 /**
  *  @brief          区切り文字または終端までの文字数を返します。
@@ -66,16 +66,16 @@ static size_t subtag_length(const char *const text);
 /**
  *  @brief          区別を言語タグへ追加します。
  *  @param[out]     tag                 言語タグの組み立て先。NULL を渡してはなりません。
- *  @param[in,out]  tag_length_inout    組み立て済みの文字数。追加した文字数を加えて返します。
+ *  @param[in,out]  tag_len_inout       組み立て済みの文字数。追加した文字数を加えて返します。
  *  @param[in]      text                追加する区別。NULL を渡してはなりません。
- *  @param[in]      length              @p text の文字数。
- *  @param[in]      upper_length        先頭から大文字にする文字数。残りは小文字にします。
+ *  @param[in]      len                 @p text の文字数。
+ *  @param[in]      upper_len           先頭から大文字にする文字数。残りは小文字にします。
  *
  *  すでに区別が 1 つ以上ある場合は、区切りのハイフンを先に追加します。\n
  *  呼び出し側は、追加後の文字数が @p tag の容量に収まることを保証してください。
  */
-static void append_subtag(char *const tag, size_t *const tag_length_inout, const char *const text, const size_t length,
-                          const size_t upper_length);
+static void append_subtag(char *const tag, size_t *const tag_len_inout, const char *const text, const size_t len,
+                          const size_t upper_len);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -84,8 +84,8 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
     /* 言語、表記体系、地域と区切りを合わせても言語タグの上限に収まるため、組み立て先は上限の配列とする。 */
     char tag[CPLAT_UI_LANGUAGE_TAG_SIZE];
     char work[CPLAT_UI_LANGUAGE_TAG_SIZE];
-    size_t tag_length = 0U;
-    size_t work_length;
+    size_t tag_len = 0U;
+    size_t work_len;
     size_t offset;
     int has_script = 0;
     int has_region = 0;
@@ -104,14 +104,14 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
     tag_out[0] = '\0';
 
     /* 文字コード ('.' 以降) と修飾子 ('@' 以降) は言語を表さないため取り除く。 */
-    work_length = strcspn(value, ".@");
-    if ((work_length == 0U) || (work_length >= sizeof(work)))
+    work_len = strcspn(value, ".@");
+    if ((work_len == 0U) || (work_len >= sizeof(work)))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    memcpy(work, value, work_length);
-    work[work_length] = '\0';
+    memcpy(work, value, work_len);
+    work[work_len] = '\0';
 
     /* C と POSIX は、言語が不明であることではなく、言語に依存しない出力の指定である。 */
     if ((cplat_strcasecmp(work, "C") == 0) || (cplat_strcasecmp(work, "POSIX") == 0))
@@ -125,32 +125,32 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    append_subtag(tag, &tag_length, work, offset, 0U); /* 言語は小文字 */
+    append_subtag(tag, &tag_len, work, offset, 0U); /* 言語は小文字 */
 
     while (work[offset] != '\0')
     {
         const char *subtag;
-        size_t length;
+        size_t len;
 
         offset++; /* 区切り文字を読み飛ばす */
         subtag = &work[offset];
-        length = subtag_length(subtag);
+        len = subtag_length(subtag);
 
-        if (length == 0U)
+        if (len == 0U)
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
         /* 表記体系は、地域より前に現れた場合だけ受け付ける。 */
-        if ((has_script == 0) && (has_region == 0) && (length == SCRIPT_LEN) && (is_alpha_text(subtag, length) != 0))
+        if ((has_script == 0) && (has_region == 0) && (len == SCRIPT_LEN) && (is_alpha_text(subtag, len) != 0))
         {
-            append_subtag(tag, &tag_length, subtag, length, 1U); /* 表記体系は先頭だけ大文字 */
+            append_subtag(tag, &tag_len, subtag, len, 1U); /* 表記体系は先頭だけ大文字 */
             has_script = 1;
         }
-        else if ((has_region == 0) && ((((length == REGION_ALPHA_LEN) && (is_alpha_text(subtag, length) != 0))) ||
-                                       ((length == REGION_DIGIT_LEN) && (is_digit_text(subtag, length) != 0))))
+        else if ((has_region == 0) && ((((len == REGION_ALPHA_LEN) && (is_alpha_text(subtag, len) != 0))) ||
+                                       ((len == REGION_DIGIT_LEN) && (is_digit_text(subtag, len) != 0))))
         {
-            append_subtag(tag, &tag_length, subtag, length, length); /* 地域は大文字 */
+            append_subtag(tag, &tag_len, subtag, len, len); /* 地域は大文字 */
             has_region = 1;
         }
         else
@@ -158,17 +158,17 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
             break; /* 表記体系と地域より後ろの区別は、表示する文言の選択に使用しないため取り込まない */
         }
 
-        offset += length;
+        offset += len;
     }
 
-    tag[tag_length] = '\0';
+    tag[tag_len] = '\0';
 
     return cplat_strcpy(tag_out, tag_size, tag);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int is_alpha_text(const char *const text, const size_t length)
+static int is_alpha_text(const char *const text, const size_t len)
 {
     size_t index;
 
@@ -176,7 +176,7 @@ static int is_alpha_text(const char *const text, const size_t length)
      * isalpha() の引数は unsigned char の値か EOF でなければならない。char をそのまま渡すと未定義動作になる。
      * see: https://man7.org/linux/man-pages/man3/isalpha.3.html
      */
-    for (index = 0U; index < length; index++)
+    for (index = 0U; index < len; index++)
     {
         if (isalpha((unsigned char)text[index]) == 0)
         {
@@ -189,7 +189,7 @@ static int is_alpha_text(const char *const text, const size_t length)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int is_digit_text(const char *const text, const size_t length)
+static int is_digit_text(const char *const text, const size_t len)
 {
     size_t index;
 
@@ -197,7 +197,7 @@ static int is_digit_text(const char *const text, const size_t length)
      * isdigit() の引数は unsigned char の値か EOF でなければならない。char をそのまま渡すと未定義動作になる。
      * see: https://man7.org/linux/man-pages/man3/isalpha.3.html
      */
-    for (index = 0U; index < length; index++)
+    for (index = 0U; index < len; index++)
     {
         if (isdigit((unsigned char)text[index]) == 0)
         {
@@ -224,16 +224,16 @@ static size_t subtag_length(const char *const text)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static void append_subtag(char *const tag, size_t *const tag_length_inout, const char *const text, const size_t length,
-                          const size_t upper_length)
+static void append_subtag(char *const tag, size_t *const tag_len_inout, const char *const text, const size_t len,
+                          const size_t upper_len)
 {
-    size_t tag_length = *tag_length_inout;
+    size_t tag_len = *tag_len_inout;
     size_t index;
 
-    if (tag_length > 0U)
+    if (tag_len > 0U)
     {
-        tag[tag_length] = '-';
-        tag_length++;
+        tag[tag_len] = '-';
+        tag_len++;
     }
 
     /*
@@ -241,21 +241,21 @@ static void append_subtag(char *const tag, size_t *const tag_length_inout, const
      * char をそのまま渡すと未定義動作になる。
      * see: https://man7.org/linux/man-pages/man3/toupper.3.html
      */
-    for (index = 0U; index < length; index++)
+    for (index = 0U; index < len; index++)
     {
         const unsigned char source = (unsigned char)text[index];
 
-        if (index < upper_length)
+        if (index < upper_len)
         {
-            tag[tag_length] = (char)toupper(source);
+            tag[tag_len] = (char)toupper(source);
         }
         else
         {
-            tag[tag_length] = (char)tolower(source);
+            tag[tag_len] = (char)tolower(source);
         }
 
-        tag_length++;
+        tag_len++;
     }
 
-    *tag_length_inout = tag_length;
+    *tag_len_inout = tag_len;
 }

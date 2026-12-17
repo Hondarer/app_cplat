@@ -62,7 +62,7 @@ typedef struct text_writer
 {
     char *dest;
     size_t size;
-    size_t length;
+    size_t len;
     bool is_truncated;
     uint8_t pad[7]; /**< 明示的アラインメントです。 */
 } text_writer;
@@ -112,7 +112,7 @@ static bool is_operand_count_valid(const uint8_t operator_kind, const uint16_t o
 static int check_predicate(const string_catalog_filter_instruction *instruction,
                            const string_catalog_filter_record_header *header, const unsigned char *constants,
                            const uint8_t *constant_starts);
-static void writer_append(text_writer *writer, const char *text, const size_t length);
+static void writer_append(text_writer *writer, const char *text, const size_t len);
 static void writer_append_text(text_writer *writer, const char *text);
 
 /** 1 [byte] を、引用符の内側の表記で書き出します。 */
@@ -240,7 +240,7 @@ int string_catalog_filter_read_constant(const unsigned char *constants, const ui
     case STRING_CATALOG_FILTER_CONSTANT_KIND_INTEGER:
     case STRING_CATALOG_FILTER_CONSTANT_KIND_CHARACTER:
     case STRING_CATALOG_FILTER_CONSTANT_KIND_FLOAT:
-        if ((header.length != 0U) || (header.slot != 0U))
+        if ((header.len != 0U) || (header.slot != 0U))
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
@@ -248,7 +248,7 @@ int string_catalog_filter_read_constant(const unsigned char *constants, const ui
         break;
 
     case STRING_CATALOG_FILTER_CONSTANT_KIND_NULL:
-        if ((header.length != 0U) || (header.slot != 0U) || (header.flags != 0U))
+        if ((header.len != 0U) || (header.slot != 0U) || (header.flags != 0U))
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
@@ -259,7 +259,7 @@ int string_catalog_filter_read_constant(const unsigned char *constants, const ui
     case STRING_CATALOG_FILTER_CONSTANT_KIND_IDENTIFIER:
     case STRING_CATALOG_FILTER_CONSTANT_KIND_ARGUMENT_NAME:
     case STRING_CATALOG_FILTER_CONSTANT_KIND_PATTERN:
-        if ((header.flags != 0U) || (header.length >= constant_size))
+        if ((header.flags != 0U) || (header.len >= constant_size))
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
@@ -270,14 +270,14 @@ int string_catalog_filter_read_constant(const unsigned char *constants, const ui
 
         /* 空の文字列と空のパターンは許可する。空のパターンはすべての文字列に一致する。 */
         if ((header.kind != (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_STRING) &&
-            (header.kind != (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_PATTERN) && (header.length == 0U))
+            (header.kind != (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_PATTERN) && (header.len == 0U))
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
 
         /* NUL を含めて 8 [byte] 単位へ切り上げる。 */
         payload_size =
-            ((header.length + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) / STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) *
+            ((header.len + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) / STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) *
             STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT;
         break;
 
@@ -342,7 +342,7 @@ int string_catalog_filter_read_constant(const unsigned char *constants, const ui
         constant_out->text = (const char *)(constants + payload_offset);
 
         /* 終端の NUL があり、途中に NUL を含まないこと。 */
-        if ((constant_out->text[header.length] != '\0') || (memchr(constant_out->text, '\0', header.length) != NULL))
+        if ((constant_out->text[header.len] != '\0') || (memchr(constant_out->text, '\0', header.len) != NULL))
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
@@ -521,7 +521,7 @@ int string_catalog_filter_check_record(const unsigned char *record, const uint32
          * コンパイルは行幅を超える条件式を拒否するため、条件式から生成した定数の長さは行幅を超えない。
          * 説明文の作業配列 (filter_describe.c の CONSTANT_TEXT_SIZE) は、この上限を前提とする。
          */
-        if (constant.header.length > line_size)
+        if (constant.header.len > line_size)
         {
             return CPLAT_ERR_CORRUPT_DESCRIPTOR;
         }
@@ -1060,14 +1060,14 @@ static int check_predicate(const string_catalog_filter_instruction *instruction,
 
 /* ===== デコンパイル ===== */
 
-static void writer_append(text_writer *writer, const char *text, const size_t length)
+static void writer_append(text_writer *writer, const char *text, const size_t len)
 {
     size_t available;
-    size_t copy_length = length;
+    size_t copy_length = len;
 
-    if (writer->length >= (writer->size - 1U))
+    if (writer->len >= (writer->size - 1U))
     {
-        if (length > 0U)
+        if (len > 0U)
         {
             writer->is_truncated = true;
         }
@@ -1075,7 +1075,7 @@ static void writer_append(text_writer *writer, const char *text, const size_t le
         return;
     }
 
-    available = writer->size - 1U - writer->length;
+    available = writer->size - 1U - writer->len;
 
     if (copy_length > available)
     {
@@ -1083,9 +1083,9 @@ static void writer_append(text_writer *writer, const char *text, const size_t le
         writer->is_truncated = true;
     }
 
-    memcpy(writer->dest + writer->length, text, copy_length);
-    writer->length += copy_length;
-    writer->dest[writer->length] = '\0';
+    memcpy(writer->dest + writer->len, text, copy_length);
+    writer->len += copy_length;
+    writer->dest[writer->len] = '\0';
 }
 
 static void writer_append_text(text_writer *writer, const char *text)
@@ -1209,7 +1209,7 @@ static void write_constant(text_writer *writer, const string_catalog_filter_cons
     case STRING_CATALOG_FILTER_CONSTANT_KIND_STRING:
     case STRING_CATALOG_FILTER_CONSTANT_KIND_PATTERN:
         writer_append(writer, "\"", 1U);
-        for (uint32_t index = 0; index < constant->header.length; index++)
+        for (uint32_t index = 0; index < constant->header.len; index++)
         {
             writer_append_escaped_byte(writer, (unsigned char)constant->text[index], '"');
         }
@@ -1223,7 +1223,7 @@ static void write_constant(text_writer *writer, const string_catalog_filter_cons
 
     case STRING_CATALOG_FILTER_CONSTANT_KIND_IDENTIFIER:
     case STRING_CATALOG_FILTER_CONSTANT_KIND_ARGUMENT_NAME:
-        writer_append(writer, constant->text, constant->header.length);
+        writer_append(writer, constant->text, constant->header.len);
         break;
 
     default:

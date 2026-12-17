@@ -37,7 +37,7 @@ static void destroy_hash_or_abort(const BCRYPT_HASH_HANDLE h_hash);
 static void close_algorithm_or_abort(const BCRYPT_ALG_HANDLE h_alg);
 static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_size, const uint8_t *src,
                           const size_t src_size, const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
-                          const size_t aad_size, uint8_t *tag, const ULONG tag_len);
+                          const size_t aad_size, uint8_t *tag, const ULONG tag_size);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -276,7 +276,7 @@ static void close_algorithm_or_abort(const BCRYPT_ALG_HANDLE h_alg)
  */
 static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_size, const uint8_t *src,
                           const size_t src_size, const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
-                          const size_t aad_size, uint8_t *tag, const ULONG tag_len)
+                          const size_t aad_size, uint8_t *tag, const ULONG tag_size)
 {
     BCRYPT_ALG_HANDLE h_alg = NULL;
     BCRYPT_KEY_HANDLE h_key = NULL;
@@ -329,7 +329,7 @@ static int bcrypt_aes_gcm(const BOOL is_encrypt, uint8_t *dst, size_t *dst_size,
     }
 
     auth_info.pbTag = (PUCHAR)tag;
-    auth_info.cbTag = tag_len;
+    auth_info.cbTag = tag_size;
 
     /*
      * GCM のノンスは pbNonce で渡す。BCryptEncrypt() と BCryptDecrypt() の IV 引数は使わない。

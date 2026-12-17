@@ -178,12 +178,12 @@ static void account_lsa_name_free(account_lsa_name *parts);
 /**
  *  @brief          UTF-8 の文字列の一部を UTF-16 へ変換します。
  *  @param[in]      text     先頭の文字。
- *  @param[in]      length   変換する長さ [byte]。
+ *  @param[in]      len      変換する長さ [byte]。
  *  @param[out]     wide_out 結果の格納先。成功時は cplat_free() で解放してください。
  *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_OUT_OF_MEMORY の
  *                  いずれかを返します。
  */
-static int account_lsa_convert_part(const char *text, size_t length, wchar_t **wide_out);
+static int account_lsa_convert_part(const char *text, size_t len, wchar_t **wide_out);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -756,18 +756,18 @@ static void account_lsa_name_free(account_lsa_name *parts)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int account_lsa_convert_part(const char *text, const size_t length, wchar_t **wide_out)
+static int account_lsa_convert_part(const char *text, const size_t len, wchar_t **wide_out)
 {
     char *copy;
     int ret;
 
-    copy = (char *)cplat_calloc(length + 1U, sizeof(*copy));
+    copy = (char *)cplat_calloc(len + 1U, sizeof(*copy));
     if (copy == NULL)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    memcpy(copy, text, length);
+    memcpy(copy, text, len);
     ret = cplat_utf8_to_wstr_alloc(wide_out, copy);
     cplat_free(copy);
 

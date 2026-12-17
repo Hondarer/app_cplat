@@ -94,16 +94,16 @@ TEST(accountLsaTest, password_logon_passes_expected_arguments_to_lsa)
     EXPECT_EQ(static_cast<int>(KerbInteractiveLogon), g_logon.message_type);
     EXPECT_EQ(L"DOM", g_logon.first.text); // [確認_正常系] - LogonDomainName が DOM であること。
     // [確認_正常系] - LogonDomainName の Length が終端を含まない 6 [byte] であること。
-    EXPECT_EQ(6U, g_logon.first.length);
+    EXPECT_EQ(6U, g_logon.first.len);
     // [確認_正常系] - LogonDomainName の MaximumLength が 6 [byte] であること。
-    EXPECT_EQ(6U, g_logon.first.maximum_length);
+    EXPECT_EQ(6U, g_logon.first.size);
     EXPECT_EQ(L"alice", g_logon.second.text); // [確認_正常系] - UserName が alice であること。
-    EXPECT_EQ(10U, g_logon.second.length);    // [確認_正常系] - UserName の Length が 10 [byte] であること。
+    EXPECT_EQ(10U, g_logon.second.len);       // [確認_正常系] - UserName の Length が 10 [byte] であること。
     // [確認_正常系] - UserName の MaximumLength が 10 [byte] であること。
-    EXPECT_EQ(10U, g_logon.second.maximum_length);
+    EXPECT_EQ(10U, g_logon.second.size);
     EXPECT_EQ(L"secret", g_logon.third.text);     // [確認_正常系] - Password が secret であること。
-    EXPECT_EQ(12U, g_logon.third.length);         // [確認_正常系] - Password の Length が 12 [byte] であること。
-    EXPECT_EQ(12U, g_logon.third.maximum_length); // [確認_正常系] - Password の MaximumLength が 12 [byte] であること。
+    EXPECT_EQ(12U, g_logon.third.len);            // [確認_正常系] - Password の Length が 12 [byte] であること。
+    EXPECT_EQ(12U, g_logon.third.size);           // [確認_正常系] - Password の MaximumLength が 12 [byte] であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 詳細がクリアされること。
     EXPECT_EQ(CPLAT_OK, detail.result);                // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
     // [確認_正常系] - cplat_secure_zero() が UTF-16 のパスワードと認証情報の 2 回呼び出されること。
@@ -134,7 +134,7 @@ TEST(accountLsaTest, password_logon_passes_upn_with_empty_domain)
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);                      // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(L"", g_logon.first.text);                   // [確認_正常系] - LogonDomainName が空であること。
-    EXPECT_EQ(0U, g_logon.first.length);                  // [確認_正常系] - LogonDomainName の Length が 0 であること。
+    EXPECT_EQ(0U, g_logon.first.len);                     // [確認_正常系] - LogonDomainName の Length が 0 であること。
     EXPECT_EQ(L"alice@example.com", g_logon.second.text); // [確認_正常系] - UserName が名前の全体であること。
 }
 
@@ -220,9 +220,9 @@ TEST(accountLsaTest, s4u_logon_uses_msv1_0_when_domain_matches_computer_name)
     EXPECT_EQ(static_cast<int>(MsV1_0S4ULogon), g_logon.message_type);
     EXPECT_EQ(0U, g_logon.flags);              // [確認_正常系] - Flags が 0 であること。
     EXPECT_EQ(L"alice", g_logon.first.text);   // [確認_正常系] - UserPrincipalName がユーザー名 alice であること。
-    EXPECT_EQ(10U, g_logon.first.length);      // [確認_正常系] - UserPrincipalName の Length が 10 [byte] であること。
+    EXPECT_EQ(10U, g_logon.first.len);         // [確認_正常系] - UserPrincipalName の Length が 10 [byte] であること。
     EXPECT_EQ(L"HOST", g_logon.second.text);   // [確認_正常系] - DomainName が HOST であること。
-    EXPECT_EQ(8U, g_logon.second.length);      // [確認_正常系] - DomainName の Length が 8 [byte] であること。
+    EXPECT_EQ(8U, g_logon.second.len);         // [確認_正常系] - DomainName の Length が 8 [byte] であること。
     EXPECT_TRUE(g_logon.local_groups_is_null); // [確認_正常系] - LocalGroups が NULL であること。
     // [確認_正常系] - パスワードを含まない S4U では、cplat_secure_zero() が呼び出されないこと。
     EXPECT_EQ(0U, g_zero_snapshots.size());

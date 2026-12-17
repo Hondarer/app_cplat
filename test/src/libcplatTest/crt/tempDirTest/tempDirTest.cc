@@ -27,25 +27,25 @@ namespace
 constexpr DWORD kInitialWcharCount = MAX_PATH + 2U;
 int g_fake_temp_path2_calls = 0;
 
-DWORD WINAPI fake_get_temp_path2_success(DWORD buffer_length, LPWSTR buffer)
+DWORD WINAPI fake_get_temp_path2_success(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kSystemTemp[] = L"C:\\CustomSystemTemp\\";
     const DWORD needed = (DWORD)(sizeof(kSystemTemp) / sizeof(kSystemTemp[0]) - 1U);
 
     ++g_fake_temp_path2_calls;
-    if (buffer != nullptr && buffer_length > needed)
+    if (buffer != nullptr && buffer_capacity > needed)
     {
         std::memcpy(buffer, kSystemTemp, sizeof(kSystemTemp));
     }
     return needed;
 }
 
-DWORD WINAPI fake_get_temp_path2_default_system_temp(DWORD buffer_length, LPWSTR buffer)
+DWORD WINAPI fake_get_temp_path2_default_system_temp(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kDefaultSystemTemp[] = L"C:\\Windows\\SystemTemp\\";
     const DWORD needed = (DWORD)(sizeof(kDefaultSystemTemp) / sizeof(kDefaultSystemTemp[0]) - 1U);
 
-    if (buffer != nullptr && buffer_length > needed)
+    if (buffer != nullptr && buffer_capacity > needed)
     {
         std::memcpy(buffer, kDefaultSystemTemp, sizeof(kDefaultSystemTemp));
     }
@@ -135,11 +135,11 @@ TEST_F(tempDirTest, falls_back_to_get_temp_pathw_when_get_proc_address_returns_n
     // [Pre-Assert手順] - GetTempPathW() から、バッファーへフォールバック先のパスを書き込んで、その長さを返す。
     EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
         .WillOnce(Invoke(
-            [](const char *, int, const char *, DWORD buf_len, LPWSTR buf) -> DWORD
+            [](const char *, int, const char *, DWORD buffer_capacity, LPWSTR buf) -> DWORD
             {
                 static const wchar_t kFallback[] = L"C:\\Users\\test\\AppData\\Local\\Temp\\";
                 const DWORD needed = (DWORD)(sizeof(kFallback) / sizeof(kFallback[0]) - 1U);
-                if (buf != nullptr && buf_len > needed)
+                if (buf != nullptr && buffer_capacity > needed)
                 {
                     std::memcpy(buf, kFallback, sizeof(kFallback));
                 }
@@ -217,7 +217,7 @@ TEST_F(tempDirTest, returns_windows_error_when_api_returns_zero)
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(nullptr, dir);                    // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
-    EXPECT_EQ(0U, length);                      // [確認_異常系] - length_out が 0 であること。
+    EXPECT_EQ(0U, length);                      // [確認_異常系] - wchar_len_out が 0 であること。
     // [確認_異常系] - domain が Win32 であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail));
     // [確認_異常系] - 詳細が保持されること。
@@ -246,9 +246,9 @@ TEST_F(tempDirTest, succeeds_at_capacity_minus_one)
     // [Pre-Assert手順] - GetTempPathW() から、バッファーへ容量 - 1 の長さのパスを書き込んで、その長さを返す。
     EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
         .WillOnce(Invoke(
-            [](const char *, int, const char *, DWORD buf_len, LPWSTR buf) -> DWORD
+            [](const char *, int, const char *, DWORD buffer_capacity, LPWSTR buf) -> DWORD
             {
-                const DWORD target_len = buf_len - 1U;
+                const DWORD target_len = buffer_capacity - 1U;
                 for (DWORD i = 0U; i < target_len - 1U; ++i)
                 {
                     buf[i] = L'a';
@@ -301,9 +301,9 @@ TEST_F(tempDirTest, reallocates_when_return_equals_or_exceeds_capacity)
         // [Pre-Assert手順] - GetTempPathW() から、バッファーへ "C:\\" を書き込んで 3 を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 1U, _))
             .WillOnce(Invoke(
-                [](const char *, int, const char *, DWORD buf_len, LPWSTR buf) -> DWORD
+                [](const char *, int, const char *, DWORD buffer_capacity, LPWSTR buf) -> DWORD
                 {
-                    (void)buf_len;
+                    (void)buffer_capacity;
                     buf[0] = L'C';
                     buf[1] = L':';
                     buf[2] = L'\\';
@@ -318,9 +318,9 @@ TEST_F(tempDirTest, reallocates_when_return_equals_or_exceeds_capacity)
         // [Pre-Assert手順] - GetTempPathW() から、バッファーへ "D:\\" を書き込んで 3 を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 2U, _))
             .WillOnce(Invoke(
-                [](const char *, int, const char *, DWORD buf_len, LPWSTR buf) -> DWORD
+                [](const char *, int, const char *, DWORD buffer_capacity, LPWSTR buf) -> DWORD
                 {
-                    (void)buf_len;
+                    (void)buffer_capacity;
                     buf[0] = L'D';
                     buf[1] = L':';
                     buf[2] = L'\\';
@@ -388,7 +388,7 @@ TEST_F(tempDirTest, returns_buffer_too_small_when_retries_exhausted)
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(nullptr, dir);                   // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
-    EXPECT_EQ(0U, length);                     // [確認_異常系] - length_out が 0 であること。
+    EXPECT_EQ(0U, length);                     // [確認_異常系] - wchar_len_out が 0 であること。
     // [確認_異常系] - domain が Win32 であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail));
     // [確認_異常系] - 詳細が ERROR_INSUFFICIENT_BUFFER であること。

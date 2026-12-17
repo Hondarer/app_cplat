@@ -137,20 +137,20 @@ extern "C"
      *  @brief          確定した入力を空の行の領域に格納します。
      *  @param[in,out]  line 入力結果の格納先です。
      *  @param[in]      text 確定した入力です。
-     *  @param[in]      length 終端を除く入力のバイト数です。
+     *  @param[in]      len    終端を除く入力のバイト数です。
      *  @return         CPLAT_OK または CPLAT_ERR_OUT_OF_MEMORY を返します。
      */
-    int prompt_line_store(cplat_line_buffer *line, const char *text, size_t length);
+    int prompt_line_store(cplat_line_buffer *line, const char *text, size_t len);
 
     /**
      *  @brief          非 TTY 向けの共通 1 行入力を読み取ります。
      *  @param[in,out]  context  入力状態です。NULL は指定できません。
      *  @param[in,out]  line     初期化済みの行の領域です。NULL は指定できません。
-     *  @param[in]      max_bytes 終端を含む入力の上限 [byte]です。
+     *  @param[in]      max_size  終端を含む入力の上限 [byte]です。
      *  @return         CPLAT_OK、CPLAT_ERR_EOF、CPLAT_ERR_CANCELED、CPLAT_ERR_LIMIT_EXCEEDED、CPLAT_ERR_OUT_OF_MEMORY、
      *                  CPLAT_ERR_INVALID_ARGUMENT、または CPLAT_ERR_UNKNOWN を返します。
      */
-    int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, size_t max_bytes);
+    int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, size_t max_size);
 
     /**
      *  @brief          OS の端末サイズを取得します。

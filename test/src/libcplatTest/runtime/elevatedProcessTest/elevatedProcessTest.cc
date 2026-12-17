@@ -1573,21 +1573,21 @@ DWORD WINAPI elevated_temp_resolver_failing(DWORD, LPWSTR)
     return 0U;
 }
 
-DWORD WINAPI elevated_temp_resolver_from_global(DWORD buffer_length, LPWSTR buffer)
+DWORD WINAPI elevated_temp_resolver_from_global(DWORD buffer_capacity, LPWSTR buffer)
 {
     const DWORD len = static_cast<DWORD>(g_elevated_temp_dir.size());
-    if (buffer != nullptr && buffer_length > len)
+    if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, g_elevated_temp_dir.c_str(), (g_elevated_temp_dir.size() + 1U) * sizeof(wchar_t));
     }
     return len;
 }
 
-// 実在の一時ディレクトリの配下に、合計の長さが dir_length 以上になるディレクトリを作る。破棄で削除する。
+// 実在の一時ディレクトリの配下に、合計の長さが dir_wchar_len 以上になるディレクトリを作る。破棄で削除する。
 class ElevatedTempDirGuard
 {
   public:
-    explicit ElevatedTempDirGuard(size_t dir_length)
+    explicit ElevatedTempDirGuard(size_t dir_wchar_len)
     {
         wchar_t base[MAX_PATH + 2] = {};
         const DWORD base_length = GetTempPathW(static_cast<DWORD>(sizeof(base) / sizeof(base[0])), base);
@@ -1602,7 +1602,7 @@ class ElevatedTempDirGuard
             return;
         }
 
-        while (dir.size() < dir_length)
+        while (dir.size() < dir_wchar_len)
         {
             dir += L"\\" + std::wstring(50U, L'd');
             if (!create_dir(dir))

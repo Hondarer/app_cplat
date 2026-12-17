@@ -112,14 +112,14 @@ extern "C"
         return next_byte();
     }
 
-    int prompt_platform_read_line(prompt_platform_context *p, cplat_line_buffer *line, const size_t max_bytes)
+    int prompt_platform_read_line(prompt_platform_context *p, cplat_line_buffer *line, const size_t max_size)
     {
         (void)p;
         if (g_line_canceled != 0)
         {
             return CPLAT_ERR_CANCELED;
         }
-        return cplat_line_buffer_read(line, stdin, max_bytes, NULL);
+        return cplat_line_buffer_read(line, stdin, max_size, NULL);
     }
 }
 

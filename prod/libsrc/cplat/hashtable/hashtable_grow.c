@@ -71,12 +71,12 @@ static void hashtable_commit_staged(cplat_hashtable *ht, cplat_hashtable *staged
 
 /* Doxygen コメントは、宣言に記載 */
 
-int hashtable_put_with_growth(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
+int hashtable_put_with_growth(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                               cplat_hashtable_add_deleted_policy deleted_policy, int allow_update, int *inserted_out)
 {
     struct hashtable_growth_request growth;
     cplat_hashtable *staged = NULL;
-    int ret = hashtable_put(ht, key, key_length, value, deleted_policy, allow_update, inserted_out, &growth);
+    int ret = hashtable_put(ht, key, key_size, value, deleted_policy, allow_update, inserted_out, &growth);
 
     if ((ret == CPLAT_OK) || (ht == NULL) || (ht->growable == 0) || (growth.pressure == HASHTABLE_GROWTH_NONE))
     {
@@ -89,7 +89,7 @@ int hashtable_put_with_growth(cplat_hashtable *ht, const void *key, size_t key_l
         return ret;
     }
 
-    ret = hashtable_put(staged, key, key_length, value, deleted_policy, allow_update, inserted_out, NULL);
+    ret = hashtable_put(staged, key, key_size, value, deleted_policy, allow_update, inserted_out, NULL);
     if (ret != CPLAT_OK)
     {
         cplat_hashtable_dispose(staged);
@@ -103,11 +103,11 @@ int hashtable_put_with_growth(cplat_hashtable *ht, const void *key, size_t key_l
 
 /* Doxygen コメントは、宣言に記載 */
 
-int hashtable_update_with_growth(cplat_hashtable *ht, const void *key, size_t key_length, const void *value)
+int hashtable_update_with_growth(cplat_hashtable *ht, const void *key, size_t key_size, const void *value)
 {
     struct hashtable_growth_request growth;
     cplat_hashtable *staged = NULL;
-    int ret = hashtable_update(ht, key, key_length, value, &growth);
+    int ret = hashtable_update(ht, key, key_size, value, &growth);
 
     if ((ret == CPLAT_OK) || (ht == NULL) || (ht->growable == 0) || (growth.pressure == HASHTABLE_GROWTH_NONE))
     {
@@ -120,7 +120,7 @@ int hashtable_update_with_growth(cplat_hashtable *ht, const void *key, size_t ke
         return ret;
     }
 
-    ret = hashtable_update(staged, key, key_length, value, NULL);
+    ret = hashtable_update(staged, key, key_size, value, NULL);
     if (ret != CPLAT_OK)
     {
         cplat_hashtable_dispose(staged);
@@ -459,12 +459,12 @@ static int hashtable_plan_migration(const cplat_hashtable *src, const cplat_hash
 
         if (hashtable_field_is_variable(src->hdr->config.key_type) != 0)
         {
-            key_used += (size_t)hashtable_key_ref_at(src, i)->length;
+            key_used += (size_t)hashtable_key_ref_at(src, i)->size;
         }
 
         if (hashtable_field_is_variable(src->hdr->config.value_type) != 0)
         {
-            value_used += (size_t)hashtable_value_ref_at(src, i)->length;
+            value_used += (size_t)hashtable_value_ref_at(src, i)->size;
         }
     }
 

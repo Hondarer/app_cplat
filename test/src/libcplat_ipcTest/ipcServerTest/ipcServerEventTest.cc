@@ -181,7 +181,7 @@ int fake_client_connect(const cplat_ipc_internal_resolved_endpoint *resolved, cp
     return CPLAT_ERR_UNSUPPORTED;
 }
 
-int fake_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t len, cplat_deadline deadline,
+int fake_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t size, cplat_deadline deadline,
                        cplat_error *detail_out)
 {
     (void)deadline;
@@ -195,18 +195,18 @@ int fake_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf,
 
     const uint8_t *bytes = static_cast<const uint8_t *>(buf);
     std::vector<uint8_t> &sent = g_fake->sent[conn];
-    sent.insert(sent.end(), bytes, bytes + len);
+    sent.insert(sent.end(), bytes, bytes + size);
     g_fake->cv.notify_all();
 
     return CPLAT_OK;
 }
 
-int fake_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t len, cplat_deadline deadline,
+int fake_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t size, cplat_deadline deadline,
                        cplat_error *detail_out)
 {
     (void)conn;
     (void)buf;
-    (void)len;
+    (void)size;
     (void)deadline;
     (void)detail_out;
 

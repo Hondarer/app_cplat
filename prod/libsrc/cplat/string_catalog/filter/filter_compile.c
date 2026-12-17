@@ -86,8 +86,8 @@ typedef struct token
     double real;          /**< 浮動小数点数の値。 */
     token_kind kind;      /**< 字句の種類。 */
     uint32_t column;      /**< 行内の開始位置。 */
-    uint32_t length;      /**< 元の表記のバイト数。 */
-    uint32_t text_length; /**< 文字列の字句を復号したバイト数。 */
+    uint32_t len;         /**< 元の表記のバイト数。 */
+    uint32_t text_len;    /**< 文字列の字句を復号したバイト数。 */
     uint8_t flags;        /**< 整数と文字の STRING_CATALOG_FILTER_CONSTANT_FLAG_*。 */
     uint8_t pad[7];       /**< 明示的アラインメントです。 */
 } token;
@@ -96,7 +96,7 @@ typedef struct token
 typedef struct compiler
 {
     const char *text;
-    size_t text_length;
+    size_t text_len;
     size_t position;
     unsigned char *record;
     token current;
@@ -218,12 +218,12 @@ static bool parse_or(compiler *state);
 /**
  *  @brief          固定長の行から、前後の空白を除いた範囲を求めます。
  *  @param[in]      row         固定長の行。
- *  @param[in]      width       行の幅 [byte]。
+ *  @param[in]      line_size   行の幅 [byte]。
  *  @param[out]     start_out   空白を除いた先頭の位置。
- *  @param[out]     length_out  空白を除いた長さ [byte]。
+ *  @param[out]     len_out     空白を除いた長さ [byte]。
  *  @return         判定に使用する行なら true、空行とコメント行なら false。
  */
-static bool trim_line(const char *row, const size_t width, size_t *start_out, size_t *length_out);
+static bool trim_line(const char *row, const size_t line_size, size_t *start_out, size_t *len_out);
 static void record_diagnostic(cplat_string_catalog_filter_diagnostic *diagnostics, const size_t diagnostic_capacity,
                               const size_t invalid_count, const size_t line_index, const size_t column,
                               const cplat_string_catalog_filter_line_error error);
@@ -247,7 +247,7 @@ static int prepare_edit(void *image, const size_t image_size, const char *text,
 
 /* Doxygen コメントは、宣言に記載 */
 
-int string_catalog_filter_compile_record(const char *text, const size_t text_length, const uint32_t line_size,
+int string_catalog_filter_compile_record(const char *text, const size_t text_len, const uint32_t line_size,
                                          unsigned char *record, cplat_string_catalog_filter_line_error *error_out,
                                          uint32_t *column_out)
 {
@@ -257,14 +257,14 @@ int string_catalog_filter_compile_record(const char *text, const size_t text_len
     memset(record, 0, CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(line_size));
 
     state.text = text;
-    state.text_length = text_length;
+    state.text_len = text_len;
     state.record = record;
     state.line_size = line_size;
     state.instruction_capacity = string_catalog_filter_instruction_capacity(line_size);
     state.constant_capacity = string_catalog_filter_constant_capacity(line_size);
 
     /* 条件式の長さ上限を確認し、論理和から順に構文解析を行う。 */
-    if (text_length > line_size)
+    if (text_len > line_size)
     {
         fail(&state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED, line_size);
     }
@@ -343,9 +343,9 @@ int cplat_string_catalog_filter_compile(const char *lines, const size_t line_cou
         cplat_string_catalog_filter_line_error error;
         uint32_t column;
         size_t start;
-        size_t length;
+        size_t len;
 
-        if (!trim_line(row, line_size, &start, &length))
+        if (!trim_line(row, line_size, &start, &len))
         {
             continue;
         }
@@ -359,7 +359,7 @@ int cplat_string_catalog_filter_compile(const char *lines, const size_t line_cou
         }
 
         if (string_catalog_filter_compile_record(
-                row + start, length, header.line_size,
+                row + start, len, header.line_size,
                 string_catalog_filter_record_address(image_out, header.record_size, header.line_count), &error,
                 &column) != CPLAT_OK)
         {
@@ -547,7 +547,7 @@ static bool fail(compiler *state, const cplat_string_catalog_filter_line_error e
  */
 static char peek_at(const compiler *state, const size_t position)
 {
-    if (position >= state->text_length)
+    if (position >= state->text_len)
     {
         return '\0';
     }
@@ -614,7 +614,7 @@ static bool lex_string(compiler *state, token *token_out)
     {
         int byte;
 
-        if (state->position >= state->text_length)
+        if (state->position >= state->text_len)
         {
             return fail(state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL, token_out->column);
         }
@@ -636,7 +636,7 @@ static bool lex_string(compiler *state, token *token_out)
 
     state->string_buffer[length] = '\0';
     token_out->kind = TOKEN_KIND_STRING;
-    token_out->text_length = length;
+    token_out->text_len = length;
 
     return true;
 }
@@ -652,7 +652,7 @@ static bool lex_character(compiler *state, token *token_out)
 
     state->position++; /* 開きの引用符 */
 
-    if ((state->position >= state->text_length) || (state->text[state->position] == '\''))
+    if ((state->position >= state->text_len) || (state->text[state->position] == '\''))
     {
         return fail(state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL, token_out->column);
     }
@@ -844,7 +844,7 @@ static bool advance(compiler *state)
     char character;
     char next;
 
-    while ((state->position < state->text_length) && is_space(state->text[state->position]))
+    while ((state->position < state->text_len) && is_space(state->text[state->position]))
     {
         state->position++;
     }
@@ -852,7 +852,7 @@ static bool advance(compiler *state)
     memset(result, 0, sizeof(*result));
     result->column = (uint32_t)state->position;
 
-    if (state->position >= state->text_length)
+    if (state->position >= state->text_len)
     {
         result->kind = TOKEN_KIND_END;
         return true;
@@ -869,7 +869,7 @@ static bool advance(compiler *state)
         }
 
         result->kind = TOKEN_KIND_IDENTIFIER;
-        result->length = (uint32_t)(state->position - result->column);
+        result->len = (uint32_t)(state->position - result->column);
         return true;
     }
 
@@ -880,7 +880,7 @@ static bool advance(compiler *state)
             return false;
         }
 
-        result->length = (uint32_t)(state->position - result->column);
+        result->len = (uint32_t)(state->position - result->column);
         return true;
     }
 
@@ -976,7 +976,7 @@ static bool is_word(const compiler *state, const char *word)
 {
     const size_t length = strlen(word);
 
-    return (state->current.kind == TOKEN_KIND_IDENTIFIER) && (state->current.length == length) &&
+    return (state->current.kind == TOKEN_KIND_IDENTIFIER) && (state->current.len == length) &&
            (memcmp(state->text + state->current.column, word, length) == 0);
 }
 
@@ -1122,8 +1122,8 @@ static bool parse_literal(compiler *state, string_catalog_filter_constant_kind *
 
     case TOKEN_KIND_STRING:
         header.kind = (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_STRING;
-        header.length = current->text_length;
-        is_emitted = emit_constant(state, &header, state->string_buffer, current->text_length, &offset);
+        header.len = current->text_len;
+        is_emitted = emit_constant(state, &header, state->string_buffer, current->text_len, &offset);
         break;
 
     case TOKEN_KIND_IDENTIFIER:
@@ -1142,8 +1142,8 @@ static bool parse_literal(compiler *state, string_catalog_filter_constant_kind *
 
         header.kind = (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_IDENTIFIER;
         header.slot = (uint16_t)state->identifier_count;
-        header.length = current->length;
-        is_emitted = emit_constant(state, &header, state->text + current->column, current->length, &offset);
+        header.len = current->len;
+        is_emitted = emit_constant(state, &header, state->text + current->column, current->len, &offset);
         if (is_emitted)
         {
             state->identifier_count++;
@@ -1200,7 +1200,7 @@ static bool parse_argument_reference(compiler *state, string_catalog_filter_inst
         string_catalog_filter_constant_header header = {0};
         const unsigned char *constants;
         const char *name;
-        uint32_t name_length;
+        uint32_t name_len;
         uint32_t slot;
         uint32_t offset;
 
@@ -1215,7 +1215,7 @@ static bool parse_argument_reference(compiler *state, string_catalog_filter_inst
         }
 
         name = state->text + state->current.column;
-        name_length = state->current.length;
+        name_len = state->current.len;
         constants = string_catalog_filter_record_constants(state->record, state->line_size);
 
         /* 同じ引数名には同じ参照番号を割り当てる。適用時の名前解決を種類の数だけに抑えるためである。 */
@@ -1225,9 +1225,9 @@ static bool parse_argument_reference(compiler *state, string_catalog_filter_inst
 
             memcpy(&existing, constants + state->argument_name_offsets[slot], sizeof(existing));
 
-            if ((existing.length == name_length) &&
+            if ((existing.len == name_len) &&
                 (memcmp(constants + state->argument_name_offsets[slot] + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE,
-                        name, name_length) == 0))
+                        name, name_len) == 0))
             {
                 break;
             }
@@ -1243,9 +1243,9 @@ static bool parse_argument_reference(compiler *state, string_catalog_filter_inst
 
         header.kind = (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_ARGUMENT_NAME;
         header.slot = (uint16_t)slot;
-        header.length = name_length;
+        header.len = name_len;
 
-        if (!emit_constant(state, &header, name, name_length, &offset))
+        if (!emit_constant(state, &header, name, name_len, &offset))
         {
             return false;
         }
@@ -1691,10 +1691,10 @@ static bool parse_or(compiler *state)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static bool trim_line(const char *row, const size_t width, size_t *start_out, size_t *length_out)
+static bool trim_line(const char *row, const size_t line_size, size_t *start_out, size_t *len_out)
 {
-    const char *terminator = (const char *)memchr(row, '\0', width);
-    size_t end = width;
+    const char *terminator = (const char *)memchr(row, '\0', line_size);
+    size_t end = line_size;
     size_t start = 0U;
 
     if (terminator != NULL)
@@ -1711,7 +1711,7 @@ static bool trim_line(const char *row, const size_t width, size_t *start_out, si
     }
 
     *start_out = start;
-    *length_out = end - start;
+    *len_out = end - start;
 
     return (end > start) && (row[start] != '#');
 }
@@ -1736,21 +1736,21 @@ static void record_diagnostic(cplat_string_catalog_filter_diagnostic *diagnostic
 static int compile_text(const char *text, const uint32_t line_size, unsigned char *record,
                         cplat_string_catalog_filter_diagnostic *diagnostic_out)
 {
-    const size_t text_length = strlen(text);
+    const size_t text_len = strlen(text);
     cplat_string_catalog_filter_line_error error = CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX;
     uint32_t column = 0U;
     size_t start;
-    size_t length;
+    size_t len;
     int ret = CPLAT_ERR_MALFORMED_DEFINITION;
 
-    if (text_length > line_size)
+    if (text_len > line_size)
     {
         error = CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED;
         column = line_size;
     }
-    else if (trim_line(text, text_length, &start, &length))
+    else if (trim_line(text, text_len, &start, &len))
     {
-        ret = string_catalog_filter_compile_record(text + start, length, line_size, record, &error, &column);
+        ret = string_catalog_filter_compile_record(text + start, len, line_size, record, &error, &column);
         column += (uint32_t)start;
     }
 

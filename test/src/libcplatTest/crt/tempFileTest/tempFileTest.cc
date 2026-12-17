@@ -41,10 +41,10 @@ DWORD WINAPI temp_file_resolver_failing(DWORD, LPWSTR)
     return 0U;
 }
 
-DWORD WINAPI temp_file_resolver_from_global(DWORD buffer_length, LPWSTR buffer)
+DWORD WINAPI temp_file_resolver_from_global(DWORD buffer_capacity, LPWSTR buffer)
 {
     const DWORD len = static_cast<DWORD>(g_temp_dir.size());
-    if (buffer != nullptr && buffer_length > len)
+    if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, g_temp_dir.c_str(), (g_temp_dir.size() + 1U) * sizeof(wchar_t));
     }
@@ -64,10 +64,10 @@ int fill_sequential_random(void *dest, size_t dest_size, int *call_count)
     return CPLAT_OK;
 }
 
-// 区切りを含む、長さ total_length [wchar_t] のドライブの一時ディレクトリ ("C:\aaa...\") を返す。
-std::wstring make_drive_dir(size_t total_length)
+// 区切りを含む、長さ total_wchar_len [wchar_t] のドライブの一時ディレクトリ ("C:\aaa...\") を返す。
+std::wstring make_drive_dir(size_t total_wchar_len)
 {
-    return L"C:\\" + std::wstring(total_length - 4U, L'a') + L"\\";
+    return L"C:\\" + std::wstring(total_wchar_len - 4U, L'a') + L"\\";
 }
 
 // 作成したパスを取り出して解放する。path が NULL の場合は空を返す。

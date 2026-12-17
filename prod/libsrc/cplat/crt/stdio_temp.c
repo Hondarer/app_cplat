@@ -91,7 +91,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
         /* Windows と同じく、空文字列は NULL と同じく既定の接頭辞を使う。 */
         if (prefix != NULL && prefix[0] != '\0')
         {
-            size_t pfx_length;
+            size_t pfx_len;
 
             /*
              * Windows の UTF-16 への変換 (MB_ERR_INVALID_CHARS) と同じ基準で、切り詰める前の prefix 全体を検査し、
@@ -104,10 +104,10 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
             }
 
             /* マルチバイト文字の途中で切らないよう、UTF-8 の文字の境界で先頭 3 文字に切り詰める。 */
-            pfx_length = stdio_temp_prefix_length(prefix);
+            pfx_len = stdio_temp_prefix_length(prefix);
 
-            memcpy(pfx_buf, prefix, pfx_length);
-            pfx_buf[pfx_length] = '\0';
+            memcpy(pfx_buf, prefix, pfx_len);
+            pfx_buf[pfx_len] = '\0';
             pfx = pfx_buf;
         }
         else
@@ -269,27 +269,27 @@ static size_t stdio_temp_prefix_length(const char *prefix)
     while (chars < CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT && prefix[length] != '\0')
     {
         const unsigned char lead = (unsigned char)prefix[length];
-        size_t char_bytes;
+        size_t char_size;
 
         if ((lead & CPLAT_UTF8_LEAD2_MASK) == CPLAT_UTF8_LEAD2_VALUE)
         {
-            char_bytes = 2u;
+            char_size = 2u;
         }
         else if ((lead & CPLAT_UTF8_LEAD3_MASK) == CPLAT_UTF8_LEAD3_VALUE)
         {
-            char_bytes = 3u;
+            char_size = 3u;
         }
         else if ((lead & CPLAT_UTF8_LEAD4_MASK) == CPLAT_UTF8_LEAD4_VALUE)
         {
-            char_bytes = CPLAT_UTF8_MAX_SIZE;
+            char_size = CPLAT_UTF8_MAX_SIZE;
         }
         else
         {
-            char_bytes = 1u;
+            char_size = 1u;
         }
 
         /* 検査済みの prefix では、先頭バイトが示す数の後続バイトが続き、終端 NUL を越えない。 */
-        length += char_bytes;
+        length += char_size;
         ++chars;
     }
 

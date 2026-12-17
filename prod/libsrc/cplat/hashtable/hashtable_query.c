@@ -21,26 +21,26 @@
  *  @brief          キーで使用中のレコードを探します。
  *  @param[in]      ht          対象。NULL を渡してはなりません。
  *  @param[in]      key         キー。NULL を渡してはなりません。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size    バイナリ キーの有効長。文字列キーでは使いません。
  *  @param[out]     rec_out     0 相対のスロット インデックスの格納先。成功時だけ書きます。
  *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_OUT_OF_RANGE 、@ref CPLAT_ERR_NOT_FOUND 。
  *
  *  削除済みは見つからない扱いです。キーは残っていても返しません。
  */
-static int hashtable_lookup(const cplat_hashtable *ht, const void *key, size_t key_length, size_t *rec_out);
-static int find_value_ref(const cplat_hashtable *ht, const void *key, size_t key_length, const void **value_out);
+static int hashtable_lookup(const cplat_hashtable *ht, const void *key, size_t key_size, size_t *rec_out);
+static int find_value_ref(const cplat_hashtable *ht, const void *key, size_t key_size, const void **value_out);
 static size_t stored_value_size(const cplat_hashtable *ht, size_t rec);
 static size_t stored_key_size(const cplat_hashtable *ht, size_t rec);
 static int copy_field(const void *src, size_t required_size, void *dest, size_t dest_size, size_t *required_size_out);
 static int copy_arguments_are_valid(const void *dest, size_t dest_size, const size_t *required_size_out);
-static int find_recno(const cplat_hashtable *ht, const void *key, size_t key_length, uint64_t *record_out);
-static int find_value_copy(const cplat_hashtable *ht, const void *key, size_t key_length, void *dest, size_t dest_size,
+static int find_recno(const cplat_hashtable *ht, const void *key, size_t key_size, uint64_t *record_out);
+static int find_value_copy(const cplat_hashtable *ht, const void *key, size_t key_size, void *dest, size_t dest_size,
                            size_t *required_size_out);
-static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t key_length,
+static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t key_size,
                               const cplat_utc_time **timestamp_out);
-static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t key_length,
+static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t key_size,
                               cplat_utc_time *timestamp_out);
-static int find_generation(const cplat_hashtable *ht, const void *key, size_t key_length, uint64_t *generation_out);
+static int find_generation(const cplat_hashtable *ht, const void *key, size_t key_size, uint64_t *generation_out);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -203,7 +203,7 @@ int cplat_hashtable_get_key_copy(const cplat_hashtable *ht, uint64_t record, voi
                                  size_t *required_size_out)
 {
     const void *src;
-    size_t key_length;
+    size_t key_size;
     int ret;
 
     if (copy_arguments_are_valid(dest, dest_size, required_size_out) == 0)
@@ -211,13 +211,13 @@ int cplat_hashtable_get_key_copy(const cplat_hashtable *ht, uint64_t record, voi
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    ret = cplat_hashtable_get_key_ref(ht, record, &src, &key_length);
+    ret = cplat_hashtable_get_key_ref(ht, record, &src, &key_size);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
 
-    return copy_field(src, key_length, dest, dest_size, required_size_out);
+    return copy_field(src, key_size, dest, dest_size, required_size_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -554,23 +554,23 @@ int cplat_hashtable_empty_count(const cplat_hashtable *ht, size_t *count_out)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int hashtable_lookup(const cplat_hashtable *ht, const void *key, size_t key_length, size_t *rec_out)
+static int hashtable_lookup(const cplat_hashtable *ht, const void *key, size_t key_size, size_t *rec_out)
 {
     uint64_t cur;
 
-    if (!hashtable_key_fits(ht, key, key_length))
+    if (!hashtable_key_fits(ht, key, key_size))
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
-    cur = hashtable_bucket_head(ht)[hashtable_hash_key(ht, key, key_length)];
+    cur = hashtable_bucket_head(ht)[hashtable_hash_key(ht, key, key_size)];
 
     /* バケットのハッシュ連鎖をたどり、キーが一致する使用中レコードを探索する。 */
     while (cur != 0)
     {
         size_t rec = (size_t)(cur - 1);
 
-        if (hashtable_key_equal(ht, rec, key, key_length))
+        if (hashtable_key_equal(ht, rec, key, key_size))
         {
             if (*hashtable_entry_status(ht, rec) == REC_IN_USE)
             {
@@ -594,7 +594,7 @@ static int hashtable_lookup(const cplat_hashtable *ht, const void *key, size_t k
  * 引数が不正な場合は CPLAT_ERR_INVALID_ARGUMENT、キー長が範囲外の場合は CPLAT_ERR_OUT_OF_RANGE、
  * 対象キーが存在しないか削除済みの場合は CPLAT_ERR_NOT_FOUND を返す。
  */
-static int find_value_ref(const cplat_hashtable *ht, const void *key, size_t key_length, const void **value_out)
+static int find_value_ref(const cplat_hashtable *ht, const void *key, size_t key_size, const void **value_out)
 {
     size_t rec;
     int ret;
@@ -604,7 +604,7 @@ static int find_value_ref(const cplat_hashtable *ht, const void *key, size_t key
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    ret = hashtable_lookup(ht, key, key_length, &rec);
+    ret = hashtable_lookup(ht, key, key_size, &rec);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -623,7 +623,7 @@ static size_t stored_value_size(const cplat_hashtable *ht, size_t rec)
 {
     if (hashtable_field_is_variable(ht->hdr->config.value_type) != 0)
     {
-        return (size_t)hashtable_value_ref_at(ht, rec)->length;
+        return (size_t)hashtable_value_ref_at(ht, rec)->size;
     }
 
     if (ht->hdr->config.value_type == CPLAT_HASHTABLE_FIELD_FIXED_STRING)
@@ -642,7 +642,7 @@ static size_t stored_key_size(const cplat_hashtable *ht, size_t rec)
 {
     if (hashtable_field_is_variable(ht->hdr->config.key_type) != 0)
     {
-        return (size_t)hashtable_key_ref_at(ht, rec)->length;
+        return (size_t)hashtable_key_ref_at(ht, rec)->size;
     }
 
     if (ht->hdr->config.key_type == CPLAT_HASHTABLE_FIELD_FIXED_STRING)
@@ -701,7 +701,7 @@ static int copy_arguments_are_valid(const void *dest, size_t dest_size, const si
  * 引数が不正な場合は CPLAT_ERR_INVALID_ARGUMENT、キー長が範囲外の場合は CPLAT_ERR_OUT_OF_RANGE、
  * 対象キーが存在しないか削除済みの場合は CPLAT_ERR_NOT_FOUND を返す。
  */
-static int find_recno(const cplat_hashtable *ht, const void *key, size_t key_length, uint64_t *record_out)
+static int find_recno(const cplat_hashtable *ht, const void *key, size_t key_size, uint64_t *record_out)
 {
     size_t rec;
     int ret;
@@ -711,7 +711,7 @@ static int find_recno(const cplat_hashtable *ht, const void *key, size_t key_len
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    ret = hashtable_lookup(ht, key, key_length, &rec);
+    ret = hashtable_lookup(ht, key, key_size, &rec);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -729,7 +729,7 @@ static int find_recno(const cplat_hashtable *ht, const void *key, size_t key_len
  * バッファー サイズが不足している場合は CPLAT_ERR_BUFFER_TOO_SMALL、未検出または削除済みの場合は
  * CPLAT_ERR_NOT_FOUND、キー長が範囲外の場合は CPLAT_ERR_OUT_OF_RANGE を返す。
  */
-static int find_value_copy(const cplat_hashtable *ht, const void *key, size_t key_length, void *dest, size_t dest_size,
+static int find_value_copy(const cplat_hashtable *ht, const void *key, size_t key_size, void *dest, size_t dest_size,
                            size_t *required_size_out)
 {
     uint64_t record;
@@ -740,7 +740,7 @@ static int find_value_copy(const cplat_hashtable *ht, const void *key, size_t ke
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    ret = find_recno(ht, key, key_length, &record);
+    ret = find_recno(ht, key, key_size, &record);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -756,7 +756,7 @@ static int find_value_copy(const cplat_hashtable *ht, const void *key, size_t ke
  * 引数が不正な場合は CPLAT_ERR_INVALID_ARGUMENT、キー長が範囲外の場合は CPLAT_ERR_OUT_OF_RANGE、
  * 未検出または削除済みの場合は CPLAT_ERR_NOT_FOUND、成功時は CPLAT_OK を返す。
  */
-static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t key_length,
+static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t key_size,
                               const cplat_utc_time **timestamp_out)
 {
     size_t rec;
@@ -772,7 +772,7 @@ static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t
         return CPLAT_ERR_UNSUPPORTED;
     }
 
-    ret = hashtable_lookup(ht, key, key_length, &rec);
+    ret = hashtable_lookup(ht, key, key_size, &rec);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -789,7 +789,7 @@ static int find_timestamp_ref(const cplat_hashtable *ht, const void *key, size_t
  * 引数が不正な場合は CPLAT_ERR_INVALID_ARGUMENT、キー長が範囲外の場合は CPLAT_ERR_OUT_OF_RANGE、
  * 未検出または削除済みの場合は CPLAT_ERR_NOT_FOUND、成功時は CPLAT_OK を返す。
  */
-static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t key_length,
+static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t key_size,
                               cplat_utc_time *timestamp_out)
 {
     const cplat_utc_time *src;
@@ -800,7 +800,7 @@ static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    ret = find_timestamp_ref(ht, key, key_length, &src);
+    ret = find_timestamp_ref(ht, key, key_size, &src);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -817,7 +817,7 @@ static int find_timestamp_val(const cplat_hashtable *ht, const void *key, size_t
  * 引数が不正な場合は CPLAT_ERR_INVALID_ARGUMENT、キー長が範囲外の場合は CPLAT_ERR_OUT_OF_RANGE、
  * 未検出または削除済みの場合は CPLAT_ERR_NOT_FOUND、成功時は CPLAT_OK を返す。
  */
-static int find_generation(const cplat_hashtable *ht, const void *key, size_t key_length, uint64_t *generation_out)
+static int find_generation(const cplat_hashtable *ht, const void *key, size_t key_size, uint64_t *generation_out)
 {
     size_t rec;
     int ret;
@@ -832,7 +832,7 @@ static int find_generation(const cplat_hashtable *ht, const void *key, size_t ke
         return CPLAT_ERR_UNSUPPORTED;
     }
 
-    ret = hashtable_lookup(ht, key, key_length, &rec);
+    ret = hashtable_lookup(ht, key, key_size, &rec);
     if (ret != CPLAT_OK)
     {
         return ret;

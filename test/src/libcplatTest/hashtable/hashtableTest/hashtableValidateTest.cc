@@ -424,7 +424,7 @@ cplat_hashtable_config variable_value_config(size_t capacity, size_t value_stora
 struct free_block_entry
 {
     uint64_t offset;
-    uint64_t length;
+    uint64_t size;
 };
 
 } // namespace
@@ -468,7 +468,7 @@ TEST_F(hashtableValidateTest, detects_free_list_total_mismatch)
     (void)cplat_hashtable_add(ht, "a", "1111",
                               CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 5 バイトの値を 1 件追加する。
     free_block_entry *free_blocks = static_cast<free_block_entry *>(test_hashtable_value_free_list(ht));
-    free_blocks[0].length -= 1u; // [状態] - 末尾の空きブロックを 1 バイト縮め、空きの合計を実態と食い違わせる。
+    free_blocks[0].size -= 1u; // [状態] - 末尾の空きブロックを 1 バイト縮め、空きの合計を実態と食い違わせる。
 
     // Pre-Assert
 
@@ -496,9 +496,9 @@ TEST_F(hashtableValidateTest, detects_adjacent_free_blocks_left_unmerged)
                               CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 5 バイトの値を 1 件追加する。
     free_block_entry *free_blocks = static_cast<free_block_entry *>(test_hashtable_value_free_list(ht));
     free_blocks[0].offset = 5;
-    free_blocks[0].length = 10;
+    free_blocks[0].size = 10;
     free_blocks[1].offset = 15;
-    free_blocks[1].length = 17; // [状態] - 末尾の空きブロックを、隣接したまま 2 個へ分割する。
+    free_blocks[1].size = 17; // [状態] - 末尾の空きブロックを、隣接したまま 2 個へ分割する。
     test_hashtable_set_value_free_count(ht, 2);
 
     // Pre-Assert

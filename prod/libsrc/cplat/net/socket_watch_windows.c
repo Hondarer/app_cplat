@@ -243,7 +243,7 @@ static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cance
  *  @brief          送信可能の世代を記録して、非ブロッキング送信を行います。
  *  @param[in,out]  watch            対象の登録。
  *  @param[in]      buf              送信するデータ。
- *  @param[in]      len              @p buf のバイト数。
+ *  @param[in]      size             @p buf のバイト数。
  *  @param[out]     sent_out         送信したバイト数の格納先。
  *  @param[in]      use_sendto       0 以外のときは sendto を、0 のときは send を使います。
  *  @param[in]      address          sendto の送信先アドレス。
@@ -253,7 +253,7 @@ static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cance
  *  @param[out]     detail_out       エラー詳細。NULL 可。
  *  @return         共通結果コードを返します。
  */
-static int send_once(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
+static int send_once(cplat_socket_watch *watch, const void *buf, const size_t size, size_t *sent_out,
                      const int use_sendto, const struct sockaddr *address, const int address_len, const int retry_eintr,
                      int *interrupted_out, cplat_error *detail_out);
 
@@ -261,7 +261,7 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
  *  @brief          送受信の全量を解除と期限を確認しながら転送します。
  *  @param[in,out]  watch            対象の登録。
  *  @param[in,out]  buf              送受信に使う領域。
- *  @param[in]      len              転送するバイト数。
+ *  @param[in]      size             転送するバイト数。
  *  @param[in]      cancel           解除オブジェクト。NULL 可。
  *  @param[in]      timeout          タイムアウト時間。
  *  @param[out]     transferred_out 転送したバイト数の格納先。
@@ -269,7 +269,7 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
  *  @param[out]     detail_out       エラー詳細。NULL 可。
  *  @return         共通結果コードを返します。
  */
-static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, cplat_socket_wait_cancel *cancel,
+static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t size, cplat_socket_wait_cancel *cancel,
                         cplat_timespan timeout, size_t *transferred_out, const int sending, cplat_error *detail_out);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1528,7 +1528,7 @@ static int wait_one_direction(cplat_socket_watch *watch, cplat_socket_wait_cance
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int send_once(cplat_socket_watch *watch, const void *buf, const size_t len, size_t *sent_out,
+static int send_once(cplat_socket_watch *watch, const void *buf, const size_t size, size_t *sent_out,
                      const int use_sendto, const struct sockaddr *address, const int address_len, const int retry_eintr,
                      int *interrupted_out, cplat_error *detail_out)
 {
@@ -1550,16 +1550,16 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
 
         if (use_sendto != 0)
         {
-            transferred = sendto(watch->sock, (const char *)buf, (int)len, 0, address, address_len);
+            transferred = sendto(watch->sock, (const char *)buf, (int)size, 0, address, address_len);
         }
         else
         {
-            transferred = send(watch->sock, (const char *)buf, (int)len, 0);
+            transferred = send(watch->sock, (const char *)buf, (int)size, 0);
         }
 
         if (transferred != SOCKET_ERROR)
         {
-            if (transferred < 0 || (size_t)transferred > len)
+            if (transferred < 0 || (size_t)transferred > size)
             {
                 return cplat_internal_error_report_errno_as(detail_out, EIO, CPLAT_ERR_UNKNOWN);
             }
@@ -1611,7 +1611,7 @@ static int send_once(cplat_socket_watch *watch, const void *buf, const size_t le
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, cplat_socket_wait_cancel *cancel,
+static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t size, cplat_socket_wait_cancel *cancel,
                         cplat_timespan timeout, size_t *transferred_out, const int sending, cplat_error *detail_out)
 {
     size_t transferred = 0U;
@@ -1626,7 +1626,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
     }
 
     if (watch == NULL || watch->sock == INVALID_SOCKET || buf == NULL || transferred_out == NULL ||
-        len > CPLAT_SOCKET_MAX_TRANSFER || !cplat_timespan_is_valid_timeout(timeout))
+        size > CPLAT_SOCKET_MAX_TRANSFER || !cplat_timespan_is_valid_timeout(timeout))
     {
         return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
     }
@@ -1642,7 +1642,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
         int32_t remaining_ms;
         int deadline_result;
         int transferred_once;
-        const size_t remaining = len - transferred;
+        const size_t remaining = size - transferred;
         int terminal = 0;
 
         if (cancel_is_signaled(cancel))
@@ -1651,7 +1651,7 @@ static int transfer_all(cplat_socket_watch *watch, void *buf, const size_t len, 
             return cplat_internal_error_report_winsock_error_as(detail_out, WSA_E_CANCELLED, CPLAT_ERR_CANCELED);
         }
 
-        if (transferred == len)
+        if (transferred == size)
         {
             *transferred_out = transferred;
             return cplat_internal_error_report_success(detail_out);

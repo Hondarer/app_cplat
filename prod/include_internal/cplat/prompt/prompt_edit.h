@@ -37,7 +37,7 @@ typedef struct cplat_internal_prompt_utf16_input
     unsigned int high_surrogate;
     unsigned int pending_unit;
     unsigned int has_pending_unit;
-    unsigned int length;
+    unsigned int len;
     unsigned int offset;
     unsigned char bytes[CPLAT_UTF8_MAX_SIZE];
 } cplat_internal_prompt_utf16_input;
@@ -65,7 +65,7 @@ extern "C"
         const char *line;
         char *candidate;
         size_t cursor;
-        size_t max_bytes;
+        size_t max_size;
         size_t count;
         size_t start;
         size_t capacity;
@@ -134,10 +134,10 @@ extern "C"
      *  @param[in,out]  completions 候補の状態です。
      *  @param[in]      line 入力内容です。
      *  @param[in]      cursor カーソル位置です。
-     *  @param[in]      max_bytes 入力の最大容量です。
+     *  @param[in]      max_size  入力の最大容量です。
      */
     void cplat_internal_prompt_edit_completions_reset(cplat_prompt_completions *completions, const char *line,
-                                                      size_t cursor, size_t max_bytes);
+                                                      size_t cursor, size_t max_size);
 
     /**
      *  @brief          候補の保持領域を解放します。
@@ -159,23 +159,23 @@ extern "C"
      *  @param[in]      line 入力内容です。
      *  @param[in]      len バイト数です。
      *  @param[in]      cursor カーソル位置です。
-     *  @param[in]      max_bytes 入力の最大容量です。
+     *  @param[in]      max_size  入力の最大容量です。
      */
     void cplat_internal_prompt_edit_complete(cplat_prompt_completions *completions, cplat_prompt_completion_fn fn,
                                              void *user_data, const char *line, size_t len, size_t cursor,
-                                             size_t max_bytes);
+                                             size_t max_size);
 
     /**
      *  @brief          候補を入力へ入れ、成功時に 1 を返します。
      *  @param[in,out]  completions 候補の状態です。
      *  @param[in,out]  buf 編集バッファーです。
      *  @param[in,out]  cap バッファー容量です。
-     *  @param[in]      max_bytes 最大容量です。
+     *  @param[in]      max_size  最大容量です。
      *  @param[in,out]  len 入力の長さです。
      *  @param[in,out]  cursor カーソル位置です。
      */
     int cplat_internal_prompt_edit_completion_accept(cplat_prompt_completions *completions, char **buf, size_t *cap,
-                                                     size_t max_bytes, size_t *len, size_t *cursor);
+                                                     size_t max_size, size_t *len, size_t *cursor);
 
     /**
      *  @brief          指定位置以前にある UTF-8 文字境界を取得します。
@@ -207,12 +207,12 @@ extern "C"
      *  @brief          編集バッファーが必要な容量を持つように拡張します。
      *  @param[in,out]  buf        realloc() で拡張するバッファー ポインターの格納先です。
      *  @param[in,out]  cap        現在の容量を受け取り、成功時に拡張後の容量を格納します。
-     *  @param[in]      max_bytes  バッファー容量の上限です。
+     *  @param[in]      max_size   バッファー容量の上限です。
      *  @param[in]      required   呼び出し側が必要とするバイト数です。
      *  @return         必要な容量を確保できた場合は 0 を返します。引数不正、上限超過、オーバーフロー、
      *                  またはメモリ確保失敗の場合は -1 を返します。
      */
-    int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t max_bytes, size_t required);
+    int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t max_size, size_t required);
 
     /**
      *  @brief          プロンプトの入力編集と履歴に関するオプションを解決します。
@@ -221,31 +221,30 @@ extern "C"
      *
      *  @param[in]      requested_history_max       要求された履歴エントリ数の上限です。
      *  @param[in]      requested_initial_capacity  要求された入力バッファーの初期容量です。
-     *  @param[in]      requested_max_bytes         要求された入力バッファーの最大容量です。
+     *  @param[in]      requested_max_size          要求された入力バッファーの最大容量です。
      *  @param[in]      initial_capacity_default    初期容量の既定値です。
      *  @param[out]     history_max                 解決後の履歴エントリ数を格納します。NULL も指定できます。
      *  @param[out]     initial_capacity            解決後の初期容量を格納します。NULL も指定できます。
-     *  @param[out]     max_bytes                   解決後の最大容量を格納します。NULL も指定できます。
+     *  @param[out]     max_size                    解決後の最大容量を格納します。NULL も指定できます。
      */
     void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, size_t requested_initial_capacity,
-                                                    size_t requested_max_bytes, size_t initial_capacity_default,
-                                                    size_t *history_max, size_t *initial_capacity, size_t *max_bytes);
+                                                    size_t requested_max_size, size_t initial_capacity_default,
+                                                    size_t *history_max, size_t *initial_capacity, size_t *max_size);
 
     /**
      *  @brief          入力欄の初期値が、1 行の編集内容として受け入れられるかを確認します。
      *  @param[in]      initial_text 初期値です。NULL は空文字列として扱います。
-     *  @param[in]      max_bytes    NUL 終端を含む入力編集バッファーの最大バイト数です。
-     *  @param[out]     length_out   初期値のバイト数 (NUL を除く) の格納先です。NULL を渡してはなりません。
+     *  @param[in]      max_size     NUL 終端を含む入力編集バッファーの最大バイト数です。
+     *  @param[out]     len_out      初期値のバイト数 (NUL を除く) の格納先です。NULL を渡してはなりません。
      *  @return         受け入れられる場合は @ref CPLAT_OK を返します。
      *  @return         改行などの制御文字 (0x00 から 0x1F、および 0x7F) を含む場合は
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。入力欄は 1 行のためです。
-     *  @return         NUL 終端を含めて @p max_bytes を超える場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
+     *  @return         NUL 終端を含めて @p max_size を超える場合は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
      *
      *  prompt と pinned_prompt が、初期値付きの入力で同じ規則を使うための関数です。\n
      *  途中で切り詰めると UTF-8 の文字の途中で切れた値を編集させることになるため、切り詰めずに拒否します。
      */
-    int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, size_t max_bytes,
-                                                         size_t *length_out);
+    int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, size_t max_size, size_t *len_out);
 
 #ifdef __cplusplus
 }

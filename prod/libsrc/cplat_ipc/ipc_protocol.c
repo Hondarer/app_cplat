@@ -74,43 +74,43 @@ static int drain_bytes(const cplat_ipc_internal_transport_ops *ops, cplat_ipc_in
 /* Doxygen コメントは、宣言に記載 */
 
 void cplat_ipc_internal_frame_encode_header(const cplat_ipc_internal_frame_header *header,
-                                            uint8_t out_bytes[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE])
+                                            uint8_t out_data[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE])
 {
-    write_u32_be(&out_bytes[0], header->magic);
-    write_u16_be(&out_bytes[4], header->version);
-    write_u16_be(&out_bytes[6], header->flags);
-    write_u64_be(&out_bytes[8], header->request_id);
-    write_u32_be(&out_bytes[16], header->method_id);
-    write_u32_be(&out_bytes[20], (uint32_t)header->status_code);
-    write_u32_be(&out_bytes[24], header->payload_size);
-    write_u32_be(&out_bytes[28], header->reserved);
+    write_u32_be(&out_data[0], header->magic);
+    write_u16_be(&out_data[4], header->version);
+    write_u16_be(&out_data[6], header->flags);
+    write_u64_be(&out_data[8], header->request_id);
+    write_u32_be(&out_data[16], header->method_id);
+    write_u32_be(&out_data[20], (uint32_t)header->status_code);
+    write_u32_be(&out_data[24], header->payload_size);
+    write_u32_be(&out_data[28], header->reserved);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-void cplat_ipc_internal_frame_decode_header(const uint8_t in_bytes[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE],
+void cplat_ipc_internal_frame_decode_header(const uint8_t in_data[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE],
                                             cplat_ipc_internal_frame_header *header_out)
 {
-    header_out->magic = read_u32_be(&in_bytes[0]);
-    header_out->version = read_u16_be(&in_bytes[4]);
-    header_out->flags = read_u16_be(&in_bytes[6]);
-    header_out->request_id = read_u64_be(&in_bytes[8]);
-    header_out->method_id = read_u32_be(&in_bytes[16]);
-    header_out->status_code = (int32_t)read_u32_be(&in_bytes[20]);
-    header_out->payload_size = read_u32_be(&in_bytes[24]);
-    header_out->reserved = read_u32_be(&in_bytes[28]);
+    header_out->magic = read_u32_be(&in_data[0]);
+    header_out->version = read_u16_be(&in_data[4]);
+    header_out->flags = read_u16_be(&in_data[6]);
+    header_out->request_id = read_u64_be(&in_data[8]);
+    header_out->method_id = read_u32_be(&in_data[16]);
+    header_out->status_code = (int32_t)read_u32_be(&in_data[20]);
+    header_out->payload_size = read_u32_be(&in_data[24]);
+    header_out->reserved = read_u32_be(&in_data[28]);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_ipc_internal_frame_check_prefix(const uint8_t prefix_bytes[CPLAT_IPC_INTERNAL_FRAME_PREFIX_SIZE])
+int cplat_ipc_internal_frame_check_prefix(const uint8_t prefix_data[CPLAT_IPC_INTERNAL_FRAME_PREFIX_SIZE])
 {
-    if (read_u32_be(&prefix_bytes[0]) != CPLAT_IPC_INTERNAL_FRAME_MAGIC)
+    if (read_u32_be(&prefix_data[0]) != CPLAT_IPC_INTERNAL_FRAME_MAGIC)
     {
         return CPLAT_ERR_CORRUPT_DATA;
     }
 
-    if (read_u16_be(&prefix_bytes[4]) != CPLAT_IPC_INTERNAL_FRAME_VERSION)
+    if (read_u16_be(&prefix_data[4]) != CPLAT_IPC_INTERNAL_FRAME_VERSION)
     {
         return CPLAT_ERR_VERSION_MISMATCH;
     }

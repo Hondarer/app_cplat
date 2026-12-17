@@ -83,7 +83,7 @@ static void register_console_shutdown_callback(void);
  */
 static int reopen_crt_std_fd(HANDLE handle, FILE *stream, const char *name, int open_flags);
 static int console_diag_enabled(void);
-static int build_console_diag_log_path(wchar_t *path_out, size_t path_len);
+static int build_console_diag_log_path(wchar_t *path_out, size_t path_capacity);
 
 /**
  *  @brief          `%TEMP%` 配下の診断ログへ書式化した 1 行を追記します。
@@ -829,13 +829,13 @@ static int console_diag_enabled(void)
  * 診断ログ ファイルの絶対パスを %TEMP% 配下に生成する。
  * 成功時は 0、失敗時は -1 を返す。
  */
-static int build_console_diag_log_path(wchar_t *path_out, size_t path_len)
+static int build_console_diag_log_path(wchar_t *path_out, size_t path_capacity)
 {
     static const wchar_t file_name[] = L"cplat_console_attach.log";
     wchar_t *temp_path = NULL;
     errno_t err;
 
-    if (path_out == NULL || path_len == 0)
+    if (path_out == NULL || path_capacity == 0)
     {
         return -1;
     }
@@ -849,7 +849,7 @@ static int build_console_diag_log_path(wchar_t *path_out, size_t path_len)
         return -1;
     }
 
-    err = _snwprintf_s(path_out, path_len, _TRUNCATE, L"%ls%ls", temp_path, file_name);
+    err = _snwprintf_s(path_out, path_capacity, _TRUNCATE, L"%ls%ls", temp_path, file_name);
     cplat_free(temp_path);
 
     if (err < 0)

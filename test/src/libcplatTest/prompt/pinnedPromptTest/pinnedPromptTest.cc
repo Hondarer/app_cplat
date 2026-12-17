@@ -2460,11 +2460,11 @@ TEST(pinnedPromptTest, stop_input_unblocks_real_fd_tty_escape_wait_and_prioritiz
     #include <cplat/crt/stdio_internal.h>
 
 // Windows の内部関数をテスト用に差し替え、引数を確認して mock へ渡す。
-extern "C" int cplat_internal_line_buffer_read(cplat_line_buffer *line, FILE *stream, size_t max_bytes,
-                                               int strip_bom, int count_line, cplat_error *detail)
+extern "C" int cplat_internal_line_buffer_read(cplat_line_buffer *line, FILE *stream, size_t max_size, int strip_bom,
+                                               int count_line, cplat_error *detail)
 {
     EXPECT_EQ(0, strip_bom);
     EXPECT_EQ(0, count_line);
-    return cplat_line_buffer_read(line, stream, max_bytes, detail);
+    return cplat_line_buffer_read(line, stream, max_size, detail);
 }
 #endif

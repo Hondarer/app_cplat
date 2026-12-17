@@ -16,7 +16,7 @@ extern "C"
 
     extern void test_trace_file_reset_registry(void);
 
-    extern cplat_trace_file_sink *test_trace_file_sink_create_unregistered(const char *path, size_t max_bytes,
+    extern cplat_trace_file_sink *test_trace_file_sink_create_unregistered(const char *path, size_t max_size,
                                                                            int generations, int flags);
 
 #ifdef __cplusplus

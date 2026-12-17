@@ -29,12 +29,12 @@ void fill_binary_config(cplat_hashtable_config *config, cplat_hashtable_timestam
     config->lifetime = 5;
 }
 
-int read_int_value(const cplat_hashtable *ht, const void *key, size_t key_length)
+int read_int_value(const cplat_hashtable *ht, const void *key, size_t key_size)
 {
     int value = -1;
     size_t required = 0;
 
-    (void)cplat_hashtable_find_value_copy_with_key_size(ht, key, key_length, &value, sizeof(value), &required);
+    (void)cplat_hashtable_find_value_copy_with_key_size(ht, key, key_size, &value, sizeof(value), &required);
     return value;
 }
 

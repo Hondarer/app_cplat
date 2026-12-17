@@ -108,9 +108,9 @@ extern "C"
     {
         int (*client_connect)(const cplat_ipc_internal_resolved_endpoint *resolved, cplat_deadline deadline,
                               cplat_ipc_internal_transport_conn **conn_out, cplat_error *detail_out);
-        int (*conn_send_all)(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t len,
+        int (*conn_send_all)(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t size,
                              cplat_deadline deadline, cplat_error *detail_out);
-        int (*conn_recv_all)(cplat_ipc_internal_transport_conn *conn, void *buf, size_t len, cplat_deadline deadline,
+        int (*conn_recv_all)(cplat_ipc_internal_transport_conn *conn, void *buf, size_t size, cplat_deadline deadline,
                              cplat_error *detail_out);
         int (*conn_recv_some)(cplat_ipc_internal_transport_conn *conn, void *buf, size_t capacity, size_t *received_out,
                               cplat_error *detail_out);

@@ -471,7 +471,7 @@ TEST_F(filterImageStructureTest, string_constant_as_long_as_line_width_is_accept
     // Act
     constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
     std::memcpy(&constant_header, constants, sizeof(constant_header));
-    constant_header.length = (uint32_t)kLineSize;
+    constant_header.len = (uint32_t)kLineSize;
     std::memcpy(constants, &constant_header, sizeof(constant_header));
     std::memset(constants + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE, 'a', kLineSize);
     constants[STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE + kLineSize] = '\0';
@@ -509,7 +509,7 @@ TEST_F(filterImageStructureTest, string_constant_longer_than_line_width_is_rejec
     // Act
     constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
     std::memcpy(&constant_header, constants, sizeof(constant_header));
-    constant_header.length = (uint32_t)too_long_length;
+    constant_header.len = (uint32_t)too_long_length;
     std::memcpy(constants, &constant_header, sizeof(constant_header));
     std::memset(constants + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE, 'a', too_long_length);
     constants[STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE + too_long_length] = '\0';

@@ -56,16 +56,16 @@
     +----------------------+
     | entries[N]           |  // N x entry_stride
     +----------------------+
-    | key free list[N+1]   |  // 可変長キー時だけ (N+1) x (offset + length)
+    | key free list[N+1]   |  // 可変長キー時だけ (N+1) x (offset + size)
     +----------------------+
     | key storage          |  // 可変長キー時だけ key_storage_size バイト
     +----------------------+
 
     データ領域 (管理領域と連続しない、独立したブロック):
     +----------------------+
-    | value refs[N]        |  // 可変長値時だけ offset + length
+    | value refs[N]        |  // 可変長値時だけ offset + size
     +----------------------+
-    | value free list[N+1] |  // 可変長値時だけ (N+1) x (offset + length)
+    | value free list[N+1] |  // 可変長値時だけ (N+1) x (offset + size)
     +----------------------+
     | value storage        |  // 可変長値時だけ value_storage_size バイト
     +----------------------+
@@ -161,7 +161,7 @@
  *
  *  可変長ストレージ 1 個につき、空き領域を表す descriptor の配列を 1 本持ちます。\n
  *  キー側はキー ストレージの直前、値側は値ストレージの直前に置きます。\n
- *  要素は @c offset と @c length の対で、オフセットの昇順に並べます。\n
+ *  要素は @c offset と @c size の対で、オフセットの昇順に並べます。\n
  *  隣接する空きブロックは必ず結合し、空きブロックが常に極大であるように保ちます。\n
  *  空きブロックと使用中ブロックは、ストレージ全体を過不足なく分割します。\n
  *  空きブロックは使用中ブロックで区切られるため、要素数の上限は capacity + 1 です。\n
@@ -240,7 +240,7 @@ static_assert(((sizeof(uint64_t) + sizeof(unsigned char) + (size_t)ENTRY_TIMESTA
 struct hashtable_string_ref
 {
     uint64_t offset; /* ストレージ先頭からのバイト オフセット */
-    uint64_t length; /* バイト数。0 なら未使用 */
+    uint64_t size;   /* バイト数。0 なら未使用 */
 };
 
 /**
@@ -252,7 +252,7 @@ struct hashtable_string_ref
 struct hashtable_free_block
 {
     uint64_t offset; /**< 空き領域の先頭オフセットです。 */
-    uint64_t length; /**< 空き領域のバイト数です。0 にはなりません。 */
+    uint64_t size;   /**< 空き領域のバイト数です。0 にはなりません。 */
 };
 
 /**
@@ -498,8 +498,8 @@ static inline uint32_t *hashtable_entry_key_length(const cplat_hashtable *ht, si
  *  @param[in]      rec  0 相対のスロット インデックス。capacity 未満であること。
  *  @return         バイナリ キーでは有効長です。文字列キーでは 0 です。
  *
- *  返す値は @ref hashtable_hash_key などの @p key_length へそのまま渡せます。
- *  文字列キーではそれらの関数が @p key_length を使わないためです。
+ *  返す値は @ref hashtable_hash_key などの @p key_size へそのまま渡せます。
+ *  文字列キーではそれらの関数が @p key_size を使わないためです。
  */
 static inline size_t hashtable_stored_key_length(const cplat_hashtable *ht, size_t rec)
 {
@@ -736,7 +736,7 @@ void hashtable_refresh_layout(cplat_hashtable *ht);
  *  @brief          キーのバケット番号を求めます。
  *  @param[in]      ht          対象。NULL を渡してはなりません。
  *  @param[in]      key         キー。NULL を渡してはなりません。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size    バイナリ キーの有効長。文字列キーでは使いません。
  *  @return         0 以上 capacity 未満のバケット番号です。
  *
  *  djb2 を使い、最後に capacity で割った余りを返します。\n
@@ -746,31 +746,31 @@ void hashtable_refresh_layout(cplat_hashtable *ht);
  *  同じキーでも環境によってバケット番号に差異が生じるためです。\n
  *  capacity は両対象環境で size_t (64bit) のため、幅を size_t に合わせています。
  */
-size_t hashtable_hash_key(const cplat_hashtable *ht, const void *key, size_t key_length);
+size_t hashtable_hash_key(const cplat_hashtable *ht, const void *key, size_t key_size);
 
 /**
  *  @brief          格納済みキーと探索キーが同じかを判定します。
  *  @param[in]      ht          対象。NULL を渡してはなりません。
  *  @param[in]      rec         0 相対のスロット インデックス。capacity 未満であること。
  *  @param[in]      key         探索キー。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size    バイナリ キーの有効長。文字列キーでは使いません。
  *  @return         一致なら 1、不一致なら 0 です。
  *
  *  バイナリ キーは、有効長と有効長までのバイト列がともに等しいときに一致とします。
  */
-int hashtable_key_equal(const cplat_hashtable *ht, size_t rec, const void *key, size_t key_length);
+int hashtable_key_equal(const cplat_hashtable *ht, size_t rec, const void *key, size_t key_size);
 
 /**
  *  @brief          キーが格納できる長さかを判定します。
  *  @param[in]      ht          対象。NULL を渡してはなりません。
  *  @param[in]      key         キー。NULL を渡してはなりません。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size    バイナリ キーの有効長。文字列キーでは使いません。
  *  @return         収まれば 1、収まらなければ 0 です。
  *
- *  バイナリ キーは有効長が key_size 以下か、固定長文字列は key_size 以内に NUL があるか、
+ *  バイナリ キーは有効長が設定の key_size 以下か、固定長文字列は設定の key_size 以内に NUL があるか、
  *  可変長文字列は NUL を含む長さが key_storage_size 未満かを判定します。
  */
-int hashtable_key_fits(const cplat_hashtable *ht, const void *key, size_t key_length);
+int hashtable_key_fits(const cplat_hashtable *ht, const void *key, size_t key_size);
 
 /**
  *  @brief          入力フィールドの保存バイト数を返します。
@@ -849,14 +849,14 @@ void hashtable_release_value(cplat_hashtable *ht, size_t rec);
  *  @param[in,out]  ht              対象。NULL を渡してはなりません。
  *  @param[in]      rec             0 相対のスロット インデックス。capacity 未満であること。
  *  @param[in]      key             キー。NULL を渡してはなりません。
- *  @param[in]      key_length      バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size        バイナリ キーの有効長。文字列キーでは使いません。
  *  @param[in]      storage_offset  可変長キーの格納先オフセット。固定長キーでは使いません。
  *
  *  @p storage_offset は @ref hashtable_key_storage_find_free が返した位置です。\n
  *  可変長キーでは、空きリストから領域を取り、descriptor を更新します。\n
  *  バイナリ キーでは、有効長までを複製して残りを 0 埋めし、有効長を記録します。
  */
-void hashtable_key_store(cplat_hashtable *ht, size_t rec, const void *key, size_t key_length, size_t storage_offset);
+void hashtable_key_store(cplat_hashtable *ht, size_t rec, const void *key, size_t key_size, size_t storage_offset);
 
 /**
  *  @brief          指定スロットへ値を格納します。
@@ -886,13 +886,13 @@ int hashtable_arena_validate(const struct hashtable_arena *arena, uint64_t used,
  *  @brief          使用中ブロックが空きブロックと重ならないことを確かめます。
  *  @param[in]      arena   操作対象。NULL を渡してはなりません。
  *  @param[in]      offset  使用中ブロックの先頭オフセット。
- *  @param[in]      length  使用中ブロックのバイト数。
+ *  @param[in]      size    使用中ブロックのバイト数。
  *  @return         重ならないなら 0、重なるなら -1 です。
  *
  *  空きブロックは昇順かつ互いに素のため、直前と直後の空きブロックだけを見れば足ります。\n
  *  @ref hashtable_arena_validate が昇順を確かめた後に呼んでください。
  */
-int hashtable_arena_validate_used_block(const struct hashtable_arena *arena, uint64_t offset, uint64_t length);
+int hashtable_arena_validate_used_block(const struct hashtable_arena *arena, uint64_t offset, uint64_t size);
 
 /**
  *  @brief          可変長ストレージの空きリストを未使用の初期状態へ戻します。
@@ -979,7 +979,7 @@ uint64_t hashtable_find_best_deleted_record(const cplat_hashtable *ht, const uns
  *  @brief          キーを追加、または既存キーの値を書き換えます。
  *  @param[in,out]  ht              対象。NULL を渡してはなりません。
  *  @param[in]      key             キー。NULL を渡してはなりません。
- *  @param[in]      key_length      バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size        バイナリ キーの有効長。文字列キーでは使いません。
  *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
  *  @param[in]      deleted_policy  削除済みの同一キーが見つかった場合の振る舞い。
  *  @param[in]      allow_update    0 なら使用中の同一キーを @ref CPLAT_ERR_DUPLICATE_KEY 、
@@ -991,7 +991,7 @@ uint64_t hashtable_find_best_deleted_record(const cplat_hashtable *ht, const uns
  *  @ref cplat_hashtable_add と @ref cplat_hashtable_upsert の共通実装です。\n
  *  @p inserted_out は @ref CPLAT_OK のときだけ書きます。
  */
-int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
+int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                   cplat_hashtable_add_deleted_policy deleted_policy, int allow_update, int *inserted_out,
                   struct hashtable_growth_request *growth_out);
 
@@ -1000,7 +1000,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
  *  @param[in,out]  ht          対象。NULL を渡してはなりません。
  *  @param[in]      record      1 相対のレコード番号。
  *  @param[in]      key         キー。NULL を渡してはなりません。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size    バイナリ キーの有効長。文字列キーでは使いません。
  *  @param[in]      status      書き込む使用状況。
  *  @param[in]      value       設定した形式の値。NULL を渡してはなりません。
  *  @param[in]      timestamp   書き込む変更時刻。
@@ -1009,31 +1009,31 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
  *
  *  @ref cplat_hashtable_insert_direct と、その有効長版と、移行処理の共通実装です。
  */
-int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, size_t key_length, int status,
+int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, size_t key_size, int status,
                             const void *value, const cplat_utc_time *timestamp, uint64_t generation);
 
 /**
  *  @brief          キーでレコードを削除します。
  *  @param[in,out]  ht          対象。NULL を渡してはなりません。
  *  @param[in]      key         キー。NULL を渡してはなりません。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size    バイナリ キーの有効長。文字列キーでは使いません。
  *  @return         @ref cplat_hashtable_delete と同じ結果コードです。
  *
  *  @ref cplat_hashtable_delete と、その有効長版と、
  *  @ref cplat_hashtable_delete_rec の共通実装です。
  */
-int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_length);
+int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_size);
 
 /**
  *  @brief          キーで指定したレコードの値を更新します。
  *  @param[in,out]  ht          対象。
  *  @param[in]      key         キー。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size    バイナリ キーの有効長。文字列キーでは使いません。
  *  @param[in]      value       新しい値。
  *  @param[out]     growth_out  容量不足の詳細。NULL を渡せます。
  *  @return         @ref cplat_hashtable_update と同じ結果コードです。
  */
-int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
+int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                      struct hashtable_growth_request *growth_out);
 
 /**
@@ -1053,7 +1053,7 @@ int hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value
  *  @brief          @ref hashtable_put を、不足時の自動拡張付きで実行します。
  *  @param[in,out]  ht              対象。NULL を渡してはなりません。
  *  @param[in]      key             キー。NULL を渡してはなりません。
- *  @param[in]      key_length      バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size        バイナリ キーの有効長。文字列キーでは使いません。
  *  @param[in]      value           設定した形式の値。NULL を渡してはなりません。
  *  @param[in]      deleted_policy  削除済みの同一キーが見つかった場合の振る舞い。
  *  @param[in]      allow_update    0 以外なら使用中の同一キーの値を書き換えます。
@@ -1062,18 +1062,18 @@ int hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value
  *
  *  自動拡張が無効なテーブルでは、@ref hashtable_put の結果をそのまま返します。
  */
-int hashtable_put_with_growth(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
+int hashtable_put_with_growth(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                               cplat_hashtable_add_deleted_policy deleted_policy, int allow_update, int *inserted_out);
 
 /**
  *  @brief          @ref hashtable_update を、不足時の自動拡張付きで実行します。
  *  @param[in,out]  ht          対象。NULL を渡してはなりません。
  *  @param[in]      key         キー。NULL を渡してはなりません。
- *  @param[in]      key_length  バイナリ キーの有効長。文字列キーでは使いません。
+ *  @param[in]      key_size    バイナリ キーの有効長。文字列キーでは使いません。
  *  @param[in]      value       設定した形式の値。NULL を渡してはなりません。
  *  @return         @ref cplat_hashtable_update と同じ結果コードです。
  */
-int hashtable_update_with_growth(cplat_hashtable *ht, const void *key, size_t key_length, const void *value);
+int hashtable_update_with_growth(cplat_hashtable *ht, const void *key, size_t key_size, const void *value);
 
 /**
  *  @brief          @ref hashtable_update_rec を、不足時の自動拡張付きで実行します。

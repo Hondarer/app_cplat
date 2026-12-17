@@ -258,7 +258,7 @@ int prompt_platform_read_char(prompt_platform_context *context)
     }
 
     /* UTF-8 バイト列が揃うまで入力読み取りを繰り返す。 */
-    while (input->offset == input->length)
+    while (input->offset == input->len)
     {
         unsigned int unit;
 
@@ -344,7 +344,7 @@ int prompt_platform_read_char_nb(prompt_platform_context *context)
     }
 
     /* バッファー内に未処理の UTF-8 バイト列または保留ユニットがあれば即座に読み取る。 */
-    if (context->windows_input.offset < context->windows_input.length || context->windows_input.has_pending_unit)
+    if (context->windows_input.offset < context->windows_input.len || context->windows_input.has_pending_unit)
     {
         return prompt_platform_read_char(context);
     }
@@ -371,14 +371,14 @@ int prompt_platform_read_char_nb(prompt_platform_context *context)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, const size_t max_bytes)
+int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffer *line, const size_t max_size)
 {
     int sync_status;
     int ret;
 
     prompt_line_clear(line);
 
-    if (context == NULL || line == NULL || max_bytes < 2U)
+    if (context == NULL || line == NULL || max_size < 2U)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -394,7 +394,7 @@ int prompt_platform_read_line(prompt_platform_context *context, cplat_line_buffe
         return CPLAT_ERR_UNKNOWN;
     }
 
-    ret = cplat_internal_line_buffer_read(line, stdin, max_bytes, 0, 0, NULL);
+    ret = cplat_internal_line_buffer_read(line, stdin, max_size, 0, 0, NULL);
 
     if (prompt_windows_end_sync_input(context) != 0)
     {

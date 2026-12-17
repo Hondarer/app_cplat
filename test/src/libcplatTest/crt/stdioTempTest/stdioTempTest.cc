@@ -604,10 +604,10 @@ DWORD WINAPI stdio_temp_resolver_failing(DWORD, LPWSTR)
     return 0U;
 }
 
-DWORD WINAPI stdio_temp_resolver_from_global(DWORD buffer_length, LPWSTR buffer)
+DWORD WINAPI stdio_temp_resolver_from_global(DWORD buffer_capacity, LPWSTR buffer)
 {
     const DWORD len = static_cast<DWORD>(g_temp_dir.size());
-    if (buffer != nullptr && buffer_length > len)
+    if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, g_temp_dir.c_str(), (g_temp_dir.size() + 1U) * sizeof(wchar_t));
     }

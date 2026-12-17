@@ -852,8 +852,8 @@ static int query_session_user(const DWORD session_number, cplat_account_id *user
     wchar_t full_name[SVC_ACCOUNT_NAME_WCHAR_COUNT];
     char utf8_name[CPLAT_ACCOUNT_NAME_SIZE];
     cplat_account_id user;
-    size_t user_length;
-    size_t domain_length = 0U;
+    size_t user_wchar_len;
+    size_t domain_wchar_len = 0U;
     int has_domain = 0;
     int found = 0;
 
@@ -862,10 +862,10 @@ static int query_session_user(const DWORD session_number, cplat_account_id *user
         return 0;
     }
 
-    user_length = wcslen(user_name);
+    user_wchar_len = wcslen(user_name);
 
     /* ユーザー名が空 (ユーザーがいない) の場合は、ドメイン名を問い合わせない。 */
-    if (user_length == 0U)
+    if (user_wchar_len == 0U)
     {
         WTSFreeMemory(user_name);
         return 0;
@@ -874,21 +874,21 @@ static int query_session_user(const DWORD session_number, cplat_account_id *user
     if (query_wts_text(session_number, WTSDomainName, &domain_name) != 0)
     {
         has_domain = 1;
-        domain_length = wcslen(domain_name);
+        domain_wchar_len = wcslen(domain_name);
     }
 
     /* 名前が配列に収まらない場合は、問い合わせない。 */
-    if (user_length + domain_length + 2U <= SVC_ACCOUNT_NAME_WCHAR_COUNT)
+    if (user_wchar_len + domain_wchar_len + 2U <= SVC_ACCOUNT_NAME_WCHAR_COUNT)
     {
-        if (domain_length != 0U)
+        if (domain_wchar_len != 0U)
         {
-            wmemcpy(full_name, domain_name, domain_length);
-            full_name[domain_length] = L'\\';
-            wmemcpy(&full_name[domain_length + 1U], user_name, user_length + 1U);
+            wmemcpy(full_name, domain_name, domain_wchar_len);
+            full_name[domain_wchar_len] = L'\\';
+            wmemcpy(&full_name[domain_wchar_len + 1U], user_name, user_wchar_len + 1U);
         }
         else
         {
-            wmemcpy(full_name, user_name, user_length + 1U);
+            wmemcpy(full_name, user_name, user_wchar_len + 1U);
         }
 
         memset(&user, 0, sizeof(user));

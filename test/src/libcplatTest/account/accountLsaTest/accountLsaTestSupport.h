@@ -34,8 +34,8 @@ using testing::Return;
 struct CapturedString
 {
     std::wstring text;     /**< 内容。 */
-    USHORT length;         /**< Length (バイト数)。 */
-    USHORT maximum_length; /**< MaximumLength (バイト数)。 */
+    USHORT len;            /**< Length (バイト数)。 */
+    USHORT size;           /**< MaximumLength (バイト数)。 */
 };
 
 /** LsaLogonUser() の mock が受け取った引数の記録。 */
@@ -149,8 +149,8 @@ CapturedString capture_string(const UNICODE_STRING &value)
     CapturedString captured;
 
     captured.text.assign(value.Buffer, value.Length / sizeof(wchar_t));
-    captured.length = value.Length;
-    captured.maximum_length = value.MaximumLength;
+    captured.len = value.Length;
+    captured.size = value.MaximumLength;
 
     return captured;
 }

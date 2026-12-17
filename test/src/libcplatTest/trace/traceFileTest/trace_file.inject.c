@@ -11,10 +11,10 @@
 
 #include <string.h>
 
-cplat_trace_file_sink *test_trace_file_sink_create_unregistered(const char *path, const size_t max_bytes,
+cplat_trace_file_sink *test_trace_file_sink_create_unregistered(const char *path, const size_t max_size,
                                                                 const int generations, const int flags)
 {
-    return create_new_sink(path, strlen(path), max_bytes, generations, flags);
+    return create_new_sink(path, strlen(path), max_size, generations, flags);
 }
 
 /* テスト実行中のスレッドが静止した状態で、登録表と初回初期化の状態を戻す。 */

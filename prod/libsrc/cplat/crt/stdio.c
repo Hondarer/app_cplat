@@ -742,11 +742,11 @@ int cplat_fgets(char *dest, const size_t dest_size, FILE *stream, cplat_error *d
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, const size_t max_bytes,
-                                    const int strip_bom, const int count_line, cplat_error *detail_out)
+int cplat_internal_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, const size_t max_size, const int strip_bom,
+                                    const int count_line, cplat_error *detail_out)
 {
     static const unsigned char bom[] = {0xef, 0xbb, 0xbf};
-    const size_t limit = max_bytes == 0 ? CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE : max_bytes;
+    const size_t limit = max_size == 0 ? CPLAT_LINE_BUFFER_DEFAULT_MAX_SIZE : max_size;
     size_t matched = 0;
     int check_bom;
     int pending_cr = 0;

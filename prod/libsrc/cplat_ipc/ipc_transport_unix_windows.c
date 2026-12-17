@@ -96,24 +96,24 @@ static int unix_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
  *  @brief          期限までに、指定した長さをすべて送信します。
  *  @param[in]      conn        対象の接続。
  *  @param[in]      buf         送信するデータ。
- *  @param[in]      len         長さ [byte]。
+ *  @param[in]      size        長さ [byte]。
  *  @param[in]      deadline    単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
  *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int unix_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t len,
+static int unix_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t size,
                                   cplat_deadline deadline, cplat_error *detail_out);
 
 /**
  *  @brief          期限までに、指定した長さをすべて受信します。
  *  @param[in]      conn        対象の接続。
  *  @param[out]     buf         受信したデータの格納先。
- *  @param[in]      len         長さ [byte]。
+ *  @param[in]      size        長さ [byte]。
  *  @param[in]      deadline    単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
  *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int unix_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t len,
+static int unix_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t size,
                                   cplat_deadline deadline, cplat_error *detail_out);
 
 /**
@@ -464,15 +464,15 @@ static int unix_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int unix_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t len,
+static int unix_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const void *buf, size_t size,
                                   cplat_deadline deadline, cplat_error *detail_out)
 {
     const char *ptr = (const char *)buf;
     size_t sent = 0U;
 
-    while (sent < len)
+    while (sent < size)
     {
-        size_t chunk = len - sent;
+        size_t chunk = size - sent;
         int send_len = (chunk > (size_t)INT32_MAX) ? INT32_MAX : (int)chunk;
         int n = send(conn->sock, ptr + sent, send_len, 0);
         if (n > 0)
@@ -512,15 +512,15 @@ static int unix_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int unix_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t len,
+static int unix_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void *buf, size_t size,
                                   cplat_deadline deadline, cplat_error *detail_out)
 {
     char *ptr = (char *)buf;
     size_t received = 0U;
 
-    while (received < len)
+    while (received < size)
     {
-        size_t chunk = len - received;
+        size_t chunk = size - received;
         int recv_len = (chunk > (size_t)INT32_MAX) ? INT32_MAX : (int)chunk;
         int n = recv(conn->sock, ptr + received, recv_len, 0);
         if (n > 0)

@@ -217,21 +217,21 @@ static void sanitize_commas(char *text)
 static void copy_text(char *dest, size_t size, const char *text)
 {
     const char *source = text;
-    size_t length;
+    size_t len;
 
     if (source == NULL)
     {
         source = "unknown";
     }
 
-    length = strlen(source);
-    if (length >= size)
+    len = strlen(source);
+    if (len >= size)
     {
-        length = size - 1U;
+        len = size - 1U;
     }
 
-    memcpy(dest, source, length);
-    dest[length] = '\0';
+    memcpy(dest, source, len);
+    dest[len] = '\0';
 
     sanitize_commas(dest);
 }

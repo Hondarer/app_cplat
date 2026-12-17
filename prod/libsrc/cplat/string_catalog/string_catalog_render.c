@@ -84,7 +84,7 @@ typedef struct render_buffer
 {
     char *dest;           /**< 書き込み先です。NULL のときは構文確認だけを行います。 */
     size_t dest_size;     /**< dest のバイト数です。dest が NULL のときは 0 です。 */
-    size_t length;        /**< dest へ書き込んだバイト数です。NUL 終端を含みません。 */
+    size_t len;           /**< dest へ書き込んだバイト数です。NUL 終端を含みません。 */
     bool is_truncated;    /**< 容量不足で切り詰めた場合に true になります。 */
     unsigned char pad[7]; /**< 明示的アラインメントです。0 を指定します。 */
 } render_buffer;
@@ -123,12 +123,12 @@ static size_t hex_from_uint64(char *const out, const uint64_t value, const size_
  *  @brief          指定した長さの文字列を書き込み先へ追加します。
  *  @param[in,out]  buffer 書き込み先と経過。NULL を渡してはなりません。
  *  @param[in]      text   追加する文字列。NULL を渡してはなりません。
- *  @param[in]      length @p text から追加するバイト数。
+ *  @param[in]      len    @p text から追加するバイト数。
  *
  *  容量が不足する場合は入るところまで書き込み、切り詰めを記録します。\n
  *  書き込みを行った場合は常に NUL 終端します。
  */
-static void render_buffer_append(render_buffer *buffer, const char *text, const size_t length);
+static void render_buffer_append(render_buffer *buffer, const char *text, const size_t len);
 
 /**
  *  @brief          NUL 終端の文字列を書き込み先へ追加します。
@@ -264,10 +264,10 @@ static size_t hex_from_uint64(char *const out, const uint64_t value, const size_
 
 /* Doxygen コメントは、宣言に記載 */
 
-static void render_buffer_append(render_buffer *buffer, const char *text, const size_t length)
+static void render_buffer_append(render_buffer *buffer, const char *text, const size_t len)
 {
     size_t capacity;
-    size_t copy_length;
+    size_t copy_len;
 
     if (buffer->dest == NULL)
     {
@@ -276,17 +276,17 @@ static void render_buffer_append(render_buffer *buffer, const char *text, const 
 
     /* NUL 終端の 1 [byte] を除いた、本文を書き込める最大バイト数。 */
     capacity = buffer->dest_size - 1U;
-    copy_length = length;
+    copy_len = len;
 
-    if (copy_length > (capacity - buffer->length))
+    if (copy_len > (capacity - buffer->len))
     {
-        copy_length = capacity - buffer->length;
+        copy_len = capacity - buffer->len;
         buffer->is_truncated = true;
     }
 
-    memcpy(&buffer->dest[buffer->length], text, copy_length);
-    buffer->length += copy_length;
-    buffer->dest[buffer->length] = '\0';
+    memcpy(&buffer->dest[buffer->len], text, copy_len);
+    buffer->len += copy_len;
+    buffer->dest[buffer->len] = '\0';
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -303,7 +303,7 @@ static int render_buffer_append_argument(render_buffer *buffer,
 {
     /* 各種別の出力は VALUE_TEXT_SIZE に収まるため、切り詰めは発生しない。 */
     char value_text[VALUE_TEXT_SIZE];
-    size_t text_length;
+    size_t text_len;
 
     switch (value->kind)
     {
@@ -342,103 +342,102 @@ static int render_buffer_append_argument(render_buffer *buffer,
             value_text[0] = '\'';
             value_text[1] = (char)code;
             value_text[2] = '\'';
-            text_length = CHAR_QUOTED_LEN;
+            text_len = CHAR_QUOTED_LEN;
         }
         else
         {
-            text_length = decimal_from_uint64(value_text, (uint64_t)code);
-            memcpy(value_text + text_length, CODE_PAREN_PREFIX, CODE_PAREN_PREFIX_LEN);
-            text_length += CODE_PAREN_PREFIX_LEN;
-            text_length +=
-                hex_from_uint64(&value_text[text_length], (uint64_t)code, sizeof(uint8_t) * HEX_DIGITS_PER_BYTE);
-            value_text[text_length] = ')';
-            text_length += 1U;
+            text_len = decimal_from_uint64(value_text, (uint64_t)code);
+            memcpy(value_text + text_len, CODE_PAREN_PREFIX, CODE_PAREN_PREFIX_LEN);
+            text_len += CODE_PAREN_PREFIX_LEN;
+            text_len += hex_from_uint64(&value_text[text_len], (uint64_t)code, sizeof(uint8_t) * HEX_DIGITS_PER_BYTE);
+            value_text[text_len] = ')';
+            text_len += 1U;
         }
     }
 
     break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_INT8:
-        text_length = decimal_from_int64(value_text, (int64_t)value->value.int8_value);
+        text_len = decimal_from_int64(value_text, (int64_t)value->value.int8_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT8:
-        text_length = decimal_from_uint64(value_text, (uint64_t)value->value.uint8_value);
+        text_len = decimal_from_uint64(value_text, (uint64_t)value->value.uint8_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_INT16:
-        text_length = decimal_from_int64(value_text, (int64_t)value->value.int16_value);
+        text_len = decimal_from_int64(value_text, (int64_t)value->value.int16_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT16:
-        text_length = decimal_from_uint64(value_text, (uint64_t)value->value.uint16_value);
+        text_len = decimal_from_uint64(value_text, (uint64_t)value->value.uint16_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_INT32:
-        text_length = decimal_from_int64(value_text, (int64_t)value->value.int32_value);
+        text_len = decimal_from_int64(value_text, (int64_t)value->value.int32_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT32:
-        text_length = decimal_from_uint64(value_text, (uint64_t)value->value.uint32_value);
+        text_len = decimal_from_uint64(value_text, (uint64_t)value->value.uint32_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_INT64:
-        text_length = decimal_from_int64(value_text, value->value.int64_value);
+        text_len = decimal_from_int64(value_text, value->value.int64_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT64:
-        text_length = decimal_from_uint64(value_text, value->value.uint64_value);
+        text_len = decimal_from_uint64(value_text, value->value.uint64_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_HEX8:
-        text_length = hex_from_uint64(value_text, (uint64_t)value->value.uint8_value,
-                                      sizeof(value->value.uint8_value) * HEX_DIGITS_PER_BYTE);
+        text_len = hex_from_uint64(value_text, (uint64_t)value->value.uint8_value,
+                                   sizeof(value->value.uint8_value) * HEX_DIGITS_PER_BYTE);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_HEX16:
-        text_length = hex_from_uint64(value_text, (uint64_t)value->value.uint16_value,
-                                      sizeof(value->value.uint16_value) * HEX_DIGITS_PER_BYTE);
+        text_len = hex_from_uint64(value_text, (uint64_t)value->value.uint16_value,
+                                   sizeof(value->value.uint16_value) * HEX_DIGITS_PER_BYTE);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_HEX32:
-        text_length = hex_from_uint64(value_text, (uint64_t)value->value.uint32_value,
-                                      sizeof(value->value.uint32_value) * HEX_DIGITS_PER_BYTE);
+        text_len = hex_from_uint64(value_text, (uint64_t)value->value.uint32_value,
+                                   sizeof(value->value.uint32_value) * HEX_DIGITS_PER_BYTE);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_HEX64:
-        text_length = hex_from_uint64(value_text, value->value.uint64_value,
-                                      sizeof(value->value.uint64_value) * HEX_DIGITS_PER_BYTE);
+        text_len = hex_from_uint64(value_text, value->value.uint64_value,
+                                   sizeof(value->value.uint64_value) * HEX_DIGITS_PER_BYTE);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_SIZE:
-        text_length = decimal_from_uint64(value_text, (uint64_t)value->value.size_value);
+        text_len = decimal_from_uint64(value_text, (uint64_t)value->value.size_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_SSIZE:
-        text_length = decimal_from_int64(value_text, value->value.int64_value);
+        text_len = decimal_from_int64(value_text, value->value.int64_value);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_POINTER:
         /* %p の表現はプラットフォームで異なるため、ポインター幅の 16 進表現へ揃える。 */
-        text_length = hex_from_uint64(value_text, (uint64_t)(uintptr_t)value->value.pointer_value,
-                                      sizeof(uintptr_t) * HEX_DIGITS_PER_BYTE);
+        text_len = hex_from_uint64(value_text, (uint64_t)(uintptr_t)value->value.pointer_value,
+                                   sizeof(uintptr_t) * HEX_DIGITS_PER_BYTE);
         break;
 
     case CPLAT_STRING_CATALOG_ARGUMENT_KIND_ERROR_CODE:
-        text_length = decimal_from_int64(value_text, (int64_t)value->value.error_code_value);
-        memcpy(value_text + text_length, CODE_PAREN_PREFIX, CODE_PAREN_PREFIX_LEN);
-        text_length += CODE_PAREN_PREFIX_LEN;
-        text_length += hex_from_uint64(&value_text[text_length], (uint64_t)(uint32_t)value->value.error_code_value,
-                                       sizeof(uint32_t) * HEX_DIGITS_PER_BYTE);
-        value_text[text_length] = ')';
-        text_length += 1U;
+        text_len = decimal_from_int64(value_text, (int64_t)value->value.error_code_value);
+        memcpy(value_text + text_len, CODE_PAREN_PREFIX, CODE_PAREN_PREFIX_LEN);
+        text_len += CODE_PAREN_PREFIX_LEN;
+        text_len += hex_from_uint64(&value_text[text_len], (uint64_t)(uint32_t)value->value.error_code_value,
+                                    sizeof(uint32_t) * HEX_DIGITS_PER_BYTE);
+        value_text[text_len] = ')';
+        text_len += 1U;
         break;
 
     default:
         return CPLAT_ERR_MALFORMED_DEFINITION;
     }
 
-    render_buffer_append(buffer, value_text, text_length);
+    render_buffer_append(buffer, value_text, text_len);
 
     return CPLAT_OK;
 }
@@ -453,17 +452,17 @@ static int render_scan_text(render_buffer *buffer, const char *text,
 
     while (text[position] != '\0')
     {
-        size_t plain_length;
+        size_t plain_len;
         int digit_count;
         int index;
         int ret;
 
         /* 位置指定とエスケープ以外は、連続する範囲をまとめて追加する。 */
-        plain_length = strcspn(&text[position], "{}");
-        if (plain_length > 0U)
+        plain_len = strcspn(&text[position], "{}");
+        if (plain_len > 0U)
         {
-            render_buffer_append(buffer, &text[position], plain_length);
-            position += plain_length;
+            render_buffer_append(buffer, &text[position], plain_len);
+            position += plain_len;
             continue;
         }
 

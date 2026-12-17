@@ -116,10 +116,10 @@ BOOL get_token_primary_group(const char *, int, const char *, HANDLE, TOKEN_INFO
 
 /** LookupAccountNameW() の mock の動作。SID、ドメイン名、種別を設定して TRUE を返す。 */
 BOOL fill_lookup_name(PSID sid, LPDWORD sid_size, LPWSTR domain, LPDWORD domain_size, PSID_NAME_USE use,
-                      SID_NAME_USE sid_type, const BYTE *sid_bytes, size_t sid_bytes_size)
+                      SID_NAME_USE sid_type, const BYTE *sid_data, size_t sid_data_size)
 {
-    std::memcpy(sid, sid_bytes, sid_bytes_size);
-    *sid_size = static_cast<DWORD>(sid_bytes_size);
+    std::memcpy(sid, sid_data, sid_data_size);
+    *sid_size = static_cast<DWORD>(sid_data_size);
     wcscpy_s(domain, *domain_size, L"HOST");
     *domain_size = 4U;
     *use = sid_type;

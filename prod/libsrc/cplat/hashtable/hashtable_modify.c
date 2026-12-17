@@ -164,7 +164,7 @@ uint64_t hashtable_find_best_deleted_record(const cplat_hashtable *ht, const uns
 
 /* Doxygen コメントは、宣言に記載 */
 
-int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
+int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                   cplat_hashtable_add_deleted_policy deleted_policy, int allow_update, int *inserted_out,
                   struct hashtable_growth_request *growth_out)
 {
@@ -204,7 +204,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
      * max_key_storage_size の範囲であれば後段のキー ストレージの拡張要求へ進める。
      * 今の容量を超えるキーは格納済みのキーと一致しないため、検索はそのまま行える。
      */
-    if (!hashtable_key_fits(ht, key, key_length) && (key_fits_after_growth(ht, key, growth_out) == 0))
+    if (!hashtable_key_fits(ht, key, key_size) && (key_fits_after_growth(ht, key, growth_out) == 0))
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
@@ -221,13 +221,13 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
         return clock_ret;
     }
 
-    idx = hashtable_hash_key(ht, key, key_length);
+    idx = hashtable_hash_key(ht, key, key_size);
     bucket_head = hashtable_bucket_head(ht);
     cur = bucket_head[idx];
     while (cur != 0)
     {
         rec = (size_t)(cur - 1);
-        if (hashtable_key_equal(ht, rec, key, key_length))
+        if (hashtable_key_equal(ht, rec, key, key_size))
         {
             if (*hashtable_entry_status(ht, rec) == REC_IN_USE)
             {
@@ -366,7 +366,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_length, const
 
     hashtable_value_store(ht, rec, value, value_storage_offset);
     *hashtable_entry_status(ht, rec) = REC_IN_USE;
-    hashtable_key_store(ht, rec, key, key_length, key_storage_offset);
+    hashtable_key_store(ht, rec, key, key_size, key_storage_offset);
     stamp_record(ht, rec, &operation_time);
 
     /* 新しいレコードをチェーン先頭へ挿す。 */
@@ -452,7 +452,7 @@ int cplat_hashtable_insert_direct_with_key_size(cplat_hashtable *ht, uint64_t re
 
 /* Doxygen コメントは、宣言に記載 */
 
-int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, size_t key_length, int status,
+int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, size_t key_size, int status,
                             const void *value, const cplat_utc_time *timestamp, uint64_t generation)
 {
     size_t key_storage_offset = 0;
@@ -496,7 +496,7 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (!hashtable_key_fits(ht, key, key_length))
+    if (!hashtable_key_fits(ht, key, key_size))
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
@@ -524,14 +524,14 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
         return CPLAT_ERR_DUPLICATE_DEFINITION;
     }
 
-    idx = hashtable_hash_key(ht, key, key_length);
+    idx = hashtable_hash_key(ht, key, key_size);
     bucket_head = hashtable_bucket_head(ht);
     cur = bucket_head[idx];
     while (cur != 0)
     {
         size_t existing = (size_t)(cur - 1);
 
-        if (hashtable_key_equal(ht, existing, key, key_length))
+        if (hashtable_key_equal(ht, existing, key, key_size))
         {
             return CPLAT_ERR_DUPLICATE_KEY;
         }
@@ -546,7 +546,7 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
     }
 
     hashtable_value_store(ht, rec, value, value_storage_offset);
-    hashtable_key_store(ht, rec, key, key_length, key_storage_offset);
+    hashtable_key_store(ht, rec, key, key_size, key_storage_offset);
     *hashtable_entry_status(ht, rec) = (unsigned char)status;
 
     if (hashtable_has_record_timestamp(ht) != 0)
@@ -589,7 +589,7 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
 
 /* Doxygen コメントは、宣言に記載 */
 
-int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_length, const void *value,
+int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                      struct hashtable_growth_request *growth_out)
 {
     size_t value_storage_offset = 0;
@@ -612,7 +612,7 @@ int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_length, co
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (!hashtable_key_fits(ht, key, key_length))
+    if (!hashtable_key_fits(ht, key, key_size))
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
@@ -629,14 +629,14 @@ int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_length, co
         return clock_ret;
     }
 
-    idx = hashtable_hash_key(ht, key, key_length);
+    idx = hashtable_hash_key(ht, key, key_size);
     bucket_head = hashtable_bucket_head(ht);
     cur = bucket_head[idx];
     while (cur != 0)
     {
         size_t rec = (size_t)(cur - 1);
 
-        if (hashtable_key_equal(ht, rec, key, key_length))
+        if (hashtable_key_equal(ht, rec, key, key_size))
         {
             /* 削除済みは更新対象にしない。add のような再利用はしない。 */
             if (*hashtable_entry_status(ht, rec) != REC_IN_USE)
@@ -780,7 +780,7 @@ int cplat_hashtable_delete_with_key_size(cplat_hashtable *ht, const void *key, s
 
 /* Doxygen コメントは、宣言に記載 */
 
-int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_length)
+int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_size)
 {
     size_t idx;
     uint64_t *link;
@@ -790,7 +790,7 @@ int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_length)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (!hashtable_key_fits(ht, key, key_length))
+    if (!hashtable_key_fits(ht, key, key_size))
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
@@ -802,13 +802,13 @@ int hashtable_delete(cplat_hashtable *ht, const void *key, size_t key_length)
         return clock_ret;
     }
 
-    idx = hashtable_hash_key(ht, key, key_length);
+    idx = hashtable_hash_key(ht, key, key_size);
     link = &hashtable_bucket_head(ht)[idx];
     while (*link != 0)
     {
         size_t rec = (size_t)(*link - 1);
 
-        if (hashtable_key_equal(ht, rec, key, key_length))
+        if (hashtable_key_equal(ht, rec, key, key_size))
         {
             if (*hashtable_entry_status(ht, rec) != REC_IN_USE)
             {

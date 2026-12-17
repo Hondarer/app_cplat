@@ -112,11 +112,11 @@ static account_id_decimal_status account_id_read_decimal(const char **cursor, ui
 /**
  *  @brief          文字列の末尾へ 10 進の数値を追加します。
  *  @param[in,out]  text   追加先。
- *  @param[in]      length 追加前の文字数。
+ *  @param[in]      len    追加前の文字数。
  *  @param[in]      value  数値。
  *  @return         追加後の文字数を返します。
  */
-static size_t account_id_append_decimal(char *text, size_t length, uint64_t value);
+static size_t account_id_append_decimal(char *text, size_t len, uint64_t value);
 
 /**
  *  @brief          SID の識別子権限を読み、読み取り位置を進めます。
@@ -132,7 +132,7 @@ static int account_id_read_authority(const char **cursor, uint64_t *authority_ou
 int cplat_account_id_to_string(char *text_out, const size_t text_size, const cplat_account_id *id)
 {
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
-    size_t length;
+    size_t len;
 
     if (text_out == NULL || text_size == 0U)
     {
@@ -147,13 +147,13 @@ int cplat_account_id_to_string(char *text_out, const size_t text_size, const cpl
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    length = account_id_format(id, text);
-    if (length >= text_size)
+    len = account_id_format(id, text);
+    if (len >= text_size)
     {
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
 
-    memcpy(text_out, text, length + 1U);
+    memcpy(text_out, text, len + 1U);
 
     return CPLAT_OK;
 }
@@ -551,7 +551,7 @@ static account_id_decimal_status account_id_read_decimal(const char **cursor, ui
 #if defined(PLATFORM_WINDOWS)
 /* Doxygen コメントは、宣言に記載 */
 
-static size_t account_id_append_decimal(char *text, size_t length, uint64_t value)
+static size_t account_id_append_decimal(char *text, size_t len, uint64_t value)
 {
     char digits[20];
     size_t digit_count = 0U;
@@ -566,11 +566,11 @@ static size_t account_id_append_decimal(char *text, size_t length, uint64_t valu
     while (digit_count > 0U)
     {
         digit_count--;
-        text[length] = digits[digit_count];
-        length++;
+        text[len] = digits[digit_count];
+        len++;
     }
 
-    return length;
+    return len;
 }
 
 /* Doxygen コメントは、宣言に記載 */

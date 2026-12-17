@@ -101,7 +101,7 @@ RawExchange exchange_af_unix(const char *path, const uint8_t *request, size_t re
 }
 
 // 重ね合わせの読み込みまたは書き込みを 1 回行い、待ち時間まで完了を待つ。転送したバイト数を返す。
-DWORD pipe_io(HANDLE pipe, bool is_write, void *buf, DWORD len)
+DWORD pipe_io(HANDLE pipe, bool is_write, void *buf, DWORD size)
 {
     OVERLAPPED ov{};
     DWORD transferred = 0U;
@@ -113,7 +113,7 @@ DWORD pipe_io(HANDLE pipe, bool is_write, void *buf, DWORD len)
     }
 
     const BOOL ok =
-        is_write ? WriteFile(pipe, buf, len, &transferred, &ov) : ReadFile(pipe, buf, len, &transferred, &ov);
+        is_write ? WriteFile(pipe, buf, size, &transferred, &ov) : ReadFile(pipe, buf, size, &transferred, &ov);
     if ((!ok) && (GetLastError() == ERROR_IO_PENDING))
     {
         if (WaitForSingleObject(ov.hEvent, kRawIoTimeoutMs) != WAIT_OBJECT_0)
