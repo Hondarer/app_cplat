@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-16 02:19:40 JST
+最終更新日時: 2026-12-17 18:19:27 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-line-buffer-overview.md`、`261215-cplat-line-buffer-design.md`、`261215-cplat-line-buffer-discussion.md`、`261215-cplat-line-buffer-lightadr.md` (削除あり)
@@ -23,7 +23,7 @@ Table: 残課題
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-001 | ipcClientTest が ol8 の CI で不定期に異常終了する | CI で摘出 | 中 | 未着手 |
+| BL-001 | ipcClientTest が ol8 の CI で不定期に異常終了する | CI で摘出 | 中 | 検討中 |
 
 ## BL-001 ipcClientTest が ol8 の CI で不定期に異常終了する
 
@@ -34,6 +34,8 @@ CI 49497729181 (root 4e315e39) の ol8 のジョブで、`ipcClientTest.ClientOp
 ### 経緯と見送り理由
 
 この案件の変更とは関係がありません。CI 49459199303 の ol8 では同じテストが成功しており、ol9 と ol10 でも成功したため、一過性と判断して失敗したジョブを再実行しました。失敗したジョブの再実行 (attempt 2) では成功し、再発しませんでした。この案件の範囲外のため、原因の調査は見送りました。
+
+2026-12-17 に、CI 49966541317 (root 256ea644) の ol10 のジョブで、同じテストが同じメッセージ (`sync_linux.c` の 255 行目) で異常終了し、再発しました。一過性ではないものとして、原因を調べます。
 
 ### 影響範囲とリスク
 
