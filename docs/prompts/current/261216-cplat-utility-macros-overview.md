@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-18 06:58:42 JST
+最終更新日時: 2026-12-18 08:27:42 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -48,7 +48,7 @@
     - ⚠️ 4.3. cplat に依存する app の移行と、新しく出た警告の解消 (porter、override-sample、struct-meta の生成器を含む、string-catalog-sample ほか) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
     - ⚠️ 4.4. testfw の書式のマクロの改名 (framework/testfw) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
     - ✅ 4.5. 規範と文書の更新 (cplat の規範と文書、共通の規範) (kiro-cli に委譲。`--trust-all-tools` で起動)
-    - ⏸️ 4.6. 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL) (全体のビルドとテストの進め方をユーザーに確認中) ← **CURRENT**
+    - 🔁️ 4.6. 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL) (変更した 7 か所の `make` と `make test` を直列で実行中) ← **CURRENT**
     - ⏸️ 4.7. Windows での確認 (Windows 側のセッション)
     - ⏸️ 4.8. 受入条件との照合と、簡易 ADR の最終確認
     - ⏸️ 4.9. 残課題一覧の整理
@@ -229,6 +229,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-18 06:34 | 4.1 から 4.4 の着手 | char 配列の容量の案件の全体の検証が終わったため、実装に着手しました。cplat のヘッダーを変えると cplat の mock のライブラリを作り直すため、4.1 から 4.4 のコードの変更をまとめて kiro-cli に委譲しました (`--trust-all-tools` で起動)。cplat の全体のビルドとテストは、変更がそろってから行います |
 | 2026-12-18 06:54 | 4.1 から 4.4 のコードの変更と 4.5 の着手 | kiro-cli が、`attribute.h` と `macro.h` を新設し、cplat (72 ファイル)、porter (16)、testfw (3)、override-sample、string-catalog-sample、struct-meta (11) を移しました。`make -C app/cplat/prod` と testfw の 2 つのライブラリのビルドは警告なしで成功し、使い捨てのソースで GCC の C17 と C++17 の展開を確かめました。宣言の末尾に属性のマクロを置くと、`check_c_doxygen_marker.py` が関数名を読み違えて誤った指摘を出すため、末尾の大文字の名前の属性のマクロを読み飛ばすよう直し、テストを加えました (29 件成功)。cplat の一括のヘッダー `cplat.h` に 2 つのヘッダーの取り込みを加えました。porter の `tcpServer_windows.c` の `__declspec(noreturn)` を `CPLAT_NO_RETURN` に改め、`regexCoverageTest.cc` に `compiler.h` の直接の取り込みを加えました。コミットは cplat 96701530、porter a82de75、testfw 83a6865、ルート 1a977d58 です。4.5 (規範と文書) を kiro-cli に委譲しました (`--trust-all-tools` で起動) |
 | 2026-12-18 06:58 | 4.5 の完了 | kiro-cli が、cplat の規範 (使用の義務と検証の grep)、共通の規範、`compiler.md`、新設の `attribute.md` と `macro.md`、`api-cheatsheet.md`、`platform-abstraction-guideline.md` を更新しました。`compiler.md` の対応表の `container_of` の行に、最終仕様にない代わりの書き方が加わっていたため取り除きました。旧名の検索は 0 件、規範の検証の grep 2 本はコードで 0 件、`text_style_jp.py` の指摘はありません (cplat 94cb901a、ルート c659495a)。全体のビルドとテスト (WSL で約 5 時間、Windows で約 6 時間) の進め方をユーザーに確認しています |
+| 2026-12-18 08:27 | 4.6 の着手 | ユーザーが、WSL の全体のビルドとテストの後に Windows で同じ確認を行う進め方 (A) を選びました。WSL で、framework/testfw、cplat、porter、string-catalog-sample、struct-meta、override-sample、process-orchestration-sample の `make` と `make test` を直列で始めました |
 
 ## 反映と検証の記録
 
