@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-17 19:36:59 JST
+最終更新日時: 2026-12-17 19:44:31 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -14,7 +14,7 @@
 
 検討 ID: 261216-cplat-utility-macros
 
-検討用 Markdown の版: 2
+検討用 Markdown の版: 3
 
 状態: 検討中
 
@@ -27,8 +27,10 @@
     - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1 の質問 [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)) の作成 (Fable に委譲)
     - ✅ 1.3. ユーザー回答の受付と記録 (版 1。Q-001 から Q-024)
     - ✅ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し (版 2 で Q-025 から Q-027 を追加)
-    - 🔁️ 1.5. ユーザー回答の受付と記録 (版 2。Q-025 から Q-027 の回答待ち)
-    - ⏸️ 1.6. 回答検証、簡易 ADR 反映、WBS 見直し (版 2)
+    - ✅ 1.5. ユーザー回答の受付と記録 (版 2。Q-025 から Q-027)
+    - ✅ 1.6. 回答検証、簡易 ADR 反映、WBS 見直し (版 3 で Q-028 を追加)
+    - 🔁️ 1.7. ユーザー回答の受付と記録 (版 3。Q-028 の回答待ち)
+    - ⏸️ 1.8. 回答検証、簡易 ADR 反映、WBS 見直し (版 3)
 - ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
     - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
@@ -38,7 +40,7 @@
     - ⏸️ 3.3. 受入条件と整合性の確認
     - ⏸️ 3.4. 最終仕様の承認の受付 (第 2 ゲート)
 - ⏸️ 4. 承認された最終仕様に従った作業の実施 (項目は回答の確定後に具体化する)
-    - ⏸️ 4.1. 新しいヘッダー `app/cplat/prod/include/cplat/base/attribute.h` の追加、属性のマクロの移動と改名、標準の C のマクロの追加 (置き場所は Q-025 による)
+    - ⏸️ 4.1. 新しいヘッダー `app/cplat/prod/include/cplat/base/attribute.h` の追加、属性のマクロの移動と改名、標準の C のマクロの追加 と、`CPLAT_COUNTOF` の `cplat/base/macro.h` への移動
     - ⏸️ 4.2. cplat の公開ヘッダーの直書きの置き換えと、付け漏れの関数への属性の付与
     - ⏸️ 4.3. cplat に依存する app (porter を含む) の該当箇所の移行
     - ⏸️ 4.4. 正本ドキュメント・コード コメントへの永続的知見の反映 (`compiler.md`、`api-cheatsheet.md`、cplat の規範、共通の規範)
@@ -156,7 +158,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 未解決 | 目的はユーザーの指示 (コンパイラや OS で書き方が変わるマクロの抽象化) で示されています。対象の境界は [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界)、利用者への義務づけは [Q-016](261216-cplat-utility-macros-discussion.md#q-016-規範での使用の義務づけ) |
-| 範囲・境界 | 未解決 | 版 1 の回答で範囲を決めました ([LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ)、[LADR-005](261216-cplat-utility-macros-lightadr.md#ladr-005-置かないマクロ))。残りは、属性以外のマクロの置き場所 (Q-025) と、標準の C のマクロの移行範囲 (Q-027) です。旧: [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界)、[Q-002](261216-cplat-utility-macros-discussion.md#q-002-書式検査マクロの採否)、[Q-003](261216-cplat-utility-macros-discussion.md#q-003-sal-の書式注釈の採否)、[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い)、[Q-006](261216-cplat-utility-macros-discussion.md#q-006-fallthrough-マクロの採否)、[Q-007](261216-cplat-utility-macros-discussion.md#q-007-戻り値の無視の警告の採否)、[Q-008](261216-cplat-utility-macros-discussion.md#q-008-整数オーバーフロー検査の扱い)、[Q-009](261216-cplat-utility-macros-discussion.md#q-009-標準-c-で書ける便利マクロの採否)、[Q-010](261216-cplat-utility-macros-discussion.md#q-010-置かない候補の再検討)、[Q-015](261216-cplat-utility-macros-discussion.md#q-015-既存の直書きの移行範囲)、[Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) |
+| 範囲・境界 | 未解決 | 版 1 と版 2 の回答で範囲と移行の範囲を決めました ([LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ)、[LADR-005](261216-cplat-utility-macros-lightadr.md#ladr-005-置かないマクロ)、[LADR-007](261216-cplat-utility-macros-lightadr.md#ladr-007-既存の直書きの移行))。残りは、`compiler.h` からの取り込み (Q-028) です |
 | 入力・根拠 | 未解決 | 件数と GCC の動作は「[候補の調査結果](#候補の調査結果)」と「[試しのコンパイルの結果](#試しのコンパイルの結果)」で確認済みです。MSVC の動作と、新しく出る警告の件数が未確認です (「[確かめられなかった点](#確かめられなかった点)」) |
 | 整合性・依存関係 | 未解決 | 規範の文言と `CPLAT_COUNTOF` の食い違いは [Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) と [Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲)、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義)。置き場所は [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所)。実施中の案件との順序は [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序)。mock は [Q-019](261216-cplat-utility-macros-discussion.md#q-019-mock-の宣言への属性の付与) |
 | 実現性・例外 | 未解決 | Clang は [Q-004](261216-cplat-utility-macros-discussion.md#q-004-clang-での属性の有効化)、C23 の分岐は [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)、警告の増加は [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) |
@@ -188,11 +190,12 @@ Table: 標準の C で書ける便利マクロの候補
 | [Q-020](261216-cplat-utility-macros-discussion.md#q-020-検証方法) | 検証方法 | 解決済み | Q-018、Q-019、Q-023 | [LADR-009](261216-cplat-utility-macros-lightadr.md#ladr-009-mock-と検証) |
 | [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序) | char 配列の容量の案件との順序 | 解決済み | Q-013、Q-023 | [LADR-010](261216-cplat-utility-macros-lightadr.md#ladr-010-char-配列の容量の案件との順序) |
 | [Q-022](261216-cplat-utility-macros-discussion.md#q-022-置かない候補の記録先) | 置かない候補の記録先 | 解決済み | Q-010 | [LADR-005](261216-cplat-utility-macros-lightadr.md#ladr-005-置かないマクロ) |
-| [Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) | CPLAT_COUNTOF の扱い | 回答済み (Q-025 で確認) | Q-020、Q-021 | [LADR-006](261216-cplat-utility-macros-lightadr.md#ladr-006-置き場所と名前)、[LADR-010](261216-cplat-utility-macros-lightadr.md#ladr-010-char-配列の容量の案件との順序) |
+| [Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) | CPLAT_COUNTOF の扱い | 解決済み | Q-020、Q-021 | [LADR-006](261216-cplat-utility-macros-lightadr.md#ladr-006-置き場所と名前)、[LADR-010](261216-cplat-utility-macros-lightadr.md#ladr-010-char-配列の容量の案件との順序) |
 | [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐) | C23 の属性構文への分岐 | 解決済み | Q-006、Q-007 | [LADR-004](261216-cplat-utility-macros-lightadr.md#ladr-004-fallthrough-のマクロと-c23-の分岐) |
-| [Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所) | 属性以外のマクロの置き場所 | 未回答 | Q-009、Q-011、Q-023 | 未反映 |
-| [Q-026](261216-cplat-utility-macros-discussion.md#q-026-testfw-の書式のマクロの新しい名前) | testfw の書式のマクロの新しい名前 | 未回答 | Q-003、Q-015 | 未反映 |
-| [Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲) | 標準 C の便利マクロの移行範囲 | 未回答 | Q-009、Q-015、Q-016 | 未反映 |
+| [Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所) | 属性以外のマクロの置き場所 | 解決済み | Q-009、Q-011、Q-023 | [LADR-006](261216-cplat-utility-macros-lightadr.md#ladr-006-置き場所と名前) |
+| [Q-026](261216-cplat-utility-macros-discussion.md#q-026-testfw-の書式のマクロの新しい名前) | testfw の書式のマクロの新しい名前 | 解決済み | Q-003、Q-015 | [LADR-007](261216-cplat-utility-macros-lightadr.md#ladr-007-既存の直書きの移行) |
+| [Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲) | 標準 C の便利マクロの移行範囲 | 解決済み | Q-009、Q-015、Q-016 | [LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ) |
+| [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) | compiler.h からの取り込み | 未回答 | Q-011、Q-014、Q-025 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -213,6 +216,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-16 17:50 | 案件の開始 | ユーザーの指示で開始。候補の洗い出しと案件文書の作成を Fable に委譲 |
 | 2026-12-16 18:03 | 検討用 Markdown の版 1 の作成 | 全体管理文書と検討用 Markdown を作成。候補 30 件を調査し、質問 [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐) を提示 |
 | 2026-12-17 19:36 | 版 1 の回答の反映と版 2 の作成 | [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐) の回答を反映し、Q-023 以外を解決済みにしました。簡易 ADR を作成しました (LADR-001 から LADR-010)。Q-023 の補足と Q-009、Q-015 の回答から一意に決まらない点を、Q-025 から Q-027 として追加しました (版 2) |
+| 2026-12-17 19:44 | 版 2 の回答の反映と版 3 の作成 | [Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所) (B)、[Q-026](261216-cplat-utility-macros-discussion.md#q-026-testfw-の書式のマクロの新しい名前) (A)、[Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲) (B) の回答を反映し、Q-023 も解決済みにしました。Q-027 の Context の「生成物は cplat に依存しない契約」は誤りで、struct-meta の生成コードはすでに libcplat に依存していると分かりました。3 ヘッダーへの分割で生じる取り込みの扱いを [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) として追加しました (版 3) |
 
 ## 反映と検証の記録
 

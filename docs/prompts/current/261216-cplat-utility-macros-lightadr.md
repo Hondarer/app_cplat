@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-17 19:36:41 JST
+最終更新日時: 2026-12-17 19:44:31 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md`、`261216-cplat-utility-macros-discussion.md` (削除あり)
@@ -38,16 +38,20 @@ Table: 決定事項
 
 - [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) で B (標準の C で書ける便利マクロも範囲に入れる) が選ばれました。
 - [Q-009](261216-cplat-utility-macros-discussion.md#q-009-標準-c-で書ける便利マクロの採否) で B (stringify と連結) と C (メンバーの大きさ) が選ばれました。
+- [Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲) で B (struct-meta の生成器の出力も改める) が選ばれました。
+- struct-meta の生成コードは、すでに `cplat_hashtable_attach()` を呼び、`libcplat` に依存しています (`app/struct-meta/docs/architecture.md`)。
 
 ### 決定
 
 - 標準の C で書ける便利マクロも、この案件の範囲に含めます。
 - `CPLAT_STRINGIFY(token)`、`CPLAT_CONCAT(left, right)`、`CPLAT_SIZEOF_MEMBER(type, member)` を置きます。
-- 置き場所は確認中です ([Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所))。既存の箇所の移行の範囲は確認中です ([Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲))。
+- 置き場所は `cplat/base/macro.h` です (LADR-006)。
+- 既存の同じ処理は、override-sample のテスト (`TOSTRING` と `_STRINGIFY`)、porter の製品コード (3 行)、struct-meta の生成器の出力 (2 行) を、同じ変更で新しいマクロに置き換えます。testfw の `CAT` は、framework が app を参照しないため、そのままにします。
 
 ### 経緯
 
 - 2026-12-17 19:30: [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) で B、[Q-009](261216-cplat-utility-macros-discussion.md#q-009-標準-c-で書ける便利マクロの採否) で B と C (版 1 の回答)。
+- 2026-12-17 19:43: [Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲) で B (版 2 の回答)。
 
 ## LADR-002 書式検査のマクロ
 
@@ -139,18 +143,22 @@ porter は意図した fallthrough をコメントで示しています。C23 �
 
 - [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所) で B、[Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) で A、[Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲) で A、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義) で A が選ばれました。
 - [Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) は「その他」で、補足は「2 ファイルに分ける決定をしたので、適切な場所に置いてください」でした。
+- [Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所) で B (`cplat/base/macro.h` に置き、`compiler.h` には判定マクロだけを残す) が選ばれました。
 
 ### 決定
 
-- 属性のマクロ (新設分と既存分) は、新しいヘッダー `cplat/base/attribute.h` に置きます。`compiler.h` には判定マクロを残します。
+- 属性のマクロ (新設分と既存分) は、新しいヘッダー `cplat/base/attribute.h` に置きます。
+- 属性ではないマクロ (`CPLAT_COUNTOF`、`CPLAT_STRINGIFY`、`CPLAT_CONCAT`、`CPLAT_SIZEOF_MEMBER`) は、新しいヘッダー `cplat/base/macro.h` に置きます。`CPLAT_COUNTOF` は `compiler.h` から移します。
+- `compiler.h` には判定マクロだけを残します。`compiler.h` から 2 つのヘッダーを取り込むかは確認中です ([Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み))。
 - 新設のマクロに `CPLAT_` を付け、cplat の規範の「新設する同種のマクロ」の文言を改めます。
 - `FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL` を `CPLAT_` 付きに改名します。判定マクロ (`COMPILER_*`、`PLATFORM_*`、`ARCH_NAME`) は維持します。
 - 旧名の互換定義は残さず、リポジトリの中の利用箇所を同じ変更ですべて改めます。
-- `CPLAT_COUNTOF` の名前は変えません。属性以外のマクロの置き場所は確認中です ([Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所))。
+- `CPLAT_COUNTOF` の名前は変えません。
 
 ### 経緯
 
 - 2026-12-17 19:30: [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所) で B、[Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) で A、[Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲) で A、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義) で A、[Q-023](261216-cplat-utility-macros-discussion.md#q-023-cplat_countof-の扱い) で C (版 1 の回答)。
+- 2026-12-17 19:43: [Q-025](261216-cplat-utility-macros-discussion.md#q-025-属性以外のマクロの置き場所) で B (版 2 の回答)。
 
 ## LADR-007 既存の直書きの移行
 
@@ -161,15 +169,17 @@ porter は意図した fallthrough をコメントで示しています。C23 �
 ### 得られた事実
 
 - [Q-015](261216-cplat-utility-macros-discussion.md#q-015-既存の直書きの移行範囲) で C (A に加えて、testfw の `format_attr.h` のマクロの名前も改める) が選ばれました。
+- [Q-026](261216-cplat-utility-macros-discussion.md#q-026-testfw-の書式のマクロの新しい名前) で A (`TESTFW_` を付け、cplat と同じ語にする) が選ばれました。
 
 ### 決定
 
 - cplat と、cplat に依存するすべての app (porter を含む) の処理系の属性の直書きを、同じ変更で置き換えます。
-- testfw の `format_attr.h` のマクロの名前を、衝突しない名前に改めます。新しい名前は確認中です ([Q-026](261216-cplat-utility-macros-discussion.md#q-026-testfw-の書式のマクロの新しい名前))。
+- testfw の `format_attr.h` のマクロを、`TESTFW_PRINTF_FORMAT`、`TESTFW_SCANF_FORMAT`、`TESTFW_PRINTF_FORMAT_STRING`、`TESTFW_SCANF_FORMAT_STRING` に改めます。予約識別子のインクルード ガード `_FORMAT_ATTR_H` もあわせて改めます。
 
 ### 経緯
 
 - 2026-12-17 19:30: [Q-015](261216-cplat-utility-macros-discussion.md#q-015-既存の直書きの移行範囲) で C (版 1 の回答)。
+- 2026-12-17 19:43: [Q-026](261216-cplat-utility-macros-discussion.md#q-026-testfw-の書式のマクロの新しい名前) で A (版 2 の回答)。
 
 ## LADR-008 規範と機械検査
 
