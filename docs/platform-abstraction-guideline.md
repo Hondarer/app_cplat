@@ -6,8 +6,10 @@ C/C++ コードでは、OS・CPU・コンパイラ差異の判定を次のヘッ
 
 - `app/cplat/prod/include/cplat/base/platform.h`
 - `app/cplat/prod/include/cplat/base/compiler.h`
+- `app/cplat/prod/include/cplat/base/attribute.h`
+- `app/cplat/prod/include/cplat/base/macro.h`
 
-利用側のコードは、処理系依存マクロを直接判定するのではなく、`PLATFORM_*` / `COMPILER_*` / `FORCE_INLINE` / `NO_INLINE` を使って分岐してください。
+利用側のコードは、処理系依存マクロを直接判定するのではなく、`PLATFORM_*` / `COMPILER_*` を使って分岐し、属性は `CPLAT_FORCE_INLINE` / `CPLAT_NO_INLINE` などのマクロで書いてください。
 
 cplat が公開する API 全体の一覧は [cplat API チート シート](api-cheatsheet.md) を参照してください。
 
@@ -82,9 +84,11 @@ MSVC の対応対象は x64 に限定し、対象の検査も `platform.h` に�
 
 ### インライン属性は共通マクロを使う
 
-- 強制インライン: `FORCE_INLINE`
-- 非インライン化: `NO_INLINE`
-- 戻らない関数: `NO_RETURN`
+対象ヘッダー: `cplat/base/attribute.h`
+
+- 強制インライン: `CPLAT_FORCE_INLINE`
+- 非インライン化: `CPLAT_NO_INLINE`
+- 戻らない関数: `CPLAT_NO_RETURN`
 
 `__forceinline`、`__attribute__((noinline))`、`__declspec(noreturn)` などを利用側へ直接記述しません。
 

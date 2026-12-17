@@ -251,7 +251,7 @@ Table: プロセス終了経路ごとのコールバック実行と終了コー�
 
 ### スレッド ローカル記憶域
 
-cplat 内部のスレッド ローカル変数には `compiler.h` の `THREAD_LOCAL` を使用します。  
+cplat 内部のスレッド ローカル変数には `attribute.h` の `CPLAT_THREAD_LOCAL` を使用します。  
 TLS 変数はソース ファイル内のファイル スコープ `static` に限定し、ヘッダーで `extern` 宣言しません。  
 `-ftls-model=initial-exec` や `-ftls-model=local-exec` を指定しません。
 
@@ -545,8 +545,8 @@ Table: パスを受け取る領域のマクロの使い分け
 ### 配列の要素数
 
 配列の要素数は、`CPLAT_COUNTOF(array)` で求めます。`sizeof(a) / sizeof(a[0])` を直接書きません。  
-`CPLAT_COUNTOF` は `cplat/base/compiler.h` に定義します。結果は `size_t` の整数定数式で、ポインターを渡すとコンパイル エラーになる処理系 (GCC、Clang、C++) があります。MSVC の C ではポインターを検出しないため、レビューで確かめます。  
-要素が 1 [byte] の `char` の配列の容量には、`CPLAT_COUNTOF` ではなく `sizeof(配列)` を使います。仕様は [`compiler.md`](../prod/include/cplat/base/compiler.md) を参照してください。
+`CPLAT_COUNTOF` は `cplat/base/macro.h` に定義します。結果は `size_t` の整数定数式で、ポインターを渡すとコンパイル エラーになる処理系 (GCC、Clang、C++) があります。MSVC の C ではポインターを検出しないため、レビューで確かめます。  
+要素が 1 [byte] の `char` の配列の容量には、`CPLAT_COUNTOF` ではなく `sizeof(配列)` を使います。仕様は [`macro.md`](../prod/include/cplat/base/macro.md) を参照してください。
 
 ### ラッパーがある関数の使用
 
@@ -1718,17 +1718,37 @@ Table: 過去の規約逸脱 API とその解消内容一覧
 ### 汎用ヘルパー マクロの名前
 
 処理環境を表す次の公開マクロは、上位規範の汎用ヘルパーの例外に従い、現行名を維持します。  
-新設する同種のマクロにも用途を表す接頭辞を使用し、cplat 固有の機能を表すマクロには `CPLAT_` を前置きします。
+新設する同種のマクロには `CPLAT_` を前置きします。
 
 Table: 接頭辞 CPLAT_ を付けない汎用ヘルパー マクロ
 
 | ヘッダー | マクロ |
 |---|---|
 | `include/cplat/base/platform.h` と `include/cplat/crt/path.h` | `PLATFORM_WINDOWS`、`PLATFORM_LINUX`、`PLATFORM_UNKNOWN`、`PLATFORM_NAME`、`ARCH_NAME`、`PLATFORM_PATH_SIZE`、`PLATFORM_PATH_WCHAR_COUNT`、`PLATFORM_PATH_UTF8_SIZE`、`PLATFORM_LONG_PATH_WCHAR_COUNT`、`PLATFORM_LONG_PATH_UTF8_SIZE`、`PLATFORM_PATH_SEP`、`PLATFORM_PATH_SEP_CHR`、`PLATFORM_NULL_DEVICE_PATH` |
-| `include/cplat/base/compiler.h` | `COMPILER_GCC`、`COMPILER_MSVC`、`COMPILER_UNKNOWN`、`COMPILER_NAME`、`COMPILER_VERSION`、`FORCE_INLINE`、`NO_INLINE`、`NO_RETURN`、`THREAD_LOCAL` |
+| `include/cplat/base/compiler.h` | `COMPILER_GCC`、`COMPILER_MSVC`、`COMPILER_UNKNOWN`、`COMPILER_NAME`、`COMPILER_VERSION` |
 
 文字符号の規格が定める値 (UTF-8 のマスク、サロゲートの範囲、置換文字など) の名前付き定数は、公開ヘッダー `cplat/base/char_code.h` に定義します。  
 `app/cplat` の製品コードと、`app/cplat` を利用する app は、文字符号の値を直値で書かず、この定数を使用します。
+
+### 属性と便利マクロの使用
+
+cplat と cplat に依存する app は、処理系ごとに書き方が変わる属性と、標準の C で書ける便利マクロに、`cplat/base/` のマクロを使います。  
+ヘッダーの分担と各マクロの仕様は、[`attribute.md`](../prod/include/cplat/base/attribute.md)、[`macro.md`](../prod/include/cplat/base/macro.md)、[`compiler.md`](../prod/include/cplat/base/compiler.md) を参照してください。
+
+- printf 形式または scanf 形式の書式を受け取る関数の宣言には、`CPLAT_PRINTF_FORMAT` または `CPLAT_SCANF_FORMAT` を付けます。書式の引数には、`CPLAT_PRINTF_FORMAT_STRING` または `CPLAT_SCANF_FORMAT_STRING` を付けます。
+- `switch` の意図した fallthrough には `CPLAT_FALLTHROUGH;` を書きます。コメントだけで示しません。
+- 処理系の属性 (`__attribute__((format(...)))`、`__attribute__((fallthrough))`、`__attribute__((noinline))` など) を直接書きません。
+- 配列の要素数、トークンの文字列化と連結、メンバーの大きさには、`macro.h` のマクロを使います。
+- マクロを使うファイルは、`attribute.h` または `macro.h` を直接取り込みます。`compiler.h` は、これらを取り込みません。
+
+#### 検証
+
+属性の直書きと fallthrough のコメントの残りを、次のコマンドで探します。結果が 0 件であることを確かめます。
+
+```bash
+git grep --recurse-submodules -nE '__attribute__\(\((format|fallthrough|noinline|always_inline|noreturn)' -- app ':!app/cplat/prod/include/cplat/base/attribute.h' ':!app/cjson' ':!app/lua' ':!app/openssl' ':!app/sqlite' ':!app/zlib'
+git grep --recurse-submodules -nE '/\* *fall ?through' -- app ':!app/cjson' ':!app/lua' ':!app/openssl' ':!app/sqlite' ':!app/zlib'
+```
 
 ## 整数演算の安全性
 

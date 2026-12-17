@@ -735,7 +735,7 @@ Table: DLL エクスポート・インポート構文と cplat マクロの対�
 
 ### プラットフォームとアーキテクチャーの検出
 
-本節と「コンパイラの検出とインライン制御」節が扱う分岐の書き方の規範は [platform-abstraction-guideline.md](platform-abstraction-guideline.md) を参照してください。
+本節と「コンパイラの検出、属性、便利マクロ」節が扱う分岐の書き方の規範は [platform-abstraction-guideline.md](platform-abstraction-guideline.md) を参照してください。
 
 対象ヘッダー: `cplat/base/platform.h`
 
@@ -751,22 +751,30 @@ Table: プラットフォームおよびアーキテクチャー検出マクロ�
 | プラットフォーム名を文字列で得たい (`#if` で分岐して個別にリテラルを書く) | `PLATFORM_NAME` ("Windows"/"Linux"/"Unknown") |
 | アーキテクチャー名を文字列で得たい | `ARCH_NAME` ("x64"/"Unknown") |
 
-### コンパイラの検出とインライン制御
+### コンパイラの検出、属性、便利マクロ
 
-対象ヘッダー: `cplat/base/compiler.h`
+対象ヘッダー: `cplat/base/compiler.h`、`cplat/base/attribute.h`、`cplat/base/macro.h`
 
-Table: コンパイラ検出およびインライン制御マクロの対応
+Table: コンパイラ検出、属性、便利マクロの対応
 
 | 生の構文 | cplat 代替 |
 |---|---|
 | `#if defined(_MSC_VER)` | `#ifdef COMPILER_MSVC` |
 | `#if defined(__GNUC__) && !defined(__clang__)` | `#ifdef COMPILER_GCC` |
 | コンパイラ名/バージョンを文字列や数値で得たい | `COMPILER_NAME` / `COMPILER_VERSION` |
-| `__attribute__((always_inline))` (GCC) / `__forceinline` (MSVC) | `FORCE_INLINE` |
-| `__attribute__((noinline))` (GCC) / `__declspec(noinline)` (MSVC) | `NO_INLINE` |
-| `__attribute__((noreturn))` (GCC) / `__declspec(noreturn)` (MSVC) | `NO_RETURN` |
-| `_Thread_local` (C, GCC) / `thread_local` (C++, GCC) / `__declspec(thread)` (MSVC) | `THREAD_LOCAL` |
-| 配列の要素数を求める (`sizeof(a) / sizeof(a[0])`、`_countof`、`_Countof`) | `CPLAT_COUNTOF(array)` (`size_t` の整数定数式。ポインターを渡すとコンパイル エラーになる処理系がある。MSVC の C は検出しない。要素が 1 [byte] の `char` の配列の容量は `sizeof(配列)`) |
+| `__attribute__((always_inline))` (GCC) / `__forceinline` (MSVC) | `CPLAT_FORCE_INLINE` (`attribute.h`) |
+| `__attribute__((noinline))` (GCC) / `__declspec(noinline)` (MSVC) | `CPLAT_NO_INLINE` (`attribute.h`) |
+| `__attribute__((noreturn))` (GCC) / `__declspec(noreturn)` (MSVC) | `CPLAT_NO_RETURN` (`attribute.h`) |
+| `_Thread_local` (C, GCC) / `thread_local` (C++, GCC) / `__declspec(thread)` (MSVC) | `CPLAT_THREAD_LOCAL` (`attribute.h`) |
+| `__attribute__((format(printf, i, j)))` (GCC と Clang) | `CPLAT_PRINTF_FORMAT(i, j)` (`attribute.h`。関数の宣言の末尾) |
+| `__attribute__((format(scanf, i, j)))` (GCC と Clang) | `CPLAT_SCANF_FORMAT(i, j)` (`attribute.h`。関数の宣言の末尾) |
+| `_Printf_format_string_` (MSVC の SAL) | `CPLAT_PRINTF_FORMAT_STRING` (`attribute.h`。書式の引数の型の前) |
+| `_Scanf_format_string_` (MSVC の SAL) | `CPLAT_SCANF_FORMAT_STRING` (`attribute.h`。書式の引数の型の前) |
+| `/* fall through */`、`__attribute__((fallthrough))`、`[[fallthrough]]` | `CPLAT_FALLTHROUGH;` (`attribute.h`) |
+| 配列の要素数を求める (`sizeof(a) / sizeof(a[0])`、`_countof`、`_Countof`) | `CPLAT_COUNTOF(array)` (`macro.h`。`size_t` の整数定数式。ポインターを渡すとコンパイル エラーになる処理系がある。MSVC の C は検出しない。要素が 1 [byte] の `char` の配列の容量は `sizeof(配列)`) |
+| 引数のマクロを展開してから文字列化する (`#` を 2 段のマクロで書く) | `CPLAT_STRINGIFY(token)` (`macro.h`) |
+| 引数のマクロを展開してからトークンを連結する (`##` を 2 段のマクロで書く) | `CPLAT_CONCAT(left, right)` (`macro.h`) |
+| 構造体のメンバーの大きさ (`sizeof(((type *)0)->member)`) | `CPLAT_SIZEOF_MEMBER(type, member)` (`macro.h`。整数定数式) |
 
 ### Windows SDK の取り込み順序 (Windows 専用)
 
