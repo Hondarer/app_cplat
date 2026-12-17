@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-18 06:34:36 JST
+最終更新日時: 2026-12-18 06:54:54 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -43,11 +43,11 @@
     - ✅ 3.3. 受入条件と整合性の確認
     - ✅ 3.4. 最終仕様の承認の受付 (第 2 ゲート)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
-    - 🔁️ 4.1. `attribute.h` と `macro.h` の新設、`compiler.h` からの移動と改名 (`app/cplat/prod/include/cplat/base/`) (kiro-cli に委譲。`--trust-all-tools` で起動) ← **CURRENT**
-    - 🔁️ 4.2. cplat の公開ヘッダーの直書きの置き換え、付け漏れの関数への属性の付与、改名と移動の利用箇所の移行 (cplat) (kiro-cli に委譲。`--trust-all-tools` で起動)
-    - 🔁️ 4.3. cplat に依存する app の移行と、新しく出た警告の解消 (porter、override-sample、struct-meta の生成器を含む、string-catalog-sample ほか) (kiro-cli に委譲。`--trust-all-tools` で起動)
-    - 🔁️ 4.4. testfw の書式のマクロの改名 (framework/testfw) (kiro-cli に委譲。`--trust-all-tools` で起動)
-    - ⏸️ 4.5. 規範と文書の更新 (cplat の規範と文書、共通の規範)
+    - ⚠️ 4.1. `attribute.h` と `macro.h` の新設、`compiler.h` からの移動と改名 (`app/cplat/prod/include/cplat/base/`) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
+    - ⚠️ 4.2. cplat の公開ヘッダーの直書きの置き換え、付け漏れの関数への属性の付与、改名と移動の利用箇所の移行 (cplat) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
+    - ⚠️ 4.3. cplat に依存する app の移行と、新しく出た警告の解消 (porter、override-sample、struct-meta の生成器を含む、string-catalog-sample ほか) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
+    - ⚠️ 4.4. testfw の書式のマクロの改名 (framework/testfw) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
+    - 🔁️ 4.5. 規範と文書の更新 (cplat の規範と文書、共通の規範) (kiro-cli に委譲。`--trust-all-tools` で起動) ← **CURRENT**
     - ⏸️ 4.6. 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL)
     - ⏸️ 4.7. Windows での確認 (Windows 側のセッション)
     - ⏸️ 4.8. 受入条件との照合と、簡易 ADR の最終確認
@@ -227,6 +227,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-17 21:26 | 版 5 の回答の反映と第 1 ゲートの再通過、第 2 ゲートの提示 | [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) (A) の回答を反映し、2 関数を加えて測り直しました (新しい警告は 0 件)。全質問が解決し (版 6)、第 1 ゲートを再通過しました。最終仕様を完成させ、承認を依頼しました |
 | 2026-12-17 21:34 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認しました。実装は、同じ cplat を変える char 配列の容量の案件の全体の検証 (WBS 4.13、4.14) の完了の後に着手します |
 | 2026-12-18 06:34 | 4.1 から 4.4 の着手 | char 配列の容量の案件の全体の検証が終わったため、実装に着手しました。cplat のヘッダーを変えると cplat の mock のライブラリを作り直すため、4.1 から 4.4 のコードの変更をまとめて kiro-cli に委譲しました (`--trust-all-tools` で起動)。cplat の全体のビルドとテストは、変更がそろってから行います |
+| 2026-12-18 06:54 | 4.1 から 4.4 のコードの変更と 4.5 の着手 | kiro-cli が、`attribute.h` と `macro.h` を新設し、cplat (72 ファイル)、porter (16)、testfw (3)、override-sample、string-catalog-sample、struct-meta (11) を移しました。`make -C app/cplat/prod` と testfw の 2 つのライブラリのビルドは警告なしで成功し、使い捨てのソースで GCC の C17 と C++17 の展開を確かめました。宣言の末尾に属性のマクロを置くと、`check_c_doxygen_marker.py` が関数名を読み違えて誤った指摘を出すため、末尾の大文字の名前の属性のマクロを読み飛ばすよう直し、テストを加えました (29 件成功)。cplat の一括のヘッダー `cplat.h` に 2 つのヘッダーの取り込みを加えました。porter の `tcpServer_windows.c` の `__declspec(noreturn)` を `CPLAT_NO_RETURN` に改め、`regexCoverageTest.cc` に `compiler.h` の直接の取り込みを加えました。コミットは cplat 96701530、porter a82de75、testfw 83a6865、ルート 1a977d58 です。4.5 (規範と文書) を kiro-cli に委譲しました (`--trust-all-tools` で起動) |
 
 ## 反映と検証の記録
 
