@@ -250,9 +250,10 @@ TEST_F(filterCompileTest, image_buffer_too_small_returns_buffer_too_small)
     // Pre-Assert
 
     // Act
+    const std::size_t kShortImageSize = kImageSize - 1U;
     actual_ret = compile_single_line(
         line, image,
-        kImageSize - 1U); // [手順] - 必要量より 1 バイト小さい image_size を指定して compile_single_line() を呼び出す。
+        kShortImageSize); // [手順] - 必要量より 1 バイト小さい image_size を指定して compile_single_line() を呼び出す。
 
     // Assert
     // [確認_異常系] - compile_single_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -271,6 +272,8 @@ TEST_F(filterCompileTest, out_of_range_width_or_capacity_returns_invalid_argumen
     int actual_ret_large_capacity;
     std::size_t invalid_count = 0U;
 
+    const std::size_t kNarrowLineSize = CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE - 1U;
+
     std::memset(row, 0, sizeof(row));
     std::memcpy(row, "key == 1", sizeof("key == 1"));
 
@@ -278,7 +281,7 @@ TEST_F(filterCompileTest, out_of_range_width_or_capacity_returns_invalid_argumen
 
     // Act
     actual_ret_narrow_width = cplat_string_catalog_filter_compile(
-        row, 1U, CPLAT_STRING_CATALOG_FILTER_LINE_MIN_SIZE - 1U, kLineCapacity, image, kImageSize, nullptr, 0U,
+        row, 1U, kNarrowLineSize, kLineCapacity, image, kImageSize, nullptr, 0U,
         &invalid_count); // [手順] - 行幅の下限より 1 小さい行幅を指定して cplat_string_catalog_filter_compile() を呼び出す。
     actual_ret_wide_width = cplat_string_catalog_filter_compile(
         row, 1U, CPLAT_STRING_CATALOG_FILTER_LINE_MAX_SIZE + 1U, kLineCapacity, image, kImageSize, nullptr, 0U,

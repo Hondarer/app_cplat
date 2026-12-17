@@ -25,12 +25,15 @@ namespace
 {
 // 初期の要素数 [wchar_t] (終端 NUL を含む)。
 constexpr DWORD kInitialWcharCount = MAX_PATH + 2U;
+
+// 初期の要素数に収まる長さの上限 [wchar_t] (終端 NUL を含まない)。
+constexpr DWORD kInitialWcharLen = kInitialWcharCount - 1U;
 int g_fake_temp_path2_calls = 0;
 
 DWORD WINAPI fake_get_temp_path2_success(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kSystemTemp[] = L"C:\\CustomSystemTemp\\";
-    const DWORD needed = (DWORD)(sizeof(kSystemTemp) / sizeof(kSystemTemp[0]) - 1U);
+    const DWORD needed = (DWORD)(CPLAT_COUNTOF(kSystemTemp) - 1U);
 
     ++g_fake_temp_path2_calls;
     if (buffer != nullptr && buffer_capacity > needed)
@@ -43,7 +46,7 @@ DWORD WINAPI fake_get_temp_path2_success(DWORD buffer_capacity, LPWSTR buffer)
 DWORD WINAPI fake_get_temp_path2_default_system_temp(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kDefaultSystemTemp[] = L"C:\\Windows\\SystemTemp\\";
-    const DWORD needed = (DWORD)(sizeof(kDefaultSystemTemp) / sizeof(kDefaultSystemTemp[0]) - 1U);
+    const DWORD needed = (DWORD)(CPLAT_COUNTOF(kDefaultSystemTemp) - 1U);
 
     if (buffer != nullptr && buffer_capacity > needed)
     {
@@ -138,7 +141,7 @@ TEST_F(tempDirTest, falls_back_to_get_temp_pathw_when_get_proc_address_returns_n
             [](const char *, int, const char *, DWORD buffer_capacity, LPWSTR buf) -> DWORD
             {
                 static const wchar_t kFallback[] = L"C:\\Users\\test\\AppData\\Local\\Temp\\";
-                const DWORD needed = (DWORD)(sizeof(kFallback) / sizeof(kFallback[0]) - 1U);
+                const DWORD needed = (DWORD)(CPLAT_COUNTOF(kFallback) - 1U);
                 if (buf != nullptr && buffer_capacity > needed)
                 {
                     std::memcpy(buf, kFallback, sizeof(kFallback));
@@ -264,7 +267,7 @@ TEST_F(tempDirTest, succeeds_at_capacity_minus_one)
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);                  // [確認_正常系] - 戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, dir);                  // [確認_正常系] - dir が nullptr 以外であること。
-    EXPECT_EQ(kInitialWcharCount - 1U, length); // [確認_正常系] - length が MAX_PATH + 1 であること。
+    EXPECT_EQ(kInitialWcharLen, length);      // [確認_正常系] - length が MAX_PATH + 1 であること。
     EXPECT_EQ(L'\\', dir[length - 1U]);       // [確認_正常系] - 末尾の文字が保持されていること。
     EXPECT_EQ(L'\0', dir[length]);            // [確認_正常系] - NUL 終端されていること。
 

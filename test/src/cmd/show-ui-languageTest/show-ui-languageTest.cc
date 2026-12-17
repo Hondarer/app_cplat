@@ -59,7 +59,7 @@ TEST_F(show_ui_languageTest, main_prints_language_tag)
 {
     // Arrange
     const char *argv[] = {"show-ui-language"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
@@ -81,7 +81,7 @@ TEST_F(show_ui_languageTest, main_prints_empty_line_for_neutral)
 {
     // Arrange
     const char *argv[] = {"show-ui-language"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
@@ -103,7 +103,7 @@ TEST_F(show_ui_languageTest, main_reports_failure)
 {
     // Arrange
     const char *argv[] = {"show-ui-language"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_ui_language_get_tag() が 1 回呼び出されること。
@@ -124,7 +124,7 @@ TEST_F(show_ui_languageTest, main_prints_usage_with_help)
 {
     // Arrange
     const char *argv[] = {"show-ui-language", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_ui_language_get_tag(_, _))
@@ -143,7 +143,7 @@ TEST_F(show_ui_languageTest, main_rejects_unknown_option)
 {
     // Arrange
     const char *argv[] = {"show-ui-language", "--unknown"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_ui_language_get_tag(_, _))
@@ -162,7 +162,7 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_usage_print_fails)
 {
     // Arrange
     const char *argv[] = {"show-ui-language", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -186,7 +186,7 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     const char *argv[] = {"show-ui-language", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -210,7 +210,7 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_stream_has_error)
 {
     // Arrange
     const char *argv[] = {"show-ui-language", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -234,7 +234,7 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_tag_print_fails)
 {
     // Arrange
     const char *argv[] = {"show-ui-language"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]

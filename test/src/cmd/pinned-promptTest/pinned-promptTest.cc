@@ -44,7 +44,7 @@ TEST_F(pinned_promptTest, main_returns_failure_when_help_usage_print_fails)
 {
     // Arrange
     const char *argv[] = {"pinned-prompt", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -68,7 +68,7 @@ TEST_F(pinned_promptTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     const char *argv[] = {"pinned-prompt", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -92,7 +92,7 @@ TEST_F(pinned_promptTest, main_returns_failure_when_help_stream_has_error)
 {
     // Arrange
     const char *argv[] = {"pinned-prompt", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。

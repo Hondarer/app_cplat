@@ -2618,7 +2618,7 @@ static int is_batch_file(const char *path)
 
     len = strlen(path);
 
-    for (i = 0U; i < sizeof(extensions) / sizeof(extensions[0]); i++)
+    for (i = 0U; i < CPLAT_COUNTOF(extensions); i++)
     {
         const size_t ext_len = strlen(extensions[i]);
 
@@ -2678,7 +2678,7 @@ static int get_system_shell_path(wchar_t **path_out)
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
 
-    total = (size_t)len + (sizeof(shell_name) / sizeof(shell_name[0]));
+    total = (size_t)len + (CPLAT_COUNTOF(shell_name));
     path = (wchar_t *)cplat_calloc(total, sizeof(*path));
     if (path == NULL)
     {

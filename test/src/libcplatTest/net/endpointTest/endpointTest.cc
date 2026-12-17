@@ -700,13 +700,14 @@ TEST_F(endpointTest, to_string_rejects_small_buffer)
 {
     // Arrange
     char buffer[CPLAT_IPV4_ADDR_TEXT_SIZE] = {};
+    const size_t kShortTextSize = CPLAT_IPV4_ADDR_TEXT_SIZE - 1U;
     cplat_error detail = {};
 
     // Pre-Assert
 
     // Act
     int actual_ret =
-        cplat_ipv4_to_string(cplat_ipv4_addr_loopback(), buffer, CPLAT_IPV4_ADDR_TEXT_SIZE - 1U,
+        cplat_ipv4_to_string(cplat_ipv4_addr_loopback(), buffer, kShortTextSize,
                              &detail); // [手順] - 必要長未満のバッファーを指定して cplat_ipv4_to_string() を呼び出す。
 
     // Assert

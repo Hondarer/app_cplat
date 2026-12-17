@@ -26,7 +26,7 @@ namespace
 const char *const kEnvironmentNames[] = {"LC_ALL", "LC_MESSAGES", "LANG"};
 
 /** `kEnvironmentNames` の要素数です。 */
-const size_t kEnvironmentNameCount = sizeof(kEnvironmentNames) / sizeof(kEnvironmentNames[0]);
+const size_t kEnvironmentNameCount = CPLAT_COUNTOF(kEnvironmentNames);
 
 /** 退避する環境変数の値の容量 [byte] (終端 NUL を含む) です。 */
 const size_t kEnvironmentValueSize = 256U;
@@ -371,7 +371,7 @@ TEST_F(uiLanguageTest, ConvertsMockedWindowsUiLanguage)
             {
                 /* 表示言語の優先順位は NUL 区切りの一覧で返り、末尾は 2 つの NUL となる */
                 static const wchar_t kLanguages[] = L"ja-JP\0en-US\0";
-                const ULONG needed = (ULONG)(sizeof(kLanguages) / sizeof(kLanguages[0]));
+                const ULONG needed = (ULONG)(CPLAT_COUNTOF(kLanguages));
 
                 if (language_count == nullptr || language_size == nullptr)
                 {
@@ -423,7 +423,7 @@ TEST_F(uiLanguageTest, FallsBackToUserDefaultLocaleName)
             [](const char *, const int, const char *, LPWSTR locale_name, int locale_name_count) -> int
             {
                 static const wchar_t kName[] = L"en-US";
-                const int needed = (int)(sizeof(kName) / sizeof(kName[0]));
+                const int needed = (int)(CPLAT_COUNTOF(kName));
 
                 if (locale_name == nullptr || locale_name_count < needed)
                 {

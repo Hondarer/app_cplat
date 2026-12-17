@@ -1254,7 +1254,7 @@ static const char *operator_text(const string_catalog_filter_operator operator_k
         "matches_i",
     };
 
-    if ((size_t)operator_kind >= (sizeof(texts) / sizeof(texts[0])))
+    if ((size_t)operator_kind >= (CPLAT_COUNTOF(texts)))
     {
         return "";
     }

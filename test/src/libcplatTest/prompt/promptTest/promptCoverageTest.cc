@@ -229,6 +229,8 @@ TEST_F(promptCoverageTest, history_helpers_cover_remaining_boundaries)
     prompt_->input_max_size = 4u;
     context->browse_idx = -1;
     test_prompt_history_prev(prompt_, context, nullptr);
+
+    /* 文字列の大きさの例外: capacity-constant - saved_line はポインターのため、sizeof では容量を得られない。 */
     (void)cplat_strcpy(context->saved_line, CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE, "saved");
     context->browse_idx = 0;
     test_prompt_history_next(prompt_, context, nullptr);

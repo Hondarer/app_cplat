@@ -204,6 +204,8 @@
 
 static_assert(CPLAT_ASCII_BOUND_U8 == (CPLAT_ASCII_DEL + 1U), "cplat: ASCII bound must follow DEL");
 static_assert(CPLAT_UTF8_MAX_SIZE == CPLAT_UTF8_BYTES_4, "cplat: UTF-8 max bytes must equal 4");
+
+/* 文字列の大きさの例外: size-minus-one - 継続 byte 数の定義が最大 byte 数 - 1 であることを確かめる静的検査であり、長さの計算ではない。 */
 static_assert(CPLAT_UTF8_MAX_CONT_SIZE == (CPLAT_UTF8_MAX_SIZE - 1U),
               "cplat: UTF-8 max continuation bytes must be max bytes - 1");
 static_assert((CPLAT_UTF8_CONT_MASK & CPLAT_UTF8_CONT_VALUE) == CPLAT_UTF8_CONT_VALUE,

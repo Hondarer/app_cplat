@@ -40,8 +40,9 @@ class TempWorkDir
   public:
     explicit TempWorkDir(size_t dir_wchar_len)
     {
-        wchar_t base[MAX_PATH + 2] = {};
-        const DWORD base_length = GetTempPathW(static_cast<DWORD>(sizeof(base) / sizeof(base[0])), base);
+        constexpr size_t kBaseWcharCount = MAX_PATH + 2U;
+        wchar_t base[kBaseWcharCount] = {};
+        const DWORD base_length = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(base)), base);
         if (base_length == 0U)
         {
             return;

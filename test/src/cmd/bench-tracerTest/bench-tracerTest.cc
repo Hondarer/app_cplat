@@ -147,7 +147,7 @@ TEST(bench_tracerTest, main_returns_failure_when_final_flush_fails)
         .WillByDefault(Return());                                     // [状態] - cplat_process_dispose() から戻る。
     ON_CALL(mock_stdio, printf(_, _, _, _)).WillByDefault(Return(0)); // [状態] - printf() から 0 を返す。
     const char *argv[] = {"bench-tracer", "unused.log", "1", "1"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -187,7 +187,7 @@ TEST(bench_tracerTest, main_returns_failure_when_final_stream_has_error)
         .WillByDefault(Return());                                     // [状態] - cplat_process_dispose() から戻る。
     ON_CALL(mock_stdio, printf(_, _, _, _)).WillByDefault(Return(0)); // [状態] - printf() から 0 を返す。
     const char *argv[] = {"bench-tracer", "unused.log", "1", "1"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。

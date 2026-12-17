@@ -227,7 +227,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
             return NULL;
         }
 
-        err = mbstowcs_s(&converted, wmodes, sizeof(wmodes) / sizeof(wmodes[0]), modes, _TRUNCATE);
+        err = mbstowcs_s(&converted, wmodes, CPLAT_COUNTOF(wmodes), modes, _TRUNCATE);
         if (err != 0)
         {
             (void)DeleteFileW(wfile);

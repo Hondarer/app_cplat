@@ -66,7 +66,7 @@ int cplat_host_get_name(char *name_out, const size_t name_size)
         wchar_t wname[HOST_NAME_WCHAR_COUNT];
 
         /* HOST_NAME_WCHAR_COUNT は 256 であり、DWORD の上限より小さい。 */
-        DWORD wname_count = (DWORD)(sizeof(wname) / sizeof(wname[0]));
+        DWORD wname_count = (DWORD)(CPLAT_COUNTOF(wname));
 
         /*
          * Winsock の gethostname() は WSAStartup() が必要であり、名前空間プロバイダーが応答しない場合は

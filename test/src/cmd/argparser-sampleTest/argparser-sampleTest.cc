@@ -28,7 +28,7 @@ TEST_F(argparser_sampleTest, main_parses_and_prints_all_kinds)
     // Arrange
     const char *argv[] = {"argparser-sample", "-v",     "-v",     "--count=3", "-n", "alice", "-i", "dir1",
                           "--include=dir2",   "in.txt", "out.txt"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // 解析結果が標準出力に表示されること。
@@ -72,7 +72,7 @@ TEST_F(argparser_sampleTest, main_reports_parse_error_with_usage)
 {
     // Arrange
     const char *argv[] = {"argparser-sample", "--bogus", "in.txt"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
 
@@ -88,7 +88,7 @@ TEST_F(argparser_sampleTest, main_reports_missing_required)
 {
     // Arrange
     const char *argv[] = {"argparser-sample"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
 
@@ -106,7 +106,7 @@ TEST_F(argparser_sampleTest, main_prints_usage_on_help)
 {
     // Arrange
     const char *argv[] = {"argparser-sample", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
 
@@ -122,7 +122,7 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_help_usage_print_fails)
 {
     // Arrange
     const char *argv[] = {"argparser-sample", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -146,7 +146,7 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     const char *argv[] = {"argparser-sample", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -170,7 +170,7 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_help_stream_has_error)
 {
     // Arrange
     const char *argv[] = {"argparser-sample", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -195,7 +195,7 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_result_flush_fails)
     // Arrange
     const char *argv[] = {"argparser-sample", "-v",     "-v",     "--count=3", "-n", "alice", "-i", "dir1",
                           "--include=dir2",   "in.txt", "out.txt"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -220,7 +220,7 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_result_stream_has_error)
     // Arrange
     const char *argv[] = {"argparser-sample", "-v",     "-v",     "--count=3", "-n", "alice", "-i", "dir1",
                           "--include=dir2",   "in.txt", "out.txt"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。

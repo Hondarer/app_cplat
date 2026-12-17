@@ -22,7 +22,7 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_u
 {
     // Arrange
     const char *argv[] = {"string-catalog-filter-required-size", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -46,7 +46,7 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_f
 {
     // Arrange
     const char *argv[] = {"string-catalog-filter-required-size", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -70,7 +70,7 @@ TEST_F(string_catalog_filter_required_sizeTest, main_returns_failure_when_help_s
 {
     // Arrange
     const char *argv[] = {"string-catalog-filter-required-size", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。

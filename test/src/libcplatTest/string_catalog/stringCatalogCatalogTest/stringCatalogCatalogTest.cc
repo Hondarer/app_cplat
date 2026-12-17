@@ -35,13 +35,13 @@ static const cplat_string_catalog_entry s_entries[] = {
 };
 
 /** @ref s_entries の要素数です。 */
-static const int s_entry_count = (int)(sizeof(s_entries) / sizeof(s_entries[0]));
+static const int s_entry_count = (int)(CPLAT_COUNTOF(s_entries));
 
 /** 文字列キーをインデックスとして @ref s_entries のインデックスを参照する表です。 */
 static const int s_key_index[] = {-1, 0, -1, 1};
 
 /** @ref s_key_index の要素数です。 */
-static const int s_key_index_count = (int)(sizeof(s_key_index) / sizeof(s_key_index[0]));
+static const int s_key_index_count = (int)(CPLAT_COUNTOF(s_key_index));
 
 /** 範囲外のインデックスを格納した、不正なインデックス表です。 */
 static const int s_broken_key_index[] = {-1, 99};

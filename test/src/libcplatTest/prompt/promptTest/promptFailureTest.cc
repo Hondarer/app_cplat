@@ -21,7 +21,7 @@ TEST(promptFailureTest, input_errors_and_restore_failures_are_reported)
                                        {3}};
     // Pre-Assert
     // Act / Assert
-    for (size_t i = 0; i < sizeof(inputs) / sizeof(inputs[0]); ++i)
+    for (size_t i = 0; i < CPLAT_COUNTOF(inputs); ++i)
     {
         promptFakeReset();
         cplat_prompt *prompt = cplat_prompt_create(nullptr);

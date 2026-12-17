@@ -17,7 +17,7 @@ const char *const s_level_names[] = {"CRITICAL", "ERROR", "WARNING", "INFO", "VE
 
 const cplat_string_catalog_filter_category_names s_level_category_names = {
     s_level_names,
-    sizeof(s_level_names) / sizeof(s_level_names[0]),
+    CPLAT_COUNTOF(s_level_names),
     "レベル",
     "the level",
 };

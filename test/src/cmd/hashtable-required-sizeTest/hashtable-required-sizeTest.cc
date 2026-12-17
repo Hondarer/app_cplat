@@ -23,7 +23,7 @@ TEST_F(hashtable_required_sizeTest, main_prints_required_size)
 {
     // Arrange
     const char *argv[] = {"hashtable-required-size", "--capacity=4", "--key-size=8", "--value-size=8"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
 
@@ -41,7 +41,7 @@ TEST_F(hashtable_required_sizeTest, main_accepts_record_timestamp_flag)
     // Arrange
     const char *argv[] = {"hashtable-required-size", "--capacity=4", "--key-size=8", "--value-size=8",
                           "--record-timestamp"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
 
@@ -58,7 +58,7 @@ TEST_F(hashtable_required_sizeTest, main_rejects_missing_options)
 {
     // Arrange
     const char *argv[] = {"hashtable-required-size"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
 
@@ -75,7 +75,7 @@ TEST_F(hashtable_required_sizeTest, main_returns_failure_when_help_usage_print_f
 {
     // Arrange
     const char *argv[] = {"hashtable-required-size", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -99,7 +99,7 @@ TEST_F(hashtable_required_sizeTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     const char *argv[] = {"hashtable-required-size", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -123,7 +123,7 @@ TEST_F(hashtable_required_sizeTest, main_returns_failure_when_help_stream_has_er
 {
     // Arrange
     const char *argv[] = {"hashtable-required-size", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。

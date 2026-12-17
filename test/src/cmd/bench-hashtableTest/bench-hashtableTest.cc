@@ -54,7 +54,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_help_usage_print_fails)
 {
     // Arrange
     const char *argv[] = {"bench-hashtable", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -78,7 +78,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     const char *argv[] = {"bench-hashtable", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -102,7 +102,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_help_stream_has_error)
 {
     // Arrange
     const char *argv[] = {"bench-hashtable", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -126,7 +126,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_final_flush_fails)
 {
     // Arrange
     const char *argv[] = {"bench-hashtable", "--max-capacity", "256"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -150,7 +150,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_final_stream_has_error)
 {
     // Arrange
     const char *argv[] = {"bench-hashtable", "--max-capacity", "256"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -176,7 +176,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_csv_stream_has_error)
     // [状態] - 一時ディレクトリに CSV の出力先を用意する。
     std::string csv_path = temp_dir() + "/bench-hashtableTest.csv";
     const char *argv[] = {"bench-hashtable", "--max-capacity", "256", "--csv", csv_path.c_str()};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio_, ferror(_, _, _, _))
@@ -208,7 +208,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_csv_close_fails)
     // [状態] - 一時ディレクトリに CSV の出力先を用意する。
     std::string csv_path = temp_dir() + "/bench-hashtableTest.csv";
     const char *argv[] = {"bench-hashtable", "--max-capacity", "256", "--csv", csv_path.c_str()};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fclose() が 1 回呼び出されること。
@@ -233,7 +233,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_max_capacity_is_below_mini
     // [状態] - 作成されないことを確かめる CSV パスを用意する。
     std::string csv_path = temp_dir() + "/bench-hashtableTest-below-min.csv";
     const char *argv[] = {"bench-hashtable", "--max-capacity", "255", "--csv", csv_path.c_str()};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
     (void)std::remove(csv_path.c_str());
 
     // Pre-Assert
@@ -260,7 +260,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_max_capacity_is_zero)
 {
     // Arrange
     const char *argv[] = {"bench-hashtable", "--max-capacity", "0"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
 
@@ -280,7 +280,7 @@ TEST_F(bench_hashtableTest, main_help_shows_default_and_minimum_capacity)
 {
     // Arrange
     const char *argv[] = {"bench-hashtable", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
 

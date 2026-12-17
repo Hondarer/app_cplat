@@ -490,7 +490,7 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_usage_print_fails)
         .WillByDefault(Invoke(
             delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -519,7 +519,7 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_flush_fails)
         .WillByDefault(Invoke(
             delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -548,7 +548,7 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_stream_has_error)
         .WillByDefault(Invoke(
             delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -588,7 +588,7 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_flush_fails)
                 return copy_line(line, "exit");
             }); // [状態] - cplat_prompt_readline_fmt_at() から、入力行 "exit" を設定して CPLAT_OK を返す。
     const char *argv[] = {"trace-cli"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -628,7 +628,7 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_stream_has_error)
                 return copy_line(line, "exit");
             }); // [状態] - cplat_prompt_readline_fmt_at() から、入力行 "exit" を設定して CPLAT_OK を返す。
     const char *argv[] = {"trace-cli"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。

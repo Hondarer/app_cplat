@@ -776,7 +776,7 @@ TEST_F(stringTest, wcscpy_success)
     // Pre-Assert
 
     // Act
-    int result = cplat_wcscpy(buf, sizeof(buf) / sizeof(buf[0]),
+    int result = cplat_wcscpy(buf, CPLAT_COUNTOF(buf),
                               L"abc"); // [手順] - ワイド文字列 L"abc" を指定して cplat_wcscpy() を呼び出す。
 
     // Assert

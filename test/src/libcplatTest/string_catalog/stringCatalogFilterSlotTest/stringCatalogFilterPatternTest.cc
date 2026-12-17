@@ -13,12 +13,15 @@
 
 using namespace filter_test;
 
+/** 組み立てた文字列の格納先の大きさ [byte] です。照合の上限を超える引数を含めて組み立てられる大きさにします。 */
+constexpr size_t kDestSize = CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX_LEN * 4U;
+
 class stringCatalogFilterPatternTest : public Test
 {
   protected:
     unsigned char image_[kImageSize];
-    /** 組み立てた文字列の格納先です。照合の上限を超える引数を含めて組み立てられる大きさにします。 */
-    char dest_[CPLAT_STRING_CATALOG_FILTER_PATTERN_SUBJECT_MAX_LEN * 4U];
+    /** 組み立てた文字列の格納先です。 */
+    char dest_[kDestSize];
     cplat_string_catalog_filter_slot *slot_ = nullptr;
     cplat_string_catalog_language saved_language_ = CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL;
     unsigned int pad_ = 0U; /**< 明示的アラインメントです。 */

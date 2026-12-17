@@ -408,7 +408,7 @@ std::wstring extract_pipe_token_from_wide_params(LPCWSTR params)
         return L"";
     }
 
-    const wchar_t *start = found + (sizeof(prefix) / sizeof(prefix[0]) - 1U);
+    const wchar_t *start = found + (CPLAT_COUNTOF(prefix) - 1U);
     const wchar_t *end = start;
     while (*end != L'\0' && *end != L' ')
     {
@@ -1589,8 +1589,9 @@ class ElevatedTempDirGuard
   public:
     explicit ElevatedTempDirGuard(size_t dir_wchar_len)
     {
-        wchar_t base[MAX_PATH + 2] = {};
-        const DWORD base_length = GetTempPathW(static_cast<DWORD>(sizeof(base) / sizeof(base[0])), base);
+        constexpr size_t kBaseWcharCount = MAX_PATH + 2U;
+        wchar_t base[kBaseWcharCount] = {};
+        const DWORD base_length = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(base)), base);
         if (base_length == 0U)
         {
             return;
@@ -1683,7 +1684,7 @@ std::wstring extract_result_path_from_wide_params(LPCWSTR params)
         return L"";
     }
 
-    const wchar_t *begin = found + (sizeof(prefix) / sizeof(prefix[0]) - 1U);
+    const wchar_t *begin = found + (CPLAT_COUNTOF(prefix) - 1U);
     const wchar_t *end = wcschr(begin, L'"');
     if (end == nullptr)
     {

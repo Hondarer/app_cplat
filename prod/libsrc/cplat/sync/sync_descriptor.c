@@ -56,6 +56,7 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity,
                                                        size_t *descriptor_size)
 {
     uint8_t *out;
+    uint8_t *identity_len_field;
     size_t identity_len;
     size_t required;
 
@@ -80,10 +81,11 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity,
     out[SYNC_DESC_OFFSET_RESERVED1] = 0U;
 
     /* identity 長をリトル エンディアンで格納する。 */
-    out[SYNC_DESC_OFFSET_IDENTITY_LEN + 0U] = (uint8_t)(identity_len & 0xffU);
-    out[SYNC_DESC_OFFSET_IDENTITY_LEN + 1U] = (uint8_t)((identity_len >> 8U) & 0xffU);
-    out[SYNC_DESC_OFFSET_IDENTITY_LEN + 2U] = (uint8_t)((identity_len >> 16U) & 0xffU);
-    out[SYNC_DESC_OFFSET_IDENTITY_LEN + 3U] = (uint8_t)((identity_len >> 24U) & 0xffU);
+    identity_len_field = out + SYNC_DESC_OFFSET_IDENTITY_LEN;
+    identity_len_field[0] = (uint8_t)(identity_len & 0xffU);
+    identity_len_field[1] = (uint8_t)((identity_len >> 8U) & 0xffU);
+    identity_len_field[2] = (uint8_t)((identity_len >> 16U) & 0xffU);
+    identity_len_field[3] = (uint8_t)((identity_len >> 24U) & 0xffU);
     memset(out + SYNC_DESC_OFFSET_RESERVED2, 0, SYNC_DESC_RESERVED2_SIZE); /* offset 12-19 の予約領域を 0 で埋める */
     memcpy(out + CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE, identity, identity_len);
     *descriptor_size = required;
@@ -100,6 +102,7 @@ int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, c
 {
     const uint8_t *in = (const uint8_t *)descriptor;
     uint32_t identity_len;
+    const uint8_t *identity_len_field;
     char *identity;
 
     if (descriptor == NULL || identity_out == NULL)
@@ -122,10 +125,9 @@ int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, c
     }
 
     /* リトル エンディアンのバイト列から identity 長を復元し、ディスクリプター長との整合性を確認する。 */
-    identity_len = (uint32_t)in[SYNC_DESC_OFFSET_IDENTITY_LEN + 0U] |
-                   ((uint32_t)in[SYNC_DESC_OFFSET_IDENTITY_LEN + 1U] << 8U) |
-                   ((uint32_t)in[SYNC_DESC_OFFSET_IDENTITY_LEN + 2U] << 16U) |
-                   ((uint32_t)in[SYNC_DESC_OFFSET_IDENTITY_LEN + 3U] << 24U);
+    identity_len_field = in + SYNC_DESC_OFFSET_IDENTITY_LEN;
+    identity_len = (uint32_t)identity_len_field[0] | ((uint32_t)identity_len_field[1] << 8U) |
+                   ((uint32_t)identity_len_field[2] << 16U) | ((uint32_t)identity_len_field[3] << 24U);
     if (identity_len == 0 || descriptor_size != (CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE + (size_t)identity_len))
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;

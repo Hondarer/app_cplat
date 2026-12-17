@@ -244,7 +244,7 @@ DWORD WINAPI path_test_resolver_failing(DWORD, LPWSTR)
 DWORD WINAPI path_test_resolver_custom_system_temp(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kPath[] = L"C:\\CustomSystemTemp\\";
-    const DWORD len = (DWORD)(sizeof(kPath) / sizeof(kPath[0]) - 1U);
+    const DWORD len = (DWORD)(CPLAT_COUNTOF(kPath) - 1U);
     if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, kPath, sizeof(kPath));
@@ -255,7 +255,7 @@ DWORD WINAPI path_test_resolver_custom_system_temp(DWORD buffer_capacity, LPWSTR
 DWORD WINAPI path_test_resolver_default_system_temp(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kPath[] = L"C:\\Windows\\SystemTemp\\";
-    const DWORD len = (DWORD)(sizeof(kPath) / sizeof(kPath[0]) - 1U);
+    const DWORD len = (DWORD)(CPLAT_COUNTOF(kPath) - 1U);
     if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, kPath, sizeof(kPath));
@@ -270,15 +270,16 @@ TEST_F(pathConcatTest, get_temp_dir_matches_direct_get_temp_pathw_on_windows)
 {
     // Arrange
     char output[PLATFORM_PATH_SIZE] = {};
-    wchar_t wdirect[MAX_PATH + 2] = {};
+    constexpr size_t kDirectWcharCount = MAX_PATH + 2U;
+    wchar_t wdirect[kDirectWcharCount] = {};
     char expected[PLATFORM_PATH_UTF8_SIZE] = {};
     cplat_error err;
     cplat_internal_temp_dir_set_resolver_for_test(nullptr);
 
-    DWORD wlen = GetTempPathW((DWORD)(sizeof(wdirect) / sizeof(wdirect[0])), wdirect);
+    DWORD wlen = GetTempPathW((DWORD)(CPLAT_COUNTOF(wdirect)), wdirect);
     ASSERT_GT(wlen, 0U); // [状態確認] - wlen が 0 より大きいこと。
     // [状態確認] - wlen が wdirect の要素数より小さいこと。
-    ASSERT_LT(wlen, (DWORD)(sizeof(wdirect) / sizeof(wdirect[0])));
+    ASSERT_LT(wlen, (DWORD)(CPLAT_COUNTOF(wdirect)));
     // [状態確認] - cplat_wpath_to_utf8() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_wpath_to_utf8(expected, sizeof(expected), nullptr, wdirect));
     size_t expected_len = std::strlen(expected);

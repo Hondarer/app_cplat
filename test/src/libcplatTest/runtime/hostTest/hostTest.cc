@@ -190,7 +190,7 @@ TEST_F(hostTest, CopiesMockedComputerName)
             [](const char *, int, const char *, COMPUTER_NAME_FORMAT, LPWSTR buffer, LPDWORD size)
             {
                 const wchar_t kName[] = L"testhost";
-                DWORD needed = (DWORD)(sizeof(kName) / sizeof(kName[0]));
+                DWORD needed = (DWORD)(CPLAT_COUNTOF(kName));
 
                 if (buffer == nullptr || size == nullptr || *size < needed)
                 {
@@ -251,7 +251,7 @@ TEST_F(hostTest, ReportsWstrToUtf8OsError)
                 const wchar_t kName[] = L"testhost";
 
                 memcpy(buffer, kName, sizeof(kName));
-                *size = (DWORD)(sizeof(kName) / sizeof(kName[0])) - 1u;
+                *size = (DWORD)(CPLAT_COUNTOF(kName)) - 1u;
                 return TRUE;
             }));
     // [Pre-Assert手順] - 変換関数が出力先を空にして CPLAT_ERR_PERMISSION_DENIED を返す。

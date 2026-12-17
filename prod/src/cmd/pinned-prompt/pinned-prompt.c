@@ -166,7 +166,7 @@ static void complete_command(const char *line, size_t cursor, cplat_prompt_compl
         return;
     }
 
-    for (i = 0U; i < sizeof(commands) / sizeof(commands[0]); i++)
+    for (i = 0U; i < CPLAT_COUNTOF(commands); i++)
     {
         if (strncmp(commands[i], line, cursor) == 0)
         {

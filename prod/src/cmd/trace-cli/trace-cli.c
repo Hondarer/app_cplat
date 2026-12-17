@@ -251,7 +251,7 @@ void trace_cli_print_help(void)
     (void)printf("使用可能な level: CRITICAL ERROR WARNING INFO VERBOSE DEBUG NONE\n");
     (void)printf("コマンド:\n");
 
-    for (i = 0U; i < sizeof(s_commands) / sizeof(s_commands[0]); i++)
+    for (i = 0U; i < CPLAT_COUNTOF(s_commands); i++)
     {
         (void)printf("  %s%s\n", s_commands[i].name, s_commands[i].usage_args);
     }
@@ -495,7 +495,7 @@ static char *rest_argument(char **cursor)
 /* トレース レベルに対応する名前文字列を返す。範囲外の値の場合は "UNKNOWN" を返す。 */
 static const char *level_to_name(cplat_trace_level level)
 {
-    if ((int)level >= 0 && (size_t)level < sizeof(s_trace_level_names) / sizeof(s_trace_level_names[0]))
+    if ((int)level >= 0 && (size_t)level < CPLAT_COUNTOF(s_trace_level_names))
     {
         return s_trace_level_names[(size_t)level];
     }
@@ -516,7 +516,7 @@ static int parse_trace_level(const char *token, cplat_trace_level *level)
         return 0;
     }
 
-    for (i = 0U; i < sizeof(s_trace_level_names) / sizeof(s_trace_level_names[0]); i++)
+    for (i = 0U; i < CPLAT_COUNTOF(s_trace_level_names); i++)
     {
         if (str_case_equal(token, s_trace_level_names[i]))
         {
@@ -1166,7 +1166,7 @@ static const struct trace_cli_command *find_command(const char *name)
 {
     size_t i;
 
-    for (i = 0U; i < sizeof(s_commands) / sizeof(s_commands[0]); i++)
+    for (i = 0U; i < CPLAT_COUNTOF(s_commands); i++)
     {
         if (strcmp(name, s_commands[i].name) == 0)
         {

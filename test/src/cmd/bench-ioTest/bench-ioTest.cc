@@ -54,7 +54,7 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_usage_print_fails)
 {
     // Arrange
     const char *argv[] = {"bench-io", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -78,7 +78,7 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     const char *argv[] = {"bench-io", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -102,7 +102,7 @@ TEST_F(bench_ioTest, main_returns_failure_when_help_stream_has_error)
 {
     // Arrange
     const char *argv[] = {"bench-io", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -128,7 +128,7 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_flush_fails)
     std::string dir = temp_dir(); // [状態] - 測定用ファイルを置く一時ディレクトリを用意する。
     const char *argv[] = {"bench-io", "--sizes",   "4K",         "--trials", "1",     "--min-ms", "1",
                           "--apis",   "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str()};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -154,7 +154,7 @@ TEST_F(bench_ioTest, main_returns_failure_when_final_stream_has_error)
     std::string dir = temp_dir(); // [状態] - 測定用ファイルを置く一時ディレクトリを用意する。
     const char *argv[] = {"bench-io", "--sizes",   "4K",         "--trials", "1",     "--min-ms", "1",
                           "--apis",   "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str()};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -182,7 +182,7 @@ TEST_F(bench_ioTest, main_returns_failure_when_csv_stream_has_error)
     const char *argv[] = {"bench-io", "--sizes", "4K",        "--trials",  "1",
                           "--min-ms", "1",       "--apis",    "stdio-rec", "--patterns",
                           "seq-read", "--dir",   dir.c_str(), "--csv",     csv_path.c_str()};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     EXPECT_CALL(mock_stdio_, ferror(_, _, _, _))
@@ -214,7 +214,7 @@ TEST_F(bench_ioTest, main_reports_huge_skip_when_earlier_size_fails)
     std::string dir = temp_dir(); // [状態] - 測定用ファイルを置く一時ディレクトリを用意する。
     const char *argv[] = {"bench-io", "--sizes",   "4K",         "--trials", "1",     "--min-ms",  "1",
                           "--apis",   "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str(), "--huge"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, Not(StrEq("wb")), _))
@@ -243,7 +243,7 @@ TEST_F(bench_ioTest, main_does_not_report_huge_skip_without_huge_option)
     std::string dir = temp_dir(); // [状態] - 測定用ファイルを置く一時ディレクトリを用意する。
     const char *argv[] = {"bench-io", "--sizes",   "4K",         "--trials", "1",     "--min-ms", "1",
                           "--apis",   "stdio-rec", "--patterns", "seq-read", "--dir", dir.c_str()};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, Not(StrEq("wb")), _))

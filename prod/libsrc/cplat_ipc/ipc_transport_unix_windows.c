@@ -1389,7 +1389,7 @@ static int acquire_instance_mutex(const char *address, HANDLE *mutex_out, cplat_
         return rc;
     }
 
-    rc = cplat_utf8_to_wstr(name, sizeof(name) / sizeof(name[0]), NULL, name_text);
+    rc = cplat_utf8_to_wstr(name, CPLAT_COUNTOF(name), NULL, name_text);
     if (rc != CPLAT_OK)
     {
         return rc;

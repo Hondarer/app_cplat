@@ -109,7 +109,7 @@ int cplat_ipc_internal_win_make_owner_security(int include_system, SECURITY_ATTR
         return rc;
     }
 
-    rc = cplat_utf8_to_wstr(sddl, sizeof(sddl) / sizeof(sddl[0]), NULL, sddl_text);
+    rc = cplat_utf8_to_wstr(sddl, CPLAT_COUNTOF(sddl), NULL, sddl_text);
     if (rc != CPLAT_OK)
     {
         return rc;

@@ -354,7 +354,7 @@ int cplat_eventlog_register_source(const char *source_name, const char *message_
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (build_source_key_path(source_name, key_path, sizeof(key_path) / sizeof(key_path[0])) != 0)
+    if (build_source_key_path(source_name, key_path, CPLAT_COUNTOF(key_path)) != 0)
     {
         return CPLAT_ERR_UNKNOWN;
     }
@@ -439,7 +439,7 @@ int cplat_eventlog_unregister_source(const char *source_name)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (build_source_key_path(source_name, key_path, sizeof(key_path) / sizeof(key_path[0])) != 0)
+    if (build_source_key_path(source_name, key_path, CPLAT_COUNTOF(key_path)) != 0)
     {
         return CPLAT_ERR_UNKNOWN;
     }

@@ -24,7 +24,7 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_help_usage_print_fails)
 {
     // Arrange
     const char *argv[] = {"eventlog-register", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_argparser_print_usage() が stdout を指定して 1 回呼び出されること。
@@ -48,7 +48,7 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     const char *argv[] = {"eventlog-register", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -72,7 +72,7 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_help_stream_has_error)
 {
     // Arrange
     const char *argv[] = {"eventlog-register", "--help"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -106,7 +106,7 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_final_flush_fails)
     ON_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
         .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_eventlog_unregister_source() から CPLAT_OK を返す。
     const char *argv[] = {"eventlog-register", "uninstall"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fflush() が stdout を指定して 1 回呼び出されること。
@@ -137,7 +137,7 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_final_stream_has_error)
     ON_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
         .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_eventlog_unregister_source() から CPLAT_OK を返す。
     const char *argv[] = {"eventlog-register", "uninstall"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ferror() が stdout を指定して 1 回呼び出されること。
@@ -161,7 +161,7 @@ TEST_F(eventlog_registerTest, main_reports_exit_code_when_elevated_process_fails
 {
     // Arrange
     const char *argv[] = {"eventlog-register", "uninstall"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_elevated_process_run_piped() が 1 回呼び出されること。
@@ -188,7 +188,7 @@ TEST_F(eventlog_registerTest, main_returns_success_without_diagnostic_when_eleva
 {
     // Arrange
     const char *argv[] = {"eventlog-register", "uninstall"};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_elevated_process_run_piped() が 1 回呼び出されること。

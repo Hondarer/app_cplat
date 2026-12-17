@@ -292,8 +292,8 @@ BOOL GetVolumeInformationU(const char *lpRootPathName, char *lpVolumeNameBuffer,
     wvolume[0] = L'\0';
     wfs[0] = L'\0';
 
-    if (!GetVolumeInformationW(wroot, wvolume, (DWORD)(sizeof(wvolume) / sizeof(wvolume[0])), lpVolumeSerialNumber,
-                               lpMaximumComponentLength, lpFileSystemFlags, wfs, (DWORD)(sizeof(wfs) / sizeof(wfs[0]))))
+    if (!GetVolumeInformationW(wroot, wvolume, (DWORD)(CPLAT_COUNTOF(wvolume)), lpVolumeSerialNumber,
+                               lpMaximumComponentLength, lpFileSystemFlags, wfs, (DWORD)(CPLAT_COUNTOF(wfs))))
     {
         cplat_internal_win32_free_keep_last_error(wroot);
         return FALSE;

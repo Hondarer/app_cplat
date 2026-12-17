@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <cplat/base/compiler.h>
 #include <cplat/crt/utf8.h>
 
 class utf8Test : public Test
@@ -42,7 +43,7 @@ TEST_F(utf8Test, trimmed_length_handles_utf8_boundaries_and_invalid_sequences)
         {"four_byte_then_orphan_cont", "\xF0\x9F\x98\x80\x80", 5U, 5U},
     }; // [状態] - 空入力、ASCII、2〜4 [byte] 文字の境界・途中切り詰め、孤立後続バイトのテスト ケース表を用意する。
 
-    constexpr size_t case_count = sizeof(cases) / sizeof(cases[0]);
+    constexpr size_t case_count = CPLAT_COUNTOF(cases);
     size_t actual_lengths[case_count] = {};
 
     // Pre-Assert
@@ -94,7 +95,7 @@ TEST_F(utf8Test, is_valid_accepts_well_formed_boundaries)
         {"len_stops_at_char_boundary", "a\xE3\x81\x82", 1U},
     }; // [状態] - 空、NUL、Table 3-7 の各範囲の境界のコード ポイント、F1-F3 の先頭バイト、混在、文字の境界で止まる長さのテスト ケース表を用意する。
 
-    constexpr size_t case_count = sizeof(cases) / sizeof(cases[0]);
+    constexpr size_t case_count = CPLAT_COUNTOF(cases);
     int actual_results[case_count] = {};
 
     // Pre-Assert
@@ -155,7 +156,7 @@ TEST_F(utf8Test, is_valid_rejects_ill_formed_sequences)
         {"invalid_after_valid_prefix", "abc\xC3", 4U},
     }; // [状態] - Table 3-7 から外れる並び、途切れた並び、NULL のテスト ケース表を用意する。
 
-    constexpr size_t case_count = sizeof(cases) / sizeof(cases[0]);
+    constexpr size_t case_count = CPLAT_COUNTOF(cases);
     int actual_results[case_count] = {};
 
     // Pre-Assert

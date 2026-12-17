@@ -328,12 +328,13 @@ TEST(traceCommonTest, maps_all_trace_levels)
         CPLAT_TRACE_LEVEL_INFO, CPLAT_TRACE_LEVEL_VERBOSE,  CPLAT_TRACE_LEVEL_DEBUG, negative_level,
         too_large_level};
     const char expected[] = {'D', 'C', 'E', 'W', 'I', 'V', 'D', 'D', 'D'};
-    char actual[sizeof(levels) / sizeof(levels[0])] = {0};
+    constexpr size_t kActualSize = CPLAT_COUNTOF(levels);
+    char actual[kActualSize] = {0};
 
     // Pre-Assert
 
     // Act
-    for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); ++i)
+    for (size_t i = 0; i < CPLAT_COUNTOF(levels); ++i)
     {
         actual[i] = cplat_internal_trace_level_char(
             levels[i]); // [手順] - 各トレース レベルを指定して cplat_internal_trace_level_char() を呼び出す。

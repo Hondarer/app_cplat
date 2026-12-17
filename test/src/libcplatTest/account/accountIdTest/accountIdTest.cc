@@ -184,7 +184,7 @@ TEST(accountIdTest, to_string_accepts_nonzero_bytes_after_size)
 {
     // Arrange
     cplat_account_id id = make_valid_id();              // [状態] - 有効な識別子を用意する。
-    id.value[CPLAT_ACCOUNT_ID_VALUE_SIZE - 1U] = 0xFFU; // [状態] - size より後ろの最後の位置へ 0 でない値を置く。
+    id.value[sizeof(id.value) - 1U] = 0xFFU;            // [状態] - size より後ろの最後の位置へ 0 でない値を置く。
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0};        // [状態] - 出力先を用意する。
 
     // Act
@@ -332,8 +332,7 @@ TEST(accountIdTest, equals_ignores_bytes_after_size)
     // Arrange
     cplat_account_id left = make_valid_id();  // [状態] - 1 つ目の識別子を用意する。
     cplat_account_id right = make_valid_id(); // [状態] - 2 つ目の識別子を、1 つ目と同じ値で用意する。
-    right.value[CPLAT_ACCOUNT_ID_VALUE_SIZE - 1U] =
-        0xFFU; // [状態] - 2 つ目の size より後ろの最後の位置へ 0 でない値を置く。
+    right.value[sizeof(right.value) - 1U] = 0xFFU; // [状態] - 2 つ目の size より後ろの最後の位置へ 0 でない値を置く。
 
     // Act
     int actual_ret = cplat_account_id_equals(
@@ -402,7 +401,7 @@ TEST(accountIdTest, internal_from_number_sets_fields)
     EXPECT_EQ(4U, id.size);                       // [確認_正常系] - size が 4 であること。
     // [確認_正常系] - value の先頭 4 [byte] が数値のホストのバイト順の値であること。
     EXPECT_EQ(0, std::memcmp(id.value, &kNumber, sizeof(kNumber)));
-    EXPECT_EQ(0U, id.value[CPLAT_ACCOUNT_ID_VALUE_SIZE - 1U]); // [確認_正常系] - value の最後の位置が 0 であること。
+    EXPECT_EQ(0U, id.value[sizeof(id.value) - 1U]); // [確認_正常系] - value の最後の位置が 0 であること。
 }
 
 // 数値から識別子を作るとき kind が NONE の場合に INVALID_ARGUMENT を返すことの確認

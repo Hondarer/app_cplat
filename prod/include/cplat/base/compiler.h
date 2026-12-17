@@ -218,11 +218,14 @@ extern "C++"
     #elif defined(__STDC_VERSION__) && (__STDC_VERSION__ > 202311L)
         #define CPLAT_COUNTOF(array) (_Countof(array))
     #elif defined(COMPILER_GCC) || defined(__clang__)
-        /* 配列でない場合は、幅が負のビット フィールドになり、コンパイル エラーになる。 */
+        /*
+         * 配列でない場合は、幅が負のビット フィールドになり、コンパイル エラーになる。
+         * 配列の場合の幅を int の全ビットにして、無名の構造体に末尾の詰め物 (-Wpadded の対象) を作らない。
+         */
         #define CPLAT_COUNTOF_REQUIRE_ARRAY(array) \
             (sizeof(struct { \
                  int cplat_countof_requires_array \
-                     : (__builtin_types_compatible_p(__typeof__(array), __typeof__(&(array)[0])) ? -1 : 1); \
+                     : (__builtin_types_compatible_p(__typeof__(array), __typeof__(&(array)[0])) ? -1 : (int)(sizeof(int) * __CHAR_BIT__)); \
              }) * \
              (size_t)0)
         #define CPLAT_COUNTOF(array) ((sizeof(array) / sizeof((array)[0])) + CPLAT_COUNTOF_REQUIRE_ARRAY(array))

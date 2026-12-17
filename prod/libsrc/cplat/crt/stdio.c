@@ -112,7 +112,7 @@ FILE *cplat_fopen(const char *path, const char *modes, cplat_error *detail_out)
         size_t converted;
         int rc;
 
-        err = mbstowcs_s(&converted, wmodes, sizeof(wmodes) / sizeof(wmodes[0]), modes, _TRUNCATE);
+        err = mbstowcs_s(&converted, wmodes, CPLAT_COUNTOF(wmodes), modes, _TRUNCATE);
         if (err != 0)
         {
             cplat_internal_error_record_errno(detail_out, EINVAL);
@@ -188,7 +188,7 @@ FILE *cplat_freopen(const char *path, const char *modes, FILE *stream, cplat_err
         int old_fd;
         int rc;
 
-        err = mbstowcs_s(&converted, wmodes, sizeof(wmodes) / sizeof(wmodes[0]), modes, _TRUNCATE);
+        err = mbstowcs_s(&converted, wmodes, CPLAT_COUNTOF(wmodes), modes, _TRUNCATE);
         if (err != 0)
         {
             cplat_internal_error_record_errno(detail_out, EINVAL);

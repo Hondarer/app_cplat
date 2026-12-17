@@ -2203,7 +2203,7 @@ TEST(pinnedPromptTest, stop_input_cancels_escape_waits_without_registering_histo
     // 1 回目: 正常入力を履歴へ登録する
     const int saved_input[] = {'s', 'a', 'v', 'e', 'd', '\n'};
     PromptTestLine output(32U, "stale");
-    test_pinned_prompt_input_results(saved_input, sizeof(saved_input) / sizeof(saved_input[0]));
+    test_pinned_prompt_input_results(saved_input, CPLAT_COUNTOF(saved_input));
     // [状態確認] - cplat_pinned_prompt_readline_at() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_at(screen, &output, "", "stop-history.c", 1));
     ASSERT_STREQ("saved", output.data); // [状態確認] - output が "saved" であること。
@@ -2212,7 +2212,7 @@ TEST(pinnedPromptTest, stop_input_cancels_escape_waits_without_registering_histo
 
     // 2 回目: 編集途中かつ ESC シーケンス待機中の中止で空文字になり、履歴を増やさないこと
     const int canceled_escape[] = {'x', 0x1B, '[', PROMPT_PLATFORM_CANCELED};
-    test_pinned_prompt_input_results(canceled_escape, sizeof(canceled_escape) / sizeof(canceled_escape[0]));
+    test_pinned_prompt_input_results(canceled_escape, CPLAT_COUNTOF(canceled_escape));
     // [確認_正常系] - 中止後の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_ERR_CANCELED であること。
     EXPECT_EQ(CPLAT_ERR_CANCELED,
               cplat_pinned_prompt_readline_at(screen, &output, "", "stop-history.c", 1));
@@ -2239,7 +2239,7 @@ TEST(pinnedPromptTest, stop_input_cancels_escape_waits_without_registering_histo
                              '[',
                              '4',
                              PROMPT_PLATFORM_CANCELED};
-    test_pinned_prompt_input_results(key_cases, sizeof(key_cases) / sizeof(key_cases[0]));
+    test_pinned_prompt_input_results(key_cases, CPLAT_COUNTOF(key_cases));
 
     for (int i = 0; i < 6; ++i)
     {

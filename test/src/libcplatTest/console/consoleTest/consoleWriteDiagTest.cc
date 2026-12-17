@@ -22,9 +22,10 @@ namespace
 
 std::wstring diag_log_path()
 {
-    wchar_t temp_path[MAX_PATH + 1] = {};
-    DWORD length = GetTempPathW(static_cast<DWORD>(sizeof(temp_path) / sizeof(temp_path[0])), temp_path);
-    if (length == 0 || length >= sizeof(temp_path) / sizeof(temp_path[0]))
+    constexpr size_t kTempPathWcharCount = MAX_PATH + 1U;
+    wchar_t temp_path[kTempPathWcharCount] = {};
+    DWORD length = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(temp_path)), temp_path);
+    if (length == 0 || length >= CPLAT_COUNTOF(temp_path))
     {
         return std::wstring();
     }
@@ -60,9 +61,10 @@ std::string diag_log_since(std::streamoff offset)
 
 std::wstring make_temp_test_file_path(const wchar_t *suffix)
 {
-    wchar_t temp_path[MAX_PATH + 1] = {};
-    DWORD length = GetTempPathW(static_cast<DWORD>(sizeof(temp_path) / sizeof(temp_path[0])), temp_path);
-    if (length == 0 || length >= sizeof(temp_path) / sizeof(temp_path[0]))
+    constexpr size_t kTempPathWcharCount = MAX_PATH + 1U;
+    wchar_t temp_path[kTempPathWcharCount] = {};
+    DWORD length = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(temp_path)), temp_path);
+    if (length == 0 || length >= CPLAT_COUNTOF(temp_path))
     {
         return std::wstring();
     }

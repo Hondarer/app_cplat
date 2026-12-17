@@ -41,6 +41,9 @@
     /* 拡張パスの接頭辞の長さの上限 [wchar_t] (終端 NUL を含まない。`\\?\UNC\` の 8 文字)。 */
     #define TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_LEN 8U
 
+    /* 拡張パスの接頭辞を格納する容量の上限 [wchar_t] (終端 NUL を含む)。 */
+    #define TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_COUNT (TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_LEN + 1U)
+
 /**
  *  @brief          接頭辞のうち、名前に採用する長さを数えます。
  *  @param[in]      prefix 接頭辞。NULL 可。
@@ -85,7 +88,7 @@ static const wchar_t s_temp_file_suffix[] = L".tmp";
 
 int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out, cplat_error *detail_out)
 {
-    const size_t suffix_chars = (sizeof(s_temp_file_suffix) / sizeof(s_temp_file_suffix[0])) - 1U;
+    const size_t suffix_chars = (CPLAT_COUNTOF(s_temp_file_suffix)) - 1U;
     wchar_t *dir = NULL;
     wchar_t *path;
     const wchar_t *extended_prefix;
@@ -126,7 +129,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     separator_chars = (dir_length > 0U && dir[dir_length - 1U] != L'\\') ? 1U : 0U;
 
     /* 一時ディレクトリの長さは OS の拡張パスの上限 (32767 文字) で抑えられるが、加算の桁あふれを念のため防ぐ。 */
-    if (dir_length > ((SIZE_MAX / sizeof(wchar_t)) - (TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_LEN + 1U +
+    if (dir_length > ((SIZE_MAX / sizeof(wchar_t)) - (TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_COUNT +
                                                       (CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT * 2U) +
                                                       TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars + 1U)))
     {

@@ -22,9 +22,10 @@ namespace
 // 診断ログ ファイルのパスを console.c と同じ方法 (%TEMP% 配下) で求める。
 std::wstring diag_log_path()
 {
-    wchar_t temp_path[MAX_PATH + 1] = {};
-    DWORD length = GetTempPathW((DWORD)(sizeof(temp_path) / sizeof(temp_path[0])), temp_path);
-    if (length == 0 || length >= sizeof(temp_path) / sizeof(temp_path[0]))
+    constexpr size_t kTempPathWcharCount = MAX_PATH + 1U;
+    wchar_t temp_path[kTempPathWcharCount] = {};
+    DWORD length = GetTempPathW((DWORD)(CPLAT_COUNTOF(temp_path)), temp_path);
+    if (length == 0 || length >= CPLAT_COUNTOF(temp_path))
     {
         return std::wstring();
     }
@@ -607,7 +608,7 @@ DWORD WINAPI console_temp_resolver_failing(DWORD, LPWSTR)
 DWORD WINAPI console_temp_resolver_custom_system_temp(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kPath[] = L"C:\\CustomSystemTemp\\";
-    const DWORD len = (DWORD)(sizeof(kPath) / sizeof(kPath[0]) - 1U);
+    const DWORD len = (DWORD)(CPLAT_COUNTOF(kPath) - 1U);
     if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, kPath, sizeof(kPath));
@@ -618,7 +619,7 @@ DWORD WINAPI console_temp_resolver_custom_system_temp(DWORD buffer_capacity, LPW
 DWORD WINAPI console_temp_resolver_default_system_temp(DWORD buffer_capacity, LPWSTR buffer)
 {
     static const wchar_t kPath[] = L"C:\\Windows\\SystemTemp\\";
-    const DWORD len = (DWORD)(sizeof(kPath) / sizeof(kPath[0]) - 1U);
+    const DWORD len = (DWORD)(CPLAT_COUNTOF(kPath) - 1U);
     if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, kPath, sizeof(kPath));
@@ -643,7 +644,7 @@ TEST_F(consoleFailureTest, diag_log_skips_create_file_when_internal_temp_dir_fai
         .Times(0); // [Pre-Assert確認_異常系] - 一時ディレクトリ取得失敗時は CreateFileW() が呼ばれないこと。
 
     // Act
-    int path_rc = test_console_build_diag_log_path(path_out, sizeof(path_out) / sizeof(path_out[0]));
+    int path_rc = test_console_build_diag_log_path(path_out, CPLAT_COUNTOF(path_out));
     cplat_console_init(); // [手順] - 内部一時ディレクトリ取得失敗時に診断ログ出力付きの初期化を呼ぶ。
 
     // Assert
@@ -666,9 +667,9 @@ TEST_F(consoleFailureTest, diag_log_path_uses_system_temp_and_default_unmodified
 
     // Act
     cplat_internal_temp_dir_set_resolver_for_test(console_temp_resolver_custom_system_temp);
-    int rc_custom = test_console_build_diag_log_path(custom_path, sizeof(custom_path) / sizeof(custom_path[0]));
+    int rc_custom = test_console_build_diag_log_path(custom_path, CPLAT_COUNTOF(custom_path));
     cplat_internal_temp_dir_set_resolver_for_test(console_temp_resolver_default_system_temp);
-    int rc_default = test_console_build_diag_log_path(default_path, sizeof(default_path) / sizeof(default_path[0]));
+    int rc_default = test_console_build_diag_log_path(default_path, CPLAT_COUNTOF(default_path));
 
     // Assert
     EXPECT_EQ(0, rc_custom); // [確認_正常系] - custom 側が成功すること。

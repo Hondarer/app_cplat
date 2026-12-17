@@ -1484,7 +1484,7 @@ static int clock_tz_compare_civil(const int year, const int month, const int day
     const int right[] = {other_year, other_month, other_day, other_hour, other_minute, other_second};
     size_t i;
 
-    for (i = 0U; i < sizeof(left) / sizeof(left[0]); i++)
+    for (i = 0U; i < CPLAT_COUNTOF(left); i++)
     {
         if (left[i] < right[i])
         {

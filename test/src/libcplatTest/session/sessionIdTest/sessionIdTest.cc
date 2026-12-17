@@ -100,7 +100,7 @@ TEST(sessionIdTest, from_string_succeeds_with_upper_case)
     EXPECT_EQ(CPLAT_OK, actual_ret);                        // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_STREQ("Zz09", id.text);                          // [確認_正常系] - text が "Zz09" であること。
     EXPECT_EQ(0, id.text[4]);                               // [確認_正常系] - 終端の次の要素が 0 であること。
-    EXPECT_EQ(0, id.text[CPLAT_SESSION_ID_TEXT_SIZE - 1U]); // [確認_正常系] - 末尾の要素が 0 であること。
+    EXPECT_EQ(0, id.text[sizeof(id.text) - 1U]);            // [確認_正常系] - 末尾の要素が 0 であること。
 }
 
 // 63 文字の識別子を作れ、末尾が NUL 終端になることの確認

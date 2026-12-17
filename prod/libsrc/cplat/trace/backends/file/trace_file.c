@@ -952,6 +952,7 @@ static int rotate_file(cplat_trace_file_sink *p)
     }
 
     /* 最老世代のファイルを削除する。削除対象がない (CPLAT_ERR_NOT_FOUND) 場合は正常な不在として続行する。 */
+    /* 文字列の大きさの例外: capacity-constant - 書き込み先は cplat_malloc で確保したポインターのため、sizeof では容量を得られない。 */
     if (cplat_snprintf(new_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, "%s.%d", p->path, p->generations) != CPLAT_OK)
     {
         result = CPLAT_ERR_UNKNOWN;
@@ -969,6 +970,7 @@ static int rotate_file(cplat_trace_file_sink *p)
     /* path.(gen-1) を path.gen へ順にリネームする。 */
     for (gen = p->generations; gen >= 1; gen--)
     {
+        /* 文字列の大きさの例外: capacity-constant - 書き込み先は cplat_malloc で確保したポインターのため、sizeof では容量を得られない。 */
         if (cplat_snprintf(new_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, "%s.%d", p->path, gen) != CPLAT_OK)
         {
             result = CPLAT_ERR_UNKNOWN;
@@ -978,6 +980,7 @@ static int rotate_file(cplat_trace_file_sink *p)
         /* gen が 1 の移動元は、世代番号を付けない path そのものである。 */
         if (gen == 1)
         {
+            /* 文字列の大きさの例外: capacity-constant - 書き込み先は cplat_malloc で確保したポインターのため、sizeof では容量を得られない。 */
             if (cplat_snprintf(old_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, "%s", p->path) != CPLAT_OK)
             {
                 result = CPLAT_ERR_UNKNOWN;
@@ -986,6 +989,7 @@ static int rotate_file(cplat_trace_file_sink *p)
         }
         else
         {
+            /* 文字列の大きさの例外: capacity-constant - 書き込み先は cplat_malloc で確保したポインターのため、sizeof では容量を得られない。 */
             if (cplat_snprintf(old_path, (size_t)PLATFORM_LONG_PATH_UTF8_SIZE, "%s.%d", p->path, gen - 1) != CPLAT_OK)
             {
                 result = CPLAT_ERR_UNKNOWN;

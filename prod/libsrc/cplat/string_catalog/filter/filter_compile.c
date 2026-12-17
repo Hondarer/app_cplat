@@ -39,6 +39,12 @@
 /** `"\x"` の長さ [byte] です。 */
 #define HEX_ESCAPE_PREFIX_LEN 2U
 
+/** `"\xHH"` の上位の桁までの距離 [byte] です。 */
+#define HEX_ESCAPE_HIGH_OFFSET HEX_ESCAPE_PREFIX_LEN
+
+/** `"\xHH"` の下位の桁までの距離 [byte] です。 */
+#define HEX_ESCAPE_LOW_OFFSET (HEX_ESCAPE_PREFIX_LEN + 1U)
+
 /** `"\xHH"` の長さ [byte] です。 */
 #define HEX_ESCAPE_LEN 4U
 
@@ -583,8 +589,8 @@ static int read_quoted_byte(compiler *state)
         state->position += ESCAPE_CHAR_LEN;
         return '\t';
     case 'x':
-        high = hex_value(peek_at(state, state->position + HEX_ESCAPE_PREFIX_LEN));
-        low = hex_value(peek_at(state, state->position + HEX_ESCAPE_PREFIX_LEN + 1U));
+        high = hex_value(peek_at(state, state->position + HEX_ESCAPE_HIGH_OFFSET));
+        low = hex_value(peek_at(state, state->position + HEX_ESCAPE_LOW_OFFSET));
 
         /* NUL は文字列を途中で終わらせるため受け付けない。 */
         if ((high < 0) || (low < 0) || ((high == 0) && (low == 0)))
@@ -1329,7 +1335,7 @@ static bool parse_operator(compiler *state, string_catalog_filter_instruction *i
         {"matches_i", STRING_CATALOG_FILTER_OPERATOR_MATCHES_I, 0U},
     };
 
-    for (size_t index = 0; index < (sizeof(symbols) / sizeof(symbols[0])); index++)
+    for (size_t index = 0; index < (CPLAT_COUNTOF(symbols)); index++)
     {
         if (state->current.kind == symbols[index].kind)
         {
@@ -1338,7 +1344,7 @@ static bool parse_operator(compiler *state, string_catalog_filter_instruction *i
         }
     }
 
-    for (size_t index = 0; index < (sizeof(words) / sizeof(words[0])); index++)
+    for (size_t index = 0; index < (CPLAT_COUNTOF(words)); index++)
     {
         if (is_word(state, words[index].word))
         {

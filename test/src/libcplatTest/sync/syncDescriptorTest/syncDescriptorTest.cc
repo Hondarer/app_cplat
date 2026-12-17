@@ -187,9 +187,9 @@ TEST(syncDescriptorTest, rejects_each_corrupt_header_field)
     // Pre-Assert
 
     // Act
+    const size_t kShortHeaderSize = CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE - 1U;
     int short_header_result = cplat_internal_interprocess_sync_descriptor_import(
-        descriptor, CPLAT_INTERPROCESS_SYNC_DESCRIPTOR_HEADER_SIZE - 1U, CPLAT_INTERPROCESS_SYNC_KIND_LOCK,
-        CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
+        descriptor, kShortHeaderSize, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
         &identity); // [手順] - ヘッダーより短い descriptor を指定して cplat_internal_interprocess_sync_descriptor_import() を呼び出す。
     descriptor[0] ^= 0xffU;
     int magic_result = cplat_internal_interprocess_sync_descriptor_import(

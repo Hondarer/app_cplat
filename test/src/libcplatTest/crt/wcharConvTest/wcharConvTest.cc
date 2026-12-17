@@ -86,7 +86,7 @@ TEST_F(wcharConvTest, rejects_invalid_utf8_without_replacement)
         size_t count = 42U;
 
         // Act
-        int actual_result = cplat_utf8_to_wstr(wide, sizeof(wide) / sizeof(wide[0]), &count, input.c_str());
+        int actual_result = cplat_utf8_to_wstr(wide, CPLAT_COUNTOF(wide), &count, input.c_str());
         // [手順] - 不正な UTF-8 を指定して cplat_utf8_to_wstr() を呼び出す。
 
         // Assert

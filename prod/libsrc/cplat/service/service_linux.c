@@ -52,6 +52,9 @@
     /** サービス名を複製する配列の容量 [byte] (終端 NUL を含む)。 */
     #define SVC_NAME_SIZE 256U
 
+    /** サービス名の長さの上限 [byte] (終端 NUL を含まない)。 */
+    #define SVC_NAME_MAX_LEN (SVC_NAME_SIZE - 1U)
+
     /** ユニット ファイルのパスを格納する配列の大きさ [byte] (終端 NUL を含む)。 */
     #define SYSTEMD_UNIT_PATH_SIZE 512U
 
@@ -107,8 +110,11 @@ typedef struct systemctl_version_capture
     int unused;                             /**< 8 [byte] アラインメント用の明示パディングです。値は参照しません。 */
 } systemctl_version_capture;
 
-static_assert((sizeof(SYSTEMD_UNIT_DIR) - 1U) + 1U + (SVC_NAME_SIZE - 1U) + (sizeof(".service") - 1U) + 1U <=
-                  SYSTEMD_UNIT_PATH_SIZE,
+    /* ユニット ファイルのパスに必要な大きさ [byte] (ディレクトリ、区切り、最長のサービス名、拡張子、終端 NUL)。 */
+    #define SYSTEMD_UNIT_PATH_REQUIRED_SIZE \
+        ((sizeof(SYSTEMD_UNIT_DIR) - 1U) + 1U + SVC_NAME_MAX_LEN + (sizeof(".service") - 1U) + 1U)
+
+static_assert(SYSTEMD_UNIT_PATH_REQUIRED_SIZE <= SYSTEMD_UNIT_PATH_SIZE,
               "unit path buffer must hold SYSTEMD_UNIT_DIR and the longest service name");
 
 static_assert(((CPLAT_SERVICE_DEFAULT_START_LIMIT_BURST - 1U) * CPLAT_SERVICE_DEFAULT_RESTART_DELAY_SEC) <

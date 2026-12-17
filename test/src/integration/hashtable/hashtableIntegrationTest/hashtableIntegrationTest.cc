@@ -46,7 +46,8 @@ TEST_F(hashtableIntegrationTest, string_mode_demo_scenarios)
     size_t deleted = 0;
     size_t empty = 0;
     const void *found = nullptr;
-    char too_long[k_key_size + 1];
+    constexpr size_t kTooLongKeySize = k_key_size + 1U;
+    char too_long[kTooLongKeySize];
     cplat_utc_time rec_timestamp = {};
 
     config.capacity = 4;

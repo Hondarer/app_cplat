@@ -35,7 +35,7 @@ static_assert(CPLAT_UI_LANGUAGE_TAG_SIZE >= LOCALE_NAME_MAX_LENGTH, "cplat: tag 
 static const char *const s_environment_names[] = {"LC_ALL", "LC_MESSAGES", "LANG"};
 
 /** `s_environment_names` の要素数です。 */
-#define ENVIRONMENT_NAME_COUNT ((size_t)(sizeof(s_environment_names) / sizeof(s_environment_names[0])))
+#define ENVIRONMENT_NAME_COUNT ((size_t)(CPLAT_COUNTOF(s_environment_names)))
 
 /**
  *  @brief          環境変数から表示言語を決定します。
@@ -204,9 +204,10 @@ static int decide_from_windows(char *const tag_out, const size_t tag_size, int *
 
     if (converted == 0)
     {
+        /* 文字列の大きさの例外: wchar-count-name - OS が定める LOCALE_NAME_MAX_LENGTH (終端 NUL を含む) を、GetUserDefaultLocaleName() の仕様どおり要素数に使う。 */
         wchar_t name[LOCALE_NAME_MAX_LENGTH];
 
-        if (GetUserDefaultLocaleName(name, (int)(sizeof(name) / sizeof(name[0]))) > 0)
+        if (GetUserDefaultLocaleName(name, (int)(CPLAT_COUNTOF(name))) > 0)
         {
             if (cplat_wstr_to_utf8(value, sizeof(value), NULL, name) == CPLAT_OK)
             {

@@ -5197,7 +5197,8 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     // [状態確認] - client を指定した cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(client, &client_watch, &detail));
     const char frame[] = "frame";
-    char received_frame[sizeof(frame) - 1U] = {};
+    constexpr size_t kReceivedFrameSize = sizeof(frame) - 1U;
+    char received_frame[kReceivedFrameSize] = {};
     size_t sent_frame_len = 0U;
     size_t received_frame_len = 0U;
     // [手順] - "frame" を指定して cplat_socket_watch_send_all() を呼び出す。

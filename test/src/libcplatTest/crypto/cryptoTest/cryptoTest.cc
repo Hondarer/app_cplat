@@ -276,8 +276,9 @@ TEST_F(cryptoTest, decrypt_rejects_invalid_arguments)
         cplat_crypto_decrypt(restored, nullptr, cipher, sizeof(cipher), key_, nonce_, nullptr, 0u);
     int actual_ret_null_src =
         cplat_crypto_decrypt(restored, &restored_len, nullptr, sizeof(cipher), key_, nonce_, nullptr, 0u);
+    const size_t kShortCipherSize = CPLAT_CRYPTO_TAG_SIZE - 1u;
     int actual_ret_short_src =
-        cplat_crypto_decrypt(restored, &restored_len, cipher, CPLAT_CRYPTO_TAG_SIZE - 1u, key_, nonce_, nullptr, 0u);
+        cplat_crypto_decrypt(restored, &restored_len, cipher, kShortCipherSize, key_, nonce_, nullptr, 0u);
     int actual_ret_null_key =
         cplat_crypto_decrypt(restored, &restored_len, cipher, sizeof(cipher), nullptr, nonce_, nullptr, 0u);
     int actual_ret_null_nonce = cplat_crypto_decrypt(

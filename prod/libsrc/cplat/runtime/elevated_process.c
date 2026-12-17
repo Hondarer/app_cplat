@@ -136,8 +136,8 @@ static_assert(CPLAT_PROCESS_HANDOVER_EXTRA_SIZE == 49U, "コンソール引き�
 
 /* パイプ名バッファーの要素数 [wchar_t] (終端 NUL を含む。接頭辞 + トークン + 接尾辞 + 終端 NUL)。 */
     #define CPLAT_ELEVATED_PIPE_NAME_WCHAR_COUNT \
-        ((sizeof(CPLAT_ELEVATED_PIPE_NAME_PREFIX) / sizeof(wchar_t) - 1U) + CPLAT_ELEVATED_PIPE_TOKEN_MAX_LEN + \
-         (sizeof(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX) / sizeof(wchar_t)))
+        ((CPLAT_COUNTOF(CPLAT_ELEVATED_PIPE_NAME_PREFIX) - 1U) + CPLAT_ELEVATED_PIPE_TOKEN_MAX_LEN + \
+         (CPLAT_COUNTOF(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX)))
 
 static_assert(sizeof(CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX) == sizeof(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX),
               "pipe suffix sizes must match");
@@ -1175,12 +1175,10 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
             return CPLAT_ERR_UNKNOWN;
         }
 
-        if (build_pipe_name(stdout_pipe_name, sizeof(stdout_pipe_name) / sizeof(stdout_pipe_name[0]), token,
-                            CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX,
-                            sizeof(CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX) / sizeof(wchar_t)) != 0 ||
-            build_pipe_name(stderr_pipe_name, sizeof(stderr_pipe_name) / sizeof(stderr_pipe_name[0]), token,
-                            CPLAT_ELEVATED_PIPE_STDERR_SUFFIX,
-                            sizeof(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX) / sizeof(wchar_t)) != 0)
+        if (build_pipe_name(stdout_pipe_name, CPLAT_COUNTOF(stdout_pipe_name), token, CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX,
+                            CPLAT_COUNTOF(CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX)) != 0 ||
+            build_pipe_name(stderr_pipe_name, CPLAT_COUNTOF(stderr_pipe_name), token, CPLAT_ELEVATED_PIPE_STDERR_SUFFIX,
+                            CPLAT_COUNTOF(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX)) != 0)
         {
             *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
@@ -1394,12 +1392,10 @@ int cplat_elevated_process_attach_output_pipes(int *argc, char **argv, int *atta
             return CPLAT_ERR_UNKNOWN;
         }
 
-        if (build_pipe_name(stdout_pipe_name, sizeof(stdout_pipe_name) / sizeof(stdout_pipe_name[0]), token,
-                            CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX,
-                            sizeof(CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX) / sizeof(wchar_t)) != 0 ||
-            build_pipe_name(stderr_pipe_name, sizeof(stderr_pipe_name) / sizeof(stderr_pipe_name[0]), token,
-                            CPLAT_ELEVATED_PIPE_STDERR_SUFFIX,
-                            sizeof(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX) / sizeof(wchar_t)) != 0)
+        if (build_pipe_name(stdout_pipe_name, CPLAT_COUNTOF(stdout_pipe_name), token, CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX,
+                            CPLAT_COUNTOF(CPLAT_ELEVATED_PIPE_STDOUT_SUFFIX)) != 0 ||
+            build_pipe_name(stderr_pipe_name, CPLAT_COUNTOF(stderr_pipe_name), token, CPLAT_ELEVATED_PIPE_STDERR_SUFFIX,
+                            CPLAT_COUNTOF(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX)) != 0)
         {
             return CPLAT_ERR_UNKNOWN;
         }
@@ -1679,7 +1675,7 @@ static int generate_pipe_token(char *token_out, const size_t token_out_size)
 static int build_pipe_name(wchar_t *pipe_name_out, const size_t pipe_name_cap, const char *token, const wchar_t *suffix,
                            const size_t suffix_chars_with_nul)
 {
-    const size_t prefix_chars = (sizeof(CPLAT_ELEVATED_PIPE_NAME_PREFIX) / sizeof(wchar_t)) - 1U;
+    const size_t prefix_chars = (CPLAT_COUNTOF(CPLAT_ELEVATED_PIPE_NAME_PREFIX)) - 1U;
     size_t pos;
     size_t i;
 

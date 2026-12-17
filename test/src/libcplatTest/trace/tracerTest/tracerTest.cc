@@ -1152,7 +1152,8 @@ TEST_F(tracerTest, write_hex_fits_one_byte_and_ellipsis_in_six_remaining_bytes)
     std::string expected = label + ": 48 ...";
 
     // [状態確認] - expected.size() の戻り値が CPLAT_TRACER_MESSAGE_SIZE - 1 と一致すること。
-    ASSERT_EQ((size_t)(CPLAT_TRACER_MESSAGE_SIZE - 1), expected.size());
+    const size_t kMessageMaxLen = CPLAT_TRACER_MESSAGE_SIZE - 1U;
+    ASSERT_EQ(kMessageMaxLen, expected.size());
 
     // Pre-Assert
     // 本文の上限 (CPLAT_TRACER_MESSAGE_SIZE - 1 バイト) ちょうどの文字列が backend へ渡ること。

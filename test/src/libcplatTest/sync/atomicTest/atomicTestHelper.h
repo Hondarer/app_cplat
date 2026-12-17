@@ -11,6 +11,6 @@ static const cplat_memory_order kAllMemoryOrders[] = {
     CPLAT_MEMORY_ORDER_RELAXED, CPLAT_MEMORY_ORDER_ACQUIRE, CPLAT_MEMORY_ORDER_RELEASE,
     CPLAT_MEMORY_ORDER_ACQ_REL, CPLAT_MEMORY_ORDER_SEQ_CST,
 };
-static const std::size_t kAllMemoryOrderCount = sizeof(kAllMemoryOrders) / sizeof(kAllMemoryOrders[0]);
+static const std::size_t kAllMemoryOrderCount = CPLAT_COUNTOF(kAllMemoryOrders);
 
 #endif /* ATOMIC_TEST_HELPER_H */

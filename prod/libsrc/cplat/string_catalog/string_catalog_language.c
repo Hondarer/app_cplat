@@ -67,7 +67,7 @@ static const struct
 };
 
 /** `s_language_map` の要素数です。 */
-#define LANGUAGE_MAP_COUNT ((size_t)(sizeof(s_language_map) / sizeof(s_language_map[0])))
+#define LANGUAGE_MAP_COUNT ((size_t)(CPLAT_COUNTOF(s_language_map)))
 
 /* Doxygen コメントは、宣言に記載 */
 

@@ -53,7 +53,7 @@ class argparserTest : public Test
 // テスト用の argv 生成補助 (文字列リテラルを char* に変換する)
 #define ARGV(...) \
     char *argv[] = {__VA_ARGS__}; \
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]))
+    const int argc = (int)(CPLAT_COUNTOF(argv))
 
 static char *cstr(const char *text)
 {
@@ -909,7 +909,7 @@ TEST_F(argparserTest, flag_counts_occurrences_and_resets_on_reparse)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-v"), cstr("--verbose"), cstr("-v")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -922,7 +922,7 @@ TEST_F(argparserTest, flag_counts_occurrences_and_resets_on_reparse)
 
     // Act_2
     char *argv_2[] = {cstr("prog")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1019,7 +1019,7 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-c"), cstr("5")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1032,7 +1032,7 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("--count"), cstr("6")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1045,7 +1045,7 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("--count=7")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1058,7 +1058,7 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
 
     // Act_4
     char *argv_4[] = {cstr("prog"), cstr("-c=8")};
-    const int argc_4 = (int)(sizeof(argv_4) / sizeof(argv_4[0]));
+    const int argc_4 = (int)(CPLAT_COUNTOF(argv_4));
     test_argparser_apply_args(
         parser, argc_4, argv_4); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_4 = cplat_argparser_handle_parse(
@@ -1072,7 +1072,7 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
 
     // Act_5
     char *argv_5[] = {cstr("prog"), cstr("-c"), cstr("-5")};
-    const int argc_5 = (int)(sizeof(argv_5) / sizeof(argv_5[0]));
+    const int argc_5 = (int)(CPLAT_COUNTOF(argv_5));
     test_argparser_apply_args(
         parser, argc_5, argv_5); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_5 = cplat_argparser_handle_parse(
@@ -1086,7 +1086,7 @@ TEST_F(argparserTest, option_int_accepts_all_syntaxes)
     // Act_6
     count = 42;
     char *argv_6[] = {cstr("prog")};
-    const int argc_6 = (int)(sizeof(argv_6) / sizeof(argv_6[0]));
+    const int argc_6 = (int)(CPLAT_COUNTOF(argv_6));
     test_argparser_apply_args(
         parser, argc_6, argv_6); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_6 = cplat_argparser_handle_parse(
@@ -1120,7 +1120,7 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
     char int_max[32];
     snprintf(int_max, sizeof(int_max), "%d", INT_MAX);
     char *argv_1[] = {cstr("prog"), cstr("-c"), int_max};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1135,7 +1135,7 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("-c"), int_min};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1148,7 +1148,7 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("--count=2147483648")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1162,7 +1162,7 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
 
     // Act_4
     char *argv_4[] = {cstr("prog"), cstr("--count=12a")};
-    const int argc_4 = (int)(sizeof(argv_4) / sizeof(argv_4[0]));
+    const int argc_4 = (int)(CPLAT_COUNTOF(argv_4));
     test_argparser_apply_args(
         parser, argc_4, argv_4); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_4 = cplat_argparser_handle_parse(
@@ -1178,7 +1178,7 @@ TEST_F(argparserTest, option_int_boundary_and_conversion_errors)
 
     // Act_5
     char *argv_5[] = {cstr("prog"), cstr("--count=")};
-    const int argc_5 = (int)(sizeof(argv_5) / sizeof(argv_5[0]));
+    const int argc_5 = (int)(CPLAT_COUNTOF(argv_5));
     test_argparser_apply_args(
         parser, argc_5, argv_5); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_5 = cplat_argparser_handle_parse(
@@ -1211,7 +1211,7 @@ TEST_F(argparserTest, positional_int_accepts_negative_value_without_hiding_unkno
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-42")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1224,7 +1224,7 @@ TEST_F(argparserTest, positional_int_accepts_negative_value_without_hiding_unkno
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("-2147483649")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1238,7 +1238,7 @@ TEST_F(argparserTest, positional_int_accepts_negative_value_without_hiding_unkno
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("-x")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1271,7 +1271,7 @@ TEST_F(argparserTest, option_string_points_into_argv)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-n"), cstr("abc")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1286,7 +1286,7 @@ TEST_F(argparserTest, option_string_points_into_argv)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("--name=xyz")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1299,7 +1299,7 @@ TEST_F(argparserTest, option_string_points_into_argv)
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("--name=")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1312,7 +1312,7 @@ TEST_F(argparserTest, option_string_points_into_argv)
 
     // Act_4
     char *argv_4[] = {cstr("prog"), cstr("-n=xyz")};
-    const int argc_4 = (int)(sizeof(argv_4) / sizeof(argv_4[0]));
+    const int argc_4 = (int)(CPLAT_COUNTOF(argv_4));
     test_argparser_apply_args(
         parser, argc_4, argv_4); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_4 = cplat_argparser_handle_parse(
@@ -1325,7 +1325,7 @@ TEST_F(argparserTest, option_string_points_into_argv)
 
     // Act_5
     char *argv_5[] = {cstr("prog"), cstr("-n=")};
-    const int argc_5 = (int)(sizeof(argv_5) / sizeof(argv_5[0]));
+    const int argc_5 = (int)(CPLAT_COUNTOF(argv_5));
     test_argparser_apply_args(
         parser, argc_5, argv_5); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_5 = cplat_argparser_handle_parse(
@@ -1364,7 +1364,7 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
     /* command "parameter string" 相当 (位置引数) */
     input = nullptr;
     char *argv_1[] = {cstr("prog"), cstr("parameter string")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1378,7 +1378,7 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("--param=parameter string")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1392,7 +1392,7 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("-p=parameter string")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1406,7 +1406,7 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
 
     // Act_4
     char *argv_4[] = {cstr("prog"), cstr("--param"), cstr("parameter string")};
-    const int argc_4 = (int)(sizeof(argv_4) / sizeof(argv_4[0]));
+    const int argc_4 = (int)(CPLAT_COUNTOF(argv_4));
     test_argparser_apply_args(
         parser, argc_4, argv_4); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_4 = cplat_argparser_handle_parse(
@@ -1420,7 +1420,7 @@ TEST_F(argparserTest, option_string_accepts_value_with_spaces)
 
     // Act_5
     char *argv_5[] = {cstr("prog"), cstr("-p"), cstr("parameter string")};
-    const int argc_5 = (int)(sizeof(argv_5) / sizeof(argv_5[0]));
+    const int argc_5 = (int)(CPLAT_COUNTOF(argv_5));
     test_argparser_apply_args(
         parser, argc_5, argv_5); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_5 = cplat_argparser_handle_parse(
@@ -1454,7 +1454,7 @@ TEST_F(argparserTest, option_string_stores_argv_verbatim)
     // Act
     param = nullptr;
     char *argv_1[] = {cstr("prog"), cstr("--param=\"quoted value\"")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1469,7 +1469,7 @@ TEST_F(argparserTest, option_string_stores_argv_verbatim)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("-p"), cstr("say \"hi\" now")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1506,7 +1506,7 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("in.txt"), cstr("3")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1520,7 +1520,7 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("in.txt"), cstr("abc")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1536,7 +1536,7 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("a"), cstr("1"), cstr("extra")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1554,7 +1554,7 @@ TEST_F(argparserTest, positional_assignment_and_overflow)
 
     // Act_4
     char *argv_4[] = {cstr("prog")};
-    const int argc_4 = (int)(sizeof(argv_4) / sizeof(argv_4[0]));
+    const int argc_4 = (int)(CPLAT_COUNTOF(argv_4));
     test_argparser_apply_args(
         parser, argc_4, argv_4); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_4 = cplat_argparser_handle_parse(
@@ -1601,7 +1601,7 @@ TEST_F(argparserTest, positional_string_array_assignment_and_reparse)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("in.txt"), cstr("a.txt"), cstr("-v"), cstr("b.txt")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1618,7 +1618,7 @@ TEST_F(argparserTest, positional_string_array_assignment_and_reparse)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("in.txt"), cstr("a.txt"), cstr("b.txt"), cstr("c.txt")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1636,7 +1636,7 @@ TEST_F(argparserTest, positional_string_array_assignment_and_reparse)
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("in.txt")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1670,7 +1670,7 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-42"), cstr("7")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1685,7 +1685,7 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("12a")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1701,7 +1701,7 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("-2147483649")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1715,7 +1715,7 @@ TEST_F(argparserTest, positional_int_array_conversion_and_required)
 
     // Act_4
     char *argv_4[] = {cstr("prog")};
-    const int argc_4 = (int)(sizeof(argv_4) / sizeof(argv_4[0]));
+    const int argc_4 = (int)(CPLAT_COUNTOF(argv_4));
     test_argparser_apply_args(
         parser, argc_4, argv_4); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_4 = cplat_argparser_handle_parse(
@@ -1762,7 +1762,7 @@ TEST_F(argparserTest, unknown_option_detection)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-x")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1778,7 +1778,7 @@ TEST_F(argparserTest, unknown_option_detection)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("-vv")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1792,7 +1792,7 @@ TEST_F(argparserTest, unknown_option_detection)
 
     // Act_3
     char *argv_3[] = {cstr("prog"), cstr("--bogus")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1888,7 +1888,7 @@ TEST_F(argparserTest, array_option_multiple_occurrences)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-i"), cstr("dir1"), cstr("--include=dir2")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1903,7 +1903,7 @@ TEST_F(argparserTest, array_option_multiple_occurrences)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("-i"), cstr("a"), cstr("-i"), cstr("b"), cstr("-i"), cstr("c")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -1919,7 +1919,7 @@ TEST_F(argparserTest, array_option_multiple_occurrences)
 
     // Act_3
     char *argv_3[] = {cstr("prog")};
-    const int argc_3 = (int)(sizeof(argv_3) / sizeof(argv_3[0]));
+    const int argc_3 = (int)(CPLAT_COUNTOF(argv_3));
     test_argparser_apply_args(
         parser, argc_3, argv_3); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_3 = cplat_argparser_handle_parse(
@@ -1953,7 +1953,7 @@ TEST_F(argparserTest, array_option_int_and_required)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-p"), cstr("80"), cstr("-p"), cstr("443")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -1968,7 +1968,7 @@ TEST_F(argparserTest, array_option_int_and_required)
 
     // Act_2
     char *argv_2[] = {cstr("prog")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -2034,7 +2034,7 @@ TEST_F(argparserTest, reparse_clears_error_state)
 
     // Act
     char *argv_1[] = {cstr("prog"), cstr("-x")};
-    const int argc_1 = (int)(sizeof(argv_1) / sizeof(argv_1[0]));
+    const int argc_1 = (int)(CPLAT_COUNTOF(argv_1));
     test_argparser_apply_args(
         parser, argc_1, argv_1); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse = cplat_argparser_handle_parse(
@@ -2048,7 +2048,7 @@ TEST_F(argparserTest, reparse_clears_error_state)
 
     // Act_2
     char *argv_2[] = {cstr("prog"), cstr("-v")};
-    const int argc_2 = (int)(sizeof(argv_2) / sizeof(argv_2[0]));
+    const int argc_2 = (int)(CPLAT_COUNTOF(argv_2));
     test_argparser_apply_args(
         parser, argc_2, argv_2); // [手順] - 差し替える解析対象の引数を指定して test_argparser_apply_args() を呼び出す。
     int actual_ret_argparser_parse_2 = cplat_argparser_handle_parse(
@@ -3338,7 +3338,7 @@ TEST_F(argparserTest, error_message_formats_all_error_results)
 
     // Assert
     // [確認_正常系] - 全解析結果のメッセージ取得件数が一致すること。
-    ASSERT_EQ(sizeof(results) / sizeof(results[0]), return_codes.size());
+    ASSERT_EQ(CPLAT_COUNTOF(results), return_codes.size());
     for (int return_code : return_codes)
     {
         // [確認_正常系 回数=11] - 各解析結果のメッセージ取得結果が CPLAT_OK であること。
@@ -3424,7 +3424,7 @@ TEST_F(argparserTest, register_error_message_formats_all_results)
 
     // Assert
     // [確認_正常系] - 全登録結果のメッセージ取得件数が一致すること。
-    EXPECT_EQ(sizeof(results) / sizeof(results[0]), return_codes.size());
+    EXPECT_EQ(CPLAT_COUNTOF(results), return_codes.size());
     for (int return_code : return_codes)
     {
         // [確認_正常系 回数=6] - 各登録結果のメッセージ取得結果が CPLAT_OK であること。
@@ -4386,7 +4386,7 @@ std::vector<std::string> register_seven_items_and_parse(const integer_registrars
     char *argv[] = {cstr("prog"), cstr("--a"), cstr("1"), cstr("--b"), cstr("2"), cstr("--c"),
                     cstr("3"),    cstr("--c"), cstr("4"), cstr("--d"), cstr("5"), cstr("--d"),
                     cstr("6"),    cstr("7"),   cstr("8"), cstr("9"),   cstr("10")};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
     const T range_min = 1;
     const T range_max = 100;
     T option = 0;
@@ -4467,7 +4467,7 @@ std::vector<std::string> register_positional_array_range_and_parse(const integer
                                                                    const bool use_default)
 {
     char *argv[] = {cstr("prog"), cstr("11"), cstr("12")};
-    const int argc = (int)(sizeof(argv) / sizeof(argv[0]));
+    const int argc = (int)(CPLAT_COUNTOF(argv));
     const T range_min = 1;
     const T range_max = 100;
     T values[2] = {};

@@ -160,8 +160,11 @@ static void dllmain_syslog_send(const char *msg)
         /* バッファー超過時に末尾へ付与する省略記号。 */
         #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX     L" ..."
 
+        /* 省略記号を格納する容量 [wchar_t] (終端 NUL を含む)。 */
+        #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_COUNT (CPLAT_COUNTOF(CPLAT_DLLMAIN_TRUNCATE_SUFFIX))
+
         /* 省略記号の長さ [wchar_t] (終端 NUL を含まない)。 */
-        #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_LEN ((sizeof(CPLAT_DLLMAIN_TRUNCATE_SUFFIX) / sizeof(wchar_t)) - 1U)
+        #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_LEN   (CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_COUNT - 1U)
 
         /* 切り詰め時に本文として変換する長さの上限 [wchar_t] (終端 NUL を含まない)。 */
         #define CPLAT_DLLMAIN_DEBUG_TRUNCATE_MAX_WCHAR_LEN \
@@ -170,7 +173,7 @@ static void dllmain_syslog_send(const char *msg)
         /* 補助平面のコード ポイント 1 文字が占める UTF-16 の wchar_t 要素数。 */
         #define CPLAT_DLLMAIN_SURROGATE_WCHAR_COUNT 2
 
-static_assert(CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT > (CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_LEN + 1U),
+static_assert(CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT > CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_COUNT,
               "cplat: debug buffer length must exceed truncate suffix");
 
 /*

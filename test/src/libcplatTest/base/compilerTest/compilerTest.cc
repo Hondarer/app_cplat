@@ -73,6 +73,7 @@ TEST_F(compilerTest, countof_is_usable_as_integral_constant_expression)
 
     // Act
     // [手順] - CPLAT_COUNTOF の結果を配列の要素数に使って、別の配列を宣言する。
+    /* 文字列の大きさの例外: array-size-expression - CPLAT_COUNTOF が整数定数式であることを、配列の要素数へ直接書いて確かめる試験であり、文字列の容量ではない。 */
     char derived[CPLAT_COUNTOF(table)] = {0};
 
     // Assert

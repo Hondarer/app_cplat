@@ -390,7 +390,7 @@ size_t cplat_internal_prompt_edit_char_display_width(const char *buf, size_t len
         };
         size_t i;
 
-        for (i = 0U; i < sizeof(wide_symbols) / sizeof(wide_symbols[0]); i++)
+        for (i = 0U; i < CPLAT_COUNTOF(wide_symbols); i++)
         {
             if (code_point >= wide_symbols[i][0] && code_point <= wide_symbols[i][1])
             {

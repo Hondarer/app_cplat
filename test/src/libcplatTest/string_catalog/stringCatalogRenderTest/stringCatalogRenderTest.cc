@@ -648,7 +648,7 @@ TEST_F(stringCatalogRenderTest, integer_conversion_matches_standard_library)
     // Pre-Assert
 
     // Act
-    for (index = 0; index < (sizeof(signed_values) / sizeof(signed_values[0])); index++)
+    for (index = 0; index < (CPLAT_COUNTOF(signed_values)); index++)
     {
         values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_INT64;
         values[0].value.int64_value = signed_values[index];
@@ -660,7 +660,7 @@ TEST_F(stringCatalogRenderTest, integer_conversion_matches_standard_library)
         memcpy(actual_signed[index], dest, sizeof(dest));
     }
 
-    for (index = 0; index < (sizeof(unsigned_values) / sizeof(unsigned_values[0])); index++)
+    for (index = 0; index < (CPLAT_COUNTOF(unsigned_values)); index++)
     {
         values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_UINT64;
         values[0].value.uint64_value = unsigned_values[index];
@@ -678,7 +678,7 @@ TEST_F(stringCatalogRenderTest, integer_conversion_matches_standard_library)
         memcpy(actual_hex[index], dest, sizeof(dest));
     }
 
-    for (index = 0; index < (sizeof(error_values) / sizeof(error_values[0])); index++)
+    for (index = 0; index < (CPLAT_COUNTOF(error_values)); index++)
     {
         values[0].kind = CPLAT_STRING_CATALOG_ARGUMENT_KIND_ERROR_CODE;
         values[0].value.error_code_value = error_values[index];
@@ -691,13 +691,13 @@ TEST_F(stringCatalogRenderTest, integer_conversion_matches_standard_library)
     }
 
     // Assert
-    for (index = 0; index < (sizeof(signed_values) / sizeof(signed_values[0])); index++)
+    for (index = 0; index < (CPLAT_COUNTOF(signed_values)); index++)
     {
         // [確認_正常系 回数=13] - 符号付き 64 bit 整数を展開した actual_signed[index] が expected_signed[index] と一致すること。(自前の整数変換が標準ライブラリの 10 進表現と一致することの確認)
         EXPECT_STREQ(expected_signed[index], actual_signed[index]);
     }
 
-    for (index = 0; index < (sizeof(unsigned_values) / sizeof(unsigned_values[0])); index++)
+    for (index = 0; index < (CPLAT_COUNTOF(unsigned_values)); index++)
     {
         // [確認_正常系 回数=7] - 符号なし 64 bit 整数を展開した actual_unsigned[index] が expected_unsigned[index] と一致すること。(自前の整数変換が標準ライブラリの 10 進表現と一致することの確認)
         EXPECT_STREQ(expected_unsigned[index], actual_unsigned[index]);
@@ -705,7 +705,7 @@ TEST_F(stringCatalogRenderTest, integer_conversion_matches_standard_library)
         EXPECT_STREQ(expected_hex[index], actual_hex[index]);
     }
 
-    for (index = 0; index < (sizeof(error_values) / sizeof(error_values[0])); index++)
+    for (index = 0; index < (CPLAT_COUNTOF(error_values)); index++)
     {
         // [確認_正常系 回数=5] - エラー コードを展開した actual_error[index] が expected_error[index] と一致すること。(10 進数と 16 進数の併記が標準ライブラリの書式と一致することの確認)
         EXPECT_STREQ(expected_error[index], actual_error[index]);

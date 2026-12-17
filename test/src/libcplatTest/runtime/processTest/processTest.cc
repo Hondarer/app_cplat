@@ -1763,7 +1763,8 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
     char tool_arg[] = "tool";
     char empty_arg[] = "";
     char slash_arg[] = "/custom/tool";
-    char too_long_name[NAME_MAX + 2] = {};
+    constexpr size_t kTooLongNameSize = NAME_MAX + 2U;
+    char too_long_name[kTooLongNameSize] = {};
     char path_trail[] = "PATH=/a:";
     char path_lead[] = "PATH=:/a";
     char path_mid[] = "PATH=/a::/b";
@@ -3412,7 +3413,7 @@ static void init_identity_test_token(cplat_account_token *token)
     token->uid = 1234;
     token->gid = 5678;
     token->groups = identity_test_groups;
-    token->group_count = sizeof(identity_test_groups) / sizeof(identity_test_groups[0]);
+    token->group_count = CPLAT_COUNTOF(identity_test_groups);
     token->name = identity_test_name;
     token->home = identity_test_home;
     token->shell = identity_test_shell;
@@ -6048,7 +6049,7 @@ TEST(processTest, BatchFileRejectsSpecialCharacters)
                                          "a\rb",
                                          "a\nb",
                                          "a\" & echo INJECTED & rem"};
-    const size_t count = sizeof(rejected_args) / sizeof(rejected_args[0]);
+    const size_t count = CPLAT_COUNTOF(rejected_args);
     std::vector<int> results;
     char arg0[] = "C:\\work\\run.bat";
     char path_with_amp[] = "C:\\work&co\\run.bat";
