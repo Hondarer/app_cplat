@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-17 18:19:27 JST
+最終更新日時: 2026-12-17 19:33:44 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-line-buffer-overview.md`、`261215-cplat-line-buffer-design.md`、`261215-cplat-line-buffer-discussion.md`、`261215-cplat-line-buffer-lightadr.md` (削除あり)
@@ -37,10 +37,17 @@ CI 49497729181 (root 4e315e39) の ol8 のジョブで、`ipcClientTest.ClientOp
 
 2026-12-17 に、CI 49966541317 (root 256ea644) の ol10 のジョブで、同じテストが同じメッセージ (`sync_linux.c` の 255 行目) で異常終了し、再発しました。一過性ではないものとして、原因を調べます。
 
+2026-12-17 に kiro-cli で原因を調べ、再現しました (`--gtest_repeat=4000` を 16 並列で、12 プロセスが同じメッセージで異常終了)。原因は製品コードではなく、テスト基盤にあります。
+
+- 異常終了するのは、`TearDown` の `cplat_ipc_server_dispose` が破棄する `server->lock` です。gdb で見た mutex は、ロックされておらず (`__lock=0`、`__owner=0`)、利用数 `__nusers` が -1 にずれていました。lock を取らない unlock が 1 回あったため、`pthread_mutex_destroy` が EBUSY を返しています。
+- `SetUp` が起動したサーバーの io スレッドは、テストの本体と並行して `cplat_local_lock_lock(server->lock, cplat_timespan_infinity())` と unlock を繰り返します。テストの本体の終わりで `NiceMock<Mock_cplat>` を破棄する途中に io スレッドが mock の呼び出し口を通ると、`ON_CALL` が消えた mock が呼ばれます。`cplat_timespan_infinity()` が {0, 0} を、`cplat_local_lock_lock` が何もせずに 0 を返すため、lock を取らないまま、実体の unlock を呼びます (CI で出た uninteresting call の警告 2 回に当たります)。
+- mock の呼び出し口は `if (_mock_cplat != nullptr) _mock_cplat->...` の形で、登録の側の競合は対策済みですが、登録の解除の側の競合は対策されていません。
+- テストの先頭でサーバーを止める修正 (`stop_server()`) を一時的に当てると、12 並列で 2000 回ずつ実行して全件が成功しました。ただし、`ipcClientTest.cc` には、サーバーの稼働中に `NiceMock<Mock_cplat>` を作るテストがほかに 5 つあり、同じ競合が潜んでいます。
+
 ### 影響範囲とリスク
 
-影響範囲は cplat の ipc の持続接続 (`cplat_ipc_client_open` と、試験の `cplat_ipc_server_dispose`) です。製品コードで使用中の排他を破棄する経路があれば、利用側のプロセスが異常終了します。試験だけの問題であっても、CI が不定期に失敗し、再実行に約 3 時間かかります。
+製品コードへの影響はありません。影響範囲は、サーバーやスレッドを動かしたまま mock を作って破棄するテストです (cplat の ipcClientTest のほか、同じ形のテストが他の mock にもあれば同様)。CI が不定期に失敗し、再実行に約 3 時間かかります。
 
 ### 推奨される対応策
 
-`cplat_ipc_client_open` の排他の作成に失敗した経路と、試験の `TearDown` の `cplat_ipc_server_dispose` が破棄する排他を調べ、`pthread_mutex_destroy` が失敗する条件 (EBUSY) を特定します。排他の作成の失敗を注入した試験の中で、サーバー側のスレッドが同じ mock の注入を消費していないかも確かめます。再現には、ol8 のコンテナーで ipcClientTest を繰り返し実行します。
+根本の対策として、mock の呼び出し口で実行中の呼び出しを数え、mock のデストラクターが登録を解除した後に、その数が 0 になるまで待つようにします。mock の呼び出し口は `framework/testfw` のマクロとラッパーで作られるため、testfw の共通の改修になり、cplat 以外の mock にも効きます。根本の対策を入れるまでの間は、サーバーの稼働中に mock を作るテストで、mock を作る前にサーバーを止めることで回避できます。
