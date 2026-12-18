@@ -17,7 +17,7 @@ int delegate_real_cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffe
 }
 
 MOCK_WEAK_IMPL(int, cplat_prompt_readline_fmt_at, cplat_prompt *p, cplat_line_buffer *line, const char *file,
-               int source_line, const char *fmt, ...)
+               int source_line, CPLAT_PRINTF_FORMAT_STRING const char *fmt, ...)
 {
     int mock_ret = 0;
     va_list args;

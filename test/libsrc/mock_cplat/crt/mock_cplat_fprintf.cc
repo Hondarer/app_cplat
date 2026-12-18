@@ -12,7 +12,7 @@ int delegate_real_cplat_fprintf(FILE *stream, const char *format, ...)
     return real_fn(stream, "%s", format);
 }
 
-MOCK_WEAK_IMPL(int, cplat_fprintf, FILE *stream, const char *format, ...)
+MOCK_WEAK_IMPL(int, cplat_fprintf, FILE *stream, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int mock_ret = -1;
 

@@ -14,7 +14,8 @@ int delegate_real_cplat_vsnprintf(char *dest, size_t dest_size, const char *form
 
 // mock_cplat_expand_format は mock_cplat_expand_format.cc で定義する
 
-MOCK_WEAK_IMPL(int, cplat_vsnprintf, char *dest, size_t dest_size, const char *format, va_list args)
+MOCK_WEAK_IMPL(int, cplat_vsnprintf, char *dest, size_t dest_size, CPLAT_PRINTF_FORMAT_STRING const char *format,
+               va_list args)
 {
     int mock_ret = -1;
 

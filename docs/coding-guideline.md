@@ -1736,6 +1736,10 @@ cplat と cplat に依存する app は、処理系ごとに書き方が変わ�
 ヘッダーの分担と各マクロの仕様は、[`attribute.md`](../prod/include/cplat/base/attribute.md)、[`macro.md`](../prod/include/cplat/base/macro.md)、[`compiler.md`](../prod/include/cplat/base/compiler.md) を参照してください。
 
 - printf 形式または scanf 形式の書式を受け取る関数の宣言には、`CPLAT_PRINTF_FORMAT` または `CPLAT_SCANF_FORMAT` を付けます。書式の引数には、`CPLAT_PRINTF_FORMAT_STRING` または `CPLAT_SCANF_FORMAT_STRING` を付けます。
+- 書式の引数の注釈 (`CPLAT_PRINTF_FORMAT_STRING`、`CPLAT_SCANF_FORMAT_STRING`、testfw の `TESTFW_PRINTF_FORMAT_STRING`) は、宣言と定義の両方に付けます。MSVC の `/analyze` は、宣言と定義で注釈がそろわないと C28251 を出します。
+    - 宣言に注釈がある関数を mock や stub のライブラリが定義する場合 (`MOCK_WEAK_IMPL(...)` の引数の並びや、stub の関数の定義) も、その定義に同じ注釈を付けます。
+    - 書式の検査の属性 (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`) は、宣言だけに付けます。定義には付けません。
+    - mock のクラスのメソッドの宣言 (`MOCK_METHOD` など) と、`delegate_real_*` のような委譲の関数には、注釈も属性も付けません。
 - `switch` の意図した fallthrough には `CPLAT_FALLTHROUGH;` を書きます。コメントだけで示しません。
 - 処理系の属性 (`__attribute__((format(...)))`、`__attribute__((fallthrough))`、`__attribute__((noinline))` など) を直接書きません。
 - 配列の要素数、トークンの文字列化と連結、メンバーの大きさには、`macro.h` のマクロを使います。
@@ -1749,6 +1753,14 @@ cplat と cplat に依存する app は、処理系ごとに書き方が変わ�
 git grep --recurse-submodules -nE '__attribute__\(\((format|fallthrough|noinline|always_inline|noreturn)' -- app ':!app/cplat/prod/include/cplat/base/attribute.h' ':!app/cjson' ':!app/lua' ':!app/openssl' ':!app/sqlite' ':!app/zlib'
 git grep --recurse-submodules -nE '/\* *fall ?through' -- app ':!app/cjson' ':!app/lua' ':!app/openssl' ':!app/sqlite' ':!app/zlib'
 ```
+
+書式の引数の注釈の付け漏れは、次のコマンドで探します。書式の引数を受け取る定義 (`delegate_real_*` の関数、`static` の関数、mock の補助関数を除く) のうち、注釈のない行を出力します。結果が 0 件であることを確かめます。
+
+```bash
+find app/cplat/prod/libsrc app/cplat/test/libsrc app/porter/prod/libsrc app/porter/test/libsrc app/struct-meta/prod/libsrc app/override-sample/prod/libsrc framework/testfw/libsrc/mock_libc framework/testfw/libsrc/test_com \( -name '*.c' -o -name '*.cc' \) -print0 | xargs -0 awk '/delegate_real_/{d=1} /^\{/{d=0} d==0 && /const char \*(format|fmt), *(\.\.\.|va_list)/ && !/FORMAT_STRING|static |expand_format/ {print FILENAME ":" FNR ": " $0}'
+```
+
+このコマンドは、書式の引数の名前が `format` または `fmt` で、直後が `...` または `va_list` の定義を対象にします。別の名前や並びの定義を追加した場合は、宣言の注釈と定義を目視でも照合します。
 
 ## 整数演算の安全性
 

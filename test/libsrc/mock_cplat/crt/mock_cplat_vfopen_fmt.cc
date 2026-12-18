@@ -12,7 +12,8 @@ FILE *delegate_real_cplat_vfopen_fmt(const char *modes, cplat_error *detail_out,
     return real_fn(modes, detail_out, format, args);
 }
 
-MOCK_WEAK_IMPL(FILE *, cplat_vfopen_fmt, const char *modes, cplat_error *detail_out, const char *format, va_list args)
+MOCK_WEAK_IMPL(FILE *, cplat_vfopen_fmt, const char *modes, cplat_error *detail_out,
+               CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
 {
     FILE *mock_ret = nullptr;
 

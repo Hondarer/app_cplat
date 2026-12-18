@@ -20,7 +20,7 @@
  *  | MSVC       | COMPILER_MSVC    | "MSVC"        | _MSC_VER の値 (例: 1943)            |
  *  | その他     | COMPILER_UNKNOWN | "Unknown"     | 0                                   |
  *
- *  @section        usage 使用例
+ *  @section        compiler_usage 使用例
     @code{.c}
     #include <cplat/base/compiler.h>
 

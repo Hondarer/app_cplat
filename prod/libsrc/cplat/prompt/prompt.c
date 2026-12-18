@@ -246,7 +246,7 @@ int cplat_prompt_readline_with_initial_at(cplat_prompt *p, cplat_line_buffer *li
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffer *line, const char *file, int source_line,
-                                 const char *fmt, ...)
+                                 CPLAT_PRINTF_FORMAT_STRING const char *fmt, ...)
 {
     va_list ap;
     int needed;

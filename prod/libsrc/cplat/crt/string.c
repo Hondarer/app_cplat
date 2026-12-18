@@ -440,7 +440,7 @@ int cplat_wcscpy(wchar_t *dest, const size_t dest_size, const wchar_t *src)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_vsscanf(const char *buffer, const char *format, va_list args)
+int cplat_vsscanf(const char *buffer, CPLAT_SCANF_FORMAT_STRING const char *format, va_list args)
 {
     /* 境界外への書き込みに直結する書式は、標準の関数を呼ぶ前に拒否する。入力を読まず、格納先も変更しない。 */
     if (format != NULL && scanf_format_is_rejected(format) != 0)
@@ -453,7 +453,7 @@ int cplat_vsscanf(const char *buffer, const char *format, va_list args)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_sscanf(const char *buffer, const char *format, ...)
+int cplat_sscanf(const char *buffer, CPLAT_SCANF_FORMAT_STRING const char *format, ...)
 {
     va_list args;
     int result;

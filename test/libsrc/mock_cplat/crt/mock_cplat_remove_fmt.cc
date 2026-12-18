@@ -12,7 +12,7 @@ int delegate_real_cplat_remove_fmt(cplat_error *detail_out, const char *format, 
     return real_fn(detail_out, "%s", format);
 }
 
-MOCK_WEAK_IMPL(int, cplat_remove_fmt, cplat_error *detail_out, const char *format, ...)
+MOCK_WEAK_IMPL(int, cplat_remove_fmt, cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int mock_ret = -1;
 

@@ -17,7 +17,8 @@
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_vformat_path(char *path, const size_t path_size, const char *format, va_list args, int *error_out)
+int cplat_internal_vformat_path(char *path, const size_t path_size, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                va_list args, int *error_out)
 {
     int ret;
 

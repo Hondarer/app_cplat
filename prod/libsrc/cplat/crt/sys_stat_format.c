@@ -20,7 +20,8 @@
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, va_list args)
+int cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                    va_list args)
 {
     char *filename;
     int format_error;
@@ -51,7 +52,7 @@ int cplat_vstat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char 
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, ...)
+int cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int result;
     va_list args;
@@ -65,7 +66,7 @@ int cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_vmkdir_fmt(cplat_error *detail_out, const char *format, va_list args)
+int cplat_vmkdir_fmt(cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
 {
     char *filename;
     int format_error;
@@ -91,7 +92,7 @@ int cplat_vmkdir_fmt(cplat_error *detail_out, const char *format, va_list args)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_mkdir_fmt(cplat_error *detail_out, const char *format, ...)
+int cplat_mkdir_fmt(cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int result;
     va_list args;

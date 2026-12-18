@@ -14,7 +14,9 @@
  *
  *  @section        format_check 書式の検査マクロ
  *
- *  printf 形式と scanf 形式の書式を受け取る関数の宣言に付けます。\n
+ *  printf 形式と scanf 形式の書式を受け取る関数に付けます。\n
+ *  書式の検査の属性 (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`) は、宣言だけに付けます。\n
+ *  書式の引数の型の前の注釈 (`CPLAT_PRINTF_FORMAT_STRING`、`CPLAT_SCANF_FORMAT_STRING`) は、宣言と定義の両方に付けます。\n
  *  `va_list` を受け取る関数は、`first_arg_index` に `0` を指定します。
  *
  *  Table: 書式の検査マクロ
@@ -27,7 +29,8 @@
  *  | `CPLAT_SCANF_FORMAT_STRING`                          | 書式の引数の型の前       | (空)                                                                | `_Scanf_format_string_`  | (空)   |
  *
  *  MSVC の SAL の注釈は、コード分析 (`/analyze`) を有効にしたビルドでだけ検査されます。\n
- *  `/analyze` を使わないビルドでは、書式の意図を宣言に残す役割になります。
+ *  `/analyze` を使わないビルドでは、書式の意図を宣言に残す役割になります。\n
+ *  `/analyze` は、宣言と定義で注釈がそろわないと C28251 を出します。
  *
  *  @section        fallthrough fallthrough マクロ
  *
@@ -69,7 +72,7 @@
  *  | -------------------- | --------------- | -------------- | -------------------- | ------ |
  *  | CPLAT_THREAD_LOCAL   | `_Thread_local` | `thread_local` | `__declspec(thread)` | (空)   |
  *
- *  @section        usage 使用例
+ *  @section        attribute_usage 使用例
     @code{.c}
     #include <cplat/base/attribute.h>
     #include <cplat/crt/stdio.h>
@@ -85,6 +88,12 @@
     }
 
     int sample_log(CPLAT_PRINTF_FORMAT_STRING const char *format, ...) CPLAT_PRINTF_FORMAT(1, 2);
+
+    int sample_log(CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+    {
+        (void)format;
+        return 0;
+    }
 
     int sample_classify(int value)
     {
@@ -158,9 +167,12 @@
      */
     #define CPLAT_SCANF_FORMAT(format_index, first_arg_index)
 
-    #define CPLAT_PRINTF_FORMAT_STRING /**< printf 形式の書式の引数の型の前に置く注釈です。MSVC では SAL の `_Printf_format_string_` に展開されます。 */
-    #define CPLAT_SCANF_FORMAT_STRING /**< scanf 形式の書式の引数の型の前に置く注釈です。MSVC では SAL の `_Scanf_format_string_` に展開されます。 */
-    #define CPLAT_FALLTHROUGH /**< `switch` の意図した fallthrough を示します。`CPLAT_FALLTHROUGH;` と文として書きます。 */
+    /** printf 形式の書式の引数の型の前に置く注釈です。MSVC では SAL の `_Printf_format_string_` に展開されます。 */
+    #define CPLAT_PRINTF_FORMAT_STRING
+    /** scanf 形式の書式の引数の型の前に置く注釈です。MSVC では SAL の `_Scanf_format_string_` に展開されます。 */
+    #define CPLAT_SCANF_FORMAT_STRING
+    /** `switch` の意図した fallthrough を示します。`CPLAT_FALLTHROUGH;` と文として書きます。 */
+    #define CPLAT_FALLTHROUGH
 #else                         /* !DOXYGEN */
     #if defined(COMPILER_GCC) || defined(__clang__)
         #define CPLAT_PRINTF_FORMAT(format_index, first_arg_index) \
@@ -200,9 +212,12 @@
 #endif /* DOXYGEN */
 
 #ifdef DOXYGEN
-    #define CPLAT_FORCE_INLINE /**< インライン展開を強制します。コンパイラに応じた属性に展開されます。 */
-    #define CPLAT_NO_INLINE    /**< インライン展開を抑制します。コンパイラに応じた属性に展開されます。 */
-    #define CPLAT_NO_RETURN    /**< 関数が呼び出し元へ戻らないことを示します。コンパイラに応じた属性に展開されます。 */
+    /** インライン展開を強制します。コンパイラに応じた属性に展開されます。 */
+    #define CPLAT_FORCE_INLINE
+    /** インライン展開を抑制します。コンパイラに応じた属性に展開されます。 */
+    #define CPLAT_NO_INLINE
+    /** 関数が呼び出し元へ戻らないことを示します。コンパイラに応じた属性に展開されます。 */
+    #define CPLAT_NO_RETURN
 #else                          /* !DOXYGEN */
     #if defined(COMPILER_GCC)
         #define CPLAT_FORCE_INLINE inline __attribute__((always_inline))
@@ -220,7 +235,8 @@
 #endif     /* DOXYGEN */
 
 #ifdef DOXYGEN
-    #define CPLAT_THREAD_LOCAL /**< スレッドごとに独立した記憶域を定義します。 */
+    /** スレッドごとに独立した記憶域を定義します。 */
+    #define CPLAT_THREAD_LOCAL
 #else                          /* !DOXYGEN */
     #if defined(COMPILER_MSVC)
         #define CPLAT_THREAD_LOCAL __declspec(thread)

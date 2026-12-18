@@ -12,7 +12,8 @@ int delegate_real_cplat_vmkdir_fmt(cplat_error *detail_out, const char *format, 
     return real_fn(detail_out, format, args);
 }
 
-MOCK_WEAK_IMPL(int, cplat_vmkdir_fmt, cplat_error *detail_out, const char *format, va_list args)
+MOCK_WEAK_IMPL(int, cplat_vmkdir_fmt, cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format,
+               va_list args)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 

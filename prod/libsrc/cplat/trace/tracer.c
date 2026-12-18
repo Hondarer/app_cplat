@@ -863,7 +863,7 @@ int cplat_tracer_write_at(cplat_tracer *handle, const cplat_trace_level level, c
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_vwritef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
-                            const char *format, va_list args)
+                            CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
 {
     char buf[CPLAT_TRACER_MESSAGE_SIZE];
     int ret;
@@ -901,7 +901,7 @@ int cplat_tracer_vwritef_at(cplat_tracer *handle, const cplat_trace_level level,
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_writef_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
-                           const char *format, ...)
+                           CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     va_list args;
     int ret;
@@ -983,7 +983,8 @@ int cplat_tracer_write_hex_at(cplat_tracer *handle, const cplat_trace_level leve
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
-                                const void *data, const size_t size, const char *format, va_list args)
+                                const void *data, const size_t size, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                va_list args)
 {
     char label[CPLAT_TRACER_MESSAGE_SIZE];
     int ret;
@@ -1029,7 +1030,7 @@ int cplat_tracer_vwrite_hexf_at(cplat_tracer *handle, const cplat_trace_level le
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_tracer_write_hexf_at(cplat_tracer *handle, const cplat_trace_level level, const cplat_utc_time *timestamp,
-                               const void *data, const size_t size, const char *format, ...)
+                               const void *data, const size_t size, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     va_list args;
     int ret;

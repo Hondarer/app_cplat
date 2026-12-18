@@ -14,7 +14,8 @@ int delegate_real_cplat_tracer_write_hexf_at(cplat_tracer *handle, cplat_trace_l
 }
 
 MOCK_WEAK_IMPL(int, cplat_tracer_write_hexf_at, cplat_tracer *handle, cplat_trace_level level,
-               const cplat_utc_time *timestamp, const void *data, size_t size, const char *format, ...)
+               const cplat_utc_time *timestamp, const void *data, size_t size,
+               CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int mock_ret = 0;
 

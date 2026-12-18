@@ -12,7 +12,8 @@ int delegate_real_cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out
     return real_fn(buf, detail_out, "%s", format);
 }
 
-MOCK_WEAK_IMPL(int, cplat_stat_fmt, cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, ...)
+MOCK_WEAK_IMPL(int, cplat_stat_fmt, cplat_file_stat_t *buf, cplat_error *detail_out,
+               CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 

@@ -19,7 +19,8 @@
 
 /* Doxygen コメントは、宣言に記載 */
 
-FILE *cplat_vfopen_fmt(const char *modes, cplat_error *detail_out, const char *format, va_list args)
+FILE *cplat_vfopen_fmt(const char *modes, cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                       va_list args)
 {
     char *filename;
     int format_error;
@@ -53,7 +54,7 @@ FILE *cplat_vfopen_fmt(const char *modes, cplat_error *detail_out, const char *f
 
 /* Doxygen コメントは、宣言に記載 */
 
-FILE *cplat_fopen_fmt(const char *modes, cplat_error *detail_out, const char *format, ...)
+FILE *cplat_fopen_fmt(const char *modes, cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     FILE *result;
     va_list args;
@@ -67,7 +68,7 @@ FILE *cplat_fopen_fmt(const char *modes, cplat_error *detail_out, const char *fo
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_vremove_fmt(cplat_error *detail_out, const char *format, va_list args)
+int cplat_vremove_fmt(cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
 {
     char *filename;
     int format_error;
@@ -95,7 +96,7 @@ int cplat_vremove_fmt(cplat_error *detail_out, const char *format, va_list args)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_remove_fmt(cplat_error *detail_out, const char *format, ...)
+int cplat_remove_fmt(cplat_error *detail_out, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int result;
     va_list args;

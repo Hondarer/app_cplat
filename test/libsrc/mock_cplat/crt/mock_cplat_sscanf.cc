@@ -9,7 +9,7 @@ int delegate_real_cplat_sscanf(const char *buffer, const char *format, va_list a
     return real_fn(buffer, format, args);
 }
 
-MOCK_WEAK_IMPL(int, cplat_sscanf, const char *buffer, const char *format, ...)
+MOCK_WEAK_IMPL(int, cplat_sscanf, const char *buffer, CPLAT_SCANF_FORMAT_STRING const char *format, ...)
 {
     int mock_ret = 0;
     va_list args;

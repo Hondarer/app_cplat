@@ -15,7 +15,7 @@ int delegate_real_cplat_snprintf(char *dest, size_t dest_size, const char *forma
     return real_fn(dest, dest_size, "%s", format);
 }
 
-MOCK_WEAK_IMPL(int, cplat_snprintf, char *dest, size_t dest_size, const char *format, ...)
+MOCK_WEAK_IMPL(int, cplat_snprintf, char *dest, size_t dest_size, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int mock_ret = -1;
     std::vector<char> buf;

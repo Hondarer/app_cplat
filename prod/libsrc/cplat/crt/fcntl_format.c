@@ -19,7 +19,8 @@
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_vopen_fmt(const int flags, const int mode, cplat_error *detail_out, const char *format, va_list args)
+int cplat_vopen_fmt(const int flags, const int mode, cplat_error *detail_out,
+                    CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
 {
     char *filename;
     int format_error;
@@ -47,7 +48,8 @@ int cplat_vopen_fmt(const int flags, const int mode, cplat_error *detail_out, co
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_open_fmt(const int flags, const int mode, cplat_error *detail_out, const char *format, ...)
+int cplat_open_fmt(const int flags, const int mode, cplat_error *detail_out,
+                   CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int result;
     va_list args;

@@ -36,7 +36,10 @@ Table: 書式の検査のマクロ
 
 - `format_index` と `first_arg_index` は、1 始まりの引数の位置です。`va_list` を受け取る関数は、`first_arg_index` に `0` を指定します。
 - MSVC の SAL の注釈は、コード分析 (`/analyze`) を有効にしたビルドでだけ検査されます。`/analyze` を使わないビルドでは、書式の意図を宣言に残す役割になり、警告は増えません。
-- mock の宣言 (`mock_cplat` など) には、属性も注釈も付けません。
+- 書式の注釈 (`CPLAT_PRINTF_FORMAT_STRING`、`CPLAT_SCANF_FORMAT_STRING`) は、宣言と定義の両方の書式の引数に付けます。MSVC の `/analyze` は、宣言と定義で注釈がそろわないと C28251 (宣言と定義で注釈が一致しない) を出します。
+- 書式の検査の属性 (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`) は、宣言だけに付けます。定義には付けません。
+- 宣言に注釈がある関数を mock や stub のライブラリが定義する場合 (`MOCK_WEAK_IMPL(...)` の引数の並びや、stub の関数の定義) も、その定義に同じ注釈を付けます。
+- mock のクラスのメソッドの宣言 (`MOCK_METHOD` など) と、`delegate_real_*` のような委譲の関数には、属性も注釈も付けません。
 
 ## fallthrough
 
@@ -85,8 +88,14 @@ CPLAT_NO_INLINE void debug_dump(const char *msg)
     cplat_fprintf(stderr, "%s\n", msg);
 }
 
-/* 書式を受け取る関数: 引数の型の前に注釈、宣言の末尾に属性を付ける。 */
+/* 書式を受け取る関数: 宣言と定義の引数の型の前に注釈、宣言の末尾だけに属性を付ける。 */
 int sample_log(CPLAT_PRINTF_FORMAT_STRING const char *format, ...) CPLAT_PRINTF_FORMAT(1, 2);
+
+int sample_log(CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+{
+    (void)format;
+    return 0;
+}
 
 int sample_classify(int value)
 {

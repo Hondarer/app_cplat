@@ -404,7 +404,7 @@ int cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, cp
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_pinned_prompt_readline_fmt_at(cplat_pinned_prompt *screen, cplat_line_buffer *line, const char *file,
-                                        int source_line, const char *fmt, ...)
+                                        int source_line, CPLAT_PRINTF_FORMAT_STRING const char *fmt, ...)
 {
     va_list ap;
     int rc;
@@ -514,7 +514,8 @@ int cplat_pinned_prompt_write(cplat_pinned_prompt *screen, cplat_pinned_prompt_c
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_pinned_prompt_printf(cplat_pinned_prompt *screen, cplat_pinned_prompt_channel channel, const char *fmt, ...)
+int cplat_pinned_prompt_printf(cplat_pinned_prompt *screen, cplat_pinned_prompt_channel channel,
+                               CPLAT_PRINTF_FORMAT_STRING const char *fmt, ...)
 {
     va_list ap;
     va_list ap_copy;

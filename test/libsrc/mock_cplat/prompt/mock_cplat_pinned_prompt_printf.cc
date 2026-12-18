@@ -19,7 +19,7 @@ int delegate_real_cplat_pinned_prompt_printf(cplat_pinned_prompt *screen, cplat_
 }
 
 MOCK_WEAK_IMPL(int, cplat_pinned_prompt_printf, cplat_pinned_prompt *screen, cplat_pinned_prompt_channel channel,
-               const char *fmt, ...)
+               CPLAT_PRINTF_FORMAT_STRING const char *fmt, ...)
 {
     int mock_ret = -1;
     std::vector<char> buf;

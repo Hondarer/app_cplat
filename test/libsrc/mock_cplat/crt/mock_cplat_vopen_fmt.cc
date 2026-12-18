@@ -12,7 +12,8 @@ int delegate_real_cplat_vopen_fmt(int flags, int mode, cplat_error *detail_out, 
     return real_fn(flags, mode, detail_out, format, args);
 }
 
-MOCK_WEAK_IMPL(int, cplat_vopen_fmt, int flags, int mode, cplat_error *detail_out, const char *format, va_list args)
+MOCK_WEAK_IMPL(int, cplat_vopen_fmt, int flags, int mode, cplat_error *detail_out,
+               CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
 {
     int mock_ret = -1;
 

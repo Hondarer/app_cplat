@@ -31,7 +31,7 @@
  *
  *  `CPLAT_SIZEOF_MEMBER(type, member)` は、構造体のメンバーの大きさを `size_t` の整数定数式で返します。
  *
- *  @section        usage 使用例
+ *  @section        macro_usage 使用例
     @code{.c}
     #include <cplat/base/macro.h>
 

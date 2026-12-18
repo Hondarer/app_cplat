@@ -535,7 +535,7 @@ int cplat_rename(const char *oldpath, const char *newpath, cplat_error *detail_o
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_fprintf(FILE *stream, const char *format, ...)
+int cplat_fprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     int result;
     va_list args;
@@ -549,7 +549,7 @@ int cplat_fprintf(FILE *stream, const char *format, ...)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_vfprintf(FILE *stream, const char *format, va_list args)
+int cplat_vfprintf(FILE *stream, CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
 {
 #if defined(PLATFORM_WINDOWS)
     return vfprintf_s(stream, format, args);
@@ -582,7 +582,7 @@ int64_t cplat_ftell(FILE *stream)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_snprintf(char *dest, const size_t dest_size, const char *format, ...)
+int cplat_snprintf(char *dest, const size_t dest_size, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
 {
     va_list args;
     int result;
@@ -596,7 +596,7 @@ int cplat_snprintf(char *dest, const size_t dest_size, const char *format, ...)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_vsnprintf(char *dest, const size_t dest_size, const char *format, va_list args)
+int cplat_vsnprintf(char *dest, const size_t dest_size, CPLAT_PRINTF_FORMAT_STRING const char *format, va_list args)
 {
     int needed;
 
