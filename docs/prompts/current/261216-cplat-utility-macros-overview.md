@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-19 06:10:59 JST
+最終更新日時: 2026-12-19 06:13:35 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -39,14 +39,14 @@
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
     - ✅ 2.3. Q-029 の解決後の残懸念の再確認と合意版 (版 6) の記録
     - ✅ 2.4. Q-030 の解決後の残懸念の再確認と合意版 (版 7) の記録
-- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 属性を付けた場合に新しく出る警告の件数の測定 (一時ディレクトリへ複製したソースで測る。[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) と [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) の回答による) (kiro-cli に委譲。`--trust-all-tools` で起動)。6 関数の新しい警告は 0 件。最終仕様の「新しく出る警告」に記載
     - ✅ 3.2. 最終仕様 (`261216-cplat-utility-macros-design.md`) の作成
     - ✅ 3.3. 受入条件と整合性の確認
     - ✅ 3.4. 最終仕様の承認の受付 (第 2 ゲート)
     - ✅ 3.5. Q-030 による最終仕様の改訂 (定義への注釈、Doxygen の記述、受入条件 A-9、WBS 4.8)
-    - 🔁️ 3.6. 改訂した最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
-- 🚫 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
+    - ✅ 3.6. 改訂した最終仕様の承認の受付 (第 2 ゲート)
+- 🔁️ 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
     - ✅ 4.1. `attribute.h` と `macro.h` の新設、`compiler.h` からの移動と改名 (`app/cplat/prod/include/cplat/base/`) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.2. cplat の公開ヘッダーの直書きの置き換え、付け漏れの関数への属性の付与、改名と移動の利用箇所の移行 (cplat) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.3. cplat に依存する app の移行と、新しく出た警告の解消 (porter、override-sample、struct-meta の生成器を含む、string-catalog-sample ほか) (kiro-cli に委譲。`--trust-all-tools` で起動)
@@ -54,7 +54,7 @@
     - ✅ 4.5. 規範と文書の更新 (cplat の規範と文書、共通の規範) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.6. 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL)
     - ✅ 4.7. Windows での確認 (Windows 側のセッション。7 か所の `make` と `make test`、MSVC の C と C++ での展開の確認)
-    - 🚫 4.8. Doxygen の警告 (CI の `docs-warns`) と、MSVC の `/analyze` の C28251 の解消。停止理由: 書式の注釈を定義にも付けるかの判断待ち ([Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか))
+    - 🔁️ 4.8. 書式の注釈の定義への付与と、Doxygen の記述の修正 (Doxygen の警告と MSVC の `/analyze` の C28251 の解消)。変更した app の `make` と `make test` (WSL と Windows) (kiro-cli に委譲。`--trust-all-tools` で起動) ← **CURRENT**
     - ⏸️ 4.9. 受入条件との照合と、簡易 ADR の最終確認
     - ⏸️ 4.10. 残課題一覧の整理
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
@@ -214,7 +214,7 @@ Table: 標準の C で書ける便利マクロの候補
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 7 (2026-12-19。Q-001 から Q-030 がすべて解決済み)
 
-最終仕様の合意版 (第 2 ゲート): 2026-12-17 承認 (Q-001 から Q-029 を反映した版。8 関数への属性の付与を含む)。Q-030 を反映した改訂版は承認待ち
+最終仕様の合意版 (第 2 ゲート): 2026-12-17 承認 (Q-001 から Q-029 を反映した版。8 関数への属性の付与を含む)。Q-030 を反映した改訂版は 2026-12-19 承認
 
 更新予定の成果物: 未確定 (候補は「[対象と参照資料](#対象と参照資料)」の対象成果物の行)
 
@@ -240,6 +240,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-18 21:31 | CI の docs のジョブの警告の摘出 | 別案件の CI の実行 50258618840 (ルート 5e24b288) の `docs-warns` に、この案件の変更による Doxygen の警告が出ました。cplat の `doxy_public.warn` と `doxy_internal.warn` に、書式の関数の引数の説明の欠落 (25 件) と、`attribute.h`、`macro.h`、`compiler.h` の節のラベル `usage` の重複があります。porter、struct-meta、override-sample、cplat の `doxy_internal.warn` に、`CPLAT_PRINTF_FORMAT_STRING` を付けた関数の phantom-shadows-internal があります。引数の説明の欠落は、`attribute.h` の DOXYGEN 用の `#define` の本体に書いた `/**< */` の説明が、マクロを展開する説明の欠落の検査で引数へ入るためと、小さな再現で確かめました。phantom-shadows-internal の原因は調べています。受入条件 A-5 (内容のある `.warn` が増えない) に反するため、4.8 の前に扱います |
 | 2026-12-18 22:46 | 4.7 の完了と Q-030 の追加 (版 7) | Windows 側のセッションが、7 か所の `make` と `make test` (すべて終了コード 0、失敗 0) と A-4 の (a)(b)(c) を確かめました。cplat の警告 3 件は前回と同じ表示の警告で、内容のある `.warn` はありません。4.1 から 4.4 を完了にしました。A-4 の `/analyze` で、宣言だけに注釈がある定義に C28251 が出ました。CI の phantom-shadows-internal も、宣言だけに注釈がある関数で出ています。定義にも注釈を付けるかは最終仕様に定めがないため、[Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) を追加し、Doxygen の警告の解消 (4.8) を止めました |
 | 2026-12-19 06:10 | 版 7 の回答の反映、第 1 ゲートの再通過、最終仕様の改訂と第 2 ゲートの提示 | [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) (A) の回答を反映し、LADR-002 を更新しました。6 観点を確認済みとし、第 1 ゲートを再通過しました。最終仕様に、書式の注釈を定義にも付ける規則、注釈を付ける定義の範囲、Doxygen の記述の修正、受入条件 A-9、WBS 4.8 を加え、承認を依頼しました |
+| 2026-12-19 06:13 | 改訂した最終仕様の承認と 4.8 の着手 | ユーザーが対話で改訂した最終仕様を承認しました。書式の注釈の定義への付与と Doxygen の記述の修正 (4.8) を kiro-cli に委譲しました (`--trust-all-tools` で起動) |
 
 ## 反映と検証の記録
 
