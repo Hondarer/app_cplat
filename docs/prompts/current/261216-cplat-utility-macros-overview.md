@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-18 21:31:46 JST
+最終更新日時: 2026-12-18 22:46:26 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -14,7 +14,7 @@
 
 検討 ID: 261216-cplat-utility-macros
 
-検討用 Markdown の版: 6
+検討用 Markdown の版: 7
 
 状態: 実施中
 
@@ -22,7 +22,7 @@
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (候補の洗い出し、処理系ごとの書き方、cplat と porter とルートの app と framework の使用件数、GCC 8.5 での試しのコンパイル。Fable に委譲。結果は「[候補の調査結果](#候補の調査結果)」)
     - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1 の質問 [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)) の作成 (Fable に委譲)
     - ✅ 1.3. ユーザー回答の受付と記録 (版 1。Q-001 から Q-024)
@@ -33,6 +33,7 @@
     - ✅ 1.8. 回答検証、簡易 ADR 反映、WBS 見直し (版 4。全質問の解決)
     - ✅ 1.9. ユーザー回答の受付と記録 (版 5。WBS 3.1 の測定で見つかった [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数))
     - ✅ 1.10. 回答検証、簡易 ADR 反映、最終仕様の対象の関数の見直し (A。2 関数を加えて測り直し、新しい警告は 0 件。LADR-002 と最終仕様を 8 関数に更新)
+    - 🔁️ 1.11. ユーザー回答の受付と記録 (版 7。WBS 4.7 と CI で見つかった [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか))
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ✅ 2.1. 全論点の未解決事項・質問の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
@@ -42,16 +43,17 @@
     - ✅ 3.2. 最終仕様 (`261216-cplat-utility-macros-design.md`) の作成
     - ✅ 3.3. 受入条件と整合性の確認
     - ✅ 3.4. 最終仕様の承認の受付 (第 2 ゲート)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
-    - ⚠️ 4.1. `attribute.h` と `macro.h` の新設、`compiler.h` からの移動と改名 (`app/cplat/prod/include/cplat/base/`) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
-    - ⚠️ 4.2. cplat の公開ヘッダーの直書きの置き換え、付け漏れの関数への属性の付与、改名と移動の利用箇所の移行 (cplat) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
-    - ⚠️ 4.3. cplat に依存する app の移行と、新しく出た警告の解消 (porter、override-sample、struct-meta の生成器を含む、string-catalog-sample ほか) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
-    - ⚠️ 4.4. testfw の書式のマクロの改名 (framework/testfw) (kiro-cli に委譲。`--trust-all-tools` で起動)。未確認: 変更した app のビルドとテスト (4.6 と 4.7 で確かめる)
+- 🚫 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
+    - ✅ 4.1. `attribute.h` と `macro.h` の新設、`compiler.h` からの移動と改名 (`app/cplat/prod/include/cplat/base/`) (kiro-cli に委譲。`--trust-all-tools` で起動)
+    - ✅ 4.2. cplat の公開ヘッダーの直書きの置き換え、付け漏れの関数への属性の付与、改名と移動の利用箇所の移行 (cplat) (kiro-cli に委譲。`--trust-all-tools` で起動)
+    - ✅ 4.3. cplat に依存する app の移行と、新しく出た警告の解消 (porter、override-sample、struct-meta の生成器を含む、string-catalog-sample ほか) (kiro-cli に委譲。`--trust-all-tools` で起動)
+    - ✅ 4.4. testfw の書式のマクロの改名 (framework/testfw) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.5. 規範と文書の更新 (cplat の規範と文書、共通の規範) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.6. 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL)
-    - 🔁️ 4.7. Windows での確認 (Windows 側のセッション。7 か所の `make` と `make test`、MSVC の C と C++ での展開の確認) ← **CURRENT**
-    - ⏸️ 4.8. 受入条件との照合と、簡易 ADR の最終確認
-    - ⏸️ 4.9. 残課題一覧の整理
+    - ✅ 4.7. Windows での確認 (Windows 側のセッション。7 か所の `make` と `make test`、MSVC の C と C++ での展開の確認)
+    - 🚫 4.8. Doxygen の警告 (CI の `docs-warns`) と、MSVC の `/analyze` の C28251 の解消。停止理由: 書式の注釈を定義にも付けるかの判断待ち ([Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか))
+    - ⏸️ 4.9. 受入条件との照合と、簡易 ADR の最終確認
+    - ⏸️ 4.10. 残課題一覧の整理
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
@@ -164,7 +166,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 目的・利用者 | 確認済み | 目的はユーザーの指示 (コンパイラや OS で書き方が変わるマクロの抽象化) で示されています。対象の境界は [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界)、利用者への義務づけは [Q-016](261216-cplat-utility-macros-discussion.md#q-016-規範での使用の義務づけ) |
 | 範囲・境界 | 確認済み | 属性を付ける関数は [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) で 8 関数に決めました。版 1 と版 2 の回答で範囲と移行の範囲を決めました ([LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ)、[LADR-005](261216-cplat-utility-macros-lightadr.md#ladr-005-置かないマクロ)、[LADR-007](261216-cplat-utility-macros-lightadr.md#ladr-007-既存の直書きの移行))。`compiler.h` からの取り込みは Q-028 で決めました |
 | 入力・根拠 | 確認済み | 件数と GCC の動作は「[候補の調査結果](#候補の調査結果)」と「[試しのコンパイルの結果](#試しのコンパイルの結果)」で確認済みです。MSVC の動作は、使い捨ての確認用のソースで実装時に 1 回確かめます (Q-020)。新しく出る警告の件数は、最終仕様の承認の前に WBS 3.1 で測ります (Q-018) |
-| 整合性・依存関係 | 確認済み | 規範の文言と `CPLAT_COUNTOF` の食い違いは [Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) と [Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲)、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義)。置き場所は [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所)。実施中の案件との順序は [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序)。mock は [Q-019](261216-cplat-utility-macros-discussion.md#q-019-mock-の宣言への属性の付与) |
+| 整合性・依存関係 | 未解決 | 書式の注釈を宣言だけに付けると、MSVC の `/analyze` の C28251 と Doxygen の phantom-shadows-internal が出ます。定義にも付けるかを [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) で確かめます。それ以前の根拠: 規範の文言と `CPLAT_COUNTOF` の食い違いは [Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) と [Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲)、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義)。置き場所は [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所)。実施中の案件との順序は [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序)。mock は [Q-019](261216-cplat-utility-macros-discussion.md#q-019-mock-の宣言への属性の付与) |
 | 実現性・例外 | 確認済み | Clang は [Q-004](261216-cplat-utility-macros-discussion.md#q-004-clang-での属性の有効化)、C23 の分岐は [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)、警告の増加は [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) |
 | 受入条件・検証 | 確認済み | [Q-017](261216-cplat-utility-macros-discussion.md#q-017-機械検査の方法)、[Q-020](261216-cplat-utility-macros-discussion.md#q-020-検証方法)、[Q-022](261216-cplat-utility-macros-discussion.md#q-022-置かない候補の記録先) |
 
@@ -201,6 +203,7 @@ Table: 標準の C で書ける便利マクロの候補
 | [Q-027](261216-cplat-utility-macros-discussion.md#q-027-標準-c-の便利マクロの移行範囲) | 標準 C の便利マクロの移行範囲 | 解決済み | Q-009、Q-015、Q-016 | [LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ) |
 | [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) | compiler.h からの取り込み | 解決済み | Q-011、Q-014、Q-025 | [LADR-006](261216-cplat-utility-macros-lightadr.md#ladr-006-置き場所と名前) |
 | [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) | 測定で見つかった属性のない 2 関数 | 解決済み | Q-005、Q-018 | [LADR-002](261216-cplat-utility-macros-lightadr.md#ladr-002-書式検査のマクロ) |
+| [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) | 書式の注釈を関数の定義にも付けるか | 未回答 | Q-005、Q-029 | 未定 |
 
 ## 対象成果物と合意版
 
@@ -232,6 +235,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-18 08:27 | 4.6 の着手 | ユーザーが、WSL の全体のビルドとテストの後に Windows で同じ確認を行う進め方 (A) を選びました。WSL で、framework/testfw、cplat、porter、string-catalog-sample、struct-meta、override-sample、process-orchestration-sample の `make` と `make test` を直列で始めました |
 | 2026-12-18 15:16 | 4.6 の完了と 4.7 の依頼 | WSL で、framework/testfw (315 秒)、cplat (16897 秒)、porter (5974 秒)、string-catalog-sample (418 秒)、struct-meta (610 秒)、override-sample (159 秒)、process-orchestration-sample (107 秒) の `make` と `make test` がすべて終了コード 0 で、内容のある `.warn` はありませんでした。GCC の C17 と C++17 の展開は 4.1 から 4.4 の作業で確認済みです (A-4 の WSL の分)。WSL のページ キャッシュを捨ててから、Windows 側のセッションに 7 か所の確認と、MSVC の C と C++ の展開の確認 (同じ確認用のソースを MSVC 向けに直したもの) を依頼しました |
 | 2026-12-18 21:31 | CI の docs のジョブの警告の摘出 | 別案件の CI の実行 50258618840 (ルート 5e24b288) の `docs-warns` に、この案件の変更による Doxygen の警告が出ました。cplat の `doxy_public.warn` と `doxy_internal.warn` に、書式の関数の引数の説明の欠落 (25 件) と、`attribute.h`、`macro.h`、`compiler.h` の節のラベル `usage` の重複があります。porter、struct-meta、override-sample、cplat の `doxy_internal.warn` に、`CPLAT_PRINTF_FORMAT_STRING` を付けた関数の phantom-shadows-internal があります。引数の説明の欠落は、`attribute.h` の DOXYGEN 用の `#define` の本体に書いた `/**< */` の説明が、マクロを展開する説明の欠落の検査で引数へ入るためと、小さな再現で確かめました。phantom-shadows-internal の原因は調べています。受入条件 A-5 (内容のある `.warn` が増えない) に反するため、4.8 の前に扱います |
+| 2026-12-18 22:46 | 4.7 の完了と Q-030 の追加 (版 7) | Windows 側のセッションが、7 か所の `make` と `make test` (すべて終了コード 0、失敗 0) と A-4 の (a)(b)(c) を確かめました。cplat の警告 3 件は前回と同じ表示の警告で、内容のある `.warn` はありません。4.1 から 4.4 を完了にしました。A-4 の `/analyze` で、宣言だけに注釈がある定義に C28251 が出ました。CI の phantom-shadows-internal も、宣言だけに注釈がある関数で出ています。定義にも注釈を付けるかは最終仕様に定めがないため、[Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) を追加し、Doxygen の警告の解消 (4.8) を止めました |
 
 ## 反映と検証の記録
 

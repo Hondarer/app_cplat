@@ -1600,3 +1600,59 @@ A を選択しました。補足はありません。`cplat_tracer_vwritef_at` �
 **Related**
 
 関連する質問は [Q-005](#q-005-書式の属性の付け漏れの扱い)、[Q-018](#q-018-属性の追加で増える警告の扱い) です。
+
+### Q-030 書式の注釈を関数の定義にも付けるか
+
+**Status**
+
+未回答
+
+**Question**
+
+`CPLAT_PRINTF_FORMAT_STRING` と `CPLAT_SCANF_FORMAT_STRING` (testfw の `TESTFW_PRINTF_FORMAT_STRING` を含む) を、宣言だけでなく関数の定義にも付けますか?
+
+**Context**
+
+- **経緯と背景**: 最終仕様は、書式の引数の注釈を宣言に付けると定めています。定義に付けるかは定めていません。そのため、現在の実装では定義に付けていません。WBS 4.7 と CI で、次の 2 つの事実が分かりました。
+- **事実 1 (MSVC)**: Windows 側のセッションが A-4 の確認用のソースを `/analyze` 付きでコンパイルしたところ、宣言に注釈があり定義にない 3 関数で、C28251 (宣言と定義で注釈が一致しない) が出ました。リポジトリの実際の定義も注釈を持たないため、`/analyze` を有効にすると、注釈を付けた約 35 か所の関数のすべてで同じ警告が出ると見込まれます (cplat 26、testfw 6、porter、struct-meta、override-sample 各 1。数は宣言を grep した件数)。通常のビルドは `/analyze` を使わないため、現在の CI では出ていません。
+- **事実 2 (Doxygen)**: CI の実行 50258618840 の docs のジョブで、注釈を付けた関数のうち cplat、porter、struct-meta、override-sample の関数に phantom-shadows-internal の警告が出ました。Doxygen は既定でマクロを展開しないため、宣言の引数は `CPLAT_PRINTF_FORMAT_STRING const char *format`、定義の引数は `const char *format` となり、別の関数として扱われたと考えています。警告が出た関数は、すべて宣言だけに注釈がある関数です。小さな再現ではまだ確定できていないため、定義に付けたあとに `make doxy` で確かめます。
+- **どちらの案でも行う修正**: 次の 2 つは仕様の判断を含まない不具合のため、Q とせずに直します。
+    - `attribute.h` の Doxygen 用の `#define` の説明 (`/**< */`) が、説明の欠落の検査でマクロと一緒に展開され、引数の説明がないという警告 (cplat で 25 件) になっています。説明を `#define` の前の行に移します。
+    - `attribute.h`、`macro.h`、`compiler.h` の節のラベル `usage` が重複しています。ヘッダーごとに異なるラベルにします。
+- **各案の具体例・コード比較**:
+
+```c
+/* 宣言 (現在と同じ) */
+CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size, CPLAT_PRINTF_FORMAT_STRING const char *format,
+                                          ...) CPLAT_PRINTF_FORMAT(3, 4);
+
+/* 案 A: 定義にも同じ注釈を付ける */
+int cplat_snprintf(char *dest, const size_t dest_size, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+{
+
+/* 案 B: 定義には付けず、Doxygen の設定 (PREDEFINED) で注釈を空にする */
+int cplat_snprintf(char *dest, const size_t dest_size, const char *format, ...)
+{
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 定義にも宣言と同じ注釈を付けます。mock の定義も対象にし、規範に「宣言と定義の両方に付ける」と記載します。
+- [ ] B: 定義には付けません。Doxygen は、注釈を使う app の Doxyfile の設定で注釈を空にします。MSVC の `/analyze` の C28251 は残課題一覧に記録します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 処理系の検査が求める正しい形を優先しました。  
+理由: MSVC の SAL は、宣言と定義で注釈がそろっていることを前提とし、そろわない場合を C28251 で警告します。定義にも付ければ、`/analyze` を使うビルドで警告が出ず、Doxygen も宣言と定義を同じ形で読みます。B は、Doxygen の設定を注釈を使う app ごとに持つ必要があり、`/analyze` の警告も残ります。  
+重要な制約: 案 A は最終仕様の改訂になるため、回答後に最終仕様を改め、改めて承認をお願いします。
+
+**Related**
+
+関連する質問は [Q-005](#q-005-書式の属性の付け漏れの扱い)、[Q-029](#q-029-測定で見つかった属性のない-2-関数) です。
