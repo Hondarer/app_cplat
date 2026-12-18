@@ -1663,3 +1663,66 @@ A を選択しました。補足はありません。`CPLAT_PRINTF_FORMAT_STRING
 **Related**
 
 関連する質問は [Q-005](#q-005-書式の属性の付け漏れの扱い)、[Q-029](#q-029-測定で見つかった属性のない-2-関数) です。
+
+### Q-031 Doxygen に書式の検査の属性を読ませる方法
+
+**Status**
+
+未回答
+
+**Question**
+
+宣言の末尾の `CPLAT_PRINTF_FORMAT(...)` と `CPLAT_SCANF_FORMAT(...)` を Doxygen が空として読むように、どこで設定しますか?
+
+**Context**
+
+- **経緯と背景**: [Q-030](#q-030-書式の注釈を関数の定義にも付けるか) で定義にも注釈を付けました。その結果、引数の説明の欠落と節のラベルの重複は消えました。しかし、phantom-shadows-internal の警告は、cplat、porter、struct-meta、override-sample の `doxy_internal.warn` に残りました (cplat 56 行、porter 10 行、struct-meta 12 行、override-sample 3 行)。
+- **事実 (原因)**: Doxygen の本番の生成はマクロを展開しません (`framework/doxyfw/Doxyfile` の `MACRO_EXPANSION = NO`)。そのため、宣言の末尾の `CPLAT_PRINTF_FORMAT(3, 4)` が引数の並びの一部 (`(...) FMT(2`) として読まれ、定義と別の関数になります。小さな再現で、属性を空として読ませると宣言と定義が 1 つにまとまることを確かめました。属性を宣言の先頭に置く形は、Doxygen が関数として読まなかったため候補にしません。この案件の前は、属性を `#if defined(COMPILER_GCC)` で囲んで直接書いていたため、Doxygen には見えていませんでした。
+- **事実 (現状の仕組み)**: doxyfw は、各 app の `prod/Doxyfile.part.public` と `Doxyfile.part.internal` を共通の `Doxyfile` に連結して実行します。app の依存先 (`APP_DEPS`) は読みません。cjson は `Doxyfile.part.public` に `MACRO_EXPANSION = YES` と `PREDEFINED += "CJSON_PUBLIC(type)=type"` を書いています。汎用層の doxyfw に、個別の app (cplat) のマクロの名前を書くことは規範で禁じられています。
+- **各案の具体例・コード比較**:
+
+```text
+# 案 A: cplat に設定の断片を 1 つ置き、cplat の属性を使う app が取り込む
+# app/cplat/prod/Doxyfile.cplat-attributes (新設)
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED            += "CPLAT_PRINTF_FORMAT(format_index, first_arg_index)=" \
+                         "CPLAT_SCANF_FORMAT(format_index, first_arg_index)=" \
+                         CPLAT_PRINTF_FORMAT_STRING= CPLAT_SCANF_FORMAT_STRING=
+# app/porter/prod/Doxyfile.part.internal など (各 app に 1 行)
+@INCLUDE               = ../../cplat/prod/Doxyfile.cplat-attributes
+
+# 案 B: 各 app の Doxyfile.part に、上の 3 つの設定を直接書く (cjson と同じ方式)
+
+# 案 C: doxyfw の本番の生成でもマクロを展開する (説明の欠落の検査と同じ設定)
+# framework/doxyfw: MACRO_EXPANSION = YES、EXPAND_ONLY_PREDEF = NO、
+# INCLUDE_PATH に自分の include と依存先 (APP_DEPS) の include を加える
+```
+
+- **各案の影響**:
+    - 案 A: マクロの一覧は cplat の 1 か所です。cplat の属性を使う app (今は cplat、porter、struct-meta、override-sample) の Doxyfile.part に 1 行ずつ足します。doxyfw の連結の後に `@INCLUDE` の相対パスが解決できるかは、実装の最初に確かめます。
+    - 案 B: 設定が app ごとに重複し、マクロを足すたびにすべての app を直します。
+    - 案 C: app ごとの設定は要りません。ただし、doxyfw に依存先を読む仕組みを新しく作ります。すべての app の文書で、`CPLAT_EXPORT` などのマクロが展開されて関数の表示が変わります。すべての app で `make doxy` の確かめが要り、作業の範囲は最も大きくなります。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) cplat に設定の断片を置き、cplat の属性を使う app の Doxyfile.part が `@INCLUDE` で取り込みます。`@INCLUDE` が使えない場合は、改めて相談します。
+- [ ] B: 各 app の Doxyfile.part に、属性を空にする設定を直接書きます。
+- [ ] C: doxyfw の本番の生成でもマクロを展開し、依存先の include を読む仕組みを doxyfw に加えます。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: マクロを定義する cplat が、Doxygen での読み方も 1 か所で持つことを優先しました。  
+理由: 汎用層の doxyfw に cplat の名前を書かずに済み、マクロの一覧の重複も生じません。C は根本的ですが、すべての app の文書の表示を変えるため、この案件の範囲を大きく超えます。  
+重要な制約: どの案も最終仕様の改訂になるため、回答後に最終仕様を改め、改めて承認をお願いします。
+
+**Related**
+
+関連する質問は [Q-030](#q-030-書式の注釈を関数の定義にも付けるか) です。
