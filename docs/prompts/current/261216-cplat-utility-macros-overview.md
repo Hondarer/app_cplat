@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-18 15:16:56 JST
+最終更新日時: 2026-12-18 21:31:46 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -231,6 +231,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-18 06:58 | 4.5 の完了 | kiro-cli が、cplat の規範 (使用の義務と検証の grep)、共通の規範、`compiler.md`、新設の `attribute.md` と `macro.md`、`api-cheatsheet.md`、`platform-abstraction-guideline.md` を更新しました。`compiler.md` の対応表の `container_of` の行に、最終仕様にない代わりの書き方が加わっていたため取り除きました。旧名の検索は 0 件、規範の検証の grep 2 本はコードで 0 件、`text_style_jp.py` の指摘はありません (cplat 94cb901a、ルート c659495a)。全体のビルドとテスト (WSL で約 5 時間、Windows で約 6 時間) の進め方をユーザーに確認しています |
 | 2026-12-18 08:27 | 4.6 の着手 | ユーザーが、WSL の全体のビルドとテストの後に Windows で同じ確認を行う進め方 (A) を選びました。WSL で、framework/testfw、cplat、porter、string-catalog-sample、struct-meta、override-sample、process-orchestration-sample の `make` と `make test` を直列で始めました |
 | 2026-12-18 15:16 | 4.6 の完了と 4.7 の依頼 | WSL で、framework/testfw (315 秒)、cplat (16897 秒)、porter (5974 秒)、string-catalog-sample (418 秒)、struct-meta (610 秒)、override-sample (159 秒)、process-orchestration-sample (107 秒) の `make` と `make test` がすべて終了コード 0 で、内容のある `.warn` はありませんでした。GCC の C17 と C++17 の展開は 4.1 から 4.4 の作業で確認済みです (A-4 の WSL の分)。WSL のページ キャッシュを捨ててから、Windows 側のセッションに 7 か所の確認と、MSVC の C と C++ の展開の確認 (同じ確認用のソースを MSVC 向けに直したもの) を依頼しました |
+| 2026-12-18 21:31 | CI の docs のジョブの警告の摘出 | 別案件の CI の実行 50258618840 (ルート 5e24b288) の `docs-warns` に、この案件の変更による Doxygen の警告が出ました。cplat の `doxy_public.warn` と `doxy_internal.warn` に、書式の関数の引数の説明の欠落 (25 件) と、`attribute.h`、`macro.h`、`compiler.h` の節のラベル `usage` の重複があります。porter、struct-meta、override-sample、cplat の `doxy_internal.warn` に、`CPLAT_PRINTF_FORMAT_STRING` を付けた関数の phantom-shadows-internal があります。引数の説明の欠落は、`attribute.h` の DOXYGEN 用の `#define` の本体に書いた `/**< */` の説明が、マクロを展開する説明の欠落の検査で引数へ入るためと、小さな再現で確かめました。phantom-shadows-internal の原因は調べています。受入条件 A-5 (内容のある `.warn` が増えない) に反するため、4.8 の前に扱います |
 
 ## 反映と検証の記録
 
