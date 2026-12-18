@@ -1605,7 +1605,7 @@ A を選択しました。補足はありません。`cplat_tracer_vwritef_at` �
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1639,12 +1639,19 @@ int cplat_snprintf(char *dest, const size_t dest_size, const char *format, ...)
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 定義にも宣言と同じ注釈を付けます。mock の定義も対象にし、規範に「宣言と定義の両方に付ける」と記載します。
-- [ ] B: 定義には付けません。Doxygen は、注釈を使う app の Doxyfile の設定で注釈を空にします。MSVC の `/analyze` の C28251 は残課題一覧に記録します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 定義にも宣言と同じ注釈を付けます。mock の定義も対象にし、規範に「宣言と定義の両方に付ける」と記載します。
+- ➖ B: 定義には付けません。Doxygen は、注釈を使う app の Doxyfile の設定で注釈を空にします。MSVC の `/analyze` の C28251 は残課題一覧に記録します。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-19 06:09:30 JST
+
+**Assessment**
+
+A を選択しました。補足はありません。`CPLAT_PRINTF_FORMAT_STRING`、`CPLAT_SCANF_FORMAT_STRING`、`TESTFW_PRINTF_FORMAT_STRING` を宣言に付けた関数は、定義にも同じ注釈を付けます。mock と stub の定義も対象にし、規範に「宣言と定義の両方に付ける」と記載します。あわせて、`attribute.h` の Doxygen 用の `#define` の説明を前の行へ移し、節のラベル `usage` の重複を解消します。最終仕様の改訂になるため、最終仕様を改め、改めて承認をお願いします。phantom-shadows-internal が解消するかは `make doxy` で確かめ、解消しない場合は原因を調べて報告します。反映先は LADR-002 です。
 
 **Recommendation**
 

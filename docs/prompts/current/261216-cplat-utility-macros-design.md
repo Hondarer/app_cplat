@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-17 21:29:20 JST
+最終更新日時: 2026-12-19 06:10:26 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md`、`261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md` (削除あり)
@@ -85,13 +85,19 @@ Table: 書式の検査のマクロ
 
 - `va_list` を受け取る関数は、`first_arg_index` に `0` を指定します。
 - MSVC の SAL の注釈は、コード分析 (`/analyze`) を有効にしたビルドでだけ検査されます。現在のビルドは `/analyze` を使わないため、注釈は書式の意図を宣言に残す役割になります。`attribute.h` は、MSVC の場合に `<sal.h>` を取り込みます。
-- mock の宣言 (`mock_cplat` など) には、属性も注釈も付けません。
+- 書式の引数の注釈 (`CPLAT_PRINTF_FORMAT_STRING`、`CPLAT_SCANF_FORMAT_STRING`) は、宣言と定義の両方に付けます。宣言に注釈がある関数を mock や stub のライブラリが定義する場合も、その定義に同じ注釈を付けます。MSVC の `/analyze` は、宣言と定義で注釈が一致しない場合に C28251 を出します。
+- 書式の検査の属性 (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`) は、宣言だけに付けます。
+- mock のクラスのメソッドの宣言 (`mock_cplat` の `MOCK_METHOD` など) には、属性も注釈も付けません。
 
 ```c
 #include <cplat/base/attribute.h>
 
 CPLAT_EXPORT int CPLAT_API cplat_snprintf(char *dest, size_t dest_size, CPLAT_PRINTF_FORMAT_STRING const char *format,
                                           ...) CPLAT_PRINTF_FORMAT(3, 4);
+
+/* 定義 (stdio.c) */
+int cplat_snprintf(char *dest, const size_t dest_size, CPLAT_PRINTF_FORMAT_STRING const char *format, ...)
+{
 ```
 
 ### fallthrough
@@ -158,6 +164,24 @@ Table: 属性を新しく付ける関数
 | cplat の公開ヘッダー `cplat/trace/tracer.h` | `cplat_tracer_writef_at`、`cplat_tracer_vwritef_at`、`cplat_tracer_write_hexf_at`、`cplat_tracer_vwrite_hexf_at` |
 | cplat の内部ヘッダー `cplat/crt/path_format.h` | `cplat_internal_vformat_path` |
 | porter の内部ヘッダー `porter/infra/potr_trace.h` | `potr_internal_trace_socket_failure_at` |
+
+### 書式の注釈を付ける定義
+
+宣言の書式の引数に `CPLAT_PRINTF_FORMAT_STRING`、`CPLAT_SCANF_FORMAT_STRING`、`TESTFW_PRINTF_FORMAT_STRING` がある関数は、すべての定義に同じ注釈を付けます。
+
+Table: 書式の注釈を付ける定義
+
+| 場所 | 定義 |
+| --- | --- |
+| cplat の製品コード | `prod/libsrc/cplat/` の書式の関数の定義 (`crt/stdio.c`、`crt/string.c`、`crt/*_format.c`、`prompt/`、`trace/` など) |
+| cplat のテストのライブラリ | `mock_cplat` と `stub_cplat` が定義する同じ関数 |
+| framework/testfw | `TESTFW_PRINTF_FORMAT_STRING` を宣言に付けた関数の定義 (`allocprintf.cc`、`mock_libc` の `mock_printf.cc`、`mock_fprintf.cc`、`mock_vfprintf.cc` など) |
+| porter、struct-meta、override-sample | `potr_internal_trace_socket_failure_at`、`struct_meta_internal_diagnose`、`base_console_output` の定義 |
+
+### Doxygen の記述
+
+- `attribute.h` と `macro.h` の Doxygen 用の `#define` の説明は、`#define` の前の行に書きます。行末の `/**< */` は、マクロを展開する説明の欠落の検査で、展開した先の引数へ入ります。
+- `attribute.h`、`macro.h`、`compiler.h` の節のラベルは、ヘッダーごとに異なる名前にします。
 | override-sample の公開ヘッダー `base/base_spec.h` | `base_console_output` |
 | struct-meta の内部ヘッダー `struct_meta/parse/diagnostic.h` | `struct_meta_internal_diagnose` |
 
@@ -267,6 +291,7 @@ Table: 受入条件
 | A-6 | 属性を新しく付けた関数について、`mock_cplat` とエクスポート テストがコンパイルできる | A-5 に含む |
 | A-7 | struct-meta の生成コードが `CPLAT_SIZEOF_MEMBER` を使い、生成物の検証が成功する | struct-meta の `make` と `make test`、CI の `verify-gen` |
 | A-8 | 規範と文書が新しい名前と規則を示す | 文書を確かめる。変更した Markdown は `text_style_jp.py --dry-run` が問題を報告しない |
+| A-9 | 書式の注釈が宣言と定義でそろい、この案件の変更による Doxygen の警告がない | 注釈を付けた宣言と定義を grep で照合する。cplat、porter、struct-meta、override-sample の `make doxy` の `.warn` と、CI の `docs-warns` に、この案件の変更による警告がない。MSVC の `/analyze` で C28251 が出ないことを、Windows 側のセッションで A-4 の確認用のソースの定義に注釈を付けて確かめる |
 
 ## 作業 WBS の案
 
@@ -281,8 +306,9 @@ Table: 作業 WBS の案
 | 4.5 | 規範と文書の更新 | cplat の規範と文書、共通の規範 | A-8 |
 | 4.6 | 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL) | 変更した app | A-4、A-5、A-6 |
 | 4.7 | Windows での確認 (Windows 側のセッション) | 変更した app、確認用のソース | A-4、A-5 |
-| 4.8 | 受入条件との照合と、簡易 ADR の最終確認 | 全体 | すべて |
-| 4.9 | 残課題一覧の整理 | 案件の残課題一覧 | なし |
+| 4.8 | 書式の注釈の定義への付与と、Doxygen の記述の修正。変更した app の `make` と `make test` (WSL と Windows) | 書式の注釈を付ける定義、`attribute.h`、`macro.h`、`compiler.h`、規範 | A-5、A-9 |
+| 4.9 | 受入条件との照合と、簡易 ADR の最終確認 | 全体 | すべて |
+| 4.10 | 残課題一覧の整理 | 案件の残課題一覧 | なし |
 
 - 実装は、char 配列の容量の案件の改名のコミットの後に始めます (コミット済み)。
 - cplat のヘッダーを変えるため、cplat の `make` の後に利用側の app を `make` します。cplat のライブラリや mock を変えている間は、利用側をビルドしません。
@@ -297,5 +323,6 @@ Table: 永続的な知見の反映先
 | 3 つのヘッダーの分担と、`compiler.h` から取り込まない理由 | `compiler.md`、`attribute.md`、`macro.md` |
 | 属性と便利マクロの使用の義務と、検証の grep | cplat の規範 |
 | MSVC の SAL の注釈は `/analyze` のときだけ検査されること | `attribute.md` |
+| 書式の注釈を宣言と定義の両方に付けること (C28251) | cplat の規範、`attribute.md` |
 | C23 の分岐は将来の標準への備えで、この環境では検証できないこと | `attribute.h` のコメント |
 | マクロを用意しない処理の書き方 | `compiler.md` の対応表 |
