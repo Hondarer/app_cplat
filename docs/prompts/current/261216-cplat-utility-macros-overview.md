@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-19 08:07:56 JST
+最終更新日時: 2026-12-19 08:11:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -244,6 +244,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-19 06:10 | 版 7 の回答の反映、第 1 ゲートの再通過、最終仕様の改訂と第 2 ゲートの提示 | [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) (A) の回答を反映し、LADR-002 を更新しました。6 観点を確認済みとし、第 1 ゲートを再通過しました。最終仕様に、書式の注釈を定義にも付ける規則、注釈を付ける定義の範囲、Doxygen の記述の修正、受入条件 A-9、WBS 4.8 を加え、承認を依頼しました |
 | 2026-12-19 06:13 | 改訂した最終仕様の承認と 4.8 の着手 | ユーザーが対話で改訂した最終仕様を承認しました。書式の注釈の定義への付与と Doxygen の記述の修正 (4.8) を kiro-cli に委譲しました (`--trust-all-tools` で起動) |
 | 2026-12-19 08:07 | 4.8 の一部の完了と Q-031 の追加 (版 8) | kiro-cli が、宣言に注釈がある 39 関数の定義 (mock と stub を含む) に注釈を付け、`attribute.h` の説明の位置と節のラベルを直し、規範と `attribute.md` に規則と検証のコマンドを加えました。testfw の `mock_stdio.h` で注釈が先頭の引数に付いていた 6 関数を書式の引数へ直し、`mock_snprintf` に注釈を足しました。`make` はすべて終了コード 0、`make doxy` で引数の説明の欠落と節のラベルの重複は消えました。phantom-shadows-internal は、宣言の末尾の `CPLAT_PRINTF_FORMAT(...)` を Doxygen が引数の並びとして読むことが原因で残りました。読ませ方の判断が要るため [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) を追加し、4.8 を止めました |
+| 2026-12-19 08:11 | Windows の `/analyze` の確認と残課題の記録 | Windows 側のセッションが、ルート 1f96637f で、A-4 の確認用のソース (定義に注釈を付けたもの) と `stdio.c`、`mock_printf.cc` を `/analyze` でコンパイルしました。C28251 は 0 件で、書式の不一致の C6273、C6328、C6067 は前回どおり出ました。`mock_printf.cc` の前からある C6387 (トレースの null の参照) を、残課題一覧の BL-001 に記録しました |
 
 ## 反映と検証の記録
 
