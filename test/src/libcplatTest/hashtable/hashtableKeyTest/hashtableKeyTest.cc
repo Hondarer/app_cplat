@@ -35,7 +35,7 @@ TEST(hashtableKeyTest, key_equal_compares_string_and_binary_with_length)
     // Arrange
     test_key_table tbl;
     test_key_table_init(&tbl, CPLAT_HASHTABLE_FIELD_FIXED_STRING, 4, 16, 0);
-    strcpy(test_key_table_entry_key(&tbl, 0), "hello");
+    memcpy(test_key_table_entry_key(&tbl, 0), "hello", sizeof("hello"));
 
     // Pre-Assert
 

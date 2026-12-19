@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_cplat.h>
 
 #include "filterTestSupport.h"
 
