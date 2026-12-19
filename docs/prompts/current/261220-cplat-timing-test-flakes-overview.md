@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 08:03:57 JST
-最終更新エージェント: codex
+最終更新日時: 2026-12-20 08:58:00 JST
+最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `../../../../../framework/testfw/docs/prompts/current/261217-testfw-mock-teardown-race-backlog.md` (BL-001)
 下流文書: `261220-cplat-timing-test-flakes-discussion.md`、`261220-cplat-timing-test-flakes-lightadr.md`、`261220-cplat-timing-test-flakes-design.md`、`261220-cplat-timing-test-flakes-backlog.md` (未作成・削除あり)
@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 1
+検討用 Markdown の版: 2
 
 状態: 検討中
 
@@ -25,13 +25,13 @@
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査
     - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1、[Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定) から [Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) まで) の作成
-    - 🔁️ 1.3. 版 1 のユーザー回答の受付と記録 ← **CURRENT**
-    - ⏸️ 1.4. 版 1 の回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
-    - ⏸️ 2.1. 6 観点と全質問の解決を確認
+    - ✅ 1.3. 版 1 のユーザー回答の受付と記録
+    - ✅ 1.4. 版 1 の回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
+- 🔁️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - 🔁️ 2.1. 6 観点と全質問の解決を確認 ← **CURRENT**
     - ⏸️ 2.2. 簡易 ADR と回答を照合し、更新対象、受入条件、合意版を記録
 - ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ⏸️ 3.1. 最終仕様 (`261220-cplat-timing-test-flakes-design.md`) の作成
@@ -89,17 +89,17 @@ Table: 版 1 の質問と関連する判断
 
 | Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
 | --- | --- | --- | --- | --- |
-| [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定) | 待機時間の上限に代わる判定 | 未回答 | [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
-| [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法) | 待機処理の監視方法 | 未回答 | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | 未反映 |
-| [Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い) | ゼロ指定の扱い | 未回答 | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
-| [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定) | 接続を開けなかった場合の判定 | 未回答 | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
-| [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲) | 接続状態の記録範囲 | 未回答 | [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | 未反映 |
-| [Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否) | 切断境界での合否 | 未回答 | [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | 未反映 |
-| [Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件) | アイドル切断の試験条件 | 未回答 | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | 未反映 |
-| [Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | 原因未確定時の完了条件 | 未回答 | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | 未反映 |
-| [Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | 実装修正の範囲 | 未回答 | [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
-| [Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 局所検証の対象 | 未回答 | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | 未反映 |
-| [Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | 負荷をかけた再現調査 | 未回答 | [Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
+| [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定) | 待機時間の上限に代わる判定 | 解決済み | [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | LADR-001 |
+| [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法) | 待機処理の監視方法 | 解決済み | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | LADR-001 |
+| [Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い) | ゼロ指定の扱い | 解決済み | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | LADR-001 |
+| [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定) | 接続を開けなかった場合の判定 | 解決済み | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | LADR-002 |
+| [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲) | 接続状態の記録範囲 | 解決済み | [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | LADR-002 |
+| [Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否) | 切断境界での合否 | 解決済み | [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | LADR-002 |
+| [Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件) | アイドル切断の試験条件 | 解決済み | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | LADR-002 |
+| [Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | 原因未確定時の完了条件 | 解決済み | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | LADR-003 |
+| [Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | 実装修正の範囲 | 解決済み | [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | LADR-003 |
+| [Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 局所検証の対象 | 解決済み | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | LADR-004 |
+| [Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | 負荷をかけた再現調査 | 解決済み | [Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | LADR-003 |
 
 ## 対象成果物と合意版
 
@@ -121,6 +121,7 @@ Table: 案件の経緯
 | --- | --- | --- |
 | 2026-12-20 07:59 | 案件の開始 | BL-001 を対象に検討を開始 |
 | 2026-12-20 08:02 | 検討用 Markdown の版 1 の作成 | 11 件の判断を質問一覧に整理 |
+| 2026-12-20 08:55 | 版 1 の回答の記録 | 全 11 件が回答済みで補足はありません。Q-009 だけが推奨と異なる B (原因が製品側なら最終仕様を改版し、再承認を経て修正まで含める) です。決定は lightadr.md の LADR-001 から LADR-004 に記録しました |
 
 ## 反映と検証の記録
 
