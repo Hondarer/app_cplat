@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 08:04:32 JST
-最終更新エージェント: codex
+最終更新日時: 2026-12-20 08:52:00 JST
+最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-test-placement-exceptions-overview.md` (削除あり)
 下流文書: `261220-cplat-test-placement-exceptions-lightadr.md`、`261220-cplat-test-placement-exceptions-design.md`、`261220-cplat-test-placement-exceptions-backlog.md` (未作成・削除あり)
@@ -17,7 +17,7 @@
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -46,12 +46,15 @@ fileIdTest → file_id.c、fileTest → file.c、pathIdentityTest → path_ident
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `fileIdTest` だけで直接試験します。
-- [ ] B: 3 か所での指定を例外として残します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `fileIdTest` だけで直接試験します。
+- ➖ B: 3 か所での指定を例外として残します。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 08:50:39 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -59,6 +62,10 @@ fileIdTest → file_id.c、fileTest → file.c、pathIdentityTest → path_ident
 優先した基準: 試験対象と計測場所の一致  
 理由: 内部関数の直接試験がすでにそろっています。  
 公開 API の確認は呼び出し元に残し、内部関数の OS 呼び出しの確認を切り分けます。
+
+**Assessment**
+
+A を選択しました。補足はありません。`file_id.c` の試験は `fileIdTest` だけで行い、`fileTest` と `pathIdentityTest` の `TEST_SRCS` から `file_id.c` を外します。ほかの 2 つのディレクトリで `file_id.c` の処理をどう扱うかは、[Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法) で決めます。
 
 **Related**
 
@@ -68,7 +75,7 @@ fileIdTest → file_id.c、fileTest → file.c、pathIdentityTest → path_ident
 
 **Status**
 
-未回答
+未解決
 
 **Question**
 
@@ -102,10 +109,13 @@ fileTest で ADD_SRCS += $(MYAPP_DIR)/prod/libsrc/cplat/crt/file_id.c。実フ�
 
 - [ ] A: (推奨) 内部関数を代替し、公開 API の結果を照合します。
 - [ ] B: 実 FD を用意して依存実装を呼びます。
-- [ ] C: その他
+- [x] C: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
-その他の回答 / 補足:
+その他の回答 / 補足: 深掘りしてほしいのですが、FD を得る関数、FD を用いる関数はテスト コードの外部であるのであれば、ADD_SRCS ではなくテスト対象の外部は mock にするとか、testfw の mock を利用するのが方針かと思います。
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 08:50:39 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -115,9 +125,13 @@ fileTest で ADD_SRCS += $(MYAPP_DIR)/prod/libsrc/cplat/crt/file_id.c。実フ�
 案 A では `cplat_internal_file_id_from_handle` と同じ翻訳単位にある `cplat_internal_file_id_equals` も解決する必要があります。  
 代替実装と `file_id.c` の二重定義を避け、比較自体は直接試験します。
 
+**Assessment**
+
+C を選択し、補足で「FD を得る関数と FD を使う関数がテストの対象の外にあるなら、`ADD_SRCS` で取り込むのではなく、対象の外は mock にするか、testfw の mock を使うのが方針ではないか」と、深掘りを求めました。この方針に沿って掘り下げた選択肢を [Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法) で確認します。Q-015 の回答を受けて、この Q を解決済みにします。
+
 **Related**
 
-[Q-001](#q-001-ファイル識別子の試験場所)、[Q-003](#q-003-windows-のパス照会)、[Q-005](#q-005-識別子の代替実装の共有)、[Q-014](#q-014-本番コードの変更範囲)
+[Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法)、[Q-001](#q-001-ファイル識別子の試験場所)、[Q-003](#q-003-windows-のパス照会)、[Q-005](#q-005-識別子の代替実装の共有)、[Q-014](#q-014-本番コードの変更範囲)
 
 ### Q-003 Windows のパス照会
 
@@ -737,3 +751,59 @@ test/ 内で依存を置換。定義が衝突する場合は変更箇所と未�
 **Related**
 
 [Q-002](#q-002-疑似-fd-を使う取得試験)、[Q-003](#q-003-windows-のパス照会)、[Q-007](#q-007-端末の代替実装の範囲)
+
+### Q-015 ファイル識別子の内部関数を mock にする方法
+
+**Status**
+
+未回答
+
+**Question**
+
+`fileTest` と `pathIdentityTest` で、試験の対象の外にある `file_id.c` の内部関数 (`cplat_internal_file_id_from_handle`、`cplat_internal_file_id_equals`) を、どの mock で置き換えますか。
+
+**Context**
+
+- **経緯と背景**: [Q-002](#q-002-疑似-fd-を使う取得試験) の補足で、試験の対象の外の関数は `ADD_SRCS` で取り込まず、mock にする方針が示されました。その方針で、置き換えの手段を掘り下げます。
+- **事実 1 (OS の関数の mock だけでは足りない)**: `fstat` の mock は testfw の `mock_libc` にあり、`fileFailureInjectionTest.cc` が使っています。ただし testfw の OS の関数の mock は、override ヘッダーで呼び出しを差し替える仕組みのため、`TEST_SRCS` に指定したソースにだけ効きます (`framework/testfw/docs/how-to-test.md`)。`file_id.c` を `ADD_SRCS` で取り込むと、その中の `fstat` は実際の OS に渡ります。`file_id.c` を `TEST_SRCS` に入れると、[Q-001](#q-001-ファイル識別子の試験場所) の決定 (`fileIdTest` だけで試験) に反します。したがって、`fileTest` では OS の関数ではなく、`file.c` から見た外の関数 (`file_id.c` の内部関数) を置き換える必要があります。
+- **事実 2 (前例)**: `mock_cplat` には、内部関数の mock の前例が 1 つあります (`cplat_internal_console_dispose_on_shutdown`、`test/libsrc/mock_cplat/console/mock_cplat_console_dispose_on_shutdown.cc`)。`MOCK_WEAK_IMPL` の弱い定義のため、実関数のソースをリンクしたテストでは実関数が優先し、リンクしないテストでは mock が使われます。
+- **事実 3 (内部関数は共有ライブラリから見えない)**: libcplat は既定の可視性を hidden にしており (`makefw/makefiles/makelibsrc_c_cpp.mk`)、`cplat_internal_*` は公開されません (`nm -D` で 0 件)。そのため内部関数の mock は、ほかの mock のように「既定で実関数へ委譲する」ことができません (前例の `resolveSharedSymbolOrExit` は、呼ばれると解決に失敗して終了します)。既定の動作は、テストが `ON_CALL` で設定します。
+- **各案の具体例**:
+
+```text
+案 A: mock_cplat に 2 つの内部関数の mock を足す (前例に合わせる)
+  fileTest:         TEST_SRCS := file.c    (file_id.c をリンクしない)
+                    ON_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeFd, _, _))
+                        .WillByDefault(Invoke(... volume 11、index 22 を書く ...));
+  pathIdentityTest: TEST_SRCS := path_identity.c    同じく ON_CALL で設定
+  fileIdTest:       TEST_SRCS := file_id.c、testfw の fstat / GetFileInformationByHandleEx の mock で OS を制御
+
+案 B: mock_cplat は変えず、各テスト ディレクトリに代わりの実装 (fake の .c) を置く
+  fileTest/fileIdFake.c: cplat_internal_file_id_from_handle() を定義し、テストの設定した値を返す
+  (2 つのディレクトリで要るなら、親の補助ディレクトリに 1 部を置き ADD_SRCS で参照)
+
+案 C: file_id.c を ADD_SRCS で取り込み、実際の FD を使う (OS の関数の mock は効かない)
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `mock_cplat` に 2 つの内部関数の mock を足し、各テストが `ON_CALL` で既定の動作を設定する。
+- [ ] B: `mock_cplat` は変えず、テストの側に代わりの実装 (fake の .c) を置く。
+- [ ] C: `file_id.c` を `ADD_SRCS` で取り込み、実際の FD を使う。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: Q-002 の補足の方針 (試験の対象の外は mock にする) と、既存の mock の仕組みとの統一を優先しました。  
+理由: 案 A は、内部関数の mock の前例と同じ形で、テストごとに `ON_CALL` で値や失敗を設定でき、呼び出しの引数や回数も確かめられます。案 B は fake の .c を別に保守することになり、呼び出しの確認には別の仕組みが要ります。案 C は実際の OS に頼るため、失敗の経路を再現できず、補足の方針にも合いません。  
+重要な制約: 内部関数は共有ライブラリから見えないため、mock の既定の動作は実関数への委譲にできません。`ON_CALL` を設定し忘れたテストは、mock の既定の値 (0 と未設定の出力) で動きます。案 A を選んだ場合、[Q-005](#q-005-識別子の代替実装の共有) (代わりの実装の共有) は不要になります。同じ方針は、端末の処理 (`pinnedPromptTest` の `prompt_platform_*`、[Q-007](#q-007-端末の代替実装の範囲)) にも当てはまる可能性があります。
+
+**Related**
+
+[Q-001](#q-001-ファイル識別子の試験場所)、[Q-002](#q-002-疑似-fd-を使う取得試験)、[Q-005](#q-005-識別子の代替実装の共有)、[Q-007](#q-007-端末の代替実装の範囲)
