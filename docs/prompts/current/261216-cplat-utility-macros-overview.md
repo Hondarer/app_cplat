@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-19 08:11:00 JST
+最終更新日時: 2026-12-19 09:19:10 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -14,7 +14,7 @@
 
 検討 ID: 261216-cplat-utility-macros
 
-検討用 Markdown の版: 8
+検討用 Markdown の版: 9
 
 状態: 実施中
 
@@ -22,7 +22,7 @@
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (候補の洗い出し、処理系ごとの書き方、cplat と porter とルートの app と framework の使用件数、GCC 8.5 での試しのコンパイル。Fable に委譲。結果は「[候補の調査結果](#候補の調査結果)」)
     - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1 の質問 [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界) から [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)) の作成 (Fable に委譲)
     - ✅ 1.3. ユーザー回答の受付と記録 (版 1。Q-001 から Q-024)
@@ -34,19 +34,22 @@
     - ✅ 1.9. ユーザー回答の受付と記録 (版 5。WBS 3.1 の測定で見つかった [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数))
     - ✅ 1.10. 回答検証、簡易 ADR 反映、最終仕様の対象の関数の見直し (A。2 関数を加えて測り直し、新しい警告は 0 件。LADR-002 と最終仕様を 8 関数に更新)
     - ✅ 1.11. ユーザー回答の受付と記録 (版 7。WBS 4.7 と CI で見つかった [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか)) (A。定義にも注釈を付け、mock と stub の定義も対象。LADR-002 を更新)
-    - 🔁️ 1.12. ユーザー回答の受付と記録 (版 8。4.8 で phantom-shadows-internal が残ったため追加した [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法))
+    - ✅ 1.12. ユーザー回答の受付と記録 (版 8。4.8 で phantom-shadows-internal が残ったため追加した [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法)) (A。cplat に Doxygen の設定の断片を置き、cplat の属性を使う app が `@INCLUDE` で取り込む。LADR-002 を更新)
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ✅ 2.1. 全論点の未解決事項・質問の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
     - ✅ 2.3. Q-029 の解決後の残懸念の再確認と合意版 (版 6) の記録
     - ✅ 2.4. Q-030 の解決後の残懸念の再確認と合意版 (版 7) の記録
-- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - ✅ 2.5. Q-031 の解決後の残懸念の再確認と合意版 (版 9) の記録
+- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 属性を付けた場合に新しく出る警告の件数の測定 (一時ディレクトリへ複製したソースで測る。[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) と [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) の回答による) (kiro-cli に委譲。`--trust-all-tools` で起動)。6 関数の新しい警告は 0 件。最終仕様の「新しく出る警告」に記載
     - ✅ 3.2. 最終仕様 (`261216-cplat-utility-macros-design.md`) の作成
     - ✅ 3.3. 受入条件と整合性の確認
     - ✅ 3.4. 最終仕様の承認の受付 (第 2 ゲート)
     - ✅ 3.5. Q-030 による最終仕様の改訂 (定義への注釈、Doxygen の記述、受入条件 A-9、WBS 4.8)
     - ✅ 3.6. 改訂した最終仕様の承認の受付 (第 2 ゲート)
+    - ✅ 3.7. Q-031 による最終仕様の改訂 (Doxygen の設定の断片 `Doxyfile.cplat-attributes` と 4 つの app の取り込み、WBS 4.8、知見の反映先)
+    - 🔁️ 3.8. 再改訂した最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
 - 🚫 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
     - ✅ 4.1. `attribute.h` と `macro.h` の新設、`compiler.h` からの移動と改名 (`app/cplat/prod/include/cplat/base/`) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.2. cplat の公開ヘッダーの直書きの置き換え、付け漏れの関数への属性の付与、改名と移動の利用箇所の移行 (cplat) (kiro-cli に委譲。`--trust-all-tools` で起動)
@@ -55,7 +58,7 @@
     - ✅ 4.5. 規範と文書の更新 (cplat の規範と文書、共通の規範) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.6. 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL)
     - ✅ 4.7. Windows での確認 (Windows 側のセッション。7 か所の `make` と `make test`、MSVC の C と C++ での展開の確認)
-    - 🚫 4.8. 書式の注釈の定義への付与と、Doxygen の記述の修正 (Doxygen の警告と MSVC の `/analyze` の C28251 の解消)。変更した app の `make` と `make test` (WSL と Windows) (kiro-cli に委譲。`--trust-all-tools` で起動)。定義への注釈、引数の説明の欠落と節のラベルの重複の解消は完了 (cplat ba55cbf4、testfw 2ded50d、porter 25ca0f8)。停止理由: phantom-shadows-internal の解消方法の判断待ち ([Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法))
+    - 🚫 4.8. 書式の注釈の定義への付与と、Doxygen の記述の修正 (Doxygen の警告と MSVC の `/analyze` の C28251 の解消)。変更した app の `make` と `make test` (WSL と Windows) (kiro-cli に委譲。`--trust-all-tools` で起動)。定義への注釈、引数の説明の欠落と節のラベルの重複の解消は完了 (cplat ba55cbf4、testfw 2ded50d、porter 25ca0f8)。停止理由: phantom-shadows-internal の解消方法 ([Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) で A に決定) を反映した最終仕様の承認待ち
     - ⏸️ 4.9. 受入条件との照合と、簡易 ADR の最終確認
     - ⏸️ 4.10. 残課題一覧の整理
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
@@ -170,7 +173,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 目的・利用者 | 確認済み | 目的はユーザーの指示 (コンパイラや OS で書き方が変わるマクロの抽象化) で示されています。対象の境界は [Q-001](261216-cplat-utility-macros-discussion.md#q-001-案件の範囲の境界)、利用者への義務づけは [Q-016](261216-cplat-utility-macros-discussion.md#q-016-規範での使用の義務づけ) |
 | 範囲・境界 | 確認済み | 属性を付ける関数は [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) で 8 関数に決めました。版 1 と版 2 の回答で範囲と移行の範囲を決めました ([LADR-001](261216-cplat-utility-macros-lightadr.md#ladr-001-範囲と標準-c-の便利マクロ)、[LADR-005](261216-cplat-utility-macros-lightadr.md#ladr-005-置かないマクロ)、[LADR-007](261216-cplat-utility-macros-lightadr.md#ladr-007-既存の直書きの移行))。`compiler.h` からの取り込みは Q-028 で決めました |
 | 入力・根拠 | 確認済み | 件数と GCC の動作は「[候補の調査結果](#候補の調査結果)」と「[試しのコンパイルの結果](#試しのコンパイルの結果)」で確認済みです。MSVC の動作は、使い捨ての確認用のソースで実装時に 1 回確かめます (Q-020)。新しく出る警告の件数は、最終仕様の承認の前に WBS 3.1 で測ります (Q-018) |
-| 整合性・依存関係 | 未解決 | Doxygen が宣言の末尾の属性を引数の並びとして読み、phantom-shadows-internal が残ります。読ませ方を [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) で確かめます。書式の注釈は、MSVC の `/analyze` の C28251 と Doxygen の警告を避けるため、宣言と定義の両方に付けると [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) で決めました。規範の文言と `CPLAT_COUNTOF` の食い違いは [Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) と [Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲)、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義)。置き場所は [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所)。実施中の案件との順序は [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序)。mock は [Q-019](261216-cplat-utility-macros-discussion.md#q-019-mock-の宣言への属性の付与) |
+| 整合性・依存関係 | 確認済み | Doxygen が宣言の末尾の属性を引数の並びとして読むため、cplat に設定の断片を置き、cplat の属性を使う app が `@INCLUDE` で取り込むと [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) で決めました。汎用層の doxyfw に cplat の名前を書きません。書式の注釈は、MSVC の `/analyze` の C28251 と Doxygen の警告を避けるため、宣言と定義の両方に付けると [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) で決めました。規範の文言と `CPLAT_COUNTOF` の食い違いは [Q-012](261216-cplat-utility-macros-discussion.md#q-012-新設マクロの接頭辞) と [Q-013](261216-cplat-utility-macros-discussion.md#q-013-既存マクロの改名の範囲)、[Q-014](261216-cplat-utility-macros-discussion.md#q-014-旧名の互換定義)。置き場所は [Q-011](261216-cplat-utility-macros-discussion.md#q-011-新設マクロの置き場所)。実施中の案件との順序は [Q-021](261216-cplat-utility-macros-discussion.md#q-021-char-配列の容量の案件との順序)。mock は [Q-019](261216-cplat-utility-macros-discussion.md#q-019-mock-の宣言への属性の付与) |
 | 実現性・例外 | 確認済み | Clang は [Q-004](261216-cplat-utility-macros-discussion.md#q-004-clang-での属性の有効化)、C23 の分岐は [Q-024](261216-cplat-utility-macros-discussion.md#q-024-c23-の属性構文への分岐)、警告の増加は [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) |
 | 受入条件・検証 | 確認済み | [Q-017](261216-cplat-utility-macros-discussion.md#q-017-機械検査の方法)、[Q-020](261216-cplat-utility-macros-discussion.md#q-020-検証方法)、[Q-022](261216-cplat-utility-macros-discussion.md#q-022-置かない候補の記録先) |
 
@@ -208,15 +211,15 @@ Table: 標準の C で書ける便利マクロの候補
 | [Q-028](261216-cplat-utility-macros-discussion.md#q-028-compilerh-からの取り込み) | compiler.h からの取り込み | 解決済み | Q-011、Q-014、Q-025 | [LADR-006](261216-cplat-utility-macros-lightadr.md#ladr-006-置き場所と名前) |
 | [Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) | 測定で見つかった属性のない 2 関数 | 解決済み | Q-005、Q-018 | [LADR-002](261216-cplat-utility-macros-lightadr.md#ladr-002-書式検査のマクロ) |
 | [Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) | 書式の注釈を関数の定義にも付けるか | 解決済み | Q-005、Q-029 | [LADR-002](261216-cplat-utility-macros-lightadr.md#ladr-002-書式検査のマクロ) |
-| [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) | Doxygen に書式の検査の属性を読ませる方法 | 未回答 | Q-030 | 未定 |
+| [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) | Doxygen に書式の検査の属性を読ませる方法 | 解決済み | Q-030 | [LADR-002](261216-cplat-utility-macros-lightadr.md#ladr-002-書式検査のマクロ) |
 
 ## 対象成果物と合意版
 
 最終仕様の設計書: `261216-cplat-utility-macros-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 版 7 (2026-12-19。Q-001 から Q-030 がすべて解決済み)
+検討用 Markdown の合意版 (第 1 ゲート): 版 9 (2026-12-19。Q-001 から Q-031 がすべて解決済み)
 
-最終仕様の合意版 (第 2 ゲート): 2026-12-17 承認 (Q-001 から Q-029 を反映した版。8 関数への属性の付与を含む)。Q-030 を反映した改訂版は 2026-12-19 承認
+最終仕様の合意版 (第 2 ゲート): 2026-12-17 承認 (Q-001 から Q-029 を反映した版。8 関数への属性の付与を含む)。Q-030 を反映した改訂版は 2026-12-19 承認。Q-031 を反映した再改訂版は承認待ち
 
 更新予定の成果物: 未確定 (候補は「[対象と参照資料](#対象と参照資料)」の対象成果物の行)
 
@@ -245,6 +248,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-19 06:13 | 改訂した最終仕様の承認と 4.8 の着手 | ユーザーが対話で改訂した最終仕様を承認しました。書式の注釈の定義への付与と Doxygen の記述の修正 (4.8) を kiro-cli に委譲しました (`--trust-all-tools` で起動) |
 | 2026-12-19 08:07 | 4.8 の一部の完了と Q-031 の追加 (版 8) | kiro-cli が、宣言に注釈がある 39 関数の定義 (mock と stub を含む) に注釈を付け、`attribute.h` の説明の位置と節のラベルを直し、規範と `attribute.md` に規則と検証のコマンドを加えました。testfw の `mock_stdio.h` で注釈が先頭の引数に付いていた 6 関数を書式の引数へ直し、`mock_snprintf` に注釈を足しました。`make` はすべて終了コード 0、`make doxy` で引数の説明の欠落と節のラベルの重複は消えました。phantom-shadows-internal は、宣言の末尾の `CPLAT_PRINTF_FORMAT(...)` を Doxygen が引数の並びとして読むことが原因で残りました。読ませ方の判断が要るため [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) を追加し、4.8 を止めました |
 | 2026-12-19 08:11 | Windows の `/analyze` の確認と残課題の記録 | Windows 側のセッションが、ルート 1f96637f で、A-4 の確認用のソース (定義に注釈を付けたもの) と `stdio.c`、`mock_printf.cc` を `/analyze` でコンパイルしました。C28251 は 0 件で、書式の不一致の C6273、C6328、C6067 は前回どおり出ました。`mock_printf.cc` の前からある C6387 (トレースの null の参照) を、残課題一覧の BL-001 に記録しました |
+| 2026-12-19 09:19 | 版 8 の回答の反映 (版 9)、第 1 ゲートの再通過、最終仕様の再改訂と第 2 ゲートの提示 | [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) (A) の回答を反映し、LADR-002 を更新しました。一時ディレクトリの再現で、`app/<name>/prod` を起点にした `@INCLUDE` の相対パスで断片を取り込め、宣言の末尾の属性が空として読まれることを確かめました。6 観点を確認済みとし、第 1 ゲートを再通過しました。最終仕様に、Doxygen の設定の断片と 4 つの app の取り込み、WBS 4.8 の範囲、知見の反映先を加え、承認を依頼しました |
 
 ## 反映と検証の記録
 

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-17 21:29:20 JST
+最終更新日時: 2026-12-19 09:19:10 JST
 最終更新エージェント: claude code (Fable)
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md` (削除あり)
@@ -1668,7 +1668,7 @@ A を選択しました。補足はありません。`CPLAT_PRINTF_FORMAT_STRING
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1708,13 +1708,20 @@ PREDEFINED            += "CPLAT_PRINTF_FORMAT(format_index, first_arg_index)=" \
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) cplat に設定の断片を置き、cplat の属性を使う app の Doxyfile.part が `@INCLUDE` で取り込みます。`@INCLUDE` が使えない場合は、改めて相談します。
-- [ ] B: 各 app の Doxyfile.part に、属性を空にする設定を直接書きます。
-- [ ] C: doxyfw の本番の生成でもマクロを展開し、依存先の include を読む仕組みを doxyfw に加えます。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) cplat に設定の断片を置き、cplat の属性を使う app の Doxyfile.part が `@INCLUDE` で取り込みます。`@INCLUDE` が使えない場合は、改めて相談します。
+- ➖ B: 各 app の Doxyfile.part に、属性を空にする設定を直接書きます。
+- ➖ C: doxyfw の本番の生成でもマクロを展開し、依存先の include を読む仕組みを doxyfw に加えます。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-19 09:17:48 JST
+
+**Assessment**
+
+A を選択しました。補足はありません。cplat に Doxygen の設定の断片 `app/cplat/prod/Doxyfile.cplat-attributes` を新設し、`MACRO_EXPANSION = YES`、`EXPAND_ONLY_PREDEF = YES` と、4 つのマクロを空にする `PREDEFINED +=` を置きます。cplat の属性を使う app (cplat、porter、struct-meta、override-sample) の `Doxyfile.part.public` と `Doxyfile.part.internal` に、`@INCLUDE = ../../cplat/prod/Doxyfile.cplat-attributes` を 1 行ずつ足します。doxyfw は `app/<name>/prod` で Doxygen を実行するため、この相対パスで解決できることを、一時ディレクトリの再現で確かめました (宣言の argsstring が `(const char *fmt,...)` になり、属性が空として読まれました)。最終仕様の改訂になるため、最終仕様を改め、改めて承認をお願いします。反映先は LADR-002 です。
 
 **Recommendation**
 

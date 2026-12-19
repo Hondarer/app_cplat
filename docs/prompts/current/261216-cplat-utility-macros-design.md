@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-19 06:10:26 JST
+最終更新日時: 2026-12-19 09:19:10 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md`、`261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md` (削除あり)
@@ -164,6 +164,10 @@ Table: 属性を新しく付ける関数
 | cplat の公開ヘッダー `cplat/trace/tracer.h` | `cplat_tracer_writef_at`、`cplat_tracer_vwritef_at`、`cplat_tracer_write_hexf_at`、`cplat_tracer_vwrite_hexf_at` |
 | cplat の内部ヘッダー `cplat/crt/path_format.h` | `cplat_internal_vformat_path` |
 | porter の内部ヘッダー `porter/infra/potr_trace.h` | `potr_internal_trace_socket_failure_at` |
+| override-sample の公開ヘッダー `base/base_spec.h` | `base_console_output` |
+| struct-meta の内部ヘッダー `struct_meta/parse/diagnostic.h` | `struct_meta_internal_diagnose` |
+
+書式の検査の属性と SAL の注釈を付けます。新しく出る警告は、同じ変更ですべて解消します (書式または引数を直します)。測った件数と内訳は「[新しく出る警告](#新しく出る警告)」に示します。
 
 ### 書式の注釈を付ける定義
 
@@ -182,10 +186,17 @@ Table: 書式の注釈を付ける定義
 
 - `attribute.h` と `macro.h` の Doxygen 用の `#define` の説明は、`#define` の前の行に書きます。行末の `/**< */` は、マクロを展開する説明の欠落の検査で、展開した先の引数へ入ります。
 - `attribute.h`、`macro.h`、`compiler.h` の節のラベルは、ヘッダーごとに異なる名前にします。
-| override-sample の公開ヘッダー `base/base_spec.h` | `base_console_output` |
-| struct-meta の内部ヘッダー `struct_meta/parse/diagnostic.h` | `struct_meta_internal_diagnose` |
+- Doxygen が宣言の末尾の `CPLAT_PRINTF_FORMAT(...)` と `CPLAT_SCANF_FORMAT(...)` を空として読むように、cplat に Doxygen の設定の断片 `app/cplat/prod/Doxyfile.cplat-attributes` を置きます。属性を空として読まないと、Doxygen は属性を引数の並びの一部として読み、宣言と定義を別の関数として扱います。
+- cplat の属性を使う app (cplat、porter、struct-meta、override-sample) の `prod/Doxyfile.part.public` と `prod/Doxyfile.part.internal` は、断片を `@INCLUDE = ../../cplat/prod/Doxyfile.cplat-attributes` で取り込みます。doxyfw は `app/<name>/prod` で Doxygen を実行するため、相対パスはそこを起点に解決されます。
 
-書式の検査の属性と SAL の注釈を付けます。新しく出る警告は、同じ変更ですべて解消します (書式または引数を直します)。測った件数と内訳は「[新しく出る警告](#新しく出る警告)」に示します。
+```text
+# app/cplat/prod/Doxyfile.cplat-attributes
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED            += "CPLAT_PRINTF_FORMAT(format_index, first_arg_index)=" \
+                         "CPLAT_SCANF_FORMAT(format_index, first_arg_index)=" \
+                         CPLAT_PRINTF_FORMAT_STRING= CPLAT_SCANF_FORMAT_STRING=
+```
 
 ### 新しく出る警告
 
@@ -306,7 +317,7 @@ Table: 作業 WBS の案
 | 4.5 | 規範と文書の更新 | cplat の規範と文書、共通の規範 | A-8 |
 | 4.6 | 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL) | 変更した app | A-4、A-5、A-6 |
 | 4.7 | Windows での確認 (Windows 側のセッション) | 変更した app、確認用のソース | A-4、A-5 |
-| 4.8 | 書式の注釈の定義への付与と、Doxygen の記述の修正。変更した app の `make` と `make test` (WSL と Windows) | 書式の注釈を付ける定義、`attribute.h`、`macro.h`、`compiler.h`、規範 | A-5、A-9 |
+| 4.8 | 書式の注釈の定義への付与と、Doxygen の記述の修正。Doxygen の設定の断片の新設と取り込み。変更した app の `make` と `make test` (WSL と Windows)、4 つの app の `make doxy` | 書式の注釈を付ける定義、`attribute.h`、`macro.h`、`compiler.h`、規範、`Doxyfile.cplat-attributes`、4 つの app の `Doxyfile.part.*` | A-5、A-9 |
 | 4.9 | 受入条件との照合と、簡易 ADR の最終確認 | 全体 | すべて |
 | 4.10 | 残課題一覧の整理 | 案件の残課題一覧 | なし |
 
@@ -324,5 +335,6 @@ Table: 永続的な知見の反映先
 | 属性と便利マクロの使用の義務と、検証の grep | cplat の規範 |
 | MSVC の SAL の注釈は `/analyze` のときだけ検査されること | `attribute.md` |
 | 書式の注釈を宣言と定義の両方に付けること (C28251) | cplat の規範、`attribute.md` |
+| cplat の属性を使う app は、Doxygen の設定の断片を取り込むこと | cplat の規範、`attribute.md`、断片の先頭のコメント |
 | C23 の分岐は将来の標準への備えで、この環境では検証できないこと | `attribute.h` のコメント |
 | マクロを用意しない処理の書き方 | `compiler.md` の対応表 |

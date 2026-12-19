@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-19 06:09:46 JST
+最終更新日時: 2026-12-19 09:19:10 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md`、`261216-cplat-utility-macros-discussion.md` (削除あり)
@@ -63,6 +63,7 @@ cplat の公開ヘッダーは、書式の検査の属性を `#if defined(COMPIL
 
 - [Q-002](261216-cplat-utility-macros-discussion.md#q-002-書式検査マクロの採否) で A、[Q-003](261216-cplat-utility-macros-discussion.md#q-003-sal-の書式注釈の採否) で B、[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) で A、[Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) で A が選ばれました。
 - WBS 4.7 で、MSVC の `/analyze` が、宣言だけに注釈があり定義にない関数に C28251 (宣言と定義で注釈が一致しない) を出しました。CI の実行 50258618840 の docs のジョブで、宣言だけに注釈がある関数に phantom-shadows-internal の警告が出ました。[Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) で A が選ばれました。
+- WBS 4.8 の後も、宣言の末尾の属性を Doxygen が引数の並びとして読み、phantom-shadows-internal が残りました。[Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) で A が選ばれました。
 
 ### 決定
 
@@ -71,12 +72,14 @@ cplat の公開ヘッダーは、書式の検査の属性を `#if defined(COMPIL
 - 付け漏れの 8 関数すべてに属性を付けます (Q-005 の 6 関数と、測定で見つかった `cplat_tracer_vwritef_at`、`cplat_internal_vformat_path`)。
 - 属性の追加で増える警告は、同じ案件ですべて解消します。件数が多い場合は、最終仕様の承認の前に件数と内訳を示します。
 - 書式の引数の注釈 (`CPLAT_PRINTF_FORMAT_STRING`、`CPLAT_SCANF_FORMAT_STRING`、testfw の `TESTFW_PRINTF_FORMAT_STRING`) は、宣言と定義の両方に付けます。mock と stub の定義も対象にし、規範に記載します。
+- Doxygen が属性を空として読むように、cplat に設定の断片 `app/cplat/prod/Doxyfile.cplat-attributes` を置きます。cplat の属性を使う app (cplat、porter、struct-meta、override-sample) の `Doxyfile.part.public` と `Doxyfile.part.internal` が、`@INCLUDE` で取り込みます。
 
 ### 経緯
 
 - 2026-12-17 19:30: [Q-002](261216-cplat-utility-macros-discussion.md#q-002-書式検査マクロの採否) で A、[Q-003](261216-cplat-utility-macros-discussion.md#q-003-sal-の書式注釈の採否) で B、[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) で A、[Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) で A (版 1 の回答)。
 - 2026-12-17 21:25: 警告の測定で、6 関数のほかに属性のない 2 関数 (`cplat_tracer_vwritef_at`、`cplat_internal_vformat_path`) が見つかりました。[Q-029](261216-cplat-utility-macros-discussion.md#q-029-測定で見つかった属性のない-2-関数) で A が選ばれ、対象を 8 関数にしました。8 関数で新しく出る警告は 0 件でした。
 - 2026-12-19 06:09: WBS 4.7 の MSVC の `/analyze` の C28251 と、CI の Doxygen の phantom-shadows-internal を受けて、[Q-030](261216-cplat-utility-macros-discussion.md#q-030-書式の注釈を関数の定義にも付けるか) で A (定義にも同じ注釈を付ける。mock の定義も対象、規範に記載) が選ばれました。補足はありません。
+- 2026-12-19 09:17: phantom-shadows-internal が残ったため、[Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) で A (cplat に設定の断片を置き、cplat の属性を使う app が `@INCLUDE` で取り込む) が選ばれました。補足はありません。
 
 ## LADR-003 Clang での展開
 
