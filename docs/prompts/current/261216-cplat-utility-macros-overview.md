@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-19 11:55:25 JST
+最終更新日時: 2026-12-19 14:41:17 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -50,7 +50,7 @@
     - ✅ 3.6. 改訂した最終仕様の承認の受付 (第 2 ゲート)
     - ✅ 3.7. Q-031 による最終仕様の改訂 (Doxygen の設定の断片 `Doxyfile.cplat-attributes` と 4 つの app の取り込み、WBS 4.8、知見の反映先)
     - ✅ 3.8. 再改訂した最終仕様の承認の受付 (第 2 ゲート)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
     - ✅ 4.1. `attribute.h` と `macro.h` の新設、`compiler.h` からの移動と改名 (`app/cplat/prod/include/cplat/base/`) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.2. cplat の公開ヘッダーの直書きの置き換え、付け漏れの関数への属性の付与、改名と移動の利用箇所の移行 (cplat) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.3. cplat に依存する app の移行と、新しく出た警告の解消 (porter、override-sample、struct-meta の生成器を含む、string-catalog-sample ほか) (kiro-cli に委譲。`--trust-all-tools` で起動)
@@ -58,9 +58,9 @@
     - ✅ 4.5. 規範と文書の更新 (cplat の規範と文書、共通の規範) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.6. 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL)
     - ✅ 4.7. Windows での確認 (Windows 側のセッション。7 か所の `make` と `make test`、MSVC の C と C++ での展開の確認)
-    - 🔁️ 4.8. 書式の注釈の定義への付与と、Doxygen の記述の修正 (Doxygen の警告と MSVC の `/analyze` の C28251 の解消)。変更した app の `make` と `make test` (WSL と Windows) (kiro-cli に委譲。`--trust-all-tools` で起動)。定義への注釈、引数の説明の欠落と節のラベルの重複の解消は完了 (cplat ba55cbf4、testfw 2ded50d、porter 25ca0f8)。Doxygen の設定の断片 `Doxyfile.cplat-attributes` を新設し、4 つの app の `Doxyfile.part.*` で取り込みました。WSL の `make doxy` で 4 つの app の `.warn` は 0 件です。残り: CI の `docs-warns` の確認 (CI の空きを待って起動) ← **CURRENT**
-    - ⏸️ 4.9. 受入条件との照合と、簡易 ADR の最終確認
-    - ⏸️ 4.10. 残課題一覧の整理
+    - ✅ 4.8. 書式の注釈の定義への付与と、Doxygen の記述の修正 (Doxygen の警告と MSVC の `/analyze` の C28251 の解消)。変更した app の `make` と `make test` (WSL と Windows) (kiro-cli に委譲。`--trust-all-tools` で起動)。定義への注釈、引数の説明の欠落と節のラベルの重複の解消は完了 (cplat ba55cbf4、testfw 2ded50d、porter 25ca0f8)。Doxygen の設定の断片 `Doxyfile.cplat-attributes` を新設し、4 つの app の `Doxyfile.part.*` で取り込みました。WSL の `make doxy` で 4 つの app の `.warn` は 0 件です。CI の 4 回目 (50424836787) で `docs-warns` がないことを確かめました
+    - ✅ 4.9. 受入条件との照合と、簡易 ADR の最終確認 (A-1 から A-9 に適合。A-3 の検証のコマンドを C と C++ のソースに限るよう規範を修正)
+    - ✅ 4.10. 残課題一覧の整理 (BL-001。整理済み)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
@@ -252,6 +252,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-19 09:21 | 再改訂した最終仕様の承認と 4.8 の再開 | ユーザーが対話で再改訂した最終仕様を承認しました。Doxygen の設定の断片の新設と 4 つの app の取り込みに着手しました |
 | 2026-12-19 09:28 | Doxygen の設定の断片の追加と `make doxy` の確認 | `app/cplat/prod/Doxyfile.cplat-attributes` を新設し、cplat、porter、struct-meta、override-sample の `Doxyfile.part.public` と `Doxyfile.part.internal` の末尾で `@INCLUDE` で取り込みました。規範と `attribute.md` に取り込みの規則を加えました。WSL の `make doxy` (cplat 224 秒、porter 87 秒、struct-meta 39 秒、override-sample 19 秒) はすべて終了コード 0 で、`doxy_*.warn` は 4 つの app とも作られませんでした (前回は phantom-shadows-internal が cplat 56 行、porter 10 行、struct-meta 12 行、override-sample 3 行) |
 | 2026-12-19 11:55 | 定義への注釈の CI の結果 | 実行 50407715594 (ルート 1f96637f) は 25 ジョブすべてが成功しました。`docs-warns` は phantom-shadows-internal だけで (cplat 56 行、porter 10 行、struct-meta 12 行、override-sample 3 行)、引数の説明の欠落と節のラベルの重複は消えました。phantom-shadows-internal は 2fe72605 の設定の断片で解消する見込みで、CI の 4 回目 (ルート cb5071e5) で確かめます。注釈はほかに、サブモジュールの取得の接続の打ち切り (再試行で成功) と github-pages の 1 GB 超 (前からある) です |
+| 2026-12-19 14:41 | 4.8 の完了、受入条件の照合、残課題の整理 | CI の 4 回目 (50424836787、ルート cb5071e5) は 25 ジョブすべてが成功し、`docs-warns` はありませんでした (phantom-shadows-internal の解消を確認)。受入条件を照合しました。A-2 の旧名は doxyfw の一般の例 2 か所だけで、対象外です。A-3 は、規範の検証のコマンドが属性の対応を説明する文書と検査スクリプトのテストの入力 (`app/general/bin_test`) にも一致し 0 件にならなかったため、対象を C と C++ のソースとヘッダーに限るよう `app/cplat/docs/coding-guideline.md` を直し、0 件を確かめました。A-9 の注釈の照合のコマンドは 0 件、4 つの app の `make doxy` の警告は 0 件、MSVC の `/analyze` の C28251 は 0 件です。A-1、A-4 から A-8 は 4.6 と 4.7 の結果のとおりです。簡易 ADR は実装と一致しています。残課題一覧 (BL-001) を整理済みにしました。4.9 と 4.10 の着手の記録を省いて、完了の時点でまとめて記録しました。第 3 ゲートは一括で進めている案件の完了時にまとめて提示します |
 
 ## 反映と検証の記録
 

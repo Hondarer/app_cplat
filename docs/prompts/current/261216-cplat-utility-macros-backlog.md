@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-19 08:11:00 JST
+最終更新日時: 2026-12-19 14:41:17 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261216-cplat-utility-macros-overview.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md` (削除あり)
@@ -15,7 +15,7 @@
 
 案件名: cplat 便利マクロ  
 作成日: 2026-12-19  
-整理状態: 随時追記中
+整理状態: 整理済み
 
 ## 残課題一覧
 

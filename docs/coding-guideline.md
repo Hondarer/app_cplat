@@ -1748,11 +1748,11 @@ cplat と cplat に依存する app は、処理系ごとに書き方が変わ�
 
 #### 検証
 
-属性の直書きと fallthrough のコメントの残りを、次のコマンドで探します。結果が 0 件であることを確かめます。
+属性の直書きと fallthrough のコメントの残りを、C と C++ のソースとヘッダーから次のコマンドで探します。属性の対応を説明する文書と、検査スクリプトのテストの入力は対象にしません。結果が 0 件であることを確かめます。
 
 ```bash
-git grep --recurse-submodules -nE '__attribute__\(\((format|fallthrough|noinline|always_inline|noreturn)' -- app ':!app/cplat/prod/include/cplat/base/attribute.h' ':!app/cjson' ':!app/lua' ':!app/openssl' ':!app/sqlite' ':!app/zlib'
-git grep --recurse-submodules -nE '/\* *fall ?through' -- app ':!app/cjson' ':!app/lua' ':!app/openssl' ':!app/sqlite' ':!app/zlib'
+git grep --recurse-submodules -nE '__attribute__\(\((format|fallthrough|noinline|always_inline|noreturn)' -- 'app/*.c' 'app/*.h' 'app/*.cc' 'app/*.cpp' 'app/*.hpp' ':!app/cplat/prod/include/cplat/base/attribute.h' ':!app/cjson' ':!app/lua' ':!app/openssl' ':!app/sqlite' ':!app/zlib'
+git grep --recurse-submodules -nE '/\* *fall ?through' -- 'app/*.c' 'app/*.h' 'app/*.cc' 'app/*.cpp' 'app/*.hpp' ':!app/cjson' ':!app/lua' ':!app/openssl' ':!app/sqlite' ':!app/zlib'
 ```
 
 書式の引数の注釈の付け漏れは、次のコマンドで探します。書式の引数を受け取る定義 (`delegate_real_*` の関数、`static` の関数、mock の補助関数を除く) のうち、注釈のない行を出力します。結果が 0 件であることを確かめます。
