@@ -227,8 +227,11 @@ TEST(pinnedPromptTest, fallback_readline_reports_limit_exceeded)
 
     EXPECT_EQ(0U, output.len); // [確認_異常系] - 上限超過時に長さを 0 にすること。
 
-    // Act / Assert
-    int next = cplat_pinned_prompt_readline(screen, &output, nullptr); // [手順] - 次の行を読み取る。
+    // Act_2
+    // [手順] - 次の行を読み取るために cplat_pinned_prompt_readline() を呼び出す。
+    int next = cplat_pinned_prompt_readline(screen, &output, nullptr);
+
+    // Assert_2
     EXPECT_EQ(CPLAT_OK, next); // [確認_正常系] - 上限ちょうどの行を取得できること。
     EXPECT_STREQ("\xef\xbb\xbfnext", output.data); // [確認_正常系] - 次の行を BOM から返すこと。
     EXPECT_EQ(7U, output.len);                     // [確認_正常系] - 終端を除いて 7 バイトであること。
@@ -2068,7 +2071,7 @@ TEST(pinnedPromptTest, reads_surrogate_pair_and_drains_utf8_on_windows)
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
-    // [Pre-Assert手順] - 笑顔の絵文字のサロゲートペアを返す。
+    // [Pre-Assert手順] - 笑顔の絵文字のサロゲート ペアを返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, LPVOID buf, DWORD, LPDWORD read, PCONSOLE_READCONSOLE_CONTROL)

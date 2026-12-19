@@ -699,7 +699,7 @@ TEST_F(sysStatMakedirsTest, creates_non_ascii_directory_over_260_bytes_windows)
     // Act
     int actual_ret = cplat_makedirs(
         target.c_str(),
-        nullptr); // [手順] - 260 バイト超の非 ASCII ディレクトリパスを指定して cplat_makedirs() を呼び出す。
+        nullptr); // [手順] - 260 バイト超の非 ASCII ディレクトリ パスを指定して cplat_makedirs() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_makedirs() の戻り値が CPLAT_OK であること。
