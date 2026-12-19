@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-19 09:28:13 JST
+最終更新日時: 2026-12-19 11:55:25 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -251,6 +251,7 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-19 09:19 | 版 8 の回答の反映 (版 9)、第 1 ゲートの再通過、最終仕様の再改訂と第 2 ゲートの提示 | [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) (A) の回答を反映し、LADR-002 を更新しました。一時ディレクトリの再現で、`app/<name>/prod` を起点にした `@INCLUDE` の相対パスで断片を取り込め、宣言の末尾の属性が空として読まれることを確かめました。6 観点を確認済みとし、第 1 ゲートを再通過しました。最終仕様に、Doxygen の設定の断片と 4 つの app の取り込み、WBS 4.8 の範囲、知見の反映先を加え、承認を依頼しました |
 | 2026-12-19 09:21 | 再改訂した最終仕様の承認と 4.8 の再開 | ユーザーが対話で再改訂した最終仕様を承認しました。Doxygen の設定の断片の新設と 4 つの app の取り込みに着手しました |
 | 2026-12-19 09:28 | Doxygen の設定の断片の追加と `make doxy` の確認 | `app/cplat/prod/Doxyfile.cplat-attributes` を新設し、cplat、porter、struct-meta、override-sample の `Doxyfile.part.public` と `Doxyfile.part.internal` の末尾で `@INCLUDE` で取り込みました。規範と `attribute.md` に取り込みの規則を加えました。WSL の `make doxy` (cplat 224 秒、porter 87 秒、struct-meta 39 秒、override-sample 19 秒) はすべて終了コード 0 で、`doxy_*.warn` は 4 つの app とも作られませんでした (前回は phantom-shadows-internal が cplat 56 行、porter 10 行、struct-meta 12 行、override-sample 3 行) |
+| 2026-12-19 11:55 | 定義への注釈の CI の結果 | 実行 50407715594 (ルート 1f96637f) は 25 ジョブすべてが成功しました。`docs-warns` は phantom-shadows-internal だけで (cplat 56 行、porter 10 行、struct-meta 12 行、override-sample 3 行)、引数の説明の欠落と節のラベルの重複は消えました。phantom-shadows-internal は 2fe72605 の設定の断片で解消する見込みで、CI の 4 回目 (ルート cb5071e5) で確かめます。注釈はほかに、サブモジュールの取得の接続の打ち切り (再試行で成功) と github-pages の 1 GB 超 (前からある) です |
 
 ## 反映と検証の記録
 
