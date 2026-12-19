@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-17 21:53:48 JST
+最終更新日時: 2026-12-20 04:22:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261215-cplat-line-buffer-overview.md`、`261215-cplat-line-buffer-design.md`、`261215-cplat-line-buffer-discussion.md`、`261215-cplat-line-buffer-lightadr.md` (削除あり)
@@ -23,7 +23,7 @@ Table: 残課題
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-001 | ipcClientTest が ol8 の CI で不定期に異常終了する | CI で摘出 | 中 | 対応中 (継続案件 261217-testfw-mock-teardown-race) |
+| BL-001 | ipcClientTest が ol8 の CI で不定期に異常終了する | CI で摘出 | 中 | 対応済み (継続案件 261217-testfw-mock-teardown-race) |
 
 ## BL-001 ipcClientTest が ol8 の CI で不定期に異常終了する
 
@@ -57,3 +57,5 @@ CI 49497729181 (root 4e315e39) の ol8 のジョブで、`ipcClientTest.ClientOp
 2026-12-17 に、testfw の継続案件 `261217-testfw-mock-teardown-race` (`framework/testfw/docs/prompts/current/`) で検討を始めました。状態は検討中です。
 
 2026-12-17 に、継続案件で最終仕様を作成しました。testfw の共通の仕組み (呼び出し口で実行中の呼び出しを数え、mock の破棄は登録の解除の後に 0 になるまで待つ。上限 10 秒) を入れ、すべての mock の呼び出し口を移します。`ipcClientTest` の 6 つのテストは、mock を作る前にサーバーを止める形に改めます。状態は対応中です。
+
+2026-12-20 に、継続案件の実装と検証を終えました。testfw の mock の登録と解除のマクロに、実行中の呼び出しの数え上げと破棄の待ち (上限 10 秒で失敗) を入れ、testfw、cplat、porter と、calc、cjson、lua、sqlite、zlib、openssl の mock の呼び出し口をガードの形に移しました。`ipcClientTest` のうちサーバーの稼働中に mock を作るテストは数え直すと 7 つあり、7 つとも mock を作る前にサーバーを止める形に改めました。再現の条件 (WSL で `ipcClientTest` を 16 並列、各 `--gtest_repeat=4000`) で、対策の前は 16 プロセスのうち 12 が異常終了していましたが、対策の後は計 64,000 回の実行で異常終了は 0 件でした。WSL と Windows の全体のテストで、破棄の待ちが上限を超えた例は 0 件です。状態は対応済みです。
