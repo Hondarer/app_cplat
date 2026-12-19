@@ -1,0 +1,14 @@
+/filter_compile.c
+/filter_describe.c
+/filter_image.c
+/filter_slot.c
+/filter_source.c
+/filter_test_catalog.c
+/filter_test_context.c
+/filter_test_mixed.c
+/filter_test_trace.c
+/string_catalog_argument.c
+/string_catalog_catalog.c
+/string_catalog_format.c
+/string_catalog_language.c
+/string_catalog_render.c
