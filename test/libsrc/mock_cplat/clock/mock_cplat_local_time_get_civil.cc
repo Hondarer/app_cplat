@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_local_time_get_civil(cplat_local_time *value, int *year_out, int *month_out, int *day_out,
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_local_time_get_civil, cplat_local_time *value, int *ye
                int *hour_out, int *minute_out, int *second_out, int64_t *nanosecond_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_local_time_get_civil(value, year_out, month_out, day_out, hour_out, minute_out,
+        mock_ret = mock_call->cplat_local_time_get_civil(value, year_out, month_out, day_out, hour_out, minute_out,
                                                            second_out, nanosecond_out);
     }
     else

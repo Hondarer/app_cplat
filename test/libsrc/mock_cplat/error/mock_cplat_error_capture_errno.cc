@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_error_capture_errno(cplat_error *error, int errno_value)
@@ -11,9 +12,9 @@ void delegate_real_cplat_error_capture_errno(cplat_error *error, int errno_value
 
 MOCK_WEAK_IMPL(void, cplat_error_capture_errno, cplat_error *error, int errno_value)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_error_capture_errno(error, errno_value);
+        mock_call->cplat_error_capture_errno(error, errno_value);
     }
     else
     {

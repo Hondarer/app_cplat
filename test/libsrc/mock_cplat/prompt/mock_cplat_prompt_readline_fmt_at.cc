@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <vector>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_prompt_readline_fmt_at(cplat_prompt *p, cplat_line_buffer *line, const char *file, int source_line,
@@ -24,9 +25,9 @@ MOCK_WEAK_IMPL(int, cplat_prompt_readline_fmt_at, cplat_prompt *p, cplat_line_bu
 
     va_start(args, fmt);
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_prompt_readline_fmt_at(p, line, file, source_line, fmt, args);
+        mock_ret = mock_call->cplat_prompt_readline_fmt_at(p, line, file, source_line, fmt, args);
     }
     else
     {

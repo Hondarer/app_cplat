@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -17,9 +18,9 @@ MOCK_WEAK_IMPL(int, cplat_etw_provider_write, cplat_etw_provider *handle, int le
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_etw_provider_write(handle, level, service, message);
+        mock_ret = mock_call->cplat_etw_provider_write(handle, level, service, message);
     }
     else
     {

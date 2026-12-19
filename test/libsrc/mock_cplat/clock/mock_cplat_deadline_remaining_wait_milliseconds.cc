@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_deadline_remaining_wait_milliseconds(const cplat_deadline *deadline, int32_t *wait_ms_out)
@@ -11,9 +12,9 @@ int delegate_real_cplat_deadline_remaining_wait_milliseconds(const cplat_deadlin
 MOCK_WEAK_IMPL(int, cplat_deadline_remaining_wait_milliseconds, const cplat_deadline *deadline, int32_t *wait_ms_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_deadline_remaining_wait_milliseconds(deadline, wait_ms_out);
+        mock_ret = mock_call->cplat_deadline_remaining_wait_milliseconds(deadline, wait_ms_out);
     }
     else
     {

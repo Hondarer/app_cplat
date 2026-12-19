@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_service_run(const cplat_service_definition *def, int *exit_code_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_service_run, const cplat_service_definition *def, int 
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_service_run(def, exit_code_out);
+        mock_ret = mock_call->cplat_service_run(def, exit_code_out);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat_ipc.h>
 
 int delegate_real_cplat_ipc_server_create(const cplat_ipc_endpoint *endpoint, const cplat_ipc_server_options *options,
@@ -14,9 +15,9 @@ MOCK_WEAK_IMPL(int, cplat_ipc_server_create, const cplat_ipc_endpoint *endpoint,
 {
     int mock_ret;
 
-    if (_mock_cplat_ipc != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat_ipc); mock_call)
     {
-        mock_ret = _mock_cplat_ipc->cplat_ipc_server_create(endpoint, options, server_out, detail_out);
+        mock_ret = mock_call->cplat_ipc_server_create(endpoint, options, server_out, detail_out);
     }
     else
     {

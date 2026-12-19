@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 uint64_t delegate_real_cplat_hton64(uint64_t value)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(uint64_t, cplat_hton64, uint64_t value)
 {
     uint64_t mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_hton64(value);
+        mock_ret = mock_call->cplat_hton64(value);
     }
     else
     {

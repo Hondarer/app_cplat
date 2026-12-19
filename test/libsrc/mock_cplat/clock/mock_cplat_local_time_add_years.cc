@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_local_time_add_years(const cplat_local_time *value, int64_t years, cplat_local_time *value_out)
@@ -12,9 +13,9 @@ MOCK_WEAK_IMPL(int, cplat_local_time_add_years, const cplat_local_time *value, i
                cplat_local_time *value_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_local_time_add_years(value, years, value_out);
+        mock_ret = mock_call->cplat_local_time_add_years(value, years, value_out);
     }
     else
     {

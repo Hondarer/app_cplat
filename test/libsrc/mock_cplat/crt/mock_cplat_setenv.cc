@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_setenv(const char *name, const char *value, int overwrite, cplat_error *detail_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_setenv, const char *name, const char *value, int overw
 {
     int mock_ret = EINVAL;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_setenv(name, value, overwrite, detail_out);
+        mock_ret = mock_call->cplat_setenv(name, value, overwrite, detail_out);
     }
     else
     {

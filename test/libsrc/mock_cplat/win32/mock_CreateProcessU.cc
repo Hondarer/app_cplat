@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -23,9 +24,9 @@ MOCK_WEAK_IMPL(BOOL, CreateProcessU, const char *lpApplicationName, const char *
 {
     BOOL mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->CreateProcessU(lpApplicationName, lpCommandLine, lpProcessAttributes,
+        mock_ret = mock_call->CreateProcessU(lpApplicationName, lpCommandLine, lpProcessAttributes,
                                                lpThreadAttributes, bInheritHandles, dwCreationFlags, lpEnvironment,
                                                lpCurrentDirectory, lpStartupInfo, lpProcessInformation);
     }

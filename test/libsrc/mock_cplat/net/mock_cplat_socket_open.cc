@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_socket_open(cplat_socket_kind kind, cplat_socket *sock_out, cplat_error *detail_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_socket_open, cplat_socket_kind kind, cplat_socket *soc
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_socket_open(kind, sock_out, detail_out);
+        mock_ret = mock_call->cplat_socket_open(kind, sock_out, detail_out);
     }
     else
     {

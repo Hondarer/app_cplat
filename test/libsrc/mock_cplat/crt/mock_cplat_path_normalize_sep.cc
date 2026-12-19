@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 char *delegate_real_cplat_path_normalize_sep(char *path)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(char *, cplat_path_normalize_sep, char *path)
 {
     char *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_path_normalize_sep(path);
+        mock_ret = mock_call->cplat_path_normalize_sep(path);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 cplat_prompt *delegate_real_cplat_prompt_create(const cplat_prompt_options *options)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(cplat_prompt *, cplat_prompt_create, const cplat_prompt_options *
 {
     cplat_prompt *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_prompt_create(options);
+        mock_ret = mock_call->cplat_prompt_create(options);
     }
     else
     {

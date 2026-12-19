@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 cplat_timespan delegate_real_cplat_timespan_zero(void)
@@ -11,9 +12,9 @@ cplat_timespan delegate_real_cplat_timespan_zero(void)
 MOCK_WEAK_IMPL(cplat_timespan, cplat_timespan_zero, )
 {
     cplat_timespan mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_timespan_zero();
+        mock_ret = mock_call->cplat_timespan_zero();
     }
     else
     {

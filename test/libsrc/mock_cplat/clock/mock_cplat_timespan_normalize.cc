@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_timespan_normalize(const cplat_timespan *value, cplat_timespan *value_out)
@@ -11,9 +12,9 @@ int delegate_real_cplat_timespan_normalize(const cplat_timespan *value, cplat_ti
 MOCK_WEAK_IMPL(int, cplat_timespan_normalize, const cplat_timespan *value, cplat_timespan *value_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_timespan_normalize(value, value_out);
+        mock_ret = mock_call->cplat_timespan_normalize(value, value_out);
     }
     else
     {

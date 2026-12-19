@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat_ipc.h>
 
 void delegate_real_cplat_ipc_client_close(cplat_ipc_client *client)
@@ -10,9 +11,9 @@ void delegate_real_cplat_ipc_client_close(cplat_ipc_client *client)
 
 MOCK_WEAK_IMPL(void, cplat_ipc_client_close, cplat_ipc_client *client)
 {
-    if (_mock_cplat_ipc != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat_ipc); mock_call)
     {
-        _mock_cplat_ipc->cplat_ipc_client_close(client);
+        mock_call->cplat_ipc_client_close(client);
     }
     else
     {

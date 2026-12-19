@@ -1,5 +1,6 @@
 #include <stdarg.h>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_string_catalog_filter_slot_format(cplat_string_catalog_filter_slot *slot, char *dest,
@@ -23,10 +24,10 @@ MOCK_WEAK_IMPL(int, cplat_string_catalog_filter_slot_format, cplat_string_catalo
     va_list args;
 
     va_start(args, string_key);
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
         mock_ret =
-            _mock_cplat->cplat_string_catalog_filter_slot_format(slot, dest, dest_size, matched_out, string_key, args);
+            mock_call->cplat_string_catalog_filter_slot_format(slot, dest, dest_size, matched_out, string_key, args);
     }
     else
     {

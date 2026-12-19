@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat_ipc.h>
 
 int delegate_real_cplat_ipc_client_call(cplat_ipc_client *client, uint32_t method_id, const void *request_data,
@@ -18,10 +19,10 @@ MOCK_WEAK_IMPL(int, cplat_ipc_client_call, cplat_ipc_client *client, uint32_t me
 {
     int mock_ret;
 
-    if (_mock_cplat_ipc != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat_ipc); mock_call)
     {
         mock_ret =
-            _mock_cplat_ipc->cplat_ipc_client_call(client, method_id, request_data, request_size, response_buffer,
+            mock_call->cplat_ipc_client_call(client, method_id, request_data, request_size, response_buffer,
                                                    response_size, response_size_out, status_out, timeout, detail_out);
     }
     else

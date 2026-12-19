@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_elevated_process_attach_output_pipes(int *argc, char **argv, int *attached_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_elevated_process_attach_output_pipes, int *argc, char 
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_elevated_process_attach_output_pipes(argc, argv, attached_out);
+        mock_ret = mock_call->cplat_elevated_process_attach_output_pipes(argc, argv, attached_out);
     }
     else
     {

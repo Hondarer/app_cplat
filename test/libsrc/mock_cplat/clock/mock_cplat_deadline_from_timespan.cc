@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_deadline_from_timespan(const cplat_timespan *timeout, cplat_deadline *deadline_out)
@@ -11,9 +12,9 @@ int delegate_real_cplat_deadline_from_timespan(const cplat_timespan *timeout, cp
 MOCK_WEAK_IMPL(int, cplat_deadline_from_timespan, const cplat_timespan *timeout, cplat_deadline *deadline_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_deadline_from_timespan(timeout, deadline_out);
+        mock_ret = mock_call->cplat_deadline_from_timespan(timeout, deadline_out);
     }
     else
     {

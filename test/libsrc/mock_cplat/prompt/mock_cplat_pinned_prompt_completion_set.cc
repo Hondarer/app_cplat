@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_pinned_prompt_completion_set(cplat_pinned_prompt *screen, cplat_prompt_completion_fn fn,
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_pinned_prompt_completion_set, cplat_pinned_prompt *scr
                void *user_data)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_pinned_prompt_completion_set(screen, fn, user_data);
+        mock_ret = mock_call->cplat_pinned_prompt_completion_set(screen, fn, user_data);
     }
     else
     {

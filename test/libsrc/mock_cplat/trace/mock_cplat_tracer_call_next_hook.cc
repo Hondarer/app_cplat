@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle,
@@ -14,9 +15,9 @@ void delegate_real_cplat_tracer_call_next_hook(cplat_tracer_hook_entry *prev, cp
 MOCK_WEAK_IMPL(void, cplat_tracer_call_next_hook, cplat_tracer_hook_entry *prev, cplat_tracer *handle,
                cplat_trace_level level, const cplat_utc_time *timestamp, const char *message)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_tracer_call_next_hook(prev, handle, level, timestamp, message);
+        mock_call->cplat_tracer_call_next_hook(prev, handle, level, timestamp, message);
     }
     else
     {

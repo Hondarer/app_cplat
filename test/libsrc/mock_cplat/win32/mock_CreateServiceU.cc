@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -24,9 +25,9 @@ MOCK_WEAK_IMPL(SC_HANDLE, CreateServiceU, SC_HANDLE hSCManager, const char *lpSe
 {
     SC_HANDLE mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->CreateServiceU(hSCManager, lpServiceName, lpDisplayName, dwDesiredAccess, dwServiceType,
+        mock_ret = mock_call->CreateServiceU(hSCManager, lpServiceName, lpDisplayName, dwDesiredAccess, dwServiceType,
                                                dwStartType, dwErrorControl, lpBinaryPathName, lpLoadOrderGroup,
                                                lpdwTagId, lpDependencies, lpServiceStartName, lpPassword);
     }

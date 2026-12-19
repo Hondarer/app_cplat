@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_string_catalog_filter_slot_dispose(cplat_string_catalog_filter_slot **slot)
@@ -11,9 +12,9 @@ void delegate_real_cplat_string_catalog_filter_slot_dispose(cplat_string_catalog
 
 MOCK_WEAK_IMPL(void, cplat_string_catalog_filter_slot_dispose, cplat_string_catalog_filter_slot **slot)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_string_catalog_filter_slot_dispose(slot);
+        mock_call->cplat_string_catalog_filter_slot_dispose(slot);
     }
     else
     {

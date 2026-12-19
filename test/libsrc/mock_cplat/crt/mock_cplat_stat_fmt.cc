@@ -2,6 +2,7 @@
 #include <vector>
 #include <stdio.h>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_stat_fmt(cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, ...)
@@ -25,9 +26,9 @@ MOCK_WEAK_IMPL(int, cplat_stat_fmt, cplat_file_stat_t *buf, cplat_error *detail_
         va_end(args);
     }
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_stat_fmt(buf, detail_out, path.data());
+        mock_ret = mock_call->cplat_stat_fmt(buf, detail_out, path.data());
     }
     else
     {

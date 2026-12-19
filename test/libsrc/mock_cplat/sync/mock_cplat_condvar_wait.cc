@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, cplat_timespan timeout)
@@ -11,9 +12,9 @@ int delegate_real_cplat_condvar_wait(cplat_condvar *cv, cplat_local_lock *mtx, c
 MOCK_WEAK_IMPL(int, cplat_condvar_wait, cplat_condvar *cv, cplat_local_lock *mtx, cplat_timespan timeout)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_condvar_wait(cv, mtx, timeout);
+        mock_ret = mock_call->cplat_condvar_wait(cv, mtx, timeout);
     }
     else
     {

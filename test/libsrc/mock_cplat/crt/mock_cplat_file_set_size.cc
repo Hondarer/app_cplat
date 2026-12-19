@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_file_set_size(cplat_file *file, size_t size, cplat_error *detail_out)
@@ -11,9 +12,9 @@ int delegate_real_cplat_file_set_size(cplat_file *file, size_t size, cplat_error
 
 MOCK_WEAK_IMPL(int, cplat_file_set_size, cplat_file *file, size_t size, cplat_error *detail_out)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        return _mock_cplat->cplat_file_set_size(file, size, detail_out);
+        return mock_call->cplat_file_set_size(file, size, detail_out);
     }
 
     return delegate_real_cplat_file_set_size(file, size, detail_out);

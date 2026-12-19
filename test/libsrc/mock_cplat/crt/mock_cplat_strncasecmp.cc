@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_strncasecmp(const char *lhs, const char *rhs, size_t count)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_strncasecmp, const char *lhs, const char *rhs, size_t 
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_strncasecmp(lhs, rhs, count);
+        mock_ret = mock_call->cplat_strncasecmp(lhs, rhs, count);
     }
     else
     {

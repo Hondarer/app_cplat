@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_call_once(cplat_once_flag *flag, cplat_once_fn func)
@@ -11,9 +12,9 @@ void delegate_real_cplat_call_once(cplat_once_flag *flag, cplat_once_fn func)
 
 MOCK_WEAK_IMPL(void, cplat_call_once, cplat_once_flag *flag, cplat_once_fn func)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_call_once(flag, func);
+        mock_call->cplat_call_once(flag, func);
     }
     else
     {

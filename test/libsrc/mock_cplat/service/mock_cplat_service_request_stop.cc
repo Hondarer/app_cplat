@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_service_request_stop(void)
@@ -11,9 +12,9 @@ void delegate_real_cplat_service_request_stop(void)
 
 MOCK_WEAK_IMPL(void, cplat_service_request_stop, void)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_service_request_stop();
+        mock_call->cplat_service_request_stop();
     }
     else
     {

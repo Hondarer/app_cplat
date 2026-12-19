@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_socket_wait_readable_multi(const cplat_socket *socks, size_t count, cplat_timespan timeout,
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_socket_wait_readable_multi, const cplat_socket *socks,
                unsigned char *ready_out, cplat_error *detail_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_socket_wait_readable_multi(socks, count, timeout, ready_out, detail_out);
+        mock_ret = mock_call->cplat_socket_wait_readable_multi(socks, count, timeout, ready_out, detail_out);
     }
     else
     {

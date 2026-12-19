@@ -1,5 +1,6 @@
 #include <inttypes.h>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_fseek(FILE *stream, int64_t offset, int whence)
@@ -14,9 +15,9 @@ MOCK_WEAK_IMPL(int, cplat_fseek, FILE *stream, int64_t offset, int whence)
 {
     int mock_ret = -1;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_fseek(stream, offset, whence);
+        mock_ret = mock_call->cplat_fseek(stream, offset, whence);
     }
     else
     {

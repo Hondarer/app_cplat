@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_process_get_executable_path(char *path_out, size_t path_size)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_process_get_executable_path, char *path_out, size_t pa
 {
     int mock_ret = -1;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_process_get_executable_path(path_out, path_size);
+        mock_ret = mock_call->cplat_process_get_executable_path(path_out, path_size);
     }
     else
     {

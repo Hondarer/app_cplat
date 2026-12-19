@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -12,8 +13,8 @@ int delegate_real_cplat_utf8_to_wstr(wchar_t *dest, size_t dest_size, size_t *co
 
 MOCK_WEAK_IMPL(int, cplat_utf8_to_wstr, wchar_t *dest, size_t dest_size, size_t *count_out, const char *utf8_text)
 {
-    return _mock_cplat != nullptr ? _mock_cplat->cplat_utf8_to_wstr(dest, dest_size, count_out, utf8_text)
-                                  : delegate_real_cplat_utf8_to_wstr(dest, dest_size, count_out, utf8_text);
+    return TESTFW_MOCK_DISPATCH(_mock_cplat, cplat_utf8_to_wstr(dest, dest_size, count_out, utf8_text),
+                                delegate_real_cplat_utf8_to_wstr(dest, dest_size, count_out, utf8_text));
 }
 
 int delegate_real_cplat_wstr_to_utf8(char *dest, size_t dest_size, size_t *count_out, const wchar_t *wtext)
@@ -25,8 +26,8 @@ int delegate_real_cplat_wstr_to_utf8(char *dest, size_t dest_size, size_t *count
 
 MOCK_WEAK_IMPL(int, cplat_wstr_to_utf8, char *dest, size_t dest_size, size_t *count_out, const wchar_t *wtext)
 {
-    return _mock_cplat != nullptr ? _mock_cplat->cplat_wstr_to_utf8(dest, dest_size, count_out, wtext)
-                                  : delegate_real_cplat_wstr_to_utf8(dest, dest_size, count_out, wtext);
+    return TESTFW_MOCK_DISPATCH(_mock_cplat, cplat_wstr_to_utf8(dest, dest_size, count_out, wtext),
+                                delegate_real_cplat_wstr_to_utf8(dest, dest_size, count_out, wtext));
 }
 
 int delegate_real_cplat_utf8_to_wpath(wchar_t *dest, size_t dest_size, size_t *count_out, const char *utf8_path)
@@ -38,8 +39,8 @@ int delegate_real_cplat_utf8_to_wpath(wchar_t *dest, size_t dest_size, size_t *c
 
 MOCK_WEAK_IMPL(int, cplat_utf8_to_wpath, wchar_t *dest, size_t dest_size, size_t *count_out, const char *utf8_path)
 {
-    return _mock_cplat != nullptr ? _mock_cplat->cplat_utf8_to_wpath(dest, dest_size, count_out, utf8_path)
-                                  : delegate_real_cplat_utf8_to_wpath(dest, dest_size, count_out, utf8_path);
+    return TESTFW_MOCK_DISPATCH(_mock_cplat, cplat_utf8_to_wpath(dest, dest_size, count_out, utf8_path),
+                                delegate_real_cplat_utf8_to_wpath(dest, dest_size, count_out, utf8_path));
 }
 
 int delegate_real_cplat_wpath_to_utf8(char *dest, size_t dest_size, size_t *count_out, const wchar_t *wpath)
@@ -51,8 +52,8 @@ int delegate_real_cplat_wpath_to_utf8(char *dest, size_t dest_size, size_t *coun
 
 MOCK_WEAK_IMPL(int, cplat_wpath_to_utf8, char *dest, size_t dest_size, size_t *count_out, const wchar_t *wpath)
 {
-    return _mock_cplat != nullptr ? _mock_cplat->cplat_wpath_to_utf8(dest, dest_size, count_out, wpath)
-                                  : delegate_real_cplat_wpath_to_utf8(dest, dest_size, count_out, wpath);
+    return TESTFW_MOCK_DISPATCH(_mock_cplat, cplat_wpath_to_utf8(dest, dest_size, count_out, wpath),
+                                delegate_real_cplat_wpath_to_utf8(dest, dest_size, count_out, wpath));
 }
 
 int delegate_real_cplat_utf8_to_wstr_alloc(wchar_t **wtext_out, const char *utf8_text)
@@ -64,8 +65,8 @@ int delegate_real_cplat_utf8_to_wstr_alloc(wchar_t **wtext_out, const char *utf8
 
 MOCK_WEAK_IMPL(int, cplat_utf8_to_wstr_alloc, wchar_t **wtext_out, const char *utf8_text)
 {
-    return _mock_cplat != nullptr ? _mock_cplat->cplat_utf8_to_wstr_alloc(wtext_out, utf8_text)
-                                  : delegate_real_cplat_utf8_to_wstr_alloc(wtext_out, utf8_text);
+    return TESTFW_MOCK_DISPATCH(_mock_cplat, cplat_utf8_to_wstr_alloc(wtext_out, utf8_text),
+                                delegate_real_cplat_utf8_to_wstr_alloc(wtext_out, utf8_text));
 }
 
 int delegate_real_cplat_wstr_to_utf8_alloc(char **utf8_text_out, const wchar_t *wtext)
@@ -77,8 +78,8 @@ int delegate_real_cplat_wstr_to_utf8_alloc(char **utf8_text_out, const wchar_t *
 
 MOCK_WEAK_IMPL(int, cplat_wstr_to_utf8_alloc, char **utf8_text_out, const wchar_t *wtext)
 {
-    return _mock_cplat != nullptr ? _mock_cplat->cplat_wstr_to_utf8_alloc(utf8_text_out, wtext)
-                                  : delegate_real_cplat_wstr_to_utf8_alloc(utf8_text_out, wtext);
+    return TESTFW_MOCK_DISPATCH(_mock_cplat, cplat_wstr_to_utf8_alloc(utf8_text_out, wtext),
+                                delegate_real_cplat_wstr_to_utf8_alloc(utf8_text_out, wtext));
 }
 
 #endif /* PLATFORM_WINDOWS */

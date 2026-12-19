@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 uint32_t delegate_real_cplat_ipv4_addr_loopback(void)
@@ -12,9 +13,9 @@ MOCK_WEAK_IMPL(uint32_t, cplat_ipv4_addr_loopback, void)
 {
     uint32_t mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_ipv4_addr_loopback();
+        mock_ret = mock_call->cplat_ipv4_addr_loopback();
     }
     else
     {

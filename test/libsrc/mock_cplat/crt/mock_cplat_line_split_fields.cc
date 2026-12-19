@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_line_split_fields(char *line, char **fields, size_t fields_capacity, size_t *field_count_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_line_split_fields, char *line, char **fields, size_t f
 {
     int mock_ret = -1;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_line_split_fields(line, fields, fields_capacity, field_count_out);
+        mock_ret = mock_call->cplat_line_split_fields(line, fields, fields_capacity, field_count_out);
     }
     else
     {

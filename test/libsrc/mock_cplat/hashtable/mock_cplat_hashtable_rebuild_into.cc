@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_hashtable_rebuild_into(const cplat_hashtable *src, const cplat_hashtable_config *new_config,
@@ -16,9 +17,9 @@ MOCK_WEAK_IMPL(int, cplat_hashtable_rebuild_into, const cplat_hashtable *src, co
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_hashtable_rebuild_into(src, new_config, buf_mgmt, buf_mgmt_size, buf_data,
+        mock_ret = mock_call->cplat_hashtable_rebuild_into(src, new_config, buf_mgmt, buf_mgmt_size, buf_data,
                                                              buf_data_size, ht_out);
     }
     else

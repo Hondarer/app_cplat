@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(cplat_etw_provider *, cplat_etw_provider_create, cplat_etw_provid
 {
     cplat_etw_provider *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_etw_provider_create(provider_ref);
+        mock_ret = mock_call->cplat_etw_provider_create(provider_ref);
     }
     else
     {

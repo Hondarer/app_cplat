@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_regex_dispose(cplat_regex *regex)
@@ -11,9 +12,9 @@ void delegate_real_cplat_regex_dispose(cplat_regex *regex)
 
 MOCK_WEAK_IMPL(void, cplat_regex_dispose, cplat_regex *regex)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_regex_dispose(regex);
+        mock_call->cplat_regex_dispose(regex);
     }
     else
     {

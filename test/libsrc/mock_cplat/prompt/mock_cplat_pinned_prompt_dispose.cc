@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_pinned_prompt_dispose(cplat_pinned_prompt *screen)
@@ -11,9 +12,9 @@ void delegate_real_cplat_pinned_prompt_dispose(cplat_pinned_prompt *screen)
 
 MOCK_WEAK_IMPL(void, cplat_pinned_prompt_dispose, cplat_pinned_prompt *screen)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_pinned_prompt_dispose(screen);
+        mock_call->cplat_pinned_prompt_dispose(screen);
     }
     else
     {

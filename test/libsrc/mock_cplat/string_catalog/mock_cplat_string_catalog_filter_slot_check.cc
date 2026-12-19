@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_string_catalog_filter_slot_check(cplat_string_catalog_filter_slot *slot, const void *image,
@@ -22,9 +23,9 @@ MOCK_WEAK_IMPL(int, cplat_string_catalog_filter_slot_check, cplat_string_catalog
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_string_catalog_filter_slot_check(slot, image, image_size, diagnostics,
+        mock_ret = mock_call->cplat_string_catalog_filter_slot_check(slot, image, image_size, diagnostics,
                                                                        diagnostic_capacity, invalid_count_out, warnings,
                                                                        warning_capacity, warning_count_out);
     }

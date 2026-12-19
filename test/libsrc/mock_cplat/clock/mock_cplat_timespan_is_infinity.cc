@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 bool delegate_real_cplat_timespan_is_infinity(cplat_timespan value)
@@ -11,9 +12,9 @@ bool delegate_real_cplat_timespan_is_infinity(cplat_timespan value)
 MOCK_WEAK_IMPL(bool, cplat_timespan_is_infinity, cplat_timespan value)
 {
     bool mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_timespan_is_infinity(value);
+        mock_ret = mock_call->cplat_timespan_is_infinity(value);
     }
     else
     {

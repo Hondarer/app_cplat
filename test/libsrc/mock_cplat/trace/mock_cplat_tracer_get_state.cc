@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 cplat_tracer_state delegate_real_cplat_tracer_get_state(cplat_tracer *handle)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(cplat_tracer_state, cplat_tracer_get_state, cplat_tracer *handle)
 {
     cplat_tracer_state mock_ret = CPLAT_TRACER_STATE_DISPOSED;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_tracer_get_state(handle);
+        mock_ret = mock_call->cplat_tracer_get_state(handle);
     }
     else
     {

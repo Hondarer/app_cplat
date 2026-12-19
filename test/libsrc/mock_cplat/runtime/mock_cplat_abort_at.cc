@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #include <cstdlib>
@@ -20,9 +21,9 @@ MOCK_WEAK_IMPL(void, cplat_abort_at, cplat_abort_kind kind, const char *message,
         printf("  > %s\n", __func__);
     }
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_abort_at(kind, message, file, line, function);
+        mock_call->cplat_abort_at(kind, message, file, line, function);
     }
     else
     {

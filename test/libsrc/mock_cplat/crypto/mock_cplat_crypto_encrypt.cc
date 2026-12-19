@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_crypto_encrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_crypto_encrypt, uint8_t *dst, size_t *dst_size, const 
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_crypto_encrypt(dst, dst_size, src, src_size, key, nonce, aad, aad_size);
+        mock_ret = mock_call->cplat_crypto_encrypt(dst, dst_size, src, src_size, key, nonce, aad, aad_size);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_hashtable_buffer_size(const cplat_hashtable *ht, size_t *mgmt_size_out, size_t *data_size_out)
@@ -14,9 +15,9 @@ MOCK_WEAK_IMPL(int, cplat_hashtable_buffer_size, const cplat_hashtable *ht, size
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_hashtable_buffer_size(ht, mgmt_size_out, data_size_out);
+        mock_ret = mock_call->cplat_hashtable_buffer_size(ht, mgmt_size_out, data_size_out);
     }
     else
     {

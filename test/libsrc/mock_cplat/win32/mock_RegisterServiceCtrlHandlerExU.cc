@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -17,9 +18,9 @@ MOCK_WEAK_IMPL(SERVICE_STATUS_HANDLE, RegisterServiceCtrlHandlerExU, const char 
 {
     SERVICE_STATUS_HANDLE mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->RegisterServiceCtrlHandlerExU(lpServiceName, lpHandlerProc, lpContext);
+        mock_ret = mock_call->RegisterServiceCtrlHandlerExU(lpServiceName, lpHandlerProc, lpContext);
     }
     else
     {

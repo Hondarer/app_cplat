@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat_ipc.h>
 
 int delegate_real_cplat_ipc_server_register_handler(cplat_ipc_server *server, uint32_t method_id,
@@ -14,9 +15,9 @@ MOCK_WEAK_IMPL(int, cplat_ipc_server_register_handler, cplat_ipc_server *server,
 {
     int mock_ret;
 
-    if (_mock_cplat_ipc != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat_ipc); mock_call)
     {
-        mock_ret = _mock_cplat_ipc->cplat_ipc_server_register_handler(server, method_id, handler, user_context);
+        mock_ret = mock_call->cplat_ipc_server_register_handler(server, method_id, handler, user_context);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
@@ -14,9 +15,9 @@ MOCK_WEAK_IMPL(int, cplat_process_run_shell_sync, const char *command, const cpl
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_process_run_shell_sync(command, options, timeout, exit_code_out);
+        mock_ret = mock_call->cplat_process_run_shell_sync(command, options, timeout, exit_code_out);
     }
     else
     {

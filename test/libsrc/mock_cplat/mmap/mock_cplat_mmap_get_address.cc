@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void *delegate_real_cplat_mmap_get_address(const cplat_mmap *map)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(void *, cplat_mmap_get_address, const cplat_mmap *map)
 {
     void *mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_mmap_get_address(map);
+        mock_ret = mock_call->cplat_mmap_get_address(map);
     }
     else
     {

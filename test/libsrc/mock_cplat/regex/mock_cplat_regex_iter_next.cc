@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_regex_iter_next(cplat_regex_iter *iter, cplat_regex_match *matches_out, size_t matches_capacity,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_regex_iter_next, cplat_regex_iter *iter, cplat_regex_m
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_regex_iter_next(iter, matches_out, matches_capacity, has_match_out, detail_out);
+        mock_ret = mock_call->cplat_regex_iter_next(iter, matches_out, matches_capacity, has_match_out, detail_out);
     }
     else
     {

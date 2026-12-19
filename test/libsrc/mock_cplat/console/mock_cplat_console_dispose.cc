@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_console_dispose(void)
@@ -11,9 +12,9 @@ void delegate_real_cplat_console_dispose(void)
 
 MOCK_WEAK_IMPL(void, cplat_console_dispose, void)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_console_dispose();
+        mock_call->cplat_console_dispose();
     }
     else
     {

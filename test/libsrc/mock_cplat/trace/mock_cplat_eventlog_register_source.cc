@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_eventlog_register_source, const char *source_name, con
 {
     int mock_ret = -1;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_eventlog_register_source(source_name, message_file_path);
+        mock_ret = mock_call->cplat_eventlog_register_source(source_name, message_file_path);
     }
     else
     {

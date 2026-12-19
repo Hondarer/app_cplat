@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #include <inttypes.h>
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int64_t, cplat_read, int fd, void *buf, size_t count, cplat_error
 {
     int64_t mock_ret = -1;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_read(fd, buf, count, detail_out);
+        mock_ret = mock_call->cplat_read(fd, buf, count, detail_out);
     }
     else
     {

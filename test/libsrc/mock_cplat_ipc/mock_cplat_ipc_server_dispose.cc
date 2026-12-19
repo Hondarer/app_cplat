@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat_ipc.h>
 
 void delegate_real_cplat_ipc_server_dispose(cplat_ipc_server *server)
@@ -10,9 +11,9 @@ void delegate_real_cplat_ipc_server_dispose(cplat_ipc_server *server)
 
 MOCK_WEAK_IMPL(void, cplat_ipc_server_dispose, cplat_ipc_server *server)
 {
-    if (_mock_cplat_ipc != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat_ipc); mock_call)
     {
-        _mock_cplat_ipc->cplat_ipc_server_dispose(server);
+        mock_call->cplat_ipc_server_dispose(server);
     }
     else
     {

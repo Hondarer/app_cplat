@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_hashtable_find_value_copy_with_key_size(const cplat_hashtable *ht, const void *key,
@@ -16,9 +17,9 @@ MOCK_WEAK_IMPL(int, cplat_hashtable_find_value_copy_with_key_size, const cplat_h
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_hashtable_find_value_copy_with_key_size(ht, key, key_size, dest, dest_size,
+        mock_ret = mock_call->cplat_hashtable_find_value_copy_with_key_size(ht, key, key_size, dest, dest_size,
                                                                               required_size_out);
     }
     else

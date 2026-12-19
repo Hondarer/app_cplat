@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream, size_t max_size,
@@ -13,9 +14,9 @@ int delegate_real_cplat_line_buffer_read(cplat_line_buffer *buffer, FILE *stream
 MOCK_WEAK_IMPL(int, cplat_line_buffer_read, cplat_line_buffer *buffer, FILE *stream, size_t max_size,
                cplat_error *detail_out)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        return _mock_cplat->cplat_line_buffer_read(buffer, stream, max_size, detail_out);
+        return mock_call->cplat_line_buffer_read(buffer, stream, max_size, detail_out);
     }
     else
     {

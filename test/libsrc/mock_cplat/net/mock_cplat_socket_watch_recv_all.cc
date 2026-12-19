@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_socket_watch_recv_all(cplat_socket_watch *watch, void *buf, size_t size,
@@ -14,10 +15,10 @@ MOCK_WEAK_IMPL(int, cplat_socket_watch_recv_all, cplat_socket_watch *watch, void
                cplat_socket_wait_cancel *cancel, cplat_timespan timeout, size_t *received_out, cplat_error *detail_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
         mock_ret =
-            _mock_cplat->cplat_socket_watch_recv_all(watch, buf, size, cancel, timeout, received_out, detail_out);
+            mock_call->cplat_socket_watch_recv_all(watch, buf, size, cancel, timeout, received_out, detail_out);
     }
     else
     {

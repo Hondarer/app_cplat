@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_account_id_to_string(char *text_out, size_t text_size, const cplat_account_id *id)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_account_id_to_string, char *text_out, size_t text_size
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_account_id_to_string(text_out, text_size, id);
+        mock_ret = mock_call->cplat_account_id_to_string(text_out, text_size, id);
     }
     else
     {

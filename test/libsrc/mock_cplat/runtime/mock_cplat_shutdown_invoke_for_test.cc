@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_shutdown_invoke_for_test(const cplat_shutdown_event *event, int *invoked_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_shutdown_invoke_for_test, const cplat_shutdown_event *
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_shutdown_invoke_for_test(event, invoked_out);
+        mock_ret = mock_call->cplat_shutdown_invoke_for_test(event, invoked_out);
     }
     else
     {

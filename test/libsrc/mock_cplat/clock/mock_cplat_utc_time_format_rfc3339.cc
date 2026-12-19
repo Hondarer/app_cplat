@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_utc_time_format_rfc3339(const cplat_utc_time *value, int fractional_digits, char *buffer_out,
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_utc_time_format_rfc3339, const cplat_utc_time *value, 
                size_t buffer_size)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_utc_time_format_rfc3339(value, fractional_digits, buffer_out, buffer_size);
+        mock_ret = mock_call->cplat_utc_time_format_rfc3339(value, fractional_digits, buffer_out, buffer_size);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #define DEFINE_SYNC_RET(rettype, name, call_args, ...) \
@@ -10,9 +11,9 @@
     MOCK_WEAK_IMPL(rettype, name, __VA_ARGS__) \
     { \
         rettype mock_ret; \
-        if (_mock_cplat != nullptr) \
+        if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call) \
         { \
-            mock_ret = _mock_cplat->name call_args; \
+            mock_ret = mock_call->name call_args; \
         } \
         else \
         { \
@@ -33,9 +34,9 @@
     } \
     MOCK_WEAK_IMPL(void, name, __VA_ARGS__) \
     { \
-        if (_mock_cplat != nullptr) \
+        if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call) \
         { \
-            _mock_cplat->name call_args; \
+            mock_call->name call_args; \
         } \
         else \
         { \

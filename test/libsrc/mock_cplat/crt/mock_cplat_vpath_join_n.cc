@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_vpath_join_n(char *path_out, size_t path_size, cplat_error *detail_out, size_t part_count,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_vpath_join_n, char *path_out, size_t path_size, cplat_
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_vpath_join_n(path_out, path_size, detail_out, part_count, args);
+        mock_ret = mock_call->cplat_vpath_join_n(path_out, path_size, detail_out, part_count, args);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 cplat_tracer *delegate_real_cplat_tracer_create(const cplat_tracer_concurrency_mode concurrency_mode)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(cplat_tracer *, cplat_tracer_create, cplat_tracer_concurrency_mod
 {
     cplat_tracer *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_tracer_create(concurrency_mode);
+        mock_ret = mock_call->cplat_tracer_create(concurrency_mode);
     }
     else
     {

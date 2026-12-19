@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_process_output_fn output_fn,
@@ -15,10 +16,10 @@ MOCK_WEAK_IMPL(int, cplat_elevated_process_run_piped, const char *arguments, cpl
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
         mock_ret =
-            _mock_cplat->cplat_elevated_process_run_piped(arguments, output_fn, context, exit_code_out, handled_out);
+            mock_call->cplat_elevated_process_run_piped(arguments, output_fn, context, exit_code_out, handled_out);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 
 #include <mock_cplat.h>
 
@@ -33,13 +34,24 @@ namespace
 {
 
 #if defined(PLATFORM_WINDOWS)
+class Mock_socket_internal;
+Mock_socket_internal *s_mock_socket_internal = nullptr;
+
 class Mock_socket_internal
 {
   public:
+    Mock_socket_internal()
+    {
+        TESTFW_REGISTER_MOCK_INSTANCE(s_mock_socket_internal);
+    }
+
+    ~Mock_socket_internal()
+    {
+        TESTFW_UNREGISTER_MOCK_INSTANCE(s_mock_socket_internal);
+    }
+
     MOCK_METHOD(int, startup, (cplat_error *));
 };
-
-Mock_socket_internal *s_mock_socket_internal = nullptr;
 #endif /* PLATFORM_WINDOWS */
 
 // [サブ手順 名前=endpointTest.expect_detail]
@@ -57,12 +69,12 @@ void expect_detail(const cplat_error &detail, const cplat_error_domain domain, c
 #if defined(PLATFORM_WINDOWS)
 extern "C" int cplat_internal_socket_startup(cplat_error *detail_out)
 {
-    if (s_mock_socket_internal == nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(s_mock_socket_internal); mock_call)
     {
-        return CPLAT_ERR_UNKNOWN;
+        return mock_call->startup(detail_out);
     }
 
-    return s_mock_socket_internal->startup(detail_out);
+    return CPLAT_ERR_UNKNOWN;
 }
 #endif /* PLATFORM_WINDOWS */
 
@@ -79,19 +91,11 @@ class endpointTest : public Test
     // [サブ手順 名前=endpointTest.SetUp]
     void SetUp() override
     {
-        s_mock_socket_internal = &mock_socket_internal_;
         // [状態] - startup() から、成功を報告した結果を返すように既定動作を設定する。
         ON_CALL(mock_socket_internal_, startup(_))
             .WillByDefault([](cplat_error *detail_out) { return cplat_internal_error_report_success(detail_out); });
         // [状態] - WSAGetLastError() から 0 を返すように既定動作を設定する。
         ON_CALL(mock_winsock_, WSAGetLastError).WillByDefault(Return(0));
-    }
-    // [サブ手順終了]
-
-    // [サブ手順 名前=endpointTest.TearDown]
-    void TearDown() override
-    {
-        s_mock_socket_internal = nullptr;
     }
     // [サブ手順終了]
 #endif /* PLATFORM_WINDOWS */
@@ -118,7 +122,6 @@ TEST_F(endpointTest, parse_rejects_null_arguments)
     // [確認_異常系] - address_out が nullptr の cplat_ipv4_parse() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_output);
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // 不正な IPv4 文字列が拒否されることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -148,7 +151,6 @@ TEST_F(endpointTest, parse_rejects_malformed_text)
     // [確認_異常系] - address が 0xA5A5A5A5U であること。(解析に失敗して address_out が変更されないことの確認)
     EXPECT_EQ(0xA5A5A5A5U, address);
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // 正しい IPv4 文字列がネットワーク バイト オーダーの値へ変換されることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -191,7 +193,6 @@ TEST_F(endpointTest, parse_converts_valid_text)
     // [確認_正常系] - address が expected と一致すること。(cplat_ipv4_parse() がネットワーク バイト オーダーのアドレスを格納することの確認)
     EXPECT_EQ(expected, address);
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 #if defined(PLATFORM_WINDOWS)
 // Winsock が利用できない場合、IPv4 解析が初期化失敗の結果コードを返すことの確認
@@ -216,7 +217,6 @@ TEST_F(endpointTest, parse_returns_unknown_when_winsock_is_not_ready)
     // [確認_異常系] - 初期化に失敗した cplat_ipv4_parse() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 // 名前解決が NULL 引数を拒否することの確認
@@ -245,7 +245,6 @@ TEST_F(endpointTest, resolve_rejects_null_arguments)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_INVALID_ARGUMENT, static_cast<unsigned long>(EINVAL));
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // 名前解決の失敗時に GAI エラーが返されることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -297,7 +296,6 @@ TEST_F(endpointTest, resolve_reports_lookup_failure)
                   static_cast<unsigned long>(EAI_AGAIN));
 #endif /* PLATFORM_ */
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // 名前解決のメモリ不足時に CPLAT_ERR_OUT_OF_MEMORY が返されることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -344,7 +342,6 @@ TEST_F(endpointTest, resolve_reports_out_of_memory)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_GAI, CPLAT_ERR_OUT_OF_MEMORY, static_cast<unsigned long>(EAI_MEMORY));
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // 名前解決の失敗時に返された解決結果が解放されることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -413,7 +410,6 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
     // [確認_異常系] - 解決結果を残した cplat_ipv4_resolve() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // 名前解決結果が NULL の場合に失敗として扱われることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -455,7 +451,6 @@ TEST_F(endpointTest, resolve_rejects_empty_result)
     // [確認_異常系] - 結果が nullptr の cplat_ipv4_resolve() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // 名前解決結果の先頭 IPv4 アドレスが返されることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -537,7 +532,6 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0UL);
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 #if defined(PLATFORM_LINUX)
 // 名前解決がシグナル中断後に再試行することの確認
@@ -598,7 +592,6 @@ TEST_F(endpointTest, resolve_retries_after_interrupt)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0UL);
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // 名前解決の EAI_SYSTEM が中断以外の errno では再試行されないことの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -634,7 +627,6 @@ TEST_F(endpointTest, resolve_reports_system_error_without_retry)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_GAI, CPLAT_ERR_OUT_OF_MEMORY, static_cast<unsigned long>(EAI_SYSTEM));
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 #endif /* PLATFORM_LINUX */
 
 #if defined(PLATFORM_WINDOWS)
@@ -665,7 +657,6 @@ TEST_F(endpointTest, resolve_propagates_startup_failure)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, static_cast<unsigned long>(WSASYSNOTREADY));
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 // IPv4 文字列出力が NULL 引数を拒否することの確認
@@ -692,7 +683,6 @@ TEST_F(endpointTest, to_string_rejects_null_or_zero_sized_buffer)
     // [確認_異常系] - buffer_size が 0 の cplat_ipv4_to_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero_size);
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // IPv4 文字列出力が小さいバッファーを拒否することの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -718,7 +708,6 @@ TEST_F(endpointTest, to_string_rejects_small_buffer)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_BUFFER_TOO_SMALL, static_cast<unsigned long>(ERANGE));
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // OS の IPv4 文字列化に失敗した場合にエラーが返されることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -752,7 +741,6 @@ TEST_F(endpointTest, to_string_reports_conversion_failure)
     // [確認_異常系] - 文字列化に失敗した cplat_ipv4_to_string() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 // IPv4 アドレスがドット区切り文字列へ変換されることの確認
 // [サブ手順参照 名前=endpointTest.SetUp]
@@ -800,7 +788,6 @@ TEST_F(endpointTest, to_string_converts_address)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0UL);
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 
 #if defined(PLATFORM_WINDOWS)
 // Winsock の初期化に失敗した場合、IPv4 文字列化が失敗することの確認
@@ -831,7 +818,6 @@ TEST_F(endpointTest, to_string_propagates_startup_failure)
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, static_cast<unsigned long>(WSASYSNOTREADY));
     // 詳細エラーのドメイン、結果コード、OS コードが期待値と一致すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 #endif /* PLATFORM_WINDOWS */
 
 #if defined(PLATFORM_WINDOWS)
@@ -854,5 +840,4 @@ TEST_F(endpointTest, parse_propagates_startup_failure_without_updating_address)
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual); // [確認_異常系] - 初期化の結果を保持すること。
     EXPECT_EQ(42U, address);                    // [確認_異常系] - 出力を保持すること。
 }
-// [サブ手順参照 名前=endpointTest.TearDown]
 #endif

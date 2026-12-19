@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_tracer_get_file_name(cplat_tracer *handle, char *file_name_out, size_t file_name_size)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_tracer_get_file_name, cplat_tracer *handle, char *file
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_tracer_get_file_name(handle, file_name_out, file_name_size);
+        mock_ret = mock_call->cplat_tracer_get_file_name(handle, file_name_out, file_name_size);
     }
     else
     {

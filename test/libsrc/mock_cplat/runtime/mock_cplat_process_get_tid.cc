@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 uint32_t delegate_real_cplat_process_get_tid(void)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(uint32_t, cplat_process_get_tid, void)
 {
     uint32_t mock_ret = 0;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_process_get_tid();
+        mock_ret = mock_call->cplat_process_get_tid();
     }
     else
     {

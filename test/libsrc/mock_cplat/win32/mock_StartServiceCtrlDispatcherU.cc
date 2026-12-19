@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(BOOL, StartServiceCtrlDispatcherU, const SERVICE_TABLE_ENTRYU *lp
 {
     BOOL mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->StartServiceCtrlDispatcherU(lpServiceStartTable);
+        mock_ret = mock_call->StartServiceCtrlDispatcherU(lpServiceStartTable);
     }
     else
     {

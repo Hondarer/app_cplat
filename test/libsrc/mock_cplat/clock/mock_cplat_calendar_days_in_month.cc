@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_calendar_days_in_month(int year, int month, int *days_out)
@@ -11,9 +12,9 @@ int delegate_real_cplat_calendar_days_in_month(int year, int month, int *days_ou
 MOCK_WEAK_IMPL(int, cplat_calendar_days_in_month, int year, int month, int *days_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_calendar_days_in_month(year, month, days_out);
+        mock_ret = mock_call->cplat_calendar_days_in_month(year, month, days_out);
     }
     else
     {

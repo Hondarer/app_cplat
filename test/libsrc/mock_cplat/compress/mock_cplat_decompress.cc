@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_decompress(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_decompress, uint8_t *dst, size_t *dst_size, const uint
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_decompress(dst, dst_size, src, src_size);
+        mock_ret = mock_call->cplat_decompress(dst, dst_size, src, src_size);
     }
     else
     {

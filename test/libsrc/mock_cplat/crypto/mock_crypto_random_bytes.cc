@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_random_bytes(void *dest, size_t dest_size)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_random_bytes, void *dest, size_t dest_size)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_random_bytes(dest, dest_size);
+        mock_ret = mock_call->cplat_random_bytes(dest, dest_size);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_fgets(char *dest, size_t dest_size, FILE *stream, cplat_error *detail_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_fgets, char *dest, size_t dest_size, FILE *stream, cpl
 {
     int mock_ret = -1;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_fgets(dest, dest_size, stream, detail_out);
+        mock_ret = mock_call->cplat_fgets(dest, dest_size, stream, detail_out);
     }
     else
     {

@@ -2,6 +2,7 @@
 #include <vector>
 #include <stdio.h>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_fprintf(FILE *stream, const char *format, ...)
@@ -24,9 +25,9 @@ MOCK_WEAK_IMPL(int, cplat_fprintf, FILE *stream, CPLAT_PRINTF_FORMAT_STRING cons
         va_end(args);
     }
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_fprintf(stream, buf.data());
+        mock_ret = mock_call->cplat_fprintf(stream, buf.data());
     }
     else
     {

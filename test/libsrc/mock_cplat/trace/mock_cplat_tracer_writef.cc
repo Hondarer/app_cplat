@@ -2,6 +2,7 @@
 #include <vector>
 #include <stdio.h>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_tracer_writef_at(cplat_tracer *handle, cplat_trace_level level, const cplat_utc_time *timestamp,
@@ -26,9 +27,9 @@ MOCK_WEAK_IMPL(int, cplat_tracer_writef_at, cplat_tracer *handle, cplat_trace_le
         va_end(args);
     }
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_tracer_writef_at(handle, level, timestamp, buf.data());
+        mock_ret = mock_call->cplat_tracer_writef_at(handle, level, timestamp, buf.data());
     }
     else
     {

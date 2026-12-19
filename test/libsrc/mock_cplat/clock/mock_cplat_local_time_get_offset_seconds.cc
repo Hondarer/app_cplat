@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_local_time_get_offset_seconds(cplat_local_time *value, int32_t *offset_out)
@@ -11,9 +12,9 @@ int delegate_real_cplat_local_time_get_offset_seconds(cplat_local_time *value, i
 MOCK_WEAK_IMPL(int, cplat_local_time_get_offset_seconds, cplat_local_time *value, int32_t *offset_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_local_time_get_offset_seconds(value, offset_out);
+        mock_ret = mock_call->cplat_local_time_get_offset_seconds(value, offset_out);
     }
     else
     {

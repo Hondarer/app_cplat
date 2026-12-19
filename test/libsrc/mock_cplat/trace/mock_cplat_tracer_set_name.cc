@@ -1,5 +1,6 @@
 #include <inttypes.h>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_tracer_set_name(cplat_tracer *handle, const char *name, int64_t identifier)
@@ -14,9 +15,9 @@ MOCK_WEAK_IMPL(int, cplat_tracer_set_name, cplat_tracer *handle, const char *nam
 {
     int mock_ret = 0;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_tracer_set_name(handle, name, identifier);
+        mock_ret = mock_call->cplat_tracer_set_name(handle, name, identifier);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_LINUX)
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(cplat_syslog_sink *, cplat_syslog_sink_create, const char *ident,
 {
     cplat_syslog_sink *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_syslog_sink_create(ident, facility);
+        mock_ret = mock_call->cplat_syslog_sink_create(ident, facility);
     }
     else
     {

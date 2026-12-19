@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_parse_char_range(char *value_out, const char *text, int base, char min_value, char max_value)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_parse_char_range, char *value_out, const char *text, i
 {
     int mock_ret = -1;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_parse_char_range(value_out, text, base, min_value, max_value);
+        mock_ret = mock_call->cplat_parse_char_range(value_out, text, base, min_value, max_value);
     }
     else
     {

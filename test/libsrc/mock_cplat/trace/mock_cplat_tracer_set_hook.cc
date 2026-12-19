@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 cplat_tracer_hook_entry *delegate_real_cplat_tracer_set_hook(cplat_tracer *handle, cplat_tracer_hook_fn fn,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(cplat_tracer_hook_entry *, cplat_tracer_set_hook, cplat_tracer *h
 {
     cplat_tracer_hook_entry *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_tracer_set_hook(handle, fn, context);
+        mock_ret = mock_call->cplat_tracer_set_hook(handle, fn, context);
     }
     else
     {

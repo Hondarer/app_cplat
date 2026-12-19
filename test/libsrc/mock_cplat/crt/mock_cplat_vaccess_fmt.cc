@@ -2,6 +2,7 @@
 #include <vector>
 #include <stdio.h>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_vaccess_fmt(int mode, cplat_error *detail_out, const char *format, va_list args)
@@ -19,9 +20,9 @@ MOCK_WEAK_IMPL(int, cplat_vaccess_fmt, int mode, cplat_error *detail_out, CPLAT_
 
     std::vector<char> buf = mock_cplat_expand_format(format, args);
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_vaccess_fmt(mode, detail_out, buf.data());
+        mock_ret = mock_call->cplat_vaccess_fmt(mode, detail_out, buf.data());
     }
     else
     {

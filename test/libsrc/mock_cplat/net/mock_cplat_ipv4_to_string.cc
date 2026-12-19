@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_ipv4_to_string(uint32_t address, char *buffer, size_t buffer_size, cplat_error *detail_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_ipv4_to_string, uint32_t address, char *buffer, size_t
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_ipv4_to_string(address, buffer, buffer_size, detail_out);
+        mock_ret = mock_call->cplat_ipv4_to_string(address, buffer, buffer_size, detail_out);
     }
     else
     {

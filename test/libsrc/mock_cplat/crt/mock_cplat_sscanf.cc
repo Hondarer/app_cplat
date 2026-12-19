@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_sscanf(const char *buffer, const char *format, va_list args)
@@ -16,9 +17,9 @@ MOCK_WEAK_IMPL(int, cplat_sscanf, const char *buffer, CPLAT_SCANF_FORMAT_STRING 
 
     va_start(args, format);
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_sscanf(buffer, format, args);
+        mock_ret = mock_call->cplat_sscanf(buffer, format, args);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_string_catalog_filter_insert_line(void *image, size_t image_size, size_t line_index,
@@ -16,10 +17,10 @@ MOCK_WEAK_IMPL(int, cplat_string_catalog_filter_insert_line, void *image, size_t
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
         mock_ret =
-            _mock_cplat->cplat_string_catalog_filter_insert_line(image, image_size, line_index, text, diagnostic_out);
+            mock_call->cplat_string_catalog_filter_insert_line(image, image_size, line_index, text, diagnostic_out);
     }
     else
     {

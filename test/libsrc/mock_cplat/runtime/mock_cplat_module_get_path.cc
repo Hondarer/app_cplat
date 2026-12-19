@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_module_get_path(char *path_out, size_t path_size, const void *func_addr)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_module_get_path, char *path_out, size_t path_size, con
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_module_get_path(path_out, path_size, func_addr);
+        mock_ret = mock_call->cplat_module_get_path(path_out, path_size, func_addr);
     }
     else
     {

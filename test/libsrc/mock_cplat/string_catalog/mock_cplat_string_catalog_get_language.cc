@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 cplat_string_catalog_language delegate_real_cplat_string_catalog_get_language(void)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(cplat_string_catalog_language, cplat_string_catalog_get_language,
 {
     cplat_string_catalog_language mock_ret = CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_string_catalog_get_language();
+        mock_ret = mock_call->cplat_string_catalog_get_language();
     }
     else
     {

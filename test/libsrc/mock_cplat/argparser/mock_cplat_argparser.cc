@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #define DEFINE_ARGPARSER_RESULT(name, call_args, ...) \
@@ -10,9 +11,9 @@
     MOCK_WEAK_IMPL(int, name, __VA_ARGS__) \
     { \
         int mock_ret; \
-        if (_mock_cplat != nullptr) \
+        if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call) \
         { \
-            mock_ret = _mock_cplat->name call_args; \
+            mock_ret = mock_call->name call_args; \
         } \
         else \
         { \
@@ -33,9 +34,9 @@
     } \
     MOCK_WEAK_IMPL(void, name, __VA_ARGS__) \
     { \
-        if (_mock_cplat != nullptr) \
+        if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call) \
         { \
-            _mock_cplat->name call_args; \
+            mock_call->name call_args; \
         } \
         else \
         { \
@@ -287,9 +288,9 @@ MOCK_WEAK_IMPL(cplat_argparser *, cplat_argparser_handle_create, int argc, char 
 {
     cplat_argparser *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_handle_create(argc, argv, options);
+        mock_ret = mock_call->cplat_argparser_handle_create(argc, argv, options);
     }
     else
     {
@@ -324,9 +325,9 @@ MOCK_WEAK_IMPL(int, cplat_argparser_handle_get_error, const cplat_argparser *par
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_handle_get_error(parser);
+        mock_ret = mock_call->cplat_argparser_handle_get_error(parser);
     }
     else
     {
@@ -353,9 +354,9 @@ MOCK_WEAK_IMPL(const char *, cplat_argparser_handle_get_error_target, const cpla
 {
     const char *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_handle_get_error_target(parser);
+        mock_ret = mock_call->cplat_argparser_handle_get_error_target(parser);
     }
     else
     {
@@ -387,9 +388,9 @@ MOCK_WEAK_IMPL(const char *, cplat_argparser_handle_get_program_name, const cpla
 {
     const char *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_handle_get_program_name(parser);
+        mock_ret = mock_call->cplat_argparser_handle_get_program_name(parser);
     }
     else
     {
@@ -421,9 +422,9 @@ MOCK_WEAK_IMPL(int, cplat_argparser_handle_get_error_index, const cplat_argparse
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_handle_get_error_index(parser);
+        mock_ret = mock_call->cplat_argparser_handle_get_error_index(parser);
     }
     else
     {
@@ -450,9 +451,9 @@ MOCK_WEAK_IMPL(size_t, cplat_argparser_handle_get_register_error_count, const cp
 {
     size_t mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_handle_get_register_error_count(parser);
+        mock_ret = mock_call->cplat_argparser_handle_get_register_error_count(parser);
     }
     else
     {
@@ -480,9 +481,9 @@ MOCK_WEAK_IMPL(const char *, cplat_argparser_handle_get_register_error_target, c
 {
     const char *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_handle_get_register_error_target(parser, index);
+        mock_ret = mock_call->cplat_argparser_handle_get_register_error_target(parser, index);
     }
     else
     {
@@ -562,9 +563,9 @@ MOCK_WEAK_IMPL(int, cplat_argparser_parse, void)
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_parse();
+        mock_ret = mock_call->cplat_argparser_parse();
     }
     else
     {
@@ -591,9 +592,9 @@ MOCK_WEAK_IMPL(int, cplat_argparser_get_error, void)
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_get_error();
+        mock_ret = mock_call->cplat_argparser_get_error();
     }
     else
     {
@@ -620,9 +621,9 @@ MOCK_WEAK_IMPL(const char *, cplat_argparser_get_error_target, void)
 {
     const char *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_get_error_target();
+        mock_ret = mock_call->cplat_argparser_get_error_target();
     }
     else
     {
@@ -654,9 +655,9 @@ MOCK_WEAK_IMPL(const char *, cplat_argparser_get_program_name, void)
 {
     const char *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_get_program_name();
+        mock_ret = mock_call->cplat_argparser_get_program_name();
     }
     else
     {
@@ -688,9 +689,9 @@ MOCK_WEAK_IMPL(int, cplat_argparser_get_error_index, void)
 {
     int mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_get_error_index();
+        mock_ret = mock_call->cplat_argparser_get_error_index();
     }
     else
     {
@@ -717,9 +718,9 @@ MOCK_WEAK_IMPL(size_t, cplat_argparser_get_register_error_count, void)
 {
     size_t mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_get_register_error_count();
+        mock_ret = mock_call->cplat_argparser_get_register_error_count();
     }
     else
     {
@@ -746,9 +747,9 @@ MOCK_WEAK_IMPL(const char *, cplat_argparser_get_register_error_target, size_t i
 {
     const char *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_argparser_get_register_error_target(index);
+        mock_ret = mock_call->cplat_argparser_get_register_error_target(index);
     }
     else
     {

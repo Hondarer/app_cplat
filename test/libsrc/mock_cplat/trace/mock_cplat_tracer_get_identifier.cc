@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int64_t delegate_real_cplat_tracer_get_identifier(cplat_tracer *handle)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int64_t, cplat_tracer_get_identifier, cplat_tracer *handle)
 {
     int64_t mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_tracer_get_identifier(handle);
+        mock_ret = mock_call->cplat_tracer_get_identifier(handle);
     }
     else
     {

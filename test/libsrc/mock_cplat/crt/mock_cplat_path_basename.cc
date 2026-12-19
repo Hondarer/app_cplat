@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 const char *delegate_real_cplat_path_basename(const char *path)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(const char *, cplat_path_basename, const char *path)
 {
     const char *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_path_basename(path);
+        mock_ret = mock_call->cplat_path_basename(path);
     }
     else
     {

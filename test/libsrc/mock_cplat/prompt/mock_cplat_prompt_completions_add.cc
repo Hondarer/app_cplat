@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_prompt_completions_add(cplat_prompt_completions *completions, size_t start,
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_prompt_completions_add, cplat_prompt_completions *comp
                const char *candidate)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_prompt_completions_add(completions, start, candidate);
+        mock_ret = mock_call->cplat_prompt_completions_add(completions, start, candidate);
     }
     else
     {

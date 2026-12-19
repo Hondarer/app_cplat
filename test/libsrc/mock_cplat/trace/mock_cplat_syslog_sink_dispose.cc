@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_LINUX)
@@ -13,9 +14,9 @@ void delegate_real_cplat_syslog_sink_dispose(cplat_syslog_sink *handle)
 
 MOCK_WEAK_IMPL(void, cplat_syslog_sink_dispose, cplat_syslog_sink *handle)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_syslog_sink_dispose(handle);
+        mock_call->cplat_syslog_sink_dispose(handle);
     }
     else
     {

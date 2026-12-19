@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 FILE *delegate_real_cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, size_t path_size,
@@ -17,9 +18,9 @@ MOCK_WEAK_IMPL(FILE *, cplat_fopen_temp, const char *prefix, const char *modes, 
     const char *prefix_text = "(null)";
     const char *modes_text = "(null)";
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_fopen_temp(prefix, modes, path_out, path_size, detail_out);
+        mock_ret = mock_call->cplat_fopen_temp(prefix, modes, path_out, path_size, detail_out);
     }
     else
     {

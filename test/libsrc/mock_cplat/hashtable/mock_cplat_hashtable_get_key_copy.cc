@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_hashtable_get_key_copy(const cplat_hashtable *ht, uint64_t record, void *dest, size_t dest_size,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_hashtable_get_key_copy, const cplat_hashtable *ht, uin
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_hashtable_get_key_copy(ht, record, dest, dest_size, required_size_out);
+        mock_ret = mock_call->cplat_hashtable_get_key_copy(ht, record, dest, dest_size, required_size_out);
     }
     else
     {

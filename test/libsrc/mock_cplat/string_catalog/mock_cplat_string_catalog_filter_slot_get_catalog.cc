@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 const cplat_string_catalog *
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(const cplat_string_catalog *, cplat_string_catalog_filter_slot_ge
 {
     const cplat_string_catalog *mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_string_catalog_filter_slot_get_catalog(slot);
+        mock_ret = mock_call->cplat_string_catalog_filter_slot_get_catalog(slot);
     }
     else
     {

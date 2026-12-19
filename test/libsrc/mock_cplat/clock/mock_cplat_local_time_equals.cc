@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_local_time_equals(const cplat_local_time *left, const cplat_local_time *right, bool *equal_out)
@@ -12,9 +13,9 @@ MOCK_WEAK_IMPL(int, cplat_local_time_equals, const cplat_local_time *left, const
                bool *equal_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_local_time_equals(left, right, equal_out);
+        mock_ret = mock_call->cplat_local_time_equals(left, right, equal_out);
     }
     else
     {

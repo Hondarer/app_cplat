@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 const char *delegate_real_cplat_result_to_string(int result)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(const char *, cplat_result_to_string, int result)
 {
     const char *mock_ret;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_result_to_string(result);
+        mock_ret = mock_call->cplat_result_to_string(result);
     }
     else
     {

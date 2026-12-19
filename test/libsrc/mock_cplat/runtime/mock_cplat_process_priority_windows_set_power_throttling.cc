@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_WINDOWS)
@@ -17,10 +18,10 @@ MOCK_WEAK_IMPL(int, cplat_process_priority_windows_set_power_throttling, uint32_
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
         mock_ret =
-            _mock_cplat->cplat_process_priority_windows_set_power_throttling(process_id, power_throttling, detail_out);
+            mock_call->cplat_process_priority_windows_set_power_throttling(process_id, power_throttling, detail_out);
     }
     else
     {

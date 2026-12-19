@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 cplat_trace_level delegate_real_cplat_tracer_get_os_level(cplat_tracer *handle)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(cplat_trace_level, cplat_tracer_get_os_level, cplat_tracer *handl
 {
     cplat_trace_level mock_ret = CPLAT_TRACE_LEVEL_NONE;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_tracer_get_os_level(handle);
+        mock_ret = mock_call->cplat_tracer_get_os_level(handle);
     }
     else
     {

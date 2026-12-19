@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_line_buffer_dispose(cplat_line_buffer *buffer)
@@ -11,9 +12,9 @@ void delegate_real_cplat_line_buffer_dispose(cplat_line_buffer *buffer)
 
 MOCK_WEAK_IMPL(void, cplat_line_buffer_dispose, cplat_line_buffer *buffer)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_line_buffer_dispose(buffer);
+        mock_call->cplat_line_buffer_dispose(buffer);
     }
     else
     {

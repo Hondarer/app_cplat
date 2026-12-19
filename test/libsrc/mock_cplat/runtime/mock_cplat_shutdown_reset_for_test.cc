@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_shutdown_reset_for_test(void)
@@ -11,9 +12,9 @@ void delegate_real_cplat_shutdown_reset_for_test(void)
 
 MOCK_WEAK_IMPL(void, cplat_shutdown_reset_for_test, void)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_shutdown_reset_for_test();
+        mock_call->cplat_shutdown_reset_for_test();
     }
     else
     {

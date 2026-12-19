@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <vector>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 // mock_cplat_vsnprintf.cc で定義する、書式を切り詰めずに展開するヘルパー
@@ -27,9 +28,9 @@ MOCK_WEAK_IMPL(int, cplat_snprintf, char *dest, size_t dest_size, CPLAT_PRINTF_F
         va_end(args);
     }
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_snprintf(dest, dest_size, buf.data());
+        mock_ret = mock_call->cplat_snprintf(dest, dest_size, buf.data());
     }
     else
     {

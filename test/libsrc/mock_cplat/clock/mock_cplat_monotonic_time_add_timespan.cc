@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_monotonic_time_add_timespan(const cplat_monotonic_time *value, const cplat_timespan *span,
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_monotonic_time_add_timespan, const cplat_monotonic_tim
                cplat_monotonic_time *value_out)
 {
     int mock_ret;
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_monotonic_time_add_timespan(value, span, value_out);
+        mock_ret = mock_call->cplat_monotonic_time_add_timespan(value, span, value_out);
     }
     else
     {

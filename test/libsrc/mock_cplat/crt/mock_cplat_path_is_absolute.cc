@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_path_is_absolute(const char *path)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_path_is_absolute, const char *path)
 {
     int mock_ret = 0;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_path_is_absolute(path);
+        mock_ret = mock_call->cplat_path_is_absolute(path);
     }
     else
     {

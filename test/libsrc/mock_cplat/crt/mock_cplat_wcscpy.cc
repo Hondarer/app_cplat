@@ -1,5 +1,6 @@
 #include <wchar.h>
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_wcscpy(wchar_t *dest, size_t dest_size, const wchar_t *src)
@@ -14,9 +15,9 @@ MOCK_WEAK_IMPL(int, cplat_wcscpy, wchar_t *dest, size_t dest_size, const wchar_t
 {
     int mock_ret = -1;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_wcscpy(dest, dest_size, src);
+        mock_ret = mock_call->cplat_wcscpy(dest, dest_size, src);
     }
     else
     {

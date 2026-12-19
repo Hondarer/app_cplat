@@ -378,6 +378,7 @@ TEST_F(ipcClientTest, ClientOpenClientAllocationFailure)
 {
     // Arrange
     cplat_ipc_client *client = nullptr;
+    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -400,6 +401,7 @@ TEST_F(ipcClientTest, ClientOpenLockCreateFailure)
 {
     // Arrange
     cplat_ipc_client *client = nullptr;
+    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -749,6 +751,7 @@ TEST_F(ipcClientTest, ClientOpenReportsDeadlineOverflow)
 {
     // Arrange
     cplat_ipc_client *client = nullptr;
+    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -773,6 +776,7 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenResolveFails)
     cplat_ipc_endpoint ep = endpoint_;
     ep.scope = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - エンドポイントの空間を共通サービス空間にする。
     cplat_ipc_client *client = nullptr;
+    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -797,6 +801,7 @@ TEST_F(ipcClientTest, ClientOpenReturnsCurrentUserFailureOfResolve)
     cplat_ipc_endpoint ep = endpoint_;
     ep.scope = CPLAT_IPC_SCOPE_USER; // [状態] - エンドポイントの空間をユーザーの空間にする。
     cplat_ipc_client *client = nullptr;
+    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -824,6 +829,7 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenConnectFails)
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("missing"); // [状態] - サーバーが待ち受けないエンドポイントを用意する。
     cplat_ipc_client *client = nullptr;
+    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -1027,6 +1033,7 @@ TEST_F(ipcClientTest, ClientCallClosesConnectionAfterTimeout)
 TEST_F(ipcClientTest, ClientCloseAcceptsNullAndUnopenedClient)
 {
     // Arrange
+    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // [状態] - inject で、ゼロ初期化したクライアントの領域を確保する。

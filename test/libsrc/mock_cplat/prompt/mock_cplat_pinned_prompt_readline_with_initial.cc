@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_pinned_prompt_readline_with_initial_at(cplat_pinned_prompt *screen, cplat_line_buffer *line,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_pinned_prompt_readline_with_initial_at, cplat_pinned_p
 {
     int mock_ret = 0;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_pinned_prompt_readline_with_initial_at(screen, line, prompt_str,
+        mock_ret = mock_call->cplat_pinned_prompt_readline_with_initial_at(screen, line, prompt_str,
                                                                              initial_text, file, source_line);
     }
     else

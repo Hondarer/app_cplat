@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_file_set_modified_timestamp(cplat_file *file, const cplat_utc_time *timestamp,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_file_set_modified_timestamp, cplat_file *file, const c
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_file_set_modified_timestamp(file, timestamp, detail_out);
+        mock_ret = mock_call->cplat_file_set_modified_timestamp(file, timestamp, detail_out);
     }
     else
     {

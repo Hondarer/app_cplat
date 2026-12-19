@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_process_get_child_pid(cplat_process *process, uint32_t *pid_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_process_get_child_pid, cplat_process *process, uint32_
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_process_get_child_pid(process, pid_out);
+        mock_ret = mock_call->cplat_process_get_child_pid(process, pid_out);
     }
     else
     {

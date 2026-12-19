@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_LINUX)
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_stack_limit_linux_raise_to_hard_limit, uint64_t *soft_
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_stack_limit_linux_raise_to_hard_limit(soft_limit_size_out, detail_out);
+        mock_ret = mock_call->cplat_stack_limit_linux_raise_to_hard_limit(soft_limit_size_out, detail_out);
     }
     else
     {

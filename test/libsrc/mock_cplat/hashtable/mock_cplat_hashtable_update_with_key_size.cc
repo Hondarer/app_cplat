@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_hashtable_update_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(int, cplat_hashtable_update_with_key_size, cplat_hashtable *ht, c
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_hashtable_update_with_key_size(ht, key, key_size, value);
+        mock_ret = mock_call->cplat_hashtable_update_with_key_size(ht, key, key_size, value);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 int delegate_real_cplat_file_get_id(const cplat_file *file, cplat_file_id *id_out, cplat_error *detail_out)
@@ -13,9 +14,9 @@ MOCK_WEAK_IMPL(int, cplat_file_get_id, const cplat_file *file, cplat_file_id *id
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_file_get_id(file, id_out, detail_out);
+        mock_ret = mock_call->cplat_file_get_id(file, id_out, detail_out);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 void delegate_real_cplat_secure_zero(void *buf, size_t size)
@@ -11,9 +12,9 @@ void delegate_real_cplat_secure_zero(void *buf, size_t size)
 
 MOCK_WEAK_IMPL(void, cplat_secure_zero, void *buf, size_t size)
 {
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        _mock_cplat->cplat_secure_zero(buf, size);
+        mock_call->cplat_secure_zero(buf, size);
     }
     else
     {

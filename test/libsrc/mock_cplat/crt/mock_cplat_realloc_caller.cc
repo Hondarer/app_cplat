@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 // 通常の関数として定義する (MOCK_WEAK_IMPL を使わない)。
@@ -7,9 +8,9 @@ void *mock_cplat_realloc_caller(const char *file, int line, const char *func, vo
 {
     void *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_realloc_caller(file, line, func, ptr, count, size);
+        mock_ret = mock_call->cplat_realloc_caller(file, line, func, ptr, count, size);
     }
     else
     {

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 #if defined(PLATFORM_LINUX)
@@ -20,9 +21,9 @@ MOCK_WEAK_IMPL(int, cplat_process_priority_linux_get_policy, uint32_t thread_id,
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_process_priority_linux_get_policy(thread_id, policy_out, static_priority_out,
+        mock_ret = mock_call->cplat_process_priority_linux_get_policy(thread_id, policy_out, static_priority_out,
                                                                         reset_on_fork_out, detail_out);
     }
     else

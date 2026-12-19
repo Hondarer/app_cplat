@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include <mock_instance.h>
 #include <mock_cplat.h>
 
 cplat_trace_file_sink *delegate_real_cplat_trace_file_sink_create(const char *path, size_t max_size, int generations,
@@ -15,9 +16,9 @@ MOCK_WEAK_IMPL(cplat_trace_file_sink *, cplat_trace_file_sink_create, const char
 {
     cplat_trace_file_sink *mock_ret = nullptr;
 
-    if (_mock_cplat != nullptr)
+    if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = _mock_cplat->cplat_trace_file_sink_create(path, max_size, generations, flags);
+        mock_ret = mock_call->cplat_trace_file_sink_create(path, max_size, generations, flags);
     }
     else
     {
