@@ -1,0 +1,739 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 検討用 Markdown (discussion)
+最終更新日時: 2026-12-20 08:04:32 JST
+最終更新エージェント: codex
+稼働 OS: Linux (WSL)
+上流文書: `261220-cplat-test-placement-exceptions-overview.md` (削除あり)
+下流文書: `261220-cplat-test-placement-exceptions-lightadr.md`、`261220-cplat-test-placement-exceptions-design.md`、`261220-cplat-test-placement-exceptions-backlog.md` (未作成・削除あり)
+再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。最新版を読み直し、上流の `overview.md` がある場合はその `← **CURRENT**` から、なければ未回答・未解決の Q から再開します。
+-->
+
+# 261220 cplat テスト配置の例外解消 検討
+
+## 明確化のための確認項目
+
+### Q-001 ファイル識別子の試験場所
+
+**Status**
+
+未回答
+
+**Question**
+
+`file_id.c` の直接試験をどこに集めますか。
+
+**Context**
+
+[fileTest](../../../test/src/libcplatTest/crt/fileTest/makepart.mk#L2) と [pathIdentityTest](../../../test/src/libcplatTest/crt/pathIdentityTest/makepart.mk#L2) の 2〜4 行、[fileIdTest](../../../test/src/libcplatTest/crt/fileIdTest/makepart.mk#L2) の 2〜3 行が同じソースを指定しています。  
+[統合テスト](../../../test/src/integration/trace/traceFileIntegrationTest/makepart.mk#L6) の 6〜13 行は `ADD_SRCS` です。  
+[fileIdTest.cc](../../../test/src/libcplatTest/crt/fileIdTest/fileIdTest.cc#L61) の 61〜167 行は比較、196〜507 行は両 OS の取得を直接試験します。  
+案 B は [配置と命名の規則](../../../../../framework/testfw/docs/how-to-test.md#L88) の 88〜99、115〜118 行と [先行仕様](../../../../porter/docs/prompts/current/261219-porter-test-layout-design.md#L15) の 15 行に反します。
+
+案 A の例
+
+```text
+fileIdTest → file_id.c、fileTest → file.c、pathIdentityTest → path_identity.c
+```
+
+案 B の例
+
+```text
+現行の 3 か所で TEST_SRCS に file_id.c を指定
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `fileIdTest` だけで直接試験します。
+- [ ] B: 3 か所での指定を例外として残します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 試験対象と計測場所の一致  
+理由: 内部関数の直接試験がすでにそろっています。  
+公開 API の確認は呼び出し元に残し、内部関数の OS 呼び出しの確認を切り分けます。
+
+**Related**
+
+[Q-002](#q-002-疑似-fd-を使う取得試験)、[Q-003](#q-003-windows-のパス照会)、[Q-004](#q-004-識別子の補足試験)
+
+### Q-002 疑似 FD を使う取得試験
+
+**Status**
+
+未回答
+
+**Question**
+
+`fileTest` でハンドルからの識別子取得をどう再現しますか。
+
+**Context**
+
+[fileTest.cc](../../../test/src/libcplatTest/crt/fileTest/fileTest.cc#L355) の 355〜451 行では `kFakeFd` の `fstat` とパスの `stat` を制御し、公開 API で一致と不一致を確かめます。  
+[fileFailureInjectionTest.cc](../../../test/src/libcplatTest/crt/fileTest/fileFailureInjectionTest.cc#L99) の 99〜120 行は `EBADF` の伝達を確認します。  
+[file.c](../../../prod/libsrc/cplat/crt/file.c#L605) の 605 行から [file_id.c](../../../prod/libsrc/cplat/crt/file_id.c#L33) の 33 行に進みます。  
+[テスト構成](../../../../../framework/testfw/docs/how-to-test.md#L7) の 7、93〜98 行によると `ADD_SRCS` には override が効きません。  
+疑似 FD のまま実装を移すだけでは実 OS に渡るため、両案とも避けます。
+
+案 A の例
+
+```text
+fileTest: TEST_SRCS := $(MYAPP_DIR)/prod/libsrc/cplat/crt/file.c
+fileIdFake.c (配置は共有の有無で決定): kFakeFd → volume 11、index 22。失敗時は EBADF を記録
+fileIdTest: fstat の引数と失敗を確認
+```
+
+案 B の例
+
+```text
+fileTest で ADD_SRCS += $(MYAPP_DIR)/prod/libsrc/cplat/crt/file_id.c。実ファイルを開き、失敗には閉じた実 FD を使用
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 内部関数を代替し、公開 API の結果を照合します。
+- [ ] B: 実 FD を用意して依存実装を呼びます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 疑似値の隔離と失敗の再現性  
+理由: 実 FD は再利用される可能性があります。  
+案 A では `cplat_internal_file_id_from_handle` と同じ翻訳単位にある `cplat_internal_file_id_equals` も解決する必要があります。  
+代替実装と `file_id.c` の二重定義を避け、比較自体は直接試験します。
+
+**Related**
+
+[Q-001](#q-001-ファイル識別子の試験場所)、[Q-003](#q-003-windows-のパス照会)、[Q-005](#q-005-識別子の代替実装の共有)、[Q-014](#q-014-本番コードの変更範囲)
+
+### Q-003 Windows のパス照会
+
+**Status**
+
+未回答
+
+**Question**
+
+`pathIdentityTest` で Windows の識別子照会をどう制御しますか。
+
+**Context**
+
+[pathIdentityTest.cc](../../../test/src/libcplatTest/crt/pathIdentityTest/pathIdentityTest.cc#L535) の 535〜560 行は `CreateFileW` と `GetFileInformationByHandleEx` を各 2 回確認します。  
+656 行と 691 行からの 2 件は失敗時の詳細エラー、`CloseHandle`、`same` の保持も確認します。  
+[path_identity.c](../../../prod/libsrc/cplat/crt/path_identity.c#L158) の 158 行は取得を委譲し、[file_id.c](../../../prod/libsrc/cplat/crt/file_id.c#L63) の 63 行が照会します。  
+単純な `ADD_SRCS` 化では [テスト構成](../../../../../framework/testfw/docs/how-to-test.md#L7) の 7 行により後者の期待が効きません。
+
+案 A の例
+
+```text
+Windows のみ内部関数の代替で取得失敗を返す。通常時は実ハンドルで照会。Linux は ADD_SRCS に file_id.c
+```
+
+案 B の例
+
+```text
+両 OS で内部関数を代替し、パスごとの識別子をテストから設定。実ファイルの関係は別途統合テストで確認
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) Windows だけ取得結果を制御します。
+- [ ] B: 両 OS で識別子を設定します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 実ファイルの同一性を確かめる範囲  
+理由: [同じファイルを指す各種パス](../../../test/src/libcplatTest/crt/pathIdentityTest/pathIdentityTest.cc#L162) の 162〜386 行では、実ファイルを使ってハード リンクなどの関係を確かめます。  
+案 A の通常経路では実ハンドルだけを使い、失敗時は OS に渡しません。  
+両案とも照会の引数と回数は `fileIdTest` に移し、呼び出し元では委譲回数と後始末を確認します。
+
+**Related**
+
+[Q-001](#q-001-ファイル識別子の試験場所)、[Q-002](#q-002-疑似-fd-を使う取得試験)、[Q-005](#q-005-識別子の代替実装の共有)、[Q-014](#q-014-本番コードの変更範囲)
+
+### Q-004 識別子の補足試験
+
+**Status**
+
+未回答
+
+**Question**
+
+`fileIdTest` に補足するケースをどの基準で選びますか。
+
+**Context**
+
+既存の `results/all_tests/file_id.c.gcov.md` で実行回数が正の行を照合しました。  
+[fileIdTest](../../../test/src/libcplatTest/crt/fileIdTest/results/all_tests/file_id.c.gcov.md#L37) の 37〜139 行にある 16 行は [fileTest](../../../test/src/libcplatTest/crt/fileTest/results/all_tests/file_id.c.gcov.md#L37) の 14 行と [pathIdentityTest](../../../test/src/libcplatTest/crt/pathIdentityTest/results/all_tests/file_id.c.gcov.md#L122) の 6 行をすべて含みます。  
+これは既存の Linux の結果で、Windows の裏付けには使えません。  
+[fileIdTest.cc](../../../test/src/libcplatTest/crt/fileIdTest/fileIdTest.cc#L442) の 442、475 行には Windows の失敗試験があります。
+
+案 A の例
+
+```text
+既存の EBADF 試験 (236 行) と移動元の期待を照合し、不足した確認や行だけ追加
+```
+
+案 B の例
+
+```text
+既存の EBADF 試験と別に、移動元の fstat 失敗ごとにケースを追加
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 不足した確認と実行行だけ補います。
+- [ ] B: 移動元ごとに独立したケースを追加します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 確認内容を保ちながら重複を抑えること  
+理由: 同じ行を通っても引数や回数が一致するとは限りません。  
+既存の計測だけで追加不要とは決めず、変更前後の比較で外れた行は [配置規則](../../../../../framework/testfw/docs/how-to-test.md#L90) の 90〜91 行に従って補います。
+
+**Related**
+
+[Q-001](#q-001-ファイル識別子の試験場所)、[Q-010](#q-010-変更前後の比較基準)
+
+### Q-005 識別子の代替実装の共有
+
+**Status**
+
+未回答
+
+**Question**
+
+両方の呼び出し元で代替実装を使う場合、どこまで共有しますか。
+
+**Context**
+
+[file.c](../../../prod/libsrc/cplat/crt/file.c#L684) の 605、684 行と [path_identity.c](../../../prod/libsrc/cplat/crt/path_identity.c#L79) の 79、158 行は取得と比較を共用します。  
+[既存の共有例](../../../test/src/libcplatTest/net/socketWatchTest/makepart.mk#L20) の 20〜23 行では親を `INCDIR` に指定し、[socketTestSupport.h](../../../test/src/libcplatTest/net/socketTestSupport.h#L1) の 1〜12 行で宣言をまとめています。  
+[共有規則](../../../../../framework/testfw/docs/how-to-test.md#L101) の 101〜113 行では共通 C ソースの複製を認めていません。
+
+案 A の例
+
+```text
+crt/support/fileIdFake.c を両方の ADD_SRCS に指定。crt/fileIdTestSupport.h を INCDIR で参照
+```
+
+案 B の例
+
+```text
+fileTest/fileIdFake.c は固定値、pathIdentityTest/pathIdFake.c は実ハンドルを扱い、共通の宣言だけ親に置く
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 共通の処理を親の補助ディレクトリに置きます。
+- [ ] B: 処理が異なる場合は別々に実装します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 代替実装の重複防止  
+理由: 比較や詳細エラーの扱いを一度に修正できます。  
+用途が異なる処理まで共通化すると実ハンドルと疑似値を取り違えるおそれがあります。  
+両方で使わない場合は利用側だけに置きます。
+
+**Related**
+
+[Q-002](#q-002-疑似-fd-を使う取得試験)、[Q-003](#q-003-windows-のパス照会)
+
+### Q-006 端末処理の直接試験の振り分け
+
+**Status**
+
+未回答
+
+**Question**
+
+端末処理を直接確かめるケースを既存の 3 か所にどう組み込みますか。
+
+**Context**
+
+[共通](../../../test/src/libcplatTest/prompt/promptPlatformTest/makepart.mk#L1) の 1 行、[Linux](../../../test/src/libcplatTest/prompt/promptLinuxTest/makepart.mk#L6) の 6〜7 行、[Windows](../../../test/src/libcplatTest/prompt/promptWindowsTest/makepart.mk#L3) の 3〜4 行ですでに各ソースを指定しています。  
+[pinnedPromptTest.cc](../../../test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptTest.cc#L394) の 394〜607、1175〜1309、1761〜2144 行は寸法、raw モード、文字入力を扱います。  
+[pinnedPromptCoverageTest.cc](../../../test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptCoverageTest.cc#L38) の 38〜106 行では端末判定、既定の 80 列 24 行、シグナルの確認が混在し、1357 行からは Windows の端末判定もあります。  
+[共通処理](../../../prod/libsrc/cplat/prompt/prompt_platform.c#L19) の 19〜49 行が判定と寸法の補正を担います。
+
+案 A の例
+
+```text
+promptPlatformTest.cc に判定と寸法補正、promptLinuxTest.cc に ioctl・SIGWINCH・poll、promptWindowsTest.cc にコンソール照会と UTF-8 の 4 バイト。raw の OS 操作は各 OS 側
+```
+
+案 B の例
+
+```text
+同じ振り分けで各ディレクトリに別ファイルを追加 (例 promptWindowsInputTest.cc)。既存ケースとは独立して移す
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 既存ケースと確認単位で照合し、不足分を既存ファイルに組み込みます。
+- [ ] B: 元のケース単位で移せるものは別ファイルに残します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 重複の抑制と元の期待の追跡  
+理由: [共通の既存試験](../../../test/src/libcplatTest/prompt/promptPlatformTest/promptPlatformTest.cc#L52) の 52〜111 行でも寸法と端末判定を確認しています。  
+統合時は同じ条件、期待値、呼び出し回数を対応付けます。  
+画面の再描画や履歴は `pinnedPromptTest` に残します。
+
+**Related**
+
+[Q-007](#q-007-端末の代替実装の範囲)、[Q-008](#q-008-linux-の内部状態の操作)、[Q-009](#q-009-実際の入力待ちを解除する試験)、[Q-010](#q-010-変更前後の比較基準)
+
+### Q-007 端末の代替実装の範囲
+
+**Status**
+
+未回答
+
+**Question**
+
+`pinnedPromptTest` の端末操作をどの実装で再現しますか。
+
+**Context**
+
+[promptPlatformFake.c](../../../test/src/libcplatTest/prompt/pinnedPromptTest/promptPlatformFake.c#L32) の 32〜71 行は 4 関数を改名し、共通の 1 本と OS 別の 1 本 (`prompt_linux.c` または `prompt_windows.c`) を取り込みます。  
+82〜128 行では失敗や入力列を指定しない経路で改名先を呼びます。  
+たとえば 32 行で `#define prompt_platform_enter_raw dependency_enter_raw` としてから、34 行で `prompt_platform.c` を取り込みます。  
+現状の維持は [テスト構成](../../../../../framework/testfw/docs/how-to-test.md#L98) の 98〜99 行に反します。  
+[既存の別の代替実装](../../../test/src/libcplatTest/prompt/promptTest/promptPlatformFake.cc#L77) の 77〜124 行には [pinned_prompt.c](../../../prod/libsrc/cplat/prompt/pinned_prompt.c#L268) の 268、359、726、1680 行が使う初期化、破棄、停止、取消判定がありません。  
+[モックの宣言](../../../test/include/mock_cplat.h#L2578) に `prompt_platform_*` のメソッドはなく、そのまま `ON_CALL` には指定できません。
+
+案 A の例
+
+```text
+pinnedPromptTest/promptPlatformFake.c を専用の代替に置換。入力列、寸法の変化、取得・復元結果、画面ごとの取消状態を設定
+例: test_pinned_prompt_input_results(results, count) → 入力列を消費後に PROMPT_PLATFORM_EOF
+```
+
+案 B の例
+
+```text
+prompt/support/ に共通部分を抽出して promptTest と共有。停止処理は pinnedPromptTest に追加
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 固定表示用の代替実装を独立させます。
+- [ ] B: 通常のプロンプトと代替実装を共有します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 通常のプロンプトへの影響の限定  
+理由: 案 B は入力列の重複を減らせますが、両テストの設定と初期化に影響します。  
+案 A でも [補助手順](../../../test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptTestSupport.h#L57) の 57〜98 行の OS 呼び出しの期待は OS 側に移し、各ケースの開始時に代替の状態を初期化します。  
+同名の実装を `ADD_SRCS` に加えると定義が重複します。
+
+**Related**
+
+[Q-006](#q-006-端末処理の直接試験の振り分け)、[Q-008](#q-008-linux-の内部状態の操作)、[Q-009](#q-009-実際の入力待ちを解除する試験)、[Q-012](#q-012-配置規則の走査範囲)、[Q-014](#q-014-本番コードの変更範囲)
+
+### Q-008 Linux の内部状態の操作
+
+**Status**
+
+未回答
+
+**Question**
+
+リサイズ通知とパイプ生成失敗を操作する補助関数をどこに残しますか。
+
+**Context**
+
+[promptPlatformFake.c](../../../test/src/libcplatTest/prompt/pinnedPromptTest/promptPlatformFake.c#L41) の 41〜66 行は Linux 実装の静的変数を直接操作します。  
+[pinned_prompt.inject.c](../../../test/src/libcplatTest/prompt/pinnedPromptTest/pinned_prompt.inject.c#L400) の 400〜435 行も端末関数を呼んでいます。  
+[prompt_linux.inject.h](../../../test/src/libcplatTest/prompt/promptLinuxTest/prompt_linux.inject.h#L13) の 13〜30 行には対応する操作があり、[失敗試験](../../../test/src/libcplatTest/prompt/promptLinuxTest/promptLinuxFailureTest.cc#L191) の 191〜210 行は `pipe2` のフラグを確認します。  
+`promptPlatformFake.c` の 65 行の三項演算子も [共通規範](../../../../general/docs/coding-guideline.md#L4432) の 4432〜4438 行に反します。  
+案 B は [差し込みの規則](../../../../../framework/testfw/docs/how-to-test.md#L107) の 107、225〜226 行に反し、別の翻訳単位から静的変数にも届きません。
+
+案 A の例
+
+```text
+promptLinuxTest で test_prompt_set_pipe2_fn を使用。固定表示側は init_cancelable が失敗したときの create の戻り値を確認
+```
+
+案 B の例
+
+```text
+pinnedPromptTest にも prompt_linux.inject.c と .h を複製
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) Linux 固有の操作を既存の 1 組に集約します。
+- [ ] B: 固定表示側にも差し込みを置きます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 静的変数の所有元と試験場所の一致  
+理由: [元の失敗試験](../../../test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptTest.cc#L2185) の 2185〜2195 行の公開 API の確認は分離できます。  
+端末専用の宣言と定義を対で整理し、画面内部の操作は残します。  
+[共通規範](../../../../general/docs/coding-guideline.md#L4432) の 4432〜4438 行に従い、変更するコードの三項演算子は `if` 文などに直します。
+
+**Related**
+
+[Q-006](#q-006-端末処理の直接試験の振り分け)、[Q-007](#q-007-端末の代替実装の範囲)
+
+### Q-009 実際の入力待ちを解除する試験
+
+**Status**
+
+未回答
+
+**Question**
+
+別スレッドから実 FD の入力待ちを解除する確認をどこで行いますか。
+
+**Context**
+
+[pinnedPromptTest.cc](../../../test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptTest.cc#L2263) の 2263〜2341 行は部分入力と破棄後の標準入力を、2350〜2453 行は ESC 待ち、履歴、復元失敗の優先を確認します。  
+2391、2425 行で `tcsetattr` を制御するため、実装を `ADD_SRCS` に移すだけでは同じ失敗を注入できません。  
+即座に取消を返す代替だけでは待ちの解除を確認できません。
+
+案 A の例
+
+```text
+promptLinuxTest で実パイプと別スレッドを使い read_line と read_char_nb の待ちを解除。固定表示側は取消後の空文字列、履歴、復元失敗を確認
+```
+
+案 B の例
+
+```text
+test/src/integration/prompt/pinnedPromptIntegrationTest で公開 API から実パイプの待ちを解除。端末の失敗注入は単体試験に分離
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 実 FD の確認を Linux 側に移します。
+- [ ] B: 公開 API からの実 FD の確認を統合テストに追加します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 実際の待ちを残しながら OS 操作を制御できること  
+理由: [Linux 実装](../../../prod/libsrc/cplat/prompt/prompt_linux.c#L225) の 225、274〜288、404 行で停止と読み取りを直接扱えます。  
+案 A では公開 API から実 FD までを一度に通す保証が分かれます。  
+その経路自体が必要なら案 B が適します。  
+[統合テストの規則](../../../../../framework/testfw/docs/how-to-test.md#L238) の 238〜245 行に従い、案 B では `TEST_SRCS` を宣言せず、実端末を制御できない経路は単体試験で補います。
+
+**Related**
+
+[Q-006](#q-006-端末処理の直接試験の振り分け)、[Q-007](#q-007-端末の代替実装の範囲)、[Q-010](#q-010-変更前後の比較基準)
+
+### Q-010 変更前後の比較基準
+
+**Status**
+
+未回答
+
+**Question**
+
+確認内容と実行行を保ったことをどの粒度で判定しますか。
+
+**Context**
+
+[先行仕様](../../../../porter/docs/prompts/current/261219-porter-test-layout-design.md#L102) の 102〜108 行には名前の組、`results.md`、実行行集合、配置の比較があります。  
+[現在の指定](../../../test/src/libcplatTest/prompt/pinnedPromptTest/makepart.mk#L2) の 2〜7 行で計測対象は `pinned_prompt.c` だけです。  
+既存の `pinnedPromptTest/results/all_tests/` でも本番の `*.c.gcov.md` はその 1 本だけで、取り込んだ 3 本の別計測は確認できません。
+
+案 A の例
+
+```text
+元のスイート名とケース名 → 分割先と各期待。Linux でソース別に変更前の実行行の和集合 ⊆ 変更後の実行行
+```
+
+案 B の例
+
+```text
+案 A に加え、元の各ケースの実行行を対応する移動先ごとに比較
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) ケース別の確認内容とソース別の実行行を照合します。
+- [ ] B: 実行行もケースごとに照合します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 分割後の確認の追跡と計測の再現性  
+理由: 分割すると同じ行を別ケースで通すことがあります。  
+案 A でも未分割の概要、状態、手順、確認と件数は照合し、分割や追加は対応表に残します。  
+変更直前の結果が欠ける場合は、実行が許可された段階で基準を取得します。  
+未計測の行を 0 件とはみなしません。
+
+**Related**
+
+[Q-004](#q-004-識別子の補足試験)、[Q-006](#q-006-端末処理の直接試験の振り分け)、[Q-009](#q-009-実際の入力待ちを解除する試験)、[Q-011](#q-011-両-os-の受入確認)、[Q-012](#q-012-配置規則の走査範囲)
+
+### Q-011 両 OS の受入確認
+
+**Status**
+
+未回答
+
+**Question**
+
+両 OS での受入に CI 成功まで求めますか。
+
+**Context**
+
+[先行仕様](../../../../porter/docs/prompts/current/261219-porter-test-layout-design.md#L97) の 97〜111 行では局所確認と CI を分けています。  
+[Linux 側](../../../test/src/libcplatTest/prompt/promptLinuxTest/makepart.mk#L2) の 2 行では Windows のビルドを除外し、[Windows 側](../../../test/src/libcplatTest/prompt/promptWindowsTest/makepart.mk#L1) の 1〜4 行によると Linux では実装が空になります。
+
+案 A の例
+
+```text
+Linux/GCC と Windows/MSVC の変更先で全件成功、新規警告なし。加えて両 OS の CI も成功
+```
+
+案 B の例
+
+```text
+両 OS の変更先の全件成功と新規警告なしで受入。CI は別途確認
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 両 OS の CI 成功も条件にします。
+- [ ] B: 両 OS の局所結果までを条件にします。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: OS 固有の分岐と利用側への影響の検出  
+理由: 案 A は対象外の失敗を切り分ける時間も必要です。  
+今回はビルドとテストを実行しません。  
+後日の全体テストは費用を説明して確認を受け、Git の書き込みや CI の起動も今回の回答だけでは行いません。
+
+**Related**
+
+[Q-010](#q-010-変更前後の比較基準)
+
+### Q-012 配置規則の走査範囲
+
+**Status**
+
+未回答
+
+**Question**
+
+変更後に `app/cplat/test` 全体でどの違反を検出しますか。
+
+**Context**
+
+[現在の直接取り込み](../../../test/src/libcplatTest/prompt/pinnedPromptTest/promptPlatformFake.c#L34) は 34、40、68 行の 3 件です。  
+[テスト構成](../../../../../framework/testfw/docs/how-to-test.md#L98) の 98〜99 行は改名も禁じ、225〜226 行では本番側からの差し込みを説明しています。  
+[先行仕様](../../../../porter/docs/prompts/current/261219-porter-test-layout-design.md#L108) の 108 行は `TEST_SRCS` の重複も対象とします。
+
+案 A の例
+
+```text
+全ソースの本番 .c 取り込みと改名が 0 件。全 makepart.mk の TEST_SRCS を正規化し、規定外の重複が 0 件
+```
+
+案 B の例
+
+```text
+本番 .c の取り込みと改名は全域で確認。重複は file_id.c と端末の 3 本に限定
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 取り込み、改名、重複のすべてを全域で調べます。
+- [ ] B: 重複の調査だけを対象ソースに絞ります。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 別の場所に移った違反の検出  
+理由: 案 A では既存の別件も見つかり得ます。  
+`_IN_TEST_SRC` 条件下の正規の `.inject.c` と生成されたリンクや複製を区別し、`ADD_SRCS` は重複に数えません。  
+[例外規則](../../../../../framework/testfw/docs/how-to-test.md#L217) の 217〜219 行に該当する場合は理由を照合し、別件の修正範囲は改めて確認します。
+
+**Related**
+
+[Q-007](#q-007-端末の代替実装の範囲)、[Q-010](#q-010-変更前後の比較基準)、[Q-013](#q-013-配置理由の記録先)
+
+### Q-013 配置理由の記録先
+
+**Status**
+
+未回答
+
+**Question**
+
+変更後も必要な配置理由をどこに記録しますか。
+
+**Context**
+
+[テスト構成](../../../../../framework/testfw/docs/how-to-test.md#L113) の 113 行では `makepart.mk` に補助ソースと代替実装の役割を記すよう求めています。  
+[clockLocalRulesTest](../../../test/src/libcplatTest/clock/clockLocalRulesTest/makepart.mk#L17) の 17〜20 行は `local_time.c` を依存として取り込み、[先行仕様](../../../../porter/docs/prompts/current/261219-porter-test-layout-design.md#L79) の 79 行は規則の試験と補足の関係を説明しています。
+
+案 A の例
+
+```text
+各 makepart.mk に「識別子の OS 照会は fileIdTest で確認」などと記載し、代替実装に状態の初期化条件を記載
+```
+
+案 B の例
+
+```text
+案 A に加え how-to-test.md に疑似 FD と実 FD の分割例を一般化して追加
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 各テストの設定と補助コードに記録します。
+- [ ] B: 共通のテスト作成手順にも例を追加します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 共通規則と個別の理由の区別  
+理由: 共通の分割方法はすでに 88〜113 行にあります。  
+案 B を選ぶ場合も個別 app の実装を共通規範の根拠にせず、汎用例に限ります。  
+今回の書き込み対象に正本は含みません。
+
+**Related**
+
+[Q-012](#q-012-配置規則の走査範囲)
+
+### Q-014 本番コードの変更範囲
+
+**Status**
+
+未回答
+
+**Question**
+
+代替実装をリンクできない場合、本番側の変更をどこまで検討しますか。
+
+**Context**
+
+[file_id.c](../../../prod/libsrc/cplat/crt/file_id.c#L29) の 29、53、114 行では取得と比較を同じファイルに定義しています。  
+[pinned_prompt.c](../../../prod/libsrc/cplat/prompt/pinned_prompt.c#L268) の 268、726 行は端末の内部関数を呼びます。  
+[先行仕様](../../../../porter/docs/prompts/current/261219-porter-test-layout-design.md#L23) の 23〜24 行では、分割が成立しない場合に作業を止めて確認します。
+
+案 A の例
+
+```text
+test/ 内で依存を置換。定義が衝突する場合は変更箇所と未解決のシンボルを報告
+```
+
+案 B の例
+
+```text
+取得と比較を file_id.c と file_id_equals.c に分ける案を追加検討し、それぞれの直接試験を設計
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) テスト内に限定し、成立しない場合は止めて再検討します。
+- [ ] B: 内部実装の分割も設計候補に含めます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 変更が利用側に及ぶ範囲の限定  
+理由: 案 B は実際の比較処理を再利用できますが、ライブラリの構成と依存先の指定にも影響します。  
+どちらも公開 API の変更やテスト用の分岐追加を前提としません。
+
+**Related**
+
+[Q-002](#q-002-疑似-fd-を使う取得試験)、[Q-003](#q-003-windows-のパス照会)、[Q-007](#q-007-端末の代替実装の範囲)

@@ -1,0 +1,127 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 全体管理文書 (overview)
+最終更新日時: 2026-12-20 08:03:57 JST
+最終更新エージェント: codex
+稼働 OS: Linux (WSL)
+上流文書: `../../../../../framework/testfw/docs/prompts/current/261217-testfw-mock-teardown-race-backlog.md` (BL-001)
+下流文書: `261220-cplat-timing-test-flakes-discussion.md`、`261220-cplat-timing-test-flakes-lightadr.md`、`261220-cplat-timing-test-flakes-design.md`、`261220-cplat-timing-test-flakes-backlog.md` (未作成・削除あり)
+再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。この文書と最新の検討用 Markdown、対象成果物の実態を照合し、作業 WBS の `← **CURRENT**` (並行待機時は `🔁️`) から再開します。
+-->
+
+# 261220 cplat の時間判定テストの安定化 全体管理
+
+## 案件の識別
+
+検討 ID: 261220-cplat-timing-test-flakes
+
+作成日: 2026-12-20
+
+検討用 Markdown の版: 1
+
+状態: 検討中
+
+## 作業 WBS と進捗管理
+
+凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
+
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+    - ✅ 1.1. 前提条件と要求事項の調査
+    - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1、[Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定) から [Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) まで) の作成
+    - 🔁️ 1.3. 版 1 のユーザー回答の受付と記録 ← **CURRENT**
+    - ⏸️ 1.4. 版 1 の回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
+- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ⏸️ 2.1. 6 観点と全質問の解決を確認
+    - ⏸️ 2.2. 簡易 ADR と回答を照合し、更新対象、受入条件、合意版を記録
+- ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - ⏸️ 3.1. 最終仕様 (`261220-cplat-timing-test-flakes-design.md`) の作成
+    - ⏸️ 3.2. 受入条件と整合性の確認
+    - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
+- ⏸️ 4. 承認された最終仕様に従った作業の実施
+    - ⏸️ 4.1. `syncSleepMsTest.cc` の負値の判定と、合意した場合は 0 ms の判定を変更
+    - ⏸️ 4.2. `ipcIntegrationBackendTest.cc` の接続開始と要求の結果を記録し、合意した条件で判定
+    - ⏸️ 4.3. `syncSleepMsTest.cc` と `ipcIntegrationBackendTest.cc` の確認タグと判定理由を更新し、正本への反映要否を確認
+    - ⏸️ 4.4. 実行許可後に `syncTest/makepart.mk` と `ipcIntegrationTest/makepart.mk` の構成で局所検証し、各 `results/all_tests/summary.md` と内容のある `.warn` を確認
+    - ⏸️ 4.5. 合意した負荷条件での調査結果を `261220-cplat-timing-test-flakes-overview.md` に記録し、2 件の受入条件と照合
+    - ⏸️ 4.6. `261220-cplat-timing-test-flakes-lightadr.md` の決定と反映内容を照合
+    - ⏸️ 4.7. 残課題があれば `261220-cplat-timing-test-flakes-backlog.md` に整理し、対策元の BL-001 と照合
+- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
+
+## 対象と参照資料
+
+対象成果物: BL-001 で失敗した次のテスト 2 件です。
+
+- [syncSleepMsTest.cc](../../../test/src/libcplatTest/sync/syncTest/syncSleepMsTest.cc) の `syncSleepMsTest.negative_returns_immediately`
+- [ipcIntegrationBackendTest.cc](../../../test/src/integration/ipc/ipcIntegrationTest/ipcIntegrationBackendTest.cc) の `Backends/ipcIntegrationBackendTest.RepeatedIdleDisconnectsAreSafe/0` (AF_UNIX)
+
+今回の対象範囲: 全体テストの負荷による誤判定と製品の不具合を区別するため、2 件の判定方法と調査手順を検討します。経過時間の上限で合否を決めるテストは新設しません。0 ms の扱い、製品の修正範囲、受入条件は未確定です。
+
+書き込み可能な検討文書: この文書と [検討用 Markdown](261220-cplat-timing-test-flakes-discussion.md) のみです。今回の依頼は版 1 の作成までです。Git の書き込み、ビルド、テストは行いません。
+
+対策元の BL-001 は依頼に従い「未着手」のまま保持します。案件開始時の継続先、検討・設計時の方針、実装・検証時の結果、整理時の最終状態は、対策元の更新が許可された場合に限り、各段階で記録します。後続の作業 WBS は今回の許可範囲を広げません。
+
+参照資料と版: 2026-12-20 の作業ツリーを参照しました。括弧内は各リポジトリの HEAD です。
+
+- 依頼文と BL-001 (2026-12-20 04:22:00 JST、26–49 行)。Windows での初回の失敗と単独実行の成功は過去の記録です。
+- cplat (`11b9808b`) の [同期の機能仕様](../../functional-spec/sync.md)、[IPC の機能仕様](../../functional-spec/ipc.md)、[固有の規範](../../coding-guideline.md)、`sync.h`、`ipc.h`、`deadline.c`、`sync_linux.c`、`sync_windows.c`、`ipc_client.c`、`ipc_server.c`、対象テストと各 `makepart.mk`。
+- testfw (`b941939`) の [テスト方法](../../../../../framework/testfw/docs/how-to-test.md) と [テスト フェーズ](../../../../../framework/testfw/docs/about-test-phase.md)。
+- ルート (`b897edd0`) の [共通コーディング規範](../../../../../app/general/docs/coding-guideline.md) と `agree-before-implement` の 3 テンプレート。docsfw (`368fc9e`) の [日本語技術文書の文章規範](../../../../../framework/docsfw/docs/japanese-technical-writing-guideline.md)。
+- 既存の [IPC の結果](../../../test/src/integration/ipc/ipcIntegrationTest/results/ipcIntegrationBackendTest.RepeatedIdleDisconnectsAreSafe/Backends/0/results.md) (2026-12-19 18:56:22 JST) と [同期の結果](../../../test/src/libcplatTest/sync/syncTest/results/syncSleepMsTest.negative_returns_immediately/results.md) (同日 19:40:56 JST) はいずれも成功です。Windows の全体テスト開始前の記録であり、当該失敗時の戻り値は分かりません。
+
+## 観点別の確認
+
+Table: BL-001 の検討状況
+
+| 観点 | 状態 | 根拠・関連 Q |
+| --- | --- | --- |
+| 目的・利用者 | 確認済み | BL-001 の 30–33 行。全体テストを実行する開発者が、負荷による誤判定と製品の不具合を区別できるようにする |
+| 範囲・境界 | 未解決 | 0 ms と製品修正の扱い [Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) |
+| 入力・根拠 | 未解決 | 判定箇所は確認済み。失敗した要求の戻り値と接続状態が不明 [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲) |
+| 整合性・依存関係 | 未解決 | 有限負値の契約と切断時の再送禁止 [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否) |
+| 実現性・例外 | 未解決 | Windows の待機の監視、切断の確認、未再現時の扱い [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) |
+| 受入条件・検証 | 未解決 | 両 OS での確認と負荷条件 [Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) |
+
+## 質問一覧
+
+Table: 版 1 の質問と関連する判断
+
+| Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
+| --- | --- | --- | --- | --- |
+| [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定) | 待機時間の上限に代わる判定 | 未回答 | [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
+| [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法) | 待機処理の監視方法 | 未回答 | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | 未反映 |
+| [Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い) | ゼロ指定の扱い | 未回答 | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
+| [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定) | 接続を開けなかった場合の判定 | 未回答 | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
+| [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲) | 接続状態の記録範囲 | 未回答 | [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | 未反映 |
+| [Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否) | 切断境界での合否 | 未回答 | [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | 未反映 |
+| [Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件) | アイドル切断の試験条件 | 未回答 | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | 未反映 |
+| [Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) | 原因未確定時の完了条件 | 未回答 | [Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | 未反映 |
+| [Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) | 実装修正の範囲 | 未回答 | [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
+| [Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 局所検証の対象 | 未回答 | [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | 未反映 |
+| [Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) | 負荷をかけた再現調査 | 未回答 | [Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)、[Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象) | 未反映 |
+
+## 対象成果物と合意版
+
+最終仕様の設計書: `261220-cplat-timing-test-flakes-design.md`
+
+検討用 Markdown の合意版 (第 1 ゲート): 未確定
+
+最終仕様の合意版 (第 2 ゲート): 未承認
+
+更新予定の成果物: 未確定
+
+受入条件: 未確定
+
+## 経緯
+
+Table: 案件の経緯
+
+| 日時 (JST) | 出来事 | 内容・参照先 |
+| --- | --- | --- |
+| 2026-12-20 07:59 | 案件の開始 | BL-001 を対象に検討を開始 |
+| 2026-12-20 08:02 | 検討用 Markdown の版 1 の作成 | 11 件の判断を質問一覧に整理 |
+
+## 反映と検証の記録
+
+未着手。作業後の対応箇所、検証結果、未完了項目を記録します。

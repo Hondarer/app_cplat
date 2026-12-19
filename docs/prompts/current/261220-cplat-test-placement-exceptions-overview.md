@@ -1,0 +1,141 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 全体管理文書 (overview)
+最終更新日時: 2026-12-20 08:04:58 JST
+最終更新エージェント: codex
+稼働 OS: Linux (WSL)
+上流文書: `../../../../porter/docs/prompts/current/261219-porter-test-layout-backlog.md` (削除あり)
+下流文書: `261220-cplat-test-placement-exceptions-discussion.md`、`261220-cplat-test-placement-exceptions-lightadr.md`、`261220-cplat-test-placement-exceptions-design.md`、`261220-cplat-test-placement-exceptions-backlog.md` (未作成・削除あり)
+再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。この文書と最新の検討用 Markdown、対象成果物の実態を照合し、作業 WBS の `← **CURRENT**` (並行待機時は `🔁️`) から再開します。
+-->
+
+# 261220 cplat テスト配置の例外解消 全体管理
+
+## 案件の識別
+
+検討 ID: 261220-cplat-test-placement-exceptions
+
+作成日: 2026-12-20
+
+検討用 Markdown の版: 1
+
+状態: 検討中
+
+## 作業 WBS と進捗管理
+
+凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
+
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+    - ✅ 1.1. BL-001、BL-002 の現行ソースと既存の計測結果の確認
+    - ✅ 1.2. 版 1 の確認項目 ([Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所) から [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲)) の作成と書式の確認
+    - 🔁️ 1.3. 版 1 のユーザー回答の受付と記録 ← **CURRENT**
+    - ⏸️ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
+- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
+    - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+- ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - ⏸️ 3.1. 最終仕様 (`261220-cplat-test-placement-exceptions-design.md`) の作成
+    - ⏸️ 3.2. 受入条件と整合性の確認
+    - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
+- ⏸️ 4. 承認された最終仕様に従った作業の実施
+    - ⏸️ 4.1. 変更前の `results.md`、`*.c.gcov.md`、スイート名とケース名の記録
+    - ⏸️ 4.2. `crt/fileTest/makepart.mk`、`fileTest.cc`、`fileFailureInjectionTest.cc` の取得と比較の確認の切り分け
+    - ⏸️ 4.3. `crt/pathIdentityTest/makepart.mk`、`pathIdentityTest.cc` の Windows の照会と後始末の分離
+    - ⏸️ 4.4. `crt/fileIdTest/makepart.mk` と `fileIdTest.cc` の直接試験の照合と補足、必要時の `crt/support/fileIdFake.c`、`crt/fileIdTestSupport.h` の作成
+    - ⏸️ 4.5. `prompt/pinnedPromptTest/makepart.mk`、`promptPlatformFake.c`、`pinned_prompt.inject.c`、`pinned_prompt.inject.h` の端末依存の切り分け
+    - ⏸️ 4.6. `pinnedPromptTest.cc`、`pinnedPromptCoverageTest.cc`、`pinnedPromptFailureTest.cc` の確認の分割
+    - ⏸️ 4.7. `pinnedPromptTestSupport.h`、`pinnedPromptResizeTest.cc`、`pinnedPromptCompletionKeysTest.cc`、`pinnedPromptCompletionWidthTest.cc` の入力と寸法の設定の照合
+    - ⏸️ 4.8. `prompt/promptPlatformTest/promptPlatformTest.cc` と `makepart.mk` の端末判定と寸法補正の確認
+    - ⏸️ 4.9. `prompt/promptLinuxTest/` の `promptLinuxTest.cc`、`promptLinuxFailureTest.cc`、`prompt_linux.inject.c`、`prompt_linux.inject.h`、`makepart.mk` の通知と入力停止の確認
+    - ⏸️ 4.10. `prompt/promptWindowsTest/` の `promptWindowsTest.cc`、`promptWindowsFailureTest.cc`、`prompt_windows.inject.c`、`prompt_windows.inject.h`、`makepart.mk` のコンソール操作の確認
+    - ⏸️ 4.11. 各 `makepart.mk` と補助コードへの理由の記録、`how-to-test.md` への反映要否の照合
+    - ⏸️ 4.12. 実行許可後の変更先ごとの局所ビルドとテスト、`.warn` と両 OS の結果の確認
+    - ⏸️ 4.13. `results.md` と `*.c.gcov.md` の比較、`makepart.mk` の重複と本番ソースの取り込みの走査、受入条件との照合
+    - ⏸️ 4.14. 簡易 ADR (`lightadr.md`) の最終確認
+    - ⏸️ 4.15. 残課題一覧 (`backlog.md`) の再構築と整理、BL-001 と BL-002 の最終状態の確認
+
+- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
+
+## 対象と参照資料
+
+対象成果物: `app/cplat/test/src/libcplatTest/` 配下のファイル識別子と固定表示プロンプトの単体テスト、補助実装、差し込み、ビルド設定です。  
+WBS の 4.2〜4.10 はこのディレクトリを起点とする候補です。  
+ファイル名だけの項目は直前の対象ディレクトリに属します。
+
+今回の対象範囲: BL-001 の `file_id.c` の重複指定と BL-002 の本番ソースの直接取り込み、関数の改名について、現状と対策案を整理します。  
+今回の依頼は版 1 の提示までです。  
+第 1 ゲート以降の作業や候補ファイルの変更は未承認です。
+
+書き込み可能な検討文書: この文書と `261220-cplat-test-placement-exceptions-discussion.md` のみです。  
+ユーザーの指示により、対策元への開始、方針、対処結果、最終状態の追記は行いません。  
+Git の書き込み、ビルド、テストも行いません。
+
+参照資料と版: 2026-12-20 の作業ツリーを参照しました。  
+コミット ID は照合用です。  
+既存の計測結果は今回の実行結果ではありません。
+
+- porter (`85e7479`) の残課題一覧 (2026-12-20 05:10:00 JST、随時追記中) の BL-001、BL-002 と [承認済み最終仕様](../../../../porter/docs/prompts/current/261219-porter-test-layout-design.md#各テストを試験対象のソースのディレクトリに置く) (2026-12-19 22:23:34 JST) の配置原則、T-01、T-02、受入条件
+- testfw (`b941939`) の [主な確認点に基づく配置](../../../../../framework/testfw/docs/how-to-test.md#主な確認点に基づいて単体テストの配置先を決める)、依存実装、共有、差し込み、統合テストの規則
+- cplat (`11b9808b`) の `prod/libsrc/cplat/{crt,prompt}/`、WBS の対象、`results/all_tests/`、`net/socketWatchTest/makepart.mk`、`net/socketTestSupport.h`、`clock/clockLocalRulesTest/makepart.mk`、`prompt/promptTest/promptPlatformFake.cc`
+- ワークスペース (`b897edd0`) の [共通コーディング規範](../../../../general/docs/coding-guideline.md)、`agree-before-implement` の手順とテンプレート、docsfw (`368fc9e`) の [文章規範](../../../../../framework/docsfw/docs/japanese-technical-writing-guideline.md)
+
+## 観点別の確認
+
+Table: テスト配置の前提と未解決の判断
+
+| 観点 | 状態 | 根拠・関連 Q |
+| --- | --- | --- |
+| 目的・利用者 | 確認済み | 依頼と先行仕様の配置原則。cplat の保守担当者が試験対象ごとに確認内容と計測結果を追えるようにする |
+| 範囲・境界 | 未解決 | 共有、統合試験、正本、本番側への影響 [Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
+| 入力・根拠 | 確認済み | 3 か所の指定、既存の Linux 計測、端末処理の取り込みを照合 [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) |
+| 整合性・依存関係 | 未解決 | override が効く範囲と主な確認点 [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作) |
+| 実現性・例外 | 未解決 | 疑似値の隔離、実 FD の待ち解除、定義の衝突 [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
+| 受入条件・検証 | 未解決 | 確認内容、実行行、両 OS、走査範囲 [Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準)、[Q-011](261220-cplat-test-placement-exceptions-discussion.md#q-011-両-os-の受入確認)、[Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲) |
+
+## 質問一覧
+
+Table: 版 1 の質問と関連する判断
+
+| Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
+| --- | --- | --- | --- | --- |
+| [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所) | ファイル識別子の試験場所 | 未回答 | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験) | 未反映 |
+| [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験) | 疑似 FD を使う取得試験 | 未回答 | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | 未反映 |
+| [Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会) | Windows のパス照会 | 未回答 | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | 未反映 |
+| [Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験) | 識別子の補足試験 | 未回答 | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | 未反映 |
+| [Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有) | 識別子の代替実装の共有 | 未回答 | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会) | 未反映 |
+| [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け) | 端末処理の直接試験の振り分け | 未回答 | [Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | 未反映 |
+| [Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | 端末の代替実装の範囲 | 未回答 | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | 未反映 |
+| [Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作) | Linux の内部状態の操作 | 未回答 | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | 未反映 |
+| [Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験) | 実際の入力待ちを解除する試験 | 未回答 | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | 未反映 |
+| [Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | 変更前後の比較基準 | 未回答 | [Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験)、[Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-011](261220-cplat-test-placement-exceptions-discussion.md#q-011-両-os-の受入確認)、[Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲) | 未反映 |
+| [Q-011](261220-cplat-test-placement-exceptions-discussion.md#q-011-両-os-の受入確認) | 両 OS の受入確認 | 未回答 | [Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | 未反映 |
+| [Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲) | 配置規則の走査範囲 | 未回答 | [Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準)、[Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先) | 未反映 |
+| [Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先) | 配置理由の記録先 | 未回答 | [Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲) | 未反映 |
+| [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | 本番コードの変更範囲 | 未回答 | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | 未反映 |
+
+## 対象成果物と合意版
+
+最終仕様の設計書: `261220-cplat-test-placement-exceptions-design.md`
+
+検討用 Markdown の合意版 (第 1 ゲート): 未確定
+
+最終仕様の合意版 (第 2 ゲート): 未承認
+
+更新予定の成果物: 未確定
+
+受入条件: 未確定
+
+## 経緯
+
+Table: 案件の開始と質問の提示
+
+| 日時 (JST) | 出来事 | 内容・参照先 |
+| --- | --- | --- |
+| 2026-12-20 07:58 | 案件の開始 | BL-001 と BL-002 の調査を開始 |
+| 2026-12-20 08:02 | 検討用 Markdown の版 1 の作成 | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所) から [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) を記載 |
+
+## 反映と検証の記録
+
+未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
