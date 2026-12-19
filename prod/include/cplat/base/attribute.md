@@ -40,6 +40,7 @@ Table: 書式の検査のマクロ
 - 書式の検査の属性 (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`) は、宣言だけに付けます。定義には付けません。
 - 宣言に注釈がある関数を mock や stub のライブラリが定義する場合 (`MOCK_WEAK_IMPL(...)` の引数の並びや、stub の関数の定義) も、その定義に同じ注釈を付けます。
 - mock のクラスのメソッドの宣言 (`MOCK_METHOD` など) と、`delegate_real_*` のような委譲の関数には、属性も注釈も付けません。
+- 書式の検査の属性を使う app は、Doxygen の設定の断片 `app/cplat/prod/Doxyfile.cplat-attributes` を、`prod/Doxyfile.part.public` と `prod/Doxyfile.part.internal` の末尾で `@INCLUDE = ../../cplat/prod/Doxyfile.cplat-attributes` として取り込みます。断片は、4 つのマクロを Doxygen に空として読ませます。取り込まないと、Doxygen は宣言の末尾の属性を引数の並びの一部として読み、宣言と定義を別の関数として扱います。
 
 ## fallthrough
 

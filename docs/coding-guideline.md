@@ -1740,6 +1740,7 @@ cplat と cplat に依存する app は、処理系ごとに書き方が変わ�
     - 宣言に注釈がある関数を mock や stub のライブラリが定義する場合 (`MOCK_WEAK_IMPL(...)` の引数の並びや、stub の関数の定義) も、その定義に同じ注釈を付けます。
     - 書式の検査の属性 (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`) は、宣言だけに付けます。定義には付けません。
     - mock のクラスのメソッドの宣言 (`MOCK_METHOD` など) と、`delegate_real_*` のような委譲の関数には、注釈も属性も付けません。
+- 書式の検査の属性を使う app は、`prod/Doxyfile.part.public` と `prod/Doxyfile.part.internal` の末尾で、cplat の Doxygen の設定の断片を `@INCLUDE = ../../cplat/prod/Doxyfile.cplat-attributes` で取り込みます。取り込まないと、Doxygen は宣言の末尾の属性を引数の並びの一部として読み、宣言と定義を別の関数として扱います。
 - `switch` の意図した fallthrough には `CPLAT_FALLTHROUGH;` を書きます。コメントだけで示しません。
 - 処理系の属性 (`__attribute__((format(...)))`、`__attribute__((fallthrough))`、`__attribute__((noinline))` など) を直接書きません。
 - 配列の要素数、トークンの文字列化と連結、メンバーの大きさには、`macro.h` のマクロを使います。

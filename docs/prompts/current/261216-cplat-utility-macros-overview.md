@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-19 09:19:10 JST
+最終更新日時: 2026-12-19 09:28:13 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 下流文書: `261216-cplat-utility-macros-discussion.md`、`261216-cplat-utility-macros-lightadr.md`、`261216-cplat-utility-macros-design.md`、`261216-cplat-utility-macros-backlog.md` (未作成・削除あり)
@@ -41,7 +41,7 @@
     - ✅ 2.3. Q-029 の解決後の残懸念の再確認と合意版 (版 6) の記録
     - ✅ 2.4. Q-030 の解決後の残懸念の再確認と合意版 (版 7) の記録
     - ✅ 2.5. Q-031 の解決後の残懸念の再確認と合意版 (版 9) の記録
-- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 属性を付けた場合に新しく出る警告の件数の測定 (一時ディレクトリへ複製したソースで測る。[Q-005](261216-cplat-utility-macros-discussion.md#q-005-書式の属性の付け漏れの扱い) と [Q-018](261216-cplat-utility-macros-discussion.md#q-018-属性の追加で増える警告の扱い) の回答による) (kiro-cli に委譲。`--trust-all-tools` で起動)。6 関数の新しい警告は 0 件。最終仕様の「新しく出る警告」に記載
     - ✅ 3.2. 最終仕様 (`261216-cplat-utility-macros-design.md`) の作成
     - ✅ 3.3. 受入条件と整合性の確認
@@ -49,8 +49,8 @@
     - ✅ 3.5. Q-030 による最終仕様の改訂 (定義への注釈、Doxygen の記述、受入条件 A-9、WBS 4.8)
     - ✅ 3.6. 改訂した最終仕様の承認の受付 (第 2 ゲート)
     - ✅ 3.7. Q-031 による最終仕様の改訂 (Doxygen の設定の断片 `Doxyfile.cplat-attributes` と 4 つの app の取り込み、WBS 4.8、知見の反映先)
-    - 🔁️ 3.8. 再改訂した最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
-- 🚫 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
+    - ✅ 3.8. 再改訂した最終仕様の承認の受付 (第 2 ゲート)
+- 🔁️ 4. 承認された最終仕様に従った作業の実施 (char 配列の容量の案件の全体の検証の完了後に着手)
     - ✅ 4.1. `attribute.h` と `macro.h` の新設、`compiler.h` からの移動と改名 (`app/cplat/prod/include/cplat/base/`) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.2. cplat の公開ヘッダーの直書きの置き換え、付け漏れの関数への属性の付与、改名と移動の利用箇所の移行 (cplat) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.3. cplat に依存する app の移行と、新しく出た警告の解消 (porter、override-sample、struct-meta の生成器を含む、string-catalog-sample ほか) (kiro-cli に委譲。`--trust-all-tools` で起動)
@@ -58,7 +58,7 @@
     - ✅ 4.5. 規範と文書の更新 (cplat の規範と文書、共通の規範) (kiro-cli に委譲。`--trust-all-tools` で起動)
     - ✅ 4.6. 局所テストと、使い捨ての確認用のソースでの展開の確認 (WSL)
     - ✅ 4.7. Windows での確認 (Windows 側のセッション。7 か所の `make` と `make test`、MSVC の C と C++ での展開の確認)
-    - 🚫 4.8. 書式の注釈の定義への付与と、Doxygen の記述の修正 (Doxygen の警告と MSVC の `/analyze` の C28251 の解消)。変更した app の `make` と `make test` (WSL と Windows) (kiro-cli に委譲。`--trust-all-tools` で起動)。定義への注釈、引数の説明の欠落と節のラベルの重複の解消は完了 (cplat ba55cbf4、testfw 2ded50d、porter 25ca0f8)。停止理由: phantom-shadows-internal の解消方法 ([Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) で A に決定) を反映した最終仕様の承認待ち
+    - 🔁️ 4.8. 書式の注釈の定義への付与と、Doxygen の記述の修正 (Doxygen の警告と MSVC の `/analyze` の C28251 の解消)。変更した app の `make` と `make test` (WSL と Windows) (kiro-cli に委譲。`--trust-all-tools` で起動)。定義への注釈、引数の説明の欠落と節のラベルの重複の解消は完了 (cplat ba55cbf4、testfw 2ded50d、porter 25ca0f8)。Doxygen の設定の断片 `Doxyfile.cplat-attributes` を新設し、4 つの app の `Doxyfile.part.*` で取り込みました。WSL の `make doxy` で 4 つの app の `.warn` は 0 件です。残り: CI の `docs-warns` の確認 (CI の空きを待って起動) ← **CURRENT**
     - ⏸️ 4.9. 受入条件との照合と、簡易 ADR の最終確認
     - ⏸️ 4.10. 残課題一覧の整理
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
@@ -219,7 +219,7 @@ Table: 標準の C で書ける便利マクロの候補
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 9 (2026-12-19。Q-001 から Q-031 がすべて解決済み)
 
-最終仕様の合意版 (第 2 ゲート): 2026-12-17 承認 (Q-001 から Q-029 を反映した版。8 関数への属性の付与を含む)。Q-030 を反映した改訂版は 2026-12-19 承認。Q-031 を反映した再改訂版は承認待ち
+最終仕様の合意版 (第 2 ゲート): 2026-12-17 承認 (Q-001 から Q-029 を反映した版。8 関数への属性の付与を含む)。Q-030 を反映した改訂版は 2026-12-19 承認。Q-031 を反映した再改訂版は 2026-12-19 承認
 
 更新予定の成果物: 未確定 (候補は「[対象と参照資料](#対象と参照資料)」の対象成果物の行)
 
@@ -249,6 +249,8 @@ Table: 標準の C で書ける便利マクロの候補
 | 2026-12-19 08:07 | 4.8 の一部の完了と Q-031 の追加 (版 8) | kiro-cli が、宣言に注釈がある 39 関数の定義 (mock と stub を含む) に注釈を付け、`attribute.h` の説明の位置と節のラベルを直し、規範と `attribute.md` に規則と検証のコマンドを加えました。testfw の `mock_stdio.h` で注釈が先頭の引数に付いていた 6 関数を書式の引数へ直し、`mock_snprintf` に注釈を足しました。`make` はすべて終了コード 0、`make doxy` で引数の説明の欠落と節のラベルの重複は消えました。phantom-shadows-internal は、宣言の末尾の `CPLAT_PRINTF_FORMAT(...)` を Doxygen が引数の並びとして読むことが原因で残りました。読ませ方の判断が要るため [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) を追加し、4.8 を止めました |
 | 2026-12-19 08:11 | Windows の `/analyze` の確認と残課題の記録 | Windows 側のセッションが、ルート 1f96637f で、A-4 の確認用のソース (定義に注釈を付けたもの) と `stdio.c`、`mock_printf.cc` を `/analyze` でコンパイルしました。C28251 は 0 件で、書式の不一致の C6273、C6328、C6067 は前回どおり出ました。`mock_printf.cc` の前からある C6387 (トレースの null の参照) を、残課題一覧の BL-001 に記録しました |
 | 2026-12-19 09:19 | 版 8 の回答の反映 (版 9)、第 1 ゲートの再通過、最終仕様の再改訂と第 2 ゲートの提示 | [Q-031](261216-cplat-utility-macros-discussion.md#q-031-doxygen-に書式の検査の属性を読ませる方法) (A) の回答を反映し、LADR-002 を更新しました。一時ディレクトリの再現で、`app/<name>/prod` を起点にした `@INCLUDE` の相対パスで断片を取り込め、宣言の末尾の属性が空として読まれることを確かめました。6 観点を確認済みとし、第 1 ゲートを再通過しました。最終仕様に、Doxygen の設定の断片と 4 つの app の取り込み、WBS 4.8 の範囲、知見の反映先を加え、承認を依頼しました |
+| 2026-12-19 09:21 | 再改訂した最終仕様の承認と 4.8 の再開 | ユーザーが対話で再改訂した最終仕様を承認しました。Doxygen の設定の断片の新設と 4 つの app の取り込みに着手しました |
+| 2026-12-19 09:28 | Doxygen の設定の断片の追加と `make doxy` の確認 | `app/cplat/prod/Doxyfile.cplat-attributes` を新設し、cplat、porter、struct-meta、override-sample の `Doxyfile.part.public` と `Doxyfile.part.internal` の末尾で `@INCLUDE` で取り込みました。規範と `attribute.md` に取り込みの規則を加えました。WSL の `make doxy` (cplat 224 秒、porter 87 秒、struct-meta 39 秒、override-sample 19 秒) はすべて終了コード 0 で、`doxy_*.warn` は 4 つの app とも作られませんでした (前回は phantom-shadows-internal が cplat 56 行、porter 10 行、struct-meta 12 行、override-sample 3 行) |
 
 ## 反映と検証の記録
 
