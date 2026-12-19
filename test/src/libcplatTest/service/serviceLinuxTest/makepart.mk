@@ -3,8 +3,7 @@ SKIP_BUILD = WINDOWS
 
 # テスト対象のソース ファイル
 TEST_SRCS := \
-	$(MYAPP_DIR)/prod/libsrc/cplat/service/service_linux.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat/service/service_linux_events.c
+	$(MYAPP_DIR)/prod/libsrc/cplat/service/service_linux.c
 
 # 共通層と内部エラー報告の実装を取り込む
 ADD_SRCS := \
@@ -16,3 +15,5 @@ ADD_SRCS := \
 
 # ライブラリの指定
 LIBS += mock_libc mock_cplat mock_systemd systemd
+
+INCDIR += $(MYAPP_DIR)/test/src/libcplatTest/service

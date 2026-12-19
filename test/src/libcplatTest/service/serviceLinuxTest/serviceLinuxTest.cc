@@ -28,7 +28,8 @@
 #include <cplat/service/service_internal.h>
 #include <cplat/service/service_linux_events.h>
 #include <cplat/service/service_session_users.h>
-#include "service_linux_events.inject.h"
+#include "serviceLinuxDefinition.h"
+#include "serviceLinuxEventsFake.h"
 
 using testing::_;
 using testing::AnyNumber;
@@ -42,58 +43,8 @@ using testing::Return;
 using testing::SetArgPointee;
 using testing::StrEq;
 
-// serviceLinuxRunTest.cc と serviceLinuxSessionTest.cc が serviceLinuxTestSupport.h の宣言で共有する変数
-std::vector<std::string> g_run_calls;
-std::atomic<int> g_reload_count(0);
-std::vector<cplat_service_event_type> g_dispatched_events;
-std::function<void()> g_on_start_action;
-std::function<void()> g_on_run_action;
-std::function<void()> g_on_stop_action;
-std::function<void()> g_on_reload_action;
-
 namespace
 {
-
-int g_on_start_called = 0;
-int g_on_run_called = 0;
-
-extern "C"
-{
-    static int dummy_on_start(void *user_data)
-    {
-        (void)user_data;
-        g_on_start_called++;
-        return 0;
-    }
-
-    static int dummy_on_run(void *user_data)
-    {
-        (void)user_data;
-        g_on_run_called++;
-        return 0;
-    }
-
-    static void dummy_on_reload(void *user_data)
-    {
-        (void)user_data;
-    }
-}
-
-cplat_service_definition make_def(bool with_reload = true)
-{
-    cplat_service_definition def = {};
-    def.name = "my-service";
-    def.display_name = "My Service";
-    def.description = "My Service Description";
-    def.on_start = dummy_on_start;
-    def.on_run = dummy_on_run;
-    def.on_stop = nullptr;
-    def.on_event = nullptr;
-    def.on_reload = with_reload ? dummy_on_reload : nullptr;
-    def.tracer = nullptr;
-    return def;
-}
-
 /** systemctl の実行 1 回分の、cplat_process_run_sync() へ渡された指定 (テストの補助。確認は含みません)。 */
 struct systemctl_call
 {
@@ -172,15 +123,13 @@ class serviceLinuxTest : public ::testing::Test
     {
         g_on_start_called = 0;
         g_on_run_called = 0;
-        test_svc_linux_events_reset_inhibit();
-        test_svc_linux_events_set_definition(nullptr);
+        reset_events();
     }
 
     void TearDown() override
     {
         cplat_internal_service_stop_dispose();
-        test_svc_linux_events_reset_inhibit();
-        test_svc_linux_events_set_definition(nullptr);
+        reset_events();
     }
 };
 
@@ -996,74 +945,12 @@ TEST_F(serviceLinuxTest, stop_and_version_timeouts_follow_existing_failure_paths
     EXPECT_THAT(written_unit, Not(HasSubstr("ManagedOOMPreference=")));
 }
 
-// イベント監視スレッドの必須初期化失敗時に on_start を呼ばず CPLAT_ERR_UNKNOWN を返すことの確認
-TEST_F(serviceLinuxTest, run_fails_without_calling_on_start_when_sd_event_new_fails)
-{
-    // Arrange
-    NiceMock<Mock_systemd> mock_systemd;
-    cplat_service_definition def = make_def();
-    int exit_code = 99;
-
-    // Pre-Assert
-    // [Pre-Assert確認_異常系] - sd_event_new() が 1 回呼び出されること。
-    // [Pre-Assert手順] - sd_event_new() から -ENOMEM を返す。
-    EXPECT_CALL(mock_systemd, sd_event_new(_, _, _, _)).WillOnce(Return(-ENOMEM));
-
-    // Act
-    int actual_ret = cplat_service_run(
-        &def, &exit_code); // [手順] - sd_event_new() が失敗する状態で cplat_service_run() を呼び出す。
-
-    // Assert
-    // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    EXPECT_EQ(0, g_on_start_called); // [確認_異常系] - g_on_start_called が 0 であること。
-    EXPECT_EQ(0, g_on_run_called);   // [確認_異常系] - g_on_run_called が 0 であること。
-}
-
-// WATCHDOG_USEC < 30 [s] のときイベント監視スレッド終了待ち上限が動的調整されることの確認
-TEST_F(serviceLinuxTest, watchdog_adjusts_join_timeout_dynamically)
-{
-    // Arrange
-    NiceMock<Mock_systemd> mock_systemd;
-    cplat_service_definition def = make_def();
-    // [状態] - サービスの実行準備をする。
-    // [状態確認] - cplat_service_prepare_run() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_service_prepare_run());
-    // [状態] - 停止処理の初期化をする。
-    // [状態確認] - cplat_internal_service_stop_init() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init());
-
-    // Pre-Assert
-    // [Pre-Assert確認_正常系] - sd_watchdog_enabled() が 2 回呼び出されること。
-    // [Pre-Assert手順] - 1 回目は 10 [s]、2 回目は 0.5 [s] を設定して 1 を返す。
-    EXPECT_CALL(mock_systemd, sd_watchdog_enabled(_, _, _, 0, _))
-        .WillOnce(DoAll(SetArgPointee<4>(10000000ULL), Return(1)))
-        .WillOnce(DoAll(SetArgPointee<4>(500000ULL), Return(1)));
-
-    // Act
-    int actual_start1 = cplat_internal_service_linux_events_start(&def); // [手順] - 10 [s] watchdog で起動する。
-    int actual_timeout1 = test_svc_linux_events_get_join_timeout_ms();
-    int actual_stop1 = cplat_internal_service_linux_events_stop(); // [手順] - 停止する。
-
-    int actual_start2 = cplat_internal_service_linux_events_start(&def); // [手順] - 0.5 [s] watchdog で起動する。
-    int actual_timeout2 = test_svc_linux_events_get_join_timeout_ms();
-    int actual_stop2 = cplat_internal_service_linux_events_stop(); // [手順] - 停止する。
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, actual_start1); // [確認_正常系] - 1 回目の起動が CPLAT_OK であること。
-    EXPECT_EQ(10000, actual_timeout1);  // [確認_正常系] - actual_timeout1 が 10000 であること。
-    EXPECT_EQ(CPLAT_OK, actual_stop1);  // [確認_正常系] - 1 回目の停止が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, actual_start2); // [確認_正常系] - 2 回目の起動が CPLAT_OK であること。
-    EXPECT_EQ(1000, actual_timeout2);   // [確認_正常系] - actual_timeout2 が 1000 であること。
-    EXPECT_EQ(CPLAT_OK, actual_stop2);  // [確認_正常系] - 2 回目の停止が CPLAT_OK であること。
-}
-
 // 停止中遷移後の READY=1 / RELOADING=1 抑止と STATUS= 送信の確認
 TEST_F(serviceLinuxTest, notify_suppresses_after_stopping_and_sends_status)
 {
     // Arrange
     NiceMock<Mock_systemd> mock_systemd;
-    test_svc_linux_events_set_phase(0);
+    reset_events();
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 0、"READY=1" と等しい文字列を指定して sd_notify() が 1 回呼び出されること。
@@ -1087,5 +974,5 @@ TEST_F(serviceLinuxTest, notify_suppresses_after_stopping_and_sends_status)
     cplat_service_set_status_text("ok");          // [手順] - STATUS=ok を送信する。
 
     // Assert
-    EXPECT_EQ(2, test_svc_linux_events_get_phase()); // [確認_正常系] - 段階が停止中 (2) のままであること。
+    EXPECT_EQ(2, events_phase); // [確認_正常系] - 段階が停止中 (2) のままであること。
 }

@@ -2,7 +2,7 @@
 #define SERVICE_LINUX_TEST_SUPPORT_H
 
 #include <testfw.h>
-#include "../../../cplat_test_timespan.h"
+#include "../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <mock_fcntl.h>
 #include <mock_signal.h>
@@ -31,7 +31,6 @@
 #include <cplat/service/service_internal.h>
 #include <cplat/service/service_linux_events.h>
 #include <cplat/service/service_session_users.h>
-#include "service_linux_events.inject.h"
 
 using testing::_;
 using testing::AnyNumber;
@@ -46,19 +45,19 @@ using testing::SetArgPointee;
 using testing::StrEq;
 
 /** コールバックの呼び出しの記録 (on_run を実行するスレッドだけが追加する)。 */
-extern std::vector<std::string> g_run_calls;
+inline std::vector<std::string> g_run_calls;
 
 /** on_reload の呼び出し回数 (イベント監視スレッドが加算する)。 */
-extern std::atomic<int> g_reload_count;
+inline std::atomic<int> g_reload_count(0);
 
 /** on_event に配送されたイベントの種別。 */
-extern std::vector<cplat_service_event_type> g_dispatched_events;
+inline std::vector<cplat_service_event_type> g_dispatched_events;
 
 /** 各コールバックの中で実行する処理。 */
-extern std::function<void()> g_on_start_action;
-extern std::function<void()> g_on_run_action;
-extern std::function<void()> g_on_stop_action;
-extern std::function<void()> g_on_reload_action;
+inline std::function<void()> g_on_start_action;
+inline std::function<void()> g_on_run_action;
+inline std::function<void()> g_on_stop_action;
+inline std::function<void()> g_on_reload_action;
 
 namespace
 {

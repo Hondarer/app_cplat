@@ -227,9 +227,9 @@ TEST_F(symLoaderInitTest, retains_handle_when_replacing_configuration_fails)
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("replace.json", json);
-    // [Pre-Assert確認_正常系] - 同じハンドルの解放を 2 回試みること。
-    // [Pre-Assert手順] - 最初の解放は失敗し、再試行は成功する。
-    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, handle)).WillOnce(Return(-1)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - 同じハンドルの解放を 1 回試みること。
+    // [Pre-Assert手順] - 解放を失敗させる。
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, handle)).WillOnce(Return(-1));
     // Act / Assert
     // [確認_異常系] - 入れ替え時の解放失敗を通知すること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_sym_loader_init(entries, 2u, "replace.json"));
@@ -238,7 +238,11 @@ TEST_F(symLoaderInitTest, retains_handle_when_replacing_configuration_fails)
     EXPECT_STREQ("good_lib", pending_lib(good));   // [確認_正常系] - 他の設定を適用すること。
     // [確認_異常系] - 解放待ちの間は初期化を拒否すること。
     EXPECT_EQ(CPLAT_ERR_BUSY, cplat_sym_loader_init(entries, 2u, nullptr));
-    EXPECT_EQ(CPLAT_OK, cplat_sym_loader_dispose(entries, 2u)); // [確認_正常系] - 再試行に成功すること。
+
+    // Cleanup
+    // 依存実装の dlclose() に疑似ハンドルを渡さない。
+    bad.impl->usable[0].handle = nullptr;
+    (void)cplat_sym_loader_dispose(entries, 2u);
 }
 #endif /* PLATFORM_LINUX */
 

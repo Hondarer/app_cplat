@@ -1,11 +1,6 @@
 # テスト対象のソース ファイル
 TEST_SRCS := \
-    $(MYAPP_DIR)/prod/libsrc/cplat/clock/local_time.c \
-    $(MYAPP_DIR)/prod/libsrc/cplat/clock/clock_local_rules_linux.c \
-    $(MYAPP_DIR)/prod/libsrc/cplat/clock/clock_local_rules_windows.c \
-    $(MYAPP_DIR)/prod/libsrc/cplat/clock/calendar.c \
-    $(MYAPP_DIR)/prod/libsrc/cplat/clock/utc_time.c \
-    $(MYAPP_DIR)/prod/libsrc/cplat/clock/timespan.c
+    $(MYAPP_DIR)/prod/libsrc/cplat/clock/local_time.c
 
 # テスト対象ソースのモジュール私有ヘッダーを参照する
 INCDIR += \
@@ -17,3 +12,14 @@ LIBS += mock_libc mock_cplat
 ADD_SRCS += \
     $(MYAPP_DIR)/prod/libsrc/cplat/base/error.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/base/result.c
+
+ADD_SRCS += \
+    $(MYAPP_DIR)/prod/libsrc/cplat/clock/clock_local_rules_linux.c \
+    $(MYAPP_DIR)/prod/libsrc/cplat/clock/clock_local_rules_windows.c
+
+INCDIR += $(MYAPP_DIR)/test/src/libcplatTest/clock
+
+ADD_SRCS += \
+    $(MYAPP_DIR)/prod/libsrc/cplat/clock/calendar.c \
+    $(MYAPP_DIR)/prod/libsrc/cplat/clock/utc_time.c \
+    $(MYAPP_DIR)/prod/libsrc/cplat/clock/timespan.c

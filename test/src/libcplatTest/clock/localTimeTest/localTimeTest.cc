@@ -1,47 +1,7 @@
-#include <testfw.h>
-#include <mock_cplat.h>
-#include <cplat/base/platform.h>
-#include <cplat/base/result.h>
-#include <cplat/clock/local_time.h>
-#include <cplat/crt/stdlib.h>
-#include <cplat/clock/utc_time.h>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <type_traits>
+#include "localTimeTestSupport.h"
 
-static char g_local_time_saved_timezone[4096] = {};
-static int g_local_time_had_timezone = 0;
-
-#if defined(PLATFORM_LINUX)
-static void set_local_time_test_timezone(const char *value)
+class localTimeTest : public LocalTimeTestBase
 {
-    ASSERT_EQ(CPLAT_OK, cplat_setenv("TZ", value, 1, nullptr));
-}
-#endif /* PLATFORM_LINUX */
-
-class localTimeTest : public Test
-{
-  protected:
-    void SetUp() override
-    {
-        int exists = 0;
-        ASSERT_EQ(CPLAT_OK, cplat_getenv("TZ", g_local_time_saved_timezone, sizeof(g_local_time_saved_timezone),
-                                         &exists, nullptr));
-        g_local_time_had_timezone = exists;
-    }
-
-    void TearDown() override
-    {
-        if (g_local_time_had_timezone != 0)
-        {
-            (void)cplat_setenv("TZ", g_local_time_saved_timezone, 1, nullptr);
-        }
-        else
-        {
-            (void)cplat_unsetenv("TZ", nullptr);
-        }
-    }
 };
 
 // ローカル日時型の共通 ABI 配置を確認する
@@ -308,184 +268,6 @@ TEST_F(localTimeTest, format_rejects_subminute_offset_without_mutation)
     EXPECT_EQ(0, std::memcmp(&original, &value, sizeof(value))); // [確認_異常系] - 失敗時に日時属性を変更しない。
 }
 
-// POSIX の明示ルールから重複時刻の両候補を UTC 順で選び分けることの確認
-TEST_F(localTimeTest, fallback_overlap_selects_earlier_and_later_utc_candidates)
-{
-    // Arrange
-    set_local_time_test_timezone("EST5EDT,M3.2.0/2,M11.1.0/2");
-    cplat_local_time earlier = {};
-    cplat_local_time later = {};
-    cplat_utc_time earlier_utc = {};
-    cplat_utc_time later_utc = {};
-    int earlier_dst = -1;
-    int later_dst = -1;
-    int earlier_offset = 0;
-    int later_offset = 0;
-
-    // [状態] - earlier に 2026-11-01 01:30:00 の重複時刻の早い候補を設定する。
-    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0,
-                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &earlier));
-    // [状態] - later に 2026-11-01 01:30:00 の重複時刻の遅い候補を設定する。
-    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0,
-                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_LATER, &later));
-
-    // Pre-Assert
-
-    // Act
-    int actual_earlier = cplat_local_time_get_utc(&earlier, &earlier_utc);
-    int actual_later = cplat_local_time_get_utc(&later, &later_utc);
-    int actual_earlier_dst = cplat_local_time_get_is_dst(&earlier, &earlier_dst);
-    int actual_later_dst = cplat_local_time_get_is_dst(&later, &later_dst);
-    int actual_earlier_offset = cplat_local_time_get_offset_seconds(&earlier, &earlier_offset);
-    int actual_later_offset = cplat_local_time_get_offset_seconds(&later, &later_offset);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, actual_earlier);                    // [確認_正常系] - 先側候補を解決する。
-    EXPECT_EQ(CPLAT_OK, actual_later);                      // [確認_正常系] - 後側候補を解決する。
-    EXPECT_EQ(3600, later_utc.tv_sec - earlier_utc.tv_sec); // [確認_正常系] - 先後は UTC 順に 1 時間離れる。
-    EXPECT_EQ(CPLAT_OK, actual_earlier_dst);                // [確認_正常系] - 先側候補の夏時間状態を取得する。
-    EXPECT_EQ(1, earlier_dst);                              // [確認_正常系] - 先側候補は夏時間である。
-    EXPECT_EQ(CPLAT_OK, actual_later_dst);                  // [確認_正常系] - 後側候補の夏時間状態を取得する。
-    EXPECT_EQ(0, later_dst);                                // [確認_正常系] - 後側候補は標準時である。
-    EXPECT_EQ(CPLAT_OK, actual_earlier_offset);             // [確認_正常系] - 先側の時差を取得する。
-    EXPECT_EQ(-14400, earlier_offset);                      // [確認_正常系] - 先側の時差は UTC-4 である。
-    EXPECT_EQ(CPLAT_OK, actual_later_offset);               // [確認_正常系] - 後側の時差を取得する。
-    EXPECT_EQ(-18000, later_offset);                        // [確認_正常系] - 後側の時差は UTC-5 である。
-}
-
-// 春の時差切り替えで存在しないローカル日時を拒否し値を維持することの確認
-TEST_F(localTimeTest, spring_gap_is_rejected_without_mutating_value)
-{
-    // Arrange
-    set_local_time_test_timezone("EST5EDT,M3.2.0/2,M11.1.0/2");
-    cplat_local_time value = {};
-    cplat_utc_time utc = {17, 23};
-    // [状態] - value に 2026-03-08 02:30:00.000000777 の日時を設定する。
-    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2026, 3, 8, 2, 30, 0, 777, &value));
-    const cplat_local_time before = value;
-
-    // Pre-Assert
-
-    // Act
-    int actual_ret = cplat_local_time_get_utc(&value, &utc);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);         // [確認_異常系] - 存在しない 02:30 を拒否する。
-    EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に値を変更しない。
-    EXPECT_EQ(17, utc.tv_sec);                                 // [確認_異常系] - 失敗時に UTC 出力を変更しない。
-    EXPECT_EQ(23, utc.tv_nsec);                                // [確認_異常系] - UTC ナノ秒出力も維持する。
-}
-
-// Kyiv 1990 年の重複で DST 状態が同じでも UTC 候補を先後に分けることの確認
-TEST_F(localTimeTest, kyiv_1990_overlap_uses_utc_order_when_both_candidates_are_dst)
-{
-    // Arrange
-    set_local_time_test_timezone("Europe/Kyiv");
-    cplat_local_time earlier = {};
-    cplat_local_time later = {};
-    cplat_utc_time earlier_utc = {};
-    cplat_utc_time later_utc = {};
-    int earlier_dst = -1;
-    int later_dst = -1;
-
-    // [状態] - earlier に 1990-07-01 01:30:00 の重複時刻の早い候補を設定する。
-    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0,
-                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &earlier));
-    // [状態] - later に 1990-07-01 01:30:00 の重複時刻の遅い候補を設定する。
-    // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0,
-                                                                   CPLAT_LOCAL_TIME_AMBIGUOUS_LATER, &later));
-
-    // Pre-Assert
-
-    // Act
-    int actual_earlier = cplat_local_time_get_utc(&earlier, &earlier_utc);
-    int actual_later = cplat_local_time_get_utc(&later, &later_utc);
-    int actual_earlier_dst = cplat_local_time_get_is_dst(&earlier, &earlier_dst);
-    int actual_later_dst = cplat_local_time_get_is_dst(&later, &later_dst);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, actual_earlier);                    // [確認_正常系] - 先側 UTC 候補を解決する。
-    EXPECT_EQ(CPLAT_OK, actual_later);                      // [確認_正常系] - 後側 UTC 候補を解決する。
-    EXPECT_EQ(3600, later_utc.tv_sec - earlier_utc.tv_sec); // [確認_正常系] - 候補順は UTC 秒で決める。
-    EXPECT_EQ(CPLAT_OK, actual_earlier_dst);                // [確認_正常系] - 先側候補の DST 状態を取得する。
-    EXPECT_EQ(1, earlier_dst);                              // [確認_正常系] - 先側候補は DST である。
-    EXPECT_EQ(CPLAT_OK, actual_later_dst);                  // [確認_正常系] - 後側候補の DST 状態を取得する。
-    EXPECT_EQ(1, later_dst);                                // [確認_正常系] - 後側候補も DST である。
-}
-
-// TZif の末尾 POSIX 規則を使い、将来の重複時刻を解決することの確認
-TEST_F(localTimeTest, explicit_posix_rules_resolve_future_time_after_tzif_horizon)
-{
-    // Arrange
-    set_local_time_test_timezone("EST5EDT,M3.2.0/2,M11.1.0/2");
-    cplat_local_time value = {};
-    int offset = 0;
-
-    // [状態] - value に 2040-07-01 12:00:00 の日時を設定する。
-    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2040, 7, 1, 12, 0, 0, 0, &value));
-
-    // Pre-Assert
-
-    // Act
-    int actual_ret = cplat_local_time_get_offset_seconds(&value, &offset);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - POSIX 末尾規則を解析する。
-    EXPECT_EQ(-14400, offset);       // [確認_正常系] - 2040 年 7 月は UTC-4 である。
-}
-
-// 年9999のローカル日時を POSIX UTC 規則で分解できることの確認
-TEST_F(localTimeTest, supported_maximum_local_year_is_resolvable)
-{
-    // Arrange
-    set_local_time_test_timezone("UTC0");
-    cplat_local_time value = {};
-    cplat_utc_time utc = {};
-
-    // [状態] - value に 9999-12-31 23:59:59.999999999 の日時を設定する。
-    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(9999, 12, 31, 23, 59, 59, 999999999, &value));
-
-    // Pre-Assert
-
-    // Act
-    int actual_ret = cplat_local_time_get_utc(&value, &utc);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 最大対応年を解決する。
-    EXPECT_EQ(INT64_C(253402300799), utc.tv_sec); // [確認_正常系] - 対応年終端の POSIX 秒を返す。
-    EXPECT_EQ(999999999, utc.tv_nsec);            // [確認_正常系] - ナノ秒を維持する。
-}
-
-// TZ ファイルがない場合に別規則へ置換せずに失敗することの確認
-TEST_F(localTimeTest, missing_colon_zone_file_does_not_fall_back)
-{
-    // Arrange
-    set_local_time_test_timezone(":/definitely/not/a/timezone/file");
-    cplat_local_time value = {};
-    cplat_utc_time utc = {13, 17};
-    // [状態] - value に 2024-01-02 03:04:05 の日時を設定する。
-    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value));
-    const cplat_local_time before = value;
-
-    // Pre-Assert
-
-    // Act
-    int actual_ret = cplat_local_time_get_utc(&value, &utc);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);                // [確認_異常系] - 未設定ゾーンへ置換せず失敗する。
-    EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に値を維持する。
-    EXPECT_EQ(13, utc.tv_sec);                                 // [確認_異常系] - 出力先も維持する。
-}
-
 // ローカル規則の解決に失敗した場合に文字列と日時を変更しないことの確認
 TEST_F(localTimeTest, format_preserves_buffer_and_value_when_timezone_resolution_fails)
 {
@@ -507,29 +289,6 @@ TEST_F(localTimeTest, format_preserves_buffer_and_value_when_timezone_resolution
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 規則ファイルがないため形式化に失敗する。
     EXPECT_STREQ("preserve", output);           // [確認_異常系] - 失敗時に文字列を変更しない。
     EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に日時属性を変更しない。
-}
-
-// DST 規則を省略した POSIX TZ を推測せず unsupported とすることの確認
-TEST_F(localTimeTest, omitted_posix_dst_rules_are_unsupported)
-{
-    // Arrange
-    set_local_time_test_timezone("QQQ3RRR");
-    cplat_local_time value = {};
-    cplat_utc_time utc = {13, 17};
-    // [状態] - value に 2024-07-01 12:00:00 の日時を設定する。
-    // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 7, 1, 12, 0, 0, 0, &value));
-    const cplat_local_time before = value;
-
-    // Pre-Assert
-
-    // Act
-    int actual_ret = cplat_local_time_get_utc(&value, &utc);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret);              // [確認_異常系] - posixrules の推測をしない。
-    EXPECT_EQ(0, std::memcmp(&before, &value, sizeof(value))); // [確認_異常系] - 失敗時に値を維持する。
-    EXPECT_EQ(13, utc.tv_sec);                                 // [確認_異常系] - 出力先も維持する。
 }
 
 // 1969 UTC を現地 1970 年へ、10000 UTC を現地 9999 年へ正しく写すことの確認
@@ -863,4 +622,31 @@ TEST_F(localTimeTest, out_of_range_get_civil_preserves_all_outputs_and_cache)
     EXPECT_EQ(93, nanosecond);                                 // [確認_異常系] - ナノ秒出力を維持する。
 }
 
+// 固定時差の取得と解決失敗時の UTC 出力の確認
+TEST_F(localTimeTest, getters_resolve_offset_and_preserve_utc_on_failure)
+{
+    // Arrange
+    set_local_time_test_timezone("EST5");
+    cplat_local_time value = {};
+    cplat_local_time unresolved = {};
+    cplat_utc_time utc = {123, 0};
+    int dst = -1;
+    int32_t offset = 0;
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value)); // [状態確認] - 初期値を設定できること。
+    unresolved = value;
+
+    // Act
+    int dst_result = cplat_local_time_get_is_dst(&value, &dst); // [手順] - 夏時間の有無を取得する。
+    int offset_result = cplat_local_time_get_offset_seconds(&value, &offset); // [手順] - 時差を取得する。
+    set_local_time_test_timezone(":/definitely/not/a/timezone/file");
+    int utc_result = cplat_local_time_get_utc(&unresolved, &utc); // [手順] - 存在しない地域で UTC を取得する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, dst_result); // [確認_正常系] - 夏時間の判定に成功する。
+    EXPECT_EQ(0, dst); // [確認_正常系] - 夏時間を適用しない。
+    EXPECT_EQ(CPLAT_OK, offset_result); // [確認_正常系] - 時差の取得に成功する。
+    EXPECT_EQ(-18000, offset); // [確認_正常系] - 時差はマイナス 5 時間である。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, utc_result); // [確認_異常系] - 地域ファイルがないことを返す。
+    EXPECT_EQ(123, utc.tv_sec); // [確認_異常系] - UTC の出力を保持する。
+}
 #endif /* PLATFORM_LINUX */

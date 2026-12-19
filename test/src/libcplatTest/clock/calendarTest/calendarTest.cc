@@ -3,6 +3,11 @@
 #include <cplat/clock/local_time.h>
 #include <stdint.h>
 
+extern "C"
+{
+    #include "clock_time_internal.h"
+}
+
 class calendarTest : public Test
 {
 };
@@ -85,4 +90,37 @@ TEST_F(calendarTest, public_calendar_rejects_year_outside_supported_range)
     EXPECT_EQ(23, days);                                // [確認_異常系] - 失敗時に日数出力を維持する。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_leap); // [確認_異常系] - 範囲外のうるう年入力を拒否する。
     EXPECT_TRUE(leap);                                  // [確認_異常系] - 失敗時にbool出力を維持する。
+}
+
+// Unix エポック直前の日付と時刻の変換の確認
+TEST_F(calendarTest, converts_last_second_before_epoch)
+{
+    // Arrange
+    int year = 0;
+    int month = 0;
+    int day = 0;
+    int hour = 0;
+    int minute = 0;
+    int second = 0;
+    int length = 0;
+    int64_t days = 0;
+
+    // Act
+    // [手順] - エポックの 1 秒前を暦へ変換し、月の日数とエポックからの日数を求める。
+    int result = cplat_internal_clock_civil_from_seconds(-1, &year, &month, &day, &hour, &minute, &second);
+    int month_result = cplat_internal_clock_days_in_month(year, month, &length);
+    int days_result = cplat_internal_clock_days_from_civil(year, month, day, &days);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 暦への変換に成功する。
+    EXPECT_EQ(1969, year); // [確認_正常系] - 1969 年になる。
+    EXPECT_EQ(12, month); // [確認_正常系] - 12 月になる。
+    EXPECT_EQ(31, day); // [確認_正常系] - 31 日になる。
+    EXPECT_EQ(23, hour); // [確認_正常系] - 23 時になる。
+    EXPECT_EQ(59, minute); // [確認_正常系] - 59 分になる。
+    EXPECT_EQ(59, second); // [確認_正常系] - 59 秒になる。
+    EXPECT_EQ(CPLAT_OK, month_result); // [確認_正常系] - 月の日数を取得できる。
+    EXPECT_EQ(31, length); // [確認_正常系] - 12 月は 31 日ある。
+    EXPECT_EQ(CPLAT_OK, days_result); // [確認_正常系] - 日数への変換に成功する。
+    EXPECT_EQ(-1, days); // [確認_正常系] - エポックの前日になる。
 }

@@ -240,3 +240,128 @@ TEST_F(symLoaderDisposeTest, retries_only_failed_handles)
     EXPECT_EQ(nullptr, first.impl); // [確認_正常系] - 再試行後に管理構造体が解放されること。
 }
 #endif /* PLATFORM_LINUX */
+
+#if defined(PLATFORM_LINUX)
+namespace
+{
+// 初回の解放失敗で残るハンドルと失敗フラグを再現する。
+// [サブ手順 名前=symLoaderDisposeTest.plant_pending_close]
+void plant_pending_close(cplat_sym_loader_entry &entry)
+{
+    entry.impl = static_cast<cplat_sym_loader_entry_impl *>(cplat_calloc(1u, sizeof(*entry.impl)));
+    ASSERT_NE(nullptr, entry.impl); // [状態確認] - 管理構造体を確保できること。
+    entry.impl->usable = static_cast<cplat_sym_loader_usable *>(cplat_calloc(1u, sizeof(*entry.impl->usable)));
+    ASSERT_NE(nullptr, entry.impl->usable); // [状態確認] - 保持領域を確保できること。
+    entry.impl->usable_count = 1u;
+    entry.impl->usable[0].handle = kFakeHandle;
+    entry.impl->usable[0].close_failed = 1;
+    entry.impl->release_pending = 1;
+}
+// [サブ手順終了]
+} // namespace
+
+// 設定置換の際に保持したハンドルの再解放の確認
+TEST_F(symLoaderDisposeTest, retries_after_configuration_replacement)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
+    cplat_sym_loader_entry good = CPLAT_SYM_LOADER_ENTRY_INIT("good");
+    cplat_sym_loader_entry *entries[] = {&entry, &good};
+    // [サブ手順参照 名前=symLoaderDisposeTest.plant_pending_close]
+    // [状態確認] - 保持状態の再現に致命的な失敗がないこと。
+    ASSERT_NO_FATAL_FAILURE(plant_pending_close(entry));
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 保持したハンドルの解放を 1 回試みること。
+    // [Pre-Assert手順] - 解放を成功させる。
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, kFakeHandle)).WillOnce(Return(0));
+
+    // Act
+    int result = cplat_sym_loader_dispose(entries, 2u); // [手順] - 解放を再試行する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行に成功すること。
+    EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - 再試行後に管理構造体が解放されること。
+}
+
+// 名前の確保失敗の際に保持したハンドルの再解放の確認
+TEST_F(symLoaderDisposeTest, retries_after_allocation_failure)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
+    cplat_sym_loader_entry *entries[] = {&entry};
+    // [サブ手順参照 名前=symLoaderDisposeTest.plant_pending_close]
+    // [状態確認] - 保持状態の再現に致命的な失敗がないこと。
+    ASSERT_NO_FATAL_FAILURE(plant_pending_close(entry));
+    entry.impl->pending = static_cast<cplat_sym_loader_name_pair *>(cplat_calloc(1u, sizeof(*entry.impl->pending)));
+    ASSERT_NE(nullptr, entry.impl->pending); // [状態確認] - 未解決の設定を確保できること。
+    entry.impl->pending_count = 1u;
+    entry.impl->pending[0].lib_name = cplat_strdup("test_module");
+    entry.impl->pending[0].func_name = cplat_strdup("test_symbol");
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 保持したハンドルの解放を 1 回試みること。
+    // [Pre-Assert手順] - 解放を成功させる。
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, kFakeHandle)).WillOnce(Return(0));
+
+    // Act
+    int result = cplat_sym_loader_dispose(entries, 1u); // [手順] - 解放を再試行する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行に成功すること。
+    EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - 再試行後に管理構造体が解放されること。
+}
+
+// シンボル不在の際に保持したハンドルの再解放の確認
+TEST_F(symLoaderDisposeTest, retries_after_missing_symbol)
+{
+    // Arrange
+    NiceMock<Mock_dlfcn> mock_dlfcn;
+    cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
+    cplat_sym_loader_entry *entries[] = {&entry};
+    // [サブ手順参照 名前=symLoaderDisposeTest.plant_pending_close]
+    // [状態確認] - 保持状態の再現に致命的な失敗がないこと。
+    ASSERT_NO_FATAL_FAILURE(plant_pending_close(entry));
+    entry.impl->pending = static_cast<cplat_sym_loader_name_pair *>(cplat_calloc(1u, sizeof(*entry.impl->pending)));
+    ASSERT_NE(nullptr, entry.impl->pending); // [状態確認] - 未解決の設定を確保できること。
+    entry.impl->pending_count = 1u;
+    entry.impl->pending[0].lib_name = cplat_strdup("test_module");
+    entry.impl->pending[0].func_name = cplat_strdup("missing_symbol");
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 保持したハンドルの解放を 1 回試みること。
+    // [Pre-Assert手順] - 解放を成功させる。
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, kFakeHandle)).WillOnce(Return(0));
+
+    // Act
+    int result = cplat_sym_loader_dispose(entries, 1u); // [手順] - 解放を再試行する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行に成功すること。
+    EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - 再試行後に管理構造体が解放されること。
+}
+
+// 解決結果が診断だけの場合の解放の確認
+TEST_F(symLoaderDisposeTest, releases_rejected_names_without_usable_items)
+{
+    // Arrange
+    cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
+    cplat_sym_loader_entry *entries[] = {&entry};
+    entry.impl = static_cast<cplat_sym_loader_entry_impl *>(cplat_calloc(1u, sizeof(*entry.impl)));
+    ASSERT_NE(nullptr, entry.impl); // [状態確認] - 管理構造体を確保できること。
+    entry.impl->rejects = static_cast<cplat_sym_loader_reject_item *>(cplat_calloc(1u, sizeof(*entry.impl->rejects)));
+    ASSERT_NE(nullptr, entry.impl->rejects); // [状態確認] - 診断を確保できること。
+    entry.impl->reject_count = 1u;
+    entry.impl->rejects[0].lib_name = cplat_strdup("lib");
+    entry.impl->rejects[0].func_name = cplat_strdup("missing");
+
+    // Act
+    int result = cplat_sym_loader_dispose(entries, 1u); // [手順] - 診断の残ったエントリを解放する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 解放に成功すること。
+    EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - 管理構造体が解放されること。
+}
+#endif /* PLATFORM_LINUX */
