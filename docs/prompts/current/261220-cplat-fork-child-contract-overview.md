@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 11:50:38 JST
-最終更新エージェント: agy
+最終更新日時: 2026-12-20 12:37:33 JST
+最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261212-cplat-defect-suspects-backlog.md` (BL-001、BL-002、BL-003、BL-004)。いずれも削除されている場合があります。
 下流文書: `261220-cplat-fork-child-contract-discussion.md`、`261220-cplat-fork-child-contract-lightadr.md`、`261220-cplat-fork-child-contract-design.md`、`261220-cplat-fork-child-contract-backlog.md` (未作成・削除あり)
@@ -27,7 +27,7 @@
 
 - 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 対策元の残課題 4 件 (BL-001 から BL-004) と関連案件・正本文書・現行ソースの照合
-    - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1、[Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-account-session-手動検証手順の参照削除範囲) から [Q-014](261220-cplat-fork-child-contract-discussion.md#q-014-対策元の残課題一覧の更新時期)) の作成
+    - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1、[Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から [Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期)) の作成
     - 🔁️ 1.3. 版 1 のユーザー回答の受付と記録 ← **CURRENT**
     - ⏸️ 1.4. 版 1 の回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
 - ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
@@ -38,16 +38,16 @@
     - ⏸️ 3.2. 受入条件と各規範との整合性の確認
     - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - ⏸️ 4. 承認された最終仕様に従った作業の実施 (対象は最終仕様で確定)
-    - ⏸️ 4.1. `app/cplat/docs/account-session-manual-verification.md` の個別 app 参照の整理 (BL-001)
-    - ⏸️ 4.2. `app/cplat/prod/libsrc/cplat/runtime/shutdown.c` の `fork()` 子と `pthread_atfork`・中継状態の更新 (BL-002、Q-003 から Q-006 の選択による)
-    - ⏸️ 4.3. `app/cplat/prod/include/cplat/runtime/shutdown.h` の公開契約の更新 (BL-002、Q-006 の選択による)
-    - ⏸️ 4.4. `app/cplat/docs/prerequisites.md`、`app/cplat/docs/functional-spec/runtime.md`、`app/cplat/docs/api-cheatsheet.md` の同期 (BL-002、Q-006・Q-007 の選択による)
-    - ⏸️ 4.5. `app/cplat/test/src/libcplatTest/runtime/shutdownTest/shutdownTest.cc` の既存 `fork()` テスト 4 件の更新 (BL-002、Q-008 の選択による)
-    - ⏸️ 4.6. `app/cplat/test/src/libcplatTest/runtime/processTest/processTest.cc` の `EXPECT_EXIT` 4 テストの見直し (BL-003、Q-009・Q-010 の選択による)
-    - ⏸️ 4.7. `framework/testfw/docs/how-to-mock.md` または `framework/testfw/docs/how-to-test.md` の更新要否の反映 (BL-004、Q-012 の選択による)
-    - ⏸️ 4.8. 対象範囲の局所 `make`・`make test`・Markdown 機械整形 (`text_style_jp.py`) と `.warn` の確認 (Q-013 の選択による)
+    - ⏸️ 4.1. `app/cplat/docs/account-session-manual-verification.md` の検証用サービスの整理 (BL-001、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス) の選択による)
+    - ⏸️ 4.2. `app/cplat/prod/libsrc/cplat/runtime/shutdown.c` と `app/cplat/prod/include/cplat/runtime/shutdown.h` の fork の子の契約の実装 (BL-002、[Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から [Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-fork-の子で使える-cplat-の関数の範囲) の選択による)
+    - ⏸️ 4.3. `app/cplat/docs/prerequisites.md`、`app/cplat/docs/functional-spec/runtime.md`、`app/cplat/docs/api-cheatsheet.md` の同期 (BL-002)
+    - ⏸️ 4.4. testfw の 2 つの main の死亡テストの方式の変更 ([Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-linux-の死亡テストの子プロセスの起動方式) の選択による)
+    - ⏸️ 4.5. `app/cplat/test/src/libcplatTest/runtime/processTest/` と `shutdownTest/` のテストの更新 (BL-003、[Q-005](261220-cplat-fork-child-contract-discussion.md#q-005-processtest-の中継のシナリオの構成)、[Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-shutdowntest-の-fork-テストの扱い) の選択による)
+    - ⏸️ 4.6. `app/porter` の tcpServer の fork の子の終わり方の更新 ([Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-porter-の-tcpserver-の-fork-の子の終わり方) の選択による)
+    - ⏸️ 4.7. `framework/testfw/docs/how-to-mock.md` の更新 (BL-004、[Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-004-の扱い)、[Q-010](261220-cplat-fork-child-contract-discussion.md#q-010-testfw-の文書への-mock-の寿命の前提の追記) の選択による)
+    - ⏸️ 4.8. 対象範囲の局所 `make`・`make test`・Markdown 機械整形 (`text_style_jp.py`) と `.warn` の確認 ([Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-変更後の検証の範囲) の選択による)
     - ⏸️ 4.9. 受入条件への適合確認と簡易 ADR (`lightadr.md`) の最終確認
-    - ⏸️ 4.10. 残課題一覧 (`backlog.md`) の整理と対策元 `app/cplat/docs/prompts/current/261212-cplat-defect-suspects-backlog.md` の最終状態の更新 (Q-014 の選択による)
+    - ⏸️ 4.10. 残課題一覧 (`backlog.md`) の整理と対策元 `261212-cplat-defect-suspects-backlog.md` の最終状態の更新 ([Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) の選択による)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
@@ -86,31 +86,29 @@
 
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
-| 目的・利用者 | 未解決 | [Q-002](261220-cplat-fork-child-contract-discussion.md#q-002-m9-のリンク削除後に補う手順の内容)、[Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-exec-しない-fork-子での終了処理と中継の支援方針)、[Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-テスト手順文書への-mock-寿命ルール追記) |
-| 範囲・境界 | 未解決 | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-account-session-手動検証手順の参照削除範囲)、[Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-機能仕様とチート-シートの同期範囲)、[Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-003-の残課題としての扱い)、[Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-bl-004-の残課題としての扱い)、[Q-014](261220-cplat-fork-child-contract-discussion.md#q-014-対策元の残課題一覧の更新時期) |
-| 入力・根拠 | 未解決 | 現行ソースと関連案件で事実の食い違いを確認済み (BL-001 の他行参照、BL-003 の WBS 4.8 反映済み、BL-004 の件数差と対策済み)。扱いを [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-account-session-手動検証手順の参照削除範囲)、[Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-003-の残課題としての扱い)、[Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-bl-004-の残課題としての扱い) で確認 |
-| 整合性・依存関係 | 未解決 | [Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-終了コールバック登録-api-の公開契約と戻り値)、[Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-機能仕様とチート-シートの同期範囲)、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-shutdowntest-の既存-fork-テスト-4-件の扱い)、[Q-010](261220-cplat-fork-child-contract-discussion.md#q-010-processtest-の-expect_exit-4-テストの実行方式)、[Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-テスト手順文書への-mock-寿命ルール追記) |
-| 実現性・例外 | 未解決 | [Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-終了処理への-pthread_atfork-ハンドラー追加)、[Q-005](261220-cplat-fork-child-contract-discussion.md#q-005-fork-子における中継一覧と待機数の初期化)、[Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-終了コールバック登録-api-の公開契約と戻り値) |
-| 受入条件・検証 | 未解決 | [Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-変更後の検証対象-os-とテスト範囲)、[Q-014](261220-cplat-fork-child-contract-discussion.md#q-014-対策元の残課題一覧の更新時期) |
+| 目的・利用者 | 未解決 | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-fork-の子で使える-cplat-の関数の範囲)、[Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-porter-の-tcpserver-の-fork-の子の終わり方) |
+| 範囲・境界 | 未解決 | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-fork-の子で使える-cplat-の関数の範囲)、[Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-porter-の-tcpserver-の-fork-の子の終わり方)、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス)、[Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-004-の扱い)、[Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) |
+| 入力・根拠 | 未解決 | 現行ソースと関連案件で事実の食い違いを確認済み (BL-001 の他行参照、BL-002 の子の `exit()` の経路、BL-003 の `655c53be` での解消、BL-004 の件数差と対策済み)。扱いを [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-005](261220-cplat-fork-child-contract-discussion.md#q-005-processtest-の中継のシナリオの構成)、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス)、[Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-004-の扱い) で確認 |
+| 整合性・依存関係 | 未解決 | [Q-002](261220-cplat-fork-child-contract-discussion.md#q-002-fork-の子での登録と中継の対象の実行の結果)、[Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-linux-の死亡テストの子プロセスの起動方式)、[Q-005](261220-cplat-fork-child-contract-discussion.md#q-005-processtest-の中継のシナリオの構成)、[Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-shutdowntest-の-fork-テストの扱い)、[Q-010](261220-cplat-fork-child-contract-discussion.md#q-010-testfw-の文書への-mock-の寿命の前提の追記) |
+| 実現性・例外 | 未解決 | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-002](261220-cplat-fork-child-contract-discussion.md#q-002-fork-の子での登録と中継の対象の実行の結果)、[Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-linux-の死亡テストの子プロセスの起動方式) |
+| 受入条件・検証 | 未解決 | [Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-shutdowntest-の-fork-テストの扱い)、[Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-変更後の検証の範囲)、[Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) |
 
 ## 質問一覧
 
 | Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
 | --- | --- | --- | --- | --- |
-| [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-account-session-手動検証手順の参照削除範囲) | account-session 手動検証手順の参照削除範囲 | 未回答 | なし | 未反映 |
-| [Q-002](261220-cplat-fork-child-contract-discussion.md#q-002-m9-のリンク削除後に補う手順の内容) | M9 のリンク削除後に補う手順の内容 | 未回答 | Q-001 | 未反映 |
-| [Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-exec-しない-fork-子での終了処理と中継の支援方針) | exec しない fork 子での終了処理と中継の支援方針 | 未回答 | なし | 未反映 |
-| [Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-終了処理への-pthread_atfork-ハンドラー追加) | 終了処理への pthread_atfork ハンドラー追加 | 未回答 | Q-003 | 未反映 |
-| [Q-005](261220-cplat-fork-child-contract-discussion.md#q-005-fork-子における中継一覧と待機数の初期化) | fork 子における中継一覧と待機数の初期化 | 未回答 | Q-003、Q-004 | 未反映 |
-| [Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-終了コールバック登録-api-の公開契約と戻り値) | 終了コールバック登録 API の公開契約と戻り値 | 未回答 | Q-003 | 未反映 |
-| [Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-機能仕様とチート-シートの同期範囲) | 機能仕様とチート シートの同期範囲 | 未回答 | Q-003、Q-006 | 未反映 |
-| [Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-shutdowntest-の既存-fork-テスト-4-件の扱い) | shutdownTest の既存 fork テスト 4 件の扱い | 未回答 | Q-003、Q-006 | 未反映 |
-| [Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-003-の残課題としての扱い) | BL-003 の残課題としての扱い | 未回答 | Q-003、Q-010 | 未反映 |
-| [Q-010](261220-cplat-fork-child-contract-discussion.md#q-010-processtest-の-expect_exit-4-テストの実行方式) | processTest の EXPECT_EXIT 4 テストの実行方式 | 未回答 | Q-003、Q-006、Q-009 | 未反映 |
-| [Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-bl-004-の残課題としての扱い) | BL-004 の残課題としての扱い | 未回答 | なし | 未反映 |
-| [Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-テスト手順文書への-mock-寿命ルール追記) | テスト手順文書への mock 寿命ルール追記 | 未回答 | Q-011 | 未反映 |
-| [Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-変更後の検証対象-os-とテスト範囲) | 変更後の検証対象 OS とテスト範囲 | 未回答 | Q-004、Q-006、Q-008、Q-010、Q-012 | 未反映 |
-| [Q-014](261220-cplat-fork-child-contract-discussion.md#q-014-対策元の残課題一覧の更新時期) | 対策元の残課題一覧の更新時期 | 未回答 | Q-009、Q-011 | 未反映 |
+| [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) | exec しない fork の子と終了処理の状態の契約 | 未回答 | なし | 未反映 |
+| [Q-002](261220-cplat-fork-child-contract-discussion.md#q-002-fork-の子での登録と中継の対象の実行の結果) | fork の子での登録と中継の対象の実行の結果 | 未回答 | Q-001 | 未反映 |
+| [Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-fork-の子で使える-cplat-の関数の範囲) | fork の子で使える cplat の関数の範囲 | 未回答 | Q-001 | 未反映 |
+| [Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-linux-の死亡テストの子プロセスの起動方式) | Linux の死亡テストの子プロセスの起動方式 | 未回答 | Q-001 | 未反映 |
+| [Q-005](261220-cplat-fork-child-contract-discussion.md#q-005-processtest-の中継のシナリオの構成) | processTest の中継のシナリオの構成 | 未回答 | Q-004 | 未反映 |
+| [Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-shutdowntest-の-fork-テストの扱い) | shutdownTest の fork テストの扱い | 未回答 | Q-001、Q-002 | 未反映 |
+| [Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-porter-の-tcpserver-の-fork-の子の終わり方) | porter の tcpServer の fork の子の終わり方 | 未回答 | Q-001、Q-003 | 未反映 |
+| [Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス) | account-session の M9 の検証用サービス | 未回答 | なし | 未反映 |
+| [Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-004-の扱い) | BL-004 の扱い | 未回答 | なし | 未反映 |
+| [Q-010](261220-cplat-fork-child-contract-discussion.md#q-010-testfw-の文書への-mock-の寿命の前提の追記) | testfw の文書への mock の寿命の前提の追記 | 未回答 | Q-004、Q-009 | 未反映 |
+| [Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-変更後の検証の範囲) | 変更後の検証の範囲 | 未回答 | Q-004、Q-005 | 未反映 |
+| [Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) | 対策元の残課題一覧の更新時期 | 未回答 | Q-005、Q-008、Q-009 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -120,16 +118,17 @@
 
 最終仕様の合意版 (第 2 ゲート): 未承認
 
-更新予定の成果物: 未確定 (Q-001 から Q-014 の回答後に確定します)
+更新予定の成果物: 未確定 (Q-001 から Q-012 の回答後に確定します)
 
-受入条件: 未確定 (Q-001 から Q-014 の回答後に確定します)
+受入条件: 未確定 (Q-001 から Q-012 の回答後に確定します)
 
 ## 経緯
 
 | 日時 (JST) | 出来事 | 内容・参照先 |
 | --- | --- | --- |
 | 2026-12-20 11:50 | 案件の開始 | 対策元 `261212-cplat-defect-suspects-backlog.md` の BL-001 から BL-004 を対象に、現行ソースと関連案件 (`261217-testfw-mock-teardown-race` など) を照合し、全体管理文書を作成 |
-| 2026-12-20 11:50 | 検討用 Markdown の版 1 の作成 | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-account-session-手動検証手順の参照削除範囲) から [Q-014](261220-cplat-fork-child-contract-discussion.md#q-014-対策元の残課題一覧の更新時期) を `261220-cplat-fork-child-contract-discussion.md` (版 1) に作成し、ユーザー回答待ちへ移行 |
+| 2026-12-20 11:50 | 検討用 Markdown の版 1 の作成 | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から Q-014 を `261220-cplat-fork-child-contract-discussion.md` (版 1) に作成し、ユーザー回答待ちへ移行 |
+| 2026-12-20 12:37 | 検討用 Markdown の作り直し (完全未回答のため同じ版で直接見直し) | 対話の指示 (局所対策に偏らず、問題の本質と、パッケージとしての簡素な形と各 app の結合を優先) により、Q を [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から [Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) の 12 問に作り直した。プロセスの状態を exec しない fork の子へ引き継がない契約を推奨。作業 WBS のフェーズ 4 を新しい Q に合わせて見直した |
 
 ## 反映と検証の記録
 
