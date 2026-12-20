@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-20 17:01:59 JST
+最終更新日時: 2026-12-20 18:41:17 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-overview.md` (全体管理文書)、`261130-cplat-account-session-design.md` (最終仕様)、`261130-cplat-account-session-discussion.md` (検討用 Markdown)、`261130-cplat-account-session-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
-下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `../../../../general/docs/prompts/current/261205-checker-run-workflow-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-lightadr.md` (簡易 ADR)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-design.md` (最終仕様)。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。 継続案件 `261220-cplat-account-pam-verification-overview.md` (BL-001)。 継続案件 261220-lab-vm-verification (BL-002): `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-lightadr.md` (簡易 ADR)。
+下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `../../../../general/docs/prompts/current/261205-checker-run-workflow-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-lightadr.md` (簡易 ADR)、`../../../../general/docs/prompts/current/261205-checker-run-workflow-design.md` (最終仕様)。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。 継続案件 261220-cplat-account-pam-verification (BL-001、案件名「cplat の資格の API の公開面の整理」): `261220-cplat-account-pam-verification-overview.md` (全体管理文書)、`261220-cplat-account-pam-verification-discussion.md` (検討用 Markdown)、`261220-cplat-account-pam-verification-lightadr.md` (簡易 ADR)、`261220-cplat-account-pam-verification-design.md` (最終仕様)。 継続案件 261220-lab-vm-verification (BL-002): `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-lightadr.md` (簡易 ADR)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱います。その開始には agree-before-implement を原則として使い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業によってこのファイルの残課題を対策する場合は、このファイルや各項目の記載を削除することなく、継続作業の開始時 (全体管理文書と検討用 Markdown の作成時) から検討・設計・実装・整理の各段階において、このファイルのメタ情報、各項目の状態、および経緯と対処を随時更新することを原則とします。また、フェーズ分けした対策で対処できていない項目がある場合は、当該継続作業の backlog にも必ず転記し、最新作業の backlog を見れば残件が把握できるようにしてください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
@@ -27,7 +27,7 @@ Table: cplat アカウントとセッションの残課題
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| [BL-001](#bl-001-linux-での-pam-によるパスワードの検証) | Linux での PAM によるパスワードの検証 | 検討時見送り | 低 | 検討中 |
+| [BL-001](#bl-001-linux-での-pam-によるパスワードの検証) | Linux での PAM によるパスワードの検証 | 検討時見送り | 低 | 対応中 (継続案件 261220-cplat-account-pam-verification) |
 | [BL-002](#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) | 実機での事前の確認 (W0) と手動の検証 (W14) の未実施 | 作業中に判明 | 高 | 検討中 (継続案件 261220-lab-vm-verification) |
 | [BL-003](#bl-003-doxygen-のコマンド引数と句読点の規則が作業手順から漏れる) | Doxygen のコマンド引数と句読点の規則が作業手順から漏れる | 作業中に判明 | 中 | 対策済み (継続案件 261205-checker-run-workflow) |
 
@@ -42,7 +42,7 @@ Table: cplat アカウントとセッションの残課題
 
 - **摘出契機**: 前提検討時に見送り ([Q-006](261130-cplat-account-session-discussion.md#q-006-linux-でのパスワードによるログオン) の案 A。[LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式))。
 - **今回の見送り理由**: ユーザーが示した要求は Windows を対象としたもので、Linux でのパスワードの検証は示されていません。対応には libpam へのリンクと、testfw への PAM の mock の追加が必要です。
-- **継続作業での経緯と対処**: 未着手。 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P13 に割り当てました (状態: 未着手)。
+- **継続作業での経緯と対処**: 未着手。 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P13 に割り当てました (状態: 未着手)。 2026-12-20 18:41: 継続案件「cplat の資格の API の公開面の整理」(全体管理文書 `261220-cplat-account-pam-verification-overview.md`) の最終仕様 (`261220-cplat-account-pam-verification-design.md`) では、Linux に PAM を導入せず、リンク先、配布設定、CI 環境、testfw のモックも変えずに、この課題を対策不要として閉じます (状態: 対応中)。共通 API では別ユーザーとしての起動にトークンを渡し、名前とパスワードによるログオンと起動、対象のセッション向けの資格の取得、昇格したトークンの取得は Windows 専用とし、Linux で非対応を返すだけの関数は削除します。実装の後に、状態を「対策不要」へ更新する予定です。
 
 ### 影響範囲とリスク
 
