@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-20 17:25:01 JST
+最終更新日時: 2026-12-21 00:08:24 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-ipc-test-completion-overview.md`、`261220-cplat-ipc-test-completion-discussion.md` (削除あり)
@@ -10,6 +10,8 @@
 
 # 261220 cplat_ipc テストの補完 簡易 ADR
 
+この文書は、検討で得られた事実、ユーザーの選択とコメント、および現時点で有効な決定事項をまとめた簡易 ADR (Architectural Decision Record) です。
+
 ## 決定事項一覧
 
 | 決定 ID | 題名 | 最終更新日 | 源泉 |
@@ -17,7 +19,7 @@
 | [LADR-001](#ladr-001-windows-専用ソースの条件網羅の規範) | Windows 専用ソースの条件網羅の規範 | 2026-12-20 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) |
 | [LADR-002](#ladr-002-bl-017-の移管と-testfw-の-windows-api-の-mock) | BL-017 の移管と testfw の Windows API の mock | 2026-12-20 | [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期)、[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-testfw-に足りない-windows-api-の-mock) |
 | [LADR-003](#ladr-003-cplat-の-mock-の-api-表方式への移行) | cplat の mock の API 表方式への移行 | 2026-12-20 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件) |
-| [LADR-004](#ladr-004-mock-自体のテストの規範) | mock 自体のテストの規範 | 2026-12-20 | [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) |
+| [LADR-004](#ladr-004-mock-自体のテストの規範) | mock 自体のテストの規範 | 2026-12-20 | [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期)、[Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-mock_syslog-の-syslog-が差し替えられない不具合の扱い) |
 | [LADR-005](#ladr-005-ライブラリ内部の呼び出しの-os-差) | ライブラリ内部の呼び出しの OS 差 | 2026-12-20 | [Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) |
 | [LADR-006](#ladr-006-既存の空行の指摘と受入確認の範囲) | 既存の空行の指摘と受入確認の範囲 | 2026-12-20 | [Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-変更するテストの既存の空行の指摘)、[Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) |
 
@@ -61,7 +63,7 @@ BL-017 は 3 ソースだけの問題ではなく、規範の制定と全件の�
 ### 決定
 
 - BL-017 を扱う案件と時期: BL-017 を、規範の制定と全件の移行を行う新しい案件へ移し、アカウントの案件の実装の後に始める。
-- testfw に足りない Windows API の mock: 足りない mock を testfw に追加し、失敗の経路へ到達させる。追加する一覧は、BL-017 を扱う案件 ([Q-002](#q-002-bl-017-を扱う案件と時期)) で、変更後のソースから確定する。
+- testfw に足りない Windows API の mock: 足りない mock を testfw に追加し、失敗の経路へ到達させる。追加する一覧は、BL-017 を扱う案件 ([Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期)) で、変更後のソースから確定する。
 
 ### 経緯
 
@@ -112,6 +114,7 @@ mock 自体のテストを一時的とする運用が正本に書かれておら
 - 削除する関数ごとのテストは、`mock_cplat` を対象とするもの (`mockKeyAndAddressTest`、`stdioFgetsTest` の `delegates_line_buffer_operations`、`serviceApiTest` の 2 ケース) と、`mock_libc` を対象とするもの (`promptWindowsTest` の `readconsole_mock_uses_real_delegate`、`framework/testfw/test/src/mockInterfacesTest/`) です。 ([Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) の Context)
 - `app/calc` は親リポジトリの管理下で、`app/porter` はサブモジュールです。 (2026-12-20 の作業ツリーの `.gitmodules`)
 - 未登録時の動作は mock ごとに異なります。`mock_libc` と `mock_porter` は実関数へ委譲し、`mock_libssh` は `USE_REAL_LIBSSH` の定義がなければ偽の実装を返し、`mock_calc` と `mock_calcbase` は実関数へ委譲しません。`mock_syslog` は `LD_PRELOAD` で読み込む共有ライブラリで、`SYSLOG_TEST_FD` のパイプへ出力を書きます。 (2026-12-20 の作業ツリーの各 mock のソース)
+- `mockSyslogTest` は実装時に 1 件中 0 件の成功でした。makefw が共有ライブラリを `-fvisibility=hidden` でビルドし、`mock_syslog.c` の `syslog()` に公開の指定がないため、`LD_PRELOAD` で読み込んでも `syslog()` が差し替わりませんでした。 ([Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-mock_syslog-の-syslog-が差し替えられない不具合の扱い) の Context)
 
 ### 決定
 

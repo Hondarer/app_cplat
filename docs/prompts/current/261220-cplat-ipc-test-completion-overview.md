@@ -40,17 +40,17 @@
     - ✅ 3.1. 最終仕様 (`261220-cplat-ipc-test-completion-design.md`) の作成 (版 4 の決定と残課題一覧の BL-002 の更新まで反映)
     - ✅ 3.2. 受入条件と整合性の確認 (最終仕様の「受入条件と確認手順」)
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)。承認済み (2026-12-20 17:37)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後。BL-017 は [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) で決める時期から)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後。BL-017 は [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) で決める時期から)
     - ✅ 4.1. 先行案件 `261220-cplat-test-placement-exceptions` の完了と、`app/cplat/test/`、`app/calc/test/`、`app/porter/test/` の競合がないことの確認 (cplat d5a425ba で完了)
     - ✅ 4.2. BL-013: `mock_cplat_ipc` の API 表方式への移行と、exportTest の同じ表での照合 ([Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件) の選択による。対象は 1.4 で確定)
     - ✅ 4.3. mock 自体の恒久テストの整理 ([Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期))。`mock_cplat` を除く 6 つの mock ライブラリ (`framework/testfw` の `mock_libc`、`mock_libssh`、`mock_syslog`、親リポジトリの `app/calc` の `mock_calc`、`mock_calcbase`、`app/porter` の `mock_porter`) への恒久テストの追加と、`mock_libc` を対象とする関数ごとのテストの削除 (`mockSyslogTest` で見つかった `mock_syslog` の公開範囲の不具合は Q-011 の A で直した)
     - ✅ 4.4. makefw の共有ライブラリのリンクの指定 ([Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) の選択による)
-    - 🔁️ 4.5. BL-017 の移管 ([Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) の選択による。移す場合は対策元の状態を移管済にする) ← **CURRENT**
+    - ✅ 4.5. BL-017 の移管 ([Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) の選択による。移す場合は対策元の状態を次フェーズへ転記にする) (確認済み: 移管先の backlog の BL-001 に転記し、対策元の BL-017 は次フェーズへ転記)
     - ✅ 4.6. 正本ドキュメント・コード コメントへの永続的知見の反映 (`framework/testfw/docs/how-to-test.md` の「計測は Linux を正本とする」節など、[Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) の決定による) (`how-to-mock.md`、`mock-cplat-guideline.md`)
     - ✅ 4.7. 局所テストおよび機械的検証 ([Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) の範囲。Linux の `make`、`make test`、`.warn` の確認、`check_c_blank_lines.py`、Windows のセッションへの `make`、`make test`、OpenCppCoverage の結果の依頼) (Linux はすべて成功。Windows は 11 ディレクトリとも成功し、mockSyslogTest はビルドの対象外、警告 0。確認方法: CI の結果と警告のまとめを見る) CI (ルート 9b421f77、実行 50610490851) は全ジョブ成功。注釈は Pages の成果物の大きさの警告 (既知) だけで、warnings-summary も成功。
-    - ⏸️ 4.8. 受入条件への適合確認
-    - ⏸️ 4.9. 簡易 ADR (`lightadr.md`) の最終確認
-    - ⏸️ 4.10. 残課題一覧 (`261220-cplat-ipc-test-completion-backlog.md`) の再構築と整理、対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-013、BL-017、BL-020 の最終状態の確認
+    - ✅ 4.8. 受入条件への適合確認 (最終仕様の 300 から 311 行の受入条件にすべて適合。Linux の results/ と Windows の結果、CI (ルート 9b421f77) で確認)
+    - ✅ 4.9. 簡易 ADR (`lightadr.md`) の最終確認 (LADR-001 から LADR-006 は Q-001 から Q-011 の回答と一致。リンクの誤り、決定事項一覧の源泉の漏れ (Q-011)、得られた事実の不足を、決定の内容を変えずに直した)
+    - ✅ 4.10. 残課題一覧 (`261220-cplat-ipc-test-completion-backlog.md`) の再構築と整理、対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-013、BL-017、BL-020 の最終状態の確認 (整理済み。BL-001: Windows 専用ソースの条件網羅の規範 (BL-017 からの転記)、BL-002: mock_cplat と exportTest の API 表の共通化、BL-003: 変更した 3 ファイルに残る既存の空行の指摘 61 件。対策元の BL-013 を対策済み、BL-017 は次フェーズへ転記、BL-020 は対応中のまま)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
@@ -142,4 +142,10 @@ Git の書き込み、`make`、テストの実行も行いません。
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+| 日時 (JST) | 対象 | 結果 |
+| --- | --- | --- |
+| 2026-12-20 18:56 | Linux の局所テスト | exportTest 1、mockCplatIpcTest 3、mock の恒久テスト 6 ディレクトリ (計 16 件)、mockCjsonTest 8、ipcIntegrationTest 17、porterSendRecvTest 57、overrideSampleIntegrationTest 7 が成功。内容のある .warn なし |
+| 2026-12-20 19:25 | Windows の局所テスト | 10 ディレクトリが成功 (ipcIntegrationTest 27、promptWindowsTest 25 を含む)、警告 0。mockSyslogTest は Windows でビルドの対象外 |
+| 2026-12-21 00:11 | CI | ルート 9b421f77 (実行 50610490851) が全ジョブ成功。注釈は Pages の成果物の大きさの警告 (既知) だけ |
+| 2026-12-21 00:11 | 受入条件、簡易 ADR、残課題 | 受入条件にすべて適合。簡易 ADR を直した (決定の内容は不変)。backlog は 3 件で整理済み |
+| 2026-12-21 00:11 | 4.5 と 4.8 から 4.10 の完了 | 受入条件の照合、簡易 ADR の最終確認、残課題の整理を終えた。第 3 ゲートは、全案件の完了時にまとめて提示する |
