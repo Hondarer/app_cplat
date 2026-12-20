@@ -1,14 +1,14 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-20 18:00:05 JST
+最終更新日時: 2026-12-20 18:28:18 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-pam-verification-overview.md`、`261220-cplat-account-pam-verification-discussion.md` (削除あり)
 再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。上流の `overview.md` がある場合はそこから進行位置を確認し、なければ単体の決定事項の記録として扱います。
 -->
 
-# 261220 cplat の PAM によるパスワードの検証 簡易 ADR
+# 261220 cplat の資格の API の公開面の整理 簡易 ADR
 
 ## 決定事項一覧
 
@@ -185,13 +185,15 @@ H1 の案件名「cplat の PAM によるパスワードの検証」が、PAM �
 ### 得られた事実
 
 - 案件名は、対策元の BL-001「Linux での PAM によるパスワードの検証」と推進計画の P13 の題名に由来します。 ([Q-009](261220-cplat-account-pam-verification-discussion.md#q-009-案件名と-h1-の扱い) の Context)
+- H1 は `# yymmdd 簡潔な案件名 <文書種別>` の形で、日付と文書種別を含めておおむね 30〜35 文字以内に収め、5 種類の生成物で同じ案件名を使います。 ([Q-012](261220-cplat-account-pam-verification-discussion.md#q-012-最終像に合わせた新しい案件名) の Context)
 
 ### 決定
 
-- 案件名と H1 の扱い: 作成済みの 4 文書と、これから作る残課題一覧の H1 の案件名を、最終像に合う名前に改めます。ファイル名と H1 の先頭の日付は維持します。新しい案件名は確認中です。
+- 案件名と H1 の扱い: 作成済みの 4 文書と、これから作る残課題一覧の H1 の案件名を「cplat の資格の API の公開面の整理」に改めます。ファイル名 (`261220-cplat-account-pam-verification-*.md`)、H1 の先頭の日付、検討 ID は維持します。
 
 ### 経緯
 
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-20 18:00 | [Q-009](261220-cplat-account-pam-verification-discussion.md#q-009-案件名と-h1-の扱い) | B | 最終像に照らしてより良い実装にするにあたり、案件名が変わったのであれば追従させる | 新規に決定 (新しい案件名は [Q-012](261220-cplat-account-pam-verification-discussion.md#q-012-最終像に合わせた新しい案件名) で確認) |
+| 2026-12-20 18:28 | [Q-012](261220-cplat-account-pam-verification-discussion.md#q-012-最終像に合わせた新しい案件名) | A | なし | 新しい案件名を「cplat の資格の API の公開面の整理」に決定し、Q-009 の決定を確定 |

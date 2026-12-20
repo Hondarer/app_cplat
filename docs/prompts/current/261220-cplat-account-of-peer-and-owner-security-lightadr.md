@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-20 18:04:15 JST
+最終更新日時: 2026-12-20 18:31:24 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md`、`261220-cplat-account-of-peer-and-owner-security-discussion.md` (削除あり)
@@ -17,10 +17,10 @@
 | [LADR-001](#ladr-001-セキュリティの契約を所有する層) | セキュリティの契約を所有する層 | 2026-12-20 | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲) |
 | [LADR-002](#ladr-002-windows-の-ipc-の経路) | Windows の IPC の経路 | 2026-12-20 | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成) |
 | [LADR-003](#ladr-003-接続相手の公開関数) | 接続相手の公開関数 | 2026-12-20 | [Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否)、[Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し) |
-| [LADR-004](#ladr-004-所有者限定の指定とセキュリティ記述子) | 所有者限定の指定とセキュリティ記述子 | 2026-12-20 | [Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式)、[Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) |
+| [LADR-004](#ladr-004-所有者限定の指定とセキュリティ記述子) | 所有者限定の指定とセキュリティ記述子 | 2026-12-20 | [Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式)、[Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い)、[Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) |
 | [LADR-005](#ladr-005-bl-020-の-sid-の書式) | BL-020 の SID の書式 | 2026-12-20 | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い)、[Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い) |
 | [LADR-006](#ladr-006-機能仕様受入確認実施の順序) | 機能仕様、受入確認、実施の順序 | 2026-12-20 | [Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先)、[Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
-| [LADR-007](#ladr-007-重なるファイルを変える-3-案件の実装の順序) | 重なるファイルを変える 3 案件の実装の順序 | 2026-12-20 | [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) |
+| [LADR-007](#ladr-007-重なるファイルを変える-3-案件の実装の順序) | 重なるファイルを変える 3 案件の実装の順序 | 2026-12-20 | [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序)、[PAM の案件の Q-011](261220-cplat-account-pam-verification-discussion.md#q-011-fork-の契約の案件との実装の順序) |
 
 ## LADR-001 セキュリティの契約を所有する層
 
@@ -120,6 +120,9 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 - 名前付きパイプの経路は最初のインスタンスにだけ `FILE_FLAG_FIRST_PIPE_INSTANCE` を付け、その作成が `ERROR_ACCESS_DENIED` で失敗すると `CPLAT_ERR_BUSY` を返します (`ipc_transport_pipe_windows.c` の 624〜628 行目と 1098〜1106 行目)。名前付きパイプには親ディレクトリがなく、Q-007 の方式はそのままでは適用できません。 ([Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他) の Context)
 - 現行の内部の作成は `PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED`、`PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS`、`PIPE_UNLIMITED_INSTANCES`、送受信のバッファー 65536 [byte]、既定の待機時間 0、継承しない属性で `CreateNamedPipeU` を呼びます (`ipc_transport_pipe_windows.c` の 1091〜1125 行目)。 ([Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数) の Context)
 - `cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` は `identity` と `lock` だけを受け取り、Linux はロック ファイルを権限 0666 (umask の適用前) で、Windows は既定の ACL で作ります。製品の利用者は `trace_file.c` と `sample_filter_share_region.c` の 2 か所です。 ([Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) の Context)
+- Linux は `open(identity, O_RDWR | O_CREAT | O_CLOEXEC, 0666)`、Windows は `CreateFileU(..., OPEN_ALWAYS, ...)` で、作成と既存のファイルを区別せずに開きます。`cplat_file_open` の所有者限定は、作成した後に Linux では `fstat` で、Windows では DACL を読み直して確かめ、権限を保持できないファイル システムでは `CPLAT_ERR_UNSUPPORTED` を返します。 ([Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い) の Context、`prod/libsrc/cplat/crt/file.c` の 163〜193 行目と 908〜929 行目)
+- インポートは、ディスクリプターから identity だけを取り出し、open と同じ内部関数でパスを開き直します。ディスクリプターの形式は版 1 で、offset 7 と offset 12〜19 は予約 (書き出しは 0、読み込みは検査しない) です。現行のインポートは、種別とバックエンドの値の不一致を `CPLAT_ERR_CORRUPT_DESCRIPTOR` とします。 ([Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い) の Context、`prod/libsrc/cplat/sync/sync_descriptor.c` の 116〜118 行目)
+- cplat の `flags` の前例には、未定義のビットを `CPLAT_ERR_INVALID_ARGUMENT` とするもの (`cplat_regex` の作成、起動ユーザーの指定、`cplat_named_pipe_create`) と、検査しないもの (`cplat_file_open`) があります。 ([Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) の Context)
 
 ### 決定
 
@@ -127,7 +130,10 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 - 所有者限定の DACL の許可対象: 実行ユーザー、`SY`、`BA` に統一し、昇格の経路は別の設定として残す。
 - Windows の二重起動の排他の方式: 名前付きパイプの最初のインスタンスの `FILE_FLAG_FIRST_PIPE_INSTANCE` だけで排他し、作成が `ERROR_ACCESS_DENIED` なら `CPLAT_ERR_BUSY` を返す。ミューテックスやロック ファイルは使わない。
 - 名前付きパイプの作成関数の引数: `cplat_named_pipe_create(const char *name, uint32_t flags, HANDLE *pipe_out, cplat_error *detail_out)` とし、`flags` は `CPLAT_NAMED_PIPE_OWNER_ONLY` と `CPLAT_NAMED_PIPE_FIRST_INSTANCE`。ほかの値は現行の内部の作成と同じ値に固定する。未定義のビットは `CPLAT_ERR_INVALID_ARGUMENT`。
-- プロセス間ロックへの所有者限定の指定: `cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` に `unsigned int flags` を加え (破壊的な変更)、`CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を定義する。既存の 2 か所は 0 を渡す。既存のファイルの扱い、ディスクリプターの扱い、未定義のビットの扱いは確認中。
+- プロセス間ロックへの所有者限定の指定: `cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` に `unsigned int flags` を加え (破壊的な変更)、`CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を定義する。既存の 2 か所は 0 を渡す。
+- 所有者限定で開くロック ファイルの確認: 新規の作成と既存のファイルの両方で、開いた記述子またはハンドルで確かめる (Linux は通常のファイル、所有者が実効ユーザー、グループとその他の権限ビットがすべて 0。Windows は所有者が実行ユーザーで、DACL が継承せず実行ユーザー、`SY`、`BA` の許可だけ)。満たさなければファイルを閉じて `CPLAT_ERR_PERMISSION_DENIED` を返し、ファイルは削除も変更もしない。権限を保持できないファイル システムでは `CPLAT_ERR_UNSUPPORTED` を返す。
+- ディスクリプターから開くロックの所有者限定: ディスクリプターの版を 2 に上げ、offset 7 に `flags` を記録し、インポートでも同じ `flags` で開く。版 1 のディスクリプターは `CPLAT_ERR_VERSION_MISMATCH`、版 2 の `flags` の未定義のビットは `CPLAT_ERR_CORRUPT_DESCRIPTOR`。
+- ロックの `flags` の未定義のビット: `CPLAT_ERR_INVALID_ARGUMENT` を返し、ファイルを開かない。
 - セキュリティ記述子の構築方式: バイナリの ACL で組み立て、SID の文字列化を経ない。
 
 ### 経緯
@@ -141,6 +147,9 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 | 2026-12-20 18:04 | [Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他) | A | なし | Windows の二重起動の排他の方式を置き換えた。Q-007 は Q-002 で A または C を選んだ場合の質問で、Q-002 の B により前提が成り立たないため、Q-007 の A (親ディレクトリのロック ファイル) の決定を取り消した |
 | 2026-12-20 18:04 | [Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数) | A | なし | 名前付きパイプの作成関数の引数を追加 |
 | 2026-12-20 18:04 | [Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) | A (推奨は C) | なし | プロセス間ロックへの所有者限定の指定を追加。未確定の細部は [Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い)、[Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) で確認 |
+| 2026-12-20 18:31 | [Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い) | A | なし | 所有者限定で開くロック ファイルの確認を追加 |
+| 2026-12-20 18:31 | [Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い) | A | なし | ディスクリプターから開くロックの所有者限定を追加 (未定義のビットの結果コードは、現行のインポートの形式不正の扱いに合わせた) |
+| 2026-12-20 18:31 | [Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) | A | なし | ロックの `flags` の未定義のビットの扱いを追加 |
 
 ## LADR-005 BL-020 の SID の書式
 
@@ -211,13 +220,15 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 ### 得られた事実
 
 - 3 案件とも回答がそろい、最終仕様へ進めます。 ([Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) の Context)
+- fork の契約の案件 (`261220-cplat-fork-child-contract`) は、PAM の案件と `process.h`、`processTest.cc` など 5 ファイルを共通に変更し、最終仕様は 2026-12-20 17:37 に承認済みです。 ([PAM の案件の Q-011](261220-cplat-account-pam-verification-discussion.md#q-011-fork-の契約の案件との実装の順序) の Context)
 
 ### 決定
 
-- 重なるファイルを変える 3 案件の実装の順序: IPC の案件、PAM の案件、この案件の順に実装する。重ならない部分の並行は、着手の直前に重なりを確かめたうえで行う。
+- 重なるファイルを変える案件の実装の順序: IPC の案件、fork の契約の案件 (`261220-cplat-fork-child-contract`)、PAM の案件、この案件の順に実装する。重ならない部分の並行は、着手の直前に重なりを確かめたうえで行う。
 
 ### 経緯
 
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-20 14:27 | [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) | A | なし | 新規に決定 |
+| 2026-12-20 18:00 | [PAM の案件の Q-011](261220-cplat-account-pam-verification-discussion.md#q-011-fork-の契約の案件との実装の順序) | A | なし | PAM の案件の前に fork の契約の案件を実装すると決まったため、順序に加えた (この案件の着手は fork の契約の案件の完了も待つ) |

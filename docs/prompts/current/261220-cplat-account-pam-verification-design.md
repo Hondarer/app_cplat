@@ -1,14 +1,14 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-20 17:33:21 JST
+最終更新日時: 2026-12-20 18:28:36 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-pam-verification-overview.md`、`261220-cplat-account-pam-verification-discussion.md`、`261220-cplat-account-pam-verification-lightadr.md` (削除あり)
 再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。上流の `overview.md` がある場合はそこから進行位置を確認し、なければ単体の最終仕様として扱います。
 -->
 
-# 261220 cplat の PAM によるパスワードの検証 最終仕様
+# 261220 cplat の資格の API の公開面の整理 最終仕様
 
 ## 両 OS に共通する起動ユーザーの指定をトークンに統一する
 
@@ -349,9 +349,20 @@ Windows の S4U では取得時に `SeTcbPrivilege` が必要で、ネットワ�
 
 ## 作業の順序と受入条件
 
-実装は、同じファイルを変更する `261220-cplat-ipc-test-completion` の実装の完了後に始め、本案件の完了後に `261220-cplat-account-of-peer-and-owner-security` の実装へ進みます。  
-着手の直前に、`261220-cplat-fork-child-contract` が変更する `prod/include/cplat/runtime/process.h`、`test/src/libcplatTest/runtime/processTest/processTest.cc`、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md` の反映状況を確かめ、反映済みの内容に重ねて変更します。  
+同じファイルを変更する 4 案件は、次の順に実装します。  
 同じファイルを 2 つの案件で同時に変更しません。
+
+Table: 同じファイルを変更する案件の実装の順序
+
+| 順序 | 案件 | 本案件との関係 |
+|---|---|---|
+| 1 | `261220-cplat-ipc-test-completion` (IPC のテストの補完) | 完了後に、順序 2 の案件へ進む |
+| 2 | `261220-cplat-fork-child-contract` (fork の子の契約) | 完了後に本案件の実装を始める |
+| 3 | 本案件 | 順序 2 の案件の反映後の内容に重ねて変更する |
+| 4 | `261220-cplat-account-of-peer-and-owner-security` (接続相手のアカウントと所有者限定) | 本案件の完了後に実装を始める |
+
+順序 2 の案件は、`prod/include/cplat/runtime/process.h`、`test/src/libcplatTest/runtime/processTest/processTest.cc`、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md` を本案件と共通に変更します。  
+本案件の着手時には、この 5 ファイルを読み直し、反映済みの内容 (中継のシナリオの構成、子プロセスでの振る舞いの記載など) を保ったまま変更します。
 
 1. 公開ヘッダーと両 OS の実装を変更し、対応する Doxygen コメントを更新します。
 2. `mock_cplat`、`exportTest`、単体テストを変更します。
