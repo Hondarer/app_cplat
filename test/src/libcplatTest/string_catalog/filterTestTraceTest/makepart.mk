@@ -23,8 +23,8 @@ INCDIR += \
 	$(MYAPP_DIR)/prod/libsrc/cplat/string_catalog/filter \
 	$(MYAPP_DIR)/prod/libsrc/cplat/string_catalog \
 	$(MYAPP_DIR)/test/src/libcplatTest/string_catalog \
-	$(_FILTER_TEST_SUPPORT_DIR) \
-	$(_FILTER_TEST_SUPPORT_DIR)/gen
+	$(MYAPP_DIR)/test/src/libcplatTest/string_catalog/filter_test_support \
+	$(MYAPP_DIR)/test/src/libcplatTest/string_catalog/filter_test_support/gen
 
 # スロットの同期失敗注入やトレーサー出力の mock のため mock_cplat をリンクする
 LIBS += mock_libc mock_cplat
