@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-20 13:20:20 JST
-最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
+最終更新日時: 2026-12-20 17:25:01 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-ipc-test-completion-overview.md`、`261220-cplat-ipc-test-completion-discussion.md` (削除あり)
 再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。上流の `overview.md` がある場合はそこから進行位置を確認し、なければ単体の決定事項の記録として扱います。
@@ -17,7 +17,7 @@
 | [LADR-001](#ladr-001-windows-専用ソースの条件網羅の規範) | Windows 専用ソースの条件網羅の規範 | 2026-12-20 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) |
 | [LADR-002](#ladr-002-bl-017-の移管と-testfw-の-windows-api-の-mock) | BL-017 の移管と testfw の Windows API の mock | 2026-12-20 | [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期)、[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-testfw-に足りない-windows-api-の-mock) |
 | [LADR-003](#ladr-003-cplat-の-mock-の-api-表方式への移行) | cplat の mock の API 表方式への移行 | 2026-12-20 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件) |
-| [LADR-004](#ladr-004-mock-自体のテストの規範) | mock 自体のテストの規範 | 2026-12-20 | [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範) |
+| [LADR-004](#ladr-004-mock-自体のテストの規範) | mock 自体のテストの規範 | 2026-12-20 | [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) |
 | [LADR-005](#ladr-005-ライブラリ内部の呼び出しの-os-差) | ライブラリ内部の呼び出しの OS 差 | 2026-12-20 | [Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) |
 | [LADR-006](#ladr-006-既存の空行の指摘と受入確認の範囲) | 既存の空行の指摘と受入確認の範囲 | 2026-12-20 | [Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-変更するテストの既存の空行の指摘)、[Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) |
 
@@ -108,16 +108,22 @@ mock 自体のテストを一時的とする運用が正本に書かれておら
 ### 得られた事実
 
 - 2026-09-30 にユーザーが示した運用は「mock 自体の委譲を確かめるテストは確認の後に削除する」で、正本の文書には書かれていません。 ([Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範) の Context)
+- 14 の mock ライブラリのうち、`mock_cplat`、`mock_libc`、`mock_libssh`、`mock_syslog` (`framework/testfw/libsrc/`)、`mock_calc`、`mock_calcbase` (`app/calc/test/libsrc/`)、`mock_porter` (`app/porter/test/libsrc/`) の 7 つに、ライブラリ単位のテストがありません。いずれも API 表の方式ではありません。 ([Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) の Context)
+- 削除する関数ごとのテストは、`mock_cplat` を対象とするもの (`mockKeyAndAddressTest`、`stdioFgetsTest` の `delegates_line_buffer_operations`、`serviceApiTest` の 2 ケース) と、`mock_libc` を対象とするもの (`promptWindowsTest` の `readconsole_mock_uses_real_delegate`、`framework/testfw/test/src/mockInterfacesTest/`) です。 ([Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) の Context)
+- `app/calc` は親リポジトリの管理下で、`app/porter` はサブモジュールです。 (2026-12-20 の作業ツリーの `.gitmodules`)
+- 未登録時の動作は mock ごとに異なります。`mock_libc` と `mock_porter` は実関数へ委譲し、`mock_libssh` は `USE_REAL_LIBSSH` の定義がなければ偽の実装を返し、`mock_calc` と `mock_calcbase` は実関数へ委譲しません。`mock_syslog` は `LD_PRELOAD` で読み込む共有ライブラリで、`SYSLOG_TEST_FD` のパイプへ出力を書きます。 (2026-12-20 の作業ツリーの各 mock のソース)
 
 ### 決定
 
 - mock 自体のテストの規範: 関数ごとの確認は表の照合に任せ、生成の仕組みを確かめる恒久テストを mock ライブラリごとに 1 つ置く。特定の関数だけのテストは削除する。
+- 恒久テストを置く時期: この案件で、`mock_cplat` を除く 6 つ (`mock_libc`、`mock_libssh`、`mock_syslog`、`mock_calc`、`mock_calcbase`、`mock_porter`) に恒久テストを置き、`mock_libc` を対象とする関数ごとのテストを削除する。`mock_cplat` の恒久テスト (`mockCplatTest`) と、`mock_cplat` を対象とする関数ごとのテストの削除は、BL-002 の移行の案件で行う。
 
 ### 経緯
 
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-20 13:20 | [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範) | A | なし | 新規に決定 |
+| 2026-12-20 17:25 | [Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) | B | なし | 恒久テストを置く時期を追加 |
 
 ## LADR-005 ライブラリ内部の呼び出しの OS 差
 

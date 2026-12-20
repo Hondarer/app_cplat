@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-20 17:10:21 JST
+最終更新日時: 2026-12-20 17:26:40 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-ipc-test-completion-overview.md`、`261220-cplat-ipc-test-completion-discussion.md`、`261220-cplat-ipc-test-completion-lightadr.md` (削除あり)
@@ -14,9 +14,11 @@
 
 `mock_cplat_ipc` と `exportTest` で公開関数の API 表を共有します。  
 全関数の名前と型は `exportTest` で照合し、実ライブラリへの委譲と差し替えは `mockCplatIpcTest` で確認します。  
+API 表を持たない `mock_libc`、`mock_libssh`、`mock_syslog`、`mock_calc`、`mock_calcbase`、`mock_porter` にも、ライブラリ単位の恒久テストを 1 つずつ追加します。  
 また、makefw で生成する Linux の共有ライブラリでは、内部から呼び出す関数を同じライブラリ内の定義に結び付けます。
 
-`mock_cplat` の API 表への移行と、Windows 専用ソースの条件網羅の規範制定および全 app への適用は、それぞれ別の案件で実施します。  
+`mock_cplat` の API 表への移行と、`mock_cplat` の恒久テストの追加および `mock_cplat` を対象とする関数ごとのテストの削除は、同じ別の案件で実施します。  
+Windows 専用ソースの条件網羅の規範制定と全 app への適用も、別の案件で実施します。  
 アカウントの SID の文字列化も今回の対象外です。
 
 ### 変更するリポジトリとファイル
@@ -26,11 +28,15 @@ Table: リポジトリごとの変更対象
 | リポジトリ (サブモジュール) | 変更するファイルとディレクトリ |
 | --- | --- |
 | `framework/makefw` | `makefiles/makelibsrc_c_cpp.mk` |
-| `framework/testfw` | `test/src/mockInterfacesTest/` (削除)、`docs/how-to-mock.md` |
-| `app/cplat` | `test/include/mock_cplat_ipc_api_table.h` (新設)、`test/include/mock_cplat_ipc.h`、`test/libsrc/mock_cplat_ipc/`、`test/src/libcplat_ipcTest/exportTest/exportTest.cc`、`test/src/libcplat_ipcTest/mockCplatIpcTest/` (新設)、`test/src/libcplatTest/mockKeyAndAddressTest/` (削除)、`test/src/libcplatTest/crt/stdioTest/stdioFgetsTest.cc`、`test/src/libcplatTest/prompt/promptWindowsTest/promptWindowsTest.cc`、`test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc`、`docs/mock-cplat-guideline.md` |
+| `framework/testfw` | `test/src/mockLibcTest/` (新設)、`test/src/mockLibsshTest/` (新設)、`test/src/mockSyslogTest/` (新設)、`test/src/mockInterfacesTest/` (削除)、`docs/how-to-mock.md` |
+| `app/cplat` | `test/include/mock_cplat_ipc_api_table.h` (新設)、`test/include/mock_cplat_ipc.h`、`test/libsrc/mock_cplat_ipc/`、`test/src/libcplat_ipcTest/exportTest/exportTest.cc`、`test/src/libcplat_ipcTest/mockCplatIpcTest/` (新設)、`test/src/libcplatTest/prompt/promptWindowsTest/promptWindowsTest.cc`、`docs/mock-cplat-guideline.md` |
 | `app/cjson` | `test/src/libcjsonTest/mockCjsonTest/mockCjsonTest.cc` |
+| `app/porter` | `test/src/libporter/mockPorterTest/` (新設) |
+| 親リポジトリ (`app/calc` はサブモジュールではない) | `app/calc/test/src/libcalcTest/mockCalcTest/` (新設)、`app/calc/test/src/libcalcbaseTest/mockCalcbaseTest/` (新設) |
 
-製品のソース、公開ヘッダー、`exports.map` は変更しません。
+製品のソース、公開ヘッダー、`exports.map` は変更しません。  
+既存の mock ライブラリ (`mock_cplat_ipc` を除く) のソースも変更しません。  
+新設するテスト ディレクトリの親の `makefile` は makefw のテンプレートで配下のディレクトリを走査するため、親の `makefile` は変更しません。
 
 ## mock と exportTest が共有する API 表
 
@@ -119,6 +125,27 @@ Table: mockCplatIpcTest で確認する呼び出し経路
 | `Mock_cplat_ipc` を生成し、動作を個別に指定しない | 既定の `ON_CALL` から実関数に委譲し、同じ入力で未登録時と同じ結果を得る |
 | `EXPECT_CALL` で動作を指定する | 指定した引数と回数で mock が呼ばれ、実関数への委譲を経ずに指定した動作と結果を得る |
 
+### API 表のない 6 つの mock ライブラリの恒久テスト
+
+API 表を持たない mock では、表からの生成はありません。  
+恒久テストは、各 mock の既存の呼び出し経路 (未登録時、既定の `ON_CALL`、`EXPECT_CALL` による差し替え) を少数のケースで確かめます。  
+期待する動作は各 mock の現在の実装に合わせ、mock の動作は変更しません。  
+各テスト ディレクトリには標準の `makefile`、`makepart.mk`、`<テスト名>.cc` を置きます。  
+`framework/testfw` 配下のテストでは、`app/makepart.mk` が適用されないため、`makepart.mk` で `LINK_TEST = 1` と mock ライブラリの `LIBSDIR` を指定します。
+
+Table: 追加する恒久テストと確認する呼び出し経路
+
+| mock ライブラリ | テスト ディレクトリ | 対象 OS | 確認する呼び出し経路 |
+| --- | --- | --- | --- |
+| `mock_libc` | `framework/testfw/test/src/mockLibcTest/` | Linux、Windows | 置換マクロを通した呼び出しで、未登録時は実関数へ委譲する。mock の生成後は既定の `ON_CALL` から委譲し、`EXPECT_CALL` で指定した動作に差し替わる。mock に呼び出し元のファイル名、行番号、関数名が渡る |
+| `mock_libssh` | `framework/testfw/test/src/mockLibsshTest/` | Linux、Windows | `USE_REAL_LIBSSH` を定義しない構成で、未登録時と既定の `ON_CALL` は偽の実装の結果を返す。`EXPECT_CALL` で指定した動作に差し替わる。mock に呼び出し元の情報が渡る |
+| `mock_syslog` | `framework/testfw/test/src/mockSyslogTest/` | Linux | testfw の `startProcess` の `preload_lib` に `libmock_syslog.so` を指定して、`syslog()` を呼ぶ子プロセスを起動する。`ProcessResult` の syslog の出力に `<優先度>メッセージ` の 1 行が得られる。Windows では `SKIP_BUILD = WINDOWS` でビルドしない |
+| `mock_calc` | `app/calc/test/src/libcalcTest/mockCalcTest/` | Linux、Windows | 未登録時は `calc_handler` が 0 を返す。mock の生成後は既定の `ON_CALL` が `CALC_OK` を返し、`EXPECT_CALL` で指定した引数、回数、戻り値に差し替わる |
+| `mock_calcbase` | `app/calc/test/src/libcalcbaseTest/mockCalcbaseTest/` | Linux、Windows | 未登録時は 0 を返す。mock の生成後は既定の `ON_CALL` により `calcbase_add` が加算結果を設定して `CALC_OK` を返し、ほかの関数は `CALC_OK` を返す。`EXPECT_CALL` で指定した動作に差し替わる |
+| `mock_porter` | `app/porter/test/src/libporter/mockPorterTest/` | Linux、Windows | 実 `porter` を同時にリンクせず、未登録時は実共有ライブラリの関数へ委譲する。mock の生成後は既定の `ON_CALL` から委譲し、`EXPECT_CALL` で指定した動作に差し替わる |
+
+`mock_libc` の恒久テストを置くため、`mock_libc` を対象とする関数ごとのテスト (`mockInterfacesTest` と `promptWindowsTest` の 1 ケース) は削除します。
+
 ### 既存の恒久テストと不足箇所
 
 `app/*/test/libsrc/` と `framework/testfw/libsrc/` にある 14 の `mock_*` ライブラリについて、テストのリンク先、テスト名と呼び出し内容を照合しました。
@@ -134,8 +161,9 @@ Table: ライブラリ単位のテストの有無と検査対象
 | `mock_openssl` | `mockOpensslTest` | 実委譲、認証 API とマクロを介した差し替え、呼び出し元情報 |
 | `mock_systemd` | `mockSystemdTest` | 登録、置換ヘッダーによる差し替え、実委譲 (Linux) |
 | `mock_cplat_ipc` | なし | 今回 `mockCplatIpcTest` を追加 |
-| `mock_cplat`、`mock_libc` | ライブラリ単位の検査なし | 特定の関数を確認するテストが存在 |
-| `mock_calc`、`mock_calcbase`、`mock_porter`、`mock_libssh`、`mock_syslog` | なし | API 表による生成の仕組みは未導入。`mock_syslog` は Linux の `LD_PRELOAD` 用の共有ライブラリ |
+| `mock_libc` | ライブラリ単位の検査なし | 特定の関数を確認するテストが存在。今回 `mockLibcTest` を追加し、関数ごとのテストを削除 |
+| `mock_libssh`、`mock_syslog`、`mock_calc`、`mock_calcbase`、`mock_porter` | なし | API 表による生成の仕組みは未導入。今回それぞれに恒久テストを追加。`mock_syslog` は Linux の `LD_PRELOAD` 用の共有ライブラリ |
+| `mock_cplat` | ライブラリ単位の検査なし | 特定の関数を確認するテストが存在。恒久テストの追加と関数ごとのテストの削除は、`mock_cplat` を API 表へ移す案件で実施 |
 
 `framework/testfw/test/src/mockInstanceTest/` は `mock_instance.h` の登録、排他制御と破棄の待ちを確認する共通テストです。  
 個々のライブラリのテストとは別に維持します。
@@ -146,24 +174,28 @@ Table: 専用ディレクトリごと削除するテスト
 
 | ディレクトリ | 削除するケース | 検査対象 |
 | --- | --- | --- |
-| `app/cplat/test/src/libcplatTest/mockKeyAndAddressTest/` | `delegates_to_library`、`overrides_both_functions` | `cplat_hkdf_sha256` と `cplat_net_local_ipv4_addresses` |
 | `framework/testfw/test/src/mockInterfacesTest/` | `intercepts_interface_calls`、`skips_release_on_failure` | `getifaddrs`、`freeifaddrs`、`GetAdaptersAddresses` |
 
-両ディレクトリのテスト本体、`makefile` と `makepart.mk` を削除します。  
-`mockInterfacesTest` では専用の補助ソース `mock_interfaces_target.c` と `mock_interfaces_target.h` も削除します。
+テスト本体、`makefile` と `makepart.mk` を削除します。  
+専用の補助ソース `mock_interfaces_target.c` と `mock_interfaces_target.h` も削除します。
 
 Table: 他のケースと同居しているためケース単位で削除するテスト
 
 | ファイル | 削除するケース | 検査対象 |
 | --- | --- | --- |
-| `app/cplat/test/src/libcplatTest/crt/stdioTest/stdioFgetsTest.cc` | `delegates_line_buffer_operations` | `Mock_cplat` の行バッファー操作の既定委譲 |
 | `app/cplat/test/src/libcplatTest/prompt/promptWindowsTest/promptWindowsTest.cc` | `readconsole_mock_uses_real_delegate` | `mock_ReadConsoleW` の未登録時と既定動作での委譲 |
-| `app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc` | `RealDelegateRejectsNullInfo`、`RealDelegateRejectsNullTable` | `delegate_real_ChangeServiceConfig2U` と `delegate_real_StartServiceCtrlDispatcherU` の直接呼び出し |
 | `app/cjson/test/src/libcjsonTest/mockCjsonTest/mockCjsonTest.cc` | `overrides_jsonc_parser`、`overrides_jsonc_parser_with_status` | JSONC 解析 2 関数の戻り値の個別の差し替え |
 
 `mockCjsonTest` では、共通の差し替えを `overrides_result` で確認できます。  
 JSONC のコメントや末尾カンマの解析、エラー判定など、実際の解析結果を検証するケースは残します。  
 `shutdownTest` で実 OS の値と比較するケースも、製品の `relay_query_limit` を通して待機上限を検証するため残します。
+
+`mock_cplat` を対象とする次の関数ごとのテストは、この案件では変更しません。  
+`mock_cplat` を API 表へ移す案件で、`mockCplatTest` の追加とあわせて削除します。
+
+- `app/cplat/test/src/libcplatTest/mockKeyAndAddressTest/` (`delegates_to_library`、`overrides_both_functions`)
+- `app/cplat/test/src/libcplatTest/crt/stdioTest/stdioFgetsTest.cc` の `delegates_line_buffer_operations`
+- `app/cplat/test/src/libcplatTest/win32/serviceApiTest/serviceApiTest.cc` の `RealDelegateRejectsNullInfo`、`RealDelegateRejectsNullTable`
 
 ## Linux の共有ライブラリのリンクと影響範囲
 
@@ -216,7 +248,7 @@ Table: 継続して参照する規範と実装上の注意点
 
 | 反映先 | 記載内容 |
 | --- | --- |
-| `framework/testfw/docs/how-to-mock.md` | ライブラリごとに生成の仕組みを確認する恒久テストを 1 つ置く規範。全関数の照合と代表的な委譲・差し替えの検証の分担、関数ごとの専用テストを残さない方針 |
+| `framework/testfw/docs/how-to-mock.md` | ライブラリごとに生成の仕組みを確認する恒久テストを 1 つ置く規範。全関数の照合と代表的な委譲・差し替えの検証の分担、関数ごとの専用テストを残さない方針。API 表のない mock では、未登録時、既定の `ON_CALL`、`EXPECT_CALL` による差し替えの各経路を、その mock の実装どおりに確かめること |
 | `app/cplat/docs/mock-cplat-guideline.md` | 対象に `mock_cplat_ipc` を加え、`mock_cplat_ipc` の節に API 表の配置、表から生成する定義、`CPLAT_IPC_STATIC` と Windows のリンク保持、共通の生成方法として `app/general/docs/shared-library-mock-guideline.md` への参照を記載。`mock_cplat` の既存の規則は、`mock_cplat` の実装と一致する現在の記載を維持し、移行の途中であることや今後の予定は書かない |
 | `app/cplat/docs/mock-cplat-guideline.md` の内部呼び出しへの注入の節 | 共有ライブラリ内の呼び出しは両 OS とも mock を通らないことと、内部の依存を差し替える場合に呼び出し元のソースをテストに取り込む方法 |
 | `app/cplat/test/include/mock_cplat_ipc_api_table.h` と `mock_cplat_ipc.h` | 複数回の展開のためにインクルード ガードを置かない理由、表の各項目、Windows で実装をリンクに含める理由。旧 `CPLAT_IPC_EXPORT_TABLE` を参照するコメントを更新 |
@@ -224,9 +256,9 @@ Table: 継続して参照する規範と実装上の注意点
 
 ## 実装と検証の順序
 
-1. 最終仕様の承認後、`261220-cplat-test-placement-exceptions` の完了を確認します。`app/cplat/test/` と framework の並行作業に競合がないことを確認し、調査後に変わったリンク設定とテストを再照合します。
+1. 最終仕様の承認後、`261220-cplat-test-placement-exceptions` の完了を確認します。`app/cplat/test/`、`app/calc/test/`、`app/porter/test/` と framework の並行作業に競合がないことを確認し、調査後に変わったリンク設定とテストを再照合します。
 2. IPC の API 表を追加し、mock と `exportTest` の参照先を同時に切り替えます。関数別の実装を削除し、`mockCplatIpcTest` を追加します。
-3. ライブラリ単位の恒久テストと製品テストを区別し、一覧に示した関数別のテストを削除します。
+3. API 表のない 6 つの mock ライブラリに恒久テストを追加し、成功を確認します。続いて、ライブラリ単位の恒久テストと製品テストを区別し、一覧に示した関数別のテストを削除します。
 4. makefw の Linux 用リンク設定を変更し、正本文書とコード コメントに規範を反映します。
 5. 変更したライブラリを再ビルドして利用側を検証します。局所の結果と両 OS の CI 結果を確認し、変更による失敗を修正して該当範囲を再検証します。
 6. 対策元の残課題一覧 (`app/process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md`) の BL-013 を対策済み、BL-017 をこの案件の残課題一覧の BL-001 への移管済みに更新します。BL-020 は `261220-cplat-account-of-peer-and-owner-security` が扱うため、この案件では状態を変えません。
@@ -248,14 +280,18 @@ Table: make と make test を実行するディレクトリ
 | 3 | `app/cplat/test/src/libcplat_ipcTest/exportTest/` | Linux、Windows | 型と公開名の照合 |
 | 4 | `app/cplat/test/src/libcplat_ipcTest/mockCplatIpcTest/` | Linux、Windows | 未登録、既定委譲、差し替えの経路 |
 | 5 | `app/cplat/test/src/integration/ipc/ipcIntegrationTest/` | Linux、Windows | 再リンクした実 `libcplat_ipc` を使う既存のテストの回帰 |
-| 6 | `app/cplat/test/src/libcplatTest/crt/stdioTest/` | Linux、Windows | ケース削除後の残りのケース |
-| 7 | `app/cplat/test/src/libcplatTest/prompt/promptWindowsTest/` | Windows | ケース削除後の残りのケース |
-| 8 | `app/cplat/test/src/libcplatTest/win32/serviceApiTest/` | Windows | ケース削除後の残りのケース |
-| 9 | `app/cjson/test/src/libcjsonTest/mockCjsonTest/` | Linux、Windows | ケース削除後の残りのケース |
-| 10 | `app/porter/prod/libsrc/porter/` | Linux | makefw の変更後の `libporter` の再リンク (`make` のみ) |
-| 11 | `app/porter/test/src/integration/porterSendRecvTest/` | Linux | 再リンクした `libporter` と `libcplat` での確保回数と解放数の検査 |
+| 6 | `app/cplat/test/src/libcplatTest/prompt/promptWindowsTest/` | Windows | ケース削除後の残りのケース |
+| 7 | `app/cjson/test/src/libcjsonTest/mockCjsonTest/` | Linux、Windows | ケース削除後の残りのケース |
+| 8 | `framework/testfw/test/src/mockLibcTest/` | Linux、Windows | `mock_libc` の恒久テスト |
+| 9 | `framework/testfw/test/src/mockLibsshTest/` | Linux、Windows | `mock_libssh` の恒久テスト |
+| 10 | `framework/testfw/test/src/mockSyslogTest/` | Linux | `mock_syslog` の恒久テスト |
+| 11 | `app/calc/test/src/libcalcTest/mockCalcTest/` | Linux、Windows | `mock_calc` の恒久テスト |
+| 12 | `app/calc/test/src/libcalcbaseTest/mockCalcbaseTest/` | Linux、Windows | `mock_calcbase` の恒久テスト |
+| 13 | `app/porter/prod/libsrc/porter/` | Linux、Windows | makefw の変更後の `libporter` の再リンク (Linux) と、`mockPorterTest` が委譲する実共有ライブラリの用意 (`make` のみ) |
+| 14 | `app/porter/test/src/libporter/mockPorterTest/` | Linux、Windows | `mock_porter` の恒久テスト |
+| 15 | `app/porter/test/src/integration/porterSendRecvTest/` | Linux | 再リンクした `libporter` と `libcplat` での確保回数と解放数の検査 |
 
-削除した `app/cplat/test/src/libcplatTest/mockKeyAndAddressTest/` と `framework/testfw/test/src/mockInterfacesTest/` は、親ディレクトリの `makefile` の走査から外れ、ビルドと実行の対象に残らないことを確認します。
+削除した `framework/testfw/test/src/mockInterfacesTest/` は、親ディレクトリの `makefile` の走査から外れ、ビルドと実行の対象に残らないことを確認します。
 
 Table: 実装後の確認箇所と合格基準
 
@@ -263,6 +299,7 @@ Table: 実装後の確認箇所と合格基準
 | --- | --- |
 | makefw と実共有ライブラリ | Linux の `.so` のリンク指定を確認。`shared` と `both` の共有ライブラリに指定が付き、静的アーカイブ、実行ファイル、Windows には付かない。再リンク後の `libcplat_ipc.so` を `readelf -Wr` で調べ、内部からの `cplat_ipc_server_stop` と `cplat_ipc_server_dispose` に外部の同名関数を呼ぶための再配置が残っていない |
 | `libcplat_ipcTest/exportTest` | 9 関数の型検査が成功。実際の公開名に不足も余分な名前もなく、Windows では識別データ名も一致 |
+| API 表のない 6 つの mock ライブラリの恒久テスト | 各テストで、未登録時、既定の `ON_CALL`、`EXPECT_CALL` による差し替えの各ケースが、「追加する恒久テストと確認する呼び出し経路」の表の動作で成功。`mock_syslog` は Linux だけで成功し、Windows ではビルドの対象外 |
 | `test/libsrc/mock_cplat_ipc` と `libcplat_ipcTest/mockCplatIpcTest` | 9 関数のラッパーと Windows 用の保持指定が同じ表から生成される。実 IPC ライブラリを同時リンクせずにリンクが成功し、両 OS で未登録、既定委譲、差し替えの各ケースが成功。Windows で実 DLL の探索と実装の取り込みを確認 |
 | テストを整理した各ディレクトリ | 削除対象のケースと専用ファイルが残らず、残した製品テストとライブラリ単位のテストが成功。Windows 専用ケースは Windows で結果を確認 |
 | 警告と空行 | 対象範囲の空でない `.warn` を確認し、変更による警告がない。`python3 app/general/bin/check_c_blank_lines.py <対象パス>` の指摘が追加・変更行で 0 件。変更前からある指摘は、この案件では直さず、推進計画 (`app/general/docs/prompts/current/261211-remaining-backlog-plan-design.md`) の案件 P06 で対処 |

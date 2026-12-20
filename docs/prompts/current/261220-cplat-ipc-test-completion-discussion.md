@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 17:15:56 JST
+最終更新日時: 2026-12-20 17:24:43 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-ipc-test-completion-overview.md` (削除あり)
@@ -510,7 +510,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -550,13 +550,16 @@ API 表のない 7 つの mock ライブラリについて、ライブラリご�
 
 選択方式: 単一選択
 
-- [ ] A: この案件で 7 つすべてに恒久テストを置き、関数ごとのテストもすべて削除する。
-- [ ] B: (推奨) この案件で `mock_cplat` を除く 6 つに恒久テストを置き、`mock_libc` を対象とする関数ごとのテストを削除する。`mock_cplat` の恒久テストと、`mock_cplat` を対象とする関数ごとのテストの削除は、BL-002 の移行の案件で行う。
-- [ ] C: 7 つの恒久テストと、`mock_cplat`、`mock_libc` を対象とする関数ごとのテストの削除を、新しい残課題に起票する。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: この案件で 7 つすべてに恒久テストを置き、関数ごとのテストもすべて削除する。
+- ✅ B: (推奨) この案件で `mock_cplat` を除く 6 つに恒久テストを置き、`mock_libc` を対象とする関数ごとのテストを削除する。`mock_cplat` の恒久テストと、`mock_cplat` を対象とする関数ごとのテストの削除は、BL-002 の移行の案件で行う。
+- ➖ C: 7 つの恒久テストと、`mock_cplat`、`mock_libc` を対象とする関数ごとのテストの削除を、新しい残課題に起票する。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 17:24:43 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -564,6 +567,18 @@ API 表のない 7 つの mock ライブラリについて、ライブラリご�
 優先した基準: 規範を定めた変更で既存の mock も同じ形へ移すこと、どの mock ライブラリにも確かめるテストがない期間を作らないこと、変更中の `mock_cplat` と競合させないこと。  
 理由: 案 B は、この案件で `how-to-mock.md` に書く規範を、6 つの mock ライブラリへ同じ変更で適用します。`mock_libc` は恒久テストを置いてから関数ごとのテストを消すため、確かめる手段が途切れません。`mock_cplat` だけを BL-002 に送るのは、ほかの 2 案件が変更中であることと、表の方式への移行で定義が作り替わり、手書きの形で書いた恒久テストが書き直しになるためです。案 A は、その書き直しと、変更中の 2 案件との競合を招きます。案 C は、規範を書いた後も 7 つが規範に合わない状態を残します。  
 重要な制約: 案 B では、BL-002 の推奨される対応策に「`mockCplatTest` の追加と、`mock_cplat` を対象とする関数ごとのテストの削除」を加える必要があります。また、`mock_syslog` の恒久テストは `LD_PRELOAD` で読み込む形になり、Linux だけで実行します。
+
+**Assessment**
+
+推奨の B が選ばれ、補足はありません。[Q-006](#q-006-mock-自体のテストの規範) の決定 (恒久テストを mock ライブラリごとに 1 つ置き、特定の関数だけのテストは削除する) の時期を定めるもので、矛盾はありません。[Q-005](#q-005-mock_cplat-を-api-表方式へ移す案件) の決定 (`mock_cplat` の移行は BL-002 の新しい案件で行う) とも整合します。
+
+この案件では、`mock_libc`、`mock_libssh`、`mock_syslog`、`mock_calc`、`mock_calcbase`、`mock_porter` に恒久テストを置き、`mock_libc` を対象とする関数ごとのテスト (`promptWindowsTest` の 1 ケースと `mockInterfacesTest`) を削除します。`mock_cplat` を対象とする関数ごとのテスト (`mockKeyAndAddressTest`、`stdioFgetsTest` の 1 ケース、`serviceApiTest` の 2 ケース) は、この案件では残し、`mockCplatTest` の追加とあわせて BL-002 の継続案件で削除します。
+
+作業ツリーで変更先を確かめた結果、`app/calc` は親リポジトリの管理下 (サブモジュールではない)、`app/porter` はサブモジュールです。恒久テストの置き場所は、`framework/testfw` に 3 つ、親リポジトリの `app/calc` に 2 つ、`app/porter` に 1 つです。各親ディレクトリの `makefile` は makefw のテンプレートで、配下のディレクトリを走査するため、親の `makefile` の変更は要りません。
+
+既存の実装を確かめた結果、未登録時の動作は mock ごとに異なります。`mock_libc` と `mock_porter` は実関数へ委譲し、`mock_libssh` は `USE_REAL_LIBSSH` の定義がなければ偽の実装を返し、`mock_calc` と `mock_calcbase` は実関数へ委譲せず、既定の `ON_CALL` も固定値 (`calcbase_add` だけは加算) を返します。`mock_syslog` は `Mock_*` のクラスを持たず、`LD_PRELOAD` で読み込むと `syslog()` の出力を `SYSLOG_TEST_FD` のパイプへ書きます。このため、Context が挙げた 3 条件 (未登録時の実委譲、既定の `ON_CALL` からの委譲、`EXPECT_CALL` による差し替え) は、そのままでは 6 つすべてに当てはまりません。恒久テストは各 mock の既存の動作 (未登録時、既定の `ON_CALL`、`EXPECT_CALL`) を確かめるものとして、最終仕様に mock ごとの期待する動作を記載します。mock の動作そのものは変更しません。
+
+LADR-004 の決定と、残課題一覧の BL-002 の推奨される対応策へ反映します。
 
 **Related**
 

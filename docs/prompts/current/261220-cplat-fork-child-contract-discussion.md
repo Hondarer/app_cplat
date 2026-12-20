@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 17:16:48 JST
-最終更新エージェント: claude code (Opus 5.5)
+最終更新日時: 2026-12-20 17:27:33 JST
+最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-fork-child-contract-overview.md` (削除あり)
 下流文書: `261220-cplat-fork-child-contract-lightadr.md`、`261220-cplat-fork-child-contract-design.md`、`261220-cplat-fork-child-contract-backlog.md` (未作成・削除あり)
@@ -854,7 +854,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -904,13 +904,16 @@ int cplat_internal_cleanup_register(cplat_internal_cleanup_fn cleanup)
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 公開の登録関数と同じく、ロックと once に触れずに `CPLAT_ERR_UNSUPPORTED` を返す (`shutdown_internal.h` の `@retval` に追加する)。
-- [ ] B: 子では登録せずに `CPLAT_OK` を返す (argparser の既定パーサーは子でも使える)。
-- [ ] C: 変更しない。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 公開の登録関数と同じく、ロックと once に触れずに `CPLAT_ERR_UNSUPPORTED` を返す (`shutdown_internal.h` の `@retval` に追加する)。
+- ➖ B: 子では登録せずに `CPLAT_OK` を返す (argparser の既定パーサーは子でも使える)。
+- ➖ C: 変更しない。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 17:27:33 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -918,6 +921,14 @@ int cplat_internal_cleanup_register(cplat_internal_cleanup_fn cleanup)
 優先した基準: 安全 > C 標準と同じ使い勝手 (戻り値による失敗)、公開の登録関数との対称性、子では終了処理のロックに触れないという LADR-001 の原則。  
 理由: 案 A は、[Q-002](#q-002-fork-の子での登録と中継の対象の実行の結果) と同じ判定と結果コードを内部の登録にも適用し、子でロックに触れる経路をなくします。argparser の既定パーサーが子で使えなくなるのは、マルチスレッドの親から `fork()` した子に限られます。その子はもともと POSIX の規則により async-signal-safe な操作だけを行えるため、既定パーサーの初期化 (ロックの生成とメモリの確保) はその子で認められる操作ではありません。案 B は、実行されない登録を成功として返すため、戻り値と実際の動作が食い違います。案 C は、BL-002 と同じ停止の経路を残し、最終仕様の受入条件と矛盾します。  
 重要な制約: 案 A では、最終仕様の実装の手順と追加するテスト (shutdownTest の子での `CPLAT_ERR_UNSUPPORTED` の確認) に `cplat_internal_cleanup_register()` を加えます。
+
+**Assessment**
+
+推奨の A が選ばれ、補足はありません。[Q-002](#q-002-fork-の子での登録と中継の対象の実行の結果) の決定 (公開の登録 2 関数と中継の対象の実行は、子ではロックと once に触れずに `CPLAT_ERR_UNSUPPORTED` を返す) と同じ判定と結果コードを、内部の `cplat_internal_cleanup_register()` にも適用するもので、矛盾はありません。最終仕様の受入条件 (親の別スレッドが終了処理のロックを保持した状態で `fork()` しても子が停止しない) とも整合します。
+
+呼び出し元は変更しません。`argparser.c` の既定パーサーの初期化は、登録の失敗を既存の経路で扱い (既定パーサー用のロックを破棄して `NULL` にする)、その子では既定パーサーを使えません。`elevated_process.c` の呼び出しは Windows の区間にあり、影響しません。残懸念はありません。
+
+LADR-001 の決定と、最終仕様の `shutdown.c` の実装変更、`shutdown_internal.h` の契約変更、変更対象の一覧、shutdownTest の追加テスト、受入条件へ反映します。
 
 **Related**
 

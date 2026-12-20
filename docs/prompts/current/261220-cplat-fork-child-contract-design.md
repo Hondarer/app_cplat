@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-20 17:10:21 JST
+最終更新日時: 2026-12-20 17:28:19 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-fork-child-contract-overview.md`、`261220-cplat-fork-child-contract-discussion.md`、`261220-cplat-fork-child-contract-lightadr.md` (削除あり)
@@ -45,6 +45,8 @@ cplat の終了処理の状態 (コールバックの登録、専用のスレッ
 3. **子での登録と中継開始の拒否**:
     - `cplat_shutdown_register()` と `cplat_shutdown_request_register()` では、NULL 引数の検査の直後、`prepare_shutdown()` の前に `shutdown_in_forked_child()` を確認し、真であれば `CPLAT_ERR_UNSUPPORTED` を返します。
     - `cplat_internal_shutdown_relay_begin()` では、NULL 引数の検査の直後、`prepare_shutdown()` の前に `shutdown_in_forked_child()` を確認し、真であれば `CPLAT_ERR_UNSUPPORTED` を返します。
+    - 内部の後始末を登録する `cplat_internal_cleanup_register()` でも、NULL 引数の検査の直後、`prepare_shutdown()` と `shutdown_lock()` の前に `shutdown_in_forked_child()` を確認し、真であれば `CPLAT_ERR_UNSUPPORTED` を返します。子で登録しても、子の `exit()` では内部の後始末を呼ばないため、成功として扱わずに拒否します。
+    - `cplat_internal_cleanup_register()` の呼び出し元は変更しません。`app/cplat/prod/libsrc/cplat/argparser/argparser.c` の既定パーサーの初期化は、登録の失敗時に既定パーサー用のロックを破棄して `NULL` とする既存の経路で扱います。そのため、親が既定パーサーを初期化する前に `fork()` した子では、既定パーサーを使えません。`app/cplat/prod/libsrc/cplat/runtime/elevated_process.c` の呼び出しは Windows の区間にあるため、影響しません。
     - `app/cplat/prod/libsrc/cplat/runtime/process.c` の呼び出し元は、`cplat_internal_shutdown_relay_begin()` の戻り値が `CPLAT_OK` 以外ならそのまま返して子プロセスを起動しないため、`process.c` の本体は変更不要です。
 4. **専用スレッドと通知資源の作り直しの削除**:
     - `ensure_signal_worker()` の前方宣言と定義を削除します。
@@ -63,6 +65,8 @@ cplat の終了処理の状態 (コールバックの登録、専用のスレッ
     - `cplat_process_run_shell_sync()` の `@retval` に `CPLAT_ERR_UNSUPPORTED` (同上の条件) を追加します。
 - `app/cplat/prod/include_internal/cplat/runtime/shutdown_relay.h`:
     - `cplat_internal_shutdown_relay_begin()` の Doxygen コメントに、Linux で `exec` せずに `fork()` した子では `@ref CPLAT_ERR_UNSUPPORTED` を返す旨を追記します。
+- `app/cplat/prod/include_internal/cplat/runtime/shutdown_internal.h`:
+    - `cplat_internal_cleanup_register()` の `@retval` に、`CPLAT_ERR_UNSUPPORTED` (Linux で `exec` せずに `fork()` した子から呼び出した場合。登録せず、終了処理のロックにも触れない) を追加します。
 
 公開関数の追加・削除・名称変更・シグネチャ変更はないため、`exportTest.cc` と `mock_cplat` の変更は不要です。
 
@@ -155,7 +159,7 @@ Linux の読み取り箇所には、根拠として `see: https://man7.org/linux
     - `test_forked_child_reregistration_fails_when_worker_creation_fails` (`child_reregistration_fails`)
     - `test_forked_child_defers_signal_while_relay_waiter_without_reregistration` (`child_relays_signal_without_reregistration`)
 - **追加 (2 件、上記 3 件の置き換え)**:
-    1. 子で `cplat_shutdown_register()`、`cplat_shutdown_request_register()`、`cplat_internal_shutdown_relay_begin()` がいずれも `CPLAT_ERR_UNSUPPORTED` を返すこと。さらに、親の別スレッドが終了処理のロックを保持した状態で `fork()` しても、子が止まらずにこれらの呼び出しから `CPLAT_ERR_UNSUPPORTED` で戻ること (BL-002 の確認)。
+    1. 子で `cplat_shutdown_register()`、`cplat_shutdown_request_register()`、`cplat_internal_shutdown_relay_begin()`、`cplat_internal_cleanup_register()` がいずれも `CPLAT_ERR_UNSUPPORTED` を返すこと。さらに、親の別スレッドが終了処理のロックを保持した状態で `fork()` しても、子が止まらずにこれらの呼び出しから `CPLAT_ERR_UNSUPPORTED` で戻ること (BL-002 の確認)。
     2. 子が `exit()` で終了しても、親が登録した終了コールバックと内部の後始末が呼ばれないこと。
 
 ## 利用する app の結合を契約に合わせる変更
@@ -209,7 +213,7 @@ Table: リポジトリごとの変更対象
 
 | リポジトリ (サブモジュール) | 変更するファイル |
 |---|---|
-| `app/cplat` | `prod/libsrc/cplat/runtime/shutdown.c`、`prod/include/cplat/runtime/shutdown.h`、`prod/include/cplat/runtime/process.h`、`prod/include_internal/cplat/runtime/shutdown_relay.h`、`docs/prerequisites.md`、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`test/src/libcplatTest/runtime/processTest/processTest.cc`、`test/src/libcplatTest/runtime/shutdownTest/shutdownTest.cc`、`docs/prompts/current/261212-cplat-defect-suspects-backlog.md` |
+| `app/cplat` | `prod/libsrc/cplat/runtime/shutdown.c`、`prod/include/cplat/runtime/shutdown.h`、`prod/include/cplat/runtime/process.h`、`prod/include_internal/cplat/runtime/shutdown_relay.h`、`prod/include_internal/cplat/runtime/shutdown_internal.h`、`docs/prerequisites.md`、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`、`test/src/libcplatTest/runtime/processTest/processTest.cc`、`test/src/libcplatTest/runtime/shutdownTest/shutdownTest.cc`、`docs/prompts/current/261212-cplat-defect-suspects-backlog.md` |
 | `framework/testfw` | `libsrc/testfw_gtest_main/testfw_gtest_main.cc`、`libsrc/gtest_wrapmain/gtest_wrapmain.cc`、`docs/how-to-test.md`、`docs/how-to-mock.md` |
 | `app/porter` | `prod/src/cmd/tech-sample/tcpServer/tcpServer_linux.c` |
 
@@ -219,10 +223,11 @@ Table: 本案件で変更するファイルと変更内容
 
 | ファイル | 変更内容 |
 |---|---|
-| `app/cplat/prod/libsrc/cplat/runtime/shutdown.c` | `s_forked_child` と `shutdown_in_forked_child()` の追加、`shutdown_atfork_child()` での印の設定、`shutdown_atexit_callback()` での早期 return、登録 2 関数と `cplat_internal_shutdown_relay_begin()` での `CPLAT_ERR_UNSUPPORTED` 返却、`ensure_signal_worker()` とその呼び出し 3 か所の削除、中継の `relay_open_doorbell()` の作り直し呼び出しの削除とコメント更新 |
+| `app/cplat/prod/libsrc/cplat/runtime/shutdown.c` | `s_forked_child` と `shutdown_in_forked_child()` の追加、`shutdown_atfork_child()` での印の設定、`shutdown_atexit_callback()` での早期 return、登録 2 関数、`cplat_internal_shutdown_relay_begin()`、`cplat_internal_cleanup_register()` での `CPLAT_ERR_UNSUPPORTED` 返却、`ensure_signal_worker()` とその呼び出し 3 か所の削除、中継の `relay_open_doorbell()` の作り直し呼び出しの削除とコメント更新 |
 | `app/cplat/prod/include/cplat/runtime/shutdown.h` | `cplat_shutdown_register()` の `fork()` の子の契約の書き換え、2 つの登録関数の `@return` への `@ref CPLAT_ERR_UNSUPPORTED` の追加 |
 | `app/cplat/prod/include/cplat/runtime/process.h` | `cplat_process_run_sync()` と `cplat_process_run_shell_sync()` の `@return` / `@retval` への `CPLAT_ERR_UNSUPPORTED` の追加 |
 | `app/cplat/prod/include_internal/cplat/runtime/shutdown_relay.h` | `cplat_internal_shutdown_relay_begin()` の Doxygen への `CPLAT_ERR_UNSUPPORTED` の追記 |
+| `app/cplat/prod/include_internal/cplat/runtime/shutdown_internal.h` | `cplat_internal_cleanup_register()` の `@retval` への `CPLAT_ERR_UNSUPPORTED` の追加 |
 | `app/cplat/docs/prerequisites.md` | 「fork した子プロセス」節の契約の書き換えと、終了処理以外の cplat 関数は POSIX の `fork()` の規則に従う記述の追加 |
 | `app/cplat/docs/functional-spec/runtime.md` | 「前提と制約」への、終了処理の状態を引き継がない前提の追記 |
 | `app/cplat/docs/api-cheatsheet.md` | 登録 2 関数、`cplat_exit` / `exit`、および中継対象の同期の実行に対する `fork()` の子での振る舞いの追記 |
@@ -236,7 +241,7 @@ Table: 本案件で変更するファイルと変更内容
 | `app/cplat/docs/account-session-manual-verification.md` | 付録 `cplatverify` への `service-events` サブコマンド追加、M9・DLL 複製元・後始末からの `service-sample` 参照の完全除去 |
 | `app/cplat/docs/prompts/current/261212-cplat-defect-suspects-backlog.md` | BL-001 から BL-004 までの状態・継続経緯・最終状態の随時更新 |
 
-`app/cplat/prod/libsrc/cplat/runtime/process.c` の本体、`test/src/libcplatTest/exportTest/exportTest.cc`、および `mock_cplat` は変更しません。
+`app/cplat/prod/libsrc/cplat/runtime/process.c` の本体、`argparser.c`、`elevated_process.c`、`test/src/libcplatTest/exportTest/exportTest.cc`、および `mock_cplat` は変更しません。
 
 ## テストの追加と期待する結果
 
@@ -246,7 +251,7 @@ Table: 変更・追加・削除するテストと期待する結果
 |---|---|---|
 | `app/cplat/test/src/libcplatTest/runtime/shutdownTest` | 維持 | `test_forked_child_terminates_by_default_without_reregistration`: 親で終了要求コールバックを登録した後の子が `SIGTERM` を受けると、コールバックを呼ばずに `SIGTERM` の既定の動作で終了する |
 | `app/cplat/test/src/libcplatTest/runtime/shutdownTest` | 削除 | `test_forked_child_recreates_worker_on_reregistration`、`test_forked_child_reregistration_fails_when_worker_creation_fails`、`test_forked_child_defers_signal_while_relay_waiter_without_reregistration` |
-| `app/cplat/test/src/libcplatTest/runtime/shutdownTest` | 追加 | 親で終了処理を準備した後の子で、`cplat_shutdown_register()`、`cplat_shutdown_request_register()`、`cplat_internal_shutdown_relay_begin()` が `CPLAT_ERR_UNSUPPORTED` を返す。親の別スレッドが終了処理のロックを保持した状態で `fork()` しても子が停止しない |
+| `app/cplat/test/src/libcplatTest/runtime/shutdownTest` | 追加 | 親で終了処理を準備した後の子で、`cplat_shutdown_register()`、`cplat_shutdown_request_register()`、`cplat_internal_shutdown_relay_begin()`、`cplat_internal_cleanup_register()` が `CPLAT_ERR_UNSUPPORTED` を返す。親の別スレッドが終了処理のロックを保持した状態で `fork()` しても子が停止しない |
 | `app/cplat/test/src/libcplatTest/runtime/shutdownTest` | 追加 | 親で終了コールバックと内部の後始末を登録した後の子が `exit()` で終了しても、いずれも呼ばれない |
 | `app/cplat/test/src/libcplatTest/runtime/processTest` | 置換 | `EXPECT_EXIT` の 4 テストを廃止し、両 OS 共通の役 (`parent-relay`、`parent-plain`、`parent-deferred`、`parent-canceled`) による自己再起動テストへ統一する。各シナリオの終了コードと出力の期待は既存と同じ |
 | Linux の死亡テストを持つ 8 ディレクトリ | 回帰確認 | `threadsafe` 方式の下ですべて成功し、`.warn` が発生しない |
@@ -260,7 +265,7 @@ Table: 永続的に残す知見と反映先
 | `app/cplat/docs/prerequisites.md` | 終了処理の状態は実行ファイルを読み込んで始まったプロセスに属し子プロセスへ引き継がないこと、Linux で `exec` しない `fork()` の子の 3 つの振る舞い (シグナル、`exit()`、登録と中継)、およびそれ以外の cplat 関数の利用範囲は POSIX の `fork()` の規則に従うこと |
 | `app/cplat/docs/functional-spec/runtime.md` | 「前提と制約」に、終了処理の状態が子プロセスへ引き継がれない前提と、その他の利用範囲が OS の `fork` の規則に従うこと |
 | `app/cplat/docs/api-cheatsheet.md` | 公開 API の逆引きに、Linux で `exec` しない `fork()` の子で `CPLAT_ERR_UNSUPPORTED` となる関数と、`exit()` / `cplat_exit()` で親のコールバックが呼ばれないこと |
-| `shutdown.h`、`process.h`、`shutdown_relay.h`、`shutdown.c` のコメント | 公開・内部ヘッダーの契約と戻り値、および `shutdown_atfork_child()` が不可分の印を立てる理由と `relay_open_doorbell()` が初回作成専用である旨 |
+| `shutdown.h`、`process.h`、`shutdown_relay.h`、`shutdown_internal.h`、`shutdown.c` のコメント | 公開・内部ヘッダーの契約と戻り値、および `shutdown_atfork_child()` が不可分の印を立てる理由と `relay_open_doorbell()` が初回作成専用である旨 |
 | `app/porter/prod/src/cmd/tech-sample/tcpServer/tcpServer_linux.c` のコメント | 誤った `cplat_exit()` 回避理由の除去と、新契約に基づく `cplat_exit()` 使用理由 |
 | `framework/testfw/docs/how-to-test.md` | testfw の死亡テストが両 OS で実行ファイルを起動し直す方式であり、死亡の文より前の Arrange が親と子の両方で実行されること |
 | `framework/testfw/docs/how-to-mock.md` | 呼び出し口のガードの前提 2 点 (mock の生成と破棄はテスト本体スレッドのみ、別スレッドが消費する失敗注入はそのスレッド停止後に変更) |
@@ -269,10 +274,10 @@ Table: 永続的に残す知見と反映先
 
 ### 受入条件
 
-- Linux で `exec` しない `fork()` の子において、終了のシグナルは既定の動作で終了し、`exit()` と `cplat_exit()` は親のコールバックと内部の後始末を呼ばず、登録 2 関数と中継の対象の同期の実行はロックと `cplat_call_once()` に触れずに `CPLAT_ERR_UNSUPPORTED` を返すこと。
-- 親の別スレッドが終了処理のロックを保持した状態で `fork()` しても、子での登録と中継の開始が停止せずに `CPLAT_ERR_UNSUPPORTED` を返すこと。
+- Linux で `exec` しない `fork()` の子において、終了のシグナルは既定の動作で終了し、`exit()` と `cplat_exit()` は親のコールバックと内部の後始末を呼ばず、登録 2 関数、内部の後始末の登録 (`cplat_internal_cleanup_register()`)、および中継の対象の同期の実行はロックと `cplat_call_once()` に触れずに `CPLAT_ERR_UNSUPPORTED` を返すこと。
+- 親の別スレッドが終了処理のロックを保持した状態で `fork()` しても、子での登録 (内部の後始末の登録を含む) と中継の開始が停止せずに `CPLAT_ERR_UNSUPPORTED` を返すこと。
 - `shutdown.c` から `ensure_signal_worker()` とその呼び出し、および中継の `relay_open_doorbell()` の作り直しの呼び出しが削除されていること。
-- `shutdown.h`、`process.h`、`shutdown_relay.h`、`prerequisites.md`、`runtime.md`、`api-cheatsheet.md` の記載が実装と一致していること。
+- `shutdown.h`、`process.h`、`shutdown_relay.h`、`shutdown_internal.h`、`prerequisites.md`、`runtime.md`、`api-cheatsheet.md` の記載が実装と一致していること。
 - `framework/testfw` の 2 つの main で `death_test_style` の既定が `"threadsafe"` になり、`--gtest_death_test_style` の明示指定が優先されること。
 - `processTest` の中継の 4 シナリオが両 OS 共通の役で動作し、Linux の `EXPECT_EXIT` の 4 テストが削除されていること。
 - `tcpServer_linux.c` の子プロセスが `cplat_exit()` で終了し、誤った理由コメントが残っていないこと。
@@ -312,7 +317,7 @@ Table: 永続的に残す知見と反映先
 対策元 `app/cplat/docs/prompts/current/261212-cplat-defect-suspects-backlog.md` の状態は、第 1 ゲートの通過後から、スキルの手順に従って各時点で更新します。
 
 1. **対策元の状態更新 (設計時)**: 第 1 ゲート通過と本最終仕様の作成に伴い、BL-001 から BL-004 の下流文書と確定方針を対策元に追記し、実装対象の状態を更新する。
-2. **cplat の契約と実装の変更**: `shutdown.c`、`shutdown.h`、`process.h`、`shutdown_relay.h`、`prerequisites.md`、`runtime.md`、`api-cheatsheet.md` を同じまとまりで変更する。
+2. **cplat の契約と実装の変更**: `shutdown.c`、`shutdown.h`、`process.h`、`shutdown_relay.h`、`shutdown_internal.h`、`prerequisites.md`、`runtime.md`、`api-cheatsheet.md` を同じまとまりで変更する。
 3. **account-session の手動検証手順の更新**: `account-session-manual-verification.md` の付録に `service-events` を追加し、M9・DLL 複製元・後始末から `service-sample` の参照をすべて外す。
 4. **porter の tcpServer の更新**: `tcpServer_linux.c` の子の終了を `cplat_exit()` に改め、コメントを更新する。
 5. **testfw の変更**: `testfw_gtest_main.cc`、`gtest_wrapmain.cc`、`how-to-test.md`、`how-to-mock.md` を更新する。
