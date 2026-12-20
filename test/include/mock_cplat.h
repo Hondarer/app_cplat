@@ -304,6 +304,10 @@ MOCK_CPLAT_LINK_IMPL(cplat_file_flush)
 MOCK_CPLAT_LINK_IMPL(cplat_file_copy_security)
 MOCK_CPLAT_LINK_IMPL(cplat_file_close)
 
+// cplat/crt/file_id_internal.h (内部関数・hidden 可視性のため実関数への既定委譲なし)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_file_id_from_handle)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_file_id_equals)
+
 // cplat/crt/path.h
 MOCK_CPLAT_LINK_IMPL(cplat_path_is_absolute)
 MOCK_CPLAT_LINK_IMPL(cplat_path_normalize_sep)
@@ -553,6 +557,19 @@ MOCK_CPLAT_LINK_IMPL(cplat_prompt_dispose)
 MOCK_CPLAT_LINK_IMPL(cplat_prompt_readline_at)
 MOCK_CPLAT_LINK_IMPL(cplat_prompt_readline_with_initial_at)
 MOCK_CPLAT_LINK_IMPL(cplat_prompt_readline_fmt_at)
+
+// cplat/prompt/prompt_platform.h (内部関数・hidden 可視性のため実関数への既定委譲なし)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_is_tty)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_get_size)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_enter_raw)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_leave_raw)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_read_char)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_read_char_nb)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_init_cancelable)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_dispose)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_stop_input)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_is_input_canceled)
+MOCK_CPLAT_LINK_IMPL(prompt_platform_read_line)
 
 // cplat/runtime/abort.h
 MOCK_CPLAT_LINK_IMPL(cplat_abort_register)
@@ -873,6 +890,12 @@ MOCK_CPLAT_LINK_IMPL(cplat_sleep)
 #include <cplat/test/syslog_test.h>
 #include <cplat/prompt/prompt.h>
 #include <cplat/prompt/pinned_prompt.h>
+#if __has_include(<cplat/prompt/prompt_platform.h>)
+    #include <cplat/prompt/prompt_platform.h>
+#else
+/* 他 app のビルドでは app/cplat/prod/include_internal が探索パスに入らないため前方宣言で受ける。 */
+struct prompt_platform_context;
+#endif
 #if defined(PLATFORM_WINDOWS)
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/process_priority_windows.h>
@@ -2586,6 +2609,14 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_file_copy_security, (const char *, const char *, cplat_error *));
     MOCK_METHOD(int, cplat_file_close, (cplat_file *, cplat_error *));
 
+    // cplat/crt/file_id_internal.h (内部関数・hidden 可視性のため実関数への既定委譲なし。各テストが ON_CALL で動作を設定する)
+#if defined(PLATFORM_LINUX)
+    MOCK_METHOD(int, cplat_internal_file_id_from_handle, (int, cplat_file_id *, cplat_error *));
+#elif defined(PLATFORM_WINDOWS)
+    MOCK_METHOD(int, cplat_internal_file_id_from_handle, (HANDLE, cplat_file_id *, cplat_error *));
+#endif /* PLATFORM_ */
+    MOCK_METHOD(int, cplat_internal_file_id_equals, (const cplat_file_id *, const cplat_file_id *));
+
     // cplat/crt/path.h
     MOCK_METHOD(int, cplat_path_is_absolute, (const char *));
     MOCK_METHOD(char *, cplat_path_normalize_sep, (char *));
@@ -2860,6 +2891,19 @@ class Mock_cplat
                 (cplat_prompt *, cplat_line_buffer *, const char *, const char *, const char *, int));
     MOCK_METHOD(int, cplat_prompt_readline_fmt_at,
                 (cplat_prompt *, cplat_line_buffer *, const char *, int, const char *, va_list));
+
+    // cplat/prompt/prompt_platform.h (内部関数・hidden 可視性のため実関数への既定委譲なし。各テストが ON_CALL で動作を設定する)
+    MOCK_METHOD(int, prompt_platform_is_tty, ());
+    MOCK_METHOD(void, prompt_platform_get_size, (int *, int *));
+    MOCK_METHOD(int, prompt_platform_enter_raw, (prompt_platform_context *));
+    MOCK_METHOD(int, prompt_platform_leave_raw, (prompt_platform_context *));
+    MOCK_METHOD(int, prompt_platform_read_char, (prompt_platform_context *));
+    MOCK_METHOD(int, prompt_platform_read_char_nb, (prompt_platform_context *));
+    MOCK_METHOD(int, prompt_platform_init_cancelable, (prompt_platform_context *));
+    MOCK_METHOD(void, prompt_platform_dispose, (prompt_platform_context *));
+    MOCK_METHOD(int, prompt_platform_stop_input, (prompt_platform_context *));
+    MOCK_METHOD(int, prompt_platform_is_input_canceled, (const prompt_platform_context *));
+    MOCK_METHOD(int, prompt_platform_read_line, (prompt_platform_context *, cplat_line_buffer *, size_t));
 
     // cplat/runtime/abort.h
     MOCK_METHOD(int, cplat_abort_register, (cplat_abort_fn, void *));

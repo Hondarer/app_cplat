@@ -15,21 +15,96 @@
 #endif /* PLATFORM_ */
 
 #include <cerrno>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <string>
 
 using testing::_;
+using testing::Invoke;
 using testing::NiceMock;
 using testing::StrEq;
+
+namespace
+{
+// file_id.c は fileIdTest だけが TEST_SRCS に指定するため、
+// 両 OS で volume と index の 16 バイトを比較する補助手順をここに持つ。
+int compare_file_id_for_test(const cplat_file_id *left, const cplat_file_id *right)
+{
+    if (left == nullptr || right == nullptr)
+    {
+        return 0;
+    }
+    if (left->volume != right->volume)
+    {
+        return 0;
+    }
+    if (std::memcmp(left->index, right->index, sizeof(left->index)) != 0)
+    {
+        return 0;
+    }
+    return 1;
+}
+
+#if defined(PLATFORM_WINDOWS)
+int query_file_id_from_handle_for_test(HANDLE handle, cplat_file_id *id_out, cplat_error *detail_out)
+{
+    FILE_ID_INFO file_id_info;
+
+    if (GetFileInformationByHandleEx(handle, FileIdInfo, &file_id_info, static_cast<DWORD>(sizeof(file_id_info))))
+    {
+        id_out->volume = file_id_info.VolumeSerialNumber;
+        std::memcpy(id_out->index, file_id_info.FileId.Identifier, sizeof(id_out->index));
+        cplat_error_clear(detail_out);
+        return CPLAT_OK;
+    }
+
+    const DWORD error_code = GetLastError();
+    if (error_code == ERROR_NOT_SUPPORTED || error_code == ERROR_INVALID_PARAMETER)
+    {
+        BY_HANDLE_FILE_INFORMATION info;
+        if (GetFileInformationByHandle(handle, &info))
+        {
+            const uint64_t index_value =
+                (static_cast<uint64_t>(info.nFileIndexHigh) << 32) | static_cast<uint64_t>(info.nFileIndexLow);
+            id_out->volume = static_cast<uint64_t>(info.dwVolumeSerialNumber);
+            std::memcpy(&id_out->index[0], &index_value, sizeof(index_value));
+            std::memset(&id_out->index[sizeof(index_value)], 0, sizeof(id_out->index) - sizeof(index_value));
+            cplat_error_clear(detail_out);
+            return CPLAT_OK;
+        }
+        cplat_error_capture_windows_error(detail_out, static_cast<unsigned long>(GetLastError()));
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    cplat_error_capture_windows_error(detail_out, static_cast<unsigned long>(error_code));
+    if (error_code == ERROR_ACCESS_DENIED)
+    {
+        return CPLAT_ERR_PERMISSION_DENIED;
+    }
+    return CPLAT_ERR_UNKNOWN;
+}
+#endif /* PLATFORM_WINDOWS */
+} // namespace
 
 class pathIdentityTest : public testing::Test
 {
   protected:
+    NiceMock<Mock_cplat> mock_cplat_;
+
     // [サブ手順 名前=pathIdentityTest.SetUp]
     void SetUp() override
     {
         std::error_code ec;
+
+        // [状態] - cplat_internal_file_id_equals() の既定動作にこのテストの比較補助手順を設定する。
+        ON_CALL(mock_cplat_, cplat_internal_file_id_equals(_, _))
+            .WillByDefault(Invoke(compare_file_id_for_test));
+#if defined(PLATFORM_WINDOWS)
+        // [状態] - Windows では cplat_internal_file_id_from_handle() の既定動作に実ハンドル照会の補助手順を設定する。
+        ON_CALL(mock_cplat_, cplat_internal_file_id_from_handle(_, _, _))
+            .WillByDefault(Invoke(query_file_id_from_handle_for_test));
+#endif /* PLATFORM_WINDOWS */
 
         work_dir_ =
             std::string("pathIdentityTest_work_") + testing::UnitTest::GetInstance()->current_test_info()->name();
@@ -544,10 +619,9 @@ TEST_F(pathIdentityTest, opens_with_attribute_query_access_and_all_share_modes)
                                           nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
         .Times(
             2); // [Pre-Assert確認_正常系] - CreateFileW() がアクセス権 0、すべての共有、OPEN_EXISTING、FILE_FLAG_BACKUP_SEMANTICS を指定して 2 回呼び出されること。
-    EXPECT_CALL(mock_windows, GetFileInformationByHandleEx(_, _, _, _, FileIdInfo, _,
-                                                           static_cast<DWORD>(sizeof(FILE_ID_INFO))))
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(_, _, _))
         .Times(
-            2); // [Pre-Assert確認_正常系] - GetFileInformationByHandleEx() が FileIdInfo と FILE_ID_INFO の大きさを指定して 2 回呼び出されること。
+            2); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。(OS 照会の引数と回数は fileIdTest で確認する)
 
     // Act
     const int rc = cplat_path_is_same_file(
@@ -651,7 +725,7 @@ TEST_F(pathIdentityTest, create_file_other_failure_returns_unknown)
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
 
-// GetFileInformationByHandleEx() が ERROR_ACCESS_DENIED で失敗した場合に CPLAT_ERR_PERMISSION_DENIED を返し、ハンドルを閉じることの確認 (Windows)
+// cplat_internal_file_id_from_handle() が CPLAT_ERR_PERMISSION_DENIED で失敗した場合にエラーを返し、ハンドルを閉じることの確認 (Windows)
 // [サブ手順参照 名前=pathIdentityTest.SetUp]
 TEST_F(pathIdentityTest, get_file_id_access_denied_returns_permission_denied)
 {
@@ -661,14 +735,14 @@ TEST_F(pathIdentityTest, get_file_id_access_denied_returns_permission_denied)
     cplat_error detail;
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - GetFileInformationByHandleEx() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetFileInformationByHandleEx() から、最終エラーに ERROR_ACCESS_DENIED を設定して FALSE を返す。
-    EXPECT_CALL(mock_windows, GetFileInformationByHandleEx(_, _, _, _, _, _, _))
+    // [Pre-Assert確認_異常系] - cplat_internal_file_id_from_handle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - detail に ERROR_ACCESS_DENIED を記録して CPLAT_ERR_PERMISSION_DENIED を返す。
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(_, _, _))
         .WillOnce(
-            [](const char *, int, const char *, HANDLE, FILE_INFO_BY_HANDLE_CLASS, LPVOID, DWORD)
+            [](HANDLE, cplat_file_id *, cplat_error *detail_out)
             {
-                SetLastError(ERROR_ACCESS_DENIED);
-                return FALSE;
+                cplat_error_capture_windows_error(detail_out, static_cast<unsigned long>(ERROR_ACCESS_DENIED));
+                return CPLAT_ERR_PERMISSION_DENIED;
             });
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
         .Times(1); // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出され、開いたハンドルを閉じること。
@@ -686,7 +760,7 @@ TEST_F(pathIdentityTest, get_file_id_access_denied_returns_permission_denied)
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
 
-// GetFileInformationByHandleEx() がそのほかのエラーで失敗した場合に CPLAT_ERR_UNKNOWN を返し、ハンドルを閉じることの確認 (Windows)
+// cplat_internal_file_id_from_handle() がそのほかのエラーで失敗した場合に CPLAT_ERR_UNKNOWN を返し、ハンドルを閉じることの確認 (Windows)
 // [サブ手順参照 名前=pathIdentityTest.SetUp]
 TEST_F(pathIdentityTest, get_file_id_other_failure_returns_unknown)
 {
@@ -696,14 +770,14 @@ TEST_F(pathIdentityTest, get_file_id_other_failure_returns_unknown)
     cplat_error detail;
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - GetFileInformationByHandleEx() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetFileInformationByHandleEx() から、最終エラーに ERROR_GEN_FAILURE (切り替えの対象外のエラー) を設定して FALSE を返す。
-    EXPECT_CALL(mock_windows, GetFileInformationByHandleEx(_, _, _, _, _, _, _))
+    // [Pre-Assert確認_異常系] - cplat_internal_file_id_from_handle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - detail に ERROR_GEN_FAILURE を記録して CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(_, _, _))
         .WillOnce(
-            [](const char *, int, const char *, HANDLE, FILE_INFO_BY_HANDLE_CLASS, LPVOID, DWORD)
+            [](HANDLE, cplat_file_id *, cplat_error *detail_out)
             {
-                SetLastError(ERROR_GEN_FAILURE);
-                return FALSE;
+                cplat_error_capture_windows_error(detail_out, static_cast<unsigned long>(ERROR_GEN_FAILURE));
+                return CPLAT_ERR_UNKNOWN;
             });
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
         .Times(1); // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出され、開いたハンドルを閉じること。

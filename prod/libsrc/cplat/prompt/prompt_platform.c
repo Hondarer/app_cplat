@@ -4,7 +4,7 @@
  *  @brief          プロンプトの端末判定と取得・復元を共通化します。
  *******************************************************************************
  */
-#include "prompt_platform.h"
+#include <cplat/prompt/prompt_platform.h>
 #include <cplat/console/console.h>
 #include <cplat/crt/unistd.h>
 

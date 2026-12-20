@@ -2,6 +2,37 @@
 
 #include <cstring>
 
+namespace
+{
+// file_id.c は fileIdTest だけが TEST_SRCS に指定するため、
+// このテストでは volume と index の 16 バイトを比べる補助手順を mock_cplat の ON_CALL に設定する。
+int compare_file_id_for_test(const cplat_file_id *left, const cplat_file_id *right)
+{
+    if (left == nullptr || right == nullptr)
+    {
+        return 0;
+    }
+    if (left->volume != right->volume)
+    {
+        return 0;
+    }
+    if (std::memcmp(left->index, right->index, sizeof(left->index)) != 0)
+    {
+        return 0;
+    }
+    return 1;
+}
+
+#if defined(PLATFORM_LINUX)
+void set_file_id_for_test(cplat_file_id *id_out, uint64_t volume, uint64_t index)
+{
+    id_out->volume = volume;
+    std::memcpy(&id_out->index[0], &index, sizeof(index));
+    std::memset(&id_out->index[sizeof(index)], 0, sizeof(id_out->index) - sizeof(index));
+}
+#endif /* PLATFORM_LINUX */
+} // namespace
+
 class fileTest : public fileTestFixture
 {
 };
@@ -355,21 +386,24 @@ TEST_F(fileTest, write_then_reopen_appends)
 TEST_F(fileTest, file_id_matches_between_handle_and_path)
 {
     // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
     cplat_file file;
     cplat_file_id handle_id;
     cplat_file_id path_id;
 
     cplat_file_init(&file); // [状態] - 未オープンのハンドルを用意する。
+    ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _))
+        .WillByDefault(testing::Invoke(compare_file_id_for_test));
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - fstat() が kFakeFd を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fstat() から、volume 11、index 22 を設定して 0 を返す。
-    EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, kFakeFd, _))
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が kFakeFd を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_file_id_from_handle() から、volume 11、index 22 を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeFd, _, _))
         .WillOnce(
-            [](const char *, int, const char *, int, struct stat *st)
+            [](int, cplat_file_id *id_out, cplat_error *)
             {
-                fill_stat(st, 0, 11, 22);
-                return 0;
+                set_file_id_for_test(id_out, 11U, 22U);
+                return CPLAT_OK;
             });
     // [Pre-Assert確認_正常系] - stat() が kPath と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、volume 11、index 22 を設定して 0 を返す。
@@ -407,21 +441,24 @@ TEST_F(fileTest, file_id_matches_between_handle_and_path)
 TEST_F(fileTest, file_id_differs_when_path_stat_differs)
 {
     // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
     cplat_file file;
     cplat_file_id handle_id;
     cplat_file_id path_id;
 
     cplat_file_init(&file); // [状態] - 未オープンのハンドルを用意する。
+    ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _))
+        .WillByDefault(testing::Invoke(compare_file_id_for_test));
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - fstat() が kFakeFd を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fstat() から、volume 11、index 22 を設定して 0 を返す。
-    EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, kFakeFd, _))
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が kFakeFd を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_file_id_from_handle() から、volume 11、index 22 を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeFd, _, _))
         .WillOnce(
-            [](const char *, int, const char *, int, struct stat *st)
+            [](int, cplat_file_id *id_out, cplat_error *)
             {
-                fill_stat(st, 0, 11, 22);
-                return 0;
+                set_file_id_for_test(id_out, 11U, 22U);
+                return CPLAT_OK;
             });
     // [Pre-Assert確認_正常系] - stat() が kPath と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、ハンドル側と異なる index 33 を設定して 0 を返す。

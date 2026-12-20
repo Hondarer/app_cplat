@@ -306,9 +306,10 @@ TEST_F(fileIdTest, from_handle_file_id_info_success_on_windows)
     (void)std::memset(&id, 0xFF, sizeof(id)); // ゴミ値で初期化
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - GetFileInformationByHandleEx() が FileIdInfo を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - GetFileInformationByHandleEx() が FileIdInfo と FILE_ID_INFO の大きさを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - VolumeSerialNumber 0x11223344、FileId に 16 バイトの値を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, GetFileInformationByHandleEx(_, _, _, kFakeHandle, FileIdInfo, _, _))
+    EXPECT_CALL(mock_windows, GetFileInformationByHandleEx(_, _, _, kFakeHandle, FileIdInfo, _,
+                                                           static_cast<DWORD>(sizeof(FILE_ID_INFO))))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, FILE_INFO_BY_HANDLE_CLASS, LPVOID info, DWORD)
             {

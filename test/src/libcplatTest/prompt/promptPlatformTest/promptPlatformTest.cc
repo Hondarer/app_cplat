@@ -1,6 +1,6 @@
 #include <testfw.h>
 #include <mock_cplat.h>
-#include "prompt_platform.h"
+#include <cplat/prompt/prompt_platform.h>
 
 namespace
 {

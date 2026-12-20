@@ -4,7 +4,7 @@
  */
 
 #include <cplat/prompt/prompt_edit.h>
-#include "prompt_platform.h"
+#include <cplat/prompt/prompt_platform.h>
 
 #include <cplat/base/char_code.h>
 #include <cplat/base/macro.h>

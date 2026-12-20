@@ -1,4 +1,6 @@
 # テスト対象のソース ファイル
+# 端末処理の直接試験は promptPlatformTest / promptLinuxTest / promptWindowsTest が担い、
+# このテストでは mock_cplat の内部関数 mock で端末依存を置き換えて pinned_prompt.c を試験する。
 TEST_SRCS := \
 	$(MYAPP_DIR)/prod/libsrc/cplat/prompt/pinned_prompt.c
 
@@ -9,5 +11,3 @@ ADD_SRCS := \
 
 # ライブラリの指定
 LIBS += mock_libc mock_cplat
-
-INCDIR += $(MYAPP_DIR)/prod/libsrc/cplat/prompt

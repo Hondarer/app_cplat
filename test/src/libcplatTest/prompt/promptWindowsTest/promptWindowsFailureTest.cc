@@ -1,7 +1,7 @@
 #include <testfw.h>
 #include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
-#include "prompt_platform.h"
+#include <cplat/prompt/prompt_platform.h>
 #if defined(PLATFORM_WINDOWS)
     #include <mock_windows.h>
     #include "prompt_windows.inject.h"

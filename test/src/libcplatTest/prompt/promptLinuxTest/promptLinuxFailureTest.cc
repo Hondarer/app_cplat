@@ -1,7 +1,7 @@
 #include <testfw.h>
 #include "../promptTestLine.h"
 #include <mock_cplat.h>
-#include "prompt_platform.h"
+#include <cplat/prompt/prompt_platform.h>
 #if defined(PLATFORM_LINUX)
     #include <mock_termios.h>
     #include <mock_signal.h>

@@ -14,7 +14,10 @@
 
 #if defined(PLATFORM_LINUX)
 
+    #include <chrono>
     #include <signal.h>
+    #include <sys/ioctl.h>
+    #include <thread>
     #include <unistd.h>
 
     #include "prompt_linux.inject.h"
@@ -649,6 +652,163 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_limit_exceeded)
 
     // [確認_異常系] - 6 回目の prompt_platform_read_line() の戻り値が CPLAT_ERR_EOF であること。
     EXPECT_EQ(CPLAT_ERR_EOF, prompt_platform_read_line(&handle_, &buf, 5U));
+}
+
+namespace
+{
+
+bool wait_for_stdin_pipe_drained(const int timeout_ms)
+{
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+
+    for (;;)
+    {
+        int pending = -1;
+
+        if ((ioctl)(STDIN_FILENO, FIONREAD, &pending) == 0 && pending == 0)
+        {
+            return true;
+        }
+
+        if (std::chrono::steady_clock::now() >= deadline)
+        {
+            return false;
+        }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+}
+
+} // namespace
+
+// prompt_platform_get_size が ioctl の正常値、失敗、0 幅/0 高さを 80x24 へ補正することの確認
+TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
+{
+    // Arrange
+    NiceMock<Mock_ioctl> mock_ioctl;
+    struct winsize valid_size = {};
+    struct winsize zero_size = {};
+    struct winsize col_only_size = {};
+    valid_size.ws_col = 120U;
+    valid_size.ws_row = 40U;
+    col_only_size.ws_col = 80U;
+    col_only_size.ws_row = 0U;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 4 回呼び出されること。
+    // [Pre-Assert手順] - 120x40、失敗 (-1)、0x0、80x0 の順に返す。
+    EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
+        .WillOnce(DoAll(testing::Invoke([valid_size](const char *, int, const char *, int, unsigned long, void *out)
+                                        { *static_cast<struct winsize *>(out) = valid_size; }),
+                        Return(0)))
+        .WillOnce(Return(-1))
+        .WillOnce(DoAll(testing::Invoke([zero_size](const char *, int, const char *, int, unsigned long, void *out)
+                                        { *static_cast<struct winsize *>(out) = zero_size; }),
+                        Return(0)))
+        .WillOnce(DoAll(testing::Invoke([col_only_size](const char *, int, const char *, int, unsigned long, void *out)
+                                        { *static_cast<struct winsize *>(out) = col_only_size; }),
+                        Return(0)));
+
+    // Act
+    int valid_cols = 0;
+    int valid_rows = 0;
+    int fail_cols = 0;
+    int fail_rows = 0;
+    int zero_cols = 0;
+    int zero_rows = 0;
+    int row_zero_cols = 0;
+    int row_zero_rows = 0;
+    prompt_platform_get_size(&valid_cols, &valid_rows);
+    prompt_platform_get_size(&fail_cols, &fail_rows);
+    prompt_platform_get_size(&zero_cols, &zero_rows);
+    prompt_platform_get_size(&row_zero_cols, &row_zero_rows);
+
+    // Assert
+    EXPECT_EQ(120, valid_cols);   // [確認_正常系] - valid_cols が 120 であること。
+    EXPECT_EQ(40, valid_rows);    // [確認_正常系] - valid_rows が 40 であること。
+    EXPECT_EQ(80, fail_cols);     // [確認_異常系] - fail_cols が 80 であること。
+    EXPECT_EQ(24, fail_rows);     // [確認_異常系] - fail_rows が 24 であること。
+    EXPECT_EQ(80, zero_cols);     // [確認_異常系] - zero_cols が 80 であること。
+    EXPECT_EQ(24, zero_rows);     // [確認_異常系] - zero_rows が 24 であること。
+    EXPECT_EQ(80, row_zero_cols); // [確認_異常系] - row_zero_cols が 80 であること。
+    EXPECT_EQ(24, row_zero_rows); // [確認_異常系] - row_zero_rows が 24 であること。
+}
+
+// 実パイプと別スレッドで read_line の部分行待機と read_char_nb の待機が解除され stdin を閉じないことの確認
+TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb_without_closing_stdin)
+{
+    int saved_stdin = dup(STDIN_FILENO);
+    ASSERT_NE(-1, saved_stdin); // [状態確認] - saved_stdin が -1 以外であること。
+    int stdin_pipe[2] = {-1, -1};
+    ASSERT_EQ(0, pipe(stdin_pipe)); // [状態確認] - pipe() の戻り値が 0 であること。
+
+    if (dup2(stdin_pipe[0], STDIN_FILENO) < 0)
+    {
+        close(stdin_pipe[0]);
+        close(stdin_pipe[1]);
+        close(saved_stdin);
+        FAIL() << "dup2 failed";
+    }
+
+    // 1 回目: 部分行 ("partial") 消費後、poll 待機中の read_line を別スレッドから解除する
+    prompt_platform_context line_ctx = {};
+    ASSERT_EQ(0, prompt_platform_init_cancelable(&line_ctx)); // [状態確認] - 中止用パイプを生成できること。
+    static const char kPartial[] = "partial";
+    ASSERT_EQ(static_cast<ssize_t>(sizeof(kPartial) - 1U),
+              write(stdin_pipe[1], kPartial, sizeof(kPartial) - 1U)); // [状態確認] - 部分行を書き込めること。
+
+    bool line_drained = false;
+    int line_stop_ret = CPLAT_ERR_UNKNOWN;
+    std::thread line_stopper(
+        [&]()
+        {
+            line_drained = wait_for_stdin_pipe_drained(2000);
+            line_stop_ret = prompt_platform_stop_input(&line_ctx);
+        });
+    PromptTestLine line_out(32U, "dirty");
+    int line_ret = prompt_platform_read_line(&line_ctx, &line_out, 32U);
+    line_stopper.join();
+    prompt_platform_dispose(&line_ctx);
+
+    EXPECT_TRUE(line_drained);          // [状態確認] - line_drained が true であること。
+    EXPECT_EQ(CPLAT_OK, line_stop_ret); // [確認_正常系] - line_stop_ret が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, line_ret); // [確認_正常系] - 別スレッド停止で read_line が CANCELED を返すこと。
+    EXPECT_STREQ("", line_out.data);         // [確認_正常系] - line_out が "" であること。
+
+    // 2 回目: read_char / read_char_nb 待機中を別スレッドから解除する
+    prompt_platform_context nb_ctx = {};
+    ASSERT_EQ(0, prompt_platform_init_cancelable(&nb_ctx)); // [状態確認] - 中止用パイプを生成できること。
+    const unsigned char prefix = 'a';
+    ASSERT_EQ(static_cast<ssize_t>(1), write(stdin_pipe[1], &prefix, 1U)); // [状態確認] - 先頭バイトを書き込めること。
+
+    int first_ch = prompt_platform_read_char(&nb_ctx);
+    EXPECT_EQ(static_cast<int>('a'), first_ch); // [確認_正常系] - 先頭バイト 'a' を読み取れること。
+
+    int nb_stop_ret = CPLAT_ERR_UNKNOWN;
+    std::thread nb_stopper(
+        [&]()
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            nb_stop_ret = prompt_platform_stop_input(&nb_ctx);
+        });
+    int nb_ch = prompt_platform_read_char_nb(&nb_ctx);
+    nb_stopper.join();
+    prompt_platform_dispose(&nb_ctx);
+
+    EXPECT_EQ(CPLAT_OK, nb_stop_ret);          // [確認_正常系] - nb_stop_ret が CPLAT_OK であること。
+    EXPECT_EQ(PROMPT_PLATFORM_CANCELED, nb_ch); // [確認_正常系] - 別スレッド停止で read_char_nb が CANCELED を返すこと。
+
+    // dispose 後も標準入力 FD は閉じられていないこと
+    unsigned char marker = 'Z';
+    ASSERT_EQ(static_cast<ssize_t>(1), write(stdin_pipe[1], &marker, 1U)); // [状態確認] - marker を書き込めること。
+    unsigned char read_back = 0;
+    EXPECT_EQ(static_cast<ssize_t>(1), read(STDIN_FILENO, &read_back, 1U)); // [確認_正常系] - stdin が開いたままであること。
+    EXPECT_EQ('Z', static_cast<char>(read_back));                           // [確認_正常系] - read_back が 'Z' であること。
+
+    close(stdin_pipe[0]);
+    close(stdin_pipe[1]);
+    (void)dup2(saved_stdin, STDIN_FILENO);
+    close(saved_stdin);
 }
 
 #endif /* PLATFORM_LINUX */

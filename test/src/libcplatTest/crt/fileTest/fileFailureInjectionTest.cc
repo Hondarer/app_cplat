@@ -94,21 +94,25 @@ TEST_F(fileFailureInjectionTest, get_size_reports_errno_when_fstat_fails)
 // [サブ手順参照 名前=fileFailureInjectionTest.TearDown]
 
 // ファイル識別の取得に失敗した場合に errno が通知されることの確認
-// Windows の cplat_file_get_id は GetFileInformationByHandle を使うため、この失敗経路は Linux のみに存在する
+// file_id.c は fileIdTest が担当するため、ここでは cplat_internal_file_id_from_handle の失敗を注入して伝達を確認する
 // [サブ手順参照 名前=fileFailureInjectionTest.SetUp]
 TEST_F(fileFailureInjectionTest, get_id_reports_errno_when_fstat_fails)
 {
     // Arrange
-    NiceMock<Mock_sys_stat> mock_sys_stat;
+    NiceMock<Mock_cplat> mock_cplat;
     cplat_file_id id = {};
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - fstat() から 1 回目は errno に EBADF を設定して -1 を返し、以降は libc の処理へ委譲する。
-    EXPECT_CALL(mock_sys_stat, fstat(_, _, _, _, _))
-        .WillOnce(DoAll(Assign(&errno, EBADF), Return(-1)))
-        .WillRepeatedly(DoDefault());
+    // [Pre-Assert確認_異常系] - cplat_internal_file_id_from_handle() が kFakeFd を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_file_id_from_handle() から、detail に EBADF を設定して CPLAT_ERR_UNKNOWN を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeFd, _, _))
+        .WillOnce(
+            [](int, cplat_file_id *, cplat_error *detail_out)
+            {
+                cplat_error_capture_errno(detail_out, EBADF);
+                return CPLAT_ERR_UNKNOWN;
+            });
 
     // Act
     int actual_ret = cplat_file_get_id(&file_, &id, &detail); // [手順] - cplat_file_get_id() を呼び出す。

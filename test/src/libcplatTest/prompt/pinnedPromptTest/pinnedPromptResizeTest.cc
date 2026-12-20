@@ -1,42 +1,20 @@
 #include <testfw.h>
 #include <cplat/base/platform.h>
-#if defined(PLATFORM_LINUX)
-    #include <mock_ioctl.h>
-    #include <mock_poll.h>
-    #include <mock_signal.h>
-    #include <mock_termios.h>
-    #include <mock_unistd.h>
-    #include <errno.h>
-    #include <fcntl.h>
-    #include <poll.h>
-    #include <sys/ioctl.h>
-    #include <unistd.h>
-#elif defined(PLATFORM_WINDOWS)
-    #include <mock_windows.h>
-#endif
 #include <mock_cplat.h>
 #include <mock_stdio.h>
 #include <cplat/base/result.h>
 #include <cplat/prompt/pinned_prompt.h>
+#include <cplat/prompt/prompt_platform.h>
 
 #include "pinned_prompt.inject.h"
-#include "prompt_platform.h"
+#include "pinnedPromptTestSupport.h"
 
-#include <chrono>
-#include <memory>
 #include <string>
-#include <thread>
 #include <tuple>
 
 using testing::_;
-using testing::DoAll;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
-using testing::ReturnArg;
-using testing::SaveArg;
-using testing::SetArgPointee;
-using testing::SetArrayArgument;
 
 class pinnedPromptResizeTest : public testing::TestWithParam<std::tuple<int, int, int>>
 {
@@ -46,48 +24,18 @@ class pinnedPromptResizeTest : public testing::TestWithParam<std::tuple<int, int
 TEST_P(pinnedPromptResizeTest, redraws_only_when_dimensions_change)
 {
     // Arrange
-    cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr); // [状態] - ハンドルを用意する。
-    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
+    PinnedPromptPlatformMock platform;
     const int cols = std::get<0>(GetParam());
     const int rows = std::get<1>(GetParam());
     const int redraws = std::get<2>(GetParam());
+    platform.set_size(cols, rows);
+    cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr); // [状態] - ハンドルを用意する。
+    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
     test_pinned_prompt_render_state(screen, 1, 1, 0, 0, "test> ", "h", "", "", "", "");
     test_pinned_prompt_set_internal_state(screen, 80, 24, 22, 1, 0, 0, 1U, 0U);
     NiceMock<Mock_stdio> mock_stdio;
-#if defined(PLATFORM_LINUX)
-    NiceMock<Mock_ioctl> mock_platform;
-    struct winsize size = {};
-    size.ws_col = static_cast<unsigned short>(cols);
-    size.ws_row = static_cast<unsigned short>(rows);
-#elif defined(PLATFORM_WINDOWS)
-    NiceMock<Mock_windows> mock_platform;
-    HANDLE out_handle = (HANDLE)0x1234;
-#endif
 
     // Pre-Assert
-#if defined(PLATFORM_LINUX)
-    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
-    EXPECT_CALL(mock_platform, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
-        .WillRepeatedly(DoAll(Invoke([size](const char *, int, const char *, int, unsigned long, void *arg)
-                                     { *static_cast<struct winsize *>(arg) = size; }),
-                              Return(0)));
-#elif defined(PLATFORM_WINDOWS)
-    // [Pre-Assert確認_正常系] - GetStdHandle() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - ダミーの出力ハンドルを返す。
-    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
-    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
-    EXPECT_CALL(mock_platform, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
-        .WillRepeatedly(
-            [cols, rows](const char *, int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
-            {
-                *info = {};
-                info->srWindow.Right = static_cast<SHORT>(cols - 1);
-                info->srWindow.Bottom = static_cast<SHORT>(rows - 1);
-                return TRUE;
-            });
-#endif
     // [状態] - fflush() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_stdio, fflush(_, _, _, stdout)).WillByDefault(Return(0));
     // [Pre-Assert確認_正常系] - サイズ不変では 0 回、幅または高さが変わる場合だけ 1 回、描画出力を flush すること。
@@ -109,47 +57,17 @@ TEST_P(pinnedPromptResizeTest, redraws_only_when_dimensions_change)
 TEST_P(pinnedPromptResizeTest, typing_preserves_fixed_area)
 {
     // Arrange
-    cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr); // [状態] - ハンドルを用意する。
-    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
+    PinnedPromptPlatformMock platform;
     const int cols = std::get<0>(GetParam());
     const int rows = std::get<1>(GetParam());
+    platform.set_size(cols, rows);
+    cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr); // [状態] - ハンドルを用意する。
+    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
     test_pinned_prompt_render_state(screen, 1, 1, 1, 1, "test> ", "h", "", "", "", "");
     test_pinned_prompt_set_internal_state(screen, cols, rows, 22, 1, 1, 1, 1U, 0U);
     NiceMock<Mock_stdio> mock_stdio;
-#if defined(PLATFORM_LINUX)
-    NiceMock<Mock_ioctl> mock_platform;
-    struct winsize size = {};
-    size.ws_col = static_cast<unsigned short>(cols);
-    size.ws_row = static_cast<unsigned short>(rows);
-#elif defined(PLATFORM_WINDOWS)
-    NiceMock<Mock_windows> mock_platform;
-    HANDLE out_handle = (HANDLE)0x1234;
-#endif
 
     // Pre-Assert
-#if defined(PLATFORM_LINUX)
-    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
-    EXPECT_CALL(mock_platform, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
-        .WillRepeatedly(DoAll(Invoke([size](const char *, int, const char *, int, unsigned long, void *arg)
-                                     { *static_cast<struct winsize *>(arg) = size; }),
-                              Return(0)));
-#elif defined(PLATFORM_WINDOWS)
-    // [Pre-Assert確認_正常系] - GetStdHandle() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - ダミーの出力ハンドルを返す。
-    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
-    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
-    EXPECT_CALL(mock_platform, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
-        .WillRepeatedly(
-            [cols, rows](const char *, int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
-            {
-                *info = {};
-                info->srWindow.Right = static_cast<SHORT>(cols - 1);
-                info->srWindow.Bottom = static_cast<SHORT>(rows - 1);
-                return TRUE;
-            });
-#endif
     int separator_draws = 0;
     const int separators = rows >= 3 ? 2 : 1;
     ON_CALL(mock_stdio, printf(_, _, testing::StrEq("pinned_prompt_render_separator"), _))
@@ -210,51 +128,22 @@ TEST_P(pinnedPromptResizeTest, typing_preserves_fixed_area)
     test_pinned_prompt_set_tty(screen, 0);
     cplat_pinned_prompt_dispose(screen);
 }
+
 // UTF-8 の入力途中には描画せず、完成後に描画することの確認
 TEST_P(pinnedPromptResizeTest, utf8_renders_only_complete_characters)
 {
     // Arrange
-    cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr); // [状態] - ハンドルを用意する。
-    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
+    PinnedPromptPlatformMock platform;
     const int cols = std::get<0>(GetParam());
     const int rows = std::get<1>(GetParam());
+    platform.set_size(cols, rows);
+    cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr); // [状態] - ハンドルを用意する。
+    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
     test_pinned_prompt_render_state(screen, 1, 1, 0, 0, "test> ", "h", "", "", "", "");
     test_pinned_prompt_set_internal_state(screen, 80, 24, 22, 1, 0, 0, 1U, 0U);
     NiceMock<Mock_stdio> mock_stdio;
-#if defined(PLATFORM_LINUX)
-    NiceMock<Mock_ioctl> mock_platform;
-    struct winsize size = {};
-    size.ws_col = static_cast<unsigned short>(cols);
-    size.ws_row = static_cast<unsigned short>(rows);
-#elif defined(PLATFORM_WINDOWS)
-    NiceMock<Mock_windows> mock_platform;
-    HANDLE out_handle = (HANDLE)0x1234;
-#endif
 
     // Pre-Assert
-#if defined(PLATFORM_LINUX)
-    // [Pre-Assert確認_正常系] - ioctl() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
-    EXPECT_CALL(mock_platform, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
-        .WillRepeatedly(DoAll(Invoke([size](const char *, int, const char *, int, unsigned long, void *arg)
-                                     { *static_cast<struct winsize *>(arg) = size; }),
-                              Return(0)));
-#elif defined(PLATFORM_WINDOWS)
-    // [Pre-Assert確認_正常系] - GetStdHandle() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - ダミーの出力ハンドルを返す。
-    EXPECT_CALL(mock_platform, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return(out_handle));
-    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - 指定した幅と高さを返す。
-    EXPECT_CALL(mock_platform, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
-        .WillRepeatedly(
-            [cols, rows](const char *, int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
-            {
-                *info = {};
-                info->srWindow.Right = static_cast<SHORT>(cols - 1);
-                info->srWindow.Bottom = static_cast<SHORT>(rows - 1);
-                return TRUE;
-            });
-#endif
     int frames = 0;
     ON_CALL(mock_stdio, fflush(_, _, _, stdout))
         .WillByDefault(
@@ -305,6 +194,7 @@ TEST_P(pinnedPromptResizeTest, utf8_renders_only_complete_characters)
     test_pinned_prompt_set_tty(screen, 0);
     cplat_pinned_prompt_dispose(screen);
 }
+
 INSTANTIATE_TEST_SUITE_P(dimensions, pinnedPromptResizeTest,
                          testing::Values(std::make_tuple(80, 24, 0), std::make_tuple(120, 24, 1),
                                          std::make_tuple(80, 40, 1), std::make_tuple(120, 40, 1),

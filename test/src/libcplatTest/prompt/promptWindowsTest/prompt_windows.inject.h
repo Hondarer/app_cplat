@@ -10,7 +10,7 @@
 #if defined(PLATFORM_WINDOWS)
 
     #include <cplat/base/windows_sdk.h>
-    #include "prompt_platform.h"
+    #include <cplat/prompt/prompt_platform.h>
 
     #ifdef __cplusplus
 extern "C"

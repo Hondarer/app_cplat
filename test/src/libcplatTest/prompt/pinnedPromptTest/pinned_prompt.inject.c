@@ -395,31 +395,6 @@ void test_pinned_prompt_set_raw_active(cplat_pinned_prompt *screen, int active)
     screen->platform.raw_active = active;
 }
 
-void test_pinned_prompt_get_size(int *cols, int *rows)
-{
-    prompt_platform_get_size(cols, rows);
-}
-
-void test_pinned_prompt_enter_raw(cplat_pinned_prompt *screen)
-{
-    (void)prompt_platform_os_enter_raw(&screen->platform);
-}
-
-void test_pinned_prompt_leave_raw(cplat_pinned_prompt *screen)
-{
-    (void)prompt_platform_os_leave_raw(&screen->platform);
-}
-
-int test_pinned_prompt_read_char(cplat_pinned_prompt *screen)
-{
-    return prompt_platform_read_char(&screen->platform);
-}
-
-int test_pinned_prompt_read_char_nb(cplat_pinned_prompt *screen)
-{
-    return prompt_platform_read_char_nb(&screen->platform);
-}
-
 int test_pinned_prompt_row_unset(void)
 {
     return PINNED_PROMPT_ROW_UNSET;
@@ -428,9 +403,4 @@ int test_pinned_prompt_row_unset(void)
 const char *test_pinned_prompt_prompt_text(const cplat_pinned_prompt *screen)
 {
     return screen->prompt_buf;
-}
-
-int test_pinned_prompt_platform_is_tty(void)
-{
-    return prompt_platform_is_tty();
 }

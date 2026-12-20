@@ -10,7 +10,7 @@
 #include <cplat/crt/stdlib.h>
 #include <cplat/prompt/pinned_prompt.h>
 
-#include "prompt_platform.h"
+#include <cplat/prompt/prompt_platform.h>
 #include <cplat/base/char_code.h>
 #include <cplat/console/console.h>
 #include <cplat/crt/stdio.h>

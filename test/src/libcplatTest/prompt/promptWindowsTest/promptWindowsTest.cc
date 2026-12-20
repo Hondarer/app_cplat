@@ -781,6 +781,108 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
     // Cleanup
     prompt_platform_dispose(&handle_);
 }
+
+// prompt_platform_get_size が正常値、失敗、0 行、無効ハンドルを 80x24 へ補正することの確認
+TEST_F(promptWindowsTest, get_size_validates_dimensions_and_invalid_handle)
+{
+    // Arrange
+    Mock_windows mock_windows;
+    HANDLE out_handle = (HANDLE)0x1234;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - GetStdHandle() が STD_OUTPUT_HANDLE を指定して 4 回呼び出されること。
+    // [Pre-Assert手順] - 3 回まではダミー ハンドル、4 回目は INVALID_HANDLE_VALUE を返す。
+    EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE))
+        .WillOnce(Return(out_handle))
+        .WillOnce(Return(out_handle))
+        .WillOnce(Return(out_handle))
+        .WillOnce(Return(INVALID_HANDLE_VALUE));
+    // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が out_handle を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - 120x40、FALSE、80x0 の順に返す。
+    EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
+        .WillOnce(
+            [](const char *, int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
+            {
+                *info = {};
+                info->srWindow.Right = 119;
+                info->srWindow.Bottom = 39;
+                return TRUE;
+            })
+        .WillOnce(Return(FALSE))
+        .WillOnce(
+            [](const char *, int, const char *, HANDLE, PCONSOLE_SCREEN_BUFFER_INFO info)
+            {
+                *info = {};
+                info->srWindow.Right = 79;
+                info->srWindow.Bottom = -1;
+                return TRUE;
+            });
+
+    // Act
+    int valid_cols = 0;
+    int valid_rows = 0;
+    int fail_cols = 0;
+    int fail_rows = 0;
+    int row_zero_cols = 0;
+    int row_zero_rows = 0;
+    int invalid_cols = 0;
+    int invalid_rows = 0;
+    prompt_platform_get_size(&valid_cols, &valid_rows);
+    prompt_platform_get_size(&fail_cols, &fail_rows);
+    prompt_platform_get_size(&row_zero_cols, &row_zero_rows);
+    prompt_platform_get_size(&invalid_cols, &invalid_rows);
+
+    // Assert
+    EXPECT_EQ(120, valid_cols);   // [確認_正常系] - valid_cols が 120 であること。
+    EXPECT_EQ(40, valid_rows);    // [確認_正常系] - valid_rows が 40 であること。
+    EXPECT_EQ(80, fail_cols);     // [確認_異常系] - fail_cols が 80 であること。
+    EXPECT_EQ(24, fail_rows);     // [確認_異常系] - fail_rows が 24 であること。
+    EXPECT_EQ(80, row_zero_cols); // [確認_異常系] - row_zero_cols が 80 であること。
+    EXPECT_EQ(24, row_zero_rows); // [確認_異常系] - row_zero_rows が 24 であること。
+    EXPECT_EQ(80, invalid_cols);  // [確認_異常系] - invalid_cols が 80 であること。
+    EXPECT_EQ(24, invalid_rows);  // [確認_異常系] - invalid_rows が 24 であること。
+}
+
+// ReadConsoleW から不正なサロゲートの後に来た文字を失わずに返すことの確認
+TEST_F(promptWindowsTest, preserves_deferred_character_from_readconsole)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    std::string actual;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 2 コード単位だけを待機すること。
+    // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
+    // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 不正な上位サロゲートと 'A' を返す。
+    EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
+        .WillOnce(
+            [](const char *, int, const char *, HANDLE, LPVOID p, DWORD, LPDWORD n, PCONSOLE_READCONSOLE_CONTROL)
+            {
+                *static_cast<WCHAR *>(p) = 0xD800U;
+                *n = 1U;
+                return TRUE;
+            })
+        .WillOnce(
+            [](const char *, int, const char *, HANDLE, LPVOID p, DWORD, LPDWORD n, PCONSOLE_READCONSOLE_CONTROL)
+            {
+                *static_cast<WCHAR *>(p) = L'A';
+                *n = 1U;
+                return TRUE;
+            });
+
+    // Act
+    actual.push_back(static_cast<char>(prompt_platform_read_char(&handle_)));
+    actual.push_back(static_cast<char>(prompt_platform_read_char_nb(&handle_)));
+    actual.push_back(static_cast<char>(prompt_platform_read_char(&handle_)));
+    actual.push_back(static_cast<char>(prompt_platform_read_char_nb(&handle_)));
+
+    // Assert
+    EXPECT_EQ("\xEF\xBF\xBD"
+              "A",
+              actual); // [確認_正常系] - 置換後にも後続文字を保持すること。
+}
 #endif
 #if defined(PLATFORM_WINDOWS)
     #include <cplat/crt/stdio_internal.h>

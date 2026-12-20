@@ -5,7 +5,7 @@
  *******************************************************************************
  */
 
-#include "prompt_platform.h"
+#include <cplat/prompt/prompt_platform.h>
 
 #if defined(PLATFORM_LINUX)
 

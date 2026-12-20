@@ -105,30 +105,11 @@ extern "C"
     extern void test_pinned_prompt_destroy_mutex(cplat_pinned_prompt *screen);
     extern void test_pinned_prompt_history_add_after_null_last(cplat_pinned_prompt *screen);
 
-    /* 共通層の境界で移行・復元失敗、または指定段階の入力失敗を注入する。 */
-    extern void test_pinned_prompt_failures(int enter_result, int leave_result);
-    /* 入力列は呼び出し中に生存する配列です。NULL で実 OS 処理への委譲に戻します。 */
-    extern void test_pinned_prompt_input_results(const int *results, size_t count);
-
     /* raw モード状態を取得する。 */
     extern int test_pinned_prompt_raw_active(const cplat_pinned_prompt *screen);
 
     /* raw モードの後処理を伴う API の失敗経路を直接開始する。 */
     extern void test_pinned_prompt_set_raw_active(cplat_pinned_prompt *screen, int active);
-
-    /* 端末サイズ取得へ直接アクセスする。 */
-    extern void test_pinned_prompt_get_size(int *cols, int *rows);
-
-    /* raw モード移行・復帰へ直接アクセスする。 */
-    extern void test_pinned_prompt_enter_raw(cplat_pinned_prompt *screen);
-    extern void test_pinned_prompt_leave_raw(cplat_pinned_prompt *screen);
-
-    /* 端末入力の blocking/non-blocking 読み取りへ直接アクセスする。 */
-    extern int test_pinned_prompt_read_char(cplat_pinned_prompt *screen);
-    extern int test_pinned_prompt_read_char_nb(cplat_pinned_prompt *screen);
-
-    /* 標準入出力の TTY 判定へ直接アクセスする。 */
-    extern int test_pinned_prompt_platform_is_tty(void);
 
     /* 未設定の行を表すセンチネル定数を返す。 */
     extern int test_pinned_prompt_row_unset(void);
@@ -138,25 +119,6 @@ extern "C"
 
     /* 全履歴コンテキストに登録された履歴項目の総数を取得する。 */
     extern int test_pinned_prompt_history_entry_count(const cplat_pinned_prompt *screen);
-
-#if defined(PLATFORM_LINUX)
-    /* Linux プラットフォーム層の static 状態をテスト開始状態へ戻す。 */
-    extern void test_pinned_prompt_reset_platform_state(void);
-
-    /* EINTR とリサイズ通知の経路を指定するための状態変更。 */
-    extern void test_pinned_prompt_set_resize_pending(int value);
-
-    /* リサイズ通知状態を取得する。 */
-    extern int test_pinned_prompt_resize_pending(void);
-
-    /* Linux プラットフォーム分岐の状態を個別に設定、呼び出す。 */
-    extern void test_pinned_prompt_set_sigwinch_installed(int installed);
-    extern void test_pinned_prompt_raise_resize_handler(void);
-
-    /* テスト用に pipe2 呼び出しを差し替える。NULL を渡すと既定の pipe2 へ戻る。 */
-    typedef int (*test_pinned_prompt_pipe2_fn)(int fds[2], int flags);
-    extern void test_pinned_prompt_set_pipe2_fn(test_pinned_prompt_pipe2_fn fn);
-#endif /* PLATFORM_LINUX */
 
 #ifdef __cplusplus
 }

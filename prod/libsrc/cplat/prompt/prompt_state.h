@@ -27,7 +27,7 @@
 #include <cplat/prompt/prompt_edit.h>
 #include <cplat/base/platform.h>
 
-#include "prompt_platform.h"
+#include <cplat/prompt/prompt_platform.h>
 
 #ifdef __cplusplus
 extern "C"
