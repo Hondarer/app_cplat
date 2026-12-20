@@ -36,12 +36,12 @@
     - ✅ 2.1. 全論点の未解決事項・質問の解消確認 ([Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形) と `261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-001 の回答の一致の確認を含む)
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
     - ✅ 2.3. 版 3 の回答の検証、簡易 ADR への反映と、第 1 ゲートの再確認 ([Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期))
-- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 最終仕様 (`261220-cplat-ipc-test-completion-design.md`) の作成 (版 4 の決定と残課題一覧の BL-002 の更新まで反映)
     - ✅ 3.2. 受入条件と整合性の確認 (最終仕様の「受入条件と確認手順」)
-    - 🔁️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)。ユーザーの承認待ち
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後。BL-017 は [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) で決める時期から)
-    - ⏸️ 4.1. 先行案件 `261220-cplat-test-placement-exceptions` の完了と、`app/cplat/test/`、`app/calc/test/`、`app/porter/test/` の競合がないことの確認
+    - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)。承認済み (2026-12-20 17:37)
+- 🔁️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後。BL-017 は [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) で決める時期から)
+    - 🔁️ 4.1. 先行案件 `261220-cplat-test-placement-exceptions` の完了と、`app/cplat/test/`、`app/calc/test/`、`app/porter/test/` の競合がないことの確認
     - ⏸️ 4.2. BL-013: `mock_cplat_ipc` の API 表方式への移行と、exportTest の同じ表での照合 ([Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件) の選択による。対象は 1.4 で確定)
     - ⏸️ 4.3. mock 自体の恒久テストの整理 ([Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期))。`mock_cplat` を除く 6 つの mock ライブラリ (`framework/testfw` の `mock_libc`、`mock_libssh`、`mock_syslog`、親リポジトリの `app/calc` の `mock_calc`、`mock_calcbase`、`app/porter` の `mock_porter`) への恒久テストの追加と、`mock_libc` を対象とする関数ごとのテストの削除
     - ⏸️ 4.4. makefw の共有ライブラリのリンクの指定 ([Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) の選択による)
@@ -114,7 +114,7 @@ Git の書き込み、`make`、テストの実行も行いません。
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 4 (2026-12-20 17:27)。版 2 (2026-12-20 13:24) の通過後、版 3 で追加した [Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) の回答を反映して再確認
 
-最終仕様の合意版 (第 2 ゲート): 未承認
+最終仕様の合意版 (第 2 ゲート): 2026-12-20 17:37 に Tetsuo Honda が承認 (対話の発言「3つの最終仕様を承認します。」)
 
 更新予定の成果物: 最終仕様の「変更するリポジトリとファイル」(`framework/makefw`、`framework/testfw`、`app/cplat`、`app/cjson`、`app/porter`、親リポジトリの `app/calc`)
 
@@ -133,6 +133,7 @@ Git の書き込み、`make`、テストの実行も行いません。
 | 2026-12-20 17:27 | 版 3 の回答の確認 (検討用 Markdown の版 4) | [Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) は推奨の B で、補足はなし。解決済みにし、簡易 ADR の [LADR-004](261220-cplat-ipc-test-completion-lightadr.md#ladr-004-mock-自体のテストの規範) に恒久テストを置く時期を追記。残課題一覧の BL-002 に `mockCplatTest` の追加と `mock_cplat` を対象とする関数ごとのテストの削除を追記 |
 | 2026-12-20 17:27 | 第 1 ゲートの再確認 | 6 観点がすべて確認済みで、未解決の Q がないことを確かめた。合意版は版 4 |
 | 2026-12-20 17:27 | 最終仕様の更新 | 6 つの mock ライブラリの恒久テスト、変更先の `app/porter` と親リポジトリの `app/calc`、`mock_cplat` を対象とするテストの削除の除外、確認するディレクトリを反映。第 2 ゲートの承認待ち |
+| 2026-12-20 17:37 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3つの最終仕様を承認します。」)。作業 4 に着手する |
 
 ## 反映と検証の記録
 

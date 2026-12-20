@@ -35,11 +35,11 @@
     - ✅ 2.1. 6 観点と全質問の未解決事項の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版の記録
     - ✅ 2.3. 版 3 の回答の検証、簡易 ADR への反映と、第 1 ゲートの再確認 ([Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果))
-- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 最終仕様 (`261220-cplat-fork-child-contract-design.md`) の作成 (版 4 の決定まで反映)
     - ✅ 3.2. 受入条件と各規範との整合性の確認 (最終仕様の「受入条件と検証手順」)
-    - 🔁️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)。ユーザーの承認待ち
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (対象は最終仕様で確定)
+    - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)。承認済み (2026-12-20 17:37)
+- 🔁️ 4. 承認された最終仕様に従った作業の実施 (対象は最終仕様で確定)
     - ⏸️ 4.1. `app/cplat/docs/account-session-manual-verification.md` の検証用サービスの整理 (BL-001、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス) の選択による)
     - ⏸️ 4.2. `app/cplat/prod/libsrc/cplat/runtime/shutdown.c` と `app/cplat/prod/include/cplat/runtime/shutdown.h`、`app/cplat/prod/include_internal/cplat/runtime/shutdown_internal.h` の fork の子の契約の実装 ([Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) の `cplat_internal_cleanup_register()` を含む) (BL-002、[Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から [Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-fork-の子で使える-cplat-の関数の範囲) の選択による)
     - ⏸️ 4.3. `app/cplat/docs/prerequisites.md`、`app/cplat/docs/functional-spec/runtime.md`、`app/cplat/docs/api-cheatsheet.md` の同期 (BL-002)
@@ -119,7 +119,7 @@
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 4 (2026-12-20 17:28)。版 2 (2026-12-20 14:23) の通過後、版 3 で追加した [Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) の回答を反映して再確認
 
-最終仕様の合意版 (第 2 ゲート): 未承認
+最終仕様の合意版 (第 2 ゲート): 2026-12-20 17:37 に Tetsuo Honda が承認 (対話の発言「3つの最終仕様を承認します。」)
 
 更新予定の成果物: 最終仕様の「変更対象ファイルと変更内容の一覧」
 
@@ -137,6 +137,7 @@
 | 2026-12-20 17:28 | 版 3 の回答の確認 (検討用 Markdown の版 4) | [Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) は推奨の A で、補足はなし。解決済みにし、簡易 ADR の [LADR-001](261220-cplat-fork-child-contract-lightadr.md#ladr-001-fork-の子の契約) に内部の後始末の登録の結果を追記 |
 | 2026-12-20 17:28 | 第 1 ゲートの再確認 | 6 観点がすべて確認済みで、未解決の Q がないことを確かめた。合意版は版 4 |
 | 2026-12-20 17:28 | 最終仕様の更新 | `cplat_internal_cleanup_register()` の子での拒否、`shutdown_internal.h` の `@retval`、shutdownTest の追加テスト、受入条件を反映。第 2 ゲートの承認待ち |
+| 2026-12-20 17:37 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3つの最終仕様を承認します。」)。作業 4 に着手する |
 
 ## 反映と検証の記録
 
