@@ -953,3 +953,101 @@ B を選択しました (推奨の案)。補足はありません。ほかの回
 **Related**
 
 [Q-002](#q-002-疑似-fd-を使う取得試験)、[Q-007](#q-007-端末の代替実装の範囲)、[Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法)
+
+### Q-017 端末の内部関数の宣言を mock から参照する方法
+
+**Status**
+
+未回答
+
+**Question**
+
+`mock_cplat` に端末の内部関数 (`prompt_platform_*`) の mock を足すとき、その宣言と型 (`prompt_platform_context`) を、`mock_cplat.h` からどう参照しますか。
+
+**Context**
+
+- **経緯と背景**: [Q-016](#q-016-端末の内部関数を置き換える手段) で、端末の内部関数を `mock_cplat` の mock で置き換えることが決まりました。最終仕様の作成中に、宣言の置き場所が問題になりました。
+- **事実 1**: 宣言と型は、モジュール私有ヘッダー `app/cplat/prod/libsrc/cplat/prompt/prompt_platform.h` にあります。`mock_cplat.h` と `test/libsrc/mock_cplat/` から `prod/libsrc/` を参照している箇所は、まだありません。
+- **事実 2**: [Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法) で mock にする `file_id.c` の内部関数の宣言は、内部共有ヘッダー `prod/include_internal/cplat/crt/file_id_internal.h` にあります。`prod/include_internal/cplat/prompt/` には、すでに `prompt_edit.h` があります。
+- **事実 3**: `prompt_platform_context` は、OS ごとに `struct termios` や `HANDLE` などを持つ構造体です。
+- **各案の具体例**:
+
+```text
+案 A: prompt_platform.h を prod/include_internal/cplat/prompt/prompt_platform.h へ移す
+  mock_cplat.h は <cplat/prompt/prompt_platform.h> をインクルードする (file_id_internal.h と同じ扱い)
+案 B: mock_cplat.h では前方宣言 (struct prompt_platform_context;) と関数の型だけを書き、ヘッダーは移さない
+  宣言が 2 か所になり、本番の宣言を変えたときに mock 側との食い違いをコンパイラーが検出できない
+案 C: mock_cplat の makepart.mk に INCDIR で prod/libsrc/cplat/prompt を足し、私有ヘッダーをそのまま参照する
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 内部共有ヘッダー (`prod/include_internal/cplat/prompt/`) へ移す。
+- [ ] B: `mock_cplat.h` で前方宣言だけを使い、ヘッダーは移さない。
+- [ ] C: `mock_cplat` から私有ヘッダーを `INCDIR` で参照する。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: ヘッダーの役割の規範 (ライブラリの外から参照するものは内部共有ヘッダーに置く) と、`file_id.c` の mock との統一です。  
+理由: A は、宣言が 1 か所のまま mock と本番の型の一致をコンパイラが確かめられます。B は宣言が二重になります。C は、モジュール私有ヘッダーをモジュールの外から参照することになり、私有の意味がなくなります。  
+重要な制約: A では、`prompt_platform.h` をインクルードしている本番のソースのインクルードの書き方も変わります。本番のコードの変更は、ヘッダーの移動とインクルードの書き方だけで、処理は変えません。
+
+**Related**
+
+[Q-014](#q-014-本番コードの変更範囲)、[Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法)、[Q-016](#q-016-端末の内部関数を置き換える手段)
+
+### Q-018 パスの同一性のテストで識別子の比較を置き換える範囲
+
+**Status**
+
+未回答
+
+**Question**
+
+`pathIdentityTest` で、`file_id.c` の比較関数 (`cplat_internal_file_id_equals`) を、両 OS で `mock_cplat` の mock に置き換えますか。
+
+**Context**
+
+- **経緯と背景**: [Q-001](#q-001-ファイル識別子の試験場所) で `pathIdentityTest` の `TEST_SRCS` から `file_id.c` を外し、[Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法) で `file_id.c` の 2 つの内部関数を mock にすると決まりました。一方、[Q-003](#q-003-windows-のパス照会) では「Windows だけ取得結果を制御する」が選ばれています。最終仕様の作成中に、Linux の扱いが一意に決まらないことが分かりました。
+- **事実 1**: `path_identity.c` は、Linux では `stat` で識別子を作り (`file_id.c` を使わない)、Windows では `cplat_internal_file_id_from_handle` で識別子を取ります。そのあと、両 OS で共通に `cplat_internal_file_id_equals` で比較します (79 行)。
+- **事実 2**: Linux の `stat` は `path_identity.c` が直接呼ぶため、testfw の mock (既定は実関数へ委譲) で、実際のファイルの照会のまま試験できます。したがって、Linux で決める必要があるのは比較関数の扱いだけです。
+- **事実 3**: 内部関数の mock は実関数へ委譲できないため、比較の結果は各テストが `ON_CALL` で設定します。
+- **各案の具体例**:
+
+```text
+案 A: 両 OS で比較関数を mock にする
+  ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _))
+      .WillByDefault(Invoke(テストの補助手順の比較 (volume と index の 16 バイトを比べる)));
+  Linux の stat は実関数のまま。Windows だけ取得関数 (from_handle) の結果も ON_CALL で制御する
+案 B: Linux だけ file_id.c を ADD_SRCS で取り込み、実際の比較関数を使う
+  Windows は案 A と同じ。OS で依存の扱いが分かれ、ADD_SRCS で取り込まない方針 (Q-002 の補足) の例外になる
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 両 OS で比較関数を mock にし、比較の処理はテストの補助手順に持つ。
+- [ ] B: Linux だけ `file_id.c` を `ADD_SRCS` で取り込む。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: Q-002 の補足の方針 (試験の対象の外は mock にする) と、両 OS で同じ構成にすることを優先しました。  
+理由: A では、Q-003 の「Windows だけ取得結果を制御する」は、取得の関数 (Linux は `stat` を実関数のまま、Windows は mock で制御) についての決定として、そのまま生かせます。B は OS ごとに依存の扱いが分かれ、補足の方針の例外になります。  
+重要な制約: A では、比較の処理がテストの補助手順と `file_id.c` の 2 か所になります。比較そのものの正しさは `fileIdTest` で確かめます。
+
+**Related**
+
+[Q-001](#q-001-ファイル識別子の試験場所)、[Q-003](#q-003-windows-のパス照会)、[Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法)

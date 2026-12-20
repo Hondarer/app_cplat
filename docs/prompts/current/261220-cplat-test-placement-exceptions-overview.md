@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 09:53:00 JST
+最終更新日時: 2026-12-20 11:03:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `../../../../porter/docs/prompts/current/261219-porter-test-layout-backlog.md` (削除あり)
@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 5
+検討用 Markdown の版: 6
 
 状態: 検討中
 
@@ -36,7 +36,7 @@
     - ✅ 2.1. 全論点の未解決事項・質問の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
 - 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
-    - 🔁️ 3.1. 最終仕様 (`261220-cplat-test-placement-exceptions-design.md`) の作成 (agy の gemini-helium-medium に委譲) ← **CURRENT**
+    - 🚫 3.1. 最終仕様 (`261220-cplat-test-placement-exceptions-design.md`) の作成 (agy の gemini-helium-medium が下書きを作成。決定から一意に決まらない 2 点を [Q-017](261220-cplat-test-placement-exceptions-discussion.md#q-017-端末の内部関数の宣言を-mock-から参照する方法) と [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) で確認中) ← **CURRENT**
     - ⏸️ 3.2. 受入条件と整合性の確認
     - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
@@ -118,6 +118,8 @@ Table: 版 1 の質問と関連する判断
 | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | 本番コードの変更範囲 | 解決済み | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | LADR-007 |
 | [Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) | ファイル識別子の内部関数を mock にする方法 | 解決済み | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | LADR-002 |
 | [Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) | 端末の内部関数を置き換える手段 | 解決済み | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) | LADR-004 |
+| [Q-017](261220-cplat-test-placement-exceptions-discussion.md#q-017-端末の内部関数の宣言を-mock-から参照する方法) | 端末の内部関数の宣言を mock から参照する方法 | 未回答 | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲)、[Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) | 未反映 |
+| [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) | パスの同一性のテストで識別子の比較を置き換える範囲 | 未回答 | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -143,6 +145,7 @@ Table: 案件の開始と質問の提示
 | 2026-12-20 08:55 | 回答の記録と版 3 | Q-015 は推奨の A (mock_cplat に file_id.c の 2 つの内部関数の mock を足す) を選択し、Q-002 も解決済みにしました (LADR-002)。Q-005 は代わりの実装を共有する必要がなくなったため取り下げました。Q-003、Q-004、Q-006 から Q-014 は回答待ちです |
 | 2026-12-20 09:38 | 回答の記録と版 4 | Q-003、Q-004、Q-006、Q-008 から Q-014 を記録しました (LADR-003 から LADR-007)。Q-014 は推奨と異なる B (内部の実装の分割も設計の候補に含める) です。Q-007 の A (代わりの実装) と Q-015 の A (mock_cplat の mock) で置き換えの手段が分かれたため、Q-007 を未解決とし、[Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) を追加しました |
 | 2026-12-20 09:53 | 回答の記録と第 1 ゲートの自動通過 | Q-016 は推奨の B (端末の内部関数も mock_cplat の mock で置き換える) で、Q-007 も解決済みにしました (LADR-004)。残る懸念がないことを確かめ、版 5 を合意版としました |
+| 2026-12-20 11:03 | 最終仕様の作成の中断と版 6 | 下書きの作成中に、決定から一意に決まらない 2 点 (端末の宣言の参照方法、パスの同一性のテストの Linux の比較) が見つかったため、Q-017 と Q-018 を追加しました。回答を受けて下書きを直します |
 
 ## 反映と検証の記録
 
