@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 12:20:07 JST
-最終更新エージェント: claude code (Opus) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
+最終更新日時: 2026-12-20 12:41:55 JST
+最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` (対策元の残課題一覧。BL-013、BL-017、BL-020)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (推進計画の案件 P08)。いずれも削除されている場合があります。
 下流文書: `261220-cplat-ipc-test-completion-discussion.md`、`261220-cplat-ipc-test-completion-lightadr.md`、`261220-cplat-ipc-test-completion-design.md`、`261220-cplat-ipc-test-completion-backlog.md` (未作成・削除あり)
@@ -27,48 +27,40 @@
 
 - 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (対策元の BL-013、BL-017、BL-020、推進計画の P08、並行する 2 案件、現行のソースとテスト、規範)
-    - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件) から [Q-012](261220-cplat-ipc-test-completion-discussion.md#q-012-受入確認の範囲)) の作成
+    - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) から [Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲)) の作成
     - 🔁️ 1.3. ユーザー回答の受付と記録 ← **CURRENT**
     - ⏸️ 1.4. 回答検証、簡易 ADR (`261220-cplat-ipc-test-completion-lightadr.md`) 反映、WBS 見直し
     - ⏸️ 1.5. 対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の開始時の更新 (下流文書へこの案件を追記し、BL-013、BL-017、BL-020 を「検討中」へ。ユーザーの許可を得てから実施)
 - ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
-    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認 ([Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件) と `261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-001 の回答の一致の確認を含む)
+    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認 ([Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形) と `261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-001 の回答の一致の確認を含む)
     - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
 - ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ⏸️ 3.1. 最終仕様 (`261220-cplat-ipc-test-completion-design.md`) の作成
     - ⏸️ 3.2. 受入条件と整合性の確認
     - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後。BL-017 は [Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-bl-017-の着手の時期) で決める時期から)
+- ⏸️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後。BL-017 は [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) で決める時期から)
     - ⏸️ 4.1. 先行案件 `261220-cplat-test-placement-exceptions` の完了と、`app/cplat/test/` の競合がないことの確認
-    - ⏸️ 4.2. BL-013: 委譲の確認のテスト (`app/cplat/test/src/libcplat_ipcTest/mockCplatIpcTest/` の `makepart.mk`、`mockCplatIpcTest.cc`。[Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-bl-013-の委譲の確認の方法) で確定する置き場所と残し方) の作成
-    - ⏸️ 4.3. BL-013: Linux (WSL) での `mockCplatIpcTest` の `make`、`make test` と、Windows のセッションへの同じ確認の依頼
-    - ⏸️ 4.4. BL-013: 不具合が見つかった場合の `app/cplat/test/include/mock_cplat_ipc.h` と `app/cplat/test/libsrc/mock_cplat_ipc/` の修正
-    - ⏸️ 4.5. BL-013: [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-bl-013-の委譲の確認の方法) で一時的とした場合の `mockCplatIpcTest/` の削除と、[Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-一時的な-mock-のテストの運用の明記) で決める `app/cplat/docs/mock-cplat-guideline.md` の更新
-    - ⏸️ 4.6. BL-017: 先行条件 ([Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-bl-017-の着手の時期)) の成立の確認と、対象ソース (`ipc_transport_unix_windows.c`、`ipc_transport_pipe_windows.c`、`ipc_win_security.c` のうち残るもの) の確定
-    - ⏸️ 4.7. BL-017: 3 ソースの条件対応表の作成 ([Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-条件対応表の置き場所) で決める置き場所)
-    - ⏸️ 4.8. BL-017: testfw の Windows API の mock の追加 ([Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-testfw-に足りない-windows-api-の-mock) で決める範囲。`framework/testfw/include/mock_windows.h` などと `framework/testfw/libsrc/mock_libc/` の該当ファイル)
-    - ⏸️ 4.9. BL-017: `ipcTransportUnixWindowsTest/ipcTransportUnixWindowsTest.cc` のテストの追加と、必要時の `ipc_transport_unix_windows.inject.c`、`makepart.mk` の作成・更新
-    - ⏸️ 4.10. BL-017: `ipcTransportPipeTest/ipcTransportPipeTest.cc`、`ipcTransportPipeProtectionTest.cc` のテストの追加と、必要時の `ipc_transport_pipe_windows.inject.c`、`makepart.mk` の作成・更新
-    - ⏸️ 4.11. BL-017: `ipcWinSecurityTest/ipcWinSecurityTest.cc` のテストの追加 (対象に残る場合だけ)
-    - ⏸️ 4.12. BL-017: 到達できない条件の理由のテスト コードへの記録と、[Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-変更するテストの既存の空行の指摘) で決める空行の指摘の扱い
-    - ⏸️ 4.13. BL-020: [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件) でこの案件に含めた場合の `app/cplat/test/src/libcplatTest/account/accountIdTest/accountIdTest.cc` と `makepart.mk` の更新、[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-sid-の書式が-windows-と異なる場合の扱い) で決める `app/cplat/prod/libsrc/cplat/account/account_id.c` の修正
-    - ⏸️ 4.14. 正本ドキュメント・コード コメントへの永続的知見の反映 (`framework/testfw/docs/how-to-test.md` の「計測は Linux を正本とする」節など、[Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-bl-017-の完了の判定の方式) の決定による)
-    - ⏸️ 4.15. 局所テストおよび機械的検証 ([Q-012](261220-cplat-ipc-test-completion-discussion.md#q-012-受入確認の範囲) の範囲。Linux の `make`、`make test`、`.warn` の確認、`check_c_blank_lines.py`、Windows のセッションへの `make`、`make test`、OpenCppCoverage の結果の依頼)
-    - ⏸️ 4.16. 受入条件への適合確認
-    - ⏸️ 4.17. 簡易 ADR (`lightadr.md`) の最終確認
-    - ⏸️ 4.18. 残課題一覧 (`261220-cplat-ipc-test-completion-backlog.md`) の再構築と整理、対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-013、BL-017、BL-020 の最終状態の確認
+    - ⏸️ 4.2. BL-013: `mock_cplat_ipc` の API 表方式への移行と、exportTest の同じ表での照合 ([Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件) の選択による。対象は 1.4 で確定)
+    - ⏸️ 4.3. mock 自体の恒久テストの整理 ([Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範) の選択による)
+    - ⏸️ 4.4. makefw の共有ライブラリのリンクの指定 ([Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) の選択による)
+    - ⏸️ 4.5. BL-017 の移管 ([Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) の選択による。移す場合は対策元の状態を移管済にする)
+    - ⏸️ 4.6. 正本ドキュメント・コード コメントへの永続的知見の反映 (`framework/testfw/docs/how-to-test.md` の「計測は Linux を正本とする」節など、[Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) の決定による)
+    - ⏸️ 4.7. 局所テストおよび機械的検証 ([Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) の範囲。Linux の `make`、`make test`、`.warn` の確認、`check_c_blank_lines.py`、Windows のセッションへの `make`、`make test`、OpenCppCoverage の結果の依頼)
+    - ⏸️ 4.8. 受入条件への適合確認
+    - ⏸️ 4.9. 簡易 ADR (`lightadr.md`) の最終確認
+    - ⏸️ 4.10. 残課題一覧 (`261220-cplat-ipc-test-completion-backlog.md`) の再構築と整理、対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-013、BL-017、BL-020 の最終状態の確認
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
 
 ## 対象と参照資料
 
-対象成果物: `app/cplat` の `mock_cplat_ipc` (`test/include/mock_cplat_ipc.h`、`test/libsrc/mock_cplat_ipc/`) の実行時の委譲の確認、Windows 専用の IPC の単体テスト 3 ディレクトリ (`test/src/libcplat_ipcTest/ipcTransportUnixWindowsTest/`、`ipcTransportPipeTest/`、`ipcWinSecurityTest/`) の条件網羅の補完、および [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件) の回答による `account_id.c` の SID の文字列化の Windows での確認です。  
-[Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-testfw-に足りない-windows-api-の-mock) の回答によっては `framework/testfw` の Windows API の mock も対象に加わります。
+対象成果物: `app/cplat` の `mock_cplat_ipc` (`test/include/mock_cplat_ipc.h`、`test/libsrc/mock_cplat_ipc/`) の実行時の委譲の確認、Windows 専用の IPC の単体テスト 3 ディレクトリ (`test/src/libcplat_ipcTest/ipcTransportUnixWindowsTest/`、`ipcTransportPipeTest/`、`ipcWinSecurityTest/`) の条件網羅の補完、および [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形) の回答による `account_id.c` の SID の文字列化の Windows での確認です。  
+[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-testfw-に足りない-windows-api-の-mock) の回答によっては `framework/testfw` の Windows API の mock も対象に加わります。
 
 今回の対象範囲: 対策元の BL-013、BL-017、BL-020 の現状と対策案を整理し、検討用 Markdown の版 1 を提示するところまでです。  
 実装は、実施中の先行案件 `261220-cplat-test-placement-exceptions` の完了後に始める前提です。  
-BL-017 の 3 ソースは、作成中の案件 `261220-cplat-account-of-peer-and-owner-security` の Q-003、Q-004、Q-021 が書き換えや削除を提案しているため、着手の時期を [Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-bl-017-の着手の時期) で確認します。
+BL-017 の 3 ソースは、作成中の案件 `261220-cplat-account-of-peer-and-owner-security` の Q-003、Q-004、Q-021 が書き換えや削除を提案しているため、着手の時期を [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) で確認します。
 
 書き込み可能な検討文書: この文書と `261220-cplat-ipc-test-completion-discussion.md` だけです。  
 依頼の制約により、対策元の残課題一覧、正本の文書、コード、テストは変更しません。  
@@ -92,29 +84,26 @@ Git の書き込み、`make`、テストの実行も行いません。
 
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
-| 目的・利用者 | 未解決 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-bl-013-の委譲の確認の方法)、[Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-bl-017-の完了の判定の方式) |
-| 範囲・境界 | 未解決 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-bl-013-で確かめる範囲)、[Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-testfw-に足りない-windows-api-の-mock)、[Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-変更するテストの既存の空行の指摘) |
-| 入力・根拠 | 未解決 | [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-020-の確認の形)、[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-sid-の書式が-windows-と異なる場合の扱い) |
-| 整合性・依存関係 | 未解決 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件)、[Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-一時的な-mock-のテストの運用の明記)、[Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-bl-017-の着手の時期) |
-| 実現性・例外 | 未解決 | [Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-bl-017-の完了の判定の方式)、[Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-testfw-に足りない-windows-api-の-mock) |
-| 受入条件・検証 | 未解決 | [Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-bl-013-で確かめる範囲)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-条件対応表の置き場所)、[Q-012](261220-cplat-ipc-test-completion-discussion.md#q-012-受入確認の範囲) |
+| 目的・利用者 | 未解決 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成) |
+| 範囲・境界 | 未解決 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件)、[Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-変更するテストの既存の空行の指摘) |
+| 入力・根拠 | 未解決 | [Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-testfw-に足りない-windows-api-の-mock)、[Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差)、`261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-010 |
+| 整合性・依存関係 | 未解決 | [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期)、[Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、`261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-001、Q-002 |
+| 実現性・例外 | 未解決 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-testfw-に足りない-windows-api-の-mock)、[Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) |
+| 受入条件・検証 | 未解決 | [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) |
 
 ## 質問一覧
 
 | Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
 | --- | --- | --- | --- | --- |
-| [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件) | BL-020 を扱う案件 | 未回答 | [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-020-の確認の形)、[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-sid-の書式が-windows-と異なる場合の扱い)、`261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-001 | 未反映 |
-| [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-020-の確認の形) | BL-020 の確認の形 | 未回答 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件) | 未反映 |
-| [Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-sid-の書式が-windows-と異なる場合の扱い) | SID の書式が Windows と異なる場合の扱い | 未回答 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件)、[Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-020-の確認の形) | 未反映 |
-| [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-bl-013-の委譲の確認の方法) | BL-013 の委譲の確認の方法 | 未回答 | [Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-bl-013-で確かめる範囲)、[Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-一時的な-mock-のテストの運用の明記) | 未反映 |
-| [Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-bl-013-で確かめる範囲) | BL-013 で確かめる範囲 | 未回答 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-bl-013-の委譲の確認の方法) | 未反映 |
-| [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-一時的な-mock-のテストの運用の明記) | 一時的な mock のテストの運用の明記 | 未回答 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-bl-013-の委譲の確認の方法) | 未反映 |
-| [Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-bl-017-の完了の判定の方式) | BL-017 の完了の判定の方式 | 未回答 | [Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-testfw-に足りない-windows-api-の-mock)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-条件対応表の置き場所) | 未反映 |
-| [Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-bl-017-の着手の時期) | BL-017 の着手の時期 | 未回答 | `261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-003、Q-004、Q-021、Q-023 | 未反映 |
-| [Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-testfw-に足りない-windows-api-の-mock) | testfw に足りない Windows API の mock | 未回答 | [Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-bl-017-の完了の判定の方式)、[Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-bl-017-の着手の時期) | 未反映 |
-| [Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-条件対応表の置き場所) | 条件対応表の置き場所 | 未回答 | [Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-bl-017-の完了の判定の方式) | 未反映 |
-| [Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-変更するテストの既存の空行の指摘) | 変更するテストの既存の空行の指摘 | 未回答 | 対策元の BL-022 | 未反映 |
-| [Q-012](261220-cplat-ipc-test-completion-discussion.md#q-012-受入確認の範囲) | 受入確認の範囲 | 未回答 | [Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-bl-013-で確かめる範囲)、[Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-bl-017-の完了の判定の方式) | 未反映 |
+| [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) | Windows 専用ソースの条件網羅の規範 | 未回答 | [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期)、[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-testfw-に足りない-windows-api-の-mock)、`261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-001、Q-002、Q-014 | 未反映 |
+| [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) | BL-017 を扱う案件と時期 | 未回答 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-testfw-に足りない-windows-api-の-mock)、[Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-変更するテストの既存の空行の指摘)、`261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-001、Q-002、Q-015 | 未反映 |
+| [Q-003](261220-cplat-ipc-test-completion-discussion.md#q-003-testfw-に足りない-windows-api-の-mock) | testfw に足りない Windows API の mock | 未回答 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) | 未反映 |
+| [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成) | cplat の mock の構成 | 未回答 | [Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件)、[Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) | 未反映 |
+| [Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件) | mock_cplat を API 表方式へ移す案件 | 未回答 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成) | 未反映 |
+| [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範) | mock 自体のテストの規範 | 未回答 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件)、[Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) | 未反映 |
+| [Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) | ライブラリ内部の呼び出しの OS 差 | 未回答 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) | 未反映 |
+| [Q-008](261220-cplat-ipc-test-completion-discussion.md#q-008-変更するテストの既存の空行の指摘) | 変更するテストの既存の空行の指摘 | 未回答 | [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期)、対策元の BL-022 | 未反映 |
+| [Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) | 受入確認の範囲 | 未回答 | [Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差)、`261220-cplat-account-of-peer-and-owner-security-discussion.md` の Q-014 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -133,7 +122,8 @@ Git の書き込み、`make`、テストの実行も行いません。
 | 日時 (JST) | 出来事 | 内容・参照先 |
 | --- | --- | --- |
 | 2026-12-20 12:12 | 案件の開始 | 推進計画の P08 (対策元の BL-013、BL-017、BL-020) の案件を開始し、現行のソース、規範、並行する 2 案件の状況を照合 |
-| 2026-12-20 12:19 | 検討用 Markdown の版 1 の作成 | [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-bl-020-を扱う案件) から [Q-012](261220-cplat-ipc-test-completion-discussion.md#q-012-受入確認の範囲) を記載 |
+| 2026-12-20 12:19 | 検討用 Markdown の版 1 の作成 | Q-001 (作り直す前の版) から Q-012 (作り直す前の版) を記載 |
+| 2026-12-20 12:41 | 検討用 Markdown の作り直し (完全未回答のため同じ版で直接見直し) | 対話の指示 (局所対策に偏らず、問題の本質と、パッケージとしての簡素な形と各 app の結合を優先) により、Q を [Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) から [Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) の 9 問に作り直した。アカウントの案件 (`261220-cplat-account-of-peer-and-owner-security`) と 1 つの最終像で整合させ、重複する判断は片方に置いた |
 
 ## 反映と検証の記録
 
