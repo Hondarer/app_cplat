@@ -1118,3 +1118,53 @@ A を選択しました (推奨の案)。補足はありません。最終仕様
 **Related**
 
 [Q-015](#q-015-ファイル識別子の内部関数を-mock-にする方法)、[Q-018](#q-018-パスの同一性のテストで識別子の比較を置き換える範囲)
+
+### Q-020 C++ の内部関数の mock を Windows で成り立たせる方法
+
+**Status**
+
+未回答
+
+**Question**
+
+正規表現の 5 つの内部関数の mock を Windows/MSVC でも差し替えられるようにするため、どの方法をとりますか。
+
+**Context**
+
+- **経緯と背景**: [Q-019](#q-019-正規表現のテストに残る改名の取り込みの扱い) の方針で、agy が `regexUtf8Fake` (本番のソースの改名の取り込み) を削除し、`cplat::regex_detail` の 5 つの内部関数 (`cplat_internal_regex_utf8_decode` など) を mock_cplat の弱リンクの mock に置き換えました。Linux では、regexTest 48 件、regexUtf8Test 13 件、promptLinuxTest 28 件が成功し、警告は 0 件です。
+- **事実 1**: 5 つの関数は、C++ の名前空間の中の関数です (`prod/include_internal/cplat/regex/regex_utf8.h` の 32〜98 行目)。
+- **事実 2**: Windows の `MOCK_WEAK_IMPL` は、`/ALTERNATENAME:<関数名>=_mock_impl_<関数名>` と `extern "C"` で展開します (`framework/testfw/include/testfw.h` の 24〜26 行目)。MSVC の C++ の関数は、名前空間と引数の型を含む装飾名 (例: `?cplat_internal_regex_utf8_encode@regex_detail@cplat@@YA_N...`) で参照されます。このため、装飾のない名前に対する `/ALTERNATENAME` は効かず、Windows では mock に差し替わらない見込みです (Windows の実機では、まだ確かめていません)。
+- **事実 3**: [Q-014](#q-014-本番コードの変更範囲) で、内部の実装の分割も設計の候補に含めると決まっています。
+- **各案の具体例**:
+
+```text
+案 A: 5 つの関数を、名前空間の外の extern "C" の内部関数にする (prod の regex_utf8.h、regex_utf8.cc、regex.cc の宣言と呼び出しを変える)
+      既存の C の内部関数 (prompt の内部関数など) と同じ仕組みで、Linux と Windows の両方で差し替わる
+      引数の std::wstring などの参照は、extern "C" でもそのまま使える (戻り値は bool と size_t で、MSVC の C4190 に当たらない)
+案 B: framework/testfw に、MSVC の装飾名で /ALTERNATENAME を指定する仕組みを設ける
+      装飾名は引数の型ごとに異なり、手で書くと誤りやすい。testfw の全利用者に影響する
+案 C: regexTest だけ Windows では mock を使わず、本物の関数で動かす (Windows で確かめる範囲が Linux より狭くなる)
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 5 つの関数を extern "C" の内部関数にする。
+- [ ] B: testfw に、装飾名を指定する仕組みを設ける。
+- [ ] C: Windows では regexTest に mock を使わない。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: Linux と Windows で同じ仕組みが成り立つこと (対称な最終形) と、framework に影響を広げないことを重視しました。  
+理由: A は、cplat の内部の宣言を変えるだけで、既存の mock の仕組みにそのまま乗ります。公開の ABI は変わりません (5 つの関数は内部で、共有ライブラリの外には見えません)。B は、装飾名の保守が難しく、影響が testfw の全利用者に及びます。C は、Windows で確かめる範囲を狭めます。  
+重要な制約: A を選ぶ場合も、名前は `cplat_internal_` で始まる現行の名前のままにします。実装の後に、Windows の実機で mock_cplat、regexTest、regexUtf8Test を確かめます。
+
+**Related**
+
+[Q-014](#q-014-本番コードの変更範囲)、[Q-019](#q-019-正規表現のテストに残る改名の取り込みの扱い)
