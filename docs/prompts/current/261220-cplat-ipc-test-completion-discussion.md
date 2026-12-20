@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 12:34:22 JST
+最終更新日時: 2026-12-20 17:15:56 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-ipc-test-completion-overview.md` (削除あり)
@@ -505,3 +505,66 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 **Related**
 
 [Q-004](#q-004-cplat-の-mock-の構成)、[Q-007](#q-007-ライブラリ内部の呼び出しの-os-差)、アカウントの案件の Q-014
+
+### Q-010 API 表のない mock ライブラリの恒久テストを置く時期
+
+**Status**
+
+未回答
+
+**Question**
+
+API 表のない 7 つの mock ライブラリについて、ライブラリごとの恒久テストを置く時期と、同じライブラリを対象とする関数ごとのテストを削除する時期を、どうしますか。
+
+**Context**
+
+- **経緯と背景**: 第 1 ゲートの通過後、最終仕様の確認で、未決の点が見つかりました。[Q-006](#q-006-mock-自体のテストの規範) の回答 (LADR-004) は「生成の仕組みを確かめる恒久テストを mock ライブラリごとに 1 つ置く。特定の関数だけのテストは削除する」で、置く時期を決めていません。最終仕様は、恒久テストを `mockCplatIpcTest` だけ追加し、関数ごとのテストの削除はこの案件で行います。
+- **恒久テストのない 7 ライブラリ**: 最終仕様の「既存の恒久テストと不足箇所」(最終仕様の 122 から 138 行) は、14 の mock ライブラリのうち、次の 7 つにライブラリ単位のテストがないと記録しています。いずれも API 表の方式ではありません (`*_api_table.h` があるのは `mock_zlib`、`mock_sqlite3`、`mock_lua`、`mock_cjson`、`mock_openssl` だけで、`mock_cplat_ipc` はこの案件で加わります)。
+    - `mock_cplat` (`app/cplat/test/libsrc/`)、`mock_libc`、`mock_libssh`、`mock_syslog` (`framework/testfw/libsrc/`)、`mock_calc`、`mock_calcbase` (`app/calc/test/libsrc/`)、`mock_porter` (`app/porter/test/libsrc/`)
+    - `mock_syslog` は Linux の `LD_PRELOAD` 用の共有ライブラリで、ほかと確かめ方が異なります (最終仕様の 138 行)。
+    - 表から生成しない mock では、恒久テストが確かめる対象は「生成の仕組み」ではなく、未登録時の実委譲、既定の `ON_CALL` からの委譲、`EXPECT_CALL` による差し替えという共通の呼び出し経路です (最終仕様の 115 から 120 行と同じ 3 条件)。
+- **削除する関数ごとのテストの対象**: 最終仕様の 145 から 161 行が削除するテストは、`mock_cplat` と `mock_libc` を確かめています。
+    - `mock_cplat`: `app/cplat/test/src/libcplatTest/mockKeyAndAddressTest/` (6 行と 26 行の 2 ケース)、`crt/stdioTest/stdioFgetsTest.cc` の 740 行の `delegates_line_buffer_operations`、`win32/serviceApiTest/serviceApiTest.cc` の 258 行と 274 行の 2 ケース (`app/cplat/test/libsrc/mock_cplat/win32/mock_ChangeServiceConfig2U.cc` などの実委譲)
+    - `mock_libc`: `prompt/promptWindowsTest/promptWindowsTest.cc` の 449 行の `readconsole_mock_uses_real_delegate` (`framework/testfw/libsrc/mock_libc/mock_ReadConsoleW.cc`)、`framework/testfw/test/src/mockInterfacesTest/` (11 行と 49 行の 2 ケース。`makepart.mk` で `LIBS += mock_libc`)
+    - 恒久テストを置かずに削除すると、`mock_cplat` と `mock_libc` には、ライブラリそのものを確かめるテストがなくなります。
+- **1 つの判断として尋ねる理由**: 削除は LADR-004 で決まっており、未決なのは時期だけです。関数ごとのテストは、同じライブラリの恒久テストに置き換わる関係にあるため、削除の時期は恒久テストを置く時期に合わせます。
+- **mock_cplat の事情**: `mock_cplat` の API 表の方式への移行は、[Q-005](#q-005-mock_cplat-を-api-表方式へ移す案件) の回答により新しい案件で行い、この案件の残課題 BL-002 に記録されています。BL-002 は、`mock_cplat` を変更中の 2 案件 (`261220-cplat-test-placement-exceptions`、`261220-cplat-account-of-peer-and-owner-security`) の完了の後に始めます。移行では `mock_cplat` の定義が表からの生成に置き換わります。
+- **各案の具体例**:
+
+```text
+案 A  この案件で 7 つすべてに恒久テストを置き、関数ごとのテストも最終仕様どおりすべて削除する
+      mock_cplat の恒久テストは手書きの形で書き、BL-002 の移行で書き直す
+
+案 B  (推奨) この案件で mock_cplat を除く 6 つに恒久テストを置く
+      mock_libc を対象とする関数ごとのテスト (promptWindowsTest の 1 ケース、mockInterfacesTest) はこの案件で削除する
+      mock_cplat の恒久テスト (mockCplatTest) と、mock_cplat を対象とする関数ごとのテスト
+      (mockKeyAndAddressTest、stdioFgetsTest の 1 ケース、serviceApiTest の 2 ケース) の削除は、
+      BL-002 の移行の案件で行う
+      この案件の変更先に app/calc と app/porter が加わる
+
+案 C  この案件では mockCplatIpcTest だけを置き、7 つの恒久テストと
+      mock_cplat、mock_libc を対象とする関数ごとのテストの削除を、新しい残課題に起票する
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: この案件で 7 つすべてに恒久テストを置き、関数ごとのテストもすべて削除する。
+- [ ] B: (推奨) この案件で `mock_cplat` を除く 6 つに恒久テストを置き、`mock_libc` を対象とする関数ごとのテストを削除する。`mock_cplat` の恒久テストと、`mock_cplat` を対象とする関数ごとのテストの削除は、BL-002 の移行の案件で行う。
+- [ ] C: 7 つの恒久テストと、`mock_cplat`、`mock_libc` を対象とする関数ごとのテストの削除を、新しい残課題に起票する。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: B  
+優先した基準: 規範を定めた変更で既存の mock も同じ形へ移すこと、どの mock ライブラリにも確かめるテストがない期間を作らないこと、変更中の `mock_cplat` と競合させないこと。  
+理由: 案 B は、この案件で `how-to-mock.md` に書く規範を、6 つの mock ライブラリへ同じ変更で適用します。`mock_libc` は恒久テストを置いてから関数ごとのテストを消すため、確かめる手段が途切れません。`mock_cplat` だけを BL-002 に送るのは、ほかの 2 案件が変更中であることと、表の方式への移行で定義が作り替わり、手書きの形で書いた恒久テストが書き直しになるためです。案 A は、その書き直しと、変更中の 2 案件との競合を招きます。案 C は、規範を書いた後も 7 つが規範に合わない状態を残します。  
+重要な制約: 案 B では、BL-002 の推奨される対応策に「`mockCplatTest` の追加と、`mock_cplat` を対象とする関数ごとのテストの削除」を加える必要があります。また、`mock_syslog` の恒久テストは `LD_PRELOAD` で読み込む形になり、Linux だけで実行します。
+
+**Related**
+
+[Q-004](#q-004-cplat-の-mock-の構成)、[Q-005](#q-005-mock_cplat-を-api-表方式へ移す案件)、[Q-006](#q-006-mock-自体のテストの規範)、[Q-009](#q-009-受入確認の範囲)

@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 14:23:42 JST
-最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
+最終更新日時: 2026-12-20 17:16:48 JST
+最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl の委譲先)
 稼働 OS: Linux (WSL)
 上流文書: `261212-cplat-defect-suspects-backlog.md` (BL-001、BL-002、BL-003、BL-004)。いずれも削除されている場合があります。
 下流文書: `261220-cplat-fork-child-contract-discussion.md`、`261220-cplat-fork-child-contract-lightadr.md`、`261220-cplat-fork-child-contract-design.md`、`261220-cplat-fork-child-contract-backlog.md` (未作成・削除あり)
@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 2
+検討用 Markdown の版: 3
 
 状態: 検討中
 
@@ -25,14 +25,16 @@
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 対策元の残課題 4 件 (BL-001 から BL-004) と関連案件・正本文書・現行ソースの照合
     - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1、[Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から [Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期)) の作成
     - ✅ 1.3. 版 1 のユーザー回答の受付と記録
     - ✅ 1.4. 版 1 の回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
-- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - 🔁️ 1.5. 版 3: 第 1 ゲート後の追加確認 ([Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果)) の追記と回答の受付。回答の後に、最終仕様 (3.1) を更新し、第 2 ゲート (3.3) へ進む ← **CURRENT**
+- 🔁️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ✅ 2.1. 6 観点と全質問の未解決事項の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版の記録
+    - ⏸️ 2.3. 版 3 の回答の検証、簡易 ADR への反映と、第 1 ゲートの再確認 ([Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果))
 - 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - 🔁️ 3.1. 最終仕様 (`261220-cplat-fork-child-contract-design.md`) の作成 (委譲先が作成中)
     - ⏸️ 3.2. 受入条件と各規範との整合性の確認
@@ -90,7 +92,7 @@
 | 範囲・境界 | 確認済み | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-fork-の子で使える-cplat-の関数の範囲)、[Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-porter-の-tcpserver-の-fork-の子の終わり方)、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス)、[Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-004-の扱い)、[Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) |
 | 入力・根拠 | 確認済み | 現行ソースと関連案件で事実の食い違いを確認済み (BL-001 の他行参照、BL-002 の子の `exit()` の経路、BL-003 の `655c53be` での解消、BL-004 の件数差と対策済み)。扱いを [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-005](261220-cplat-fork-child-contract-discussion.md#q-005-processtest-の中継のシナリオの構成)、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス)、[Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-004-の扱い) で確認 |
 | 整合性・依存関係 | 確認済み | [Q-002](261220-cplat-fork-child-contract-discussion.md#q-002-fork-の子での登録と中継の対象の実行の結果)、[Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-linux-の死亡テストの子プロセスの起動方式)、[Q-005](261220-cplat-fork-child-contract-discussion.md#q-005-processtest-の中継のシナリオの構成)、[Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-shutdowntest-の-fork-テストの扱い)、[Q-010](261220-cplat-fork-child-contract-discussion.md#q-010-testfw-の文書への-mock-の寿命の前提の追記) |
-| 実現性・例外 | 確認済み | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-002](261220-cplat-fork-child-contract-discussion.md#q-002-fork-の子での登録と中継の対象の実行の結果)、[Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-linux-の死亡テストの子プロセスの起動方式) |
+| 実現性・例外 | 未解決 | fork の子での `cplat_internal_cleanup_register()` の扱いを [Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) で確認中。[Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-002](261220-cplat-fork-child-contract-discussion.md#q-002-fork-の子での登録と中継の対象の実行の結果)、[Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-linux-の死亡テストの子プロセスの起動方式) |
 | 受入条件・検証 | 確認済み | [Q-006](261220-cplat-fork-child-contract-discussion.md#q-006-shutdowntest-の-fork-テストの扱い)、[Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-変更後の検証の範囲)、[Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) |
 
 ## 質問一覧
@@ -109,12 +111,13 @@
 | [Q-010](261220-cplat-fork-child-contract-discussion.md#q-010-testfw-の文書への-mock-の寿命の前提の追記) | testfw の文書への mock の寿命の前提の追記 | 解決済み | Q-004、Q-009 | [LADR-005](261220-cplat-fork-child-contract-lightadr.md#ladr-005-bl-004-と-testfw-の文書) |
 | [Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-変更後の検証の範囲) | 変更後の検証の範囲 | 解決済み | Q-004、Q-005 | [LADR-006](261220-cplat-fork-child-contract-lightadr.md#ladr-006-検証の範囲と対策元の更新) |
 | [Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) | 対策元の残課題一覧の更新時期 | 解決済み | Q-005、Q-008、Q-009 | [LADR-006](261220-cplat-fork-child-contract-lightadr.md#ladr-006-検証の範囲と対策元の更新) |
+| [Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) | fork の子での内部の後始末の登録の結果 | 未回答 | Q-002 | 未定 (回答の後に LADR-001 へ反映) |
 
 ## 対象成果物と合意版
 
 最終仕様の設計書: `261220-cplat-fork-child-contract-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-12-20 14:23)
+検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-12-20 14:23)。版 3 の追加確認の回答の後に再確認
 
 最終仕様の合意版 (第 2 ゲート): 未承認
 
@@ -130,6 +133,7 @@
 | 2026-12-20 11:50 | 検討用 Markdown の版 1 の作成 | [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から Q-014 を `261220-cplat-fork-child-contract-discussion.md` (版 1) に作成し、ユーザー回答待ちへ移行 |
 | 2026-12-20 12:37 | 検討用 Markdown の作り直し (完全未回答のため同じ版で直接見直し) | 対話の指示 (局所対策に偏らず、問題の本質と、パッケージとしての簡素な形と各 app の結合を優先) により、Q を [Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から [Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) の 12 問に作り直した。プロセスの状態を exec しない fork の子へ引き継がない契約を推奨。作業 WBS のフェーズ 4 を新しい Q に合わせて見直した |
 | 2026-12-20 14:23 | 回答の確認と第 1 ゲートの通過 | 全問に回答があり、補足はなし。全問を解決済みとし、簡易 ADR に記録。6 観点がすべて確認済みのため第 1 ゲートを通過 (合意版は版 2)。最終仕様の作成を委譲 |
+| 2026-12-20 17:16 | 第 1 ゲート後の追加確認 (検討用 Markdown の版 3) | 最終仕様の確認で、fork の子での `cplat_internal_cleanup_register()` の扱いが未決で、子が終了処理のロックを取る経路が残ると分かったため、[Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) を追記。実現性・例外の観点を未解決に戻した。回答の後に最終仕様を更新し、第 2 ゲートへ進む |
 
 ## 反映と検証の記録
 

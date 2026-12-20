@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 12:31:14 JST
+最終更新日時: 2026-12-20 17:16:48 JST
 最終更新エージェント: claude code (Opus 5.5)
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-fork-child-contract-overview.md` (削除あり)
@@ -849,3 +849,76 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 **Related**
 
 [Q-005](#q-005-processtest-の中継のシナリオの構成)、[Q-009](#q-009-bl-004-の扱い)
+
+### Q-013 fork の子での内部の後始末の登録の結果
+
+**Status**
+
+未回答
+
+**Question**
+
+Linux で `exec` せずに `fork()` した子で `cplat_internal_cleanup_register()` が呼ばれた場合、どう終わりますか。
+
+**Context**
+
+- **経緯と背景**: 第 1 ゲートの通過後、最終仕様の確認で、未決の点が見つかりました。[Q-002](#q-002-fork-の子での登録と中継の対象の実行の結果) の回答 (LADR-001) は、公開の登録 2 関数 (`cplat_shutdown_register()`、`cplat_shutdown_request_register()`) と中継の対象の実行を、子では「ロックと once に触れずに `CPLAT_ERR_UNSUPPORTED` を返す」と決めました。最終仕様の 45 から 47 行も、この 2 関数と `cplat_internal_shutdown_relay_begin()` だけに確認を入れます。内部の後始末を登録する `cplat_internal_cleanup_register()` は、どちらにも含まれていません。
+- **子でロックに触れる経路**: [shutdown.c](../../../prod/libsrc/cplat/runtime/shutdown.c) の 703 から 731 行の `cplat_internal_cleanup_register()` は、`prepare_shutdown()` (1137 行) を通った後、717 行で `shutdown_lock()` を呼んで `s_shutdown_lock` を取ります。子では once の状態を親から引き継ぐため `prepare_shutdown()` は素通りし、ロックの取得に進みます。親の別のスレッドがこのロックを持ったまま `fork()` すると、子はここで止まります。これは最終仕様の受入条件 (273 行。親の別スレッドがロックを保持した状態で `fork()` しても子が停止しない) が防ごうとしている BL-002 と同じ形です。
+- **子を検出できる条件**: 子の印を立てるハンドラーは、`init_signal_worker()` (1171 から 1180 行) が `pthread_atfork()` で登録し、同じ関数で専用のスレッドを起動します。そのため、子と判定されるのは、専用のスレッドを持つ、つまりマルチスレッドの親から `fork()` した子だけです。POSIX は、このような子に `exec` までは async-signal-safe な操作だけを認めています ([fork()](https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html))。親が終了処理を準備していない子は検出されず、引き継ぐ状態もないため、現行どおり登録できます。
+- **登録しても子では呼ばれないこと**: 最終仕様の 44 行により、子の `exit()` では `shutdown_atexit_callback()` が早期に戻り、`invoke_internal_cleanup()` を呼びません。子で登録した後始末は、どの案でも子では実行されません。
+- **呼び出し元**:
+    - [argparser.c](../../../prod/libsrc/cplat/argparser/argparser.c) の 3407 から 3420 行: 既定パーサーの初期化 (`cplat_call_once()` から 1 回だけ) で登録し、失敗すると既定パーサー用のロックを破棄して `NULL` にします。以後、3427 から 3432 行の `argparser_default_acquire()` は `NULL` を返し、そのプロセスでは既定パーサーを使えません。この経路を子で通るのは、親が既定パーサーを初期化する前に `fork()` した場合だけです。
+    - [elevated_process.c](../../../prod/libsrc/cplat/runtime/elevated_process.c) の 1030 行: 戻り値を捨てます。この行は `PLATFORM_WINDOWS` の区間 (986 から 1054 行) にあり、Linux の `fork()` の子では通りません。
+- **根拠資料**: [shutdown_internal.h](../../../prod/include_internal/cplat/runtime/shutdown_internal.h) の 36 から 50 行 (`cplat_internal_cleanup_register()` の `@retval` は `CPLAT_OK`、`CPLAT_ERR_INVALID_ARGUMENT`、`CPLAT_ERR_LIMIT_EXCEEDED`、準備の失敗)。
+- **各案の振る舞い**:
+
+```c
+/* 案 A (推奨): 公開の登録関数と同じく、ロックと once に触れずに拒否する */
+int cplat_internal_cleanup_register(cplat_internal_cleanup_fn cleanup)
+{
+    if (cleanup == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    if (shutdown_in_forked_child())
+    {
+        return CPLAT_ERR_UNSUPPORTED; /* argparser の既定パーサーは、この子では使えない */
+    }
+    /* 現行どおり */
+}
+```
+
+```c
+/* 案 B: 子では登録せずに成功を返す。ロックには触れない */
+    if (shutdown_in_forked_child())
+    {
+        return CPLAT_OK; /* argparser の既定パーサーは子でも使える。登録した後始末は呼ばれない */
+    }
+```
+
+```c
+/* 案 C: 変更しない。子でも prepare_shutdown() と shutdown_lock() を通り、止まるおそれが残る */
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 公開の登録関数と同じく、ロックと once に触れずに `CPLAT_ERR_UNSUPPORTED` を返す (`shutdown_internal.h` の `@retval` に追加する)。
+- [ ] B: 子では登録せずに `CPLAT_OK` を返す (argparser の既定パーサーは子でも使える)。
+- [ ] C: 変更しない。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全 > C 標準と同じ使い勝手 (戻り値による失敗)、公開の登録関数との対称性、子では終了処理のロックに触れないという LADR-001 の原則。  
+理由: 案 A は、[Q-002](#q-002-fork-の子での登録と中継の対象の実行の結果) と同じ判定と結果コードを内部の登録にも適用し、子でロックに触れる経路をなくします。argparser の既定パーサーが子で使えなくなるのは、マルチスレッドの親から `fork()` した子に限られます。その子はもともと POSIX の規則により async-signal-safe な操作だけを行えるため、既定パーサーの初期化 (ロックの生成とメモリの確保) はその子で認められる操作ではありません。案 B は、実行されない登録を成功として返すため、戻り値と実際の動作が食い違います。案 C は、BL-002 と同じ停止の経路を残し、最終仕様の受入条件と矛盾します。  
+重要な制約: 案 A では、最終仕様の実装の手順と追加するテスト (shutdownTest の子での `CPLAT_ERR_UNSUPPORTED` の確認) に `cplat_internal_cleanup_register()` を加えます。
+
+**Related**
+
+[Q-001](#q-001-exec-しない-fork-の子と終了処理の状態の契約)、[Q-002](#q-002-fork-の子での登録と中継の対象の実行の結果)、[Q-003](#q-003-fork-の子で使える-cplat-の関数の範囲)、[Q-006](#q-006-shutdowntest-の-fork-テストの扱い)
