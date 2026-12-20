@@ -47,7 +47,7 @@
     - ✅ 4.4. makefw の共有ライブラリのリンクの指定 ([Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) の選択による)
     - 🔁️ 4.5. BL-017 の移管 ([Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) の選択による。移す場合は対策元の状態を移管済にする) ← **CURRENT**
     - ✅ 4.6. 正本ドキュメント・コード コメントへの永続的知見の反映 (`framework/testfw/docs/how-to-test.md` の「計測は Linux を正本とする」節など、[Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) の決定による) (`how-to-mock.md`、`mock-cplat-guideline.md`)
-    - 🔁️ 4.7. 局所テストおよび機械的検証 ([Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) の範囲。Linux の `make`、`make test`、`.warn` の確認、`check_c_blank_lines.py`、Windows のセッションへの `make`、`make test`、OpenCppCoverage の結果の依頼) (Linux は `mockSyslogTest` を除き成功。Windows は未実施)
+    - ⚠️ 4.7. 局所テストおよび機械的検証 ([Q-009](261220-cplat-ipc-test-completion-discussion.md#q-009-受入確認の範囲) の範囲。Linux の `make`、`make test`、`.warn` の確認、`check_c_blank_lines.py`、Windows のセッションへの `make`、`make test`、OpenCppCoverage の結果の依頼) (Linux はすべて成功。Windows は 11 ディレクトリとも成功し、mockSyslogTest はビルドの対象外、警告 0。未確認: CI (ルート 9b421f77)。確認方法: CI の結果と警告のまとめを見る)
     - ⏸️ 4.8. 受入条件への適合確認
     - ⏸️ 4.9. 簡易 ADR (`lightadr.md`) の最終確認
     - ⏸️ 4.10. 残課題一覧 (`261220-cplat-ipc-test-completion-backlog.md`) の再構築と整理、対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の BL-013、BL-017、BL-020 の最終状態の確認
@@ -137,6 +137,7 @@ Git の書き込み、`make`、テストの実行も行いません。
 | 2026-12-20 17:37 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3 つの最終仕様を承認します。」)。作業 4 に着手する |
 | 2026-12-20 18:43 | 作業中の判断待ち (検討用 Markdown の版 5) | codex の途中停止を Claude Code が引き継いで実装。`mockSyslogTest` で既存の不具合が見つかり、最終仕様の「mock の動作を変えない」と食い違うため [Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-mock_syslog-の-syslog-が差し替えられない不具合の扱い) を追記し、4.3 を 🚫 にした。コミットは回答まで止める |
 | 2026-12-20 18:57 | 判断待ちの解消 | Q-011 の回答 (A) を受け、`mock_syslog.c` を直した。Linux で `mockSyslogTest` と `overrideSampleIntegrationTest` が成功。4.3 を再開して完了 |
+| 2026-12-20 19:25 | Windows の確認の完了 | Windows で 11 ディレクトリが成功 (exportTest 1、mockCplatIpcTest 3、ipcIntegrationTest 27、promptWindowsTest 25、mockCjsonTest 8、mockLibcTest 3、mockLibsshTest 3、mockCalcTest 3、mockCalcbaseTest 3、mockPorterTest 3。mockSyslogTest は SKIP_BUILD でビルドの対象外)。警告 0。makefw の変更は Windows のリンクに影響しない。残りは CI |
 
 ## 反映と検証の記録
 
