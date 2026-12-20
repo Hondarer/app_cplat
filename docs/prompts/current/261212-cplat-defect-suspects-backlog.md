@@ -6,6 +6,7 @@
 稼働 OS: Linux (WSL)
 上流文書: `261212-cplat-defect-suspects-overview.md` (全体管理文書)、`261212-cplat-defect-suspects-discussion.md` (検討用 Markdown)、`261212-cplat-defect-suspects-design.md` (最終仕様)。いずれも削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書の全体管理文書が存在する場合は、その再開手順に従って進行位置を確認してください。
+下流文書: 継続案件 `261220-cplat-fork-child-contract-overview.md`、`261220-cplat-fork-child-contract-discussion.md`、`261220-cplat-fork-child-contract-lightadr.md`、`261220-cplat-fork-child-contract-design.md`、`261220-cplat-fork-child-contract-backlog.md` (削除されている場合あり)
 -->
 
 # 261212 cplat の欠陥の疑いと小さな修正 残課題一覧
@@ -18,10 +19,10 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| [BL-001](#bl-001-account-session-の手動検証手順から個別-app-への参照) | account-session の手動検証手順から個別 app への参照 | 作業中摘出 | 低 / 低 | 検討中 |
-| [BL-002](#bl-002-fork-の時点で他のスレッドが持つ終了処理のロック) | fork の時点で他のスレッドが持つ終了処理のロック | 作業中摘出 | 中 / 中 | 検討中 |
-| [BL-003](#bl-003-子プロセスの中で登録せずに中継の保留を確かめるテスト) | 子プロセスの中で登録せずに中継の保留を確かめるテスト | 作業中摘出 | 低 / 低 | 検討中 |
-| [BL-004](#bl-004-スレッドが動いている間の-mock-の生成と破棄) | スレッドが動いている間の mock の生成と破棄 | 作業中摘出 | 中 / 中 | 検討中 |
+| [BL-001](#bl-001-account-session-の手動検証手順から個別-app-への参照) | account-session の手動検証手順から個別 app への参照 | 作業中摘出 | 低 / 低 | 対応済み (継続案件 261220-cplat-fork-child-contract。第 3 ゲート待ち) |
+| [BL-002](#bl-002-fork-の時点で他のスレッドが持つ終了処理のロック) | fork の時点で他のスレッドが持つ終了処理のロック | 作業中摘出 | 中 / 中 | 対応済み (継続案件 261220-cplat-fork-child-contract。第 3 ゲート待ち) |
+| [BL-003](#bl-003-子プロセスの中で登録せずに中継の保留を確かめるテスト) | 子プロセスの中で登録せずに中継の保留を確かめるテスト | 作業中摘出 | 低 / 低 | 対応済み (継続案件 261220-cplat-fork-child-contract。第 3 ゲート待ち) |
+| [BL-004](#bl-004-スレッドが動いている間の-mock-の生成と破棄) | スレッドが動いている間の mock の生成と破棄 | 作業中摘出 | 中 / 中 | 完了 (確認のみ。継続案件 261217-testfw-mock-teardown-race で対策し、261220-cplat-fork-child-contract で前提を how-to-mock.md に追記) |
 
 ## BL-001 account-session の手動検証手順から個別 app への参照
 

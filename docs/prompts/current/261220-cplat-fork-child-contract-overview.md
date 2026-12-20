@@ -5,7 +5,7 @@
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261212-cplat-defect-suspects-backlog.md` (BL-001、BL-002、BL-003、BL-004)。いずれも削除されている場合があります。
-下流文書: `261220-cplat-fork-child-contract-discussion.md`、`261220-cplat-fork-child-contract-lightadr.md`、`261220-cplat-fork-child-contract-design.md`、`261220-cplat-fork-child-contract-backlog.md` (未作成・削除あり)
+下流文書: `261220-cplat-fork-child-contract-discussion.md`、`261220-cplat-fork-child-contract-lightadr.md`、`261220-cplat-fork-child-contract-design.md`、`261220-cplat-fork-child-contract-backlog.md` (削除されている場合あり)
 再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。この文書と最新の検討用 Markdown、対象成果物の実態を照合し、作業 WBS の `← **CURRENT**` (並行待機時は `🔁️`) から再開します。
 -->
 
@@ -19,7 +19,7 @@
 
 検討用 Markdown の版: 4
 
-状態: 最終仕様の承認待ち
+状態: 第 3 ゲート待ち
 
 ## 作業 WBS と進捗管理
 
@@ -39,7 +39,7 @@
     - ✅ 3.1. 最終仕様 (`261220-cplat-fork-child-contract-design.md`) の作成 (版 4 の決定まで反映)
     - ✅ 3.2. 受入条件と各規範との整合性の確認 (最終仕様の「受入条件と検証手順」)
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)。承認済み (2026-12-20 17:37)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施 (対象は最終仕様で確定)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (対象は最終仕様で確定)
     - ✅ 4.1. `app/cplat/docs/account-session-manual-verification.md` の検証用サービスの整理 (BL-001、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス) の選択による)
     - ✅ 4.2. `app/cplat/prod/libsrc/cplat/runtime/shutdown.c` と `app/cplat/prod/include/cplat/runtime/shutdown.h`、`app/cplat/prod/include_internal/cplat/runtime/shutdown_internal.h` の fork の子の契約の実装 ([Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) の `cplat_internal_cleanup_register()` を含む) (BL-002、[Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から [Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-fork-の子で使える-cplat-の関数の範囲) の選択による)
     - ✅ 4.3. `app/cplat/docs/prerequisites.md`、`app/cplat/docs/functional-spec/runtime.md`、`app/cplat/docs/api-cheatsheet.md` の同期 (BL-002)
@@ -48,8 +48,8 @@
     - ✅ 4.6. `app/porter` の tcpServer の fork の子の終わり方の更新 ([Q-007](261220-cplat-fork-child-contract-discussion.md#q-007-porter-の-tcpserver-の-fork-の子の終わり方) の選択による)
     - ✅ 4.7. `framework/testfw/docs/how-to-mock.md` の更新 (BL-004、[Q-009](261220-cplat-fork-child-contract-discussion.md#q-009-bl-004-の扱い)、[Q-010](261220-cplat-fork-child-contract-discussion.md#q-010-testfw-の文書への-mock-の寿命の前提の追記) の選択による)
     - ✅ 4.8. 対象範囲の局所 `make`・`make test`・Markdown 機械整形 (`text_style_jp.py`) と `.warn` の確認 ([Q-011](261220-cplat-fork-child-contract-discussion.md#q-011-変更後の検証の範囲) の選択による)
-    - 🔁️ 4.9. 受入条件への適合確認と簡易 ADR (`lightadr.md`) の最終確認 ← **CURRENT**
-    - ⏸️ 4.10. 残課題一覧 (`backlog.md`) の整理と対策元 `261212-cplat-defect-suspects-backlog.md` の最終状態の更新 ([Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) の選択による)
+    - ✅ 4.9. 受入条件への適合確認と簡易 ADR (`lightadr.md`) の最終確認 (11 件すべて適合)
+    - ✅ 4.10. 残課題一覧 (`backlog.md`) の整理と対策元 `261212-cplat-defect-suspects-backlog.md` の最終状態の更新 ([Q-012](261220-cplat-fork-child-contract-discussion.md#q-012-対策元の残課題一覧の更新時期) の選択による)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
@@ -119,7 +119,7 @@
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 4 (2026-12-20 17:28)。版 2 (2026-12-20 14:23) の通過後、版 3 で追加した [Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) の回答を反映して再確認
 
-最終仕様の合意版 (第 2 ゲート): 2026-12-20 17:37 に Tetsuo Honda が承認 (対話の発言「3つの最終仕様を承認します。」)
+最終仕様の合意版 (第 2 ゲート): 2026-12-20 17:37 に Tetsuo Honda が承認 (対話の発言「3 つの最終仕様を承認します。」)
 
 更新予定の成果物: 最終仕様の「変更対象ファイルと変更内容の一覧」
 
@@ -137,10 +137,17 @@
 | 2026-12-20 17:28 | 版 3 の回答の確認 (検討用 Markdown の版 4) | [Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) は推奨の A で、補足はなし。解決済みにし、簡易 ADR の [LADR-001](261220-cplat-fork-child-contract-lightadr.md#ladr-001-fork-の子の契約) に内部の後始末の登録の結果を追記 |
 | 2026-12-20 17:28 | 第 1 ゲートの再確認 | 6 観点がすべて確認済みで、未解決の Q がないことを確かめた。合意版は版 4 |
 | 2026-12-20 17:28 | 最終仕様の更新 | `cplat_internal_cleanup_register()` の子での拒否、`shutdown_internal.h` の `@retval`、shutdownTest の追加テスト、受入条件を反映。第 2 ゲートの承認待ち |
-| 2026-12-20 17:37 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3つの最終仕様を承認します。」)。作業 4 に着手する |
+| 2026-12-20 17:37 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3 つの最終仕様を承認します。」)。作業 4 に着手する |
 | 2026-12-20 18:41 | 作業 4 の委譲 | 作業 4 の実装を agy (gemini-helium-high) に委譲。IPC のテストの補完と重なる testfw の文書は変更を保留させ、IPC の完了後にまとめ役が反映する |
 | 2026-12-20 22:17 | 実装と両 OS の局所検証の完了 | agy の実装 (4.1〜4.6) を受け取り、how-to-mock.md の前提 2 点 (4.7) をまとめ役が追記した。Linux は 8 ディレクトリの 311 件が成功、警告 0。Windows は processTest 63、shutdownTest 30、tcpServerWindowsTest 17 が成功し、C4505 を直した後は警告 0 |
+| 2026-12-21 02:37 | 4.9 と 4.10 の完了 | CI の成功を確かめ、受入条件の照合、簡易 ADR の最終確認、残課題の整理を終えた。対策元の設計時と実装時の状態の更新が抜けていたため、整理時にまとめて反映した |
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+| 日時 (JST) | 対象 | 結果 |
+| --- | --- | --- |
+| 2026-12-20 22:17 | 局所テスト | Linux の 8 ディレクトリで 311 件が成功 (unistd 27、abort 11、process 78、shutdown 36、stackLimit 8、serviceLinuxEvents 47、sync 102、tcpServerLinux 2)、内容のある .warn なし。Windows は processTest 63、shutdownTest 30、tcpServerWindowsTest 17 が成功し、C4505 の修正後は警告 0 |
+| 2026-12-20 22:17 | コミット | cplat 3b0fce21、testfw 4df88a5、porter 77b6d6c |
+| 2026-12-21 02:37 | CI | ルート 1cc689fb の実行 50630940194 の 25 ジョブが成功。注釈は Pages の成果物の大きさの警告 (既知) だけ |
+| 2026-12-21 02:37 | 受入条件と簡易 ADR | 受入条件 11 件にすべて適合。簡易 ADR はリンクと記載の誤りを直した (決定は不変) |
+| 2026-12-21 02:37 | 残課題 | 3 件 (BL-001: cplatverify の service-events と M9 の手順の未確認、BL-002: processTest の Windows 区間の重複、BL-003: fork の子での cplat_exit と同期の実行の公開関数での直接のテスト)。対策元の BL-001 から BL-003 を対応済み、BL-004 を完了 (確認のみ) にした |
