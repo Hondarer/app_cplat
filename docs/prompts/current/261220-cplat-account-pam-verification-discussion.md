@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 12:45:00 JST
-最終更新エージェント: claude code (Opus)
+最終更新日時: 2026-12-20 17:41:00 JST
+最終更新エージェント: claude code (Opus 5.5)
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-pam-verification-overview.md` (削除あり)
 下流文書: `261220-cplat-account-pam-verification-lightadr.md`、`261220-cplat-account-pam-verification-design.md`、`261220-cplat-account-pam-verification-backlog.md` (未作成・削除あり)
@@ -116,7 +116,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-002](#q-002-windows-だけの資格の機能の扱い)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](#q-004-起動ユーザーの指定の形)、[Q-006](#q-006-セッションのトークンの昇格の指定)
+[Q-002](#q-002-windows-だけの資格の機能の扱い)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](#q-004-起動ユーザーの指定の形)、[Q-006](#q-006-セッションのトークンの昇格の指定)、[Q-009](#q-009-案件名と-h1-の扱い)
 
 ### Q-002 Windows だけの資格の機能の扱い
 
@@ -383,7 +383,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-002](#q-002-windows-だけの資格の機能の扱い)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](#q-004-起動ユーザーの指定の形)
+[Q-002](#q-002-windows-だけの資格の機能の扱い)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](#q-004-起動ユーザーの指定の形)、[Q-010](#q-010-資格情報による起動でのシェルへの回送の扱い)
 
 ### Q-006 セッションのトークンの昇格の指定
 
@@ -551,3 +551,170 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 **Related**
 
 [Q-001](#q-001-資格の-api-のパッケージとしての形)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)
+
+### Q-009 案件名と H1 の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+この案件の文書の H1 の案件名「cplat の PAM によるパスワードの検証」を、決定の内容 (PAM を導入しない) に合わせて改めますか。
+
+**Context**
+
+- **経緯と背景**: 最終仕様の点検で、H1 の案件名が決定の内容と食い違って見えることが分かりました。[Q-001](#q-001-資格の-api-のパッケージとしての形) の回答により、Linux に PAM は導入せず、資格の API の公開面を整理する案件になりました。最終仕様は第 1 章で「Linux に PAM は導入せず」「BL-001 は対策不要として閉じます」と明記しています (`261220-cplat-account-pam-verification-design.md` の 13〜19 行目)。
+- **用語**: H1 は、文書の先頭のレベル 1 の見出し (`# ...`) です。文書の発行ツールのナビゲーションと目次、全文検索の題名に使われます。
+- **案件名の由来**: 対策元の残課題の題名 (`261130-cplat-account-session-backlog.md` の BL-001「Linux での PAM によるパスワードの検証」) と、推進計画の案件 P13 (`app/general/docs/prompts/current/261211-remaining-backlog-plan-design.md` の 185 行目「Linux の PAM によるパスワードの検証」) に合わせています。
+- **スキルの規則**: agree-before-implement スキルは、同じ案件の生成物で共通の短い案件名を使うことと、更新の際に H1 の日付とファイル名の日付を変えないことを求めます。案件名そのものの変更は禁止していません。
+- **各案の具体例**:
+
+```text
+案 A (推奨): 現在のまま
+  # 261220 cplat の PAM によるパスワードの検証 全体管理 (検討、簡易 ADR、最終仕様も同じ案件名)
+  ファイル名: 261220-cplat-account-pam-verification-*.md
+```
+
+```text
+案 B: 作成済みの 4 文書と、これから作る残課題一覧の H1 の案件名を改める (日付とファイル名は維持)
+  # 261220 cplat の資格の API の公開面の整理 全体管理 (例)
+  ファイル名: 261220-cplat-account-pam-verification-*.md (変えない)
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 確立した案件名を保ちます。
+- [ ] B: 作成済みの 4 文書と、これから作る残課題一覧の H1 の案件名を改めます (日付とファイル名は維持します)。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 対策元と推進計画からの追跡のしやすさと、ファイル名との一致を優先しました。  
+理由: 案件名は、対策元の BL-001 と推進計画の P13 の題名に対応しており、同じ語で検索して辿れます。ファイル名 (`pam-verification`) は案件の識別子として変えないため、B では H1 とファイル名の語が食い違います。PAM を導入しない決定は、最終仕様の第 1 章が冒頭で明記しています。  
+重要な制約: B を選ぶと、H1 だけを見た読み手は内容を誤解しにくくなります。B の場合の新しい案件名は、回答の補足で指定してください。
+
+**Related**
+
+[Q-001](#q-001-資格の-api-のパッケージとしての形)
+
+### Q-010 資格情報による起動でのシェルへの回送の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+Windows 専用の `cplat_process_windows_start_with_logon()` で、`process.shell_route` (シェルへの回送) の指定を受け付けますか。
+
+**Context**
+
+- **経緯と背景**: 最終仕様の点検で、[Q-005](#q-005-資格情報による起動の-windows-専用の関数の形) の Context の記述が実装と食い違っていることが分かりました。Q-005 は「資格情報による起動は、子孫の管理とシェルへの回送と組み合わせられず (process.c の 4231〜4235 行目、process.h の 335 行目)」と書いています。最終仕様は、現行の実装に合わせて「`process.shell_route` は `cplat_process_start` と同じに扱います」としています (`261220-cplat-account-pam-verification-design.md` の 170〜173 行目)。どちらに従うかを確かめます。
+- **用語**:
+    - **シェルへの回送**: `cplat_process_options` の `shell_route` に `CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE` を指定すると、OS が直接実行できないファイルだけをシェル経由で実行します。Windows では、`argv[0]` がバッチ ファイル (`.bat`、`.cmd`) の場合に、システム ディレクトリの `cmd.exe` で実行します ([process.h](../../../prod/include/cplat/runtime/process.h) の 311〜326 行目)。
+    - **コマンド文字列をシェルへ渡す入口**: `cplat_process_run_shell_sync()` のように、1 つの文字列をシェルに解釈させて実行する関数です。`shell_route` とは別の機能です。
+- **確かめた事実**:
+    - [process.c](../../../prod/libsrc/cplat/runtime/process.c) の 4231〜4235 行目が拒否するのは、子孫まで終了させる指定 (`CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS`) と、コマンド文字列をシェルへ渡す入口 (`shell_command != NULL`) の 2 つだけです。
+    - 資格情報による起動の `start_with_credential()` (同じファイルの 3727 行目) は、3752 行目で `build_launch_command_line(options, NULL, &res)` を呼びます。この関数は、`cplat_process_start()` の経路と同じく、バッチ ファイルを `shell_route` が NON_EXECUTABLE_FILE のときだけ固定の `cmd.exe` 経由のコマンド ラインにし、NEVER のときは `CPLAT_ERR_UNSUPPORTED` を返します (同じファイルの 2577〜2613 行目)。拒否する文字を含む引数は `CPLAT_ERR_INVALID_ARGUMENT` です。
+    - process.h の 335 行目は、子孫の管理の節の制約で、シェルへの回送には触れていません。
+    - したがって、Q-005 の「シェルへの回送と組み合わせられず」は、「コマンド文字列をシェルへ渡す入口と組み合わせられず」の誤りです。Q-005 の回答 (専用の構造体に `cplat_process_options` を埋め込む) は、この誤りに左右されません。
+- **制約**: `cmd.exe` 経由の場合も、組み立てた後のコマンド ラインが 1024 文字 (終端を除く) を超えると `CPLAT_ERR_LIMIT_EXCEEDED` です (同じファイルの 3758〜3762 行目)。
+- **各案の具体例**:
+
+```c
+/* 案 A (推奨): 受け付ける (現行の動作のまま)。cplat_process_start と同じ規則 */
+options.process.argv = argv;                      /* argv[0] = "C:\\tools\\job.cmd" */
+options.process.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
+ret = cplat_process_windows_start_with_logon(&options, &process, &detail);
+/* → システム ディレクトリの cmd.exe /d /s /c で、指定したユーザーとして起動する */
+/* shell_route が NEVER なら CPLAT_ERR_UNSUPPORTED */
+```
+
+```c
+/* 案 B: 拒否する。shell_route が NEVER 以外なら起動しない */
+options.process.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
+ret = cplat_process_windows_start_with_logon(&options, &process, &detail);
+/* → CPLAT_ERR_INVALID_ARGUMENT (または CPLAT_ERR_UNSUPPORTED)。バッチ ファイルは起動できない */
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 受け付けます (現行の動作のまま)。バッチ ファイルは `shell_route` が NON_EXECUTABLE_FILE のときだけ固定の `cmd.exe` 経由で起動し、NEVER のときは `CPLAT_ERR_UNSUPPORTED` を返します。
+- [ ] B: 拒否します。`shell_route` が NEVER 以外の場合は起動しません。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 埋め込んだ `cplat_process_options` の各項目を、`cplat_process_start` と同じ規則で扱うこと (Q-005 の回答の趣旨) と、現行の動作の維持を優先しました。  
+理由: 現行の実装は、資格情報による起動でも `cplat_process_start` と同じ組み立ての関数を通り、固定の `cmd.exe` と拒否する文字の検査という安全策がそのまま働きます。B は、同じ構造体の項目に経路ごとの例外を 1 つ増やし、現在は起動できるバッチ ファイルを起動できなくします。  
+重要な制約: B を選ぶ場合は、最終仕様の 170〜173 行目と、processTest の期待結果 (同じ文書の 308〜309 行目) を改めます。
+
+**Related**
+
+[Q-005](#q-005-資格情報による起動の-windows-専用の関数の形)
+
+### Q-011 fork の契約の案件との実装の順序
+
+**Status**
+
+未回答
+
+**Question**
+
+同じファイルを変える案件 `261220-cplat-fork-child-contract` (fork の子の契約) と、この案件の実装を、どの順で行いますか。
+
+**Context**
+
+- **経緯と背景**: 3 案件の実装の順序 (IPC のテストの補完、この案件、接続相手のアカウントの案件) は、`261220-cplat-account-of-peer-and-owner-security-discussion.md` の [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) で決まりました。fork の契約の案件は、その順序に含まれていません。fork の契約の案件の最終仕様は 2026-12-20 17:37 に承認済みで、IPC のテストの補完の案件の後に着手する予定です。この案件の最終仕様は「着手の直前に、fork の契約の案件が変更する 5 ファイルの反映状況を確かめ、反映済みの内容に重ねて変更します」と書き、どちらが先かを決めていません (`261220-cplat-account-pam-verification-design.md` の 353〜354 行目)。
+- **重なる 5 ファイル** (`app/cplat/` 以下) と、各案件の変更:
+
+| ファイル | fork の契約の案件 | この案件 |
+| --- | --- | --- |
+| `prod/include/cplat/runtime/process.h` | `cplat_process_run_sync()` と `cplat_process_run_shell_sync()` の戻り値に `CPLAT_ERR_UNSUPPORTED` を追加 | 起動ユーザーの指定から `kind`、`name`、`password` を外し、Windows 専用の機能を `process_windows.h` へ移す |
+| `test/src/libcplatTest/runtime/processTest/processTest.cc` | 中継の 4 シナリオの役の表と本体を両 OS で共通にし、Linux の `EXPECT_EXIT` の 4 テストを廃止 | 起動経路と入力検査のテストを新しい指定に合わせる |
+| `docs/functional-spec/runtime.md` | 終了処理の状態を子プロセスへ引き継がない前提を追記 | 起動ユーザーの指定の記載を改める |
+| `docs/api-cheatsheet.md` | fork の子での振る舞いを追記 | 資格の API の逆引きを改める |
+| `docs/account-session-manual-verification.md` | 付録の `cplatverify` に `service-events` を追加し、`service-sample` の参照を除く | 掲載コードを新しい API に合わせる |
+
+- **各案の順序**:
+
+```text
+案 A (推奨): IPC のテストの補完 → fork の契約 → この案件 → 接続相手のアカウント
+案 B: IPC のテストの補完の後、fork の契約とこの案件を並行して進める。
+      重なる 5 ファイルは、着手の直前に相手の反映状況を確かめて重ねる (同時には変えない)
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) fork の契約の案件の完了の後に、この案件の実装を始めます。
+- [ ] B: 並行して進め、重なる 5 ファイルは着手の直前に反映状況を確かめて重ねます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 同じファイルを 2 つの案件で同時に変えないこと (この案件の最終仕様の 355 行目) と、承認済みで先に予定した案件を先に終えることを優先しました。  
+理由: `processTest.cc` は、fork の契約の案件で役の表と本体の構成が大きく変わります。その後にこの案件の起動経路のテストを重ねれば、構成の変わったファイルを一度だけ読み直せば済みます。B は、5 ファイルのどれかで相手の作業を待つ区間が生じ、待ちと重ね直しの確認が増えます。  
+重要な制約: A では、接続相手のアカウントの案件の着手も、fork の契約の案件の完了まで待ちます。
+
+**Related**
+
+[261220-cplat-account-of-peer-and-owner-security-discussion.md の Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序)、`261220-cplat-fork-child-contract-design.md`

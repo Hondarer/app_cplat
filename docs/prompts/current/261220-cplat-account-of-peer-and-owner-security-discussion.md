@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 12:34:22 JST
+最終更新日時: 2026-12-20 17:41:00 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md` (削除あり)
@@ -180,7 +180,7 @@ B を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-001](#q-001-セキュリティ契約を所有する層)、[Q-003](#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-007](#q-007-windows-の二重起動の排他の方式)、`261220-cplat-ipc-test-completion-discussion.md` の Q-002
+[Q-001](#q-001-セキュリティ契約を所有する層)、[Q-003](#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-007](#q-007-windows-の二重起動の排他の方式)、`261220-cplat-ipc-test-completion-discussion.md` の Q-002、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他)
 
 ### Q-003 接続相手のアカウントを得る公開関数の基準
 
@@ -256,7 +256,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-001](#q-001-セキュリティ契約を所有する層)、[Q-002](#q-002-windows-のトランスポートの構成)、[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-012](#q-012-同一ユーザー確認の便利関数の要否)
+[Q-001](#q-001-セキュリティ契約を所有する層)、[Q-002](#q-002-windows-のトランスポートの構成)、[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-012](#q-012-同一ユーザー確認の便利関数の要否)、[Q-021](#q-021-ソケットの接続相手の関数の配置の見直し)
 
 ### Q-004 接続相手の関数と所有者限定の生成の配置
 
@@ -312,7 +312,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-003](#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-005](#q-005-所有者限定の公開の形)、[Q-013](#q-013-機能仕様の記載先)
+[Q-003](#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-005](#q-005-所有者限定の公開の形)、[Q-013](#q-013-機能仕様の記載先)、[Q-019](#q-019-プロセス間ロックへの所有者限定の指定)、[Q-021](#q-021-ソケットの接続相手の関数の配置の見直し)
 
 ### Q-005 所有者限定の公開の形
 
@@ -382,7 +382,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-001](#q-001-セキュリティ契約を所有する層)、[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-006](#q-006-所有者限定の-dacl-の許可対象)、[Q-008](#q-008-セキュリティ記述子の構築方式)
+[Q-001](#q-001-セキュリティ契約を所有する層)、[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-006](#q-006-所有者限定の-dacl-の許可対象)、[Q-008](#q-008-セキュリティ記述子の構築方式)、[Q-018](#q-018-名前付きパイプの作成関数の引数)
 
 ### Q-006 所有者限定の DACL の許可対象
 
@@ -485,7 +485,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-002](#q-002-windows-のトランスポートの構成)、[Q-005](#q-005-所有者限定の公開の形)
+[Q-002](#q-002-windows-のトランスポートの構成)、[Q-005](#q-005-所有者限定の公開の形)、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-019](#q-019-プロセス間ロックへの所有者限定の指定)
 
 ### Q-008 セキュリティ記述子の構築方式
 
@@ -636,7 +636,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-008](#q-008-セキュリティ記述子の構築方式)、[Q-011](#q-011-sid-の書式が-windows-と異なる場合の扱い)、`261220-cplat-ipc-test-completion-discussion.md` の Q-002
+[Q-008](#q-008-セキュリティ記述子の構築方式)、[Q-011](#q-011-sid-の書式が-windows-と異なる場合の扱い)、`261220-cplat-ipc-test-completion-discussion.md` の Q-002、[Q-020](#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い)
 
 ### Q-011 SID の書式が Windows と異なる場合の扱い
 
@@ -681,7 +681,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-010](#q-010-bl-020-を扱う案件と確認の形)
+[Q-010](#q-010-bl-020-を扱う案件と確認の形)、[Q-020](#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い)
 
 ### Q-012 同一ユーザー確認の便利関数の要否
 
@@ -917,4 +917,331 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Related**
 
-[Q-002](#q-002-windows-のトランスポートの構成)、[Q-015](#q-015-先行案件との実施順序)、`261220-cplat-account-pam-verification-discussion.md` の Q-001、`261220-cplat-ipc-test-completion-discussion.md` の Q-004
+[Q-002](#q-002-windows-のトランスポートの構成)、[Q-015](#q-015-先行案件との実施順序)、`261220-cplat-account-pam-verification-discussion.md` の Q-001、`261220-cplat-ipc-test-completion-discussion.md` の Q-004、`261220-cplat-account-pam-verification-discussion.md` の [Q-011](261220-cplat-account-pam-verification-discussion.md#q-011-fork-の契約の案件との実装の順序)
+
+### Q-017 名前付きパイプへ固定した後の二重起動の排他
+
+**Status**
+
+未回答
+
+**Question**
+
+Windows の `cplat_ipc` を名前付きパイプだけにした後、同じ宛先のサーバーの二重起動を、どの方式で排他しますか。
+
+**Context**
+
+- **経緯と背景**: 最終仕様の点検で、決定の間に矛盾が見つかりました。[Q-007](#q-007-windows-の二重起動の排他の方式) は「[Q-002](#q-002-windows-のトランスポートの構成) で A または C を選び、Windows の Unix ドメイン ソケットが残る場合」の質問で、B を選んだ場合は回答不要としていました。Q-002 の回答は B (Windows は名前付きパイプだけ) でしたが、Q-007 にも A の回答があり、簡易 ADR の LADR-004 は Q-007 の A (親ディレクトリのロック ファイル) を決定として記録しています。名前付きパイプには親ディレクトリがないため、この方式はそのままでは適用できません (最終仕様の 186〜187 行目)。このため、名前付きパイプの場合の方式を改めて確かめます。
+- **用語**:
+    - **`FILE_FLAG_FIRST_PIPE_INSTANCE`**: `CreateNamedPipeW` の指定です。同じ名前のパイプがすでにあれば、作成が `ERROR_ACCESS_DENIED` で失敗します (see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createnamedpipea)。
+    - **抽象名前空間**: Linux の Unix ドメイン ソケットの、ファイルを作らない名前の空間です。同じ名前の `bind()` は `EADDRINUSE` で失敗します。
+- **確かめた事実**:
+    - 名前付きパイプの経路は、最初のインスタンスにだけ `FILE_FLAG_FIRST_PIPE_INSTANCE` を付けます ([ipc_transport_pipe_windows.c](../../../prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c) の 1098〜1106 行目)。最初のインスタンスの作成が `ERROR_ACCESS_DENIED` で失敗すると、`CPLAT_ERR_BUSY` を返します (同じファイルの 624〜628 行目)。名前付きパイプの経路には、ミューテックスもロック ファイルもありません。
+    - Linux は、抽象名前空間の `bind()` の失敗を二重起動の排他とし ([ipc_transport_unix_linux.c](../../../prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c) の 615 行目のコメント)、`EADDRINUSE` を `CPLAT_ERR_BUSY` にします (同じファイルの 1123〜1126 行目)。
+    - パイプ名は `\\.\pipe\<名前空間>-u-<一時ディレクトリのパスのハッシュ>-<インスタンス>-<宛先>` などの形で、ほかのユーザーも推測できます ([ipc_endpoint.c](../../../prod/libsrc/cplat_ipc/ipc_endpoint.c) の 169 行目と 188 行目)。ほかのユーザーが先に同じ名前のパイプを作ると、サーバーは `CPLAT_ERR_BUSY` で起動できません。ただし、両側が相手のユーザーを確かめ、異なれば接続を拒否するため (最終仕様の「IPC の両端で同一ユーザーかを判定」の節、102〜112 行目)、なりすましにはなりません。Linux の抽象名前空間も、名前に権限がないため同じ性質です。
+- **各案の具体例**:
+
+```text
+案 A (推奨): FILE_FLAG_FIRST_PIPE_INSTANCE だけで排他する (現行の名前付きパイプの経路のまま)。
+            最初のインスタンスの作成が ERROR_ACCESS_DENIED なら CPLAT_ERR_BUSY。
+            LADR-004 の「親ディレクトリのロック ファイル」の決定は、この回答で置き換える。
+```
+
+```text
+案 B: 案 A に加えて、ユーザーごとのディレクトリ (例: %LOCALAPPDATA% の下) に <宛先>.lock を置き、
+      cplat_interprocess_lock で排他してからパイプを作る。
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `FILE_FLAG_FIRST_PIPE_INSTANCE` だけで排他します。
+- [ ] B: 加えて、ユーザーごとのディレクトリのロック ファイルで排他します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 両 OS の対称 (OS の名前の空間で排他する) と、最終像の簡素さを優先しました。  
+理由: A は、Linux の抽象名前空間の `bind()` と同じく、通信の名前そのものの作成で排他します。ロック ファイルと別の名前空間の整合を保つ処理が要りません。B のロック ファイルは、ほかのユーザーが先にパイプ名を作る妨害を防げず (パイプの作成は B でも失敗します)、ファイルの残骸の扱いが新たに生じます。  
+重要な制約: A でも B でも、ほかのユーザーによる起動の妨害 (サービスの拒否) は残ります。接続の拒否 (なりすましの防止) は、両側の相手の確認が担います。
+
+**Related**
+
+[Q-002](#q-002-windows-のトランスポートの構成)、[Q-007](#q-007-windows-の二重起動の排他の方式)、[Q-018](#q-018-名前付きパイプの作成関数の引数)、[Q-019](#q-019-プロセス間ロックへの所有者限定の指定)
+
+### Q-018 名前付きパイプの作成関数の引数
+
+**Status**
+
+未回答
+
+**Question**
+
+新設する `net/named_pipe_windows.h` の `cplat_named_pipe_create()` を、どの引数の形にしますか (2 つ目以降のインスタンスでの `FILE_FLAG_FIRST_PIPE_INSTANCE` の扱いを含みます)。
+
+**Context**
+
+- **経緯と背景**: [Q-005](#q-005-所有者限定の公開の形) の回答で、所有者限定の保護を、生成する関数の指定 (`CPLAT_NAMED_PIPE_OWNER_ONLY`) にすると決まりました。Q-005 の例は引数を `...` と省略しており、最終仕様は引数の全体を未確定としています (最終仕様の 56 行目と 128 行目)。
+- **用語**: 名前付きパイプのサーバーは、同じ名前のパイプのインスタンスを接続ごとに作ります。最初のインスタンスにだけ `FILE_FLAG_FIRST_PIPE_INSTANCE` を付け、2 つ目以降には付けません (付けると自分のパイプの存在で失敗します)。
+- **現行の内部の作成** ([ipc_transport_pipe_windows.c](../../../prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c) の 1091〜1125 行目): 次の値で `CreateNamedPipeU` を呼びます。最初のインスタンス (624 行目) と 2 つ目以降 (1141 行目) を、引数 `first_instance` で区別します。パイプ名は呼び出し元が `\\.\pipe\` で始まる完全な名前に組み立てます ([ipc_endpoint.c](../../../prod/libsrc/cplat_ipc/ipc_endpoint.c) の 169 行目と 188 行目)。
+
+```c
+open_mode = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED;          /* 最初だけ | FILE_FLAG_FIRST_PIPE_INSTANCE */
+pipe_mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
+max_instances = PIPE_UNLIMITED_INSTANCES;
+out_buffer = in_buffer = 65536U;                                /* CPLAT_IPC_INTERNAL_PIPE_BUF_SIZE (32 行目) */
+default_timeout = 0U;
+attributes.bInheritHandle = FALSE;                              /* ipc_win_security.c の 128 行目 */
+```
+
+- **各案の具体例**:
+
+```c
+/* 案 A (推奨): 名前と 2 つのフラグだけを受け取り、ほかは安全な値に固定する */
+#define CPLAT_NAMED_PIPE_OWNER_ONLY      0x00000001U /* 実行ユーザー、SY、BA だけに接続を許す (Q-006) */
+#define CPLAT_NAMED_PIPE_FIRST_INSTANCE  0x00000002U /* 最初のインスタンス。同じ名前があれば CPLAT_ERR_BUSY */
+CPLAT_EXPORT int CPLAT_API cplat_named_pipe_create(const char *name, uint32_t flags, HANDLE *pipe_out,
+                                                   cplat_error *detail_out);
+/* 内部で固定: PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED、
+ *             PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS、
+ *             PIPE_UNLIMITED_INSTANCES、送受信のバッファー 65536 [byte]、既定の待機時間 0、継承しない */
+```
+
+```c
+/* 案 B: CreateNamedPipeW の各値を受け取る薄いラッパー。PIPE_REJECT_REMOTE_CLIENTS だけを強制する */
+CPLAT_EXPORT int CPLAT_API cplat_named_pipe_create(const char *name, uint32_t flags, DWORD open_mode,
+                                                   DWORD pipe_mode, DWORD max_instances, DWORD out_buffer_size,
+                                                   DWORD in_buffer_size, DWORD default_timeout_ms,
+                                                   HANDLE *pipe_out, cplat_error *detail_out);
+```
+
+```c
+/* 案 C: オプションの構造体で受け取る */
+typedef struct cplat_named_pipe_options
+{
+    const char *name;
+    uint32_t flags;          /* OWNER_ONLY、FIRST_INSTANCE */
+    uint32_t buffer_size;    /* 0 は既定 (65536) */
+    uint32_t max_instances;  /* 0 は無制限 */
+} cplat_named_pipe_options;
+CPLAT_EXPORT int CPLAT_API cplat_named_pipe_create(const cplat_named_pipe_options *options, HANDLE *pipe_out,
+                                                   cplat_error *detail_out);
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 名前、フラグ (`CPLAT_NAMED_PIPE_OWNER_ONLY` と `CPLAT_NAMED_PIPE_FIRST_INSTANCE`)、`pipe_out`、`detail_out` を受け取り、ほかの値は内部で固定します。
+- [ ] B: `CreateNamedPipeW` の各値を受け取る薄いラッパーにし、`PIPE_REJECT_REMOTE_CLIENTS` だけを強制します。
+- [ ] C: オプションの構造体で受け取ります。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全 (危険な組み合わせを指定できない) と、`cplat_file_open` の「生成の指定はフラグで渡す」形との一致を優先しました。  
+理由: 現行の利用者は `cplat_ipc` だけで、固定の値はすべて現行と同じです。最初のインスタンスかどうかだけが呼び出しごとに変わるため、フラグで表せます。B は、継承や同期の入出力などの OS の値を利用側へ出し、誤った組み合わせを公開関数が検査する負担が生じます。C は、現時点で利用者のない項目を公開することになります。  
+重要な制約: A で将来バッファーの大きさなどを変える場合は、関数を加えるか破壊的な変更になります。未定義のビットは `CPLAT_ERR_INVALID_ARGUMENT` とします。
+
+**Related**
+
+[Q-005](#q-005-所有者限定の公開の形)、[Q-006](#q-006-所有者限定の-dacl-の許可対象)、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他)
+
+### Q-019 プロセス間ロックへの所有者限定の指定
+
+**Status**
+
+未回答
+
+**Question**
+
+`cplat_interprocess_lock` と `cplat_interprocess_rwlock` に、所有者限定の指定をこの案件で加えますか。
+
+**Context**
+
+- **経緯と背景**: [Q-004](#q-004-接続相手の関数と所有者限定の生成の配置) の A は「`cplat/sync/sync.h` の `cplat_interprocess_lock` の所有者限定の指定 (Q-007 で必要な場合)」としていました。[Q-007](#q-007-windows-の二重起動の排他の方式) の方式は名前付きパイプに適用できず、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他) で改めて確かめます。最終仕様は、加えるかどうかと関数の形を未確定としています (最終仕様の 57 行目)。この Q の答えは Q-017 の答えに依存します (Q-017 で B を選ぶとロックが必要になります)。
+- **確かめた事実**:
+    - 公開関数は `cplat_interprocess_lock_open(const char *identity, cplat_interprocess_lock **lock)` と `cplat_interprocess_rwlock_open(const char *identity, cplat_interprocess_rwlock **lock)` です ([sync.h](../../../prod/include/cplat/sync/sync.h) の 378 行目と 463 行目)。
+    - Linux はロック ファイルを権限 0666 (umask の適用前) で作ります ([sync_linux.c](../../../prod/libsrc/cplat/sync/sync_linux.c) の 32 行目と 1204 行目)。Windows はセキュリティ属性に `NULL` を渡し、親ディレクトリから継承する既定の ACL で作ります ([sync_windows.c](../../../prod/libsrc/cplat/sync/sync_windows.c) の 930 行目と 975 行目)。
+    - 製品の利用者は 2 か所です。`app/cplat/prod/libsrc/cplat/trace/backends/file/trace_file.c` の 1224 行目 (ログのローテーションのロック) と、`app/string-catalog-sample/prod/src/cmd/string-catalog-filter-sample/sample_filter_share_region.c` の 161 行目です。`cplat_interprocess_rwlock_open` の製品の利用者はありません。
+    - 前例の `cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *detail_out)` は、`int flags` に `CPLAT_FILE_OPEN_OWNER_ONLY` を受け取ります ([file.h](../../../prod/include/cplat/crt/file.h) の 57 行目と 155 行目)。
+- **各案の具体例**:
+
+```c
+/* 案 A: 2 つの open に flags を加える (破壊的な変更)。既存の 2 か所は 0 を渡す */
+#define CPLAT_INTERPROCESS_LOCK_OWNER_ONLY 0x00000001U
+CPLAT_EXPORT int CPLAT_API cplat_interprocess_lock_open(const char *identity, unsigned int flags,
+                                                        cplat_interprocess_lock **lock);
+CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_open(const char *identity, unsigned int flags,
+                                                          cplat_interprocess_rwlock **lock);
+```
+
+```c
+/* 案 B: 所有者限定の別の関数を加える (既存の関数は変えない) */
+CPLAT_EXPORT int CPLAT_API cplat_interprocess_lock_open_owner_only(const char *identity,
+                                                                   cplat_interprocess_lock **lock);
+CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_open_owner_only(const char *identity,
+                                                                     cplat_interprocess_rwlock **lock);
+```
+
+```text
+案 C (推奨): この案件では加えない。ロック ファイルの権限の弱点 (Linux の 0666、Windows の既定の ACL) を、
+            この案件の残課題一覧 (backlog.md) に記録する。
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: 2 つの open に `unsigned int flags` を加え、`CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を定義します (破壊的な変更。既存の 2 か所は 0 を渡します)。
+- [ ] B: 所有者限定の別の関数 (`_open_owner_only`) を加えます。
+- [ ] C: (推奨) この案件では加えず、ロック ファイルの権限の弱点を残課題一覧に記録します。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: C (Q-017 で A を選ぶ場合)  
+優先した基準: 案件の範囲 (BL-002 と BL-003) に必要な変更に限ることを優先しました。  
+理由: Q-017 で A を選ぶと、この案件の IPC はロックを使いません。ロック ファイルの権限は、ローテーションのロックとサンプルの利用者に共通する既存の弱点で、ロック ファイルを置くディレクトリの権限との関係も含めた判断が要ります。この案件の変更と切り離して記録すれば、別の案件で利用者ごとの影響を確かめて決められます。  
+重要な制約: Q-017 で B を選ぶ場合は、ロックに所有者限定の指定が必要になるため、C は成り立ちません (A か B から選んでください)。理想の最終形を優先して既存の弱点もこの案件で直す場合は A です。
+
+**Related**
+
+[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-007](#q-007-windows-の二重起動の排他の方式)、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他)
+
+### Q-020 識別子権限が 2 の 32 乗以上の SID を Windows が拒否した場合の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+[Q-010](#q-010-bl-020-を扱う案件と確認の形) の恒久テストで、Windows が識別子権限 2^32 以上の合成 SID の作成 (`AllocateAndInitializeSid`) または文字列化 (`ConvertSidToStringSidW`) を拒否した場合、`cplat_account_id_to_string` の書式とテストをどう扱いますか。
+
+**Context**
+
+- **経緯と背景**: [Q-011](#q-011-sid-の書式が-windows-と異なる場合の扱い) は「出力が異なった場合」を扱い、Context で「Windows が 2^32 以上の権限を拒否すると分かった場合は、この Q とは別の Q で扱いを確認します」としていました。最終仕様はこの場合を未確定としています (最終仕様の 58 行目と 271 行目)。まだ Windows で実測していません。
+- **用語**: 識別子権限は、SID の文字列 `S-1-<識別子権限>-<下位の権限>...` の 2 番目の値で、48 ビットです。2^32 以上の値は、MS-DTYP 2.4.2.1 の文法で `"0x" 12HEXDIG` (16 進 12 桁) と書きます (see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dtyp/c92a27b1-c772-4fa7-a432-15df5f1b66a1)。公式に定義された識別子権限は、すべて 2^32 未満です。
+- **確かめた事実**:
+    - cplat は 2^32 以上を `0x` と小文字の 16 進 12 桁で書きます ([account_id.c](../../../prod/libsrc/cplat/account/account_id.c) の 363〜383 行目)。
+    - cplat の中での往復のテストが 2 件あります ([accountIdTest.cc](../../../test/src/libcplatTest/account/accountIdTest/accountIdTest.cc) の 1030 行目 (2^32、`S-1-0x000100000000-5`) と 1055 行目 (2^40))。
+    - Wine には、Microsoft の実装が 2^32 - 1 を超える値を扱えないという趣旨のコメントがあります (Q-011 の Context。公式の資料ではありません)。
+- **各案の具体例**:
+
+```cpp
+// 案 A (推奨): 書式は MS-DTYP の文法のまま。テストは OS の結果で比較の基準を選び、どちらの経路かを出力する
+if (AllocateAndInitializeSid(&authority, 1, 5, 0, 0, 0, 0, 0, 0, 0, &sid) &&
+    ConvertSidToStringSidW(sid, &os_text))
+{
+    // OS の出力 (UTF-8 に変換) と cplat_account_id_to_string の出力の全体を比べる
+    RecordProperty("sid_reference", "os");
+}
+else
+{
+    // MS-DTYP の文法による期待値 "S-1-0x000100000000-5" と比べる
+    RecordProperty("sid_reference", "grammar");
+}
+```
+
+```text
+案 B: cplat も 2^32 以上の識別子権限を CPLAT_ERR_INVALID_ARGUMENT で拒否する (from_string と to_string)。
+      accountIdTest.cc の 1030 行目と 1055 行目の往復のテストを、拒否を確かめるテストに改める。
+```
+
+```text
+案 C: Windows での実測まで保留する。実測の結果に応じて A か B を改めて確かめる。
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) cplat の現行の書式 (MS-DTYP 2.4.2.1) を保ちます。恒久テストは、OS が変換できれば OS の出力と、拒否すれば文法による期待値と比べ、どちらの経路かを結果に出します。
+- [ ] B: cplat も 2^32 以上の識別子権限を `CPLAT_ERR_INVALID_ARGUMENT` で拒否します (`accountIdTest.cc` の 1030 行目と 1055 行目のテストを改めます)。
+- [ ] C: Windows での実測まで保留します。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 公式の文法との一致と、実測の結果に左右されない仕様の確定を優先しました。  
+理由: SID の文字列の書式は MS-DTYP が定めており、Windows の実装が一部の値を扱えなくても、cplat の出力は文法として正しいままです。A なら、実測の前に仕様とテストを確定でき、どちらの結果でもテストが成り立ちます。B は、文法上は正しい SID を cplat だけが受け付けなくなり、既存の往復のテストを壊します。C は、最終仕様の未確定を実装の後まで残します。  
+重要な制約: A のテストは、OS の結果で比較の基準が変わります。`app/cplat/docs/platform-abstraction-guideline.md` の「非対応環境のテストはテストそのものを無視する」とは異なり、テスト自体は両方の経路で成否を判定します。
+
+**Related**
+
+[Q-010](#q-010-bl-020-を扱う案件と確認の形)、[Q-011](#q-011-sid-の書式が-windows-と異なる場合の扱い)
+
+### Q-021 ソケットの接続相手の関数の配置の見直し
+
+**Status**
+
+未回答
+
+**Question**
+
+解決済みの [Q-004](#q-004-接続相手の関数と所有者限定の生成の配置) で共通の `net/socket.h` に置くと決めた `cplat_socket_get_peer_account` を、Linux 専用のヘッダーへ移しますか。
+
+**Context**
+
+- **経緯と背景**: Q-004 は A (操作の対象のカテゴリに置き、`cplat_socket_get_peer_account` は `cplat/net/socket.h`) で解決済みです。その後、[Q-002](#q-002-windows-のトランスポートの構成) の B により、Windows の `cplat_ipc` は名前付きパイプだけを使うことになりました。最終仕様は、この関数の Windows の実装を「ローカル ソケットの相手の取得には対応せず、`CPLAT_ERR_UNSUPPORTED` を返す」としています (最終仕様の 89〜90 行目)。[Q-003](#q-003-接続相手のアカウントを得る公開関数の基準) の Context も、同じ結果を予告していました。この Q は、解決済みの Q-004 の見直しです。
+- **見直しの理由**:
+    - cplat の `net` は IPv4 のソケットだけを作ります ([socket.h](../../../prod/include/cplat/net/socket.h) の 4 行目と 114 行目)。Windows では、この関数に渡せるローカル ソケットが cplat の中にないため、常に `CPLAT_ERR_UNSUPPORTED` になります。
+    - `app/cplat/docs/platform-abstraction-guideline.md` の 292〜296 行目は、「公開面そのものが片側専用である場合は、ヘッダー全体を `PLATFORM_*` で囲います」と定めています。実質的に Linux だけで働く関数を共通のヘッダーに置くと、この原則と食い違います。
+    - Linux では、`cplat_ipc` が作る `AF_UNIX` のソケットの記述子を `cplat_socket` (`intptr_t`、socket.h の 82 行目) として渡せます。
+- **前例**: Linux 専用の公開ヘッダーには `cplat/runtime/process_priority_linux.h` があり、関数名に `_linux` を含みます (例: `cplat_process_priority_linux_set_policy`)。名前付きパイプの関数は、Windows にしかない対象のため、新設の `cplat/net/named_pipe_windows.h` に `cplat_named_pipe_*` の名前で置きます。
+- **各案の具体例**:
+
+```c
+/* 案 A: 決定どおり共通の socket.h に置く。Windows は常に CPLAT_ERR_UNSUPPORTED */
+/* cplat/net/socket.h */
+CPLAT_EXPORT int CPLAT_API cplat_socket_get_peer_account(cplat_socket sock, cplat_account_kind kind,
+                                                         cplat_account_id *id_out, cplat_error *detail_out);
+```
+
+```c
+/* 案 B (推奨): Linux 専用のヘッダーに置く。named_pipe_windows.h と対称 */
+/* cplat/net/socket_linux.h (新設。ヘッダー全体を PLATFORM_LINUX で囲う) */
+#if defined(PLATFORM_LINUX)
+CPLAT_EXPORT int CPLAT_API cplat_socket_linux_get_peer_account(cplat_socket sock, cplat_account_kind kind,
+                                                               cplat_account_id *id_out, cplat_error *detail_out);
+#endif /* PLATFORM_LINUX */
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: 決定どおり、共通の `net/socket.h` に `cplat_socket_get_peer_account` を置きます。
+- [ ] B: (推奨) Linux 専用の `cplat/net/socket_linux.h` に `cplat_socket_linux_get_peer_account` として置きます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: B  
+優先した基準: cplat の規範 (片側専用の公開面はヘッダー全体で限定する) と、両 OS の対称を優先しました。  
+理由: B では、接続相手の取得は Linux の `socket_linux.h` と Windows の `named_pipe_windows.h` の 2 つの OS 専用ヘッダーに分かれ、どちらも呼べば必ず働く関数になります。共通の `socket.h` は `account.h` を取り込む必要がなくなり、Q-004 の Context にある既存の依存 (`base/` と `clock/` だけ) が保たれます。A は、Windows で必ず失敗する関数を共通面に置くことになります。  
+重要な制約: B を選ぶと、Q-004 の A の一部 (`cplat/net/socket.h` への配置) を改めます。最終仕様の公開ヘッダーの一覧、exportTest の `CPLAT_EXPORT_TABLE_COMMON` への登録 (最終仕様の 224 行目)、mock_cplat も Linux 専用の扱いに改めます。
+
+**Related**
+
+[Q-002](#q-002-windows-のトランスポートの構成)、[Q-003](#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 14:27:00 JST
+最終更新日時: 2026-12-20 17:41:00 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` (BL-002、BL-003、および採否確認対象の BL-020)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P08、P09、P10)。いずれも削除されている場合があります。
@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 2
+検討用 Markdown の版: 3
 
 状態: 検討中
 
@@ -31,9 +31,11 @@
     - ✅ 1.3. ユーザー回答の受付と記録
     - ✅ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
     - ✅ 1.4.1. 版 2: 3 案件の実装の順序 ([Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序)) の回答の受付
+    - 🔁️ 1.5. 版 3: 最終仕様の点検で見つかった未確定の事項の確認 ([Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い)、[Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し)) の追記と回答の受付 ← **CURRENT**
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ✅ 2.1. 全論点の未解決事項・質問の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+    - ⏸️ 2.3. 版 3 の回答の検証、簡易 ADR (LADR-003、LADR-004、LADR-005) への反映と、第 1 ゲートの再確認 ([Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い)、[Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し))
 - 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - 🔁️ 3.1. 最終仕様 (`261220-cplat-account-of-peer-and-owner-security-design.md`) の作成 (委譲先が作成中)
     - ⏸️ 3.2. 受入条件と整合性の確認
@@ -82,8 +84,8 @@
 | 目的・利用者 | 確認済み | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準) |
 | 範囲・境界 | 確認済み | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲)、[Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形) |
 | 入力・根拠 | 確認済み | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い) |
-| 整合性・依存関係 | 確認済み | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
-| 実現性・例外 | 確認済み | [Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式)、[Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否) |
+| 整合性・依存関係 | 未解決 | [Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他) (Q-002 の B と Q-007 の A の矛盾)、[Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し) (Q-004 の見直し)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) (Q-017 に依存)、[Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
+| 実現性・例外 | 未解決 | [Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い)、[Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式)、[Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否) |
 | 受入条件・検証 | 確認済み | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
 
 ## 質問一覧
@@ -106,6 +108,11 @@
 | [Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲) | 受入確認の OS 範囲 | 解決済み | [Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲)、[Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、`261220-cplat-ipc-test-completion-discussion.md` の Q-001、Q-009 | [LADR-006](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-006-機能仕様受入確認実施の順序) |
 | [Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) | 先行案件との実施順序 | 解決済み | `261220-cplat-ipc-test-completion-discussion.md` の Q-002 | [LADR-006](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-006-機能仕様受入確認実施の順序) |
 | [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) | 重なるファイルを変える 3 案件の実装の順序 | 解決済み | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) | [LADR-007](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-007-重なるファイルを変える-3-案件の実装の順序) |
+| [Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他) | 名前付きパイプへ固定した後の二重起動の排他 | 未回答 | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) | 未定 |
+| [Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数) | 名前付きパイプの作成関数の引数 | 未回答 | [Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他) | 未定 |
+| [Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) | プロセス間ロックへの所有者限定の指定 | 未回答 | [Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他) | 未定 |
+| [Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い) | 識別子権限が 2 の 32 乗以上の SID を Windows が拒否した場合の扱い | 未回答 | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い) | 未定 |
+| [Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し) | ソケットの接続相手の関数の配置の見直し | 未回答 | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置) | 未定 |
 
 ## 対象成果物と合意版
 
@@ -128,6 +135,7 @@
 | 2026-12-20 12:41 | 検討用 Markdown の作り直し (完全未回答のため同じ版で直接見直し) | 対話の指示 (局所対策に偏らず、問題の本質と、パッケージとしての簡素な形と各 app の結合を優先) により、Q を [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層) から [Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) の 15 問に作り直した。IPC のテストの補完の案件 (`261220-cplat-ipc-test-completion`) と 1 つの最終像で整合させ、重複する判断は片方に置いた |
 | 2026-12-20 14:23 | 回答の確認 (版 2) | Q-001 から Q-015 に回答があり、補足はなし。全問を解決済みとし、簡易 ADR に記録。重なるファイルを変える 3 案件の実装の順序が未決のため、[Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) を追加 |
 | 2026-12-20 14:27 | Q-016 の回答の確認と第 1 ゲートの通過 | A (IPC の案件、PAM の案件、この案件の順) を選択、補足なし。LADR-007 に記録。6 観点がすべて確認済みのため第 1 ゲートを通過 (合意版は版 2)。最終仕様の作成を委譲 |
+| 2026-12-20 17:41 | 第 1 ゲート後の追加確認 (検討用 Markdown の版 3) | 最終仕様の点検で、未確定の事項 4 件 (二重起動の排他、名前付きパイプの作成関数の引数、プロセス間ロックの所有者限定、Windows が大きな識別子権限の SID を拒否した場合) と、解決済みの [Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置) の見直しが必要と分かったため、[Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い)、[Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し) を追記。整合性・依存関係と実現性・例外の観点を未解決に戻した。回答の後に簡易 ADR と最終仕様を更新し、第 2 ゲートへ進む |
 
 ## 反映と検証の記録
 
