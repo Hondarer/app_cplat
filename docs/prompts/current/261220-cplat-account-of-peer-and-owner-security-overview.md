@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 14:23:42 JST
+最終更新日時: 2026-12-20 14:27:00 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` (BL-002、BL-003、および採否確認対象の BL-020)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P08、P09、P10)。いずれも削除されている場合があります。
@@ -25,17 +25,17 @@
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (BL-002、BL-003、BL-020、推進計画、先行案件、現行ソース)
     - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層) から [Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序)) の作成
     - ✅ 1.3. ユーザー回答の受付と記録
     - ✅ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
-    - 🔁️ 1.4.1. 版 2: 3 案件の実装の順序 ([Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序)) の回答の受付 ← **CURRENT**
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
-    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
-    - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
-- ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
-    - ⏸️ 3.1. 最終仕様 (`261220-cplat-account-of-peer-and-owner-security-design.md`) の作成
+    - ✅ 1.4.1. 版 2: 3 案件の実装の順序 ([Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序)) の回答の受付
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ✅ 2.1. 全論点の未解決事項・質問の解消確認
+    - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - 🔁️ 3.1. 最終仕様 (`261220-cplat-account-of-peer-and-owner-security-design.md`) の作成 (委譲先が作成中)
     - ⏸️ 3.2. 受入条件と整合性の確認
     - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - ⏸️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後)
@@ -79,12 +79,12 @@
 
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
-| 目的・利用者 | 未解決 | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準) |
-| 範囲・境界 | 未解決 | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲)、[Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形) |
-| 入力・根拠 | 未解決 | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い) |
-| 整合性・依存関係 | 未解決 | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
-| 実現性・例外 | 未解決 | [Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式)、[Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否) |
-| 受入条件・検証 | 未解決 | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
+| 目的・利用者 | 確認済み | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準) |
+| 範囲・境界 | 確認済み | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲)、[Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形) |
+| 入力・根拠 | 確認済み | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い) |
+| 整合性・依存関係 | 確認済み | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
+| 実現性・例外 | 確認済み | [Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式)、[Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否) |
+| 受入条件・検証 | 確認済み | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
 
 ## 質問一覧
 
@@ -105,13 +105,13 @@
 | [Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先) | 機能仕様の記載先 | 解決済み | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象) | [LADR-006](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-006-機能仕様受入確認実施の順序) |
 | [Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲) | 受入確認の OS 範囲 | 解決済み | [Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲)、[Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、`261220-cplat-ipc-test-completion-discussion.md` の Q-001、Q-009 | [LADR-006](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-006-機能仕様受入確認実施の順序) |
 | [Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) | 先行案件との実施順序 | 解決済み | `261220-cplat-ipc-test-completion-discussion.md` の Q-002 | [LADR-006](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-006-機能仕様受入確認実施の順序) |
-| [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) | 重なるファイルを変える 3 案件の実装の順序 | 未回答 | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) | 未決定 |
+| [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) | 重なるファイルを変える 3 案件の実装の順序 | 解決済み | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) | [LADR-007](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-007-重なるファイルを変える-3-案件の実装の順序) |
 
 ## 対象成果物と合意版
 
 最終仕様の設計書: `261220-cplat-account-of-peer-and-owner-security-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定
+検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-12-20 14:27)
 
 最終仕様の合意版 (第 2 ゲート): 未承認
 
@@ -127,6 +127,7 @@
 | 2026-12-20 11:50 | 検討用 Markdown の版 1 の作成 | Q-001 (作り直す前の版) から Q-024 (作り直す前の版) を記載 |
 | 2026-12-20 12:41 | 検討用 Markdown の作り直し (完全未回答のため同じ版で直接見直し) | 対話の指示 (局所対策に偏らず、問題の本質と、パッケージとしての簡素な形と各 app の結合を優先) により、Q を [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層) から [Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) の 15 問に作り直した。IPC のテストの補完の案件 (`261220-cplat-ipc-test-completion`) と 1 つの最終像で整合させ、重複する判断は片方に置いた |
 | 2026-12-20 14:23 | 回答の確認 (版 2) | Q-001 から Q-015 に回答があり、補足はなし。全問を解決済みとし、簡易 ADR に記録。重なるファイルを変える 3 案件の実装の順序が未決のため、[Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) を追加 |
+| 2026-12-20 14:27 | Q-016 の回答の確認と第 1 ゲートの通過 | A (IPC の案件、PAM の案件、この案件の順) を選択、補足なし。LADR-007 に記録。6 観点がすべて確認済みのため第 1 ゲートを通過 (合意版は版 2)。最終仕様の作成を委譲 |
 
 ## 反映と検証の記録
 

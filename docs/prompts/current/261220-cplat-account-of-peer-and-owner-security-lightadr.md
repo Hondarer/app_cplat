@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-20 14:21:51 JST
+最終更新日時: 2026-12-20 14:27:49 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md`、`261220-cplat-account-of-peer-and-owner-security-discussion.md` (削除あり)
@@ -20,6 +20,7 @@
 | [LADR-004](#ladr-004-所有者限定の指定とセキュリティ記述子) | 所有者限定の指定とセキュリティ記述子 | 2026-12-20 | [Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式) |
 | [LADR-005](#ladr-005-bl-020-の-sid-の書式) | BL-020 の SID の書式 | 2026-12-20 | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い) |
 | [LADR-006](#ladr-006-機能仕様受入確認実施の順序) | 機能仕様、受入確認、実施の順序 | 2026-12-20 | [Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先)、[Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
+| [LADR-007](#ladr-007-重なるファイルを変える-3-案件の実装の順序) | 重なるファイルを変える 3 案件の実装の順序 | 2026-12-20 | [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) |
 
 ## LADR-001 セキュリティの契約を所有する層
 
@@ -185,3 +186,26 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 | 2026-12-20 14:21 | [Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先) | A | なし | 新規に決定 |
 | 2026-12-20 14:21 | [Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲) | A | なし | 新規に決定 |
 | 2026-12-20 14:21 | [Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) | A | なし | 新規に決定 |
+
+## LADR-007 重なるファイルを変える 3 案件の実装の順序
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-20
+
+### 背景と課題
+
+この案件、PAM の案件、IPC の案件が、実装で同じファイルを変えます。
+
+### 得られた事実
+
+- 3 案件とも回答がそろい、最終仕様へ進めます。 ([Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) の Context)
+
+### 決定
+
+- 重なるファイルを変える 3 案件の実装の順序: IPC の案件、PAM の案件、この案件の順に実装する。重ならない部分の並行は、着手の直前に重なりを確かめたうえで行う。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-20 14:27 | [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) | A | なし | 新規に決定 |
