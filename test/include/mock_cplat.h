@@ -439,6 +439,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_vaccess_fmt)
 // cplat/crypto/crypto.h
 MOCK_CPLAT_LINK_IMPL(cplat_crypto_encrypt)
 MOCK_CPLAT_LINK_IMPL(cplat_crypto_decrypt)
+MOCK_CPLAT_LINK_IMPL(cplat_hkdf_sha256)
 MOCK_CPLAT_LINK_IMPL(cplat_passphrase_to_key)
 
 // cplat/base/error.h
@@ -483,6 +484,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_ntoh64)
 // cplat/net/endpoint.h
 MOCK_CPLAT_LINK_IMPL(cplat_ipv4_addr_loopback)
 MOCK_CPLAT_LINK_IMPL(cplat_tracer_write_hex_with_source)
+MOCK_CPLAT_LINK_IMPL(cplat_net_local_ipv4_addresses)
 MOCK_CPLAT_LINK_IMPL(cplat_ipv4_parse)
 MOCK_CPLAT_LINK_IMPL(cplat_ipv4_resolve)
 MOCK_CPLAT_LINK_IMPL(cplat_ipv4_to_string)
@@ -1612,6 +1614,9 @@ extern int delegate_real_cplat_crypto_encrypt(uint8_t *dst, size_t *dst_size, co
 extern int delegate_real_cplat_crypto_decrypt(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size,
                                               const uint8_t *key, const uint8_t *nonce, const uint8_t *aad,
                                               size_t aad_size);
+extern int delegate_real_cplat_hkdf_sha256(uint8_t *key_out, size_t key_size, const uint8_t *input_key,
+                                           size_t input_key_size, const uint8_t *salt, size_t salt_size,
+                                           const uint8_t *info, size_t info_size);
 extern int delegate_real_cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase, size_t passphrase_size);
 
 // cplat/base/error.h
@@ -1660,6 +1665,7 @@ extern int delegate_real_cplat_tracer_write_hex_with_source(cplat_tracer *handle
                                                             const cplat_utc_time *timestamp, const void *data,
                                                             size_t size, const char *file, int line,
                                                             const char *message);
+extern int delegate_real_cplat_net_local_ipv4_addresses(uint32_t *addresses_out, size_t capacity, size_t *count_out);
 extern int delegate_real_cplat_ipv4_parse(const char *text, uint32_t *address_out);
 extern int delegate_real_cplat_ipv4_resolve(const char *text, uint32_t *address_out, cplat_error *detail_out);
 extern int delegate_real_cplat_ipv4_to_string(uint32_t address, char *buffer, size_t buffer_size,
@@ -2727,6 +2733,8 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_crypto_decrypt,
                 (uint8_t *, size_t *, const uint8_t *, size_t, const uint8_t *, const uint8_t *, const uint8_t *,
                  size_t));
+    MOCK_METHOD(int, cplat_hkdf_sha256,
+                (uint8_t *, size_t, const uint8_t *, size_t, const uint8_t *, size_t, const uint8_t *, size_t));
     MOCK_METHOD(int, cplat_passphrase_to_key, (uint8_t *, const uint8_t *, size_t));
 
     // cplat/base/error.h
@@ -2776,6 +2784,7 @@ class Mock_cplat
 #if defined(PLATFORM_LINUX)
     MOCK_METHOD(int, cplat_syslog_test_fd_write, (const char *, size_t));
 #endif
+    MOCK_METHOD(int, cplat_net_local_ipv4_addresses, (uint32_t *, size_t, size_t *));
     MOCK_METHOD(int, cplat_ipv4_parse, (const char *, uint32_t *));
     MOCK_METHOD(int, cplat_ipv4_resolve, (const char *, uint32_t *, cplat_error *));
     MOCK_METHOD(int, cplat_ipv4_to_string, (uint32_t, char *, size_t, cplat_error *));

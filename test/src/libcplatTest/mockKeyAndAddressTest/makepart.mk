@@ -1,0 +1,1 @@
+LIBS += mock_cplat

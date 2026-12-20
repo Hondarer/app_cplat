@@ -1,7 +1,7 @@
 /**
  *******************************************************************************
  *  @file           endpoint.h
- *  @brief          IPv4 の通信エンドポイントを表す型と、アドレスの解決および整形 API を提供します。
+ *  @brief          IPv4 の通信エンドポイントを表す型と、アドレスの列挙、解決および整形 API を提供します。
  *  @author         Tetsuo Honda
  *  @date           2026/08/11
  *  @version        1.0.0
@@ -14,8 +14,8 @@
  *
  *  | OS      | 使用 API                                        |
  *  | ------- | ----------------------------------------------- |
- *  | Linux   | `inet_pton` / `inet_ntop` / `getaddrinfo`        |
- *  | Windows | `inet_pton` / `inet_ntop` / `getaddrinfo` (Winsock) |
+ *  | Linux   | `inet_pton` / `inet_ntop` / `getaddrinfo` / `getifaddrs` |
+ *  | Windows | `inet_pton` / `inet_ntop` / `getaddrinfo` (Winsock) / `GetAdaptersAddresses` |
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
  *
@@ -129,6 +129,26 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_ipv4_to_string(uint32_t address, char *buffer, size_t buffer_size,
                                                     cplat_error *detail_out);
+
+    /**
+     *  @brief          稼働中の自局インターフェイスの IPv4 アドレスをループバックも含めて列挙します。
+     *
+     *  @param[out]     addresses_out   ネットワーク バイト オーダーで格納する配列。件数だけを調べる場合は NULL。
+     *  @param[in]      capacity        配列の要素数。件数だけを調べる場合は 0。
+     *  @param[out]     count_out       容量にかかわらず全件数を受け取る格納先。NULL は指定できません。
+     *  @retval         CPLAT_OK 列挙または件数の取得に成功しました。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT 件数の格納先が NULL、または配列が NULL で容量が 0 以外です。
+     *  @retval         CPLAT_ERR_BUFFER_TOO_SMALL 配列に収まる分だけ格納しました。
+     *  @retval         CPLAT_ERR_OUT_OF_RANGE Windows でアダプター情報が約 64 KiB の作業領域を超えました。
+     *  @return         OS の情報を取得できない場合は負のエラー コードを返します。
+     *
+     *  @note           件数の取得後にインターフェイスの状態が変化する場合があります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_net_local_ipv4_addresses(uint32_t *addresses_out, size_t capacity,
+                                                              size_t *count_out);
 
 #ifdef __cplusplus
 }

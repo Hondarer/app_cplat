@@ -616,6 +616,7 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_crypto_encrypt));
     ON_CALL(*this, cplat_crypto_decrypt(_, _, _, _, _, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_crypto_decrypt));
+    ON_CALL(*this, cplat_hkdf_sha256(_, _, _, _, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_hkdf_sha256));
     ON_CALL(*this, cplat_passphrase_to_key(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_passphrase_to_key));
 
     // cplat/base/error.h
@@ -665,6 +666,8 @@ Mock_cplat::Mock_cplat()
 #if defined(PLATFORM_LINUX)
     ON_CALL(*this, cplat_syslog_test_fd_write(_, _)).WillByDefault(Invoke(delegate_real_cplat_syslog_test_fd_write));
 #endif
+    ON_CALL(*this, cplat_net_local_ipv4_addresses(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_net_local_ipv4_addresses));
     ON_CALL(*this, cplat_ipv4_parse(_, _)).WillByDefault(Invoke(delegate_real_cplat_ipv4_parse));
     ON_CALL(*this, cplat_ipv4_resolve(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_ipv4_resolve));
     ON_CALL(*this, cplat_ipv4_to_string(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_ipv4_to_string));

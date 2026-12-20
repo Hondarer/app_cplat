@@ -1,7 +1,7 @@
 /**
  *******************************************************************************
  *  @file           crypto.h
- *  @brief          データを暗号化および復号する API を提供します。
+ *  @brief          鍵の導出とデータの暗号化および復号を行う API を提供します。
  *  @author         Tetsuo Honda
  *  @date           2026/03/12
  *  @version        1.0.0
@@ -12,8 +12,8 @@
  *
  *  | OS      | 使用ライブラリ                                           | アルゴリズム    |
  *  | ------- | -------------------------------------------------------- | --------------- |
- *  | Linux   | OpenSSL (libcrypto) EVP_aes_256_gcm() / EVP_sha256()     | AES-256-GCM / SHA-256 |
- *  | Windows | CNG (BCrypt) BCRYPT_AES_ALGORITHM / BCRYPT_SHA256_ALGORITHM | AES-256-GCM / SHA-256 |
+ *  | Linux   | OpenSSL (libcrypto) EVP_aes_256_gcm() / EVP_sha256() / EVP_MAC | AES-256-GCM / SHA-256 / HKDF-SHA-256 |
+ *  | Windows | CNG (BCrypt) BCRYPT_AES_ALGORITHM / BCRYPT_SHA256_ALGORITHM | AES-256-GCM / SHA-256 / HKDF-SHA-256 |
  *
  *  暗号化ペイロードのフォーマット:
     @code
@@ -143,6 +143,31 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_passphrase_to_key(uint8_t *key_out, const uint8_t *passphrase,
                                                        size_t passphrase_size);
+
+    /**
+     *  @brief          RFC 5869 の HKDF-SHA-256 で入力鍵から鍵を抽出し、用途に応じて展開します。
+     *
+     *  @param[out]     key_out         出力鍵の格納先。入力領域とは重ねません。
+     *  @param[in]      key_size        出力鍵の長さ [byte] (1 ～ 8,160)。
+     *  @param[in]      input_key       入力鍵。長さが 0 でも NULL は指定できません。
+     *  @param[in]      input_key_size  入力鍵の長さ [byte]。
+     *  @param[in]      salt            ソルト。長さが 0 なら NULL を指定できます。
+     *  @param[in]      salt_size       ソルトの長さ [byte]。
+     *  @param[in]      info            用途を区別する情報。長さが 0 なら NULL を指定できます。
+     *  @param[in]      info_size       情報の長さ [byte]。
+     *  @retval         CPLAT_OK 鍵を導出しました。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT 出力長が範囲外、または必須のポインターが NULL です。
+     *  @retval         CPLAT_ERR_OUT_OF_RANGE 入力鍵、ソルト、情報のいずれかが UINT32_MAX [byte] を超えています。
+     *  @retval         CPLAT_ERR_UNKNOWN 暗号処理に失敗しました。出力は使用できません。
+     *
+     *  @attention      Windows で CNG ハンドルの解放に失敗すると異常終了します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_hkdf_sha256(uint8_t *key_out, size_t key_size, const uint8_t *input_key,
+                                                 size_t input_key_size, const uint8_t *salt, size_t salt_size,
+                                                 const uint8_t *info, size_t info_size);
 
 #ifdef __cplusplus
 }

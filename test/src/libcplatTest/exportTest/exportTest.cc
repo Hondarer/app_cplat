@@ -779,6 +779,10 @@
     EXPORT_ENTRY(cplat_crypto_decrypt, \
                  int(CPLAT_API *)(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size, \
                                   const uint8_t *key, const uint8_t *nonce, const uint8_t *aad, size_t aad_size)) \
+    EXPORT_ENTRY(cplat_hkdf_sha256, \
+                 int(CPLAT_API *)(uint8_t *key_out, size_t key_size, const uint8_t *input_key, \
+                                  size_t input_key_size, const uint8_t *salt, size_t salt_size, \
+                                  const uint8_t *info, size_t info_size)) \
     EXPORT_ENTRY(cplat_passphrase_to_key, \
                  int(CPLAT_API *)(uint8_t *key, const uint8_t *passphrase, size_t passphrase_size)) \
     /* cplat/base/error.h */ \
@@ -821,6 +825,8 @@
     EXPORT_ENTRY(cplat_tracer_write_hex_with_source, \
                  int(CPLAT_API *)(cplat_tracer *, cplat_trace_level, const cplat_utc_time *, const void *, size_t, \
                                   const char *, int, const char *)) \
+    EXPORT_ENTRY(cplat_net_local_ipv4_addresses, \
+                 int(CPLAT_API *)(uint32_t *addresses_out, size_t capacity, size_t *count_out)) \
     EXPORT_ENTRY(cplat_ipv4_parse, int(CPLAT_API *)(const char *text, uint32_t *address_out)) \
     EXPORT_ENTRY(cplat_ipv4_resolve, \
                  int(CPLAT_API *)(const char *text, uint32_t *address_out, cplat_error *detail_out)) \

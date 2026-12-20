@@ -464,6 +464,7 @@ Table: IPv4 アドレス操作 API と cplat 代替関数
 
 | 生 API | cplat 代替 |
 |---|---|
+| `getifaddrs()` / `GetAdaptersAddresses()` | `cplat_net_local_ipv4_addresses(...)` (稼働中の自局の IPv4 を列挙。NULL と容量 0 で件数だけを取得) |
 | `inet_pton(AF_INET, ...)` | `cplat_ipv4_parse(...)` |
 | `getaddrinfo()` | `cplat_ipv4_resolve(...)` |
 | `inet_ntop(AF_INET, ...)` | `cplat_ipv4_to_string(...)` |
@@ -670,6 +671,7 @@ Table: 暗号化・復号 API と cplat 代替ラッパーの差異
 
 | 生 API | cplat 代替 | 差異の要点 |
 |---|---|---|
+| HKDF-SHA-256 (RFC 5869) | `cplat_hkdf_sha256(...)` | 入力鍵から 1 ～ 8,160 バイトの鍵を導出。ソルトと用途情報は省略可能 |
 | `EVP_EncryptInit_ex` +`EVP_EncryptUpdate` +`EVP_EncryptFinal_ex` (OpenSSL) / `BCryptEncrypt` (CNG) | `cplat_crypto_encrypt(...)` | AES-256-GCM 固定のワンショット API に集約し、暗号文+タグ連結フォーマットを標準化。平文長と非 NULL の AAD 長は `INT_MAX` バイト、鍵導出のパスフレーズ長は `UINT32_MAX` バイトを上限とし、超過時は `CPLAT_ERR_OUT_OF_RANGE` を返す |
 | `EVP_DecryptInit_ex` +`EVP_DecryptUpdate` +`EVP_DecryptFinal_ex` (OpenSSL) / `BCryptDecrypt` (CNG) | `cplat_crypto_decrypt(...)` | 同上。タグ検証を内包し、認証タグ不一致時は `CPLAT_ERR_AUTHENTICATION_FAILED` を返す (失敗時の出力バッファー内容は使用不可) |
 
@@ -1332,7 +1334,7 @@ Table: 文字符号定数の一覧
 - 文字列: `cplat_strcasecmp`、`cplat_strncasecmp`
 - 文字列カタログ: `cplat_string_catalog_set_language`、`cplat_string_catalog_get_language`、`cplat_string_catalog_language_from_tag`、`cplat_string_catalog_format`、`cplat_string_catalog_vformat`、`cplat_string_catalog_verify`、`cplat_string_catalog_get_entry`、`cplat_string_catalog_get_category`、`cplat_string_catalog_get_key`、`cplat_string_catalog_get_note`
 - 書式入力: `cplat_vsscanf`
-- 暗号: `cplat_passphrase_to_key`
+- 暗号: `cplat_passphrase_to_key`、`cplat_hkdf_sha256`
 - エラー: `cplat_error_clear`、`cplat_error_capture_errno`、`cplat_error_capture_current_errno`、`cplat_error_get_last`、`cplat_error_set_last`、`cplat_error_clear_last`、`cplat_error_is_set`、`cplat_error_get_domain`、`cplat_error_get_errno`、`cplat_error_to_result`、`cplat_error_get_cause`、`cplat_error_is`、`cplat_result_to_string`
 - メモリ マップド ファイル: `cplat_mmap_get_address`、`cplat_mmap_get_size`
 - 正規表現: `cplat_regex_get_group_count`、`cplat_regex_iter_create`、`cplat_regex_iter_next`、`cplat_regex_iter_dispose`
