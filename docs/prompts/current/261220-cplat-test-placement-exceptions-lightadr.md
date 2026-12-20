@@ -22,6 +22,7 @@
 | [LADR-006](#ladr-006-配置の規則の走査と理由の記録) | 配置の規則の走査と理由の記録 | 2026-12-20 | [Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲)、[Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先) |
 | [LADR-007](#ladr-007-本番コードの変更の範囲) | 本番コードの変更の範囲 | 2026-12-20 | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
 | [LADR-008](#ladr-008-置き換えの手段の優先順位) | 置き換えの手段の優先順位 | 2026-12-20 | [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) |
+| [LADR-009](#ladr-009-正規表現のテストの改名の取り込みの解消) | 正規表現のテストの改名の取り込みの解消 | 2026-12-20 | [Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い) |
 
 ## LADR-001 ファイル識別子の試験の場所
 
@@ -230,3 +231,26 @@ pinnedPromptTest は端末の処理のソースを #include で取り込み、#d
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-20 11:32 | [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) | A | 可能な限り OS や言語の関数を mock にする方式が testfw の優先事項。将来のアプリケーションの作成時にテストを組みやすくなるため | 新規に決定 |
+
+## LADR-009 正規表現のテストの改名の取り込みの解消
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-20
+
+### 背景と課題
+
+配置規則の全件走査で、この案件の対象の外にある改名の取り込みが 1 件見つかりました。最終仕様は、既存の別件をこの案件の範囲に含めるかを改めて確認すると定めていました。
+
+### 得られた事実
+
+- `regex/regexTest/regexUtf8Fake.cc` の 13〜15 行が、`cplat_internal_regex_utf8_decode` と `cplat_internal_regex_utf8_encode` を改名して `prod/libsrc/cplat/regex/regex_utf8.cc` を取り込んでいます ([Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い) の Context)。
+
+### 決定
+
+- この案件で直します。`regexTest` は `regex_utf8.cc` を取り込まず、`cplat_internal_regex_utf8_decode` と `cplat_internal_regex_utf8_encode` を `mock_cplat` の内部関数の mock に置き換えます。本物の変換は `regexUtf8Test` で確かめます。`regexUtf8Fake.cc` とモードの切り替えは削除します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-20 22:22 | [Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い) | A | なし | この案件で直す |
