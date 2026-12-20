@@ -1,3 +1,4 @@
+#include <cplat/base/error_message.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
@@ -17,6 +18,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -673,7 +675,71 @@ TEST_P(ipcIntegrationBackendTest, ConcurrentServerStartAllowsOnlyOne)
     }
 }
 
-// アイドル切断と接続し直しを繰り返しても、サーバーとクライアントが正しく動作することを確認する。
+const char *backend_name(cplat_ipc_backend backend)
+{
+    switch (backend)
+    {
+    case CPLAT_IPC_BACKEND_DEFAULT:
+        return "DEFAULT";
+    case CPLAT_IPC_BACKEND_AF_UNIX:
+        return "AF_UNIX";
+    case CPLAT_IPC_BACKEND_NAMED_PIPE:
+        return "NAMED_PIPE";
+    default:
+        return "UNKNOWN";
+    }
+}
+
+const char *error_domain_name(cplat_error_domain domain)
+{
+    switch (domain)
+    {
+    case CPLAT_ERROR_DOMAIN_NONE:
+        return "NONE";
+    case CPLAT_ERROR_DOMAIN_ERRNO:
+        return "ERRNO";
+    case CPLAT_ERROR_DOMAIN_WINDOWS:
+        return "WINDOWS";
+    case CPLAT_ERROR_DOMAIN_SOCKET_ERRNO:
+        return "SOCKET_ERRNO";
+    case CPLAT_ERROR_DOMAIN_WINSOCK:
+        return "WINSOCK";
+    case CPLAT_ERROR_DOMAIN_GAI:
+        return "GAI";
+    default:
+        return "UNKNOWN";
+    }
+}
+
+std::string format_ipc_failure(cplat_ipc_backend backend, int round, int index, int open_rc, const char *operation,
+                               int call_rc, const cplat_error &detail)
+{
+    std::ostringstream out;
+    out << "backend=" << backend_name(backend) << "(" << static_cast<int>(backend) << ")"
+        << " round=" << round << " index=" << index << " open_rc=" << open_rc << "(" << cplat_result_to_string(open_rc)
+        << ")"
+        << " op=" << operation << " rc=" << call_rc << "(" << cplat_result_to_string(call_rc) << ")";
+
+    if (cplat_error_is_set(&detail) != 0)
+    {
+        out << " detail={domain=" << error_domain_name(detail.domain) << "(" << static_cast<int>(detail.domain)
+            << "), result=" << detail.result << "(" << cplat_result_to_string(detail.result) << "), code=" << detail.code
+            << "}";
+    }
+    else if (detail.result != CPLAT_OK)
+    {
+        out << " detail={result=" << detail.result << "(" << cplat_result_to_string(detail.result) << ")}";
+    }
+
+    out << " peer_state=unknown\n";
+
+    return out.str();
+}
+
+// 接続と 250 ms の待機を 10 周繰り返し、接続 40 回と要求 40 回がそれぞれ成功することを確認する。
+// 250 ms の待機後にサーバーが接続を回収したかや、クライアントが送信前に再接続したかは外から分からない。
+// 接続の失敗を見落とさないよう接続と要求の失敗を個別に集計し、送信直後の切断境界で返り得る
+// CPLAT_ERR_EOF も調査中は失敗として記録する (要求の再送は行わない)。
 // cplat-req: id=CPLAT-IPC-QUAL-002; uuid=9d696de9-3968-43ce-b0ed-472c47515827
 TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
 {
@@ -693,42 +759,72 @@ TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
 
     // Act
-    int failures = 0;
+    struct OpenedClient
+    {
+        cplat_ipc_client *client;
+        int index;
+        int open_rc;
+    };
+
+    int open_failures = 0;
+    int call_failures = 0;
+    std::string open_diagnostics;
+    std::string call_diagnostics;
+    const cplat_ipc_backend backend = GetParam();
 
     for (int round = 0; round < 10; ++round)
     {
-        std::vector<cplat_ipc_client *> clients;
+        std::vector<OpenedClient> clients;
 
+        // [手順] - cplat_ipc_client_open() で 4 回接続を試み、失敗は記録して続行する。
         for (int i = 0; i < 4; ++i)
         {
             cplat_ipc_client *c = nullptr;
-            if (cplat_ipc_client_open(&ep, span_ms(2000), &c, nullptr) == CPLAT_OK)
+            cplat_error detail{};
+            cplat_error_clear(&detail);
+            const int open_rc = cplat_ipc_client_open(&ep, span_ms(2000), &c, &detail);
+            if (open_rc == CPLAT_OK)
             {
-                clients.push_back(c);
+                clients.push_back({c, i, open_rc});
+            }
+            else
+            {
+                open_failures++;
+                open_diagnostics += format_ipc_failure(backend, round, i, open_rc, "open", open_rc, detail);
             }
         }
 
-        std::this_thread::sleep_for(
-            std::chrono::milliseconds(250)); // [手順] - 全接続がアイドル切断されるまで待機する。
+        // [手順] - 4 回の接続試行後に 250 ms 待機する。
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
 
-        for (cplat_ipc_client *c : clients)
+        // [手順] - 開いたハンドルごとに再送なしでエコー要求を 1 回送り、成否にかかわらず閉じる。
+        for (const OpenedClient &entry : clients)
         {
             char buf[8] = {};
             size_t out_len = 0U;
-            if (cplat_ipc_client_call(c, kMethodEcho, "x", 1U, buf, sizeof(buf), &out_len, nullptr, span_ms(2000),
-                                      nullptr) != CPLAT_OK)
+            cplat_error detail{};
+            cplat_error_clear(&detail);
+            // 失敗時は status_out が無効なため診断に使わず nullptr を渡す。
+            const int call_rc = cplat_ipc_client_call(entry.client, kMethodEcho, "x", 1U, buf, sizeof(buf), &out_len,
+                                                      nullptr, span_ms(2000), &detail);
+            if (call_rc != CPLAT_OK)
             {
-                failures++;
+                call_failures++;
+                call_diagnostics +=
+                    format_ipc_failure(backend, round, entry.index, entry.open_rc, "call", call_rc, detail);
             }
 
-            cplat_ipc_client_close(c);
+            cplat_ipc_client_close(entry.client);
         }
     }
 
-    // Assert
-    EXPECT_EQ(0, failures); // [確認_正常系] - アイドル切断の後の呼び出しが、接続し直してすべて成功すること。
+    cplat_ipc_server_dispose(server); // [手順] - 全周の完了後に cplat_ipc_server_dispose() を呼び出す。
 
-    cplat_ipc_server_dispose(server);
+    // Assert
+    // [確認_正常系] - open_failures が 0 であること。(10 周 × 4 回の接続がすべて成功したことの確認)
+    EXPECT_EQ(0, open_failures) << open_diagnostics;
+    // [確認_正常系] - call_failures が 0 であること。(10 周 × 4 回の要求が CPLAT_OK を返したことの確認)
+    EXPECT_EQ(0, call_failures) << call_diagnostics;
 }
 
 #if defined(PLATFORM_WINDOWS)

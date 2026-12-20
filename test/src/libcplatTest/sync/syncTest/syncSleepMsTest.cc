@@ -5,42 +5,61 @@
     #include <mock_time.h>
 #endif
 
-// 待機時間 0 ms の指定で即時に戻ることの確認
+// 待機時間 0 ms の指定で待機処理に入らず CPLAT_OK を返すことの確認
+// 経過時間には負荷による実行の遅れも含まれるため、待機の有無を時間では判定せず、
+// 両 OS で cplat_monotonic_time_now()、Linux ではさらに nanosleep() が呼ばれないことを監視する。
+// Windows では時計取得の監視で有限待機への進入を検出し、Sleep() の呼び出しは直接監視しない。
 TEST(syncSleepMsTest, zero_returns_immediately)
 {
     // Arrange
-    uint64_t before = test_monotonic_ms(); // [状態] - 呼び出し前の単調増加時刻を取得する。
+    testing::NiceMock<Mock_cplat> mock_cplat;
+#if defined(PLATFORM_LINUX)
+    testing::NiceMock<Mock_time> mock_time;
+#endif /* PLATFORM_LINUX */
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が呼び出されないこと。(0 ms では時計を読まず no_wait になることの確認)
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(testing::_)).Times(0);
+#if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - nanosleep() が呼び出されないこと。(待機ループに入らないことの確認)
+    EXPECT_CALL(mock_time, nanosleep(testing::_, testing::_, testing::_, testing::_, testing::_)).Times(0);
+#endif /* PLATFORM_LINUX */
 
     // Act
-    cplat_sleep(
+    int actual_result = cplat_sleep(
         cplat_test_timespan_from_milliseconds(0)); // [手順] - 待機時間に 0 ms を指定して cplat_sleep() を呼び出す。
-    uint64_t after =
-        test_monotonic_ms(); // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
 
     // Assert
-    // [確認_正常系] - 0 ms 指定の after - before が 100U より小さいこと。(即時に戻ることの確認)
-    EXPECT_LT(after - before, 100U);
+    EXPECT_EQ(CPLAT_OK, actual_result); // [確認_正常系] - cplat_sleep() の戻り値が CPLAT_OK であること。
 }
 
-// 負の待機時間の指定で即時に戻ることの確認
+// 有限負値の待機時間の指定で待機処理に入らず CPLAT_ERR_INVALID_ARGUMENT を返すことの確認
+// 経過時間には負荷による実行の遅れも含まれるため、待機の有無を時間では判定せず、
+// 両 OS で cplat_monotonic_time_now()、Linux ではさらに nanosleep() が呼ばれないことを監視する。
+// Windows では時計取得の監視で有限待機への進入を検出し、Sleep() の呼び出しは直接監視しない。
 TEST(syncSleepMsTest, negative_returns_immediately)
 {
     // Arrange
-    uint64_t before = test_monotonic_ms(); // [状態] - 呼び出し前の単調増加時刻を取得する。
+    testing::NiceMock<Mock_cplat> mock_cplat;
+#if defined(PLATFORM_LINUX)
+    testing::NiceMock<Mock_time> mock_time;
+#endif /* PLATFORM_LINUX */
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が呼び出されないこと。(期限作成時の引数エラーで戻ることの確認)
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(testing::_)).Times(0);
+#if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - nanosleep() が呼び出されないこと。(待機ループに入らないことの確認)
+    EXPECT_CALL(mock_time, nanosleep(testing::_, testing::_, testing::_, testing::_, testing::_)).Times(0);
+#endif /* PLATFORM_LINUX */
 
     // Act
-    cplat_sleep(
-        cplat_test_timespan_from_milliseconds(-1)); // [手順] - 負の待機時間 -1 を指定して cplat_sleep() を呼び出す。
-    uint64_t after =
-        test_monotonic_ms(); // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
+    int actual_result = cplat_sleep(
+        cplat_test_timespan_from_milliseconds(-1)); // [手順] - 有限負値の待機時間 -1 ms を指定して cplat_sleep() を呼び出す。
 
     // Assert
-    // [確認_異常系] - 負の待機時間指定の after - before が 100U より小さいこと。(no-op で即時に戻ることの確認)
-    EXPECT_LT(after - before, 100U);
+    // [確認_異常系] - cplat_sleep() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_result);
 }
 
 // 指定した待機時間以上が経過することの確認
