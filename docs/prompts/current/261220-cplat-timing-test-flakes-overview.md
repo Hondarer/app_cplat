@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 11:30:00 JST
+最終更新日時: 2026-12-20 14:20:29 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `../../../../../framework/testfw/docs/prompts/current/261217-testfw-mock-teardown-race-backlog.md` (BL-001)
@@ -37,16 +37,16 @@
     - ✅ 3.1. 最終仕様 (`261220-cplat-timing-test-flakes-design.md`) の作成
     - ✅ 3.2. 受入条件と整合性の確認
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施
-    - ⚠️ 4.1. `syncSleepMsTest.cc` の負値の判定と、合意した場合は 0 ms の判定を変更 (agy の gemini-helium-high が実施。Linux で syncTest 102 件、ipcIntegrationTest 17 件が成功し、.warn なし。未確認: Windows)
-    - ⚠️ 4.2. `ipcIntegrationBackendTest.cc` の接続開始と要求の結果を記録し、合意した条件で判定 (agy の gemini-helium-high が実施。Linux で syncTest 102 件、ipcIntegrationTest 17 件が成功し、.warn なし。未確認: Windows)
-    - ⚠️ 4.3. `syncSleepMsTest.cc` と `ipcIntegrationBackendTest.cc` の確認タグと判定理由を更新し、正本への反映要否を確認 (agy の gemini-helium-high が実施。Linux で syncTest 102 件、ipcIntegrationTest 17 件が成功し、.warn なし。未確認: Windows)
-    - ⚠️ 4.4. 実行許可後に `syncTest/makepart.mk` と `ipcIntegrationTest/makepart.mk` の構成で局所検証し、各 `results/all_tests/summary.md` と内容のある `.warn` を確認 (agy の gemini-helium-high が実施。Linux で syncTest 102 件、ipcIntegrationTest 17 件が成功し、.warn なし。未確認: Windows)
-    - ⏸️ 4.5. 合意した負荷条件での調査結果を `261220-cplat-timing-test-flakes-overview.md` に記録し、2 件の受入条件と照合
-    - ⏸️ 4.6. `261220-cplat-timing-test-flakes-lightadr.md` の決定と反映内容を照合
-    - ⏸️ 4.7. 残課題があれば `261220-cplat-timing-test-flakes-backlog.md` に整理し、対策元の BL-001 と照合
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+- ✅ 4. 承認された最終仕様に従った作業の実施
+    - ✅ 4.1. `syncSleepMsTest.cc` の負値の判定と、合意した場合は 0 ms の判定を変更 (agy の gemini-helium-high が実施。Linux で syncTest 102 件、ipcIntegrationTest 17 件が成功し、.warn なし。Windows (ルート 6df9ed37) で syncTest 27 件、ipcIntegrationTest 27 件が成功し、.warn なし)
+    - ✅ 4.2. `ipcIntegrationBackendTest.cc` の接続開始と要求の結果を記録し、合意した条件で判定 (agy の gemini-helium-high が実施。Linux で syncTest 102 件、ipcIntegrationTest 17 件が成功し、.warn なし。Windows (ルート 6df9ed37) で syncTest 27 件、ipcIntegrationTest 27 件が成功し、.warn なし)
+    - ✅ 4.3. `syncSleepMsTest.cc` と `ipcIntegrationBackendTest.cc` の確認タグと判定理由を更新し、正本への反映要否を確認 (agy の gemini-helium-high が実施。Linux で syncTest 102 件、ipcIntegrationTest 17 件が成功し、.warn なし。Windows (ルート 6df9ed37) で syncTest 27 件、ipcIntegrationTest 27 件が成功し、.warn なし)
+    - ✅ 4.4. 実行許可後に `syncTest/makepart.mk` と `ipcIntegrationTest/makepart.mk` の構成で局所検証し、各 `results/all_tests/summary.md` と内容のある `.warn` を確認 (agy の gemini-helium-high が実施。Linux で syncTest 102 件、ipcIntegrationTest 17 件が成功し、.warn なし。Windows (ルート 6df9ed37) で syncTest 27 件、ipcIntegrationTest 27 件が成功し、.warn なし)
+    - ✅ 4.5. 合意した負荷条件での調査結果を `261220-cplat-timing-test-flakes-overview.md` に記録し、2 件の受入条件と照合
+    - ✅ 4.6. `261220-cplat-timing-test-flakes-lightadr.md` の決定と反映内容を照合
+    - ✅ 4.7. 残課題があれば `261220-cplat-timing-test-flakes-backlog.md` に整理し、対策元の BL-001 と照合 (失敗の原因が未特定のため、BL-001 として記録。対策元は依頼に従い更新していない)
+- 🔁️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - 🔁️ 5.1. 成果物・検証結果・残課題の提示 (全案件の完了時にまとめて提示)
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
 
 ## 対象と参照資料
@@ -127,7 +127,17 @@ Table: 案件の経緯
 | 2026-12-20 09:51 | 第 2 ゲートの承認 | Tetsuo Honda が最終仕様を承認しました |
 | 2026-12-20 09:55 | 実装の委譲 | 4.1 から 4.4 を agy (gemini-helium-medium、effort high) に委譲しました。codex は 5 時間の枠の残りが少ないため使いません。make は mock_cplat の作り直しの完了を待ってから、syncTest と ipcIntegrationTest に限って行います |
 | 2026-12-20 11:30 | 実装の受け取り | 初回の委譲はモデル名と effort の指定の競合で起動しなかったため、gemini-helium-high で起動し直しました。変更は 2 ファイルで、Linux の局所検証は成功しました。Windows の確認と負荷をかけた調査は、Windows に依頼します |
+| 2026-12-20 14:20 | 作業の完了 | Windows での局所の確認と負荷をかけた調査が成功し、失敗は再現しなかった。原因が未特定のため残課題一覧を作成。第 3 ゲートは全案件の完了時にまとめて提示する |
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+Table: 変更と検証の結果
+
+| 対象 | 内容 | Linux (WSL) | Windows |
+| --- | --- | --- | --- |
+| `syncSleepMsTest.cc` | 0 ms と負値の判定を、戻り値と時計の取得 (Linux では nanosleep も) の呼び出し 0 回の確認に置き換えた | syncTest 102 件成功、.warn なし | syncTest 27 件成功、.warn なし |
+| `ipcIntegrationBackendTest.cc` | 接続を開けなかった回数と要求の失敗の回数を分けて数え、診断を出す | ipcIntegrationTest 17 件成功、.warn なし | ipcIntegrationTest 27 件成功、.warn なし |
+
+負荷をかけた再現の調査 (Windows、ルート 6df9ed37): PowerShell の Start-Job による無限ループを 72 個 (論理コア数と同じ) 起こし、各回の直前の CPU の使用率は 100% でした。`syncSleepMsTest.negative_returns_immediately` は 10 回中 10 回成功 (135 から 179 ms)、`Backends/ipcIntegrationBackendTest.RepeatedIdleDisconnectsAreSafe/0` は 10 回中 10 回成功 (2,736 から 2,899 ms。負荷なしでは 2,663 ms) で、失敗は再現しませんでした。負荷のジョブは、記録したジョブの ID で止めました。
+
+受入条件との照合: 原因を特定できなかったため、最終仕様に従い、追加した診断と調査の記録を成果とします。全体テストでの失敗の解消は立証していないため、原因の究明と恒久対策を `261220-cplat-timing-test-flakes-backlog.md` の BL-001 に残しました。
