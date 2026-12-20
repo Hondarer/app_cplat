@@ -43,7 +43,7 @@
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後。BL-017 は [Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) で決める時期から)
     - ✅ 4.1. 先行案件 `261220-cplat-test-placement-exceptions` の完了と、`app/cplat/test/`、`app/calc/test/`、`app/porter/test/` の競合がないことの確認 (cplat d5a425ba で完了)
     - ✅ 4.2. BL-013: `mock_cplat_ipc` の API 表方式への移行と、exportTest の同じ表での照合 ([Q-004](261220-cplat-ipc-test-completion-discussion.md#q-004-cplat-の-mock-の構成)、[Q-005](261220-cplat-ipc-test-completion-discussion.md#q-005-mock_cplat-を-api-表方式へ移す案件) の選択による。対象は 1.4 で確定)
-    - 🚫 4.3. mock 自体の恒久テストの整理 ([Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期))。`mock_cplat` を除く 6 つの mock ライブラリ (`framework/testfw` の `mock_libc`、`mock_libssh`、`mock_syslog`、親リポジトリの `app/calc` の `mock_calc`、`mock_calcbase`、`app/porter` の `mock_porter`) への恒久テストの追加と、`mock_libc` を対象とする関数ごとのテストの削除 。`mockSyslogTest` が既存の不具合 (`syslog()` が `-fvisibility=hidden` で非公開) で失敗するため、[Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-mock_syslog-の-syslog-が差し替えられない不具合の扱い) の回答待ち ← **CURRENT**
+    - 🚫 4.3. mock 自体の恒久テストの整理 ([Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範)、[Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期))。`mock_cplat` を除く 6 つの mock ライブラリ (`framework/testfw` の `mock_libc`、`mock_libssh`、`mock_syslog`、親リポジトリの `app/calc` の `mock_calc`、`mock_calcbase`、`app/porter` の `mock_porter`) への恒久テストの追加と、`mock_libc` を対象とする関数ごとのテストの削除。`mockSyslogTest` が既存の不具合 (`syslog()` が `-fvisibility=hidden` で非公開) で失敗するため、[Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-mock_syslog-の-syslog-が差し替えられない不具合の扱い) の回答待ち ← **CURRENT**
     - ✅ 4.4. makefw の共有ライブラリのリンクの指定 ([Q-007](261220-cplat-ipc-test-completion-discussion.md#q-007-ライブラリ内部の呼び出しの-os-差) の選択による)
     - ⏸️ 4.5. BL-017 の移管 ([Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範)、[Q-002](261220-cplat-ipc-test-completion-discussion.md#q-002-bl-017-を扱う案件と時期) の選択による。移す場合は対策元の状態を移管済にする)
     - ✅ 4.6. 正本ドキュメント・コード コメントへの永続的知見の反映 (`framework/testfw/docs/how-to-test.md` の「計測は Linux を正本とする」節など、[Q-001](261220-cplat-ipc-test-completion-discussion.md#q-001-windows-専用ソースの条件網羅の規範) の決定による) (`how-to-mock.md`、`mock-cplat-guideline.md`)
@@ -115,7 +115,7 @@ Git の書き込み、`make`、テストの実行も行いません。
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 4 (2026-12-20 17:27)。版 2 (2026-12-20 13:24) の通過後、版 3 で追加した [Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) の回答を反映して再確認
 
-最終仕様の合意版 (第 2 ゲート): 2026-12-20 17:37 に Tetsuo Honda が承認 (対話の発言「3つの最終仕様を承認します。」)
+最終仕様の合意版 (第 2 ゲート): 2026-12-20 17:37 に Tetsuo Honda が承認 (対話の発言「3 つの最終仕様を承認します。」)
 
 更新予定の成果物: 最終仕様の「変更するリポジトリとファイル」(`framework/makefw`、`framework/testfw`、`app/cplat`、`app/cjson`、`app/porter`、親リポジトリの `app/calc`)
 
@@ -134,7 +134,7 @@ Git の書き込み、`make`、テストの実行も行いません。
 | 2026-12-20 17:27 | 版 3 の回答の確認 (検討用 Markdown の版 4) | [Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) は推奨の B で、補足はなし。解決済みにし、簡易 ADR の [LADR-004](261220-cplat-ipc-test-completion-lightadr.md#ladr-004-mock-自体のテストの規範) に恒久テストを置く時期を追記。残課題一覧の BL-002 に `mockCplatTest` の追加と `mock_cplat` を対象とする関数ごとのテストの削除を追記 |
 | 2026-12-20 17:27 | 第 1 ゲートの再確認 | 6 観点がすべて確認済みで、未解決の Q がないことを確かめた。合意版は版 4 |
 | 2026-12-20 17:27 | 最終仕様の更新 | 6 つの mock ライブラリの恒久テスト、変更先の `app/porter` と親リポジトリの `app/calc`、`mock_cplat` を対象とするテストの削除の除外、確認するディレクトリを反映。第 2 ゲートの承認待ち |
-| 2026-12-20 17:37 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3つの最終仕様を承認します。」)。作業 4 に着手する |
+| 2026-12-20 17:37 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3 つの最終仕様を承認します。」)。作業 4 に着手する |
 | 2026-12-20 18:43 | 作業中の判断待ち (検討用 Markdown の版 5) | codex の途中停止を Claude Code が引き継いで実装。`mockSyslogTest` で既存の不具合が見つかり、最終仕様の「mock の動作を変えない」と食い違うため [Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-mock_syslog-の-syslog-が差し替えられない不具合の扱い) を追記し、4.3 を 🚫 にした。コミットは回答まで止める |
 
 ## 反映と検証の記録
