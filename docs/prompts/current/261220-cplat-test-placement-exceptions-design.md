@@ -1,8 +1,8 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-20 09:53:25 JST
-最終更新エージェント: agy (gemini-helium-medium)
+最終更新日時: 2026-12-20 11:40:27 JST
+最終更新エージェント: grok
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-test-placement-exceptions-overview.md`、`261220-cplat-test-placement-exceptions-discussion.md`、`261220-cplat-test-placement-exceptions-lightadr.md` (削除あり)
 再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。上流の `overview.md` がある場合はそこから進行位置を確認し、なければ単体の最終仕様として扱います。
@@ -23,9 +23,14 @@
 - `crt/fileTest/` と `crt/pathIdentityTest/` の `TEST_SRCS` から `file_id.c` を外します。
 - `prompt_platform.c`、`prompt_linux.c`、`prompt_windows.c` の直接試験と計測は、既存の `prompt/promptPlatformTest/`、`prompt/promptLinuxTest/`、`prompt/promptWindowsTest/` に集約します。
 - `prompt/pinnedPromptTest/` から本番 `.c` の `#include`、`#define` による改名、および Linux 静的状態の操作を取り除きます。
-- 公開 API の変更、テスト用分岐の本番ソースへの追加、正本文書 (`framework/testfw/docs/how-to-test.md` など) の変更は行いません。
+- 端末の内部関数の宣言と型を持つ `prompt_platform.h` は、`prod/include_internal/cplat/prompt/` へ移します。処理は変えません。
+- 公開 API の変更と、テスト用分岐の本番ソースへの追加は行いません。
 
 ## 内部関数 mock の方式と本番ソース分割の要否
+
+試験の対象の外にある処理は、可能な限り OS や言語の関数の mock (testfw の mock) で置き換えます。置き換えるのは、将来のアプリケーションの作成時にテストを組みやすくするためです。
+
+cplat の内部関数の mock は、OS や言語の関数の mock が試験の対象に届かない場合、または置き換える処理が OS や言語の関数を呼び出さない場合に限って使います。届かない場合とは、`ADD_SRCS` で取り込んだソースの中で OS や言語の関数が呼び出される場合です。
 
 ### mock_cplat に内部関数の mock を追加する方式
 
@@ -50,29 +55,59 @@ Table: mock_cplat に追加する内部関数 mock
 | --- | --- | --- |
 | `crt/file_id.c` | `cplat_internal_file_id_from_handle` | `prod/include_internal/cplat/crt/file_id_internal.h` |
 | `crt/file_id.c` | `cplat_internal_file_id_equals` | `prod/include_internal/cplat/crt/file_id_internal.h` |
-| `prompt/prompt_platform.c` | `prompt_platform_is_tty` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_platform.c` | `prompt_platform_get_size` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_platform.c` | `prompt_platform_enter_raw` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_platform.c` | `prompt_platform_leave_raw` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_read_char` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_read_char_nb` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_init_cancelable` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_dispose` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_stop_input` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_is_input_canceled` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
-| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_read_line` | `prod/libsrc/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_platform.c` | `prompt_platform_is_tty` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_platform.c` | `prompt_platform_get_size` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_platform.c` | `prompt_platform_enter_raw` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_platform.c` | `prompt_platform_leave_raw` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_read_char` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_read_char_nb` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_init_cancelable` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_dispose` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_stop_input` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_is_input_canceled` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
+| `prompt/prompt_linux.c` / `prompt_windows.c` | `prompt_platform_read_line` | `prod/include_internal/cplat/prompt/prompt_platform.h` |
 
 ### 本番ソースの内部実装を分割する必要性の確認結果
 
-本番側の内部実装の分割は、テスト側だけで依存を置き換えられない場合に候補とします。  
-対象となる各ソースを確認した結果は次のとおりです。
+本番のコードで変えるのは、`prod/libsrc/cplat/prompt/prompt_platform.h` を `prod/include_internal/cplat/prompt/prompt_platform.h` へ移すことと、そのヘッダーをインクルードしている本番のファイルのインクルードの書き方です。処理は変えません。内部実装のファイル分割は行いません。
 
-- `prod/libsrc/cplat/crt/file_id.c`: `cplat_internal_file_id_from_handle` と `cplat_internal_file_id_equals` の 2 関数とも `mock_cplat` の mock で置き換えるため、分割は不要です。
-- `prod/libsrc/cplat/prompt/prompt_platform.c`、`prompt_linux.c`、`prompt_windows.c`、`pinned_prompt.c`: `pinned_prompt.c` が呼び出す `prompt_platform_*` の 11 関数をすべて `mock_cplat` の mock で置き換えるため、分割は不要です。
+- `prod/libsrc/cplat/crt/file_id.c` の `cplat_internal_file_id_from_handle` と `cplat_internal_file_id_equals` は、`mock_cplat` の mock で置き換えます。このファイルの分割も、処理の変更も行いません。
+- `pinned_prompt.c` が呼び出す `prompt_platform_*` の 11 関数は、`mock_cplat` の mock で置き換えます。`prompt_platform.c`、`prompt_linux.c`、`prompt_windows.c`、`pinned_prompt.c` の分割も、処理の変更も行いません。
 
 ## 変更するファイルと変更内容
 
 パスはすべて `app/cplat/` を起点とします。
+
+### prompt_platform.h の移動
+
+`prod/libsrc/cplat/prompt/prompt_platform.h` を `prod/include_internal/cplat/prompt/prompt_platform.h` へ移します。宣言と型の中身は変えません。
+
+`test/include/mock_cplat.h` は、移したヘッダーを `<cplat/prompt/prompt_platform.h>` でインクルードします。
+
+次のファイルの `#include "prompt_platform.h"` は、`#include <cplat/prompt/prompt_platform.h>` へ変えます。ビルドは、自 app の `prod/include_internal` をインクルード探索パスへ自動で追加します。
+
+Table: prompt_platform.h のインクルードを変えるファイル
+
+| 区分 | ファイル |
+| --- | --- |
+| 本番のソース | `prod/libsrc/cplat/prompt/pinned_prompt.c` |
+| 本番のソース | `prod/libsrc/cplat/prompt/prompt_edit.c` |
+| 本番のソース | `prod/libsrc/cplat/prompt/prompt_linux.c` |
+| 本番のソース | `prod/libsrc/cplat/prompt/prompt_platform.c` |
+| 本番のヘッダー | `prod/libsrc/cplat/prompt/prompt_state.h` |
+| 本番のソース | `prod/libsrc/cplat/prompt/prompt_windows.c` |
+| テストのソース | `test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptCompletionKeysTest.cc` |
+| テストのソース | `test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptCompletionWidthTest.cc` |
+| テストのソース | `test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptFailureTest.cc` |
+| テストのソース | `test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptResizeTest.cc` |
+| テストのソース | `test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptTest.cc` |
+| テストのソース | `test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptTestSupport.h` |
+| テストのソース | `test/src/libcplatTest/prompt/promptLinuxTest/promptLinuxFailureTest.cc` |
+| テストのソース | `test/src/libcplatTest/prompt/promptPlatformTest/promptPlatformTest.cc` |
+| テストのソース | `test/src/libcplatTest/prompt/promptWindowsTest/promptWindowsFailureTest.cc` |
+| テストのソース | `test/src/libcplatTest/prompt/promptWindowsTest/prompt_windows.inject.h` |
+
+`TEST_SRCS` が生成する本番ソースの複製は、本番側のインクルードに従います。複製は直接編集しません。削除する `test/src/libcplatTest/prompt/pinnedPromptTest/promptPlatformFake.c` は、インクルードの書き換え対象にしません。
 
 ### mock_cplat の変更
 
@@ -80,7 +115,7 @@ Table: mock_cplat 側の変更対象
 
 | ファイル | 変更内容 |
 | --- | --- |
-| `test/include/mock_cplat.h` | `MOCK_CPLAT_LINK_IMPL` (MSVC 専用ブロック) と `MOCK_METHOD` に `cplat_internal_file_id_from_handle`、`cplat_internal_file_id_equals`、および `prompt_platform_*` 11 関数を追加 |
+| `test/include/mock_cplat.h` | `<cplat/prompt/prompt_platform.h>` をインクルードする。`MOCK_CPLAT_LINK_IMPL` (MSVC 専用ブロック) と `MOCK_METHOD` に `cplat_internal_file_id_from_handle`、`cplat_internal_file_id_equals`、および `prompt_platform_*` 11 関数を追加 |
 | `test/libsrc/mock_cplat/crt/` 配下の新規 `.cc` | `cplat_internal_file_id_from_handle` と `cplat_internal_file_id_equals` の `MOCK_WEAK_IMPL` 実装を追加 (実関数への委譲なし) |
 | `test/libsrc/mock_cplat/prompt/` 配下の新規 `.cc` | `prompt_platform_*` 11 関数の `MOCK_WEAK_IMPL` 実装を追加 (実関数への委譲なし) |
 | `test/libsrc/mock_cplat/mock_cplat.cc` | 必要に応じて内部関数 mock の注記を追加 (共有ライブラリから見えないため実関数委譲の `ON_CALL` は登録しない) |
@@ -97,8 +132,8 @@ Table: crt 配下の変更対象
 | `test/src/libcplatTest/crt/fileTest/makepart.mk` | `TEST_SRCS` から `file_id.c` を削除し、`file.c` のみにする。識別子の OS 照会は `fileIdTest` で確認する理由をコメントに記録 |
 | `test/src/libcplatTest/crt/fileTest/fileTest.cc` | 疑似 FD を使う比較試験で、`mock_cplat` の `ON_CALL` により `cplat_internal_file_id_from_handle` と `cplat_internal_file_id_equals` を制御し、公開 API の一致・不一致を確認 |
 | `test/src/libcplatTest/crt/fileTest/fileFailureInjectionTest.cc` | `EBADF` の伝達確認で、`mock_cplat` の `ON_CALL` により `cplat_internal_file_id_from_handle` の失敗を注入 |
-| `test/src/libcplatTest/crt/pathIdentityTest/makepart.mk` | `TEST_SRCS` から `file_id.c` を削除し、`path_identity.c` のみにする。識別子の OS 照会は `fileIdTest` で確認する理由をコメントに記録 |
-| `test/src/libcplatTest/crt/pathIdentityTest/pathIdentityTest.cc` | Windows のパス照会の取得失敗試験は `mock_cplat` で取得結果を制御し、委譲回数・詳細エラー・`CloseHandle`・`same` の保持を確認。OS 照会の引数と回数の直接確認は `fileIdTest` へ移す |
+| `test/src/libcplatTest/crt/pathIdentityTest/makepart.mk` | `TEST_SRCS` から `file_id.c` を削除し、`path_identity.c` のみにする。コメントには次を記録する。比較関数 `cplat_internal_file_id_equals` は両 OS で `mock_cplat` の mock とこのテストの補助手順に持つ。Linux の `stat` は testfw の mock (既定は実関数へ委譲) のまま実ファイルで試験する。Windows の `cplat_internal_file_id_from_handle` の結果は mock で制御する。識別子の OS 照会の引数と回数は `fileIdTest` で確認する |
+| `test/src/libcplatTest/crt/pathIdentityTest/pathIdentityTest.cc` | 両 OS で `cplat_internal_file_id_equals` を `mock_cplat` の `ON_CALL` にし、比較の処理 (`volume` を比べ、`index` の 16 バイトを比べる) はこのテストの補助手順に持つ。Linux の `stat` は `path_identity.c` が直接呼び出すため、testfw の mock (既定は実関数へ委譲) のまま実ファイルで試験する。Windows は `cplat_internal_file_id_from_handle` の結果も mock で制御し、取得失敗では委譲回数、詳細エラー、`CloseHandle`、`same` の保持を確認する。OS 照会の引数と回数の直接確認は `fileIdTest` へ移す |
 | `test/src/libcplatTest/crt/fileIdTest/fileIdTest.cc` | 既存の直接試験と移動元の確認内容・実行行を照合し、不足する確認と実行行だけを補足 |
 
 `crt/support/fileIdFake.c` や `crt/fileIdTestSupport.h` のような共有 fake 実装は作成しません。
@@ -137,7 +172,7 @@ Table: prompt 配下の変更対象
 
 - `crt/fileIdTest`: `cplat_internal_file_id_from_handle` と `cplat_internal_file_id_equals` の直接試験を担当します。OS API (`fstat`、`GetFileInformationByHandleEx`、`GetFileInformationByHandle`) の引数・呼び出し回数・エラー コード伝達を確認します。`fileTest` と `pathIdentityTest` から外した確認のうち、`fileIdTest` に不足している確認と実行行だけを補います。
 - `crt/fileTest`: `file.c` の公開 API の振る舞いを確認します。疑似 FD (`kFakeFd`) に対して `mock_cplat` の `ON_CALL` で識別子値や `EBADF` 失敗を設定し、公開 API の一致・不一致およびエラー伝達を確認します。
-- `crt/pathIdentityTest`: `path_identity.c` の公開 API の振る舞いを確認します。実ファイルを使った同一性判定を維持しつつ、Windows の取得失敗ケースでは `mock_cplat` で取得結果を制御し、委譲回数・詳細エラー・`CloseHandle`・`same` の保持を確認します。
+- `crt/pathIdentityTest`: `path_identity.c` の公開 API の振る舞いを確認します。両 OS で比較関数 `cplat_internal_file_id_equals` を `mock_cplat` の mock にし、比較の処理 (`volume` を比べ、`index` の 16 バイトを比べる) はこのテストの補助手順に持ちます。Linux では `path_identity.c` が `stat` を直接呼び出すため、testfw の mock (既定は実関数へ委譲) のまま実ファイルで試験します。Windows だけ、取得関数 `cplat_internal_file_id_from_handle` の結果も mock で制御し、取得失敗では委譲回数、詳細エラー、`CloseHandle`、`same` の保持を確認します。識別子照会の引数と回数の直接確認は `fileIdTest` へ移します。
 
 ### 固定表示プロンプトと端末処理の試験
 
@@ -181,16 +216,18 @@ Table: prompt 配下の変更対象
 ## 作業の順序
 
 1. 変更前の `results.md`、`*.c.gcov.md`、スイート名とケース名の一覧を記録します。
-2. `mock_cplat` に `cplat_internal_file_id_from_handle`、`cplat_internal_file_id_equals`、および `prompt_platform_*` 11 関数の mock を追加します (`mock_cplat.h` の `MOCK_CPLAT_LINK_IMPL` と `MOCK_METHOD`、および各 `.cc`)。
-3. `crt/fileTest/` と `crt/pathIdentityTest/` の `TEST_SRCS` から `file_id.c` を外し、`mock_cplat` の `ON_CALL` ベースへ移行します。
-4. `crt/fileIdTest/` に、移動元と照合して不足する確認内容と実行行だけを補足します。
-5. `prompt/pinnedPromptTest/` から `promptPlatformFake.c` を削除し、端末専用アクセサーを `pinned_prompt.inject.{h,c}` から整理します。`pinnedPromptTestSupport.h` に `mock_cplat` 用の状態管理と初期化を実装します。
-6. `prompt/pinnedPromptTest/` の各テスト ファイルから端末直接試験を切り出し、画面側の確認と設定呼び出しを `mock_cplat` および専用補助手順へ移行します。
-7. 切り出した端末直接試験の不足分を、`prompt/promptPlatformTest/`、`prompt/promptLinuxTest/`、`prompt/promptWindowsTest/` の既存ファイルへ組み込みます。
-8. 各 `makepart.mk` と補助コードに配置理由および初期化条件のコメントを記録します。
-9. 変更先ごとの局所ビルド・テストと `.warn` 確認を Linux/GCC と Windows/MSVC で実施し、変更前後の結果・実行行・対応表を照合します。
-10. `app/cplat/test/` 全体の配置規則走査を実施します。
-11. 許可を受けた範囲で両 OS の CI 成功を確認します。
+2. `prod/libsrc/cplat/prompt/prompt_platform.h` を `prod/include_internal/cplat/prompt/prompt_platform.h` へ移します。インクルードを変えるファイルの一覧に従い、`#include "prompt_platform.h"` を `#include <cplat/prompt/prompt_platform.h>` へ変えます。`TEST_SRCS` が生成する複製は編集しません。
+3. `mock_cplat` に `cplat_internal_file_id_from_handle`、`cplat_internal_file_id_equals`、および `prompt_platform_*` 11 関数の mock を追加します (`mock_cplat.h` の `<cplat/prompt/prompt_platform.h>` のインクルード、`MOCK_CPLAT_LINK_IMPL`、`MOCK_METHOD`、および各 `.cc`)。
+4. `crt/fileTest/` と `crt/pathIdentityTest/` の `TEST_SRCS` から `file_id.c` を外し、`fileTest` は `mock_cplat` の `ON_CALL` へ移行します。`pathIdentityTest` では、両 OS で `cplat_internal_file_id_equals` を `mock_cplat` の mock にし、比較の処理 (`volume` を比べ、`index` の 16 バイトを比べる) をこのテストの補助手順に持ちます。Linux の `stat` は testfw の mock (既定は実関数へ委譲) のまま実ファイルで試験します。Windows は `cplat_internal_file_id_from_handle` の結果も mock で制御します。
+5. `crt/fileIdTest/` に、移動元と照合して不足する確認内容と実行行だけを補足します。
+6. `prompt/pinnedPromptTest/` から `promptPlatformFake.c` を削除し、端末専用アクセサーを `pinned_prompt.inject.{h,c}` から整理します。`pinnedPromptTestSupport.h` に `mock_cplat` 用の状態管理と初期化を実装します。
+7. `prompt/pinnedPromptTest/` の各テスト ファイルから端末直接試験を切り出し、画面側の確認と設定呼び出しを `mock_cplat` および専用補助手順へ移行します。
+8. 切り出した端末直接試験の不足分を、`prompt/promptPlatformTest/`、`prompt/promptLinuxTest/`、`prompt/promptWindowsTest/` の既存ファイルへ組み込みます。
+9. 各 `makepart.mk` と補助コードに配置理由および初期化条件のコメントを記録します。
+10. `framework/testfw/docs/how-to-test.md` へ、置き換えの手段の優先順位を反映します。
+11. 変更先ごとの局所ビルド・テストと `.warn` 確認を Linux/GCC と Windows/MSVC で実施し、変更前後の結果・実行行・対応表を照合します。
+12. `app/cplat/test/` 全体の配置規則走査を実施します。
+13. 許可を受けた範囲で両 OS の CI 成功を確認します。
 
 ## 永続的な知見の反映計画
 
@@ -199,10 +236,9 @@ Table: 永続的な知見の反映先
 | 反映先 | 反映する内容 |
 | --- | --- |
 | `test/src/libcplatTest/crt/fileTest/makepart.mk` | `file_id.c` を `TEST_SRCS` に含めず、識別子の OS 照会は `fileIdTest` で確認する旨のコメント |
-| `test/src/libcplatTest/crt/pathIdentityTest/makepart.mk` | `file_id.c` を `TEST_SRCS` に含めず、識別子の OS 照会は `fileIdTest` で確認する旨のコメント |
+| `test/src/libcplatTest/crt/pathIdentityTest/makepart.mk` | `file_id.c` を `TEST_SRCS` に含めない旨。比較関数は両 OS で `mock_cplat` の mock とこのテストの補助手順に持つ旨。Linux の `stat` は testfw の mock (既定は実関数へ委譲) のまま実ファイルで試験する旨。Windows の `cplat_internal_file_id_from_handle` の結果は mock で制御する旨。識別子の OS 照会の引数と回数は `fileIdTest` で確認する旨 |
 | `test/src/libcplatTest/prompt/pinnedPromptTest/makepart.mk` | 端末処理の直接試験は `promptPlatformTest` / `promptLinuxTest` / `promptWindowsTest` が担い、`pinnedPromptTest` は `mock_cplat` で端末依存を置き換える旨のコメント |
 | `test/src/libcplatTest/prompt/pinnedPromptTest/pinnedPromptTestSupport.h` | `mock_cplat` の `prompt_platform_*` 用に保持する状態と、各テスト ケース開始時の初期化条件 |
 | `test/src/libcplatTest/prompt/promptPlatformTest/makepart.mk`、`promptLinuxTest/makepart.mk`、`promptWindowsTest/makepart.mk` | それぞれの担当範囲 (`prompt_platform.c`、`prompt_linux.c`、`prompt_windows.c`) と、他ディレクトリとの役割分担のコメント |
 | `test/include/mock_cplat.h` および新規 mock `.cc` | 内部関数が共有ライブラリから非公開 (hidden 可視性) のため実関数へ委譲できず、各テストが `ON_CALL` で動作を設定する旨のコメント |
-
-`framework/testfw/docs/how-to-test.md` などの正本文書への追記は行いません。
+| `framework/testfw/docs/how-to-test.md` | 試験の対象の外にある処理は、可能な限り OS や言語の関数の mock (testfw の mock) で置き換える方針。目的は、将来のアプリケーションの作成時にテストを組みやすくすること。cplat の内部関数の mock は、OS や言語の関数の mock が試験の対象に届かない場合 (`ADD_SRCS` で取り込んだソースの中の呼び出し)、または置き換える処理が OS や言語の関数を呼び出さない場合に限る旨 |

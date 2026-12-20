@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-20 09:38:39 JST
+最終更新日時: 2026-12-20 11:32:29 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-test-placement-exceptions-overview.md`、`261220-cplat-test-placement-exceptions-discussion.md` (削除あり)
@@ -21,6 +21,7 @@
 | [LADR-005](#ladr-005-変更前後の比較と受入の確認) | 変更前後の比較と受入の確認 | 2026-12-20 | [Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準)、[Q-011](261220-cplat-test-placement-exceptions-discussion.md#q-011-両-os-の受入確認) |
 | [LADR-006](#ladr-006-配置の規則の走査と理由の記録) | 配置の規則の走査と理由の記録 | 2026-12-20 | [Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲)、[Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先) |
 | [LADR-007](#ladr-007-本番コードの変更の範囲) | 本番コードの変更の範囲 | 2026-12-20 | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
+| [LADR-008](#ladr-008-置き換えの手段の優先順位) | 置き換えの手段の優先順位 | 2026-12-20 | [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) |
 
 ## LADR-001 ファイル識別子の試験の場所
 
@@ -56,7 +57,7 @@ fileTest と pathIdentityTest から file_id.c を外すと、file.c と path_id
 
 ### 得られた事実
 
-- [Q-002](#q-002-疑似-fd-を使う取得試験) の補足で、試験の対象の外の関数は `ADD_SRCS` で取り込まず、mock にする方針が示されました。 ([Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) の Context)
+- [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験) の補足で、試験の対象の外の関数は `ADD_SRCS` で取り込まず、mock にする方針が示されました。 ([Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) の Context)
 
 ### 決定
 
@@ -86,6 +87,7 @@ fileTest と pathIdentityTest から file_id.c を外すと、両ディレクト
 
 - Windows のパス照会: Windows だけ取得結果を制御します。
 - 識別子の補足試験: 不足した確認と実行行だけ補います。
+- `pathIdentityTest` では、両 OS で比較関数 (`cplat_internal_file_id_equals`) を `mock_cplat` の mock にし、比較の処理はテストの補助手順に持ちます。Linux の `stat` は testfw の mock (既定は実関数へ委譲) のまま使います。
 
 ### 経緯
 
@@ -93,6 +95,7 @@ fileTest と pathIdentityTest から file_id.c を外すと、両ディレクト
 | --- | --- | --- | --- | --- |
 | 2026-12-20 09:38 | [Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会) | A | なし | 新規に決定 |
 | 2026-12-20 09:38 | [Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験) | A | なし | 新規に決定 |
+| 2026-12-20 11:32 | [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) | A | OS や言語の関数の mock を優先 (LADR-008) | 決定を追加 |
 
 ## LADR-004 端末処理の試験の振り分け
 
@@ -115,6 +118,7 @@ pinnedPromptTest は端末の処理のソースを #include で取り込み、#d
 - Linux の内部状態の操作: Linux 固有の操作を既存の 1 組に集約します。
 - 実際の入力待ちを解除する試験: 実 FD の確認を Linux 側に移します。
 - 端末の内部関数 (`prompt_platform_*`) は `mock_cplat` に mock を足して置き換え、入力の列などの状態は `pinnedPromptTest` 専用の補助手順に持ちます。`promptTest` の代わりの実装とは共有しません。
+- 端末の内部関数の宣言と型を持つ `prompt_platform.h` は、内部共有ヘッダー (`prod/include_internal/cplat/prompt/`) へ移し、`mock_cplat.h` から参照します。
 
 ### 経緯
 
@@ -125,6 +129,7 @@ pinnedPromptTest は端末の処理のソースを #include で取り込み、#d
 | 2026-12-20 09:38 | [Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験) | A | なし | 新規に決定 |
 | 2026-12-20 09:51 | [Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | A | なし | 固定表示用に独立させる方針を追加 |
 | 2026-12-20 09:51 | [Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) | B | なし | 置き換えの手段を mock_cplat の mock に確定 |
+| 2026-12-20 11:32 | [Q-017](261220-cplat-test-placement-exceptions-discussion.md#q-017-端末の内部関数の宣言を-mock-から参照する方法) | A | なし | 決定を追加 |
 
 ## LADR-005 変更前後の比較と受入の確認
 
@@ -200,3 +205,28 @@ pinnedPromptTest は端末の処理のソースを #include で取り込み、#d
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-20 09:38 | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | B | なし | 新規に決定 |
+
+## LADR-008 置き換えの手段の優先順位
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-20
+
+### 背景と課題
+
+試験の対象の外にある処理を置き換える手段として、OS や言語の関数の mock と、cplat の内部関数の mock のどちらを優先するかが、Q-018 の補足で示されました。
+
+### 得られた事実
+
+- [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) の補足で、ユーザーは「可能な限り、OS や言語の関数を mock にする方式を採ることが testfw の優先事項」と、その理由 (将来のアプリケーションの作成時にテストを組みやすくなる) を示しました。
+- testfw の OS や言語の関数の mock は、`TEST_SRCS` に指定したソースの中の呼び出しにだけ効きます ([Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) の Context)。
+
+### 決定
+
+- 試験の対象の外にある処理は、可能な限り OS や言語の関数の mock (testfw の mock) で置き換えます。将来のアプリケーションの作成時にテストを組みやすくするためです。
+- cplat の内部関数の mock は、OS や言語の関数の mock が試験の対象に届かない場合、または置き換える処理が OS や言語の関数を呼ばない場合に限って使います。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-20 11:32 | [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) | A | 可能な限り OS や言語の関数を mock にする方式が testfw の優先事項。将来のアプリケーションの作成時にテストを組みやすくなるため | 新規に決定 |
