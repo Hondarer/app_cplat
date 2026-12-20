@@ -248,9 +248,11 @@ pinnedPromptTest は端末の処理のソースを #include で取り込み、#d
 ### 決定
 
 - この案件で直します。`regexTest` は `regex_utf8.cc` を取り込まず、`cplat_internal_regex_utf8_decode` と `cplat_internal_regex_utf8_encode` を `mock_cplat` の内部関数の mock に置き換えます。本物の変換は `regexUtf8Test` で確かめます。`regexUtf8Fake.cc` とモードの切り替えは削除します。
+- 置き換える 5 つの内部関数 (`cplat::regex_detail` の関数) は、Linux と Windows の両方で mock に差し替わるよう、名前空間の外の `extern "C"` の内部関数にします。名前は `cplat_internal_` で始まる現行のまま保ちます。
 
 ### 経緯
 
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-20 22:22 | [Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い) | A | なし | この案件で直す |
+| 2026-12-21 06:22 | [Q-020](261220-cplat-test-placement-exceptions-discussion.md#q-020-c-の内部関数の-mock-を-windows-で成り立たせる方法) | A | なし (対話での回答) | 5 つの内部関数を extern "C" にする |

@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 10
+検討用 Markdown の版: 11
 
 状態: 検討中
 
@@ -52,7 +52,7 @@
     - ✅ 4.10. `prompt/promptWindowsTest/` の `promptWindowsTest.cc`、`promptWindowsFailureTest.cc`、`prompt_windows.inject.c`、`prompt_windows.inject.h`、`makepart.mk` のコンソール操作の確認
     - ✅ 4.11. 各 `makepart.mk` と補助コードへの理由の記録、`how-to-test.md` への反映要否の照合
     - ✅ 4.12. 実行許可後の変更先ごとの局所ビルドとテスト、`.warn` と両 OS の結果の確認 (Linux: 8 ディレクトリとも make test の rc=0。Windows: 8 ディレクトリとも成功、警告 0。Windows では TEST_SRCS から外した古い `file_id.c` の複製が make clean で消えず pathIdentityTest が 17/20 になったため、複製を消して再実行した)
-    - 🚫 4.13. `results.md` と `*.c.gcov.md` の比較、`makepart.mk` の重複と本番ソースの取り込みの走査、受入条件との照合 (Q-019 は A で解決。正規表現のテストの改名の取り込みの解消と、対応表の作成と確認の復元を進める) ← **CURRENT** (停止理由: agy の置き換えは Linux で成功したが、C++ の名前空間の関数の mock は Windows/MSVC で差し替わらない見込み。[Q-020](261220-cplat-test-placement-exceptions-discussion.md#q-020-c-の内部関数の-mock-を-windows-で成り立たせる方法) で確認中)
+    - 🔁️ 4.13. `results.md` と `*.c.gcov.md` の比較、`makepart.mk` の重複と本番ソースの取り込みの走査、受入条件との照合 (Q-019 と Q-020 は A で解決。5 つの正規表現の内部関数を extern "C" にして Windows でも mock に差し替わるようにし、対応表の作成と確認の復元を進める) ← **CURRENT**
     - ⏸️ 4.14. 簡易 ADR (`lightadr.md`) の最終確認
     - ⏸️ 4.15. 残課題一覧 (`backlog.md`) の再構築と整理、BL-001 と BL-002 の最終状態の確認
 
@@ -121,7 +121,7 @@ Table: 版 1 の質問と関連する判断
 | [Q-017](261220-cplat-test-placement-exceptions-discussion.md#q-017-端末の内部関数の宣言を-mock-から参照する方法) | 端末の内部関数の宣言を mock から参照する方法 | 解決済み | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲)、[Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) | LADR-004 |
 | [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) | パスの同一性のテストで識別子の比較を置き換える範囲 | 解決済み | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) | LADR-003、LADR-008 |
 | [Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い) | 正規表現のテストに残る改名の取り込みの扱い | 解決済み | 配置規則の全件走査の結果 | LADR-009 |
-| [Q-020](261220-cplat-test-placement-exceptions-discussion.md#q-020-c-の内部関数の-mock-を-windows-で成り立たせる方法) | C++ の内部関数の mock を Windows で成り立たせる方法 | 未回答 | [Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い) | — |
+| [Q-020](261220-cplat-test-placement-exceptions-discussion.md#q-020-c-の内部関数の-mock-を-windows-で成り立たせる方法) | C++ の内部関数の mock を Windows で成り立たせる方法 | 解決済み | [Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い) | LADR-009 |
 
 ## 対象成果物と合意版
 
@@ -155,6 +155,7 @@ Table: 案件の開始と質問の提示
 | 2026-12-20 22:11 | CI の成功と受入条件の照合 | CI (ルート 7d67a80b) が成功し、警告のまとめの成果物はなかった (注釈は Pages の成果物の大きさの警告 1 件だけ)。変更前後の比較で、網羅率の低下はなかった。受入条件のうち、移動先との対応表と、改名の取り込み 0 件の 2 つが未達。後者は既存の別件のため Q-019 で範囲を確認する |
 | 2026-12-20 22:22 | 回答の反映と検討用 Markdown の版 9 | Q-019 は A (この案件で直す)。LADR-009 に記録し、4.13 を再開した |
 | 2026-12-21 00:00 | 4.13 の停止と検討用 Markdown の版 10 | agy が正規表現のテストの改名の取り込みを mock_cplat の mock に置き換え、Linux で成功した (regexTest 48 件、regexUtf8Test 13 件、promptLinuxTest 28 件、警告 0 件)。Windows で差し替わらない見込みのため Q-020 を追加した |
+| 2026-12-21 06:23 | 回答の反映と検討用 Markdown の版 11 | 対話で Q-020 は A (5 つの内部関数を extern "C" にする)。LADR-009 に記録し、4.13 を再開した |
 
 ## 反映と検証の記録
 
