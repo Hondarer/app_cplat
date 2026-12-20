@@ -860,7 +860,7 @@ def emit_trace_wrapper(document: dict, entry: dict) -> str:
         lines.append(f"{continuation}引数種別は @c {kind_constant(document, argument['kind'])} です。")
 
     lines.append(f"     *  @return         戻り値は @c {module}_write と同じです。")
-    lines.extend(expand(TRACE_WRITE_THREAD_SAFETY, module, LIBRARY_PREFIX).splitlines())
+    lines.extend(expand("@THREAD_SAFETY:trace_write@", module, LIBRARY_PREFIX).splitlines())
     lines.append("     */")
 
     parameters = [parameter_declaration(argument) for argument in arguments + macro_context]
@@ -946,7 +946,7 @@ def emit_wrapper(document: dict, entry: dict) -> str:
 
     module = document["module_prefix"]
     lines.append(f"     *  @return         戻り値は @c {module}_format と同じです。")
-    lines.extend(expand(FORMAT_WRAPPER_THREAD_SAFETY, module, LIBRARY_PREFIX).splitlines())
+    lines.extend(expand("@THREAD_SAFETY:language@", module, LIBRARY_PREFIX).splitlines())
 
     lines.extend(remark_doc_lines(entry))
     lines.extend(format_par_lines(document, entry))
@@ -989,18 +989,86 @@ def export_macros(document: dict) -> dict[str, str]:
     return macros
 
 
+# 宣言とラッパーが同じスレッド セーフの条件を共有するための段落の表。
+# 別の生成単位の関数名は Doxygen のリンク対象外になり得るため @c でコード表記にする。
+LANGUAGE_ENV_THREAD_SAFETY_LINES = (
+    "     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、\n"
+    "     *  環境変数から言語を決定します。\\n\n"
+    "     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。"
+)
+
+THREAD_SAFETY_MARKER_RE = re.compile(r"@THREAD_SAFETY:([a-z0-9_]+)@")
+
+THREAD_SAFETY_PARAGRAPHS = {
+    "safe": (
+        "     *  @par            スレッド セーフ\n"
+        "     *  本関数はスレッド セーフです。"
+    ),
+    "language": (
+        "     *  @par            スレッド セーフ\n"
+        "     *  本関数は条件付きスレッド セーフです。\\n\n"
+        "     *  言語設定を同時に変更しない場合は、同時に実行できます。\\n\n"
+        "     *  他スレッドが言語設定を変更する場合は、呼び出し側で同期してください。\\n\n"
+        + LANGUAGE_ENV_THREAD_SAFETY_LINES
+    ),
+    "trace_write": (
+        "     *  @par            スレッド セーフ\n"
+        "     *  本関数は条件付きスレッド セーフです。\\n\n"
+        "     *  出力先の設定、条件式フィルターの接続、および言語設定を同時に変更しない場合は、同時に実行できます。\\n\n"
+        "     *  他スレッドがそれらを同時に変更する場合は、呼び出し側で同期してください。\\n\n"
+        + LANGUAGE_ENV_THREAD_SAFETY_LINES
+        + "\\n\n"
+        "     *  接続したスロットへの @c @LIBRARY@_filter_slot_attach_source とは、同時に呼び出さないでください。\\n\n"
+        "     *  出力先のトレーサーを @c CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED で生成した場合は、\n"
+        "     *  同じトレーサーへの呼び出しを呼び出し側で直列化してください。"
+    ),
+    "set_tracer": (
+        "     *  @par            スレッド セーフ\n"
+        "     *  本関数はスレッド セーフではありません。\\n\n"
+        "     *  プロセス全体で本関数の呼び出しを直列化してください。"
+    ),
+    "get_tracer": (
+        "     *  @par            スレッド セーフ\n"
+        "     *  本関数は条件付きスレッド セーフです。\\n\n"
+        "     *  他スレッドが出力先の設定を同時に変更しない場合は、同時に実行できます。\\n\n"
+        "     *  他スレッドが出力先の設定を同時に変更する場合は、呼び出し側で同期してください。"
+    ),
+    "set_filter": (
+        "     *  @par            スレッド セーフ\n"
+        "     *  本関数はスレッド セーフではありません。\\n\n"
+        "     *  @c @MODULE@_set_tracer と同じく、プロセス全体で呼び出しを直列化し、出力を開始する前に設定してください。"
+    ),
+    "get_filter": (
+        "     *  @par            スレッド セーフ\n"
+        "     *  本関数は条件付きスレッド セーフです。\\n\n"
+        "     *  他スレッドが接続を同時に変更しない場合は、同時に実行できます。"
+    ),
+}
+
+
 def expand(template: str, module: str, library: str, macros: dict[str, str] | None = None) -> str:
-    """テンプレート中の接頭辞の目印を置き換える。
+    """テンプレート中のスレッド セーフの段落および接頭辞の目印を置き換える。
 
     テンプレートは C のコードを含み波括弧が現れるため、str.format は使わない。
     """
+    def replace_thread_safety(match: re.Match[str]) -> str:
+        kind = match.group(1)
+        if kind not in THREAD_SAFETY_PARAGRAPHS:
+            raise DefinitionError(f"未定義のスレッド セーフ種別です: {kind}")
+        return THREAD_SAFETY_PARAGRAPHS[kind]
+
+    text = THREAD_SAFETY_MARKER_RE.sub(replace_thread_safety, template)
+    if "@THREAD_SAFETY:" in text:
+        raise DefinitionError("未展開のスレッド セーフの目印が残っています。")
     text = (
-        template.replace("@MODULE_UPPER@", module.upper())
+        text.replace("@MODULE_UPPER@", module.upper())
         .replace("@MODULE@", module)
         .replace("@LIBRARY@", library)
     )
     for marker, replacement in (macros or export_macros({})).items():
         text = text.replace(marker, replacement)
+    if "@THREAD_SAFETY:" in text:
+        raise DefinitionError("未展開のスレッド セーフの目印が残っています。")
     return text
 
 
@@ -1261,8 +1329,7 @@ ACCESSOR_DECLARATIONS = """\
      *  @c @MODULE@_entry_count とともに @c @LIBRARY@ を構築するための構成要素です。\\n
      *  構築済みのカタログ オブジェクトを取得する場合は @c @MODULE@_catalog を使用してください。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT_FULL@const @LIBRARY@_entry *@API_FULL@@MODULE@_entries(void);
 
@@ -1270,8 +1337,7 @@ ACCESSOR_DECLARATIONS = """\
      *  @brief          カタログの登録件数を取得します。
      *  @return         文字列の登録件数です。1 以上を返します。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT@int @API@@MODULE@_entry_count(void);
 
@@ -1285,8 +1351,7 @@ ACCESSOR_DECLARATIONS = """\
      *
      *  返されるポインターは静的領域を指しているため、呼び出し側で解放してはなりません。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT_FULL@const int *@API_FULL@@MODULE@_key_index(void);
 
@@ -1294,8 +1359,7 @@ ACCESSOR_DECLARATIONS = """\
      *  @brief          インデックス テーブルの要素数を取得します。
      *  @return         インデックス テーブルの要素数です。最大の文字列キーに 1 を加えた値となります。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT_FULL@int @API_FULL@@MODULE@_key_index_count(void);
 
@@ -1309,8 +1373,7 @@ ACCESSOR_DECLARATIONS = """\
      *  返されるポインターは静的領域を指しているため、呼び出し側で解放してはなりません。\\n
      *  他のカタログ定義と組み合わせる場合は、対象に応じたカタログ オブジェクトを使い分けます。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT_FULL@const @LIBRARY@ *@API_FULL@@MODULE@_catalog(void);
 
@@ -1324,8 +1387,7 @@ ACCESSOR_DECLARATIONS = """\
      *  項目の識別には @c key を使用します。@c id は処理では意味を持たない補足の文字列です。
      *  @c id、@c details、@c remarks は、定義で省略されている場合に NULL です。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT_FULL@const @LIBRARY@_entry *@API_FULL@@MODULE@_entry(int string_key);
 
@@ -1340,13 +1402,7 @@ ACCESSOR_DECLARATIONS = """\
      *  カタログの指定を省略して呼び出すための簡易関数です。\\n
      *  内部で @c @MODULE@_catalog を補って @c @LIBRARY@_format を呼び出します。
      *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\\n
-     *  言語設定を同時に変更しない場合は、同時に実行できます。\\n
-     *  他スレッドが言語設定を変更する場合は、呼び出し側で同期してください。\\n
-     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、
-     *  環境変数から言語を決定します。\\n
-     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
+@THREAD_SAFETY:language@
      */
     @EXPORT@int @API@@MODULE@_format(char *dest, size_t dest_size, int string_key, ...);
 
@@ -1361,13 +1417,7 @@ ACCESSOR_DECLARATIONS = """\
      *  カタログの指定を省略して呼び出すための簡易関数です。\\n
      *  内部で @c @MODULE@_catalog を補って @c @LIBRARY@_vformat を呼び出します。
      *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\\n
-     *  言語設定を同時に変更しない場合は、同時に実行できます。\\n
-     *  他スレッドが言語設定を変更する場合は、呼び出し側で同期してください。\\n
-     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、
-     *  環境変数から言語を決定します。\\n
-     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
+@THREAD_SAFETY:language@
      */
     @EXPORT@int @API@@MODULE@_vformat(char *dest, size_t dest_size, int string_key, va_list args);
 
@@ -1377,8 +1427,7 @@ ACCESSOR_DECLARATIONS = """\
      *  @param[out]     language_out   不正を検出した言語の格納先。不要な場合は NULL を指定できます。
      *  @return         戻り値は @c @LIBRARY@_verify と同じです。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT_FULL@int @API_FULL@@MODULE@_verify(int *string_key_out, @LIBRARY@_language *language_out);
 
@@ -1387,8 +1436,7 @@ ACCESSOR_DECLARATIONS = """\
      *  @param[in]      string_key 参照する文字列のキー。
      *  @return         戻り値は @c @LIBRARY@_get_category と同じです。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT@int @API@@MODULE@_category(int string_key);
 
@@ -1397,8 +1445,7 @@ ACCESSOR_DECLARATIONS = """\
      *  @param[in]      string_key 参照する文字列のキー。
      *  @return         戻り値は @c @LIBRARY@_get_id と同じです。ID が未設定の項目では NULL を返します。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT@const char *@API@@MODULE@_id(int string_key);
 
@@ -1407,13 +1454,7 @@ ACCESSOR_DECLARATIONS = """\
      *  @param[in]      string_key 参照する文字列のキー。
      *  @return         戻り値は @c @LIBRARY@_get_note と同じです。
      *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\\n
-     *  言語設定を同時に変更しない場合は、同時に実行できます。\\n
-     *  他スレッドが言語設定を変更する場合は、呼び出し側で同期してください。\\n
-     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、
-     *  環境変数から言語を決定します。\\n
-     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
+@THREAD_SAFETY:language@
      */
     @EXPORT@const char *@API@@MODULE@_note(int string_key);
 
@@ -1437,37 +1478,7 @@ ACCESSOR_DECLARATIONS = """\
 """
 
 
-# 文字列キーごとの型付きラッパーのスレッド セーフの記載。
-# ラッパーは <prefix>_format を呼ぶだけのため、同関数と同じ条件を記載する。
-FORMAT_WRAPPER_THREAD_SAFETY = """\
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\\n
-     *  言語設定を同時に変更しない場合は、同時に実行できます。\\n
-     *  他スレッドが言語設定を変更する場合は、呼び出し側で同期してください。\\n
-     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、
-     *  環境変数から言語を決定します。\\n
-     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
-"""
-
-
-# トレースのキーごとのラッパーと <prefix>_write の宣言が共用するスレッド セーフの記載。
-# ラッパーは <prefix>_write を呼ぶだけで条件が同じため、文面を 1 か所にまとめて食い違いを防ぐ。
-TRACE_WRITE_THREAD_SAFETY = """\
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\\n
-     *  出力先の設定、条件式フィルターの接続、および言語設定を同時に変更しない場合は、同時に実行できます。\\n
-     *  他スレッドがそれらを同時に変更する場合は、呼び出し側で同期してください。\\n
-     *  @c @LIBRARY@_set_language で言語を設定しておらず、言語がまだ決まっていない場合は、
-     *  環境変数から言語を決定します。\\n
-     *  このとき、他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。\\n
-     *  接続したスロットへの @c @LIBRARY@_filter_slot_attach_source とは、同時に呼び出さないでください。\\n
-     *  出力先のトレーサーを @c CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED で生成した場合は、
-     *  同じトレーサーへの呼び出しを呼び出し側で直列化してください。
-"""
-
-
-TRACE_WRITE_DECLARATION = (
-    """\
+TRACE_WRITE_DECLARATION = """\
     /**
      *  @brief          本カタログの出力先となるトレーサーを設定します。
      *  @param[in]      tracer 出力先のトレーサー ハンドル。NULL を指定すると出力しない状態へ戻します。
@@ -1482,9 +1493,7 @@ TRACE_WRITE_DECLARATION = (
      *  トレーサーを明示的に破棄し、そのあとに出力を要求しうる場合に限り、破棄の前に NULL を設定してください。\\n
      *  解放済みのハンドルを参照しないようにするためです。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフではありません。\\n
-     *  プロセス全体で本関数の呼び出しを直列化してください。
+@THREAD_SAFETY:set_tracer@
      */
     @EXPORT@void @API@@MODULE@_set_tracer(cplat_tracer *tracer);
 
@@ -1494,10 +1503,7 @@ TRACE_WRITE_DECLARATION = (
      *
      *  設定を一時的に差し替える場合に、元のハンドルを保存するために使用します。
      *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\\n
-     *  他スレッドが出力先の設定を同時に変更しない場合は、同時に実行できます。\\n
-     *  他スレッドが出力先の設定を同時に変更する場合は、呼び出し側で同期してください。
+@THREAD_SAFETY:get_tracer@
      */
     @EXPORT@cplat_tracer *@API@@MODULE@_get_tracer(void);
 
@@ -1511,8 +1517,7 @@ TRACE_WRITE_DECLARATION = (
      *
      *  返されるポインターは静的領域を指しているため、呼び出し側で解放してはなりません。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT_FULL@const @LIBRARY@_filter_key_name *@API_FULL@@MODULE@_key_names(void);
 
@@ -1520,8 +1525,7 @@ TRACE_WRITE_DECLARATION = (
      *  @brief          文字列キーの名前解決表の要素数を取得します。
      *  @return         名前解決表の要素数です。カタログの登録件数と同じ値を返します。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT_FULL@size_t @API_FULL@@MODULE@_key_name_count(void);
 
@@ -1540,8 +1544,7 @@ TRACE_WRITE_DECLARATION = (
      *
      *  分類値はトレース レベルです。名前を付ける場合は、トレース レベルの値をインデックスとする名前を指定します。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
+@THREAD_SAFETY:safe@
      */
     @EXPORT@int @API@@MODULE@_create_filter(const @LIBRARY@_filter_category_names *category_names,
                                             size_t line_capacity, size_t line_size,
@@ -1561,9 +1564,7 @@ TRACE_WRITE_DECLARATION = (
      *  スロットの所有権は移りません。スロットを破棄する前に、NULL を設定して接続を解除してください。\\n
      *  条件の差し替えは、接続したまま @c @LIBRARY@_filter_slot_apply などで行えます。
      *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフではありません。\\n
-     *  @c @MODULE@_set_tracer と同じく、プロセス全体で呼び出しを直列化し、出力を開始する前に設定してください。
+@THREAD_SAFETY:set_filter@
      */
     @EXPORT@int @API@@MODULE@_set_filter(@LIBRARY@_filter_slot *slot);
 
@@ -1571,9 +1572,7 @@ TRACE_WRITE_DECLARATION = (
      *  @brief          本カタログの出力に設定されている条件式フィルターのスロットを取得します。
      *  @return         設定されているスロットです。未設定の場合は NULL を返します。
      *
-     *  @par            スレッド セーフ
-     *  本関数は条件付きスレッド セーフです。\\n
-     *  他スレッドが接続を同時に変更しない場合は、同時に実行できます。
+@THREAD_SAFETY:get_filter@
      */
     @EXPORT@@LIBRARY@_filter_slot *@API@@MODULE@_get_filter(void);
 
@@ -1598,13 +1597,10 @@ TRACE_WRITE_DECLARATION = (
      *  @c @MODULE@_set_filter で接続した条件式に一致した場合は、@c CPLAT_TRACE_LEVEL_TO_FORCE で強制出力のレベルへ変更します。\\n
      *  呼び出し位置は引数として受け取るため、トレース側で重ねて付与しません。
      *
-"""
-    + TRACE_WRITE_THREAD_SAFETY
-    + """\
+@THREAD_SAFETY:trace_write@
      */
     @EXPORT@int @API@@MODULE@_write(int string_key, ...);
 """
-)
 
 
 TRACE_SOURCE_TAIL = """\

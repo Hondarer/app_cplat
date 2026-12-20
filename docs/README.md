@@ -79,34 +79,20 @@ make -C app/cplat test
 
 ## API 仕様書
 
-### Doxygen
-
 <!-- docsfw の仕上がりパスに対する相対リンク。この Markdown からの相対パスではないことに注意 -->
 
 生成前またはリンク先を参照できない場合は、[Doxygen の生成入口](../prod/README.md) と [doxyfw の生成手順](../../../framework/doxyfw/docs/makefile-usage.md) を参照してください。
 
-- [cplat (public)](../../../doxygen/cplat_public/index.html)
-    - [公開 API (cplat)](../../../doxygen/cplat_public/group__CPLAT__PUBLIC__API.html)
-
-### 単一ファイル版
-
-- [cplat (public)](doxybook2_public/README.md)
-    - [公開 API (cplat)](doxybook2_public/Modules/group__CPLAT__PUBLIC__API.md)
+- [cplat (public) の Doxygen](../../../doxygen/cplat_public/index.html)
+- [cplat (public) の単一ファイル版](doxybook2_public/README.md)
 
 ## モジュール仕様書
 
-### Doxygen
-
 <!-- docsfw の仕上がりパスに対する相対リンク。この Markdown からの相対パスではないことに注意 -->
-- [cplat (internal)](../../../doxygen/cplat_internal/index.html)
-    - [ファイルの一覧](../../../doxygen/cplat_internal/files.html)
+
+- [cplat (internal) の Doxygen](../../../doxygen/cplat_internal/index.html)
     - [hashtable 可変長ストレージの管理方式](../../../doxygen/cplat_internal/md_libsrc_2cplat_2hashtable_2hashtable-storage-allocator.html)
-
-### 単一ファイル版
-
-- [cplat (internal)](doxybook2_internal/README.md)
-    - [ファイルの一覧](doxybook2_internal/Files/README.md)
-    - [カテゴリの一覧](doxybook2_internal/Modules/README.md)
+- [cplat (internal) の単一ファイル版](doxybook2_internal/README.md)
     - [hashtable 可変長ストレージの管理方式](doxybook2_internal/Files/libsrc/cplat/hashtable/hashtable-storage-allocator.md)
 
 ## 関連ドキュメント

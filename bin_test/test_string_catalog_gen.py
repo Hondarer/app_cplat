@@ -271,7 +271,7 @@ class TraceOutputTest(unittest.TestCase):
         # キーごとのラッパーと <prefix>_write の宣言は、同じ文面のスレッド セーフを出力する。
         wrapper = gen.emit_wrapper(self.document, self.strings[0])
         header = gen.emit_header(self.document, self.strings, "example.jsonc")
-        expected = gen.expand(gen.TRACE_WRITE_THREAD_SAFETY, "sample_trace", gen.LIBRARY_PREFIX)
+        expected = gen.expand("@THREAD_SAFETY:trace_write@", "sample_trace", gen.LIBRARY_PREFIX) + "\n"
         write_index = header.index("int sample_trace_write(int string_key, ...);")
 
         self.assertIn(expected, wrapper + "\n")
@@ -1337,6 +1337,125 @@ class TextAffixTest(unittest.TestCase):
         document = self.document(text_prefix="#{46} ")
         with self.assertRaises(gen.DefinitionError):
             gen.validate(document)
+
+
+class ThreadSafetyParagraphTest(unittest.TestCase):
+    """スレッド セーフの段落の一元管理、展開エラー、公開ヘッダーとの一致を検証する。"""
+
+    PUBLIC_HEADER = Path(__file__).resolve().parents[1] / "prod/include/cplat/string_catalog/string_catalog.h"
+    GEN_SCRIPT = Path(__file__).resolve().parents[1] / "bin_internal/string_catalog_gen.py"
+
+    @staticmethod
+    def _extract_thread_safety_paragraph(header_text: str, func_pattern: str) -> str:
+        import re
+
+        func_re = re.compile(r"\b" + func_pattern + r"\s*\(")
+        comment_re = re.compile(r"(/\*\*(?:(?!\*/).)*?\*/)((?:(?!/\*\*).)*?)(?:;|\{)", re.DOTALL)
+        comment = None
+        for match in comment_re.finditer(header_text):
+            if func_re.search(match.group(2)):
+                comment = match.group(1)
+                break
+        if comment is None:
+            raise AssertionError(f"関数 {func_pattern} の Doxygen コメントが見つかりません。")
+        par_matches = re.findall(
+            r"([ \t]*\*[ \t]*@par[ \t]+スレッド セーフ\n(?:[ \t]*\*(?!/)(?![ \t]*@par\b)(?![ \t]*$)[^\n]*\n)*)",
+            comment,
+        )
+        if len(par_matches) != 1:
+            raise AssertionError(f"関数 {func_pattern} のスレッド セーフの段落数が {len(par_matches)} 件です。")
+        return par_matches[0].rstrip("\n")
+
+    def test_no_direct_thread_safety_heading_outside_table(self):
+        source = self.GEN_SCRIPT.read_text(encoding="utf-8")
+        # 段落表の定義範囲を除いたソースに、@par スレッド セーフ が直接書かれていないこと。
+        start = source.index("THREAD_SAFETY_PARAGRAPHS = {")
+        end = source.index("\ndef expand(", start)
+        outside = source[:start] + source[end:]
+        self.assertNotIn("@par            スレッド セーフ", outside)
+        self.assertNotIn("TRACE_WRITE_THREAD_SAFETY", source)
+        self.assertNotIn("FORMAT_WRAPPER_THREAD_SAFETY", source)
+
+    def test_undefined_kind_and_unexpanded_marker_raise_error(self):
+        for bad in (
+            "@THREAD_SAFETY:unknown@",
+            "@THREAD_SAFETY:bad-kind@",
+            "@THREAD_SAFETY:safe",
+            "@THREAD_SAFETY:@",
+        ):
+            with self.subTest(marker=bad):
+                with self.assertRaises(gen.DefinitionError):
+                    gen.expand(bad, "sample_messages", gen.LIBRARY_PREFIX)
+
+    def test_messages_and_trace_wrappers_match_declarations(self):
+        msg_doc = minimal_document()
+        msg_strings = gen.validate(msg_doc)
+        msg_header = gen.emit_header(msg_doc, msg_strings, "example.jsonc")
+        self.assertNotIn("@THREAD_SAFETY:", msg_header)
+        msg_prefix = msg_doc["module_prefix"]
+        msg_decl_par = self._extract_thread_safety_paragraph(msg_header, f"{msg_prefix}_format")
+        msg_wrapper_name = gen.wrapper_name(msg_strings[0]["key"])
+        msg_wrapper_par = self._extract_thread_safety_paragraph(msg_header, msg_wrapper_name)
+        self.assertEqual(msg_wrapper_par, msg_decl_par)
+
+        for suffix in (
+            "entries",
+            "entry_count",
+            "key_index",
+            "key_index_count",
+            "catalog",
+            "entry",
+            "format",
+            "vformat",
+            "verify",
+            "category",
+            "id",
+            "note",
+        ):
+            self._extract_thread_safety_paragraph(msg_header, f"{msg_prefix}_{suffix}")
+
+        tr_doc = trace_document()
+        tr_strings = gen.validate(tr_doc)
+        tr_header = gen.emit_header(tr_doc, tr_strings, "example.jsonc")
+        self.assertNotIn("@THREAD_SAFETY:", tr_header)
+        tr_prefix = tr_doc["module_prefix"]
+        tr_decl_par = self._extract_thread_safety_paragraph(tr_header, f"{tr_prefix}_write")
+        tr_wrapper_name = gen.wrapper_name(tr_strings[0]["key"]) + "_with_source"
+        tr_wrapper_par = self._extract_thread_safety_paragraph(tr_header, tr_wrapper_name)
+        self.assertEqual(tr_wrapper_par, tr_decl_par)
+
+        for suffix in (
+            "set_tracer",
+            "get_tracer",
+            "key_names",
+            "key_name_count",
+            "create_filter",
+            "set_filter",
+            "get_filter",
+            "write",
+        ):
+            self._extract_thread_safety_paragraph(tr_header, f"{tr_prefix}_{suffix}")
+
+    def test_language_paragraph_matches_public_header(self):
+        import re
+
+        public_header = self.PUBLIC_HEADER.read_text(encoding="utf-8")
+        expected_expanded = gen.expand("@THREAD_SAFETY:language@", "sample_messages", gen.LIBRARY_PREFIX)
+        expected_normalized = re.sub(r"\s+", " ", expected_expanded.replace("\\n", "\n").replace("*", "")).strip()
+
+        for gen_suffix, pub_func in (
+            ("format", "cplat_string_catalog_format"),
+            ("vformat", "cplat_string_catalog_vformat"),
+            ("note", "cplat_string_catalog_get_note"),
+        ):
+            with self.subTest(gen_func=f"<prefix>_{gen_suffix}", public_func=pub_func):
+                raw_pub = self._extract_thread_safety_paragraph(public_header, pub_func)
+                converted = raw_pub.replace(
+                    "cplat_string_catalog_set_language()",
+                    "@c cplat_string_catalog_set_language",
+                )
+                pub_normalized = re.sub(r"\s+", " ", converted.replace("\\n", "\n").replace("*", "")).strip()
+                self.assertEqual(pub_normalized, expected_normalized)
 
 
 if __name__ == "__main__":
