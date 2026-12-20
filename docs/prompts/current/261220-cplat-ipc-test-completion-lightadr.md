@@ -117,6 +117,7 @@ mock 自体のテストを一時的とする運用が正本に書かれておら
 
 - mock 自体のテストの規範: 関数ごとの確認は表の照合に任せ、生成の仕組みを確かめる恒久テストを mock ライブラリごとに 1 つ置く。特定の関数だけのテストは削除する。
 - 恒久テストを置く時期: この案件で、`mock_cplat` を除く 6 つ (`mock_libc`、`mock_libssh`、`mock_syslog`、`mock_calc`、`mock_calcbase`、`mock_porter`) に恒久テストを置き、`mock_libc` を対象とする関数ごとのテストを削除する。`mock_cplat` の恒久テスト (`mockCplatTest`) と、`mock_cplat` を対象とする関数ごとのテストの削除は、BL-002 の移行の案件で行う。
+- 恒久テストで見つかった mock の不具合: `mock_syslog.c` の `syslog()` に `__attribute__((visibility("default")))` を付けて、この案件で直す。mock の動作 (処理の内容) は変えず、公開範囲だけを直す例外とする。
 
 ### 経緯
 
@@ -124,6 +125,7 @@ mock 自体のテストを一時的とする運用が正本に書かれておら
 | --- | --- | --- | --- | --- |
 | 2026-12-20 13:20 | [Q-006](261220-cplat-ipc-test-completion-discussion.md#q-006-mock-自体のテストの規範) | A | なし | 新規に決定 |
 | 2026-12-20 17:25 | [Q-010](261220-cplat-ipc-test-completion-discussion.md#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) | B | なし | 恒久テストを置く時期を追加 |
+| 2026-12-20 18:57 | [Q-011](261220-cplat-ipc-test-completion-discussion.md#q-011-mock_syslog-の-syslog-が差し替えられない不具合の扱い) | A | なし | 恒久テストで見つかった `mock_syslog` の公開範囲の不具合を、この案件で直す例外を追加 |
 
 ## LADR-005 ライブラリ内部の呼び出しの OS 差
 

@@ -28,7 +28,7 @@ Table: リポジトリごとの変更対象
 | リポジトリ (サブモジュール) | 変更するファイルとディレクトリ |
 | --- | --- |
 | `framework/makefw` | `makefiles/makelibsrc_c_cpp.mk` |
-| `framework/testfw` | `test/src/mockLibcTest/` (新設)、`test/src/mockLibsshTest/` (新設)、`test/src/mockSyslogTest/` (新設)、`test/src/mockInterfacesTest/` (削除)、`docs/how-to-mock.md` |
+| `framework/testfw` | `test/src/mockLibcTest/` (新設)、`test/src/mockLibsshTest/` (新設)、`test/src/mockSyslogTest/` (新設)、`test/src/mockInterfacesTest/` (削除)、`libsrc/mock_syslog/mock_syslog.c` (`syslog()` の公開範囲の修正)、`docs/how-to-mock.md` |
 | `app/cplat` | `test/include/mock_cplat_ipc_api_table.h` (新設)、`test/include/mock_cplat_ipc.h`、`test/libsrc/mock_cplat_ipc/`、`test/src/libcplat_ipcTest/exportTest/exportTest.cc`、`test/src/libcplat_ipcTest/mockCplatIpcTest/` (新設)、`test/src/libcplatTest/prompt/promptWindowsTest/promptWindowsTest.cc`、`docs/mock-cplat-guideline.md` |
 | `app/cjson` | `test/src/libcjsonTest/mockCjsonTest/mockCjsonTest.cc` |
 | `app/porter` | `test/src/libporter/mockPorterTest/` (新設) |
@@ -139,7 +139,7 @@ Table: 追加する恒久テストと確認する呼び出し経路
 | --- | --- | --- | --- |
 | `mock_libc` | `framework/testfw/test/src/mockLibcTest/` | Linux、Windows | 置換マクロを通した呼び出しで、未登録時は実関数へ委譲する。mock の生成後は既定の `ON_CALL` から委譲し、`EXPECT_CALL` で指定した動作に差し替わる。mock に呼び出し元のファイル名、行番号、関数名が渡る |
 | `mock_libssh` | `framework/testfw/test/src/mockLibsshTest/` | Linux、Windows | `USE_REAL_LIBSSH` を定義しない構成で、未登録時と既定の `ON_CALL` は偽の実装の結果を返す。`EXPECT_CALL` で指定した動作に差し替わる。mock に呼び出し元の情報が渡る |
-| `mock_syslog` | `framework/testfw/test/src/mockSyslogTest/` | Linux | testfw の `startProcess` の `preload_lib` に `libmock_syslog.so` を指定して、`syslog()` を呼ぶ子プロセスを起動する。`ProcessResult` の syslog の出力に `<優先度>メッセージ` の 1 行が得られる。Windows では `SKIP_BUILD = WINDOWS` でビルドしない |
+| `mock_syslog` | `framework/testfw/test/src/mockSyslogTest/` | Linux | testfw の `startProcess` の `preload_lib` に `libmock_syslog.so` を指定して、`syslog()` を呼ぶ子プロセスを起動する。`ProcessResult` の syslog の出力に `<優先度>メッセージ` の 1 行が得られる。Windows では `SKIP_BUILD = WINDOWS` でビルドしない。makefw は共有ライブラリを `-fvisibility=hidden` でビルドするため、`mock_syslog.c` の `syslog()` に `__attribute__((visibility("default")))` を付けて公開する (処理の内容は変えない) |
 | `mock_calc` | `app/calc/test/src/libcalcTest/mockCalcTest/` | Linux、Windows | 未登録時は `calc_handler` が 0 を返す。mock の生成後は既定の `ON_CALL` が `CALC_OK` を返し、`EXPECT_CALL` で指定した引数、回数、戻り値に差し替わる |
 | `mock_calcbase` | `app/calc/test/src/libcalcbaseTest/mockCalcbaseTest/` | Linux、Windows | 未登録時は 0 を返す。mock の生成後は既定の `ON_CALL` により `calcbase_add` が加算結果を設定して `CALC_OK` を返し、ほかの関数は `CALC_OK` を返す。`EXPECT_CALL` で指定した動作に差し替わる |
 | `mock_porter` | `app/porter/test/src/libporter/mockPorterTest/` | Linux、Windows | 実 `porter` を同時にリンクせず、未登録時は実共有ライブラリの関数へ委譲する。mock の生成後は既定の `ON_CALL` から委譲し、`EXPECT_CALL` で指定した動作に差し替わる |

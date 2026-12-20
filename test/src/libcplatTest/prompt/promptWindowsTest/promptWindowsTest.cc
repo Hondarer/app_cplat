@@ -445,31 +445,6 @@ TEST_F(promptWindowsTest, reads_surrogate_pair_and_drains_utf8)
 }
 #endif
 #if defined(PLATFORM_WINDOWS)
-// ReadConsoleW mock が未注入時と既定動作で実 API へ委譲することの確認
-TEST_F(promptWindowsTest, readconsole_mock_uses_real_delegate)
-{
-    // Arrange
-    WCHAR character = 0;
-    DWORD count = 0;
-    // Pre-Assert
-    // Act 1
-    BOOL direct =
-        mock_ReadConsoleW(__FILE__, __LINE__, __func__, INVALID_HANDLE_VALUE, &character, 1U, &count, nullptr);
-    // [手順] - mock 未注入で無効ハンドルを渡す。
-    // Assert 1
-    EXPECT_FALSE(direct); // [確認_異常系] - 実 API が無効ハンドルを拒否すること。
-    // Arrange 2
-    NiceMock<Mock_windows> mock_windows;
-    // Pre-Assert 2
-    // Act 2
-    BOOL injected =
-        mock_ReadConsoleW(__FILE__, __LINE__, __func__, INVALID_HANDLE_VALUE, &character, 1U, &count, nullptr);
-    // [手順] - 既定 delegate へ無効ハンドルを渡す。
-    // Assert 2
-    EXPECT_FALSE(injected); // [確認_異常系] - 既定動作でも実 API が無効ハンドルを拒否すること。
-}
-#endif
-#if defined(PLATFORM_WINDOWS)
 // 上位サロゲートの待機中にタイムアウトしても状態を失わないことの確認
 TEST_F(promptWindowsTest, preserves_high_surrogate_across_timeout)
 {

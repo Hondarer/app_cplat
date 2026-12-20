@@ -4,20 +4,67 @@
 
 Mock_cplat_ipc *_mock_cplat_ipc = nullptr;
 
+#define MOCK_CPLAT_IPC_EXPAND(...) __VA_ARGS__
+
+#define MOCK_CPLAT_IPC_RET(type, name, params, args, matchers) \
+    type delegate_real_##name params \
+    { \
+        static auto real_fn = reinterpret_cast<decltype(&name)>(resolveSharedSymbolOrExit(kLibCplatIpcName, #name)); \
+        return real_fn args; \
+    } \
+    MOCK_WEAK_IMPL(type, name, MOCK_CPLAT_IPC_EXPAND params) \
+    { \
+        type mock_ret; \
+        if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat_ipc); mock_call) \
+        { \
+            mock_ret = mock_call->name args; \
+        } \
+        else \
+        { \
+            mock_ret = delegate_real_##name args; \
+        } \
+        if (getTraceLevel() > TRACE_NONE) \
+        { \
+            printf("  > %s\n", __func__); \
+        } \
+        return mock_ret; \
+    }
+
+#define MOCK_CPLAT_IPC_VOID(type, name, params, args, matchers) \
+    type delegate_real_##name params \
+    { \
+        static auto real_fn = reinterpret_cast<decltype(&name)>(resolveSharedSymbolOrExit(kLibCplatIpcName, #name)); \
+        real_fn args; \
+    } \
+    MOCK_WEAK_IMPL(type, name, MOCK_CPLAT_IPC_EXPAND params) \
+    { \
+        if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat_ipc); mock_call) \
+        { \
+            mock_call->name args; \
+        } \
+        else \
+        { \
+            delegate_real_##name args; \
+        } \
+        if (getTraceLevel() > TRACE_NONE) \
+        { \
+            printf("  > %s\n", __func__); \
+        } \
+    }
+
+#include <mock_cplat_ipc_api_table.h>
+#undef MOCK_CPLAT_IPC_VOID
+#undef MOCK_CPLAT_IPC_RET
+#undef MOCK_CPLAT_IPC_EXPAND
+
 Mock_cplat_ipc::Mock_cplat_ipc()
 {
-    // cplat/ipc/ipc.h
-    ON_CALL(*this, cplat_ipc_call(_, _, _, _, _, _, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_ipc_call));
-    ON_CALL(*this, cplat_ipc_client_open(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_ipc_client_open));
-    ON_CALL(*this, cplat_ipc_client_call(_, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_ipc_client_call));
-    ON_CALL(*this, cplat_ipc_client_close(_)).WillByDefault(Invoke(delegate_real_cplat_ipc_client_close));
-    ON_CALL(*this, cplat_ipc_server_create(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_ipc_server_create));
-    ON_CALL(*this, cplat_ipc_server_register_handler(_, _, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_ipc_server_register_handler));
-    ON_CALL(*this, cplat_ipc_server_start(_, _)).WillByDefault(Invoke(delegate_real_cplat_ipc_server_start));
-    ON_CALL(*this, cplat_ipc_server_stop(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_ipc_server_stop));
-    ON_CALL(*this, cplat_ipc_server_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_ipc_server_dispose));
+#define MOCK_CPLAT_IPC_RET(type, name, params, args, matchers) \
+    ON_CALL(*this, name matchers).WillByDefault(Invoke(delegate_real_##name));
+#define MOCK_CPLAT_IPC_VOID MOCK_CPLAT_IPC_RET
+#include <mock_cplat_ipc_api_table.h>
+#undef MOCK_CPLAT_IPC_VOID
+#undef MOCK_CPLAT_IPC_RET
 
     TESTFW_REGISTER_MOCK_INSTANCE(_mock_cplat_ipc);
 }

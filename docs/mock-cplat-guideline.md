@@ -2,7 +2,7 @@
 
 ## 対象
 
-この文書は、`app/cplat/test/` の `mock_cplat` を実装または変更するときの規則を示します。  
+この文書は、`app/cplat/test/` の `mock_cplat` と `mock_cplat_ipc` を実装または変更するときの規則を示します。  
 app 向け mock の一般的な配置と仕組みは [テスト チュートリアル](../../general/docs/testing-tutorial.md) と [testfw の mock](../../../framework/testfw/docs/how-to-mock.md) を参照してください。
 
 ## 既定動作
@@ -59,10 +59,42 @@ real delegate から直接参照されない関数は、`mock_cplat.h` の `MOCK
 置き換えのヘッダーを新設または変更した場合は、影響するテストの `obj/` を削除してから再ビルドしてください。  
 既存の依存ファイル (`.d`) が新しいヘッダーに追従しないためです。詳細は [How to mock](../../../framework/testfw/docs/how-to-mock.md) の「新設した override ヘッダーは既存の依存ファイルに反映されない」を参照してください。
 
-## 実ライブラリをリンクしない構成と内部呼び出しへの注入
+## mock_cplat_ipc
 
-実ライブラリ (`libcplat`) をリンクせず `mock_cplat` の既定の委譲で実関数を呼ぶテストでは、`libcplat` 内部の関数同士の呼び出しはテストの mock を通りません。  
-この構成により、Linux でも `libcplat` 内部のメモリ確保がテストの mock を通らず、確保の呼び出し回数が OS 間で一致します。
+`mock_cplat_ipc` は、`libcplat_ipc` の公開関数を mock 化します。  
+公開関数の一覧は `test/include/mock_cplat_ipc_api_table.h` に 1 関数 1 行で記録します。  
+API 表を用いた生成の共通の方法は、[第三者共有ライブラリの mock](../../general/docs/shared-library-mock-guideline.md) の「構成」を参照してください。
+
+各行には、戻り値の型、公開関数名、仮引数、呼び出し時の実引数、Google Mock のマッチャーを記述します。  
+戻り値が `int` の関数は `MOCK_CPLAT_IPC_RET`、`void` の関数は `MOCK_CPLAT_IPC_VOID` で記述します。  
+表は用途ごとに繰り返し展開するため、インクルード ガードを置きません。  
+展開用のマクロが未定義ならば `#error` で停止します。  
+利用箇所ではマクロを定義してから表をインクルードし、展開後に `#undef` で解除します。
+
+Table: mock_cplat_ipc の API 表から生成する定義
+
+| ファイル | 生成する定義 |
+| --- | --- |
+| `test/include/mock_cplat_ipc.h` | `delegate_real_<関数名>` の宣言、`Mock_cplat_ipc` の `MOCK_METHOD`、MSVC 用の `MOCK_CPLAT_IPC_LINK_IMPL` |
+| `test/libsrc/mock_cplat_ipc/mock_cplat_ipc.cc` | 実関数への委譲、`MOCK_WEAK_IMPL` による関数ラッパー、コンストラクターの `ON_CALL` |
+| `test/src/libcplat_ipcTest/exportTest/exportTest.cc` | 型の `static_assert`、期待する公開名の一覧、不一致の診断用のシグネチャ |
+
+公開関数を追加、削除、または変更する場合は、API 表の行を変更します。  
+関数ごとの `.cc` は置きません。
+
+Windows では、`test/libsrc/mock_cplat_ipc/makepart.mk` と mock を利用するテストの `makepart.mk` で `CPLAT_IPC_STATIC` を定義し、公開ヘッダーの `dllimport` を外します。  
+`mock_cplat_ipc.h` は、API 表から全関数の `/INCLUDE:_mock_impl_<関数名>` を生成します。  
+`MOCK_WEAK_IMPL` の `/ALTERNATENAME` だけでは静的ライブラリから実装が取り込まれないため、利用側のリンクに実装を含めます。
+
+## 共有ライブラリの内部呼び出しへの注入
+
+makefw で生成する共有ライブラリでは、同じ共有ライブラリの中の関数呼び出しはテストの mock を通りません。  
+Windows の DLL は内部の呼び出しを DLL の中の定義へ結び付けます。  
+Linux の `.so` も、makefw のリンク指定により、内部から呼ぶ公開関数を同じ `.so` の定義へ結び付けます。  
+たとえば、`libcplat_ipc` の内部から呼ぶ `cplat_ipc_server_stop` は、`Mock_cplat_ipc` の呼び出し回数に含まれません。
+
+実ライブラリ (`libcplat`) をリンクせず `mock_cplat` の既定の委譲で実関数を呼ぶテストでも、`libcplat` 内部の関数同士の呼び出しはテストの mock を通りません。  
+この構成により、`libcplat` 内部のメモリ確保がテストの mock を通らず、確保の呼び出し回数が OS 間で一致します。
 
 テスト対象のソースが呼ぶ `cplat` の関数 (例: `cplat_deadline_*`) の内部呼び出し (例: `cplat_monotonic_time_now`) に値や失敗を注入する場合は、その関数のソース (例: `prod/libsrc/cplat/clock/deadline.c`) を `ADD_SRCS` で取り込みます。  
 取り込んだ関数は `mock_cplat` の弱い定義より優先されるため、その関数自体には注入できません。
@@ -75,4 +107,5 @@ Windows では、テストのソースが `Mock_cplat` を参照しない場合�
 - 公開 API の追加または削除に合わせ、宣言、`MOCK_METHOD`、`ON_CALL`、関数ラッパーを漏れなく更新したか確認します。
 - real delegate と mock ラッパーのシグネチャが公開ヘッダーと一致することを確認します。
 - 必要な `MOCK_CPLAT_LINK_IMPL` がヘッダーに登録されていることを確認します。
+- `mock_cplat_ipc` を変更した場合は、`test/src/libcplat_ipcTest/exportTest/` と `test/src/libcplat_ipcTest/mockCplatIpcTest/` が成功することを確認します。
 - `app/cplat` の局所テストを実行し、テストが成功することを確認します。

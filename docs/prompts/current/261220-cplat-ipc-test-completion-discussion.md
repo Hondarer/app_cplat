@@ -588,7 +588,7 @@ LADR-004 の決定と、残課題一覧の BL-002 の推奨される対応策へ
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -619,13 +619,16 @@ CFLAGS += -fvisibility=default
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `mock_syslog.c` の `syslog()` に `__attribute__((visibility("default")))` を付けて、この案件で直します。理由を `see:` の根拠 URL とともにコメントに残し、`mockSyslogTest` と `overrideSampleIntegrationTest` が Linux で成功することを確かめます。
-- [ ] B: `mock_syslog` の `makepart.mk` で `-fvisibility=default` を指定し、ライブラリ全体を既定の公開範囲に戻して直します。
-- [ ] C: この案件では直さず、残課題に起票します。`mockSyslogTest` は、直すまでビルドの対象から外します。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `mock_syslog.c` の `syslog()` に `__attribute__((visibility("default")))` を付けて、この案件で直します。理由を `see:` の根拠 URL とともにコメントに残し、`mockSyslogTest` と `overrideSampleIntegrationTest` が Linux で成功することを確かめます。
+- ➖ B: `mock_syslog` の `makepart.mk` で `-fvisibility=default` を指定し、ライブラリ全体を既定の公開範囲に戻して直します。
+- ➖ C: この案件では直さず、残課題に起票します。`mockSyslogTest` は、直すまでビルドの対象から外します。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 18:56:10 JST 以前 (検討用 Markdown の保存時刻)
 
 **Recommendation**
 
@@ -633,6 +636,10 @@ CFLAGS += -fvisibility=default
 優先した基準: 恒久テストで見つかった不具合をその場で直すこと、変更を差し替える関数だけに限ること、makefw の既定 (公開しないこと) を保つこと。  
 理由: 案 A は、`LD_PRELOAD` で差し替える関数だけを公開し、makefw が隠すほかのシンボルの扱いを変えません。`mock_syslog` が差し替えるのは `syslog()` の 1 つだけです。案 B は、makefw の既定に対するライブラリ単位の例外を増やし、`makepart.mk` の指定が makefw の `findstring` による判定と並ぶ順序に依存します。案 C は、壊れた mock を残し、恒久テストを置いた意味を失わせます。  
 重要な制約: 案 A と B は「mock の動作そのものは変えない」という決定の例外になります (公開範囲の修正であり、`syslog()` の処理は変えません)。決定 (LADR-004) と最終仕様の変更対象に、`framework/testfw/libsrc/mock_syslog/mock_syslog.c` を加えます。
+
+**Assessment**
+
+推奨の A が選ばれ、補足はありません。mock の動作 (処理の内容) は変えず、公開範囲だけを直す例外として、LADR-004 の決定と最終仕様の変更対象 (`framework/testfw/libsrc/mock_syslog/mock_syslog.c`) に反映しました。修正後、Linux で `mockSyslogTest` (1/1) と `overrideSampleIntegrationTest` が成功しました。
 
 **Related**
 
