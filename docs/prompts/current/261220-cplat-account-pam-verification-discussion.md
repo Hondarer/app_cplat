@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 12:18:13 JST
+最終更新日時: 2026-12-20 12:45:00 JST
 最終更新エージェント: claude code (Opus)
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-pam-verification-overview.md` (削除あり)
@@ -13,7 +13,7 @@
 
 ## 明確化のための確認項目
 
-### Q-001 利用の要求と想定する呼び出し元
+### Q-001 資格の API のパッケージとしての形
 
 **Status**
 
@@ -21,42 +21,126 @@
 
 **Question**
 
-Linux の PAM によるパスワードの検証を、どの利用の要求に基づいて提供しますか。
+cplat の「別ユーザーとして起動するための資格」(名前とパスワードによるログオン、トークン、別ユーザーでの起動、セッション向けのトークン) の公開 API を、どの形を最終像としますか。
 
 **Context**
 
-- **経緯と背景**: 対策元の BL-001 (`261130-cplat-account-session-backlog.md`) は、本来あるべき姿を「Linux でも PAM でパスワードを検証してトークンを得られ、Windows と同じ呼び出しで別ユーザーとして起動できること」としています。どの app がこの機能を必要とするかは、BL-001 にも推進計画 (`app/general/docs/prompts/current/261211-remaining-backlog-plan-design.md` の 185 行目、案件 P13) にも書かれていません。元の案件で見送った理由は「ユーザーが示した要求は Windows を対象としたもの」でした ([元の案件の Q-006](261130-cplat-account-session-discussion.md#q-006-linux-でのパスワードによるログオン))。
-- **利用者の調査結果** (2026-12-20 の作業ツリー): `cplat_account_token_logon` と `CPLAT_PROCESS_IDENTITY_CREDENTIAL` を使うのは、cplat の実装、テスト、mock、文書だけです。ほかの app (porter、process-orchestration-sample など) からの呼び出しはありません。
-- **BL-001 の記載と異なる点**: BL-001 は放置した場合のリスクを「Linux で、root 以外のプロセスから別ユーザーとして起動する手段がありません」としています。PAM でパスワードを検証できても、Linux で別ユーザーへ ID を切り替えるには、起動する側が root か `CAP_SETUID` と `CAP_SETGID` を持つ必要があります ([process.h](../../../prod/include/cplat/runtime/process.h) の 282 行目の TOKEN の行)。したがって PAM を入れても、root 以外のプロセスから別ユーザーとして起動する手段は生まれません。さらに、標準の `pam_unix` は、root 以外のプロセスからは呼び出し元自身のパスワードしか検証できません ([Q-010](#q-010-root-以外からの呼び出しの扱い))。
-- **PAM を入れて得られること**: root で動くサービスが、受け取った名前とパスワードを OS の認証の設定 (`/etc/pam.d/`、LDAP や SSSD を含む) で検証し、検証できた場合だけそのユーザーとして子プロセスを起動できます。いまの Linux では、root のサービスは `cplat_account_token_from_id` でパスワードなしにトークンを得られますが、パスワードが正しいかを cplat で確かめる手段がありません。
-- **各案の具体例**:
+- **問題の本質**: 「トークン」という 1 つの語に、OS で性質の違う 2 つのものを載せています。Windows のトークンは、認証を経たことを示すカーネル オブジェクトです。Linux のトークンは uid、gid、補助グループの記述にすぎず ([account_token.h](../../../prod/include/cplat/account/account_token.h) の 10 行目)、起動の権限は起動する時点の呼び出し元 (root、または `CAP_SETUID` と `CAP_SETGID`) にあります。パスワードで資格を得る操作は Windows にしかありません。それを共通ヘッダーに置いたため、Linux では次の 5 か所が実行時に `CPLAT_ERR_UNSUPPORTED` を返します。
+    1. `cplat_account_token_logon()` ([account_token.h](../../../prod/include/cplat/account/account_token.h) の 77〜81 行目、[account_token_linux.c](../../../prod/libsrc/cplat/account/account_token_linux.c) の 80〜94 行目)
+    2. `cplat_process_start()` の `CPLAT_PROCESS_IDENTITY_CREDENTIAL` ([process.h](../../../prod/include/cplat/runtime/process.h) の 257 行目と 283 行目、[process.c](../../../prod/libsrc/cplat/runtime/process.c) の 4228〜4240 行目)
+    3. `cplat_session_token_logon()` ([session_linux.c](../../../prod/libsrc/cplat/session/session_linux.c) の 329 行目)
+    4. `cplat_session_token_from_id()` (同じファイルの 350 行目)
+    5. `cplat_session_token_open_user()` の ELEVATED (同じファイルの 273 行目)
+- **規範と前例との食い違い**: [プラットフォーム抽象化ガイドライン](../../platform-abstraction-guideline.md) の 292〜306 行目は「公開面そのものが片側専用である場合は、ヘッダー全体を `PLATFORM_*` で囲う」としています。cplat には、この形の前例 `cplat/runtime/process_priority_windows.h` と `process_priority_linux.h` があり、mock_cplat ([mock_cplat.h](../../../test/include/mock_cplat.h) の 762〜821 行目) と exportTest ([exportTest.cc](../../../test/src/libcplatTest/exportTest/exportTest.cc) の 66〜68 行目と 1285〜1304 行目) も `#if defined(PLATFORM_WINDOWS)` で分けています。上の 5 か所は、片側専用の機能を共通ヘッダーに置き、実行時の失敗で表しています。
+- **両 OS に共通する実体**: 「トークンを渡す起動」は、両 OS とも特権を要します。Linux は root、または `CAP_SETUID` と `CAP_SETGID` です (process.h の 282 行目)。Windows の `CreateProcessAsUserW` は、通常は `SeAssignPrimaryTokenPrivilege` を、`CreateProcessWithTokenW` は `SeImpersonatePrivilege` を要します (see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessasuserw、see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw)。したがって `cplat_account_token_logon()` の「特別な権限は不要」(account_token.h の 92〜93 行目) は取得についてだけ正しく、一般ユーザーは得たトークンで起動できません。両 OS に共通する実体は「特権を持つ呼び出し元 (サービスや root) が、識別子またはセッションで指定したユーザーとして起動する」の 1 つです。特権のない一般ユーザーから別ユーザーとして起動する経路は、Windows の CREDENTIAL (`CreateProcessWithLogonW`。Secondary Logon サービスが仲介) だけで、Linux に相当する OS の API はありません。
+- **PAM を入れても変わらないこと** (前版の調査): PAM でパスワードを検証しても、ID の切り替えには root が要るため、root 以外から別ユーザーとして起動する手段は生まれません。標準の `pam_unix` は、root 以外からは自分以外のパスワードを検証できません (setuid のヘルパー `unix_chkpwd` が実 uid と異なるユーザーを拒否。see: https://raw.githubusercontent.com/linux-pam/linux-pam/v1.3.1/modules/pam_unix/unix_chkpwd.c)。root のサービスは、パスワードなしの `cplat_account_token_from_id()` でトークンを得られます。PAM が加えるのは「起動の前にパスワードを確かめる」という認証だけです。
+- **PAM を共通面に入れる場合に必要になるもの** (前版の Q-004〜Q-022 で確かめた事実の要約): libpam への直接のリンク (`libcplat.so` を使うすべての利用側が `libpam.so.0` に依存)、CI のコンテナー (`/home/user/oracle-linux-container/src/Dockerfile`) と WSL への `pam-devel` の導入 (Oracle Linux 8 と 9 の `pam-devel` には `pam.pc` がなく、検出は pkg-config 以外の方法が要る)、testfw の新しい mock (`libmock_pam.a`)、配布する側が置く `/etc/pam.d/cplat` (置かないと RHEL 系は `other` の `pam_deny` で必ず失敗)、会話関数、2 要素認証の非対応、失敗時の 1〜3 秒の遅延と `pam_faillock` の回数への計上、モジュールのスレッド セーフの保証がないことによる直列化、PAM の結果の対応表と詳細エラーのドメインの追加。
+- **世間の事例** (調査役 (Fable) の見立て。記憶による部分を含み、各文書での確認はしていません): Go の `syscall.SysProcAttr` は Unix で `Credential{Uid, Gid, Groups}`、Windows で `Token` を別の定義に持ちます。Rust の `std::os::unix::process::CommandExt` の `uid()` と `gid()`、Python の `subprocess` の `user` と `group` は POSIX 限定です。libuv は `uid` と `gid` を持ち、Windows では `UV_ENOTSUP` です。.NET の `ProcessStartInfo` の `Password` と `Domain` は Windows 限定です。パスワードによる起動を両 OS の共通面に置く例、PAM を実行時の基盤ライブラリに含める例は、いずれも見つかっていません。cplat の `elevated_process.h` も、Linux では root かどうかを確かめるだけで、`sudo` などの仲介は行いません (96〜97 行目)。
+- **利用者**: 2026-12-20 の作業ツリーで、資格関係の API (`cplat_account_token_*`、`cplat_session_token_*`、`cplat_session_process_start`、`identity`) を使うのは cplat の実装、テスト、mock、文書だけです。porter、process-orchestration-sample、service-sample などのほかの app からの呼び出しは 0 件です。`cplat_process_options` を使う app は、すべてゼロ初期化しています (元の案件の [LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式) の「得られた事実」)。
+- **各案の最終像**:
+
+```text
+案 A: 共通面はトークンに一本化し、Windows だけの機能は Windows 専用ヘッダーへ分ける (PAM は入れない)
+
+共通 (両 OS で同じ意味。実行時の UNSUPPORTED なし)
+  cplat/account/account_token.h  cplat_account_token_from_id / get_id / dispose
+  cplat/runtime/process.h        identity はトークンだけ (NULL は現在のユーザー。Q-004)
+  cplat/session/session.h        cplat_session_token_open_user (昇格の指定なし。Q-006) / cplat_session_process_start
+Windows 専用 (ヘッダー全体を PLATFORM_WINDOWS で囲う。Q-002、Q-003、Q-005)
+  パスワードによるログオン、セッション向けのログオンと S4U、昇格したトークン、CreateProcessWithLogonW による起動
+Linux の追加の依存: なし。BL-001 は「対策不要 (共通面に置かないと決定)」で閉じる
+```
 
 ```c
-/* 案 A、案 B: root のサービスが、受け取った資格情報を検証してから起動する (両 OS で同じ呼び出し) */
+/* 案 A: 利用側 (root や LocalSystem のサービス)。両 OS で同じコード */
 cplat_account_token *token = NULL;
-int ret = cplat_account_token_logon(name, password, &token, &detail);
+int ret = cplat_account_token_from_id(&user_id, &token, &detail);
 if (ret == CPLAT_OK)
 {
-    options.identity.kind  = CPLAT_PROCESS_IDENTITY_TOKEN;
     options.identity.token = token;
     ret = cplat_process_start(&options, &process);
 }
+
+/* 案 A: パスワードが要る機能は、利用側が OS を明示して使う */
+#if defined(PLATFORM_WINDOWS)
+    #include <cplat/account/account_token_windows.h>
+ret = cplat_account_token_windows_logon(name, password, &token, &detail);
+#endif /* PLATFORM_WINDOWS */
 ```
 
-```c
-/* 案 C: 現状のまま。Linux の利用側は OS ごとに分岐する */
-#if defined(PLATFORM_LINUX)
-    /* 利用側が独自に PAM を呼び出すか、パスワードを検証せずに from_id を使う */
-#endif
+```text
+案 B: 共通面に、認証を含むログオンを置き、Linux は PAM で実装する
+  共通: from_id / logon (Windows は LogonUserW、Linux は PAM の pam_authenticate と pam_acct_mgmt) / get_id / dispose
+  CREDENTIAL (特権のない起動) は Windows 専用ヘッダーへ分ける (Linux に相当する OS の API がないため)
+  Linux の追加の依存: libpam、pam-devel、libmock_pam、/etc/pam.d/cplat。前版の Q-004〜Q-022 の論点を改めて確かめる
 ```
+
+```text
+案 C: 現在の形を保ち、Linux の logon と CREDENTIAL を PAM で埋める (前版の推奨)
+  Linux の CREDENTIAL は root だけが成功し、Windows の CREDENTIAL の目的 (特権のない起動) とは意味が異なる
+  session_token_logon、session_token_from_id、ELEVATED は UNSUPPORTED のまま残る
+```
+
+```text
+案 D: 現状のまま。5 か所の UNSUPPORTED を残し、BL-001 を未着手で残す
+```
+
+- **調査役 (Fable) の見立て**: 独立の調査で、案 A と同じ形 (共通はトークンだけ、Windows だけの機能は Windows 専用ヘッダー、PAM は入れない) を推奨しました。反対の立場の最も強い論拠として、次の 3 点を挙げました。(1) 入口が 2 つになり、利用側に `#if` が現れる。(2) kind による指定は、将来 Linux に PAM を足す場合にも ABI を保って拡張しやすい。(3) 利用者がいないなら、Windows だけの機能も移さず削除するのが最も簡素 ([Q-002](#q-002-windows-だけの資格の機能の扱い) で扱います)。調査役も、root のデーモンが受け取った資格情報を検証してから起動する用途 (sshd の型) は実在するとし、その場合は起動用のトークンの取得へ混ぜず、独立した認証のモジュール (`cplat_account_authenticate` などの名前) として必要になった時点で足すべきとしています。
 
 **Answer**
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 具体的な利用者はまだありません。両 OS の契約をそろえる最終形として提供し、想定する呼び出し元は root で動くサービスとします。
-- [ ] B: 具体的な利用者があります (app と、呼び出し元の権限を補足に記入してください)。
-- [ ] C: 利用の要求が出るまで着手しません。BL-001 は未着手のまま残します。
+- [ ] A: (推奨) 共通面はトークンに一本化し、Windows だけの機能は Windows 専用ヘッダーへ分けます。Linux に PAM は入れず、BL-001 は対策不要として閉じます。
+- [ ] B: 共通面に、認証を含むログオンを置き、Linux は PAM で実装します。特権のない起動 (CREDENTIAL) は Windows 専用ヘッダーへ分けます。
+- [ ] C: 現在の形を保ち、Linux の logon と CREDENTIAL を PAM で埋めます。
+- [ ] D: 現状のままにします。
+- [ ] E: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全、両 OS で同じ意味の共通面 (規範「単一プラットフォーム専用 API はヘッダー全体で限定する」)、最終像の簡潔さを、変更量の抑制より優先しました。  
+理由: 両 OS に共通する実体は「特権を持つ呼び出し元が、指定したユーザーとして起動する」だけで、案 A の共通面はそれと一致します。共通の関数は両 OS で必ず実装され、「呼べるが必ず失敗する API」がなくなります。パスワードを受け取る関数が共通面から消え、Linux へのパスワードの経路と libpam の依存が生まれないため、安全の面でも有利です。PAM は Linux に新しい起動の能力を加えず (root のサービスは `from_id` で足ります)、加えるのは認証だけです。認証は起動用のトークンの取得とは別の責務で、世間の基盤ライブラリにも前例がありません。利用者がいないため、破壊的な変更の影響は cplat の中に閉じます。  
+重要な制約: Windows でパスワードによるログオンを使う利用側は、`#if defined(PLATFORM_WINDOWS)` と Windows 専用ヘッダーを使います。これは OS の能力の差をそのまま表すもので、利用側が実行時の UNSUPPORTED で分岐する現状より明確です。将来 Linux でパスワードの検証が要る利用者が現れた場合は、起動用のトークンとは別の認証の API として新しい案件で検討します (前版の PAM の調査は、そのときの資料に使えます)。B を選ぶ場合は、PAM の細部 (サービス名、会話関数、呼び出しの段階、結果の対応、リンク、mock、CI) の Q を次の版で追加します。案件名 (PAM によるパスワードの検証) は、A を選ぶ場合に実態と合わなくなります。
+
+**Related**
+
+[Q-002](#q-002-windows-だけの資格の機能の扱い)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](#q-004-起動ユーザーの指定の形)、[Q-006](#q-006-セッションのトークンの昇格の指定)
+
+### Q-002 Windows だけの資格の機能の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+[Q-001](#q-001-資格の-api-のパッケージとしての形) で A を選ぶ場合、Windows だけが持つ資格の機能 (パスワードによるログオン、セッション向けのログオンと S4U、資格情報による起動) を、どの範囲で残しますか。
+
+**Context**
+
+- **対象の機能**: 次の 4 つです (昇格したトークンは [Q-006](#q-006-セッションのトークンの昇格の指定) で扱います)。
+    1. パスワードによるログオン (`LogonUserW`。[account_token_windows.c](../../../prod/libsrc/cplat/account/account_token_windows.c) の 125 行目)
+    2. セッション向けのパスワードによるログオン (LSA でログオン SID を加える。[session_windows.c](../../../prod/libsrc/cplat/session/session_windows.c) の 344 行目、[account_lsa_windows.c](../../../prod/libsrc/cplat/account/account_lsa_windows.c) の 190 行目)
+    3. セッション向けの S4U ログオン (`cplat_session_token_from_id`)
+    4. 資格情報による起動 (`CreateProcessWithLogonW`。[process.c](../../../prod/libsrc/cplat/runtime/process.c) の 3727〜3800 行目)
+- **ユーザーの過去の決定**: 元の案件で、ユーザーは資格情報による起動を「提供します (一般ユーザーのプロセスからの起動にも対応します)」と回答しました ([元の案件の Q-009](261130-cplat-account-session-discussion.md#q-009-資格情報を指定する起動の提供))。セッション向けの S4U ログオンも、推奨ではない A (含める) を選んでいます ([LADR-008](261130-cplat-account-session-lightadr.md#ladr-008-別ユーザーとしての起動の方式) の経緯の [Q-023](261130-cplat-account-session-discussion.md#q-023-windows-でパスワードを使わないトークンの取得))。機能仕様の `CPLAT-SESSION-FUNC-004` は、Windows の機能として要件にしています ([session.md](../../functional-spec/session.md) の 27 行目)。
+- **残す理由になる事実**: Windows の `from_id` (S4U) のトークンは、ネットワーク資源、DPAPI、EFS へのアクセスに制約があり (account_token.h の 21〜24 行目)、この制約を避ける手段はパスワードによるログオンだけです。特権のない一般ユーザーから別ユーザーとして起動する手段は、資格情報による起動だけです。Windows の実装とテストはすでにあります。
+- **Linux で実装しない理由**: 3 は、Windows ではログオン SID を加えることで他のユーザーのウィンドウ ステーションへの描画を OS が許します。Linux には相当する仕組みがなく、Wayland のソケットは `/run/user/<uid>` (所有者だけが読める) にあり、X11 は所有者の xauth のクッキーを要します (調査役 (Fable) の見立て。実機では確かめていません)。root がこれを迂回すると、セッションの分離を壊す独自の仕様になります。
+- **機能仕様への影響**: B と C は要件の削除を伴います (`CPLAT-ACCOUNT-FUNC-004` の Windows の名前とパスワード、`CPLAT-SESSION-FUNC-004`)。A は要件の内容を変えず、[account.md](../../functional-spec/account.md) の 70 行目と [session.md](../../functional-spec/session.md) の 76〜77 行目の Linux の列を「非対応を返します」から「提供しません (Windows 専用の API)」へ直すだけです。
+- **調査役 (Fable) の見立て**: 1 と 4 は移設を推奨し、2 と 3 は「削除でも筋は通る」としました。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 4 つとも Windows 専用ヘッダーへ移して残します。
+- [ ] B: パスワードによるログオンと資格情報による起動 (1 と 4) だけを残し、セッション向けのログオンと S4U (2 と 3) は削除します。
+- [ ] C: 4 つとも削除します (必要になった時点で、新しい案件で追加します)。
 - [ ] D: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
@@ -65,15 +149,15 @@ if (ret == CPLAT_OK)
 **Recommendation**
 
 推奨: A  
-優先した基準: cplat の理想の最終形を保つことと、両 OS で同じ呼び出しにすることを優先しました。  
-理由: BL-001 の本来あるべき姿は、両 OS で同じ呼び出しで別ユーザーとして起動できることです。いまの Linux は、root のサービスでもパスワードを検証できず、利用側が OS ごとに分岐する必要があります。cplat は製造中の段階で、利用者が出る前に契約をそろえておくほうが、後から利用側を直すより変更が少なくなります。  
-重要な制約: 想定する呼び出し元を root のサービスに限るのは、上の Context のとおり、Linux では ID の切り替えと他のユーザーのパスワードの検証がどちらも root を要するためです。一般ユーザーのプロセスから別ユーザーとして起動する用途 (Windows の `CreateProcessWithLogonW` に当たる用途) は、PAM を入れても Linux では実現できません。この用途が必要であれば、B を選んで補足に記入してください。
+優先した基準: ユーザーが示した要求 (元の案件の Q-009 と Q-023 の回答) を保つことを、公開面の最小化より優先しました。  
+理由: 4 つとも、Windows で別の手段では代えられない能力 (S4U の制約のないトークン、特権のない起動、他のユーザーへのセッションの描画の許可) で、ユーザーが明示して範囲に含めたものです。Windows 専用ヘッダーへ移せば、共通面の簡潔さ ([Q-001](#q-001-資格の-api-のパッケージとしての形) の A) と両立します。  
+重要な制約: パスワードを受け取る公開関数は Windows に残ります。利用者がいない機能を保守し続けることになるため、公開面を最小にしたい場合は C を選んでください。
 
 **Related**
 
-[Q-002](#q-002-pam-で提供する公開関数の範囲)、[Q-010](#q-010-root-以外からの呼び出しの扱い)
+[Q-001](#q-001-資格の-api-のパッケージとしての形)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)、[Q-005](#q-005-資格情報による起動の-windows-専用の関数の形)
 
-### Q-002 PAM で提供する公開関数の範囲
+### Q-003 Windows 専用ヘッダーの配置と関数名
 
 **Status**
 
@@ -81,200 +165,116 @@ if (ret == CPLAT_OK)
 
 **Question**
 
-Linux で PAM による検証を使う公開関数を、どの範囲にしますか。
+Windows 専用の資格の機能を、どのヘッダーと関数名で公開しますか。
 
 **Context**
 
-- **経緯と背景**: Linux でパスワードを受け取る公開 API は、次の 3 つで、いずれも `CPLAT_ERR_UNSUPPORTED` を返します。BL-001 の恒久対応案は、このうち 1 と 2 を対象にしています。
-    1. `cplat_account_token_logon()` ([account_token.h](../../../prod/include/cplat/account/account_token.h) の 77〜81 行目、[account_token_linux.c](../../../prod/libsrc/cplat/account/account_token_linux.c) の 80〜94 行目)
-    2. `cplat_process_start()` の `identity.kind` が CREDENTIAL の指定 ([process.h](../../../prod/include/cplat/runtime/process.h) の 257 行目と 283 行目、[process.c](../../../prod/libsrc/cplat/runtime/process.c) の 4228〜4240 行目)
-    3. `cplat_session_token_logon()` ([Q-003](#q-003-cplat_session_token_logon-の扱い) で扱います)
-- **Windows の CREDENTIAL の意味**: Windows の CREDENTIAL は `CreateProcessWithLogonW` で起動し、特権のない一般ユーザーのプロセスから別ユーザーとして起動するための経路です ([元の案件の Q-009](261130-cplat-account-session-discussion.md#q-009-資格情報を指定する起動の提供))。Linux で CREDENTIAL を提供する場合は、内部で 1 の検証を行ってから TOKEN と同じ経路で起動します。この経路も root か `CAP_SETUID` と `CAP_SETGID` を要するため、Windows の CREDENTIAL の目的 (一般ユーザーからの起動) は Linux では満たせません。
+- **前例**: `cplat/runtime/process_priority_windows.h` は、ヘッダー名に `_windows` を付け、関数名も `cplat_process_priority_windows_set_class` のように同じ接頭辞を持ちます ([process_priority_windows.h](../../../prod/include/cplat/runtime/process_priority_windows.h) の 147 行目)。mock_cplat と exportTest は、このヘッダーの関数を `#if defined(PLATFORM_WINDOWS)` の中で扱います (Q-001 の Context)。
 - **各案の具体例**:
 
 ```c
-/* 案 A: 両方を提供する。Linux の CREDENTIAL は、内部で logon と同じ検証をしてから TOKEN の経路で起動する */
-options.identity.kind     = CPLAT_PROCESS_IDENTITY_CREDENTIAL;
-options.identity.name     = "alice";
-options.identity.password = password;
-ret = cplat_process_start(&options, &process); /* Linux: root なら起動。root でなければ PAM か ID の切り替えで失敗 */
-```
-
-```c
-/* 案 B: cplat_account_token_logon だけを提供する。Linux の CREDENTIAL は UNSUPPORTED のまま */
-ret = cplat_process_start(&options, &process); /* Linux: CPLAT_ERR_UNSUPPORTED */
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) `cplat_account_token_logon()` と、`cplat_process_start()` の CREDENTIAL の指定の両方で、Linux でも PAM で検証します。
-- [ ] B: `cplat_account_token_logon()` だけで提供し、CREDENTIAL の指定は Linux で `CPLAT_ERR_UNSUPPORTED` のままにします。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 両 OS で同じ呼び出しにすることを優先しました。  
-理由: CREDENTIAL を UNSUPPORTED のまま残すと、利用側は Linux だけ `cplat_account_token_logon()` と TOKEN の組み合わせへ書き分ける必要があります。Linux の CREDENTIAL は、内部の検証と TOKEN の経路の組み合わせで実装でき、新しい OS の機能を要しません。  
-重要な制約: Linux の CREDENTIAL は、起動する側が root か `CAP_SETUID` と `CAP_SETGID` を持つ場合だけ成功します。この差は `process.h` の表の CREDENTIAL の行に書き分けます。
-
-**Related**
-
-[Q-001](#q-001-利用の要求と想定する呼び出し元)、[Q-003](#q-003-cplat_session_token_logon-の扱い)
-
-### Q-003 cplat_session_token_logon の扱い
-
-**Status**
-
-未回答
-
-**Question**
-
-Linux の `cplat_session_token_logon()` を、PAM で検証する対象に含めますか。
-
-**Context**
-
-- **BL-001 の記載と異なる点**: BL-001 はこの関数に触れていません。この関数も、名前とパスワードを受け取り、Linux では `CPLAT_ERR_UNSUPPORTED` を返します ([session.h](../../../prod/include/cplat/session/session.h) の 205〜234 行目、[session_linux.c](../../../prod/libsrc/cplat/session/session_linux.c) の 329〜346 行目)。
-- **関連する現状**: パスワードを使わない対の関数 `cplat_session_token_from_id()` も、Linux では `CPLAT_ERR_UNSUPPORTED` です (同じファイルの 350〜368 行目)。Linux のセッション向けのトークンは、`cplat_session_token_open_user()` でセッションのユーザー自身のトークンにセッションの環境変数を持たせる経路だけです (session.h の 187〜190 行目)。
-- **判断の影響**: 含める場合、セッションのユーザー以外のユーザーを、そのセッションの表示 (X11 や Wayland) へ起動する経路が Linux に生まれます。表示の接続の許可は表示サーバーの設定に依存し、cplat では保証できません。パスワードなしの対 (`from_id`) が UNSUPPORTED のままだと、パスワードの有無で提供の範囲が食い違います。
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) 含めません。Linux では、`cplat_session_token_from_id()` と同じく `CPLAT_ERR_UNSUPPORTED` のままにします。
-- [ ] B: 含めます。PAM で検証してから、指定のセッションの環境変数を持たせたトークンを返します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 既存の対の関数との整合と、表示の接続の安全を優先しました。  
-理由: パスワードなしの `from_id` を Linux で提供しない設計と食い違わずに済みます。ほかのユーザーのセッションの表示へ起動できるかは cplat の外の設定で決まり、成功を契約にできません。  
-重要な制約: B を選ぶ場合は、`cplat_session_token_from_id()` を Linux で提供するかも、別の Q で確かめる必要があります。
-
-**Related**
-
-[Q-002](#q-002-pam-で提供する公開関数の範囲)
-
-### Q-004 PAM の呼び出しの段階
-
-**Status**
-
-未回答
-
-**Question**
-
-トークンを得る処理で、PAM のどの段階まで呼び出しますか。
-
-**Context**
-
-- **経緯と背景**: PAM は、認証 (`pam_authenticate`)、アカウントの有効性の確認 (`pam_acct_mgmt`。期限切れ、ロック、ログイン禁止の時間帯など)、資格の設定 (`pam_setcred`。Kerberos のチケットなど)、セッションの開始と終了 (`pam_open_session` と `pam_close_session`。`pam_limits` の資源の上限、`pam_systemd` のセッションの登録、`pam_loginuid` など) の 4 つの段階を持ちます。BL-001 の恒久対応案は、最初の 2 つ (`pam_start()`、`pam_authenticate()`、`pam_acct_mgmt()`) を挙げています。
-- **Windows との対応**: Windows の `LogonUserW` は、資格情報を検証し、ログオン セッションを作ってトークンを返します。アカウントの無効、期限切れのパスワード、ログオンの時間帯の制限は、`LogonUserW` が失敗として返します (see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-logonuserw)。Linux の 4 段階のうち、最初の 2 つがこの検証に当たります。
-- **判断の影響**: セッションの開始は、子プロセスが終わるまで PAM のハンドルを保ち、終わった後に `pam_close_session` を呼ぶ必要があります。いまのトークンは uid、gid、補助グループなどの値の組で ([account_internal.h](../../../prod/include_internal/cplat/account/account_internal.h) の 43〜60 行目)、子プロセスの寿命と結び付いていません。
-- **各案の具体例**:
-
-```c
-/* 案 A: 検証だけ。ハンドルは関数の中で閉じ、トークンは既存の uid からの組み立てで作る */
-pam_start(service, name, &conv, &pamh);
-ret = pam_authenticate(pamh, flags); /* flags は Q-021 で決めます */
-if (ret == PAM_SUCCESS) ret = pam_acct_mgmt(pamh, flags);
-pam_end(pamh, ret);
-/* 成功時: getpwnam_r() で uid を求め、cplat_internal_account_token_create_from_uid() */
-```
-
-```c
-/* 案 B: セッションまで開く。トークンが pam_handle_t を持ち、起動した子の終了後に閉じる */
-pam_setcred(pamh, PAM_ESTABLISH_CRED);
-pam_open_session(pamh, 0);
-/* ... 子の終了後 ... */
-pam_close_session(pamh, 0);
-pam_setcred(pamh, PAM_DELETE_CRED);
-pam_end(pamh, PAM_SUCCESS);
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) 認証とアカウントの有効性の確認 (`pam_authenticate` と `pam_acct_mgmt`) だけを呼び出し、関数の中で `pam_end` します。
-- [ ] B: A に加えて、資格の設定とセッションの開始と終了まで行います (トークンの寿命と子プロセスの寿命を結び付けます)。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 既存のトークンの契約 (値の組で、同じトークンを複数の起動に使える) を保つことを優先しました。  
-理由: セッションの開始は、トークンと子プロセスの寿命の対応 (同じトークンで複数を起動した場合に何回開くか) を新たに決める必要があり、`account_token.h` の所有権の契約 (14〜19 行目) と合いません。検証の 2 段階で、Windows の `LogonUserW` が失敗として返す条件 (無効、期限切れ、時間帯) と同じ範囲を確かめられます。  
-重要な制約: A では、`pam_limits` の資源の上限や `pam_systemd` のセッションの登録は、起動した子プロセスに適用されません。必要になった場合は、別の案件でセッションの API として検討します。
-
-**Related**
-
-[Q-005](#q-005-pam-のサービス名の決め方)、[Q-009](#q-009-トークンに格納するユーザーの決め方)
-
-### Q-005 PAM のサービス名の決め方
-
-**Status**
-
-未回答
-
-**Question**
-
-`pam_start()` に渡すサービス名 (`/etc/pam.d/` のどの設定を使うか) を、どう決めますか。
-
-**Context**
-
-- **経緯と背景**: サービス名は、PAM が読む `/etc/pam.d/<サービス名>` の名前です。該当するファイルがない場合、PAM は `/etc/pam.d/other` を使います。BL-001 はサービス名に触れていません。
-- **このマシン (Oracle Linux 8.10) の設定で確かめた事実**:
-    - `/etc/pam.d/su` は `auth sufficient pam_rootok.so` を含みます。root が `su` のサービス名で検証すると、パスワードを確かめずに成功します。
-    - `/etc/pam.d/other` は 4 段階とも `pam_deny.so` です。独自の名前で設定ファイルを置かない場合、検証は必ず失敗します。
-    - `/etc/pam.d/login` は `auth substack system-auth`、`account required pam_nologin.so` などで、`pam_rootok` を含みません。
-    - `system-auth` は RHEL 系の共通の設定で、Debian 系にはありません (Debian 系の共通の設定は `common-auth`)。
-- **世間の事例**: 多くのデーモンは自分の名前をサービス名にします (`sshd`、`sudo`、`cockpit`、`polkit-1` など)。PostgreSQL は既定の名前 `postgresql` を持ち、設定 (`pam_service`) で変えられます。
-- **調査役 (Fable) の見立てとの違い**: 調査役も、固定の独自の名前 `cplat` を既定にすることを推奨しました。Linux-PAM のアプリケーション開発者向けの手引きも「固定の名前が最も安全」としています (see: https://raw.githubusercontent.com/linux-pam/linux-pam/master/doc/adg/Linux-PAM_ADG.xml)。一方で調査役は、PostgreSQL の `pamservice` のように、呼び出し側が名前を差し替えられる形も併せて持つことを勧めました。この文書の推奨は、差し替えを設けない A です。差し替えを設けると、呼び出し側が `su` や `runuser` (`/etc/pam.d/runuser` も `auth sufficient pam_rootok.so` だけ) を渡す誤用を cplat が防げないためです。調査役も、この誤用は文書で警告するしかないとしています。
-- **各案の具体例**:
-
-```c
-/* 案 A: cplat の固定の名前。配布する側が /etc/pam.d/cplat を置く。なければ other (RHEL 系は拒否) */
-pam_start("cplat", name, &conv, &pamh);
-```
-
-```text
-# 案 A で配布する側が置く /etc/pam.d/cplat の例 (RHEL 系)
-auth     substack  system-auth
-account  required  pam_nologin.so
-account  include   system-auth
-```
-
-```c
-/* 案 B: 呼び出し側がサービス名を指定する関数を追加する (Linux だけが使う引数) */
-int cplat_account_token_logon_service(const char *service, const char *name, const char *password,
+/* 案 A: モジュールごとの _windows.h。関数名もヘッダー名を接頭辞にする (前例と同じ) */
+/* cplat/account/account_token_windows.h */
+int cplat_account_token_windows_logon(const char *name, const char *password,
                                       cplat_account_token **token_out, cplat_error *detail_out);
+/* cplat/session/session_windows.h */
+int cplat_session_windows_token_open_elevated(const cplat_session_id *session_id,
+                                              cplat_account_token **token_out, cplat_error *detail_out);
+int cplat_session_windows_token_logon(const cplat_session_id *session_id, const char *name, const char *password,
+                                      cplat_account_token **token_out, cplat_error *detail_out);
+int cplat_session_windows_token_from_id(const cplat_session_id *session_id, const cplat_account_id *id,
+                                        cplat_account_token **token_out, cplat_error *detail_out);
+/* cplat/runtime/process_windows.h (Q-005) */
+int cplat_process_windows_start_with_logon(const cplat_process_windows_logon_options *options,
+                                           cplat_process **process_out, cplat_error *detail_out);
 ```
 
 ```c
-/* 案 C: login の設定を使う。配布の作業は要らないが、login の方針 (nologin など) に従う */
-pam_start("login", name, &conv, &pamh);
+/* 案 B: ヘッダーだけを分け、関数名は現在のまま (調査役 (Fable) の案) */
+/* cplat/account/account_token_windows.h */
+int cplat_account_token_logon(const char *name, const char *password,
+                              cplat_account_token **token_out, cplat_error *detail_out);
+/* cplat/session/session_windows.h */
+int cplat_session_token_open_user_elevated(...);
+int cplat_session_token_logon(...);
+int cplat_session_token_from_id(...);
+/* cplat/runtime/process_logon_windows.h */
+int cplat_process_start_with_logon(...);
 ```
+
+- **ソースの配置**: 実装はすでに `*_windows.c` に分かれており (account_token_windows.c、session_windows.c、process.c の Windows の部分)、ファイルの構成は変わりません。Linux の UNSUPPORTED を返す 4 つの関数 (account_token_linux.c の 80〜94 行目、session_linux.c の 329〜368 行目) と、その mock、テストを削除します。
 
 **Answer**
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) cplat の固定の名前 `cplat` を使います。配布する側が `/etc/pam.d/cplat` を置き、置かない場合は `other` の設定に従います。
-- [ ] B: 呼び出し側がサービス名を指定する関数を追加します (既存の `cplat_account_token_logon()` は A または C の名前を使います)。
-- [ ] C: `login` を使います。
+- [ ] A: (推奨) モジュールごとの `_windows.h` に置き、関数名もヘッダー名を接頭辞にします (`cplat_account_token_windows_logon` など)。
+- [ ] B: ヘッダーだけを分け、関数名は現在の名前を保ちます。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 既存の前例 (process_priority_windows.h) との統一と、呼び出し箇所で片側専用と分かることを優先しました。  
+理由: 関数名だけで Windows 専用と分かり、利用側の `#if` の外へ誤って書いた場合も、名前から誤りに気付けます。前例と同じ規則なら、mock_cplat と exportTest の書き方もそのまま使えます。  
+重要な制約: 名前が長くなります。B は既存の名前を保てますが、共通の `cplat_session_token_open_user` と Windows 専用の `cplat_session_token_logon` が同じ接頭辞になり、名前から区別できません。
+
+**Related**
+
+[Q-002](#q-002-windows-だけの資格の機能の扱い)、[Q-005](#q-005-資格情報による起動の-windows-専用の関数の形)
+
+### Q-004 起動ユーザーの指定の形
+
+**Status**
+
+未回答
+
+**Question**
+
+[Q-001](#q-001-資格の-api-のパッケージとしての形) で A を選び、CREDENTIAL を共通の `cplat_process_options` から外す場合、起動ユーザーの指定 (`identity`) をどの形にしますか。
+
+**Context**
+
+- **現状**: `cplat_process_identity` は `kind`、`flags`、`token`、`name`、`password` の 5 項目で、kind ごとに使う項目の表と排他の検証があります ([process.h](../../../prod/include/cplat/runtime/process.h) の 174〜205 行目、[process.c](../../../prod/libsrc/cplat/runtime/process.c) の 1557〜1598 行目)。CREDENTIAL を外すと、残るのは「現在のユーザー」と「トークン」の 2 つで、`token` が NULL かどうかで区別できます。
+- **セッション上の起動との関係**: `cplat_session_process_options` は `cplat_process_options` を埋め込み、`process.identity` がゼロであることを `memcmp` で確かめています ([session_linux.c](../../../prod/libsrc/cplat/session/session_linux.c) の 375〜385 行目)。
+- **各案の具体例**:
+
+```c
+/* 案 A: 構造体を残して kind を廃止する。token が NULL なら現在のユーザー */
+typedef struct cplat_process_identity
+{
+    const cplat_account_token *token; /**< NULL は現在のユーザー。所有権は移動しません。 */
+    unsigned int flags;               /**< CPLAT_PROCESS_IDENTITY_FLAG_*。token が NULL なら 0。 */
+    unsigned int pad;                 /**< 0 を指定する。 */
+} cplat_process_identity;
+options.identity.token = token;
+```
+
+```c
+/* 案 B: 構造体を廃止し、cplat_process_options の直下に置く (調査役 (Fable) の案) */
+const cplat_account_token *user_token; /**< NULL は現在のユーザー。 */
+unsigned int user_flags;               /**< CPLAT_PROCESS_USER_FLAG_LOAD_ENVIRONMENT。 */
+options.user_token = token;
+```
+
+```c
+/* 案 C: kind を残し、CURRENT と TOKEN の 2 値にする */
+options.identity.kind  = CPLAT_PROCESS_IDENTITY_TOKEN;
+options.identity.token = token;
+```
+
+- **調査役 (Fable) の見立て**: 簡素化を推奨し、形は B を示しました。kind を残す C の論拠として「将来 Linux に PAM などを足す場合も ABI を保って拡張しやすい」を挙げつつ、退けています。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 構造体を残して `kind` を廃止し、`token` が NULL なら現在のユーザーとします。
+- [ ] B: 構造体を廃止し、`cplat_process_options` の直下に `user_token` と `user_flags` を置きます。
+- [ ] C: `kind` を残し、CURRENT と TOKEN の 2 値にします。
 - [ ] D: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
@@ -283,15 +283,15 @@ pam_start("login", name, &conv, &pamh);
 **Recommendation**
 
 推奨: A  
-優先した基準: 安全を最優先し、次に両 OS で同じ呼び出しにすることを優先しました。  
-理由: 固定の独自の名前は、`su` の `pam_rootok` のような root を無条件に通す設定を誤って使う余地がありません。RHEL 系では、設定を置かない限り `other` の `pam_deny` で失敗するため、設定の漏れが「検証なしの成功」にならず「失敗」になります。公開関数の引数は両 OS で同じままです。  
-重要な制約: Debian 系の `other` は共通の設定を取り込むため、設定を置かない場合も通常の認証で動きます。配布の手順 (設定ファイルの置き方) を、`docs/prerequisites.md` に記載する必要があります。利用側の app ごとに方針を分けたい要求があれば、B を選んでください。
+優先した基準: 指定の誤りを起こせない形 (安全) と、セッション上の起動の検証の簡潔さを優先しました。  
+理由: kind と項目の排他がなくなり、「kind と token の食い違い」という誤りの種類が消えます。構造体を残すと、起動ユーザーに関する項目がまとまり、セッション上の起動は今までどおり `identity` 全体がゼロかを確かめるだけで済みます。B も同じ簡素さですが、セッション上の起動で 2 項目を個別に確かめる必要があります。C は、2 値のために kind と token の整合の検証を残します。  
+重要な制約: 構造体の大きさと項目が変わるため、利用側は再コンパイルが要ります (process.h の 223 行目の既存の注記のとおり)。利用者はゼロ初期化だけで、ソースの変更は要りません。
 
 **Related**
 
-[Q-004](#q-004-pam-の呼び出しの段階)、[Q-019](#q-019-受入確認の方法)
+[Q-001](#q-001-資格の-api-のパッケージとしての形)、[Q-005](#q-005-資格情報による起動の-windows-専用の関数の形)
 
-### Q-006 パスワードの渡し方
+### Q-005 資格情報による起動の Windows 専用の関数の形
 
 **Status**
 
@@ -299,33 +299,41 @@ pam_start("login", name, &conv, &pamh);
 
 **Question**
 
-パスワードを PAM へ、どの方法で渡しますか。
+[Q-002](#q-002-windows-だけの資格の機能の扱い) で資格情報による起動 (`CreateProcessWithLogonW`) を残す場合、Windows 専用の起動の関数を、どの引数の形にしますか。
 
 **Context**
 
-- **経緯と背景**: PAM のモジュールは、アプリケーションが渡す会話関数 (`struct pam_conv`) を通してパスワードを問い合わせます。別の方法として、`pam_set_item(pamh, PAM_AUTHTOK, password)` で先に設定する方法があります。
-- **このマシンの設定で確かめた事実**: `/etc/pam.d/system-auth` の `pam_unix.so` には `try_first_pass` が付いています。`try_first_pass` は、先に設定された `PAM_AUTHTOK` を使い、なければ会話関数で問い合わせます。この指定のない設定では、`PAM_AUTHTOK` を先に設定しても会話関数で問い合わせます。
-- **パスワードの消去**: Windows の実装は、変換したパスワードを使用後に `cplat_secure_zero()` で消去しています ([account_token_windows.c](../../../prod/libsrc/cplat/account/account_token_windows.c) の 132〜134 行目)。会話関数の応答は、PAM が `free()` で解放するため、`malloc()` で確保して渡します。
+- **現状の制約**: 資格情報による起動は、子孫の管理とシェルへの回送と組み合わせられず ([process.c](../../../prod/libsrc/cplat/runtime/process.c) の 4231〜4235 行目、process.h の 335 行目)、継承するハンドルの一覧を渡せず、コマンド ラインは 1024 文字までです (process.h の 289〜292 行目)。フラグ LOAD_USER_ENVIRONMENT は `LOGON_WITH_PROFILE` になります (process.h の 285 行目)。
+- **前例**: セッション上の起動は、専用の構造体に `cplat_process_options` を埋め込み、`identity` がゼロであることを求めます (session.h の 94〜104 行目)。
 - **各案の具体例**:
 
 ```c
-/* 案 A: 会話関数で渡す。パスワードを伏せた問い合わせ (PAM_PROMPT_ECHO_OFF) に、複製を返す */
-static int account_token_linux_conversation(int count, const struct pam_message **messages,
-                                            struct pam_response **responses_out, void *context);
-struct pam_conv conv = {account_token_linux_conversation, (void *)password};
+/* 案 A: セッション上の起動と同じく、専用の構造体に埋め込む */
+typedef struct cplat_process_windows_logon_options
+{
+    const char *name;              /**< ユーザー名 (UTF-8)。書式は cplat_account_token_windows_logon と同じ。 */
+    const char *password;          /**< パスワード (UTF-8)。空文字列は可。 */
+    unsigned int flags;            /**< CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE。 */
+    unsigned int pad;              /**< 0 を指定する。 */
+    cplat_process_options process; /**< identity はゼロ、termination_scope は直接の子だけにする。 */
+} cplat_process_windows_logon_options;
+int cplat_process_windows_start_with_logon(const cplat_process_windows_logon_options *options,
+                                           cplat_process **process_out, cplat_error *detail_out);
 ```
 
 ```c
-/* 案 B: PAM_AUTHTOK を先に設定する。try_first_pass などのない設定では、会話関数が別に要る */
-pam_set_item(pamh, PAM_AUTHTOK, password);
+/* 案 B: 共通の options と、資格情報を引数で受け取る (調査役 (Fable) の案) */
+int cplat_process_windows_start_with_logon(const cplat_process_options *options, const char *name,
+                                           const char *password, unsigned int flags,
+                                           cplat_process **process_out, cplat_error *detail_out);
 ```
 
 **Answer**
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 会話関数で渡します。
-- [ ] B: `PAM_AUTHTOK` を先に設定し、会話関数は問い合わせを失敗として返します。
+- [ ] A: (推奨) セッション上の起動と同じく、`cplat_process_options` を埋め込んだ専用の構造体で受け取ります。
+- [ ] B: 共通の `cplat_process_options` と、名前、パスワード、フラグを引数で受け取ります。
 - [ ] C: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
@@ -334,15 +342,15 @@ pam_set_item(pamh, PAM_AUTHTOK, password);
 **Recommendation**
 
 推奨: A  
-優先した基準: 設定に依存せずに動くことを優先しました。  
-理由: 会話関数は PAM の標準の受け渡しで、モジュールの引数 (`try_first_pass` など) に依存しません。B は、`/etc/pam.d/` の設定によって検証が必ず失敗します。  
-重要な制約: 会話関数が返す応答は PAM の所有になり、cplat の側では消去できません。Linux-PAM の `_pam_drop_reply` は応答を上書きしてから解放しますが、1.5.3 で「コンパイラの最適化で上書きが消えうる」として非推奨になり、後継の `pam_overwrite_string` に置き換わりました (see: https://raw.githubusercontent.com/linux-pam/linux-pam/master/NEWS、see: https://raw.githubusercontent.com/linux-pam/linux-pam/master/libpam/include/security/_pam_macros.h)。Oracle Linux 8 (1.3.1) と 9 (1.5.1) では、PAM へ渡した複製の消去は確実ではありません。cplat が消去するのは自分の作業用の複製だけとし、PAM へ渡した複製の消去は Linux-PAM に依存すると `account_token.h` に記載します。応答の配列と各文字列は `malloc()` で確保します (see: https://raw.githubusercontent.com/linux-pam/linux-pam/master/doc/man/pam_conv.3.xml)。
+優先した基準: 同じパッケージの中の前例 (セッション上の起動) との統一を優先しました。  
+理由: 「共通の起動の指定に、経路に固有の指定を加える」という同じ構造を、セッション上の起動と同じ形で表せます。項目を増やす場合も引数の並びが変わりません。  
+重要な制約: B は呼び出しが短くなりますが、引数が 6 つになり、セッション上の起動と形が異なります。
 
 **Related**
 
-[Q-007](#q-007-会話関数が想定外の問い合わせを受けた場合)
+[Q-002](#q-002-windows-だけの資格の機能の扱い)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](#q-004-起動ユーザーの指定の形)
 
-### Q-007 会話関数が想定外の問い合わせを受けた場合
+### Q-006 セッションのトークンの昇格の指定
 
 **Status**
 
@@ -350,33 +358,37 @@ pam_set_item(pamh, PAM_AUTHTOK, password);
 
 **Question**
 
-会話関数が、パスワード以外の入力を求められた場合に、どう応答しますか。
+`cplat_session_token_open_user()` の昇格の指定 (`cplat_session_token_elevation`) を、どう扱いますか。
 
 **Context**
 
-- **経緯と背景**: 会話関数には、伏せた入力 (`PAM_PROMPT_ECHO_OFF`)、表示する入力 (`PAM_PROMPT_ECHO_ON`。ユーザー名や確認の文言など)、エラーの表示 (`PAM_ERROR_MSG`)、情報の表示 (`PAM_TEXT_INFO`) の問い合わせが来ます。2 要素認証のモジュール (ワンタイム パスワードなど) は、2 回目の伏せた入力を求めます。期限切れの通知などは、表示の問い合わせで来ます。
-- **判断の影響**: cplat の API は 1 つのパスワードだけを受け取ります。2 回目の伏せた入力に同じパスワードを返すと、ワンタイム パスワードの欄へパスワードを送ることになります。
+- **現状**: 引数 `elevation` に LIMITED と ELEVATED を指定します。Linux の ELEVATED は `CPLAT_ERR_UNSUPPORTED` です ([session.h](../../../prod/include/cplat/session/session.h) の 82〜86 行目と 186〜191 行目、[session_linux.c](../../../prod/libsrc/cplat/session/session_linux.c) の 272〜278 行目)。UAC の分割されたトークンは、Linux に概念がありません。
+- **安全の面**: 昇格したトークンで起動すると、UAC の確認画面を経ずに管理者権限の GUI が起動します (session.h の 20 行目)。
 - **各案の具体例**:
 
 ```c
-/* 案 A: 伏せた入力は 1 回だけパスワードを返す。2 回目の伏せた入力と、表示する入力は PAM_CONV_ERR。表示の問い合わせは空の応答で読み捨てる */
-case PAM_PROMPT_ECHO_OFF: if (used) return PAM_CONV_ERR; /* 複製を返す */ used = 1; break;
-case PAM_PROMPT_ECHO_ON:  return PAM_CONV_ERR;
-case PAM_ERROR_MSG:
-case PAM_TEXT_INFO:       /* 応答なし */ break;
+/* 案 A: 共通の関数から引数を外し、昇格版は Windows 専用ヘッダーの関数にする */
+int cplat_session_token_open_user(const cplat_session_id *session_id,
+                                  cplat_account_token **token_out, cplat_error *detail_out);
+#if defined(PLATFORM_WINDOWS)
+int cplat_session_windows_token_open_elevated(const cplat_session_id *session_id,
+                                              cplat_account_token **token_out, cplat_error *detail_out);
+#endif /* PLATFORM_WINDOWS */
 ```
 
 ```c
-/* 案 B: 伏せた入力には毎回パスワードを返す */
-case PAM_PROMPT_ECHO_OFF: /* 毎回、複製を返す */ break;
+/* 案 B: 現在のまま。Linux の ELEVATED は UNSUPPORTED */
+cplat_session_token_open_user(&session_id, CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED, &token, &detail);
 ```
+
+- **調査役 (Fable) の見立て**: A を推奨しました。危険な操作を名前で目立たせられる点も挙げています。
 
 **Answer**
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 伏せた入力には 1 回だけパスワードを返し、2 回目の伏せた入力と表示する入力は `PAM_CONV_ERR` で失敗させます。表示の問い合わせは読み捨てます。
-- [ ] B: 伏せた入力には毎回パスワードを返し、表示する入力は失敗させます。
+- [ ] A: (推奨) 共通の関数から引数を外し、昇格したトークンの取得は Windows 専用ヘッダーの関数にします。`cplat_session_token_elevation` は削除します。
+- [ ] B: 現在のまま、引数で指定し、Linux の ELEVATED は `CPLAT_ERR_UNSUPPORTED` を返します。
 - [ ] C: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
@@ -385,15 +397,15 @@ case PAM_PROMPT_ECHO_OFF: /* 毎回、複製を返す */ break;
 **Recommendation**
 
 推奨: A  
-優先した基準: 安全を優先しました。  
-理由: パスワードを、別の目的の入力欄へ送らずに済みます。2 要素認証を求める設定では検証が失敗し、成功と誤ることはありません。  
-重要な制約: 2 要素認証を設定したサービス名では、この関数は使えません。この制約を `account_token.h` に記載します。
+優先した基準: [Q-001](#q-001-資格の-api-のパッケージとしての形) と同じ原則 (共通面に実行時の UNSUPPORTED を置かない) と、安全 (確認画面を経ない昇格を名前で明示) を優先しました。  
+理由: 共通の関数は両 OS で必ず成功しうる形になり、昇格という危険な操作は呼び出し箇所で目立ちます。  
+重要な制約: Q-001 で A 以外を選ぶ場合は、この Q も B に合わせるのが自然です。
 
 **Related**
 
-[Q-006](#q-006-パスワードの渡し方)、[Q-011](#q-011-pam-の結果と-cplat-の結果コードの対応)
+[Q-001](#q-001-資格の-api-のパッケージとしての形)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)
 
-### Q-008 名前の書式の扱い
+### Q-007 Linux のトークンの取得時の特権の確認
 
 **Status**
 
@@ -401,80 +413,29 @@ case PAM_PROMPT_ECHO_OFF: /* 毎回、複製を返す */ break;
 
 **Question**
 
-Linux で、`name` に `\` や `@` を含む名前を、どう扱いますか。
+Linux の `cplat_account_token_from_id()` で、起動に要る特権を、取得の時点で確かめますか。
 
 **Context**
 
-- **経緯と背景**: Windows は `name` を `ドメイン\名前`、`名前@ドメイン` (UPN)、`名前` の 3 つの書式で解釈します ([account_token.h](../../../prod/include/cplat/account/account_token.h) の 59 行目と 82〜88 行目)。Linux のユーザー名には書式の規則がなく、SSSD や Winbind で参加したドメインのユーザーは `名前@ドメイン` や `ドメイン\名前` の名前を持つことがあります。
-- **既存の Linux の API**: Linux の名前による検索は、「アカウント データベースに登録された名前だけ」を扱います ([機能仕様 account.md](../../functional-spec/account.md) の 48 行目)。
+- **現状の差**: Windows の `from_id` は、取得の時点で `SeTcbPrivilege` を要し、なければ `CPLAT_ERR_PERMISSION_DENIED` を返します (account_token.h の 130〜133 行目)。Linux の `from_id` は特権なしで成功し (同じファイルの 125 行目と 131 行目)、特権の不足は起動の時点で初めて分かります。
+- **起動の時点の失敗の報告**: Linux で ID の切り替えに失敗した子プロセスは、標準エラー出力へ診断を書き、終了コード 127 で終わります ([process.c](../../../prod/libsrc/cplat/runtime/process.c) の 2255〜2280 行目、process.h の 282 行目)。`cplat_process_start()` は成功を返します。これは `execve()` の失敗 (同じファイルの 2355〜2380 行目) と同じ報告の方式で、資格の機能に限らない起動全体の契約です。
 - **各案の具体例**:
 
 ```c
-/* 案 A: そのまま PAM へ渡す。"user@example.com" も、登録された名前であれば検証される */
-pam_start(service, name, &conv, &pamh);
+/* 案 A: 確かめない。起動の時点の判定を正本とし、必要な権限を文書に記載する */
 ```
 
 ```c
-/* 案 B: Windows と同じ規則で分け、名前だけを渡す。"EXAMPLE\\alice" は "alice" として検証される */
+/* 案 B: 取得の時点で確かめる。root でなく、CAP_SETUID と CAP_SETGID もなければ PERMISSION_DENIED */
+if (geteuid() != 0 && !has_effective_capability(CAP_SETUID, CAP_SETGID)) return CPLAT_ERR_PERMISSION_DENIED;
 ```
 
 **Answer**
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 書式を解釈せず、そのまま PAM へ渡します。
-- [ ] B: Windows と同じ規則で分け、ユーザー名の部分だけを PAM へ渡します。
-- [ ] C: `\` または `@` を含む名前を `CPLAT_ERR_INVALID_ARGUMENT` で拒否します。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 既存の Linux の名前の扱い (登録された名前だけ) との整合を優先しました。  
-理由: 名前の解釈は、PAM と NSS (SSSD など) の設定が決めます。B は、別のドメインの同じ名前のユーザーを取り違えるおそれがあります。C は、ドメインに参加した Linux の正しい名前を拒否します。
-
-**Related**
-
-[Q-009](#q-009-トークンに格納するユーザーの決め方)
-
-### Q-009 トークンに格納するユーザーの決め方
-
-**Status**
-
-未回答
-
-**Question**
-
-検証に成功した後、トークンへ格納するユーザーを、どの名前から求めますか。
-
-**Context**
-
-- **経緯と背景**: PAM のモジュールは、認証の途中でユーザー名 (`PAM_USER`) を書き換えることがあります (大文字と小文字の正規化、別名の解決など)。検証した名前と、トークンへ格納するユーザーが食い違うと、検証していないユーザーとして起動することになります。
-- **既存の処理**: トークンは `cplat_internal_account_token_create_from_uid()` で uid から作ります ([account_token_linux.c](../../../prod/libsrc/cplat/account/account_token_linux.c) の 180〜229 行目)。名前から uid を求めるには `getpwnam_r()` を使います。testfw には `getpwnam_r` の mock があります (`framework/testfw/include/mock_pwd.h` の 17〜29 行目)。
-- **各案の具体例**:
-
-```c
-/* 案 A: 検証の後の PAM_USER を使う */
-const void *user = NULL;
-pam_get_item(pamh, PAM_USER, &user);
-getpwnam_r((const char *)user, &pw, buffer, size, &result);
-cplat_internal_account_token_create_from_uid(pw.pw_uid, token_out, detail_out);
-```
-
-```c
-/* 案 B: 呼び出し側が渡した name を使う */
-getpwnam_r(name, &pw, buffer, size, &result);
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) 検証の後の `PAM_USER` を `pam_get_item()` で得て、`getpwnam_r()` で uid を求めます。
-- [ ] B: 呼び出し側が渡した `name` で、`getpwnam_r()` を呼び出します。
+- [ ] A: (推奨) 確かめません。必要な権限 (起動の時点) を `account_token.h` に記載します。
+- [ ] B: 取得の時点で確かめ、特権がなければ `CPLAT_ERR_PERMISSION_DENIED` を返します。
 - [ ] C: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
@@ -483,15 +444,15 @@ getpwnam_r(name, &pw, buffer, size, &result);
 **Recommendation**
 
 推奨: A  
-優先した基準: 安全 (検証したユーザーと起動するユーザーの一致) を優先しました。  
-理由: PAM が検証したユーザーは、検証の後の `PAM_USER` です。調査役 (Fable) も、モジュールが名前を正規化することがあるため、認証の後に `PAM_USER` を読み直す手順を勧めました。ただし、他のプログラムの実装での確認はしておらず、一般的な作法としての見立てです。  
-重要な制約: `getpwnam_r()` で該当がない場合 (PAM では検証できたが NSS に登録がない) の結果コードは、[Q-011](#q-011-pam-の結果と-cplat-の結果コードの対応) の対応に含めます。
+優先した基準: OS の判定に任せること (判定の食い違いの回避) を優先しました。  
+理由: 特権は取得の後に変わりえます (ケーパビリティの放棄、トークンを別のスレッドで使うなど)。取得の時点の確認は、起動の時点の失敗をなくせず、判定を 2 か所に持つことになります。  
+重要な制約: 起動の時点の失敗が終了コード 127 でしか分からない点は、起動全体の契約の問題です。この案件では扱わず、親へ errno を返す方式 (CLOEXEC のパイプなど) の検討を残課題として記録することを提案します。
 
 **Related**
 
-[Q-004](#q-004-pam-の呼び出しの段階)、[Q-008](#q-008-名前の書式の扱い)
+[Q-001](#q-001-資格の-api-のパッケージとしての形)、[Q-004](#q-004-起動ユーザーの指定の形)
 
-### Q-010 root 以外からの呼び出しの扱い
+### Q-008 受入確認の方法
 
 **Status**
 
@@ -499,413 +460,26 @@ getpwnam_r(name, &pw, buffer, size, &result);
 
 **Question**
 
-root 以外のプロセスから `cplat_account_token_logon()` を呼び出した場合を、どう扱いますか。
+公開 API の移設と削除の受入を、どの範囲の確認で行いますか。
 
 **Context**
 
-- **経緯と背景**: 標準の `pam_unix` は、root 以外のプロセスでは `/etc/shadow` を読めないため、setuid のヘルパー `unix_chkpwd` (このマシンでは `/usr/sbin/unix_chkpwd`、`-rwsr-xr-x root`) で検証します。このヘルパーは、呼び出し元の実 uid の名前と異なるユーザーの検証を求められると、実 uid へ恒久的に特権を手放すため、自分以外のユーザーのパスワードは検証できません。期限の確認 (`chkexpiry`) も同じ処理の後にあるため、`pam_acct_mgmt` も他のユーザーでは失敗します。失敗の結果は `PAM_AUTH_ERR` で、パスワードの誤りと区別できません (see: https://raw.githubusercontent.com/linux-pam/linux-pam/v1.3.1/modules/pam_unix/unix_chkpwd.c、see: https://raw.githubusercontent.com/linux-pam/linux-pam/master/modules/pam_unix/pam_unix.8.xml)。PostgreSQL の文書も、root でないサーバーでは `/etc/shadow` による PAM の認証が失敗すると記載しています (see: https://www.postgresql.org/docs/current/auth-pam.html)。この見立ては調査役 (Fable) の独立の調査と一致しました。照合したのは上流の v1.3.1 のソースで、Oracle Linux 8 の修正の入った版での実機の確認はしていません。SSSD や LDAP のモジュールは、root でなくても検証できる場合があります。
-- **Windows との差**: Windows の `LogonUserW` は特別な権限を要しません ([account_token.h](../../../prod/include/cplat/account/account_token.h) の 92〜93 行目)。
-- **各案の具体例**:
-
-```c
-/* 案 A: 事前に確かめず、PAM の結果に従う。pam_unix では他のユーザーは PAM_AUTH_ERR になる */
-ret = pam_authenticate(pamh, 0);
-```
-
-```c
-/* 案 B: 事前に確かめる。実効 uid が 0 でなく、自分以外の名前なら PAM を呼ばずに PERMISSION_DENIED */
-if (geteuid() != 0 && 自分の名前と異なる) return CPLAT_ERR_PERMISSION_DENIED;
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) 事前に確かめず、PAM の結果に従います。必要な権限を `account_token.h` に記載します。
-- [ ] B: 実効 uid が 0 でなく、自分以外のユーザーの場合は、PAM を呼び出さずに `CPLAT_ERR_PERMISSION_DENIED` を返します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: OS の認証の設定に従うことを優先しました。  
-理由: 検証できるかはモジュールが決め、cplat の事前の判定は SSSD などで検証できる場合まで拒否します。A でも、pam_unix で検証できない場合は失敗として返り、成功と誤ることはありません。  
-重要な制約: A では、root 以外で自分以外を検証した場合に「パスワードの誤り」と同じ結果になり、権限の不足と区別できません。この点を `account_token.h` の「必要な権限」に記載します。
-
-**Related**
-
-[Q-001](#q-001-利用の要求と想定する呼び出し元)、[Q-011](#q-011-pam-の結果と-cplat-の結果コードの対応)
-
-### Q-011 PAM の結果と cplat の結果コードの対応
-
-**Status**
-
-未回答
-
-**Question**
-
-PAM の結果を、cplat の結果コードへどう対応させますか。
-
-**Context**
-
-- **経緯と背景**: Windows は、資格情報の誤り (`ERROR_LOGON_FAILURE`) を `CPLAT_ERR_PERMISSION_DENIED` にし、それ以外は Windows のエラーの変換に任せています ([account_token_windows.c](../../../prod/libsrc/cplat/account/account_token_windows.c) の 137〜146 行目)。`ERROR_LOGON_FAILURE` は、ユーザーが存在しない場合も返ります。cplat の結果コードは [result.h](../../../prod/include/cplat/base/result.h) の 95〜261 行目です。`CPLAT_ERR_AUTHENTICATION_FAILED` (260 行目) は、暗号の認証タグの検証の失敗を表します。
-- **案 A の対応表**:
-
-| PAM の結果 | 意味 | 案 A の結果コード |
-| --- | --- | --- |
-| `PAM_AUTH_ERR`、`PAM_USER_UNKNOWN`、`PAM_MAXTRIES` | 資格情報の誤り、ユーザーなし、試行の上限 | `CPLAT_ERR_PERMISSION_DENIED` |
-| `PAM_ACCT_EXPIRED`、`PAM_NEW_AUTHTOK_REQD`、`PAM_PERM_DENIED`、`PAM_AUTHTOK_EXPIRED` | アカウントの期限切れ、パスワードの変更が必要、拒否 | `CPLAT_ERR_PERMISSION_DENIED` |
-| `PAM_CONV_ERR` | 会話関数が応答しなかった ([Q-007](#q-007-会話関数が想定外の問い合わせを受けた場合)) | `CPLAT_ERR_UNSUPPORTED` |
-| `PAM_BUF_ERR` | メモリの不足 | `CPLAT_ERR_OUT_OF_MEMORY` |
-| `PAM_AUTHINFO_UNAVAIL`、`PAM_SYSTEM_ERR`、`PAM_ABORT`、その他 | 認証の情報源に届かない、設定の誤りなど | `CPLAT_ERR_UNKNOWN` |
-| 検証の後の `getpwnam_r()` で該当なし ([Q-009](#q-009-トークンに格納するユーザーの決め方)) | PAM では検証できたが NSS に登録がない | `CPLAT_ERR_NOT_FOUND` |
-
-- **調査役 (Fable) の見立てとの違い**: 調査役は、`PAM_CONV_ERR` を `CPLAT_ERR_UNKNOWN` に含めました。この文書の案 A は、`PAM_CONV_ERR` を `CPLAT_ERR_UNSUPPORTED` にしています。cplat の会話関数が `PAM_CONV_ERR` を返すのは、2 要素認証などの対応しない問い合わせを受けた場合 ([Q-007](#q-007-会話関数が想定外の問い合わせを受けた場合)) で、「この設定では非対応」を表すためです。ほかの対応は両者で一致しました。Windows の `ERROR_ACCOUNT_DISABLED` や `ERROR_PASSWORD_EXPIRED` が、いまの Windows の変換でどの結果コードになるかは未確認です。
-- **案 B**: ユーザーなし (`PAM_USER_UNKNOWN`) を `CPLAT_ERR_NOT_FOUND` に分けます。ほかは案 A と同じです。
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) 上の表のとおり、資格情報とアカウントの拒否はすべて `CPLAT_ERR_PERMISSION_DENIED` にします。
-- [ ] B: ユーザーなしだけを `CPLAT_ERR_NOT_FOUND` に分け、ほかは A と同じにします。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 安全 (ユーザーの有無を漏らさない) と、Windows との結果の一致を優先しました。  
-理由: Windows の `ERROR_LOGON_FAILURE` は、ユーザーなしとパスワードの誤りを区別しません。同じ扱いにすると、利用側の分岐が両 OS で同じになり、ユーザーの有無を推測する手掛かりも与えません。  
-重要な制約: 期限切れなどを PERMISSION_DENIED にまとめるため、利用側が理由を区別するには、詳細エラー ([Q-012](#q-012-詳細エラーへの-pam-のドメインの追加)) を参照する必要があります。
-
-**Related**
-
-[Q-007](#q-007-会話関数が想定外の問い合わせを受けた場合)、[Q-009](#q-009-トークンに格納するユーザーの決め方)、[Q-012](#q-012-詳細エラーへの-pam-のドメインの追加)
-
-### Q-012 詳細エラーへの PAM のドメインの追加
-
-**Status**
-
-未回答
-
-**Question**
-
-PAM の結果を詳細エラー (`cplat_error`) に格納するため、新しいドメインを追加しますか。
-
-**Context**
-
-- **経緯と背景**: `cplat_error` は、`domain`、`result`、`code` の組です ([error.h](../../../prod/include/cplat/base/error.h) の 501〜506 行目)。ドメインは、NONE、ERRNO、WINDOWS、SOCKET_ERRNO、WINSOCK、GAI の 6 つです (同じファイルの 82〜137 行目)。GAI は、errno とも Windows のエラーとも異なる番号体系 (`getaddrinfo()` の `EAI_*`) のために追加した前例です。PAM の結果 (`PAM_*`) も独自の番号体系です。
-- **各案の具体例**:
-
-```c
-/* 案 A: ドメインを追加する (公開の列挙型への追加) */
-CPLAT_ERROR_DOMAIN_PAM = 6 /**< PAM の結果 (PAM_*) を保持しています。 */
-/* 期限切れの場合: detail = {CPLAT_ERROR_DOMAIN_PAM, CPLAT_ERR_PERMISSION_DENIED, PAM_ACCT_EXPIRED} */
-```
-
-```c
-/* 案 B: 追加しない。PAM の失敗は空の詳細 (NONE) にする */
-/* 期限切れの場合: detail = {CPLAT_ERROR_DOMAIN_NONE, CPLAT_OK, 0} */
-```
-
-- **判断の影響**: 案 A は、`cplat_error_get_cause()` などのドメインごとの分岐 ([error.c](../../../prod/libsrc/cplat/base/error.c) の 210、263、288 行目付近) と、文字列化、テストへの追加を伴います。
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) `CPLAT_ERROR_DOMAIN_PAM` を追加し、PAM の結果を `code` に格納します。
-- [ ] B: 追加せず、PAM の失敗は空の詳細にします。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 診断の情報を失わないことを、変更量の抑制より優先しました。  
-理由: [Q-011](#q-011-pam-の結果と-cplat-の結果コードの対応) の案 A は、期限切れとパスワードの誤りを同じ結果コードにまとめます。理由を区別する手段は詳細エラーだけです。Windows では WINDOWS のドメインで `ERROR_ACCOUNT_EXPIRED` などを区別できるため、Linux でも同じ粒度にそろいます。GAI の前例と同じ形で追加できます。  
-重要な制約: 公開の列挙型への追加は、Windows を含む `error.h`、`api-cheatsheet.md`、`cplat_error_*` の関数の分岐とテストに及びます。
-
-**Related**
-
-[Q-011](#q-011-pam-の結果と-cplat-の結果コードの対応)
-
-### Q-013 スレッド セーフの契約
-
-**Status**
-
-未回答
-
-**Question**
-
-Linux の `cplat_account_token_logon()` のスレッド セーフの契約を、どうしますか。
-
-**Context**
-
-- **経緯と背景**: いまの宣言は「本関数はスレッド セーフです」としています ([account_token.h](../../../prod/include/cplat/account/account_token.h) の 95〜96 行目)。PAM のハンドルは呼び出しごとに作りますが、`pam(3)` は「各スレッドが自分のハンドルを使う場合に限り、libpam はスレッド セーフ」としています (see: https://man7.org/linux/man-pages/man3/pam.3.html)。モジュール (pam_sss、pam_krb5、第三者のモジュールなど) のスレッド セーフについては、公式の文書に保証の記載がありません (調査役 (Fable) の調査でも見つかりませんでした)。
-- **各案の具体例**:
-
-```c
-/* 案 A: cplat の中で、PAM の呼び出し (pam_start から pam_end まで) をプロセス全体で直列化する */
-cplat_internal_mutex_lock(&s_pam_lock);
-/* pam_start ... pam_end */
-cplat_internal_mutex_unlock(&s_pam_lock);
-```
-
-```c
-/* 案 B: 直列化しない。スレッド セーフはモジュールに依存すると記載する */
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) cplat の中で PAM の呼び出しを直列化し、スレッド セーフの契約を保ちます。
-- [ ] B: 直列化せず、Linux ではモジュールに依存すると記載します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 安全と、両 OS で同じ契約にすることを優先しました。  
-理由: 利用側は、OS とモジュールの組み合わせごとにスレッド セーフかを確かめずに済みます。  
-重要な制約: 直列化すると、失敗時の遅延 ([Q-014](#q-014-失敗時の遅延の扱い)) の間、ほかのスレッドの検証も待ちます。
-
-**Related**
-
-[Q-014](#q-014-失敗時の遅延の扱い)
-
-### Q-014 失敗時の遅延の扱い
-
-**Status**
-
-未回答
-
-**Question**
-
-検証の失敗時に PAM が入れる遅延を、どう扱いますか。
-
-**Context**
-
-- **経緯と背景**: `pam_unix` (`nodelay` の指定がない場合) や `pam_faildelay` は、検証の失敗時に数秒の遅延を入れます。総当たりの試行を遅くするためです。`pam_unix` は失敗時に `pam_fail_delay(pamh, 2000000)` (2 秒) を求め、実際の遅延は最大で 50% の幅でばらつくため、1〜3 秒になります。アプリケーションは `pam_set_item(pamh, PAM_FAIL_DELAY, 関数)` で、遅延を自分で処理する関数を登録できます (see: https://raw.githubusercontent.com/linux-pam/linux-pam/master/doc/man/pam_fail_delay.3.xml)。
-- **関連する副作用**: `pam_faillock` を設定したシステムでは、失敗の回数でアカウントがロックされます。cplat の呼び出しも、ログインの失敗と同じく数えられます。共通の設定を取り込むと、cplat の失敗で `login` や `sshd` のログインもロックされます。このマシンの `system-auth` と `password-auth` には `pam_faillock` の行はありません (see: https://raw.githubusercontent.com/linux-pam/linux-pam/master/modules/pam_faillock/pam_faillock.8.xml)。
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) PAM の遅延に従い、失敗時に戻りが遅れることと、失敗が数えられることを `account_token.h` に記載します。
-- [ ] B: `PAM_FAIL_DELAY` で遅延を打ち消す関数を登録し、すぐに戻します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 安全 (総当たりの試行への抵抗) を優先しました。  
-理由: 遅延と失敗の回数の制限は、システムの管理者が決めた方針です。cplat が打ち消すと、cplat を使うサービスがパスワードの総当たりの経路になります。  
-重要な制約: 失敗時は、数秒の間、戻りません。
-
-**Related**
-
-[Q-013](#q-013-スレッド-セーフの契約)
-
-### Q-015 libpam のリンク方式
-
-**Status**
-
-未回答
-
-**Question**
-
-`libcplat.so` から libpam を、どの方式で使いますか。
-
-**Context**
-
-- **経緯と背景**: BL-001 は「libpam を `LIBS` に加え、`docs/link-policy.md` に記載します」としています。前例の libsystemd は、`LIBS += systemd` で `libcplat.so` へ直接リンクし (`DT_NEEDED: libsystemd.so.0`)、`prod/cbin` へ同梱しません ([link-policy.md](../../link-policy.md) の 42〜45 行目、[makepart.mk](../../../prod/libsrc/cplat/makepart.mk) の 31〜41 行目)。`libcplat.so` は `dl` もリンクしています (40 行目)。
-- **このマシンの事実**: 実行時の `libpam.so.0` は `pam` のパッケージ (`pam-1.3.1-40.0.1.el8_10`) にあり、`sudo` などが依存するため、通常の Linux に入っています。
-- **各案の具体例**:
-
-```make
-# 案 A: 直接リンクする
-LIBS += crypto_app dl stdc++ systemd pam
-```
-
-```c
-/* 案 B: 初回の呼び出しで dlopen("libpam.so.0") し、関数を dlsym で得る。libpam がなければ UNSUPPORTED */
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) libsystemd と同じく、`LIBS += pam` で直接リンクします。
-- [ ] B: 実行時に `dlopen()` で読み込みます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 既存の前例 (libsystemd) との統一を優先しました。  
-理由: libpam は libsystemd と同じく OS 標準のライブラリで、同梱の対象にしない扱いもそろいます。B は、関数の型を手で合わせる必要があり、mock の置き換え (override ヘッダーによる関数名の置き換え) とも合いません。  
-重要な制約: A では、PAM を使わない利用側も `libpam.so.0` に依存します。
-
-**Related**
-
-[Q-016](#q-016-ビルド時の開発パッケージの検出)、[Q-018](#q-018-testfw-の-pam-の-mock-の構成)
-
-### Q-016 ビルド時の開発パッケージの検出
-
-**Status**
-
-未回答
-
-**Question**
-
-PAM の開発パッケージ (ヘッダー `security/pam_appl.h` とリンク用の `libpam.so`) がない環境のビルドを、どう扱いますか。
-
-**Context**
-
-- **経緯と背景**: libsystemd は、`pkg-config --exists libsystemd` で検出し、見つからなければ `$(error ...)` で、導入するパッケージ名を示して止めます ([makepart.mk](../../../prod/libsrc/cplat/makepart.mk) の 31〜39 行目、testfw の `libsrc/mock_systemd/makepart.mk` も同じ)。
-- **このマシンの事実**: `pam-devel` は未導入で、`/usr/include/security/` がありません。`pam-devel` は、Oracle Linux 8 では `ol8_baseos_latest` のリポジトリから入手できます (`dnf info pam-devel` で確認)。Oracle Linux 9 と 10 では AppStream のリポジトリにあります (see: https://yum.oracle.com/repo/OracleLinux/OL9/appstream/x86_64/index.html、see: https://yum.oracle.com/repo/OracleLinux/OL10/appstream/x86_64/index.html)。pkg-config のファイル (`pam.pc`) は Linux-PAM 1.5.2 で追加されたため、Oracle Linux 8 (1.3.1) と 9 (1.5.1) の `pam-devel` にはないと推定されます (see: https://raw.githubusercontent.com/linux-pam/linux-pam/master/NEWS。各 RPM のファイル一覧は未確認)。libsystemd と同じ `pkg-config --exists` の検出は、3 つの版で共通には使えません。
-- **各案の具体例**:
-
-```make
-# 案 A: libsystemd と同じく、なければ止める。pam.pc に頼らず、ヘッダーの前処理で検出する
-ifndef MAKEFW_SYNC_EVAL
-    ifneq ($(shell echo '#include <security/pam_appl.h>' | $(CC) -E -x c - >/dev/null 2>&1 && echo 1),1)
-        $(error PAM の開発ファイルが見つかりません。pam-devel または libpam0g-dev をインストールしてください)
-    endif
-endif
-```
-
-```text
-案 B: なければ PAM を使わずにビルドし、Linux の logon は UNSUPPORTED のままにする (ビルドの構成で契約が変わる)
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) libsystemd と同じく、なければ導入するパッケージ名を示してビルドを止めます。検出は pkg-config ではなく、ヘッダーの有無で行います。
-- [ ] B: なければ PAM を使わずにビルドし、`CPLAT_ERR_UNSUPPORTED` を返します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 前例との統一と、ビルドの構成で契約が変わらないことを優先しました。  
-理由: B は、同じ版の cplat でもビルドした環境によって関数の結果が変わり、テストの期待値も分かれます。  
-重要な制約: A では、CI のコンテナーと開発の環境 (WSL) に `pam-devel` が必要です ([Q-017](#q-017-ci-コンテナーと-wsl-への-pam-devel-の導入))。導入までの間、Linux の cplat はビルドできません。
-
-**Related**
-
-[Q-015](#q-015-libpam-のリンク方式)、[Q-017](#q-017-ci-コンテナーと-wsl-への-pam-devel-の導入)
-
-### Q-017 CI コンテナーと WSL への pam-devel の導入
-
-**Status**
-
-未回答
-
-**Question**
-
-CI のコンテナー (Oracle Linux 8、9、10) と開発の環境 (WSL) へ、`pam-devel` をどう導入しますか。
-
-**Context**
-
-- **確かめた事実**: CI のコンテナーの定義 (`/home/user/oracle-linux-container/src/Dockerfile`、コミット `9c3c979`) のパッケージの一覧に `pam-devel` はありません。前例の `systemd-devel` は 186 行目にあります。WSL の環境は、同じイメージを基にします (`src/Containerfile.wsl` の 1〜2 行目、`ARG BASE_IMAGE`)。このマシン (WSL、Oracle Linux 8.10) にも `pam-devel` は入っていません。
-- **書き込みの範囲**: `/home/user/oracle-linux-container` は、このリポジトリの外の別のリポジトリです。
-- **各案の具体例**:
-
-```dockerfile
-# 案 A: Dockerfile のパッケージの一覧へ追加する (systemd-devel の隣)
-        systemd-devel \
-        pam-devel \
-```
-
-```text
-案 B: 案 A に加え、イメージの再構築を待たずに、いまの WSL へ手動で導入する (sudo dnf install -y pam-devel)
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: Dockerfile のパッケージの一覧へ `pam-devel` を追加し、CI と WSL はイメージの更新で導入します。
-- [ ] B: (推奨) A に加え、イメージの更新を待たずに、いまの WSL へ手動で導入します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: B  
-優先した基準: 作業を止めないことと、環境の定義を正本にすることの両方を優先しました。  
-理由: Dockerfile が CI と WSL の両方の正本で、そこへ追加すれば以後の環境にも入ります。イメージの更新には時間がかかるため、実装と局所テストの間は手動の導入で進めます。  
-重要な制約: CI は、新しいイメージが使われるまで、Linux の cplat のビルドに失敗します。cplat の変更を push する前に、イメージの更新を済ませる順序が必要です。Windows 側のセッションへの依頼は要りません (Windows の cplat は PAM を使いません)。
-
-**Related**
-
-[Q-016](#q-016-ビルド時の開発パッケージの検出)
-
-### Q-018 testfw の PAM の mock の構成
-
-**Status**
-
-未回答
-
-**Question**
-
-testfw に追加する PAM の mock を、どの構成にしますか。
-
-**Context**
-
-- **経緯と背景**: 新しい OS の API には testfw に mock を用意する運用です。前例の libsystemd の mock は、独立した静的ライブラリ `libmock_systemd.a` (`framework/testfw/libsrc/mock_systemd/`、`SKIP_BUILD = WINDOWS`)、Mock クラスのヘッダー `include/mock_systemd.h`、override ヘッダー `include_override/systemd/` で構成します ([how-to-mock.md](../../../../../framework/testfw/docs/how-to-mock.md) の 377〜390 行目)。mock の関数は、Mock クラスが生成されていれば委譲し、なければ実関数を呼びます (`include/mock_systemd.h` の 4〜11 行目)。Windows の `LogonUserW` の mock は `mock_libc` にあります (`include/mock_windows.h` の 132 行目と 359 行目)。
-- **破棄の競合の案件との関係**: 案件 `261217-testfw-mock-teardown-race` は、すべての mock の呼び出し口を `TESTFW_MOCK_ACQUIRE` のガードの形へ移しました (how-to-mock.md の 201〜203 行目)。PAM の mock もこの形で書きます。この案件は第 3 ゲートの承認を待っており (作業 WBS の 5.1)、testfw の変更はその後に行います。
+- **影響範囲** ([Q-001](#q-001-資格の-api-のパッケージとしての形) で A の場合): 公開ヘッダー (account_token.h、process.h、session.h と新しい Windows 専用ヘッダー)、実装 (account、session、runtime の各ディレクトリ)、mock_cplat (`test/include/mock_cplat.h` と `test/libsrc/mock_cplat/account/`、`session/`)、exportTest、各テスト (`accountTokenLinuxTest`、`accountTokenWindowsTest`、`sessionLinuxTest`、`sessionWindowsTest`、`processTest`)、文書 (functional-spec の account.md と session.md、api-cheatsheet.md の 1159〜1250 行目、account-session-manual-verification.md)。ほかの app は資格の API を使わず、`cplat_process_options` もゼロ初期化だけのため、再コンパイル以外の変更は要りません。
+- **Windows の確認**: 移設する機能の大半は Windows の実装です。Windows の cplat の全体のテストは約 3 時間かかります。
 - **各案の具体例**:
 
 ```text
-案 A: libsystemd と同じ構成の独立したライブラリ
-  framework/testfw/include/mock_pam.h
-  framework/testfw/include_override/security/pam_appl.h
-  framework/testfw/libsrc/mock_pam/ (mock_pam.cc と各関数、makepart.mk に SKIP_BUILD = WINDOWS)
-  利用するテストの makepart.mk: LIBS += mock_pam pam
+案 A: Linux は変更を含む最も狭いディレクトリで make と make test (prod/libsrc/cplat、test/libsrc/mock_cplat、上記の各テストと exportTest)。
+      Windows は Windows 側のセッションへ、同じディレクトリの局所のビルドとテストを依頼する。最後に CI を 1 回実行する
+案 B: Linux の局所のテストと CI だけで確かめる
 ```
-
-```text
-案 B: mock_libc に入れる
-  mock_libc をリンクするすべてのテストが libpam に依存する
-```
-
-- **mock する関数**: `pam_start`、`pam_authenticate`、`pam_acct_mgmt`、`pam_get_item`、`pam_end` と、[Q-014](#q-014-失敗時の遅延の扱い) で B を選ぶ場合の `pam_set_item` です。会話関数は cplat の内部の関数で、mock の動作から呼び出して検証します。
 
 **Answer**
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) libsystemd と同じ構成の独立したライブラリ (`libmock_pam.a`) にします。
-- [ ] B: `mock_libc` に入れます。
+- [ ] A: (推奨) Linux の局所のテスト、Windows 側のセッションでの局所のテスト、CI の 1 回の実行で確かめます。
+- [ ] B: Linux の局所のテストと CI だけで確かめます。
 - [ ] C: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
@@ -914,196 +488,10 @@ testfw に追加する PAM の mock を、どの構成にしますか。
 **Recommendation**
 
 推奨: A  
-優先した基準: 既存の前例との統一と、影響の局所化を優先しました。  
-理由: `mock_libc` へ入れると、PAM と関係のないテストも libpam に依存します。独立したライブラリなら、PAM を使うテスト (`accountTokenLinuxTest` と CREDENTIAL の起動のテスト) だけがリンクします。  
-重要な制約: testfw の変更は、破棄の競合の案件の完了後に行います。mock の追加は `create-testfw-mock` スキルの手順に従います。
+優先した基準: 変更の主体 (Windows の実装の移設) を直接確かめることを優先しました。  
+理由: Windows 専用ヘッダーの `#if` の誤りや mock_cplat の Windows の部分の誤りは、Linux のビルドでは検出できません。局所のテストなら、全体のテスト (約 3 時間) を避けられます。  
+重要な制約: 実機での手動の検証 (元の案件の BL-002) は、この案件の範囲に含めません。
 
 **Related**
 
-[Q-015](#q-015-libpam-のリンク方式)、[Q-019](#q-019-受入確認の方法)
-
-### Q-019 受入確認の方法
-
-**Status**
-
-未回答
-
-**Question**
-
-mock による単体テストのほかに、実際の PAM での確認を行いますか。
-
-**Context**
-
-- **経緯と背景**: 単体テストは PAM の関数を mock で置き換えるため、`/etc/pam.d/cplat` の設定や `unix_chkpwd` の振る舞いは確かめられません。元の案件の手動の検証の手順書 (`app/cplat/docs/account-session-manual-verification.md`) は、BL-002 として未実施の項目を残しています。
-- **確認できる環境**: WSL では、root で試験用のユーザーを作り、`/etc/pam.d/cplat` を置いて、正しいパスワードと誤ったパスワードで検証できます。これは OS の設定 (ユーザーと `/etc/pam.d/`) を変える操作です。
-- **各案の具体例**:
-
-```text
-案 A: mock の単体テストに加え、WSL で手動の検証を行い、手順を account-session-manual-verification.md に追加する
-  M-PAM-1: root で、正しいパスワードの検証が成功し、トークンの uid が試験用のユーザーになる
-  M-PAM-2: root で、誤ったパスワードが CPLAT_ERR_PERMISSION_DENIED になる
-  M-PAM-3: /etc/pam.d/cplat がない場合に、RHEL 系で失敗する
-  M-PAM-4: root 以外で、自分以外のユーザーの検証が失敗する
-  M-PAM-5: CREDENTIAL の指定で、試験用のユーザーとして子プロセスが起動する
-```
-
-```text
-案 B: mock の単体テストだけ。実際の PAM での確認は、BL-002 と同じく残課題にする
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) mock の単体テストに加え、WSL で手動の検証を行い、手順書に追加します。
-- [ ] B: mock の単体テストだけにし、実際の PAM での確認は残課題にします。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 正しさの確認 (mock では検出できない誤りの検出) を優先しました。  
-理由: サービス名、会話関数の応答、`PAM_USER` の扱いの誤りは、mock では期待どおりに見えても実際の PAM で失敗します。WSL で root を使えば、追加の機材なしに確かめられます。  
-重要な制約: WSL の OS の設定 (試験用のユーザーと `/etc/pam.d/cplat`) を変えるため、実施の前にユーザーの許可が要ります。確認の後に元へ戻す手順も手順書に含めます。
-
-**Related**
-
-[Q-005](#q-005-pam-のサービス名の決め方)、[Q-018](#q-018-testfw-の-pam-の-mock-の構成)
-
-### Q-020 機能仕様の要件 FUNC-004 の UUID の扱い
-
-**Status**
-
-未回答
-
-**Question**
-
-機能仕様の要件 `CPLAT-ACCOUNT-FUNC-004` の文を変える場合に、UUID を維持しますか。
-
-**Context**
-
-- **経緯と背景**: `CPLAT-ACCOUNT-FUNC-004` は「cplat のアカウント機能は、別のユーザーとしてプロセスを起動するための資格を、Windows では名前とパスワード、または識別子だけから取得し、Linux では識別子から取得します。」です ([account.md](../../functional-spec/account.md) の 27 行目)。同じ文書の 70 行目の表と、104 行目の適用範囲外 (「Linux でのパスワードによる資格の取得」) も変わります。
-- **規範**: 同じ論理要件である限り、要件文を変えても UUID を変えません。分割、統合、別の論理要件への置き換えでは、既存の ID と UUID を廃止します ([機能仕様の記載規範](../../../../general/docs/functional-spec-guideline.md) の 106〜107 行目と 208〜217 行目)。
-- **各案の具体例**:
-
-```text
-案 A: 要件文を「両 OS とも、名前とパスワード、または識別子から取得します。」へ変え、ID と UUID を維持する
-案 B: Linux の名前とパスワードによる取得を、新しい要件 ID と UUID の行として追加し、FUNC-004 は Windows の記載を残す
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) 同じ論理要件 (資格の取得) の具体化として、要件文を変え、ID と UUID を維持します。
-- [ ] B: Linux の取得を別の要件として追加し、新しい ID と UUID を付けます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 規範 (要件の具体化では UUID を維持) に従うことを優先しました。  
-理由: 要件の目的 (別のユーザーとして起動するための資格の取得) は変わらず、Linux の取得方法が増えるだけです。これは規範の「要件の具体化」に当たります。  
-重要な制約: 適用範囲外の 104 行目は削除し、「前提と制約」に Linux の必要な権限とサービス名の設定を加えます。
-
-### Q-021 空のパスワードの扱い
-
-**Status**
-
-未回答
-
-**Question**
-
-パスワードが空のアカウントを、空のパスワードで検証できるようにしますか。
-
-**Context**
-
-- **経緯と背景**: `cplat_account_token_logon()` は、`password` に空文字列を受け付けます (NULL だけを拒否します。[account_token.h](../../../prod/include/cplat/account/account_token.h) の 60 行目と 72〜73 行目)。CREDENTIAL の指定も「必須 (空文字列は可)」です ([process.h](../../../prod/include/cplat/runtime/process.h) の 196 行目)。このマシンの `/etc/pam.d/system-auth` の `pam_unix.so` には `nullok` が付いており、パスワードの欄が空のアカウントは空のパスワードで認証に成功します。
-- **PAM の指定**: `pam_authenticate()` に `PAM_DISALLOW_NULL_AUTHTOK` を渡すと、`nullok` の設定があっても空のパスワードのアカウントを拒否します (see: https://man7.org/linux/man-pages/man3/pam_authenticate.3.html)。調査役 (Fable) も、この指定の採否を判断が必要な点として挙げました。
-- **Windows の状況**: Windows には、空のパスワードのローカル アカウントのログオンをコンソールに限る方針 (既定で有効) があります (see: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/accounts-limit-local-account-use-of-blank-passwords-to-console-logon-only)。この方針が `LogonUserW` の結果に与える影響は、確認していません。
-- **各案の具体例**:
-
-```c
-/* 案 A: 空のパスワードのアカウントを拒否する */
-ret = pam_authenticate(pamh, PAM_SILENT | PAM_DISALLOW_NULL_AUTHTOK);
-```
-
-```c
-/* 案 B: 設定 (nullok) に従う */
-ret = pam_authenticate(pamh, PAM_SILENT);
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) `PAM_DISALLOW_NULL_AUTHTOK` を指定し、空のパスワードのアカウントを拒否します。
-- [ ] B: 指定せず、`/etc/pam.d/` の設定 (`nullok`) に従います。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: 安全を優先しました。  
-理由: root のサービスが受け取った資格情報を検証する用途では、パスワードのないアカウントへの起動を許す理由がありません。Windows の既定の方針も、空のパスワードの利用をコンソールに限っています。  
-重要な制約: 引数としての空文字列は、これまでどおり受け付けます。拒否は PAM の結果 (`PAM_AUTH_ERR`) として返り、[Q-011](#q-011-pam-の結果と-cplat-の結果コードの対応) の対応で `CPLAT_ERR_PERMISSION_DENIED` になります。
-
-**Related**
-
-[Q-004](#q-004-pam-の呼び出しの段階)、[Q-011](#q-011-pam-の結果と-cplat-の結果コードの対応)
-
-### Q-022 サービスの設定ファイルがない場合の事前の確認
-
-**Status**
-
-未回答
-
-**Question**
-
-`/etc/pam.d/cplat` がない場合を、PAM を呼び出す前に確かめて別の結果にしますか。
-
-**Context**
-
-- **経緯と背景**: [Q-005](#q-005-pam-のサービス名の決め方) の案 A では、設定ファイルがないと RHEL 系は `other` の `pam_deny` で `PAM_AUTH_ERR` になり、パスワードの誤りと区別できません。配布の作業の漏れに気付きにくくなります。この点は調査役 (Fable) が挙げました。
-- **確認の難しさ**: PAM が設定を探す場所は、`/etc/pam.d/`、`/etc/pam.conf` のほか、新しい版では `/usr/lib/pam.d/` などもあり、版と構成で異なります (調査役の見立て。版ごとの確認はしていません)。cplat が探す場所を固定すると、PAM と食い違うおそれがあります。
-- **各案の具体例**:
-
-```c
-/* 案 A: 確かめない。設定の置き方と、ない場合の結果を文書に記載する */
-```
-
-```c
-/* 案 B: 確かめる。どの候補にもなければ PAM を呼ばずに CPLAT_ERR_UNSUPPORTED を返す */
-if (access("/etc/pam.d/cplat", F_OK) != 0 && access("/usr/lib/pam.d/cplat", F_OK) != 0) return CPLAT_ERR_UNSUPPORTED;
-```
-
-**Answer**
-
-選択方式: 単一選択
-
-- [ ] A: (推奨) 事前に確かめず、PAM の結果に従います。設定の置き方と、ない場合の結果を `docs/prerequisites.md` と `account_token.h` に記載します。
-- [ ] B: 事前に確かめ、ない場合は `CPLAT_ERR_UNSUPPORTED` を返します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
-
-その他の回答 / 補足:
-
-**Recommendation**
-
-推奨: A  
-優先した基準: PAM の設定の解決を PAM に任せること (判定の食い違いの回避) を優先しました。  
-理由: B は、PAM の探索の規則を cplat が再現する必要があり、版によって「設定はあるのに UNSUPPORTED」になるおそれがあります。A でも、失敗は失敗として返り、成功と誤ることはありません。詳細エラー ([Q-012](#q-012-詳細エラーへの-pam-のドメインの追加)) を追加すれば、PAM の結果の値は利用側から参照できます。  
-重要な制約: A では、設定の漏れとパスワードの誤りが同じ結果になります。手動の検証 ([Q-019](#q-019-受入確認の方法)) の手順に、設定がない場合の確認を含めます。
-
-**Related**
-
-[Q-005](#q-005-pam-のサービス名の決め方)、[Q-012](#q-012-詳細エラーへの-pam-のドメインの追加)
+[Q-001](#q-001-資格の-api-のパッケージとしての形)、[Q-003](#q-003-windows-専用ヘッダーの配置と関数名)
