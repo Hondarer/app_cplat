@@ -596,6 +596,13 @@ MOCK_CPLAT_LINK_IMPL(cplat_regex_iter_next)
 MOCK_CPLAT_LINK_IMPL(cplat_regex_iter_dispose)
 MOCK_CPLAT_LINK_IMPL(cplat_regex_split)
 
+// cplat/regex/regex_utf8.h (内部関数・hidden 可視性のため実関数への既定委譲なし)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_regex_utf8_decode)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_regex_utf8_encode)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_regex_offset_of_begin)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_regex_offset_of_end)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_regex_index_of_offset)
+
 // cplat/runtime/memory_lock.h
 MOCK_CPLAT_LINK_IMPL(cplat_memory_lock_range)
 MOCK_CPLAT_LINK_IMPL(cplat_memory_unlock_range)
@@ -895,6 +902,13 @@ MOCK_CPLAT_LINK_IMPL(cplat_sleep)
 #else
 /* 他 app のビルドでは app/cplat/prod/include_internal が探索パスに入らないため前方宣言で受ける。 */
 struct prompt_platform_context;
+#endif
+#if __has_include(<cplat/regex/regex_utf8.h>)
+    #include <cplat/regex/regex_utf8.h>
+#else
+/* 他 app のビルドでは app/cplat/prod/include_internal が探索パスに入らないため標準型のみ確保する。 */
+    #include <cstddef>
+    #include <string>
 #endif
 #if defined(PLATFORM_WINDOWS)
     #include <cplat/crt/wchar_conv.h>
@@ -2939,6 +2953,17 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_regex_split,
                 (const cplat_regex *, const char *, size_t, size_t, unsigned int, cplat_regex_match *, size_t, size_t *,
                  cplat_error *));
+
+    // cplat/regex/regex_utf8.h (内部関数・hidden 可視性のため実関数への既定委譲なし。各テストが ON_CALL で動作を設定する)
+    MOCK_METHOD(bool, cplat_internal_regex_utf8_decode,
+                (const char *, std::size_t, std::wstring &, std::vector<std::size_t> &));
+    MOCK_METHOD(bool, cplat_internal_regex_utf8_encode, (const std::wstring &, std::string &));
+    MOCK_METHOD(std::size_t, cplat_internal_regex_offset_of_begin,
+                (const std::wstring &, const std::vector<std::size_t> &, std::size_t));
+    MOCK_METHOD(std::size_t, cplat_internal_regex_offset_of_end,
+                (const std::wstring &, const std::vector<std::size_t> &, std::size_t));
+    MOCK_METHOD(bool, cplat_internal_regex_index_of_offset,
+                (const std::vector<std::size_t> &, std::size_t, std::size_t &));
 
     // cplat/runtime/memory_lock.h
     MOCK_METHOD(int, cplat_memory_lock_range, (const void *, size_t));

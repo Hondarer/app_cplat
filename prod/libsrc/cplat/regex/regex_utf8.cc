@@ -21,11 +21,6 @@
 
 #include <algorithm>
 
-namespace cplat
-{
-namespace regex_detail
-{
-
 namespace
 {
 
@@ -320,6 +315,3 @@ bool cplat_internal_regex_index_of_offset(const std::vector<std::size_t> &offset
 
     return true;
 }
-
-} /* namespace regex_detail */
-} /* namespace cplat */

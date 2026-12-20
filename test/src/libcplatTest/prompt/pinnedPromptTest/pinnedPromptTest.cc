@@ -1052,6 +1052,9 @@ TEST(pinnedPromptTest, stop_input_unblocks_cross_thread_partial_line_without_clo
     ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
     test_pinned_prompt_set_tty(screen, 0);
 
+    // Pre-Assert
+
+    // Act
     // 描画ミューテックス保持中でも別スレッドの stop_input がデッドロックしないこと
     test_pinned_prompt_lock(screen);
     int stop_first = CPLAT_ERR_UNKNOWN;
@@ -1064,19 +1067,31 @@ TEST(pinnedPromptTest, stop_input_unblocks_cross_thread_partial_line_without_clo
         });
     stopper.join();
     test_pinned_prompt_unlock(screen);
+
+    // Assert
     // [確認_正常系] - stop_first が CPLAT_OK であること。(描画ミューテックス保持中でも停止要求が成功することの確認)
     EXPECT_EQ(CPLAT_OK, stop_first);
     // [確認_正常系] - stop_second が CPLAT_OK であること。(2 回目の停止要求も成功することの確認)
     EXPECT_EQ(CPLAT_OK, stop_second);
 
+    // Pre-Assert_2
     // 入力前に中止済みのハンドルは待機せず永続中止を返すこと
+    // [Pre-Assert確認_正常系] - prompt_platform_read_line() が呼び出されないこと。(中止済みのハンドルでは待機しないことの確認)
     EXPECT_CALL(platform.mock(), prompt_platform_read_line(_, _, _)).Times(0);
+
+    // Act_2
     PromptTestLine out(32U, "stale");
+    // [手順] - 中止済みのハンドルを指定して cplat_pinned_prompt_readline() を呼び出す。
+    int first_read = cplat_pinned_prompt_readline(screen, &out, nullptr);
+    // [手順] - 同じ中止済みのハンドルを指定して cplat_pinned_prompt_readline() を再度呼び出す。
+    int second_read = cplat_pinned_prompt_readline(screen, &out, nullptr);
+
+    // Assert_2
     // [確認_正常系] - 中止済みのハンドルに対する cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。(待機せず中止を返すことの確認)
-    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline(screen, &out, nullptr));
-    EXPECT_STREQ("", out.data); // [確認_正常系] - out が "" であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, first_read);
+    EXPECT_STREQ("", out.data); // [確認_正常系] - out.data が "" であること。
     // [確認_正常系] - 再度呼び出した cplat_pinned_prompt_readline() の戻り値が CPLAT_ERR_CANCELED であること。(中止が永続することの確認)
-    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline(screen, &out, nullptr));
+    EXPECT_EQ(CPLAT_ERR_CANCELED, second_read);
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);

@@ -1028,7 +1028,8 @@ TEST(pinnedPromptCoverageTest, render_and_prepare_output_cover_hidden_bottom_sta
     test_pinned_prompt_set_tty(screen, 1); // [状態] - ハンドルを TTY とする。
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - prompt_platform_get_size() が 1 回目は 2 行、以降は 1 行を返すこと。
+    // [Pre-Assert確認_正常系] - prompt_platform_get_size() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - prompt_platform_get_size() から 1 回目は列数 80、行数 2 を設定して戻り、以降は列数 80、行数 1 を設定して戻る。
     EXPECT_CALL(platform.mock(), prompt_platform_get_size(_, _))
         .WillOnce(
             [](int *cols_out, int *rows_out)
@@ -1072,7 +1073,8 @@ TEST(pinnedPromptCoverageTest, render_and_prepare_output_cover_hidden_bottom_sta
     test_pinned_prompt_set_tty(screen, 1); // [状態] - ハンドルを TTY とする。
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - prompt_platform_get_size() が 1 回目は 2 行、以降は 1 行を返すこと。
+    // [Pre-Assert確認_正常系] - prompt_platform_get_size() が 1 回以上呼び出されること。
+    // [Pre-Assert手順] - prompt_platform_get_size() から 1 回目は列数 80、行数 2 を設定して戻り、以降は列数 80、行数 1 を設定して戻る。
     EXPECT_CALL(platform.mock(), prompt_platform_get_size(_, _))
         .WillOnce(
             [](int *cols_out, int *rows_out)

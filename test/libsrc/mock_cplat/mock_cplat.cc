@@ -740,9 +740,9 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_pinned_prompt_stop_input(_))
         .WillByDefault(Invoke(delegate_real_cplat_pinned_prompt_stop_input));
 
-    // 内部関数 mock (cplat_internal_file_id_from_handle, cplat_internal_file_id_equals, prompt_platform_* の 11 関数) は
-    // libcplat が既定可視性 hidden でビルドされ共有ライブラリから非公開のため、実関数への既定委譲 ON_CALL は登録しない。
-    // 各テストが ON_CALL(...).WillByDefault(Invoke(...)) で動作を設定する。
+    // 内部関数 mock (cplat_internal_file_id_from_handle, cplat_internal_file_id_equals, prompt_platform_* の 11 関数,
+    // cplat_internal_regex_* の 5 関数) は libcplat が既定可視性 hidden でビルドされ共有ライブラリから非公開のため、
+    // 実関数への既定委譲 ON_CALL は登録しない。各テストが ON_CALL(...).WillByDefault(Invoke(...)) で動作を設定する。
 
     // cplat/prompt/prompt.h
     ON_CALL(*this, cplat_prompt_completions_add(_, _, _))

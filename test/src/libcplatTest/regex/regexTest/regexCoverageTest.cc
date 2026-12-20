@@ -10,7 +10,7 @@
 #include <new>
 
 #include "regex.inject.h"
-#include "regexUtf8Fake.h"
+#include "regexTestSupport.h"
 
 namespace
 {
@@ -87,11 +87,12 @@ using testing::Test;
 class regexCoverageTest : public Test
 {
   protected:
+    RegexTestUtf8Mock utf8_mock_;
+
     // [サブ手順 名前=regexCoverageTest.TearDown]
     void TearDown() override
     {
-        test_regex_utf8_set_decode_mode(REGEX_UTF8_FAKE_REAL);
-        test_regex_utf8_set_encode_mode(REGEX_UTF8_FAKE_REAL);
+        utf8_mock_.bind_defaults();
     }
     // [サブ手順終了]
 };
@@ -112,10 +113,17 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
     // [状態確認] - cplat_regex_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_regex_create("a", CPLAT_REGEX_DEFAULT, &regex, nullptr));
 
+    // [状態] - cplat_internal_regex_utf8_decode() から bad_alloc を送出するように既定動作を設定する。
+    ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_decode(_, _, _, _))
+        .WillByDefault(Invoke(
+            [](const char *, std::size_t, std::wstring &, std::vector<std::size_t> &) -> bool
+            {
+                throw std::bad_alloc();
+            }));
+
     // Pre-Assert
 
     // Act
-    test_regex_utf8_set_decode_mode(REGEX_UTF8_FAKE_THROW_BAD_ALLOC);
     int search_result = cplat_regex_search(
         regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &matched,
         nullptr); // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_search() を呼び出す。
@@ -128,14 +136,6 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
     int split_result = cplat_regex_split(
         regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, parts, 1U, &part_count,
         nullptr); // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_split() を呼び出す。
-    test_regex_utf8_set_decode_mode(REGEX_UTF8_FAKE_THROW_REGEX_ERROR);
-    int search_regex_result = cplat_regex_search(
-        regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, &match, 1U, &matched,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が regex_error を送出する状態で cplat_regex_search() を呼び出す。
-    test_regex_utf8_set_decode_mode(REGEX_UTF8_FAKE_THROW_INT);
-    int search_unknown_result = cplat_regex_search(
-        regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &matched,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が未知例外を送出する状態で cplat_regex_search() を呼び出す。
 
     // Assert
     // [確認_異常系] - bad_alloc 時の cplat_regex_search() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -146,8 +146,40 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, iter_create_result);
     // [確認_異常系] - bad_alloc 時の cplat_regex_split() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, split_result);
+
+    // Arrange_2
+    // [状態] - cplat_internal_regex_utf8_decode() から std::regex_error を送出するように既定動作を設定する。
+    ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_decode(_, _, _, _))
+        .WillByDefault(Invoke(
+            [](const char *, std::size_t, std::wstring &, std::vector<std::size_t> &) -> bool
+            {
+                throw std::regex_error(std::regex_constants::error_stack);
+            }));
+
+    // Act_2
+    int search_regex_result = cplat_regex_search(
+        regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, &match, 1U, &matched,
+        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が regex_error を送出する状態で cplat_regex_search() を呼び出す。
+
+    // Assert_2
     // [確認_異常系] - regex_error 時の cplat_regex_search() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, search_regex_result);
+
+    // Arrange_3
+    // [状態] - cplat_internal_regex_utf8_decode() から未知例外を送出するように既定動作を設定する。
+    ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_decode(_, _, _, _))
+        .WillByDefault(Invoke(
+            [](const char *, std::size_t, std::wstring &, std::vector<std::size_t> &) -> bool
+            {
+                throw 1;
+            }));
+
+    // Act_3
+    int search_unknown_result = cplat_regex_search(
+        regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &matched,
+        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が未知例外を送出する状態で cplat_regex_search() を呼び出す。
+
+    // Assert_3
     // [確認_異常系] - 未知例外時の cplat_regex_search() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, search_unknown_result);
 
@@ -172,34 +204,52 @@ TEST_F(regexCoverageTest, replace_encode_failure_and_iter_position_past_end)
     // [状態確認] - cplat_regex_iter_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_regex_iter_create(regex, "a", 1U, CPLAT_REGEX_DEFAULT, &iter, nullptr));
 
+    // [状態] - cplat_internal_regex_utf8_encode() から false を返すように既定動作を設定する。
+    ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_encode(_, _)).WillByDefault(testing::Return(false));
+
     // Pre-Assert
 
     // Act
-    test_regex_utf8_set_encode_mode(REGEX_UTF8_FAKE_RETURN_FALSE);
     int encode_result = cplat_regex_replace(
         regex, "a", 1U, "x", CPLAT_REGEX_DEFAULT, buffer, sizeof(buffer), nullptr,
         nullptr); // [手順] - cplat_internal_regex_utf8_encode() が false を返す状態で cplat_regex_replace() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_internal_regex_utf8_encode() 失敗時の cplat_regex_replace() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, encode_result);
+
 #if !defined(CPLAT_REGEX_NO_EXCEPTIONS)
-    test_regex_utf8_set_encode_mode(REGEX_UTF8_FAKE_THROW_BAD_ALLOC);
+    // Arrange_2
+    // [状態] - cplat_internal_regex_utf8_encode() から bad_alloc を送出するように既定動作を設定する。
+    ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_encode(_, _))
+        .WillByDefault(Invoke(
+            [](const std::wstring &, std::string &) -> bool
+            {
+                throw std::bad_alloc();
+            }));
+
+    // Act_2
     int encode_throw_result = cplat_regex_replace(
         regex, "a", 1U, "x", CPLAT_REGEX_DEFAULT, buffer, sizeof(buffer), nullptr,
         nullptr); // [手順] - cplat_internal_regex_utf8_encode() が bad_alloc を送出する状態で cplat_regex_replace() を呼び出す。
-#endif            /* !CPLAT_REGEX_NO_EXCEPTIONS */
-    test_regex_utf8_set_encode_mode(REGEX_UTF8_FAKE_REAL);
+
+    // Assert_2
+    // [確認_異常系] - cplat_internal_regex_utf8_encode() の例外時の cplat_regex_replace() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, encode_throw_result);
+#endif /* !CPLAT_REGEX_NO_EXCEPTIONS */
+
+    // Arrange_3
+    utf8_mock_.bind_defaults();
     test_regex_iter_set_position(iter, 99U); // [状態] - 列挙位置を入力長より後ろへ進める。
+
+    // Act_3
     int next_result =
         cplat_regex_iter_next(iter, nullptr, 0U, &has_match,
                               nullptr); // [手順] - 終端を超えた位置を指定して cplat_regex_iter_next() を呼び出す。
     bool past_end = test_regex_find_next_rejects_position_past_end(
         regex); // [手順] - 空入力の位置 1 を指定して test_regex_find_next_rejects_position_past_end() を呼び出す。
 
-    // Assert
-    // [確認_異常系] - cplat_internal_regex_utf8_encode() 失敗時の cplat_regex_replace() の戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, encode_result);
-#if !defined(CPLAT_REGEX_NO_EXCEPTIONS)
-    // [確認_異常系] - cplat_internal_regex_utf8_encode() の例外時の cplat_regex_replace() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, encode_throw_result);
-#endif /* !CPLAT_REGEX_NO_EXCEPTIONS */
+    // Assert_3
     // [確認_正常系] - 終端超過位置の cplat_regex_iter_next() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, next_result);
     EXPECT_EQ(0, has_match); // [確認_正常系] - 終端超過位置の has_match が 0 であること。(一致が無いことの確認)

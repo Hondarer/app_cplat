@@ -27,9 +27,13 @@
 #include <string>
 #include <vector>
 
-namespace cplat
-{
-namespace regex_detail
+/*
+ * 内部関数は C リンケージとします。Linux と Windows の双方で、testfw の
+ * MOCK_WEAK_IMPL (Windows は装飾のない名前に対する /ALTERNATENAME) による
+ * mock への差し替えを成り立たせるためです。引数の C++ の型は参照で受け渡し、
+ * 戻り値は bool と size_t に限ります (MSVC の C4190 に当たりません)。
+ */
+extern "C"
 {
 
 /**
@@ -95,7 +99,6 @@ std::size_t cplat_internal_regex_offset_of_end(const std::wstring &units, const 
 bool cplat_internal_regex_index_of_offset(const std::vector<std::size_t> &offsets, std::size_t offset,
                                           std::size_t &index_out);
 
-} /* namespace regex_detail */
-} /* namespace cplat */
+} /* extern "C" */
 
 #endif /* CPLAT_REGEX_REGEX_UTF8_H */

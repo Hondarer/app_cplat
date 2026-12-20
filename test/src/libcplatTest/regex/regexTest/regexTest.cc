@@ -5,6 +5,7 @@
 #include <cplat/regex/regex.h>
 
 #include "regex.inject.h"
+#include "regexTestSupport.h"
 
 #include <cstring>
 #include <string>
@@ -13,6 +14,8 @@
 class regexTest : public Test
 {
   protected:
+    RegexTestUtf8Mock utf8_mock_;
+
     /* text のうち match が示す範囲を取り出す。 */
     std::string slice(const std::string &text, const cplat_regex_match &match)
     {

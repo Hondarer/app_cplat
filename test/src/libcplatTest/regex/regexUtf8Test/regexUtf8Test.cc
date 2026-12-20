@@ -5,12 +5,6 @@
 #include <string>
 #include <vector>
 
-using cplat::regex_detail::cplat_internal_regex_index_of_offset;
-using cplat::regex_detail::cplat_internal_regex_offset_of_begin;
-using cplat::regex_detail::cplat_internal_regex_offset_of_end;
-using cplat::regex_detail::cplat_internal_regex_utf8_decode;
-using cplat::regex_detail::cplat_internal_regex_utf8_encode;
-
 class regexUtf8Test : public Test
 {
 };
@@ -431,4 +425,63 @@ TEST_F(regexUtf8Test, decode_encode_cover_two_byte_and_boundary_units)
     EXPECT_TRUE(private_use_result);
     // [確認_正常系] - 終端索引に対する cplat_internal_regex_offset_of_end() の戻り値が astral_offsets.back() の戻り値と一致すること。
     EXPECT_EQ(astral_offsets.back(), end_index_offset);
+}
+
+// 非 null の空入力と複数バイト幅混在・2 バイト Latin-1 文字の写像を確認する
+TEST_F(regexUtf8Test, decode_handles_non_null_empty_mixed_widths_and_latin)
+{
+    // Arrange
+    const std::string empty = "";
+    const std::string mixed = u8"aあ\U0001F600z";
+    const std::string latin = u8"Ää";
+    std::wstring empty_units;
+    std::vector<std::size_t> empty_offsets;
+    std::wstring mixed_units;
+    std::vector<std::size_t> mixed_offsets;
+    std::wstring latin_units;
+    std::vector<std::size_t> latin_offsets;
+
+    // Pre-Assert
+
+    // Act
+    bool empty_result = cplat_internal_regex_utf8_decode(
+        empty.c_str(), empty.size(), empty_units,
+        empty_offsets); // [手順] - 非 null の空文字列を指定して cplat_internal_regex_utf8_decode() を呼び出す。
+    bool mixed_result = cplat_internal_regex_utf8_decode(
+        mixed.data(), mixed.size(), mixed_units,
+        mixed_offsets); // [手順] - 1、3、4 バイト文字が混在する文字列を指定して cplat_internal_regex_utf8_decode() を呼び出す。
+    bool latin_result = cplat_internal_regex_utf8_decode(
+        latin.data(), latin.size(), latin_units,
+        latin_offsets); // [手順] - 2 バイト Latin-1 文字 "Ää" を指定して cplat_internal_regex_utf8_decode() を呼び出す。
+
+    // Assert
+    // [確認_正常系] - 非 null の空入力に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    EXPECT_TRUE(empty_result);
+    EXPECT_TRUE(empty_units.empty()); // [確認_正常系] - empty_units.empty() の戻り値が true であること。
+    ASSERT_EQ((std::size_t)1, empty_offsets.size()); // [確認_正常系] - empty_offsets.size() の戻り値が 1 であること。
+    EXPECT_EQ((std::size_t)0, empty_offsets[0]);     // [確認_正常系] - empty_offsets[0] が 0 であること。
+    // [確認_正常系] - 混在文字列に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    EXPECT_TRUE(mixed_result);
+    ASSERT_EQ((std::size_t)5, mixed_units.size());   // [確認_正常系] - mixed_units.size() の戻り値が 5 であること。
+    EXPECT_EQ(L'a', mixed_units[0]);                 // [確認_正常系] - mixed_units[0] が L'a' であること。
+    EXPECT_EQ((wchar_t)0x3042, mixed_units[1]);      // [確認_正常系] - mixed_units[1] が 0x3042 であること。
+    EXPECT_EQ((wchar_t)0xD83D, mixed_units[2]);      // [確認_正常系] - mixed_units[2] が 0xD83D であること。
+    EXPECT_EQ((wchar_t)0xDE00, mixed_units[3]);      // [確認_正常系] - mixed_units[3] が 0xDE00 であること。
+    EXPECT_EQ(L'z', mixed_units[4]);                 // [確認_正常系] - mixed_units[4] が L'z' であること。
+    ASSERT_EQ((std::size_t)6, mixed_offsets.size()); // [確認_正常系] - mixed_offsets.size() の戻り値が 6 であること。
+    EXPECT_EQ((std::size_t)0, mixed_offsets[0]);     // [確認_正常系] - mixed_offsets[0] が 0 であること。
+    EXPECT_EQ((std::size_t)1, mixed_offsets[1]);     // [確認_正常系] - mixed_offsets[1] が 1 であること。
+    EXPECT_EQ((std::size_t)4, mixed_offsets[2]);     // [確認_正常系] - mixed_offsets[2] が 4 であること。
+    EXPECT_EQ((std::size_t)4, mixed_offsets[3]);     // [確認_正常系] - mixed_offsets[3] が 4 であること。
+    EXPECT_EQ((std::size_t)8, mixed_offsets[4]);     // [確認_正常系] - mixed_offsets[4] が 8 であること。
+    EXPECT_EQ((std::size_t)9, mixed_offsets[5]);     // [確認_正常系] - mixed_offsets[5] が 9 であること。
+    // [確認_正常系] - "Ää" に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
+    EXPECT_TRUE(latin_result);
+    ASSERT_EQ((std::size_t)2, latin_units.size());   // [確認_正常系] - latin_units.size() の戻り値が 2 であること。
+    EXPECT_EQ((wchar_t)0x00C4, latin_units[0]);      // [確認_正常系] - latin_units[0] が 0x00C4 であること。
+    EXPECT_EQ((wchar_t)0x00E4, latin_units[1]);      // [確認_正常系] - latin_units[1] が 0x00E4 であること。
+    ASSERT_EQ((std::size_t)3, latin_offsets.size()); // [確認_正常系] - latin_offsets.size() の戻り値が 3 であること。
+    EXPECT_EQ((std::size_t)0, latin_offsets[0]);     // [確認_正常系] - latin_offsets[0] が 0 であること。
+    EXPECT_EQ((std::size_t)2, latin_offsets[1]);     // [確認_正常系] - latin_offsets[1] が 2 であること。
+    EXPECT_EQ((std::size_t)4, latin_offsets[2]);     // [確認_正常系] - latin_offsets[2] が 4 であること。
 }

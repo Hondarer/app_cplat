@@ -53,12 +53,6 @@
 namespace
 {
 
-using cplat::regex_detail::cplat_internal_regex_index_of_offset;
-using cplat::regex_detail::cplat_internal_regex_offset_of_begin;
-using cplat::regex_detail::cplat_internal_regex_offset_of_end;
-using cplat::regex_detail::cplat_internal_regex_utf8_decode;
-using cplat::regex_detail::cplat_internal_regex_utf8_encode;
-
 /** 文字クラスを表すビット値。ASCII 範囲の定義のみを扱う。 */
 enum char_class_bit : unsigned int
 {
