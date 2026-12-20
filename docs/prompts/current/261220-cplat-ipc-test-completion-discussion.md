@@ -583,3 +583,57 @@ LADR-004 の決定と、残課題一覧の BL-002 の推奨される対応策へ
 **Related**
 
 [Q-004](#q-004-cplat-の-mock-の構成)、[Q-005](#q-005-mock_cplat-を-api-表方式へ移す案件)、[Q-006](#q-006-mock-自体のテストの規範)、[Q-009](#q-009-受入確認の範囲)
+
+### Q-011 mock_syslog の syslog が差し替えられない不具合の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+`mock_syslog` の恒久テスト (`mockSyslogTest`) で見つかった、`syslog()` を差し替えられない既存の不具合を、どう扱いますか。
+
+**Context**
+
+- 最終仕様は、`mock_syslog` の恒久テストが Linux で成功することを受入条件にしています。また、各 mock の動作そのものは変えないと決めています ([Q-010](#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期) の Assessment)。
+- 実装の結果、`mockSyslogTest` は 1 件中 0 件の成功でした。`LD_PRELOAD` で `libmock_syslog.so` を読み込んでも、`syslog()` が差し替わりません。
+- 原因は、makefw が共有ライブラリに `-fvisibility=hidden` を付けることです (`framework/makefw/makefiles/makelibsrc_c_cpp.mk` の 134〜138 行目)。`mock_syslog.c` の `syslog()` に公開の指定がないため、ライブラリの外から見えないシンボル (`LOCAL`) になっています。成果物の日付から、少なくとも 12 月 14 日から続いている不具合です。
+- 既存の利用者の `overrideSampleIntegrationTest` は、cplat の `SYSLOG_TEST_FD` の経路で出力を受けているため、この不具合が表に出ていませんでした。恒久テストを置く目的 (mock ライブラリ自身の不具合を見つけること) どおりに見つかった不具合です。
+- 失敗したテストを残したままコミットすると、CI が失敗します。そのため、この案件のコミットは、この Q の回答まで止めています。
+
+案ごとの変更の例:
+
+```c
+/* 案 A: mock_syslog.c の差し替え関数だけを公開する */
+__attribute__((visibility("default")))
+void syslog(int priority, const char *fmt, ...)
+```
+
+```make
+# 案 B: mock_syslog の makepart.mk で、このライブラリだけ既定の公開範囲に戻す
+CFLAGS += -fvisibility=default
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `mock_syslog.c` の `syslog()` に `__attribute__((visibility("default")))` を付けて、この案件で直します。理由を `see:` の根拠 URL とともにコメントに残し、`mockSyslogTest` と `overrideSampleIntegrationTest` が Linux で成功することを確かめます。
+- [ ] B: `mock_syslog` の `makepart.mk` で `-fvisibility=default` を指定し、ライブラリ全体を既定の公開範囲に戻して直します。
+- [ ] C: この案件では直さず、残課題に起票します。`mockSyslogTest` は、直すまでビルドの対象から外します。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 恒久テストで見つかった不具合をその場で直すこと、変更を差し替える関数だけに限ること、makefw の既定 (公開しないこと) を保つこと。  
+理由: 案 A は、`LD_PRELOAD` で差し替える関数だけを公開し、makefw が隠すほかのシンボルの扱いを変えません。`mock_syslog` が差し替えるのは `syslog()` の 1 つだけです。案 B は、makefw の既定に対するライブラリ単位の例外を増やし、`makepart.mk` の指定が makefw の `findstring` による判定と並ぶ順序に依存します。案 C は、壊れた mock を残し、恒久テストを置いた意味を失わせます。  
+重要な制約: 案 A と B は「mock の動作そのものは変えない」という決定の例外になります (公開範囲の修正であり、`syslog()` の処理は変えません)。決定 (LADR-004) と最終仕様の変更対象に、`framework/testfw/libsrc/mock_syslog/mock_syslog.c` を加えます。
+
+**Related**
+
+[Q-010](#q-010-api-表のない-mock-ライブラリの恒久テストを置く時期)

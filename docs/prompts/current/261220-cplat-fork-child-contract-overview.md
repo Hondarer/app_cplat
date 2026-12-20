@@ -40,7 +40,7 @@
     - ✅ 3.2. 受入条件と各規範との整合性の確認 (最終仕様の「受入条件と検証手順」)
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)。承認済み (2026-12-20 17:37)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (対象は最終仕様で確定)
-    - ⏸️ 4.1. `app/cplat/docs/account-session-manual-verification.md` の検証用サービスの整理 (BL-001、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス) の選択による)
+    - 🔁️ 4.1. `app/cplat/docs/account-session-manual-verification.md` の検証用サービスの整理 (BL-001、[Q-008](261220-cplat-fork-child-contract-discussion.md#q-008-account-session-の-m9-の検証用サービス) の選択による)
     - ⏸️ 4.2. `app/cplat/prod/libsrc/cplat/runtime/shutdown.c` と `app/cplat/prod/include/cplat/runtime/shutdown.h`、`app/cplat/prod/include_internal/cplat/runtime/shutdown_internal.h` の fork の子の契約の実装 ([Q-013](261220-cplat-fork-child-contract-discussion.md#q-013-fork-の子での内部の後始末の登録の結果) の `cplat_internal_cleanup_register()` を含む) (BL-002、[Q-001](261220-cplat-fork-child-contract-discussion.md#q-001-exec-しない-fork-の子と終了処理の状態の契約) から [Q-003](261220-cplat-fork-child-contract-discussion.md#q-003-fork-の子で使える-cplat-の関数の範囲) の選択による)
     - ⏸️ 4.3. `app/cplat/docs/prerequisites.md`、`app/cplat/docs/functional-spec/runtime.md`、`app/cplat/docs/api-cheatsheet.md` の同期 (BL-002)
     - ⏸️ 4.4. testfw の 2 つの main の死亡テストの方式の変更 ([Q-004](261220-cplat-fork-child-contract-discussion.md#q-004-linux-の死亡テストの子プロセスの起動方式) の選択による)
@@ -138,6 +138,7 @@
 | 2026-12-20 17:28 | 第 1 ゲートの再確認 | 6 観点がすべて確認済みで、未解決の Q がないことを確かめた。合意版は版 4 |
 | 2026-12-20 17:28 | 最終仕様の更新 | `cplat_internal_cleanup_register()` の子での拒否、`shutdown_internal.h` の `@retval`、shutdownTest の追加テスト、受入条件を反映。第 2 ゲートの承認待ち |
 | 2026-12-20 17:37 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3つの最終仕様を承認します。」)。作業 4 に着手する |
+| 2026-12-20 18:41 | 作業 4 の委譲 | 作業 4 の実装を agy (gemini-helium-high) に委譲。IPC のテストの補完と重なる testfw の文書は変更を保留させ、IPC の完了後にまとめ役が反映する |
 
 ## 反映と検証の記録
 
