@@ -40,19 +40,19 @@
     - ✅ 3.2. 受入条件と整合性の確認
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施
-    - 🔁️ 4.1. 変更前の `results.md`、`*.c.gcov.md`、スイート名とケース名の記録 (4.1 から 4.12 を agy の gemini-helium-high に委譲) ← **CURRENT**
-    - ⏸️ 4.2. `crt/fileTest/makepart.mk`、`fileTest.cc`、`fileFailureInjectionTest.cc` の取得と比較の確認の切り分け
-    - ⏸️ 4.3. `crt/pathIdentityTest/makepart.mk`、`pathIdentityTest.cc` の Windows の照会と後始末の分離
-    - ⏸️ 4.4. `crt/fileIdTest/makepart.mk` と `fileIdTest.cc` の直接試験の照合と補足、必要時の `crt/support/fileIdFake.c`、`crt/fileIdTestSupport.h` の作成
-    - ⏸️ 4.5. `prompt/pinnedPromptTest/makepart.mk`、`promptPlatformFake.c`、`pinned_prompt.inject.c`、`pinned_prompt.inject.h` の端末依存の切り分け
-    - ⏸️ 4.6. `pinnedPromptTest.cc`、`pinnedPromptCoverageTest.cc`、`pinnedPromptFailureTest.cc` の確認の分割
-    - ⏸️ 4.7. `pinnedPromptTestSupport.h`、`pinnedPromptResizeTest.cc`、`pinnedPromptCompletionKeysTest.cc`、`pinnedPromptCompletionWidthTest.cc` の入力と寸法の設定の照合
-    - ⏸️ 4.8. `prompt/promptPlatformTest/promptPlatformTest.cc` と `makepart.mk` の端末判定と寸法補正の確認
-    - ⏸️ 4.9. `prompt/promptLinuxTest/` の `promptLinuxTest.cc`、`promptLinuxFailureTest.cc`、`prompt_linux.inject.c`、`prompt_linux.inject.h`、`makepart.mk` の通知と入力停止の確認
-    - ⏸️ 4.10. `prompt/promptWindowsTest/` の `promptWindowsTest.cc`、`promptWindowsFailureTest.cc`、`prompt_windows.inject.c`、`prompt_windows.inject.h`、`makepart.mk` のコンソール操作の確認
-    - ⏸️ 4.11. 各 `makepart.mk` と補助コードへの理由の記録、`how-to-test.md` への反映要否の照合
-    - ⏸️ 4.12. 実行許可後の変更先ごとの局所ビルドとテスト、`.warn` と両 OS の結果の確認
-    - ⏸️ 4.13. `results.md` と `*.c.gcov.md` の比較、`makepart.mk` の重複と本番ソースの取り込みの走査、受入条件との照合
+    - ✅ 4.1. 変更前の `results.md`、`*.c.gcov.md`、スイート名とケース名の記録 (4.1 から 4.12 を agy の gemini-helium-high に委譲。cplat d5a425ba でコミット)
+    - ✅ 4.2. `crt/fileTest/makepart.mk`、`fileTest.cc`、`fileFailureInjectionTest.cc` の取得と比較の確認の切り分け
+    - ✅ 4.3. `crt/pathIdentityTest/makepart.mk`、`pathIdentityTest.cc` の Windows の照会と後始末の分離
+    - ✅ 4.4. `crt/fileIdTest/makepart.mk` と `fileIdTest.cc` の直接試験の照合と補足、必要時の `crt/support/fileIdFake.c`、`crt/fileIdTestSupport.h` の作成
+    - ✅ 4.5. `prompt/pinnedPromptTest/makepart.mk`、`promptPlatformFake.c`、`pinned_prompt.inject.c`、`pinned_prompt.inject.h` の端末依存の切り分け
+    - ✅ 4.6. `pinnedPromptTest.cc`、`pinnedPromptCoverageTest.cc`、`pinnedPromptFailureTest.cc` の確認の分割
+    - ✅ 4.7. `pinnedPromptTestSupport.h`、`pinnedPromptResizeTest.cc`、`pinnedPromptCompletionKeysTest.cc`、`pinnedPromptCompletionWidthTest.cc` の入力と寸法の設定の照合
+    - ✅ 4.8. `prompt/promptPlatformTest/promptPlatformTest.cc` と `makepart.mk` の端末判定と寸法補正の確認
+    - ✅ 4.9. `prompt/promptLinuxTest/` の `promptLinuxTest.cc`、`promptLinuxFailureTest.cc`、`prompt_linux.inject.c`、`prompt_linux.inject.h`、`makepart.mk` の通知と入力停止の確認
+    - ✅ 4.10. `prompt/promptWindowsTest/` の `promptWindowsTest.cc`、`promptWindowsFailureTest.cc`、`prompt_windows.inject.c`、`prompt_windows.inject.h`、`makepart.mk` のコンソール操作の確認
+    - ✅ 4.11. 各 `makepart.mk` と補助コードへの理由の記録、`how-to-test.md` への反映要否の照合
+    - ✅ 4.12. 実行許可後の変更先ごとの局所ビルドとテスト、`.warn` と両 OS の結果の確認 (Linux: 8 ディレクトリとも make test の rc=0。Windows: 8 ディレクトリとも成功、警告 0。Windows では TEST_SRCS から外した古い `file_id.c` の複製が make clean で消えず pathIdentityTest が 17/20 になったため、複製を消して再実行した)
+    - 🔁️ 4.13. `results.md` と `*.c.gcov.md` の比較、`makepart.mk` の重複と本番ソースの取り込みの走査、受入条件との照合 ← **CURRENT**
     - ⏸️ 4.14. 簡易 ADR (`lightadr.md`) の最終確認
     - ⏸️ 4.15. 残課題一覧 (`backlog.md`) の再構築と整理、BL-001 と BL-002 の最終状態の確認
 
@@ -149,6 +149,7 @@ Table: 案件の開始と質問の提示
 | 2026-12-20 11:32 | 回答の記録と版 7 | Q-017 と Q-018 は推奨の A です。Q-018 の補足で、可能な限り OS や言語の関数を mock にする方式が testfw の優先事項と示されたため、LADR-008 に記録しました。最終仕様の下書きの手直しを再開します |
 | 2026-12-20 11:42 | 最終仕様の作成 | grok が手直しし、まとめ役が決定との一致を確かめました。補助手順のファイル名と mock が返す具体値は、テストの内部の実装として最終仕様に含めていません。第 2 ゲートの承認を依頼します |
 | 2026-12-20 11:47 | 第 2 ゲートの承認と実装の委譲 | Tetsuo Honda が最終仕様を承認しました。4.1 から 4.12 を agy (gemini-helium-high) に委譲しました。共有の成果物 (cplat の prod、mock_cplat、公開と内部のヘッダー) の変更と make は、WSL の porter の回帰が終わってから始めます |
+| 2026-12-20 18:29 | 局所検証の完了 | Linux と Windows で 8 ディレクトリの局所テストを確認 (4.12)。Windows で TEST_SRCS から外したソースの複製が make clean で残る問題を見つけ、残課題一覧の BL-001 に記録した |
 
 ## 反映と検証の記録
 
