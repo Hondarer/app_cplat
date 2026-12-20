@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-11 07:50:06 JST
+最終更新日時: 2026-12-20 17:01:59 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261205-systemd-live-verification-overview.md` (全体管理文書)、`261205-systemd-live-verification-design.md` (最終仕様)、`261205-systemd-live-verification-discussion.md` (検討用 Markdown)、`261205-systemd-live-verification-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
-下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。
+下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。 継続案件 261220-lab-vm-verification (BL-002、BL-003、BL-004): `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-lightadr.md` (簡易 ADR)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。
 -->
 
@@ -24,9 +24,9 @@
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
 | BL-001 | S7 の gdb のノンストップ モードによる確認の不成立 | 作業中摘出 | 中 | 未着手 |
-| BL-002 | S2 の start-limit-hit が systemd 239 で示されない | 作業中摘出 | 低 | 未着手 |
-| BL-003 | 実機でのサスペンドとシャットダウンの取り消しでのインヒビター ロックの確認 | 過去 backlog からの転記 | 低 | 未着手 (機材待ち) |
-| BL-004 | Windows の SCM でのサービス基盤 API の実機確認 | 過去 backlog からの転記 | 中 | 未着手 |
+| BL-002 | S2 の start-limit-hit が systemd 239 で示されない | 作業中摘出 | 低 | 検討中 (継続案件 261220-lab-vm-verification) |
+| BL-003 | 実機でのサスペンドとシャットダウンの取り消しでのインヒビター ロックの確認 | 過去 backlog からの転記 | 低 | 検討中 (継続案件 261220-lab-vm-verification) |
+| BL-004 | Windows の SCM でのサービス基盤 API の実機確認 | 過去 backlog からの転記 | 中 | 検討中 (継続案件 261220-lab-vm-verification) |
 
 ## BL-001 S7 の gdb のノンストップ モードによる確認の不成立
 
@@ -63,7 +63,7 @@
 
 - **摘出契機**: 作業 4.3 (S2) の実施中に発覚しました。
 - **今回の見送り理由**: 合否の指標の変更は最終仕様の変更に当たり、簡易 ADR の LADR-013 により、この案件の中では切り替えません。
-- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P14 に割り当てました (状態: 未着手)。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P14 に割り当てました (状態: 未着手)。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。この案件で行うのは、S2 の systemd 252 での観察と結果の記録です。合否の指標の変更の合意は、この案件の決定に含まれていません。
 
 ### 影響範囲とリスク
 
@@ -85,7 +85,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (`app/general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-004 の (4))。
 - **今回の見送り理由**: 最終仕様で、WSL では実際のサスペンドを再現せず、シグナルの模擬で代替すると合意したためです。
-- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) で機材待ちとしました。実際のサスペンドができる Linux の実機または仮想マシンが用意できた時点で着手します (状態: 未着手 (機材待ち))。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) で機材待ちとしました。実際のサスペンドができる Linux の実機または仮想マシンが用意できた時点で着手します (状態: 未着手 (機材待ち))。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。
 
 ### 影響範囲とリスク
 
@@ -107,7 +107,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (`261130-cplat-service-backlog.md` の BL-001 の Windows の部分)。
 - **今回の見送り理由**: 簡易 ADR の LADR-011 により、Windows の SCM の確認はこの案件の対象外としました。管理者権限が要ります。
-- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。
 
 ### 影響範囲とリスク
 
