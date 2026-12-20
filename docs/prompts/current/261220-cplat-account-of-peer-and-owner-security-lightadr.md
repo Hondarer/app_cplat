@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-20 14:27:49 JST
+最終更新日時: 2026-12-20 18:04:15 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md`、`261220-cplat-account-of-peer-and-owner-security-discussion.md` (削除あり)
@@ -16,9 +16,9 @@
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-セキュリティの契約を所有する層) | セキュリティの契約を所有する層 | 2026-12-20 | [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層)、[Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲) |
 | [LADR-002](#ladr-002-windows-の-ipc-の経路) | Windows の IPC の経路 | 2026-12-20 | [Q-002](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-002-windows-のトランスポートの構成) |
-| [LADR-003](#ladr-003-接続相手の公開関数) | 接続相手の公開関数 | 2026-12-20 | [Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否) |
-| [LADR-004](#ladr-004-所有者限定の指定とセキュリティ記述子) | 所有者限定の指定とセキュリティ記述子 | 2026-12-20 | [Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式) |
-| [LADR-005](#ladr-005-bl-020-の-sid-の書式) | BL-020 の SID の書式 | 2026-12-20 | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い) |
+| [LADR-003](#ladr-003-接続相手の公開関数) | 接続相手の公開関数 | 2026-12-20 | [Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否)、[Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し) |
+| [LADR-004](#ladr-004-所有者限定の指定とセキュリティ記述子) | 所有者限定の指定とセキュリティ記述子 | 2026-12-20 | [Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形)、[Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象)、[Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式)、[Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式)、[Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) |
+| [LADR-005](#ladr-005-bl-020-の-sid-の書式) | BL-020 の SID の書式 | 2026-12-20 | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形)、[Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い)、[Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い) |
 | [LADR-006](#ladr-006-機能仕様受入確認実施の順序) | 機能仕様、受入確認、実施の順序 | 2026-12-20 | [Q-013](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-013-機能仕様の記載先)、[Q-014](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-014-受入確認の-os-範囲)、[Q-015](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-015-先行案件との実施順序) |
 | [LADR-007](#ladr-007-重なるファイルを変える-3-案件の実装の順序) | 重なるファイルを変える 3 案件の実装の順序 | 2026-12-20 | [Q-016](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-016-重なるファイルを変える-3-案件の実装の順序) |
 
@@ -34,7 +34,7 @@
 ### 得られた事実
 
 - BL-002 と BL-003 は「公開関数がない」という症状です。 ([Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層) の Context)
-- [Q-001](#q-001-セキュリティ契約を所有する層) の表の 7 か所です。 ([Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲) の Context)
+- [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層) の表の 7 か所です。 ([Q-009](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-009-libcplat-の内部の重複の移行範囲) の Context)
 
 ### 決定
 
@@ -84,12 +84,13 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 
 - 対策元の BL-002 は「PID を指定した取得」と「ソケットの接続相手の取得」の 2 つを挙げています。 ([Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準) の Context)
 - `cplat/account/account.h` は `base/` だけに依存し、`cplat/net/socket.h` は `base/` と `clock/` だけに依存します。 ([Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置) の Context)
-- [Q-001](#q-001-セキュリティ契約を所有する層) の A では、`cplat_ipc` の相手の確認は「現在のユーザーの取得、相手の取得、`cplat_account_id_equals` の比較」の 3 呼び出しで、トランスポートに依存しない共有のコード (`ipc_server.c`、`ipc_client.c` の側) に 1 か所だけ置けます。 ([Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否) の Context)
+- [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層) の A では、`cplat_ipc` の相手の確認は「現在のユーザーの取得、相手の取得、`cplat_account_id_equals` の比較」の 3 呼び出しで、トランスポートに依存しない共有のコード (`ipc_server.c`、`ipc_client.c` の側) に 1 か所だけ置けます。 ([Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否) の Context)
+- cplat の `net` は IPv4 のソケットだけを作り、Windows ではこの関数に渡せるローカル ソケットが cplat の中にありません (`prod/include/cplat/net/socket.h` の 4 行目と 114 行目)。`app/cplat/docs/platform-abstraction-guideline.md` の 292〜296 行目は、公開面そのものが片側専用の場合はヘッダー全体を `PLATFORM_*` で囲うと定めています。 ([Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し) の Context)
 
 ### 決定
 
 - 接続相手のアカウントを得る公開関数の基準: 接続のハンドルを基準にする関数だけを公開し、PID を引数に取る公開関数は作らない。
-- 接続相手の関数と所有者限定の生成の配置: 操作の対象のカテゴリ (`net`、Windows 専用の `net/named_pipe_windows.h`、`sync`) に置く。
+- 接続相手の関数と所有者限定の生成の配置: 操作の対象のカテゴリ (`net`、`sync`) に置く。ソケットの接続相手の関数は Linux 専用の `net/socket_linux.h` に `cplat_socket_linux_get_peer_account` として置き (ヘッダー全体を `PLATFORM_LINUX` で囲う)、名前付きパイプの関数は Windows 専用の `net/named_pipe_windows.h` に置く。共通の `net/socket.h` には接続相手の関数を置かない。
 - 同一ユーザー確認の便利関数の要否: 加えない。`cplat_ipc` の共有のコードで取得と比較を組み合わせる。
 
 ### 経緯
@@ -99,6 +100,7 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 | 2026-12-20 14:21 | [Q-003](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-003-接続相手のアカウントを得る公開関数の基準) | A | なし | 新規に決定 |
 | 2026-12-20 14:21 | [Q-004](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-004-接続相手の関数と所有者限定の生成の配置) | A | なし | 新規に決定 |
 | 2026-12-20 14:21 | [Q-012](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-012-同一ユーザー確認の便利関数の要否) | A | なし | 新規に決定 |
+| 2026-12-20 18:04 | [Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し) | B | なし | Q-004 の決定のうち、ソケットの接続相手の関数の配置を共通の `net/socket.h` から Linux 専用の `net/socket_linux.h` (`cplat_socket_linux_get_peer_account`) へ改めた |
 
 ## LADR-004 所有者限定の指定とセキュリティ記述子
 
@@ -112,15 +114,20 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 ### 得られた事実
 
 - `cplat_ipc_internal_win_make_owner_security` (`ipc_win_security.c` 71〜132 行) は `SECURITY_ATTRIBUTES` と記述子を返し、呼び出し側が `LocalFree` で解放します (`ipc_transport_pipe_windows.c` 1120 行、`ipc_transport_unix_windows.c` 1408 行)。 ([Q-005](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-005-所有者限定の公開の形) の Context)
-- [Q-001](#q-001-セキュリティ契約を所有する層) の表のとおり、`crt/file.c` は実行ユーザー、`SY`、`BA`、`cplat_ipc` のパイプは実行ユーザーと `SY`、ミューテックスは実行ユーザーだけです。 ([Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象) の Context)
+- [Q-001](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-001-セキュリティ契約を所有する層) の表のとおり、`crt/file.c` は実行ユーザー、`SY`、`BA`、`cplat_ipc` のパイプは実行ユーザーと `SY`、ミューテックスは実行ユーザーだけです。 ([Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象) の Context)
 - `acquire_instance_mutex` (`ipc_transport_unix_windows.c` 1364〜1425 行) は `Global\cplat-ipc-<SID とアドレスのハッシュ>` のミューテックスで排他します。 ([Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式) の Context)
 - `crt/file.c` と `ipc_win_security.c` は SID を文字列にして SDDL (`D:P(A;;GA;;;%s)` など) を作り、`ConvertStringSecurityDescriptorToSecurityDescriptorW` で変換します。 ([Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式) の Context)
+- 名前付きパイプの経路は最初のインスタンスにだけ `FILE_FLAG_FIRST_PIPE_INSTANCE` を付け、その作成が `ERROR_ACCESS_DENIED` で失敗すると `CPLAT_ERR_BUSY` を返します (`ipc_transport_pipe_windows.c` の 624〜628 行目と 1098〜1106 行目)。名前付きパイプには親ディレクトリがなく、Q-007 の方式はそのままでは適用できません。 ([Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他) の Context)
+- 現行の内部の作成は `PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED`、`PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS`、`PIPE_UNLIMITED_INSTANCES`、送受信のバッファー 65536 [byte]、既定の待機時間 0、継承しない属性で `CreateNamedPipeU` を呼びます (`ipc_transport_pipe_windows.c` の 1091〜1125 行目)。 ([Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数) の Context)
+- `cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` は `identity` と `lock` だけを受け取り、Linux はロック ファイルを権限 0666 (umask の適用前) で、Windows は既定の ACL で作ります。製品の利用者は `trace_file.c` と `sample_filter_share_region.c` の 2 か所です。 ([Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) の Context)
 
 ### 決定
 
 - 所有者限定の公開の形: 生成する関数の「所有者限定」の指定にする (`CPLAT_FILE_OPEN_OWNER_ONLY` と同じ形)。
 - 所有者限定の DACL の許可対象: 実行ユーザー、`SY`、`BA` に統一し、昇格の経路は別の設定として残す。
-- Windows の二重起動の排他の方式: 親ディレクトリのロック ファイルを、所有者限定の指定を足した `cplat_interprocess_lock` で排他する。
+- Windows の二重起動の排他の方式: 名前付きパイプの最初のインスタンスの `FILE_FLAG_FIRST_PIPE_INSTANCE` だけで排他し、作成が `ERROR_ACCESS_DENIED` なら `CPLAT_ERR_BUSY` を返す。ミューテックスやロック ファイルは使わない。
+- 名前付きパイプの作成関数の引数: `cplat_named_pipe_create(const char *name, uint32_t flags, HANDLE *pipe_out, cplat_error *detail_out)` とし、`flags` は `CPLAT_NAMED_PIPE_OWNER_ONLY` と `CPLAT_NAMED_PIPE_FIRST_INSTANCE`。ほかの値は現行の内部の作成と同じ値に固定する。未定義のビットは `CPLAT_ERR_INVALID_ARGUMENT`。
+- プロセス間ロックへの所有者限定の指定: `cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` に `unsigned int flags` を加え (破壊的な変更)、`CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を定義する。既存の 2 か所は 0 を渡す。既存のファイルの扱い、ディスクリプターの扱い、未定義のビットの扱いは確認中。
 - セキュリティ記述子の構築方式: バイナリの ACL で組み立て、SID の文字列化を経ない。
 
 ### 経緯
@@ -131,6 +138,9 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 | 2026-12-20 14:21 | [Q-006](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-006-所有者限定の-dacl-の許可対象) | A | なし | 新規に決定 |
 | 2026-12-20 14:21 | [Q-007](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-007-windows-の二重起動の排他の方式) | A | なし | 新規に決定 |
 | 2026-12-20 14:21 | [Q-008](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-008-セキュリティ記述子の構築方式) | A | なし | 新規に決定 |
+| 2026-12-20 18:04 | [Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他) | A | なし | Windows の二重起動の排他の方式を置き換えた。Q-007 は Q-002 で A または C を選んだ場合の質問で、Q-002 の B により前提が成り立たないため、Q-007 の A (親ディレクトリのロック ファイル) の決定を取り消した |
+| 2026-12-20 18:04 | [Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数) | A | なし | 名前付きパイプの作成関数の引数を追加 |
+| 2026-12-20 18:04 | [Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) | A (推奨は C) | なし | プロセス間ロックへの所有者限定の指定を追加。未確定の細部は [Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い)、[Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) で確認 |
 
 ## LADR-005 BL-020 の SID の書式
 
@@ -150,6 +160,7 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 
 - BL-020 を扱う案件と確認の形: この案件で、`accountIdTest` の Windows の節に `ConvertSidToStringSidW` を基準値とする恒久テストを追加する。
 - SID の書式が Windows と異なる場合の扱い: `account_id_format` を `ConvertSidToStringSidW` の出力に合わせ、恒久テストで一致を保つ。
+- 識別子権限が 2^32 以上の SID を Windows が拒否した場合の扱い: cplat の書式は MS-DTYP 2.4.2.1 の文法のまま保つ。恒久テストは、OS が合成 SID を作成して文字列化できれば OS の出力と、拒否すれば文法による期待値と比べ、どちらの経路かを結果に出す。
 
 ### 経緯
 
@@ -157,6 +168,7 @@ Windows には Unix ドメイン ソケットと名前付きパイプの 2 つ�
 | --- | --- | --- | --- | --- |
 | 2026-12-20 14:21 | [Q-010](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-010-bl-020-を扱う案件と確認の形) | A | なし | 新規に決定 |
 | 2026-12-20 14:21 | [Q-011](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-011-sid-の書式が-windows-と異なる場合の扱い) | A | なし | 新規に決定 |
+| 2026-12-20 18:04 | [Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い) | A | なし | Windows が拒否した場合の扱いを追加 |
 
 ## LADR-006 機能仕様、受入確認、実施の順序
 

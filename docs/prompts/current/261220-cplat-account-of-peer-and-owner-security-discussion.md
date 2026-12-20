@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-20 17:41:00 JST
+最終更新日時: 2026-12-20 18:04:15 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md` (削除あり)
@@ -923,7 +923,7 @@ A を選択しました (推奨の案です)。補足はありません。ほか
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -956,12 +956,15 @@ Windows の `cplat_ipc` を名前付きパイプだけにした後、同じ宛�
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `FILE_FLAG_FIRST_PIPE_INSTANCE` だけで排他します。
-- [ ] B: 加えて、ユーザーごとのディレクトリのロック ファイルで排他します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `FILE_FLAG_FIRST_PIPE_INSTANCE` だけで排他します。
+- ➖ B: 加えて、ユーザーごとのディレクトリのロック ファイルで排他します。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 17:53:32 JST 以前 (検討用 Markdown の更新時刻)
 
 **Recommendation**
 
@@ -969,6 +972,10 @@ Windows の `cplat_ipc` を名前付きパイプだけにした後、同じ宛�
 優先した基準: 両 OS の対称 (OS の名前の空間で排他する) と、最終像の簡素さを優先しました。  
 理由: A は、Linux の抽象名前空間の `bind()` と同じく、通信の名前そのものの作成で排他します。ロック ファイルと別の名前空間の整合を保つ処理が要りません。B のロック ファイルは、ほかのユーザーが先にパイプ名を作る妨害を防げず (パイプの作成は B でも失敗します)、ファイルの残骸の扱いが新たに生じます。  
 重要な制約: A でも B でも、ほかのユーザーによる起動の妨害 (サービスの拒否) は残ります。接続の拒否 (なりすましの防止) は、両側の相手の確認が担います。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。[Q-002](#q-002-windows-のトランスポートの構成) の B (Windows は名前付きパイプだけ) と整合します。[Q-007](#q-007-windows-の二重起動の排他の方式) は Q-002 で A または C を選んだ場合の質問で、B を選んだため前提が成り立たず、Q-007 の A (親ディレクトリのロック ファイル) は決定として適用しません。簡易 ADR の LADR-004 の「Windows の二重起動の排他の方式」を、この回答で置き換えます。反映先は LADR-004 です。
 
 **Related**
 
@@ -978,7 +985,7 @@ Windows の `cplat_ipc` を名前付きパイプだけにした後、同じ宛�
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1037,13 +1044,16 @@ CPLAT_EXPORT int CPLAT_API cplat_named_pipe_create(const cplat_named_pipe_option
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 名前、フラグ (`CPLAT_NAMED_PIPE_OWNER_ONLY` と `CPLAT_NAMED_PIPE_FIRST_INSTANCE`)、`pipe_out`、`detail_out` を受け取り、ほかの値は内部で固定します。
-- [ ] B: `CreateNamedPipeW` の各値を受け取る薄いラッパーにし、`PIPE_REJECT_REMOTE_CLIENTS` だけを強制します。
-- [ ] C: オプションの構造体で受け取ります。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 名前、フラグ (`CPLAT_NAMED_PIPE_OWNER_ONLY` と `CPLAT_NAMED_PIPE_FIRST_INSTANCE`)、`pipe_out`、`detail_out` を受け取り、ほかの値は内部で固定します。
+- ➖ B: `CreateNamedPipeW` の各値を受け取る薄いラッパーにし、`PIPE_REJECT_REMOTE_CLIENTS` だけを強制します。
+- ➖ C: オプションの構造体で受け取ります。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 17:53:32 JST 以前 (検討用 Markdown の更新時刻)
 
 **Recommendation**
 
@@ -1052,15 +1062,19 @@ CPLAT_EXPORT int CPLAT_API cplat_named_pipe_create(const cplat_named_pipe_option
 理由: 現行の利用者は `cplat_ipc` だけで、固定の値はすべて現行と同じです。最初のインスタンスかどうかだけが呼び出しごとに変わるため、フラグで表せます。B は、継承や同期の入出力などの OS の値を利用側へ出し、誤った組み合わせを公開関数が検査する負担が生じます。C は、現時点で利用者のない項目を公開することになります。  
 重要な制約: A で将来バッファーの大きさなどを変える場合は、関数を加えるか破壊的な変更になります。未定義のビットは `CPLAT_ERR_INVALID_ARGUMENT` とします。
 
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。[Q-005](#q-005-所有者限定の公開の形) (生成する関数の指定) と [Q-006](#q-006-所有者限定の-dacl-の許可対象) (実行ユーザー、`SY`、`BA`) に整合し、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他) の A は `CPLAT_NAMED_PIPE_FIRST_INSTANCE` で実現します。推奨の重要な制約に記した「未定義のビットは `CPLAT_ERR_INVALID_ARGUMENT`」も、この関数の契約に含めます。反映先は LADR-004 です。
+
 **Related**
 
-[Q-005](#q-005-所有者限定の公開の形)、[Q-006](#q-006-所有者限定の-dacl-の許可対象)、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他)
+[Q-005](#q-005-所有者限定の公開の形)、[Q-006](#q-006-所有者限定の-dacl-の許可対象)、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-024](#q-024-ロックの-flags-の未定義のビットの扱い)
 
 ### Q-019 プロセス間ロックへの所有者限定の指定
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1102,13 +1116,16 @@ CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_open_owner_only(const char 
 
 選択方式: 単一選択
 
-- [ ] A: 2 つの open に `unsigned int flags` を加え、`CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を定義します (破壊的な変更。既存の 2 か所は 0 を渡します)。
-- [ ] B: 所有者限定の別の関数 (`_open_owner_only`) を加えます。
-- [ ] C: (推奨) この案件では加えず、ロック ファイルの権限の弱点を残課題一覧に記録します。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: 2 つの open に `unsigned int flags` を加え、`CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を定義します (破壊的な変更。既存の 2 か所は 0 を渡します)。
+- ➖ B: 所有者限定の別の関数 (`_open_owner_only`) を加えます。
+- ➖ C: (推奨) この案件では加えず、ロック ファイルの権限の弱点を残課題一覧に記録します。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 17:53:32 JST 以前 (検討用 Markdown の更新時刻)
 
 **Recommendation**
 
@@ -1117,15 +1134,23 @@ CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_open_owner_only(const char 
 理由: Q-017 で A を選ぶと、この案件の IPC はロックを使いません。ロック ファイルの権限は、ローテーションのロックとサンプルの利用者に共通する既存の弱点で、ロック ファイルを置くディレクトリの権限との関係も含めた判断が要ります。この案件の変更と切り離して記録すれば、別の案件で利用者ごとの影響を確かめて決められます。  
 重要な制約: Q-017 で B を選ぶ場合は、ロックに所有者限定の指定が必要になるため、C は成り立ちません (A か B から選んでください)。理想の最終形を優先して既存の弱点もこの案件で直す場合は A です。
 
+**Assessment**
+
+A を選択しました (推奨は C でした)。補足はありません。[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他) の A により、この案件の IPC はプロセス間ロックを使いません。所有者限定の指定は、IPC のためではなく、ロック ファイルの権限の弱点を公開 API で直せるようにする変更としてこの案件で行います。選択肢の記載どおり、既存の 2 か所 (`trace_file.c` のローテーションのロックと、`sample_filter_share_region.c` の共有領域のロック) は 0 を渡します。どちらも、ロックで守る対象 (ログ ファイル、`cplat_mmap` の領域のファイル) を所有者限定で作っておらず、ロックだけを所有者限定にする理由がないため、0 は対象と矛盾しません (`trace_file.c` の `open_file` は `CPLAT_FILE_OPEN_OWNER_ONLY` を指定しません)。
+
+所有者限定の作成の内容は、既存の決定から一意に決まると判断しました。Linux は `CPLAT_FILE_OPEN_OWNER_ONLY` と同じくモード 0600 で作成し、作成後に 0600 へ設定し直して確かめます (`crt/file.c` の 163〜193 行目)。Windows は [Q-006](#q-006-所有者限定の-dacl-の許可対象) の A (実行ユーザー、`SY`、`BA` に統一) と [Q-008](#q-008-セキュリティ記述子の構築方式) の A (バイナリの ACL) により、継承しない DACL で 3 者に `FILE_ALL_ACCESS` を許可します (ロック ファイルはファイルのため、ファイルの許可と同じです)。
+
+一方、次の 3 点は回答から一意に決まらないため、新しい Q で確かめます。既存のロック ファイルが所有者限定でない場合の扱い ([Q-022](#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い))、ディスクリプターの受け渡しでの所有者限定の扱い ([Q-023](#q-023-ディスクリプターから開くロックの所有者限定の扱い))、`flags` の未定義のビットの扱い ([Q-024](#q-024-ロックの-flags-の未定義のビットの扱い)) です。Q-019 の選択そのものは明確なため、解決済みとします。反映先は LADR-004 です。
+
 **Related**
 
-[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-007](#q-007-windows-の二重起動の排他の方式)、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他)
+[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)、[Q-007](#q-007-windows-の二重起動の排他の方式)、[Q-017](#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-022](#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)、[Q-023](#q-023-ディスクリプターから開くロックの所有者限定の扱い)、[Q-024](#q-024-ロックの-flags-の未定義のビットの扱い)
 
 ### Q-020 識別子権限が 2 の 32 乗以上の SID を Windows が拒否した場合の扱い
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1169,13 +1194,16 @@ else
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) cplat の現行の書式 (MS-DTYP 2.4.2.1) を保ちます。恒久テストは、OS が変換できれば OS の出力と、拒否すれば文法による期待値と比べ、どちらの経路かを結果に出します。
-- [ ] B: cplat も 2^32 以上の識別子権限を `CPLAT_ERR_INVALID_ARGUMENT` で拒否します (`accountIdTest.cc` の 1030 行目と 1055 行目のテストを改めます)。
-- [ ] C: Windows での実測まで保留します。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) cplat の現行の書式 (MS-DTYP 2.4.2.1) を保ちます。恒久テストは、OS が変換できれば OS の出力と、拒否すれば文法による期待値と比べ、どちらの経路かを結果に出します。
+- ➖ B: cplat も 2^32 以上の識別子権限を `CPLAT_ERR_INVALID_ARGUMENT` で拒否します (`accountIdTest.cc` の 1030 行目と 1055 行目のテストを改めます)。
+- ➖ C: Windows での実測まで保留します。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 17:53:32 JST 以前 (検討用 Markdown の更新時刻)
 
 **Recommendation**
 
@@ -1183,6 +1211,10 @@ else
 優先した基準: 公式の文法との一致と、実測の結果に左右されない仕様の確定を優先しました。  
 理由: SID の文字列の書式は MS-DTYP が定めており、Windows の実装が一部の値を扱えなくても、cplat の出力は文法として正しいままです。A なら、実測の前に仕様とテストを確定でき、どちらの結果でもテストが成り立ちます。B は、文法上は正しい SID を cplat だけが受け付けなくなり、既存の往復のテストを壊します。C は、最終仕様の未確定を実装の後まで残します。  
 重要な制約: A のテストは、OS の結果で比較の基準が変わります。`app/cplat/docs/platform-abstraction-guideline.md` の「非対応環境のテストはテストそのものを無視する」とは異なり、テスト自体は両方の経路で成否を判定します。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。[Q-010](#q-010-bl-020-を扱う案件と確認の形) の A (恒久テストの追加) と [Q-011](#q-011-sid-の書式が-windows-と異なる場合の扱い) の A (OS の出力に合わせる) に、OS が拒否した場合の扱いを加えるもので、矛盾しません。OS が変換できた場合は Q-011 の A のとおり OS の出力に合わせ、拒否した場合は MS-DTYP 2.4.2.1 の文法による期待値と比べます。反映先は LADR-005 です。
 
 **Related**
 
@@ -1192,7 +1224,7 @@ else
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -1228,12 +1260,15 @@ CPLAT_EXPORT int CPLAT_API cplat_socket_linux_get_peer_account(cplat_socket sock
 
 選択方式: 単一選択
 
-- [ ] A: 決定どおり、共通の `net/socket.h` に `cplat_socket_get_peer_account` を置きます。
-- [ ] B: (推奨) Linux 専用の `cplat/net/socket_linux.h` に `cplat_socket_linux_get_peer_account` として置きます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: 決定どおり、共通の `net/socket.h` に `cplat_socket_get_peer_account` を置きます。
+- ✅ B: (推奨) Linux 専用の `cplat/net/socket_linux.h` に `cplat_socket_linux_get_peer_account` として置きます。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 17:53:32 JST 以前 (検討用 Markdown の更新時刻)
 
 **Recommendation**
 
@@ -1242,6 +1277,184 @@ CPLAT_EXPORT int CPLAT_API cplat_socket_linux_get_peer_account(cplat_socket sock
 理由: B では、接続相手の取得は Linux の `socket_linux.h` と Windows の `named_pipe_windows.h` の 2 つの OS 専用ヘッダーに分かれ、どちらも呼べば必ず働く関数になります。共通の `socket.h` は `account.h` を取り込む必要がなくなり、Q-004 の Context にある既存の依存 (`base/` と `clock/` だけ) が保たれます。A は、Windows で必ず失敗する関数を共通面に置くことになります。  
 重要な制約: B を選ぶと、Q-004 の A の一部 (`cplat/net/socket.h` への配置) を改めます。最終仕様の公開ヘッダーの一覧、exportTest の `CPLAT_EXPORT_TABLE_COMMON` への登録 (最終仕様の 224 行目)、mock_cplat も Linux 専用の扱いに改めます。
 
+**Assessment**
+
+B を選択しました (推奨の案です)。補足はありません。解決済みの [Q-004](#q-004-接続相手の関数と所有者限定の生成の配置) の A のうち、ソケットの接続相手の関数の配置 (`cplat/net/socket.h`) だけを改め、Linux 専用の `cplat/net/socket_linux.h` に `cplat_socket_linux_get_peer_account` として置きます。Q-004 の「操作の対象のカテゴリ (`net`) に置く」は保たれ、[Q-003](#q-003-接続相手のアカウントを得る公開関数の基準) の A (接続のハンドルを基準にする) とも矛盾しません。共通の `socket.h` は `account.h` を取り込まなくなります。exportTest は Linux の `CPLAT_EXPORT_TABLE_PLATFORM` に登録し、mock_cplat も Linux 専用の扱いにします。反映先は LADR-003 です。
+
 **Related**
 
 [Q-002](#q-002-windows-のトランスポートの構成)、[Q-003](#q-003-接続相手のアカウントを得る公開関数の基準)、[Q-004](#q-004-接続相手の関数と所有者限定の生成の配置)
+
+### Q-022 所有者限定で開く既存のロック ファイルが所有者限定でない場合の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+`CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を指定した `cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` で、指定したパスにすでにあるロック ファイルが所有者限定でない場合、どう扱いますか。
+
+**Context**
+
+- **経緯と背景**: [Q-019](#q-019-プロセス間ロックへの所有者限定の指定) の A で、2 つの open に所有者限定の指定を加えることになりました。ロック ファイルは、同じロックに参加する複数のプロセスが同じパスを開くため、多くの呼び出しは既存のファイルを開きます。前例の `CPLAT_FILE_OPEN_OWNER_ONLY` は新規作成 (`CPLAT_FILE_OPEN_CREATE_NEW`) との併用が必須で、既存のファイルを開く場合がありません ([file.h](../../../prod/include/cplat/crt/file.h) の 57〜65 行目)。このため、既存のファイルの扱いに前例がありません。
+- **確かめた事実**:
+    - Linux は `open(identity, O_RDWR | O_CREAT | O_CLOEXEC, 0666)` で、作成と既存のファイルを区別せずに開きます ([sync_linux.c](../../../prod/libsrc/cplat/sync/sync_linux.c) の 32 行目と 1204 行目)。Windows は `CreateFileU(..., OPEN_ALWAYS, ...)` です ([sync_windows.c](../../../prod/libsrc/cplat/sync/sync_windows.c) の 930 行目と 975 行目)。
+    - `cplat_file_open` の所有者限定は、作成した後に Linux では `fstat` で権限ビットが 0600 かつ所有者が実効ユーザーであることを、Windows では DACL を読み直して確かめ、確かめられない場合は作成したファイルを削除して失敗を返します ([file.c](../../../prod/libsrc/cplat/crt/file.c) の 163〜193 行目と 332〜344 行目)。
+    - 2 つの open は `detail_out` を持たず、現在の結果コードは `CPLAT_OK`、`CPLAT_ERR_INVALID_ARGUMENT`、`CPLAT_ERR_OUT_OF_MEMORY`、`CPLAT_ERR_UNKNOWN` です ([sync.h](../../../prod/include/cplat/sync/sync.h) の 361〜378 行目)。
+- **起こりうる場面**: 所有者限定の指定を加える前の版や、指定なしで開いたほかのプロセスが作ったロック ファイル (Linux で 0644 など) が残っている場合と、ほかのユーザーが同じパスに先にファイルを作った場合です。
+- **各案の具体例** (いずれも、新規に作成した場合は Linux で 0600、Windows で実行ユーザー、`SY`、`BA` だけを許可する継承しない DACL で作り、作成後に確かめます):
+
+```text
+案 A (推奨): 開いた記述子またはハンドルで確かめ、所有者限定でなければファイルを変えずに失敗する
+  Linux:   fstat で、通常のファイル、所有者が実効ユーザー、グループとその他の権限ビットがすべて 0 を確かめる
+  Windows: 所有者が実行ユーザーで、DACL が継承せず実行ユーザー、SY、BA の許可だけであることを確かめる
+  満たさない場合: ファイルを閉じて CPLAT_ERR_PERMISSION_DENIED。ファイルは削除も変更もしない
+  利用者への影響: 古い権限のロック ファイルが残っていると、利用者が削除するまで開けない
+```
+
+```text
+案 B: 自分が所有者なら権限を所有者限定へ直してから確かめ、ほかのユーザーが所有者なら失敗する
+  Linux:   所有者が実効ユーザーなら fchmod(fd, 0600)。所有者が異なれば CPLAT_ERR_PERMISSION_DENIED
+  Windows: 所有者が実行ユーザーなら SetSecurityInfo で DACL を置き換える。所有者が異なれば CPLAT_ERR_PERMISSION_DENIED
+  利用者への影響: 古い権限のロック ファイルは自動で直る。指定なしで同じファイルを開いている
+                  ほかのユーザーのプロセスがあれば、権限を直した後は開き直せなくなる
+```
+
+```text
+案 C: 新規に作成した場合だけ保護し、既存のファイルは確かめずに開く
+  利用者への影響: 互換性は最も高いが、ほかのユーザーが先に作ったファイルでもロックに参加でき、所有者限定を保証できない
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) 開いた記述子またはハンドルで確かめ、所有者限定でなければファイルを変えずに `CPLAT_ERR_PERMISSION_DENIED` を返します。
+- [ ] B: 自分が所有者なら権限を所有者限定へ直してから確かめ、ほかのユーザーが所有者なら `CPLAT_ERR_PERMISSION_DENIED` を返します。
+- [ ] C: 新規に作成した場合だけ保護し、既存のファイルは確かめずに開きます。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全 (指定したときは必ず所有者限定を保証する) と、`cplat_file_open` の所有者限定の「確かめて、満たさなければ失敗する」形との一致を優先しました。  
+理由: A は、パスではなく開いた記述子とハンドルで確かめるため、確かめた後にファイルを差し替えられる隙がありません。ほかのプロセスが使っているファイルを書き換えないため、失敗の影響は呼び出したプロセスだけに留まります。B は古いファイルを自動で直せますが、ほかのプロセスが開いているファイルの権限をライブラリが黙って変えます。C は、所有者限定を指定しても保証されない場合が残ります。現在、所有者限定を指定する製品の利用者はなく (既存の 2 か所は 0 を渡します)、A の「古いファイルが残ると開けない」影響を受ける利用者はいません。  
+重要な制約: A と B では、2 つの open の結果コードに `CPLAT_ERR_PERMISSION_DENIED` が加わります。ファイル システムが権限を保持できない場合の結果コード (`cplat_file_open` は `CPLAT_ERR_UNSUPPORTED`) も、同じに扱う前提です。
+
+**Related**
+
+[Q-019](#q-019-プロセス間ロックへの所有者限定の指定)、[Q-006](#q-006-所有者限定の-dacl-の許可対象)、[Q-023](#q-023-ディスクリプターから開くロックの所有者限定の扱い)
+
+### Q-023 ディスクリプターから開くロックの所有者限定の扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+所有者限定で開いたロックをエクスポートしたディスクリプターから、`cplat_interprocess_lock_import_descriptor` と `cplat_interprocess_rwlock_import_descriptor` で開く場合、所有者限定をどう扱いますか。
+
+**Context**
+
+- **経緯と背景**: [Q-019](#q-019-プロセス間ロックへの所有者限定の指定) の A で open に `flags` を加えますが、ディスクリプターを経由する経路の扱いは決まっていません。
+- **確かめた事実**:
+    - インポートは、ディスクリプターから identity (ロック ファイルのパス) だけを取り出し、open と同じ内部関数でパスを開き直します ([sync_linux.c](../../../prod/libsrc/cplat/sync/sync_linux.c) の 773〜795 行目、[sync_windows.c](../../../prod/libsrc/cplat/sync/sync_windows.c) の 590〜610 行目)。ファイルがなければ作成します。
+    - ディスクリプターの形式は、マジック、版 (現在 1)、種別、バックエンド、1 バイトの予約 (offset 7)、identity の長さ、8 バイトの予約 (offset 12〜19)、identity です。予約は「書き出しは 0、読み込みは検査しない」です ([sync_descriptor.h](../../../prod/include_internal/cplat/sync/sync_descriptor.h) の 11〜21 行目と 33 行目)。
+    - エクスポートとインポートの製品の利用者はなく、利用者は `syncTest` と mock_cplat、exportTest だけです。
+- **各案の具体例**:
+
+```text
+案 A (推奨): ディスクリプターに flags を記録し、インポートでも同じ flags で開く
+  offset 7 の予約を flags に使い、版を 2 に上げる (版 1 のディスクリプターは CPLAT_ERR_VERSION_MISMATCH)
+  インポートは、所有者限定なら Q-022 の確認と、作成時の保護をそのまま行う
+```
+
+```text
+案 B: ディスクリプターは変えず、インポートは常に flags を 0 として開く (現行の動作のまま)
+  所有者限定で作ったロックでも、インポート側は確かめずに参加する。ファイルが消えていれば保護なしで作る
+```
+
+```text
+案 C: インポートに flags の引数を加え、呼び出し側が指定する (ディスクリプターは変えない)
+  cplat_interprocess_lock_import_descriptor(descriptor, descriptor_size, flags, lock)
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) ディスクリプターに `flags` を記録し (offset 7 の予約を使い、版を 2 に上げる)、インポートでも同じ `flags` で開きます。
+- [ ] B: ディスクリプターは変えず、インポートは常に `flags` を 0 として開きます。
+- [ ] C: インポートに `flags` の引数を加え、呼び出し側が指定します。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全 (ロックを受け渡しても保護が落ちない) と、ディスクリプターが「同じロックを開く手段」として自己完結することを優先しました。  
+理由: A では、受け取った側がエクスポートした側と同じ保護でロックに参加し、保護の指定を受け渡しの途中で失いません。版を上げるため、記録した `flags` を読まない古い実装が黙って保護なしで開くこともありません。B は、所有者限定で作ったロックに、受け取った側が確かめずに参加し、ファイルが消えていれば保護なしで作り直します。C は、受け渡しの両側で指定を合わせる責任を利用側に負わせます。  
+重要な制約: A は、ディスクリプターの形式の変更です (製品の利用者はありません)。`sync_descriptor.h` の形式の説明と、`syncTest` の形式と版の検査を改めます。
+
+**Related**
+
+[Q-019](#q-019-プロセス間ロックへの所有者限定の指定)、[Q-022](#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)
+
+### Q-024 ロックの flags の未定義のビットの扱い
+
+**Status**
+
+未回答
+
+**Question**
+
+`cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` の `flags` に、定義していないビットが含まれる場合、どう扱いますか。
+
+**Context**
+
+- **経緯と背景**: [Q-019](#q-019-プロセス間ロックへの所有者限定の指定) の A で `unsigned int flags` を加えますが、`CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` 以外のビットの扱いは決まっていません。
+- **cplat の前例**:
+    - 拒否する: `cplat_regex` の作成 (「未定義のビットの指定は `CPLAT_ERR_INVALID_ARGUMENT`」、[regex.h](../../../prod/include/cplat/regex/regex.h) の 135 行目)、起動ユーザーの指定の `flags` ([process.h](../../../prod/include/cplat/runtime/process.h) の 273 行目)、この案件の `cplat_named_pipe_create` ([Q-018](#q-018-名前付きパイプの作成関数の引数) の A の重要な制約)。
+    - 拒否しない: `cplat_file_open` は負値だけを `CPLAT_ERR_INVALID_ARGUMENT` とし、未定義のビットは検査しません ([file.h](../../../prod/include/cplat/crt/file.h) の 129 行目)。
+- **各案の具体例**:
+
+```c
+/* 案 A (推奨): 拒否する */
+ret = cplat_interprocess_lock_open("app.lock", 0x00000002U, &lock);
+/* → CPLAT_ERR_INVALID_ARGUMENT。ファイルを開かない */
+```
+
+```c
+/* 案 B: 無視する */
+ret = cplat_interprocess_lock_open("app.lock", 0x00000002U, &lock);
+/* → CPLAT_OK。flags が 0 の場合と同じに開く */
+```
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) `CPLAT_ERR_INVALID_ARGUMENT` を返し、ファイルを開きません。
+- [ ] B: 無視し、定義したビットだけを解釈します。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 安全 (将来加える保護の指定が、古い実装で黙って無視されない) と、同じ案件の `cplat_named_pipe_create` との一致を優先しました。  
+理由: A では、新しいフラグを使う利用側が古い libcplat と組み合わさった場合も、保護のない成功ではなく引数の誤りとして検出できます。近年の cplat の `flags` (regex、起動ユーザーの指定、名前付きパイプ) も拒否する形です。B は、`cplat_file_open` と同じ形ですが、誤ったビットの指定に気付けません。  
+重要な制約: A では、ロックの open の引数の検査に 1 項目が加わり、`syncTest` に未定義のビットのテストを加えます。
+
+**Related**
+
+[Q-018](#q-018-名前付きパイプの作成関数の引数)、[Q-019](#q-019-プロセス間ロックへの所有者限定の指定)
