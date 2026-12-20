@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 11:42:00 JST
+最終更新日時: 2026-12-20 11:47:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `../../../../porter/docs/prompts/current/261219-porter-test-layout-backlog.md` (削除あり)
@@ -35,12 +35,12 @@
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ✅ 2.1. 全論点の未解決事項・質問の解消確認
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
-- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 最終仕様 (`261220-cplat-test-placement-exceptions-design.md`) の作成 (agy の gemini-helium-medium が下書きを作成。Q-017 と Q-018 の回答を受けて grok が手直し)
     - ✅ 3.2. 受入条件と整合性の確認
-    - 🔁️ 3.3. 最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
-- ⏸️ 4. 承認された最終仕様に従った作業の実施
-    - ⏸️ 4.1. 変更前の `results.md`、`*.c.gcov.md`、スイート名とケース名の記録
+    - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
+- 🔁️ 4. 承認された最終仕様に従った作業の実施
+    - 🔁️ 4.1. 変更前の `results.md`、`*.c.gcov.md`、スイート名とケース名の記録 (4.1 から 4.12 を agy の gemini-helium-high に委譲) ← **CURRENT**
     - ⏸️ 4.2. `crt/fileTest/makepart.mk`、`fileTest.cc`、`fileFailureInjectionTest.cc` の取得と比較の確認の切り分け
     - ⏸️ 4.3. `crt/pathIdentityTest/makepart.mk`、`pathIdentityTest.cc` の Windows の照会と後始末の分離
     - ⏸️ 4.4. `crt/fileIdTest/makepart.mk` と `fileIdTest.cc` の直接試験の照合と補足、必要時の `crt/support/fileIdFake.c`、`crt/fileIdTestSupport.h` の作成
@@ -127,7 +127,7 @@ Table: 版 1 の質問と関連する判断
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 5 (2026-12-20 09:53。Q-005 の取り下げを除く全 Q が解決済みで、6 観点に根拠があり、lightadr.md の決定が各 Q の最終回答と一致することを確認)
 
-最終仕様の合意版 (第 2 ゲート): 未承認
+最終仕様の合意版 (第 2 ゲート): 2026-12-20 11:40:27 JST 版 (Tetsuo Honda が 2026-12-20 11:46 に承認)
 
 更新予定の成果物: 未確定
 
@@ -148,6 +148,7 @@ Table: 案件の開始と質問の提示
 | 2026-12-20 11:03 | 最終仕様の作成の中断と版 6 | 下書きの作成中に、決定から一意に決まらない 2 点 (端末の宣言の参照方法、パスの同一性のテストの Linux の比較) が見つかったため、Q-017 と Q-018 を追加しました。回答を受けて下書きを直します |
 | 2026-12-20 11:32 | 回答の記録と版 7 | Q-017 と Q-018 は推奨の A です。Q-018 の補足で、可能な限り OS や言語の関数を mock にする方式が testfw の優先事項と示されたため、LADR-008 に記録しました。最終仕様の下書きの手直しを再開します |
 | 2026-12-20 11:42 | 最終仕様の作成 | grok が手直しし、まとめ役が決定との一致を確かめました。補助手順のファイル名と mock が返す具体値は、テストの内部の実装として最終仕様に含めていません。第 2 ゲートの承認を依頼します |
+| 2026-12-20 11:47 | 第 2 ゲートの承認と実装の委譲 | Tetsuo Honda が最終仕様を承認しました。4.1 から 4.12 を agy (gemini-helium-high) に委譲しました。共有の成果物 (cplat の prod、mock_cplat、公開と内部のヘッダー) の変更と make は、WSL の porter の回帰が終わってから始めます |
 
 ## 反映と検証の記録
 
