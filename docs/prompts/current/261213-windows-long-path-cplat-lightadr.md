@@ -292,6 +292,7 @@ mock を加える範囲は、この案件で変更する関数が呼ぶ Windows 
 - [Q-030](261213-windows-long-path-cplat-discussion.md#q-030-longpathsenabled-の両方の値での確認) で A を選択。両方の値で確かめ、検証機への依頼にまとめます。
 - [Q-032](261213-windows-long-path-cplat-discussion.md#q-032-unc-の共有を用意する方法) で A を選択。検証機で共有を作り、Q-018 の確認と同じ依頼にまとめます。
 - [Q-038](261213-windows-long-path-cplat-discussion.md#q-038-検証機の-vm-の用意) で B を選択。ユーザーが VM を用意し、その中の作業はエージェントが行う。補足: test-bed マシンが利用できる。c-mod-sub-win に確認を依頼してください。
+- [4 台の検証機での残件消化](../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md) の Q-008 で A を選択 (2026-12-20)。段階 11 の検証機を、test-bed マシンから、ユーザーが Hyper-V に用意した Windows の VM の cmk-lab3 に変える。UNC は、cmk-lab3 自身の共有と、もう 1 台の Windows の VM の cmk-lab4 の共有の両方で確かめる。段階 11 の確認の作業は、その案件で行い、結果はこの案件の全体管理文書の「反映と検証の記録」に書く。決定の本文は書き換えず、経緯として記録する。
 
 ## LADR-011 検証機を待つ間の後続の案件
 

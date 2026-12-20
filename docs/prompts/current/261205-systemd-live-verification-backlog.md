@@ -85,7 +85,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (`app/general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-004 の (4))。
 - **今回の見送り理由**: 最終仕様で、WSL では実際のサスペンドを再現せず、シグナルの模擬で代替すると合意したためです。
-- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) で機材待ちとしました。実際のサスペンドができる Linux の実機または仮想マシンが用意できた時点で着手します (状態: 未着手 (機材待ち))。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) で機材待ちとしました。実際のサスペンドができる Linux の実機または仮想マシンが用意できた時点で着手します (状態: 未着手 (機材待ち))。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。 2026-12-20 18:07: 継続案件 261220-lab-vm-verification ([全体管理文書](../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md)) で、実際のサスペンド (`systemctl suspend`) とシャットダウンの予約と取り消し、および `Save-VM` と復元でのインヒビター ロックを確かめることに決まりました。恒久対応案と異なり、手順書の S5 の (4) に実際のサスペンドの手順を加えず、手順書の「結果の記録」にもこの確認の結果を書きません。手順と結果は、その案件の文書 (全体管理文書の「反映と検証の記録」) に残し、案件の完了後に past に保持します。同じ手順書の S2 (BL-002) の systemd 252 での観察の結果は、手順書に手順があるため、手順書の「結果の記録」にも書きます (状態: 検討中)。
 
 ### 影響範囲とリスク
 
@@ -107,7 +107,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (`261130-cplat-service-backlog.md` の BL-001 の Windows の部分)。
 - **今回の見送り理由**: 簡易 ADR の LADR-011 により、Windows の SCM の確認はこの案件の対象外としました。管理者権限が要ります。
-- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。 2026-12-20 18:07: 継続案件 261220-lab-vm-verification ([全体管理文書](../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md)) で、cmk-lab3 (Windows の VM) で確かめることに決まりました。恒久対応案と異なり、systemd の手順書と対になる SCM の手順書を新設せず、残課題にも起票しません。手順と結果は、その案件の文書 (全体管理文書の「反映と検証の記録」) に残し、案件の完了後に past に保持します (状態: 検討中)。
 
 ### 影響範囲とリスク
 
