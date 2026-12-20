@@ -25,7 +25,7 @@
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -89,14 +89,17 @@ if (!cplat_account_id_equals(&self, &peer)) { return CPLAT_ERR_PERMISSION_DENIED
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `libcplat` が契約を所有し、内部の単一の実装へ重複を寄せ、接続相手の関数と所有者限定の生成だけを公開する。`cplat_ipc` は公開 API の組み合わせだけにし、`ipc_win_security.c` を削除する。
-- [ ] B: `cplat_account_get_process` と Windows 専用の `cplat_owner_security` を公開し、`cplat_ipc` と `libcplat` の内部の構造は変えない。
-- [ ] C: 公開 API を足さず、`cplat_ipc` の内部で対称に整理する。
-- [ ] D: `libcplat_ipc` を `libcplat` に戻す。
-- [ ] E: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `libcplat` が契約を所有し、内部の単一の実装へ重複を寄せ、接続相手の関数と所有者限定の生成だけを公開する。`cplat_ipc` は公開 API の組み合わせだけにし、`ipc_win_security.c` を削除する。
+- ➖ B: `cplat_account_get_process` と Windows 専用の `cplat_owner_security` を公開し、`cplat_ipc` と `libcplat` の内部の構造は変えない。
+- ➖ C: 公開 API を足さず、`cplat_ipc` の内部で対称に整理する。
+- ➖ D: `libcplat_ipc` を `libcplat` に戻す。
+- ➖ E: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -104,6 +107,10 @@ if (!cplat_account_id_equals(&self, &peer)) { return CPLAT_ERR_PERMISSION_DENIED
 優先した基準: cplat の API 設計の優先順位 (安全 > C 標準と同じ使い勝手 > 世間の事例に近い両 OS 共通の基盤) と、契約の実装を 1 か所にすること  
 理由: 契約の実装が 1 か所になり、7 か所の重複と 3 種類の DACL の契約の差 ([Q-006](#q-006-所有者限定の-dacl-の許可対象)) を同時に解消できます。公開面は `CPLAT_FILE_OPEN_OWNER_ONLY` と同じ「生成の指定」と「接続から相手を得る」の 2 種類で、どちらも OS の型を出さず両 OS で同じ意味です。B は PID の隙を公開の契約に固定し、`LocalFree` などの OS の寿命管理を利用側へ出します。C は `libcplat` の重複を残します。D は DLL の分離というユーザーの決定を覆します。  
 重要な制約: A は `libcplat` と `libcplat_ipc` の両方を変える破壊的な変更です (`libcplat_ipc` の公開 API は変えません)。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-001 です。
 
 **Related**
 
@@ -113,7 +120,7 @@ if (!cplat_account_id_equals(&self, &peer)) { return CPLAT_ERR_PERMISSION_DENIED
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -149,13 +156,16 @@ if (!cplat_account_id_equals(&self, &peer)) { return CPLAT_ERR_PERMISSION_DENIED
 
 選択方式: 単一選択
 
-- [ ] A: 現行の 2 つのトランスポートと `backend` の選択を維持する。
-- [ ] B: (推奨) 各 OS は固有の 1 つだけにする (Linux は Unix ドメイン ソケット、Windows は名前付きパイプ)。Windows の Unix ドメイン ソケットと `backend` を削除し、要件 `CPLAT-IPC-COMP-002` を改める。
-- [ ] C: `net` にローカルのストリーム ソケットを加える案件を先に行い、Unix ドメイン ソケットのトランスポートを 1 本へ統合する。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ➖ A: 現行の 2 つのトランスポートと `backend` の選択を維持する。
+- ✅ B: (推奨) 各 OS は固有の 1 つだけにする (Linux は Unix ドメイン ソケット、Windows は名前付きパイプ)。Windows の Unix ドメイン ソケットと `backend` を削除し、要件 `CPLAT-IPC-COMP-002` を改める。
+- ➖ C: `net` にローカルのストリーム ソケットを加える案件を先に行い、Unix ドメイン ソケットのトランスポートを 1 本へ統合する。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -163,6 +173,10 @@ if (!cplat_account_id_equals(&self, &peer)) { return CPLAT_ERR_PERMISSION_DENIED
 優先した基準: 安全 (公式文書にない ioctl に依存しない、相手の確認で PID を経ない) と、最終像の簡素さ  
 理由: B は Windows 専用のコードを 1,481 行減らし、ミューテックス、残骸の処理、公開されていない ioctl、利用側の `backend` の選択をまとめて消します。両 OS とも「その OS が文書化した固有の機構を 1 つ使い、両側が相手を確かめる」という同じ形になります。計測では持続接続の差は小さく、1 回ごとの接続では名前付きパイプが速いため、性能の損失は限られます。C は理想に近いものの、`net` の 3 つの前提を解く別の大きな案件が先に要り、Windows のソケット ファイルの扱いも `libcplat` に残ります。  
 重要な制約: B は `libcplat_ipc` の公開型の破壊的な変更と要件の変更です。過去に計測で決めた既定を覆すため、ユーザーの判断を求めます。A を選ぶ場合は、[Q-007](#q-007-windows-の二重起動の排他の方式) で二重起動の排他を見直します。
+
+**Assessment**
+
+B を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-002 です。
 
 **Related**
 
@@ -172,7 +186,7 @@ if (!cplat_account_id_equals(&self, &peer)) { return CPLAT_ERR_PERMISSION_DENIED
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -219,19 +233,26 @@ CPLAT_EXPORT int CPLAT_API cplat_account_get_process(uint32_t process_id, cplat_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 接続のハンドルを基準にする関数だけを公開し、PID を引数に取る公開関数は作らない。
-- [ ] B: PID を基準にする `cplat_account_get_process` を公開する。
-- [ ] C: 両方を公開する。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 接続のハンドルを基準にする関数だけを公開し、PID を引数に取る公開関数は作らない。
+- ➖ B: PID を基準にする `cplat_account_get_process` を公開する。
+- ➖ C: 両方を公開する。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
 推奨: A  
 優先した基準: 安全 (PID の再利用の競合を公開の契約に含めない)  
 理由: 接続のハンドルを基準にすると、Linux と Windows のパイプのサーバー側で相手の資格を原子的に得られ、競合が残るのは Windows のパイプのクライアント側だけになります。その残る隙も、公開関数の内部に閉じて契約に明記できます。PID を基準にする関数は、リポジトリに利用者のない汎用の操作を、競合を含んだ形で公開することになります。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-003 です。
 
 **Related**
 
@@ -241,7 +262,7 @@ CPLAT_EXPORT int CPLAT_API cplat_account_get_process(uint32_t process_id, cplat_
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -267,13 +288,16 @@ CPLAT_EXPORT int CPLAT_API cplat_account_get_process(uint32_t process_id, cplat_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 操作の対象のカテゴリ (`net`、Windows 専用の `net/named_pipe_windows.h`、`sync`) に置く。
-- [ ] B: `cplat/account/` の新しいヘッダーに集める。
-- [ ] C: `cplat/account/account.h` にまとめる。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 操作の対象のカテゴリ (`net`、Windows 専用の `net/named_pipe_windows.h`、`sync`) に置く。
+- ➖ B: `cplat/account/` の新しいヘッダーに集める。
+- ➖ C: `cplat/account/account.h` にまとめる。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -281,6 +305,10 @@ CPLAT_EXPORT int CPLAT_API cplat_account_get_process(uint32_t process_id, cplat_
 優先した基準: 既存の「生成の指定は生成する関数に付ける」形 (`CPLAT_FILE_OPEN_OWNER_ONLY` は `crt/file.h`) との一致  
 理由: 利用者はソケットやパイプを扱うヘッダーを見れば、相手の確認と保護の指定を同じ場所で見つけられます。`net` は識別子の型のために `account.h` を取り込みますが、`account.h` は OS のヘッダーを含まないため、`net` の公開面の方針に反しません。  
 重要な制約: 名前付きパイプを `net` に置くと、`docs/functional-spec/net.md` の「IPv4 のソケット」の範囲を広げることになります ([Q-013](#q-013-機能仕様の記載先))。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-003 です。
 
 **Related**
 
@@ -290,7 +318,7 @@ CPLAT_EXPORT int CPLAT_API cplat_account_get_process(uint32_t process_id, cplat_
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -331,19 +359,26 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 生成する関数の「所有者限定」の指定にする (`CPLAT_FILE_OPEN_OWNER_ONLY` と同じ形)。
-- [ ] B: Windows 専用の不透明オブジェクト `cplat_owner_security` で `LPSECURITY_ATTRIBUTES` を渡す。
-- [ ] C: `SECURITY_ATTRIBUTES` と記述子を返し、利用側が `LocalFree` で解放する。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 生成する関数の「所有者限定」の指定にする (`CPLAT_FILE_OPEN_OWNER_ONLY` と同じ形)。
+- ➖ B: Windows 専用の不透明オブジェクト `cplat_owner_security` で `LPSECURITY_ATTRIBUTES` を渡す。
+- ➖ C: `SECURITY_ATTRIBUTES` と記述子を返し、利用側が `LocalFree` で解放する。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
 推奨: A  
 優先した基準: 安全 (作成後の検証まで公開関数が責任を持ち、解放の取り違えを起こせない) と、既存の両 OS 共通の形との一致  
 理由: A は `cplat_file_open` と同じ使い方になり、利用側は権限の組み立ても解放も扱いません。継承の可否 (`bInheritHandle`) も公開関数の内部で「継承しない」に固定できます。B と C は、Windows の型と記述子の寿命を利用側へ出します。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-004 です。
 
 **Related**
 
@@ -353,7 +388,7 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -376,13 +411,16 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 実行ユーザー、`SY`、`BA` に統一し、昇格の経路は別の設定として残す。
-- [ ] B: 実行ユーザーだけに統一し、`SY` は指定で足せるようにする。
-- [ ] C: 現行の 3 つの契約を維持し、実装だけを共通にする。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 実行ユーザー、`SY`、`BA` に統一し、昇格の経路は別の設定として残す。
+- ➖ B: 実行ユーザーだけに統一し、`SY` は指定で足せるようにする。
+- ➖ C: 現行の 3 つの契約を維持し、実装だけを共通にする。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -390,6 +428,10 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 優先した基準: 契約の統一 (同じ「所有者限定」という言葉が対象で違う意味を持たないこと)  
 理由: すでに公開されている `CPLAT_FILE_OPEN_OWNER_ONLY` の契約に合わせれば、公開済みの意味を変えずに 1 つの定義へまとめられます。管理者と SYSTEM は OS の特権で保護を越えられるため、許可に含めても実行ユーザー以外の一般ユーザーを拒む効果は変わりません。  
 重要な制約: 最小権限を優先する場合は B です。B は公開済みの `CPLAT_FILE_OPEN_OWNER_ONLY` の契約を狭める破壊的な変更になります。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-004 です。
 
 **Related**
 
@@ -399,7 +441,7 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -421,18 +463,25 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 親ディレクトリのロック ファイルを、所有者限定の指定を足した `cplat_interprocess_lock` で排他する。
-- [ ] B: 現行の名前付きミューテックスを、所有者限定の公開の形で作り直す。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 親ディレクトリのロック ファイルを、所有者限定の指定を足した `cplat_interprocess_lock` で排他する。
+- ➖ B: 現行の名前付きミューテックスを、所有者限定の公開の形で作り直す。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
 推奨: A  
 優先した基準: 安全 (他のユーザーによる起動の妨害の除去) と、既存の機能の再利用  
 理由: 保護の単位がソケット ファイルと同じディレクトリのアクセス権になり、別の名前空間を管理する必要がなくなります。`cplat_interprocess_lock` に所有者限定の指定を足すことは、ほかの利用者のロック ファイルの弱点 (0666) も解消します。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-004 です。
 
 **Related**
 
@@ -442,7 +491,7 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -458,18 +507,25 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) バイナリの ACL で組み立て、SID の文字列化を経ない。
-- [ ] B: SDDL の文字列で組み立てる。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) バイナリの ACL で組み立て、SID の文字列化を経ない。
+- ➖ B: SDDL の文字列で組み立てる。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
 推奨: A  
 優先した基準: 安全 (文字列の書式化と解析を保護の経路から外す)  
 理由: SID の値をそのまま ACL へ入れるため、書式の差や切り詰めで別の DACL になる失敗の種類がなくなります。`elevated_process.c` に実績のある手順があり、統一の後は 1 か所の実装になります。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-004 です。
 
 **Related**
 
@@ -479,7 +535,7 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -496,18 +552,25 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 7 か所をすべてこの案件で移す。
-- [ ] B: `cplat_ipc` の経路と `crt/file.c` だけを移し、ほかは残課題にする。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 7 か所をすべてこの案件で移す。
+- ➖ B: `cplat_ipc` の経路と `crt/file.c` だけを移し、ほかは残課題にする。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
 推奨: A  
 優先した基準: cplat の理想の最終形を保ち、新しい機構の導入時に既存の箇所の移行を先送りしないこと  
 理由: 単一の実装を設けても既存の重複を残すと、契約の定義が再び分かれます。同じ変更で移せば、テストの注入の位置の変更も 1 回で済みます。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-001 です。
 
 **Related**
 
@@ -517,7 +580,7 @@ CPLAT_EXPORT int CPLAT_API cplat_owner_security_make(SECURITY_ATTRIBUTES *attrib
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -549,13 +612,16 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) この案件で、`accountIdTest` の Windows の節に `ConvertSidToStringSidW` を基準値とする恒久テストを追加する。
-- [ ] B: 案件 `261220-cplat-ipc-test-completion` で、同じ恒久テストを追加する。
-- [ ] C: 一時的な確認用のプログラムで確かめ、記録してから削除する。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) この案件で、`accountIdTest` の Windows の節に `ConvertSidToStringSidW` を基準値とする恒久テストを追加する。
+- ➖ B: 案件 `261220-cplat-ipc-test-completion` で、同じ恒久テストを追加する。
+- ➖ C: 一時的な確認用のプログラムで確かめ、記録してから削除する。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -563,6 +629,10 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 優先した基準: 確認の対象と実装の所在の一致と、製品の振る舞いの回帰の検出  
 理由: 確認の対象は `account` の公開関数で、この案件は同じ `account` を変更し、Windows の確認も行います。mock 自体の確認ではなく製品の契約の確認なので、書式化を将来変えたときにも不一致を検出できる恒久テストが適します。  
 重要な制約: テストのソースから Windows API を直接呼ぶため、`advapi32` のリンクの指定が `accountIdTest/makepart.mk` に要るかを実装時に確かめます。推進計画の P08 から BL-020 を外した記録を、両案件の第 3 ゲートの前にそろえます。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-005 です。
 
 **Related**
 
@@ -572,7 +642,7 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -588,12 +658,15 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) `account_id_format` を `ConvertSidToStringSidW` の出力に合わせ、恒久テストで一致を保つ。
-- [ ] B: 現行の書式を cplat の仕様として維持し、OS との差を正本に記載する。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) `account_id_format` を `ConvertSidToStringSidW` の出力に合わせ、恒久テストで一致を保つ。
+- ➖ B: 現行の書式を cplat の仕様として維持し、OS との差を正本に記載する。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -601,6 +674,10 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 優先した基準: cplat の API 設計の優先順位 (世間の事例に近い両 OS 共通の基盤)  
 理由: SID の文字列は OS やほかのツールの出力と比べられるため、OS と同じ出力にしておけば一致しない事態を防げます。影響するのは権限の値が 2^32 以上の SID だけです。  
 重要な制約: 差がなければこの Q の決定は適用されません。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-005 です。
 
 **Related**
 
@@ -610,7 +687,7 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -624,18 +701,25 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 加えない。`cplat_ipc` の共有のコードで取得と比較を組み合わせる。
-- [ ] B: 同一ユーザー確認の便利関数を加える。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 加えない。`cplat_ipc` の共有のコードで取得と比較を組み合わせる。
+- ➖ B: 同一ユーザー確認の便利関数を加える。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
 推奨: A  
 優先した基準: 公開 API の最小化と規範との整合  
 理由: 取得と比較の基本の操作だけを公開すれば、BL-016 のアクセス権のポリシーも同じ部品で組めます。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-003 です。
 
 **Related**
 
@@ -645,7 +729,7 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -671,19 +755,26 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 機能の対象の文書に置き、許可対象の定義は `account.md` の 1 か所にまとめる。
-- [ ] B: 新しい `security.md` にまとめる。
-- [ ] C: `account.md` にすべて置く。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 機能の対象の文書に置き、許可対象の定義は `account.md` の 1 か所にまとめる。
+- ➖ B: 新しい `security.md` にまとめる。
+- ➖ C: `account.md` にすべて置く。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
 推奨: A  
 優先した基準: [Q-004](#q-004-接続相手の関数と所有者限定の生成の配置) の公開ヘッダーの配置との対応と、定義の重複の回避  
 理由: 利用側は機能の対象 (ファイル、ソケット、ロック) から仕様を探すため、対象の文書に置くと見つけやすくなります。許可対象の定義を 1 か所にすれば、[Q-006](#q-006-所有者限定の-dacl-の許可対象) の統一が文書でも保たれます。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-006 です。
 
 **Related**
 
@@ -693,7 +784,7 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -709,13 +800,16 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 変更したディレクトリの局所の `make` と `make test` を両 OS で行い、Windows 専用ソースは `261220-cplat-ipc-test-completion-discussion.md` の Q-001 の判定に従う。別のユーザーの拒否の実機確認は P11 (BL-016) に委ね、両 OS の CI の結果を確かめる。
-- [ ] B: A に加え、別のアカウントの環境を用意して、この案件で別のユーザーの拒否まで確かめる。
-- [ ] C: Linux の確認だけを受入の条件とし、Windows の確認を別の案件へ送る。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 変更したディレクトリの局所の `make` と `make test` を両 OS で行い、Windows 専用ソースは `261220-cplat-ipc-test-completion-discussion.md` の Q-001 の判定に従う。別のユーザーの拒否の実機確認は P11 (BL-016) に委ね、両 OS の CI の結果を確かめる。
+- ➖ B: A に加え、別のアカウントの環境を用意して、この案件で別のユーザーの拒否まで確かめる。
+- ➖ C: Linux の確認だけを受入の条件とし、Windows の確認を別の案件へ送る。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -723,6 +817,10 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 優先した基準: 変更の影響に見合う確認と、環境の制約との整合  
 理由: 変更の大半は Windows の経路のため、Windows での確認は欠かせません。複数のカテゴリと別の app に及ぶため、局所の確認に加えて CI で両 OS の結果を確かめます。別のアカウントの環境は P11 の前提として用意される予定です。  
 重要な制約: `app/cplat` 全体のテストは Windows で約 3 時間かかるため、行う場合は改めてユーザーに確認します。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-006 です。
 
 **Related**
 
@@ -732,7 +830,7 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -747,12 +845,15 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 検討と最終仕様は先行案件と並行して進め、実装は先行案件の完了後に始める。
-- [ ] B: 先行案件の完了を待ってから検討を再開する。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 検討と最終仕様は先行案件と並行して進め、実装は先行案件の完了後に始める。
+- ➖ B: 先行案件の完了を待ってから検討を再開する。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -760,6 +861,53 @@ TEST(accountIdTest, to_string_matches_convert_sid_to_string_sid_authority_2_pow_
 優先した基準: ファイルの競合の回避と待ち時間の短縮  
 理由: 検討の文書は先行案件の変更対象と重なりません。設計の合意を先に終えておけば、先行案件の完了の直後に実装へ入れます。
 
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-006 です。
+
 **Related**
 
 `261220-cplat-ipc-test-completion-discussion.md` の Q-002
+
+### Q-016 重なるファイルを変える 3 案件の実装の順序
+
+**Status**
+
+未回答
+
+**Question**
+
+実装で同じファイルを変える 3 案件 (この案件、`261220-cplat-account-pam-verification`、`261220-cplat-ipc-test-completion`) を、どの順で実装しますか。
+
+**Context**
+
+- **経緯**: 3 案件とも回答がそろい、最終仕様へ進めます。3 案件とも実装は先行案件 `261220-cplat-test-placement-exceptions` の完了の後です ([Q-015](#q-015-先行案件との実施順序)、ほかの 2 案件も同じ)。Doxygen の残件の Q-011 と Q-023 で、ユーザーは「ファイルが重ならなければ並行してよい」と回答しています。重なる場合の順序は、まだ決まっていません。
+- **この案件と PAM の案件の重なり**: どちらも `prod/libsrc/cplat/account/account_token_windows.c` と `account_windows.c` を変えます。この案件は TokenUser の読み取り 7 か所 (この 2 ファイルと `runtime/process.c`、`runtime/elevated_process.c`、`crt/file.c`、`trace/backends/eventlog/trace_eventlog.c`、`cplat_ipc` の `ipc_win_security.c`) を内部の 1 つの実装へ寄せます。PAM の案件は、Windows だけの資格の機能を `account_token_windows.h` などの Windows 専用ヘッダーへ移し、`process.h` の起動ユーザーの指定から `kind` を外します (`runtime/process.c` も変わります)。
+- **この案件と IPC の案件の重なり**: この案件は、Windows の Unix ドメイン ソケットの経路と `cplat_ipc_backend` を削除します ([Q-002](#q-002-windows-のトランスポートの構成))。IPC の案件は、`mock_cplat_ipc` を API 表の方式へ移し、`exportTest` で同じ表を照合します。`cplat_ipc` の公開 API (backend の指定を含む) が両方の変更対象になります。
+- **各順序の影響**:
+    - IPC の案件を先にすると、API 表ができた後にこの案件が backend を削除します。表から項目を消す変更になり、`exportTest` が消し忘れを検出します。
+    - この案件を先にすると、IPC の案件は最終の API で一度だけ表を作れます。ただし、IPC の案件 (規模が小さい) が、この案件 (規模が大きい) の完了まで待ちます。
+    - PAM の案件を先にすると、この案件の TokenUser の集約は、Windows 専用ヘッダーへ移した後の関数に対して行えます。PAM の案件の変更は、宣言の移動と `kind` の削除が中心で、規模が小さめです。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: (推奨) IPC の案件、PAM の案件、この案件の順に実装する。重ならない部分の並行は、着手の直前に重なりを確かめたうえで行う。
+- [ ] B: PAM の案件、この案件、IPC の案件の順に実装する (IPC の案件の表を最終の API で一度だけ作る)。
+- [ ] C: この案件、PAM の案件、IPC の案件の順に実装する。
+- [ ] D: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 変更が小さく独立した案件から順に終え、大きな案件の作業中の衝突を減らすこと  
+理由: IPC の案件と PAM の案件は規模が小さく、先に終えるとこの案件の待ちが短くなります。API 表が先にあれば、この案件の backend の削除の漏れを `exportTest` が検出します。PAM の案件を先に終えると、この案件の集約の対象が、Windows 専用ヘッダーへ移した後の最終の形になります。  
+重要な制約: いずれの順でも、同じファイルを 2 つの案件で同時に変えません。
+
+**Related**
+
+[Q-002](#q-002-windows-のトランスポートの構成)、[Q-015](#q-015-先行案件との実施順序)、`261220-cplat-account-pam-verification-discussion.md` の Q-001、`261220-cplat-ipc-test-completion-discussion.md` の Q-004

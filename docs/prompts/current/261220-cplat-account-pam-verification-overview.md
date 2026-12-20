@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 12:34:15 JST
+最終更新日時: 2026-12-20 14:23:42 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-backlog.md` (BL-001)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P13)。いずれも削除されている場合があります。
@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 1
+検討用 Markdown の版: 2
 
 状態: 検討中
 
@@ -25,16 +25,16 @@
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (BL-001、推進計画の P13、Linux と Windows の現行の実装、testfw の mock の前例、CI のコンテナーの定義、調査役 (Fable) による独立の調査)
     - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形) から [Q-008](261220-cplat-account-pam-verification-discussion.md#q-008-受入確認の方法)) の作成
-    - 🔁️ 1.3. ユーザー回答の受付と記録 ← **CURRENT**
-    - ⏸️ 1.4. 回答検証、簡易 ADR (`261220-cplat-account-pam-verification-lightadr.md`) 反映、WBS 見直し
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
-    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
-    - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
-- ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
-    - ⏸️ 3.1. 最終仕様 (`261220-cplat-account-pam-verification-design.md`) の作成
+    - ✅ 1.3. ユーザー回答の受付と記録
+    - ✅ 1.4. 回答検証、簡易 ADR (`261220-cplat-account-pam-verification-lightadr.md`) 反映、WBS 見直し
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ✅ 2.1. 全論点の未解決事項・質問の解消確認
+    - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - 🔁️ 3.1. 最終仕様 (`261220-cplat-account-pam-verification-design.md`) の作成 (委譲先が作成中)
     - ⏸️ 3.2. 受入条件と整合性の確認
     - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - ⏸️ 4. 承認された最終仕様に従った作業の実施 (具体的な対象は [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形) の回答で決まるため、1.4 で見直します)
@@ -76,31 +76,31 @@ testfw の変更は、案件 `261217-testfw-mock-teardown-race` (第 3 ゲート
 
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
-| 目的・利用者 | 未解決 | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い) |
-| 範囲・境界 | 未解決 | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い)、[Q-006](261220-cplat-account-pam-verification-discussion.md#q-006-セッションのトークンの昇格の指定) |
-| 入力・根拠 | 未解決 | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い) |
-| 整合性・依存関係 | 未解決 | [Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形)、[Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形)、[Q-006](261220-cplat-account-pam-verification-discussion.md#q-006-セッションのトークンの昇格の指定) |
-| 実現性・例外 | 未解決 | [Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形)、[Q-007](261220-cplat-account-pam-verification-discussion.md#q-007-linux-のトークンの取得時の特権の確認) |
-| 受入条件・検証 | 未解決 | [Q-008](261220-cplat-account-pam-verification-discussion.md#q-008-受入確認の方法) |
+| 目的・利用者 | 確認済み | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い) |
+| 範囲・境界 | 確認済み | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い)、[Q-006](261220-cplat-account-pam-verification-discussion.md#q-006-セッションのトークンの昇格の指定) |
+| 入力・根拠 | 確認済み | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い) |
+| 整合性・依存関係 | 確認済み | [Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形)、[Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形)、[Q-006](261220-cplat-account-pam-verification-discussion.md#q-006-セッションのトークンの昇格の指定) |
+| 実現性・例外 | 確認済み | [Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形)、[Q-007](261220-cplat-account-pam-verification-discussion.md#q-007-linux-のトークンの取得時の特権の確認) |
+| 受入条件・検証 | 確認済み | [Q-008](261220-cplat-account-pam-verification-discussion.md#q-008-受入確認の方法) |
 
 ## 質問一覧
 
 | Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
 | --- | --- | --- | --- | --- |
-| [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形) | 資格の API のパッケージとしての形 | 未回答 | [Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形)、[Q-006](261220-cplat-account-pam-verification-discussion.md#q-006-セッションのトークンの昇格の指定) | 未反映 |
-| [Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い) | Windows だけの資格の機能の扱い | 未回答 | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名)、[Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形) | 未反映 |
-| [Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名) | Windows 専用ヘッダーの配置と関数名 | 未回答 | [Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い)、[Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形) | 未反映 |
-| [Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形) | 起動ユーザーの指定の形 | 未回答 | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形) | 未反映 |
-| [Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形) | 資格情報による起動の Windows 専用の関数の形 | 未回答 | [Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形) | 未反映 |
-| [Q-006](261220-cplat-account-pam-verification-discussion.md#q-006-セッションのトークンの昇格の指定) | セッションのトークンの昇格の指定 | 未回答 | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名) | 未反映 |
-| [Q-007](261220-cplat-account-pam-verification-discussion.md#q-007-linux-のトークンの取得時の特権の確認) | Linux のトークンの取得時の特権の確認 | 未回答 | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形) | 未反映 |
-| [Q-008](261220-cplat-account-pam-verification-discussion.md#q-008-受入確認の方法) | 受入確認の方法 | 未回答 | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名) | 未反映 |
+| [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形) | 資格の API のパッケージとしての形 | 解決済み | [Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形)、[Q-006](261220-cplat-account-pam-verification-discussion.md#q-006-セッションのトークンの昇格の指定) | [LADR-001](261220-cplat-account-pam-verification-lightadr.md#ladr-001-資格の-api-の公開面) |
+| [Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い) | Windows だけの資格の機能の扱い | 解決済み | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名)、[Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形) | [LADR-001](261220-cplat-account-pam-verification-lightadr.md#ladr-001-資格の-api-の公開面) |
+| [Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名) | Windows 専用ヘッダーの配置と関数名 | 解決済み | [Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い)、[Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形) | [LADR-002](261220-cplat-account-pam-verification-lightadr.md#ladr-002-windows-専用ヘッダーと昇格の指定) |
+| [Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形) | 起動ユーザーの指定の形 | 解決済み | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形) | [LADR-003](261220-cplat-account-pam-verification-lightadr.md#ladr-003-起動ユーザーの指定の形) |
+| [Q-005](261220-cplat-account-pam-verification-discussion.md#q-005-資格情報による起動の-windows-専用の関数の形) | 資格情報による起動の Windows 専用の関数の形 | 解決済み | [Q-002](261220-cplat-account-pam-verification-discussion.md#q-002-windows-だけの資格の機能の扱い)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名)、[Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形) | [LADR-003](261220-cplat-account-pam-verification-lightadr.md#ladr-003-起動ユーザーの指定の形) |
+| [Q-006](261220-cplat-account-pam-verification-discussion.md#q-006-セッションのトークンの昇格の指定) | セッションのトークンの昇格の指定 | 解決済み | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名) | [LADR-002](261220-cplat-account-pam-verification-lightadr.md#ladr-002-windows-専用ヘッダーと昇格の指定) |
+| [Q-007](261220-cplat-account-pam-verification-discussion.md#q-007-linux-のトークンの取得時の特権の確認) | Linux のトークンの取得時の特権の確認 | 解決済み | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-004](261220-cplat-account-pam-verification-discussion.md#q-004-起動ユーザーの指定の形) | [LADR-004](261220-cplat-account-pam-verification-lightadr.md#ladr-004-linux-のトークンの取得時の特権) |
+| [Q-008](261220-cplat-account-pam-verification-discussion.md#q-008-受入確認の方法) | 受入確認の方法 | 解決済み | [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形)、[Q-003](261220-cplat-account-pam-verification-discussion.md#q-003-windows-専用ヘッダーの配置と関数名) | [LADR-005](261220-cplat-account-pam-verification-lightadr.md#ladr-005-受入確認の方法) |
 
 ## 対象成果物と合意版
 
 最終仕様の設計書: `261220-cplat-account-pam-verification-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定
+検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-12-20 14:23)
 
 最終仕様の合意版 (第 2 ゲート): 未承認
 
@@ -115,6 +115,7 @@ testfw の変更は、案件 `261217-testfw-mock-teardown-race` (第 3 ゲート
 | 2026-12-20 12:11 | 案件の開始 | BL-001 の対策の案件を開始し、現行のソース、規範、推進計画、先行案件、CI のコンテナーの定義を照合 |
 | 2026-12-20 12:18 | 検討用 Markdown の版 1 の作成 | Q-001 から Q-022 (作り直す前の版) を記載 |
 | 2026-12-20 12:34 | 検討用 Markdown の作り直し (完全未回答のため同じ版で直接見直し) | 対話の指示 (局所対策に偏らず、問題の本質と、パッケージとしての簡素な形と各 app の結合を優先) により、Q を [Q-001](261220-cplat-account-pam-verification-discussion.md#q-001-資格の-api-のパッケージとしての形) から [Q-008](261220-cplat-account-pam-verification-discussion.md#q-008-受入確認の方法) の 8 問に作り直した。PAM を導入せず、Windows だけの資格の機能を Windows 専用ヘッダーへ分ける案を推奨。作業 WBS のフェーズ 4 を、回答待ちの形へ簡略化 |
+| 2026-12-20 14:23 | 回答の確認と第 1 ゲートの通過 | 全問に回答があり、補足はなし。全問を解決済みとし、簡易 ADR に記録。6 観点がすべて確認済みのため第 1 ゲートを通過 (合意版は版 2)。最終仕様の作成を委譲 |
 
 ## 反映と検証の記録
 

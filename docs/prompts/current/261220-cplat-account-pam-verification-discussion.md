@@ -17,7 +17,7 @@
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -91,14 +91,17 @@ ret = cplat_account_token_windows_logon(name, password, &token, &detail);
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 共通面はトークンに一本化し、Windows だけの機能は Windows 専用ヘッダーへ分けます。Linux に PAM は入れず、BL-001 は対策不要として閉じます。
-- [ ] B: 共通面に、認証を含むログオンを置き、Linux は PAM で実装します。特権のない起動 (CREDENTIAL) は Windows 専用ヘッダーへ分けます。
-- [ ] C: 現在の形を保ち、Linux の logon と CREDENTIAL を PAM で埋めます。
-- [ ] D: 現状のままにします。
-- [ ] E: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 共通面はトークンに一本化し、Windows だけの機能は Windows 専用ヘッダーへ分けます。Linux に PAM は入れず、BL-001 は対策不要として閉じます。
+- ➖ B: 共通面に、認証を含むログオンを置き、Linux は PAM で実装します。特権のない起動 (CREDENTIAL) は Windows 専用ヘッダーへ分けます。
+- ➖ C: 現在の形を保ち、Linux の logon と CREDENTIAL を PAM で埋めます。
+- ➖ D: 現状のままにします。
+- ➖ E: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -106,6 +109,10 @@ ret = cplat_account_token_windows_logon(name, password, &token, &detail);
 優先した基準: 安全、両 OS で同じ意味の共通面 (規範「単一プラットフォーム専用 API はヘッダー全体で限定する」)、最終像の簡潔さを、変更量の抑制より優先しました。  
 理由: 両 OS に共通する実体は「特権を持つ呼び出し元が、指定したユーザーとして起動する」だけで、案 A の共通面はそれと一致します。共通の関数は両 OS で必ず実装され、「呼べるが必ず失敗する API」がなくなります。パスワードを受け取る関数が共通面から消え、Linux へのパスワードの経路と libpam の依存が生まれないため、安全の面でも有利です。PAM は Linux に新しい起動の能力を加えず (root のサービスは `from_id` で足ります)、加えるのは認証だけです。認証は起動用のトークンの取得とは別の責務で、世間の基盤ライブラリにも前例がありません。利用者がいないため、破壊的な変更の影響は cplat の中に閉じます。  
 重要な制約: Windows でパスワードによるログオンを使う利用側は、`#if defined(PLATFORM_WINDOWS)` と Windows 専用ヘッダーを使います。これは OS の能力の差をそのまま表すもので、利用側が実行時の UNSUPPORTED で分岐する現状より明確です。将来 Linux でパスワードの検証が要る利用者が現れた場合は、起動用のトークンとは別の認証の API として新しい案件で検討します (前版の PAM の調査は、そのときの資料に使えます)。B を選ぶ場合は、PAM の細部 (サービス名、会話関数、呼び出しの段階、結果の対応、リンク、mock、CI) の Q を次の版で追加します。案件名 (PAM によるパスワードの検証) は、A を選ぶ場合に実態と合わなくなります。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-001 です。
 
 **Related**
 
@@ -115,7 +122,7 @@ ret = cplat_account_token_windows_logon(name, password, &token, &detail);
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -138,13 +145,16 @@ ret = cplat_account_token_windows_logon(name, password, &token, &detail);
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 4 つとも Windows 専用ヘッダーへ移して残します。
-- [ ] B: パスワードによるログオンと資格情報による起動 (1 と 4) だけを残し、セッション向けのログオンと S4U (2 と 3) は削除します。
-- [ ] C: 4 つとも削除します (必要になった時点で、新しい案件で追加します)。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 4 つとも Windows 専用ヘッダーへ移して残します。
+- ➖ B: パスワードによるログオンと資格情報による起動 (1 と 4) だけを残し、セッション向けのログオンと S4U (2 と 3) は削除します。
+- ➖ C: 4 つとも削除します (必要になった時点で、新しい案件で追加します)。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -152,6 +162,10 @@ ret = cplat_account_token_windows_logon(name, password, &token, &detail);
 優先した基準: ユーザーが示した要求 (元の案件の Q-009 と Q-023 の回答) を保つことを、公開面の最小化より優先しました。  
 理由: 4 つとも、Windows で別の手段では代えられない能力 (S4U の制約のないトークン、特権のない起動、他のユーザーへのセッションの描画の許可) で、ユーザーが明示して範囲に含めたものです。Windows 専用ヘッダーへ移せば、共通面の簡潔さ ([Q-001](#q-001-資格の-api-のパッケージとしての形) の A) と両立します。  
 重要な制約: パスワードを受け取る公開関数は Windows に残ります。利用者がいない機能を保守し続けることになるため、公開面を最小にしたい場合は C を選んでください。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-001 です。
 
 **Related**
 
@@ -161,7 +175,7 @@ ret = cplat_account_token_windows_logon(name, password, &token, &detail);
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -208,12 +222,15 @@ int cplat_process_start_with_logon(...);
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) モジュールごとの `_windows.h` に置き、関数名もヘッダー名を接頭辞にします (`cplat_account_token_windows_logon` など)。
-- [ ] B: ヘッダーだけを分け、関数名は現在の名前を保ちます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) モジュールごとの `_windows.h` に置き、関数名もヘッダー名を接頭辞にします (`cplat_account_token_windows_logon` など)。
+- ➖ B: ヘッダーだけを分け、関数名は現在の名前を保ちます。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -221,6 +238,10 @@ int cplat_process_start_with_logon(...);
 優先した基準: 既存の前例 (process_priority_windows.h) との統一と、呼び出し箇所で片側専用と分かることを優先しました。  
 理由: 関数名だけで Windows 専用と分かり、利用側の `#if` の外へ誤って書いた場合も、名前から誤りに気付けます。前例と同じ規則なら、mock_cplat と exportTest の書き方もそのまま使えます。  
 重要な制約: 名前が長くなります。B は既存の名前を保てますが、共通の `cplat_session_token_open_user` と Windows 専用の `cplat_session_token_logon` が同じ接頭辞になり、名前から区別できません。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-002 です。
 
 **Related**
 
@@ -230,7 +251,7 @@ int cplat_process_start_with_logon(...);
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -272,13 +293,16 @@ options.identity.token = token;
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 構造体を残して `kind` を廃止し、`token` が NULL なら現在のユーザーとします。
-- [ ] B: 構造体を廃止し、`cplat_process_options` の直下に `user_token` と `user_flags` を置きます。
-- [ ] C: `kind` を残し、CURRENT と TOKEN の 2 値にします。
-- [ ] D: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 構造体を残して `kind` を廃止し、`token` が NULL なら現在のユーザーとします。
+- ➖ B: 構造体を廃止し、`cplat_process_options` の直下に `user_token` と `user_flags` を置きます。
+- ➖ C: `kind` を残し、CURRENT と TOKEN の 2 値にします。
+- ➖ D: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -286,6 +310,10 @@ options.identity.token = token;
 優先した基準: 指定の誤りを起こせない形 (安全) と、セッション上の起動の検証の簡潔さを優先しました。  
 理由: kind と項目の排他がなくなり、「kind と token の食い違い」という誤りの種類が消えます。構造体を残すと、起動ユーザーに関する項目がまとまり、セッション上の起動は今までどおり `identity` 全体がゼロかを確かめるだけで済みます。B も同じ簡素さですが、セッション上の起動で 2 項目を個別に確かめる必要があります。C は、2 値のために kind と token の整合の検証を残します。  
 重要な制約: 構造体の大きさと項目が変わるため、利用側は再コンパイルが要ります (process.h の 223 行目の既存の注記のとおり)。利用者はゼロ初期化だけで、ソースの変更は要りません。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-003 です。
 
 **Related**
 
@@ -295,7 +323,7 @@ options.identity.token = token;
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -332,12 +360,15 @@ int cplat_process_windows_start_with_logon(const cplat_process_options *options,
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) セッション上の起動と同じく、`cplat_process_options` を埋め込んだ専用の構造体で受け取ります。
-- [ ] B: 共通の `cplat_process_options` と、名前、パスワード、フラグを引数で受け取ります。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) セッション上の起動と同じく、`cplat_process_options` を埋め込んだ専用の構造体で受け取ります。
+- ➖ B: 共通の `cplat_process_options` と、名前、パスワード、フラグを引数で受け取ります。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -345,6 +376,10 @@ int cplat_process_windows_start_with_logon(const cplat_process_options *options,
 優先した基準: 同じパッケージの中の前例 (セッション上の起動) との統一を優先しました。  
 理由: 「共通の起動の指定に、経路に固有の指定を加える」という同じ構造を、セッション上の起動と同じ形で表せます。項目を増やす場合も引数の並びが変わりません。  
 重要な制約: B は呼び出しが短くなりますが、引数が 6 つになり、セッション上の起動と形が異なります。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-003 です。
 
 **Related**
 
@@ -354,7 +389,7 @@ int cplat_process_windows_start_with_logon(const cplat_process_options *options,
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -387,12 +422,15 @@ cplat_session_token_open_user(&session_id, CPLAT_SESSION_TOKEN_ELEVATION_ELEVATE
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 共通の関数から引数を外し、昇格したトークンの取得は Windows 専用ヘッダーの関数にします。`cplat_session_token_elevation` は削除します。
-- [ ] B: 現在のまま、引数で指定し、Linux の ELEVATED は `CPLAT_ERR_UNSUPPORTED` を返します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 共通の関数から引数を外し、昇格したトークンの取得は Windows 専用ヘッダーの関数にします。`cplat_session_token_elevation` は削除します。
+- ➖ B: 現在のまま、引数で指定し、Linux の ELEVATED は `CPLAT_ERR_UNSUPPORTED` を返します。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -400,6 +438,10 @@ cplat_session_token_open_user(&session_id, CPLAT_SESSION_TOKEN_ELEVATION_ELEVATE
 優先した基準: [Q-001](#q-001-資格の-api-のパッケージとしての形) と同じ原則 (共通面に実行時の UNSUPPORTED を置かない) と、安全 (確認画面を経ない昇格を名前で明示) を優先しました。  
 理由: 共通の関数は両 OS で必ず成功しうる形になり、昇格という危険な操作は呼び出し箇所で目立ちます。  
 重要な制約: Q-001 で A 以外を選ぶ場合は、この Q も B に合わせるのが自然です。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-002 です。
 
 **Related**
 
@@ -409,7 +451,7 @@ cplat_session_token_open_user(&session_id, CPLAT_SESSION_TOKEN_ELEVATION_ELEVATE
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -434,12 +476,15 @@ if (geteuid() != 0 && !has_effective_capability(CAP_SETUID, CAP_SETGID)) return 
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) 確かめません。必要な権限 (起動の時点) を `account_token.h` に記載します。
-- [ ] B: 取得の時点で確かめ、特権がなければ `CPLAT_ERR_PERMISSION_DENIED` を返します。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) 確かめません。必要な権限 (起動の時点) を `account_token.h` に記載します。
+- ➖ B: 取得の時点で確かめ、特権がなければ `CPLAT_ERR_PERMISSION_DENIED` を返します。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -447,6 +492,10 @@ if (geteuid() != 0 && !has_effective_capability(CAP_SETUID, CAP_SETGID)) return 
 優先した基準: OS の判定に任せること (判定の食い違いの回避) を優先しました。  
 理由: 特権は取得の後に変わりえます (ケーパビリティの放棄、トークンを別のスレッドで使うなど)。取得の時点の確認は、起動の時点の失敗をなくせず、判定を 2 か所に持つことになります。  
 重要な制約: 起動の時点の失敗が終了コード 127 でしか分からない点は、起動全体の契約の問題です。この案件では扱わず、親へ errno を返す方式 (CLOEXEC のパイプなど) の検討を残課題として記録することを提案します。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-004 です。
 
 **Related**
 
@@ -456,7 +505,7 @@ if (geteuid() != 0 && !has_effective_capability(CAP_SETUID, CAP_SETGID)) return 
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -478,12 +527,15 @@ if (geteuid() != 0 && !has_effective_capability(CAP_SETUID, CAP_SETGID)) return 
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) Linux の局所のテスト、Windows 側のセッションでの局所のテスト、CI の 1 回の実行で確かめます。
-- [ ] B: Linux の局所のテストと CI だけで確かめます。
-- [ ] C: その他
-- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+- ✅ A: (推奨) Linux の局所のテスト、Windows 側のセッションでの局所のテスト、CI の 1 回の実行で確かめます。
+- ➖ B: Linux の局所のテストと CI だけで確かめます。
+- ➖ C: その他
+- ➖ X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda  
+回答日時: 2026-12-20 14:21:00 JST 以前 (エージェントが回答を確認した時刻)
 
 **Recommendation**
 
@@ -491,6 +543,10 @@ if (geteuid() != 0 && !has_effective_capability(CAP_SETUID, CAP_SETGID)) return 
 優先した基準: 変更の主体 (Windows の実装の移設) を直接確かめることを優先しました。  
 理由: Windows 専用ヘッダーの `#if` の誤りや mock_cplat の Windows の部分の誤りは、Linux のビルドでは検出できません。局所のテストなら、全体のテスト (約 3 時間) を避けられます。  
 重要な制約: 実機での手動の検証 (元の案件の BL-002) は、この案件の範囲に含めません。
+
+**Assessment**
+
+A を選択しました (推奨の案です)。補足はありません。ほかの回答と矛盾しないことを確かめました。反映先は LADR-005 です。
 
 **Related**
 
