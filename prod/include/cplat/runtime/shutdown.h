@@ -121,15 +121,16 @@ extern "C"
      *  終了処理の準備 (排他ロックの生成、Linux の専用のスレッドの生成、終了フックの登録) に失敗した場合は
      *  @ref CPLAT_ERR_UNKNOWN を返し、以後の登録もすべて失敗します。
      *  排他ロックまたは専用のスレッドを作れない場合、終了フックは登録しません。\n
-     *  Linux で `fork()` した子には、専用のスレッドが引き継がれません。子は、本関数または
-     *  `cplat_shutdown_request_register()` で登録し直すか、中継の対象の同期の実行を呼び出すまで、終了のシグナルを
-     *  受けるとコールバックを呼ばずに既定の動作で終了します。子で終了処理を登録し直した時点、または中継の対象の
-     *  同期の実行を呼び出した時点で、専用のスレッドと通知の資源を作り直します。本関数で作り直せない場合は
-     *  @ref CPLAT_ERR_UNKNOWN を返します。
+     *  終了処理の登録、専用のスレッド、中継の状態は、実行ファイルを読み込んで始まったプロセスに属し、
+     *  子プロセスへ引き継ぎません。\n
+     *  Linux で親が終了処理を準備した後に `exec` せずに `fork()` した子では、終了処理は働きません。
+     *  終了のシグナルを受けるとコールバックを呼ばずに既定の動作で終了し、`exit()` または `cplat_exit()` では
+     *  親が登録したコールバックと内部の後始末を呼ばず、本関数はロックと初期化処理に触れずに
+     *  @ref CPLAT_ERR_UNSUPPORTED を返します。
      *
      *  @param[in]      callback 実行するコールバック。
      *  @param[in]      context  コールバックへ渡す任意ポインター。NULL 可。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -154,7 +155,7 @@ extern "C"
      *
      *  @param[in]      callback 実行するコールバック。
      *  @param[in]      context  コールバックへ渡す任意ポインター。NULL 可。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、@ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

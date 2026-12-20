@@ -57,8 +57,10 @@ extern "C"
      *  @param[out]     doorbell_out  通知を待つ OS の資源の格納先。Linux は eventfd のファイル記述子、
      *                                Windows は手動リセットのイベントのハンドルです。閉じてはなりません。
      *  @retval         CPLAT_OK            登録しました。
-     *  @retval         CPLAT_ERR_CANCELED  終了要求コールバックを登録していない親が終了要求を受けた後です。
-     *                                      登録していません。
+     *  @retval         CPLAT_ERR_CANCELED      終了要求コールバックを登録していない親が終了要求を受けた後です。
+     *                                          登録していません。
+     *  @retval         CPLAT_ERR_UNSUPPORTED   Linux で `exec` せずに `fork()` した子から呼び出しました。
+     *                                          登録せず、終了処理のロックと初期化処理にも触れません。
      *  @return         上記以外の失敗時は、終了処理の準備または通知の資源の作成の失敗に対応する結果コードを返します。
      *
      *  初めて呼ばれた時点で、終了処理のハンドラーが未設置であれば設置します。設置の方法は

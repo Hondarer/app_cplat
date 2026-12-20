@@ -450,6 +450,8 @@ extern "C"
      *  @return         正常終了時は終了コードを格納して @ref CPLAT_OK 、期限切れ時は @ref CPLAT_ERR_TIMEOUT を返します。
      *                  子孫の管理を有効にした実行で、終了要求コールバックを登録していない親が終了要求を受けた後に
      *                  呼び出した場合は、起動せずに @ref CPLAT_ERR_CANCELED を返します。
+     *                  子孫の管理を有効にした実行を Linux で `exec` しない `fork()` の子から呼び出した場合は、
+     *                  子プロセスを起動せずに @ref CPLAT_ERR_UNSUPPORTED を返します。
      *                  範囲外の期限、引数不正、Windows の不正な UTF-8 入力には対応する結果コードを返します。
      *
      *  @details        待機が期限切れとなった場合は子プロセスを強制終了し、終了回収を試みてから
@@ -500,6 +502,8 @@ extern "C"
      *                                              またはほかの引数が不正です。
      *  @retval         CPLAT_ERR_CANCELED          終了要求コールバックを登録していない親が終了要求を受けた後に
      *                                              呼び出しました。子プロセスを起動していません。
+     *  @retval         CPLAT_ERR_UNSUPPORTED       Linux で `exec` しない `fork()` の子から呼び出しました。
+     *                                              子プロセスを起動していません。
      *
      *  @details        @p command を解析せず、常にシェルへ渡します。\n
      *                  Linux では `/bin/sh -c <command>` を起動します。Windows では、システム ディレクトリの

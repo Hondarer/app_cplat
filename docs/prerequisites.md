@@ -73,14 +73,25 @@ Linux のシグナル ハンドラーは、`errno` の保存と復元、中継�
 
 #### fork した子プロセス
 
-Linux で `fork()` した子プロセスには、専用のスレッドが引き継がれません ([fork](https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html))。  
-cplat は、`pthread_atfork()` で登録した子のハンドラーで、専用のスレッドがないことを記録し、子が引き継いだ専用のスレッドへの通知と中継の通知の資源を閉じます ([pthread_atfork](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_atfork.html))。  
-子のハンドラーは async-signal-safe な操作だけを行い、メモリの確保やスレッドの生成を行いません。`fork()` から `exec` へ進む子プロセスの起動 (`cplat_process_start()` など) には、ほかの処理が加わりません。
+終了処理の状態 (コールバックの登録、専用のスレッド、中継の状態) は、実行ファイルを読み込んで始まったプロセスに属し、子プロセスへ引き継ぎません。  
+Windows の子プロセスは OS の性質により常に白紙で始まります。Linux で `exec` へ進む子プロセス (`cplat_process_start()` など) も同様です。
 
-子プロセスは、`cplat_shutdown_register()` または `cplat_shutdown_request_register()` で登録し直すか、中継の対象の同期の実行を呼び出すまで、終了のシグナルを受けると、コールバックを呼ばずにシグナルの扱いを既定に戻して再送出し、既定の動作で終了します。  
-親で登録したコールバックも、子では呼ばれません。  
-子で終了処理を登録し直した時点、または中継の対象の同期の実行を呼び出した時点で、専用のスレッドと通知の資源を作り直し、それ以後は親と同じ扱いになります。このとき、親で登録したコールバックも子の中で呼ばれます。  
-作り直せない場合、登録または同期の実行は失敗します。
+Linux で、親が終了処理を準備した後に `exec` せずに `fork()` した子プロセスでは、cplat の終了処理は働きません ([fork](https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html))。  
+cplat は、`pthread_atfork()` で登録した子のハンドラーで、子プロセスである印と専用のスレッドがない印を立て、子が引き継いだ専用のスレッドへの通知と中継の通知の資源を閉じます ([pthread_atfork](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_atfork.html))。  
+子のハンドラーは async-signal-safe な操作だけを行い、メモリの確保、スレッドの生成、ロックの操作を行いません。`fork()` から `exec` へ進む子プロセスの起動 (`cplat_process_start()` など) には、ほかの処理が加わりません。
+
+`exec` しない `fork()` の子プロセスでの振る舞いは、次のとおりです。
+
+- 終了のシグナルを受けると、コールバックを呼ばずにシグナルの扱いを既定に戻して再送出し、既定の動作で終了します。
+- `exit()` または `cplat_exit()` で終了しても、親が登録した終了コールバックと内部の後始末を呼ばず、終了処理のロックにも触れません。
+- `cplat_shutdown_register()`、`cplat_shutdown_request_register()`、および中継の対象の同期の実行 (子孫の管理を有効にした `cplat_process_run_sync()` と `cplat_process_run_shell_sync()`) は、ロックと `cplat_call_once()` に触れずに `CPLAT_ERR_UNSUPPORTED` を返します。中継の対象の同期の実行は子プロセスを起動しません。
+
+`exec` しない `fork()` の子プロセスで、終了処理以外の cplat の関数を使用してよい範囲は、POSIX の `fork()` の規則に従います。  
+`fork()` の時点でマルチスレッドだった子は、`exec` または `_exit()` まで async-signal-safe な操作だけを行えます。  
+cplat の終了処理を準備した親は専用のスレッドを持つため常にマルチスレッドであり、終了処理自体は `fork()` 時点のスレッドの数に関係なく子では働きません。
+
+子プロセスであることを検出できるのは、親が終了処理を準備して `pthread_atfork()` の子のハンドラーを登録した後の `fork()` です。  
+準備していない親の子には cplat の終了処理の状態がないため、引き継ぐ対象もありません。
 
 #### 終了要求を受けた後の動作
 

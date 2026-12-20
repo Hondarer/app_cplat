@@ -39,6 +39,8 @@ extern "C"
      *  @retval         CPLAT_OK                登録しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT  callback が NULL です。
      *  @retval         CPLAT_ERR_LIMIT_EXCEEDED    登録簿が一杯です。開発時の上限見直しが必要です。
+     *  @retval         CPLAT_ERR_UNSUPPORTED       Linux で `exec` せずに `fork()` した子から呼び出しました。
+     *                                              登録せず、終了処理のロックにも触れません。
      *  @return         上記以外の失敗時は、終了処理の準備の失敗に対応する結果コードを返します。
      *
      *  登録は、資源を初めて確保した時点で 1 回だけ行います。正常な終了 (`atexit`) のとき、

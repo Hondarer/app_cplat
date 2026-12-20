@@ -18,7 +18,7 @@ Table: 検証項目と対象環境
 | M6 | Windows、UAC が有効な管理者のセッション | LIMITED の整合性レベルが Medium、ELEVATED が High になり、確認画面が出ない。管理者でないセッションの ELEVATED は `CPLAT_ERR_NOT_FOUND` になる |
 | M7 | Windows のサービスと別のローカル ユーザー | パスワードによるログオンと S4U の両方で、別ユーザーのメモ帳がログイン中のユーザーの画面に表示される。`cplat_account_token_logon()` のトークンは `CPLAT_ERR_PERMISSION_DENIED` になる |
 | M8 | Linux の root のサービスと GNOME のセッション | セッションの列挙が `loginctl list-sessions` と一致し、ログイン中のユーザーとして GUI のプログラムを起動できる |
-| M9 | Windows と Linux のサービス (`service-sample`) | ログオン、ログオフ、切断と再接続、ロックとロック解除のイベントが、セッション識別子とユーザーを伴ってログに出る |
+| M9 | Windows と Linux のサービス (`cplatverify service-events`) | ログオン、ログオフ、切断と再接続、ロックとロック解除のイベントが、セッション識別子とユーザーを伴って出力ファイルに出る |
 
 この手順書は、実施日、環境、項目ごとの合否と観察した値の記録を、ユーザーまたは実施者が別に残す前提で書いています。  
 記録の形は、後述の「結果の記録」の表を使えます。
@@ -108,6 +108,7 @@ Table: `cplatverify` のサブコマンド
 | `start <logon\|from-id\|cred> --user 名前 [--password パスワード] [--load-env] [--stdio null] -- コマンド 引数...` | `cplat_process_start()` で別のユーザーとして起動する | M2、M3、M4 |
 | `sstart <open-user\|logon\|from-id\|account-logon> --session ID [--elevation limited\|elevated] [--user 名前] [--password パスワード] [--env KEY=VALUE]... [--wait 秒] [--stdio null] -- コマンド 引数...` | `cplat_session_process_start()` でセッション上に起動する。`--session` を省略すると、アクティブなコンソールのセッション | M5、M6、M7、M8 |
 | `service 引数ファイル 出力ファイル` | Windows のサービスとして動き、引数ファイル (1 行 1 引数) のサブコマンドを実行して、結果を出力ファイルへ書く | M2、M5、M6、M7 (Windows の LocalSystem) |
+| `service-events 出力ファイル` | サービスとして動き、停止の要求まで待って、受けた OS イベントを ASCII の 1 行ずつ出力ファイルへ追記する | M9 |
 
 `start` の方式は、`logon` が `cplat_account_token_logon()` のトークン、`from-id` が `cplat_account_token_from_id()` のトークン (Windows は S4U)、`cred` が名前とパスワードの指定 (`CPLAT_PROCESS_IDENTITY_CREDENTIAL`) です。  
 `sstart` の方式は、`open-user` が `cplat_session_token_open_user()`、`logon` が `cplat_session_token_logon()`、`from-id` が `cplat_session_token_from_id()` のトークンです。`account-logon` は、セッション向けでない `cplat_account_token_logon()` のトークンを `cplat_session_process_start()` へ渡します。  
@@ -135,13 +136,22 @@ gcc -std=gnu11 -Wall -Wextra -O1 \
 #### Windows
 
 付録のソースを `C:\cplatverify\cplatverify.c` に UTF-8 で保存します。ビルド済みのインポート ライブラリは `$Repo\app\cplat\prod\lib\libcplat.lib` です。  
-実行時には、`libcplat.dll` と、それが依存する `app/cjson`、`app/zlib`、`app/openssl` の DLL が必要です。`app\service-sample` をビルドすると、これらが `$Repo\app\service-sample\prod\cbin` にそろうため、そこから `.exe` と同じディレクトリへ複製します。
+実行時には、`libcplat.dll` と、それが依存する `app/cjson`、`app/zlib`、`app/openssl` の DLL が必要です。各 app の `prod\lib` に出力された DLL を、`.exe` と同じディレクトリへ複製します。
 
 ```powershell
-dir "$Repo\app\cplat\prod\lib\libcplat.lib", "$Repo\app\service-sample\prod\cbin\*.dll"
+dir "$Repo\app\cplat\prod\lib\libcplat.lib", `
+    "$Repo\app\cplat\prod\lib\libcplat.dll", `
+    "$Repo\app\cjson\prod\lib\libcjson_app.dll", `
+    "$Repo\app\zlib\prod\lib\libzlib_app.dll", `
+    "$Repo\app\openssl\prod\lib\libcrypto-3-x64_app.dll", `
+    "$Repo\app\openssl\prod\lib\libssl-3-x64_app.dll"
 cd C:\cplatverify
 cl /nologo /utf-8 /W3 /D_CRT_SECURE_NO_WARNINGS "/I$Repo\app\cplat\prod\include" cplatverify.c /link "/LIBPATH:$Repo\app\cplat\prod\lib" libcplat.lib
-copy "$Repo\app\service-sample\prod\cbin\*.dll" C:\cplatverify\
+copy "$Repo\app\cplat\prod\lib\libcplat.dll" C:\cplatverify\
+copy "$Repo\app\cjson\prod\lib\libcjson_app.dll" C:\cplatverify\
+copy "$Repo\app\zlib\prod\lib\libzlib_app.dll" C:\cplatverify\
+copy "$Repo\app\openssl\prod\lib\libcrypto-3-x64_app.dll" C:\cplatverify\
+copy "$Repo\app\openssl\prod\lib\libssl-3-x64_app.dll" C:\cplatverify\
 .\cplatverify.exe whoami
 ```
 
@@ -684,37 +694,41 @@ USER=alice
 手順 3 で電卓が表示されず、手順 4 で表示された場合は、補った変数の名前と値を記録します。これは、補う変数が環境に依存することの確認であり、不合格ではありません。両方で表示されない場合は不合格です。  
 実行時間 (120 秒) が過ぎると、`wait: result=-12 (CPLAT_ERR_TIMEOUT)` が表示され、サービスの終了とともに電卓が終了します。
 
-### M9 サービスのセッションのイベントが、セッション識別子とユーザーを伴ってログに出る (Windows、Linux)
+### M9 サービスのセッションのイベントが、セッション識別子とユーザーを伴って出力ファイルに出る (Windows、Linux)
 
-`app/service-sample` を、サブコマンドを加えずにそのまま使います。サービスの登録と起動の方法は、[service-sample の README](../../service-sample/prod/src/cmd/service-sample/README.md) に従います。  
-ログは、`service-sample` の実行ファイルのディレクトリの `log` ディレクトリに、`service-sample` で始まる名前の `.log` ファイルとして出ます。イベントの種類と OS の通知の対応は、[サービス イベントのタイミング](service-events.md) を参照してください。  
-イベントのログの文言は、`app/service-sample/prod/src/cmd/service-sample/service-sample-impl.c` の `on_event` が出します。種別ごとの日本語の文言に、セッション識別子が含まれ、ユーザーがわかる場合は `cplat_account_id_to_string()` の文字列が加わります。
+付録の `cplatverify` の `service-events` サブコマンドを使います。イベントの種類と OS の通知の対応は、[サービス イベントのタイミング](service-events.md) を参照してください。  
+`cplatverify service-events <出力ファイル>` は、`on_event` で受けたイベントを 1 行ずつ ASCII で `<出力ファイル>` へ追記し、行ごとにフラッシュします。行の形式は次のとおりです。
+
+```text
+service_event: type=<種別> session=<セッション識別子> user=<ユーザーの識別子>
+```
+
+`<種別>` は、`CPLAT_SERVICE_EVENT_` を除いた名前 (`SESSION_LOGON`、`SESSION_LOGOFF`、`SESSION_CONNECT`、`SESSION_DISCONNECT`、`SESSION_LOCK`、`SESSION_UNLOCK` など) です。ユーザーが不明な場合とセッション以外のイベントは `user=-`、セッション識別子が空の場合は `session=-` になります。
 
 Table: M9 の操作と期待するイベントの対応
 
-| 操作 | 期待するイベント | Windows の通知 | Linux の通知 |
+| 操作 | 期待する `type` | Windows の通知 | Linux の通知 |
 |---|---|---|---|
-| 別のユーザーでサインインする | ログオン | `WTS_SESSION_LOGON` | `SessionNew` |
-| 画面を別のセッションへ切り替える (切断) | 切断 | `WTS_CONSOLE_DISCONNECT` | `Active` が偽になる変化 |
-| 元のセッションへ戻る (再接続) | 接続 | `WTS_CONSOLE_CONNECT` | `Active` が真になる変化 |
-| 画面をロックする | ロック | `WTS_SESSION_LOCK` | `LockedHint` が真になる変化 |
-| ロックを解除する | ロック解除 | `WTS_SESSION_UNLOCK` | `LockedHint` が偽になる変化 |
-| サインアウトする | ログオフ (ユーザーを伴う) | `WTS_SESSION_LOGOFF` | `SessionRemoved` |
+| 別のユーザーでサインインする | `SESSION_LOGON` | `WTS_SESSION_LOGON` | `SessionNew` |
+| 画面を別のセッションへ切り替える (切断) | `SESSION_DISCONNECT` | `WTS_CONSOLE_DISCONNECT` | `Active` が偽になる変化 |
+| 元のセッションへ戻る (再接続) | `SESSION_CONNECT` | `WTS_CONSOLE_CONNECT` | `Active` が真になる変化 |
+| 画面をロックする | `SESSION_LOCK` | `WTS_SESSION_LOCK` | `LockedHint` が真になる変化 |
+| ロックを解除する | `SESSION_UNLOCK` | `WTS_SESSION_UNLOCK` | `LockedHint` が偽になる変化 |
+| サインアウトする | `SESSION_LOGOFF` (ユーザーを伴う) | `WTS_SESSION_LOGOFF` | `SessionRemoved` |
 
 #### Linux
 
-1. サービスを登録して起動し、ログを監視します。端末を 2 つ使います。
+1. `systemd-run` で、`cplatverify service-events` を一時的なサービスとして起動し、出力ファイルを監視します。端末を 2 つ使います。
 
     ```bash
-    sudo "$REPO/app/service-sample/prod/cbin/service-sample" install
-    sudo systemctl start service-sample
-    systemctl status service-sample --no-pager
+    sudo systemd-run --unit=cplatverify-events --property=Type=notify "$WORK/cplatverify" service-events "$WORK/events.txt"
+    systemctl status cplatverify-events --no-pager
     ```
 
-    端末 1 で、ログを監視します。
+    端末 1 で、出力ファイルを監視します。
 
     ```bash
-    tail -F "$REPO"/app/service-sample/prod/cbin/log/service-sample*.log
+    tail -F "$WORK/events.txt"
     ```
 
     端末 2 で、`systemd-logind` が記録するセッションの開始と終了を監視します。これが、セッション識別子とユーザーの基準になります。
@@ -729,7 +743,13 @@ Table: M9 の操作と期待するイベントの対応
     3. `TTY` の列の番号に対応する `Ctrl+Alt+F<番号>` で、GNOME のセッションへ戻ります。再接続になります。
     4. `loginctl lock-session <セッション>` で画面をロックし、パスワードを入力してロックを解除します。ロックとロック解除になります。
 
-期待する表示は、`journalctl` に次のような行が出て、同じセッション ID とユーザーが `service-sample` のログに出る形です。
+3. 操作が終わったら、サービスを停止します。
+
+    ```bash
+    sudo systemctl stop cplatverify-events
+    ```
+
+期待する表示は、`journalctl` に次のような行が出て、同じセッション ID とユーザーが `$WORK/events.txt` に出る形です。
 
 ```text
 systemd-logind[812]: New session 7 of user cplatv1.
@@ -737,36 +757,39 @@ systemd-logind[812]: Session 7 logged out. Waiting for processes to exit.
 systemd-logind[812]: Removed session 7.
 ```
 
-`service-sample` のログには、操作ごとに次の内容の行が出ます。文言は日本語で、セッション識別子とユーザーの識別子 (`id -u` の値) を含みます。
+`$WORK/events.txt` には、操作ごとに次の形の行が出ます。
 
-- ログオン: セッション `7`、ユーザー `1001`。
-- 切断: GNOME のセッション `2`、ユーザー `1000`。
-- ログオフ: セッション `7`、ユーザー `1001`。
-- 接続: GNOME のセッション `2`、ユーザー `1000`。
-- ロックとロック解除: GNOME のセッション `2`、ユーザー `1000`。
+```text
+service_event: type=SESSION_DISCONNECT session=2 user=1000
+service_event: type=SESSION_LOGON session=7 user=1001
+service_event: type=SESSION_LOGOFF session=7 user=1001
+service_event: type=SESSION_CONNECT session=2 user=1000
+service_event: type=SESSION_LOCK session=2 user=1000
+service_event: type=SESSION_UNLOCK session=2 user=1000
+```
 
 合否の判定は、次のとおりです。
 
-- 操作ごとに、表の「期待するイベント」に対応する行が 1 行ずつ、操作の順に出る。
-- 行のセッション識別子が、`journalctl` の `New session` と `Removed session` の番号、または `loginctl list-sessions` の `SESSION` と一致する。
-- 行のユーザーが、`id -u <ユーザー>` の値と一致する。
-- ログオフの行に、ユーザーが入っている (`SessionRemoved` の時点でも、ログオンの時点に記録した値が出る)。
-- ロックとロック解除が出ない環境 (`LockedHint` の通知が届かない環境) は、不合格ではなく、制約として記録します。
+- 操作ごとに、表の「期待する `type`」に対応する行が 1 行ずつ、操作の順に出る。
+- 行の `session=` の値が、`journalctl` の `New session` と `Removed session` の番号、または `loginctl list-sessions` の `SESSION` と一致する。
+- 行の `user=` の値が、`id -u <ユーザー>` の値と一致する。
+- `SESSION_LOGOFF` の行に、`user=` の値が入っている (`SessionRemoved` の時点でも、ログオンの時点に記録した値が出る)。
+- `SESSION_LOCK` と `SESSION_UNLOCK` が出ない環境 (`LockedHint` の通知が届かない環境) は、不合格ではなく、制約として記録します。
 
 #### Windows
 
-1. 管理者の PowerShell で、サービスを登録して起動します。
+1. 管理者の PowerShell で、別のサービス `cplatverify-events` を登録して起動します。既存のサービス `cplatverify` は `service` サブコマンドの起動引数で登録済みのため、M9 では使いません。
 
     ```powershell
-    & "$Repo\app\service-sample\prod\cbin\service-sample.exe" install
-    sc.exe start service-sample
-    sc.exe query service-sample
+    sc.exe create cplatverify-events binPath= "C:\cplatverify\cplatverify.exe service-events C:\cplatverify\events.txt" start= demand obj= LocalSystem
+    sc.exe start cplatverify-events
+    sc.exe query cplatverify-events
     ```
 
-    `sc.exe query` が `STATE : 4  RUNNING` を表示すれば成功です。続けて、ログを監視します。
+    `sc.exe query` が `STATE : 4  RUNNING` を表示すれば成功です。続けて、出力ファイルを監視します。
 
     ```powershell
-    Get-Content "$Repo\app\service-sample\prod\cbin\log\service-sample.log" -Wait -Tail 20
+    Get-Content C:\cplatverify\events.txt -Wait -Tail 20
     ```
 
 2. 実機のコンソールで、表の操作を順に行います。
@@ -782,15 +805,15 @@ systemd-logind[812]: Removed session 7.
     Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational' -MaxEvents 20 | Format-List TimeCreated, Id, Message
     ```
 
-期待する表示は、`query session` の `ID` の列がログに出るセッション識別子と一致し、`Get-WinEvent` の `Message` にセッションの番号とユーザーが出る形です。  
+期待する表示は、`query session` の `ID` の列が `C:\cplatverify\events.txt` に出る `session=` と一致し、`Get-WinEvent` の `Message` にセッションの番号とユーザーが出る形です。  
 このログは環境によっては取得できない場合があります。その場合は、`query session` の状態の変化で代えます。
 
 合否の判定は、次のとおりです。
 
-- 操作ごとに、表の「期待するイベント」に対応する行が 1 行ずつ、操作の順に出る。
-- 行のセッション識別子が、`query session` の `ID` と一致する。
-- 行のユーザーが、操作したユーザー (`whoami /user` の SID) と一致する。
-- ログオフの行に、ユーザーが入っている。
+- 操作ごとに、表の「期待する `type`」に対応する行が 1 行ずつ、操作の順に出る。
+- 行の `session=` の値が、`query session` の `ID` と一致する。
+- 行の `user=` の値が、操作したユーザー (`whoami /user` の SID) と一致する。
+- `SESSION_LOGOFF` の行に、`user=` の値が入っている。
 
 ## 後始末
 
@@ -805,9 +828,9 @@ systemd-logind[812]: Removed session 7.
 sc.exe stop cplatverify
 sc.exe delete cplatverify
 
-# service-sample の削除
-sc.exe stop service-sample
-& "$Repo\app\service-sample\prod\cbin\service-sample.exe" uninstall
+# イベント検証用のサービスの停止と削除
+sc.exe stop cplatverify-events
+sc.exe delete cplatverify-events
 
 # 検証用のユーザーの削除 (サインインしている場合は、先にサインアウトする)
 net user cplatv1 /delete
@@ -826,9 +849,8 @@ Remove-Item C:\cplatverify -Recurse -Force
 ### Linux
 
 ```bash
-# service-sample の削除
-sudo systemctl stop service-sample
-sudo "$REPO/app/service-sample/prod/cbin/service-sample" uninstall
+# イベント検証用のサービスの停止 (起動中の場合)
+sudo systemctl stop cplatverify-events
 
 # 検証用のユーザーとグループの削除 (ログインしている場合は、先にログアウトする)
 sudo userdel -r cplatv1
@@ -840,9 +862,7 @@ rm -rf "$WORK"
 ```
 
 `systemd-run` の一時的なサービスは、`--collect` により終了後に消えます。`systemctl list-units 'run-*'` に残りがないことを確認します。  
-`id cplatv1` が `no such user`、`systemctl status service-sample` が `could not be found` を表示し、`ls "$WORK"` が失敗すれば完了です。
-
-`service-sample` が作った `log` ディレクトリのログ (`.gitignore` の対象) は、結果の記録に使い終えてから削除します。
+`id cplatv1` が `no such user`、`systemctl status cplatverify-events` が `could not be found` を表示し、`ls "$WORK"` が失敗すれば完了です。
 
 ## 結果の記録
 
@@ -1417,7 +1437,8 @@ static int dispatch(char **args, int count)
         return strcmp(args[0], "start") == 0 ? cmd_start(&o) : cmd_sstart(&o);
     }
     printf("usage: cplatverify whoami [name] | sessions | start <logon|from-id|cred> ... -- cmd | "
-           "sstart <open-user|logon|from-id|account-logon> ... -- cmd | service <argsfile> <outfile>\n");
+           "sstart <open-user|logon|from-id|account-logon> ... -- cmd | service <argsfile> <outfile> | "
+           "service-events <outfile>\n");
     return 2;
 }
 
@@ -1428,6 +1449,99 @@ typedef struct service_context
     const char *args_path;
     const char *out_path;
 } service_context;
+
+static const char *service_event_name(cplat_service_event_type type)
+{
+    switch (type)
+    {
+    case CPLAT_SERVICE_EVENT_POWER_SUSPEND:
+        return "POWER_SUSPEND";
+    case CPLAT_SERVICE_EVENT_POWER_RESUME:
+        return "POWER_RESUME";
+    case CPLAT_SERVICE_EVENT_SESSION_LOGON:
+        return "SESSION_LOGON";
+    case CPLAT_SERVICE_EVENT_SESSION_LOGOFF:
+        return "SESSION_LOGOFF";
+    case CPLAT_SERVICE_EVENT_PRESHUTDOWN:
+        return "PRESHUTDOWN";
+    case CPLAT_SERVICE_EVENT_SESSION_CONNECT:
+        return "SESSION_CONNECT";
+    case CPLAT_SERVICE_EVENT_SESSION_DISCONNECT:
+        return "SESSION_DISCONNECT";
+    case CPLAT_SERVICE_EVENT_SESSION_LOCK:
+        return "SESSION_LOCK";
+    case CPLAT_SERVICE_EVENT_SESSION_UNLOCK:
+        return "SESSION_UNLOCK";
+    default:
+        return "UNKNOWN";
+    }
+}
+
+/* 受けた OS イベントを 1 行ずつ ASCII で出力ファイルへ追記し、行ごとにフラッシュする。 */
+static void service_events_on_event(const cplat_service_event_info *info, void *user_data)
+{
+    service_context *ctx = (service_context *)user_data;
+    char user_text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
+    const char *session_text;
+    FILE *out;
+
+    if (info == NULL || ctx == NULL || ctx->out_path == NULL)
+    {
+        return;
+    }
+    session_text = info->session_id.text[0] != '\0' ? info->session_id.text : "-";
+    if (info->user.kind == CPLAT_ACCOUNT_KIND_NONE)
+    {
+        strcpy(user_text, "-");
+    }
+    else if (cplat_account_id_to_string(user_text, sizeof(user_text), &info->user) != CPLAT_OK)
+    {
+        strcpy(user_text, "(to_string_failed)");
+    }
+    out = fopen(ctx->out_path, "a");
+    if (out == NULL)
+    {
+        return;
+    }
+    fprintf(out, "service_event: type=%s session=%s user=%s\n", service_event_name(info->type), session_text,
+            user_text);
+    fflush(out);
+    fclose(out);
+}
+
+static int service_events_on_run(void *user_data)
+{
+    (void)user_data;
+    while (cplat_service_wait_for_stop(cplat_timespan_infinity()) == CPLAT_ERR_TIMEOUT)
+    {
+    }
+    return 0;
+}
+
+static int cmd_service_events(const char *out_path)
+{
+    static service_context ctx;
+    cplat_service_definition def;
+    int exit_code = 0;
+    int r;
+    FILE *out;
+
+    out = fopen(out_path, "a");
+    if (out != NULL)
+    {
+        fclose(out);
+    }
+    ctx.args_path = NULL;
+    ctx.out_path = out_path;
+    memset(&def, 0, sizeof(def));
+    def.name = "cplatverify-events";
+    def.display_name = "cplatverify-events";
+    def.on_run = service_events_on_run;
+    def.on_event = service_events_on_event;
+    def.user_data = &ctx;
+    r = cplat_service_run(&def, &exit_code);
+    return r == CPLAT_OK ? exit_code : 1;
+}
 
 /* 引数ファイル (1 行 1 引数、UTF-8) を読み、サブコマンドを実行して出力ファイルへ書く。 */
 static int service_on_run(void *user_data)
@@ -1501,6 +1615,10 @@ int main(int argc, char **argv)
     if (argc >= 4 && strcmp(argv[1], "service") == 0)
     {
         return cmd_service(argv[2], argv[3]);
+    }
+    if (argc >= 3 && strcmp(argv[1], "service-events") == 0)
+    {
+        return cmd_service_events(argv[2]);
     }
     return dispatch(&argv[1], argc - 1);
 }

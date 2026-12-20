@@ -104,10 +104,10 @@ static void install_shutdown_hooks(void);
 static int prepare_shutdown(void);
 #if defined(PLATFORM_LINUX)
 static void init_signal_worker(void);
-static int ensure_signal_worker(void);
 static int start_signal_worker(void);
 static void shutdown_atfork_child(void);
 #endif
+static int shutdown_in_forked_child(void);
 static void init_relay(void);
 #if defined(PLATFORM_LINUX)
 static int relay_open_doorbell(void);
@@ -147,13 +147,16 @@ static int s_shutdown_request_started = 0;
  * シグナルを受けた後の処理 (終了要求コールバック、終了コールバック、シグナルの再送出) を行う専用スレッドの状態。
  * シグナル ハンドラーは、受けたシグナルの番号を s_signal_pending に記録し、s_signal_fd (eventfd) へ書き込むだけにする。
  * 専用スレッドと eventfd は、プロセスで最初の終了処理の準備で作り、プロセスが終了するまで残す。
- * fork() の子には専用スレッドが引き継がれないため、子では s_signal_ready を 0 にして eventfd を閉じ、
- * 子でコールバックを登録し直した時点、または中継の対象の実行を登録した時点で作り直す。
+ * exec しない fork() の子には専用スレッドを引き継がず、子では s_forked_child を 1、s_signal_ready を 0 にして
+ * eventfd を閉じ、以後の終了処理を働かせない。
  */
 static cplat_once_flag s_signal_worker_once = {0};
 
 /* 専用スレッドの準備 (pthread_atfork の登録と、専用スレッドと eventfd の生成) の結果。 */
 static int s_signal_worker_result = CPLAT_OK;
+
+/* 0 以外: このプロセスは、親が終了処理を準備した後に fork() した子プロセスである。 */
+static cplat_atomic_i32 s_forked_child = CPLAT_ATOMIC_INIT(0);
 
 /* 0 以外: このプロセスに専用スレッドがある。シグナル ハンドラーと fork() の子のハンドラーが読み書きする。 */
 static cplat_atomic_i32 s_signal_ready = CPLAT_ATOMIC_INIT(0);
@@ -240,18 +243,15 @@ int cplat_shutdown_register(cplat_shutdown_fn callback, void *context)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
+    if (shutdown_in_forked_child() != 0)
+    {
+        return CPLAT_ERR_UNSUPPORTED;
+    }
+
     if (prepare_shutdown() != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }
-
-#if defined(PLATFORM_LINUX)
-    /* fork() の子で専用スレッドがなければ、ここで作り直す。 */
-    if (ensure_signal_worker() != CPLAT_OK)
-    {
-        return CPLAT_ERR_UNKNOWN;
-    }
-#endif
 
     entry = (shutdown_callback_entry *)cplat_malloc(sizeof(*entry));
     if (entry == NULL)
@@ -312,18 +312,15 @@ int cplat_shutdown_request_register(cplat_shutdown_fn callback, void *context)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
+    if (shutdown_in_forked_child() != 0)
+    {
+        return CPLAT_ERR_UNSUPPORTED;
+    }
+
     if (prepare_shutdown() != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }
-
-#if defined(PLATFORM_LINUX)
-    /* fork() の子で専用スレッドがなければ、ここで作り直す。 */
-    if (ensure_signal_worker() != CPLAT_OK)
-    {
-        return CPLAT_ERR_UNKNOWN;
-    }
-#endif
 
     entry = (shutdown_callback_entry *)cplat_malloc(sizeof(*entry));
     if (entry == NULL)
@@ -469,22 +466,16 @@ int cplat_internal_shutdown_relay_begin(cplat_internal_shutdown_relay_waiter *wa
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
+    if (shutdown_in_forked_child() != 0)
+    {
+        return CPLAT_ERR_UNSUPPORTED;
+    }
+
     /* 終了処理のハンドラーが未設置であれば、cplat_shutdown_register() と同じ方法で設置する。 */
     if (prepare_shutdown() != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
     }
-
-#if defined(PLATFORM_LINUX)
-    /*
-     * fork() の子でも、中継の対象の実行で専用スレッドを作り直す。終了処理を登録していない子でも、親の終了を
-     * 保留できるようにするためである。通知の資源は、この後に作り直す。
-     */
-    if (ensure_signal_worker() != CPLAT_OK)
-    {
-        return CPLAT_ERR_UNKNOWN;
-    }
-#endif
 
     cplat_call_once(&s_relay_once, init_relay);
 
@@ -494,15 +485,6 @@ int cplat_internal_shutdown_relay_begin(cplat_internal_shutdown_relay_waiter *wa
     }
 
     cplat_internal_local_lock_lock_or_abort(s_relay_lock);
-
-#if defined(PLATFORM_LINUX)
-    /* fork() の子では、子のハンドラーが通知の資源を閉じているため、ここで作り直す。 */
-    if (relay_open_doorbell() != CPLAT_OK)
-    {
-        cplat_local_lock_unlock(s_relay_lock);
-        return CPLAT_ERR_UNKNOWN;
-    }
-#endif
 
     /*
      * 登録の時点の世代は、登録と判定より前に読む。登録が判定より先に定まった場合、親の終了を判定する側は判定の後に
@@ -709,6 +691,11 @@ int cplat_internal_cleanup_register(cplat_internal_cleanup_fn cleanup)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
+    if (shutdown_in_forked_child() != 0)
+    {
+        return CPLAT_ERR_UNSUPPORTED;
+    }
+
     if (prepare_shutdown() != CPLAT_OK)
     {
         return CPLAT_ERR_UNKNOWN;
@@ -893,7 +880,14 @@ static int invoke_shutdown_request_callbacks_once(const cplat_shutdown_event *ev
  */
 static void shutdown_atexit_callback(void)
 {
-    cplat_shutdown_event event = make_normal_exit_event();
+    cplat_shutdown_event event;
+
+    if (shutdown_in_forked_child() != 0)
+    {
+        return;
+    }
+
+    event = make_normal_exit_event();
 
     /* 局所変数を渡すため -1 は返らず、1 は別の経路が先に実行したことを表すだけのため、戻り値は明示的に破棄する。 */
     (void)invoke_shutdown_callbacks_once(&event);
@@ -906,7 +900,7 @@ static void shutdown_atexit_callback(void)
 /*
  * 終了のシグナルを受ける。シグナル ハンドラーでは async-signal-safe な操作 (errno の保存と復元、不可分の変数の操作、
  * write()、signal()、raise()) だけを行う。排他ロック、メモリの解放、コールバックの呼び出しは、専用スレッドで行う。
- * 専用スレッドがない場合 (fork() の子で登録し直す前) は、コールバックを呼ばず、既定の動作に戻して再送出する。
+ * 専用スレッドがない場合 (exec しない fork() の子) は、コールバックを呼ばず、既定の動作に戻して再送出する。
  * see: https://man7.org/linux/man-pages/man7/signal-safety.7.html
  */
 static void shutdown_signal_handler(const int signal_number)
@@ -1180,35 +1174,10 @@ static void init_signal_worker(void)
 }
 
 /*
- * このプロセスに専用スレッドがなければ (fork() の子で登録し直す場合と、中継の対象の実行を登録する場合)、専用スレッドと eventfd を作り直す。
- * 作れた場合とすでにある場合は CPLAT_OK、作れない場合は CPLAT_ERR_UNKNOWN を返す。
- */
-static int ensure_signal_worker(void)
-{
-    int result = CPLAT_OK;
-
-    if (cplat_atomic_load_i32(&s_signal_ready, CPLAT_MEMORY_ORDER_ACQUIRE) != 0)
-    {
-        return CPLAT_OK;
-    }
-
-    shutdown_lock();
-
-    if (cplat_atomic_load_i32(&s_signal_ready, CPLAT_MEMORY_ORDER_ACQUIRE) == 0)
-    {
-        result = start_signal_worker();
-    }
-
-    shutdown_unlock();
-
-    return result;
-}
-
-/*
  * 専用スレッドと、専用スレッドへの通知の eventfd を作る。作れた場合は CPLAT_OK、作れない場合は CPLAT_ERR_UNKNOWN を返す。
  * 専用スレッドは、すべてのシグナルをブロックして作る。プロセスへ送られたシグナルを、アプリケーションのスレッドと
  * 同じ条件で受けるようにし、専用スレッドを受け手に加えないためである。
- * once の中、または排他ロックを保持して呼ぶ。
+ * once の中から一度だけ呼ぶ。
  * see: https://man7.org/linux/man-pages/man3/pthread_sigmask.3.html
  */
 static int start_signal_worker(void)
@@ -1229,7 +1198,6 @@ static int start_signal_worker(void)
         return CPLAT_ERR_UNKNOWN;
     }
 
-    /* 作り直す場合に、親から引き継いだ未処理のシグナルの記録を捨てる。 */
     cplat_atomic_store_u32(&s_signal_pending, 0U, CPLAT_MEMORY_ORDER_SEQ_CST);
 
     /*
@@ -1269,10 +1237,11 @@ static int start_signal_worker(void)
 }
 
 /*
- * fork() の子で、fork() の直後に呼ばれる。子には専用スレッドが引き継がれないため、専用スレッドがない印を立て、
- * 子の eventfd (専用スレッドへの通知と、中継の通知の資源) を閉じる。親と共有する eventfd へ子が通知し、親が子の通知を
- * 読むことを防ぐためである。複数のスレッドを持つプロセスの fork() の子は exec までに async-signal-safe な操作だけを
- * 行えるため、不可分の変数の操作と close() だけを使い、メモリの確保やスレッドの生成を行わない。
+ * fork() の子で、fork() の直後に呼ばれる。終了処理の状態は子プロセスへ引き継がないため、子プロセスの印と
+ * 専用スレッドがない印を立て、子の eventfd (専用スレッドへの通知と、中継の通知の資源) を閉じる。親と共有する
+ * eventfd へ子が通知し、親が子の通知を読むことを防ぐためである。複数のスレッドを持つプロセスの fork() の子は
+ * exec までに async-signal-safe な操作だけを行えるため、不可分の変数の操作と close() だけを使い、メモリの確保や
+ * スレッドの生成、ロックの操作を行わない。
  * see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html
  * see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_atfork.html
  * see: https://man7.org/linux/man-pages/man7/signal-safety.7.html
@@ -1281,7 +1250,10 @@ static void shutdown_atfork_child(void)
 {
     int fd;
 
-    /* 印を先に立て、eventfd を閉じる間に届いたシグナルを、ハンドラーが既定の動作で処理するようにする。 */
+    /* 子の印を先に立て、exit() や登録や中継開始が親のロックとコールバックに触れないようにする。 */
+    cplat_atomic_store_i32(&s_forked_child, 1, CPLAT_MEMORY_ORDER_SEQ_CST);
+
+    /* 専用スレッドがない印を立て、eventfd を閉じる間に届いたシグナルを、ハンドラーが既定の動作で処理するようにする。 */
     cplat_atomic_store_i32(&s_signal_ready, 0, CPLAT_MEMORY_ORDER_SEQ_CST);
 
     /* 閉じる記述子は、子のハンドラーが引き継いだ有効な記述子であり、失敗を伝える先がないため、戻り値は明示的に破棄する。 */
@@ -1298,6 +1270,16 @@ static void shutdown_atfork_child(void)
     }
 }
 #endif
+
+/* 親が終了処理を準備した後に fork() した子プロセスであれば 1、それ以外は 0 を返す。 */
+static int shutdown_in_forked_child(void)
+{
+#if defined(PLATFORM_LINUX)
+    return (cplat_atomic_load_i32(&s_forked_child, CPLAT_MEMORY_ORDER_ACQUIRE) != 0) ? 1 : 0;
+#else
+    return 0;
+#endif
+}
 
 /*
  * 中継の状態 (一覧の排他ロックと通知の資源) を一度だけ作り、結果を s_relay_init_result に記録する。
@@ -1342,9 +1324,8 @@ static void init_relay(void)
 
 #if defined(PLATFORM_LINUX)
 /*
- * 通知の資源 (eventfd) がなければ作る。中継の状態を作るときと、fork() の子のハンドラーが閉じた後に
- * 中継の対象を登録するときに呼ぶ。作れた場合とすでにある場合は CPLAT_OK、作れない場合は CPLAT_ERR_UNKNOWN を返す。
- * once の中、または s_relay_lock を保持して呼ぶ。
+ * 通知の資源 (eventfd) を初回作成時に開く。init_relay() の once の中から一度だけ呼ぶ。
+ * 作れた場合とすでにある場合は CPLAT_OK、作れない場合は CPLAT_ERR_UNKNOWN を返す。
  */
 static int relay_open_doorbell(void)
 {

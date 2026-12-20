@@ -88,6 +88,16 @@ int test_shutdown_signal_worker_ready(void)
 {
     return (int)cplat_atomic_load_i32(&s_signal_ready, CPLAT_MEMORY_ORDER_ACQUIRE);
 }
+
+void test_shutdown_lock(void)
+{
+    shutdown_lock();
+}
+
+void test_shutdown_unlock(void)
+{
+    shutdown_unlock();
+}
 #endif /* PLATFORM_LINUX */
 
 void test_shutdown_relay_reset(void)

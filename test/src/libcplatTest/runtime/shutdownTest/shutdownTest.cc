@@ -12,10 +12,14 @@
 #if defined(PLATFORM_LINUX)
     #include <mock_pthread.h>
     #include <mock_signal.h>
+    #include <atomic>
     #include <cerrno>
+    #include <condition_variable>
+    #include <mutex>
     #include <poll.h>
     #include <signal.h>
     #include <sys/wait.h>
+    #include <thread>
     #include <unistd.h>
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/base/windows_sdk.h>
@@ -1099,28 +1103,59 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_signal_arrives_after_regis
 /** fork() の子が親へ渡す観測の結果です (テストの補助)。 */
 struct fork_child_report
 {
-    int ready_before;      /* 登録し直す前の専用スレッドの有無 */
-    int register_result;   /* 子での登録の戻り値 */
-    int ready_after;       /* 登録し直した後の専用スレッドの有無 */
-    int relay_result;      /* 子での中継の対象の登録の戻り値 */
-    int callback_code;     /* 子で終了要求 callback が受けたシグナル番号 (呼ばれなければ 0) */
-    int doorbell_signaled; /* 子の中継の通知の資源が通知を示したか */
-    int relay_notice;      /* 子で終了要求を受けた後に、中継の対象で確かめた結果 */
+    int ready_before;             /* 子の専用スレッドの有無 */
+    int register_result;          /* 子での cplat_shutdown_register() の戻り値 */
+    int request_register_result;  /* 子での cplat_shutdown_request_register() の戻り値 */
+    int relay_result;             /* 子での cplat_internal_shutdown_relay_begin() の戻り値 */
+    int internal_cleanup_result;  /* 子での cplat_internal_cleanup_register() の戻り値 */
 };
-
-/** 子プロセスで終了要求 callback が受けたシグナル番号です (テストの補助)。 */
-static int g_child_callback_code = 0;
-
-/** 子プロセスで、終了要求 callback が受けたシグナル番号を記録します (テストの補助。確認は含みません)。 */
-static void record_child_callback(const cplat_shutdown_event *event, void *)
-{
-    g_child_callback_code = event->code;
-}
 
 /** 呼ばれた場合に、子プロセスを終了コード 4 で終えます (テストの補助。確認は含みません)。 */
 static void exit_child_callback(const cplat_shutdown_event *, void *)
 {
     _exit(4);
+}
+
+/** 子の拒否テストで登録に渡す何もしないコールバックです (テストの補助。確認は含みません)。 */
+static void noop_shutdown_callback(const cplat_shutdown_event *, void *) {}
+
+/** 子の拒否テストで登録に渡す何もしない内部の後始末です (テストの補助。確認は含みません)。 */
+static void noop_internal_cleanup(void) {}
+
+/** exit() の経路の観測に使うパイプの書き込み記述子です (テストの補助)。 */
+static int g_exit_notify_fd = -1;
+
+/** 子の exit() で親の終了コールバックが呼ばれたことを知らせます (テストの補助。確認は含みません)。 */
+static void notify_exit_shutdown_callback(const cplat_shutdown_event *, void *)
+{
+    if (g_exit_notify_fd >= 0)
+    {
+        const char ch = 'S';
+        ssize_t written = write(g_exit_notify_fd, &ch, 1U);
+        (void)written;
+    }
+}
+
+/** 子の exit() で親の内部の後始末が呼ばれたことを知らせます (テストの補助。確認は含みません)。 */
+static void notify_exit_internal_cleanup(void)
+{
+    if (g_exit_notify_fd >= 0)
+    {
+        const char ch = 'I';
+        ssize_t written = write(g_exit_notify_fd, &ch, 1U);
+        (void)written;
+    }
+}
+
+/** 子の exit() で実際に atexit が動いたことを知らせます (テストの補助。確認は含みません)。 */
+static void notify_exit_atexit_marker(void)
+{
+    if (g_exit_notify_fd >= 0)
+    {
+        const char ch = 'A';
+        ssize_t written = write(g_exit_notify_fd, &ch, 1U);
+        (void)written;
+    }
 }
 
 /** 子プロセスの観測の結果を、親へのパイプへ書きます (テストの補助。確認は含みません)。 */
@@ -1193,61 +1228,25 @@ static void child_receives_signal_without_reregistration(int fd)
     raise(SIGTERM);
 }
 
-/** 終了要求 callback と中継の対象を登録し直し、SIGINT を受ける子の役を実行します (fork() の子で実行するテストの補助。確認は含みません)。 */
-static void child_reregisters_and_receives_signal(int fd)
+/** 登録と中継開始の 4 関数を呼び、結果を報告する子の役を実行します (fork() の子で実行するテストの補助。確認は含みません)。 */
+static void child_calls_register_and_relay(int fd)
 {
     fork_child_report report = {};
     cplat_internal_shutdown_relay_waiter waiter = {};
     intptr_t doorbell = -1;
 
+    /* ロックへ触れて停止した場合に、確実にテストを失敗させる。 */
+    (void)alarm(5U);
     report.ready_before = test_shutdown_signal_worker_ready();
-    report.register_result = cplat_shutdown_request_register(record_child_callback, nullptr);
-    report.ready_after = test_shutdown_signal_worker_ready();
+    report.register_result = cplat_shutdown_register(noop_shutdown_callback, nullptr);
+    report.request_register_result = cplat_shutdown_request_register(noop_shutdown_callback, nullptr);
     report.relay_result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell);
-    raise(SIGINT);
-    test_shutdown_wait_signal_worker();
-    report.callback_code = g_child_callback_code;
-    report.doorbell_signaled = (report.relay_result == CPLAT_OK) ? doorbell_is_signaled(doorbell) : -1;
+    report.internal_cleanup_result = cplat_internal_cleanup_register(noop_internal_cleanup);
     write_child_report(fd, &report);
     _exit(0);
 }
 
-/** 専用スレッドを作れない状態で登録し直し、SIGTERM を受ける子の役を実行します (fork() の子で実行するテストの補助。確認は含みません)。 */
-static void child_reregistration_fails(int fd)
-{
-    fork_child_report report = {};
-    NiceMock<Mock_pthread> mock_pthread;
-
-    ON_CALL(mock_pthread, pthread_create(_, _, _, _, _, _, _)).WillByDefault(Return(EAGAIN));
-    report.ready_before = test_shutdown_signal_worker_ready();
-    report.register_result = cplat_shutdown_register(record_child_callback, nullptr);
-    report.ready_after = test_shutdown_signal_worker_ready();
-    write_child_report(fd, &report);
-    raise(SIGTERM);
-}
-
-/** 登録し直さずに中継の対象を登録し、SIGTERM を受けた後に登録を解除する子の役を実行します (fork() の子で実行するテストの補助。確認は含みません)。 */
-static void child_relays_signal_without_reregistration(int fd)
-{
-    fork_child_report report = {};
-    cplat_internal_shutdown_relay_waiter waiter = {};
-    intptr_t doorbell = -1;
-
-    report.ready_before = test_shutdown_signal_worker_ready();
-    report.relay_result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell);
-    report.ready_after = test_shutdown_signal_worker_ready();
-    raise(SIGTERM);
-    test_shutdown_wait_signal_worker();
-    report.relay_notice = (report.relay_result == CPLAT_OK) ? (int)cplat_internal_shutdown_relay_check(&waiter) : -1;
-    write_child_report(fd, &report);
-    if (report.relay_result == CPLAT_OK)
-    {
-        cplat_internal_shutdown_relay_end(&waiter);
-    }
-    _exit(0);
-}
-
-// fork() した子が登録し直す前に終了要求を受けると、終了要求 callback を呼ばずに既定の動作で終了することの確認
+// fork() した子が終了要求を受けると、終了要求 callback を呼ばずに既定の動作で終了することの確認
 // [サブ手順参照 名前=shutdownTest.SetUp]
 TEST_F(shutdownTest, test_forked_child_terminates_by_default_without_reregistration)
 {
@@ -1265,7 +1264,7 @@ TEST_F(shutdownTest, test_forked_child_terminates_by_default_without_reregistrat
 
     // Act
     int ran = run_in_forked_child(child_receives_signal_without_reregistration, &report,
-                                  &status); // [手順] - fork() した子で、登録し直さずに raise(SIGTERM) を発生させる。
+                                  &status); // [手順] - fork() した子で、raise(SIGTERM) を発生させる。
 
     // Assert
     EXPECT_EQ(1, ran);                 // [確認_正常系] - 子の観測の結果と終了の状態を受け取れること。
@@ -1277,129 +1276,141 @@ TEST_F(shutdownTest, test_forked_child_terminates_by_default_without_reregistrat
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
-// fork() した子で登録し直すと、専用スレッドと通知の資源を作り直し、子の終了要求を子の中で処理することの確認
+// 親の別スレッドが終了処理のロックを保持した状態で fork() しても、子での登録 3 関数と中継開始が停止せずに CPLAT_ERR_UNSUPPORTED を返すことの確認 (BL-002)
 // [サブ手順参照 名前=shutdownTest.SetUp]
-TEST_F(shutdownTest, test_forked_child_recreates_worker_on_reregistration)
-{
-    // Arrange
-    int id = 1;
-    fork_child_report report = {};
-    int status = 0;
-    cplat_internal_shutdown_relay_waiter parent_waiter = {};
-    intptr_t parent_doorbell = -1;
-
-    test_shutdown_relay_reset();
-    // [状態] - 記録用の終了要求 callback を、親で 1 件登録する。
-    // [状態確認] - cplat_shutdown_request_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_request_register(record_callback, &id));
-    // [状態確認] - 親に専用スレッドがあること。
-    ASSERT_EQ(1, test_shutdown_signal_worker_ready());
-    // [状態] - 親で中継の対象を登録する。
-    // [状態確認] - cplat_internal_shutdown_relay_begin() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_internal_shutdown_relay_begin(&parent_waiter, &parent_doorbell));
-
-    // Pre-Assert
-
-    // Act
-    int ran = run_in_forked_child(
-        child_reregisters_and_receives_signal, &report,
-        &status); // [手順] - fork() した子で、終了要求 callback と中継の対象を登録し直し、raise(SIGINT) を発生させる。
-    int parent_signaled = doorbell_is_signaled(parent_doorbell); // [手順] - 親の通知の資源の状態を確かめる。
-    cplat_internal_shutdown_relay_end(&parent_waiter);
-
-    // Assert
-    EXPECT_EQ(1, ran);                           // [確認_正常系] - 子の観測の結果と終了の状態を受け取れること。
-    EXPECT_EQ(0, report.ready_before);           // [確認_正常系] - 登録し直す前の子に専用スレッドがないこと。
-    EXPECT_EQ(CPLAT_OK, report.register_result); // [確認_正常系] - 子での登録が CPLAT_OK であること。
-    // [確認_正常系] - 登録し直した後の子に専用スレッドがあること。(作り直されたことの確認)
-    EXPECT_EQ(1, report.ready_after);
-    EXPECT_EQ(CPLAT_OK, report.relay_result); // [確認_正常系] - 子での中継の対象の登録が CPLAT_OK であること。
-    // [確認_正常系] - 子の終了要求 callback が SIGINT を受けたこと。(子の専用スレッドが子の通知を処理することの確認)
-    EXPECT_EQ(SIGINT, report.callback_code);
-    // [確認_正常系] - 子の中継の通知の資源が通知を示すこと。(子の通知の資源が作り直されたことの確認)
-    EXPECT_EQ(1, report.doorbell_signaled);
-    EXPECT_TRUE(WIFEXITED(status));    // [確認_正常系] - 子が終了コードで終了したこと。(処理が続くことの確認)
-    EXPECT_EQ(0, WEXITSTATUS(status)); // [確認_正常系] - 子の終了コードが 0 であること。
-    // [確認_正常系] - 親の中継の通知の資源が通知を示さないこと。(子の通知が親へ届かないことの確認)
-    EXPECT_EQ(0, parent_signaled);
-    EXPECT_EQ(0, g_call_count); // [確認_正常系] - 親の終了要求 callback が実行されないこと。
-
-    // Cleanup
-    test_shutdown_relay_reset();
-}
-// [サブ手順参照 名前=shutdownTest.TearDown]
-
-// fork() した子で専用スレッドを作れない場合に、登録し直しが CPLAT_ERR_UNKNOWN になり、既定の動作で終了することの確認
-// [サブ手順参照 名前=shutdownTest.SetUp]
-TEST_F(shutdownTest, test_forked_child_reregistration_fails_when_worker_creation_fails)
-{
-    // Arrange
-    int id = 1;
-    fork_child_report report = {};
-    int status = 0;
-
-    // [状態] - 記録用の終了 callback を、親で 1 件登録する。
-    // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(record_callback, &id));
-    // [状態確認] - 親に専用スレッドがあること。
-    ASSERT_EQ(1, test_shutdown_signal_worker_ready());
-
-    // Pre-Assert
-
-    // Act
-    int ran = run_in_forked_child(
-        child_reregistration_fails, &report,
-        &status); // [手順] - fork() した子で、pthread_create() が EAGAIN を返す状態で登録し直し、raise(SIGTERM) を発生させる。
-
-    // Assert
-    EXPECT_EQ(1, ran);                 // [確認_異常系] - 子の観測の結果と終了の状態を受け取れること。
-    EXPECT_EQ(0, report.ready_before); // [確認_異常系] - 登録し直す前の子に専用スレッドがないこと。
-    // [確認_異常系] - 子での登録が CPLAT_ERR_UNKNOWN であること。(専用スレッドを作れない場合に登録が失敗することの確認)
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, report.register_result);
-    EXPECT_EQ(0, report.ready_after); // [確認_異常系] - 失敗の後も子に専用スレッドがないこと。
-    EXPECT_TRUE(WIFSIGNALED(status)); // [確認_異常系] - 子がシグナルで終了したこと。
-    EXPECT_EQ(SIGTERM,
-              WTERMSIG(status)); // [確認_異常系] - 子が SIGTERM で終了したこと。(既定の動作で終了することの確認)
-}
-// [サブ手順参照 名前=shutdownTest.TearDown]
-
-// fork() した子が登録し直さずに中継の対象を登録すると、専用スレッドを作り直し、終了要求を受けても中継の対象の登録の解除まで終了を保留することの確認
-// [サブ手順参照 名前=shutdownTest.SetUp]
-TEST_F(shutdownTest, test_forked_child_defers_signal_while_relay_waiter_without_reregistration)
+TEST_F(shutdownTest, test_forked_child_rejects_register_and_relay_even_when_lock_held)
 {
     // Arrange
     fork_child_report report = {};
     int status = 0;
+    std::mutex mutex;
+    std::condition_variable cv;
+    bool locked = false;
+    bool release = false;
 
-    test_shutdown_relay_reset();
-    // [状態] - 終了処理を登録せずに、親で専用スレッドを準備する。
+    // [状態] - 親で終了処理を準備する。
     // [状態確認] - test_shutdown_prepare_signal_worker() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, test_shutdown_prepare_signal_worker());
     // [状態確認] - 親に専用スレッドがあること。
     ASSERT_EQ(1, test_shutdown_signal_worker_ready());
 
+    std::thread holder(
+        [&mutex, &cv, &locked, &release]()
+        {
+            test_shutdown_lock();
+            {
+                std::lock_guard<std::mutex> guard(mutex);
+                locked = true;
+            }
+            cv.notify_one();
+            {
+                std::unique_lock<std::mutex> guard(mutex);
+                cv.wait(guard, [&release]() { return release; });
+            }
+            test_shutdown_unlock();
+        });
+
+    {
+        std::unique_lock<std::mutex> guard(mutex);
+        cv.wait(guard, [&locked]() { return locked; });
+    }
+
     // Pre-Assert
 
     // Act
     int ran = run_in_forked_child(
-        child_relays_signal_without_reregistration, &report,
-        &status); // [手順] - fork() した子で、登録し直さずに中継の対象を登録し、raise(SIGTERM) を発生させた後に登録を解除する。
+        child_calls_register_and_relay, &report,
+        &status); // [手順] - 親の別スレッドが終了処理のロックを保持した状態で fork() し、子で登録 3 関数と中継開始を呼び出す。
+
+    {
+        std::lock_guard<std::mutex> guard(mutex);
+        release = true;
+    }
+    cv.notify_one();
+    holder.join();
 
     // Assert
-    // [確認_正常系] - 子の観測の結果と終了の状態を受け取れること。(終了要求を受けた時点で子が終了しないことの確認)
-    EXPECT_EQ(1, ran);
-    EXPECT_EQ(0, report.ready_before);        // [確認_正常系] - 中継の対象を登録する前の子に専用スレッドがないこと。
-    EXPECT_EQ(CPLAT_OK, report.relay_result); // [確認_正常系] - 子での中継の対象の登録が CPLAT_OK であること。
-    // [確認_正常系] - 中継の対象を登録した後の子に専用スレッドがあること。(中継の対象の登録で作り直されたことの確認)
-    EXPECT_EQ(1, report.ready_after);
-    // [確認_正常系] - 子の中継の対象へ終了要求が届くこと。(終了を保留し、中継することの確認)
-    EXPECT_EQ(static_cast<int>(CPLAT_INTERNAL_SHUTDOWN_RELAY_REQUEST), report.relay_notice);
-    EXPECT_TRUE(WIFSIGNALED(status)); // [確認_正常系] - 子がシグナルで終了したこと。
-    // [確認_正常系] - 子が SIGTERM で終了したこと。(登録の解除で、保留した終了要求により終了することの確認)
-    EXPECT_EQ(SIGTERM, WTERMSIG(status));
+    EXPECT_EQ(1, ran);                 // [確認_異常系] - 子が停止せず、観測の結果と終了の状態を受け取れること。
+    EXPECT_EQ(0, report.ready_before); // [確認_異常系] - 子に専用スレッドがないこと。
+    // [確認_異常系] - 子での cplat_shutdown_register() が CPLAT_ERR_UNSUPPORTED を返すこと。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, report.register_result);
+    // [確認_異常系] - 子での cplat_shutdown_request_register() が CPLAT_ERR_UNSUPPORTED を返すこと。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, report.request_register_result);
+    // [確認_異常系] - 子での cplat_internal_shutdown_relay_begin() が CPLAT_ERR_UNSUPPORTED を返すこと。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, report.relay_result);
+    // [確認_異常系] - 子での cplat_internal_cleanup_register() が CPLAT_ERR_UNSUPPORTED を返すこと。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, report.internal_cleanup_result);
+    EXPECT_TRUE(WIFEXITED(status));    // [確認_異常系] - 子が終了コードで終了したこと。
+    EXPECT_EQ(0, WEXITSTATUS(status)); // [確認_異常系] - 子の終了コードが 0 であること。
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
+
+// fork() した子が exit() で終了しても、親が登録した終了コールバックと内部の後始末が呼ばれないことの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_forked_child_exit_skips_parent_callbacks_and_internal_cleanup)
+{
+    // Arrange
+    int fds[2];
+    char observed[16] = {};
+    size_t received = 0U;
+    int status = 0;
+
+    test_shutdown_internal_cleanup_reset();
+    // 子プロセスが exit(0) で終わるため、テスト フィクスチャが持つ mock_stdlib_ は破棄されない。
+    testing::Mock::AllowLeak(&mock_stdlib_);
+    // [状態] - 子の exit() で実際に atexit が走るよう、atexit() の委譲を実関数へ切り替える。
+    ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(Invoke(delegate_real_atexit));
+    // [状態確認] - 観測用のパイプを作成できること。
+    ASSERT_EQ(0, pipe(fds));
+    g_exit_notify_fd = fds[1];
+    // [状態] - cplat の atexit より先に登録し、LIFO 順で後に実行される目印で atexit の実行を確かめる。
+    ASSERT_EQ(0, delegate_real_atexit(__FILE__, __LINE__, __func__, notify_exit_atexit_marker));
+    // [状態] - 親で終了コールバックと内部の後始末を登録する。
+    // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(notify_exit_shutdown_callback, nullptr));
+    // [状態確認] - cplat_internal_cleanup_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_cleanup_register(notify_exit_internal_cleanup));
+
+    // Pre-Assert
+
+    // Act
+    pid_t pid = fork(); // [手順] - fork() した子で exit(0) を呼び出す。
+    ASSERT_GE(pid, 0);  // [確認_正常系] - fork() が成功すること。
+    if (pid == 0)
+    {
+        close(fds[0]);
+        exit(0);
+    }
+
+    close(fds[1]);
+    while (received < sizeof(observed))
+    {
+        ssize_t n = read(fds[0], observed + received, sizeof(observed) - received);
+        if (n < 0 && errno == EINTR)
+        {
+            continue;
+        }
+        if (n <= 0)
+        {
+            break;
+        }
+        received += static_cast<size_t>(n);
+    }
+    close(fds[0]);
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
+    {
+    }
+
+    // Assert
+    EXPECT_TRUE(WIFEXITED(status));    // [確認_正常系] - 子が通常終了したこと。
+    EXPECT_EQ(0, WEXITSTATUS(status)); // [確認_正常系] - 子の終了コードが 0 であること。
+    // [確認_正常系] - 子の exit() で atexit の目印 ('A') だけが届き、親の終了コールバック ('S') と内部の後始末 ('I') が呼ばれないこと。
+    EXPECT_EQ(1U, received);
+    EXPECT_EQ('A', observed[0]);
 
     // Cleanup
-    test_shutdown_relay_reset();
+    g_exit_notify_fd = -1;
+    test_shutdown_internal_cleanup_reset();
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 #elif defined(PLATFORM_WINDOWS)

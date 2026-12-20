@@ -581,7 +581,7 @@ Table: モジュール・プロセス情報取得 API と cplat 代替ラッパ�
 
 Linux で、自分でプロセス グループを抜けた子孫 (`setsid()` や `setpgid()` を呼ぶもの) は終了させられません。Windows の終了の依頼は、親とコンソールを共有するプロセスにだけ届きます。
 
-子孫の管理を有効にした `cplat_process_run_sync` と `cplat_process_run_shell_sync` は、待機中に親が終了要求を受けると、期限切れと同じ手順 (終了の依頼、猶予、強制終了、回収) を直ちに始めます。子を回収できた場合は `CPLAT_OK` を返し、終了コードを格納します。終了要求コールバックを登録していない親が終了要求を受けてから、親が終了するまでの間に、これらの同期の実行を新しく呼ぶと、子を起動せずに `CPLAT_ERR_CANCELED` を返します。この間には、終了の保留の間と、Windows で時間の上限があるコンソール制御イベントの後に既存の手順へ進む間の両方を含みます。
+子孫の管理を有効にした `cplat_process_run_sync` と `cplat_process_run_shell_sync` は、待機中に親が終了要求を受けると、期限切れと同じ手順 (終了の依頼、猶予、強制終了、回収) を直ちに始めます。子を回収できた場合は `CPLAT_OK` を返し、終了コードを格納します。終了要求コールバックを登録していない親が終了要求を受けてから、親が終了するまでの間に、これらの同期の実行を新しく呼ぶと、子を起動せずに `CPLAT_ERR_CANCELED` を返します。この間には、終了の保留の間と、Windows で時間の上限があるコンソール制御イベントの後に既存の手順へ進む間の両方を含みます。Linux で親が終了処理を準備した後に `exec` せずに `fork()` した子プロセスから呼び出した場合は、ロックと初期化処理に触れず、子を起動せずに `CPLAT_ERR_UNSUPPORTED` を返します。
 
 `system()` が待機中に行うシグナルの設定変更は行いません。ハンドラーの設置と終了の保留は、[cplat の前提](prerequisites.md) を参照してください。
 
@@ -1110,6 +1110,9 @@ Table: プロセス終了時共通フックにおける用途別 cplat API
 | Ctrl+C 等の終了要求を受け取るコールバックを登録します。 | `cplat_shutdown_request_register` |
 
 `cplat_shutdown_invoke_for_test` / `cplat_shutdown_request_invoke_for_test` / `cplat_shutdown_reset_for_test` はテスト専用で、本番コードからは呼び出しません。
+
+終了処理の状態はプロセスに属し、子プロセスへ引き継ぎません。  
+Linux で親が終了処理を準備した後に `exec` せずに `fork()` した子プロセスでは、`exit()` と `cplat_exit()` は親が登録した終了コールバックと内部の後始末を呼ばず、`cplat_shutdown_register` と `cplat_shutdown_request_register` はロックと初期化処理に触れずに `CPLAT_ERR_UNSUPPORTED` を返します。詳細は [cplat の前提](prerequisites.md#fork-した子プロセス) を参照してください。
 
 ### 継続が危険な状態での異常終了
 
