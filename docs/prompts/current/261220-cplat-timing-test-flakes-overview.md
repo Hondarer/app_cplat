@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 08:58:00 JST
+最終更新日時: 2026-12-20 09:46:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `../../../../../framework/testfw/docs/prompts/current/261217-testfw-mock-teardown-race-backlog.md` (BL-001)
@@ -30,13 +30,13 @@
     - ✅ 1.2. 課題・論点の抽出と確認項目 (版 1、[Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定) から [Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) まで) の作成
     - ✅ 1.3. 版 1 のユーザー回答の受付と記録
     - ✅ 1.4. 版 1 の回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
-- 🔁️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
-    - 🔁️ 2.1. 6 観点と全質問の解決を確認 ← **CURRENT**
-    - ⏸️ 2.2. 簡易 ADR と回答を照合し、更新対象、受入条件、合意版を記録
-- ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
-    - ⏸️ 3.1. 最終仕様 (`261220-cplat-timing-test-flakes-design.md`) の作成
-    - ⏸️ 3.2. 受入条件と整合性の確認
-    - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ✅ 2.1. 6 観点と全質問の解決を確認
+    - ✅ 2.2. 簡易 ADR と回答を照合し、更新対象、受入条件、合意版を記録
+- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - ✅ 3.1. 最終仕様 (`261220-cplat-timing-test-flakes-design.md`) の作成
+    - ✅ 3.2. 受入条件と整合性の確認
+    - 🔁️ 3.3. 最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
     - ⏸️ 4.1. `syncSleepMsTest.cc` の負値の判定と、合意した場合は 0 ms の判定を変更
     - ⏸️ 4.2. `ipcIntegrationBackendTest.cc` の接続開始と要求の結果を記録し、合意した条件で判定
@@ -76,12 +76,12 @@ Table: BL-001 の検討状況
 
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
-| 目的・利用者 | 確認済み | BL-001 の 30–33 行。全体テストを実行する開発者が、負荷による誤判定と製品の不具合を区別できるようにする |
-| 範囲・境界 | 未解決 | 0 ms と製品修正の扱い [Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲) |
-| 入力・根拠 | 未解決 | 判定箇所は確認済み。失敗した要求の戻り値と接続状態が不明 [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲) |
-| 整合性・依存関係 | 未解決 | 有限負値の契約と切断時の再送禁止 [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否) |
-| 実現性・例外 | 未解決 | Windows の待機の監視、切断の確認、未再現時の扱い [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件) |
-| 受入条件・検証 | 未解決 | 両 OS での確認と負荷条件 [Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査) |
+| 目的・利用者 | 確認済み | BL-001 の 30–33 行。全体テストを実行する開発者が、負荷による誤判定と製品の不具合を区別できるようにする。版 2 の回答により確定 (lightadr.md) |
+| 範囲・境界 | 確認済み | 0 ms と製品修正の扱い [Q-003](261220-cplat-timing-test-flakes-discussion.md#q-003-ゼロ指定の扱い)、[Q-009](261220-cplat-timing-test-flakes-discussion.md#q-009-実装修正の範囲)。版 2 の回答により確定 (lightadr.md) |
+| 入力・根拠 | 確認済み | 判定箇所は確認済み。失敗した要求の戻り値と接続状態が不明 [Q-004](261220-cplat-timing-test-flakes-discussion.md#q-004-接続を開けなかった場合の判定)、[Q-005](261220-cplat-timing-test-flakes-discussion.md#q-005-接続状態の記録範囲)。版 2 の回答により確定 (lightadr.md) |
+| 整合性・依存関係 | 確認済み | 有限負値の契約と切断時の再送禁止 [Q-001](261220-cplat-timing-test-flakes-discussion.md#q-001-待機時間の上限に代わる判定)、[Q-006](261220-cplat-timing-test-flakes-discussion.md#q-006-切断境界での合否)。版 2 の回答により確定 (lightadr.md) |
+| 実現性・例外 | 確認済み | Windows の待機の監視、切断の確認、未再現時の扱い [Q-002](261220-cplat-timing-test-flakes-discussion.md#q-002-待機処理の監視方法)、[Q-007](261220-cplat-timing-test-flakes-discussion.md#q-007-アイドル切断の試験条件)、[Q-008](261220-cplat-timing-test-flakes-discussion.md#q-008-原因未確定時の完了条件)。版 2 の回答により確定 (lightadr.md) |
+| 受入条件・検証 | 確認済み | 両 OS での確認と負荷条件 [Q-010](261220-cplat-timing-test-flakes-discussion.md#q-010-局所検証の対象)、[Q-011](261220-cplat-timing-test-flakes-discussion.md#q-011-負荷をかけた再現調査)。版 2 の回答により確定 (lightadr.md) |
 
 ## 質問一覧
 
@@ -105,7 +105,7 @@ Table: 版 1 の質問と関連する判断
 
 最終仕様の設計書: `261220-cplat-timing-test-flakes-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定
+検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-12-20 09:45。全 Q が解決済みで、6 観点に根拠があり、lightadr.md の決定が各 Q の最終回答と一致することを確認)
 
 最終仕様の合意版 (第 2 ゲート): 未承認
 
@@ -122,6 +122,9 @@ Table: 案件の経緯
 | 2026-12-20 07:59 | 案件の開始 | BL-001 を対象に検討を開始 |
 | 2026-12-20 08:02 | 検討用 Markdown の版 1 の作成 | 11 件の判断を質問一覧に整理 |
 | 2026-12-20 08:55 | 版 1 の回答の記録 | 全 11 件が回答済みで補足はありません。Q-009 だけが推奨と異なる B (原因が製品側なら最終仕様を改版し、再承認を経て修正まで含める) です。決定は lightadr.md の LADR-001 から LADR-004 に記録しました |
+| 2026-12-20 09:45 | 第 1 ゲートの自動通過 | 全 Q の解決と 6 観点の根拠を確認し、版 2 を合意版としました。最終仕様の作成に進みます |
+| 2026-12-20 09:45 | 最終仕様の作成 | codex が作成し、まとめ役が決定との一致を確かめ、決定と既存の規則から一意に決まる細部を補いました。第 2 ゲートの承認を依頼します |
+
 
 ## 反映と検証の記録
 
