@@ -19,7 +19,7 @@
 
 検討用 Markdown の版: 5
 
-状態: 最終仕様の承認待ち
+状態: 承認済み (先行案件の完了待ち)
 
 ## 作業 WBS と進捗管理
 
@@ -38,10 +38,10 @@
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
     - ✅ 2.3. 版 3 の回答の検証と簡易 ADR (LADR-003、LADR-004、LADR-005) への反映 ([Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い)、[Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し))。5 問とも解決済み。Q-019 の A で回答から一意に決まらない細部があり、[Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い)、[Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) を追加
     - ✅ 2.4. 版 4 の回答の検証、簡易 ADR (LADR-004、LADR-007) への反映と、第 1 ゲートの再確認 ([Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い)、[Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い))。3 問とも A で解決済み。6 観点がすべて確認済みのため第 1 ゲートを通過 (合意版は版 5)
-- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 最終仕様 (`261220-cplat-account-of-peer-and-owner-security-design.md`) の作成 (第 1 ゲートの再通過の後に、「未確定の事項」の章を削除し、版 3 と版 4 の回答と実装の順序で確定)
     - ✅ 3.2. 受入条件と整合性の確認 (簡易 ADR の LADR-001 から LADR-007 と最終仕様の照合)
-    - 🔁️ 3.3. 最終仕様の承認の受付 (第 2 ゲート。承認待ち) ← **CURRENT**
+    - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート。2026-12-20 18:39 に承認)
 - ⏸️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後、`261220-cplat-ipc-test-completion`、`261220-cplat-fork-child-contract`、`261220-cplat-account-pam-verification` の順の実装の完了後。LADR-006、LADR-007)
     - ⏸️ 4.1. 先行 4 案件の完了と、重なるファイル (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`、両ライブラリの `exportTest`、`processTest`、`docs/functional-spec/account.md`、`docs/api-cheatsheet.md` など) の反映状況の確認
     - ⏸️ 4.2. 公開ヘッダー (`app/cplat/prod/include/cplat.h`、新設の `cplat/net/socket_linux.h` と `cplat/net/named_pipe_windows.h`、`cplat/sync/sync.h`、`cplat/ipc/ipc.h`) の作成・更新
@@ -126,7 +126,7 @@
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 5 (2026-12-20 18:35)。版 2 (2026-12-20 14:27) で一度通過し、最終仕様の点検で追加した版 3 と版 4 の確認の解決後に再通過
 
-最終仕様の合意版 (第 2 ゲート): 未承認
+最終仕様の合意版 (第 2 ゲート): 2026-12-20 18:39 に Tetsuo Honda が承認 (対話の発言「3つの最終仕様を承認」)
 
 更新予定の成果物: 最終仕様の「変更するリポジトリとファイル」の表のとおり (`app/cplat` の公開ヘッダー、内部ヘッダー、`libcplat` と `libcplat_ipc` の実装、mock とテスト、文書、`app/string-catalog-sample` の 2 ファイル、`app/process-orchestration-sample` の製品ソース、テスト、文書、対策元の残課題一覧、`app/general` の推進計画の記録)
 
@@ -145,6 +145,7 @@
 | 2026-12-20 18:04 | 版 3 の回答の確認と追加確認 (検討用 Markdown の版 4) | [Q-017](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-017-名前付きパイプへ固定した後の二重起動の排他)、[Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-020](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-020-識別子権限が-2-の-32-乗以上の-sid-を-windows-が拒否した場合の扱い) は A、[Q-021](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-021-ソケットの接続相手の関数の配置の見直し) は B (いずれも推奨) で解決済み。[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) は A (推奨は C) で解決済み。LADR-003、LADR-004、LADR-005 を更新し、Q-007 の A の決定を Q-017 の A で置き換え、Q-004 のソケットの関数の配置を Q-021 の B で改めた。Q-019 の A で回答から一意に決まらない細部のため [Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い)、[Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) を追記。実現性・例外の観点が未解決のため、第 1 ゲートの再確認は回答の後 |
 | 2026-12-20 18:35 | 版 4 の回答の確認と第 1 ゲートの再通過 (検討用 Markdown の版 5) | [Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い)、[Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) はいずれも A (推奨) で、補足はなし。3 問とも解決済み (LADR-004)。Q-023 の版 2 のディスクリプターの未定義のビットは、現行のインポートの形式不正の扱いに合わせて `CPLAT_ERR_CORRUPT_DESCRIPTOR` と判断 (Q-023 の Assessment)。PAM の案件の Q-011 で決まった fork の契約の案件の先行を LADR-007 に反映。6 観点がすべて確認済みで、簡易 ADR の各決定が回答と一致するため、第 1 ゲートを再通過 (合意版は版 5) |
 | 2026-12-20 18:35 | 最終仕様の確定と第 2 ゲートの提示 | `261220-cplat-account-of-peer-and-owner-security-design.md` から「未確定の事項」の章を削除し、版 3 と版 4 の回答 (名前付きパイプの作成と排他、ソケットの接続相手の Linux 専用ヘッダー、ロックの所有者限定とディスクリプターの版 2、BL-020 の両経路のテスト)、利用側の変更、実装の順序を反映。第 2 ゲートの承認待ち |
+| 2026-12-20 18:39 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3つの最終仕様を承認」)。作業 4 は先行案件の完了を待って着手する |
 
 ## 反映と検証の記録
 

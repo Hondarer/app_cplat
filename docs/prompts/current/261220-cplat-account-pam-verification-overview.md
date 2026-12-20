@@ -19,7 +19,7 @@
 
 検討用 Markdown の版: 5
 
-状態: 最終仕様の承認待ち
+状態: 承認済み (先行案件の完了待ち)
 
 ## 作業 WBS と進捗管理
 
@@ -37,10 +37,10 @@
     - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
     - ✅ 2.3. 版 3 の回答の検証と簡易 ADR への反映 ([Q-009](261220-cplat-account-pam-verification-discussion.md#q-009-案件名と-h1-の扱い)、[Q-010](261220-cplat-account-pam-verification-discussion.md#q-010-資格情報による起動でのシェルへの回送の扱い)、[Q-011](261220-cplat-account-pam-verification-discussion.md#q-011-fork-の契約の案件との実装の順序))。Q-010 と Q-011 は解決済み (LADR-003、LADR-006)、Q-009 は新しい案件名が未指定のため未解決 (LADR-007、[Q-012](261220-cplat-account-pam-verification-discussion.md#q-012-最終像に合わせた新しい案件名) を追加)
     - ✅ 2.4. 版 4 の回答の検証、簡易 ADR (LADR-007) への反映と、第 1 ゲートの再確認 ([Q-012](261220-cplat-account-pam-verification-discussion.md#q-012-最終像に合わせた新しい案件名))。Q-012 は A で解決済み、[Q-009](261220-cplat-account-pam-verification-discussion.md#q-009-案件名と-h1-の扱い) も解決済み。6 観点がすべて確認済みのため第 1 ゲートを通過 (合意版は版 5)
-- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 最終仕様 (`261220-cplat-account-pam-verification-design.md`) の作成 (第 1 ゲートの再通過の後に、H1 の案件名 (LADR-007) と実装の順序 (LADR-006) を反映して確定)
     - ✅ 3.2. 受入条件と整合性の確認 (簡易 ADR の LADR-001 から LADR-007 と最終仕様の照合)
-    - 🔁️ 3.3. 最終仕様の承認の受付 (第 2 ゲート。承認待ち) ← **CURRENT**
+    - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート。2026-12-20 18:39 に承認)
 - ⏸️ 4. 承認された最終仕様に従った作業の実施 (`261220-cplat-ipc-test-completion` と `261220-cplat-fork-child-contract` の完了後。LADR-006)
     - ⏸️ 4.1. 先行 2 案件の完了と、共通に変更する 5 ファイル (`app/cplat/prod/include/cplat/runtime/process.h`、`test/src/libcplatTest/runtime/processTest/processTest.cc`、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`) の反映状況の確認
     - ⏸️ 4.2. 資格の API の公開面の整理 (`app/cplat/prod/include/` の `cplat.h`、`account_token.h`、`session.h`、`process.h` と新設の `account_token_windows.h`、`session_windows.h`、`process_windows.h`、`prod/libsrc/cplat/` の account、session、runtime の実装)
@@ -112,7 +112,7 @@ PAM を導入しないため、testfw の変更はありません。
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 5 (2026-12-20 18:29)。版 2 (2026-12-20 14:23) で一度通過し、最終仕様の点検で追加した版 3 と版 4 の確認の解決後に再通過
 
-最終仕様の合意版 (第 2 ゲート): 未承認
+最終仕様の合意版 (第 2 ゲート): 2026-12-20 18:39 に Tetsuo Honda が承認 (対話の発言「3つの最終仕様を承認」)
 
 更新予定の成果物: 最終仕様の「変更するリポジトリとファイル」の表のとおり (`app/cplat` の公開ヘッダー 4 個と新設の Windows 専用ヘッダー 3 個、account、session、runtime の実装、mock_cplat、exportTest と 5 つの単体テスト、機能仕様 3 文書、`api-cheatsheet.md`、`account-session-manual-verification.md`、対策元の BL-001)
 
@@ -130,6 +130,7 @@ PAM を導入しないため、testfw の変更はありません。
 | 2026-12-20 18:00 | 版 3 の回答の確認と追加確認 (検討用 Markdown の版 4) | [Q-010](261220-cplat-account-pam-verification-discussion.md#q-010-資格情報による起動でのシェルへの回送の扱い) と [Q-011](261220-cplat-account-pam-verification-discussion.md#q-011-fork-の契約の案件との実装の順序) は A (推奨) で解決済み (LADR-003、LADR-006)。[Q-009](261220-cplat-account-pam-verification-discussion.md#q-009-案件名と-h1-の扱い) は B (推奨ではない) で、補足は案件名を最終像に追従させる趣旨。新しい案件名の指定がないため [Q-012](261220-cplat-account-pam-verification-discussion.md#q-012-最終像に合わせた新しい案件名) を追記し、Q-009 は未解決のまま。範囲・境界の観点が未解決のため、第 1 ゲートの再確認は Q-012 の回答の後 |
 | 2026-12-20 18:29 | 版 4 の回答の確認と第 1 ゲートの再通過 (検討用 Markdown の版 5) | [Q-012](261220-cplat-account-pam-verification-discussion.md#q-012-最終像に合わせた新しい案件名) は A (推奨) で、補足はなし。新しい案件名を「cplat の資格の API の公開面の整理」とし、[Q-009](261220-cplat-account-pam-verification-discussion.md#q-009-案件名と-h1-の扱い) も解決済み (LADR-007)。4 文書の H1 を改めた。6 観点がすべて確認済みで、簡易 ADR の各決定が回答と一致するため、第 1 ゲートを再通過 (合意版は版 5) |
 | 2026-12-20 18:29 | 最終仕様の確定と第 2 ゲートの提示 | `261220-cplat-account-pam-verification-design.md` の H1 と、実装の順序 (IPC のテストの補完、fork の契約、この案件、接続相手のアカウントの案件) を反映 (LADR-006、LADR-007)。第 2 ゲートの承認待ち |
+| 2026-12-20 18:39 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3つの最終仕様を承認」)。作業 4 は先行案件の完了を待って着手する |
 
 ## 反映と検証の記録
 
