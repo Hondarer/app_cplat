@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 09:42:00 JST
+最終更新日時: 2026-12-20 09:53:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `../../../../porter/docs/prompts/current/261219-porter-test-layout-backlog.md` (削除あり)
@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 4
+検討用 Markdown の版: 5
 
 状態: 検討中
 
@@ -25,18 +25,18 @@
 
 凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
 
-- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. BL-001、BL-002 の現行ソースと既存の計測結果の確認
     - ✅ 1.2. 版 1 の確認項目 ([Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所) から [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲)) の作成と書式の確認
     - ✅ 1.3. 版 1 のユーザー回答の受付と記録 (Q-001 と Q-002 を記録。Q-003 から Q-014 は回答待ち)
     - ✅ 1.5. 版 2 の追加質問 ([Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法)。Q-002 の補足の方針の掘り下げ) の作成
-    - 🔁️ 1.6. 版 3 の回答の記録と版 4 の追加質問 ([Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段)。Q-007 と Q-015 の手段の統一) ← **CURRENT**
-    - ⏸️ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
-    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
-    - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
-- ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
-    - ⏸️ 3.1. 最終仕様 (`261220-cplat-test-placement-exceptions-design.md`) の作成
+    - ✅ 1.6. 版 3 の回答の記録と版 4 の追加質問 ([Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段)。Q-007 と Q-015 の手段の統一)
+    - ✅ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ✅ 2.1. 全論点の未解決事項・質問の解消確認
+    - ✅ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - 🔁️ 3.1. 最終仕様 (`261220-cplat-test-placement-exceptions-design.md`) の作成 (agy の gemini-helium-medium に委譲) ← **CURRENT**
     - ⏸️ 3.2. 受入条件と整合性の確認
     - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - ⏸️ 4. 承認された最終仕様に従った作業の実施
@@ -90,11 +90,11 @@ Table: テスト配置の前提と未解決の判断
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 確認済み | 依頼と先行仕様の配置原則。cplat の保守担当者が試験対象ごとに確認内容と計測結果を追えるようにする |
-| 範囲・境界 | 未解決 | 共有、統合試験、正本、本番側への影響 [Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
+| 範囲・境界 | 確認済み | 共有、統合試験、正本、本番側への影響 [Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
 | 入力・根拠 | 確認済み | 3 か所の指定、既存の Linux 計測、端末処理の取り込みを照合 [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) |
-| 整合性・依存関係 | 未解決 | override が効く範囲と主な確認点 [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作) |
-| 実現性・例外 | 未解決 | 疑似値の隔離、実 FD の待ち解除、定義の衝突 [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
-| 受入条件・検証 | 未解決 | 確認内容、実行行、両 OS、走査範囲 [Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準)、[Q-011](261220-cplat-test-placement-exceptions-discussion.md#q-011-両-os-の受入確認)、[Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲) |
+| 整合性・依存関係 | 確認済み | override が効く範囲と主な確認点 [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作) |
+| 実現性・例外 | 確認済み | 疑似値の隔離、実 FD の待ち解除、定義の衝突 [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
+| 受入条件・検証 | 確認済み | 確認内容、実行行、両 OS、走査範囲 [Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準)、[Q-011](261220-cplat-test-placement-exceptions-discussion.md#q-011-両-os-の受入確認)、[Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲) |
 
 ## 質問一覧
 
@@ -108,7 +108,7 @@ Table: 版 1 の質問と関連する判断
 | [Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験) | 識別子の補足試験 | 解決済み | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | LADR-003 |
 | [Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有) | 識別子の代替実装の共有 | 取り下げ | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会) | なし (Q-015 の決定で不要) |
 | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け) | 端末処理の直接試験の振り分け | 解決済み | [Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | LADR-004 |
-| [Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | 端末の代替実装の範囲 | 未解決 (Q-016 で確認) | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | 未反映 |
+| [Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | 端末の代替実装の範囲 | 解決済み | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲)、[Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | LADR-004 |
 | [Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作) | Linux の内部状態の操作 | 解決済み | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | LADR-004 |
 | [Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験) | 実際の入力待ちを解除する試験 | 解決済み | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | LADR-004 |
 | [Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準) | 変更前後の比較基準 | 解決済み | [Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験)、[Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-011](261220-cplat-test-placement-exceptions-discussion.md#q-011-両-os-の受入確認)、[Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲) | LADR-005 |
@@ -117,13 +117,13 @@ Table: 版 1 の質問と関連する判断
 | [Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先) | 配置理由の記録先 | 解決済み | [Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲) | LADR-006 |
 | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) | 本番コードの変更範囲 | 解決済み | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | LADR-007 |
 | [Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) | ファイル識別子の内部関数を mock にする方法 | 解決済み | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所)、[Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-005](261220-cplat-test-placement-exceptions-discussion.md#q-005-識別子の代替実装の共有)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | LADR-002 |
-| [Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) | 端末の内部関数を置き換える手段 | 未回答 | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) | 未反映 |
+| [Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) | 端末の内部関数を置き換える手段 | 解決済み | [Q-002](261220-cplat-test-placement-exceptions-discussion.md#q-002-疑似-fd-を使う取得試験)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) | LADR-004 |
 
 ## 対象成果物と合意版
 
 最終仕様の設計書: `261220-cplat-test-placement-exceptions-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定
+検討用 Markdown の合意版 (第 1 ゲート): 版 5 (2026-12-20 09:53。Q-005 の取り下げを除く全 Q が解決済みで、6 観点に根拠があり、lightadr.md の決定が各 Q の最終回答と一致することを確認)
 
 最終仕様の合意版 (第 2 ゲート): 未承認
 
@@ -142,6 +142,7 @@ Table: 案件の開始と質問の提示
 | 2026-12-20 08:50 | 回答の記録と版 2 | Q-001 は A を選択しました (LADR-001)。Q-002 は C で、試験の対象の外は mock にする方針の深掘りを求める補足があったため、未解決とし、[Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) を追加しました。Q-003 から Q-014 は回答待ちです |
 | 2026-12-20 08:55 | 回答の記録と版 3 | Q-015 は推奨の A (mock_cplat に file_id.c の 2 つの内部関数の mock を足す) を選択し、Q-002 も解決済みにしました (LADR-002)。Q-005 は代わりの実装を共有する必要がなくなったため取り下げました。Q-003、Q-004、Q-006 から Q-014 は回答待ちです |
 | 2026-12-20 09:38 | 回答の記録と版 4 | Q-003、Q-004、Q-006、Q-008 から Q-014 を記録しました (LADR-003 から LADR-007)。Q-014 は推奨と異なる B (内部の実装の分割も設計の候補に含める) です。Q-007 の A (代わりの実装) と Q-015 の A (mock_cplat の mock) で置き換えの手段が分かれたため、Q-007 を未解決とし、[Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) を追加しました |
+| 2026-12-20 09:53 | 回答の記録と第 1 ゲートの自動通過 | Q-016 は推奨の B (端末の内部関数も mock_cplat の mock で置き換える) で、Q-007 も解決済みにしました (LADR-004)。残る懸念がないことを確かめ、版 5 を合意版としました |
 
 ## 反映と検証の記録
 

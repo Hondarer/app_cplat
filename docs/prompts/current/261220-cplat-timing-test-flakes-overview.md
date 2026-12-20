@@ -33,15 +33,15 @@
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ✅ 2.1. 6 観点と全質問の解決を確認
     - ✅ 2.2. 簡易 ADR と回答を照合し、更新対象、受入条件、合意版を記録
-- 🔁️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+- ✅ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
     - ✅ 3.1. 最終仕様 (`261220-cplat-timing-test-flakes-design.md`) の作成
     - ✅ 3.2. 受入条件と整合性の確認
-    - 🔁️ 3.3. 最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
-- ⏸️ 4. 承認された最終仕様に従った作業の実施
-    - ⏸️ 4.1. `syncSleepMsTest.cc` の負値の判定と、合意した場合は 0 ms の判定を変更
-    - ⏸️ 4.2. `ipcIntegrationBackendTest.cc` の接続開始と要求の結果を記録し、合意した条件で判定
-    - ⏸️ 4.3. `syncSleepMsTest.cc` と `ipcIntegrationBackendTest.cc` の確認タグと判定理由を更新し、正本への反映要否を確認
-    - ⏸️ 4.4. 実行許可後に `syncTest/makepart.mk` と `ipcIntegrationTest/makepart.mk` の構成で局所検証し、各 `results/all_tests/summary.md` と内容のある `.warn` を確認
+    - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
+- 🔁️ 4. 承認された最終仕様に従った作業の実施
+    - 🔁️ 4.1. `syncSleepMsTest.cc` の負値の判定と、合意した場合は 0 ms の判定を変更 (agy の gemini-helium-medium に委譲)
+    - 🔁️ 4.2. `ipcIntegrationBackendTest.cc` の接続開始と要求の結果を記録し、合意した条件で判定 (agy の gemini-helium-medium に委譲)
+    - 🔁️ 4.3. `syncSleepMsTest.cc` と `ipcIntegrationBackendTest.cc` の確認タグと判定理由を更新し、正本への反映要否を確認 (agy の gemini-helium-medium に委譲)
+    - 🔁️ 4.4. 実行許可後に `syncTest/makepart.mk` と `ipcIntegrationTest/makepart.mk` の構成で局所検証し、各 `results/all_tests/summary.md` と内容のある `.warn` を確認 (agy の gemini-helium-medium に委譲)
     - ⏸️ 4.5. 合意した負荷条件での調査結果を `261220-cplat-timing-test-flakes-overview.md` に記録し、2 件の受入条件と照合
     - ⏸️ 4.6. `261220-cplat-timing-test-flakes-lightadr.md` の決定と反映内容を照合
     - ⏸️ 4.7. 残課題があれば `261220-cplat-timing-test-flakes-backlog.md` に整理し、対策元の BL-001 と照合
@@ -107,7 +107,7 @@ Table: 版 1 の質問と関連する判断
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-12-20 09:45。全 Q が解決済みで、6 観点に根拠があり、lightadr.md の決定が各 Q の最終回答と一致することを確認)
 
-最終仕様の合意版 (第 2 ゲート): 未承認
+最終仕様の合意版 (第 2 ゲート): 2026-12-20 09:45:33 JST 版 (Tetsuo Honda が 2026-12-20 09:51 に承認)
 
 更新予定の成果物: 未確定
 
@@ -124,6 +124,8 @@ Table: 案件の経緯
 | 2026-12-20 08:55 | 版 1 の回答の記録 | 全 11 件が回答済みで補足はありません。Q-009 だけが推奨と異なる B (原因が製品側なら最終仕様を改版し、再承認を経て修正まで含める) です。決定は lightadr.md の LADR-001 から LADR-004 に記録しました |
 | 2026-12-20 09:45 | 第 1 ゲートの自動通過 | 全 Q の解決と 6 観点の根拠を確認し、版 2 を合意版としました。最終仕様の作成に進みます |
 | 2026-12-20 09:45 | 最終仕様の作成 | codex が作成し、まとめ役が決定との一致を確かめ、決定と既存の規則から一意に決まる細部を補いました。第 2 ゲートの承認を依頼します |
+| 2026-12-20 09:51 | 第 2 ゲートの承認 | Tetsuo Honda が最終仕様を承認しました |
+| 2026-12-20 09:55 | 実装の委譲 | 4.1 から 4.4 を agy (gemini-helium-medium、effort high) に委譲しました。codex は 5 時間の枠の残りが少ないため使いません。make は mock_cplat の作り直しの完了を待ってから、syncTest と ipcIntegrationTest に限って行います |
 
 ## 反映と検証の記録
 

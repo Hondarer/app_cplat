@@ -17,7 +17,7 @@
 | [LADR-001](#ladr-001-ファイル識別子の試験の場所) | ファイル識別子の試験の場所 | 2026-12-20 | [Q-001](261220-cplat-test-placement-exceptions-discussion.md#q-001-ファイル識別子の試験場所) |
 | [LADR-002](#ladr-002-ファイル識別子の内部関数の置き換え) | ファイル識別子の内部関数の置き換え | 2026-12-20 | [Q-015](261220-cplat-test-placement-exceptions-discussion.md#q-015-ファイル識別子の内部関数を-mock-にする方法) |
 | [LADR-003](#ladr-003-ファイル識別子の試験の補い) | ファイル識別子の試験の補い | 2026-12-20 | [Q-003](261220-cplat-test-placement-exceptions-discussion.md#q-003-windows-のパス照会)、[Q-004](261220-cplat-test-placement-exceptions-discussion.md#q-004-識別子の補足試験) |
-| [LADR-004](#ladr-004-端末処理の試験の振り分け) | 端末処理の試験の振り分け | 2026-12-20 | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験) |
+| [LADR-004](#ladr-004-端末処理の試験の振り分け) | 端末処理の試験の振り分け | 2026-12-20 | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け)、[Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作)、[Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験)、[Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲)、[Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) |
 | [LADR-005](#ladr-005-変更前後の比較と受入の確認) | 変更前後の比較と受入の確認 | 2026-12-20 | [Q-010](261220-cplat-test-placement-exceptions-discussion.md#q-010-変更前後の比較基準)、[Q-011](261220-cplat-test-placement-exceptions-discussion.md#q-011-両-os-の受入確認) |
 | [LADR-006](#ladr-006-配置の規則の走査と理由の記録) | 配置の規則の走査と理由の記録 | 2026-12-20 | [Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲)、[Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先) |
 | [LADR-007](#ladr-007-本番コードの変更の範囲) | 本番コードの変更の範囲 | 2026-12-20 | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
@@ -114,6 +114,7 @@ pinnedPromptTest は端末の処理のソースを #include で取り込み、#d
 - 端末処理の直接試験の振り分け: 既存ケースと確認単位で照合し、不足分を既存ファイルに組み込みます。
 - Linux の内部状態の操作: Linux 固有の操作を既存の 1 組に集約します。
 - 実際の入力待ちを解除する試験: 実 FD の確認を Linux 側に移します。
+- 端末の内部関数 (`prompt_platform_*`) は `mock_cplat` に mock を足して置き換え、入力の列などの状態は `pinnedPromptTest` 専用の補助手順に持ちます。`promptTest` の代わりの実装とは共有しません。
 
 ### 経緯
 
@@ -122,6 +123,8 @@ pinnedPromptTest は端末の処理のソースを #include で取り込み、#d
 | 2026-12-20 09:38 | [Q-006](261220-cplat-test-placement-exceptions-discussion.md#q-006-端末処理の直接試験の振り分け) | A | なし | 新規に決定 |
 | 2026-12-20 09:38 | [Q-008](261220-cplat-test-placement-exceptions-discussion.md#q-008-linux-の内部状態の操作) | A | なし | 新規に決定 |
 | 2026-12-20 09:38 | [Q-009](261220-cplat-test-placement-exceptions-discussion.md#q-009-実際の入力待ちを解除する試験) | A | なし | 新規に決定 |
+| 2026-12-20 09:51 | [Q-007](261220-cplat-test-placement-exceptions-discussion.md#q-007-端末の代替実装の範囲) | A | なし | 固定表示用に独立させる方針を追加 |
+| 2026-12-20 09:51 | [Q-016](261220-cplat-test-placement-exceptions-discussion.md#q-016-端末の内部関数を置き換える手段) | B | なし | 置き換えの手段を mock_cplat の mock に確定 |
 
 ## LADR-005 変更前後の比較と受入の確認
 
