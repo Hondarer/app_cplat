@@ -46,7 +46,7 @@
     - ✅ 4.2. 資格の API の公開面の整理 (`app/cplat/prod/include/` の `cplat.h`、`account_token.h`、`session.h`、`process.h` と新設の `account_token_windows.h`、`session_windows.h`、`process_windows.h`、`prod/libsrc/cplat/` の account、session、runtime の実装)
     - ✅ 4.3. mock_cplat、exportTest、単体テストの更新 (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`、`test/src/libcplatTest/` の `exportTest`、`accountTokenLinuxTest`、`accountTokenWindowsTest`、`sessionLinuxTest`、`sessionWindowsTest`、`processTest`)
     - ✅ 4.4. 正本ドキュメントとコード コメントへの永続的知見の反映 (`app/cplat/docs/functional-spec/account.md`、`session.md`、`runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`)
-    - 🔁️ 4.5. 局所ビルドとテスト (最終仕様の表の 6 ディレクトリ。Windows 側のセッションでの確認を含む) と CI の 1 回の実行 (Linux の 6 ディレクトリは成功。Windows の確認と CI が残り) ← **CURRENT**
+    - 🔁️ 4.5. 局所ビルドとテスト (最終仕様の表の 6 ディレクトリ。Windows 側のセッションでの確認を含む) と CI の 1 回の実行 (Linux と Windows の 6 ディレクトリずつは成功。CI が残り) ← **CURRENT**
     - ⏸️ 4.6. 受入条件への適合確認
     - ⏸️ 4.7. 簡易 ADR (`261220-cplat-account-pam-verification-lightadr.md`) の最終確認
     - ⏸️ 4.8. 残課題一覧 (`261220-cplat-account-pam-verification-backlog.md`) の再構築と整理、対策元 `261130-cplat-account-session-backlog.md` の BL-001 の最終状態の確認
@@ -136,6 +136,7 @@ PAM を導入しないため、testfw の変更はありません。
 | 2026-12-21 13:30 | 4.2 の着手 | porter の再編成のローカルのビルドと回帰が終わり、cplat を作り直しても porter のビルドと競合しなくなったため着手した。4.2〜4.4 と Linux の局所確認を agy (gemini-helium-high、権限の確認を省く起動) に委譲した |
 | 2026-12-21 15:12 | 4.2〜4.4 の完了と Linux の局所確認 | agy が公開ヘッダー、両 OS の実装、mock_cplat、exportTest、単体テスト、機能仕様と手順書を変えた。Linux の 6 ディレクトリが成功した (accountTokenLinuxTest 23 件、sessionLinuxTest 30 件、processTest 77 件、exportTest 2 件。内容のある .warn なし)。変更した条件は gcov で真偽の両方を通った。旧名の参照は app/ に 0 件。Windows の確認のため、CI を起動せずにコミットした (cplat 43353f97)。CI は porter の CI の完了後に起動する |
 | 2026-12-21 15:58 | Windows の局所確認の 1 回目と修正 | Windows 側のセッションの確認で、prod/libsrc/cplat、mock_cplat、accountTokenWindowsTest (27 件)、exportTest (2 件、エクスポート 691 件が期待表と一致) は成功した。Windows だけでコンパイルするテストに 2 か所の取り残しがあった (sessionWindowsTest の 1 件が旧の open_user を呼んでいた、processTest が cplat_error_get_last() を旧の形で呼んでいてコンパイル エラー)。2 か所を直して push し (cplat 916d26e9)、2 ディレクトリの再実行を依頼した |
+| 2026-12-21 16:10 | Windows の局所確認の完了 | 修正後の再実行で、sessionWindowsTest (49 件、session_windows.c の行網羅 95%) と processTest (64 件、CredentialStart* の 4 件を含む。process.c の行網羅 84%) が成功した。内容のある .warn なし。Windows/MSVC の 6 ディレクトリがすべて成功した。CI は porter の CI の完了後に起動する |
 
 ## 反映と検証の記録
 
