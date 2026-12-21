@@ -22,7 +22,7 @@
 | [LADR-006](#ladr-006-配置の規則の走査と理由の記録) | 配置の規則の走査と理由の記録 | 2026-12-20 | [Q-012](261220-cplat-test-placement-exceptions-discussion.md#q-012-配置規則の走査範囲)、[Q-013](261220-cplat-test-placement-exceptions-discussion.md#q-013-配置理由の記録先) |
 | [LADR-007](#ladr-007-本番コードの変更の範囲) | 本番コードの変更の範囲 | 2026-12-20 | [Q-014](261220-cplat-test-placement-exceptions-discussion.md#q-014-本番コードの変更範囲) |
 | [LADR-008](#ladr-008-置き換えの手段の優先順位) | 置き換えの手段の優先順位 | 2026-12-20 | [Q-018](261220-cplat-test-placement-exceptions-discussion.md#q-018-パスの同一性のテストで識別子の比較を置き換える範囲) |
-| [LADR-009](#ladr-009-正規表現のテストの改名の取り込みの解消) | 正規表現のテストの改名の取り込みの解消 | 2026-12-20 | [Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い) |
+| [LADR-009](#ladr-009-正規表現のテストの改名の取り込みの解消) | 正規表現のテストの改名の取り込みの解消 | 2026-12-21 | [Q-019](261220-cplat-test-placement-exceptions-discussion.md#q-019-正規表現のテストに残る改名の取り込みの扱い)、[Q-020](261220-cplat-test-placement-exceptions-discussion.md#q-020-c-の内部関数の-mock-を-windows-で成り立たせる方法) |
 
 ## LADR-001 ファイル識別子の試験の場所
 
@@ -235,7 +235,7 @@ pinnedPromptTest は端末の処理のソースを #include で取り込み、#d
 ## LADR-009 正規表現のテストの改名の取り込みの解消
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-20
+最終更新日: 2026-12-21
 
 ### 背景と課題
 

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-20 18:30:06 JST
+最終更新日時: 2026-12-21 11:03:01 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-test-placement-exceptions-overview.md`、`261220-cplat-test-placement-exceptions-design.md`、`261220-cplat-test-placement-exceptions-discussion.md`、`261220-cplat-test-placement-exceptions-lightadr.md` (削除あり)
@@ -15,7 +15,7 @@
 
 案件名: cplat のテスト配置の例外  
 作成日: 2026-12-20  
-整理状態: 随時追記中
+整理状態: 整理済み
 
 ## 残課題一覧
 

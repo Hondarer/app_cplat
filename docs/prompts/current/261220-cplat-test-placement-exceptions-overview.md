@@ -39,7 +39,7 @@
     - ✅ 3.1. 最終仕様 (`261220-cplat-test-placement-exceptions-design.md`) の作成 (agy の gemini-helium-medium が下書きを作成。Q-017 と Q-018 の回答を受けて grok が手直し)
     - ✅ 3.2. 受入条件と整合性の確認
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施
+- ✅ 4. 承認された最終仕様に従った作業の実施
     - ✅ 4.1. 変更前の `results.md`、`*.c.gcov.md`、スイート名とケース名の記録 (4.1 から 4.12 を agy の gemini-helium-high に委譲。cplat d5a425ba でコミット)
     - ✅ 4.2. `crt/fileTest/makepart.mk`、`fileTest.cc`、`fileFailureInjectionTest.cc` の取得と比較の確認の切り分け
     - ✅ 4.3. `crt/pathIdentityTest/makepart.mk`、`pathIdentityTest.cc` の Windows の照会と後始末の分離
@@ -52,12 +52,12 @@
     - ✅ 4.10. `prompt/promptWindowsTest/` の `promptWindowsTest.cc`、`promptWindowsFailureTest.cc`、`prompt_windows.inject.c`、`prompt_windows.inject.h`、`makepart.mk` のコンソール操作の確認
     - ✅ 4.11. 各 `makepart.mk` と補助コードへの理由の記録、`how-to-test.md` への反映要否の照合
     - ✅ 4.12. 実行許可後の変更先ごとの局所ビルドとテスト、`.warn` と両 OS の結果の確認 (Linux: 8 ディレクトリとも make test の rc=0。Windows: 8 ディレクトリとも成功、警告 0。Windows では TEST_SRCS から外した古い `file_id.c` の複製が make clean で消えず pathIdentityTest が 17/20 になったため、複製を消して再実行した)
-    - 🔁️ 4.13. `results.md` と `*.c.gcov.md` の比較、`makepart.mk` の重複と本番ソースの取り込みの走査、受入条件との照合 (Q-019 と Q-020 は A で解決。5 つの正規表現の内部関数を extern "C" にして Windows でも mock に差し替わるようにし、対応表の作成と確認の復元を進める) ← **CURRENT**
-    - ⏸️ 4.14. 簡易 ADR (`lightadr.md`) の最終確認
-    - ⏸️ 4.15. 残課題一覧 (`backlog.md`) の再構築と整理、BL-001 と BL-002 の最終状態の確認
+    - ✅ 4.13. `results.md` と `*.c.gcov.md` の比較、`makepart.mk` の重複と本番ソースの取り込みの走査、受入条件との照合 (Q-019 と Q-020 は A で解決。5 つの正規表現の内部関数を extern "C" にし、CI の実行 50685862346 で Windows の cplat のテストを含む全ジョブが成功、警告のアーティファクトなし)
+    - ✅ 4.14. 簡易 ADR (`lightadr.md`) の最終確認 (LADR-009 の源泉に Q-020 を加え、最終更新日を直した)
+    - ✅ 4.15. 残課題一覧 (`backlog.md`) の再構築と整理、BL-001 と BL-002 の最終状態の確認 (当該の BL-001 は 1 件のまま整理済み。対策元の porter の BL-001 と BL-002 は対応済み)
 
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+- 🔁️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - 🔁️ 5.1. 成果物・検証結果・残課題の提示 (全案件の完了時にまとめて提示する)
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
 
 ## 対象と参照資料
@@ -131,9 +131,9 @@ Table: 版 1 の質問と関連する判断
 
 最終仕様の合意版 (第 2 ゲート): 2026-12-20 11:40:27 JST 版 (Tetsuo Honda が 2026-12-20 11:46 に承認)
 
-更新予定の成果物: 未確定
+更新予定の成果物: `app/cplat/test/src/libcplatTest/` の crt、prompt、regex の各テスト ディレクトリ、`app/cplat/test/libsrc/mock_cplat/`、`app/cplat/test/include/mock_cplat.h`、`app/cplat/prod/include_internal/cplat/regex/regex_utf8.h` と `prod/libsrc/cplat/regex/` の 2 本 (最終仕様の「対象」の節と Q-019、Q-020 の回答による)
 
-受入条件: 未確定
+受入条件: 最終仕様の「受入条件と検証手順」の節のとおり
 
 ## 経緯
 
@@ -158,6 +158,8 @@ Table: 案件の開始と質問の提示
 | 2026-12-21 06:23 | 回答の反映と検討用 Markdown の版 11 | 対話で Q-020 は A (5 つの内部関数を extern "C" にする)。LADR-009 に記録し、4.13 を再開した |
 | 2026-12-21 07:03 | 正規表現の置き換えのコミットと CI の起動 | 5 つの内部関数を extern "C" にした変更と、agy の正規表現のテストの置き換えを、cplat 90dc356d (ルート e9844bc0) でコミットした。ユーザーの指示 (ランナーに余裕があればローカルの確認と CI を並行してよい) により、Linux の局所テストと並行して CI を起動した。CI の Windows のジョブで MSVC での mock の差し替えも確かめる |
 | 2026-12-21 07:55 | 局所テストの完了と対応表の配置 | Q-020 の変更の後の Linux の局所テストが成功した。変更前後の対応表 2 件を「反映と検証の記録」に置いた |
+| 2026-12-21 11:02 | CI の成功と 4.13 の完了 | CI の実行 50685862346 が成功した (Windows の cplat のテストで、extern "C" にした正規表現の内部関数の mock への差し替えを確認)。警告のアーティファクトはなく、警告のまとめの注釈もない。4.14 に進む |
+| 2026-12-21 11:03 | 4.14 と 4.15 の完了 | 簡易 ADR の LADR-009 に Q-020 の源泉を加えた。残課題一覧を整理済みにし (BL-001 の 1 件)、対策元の porter の BL-001 と BL-002 を対応済みにした。第 3 ゲートは全案件の完了時にまとめて提示する |
 
 ## 反映と検証の記録
 
