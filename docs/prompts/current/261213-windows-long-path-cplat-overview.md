@@ -218,6 +218,7 @@ Table: 対象の残課題
 | 2026-12-14 12:40 | 長い TMP の対策の Windows での確認 | c-mod-sub-win で、cplat の make と、tempDirTest (追加の 5 件を含む 14 件)、tempFileTest、stdioTempTest、pathTest、elevatedProcessTest、consoleTest が成功しました。実機で、TMP が 260、261、262、300 文字、TEMP だけが 300 文字、末尾に区切りのある 262 文字の 6 つの条件で、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` が戻り、期待どおりのパスを返しました。CI 49206141673 を待ちます |
 | 2026-12-14 17:03 | CI 49206141673 の成功 | 長い TMP の対策を含む CI 49206141673 は全ジョブが成功し、注釈と警告のアーティファクトはありませんでした。4.10.3 を完了にしました。段階 10 は porter の行 (4.10.4) が残るため、段階 8 (porter の送受信トレースの案件の後) を待ちます |
 | 2026-12-21 19:07 | 段階 11 の不具合の検出と修正の着手 | 継続案件 261220-lab-vm-verification の G2 で、検証機 (LongPathsEnabled=0) の `cplat_file_get_path_id()` と `cplat_path_is_same_file()` が約 250 文字以上の絶対パスで ERROR_PATH_NOT_FOUND になった (LongPathsEnabled=1 では成功)。2 関数が拡張パスの接頭辞を付けない `cplat_internal_full_path_from_utf8()` を使っていたため。最終仕様の「長いパスの扱い」に反するため、この案件として `cplat_internal_native_path_from_utf8()` に直し、Windows の単体テストの追加を agy に依頼した。FAT 系、ReFS、昇格、LongPathsEnabled=0 の単体テストと BL-024 の比較は成功 (詳細は G2 の完了後に「反映と検証の記録」へ記録する) |
+| 2026-12-21 19:44 | 段階 11 の確認と修正の確認 | 検証機での確認の表の 6 行を確かめた (Process Monitor は不要)。識別子の 2 関数の修正は、ホストの単体テストと検証機の再確認で成功した。結果は「反映と検証の記録」の段階 11 に記録した。修正を含む CI が残る |
 
 ## 反映と検証の記録
 
@@ -260,3 +261,15 @@ Table: 段階 0 の結果
 - 一時ファイル: TMP が 200 文字から 260 文字では、`cplat_fopen_temp()` と `cplat_path_get_temp_dir()` が成功し、返したパスを `cplat_fopen()`、`cplat_rename()`、`cplat_remove()` に渡せました。TMP が 261 文字以上では、長いパスを宣言したプロセスで `GetTempPath2W()` と `GetTempPathW()` が戻りません ([Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策))。
 - そのほかの気付き: `app/cplat/prod/cbin` の `libcplat.dll` が古いまま (2026-12-10) 残り、その場で起動した `compress-cli.exe` が古い DLL を読みました。makefw に `cbin` へ DLL を置く規則はなく、c-mod-sub-win の作業ツリーに残った古い生成物です。
 - 一時ファイル (対策の後、2026-12-14): TMP が 261 文字以上でも、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` が戻り、TMP (または TEMP) の値を返すことを確かめました (app/cplat a86b2f7e、LADR-015)。
+
+### 段階 11: 検証機での確認 (継続案件 261220-lab-vm-verification の G2、2026-12-21)
+
+- **検証機と条件**: Windows 11 Enterprise LTSC の評価版の検証機 2 台 (UNC の共有は、検証機自身と、もう 1 台)。Windows 側のセッションが管理者として行いました。`LongPathsEnabled` は既定の 0 で、確認の項目ごとに 1 へ切り替え (再起動なし)、終了時に 0 へ戻しました。
+- **FAT 系と ReFS**: FAT32、exFAT、FAT の VHD のボリュームでは、`FileIdInfo` の照会がファイルとディレクトリの両方で GLE=87 (ERROR_INVALID_PARAMETER) を返しました。切り替えの経路 (`GetFileInformationByHandle`) で、3 つの関数が識別子 (上位 8 バイトは 0) を返し、同一と別の実体を正しく判定しました。ReFS (5 GB) では、`FileIdInfo` が上位のバイトも 0 でない 128 ビットの識別子を返し、同一と別の実体を正しく判定しました。NTFS も同じく成功しました。
+- **不具合と修正**: `LongPathsEnabled` が 0 のとき、`cplat_file_get_path_id()` と `cplat_path_is_same_file()` が、約 250 文字以上の絶対パス (ローカル、検証機自身の共有、もう 1 台の共有) で ERROR_PATH_NOT_FOUND になりました。1 では成功しました。2 関数だけが、接頭辞を付けない `cplat_internal_full_path_from_utf8()` で変換していたためです。`cplat_internal_native_path_from_utf8()` に替え、しきい値の前後と UNC で `CreateFileW()` が受け取るパスを確かめる Windows の単体テスト 6 件を加えました (app/cplat 4629d375)。Windows のホストで fileTest 13 件と pathIdentityTest 23 件が成功し、内容のある `.warn` はありません。検証機で、修正前に失敗したローカル (296 と 390 文字)、検証機自身の共有 (300 と 441 文字)、もう 1 台の共有 (306 と 400 文字) の照会が成功し、改名の前後で識別子が一致しました。`cplat_path_is_same_file()` の長いパスは、ホストの単体テストで確かめました (検証機の探査は短いパスだけ)。
+- **`LongPathsEnabled` の 0 と 1**: 長いパスの単体テストの 20 ディレクトリ (505 件) が、どちらの値でもすべて成功しました。修正後の識別子の 2 関数の結果は、値によらず同じでした。
+- **BL-024 の比較の実験**: 短い場所では、どちらの値でもすべての起動が成功しました。300 文字の場所では、`\\?\` を付けた起動はどちらの値でも成功しました。接頭辞なしの起動は、0 では失敗 (CreateProcessW の GLE=2 または 3) し、1 では成功しました。ただし、マニフェストを埋め込んだ試験用の DLL を実行ファイルと同じ長い場所に置いた 2 件は、1 でも 0xC0000106 で終わりました。段階 9 で確かめた制約 (マニフェストを埋め込んだ DLL の完全なパスが 251 文字以上) のとおりで、cplat の DLL にはマニフェストを埋め込んでいません。アプリ名を NULL にした起動は、1 では GLE=206 で失敗しました。
+- **昇格**: `LongPathsEnabled` が 0 で、短い TMP (15 文字) と長い TMP (323 文字、日本語を含む) のどちらでも、管理者へ昇格した子との結果の往復が成功しました (戻り値 0、終了コード 7、子の昇格を確認)。一時ファイルは残りませんでした。往復の間だけ UAC の確認の設定を 0 にし、5 に戻しました。
+- **Process Monitor**: BL-024 の調査が一般ユーザーの手段で到達点に届いたため、使っていません。
+- **後片付け**: 共有、一時的な受信の許可、試験用のボリュームを消し、2 台を基準のチェックポイントへ戻しました。
+- **未完了**: 修正を含む CI。
