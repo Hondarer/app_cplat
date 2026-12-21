@@ -610,6 +610,45 @@ TEST(accountWindowsTest, lookup_name_returns_user_for_sid_type_user)
     EXPECT_EQ(0UL, detail.code);        // [確認_正常系] - 詳細の値が 0 であること。
 }
 
+// 種別が SidTypeWellKnownGroup の LocalSystem (S-1-5-18) を USER として求められることの確認
+TEST(accountWindowsTest, lookup_name_returns_user_for_local_system_well_known_group)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
+    NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
+    cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
+                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
+    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER,
+                                             &expected); // [状態] - 期待する識別子を作る。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "SYSTEM" を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - LookupAccountNameW() から、LocalSystem の SID と種別 SidTypeWellKnownGroup を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"SYSTEM"), _, _, _, _, _))
+        .WillOnce(Invoke(
+            [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
+               LPDWORD domain_size, PSID_NAME_USE use)
+            {
+                return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeWellKnownGroup, kSystemSid,
+                                        sizeof(kSystemSid));
+            }));
+
+    // Act
+    int actual_ret = cplat_account_lookup_name(
+        "SYSTEM", CPLAT_ACCOUNT_KIND_USER, &id,
+        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+    // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
+    EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
+    EXPECT_EQ(0UL, detail.code);        // [確認_正常系] - 詳細の値が 0 であること。
+}
+
 // 不正な形の SID が返された場合に CPLAT_ERR_UNKNOWN を返すことの確認
 TEST(accountWindowsTest, lookup_name_returns_unknown_when_sid_is_invalid)
 {
@@ -790,6 +829,44 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_user_is_requested_fo
     int actual_ret = cplat_account_lookup_name(
         "alice", CPLAT_ACCOUNT_KIND_USER, &id,
         &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+    // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+    // [確認_異常系] - 詳細の値が ERROR_NONE_MAPPED であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_NONE_MAPPED), detail.code);
+}
+
+// 種別が SidTypeWellKnownGroup の LocalSystem (S-1-5-18) に GROUP を求めると NOT_FOUND と ERROR_NONE_MAPPED を返すことの確認
+TEST(accountWindowsTest, lookup_name_returns_not_found_when_group_is_requested_for_local_system)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
+    NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
+    cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
+                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - LookupAccountNameW() から、LocalSystem の SID と種別 SidTypeWellKnownGroup を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"SYSTEM"), _, _, _, _, _))
+        .WillOnce(Invoke(
+            [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
+               LPDWORD domain_size, PSID_NAME_USE use)
+            {
+                return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeWellKnownGroup, kSystemSid,
+                                        sizeof(kSystemSid));
+            }));
+
+    // Act
+    int actual_ret = cplat_account_lookup_name(
+        "SYSTEM", CPLAT_ACCOUNT_KIND_GROUP, &id,
+        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。

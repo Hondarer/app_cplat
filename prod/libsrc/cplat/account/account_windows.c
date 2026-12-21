@@ -69,9 +69,13 @@ static int account_windows_read_token(HANDLE token, cplat_account_kind kind, cpl
 /**
  *  @brief          LookupAccountNameW() と LookupAccountSidW() が返す種別を、識別子の種別へ変換します。
  *  @param[in]      use OS の種別。
+ *  @param[in]      sid 種別に対応する SID。IsValidSid() で確かめた値を渡します。
  *  @return         USER、GROUP、または対応しない場合は NONE を返します。
+ *
+ *  LocalSystem (S-1-5-18)、LocalService (S-1-5-19)、NetworkService (S-1-5-20) は、
+ *  OS が種別 `SidTypeWellKnownGroup` を返しますが、サービスのプロセスのトークンのユーザーになるため、USER として扱います。
  */
-static cplat_account_kind account_windows_kind_from_use(SID_NAME_USE use);
+static cplat_account_kind account_windows_kind_from_use(SID_NAME_USE use, PSID sid);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -149,11 +153,6 @@ int cplat_account_lookup_name(const char *name, const cplat_account_kind kind, c
 
     cplat_free(wide_name);
 
-    if (account_windows_kind_from_use(use) != kind)
-    {
-        return cplat_internal_error_report_windows_error_as(detail_out, ERROR_NONE_MAPPED, CPLAT_ERR_NOT_FOUND);
-    }
-
     /*
      * LookupAccountNameW() は、成功したときに cbSid を SID の長さへ更新しない (入力の容量のまま返る)。
      * このため、SID の長さは IsValidSid() で確かめた後に GetLengthSid() で求める。
@@ -164,6 +163,11 @@ int cplat_account_lookup_name(const char *name, const cplat_account_kind kind, c
         cplat_internal_error_record_success(detail_out);
 
         return CPLAT_ERR_UNKNOWN;
+    }
+
+    if (account_windows_kind_from_use(use, (PSID)sid) != kind)
+    {
+        return cplat_internal_error_report_windows_error_as(detail_out, ERROR_NONE_MAPPED, CPLAT_ERR_NOT_FOUND);
     }
 
     ret = cplat_internal_account_id_from_sid_bytes(sid, (size_t)GetLengthSid((PSID)sid), kind, id_out);
@@ -365,9 +369,21 @@ static int account_windows_read_token(HANDLE token, const cplat_account_kind kin
 
 /* Doxygen コメントは、宣言に記載 */
 
-static cplat_account_kind account_windows_kind_from_use(const SID_NAME_USE use)
+static cplat_account_kind account_windows_kind_from_use(const SID_NAME_USE use, PSID sid)
 {
     if (use == SidTypeUser)
+    {
+        return CPLAT_ACCOUNT_KIND_USER;
+    }
+
+    /*
+     * サービスの実行ユーザーになる 3 つの SID は、種別が SidTypeWellKnownGroup でも USER として扱う。
+     * see: https://learn.microsoft.com/en-us/windows/win32/services/localsystem-account
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-iswellknownsid
+     */
+    if (use == SidTypeWellKnownGroup &&
+        (IsWellKnownSid(sid, WinLocalSystemSid) != FALSE || IsWellKnownSid(sid, WinLocalServiceSid) != FALSE ||
+         IsWellKnownSid(sid, WinNetworkServiceSid) != FALSE))
     {
         return CPLAT_ACCOUNT_KIND_USER;
     }

@@ -145,6 +145,10 @@ extern "C"
      *  - Windows: 名前を UTF-16 へ変換し、ローカル コンピューターを対象に `LookupAccountNameW()` で求めます。
      *    OS が返した種別が `SidTypeUser` なら USER、`SidTypeGroup`、`SidTypeAlias`、
      *    `SidTypeWellKnownGroup` なら GROUP です。
+     *    ただし、サービスの実行ユーザーになる LocalSystem (S-1-5-18)、LocalService (S-1-5-19)、
+     *    NetworkService (S-1-5-20) は、種別が `SidTypeWellKnownGroup` でも USER です
+     *    (@ref cplat_account_get_current が返すユーザーの識別子と往復できるようにするため)。
+     *    成功時の SID の長さは、`LookupAccountNameW()` が返す容量ではなく `GetLengthSid()` で求めます。
      *    求めた @p kind と異なる場合と、それ以外の種別の場合は、詳細に `ERROR_NONE_MAPPED` を記録して
      *    @ref CPLAT_ERR_NOT_FOUND を返します。
      *
