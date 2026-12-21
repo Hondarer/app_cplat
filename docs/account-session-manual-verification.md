@@ -879,8 +879,9 @@ Table: 結果の記録の様式
 | M5 |  |  |  |  |
 | M6 |  |  |  |  |
 | M7 |  |  |  |  |
-| M8 |  |  |  |  |
-| M9 |  |  |  |  |
+| M8 | 2026-12-22 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252、GNOME)、ドメインの参加なし | 合格 | Wayland と Xorg の両方のセッションで、`sessions` の ID、ユーザー、`active_console` が `loginctl` と一致。Wayland は、環境変数を補わずに `gnome-calculator` がログイン中のユーザーの画面に表示された。Xorg は、補わない場合は `cannot open display` (終了コード 1)、`DISPLAY=:0` を補うと起動し、`DISPLAY` と `XAUTHORITY` を補った起動で画面の表示を確認。`XAUTHORITY` だけでは起動しない。子の所有者はセッションのユーザーで、`XDG_SESSION_ID`、`XDG_RUNTIME_DIR`、`DBUS_SESSION_BUS_ADDRESS`、`HOME`、`USER` はセッションのユーザーの値 |
+| M9 (Linux) | 2026-12-22 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252、GNOME)、ドメインの参加なし | 合格 | `SESSION_UNLOCK`、`SESSION_DISCONNECT`、`SESSION_LOGON`、`SESSION_LOGOFF`、`SESSION_CONNECT`、`SESSION_LOCK`、`SESSION_UNLOCK` が、操作の順に 1 行ずつ出た。セッション識別子は `systemd-logind` の記録と、`user=` は `id -u` と一致。`SESSION_LOGOFF` にもユーザーの識別子が入る。付録のプログラムは `service-events` で `cplat_service_prepare_run()` を呼ばず、そのままではサービスを開始できないため、呼び出しを加えた複製で確認 |
+| M9 (Windows) |  |  |  |  |
 
 ## 付録 検証用プログラム cplatverify のソース
 

@@ -31,6 +31,7 @@ Table: cplat アカウントとセッションの残課題
 | [BL-002](#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) | 実機での事前の確認 (W0) と手動の検証 (W14) の未実施 | 作業中に判明 | 高 | 検討中 (継続案件 261220-lab-vm-verification) |
 | [BL-003](#bl-003-doxygen-のコマンド引数と句読点の規則が作業手順から漏れる) | Doxygen のコマンド引数と句読点の規則が作業手順から漏れる | 作業中に判明 | 中 | 対策済み (継続案件 261205-checker-run-workflow) |
 | [BL-004](#bl-004-windows-の名前からの識別子の取得が常に失敗する) | Windows の名前からの識別子の取得が常に失敗する | 作業中に判明 | 高 | 対応中 (継続案件 261220-lab-vm-verification) |
+| [BL-005](#bl-005-w0-の結果で分かった制約を文書へ反映していない) | W0 の結果で分かった制約を文書へ反映していない | 継続案件での摘出 | 中 | 未着手 |
 
 ## BL-001 Linux での PAM によるパスワードの検証
 
@@ -66,7 +67,7 @@ Table: cplat アカウントとセッションの残課題
 
 - **摘出契機**: 作業の着手時 (2026-12-02、全体管理文書の「着手時の前提の確認 (2026-12-02)」)。
 - **今回の見送り理由**: 環境がなく、自走の指示 (実現できない仕様は残課題へ送って先へ進む) に従いました。実装は、W0 の各項目の「期待」が成り立つ前提で、最終仕様の既定の指定のとおりに行い、単体テスト (mock) で検証します。
-- **継続作業での経緯と対処**: 2026-12-03 に、Linux (WSL) で実施できる範囲を実施しました。W0 の P8 は、`SessionNew`、`SessionRemoved`、`LockedHint` の `PropertiesChanged` を確認しました (`Active` の変化は未確認)。W14 は、M1 (Linux) と M4 が合格し、M9 は Linux のログオン、ロック、ロック解除、ログオフだけ確認しました。残りは、W0 の P1 から P7 と P9、W14 の M1 (Windows)、M2、M3、M5 から M8、M9 (Windows と、Linux の接続と切断) です。詳細は全体管理文書の「反映と検証の記録」にあります。 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。
+- **継続作業での経緯と対処**: 2026-12-03 に、Linux (WSL) で実施できる範囲を実施しました。W0 の P8 は、`SessionNew`、`SessionRemoved`、`LockedHint` の `PropertiesChanged` を確認しました (`Active` の変化は未確認)。W14 は、M1 (Linux) と M4 が合格し、M9 は Linux のログオン、ロック、ロック解除、ログオフだけ確認しました。残りは、W0 の P1 から P7 と P9、W14 の M1 (Windows)、M2、M3、M5 から M8、M9 (Windows と、Linux の接続と切断) です。詳細は全体管理文書の「反映と検証の記録」にあります。 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。 2026-12-22 06:57: W0 の P8 と P9、W14 の M8 と M9 (Linux) を、検証機 (Oracle Linux 9.9) で確かめ、すべて期待どおりの結果か、記録だけを求める項目の結果を得ました。Windows の項目は確認中です。
 
 ### 影響範囲とリスク
 
@@ -150,3 +151,29 @@ Table: cplat アカウントとセッションの残課題
 
 - **恒久対応案**: 成功の後に `IsValidSid()` で確かめ、`GetLengthSid()` の値を SID の長さとして渡します。mock の `fill_lookup_name()` が `cbSid` を書き換えないよう直し、成功時に入力の容量が残る場合のテストを加えます。
 - **参考情報**: `prod/libsrc/cplat/account/account_windows.c` の `LookupAccountNameW()` の呼び出しと `cplat_internal_account_id_from_sid_bytes()` の呼び出し、`test/src/libcplatTest/account/accountWindowsTest/accountWindowsTest.cc` の `fill_lookup_name()`。
+
+## BL-005 W0 の結果で分かった制約を文書へ反映していない
+
+### 概要と問題点
+
+- **現状の事象**: 最終仕様の「W0 実機での事前の確認」は、確認の結果で分かった制約を Doxygen コメントと機能仕様に書くと定めています。継続案件 261220-lab-vm-verification で、次の制約が分かりました。
+    - P9 (Linux): GNOME の Xorg のセッションでは、logind がディスプレイの名前を持たず、`sd_session_get_display()` から `DISPLAY` を得られません。`DISPLAY` を利用側が `env_overrides` で補わないと、GUI のプログラムは `cannot open display` で終わります。`XAUTHORITY` は、GNOME が同じユーザーの接続を許しているため不要でした。Wayland では、補わなくても起動しました。
+    - P5 (Windows): S4U のトークンでは、別の機器のネットワーク共有を使えません。DPAPI の復号と EFS のファイルの読み取りは、同じユーザーが先にパスワードでログオンしていれば通る場合があり、再起動の直後は失敗します。
+    - P6 (Windows): 昇格した管理者から `CreateProcessWithTokenW` で別のユーザーを起動すると、トークンのログオン SID に `winsta0` と `default` へのアクセスを与えない場合、子が出力も終了もしないまま止まりました。与えると、パイプから出力を読め、終了コード 0 でした。cplat は、この経路でアクセス制御を変えていません。
+- **本来あるべき姿**: 公開ヘッダーの Doxygen コメントと機能仕様に、利用側が守る条件として書かれていること。P6 は、cplat の API を通した場合の結果 (W14 の M2 など) と照らして、実装の変更が要るかを決めること。
+
+### 経緯と見送り理由
+
+- **摘出契機**: 継続案件 261220-lab-vm-verification の G3 と G4 での W0 の確認 (2026-12-22)。
+- **今回の見送り理由**: 継続案件は、定めた項目を除いて、製品の実装と契約の記載を変えない定めです。
+- **継続作業での経緯と対処**: 未着手。
+
+### 影響範囲とリスク
+
+- **影響対象**: `cplat_session_process_start()` で Xorg のセッションへ GUI を起動する利用側、`cplat_account_token_from_id()` のトークンでネットワークや暗号化したデータを使う Windows の利用側、昇格した管理者から別のユーザーを起動する利用側。
+- **放置した場合のリスク**: 利用側が失敗の理由を契約から知ることができず、cplat の不具合と誤って判断します。P6 は、子が止まったまま待ち続けるおそれがあります。
+
+### 推奨される対応策
+
+- **恒久対応案**: `session.h`、`account_token.h`、`process.h` の Doxygen コメントと、機能仕様の `session.md`、`account.md`、`runtime.md` に制約を書きます。P6 は、cplat の起動の API で同じ止まり方をするかを先に確かめます。
+- **参考情報**: 継続案件の全体管理文書の「反映と検証の記録」。
