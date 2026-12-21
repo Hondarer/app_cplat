@@ -217,6 +217,7 @@ Table: 対象の残課題
 | 2026-12-14 12:33 | 長い TMP の対策の実装 | `crt/temp_dir_windows.c` で、TMP (なければ TEMP) の完全なパスが末尾の区切りを含めて 262 文字以上なら OS の関数を呼ばずにその値を返すようにしました。短い場合はヒープを確保しません。`path.h`、`stdio.h`、`api-cheatsheet.md` の説明と、tempDirTest の Windows のテスト 5 件を加えました。Windows での確認を c-mod-sub-win に依頼します |
 | 2026-12-14 12:40 | 長い TMP の対策の Windows での確認 | c-mod-sub-win で、cplat の make と、tempDirTest (追加の 5 件を含む 14 件)、tempFileTest、stdioTempTest、pathTest、elevatedProcessTest、consoleTest が成功しました。実機で、TMP が 260、261、262、300 文字、TEMP だけが 300 文字、末尾に区切りのある 262 文字の 6 つの条件で、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` が戻り、期待どおりのパスを返しました。CI 49206141673 を待ちます |
 | 2026-12-14 17:03 | CI 49206141673 の成功 | 長い TMP の対策を含む CI 49206141673 は全ジョブが成功し、注釈と警告のアーティファクトはありませんでした。4.10.3 を完了にしました。段階 10 は porter の行 (4.10.4) が残るため、段階 8 (porter の送受信トレースの案件の後) を待ちます |
+| 2026-12-21 19:07 | 段階 11 の不具合の検出と修正の着手 | 継続案件 261220-lab-vm-verification の G2 で、検証機 (LongPathsEnabled=0) の `cplat_file_get_path_id()` と `cplat_path_is_same_file()` が約 250 文字以上の絶対パスで ERROR_PATH_NOT_FOUND になった (LongPathsEnabled=1 では成功)。2 関数が拡張パスの接頭辞を付けない `cplat_internal_full_path_from_utf8()` を使っていたため。最終仕様の「長いパスの扱い」に反するため、この案件として `cplat_internal_native_path_from_utf8()` に直し、Windows の単体テストの追加を agy に依頼した。FAT 系、ReFS、昇格、LongPathsEnabled=0 の単体テストと BL-024 の比較は成功 (詳細は G2 の完了後に「反映と検証の記録」へ記録する) |
 
 ## 反映と検証の記録
 
