@@ -11,7 +11,11 @@
     #include <sys/stat.h>
     #include <unistd.h>
 #elif defined(PLATFORM_WINDOWS)
+    #include <cplat/crt/native_path.h>
     #include <mock_windows.h>
+
+    #include <cstdint>
+    #include <cwchar>
 #endif /* PLATFORM_ */
 
 #include <cerrno>
@@ -84,6 +88,66 @@ int query_file_id_from_handle_for_test(HANDLE handle, cplat_file_id *id_out, cpl
     }
     return CPLAT_ERR_UNKNOWN;
 }
+
+const HANDLE kFakeHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1234));
+const size_t kExtendedThreshold = CPLAT_INTERNAL_NATIVE_PATH_EXTENDED_THRESHOLD;
+
+std::string make_drive_path_utf8(size_t total_len)
+{
+    return "C:\\" + std::string(total_len - 3U, 'a');
+}
+
+std::wstring make_drive_path_w(size_t total_len)
+{
+    return L"C:\\" + std::wstring(total_len - 3U, L'a');
+}
+
+std::string make_unc_path_utf8(size_t total_len)
+{
+    const std::string head = "\\\\server\\share\\";
+    return head + std::string(total_len - head.size(), 'u');
+}
+
+std::wstring make_unc_path_w(size_t total_len)
+{
+    const std::wstring head = L"\\\\server\\share\\";
+    return head + std::wstring(total_len - head.size(), L'u');
+}
+
+// GetFullPathNameW の差し替え。渡された絶対パスを Win32 の契約どおりにそのまま返す。
+DWORD echo_get_full_path_name(const char *, const int, const char *, LPCWSTR file_name, DWORD buffer_capacity,
+                              LPWSTR buffer, LPWSTR *)
+{
+    const DWORD needed = static_cast<DWORD>(std::wcslen(file_name) + 1U);
+
+    if (buffer == nullptr || buffer_capacity < needed)
+    {
+        return needed;
+    }
+
+    std::memcpy(buffer, file_name, static_cast<size_t>(needed) * sizeof(wchar_t));
+    return needed - 1U;
+}
+
+// [サブ手順 名前=pathIdentityTest.setup_native_path_mocks]
+void setup_native_path_mocks(Mock_cplat &mock_cplat, Mock_windows &mock_windows)
+{
+    // [状態] - GetFullPathNameW() が入力の絶対パスをそのまま返すように既定動作を設定する。
+    ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).WillByDefault(Invoke(echo_get_full_path_name));
+    // [状態] - CloseHandle() が偽のハンドルに対して TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).WillByDefault(testing::Return(TRUE));
+    // [状態] - cplat_internal_file_id_from_handle() が既知の識別子を設定して CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
+        .WillByDefault(
+            [](HANDLE, cplat_file_id *id_out, cplat_error *)
+            {
+                id_out->volume = 11U;
+                std::memset(id_out->index, 0, sizeof(id_out->index));
+                id_out->index[0] = 22U;
+                return CPLAT_OK;
+            });
+}
+// [サブ手順終了]
 #endif /* PLATFORM_WINDOWS */
 } // namespace
 
@@ -792,6 +856,121 @@ TEST_F(pathIdentityTest, get_file_id_other_failure_returns_unknown)
     // [確認_異常系] - detail の Win32 エラーが ERROR_GEN_FAILURE であること。
     EXPECT_EQ((unsigned long)ERROR_GEN_FAILURE, cplat_error_get_windows_error(&detail));
     EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
+}
+// [サブ手順参照 名前=pathIdentityTest.TearDown]
+
+// しきい値未満のドライブの絶対パスを接頭辞なしで CreateFileW() へ渡すことの確認 (Windows)
+// [サブ手順参照 名前=pathIdentityTest.SetUp]
+// [サブ手順参照 名前=pathIdentityTest.setup_native_path_mocks]
+TEST_F(pathIdentityTest, drive_path_below_threshold_has_no_extended_prefix)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    int same = 0; // [状態] - same を 0 で初期化する。
+    cplat_error detail;
+    const size_t path_len = kExtendedThreshold - 1U;
+    // [状態] - しきい値未満 (247 文字) のドライブ絶対パスを用意する。
+    const std::string path = make_drive_path_utf8(path_len);
+    const std::wstring expected = make_drive_path_w(path_len);
+    setup_native_path_mocks(mock_cplat_, mock_windows);
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - CreateFileW() が接頭辞なしのパスと所定のフラグを指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から偽のハンドルを返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, StrEq(expected.c_str()), 0U,
+                                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                          OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
+        .Times(2)
+        .WillRepeatedly(testing::Return(kFakeHandle));
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
+        .Times(2); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
+        .Times(2); // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+
+    // Act
+    const int rc = cplat_path_is_same_file(
+        path.c_str(), path.c_str(), &same,
+        &detail); // [手順] - しきい値未満のドライブ絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, same);      // [確認_正常系] - same が 1 (同じ実体) であること。
+}
+// [サブ手順参照 名前=pathIdentityTest.TearDown]
+
+// しきい値以上のドライブの絶対パスに \\?\ を付けて CreateFileW() へ渡すことの確認 (Windows)
+// [サブ手順参照 名前=pathIdentityTest.SetUp]
+// [サブ手順参照 名前=pathIdentityTest.setup_native_path_mocks]
+TEST_F(pathIdentityTest, drive_path_at_threshold_uses_extended_prefix)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    int same = 0; // [状態] - same を 0 で初期化する。
+    cplat_error detail;
+    // [状態] - しきい値 (248 文字) のドライブ絶対パスを用意する。
+    const std::string path = make_drive_path_utf8(kExtendedThreshold);
+    const std::wstring expected = L"\\\\?\\" + make_drive_path_w(kExtendedThreshold);
+    setup_native_path_mocks(mock_cplat_, mock_windows);
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - CreateFileW() が \\?\ を前置したパスと所定のフラグを指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から偽のハンドルを返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, StrEq(expected.c_str()), 0U,
+                                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                          OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
+        .Times(2)
+        .WillRepeatedly(testing::Return(kFakeHandle));
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
+        .Times(2); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
+        .Times(2); // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+
+    // Act
+    const int rc = cplat_path_is_same_file(
+        path.c_str(), path.c_str(), &same,
+        &detail); // [手順] - しきい値の長さのドライブ絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, same);      // [確認_正常系] - same が 1 (同じ実体) であること。
+}
+// [サブ手順参照 名前=pathIdentityTest.TearDown]
+
+// しきい値以上の UNC 絶対パスに \\?\UNC\ を付けて CreateFileW() へ渡すことの確認 (Windows)
+// [サブ手順参照 名前=pathIdentityTest.SetUp]
+// [サブ手順参照 名前=pathIdentityTest.setup_native_path_mocks]
+TEST_F(pathIdentityTest, unc_path_at_threshold_uses_extended_unc_prefix)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    int same = 0; // [状態] - same を 0 で初期化する。
+    cplat_error detail;
+    // [状態] - しきい値 (248 文字) の UNC 絶対パスを用意する。
+    const std::string path = make_unc_path_utf8(kExtendedThreshold);
+    const std::wstring expected = L"\\\\?\\UNC\\" + make_unc_path_w(kExtendedThreshold).substr(2U);
+    setup_native_path_mocks(mock_cplat_, mock_windows);
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - CreateFileW() が \\?\UNC\ を前置したパスと所定のフラグを指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から偽のハンドルを返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, StrEq(expected.c_str()), 0U,
+                                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                          OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
+        .Times(2)
+        .WillRepeatedly(testing::Return(kFakeHandle));
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
+        .Times(2); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
+        .Times(2); // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+
+    // Act
+    const int rc = cplat_path_is_same_file(
+        path.c_str(), path.c_str(), &same,
+        &detail); // [手順] - しきい値の長さの UNC 絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, same);      // [確認_正常系] - same が 1 (同じ実体) であること。
 }
 // [サブ手順参照 名前=pathIdentityTest.TearDown]
 

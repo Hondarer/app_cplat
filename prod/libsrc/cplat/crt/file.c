@@ -642,7 +642,7 @@ int cplat_file_get_path_id(const char *path, cplat_file_id *id_out, cplat_error 
         HANDLE handle;
         int result;
 
-        ret = cplat_internal_full_path_from_utf8(path, &wpath, detail_out);
+        ret = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
         if (ret != CPLAT_OK)
         {
             return ret;

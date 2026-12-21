@@ -124,7 +124,7 @@ static int query_path_identity(const char *path, cplat_file_id *identity_out, in
     int rc;
     int result;
 
-    rc = cplat_internal_full_path_from_utf8(path, &wpath, detail_out);
+    rc = cplat_internal_native_path_from_utf8(path, &wpath, detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;
