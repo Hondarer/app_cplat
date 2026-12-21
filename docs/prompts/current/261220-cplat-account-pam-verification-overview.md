@@ -41,16 +41,16 @@
     - ✅ 3.1. 最終仕様 (`261220-cplat-account-pam-verification-design.md`) の作成 (第 1 ゲートの再通過の後に、H1 の案件名 (LADR-007) と実装の順序 (LADR-006) を反映して確定)
     - ✅ 3.2. 受入条件と整合性の確認 (簡易 ADR の LADR-001 から LADR-007 と最終仕様の照合)
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート。2026-12-20 18:39 に承認)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施 (`261220-cplat-ipc-test-completion` と `261220-cplat-fork-child-contract` の完了後。LADR-006)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (`261220-cplat-ipc-test-completion` と `261220-cplat-fork-child-contract` の完了後。LADR-006)
     - ✅ 4.1. 先行 2 案件の完了と、共通に変更する 5 ファイル (`app/cplat/prod/include/cplat/runtime/process.h`、`test/src/libcplatTest/runtime/processTest/processTest.cc`、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`) の反映状況の確認 (確認済み: 先行 2 案件は第 3 ゲートの前までの作業を終え、5 ファイルは cplat 3b0fce21 で反映済みで、作業ツリーに差分なし)
     - ✅ 4.2. 資格の API の公開面の整理 (`app/cplat/prod/include/` の `cplat.h`、`account_token.h`、`session.h`、`process.h` と新設の `account_token_windows.h`、`session_windows.h`、`process_windows.h`、`prod/libsrc/cplat/` の account、session、runtime の実装)
     - ✅ 4.3. mock_cplat、exportTest、単体テストの更新 (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`、`test/src/libcplatTest/` の `exportTest`、`accountTokenLinuxTest`、`accountTokenWindowsTest`、`sessionLinuxTest`、`sessionWindowsTest`、`processTest`)
     - ✅ 4.4. 正本ドキュメントとコード コメントへの永続的知見の反映 (`app/cplat/docs/functional-spec/account.md`、`session.md`、`runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`)
-    - 🔁️ 4.5. 局所ビルドとテスト (最終仕様の表の 6 ディレクトリ。Windows 側のセッションでの確認を含む) と CI の 1 回の実行 (Linux と Windows の 6 ディレクトリずつは成功。CI が残り) ← **CURRENT**
-    - ⏸️ 4.6. 受入条件への適合確認
-    - ⏸️ 4.7. 簡易 ADR (`261220-cplat-account-pam-verification-lightadr.md`) の最終確認
-    - ⏸️ 4.8. 残課題一覧 (`261220-cplat-account-pam-verification-backlog.md`) の再構築と整理、対策元 `261130-cplat-account-session-backlog.md` の BL-001 の最終状態の確認
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - ✅ 4.5. 局所ビルドとテスト (最終仕様の表の 6 ディレクトリ。Windows 側のセッションでの確認を含む) と CI の 1 回の実行 (Linux と Windows の 6 ディレクトリずつと、CI の実行 50753398002 が成功。CI の docs-warns に出た `session_windows.h` の `@ref` の警告 (Linux の Doxygen では Windows 専用の宣言が除かれ解決できない) をコード表記に直した (app/cplat a2a19800))
+    - ✅ 4.6. 受入条件への適合確認 (両 OS の 6 ディレクトリと CI が成功。exportTest で公開宣言とエクスポートが一致。app/ の配下のソース、テスト、文書に旧名の 3 関数、`CPLAT_PROCESS_IDENTITY_CREDENTIAL`、`identity.kind`、`identity.name`、`identity.password` の参照なし。内容のある .warn は CI の docs-warns の 1 件で、修正済み)
+    - ✅ 4.7. 簡易 ADR (`261220-cplat-account-pam-verification-lightadr.md`) の最終確認
+    - ✅ 4.8. 残課題一覧 (`261220-cplat-account-pam-verification-backlog.md`) の再構築と整理、対策元 `261130-cplat-account-session-backlog.md` の BL-001 の最終状態の確認
+- 🔁️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
 
@@ -138,6 +138,8 @@ PAM を導入しないため、testfw の変更はありません。
 | 2026-12-21 15:58 | Windows の局所確認の 1 回目と修正 | Windows 側のセッションの確認で、prod/libsrc/cplat、mock_cplat、accountTokenWindowsTest (27 件)、exportTest (2 件、エクスポート 691 件が期待表と一致) は成功した。Windows だけでコンパイルするテストに 2 か所の取り残しがあった (sessionWindowsTest の 1 件が旧の open_user を呼んでいた、processTest が cplat_error_get_last() を旧の形で呼んでいてコンパイル エラー)。2 か所を直して push し (cplat 916d26e9)、2 ディレクトリの再実行を依頼した |
 | 2026-12-21 16:10 | Windows の局所確認の完了 | 修正後の再実行で、sessionWindowsTest (49 件、session_windows.c の行網羅 95%) と processTest (64 件、CredentialStart* の 4 件を含む。process.c の行網羅 84%) が成功した。内容のある .warn なし。Windows/MSVC の 6 ディレクトリがすべて成功した。CI は porter の CI の完了後に起動する |
 | 2026-12-21 16:41 | CI の起動 | porter の CI の完了後に、porter の Doxygen の修正とまとめて CI を起動した (結果は次の行に記録する) |
+| 2026-12-21 23:00 | CI の成功 | CI (実行 50753398002) が成功した。docs-warns の `@ref` の警告 1 件を直した (app/cplat a2a19800、ルート 2f1c2bff)。受入条件の確認に進む |
+| 2026-12-21 23:01 | 受入条件の確認と整理 | 受入条件に適合し、簡易 ADR の 7 件が解決済みの Q と一致することを確かめた。残課題一覧を整理済みにした (BL-001 の 1 件)。対策元の BL-001 は「対策不要」のまま。第 3 ゲートは、ほかの案件と合わせて提示する |
 
 ## 反映と検証の記録
 
