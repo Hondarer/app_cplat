@@ -1459,7 +1459,7 @@ TEST(elevatedProcessTest, run_piped_grants_write_access_to_administrators)
                                             const PSID ace_sid =
                                                 reinterpret_cast<PSID>(const_cast<DWORD *>(&allowed->SidStart));
                                             if (::EqualSid(ace_sid, static_cast<PSID>(admins_sid_buf)) &&
-                                                (allowed->Mask & FILE_GENERIC_WRITE) == FILE_GENERIC_WRITE)
+                                                allowed->Mask == (FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES))
                                             {
                                                 has_admin_write_ace = true;
                                             }
@@ -1496,7 +1496,8 @@ TEST(elevatedProcessTest, run_piped_grants_write_access_to_administrators)
     // Assert
     // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
-    EXPECT_TRUE(has_admin_write_ace); // [確認_正常系] - BUILTIN\Administrators へ書き込み許可の ACE があること。
+    // [確認_正常系] - BUILTIN\Administrators へ、書き込みと属性の読み取りだけを許可する ACE があること。
+    EXPECT_TRUE(has_admin_write_ace);
 }
 
 // 起動した昇格プロセス以外の PID からのパイプ接続を拒否することの確認

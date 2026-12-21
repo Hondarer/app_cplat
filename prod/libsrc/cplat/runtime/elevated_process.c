@@ -1791,9 +1791,16 @@ static int init_pipe_security(elevated_pipe_security *sec)
         return -1;
     }
 
+    /*
+     * 昇格プロセスは、パイプを GENERIC_WRITE で開く。CreateFileW() は、指定に加えて FILE_READ_ATTRIBUTES も要求する。
+     * FILE_GENERIC_WRITE は FILE_READ_ATTRIBUTES を含まないため、両方を許可する。
+     * パイプの内容を読む権利 (FILE_READ_DATA) は与えない。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
+     * see: https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights
+     */
     if (!InitializeAcl(dacl, acl_size, ACL_REVISION) ||
         !AddAccessAllowedAce(dacl, ACL_REVISION, GENERIC_ALL, system_sid) ||
-        !AddAccessAllowedAce(dacl, ACL_REVISION, FILE_GENERIC_WRITE, admins_sid) ||
+        !AddAccessAllowedAce(dacl, ACL_REVISION, FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES, admins_sid) ||
         !AddAccessAllowedAce(dacl, ACL_REVISION, GENERIC_ALL, user_sid) ||
         !InitializeSecurityDescriptor(&sec->descriptor, SECURITY_DESCRIPTOR_REVISION) ||
         !SetSecurityDescriptorDacl(&sec->descriptor, TRUE, dacl, FALSE))
