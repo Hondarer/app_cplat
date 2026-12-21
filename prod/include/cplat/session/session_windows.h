@@ -14,7 +14,7 @@
  *  本ヘッダーの各関数は、呼び出し元に `SeTcbPrivilege` が必要です (LocalSystem のサービスなど)。
  *
  *  @par            昇格したトークンでの起動に関する注意
- *  @ref cplat_session_windows_token_open_elevated が返す昇格したトークンを使って
+ *  `cplat_session_windows_token_open_elevated()` が返す昇格したトークンを使って
  *  @ref cplat_session_process_start で起動すると、UAC の確認画面を経ずに管理者権限で GUI が起動します。\n
  *  対話中のユーザーが自プロセスを昇格する操作 (`cplat_elevated_process_*`) とは用途が異なります。\n
  *  呼び出し元が必要な特権を持つ信頼できるコードであることを前提にしてください。
