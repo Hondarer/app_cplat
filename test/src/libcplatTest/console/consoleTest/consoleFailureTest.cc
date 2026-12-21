@@ -62,9 +62,27 @@ std::string diag_log_since(std::streamoff offset)
     return content.str();
 }
 
+constexpr int kFakeNulFd = 10;
+
 bool is_console_device_name(LPCWSTR name)
 {
     return name != nullptr && (wcscmp(name, L"CONOUT$") == 0 || wcscmp(name, L"CONIN$") == 0);
+}
+
+bool is_nul_device_name(LPCWSTR name)
+{
+    return name != nullptr && wcscmp(name, L"NUL") == 0;
+}
+
+void stub_nul_detach(NiceMock<Mock_windows> &mock_windows, NiceMock<Mock_unistd> &mock_unistd, HANDLE fake_nul)
+{
+    // [状態] - NUL デバイスの事前付け替えが実ハンドルを操作しないよう偽の値へ切り替える。
+    ON_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
+        .WillByDefault(Return(fake_nul));
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul), _))
+        .WillByDefault(Return(kFakeNulFd));
+    ON_CALL(mock_unistd, _dup2(_, _, _, kFakeNulFd, _)).WillByDefault(Return(0));
+    ON_CALL(mock_unistd, _close(_, _, _, kFakeNulFd)).WillByDefault(Return(0));
 }
 
 } // namespace
@@ -216,6 +234,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_set_std_handle_fai
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     HANDLE fake_console = (HANDLE)(uintptr_t)0x1234U;
     char program[] = "consoleFailureTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
@@ -223,6 +242,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_set_std_handle_fai
     int argc = 2;
     int attached = 0;
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -233,7 +253,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_set_std_handle_fai
     ON_CALL(mock_stdio, _fileno(_, _, _, _)).WillByDefault(Return(100)); // [状態] - _fileno() から 100 を返す。
     ON_CALL(mock_unistd, _close(_, _, _, _))
         .WillByDefault(Return(0)); // [状態] - 実際の標準ストリームを閉じないよう、_close() から 0 を返す。
-    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
         .WillByDefault(Return(100)); // [状態] - 実際の fd を作らないよう、_open_osfhandle() から 100 を返す。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _))
         .WillByDefault(Return(0)); // [状態] - 実際のバッファリングを変えないよう、setvbuf() から 0 を返す。
@@ -242,7 +262,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_set_std_handle_fai
     // [Pre-Assert確認_異常系] - SetStdHandle() が 3 回呼び出されること。
     // [Pre-Assert手順] - SetStdHandle() から FALSE を返す。
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, fake_console)).Times(3).WillRepeatedly(Return(FALSE));
-    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
         .Times(
             3); // [Pre-Assert確認_異常系] - _open_osfhandle() が 3 回呼び出されること。(付け替えの失敗後も再接続を続けることの確認)
 
@@ -273,6 +293,7 @@ TEST_F(consoleFailureTest, attach_parent_succeeds_when_all_streams_are_reconnect
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     HANDLE fake_console = (HANDLE)(uintptr_t)0x1234U;
     char program[] = "consoleFailureTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
@@ -280,6 +301,7 @@ TEST_F(consoleFailureTest, attach_parent_succeeds_when_all_streams_are_reconnect
     int argc = 2;
     int attached = 0;
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -291,7 +313,7 @@ TEST_F(consoleFailureTest, attach_parent_succeeds_when_all_streams_are_reconnect
         .WillByDefault(Return(TRUE));                                    // [状態] - SetStdHandle() から TRUE を返す。
     ON_CALL(mock_stdio, _fileno(_, _, _, _)).WillByDefault(Return(100)); // [状態] - _fileno() から 100 を返す。
     ON_CALL(mock_unistd, _close(_, _, _, _)).WillByDefault(Return(0));   // [状態] - _close() から 0 を返す。
-    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
         .WillByDefault(Return(100)); // [状態] - _open_osfhandle() から 100 を返す。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
 
@@ -318,6 +340,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fd_mismatch)
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     HANDLE fake_console = (HANDLE)(uintptr_t)0x1234U;
     char program[] = "consoleFailureTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
@@ -325,6 +348,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fd_mismatch)
     int argc = 2;
     int attached = 0;
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -340,7 +364,9 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fd_mismatch)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - _open_osfhandle() が 3 回呼び出されること。
     // [Pre-Assert手順] - _open_osfhandle() から元の 100 と異なる 101 を返す。
-    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _)).Times(3).WillRepeatedly(Return(101));
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
+        .Times(3)
+        .WillRepeatedly(Return(101));
     EXPECT_CALL(mock_unistd, _close(_, _, _, 100))
         .Times(3); // [Pre-Assert確認_正常系] - 元の fd 100 を指定した _close() が 3 回呼び出されること。
     EXPECT_CALL(mock_unistd, _close(_, _, _, 101))
@@ -370,6 +396,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_open_osfhandle_fai
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     HANDLE fake_console = (HANDLE)(uintptr_t)0x1234U;
     char program[] = "consoleFailureTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
@@ -377,6 +404,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_open_osfhandle_fai
     int argc = 2;
     int attached = 0;
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -392,7 +420,9 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_open_osfhandle_fai
     // Pre-Assert
     // [Pre-Assert確認_異常系] - _open_osfhandle() が 3 回呼び出されること。
     // [Pre-Assert手順] - _open_osfhandle() から -1 を返す。
-    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _)).Times(3).WillRepeatedly(Return(-1));
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
+        .Times(3)
+        .WillRepeatedly(Return(-1));
 
     // Act
     int result = cplat_console_attach_parent(
@@ -413,12 +443,14 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_console_device_can
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     char program[] = "consoleFailureTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
     char *argv[] = {program, handover, nullptr};
     int argc = 2;
     int attached = 0;
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -452,6 +484,7 @@ TEST_F(consoleFailureTest, attach_parent_tries_all_streams_after_one_fails)
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     HANDLE fake_console = (HANDLE)(uintptr_t)0x1234U;
     char program[] = "consoleFailureTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
@@ -459,6 +492,7 @@ TEST_F(consoleFailureTest, attach_parent_tries_all_streams_after_one_fails)
     int argc = 2;
     int attached = 0;
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -475,7 +509,7 @@ TEST_F(consoleFailureTest, attach_parent_tries_all_streams_after_one_fails)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - _open_osfhandle() が 3 回呼び出されること。
     // [Pre-Assert手順] - 1 回目 (stdout) は -1 を返し、2 回目 (stderr) と 3 回目 (stdin) は 100 を返す。
-    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
         .WillOnce(Return(-1))
         .WillOnce(Return(100))
         .WillOnce(Return(100));
@@ -503,6 +537,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fileno_fails)
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     HANDLE fake_console = (HANDLE)(uintptr_t)0x1234U;
     char program[] = "consoleFailureTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
@@ -510,6 +545,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fileno_fails)
     int argc = 2;
     int attached = 0;
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -544,12 +580,16 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fileno_fails)
 TEST_F(consoleFailureTest, attach_parent_returns_failure_when_attach_console_never_succeeds)
 {
     // Arrange
+    NiceMock<Mock_stdio> mock_stdio;
+    NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     char program[] = "consoleFailureTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
     char *argv[] = {program, handover, nullptr};
     int argc = 2;
     int attached = 1; // [状態] - 未接続への書き換えを確認するため 1 で初期化する。
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
 
@@ -692,6 +732,7 @@ TEST_F(consoleFailureTest, attach_parent_logs_free_console_result_and_std_handle
     // Arrange
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_unistd> mock_unistd;
+    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     HANDLE fake_console = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1234U));
     HANDLE mismatched_handle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x5678U));
     char program[] = "consoleFailureTest";
@@ -700,6 +741,7 @@ TEST_F(consoleFailureTest, attach_parent_logs_free_console_result_and_std_handle
     int argc = 2;
     int attached = 0;
 
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
     ON_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_console_device_name), _, _, _, _, _, _))
         .WillByDefault(
             Return(fake_console)); // [状態] - CONOUT$ と CONIN$ を開く CreateFileW() から偽のハンドルを返す。
@@ -707,7 +749,7 @@ TEST_F(consoleFailureTest, attach_parent_logs_free_console_result_and_std_handle
         .WillByDefault(Return(TRUE));                                    // [状態] - SetStdHandle() から TRUE を返す。
     ON_CALL(mock_stdio, _fileno(_, _, _, _)).WillByDefault(Return(100)); // [状態] - _fileno() から 100 を返す。
     ON_CALL(mock_unistd, _close(_, _, _, _)).WillByDefault(Return(0));   // [状態] - _close() から 0 を返す。
-    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
         .WillByDefault(Return(100)); // [状態] - _open_osfhandle() から 100 を返す。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
 

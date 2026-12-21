@@ -59,6 +59,24 @@ static_assert(CONSOLE_DIAG_MESSAGE_SIZE < CONSOLE_DIAG_LINE_SIZE,
 static void register_console_shutdown_callback(void);
 
 /**
+ *  @brief          `FreeConsole()` の前に CRT の fd 0〜2 を `NUL` デバイスへ付け替えます。
+ *
+ *  検証機での反復調査で、`FreeConsole()` が一時コンソールの標準ハンドルを閉じる一方、
+ *  CRT の fd 0〜2 は閉じ済みの値を持ったまま残り、その後の `CreateFileW()` が同じ値を
+ *  再利用することで、`reopen_crt_std_fd()` の `_close()` が新しいハンドルや
+ *  コンソールへの接続ハンドルを 2 重に閉じる不具合が確認されました
+ *  (診断ログに `_open_osfhandle failed errno=9`、`unexpected fd`、`GetConsoleWindow()=0`、
+ *  以後の書き込みで `ERROR_INVALID_HANDLE` が記録されます)。\n
+ *  `FreeConsole()` の前に `NUL` デバイスを開いて `_dup2()` で fd 0〜2 へ付け替えることで、
+ *  `_dup2()` に一時コンソールのハンドルを 1 回だけ閉じさせ、後の `reopen_crt_std_fd()` の
+ *  `_close()` が本関数で開いた `NUL` のハンドルだけを閉じるようにします。\n
+ *  `FreeConsole()` 自体は Microsoft Learn 上ではプロセスの切り離しを説明するだけで、
+ *  標準ハンドルが閉じられる挙動は明記されていないため、ここでは検証機での実測に基づいて対処します。\n
+ *  付け替えの途中で失敗した場合は診断ログへ記録して戻り、呼び出し元の従来経路へ進みます。
+ */
+static void detach_crt_std_fd_to_nul(void);
+
+/**
  *  @brief          ストリームの fd を、いったん閉じてから同じ番号へ直接再オープンします。
  *  @param[in]      handle      再接続先の Win32 ハンドル (CONOUT$ / CONIN$)。
  *  @param[in]      stream      対象ストリーム (stdout / stderr / stdin)。
@@ -67,19 +85,24 @@ static void register_console_shutdown_callback(void);
  *  @return         成功時は @ref CPLAT_OK 、引数が不正な場合は @ref CPLAT_ERR_INVALID_ARGUMENT 、
  *                  fd の取得、開き直し、番号の一致のいずれかに失敗した場合は @ref CPLAT_ERR_UNKNOWN を返します。
  *
- *  `freopen` (内部で fd の閉じ直しを行う) や `_dup2` (別の一時 fd を経由する) は、
- *  いずれも実機調査で原因不明の失敗 (`EACCES` / 2 本目以降の `EBADF`) が再現した。
- *  本関数は `_close()` で対象 fd を解放した直後に、その場で `_open_osfhandle()` を
- *  呼ぶだけで `_dup2` を経由しない。fd 解放直後に呼ぶため、CRT の fd 割り当てが
- *  最小番号から再利用する前提で、解放した番号がそのまま戻ることを期待し、
- *  異なる番号が返った場合は、診断ログに記録して失敗を返す。\n
+ *  本関数は `FreeConsole()` 後の `CONOUT$` / `CONIN$` に対して `_close()` で対象 fd を解放した直後に、
+ *  その場で `_open_osfhandle()` を呼び出し、`_dup2()` は経由しません。
+ *  `_dup2()` は `FreeConsole()` の前に `detach_crt_std_fd_to_nul()` で fd 0〜2 を `NUL` へ付け替える
+ *  用途にのみ使用します。これにより本関数の `_close()` が閉じる対象は `detach_crt_std_fd_to_nul()` が
+ *  開いた `NUL` のハンドルだけとなり、`FreeConsole()` 後のハンドル値の再利用に伴う 2 重クローズを防ぎます。\n
+ *  従来の実機調査では、`freopen` や `CONOUT$` / `CONIN$` に対する `_dup2` でも `EACCES` や
+ *  2 本目以降の `EBADF` が再現していました。このうちハンドル値の再利用に起因する `EBADF` /
+ *  `unexpected fd` / `ERROR_INVALID_HANDLE` の原因は上記の 2 重クローズと特定されました。
+ *  本関数では引き続き `_close()` 直後に `_open_osfhandle()` を呼び、CRT の fd 割り当てが
+ *  最小番号から再利用する前提で解放した番号がそのまま戻ることを期待し、異なる番号が返った場合は
+ *  診断ログに記録して失敗を返します。\n
  *  @p handle は `DuplicateHandle()` で複製せず、そのまま `_open_osfhandle()` に渡す
  *  (複製したハンドルでは書き込みが `EACCES` で拒否される事象が実機調査で再現したため)。
  *  そのため呼び出し後は fd がこのハンドルの所有権を持つことになり、@p handle を
  *  呼び出し元で別用途に使い続けてはならない。\n
- *  なお、対象 fd の解放を呼び出し元側でこの関数より早いタイミングに前倒しする変更を
- *  実機検証したところ、`CreateFileW(CONOUT$)` 自体が全試行で `ERROR_INVALID_HANDLE` に
- *  なる、より重い回帰が再現したため、解放はこの関数内でこのタイミングのまま行います。
+ *  なお、以前の実機検証で対象 fd を空にしたまま `_close()` を前倒ししたところ、`CreateFileW(CONOUT$)`
+ *  自体が全試行で `ERROR_INVALID_HANDLE` になる回帰が再現したため、fd 0〜2 は `detach_crt_std_fd_to_nul()`
+ *  で `NUL` に付け替えた状態で保ち、対象 fd の解放はこの関数内でこのタイミングのまま行います。
  */
 static int reopen_crt_std_fd(HANDLE handle, FILE *stream, const char *name, int open_flags);
 static int console_diag_enabled(void);
@@ -362,6 +385,13 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
     console_diag_logf("attach_parent begin parent_pid=%lu parent_hwnd=0x%p argc=%d", (unsigned long)parent_pid,
                       (void *)parent_window, argc_value);
 
+    /*
+     * 再試行ループで最初に FreeConsole() を呼ぶ前に 1 回だけ CRT の fd 0〜2 を NUL へ付け替える。
+     * FreeConsole() で一時コンソールのハンドルが閉じられる前に古いハンドルを 1 回だけ閉じ、
+     * AttachConsole() 後の reopen_crt_std_fd() によるハンドル値の再利用の 2 重クローズを防ぐ。
+     */
+    detach_crt_std_fd_to_nul();
+
     for (attempt = 0; attempt < CPLAT_CONSOLE_ATTACH_MAX_ATTEMPTS; attempt++)
     {
         if (attached_once == 0)
@@ -522,11 +552,18 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
 
     /*
      * CRT レベルの標準ストリームを親コンソールへ再接続する (fgets 等の入力で参照する)。
-     * 再接続後の書き込みには次の 2 つの現象があり、いずれも実機で確認した。原因は特定できていない。
-     * - CRT のストリーム (printf、fprintf) を経由した書き込みが失敗する。cplat_console_write() は影響を受けない (CRT のストリームを経由しないため)。
-     * - 書き込みが ERROR_INVALID_HANDLE で間欠的に失敗し、一度失敗すると再試行しても同じエラーで失敗する。これは cplat_console_write() でも発生する。
-     * 再接続後の出力には本ファイル末尾の cplat_console_write() (WriteConsoleU を呼び、コンソール以外では WriteFile へ切り替える) を使うこと。
-     * 確実に表示する必要がある場合は、cplat_elevated_process_run_piped() または cplat_elevated_process_run_with_result() を使用する。
+     * 以前の実機調査で確認した ERROR_INVALID_HANDLE の間欠的な失敗 (errno=9 / unexpected fd /
+     * GetConsoleWindow()=0 を伴うもの。cplat_console_write() でも発生していた) は、FreeConsole() で
+     * 閉じられた一時コンソールの標準ハンドルの値を CRT の fd 0〜2 が持ち続け、AttachConsole() 後の
+     * CreateFileW() が同じ値を再利用した結果、reopen_crt_std_fd() の _close() が新しいハンドルや
+     * コンソール接続のハンドルを 2 重に閉じていたことが原因と特定された。
+     * 対策として FreeConsole() の前に detach_crt_std_fd_to_nul() で fd 0〜2 を NUL へ付け替え、
+     * 本箇所の _close() が自前で開いた NUL のハンドルだけを閉じるようにしている。
+     * ただし、Windows 検証機での修正後の再確認、および CRT のストリーム (printf、fprintf) を
+     * 経由した個別の書き込み失敗の解消有無は未確認のため、再接続後の出力には本ファイル末尾の
+     * cplat_console_write() (WriteConsoleU を呼び、コンソール以外では WriteFile へ切り替える) を使うこと。
+     * 確実に表示する必要がある場合は、cplat_elevated_process_run_piped() または
+     * cplat_elevated_process_run_with_result() を使用する。
      * CONOUT$ / CONIN$ は GENERIC_READ | GENERIC_WRITE で開いているため _O_RDWR を渡す。
      * stdout と stderr は、再接続の直後から表示するため無バッファーにする。stdin は変更しない。
      * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/setvbuf
@@ -747,6 +784,89 @@ static void register_console_shutdown_callback(void)
     {
         /* 終了時にコンソールの設定が戻らないことを診断ログへ残し、初期化は続ける。 */
         console_diag_logf("console_init cplat_shutdown_register failed result=%d", result);
+    }
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void detach_crt_std_fd_to_nul(void)
+{
+    static const int target_fds[] = {0, 1, 2};
+    HANDLE h_nul;
+    int nul_fd;
+    int nul_fd_is_target;
+    size_t i;
+
+    /* ワイド文字列リテラルを渡すため、CreateFileU を使わない。 */
+    h_nul = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0,
+                        NULL);
+    if (h_nul == INVALID_HANDLE_VALUE)
+    {
+        /*
+         * 失敗した API の直後に、ほかの API を呼ぶ前に GetLastError() を取り込む。
+         * see: https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-getlasterror
+         */
+        DWORD open_error = GetLastError();
+
+        console_diag_logf("detach_crt_std_fd_to_nul CreateFileW NUL failed error=%lu", (unsigned long)open_error);
+        return;
+    }
+
+    nul_fd = _open_osfhandle((intptr_t)h_nul, _O_TEXT | _O_RDWR);
+    if (nul_fd < 0)
+    {
+        int open_errno = errno;
+
+        console_diag_logf("detach_crt_std_fd_to_nul _open_osfhandle failed errno=%d", open_errno);
+
+        /* _open_osfhandle() に所有権を移せなかったハンドルを漏れなく閉じる。失敗時の代替手段はないため戻り値は破棄する。 */
+        (void)CloseHandle(h_nul);
+        return;
+    }
+
+    /*
+     * 付け替え前に stdout / stderr のバッファーに残った出力を送り出す。
+     * stdin は入力ストリームのためフラッシュしない。
+     * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/fflush
+     */
+    if (fflush(stdout) != 0)
+    {
+        console_diag_logf("detach_crt_std_fd_to_nul fflush stdout failed errno=%d", errno);
+    }
+
+    if (fflush(stderr) != 0)
+    {
+        console_diag_logf("detach_crt_std_fd_to_nul fflush stderr failed errno=%d", errno);
+    }
+
+    /*
+     * _dup2() は複製先が開いていれば先に閉じる。FreeConsole() より前に fd 0〜2 を NUL へ付け替え、
+     * 一時コンソールのハンドルをここで 1 回だけ閉じる。
+     * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/dup-dup2
+     */
+    nul_fd_is_target = 0;
+
+    for (i = 0; i < (sizeof(target_fds) / sizeof(target_fds[0])); i++)
+    {
+        int target_fd = target_fds[i];
+
+        if (nul_fd == target_fd)
+        {
+            nul_fd_is_target = 1;
+        }
+
+        if (_dup2(nul_fd, target_fd) != 0)
+        {
+            int dup_errno = errno;
+
+            console_diag_logf("detach_crt_std_fd_to_nul _dup2 failed target_fd=%d errno=%d", target_fd, dup_errno);
+        }
+    }
+
+    if (nul_fd_is_target == 0)
+    {
+        /* 一時 fd の後始末であり、fd 0〜2 への付け替えは終えているため、戻り値は明示的に破棄する。 */
+        (void)_close(nul_fd);
     }
 }
 

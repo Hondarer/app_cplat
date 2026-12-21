@@ -142,12 +142,16 @@ extern "C"
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_INVALID_ENCODING 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
      *
-     *  Windows 環境では、cplat_console_attach_parent() による昇格後の親コンソール
-     *  再接続後に、CRT のストリーム (`printf`、`fprintf`) を経由した書き込みが失敗する事象を実機で確認しています
-     *  (原因は特定できていません)。\n
+     *  Windows 環境では、以前の実機調査で cplat_console_attach_parent() による親コンソール
+     *  再接続後に書き込みが `ERROR_INVALID_HANDLE` で間欠的に失敗し、本関数でも発生する現象と、
+     *  CRT のストリーム (`printf`、`fprintf`) を経由した書き込みが失敗する現象を確認していました。\n
+     *  このうち `ERROR_INVALID_HANDLE` の原因は、`FreeConsole()` で閉じられた一時コンソールの
+     *  標準ハンドルの値を CRT の fd 0〜2 が持ち続け、`AttachConsole()` 後の `CreateFileW()` が
+     *  同じ値を再利用した結果、開き直しの `_close()` が新しいハンドルやコンソール接続のハンドルを
+     *  2 重に閉じていたことと特定されました。対策として、cplat_console_attach_parent() は
+     *  `FreeConsole()` の前に fd 0〜2 を `NUL` へ付け替えて古いハンドルを 1 回だけ閉じるようにしています。\n
      *  本関数は `GetStdHandle` で取得した Win32 のハンドルへ直接書き込むため、CRT のストリームを経由する失敗の影響を受けません。
-     *  ただし、書き込みが `ERROR_INVALID_HANDLE` で間欠的に失敗し、一度失敗すると再試行しても同じエラーで失敗する現象も
-     *  実機で確認しており (原因は特定できていません)、本関数でも発生します。
+     *  ただし、修正後の Windows 検証機での再確認や CRT ストリーム側の個別失敗の解消有無は未確認のため、
      *  確実に結果を表示する必要がある場合は、cplat_elevated_process_run_piped() または
      *  cplat_elevated_process_run_with_result() を使用してください。\n
      *  Windows 環境では不正な UTF-8 に対して @ref CPLAT_ERR_INVALID_ENCODING を返します。\n

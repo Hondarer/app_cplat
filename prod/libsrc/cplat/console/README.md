@@ -84,17 +84,25 @@ Figure: 昇格時のコンソール引き継ぎ
 
 これらのリトライはいずれも有界であり、確認に失敗してもコンソールへ接続されていれば従来動作を下限として付け替えを続行します。
 
-### 既知の制限: 再接続後に書き込みが失敗する
+### 再接続後の書き込み失敗の原因と対策
 
-`AttachConsole` の成功と親 HWND の一致を確認した後でも、実機調査では再接続後の書き込みについて次の 2 つの現象を確認しています (いずれも原因は特定できていません)。
+以前の実機調査では、`AttachConsole` の成功と親 HWND の一致を確認した後でも、再接続後の書き込みについて次の 2 つの現象を確認していました。
 
 - CRT のストリーム (`printf`、`fprintf`) を経由した書き込みが失敗する。`cplat_console_write()` は CRT のストリームを経由しないため、この現象の影響を受けません。
-- 書き込みが `ERROR_INVALID_HANDLE` で間欠的に失敗し、一度失敗すると再試行しても同じエラーで失敗する。`printf` / `fprintf` (FILE\* 経由) だけでなく `cplat_console_write()` でも発生します。
+- 書き込みが `ERROR_INVALID_HANDLE` で間欠的に失敗し、一度失敗すると再試行しても同じエラーで失敗する。`printf` / `fprintf` (FILE\* 経由) だけでなく `cplat_console_write()` でも発生していました。
 
-UAC 昇格後に確実に結果を表示したい場合は、`cplat_console_attach_parent()` によるコンソール再接続ではなく、`cplat_elevated_process_run_piped()` または `cplat_elevated_process_run_with_result()` (`app/cplat/prod/libsrc/cplat/runtime/README.md` 参照) を使用してください。どちらも昇格プロセスのコンソールに一切アクセスしません。前者は昇格プロセスの標準出力と標準エラー出力を名前付きパイプで、後者は結果メッセージを一時ファイル経由で、呼び出し元プロセス (常に未昇格で、自分自身の正常なコンソールを保持している) へ渡すため、この問題の影響を受けません。
+その後の検証機での反復調査 (3 種の出力先 × 100 回で 67〜80 回失敗) により、`ERROR_INVALID_HANDLE` の間欠的な失敗の原因はハンドルの 2 重クローズであると特定されました。
+
+1. `FreeConsole()` が一時コンソールの標準ハンドル (例: `0x6C`、`0x70`、`0x74`) を閉じる一方、CRT の fd 0〜2 は閉じ済みの値を持ったまま残ります。
+2. `AttachConsole()` 後の `CreateFileW()` が同じハンドル値を再び割り当てます。
+3. `reopen_crt_std_fd()` の `_close()` が古い値の名前で新しいハンドル (または `AttachConsole()` が作成したコンソール接続のハンドル) を閉じます。診断ログには `_open_osfhandle failed errno=9`、`unexpected fd`、`GetConsoleWindow()=0` が残り、以後の書き込みは `ERROR_INVALID_HANDLE` で失敗します。値の衝突がない回は成功していました。
+
+対策として、`cplat_console_attach_parent()` は再試行ループで `FreeConsole()` を最初に呼ぶ前に 1 回だけ `NUL` デバイスを開き、`_open_osfhandle()` と `_dup2()` で CRT の fd 0〜2 を `NUL` へ付け替えて一時 fd を閉じます。付け替え前の `stdout` / `stderr` のバッファーは `fflush()` で送り出します。`_dup2()` が一時コンソールの古いハンドルを 1 回だけ閉じるため、`AttachConsole()` 後の `reopen_crt_std_fd()` の `_close()` は自前で開いた `NUL` のハンドルだけを閉じます。
+
+ただし、この修正の Windows 検証機での再確認、および CRT のストリーム (`printf`、`fprintf`) 経由の個別の書き込み失敗の解消有無は未確認です。UAC 昇格後に確実に結果を表示したい場合は、`cplat_console_attach_parent()` によるコンソール再接続ではなく、`cplat_elevated_process_run_piped()` または `cplat_elevated_process_run_with_result()` (`app/cplat/prod/libsrc/cplat/runtime/README.md` 参照) を使用してください。どちらも昇格プロセスのコンソールに一切アクセスしません。前者は昇格プロセスの標準出力と標準エラー出力を名前付きパイプで、後者は結果メッセージを一時ファイル経由で、呼び出し元プロセス (常に未昇格で、自分自身の正常なコンソールを保持している) へ渡すため、コンソール再接続の不具合の影響を受けません。
 
 再現調査時は、環境変数 `CPLAT_CONSOLE_ATTACH_DIAG=1` を設定すると `%TEMP%/cplat_console_attach.log` へ再接続の診断ログを追記できます。  
-このログには `FreeConsole` (戻り値と直後の `GetLastError()`) / `AttachConsole` / `GetConsoleWindow` / `CONOUT$` オープン / `SetStdHandle` / 再接続直後の `GetStdHandle` 読み戻しとの一致 / `reopen` / 終了時ドレイン (`GetStdHandle` と `GetConsoleScreenBufferInfo` の戻り値および失敗時の `GetLastError()`)、および `cplat_console_write()` における `GetStdHandle`・`WriteConsoleU`・`WriteFile` の結果と失敗時の `GetLastError()` を記録します。  
+このログには `detach_crt_std_fd_to_nul` (失敗時の `CreateFileW` / `_open_osfhandle` / `fflush` / `_dup2`) / `FreeConsole` (戻り値と直後の `GetLastError()`) / `AttachConsole` / `GetConsoleWindow` / `CONOUT$` オープン / `SetStdHandle` / 再接続直後の `GetStdHandle` 読み戻しとの一致 / `reopen` / 終了時ドレイン (`GetStdHandle` と `GetConsoleScreenBufferInfo` の戻り値および失敗時の `GetLastError()`)、および `cplat_console_write()` における `GetStdHandle`・`WriteConsoleU`・`WriteFile` の結果と失敗時の `GetLastError()` を記録します。  
 ログの `WriteConsoleU` と `WriteFile` の行から、どちらの呼び出しが `ERROR_INVALID_HANDLE` で失敗したかを区別できます。
 
 ### cplat_console_write
@@ -152,7 +160,7 @@ int main(void)
 - コード ページは接続先コンソール全体で共有する設定です。stdout だけをリダイレクトして実行した場合 (`cmd > out.txt` など) もコード ページを UTF-8 へ変更するため、同じコンソールを共有する子プロセスの出力も UTF-8 のコード ページに従います。これは cplat を利用するモジュールの制約です。
 - `cplat_console_init` は stdout / stderr のハンドルを変更しません (昇格時の再接続は `cplat_console_attach_parent` を使用してください)。
 - `cplat_console_attach_parent()` が `attached_out` に 1 を格納した場合、その後の `stdout` / `stderr` への出力は `printf` / `fprintf` ではなく `cplat_console_write()` を使用してください。
-- UAC 昇格後に確実に結果を表示したい場合は、`cplat_console_attach_parent()` ではなく `cplat_elevated_process_run_piped()` または `cplat_elevated_process_run_with_result()` の使用を検討してください (前述の既知の制限)。
+- UAC 昇格後に確実に結果を表示したい場合は、`cplat_console_attach_parent()` ではなく `cplat_elevated_process_run_piped()` または `cplat_elevated_process_run_with_result()` の使用を検討してください (前述の再接続後の書き込み失敗の原因と対策)。
 - 対応する Windows の版は [cplat の前提](https://github.com/Hondarer/app_cplat/blob/main/docs/prerequisites.md) に記載しています。
 
 ## 参考リンク
