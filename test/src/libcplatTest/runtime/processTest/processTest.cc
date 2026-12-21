@@ -5509,7 +5509,9 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
     EXPECT_EQ(CPLAT_OK, results[3]);   // [確認_正常系] - 4 件目の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 成功時に詳細がクリアされること。
     EXPECT_EQ(CPLAT_OK, detail.result);                // [確認_正常系] - 成功時の詳細の結果が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, cplat_error_get_last().domain); // [確認_正常系] - TLS の直前値もクリアされること。
+    cplat_error last_detail{};
+    cplat_error_get_last(&last_detail);             // [手順] - TLS の直前値を取得する。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, last_detail.domain); // [確認_正常系] - TLS の直前値もクリアされること。
     EXPECT_EQ(std::wstring(L"user1"), logon_calls[0].user); // [確認_正常系] - 1 件目のユーザー名が user1 であること。
     // [確認_正常系] - 1 件目のドメイン名が DOMAIN であること。
     EXPECT_EQ(std::wstring(L"DOMAIN"), logon_calls[0].domain);
@@ -5695,10 +5697,11 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
     int logon_failure_result =
         cplat_process_windows_start_with_logon(&options, &process, &detail); // [手順] - ERROR_LOGON_FAILURE で失敗する。
     cplat_error logon_detail = detail;
-    cplat_error logon_last = cplat_error_get_last();
+    cplat_error logon_last{};
+    cplat_error_get_last(&logon_last);
     int logon_failure_null_detail_result = cplat_process_windows_start_with_logon(
         &options, &process, nullptr); // [手順] - detail_out が NULL で ERROR_LOGON_FAILURE になる。
-    null_detail_last = cplat_error_get_last();
+    cplat_error_get_last(&null_detail_last);
     int other_failure_result =
         cplat_process_windows_start_with_logon(&options, &process, &detail); // [手順] - ERROR_FILE_NOT_FOUND で失敗する。
     options.process.argv = limit_argv;

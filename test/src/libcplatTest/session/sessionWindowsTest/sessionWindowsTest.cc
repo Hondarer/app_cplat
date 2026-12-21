@@ -1361,8 +1361,8 @@ TEST(sessionWindowsTest, token_open_user_closes_handle_when_get_elevation_type_f
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, &token, &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_windows_token_open_elevated(
+        &session_id, &token, &detail); // [手順] - cplat_session_windows_token_open_elevated() を呼び出す。
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
