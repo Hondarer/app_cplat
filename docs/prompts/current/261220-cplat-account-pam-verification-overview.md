@@ -43,7 +43,7 @@
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート。2026-12-20 18:39 に承認)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (`261220-cplat-ipc-test-completion` と `261220-cplat-fork-child-contract` の完了後。LADR-006)
     - ✅ 4.1. 先行 2 案件の完了と、共通に変更する 5 ファイル (`app/cplat/prod/include/cplat/runtime/process.h`、`test/src/libcplatTest/runtime/processTest/processTest.cc`、`docs/functional-spec/runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`) の反映状況の確認 (確認済み: 先行 2 案件は第 3 ゲートの前までの作業を終え、5 ファイルは cplat 3b0fce21 で反映済みで、作業ツリーに差分なし)
-    - ⏸️ 4.2. 資格の API の公開面の整理 (`app/cplat/prod/include/` の `cplat.h`、`account_token.h`、`session.h`、`process.h` と新設の `account_token_windows.h`、`session_windows.h`、`process_windows.h`、`prod/libsrc/cplat/` の account、session、runtime の実装)
+    - 🔁️ 4.2. 資格の API の公開面の整理 (`app/cplat/prod/include/` の `cplat.h`、`account_token.h`、`session.h`、`process.h` と新設の `account_token_windows.h`、`session_windows.h`、`process_windows.h`、`prod/libsrc/cplat/` の account、session、runtime の実装) ← **CURRENT**
     - ⏸️ 4.3. mock_cplat、exportTest、単体テストの更新 (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`、`test/src/libcplatTest/` の `exportTest`、`accountTokenLinuxTest`、`accountTokenWindowsTest`、`sessionLinuxTest`、`sessionWindowsTest`、`processTest`)
     - ⏸️ 4.4. 正本ドキュメントとコード コメントへの永続的知見の反映 (`app/cplat/docs/functional-spec/account.md`、`session.md`、`runtime.md`、`docs/api-cheatsheet.md`、`docs/account-session-manual-verification.md`)
     - ⏸️ 4.5. 局所ビルドとテスト (最終仕様の表の 6 ディレクトリ。Windows 側のセッションでの確認を含む) と CI の 1 回の実行
@@ -133,6 +133,7 @@ PAM を導入しないため、testfw の変更はありません。
 | 2026-12-20 18:39 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3 つの最終仕様を承認」)。作業 4 は先行案件の完了を待って着手する |
 | 2026-12-21 02:38 | 作業 4 の開始と 4.1 の完了 | 先行 2 案件 (IPC のテストの補完、fork の契約) が第 3 ゲートの前までの作業を終えたため、作業 4 に着手した。4.2 以降は、cplat の作業ツリーにある別の案件 (テスト配置の例外、Q-020 の回答待ち) の未コミットの mock_cplat.h の変更がコミットされてから行う (同じファイルを変更するため) |
 | 2026-12-21 07:44 | 4.2 の着手の時期の見直し | テスト配置の例外の mock_cplat.h の変更は cplat 90dc356d でコミットされた。一方、porter の再編成の実装 (agy) が cplat のライブラリとヘッダーに依存して porter のビルドとテストを動かしている。4.2 は cplat の公開ヘッダーと mock_cplat.h を変え、cplat と mock_cplat の作り直しを伴うため、並行させると porter の成果物が壊れる。agy の作業の完了後に 4.2 に着手する |
+| 2026-12-21 13:30 | 4.2 の着手 | porter の再編成のローカルのビルドと回帰が終わり、cplat を作り直しても porter のビルドと競合しなくなったため着手した。4.2〜4.4 と Linux の局所確認を agy (gemini-helium-high、権限の確認を省く起動) に委譲した |
 
 ## 反映と検証の記録
 
