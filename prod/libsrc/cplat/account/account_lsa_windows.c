@@ -165,7 +165,7 @@ static int account_lsa_build_s4u(int kerberos, const wchar_t *user, const wchar_
  *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_INVALID_ENCODING 、
  *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
  *
- *  分解の規則は `cplat_account_token_logon` と同じです。
+ *  分解の規則は `cplat_account_token_windows_logon` と同じです。
  */
 static int account_lsa_split_name(const char *name, account_lsa_name *parts_out);
 

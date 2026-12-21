@@ -248,8 +248,8 @@ int cplat_session_get_active_console(cplat_session_id *session_id_out, cplat_err
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_session_token_open_user(const cplat_session_id *session_id, const cplat_session_token_elevation elevation,
-                                  cplat_account_token **token_out, cplat_error *detail_out)
+int cplat_session_token_open_user(const cplat_session_id *session_id, cplat_account_token **token_out,
+                                  cplat_error *detail_out)
 {
     cplat_account_token *token = NULL;
     char **session_env = NULL;
@@ -259,8 +259,7 @@ int cplat_session_token_open_user(const cplat_session_id *session_id, const cpla
     int sd_result;
     int ret;
 
-    if (token_out == NULL || session_linux_is_valid_session_id(session_id) == 0 ||
-        (elevation != CPLAT_SESSION_TOKEN_ELEVATION_LIMITED && elevation != CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED))
+    if (token_out == NULL || session_linux_is_valid_session_id(session_id) == 0)
     {
         cplat_internal_error_record_success(detail_out);
 
@@ -268,14 +267,6 @@ int cplat_session_token_open_user(const cplat_session_id *session_id, const cpla
     }
 
     *token_out = NULL;
-
-    /* Linux には昇格したトークンがない。 */
-    if (elevation == CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return CPLAT_ERR_UNSUPPORTED;
-    }
 
     sd_result = sd_session_get_uid(session_id->text, &uid);
     if (sd_result < 0)
@@ -322,49 +313,6 @@ int cplat_session_token_open_user(const cplat_session_id *session_id, const cpla
     *token_out = token;
 
     return cplat_internal_error_report_success(detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_session_token_logon(const cplat_session_id *session_id, const char *name, const char *password,
-                              cplat_account_token **token_out, cplat_error *detail_out)
-{
-    if (token_out == NULL || session_linux_is_valid_session_id(session_id) == 0 || name == NULL || name[0] == '\0' ||
-        password == NULL)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    *token_out = NULL;
-
-    /* Linux では提供しない。 */
-    cplat_internal_error_record_success(detail_out);
-
-    return CPLAT_ERR_UNSUPPORTED;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_session_token_from_id(const cplat_session_id *session_id, const cplat_account_id *id,
-                                cplat_account_token **token_out, cplat_error *detail_out)
-{
-    /* Windows と同じく、ユーザー以外の識別子は引数の誤りとして、提供しない旨より先に返す。 */
-    if (token_out == NULL || session_linux_is_valid_session_id(session_id) == 0 || id == NULL ||
-        id->kind != CPLAT_ACCOUNT_KIND_USER)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    *token_out = NULL;
-
-    /* Linux では提供しない。 */
-    cplat_internal_error_record_success(detail_out);
-
-    return CPLAT_ERR_UNSUPPORTED;
 }
 
 /* Doxygen コメントは、宣言に記載 */

@@ -18,8 +18,6 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_account_id_equals(_, _)).WillByDefault(Invoke(delegate_real_cplat_account_id_equals));
 
     // cplat/account/account_token.h
-    ON_CALL(*this, cplat_account_token_logon(_, _, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_account_token_logon));
     ON_CALL(*this, cplat_account_token_from_id(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_account_token_from_id));
     ON_CALL(*this, cplat_account_token_get_id(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_account_token_get_id));
@@ -865,12 +863,8 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_session_enumerate(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_session_enumerate));
     ON_CALL(*this, cplat_session_get_active_console(_, _))
         .WillByDefault(Invoke(delegate_real_cplat_session_get_active_console));
-    ON_CALL(*this, cplat_session_token_open_user(_, _, _, _))
+    ON_CALL(*this, cplat_session_token_open_user(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_session_token_open_user));
-    ON_CALL(*this, cplat_session_token_logon(_, _, _, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_session_token_logon));
-    ON_CALL(*this, cplat_session_token_from_id(_, _, _, _))
-        .WillByDefault(Invoke(delegate_real_cplat_session_token_from_id));
     ON_CALL(*this, cplat_session_process_start(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_session_process_start));
 
@@ -1034,6 +1028,10 @@ Mock_cplat::Mock_cplat()
 
 #if defined(PLATFORM_WINDOWS)
 
+    // cplat/account/account_token_windows.h
+    ON_CALL(*this, cplat_account_token_windows_logon(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_account_token_windows_logon));
+
     // cplat/crt/wchar_conv.h
     ON_CALL(*this, cplat_utf8_to_wpath(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_utf8_to_wpath));
     ON_CALL(*this, cplat_utf8_to_wstr(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_utf8_to_wstr));
@@ -1074,6 +1072,18 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_process_priority_windows_set_thread_priority));
     ON_CALL(*this, cplat_process_priority_windows_get_thread_priority(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_process_priority_windows_get_thread_priority));
+
+    // cplat/runtime/process_windows.h
+    ON_CALL(*this, cplat_process_windows_start_with_logon(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_process_windows_start_with_logon));
+
+    // cplat/session/session_windows.h
+    ON_CALL(*this, cplat_session_windows_token_logon(_, _, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_windows_token_logon));
+    ON_CALL(*this, cplat_session_windows_token_from_id(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_windows_token_from_id));
+    ON_CALL(*this, cplat_session_windows_token_open_elevated(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_session_windows_token_open_elevated));
 
     // cplat/trace/etw.h
     ON_CALL(*this, cplat_etw_provider_create(_)).WillByDefault(Invoke(delegate_real_cplat_etw_provider_create));

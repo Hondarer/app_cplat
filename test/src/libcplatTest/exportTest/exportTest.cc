@@ -64,8 +64,11 @@
 #include <cplat/trace/tracer.h>
 
 #if defined(PLATFORM_WINDOWS)
+    #include <cplat/account/account_token_windows.h>
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/process_priority_windows.h>
+    #include <cplat/runtime/process_windows.h>
+    #include <cplat/session/session_windows.h>
     #include <cplat/trace/etw.h>
     #include <cplat/trace/eventlog.h>
     #include <cplat/win32/win32.h>
@@ -93,9 +96,6 @@
     EXPORT_ENTRY(cplat_account_id_equals, \
                  int(CPLAT_API *)(const cplat_account_id *left, const cplat_account_id *right)) \
     /* cplat/account/account_token.h */ \
-    EXPORT_ENTRY(cplat_account_token_logon, \
-                 int(CPLAT_API *)(const char *name, const char *password, cplat_account_token **token_out, \
-                                  cplat_error *detail_out)) \
     EXPORT_ENTRY( \
         cplat_account_token_from_id, \
         int(CPLAT_API *)(const cplat_account_id *id, cplat_account_token **token_out, cplat_error *detail_out)) \
@@ -1079,14 +1079,8 @@
     EXPORT_ENTRY(cplat_session_get_active_console, \
                  int(CPLAT_API *)(cplat_session_id * session_id_out, cplat_error * detail_out)) \
     EXPORT_ENTRY(cplat_session_token_open_user, \
-                 int(CPLAT_API *)(const cplat_session_id *session_id, cplat_session_token_elevation elevation, \
-                                  cplat_account_token **token_out, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_session_token_logon, \
-                 int(CPLAT_API *)(const cplat_session_id *session_id, const char *name, const char *password, \
-                                  cplat_account_token **token_out, cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_session_token_from_id, \
-                 int(CPLAT_API *)(const cplat_session_id *session_id, const cplat_account_id *id, \
-                                  cplat_account_token **token_out, cplat_error *detail_out)) \
+                 int(CPLAT_API *)(const cplat_session_id *session_id, cplat_account_token **token_out, \
+                                  cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_session_process_start, int(CPLAT_API *)(const cplat_session_process_options *options, \
                                                                cplat_process **process_out, cplat_error *detail_out)) \
     /* cplat/string_catalog/string_catalog.h */ \
@@ -1284,6 +1278,10 @@
     EXPORT_ENTRY(cplat_sleep, int(CPLAT_API *)(cplat_timespan))
 #if defined(PLATFORM_WINDOWS)
     #define CPLAT_EXPORT_TABLE_PLATFORM(EXPORT_ENTRY) \
+        /* cplat/account/account_token_windows.h */ \
+        EXPORT_ENTRY(cplat_account_token_windows_logon, \
+                     int(CPLAT_API *)(const char *name, const char *password, cplat_account_token **token_out, \
+                                      cplat_error *detail_out)) \
         /* cplat/crt/wchar_conv.h */ \
         EXPORT_ENTRY(cplat_utf8_to_wpath, \
                      int(CPLAT_API *)(wchar_t * dest, size_t dest_size, size_t *count_out, const char *utf8_path)) \
@@ -1336,6 +1334,20 @@
         EXPORT_ENTRY(cplat_process_priority_windows_get_thread_priority, \
                      int(CPLAT_API *)(uint32_t thread_id, \
                                       cplat_process_priority_windows_thread_priority *thread_priority_out, \
+                                      cplat_error *detail_out)) \
+        /* cplat/runtime/process_windows.h */ \
+        EXPORT_ENTRY(cplat_process_windows_start_with_logon, \
+                     int(CPLAT_API *)(const cplat_process_windows_logon_options *options, cplat_process **process_out, \
+                                      cplat_error *detail_out)) \
+        /* cplat/session/session_windows.h */ \
+        EXPORT_ENTRY(cplat_session_windows_token_logon, \
+                     int(CPLAT_API *)(const cplat_session_id *session_id, const char *name, const char *password, \
+                                      cplat_account_token **token_out, cplat_error *detail_out)) \
+        EXPORT_ENTRY(cplat_session_windows_token_from_id, \
+                     int(CPLAT_API *)(const cplat_session_id *session_id, const cplat_account_id *id, \
+                                      cplat_account_token **token_out, cplat_error *detail_out)) \
+        EXPORT_ENTRY(cplat_session_windows_token_open_elevated, \
+                     int(CPLAT_API *)(const cplat_session_id *session_id, cplat_account_token **token_out, \
                                       cplat_error *detail_out)) \
         /* cplat/trace/etw.h */ \
         EXPORT_ENTRY(cplat_etw_provider_create, \

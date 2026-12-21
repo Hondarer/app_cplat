@@ -24,9 +24,12 @@
  *  また、以下のヘッダーは特定プラットフォーム専用の API のみを宣言するため、
  *  このアンブレラ ヘッダーには含まれていません。
  *  利用箇所を `#if defined(PLATFORM_*)` で明示する前提のもと、個別にインクルードしてください。
+ *  - `<cplat/account/account_token_windows.h>` : Windows 専用 (名前とパスワードによる起動用トークン取得)。
  *  - `<cplat/runtime/process_priority_linux.h>` : Linux 専用 (スケジューリングと優先度)。
  *  - `<cplat/runtime/process_priority_windows.h>` : Windows 専用 (プロセスとスレッドの優先度)。
+ *  - `<cplat/runtime/process_windows.h>` : Windows 専用 (名前とパスワードによる子プロセス起動)。
  *  - `<cplat/runtime/stack_limit_linux.h>` : Linux 専用 (スタック サイズの資源上限)。
+ *  - `<cplat/session/session_windows.h>` : Windows 専用 (セッション向けの別ユーザートークンと昇格トークン取得)。
  *  - `<cplat/trace/etw.h>` : Windows 専用 (ETW TraceLogging)。
  *  - `<cplat/trace/eventlog.h>` : Windows 専用 (イベント ログ)。
  *  - `<cplat/trace/syslog.h>` : Linux 専用 (syslog)。

@@ -124,7 +124,7 @@ int cplat_internal_account_token_adopt(HANDLE handle, cplat_account_token **toke
 
 /**
      *  @brief          LSA でパスワードによるログオンを行い、主トークンを得ます。
-     *  @param[in]      name       アカウントの名前 (UTF-8)。書式は `cplat_account_token_logon` と同じ。
+     *  @param[in]      name       アカウントの名前 (UTF-8)。書式は `cplat_account_token_windows_logon` と同じ。
      *  @param[in]      password   パスワード (UTF-8)。
      *  @param[in]      logon_sid  NULL でなければ、トークンのグループへ加えるログオン SID。
      *  @param[out]     handle_out 主トークンのハンドルの格納先。検証の後に NULL を格納します。

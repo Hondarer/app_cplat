@@ -921,8 +921,8 @@ TEST(sessionLinuxTest, get_active_console_returns_invalid_argument_when_output_i
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
-// token_open_user の LIMITED が、セッションのユーザーのトークンへ、セッションの環境変数の 4 変数を持たせることの確認
-TEST(sessionLinuxTest, token_open_user_returns_token_with_session_env_when_limited)
+// token_open_user が、セッションのユーザーのトークンへ、セッションの環境変数の 4 変数を持たせることの確認
+TEST(sessionLinuxTest, token_open_user_returns_token_with_session_env)
 {
     // Arrange
     NiceMock<Mock_systemd> mock_systemd; // [状態] - systemd の mock を用意する。
@@ -943,9 +943,8 @@ TEST(sessionLinuxTest, token_open_user_returns_token_with_session_env_when_limit
     EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, StrEq("2"), _)).WillOnce(Invoke(fake_get_display));
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, CPLAT_SESSION_TOKEN_ELEVATION_LIMITED, &token,
-        &detail); // [手順] - LIMITED を指定して cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);     // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -991,9 +990,8 @@ TEST(sessionLinuxTest, token_open_user_omits_display_when_get_display_fails)
         .WillOnce(Invoke(fake_get_display_enoent));
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, CPLAT_SESSION_TOKEN_ELEVATION_LIMITED, &token,
-        nullptr); // [手順] - LIMITED を指定して cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   nullptr); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1008,36 +1006,6 @@ TEST(sessionLinuxTest, token_open_user_omits_display_when_get_display_fails)
 
     // Post
     cplat_account_token_dispose(token); // [後始末] - トークンを破棄する。
-}
-
-// token_open_user が、ELEVATED で UNSUPPORTED を返し、OS の問い合わせをせず、出力先を NULL にすることの確認
-TEST(sessionLinuxTest, token_open_user_returns_unsupported_when_elevated)
-{
-    // Arrange
-    NiceMock<Mock_systemd> mock_systemd;        // [状態] - systemd の mock を用意する。
-    install_fake_systemd(mock_systemd);         // [状態] - sd-login の mock を、偽のセッションを返す動作にする。
-    reset_token_factory();                      // [状態] - トークンを作る代役を初期化する。
-    cplat_session_id session_id = make_id("2"); // [状態] - セッション "2" の識別子を用意する。
-    cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
-    // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
-    cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-
-    // Pre-Assert
-    // [Pre-Assert確認_異常系] - sd_session_get_uid() が呼び出されないこと。
-    EXPECT_CALL(mock_systemd, sd_session_get_uid(_, _, _, _, _)).Times(0);
-
-    // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED, &token,
-        &detail); // [手順] - ELEVATED を指定して cplat_session_token_open_user() を呼び出す。
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(nullptr, token);                    // [確認_異常系] - 出力先が NULL になること。
-    EXPECT_EQ(0, g_token_factory_calls);          // [確認_異常系] - トークンを作る代役が呼び出されないこと。
-    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
-    EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
 }
 
 // sd_session_get_uid() が -ENXIO を返す場合に NOT_FOUND を返し、errno を記録することの確認
@@ -1056,9 +1024,8 @@ TEST(sessionLinuxTest, token_open_user_returns_not_found_when_get_uid_returns_en
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, CPLAT_SESSION_TOKEN_ELEVATION_LIMITED, &token,
-        &detail); // [手順] - LIMITED を指定して cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1091,9 +1058,8 @@ TEST(sessionLinuxTest, token_open_user_returns_not_found_when_session_is_greeter
     EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, CPLAT_SESSION_TOKEN_ELEVATION_LIMITED, &token,
-        &detail); // [手順] - LIMITED を指定して cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1120,9 +1086,8 @@ TEST(sessionLinuxTest, token_open_user_propagates_failure_of_token_creation)
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, CPLAT_SESSION_TOKEN_ELEVATION_LIMITED, &token,
-        &detail); // [手順] - LIMITED を指定して cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1143,156 +1108,16 @@ TEST(sessionLinuxTest, token_open_user_returns_invalid_argument_when_arguments_a
 
     // Act
     int null_session_ret = cplat_session_token_open_user(
-        nullptr, CPLAT_SESSION_TOKEN_ELEVATION_LIMITED, &token,
-        nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_open_user() を呼び出す。
-    int bad_elevation_ret = cplat_session_token_open_user(
-        &session_id, static_cast<cplat_session_token_elevation>(0), &token,
-        nullptr); // [手順] - elevation に未定義の値 0 を指定して cplat_session_token_open_user() を呼び出す。
+        nullptr, &token, nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_open_user() を呼び出す。
     int null_token_ret = cplat_session_token_open_user(
-        &session_id, CPLAT_SESSION_TOKEN_ELEVATION_LIMITED, nullptr,
-        nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_open_user() を呼び出す。
+        &session_id, nullptr, nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_open_user() を呼び出す。
 
     // Assert
     // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_session_ret);
-    // [確認_異常系] - elevation が未定義の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_elevation_ret);
     // [確認_異常系] - token_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
     EXPECT_EQ(original, token); // [確認_異常系] - 出力先が書き換えられていないこと。
-}
-
-// token_logon が、引数の検証の後に UNSUPPORTED を返し、出力先を NULL にすることの確認
-TEST(sessionLinuxTest, token_logon_returns_unsupported_after_validation)
-{
-    // Arrange
-    cplat_session_id session_id = make_id("2"); // [状態] - セッション "2" の識別子を用意する。
-    cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
-    // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
-    cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-
-    // Act
-    int actual_ret = cplat_session_token_logon(&session_id, "alice", "secret", &token,
-                                               &detail); // [手順] - cplat_session_token_logon() を呼び出す。
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(nullptr, token);                    // [確認_異常系] - 出力先が NULL になること。
-    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
-    EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
-}
-
-// token_logon の引数が不正な場合に INVALID_ARGUMENT を返すことの確認
-TEST(sessionLinuxTest, token_logon_returns_invalid_argument_when_arguments_are_invalid)
-{
-    // Arrange
-    cplat_session_id session_id = make_id("2"); // [状態] - セッション "2" の識別子を用意する。
-    cplat_account_token *token = nullptr;       // [状態] - 出力先を用意する。
-
-    // Act
-    int null_session_ret = cplat_session_token_logon(
-        nullptr, "alice", "secret", &token,
-        nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_logon() を呼び出す。
-    int null_name_ret =
-        cplat_session_token_logon(&session_id, nullptr, "secret", &token,
-                                  nullptr); // [手順] - name に NULL を指定して cplat_session_token_logon() を呼び出す。
-    int empty_name_ret = cplat_session_token_logon(
-        &session_id, "", "secret", &token,
-        nullptr); // [手順] - name に空文字列を指定して cplat_session_token_logon() を呼び出す。
-    int null_password_ret = cplat_session_token_logon(
-        &session_id, "alice", nullptr, &token,
-        nullptr); // [手順] - password に NULL を指定して cplat_session_token_logon() を呼び出す。
-    int null_token_ret = cplat_session_token_logon(
-        &session_id, "alice", "secret", nullptr,
-        nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_logon() を呼び出す。
-
-    // Assert
-    // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_session_ret);
-    // [確認_異常系] - name が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_name_ret);
-    // [確認_異常系] - name が空の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_name_ret);
-    // [確認_異常系] - password が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_password_ret);
-    // [確認_異常系] - token_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
-}
-
-// token_from_id が、引数の検証の後に UNSUPPORTED を返し、出力先を NULL にすることの確認
-TEST(sessionLinuxTest, token_from_id_returns_unsupported_after_validation)
-{
-    // Arrange
-    cplat_session_id session_id = make_id("2");     // [状態] - セッション "2" の識別子を用意する。
-    cplat_account_id user_id = make_user_id(1000U); // [状態] - uid 1000 の識別子を用意する。
-    cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
-    // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
-    cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-
-    // Act
-    int actual_ret = cplat_session_token_from_id(&session_id, &user_id, &token,
-                                                 &detail); // [手順] - cplat_session_token_from_id() を呼び出す。
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(nullptr, token);                    // [確認_異常系] - 出力先が NULL になること。
-    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
-    EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
-}
-
-// token_from_id の引数が不正な場合に INVALID_ARGUMENT を返すことの確認
-TEST(sessionLinuxTest, token_from_id_returns_invalid_argument_when_arguments_are_invalid)
-{
-    // Arrange
-    cplat_session_id session_id = make_id("2");     // [状態] - セッション "2" の識別子を用意する。
-    cplat_account_id user_id = make_user_id(1000U); // [状態] - uid 1000 の識別子を用意する。
-    cplat_account_token *token = nullptr;           // [状態] - 出力先を用意する。
-
-    // Act
-    int null_session_ret = cplat_session_token_from_id(
-        nullptr, &user_id, &token,
-        nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_from_id() を呼び出す。
-    int null_id_ret = cplat_session_token_from_id(
-        &session_id, nullptr, &token,
-        nullptr); // [手順] - id に NULL を指定して cplat_session_token_from_id() を呼び出す。
-    int null_token_ret = cplat_session_token_from_id(
-        &session_id, &user_id, nullptr,
-        nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_from_id() を呼び出す。
-
-    // Assert
-    // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_session_ret);
-    // [確認_異常系] - id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_id_ret);
-    // [確認_異常系] - token_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
-}
-
-// token_from_id の id がユーザー以外の種別の場合に、Windows と同じく INVALID_ARGUMENT を返すことの確認
-TEST(sessionLinuxTest, token_from_id_returns_invalid_argument_when_id_is_not_user)
-{
-    // Arrange
-    cplat_session_id session_id = make_id("2");      // [状態] - セッション "2" の識別子を用意する。
-    cplat_account_id group_id = make_user_id(1000U); // [状態] - id 1000 の識別子を用意する。
-    group_id.kind = CPLAT_ACCOUNT_KIND_GROUP;        // [状態] - 種別を GROUP にする。
-    cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
-    // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
-    cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-
-    // Act
-    int actual_ret = cplat_session_token_from_id(
-        &session_id, &group_id, &token,
-        &detail); // [手順] - GROUP の識別子を指定して cplat_session_token_from_id() を呼び出す。
-
-    // Assert
-    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
-    // [確認_異常系] - 検証で失敗し、出力先が書き換えられないこと。
-    EXPECT_EQ(reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U)), token);
-    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
 }
 
 // process_start が、launch の各項目と options->process を内部関数へ渡し、プロセスと結果コードを伝えることの確認
@@ -1419,9 +1244,15 @@ TEST(sessionLinuxTest, process_start_returns_invalid_argument_when_arguments_are
     bad_flags.flags = 0x00000002U;
     cplat_session_process_options has_desktop = valid; // [状態] - desktop を指定した起動オプションを用意する。
     has_desktop.desktop = "winsta0\\default";
-    cplat_session_process_options has_identity =
-        valid; // [状態] - process.identity を非ゼロにした起動オプションを用意する。
-    has_identity.process.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
+    cplat_session_process_options has_identity_token =
+        valid; // [状態] - process.identity.token を非 NULL にした起動オプションを用意する。
+    has_identity_token.process.identity.token = &token;
+    cplat_session_process_options has_identity_flags =
+        valid; // [状態] - process.identity.flags を非ゼロにした起動オプションを用意する。
+    has_identity_flags.process.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
+    cplat_session_process_options has_identity_pad =
+        valid; // [状態] - process.identity.pad を非ゼロにした起動オプションを用意する。
+    has_identity_pad.process.identity.pad = 1U;
     cplat_process *process = kDirtyProcess; // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
 
     // Act
@@ -1441,9 +1272,15 @@ TEST(sessionLinuxTest, process_start_returns_invalid_argument_when_arguments_are
     int has_desktop_ret = cplat_session_process_start(
         &has_desktop, &process,
         nullptr); // [手順] - desktop が NULL でない起動オプションで cplat_session_process_start() を呼び出す。
-    int has_identity_ret = cplat_session_process_start(
-        &has_identity, &process,
-        nullptr); // [手順] - process.identity がゼロでない起動オプションで cplat_session_process_start() を呼び出す。
+    int has_identity_token_ret = cplat_session_process_start(
+        &has_identity_token, &process,
+        nullptr); // [手順] - process.identity.token が非 NULL の起動オプションで呼び出す。
+    int has_identity_flags_ret = cplat_session_process_start(
+        &has_identity_flags, &process,
+        nullptr); // [手順] - process.identity.flags が非ゼロの起動オプションで呼び出す。
+    int has_identity_pad_ret = cplat_session_process_start(
+        &has_identity_pad, &process,
+        nullptr); // [手順] - process.identity.pad が非ゼロの起動オプションで呼び出す。
 
     // Assert
     // [確認_異常系] - options が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1458,8 +1295,12 @@ TEST(sessionLinuxTest, process_start_returns_invalid_argument_when_arguments_are
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_flags_ret);
     // [確認_異常系] - Linux で desktop が NULL でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_desktop_ret);
-    // [確認_異常系] - process.identity がゼロでない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_identity_ret);
+    // [確認_異常系] - process.identity.token が非 NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_identity_token_ret);
+    // [確認_異常系] - process.identity.flags が非ゼロの場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_identity_flags_ret);
+    // [確認_異常系] - process.identity.pad が非ゼロの場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_identity_pad_ret);
     EXPECT_EQ(kDirtyProcess, process); // [確認_異常系] - 出力先が書き換えられていないこと。
     EXPECT_EQ(0, g_launch.calls);      // [確認_異常系] - 代役が呼び出されないこと。
 }

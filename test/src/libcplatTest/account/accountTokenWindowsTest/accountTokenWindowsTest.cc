@@ -16,6 +16,7 @@
     #include <cplat/account/account.h>
     #include <cplat/account/account_internal.h>
     #include <cplat/account/account_token.h>
+    #include <cplat/account/account_token_windows.h>
     #include <cplat/base/error.h>
     #include <cplat/base/result.h>
     #include <cplat/base/result_internal.h>
@@ -239,8 +240,8 @@ TEST(accountTokenWindowsTest, logon_splits_domain_and_user_at_backslash)
 
     // Act
     int actual_ret =
-        cplat_account_token_logon("DOM\\alice", "secret", &token,
-                                  &detail); // [手順] - "DOM\\alice" を指定して cplat_account_token_logon() を呼び出す。
+        cplat_account_token_windows_logon("DOM\\alice", "secret", &token,
+                                  &detail); // [手順] - "DOM\\alice" を指定して cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);        // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -276,8 +277,8 @@ TEST(accountTokenWindowsTest, logon_passes_upn_as_user_with_null_domain)
 
     // Act
     int actual_ret =
-        cplat_account_token_logon("alice@example.com", "secret", &token,
-                                  nullptr); // [手順] - UPN を指定して cplat_account_token_logon() を呼び出す。
+        cplat_account_token_windows_logon("alice@example.com", "secret", &token,
+                                  nullptr); // [手順] - UPN を指定して cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);               // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -304,8 +305,8 @@ TEST(accountTokenWindowsTest, logon_uses_dot_domain_when_name_has_no_separator)
 
     // Act
     int actual_ret =
-        cplat_account_token_logon("alice", "secret", &token,
-                                  nullptr); // [手順] - "alice" を指定して cplat_account_token_logon() を呼び出す。
+        cplat_account_token_windows_logon("alice", "secret", &token,
+                                  nullptr); // [手順] - "alice" を指定して cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);   // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -331,8 +332,8 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_user_part_is_e
 
     // Act
     int actual_ret =
-        cplat_account_token_logon("DOM\\", "secret", &token,
-                                  nullptr); // [手順] - "DOM\\" を指定して cplat_account_token_logon() を呼び出す。
+        cplat_account_token_windows_logon("DOM\\", "secret", &token,
+                                  nullptr); // [手順] - "DOM\\" を指定して cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -354,8 +355,8 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_domain_part_is
 
     // Act
     int actual_ret =
-        cplat_account_token_logon("\\alice", "secret", &token,
-                                  nullptr); // [手順] - "\\alice" を指定して cplat_account_token_logon() を呼び出す。
+        cplat_account_token_windows_logon("\\alice", "secret", &token,
+                                  nullptr); // [手順] - "\\alice" を指定して cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -386,9 +387,9 @@ TEST(accountTokenWindowsTest, logon_returns_permission_denied_when_logon_failure
     ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(Invoke(free_record));
 
     // Act
-    int actual_ret = cplat_account_token_logon(
+    int actual_ret = cplat_account_token_windows_logon(
         "DOM\\alice", "secret", &token,
-        &detail); // [手順] - LogonUserW() が失敗する状態で cplat_account_token_logon() を呼び出す。
+        &detail); // [手順] - LogonUserW() が失敗する状態で cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
@@ -424,9 +425,9 @@ TEST(accountTokenWindowsTest, logon_reports_default_mapping_when_other_error)
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
 
     // Act
-    int actual_ret = cplat_account_token_logon(
+    int actual_ret = cplat_account_token_windows_logon(
         "alice", "secret", &token,
-        &detail); // [手順] - LogonUserW() が失敗する状態で cplat_account_token_logon() を呼び出す。
+        &detail); // [手順] - LogonUserW() が失敗する状態で cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret);    // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
@@ -449,9 +450,9 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_encoding_when_name_is_invali
     EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_token_logon(
+    int actual_ret = cplat_account_token_windows_logon(
         "\xC3\x28", "secret", &token,
-        nullptr); // [手順] - 不正な UTF-8 の名前を指定して cplat_account_token_logon() を呼び出す。
+        nullptr); // [手順] - 不正な UTF-8 の名前を指定して cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ENCODING であること。
@@ -472,9 +473,9 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_encoding_when_password_is_in
     EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_token_logon(
+    int actual_ret = cplat_account_token_windows_logon(
         "alice", "\xC3\x28", &token,
-        nullptr); // [手順] - 不正な UTF-8 のパスワードを指定して cplat_account_token_logon() を呼び出す。
+        nullptr); // [手順] - 不正な UTF-8 のパスワードを指定して cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ENCODING であること。
@@ -505,8 +506,8 @@ TEST(accountTokenWindowsTest, logon_zeroes_wide_password_before_free_on_success)
     ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(Invoke(free_record));
 
     // Act
-    int actual_ret = cplat_account_token_logon("alice", "secret", &token,
-                                               nullptr); // [手順] - cplat_account_token_logon() を呼び出す。
+    int actual_ret = cplat_account_token_windows_logon("alice", "secret", &token,
+                                               nullptr); // [手順] - cplat_account_token_windows_logon() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -532,7 +533,7 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_name_is_null)
 
     // Act
     int actual_ret =
-        cplat_account_token_logon(nullptr, "secret", &token, nullptr); // [手順] - name に nullptr を指定して呼び出す。
+        cplat_account_token_windows_logon(nullptr, "secret", &token, nullptr); // [手順] - name に nullptr を指定して呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -549,7 +550,7 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_name_is_empty)
 
     // Act
     int actual_ret =
-        cplat_account_token_logon("", "secret", &token, nullptr); // [手順] - name に空文字を指定して呼び出す。
+        cplat_account_token_windows_logon("", "secret", &token, nullptr); // [手順] - name に空文字を指定して呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -565,7 +566,7 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_password_is_nu
     cplat_account_token *token = kFilledToken; // [状態] - 出力先へ値を入れる。
 
     // Act
-    int actual_ret = cplat_account_token_logon("alice", nullptr, &token,
+    int actual_ret = cplat_account_token_windows_logon("alice", nullptr, &token,
                                                nullptr); // [手順] - password に nullptr を指定して呼び出す。
 
     // Assert
@@ -581,7 +582,7 @@ TEST(accountTokenWindowsTest, logon_returns_invalid_argument_when_token_out_is_n
     NiceMock<Mock_cplat> mock_cplat; // [状態] - cplat の mock を用意する。
 
     // Act
-    int actual_ret = cplat_account_token_logon("alice", "secret", nullptr,
+    int actual_ret = cplat_account_token_windows_logon("alice", "secret", nullptr,
                                                nullptr); // [手順] - token_out に nullptr を指定して呼び出す。
 
     // Assert

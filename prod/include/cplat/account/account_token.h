@@ -8,8 +8,9 @@
  *
  *  起動用のトークンは、別ユーザーとしてプロセスを起動するための資格です。\n
  *  Windows ではアクセス トークン、Linux では uid、gid、補助グループの組です。\n
- *  トークンは、パスワードによるログオン (Windows のみ) または識別子 (@ref cplat_account_id)
- *  から取得します。
+ *  本ヘッダーでは、識別子 (@ref cplat_account_id) からトークンを取得する共通 API を宣言します。\n
+ *  Windows で名前とパスワードからトークンを取得する場合は、`<cplat/account/account_token_windows.h>` の
+ *  `cplat_account_token_windows_logon()` を使用してください。
  *
  *  @par            所有権
  *  トークンは、取得した呼び出し側が所有し、不要になった時点で
@@ -54,51 +55,6 @@ extern "C"
     typedef struct cplat_account_token cplat_account_token;
 
     /**
-     *  @brief          名前とパスワードでログオンし、起動用のトークンを取得します。
-     *  @param[in]      name       アカウントの名前 (UTF-8)。NULL および空文字は渡してはなりません。
-     *                             書式は `ドメイン\名前`、`名前@ドメイン` (UPN)、`名前` のいずれかです。
-     *  @param[in]      password   パスワード (UTF-8)。NULL を渡してはなりません。
-     *  @param[out]     token_out  トークンの格納先。NULL を渡してはなりません。
-     *                             検証の後、処理を始める前に NULL を格納します。
-     *                             成功した場合は、@ref cplat_account_token_dispose で破棄してください。
-     *  @param[out]     detail_out エラー詳細の格納先。NULL を指定した場合、本引数へは
-     *                  エラー詳細を設定せず、返却しません。
-     *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNSUPPORTED 、
-     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、@ref CPLAT_ERR_INVALID_ENCODING 、
-     *                  @ref CPLAT_ERR_OUT_OF_MEMORY 、その他の OS の失敗に対応する結果コードの
-     *                  いずれかを返します。
-     *
-     *  @p name が NULL または空、@p password が NULL、@p token_out が NULL の場合は
-     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
-     *  Windows で @p name が `ドメイン\名前` の形でドメイン名またはユーザー名が空の場合も
-     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
-     *  資格情報が正しくない場合 (`ERROR_LOGON_FAILURE`) は @ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
-     *  @ref CPLAT_ERR_UNSUPPORTED は Linux だけが返します。\n
-     *  @ref CPLAT_ERR_INVALID_ENCODING は Windows だけが返します。
-     *
-     *  @par            OS の差
-     *  - Linux: 提供しません。引数の検証の後、@ref CPLAT_ERR_UNSUPPORTED を返します。
-     *  - Windows: @p name を次の順でユーザー名とドメイン名に分け、
-     *    `LogonUserW(user, domain, password, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, ...)`
-     *    を呼びます。
-     *    -# `\` を含む場合は、最初の `\` より前をドメイン名、後ろをユーザー名にします。
-     *    -# `@` を含む場合は、全体をユーザー名 (UPN) とし、ドメイン名は NULL にします。
-     *    -# どちらも含まない場合は、ユーザー名とし、ドメイン名を `.` (ローカルのアカウント データベース)
-     *       にします。
-     *
-     *    UTF-16 へ変換したパスワードは、使用後に `cplat_secure_zero()` で消去してから解放します。
-     *
-     *  @par            必要な権限
-     *  特別な権限は不要です。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_account_token_logon(const char *name, const char *password,
-                                                         cplat_account_token **token_out, cplat_error *detail_out);
-
-    /**
      *  @brief          ユーザーの識別子から、パスワードなしで起動用のトークンを取得します。
      *  @param[in]      id         ユーザーの識別子。NULL を渡してはなりません。
      *                             @ref CPLAT_ACCOUNT_KIND_USER 以外の識別子は受け付けません。
@@ -122,13 +78,15 @@ extern "C"
      *  - Linux: `getpwuid_r()` で名前、主グループ、ホーム ディレクトリ、シェルを得て、
      *    `getgrouplist()` で補助グループを得ます。
      *    補助グループの配列は要素数 32 から始め、足りない場合は必要な要素数で確保し直して 1 回だけ再試行します。
-     *    得た値はトークンへ複製します。この時点では特権は要りません (起動の時点で要ります)。
+     *    得た値はトークンへ複製します。取得時には特権を検査しません (起動の時点で必要です)。
      *  - Windows: S4U ログオンでトークンを得ます。
      *    ローカルのアカウントは MSV1_0 パッケージ、ドメインのアカウントは Kerberos パッケージを使います。
-     *    パスワードを持たないため、「S4U ログオンの制約」に注意してください。
+     *    パスワードを持たないため、ネットワーク資源、DPAPI、EFS へのアクセスに制約があります
+     *    (「S4U ログオンの制約」を参照してください)。
      *
      *  @par            必要な権限
-     *  - Linux: 特別な権限は不要です。
+     *  - Linux: 取得時は特権を検査しません。トークンを使って子プロセスを起動するには、
+     *    root、または `CAP_SETUID` と `CAP_SETGID` の両方が必要です。
      *  - Windows: 呼び出し元に `SeTcbPrivilege` が必要です (LocalSystem のサービスなど)。
      *    権限がない場合は @ref CPLAT_ERR_PERMISSION_DENIED を返します。
      *

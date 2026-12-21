@@ -170,38 +170,25 @@ extern "C"
         intptr_t native_handle;        /**< OS ネイティブ ハンドル。 */
     } cplat_process_stdio;
 
-    /** @brief 子プロセスを動かすユーザーの指定方法。 */
-    typedef enum cplat_process_identity_kind
-    {
-        CPLAT_PROCESS_IDENTITY_CURRENT = 0,   /**< 現在のユーザー (既定)。 */
-        CPLAT_PROCESS_IDENTITY_TOKEN = 1,     /**< token で指定したユーザー。 */
-        CPLAT_PROCESS_IDENTITY_CREDENTIAL = 2 /**< name と password で指定したユーザー。 */
-    } cplat_process_identity_kind;
-    static_assert(sizeof(cplat_process_identity_kind) == sizeof(int), "cplat_process_identity_kind must be int-sized");
-
 /** @brief 起動先のユーザーのプロファイルと環境変数を用意する。 */
 #define CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT 0x00000001U
 
     /**
      *  @brief          子プロセスを動かすユーザーの指定です。ゼロ初期化は現在のユーザーを表します。
      *
-     *  `kind` ごとに使う項目は次のとおりです。使わない項目は 0 または NULL にしてください。
-     *
-     *  Table: 指定方法ごとに使う項目
-     *
-     *  | kind | flags | token | name | password |
-     *  | --- | --- | --- | --- | --- |
-     *  | @ref CPLAT_PROCESS_IDENTITY_CURRENT | 0 | NULL | NULL | NULL |
-     *  | @ref CPLAT_PROCESS_IDENTITY_TOKEN | 任意 | 必須 | NULL | NULL |
-     *  | @ref CPLAT_PROCESS_IDENTITY_CREDENTIAL | 任意 | NULL | 必須 (空文字列は不可) | 必須 (空文字列は可) |
+     *  `token` が NULL の場合は現在のユーザーで起動します (`flags` と `pad` は 0 にします)。\n
+     *  `token` が NULL 以外の場合は、そのトークンのユーザーで起動します。\n
+     *  `flags` に @ref CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT を指定すると、
+     *  起動先のユーザーの環境を用意します。\n
+     *  `pad` は明示的なパディングで、常に 0 を指定します。\n
+     *  Windows で名前とパスワードを指定して起動する場合は、`<cplat/runtime/process_windows.h>` の
+     *  `cplat_process_windows_start_with_logon()` を使用してください。
      */
     typedef struct cplat_process_identity
     {
-        cplat_process_identity_kind kind; /**< 指定方法。 */
-        unsigned int flags;               /**< CPLAT_PROCESS_IDENTITY_FLAG_* の論理和。 */
-        const cplat_account_token *token; /**< TOKEN の場合のトークン。所有権は移動しません。 */
-        const char *name;                 /**< CREDENTIAL の場合のユーザー名 (UTF-8)。 */
-        const char *password;             /**< CREDENTIAL の場合のパスワード (UTF-8)。 */
+        const cplat_account_token *token; /**< 起動するユーザーのトークン。NULL は現在のユーザー。所有権は移動しません。 */
+        unsigned int flags;               /**< CPLAT_PROCESS_IDENTITY_FLAG_* の論理和。token が NULL の場合は 0。 */
+        unsigned int pad;                 /**< 明示的なパディング。常に 0 を指定する。 */
     } cplat_process_identity;
 
     /**
@@ -254,15 +241,10 @@ extern "C"
      *                                              指定しました。子孫の管理とシェルへの回送の項目が不正です。
      *                                              Windows で、バッチ ファイルへ渡すパスまたは引数が、拒否する文字を
      *                                              含みます。
-     *  @retval         CPLAT_ERR_UNSUPPORTED       Linux で、CREDENTIAL を指定しました。
-     *                                              Windows で、`shell_route` が NEVER のままバッチ ファイルを
-     *                                              指定しました。Windows で、CREDENTIAL と子孫の管理を
-     *                                              組み合わせました。
-     *  @retval         CPLAT_ERR_LIMIT_EXCEEDED    Windows で、`CreateProcessWithTokenW` または
-     *                                              `CreateProcessWithLogonW` に渡すコマンド ラインが
+     *  @retval         CPLAT_ERR_UNSUPPORTED       Windows で、`shell_route` が NEVER のままバッチ ファイルを
+     *                                              指定しました。
+     *  @retval         CPLAT_ERR_LIMIT_EXCEEDED    Windows で、`CreateProcessWithTokenW` に渡すコマンド ラインが
      *                                              1024 文字を超えています。
-     *  @retval         CPLAT_ERR_PERMISSION_DENIED Windows で、CREDENTIAL の資格情報が誤っています
-     *                                              (`ERROR_LOGON_FAILURE`)。
      *  @return         上記以外の失敗時は、結果コードを返します。
      *
      *  Windows では @p options 内の引数、環境変数上書き、作業ディレクトリを UTF-16 へ厳密に変換します。
@@ -270,28 +252,27 @@ extern "C"
      *
      *  @par            起動ユーザーの指定
      *  `options->identity` で、子プロセスを動かすユーザーを指定します。ゼロ初期化の指定は、現在のユーザーで起動します。\n
-     *  `kind` が未定義、`flags` に未定義のビットがある、TOKEN で `token` が NULL、CREDENTIAL で `name` が
-     *  NULL または空、`password` が NULL、指定方法に対応しない項目が 0 または NULL でない場合は、
+     *  `flags` に未定義のビットがある、`token` が NULL なのに `flags` が 0 でない、`pad` が 0 でない場合は、
      *  OS の関数を呼ぶ前に @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *
      *  Table: 起動ユーザーの指定ごとの動作と必要な権限
      *
      *  | 指定 | Linux | Windows |
      *  | --- | --- | --- |
-     *  | CURRENT | 現在のユーザーで起動します。 | 現在のユーザーで `CreateProcessW` により起動します。 |
-     *  | TOKEN | 子プロセスが `setgroups()`、`setresgid()`、`setresuid()` の順に ID を切り替えてから、作業ディレクトリの変更、標準入出力の設定、`execve()` を行います。切り替えに失敗した子プロセスは、標準エラー出力へ errno を含む診断を書き、終了コード 127 で終了します。親は root、または `CAP_SETUID` と `CAP_SETGID` を持つ必要があります。 | `CreateProcessAsUserW` で起動します。`ERROR_PRIVILEGE_NOT_HELD` で失敗した場合だけ、`CreateProcessWithTokenW` で起動し直します。後者は、呼び出し元のセッションで起動します。 |
-     *  | CREDENTIAL | @ref CPLAT_ERR_UNSUPPORTED を返します。 | `CreateProcessWithLogonW` で起動します。LocalSystem からは使えません (OS のエラーを結果コードへ変換して返します)。`ERROR_LOGON_FAILURE` は @ref CPLAT_ERR_PERMISSION_DENIED です。 |
-     *  | フラグ LOAD_USER_ENVIRONMENT (TOKEN) | 環境変数 `HOME`、`USER`、`LOGNAME`、`SHELL` を、トークンのユーザーの値にします。 | `LoadUserProfileW` でプロファイルを読み込み、`CreateEnvironmentBlock` でユーザーの環境変数を作ります。`CreateProcessWithTokenW` へ切り替えた場合は、`LOGON_WITH_PROFILE` を指定します。 |
-     *  | フラグ LOAD_USER_ENVIRONMENT (CREDENTIAL) | (対象外) | `LOGON_WITH_PROFILE` を指定します。 |
+     *  | `token` が NULL (ゼロ初期化の既定) | 現在のユーザーで起動します。 | 現在のユーザーで `CreateProcessW` により起動します。 |
+     *  | `token` が NULL 以外 | 子プロセスが `setgroups()`、`setresgid()`、`setresuid()` の順に ID を切り替えてから、作業ディレクトリの変更、標準入出力の設定、`execve()` を行います。切り替えに失敗した子プロセスは、標準エラー出力に失敗した関数名と errno を含む診断を書き、終了コード 127 で終了します。この場合も親の本関数は @ref CPLAT_OK を返します。親は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方を持つ必要があります。 | `CreateProcessAsUserW` で起動します。`ERROR_PRIVILEGE_NOT_HELD` で失敗した場合だけ、`CreateProcessWithTokenW` で起動し直します。後者は、呼び出し元のセッションで起動します。 |
+     *  | フラグ LOAD_USER_ENVIRONMENT | 環境変数 `HOME`、`USER`、`LOGNAME`、`SHELL` を、トークンのユーザーの値にします。 | `LoadUserProfileW` でプロファイルを読み込み、`CreateEnvironmentBlock` でユーザーの環境変数を作ります。`CreateProcessWithTokenW` へ切り替えた場合は、`LOGON_WITH_PROFILE` を指定します。 |
      *
      *  環境変数は、基になる環境 (フラグありはユーザーの環境、なしは親の環境)、@p options の `env_overrides` の順に、
      *  後のものが勝ちます。\n
-     *  トークンは、本関数から戻った後も呼び出し側が所有し、破棄します。同じトークンを複数の起動に使えます。\n
-     *  Windows の `CreateProcessWithTokenW` と `CreateProcessWithLogonW` は、継承するハンドルの一覧を受け取らず、
-     *  コマンド ラインが 1024 文字までです。これらを呼ぶ前に、組み立てたコマンド ラインが 1024 文字
-     *  (終端を除く) を超える場合は @ref CPLAT_ERR_LIMIT_EXCEEDED を返します。
+     *  トークンは、本関数から戻った後も呼び出し側が所有し、@ref cplat_account_token_dispose で破棄します。
+     *  同じトークンを複数の起動に使えます。\n
+     *  Windows の `CreateProcessWithTokenW` は、継承するハンドルの一覧を受け取らず、
+     *  コマンド ラインが 1024 文字までです。これを呼ぶ前に、組み立てたコマンド ラインが 1024 文字
+     *  (終端を除く) を超える場合は @ref CPLAT_ERR_LIMIT_EXCEEDED を返します。\n
+     *  Windows で名前とパスワードを指定して起動する場合は、`<cplat/runtime/process_windows.h>` の
+     *  `cplat_process_windows_start_with_logon()` を使用してください。
      *  see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
-     *  see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw
      *  see: https://man7.org/linux/man-pages/man2/setresuid.2.html
      *
      *  @par            Linux のコマンドの探索
@@ -332,7 +313,6 @@ extern "C"
      *  - Linux で、自分でプロセス グループを抜けた子孫 (`setsid()` や `setpgid()` を呼ぶもの) は終了させられません。
      *  - Windows の終了の依頼 (`CTRL_BREAK_EVENT`) は、親とコンソールを共有するプロセスにだけ届きます。
      *  - 子が別のグループに入るため、端末の Ctrl-C は子へ直接届きません。
-     *  - Windows の名前とパスワードによる起動 (CREDENTIAL) とは組み合わせられません。
      *  - 正常に終了した子が残した子孫は、終了させません。
      *
      *  @par            出力の取り込み

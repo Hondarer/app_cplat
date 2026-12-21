@@ -19,6 +19,9 @@
 #include <cplat/base/result_internal.h>
 #include <cplat/crt/path.h>
 #include <cplat/runtime/process.h>
+#if defined(PLATFORM_WINDOWS)
+    #include <cplat/runtime/process_windows.h>
+#endif /* PLATFORM_WINDOWS */
 #include <cplat/runtime/process_internal.h>
 #include <cplat/runtime/shutdown.h>
 
@@ -3492,39 +3495,17 @@ TEST(processTest, StartRejectsInvalidIdentity)
 #endif /* PLATFORM_ */
     cplat_account_token token = {};
     cplat_process *process = reinterpret_cast<cplat_process *>(0x10);
-    cplat_process_identity undefined_kind = {};
     cplat_process_identity undefined_flag = {};
-    cplat_process_identity token_without_token = {};
-    cplat_process_identity token_with_name = {};
-    cplat_process_identity current_with_token = {};
     cplat_process_identity current_with_flag = {};
-    cplat_process_identity credential_empty_name = {};
-    cplat_process_identity credential_null_name = {};
-    cplat_process_identity credential_null_password = {};
-    cplat_process_identity credential_with_token = {};
-    int invalid_kind = 99;
+    cplat_process_identity current_with_pad = {};
+    cplat_process_identity token_with_pad = {};
 
-    memcpy(&undefined_kind.kind, &invalid_kind, sizeof(undefined_kind.kind));
-    undefined_flag.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
     undefined_flag.token = &token;
     undefined_flag.flags = 0x00000002U;
-    token_without_token.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
-    token_with_name.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
-    token_with_name.token = &token;
-    token_with_name.name = "user";
-    current_with_token.token = &token;
     current_with_flag.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
-    credential_empty_name.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL;
-    credential_empty_name.name = "";
-    credential_empty_name.password = "password";
-    credential_null_name.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL;
-    credential_null_name.password = "password";
-    credential_null_password.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL;
-    credential_null_password.name = "user";
-    credential_with_token.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL;
-    credential_with_token.token = &token;
-    credential_with_token.name = "user";
-    credential_with_token.password = "password";
+    current_with_pad.pad = 1U;
+    token_with_pad.token = &token;
+    token_with_pad.pad = 1U;
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
@@ -3543,46 +3524,23 @@ TEST(processTest, StartRejectsInvalidIdentity)
 #endif /* PLATFORM_ */
 
     // Act
-    int kind_result = start_with_identity(&undefined_kind, &process); // [手順] - 未定義の kind を指定する。
     int flag_result = start_with_identity(&undefined_flag, &process); // [手順] - 未定義のフラグを指定する。
-    int token_null_result =
-        start_with_identity(&token_without_token, &process); // [手順] - TOKEN で token に nullptr を指定する。
-    int token_name_result =
-        start_with_identity(&token_with_name, &process); // [手順] - TOKEN で対応しない name を指定する。
-    int current_token_result =
-        start_with_identity(&current_with_token, &process); // [手順] - CURRENT で token に nullptr 以外を指定する。
     int current_flag_result =
-        start_with_identity(&current_with_flag, &process); // [手順] - CURRENT でフラグを指定する。
-    int empty_name_result =
-        start_with_identity(&credential_empty_name, &process); // [手順] - CREDENTIAL で name に空文字列を指定する。
-    int null_name_result =
-        start_with_identity(&credential_null_name, &process); // [手順] - CREDENTIAL で name に nullptr を指定する。
-    int null_password_result = start_with_identity(&credential_null_password,
-                                                   &process); // [手順] - CREDENTIAL で password に nullptr を指定する。
-    int credential_token_result =
-        start_with_identity(&credential_with_token, &process); // [手順] - CREDENTIAL で対応しない token を指定する。
+        start_with_identity(&current_with_flag, &process); // [手順] - token が NULL でフラグを指定する。
+    int current_pad_result =
+        start_with_identity(&current_with_pad, &process); // [手順] - token が NULL で非ゼロの pad を指定する。
+    int token_pad_result =
+        start_with_identity(&token_with_pad, &process); // [手順] - token が非 NULL で非ゼロの pad を指定する。
 
     // Assert
-    // [確認_異常系] - 未定義の kind で CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, kind_result);
     // [確認_異常系] - 未定義のフラグで CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, flag_result);
-    // [確認_異常系] - TOKEN の token が nullptr の場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, token_null_result);
-    // [確認_異常系] - TOKEN で name を指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, token_name_result);
-    // [確認_異常系] - CURRENT の token が nullptr 以外の場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, current_token_result);
-    // [確認_異常系] - CURRENT でフラグを指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    // [確認_異常系] - token が NULL でフラグを指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, current_flag_result);
-    // [確認_異常系] - CREDENTIAL の name が空の場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_name_result);
-    // [確認_異常系] - CREDENTIAL の name が nullptr の場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_name_result);
-    // [確認_異常系] - CREDENTIAL の password が nullptr の場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_password_result);
-    // [確認_異常系] - CREDENTIAL で token を指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, credential_token_result);
+    // [確認_異常系] - token が NULL で非ゼロの pad を指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, current_pad_result);
+    // [確認_異常系] - token が非 NULL で非ゼロの pad を指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, token_pad_result);
     // [確認_異常系] - 検証に失敗した場合に process を書き換えないこと。
     EXPECT_EQ(reinterpret_cast<cplat_process *>(0x10), process);
 }
@@ -3663,8 +3621,7 @@ TEST(processTest, TokenStartLeavesParentIdentityUnchanged)
 
     init_identity_test_token(&token);
     options.argv = argv;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - TOKEN でトークンを指定する。
-    options.identity.token = &token;
+    options.identity.token = &token; // [状態] - トークンを指定する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
@@ -3990,7 +3947,6 @@ TEST(processTest, TokenStartWithUserEnvironmentReportsIncompleteTokenAndAllocati
 
     init_identity_test_token(&token);
     options.argv = argv;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
     options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
     options.identity.token = &token; // [状態] - ユーザーの環境を用意する TOKEN を指定する。
 
@@ -4021,30 +3977,6 @@ TEST(processTest, TokenStartWithUserEnvironmentReportsIncompleteTokenAndAllocati
     // [確認_異常系] - 項目の確保の失敗で CPLAT_ERR_OUT_OF_MEMORY を返すこと。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, entry_result);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
-}
-
-// Linux で CREDENTIAL を指定した起動が、fork() を呼ばずに CPLAT_ERR_UNSUPPORTED を返すことの確認
-TEST(processTest, CredentialIdentityIsUnsupportedOnLinux)
-{
-    // Arrange
-    NiceMock<Mock_unistd> mock_unistd;
-    cplat_process_identity identity = {};
-    cplat_process *process = reinterpret_cast<cplat_process *>(0x10);
-
-    identity.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL; // [状態] - 検証を通る CREDENTIAL を指定する。
-    identity.name = "user";
-    identity.password = "password";
-
-    // Pre-Assert
-    EXPECT_CALL(mock_unistd, fork(_, _, _)).Times(0); // [Pre-Assert確認_異常系] - fork() が呼び出されないこと。
-
-    // Act
-    int result =
-        start_with_identity(&identity, &process); // [手順] - CREDENTIAL を指定して cplat_process_start() を呼び出す。
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, result); // [確認_異常系] - CPLAT_ERR_UNSUPPORTED を返すこと。
-    EXPECT_EQ(nullptr, process);              // [確認_異常系] - 検証の後に process へ nullptr を格納すること。
 }
 
 // 内部の起動関数が、NULL の引数を拒否し、fork() の失敗の詳細を記録することの確認
@@ -4892,8 +4824,7 @@ TEST(processTest, TokenStartPassesTokenHandleToCreateProcessAsUser)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - TOKEN でトークンのハンドル 0x300 を指定する。
-    options.identity.token = &token;
+    options.identity.token = &token; // [状態] - TOKEN でトークンのハンドル 0x300 を指定する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - CreateProcessAsUserW() がトークンのハンドル、継承 TRUE、拡張 STARTUPINFO と Unicode 環境のフラグを指定して 1 回呼び出されること。
@@ -4951,8 +4882,7 @@ TEST(processTest, TokenStartFallsBackToCreateProcessWithTokenOnPrivilegeNotHeld)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - フラグなしの TOKEN を指定する。
-    options.identity.token = &token;
+    options.identity.token = &token; // [状態] - フラグなしの TOKEN を指定する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が 1 回呼び出されること。
@@ -5010,8 +4940,7 @@ TEST(processTest, TokenStartDoesNotFallBackOnOtherErrors)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - フラグなしの TOKEN を指定する。
-    options.identity.token = &token;
+    options.identity.token = &token; // [状態] - フラグなしの TOKEN を指定する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が 1 回呼び出されること。
@@ -5056,8 +4985,7 @@ TEST(processTest, TokenFallbackChecksCommandLineLength)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - フラグなしの TOKEN を指定する。
-    options.identity.token = &token;
+    options.identity.token = &token; // [状態] - フラグなしの TOKEN を指定する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が 2 回呼び出されること。
@@ -5128,8 +5056,7 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - ユーザーの環境を用意する TOKEN を指定する。
-    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
+    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
     options.identity.token = &token;
 
     // Pre-Assert
@@ -5252,8 +5179,7 @@ TEST(processTest, TokenStartReleasesProfileWhenCreateProcessFails)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - ユーザーの環境を用意する TOKEN を指定する。
-    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
+    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
     options.identity.token = &token;
     ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
@@ -5332,8 +5258,7 @@ TEST(processTest, TokenFallbackUnloadsProfileAndUsesLogonWithProfile)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - ユーザーの環境を用意する TOKEN を指定する。
-    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
+    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
     options.identity.token = &token;
     ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
@@ -5420,8 +5345,7 @@ TEST(processTest, TokenStartReportsProfileLoadFailures)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN; // [状態] - ユーザーの環境を用意する TOKEN を指定する。
-    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
+    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
     options.identity.token = &token;
     ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
@@ -5482,7 +5406,7 @@ TEST(processTest, TokenStartReportsProfileLoadFailures)
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
 }
 
-// CREDENTIAL の名前を分解して CreateProcessWithLogonW へ渡し、使用後のパスワードを消去することの確認
+// Windows 専用起動関数が名前を分解して CreateProcessWithLogonW へ渡し、空パスワードや使用後の消去を行うことの確認
 TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
 {
     // Arrange
@@ -5502,29 +5426,29 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
 
     NiceMock<Mock_windows> mock_windows;
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_process_options options = {};
+    cplat_process_windows_logon_options options = {};
     cplat_process *process = nullptr;
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_WINDOWS, CPLAT_ERR_UNKNOWN, 99UL};
     char arg0[] = "C:\\Windows\\System32\\cmd.exe";
     char *argv[] = {arg0, nullptr};
     HANDLE process_handle = reinterpret_cast<HANDLE>(0x82A);
     HANDLE thread_handle = reinterpret_cast<HANDLE>(0x82B);
     std::vector<LogonCall> logon_calls;
     std::vector<std::pair<void *, size_t>> zero_calls;
-    int results[3] = {};
+    int results[4] = {};
 
     set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x928));
-    options.argv = argv;
-    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL; // [状態] - CREDENTIAL を指定する。
-    options.identity.password = "p@ss";
+    options.process.argv = argv;
+    options.process.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.process.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.password = "p@ss";
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - CreateProcessWithLogonW() が 3 回呼び出されること。
+    // [Pre-Assert確認_正常系] - CreateProcessWithLogonW() が 4 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessWithLogonW() から、受け取った引数を記録し、プロセス ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(3)
+        .Times(4)
         .WillRepeatedly(
             [&logon_calls, process_handle, thread_handle](const char *, const int, const char *, LPCWSTR user,
                                                           LPCWSTR domain, LPCWSTR password, DWORD logon_flags, LPCWSTR,
@@ -5547,10 +5471,10 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
 
                 return fill_process_information(info, process_handle, thread_handle);
             });
-    // [Pre-Assert確認_正常系] - cplat_secure_zero() が 3 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_secure_zero() が 4 回呼び出されること。
     // [Pre-Assert手順] - cplat_secure_zero() から、引数を記録して製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_secure_zero(_, _))
-        .Times(3)
+        .Times(4)
         .WillRepeatedly(
             [&zero_calls](void *buffer, size_t size)
             {
@@ -5559,22 +5483,33 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
             });
 
     // Act
-    options.identity.name = "DOMAIN\\user1";
-    results[0] = cplat_process_start(&options, &process); // [手順] - ドメイン付きの名前 DOMAIN\user1 で起動する。
+    options.name = "DOMAIN\\user1";
+    results[0] = cplat_process_windows_start_with_logon(
+        &options, &process, &detail); // [手順] - ドメイン付きの名前 DOMAIN\user1 で起動する。
     cplat_process_dispose(process);
-    options.identity.name = "user2@example.com";
-    results[1] = cplat_process_start(&options, &process); // [手順] - UPN の名前 user2@example.com で起動する。
+    options.name = "user2@example.com";
+    results[1] = cplat_process_windows_start_with_logon(
+        &options, &process, nullptr); // [手順] - UPN の名前 user2@example.com で起動する。
     cplat_process_dispose(process);
-    options.identity.name = "user3";
-    results[2] = cplat_process_start(&options, &process); // [手順] - ドメインなしの名前 user3 で起動する。
+    options.name = "user3";
+    results[2] = cplat_process_windows_start_with_logon(
+        &options, &process, nullptr); // [手順] - ドメインなしの名前 user3 で起動する。
+    cplat_process_dispose(process);
+    options.password = "";
+    results[3] = cplat_process_windows_start_with_logon(
+        &options, &process, nullptr); // [手順] - 空文字列のパスワードで起動する。
     cplat_process_dispose(process);
 
     // Assert
-    ASSERT_EQ(3U, logon_calls.size()); // [状態確認] - CreateProcessWithLogonW() の呼び出しを 3 件記録していること。
-    ASSERT_EQ(3U, zero_calls.size());  // [状態確認] - cplat_secure_zero() の呼び出しを 3 件記録していること。
+    ASSERT_EQ(4U, logon_calls.size()); // [状態確認] - CreateProcessWithLogonW() の呼び出しを 4 件記録していること。
+    ASSERT_EQ(4U, zero_calls.size());  // [状態確認] - cplat_secure_zero() の呼び出しを 4 件記録していること。
     EXPECT_EQ(CPLAT_OK, results[0]);   // [確認_正常系] - 1 件目の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, results[1]);   // [確認_正常系] - 2 件目の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, results[2]);   // [確認_正常系] - 3 件目の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, results[3]);   // [確認_正常系] - 4 件目の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 成功時に詳細がクリアされること。
+    EXPECT_EQ(CPLAT_OK, detail.result);                // [確認_正常系] - 成功時の詳細の結果が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, cplat_error_get_last().domain); // [確認_正常系] - TLS の直前値もクリアされること。
     EXPECT_EQ(std::wstring(L"user1"), logon_calls[0].user); // [確認_正常系] - 1 件目のユーザー名が user1 であること。
     // [確認_正常系] - 1 件目のドメイン名が DOMAIN であること。
     EXPECT_EQ(std::wstring(L"DOMAIN"), logon_calls[0].domain);
@@ -5585,6 +5520,7 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
     // [確認_正常系] - 3 件目のドメイン名が "." (ローカルのアカウント データベース) であること。
     EXPECT_EQ(std::wstring(L"."), logon_calls[2].domain);
     EXPECT_EQ(std::wstring(L"p@ss"), logon_calls[0].password); // [確認_正常系] - パスワードを UTF-16 で渡すこと。
+    EXPECT_EQ(std::wstring(L""), logon_calls[3].password); // [確認_正常系] - 空文字列のパスワードを OS に渡すこと。
     // [確認_正常系] - フラグなしの場合に LOGON_WITH_PROFILE を指定しないこと。
     EXPECT_EQ(0U, logon_calls[0].logon_flags);
     // [確認_正常系] - 作成フラグが CREATE_UNICODE_ENVIRONMENT だけであること。(継承ハンドルの一覧を使わないことの確認)
@@ -5603,15 +5539,17 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
     EXPECT_EQ(logon_calls[1].password_pointer, zero_calls[1].first);
     // [確認_正常系] - 3 件目で、渡したパスワードの領域を消去すること。
     EXPECT_EQ(logon_calls[2].password_pointer, zero_calls[2].first);
+    // [確認_正常系] - 4 件目で、渡したパスワードの領域を消去すること。
+    EXPECT_EQ(logon_calls[3].password_pointer, zero_calls[3].first);
 }
 
-// CREDENTIAL のフラグが LOGON_WITH_PROFILE になり、env_overrides が環境へ入ることの確認
+// Windows 専用起動関数のフラグが LOGON_WITH_PROFILE になり、env_overrides が環境へ入ることの確認
 TEST(processTest, CredentialStartUsesProfileFlagAndEnvironmentOverrides)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_process_options options = {};
+    cplat_process_windows_logon_options options = {};
     cplat_process *process = nullptr;
     char arg0[] = "C:\\Windows\\System32\\cmd.exe";
     char override_entry[] = "CPLAT_CREDENTIAL_TEST=value";
@@ -5623,15 +5561,14 @@ TEST(processTest, CredentialStartUsesProfileFlagAndEnvironmentOverrides)
     std::vector<std::wstring> environment_entries;
 
     set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x929));
-    options.argv = argv;
-    options.env_overrides = overrides;
-    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL; // [状態] - フラグありの CREDENTIAL を指定する。
-    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
-    options.identity.name = "user";
-    options.identity.password = "password";
+    options.process.argv = argv;
+    options.process.env_overrides = overrides;
+    options.process.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.process.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.flags = CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE;
+    options.name = "user";
+    options.password = "password";
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - CreateProcessWithLogonW() が 1 回呼び出されること。
@@ -5648,11 +5585,11 @@ TEST(processTest, CredentialStartUsesProfileFlagAndEnvironmentOverrides)
             });
 
     // Act
-    int result = cplat_process_start(
-        &options, &process); // [手順] - フラグありの CREDENTIAL で cplat_process_start() を呼び出す。
+    int result = cplat_process_windows_start_with_logon(
+        &options, &process, nullptr); // [手順] - フラグありで cplat_process_windows_start_with_logon() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     // [確認_正常系] - ログオン フラグが LOGON_WITH_PROFILE であること。
     EXPECT_EQ(static_cast<DWORD>(LOGON_WITH_PROFILE), logon_flags);
     // [確認_正常系] - 環境に env_overrides の変数が入ること。
@@ -5663,15 +5600,18 @@ TEST(processTest, CredentialStartUsesProfileFlagAndEnvironmentOverrides)
     cplat_process_dispose(process);
 }
 
-// CREDENTIAL の失敗 (不正な名前、1025 文字のコマンド ライン、ログオンの失敗) を、起動の関数を呼ばずまたは既定の対応で報告することの確認
+// Windows 専用起動関数の引数検査、上限、ログオン失敗、detail_out/TLS 記録、パスワード消去の確認
 TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_process_options options = {};
+    cplat_account_token dummy_token = {};
+    cplat_process_windows_logon_options options = {};
     cplat_process *process = nullptr;
     cplat_process *limit_process = nullptr;
+    cplat_error detail = {};
+    cplat_error null_detail_last = {};
     char arg0[] = "C:\\Windows\\System32\\cmd.exe";
     char *argv[] = {arg0, nullptr};
     std::string long_argument = make_long_argument(1025U);
@@ -5680,66 +5620,185 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
     char *limit_argv[] = {&limit_argument[0], nullptr};
     HANDLE process_handle = reinterpret_cast<HANDLE>(0x82E);
     HANDLE thread_handle = reinterpret_cast<HANDLE>(0x82F);
+    int zero_calls = 0;
 
     set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x92A));
-    options.argv = argv;
-    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL; // [状態] - CREDENTIAL を指定する。
-    options.identity.password = "password";
+    options.process.argv = argv;
+    options.process.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.process.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.name = "user";
+    options.password = "password";
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - CreateProcessWithLogonW() が 3 回だけ呼び出されること。(不正な名前と 1025 文字の場合は呼び出されないことの確認)
-    // [Pre-Assert手順] - CreateProcessWithLogonW() から 1 回目と 2 回目は FALSE、3 回目はプロセス ハンドルを設定して TRUE を返す。
+    // [Pre-Assert確認_異常系] - CreateProcessWithLogonW() が 4 回だけ呼び出されること。(引数不正と 1025 文字の場合は呼び出されないことの確認)
+    // [Pre-Assert手順] - CreateProcessWithLogonW() から 1〜3 回目は FALSE、4 回目はプロセス ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(Return(FALSE))
         .WillOnce(Return(FALSE))
         .WillOnce(Return(FALSE))
         .WillOnce([process_handle, thread_handle](const char *, const int, const char *, LPCWSTR, LPCWSTR, LPCWSTR,
                                                   DWORD, LPCWSTR, LPWSTR, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW,
                                                   LPPROCESS_INFORMATION info)
                   { return fill_process_information(info, process_handle, thread_handle); });
-    // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から ERROR_LOGON_FAILURE、ERROR_FILE_NOT_FOUND を順に返す。
+    // [Pre-Assert確認_異常系] - GetLastError() が 3 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から ERROR_LOGON_FAILURE、ERROR_LOGON_FAILURE、ERROR_FILE_NOT_FOUND を順に返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
         .WillOnce(Return(ERROR_LOGON_FAILURE))
+        .WillOnce(Return(ERROR_LOGON_FAILURE))
         .WillOnce(Return(ERROR_FILE_NOT_FOUND));
+    // [Pre-Assert確認_正常系] - UTF-16 のパスワードを確保した後の失敗と成功で cplat_secure_zero() が呼ばれること。
+    EXPECT_CALL(mock_cplat, cplat_secure_zero(_, _))
+        .WillRepeatedly(
+            [&zero_calls](void *buffer, size_t size)
+            {
+                zero_calls++;
+                delegate_real_cplat_secure_zero(buffer, size);
+            });
 
     // Act
-    options.identity.name = "\\user";
+    int null_options_result = cplat_process_windows_start_with_logon(nullptr, &process, &detail);
+    int null_process_result = cplat_process_windows_start_with_logon(&options, nullptr, &detail);
+    options.name = nullptr;
+    int null_name_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.name = "";
+    int empty_name_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.name = "user";
+    options.password = nullptr;
+    int null_password_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.password = "password";
+    options.flags = 0x00000002U;
+    int bad_flags_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.flags = 0U;
+    options.pad = 1U;
+    int bad_pad_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.pad = 0U;
+    options.process.identity.token = &dummy_token;
+    int nonzero_identity_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.process.identity.token = nullptr;
+    options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
+    int callback_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(100, &options.process.termination_grace_period));
+    int grace_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.process.termination_grace_period = {};
+    options.name = "\\user";
     int empty_domain_result =
-        cplat_process_start(&options, &process); // [手順] - ドメイン名が空の名前 \user で起動する。
-    options.identity.name = "DOMAIN\\";
+        cplat_process_windows_start_with_logon(&options, &process, &detail); // [手順] - ドメイン名が空の名前 \user で起動する。
+    options.name = "DOMAIN\\";
     int empty_user_result =
-        cplat_process_start(&options, &process); // [手順] - ユーザー名が空の名前 DOMAIN\ で起動する。
-    options.identity.name = "user";
-    options.argv = long_argv;
-    int long_result = cplat_process_start(&options, &process); // [手順] - 1025 文字のコマンド ラインで起動する。
-    options.argv = argv;
+        cplat_process_windows_start_with_logon(&options, &process, &detail); // [手順] - ユーザー名が空の名前 DOMAIN\ で起動する。
+    options.name = "user";
+    options.process.argv = long_argv;
+    int long_result = cplat_process_windows_start_with_logon(&options, &process, &detail); // [手順] - 1025 文字で起動する。
+    options.process.argv = argv;
     int logon_failure_result =
-        cplat_process_start(&options, &process); // [手順] - ERROR_LOGON_FAILURE で失敗する状態で起動する。
+        cplat_process_windows_start_with_logon(&options, &process, &detail); // [手順] - ERROR_LOGON_FAILURE で失敗する。
+    cplat_error logon_detail = detail;
+    cplat_error logon_last = cplat_error_get_last();
+    int logon_failure_null_detail_result = cplat_process_windows_start_with_logon(
+        &options, &process, nullptr); // [手順] - detail_out が NULL で ERROR_LOGON_FAILURE になる。
+    null_detail_last = cplat_error_get_last();
     int other_failure_result =
-        cplat_process_start(&options, &process); // [手順] - ERROR_FILE_NOT_FOUND で失敗する状態で起動する。
-    options.argv = limit_argv;
-    int limit_result = cplat_process_start(&options, &limit_process); // [手順] - 1024 文字のコマンド ラインで起動する。
+        cplat_process_windows_start_with_logon(&options, &process, &detail); // [手順] - ERROR_FILE_NOT_FOUND で失敗する。
+    options.process.argv = limit_argv;
+    int limit_result = cplat_process_windows_start_with_logon(
+        &options, &limit_process, &detail); // [手順] - 1024 文字のコマンド ラインで起動する。
 
     // Assert
-    // [確認_異常系] - ドメイン名が空の名前で CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_options_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_process_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_name_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_name_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_password_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_flags_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_pad_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, nonzero_identity_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, callback_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, grace_result);
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_domain_result);
-    // [確認_異常系] - ユーザー名が空の名前で CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_user_result);
-    // [確認_異常系] - 1025 文字で CPLAT_ERR_LIMIT_EXCEEDED を返すこと。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, long_result);
-    // [確認_異常系] - ERROR_LOGON_FAILURE を CPLAT_ERR_PERMISSION_DENIED で返すこと。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_failure_result);
-    // [確認_異常系] - ERROR_FILE_NOT_FOUND を既定の対応の CPLAT_ERR_NOT_FOUND で返すこと。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, logon_detail.domain);
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_detail.result);
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_LOGON_FAILURE), logon_detail.code);
+    EXPECT_EQ(logon_detail.domain, logon_last.domain);
+    EXPECT_EQ(logon_detail.result, logon_last.result);
+    EXPECT_EQ(logon_detail.code, logon_last.code);
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_failure_null_detail_result);
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, null_detail_last.domain);
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_LOGON_FAILURE), null_detail_last.code);
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, other_failure_result);
     EXPECT_EQ(nullptr, process);       // [確認_異常系] - 失敗した起動の process が nullptr であること。
     EXPECT_EQ(CPLAT_OK, limit_result); // [確認_正常系] - 1024 文字で CPLAT_OK を返すこと。
     EXPECT_NE(nullptr, limit_process); // [確認_正常系] - 1024 文字の場合に process が nullptr 以外であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 成功時に詳細がクリアされること。
+    EXPECT_EQ(5, zero_calls); // [確認_正常系] - 1025 文字・ログオン失敗 3 回・成功 1 回のすべてでパスワードが消去されること。
 
     // Cleanup
     cplat_process_dispose(limit_process);
+}
+
+// Windows 専用起動関数でバッチ ファイルの shell_route (NEVER / NON_EXECUTABLE_FILE / 拒否文字) を検証することの確認
+TEST(processTest, CredentialStartHandlesBatchFileShellRoute)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_process_windows_logon_options options = {};
+    cplat_process *process = nullptr;
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_WINDOWS, CPLAT_ERR_UNKNOWN, 99UL};
+    char batch_path[] = "C:\\temp\\run.bat";
+    char safe_arg[] = "hello";
+    char bad_arg[] = "a&b";
+    char *safe_argv[] = {batch_path, safe_arg, nullptr};
+    char *bad_argv[] = {batch_path, bad_arg, nullptr};
+    HANDLE process_handle = reinterpret_cast<HANDLE>(0x830);
+    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x831);
+    std::wstring captured_app;
+    std::wstring captured_cmd;
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x92B));
+    options.name = "user";
+    options.password = "password";
+    options.process.argv = safe_argv;
+    options.process.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.process.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(
+            [&captured_app, &captured_cmd, process_handle, thread_handle](
+                const char *, const int, const char *, LPCWSTR, LPCWSTR, LPCWSTR, DWORD, LPCWSTR app_name,
+                LPWSTR cmd_line, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+            {
+                captured_app = (app_name != nullptr) ? app_name : L"";
+                captured_cmd = (cmd_line != nullptr) ? cmd_line : L"";
+                return fill_process_information(info, process_handle, thread_handle);
+            });
+
+    // Act
+    options.process.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NEVER;
+    int never_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.process.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
+    options.process.argv = bad_argv;
+    int bad_arg_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+    options.process.argv = safe_argv;
+    int routed_result = cplat_process_windows_start_with_logon(&options, &process, &detail);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, never_result);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_arg_result);
+    EXPECT_EQ(CPLAT_OK, routed_result);
+    EXPECT_NE(std::wstring::npos, captured_app.find(L"cmd.exe"));
+    EXPECT_NE(std::wstring::npos, captured_cmd.find(L"/d /s /c"));
+    EXPECT_NE(nullptr, process);
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
+
+    // Cleanup
+    cplat_process_dispose(process);
 }
 
 /** 取り込んだ出力を std::string へ追記するコールバックです (テストの補助。確認は含みません)。 */
@@ -6138,7 +6197,6 @@ TEST(processTest, ManagedTokenFallbackSuspendsAssignsAndResumes)
     set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x974));
     token.handle = token_handle;
     options.argv = argv;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
     options.identity.token = &token;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
 
@@ -6201,7 +6259,6 @@ TEST(processTest, ManagedTokenFallbackTerminatesProcessWhenAssignFails)
     set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x984));
     token.handle = token_handle;
     options.argv = argv;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
     options.identity.token = &token;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
 
@@ -6249,16 +6306,15 @@ TEST(processTest, CredentialWithDescendantsIsUnsupported)
     NiceMock<Mock_windows> mock_windows;
     char arg0[] = "C:\\Windows\\System32\\cmd.exe";
     char *argv[] = {arg0, nullptr};
-    cplat_process_options options = {};
+    cplat_process_windows_logon_options options = {};
     cplat_process *process = nullptr;
-    int exit_code = 0;
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_WINDOWS, CPLAT_ERR_UNKNOWN, 99UL};
 
-    options.argv = argv;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL;
-    options.identity.name = "user";
-    options.identity.password = "";
-    options.termination_scope =
-        CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - CREDENTIAL と子孫の管理を指定する。
+    options.process.argv = argv;
+    options.name = "user";
+    options.password = "";
+    options.process.termination_scope =
+        CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を指定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -6267,14 +6323,13 @@ TEST(processTest, CredentialWithDescendantsIsUnsupported)
         .Times(0); // [Pre-Assert確認_正常系] - CreateJobObjectW() が呼び出されないこと。
 
     // Act
-    int start_result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
-    int run_result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(),
-                                            &exit_code); // [手順] - cplat_process_run_sync() を呼び出す。
+    int start_result = cplat_process_windows_start_with_logon(
+        &options, &process, &detail); // [手順] - cplat_process_windows_start_with_logon() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, start_result); // [確認_正常系] - 起動が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, run_result);   // [確認_正常系] - 同期の実行が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(nullptr, process);                    // [確認_正常系] - process が nullptr のままであること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 非対応時も詳細がクリアされること。
 }
 
 // CreateProcessWithTokenW の経路で、再開に失敗すると、起動したプロセスを終了させてエラーを返すことの確認
@@ -6296,7 +6351,6 @@ TEST(processTest, ManagedTokenFallbackTerminatesProcessWhenResumeFails)
     set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x994));
     token.handle = token_handle;
     options.argv = argv;
-    options.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
     options.identity.token = &token;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
 

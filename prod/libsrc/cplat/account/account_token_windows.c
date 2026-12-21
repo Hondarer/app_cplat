@@ -25,6 +25,7 @@
     #include <cplat/account/account.h>
     #include <cplat/account/account_internal.h>
     #include <cplat/account/account_token.h>
+    #include <cplat/account/account_token_windows.h>
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
     #include <cplat/crt/stdlib.h>
@@ -85,8 +86,8 @@ static int account_token_windows_check_user_sid(const cplat_account_id *id);
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_account_token_logon(const char *name, const char *password, cplat_account_token **token_out,
-                              cplat_error *detail_out)
+int cplat_account_token_windows_logon(const char *name, const char *password, cplat_account_token **token_out,
+                                      cplat_error *detail_out)
 {
     account_token_windows_name parts = {NULL, NULL};
     wchar_t *wide_password = NULL;

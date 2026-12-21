@@ -28,7 +28,6 @@ MOCK_CPLAT_LINK_IMPL(cplat_account_id_from_string)
 MOCK_CPLAT_LINK_IMPL(cplat_account_id_equals)
 
 // cplat/account/account_token.h
-MOCK_CPLAT_LINK_IMPL(cplat_account_token_logon)
 MOCK_CPLAT_LINK_IMPL(cplat_account_token_from_id)
 MOCK_CPLAT_LINK_IMPL(cplat_account_token_get_id)
 MOCK_CPLAT_LINK_IMPL(cplat_account_token_dispose)
@@ -668,8 +667,6 @@ MOCK_CPLAT_LINK_IMPL(cplat_session_id_equals)
 MOCK_CPLAT_LINK_IMPL(cplat_session_enumerate)
 MOCK_CPLAT_LINK_IMPL(cplat_session_get_active_console)
 MOCK_CPLAT_LINK_IMPL(cplat_session_token_open_user)
-MOCK_CPLAT_LINK_IMPL(cplat_session_token_logon)
-MOCK_CPLAT_LINK_IMPL(cplat_session_token_from_id)
 MOCK_CPLAT_LINK_IMPL(cplat_session_process_start)
 
 // cplat/string_catalog/string_catalog.h
@@ -785,6 +782,9 @@ MOCK_CPLAT_LINK_IMPL(cplat_tracer_call_next_hook)
 
     #if defined(PLATFORM_WINDOWS)
 
+// cplat/account/account_token_windows.h
+MOCK_CPLAT_LINK_IMPL(cplat_account_token_windows_logon)
+
 // cplat/crt/wchar_conv.h
 MOCK_CPLAT_LINK_IMPL(cplat_utf8_to_wpath)
 MOCK_CPLAT_LINK_IMPL(cplat_utf8_to_wstr)
@@ -811,6 +811,14 @@ MOCK_CPLAT_LINK_IMPL(cplat_process_priority_windows_set_priority_boost)
 MOCK_CPLAT_LINK_IMPL(cplat_process_priority_windows_get_priority_boost)
 MOCK_CPLAT_LINK_IMPL(cplat_process_priority_windows_set_thread_priority)
 MOCK_CPLAT_LINK_IMPL(cplat_process_priority_windows_get_thread_priority)
+
+// cplat/runtime/process_windows.h
+MOCK_CPLAT_LINK_IMPL(cplat_process_windows_start_with_logon)
+
+// cplat/session/session_windows.h
+MOCK_CPLAT_LINK_IMPL(cplat_session_windows_token_logon)
+MOCK_CPLAT_LINK_IMPL(cplat_session_windows_token_from_id)
+MOCK_CPLAT_LINK_IMPL(cplat_session_windows_token_open_elevated)
 
 // cplat/trace/etw.h
 MOCK_CPLAT_LINK_IMPL(cplat_etw_provider_create)
@@ -911,8 +919,11 @@ struct prompt_platform_context;
     #include <string>
 #endif
 #if defined(PLATFORM_WINDOWS)
+    #include <cplat/account/account_token_windows.h>
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/process_priority_windows.h>
+    #include <cplat/runtime/process_windows.h>
+    #include <cplat/session/session_windows.h>
     #include <cplat/trace/etw.h>
     #include <cplat/trace/eventlog.h>
     #include <cplat/win32/win32.h>
@@ -980,8 +991,6 @@ extern int delegate_real_cplat_account_id_from_string(cplat_account_id *id_out, 
 extern int delegate_real_cplat_account_id_equals(const cplat_account_id *left, const cplat_account_id *right);
 
 // cplat/account/account_token.h
-extern int delegate_real_cplat_account_token_logon(const char *name, const char *password,
-                                                   cplat_account_token **token_out, cplat_error *detail_out);
 extern int delegate_real_cplat_account_token_from_id(const cplat_account_id *id, cplat_account_token **token_out,
                                                      cplat_error *detail_out);
 extern int delegate_real_cplat_account_token_get_id(const cplat_account_token *token, cplat_account_id *id_out,
@@ -1909,13 +1918,7 @@ extern int delegate_real_cplat_session_enumerate(cplat_session_info *sessions_ou
                                                  cplat_error *detail_out);
 extern int delegate_real_cplat_session_get_active_console(cplat_session_id *session_id_out, cplat_error *detail_out);
 extern int delegate_real_cplat_session_token_open_user(const cplat_session_id *session_id,
-                                                       cplat_session_token_elevation elevation,
                                                        cplat_account_token **token_out, cplat_error *detail_out);
-extern int delegate_real_cplat_session_token_logon(const cplat_session_id *session_id, const char *name,
-                                                   const char *password, cplat_account_token **token_out,
-                                                   cplat_error *detail_out);
-extern int delegate_real_cplat_session_token_from_id(const cplat_session_id *session_id, const cplat_account_id *id,
-                                                     cplat_account_token **token_out, cplat_error *detail_out);
 extern int delegate_real_cplat_session_process_start(const cplat_session_process_options *options,
                                                      cplat_process **process_out, cplat_error *detail_out);
 
@@ -2093,6 +2096,10 @@ extern void delegate_real_cplat_tracer_call_next_hook(cplat_tracer_hook_entry *p
 
 #if defined(PLATFORM_WINDOWS)
 
+// cplat/account/account_token_windows.h
+extern int delegate_real_cplat_account_token_windows_logon(const char *name, const char *password,
+                                                           cplat_account_token **token_out, cplat_error *detail_out);
+
 // cplat/crt/wchar_conv.h
 extern int delegate_real_cplat_utf8_to_wpath(wchar_t *dest, size_t dest_size, size_t *count_out, const char *utf8_path);
 extern int delegate_real_cplat_utf8_to_wstr(wchar_t *dest, size_t dest_size, size_t *count_out, const char *utf8_text);
@@ -2131,6 +2138,21 @@ extern int delegate_real_cplat_process_priority_windows_set_thread_priority(
     uint32_t thread_id, cplat_process_priority_windows_thread_priority thread_priority, cplat_error *detail_out);
 extern int delegate_real_cplat_process_priority_windows_get_thread_priority(
     uint32_t thread_id, cplat_process_priority_windows_thread_priority *thread_priority_out, cplat_error *detail_out);
+
+// cplat/runtime/process_windows.h
+extern int delegate_real_cplat_process_windows_start_with_logon(const cplat_process_windows_logon_options *options,
+                                                                cplat_process **process_out, cplat_error *detail_out);
+
+// cplat/session/session_windows.h
+extern int delegate_real_cplat_session_windows_token_logon(const cplat_session_id *session_id, const char *name,
+                                                           const char *password, cplat_account_token **token_out,
+                                                           cplat_error *detail_out);
+extern int delegate_real_cplat_session_windows_token_from_id(const cplat_session_id *session_id,
+                                                             const cplat_account_id *id,
+                                                             cplat_account_token **token_out, cplat_error *detail_out);
+extern int delegate_real_cplat_session_windows_token_open_elevated(const cplat_session_id *session_id,
+                                                                   cplat_account_token **token_out,
+                                                                   cplat_error *detail_out);
 
 // cplat/trace/etw.h
 extern cplat_etw_provider *delegate_real_cplat_etw_provider_create(cplat_etw_provider_ref_t provider_ref);
@@ -2252,7 +2274,6 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_account_id_equals, (const cplat_account_id *, const cplat_account_id *));
 
     // cplat/account/account_token.h
-    MOCK_METHOD(int, cplat_account_token_logon, (const char *, const char *, cplat_account_token **, cplat_error *));
     MOCK_METHOD(int, cplat_account_token_from_id, (const cplat_account_id *, cplat_account_token **, cplat_error *));
     MOCK_METHOD(int, cplat_account_token_get_id, (const cplat_account_token *, cplat_account_id *, cplat_error *));
     MOCK_METHOD(void, cplat_account_token_dispose, (cplat_account_token *));
@@ -3028,12 +3049,7 @@ class Mock_cplat
     // cplat/session/session.h
     MOCK_METHOD(int, cplat_session_enumerate, (cplat_session_info *, size_t, size_t *, cplat_error *));
     MOCK_METHOD(int, cplat_session_get_active_console, (cplat_session_id *, cplat_error *));
-    MOCK_METHOD(int, cplat_session_token_open_user,
-                (const cplat_session_id *, cplat_session_token_elevation, cplat_account_token **, cplat_error *));
-    MOCK_METHOD(int, cplat_session_token_logon,
-                (const cplat_session_id *, const char *, const char *, cplat_account_token **, cplat_error *));
-    MOCK_METHOD(int, cplat_session_token_from_id,
-                (const cplat_session_id *, const cplat_account_id *, cplat_account_token **, cplat_error *));
+    MOCK_METHOD(int, cplat_session_token_open_user, (const cplat_session_id *, cplat_account_token **, cplat_error *));
     MOCK_METHOD(int, cplat_session_process_start,
                 (const cplat_session_process_options *, cplat_process **, cplat_error *));
 
@@ -3183,6 +3199,10 @@ class Mock_cplat
 
 #if defined(PLATFORM_WINDOWS)
 
+    // cplat/account/account_token_windows.h
+    MOCK_METHOD(int, cplat_account_token_windows_logon,
+                (const char *, const char *, cplat_account_token **, cplat_error *));
+
     // cplat/crt/wchar_conv.h
     MOCK_METHOD(int, cplat_utf8_to_wpath, (wchar_t *, size_t, size_t *, const char *));
     MOCK_METHOD(int, cplat_utf8_to_wstr, (wchar_t *, size_t, size_t *, const char *));
@@ -3217,6 +3237,18 @@ class Mock_cplat
                 (uint32_t, cplat_process_priority_windows_thread_priority, cplat_error *));
     MOCK_METHOD(int, cplat_process_priority_windows_get_thread_priority,
                 (uint32_t, cplat_process_priority_windows_thread_priority *, cplat_error *));
+
+    // cplat/runtime/process_windows.h
+    MOCK_METHOD(int, cplat_process_windows_start_with_logon,
+                (const cplat_process_windows_logon_options *, cplat_process **, cplat_error *));
+
+    // cplat/session/session_windows.h
+    MOCK_METHOD(int, cplat_session_windows_token_logon,
+                (const cplat_session_id *, const char *, const char *, cplat_account_token **, cplat_error *));
+    MOCK_METHOD(int, cplat_session_windows_token_from_id,
+                (const cplat_session_id *, const cplat_account_id *, cplat_account_token **, cplat_error *));
+    MOCK_METHOD(int, cplat_session_windows_token_open_elevated,
+                (const cplat_session_id *, cplat_account_token **, cplat_error *));
 
     // cplat/trace/etw.h
     MOCK_METHOD(cplat_etw_provider *, cplat_etw_provider_create, (cplat_etw_provider_ref_t));

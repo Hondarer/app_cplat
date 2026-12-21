@@ -16,7 +16,7 @@ Table: 検証項目と対象環境
 | M4 | Linux の root | 識別子から得たトークンで起動したプロセスの uid、gid、補助グループが `id <ユーザー>` と一致する。root 以外では子プロセスが 127 で終了する |
 | M5 | Windows のサービスとログイン中のユーザー | セッションの列挙が `query session` と一致し、ログイン中のユーザーの画面にメモ帳が表示される |
 | M6 | Windows、UAC が有効な管理者のセッション | LIMITED の整合性レベルが Medium、ELEVATED が High になり、確認画面が出ない。管理者でないセッションの ELEVATED は `CPLAT_ERR_NOT_FOUND` になる |
-| M7 | Windows のサービスと別のローカル ユーザー | パスワードによるログオンと S4U の両方で、別ユーザーのメモ帳がログイン中のユーザーの画面に表示される。`cplat_account_token_logon()` のトークンは `CPLAT_ERR_PERMISSION_DENIED` になる |
+| M7 | Windows のサービスと別のローカル ユーザー | パスワードによるログオンと S4U の両方で、別ユーザーのメモ帳がログイン中のユーザーの画面に表示される。`cplat_account_token_windows_logon()` のトークンは `CPLAT_ERR_PERMISSION_DENIED` になる |
 | M8 | Linux の root のサービスと GNOME のセッション | セッションの列挙が `loginctl list-sessions` と一致し、ログイン中のユーザーとして GUI のプログラムを起動できる |
 | M9 | Windows と Linux のサービス (`cplatverify service-events`) | ログオン、ログオフ、切断と再接続、ロックとロック解除のイベントが、セッション識別子とユーザーを伴って出力ファイルに出る |
 
@@ -110,8 +110,8 @@ Table: `cplatverify` のサブコマンド
 | `service 引数ファイル 出力ファイル` | Windows のサービスとして動き、引数ファイル (1 行 1 引数) のサブコマンドを実行して、結果を出力ファイルへ書く | M2、M5、M6、M7 (Windows の LocalSystem) |
 | `service-events 出力ファイル` | サービスとして動き、停止の要求まで待って、受けた OS イベントを ASCII の 1 行ずつ出力ファイルへ追記する | M9 |
 
-`start` の方式は、`logon` が `cplat_account_token_logon()` のトークン、`from-id` が `cplat_account_token_from_id()` のトークン (Windows は S4U)、`cred` が名前とパスワードの指定 (`CPLAT_PROCESS_IDENTITY_CREDENTIAL`) です。  
-`sstart` の方式は、`open-user` が `cplat_session_token_open_user()`、`logon` が `cplat_session_token_logon()`、`from-id` が `cplat_session_token_from_id()` のトークンです。`account-logon` は、セッション向けでない `cplat_account_token_logon()` のトークンを `cplat_session_process_start()` へ渡します。  
+`start` の方式は、`logon` が `cplat_account_token_windows_logon()` のトークン (Windows 専用)、`from-id` が `cplat_account_token_from_id()` のトークン (Windows は S4U)、`cred` が `cplat_process_windows_start_with_logon()` (Windows 専用) です。  
+`sstart` の方式は、`open-user` が通常なら `cplat_session_token_open_user()`、昇格なら `cplat_session_windows_token_open_elevated()` (Windows 専用)、`logon` が `cplat_session_windows_token_logon()` (Windows 専用)、`from-id` が `cplat_session_windows_token_from_id()` (Windows 専用) のトークンです。`account-logon` は、セッション向けでない `cplat_account_token_windows_logon()` のトークン (Windows 専用) を `cplat_session_process_start()` へ渡します。  
 各サブコマンドは、呼び出しの結果を `名前: result=<値> (<結果コード名>)` の形で表示します。`start` と `sstart` は、子プロセスの終了を `--wait` の秒数 (既定 30 秒、0 は待たない) まで待ち、`exit_code=<値>` を表示します。
 
 #### Linux
@@ -319,7 +319,7 @@ whoami: PASS
 期待する表示は、手順 2 の `Invoke-Verify` の出力と、`m2-logon.txt` の内容です。手順 3 も同じ形になります。ただし、1 行目の前に、`lookup_name: result=0 ...` と `account_token_from_id: result=0 ...` の行が加わります。
 
 ```text
-account_token_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
+account_token_windows_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 token.user.id=S-1-5-21-1111111111-2222222222-3333333333-1002 token.user.name=PC01\cplatv1
 process_start: result=0 (CPLAT_OK)
 child_pid=4321
@@ -373,7 +373,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 20 | Whe
 `cred` 方式はトークンを取得しないため、トークンの行は出ません。期待する表示は、手順 1 で次の 2 つ、手順 2 で 3 つ目です。
 
 ```text
-process_start: result=0 (CPLAT_OK)
+process_windows_start_with_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 child_pid=5120
 exit_code=0
 ```
@@ -385,14 +385,14 @@ pc01\cplatv1 S-1-5-21-1111111111-2222222222-3333333333-1002
 ```
 
 ```text
-process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED)
+process_windows_start_with_logon: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail.domain=2 detail.code=1326
 False
 ```
 
 合否の判定は、次のとおりです。
 
-- 手順 1 が `process_start: result=0 (CPLAT_OK)` と `exit_code=0` を表示し、`m3-ok.txt` の `User Name` が `cplatv1` である。
-- 手順 2 が `process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED)` を表示し、`m3-ng.txt` が作られない (`False`)。
+- 手順 1 が `process_windows_start_with_logon: result=0 (CPLAT_OK)` と `exit_code=0` を表示し、`m3-ok.txt` の `User Name` が `cplatv1` である。
+- 手順 2 が `process_windows_start_with_logon: result=-4 (CPLAT_ERR_PERMISSION_DENIED)` を表示し、`m3-ng.txt` が作られない (`False`)。
 
 ### M4 Linux の root が、識別子から得たトークンで起動し、id コマンドの表示と一致する (Linux)
 
@@ -544,7 +544,7 @@ C:\cplatverify\m6-elevated.txt:11:Mandatory Label\High Mandatory Level    Label 
 
 ```text
 target_session=2
-session_token_open_user: result=-6 (CPLAT_ERR_NOT_FOUND) detail.domain=2 detail.code=...
+session_windows_token_open_elevated: result=-6 (CPLAT_ERR_NOT_FOUND) detail.domain=2 detail.code=...
 service_run: done result=1
 False
 ```
@@ -554,7 +554,7 @@ False
 - 手順 1 と 2 が、`session_process_start: result=0 (CPLAT_OK)` と `exit_code=0` を表示する。
 - 手順 3 で、`m6-limited.txt` が `Medium Mandatory Level` (`S-1-16-8192`)、`m6-elevated.txt` が `High Mandatory Level` (`S-1-16-12288`) を含む。
 - 手順 2 の間、UAC の確認画面が出ない。
-- 手順 4 が `session_token_open_user: result=-6 (CPLAT_ERR_NOT_FOUND)` を表示し、`m6-nonadmin.txt` が作られない (`False`)。
+- 手順 4 が `session_windows_token_open_elevated: result=-6 (CPLAT_ERR_NOT_FOUND)` を表示し、`m6-nonadmin.txt` が作られない (`False`)。
 
 ### M7 別のローカル ユーザーのメモ帳を、ログイン中のユーザーの画面に表示する (Windows)
 
@@ -575,7 +575,7 @@ False
     tasklist /v /fi "imagename eq notepad.exe"
     ```
 
-3. セッション向けでないトークン (`cplat_account_token_logon()`) を渡します。
+3. セッション向けでないトークン (`cplat_account_token_windows_logon()`) を渡します。
 
     ```powershell
     Invoke-Verify 'sstart','account-logon','--user','cplatv1','--password','Cplat-Verify-1','--session','1','--wait','0','--stdio','null','--','C:\Windows\System32\notepad.exe'
@@ -586,20 +586,20 @@ False
 
 ```text
 target_session=1
-session_token_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
+session_windows_token_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 token.user.id=S-1-5-21-1111111111-2222222222-3333333333-1002 token.user.name=PC01\cplatv1
 session_process_start: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 child_pid=7001
 ```
 
-手順 2 の方式は、1 行目の `session_token_logon` が `session_token_from_id` になります。  
+手順 2 の方式は、1 行目の `session_windows_token_logon` が `session_windows_token_from_id` になります。  
 `tasklist /v` は、`Session#` が `1`、`User Name` が `PC01\cplatv1` のメモ帳の行を表示します。
 
 手順 3 は、次の形です。
 
 ```text
 target_session=1
-account_token_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
+account_token_windows_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 token.user.id=S-1-5-21-1111111111-2222222222-3333333333-1002 token.user.name=PC01\cplatv1
 session_process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail.domain=0 detail.code=0
 ```
@@ -898,12 +898,18 @@ Table: 結果の記録の様式
 #include <cplat/account/account.h>
 #include <cplat/account/account_token.h>
 #include <cplat/base/error.h>
+#include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/runtime/process.h>
 #include <cplat/service/service.h>
 #include <cplat/session/session.h>
 #include <cplat/session/session_id.h>
+#if defined(PLATFORM_WINDOWS)
+    #include <cplat/account/account_token_windows.h>
+    #include <cplat/runtime/process_windows.h>
+    #include <cplat/session/session_windows.h>
+#endif /* PLATFORM_WINDOWS */
 
 #define MAX_ENV          16
 #define MAX_SESSIONS     64
@@ -1198,18 +1204,19 @@ static int cmd_start(const options *o)
         return 2;
     }
     fill_process_options(&po, o);
-    if (o->load_env != 0)
-    {
-        po.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
-    }
 
     if (strcmp(o->mode, "logon") == 0)
     {
-        r = cplat_account_token_logon(o->user, o->password != NULL ? o->password : "", &token, &detail);
-        if (report("account_token_logon", r, &detail) != CPLAT_OK)
+#if defined(PLATFORM_WINDOWS)
+        r = cplat_account_token_windows_logon(o->user, o->password != NULL ? o->password : "", &token, &detail);
+        if (report("account_token_windows_logon", r, &detail) != CPLAT_OK)
         {
             return 1;
         }
+#else
+        printf("account_token_windows_logon: unsupported on this platform\n");
+        return 1;
+#endif /* PLATFORM_WINDOWS */
     }
     else if (strcmp(o->mode, "from-id") == 0)
     {
@@ -1225,9 +1232,22 @@ static int cmd_start(const options *o)
     }
     else if (strcmp(o->mode, "cred") == 0)
     {
-        po.identity.kind = CPLAT_PROCESS_IDENTITY_CREDENTIAL;
-        po.identity.name = o->user;
-        po.identity.password = o->password != NULL ? o->password : "";
+#if defined(PLATFORM_WINDOWS)
+        cplat_process_windows_logon_options lo;
+
+        memset(&lo, 0, sizeof(lo));
+        lo.name = o->user;
+        lo.password = o->password != NULL ? o->password : "";
+        lo.flags = o->load_env != 0 ? CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE : 0U;
+        lo.process = po;
+
+        r = cplat_process_windows_start_with_logon(&lo, &child, &detail);
+        report("process_windows_start_with_logon", r, &detail);
+        return finish_child(r, child, o);
+#else
+        printf("process_windows_start_with_logon: unsupported on this platform\n");
+        return 1;
+#endif /* PLATFORM_WINDOWS */
     }
     else
     {
@@ -1237,8 +1257,11 @@ static int cmd_start(const options *o)
     if (token != NULL)
     {
         print_token_user(token);
-        po.identity.kind = CPLAT_PROCESS_IDENTITY_TOKEN;
         po.identity.token = token;
+        if (o->load_env != 0)
+        {
+            po.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
+        }
     }
 
     r = cplat_process_start(&po, &child);
@@ -1285,46 +1308,73 @@ static int cmd_sstart(const options *o)
 
     if (strcmp(o->mode, "open-user") == 0)
     {
-        cplat_session_token_elevation elevation = CPLAT_SESSION_TOKEN_ELEVATION_LIMITED;
-
         if (o->elevation != NULL && strcmp(o->elevation, "elevated") == 0)
         {
-            elevation = CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED;
-        }
-        r = cplat_session_token_open_user(&session_id, elevation, &token, &detail);
-        if (report("session_token_open_user", r, &detail) != CPLAT_OK)
-        {
+#if defined(PLATFORM_WINDOWS)
+            r = cplat_session_windows_token_open_elevated(&session_id, &token, &detail);
+            if (report("session_windows_token_open_elevated", r, &detail) != CPLAT_OK)
+            {
+                return 1;
+            }
+#else
+            printf("session_windows_token_open_elevated: unsupported on this platform\n");
             return 1;
+#endif /* PLATFORM_WINDOWS */
+        }
+        else
+        {
+            r = cplat_session_token_open_user(&session_id, &token, &detail);
+            if (report("session_token_open_user", r, &detail) != CPLAT_OK)
+            {
+                return 1;
+            }
         }
     }
     else if (strcmp(o->mode, "logon") == 0)
     {
-        r = cplat_session_token_logon(&session_id, o->user, o->password != NULL ? o->password : "", &token, &detail);
-        if (report("session_token_logon", r, &detail) != CPLAT_OK)
+#if defined(PLATFORM_WINDOWS)
+        r = cplat_session_windows_token_logon(&session_id, o->user, o->password != NULL ? o->password : "", &token,
+                                              &detail);
+        if (report("session_windows_token_logon", r, &detail) != CPLAT_OK)
         {
             return 1;
         }
+#else
+        printf("session_windows_token_logon: unsupported on this platform\n");
+        return 1;
+#endif /* PLATFORM_WINDOWS */
     }
     else if (strcmp(o->mode, "from-id") == 0)
     {
+#if defined(PLATFORM_WINDOWS)
         if (lookup_user_id(o->user, &id) != CPLAT_OK)
         {
             return 1;
         }
-        r = cplat_session_token_from_id(&session_id, &id, &token, &detail);
-        if (report("session_token_from_id", r, &detail) != CPLAT_OK)
+        r = cplat_session_windows_token_from_id(&session_id, &id, &token, &detail);
+        if (report("session_windows_token_from_id", r, &detail) != CPLAT_OK)
         {
             return 1;
         }
+#else
+        (void)id;
+        printf("session_windows_token_from_id: unsupported on this platform\n");
+        return 1;
+#endif /* PLATFORM_WINDOWS */
     }
     else if (strcmp(o->mode, "account-logon") == 0)
     {
+#if defined(PLATFORM_WINDOWS)
         /* セッション向けでないトークン。cplat_session_process_start() が拒否することを確かめる。 */
-        r = cplat_account_token_logon(o->user, o->password != NULL ? o->password : "", &token, &detail);
-        if (report("account_token_logon", r, &detail) != CPLAT_OK)
+        r = cplat_account_token_windows_logon(o->user, o->password != NULL ? o->password : "", &token, &detail);
+        if (report("account_token_windows_logon", r, &detail) != CPLAT_OK)
         {
             return 1;
         }
+#else
+        printf("account_token_windows_logon: unsupported on this platform\n");
+        return 1;
+#endif /* PLATFORM_WINDOWS */
     }
     else
     {

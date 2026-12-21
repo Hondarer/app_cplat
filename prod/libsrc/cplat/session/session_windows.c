@@ -33,6 +33,7 @@
     #include <cplat/runtime/process_internal.h>
     #include <cplat/session/session.h>
     #include <cplat/session/session_id.h>
+    #include <cplat/session/session_windows.h>
 
     /* WTS の関数は Wtsapi32.lib に含まれる。 */
     #if defined(COMPILER_MSVC)
@@ -157,8 +158,7 @@ static int session_windows_adopt_bound_token(HANDLE handle, const cplat_session_
 static int session_windows_query_user_token(DWORD session_number, HANDLE *handle_out, cplat_error *detail_out);
 
 /**
- *  @brief          昇格の指定に従い、WTSQueryUserToken() が返したトークンを昇格版へ置き換えます。
- *  @param[in]      elevation  昇格の指定。
+ *  @brief          WTSQueryUserToken() が返したトークンを昇格版へ置き換えます。
  *  @param[in,out]  handle     対象のトークンのハンドル。置き換えた場合は閉じます。
  *  @param[out]     handle_out 返すハンドルの格納先。成功した場合だけ書き換えます。
  *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
@@ -166,8 +166,7 @@ static int session_windows_query_user_token(DWORD session_number, HANDLE *handle
  *
  *  失敗した場合は、@p handle を閉じます。
  */
-static int session_windows_select_elevation(cplat_session_token_elevation elevation, HANDLE handle, HANDLE *handle_out,
-                                            cplat_error *detail_out);
+static int session_windows_select_elevation(HANDLE handle, HANDLE *handle_out, cplat_error *detail_out);
 
 /**
  *  @brief          対象のセッションのログオン SID を得ます。
@@ -275,16 +274,14 @@ int cplat_session_get_active_console(cplat_session_id *session_id_out, cplat_err
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_session_token_open_user(const cplat_session_id *session_id, const cplat_session_token_elevation elevation,
-                                  cplat_account_token **token_out, cplat_error *detail_out)
+int cplat_session_token_open_user(const cplat_session_id *session_id, cplat_account_token **token_out,
+                                  cplat_error *detail_out)
 {
     DWORD session_number = 0;
     HANDLE queried = NULL;
-    HANDLE selected = NULL;
     int ret;
 
-    if (token_out == NULL || session_windows_parse_session_number(session_id, &session_number) == 0 ||
-        (elevation != CPLAT_SESSION_TOKEN_ELEVATION_LIMITED && elevation != CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED))
+    if (token_out == NULL || session_windows_parse_session_number(session_id, &session_number) == 0)
     {
         cplat_internal_error_record_success(detail_out);
 
@@ -299,7 +296,35 @@ int cplat_session_token_open_user(const cplat_session_id *session_id, const cpla
         return ret;
     }
 
-    ret = session_windows_select_elevation(elevation, queried, &selected, detail_out);
+    return session_windows_adopt_bound_token(queried, session_id, token_out, detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_session_windows_token_open_elevated(const cplat_session_id *session_id, cplat_account_token **token_out,
+                                              cplat_error *detail_out)
+{
+    DWORD session_number = 0;
+    HANDLE queried = NULL;
+    HANDLE selected = NULL;
+    int ret;
+
+    if (token_out == NULL || session_windows_parse_session_number(session_id, &session_number) == 0)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    *token_out = NULL;
+
+    ret = session_windows_query_user_token(session_number, &queried, detail_out);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    ret = session_windows_select_elevation(queried, &selected, detail_out);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -310,8 +335,8 @@ int cplat_session_token_open_user(const cplat_session_id *session_id, const cpla
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_session_token_logon(const cplat_session_id *session_id, const char *name, const char *password,
-                              cplat_account_token **token_out, cplat_error *detail_out)
+int cplat_session_windows_token_logon(const cplat_session_id *session_id, const char *name, const char *password,
+                                      cplat_account_token **token_out, cplat_error *detail_out)
 {
     session_windows_logon_sid_buffer logon_sid;
     DWORD session_number = 0;
@@ -352,8 +377,8 @@ int cplat_session_token_logon(const cplat_session_id *session_id, const char *na
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_session_token_from_id(const cplat_session_id *session_id, const cplat_account_id *id,
-                                cplat_account_token **token_out, cplat_error *detail_out)
+int cplat_session_windows_token_from_id(const cplat_session_id *session_id, const cplat_account_id *id,
+                                        cplat_account_token **token_out, cplat_error *detail_out)
 {
     session_windows_logon_sid_buffer logon_sid;
     DWORD session_number = 0;
@@ -390,7 +415,7 @@ int cplat_session_token_from_id(const cplat_session_id *session_id, const cplat_
 int cplat_session_process_start(const cplat_session_process_options *options, cplat_process **process_out,
                                 cplat_error *detail_out)
 {
-    static const cplat_process_identity zero_identity = {(cplat_process_identity_kind)0};
+    static const cplat_process_identity zero_identity = {0};
     cplat_internal_process_launch launch = {NULL, 0, 0, NULL, NULL};
     DWORD session_number = 0UL;
     DWORD token_session_number = 0UL;
@@ -743,8 +768,7 @@ static int session_windows_query_user_token(const DWORD session_number, HANDLE *
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int session_windows_select_elevation(const cplat_session_token_elevation elevation, HANDLE handle,
-                                            HANDLE *handle_out, cplat_error *detail_out)
+static int session_windows_select_elevation(HANDLE handle, HANDLE *handle_out, cplat_error *detail_out)
 {
     TOKEN_ELEVATION_TYPE elevation_type = TokenElevationTypeDefault;
     TOKEN_LINKED_TOKEN linked;
@@ -761,8 +785,8 @@ static int session_windows_select_elevation(const cplat_session_token_elevation 
         return cplat_internal_error_report_windows_error(detail_out, error_code);
     }
 
-    /* LIMITED の指定と、すでに昇格しているトークンは、そのまま返す。 */
-    if (elevation == CPLAT_SESSION_TOKEN_ELEVATION_LIMITED || elevation_type == TokenElevationTypeFull)
+    /* すでに昇格しているトークンは、そのまま返す。 */
+    if (elevation_type == TokenElevationTypeFull)
     {
         *handle_out = handle;
 

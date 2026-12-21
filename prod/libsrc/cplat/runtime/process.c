@@ -63,6 +63,7 @@ extern char **environ;
     #include <cplat/base/windows_sdk.h>
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/memory_lock.h>
+    #include <cplat/runtime/process_windows.h>
     #include <cplat/win32/win32.h>
     #include <userenv.h>
     #include <wchar.h>
@@ -239,13 +240,12 @@ struct process_credential_name
 static int has_valid_argv(char *const *argv);
 
 /**
- *  @brief          起動ユーザーの指定が、指定方法に対応する項目だけを持つかを検証します。
+ *  @brief          起動ユーザーの指定が、有効な組み合わせかを検証します。
  *  @param[in]      identity 検証する起動ユーザーの指定。
  *  @return         有効なら `CPLAT_OK`、そうでなければ `CPLAT_ERR_INVALID_ARGUMENT` を返します。
  *
- *  `kind` が未定義、`flags` に未定義のビットがある、TOKEN で `token` が NULL、
- *  CREDENTIAL で `name` が NULL または空、`password` が NULL、
- *  指定方法に対応しない項目が 0 または NULL でない場合を不正とします。
+ *  `flags` に未定義のビットがある、`token` が NULL なのに `flags` が 0 でない、`pad` が 0 でない場合を
+ *  不正とします。
  */
 static int validate_identity(const cplat_process_identity *identity);
 
@@ -841,19 +841,6 @@ static int convert_credential_part(const char *text, const size_t len, wchar_t *
  *  @param[in,out]  parts 解放する結果。解放後は両方を NULL にします。
  */
 static void free_credential_name(struct process_credential_name *parts);
-
-/**
- *  @brief          `CreateProcessWithLogonW` で、資格情報で指定したユーザーの子プロセスを起動します。
- *  @param[in]      options     起動オプション。`identity` が CREDENTIAL であること。
- *  @param[out]     process_out 起動したプロセス ハンドルの格納先。
- *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
- *
- *  コマンド ラインが 1024 文字 (終端を除く) を超える場合は、`CPLAT_ERR_LIMIT_EXCEEDED` を返します。
- *  継承するハンドルの一覧を受け取らないため、`STARTUPINFOW` と `STARTF_USESTDHANDLES` だけを渡します。
- *  パスワードを含む領域は、解放の前に `cplat_secure_zero()` で消去します。
- *  see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw
- */
-static int start_with_credential(const cplat_process_options *options, cplat_process **process_out);
 #endif /* PLATFORM_ */
 #if defined(PLATFORM_LINUX)
 /**
@@ -1530,6 +1517,158 @@ int cplat_process_run_shell_sync(const char *command, const cplat_process_option
     return run_sync_managed(&shell_options, timeout, exit_code_out, command);
 }
 
+#if defined(PLATFORM_WINDOWS)
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_process_windows_start_with_logon(const cplat_process_windows_logon_options *options,
+                                           cplat_process **process_out, cplat_error *detail_out)
+{
+    static const cplat_process_identity zero_identity = {0};
+    struct process_credential_name name_parts = {NULL, NULL};
+    struct process_start_resources res = {0};
+    wchar_t *password = NULL;
+    STARTUPINFOW startup = {0};
+    PROCESS_INFORMATION process_info = {0};
+    cplat_process *new_process;
+    DWORD logon_flags = 0U;
+    DWORD error_code;
+    int ret;
+
+    if (options == NULL || process_out == NULL || options->name == NULL || options->name[0] == '\0' ||
+        options->password == NULL || options->pad != 0U ||
+        (options->flags & ~CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE) != 0U ||
+        has_valid_argv(options->process.argv) == 0 ||
+        memcmp(&options->process.identity, &zero_identity, sizeof(zero_identity)) != 0)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    ret = validate_managed_options(&options->process, 0);
+    if (ret != CPLAT_OK)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return ret;
+    }
+
+    /* CreateProcessWithLogonW の経路は、起動と同時にジョブへ入れられないため、子孫の管理と組み合わせない。 */
+    if (options->process.termination_scope == CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return CPLAT_ERR_UNSUPPORTED;
+    }
+
+    *process_out = NULL;
+
+    ret = split_credential_name(options->name, &name_parts);
+    if (ret != CPLAT_OK)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return ret;
+    }
+
+    ret = cplat_utf8_to_wstr_alloc(&password, options->password);
+    if (ret != CPLAT_OK)
+    {
+        free_credential_name(&name_parts);
+        cplat_internal_error_record_success(detail_out);
+
+        return ret;
+    }
+
+    ret = build_launch_command_line(&options->process, NULL, &res);
+    if (ret != CPLAT_OK)
+    {
+        cplat_internal_error_record_success(detail_out);
+        goto out_release_resources;
+    }
+
+    if (wcslen(res.command_line) > PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN)
+    {
+        cplat_internal_error_record_success(detail_out);
+        ret = CPLAT_ERR_LIMIT_EXCEEDED;
+        goto out_release_resources;
+    }
+
+    /* 環境変数の上書きがない場合は、環境に NULL を渡して親の環境を継承する。 */
+    if (options->process.env_overrides != NULL)
+    {
+        ret = build_environment_block(&res.environment_block, NULL, options->process.env_overrides);
+        if (ret != CPLAT_OK)
+        {
+            cplat_internal_error_record_success(detail_out);
+            goto out_release_resources;
+        }
+    }
+
+    ret = prepare_working_directory_and_stdio(&options->process, NULL, &res);
+    if (ret != CPLAT_OK)
+    {
+        cplat_internal_error_record_success(detail_out);
+        goto out_release_resources;
+    }
+
+    if ((options->flags & CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE) != 0U)
+    {
+        logon_flags = LOGON_WITH_PROFILE;
+    }
+
+    startup.cb = (DWORD)sizeof(startup);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
+    startup.hStdOutput = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
+    startup.hStdError = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
+
+    if (!CreateProcessWithLogonW(name_parts.user, name_parts.domain, password, logon_flags, res.application_name,
+                                 res.command_line, CREATE_UNICODE_ENVIRONMENT, res.environment_block,
+                                 res.working_directory, &startup, &process_info))
+    {
+        error_code = GetLastError();
+
+        /* 資格情報の誤りは ERROR_LOGON_FAILURE で返る。cplat では PERMISSION_DENIED として扱う。 */
+        if (error_code == ERROR_LOGON_FAILURE)
+        {
+            ret = cplat_internal_error_report_windows_error_as(detail_out, error_code, CPLAT_ERR_PERMISSION_DENIED);
+        }
+        else
+        {
+            ret = cplat_internal_error_report_windows_error(detail_out, error_code);
+        }
+
+        goto out_release_resources;
+    }
+
+    /* スレッド ハンドルは使わず、閉じられなくても起動は成立しているため、戻り値は明示的に破棄する。 */
+    (void)CloseHandle(process_info.hThread);
+    new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
+    if (new_process == NULL)
+    {
+        (void)CloseHandle(process_info.hProcess); /* 確保の失敗を返す後始末のため、戻り値は明示的に破棄する */
+        cplat_internal_error_record_success(detail_out);
+        ret = CPLAT_ERR_UNKNOWN;
+        goto out_release_resources;
+    }
+
+    new_process->process = process_info.hProcess;
+    new_process->process_id = process_info.dwProcessId;
+    *process_out = new_process;
+    ret = cplat_internal_error_report_success(detail_out);
+
+out_release_resources:
+    /* パスワードを含む領域は、解放の前に消去する。 */
+    cplat_secure_zero(password, (wcslen(password) + 1U) * sizeof(wchar_t));
+    cplat_free(password);
+    free_credential_name(&name_parts);
+    release_process_start_resources(&res);
+
+    return ret;
+}
+#endif /* PLATFORM_WINDOWS */
+
 /* Doxygen コメントは、宣言に記載 */
 
 static int has_valid_argv(char *const *argv)
@@ -1556,45 +1695,17 @@ static int has_valid_argv(char *const *argv)
 
 static int validate_identity(const cplat_process_identity *identity)
 {
-    const int kind = (int)identity->kind;
-
-    if ((identity->flags & ~CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U)
+    if (identity->pad != 0U || (identity->flags & ~CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (kind == (int)CPLAT_PROCESS_IDENTITY_CURRENT)
+    if (identity->token == NULL && identity->flags != 0U)
     {
-        if (identity->flags != 0U || identity->token != NULL || identity->name != NULL || identity->password != NULL)
-        {
-            return CPLAT_ERR_INVALID_ARGUMENT;
-        }
-
-        return CPLAT_OK;
+        return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (kind == (int)CPLAT_PROCESS_IDENTITY_TOKEN)
-    {
-        if (identity->token == NULL || identity->name != NULL || identity->password != NULL)
-        {
-            return CPLAT_ERR_INVALID_ARGUMENT;
-        }
-
-        return CPLAT_OK;
-    }
-
-    if (kind == (int)CPLAT_PROCESS_IDENTITY_CREDENTIAL)
-    {
-        if (identity->token != NULL || identity->name == NULL || identity->name[0] == '\0' ||
-            identity->password == NULL)
-        {
-            return CPLAT_ERR_INVALID_ARGUMENT;
-        }
-
-        return CPLAT_OK;
-    }
-
-    return CPLAT_ERR_INVALID_ARGUMENT;
+    return CPLAT_OK;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -3721,116 +3832,6 @@ static void free_credential_name(struct process_credential_name *parts)
     parts->user = NULL;
     parts->domain = NULL;
 }
-
-/* Doxygen コメントは、宣言に記載 */
-
-static int start_with_credential(const cplat_process_options *options, cplat_process **process_out)
-{
-    struct process_credential_name name_parts = {NULL, NULL};
-    struct process_start_resources res = {0};
-    wchar_t *password = NULL;
-    STARTUPINFOW startup = {0};
-    PROCESS_INFORMATION process_info = {0};
-    cplat_process *new_process;
-    DWORD logon_flags = 0U;
-    DWORD error_code;
-    int ret;
-
-    ret = split_credential_name(options->identity.name, &name_parts);
-    if (ret != CPLAT_OK)
-    {
-        return ret;
-    }
-
-    ret = cplat_utf8_to_wstr_alloc(&password, options->identity.password);
-    if (ret != CPLAT_OK)
-    {
-        free_credential_name(&name_parts);
-        return ret;
-    }
-
-    ret = build_launch_command_line(options, NULL, &res);
-    if (ret != CPLAT_OK)
-    {
-        goto out_release_resources;
-    }
-
-    if (wcslen(res.command_line) > PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN)
-    {
-        ret = CPLAT_ERR_LIMIT_EXCEEDED;
-        goto out_release_resources;
-    }
-
-    /* 環境変数の上書きがない場合は、環境に NULL を渡して親の環境を継承する。 */
-    if (options->env_overrides != NULL)
-    {
-        ret = build_environment_block(&res.environment_block, NULL, options->env_overrides);
-        if (ret != CPLAT_OK)
-        {
-            goto out_release_resources;
-        }
-    }
-
-    ret = prepare_working_directory_and_stdio(options, NULL, &res);
-    if (ret != CPLAT_OK)
-    {
-        goto out_release_resources;
-    }
-
-    if ((options->identity.flags & CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U)
-    {
-        logon_flags = LOGON_WITH_PROFILE;
-    }
-
-    startup.cb = (DWORD)sizeof(startup);
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdInput = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
-    startup.hStdOutput = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
-    startup.hStdError = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
-
-    if (!CreateProcessWithLogonW(name_parts.user, name_parts.domain, password, logon_flags, res.application_name,
-                                 res.command_line, CREATE_UNICODE_ENVIRONMENT, res.environment_block,
-                                 res.working_directory, &startup, &process_info))
-    {
-        error_code = GetLastError();
-
-        /* 資格情報の誤りは ERROR_LOGON_FAILURE で返る。cplat では PERMISSION_DENIED として扱う。 */
-        if (error_code == ERROR_LOGON_FAILURE)
-        {
-            ret = cplat_internal_error_report_windows_error_as(NULL, error_code, CPLAT_ERR_PERMISSION_DENIED);
-        }
-        else
-        {
-            ret = cplat_internal_error_report_windows_error(NULL, error_code);
-        }
-
-        goto out_release_resources;
-    }
-
-    /* スレッド ハンドルは使わず、閉じられなくても起動は成立しているため、戻り値は明示的に破棄する。 */
-    (void)CloseHandle(process_info.hThread);
-    new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
-    if (new_process == NULL)
-    {
-        (void)CloseHandle(process_info.hProcess); /* 確保の失敗を返す後始末のため、戻り値は明示的に破棄する */
-        ret = CPLAT_ERR_UNKNOWN;
-        goto out_release_resources;
-    }
-
-    new_process->process = process_info.hProcess;
-    new_process->process_id = process_info.dwProcessId;
-    *process_out = new_process;
-    ret = CPLAT_OK;
-
-out_release_resources:
-    /* パスワードを含む領域は、解放の前に消去する。 */
-    cplat_secure_zero(password, (wcslen(password) + 1U) * sizeof(wchar_t));
-    cplat_free(password);
-    free_credential_name(&name_parts);
-    release_process_start_resources(&res);
-
-    return ret;
-}
 #endif /* PLATFORM_ */
 
 /* Doxygen コメントは、宣言に記載 */
@@ -4224,21 +4225,6 @@ static int start_with_options(const cplat_process_options *options, const char *
     }
 
     *process_out = NULL;
-
-    if (options->identity.kind == CPLAT_PROCESS_IDENTITY_CREDENTIAL)
-    {
-#if defined(PLATFORM_WINDOWS)
-        /* CreateProcessWithLogonW の経路は、起動と同時にジョブへ入れられないため、子孫の管理と組み合わせない。 */
-        if (options->termination_scope == CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS || shell_command != NULL)
-        {
-            return CPLAT_ERR_UNSUPPORTED;
-        }
-
-        return start_with_credential(options, process_out);
-#else
-        return CPLAT_ERR_UNSUPPORTED;
-#endif /* PLATFORM_ */
-    }
 
     launch.token = options->identity.token;
     launch.load_user_environment = (options->identity.flags & CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U;

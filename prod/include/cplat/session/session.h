@@ -11,8 +11,13 @@
  *  セッション上でのプロセスの起動を提供します。
  *
  *  @par            セッション向けのトークン
- *  `cplat_session_token_*` が返すトークンは、対象のセッション向けの印 (セッション番号) を持ちます。\n
- *  @ref cplat_session_process_start は、対象のセッション向けでないトークンを受け付けません。
+ *  @ref cplat_session_token_open_user と、Windows 専用の `<cplat/session/session_windows.h>` に宣言する
+ *  3 関数 (`cplat_session_windows_token_logon()`、`cplat_session_windows_token_from_id()`、
+ *  `cplat_session_windows_token_open_elevated()`) が返すトークンは、対象のセッション向けの印 (セッション番号) を
+ *  持ちます。\n
+ *  @ref cplat_session_process_start は、対象のセッション向けでないトークン (`cplat_account_token_*` で得たものや
+ *  別のセッション向けのもの) を受け付けません。\n
+ *  Windows でセッション向けのトークンを取得するには、呼び出し元に `SeTcbPrivilege` が必要です。
  *
  *  @par            セキュリティ上の注意
  *  別ユーザーのプロセスがデスクトップに描画している間、同じデスクトップのプロセスの間の分離は弱くなります。\n
@@ -78,15 +83,6 @@ extern "C"
         cplat_account_id user;       /**< ログイン中のユーザー。いない場合は kind が NONE。 */
     } cplat_session_info;
 
-    /** @brief セッションのユーザーのトークンの昇格の指定。 */
-    typedef enum cplat_session_token_elevation
-    {
-        CPLAT_SESSION_TOKEN_ELEVATION_LIMITED = 1, /**< セッションのユーザーの通常のトークン。 */
-        CPLAT_SESSION_TOKEN_ELEVATION_ELEVATED = 2 /**< 管理者権限へ昇格したトークン (Windows の UAC)。 */
-    } cplat_session_token_elevation;
-    static_assert(sizeof(cplat_session_token_elevation) == sizeof(int),
-                  "cplat_session_token_elevation must be int-sized");
-
 /** @brief 起動先のユーザーのプロファイルと環境変数を用意しない。 */
 #define CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT 0x00000001U
 
@@ -97,10 +93,10 @@ extern "C"
         unsigned int flags;          /**< CPLAT_SESSION_PROCESS_FLAG_* の論理和。 */
         unsigned int pad;            /**< アラインメントを明示するパディング。0 を指定する。 */
         const cplat_account_token
-            *token;          /**< 起動するユーザーのトークン。cplat_session_token_* で同じセッション向けに得たもの。 */
+            *token;          /**< 起動するユーザーのトークン。対象のセッション向けに取得したもの。 */
         const char *desktop; /**< Windows: デスクトップ名。NULL は "winsta0\\default"。Linux: NULL を指定する。 */
         cplat_process_options
-            process; /**< 引数、環境変数、作業ディレクトリ、標準入出力。identity はゼロのままにする。 */
+            process; /**< 引数、環境変数、作業ディレクトリ、標準入出力。identity 全体はゼロのままにする。 */
     } cplat_session_process_options;
 
     /**
@@ -169,102 +165,35 @@ extern "C"
                                                                 cplat_error *detail_out);
 
     /**
-     *  @brief          セッションのユーザーのトークンを取得します。
+     *  @brief          セッションにログイン中のユーザーの通常のトークンを取得します。
      *  @param[in]      session_id  対象のセッション。NULL を渡してはなりません。
-     *  @param[in]      elevation   昇格の指定。
      *  @param[out]     token_out   トークンの格納先。NULL を渡してはなりません。
      *                              検証の後、処理を始める前に NULL を格納します。
      *                              成功した場合は、@ref cplat_account_token_dispose で破棄してください。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNSUPPORTED 、
-     *                  @ref CPLAT_ERR_NOT_FOUND 、@ref CPLAT_ERR_PERMISSION_DENIED 、
-     *                  その他の OS の失敗に対応する結果コードのいずれかを返します。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_NOT_FOUND 、
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
+     *                  いずれかを返します。
      *
-     *  @p session_id が NULL・空・形式不正、@p token_out が NULL、@p elevation が未定義の場合は
-     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @p session_id が NULL・空・形式不正、@p token_out が NULL の場合は
+     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  Windows で昇格したトークンを取得する場合は、`<cplat/session/session_windows.h>` の
+     *  `cplat_session_windows_token_open_elevated()` を使用してください。
      *
      *  @par            OS の差
-     *  - Linux: LIMITED は、セッションのユーザーのトークンに、セッションの環境変数を持たせて返します。
-     *    ELEVATED は @ref CPLAT_ERR_UNSUPPORTED です。
-     *  - Windows: `WTSQueryUserToken()` で得ます。ELEVATED は、UAC で権限を絞ったトークンの
-     *    昇格版を主トークンにして返します。
+     *  - Linux: セッションのユーザーのトークンに、セッションの環境変数を持たせて返します。
+     *  - Windows: `WTSQueryUserToken()` で得たトークンをそのまま返します。
      *
      *  @par            必要な権限
-     *  - Windows: 呼び出し元に `SeTcbPrivilege` が必要です。
-     *    ELEVATED のトークンで起動したプロセスは、UAC の確認画面なしで管理者権限になります。
+     *  - Windows: 呼び出し元に `SeTcbPrivilege` が必要です (LocalSystem のサービスなど)。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
     CPLAT_EXPORT int CPLAT_API cplat_session_token_open_user(const cplat_session_id *session_id,
-                                                             cplat_session_token_elevation elevation,
                                                              cplat_account_token **token_out, cplat_error *detail_out);
-
-    /**
-     *  @brief          名前とパスワードでログオンし、セッション向けのトークンを取得します。
-     *  @param[in]      session_id  対象のセッション。NULL を渡してはなりません。
-     *  @param[in]      name        アカウントの名前 (UTF-8)。NULL および空文字は渡してはなりません。
-     *  @param[in]      password    パスワード (UTF-8)。NULL を渡してはなりません。
-     *  @param[out]     token_out   トークンの格納先。NULL を渡してはなりません。
-     *                              検証の後、処理を始める前に NULL を格納します。
-     *                              成功した場合は、@ref cplat_account_token_dispose で破棄してください。
-     *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
-     *                  エラー詳細を設定せず、返却しません。
-     *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNSUPPORTED 、
-     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
-     *                  いずれかを返します。
-     *
-     *  引数が NULL または空の場合、@p session_id が形式不正の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *
-     *  @par            OS の差
-     *  - Linux: @ref CPLAT_ERR_UNSUPPORTED を返します。
-     *  - Windows: 対象のセッションのログオン SID を加えたトークンを、パスワードによるログオンで得ます。
-     *
-     *  @par            必要な権限
-     *  - Windows: 呼び出し元に `SeTcbPrivilege` が必要です。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_session_token_logon(const cplat_session_id *session_id, const char *name,
-                                                         const char *password, cplat_account_token **token_out,
-                                                         cplat_error *detail_out);
-
-    /**
-     *  @brief          ユーザーの識別子から、パスワードなしでセッション向けのトークンを取得します。
-     *  @param[in]      session_id  対象のセッション。NULL を渡してはなりません。
-     *  @param[in]      id          ユーザーの識別子。NULL を渡してはなりません。
-     *                              @ref CPLAT_ACCOUNT_KIND_USER 以外の識別子は受け付けません。
-     *  @param[out]     token_out   トークンの格納先。NULL を渡してはなりません。
-     *                              検証の後、処理を始める前に NULL を格納します。
-     *                              成功した場合は、@ref cplat_account_token_dispose で破棄してください。
-     *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
-     *                  エラー詳細を設定せず、返却しません。
-     *                  NULL 以外を指定した場合、成功時は空の値を格納します。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNSUPPORTED 、
-     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
-     *                  いずれかを返します。
-     *
-     *  引数が NULL の場合、@p session_id が空または形式不正の場合、@p id の `kind` が @ref CPLAT_ACCOUNT_KIND_USER 以外の場合は、両 OS とも
-     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
-     *
-     *  @par            OS の差
-     *  - Linux: 引数の検証の後、@ref CPLAT_ERR_UNSUPPORTED を返します。
-     *  - Windows: 対象のセッションのログオン SID を加えたトークンを、S4U ログオンで得ます。
-     *    S4U ログオンの制約は @ref cplat_account_token_from_id と同じです。
-     *
-     *  @par            必要な権限
-     *  - Windows: 呼び出し元に `SeTcbPrivilege` が必要です。
-     *
-     *  @par            スレッド セーフ
-     *  本関数はスレッド セーフです。
-     */
-    CPLAT_EXPORT int CPLAT_API cplat_session_token_from_id(const cplat_session_id *session_id,
-                                                           const cplat_account_id *id, cplat_account_token **token_out,
-                                                           cplat_error *detail_out);
 
     /**
      *  @brief          セッション上でプロセスを起動します。
@@ -278,14 +207,13 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
      *                  いずれかを返します。
      *
-     *  @p options または @p process_out が NULL、`session_id` が空または形式不正、`token` が NULL、`process.identity` がゼロでない、
-     *  `pad` が 0 でない、`flags` に未定義のビットがある、Linux で `desktop` が NULL でない場合は
-     *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *  @p options または @p process_out が NULL、`session_id` が空または形式不正、`token` が NULL、
+     *  `process.identity` 全体がゼロでない、`pad` が 0 でない、`flags` に未定義のビットがある、
+     *  Linux で `desktop` が NULL でない場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
      *  対象のセッション向けでないトークン (`cplat_account_token_*` で得たもの、別のセッション向けのもの) の場合は
      *  @ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
-     *  `process.argv` の検証は @ref cplat_process_start と同じです。\n
-     *  既定では、起動先のユーザーのプロファイルと環境変数を用意します。
-     *  @ref CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT で無効にできます。
+     *  両 OS とも @ref cplat_session_token_open_user で得たトークンを使えます。
+     *  Windows では、`<cplat/session/session_windows.h>` の 3 関数で得たトークンも使えます。\n
      *
      *  @par            OS の差
      *  - Linux: トークンのユーザーへ ID を切り替え、セッションの環境変数を加えて起動します。

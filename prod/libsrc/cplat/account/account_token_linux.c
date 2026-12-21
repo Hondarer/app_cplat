@@ -77,24 +77,6 @@ static char *account_token_linux_duplicate(const char *text);
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_account_token_logon(const char *name, const char *password, cplat_account_token **token_out,
-                              cplat_error *detail_out)
-{
-    if (name == NULL || name[0] == '\0' || password == NULL || token_out == NULL)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    *token_out = NULL;
-    cplat_internal_error_record_success(detail_out);
-
-    return CPLAT_ERR_UNSUPPORTED;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
 int cplat_account_token_from_id(const cplat_account_id *id, cplat_account_token **token_out, cplat_error *detail_out)
 {
     uint32_t number = 0U;
