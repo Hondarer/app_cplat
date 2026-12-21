@@ -26,7 +26,7 @@
 | BL-001 | S7 の gdb のノンストップ モードによる確認の不成立 | 作業中摘出 | 中 | 未着手 |
 | BL-002 | S2 の start-limit-hit が systemd 239 で示されない | 作業中摘出 | 低 | 未着手 (systemd 252 でも同じ事象を確認済み。合否の指標の見直しは未着手) |
 | BL-003 | 実機でのサスペンドとシャットダウンの取り消しでのインヒビター ロックの確認 | 過去 backlog からの転記 | 低 | 対応済み (継続案件 261220-lab-vm-verification) |
-| BL-004 | Windows の SCM でのサービス基盤 API の実機確認 | 過去 backlog からの転記 | 中 | 検討中 (継続案件 261220-lab-vm-verification) |
+| BL-004 | Windows の SCM でのサービス基盤 API の実機確認 | 過去 backlog からの転記 | 中 | 完了 (継続案件 261220-lab-vm-verification) |
 | BL-005 | 長いサスペンドから戻った直後に、ウォッチドッグの期限切れでサービスが強制終了される | 継続案件での摘出 | 中 | 未着手 |
 
 ## BL-001 S7 の gdb のノンストップ モードによる確認の不成立
@@ -108,7 +108,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (`261130-cplat-service-backlog.md` の BL-001 の Windows の部分)。
 - **今回の見送り理由**: 簡易 ADR の LADR-011 により、Windows の SCM の確認はこの案件の対象外としました。管理者権限が要ります。
-- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。 2026-12-20 18:07: 継続案件 261220-lab-vm-verification ([全体管理文書](../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md)) で、cmk-lab3 (Windows の VM) で確かめることに決まりました。恒久対応案と異なり、systemd の手順書と対になる SCM の手順書を新設せず、残課題にも起票しません。手順と結果は、その案件の文書 (全体管理文書の「反映と検証の記録」) に残し、案件の完了後に past に保持します (状態: 検討中)。
+- **継続作業での経緯と対処**: 2026-12-11: 推進計画 (261211-remaining-backlog-plan) の案件 P15 に割り当てました (状態: 未着手)。 2026-12-20 17:01: 推進計画の順序を待たずに、継続案件 261220-lab-vm-verification (全体管理文書 `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md`) で、4 台の検証機での確認として検討を開始しました (状態: 検討中)。 2026-12-20 18:07: 継続案件 261220-lab-vm-verification ([全体管理文書](../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md)) で、cmk-lab3 (Windows の VM) で確かめることに決まりました。恒久対応案と異なり、systemd の手順書と対になる SCM の手順書を新設せず、残課題にも起票しません。手順と結果は、その案件の文書 (全体管理文書の「反映と検証の記録」) に残し、案件の完了後に past に保持します (状態: 検討中)。 2026-12-22 07:30: 検証機 (Windows 11 24H2) で、`service-sample.exe` の登録 (UAC の昇格を含む)、起動、停止、失敗時の動作の設定、シャットダウンの前の通知、登録の解除を実施し、すべて期待どおりでした。実際の失敗による再起動と、30 秒の猶予を使い切る場合は試していません。結果は継続案件の全体管理文書の「反映と検証の記録」にあります (状態: 完了)。
 
 ### 影響範囲とリスク
 
