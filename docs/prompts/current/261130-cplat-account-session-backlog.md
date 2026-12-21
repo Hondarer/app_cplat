@@ -30,6 +30,7 @@ Table: cplat アカウントとセッションの残課題
 | [BL-001](#bl-001-linux-での-pam-によるパスワードの検証) | Linux での PAM によるパスワードの検証 | 検討時見送り | 低 | 対策不要 (共通面に置かないと決定。継続案件 261220-cplat-account-pam-verification) |
 | [BL-002](#bl-002-実機での事前の確認-w0-と手動の検証-w14-の未実施) | 実機での事前の確認 (W0) と手動の検証 (W14) の未実施 | 作業中に判明 | 高 | 検討中 (継続案件 261220-lab-vm-verification) |
 | [BL-003](#bl-003-doxygen-のコマンド引数と句読点の規則が作業手順から漏れる) | Doxygen のコマンド引数と句読点の規則が作業手順から漏れる | 作業中に判明 | 中 | 対策済み (継続案件 261205-checker-run-workflow) |
+| [BL-004](#bl-004-windows-の名前からの識別子の取得が常に失敗する) | Windows の名前からの識別子の取得が常に失敗する | 作業中に判明 | 高 | 未着手 (継続案件 261220-lab-vm-verification の G3 で検出) |
 
 ## BL-001 Linux での PAM によるパスワードの検証
 
@@ -126,3 +127,26 @@ Table: cplat アカウントとセッションの残課題
 - 現在の `account.h` への `text_style_jp.py --dry-run` は指摘 0 件で、ほかのルールの指摘も出ません (C のヘッダーへ、余分な指摘なしで実行できます)。
 - `make doxy` の確認は、`maintain-doxygen-comment` スキルと `doxygen-comment-guideline.md` の 99 行目にすでに記載があります。案 B は、既存の記載と重なります。
 - 規範の「警告を出さない」の記載は `coding-guideline.md` の 5048 行目です。スキルの正本は `app/general/.agents/skills/maintain-doxygen-comment/SKILL.md` です。
+
+## BL-004 Windows の名前からの識別子の取得が常に失敗する
+
+### 概要と問題点
+
+- **現状の事象**: Windows の `cplat_account_lookup_name()` (`prod/libsrc/cplat/account/account_windows.c`) は、存在する名前に対しても `CPLAT_ERR_INVALID_ARGUMENT` (詳細は 0) を返します。`LookupAccountNameW()` は成功したときに `cbSid` を更新せず、入力の容量 (68) のまま返します。cplat はこの値を SID の長さとして `cplat_internal_account_id_from_sid_bytes()` へ渡すため、SID の形の検査で不一致になります。検証機 (Windows 11 24H2、ビルド 26100) で、`cmk`、`<コンピューター名>\cplatv1`、`Administrators` のいずれも `cbSid` は 68 のままで、`GetLengthSid()` は 28、28、16 でした。
+- **本来あるべき姿**: 成功の後の SID の長さを `GetLengthSid()` で求め (`IsValidSid()` で確かめてから)、名前から識別子を取得できること。単体テストの `LookupAccountNameW()` の mock が、成功時に `cbSid` を実際の長さへ書き換えない (実機の振る舞いに合わせる) こと。
+
+### 経緯と見送り理由
+
+- **摘出契機**: 継続案件 261220-lab-vm-verification の G3 で、アカウントとセッションの実機検証手順 (W14) の M1 の準備中に、Windows 側のセッションが発見しました (2026-12-21)。`cplatverify whoami` の往復の変換が FAIL になりました。
+- **今回の見送り理由**: 案件は完了済みで、検証機の案件は製品のコードを直さない定めです。修正するかどうかは、検証機の案件の Q-033 で確認しています。
+- **継続作業での経緯と対処**: 未着手。
+
+### 影響範囲とリスク
+
+- **影響対象**: Windows の `cplat_account_lookup_name()` と、それを使う利用側 (名前からユーザーやグループを指定するすべての処理)。W14 の M1 の whoami、M2 と M7 の from-id。
+- **放置した場合のリスク**: Windows で名前からアカウントを指定する機能が使えません。単体テストの mock が実機と異なる振る舞いをするため、テストでは検出されません。
+
+### 推奨される対応策
+
+- **恒久対応案**: 成功の後に `IsValidSid()` で確かめ、`GetLengthSid()` の値を SID の長さとして渡します。mock の `fill_lookup_name()` が `cbSid` を書き換えないよう直し、成功時に入力の容量が残る場合のテストを加えます。
+- **参考情報**: `prod/libsrc/cplat/account/account_windows.c` の `LookupAccountNameW()` の呼び出しと `cplat_internal_account_id_from_sid_bytes()` の呼び出し、`test/src/libcplatTest/account/accountWindowsTest/accountWindowsTest.cc` の `fill_lookup_name()`。
