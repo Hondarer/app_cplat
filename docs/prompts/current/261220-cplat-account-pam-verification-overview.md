@@ -137,6 +137,7 @@ PAM を導入しないため、testfw の変更はありません。
 | 2026-12-21 15:12 | 4.2〜4.4 の完了と Linux の局所確認 | agy が公開ヘッダー、両 OS の実装、mock_cplat、exportTest、単体テスト、機能仕様と手順書を変えた。Linux の 6 ディレクトリが成功した (accountTokenLinuxTest 23 件、sessionLinuxTest 30 件、processTest 77 件、exportTest 2 件。内容のある .warn なし)。変更した条件は gcov で真偽の両方を通った。旧名の参照は app/ に 0 件。Windows の確認のため、CI を起動せずにコミットした (cplat 43353f97)。CI は porter の CI の完了後に起動する |
 | 2026-12-21 15:58 | Windows の局所確認の 1 回目と修正 | Windows 側のセッションの確認で、prod/libsrc/cplat、mock_cplat、accountTokenWindowsTest (27 件)、exportTest (2 件、エクスポート 691 件が期待表と一致) は成功した。Windows だけでコンパイルするテストに 2 か所の取り残しがあった (sessionWindowsTest の 1 件が旧の open_user を呼んでいた、processTest が cplat_error_get_last() を旧の形で呼んでいてコンパイル エラー)。2 か所を直して push し (cplat 916d26e9)、2 ディレクトリの再実行を依頼した |
 | 2026-12-21 16:10 | Windows の局所確認の完了 | 修正後の再実行で、sessionWindowsTest (49 件、session_windows.c の行網羅 95%) と processTest (64 件、CredentialStart* の 4 件を含む。process.c の行網羅 84%) が成功した。内容のある .warn なし。Windows/MSVC の 6 ディレクトリがすべて成功した。CI は porter の CI の完了後に起動する |
+| 2026-12-21 16:41 | CI の起動 | porter の CI の完了後に、porter の Doxygen の修正とまとめて CI を起動した (結果は次の行に記録する) |
 
 ## 反映と検証の記録
 
