@@ -154,7 +154,19 @@ int cplat_account_lookup_name(const char *name, const cplat_account_kind kind, c
         return cplat_internal_error_report_windows_error_as(detail_out, ERROR_NONE_MAPPED, CPLAT_ERR_NOT_FOUND);
     }
 
-    ret = cplat_internal_account_id_from_sid_bytes(sid, (size_t)sid_size, kind, id_out);
+    /*
+     * LookupAccountNameW() は、成功したときに cbSid を SID の長さへ更新しない (入力の容量のまま返る)。
+     * このため、SID の長さは IsValidSid() で確かめた後に GetLengthSid() で求める。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-lookupaccountnamew
+     */
+    if (IsValidSid((PSID)sid) == FALSE)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    ret = cplat_internal_account_id_from_sid_bytes(sid, (size_t)GetLengthSid((PSID)sid), kind, id_out);
     if (ret != CPLAT_OK)
     {
         cplat_internal_error_record_success(detail_out);

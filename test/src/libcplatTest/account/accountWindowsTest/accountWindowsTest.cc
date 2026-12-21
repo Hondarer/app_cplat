@@ -114,12 +114,15 @@ BOOL get_token_primary_group(const char *, int, const char *, HANDLE, TOKEN_INFO
     return TRUE;
 }
 
-/** LookupAccountNameW() の mock の動作。SID、ドメイン名、種別を設定して TRUE を返す。 */
+/**
+ *  LookupAccountNameW() の mock の動作。SID、ドメイン名、種別を設定して TRUE を返す。
+ *  実機と同じく、成功したときは SID の容量 (sid_size) を更新しない。
+ */
 BOOL fill_lookup_name(PSID sid, LPDWORD sid_size, LPWSTR domain, LPDWORD domain_size, PSID_NAME_USE use,
                       SID_NAME_USE sid_type, const BYTE *sid_data, size_t sid_data_size)
 {
+    (void)sid_size;
     std::memcpy(sid, sid_data, sid_data_size);
-    *sid_size = static_cast<DWORD>(sid_data_size);
     wcscpy_s(domain, *domain_size, L"HOST");
     *domain_size = 4U;
     *use = sid_type;
@@ -605,6 +608,43 @@ TEST(accountWindowsTest, lookup_name_returns_user_for_sid_type_user)
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
     EXPECT_EQ(0UL, detail.code);        // [確認_正常系] - 詳細の値が 0 であること。
+}
+
+// 不正な形の SID が返された場合に CPLAT_ERR_UNKNOWN を返すことの確認
+TEST(accountWindowsTest, lookup_name_returns_unknown_when_sid_is_invalid)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
+    NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
+    cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
+                          99UL};               // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    static const BYTE kInvalidSid[8] = {0U}; // [状態] - 版が 0 の不正な形の SID を用意する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "alice" を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - LookupAccountNameW() から、不正な形の SID と種別 SidTypeUser を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
+        .WillOnce(Invoke(
+            [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
+               LPDWORD domain_size, PSID_NAME_USE use)
+            {
+                return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeUser, kInvalidSid,
+                                        sizeof(kInvalidSid));
+            }));
+
+    // Act
+    int actual_ret = cplat_account_lookup_name(
+        "alice", CPLAT_ACCOUNT_KIND_USER, &id,
+        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_TRUE(is_filled_id(id));            // [確認_異常系] - 出力先が書き換えられていないこと。
+    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
+    EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
+    EXPECT_EQ(0UL, detail.code);        // [確認_異常系] - 詳細の値が 0 であること。
 }
 
 // SidTypeGroup を GROUP として求められることの確認
