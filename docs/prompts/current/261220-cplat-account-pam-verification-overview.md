@@ -5,7 +5,7 @@
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-backlog.md` (BL-001)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P13)。いずれも削除されている場合があります。
-下流文書: `261220-cplat-account-pam-verification-discussion.md`、`261220-cplat-account-pam-verification-lightadr.md`、`261220-cplat-account-pam-verification-design.md`、`261220-cplat-account-pam-verification-backlog.md` (未作成・削除あり)
+下流文書: `261220-cplat-account-pam-verification-discussion.md`、`261220-cplat-account-pam-verification-lightadr.md`、`261220-cplat-account-pam-verification-design.md`、`261220-cplat-account-pam-verification-backlog.md` (削除あり)
 再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。この文書と最新の検討用 Markdown、対象成果物の実態を照合し、作業 WBS の `← **CURRENT**` (並行待機時は `🔁️`) から再開します。
 -->
 
