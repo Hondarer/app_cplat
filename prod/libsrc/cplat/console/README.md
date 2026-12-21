@@ -97,12 +97,21 @@ Figure: 昇格時のコンソール引き継ぎ
 2. `AttachConsole()` 後の `CreateFileW()` が同じハンドル値を再び割り当てます。
 3. `reopen_crt_std_fd()` の `_close()` が古い値の名前で新しいハンドル (または `AttachConsole()` が作成したコンソール接続のハンドル) を閉じます。診断ログには `_open_osfhandle failed errno=9`、`unexpected fd`、`GetConsoleWindow()=0` が残り、以後の書き込みは `ERROR_INVALID_HANDLE` で失敗します。値の衝突がない回は成功していました。
 
-対策として、`cplat_console_attach_parent()` は再試行ループで `FreeConsole()` を最初に呼ぶ前に 1 回だけ `NUL` デバイスを開き、`_open_osfhandle()` と `_dup2()` で CRT の fd 0〜2 を `NUL` へ付け替えて一時 fd を閉じます。付け替え前の `stdout` / `stderr` のバッファーは `fflush()` で送り出します。`_dup2()` が一時コンソールの古いハンドルを 1 回だけ閉じるため、`AttachConsole()` 後の `reopen_crt_std_fd()` の `_close()` は自前で開いた `NUL` のハンドルだけを閉じます。
+対策として、`cplat_console_attach_parent()` は再試行ループで `FreeConsole()` を最初に呼ぶ前に 1 回だけ、CRT の fd 0〜2 を `NUL` デバイスへ付け替えます。
 
-ただし、この修正の Windows 検証機での再確認、および CRT のストリーム (`printf`、`fprintf`) 経由の個別の書き込み失敗の解消有無は未確認です。UAC 昇格後に確実に結果を表示したい場合は、`cplat_console_attach_parent()` によるコンソール再接続ではなく、`cplat_elevated_process_run_piped()` または `cplat_elevated_process_run_with_result()` (`app/cplat/prod/libsrc/cplat/runtime/README.md` 参照) を使用してください。どちらも昇格プロセスのコンソールに一切アクセスしません。前者は昇格プロセスの標準出力と標準エラー出力を名前付きパイプで、後者は結果メッセージを一時ファイル経由で、呼び出し元プロセス (常に未昇格で、自分自身の正常なコンソールを保持している) へ渡すため、コンソール再接続の不具合の影響を受けません。
+最初の修正では、`NUL` を 1 個開き、`_dup2()` で fd 0〜2 へ複製しました。しかし、検証機の反復 (3 種 × 100 回) の失敗は 70 回、72 回、67 回で、改善しませんでした。検証機での実測により、次の原因が分かりました。
+
+- 昇格したプロセスの `FreeConsole()` は、プロセスの開始時の標準ハンドルの値 (`0x6C`、`0x70`、`0x74`) を、その時点で何を指しているかに関係なく閉じます。昇格していないプロセスでは起きませんでした。
+- `_dup2()` は古いハンドルを閉じた直後に複製を作るため、`NUL` の複製が同じ値を再利用します。その複製を `FreeConsole()` が閉じ、同じ 2 重クローズが残ります。cplat を使わない確認用プログラムでは、8 回とも `NUL` のハンドルのうち 2 個が閉じられていました。
+
+現在の方式では、古いハンドルを開いたまま `CreateFileW()` で `NUL` を fd ごとに 1 個ずつ (計 3 個) 開き、元の値と重ならない値を確保します。そのうえで、fd ごとに `_close()` で古いハンドルを閉じ、`_open_osfhandle()` で同じ番号へ `NUL` を割り当て、`SetStdHandle()` で Win32 の標準ハンドルも揃えます。付け替え前の `stdout` / `stderr` のバッファーは `fflush()` で送り出します。これにより、`FreeConsole()` が元の値を閉じても `NUL` のハンドルは影響を受けず、`AttachConsole()` 後の `reopen_crt_std_fd()` の `_close()` は自前で開いた `NUL` のハンドルだけを閉じます。確認用プログラムでは、この方式で 10 回とも `NUL` のハンドルは閉じられませんでした。
+
+`FreeConsole()` の [Microsoft Learn の説明](https://learn.microsoft.com/en-us/windows/console/freeconsole) には、標準ハンドルを閉じる挙動の記載がありません。上記の挙動は検証機 (Windows 11 24H2) での実測です。
+
+この方式を組み込んだ cplat では、検証機 (Windows 11 24H2) での反復 (3 種 × 100 回) の失敗が 0 回になり、300 回のすべてで `printf` と `cplat_console_write()` の標準出力への書き込みが表示されました。ただし、ほかの版の Windows では確認していません。UAC 昇格後に確実に結果を表示したい場合は、`cplat_console_attach_parent()` によるコンソール再接続ではなく、`cplat_elevated_process_run_piped()` または `cplat_elevated_process_run_with_result()` (`app/cplat/prod/libsrc/cplat/runtime/README.md` 参照) を使用してください。どちらも昇格プロセスのコンソールに一切アクセスしません。前者は昇格プロセスの標準出力と標準エラー出力を名前付きパイプで、後者は結果メッセージを一時ファイル経由で、呼び出し元プロセス (常に未昇格で、自分自身の正常なコンソールを保持している) へ渡すため、コンソール再接続の不具合の影響を受けません。
 
 再現調査時は、環境変数 `CPLAT_CONSOLE_ATTACH_DIAG=1` を設定すると `%TEMP%/cplat_console_attach.log` へ再接続の診断ログを追記できます。  
-このログには `detach_crt_std_fd_to_nul` (失敗時の `CreateFileW` / `_open_osfhandle` / `fflush` / `_dup2`) / `FreeConsole` (戻り値と直後の `GetLastError()`) / `AttachConsole` / `GetConsoleWindow` / `CONOUT$` オープン / `SetStdHandle` / 再接続直後の `GetStdHandle` 読み戻しとの一致 / `reopen` / 終了時ドレイン (`GetStdHandle` と `GetConsoleScreenBufferInfo` の戻り値および失敗時の `GetLastError()`)、および `cplat_console_write()` における `GetStdHandle`・`WriteConsoleU`・`WriteFile` の結果と失敗時の `GetLastError()` を記録します。  
+このログには `detach_crt_std_fd_to_nul` (失敗時の `CreateFileW` / `fflush` / `_open_osfhandle` / fd の番号の不一致 / `SetStdHandle`) / `FreeConsole` (戻り値と直後の `GetLastError()`) / `AttachConsole` / `GetConsoleWindow` / `CONOUT$` オープン / `SetStdHandle` / 再接続直後の `GetStdHandle` 読み戻しとの一致 / `reopen` / 終了時ドレイン (`GetStdHandle` と `GetConsoleScreenBufferInfo` の戻り値および失敗時の `GetLastError()`)、および `cplat_console_write()` における `GetStdHandle`・`WriteConsoleU`・`WriteFile` の結果と失敗時の `GetLastError()` を記録します。  
 ログの `WriteConsoleU` と `WriteFile` の行から、どちらの呼び出しが `ERROR_INVALID_HANDLE` で失敗したかを区別できます。
 
 ### cplat_console_write

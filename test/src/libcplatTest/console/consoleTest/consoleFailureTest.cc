@@ -12,6 +12,7 @@
 
     #include <cwchar>
     #include <fstream>
+    #include <memory>
     #include <sstream>
     #include <string>
 
@@ -62,7 +63,8 @@ std::string diag_log_since(std::streamoff offset)
     return content.str();
 }
 
-constexpr int kFakeNulFd = 10;
+// NUL へ付け替える CRT の標準 fd の個数 (fd 0〜2)。
+constexpr int kStdFdCount = 3;
 
 bool is_console_device_name(LPCWSTR name)
 {
@@ -74,16 +76,49 @@ bool is_nul_device_name(LPCWSTR name)
     return name != nullptr && wcscmp(name, L"NUL") == 0;
 }
 
+// [サブ手順 名前=consoleFailureTest.StubNulDetach]
 void stub_nul_detach(NiceMock<Mock_windows> &mock_windows, NiceMock<Mock_unistd> &mock_unistd, HANDLE fake_nul)
 {
-    // [状態] - NUL デバイスの事前付け替えが実ハンドルを操作しないよう偽の値へ切り替える。
+    // fd 0〜2 に割り当てる NUL の偽のハンドル。fake_nul から 4 ずつずらした値とする。
+    const HANDLE fake_nuls[kStdFdCount] = {
+        fake_nul,
+        reinterpret_cast<HANDLE>(reinterpret_cast<uintptr_t>(fake_nul) + 4U),
+        reinterpret_cast<HANDLE>(reinterpret_cast<uintptr_t>(fake_nul) + 8U),
+    };
+    auto next_index = std::make_shared<int>(0);
+
+    // [状態] - NUL を開く CreateFileW() から、呼び出しごとに fd 0〜2 用の偽のハンドルを順に返す。
     ON_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
-        .WillByDefault(Return(fake_nul));
-    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul), _))
-        .WillByDefault(Return(kFakeNulFd));
-    ON_CALL(mock_unistd, _dup2(_, _, _, kFakeNulFd, _)).WillByDefault(Return(0));
-    ON_CALL(mock_unistd, _close(_, _, _, kFakeNulFd)).WillByDefault(Return(0));
+        .WillByDefault(
+            [fake_nuls, next_index](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD,
+                                    DWORD, HANDLE)
+            {
+                HANDLE handle = fake_nuls[*next_index % kStdFdCount];
+                (*next_index)++;
+                return handle;
+            });
+    for (int fd = 0; fd < kStdFdCount; fd++)
+    {
+        // [状態] - 付け替えの _close() が実際の標準ストリームを閉じないよう、fd 0〜2 の _close() から 0 を返す。
+        ON_CALL(mock_unistd, _close(_, _, _, fd)).WillByDefault(Return(0));
+        // [状態] - fd 0〜2 用の偽のハンドルの _open_osfhandle() から、それぞれ 0〜2 を返す。
+        ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nuls[fd]), _))
+            .WillByDefault(Return(fd));
+        // [状態] - fd 0〜2 用の偽のハンドルを指定した SetStdHandle() から TRUE を返す。
+        ON_CALL(mock_windows, SetStdHandle(_, _, _, _, fake_nuls[fd])).WillByDefault(Return(TRUE));
+    }
+
+    // 個別の期待を置くテストで、付け替えの呼び出しが想定外の呼び出しにならないようにする。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - NUL と診断ログ用の CreateFileW() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - SetStdHandle() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - _close() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - _open_osfhandle() が任意の回数呼び出されること。
 }
+// [サブ手順終了]
 
 } // namespace
 
@@ -242,7 +277,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_set_std_handle_fai
     int argc = 2;
     int attached = 0;
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -301,7 +336,7 @@ TEST_F(consoleFailureTest, attach_parent_succeeds_when_all_streams_are_reconnect
     int argc = 2;
     int attached = 0;
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -348,7 +383,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fd_mismatch)
     int argc = 2;
     int attached = 0;
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -404,7 +439,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_open_osfhandle_fai
     int argc = 2;
     int attached = 0;
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -450,7 +485,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_console_device_can
     int argc = 2;
     int attached = 0;
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -492,7 +527,7 @@ TEST_F(consoleFailureTest, attach_parent_tries_all_streams_after_one_fails)
     int argc = 2;
     int attached = 0;
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -545,7 +580,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_fileno_fails)
     int argc = 2;
     int attached = 0;
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, 4242UL))
@@ -589,7 +624,7 @@ TEST_F(consoleFailureTest, attach_parent_returns_failure_when_attach_console_nev
     int argc = 2;
     int attached = 1; // [状態] - 未接続への書き換えを確認するため 1 で初期化する。
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, FreeConsole(_, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
 
@@ -741,7 +776,7 @@ TEST_F(consoleFailureTest, attach_parent_logs_free_console_result_and_std_handle
     int argc = 2;
     int attached = 0;
 
-    stub_nul_detach(mock_windows, mock_unistd, fake_nul);
+    stub_nul_detach(mock_windows, mock_unistd, fake_nul); // [サブ手順参照 名前=consoleFailureTest.StubNulDetach]
     ON_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_console_device_name), _, _, _, _, _, _))
         .WillByDefault(
             Return(fake_console)); // [状態] - CONOUT$ と CONIN$ を開く CreateFileW() から偽のハンドルを返す。

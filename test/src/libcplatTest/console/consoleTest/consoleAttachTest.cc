@@ -161,12 +161,14 @@ class consoleAttachWindowsTest : public Test
     // [サブ手順終了]
 };
 
-// FreeConsole() より前に fd 0〜2 が NUL へ付け替えられ、FreeConsole() 後の _close() が付け替え後の fd だけを対象にすることの確認
+// NUL の 3 個の CreateFileW() が古いハンドルの _close() より前に起き、fd ごとに _close()、_open_osfhandle()、SetStdHandle() で付け替えた後に FreeConsole() が呼ばれ、FreeConsole() 後の _close() が NUL の fd だけを対象にすることの確認
 // [サブ手順参照 名前=consoleAttachWindowsTest.SetUp]
 TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_before_free_console_in_order)
 {
     // Arrange
-    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul0 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul1 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F04U));
+    HANDLE fake_nul2 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F08U));
     HANDLE fake_out = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1100U));
     HANDLE fake_err = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1200U));
     HANDLE fake_in = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1300U));
@@ -188,35 +190,56 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_before_free_console_in_
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CloseHandle() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul0))
+        .Times(0); // [Pre-Assert確認_正常系] - fd 0 へ割り当てた fake_nul0 に対して CloseHandle() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul1))
+        .Times(0); // [Pre-Assert確認_正常系] - fd 1 へ割り当てた fake_nul1 に対して CloseHandle() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul2))
+        .Times(0); // [Pre-Assert確認_正常系] - fd 2 へ割り当てた fake_nul2 に対して CloseHandle() が呼び出されないこと。
     {
         InSequence seq;
-        // [Pre-Assert確認_正常系] - NUL デバイスを開く CreateFileW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - CreateFileW() から fake_nul を返す。
+        // [Pre-Assert確認_正常系] - 古いハンドルの _close() より前に、NUL デバイスを開く CreateFileW() が 3 回呼び出されること。
+        // [Pre-Assert手順] - CreateFileW() から fake_nul0、fake_nul1、fake_nul2 を順に返す。
         EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
-            .WillOnce(Return(fake_nul));
-        // [Pre-Assert確認_正常系] - fake_nul に対する _open_osfhandle() が _O_TEXT | _O_RDWR で 1 回呼び出されること。
-        // [Pre-Assert手順] - _open_osfhandle() から kFakeNulFd を返す。
-        EXPECT_CALL(mock_unistd,
-                    _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul), _O_TEXT | _O_RDWR))
-            .WillOnce(Return(kFakeNulFd));
+            .WillOnce(Return(fake_nul0))
+            .WillOnce(Return(fake_nul1))
+            .WillOnce(Return(fake_nul2));
         // [Pre-Assert確認_正常系] - 付け替え前に stdout の fflush() が 1 回呼び出されること。
         // [Pre-Assert手順] - fflush() から 0 を返す。
         EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout)).WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - 付け替え前に stderr の fflush() が 1 回呼び出されること。
         // [Pre-Assert手順] - fflush() から 0 を返す。
         EXPECT_CALL(mock_stdio, fflush(_, _, _, stderr)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fd 0 に対して _dup2() が kFakeNulFd を元にして 1 回呼び出されること。
-        // [Pre-Assert手順] - _dup2() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _dup2(_, _, _, kFakeNulFd, 0)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fd 1 に対して _dup2() が kFakeNulFd を元にして 1 回呼び出されること。
-        // [Pre-Assert手順] - _dup2() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _dup2(_, _, _, kFakeNulFd, 1)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fd 2 に対して _dup2() が kFakeNulFd を元にして 1 回呼び出されること。
-        // [Pre-Assert手順] - _dup2() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _dup2(_, _, _, kFakeNulFd, 2)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - 一時 fd (kFakeNulFd) に対して _close() が 1 回呼び出されること。
+        // [Pre-Assert確認_正常系] - 付け替えで fd 0 に対して _close() が 1 回呼び出されること。
         // [Pre-Assert手順] - _close() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _close(_, _, _, kFakeNulFd)).WillOnce(Return(0));
+        EXPECT_CALL(mock_unistd, _close(_, _, _, 0)).WillOnce(Return(0));
+        // [Pre-Assert確認_正常系] - fake_nul0 に対する _open_osfhandle() が _O_TEXT | _O_RDWR で 1 回呼び出されること。
+        // [Pre-Assert手順] - _open_osfhandle() から 0 を返す。
+        EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul0), _O_TEXT | _O_RDWR))
+            .WillOnce(Return(0));
+        // [Pre-Assert確認_正常系] - STD_INPUT_HANDLE を fake_nul0 へ設定する SetStdHandle() が 1 回呼び出されること。
+        // [Pre-Assert手順] - SetStdHandle() から TRUE を返す。
+        EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_INPUT_HANDLE, fake_nul0)).WillOnce(Return(TRUE));
+        // [Pre-Assert確認_正常系] - 付け替えで fd 1 に対して _close() が 1 回呼び出されること。
+        // [Pre-Assert手順] - _close() から 0 を返す。
+        EXPECT_CALL(mock_unistd, _close(_, _, _, 1)).WillOnce(Return(0));
+        // [Pre-Assert確認_正常系] - fake_nul1 に対する _open_osfhandle() が _O_TEXT | _O_RDWR で 1 回呼び出されること。
+        // [Pre-Assert手順] - _open_osfhandle() から 1 を返す。
+        EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul1), _O_TEXT | _O_RDWR))
+            .WillOnce(Return(1));
+        // [Pre-Assert確認_正常系] - STD_OUTPUT_HANDLE を fake_nul1 へ設定する SetStdHandle() が 1 回呼び出されること。
+        // [Pre-Assert手順] - SetStdHandle() から TRUE を返す。
+        EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_OUTPUT_HANDLE, fake_nul1)).WillOnce(Return(TRUE));
+        // [Pre-Assert確認_正常系] - 付け替えで fd 2 に対して _close() が 1 回呼び出されること。
+        // [Pre-Assert手順] - _close() から 0 を返す。
+        EXPECT_CALL(mock_unistd, _close(_, _, _, 2)).WillOnce(Return(0));
+        // [Pre-Assert確認_正常系] - fake_nul2 に対する _open_osfhandle() が _O_TEXT | _O_RDWR で 1 回呼び出されること。
+        // [Pre-Assert手順] - _open_osfhandle() から 2 を返す。
+        EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul2), _O_TEXT | _O_RDWR))
+            .WillOnce(Return(2));
+        // [Pre-Assert確認_正常系] - STD_ERROR_HANDLE を fake_nul2 へ設定する SetStdHandle() が 1 回呼び出されること。
+        // [Pre-Assert手順] - SetStdHandle() から TRUE を返す。
+        EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_ERROR_HANDLE, fake_nul2)).WillOnce(Return(TRUE));
         // [Pre-Assert確認_正常系] - 付け替え後に FreeConsole() が 1 回呼び出されること。
         // [Pre-Assert手順] - FreeConsole() から TRUE を返す。
         EXPECT_CALL(mock_windows, FreeConsole(_, _, _)).WillOnce(Return(TRUE));
@@ -244,21 +267,21 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_before_free_console_in_
         // [Pre-Assert確認_正常系] - STD_INPUT_HANDLE を fake_in へ設定する SetStdHandle() が 1 回呼び出されること。
         // [Pre-Assert手順] - SetStdHandle() から TRUE を返す。
         EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_INPUT_HANDLE, fake_in)).WillOnce(Return(TRUE));
-        // [Pre-Assert確認_正常系] - FreeConsole() 後に fd 1 に対して _close() が 1 回呼び出されること。
+        // [Pre-Assert確認_正常系] - FreeConsole() 後に fake_nul1 を割り当てた fd 1 に対して _close() が 1 回呼び出されること。
         // [Pre-Assert手順] - _close() から 0 を返す。
         EXPECT_CALL(mock_unistd, _close(_, _, _, 1)).WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - fake_out に対する _open_osfhandle() が 1 回呼び出されること。
         // [Pre-Assert手順] - _open_osfhandle() から 1 を返す。
         EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _O_TEXT | _O_RDWR))
             .WillOnce(Return(1));
-        // [Pre-Assert確認_正常系] - FreeConsole() 後に fd 2 に対して _close() が 1 回呼び出されること。
+        // [Pre-Assert確認_正常系] - FreeConsole() 後に fake_nul2 を割り当てた fd 2 に対して _close() が 1 回呼び出されること。
         // [Pre-Assert手順] - _close() から 0 を返す。
         EXPECT_CALL(mock_unistd, _close(_, _, _, 2)).WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - fake_err に対する _open_osfhandle() が 1 回呼び出されること。
         // [Pre-Assert手順] - _open_osfhandle() から 2 を返す。
         EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_err), _O_TEXT | _O_RDWR))
             .WillOnce(Return(2));
-        // [Pre-Assert確認_正常系] - FreeConsole() 後に fd 0 に対して _close() が 1 回呼び出されること。
+        // [Pre-Assert確認_正常系] - FreeConsole() 後に fake_nul0 を割り当てた fd 0 に対して _close() が 1 回呼び出されること。
         // [Pre-Assert手順] - _close() から 0 を返す。
         EXPECT_CALL(mock_unistd, _close(_, _, _, 0)).WillOnce(Return(0));
         // [Pre-Assert確認_正常系] - fake_in に対する _open_osfhandle() が 1 回呼び出されること。
@@ -282,7 +305,9 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_before_free_console_in_
 TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_only_once_across_attach_retries)
 {
     // Arrange
-    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul0 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul1 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F04U));
+    HANDLE fake_nul2 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F08U));
     HANDLE fake_console = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1234U));
     char program[] = "consoleAttachTest";
     char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
@@ -302,35 +327,54 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_only_once_across_attach
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
         .WillByDefault(Return(1)); // [状態] - fake_console の _open_osfhandle() から 1 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 0)).WillByDefault(Return(0)); // [状態] - _close(0) から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 1)).WillByDefault(Return(0)); // [状態] - _close(1) から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 2)).WillByDefault(Return(0)); // [状態] - _close(2) から 0 を返す。
 
     // Pre-Assert
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
-    // [Pre-Assert確認_正常系] - NUL を開く CreateFileW() が 1 回だけ呼び出されること。
-    // [Pre-Assert手順] - CreateFileW() から fake_nul を返す。
+    // [Pre-Assert確認_正常系] - NUL を開く CreateFileW() が 3 回だけ呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から fake_nul0、fake_nul1、fake_nul2 を順に返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
+        .Times(3)
+        .WillOnce(Return(fake_nul0))
+        .WillOnce(Return(fake_nul1))
+        .WillOnce(Return(fake_nul2));
+    // [Pre-Assert確認_正常系] - fake_nul0 の _open_osfhandle() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - _open_osfhandle() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul0), _))
         .Times(1)
-        .WillOnce(Return(fake_nul));
-    // [Pre-Assert確認_正常系] - fake_nul の _open_osfhandle() が 1 回だけ呼び出されること。
-    // [Pre-Assert手順] - _open_osfhandle() から kFakeNulFd を返す。
-    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul), _))
+        .WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - fake_nul1 の _open_osfhandle() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - _open_osfhandle() から 1 を返す。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul1), _))
         .Times(1)
-        .WillOnce(Return(kFakeNulFd));
-    // [Pre-Assert確認_正常系] - fd 0 への _dup2() が 1 回だけ呼び出されること。
-    // [Pre-Assert手順] - _dup2() から 0 を返す。
-    EXPECT_CALL(mock_unistd, _dup2(_, _, _, kFakeNulFd, 0)).Times(1).WillOnce(Return(0));
-    // [Pre-Assert確認_正常系] - fd 1 への _dup2() が 1 回だけ呼び出されること。
-    // [Pre-Assert手順] - _dup2() から 0 を返す。
-    EXPECT_CALL(mock_unistd, _dup2(_, _, _, kFakeNulFd, 1)).Times(1).WillOnce(Return(0));
-    // [Pre-Assert確認_正常系] - fd 2 への _dup2() が 1 回だけ呼び出されること。
-    // [Pre-Assert手順] - _dup2() から 0 を返す。
-    EXPECT_CALL(mock_unistd, _dup2(_, _, _, kFakeNulFd, 2)).Times(1).WillOnce(Return(0));
-    // [Pre-Assert確認_正常系] - 一時 fd (kFakeNulFd) の _close() が 1 回だけ呼び出されること。
+        .WillOnce(Return(1));
+    // [Pre-Assert確認_正常系] - fake_nul2 の _open_osfhandle() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - _open_osfhandle() から 2 を返す。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul2), _))
+        .Times(1)
+        .WillOnce(Return(2));
+    // [Pre-Assert確認_正常系] - fake_nul0 を指定した SetStdHandle() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - SetStdHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_INPUT_HANDLE, fake_nul0)).Times(1).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - fake_nul1 を指定した SetStdHandle() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - SetStdHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_OUTPUT_HANDLE, fake_nul1)).Times(1).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - fake_nul2 を指定した SetStdHandle() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - SetStdHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_ERROR_HANDLE, fake_nul2)).Times(1).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - fd 0 の _close() が付け替えと開き直しで 1 回ずつ、計 2 回呼び出されること。
     // [Pre-Assert手順] - _close() から 0 を返す。
-    EXPECT_CALL(mock_unistd, _close(_, _, _, kFakeNulFd)).Times(1).WillOnce(Return(0));
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 0)).Times(2).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_正常系] - fd 1 の _close() が付け替えと開き直しで 1 回ずつ、計 2 回呼び出されること。
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 1)).Times(2).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_正常系] - fd 2 の _close() が付け替えと開き直しで 1 回ずつ、計 2 回呼び出されること。
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 2)).Times(2).WillRepeatedly(Return(0));
     // [Pre-Assert確認_異常系] - AttachConsole() の再試行により FreeConsole() が 2 回呼び出されること。
     // [Pre-Assert手順] - FreeConsole() から TRUE を返す。
     EXPECT_CALL(mock_windows, FreeConsole(_, _, _)).Times(2).WillRepeatedly(Return(TRUE));
@@ -348,12 +392,14 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_only_once_across_attach
 }
 // [サブ手順参照 名前=consoleAttachWindowsTest.TearDown]
 
-// NUL 用の一時 fd が 0 を返した場合に FreeConsole() 前に fd 0 を閉じないことの確認
+// 付け替えの _open_osfhandle() が別の番号を返した場合に、診断ログを残して残りの fd の付け替えを止め、未使用の NUL のハンドルだけを閉じることの確認
 // [サブ手順参照 名前=consoleAttachWindowsTest.SetUp]
-TEST_F(consoleAttachWindowsTest, does_not_close_nul_fd_when_it_is_a_std_fd)
+TEST_F(consoleAttachWindowsTest, stops_detaching_and_closes_unused_nul_handles_when_fd_mismatches)
 {
     // Arrange
-    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul0 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul1 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F04U));
+    HANDLE fake_nul2 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F08U));
     HANDLE fake_out = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1100U));
     HANDLE fake_err = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1200U));
     HANDLE fake_in = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1300U));
@@ -363,92 +409,96 @@ TEST_F(consoleAttachWindowsTest, does_not_close_nul_fd_when_it_is_a_std_fd)
     int argc = 2;
     int attached = 0;
 
+    ON_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conout_device_name), _, _, _, _, _, _))
+        .WillByDefault(Return(fake_out)); // [状態] - CONOUT$ の既定ハンドルを fake_out とする。
+    ON_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conin_device_name), _, _, _, _, _, _))
+        .WillByDefault(Return(fake_in)); // [状態] - CONIN$ の既定ハンドルを fake_in とする。
+    ON_CALL(mock_windows, SetStdHandle(_, _, _, _, _)).WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
+    ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
+        .WillByDefault(Return(fake_out)); // [状態] - GetStdHandle() から fake_out を返す。
     ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1)); // [状態] - stdout の fd を 1 とする。
     ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
     ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
-    ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
-        .WillByDefault(Return(fake_out)); // [状態] - GetStdHandle() から偽ハンドルを返す。
-    ON_CALL(mock_windows, SetStdHandle(_, _, _, _, _)).WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
+        .WillByDefault(Return(1)); // [状態] - fake_out の _open_osfhandle() から 1 を返す。
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_err), _))
+        .WillByDefault(Return(2)); // [状態] - fake_err の _open_osfhandle() から 2 を返す。
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_in), _))
+        .WillByDefault(Return(0)); // [状態] - fake_in の _open_osfhandle() から 0 を返す。
 
     // Pre-Assert
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
-    {
-        InSequence seq;
-        // [Pre-Assert確認_正常系] - NUL デバイスを開く CreateFileW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - CreateFileW() から fake_nul を返す。
-        EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
-            .WillOnce(Return(fake_nul));
-        // [Pre-Assert確認_正常系] - fake_nul の _open_osfhandle() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _open_osfhandle() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul), _))
-            .WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fd 0 への _dup2() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _dup2() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _dup2(_, _, _, 0, 0)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fd 1 への _dup2() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _dup2() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _dup2(_, _, _, 0, 1)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fd 2 への _dup2() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _dup2() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _dup2(_, _, _, 0, 2)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - _close(0) を呼ばずに FreeConsole() が 1 回呼び出されること。
-        // [Pre-Assert手順] - FreeConsole() から TRUE を返す。
-        EXPECT_CALL(mock_windows, FreeConsole(_, _, _)).WillOnce(Return(TRUE));
-        // [Pre-Assert確認_正常系] - FreeConsole() 後に AttachConsole() が kTestParentPid で 1 回呼び出されること。
-        // [Pre-Assert手順] - AttachConsole() から TRUE を返す。
-        EXPECT_CALL(mock_windows, AttachConsole(_, _, _, kTestParentPid)).WillOnce(Return(TRUE));
-        // [Pre-Assert確認_正常系] - stdout 用の CONOUT$ を開く CreateFileW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - CreateFileW() から fake_out を返す。
-        EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conout_device_name), _, _, _, _, _, _))
-            .WillOnce(Return(fake_out));
-        // [Pre-Assert確認_正常系] - stderr 用の CONOUT$ を開く CreateFileW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - CreateFileW() から fake_err を返す。
-        EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conout_device_name), _, _, _, _, _, _))
-            .WillOnce(Return(fake_err));
-        // [Pre-Assert確認_正常系] - stdin 用の CONIN$ を開く CreateFileW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - CreateFileW() から fake_in を返す。
-        EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conin_device_name), _, _, _, _, _, _))
-            .WillOnce(Return(fake_in));
-        // [Pre-Assert確認_正常系] - FreeConsole() 後に fd 1 に対して _close() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _close() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _close(_, _, _, 1)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fake_out に対する _open_osfhandle() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _open_osfhandle() から 1 を返す。
-        EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
-            .WillOnce(Return(1));
-        // [Pre-Assert確認_正常系] - FreeConsole() 後に fd 2 に対して _close() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _close() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _close(_, _, _, 2)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fake_err に対する _open_osfhandle() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _open_osfhandle() から 2 を返す。
-        EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_err), _))
-            .WillOnce(Return(2));
-        // [Pre-Assert確認_正常系] - FreeConsole() 後に fd 0 に対して _close() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _close() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _close(_, _, _, 0)).WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - fake_in に対する _open_osfhandle() が 1 回呼び出されること。
-        // [Pre-Assert手順] - _open_osfhandle() から 0 を返す。
-        EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_in), _))
-            .WillOnce(Return(0));
-    }
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CloseHandle() が任意の回数呼び出されること。
+    // [Pre-Assert確認_正常系] - NUL を開く CreateFileW() が 3 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から fake_nul0、fake_nul1、fake_nul2 を順に返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
+        .WillOnce(Return(fake_nul0))
+        .WillOnce(Return(fake_nul1))
+        .WillOnce(Return(fake_nul2));
+    // [Pre-Assert確認_異常系] - fake_nul0 の _open_osfhandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - _open_osfhandle() から期待の 0 と異なる 5 を返す。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul0), _)).WillOnce(Return(5));
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul1), _))
+        .Times(0); // [Pre-Assert確認_異常系] - fake_nul1 の _open_osfhandle() が呼び出されないこと。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul2), _))
+        .Times(0); // [Pre-Assert確認_異常系] - fake_nul2 の _open_osfhandle() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul0))
+        .Times(0); // [Pre-Assert確認_異常系] - fd 5 が所有する fake_nul0 に対して CloseHandle() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - 未使用の fake_nul1 に対して CloseHandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul1)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_異常系] - 未使用の fake_nul2 に対して CloseHandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul2)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, fake_nul0))
+        .Times(0); // [Pre-Assert確認_異常系] - fake_nul0 を指定した SetStdHandle() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - fd 0 の _close() が付け替えと開き直しで 1 回ずつ、計 2 回呼び出されること。
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 0)).Times(2).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_異常系] - fd 1 の _close() が開き直しの 1 回だけ呼び出されること。(付け替えを止めたことの確認)
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 1)).WillOnce(Return(0));
+    // [Pre-Assert確認_異常系] - fd 2 の _close() が開き直しの 1 回だけ呼び出されること。(付け替えを止めたことの確認)
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 2)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - 従来経路の FreeConsole() が 1 回呼び出されること。
+    // [Pre-Assert手順] - FreeConsole() から TRUE を返す。
+    EXPECT_CALL(mock_windows, FreeConsole(_, _, _)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - 従来経路の AttachConsole() が kTestParentPid で 1 回呼び出されること。
+    // [Pre-Assert手順] - AttachConsole() から TRUE を返す。
+    EXPECT_CALL(mock_windows, AttachConsole(_, _, _, kTestParentPid)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - CONOUT$ が stdout と stderr 用に 2 回開かれること。
+    // [Pre-Assert手順] - fake_out と fake_err を順に返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conout_device_name), _, _, _, _, _, _))
+        .WillOnce(Return(fake_out))
+        .WillOnce(Return(fake_err));
 
     // Act
     int result = cplat_console_attach_parent(
-        &argc, argv, &attached); // [手順] - NUL 用 fd が標準 fd 0 と一致する状態で呼び出す。
+        &argc, argv, &attached); // [手順] - 付け替えの _open_osfhandle() が別の番号を返す状態で呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_console_attach_parent() の戻り値が CPLAT_OK であること。
+    std::string log = diag_log_since(log_offset);
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 従来経路が成功して CPLAT_OK が返ること。
     EXPECT_EQ(1, attached);      // [確認_正常系] - attached が 1 であること。
+    // [確認_異常系] - 診断ログに付け替えの番号の不一致が記録されること。
+    EXPECT_THAT(log, HasSubstr("detach_crt_std_fd_to_nul unexpected fd new_fd=5 expected_fd=0"));
 }
 // [サブ手順参照 名前=consoleAttachWindowsTest.TearDown]
 
-// NUL デバイスを開けない場合に診断ログを残して _dup2() を呼ばず従来経路へ進むことの確認
+// 2 個目の NUL を開けない場合に、診断ログを残して開いた NUL を閉じ、古いハンドルを閉じずに従来経路へ進むことの確認
 // [サブ手順参照 名前=consoleAttachWindowsTest.SetUp]
 TEST_F(consoleAttachWindowsTest, proceeds_with_conventional_path_when_nul_cannot_be_opened)
 {
     // Arrange
+    HANDLE fake_nul0 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
     HANDLE fake_out = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1100U));
     HANDLE fake_err = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1200U));
     HANDLE fake_in = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1300U));
@@ -470,9 +520,6 @@ TEST_F(consoleAttachWindowsTest, proceeds_with_conventional_path_when_nul_cannot
     ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
     ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 0)).WillByDefault(Return(0)); // [状態] - _close(0) から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 1)).WillByDefault(Return(0)); // [状態] - _close(1) から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 2)).WillByDefault(Return(0)); // [状態] - _close(2) から 0 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
         .WillByDefault(Return(1)); // [状態] - fake_out の _open_osfhandle() から 1 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_err), _))
@@ -481,19 +528,40 @@ TEST_F(consoleAttachWindowsTest, proceeds_with_conventional_path_when_nul_cannot
         .WillByDefault(Return(0)); // [状態] - fake_in の _open_osfhandle() から 0 を返す。
 
     // Pre-Assert
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
-    // [Pre-Assert確認_異常系] - NUL の CreateFileW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - LastError に ERROR_ACCESS_DENIED を設定して INVALID_HANDLE_VALUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CloseHandle() が任意の回数呼び出されること。
+    // [Pre-Assert確認_異常系] - NUL の CreateFileW() が 2 回呼び出されること。(失敗した時点で止めることの確認)
+    // [Pre-Assert手順] - 1 回目は fake_nul0 を返し、2 回目は LastError に ERROR_ACCESS_DENIED を設定して INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
+        .WillOnce(Return(fake_nul0))
         .WillOnce(
             [](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE)
             {
                 ::SetLastError(ERROR_ACCESS_DENIED);
                 return INVALID_HANDLE_VALUE;
             });
-    EXPECT_CALL(mock_unistd, _dup2(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - NUL を開けないため _dup2() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - 開いた fake_nul0 に対して CloseHandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul0)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul0), _))
+        .Times(0); // [Pre-Assert確認_異常系] - NUL を開けないため fake_nul0 の _open_osfhandle() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, fake_nul0))
+        .Times(0); // [Pre-Assert確認_異常系] - NUL を開けないため fake_nul0 を指定した SetStdHandle() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - fd 0 の _close() が開き直しの 1 回だけ呼び出されること。(古いハンドルを閉じないことの確認)
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 0)).WillOnce(Return(0));
+    // [Pre-Assert確認_異常系] - fd 1 の _close() が開き直しの 1 回だけ呼び出されること。(古いハンドルを閉じないことの確認)
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 1)).WillOnce(Return(0));
+    // [Pre-Assert確認_異常系] - fd 2 の _close() が開き直しの 1 回だけ呼び出されること。(古いハンドルを閉じないことの確認)
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 2)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - 従来経路の FreeConsole() が 1 回呼び出されること。
     // [Pre-Assert手順] - FreeConsole() から TRUE を返す。
     EXPECT_CALL(mock_windows, FreeConsole(_, _, _)).WillOnce(Return(TRUE));
@@ -508,23 +576,25 @@ TEST_F(consoleAttachWindowsTest, proceeds_with_conventional_path_when_nul_cannot
 
     // Act
     int result = cplat_console_attach_parent(
-        &argc, argv, &attached); // [手順] - NUL を開けない状態で cplat_console_attach_parent() を呼び出す。
+        &argc, argv, &attached); // [手順] - 2 個目の NUL を開けない状態で cplat_console_attach_parent() を呼び出す。
 
     // Assert
     std::string log = diag_log_since(log_offset);
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 従来経路が成功して CPLAT_OK が返ること。
     EXPECT_EQ(1, attached);      // [確認_正常系] - attached が 1 であること。
-    // [確認_異常系] - 診断ログに NUL オープン失敗と error=5 が記録されること。
-    EXPECT_THAT(log, HasSubstr("detach_crt_std_fd_to_nul CreateFileW NUL failed error=5"));
+    // [確認_異常系] - 診断ログに 2 個目の NUL のオープン失敗と error=5 が記録されること。
+    EXPECT_THAT(log, HasSubstr("detach_crt_std_fd_to_nul CreateFileW NUL failed error=5 fd=1"));
 }
 // [サブ手順参照 名前=consoleAttachWindowsTest.TearDown]
 
-// NUL ハンドルの _open_osfhandle() が失敗した場合に CloseHandle() で閉じて従来経路へ進むことの確認
+// fd 1 の NUL の _open_osfhandle() が失敗した場合に、所有権を移せなかった NUL と未使用の NUL を閉じて従来経路へ進むことの確認
 // [サブ手順参照 名前=consoleAttachWindowsTest.SetUp]
-TEST_F(consoleAttachWindowsTest, closes_nul_handle_and_proceeds_when_nul_open_osfhandle_fails)
+TEST_F(consoleAttachWindowsTest, closes_nul_handles_and_proceeds_when_nul_open_osfhandle_fails)
 {
     // Arrange
-    HANDLE fake_nul = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul0 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul1 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F04U));
+    HANDLE fake_nul2 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F08U));
     HANDLE fake_out = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1100U));
     HANDLE fake_err = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1200U));
     HANDLE fake_in = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1300U));
@@ -544,9 +614,6 @@ TEST_F(consoleAttachWindowsTest, closes_nul_handle_and_proceeds_when_nul_open_os
     ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
     ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 0)).WillByDefault(Return(0)); // [状態] - _close(0) から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 1)).WillByDefault(Return(0)); // [状態] - _close(1) から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, 2)).WillByDefault(Return(0)); // [状態] - _close(2) から 0 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
         .WillByDefault(Return(1)); // [状態] - fake_out の _open_osfhandle() から 1 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_err), _))
@@ -555,28 +622,56 @@ TEST_F(consoleAttachWindowsTest, closes_nul_handle_and_proceeds_when_nul_open_os
         .WillByDefault(Return(0)); // [状態] - fake_in の _open_osfhandle() から 0 を返す。
 
     // Pre-Assert
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CloseHandle() が任意の回数呼び出されること。
-    // [Pre-Assert確認_正常系] - NUL を開く CreateFileW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateFileW() から fake_nul を返す。
+    // [Pre-Assert確認_正常系] - NUL を開く CreateFileW() が 3 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から fake_nul0、fake_nul1、fake_nul2 を順に返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
-        .WillOnce(Return(fake_nul));
-    // [Pre-Assert確認_異常系] - fake_nul に対する _open_osfhandle() が 1 回呼び出されること。
+        .WillOnce(Return(fake_nul0))
+        .WillOnce(Return(fake_nul1))
+        .WillOnce(Return(fake_nul2));
+    // [Pre-Assert確認_正常系] - fake_nul0 に対する _open_osfhandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - _open_osfhandle() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul0), _)).WillOnce(Return(0));
+    // [Pre-Assert確認_異常系] - fake_nul1 に対する _open_osfhandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - errno に EMFILE を設定して -1 を返す。
-    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul), _))
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul1), _))
         .WillOnce(
             [](const char *, int, const char *, intptr_t, int)
             {
                 errno = EMFILE;
                 return -1;
             });
-    // [Pre-Assert確認_異常系] - CloseHandle(fake_nul) が 1 回呼び出されること。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul2), _))
+        .Times(0); // [Pre-Assert確認_異常系] - fake_nul2 の _open_osfhandle() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - fake_nul0 を STD_INPUT_HANDLE へ設定する SetStdHandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - SetStdHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_INPUT_HANDLE, fake_nul0)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, fake_nul1))
+        .Times(0); // [Pre-Assert確認_異常系] - fake_nul1 を指定した SetStdHandle() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul0))
+        .Times(0); // [Pre-Assert確認_正常系] - fd 0 が所有する fake_nul0 に対して CloseHandle() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - 所有権を移せなかった fake_nul1 に対して CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul)).Times(1).WillOnce(Return(TRUE));
-    EXPECT_CALL(mock_unistd, _dup2(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 一時 fd を作れないため _dup2() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul1)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_異常系] - 未使用の fake_nul2 に対して CloseHandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul2)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - fd 0 の _close() が付け替えと開き直しで 1 回ずつ、計 2 回呼び出されること。
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 0)).Times(2).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_異常系] - fd 1 の _close() が付け替えと開き直しで 1 回ずつ、計 2 回呼び出されること。
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 1)).Times(2).WillRepeatedly(Return(0));
+    // [Pre-Assert確認_異常系] - fd 2 の _close() が開き直しの 1 回だけ呼び出されること。(付け替えを止めたことの確認)
+    // [Pre-Assert手順] - _close() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _close(_, _, _, 2)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - 従来経路の FreeConsole() が 1 回呼び出されること。
     // [Pre-Assert手順] - FreeConsole() から TRUE を返す。
     EXPECT_CALL(mock_windows, FreeConsole(_, _, _)).WillOnce(Return(TRUE));
@@ -592,14 +687,108 @@ TEST_F(consoleAttachWindowsTest, closes_nul_handle_and_proceeds_when_nul_open_os
     // Act
     int result = cplat_console_attach_parent(
         &argc, argv,
-        &attached); // [手順] - NUL の _open_osfhandle() が失敗する状態で cplat_console_attach_parent() を呼び出す。
+        &attached); // [手順] - fd 1 の NUL の _open_osfhandle() が失敗する状態で cplat_console_attach_parent() を呼び出す。
 
     // Assert
     std::string log = diag_log_since(log_offset);
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 従来経路が成功して CPLAT_OK が返ること。
     EXPECT_EQ(1, attached);      // [確認_正常系] - attached が 1 であること。
-    // [確認_異常系] - 診断ログに _open_osfhandle() 失敗が記録されること。
-    EXPECT_THAT(log, HasSubstr("detach_crt_std_fd_to_nul _open_osfhandle failed errno="));
+    // [確認_異常系] - 診断ログに fd 1 の _open_osfhandle() の失敗と errno=24 (EMFILE) が記録されること。
+    EXPECT_THAT(log, HasSubstr("detach_crt_std_fd_to_nul _open_osfhandle failed errno=24 fd=1"));
+}
+// [サブ手順参照 名前=consoleAttachWindowsTest.TearDown]
+
+// NUL への付け替えで fflush() と SetStdHandle() が失敗しても、診断ログを残して残りの fd の付け替えと再接続を続けることの確認
+// [サブ手順参照 名前=consoleAttachWindowsTest.SetUp]
+TEST_F(consoleAttachWindowsTest, continues_detaching_when_fflush_and_set_std_handle_fail)
+{
+    // Arrange
+    HANDLE fake_nul0 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F00U));
+    HANDLE fake_nul1 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F04U));
+    HANDLE fake_nul2 = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F08U));
+    HANDLE fake_out = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1100U));
+    HANDLE fake_err = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1200U));
+    HANDLE fake_in = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1300U));
+    char program[] = "consoleAttachTest";
+    char handover[] = CPLAT_CONSOLE_HANDOVER_FLAG "=4242";
+    char *argv[] = {program, handover, nullptr};
+    int argc = 2;
+    int attached = 0;
+
+    ON_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
+        .WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
+    ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
+        .WillByDefault(Return(fake_out)); // [状態] - GetStdHandle() から fake_out を返す。
+    ON_CALL(mock_windows, FreeConsole(_, _, _)).WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
+    ON_CALL(mock_windows, AttachConsole(_, _, _, kTestParentPid))
+        .WillByDefault(Return(TRUE)); // [状態] - AttachConsole() から TRUE を返す。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1)); // [状態] - stdout の fd を 1 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
+    ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
+    ON_CALL(mock_unistd, _close(_, _, _, _)).WillByDefault(Return(0)); // [状態] - _close() から 0 を返す。
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
+        .WillByDefault(Return(1)); // [状態] - fake_out の _open_osfhandle() から 1 を返す。
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_err), _))
+        .WillByDefault(Return(2)); // [状態] - fake_err の _open_osfhandle() から 2 を返す。
+    ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_in), _))
+        .WillByDefault(Return(0)); // [状態] - fake_in の _open_osfhandle() から 0 を返す。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
+        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
+    // [Pre-Assert確認_正常系] - NUL を開く CreateFileW() が 3 回呼び出されること。
+    // [Pre-Assert手順] - CreateFileW() から fake_nul0、fake_nul1、fake_nul2 を順に返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
+        .WillOnce(Return(fake_nul0))
+        .WillOnce(Return(fake_nul1))
+        .WillOnce(Return(fake_nul2));
+    // [Pre-Assert確認_正常系] - CONOUT$ が stdout と stderr 用に 2 回開かれること。
+    // [Pre-Assert手順] - fake_out と fake_err を順に返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conout_device_name), _, _, _, _, _, _))
+        .WillOnce(Return(fake_out))
+        .WillOnce(Return(fake_err));
+    // [Pre-Assert確認_正常系] - CONIN$ が 1 回開かれること。
+    // [Pre-Assert手順] - CreateFileW() から fake_in を返す。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conin_device_name), _, _, _, _, _, _))
+        .WillOnce(Return(fake_in));
+    // [Pre-Assert確認_異常系] - stdout の fflush() が 1 回呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout)).WillOnce(Return(EOF));
+    // [Pre-Assert確認_異常系] - stderr の fflush() が 1 回呼び出されること。
+    // [Pre-Assert手順] - fflush() から EOF を返す。
+    EXPECT_CALL(mock_stdio, fflush(_, _, _, stderr)).WillOnce(Return(EOF));
+    // [Pre-Assert確認_異常系] - fake_nul0 を指定した SetStdHandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - SetStdHandle() から FALSE を返す。
+    EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, STD_INPUT_HANDLE, fake_nul0)).WillOnce(Return(FALSE));
+    // [Pre-Assert確認_正常系] - fake_nul0 の _open_osfhandle() が 1 回呼び出されること。
+    // [Pre-Assert手順] - _open_osfhandle() から 0 を返す。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul0), _)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - fake_nul1 の _open_osfhandle() が 1 回呼び出されること。(失敗後も続けることの確認)
+    // [Pre-Assert手順] - _open_osfhandle() から 1 を返す。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul1), _)).WillOnce(Return(1));
+    // [Pre-Assert確認_正常系] - fake_nul2 の _open_osfhandle() が 1 回呼び出されること。(失敗後も続けることの確認)
+    // [Pre-Assert手順] - _open_osfhandle() から 2 を返す。
+    EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul2), _)).WillOnce(Return(2));
+
+    // Act
+    int result = cplat_console_attach_parent(
+        &argc, argv, &attached); // [手順] - 付け替えの fflush() と SetStdHandle() が失敗する状態で呼び出す。
+
+    // Assert
+    std::string log = diag_log_since(log_offset);
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再接続が成功して CPLAT_OK が返ること。
+    EXPECT_EQ(1, attached);      // [確認_正常系] - attached が 1 であること。
+    // [確認_異常系] - 診断ログに stdout のフラッシュの失敗が記録されること。
+    EXPECT_THAT(log, HasSubstr("detach_crt_std_fd_to_nul fflush stdout failed"));
+    // [確認_異常系] - 診断ログに stderr のフラッシュの失敗が記録されること。
+    EXPECT_THAT(log, HasSubstr("detach_crt_std_fd_to_nul fflush stderr failed"));
+    // [確認_異常系] - 診断ログに fd 0 の SetStdHandle() の失敗が記録されること。
+    EXPECT_THAT(log, HasSubstr("detach_crt_std_fd_to_nul SetStdHandle failed fd=0"));
 }
 // [サブ手順参照 名前=consoleAttachWindowsTest.TearDown]
 #endif /* PLATFORM_WINDOWS */

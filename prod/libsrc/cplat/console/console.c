@@ -44,6 +44,9 @@
      */
     #define HANDOVER_VALUE_TEXT_SIZE (32U)
 
+/* NUL へ付け替える CRT の標準 fd の個数 (fd 0〜2)。 */
+    #define CONSOLE_STD_FD_COUNT (3)
+
 /* 診断ログ 1 行分の組み立てバッファーの容量 [byte] (改行と終端 NUL を含む)。 */
     #define CONSOLE_DIAG_LINE_SIZE (1024U)
 
@@ -67,12 +70,21 @@ static void register_console_shutdown_callback(void);
  *  コンソールへの接続ハンドルを 2 重に閉じる不具合が確認されました
  *  (診断ログに `_open_osfhandle failed errno=9`、`unexpected fd`、`GetConsoleWindow()=0`、
  *  以後の書き込みで `ERROR_INVALID_HANDLE` が記録されます)。\n
- *  `FreeConsole()` の前に `NUL` デバイスを開いて `_dup2()` で fd 0〜2 へ付け替えることで、
- *  `_dup2()` に一時コンソールのハンドルを 1 回だけ閉じさせ、後の `reopen_crt_std_fd()` の
- *  `_close()` が本関数で開いた `NUL` のハンドルだけを閉じるようにします。\n
+ *  さらに検証機での実測で、昇格したプロセスの `FreeConsole()` は、プロセスの開始時の標準ハンドルの値
+ *  (Windows 11 24H2 では 0x6C、0x70、0x74) を、その時点で何を指しているかに関係なく閉じることを確認しました
+ *  (実測。昇格していないプロセスでは起きませんでした)。
+ *  このため、`_dup2()` で `NUL` の複製を fd 0〜2 へ付け替える方式では、`_dup2()` が古いハンドルを閉じた直後に
+ *  作る複製が同じ値を再利用し、その複製を `FreeConsole()` が閉じて、同じ 2 重クローズが残りました。\n
+ *  本関数は、古いハンドルを開いたまま `CreateFileW()` で `NUL` を fd ごとに 1 個ずつ (計 3 個) 開き、
+ *  元の値と重ならない値を確保します。そのうえで fd ごとに `_close()` で古いハンドルを閉じ、
+ *  `_open_osfhandle()` で同じ番号へ `NUL` を割り当て、`SetStdHandle()` で Win32 の標準ハンドルも揃えます。
+ *  これにより `FreeConsole()` が元の値を閉じても `NUL` のハンドルは影響を受けず、後の `reopen_crt_std_fd()` の
+ *  `_close()` は本関数で開いた `NUL` のハンドルだけを閉じます。\n
  *  `FreeConsole()` 自体は Microsoft Learn 上ではプロセスの切り離しを説明するだけで、
  *  標準ハンドルが閉じられる挙動は明記されていないため、ここでは検証機での実測に基づいて対処します。\n
- *  付け替えの途中で失敗した場合は診断ログへ記録して戻り、呼び出し元の従来経路へ進みます。
+ *  see: https://learn.microsoft.com/en-us/windows/console/freeconsole \n
+ *  `NUL` を開けない場合、および `_open_osfhandle()` が失敗した場合は、診断ログへ記録し、
+ *  付け替えに使わない `NUL` のハンドルを閉じて戻り、呼び出し元の従来経路へ進みます。
  */
 static void detach_crt_std_fd_to_nul(void);
 
@@ -87,8 +99,8 @@ static void detach_crt_std_fd_to_nul(void);
  *
  *  本関数は `FreeConsole()` 後の `CONOUT$` / `CONIN$` に対して `_close()` で対象 fd を解放した直後に、
  *  その場で `_open_osfhandle()` を呼び出し、`_dup2()` は経由しません。
- *  `_dup2()` は `FreeConsole()` の前に `detach_crt_std_fd_to_nul()` で fd 0〜2 を `NUL` へ付け替える
- *  用途にのみ使用します。これにより本関数の `_close()` が閉じる対象は `detach_crt_std_fd_to_nul()` が
+ *  `FreeConsole()` の前に `detach_crt_std_fd_to_nul()` が fd 0〜2 を、元の標準ハンドルの値と重ならない
+ *  `NUL` のハンドルへ付け替えるため、本関数の `_close()` が閉じる対象は `detach_crt_std_fd_to_nul()` が
  *  開いた `NUL` のハンドルだけとなり、`FreeConsole()` 後のハンドル値の再利用に伴う 2 重クローズを防ぎます。\n
  *  従来の実機調査では、`freopen` や `CONOUT$` / `CONIN$` に対する `_dup2` でも `EACCES` や
  *  2 本目以降の `EBADF` が再現していました。このうちハンドル値の再利用に起因する `EBADF` /
@@ -387,8 +399,8 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
 
     /*
      * 再試行ループで最初に FreeConsole() を呼ぶ前に 1 回だけ CRT の fd 0〜2 を NUL へ付け替える。
-     * FreeConsole() で一時コンソールのハンドルが閉じられる前に古いハンドルを 1 回だけ閉じ、
-     * AttachConsole() 後の reopen_crt_std_fd() によるハンドル値の再利用の 2 重クローズを防ぐ。
+     * NUL は元の標準ハンドルの値と重ならない値で開くため、昇格したプロセスの FreeConsole() が元の値を閉じても
+     * 影響を受けず、AttachConsole() 後の reopen_crt_std_fd() によるハンドル値の再利用の 2 重クローズを防ぐ。
      */
     detach_crt_std_fd_to_nul();
 
@@ -559,8 +571,10 @@ int cplat_console_attach_parent(int *argc, char **argv, int *attached_out)
      * コンソール接続のハンドルを 2 重に閉じていたことが原因と特定された。
      * 対策として FreeConsole() の前に detach_crt_std_fd_to_nul() で fd 0〜2 を NUL へ付け替え、
      * 本箇所の _close() が自前で開いた NUL のハンドルだけを閉じるようにしている。
-     * ただし、Windows 検証機での修正後の再確認、および CRT のストリーム (printf、fprintf) を
-     * 経由した個別の書き込み失敗の解消有無は未確認のため、再接続後の出力には本ファイル末尾の
+     * 付け替えに _dup2() を使うと、NUL の複製が元の標準ハンドルの値を再利用し、昇格したプロセスの
+     * FreeConsole() がその値を閉じるため (実測)、NUL は古いハンドルを開いたまま CreateFileW() で別に開く。
+     * この方式では、検証機 (Windows 11 24H2) での反復 300 回のすべてで、printf と cplat_console_write() の
+     * stdout への出力が表示された。ほかの版の Windows では確認していないため、再接続後の出力には本ファイル末尾の
      * cplat_console_write() (WriteConsoleU を呼び、コンソール以外では WriteFile へ切り替える) を使うこと。
      * 確実に表示する必要がある場合は、cplat_elevated_process_run_piped() または
      * cplat_elevated_process_run_with_result() を使用する。
@@ -791,37 +805,39 @@ static void register_console_shutdown_callback(void)
 
 static void detach_crt_std_fd_to_nul(void)
 {
-    static const int target_fds[] = {0, 1, 2};
-    HANDLE h_nul;
-    int nul_fd;
-    int nul_fd_is_target;
-    size_t i;
+    /* fd 0〜2 の順に対応する Win32 の標準ハンドルの種類。 */
+    static const DWORD std_handle_ids[CONSOLE_STD_FD_COUNT] = {STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
+    HANDLE h_nul[CONSOLE_STD_FD_COUNT];
+    int fd;
+    int unused_fd;
 
-    /* ワイド文字列リテラルを渡すため、CreateFileU を使わない。 */
-    h_nul = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0,
-                        NULL);
-    if (h_nul == INVALID_HANDLE_VALUE)
+    /*
+     * fd 0〜2 の古いハンドルを閉じる前に、NUL を fd ごとに 1 個ずつ開く。
+     * 古いハンドルが開いている間に開くため、NUL のハンドルは FreeConsole() が閉じる元の標準ハンドルの値と重ならない。
+     * ワイド文字列リテラルを渡すため、CreateFileU を使わない。
+     */
+    for (fd = 0; fd < CONSOLE_STD_FD_COUNT; fd++)
     {
-        /*
-         * 失敗した API の直後に、ほかの API を呼ぶ前に GetLastError() を取り込む。
-         * see: https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-getlasterror
-         */
-        DWORD open_error = GetLastError();
+        h_nul[fd] = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                                OPEN_EXISTING, 0, NULL);
+        if (h_nul[fd] == INVALID_HANDLE_VALUE)
+        {
+            /*
+             * 失敗した API の直後に、ほかの API を呼ぶ前に GetLastError() を取り込む。
+             * see: https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-getlasterror
+             */
+            DWORD open_error = GetLastError();
 
-        console_diag_logf("detach_crt_std_fd_to_nul CreateFileW NUL failed error=%lu", (unsigned long)open_error);
-        return;
-    }
+            console_diag_logf("detach_crt_std_fd_to_nul CreateFileW NUL failed error=%lu fd=%d", (unsigned long)open_error,
+                              fd);
 
-    nul_fd = _open_osfhandle((intptr_t)h_nul, _O_TEXT | _O_RDWR);
-    if (nul_fd < 0)
-    {
-        int open_errno = errno;
-
-        console_diag_logf("detach_crt_std_fd_to_nul _open_osfhandle failed errno=%d", open_errno);
-
-        /* _open_osfhandle() に所有権を移せなかったハンドルを漏れなく閉じる。失敗時の代替手段はないため戻り値は破棄する。 */
-        (void)CloseHandle(h_nul);
-        return;
+            /* 付け替えに使わない NUL のハンドルの後始末であり、失敗時の代替手段はないため戻り値は明示的に破棄する。 */
+            for (unused_fd = 0; unused_fd < fd; unused_fd++)
+            {
+                (void)CloseHandle(h_nul[unused_fd]);
+            }
+            return;
+        }
     }
 
     /*
@@ -840,33 +856,63 @@ static void detach_crt_std_fd_to_nul(void)
     }
 
     /*
-     * _dup2() は複製先が開いていれば先に閉じる。FreeConsole() より前に fd 0〜2 を NUL へ付け替え、
-     * 一時コンソールのハンドルをここで 1 回だけ閉じる。
-     * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/dup-dup2
+     * fd ごとに、古いハンドルを _close() で閉じた直後に NUL を _open_osfhandle() で同じ番号へ割り当て、
+     * Win32 の標準ハンドルも SetStdHandle() で同じ NUL へ揃える。
+     * _open_osfhandle() は空いている fd のうち最小の番号を返すため、若番から順に処理すれば閉じた番号が戻る。
+     * _dup2() は使わない。_dup2() が作る NUL の複製は、閉じたばかりの元の標準ハンドルの値を再利用し、
+     * その値を FreeConsole() が閉じるためである。
+     * see: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/open-osfhandle
+     * see: https://learn.microsoft.com/en-us/windows/console/setstdhandle
      */
-    nul_fd_is_target = 0;
-
-    for (i = 0; i < (sizeof(target_fds) / sizeof(target_fds[0])); i++)
+    for (fd = 0; fd < CONSOLE_STD_FD_COUNT; fd++)
     {
-        int target_fd = target_fds[i];
+        int new_fd;
 
-        if (nul_fd == target_fd)
+        /* fd が開いていない場合も、直後の _open_osfhandle() が同じ番号を返すため、戻り値は明示的に破棄する。 */
+        (void)_close(fd);
+
+        new_fd = _open_osfhandle((intptr_t)h_nul[fd], _O_TEXT | _O_RDWR);
+        if (new_fd < 0)
         {
-            nul_fd_is_target = 1;
+            int open_errno = errno;
+
+            console_diag_logf("detach_crt_std_fd_to_nul _open_osfhandle failed errno=%d fd=%d", open_errno, fd);
+
+            /*
+             * 所有権を移せなかった NUL のハンドルと、まだ付け替えに使っていない NUL のハンドルを閉じる。
+             * 以降の fd を付け替えると _open_osfhandle() が空いた番号を返し、番号がずれるため、ここで止める。
+             * 失敗時の代替手段はないため戻り値は明示的に破棄する。
+             */
+            for (unused_fd = fd; unused_fd < CONSOLE_STD_FD_COUNT; unused_fd++)
+            {
+                (void)CloseHandle(h_nul[unused_fd]);
+            }
+            return;
         }
 
-        if (_dup2(nul_fd, target_fd) != 0)
+        if (new_fd != fd)
         {
-            int dup_errno = errno;
+            /*
+             * _close() から _open_osfhandle() までの間に別のスレッドが fd を割り当てた場合に起きる。
+             * new_fd は h_nul[fd] の所有権を持つため閉じず、まだ付け替えに使っていない NUL のハンドルだけを閉じる。
+             * 失敗時の代替手段はないため戻り値は明示的に破棄する。
+             */
+            console_diag_logf("detach_crt_std_fd_to_nul unexpected fd new_fd=%d expected_fd=%d", new_fd, fd);
 
-            console_diag_logf("detach_crt_std_fd_to_nul _dup2 failed target_fd=%d errno=%d", target_fd, dup_errno);
+            for (unused_fd = fd + 1; unused_fd < CONSOLE_STD_FD_COUNT; unused_fd++)
+            {
+                (void)CloseHandle(h_nul[unused_fd]);
+            }
+            return;
         }
-    }
 
-    if (nul_fd_is_target == 0)
-    {
-        /* 一時 fd の後始末であり、fd 0〜2 への付け替えは終えているため、戻り値は明示的に破棄する。 */
-        (void)_close(nul_fd);
+        if (!SetStdHandle(std_handle_ids[fd], h_nul[fd]))
+        {
+            DWORD set_error = GetLastError();
+
+            console_diag_logf("detach_crt_std_fd_to_nul SetStdHandle failed fd=%d error=%lu", fd,
+                              (unsigned long)set_error);
+        }
     }
 }
 
