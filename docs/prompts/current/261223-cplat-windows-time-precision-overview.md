@@ -1,0 +1,126 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 全体管理文書 (overview)
+最終更新日時: 2026-12-23 07:10:02 JST
+最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
+稼働 OS: Linux (WSL)
+上流文書: `261222-windows-time-precision-advisory.md`
+下流文書: `261223-cplat-windows-time-precision-discussion.md`、`261223-cplat-windows-time-precision-lightadr.md`、`261223-cplat-windows-time-precision-design.md`、`261223-cplat-windows-time-precision-backlog.md` (未作成・削除あり)
+再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。この文書と最新の検討用 Markdown、対象成果物の実態を照合し、作業 WBS の `← **CURRENT**` (並行待機時は `🔁️`) から再開します。
+-->
+
+# 261223 cplat Windows の時刻の精度 全体管理
+
+## 案件の識別
+
+検討 ID: 261223-cplat-windows-time-precision
+
+検討用 Markdown の版: 1
+
+状態: 検討中
+
+## 作業 WBS と進捗管理
+
+凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる末端項目の末尾に `← **CURRENT**` を付けます。
+
+- 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
+    - ✅ 1.1. 前提条件と要求事項の調査 (アドバイザリの確認、Microsoft Learn の原文の確認、Windows の実測)
+    - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲) から [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法)) の作成
+    - 🔁️ 1.3. ユーザー回答の受付と記録 ← **CURRENT**
+    - ⏸️ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
+- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
+    - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
+    - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
+- ⏸️ 3. 最終仕様 (`design.md`) の作成と承認の受付 (第 2 ゲート)
+    - ⏸️ 3.1. 最終仕様 (`261223-cplat-windows-time-precision-design.md`) の作成
+    - ⏸️ 3.2. 受入条件と整合性の確認
+    - ⏸️ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
+- ⏸️ 4. 承認された最終仕様に従った作業の実施 (回答の後に見直す)
+    - ⏸️ 4.1. 単調時刻の軽量化 (`app/cplat/prod/libsrc/cplat/clock/monotonic_time.c`)
+    - ⏸️ 4.2. 待機の高分解能化 (`sync/sync_windows.c`、`net/socket_windows.c`、`net/socket_watch_windows.c`、`runtime/process.c`)
+    - ⏸️ 4.3. UTC 時刻の詳細化 (`clock/utc_time.c`)
+    - ⏸️ 4.4. testfw の mock と単体テストの追加
+    - ⏸️ 4.5. 正本ドキュメント・コード コメントへの永続的知見の反映
+    - ⏸️ 4.6. 局所テスト、機械的検証、Windows での測定
+    - ⏸️ 4.7. 受入条件への適合確認
+    - ⏸️ 4.8. 簡易 ADR (`lightadr.md`) の最終確認
+    - ⏸️ 4.9. 残課題一覧 (`backlog.md`) の再構築と整理
+- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
+    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
+
+## 対象と参照資料
+
+対象成果物: `app/cplat` の Windows の時刻の取得と待機の実装、公開ヘッダーの説明、関係する文書とテスト、`framework/testfw` の mock (範囲は Q-001 と Q-004 で確定)
+
+今回の対象範囲: 未確定 (Q-001)
+
+書き込み可能な検討文書: この文書、検討用 Markdown (`discussion.md`)、簡易 ADR (`lightadr.md`)、残課題一覧 (`backlog.md`、必要時)
+
+参照資料と版:
+
+- [アドバイザリ](261222-windows-time-precision-advisory.md) (2026-12-22)
+- [時計・時刻の機能仕様](../../functional-spec/clock.md)、[同期の機能仕様](../../functional-spec/sync.md)、[前提とする環境](../../prerequisites.md)
+- Microsoft Learn、Go、CPython の公開の説明 (2026-12-23 に原文を確認。URL は各質問に記載)
+
+### 着手前の実測
+
+2026-12-23 に、Windows 11 (10.0.26300) の 1 台で、PowerShell から OS の関数を直接呼び出して測りました。管理者権限と設定の変更はありません。待機は 30 回から 150 回、取得の時間は 2 万回から 20 万回の平均です。cplat を通した測定ではないため、実装の後に cplat の関数で測り直します。
+
+| 対象 | 結果 |
+| --- | --- |
+| `Sleep` の 1、5、16、100 ms (中央値) | 15.57、15.54、31.03、109.65 ms |
+| 高分解能タイマーの 1、5、16、100 ms (中央値) | 1.54、5.51、16.48、100.41 ms |
+| ハンドルの待ち、`WSAPoll` の時間切れ 10 ms (中央値) | 15.62、15.61 ms |
+| ハンドルと高分解能タイマーを一緒に待つ 10 ms (中央値) | 10.10 ms |
+| 条件変数の時間切れ 1 ms (中央値) | 15.52 ms |
+| 高分解能タイマーの作成と破棄 | 約 1,430 ns |
+| DLL の読み込み、関数の検索、解放 | 約 4,600 ns |
+| `QueryUnbiasedInterruptTimePrecise` | 約 30 ns |
+| `GetSystemTimeAsFileTime`、`GetSystemTimePreciseAsFileTime` | 約 17 ns、約 31 ns |
+
+## 観点別の確認
+
+| 観点 | 状態 | 根拠・関連 Q |
+| --- | --- | --- |
+| 目的・利用者 | 未解決 | [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲) |
+| 範囲・境界 | 未解決 | [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲)、[Q-004](261223-cplat-windows-time-precision-discussion.md#q-004-高分解能タイマーを使う待機の範囲)、[Q-005](261223-cplat-windows-time-precision-discussion.md#q-005-長い待機にも高分解能タイマーを使うか) |
+| 入力・根拠 | 確認済み | アドバイザリ、公開の説明の原文、着手前の実測 |
+| 整合性・依存関係 | 未解決 | [Q-002](261223-cplat-windows-time-precision-discussion.md#q-002-単調時刻の-os-の関数を呼び出す方法)、[Q-006](261223-cplat-windows-time-precision-discussion.md#q-006-期限付きのロックの再試行の間隔)。porter の再編の実装中は `libcplat` を作り直さないため、実装の時期を調整する |
+| 実現性・例外 | 未解決 | [Q-003](261223-cplat-windows-time-precision-discussion.md#q-003-待機の精度を上げる方法)、[Q-007](261223-cplat-windows-time-precision-discussion.md#q-007-高分解能タイマーを作れない場合の動作) |
+| 受入条件・検証 | 未解決 | [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法)。経過時間の上限で合否を決めるテストは新設しない ([時間判定テストの安定化](261220-cplat-timing-test-flakes-overview.md) の方針)。精度は Windows での測定で確かめる |
+
+## 質問一覧
+
+| Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
+| --- | --- | --- | --- | --- |
+| [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲) | この案件で扱う範囲 | 未回答 | なし | 未反映 |
+| [Q-002](261223-cplat-windows-time-precision-discussion.md#q-002-単調時刻の-os-の関数を呼び出す方法) | 単調時刻の OS の関数を呼び出す方法 | 未回答 | Q-001 | 未反映 |
+| [Q-003](261223-cplat-windows-time-precision-discussion.md#q-003-待機の精度を上げる方法) | 待機の精度を上げる方法 | 未回答 | Q-001 | 未反映 |
+| [Q-004](261223-cplat-windows-time-precision-discussion.md#q-004-高分解能タイマーを使う待機の範囲) | 高分解能タイマーを使う待機の範囲 | 未回答 | Q-003 | 未反映 |
+| [Q-005](261223-cplat-windows-time-precision-discussion.md#q-005-長い待機にも高分解能タイマーを使うか) | 長い待機にも高分解能タイマーを使うか | 未回答 | Q-003 | 未反映 |
+| [Q-006](261223-cplat-windows-time-precision-discussion.md#q-006-期限付きのロックの再試行の間隔) | 期限付きのロックの再試行の間隔 | 未回答 | Q-003、Q-004 | 未反映 |
+| [Q-007](261223-cplat-windows-time-precision-discussion.md#q-007-高分解能タイマーを作れない場合の動作) | 高分解能タイマーを作れない場合の動作 | 未回答 | Q-003 | 未反映 |
+| [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法) | UTC 時刻の取得方法 | 未回答 | Q-001 | 未反映 |
+
+## 対象成果物と合意版
+
+最終仕様の設計書: `261223-cplat-windows-time-precision-design.md`
+
+検討用 Markdown の合意版 (第 1 ゲート): 未確定
+
+最終仕様の合意版 (第 2 ゲート): 未承認
+
+更新予定の成果物: 未確定
+
+受入条件: 未確定
+
+## 経緯
+
+| 日時 (JST) | 出来事 | 内容・参照先 |
+| --- | --- | --- |
+| 2026-12-23 07:10 | 案件の開始 | ユーザーの指示で、アドバイザリの残りの 3 項目の検討を開始。公開の説明の原文の確認と Windows の実測の後に、全体管理文書と検討用 Markdown (Q-001 から Q-008) を作成 |
+
+## 反映と検証の記録
+
+未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
