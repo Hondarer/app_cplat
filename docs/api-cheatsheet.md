@@ -465,6 +465,7 @@ Table: IPv4 アドレス操作 API と cplat 代替関数
 | 生 API | cplat 代替 |
 |---|---|
 | `getifaddrs()` / `GetAdaptersAddresses()` | `cplat_net_local_ipv4_addresses(...)` (稼働中の自局の IPv4 を列挙。NULL と容量 0 で件数だけを取得) |
+| `ioctl(SIOCGIFMTU)` / `GetAdaptersAddresses()` の `Mtu` | `cplat_net_local_ipv4_mtu(address, mtu_out)` (自局の IPv4 アドレスを持つ NIC の MTU。`CPLAT_IPV4_ADDR_ANY` でループバックを除く最小値。上限なしは `UINT32_MAX`) |
 | `inet_pton(AF_INET, ...)` | `cplat_ipv4_parse(...)` |
 | `getaddrinfo()` | `cplat_ipv4_resolve(...)` |
 | `inet_ntop(AF_INET, ...)` | `cplat_ipv4_to_string(...)` |

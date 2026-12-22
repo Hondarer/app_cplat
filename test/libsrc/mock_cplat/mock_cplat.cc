@@ -666,6 +666,7 @@ Mock_cplat::Mock_cplat()
 #endif
     ON_CALL(*this, cplat_net_local_ipv4_addresses(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_net_local_ipv4_addresses));
+    ON_CALL(*this, cplat_net_local_ipv4_mtu(_, _)).WillByDefault(Invoke(delegate_real_cplat_net_local_ipv4_mtu));
     ON_CALL(*this, cplat_ipv4_parse(_, _)).WillByDefault(Invoke(delegate_real_cplat_ipv4_parse));
     ON_CALL(*this, cplat_ipv4_resolve(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_ipv4_resolve));
     ON_CALL(*this, cplat_ipv4_to_string(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_ipv4_to_string));

@@ -488,6 +488,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_ntoh64)
 MOCK_CPLAT_LINK_IMPL(cplat_ipv4_addr_loopback)
 MOCK_CPLAT_LINK_IMPL(cplat_tracer_write_hex_with_source)
 MOCK_CPLAT_LINK_IMPL(cplat_net_local_ipv4_addresses)
+MOCK_CPLAT_LINK_IMPL(cplat_net_local_ipv4_mtu)
 MOCK_CPLAT_LINK_IMPL(cplat_ipv4_parse)
 MOCK_CPLAT_LINK_IMPL(cplat_ipv4_resolve)
 MOCK_CPLAT_LINK_IMPL(cplat_ipv4_to_string)
@@ -1712,6 +1713,7 @@ extern int delegate_real_cplat_tracer_write_hex_with_source(cplat_tracer *handle
                                                             size_t size, const char *file, int line,
                                                             const char *message);
 extern int delegate_real_cplat_net_local_ipv4_addresses(uint32_t *addresses_out, size_t capacity, size_t *count_out);
+extern int delegate_real_cplat_net_local_ipv4_mtu(uint32_t address, uint32_t *mtu_out);
 extern int delegate_real_cplat_ipv4_parse(const char *text, uint32_t *address_out);
 extern int delegate_real_cplat_ipv4_resolve(const char *text, uint32_t *address_out, cplat_error *detail_out);
 extern int delegate_real_cplat_ipv4_to_string(uint32_t address, char *buffer, size_t buffer_size,
@@ -2851,6 +2853,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_syslog_test_fd_write, (const char *, size_t));
 #endif
     MOCK_METHOD(int, cplat_net_local_ipv4_addresses, (uint32_t *, size_t, size_t *));
+    MOCK_METHOD(int, cplat_net_local_ipv4_mtu, (uint32_t, uint32_t *));
     MOCK_METHOD(int, cplat_ipv4_parse, (const char *, uint32_t *));
     MOCK_METHOD(int, cplat_ipv4_resolve, (const char *, uint32_t *, cplat_error *));
     MOCK_METHOD(int, cplat_ipv4_to_string, (uint32_t, char *, size_t, cplat_error *));

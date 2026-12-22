@@ -827,6 +827,7 @@
                                   const char *, int, const char *)) \
     EXPORT_ENTRY(cplat_net_local_ipv4_addresses, \
                  int(CPLAT_API *)(uint32_t *addresses_out, size_t capacity, size_t *count_out)) \
+    EXPORT_ENTRY(cplat_net_local_ipv4_mtu, int(CPLAT_API *)(uint32_t address, uint32_t *mtu_out)) \
     EXPORT_ENTRY(cplat_ipv4_parse, int(CPLAT_API *)(const char *text, uint32_t *address_out)) \
     EXPORT_ENTRY(cplat_ipv4_resolve, \
                  int(CPLAT_API *)(const char *text, uint32_t *address_out, cplat_error *detail_out)) \

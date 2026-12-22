@@ -1,7 +1,7 @@
 /**
  *******************************************************************************
  *  @file           endpoint.h
- *  @brief          IPv4 の通信エンドポイントを表す型と、アドレスの列挙、解決および整形 API を提供します。
+ *  @brief          IPv4 の通信エンドポイントを表す型と、アドレスの列挙、MTU の取得、解決および整形を行う API を提供します。
  *  @author         Tetsuo Honda
  *  @date           2026/08/11
  *  @version        1.0.0
@@ -14,7 +14,7 @@
  *
  *  | OS      | 使用 API                                        |
  *  | ------- | ----------------------------------------------- |
- *  | Linux   | `inet_pton` / `inet_ntop` / `getaddrinfo` / `getifaddrs` |
+ *  | Linux   | `inet_pton` / `inet_ntop` / `getaddrinfo` / `getifaddrs` / `ioctl` |
  *  | Windows | `inet_pton` / `inet_ntop` / `getaddrinfo` (Winsock) / `GetAdaptersAddresses` |
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
@@ -149,6 +149,32 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_net_local_ipv4_addresses(uint32_t *addresses_out, size_t capacity,
                                                               size_t *count_out);
+
+    /**
+     *  @brief          指定した IPv4 アドレスを持つ、稼働中の自局インターフェイスの MTU を取得します。
+     *
+     *  @param[in]      address     自局の IPv4 アドレス (ネットワーク バイト オーダー)。\n
+     *                              @ref CPLAT_IPV4_ADDR_ANY を指定すると、IPv4 アドレスを持つ稼働中の
+     *                              インターフェイス (ループバックを除く) のすべてを対象とします。
+     *  @param[out]     mtu_out     MTU [byte] の格納先。NULL は指定できません。成功した場合だけ変更します。
+     *  @retval         CPLAT_OK MTU を取得しました。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT @p mtu_out が NULL です。
+     *  @retval         CPLAT_ERR_NOT_FOUND 対象のインターフェイスがありません。
+     *  @retval         CPLAT_ERR_OUT_OF_RANGE Windows でアダプター情報が約 64 KiB の作業領域を超えたか、
+     *                  Linux で OS の返した値を表現できません。
+     *  @return         OS の情報を取得できない場合は負のエラー コードを返します。
+     *
+     *  対象のインターフェイスが複数ある場合は、MTU の最小値を格納します。\n
+     *  MTU は IP ヘッダーを含む大きさです。上限がない場合 (Windows のループバックなど) は
+     *  `UINT32_MAX` を格納します。\n
+     *  ループバックの MTU は、ループバックのアドレスを指定した場合に取得できます。
+     *
+     *  @note           取得後にインターフェイスの状態や MTU が変化する場合があります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_net_local_ipv4_mtu(uint32_t address, uint32_t *mtu_out);
 
 #ifdef __cplusplus
 }
