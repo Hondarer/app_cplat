@@ -32,7 +32,7 @@
     #define INTERPROCESS_LOCK_FILE_MODE 0666
 
     /** 再試行の待機間隔 1 [ms] の [ns] 値です。 */
-    #define INTERPROCESS_POLL_INTERVAL_NS 1000000L
+    #define RETRY_INTERVAL_NS 1000000L
 
 struct cplat_local_lock
 {
@@ -109,6 +109,7 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, int operation, const c
 static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_deadline *deadline);
 static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
 static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
+static int wait_before_retry(const cplat_deadline *deadline);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -143,7 +144,6 @@ int cplat_local_lock_create(cplat_local_lock **mtx)
 int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
 {
     cplat_deadline deadline;
-    struct timespec poll_interval = {0, INTERPROCESS_POLL_INTERVAL_NS};
     int result;
     int rc;
 
@@ -164,62 +164,27 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
         return map_wait_rc(rc);
     }
 
-    rc = pthread_mutex_trylock(&mtx->native);
-    if (rc != EBUSY)
-    {
-        return map_wait_rc(rc);
-    }
-
-    if (deadline.no_wait != 0)
-    {
-        return CPLAT_ERR_BUSY;
-    }
-
+    /*
+     * pthread_mutex_trylock() で試行し、取得できなければ 1 [ms] 待機して期限まで繰り返す。
+     * 待機している間に解放されたロックを取得できるよう、期限の確認より先に取得を試みる。
+     */
     while (1)
     {
-        cplat_timespan remaining;
-
-        result = cplat_deadline_remaining(&deadline, &remaining);
-        if (result != CPLAT_OK)
-        {
-            return result;
-        }
-
-        if (cplat_timespan_is_zero(remaining))
-        {
-            return CPLAT_ERR_TIMEOUT;
-        }
-
-        /* 1 ms を上限とし、残りが短ければその長さだけ待ちます。 */
-        if (remaining.tv_sec == 0 && remaining.tv_nsec < INTERPROCESS_POLL_INTERVAL_NS)
-        {
-            poll_interval.tv_sec = 0;
-            poll_interval.tv_nsec = (long)remaining.tv_nsec;
-        }
-        else
-        {
-            poll_interval.tv_sec = 0;
-            poll_interval.tv_nsec = INTERPROCESS_POLL_INTERVAL_NS;
-        }
-
-        /* シグナルで中断した場合は期限から残時間を取り直します。 */
-        (void)nanosleep(&poll_interval, NULL);
-
-        result = cplat_deadline_remaining(&deadline, &remaining);
-        if (result != CPLAT_OK)
-        {
-            return result;
-        }
-
-        if (cplat_timespan_is_zero(remaining))
-        {
-            return CPLAT_ERR_TIMEOUT;
-        }
-
         rc = pthread_mutex_trylock(&mtx->native);
         if (rc != EBUSY)
         {
             return map_wait_rc(rc);
+        }
+
+        if (deadline.no_wait != 0)
+        {
+            return CPLAT_ERR_BUSY;
+        }
+
+        result = wait_before_retry(&deadline);
+        if (result != CPLAT_OK)
+        {
+            return result;
         }
     }
 }
@@ -670,54 +635,28 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
     }
     else
     {
-        rc = pthread_tryjoin_np(thread->native, NULL);
-        if (rc == EBUSY && deadline.no_wait == 0)
+        /*
+         * pthread_tryjoin_np() で確認し、終了していなければ 1 [ms] 待機して期限まで繰り返す。
+         * 待機している間に終了したスレッドを回収できるよう、期限の確認より先に終了を確認する。
+         */
+        while (1)
         {
-            while (rc == EBUSY)
+            rc = pthread_tryjoin_np(thread->native, NULL);
+            if (rc != EBUSY)
             {
-                cplat_timespan remaining;
-                struct timespec sleep_ts;
-
-                result = cplat_deadline_remaining(&deadline, &remaining);
-                if (result != CPLAT_OK)
-                {
-                    return result;
-                }
-
-                if (cplat_timespan_is_zero(remaining))
-                {
-                    return CPLAT_ERR_TIMEOUT;
-                }
-
-                sleep_ts.tv_sec = 0;
-                sleep_ts.tv_nsec = INTERPROCESS_POLL_INTERVAL_NS;
-
-                if (remaining.tv_sec == 0 && remaining.tv_nsec < INTERPROCESS_POLL_INTERVAL_NS)
-                {
-                    sleep_ts.tv_nsec = (long)remaining.tv_nsec;
-                }
-
-                /* EINTR 後は同じ期限から残り時間を計算します。 */
-                (void)nanosleep(&sleep_ts, NULL);
-
-                result = cplat_deadline_remaining(&deadline, &remaining);
-                if (result != CPLAT_OK)
-                {
-                    return result;
-                }
-
-                if (cplat_timespan_is_zero(remaining))
-                {
-                    return CPLAT_ERR_TIMEOUT;
-                }
-
-                rc = pthread_tryjoin_np(thread->native, NULL);
+                break;
             }
-        }
 
-        if (rc == EBUSY)
-        {
-            return CPLAT_ERR_TIMEOUT;
+            if (deadline.no_wait != 0)
+            {
+                return CPLAT_ERR_TIMEOUT;
+            }
+
+            result = wait_before_retry(&deadline);
+            if (result != CPLAT_OK)
+            {
+                return result;
+            }
         }
     }
 
@@ -1303,13 +1242,12 @@ static int take_lock_file(const int fd, const int operation, const cplat_deadlin
 
     /*
      * flock() には期限付きの待機がないため、LOCK_NB で試行し、取得できなければ 1 [ms] 待機して期限まで繰り返す。
-     * 呼び出し元で待機時間を検証済みで、無期限は前段で処理済みのため、この期限は 0 以上の有限時間です。
+     * 待機している間に解放されたロックを取得できるよう、期限の確認より先に取得を試みる。
+     * 呼び出し元で待機時間を検証済みで、無期限は前段で処理済みのため、この期限は 0 以上の有限時間である。
      * see: https://man7.org/linux/man-pages/man2/flock.2.html
      */
     while (1)
     {
-        cplat_timespan remaining;
-
         if (flock(fd, operation | LOCK_NB) == 0)
         {
             return CPLAT_OK;
@@ -1325,38 +1263,10 @@ static int take_lock_file(const int fd, const int operation, const cplat_deadlin
             return CPLAT_ERR_BUSY;
         }
 
-        int result = cplat_deadline_remaining(deadline, &remaining);
-        if (result != CPLAT_OK)
+        int ret = wait_before_retry(deadline);
+        if (ret != CPLAT_OK)
         {
-            return result;
-        }
-
-        if (cplat_timespan_is_zero(remaining))
-        {
-            return CPLAT_ERR_TIMEOUT;
-        }
-
-        {
-            struct timespec sleep_ts = {0, INTERPROCESS_POLL_INTERVAL_NS};
-
-            if (remaining.tv_sec == 0 && remaining.tv_nsec < INTERPROCESS_POLL_INTERVAL_NS)
-            {
-                sleep_ts.tv_nsec = (long)remaining.tv_nsec;
-            }
-
-            /* EINTR 後に次の反復で同じ期限を確認するため、戻り値は明示的に破棄します。 */
-            (void)nanosleep(&sleep_ts, NULL);
-        }
-
-        result = cplat_deadline_remaining(deadline, &remaining);
-        if (result != CPLAT_OK)
-        {
-            return result;
-        }
-
-        if (cplat_timespan_is_zero(remaining))
-        {
-            return CPLAT_ERR_TIMEOUT;
+            return ret;
         }
     }
 }
@@ -1511,6 +1421,38 @@ static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_d
     rwlock->waiting_writers--;
     rwlock->writer_active = 1;
     rwlock_state_unlock(rwlock);
+
+    return CPLAT_OK;
+}
+
+/*
+ * 取得や終了の確認に失敗した後、次に試行するまで、残り時間と 1 [ms] の短いほうだけ待機する。
+ * 待機した場合は CPLAT_OK、待機する前に期限に達していた場合は CPLAT_ERR_TIMEOUT、
+ * 残り時間を求められない場合はその結果コードを返す。
+ * 待機した後は期限を確認しない。呼び出し元は、CPLAT_OK を受けたら必ずもう一度試行する。
+ */
+static int wait_before_retry(const cplat_deadline *deadline)
+{
+    struct timespec sleep_ts = {0, RETRY_INTERVAL_NS};
+    cplat_timespan remaining;
+    int ret = cplat_deadline_remaining(deadline, &remaining);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (cplat_timespan_is_zero(remaining))
+    {
+        return CPLAT_ERR_TIMEOUT;
+    }
+
+    if (remaining.tv_sec == 0 && remaining.tv_nsec < RETRY_INTERVAL_NS)
+    {
+        sleep_ts.tv_nsec = (long)remaining.tv_nsec;
+    }
+
+    /* シグナルで中断しても、呼び出し元の再試行の後に同じ期限から残り時間を求めるため、戻り値は明示的に破棄する。 */
+    (void)nanosleep(&sleep_ts, NULL);
 
     return CPLAT_OK;
 }

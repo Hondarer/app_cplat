@@ -36,9 +36,9 @@
     - ✅ 3.2. 受入条件と整合性の確認
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施
-    - 🔁️ 4.1. `app/cplat/prod/libsrc/cplat/sync/sync_windows.c` と `sync_linux.c` の修正、`sync.h` と `docs/functional-spec/sync.md` の記載
-    - 🔁️ 4.2. 単体テスト (`app/cplat/test/src/libcplatTest/sync/syncTest`) の追加
-    - ⏸️ 4.3. 局所テストおよび機械的検証 (WSL と Windows)
+    - ✅ 4.1. `app/cplat/prod/libsrc/cplat/sync/sync_windows.c` と `sync_linux.c` の修正、`sync.h` と `docs/functional-spec/sync.md` の記載
+    - ✅ 4.2. 単体テスト (`app/cplat/test/src/libcplatTest/sync/syncTest`) の追加
+    - 🔁️ 4.3. 局所テストおよび機械的検証 (WSL と Windows)
     - ⏸️ 4.4. 受入条件への適合確認
     - ⏸️ 4.5. 簡易 ADR (`lightadr.md`) の最終確認
     - ⏸️ 4.6. 残課題一覧 (`backlog.md`) の再構築と整理
@@ -100,7 +100,16 @@
 | 2026-12-22 21:56 | 案件の開始 | ユーザーが対話で「Windows の期限付きのロックが途中で空いても取得できない不具合の修正を案件化して先に直しましょう」と指示した。原因と範囲を調べ、全体管理文書、検討用 Markdown、簡易 ADR を作成した。期限に達した時点の扱いを Q-001 で確認する |
 | 2026-12-22 22:00 | Q-001 の回答、第 1 ゲートの通過、最終仕様の作成 | A (両方の OS で、時間切れを返す前に最後の 1 回を試す)。残る懸念がないため第 1 ゲートを通過し、最終仕様を作成した。承認を依頼する |
 | 2026-12-22 22:08 | 第 2 ゲートの通過と実装の着手 | ユーザーが対話で「着手して」と承認した。実装とテストを Opus 5.6 medium に依頼した。porter の作業とビルドが重ならないように順序を指定した |
+| 2026-12-22 23:23 | Linux での修正とテストの完了 | Opus 5.6 medium が、両方の OS の実装、`sync.h`、機能仕様、テスト 19 件を作った。まとめ役が差分を読み、`syncTest` の 121 件を再実行して成功を確かめた。Windows での確認は、検証機での停止の時間の測定の後に、cplat の MTU の関数とまとめて行う |
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+Table: 変更と検証の結果
+
+| 対象 | 内容 | Linux (WSL) | Windows |
+| --- | --- | --- | --- |
+| `sync_windows.c`、`sync_linux.c` | 取得を試す、期限を確かめる、1 ms 以下だけ待つ、の順にそろえた。期限の確認と待ちを `wait_before_retry()` にまとめた | `syncTest` 121 件成功、`.warn` なし | 未実施 |
+| `syncTimedLockTest.cc` | 新しいテスト 19 件 (3 件は Linux だけ) | 成功。修正の前の `sync_linux.c` では、最後の 1 回の分とスレッドの待ち合わせの 6 件が失敗。残り時間をまとめて待つ形にした複製では、途中で空く分の 4 件が失敗 | 未実施 |
+| `sync.h`、`docs/functional-spec/sync.md` | 期限に達した時点でも取得できれば成功することと、遅れの説明を加えた | 該当なし | 該当なし |
+
+未完了の項目: Windows でのビルドとテスト、修正の前の `sync_windows.c` で 8 件が失敗することの確認 (A-4)。

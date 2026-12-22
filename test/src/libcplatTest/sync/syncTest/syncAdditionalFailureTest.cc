@@ -749,7 +749,7 @@ TEST(syncAdditionalFailureTest, thread_join_finite_wait_retries_then_succeeds)
     EXPECT_CALL(mock_pthread, pthread_tryjoin_np(_, _, _, _, _)).WillOnce(Return(EBUSY)).WillOnce(Return(0));
 
     // Act
-    // 再試行の 1 [ms] の待機が CI の負荷で延び、2 回目の呼び出しの前に期限を過ぎないよう、期限を十分に長くする。
+    // 期限の作成から 1 回目の呼び出しの後の期限の確認までが CI の負荷で延びても、期限を過ぎないよう、期限を十分に長くする。
     // mock は 2 回目で 0 を返すため、期限を長くしてもテストの所要時間は延びない。
     int result = cplat_thread_join(
         thread, cplat_test_timespan_from_milliseconds(

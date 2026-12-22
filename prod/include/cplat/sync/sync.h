@@ -100,6 +100,9 @@ extern "C"
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
+     *  @note           期限に達した時点でもロックを取得できれば、@ref CPLAT_OK を返します。
+     *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
+     *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
@@ -320,6 +323,9 @@ extern "C"
      *                  @ref CPLAT_ERR_TIMEOUT を返します。ほかに @ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
      *
+     *  @note           期限に達した時点でもスレッドが終了していれば、@ref CPLAT_OK を返します。
+     *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
+     *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なる @p thread に対する操作は同時に実行できます。\n
@@ -414,6 +420,9 @@ extern "C"
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
+     *  @note           期限に達した時点でもロックを取得できれば、@ref CPLAT_OK を返します。
+     *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
+     *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
@@ -500,6 +509,9 @@ extern "C"
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  または @ref CPLAT_ERR_UNKNOWN を返します。
      *
+     *  @note           期限に達した時点でもロックを取得できれば、@ref CPLAT_OK を返します。
+     *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
+     *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
@@ -513,6 +525,9 @@ extern "C"
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
      *                  または @ref CPLAT_ERR_UNKNOWN を返します。
+     *
+     *  @note           期限に達した時点でもロックを取得できれば、@ref CPLAT_OK を返します。
+     *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
