@@ -36,6 +36,13 @@ struct LogonFailureCase
     int expected_ret; /**< 期待する結果コード。0 の場合は既定の対応。 */
 };
 
+void PrintTo(const LogonFailureCase &, std::ostream *);
+
+void PrintTo(const LogonFailureCase &value, std::ostream *stream)
+{
+    *stream << "win_error: " << value.win_error << ", expected_ret: " << value.expected_ret;
+}
+
 class accountLsaLogonFailureTest : public testing::TestWithParam<LogonFailureCase>
 {
 };

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-20 14:20:06 JST
+最終更新日時: 2026-12-22 18:15:00 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-timing-test-flakes-overview.md`、`261220-cplat-timing-test-flakes-design.md`、`261220-cplat-timing-test-flakes-discussion.md`、`261220-cplat-timing-test-flakes-lightadr.md` (削除あり)
@@ -34,7 +34,7 @@
 
 - **摘出契機**: この案件の負荷をかけた再現の調査 (2026-12-20 14:19 ごろの Windows 側の報告)
 - **今回の見送り理由**: 局所の負荷試験では再現せず、原因を特定できなかったため。最終仕様の定めにより、局所の負荷試験の成功をもって全体テストでの失敗の解消とはしません。
-- **継続作業での経緯と対処**: なし
+- **継続作業での経緯と対処**: 2026-12-22 18:15 JST に、検証機での全体テストの 1 回目 (2026-12-22) の結果を記録しました。CPU の数と同じ 8 並列で実行し、2 件とも成功しました。閉じる条件の 3 回のうちの 1 回と数えます。詳細は `261220-cplat-timing-test-flakes-overview.md` の「反映と検証の記録」にあります。
 
 ### 影響範囲とリスク
 

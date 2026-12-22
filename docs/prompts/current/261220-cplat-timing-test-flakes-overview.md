@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 14:20:29 JST
+最終更新日時: 2026-12-22 18:15:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `../../../../../framework/testfw/docs/prompts/current/261217-testfw-mock-teardown-race-backlog.md` (BL-001)
@@ -128,6 +128,7 @@ Table: 案件の経緯
 | 2026-12-20 09:55 | 実装の委譲 | 4.1 から 4.4 を agy (gemini-helium-medium、effort high) に委譲しました。codex は 5 時間の枠の残りが少ないため使いません。make は mock_cplat の作り直しの完了を待ってから、syncTest と ipcIntegrationTest に限って行います |
 | 2026-12-20 11:30 | 実装の受け取り | 初回の委譲はモデル名と effort の指定の競合で起動しなかったため、gemini-helium-high で起動し直しました。変更は 2 ファイルで、Linux の局所検証は成功しました。Windows の確認と負荷をかけた調査は、Windows に依頼します |
 | 2026-12-20 14:20 | 作業の完了 | Windows での局所の確認と負荷をかけた調査が成功し、失敗は再現しなかった。原因が未特定のため残課題一覧を作成。第 3 ゲートは全案件の完了時にまとめて提示する |
+| 2026-12-22 18:15 | 検証機での全体テストの 1 回目 | cmk-lab3 で cplat の全体テストを 8 並列で 1 回実行し、BL-001 の 2 件は再発しなかった。閉じる条件の 3 回のうちの 1 回と数える |
 
 ## 反映と検証の記録
 
@@ -141,3 +142,13 @@ Table: 変更と検証の結果
 負荷をかけた再現の調査 (Windows、ルート 6df9ed37): PowerShell の Start-Job による無限ループを 72 個 (論理コア数と同じ) 起こし、各回の直前の CPU の使用率は 100% でした。`syncSleepMsTest.negative_returns_immediately` は 10 回中 10 回成功 (135 から 179 ms)、`Backends/ipcIntegrationBackendTest.RepeatedIdleDisconnectsAreSafe/0` は 10 回中 10 回成功 (2,736 から 2,899 ms。負荷なしでは 2,663 ms) で、失敗は再現しませんでした。負荷のジョブは、記録したジョブの ID で止めました。
 
 受入条件との照合: 原因を特定できなかったため、最終仕様に従い、追加した診断と調査の記録を成果とします。全体テストでの失敗の解消は立証していないため、原因の究明と恒久対策を `261220-cplat-timing-test-flakes-backlog.md` の BL-001 に残しました。
+
+### 検証機での全体テストの 1 回目 (2026-12-22)
+
+- **環境**: Hyper-V の仮想マシン (cmk-lab3)、仮想 CPU 8、動的メモリ 4 GB から 16 GB、Windows 11 24H2 (10.0.26100.10251)、昇格なしの対話セッション。ルート 168a6158、cplat d135e5b8、testfw c9ecb6f。
+- **実行の方法**: `app/cplat` で `MAKEFW_TEST_RUN_JOBS=8` を設定した `make -k test`。`app/cplat` での `make test` は、指定がないとテストのディレクトリを 1 つずつ実行します。元の失敗はルートの `make test` の並列の負荷の中で起きたため、CPU の数に合わせて並列にしました。
+- **時間**: ビルドが 14:03 から 15:50、テストが 15:50 から 18:11。テストの約 137 分のうち、同時に 8 個が約 44 分、7 個が約 53 分、6 個が約 28 分動きました。
+- **BL-001 の 2 件**: `syncSleepMsTest.negative_returns_immediately` は成功、`Backends/ipcIntegrationBackendTest.RepeatedIdleDisconnectsAreSafe/0` は成功 (2,750 ms) で、再発しませんでした。
+- **全体の結果**: 142 ディレクトリの 2,970 件のうち、成功 2,961 件、警告 3 件、失敗 6 件。
+    - 失敗の 6 件は、すべて `etwSessionIntegrationSubscribeTest` です。検証機のユーザーが `Performance Log Users` に入っておらず、ETW のセッションを始める権限がないことを、テストが準備の段階で示しました。負荷や時間による失敗ではありません。
+    - 警告の 3 件は、`accountLsaLogonFailureTest` のパラメーターの型に `PrintTo()` がなく、バイト列で印字されたためです。`PrintTo()` を加えました。
