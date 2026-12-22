@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-23 07:47:13 JST
+最終更新日時: 2026-12-23 07:53:19 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261223-cplat-windows-time-precision-overview.md`、`261223-cplat-windows-time-precision-discussion.md` (削除あり)
@@ -22,6 +22,8 @@
 | [LADR-004](#ladr-004-期限付きのロックの再試行の間隔) | 期限付きのロックの再試行の間隔 | 2026-12-23 | [Q-006](261223-cplat-windows-time-precision-discussion.md#q-006-期限付きのロックの再試行の間隔) |
 | [LADR-005](#ladr-005-高分解能タイマーを作れない場合の動作) | 高分解能タイマーを作れない場合の動作 | 2026-12-23 | [Q-007](261223-cplat-windows-time-precision-discussion.md#q-007-高分解能タイマーを作れない場合の動作) |
 | [LADR-006](#ladr-006-utc-時刻の取得方法) | UTC 時刻の取得方法 | 2026-12-23 | [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法) |
+| [LADR-007](#ladr-007-単調時刻の関数の直接リンク) | 単調時刻の関数の直接リンク | 2026-12-23 | [Q-002](261223-cplat-windows-time-precision-discussion.md#q-002-単調時刻の-os-の関数を呼び出す方法)、[Q-009](261223-cplat-windows-time-precision-discussion.md#q-009-単調時刻の関数を直接リンクするか) |
+| [LADR-008](#ladr-008-os-の関数の-mock-の用意) | OS の関数の mock の用意 | 2026-12-23 | [Q-009](261223-cplat-windows-time-precision-discussion.md#q-009-単調時刻の関数を直接リンクするか) |
 
 ## LADR-001 扱う範囲と進め方
 
@@ -172,3 +174,52 @@ Windows の `cplat_utc_time_now()` は時計の刻みごとにしか進まず、
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-23 07:45 | [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法) | A: 細かい時刻に替える | なし | 新規に決定 |
+
+## LADR-007 単調時刻の関数の直接リンク
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-23
+
+### 背景と課題
+
+`cplat_monotonic_time_now()` は、呼び出しのたびに DLL の読み込みと関数の検索を行っていました。この余分な処理をなくす方法を決める必要がありました。
+
+### 得られた事実
+
+- 実測で、DLL の読み込み、関数の検索、解放は 1 回あたり約 4,600 ns、時刻の読み取りは約 30 ns でした。
+- `QueryUnbiasedInterruptTimePrecise` は Windows 10 と Windows Server 2016 以降にあり、Windows 10 1803 以降では必ず使えます。
+- cplat は静的ライブラリを作らず、OS のライブラリはソースの中で指定しています。
+
+### 決定
+
+`QueryUnbiasedInterruptTimePrecise` を、`mincore.lib` で直接リンクして呼び出します。実行中に関数を探す処理と、見つからない場合に `CPLAT_ERR_UNSUPPORTED` を返す処理は削除します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-23 07:45 | [Q-002](261223-cplat-windows-time-precision-discussion.md#q-002-単調時刻の-os-の関数を呼び出す方法) | A: 最初に 1 回だけ探して覚える | なし | 最小の版の決定 (LADR-002) と食い違うため、決定にせず再確認 |
+| 2026-12-23 07:52 | [Q-009](261223-cplat-windows-time-precision-discussion.md#q-009-単調時刻の関数を直接リンクするか) | B: ビルドのときに直接リンクする | mock の用意の指示 (LADR-008 に記録) | 新規に決定 |
+
+## LADR-008 OS の関数の mock の用意
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-23
+
+### 背景と課題
+
+新しく使う OS の関数の一部は、testfw に mock がありません。テストの用意の方針を決める必要がありました。
+
+### 得られた事実
+
+- testfw に mock がないのは、`QueryUnbiasedInterruptTimePrecise`、`CreateWaitableTimerExW`、`SetWaitableTimer`、`GetSystemTimePreciseAsFileTime` の 4 つです。
+
+### 決定
+
+テストに必要な mock が testfw にない場合は、testfw に用意します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-23 07:52 | [Q-009](261223-cplat-windows-time-precision-discussion.md#q-009-単調時刻の関数を直接リンクするか) | B: ビルドのときに直接リンクする | 「テストのための mock が testfw に存在しない場合は、用意すること。」 | 新規に決定 |
