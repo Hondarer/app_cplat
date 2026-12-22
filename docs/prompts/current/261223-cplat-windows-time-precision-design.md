@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-23 07:54:18 JST
+最終更新日時: 2026-12-23 07:57:05 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261223-cplat-windows-time-precision-overview.md`、`261223-cplat-windows-time-precision-discussion.md`、`261223-cplat-windows-time-precision-lightadr.md` (削除あり)
@@ -179,4 +179,4 @@ Table: 測定する項目
 4. `libcplat_ipc` の待機と、`tcpServer_windows.c` の修正
 5. Windows での測定、文書、CI
 
-コミットは、単調時刻、UTC 時刻、待機に分けます。porter の再編の実装が `libcplat` を使ってテストしている間は、`libcplat` を作り直しません。porter の実装の区切りに合わせて行います。
+コミットは、単調時刻、UTC 時刻、待機に分けます。porter の再編の実装とは並行して進めます。`libcplat` の作り直しと、`libcplat` を使う porter のテストは、同時に動かしません。
