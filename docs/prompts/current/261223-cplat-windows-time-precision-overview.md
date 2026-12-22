@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-23 07:10:02 JST
+最終更新日時: 2026-12-23 07:47:43 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261222-windows-time-precision-advisory.md`
@@ -15,7 +15,7 @@
 
 検討 ID: 261223-cplat-windows-time-precision
 
-検討用 Markdown の版: 1
+検討用 Markdown の版: 2
 
 状態: 検討中
 
@@ -26,8 +26,9 @@
 - 🔁️ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (アドバイザリの確認、Microsoft Learn の原文の確認、Windows の実測)
     - ✅ 1.2. 課題・論点の抽出と確認項目 ([Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲) から [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法)) の作成
-    - 🔁️ 1.3. ユーザー回答の受付と記録 ← **CURRENT**
-    - ⏸️ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
+    - ✅ 1.3. ユーザー回答の受付と記録 (Q-001 から Q-008)
+    - ✅ 1.4. 回答検証、簡易 ADR (`lightadr.md`) 反映、WBS 見直し
+    - 🔁️ 1.5. 食い違いの再確認 ([Q-009](261223-cplat-windows-time-precision-discussion.md#q-009-単調時刻の関数を直接リンクするか)) の回答の受付と反映 ← **CURRENT**
 - ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 自動通過)
     - ⏸️ 2.1. 全論点の未解決事項・質問の解消確認
     - ⏸️ 2.2. 方針確定・簡易 ADR 一致確認・合意版記録
@@ -51,9 +52,9 @@
 
 ## 対象と参照資料
 
-対象成果物: `app/cplat` の Windows の時刻の取得と待機の実装、公開ヘッダーの説明、関係する文書とテスト、`framework/testfw` の mock (範囲は Q-001 と Q-004 で確定)
+対象成果物: `app/cplat` の Windows の時刻の取得と待機の実装、公開ヘッダーの説明、関係する文書とテスト、`framework/testfw` の mock (細目は最終仕様で確定)
 
-今回の対象範囲: 未確定 (Q-001)
+今回の対象範囲: 単調時刻の軽量化、待機の高分解能化、UTC 時刻の詳細化の 3 つ。Windows の最小の版は 10 1803 とし、過去のプラットフォームのための処理はなるべく持たない
 
 書き込み可能な検討文書: この文書、検討用 Markdown (`discussion.md`)、簡易 ADR (`lightadr.md`)、残課題一覧 (`backlog.md`、必要時)
 
@@ -83,25 +84,26 @@
 
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
-| 目的・利用者 | 未解決 | [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲) |
-| 範囲・境界 | 未解決 | [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲)、[Q-004](261223-cplat-windows-time-precision-discussion.md#q-004-高分解能タイマーを使う待機の範囲)、[Q-005](261223-cplat-windows-time-precision-discussion.md#q-005-長い待機にも高分解能タイマーを使うか) |
+| 目的・利用者 | 確認済み | [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲) |
+| 範囲・境界 | 確認済み | [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲)、[Q-004](261223-cplat-windows-time-precision-discussion.md#q-004-高分解能タイマーを使う待機の範囲)、[Q-005](261223-cplat-windows-time-precision-discussion.md#q-005-長い待機にも高分解能タイマーを使うか) |
 | 入力・根拠 | 確認済み | アドバイザリ、公開の説明の原文、着手前の実測 |
-| 整合性・依存関係 | 未解決 | [Q-002](261223-cplat-windows-time-precision-discussion.md#q-002-単調時刻の-os-の関数を呼び出す方法)、[Q-006](261223-cplat-windows-time-precision-discussion.md#q-006-期限付きのロックの再試行の間隔)。porter の再編の実装中は `libcplat` を作り直さないため、実装の時期を調整する |
-| 実現性・例外 | 未解決 | [Q-003](261223-cplat-windows-time-precision-discussion.md#q-003-待機の精度を上げる方法)、[Q-007](261223-cplat-windows-time-precision-discussion.md#q-007-高分解能タイマーを作れない場合の動作) |
-| 受入条件・検証 | 未解決 | [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法)。経過時間の上限で合否を決めるテストは新設しない ([時間判定テストの安定化](261220-cplat-timing-test-flakes-overview.md) の方針)。精度は Windows での測定で確かめる |
+| 整合性・依存関係 | 未解決 | [Q-002](261223-cplat-windows-time-precision-discussion.md#q-002-単調時刻の-os-の関数を呼び出す方法) と [Q-009](261223-cplat-windows-time-precision-discussion.md#q-009-単調時刻の関数を直接リンクするか) が未解決。porter の再編の実装中は `libcplat` を作り直さないため、実装の時期を調整する |
+| 実現性・例外 | 確認済み | [Q-003](261223-cplat-windows-time-precision-discussion.md#q-003-待機の精度を上げる方法)、[Q-007](261223-cplat-windows-time-precision-discussion.md#q-007-高分解能タイマーを作れない場合の動作) |
+| 受入条件・検証 | 確認済み | [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法)。経過時間の上限で合否を決めるテストは新設しない ([時間判定テストの安定化](261220-cplat-timing-test-flakes-overview.md) の方針)。精度は Windows での測定で確かめる |
 
 ## 質問一覧
 
 | Q-ID | 論点 | 状態 | 依存・関連 | 反映先の決定 |
 | --- | --- | --- | --- | --- |
-| [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲) | この案件で扱う範囲 | 未回答 | なし | 未反映 |
-| [Q-002](261223-cplat-windows-time-precision-discussion.md#q-002-単調時刻の-os-の関数を呼び出す方法) | 単調時刻の OS の関数を呼び出す方法 | 未回答 | Q-001 | 未反映 |
-| [Q-003](261223-cplat-windows-time-precision-discussion.md#q-003-待機の精度を上げる方法) | 待機の精度を上げる方法 | 未回答 | Q-001 | 未反映 |
-| [Q-004](261223-cplat-windows-time-precision-discussion.md#q-004-高分解能タイマーを使う待機の範囲) | 高分解能タイマーを使う待機の範囲 | 未回答 | Q-003 | 未反映 |
-| [Q-005](261223-cplat-windows-time-precision-discussion.md#q-005-長い待機にも高分解能タイマーを使うか) | 長い待機にも高分解能タイマーを使うか | 未回答 | Q-003 | 未反映 |
-| [Q-006](261223-cplat-windows-time-precision-discussion.md#q-006-期限付きのロックの再試行の間隔) | 期限付きのロックの再試行の間隔 | 未回答 | Q-003、Q-004 | 未反映 |
-| [Q-007](261223-cplat-windows-time-precision-discussion.md#q-007-高分解能タイマーを作れない場合の動作) | 高分解能タイマーを作れない場合の動作 | 未回答 | Q-003 | 未反映 |
-| [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法) | UTC 時刻の取得方法 | 未回答 | Q-001 | 未反映 |
+| [Q-001](261223-cplat-windows-time-precision-discussion.md#q-001-この案件で扱う範囲) | この案件で扱う範囲 | 解決済み | なし | LADR-001 |
+| [Q-002](261223-cplat-windows-time-precision-discussion.md#q-002-単調時刻の-os-の関数を呼び出す方法) | 単調時刻の OS の関数を呼び出す方法 | 未解決 | Q-001、Q-009 | 未反映 |
+| [Q-003](261223-cplat-windows-time-precision-discussion.md#q-003-待機の精度を上げる方法) | 待機の精度を上げる方法 | 解決済み | Q-001 | LADR-002、LADR-003 |
+| [Q-004](261223-cplat-windows-time-precision-discussion.md#q-004-高分解能タイマーを使う待機の範囲) | 高分解能タイマーを使う待機の範囲 | 解決済み | Q-003 | LADR-003 |
+| [Q-005](261223-cplat-windows-time-precision-discussion.md#q-005-長い待機にも高分解能タイマーを使うか) | 長い待機にも高分解能タイマーを使うか | 解決済み | Q-003 | LADR-003 |
+| [Q-006](261223-cplat-windows-time-precision-discussion.md#q-006-期限付きのロックの再試行の間隔) | 期限付きのロックの再試行の間隔 | 解決済み | Q-003、Q-004 | LADR-004 |
+| [Q-007](261223-cplat-windows-time-precision-discussion.md#q-007-高分解能タイマーを作れない場合の動作) | 高分解能タイマーを作れない場合の動作 | 解決済み | Q-003 | LADR-002、LADR-005 |
+| [Q-008](261223-cplat-windows-time-precision-discussion.md#q-008-utc-時刻の取得方法) | UTC 時刻の取得方法 | 解決済み | Q-001 | LADR-006 |
+| [Q-009](261223-cplat-windows-time-precision-discussion.md#q-009-単調時刻の関数を直接リンクするか) | 単調時刻の関数を直接リンクするか | 未回答 | Q-002、Q-003、Q-007 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -120,6 +122,7 @@
 | 日時 (JST) | 出来事 | 内容・参照先 |
 | --- | --- | --- |
 | 2026-12-23 07:10 | 案件の開始 | ユーザーの指示で、アドバイザリの残りの 3 項目の検討を開始。公開の説明の原文の確認と Windows の実測の後に、全体管理文書と検討用 Markdown (Q-001 から Q-008) を作成 |
+| 2026-12-23 07:47 | 回答の確認 | Q-001 から Q-008 の回答を検証。7 件を解決済みにし、簡易 ADR を作成。Q-002 は、1803 以降を前提にする補足と食い違い、推奨の理由にも誤りがあったため、Q-009 で確かめ直す |
 
 ## 反映と検証の記録
 
