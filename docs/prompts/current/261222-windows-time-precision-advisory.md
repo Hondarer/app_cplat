@@ -5,7 +5,7 @@
 最終更新エージェント: claude code / セッション ID: session_01KJc53R38dVa59T2k2Xqy51
 稼働 OS: Linux
 上流文書: なし
-下流文書: なし (残課題一覧は未作成)
+下流文書: `261222-cplat-windows-timed-lock-overview.md` (期限付きのロック取得の修正だけを扱う案件。ほかの項目は未着手)
 再開手順: agree-before-implement の SKILL.md を環境内で探索して読み込み、この文書の「案件開始時に決定する事項」を起点に新規案件として検討してください。
 -->
 
