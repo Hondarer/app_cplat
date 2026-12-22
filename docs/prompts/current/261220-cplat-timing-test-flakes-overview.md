@@ -152,3 +152,4 @@ Table: 変更と検証の結果
 - **全体の結果**: 142 ディレクトリの 2,970 件のうち、成功 2,961 件、警告 3 件、失敗 6 件。
     - 失敗の 6 件は、すべて `etwSessionIntegrationSubscribeTest` です。検証機のユーザーが `Performance Log Users` に入っておらず、ETW のセッションを始める権限がないことを、テストが準備の段階で示しました。負荷や時間による失敗ではありません。
     - 警告の 3 件は、`accountLsaLogonFailureTest` のパラメーターの型に `PrintTo()` がなく、バイト列で印字されたためです。`PrintTo()` を加えました。
+- **やり直し**: ユーザーを `Performance Log Users` に加え、昇格なしのプロセスで `etwSessionIntegrationTest` だけを実行し、9 件すべてが成功しました。`accountLsaTest` は、`PrintTo()` を加えた cplat 10a74f34 で 22 件すべてが成功し、警告はありませんでした。
