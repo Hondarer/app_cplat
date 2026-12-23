@@ -300,10 +300,13 @@ TEST(syncWaitTimerTest, join_prefers_finished_thread_over_timer)
     // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, finish_immediately, nullptr));
     NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
     DWORD actual_timer_status = WAIT_FAILED;
     DWORD actual_status = WAIT_FAILED;
 
     // Pre-Assert
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から常に起点の時刻を返す。(実行が遅れても、待つ前に期限へ達しないようにするため)
+    ON_CALL(mock_cplat, cplat_monotonic_time_now(_)).WillByDefault(wait_timer_clock({0}));
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 2、FALSE、INFINITE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から、thread の終了とタイマーの通知の両方を待ち、タイマーを設定し直して再び通知させた後に、OS の処理へ委譲する。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 2U, _, FALSE, INFINITE))
@@ -352,8 +355,11 @@ TEST_P(syncWaitTimerFailureTest, sleep_reports_failure)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から常に起点の時刻を返す。(実行が遅れても、待つ前に期限へ達しないようにするため)
+    ON_CALL(mock_cplat, cplat_monotonic_time_now(_)).WillByDefault(wait_timer_clock({0}));
     inject_wait_timer_failure(mock_windows, GetParam()); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
 
     // Act
@@ -378,8 +384,11 @@ TEST_P(syncWaitTimerFailureTest, join_reports_failure_and_can_wait_again)
 
     {
         NiceMock<Mock_windows> mock_windows;
+        NiceMock<Mock_cplat> mock_cplat;
 
         // Pre-Assert
+        // [Pre-Assert手順] - cplat_monotonic_time_now() から常に起点の時刻を返す。(実行が遅れても、待つ前に期限へ達しないようにするため)
+        ON_CALL(mock_cplat, cplat_monotonic_time_now(_)).WillByDefault(wait_timer_clock({0}));
         inject_wait_timer_failure(mock_windows, GetParam()); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
 
         // Act
