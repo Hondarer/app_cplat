@@ -35,6 +35,14 @@ static int get_adapters(IP_ADAPTER_ADDRESSES *adapters, ULONG adapters_size, con
  */
 static bool has_ipv4_address(const IP_ADAPTER_ADDRESSES *adapter, uint32_t address);
 
+/**
+ *  @brief          アダプターの IPv4 の MTU を問い合わせます。
+ *  @param[in]      adapter 問い合わせるアダプター。NULL は指定できません。
+ *  @param[out]     mtu_out MTU の格納先。成功した場合だけ変更します。NULL は指定できません。
+ *  @return         共通結果コードを返します。IPv4 のインターフェイスがない場合は @ref CPLAT_ERR_NOT_FOUND を返します。
+ */
+static int query_mtu(const IP_ADAPTER_ADDRESSES *adapter, uint32_t *mtu_out);
+
 static bool is_ipv4(const IP_ADAPTER_UNICAST_ADDRESS *item);
 static uint32_t get_ipv4_address(const IP_ADAPTER_UNICAST_ADDRESS *item);
 
@@ -116,17 +124,26 @@ int cplat_net_local_ipv4_mtu(const uint32_t address, uint32_t *mtu_out)
 
         if (is_target)
         {
-            /* Mtu の単位は [byte]。ループバックなどの上限のないアダプターでは 0xFFFFFFFF であり、そのまま UINT32_MAX になる。
-             * see: https://learn.microsoft.com/en-us/windows/win32/api/iptypes/ns-iptypes-ip_adapter_addresses_lh
-             */
-            uint32_t mtu = (uint32_t)adapter->Mtu;
+            uint32_t mtu = 0;
 
-            if (!is_found || (mtu < smallest))
+            ret = query_mtu(adapter, &mtu);
+            if (ret == CPLAT_OK)
             {
-                smallest = mtu;
-            }
+                if (!is_found || (mtu < smallest))
+                {
+                    smallest = mtu;
+                }
 
-            is_found = true;
+                is_found = true;
+            }
+            else if (ret != CPLAT_ERR_NOT_FOUND)
+            {
+                return ret;
+            }
+            else
+            {
+                /* 一覧の取得後に取り除かれたインターフェイスは、初めからないものとして扱う。 */
+            }
         }
     }
 
@@ -189,6 +206,40 @@ static bool has_ipv4_address(const IP_ADAPTER_ADDRESSES *adapter, const uint32_t
     }
 
     return false;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int query_mtu(const IP_ADAPTER_ADDRESSES *adapter, uint32_t *mtu_out)
+{
+    MIB_IPINTERFACE_ROW row = {0};
+    DWORD status;
+
+    row.Family = AF_INET;
+    row.InterfaceLuid = adapter->Luid;
+
+    /* OS が IPv4 のパケットを分割する大きさは、アダプターの Mtu ではなく、IPv4 のインターフェイスの NlMtu で決まる。
+     * インターフェイスの MTU を変更しても、アダプターの Mtu は変わらない。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getipinterfaceentry
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/netioapi/ns-netioapi-mib_ipinterface_row
+     */
+    status = GetIpInterfaceEntry(&row);
+
+    /* 停止した場合や IPv4 を無効にした場合など、IPv4 のインターフェイスがない場合は ERROR_NOT_FOUND になる。 */
+    if (status == ERROR_NOT_FOUND)
+    {
+        return CPLAT_ERR_NOT_FOUND;
+    }
+
+    if (status != NO_ERROR)
+    {
+        return cplat_internal_result_from_windows_error(status);
+    }
+
+    /* NlMtu の単位は [byte]。ループバックなどの上限のないインターフェイスでは 0xFFFFFFFF であり、そのまま UINT32_MAX になる。 */
+    *mtu_out = (uint32_t)row.NlMtu;
+
+    return CPLAT_OK;
 }
 
 static bool is_ipv4(const IP_ADAPTER_UNICAST_ADDRESS *item)
