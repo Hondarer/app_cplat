@@ -131,6 +131,8 @@ TEST_F(monotonicTimeTest, now_returns_normalized_value)
     cplat_monotonic_time value = {17, 23}; // [状態] - 出力先を既知値で初期化する。
 #if defined(PLATFORM_LINUX)
     Mock_time mock_time;
+#elif defined(PLATFORM_WINDOWS)
+    Mock_windows mock_windows;
 #endif
 
     // Pre-Assert
@@ -145,6 +147,15 @@ TEST_F(monotonicTimeTest, now_returns_normalized_value)
                 timestamp->tv_nsec = 123456789;
                 return 0;
             });
+#elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_正常系] - QueryUnbiasedInterruptTimePrecise() が 1 回呼び出されること。
+    // [Pre-Assert手順] - QueryUnbiasedInterruptTimePrecise() から、出力引数に 421234567 (100 ナノ秒単位で 42.1234567 秒) を設定して戻る。
+    EXPECT_CALL(mock_windows, QueryUnbiasedInterruptTimePrecise(_, _, _, _))
+        .WillOnce([](const char *, const int, const char *, PULONGLONG interrupt_time)
+                  { *interrupt_time = UINT64_C(421234567); });
+    EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _))
+        .Times(
+            0); // [Pre-Assert確認_正常系] - GetProcAddress() が呼び出されないこと。(関数を実行時に探さないことの確認)
 #endif
 
     // Act
@@ -156,14 +167,9 @@ TEST_F(monotonicTimeTest, now_returns_normalized_value)
     EXPECT_EQ(42, value.tv_sec);         // [確認_正常系] - OSの秒値を保持する。
     EXPECT_EQ(123456789, value.tv_nsec); // [確認_正常系] - OSのナノ秒値を保持する。
 #elif defined(PLATFORM_WINDOWS)
-    // [確認_正常系] - Windows 10以降で取得し、それ以前を未対応とする。
-    EXPECT_TRUE(actual_ret == CPLAT_OK || actual_ret == CPLAT_ERR_UNSUPPORTED);
-    if (actual_ret == CPLAT_OK)
-    {
-        EXPECT_GE(value.tv_sec, 0);           // [確認_正常系] - OS起動後の秒値は非負である。
-        EXPECT_GE(value.tv_nsec, 0);          // [確認_正常系] - ナノ秒部が0以上である。
-        EXPECT_LT(value.tv_nsec, 1000000000); // [確認_正常系] - ナノ秒部が1秒未満である。
-    }
+    EXPECT_EQ(CPLAT_OK, actual_ret);     // [確認_正常系] - Windows で単調時刻を取得する。
+    EXPECT_EQ(42, value.tv_sec);         // [確認_正常系] - 100 ナノ秒単位の値の秒部を返す。
+    EXPECT_EQ(123456700, value.tv_nsec); // [確認_正常系] - 1 秒未満の値をナノ秒へ変換する。
 #endif
 }
 
@@ -182,8 +188,8 @@ TEST_F(monotonicTimeTest, now_rejects_null_output)
     EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - clock_gettime() が呼び出されないこと。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetProcAddress() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, QueryUnbiasedInterruptTimePrecise(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - QueryUnbiasedInterruptTimePrecise() が呼び出されないこと。
 #endif
 
     // Act
@@ -221,26 +227,28 @@ TEST_F(monotonicTimeTest, now_preserves_output_when_clock_gettime_fails)
     EXPECT_EQ(23, value.tv_nsec);    // [確認_異常系] - ナノ秒部を保持する。
 }
 #elif defined(PLATFORM_WINDOWS)
-// 高精度単調時計 API が利用できない場合に出力値を維持することの確認
-TEST_F(monotonicTimeTest, now_preserves_output_when_precise_clock_is_unavailable)
+// OS の時計を続けて読んだ場合に、正規化済みで後戻りしない値を取得することの確認
+TEST_F(monotonicTimeTest, now_reads_os_clock_without_going_back)
 {
     // Arrange
-    Mock_windows mock_windows;
-    cplat_monotonic_time value = {17, 23}; // [状態] - 失敗時の保持を確認する既知値を用意する。
+    cplat_monotonic_time first = {17, 23};  // [状態] - 1 回目の出力先を既知値で初期化する。
+    cplat_monotonic_time second = {29, 31}; // [状態] - 2 回目の出力先を既知値で初期化する。
+    int order = 1;                          // [状態] - 比較結果を初期化する。
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - GetProcAddress() が 1 回以下呼び出されること。
-    // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
-    EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _))
-        .Times(testing::AtMost(1))
-        .WillRepeatedly(testing::Return(static_cast<FARPROC>(nullptr)));
 
     // Act
-    int actual_ret = cplat_monotonic_time_now(&value); // [手順] - API が見つからない状態で取得する。
+    int actual_ret_first = cplat_monotonic_time_now(&first);   // [手順] - OS の時計から現在の単調時刻を取得する。
+    int actual_ret_second = cplat_monotonic_time_now(&second); // [手順] - 続けて、もう一度取得する。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret); // [確認_異常系] - API 未対応を返す。
-    EXPECT_EQ(17, value.tv_sec);                  // [確認_異常系] - 秒部を保持する。
-    EXPECT_EQ(23, value.tv_nsec);                 // [確認_異常系] - ナノ秒部を保持する。
+    EXPECT_EQ(CPLAT_OK, actual_ret_first);  // [確認_正常系] - 1 回目の取得に成功する。
+    EXPECT_EQ(CPLAT_OK, actual_ret_second); // [確認_正常系] - 2 回目の取得に成功する。
+    EXPECT_GE(first.tv_sec, 0);             // [確認_正常系] - OS 起動後の秒値は非負である。
+    EXPECT_GE(first.tv_nsec, 0);            // [確認_正常系] - ナノ秒部が 0 以上である。
+    EXPECT_LT(first.tv_nsec, 1000000000);   // [確認_正常系] - ナノ秒部が 1 秒未満である。
+    // [確認_正常系] - 2 つの値を比較できる。
+    EXPECT_EQ(CPLAT_OK, cplat_monotonic_time_compare(&first, &second, &order));
+    EXPECT_LE(order, 0); // [確認_正常系] - 1 回目の値が 2 回目の値以前である。
 }
 #endif /* PLATFORM_ */

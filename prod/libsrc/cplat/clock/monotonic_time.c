@@ -23,6 +23,16 @@
     #include <time.h>
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/base/windows_sdk.h>
+
+    /*
+     * QueryUnbiasedInterruptTimePrecise の取り込みライブラリ。
+     * mincore.lib は kernel32.lib と同じ名前の関数も持ち、参照先の DLL が異なる。リンカーは指定の順に探すため、
+     * kernel32.lib を先に指定し、ほかの関数の参照先を変えない。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryunbiasedinterrupttimeprecise
+     * see: https://learn.microsoft.com/en-us/cpp/build/reference/dot-lib-files-as-linker-input
+     */
+    #pragma comment(lib, "kernel32.lib")
+    #pragma comment(lib, "mincore.lib")
 #endif /* PLATFORM_ */
 
 static_assert(sizeof(cplat_monotonic_time) == 16, "cplat: monotonic time must be 16 bytes");
@@ -114,32 +124,12 @@ CPLAT_EXPORT int CPLAT_API cplat_monotonic_time_now(cplat_monotonic_time *value_
     result.tv_sec = (int64_t)native.tv_sec;
     result.tv_nsec = (int64_t)native.tv_nsec;
 #elif defined(PLATFORM_WINDOWS)
-    typedef VOID(WINAPI * clock_query_unbiased_interrupt_time_precise_fn)(PULONGLONG);
-    HMODULE realtime_api = LoadLibraryW(L"api-ms-win-core-realtime-l1-1-1.dll");
-    FARPROC symbol;
-    clock_query_unbiased_interrupt_time_precise_fn query_time;
     ULONGLONG ticks = 0U;
 
-    /* Windows 10 / Windows Server 2016 以降の休止を除く高精度時計を動的に確認する。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryunbiasedinterrupttimeprecise
-     */
-    if (realtime_api == NULL)
-    {
-        return CPLAT_ERR_UNSUPPORTED;
-    }
-
-    symbol = GetProcAddress(realtime_api, "QueryUnbiasedInterruptTimePrecise");
-    if (symbol == NULL)
-    {
-        (void)FreeLibrary(realtime_api);
-        return CPLAT_ERR_UNSUPPORTED;
-    }
-
-    query_time = (clock_query_unbiased_interrupt_time_precise_fn)(void *)symbol;
-    query_time(&ticks);
+    /* 休止の時間を含まない、100 [ns] 単位の高精度の時計を読む。 */
+    QueryUnbiasedInterruptTimePrecise(&ticks);
     result.tv_sec = (int64_t)(ticks / UINT64_C(10000000));
     result.tv_nsec = (int64_t)((ticks % UINT64_C(10000000)) * UINT64_C(100));
-    (void)FreeLibrary(realtime_api);
 #else
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_ */

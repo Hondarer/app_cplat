@@ -86,7 +86,6 @@ extern "C"
      *  @param[out]     value_out 取得結果です。NULL は許可しません。
      *  @retval         CPLAT_OK 取得に成功しました。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT 出力先が NULL です。
-     *  @retval         CPLAT_ERR_UNSUPPORTED 休止時間を除く単調時計を利用できません。
      *  @retval         OS エラー OS の取得失敗を共通結果コードで返します。
      *
      *  通常のスレッド待機中は進み、OS のスリープ・ハイバネーション中は進まない時計です。

@@ -48,6 +48,16 @@ Windows の OS のライブラリは、`libcplat` のソースの `#pragma comme
 利用側の `makepart.mk` や IDE の設定で追加する必要はありません。  
 アカウント機能と起動ユーザーの指定で使う `Userenv.lib` (プロファイルと環境変数) と `Secur32.lib` (LSA によるログオン) に加え、セッション機能で使う `Wtsapi32.lib` (セッションの列挙とユーザーのトークンの取得) も、この方式で指定します。
 
+単調時刻の取得で使う `QueryUnbiasedInterruptTimePrecise` は、`mincore.lib` でリンクします。  
+この関数は `kernel32.lib` にないためです。リンクすると、呼び出しごとに DLL を読み込み、関数を検索する必要がなくなります。  
+根拠は [QueryUnbiasedInterruptTimePrecise](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryunbiasedinterrupttimeprecise) です。
+
+> [!IMPORTANT]
+> `mincore.lib` は、`CreateFileW` など `kernel32.lib` と同じ名前の関数も多く持ち、参照先の DLL (`api-ms-win-core-*.dll`) が異なります。  
+> リンカーは指定の順にライブラリを探すため、`mincore.lib` を先に探すと、無関係な関数の参照先まで変わります。  
+> `mincore.lib` を指定するソースでは、その直前に `kernel32.lib` を指定してください。  
+> OS のライブラリの指定を変えた場合は、[確認方法](#確認方法) の手順で、参照する DLL を確かめてください。
+
 ## 実行ファイルへの同梱
 
 単体配布する CLI や OS のサービスとして起動する実行ファイルには、`libcplat`、`libcjson_app`、`libzlib_app` を同じディレクトリへ同梱します。
@@ -126,6 +136,15 @@ nm -D --defined-only prod/lib/libcplat.so | grep -c ' sd_'
 ```
 
 Windows では `dumpbin /dependents` を使い、実行ファイルが `libcplat.dll` を参照することを確認します。
+
+`mincore.lib` によって参照する DLL が増えるのは、`api-ms-win-core-realtime-l1-1-1.dll` だけです。  
+次のコマンドで `libcplat.dll` が参照する DLL を表示し、ほかの `api-ms-win-core-*.dll` と `SspiCli.dll` が現れないことを確認します。
+
+```bat
+dumpbin /dependents prod\lib\libcplat.dll
+```
+
+参照する関数まで確かめる場合は、変更の前と後の `dumpbin /imports` の結果を比べます。
 
 ## 関連ドキュメント
 
