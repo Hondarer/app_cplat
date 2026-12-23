@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-23 07:57:05 JST
+最終更新日時: 2026-12-23 10:38:49 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261222-windows-time-precision-advisory.md`
@@ -38,12 +38,12 @@
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施
     - ⏸️ 4.1. 変更の前の Windows での測定
-    - 🔁️ 4.2. `framework/testfw` の mock 4 つの追加
-    - ⏸️ 4.3. 単調時刻 (`clock/monotonic_time.c`) と UTC 時刻 (`clock/utc_time.c`) の変更と単体テスト
-    - ⏸️ 4.4. 待機の共通の処理 (`include_internal/cplat/sync/wait_timer_windows.h`) と、`sync/sync_windows.c`、`net/socket_windows.c`、`net/socket_watch_windows.c`、`runtime/process.c` の変更と単体テスト
-    - ⏸️ 4.5. `cplat_ipc/ipc_transport_pipe_windows.c` と `app/porter` の `tcpServer_windows.c` の変更
-    - ⏸️ 4.6. 正本ドキュメント・コード コメントへの永続的知見の反映
-    - ⏸️ 4.7. 局所テスト、機械的検証、変更の後の Windows での測定、CI
+    - ✅ 4.2. `framework/testfw` の mock 4 つの追加
+    - ⚠️ 4.3. 単調時刻 (`clock/monotonic_time.c`) と UTC 時刻 (`clock/utc_time.c`) の変更と単体テスト (未確認: Windows でのビルドとテスト。4.7 で確かめる)
+    - ⚠️ 4.4. 待機の共通の処理 (`include_internal/cplat/sync/wait_timer_windows.h`) と、`sync/sync_windows.c`、`net/socket_windows.c`、`net/socket_watch_windows.c`、`runtime/process.c` の変更と単体テスト (未確認: Windows でのビルドとテスト。4.7 で確かめる)
+    - ⚠️ 4.5. `cplat_ipc/ipc_transport_pipe_windows.c` と `app/porter` の `tcpServer_windows.c` の変更 (未確認: Windows でのビルドとテスト。4.7 で確かめる)
+    - ✅ 4.6. 正本ドキュメント・コード コメントへの永続的知見の反映
+    - 🔁️ 4.7. 局所テスト、機械的検証、変更の後の Windows での測定、CI
     - ⏸️ 4.8. 受入条件 (AC-01 から AC-10) への適合確認
     - ⏸️ 4.9. 簡易 ADR (`lightadr.md`) の最終確認
     - ⏸️ 4.10. 残課題一覧 (`backlog.md`) の再構築と整理
@@ -126,7 +126,15 @@
 | 2026-12-23 07:47 | 回答の確認 | Q-001 から Q-008 の回答を検証。7 件を解決済みにし、簡易 ADR を作成。Q-002 は、1803 以降を前提にする補足と食い違い、推奨の理由にも誤りがあったため、Q-009 で確かめ直す |
 | 2026-12-23 07:54 | 第 1 ゲートの通過と最終仕様の作成 | Q-009 は B (直接リンク)。補足の mock の用意を LADR-008 に記録。未解決の質問がないことを確かめ、最終仕様を作成して承認を依頼 |
 | 2026-12-23 07:57 | 第 2 ゲートの通過 | ユーザーが最終仕様を承認。porter の作業で必要になった場合は cplat を作り直せるため、porter の実装の区切りを待たずに先行して実装する指示を受けた。実装は Opus 5.6 xhigh に委譲 |
+| 2026-12-23 10:38 | 実装の受領とコミット | Opus 5.6 xhigh が、testfw の mock、単調時刻、UTC 時刻、待機、文書、測定用のプログラムを作成した。Linux の関係するテストは、cplat の 20 ディレクトリの 539 件と testfw の 12 件がすべて成功した。`mincore.lib` だけを指定するとほかの関数の参照先まで変わることが分かり、直前に `kernel32.lib` を指定する形にした。まとめ役が製品コードの差分をすべて読み、問題がないことを確かめた。testfw 56dd9b9、cplat 3d2ce403、d8e432f5、78ba2e78、porter d0f2b45。Windows のテストと測定は未実施 |
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+| 項目 | 状態 |
+| --- | --- |
+| testfw の mock | 最終仕様の 4 つに加え、`Sleep` に切り替わらないことを確かめるための `Sleep` の mock も追加した |
+| 製品コードと単体テスト | Linux のビルドと関係するテストは成功。Windows のビルドとテストは未実施 |
+| IPC の内部の操作表 | 送信と受信をまたいでタイマーを 1 つにするため、`conn_end_waits` を加えた。Linux では何もしない |
+| ソケットの監視の失敗の詳細 | 待つ関数を `WaitForMultipleObjects` に替えたため、待機そのものの失敗の種別が Winsock から Windows に変わった |
+| 正本の文書 | 最終仕様の「知見の反映」のうち、cplat の文書と公開ヘッダーは反映済み。`app/porter/docs` の関数名は、porter の再編の実装の中で直した |
+| Windows での測定 | 未実施 |
