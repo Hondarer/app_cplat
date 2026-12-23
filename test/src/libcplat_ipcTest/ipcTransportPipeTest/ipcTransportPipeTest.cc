@@ -26,10 +26,12 @@
 using testing::_;
 using testing::AnyNumber;
 using testing::AtLeast;
+using testing::DoAll;
 using testing::InSequence;
 using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
+using testing::SetArgPointee;
 using testing::StrEq;
 
 namespace
@@ -281,6 +283,7 @@ TEST_F(ipcTransportPipeTest, WaitsReuseOneTimerUntilConnEndWaits)
     // [状態確認] - クライアントが接続できること。
     ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_ms(2000), &client_, nullptr));
     NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
     HANDLE timer = nullptr;
     int closed_count = 0;
     std::vector<HANDLE> last_handles;
@@ -308,6 +311,13 @@ TEST_F(ipcTransportPipeTest, WaitsReuseOneTimerUntilConnEndWaits)
             });
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_deadline_remaining() が 4 回呼び出されること。(受信ごとに、待つ前と、時間が過ぎた後で 1 回ずつであることの確認)
+    // [Pre-Assert手順] - cplat_deadline_remaining() から、残り時間 10 ミリ秒と 0 を、受信ごとに順に設定して CPLAT_OK を返す。(実行が遅れても、待つ前に期限へ達しないようにするため)
+    EXPECT_CALL(mock_cplat, cplat_deadline_remaining(_, _))
+        .WillOnce(DoAll(SetArgPointee<1>(span_ms(10)), Return(CPLAT_OK)))
+        .WillOnce(DoAll(SetArgPointee<1>(span_ms(0)), Return(CPLAT_OK)))
+        .WillOnce(DoAll(SetArgPointee<1>(span_ms(10)), Return(CPLAT_OK)))
+        .WillOnce(DoAll(SetArgPointee<1>(span_ms(0)), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - CreateWaitableTimerExW() が、名前なし、高分解能の指定、必要なアクセス権だけを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateWaitableTimerExW() から、OS が作ったタイマーを記録して返す。
     EXPECT_CALL(mock_windows, CreateWaitableTimerExW(_, _, _, nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
@@ -333,7 +343,8 @@ TEST_F(ipcTransportPipeTest, WaitsReuseOneTimerUntilConnEndWaits)
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, first_rc);  // [確認_異常系] - 1 回目の受信が CPLAT_ERR_TIMEOUT を返すこと。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, second_rc); // [確認_異常系] - 2 回目の受信が CPLAT_ERR_TIMEOUT を返すこと。
-    EXPECT_LE(2U, last_handles.size());      // [確認_正常系] - 時間を待つ待機が 2 回以上であること。
+    // [確認_正常系] - 時間を待つ待機が、受信ごとに 1 回ずつの 2 回であること。
+    ASSERT_EQ(2U, last_handles.size());
     // [確認_正常系] - 時間を待つ待機の最後のハンドルが、すべて同じタイマーであること。
     EXPECT_EQ(std::vector<HANDLE>(last_handles.size(), timer), last_handles);
     EXPECT_EQ(0, closed_before); // [確認_正常系] - conn_end_waits() の前は、タイマーを閉じていないこと。

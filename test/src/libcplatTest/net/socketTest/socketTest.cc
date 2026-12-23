@@ -2570,6 +2570,9 @@ TEST_F(socketTest, wait_multi_without_valid_socket_reports_timer_failures)
     std::vector<int> actual_rets;
     std::vector<cplat_error> actual_details;
 
+    // [状態] - cplat_monotonic_time_now() から常に起点の時刻を返すように既定動作を設定する。(実行が遅れても、待つ前に期限へ達しないようにするため)
+    ON_CALL(mock_cplat_, cplat_monotonic_time_now(_)).WillByDefault(wait_timer_clock({0}));
+
     for (const WaitTimerFailureParam &failure : kWaitTimerFailures)
     {
         NiceMock<Mock_windows> mock_windows;
