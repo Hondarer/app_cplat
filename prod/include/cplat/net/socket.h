@@ -570,6 +570,7 @@ extern "C"
      *                  不正な時間幅または引数は @ref CPLAT_ERR_INVALID_ARGUMENT 、OS の失敗は対応する結果コードを返します。
      *
      *  ゼロは即時確認です。シグナルで中断された場合は、同じ単調期限から残り時間を求めて待機を続けます。
+     *  Windows では、期限切れが OS の時計の刻み (既定で約 15.6 [ms]) の分だけ遅れることがあります。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、解除できる待機には
      *  @ref cplat_socket_watch_wait_readable_multi を使用します。
      *
@@ -588,6 +589,7 @@ extern "C"
      *                  不正な時間幅または引数は @ref CPLAT_ERR_INVALID_ARGUMENT 、OS の失敗は対応する結果コードを返します。
      *
      *  ゼロは即時確認です。シグナルで中断された場合は、同じ単調期限から残り時間を求めて待機を続けます。
+     *  Windows では、期限切れが OS の時計の刻み (既定で約 15.6 [ms]) の分だけ遅れることがあります。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用せず、解除できる待機には
      *  @ref cplat_socket_watch_wait_writable を使用します。
      *
@@ -610,6 +612,7 @@ extern "C"
      *  ゼロは即時確認です。有効なソケットが 1 つもなく無期限の場合は不正な引数です。
      *  有効なソケットがなく有限時間を指定した場合は、その期限まで待機して @ref CPLAT_ERR_TIMEOUT を返します。
      *  期限内に受信可能なソケットがない場合は @p ready_out をすべて 0 にします。
+     *  Windows では、有効なソケットを待つ場合の期限切れが、OS の時計の刻み (既定で約 15.6 [ms]) の分だけ遅れることがあります。
      *  シグナルで中断された場合は、同じ単調期限から残り時間を求めて待機を続けます。
      *  @ref cplat_socket_watch_attach 中のソケットでは使用しないでください。
      *
@@ -754,6 +757,9 @@ extern "C"
      *  解除と受信可能が同時の場合は @ref CPLAT_ERR_CANCELED を返し、@p ready_out をすべて 0 にします。
      *  全要素が NULL の場合、解除と期限だけを待ちます。解除が NULL で無期限の場合は不正な引数です。
      *  シグナルと無関係な通知では残り時間を再計算し、@p timeout より早くタイムアウトを返しません。
+     *  受信可能と期限切れが同時の場合は @ref CPLAT_OK を返します。
+     *  Windows では高分解能のタイマーで期限を待つため、期限切れは OS の時計の刻みに左右されません。
+     *  これは、登録を使うほかの待機でも同じです。
      *  タイムアウトと解除の詳細値は Linux では `ETIMEDOUT` と `ECANCELED`、Windows では
      *  `WSAETIMEDOUT` と `WSA_E_CANCELLED` です。
      *

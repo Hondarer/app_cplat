@@ -28,6 +28,7 @@
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/net/socket_internal.h>
     #include <mock_winsock.h>
+    #include "../../cplat_test_wait_timer.h"
 
     #include <errno.h>
 #endif /* PLATFORM_ */

@@ -333,7 +333,12 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         終了を検出した場合は @ref CPLAT_OK 、期限切れ時は @ref CPLAT_ERR_TIMEOUT 、
      *                  引数不正時は @ref CPLAT_ERR_INVALID_ARGUMENT 、期限計算の範囲超過時は
-     *                  @ref CPLAT_ERR_OUT_OF_RANGE 、その他の失敗時は @ref CPLAT_ERR_UNKNOWN を返します。
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE 、その他の失敗時は OS の失敗に対応する結果コード
+     *                  (@ref CPLAT_ERR_UNKNOWN など) を返します。@ref CPLAT_OK 以外では対象を変えないため、
+     *                  もう一度待機できます。
+     *
+     *  @details        終了と期限切れが同時の場合は @ref CPLAT_OK を返します。Windows では高分解能のタイマーで
+     *                  期限を待つため、期限切れは OS の時計の刻みに左右されません。
      *
      *  @details        Linux で @c SIGCHLD が @c SIG_IGN に設定されている場合は、カーネルの自動回収により
      *                  終了待機は @ref CPLAT_OK を返しますが、終了コードを取得できないことがあります。
@@ -433,6 +438,7 @@ extern "C"
      *                  子孫の管理を有効にした実行を Linux で `exec` しない `fork()` の子から呼び出した場合は、
      *                  子プロセスを起動せずに @ref CPLAT_ERR_UNSUPPORTED を返します。
      *                  範囲外の期限、引数不正、Windows の不正な UTF-8 入力には対応する結果コードを返します。
+     *                  OS の待機に失敗した場合は、子プロセスを強制終了し、OS の失敗に対応する結果コードを返します。
      *
      *  @details        待機が期限切れとなった場合は子プロセスを強制終了し、終了回収を試みてから
      *                  @ref CPLAT_ERR_TIMEOUT を返します。Linux の PATH 探索は @ref cplat_process_start() に準じます。\n

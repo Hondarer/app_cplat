@@ -23,6 +23,7 @@
     #include <cplat/crt/string.h>
     #include <cplat/sync/atomic.h>
     #include <cplat/sync/sync.h>
+    #include <cplat/sync/wait_timer_windows.h>
     #include <cplat/win32/win32.h>
     #include <cplat_ipc/ipc_win_security.h>
     #include <stddef.h>
@@ -51,6 +52,7 @@ struct cplat_ipc_internal_transport_conn
 {
     OVERLAPPED read_ov;
     HANDLE handle;
+    cplat_internal_wait_timer wait_timer; /* 1 回の要求または応答の送受信の間、待機で使い回すタイマー */
     void *user_data;
     cplat_atomic_i32 state;
     int iocp_bound;
@@ -149,6 +151,12 @@ static int pipe_win_conn_peer_alive(cplat_ipc_internal_transport_conn *conn);
  *                  `FlushFileBuffers` による相手の読み取りの待機は、I/O スレッドを止めるため行いません。
  */
 static int pipe_win_conn_shutdown_send(cplat_ipc_internal_transport_conn *conn, cplat_error *detail_out);
+
+/**
+ *  @brief          待機で使い回したタイマーを閉じます。
+ *  @param[in,out]  conn 対象の接続。
+ */
+static void pipe_win_conn_end_waits(cplat_ipc_internal_transport_conn *conn);
 
 /**
  *  @brief          接続を閉じ、ハンドルを解放します。
@@ -264,7 +272,7 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
 
 /**
  *  @brief          1 回の重ね合わせ読み込みまたは書き込みを行い、完了まで待ちます。
- *  @param[in]      handle          対象のハンドル。
+ *  @param[in,out]  conn            対象の接続。
  *  @param[in]      is_write        0 以外なら書き込み、0 なら読み込み。
  *  @param[in,out]  buf             送受信するデータ。
  *  @param[in]      size            長さ [byte]。
@@ -276,12 +284,12 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
  *  @details        IOCP に関連付け済みのハンドルでも、同期待ちへ完了を閉じ込めるため、イベントの下位ビット 1 を立てます。
  *  @see            https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-getqueuedcompletionstatus
  */
-static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD size, DWORD *transferred_out,
-                          cplat_deadline deadline, cplat_error *detail_out);
+static int run_overlapped(cplat_ipc_internal_transport_conn *conn, int is_write, void *buf, DWORD size,
+                          DWORD *transferred_out, cplat_deadline deadline, cplat_error *detail_out);
 
 /**
  *  @brief          重ね合わせ入出力の完了を期限まで待ち、期限切れでは取り消して完了を待ってから戻ります。
- *  @param[in]      handle          対象のハンドル。
+ *  @param[in,out]  conn            対象の接続。待機のタイマーを使い回します。
  *  @param[in]      ov              対象の OVERLAPPED 構造体。
  *  @param[out]     transferred_out 転送したバイト数の格納先。
  *  @param[in]      deadline        単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
@@ -292,8 +300,8 @@ static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD size, DW
  *                  取り消しより先に入出力が完了していた場合は、その転送量を @p transferred_out へ反映して成功を返します。
  *  @see            https://learn.microsoft.com/en-us/windows/win32/fileio/canceling-pending-i-o-operations
  */
-static int wait_overlapped_io(HANDLE handle, OVERLAPPED *ov, DWORD *transferred_out, cplat_deadline deadline,
-                              cplat_error *detail_out);
+static int wait_overlapped_io(cplat_ipc_internal_transport_conn *conn, OVERLAPPED *ov, DWORD *transferred_out,
+                              cplat_deadline deadline, cplat_error *detail_out);
 
 /**
  *  @brief          Win32 のエラーを cplat の結果コードへ変換します。
@@ -326,10 +334,11 @@ static int32_t atomic_fetch_or_i32(cplat_atomic_i32 *atomic, int32_t bits);
 static int32_t atomic_fetch_and_i32(cplat_atomic_i32 *atomic, int32_t mask);
 
 static const cplat_ipc_internal_transport_ops g_pipe_win_ops = {
-    pipe_win_client_connect,  pipe_win_conn_send_all,      pipe_win_conn_recv_all,    pipe_win_conn_recv_some,
-    pipe_win_conn_peer_alive, pipe_win_conn_shutdown_send, pipe_win_conn_close,       pipe_win_listener_open,
-    pipe_win_listener_close,  pipe_win_reactor_create,     pipe_win_reactor_add_conn, pipe_win_reactor_remove_conn,
-    pipe_win_reactor_wait,    pipe_win_reactor_wakeup,     pipe_win_reactor_drain,    pipe_win_reactor_destroy};
+    pipe_win_client_connect,      pipe_win_conn_send_all,      pipe_win_conn_recv_all,  pipe_win_conn_recv_some,
+    pipe_win_conn_peer_alive,     pipe_win_conn_shutdown_send, pipe_win_conn_end_waits, pipe_win_conn_close,
+    pipe_win_listener_open,       pipe_win_listener_close,     pipe_win_reactor_create, pipe_win_reactor_add_conn,
+    pipe_win_reactor_remove_conn, pipe_win_reactor_wait,       pipe_win_reactor_wakeup, pipe_win_reactor_drain,
+    pipe_win_reactor_destroy};
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -422,6 +431,7 @@ static int pipe_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
     }
 
     conn->handle = handle;
+    cplat_internal_wait_timer_init(&conn->wait_timer);
     *conn_out = conn;
 
     return CPLAT_OK;
@@ -440,8 +450,7 @@ static int pipe_win_conn_send_all(cplat_ipc_internal_transport_conn *conn, const
         DWORD written = 0U;
         size_t chunk = size - sent;
         DWORD write_len = (chunk > (size_t)INT32_MAX) ? (DWORD)INT32_MAX : (DWORD)chunk;
-        int rc =
-            run_overlapped(conn->handle, 1, (void *)(uintptr_t)(ptr + sent), write_len, &written, deadline, detail_out);
+        int rc = run_overlapped(conn, 1, (void *)(uintptr_t)(ptr + sent), write_len, &written, deadline, detail_out);
         if (rc != CPLAT_OK)
         {
             return rc;
@@ -473,7 +482,7 @@ static int pipe_win_conn_recv_all(cplat_ipc_internal_transport_conn *conn, void 
         DWORD nread = 0U;
         size_t chunk = size - received;
         DWORD read_len = (chunk > (size_t)INT32_MAX) ? (DWORD)INT32_MAX : (DWORD)chunk;
-        int rc = run_overlapped(conn->handle, 0, ptr + received, read_len, &nread, deadline, detail_out);
+        int rc = run_overlapped(conn, 0, ptr + received, read_len, &nread, deadline, detail_out);
         if (rc != CPLAT_OK)
         {
             return rc;
@@ -539,7 +548,7 @@ static int pipe_win_conn_recv_some(cplat_ipc_internal_transport_conn *conn, void
             size_t want = capacity - got;
             DWORD read_len = (want > (size_t)available) ? available : (DWORD)want;
             const cplat_deadline deadline = {{0, 0}, 1, 0};
-            int rc = run_overlapped(conn->handle, 0, ptr + got, read_len, &nread, deadline, detail_out);
+            int rc = run_overlapped(conn, 0, ptr + got, read_len, &nread, deadline, detail_out);
             if (rc != CPLAT_OK)
             {
                 return rc;
@@ -580,6 +589,13 @@ static int pipe_win_conn_shutdown_send(cplat_ipc_internal_transport_conn *conn, 
 
 /* Doxygen コメントは、宣言に記載 */
 
+static void pipe_win_conn_end_waits(cplat_ipc_internal_transport_conn *conn)
+{
+    cplat_internal_wait_timer_dispose(&conn->wait_timer);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 static void pipe_win_conn_close(cplat_ipc_internal_transport_conn *conn)
 {
     int32_t previous;
@@ -589,6 +605,8 @@ static void pipe_win_conn_close(cplat_ipc_internal_transport_conn *conn)
         return;
     }
 
+    /* 閉じる状態にした後は、完了通知を受け取った側が conn を解放することがあるため、先にタイマーを閉じる。 */
+    pipe_win_conn_end_waits(conn);
     previous = atomic_fetch_or_i32(&conn->state, CPLAT_IPC_INTERNAL_PIPE_STATE_CLOSING);
 
     if (conn->handle != INVALID_HANDLE_VALUE)
@@ -863,6 +881,7 @@ static int pipe_win_reactor_wait(cplat_ipc_internal_transport_reactor *reactor, 
             if (conn != NULL)
             {
                 conn->handle = accepted_handle;
+                cplat_internal_wait_timer_init(&conn->wait_timer);
                 conn->iocp_bound = 1;
                 memset(&events_out[0], 0, sizeof(events_out[0]));
                 events_out[0].kind = CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT;
@@ -1190,8 +1209,8 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD size, DWORD *transferred_out,
-                          cplat_deadline deadline, cplat_error *detail_out)
+static int run_overlapped(cplat_ipc_internal_transport_conn *conn, int is_write, void *buf, DWORD size,
+                          DWORD *transferred_out, cplat_deadline deadline, cplat_error *detail_out)
 {
     OVERLAPPED ov;
     HANDLE evt;
@@ -1210,14 +1229,14 @@ static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD size, DW
     memset(&ov, 0, sizeof(ov));
     ov.hEvent = (HANDLE)((uintptr_t)evt | (uintptr_t)1U);
 
-    ok = (is_write != 0) ? WriteFile(handle, buf, size, transferred_out, &ov)
-                         : ReadFile(handle, buf, size, transferred_out, &ov);
+    ok = (is_write != 0) ? WriteFile(conn->handle, buf, size, transferred_out, &ov)
+                         : ReadFile(conn->handle, buf, size, transferred_out, &ov);
     if (!ok)
     {
         DWORD err = GetLastError();
         if (err == ERROR_IO_PENDING)
         {
-            rc = wait_overlapped_io(handle, &ov, transferred_out, deadline, detail_out);
+            rc = wait_overlapped_io(conn, &ov, transferred_out, deadline, detail_out);
         }
         else if ((err == ERROR_BROKEN_PIPE) || (err == ERROR_PIPE_NOT_CONNECTED) || (err == ERROR_NO_DATA))
         {
@@ -1236,28 +1255,32 @@ static int run_overlapped(HANDLE handle, int is_write, void *buf, DWORD size, DW
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int wait_overlapped_io(HANDLE handle, OVERLAPPED *ov, DWORD *transferred_out, cplat_deadline deadline,
-                              cplat_error *detail_out)
+static int wait_overlapped_io(cplat_ipc_internal_transport_conn *conn, OVERLAPPED *ov, DWORD *transferred_out,
+                              cplat_deadline deadline, cplat_error *detail_out)
 {
     HANDLE evt = (HANDLE)((uintptr_t)ov->hEvent & ~(uintptr_t)1U);
-    int32_t remaining_ms;
+    cplat_timespan remaining;
     DWORD wait_rc;
 
-    /* 残り時間を求められない場合は、期限切れと同じく待たずに確かめる。 */
-    if (cplat_deadline_remaining_wait_milliseconds(&deadline, &remaining_ms) != CPLAT_OK)
+    /* タイマーが期限より前に起きた場合は、残り時間で待ち直す。 */
+    do
     {
-        remaining_ms = 0;
-    }
+        /* 残り時間を求められない場合は、期限切れと同じく待たずに確かめる。 */
+        if (cplat_deadline_remaining(&deadline, &remaining) != CPLAT_OK)
+        {
+            remaining = cplat_timespan_zero();
+        }
 
-    wait_rc = WaitForSingleObject(evt, (remaining_ms < 0) ? INFINITE : (DWORD)remaining_ms);
+        wait_rc = cplat_internal_wait_timer_wait(&conn->wait_timer, &evt, 1U, &remaining, INFINITE);
+    } while (wait_rc == WAIT_TIMEOUT && !cplat_timespan_is_zero(remaining));
 
     if (wait_rc != WAIT_OBJECT_0)
     {
         DWORD wait_err = (wait_rc == WAIT_FAILED) ? GetLastError() : 0U;
 
-        (void)CancelIoEx(handle, ov);
+        (void)CancelIoEx(conn->handle, ov);
 
-        if (GetOverlappedResult(handle, ov, transferred_out, TRUE))
+        if (GetOverlappedResult(conn->handle, ov, transferred_out, TRUE))
         {
             /* 取り消しより先に完了していた。転送した分を、そのまま結果として扱う。 */
             return CPLAT_OK;
@@ -1271,7 +1294,7 @@ static int wait_overlapped_io(HANDLE handle, OVERLAPPED *ov, DWORD *transferred_
         return CPLAT_ERR_TIMEOUT;
     }
 
-    if (!GetOverlappedResult(handle, ov, transferred_out, FALSE))
+    if (!GetOverlappedResult(conn->handle, ov, transferred_out, FALSE))
     {
         DWORD err = GetLastError();
         if ((err == ERROR_BROKEN_PIPE) || (err == ERROR_PIPE_NOT_CONNECTED))

@@ -66,6 +66,7 @@ static void set_invalid_stdio_mode(cplat_process_stdio *spec)
 #elif defined(PLATFORM_WINDOWS)
     #include <mock_userenv.h>
     #include <mock_windows.h>
+    #include "../../../cplat_test_wait_timer.h"
 #endif /* PLATFORM_ */
 
 static void get_tid_in_thread(uint32_t *tid_out)
@@ -298,9 +299,10 @@ TEST(processTest, WaitReturnsChildExitCode)
     ASSERT_NE(nullptr, process);
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - WaitForSingleObject() が fake_process、INFINITE を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
-    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, fake_process, INFINITE)).WillOnce(Return(WAIT_OBJECT_0));
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、fake_process だけの配列、FALSE、INFINITE を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, testing::Pointee(fake_process), FALSE, INFINITE))
+        .WillOnce(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetExitCodeProcess() から、終了コード 7 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
@@ -325,6 +327,182 @@ TEST(processTest, WaitReturnsChildExitCode)
     cplat_process_dispose(process);
 }
 
+// 期限のある待機が、プロセスを先、タイマーを最後に並べて待ち、期限の前なら待ち直し、期限の後に CPLAT_ERR_TIMEOUT を返すことの確認
+TEST(processTest, WaitUsesOneTimerUntilDeadline)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    HANDLE fake_process = reinterpret_cast<HANDLE>(0x72);
+    cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
+    std::vector<std::vector<HANDLE>> actual_handles;
+
+    // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, process);
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 4 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0、4 ミリ秒、10 ミリ秒を順に返す。
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
+        .Times(4)
+        .WillRepeatedly(wait_timer_clock({0, 0, 4000000, 10000000}));
+    // Cleanup の dispose 用
+    // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillOnce(Return(TRUE));
+    expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+    {
+        testing::InSequence sequence;
+
+        // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -100000 (10 ミリ秒) を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+        EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-100000), _, _, _, _))
+            .WillOnce(Return(TRUE));
+        // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -60000 (残りの 6 ミリ秒) を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+        EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-60000), _, _, _, _))
+            .WillOnce(Return(TRUE));
+    }
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 3 回呼び出されること。(期限の後に、待たない確認を 1 回行うことの確認)
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、待つハンドルを記録し、無期限の指定では末尾のタイマーの添字、それ以外は WAIT_TIMEOUT を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, _, _, FALSE, _))
+        .Times(3)
+        .WillRepeatedly(
+            [&actual_handles](const char *, const int, const char *, DWORD count, const HANDLE *handles, BOOL,
+                              DWORD wait_ms) -> DWORD
+            {
+                actual_handles.emplace_back(handles, handles + count);
+                return (wait_ms == INFINITE) ? (WAIT_OBJECT_0 + count - 1U) : static_cast<DWORD>(WAIT_TIMEOUT);
+            });
+
+    // Act
+    int actual_ret = cplat_process_wait(
+        process,
+        cplat_test_timespan_from_milliseconds(10)); // [手順] - 期限 10 ms を指定して cplat_process_wait() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_process_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+    // [確認_正常系] - actual_handles が、プロセスとタイマーを 2 回、プロセスだけを 1 回待った内容であること。
+    EXPECT_EQ((std::vector<std::vector<HANDLE>>{
+                  {fake_process, kFakeWaitTimer}, {fake_process, kFakeWaitTimer}, {fake_process}}),
+              actual_handles);
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
+// プロセスの終了と時間切れが同時の場合に、終了コードを返すことの確認
+TEST(processTest, WaitPrefersExitedProcessOverDeadline)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    HANDLE fake_process = reinterpret_cast<HANDLE>(0x73);
+    cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
+    int exit_code = 0;
+
+    // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, process);
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0 を返した後は、期限を過ぎた 1 秒を返す。
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(3).WillRepeatedly(wait_timer_clock({0, 0, 1000000000}));
+    // Cleanup の dispose 用
+    // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillOnce(Return(TRUE));
+    expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+    // [Pre-Assert確認_正常系] - SetWaitableTimer() が kFakeWaitTimer を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+    EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, _, _, _, _, _)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 2U を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、時間が過ぎたことを示す末尾のタイマーの添字を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 2U, _, FALSE, INFINITE))
+        .WillOnce(Return(WAIT_OBJECT_0 + 1U));
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、0U を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、期限の後の確認で終了していたことを示す WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, 0U)).WillOnce(Return(WAIT_OBJECT_0));
+    // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - GetExitCodeProcess() から、終了コード 7 を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
+        .WillOnce(DoAll(SetArgPointee<4>(7), Return(TRUE)));
+
+    // Act
+    int wait_result = cplat_process_wait(
+        process,
+        cplat_test_timespan_from_milliseconds(10)); // [手順] - 期限 10 ms を指定して cplat_process_wait() を呼び出す。
+    int exit_result = cplat_process_get_exit_code(
+        process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(7, exit_code);          // [確認_正常系] - exit_code が 7 であること。
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
+// タイマーの作成、設定、待機のそれぞれの失敗を返し、対象を変えないため、もう一度待てることの確認
+TEST(processTest, WaitReportsTimerFailuresAndCanWaitAgain)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    HANDLE fake_process = reinterpret_cast<HANDLE>(0x74);
+    cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
+    std::vector<int> actual_rets;
+
+    // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, process);
+
+    for (const WaitTimerFailureParam &failure : kWaitTimerFailures)
+    {
+        // Pre-Assert
+        inject_wait_timer_failure(mock_windows, failure); // [サブ手順参照 名前=waitTimer.inject_failure 回数=3]
+
+        // Act
+        actual_rets.push_back(cplat_process_wait(
+            process, cplat_test_timespan_from_milliseconds(
+                         1000))); // [手順] - 期限 1000 ms を指定して cplat_process_wait() を呼び出す。
+
+        // [確認_正常系 回数=3] - VerifyAndClearExpectations() の戻り値が true であること。(段階ごとの呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_windows));
+    }
+
+    // Assert
+    for (size_t index = 0U; index < actual_rets.size(); ++index)
+    {
+        // [確認_異常系 回数=3] - cplat_process_wait() の戻り値が expected_result と一致すること。
+        EXPECT_EQ(kWaitTimerFailures[index].expected_result, actual_rets[index]);
+    }
+
+    // Pre-Assert_2
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、INFINITE を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, INFINITE)).WillOnce(Return(WAIT_OBJECT_0));
+    // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - GetExitCodeProcess() から、終了コード 0 を設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
+        .WillOnce(DoAll(SetArgPointee<4>(0), Return(TRUE)));
+    // Cleanup の dispose 用
+    // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillOnce(Return(TRUE));
+
+    // Act_2
+    int actual_ret_again = cplat_process_wait(
+        process,
+        cplat_test_timespan_infinity()); // [手順] - 同じプロセスを指定して、もう一度 cplat_process_wait() を呼び出す。
+
+    // Assert_2
+    EXPECT_EQ(CPLAT_OK, actual_ret_again); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
 // 実行中プロセスへの NO_WAIT 待機が TIMEOUT を報告することの確認
 TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
 {
@@ -338,15 +516,18 @@ TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
     ASSERT_NE(nullptr, process);
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - WaitForSingleObject() が fake_process、0U を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - WaitForSingleObject() から WAIT_TIMEOUT を返す。
-    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, fake_process, 0U)).WillOnce(Return(WAIT_TIMEOUT));
+    expect_no_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_no_timer]
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、fake_process だけの配列、FALSE、0U を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_TIMEOUT を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, testing::Pointee(fake_process), FALSE, 0U))
+        .WillOnce(Return(WAIT_TIMEOUT));
     // [Pre-Assert確認_正常系] - TerminateProcess() が fake_process、EXIT_FAILURE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
     EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, EXIT_FAILURE)).WillOnce(Return(TRUE));
-    // [Pre-Assert確認_正常系] - WaitForSingleObject() が fake_process、INFINITE を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
-    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, fake_process, INFINITE)).WillOnce(Return(WAIT_OBJECT_0));
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、fake_process だけの配列、FALSE、INFINITE を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, testing::Pointee(fake_process), FALSE, INFINITE))
+        .WillOnce(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetExitCodeProcess() から、終了コード 1 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
@@ -7127,6 +7308,59 @@ TEST(processTest, ManagedRunSyncLeavesNoGrandchildAfterTimeout)
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
     EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_正常系] - exit_code が EXIT_FAILURE のままであること。
+    // [確認_正常系] - grandchild が 0 以外であること。(孫プロセスの PID を取得できたことの確認)
+    EXPECT_NE(0U, grandchild);
+    // [確認_正常系] - gone が true であること。(孫プロセスがジョブごと強制終了されて残らないことの確認)
+    EXPECT_TRUE(gone);
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
+}
+
+// 子孫の管理を伴う実行の待ちで、タイマーを作れない場合に、OS のエラーに対応する結果コードを返し、子を残さないことの確認
+TEST(processTest, ManagedRunSyncReportsTimerCreationFailure)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string pid_file = dir + "\\grandchild.pid";
+    windows_argv child;
+    int exit_code = 0;
+
+    windows_build_argv({windows_self_path(), windows_role_arg("child-break"), "0", pid_file, "-", "-"}, &child);
+    cplat_process_options options =
+        windows_managed_options(&child, 0); // [状態] - 孫を起動する子を、子孫の管理を有効にし、猶予時間 0 で用意する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - CreateWaitableTimerExW() が 2 回呼び出されること。(子の待機と、強制終了の後の回収で 1 回ずつであることの確認)
+    // [Pre-Assert手順] - CreateWaitableTimerExW() から、1 回目は孫の起動を待った後に、毎回 ERROR_NOT_ENOUGH_MEMORY を設定して NULL を返す。
+    EXPECT_CALL(mock_windows, CreateWaitableTimerExW(_, _, _, _, _, _, _))
+        .Times(2)
+        .WillOnce(testing::InvokeWithoutArgs(
+            [&pid_file]() -> HANDLE
+            {
+                (void)windows_wait_pid_file(pid_file);
+                SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+                return nullptr;
+            }))
+        .WillOnce(testing::InvokeWithoutArgs(
+            []() -> HANDLE
+            {
+                SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+                return nullptr;
+            }));
+
+    // Act
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000),
+                                        &exit_code); // [手順] - 期限 20000 ms で cplat_process_run_sync() を呼び出す。
+    DWORD grandchild = windows_wait_pid_file(pid_file);
+    bool gone = (grandchild != 0U) && windows_wait_process_gone(grandchild);
+
+    // Assert
+    // [確認_異常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result);
+    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE のままであること。
     // [確認_正常系] - grandchild が 0 以外であること。(孫プロセスの PID を取得できたことの確認)
     EXPECT_NE(0U, grandchild);
     // [確認_正常系] - gone が true であること。(孫プロセスがジョブごと強制終了されて残らないことの確認)

@@ -21,6 +21,24 @@ extern "C" int cplat_internal_socket_startup(cplat_error *detail_out)
 class socketWatchTest : public SocketTestBase
 {
 #if defined(PLATFORM_WINDOWS)
+  protected:
+    /* 実体のないイベントを使う登録を、通知のない状態で待機できるようにする。 */
+    // [サブ手順 名前=socketWatchTest.useSilentFakeEvents]
+    void useSilentFakeEvents()
+    {
+        // [状態] - WSAResetEvent() から TRUE を返すように既定動作を設定する。
+        ON_CALL(mock_winsock_, WSAResetEvent(_, _, _, _)).WillByDefault(Return(TRUE));
+        // [状態] - WSASetEvent() から TRUE を返すように既定動作を設定する。
+        ON_CALL(mock_winsock_, WSASetEvent(_, _, _, _)).WillByDefault(Return(TRUE));
+        // [状態] - WSAWaitForMultipleEvents() から WSA_WAIT_TIMEOUT を返すように既定動作を設定する。
+        ON_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, _, _, _, _, _))
+            .WillByDefault(Return(static_cast<DWORD>(WSA_WAIT_TIMEOUT)));
+    }
+    // [サブ手順終了]
+
+    NiceMock<Mock_windows> mock_windows_;
+
+  private:
     void resetStartup() override
     {
         startup_error = 0UL;
@@ -1069,35 +1087,33 @@ TEST_F(socketWatchTest, watch_read_wait_ignores_write_only_notification)
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, &detail));
 
     // Pre-Assert_2
-    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が FALSE、FALSE を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、待機数 1 の呼び出しでは 1 回目に WSA_WAIT_EVENT_0、以降は WSA_WAIT_TIMEOUT を返し、待機数 2 の呼び出しでは timeout_ms の間待機して WSA_WAIT_TIMEOUT を返す。
-    EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, _, _, FALSE, _, FALSE))
+    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が 1U、FALSE、0U、FALSE を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、1 回目は WSA_WAIT_EVENT_0、以降は WSA_WAIT_TIMEOUT を返す。
+    EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, 1U, _, FALSE, 0U, FALSE))
         .Times(AnyNumber())
         .WillRepeatedly(
-            [&](const char *, const int, const char *, const DWORD count, const WSAEVENT *events, const BOOL wait_all,
-                const DWORD timeout_ms, const BOOL alertable) -> DWORD
+            [&](const char *, const int, const char *, const DWORD, const WSAEVENT *events, const BOOL, const DWORD,
+                const BOOL) -> DWORD
             {
-                EXPECT_EQ(FALSE, wait_all);
-                EXPECT_EQ(FALSE, alertable);
-                if (count == 1U)
-                {
-                    EXPECT_EQ(shared_event, events[0]);
-                    EXPECT_EQ(0U, timeout_ms);
-                    ++zero_timeout_calls;
-                    if (zero_timeout_calls == 1)
-                    {
-                        return WSA_WAIT_EVENT_0;
-                    }
-                    return WSA_WAIT_TIMEOUT;
-                }
-                EXPECT_EQ(2U, count);
-                EXPECT_GT(timeout_ms, 0U);
-                EXPECT_EQ(read_event, events[0]);
-                EXPECT_EQ(shared_event, events[1]);
-                EXPECT_NE(write_event, events[0]);
-                EXPECT_NE(write_event, events[1]);
-                std::this_thread::sleep_for(std::chrono::milliseconds(timeout_ms));
-                return WSA_WAIT_TIMEOUT;
+                EXPECT_EQ(shared_event, events[0]);
+                ++zero_timeout_calls;
+                return (zero_timeout_calls == 1) ? static_cast<DWORD>(WSA_WAIT_EVENT_0)
+                                                 : static_cast<DWORD>(WSA_WAIT_TIMEOUT);
+            });
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 3U、FALSE、50U を指定して任意の回数呼び出されること。(待つイベントとタイマーを、内部の確認の間隔で待つことの確認)
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、末尾のタイマーを milliseconds の間待ち、通知された場合は末尾の添字、それ以外は WAIT_TIMEOUT を返す。
+    EXPECT_CALL(mock_windows_, WaitForMultipleObjects(_, _, _, 3U, _, FALSE, 50U))
+        .Times(AnyNumber())
+        .WillRepeatedly(
+            [&](const char *file, const int line, const char *func, const DWORD count, const HANDLE *handles,
+                const BOOL, const DWORD milliseconds) -> DWORD
+            {
+                EXPECT_EQ(read_event, handles[0]);
+                EXPECT_EQ(shared_event, handles[1]);
+                return (delegate_real_WaitForSingleObject(file, line, func, handles[count - 1U], milliseconds) ==
+                        WAIT_OBJECT_0)
+                           ? (WAIT_OBJECT_0 + count - 1U)
+                           : static_cast<DWORD>(WAIT_TIMEOUT);
             });
     // [Pre-Assert確認_正常系] - WSAEnumNetworkEvents() が kSocket、shared_event を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WSAEnumNetworkEvents() から、events->lNetworkEvents に FD_WRITE を設定して 0 を返す。
@@ -1151,7 +1167,7 @@ TEST_F(socketWatchTest, watch_read_wait_ignores_write_only_notification)
 }
 // [サブ手順参照 名前=socketTest.TearDown]
 
-// 最大登録数の受信待機と方向別待機が上限内のイベント数を使うことの確認
+// 最大登録数の受信待機と方向別待機が、タイマーを加えても上限内のハンドルの数を使うことの確認
 TEST_F(socketWatchTest, watch_wait_uses_bounded_event_arrays)
 {
     // Arrange
@@ -1186,37 +1202,42 @@ TEST_F(socketWatchTest, watch_wait_uses_bounded_event_arrays)
     EXPECT_CALL(mock_winsock_, WSACloseEvent(_, _, _, _))
         .Times(3 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1)
         .WillRepeatedly(Return(TRUE));
-    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が FALSE、FALSE を指定して任意の回数呼び出されること。
-    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、待機数 1 の呼び出しでは WSA_WAIT_TIMEOUT を返し、待機数が 2 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1、2 * CPLAT_SOCKET_WATCH_WAIT_MAX、3 の呼び出しでは待機数ごとの回数を数えて timeout_ms の間待機した後に WSA_WAIT_TIMEOUT を返し、それ以外の待機数では WSA_WAIT_FAILED を返す。
-    EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, _, _, FALSE, _, FALSE))
+    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が 1U、FALSE、0U、FALSE を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から WSA_WAIT_TIMEOUT を返す。
+    EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, 1U, _, FALSE, 0U, FALSE))
+        .Times(AnyNumber())
+        .WillRepeatedly(Return(static_cast<DWORD>(WSA_WAIT_TIMEOUT)));
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が FALSE、50U を指定して任意の回数呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、タイマーを除く待機数が 2 * CPLAT_SOCKET_WATCH_WAIT_MAX + 1、2 * CPLAT_SOCKET_WATCH_WAIT_MAX、3 の呼び出しでは待機数ごとの回数を数え、末尾のタイマーを milliseconds の間待って、通知された場合は末尾の添字、それ以外は WAIT_TIMEOUT を返す。それ以外の待機数では WAIT_FAILED を返す。
+    EXPECT_CALL(mock_windows_, WaitForMultipleObjects(_, _, _, _, _, FALSE, 50U))
         .Times(AnyNumber())
         .WillRepeatedly(
-            [&](const char *, const int, const char *, const DWORD count, const WSAEVENT *, const BOOL,
-                const DWORD timeout_ms, const BOOL) -> DWORD
+            [&](const char *file, const int line, const char *func, const DWORD count, const HANDLE *handles,
+                const BOOL, const DWORD milliseconds) -> DWORD
             {
-                if (count == 1U)
-                {
-                    return WSA_WAIT_TIMEOUT;
-                }
-                if (count == 2U * CPLAT_SOCKET_WATCH_WAIT_MAX + 1U)
+                const DWORD event_count = count - 1U;
+
+                if (event_count == 2U * CPLAT_SOCKET_WATCH_WAIT_MAX + 1U)
                 {
                     ++cancel_read_count;
                 }
-                else if (count == 2U * CPLAT_SOCKET_WATCH_WAIT_MAX)
+                else if (event_count == 2U * CPLAT_SOCKET_WATCH_WAIT_MAX)
                 {
                     ++no_cancel_read_count;
                 }
-                else if (count == 3U)
+                else if (event_count == 3U)
                 {
                     ++writable_cancel_count;
                 }
                 else
                 {
-                    ADD_FAILURE() << "unexpected WSAWaitForMultipleEvents count=" << count;
-                    return WSA_WAIT_FAILED;
+                    ADD_FAILURE() << "unexpected WaitForMultipleObjects count=" << count;
+                    return WAIT_FAILED;
                 }
-                std::this_thread::sleep_for(std::chrono::milliseconds(timeout_ms));
-                return WSA_WAIT_TIMEOUT;
+                return (delegate_real_WaitForSingleObject(file, line, func, handles[event_count], milliseconds) ==
+                        WAIT_OBJECT_0)
+                           ? (WAIT_OBJECT_0 + event_count)
+                           : static_cast<DWORD>(WAIT_TIMEOUT);
             });
     // [Pre-Assert確認_異常系] - send() が 0x400U、1、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - send() から SOCKET_ERROR を返す。
@@ -1272,6 +1293,387 @@ TEST_F(socketWatchTest, watch_wait_uses_bounded_event_arrays)
 
     // Assert_3
     // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(イベントの生成と解放が上限内の個数で行われ、呼び出し期待が満たされたことの確認)
+    ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 期限のある待機が、イベントを先、タイマーを最後に並べ、期限までの時間をタイマーに、見回りの間隔を待機の関数に渡すことの確認
+TEST_F(socketWatchTest, watch_wait_combines_deadline_timer_and_interval)
+{
+    // Arrange
+    cplat_socket_watch *watch = nullptr;
+    cplat_error detail = {};
+    unsigned char ready[] = {1U};
+    std::vector<std::vector<HANDLE>> actual_handles;
+    // [サブ手順参照 名前=socketTest.expectMockWatchAttach]
+    expectMockWatchAttach();
+    // [サブ手順参照 名前=socketWatchTest.useSilentFakeEvents]
+    useSilentFakeEvents();
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, nullptr));
+    cplat_socket_watch *watches[] = {watch};
+    const HANDLE shared_event = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x2000U));
+    const HANDLE read_event = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x2001U));
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 6 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0、0、50、50、80 ミリ秒を順に返す。
+    EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
+        .Times(6)
+        .WillRepeatedly(wait_timer_clock({0, 0, 0, 50000000, 50000000, 80000000}));
+    expect_one_wait_timer(mock_windows_); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+    {
+        testing::InSequence sequence;
+
+        // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -800000 (80 ミリ秒) を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+        EXPECT_CALL(mock_windows_, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-800000), _, _, _, _))
+            .WillOnce(Return(TRUE));
+        // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -300000 (残りの 30 ミリ秒) を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+        EXPECT_CALL(mock_windows_, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-300000), _, _, _, _))
+            .WillOnce(Return(TRUE));
+    }
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 3U、FALSE、50U を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、待つハンドルを記録し、1 回目は WAIT_TIMEOUT、2 回目は末尾のタイマーの添字を返す。
+    EXPECT_CALL(mock_windows_, WaitForMultipleObjects(_, _, _, 3U, _, FALSE, 50U))
+        .Times(2)
+        .WillRepeatedly(
+            [&actual_handles](const char *, const int, const char *, DWORD count, const HANDLE *handles, BOOL,
+                              DWORD) -> DWORD
+            {
+                actual_handles.emplace_back(handles, handles + count);
+                return (actual_handles.size() == 1U) ? static_cast<DWORD>(WAIT_TIMEOUT) : (WAIT_OBJECT_0 + count - 1U);
+            });
+    // [サブ手順参照 名前=socketTest.expectMockWatchDetach]
+    expectMockWatchDetach();
+
+    // Act
+    const int actual_ret = cplat_socket_watch_wait_readable_multi(
+        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(80), ready,
+        &detail); // [手順] - 期限 80 ミリ秒を指定して cplat_socket_watch_wait_readable_multi() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+    // [サブ手順参照 名前=socketTest.expect_detail]
+    expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_TIMEOUT, (unsigned long)WSAETIMEDOUT);
+    // [確認_正常系] - actual_handles の 2 回の内容が、受信のイベント、共有のイベント、タイマーの順であること。
+    EXPECT_EQ((std::vector<std::vector<HANDLE>>(2U, {read_event, shared_event, kFakeWaitTimer})), actual_handles);
+
+    // Cleanup
+    cplat_socket_watch_detach(watch);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 無期限、時間幅 0、すでにデータが届いている待機で、タイマーを作らないことの確認
+TEST_F(socketWatchTest, watch_wait_does_not_create_timer_without_waiting_for_deadline)
+{
+    // Arrange
+    cplat_socket_watch *watch = nullptr;
+    cplat_socket_wait_cancel *cancel = nullptr;
+    const WSAEVENT cancel_event = reinterpret_cast<WSAEVENT>(static_cast<uintptr_t>(0x3000U));
+    unsigned char ready_zero[] = {1U};
+    unsigned char ready_arrived[] = {0U};
+    unsigned char ready_infinite[] = {1U};
+    // [サブ手順参照 名前=socketTest.expectMockWatchAttach]
+    expectMockWatchAttach();
+    // [サブ手順参照 名前=socketWatchTest.useSilentFakeEvents]
+    useSilentFakeEvents();
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, nullptr));
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - WSACreateEvent() が 1 回呼び出されること。(解除のオブジェクトの生成であることの確認)
+    // [Pre-Assert手順] - WSACreateEvent() から cancel_event を返す。
+    EXPECT_CALL(mock_winsock_, WSACreateEvent(_, _, _)).WillOnce(Return(cancel_event));
+
+    // Arrange_2
+    // [状態確認] - cplat_socket_wait_cancel_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_socket_wait_cancel_create(&cancel, nullptr));
+    cplat_socket_watch *watches[] = {watch};
+
+    // Pre-Assert_2
+    // [サブ手順参照 名前=socketTest.expectMockWatchDetach]
+    expectMockWatchDetach();
+    // [Pre-Assert確認_正常系] - WSACloseEvent() が cancel_event を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSACloseEvent() から TRUE を返す。
+    EXPECT_CALL(mock_winsock_, WSACloseEvent(_, _, _, cancel_event)).WillOnce(Return(TRUE));
+    expect_no_wait_timer(mock_windows_); // [サブ手順参照 名前=waitTimer.expect_no_timer]
+    // [Pre-Assert確認_正常系] - WSAPoll() が 1U、0 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAPoll() から 0 を返す。
+    EXPECT_CALL(mock_winsock_, WSAPoll(_, _, _, _, 1U, 0)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が 1U、FALSE、0U、FALSE を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、2 回目 (データが届いている待機) は WSA_WAIT_EVENT_0、それ以外は WSA_WAIT_TIMEOUT を返す。
+    EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, 1U, _, FALSE, 0U, FALSE))
+        .Times(3)
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_TIMEOUT)))
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_EVENT_0)))
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_TIMEOUT)));
+    // [Pre-Assert確認_正常系] - WSAEnumNetworkEvents() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEnumNetworkEvents() から、events->lNetworkEvents に FD_READ を設定して 0 を返す。
+    EXPECT_CALL(mock_winsock_, WSAEnumNetworkEvents(_, _, _, (SOCKET)kSocket, _, _))
+        .WillOnce(
+            [](const char *, const int, const char *, SOCKET, WSAEVENT, LPWSANETWORKEVENTS events)
+            {
+                events->lNetworkEvents = FD_READ;
+                return 0;
+            });
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 3U、FALSE、50U を指定して 1 回呼び出されること。(無期限の待機が、解除と登録のイベントだけを内部の確認の間隔で待つことの確認)
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、解除を通知して WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows_, WaitForMultipleObjects(_, _, _, 3U, _, FALSE, 50U))
+        .WillOnce(
+            [cancel](const char *, const int, const char *, DWORD, const HANDLE *, BOOL, DWORD) -> DWORD
+            {
+                (void)cplat_socket_wait_cancel_signal(cancel, nullptr);
+                return WAIT_OBJECT_0;
+            });
+
+    // Act_2
+    const int actual_ret_zero = cplat_socket_watch_wait_readable_multi(
+        watches, 1U, nullptr, cplat_test_timespan_zero(), ready_zero,
+        nullptr); // [手順] - 時間幅 0 を指定して cplat_socket_watch_wait_readable_multi() を呼び出す。
+    const int actual_ret_arrived = cplat_socket_watch_wait_readable_multi(
+        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10000), ready_arrived,
+        nullptr); // [手順] - データが届いている状態で、期限 10 秒を指定して cplat_socket_watch_wait_readable_multi() を呼び出す。
+    const int actual_ret_infinite = cplat_socket_watch_wait_readable_multi(
+        watches, 1U, cancel, cplat_test_timespan_infinity(), ready_infinite,
+        nullptr); // [手順] - 無期限を指定して cplat_socket_watch_wait_readable_multi() を呼び出す。
+
+    // Assert_2
+    // [確認_異常系] - 時間幅 0 の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret_zero);
+    // [確認_正常系] - データが届いている場合の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_arrived);
+    EXPECT_EQ(1U, ready_arrived[0]); // [確認_正常系] - ready_arrived[0] が 1 であること。
+    // [確認_異常系] - 無期限の戻り値が CPLAT_ERR_CANCELED であること。
+    EXPECT_EQ(CPLAT_ERR_CANCELED, actual_ret_infinite);
+
+    // Cleanup
+    cplat_socket_wait_cancel_dispose(cancel);
+    cplat_socket_watch_detach(watch);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 待つ登録も解除のオブジェクトもない待機が、タイマーだけを待つことの確認
+TEST_F(socketWatchTest, watch_wait_without_registration_waits_on_timer_only)
+{
+    // Arrange
+    cplat_socket_watch *watches[] = {nullptr};
+    unsigned char ready[] = {1U};
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 4 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0、0、10 ミリ秒を順に返す。
+    EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
+        .Times(4)
+        .WillRepeatedly(wait_timer_clock({0, 0, 0, 10000000}));
+    expect_one_wait_timer(mock_windows_); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+    // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -100000 (10 ミリ秒) を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+    EXPECT_CALL(mock_windows_, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-100000), _, _, _, _))
+        .WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、FALSE を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows_, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, _)).WillOnce(Return(WAIT_OBJECT_0));
+
+    // Act
+    const int actual_ret = cplat_socket_watch_wait_readable_multi(
+        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10), ready,
+        nullptr); // [手順] - 登録がない状態で、期限 10 ミリ秒を指定して cplat_socket_watch_wait_readable_multi() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// データの到着と時間切れが同時の場合に、成功を返すことの確認
+TEST_F(socketWatchTest, watch_wait_prefers_arrival_over_deadline)
+{
+    // Arrange
+    cplat_socket_watch *watch = nullptr;
+    unsigned char ready[] = {0U};
+    // [サブ手順参照 名前=socketTest.expectMockWatchAttach]
+    expectMockWatchAttach();
+    // [サブ手順参照 名前=socketWatchTest.useSilentFakeEvents]
+    useSilentFakeEvents();
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, nullptr));
+    cplat_socket_watch *watches[] = {watch};
+
+    // Pre-Assert
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0、0 を返した後は、期限を過ぎた 1 秒を返す。
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。(到着の後に期限を確かめないことの確認)
+    EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
+        .Times(3)
+        .WillRepeatedly(wait_timer_clock({0, 0, 0, 1000000000}));
+    expect_one_wait_timer(mock_windows_); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+    // [Pre-Assert確認_正常系] - SetWaitableTimer() が kFakeWaitTimer を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+    EXPECT_CALL(mock_windows_, SetWaitableTimer(_, _, _, kFakeWaitTimer, _, _, _, _, _)).WillOnce(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 3U を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、時間が過ぎたことを示す末尾のタイマーの添字を返す。
+    EXPECT_CALL(mock_windows_, WaitForMultipleObjects(_, _, _, 3U, _, _, _)).WillOnce(Return(WAIT_OBJECT_0 + 2U));
+    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が 1U、FALSE、0U、FALSE を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、1 回目は WSA_WAIT_TIMEOUT、2 回目は WSA_WAIT_EVENT_0 を返す。
+    EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, 1U, _, FALSE, 0U, FALSE))
+        .Times(2)
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_TIMEOUT)))
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_EVENT_0)));
+    // [Pre-Assert確認_正常系] - WSAEnumNetworkEvents() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAEnumNetworkEvents() から、events->lNetworkEvents に FD_READ を設定して 0 を返す。
+    EXPECT_CALL(mock_winsock_, WSAEnumNetworkEvents(_, _, _, (SOCKET)kSocket, _, _))
+        .WillOnce(
+            [](const char *, const int, const char *, SOCKET, WSAEVENT, LPWSANETWORKEVENTS events)
+            {
+                events->lNetworkEvents = FD_READ;
+                return 0;
+            });
+    // [サブ手順参照 名前=socketTest.expectMockWatchDetach]
+    expectMockWatchDetach();
+
+    // Act
+    const int actual_ret = cplat_socket_watch_wait_readable_multi(
+        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10), ready,
+        nullptr); // [手順] - 期限 10 ミリ秒を指定して cplat_socket_watch_wait_readable_multi() を呼び出す。
+
+    // Assert
+    // [確認_正常系] - cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    EXPECT_EQ(1U, ready[0]); // [確認_正常系] - ready[0] が 1 であること。
+
+    // Cleanup
+    cplat_socket_watch_detach(watch);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 全量の受信が、2 回の待機で 1 つのタイマーを使い回すことの確認
+TEST_F(socketWatchTest, watch_recv_all_reuses_one_timer_across_waits)
+{
+    // Arrange
+    cplat_socket_watch *watch = nullptr;
+    char buffer[2] = {0};
+    size_t received = 0U;
+    // [サブ手順参照 名前=socketTest.expectMockWatchAttach]
+    expectMockWatchAttach();
+    // [サブ手順参照 名前=socketWatchTest.useSilentFakeEvents]
+    useSilentFakeEvents();
+    // [状態] - WSAGetLastError() から WSAEWOULDBLOCK を返すように既定動作を設定する。
+    ON_CALL(mock_winsock_, WSAGetLastError(_, _, _)).WillByDefault(Return(WSAEWOULDBLOCK));
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, nullptr));
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - recv() が kSocket を指定して 4 回呼び出されること。
+    // [Pre-Assert手順] - recv() から、1 回目と 3 回目は SOCKET_ERROR、2 回目と 4 回目は 1 を返す。
+    EXPECT_CALL(mock_winsock_, recv(_, _, _, (SOCKET)kSocket, _, _, 0))
+        .Times(4)
+        .WillOnce(Return(SOCKET_ERROR))
+        .WillOnce(Return(1))
+        .WillOnce(Return(SOCKET_ERROR))
+        .WillOnce(Return(1));
+    expect_one_wait_timer(mock_windows_); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+    // [Pre-Assert確認_正常系] - SetWaitableTimer() が kFakeWaitTimer を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+    EXPECT_CALL(mock_windows_, SetWaitableTimer(_, _, _, kFakeWaitTimer, _, _, _, _, _))
+        .Times(2)
+        .WillRepeatedly(Return(TRUE));
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 3U を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から、共有のイベントの添字を返す。
+    EXPECT_CALL(mock_windows_, WaitForMultipleObjects(_, _, _, 3U, _, _, _))
+        .Times(2)
+        .WillRepeatedly(Return(WAIT_OBJECT_0 + 1U));
+    // [Pre-Assert確認_正常系] - WSAWaitForMultipleEvents() が 1U、FALSE、0U、FALSE を指定して 4 回呼び出されること。
+    // [Pre-Assert手順] - WSAWaitForMultipleEvents() から、1 回目と 3 回目は WSA_WAIT_TIMEOUT、2 回目と 4 回目は WSA_WAIT_EVENT_0 を返す。
+    EXPECT_CALL(mock_winsock_, WSAWaitForMultipleEvents(_, _, _, 1U, _, FALSE, 0U, FALSE))
+        .Times(4)
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_TIMEOUT)))
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_EVENT_0)))
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_TIMEOUT)))
+        .WillOnce(Return(static_cast<DWORD>(WSA_WAIT_EVENT_0)));
+    // [Pre-Assert確認_正常系] - WSAEnumNetworkEvents() が kSocket を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - WSAEnumNetworkEvents() から、events->lNetworkEvents に FD_READ を設定して 0 を返す。
+    EXPECT_CALL(mock_winsock_, WSAEnumNetworkEvents(_, _, _, (SOCKET)kSocket, _, _))
+        .Times(2)
+        .WillRepeatedly(
+            [](const char *, const int, const char *, SOCKET, WSAEVENT, LPWSANETWORKEVENTS events)
+            {
+                events->lNetworkEvents = FD_READ;
+                return 0;
+            });
+    // [サブ手順参照 名前=socketTest.expectMockWatchDetach]
+    expectMockWatchDetach();
+
+    // Act
+    const int actual_ret = cplat_socket_watch_recv_all(
+        watch, buffer, sizeof(buffer), nullptr, cplat_test_timespan_from_milliseconds(10000), &received,
+        nullptr); // [手順] - 期限 10 秒を指定して cplat_socket_watch_recv_all() を呼び出す。
+
+    // Assert
+    // [確認_正常系] - cplat_socket_watch_recv_all() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    EXPECT_EQ(2U, received); // [確認_正常系] - received が 2 であること。
+
+    // Cleanup
+    cplat_socket_watch_detach(watch);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// タイマーの作成、設定、待機のそれぞれの失敗を、OS のエラーの詳細とともに返し、タイマーを残さないことの確認
+TEST_F(socketWatchTest, watch_wait_reports_timer_failures)
+{
+    // Arrange
+    cplat_socket_watch *watch = nullptr;
+    unsigned char ready[] = {1U};
+    std::vector<int> actual_rets;
+    std::vector<cplat_error> actual_details;
+    // [サブ手順参照 名前=socketTest.expectMockWatchAttach]
+    expectMockWatchAttach();
+    // [サブ手順参照 名前=socketWatchTest.useSilentFakeEvents]
+    useSilentFakeEvents();
+    // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, nullptr));
+    cplat_socket_watch *watches[] = {watch};
+
+    for (const WaitTimerFailureParam &failure : kWaitTimerFailures)
+    {
+        cplat_error detail = {};
+
+        // Pre-Assert
+        inject_wait_timer_failure(mock_windows_, failure); // [サブ手順参照 名前=waitTimer.inject_failure 回数=3]
+
+        // Act
+        actual_rets.push_back(cplat_socket_watch_wait_readable_multi(
+            watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready,
+            &detail)); // [手順] - 期限 1 秒を指定して cplat_socket_watch_wait_readable_multi() を呼び出す。
+        actual_details.push_back(detail);
+
+        // [確認_正常系 回数=3] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(段階ごとの呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_windows_));
+    }
+
+    // Assert
+    for (size_t index = 0U; index < actual_rets.size(); ++index)
+    {
+        const WaitTimerFailureParam &failure = kWaitTimerFailures[index];
+
+        // [確認_異常系 回数=3] - cplat_socket_watch_wait_readable_multi() の戻り値が expected_result と一致すること。
+        EXPECT_EQ(failure.expected_result, actual_rets[index]);
+        // [サブ手順参照 名前=socketTest.expect_detail 回数=3]
+        expect_detail(actual_details[index], CPLAT_ERROR_DOMAIN_WINDOWS, failure.expected_result,
+                      static_cast<unsigned long>(failure.os_error));
+    }
+
+    // Pre-Assert_2
+    // [サブ手順参照 名前=socketTest.expectMockWatchDetach]
+    expectMockWatchDetach();
+
+    // Act_2
+    cplat_socket_watch_detach(watch); // [手順] - cplat_socket_watch_detach() を呼び出す。
+
+    // Assert_2
+    // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(登録の解除の呼び出し期待が満たされたことの確認)
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(&mock_winsock_));
 }
 // [サブ手順参照 名前=socketTest.TearDown]
@@ -1340,7 +1742,8 @@ constexpr auto kSynchronizationLimit = std::chrono::seconds(5);
 class winsock_event_simulator
 {
   public:
-    winsock_event_simulator(Mock_winsock &mock_winsock, const bool honor_timeout) : honor_timeout_(honor_timeout)
+    winsock_event_simulator(Mock_winsock &mock_winsock, Mock_windows &mock_windows, const bool honor_timeout)
+        : honor_timeout_(honor_timeout)
     {
         ON_CALL(mock_winsock, WSACreateEvent(_, _, _))
             .WillByDefault([this](const char *, const int, const char *) { return create_event(); });
@@ -1374,6 +1777,20 @@ class winsock_event_simulator
             .WillByDefault([this](const char *, const int, const char *, SOCKET, WSAEVENT event,
                                   LPWSANETWORKEVENTS network_events) { return enumerate(event, network_events); });
         ON_CALL(mock_winsock, WSAGetLastError(_, _, _)).WillByDefault(Return(WSAEWOULDBLOCK));
+        ON_CALL(mock_windows, CreateWaitableTimerExW(_, _, _, _, _, _, _))
+            .WillByDefault([this](const char *, const int, const char *, LPSECURITY_ATTRIBUTES, LPCWSTR, DWORD, DWORD)
+                           { return create_timer(); });
+        ON_CALL(mock_windows, SetWaitableTimer(_, _, _, _, _, _, _, _, _))
+            .WillByDefault([this](const char *, const int, const char *, HANDLE timer, const LARGE_INTEGER *due_time,
+                                  LONG, PTIMERAPCROUTINE, LPVOID, BOOL) { return set_timer(timer, *due_time); });
+        ON_CALL(mock_windows, CloseHandle(_, _, _, _))
+            .WillByDefault(
+                [this](const char *file, const int line, const char *func, HANDLE handle)
+                { return close_timer(handle) ? TRUE : delegate_real_CloseHandle(file, line, func, handle); });
+        ON_CALL(mock_windows, WaitForMultipleObjects(_, _, _, _, _, _, _))
+            .WillByDefault([this](const char *, const int, const char *, const DWORD count, const HANDLE *handles,
+                                  const BOOL, const DWORD interval_ms)
+                           { return wait_handles(count, handles, interval_ms); });
     }
 
     /* 登録は E_s、E_r、E_w の順にイベントを生成するため、直近の 3 個を返します。 */
@@ -1512,6 +1929,61 @@ class winsock_event_simulator
         changed_.notify_all();
     }
 
+    HANDLE create_timer()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        const HANDLE timer = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x9000U + created_timer_count_));
+
+        ++created_timer_count_;
+        timer_due_ms_[timer] = 0U;
+
+        return timer;
+    }
+
+    /* 相対時間 (100 ナノ秒単位の負の値) を、切り上げたミリ秒で記録します。 */
+    BOOL set_timer(const HANDLE timer, const LARGE_INTEGER due_time)
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+
+        timer_due_ms_[timer] = static_cast<DWORD>((-due_time.QuadPart + 9999) / 10000);
+
+        return TRUE;
+    }
+
+    bool close_timer(const HANDLE handle)
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+
+        return timer_due_ms_.erase(handle) != 0U;
+    }
+
+    /* 末尾のタイマーを除いたイベントの待機として模擬し、見回りの間隔より先に時間が過ぎた場合はタイマーの添字を返します。 */
+    DWORD wait_handles(const DWORD count, const HANDLE *handles, const DWORD interval_ms)
+    {
+        DWORD event_count = count;
+        DWORD limit_ms = interval_ms;
+        bool timer_first = false;
+
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            const auto timer = timer_due_ms_.find(handles[count - 1U]);
+
+            if (timer != timer_due_ms_.end())
+            {
+                --event_count;
+                if (timer->second <= interval_ms)
+                {
+                    limit_ms = timer->second;
+                    timer_first = true;
+                }
+            }
+        }
+
+        const DWORD result = wait_events(event_count, handles, limit_ms);
+
+        return (result == WSA_WAIT_TIMEOUT && timer_first) ? (WAIT_OBJECT_0 + event_count) : result;
+    }
+
     DWORD wait_events(const DWORD count, const WSAEVENT *events, const DWORD timeout_ms)
     {
         const watch_role role = s_current_watch_role;
@@ -1608,6 +2080,8 @@ class winsock_event_simulator
     std::condition_variable changed_;
     std::vector<WSAEVENT> created_;
     std::map<WSAEVENT, bool> signaled_;
+    std::map<HANDLE, DWORD> timer_due_ms_;
+    uintptr_t created_timer_count_ = 0U;
     std::map<std::pair<simulated_gate, watch_role>, gate_state> gates_;
     bool gates_opened_ = false;
     WSAEVENT shared_ = nullptr;
@@ -1812,7 +2286,7 @@ TEST_F(socketWatchTest, watch_writer_wakes_by_write_event_set_by_reader)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
-    winsock_event_simulator simulator(mock_winsock_,
+    winsock_event_simulator simulator(mock_winsock_, mock_windows_,
                                       false); // [状態] - Winsock のイベントを模擬し、障壁で待機を止められるようにする。
     cplat_socket_wait_cancel *reader_cancel = nullptr;
     cplat_socket_wait_cancel *writer_cancel = nullptr;
@@ -1912,7 +2386,7 @@ TEST_F(socketWatchTest, watch_reader_wakes_by_read_event_set_by_writer)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
-    winsock_event_simulator simulator(mock_winsock_,
+    winsock_event_simulator simulator(mock_winsock_, mock_windows_,
                                       false); // [状態] - Winsock のイベントを模擬し、障壁で待機を止められるようにする。
     const long notifications[] = {FD_READ, FD_ACCEPT}; // [状態] - 受信側の通知として FD_READ と FD_ACCEPT を用意する。
     const char payload[] = "x";
@@ -2044,7 +2518,7 @@ TEST_F(socketWatchTest, watch_later_direction_uses_notification_taken_by_other_d
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
-    winsock_event_simulator simulator(mock_winsock_,
+    winsock_event_simulator simulator(mock_winsock_, mock_windows_,
                                       false); // [状態] - Winsock のイベントを模擬し、障壁で待機を止められるようにする。
     cplat_socket_wait_cancel *reader_cancel = nullptr;
     cplat_socket_wait_cancel *writer_cancel = nullptr;
@@ -2183,7 +2657,7 @@ TEST_F(socketWatchTest, watch_follower_keeps_waiting_after_empty_enumeration)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
-    winsock_event_simulator simulator(mock_winsock_,
+    winsock_event_simulator simulator(mock_winsock_, mock_windows_,
                                       false); // [状態] - Winsock のイベントを模擬し、障壁で待機を止められるようにする。
     cplat_socket_wait_cancel *reader_cancel = nullptr;
     cplat_socket_wait_cancel *writer_cancel = nullptr;
@@ -2319,7 +2793,7 @@ TEST_F(socketWatchTest, watch_write_wait_ignores_read_only_notification)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
-    winsock_event_simulator simulator(mock_winsock_,
+    winsock_event_simulator simulator(mock_winsock_, mock_windows_,
                                       true); // [状態] - Winsock のイベントを模擬し、待機は指定の時間で時間切れにする。
     cplat_socket_watch *watch = nullptr;
     // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
@@ -2403,7 +2877,7 @@ TEST_F(socketWatchTest, watch_enumeration_and_state_update_share_watch_lock)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
-    winsock_event_simulator simulator(mock_winsock_,
+    winsock_event_simulator simulator(mock_winsock_, mock_windows_,
                                       false); // [状態] - Winsock のイベントを模擬し、障壁で待機を止められるようにする。
     cplat_socket_wait_cancel *reader_cancel = nullptr;
     cplat_socket_wait_cancel *writer_cancel = nullptr;
@@ -2542,7 +3016,7 @@ TEST_F(socketWatchTest, watch_close_notification_reaches_both_directions)
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
-    winsock_event_simulator simulator(mock_winsock_,
+    winsock_event_simulator simulator(mock_winsock_, mock_windows_,
                                       false); // [状態] - Winsock のイベントを模擬し、障壁で待機を止められるようにする。
     cplat_socket_wait_cancel *reader_cancel = nullptr;
     cplat_socket_wait_cancel *writer_cancel = nullptr;
@@ -2660,7 +3134,7 @@ TEST_F(socketWatchTest, watch_waits_rearm_after_partial_receive_and_write_genera
     // Arrange
     RealWinsockSession winsock_session;
     ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
-    winsock_event_simulator simulator(mock_winsock_,
+    winsock_event_simulator simulator(mock_winsock_, mock_windows_,
                                       false); // [状態] - Winsock のイベントを模擬し、障壁で待機を止められるようにする。
     cplat_socket_wait_cancel *reader_cancel = nullptr;
     cplat_socket_wait_cancel *writer_cancel = nullptr;

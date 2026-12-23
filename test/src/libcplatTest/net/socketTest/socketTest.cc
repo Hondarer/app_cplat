@@ -2491,6 +2491,115 @@ TEST_F(socketTest, wait_multi_rejects_invalid_and_waits_without_valid_socket)
 }
 // [サブ手順参照 名前=socketTest.TearDown]
 
+#if defined(PLATFORM_WINDOWS)
+// 有効なソケットがない待機が、高分解能タイマーを 1 つだけ使い、期限の前なら待ち直すことの確認
+TEST_F(socketTest, wait_multi_without_valid_socket_uses_one_timer)
+{
+    // Arrange
+    const cplat_socket socks[1] = {CPLAT_INVALID_SOCKET};
+    unsigned char ready[1] = {9U};
+    cplat_error detail = {};
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 4 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0、3 ミリ秒、5 ミリ秒を順に返す。
+    EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
+        .Times(4)
+        .WillRepeatedly(wait_timer_clock({0, 0, 3000000, 5000000}));
+    expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+    {
+        testing::InSequence sequence;
+
+        // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -50000 (5 ミリ秒) を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+        EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-50000), _, _, _, _))
+            .WillOnce(Return(TRUE));
+        // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -20000 (残りの 2 ミリ秒) を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
+        EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-20000), _, _, _, _))
+            .WillOnce(Return(TRUE));
+    }
+    // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1、FALSE、INFINITE を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, INFINITE))
+        .Times(2)
+        .WillRepeatedly(Return(WAIT_OBJECT_0));
+
+    // Act
+    int actual_ret = cplat_socket_wait_readable_multi(
+        socks, 1U, cplat_test_timespan_from_milliseconds(5), ready,
+        &detail); // [手順] - すべてのソケットが無効な状態で、5 ミリ秒を指定して cplat_socket_wait_readable_multi() を呼び出す。
+
+    // Assert
+    // [確認_正常系] - cplat_socket_wait_readable_multi() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+    // [サブ手順参照 名前=socketTest.expect_detail]
+    expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_TIMEOUT, static_cast<unsigned long>(WSAETIMEDOUT));
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 有効なソケットがない待機で、時間幅 0 ならタイマーを作らないことの確認
+TEST_F(socketTest, wait_multi_without_valid_socket_does_not_create_timer_for_zero_timeout)
+{
+    // Arrange
+    const cplat_socket socks[1] = {CPLAT_INVALID_SOCKET};
+    unsigned char ready[1] = {9U};
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    expect_no_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_no_timer]
+
+    // Act
+    int actual_ret = cplat_socket_wait_readable_multi(
+        socks, 1U, cplat_test_timespan_zero(), ready,
+        nullptr); // [手順] - すべてのソケットが無効な状態で、時間幅 0 を指定して cplat_socket_wait_readable_multi() を呼び出す。
+
+    // Assert
+    // [確認_正常系] - cplat_socket_wait_readable_multi() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 有効なソケットがない待機で、タイマーの作成、設定、待機のそれぞれの失敗を、OS のエラーの詳細とともに返すことの確認
+TEST_F(socketTest, wait_multi_without_valid_socket_reports_timer_failures)
+{
+    // Arrange
+    const cplat_socket socks[1] = {CPLAT_INVALID_SOCKET};
+    unsigned char ready[1] = {9U};
+    std::vector<int> actual_rets;
+    std::vector<cplat_error> actual_details;
+
+    for (const WaitTimerFailureParam &failure : kWaitTimerFailures)
+    {
+        NiceMock<Mock_windows> mock_windows;
+        cplat_error detail = {};
+
+        // Pre-Assert
+        inject_wait_timer_failure(mock_windows, failure); // [サブ手順参照 名前=waitTimer.inject_failure 回数=3]
+
+        // Act
+        actual_rets.push_back(cplat_socket_wait_readable_multi(
+            socks, 1U, cplat_test_timespan_from_milliseconds(5), ready,
+            &detail)); // [手順] - 5 ミリ秒を指定して cplat_socket_wait_readable_multi() を呼び出す。
+        actual_details.push_back(detail);
+    }
+
+    // Assert
+    for (size_t index = 0U; index < actual_rets.size(); ++index)
+    {
+        const WaitTimerFailureParam &failure = kWaitTimerFailures[index];
+
+        // [確認_異常系 回数=3] - cplat_socket_wait_readable_multi() の戻り値が expected_result と一致すること。
+        EXPECT_EQ(failure.expected_result, actual_rets[index]);
+        // [サブ手順参照 名前=socketTest.expect_detail 回数=3]
+        expect_detail(actual_details[index], CPLAT_ERROR_DOMAIN_WINDOWS, failure.expected_result,
+                      static_cast<unsigned long>(failure.os_error));
+    }
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+#endif /* PLATFORM_WINDOWS */
+
 // 複数ソケット待機のタイムアウト、準備完了、失敗が処理されることの確認
 TEST_F(socketTest, wait_multi_reports_results)
 {

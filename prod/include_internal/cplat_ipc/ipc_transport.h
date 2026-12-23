@@ -100,6 +100,12 @@ extern "C"
      *  応答の後に送信側を閉じ、相手が閉じるまで受信したデータを読み捨ててから閉じるために使います。
      *  送信側だけを閉じる操作を OS が持たないトランスポートは、何もせずに `CPLAT_OK` を返します。
      *
+     *  `conn_end_waits` は、`conn_send_all` と `conn_recv_all` が待機のために持つ OS の資源を解放します。
+     *  1 回の要求または応答の送受信が使う資源を 1 つにまとめ、段階の間で使い回すために設けます。
+     *  クライアントの公開関数から戻る前と、サーバーが 1 回の応答を送り終えた後に、接続を使い続ける場合に呼びます。
+     *  接続を閉じる場合は `conn_close` が解放するため、呼ぶ必要はありません。
+     *  待機のための資源を持たないトランスポートは、何もしません。
+     *
      *  see: https://learn.microsoft.com/en-us/windows/win32/fileio/cancelioex-func
      *  see: https://www.rfc-editor.org/rfc/rfc2525#section-2.17
      *  see: https://learn.microsoft.com/en-us/windows/win32/winsock/graceful-shutdown-linger-options-and-socket-closure-2
@@ -116,6 +122,7 @@ extern "C"
                               cplat_error *detail_out);
         int (*conn_peer_alive)(cplat_ipc_internal_transport_conn *conn);
         int (*conn_shutdown_send)(cplat_ipc_internal_transport_conn *conn, cplat_error *detail_out);
+        void (*conn_end_waits)(cplat_ipc_internal_transport_conn *conn);
         void (*conn_close)(cplat_ipc_internal_transport_conn *conn);
 
         int (*listener_open)(const cplat_ipc_internal_resolved_endpoint *resolved,

@@ -14,12 +14,14 @@
     #include <stdlib.h>
     #include <string.h>
 
+    #include <cplat/base/result_internal.h>
     #include <cplat/base/windows_sdk.h>
     #include <cplat/clock/deadline.h>
     #include <cplat/runtime/abort.h>
     #include <cplat/sync/sync.h>
     #include <cplat/sync/sync_descriptor.h>
     #include <cplat/sync/sync_internal.h>
+    #include <cplat/sync/wait_timer_windows.h>
     #include <cplat/win32/win32.h>
 
     /*
@@ -31,8 +33,11 @@
     #define INTERPROCESS_SYNC_RANGE_LOW  1U
     #define INTERPROCESS_SYNC_RANGE_HIGH 0U
 
-    /** 再試行の待機間隔 [ms] です。Sleep() に指定できる最小の正の値のため、残り時間が短くてもこの値で待機します。 */
-    #define RETRY_INTERVAL_MS 1U
+    /** 再試行の待機間隔 [ns] です (1 [ms])。残り時間のほうが短ければ、残り時間だけ待機します。 */
+    #define RETRY_INTERVAL_NS INT64_C(1000000)
+
+    /** 無期限の休止で、1 回に待機する時間 [ms] です (1 日)。 */
+    #define INFINITE_SLEEP_SLICE_MS 86400000U
 
 struct cplat_local_lock
 {
@@ -80,7 +85,6 @@ struct cplat_thread_start_ctx
 };
 
 static unsigned __stdcall thread_start_proc(void *opaque);
-static int wait_status_to_result(DWORD status);
 static char *dup_string(const char *s);
 static int app_lock_open_identity(const char *identity, cplat_interprocess_rwlock **lock);
 static int interprocess_lock_open_identity(const char *identity, cplat_interprocess_lock **lock);
@@ -88,7 +92,7 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cpl
 static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_deadline *deadline);
 static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
 static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
-static int wait_before_retry(const cplat_deadline *deadline);
+static int wait_before_retry(const cplat_deadline *deadline, cplat_internal_wait_timer *timer);
 static int wait_deadline_timeout(const cplat_deadline *deadline, DWORD *timeout_ms_out, int *expired_out);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -118,6 +122,7 @@ int cplat_local_lock_create(cplat_local_lock **mtx)
 
 int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
 {
+    cplat_internal_wait_timer timer;
     cplat_deadline deadline;
     int result;
 
@@ -140,28 +145,36 @@ int cplat_local_lock_lock(cplat_local_lock *mtx, const cplat_timespan timeout)
 
     /*
      * SRWLOCK には期限付き待機がないため、TryAcquireSRWLockExclusive() で試行し、
-     * 取得できなければ 1 [ms] 待機して期限まで繰り返す。
+     * 取得できなければ、1 [ms] と残り時間の短いほうだけ待機して期限まで繰り返す。
      * 待機している間に解放されたロックを取得できるよう、期限の確認より先に取得を試みる。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-tryacquiresrwlockexclusive
      */
+    cplat_internal_wait_timer_init(&timer);
+
     while (1)
     {
         if (TryAcquireSRWLockExclusive(&mtx->native))
         {
-            return CPLAT_OK;
+            result = CPLAT_OK;
+            break;
         }
 
         if (deadline.no_wait != 0)
         {
-            return CPLAT_ERR_BUSY;
+            result = CPLAT_ERR_BUSY;
+            break;
         }
 
-        result = wait_before_retry(&deadline);
+        result = wait_before_retry(&deadline, &timer);
         if (result != CPLAT_OK)
         {
-            return result;
+            break;
         }
     }
+
+    cplat_internal_wait_timer_dispose(&timer);
+
+    return result;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -478,10 +491,8 @@ int cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg)
 
 int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
 {
+    cplat_internal_wait_timer timer;
     cplat_deadline deadline;
-    DWORD status;
-    DWORD wait_ms;
-    int expired;
     int result;
 
     if (thread == NULL)
@@ -495,40 +506,46 @@ int cplat_thread_join(cplat_thread *thread, const cplat_timespan timeout)
         return result;
     }
 
+    cplat_internal_wait_timer_init(&timer);
+
     while (1)
     {
-        result = wait_deadline_timeout(&deadline, &wait_ms, &expired);
+        cplat_timespan remaining;
+        DWORD status;
+
+        result = cplat_deadline_remaining(&deadline, &remaining);
         if (result != CPLAT_OK)
         {
-            return result;
+            break;
         }
 
-        /* no_wait の場合も 0 ms の問い合わせを一度行い、終了済みなら成功させます。 */
-        status = WaitForSingleObject(thread->native, wait_ms);
+        /* 残り時間が 0 の場合も、待たない問い合わせを 1 回行い、終了済みなら成功させる。 */
+        status = cplat_internal_wait_timer_wait(&timer, &thread->native, 1U, &remaining, INFINITE);
         if (status == WAIT_OBJECT_0)
         {
-            /* 終了後の解放であり、戻り値に応じて呼び出し側が取る行動はありません。 */
+            /* 終了後の解放であり、戻り値に応じて呼び出し側が取る行動はない。 */
             (void)CloseHandle(thread->native);
             cplat_free(thread);
-            return CPLAT_OK;
+            result = CPLAT_OK;
+            break;
         }
 
         if (status != WAIT_TIMEOUT)
         {
-            return wait_status_to_result(status);
+            result = cplat_internal_result_from_windows_error(GetLastError());
+            break;
         }
 
-        result = wait_deadline_timeout(&deadline, &wait_ms, &expired);
-        if (result != CPLAT_OK)
+        if (cplat_timespan_is_zero(remaining))
         {
-            return result;
-        }
-
-        if (expired != 0)
-        {
-            return CPLAT_ERR_TIMEOUT;
+            result = CPLAT_ERR_TIMEOUT;
+            break;
         }
     }
+
+    cplat_internal_wait_timer_dispose(&timer);
+
+    return result;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -801,6 +818,7 @@ void cplat_thread_yield(void)
 
 int cplat_sleep(const cplat_timespan duration)
 {
+    cplat_internal_wait_timer timer;
     cplat_deadline deadline;
     int result = cplat_deadline_from_timespan(&duration, &deadline);
 
@@ -814,31 +832,34 @@ int cplat_sleep(const cplat_timespan duration)
         return CPLAT_OK;
     }
 
+    while (deadline.infinite != 0)
+    {
+        Sleep(INFINITE_SLEEP_SLICE_MS);
+    }
+
+    cplat_internal_wait_timer_init(&timer);
+
+    /* タイマーが期限より前に起きた場合は、残り時間で待ち直す。 */
     while (1)
     {
-        int32_t wait_ms;
+        cplat_timespan remaining;
 
-        if (deadline.infinite != 0)
+        result = cplat_deadline_remaining(&deadline, &remaining);
+        if (result != CPLAT_OK || cplat_timespan_is_zero(remaining))
         {
-            wait_ms = INT32_C(86400000);
-        }
-        else
-        {
-            result = cplat_deadline_remaining_wait_milliseconds(&deadline, &wait_ms);
-            if (result != CPLAT_OK)
-            {
-                return result;
-            }
-
-            if (wait_ms == 0)
-            {
-                return CPLAT_OK;
-            }
+            break;
         }
 
-        /* 無期限は 1 日ずつ、有限の期限は残り時間 (1 以上) を待つため、wait_ms は正の値です。 */
-        Sleep((DWORD)wait_ms);
+        if (cplat_internal_wait_timer_wait(&timer, NULL, 0U, &remaining, INFINITE) == WAIT_FAILED)
+        {
+            result = cplat_internal_result_from_windows_error(GetLastError());
+            break;
+        }
     }
+
+    cplat_internal_wait_timer_dispose(&timer);
+
+    return result;
 }
 
 /*
@@ -855,25 +876,6 @@ static unsigned __stdcall thread_start_proc(void *opaque)
     func(arg);
 
     return 0U;
-}
-
-/*
- * Windows API の待機状態コードを cplat の結果コードへ変換する。
- * WAIT_OBJECT_0 を CPLAT_OK、WAIT_TIMEOUT を CPLAT_ERR_TIMEOUT、それ以外を CPLAT_ERR_UNKNOWN へ変換する。
- */
-static int wait_status_to_result(DWORD status)
-{
-    if (status == WAIT_OBJECT_0)
-    {
-        return CPLAT_OK;
-    }
-
-    if (status == WAIT_TIMEOUT)
-    {
-        return CPLAT_ERR_TIMEOUT;
-    }
-
-    return CPLAT_ERR_UNKNOWN;
 }
 
 static char *dup_string(const char *s)
@@ -984,10 +986,12 @@ static int interprocess_lock_open_identity(const char *identity, cplat_interproc
 /*
  * プロセス間リーダー ライター ロックのファイル ロックを指定された待機期限で取得する。
  * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、待機なしで取得できない場合は CPLAT_ERR_BUSY、
- * 期限切れ時は CPLAT_ERR_TIMEOUT、その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
+ * 期限切れ時は CPLAT_ERR_TIMEOUT、再試行の待機に失敗した場合は OS の失敗に対応する結果コード、
+ * その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
  */
 static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cplat_deadline *deadline)
 {
+    cplat_internal_wait_timer timer;
     OVERLAPPED ov = {0};
     int result;
 
@@ -1009,44 +1013,55 @@ static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cpl
 
     /*
      * LockFileEx() には期限付き同期待機がないため、LOCKFILE_FAIL_IMMEDIATELY で試行し、
-     * 取得できなければ 1 [ms] 待機して期限まで繰り返す。
+     * 取得できなければ、1 [ms] と残り時間の短いほうだけ待機して期限まで繰り返す。
      * 待機している間に解放されたロックを取得できるよう、期限の確認より先に取得を試みる。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex
      */
+    cplat_internal_wait_timer_init(&timer);
+
     while (1)
     {
         if (LockFileEx(lock->handle, flags | LOCKFILE_FAIL_IMMEDIATELY, 0, INTERPROCESS_SYNC_RANGE_LOW,
                        INTERPROCESS_SYNC_RANGE_HIGH, &ov))
         {
             lock->locked = 1;
-            return CPLAT_OK;
+            result = CPLAT_OK;
+            break;
         }
 
         if (deadline->no_wait != 0)
         {
-            return CPLAT_ERR_BUSY;
+            result = CPLAT_ERR_BUSY;
+            break;
         }
 
         if (GetLastError() != ERROR_LOCK_VIOLATION)
         {
-            return CPLAT_ERR_UNKNOWN;
+            result = CPLAT_ERR_UNKNOWN;
+            break;
         }
 
-        result = wait_before_retry(deadline);
+        result = wait_before_retry(deadline, &timer);
         if (result != CPLAT_OK)
         {
-            return result;
+            break;
         }
     }
+
+    cplat_internal_wait_timer_dispose(&timer);
+
+    return result;
 }
 
 /*
  * プロセス間ロックのファイル ロックを排他モードかつ指定された待機期限で取得する。
  * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、待機なしで取得できない場合は CPLAT_ERR_BUSY、
- * 期限切れ時は CPLAT_ERR_TIMEOUT、その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
+ * 期限切れ時は CPLAT_ERR_TIMEOUT、再試行の待機に失敗した場合は OS の失敗に対応する結果コード、
+ * その他の失敗時は CPLAT_ERR_UNKNOWN を返す。
  */
 static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_deadline *deadline)
 {
+    cplat_internal_wait_timer timer;
     OVERLAPPED ov = {0};
     int result;
 
@@ -1069,35 +1084,44 @@ static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_dea
 
     /*
      * LockFileEx() には期限付き同期待機がないため、LOCKFILE_FAIL_IMMEDIATELY で試行し、
-     * 取得できなければ 1 [ms] 待機して期限まで繰り返す。
+     * 取得できなければ、1 [ms] と残り時間の短いほうだけ待機して期限まで繰り返す。
      * 待機している間に解放されたロックを取得できるよう、期限の確認より先に取得を試みる。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex
      */
+    cplat_internal_wait_timer_init(&timer);
+
     while (1)
     {
         if (LockFileEx(lock->handle, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0,
                        INTERPROCESS_SYNC_RANGE_LOW, INTERPROCESS_SYNC_RANGE_HIGH, &ov))
         {
             lock->locked = 1;
-            return CPLAT_OK;
+            result = CPLAT_OK;
+            break;
         }
 
         if (deadline->no_wait != 0)
         {
-            return CPLAT_ERR_BUSY;
+            result = CPLAT_ERR_BUSY;
+            break;
         }
 
         if (GetLastError() != ERROR_LOCK_VIOLATION)
         {
-            return CPLAT_ERR_UNKNOWN;
+            result = CPLAT_ERR_UNKNOWN;
+            break;
         }
 
-        result = wait_before_retry(deadline);
+        result = wait_before_retry(deadline, &timer);
         if (result != CPLAT_OK)
         {
-            return result;
+            break;
         }
     }
+
+    cplat_internal_wait_timer_dispose(&timer);
+
+    return result;
 }
 
 static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_deadline *deadline)
@@ -1224,31 +1248,36 @@ static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_d
 }
 
 /*
- * ロックを取得できなかった後、次に試行するまで RETRY_INTERVAL_MS だけ待機する。
+ * ロックを取得できなかった後、次に試行するまで RETRY_INTERVAL_NS だけ待機する。残り時間のほうが短ければ残り時間だけ待機する。
  * 待機した場合は CPLAT_OK、待機する前に期限に達していた場合は CPLAT_ERR_TIMEOUT、
- * 残り時間を求められない場合はその結果コードを返す。
+ * 残り時間を求められない場合と、タイマーの作成、設定、待機に失敗した場合はその結果コードを返す。
  * 待機した後は期限を確認しない。呼び出し元は、CPLAT_OK を受けたら必ずもう一度取得を試みる。
  */
-static int wait_before_retry(const cplat_deadline *deadline)
+static int wait_before_retry(const cplat_deadline *deadline, cplat_internal_wait_timer *timer)
 {
-    cplat_timespan remaining;
-    int ret = cplat_deadline_remaining(deadline, &remaining);
+    cplat_timespan wait_time;
+    int ret = cplat_deadline_remaining(deadline, &wait_time);
     if (ret != CPLAT_OK)
     {
         return ret;
     }
 
-    if (cplat_timespan_is_zero(remaining))
+    if (cplat_timespan_is_zero(wait_time))
     {
         return CPLAT_ERR_TIMEOUT;
     }
 
-    /*
-     * Sleep() は待機中のロックの解放では戻らないため、残り時間の全部を 1 回で待機しない。
-     * 実際の待機時間は、OS の時計の刻みに応じて指定より長くなることがある。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-sleep
-     */
-    Sleep(RETRY_INTERVAL_MS);
+    /* タイマーは待機中のロックの解放では起きないため、残り時間の全部を 1 回で待機しない。 */
+    if (wait_time.tv_sec > 0 || wait_time.tv_nsec > RETRY_INTERVAL_NS)
+    {
+        wait_time.tv_sec = 0;
+        wait_time.tv_nsec = RETRY_INTERVAL_NS;
+    }
+
+    if (cplat_internal_wait_timer_wait(timer, NULL, 0U, &wait_time, INFINITE) == WAIT_FAILED)
+    {
+        return cplat_internal_result_from_windows_error(GetLastError());
+    }
 
     return CPLAT_OK;
 }

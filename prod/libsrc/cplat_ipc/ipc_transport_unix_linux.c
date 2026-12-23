@@ -130,6 +130,12 @@ static int unix_linux_conn_peer_alive(cplat_ipc_internal_transport_conn *conn);
 static int unix_linux_conn_shutdown_send(cplat_ipc_internal_transport_conn *conn, cplat_error *detail_out);
 
 /**
+ *  @brief          待機のために持つ資源を解放します。待機に `poll` を使い、資源を持たないため、何もしません。
+ *  @param[in]      conn 対象の接続。
+ */
+static void unix_linux_conn_end_waits(cplat_ipc_internal_transport_conn *conn);
+
+/**
  *  @brief          接続を閉じ、ハンドルを解放します。
  *  @param[in]      conn 対象の接続。
  */
@@ -274,12 +280,12 @@ static int wait_fd_ready(int fd, short events, cplat_deadline deadline, cplat_er
 static int map_errno_result(int err, cplat_error *detail_out);
 
 static const cplat_ipc_internal_transport_ops g_unix_linux_ops = {
-    unix_linux_client_connect, unix_linux_conn_send_all,    unix_linux_conn_recv_all,
-    unix_linux_conn_recv_some, unix_linux_conn_peer_alive,  unix_linux_conn_shutdown_send,
-    unix_linux_conn_close,     unix_linux_listener_open,    unix_linux_listener_close,
-    unix_linux_reactor_create, unix_linux_reactor_add_conn, unix_linux_reactor_remove_conn,
-    unix_linux_reactor_wait,   unix_linux_reactor_wakeup,   unix_linux_reactor_drain,
-    unix_linux_reactor_destroy};
+    unix_linux_client_connect,      unix_linux_conn_send_all,   unix_linux_conn_recv_all,
+    unix_linux_conn_recv_some,      unix_linux_conn_peer_alive, unix_linux_conn_shutdown_send,
+    unix_linux_conn_end_waits,      unix_linux_conn_close,      unix_linux_listener_open,
+    unix_linux_listener_close,      unix_linux_reactor_create,  unix_linux_reactor_add_conn,
+    unix_linux_reactor_remove_conn, unix_linux_reactor_wait,    unix_linux_reactor_wakeup,
+    unix_linux_reactor_drain,       unix_linux_reactor_destroy};
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -561,6 +567,13 @@ static int unix_linux_conn_shutdown_send(cplat_ipc_internal_transport_conn *conn
     }
 
     return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void unix_linux_conn_end_waits(cplat_ipc_internal_transport_conn *conn)
+{
+    (void)conn;
 }
 
 /* Doxygen コメントは、宣言に記載 */

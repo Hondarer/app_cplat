@@ -16,6 +16,12 @@
  *  - 戻り値の決め方: ローカル同期の無期限待機および状態通知・解放のうち、
  *    正常系で失敗を返す契約を持たない操作は @c void を返します。
  *    期限付き待機、およびプロセスやソケットなど外部資源を扱う待機は @c int の結果コードを返します。
+ *  - 期限付き待機は、指定した時間より早く時間切れになりません。遅れの長さは、OS のスケジューリングによって変わります。
+ *  - Windows では、次の待機に高分解能のタイマーを使い、OS の時計の刻み (既定で約 15.6 [ms]) に左右されずに戻ります。
+ *    休止、期限付きのロック (プロセス内のミューテックスと、プロセス横断のロック)、スレッドとプロセスの終了待ち、
+ *    登録したソケットの待機、有効なソケットがない場合の待機です。\n
+ *    条件変数、プロセス内の読み書きロック、登録していないソケットの待機は、時間切れが OS の時計の刻みの分だけ
+ *    遅れることがあります。
  *  - @c void の関数の異常時: @c NULL を渡した場合は何もせずに戻ります。
  *    OS がエラーを返した場合、または保持していない読み書きロックの解放など
  *    呼び出し側の不具合で排他状態を保てない場合は、続行せずプロセスを異常終了させます。
@@ -98,10 +104,12 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
-     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
+     *                  または OS の失敗に対応する結果コード (@ref CPLAT_ERR_UNKNOWN など) を返します。
+     *                  @ref CPLAT_OK 以外では、ロックを取得していません。
      *
      *  @note           期限に達した時点でもロックを取得できれば、@ref CPLAT_OK を返します。
      *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
+     *                  期限付きの待機では、1 [ms] と残り時間の短いほうの間隔で取得を試みます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -152,6 +160,8 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  @ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
+     *
+     *  @note           Windows では、時間切れが OS の時計の刻み (既定で約 15.6 [ms]) の分だけ遅れることがあります。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -214,6 +224,8 @@ extern "C"
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
      *
+     *  @note           Windows では、時間切れが OS の時計の刻み (既定で約 15.6 [ms]) の分だけ遅れることがあります。
+     *
      *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、排他を保てないため、プロセスを異常終了させます。
      *
      *  @par            スレッド セーフ
@@ -227,6 +239,8 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
+     *
+     *  @note           Windows では、時間切れが OS の時計の刻み (既定で約 15.6 [ms]) の分だけ遅れることがあります。
      *
      *  @attention      読み書きロックの状態を守る内部の同期に失敗した場合は、排他を保てないため、プロセスを異常終了させます。
      *
@@ -321,7 +335,9 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         終了した場合は @ref CPLAT_OK を返します。タイムアウト時はハンドルを維持して
      *                  @ref CPLAT_ERR_TIMEOUT を返します。ほかに @ref CPLAT_ERR_INVALID_ARGUMENT 、
-     *                  @ref CPLAT_ERR_OUT_OF_RANGE 、または @ref CPLAT_ERR_UNKNOWN を返します。
+     *                  @ref CPLAT_ERR_OUT_OF_RANGE 、または OS の失敗に対応する結果コード
+     *                  (@ref CPLAT_ERR_UNKNOWN など) を返します。@ref CPLAT_OK 以外ではハンドルを維持するため、
+     *                  もう一度待機できます。
      *
      *  @note           期限に達した時点でもスレッドが終了していれば、@ref CPLAT_OK を返します。
      *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
@@ -418,10 +434,12 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
-     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
+     *                  または OS の失敗に対応する結果コード (@ref CPLAT_ERR_UNKNOWN など) を返します。
+     *                  @ref CPLAT_OK 以外では、ロックを取得していません。
      *
      *  @note           期限に達した時点でもロックを取得できれば、@ref CPLAT_OK を返します。
      *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
+     *                  期限付きの待機では、1 [ms] と残り時間の短いほうの間隔で取得を試みます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -507,10 +525,12 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
-     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
+     *                  または OS の失敗に対応する結果コード (@ref CPLAT_ERR_UNKNOWN など) を返します。
+     *                  @ref CPLAT_OK 以外では、ロックを取得していません。
      *
      *  @note           期限に達した時点でもロックを取得できれば、@ref CPLAT_OK を返します。
      *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
+     *                  期限付きの待機では、1 [ms] と残り時間の短いほうの間隔で取得を試みます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -524,10 +544,12 @@ extern "C"
      *  @param[in]      timeout  0 以上の有限待機時間、または無期限。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_TIMEOUT 、@ref CPLAT_ERR_BUSY 、
      *                  @ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_RANGE 、
-     *                  または @ref CPLAT_ERR_UNKNOWN を返します。
+     *                  または OS の失敗に対応する結果コード (@ref CPLAT_ERR_UNKNOWN など) を返します。
+     *                  @ref CPLAT_OK 以外では、ロックを取得していません。
      *
      *  @note           期限に達した時点でもロックを取得できれば、@ref CPLAT_OK を返します。
      *                  そのため、成功を返す時刻が期限より少し遅れる場合があります。
+     *                  期限付きの待機では、1 [ms] と残り時間の短いほうの間隔で取得を試みます。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -579,6 +601,11 @@ extern "C"
      *
      *  @note           0 は OS 待機を行わず成功します。Linux では、シグナルによって待機が中断された場合も
      *                  同じ単調期限まで待機を続けます。
+     *
+     *  @note           OS の待機に失敗した場合は、指定した時間が過ぎる前にエラーを返します。
+     *                  Windows では、OS がタイマーを作れない場合に失敗します。\n
+     *                  本関数で間隔を空けて繰り返すループでは、失敗した場合も CPU を占有し続けないよう、戻り値を確かめ、
+     *                  @ref cplat_thread_yield を呼ぶか、ループを終えてください。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

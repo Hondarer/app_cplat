@@ -64,6 +64,7 @@ extern char **environ;
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/memory_lock.h>
     #include <cplat/runtime/process_windows.h>
+    #include <cplat/sync/wait_timer_windows.h>
     #include <cplat/win32/win32.h>
     #include <userenv.h>
     #include <wchar.h>
@@ -204,9 +205,13 @@ struct process_managed_run
     int descendants;                                                      /* 0 以外: 子孫を管理する */
     int relay;                                                            /* 0 以外: 中継の対象である */
     cplat_internal_shutdown_relay_notice relay_result; /* cplat_internal_shutdown_relay_check() の結果 */
+    int wait_failure; /* 待機に失敗した場合の結果コード。PROCESS_MANAGED_FAILED の場合だけ有効 */
 #if defined(PLATFORM_LINUX)
     int pidfd; /* 子の pidfd。取得できない場合は -1 */
-#endif         /* PLATFORM_LINUX */
+    int pad;   /* 明示的アラインメント */
+#elif defined(PLATFORM_WINDOWS)
+    cplat_internal_wait_timer timer; /* 実行の間の待機で使い回すタイマー */
+#endif /* PLATFORM_ */
 };
 
 #if defined(PLATFORM_WINDOWS)
@@ -874,12 +879,16 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
 static int process_wait_polling(cplat_process *process, const cplat_deadline *deadline);
 #elif defined(PLATFORM_WINDOWS)
 /**
- *  @brief          Windows の子プロセスの終了を期限まで待ち、終了コードを読み取ります。
- *  @param[in,out]  process 対象のプロセス ハンドル。
- *  @param[in]      wait_ms 待機時間 [ms]。
- *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *  @brief          Windows の子プロセスの終了を 1 回待ち、終了していれば終了コードを読み取ります。
+ *  @param[in,out]  process   対象のプロセス ハンドル。
+ *  @param[in,out]  timer     公開関数の 1 回の呼び出しで使い回す待機のタイマー。
+ *  @param[in]      remaining 待機する時間幅。無期限、または 0 以上の有限の時間幅。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。終了していない場合は `CPLAT_ERR_TIMEOUT` です。
+ *
+ *  `CPLAT_ERR_TIMEOUT` でも期限に達したとは限らないため、呼び出し側が期限を確かめて待ち直します。
  */
-static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD wait_ms);
+static int wait_and_read_windows_exit_code(cplat_process *process, cplat_internal_wait_timer *timer,
+                                           const cplat_timespan *remaining);
 #endif /* PLATFORM_ */
 /**
  *  @brief          子プロセスの終了を期限まで待ち、終了コードを記録します。
@@ -989,6 +998,8 @@ static void managed_close_outputs(struct process_managed_run *run);
  *  @param[in]      watch_relay 0 以外: 中継の通知を待つ。
  *  @return         `PROCESS_MANAGED_EXITED`、`PROCESS_MANAGED_DEADLINE`、`PROCESS_MANAGED_RELAY`、
  *                  `PROCESS_MANAGED_FAILED` のいずれかを返します。
+ *
+ *  `PROCESS_MANAGED_FAILED` の場合は、失敗の結果コードを `run->wait_failure` に記録します。
  */
 static enum process_managed_event managed_wait_child(struct process_managed_run *run, const cplat_deadline *deadline,
                                                      const int watch_relay);
@@ -1004,14 +1015,14 @@ static void managed_drain_outputs(struct process_managed_run *run);
 /**
  *  @brief          子の終了、中継の通知、パイプの出力を 1 回待ち、起きた事象を処理します。
  *  @param[in,out]  run         実行の状態。
- *  @param[in]      wait_ms     待つ時間 [ms]。`UINT32_MAX` は無期限です。
+ *  @param[in]      remaining   待つ時間幅。無期限、または 0 より大きい有限の時間幅。
  *  @param[in]      watch_child 0 以外: 直接の子の終了を待つ。
  *  @param[in]      watch_relay 0 以外: 中継の通知を待つ。
- *  @return         成功した場合は `CPLAT_OK`、OS の関数が失敗した場合は `CPLAT_ERR_UNKNOWN` を返します。
+ *  @return         成功した場合は `CPLAT_OK`、OS の関数が失敗した場合は `CPLAT_ERR_*` を返します。
  *
  *  子の終了は `run->process` に記録し、中継の結果は `run->relay_result` に記録します。
  */
-static int managed_poll_once(struct process_managed_run *run, const uint32_t wait_ms, const int watch_child,
+static int managed_poll_once(struct process_managed_run *run, const cplat_timespan *remaining, const int watch_child,
                              const int watch_relay);
 
 /**
@@ -3980,12 +3991,13 @@ static int process_wait_polling(cplat_process *process, const cplat_deadline *de
 #elif defined(PLATFORM_WINDOWS)
 /* Doxygen コメントは、宣言に記載 */
 
-static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD wait_ms)
+static int wait_and_read_windows_exit_code(cplat_process *process, cplat_internal_wait_timer *timer,
+                                           const cplat_timespan *remaining)
 {
     DWORD wait_result;
     DWORD child_exit_code;
 
-    wait_result = WaitForSingleObject(process->process, wait_ms);
+    wait_result = cplat_internal_wait_timer_wait(timer, &process->process, 1U, remaining, INFINITE);
     if (wait_result == WAIT_TIMEOUT)
     {
         return CPLAT_ERR_TIMEOUT;
@@ -3993,7 +4005,7 @@ static int wait_and_read_windows_exit_code(cplat_process *process, const DWORD w
 
     if (wait_result != WAIT_OBJECT_0)
     {
-        return CPLAT_ERR_UNKNOWN;
+        return cplat_internal_result_from_windows_error(GetLastError());
     }
 
     child_exit_code = EXIT_FAILURE;
@@ -4062,47 +4074,32 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
         return process_wait_polling(process, &deadline);
     }
 #elif defined(PLATFORM_WINDOWS)
-    while (1)
     {
-        DWORD wait_ms;
-        int wait_result;
+        cplat_internal_wait_timer timer;
 
-        if (deadline.infinite != 0)
+        cplat_internal_wait_timer_init(&timer);
+
+        while (1)
         {
-            wait_ms = INFINITE;
-        }
-        else
-        {
-            int32_t remaining_ms;
-            result = cplat_deadline_remaining_wait_milliseconds(&deadline, &remaining_ms);
+            cplat_timespan remaining;
+
+            result = cplat_deadline_remaining(&deadline, &remaining);
             if (result != CPLAT_OK)
             {
-                return result;
+                break;
             }
 
-            /* 有限の期限のため、remaining_ms は 0 以上です。 */
-            wait_ms = (DWORD)remaining_ms;
-        }
-
-        wait_result = wait_and_read_windows_exit_code(process, wait_ms);
-        if (wait_result != CPLAT_ERR_TIMEOUT || deadline.infinite != 0)
-        {
-            return wait_result;
-        }
-
-        {
-            int32_t remaining_ms;
-            result = cplat_deadline_remaining_wait_milliseconds(&deadline, &remaining_ms);
-            if (result != CPLAT_OK)
+            /* 残り時間が 0 の場合も、待たない問い合わせを 1 回行い、終了済みなら成功させる。 */
+            result = wait_and_read_windows_exit_code(process, &timer, &remaining);
+            if (result != CPLAT_ERR_TIMEOUT || cplat_timespan_is_zero(remaining))
             {
-                return result;
-            }
-
-            if (remaining_ms == 0)
-            {
-                return CPLAT_ERR_TIMEOUT;
+                break;
             }
         }
+
+        cplat_internal_wait_timer_dispose(&timer);
+
+        return result;
     }
 #else
     return CPLAT_ERR_UNSUPPORTED;
@@ -4388,7 +4385,9 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
     run.output_context = options->output_context;
 #if defined(PLATFORM_LINUX)
     run.pidfd = -1;
-#endif /* PLATFORM_LINUX */
+#elif defined(PLATFORM_WINDOWS)
+    cplat_internal_wait_timer_init(&run.timer);
+#endif /* PLATFORM_ */
 
     result = validate_identity(&options->identity);
     if (result != CPLAT_OK)
@@ -4465,6 +4464,9 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
     }
     else if (event == PROCESS_MANAGED_FAILED)
     {
+        /* 回収の待機も失敗を記録するため、先に元の失敗を控える。 */
+        result = run.wait_failure;
+
         /* 待機に失敗した子は残さない。元の失敗を返すため、強制終了の結果は明示的に破棄する。 */
         (void)managed_force_termination(&run);
 
@@ -4472,8 +4474,6 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
         {
             (void)managed_wait_child(&run, &phase_deadline, 0); /* 回収は上限付きの試みであり、結果は使わない */
         }
-
-        result = CPLAT_ERR_UNKNOWN;
     }
     else
     {
@@ -4528,7 +4528,9 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
     {
         (void)close(run.pidfd); /* 待機を終えた後の解放であり、失敗しても結果が変わらないため、戻り値は破棄する */
     }
-#endif /* PLATFORM_LINUX */
+#elif defined(PLATFORM_WINDOWS)
+    cplat_internal_wait_timer_dispose(&run.timer);
+#endif /* PLATFORM_ */
 
     /* 保留した終了要求があり、最後に子の終了を見届けた場合は、ここで親が終了する。 */
     if (run.relay != 0)
@@ -4673,7 +4675,7 @@ static enum process_managed_event managed_wait_child(struct process_managed_run 
 {
     for (;;)
     {
-        uint32_t wait_ms = UINT32_MAX;
+        cplat_timespan remaining;
 
         if (run->process->exited != 0)
         {
@@ -4685,25 +4687,19 @@ static enum process_managed_event managed_wait_child(struct process_managed_run 
             return PROCESS_MANAGED_RELAY;
         }
 
-        if (deadline->infinite == 0)
+        if (cplat_deadline_remaining(deadline, &remaining) != CPLAT_OK)
         {
-            int32_t remaining_ms;
-
-            if (cplat_deadline_remaining_wait_milliseconds(deadline, &remaining_ms) != CPLAT_OK)
-            {
-                return PROCESS_MANAGED_FAILED;
-            }
-
-            if (remaining_ms == 0)
-            {
-                return PROCESS_MANAGED_DEADLINE;
-            }
-
-            /* 有限の期限のため、remaining_ms は 1 以上です。 */
-            wait_ms = (uint32_t)remaining_ms;
+            run->wait_failure = CPLAT_ERR_UNKNOWN;
+            return PROCESS_MANAGED_FAILED;
         }
 
-        if (managed_poll_once(run, wait_ms, 1, watch_relay) != CPLAT_OK)
+        if (cplat_timespan_is_zero(remaining))
+        {
+            return PROCESS_MANAGED_DEADLINE;
+        }
+
+        run->wait_failure = managed_poll_once(run, &remaining, 1, watch_relay);
+        if (run->wait_failure != CPLAT_OK)
         {
             return PROCESS_MANAGED_FAILED;
         }
@@ -4725,7 +4721,7 @@ static void managed_drain_outputs(struct process_managed_run *run)
 
     for (;;)
     {
-        int32_t wait_ms;
+        cplat_timespan remaining;
         int any_open = 0;
         size_t i;
 
@@ -4742,13 +4738,12 @@ static void managed_drain_outputs(struct process_managed_run *run)
             return;
         }
 
-        if (cplat_deadline_remaining_wait_milliseconds(&deadline, &wait_ms) != CPLAT_OK || wait_ms == 0)
+        if (cplat_deadline_remaining(&deadline, &remaining) != CPLAT_OK || cplat_timespan_is_zero(remaining))
         {
             return;
         }
 
-        /* 有限の期限のため、wait_ms は 1 以上です。 */
-        if (managed_poll_once(run, (uint32_t)wait_ms, 0, 0) != CPLAT_OK)
+        if (managed_poll_once(run, &remaining, 0, 0) != CPLAT_OK)
         {
             return;
         }
@@ -4757,7 +4752,7 @@ static void managed_drain_outputs(struct process_managed_run *run)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int managed_poll_once(struct process_managed_run *run, const uint32_t wait_ms, const int watch_child,
+static int managed_poll_once(struct process_managed_run *run, const cplat_timespan *remaining, const int watch_child,
                              const int watch_relay)
 {
 #if defined(PLATFORM_LINUX)
@@ -4766,17 +4761,13 @@ static int managed_poll_once(struct process_managed_run *run, const uint32_t wai
     nfds_t count = 0U;
     int child_index = -1;
     int relay_index = -1;
-    int timeout_ms;
+    int32_t timeout_ms; /* 無期限は -1 */
     int rc;
     nfds_t i;
 
-    if (wait_ms == UINT32_MAX || wait_ms > (uint32_t)INT_MAX)
+    if (cplat_timespan_to_wait_milliseconds(remaining, &timeout_ms) != CPLAT_OK)
     {
-        timeout_ms = (wait_ms == UINT32_MAX) ? -1 : INT_MAX;
-    }
-    else
-    {
-        timeout_ms = (int)wait_ms;
+        return CPLAT_ERR_UNKNOWN;
     }
 
     if (watch_child != 0 && run->pidfd >= 0)
@@ -4788,10 +4779,10 @@ static int managed_poll_once(struct process_managed_run *run, const uint32_t wai
         fd_channels[count] = NULL;
         count++;
     }
-    else if (watch_child != 0 && (timeout_ms < 0 || timeout_ms > (int)PROCESS_MANAGED_POLL_INTERVAL_MS))
+    else if (watch_child != 0 && (timeout_ms < 0 || timeout_ms > (int32_t)PROCESS_MANAGED_POLL_INTERVAL_MS))
     {
         /* pidfd がない場合は、一定間隔で子の終了を確かめる。 */
-        timeout_ms = (int)PROCESS_MANAGED_POLL_INTERVAL_MS;
+        timeout_ms = (int32_t)PROCESS_MANAGED_POLL_INTERVAL_MS;
     }
 
     if (watch_relay != 0)
@@ -4816,7 +4807,7 @@ static int managed_poll_once(struct process_managed_run *run, const uint32_t wai
         }
     }
 
-    rc = poll(fds, count, timeout_ms);
+    rc = poll(fds, count, (int)timeout_ms);
     if (rc < 0)
     {
         /* シグナルによる中断は、事象のない待機として扱い、呼び出し元が状態を確かめ直す。 */
@@ -4850,25 +4841,17 @@ static int managed_poll_once(struct process_managed_run *run, const uint32_t wai
     HANDLE handles[2];
     DWORD count = 0U;
     DWORD relay_index = MAXDWORD;
-    DWORD timeout_ms;
+    DWORD interval_ms = INFINITE;
     DWORD wait_result;
-    int any_open = 0;
     size_t i;
 
-    timeout_ms = (wait_ms == UINT32_MAX) ? INFINITE : (DWORD)wait_ms;
-
+    /* 匿名パイプは待機の対象にできないため、出力がある間は一定間隔で読み取りを確かめる。 */
     for (i = 0U; i < run->channel_count; i++)
     {
         if (run->channels[i].open != 0)
         {
-            any_open = 1;
+            interval_ms = (DWORD)PROCESS_MANAGED_POLL_INTERVAL_MS;
         }
-    }
-
-    /* 匿名パイプは待機の対象にできないため、出力がある間は一定間隔で読み取りを確かめる。 */
-    if (any_open != 0 && (timeout_ms == INFINITE || timeout_ms > (DWORD)PROCESS_MANAGED_POLL_INTERVAL_MS))
-    {
-        timeout_ms = (DWORD)PROCESS_MANAGED_POLL_INTERVAL_MS;
     }
 
     if (watch_child != 0)
@@ -4886,15 +4869,16 @@ static int managed_poll_once(struct process_managed_run *run, const uint32_t wai
 
     if (count == 0U)
     {
-        Sleep(timeout_ms);
+        /* 待つハンドルがないのは、子の終了の後に残った出力を読み切る場合だけである。出力を確かめる間隔だけ待つ。 */
+        Sleep((DWORD)PROCESS_MANAGED_POLL_INTERVAL_MS);
         wait_result = WAIT_TIMEOUT;
     }
     else
     {
-        wait_result = WaitForMultipleObjects(count, handles, FALSE, timeout_ms);
+        wait_result = cplat_internal_wait_timer_wait(&run->timer, handles, count, remaining, interval_ms);
         if (wait_result == WAIT_FAILED)
         {
-            return CPLAT_ERR_UNKNOWN;
+            return cplat_internal_result_from_windows_error(GetLastError());
         }
     }
 
@@ -4914,17 +4898,18 @@ static int managed_poll_once(struct process_managed_run *run, const uint32_t wai
     /* 複数が通知を示す場合は最小の添字だけが返るため、待機が終わるたびに子の終了を確かめる。 */
     if (watch_child != 0 && wait_result != WAIT_TIMEOUT)
     {
-        const int exit_rc = wait_and_read_windows_exit_code(run->process, 0U);
+        const cplat_timespan no_wait = cplat_timespan_zero();
+        const int exit_rc = wait_and_read_windows_exit_code(run->process, &run->timer, &no_wait);
         if (exit_rc != CPLAT_OK && exit_rc != CPLAT_ERR_TIMEOUT)
         {
-            return CPLAT_ERR_UNKNOWN;
+            return exit_rc;
         }
     }
 
     return CPLAT_OK;
 #else
     (void)run;
-    (void)wait_ms;
+    (void)remaining;
     (void)watch_child;
     (void)watch_relay;
 

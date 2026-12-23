@@ -1057,6 +1057,7 @@ static void process_request(cplat_ipc_server *server, cplat_ipc_internal_worker_
         }
     }
 
+    server->ops->conn_end_waits(slot->conn);
     cplat_local_lock_lock(server->lock, cplat_timespan_infinity());
     finish_request_locked(server, slot, (rc == CPLAT_OK) ? 1 : 0);
     cplat_local_lock_unlock(server->lock);

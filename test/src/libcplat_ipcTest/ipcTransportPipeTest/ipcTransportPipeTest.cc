@@ -12,6 +12,7 @@
     #include <cplat/runtime/process.h>
     #include <cplat_ipc/ipc_transport.h>
 
+    #include "../../cplat_test_wait_timer.h"
     #include "../cplat_ipc_test_alloc_inject.h"
 
     #include <algorithm>
@@ -247,11 +248,10 @@ TEST_F(ipcTransportPipeTest, TimedOutReadWaitsForCancelledIoBeforeReturning)
     {
         InSequence seq;
 
-        // [Pre-Assert確認_異常系] - WaitForSingleObject() が 1 回呼び出されること。
-        // [Pre-Assert手順] - 期限切れ (WAIT_TIMEOUT) を返す。
-        EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, _)).WillOnce(Return(WAIT_TIMEOUT));
+        // [Pre-Assert確認_異常系] - WaitForMultipleObjects() が 1 回以上呼び出されること。
+        EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, _, _, FALSE, _)).Times(AtLeast(1));
 
-        // [Pre-Assert確認_異常系] - WaitForSingleObject() の後に CancelIoEx() が 1 回呼び出されること。
+        // [Pre-Assert確認_異常系] - WaitForMultipleObjects() の後に CancelIoEx() が 1 回呼び出されること。
         // [Pre-Assert手順] - 実際に入出力を取り消す。
         EXPECT_CALL(mock_windows, CancelIoEx(_, _, _, _, _)).WillOnce(Invoke(delegate_real_CancelIoEx));
 
@@ -268,6 +268,156 @@ TEST_F(ipcTransportPipeTest, TimedOutReadWaitsForCancelledIoBeforeReturning)
     // Assert
     // [確認_異常系] - 取り消した入出力の完了を待ってから CPLAT_ERR_TIMEOUT を返すこと。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc);
+}
+
+// 期限のある入出力の待機が、イベントを先、タイマーを最後に並べて待ち、送受信の間で 1 つのタイマーを使い回し、
+// conn_end_waits が閉じることを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
+TEST_F(ipcTransportPipeTest, WaitsReuseOneTimerUntilConnEndWaits)
+{
+    // Arrange
+    open_listener(); // [サブ手順参照 名前=ipcTransportPipeTest.open_listener]
+
+    // [状態確認] - クライアントが接続できること。
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_ms(2000), &client_, nullptr));
+    NiceMock<Mock_windows> mock_windows;
+    HANDLE timer = nullptr;
+    int closed_count = 0;
+    std::vector<HANDLE> last_handles;
+
+    // [状態] - CloseHandle() で、作ったタイマーを閉じた回数を数え、OS の処理へ委譲するように既定動作を設定する。
+    ON_CALL(mock_windows, CloseHandle(_, _, _, _))
+        .WillByDefault(
+            [&timer, &closed_count](const char *file, const int line, const char *func, HANDLE handle)
+            {
+                closed_count += ((timer != nullptr) && (handle == timer)) ? 1 : 0;
+                return delegate_real_CloseHandle(file, line, func, handle);
+            });
+    // [状態] - WaitForMultipleObjects() で、時間を待つ場合の最後のハンドルを記録し、OS の処理へ委譲するように既定動作を設定する。
+    ON_CALL(mock_windows, WaitForMultipleObjects(_, _, _, _, _, _, _))
+        .WillByDefault(
+            [&last_handles](const char *file, const int line, const char *func, DWORD count, const HANDLE *handles,
+                            BOOL wait_all, DWORD wait_ms)
+            {
+                if (count == 2U)
+                {
+                    last_handles.push_back(handles[1]);
+                }
+
+                return delegate_real_WaitForMultipleObjects(file, line, func, count, handles, wait_all, wait_ms);
+            });
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - CreateWaitableTimerExW() が、名前なし、高分解能の指定、必要なアクセス権だけを指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateWaitableTimerExW() から、OS が作ったタイマーを記録して返す。
+    EXPECT_CALL(mock_windows, CreateWaitableTimerExW(_, _, _, nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                                                     kWaitTimerAccess))
+        .WillOnce(
+            [&timer](const char *file, const int line, const char *func, LPSECURITY_ATTRIBUTES attributes, LPCWSTR name,
+                     DWORD flags, DWORD access)
+            {
+                timer = delegate_real_CreateWaitableTimerExW(file, line, func, attributes, name, flags, access);
+                return timer;
+            });
+
+    // Act
+    char buf[4] = {};
+    const int first_rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(10),
+                                             nullptr); // [手順] - 届かないデータを 10 ミリ秒待つ。
+    const int second_rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(10),
+                                              nullptr); // [手順] - もう一度、10 ミリ秒待つ。
+    const int closed_before = closed_count;
+    ops_->conn_end_waits(client_); // [手順] - 待機の資源を解放する。
+    const int closed_after = closed_count;
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, first_rc);  // [確認_異常系] - 1 回目の受信が CPLAT_ERR_TIMEOUT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, second_rc); // [確認_異常系] - 2 回目の受信が CPLAT_ERR_TIMEOUT を返すこと。
+    EXPECT_LE(2U, last_handles.size());      // [確認_正常系] - 時間を待つ待機が 2 回以上であること。
+    // [確認_正常系] - 時間を待つ待機の最後のハンドルが、すべて同じタイマーであること。
+    EXPECT_EQ(std::vector<HANDLE>(last_handles.size(), timer), last_handles);
+    EXPECT_EQ(0, closed_before); // [確認_正常系] - conn_end_waits() の前は、タイマーを閉じていないこと。
+    EXPECT_EQ(1, closed_after);  // [確認_正常系] - conn_end_waits() が、タイマーを 1 回だけ閉じること。
+}
+
+// 時間幅 0 の受信で、タイマーを作らないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
+TEST_F(ipcTransportPipeTest, ZeroTimeoutReadDoesNotCreateTimer)
+{
+    // Arrange
+    open_listener(); // [サブ手順参照 名前=ipcTransportPipeTest.open_listener]
+
+    // [状態確認] - クライアントが接続できること。
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_ms(2000), &client_, nullptr));
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    expect_no_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_no_timer]
+
+    // Act
+    char buf[4] = {};
+    const int rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(0),
+                                       nullptr); // [手順] - 届かないデータの受信を、時間幅 0 で呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc); // [確認_異常系] - CPLAT_ERR_TIMEOUT を返すこと。
+}
+
+// タイマーの作成、設定、待機のそれぞれの失敗で、入出力を取り消し、完了を待ってから、OS のエラーを返すことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
+TEST_F(ipcTransportPipeTest, TimerFailureCancelsIoAndReportsOsError)
+{
+    // Arrange
+    open_listener(); // [サブ手順参照 名前=ipcTransportPipeTest.open_listener]
+
+    // [状態確認] - クライアントが接続できること。
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_ms(2000), &client_, nullptr));
+    NiceMock<Mock_windows> mock_windows;
+    std::vector<int> actual_rets;
+    std::vector<cplat_error> actual_details;
+
+    for (const WaitTimerFailureParam &failure : kWaitTimerFailures)
+    {
+        cplat_error detail = {};
+        char buf[4] = {};
+
+        // Pre-Assert
+        // [Pre-Assert確認_正常系 回数=3] - CloseHandle() が任意の回数呼び出されること。(入出力の完了を待つイベントを閉じるため)
+        EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(AnyNumber());
+        inject_wait_timer_failure(mock_windows, failure); // [サブ手順参照 名前=waitTimer.inject_failure 回数=3]
+        {
+            InSequence seq;
+
+            // [Pre-Assert確認_異常系 回数=3] - CancelIoEx() が 1 回呼び出されること。
+            // [Pre-Assert手順] - 実際に入出力を取り消す。
+            EXPECT_CALL(mock_windows, CancelIoEx(_, _, _, _, _)).WillOnce(Invoke(delegate_real_CancelIoEx));
+
+            // [Pre-Assert確認_異常系 回数=3] - CancelIoEx() の後に、完了を待つ指定 (TRUE) の GetOverlappedResult() が 1 回呼び出されること。
+            // [Pre-Assert手順] - 実際に取り消した入出力の完了を待つ。
+            EXPECT_CALL(mock_windows, GetOverlappedResult(_, _, _, _, _, _, TRUE))
+                .WillOnce(Invoke(delegate_real_GetOverlappedResult));
+        }
+
+        // Act
+        actual_rets.push_back(ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(1000),
+                                                  &detail)); // [手順] - 届かないデータの受信を、期限 1 秒で呼び出す。
+        actual_details.push_back(detail);
+        ops_->conn_end_waits(client_); // [手順] - 待機の資源を解放する。
+
+        // [確認_正常系 回数=3] - VerifyAndClearExpectations() の戻り値が true であること。(段階ごとの呼び出し期待が満たされたことの確認)
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_windows));
+    }
+
+    // Assert
+    for (size_t index = 0U; index < actual_rets.size(); ++index)
+    {
+        const WaitTimerFailureParam &failure = kWaitTimerFailures[index];
+
+        // [確認_異常系 回数=3] - 受信の戻り値が expected_result と一致すること。
+        EXPECT_EQ(failure.expected_result, actual_rets[index]);
+        // [確認_異常系 回数=3] - detail.code が OS のエラーと一致すること。
+        EXPECT_EQ(static_cast<unsigned long>(failure.os_error), actual_details[index].code);
+    }
 }
 
 // 読み込みの完了通知が届いていない接続を閉じても、その時点では解放せず、reactor_drain が完了通知を受け取って

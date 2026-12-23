@@ -3,25 +3,26 @@
 cplat を組み込むプログラムが満たす環境と、cplat がアプリケーションへ課す制約は、この文書にまとめます。
 
 機能ごとの前提は、この文書の該当する節へ追記します。  
-対応する OS の最小の版は、機能ごとに併記します。
+対応する OS の最小の版は cplat 全体で 1 つ示し、より新しい版が必要な機能だけを併記します。
 
 ## 前提とする環境
 
 ### 対応する OS と最小の版
 
 cplat は Linux と Windows で動作します。  
-Windows の機能ごとの最小の版は、次の表のとおりです。  
 Linux の前提は、次の節の C ランタイムとライブラリです。
 
-Table: Windows の機能ごとの対応する最小の版
+Windows の最小の版は、Windows 10 1803 です。サーバー版では、Windows Server 2019 (1809) です。  
+この版から使える高分解能のタイマー (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`) を、指定した時間で戻る待機に使うためです。根拠は [CreateWaitableTimerExW](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createwaitabletimerexw) です。  
+それより古い版のための処理は持ちません。
+
+次の機能は、より新しい版が必要です。
+
+Table: 全体の最小の版より新しい版が必要な Windows の機能
 
 | 機能 | 最小の版 | 根拠 |
 |---|---|---|
 | コンソールの UTF-8 の扱い | Windows 10 1903 以降 | アプリケーション マニフェストの `activeCodePage=UTF-8` を使います。説明は [Windows における UTF-8 対応](../../../framework/makefw/docs/windows-utf8-console.md) です。 |
-| 子孫の管理 | Windows 10 と Windows Server 2016 以降 | 起動時の属性リストでジョブを指定します (`PROC_THREAD_ATTRIBUTE_JOB_LIST`)。根拠は [UpdateProcThreadAttribute](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute) です。 |
-
-子孫の管理とは、起動した子プロセスを、Linux では新しいプロセス グループの先頭にし、Windows ではジョブへ入れて起動することです。  
-`cplat_process_run_shell_sync()` は、呼び出し側の指定にかかわらず子孫の管理を有効にします。
 
 ### C ランタイムとライブラリ
 
@@ -48,6 +49,9 @@ cplat は、次のいずれかを初めて呼び出した時点で、終了処�
 - `cplat_shutdown_request_register()`
 - 子孫の管理を有効にした `cplat_process_run_sync()`
 - `cplat_process_run_shell_sync()`
+
+子孫の管理とは、起動した子プロセスを、Linux では新しいプロセス グループの先頭にし、Windows ではジョブへ入れて起動することです。  
+`cplat_process_run_shell_sync()` は、呼び出し側の指定にかかわらず子孫の管理を有効にします。
 
 設置するのは、Linux の `SIGINT` と `SIGTERM` のハンドラーと、Windows のコンソール制御ハンドラーです。  
 設置は 1 回だけで、プロセスが終了するまで残します。

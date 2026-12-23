@@ -269,6 +269,10 @@ int CPLAT_IPC_API cplat_ipc_client_call(cplat_ipc_client *client, uint32_t metho
         client->ops->conn_close(client->conn);
         client->conn = NULL;
     }
+    else
+    {
+        client->ops->conn_end_waits(client->conn);
+    }
 
     cplat_local_lock_unlock(client->lock);
 

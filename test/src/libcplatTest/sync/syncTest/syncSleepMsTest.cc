@@ -8,7 +8,7 @@
 // 待機時間 0 ms の指定で待機処理に入らず CPLAT_OK を返すことの確認
 // 経過時間には負荷による実行の遅れも含まれるため、待機の有無を時間では判定せず、
 // 両 OS で cplat_monotonic_time_now()、Linux ではさらに nanosleep() が呼ばれないことを監視する。
-// Windows では時計取得の監視で有限待機への進入を検出し、Sleep() の呼び出しは直接監視しない。
+// Windows のタイマーと Sleep() を使わないことは、syncWaitTimerWindowsTest.cc で確かめる。
 TEST(syncSleepMsTest, zero_returns_immediately)
 {
     // Arrange
@@ -36,7 +36,7 @@ TEST(syncSleepMsTest, zero_returns_immediately)
 // 有限負値の待機時間の指定で待機処理に入らず CPLAT_ERR_INVALID_ARGUMENT を返すことの確認
 // 経過時間には負荷による実行の遅れも含まれるため、待機の有無を時間では判定せず、
 // 両 OS で cplat_monotonic_time_now()、Linux ではさらに nanosleep() が呼ばれないことを監視する。
-// Windows では時計取得の監視で有限待機への進入を検出し、Sleep() の呼び出しは直接監視しない。
+// Windows のタイマーと Sleep() を使わないことは、syncWaitTimerWindowsTest.cc で確かめる。
 TEST(syncSleepMsTest, negative_returns_immediately)
 {
     // Arrange

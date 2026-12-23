@@ -1,6 +1,7 @@
 #include <testfw.h>
 #include "../../../cplat_test_timespan.h"
 #include "syncTestHelper.h"
+#include "../../../cplat_test_wait_timer.h"
 
 #include <ostream>
 #include <string>
@@ -335,6 +336,146 @@ TEST_P(syncTimedLockTest, reports_busy_without_waiting_when_timeout_is_zero)
     // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, actual_ret);
 }
+
+#if defined(PLATFORM_WINDOWS)
+// すぐに取得できるロックと、期限 0 で取得できないロックで、タイマーを作らないことの確認
+// [サブ手順参照 名前=syncTimedLockTest.SetUp 回数=PARAM]
+TEST_P(syncTimedLockTest, does_not_create_timer_without_waiting)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    expect_no_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_no_timer 回数=PARAM]
+    EXPECT_CALL(mock_windows, Sleep(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系 回数=PARAM] - Sleep() が呼び出されないこと。
+
+    // Act
+    int actual_ret_busy =
+        LockWithTimeout(cplat_test_timespan_zero()); // [手順] - 期限 0 を指定して LockWithTimeout() を呼び出す。
+    ReleaseHeldLock();                               // [手順] - 保持しているロックを解放する。
+    int actual_ret_free = LockWithTimeout(
+        cplat_test_timespan_from_milliseconds(10000)); // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
+
+    // Assert
+    // [確認_異常系 回数=PARAM] - 期限 0 の LockWithTimeout() の戻り値が CPLAT_ERR_BUSY であること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, actual_ret_busy);
+    // [確認_正常系 回数=PARAM] - 解放の後の LockWithTimeout() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_free);
+}
+
+// 待機の長さが残り時間と 1 ミリ秒の短いほうになり、再試行の間に 1 つのタイマーを使い回すことの確認
+// [サブ手順参照 名前=syncTimedLockTest.SetUp 回数=PARAM]
+TEST_P(syncTimedLockTest, waits_for_shorter_of_remaining_and_interval_with_one_timer)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    std::vector<LONGLONG> actual_due_times;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系 回数=PARAM] - cplat_monotonic_time_now() が 4 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0、1.6、2 ミリ秒を順に返す。
+    EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
+        .Times(4)
+        .WillRepeatedly(wait_timer_clock({0, 0, 1600000, 2000000}));
+    expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer 回数=PARAM]
+    // [Pre-Assert確認_正常系 回数=PARAM] - SetWaitableTimer() が kFakeWaitTimer を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - SetWaitableTimer() から、設定した相対時間を記録して TRUE を返す。
+    EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, _, _, _, _, _))
+        .Times(2)
+        .WillRepeatedly(
+            [&actual_due_times](const char *, const int, const char *, HANDLE, const LARGE_INTEGER *due_time, LONG,
+                                PTIMERAPCROUTINE, LPVOID, BOOL)
+            {
+                actual_due_times.push_back(due_time->QuadPart);
+                return TRUE;
+            });
+    // [Pre-Assert確認_正常系 回数=PARAM] - WaitForMultipleObjects() が 1、FALSE、INFINITE を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
+    EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, INFINITE))
+        .Times(2)
+        .WillRepeatedly(testing::Return(WAIT_OBJECT_0));
+
+    // Act
+    int actual_ret = LockWithTimeout(
+        cplat_test_timespan_from_milliseconds(2)); // [手順] - 期限 2 ミリ秒を指定して LockWithTimeout() を呼び出す。
+
+    // Assert
+    // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+    // [確認_正常系 回数=PARAM] - actual_due_times が {-10000, -4000} であること。(残り 2 ミリ秒では 1 ミリ秒、残り 0.4 ミリ秒では 0.4 ミリ秒を待つことの確認)
+    EXPECT_EQ((std::vector<LONGLONG>{-10000, -4000}), actual_due_times);
+}
+
+// タイマーの作成に失敗した場合に、取得せずにエラーを返し、Sleep() に切り替えないことの確認
+// [サブ手順参照 名前=syncTimedLockTest.SetUp 回数=PARAM]
+TEST_P(syncTimedLockTest, reports_timer_creation_failure_without_acquiring)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    inject_wait_timer_failure(mock_windows,
+                              kWaitTimerFailures[0]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+
+    // Act
+    int actual_ret = LockWithTimeout(
+        cplat_test_timespan_from_milliseconds(1000)); // [手順] - 期限 1 秒を指定して LockWithTimeout() を呼び出す。
+
+    // Assert
+    // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+
+    // Act_2
+    ReleaseHeldLock(); // [手順] - 保持しているロックを解放する。
+    int actual_ret_again =
+        LockWithTimeout(cplat_test_timespan_zero()); // [手順] - 期限 0 を指定して LockWithTimeout() を呼び出す。
+
+    // Assert_2
+    // [確認_正常系 回数=PARAM] - 解放の後の LockWithTimeout() の戻り値が CPLAT_OK であること。(失敗したときに取得していないことの確認)
+    EXPECT_EQ(CPLAT_OK, actual_ret_again);
+}
+
+// 時間の設定に失敗した場合に、取得せずにエラーを返し、タイマーを閉じることの確認
+// [サブ手順参照 名前=syncTimedLockTest.SetUp 回数=PARAM]
+TEST_P(syncTimedLockTest, reports_timer_setting_failure)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    inject_wait_timer_failure(mock_windows,
+                              kWaitTimerFailures[1]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+
+    // Act
+    int actual_ret = LockWithTimeout(
+        cplat_test_timespan_from_milliseconds(1000)); // [手順] - 期限 1 秒を指定して LockWithTimeout() を呼び出す。
+
+    // Assert
+    // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+}
+
+// 待機に失敗した場合に、取得せずにエラーを返し、タイマーを閉じることの確認
+// [サブ手順参照 名前=syncTimedLockTest.SetUp 回数=PARAM]
+TEST_P(syncTimedLockTest, reports_timer_wait_failure)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+
+    // Pre-Assert
+    inject_wait_timer_failure(mock_windows,
+                              kWaitTimerFailures[2]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+
+    // Act
+    int actual_ret = LockWithTimeout(
+        cplat_test_timespan_from_milliseconds(1000)); // [手順] - 期限 1 秒を指定して LockWithTimeout() を呼び出す。
+
+    // Assert
+    // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret);
+}
+#endif /* PLATFORM_WINDOWS */
 
 INSTANTIATE_TEST_SUITE_P(
     , syncTimedLockTest,

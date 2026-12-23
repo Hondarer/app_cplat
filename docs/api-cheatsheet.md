@@ -398,7 +398,7 @@ Table: 時間幅・時刻点の API 群
 | ローカル日時 | `cplat_local_time_from_civil` / `from_civil_with_ambiguous` / `from_utc` / `now` / `get_*` / `complete` / `set_ambiguous` | UTC と年月日時分秒を保持し、必要な属性を OS の時刻規則で補完します。重複する時刻の先後は `cplat_local_time_ambiguous` (`CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER` / `_LATER`) で指定します |
 | 暦補助 | `cplat_local_time_add_timespan` / `subtract_timespan` / `add_days` / `add_months` / `add_years` / `difference` / `compare` / `equals` / `get_day_of_year`、`cplat_calendar_days_in_month` / `is_leap_year` | 固定時間幅の演算と暦の加算を使い分けます。 |
 
-Linux の単調時刻は `CLOCK_MONOTONIC`、Windows は `QueryUnbiasedInterruptTimePrecise` を使い、OS の休止時間を除きます。通常のスレッド待機中は時計が進みます。UTC の取得は Linux の `CLOCK_REALTIME` と Windows のシステム時刻を Unix/POSIX epoch へ変換します。
+Linux の単調時刻は `CLOCK_MONOTONIC`、Windows は `QueryUnbiasedInterruptTimePrecise` を使い、OS の休止時間を除きます。通常のスレッド待機中は時計が進みます。UTC の取得は Linux の `CLOCK_REALTIME` と Windows の `GetSystemTimePreciseAsFileTime` の値を Unix/POSIX epoch へ変換し、どちらも 1 マイクロ秒より細かい値を返します。
 
 時間幅と時刻点の各型は 16 バイト、ローカル日時型は 40 バイトです。OS・CRT・C++ 標準ライブラリとの境界では、各 API の型と単位へ値として変換し、異なる構造体ポインターをキャストしません。
 
@@ -1000,9 +1000,23 @@ Table: スレッドおよび同期プリミティブと cplat API の対応
 | `open` + `flock` (POSIX) / `CreateFile` + `LockFileEx` (Win32) | `cplat_interprocess_lock_open` / `cplat_interprocess_lock_lock` / `cplat_interprocess_lock_unlock` / `cplat_interprocess_lock_dispose` | ロック ファイル バックエンドで実装したプロセス横断ミューテックス。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。`lock` の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。プロセス間受け渡しには `_export_descriptor` / `_import_descriptor` を使用します。`cplat_interprocess_lock_dispose` は破棄の途中の失敗を通知しません。 |
 | プロセス横断読み書きロックを取得したい (POSIX/Win32 に単一の生 API なし) | `cplat_interprocess_rwlock_open` / `_lock_shared` / `_lock_exclusive` / `_unlock` / `_dispose` | ロック ファイル バックエンドで実装。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。ロック取得関数の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。`cplat_interprocess_rwlock_dispose` は破棄の途中の失敗を通知しません。 |
 | `pthread_once` (POSIX) / `InitOnceExecuteOnce` (Win32) | `cplat_call_once(flag, func)` | - |
-| `sleep`/`usleep`/`nanosleep` (POSIX) / `Sleep` (Win32) | `cplat_sleep(duration)` | `cplat_timespan` で待機時間を指定します。ゼロは OS 待機なしで成功し、無期限値も指定できます。Linux はシグナルで中断されても同じ単調期限まで待機を続けます。 |
+| `sleep`/`usleep`/`nanosleep` (POSIX) / `Sleep` (Win32) | `cplat_sleep(duration)` | `cplat_timespan` で待機時間を指定します。ゼロは OS 待機なしで成功し、無期限値も指定できます。Linux はシグナルで中断されても同じ単調期限まで待機を続けます。OS の待機に失敗した場合は、時間が過ぎる前にエラーを返します。間隔を空けて繰り返すループでは戻り値を確かめてください。 |
 | `sched_yield` (POSIX) / `SwitchToThread` (Win32) | `cplat_thread_yield()` | 実行可能な他のスレッドへ CPU を譲ります。他のスレッドがない場合は即時に戻ります。Windows の譲渡先は現在のプロセッサで実行可能なスレッドに限ります。完了待ちには条件変数または `cplat_sleep()` を使用してください。 |
 | `_Atomic` / `<stdatomic.h>` (C11、GCC) ・`<intrin.h>` の Interlocked 系 (MSVC) | `cplat_atomic_load_<型>` / `_store_<型>` / `_exchange_<型>` / `_compare_exchange_<型>` / `_fetch_add_<型>` / `_fetch_sub_<型>` / `cplat_atomic_thread_fence` (対象ヘッダー: `cplat/sync/atomic.h`) | ロックを取らない共有状態の読み書き (統計カウンター、フラグ、世代番号など) に使用。型は `u8`/`i32`/`u32`/`i64`/`u64`/`ptr` (`u8` と `ptr` に `_fetch_add`/`_fetch_sub` はなし)。初期化は `CPLAT_ATOMIC_INIT()` または `{0}`。MSVC の C17 モードは `_Atomic`/`<stdatomic.h>` を持たないため代替します。`volatile` は同期を保証しないため、同期には使わず本 API を使用してください。 |
+
+Windows の期限付きの待機は、API によって使う OS の関数が異なり、時間切れの細かさも異なります。  
+どの待機も、指定した時間より早く時間切れになりません。
+
+Table: Windows の期限付きの待機で使う OS の関数と時間切れの細かさ
+
+| cplat API | 使う OS の関数 | 時間切れの細かさ |
+|---|---|---|
+| `cplat_sleep`、`cplat_local_lock_lock`、`cplat_interprocess_lock_lock`、`cplat_interprocess_rwlock_lock_shared` / `_lock_exclusive`、有効なソケットがない `cplat_socket_wait_readable_multi` | 高分解能のタイマー (`CreateWaitableTimerExW`、`SetWaitableTimer`、`WaitForMultipleObjects`) | OS の時計の刻みに左右されません。ロックは、1 ミリ秒と残り時間の短いほうの間隔で取得を試みます |
+| `cplat_thread_join`、`cplat_process_wait`、`cplat_process_run_sync`、`cplat_process_run_shell_sync`、`cplat_socket_watch_wait_readable_multi` / `_wait_writable` / `_send_all` / `_recv_all` / `_connect`、名前付きパイプの IPC の送受信 | 待つハンドルと高分解能のタイマーを、`WaitForMultipleObjects` で同時に待ちます | OS の時計の刻みに左右されません。終了や到着と時間切れが同時の場合は、終了や到着を返します |
+| `cplat_condvar_wait`、`cplat_local_rwlock_lock_shared` / `_lock_exclusive` | `SleepConditionVariableSRW`、`SleepConditionVariableCS` | OS の時計の刻み (既定で約 15.6 ミリ秒) の分だけ遅れることがあります |
+| `cplat_socket_wait_readable` / `_wait_writable`、有効なソケットがある `cplat_socket_wait_readable_multi`、AF_UNIX の IPC の送受信 | `WSAPoll` | 同上 |
+
+高分解能のタイマーの作成、設定、待機に失敗した場合は、OS のエラーに対応する結果コードを返します。`Sleep` による待機には切り替えません。
 
 ### コマンド ライン引数の解析
 

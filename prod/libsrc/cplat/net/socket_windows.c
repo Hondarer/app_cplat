@@ -21,6 +21,7 @@
     #include <cplat/net/socket.h>
     #include <cplat/net/socket_internal.h>
     #include <cplat/sync/sync.h>
+    #include <cplat/sync/wait_timer_windows.h>
 
 /**
  *  @brief          Winsock を 1 回だけ初期化します。
@@ -83,7 +84,14 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
 static int wait_single(cplat_socket sock, short events, cplat_timespan timeout, cplat_error *detail_out);
 
 static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_deadline *deadline);
-static int sleep_until_deadline(const cplat_deadline *deadline);
+
+/**
+ *  @brief          待つソケットがない場合に、期限まで待機します。
+ *  @param[in]      deadline   有限の期限。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+ *  @return         期限に達した場合は `CPLAT_OK`、失敗した場合は `CPLAT_ERR_*` を返します。
+ */
+static int sleep_until_deadline(const cplat_deadline *deadline, cplat_error *detail_out);
 
 /** Winsock の初期化を 1 回に限定するためのフラグ。 */
 static cplat_once_flag s_startup_once = {0};
@@ -828,10 +836,10 @@ int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t cou
          */
         if (deadline.no_wait == 0)
         {
-            result = sleep_until_deadline(&deadline);
+            result = sleep_until_deadline(&deadline, detail_out);
             if (result != CPLAT_OK)
             {
-                return cplat_internal_error_report_errno_as(detail_out, EIO, result);
+                return result;
             }
         }
 
@@ -1041,24 +1049,42 @@ static int poll_with_deadline(WSAPOLLFD *fds, ULONG count, const cplat_deadline 
     }
 }
 
-static int sleep_until_deadline(const cplat_deadline *deadline)
+/* Doxygen コメントは、宣言に記載 */
+
+static int sleep_until_deadline(const cplat_deadline *deadline, cplat_error *detail_out)
 {
+    cplat_internal_wait_timer timer;
+    int result;
+
+    cplat_internal_wait_timer_init(&timer);
+
+    /* タイマーが期限より前に起きた場合は、残り時間で待ち直す。 */
     while (1)
     {
-        int32_t wait_ms;
-        int result = cplat_deadline_remaining_wait_milliseconds(deadline, &wait_ms);
+        cplat_timespan remaining;
+
+        result = cplat_deadline_remaining(deadline, &remaining);
         if (result != CPLAT_OK)
         {
-            return result;
+            result = cplat_internal_error_report_errno_as(detail_out, EIO, result);
+            break;
         }
 
-        if (wait_ms == 0)
+        if (cplat_timespan_is_zero(remaining))
         {
-            return CPLAT_OK;
+            break;
         }
 
-        Sleep((DWORD)wait_ms);
+        if (cplat_internal_wait_timer_wait(&timer, NULL, 0U, &remaining, INFINITE) == WAIT_FAILED)
+        {
+            result = cplat_internal_error_report_windows_error(detail_out, (unsigned long)GetLastError());
+            break;
+        }
     }
+
+    cplat_internal_wait_timer_dispose(&timer);
+
+    return result;
 }
 
 #endif /* PLATFORM_WINDOWS */

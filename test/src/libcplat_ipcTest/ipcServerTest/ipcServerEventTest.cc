@@ -94,8 +94,10 @@ struct FakeTransport
     int wakeup_calls = 0;
     int drain_calls = 0;
     int destroy_calls = 0;
+    int end_waits_calls = 0;
     int reactor_create_calls = 0;
     int listener_close_calls = 0;
+    int pad = 0; // 明示的アラインメント
 };
 
 std::unique_ptr<FakeTransport> g_fake;
@@ -254,6 +256,13 @@ int fake_conn_peer_alive(cplat_ipc_internal_transport_conn *conn)
     (void)conn;
 
     return 1;
+}
+
+void fake_conn_end_waits(cplat_ipc_internal_transport_conn *conn)
+{
+    (void)conn;
+    std::lock_guard<std::mutex> lock(g_fake->mutex);
+    g_fake->end_waits_calls++;
 }
 
 int fake_conn_shutdown_send(cplat_ipc_internal_transport_conn *conn, cplat_error *detail_out)
@@ -447,6 +456,7 @@ const cplat_ipc_internal_transport_ops *fake_ops()
         value.conn_recv_some = fake_conn_recv_some;
         value.conn_peer_alive = fake_conn_peer_alive;
         value.conn_shutdown_send = fake_conn_shutdown_send;
+        value.conn_end_waits = fake_conn_end_waits;
         value.conn_close = fake_conn_close;
         value.listener_open = fake_listener_open;
         value.listener_close = fake_listener_close;
@@ -863,6 +873,8 @@ TEST_F(ipcServerEventTest, EventsForSlotInWorkerAreIgnoredUntilResponseSent)
     // [確認_正常系] - ヘッダーと 3 バイトのペイロードの応答を送ること。
     EXPECT_EQ(CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE + 3U, sent_size(0U));
     EXPECT_EQ(0U, closed_count()); // [確認_正常系] - 応答の後も、接続を閉じないこと。
+    // [確認_正常系] - 応答の送信の後に、待機の資源の解放を 1 回呼び出すこと。
+    EXPECT_EQ(1, read_fake([](FakeTransport &fake) { return fake.end_waits_calls; }));
 }
 
 // ヘッダーとペイロードが複数回の受信に分かれて届いても、フレームを組み立てて処理することを確認する。
