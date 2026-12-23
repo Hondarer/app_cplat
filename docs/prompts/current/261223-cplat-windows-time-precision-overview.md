@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-23 16:11:23 JST
+最終更新日時: 2026-12-23 16:16:51 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261222-windows-time-precision-advisory.md`
@@ -130,6 +130,7 @@
 | 2026-12-23 15:21 | Windows のテストの失敗と修正 | cmk-lab3 と CI 51221672553 で、時間に頼るテストの失敗が 4 件見つかった (`join_prefers_finished_thread_over_timer`、`WaitsReuseOneTimerUntilConnEndWaits`、`sleep_reports_failure`、`process-orchestration-sample` の `ExitedStateAndTransitionRules`)。どれも製品の不具合ではない。前の 3 件は、待つ前に期限へ達すると別の経路を通る作りで、同じ形の 2 件とあわせて、時計か残り時間を mock で決める形に直した (cplat e86040c6、d5b6ccf5)。最後の 1 件は、子の起動が、停止を要求する間隔より短い時間で終わると失敗する作りで、起動と停止が重なるまでやり直す形に直した |
 | 2026-12-23 15:39 | Windows のテストの完了と測定の開始 | cmk-lab3 で、関係する cplat のテスト、IPC、結合テスト、`tcpServerWindowsTest` がすべて成功した。変更の前 (cplat 54ba6255) と後 (cplat bad50b8e) の測定を始めた。結果への影響を避けるため、WSL の重いビルドを止めた |
 | 2026-12-23 16:11 | Windows の測定の完了 | cmk-lab3 で、変更の前後を測った。AC-03 から AC-06 と、AC-09 の `porter-bench` の条件に適合した。`porter-bench` の処理件数は 4 条件とも増えた。`bench-hashtable` の更新は 6.5% から 11.9% 遅くなった。まとめ役が、元のファイルから主な値を集計し直して確かめた |
+| 2026-12-23 16:16 | `ExitedStateAndTransitionRules` の失敗の原因の確認 | cmk-lab3 で、テストと DLL の組み合わせごとに 100 回ずつ動かした。直す前のテストは、変更の前の DLL で 0 回、後の DLL で 8 回失敗した。直した後のテストは、どちらの DLL でも 0 回だった。待ちの改善で起きやすくなった、テストの側の問題と確かめた |
 
 ## 反映と検証の記録
 
