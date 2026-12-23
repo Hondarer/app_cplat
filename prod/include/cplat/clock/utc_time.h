@@ -97,7 +97,11 @@ extern "C"
      *  @retval         OS エラー OS の取得失敗を共通結果コードで返します。
      *
      *  時刻同期の補正を受ける実時刻を取得します。秒単位のうるう秒は表現しません。
+     *  値の細かさは OS とハードウェアに依存します。Windows では、OS の時計の刻み (約 15.6 [ms]) に左右されず、1 [us] より細かい時刻を返します。
      *  失敗時は出力先を変更しません。
+     *
+     *  @see https://man7.org/linux/man-pages/man2/clock_gettime.2.html
+     *  @see https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getsystemtimepreciseasfiletime
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。内部の可変共有状態を持ちません。同じ出力領域を複数スレッドで操作する場合は、呼び出し側で排他してください。

@@ -67,6 +67,8 @@ UTC から構築した時刻は、要求があるまでローカル日時へ分�
 
 取得、構築、正規化、変換、演算、属性取得、完全補完、日時整形は、失敗時に出力と既存のキャッシュを維持します。時刻型の秒・ナノ秒の格納単位がナノ秒でも、時計の実分解能がナノ秒であることは保証しません。
 
+現在の UTC 時刻は、Linux と Windows のどちらでも、1 マイクロ秒より細かい値で取得します。Windows でも、OS の時計の刻み (既定で約 15.6 ミリ秒) の間に続けて取得した値を区別できます。
+
 RFC 3339 整形では秒の小数部の桁数を 0〜9 から選べます。指定桁より下位の桁は 0 方向への切り捨てで整形し、出力バッファー不足では元の日時とバッファーを変更しません。
 
 ## 適用範囲外
@@ -94,3 +96,4 @@ UTC は POSIX 尺度であり、UTC 時刻同士の差はうるう秒を含む�
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339)
 - [Linux clock_gettime](https://man7.org/linux/man-pages/man2/clock_gettime.2.html)
 - [Windows QueryUnbiasedInterruptTimePrecise](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryunbiasedinterrupttimeprecise)
+- [Windows GetSystemTimePreciseAsFileTime](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getsystemtimepreciseasfiletime)

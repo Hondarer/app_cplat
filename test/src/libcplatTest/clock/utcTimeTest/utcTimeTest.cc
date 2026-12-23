@@ -298,8 +298,8 @@ TEST_F(utcTimeTest, now_rejects_null_output)
     EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - clock_gettime() が呼び出されないこと。
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, GetSystemTimeAsFileTime(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetSystemTimeAsFileTime() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetSystemTimePreciseAsFileTime(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - GetSystemTimePreciseAsFileTime() が呼び出されないこと。
 #endif
 
     // Act
@@ -318,9 +318,9 @@ TEST_F(utcTimeTest, now_converts_filetime_to_epoch_seconds_and_nanoseconds)
     cplat_utc_time value = {17, 23}; // [状態] - 取得結果の格納先を初期化する。
 
     // Pre-Assert
-    // [Pre-Assert手順] - GetSystemTimeAsFileTime() から、FILETIME に 1.1234567 秒後の Unix epoch を設定して戻る。
+    // [Pre-Assert手順] - GetSystemTimePreciseAsFileTime() から、FILETIME に 1.1234567 秒後の Unix epoch を設定して戻る。
     // [Pre-Assert確認_正常系] - FILETIME を 1.1234567 秒後の Unix epoch に設定する。
-    EXPECT_CALL(mock_windows, GetSystemTimeAsFileTime(_, _, _, _))
+    EXPECT_CALL(mock_windows, GetSystemTimePreciseAsFileTime(_, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, LPFILETIME file_time)
             {

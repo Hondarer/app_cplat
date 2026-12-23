@@ -124,7 +124,11 @@ CPLAT_EXPORT int CPLAT_API cplat_utc_time_now(cplat_utc_time *value_out)
     const uint64_t epoch_offset_seconds = UINT64_C(11644473600);
     uint64_t seconds_since_filetime_epoch;
 
-    GetSystemTimeAsFileTime(&file_time);
+    /*
+     * GetSystemTimeAsFileTime() は OS の時計の刻みで進むため、1 [us] より細かい時刻を返す関数で読む。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getsystemtimepreciseasfiletime
+     */
+    GetSystemTimePreciseAsFileTime(&file_time);
     ticks.LowPart = file_time.dwLowDateTime;
     ticks.HighPart = file_time.dwHighDateTime;
     seconds_since_filetime_epoch = ticks.QuadPart / filetime_units_per_second;
