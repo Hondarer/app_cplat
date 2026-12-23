@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-23 16:16:51 JST
+最終更新日時: 2026-12-23 17:14:21 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261222-windows-time-precision-advisory.md`
@@ -131,6 +131,7 @@
 | 2026-12-23 15:39 | Windows のテストの完了と測定の開始 | cmk-lab3 で、関係する cplat のテスト、IPC、結合テスト、`tcpServerWindowsTest` がすべて成功した。変更の前 (cplat 54ba6255) と後 (cplat bad50b8e) の測定を始めた。結果への影響を避けるため、WSL の重いビルドを止めた |
 | 2026-12-23 16:11 | Windows の測定の完了 | cmk-lab3 で、変更の前後を測った。AC-03 から AC-06 と、AC-09 の `porter-bench` の条件に適合した。`porter-bench` の処理件数は 4 条件とも増えた。`bench-hashtable` の更新は 6.5% から 11.9% 遅くなった。まとめ役が、元のファイルから主な値を集計し直して確かめた |
 | 2026-12-23 16:16 | `ExitedStateAndTransitionRules` の失敗の原因の確認 | cmk-lab3 で、テストと DLL の組み合わせごとに 100 回ずつ動かした。直す前のテストは、変更の前の DLL で 0 回、後の DLL で 8 回失敗した。直した後のテストは、どちらの DLL でも 0 回だった。待ちの改善で起きやすくなった、テストの側の問題と確かめた |
+| 2026-12-23 17:14 | 検証機での確認の完了 | `porterCancelFailureTest` の 3 件が成功し、cmk-lab3 での確認がすべて終わった。確認のために入れた一時的な設定は戻した。残りは、CI での全テストの確認と、簡易 ADR と残課題の整理 |
 
 ## 反映と検証の記録
 
