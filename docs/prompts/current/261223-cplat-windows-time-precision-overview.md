@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-23 13:21:07 JST
+最終更新日時: 2026-12-23 15:21:40 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261222-windows-time-precision-advisory.md`
@@ -127,6 +127,7 @@
 | 2026-12-23 07:54 | 第 1 ゲートの通過と最終仕様の作成 | Q-009 は B (直接リンク)。補足の mock の用意を LADR-008 に記録。未解決の質問がないことを確かめ、最終仕様を作成して承認を依頼 |
 | 2026-12-23 07:57 | 第 2 ゲートの通過 | ユーザーが最終仕様を承認。porter の作業で必要になった場合は cplat を作り直せるため、porter の実装の区切りを待たずに先行して実装する指示を受けた。実装は Opus 5.6 xhigh に委譲 |
 | 2026-12-23 10:38 | 実装の受領とコミット | Opus 5.6 xhigh が、testfw の mock、単調時刻、UTC 時刻、待機、文書、測定用のプログラムを作成した。Linux の関係するテストは、cplat の 20 ディレクトリの 539 件と testfw の 12 件がすべて成功した。`mincore.lib` だけを指定するとほかの関数の参照先まで変わることが分かり、直前に `kernel32.lib` を指定する形にした。まとめ役が製品コードの差分をすべて読み、問題がないことを確かめた。testfw 56dd9b9、cplat 3d2ce403、d8e432f5、78ba2e78、porter d0f2b45。Windows のテストと測定は未実施 |
+| 2026-12-23 15:21 | Windows のテストの失敗と修正 | cmk-lab3 と CI 51221672553 で、時間に頼るテストの失敗が 4 件見つかった (`join_prefers_finished_thread_over_timer`、`WaitsReuseOneTimerUntilConnEndWaits`、`sleep_reports_failure`、`process-orchestration-sample` の `ExitedStateAndTransitionRules`)。どれも製品の不具合ではない。前の 3 件は、待つ前に期限へ達すると別の経路を通る作りで、同じ形の 2 件とあわせて、時計か残り時間を mock で決める形に直した (cplat e86040c6、d5b6ccf5)。最後の 1 件は、子の起動が、停止を要求する間隔より短い時間で終わると失敗する作りで、起動と停止が重なるまでやり直す形に直した |
 
 ## 反映と検証の記録
 
