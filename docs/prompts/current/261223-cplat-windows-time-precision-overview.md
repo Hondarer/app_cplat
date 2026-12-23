@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-23 15:39:34 JST
+最終更新日時: 2026-12-23 16:11:23 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261222-windows-time-precision-advisory.md`
@@ -37,14 +37,14 @@
     - ✅ 3.2. 受入条件と整合性の確認
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施
-    - 🔁️ 4.1. 変更の前の Windows での測定
+    - ✅ 4.1. 変更の前の Windows での測定
     - ✅ 4.2. `framework/testfw` の mock 4 つの追加
     - ✅ 4.3. 単調時刻 (`clock/monotonic_time.c`) と UTC 時刻 (`clock/utc_time.c`) の変更と単体テスト
     - ✅ 4.4. 待機の共通の処理 (`include_internal/cplat/sync/wait_timer_windows.h`) と、`sync/sync_windows.c`、`net/socket_windows.c`、`net/socket_watch_windows.c`、`runtime/process.c` の変更と単体テスト
     - ✅ 4.5. `cplat_ipc/ipc_transport_pipe_windows.c` と `app/porter` の `tcpServer_windows.c` の変更
     - ✅ 4.6. 正本ドキュメント・コード コメントへの永続的知見の反映
     - 🔁️ 4.7. 局所テスト、機械的検証、変更の後の Windows での測定、CI
-    - ⏸️ 4.8. 受入条件 (AC-01 から AC-10) への適合確認
+    - 🔁️ 4.8. 受入条件 (AC-01 から AC-10) への適合確認
     - ⏸️ 4.9. 簡易 ADR (`lightadr.md`) の最終確認
     - ⏸️ 4.10. 残課題一覧 (`backlog.md`) の再構築と整理
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
@@ -129,6 +129,7 @@
 | 2026-12-23 10:38 | 実装の受領とコミット | Opus 5.6 xhigh が、testfw の mock、単調時刻、UTC 時刻、待機、文書、測定用のプログラムを作成した。Linux の関係するテストは、cplat の 20 ディレクトリの 539 件と testfw の 12 件がすべて成功した。`mincore.lib` だけを指定するとほかの関数の参照先まで変わることが分かり、直前に `kernel32.lib` を指定する形にした。まとめ役が製品コードの差分をすべて読み、問題がないことを確かめた。testfw 56dd9b9、cplat 3d2ce403、d8e432f5、78ba2e78、porter d0f2b45。Windows のテストと測定は未実施 |
 | 2026-12-23 15:21 | Windows のテストの失敗と修正 | cmk-lab3 と CI 51221672553 で、時間に頼るテストの失敗が 4 件見つかった (`join_prefers_finished_thread_over_timer`、`WaitsReuseOneTimerUntilConnEndWaits`、`sleep_reports_failure`、`process-orchestration-sample` の `ExitedStateAndTransitionRules`)。どれも製品の不具合ではない。前の 3 件は、待つ前に期限へ達すると別の経路を通る作りで、同じ形の 2 件とあわせて、時計か残り時間を mock で決める形に直した (cplat e86040c6、d5b6ccf5)。最後の 1 件は、子の起動が、停止を要求する間隔より短い時間で終わると失敗する作りで、起動と停止が重なるまでやり直す形に直した |
 | 2026-12-23 15:39 | Windows のテストの完了と測定の開始 | cmk-lab3 で、関係する cplat のテスト、IPC、結合テスト、`tcpServerWindowsTest` がすべて成功した。変更の前 (cplat 54ba6255) と後 (cplat bad50b8e) の測定を始めた。結果への影響を避けるため、WSL の重いビルドを止めた |
+| 2026-12-23 16:11 | Windows の測定の完了 | cmk-lab3 で、変更の前後を測った。AC-03 から AC-06 と、AC-09 の `porter-bench` の条件に適合した。`porter-bench` の処理件数は 4 条件とも増えた。`bench-hashtable` の更新は 6.5% から 11.9% 遅くなった。まとめ役が、元のファイルから主な値を集計し直して確かめた |
 
 ## 反映と検証の記録
 
@@ -141,4 +142,49 @@
 | 正本の文書 | 最終仕様の「知見の反映」のうち、cplat の文書と公開ヘッダーは反映済み。`app/porter/docs` の関数名は、porter の再編の実装の中で直した |
 | Windows でのビルド | cmk-lab3 で、testfw、cplat、porter の製品コードのビルドが成功し、警告はない |
 | AC-02 (参照する DLL) | 適合。変更の前後の `dumpbin` の比較で、`libcplat.dll` に増えた参照先は `api-ms-win-core-realtime-l1-1-1.dll` だけだった。`Secur32.dll` もそのまま。`libcplat_ipc.dll` の参照先は変わらない |
-| Windows での測定 | 未実施 |
+| Windows での測定 | 完了。結果は次の節 |
+
+### Windows での測定の結果
+
+2026-12-23 15:39 から 16:08 に、cmk-lab3 (論理 CPU 8、メモリ 7 GB の仮想マシン) で測りました。変更の前は cplat 54ba6255、後は bad50b8e です。同じ実行ファイルのまま、`libcplat.dll` だけを替えています。待ちと時刻は各 200 回を 2 往復、`bench-hashtable` は各 3 回、`porter-bench` は 5 回の反復を交互に 5 回です。
+
+Table: 待ちと時刻 (2 往復の中央値)
+
+| 対象 | 変更の前 | 変更の後 |
+| --- | --- | --- |
+| `cplat_sleep` 1 ms の、指定との差 | 14.95、14.97 ms | 0.64、0.62 ms |
+| `cplat_sleep` 5 ms の、指定との差 | 10.83、10.81 ms | 0.18、0.20 ms |
+| `cplat_sleep` 16 ms の、指定との差 (99 パーセンタイル) | 16.20、16.28 ms | 0.72、0.68 ms |
+| `cplat_sleep` 100 ms の、指定との差 (99 パーセンタイル) | 16.30、16.25 ms | 0.66、0.63 ms |
+| ソケットの監視、スレッド、プロセスの時間切れ 10 ms の、指定との差 | 5.93 から 6.01 ms | 0.21 から 0.22 ms |
+| ロックの解放から最初の取得まで | 5.25 から 5.66 ms | 0.55 から 1.05 ms |
+| `cplat_monotonic_time_now` の 1 回 | 5,459、5,613 ns | 24、24 ns |
+| `cplat_utc_time_now` の 1 回 | 3.6、3.6 ns | 24、24 ns |
+
+- 指定より早く戻った回数は 0 です。
+- ロックを待つ間の CPU の使用量は、1 回の取得あたり、待つスレッドが 1 本で約 3 倍 (0.06 から 0.09 ms が 0.17 から 0.27 ms)、8 本で約 1.6 倍になりました。再試行の間隔が短くなったためと見ています。
+
+Table: `porter-bench` の処理件数 (毎秒、1,000 バイト、中央値)
+
+| 条件 | 変更の前 | 変更の後 |
+| --- | --- | --- |
+| UDP の `unicast`、待ち合わせなし | 11,374 | 99,831 |
+| UDP の `unicast`、待ち合わせあり | 7,517 | 10,895 |
+| TCP、待ち合わせなし | 17,631 | 52,409 |
+| TCP、待ち合わせあり | 7,567 | 9,422 |
+
+- どの条件も、変更の後の最小値が、前の最大値を上回りました。単調時刻の取得が軽くなったことが主な理由と見ていますが、内訳は測っていません。
+- `max_payload` を 1,376 にした場合の基準も測りました。4 条件とも、既定の 1,400 との差は変動の範囲内です。
+
+`bench-hashtable` の更新は、1 件あたり 26 から 46 ns (6.5% から 11.9%)、追加は 4% から 7% 遅くなりました。更新のたびに UTC 時刻を 1 回取得しており、その分の約 20 ns が一因です。残りの理由は調べていません。
+
+Table: 受入条件との照合
+
+| ID | 判定 | 根拠 |
+| --- | --- | --- |
+| AC-01、AC-07、AC-08 | 適合 | コードの確認と、Windows の単体テスト |
+| AC-02 | 適合 | `dumpbin` の比較 |
+| AC-03、AC-04、AC-06 | 適合 | 指定との差の中央値は最大 0.64 ms、取得までの中央値は最大 1.05 ms |
+| AC-05 | 適合 | 単体テストと測定 (早く戻った回数は 0) |
+| AC-09 | 適合 | `porter-bench` の処理件数は下がっていない。`bench-hashtable` の値は上のとおり |
+| AC-10 | 確認中 | Linux と Windows の関係するテストは成功。全テストは CI 51265016367 で確かめる |
