@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-23 10:38:49 JST
+最終更新日時: 2026-12-23 13:21:07 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261222-windows-time-precision-advisory.md`
@@ -137,4 +137,6 @@
 | IPC の内部の操作表 | 送信と受信をまたいでタイマーを 1 つにするため、`conn_end_waits` を加えた。Linux では何もしない |
 | ソケットの監視の失敗の詳細 | 待つ関数を `WaitForMultipleObjects` に替えたため、待機そのものの失敗の種別が Winsock から Windows に変わった |
 | 正本の文書 | 最終仕様の「知見の反映」のうち、cplat の文書と公開ヘッダーは反映済み。`app/porter/docs` の関数名は、porter の再編の実装の中で直した |
+| Windows でのビルド | cmk-lab3 で、testfw、cplat、porter の製品コードのビルドが成功し、警告はない |
+| AC-02 (参照する DLL) | 適合。変更の前後の `dumpbin` の比較で、`libcplat.dll` に増えた参照先は `api-ms-win-core-realtime-l1-1-1.dll` だけだった。`Secur32.dll` もそのまま。`libcplat_ipc.dll` の参照先は変わらない |
 | Windows での測定 | 未実施 |
