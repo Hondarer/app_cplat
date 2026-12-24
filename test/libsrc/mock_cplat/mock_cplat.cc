@@ -956,7 +956,7 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_thread_create_holding_module(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_thread_create_holding_module));
     ON_CALL(*this, cplat_thread_detach(_)).WillByDefault(Invoke(delegate_real_cplat_thread_detach));
-    ON_CALL(*this, cplat_interprocess_lock_open(_, _))
+    ON_CALL(*this, cplat_interprocess_lock_open(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_interprocess_lock_open));
     ON_CALL(*this, cplat_interprocess_lock_import_descriptor(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_interprocess_lock_import_descriptor));
@@ -966,7 +966,7 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_interprocess_lock_unlock));
     ON_CALL(*this, cplat_interprocess_lock_dispose(_))
         .WillByDefault(Invoke(delegate_real_cplat_interprocess_lock_dispose));
-    ON_CALL(*this, cplat_interprocess_rwlock_open(_, _))
+    ON_CALL(*this, cplat_interprocess_rwlock_open(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_interprocess_rwlock_open));
     ON_CALL(*this, cplat_interprocess_rwlock_import_descriptor(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_interprocess_rwlock_import_descriptor));

@@ -85,7 +85,7 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_for_unopenable_pat
 
     // Act
     int actual_ret = cplat_interprocess_lock_open(
-        kLockIdentity,
+        kLockIdentity, 0U,
         &lock); // [手順] - open() が失敗する状態で kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
 
     // Assert
@@ -107,7 +107,7 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_reports_open_failure)
 
     // Act
     int actual_ret = cplat_interprocess_lock_open(
-        kLockIdentity,
+        kLockIdentity, 0U,
         &lock); // [手順] - open() が失敗する状態で kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
 
     // Assert
@@ -131,7 +131,7 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_when_identity_dupl
 
     // Act
     int actual_ret = cplat_interprocess_lock_open(
-        kLockIdentity, &lock); // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+        kLockIdentity, 0U, &lock); // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -153,7 +153,7 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_when_allocation_fa
 
     // Act
     int actual_ret = cplat_interprocess_lock_open(
-        kLockIdentity, &lock); // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+        kLockIdentity, 0U, &lock); // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -174,7 +174,7 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_unlock_reports_flock_failure)
 
     // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, 0U, &lock));
     // [状態] - ロックを取得済みにする。
     // [状態確認] - cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero()));

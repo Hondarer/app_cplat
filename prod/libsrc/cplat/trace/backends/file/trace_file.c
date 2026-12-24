@@ -1221,7 +1221,7 @@ static cplat_trace_file_sink *create_new_sink(const char *path, const size_t pat
         (void)cplat_snprintf(handle->lock_path, path_len + sizeof(TRACE_FILE_LOCK_SUFFIX), "%s%s", path,
                              TRACE_FILE_LOCK_SUFFIX);
 
-        if (cplat_interprocess_lock_open(handle->lock_path, &handle->rotate_lock) != CPLAT_OK)
+        if (cplat_interprocess_lock_open(handle->lock_path, 0U, &handle->rotate_lock) != CPLAT_OK)
         {
             handle->rotate_lock = NULL;
             free_sink(handle);

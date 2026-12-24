@@ -1,3 +1,6 @@
+/account_id.c
+/account_security_windows.c
+/error.c
 /result.c
 /string.c
 /sync_descriptor.c

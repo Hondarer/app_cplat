@@ -126,9 +126,9 @@ class traceFileTest : public traceFileRegistryTest
 
         // プロセス間ロックはダミー ハンドルで成功させる (実体は作らない)
         // [状態] - cplat_interprocess_lock_open() から、ダミーのロックを設定して CPLAT_OK を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_interprocess_lock_open(_, _))
+        ON_CALL(mock_cplat, cplat_interprocess_lock_open(_, _, _))
             .WillByDefault(
-                [](const char *, cplat_interprocess_lock **lock)
+                [](const char *, unsigned int, cplat_interprocess_lock **lock)
                 {
                     static int dummy_lock = 0;
                     *lock = (cplat_interprocess_lock *)&dummy_lock;
@@ -738,7 +738,7 @@ TEST_F(traceFileTest, test_single_mode_does_not_use_interprocess_lock_or_identit
     // Arrange
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(_, _))
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(_, _, _))
         .Times(0); // [Pre-Assert確認_正常系] - cplat_interprocess_lock_open() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_file_get_path_id(_, _, _))
         .Times(
@@ -773,9 +773,9 @@ TEST_F(traceFileTest, test_create_shared_opens_lock_file)
     // [Pre-Assert確認_正常系] - cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), _))
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), 0U, _))
         .Times(
-            1); // [Pre-Assert確認_正常系] - cplat_interprocess_lock_open() が "trace.log.lock" と等しい文字列を指定して 1 回呼び出されること。
+            1); // [Pre-Assert確認_正常系] - cplat_interprocess_lock_open() が、"trace.log.lock" と等しい文字列と、flags の 0 を指定して 1 回呼び出されること。
 
     // Act
     cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
@@ -803,9 +803,9 @@ TEST_F(traceFileTest, test_create_shared_returns_null_when_lock_open_fails)
     // Arrange
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - cplat_interprocess_lock_open() が "trace.log.lock" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_interprocess_lock_open() が、"trace.log.lock" と等しい文字列と、flags の 0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_interprocess_lock_open() から CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), _))
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), 0U, _))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
         .Times(AtLeast(
@@ -956,9 +956,9 @@ TEST_F(traceFileTest, test_shared_write_rotates_under_interprocess_lock)
             });
     EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _))
         .Times(1); // [Pre-Assert確認_正常系] - create 時に cplat_file_get_id() が 1 回呼び出されること。
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), _))
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), 0U, _))
         .Times(
-            1); // [Pre-Assert確認_正常系] - create 時に cplat_interprocess_lock_open() が "trace.log.lock" と等しい文字列を指定して 1 回呼び出されること。
+            1); // [Pre-Assert確認_正常系] - create 時に cplat_interprocess_lock_open() が、"trace.log.lock" と等しい文字列と、flags の 0 を指定して 1 回呼び出されること。
 
     // Arrange
     cplat_trace_file_sink *handle = cplat_trace_file_sink_create(

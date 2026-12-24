@@ -44,7 +44,7 @@ TEST(syncInterprocessLockTest, descriptor_round_trip_reopens_same_lock)
 
     // Act
     // [手順] - path を指定して cplat_interprocess_lock_open() を呼び出す。
-    int open_result = cplat_interprocess_lock_open(path, &lock);
+    int open_result = cplat_interprocess_lock_open(path, 0U, &lock);
     // [手順] - descriptor のバッファーを指定して cplat_interprocess_lock_export_descriptor() を呼び出す。
     int export_result = cplat_interprocess_lock_export_descriptor(lock, descriptor, &descriptor_size);
     // [手順] - descriptor を指定して cplat_interprocess_lock_import_descriptor() を呼び出す。
@@ -111,7 +111,7 @@ TEST(syncInterprocessLockTest, rejects_rwlock_descriptor)
 
     // Act
     // [手順] - path を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int open_result = cplat_interprocess_rwlock_open(path, &rwlock);
+    int open_result = cplat_interprocess_rwlock_open(path, 0U, &rwlock);
     // [手順] - rwlock と descriptor のバッファーを指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
     int export_result = cplat_interprocess_rwlock_export_descriptor(rwlock, descriptor, &descriptor_size);
     // [手順] - rwlock の descriptor を指定して cplat_interprocess_lock_import_descriptor() を呼び出す。
@@ -165,9 +165,9 @@ TEST(syncInterprocessLockTest, second_handle_observes_exclusive_lock)
 
     // Act
     // [手順] - 1 つ目として path を指定して cplat_interprocess_lock_open() を呼び出す。
-    int open_result = cplat_interprocess_lock_open(path, &lock);
+    int open_result = cplat_interprocess_lock_open(path, 0U, &lock);
     // [手順] - 同一識別子 path と 2 つ目の格納先を指定して cplat_interprocess_lock_open() を呼び出す。
-    int other_open = cplat_interprocess_lock_open(path, &other);
+    int other_open = cplat_interprocess_lock_open(path, 0U, &other);
     // [手順] - 1 つ目のハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_lock_lock() を呼び出す。
     int lock_result = cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero());
     // [手順] - 2 つ目のハンドルを指定して cplat_interprocess_lock_lock() を呼び出す。
@@ -217,7 +217,7 @@ TEST(syncInterprocessLockTest, open_reports_out_of_memory_when_identity_duplicat
 
     // Act
     // [手順] - 識別子の複製が失敗する状態で cplat_interprocess_lock_open() を呼び出す。
-    int actual_ret = cplat_interprocess_lock_open(path_buf, &lock);
+    int actual_ret = cplat_interprocess_lock_open(path_buf, 0U, &lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -244,7 +244,7 @@ TEST(syncInterprocessLockTest, open_reports_out_of_memory_when_allocation_fails_
 
     // Act
     // [手順] - ハンドルの確保が失敗する状態で cplat_interprocess_lock_open() を呼び出す。
-    int actual_ret = cplat_interprocess_lock_open(path_buf, &lock);
+    int actual_ret = cplat_interprocess_lock_open(path_buf, 0U, &lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -262,7 +262,7 @@ TEST(syncInterprocessLockTest, import_descriptor_propagates_out_of_memory)
     // Arrange
     testing::NiceMock<Mock_cplat> mock_cplat;
     // [状態] - stub_cplat 形式のディスクリプターを用意する。
-    unsigned char descriptor[8] = {1U, 1U, 4U, 'l', 'o', 'c', 'k', 0U};
+    unsigned char descriptor[8] = {1U, 1U, 0U, 4U, 'l', 'o', 'c', 'k'};
     cplat_interprocess_lock *lock = nullptr;
 
     // Pre-Assert
@@ -272,7 +272,7 @@ TEST(syncInterprocessLockTest, import_descriptor_propagates_out_of_memory)
 
     // Act
     // [手順] - cplat_internal_interprocess_sync_descriptor_import() が CPLAT_ERR_OUT_OF_MEMORY を返す状態で cplat_interprocess_lock_import_descriptor() を呼び出す。
-    int actual_ret = cplat_interprocess_lock_import_descriptor(descriptor, 7U, &lock);
+    int actual_ret = cplat_interprocess_lock_import_descriptor(descriptor, sizeof(descriptor), &lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_import_descriptor() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。

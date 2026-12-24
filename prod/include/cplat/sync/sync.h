@@ -55,6 +55,24 @@
  *  @{
  */
 
+/**
+ *  @brief          ロック ファイルを所有者限定で作成し、開いたファイルが所有者限定であることを確かめる指定。
+ *
+ *  @ref cplat_interprocess_lock_open と @ref cplat_interprocess_rwlock_open の `flags` に指定します。\n
+ *  新しく作成したファイルと、既存のファイルの両方を、開いた後に確かめます。\n
+ *  確認を満たさないファイルは、権限を直さず、削除もしません。ほかのプロセスが使っている可能性があるためです。
+ *
+ *  @par            Linux
+ *  モード 0600 で作成します。通常のファイルで、所有者が実効ユーザーであり、
+ *  グループとその他のユーザーの権限がないことを確かめます。
+ *
+ *  @par            Windows
+ *  所有者を実行ユーザーにし、実行ユーザー、Administrators、SYSTEM だけを許可する、継承しない DACL で作成します。
+ *  所有者が実行ユーザーで、DACL が継承せず、許可の対象がこの 3 つだけであることを確かめます。\n
+ *  スレッドが別のユーザーを偽装している間は、所有者を実行ユーザーに設定できないため、新しく作成できません。
+ */
+#define CPLAT_INTERPROCESS_LOCK_OWNER_ONLY 0x00000001U
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -385,19 +403,42 @@ extern "C"
      *  @brief          識別子でプロセス横断ミューテックスを開きます (存在しない場合は生成)。
      *  @param[in]      identity  ロックを識別する名前文字列。ロック ファイルのパスとして使用します。
      *                            NULL および空文字列を渡してはなりません。
+     *  @param[in]      flags     0 または @ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY 。
      *  @param[out]     lock      生成したロック ハンドルの格納先。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
+     *                            失敗した場合は書き換えません。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_PERMISSION_DENIED 、
+     *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。\n
-     *                  @p identity が NULL または空文字列の場合、および @p lock が NULL の場合は
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *                  @p identity が NULL または空文字列の場合、@p lock が NULL の場合、
+     *                  @p flags に定義していないビットがある場合は、
+     *                  ファイルを開かずに @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED と @ref CPLAT_ERR_UNSUPPORTED は、
+     *                  @ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定した場合だけ返します。
+     *                  ファイルへのアクセスが拒否された場合と、ファイルが所有者限定でない場合は
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、ファイル システムが権限を保持できない場合は
+     *                  @ref CPLAT_ERR_UNSUPPORTED です。
      *
      *  `identity` はファイル パスになります。ファイルが存在しない場合は、その位置に作成します。
      *  同じロックに参加するプロセスが開いている間は、このファイルを削除または名前変更しないでください。
      *
+     *  @p flags が 0 の場合は、OS の既定の権限 (Linux では umask を適用した 0666、Windows では親ディレクトリから
+     *  継承する ACL) で作成し、権限を確かめません。\n
+     *  ロックで守る対象を所有者限定で作成している場合は、@ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定してください。
+     *  指定しない場合、ほかのユーザーがロックを取得し続けて、処理を止められることがあります。
+     *
+     *  @note           Linux で umask が所有者の読み書きを禁止している場合、作成の直後のわずかな間に開いたプロセスは
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED になることがあります。作成したプロセスが、作成に続けて
+     *                  権限を 0600 にそろえるため、開き直すと成功します。
+     *
+     *  @note           権限を保持できないファイル システムでは、最初に作成した呼び出しが
+     *                  @ref CPLAT_ERR_UNSUPPORTED になり、ファイルが残ります。Linux では、2 回目以降の呼び出しは、
+     *                  既存のファイルが所有者限定でないため @ref CPLAT_ERR_PERMISSION_DENIED になります。
+     *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_lock_open(const char *identity, cplat_interprocess_lock **lock);
+    CPLAT_EXPORT int CPLAT_API cplat_interprocess_lock_open(const char *identity, unsigned int flags,
+                                                            cplat_interprocess_lock **lock);
 
     /**
      *  @brief          エクスポートされたディスクリプタからプロセス横断ミューテックスをインポートします。
@@ -405,8 +446,13 @@ extern "C"
      *  @param[in]      descriptor_size  @p descriptor のサイズ [byte]。
      *  @param[out]     lock             インポートしたロック ハンドルの格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_CORRUPT_DESCRIPTOR 、
-     *                  @ref CPLAT_ERR_VERSION_MISMATCH 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
+     *                  @ref CPLAT_ERR_VERSION_MISMATCH 、@ref CPLAT_ERR_PERMISSION_DENIED 、
+     *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *
+     *  エクスポート元のロックを開いたときの `flags` で、ロック ファイルを開きます。\n
+     *  @ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定して開いたロックは、インポートでも同じ確認を行い、
+     *  満たさない場合は開きません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -475,19 +521,42 @@ extern "C"
      *  @brief          識別子でプロセス横断読み書きロックを開きます (存在しない場合は生成)。
      *  @param[in]      identity  ロックを識別する名前文字列。ロック ファイルのパスとして使用します。
      *                            NULL および空文字列を渡してはなりません。
+     *  @param[in]      flags     0 または @ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY 。
      *  @param[out]     lock      生成したロック ハンドルの格納先。NULL を渡してはなりません。
-     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
+     *                            失敗した場合は書き換えません。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_PERMISSION_DENIED 、
+     *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。\n
-     *                  @p identity が NULL または空文字列の場合、および @p lock が NULL の場合は
-     *                  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *                  @p identity が NULL または空文字列の場合、@p lock が NULL の場合、
+     *                  @p flags に定義していないビットがある場合は、
+     *                  ファイルを開かずに @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED と @ref CPLAT_ERR_UNSUPPORTED は、
+     *                  @ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定した場合だけ返します。
+     *                  ファイルへのアクセスが拒否された場合と、ファイルが所有者限定でない場合は
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、ファイル システムが権限を保持できない場合は
+     *                  @ref CPLAT_ERR_UNSUPPORTED です。
      *
      *  `identity` はファイル パスになります。ファイルが存在しない場合は、その位置に作成します。
      *  同じロックに参加するプロセスが開いている間は、このファイルを削除または名前変更しないでください。
      *
+     *  @p flags が 0 の場合は、OS の既定の権限 (Linux では umask を適用した 0666、Windows では親ディレクトリから
+     *  継承する ACL) で作成し、権限を確かめません。\n
+     *  ロックで守る対象を所有者限定で作成している場合は、@ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定してください。
+     *  指定しない場合、ほかのユーザーがロックを取得し続けて、処理を止められることがあります。
+     *
+     *  @note           Linux で umask が所有者の読み書きを禁止している場合、作成の直後のわずかな間に開いたプロセスは
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED になることがあります。作成したプロセスが、作成に続けて
+     *                  権限を 0600 にそろえるため、開き直すと成功します。
+     *
+     *  @note           権限を保持できないファイル システムでは、最初に作成した呼び出しが
+     *                  @ref CPLAT_ERR_UNSUPPORTED になり、ファイルが残ります。Linux では、2 回目以降の呼び出しは、
+     *                  既存のファイルが所有者限定でないため @ref CPLAT_ERR_PERMISSION_DENIED になります。
+     *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_open(const char *identity, cplat_interprocess_rwlock **lock);
+    CPLAT_EXPORT int CPLAT_API cplat_interprocess_rwlock_open(const char *identity, unsigned int flags,
+                                                              cplat_interprocess_rwlock **lock);
 
     /**
      *  @brief          エクスポートされたディスクリプタからプロセス横断読み書きロックをインポートします。
@@ -495,8 +564,13 @@ extern "C"
      *  @param[in]      descriptor_size  @p descriptor のサイズ [byte]。
      *  @param[out]     lock             インポートしたロック ハンドルの格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_CORRUPT_DESCRIPTOR 、
-     *                  @ref CPLAT_ERR_VERSION_MISMATCH 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
+     *                  @ref CPLAT_ERR_VERSION_MISMATCH 、@ref CPLAT_ERR_PERMISSION_DENIED 、
+     *                  @ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_UNKNOWN のいずれかを返します。
+     *
+     *  エクスポート元のロックを開いたときの `flags` で、ロック ファイルを開きます。\n
+     *  @ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定して開いたロックは、インポートでも同じ確認を行い、
+     *  満たさない場合は開きません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

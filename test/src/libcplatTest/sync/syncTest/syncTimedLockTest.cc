@@ -108,10 +108,10 @@ class syncTimedLockTest : public testing::TestWithParam<TimedLockParam>
         }
         else if (GetParam().kind == TimedLockKind::Interprocess)
         {
-            actual_ret = cplat_interprocess_lock_open(path, &holder_);
+            actual_ret = cplat_interprocess_lock_open(path, 0U, &holder_);
             if (actual_ret == CPLAT_OK)
             {
-                actual_ret = cplat_interprocess_lock_open(path, &waiter_);
+                actual_ret = cplat_interprocess_lock_open(path, 0U, &waiter_);
             }
             if (actual_ret == CPLAT_OK)
             {
@@ -120,10 +120,10 @@ class syncTimedLockTest : public testing::TestWithParam<TimedLockParam>
         }
         else
         {
-            actual_ret = cplat_interprocess_rwlock_open(path, &rwlock_holder_);
+            actual_ret = cplat_interprocess_rwlock_open(path, 0U, &rwlock_holder_);
             if (actual_ret == CPLAT_OK)
             {
-                actual_ret = cplat_interprocess_rwlock_open(path, &rwlock_waiter_);
+                actual_ret = cplat_interprocess_rwlock_open(path, 0U, &rwlock_waiter_);
             }
             if (actual_ret == CPLAT_OK)
             {

@@ -100,7 +100,7 @@ TEST(syncClockFailureTest, interprocess_lock_preserves_state_on_clock_failures)
     cplat_interprocess_lock *lock = nullptr;
     // [状態] - ロックを生成する。
     // [状態確認] - cplat_interprocess_lock_open() が CPLAT_OK を返すこと。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, 0U, &lock));
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -152,7 +152,7 @@ TEST(syncClockFailureTest, interprocess_rwlock_shared_preserves_state_on_clock_f
     cplat_interprocess_rwlock *lock = nullptr;
     // [状態] - ロックを生成する。
     // [状態確認] - cplat_interprocess_rwlock_open() が CPLAT_OK を返すこと。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kLockIdentity, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kLockIdentity, 0U, &lock));
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -204,7 +204,7 @@ TEST(syncClockFailureTest, interprocess_rwlock_exclusive_preserves_state_on_cloc
     cplat_interprocess_rwlock *lock = nullptr;
     // [状態] - ロックを生成する。
     // [状態確認] - cplat_interprocess_rwlock_open() が CPLAT_OK を返すこと。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kLockIdentity, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kLockIdentity, 0U, &lock));
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert

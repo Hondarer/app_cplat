@@ -2038,14 +2038,16 @@ extern void delegate_real_cplat_local_rwlock_dispose(cplat_local_rwlock *rwlock)
 extern int delegate_real_cplat_thread_create(cplat_thread **thread, cplat_thread_fn func, void *arg);
 extern int delegate_real_cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn func, void *arg);
 extern void delegate_real_cplat_thread_detach(cplat_thread *thread);
-extern int delegate_real_cplat_interprocess_lock_open(const char *identity, cplat_interprocess_lock **lock);
+extern int delegate_real_cplat_interprocess_lock_open(const char *identity, unsigned int flags,
+                                                      cplat_interprocess_lock **lock);
 extern int delegate_real_cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t descriptor_size,
                                                                    cplat_interprocess_lock **lock);
 extern int delegate_real_cplat_interprocess_lock_export_descriptor(const cplat_interprocess_lock *lock,
                                                                    void *descriptor, size_t *descriptor_size);
 extern int delegate_real_cplat_interprocess_lock_unlock(cplat_interprocess_lock *lock);
 extern void delegate_real_cplat_interprocess_lock_dispose(cplat_interprocess_lock *lock);
-extern int delegate_real_cplat_interprocess_rwlock_open(const char *identity, cplat_interprocess_rwlock **lock);
+extern int delegate_real_cplat_interprocess_rwlock_open(const char *identity, unsigned int flags,
+                                                        cplat_interprocess_rwlock **lock);
 extern int delegate_real_cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t descriptor_size,
                                                                      cplat_interprocess_rwlock **lock);
 extern int delegate_real_cplat_interprocess_rwlock_export_descriptor(const cplat_interprocess_rwlock *lock,
@@ -3151,13 +3153,13 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_thread_create_holding_module, (cplat_thread **, cplat_thread_fn, void *));
 
     MOCK_METHOD(void, cplat_thread_detach, (cplat_thread *));
-    MOCK_METHOD(int, cplat_interprocess_lock_open, (const char *, cplat_interprocess_lock **));
+    MOCK_METHOD(int, cplat_interprocess_lock_open, (const char *, unsigned int, cplat_interprocess_lock **));
     MOCK_METHOD(int, cplat_interprocess_lock_import_descriptor, (const void *, size_t, cplat_interprocess_lock **));
     MOCK_METHOD(int, cplat_interprocess_lock_export_descriptor, (const cplat_interprocess_lock *, void *, size_t *));
 
     MOCK_METHOD(int, cplat_interprocess_lock_unlock, (cplat_interprocess_lock *));
     MOCK_METHOD(void, cplat_interprocess_lock_dispose, (cplat_interprocess_lock *));
-    MOCK_METHOD(int, cplat_interprocess_rwlock_open, (const char *, cplat_interprocess_rwlock **));
+    MOCK_METHOD(int, cplat_interprocess_rwlock_open, (const char *, unsigned int, cplat_interprocess_rwlock **));
     MOCK_METHOD(int, cplat_interprocess_rwlock_import_descriptor, (const void *, size_t, cplat_interprocess_rwlock **));
     MOCK_METHOD(int, cplat_interprocess_rwlock_export_descriptor,
                 (const cplat_interprocess_rwlock *, void *, size_t *));

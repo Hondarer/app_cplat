@@ -802,7 +802,7 @@ TEST(syncAdditionalFailureTest, interprocess_lock_maps_busy_and_retries_eintr)
     cplat_interprocess_lock *lock = nullptr;
     // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(path, 0U, &lock));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - flock() が LOCK_EX | LOCK_NB を指定して 1 回呼び出されること。
@@ -884,7 +884,7 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_finite_wait_classifies_resul
     cplat_interprocess_rwlock *lock = nullptr;
     // [状態] - interprocess rwlock を開いた状態とする。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, 0U, &lock));
     NiceMock<Mock_sys_file> mock_sys_file;
     NiceMock<Mock_cplat> mock_cplat;
     int clock_count = 0;
@@ -964,7 +964,7 @@ TEST(syncAdditionalFailureTest, interprocess_lock_finite_and_forever_wait_classi
     cplat_interprocess_lock *lock = nullptr;
     // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(path, 0U, &lock));
     NiceMock<Mock_sys_file> mock_sys_file;
     NiceMock<Mock_cplat> mock_cplat;
     int clock_count = 0;
@@ -1156,21 +1156,21 @@ TEST(syncAdditionalFailureTest, lock_apis_reject_null_arguments)
         nullptr,
         cplat_test_timespan_infinity()); // [手順] - thread に nullptr を指定して cplat_thread_join() を呼び出す。
     int interprocess_open_result = cplat_interprocess_rwlock_open(
-        nullptr,
+        nullptr, 0U,
         &interprocess_rwlock); // [手順] - 識別子に nullptr を指定して cplat_interprocess_rwlock_open() を呼び出す。
     int interprocess_open_empty_result = cplat_interprocess_rwlock_open(
-        "", &interprocess_rwlock); // [手順] - 空の識別子を指定して cplat_interprocess_rwlock_open() を呼び出す。
+        "", 0U, &interprocess_rwlock); // [手順] - 空の識別子を指定して cplat_interprocess_rwlock_open() を呼び出す。
     int interprocess_open_output_result = cplat_interprocess_rwlock_open(
-        path,
+        path, 0U,
         nullptr); // [手順] - interprocess rwlock の出力先に nullptr を指定して cplat_interprocess_rwlock_open() を呼び出す。
     int lock_open_result = cplat_interprocess_lock_open(
-        nullptr,
+        nullptr, 0U,
         &interprocess_lock); // [手順] - lock の識別子に nullptr を指定して cplat_interprocess_lock_open() を呼び出す。
     int lock_open_empty_result = cplat_interprocess_lock_open(
-        "",
+        "", 0U,
         &interprocess_lock); // [手順] - lock の識別子に空文字列を指定して cplat_interprocess_lock_open() を呼び出す。
     int lock_open_output_result = cplat_interprocess_lock_open(
-        path, nullptr); // [手順] - lock の出力先に nullptr を指定して cplat_interprocess_lock_open() を呼び出す。
+        path, 0U, nullptr); // [手順] - lock の出力先に nullptr を指定して cplat_interprocess_lock_open() を呼び出す。
     int lock_indefinite_result = cplat_interprocess_lock_lock(
         nullptr,
         cplat_test_timespan_infinity()); // [手順] - lock に nullptr を指定して cplat_interprocess_lock_lock() を呼び出す。
@@ -1288,7 +1288,7 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_open_reports_open_failure)
 
     // Act
     int result = cplat_interprocess_rwlock_open(
-        path, &lock); // [手順] - open() が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
+        path, 0U, &lock); // [手順] - open() が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -1312,7 +1312,7 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_open_reports_identity_duplic
 
     // Act
     int result = cplat_interprocess_rwlock_open(
-        path, &lock); // [手順] - 識別子の複製が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
+        path, 0U, &lock); // [手順] - 識別子の複製が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
 
     // Assert
     // [確認_異常系] - 識別子複製失敗時の cplat_interprocess_rwlock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -1336,7 +1336,7 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_open_reports_allocation_fail
 
     // Act
     int result = cplat_interprocess_rwlock_open(
-        path, &lock); // [手順] - ハンドルの確保が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
+        path, 0U, &lock); // [手順] - ハンドルの確保が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
 
     // Assert
     // [確認_異常系] - ハンドル確保失敗時の cplat_interprocess_rwlock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -1356,7 +1356,7 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_wait_forever_retries_eintr)
     cplat_interprocess_rwlock *lock = nullptr;
     // [状態] - interprocess rwlock を開いた状態とする。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, 0U, &lock));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - flock() が LOCK_EX を指定して 2 回呼び出されること。
@@ -1400,7 +1400,7 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_wait_forever_reports_flock_f
     cplat_interprocess_rwlock *lock = nullptr;
     // [状態] - interprocess rwlock を開いた状態とする。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, 0U, &lock));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - flock() が LOCK_SH を指定して 1 回呼び出されること。
@@ -1438,7 +1438,7 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_unlock_reports_flock_failure
     cplat_interprocess_rwlock *lock = nullptr;
     // [状態] - interprocess rwlock を開いた状態とする。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, 0U, &lock));
     // [状態] - 排他ロックを取得しておく。
     // [状態確認] - cplat_interprocess_rwlock_lock_exclusive() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_lock_exclusive(lock, cplat_test_timespan_zero()));
@@ -1469,7 +1469,7 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_try_lock_exclusive_succeeds)
     cplat_interprocess_rwlock *lock = nullptr;
     // [状態] - interprocess rwlock を開いた状態とする。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(path, 0U, &lock));
 
     // Pre-Assert
 
@@ -1536,10 +1536,10 @@ TEST(syncAdditionalFailureTest, interprocess_locks_cover_locked_and_finite_retry
     cplat_interprocess_rwlock *rwlock = nullptr;
     // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(lock_path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(lock_path, 0U, &lock));
     // [状態] - interprocess rwlock を開いた状態とする。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(rwlock_path, &rwlock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(rwlock_path, 0U, &rwlock));
     NiceMock<Mock_sys_file> mock_sys_file;
     ON_CALL(mock_sys_file, flock(_, _, _, _, _))
         .WillByDefault(Return(0)); // [状態] - flock() から 0 を返すように既定動作を設定する。
@@ -1882,10 +1882,10 @@ TEST(syncAdditionalFailureTest, interprocess_locks_reject_unlocked_and_accept_nu
     cplat_interprocess_rwlock *rwlock = nullptr;
     // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(lock_path, &lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(lock_path, 0U, &lock));
     // [状態] - interprocess rwlock を開いた状態とする。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(rwlock_path, &rwlock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(rwlock_path, 0U, &rwlock));
 
     // Pre-Assert
 
@@ -2116,10 +2116,10 @@ TEST(syncAdditionalFailureTest, indefinite_and_timed_wait_cover_remaining_paths)
     ASSERT_EQ(CPLAT_OK, cplat_condvar_create(&cv));
     // [状態] - interprocess lock を開く。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, &ip_lock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, 0U, &ip_lock));
     // [状態] - interprocess rwlock を開く。
     // [状態確認] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kRwlockIdentity, &ip_rwlock));
+    ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kRwlockIdentity, 0U, &ip_rwlock));
     std::atomic<bool> waiter_ready(false);
     std::thread waiter(
         [&]()

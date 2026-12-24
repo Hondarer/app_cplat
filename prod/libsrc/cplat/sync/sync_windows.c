@@ -14,6 +14,7 @@
     #include <stdlib.h>
     #include <string.h>
 
+    #include <cplat/account/security_windows.h>
     #include <cplat/base/result_internal.h>
     #include <cplat/base/windows_sdk.h>
     #include <cplat/clock/deadline.h>
@@ -69,6 +70,7 @@ struct cplat_interprocess_lock
     HANDLE handle;
     char *identity;
     int locked;
+    unsigned int flags; /* 開いたときの指定。エクスポートで受け渡す */
 };
 
 struct cplat_interprocess_rwlock
@@ -76,6 +78,7 @@ struct cplat_interprocess_rwlock
     HANDLE handle;
     char *identity;
     int locked;
+    unsigned int flags; /* 開いたときの指定。エクスポートで受け渡す */
 };
 
 struct cplat_thread_start_ctx
@@ -86,8 +89,10 @@ struct cplat_thread_start_ctx
 
 static unsigned __stdcall thread_start_proc(void *opaque);
 static char *dup_string(const char *s);
-static int app_lock_open_identity(const char *identity, cplat_interprocess_rwlock **lock);
-static int interprocess_lock_open_identity(const char *identity, cplat_interprocess_lock **lock);
+static int owner_only_result(int result);
+static int open_lock_file(const char *identity, unsigned int flags, HANDLE *handle_out, char **identity_out);
+static int app_lock_open_identity(const char *identity, unsigned int flags, cplat_interprocess_rwlock **lock);
+static int interprocess_lock_open_identity(const char *identity, unsigned int flags, cplat_interprocess_lock **lock);
 static int app_lock_take(cplat_interprocess_rwlock *lock, DWORD flags, const cplat_deadline *deadline);
 static int interprocess_lock_take(cplat_interprocess_lock *lock, const cplat_deadline *deadline);
 static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
@@ -562,9 +567,9 @@ void cplat_thread_detach(cplat_thread *thread)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_interprocess_lock_open(const char *identity, cplat_interprocess_lock **lock)
+int cplat_interprocess_lock_open(const char *identity, const unsigned int flags, cplat_interprocess_lock **lock)
 {
-    return interprocess_lock_open_identity(identity, lock);
+    return interprocess_lock_open_identity(identity, flags, lock);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -577,9 +582,9 @@ int cplat_interprocess_lock_export_descriptor(const cplat_interprocess_lock *loc
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return cplat_internal_interprocess_sync_descriptor_export(lock->identity, CPLAT_INTERPROCESS_SYNC_KIND_LOCK,
-                                                              CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor,
-                                                              descriptor_size);
+    return cplat_internal_interprocess_sync_descriptor_export(
+        lock->identity, lock->flags, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
+        descriptor, descriptor_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -588,6 +593,7 @@ int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t des
                                               cplat_interprocess_lock **lock)
 {
     char *identity;
+    unsigned int flags;
     int result;
 
     if (lock == NULL)
@@ -595,15 +601,15 @@ int cplat_interprocess_lock_import_descriptor(const void *descriptor, size_t des
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_interprocess_sync_descriptor_import(descriptor, descriptor_size,
-                                                                CPLAT_INTERPROCESS_SYNC_KIND_LOCK,
-                                                                CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, &identity);
+    result = cplat_internal_interprocess_sync_descriptor_import(
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_LOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
+        &identity, &flags);
     if (result != CPLAT_OK)
     {
         return result;
     }
 
-    result = interprocess_lock_open_identity(identity, lock);
+    result = interprocess_lock_open_identity(identity, flags, lock);
     cplat_free(identity);
 
     return result;
@@ -665,9 +671,9 @@ void cplat_interprocess_lock_dispose(cplat_interprocess_lock *lock)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_interprocess_rwlock_open(const char *identity, cplat_interprocess_rwlock **lock)
+int cplat_interprocess_rwlock_open(const char *identity, const unsigned int flags, cplat_interprocess_rwlock **lock)
 {
-    return app_lock_open_identity(identity, lock);
+    return app_lock_open_identity(identity, flags, lock);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -680,9 +686,9 @@ int cplat_interprocess_rwlock_export_descriptor(const cplat_interprocess_rwlock 
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    return cplat_internal_interprocess_sync_descriptor_export(lock->identity, CPLAT_INTERPROCESS_SYNC_KIND_RWLOCK,
-                                                              CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, descriptor,
-                                                              descriptor_size);
+    return cplat_internal_interprocess_sync_descriptor_export(
+        lock->identity, lock->flags, CPLAT_INTERPROCESS_SYNC_KIND_RWLOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
+        descriptor, descriptor_size);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -691,6 +697,7 @@ int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t d
                                                 cplat_interprocess_rwlock **lock)
 {
     char *identity;
+    unsigned int flags;
     int result;
 
     if (lock == NULL)
@@ -698,15 +705,15 @@ int cplat_interprocess_rwlock_import_descriptor(const void *descriptor, size_t d
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    result = cplat_internal_interprocess_sync_descriptor_import(descriptor, descriptor_size,
-                                                                CPLAT_INTERPROCESS_SYNC_KIND_RWLOCK,
-                                                                CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE, &identity);
+    result = cplat_internal_interprocess_sync_descriptor_import(
+        descriptor, descriptor_size, CPLAT_INTERPROCESS_SYNC_KIND_RWLOCK, CPLAT_INTERPROCESS_SYNC_BACKEND_LOCK_FILE,
+        &identity, &flags);
     if (result != CPLAT_OK)
     {
         return result;
     }
 
-    result = app_lock_open_identity(identity, lock);
+    result = app_lock_open_identity(identity, flags, lock);
     cplat_free(identity);
 
     return result;
@@ -894,26 +901,61 @@ static char *dup_string(const char *s)
 }
 
 /*
- * 指定された識別文字列でプロセス間リーダー ライター ロック用のファイルを開き、管理構造体を生成する。
- * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、
- * ファイルを開けない場合は CPLAT_ERR_UNKNOWN、メモリを確保できない場合は CPLAT_ERR_OUT_OF_MEMORY を返す。
+ * 所有者限定で開く処理の失敗を、プロセス間ロックを開く関数が返す結果コードにそろえる。
  */
-static int app_lock_open_identity(const char *identity, cplat_interprocess_rwlock **lock)
+static int owner_only_result(const int result)
 {
-    cplat_interprocess_rwlock *new_lock;
+    switch (result)
+    {
+    case CPLAT_ERR_PERMISSION_DENIED:
+    case CPLAT_ERR_UNSUPPORTED:
+    case CPLAT_ERR_OUT_OF_MEMORY:
+        return result;
+    default:
+        return CPLAT_ERR_UNKNOWN;
+    }
+}
+
+/*
+ * ロック ファイルを開き、識別文字列を複製する。ファイルがない場合は作成する。
+ * 所有者限定の指定では、作成したファイルと既存のファイルの両方を、開いたハンドルで確かめる。
+ * パスで確かめると、確かめた後にファイルを差し替えられるおそれがある。
+ * 確認に失敗したファイルは、ほかのプロセスが使っている可能性があるため、権限を直さず、削除もしない。
+ */
+static int open_lock_file(const char *identity, const unsigned int flags, HANDLE *handle_out, char **identity_out)
+{
+    const int owner_only = (flags & CPLAT_INTERPROCESS_LOCK_OWNER_ONLY) != 0U;
+    cplat_internal_security security;
     HANDLE handle;
     char *identity_copy;
+    int ret;
 
-    if (identity == NULL || identity[0] == '\0' || lock == NULL)
+    if (owner_only)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        ret = cplat_internal_security_init_owner_only_file(&security, 1, NULL);
+        if (ret != CPLAT_OK)
+        {
+            return owner_only_result(ret);
+        }
     }
 
+    /* 既存のファイルを開いた場合、属性の記述子は使われない。 */
     handle = CreateFileU(identity, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                         NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+                         owner_only ? &security.attributes : NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (handle == INVALID_HANDLE_VALUE)
     {
-        return CPLAT_ERR_UNKNOWN;
+        return owner_only ? owner_only_result(cplat_internal_result_from_windows_error(GetLastError()))
+                          : CPLAT_ERR_UNKNOWN;
+    }
+
+    if (owner_only)
+    {
+        ret = cplat_internal_security_verify_owner_only(handle, 1, NULL);
+        if (ret != CPLAT_OK)
+        {
+            (void)CloseHandle(handle); /* 確認の失敗を返す経路の後始末のため、戻り値は明示的に破棄する */
+            return owner_only_result(ret);
+        }
     }
 
     identity_copy = dup_string(identity);
@@ -921,6 +963,37 @@ static int app_lock_open_identity(const char *identity, cplat_interprocess_rwloc
     {
         (void)CloseHandle(handle); /* 複製の確保の失敗を返す経路の後始末のため、戻り値は明示的に破棄する */
         return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    *handle_out = handle;
+    *identity_out = identity_copy;
+
+    return CPLAT_OK;
+}
+
+/*
+ * 指定された識別文字列でプロセス間リーダー ライター ロック用のファイルを開き、管理構造体を生成する。
+ * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、
+ * ファイルを開けない場合は CPLAT_ERR_UNKNOWN、メモリを確保できない場合は CPLAT_ERR_OUT_OF_MEMORY を返す。
+ * 所有者限定の指定では、CPLAT_ERR_PERMISSION_DENIED と CPLAT_ERR_UNSUPPORTED も返す。
+ */
+static int app_lock_open_identity(const char *identity, const unsigned int flags, cplat_interprocess_rwlock **lock)
+{
+    cplat_interprocess_rwlock *new_lock;
+    HANDLE handle;
+    char *identity_copy;
+    int ret;
+
+    if (identity == NULL || identity[0] == '\0' || lock == NULL ||
+        (flags & ~CPLAT_INTERNAL_INTERPROCESS_LOCK_DEFINED_FLAGS) != 0U)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    ret = open_lock_file(identity, flags, &handle, &identity_copy);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
     }
 
     new_lock = (cplat_interprocess_rwlock *)cplat_calloc(1, sizeof(*new_lock));
@@ -933,6 +1006,7 @@ static int app_lock_open_identity(const char *identity, cplat_interprocess_rwloc
 
     new_lock->handle = handle;
     new_lock->identity = identity_copy;
+    new_lock->flags = flags;
     *lock = new_lock;
 
     return CPLAT_OK;
@@ -942,30 +1016,26 @@ static int app_lock_open_identity(const char *identity, cplat_interprocess_rwloc
  * 指定された識別文字列でプロセス間ロック用のファイルを開き、管理構造体を生成する。
  * 成功時は CPLAT_OK、引数不正時は CPLAT_ERR_INVALID_ARGUMENT、
  * ファイルを開けない場合は CPLAT_ERR_UNKNOWN、メモリを確保できない場合は CPLAT_ERR_OUT_OF_MEMORY を返す。
+ * 所有者限定の指定では、CPLAT_ERR_PERMISSION_DENIED と CPLAT_ERR_UNSUPPORTED も返す。
  */
-static int interprocess_lock_open_identity(const char *identity, cplat_interprocess_lock **lock)
+static int interprocess_lock_open_identity(const char *identity, const unsigned int flags,
+                                           cplat_interprocess_lock **lock)
 {
     cplat_interprocess_lock *new_lock;
     HANDLE handle;
     char *identity_copy;
+    int ret;
 
-    if (identity == NULL || identity[0] == '\0' || lock == NULL)
+    if (identity == NULL || identity[0] == '\0' || lock == NULL ||
+        (flags & ~CPLAT_INTERNAL_INTERPROCESS_LOCK_DEFINED_FLAGS) != 0U)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    handle = CreateFileU(identity, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                         NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (handle == INVALID_HANDLE_VALUE)
+    ret = open_lock_file(identity, flags, &handle, &identity_copy);
+    if (ret != CPLAT_OK)
     {
-        return CPLAT_ERR_UNKNOWN;
-    }
-
-    identity_copy = dup_string(identity);
-    if (identity_copy == NULL)
-    {
-        (void)CloseHandle(handle); /* 複製の確保の失敗を返す経路の後始末のため、戻り値は明示的に破棄する */
-        return CPLAT_ERR_OUT_OF_MEMORY;
+        return ret;
     }
 
     new_lock = (cplat_interprocess_lock *)cplat_calloc(1, sizeof(*new_lock));
@@ -978,6 +1048,7 @@ static int interprocess_lock_open_identity(const char *identity, cplat_interproc
 
     new_lock->handle = handle;
     new_lock->identity = identity_copy;
+    new_lock->flags = flags;
     *lock = new_lock;
 
     return CPLAT_OK;

@@ -255,7 +255,8 @@ Table: ファイル システム操作 API と cplat 代替ラッパーの差異
 
 所有者だけが読み書きできる権限でファイルを作成するには、`cplat_file_open` のフラグに `CPLAT_FILE_OPEN_OWNER_ONLY | CPLAT_FILE_OPEN_CREATE_NEW | CPLAT_FILE_OPEN_CREATE` を指定します。  
 Linux ではモード 0600 で作成し、umask によらず 0600 にそろえて確かめます。Windows では継承しない DACL で、実行ユーザー、Administrators、SYSTEM だけを許可して作成し、作成後に確かめます。  
-権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返します。ファイル システムが権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。
+権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返します。ファイル システムが権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。  
+プロセス横断のロックを所有者限定にする指定は、「スレッドと同期プリミティブ」の節の `CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を参照してください。
 
 別のファイルの所有者、グループ、権限を引き継ぐには `cplat_file_copy_security(src_path, dst_path, detail_out)` を使用します。  
 Linux では uid、gid、ファイル モードを、Windows では所有者、グループ、DACL と DACL の継承の保護の有無を引き継ぎます。
@@ -997,12 +998,18 @@ Table: スレッドおよび同期プリミティブと cplat API の対応
 | `pthread_rwlock_t` (POSIX) / `SRWLOCK` (Win32) | `cplat_local_rwlock_create` / `cplat_local_rwlock_lock_shared` / `cplat_local_rwlock_lock_exclusive` / `cplat_local_rwlock_unlock_shared` / `cplat_local_rwlock_unlock_exclusive` / `cplat_local_rwlock_dispose` | プロセス内読み書きロック。ロック取得関数の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。 |
 | `pthread_create` +`pthread_join` +`pthread_detach` (POSIX) / `CreateThread` +`WaitForSingleObject` +`CloseHandle` (Win32) | `cplat_thread_create` / `cplat_thread_join` / `cplat_thread_detach` | スレッド生成・待機・切り離しです。`join` の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。`cplat_thread_detach` は切り離しの失敗を通知しません。 |
 | `dlopen` + `RTLD_NOLOAD` + `RTLD_NODELETE` (POSIX) / `GetModuleHandleExW` + `FreeLibraryAndExitThread` (Win32) | `cplat_thread_create_holding_module` | `cplat_thread_create` と同じシグネチャで、スレッド関数を含むライブラリへの参照を保持します。利用者がスレッドの終了前にライブラリをアンロードしても、スレッドの実行が継続します。 |
-| `open` + `flock` (POSIX) / `CreateFile` + `LockFileEx` (Win32) | `cplat_interprocess_lock_open` / `cplat_interprocess_lock_lock` / `cplat_interprocess_lock_unlock` / `cplat_interprocess_lock_dispose` | ロック ファイル バックエンドで実装したプロセス横断ミューテックス。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。`lock` の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。プロセス間受け渡しには `_export_descriptor` / `_import_descriptor` を使用します。`cplat_interprocess_lock_dispose` は破棄の途中の失敗を通知しません。 |
-| プロセス横断読み書きロックを取得したい (POSIX/Win32 に単一の生 API なし) | `cplat_interprocess_rwlock_open` / `_lock_shared` / `_lock_exclusive` / `_unlock` / `_dispose` | ロック ファイル バックエンドで実装。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。ロック取得関数の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。`cplat_interprocess_rwlock_dispose` は破棄の途中の失敗を通知しません。 |
+| `open` + `flock` (POSIX) / `CreateFile` + `LockFileEx` (Win32) | `cplat_interprocess_lock_open` / `cplat_interprocess_lock_lock` / `cplat_interprocess_lock_unlock` / `cplat_interprocess_lock_dispose` | ロック ファイル バックエンドで実装したプロセス横断ミューテックス。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。`flags` は 0 または `CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` です (表の後の説明を参照)。`lock` の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。プロセス間受け渡しには `_export_descriptor` / `_import_descriptor` を使用します。`cplat_interprocess_lock_dispose` は破棄の途中の失敗を通知しません。 |
+| プロセス横断読み書きロックを取得したい (POSIX/Win32 に単一の生 API なし) | `cplat_interprocess_rwlock_open` / `_lock_shared` / `_lock_exclusive` / `_unlock` / `_dispose` | ロック ファイル バックエンドで実装。`identity` はファイル パス (無ければ作成、NULL と空文字列は `CPLAT_ERR_INVALID_ARGUMENT`、開いている間は削除・改名禁止)、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`。`flags` は 0 または `CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` です (表の後の説明を参照)。ロック取得関数の `cplat_timespan` 引数で即時・期限付き・無期限を指定します。`cplat_interprocess_rwlock_dispose` は破棄の途中の失敗を通知しません。 |
 | `pthread_once` (POSIX) / `InitOnceExecuteOnce` (Win32) | `cplat_call_once(flag, func)` | - |
 | `sleep`/`usleep`/`nanosleep` (POSIX) / `Sleep` (Win32) | `cplat_sleep(duration)` | `cplat_timespan` で待機時間を指定します。ゼロは OS 待機なしで成功し、無期限値も指定できます。Linux はシグナルで中断されても同じ単調期限まで待機を続けます。OS の待機に失敗した場合は、時間が過ぎる前にエラーを返します。間隔を空けて繰り返すループでは戻り値を確かめてください。 |
 | `sched_yield` (POSIX) / `SwitchToThread` (Win32) | `cplat_thread_yield()` | 実行可能な他のスレッドへ CPU を譲ります。他のスレッドがない場合は即時に戻ります。Windows の譲渡先は現在のプロセッサで実行可能なスレッドに限ります。完了待ちには条件変数または `cplat_sleep()` を使用してください。 |
 | `_Atomic` / `<stdatomic.h>` (C11、GCC) ・`<intrin.h>` の Interlocked 系 (MSVC) | `cplat_atomic_load_<型>` / `_store_<型>` / `_exchange_<型>` / `_compare_exchange_<型>` / `_fetch_add_<型>` / `_fetch_sub_<型>` / `cplat_atomic_thread_fence` (対象ヘッダー: `cplat/sync/atomic.h`) | ロックを取らない共有状態の読み書き (統計カウンター、フラグ、世代番号など) に使用。型は `u8`/`i32`/`u32`/`i64`/`u64`/`ptr` (`u8` と `ptr` に `_fetch_add`/`_fetch_sub` はなし)。初期化は `CPLAT_ATOMIC_INIT()` または `{0}`。MSVC の C17 モードは `_Atomic`/`<stdatomic.h>` を持たないため代替します。`volatile` は同期を保証しないため、同期には使わず本 API を使用してください。 |
+
+プロセス横断のロックを所有者限定にするには、`cplat_interprocess_lock_open(identity, flags, lock)` と `cplat_interprocess_rwlock_open(identity, flags, lock)` の `flags` に `CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を指定します。  
+ロック ファイルを、Linux ではモード 0600、Windows では所有者を実行ユーザーにした、継承しない DACL で作成し、作成したファイルと既存のファイルの両方を、開いた後に確かめます。  
+所有者限定でない場合とアクセスが拒否された場合は `CPLAT_ERR_PERMISSION_DENIED`、ファイル システムが権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。確認を満たさないファイルは、権限を直さず、削除もしません。  
+`flags` に定義していないビットがある場合は、ファイルを開かずに `CPLAT_ERR_INVALID_ARGUMENT` を返します。  
+`flags` はディスクリプターに記録され、`_import_descriptor` は同じ指定で開きます。形式の版が異なるディスクリプターは `CPLAT_ERR_VERSION_MISMATCH` です。
 
 Windows の期限付きの待機は、API によって使う OS の関数が異なり、時間切れの細かさも異なります。  
 どの待機も、指定した時間より早く時間切れになりません。

@@ -1195,7 +1195,8 @@
                  int(CPLAT_API *)(cplat_thread * *thread, cplat_thread_fn func, void *arg)) \
     EXPORT_ENTRY(cplat_thread_join, int(CPLAT_API *)(cplat_thread *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_thread_detach, void(CPLAT_API *)(cplat_thread * thread)) \
-    EXPORT_ENTRY(cplat_interprocess_lock_open, int(CPLAT_API *)(const char *identity, cplat_interprocess_lock **lock)) \
+    EXPORT_ENTRY(cplat_interprocess_lock_open, \
+                 int(CPLAT_API *)(const char *identity, unsigned int flags, cplat_interprocess_lock **lock)) \
     EXPORT_ENTRY(cplat_interprocess_lock_import_descriptor, \
                  int(CPLAT_API *)(const void *descriptor, size_t descriptor_size, cplat_interprocess_lock **lock)) \
     EXPORT_ENTRY(cplat_interprocess_lock_export_descriptor, \
@@ -1204,7 +1205,7 @@
     EXPORT_ENTRY(cplat_interprocess_lock_unlock, int(CPLAT_API *)(cplat_interprocess_lock * lock)) \
     EXPORT_ENTRY(cplat_interprocess_lock_dispose, void(CPLAT_API *)(cplat_interprocess_lock * lock)) \
     EXPORT_ENTRY(cplat_interprocess_rwlock_open, \
-                 int(CPLAT_API *)(const char *identity, cplat_interprocess_rwlock **lock)) \
+                 int(CPLAT_API *)(const char *identity, unsigned int flags, cplat_interprocess_rwlock **lock)) \
     EXPORT_ENTRY(cplat_interprocess_rwlock_import_descriptor, \
                  int(CPLAT_API *)(const void *descriptor, size_t descriptor_size, cplat_interprocess_rwlock **lock)) \
     EXPORT_ENTRY(cplat_interprocess_rwlock_export_descriptor, \

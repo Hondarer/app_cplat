@@ -48,6 +48,12 @@ inline std::string owner_only_protection(bool owner_is_user)
     return text;
 }
 
+/** ファイルを、ほかのユーザーが読める権限に変える。 */
+inline bool share_file(const std::string &path)
+{
+    return chmod(path.c_str(), 0644) == 0;
+}
+
 /** ファイルがあるかを返す。 */
 inline bool file_exists(const std::string &path)
 {
@@ -195,6 +201,24 @@ inline std::string owner_only_protection(bool owner_is_user)
            join_aces({ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_ALL_ACCESS, user),
                       ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_ALL_ACCESS, "S-1-5-18"),
                       ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_ALL_ACCESS, "S-1-5-32-544")});
+}
+
+/** ファイルを、実行ユーザーのほかに Everyone が読める権限に変える。 */
+inline bool share_file(const std::string &path)
+{
+    const std::string sddl = "D:P(A;;FA;;;" + process_user_text() + ")(A;;FR;;;WD)";
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorA(sddl.c_str(), SDDL_REVISION_1, &descriptor, nullptr))
+    {
+        return false;
+    }
+
+    const BOOL changed =
+        SetFileSecurityA(path.c_str(), DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, descriptor);
+    (void)LocalFree(descriptor);
+
+    return changed != FALSE;
 }
 
 /** ファイルがあるかを返す。 */

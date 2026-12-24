@@ -44,7 +44,7 @@ TEST(syncInterprocessRwlockTest, descriptor_round_trip_reopens_same_lock)
 
     // Act
     // [手順] - path を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int create_result = cplat_interprocess_rwlock_open(path, &lock);
+    int create_result = cplat_interprocess_rwlock_open(path, 0U, &lock);
     // [手順] - descriptor のバッファーを指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
     int export_result = cplat_interprocess_rwlock_export_descriptor(lock, descriptor, &descriptor_size);
     // [手順] - descriptor を指定して cplat_interprocess_rwlock_import_descriptor() を呼び出す。
@@ -100,7 +100,8 @@ TEST(syncInterprocessRwlockTest, export_reports_required_descriptor_size)
 #endif
     cplat_interprocess_rwlock *lock = nullptr;
     size_t descriptor_size = 0U;
-    const size_t expected_size = 3U + strlen(path); // [状態] - stub の必要サイズは種別・backend・長さと識別子である。
+    const size_t expected_size =
+        4U + strlen(path); // [状態] - stub の必要サイズは種別・backend・flags・長さと識別子である。
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
@@ -111,7 +112,7 @@ TEST(syncInterprocessRwlockTest, export_reports_required_descriptor_size)
 
     // Act
     // [手順] - path を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int create_result = cplat_interprocess_rwlock_open(path, &lock);
+    int create_result = cplat_interprocess_rwlock_open(path, 0U, &lock);
     // [手順] - 必要サイズを問い合わせるため、バッファーに nullptr を指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
     int export_result = cplat_interprocess_rwlock_export_descriptor(lock, nullptr, &descriptor_size);
 
@@ -181,9 +182,9 @@ TEST(syncInterprocessRwlockTest, second_handle_observes_exclusive_lock)
 
     // Act
     // [手順] - 1 つ目として path を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int open_result = cplat_interprocess_rwlock_open(path, &lock);
+    int open_result = cplat_interprocess_rwlock_open(path, 0U, &lock);
     // [手順] - 同一識別子 path と 2 つ目の格納先を指定して cplat_interprocess_rwlock_open() を呼び出す。
-    int other_open = cplat_interprocess_rwlock_open(path, &other);
+    int other_open = cplat_interprocess_rwlock_open(path, 0U, &other);
     // [手順] - 1 つ目のハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_rwlock_lock_exclusive() を呼び出す。
     int lock_result = cplat_interprocess_rwlock_lock_exclusive(lock, cplat_test_timespan_zero());
     // [手順] - 2 つ目のハンドルを指定して cplat_interprocess_rwlock_lock_shared() を呼び出す。
@@ -233,7 +234,7 @@ TEST(syncInterprocessRwlockTest, open_reports_out_of_memory_when_identity_duplic
 
     // Act
     // [手順] - 識別子の複製が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
-    int actual_ret = cplat_interprocess_rwlock_open(path_buf, &lock);
+    int actual_ret = cplat_interprocess_rwlock_open(path_buf, 0U, &lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -260,7 +261,7 @@ TEST(syncInterprocessRwlockTest, open_reports_out_of_memory_when_allocation_fail
 
     // Act
     // [手順] - ハンドルの確保が失敗する状態で cplat_interprocess_rwlock_open() を呼び出す。
-    int actual_ret = cplat_interprocess_rwlock_open(path_buf, &lock);
+    int actual_ret = cplat_interprocess_rwlock_open(path_buf, 0U, &lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。

@@ -98,9 +98,9 @@ class traceFileCoverageTest : public traceFileRegistryTest
                     return CPLAT_OK;
                 });
         // [状態] - cplat_interprocess_lock_open() から、ダミーのロックを設定して CPLAT_OK を返すように既定動作を設定する。
-        ON_CALL(mock_cplat, cplat_interprocess_lock_open(_, _))
+        ON_CALL(mock_cplat, cplat_interprocess_lock_open(_, _, _))
             .WillByDefault(
-                [](const char *, cplat_interprocess_lock **lock)
+                [](const char *, unsigned int, cplat_interprocess_lock **lock)
                 {
                     static int dummy_lock = 0;
                     *lock = (cplat_interprocess_lock *)&dummy_lock;

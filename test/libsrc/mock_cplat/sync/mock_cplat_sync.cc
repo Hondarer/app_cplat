@@ -67,7 +67,7 @@ DEFINE_SYNC_RET(int, cplat_thread_create_holding_module, (thread, func, arg), cp
                 cplat_thread_fn func, void *arg)
 DEFINE_SYNC_VOID(cplat_thread_detach, (thread), cplat_thread *thread)
 
-DEFINE_SYNC_RET(int, cplat_interprocess_lock_open, (identity, lock), const char *identity,
+DEFINE_SYNC_RET(int, cplat_interprocess_lock_open, (identity, flags, lock), const char *identity, unsigned int flags,
                 cplat_interprocess_lock **lock)
 DEFINE_SYNC_RET(int, cplat_interprocess_lock_import_descriptor, (descriptor, descriptor_size, lock),
                 const void *descriptor, size_t descriptor_size, cplat_interprocess_lock **lock)
@@ -76,7 +76,7 @@ DEFINE_SYNC_RET(int, cplat_interprocess_lock_export_descriptor, (lock, descripto
 DEFINE_SYNC_RET(int, cplat_interprocess_lock_unlock, (lock), cplat_interprocess_lock *lock)
 DEFINE_SYNC_VOID(cplat_interprocess_lock_dispose, (lock), cplat_interprocess_lock *lock)
 
-DEFINE_SYNC_RET(int, cplat_interprocess_rwlock_open, (identity, lock), const char *identity,
+DEFINE_SYNC_RET(int, cplat_interprocess_rwlock_open, (identity, flags, lock), const char *identity, unsigned int flags,
                 cplat_interprocess_rwlock **lock)
 DEFINE_SYNC_RET(int, cplat_interprocess_rwlock_import_descriptor, (descriptor, descriptor_size, lock),
                 const void *descriptor, size_t descriptor_size, cplat_interprocess_rwlock **lock)
