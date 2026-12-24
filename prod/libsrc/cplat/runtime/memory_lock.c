@@ -113,6 +113,14 @@ static void memory_lock_unlock(void);
  *  @param[in]      remaining 追加でアクセスするスタック サイズ。
  */
 static CPLAT_NO_INLINE void prefault_stack_recursive(size_t remaining);
+
+/**
+ *  @brief          呼び出しスレッドのスタックをロック前に committed page 化します。
+ *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
+ *  @return         成功時と 0 を指定した場合は CPLAT_OK、それ以外はエラー結果を返します。
+ */
+static int prefault_stack(size_t stack_prefault_size);
+
 #if defined(PLATFORM_LINUX)
 /**
  *  @brief          errno をメモリ ロック結果コードへ変換します。
@@ -132,13 +140,6 @@ static int map_errno_to_memory_lock_result(int error_no);
  *  @return         変換成功時は 0、不正 flag は -1、未対応 flag は 1 を返します。
  */
 static int convert_flags_to_mlockall_flags(int flags, int *native_flags);
-
-/**
- *  @brief          Linux で呼び出しスレッドのスタックをロック前に committed page 化します。
- *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
-static int prefault_stack(size_t stack_prefault_size);
 #elif defined(PLATFORM_WINDOWS)
 /**
  *  @brief          Windows エラー コードをメモリ ロック結果コードへ変換します。
@@ -247,20 +248,6 @@ static int release_windows_scope_ranges(cplat_memory_lock_scope *scope);
  *  途中で失敗した場合は、本関数内で取得済みの範囲を `release_windows_scope_ranges()` で戻します。
  */
 static int acquire_windows_range(cplat_memory_lock_scope *scope, uintptr_t base, uintptr_t end);
-
-/**
- *  @brief          Windows で呼び出しスレッドのスタックをロック前に committed page 化します。
- *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
- *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
- */
-static int prefault_stack(size_t stack_prefault_size);
-#else
-/**
- *  @brief          未対応プラットフォームで stack prefault の結果を返します。
- *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
- *  @return         0 の場合は CPLAT_OK、それ以外は CPLAT_ERR_UNSUPPORTED を返します。
- */
-static int prefault_stack(size_t stack_prefault_size);
 #endif
 
 /* Doxygen コメントは、宣言に記載 */

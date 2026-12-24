@@ -112,7 +112,7 @@ extern "C"
      *  Linux では、抽象名前空間の名前 (USER は `cplat-ipc-u<euid>-<namespace>-<instance>-<target>`) が 107 バイト以下
      *  である必要があります。超える場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。\n
      *  `custom_dir` は、宛先の名前の算出にだけ使います。ディレクトリの有無は確かめず、ファイルも作りません。\n
-     *  Windows では、`custom_dir` の `\` と `/` を同じ文字として扱います。大文字と小文字の違いと、末尾の区切り文字の有無は、
+     *  Windows では、`custom_dir` のバックスラッシュと `/` を同じ文字として扱います。大文字と小文字の違いと、末尾の区切り文字の有無は、
      *  別の宛先として扱います。
      */
     typedef struct cplat_ipc_endpoint

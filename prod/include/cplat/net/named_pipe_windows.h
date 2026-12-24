@@ -57,7 +57,7 @@ extern "C"
 
     /**
      *  @brief          名前付きパイプのサーバー側のインスタンスを 1 つ作成します。
-     *  @param[in]      name       `\\.\pipe\` で始まるパイプ名 (UTF-8)。NULL と空文字列を渡してはなりません。
+     *  @param[in]      name       `\\.\pipe\...` の形のパイプ名 (UTF-8)。NULL と空文字列を渡してはなりません。
      *  @param[in]      flags      @ref CPLAT_NAMED_PIPE_OWNER_ONLY と @ref CPLAT_NAMED_PIPE_FIRST_INSTANCE の
      *                             論理和、または 0。
      *  @param[out]     pipe_out   作成したハンドルの格納先。NULL を渡してはなりません。成功した場合だけ書き換えます。

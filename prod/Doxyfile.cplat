@@ -1,0 +1,25 @@
+# cplat を使う app に共通の Doxygen の設定の断片
+#
+# cplat のヘッダーの場所と、書式の検査の属性の扱いを設定する。
+# cplat のヘッダーを使う app は、prod/Doxyfile.part.public と prod/Doxyfile.part.internal
+# (分けない場合は prod/Doxyfile.part) の末尾で、自分の app の INCLUDE_PATH の後に次のように取り込む。
+#
+#   INCLUDE_PATH           = include include_internal
+#   @INCLUDE               = ../../cplat/prod/Doxyfile.cplat
+#
+# doxyfw は app/<name>/prod で Doxygen を実行するため、パスはそこからの相対パスで書く。
+
+# cplat/base/platform.h が定義する OS のマクロ (PLATFORM_LINUX と PLATFORM_WINDOWS) を Doxygen に読ませる。
+# 見つからないと、OS の条件で全体を囲んだソースの中身が文書に出ない。
+# 仕様は framework/doxyfw/docs/os-conditional-sources.md を参照する。
+INCLUDE_PATH          += ../../cplat/prod/include
+
+# 宣言の末尾の CPLAT_PRINTF_FORMAT(...) と CPLAT_SCANF_FORMAT(...) をマクロとして展開しないと、
+# Doxygen は属性を引数の並びの一部として読み、宣言と定義を別の関数として扱う。
+# see: https://www.doxygen.nl/manual/preprocessing.html
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED            += "CPLAT_PRINTF_FORMAT(format_index, first_arg_index)=" \
+                         "CPLAT_SCANF_FORMAT(format_index, first_arg_index)=" \
+                         CPLAT_PRINTF_FORMAT_STRING= \
+                         CPLAT_SCANF_FORMAT_STRING=

@@ -819,7 +819,7 @@ static int create_process_with_token(const cplat_internal_process_launch *launch
  *  @return         `CPLAT_OK`、`CPLAT_ERR_INVALID_ARGUMENT`、`CPLAT_ERR_INVALID_ENCODING`、
  *                  `CPLAT_ERR_OUT_OF_MEMORY` のいずれかを返します。
  *
- *  `\` を含む場合は、最初の `\` より前をドメイン名、後ろをユーザー名にします。どちらかが空なら
+ *  バックスラッシュを含む場合は、最初のバックスラッシュより前をドメイン名、後ろをユーザー名にします。どちらかが空なら
  *  `CPLAT_ERR_INVALID_ARGUMENT` です。`@` を含む場合は、全体をユーザー名 (UPN) とし、ドメイン名は NULL にします。
  *  どちらも含まない場合は、ユーザー名とし、ドメイン名を `.` (ローカルのアカウント データベース) にします。
  *  account_token_windows.c の同名の規則と同じです (static 関数のため複製しています)。

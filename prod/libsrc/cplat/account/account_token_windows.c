@@ -47,7 +47,7 @@ typedef struct account_token_windows_name
  *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_INVALID_ENCODING 、
  *                  @ref CPLAT_ERR_OUT_OF_MEMORY のいずれかを返します。
  *
- *  `\` を含む場合は、最初の `\` より前をドメイン名、後ろをユーザー名にします。どちらかが空なら
+ *  バックスラッシュを含む場合は、最初のバックスラッシュより前をドメイン名、後ろをユーザー名にします。どちらかが空なら
  *  @ref CPLAT_ERR_INVALID_ARGUMENT です。`@` を含む場合は、全体をユーザー名 (UPN) とし、ドメイン名は
  *  NULL にします。どちらも含まない場合は、ユーザー名とし、ドメイン名を `.` にします。
  */

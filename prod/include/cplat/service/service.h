@@ -298,7 +298,7 @@ extern "C"
 
     /**
      *  @brief          OS のサービス マネージャーへサービスを登録します。
-     *  @param[in]      def      サービス定義。NULL 不可。`def->name` は必須 (空文字・`/`・`\`・制御文字不可)。
+     *  @param[in]      def      サービス定義。NULL 不可。`def->name` は必須 (空文字・`/`・バックスラッシュ・制御文字不可)。
      *                           Windows では `def->display_name` も必須です。
      *  @param[in]      options  登録オプション。NULL 可 (NULL 時はすべて既定値を使用)。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、

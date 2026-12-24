@@ -43,7 +43,7 @@
     #define NATIVE_PATH_UNC_LEAD_LEN 2U
 
 /**
- *  @brief          区切り文字 (`\` または `/`) かを判定します。
+ *  @brief          区切り文字 (バックスラッシュまたは `/`) かを判定します。
  *  @param[in]      ch 判定する文字。
  *  @return         区切り文字であれば 1、そうでなければ 0 を返します。
  */
@@ -52,13 +52,13 @@ static int is_separator(const wchar_t ch);
 /**
  *  @brief          先頭が拡張パスまたはデバイスのパスの接頭辞かを判定します。
  *  @param[in]      wpath 判定するパス (NUL 終端)。
- *  @return         `\\?\`、`\\.\`、`//?/`、`//./` (区切りは混在してもよい) で始まる場合は 1、
+ *  @return         `\\?\...`、`\\.\...`、`//?/...`、`//./...` の形 (区切りは混在してもよい) の場合は 1、
  *                  そうでなければ 0 を返します。
  */
 static int is_extended_or_device_path(const wchar_t *wpath);
 
 /**
- *  @brief          パスの区切りの `/` を `\` へそろえます。
+ *  @brief          パスの区切りの `/` をバックスラッシュへそろえます。
  *  @param[in,out]  wpath 対象のパス (NUL 終端)。
  */
 static void normalize_separators(wchar_t *wpath);
@@ -83,7 +83,7 @@ static int get_full_path_alloc(const wchar_t *wide, wchar_t **full_out, cplat_er
 
 /**
  *  @brief          絶対パスへ拡張パスの接頭辞を付けた領域を作ります。
- *  @param[in]      full       `\` 区切りの絶対パス。
+ *  @param[in]      full       バックスラッシュ区切りの絶対パス。
  *  @param[out]     path_out   接頭辞付きのパスの格納先。成功時は cplat_free で解放します。
  *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
  *  @return         成功時は CPLAT_OK、失敗時は結果コードを返します。

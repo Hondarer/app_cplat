@@ -305,7 +305,10 @@ static void onUnload(int process_terminating);
  *  本関数はスレッド セーフではありません。\n
  *  constructor コンテキストの単一スレッドから呼び出されます。
  */
-__attribute__((constructor)) static void dllmain_on_load(void)
+static void dllmain_on_load(void) __attribute__((constructor));
+
+/* Doxygen コメントは、宣言に記載 */
+static void dllmain_on_load(void)
 {
     CPLAT_DLLMAIN_INFO_MSG("shared_lib_lifecycle: onLoad enter");
     onLoad();
@@ -319,7 +322,10 @@ __attribute__((constructor)) static void dllmain_on_load(void)
  *  本関数はスレッド セーフではありません。\n
  *  destructor コンテキストの単一スレッドから呼び出されます。
  */
-__attribute__((destructor)) static void dllmain_on_unload(void)
+static void dllmain_on_unload(void) __attribute__((destructor));
+
+/* Doxygen コメントは、宣言に記載 */
+static void dllmain_on_unload(void)
 {
     CPLAT_DLLMAIN_INFO_MSG("shared_lib_lifecycle: onUnload enter");
     onUnload(0);

@@ -71,7 +71,7 @@ static void normalize_separators(wchar_t *path);
  *  @param[out]     skip_out       @p dir の先頭から読み飛ばす文字数の格納先。
  *  @return         前置する接頭辞を返します。付けない場合は空文字列を返します。
  *
- *  @details        UNC のパスは先頭の `\\` を `\\?\UNC\` へ置き換えるため、@p skip_out に 2 を格納します。
+ *  @details        UNC のパス (`\\server\...`) は先頭の `\\` を除いて `\\?\UNC\server\...` の形にするため、@p skip_out に 2 を格納します。
  */
 static const wchar_t *select_extended_prefix(const wchar_t *dir, size_t full_wchar_len, size_t *skip_out);
 

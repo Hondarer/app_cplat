@@ -37,7 +37,7 @@ static int is_valid_token(const char *value);
  *  @param[in]      dir ハッシュを計算するパス (UTF-8)。
  *  @return         64 ビット FNV-1a ハッシュ値を返します。
  *
- *  @details        Windows では、`\` を `/` とみなして計算し、区切り文字だけが異なるパスを同じ値にします。
+ *  @details        Windows では、バックスラッシュを `/` とみなして計算し、区切り文字だけが異なるパスを同じ値にします。
  *                  大文字と小文字の違いと、末尾の区切り文字の有無は、異なる値になります。
  */
 static uint64_t hash_dir(const char *dir);

@@ -1743,7 +1743,7 @@ cplat と cplat に依存する app は、処理系ごとに書き方が変わ�
     - 宣言に注釈がある関数を mock や stub のライブラリが定義する場合 (`MOCK_WEAK_IMPL(...)` の引数の並びや、stub の関数の定義) も、その定義に同じ注釈を付けます。
     - 書式の検査の属性 (`CPLAT_PRINTF_FORMAT`、`CPLAT_SCANF_FORMAT`) は、宣言だけに付けます。定義には付けません。
     - mock のクラスのメソッドの宣言 (`MOCK_METHOD` など) と、`delegate_real_*` のような委譲の関数には、注釈も属性も付けません。
-- 書式の検査の属性を使う app は、`prod/Doxyfile.part.public` と `prod/Doxyfile.part.internal` の末尾で、cplat の Doxygen の設定の断片を `@INCLUDE = ../../cplat/prod/Doxyfile.cplat-attributes` で取り込みます。取り込まないと、Doxygen は宣言の末尾の属性を引数の並びの一部として読み、宣言と定義を別の関数として扱います。
+- 書式の検査の属性を使う app は、cplat の Doxygen の設定の断片を取り込みます。取り込まないと、Doxygen は宣言の末尾の属性を引数の並びの一部として読み、宣言と定義を別の関数として扱います。書き方は [Doxygen の設定の断片](#doxygen-の設定の断片) に従います。
 - `switch` の意図した fallthrough には `CPLAT_FALLTHROUGH;` を書きます。コメントだけで示しません。
 - 処理系の属性 (`__attribute__((format(...)))`、`__attribute__((fallthrough))`、`__attribute__((noinline))` など) を直接書きません。
 - 配列の要素数、トークンの文字列化と連結、メンバーの大きさには、`macro.h` のマクロを使います。
@@ -1836,3 +1836,58 @@ grep -nE '(pthread_mutex_lock|EnterCriticalSection|cplat_local_(mutex|rwlock|con
 > [!IMPORTANT]
 > cplat の同期プリミティブを取得対象として受け取る引数には、論理的に read-only であっても `const` を付けません。  
 > `-Wcast-qual` と整合させるためです。判定の詳細は上位規範の「ポインター引数の const 付与判定」を参照してください。
+
+## Doxygen の設定の断片
+
+cplat のヘッダーを使う app は、`prod/Doxyfile.part.public` と `prod/Doxyfile.part.internal` (分けない場合は `prod/Doxyfile.part`) の末尾で、cplat の Doxygen の設定の断片 `Doxyfile.cplat` を取り込みます。
+
+```text
+INCLUDE_PATH           = include include_internal
+@INCLUDE               = ../../cplat/prod/Doxyfile.cplat
+```
+
+断片は、次の 2 つを設定します。
+
+- `INCLUDE_PATH` に cplat の公開ヘッダーの場所を加え、`cplat/base/platform.h` の OS のマクロを Doxygen に読ませます。取り込まないと、OS の条件で全体を囲んだソースの中身が文書に出ません。
+- 書式の検査の属性を空として展開し、Doxygen が宣言と定義を同じ関数として扱えるようにします。
+
+`INCLUDE_PATH` の書き方は、[OS の条件で分かれたソースの文書化](../../../framework/doxyfw/docs/os-conditional-sources.md) を参照してください。
+
+## 宣言と定義の関係
+
+### 定義を OS ごとに分ける関数の宣言
+
+同じ関数の定義を `PLATFORM_LINUX` と `PLATFORM_WINDOWS` の条件で分ける場合は、宣言と Doxygen コメントを条件の外の 1 か所に書きます。  
+説明は、どちらの OS にも当てはまる内容にします。OS によって動作が異なる場合は、同じコメントの中に OS ごとの動作を書きます。
+
+```c
+/* 望ましい */
+/**
+ *  @brief          サンプルの資源を開きます。
+ *  @return         成功時は CPLAT_OK、それ以外はエラー結果を返します。
+ */
+static int open_sample(void);
+
+#if defined(PLATFORM_LINUX)
+static int open_linux_handle(void);
+#elif defined(PLATFORM_WINDOWS)
+static int open_windows_handle(void);
+#endif /* PLATFORM_ */
+```
+
+```c
+/* 望ましくない: 先に書いた Linux 用の説明だけが文書に出る */
+#if defined(PLATFORM_LINUX)
+/** @brief Linux でサンプルの資源を開きます。 */
+static int open_sample(void);
+#elif defined(PLATFORM_WINDOWS)
+/** @brief Windows でサンプルの資源を開きます。 */
+static int open_sample(void);
+#endif /* PLATFORM_ */
+```
+
+引数の型が OS ごとに異なる関数は、宣言が別になるため、条件の中でそれぞれ宣言します。
+
+> [!NOTE]
+> 文書の生成では、2 つの OS の中身が両方とも Doxygen に渡ります。  
+> 同じ宣言が 2 回現れると、Doxygen は 1 つの関数にまとめ、先に読んだ説明を採用します。
