@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-24 19:17:34 JST
+最終更新日時: 2026-12-24 22:06:37 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -222,6 +222,7 @@ Table: 対象の残課題
 | 2026-12-22 10:53 | 段階 11 の完了 | 識別子の 2 関数の修正を含む CI (実行 50904315865) が成功し、段階 11 を完了とした |
 | 2026-12-24 19:08 | 段階 8 の着手の時期の変更 | porter の通信記録の案件の Q-148 の回答 (A) により、その案件の完了を待たずに段階 8 を始める。テストの共通のヘッダーを変えると porter のテストの多くが作り直しになるため、通信記録の担当の、いまの確認が終わった時点で着手する |
 | 2026-12-24 19:17 | 段階 8 の着手 | porter の通信記録の案件の、理由の 1 バイトの実装が `main` に入ったため、段階 8 (porter-test、テストの補助、結合テスト) を Opus 5.6 medium に依頼した |
+| 2026-12-24 22:06 | 段階 8 の実装 | porter-test の受信データの保存と、設定ファイルを作るテストの補助を、長いパスを扱える処理に変えた (porter 7f34683)。保存に失敗した場合は、原因を表示する。長い一時ディレクトリでの保存、表示、削除と、一時ディレクトリがない場合の結合テストを加えた。Linux の 4 ディレクトリの 165 件が成功し、処理を外す 8 通りの確認で、すべて対応するテストが失敗した。同じ種類の直し漏れ (`porterSendRecvTest.cc` の一時ファイル) と、テストが残すファイルの後始末を続けて直す。`libporter` の、通信記録の専用ファイルのパスの長さの上限は、通信記録の案件で直す。Windows は CI で確かめる |
 
 ## 反映と検証の記録
 
