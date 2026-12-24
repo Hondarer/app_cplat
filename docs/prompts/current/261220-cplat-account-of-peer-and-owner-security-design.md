@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-20 18:34:10 JST
+最終更新日時: 2026-12-24 19:04:44 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md`、`261220-cplat-account-of-peer-and-owner-security-discussion.md`、`261220-cplat-account-of-peer-and-owner-security-lightadr.md` (削除あり)
@@ -131,6 +131,24 @@ Table: 接続相手の取得関数と OS ごとの処理
 
 どちらかの識別子を取得できない場合も接続を拒否します。  
 クライアントは確認に失敗した相手に要求を送信せず、サーバーはその相手の要求をハンドラーへ渡しません。
+
+Table: サーバーが接続相手を確かめる時点
+
+| OS | 時点 |
+| --- | --- |
+| Linux | 接続を受け付けた時点 |
+| Windows | 接続の最初の 1 バイトを読んだ後、要求を解釈する前 |
+
+Windows の時点は、`ImpersonateNamedPipeClient` が、パイプから最後に読んだデータの相手を対象とするためです (see: https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-impersonatenamedpipeclient)。  
+確認に失敗した相手には、応答を返さずに切断します。  
+別のユーザーが何も送らずにいる場合は、受信の期限まで、接続の枠を 1 つ使います。接続できるのは、パイプの権限により、実行ユーザー、LocalSystem、Administrators だけです。
+
+### 偽装の解除
+
+`cplat_named_pipe_get_peer_account` は、サーバー側で `ImpersonateNamedPipeClient` が成功した後、識別子の取得の成否にかかわらず、`RevertToSelf` で偽装を解除します。  
+解除に失敗した場合は、相手のユーザーのまま処理が続くのを防ぐため、プロセスを異常終了させます (see: https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-reverttoself)。  
+呼び出し元のスレッドが、呼び出しの前から別のユーザーを偽装していた場合は、控えておいたトークンで元の状態へ戻します。戻せない場合も、プロセスを異常終了させます。  
+この場合に関数が戻らないことを、公開ヘッダーの説明に記載します。
 
 ## 所有者限定の指定と Windows の内部実装
 
@@ -302,6 +320,12 @@ Table: IPC の公開型、内部ヘッダーと通信処理の変更
 | `libsrc/cplat_ipc/ipc_transport_pipe_windows.c` | `create_pipe_instance` の属性作成と解放を `cplat_named_pipe_create` に移行し、最初のインスタンスに `CPLAT_NAMED_PIPE_OWNER_ONLY \| CPLAT_NAMED_PIPE_FIRST_INSTANCE`、2 つ目以降に `CPLAT_NAMED_PIPE_OWNER_ONLY` を指定。クライアントによるサーバーの PID の直接照会を廃止し、両側で `cplat_named_pipe_get_peer_account` を利用 |
 | `libsrc/cplat_ipc/ipc_transport_unix_windows.c` | ファイルを削除。`SIO_AF_UNIX_GETPEERPID`、残存ソケットの検査と削除、`acquire_instance_mutex`、`Global\` のミューテックス名に使う SID とアドレスのハッシュも廃止 |
 
+### Windows の custom_dir の区切り文字
+
+Windows では、`custom_dir` からパイプの名前を作る前に、`\` を `/` にそろえます。  
+`C:\work` と `C:/work` は同じ宛先になります。  
+大文字と小文字の違いと、末尾の区切り文字の有無は、別の宛先として扱います。
+
 ### 同じ宛先のサーバーを 1 つに制限
 
 同じエンドポイントでサーバーが稼働中なら、後続の起動は `CPLAT_ERR_BUSY` で失敗します。  
@@ -407,7 +431,7 @@ Table: `test/src/libcplatTest/` 以下の確認項目
 | --- | --- |
 | `account/accountSecurityWindowsTest` (新設)、`accountWindowsTest`、`accountTokenWindowsTest` | ユーザーとプライマリ グループの SID を取り違えない。トークンの照会失敗や ACL の構築失敗を検出し、取得済みの資源を解放する |
 | `net/socketTest` | Linux の節で、`cplat_socket_linux_get_peer_account` により接続両端で実効 uid と gid を取得できる。不正な引数は `CPLAT_ERR_INVALID_ARGUMENT`、ローカル ソケットでないソケットは `CPLAT_ERR_UNSUPPORTED`。資格の取得失敗を成功として扱わない。Windows では既存のテストを維持する |
-| `net/namedPipeWindowsTest` (新設) | 相手の取得: サーバー側の偽装とクライアント側のプロセス照会の両方で識別子が一致する。取得失敗時にも偽装を解除し、資源を解放する。作成: 所有者限定の DACL に許可対象外の主体や継承した許可がない。固定の値で `CreateNamedPipeW` を呼ぶ。`CPLAT_NAMED_PIPE_FIRST_INSTANCE` の場合だけ `FILE_FLAG_FIRST_PIPE_INSTANCE` を付け、その作成の `ERROR_ACCESS_DENIED` は `CPLAT_ERR_BUSY`。NULL、空の名前、未定義のビットは OS の関数を呼ばずに `CPLAT_ERR_INVALID_ARGUMENT` |
+| `net/namedPipeWindowsTest` (新設) | 相手の取得: サーバー側の偽装とクライアント側のプロセス照会の両方で識別子が一致する。取得失敗時にも偽装を解除し、資源を解放する。偽装の解除の失敗と、元の偽装へ戻せない場合に、プロセスを異常終了する。作成: 所有者限定の DACL に許可対象外の主体や継承した許可がない。固定の値で `CreateNamedPipeW` を呼ぶ。`CPLAT_NAMED_PIPE_FIRST_INSTANCE` の場合だけ `FILE_FLAG_FIRST_PIPE_INSTANCE` を付け、その作成の `ERROR_ACCESS_DENIED` は `CPLAT_ERR_BUSY`。NULL、空の名前、未定義のビットは OS の関数を呼ばずに `CPLAT_ERR_INVALID_ARGUMENT` |
 | `sync/syncTest` の `syncInterprocessLockTest.cc`、`syncInterprocessRwlockTest.cc` | 既存の open の呼び出しに `flags` の 0 を渡す。所有者限定で新規に作成したファイルが Linux で 0600、Windows で所有者と DACL が指定どおり。既存の所有者限定でないファイル (Linux の 0644 など、Windows の継承した ACL) と、ほかのユーザーが所有するファイル (所有者は mock で差し替える) は `CPLAT_ERR_PERMISSION_DENIED` で、ファイルの内容、モード、DACL が変わらない。未定義のビットはファイルを開かずに `CPLAT_ERR_INVALID_ARGUMENT`。所有者限定で開いたロックのディスクリプターから開くと同じ確認を行い、版 1 のディスクリプターは `CPLAT_ERR_VERSION_MISMATCH` |
 | `sync/syncTest` の `syncAdditionalFailureTest.cc`、`syncClockFailureTest.cc`、`syncFailureInjectionTest.cc` | 既存の open の呼び出しに `flags` の 0 を渡し、既存の失敗の注入の期待値を維持する。所有者限定の `fchmod`、`fstat`、`GetSecurityInfo` の失敗と、権限を保持できない場合の `CPLAT_ERR_UNSUPPORTED` を注入で確かめ、失敗時にハンドルと確保した領域を解放する |
 | `sync/syncDescriptorTest` | 版 2 の形式で offset 7 に `flags` を書き出し、往復で同じ `flags` を返す。版 1 は `CPLAT_ERR_VERSION_MISMATCH`、offset 7 の未定義のビットは `CPLAT_ERR_CORRUPT_DESCRIPTOR`。offset 12〜19 の予約は検査しない |
@@ -437,6 +461,10 @@ cplat の書式はこの文法のまま保ち、2^32 以上の識別子権限を
 
 > [!NOTE]
 > 非対応環境のテストをテストごと無視する規範とは異なり、このテストは OS の結果で比較の基準を選び、両方の経路で合否を判定します。
+
+Windows 11 LTSC 24H2 では、2^32 以上の識別子権限が、先頭の 0 を付けない大文字の 16 進で出力されます (例: `S-1-0x100000000-5`)。  
+`account_id_format` は、両方の OS でこの書式にします。  
+`cplat_account_id_from_string` は、`0x` の後の 1 から 12 桁を、大文字と小文字を区別せずに読み取り、13 桁以上を拒否します。
 
 このテストの対象は識別子の文字列表現です。  
 DACL の構築はバイナリの SID だけで完結します。

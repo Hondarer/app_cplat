@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-24 17:53:04 JST
+最終更新日時: 2026-12-24 19:04:44 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` (BL-002、BL-003、および採否確認対象の BL-020)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P08、P09、P10)。いずれも削除されている場合があります。
@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 7
+検討用 Markdown の版: 8
 
 状態: 作業中
 
@@ -46,7 +46,7 @@
     - ✅ 4.1. 先行 4 案件の完了と、重なるファイル (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`、両ライブラリの `exportTest`、`processTest`、`docs/functional-spec/account.md`、`docs/api-cheatsheet.md` など) の反映状況の確認
     - 🔁️ 4.2. 公開ヘッダー (`app/cplat/prod/include/cplat.h`、新設の `cplat/net/socket_linux.h` と `cplat/net/named_pipe_windows.h`、`cplat/sync/sync.h`、`cplat/ipc/ipc.h`) の作成・更新
     - 🔁️ 4.3. `libcplat` の内部ヘッダーと実装 (新設の `security_windows.h`、`account_security_windows.c`、`named_pipe_windows.c`、`account_windows.c`、`account_token_windows.c`、`socket_linux.c`、`file.c`、`elevated_process.c`、`process.c`、`sync_descriptor.h`、`sync_descriptor.c`、`sync_linux.c`、`sync_windows.c`、`trace_eventlog.c`、`trace_file.c`) の作成・更新
-    - ⏸️ 4.4. `cplat_ipc` の内部処理と利用箇所 (`app/cplat/prod/libsrc/cplat_ipc/` の `ipc_endpoint.c`、`ipc_client.c`、`ipc_server.c`、`ipc_transport_unix_linux.c`、`ipc_transport_pipe_windows.c`、削除する `ipc_transport_unix_windows.c` と `ipc_win_security.c`、`app/cplat/prod/include_internal/cplat_ipc/`) の置き換え・整理
+    - 🔁️ 4.4. `cplat_ipc` の内部処理と利用箇所 (`app/cplat/prod/libsrc/cplat_ipc/` の `ipc_endpoint.c`、`ipc_client.c`、`ipc_server.c`、`ipc_transport_unix_linux.c`、`ipc_transport_pipe_windows.c`、削除する `ipc_transport_unix_windows.c` と `ipc_win_security.c`、`app/cplat/prod/include_internal/cplat_ipc/`) の置き換え・整理
     - 🔁️ 4.5. 利用側の変更 (`app/process-orchestration-sample/` の製品ソース、テスト、文書、`app/string-catalog-sample/` の `sample_filter_share_region.c` と `sampleFilterShareRegionClockTest.cc`)
     - 🔁️ 4.6. エクスポート確認 (`app/cplat/test/src/libcplatTest/exportTest/exportTest.cc`、`libcplat_ipcTest/exportTest`) と `mock_cplat` (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`)、`stub_cplat/stub_sync_descriptor.c` の更新
     - 🔁️ 4.7. 単体テストと結合テスト (最終仕様の「テストの追加と期待する結果」の各テスト。`syncTest`、`syncDescriptorTest`、`traceFileTest`、BL-020 の `accountIdTest`、新設の 3 ディレクトリ、IPC の各テスト) の更新
@@ -119,10 +119,10 @@
 | [Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い) | 所有者限定で開く既存のロック ファイルが所有者限定でない場合の扱い | 解決済み | [Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い) | [LADR-004](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-004-所有者限定の指定とセキュリティ記述子) |
 | [Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い) | ディスクリプターから開くロックの所有者限定の扱い | 解決済み | [Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い) | [LADR-004](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-004-所有者限定の指定とセキュリティ記述子) |
 | [Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) | ロックの flags の未定義のビットの扱い | 解決済み | [Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) | [LADR-004](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-004-所有者限定の指定とセキュリティ記述子) |
-| [Q-025](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-025-windows-のサーバーが接続相手を確かめる時点) | Windows のサーバーが接続相手を確かめる時点 | 未回答 | なし | 未反映 |
-| [Q-026](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-026-相手のユーザーとしての振る舞いを解除できない場合) | 相手のユーザーとしての振る舞いを解除できない場合 | 未回答 | なし | 未反映 |
-| [Q-027](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-027-custom_dir-の区切り文字の違いの扱い) | custom_dir の区切り文字の違いの扱い | 未回答 | なし | 未反映 |
-| [Q-028](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-028-16-進で書かれた識別子権限の読み取りの範囲) | 16 進で書かれた識別子権限の読み取りの範囲 | 未回答 | Q-011、Q-020 | 未反映 |
+| [Q-025](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-025-windows-のサーバーが接続相手を確かめる時点) | Windows のサーバーが接続相手を確かめる時点 | 解決済み | なし | LADR-003 |
+| [Q-026](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-026-相手のユーザーとしての振る舞いを解除できない場合) | 相手のユーザーとしての振る舞いを解除できない場合 | 解決済み | なし | LADR-003 |
+| [Q-027](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-027-custom_dir-の区切り文字の違いの扱い) | custom_dir の区切り文字の違いの扱い | 解決済み | なし | LADR-002 |
+| [Q-028](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-028-16-進で書かれた識別子権限の読み取りの範囲) | 16 進で書かれた識別子権限の読み取りの範囲 | 解決済み | Q-011、Q-020 | LADR-005 |
 
 ## 対象成果物と合意版
 
@@ -155,6 +155,7 @@
 | 2026-12-24 14:04 | 検証機での OS の動作の確認と検討用 Markdown の版 7 | cmk-lab3 (Windows 11 LTSC 24H2) で確かめた。`ImpersonateNamedPipeClient` は、いまの cplat のクライアントの接続の指定なら、1 バイトも読む前でも成功した。ほかの指定では、読む前はエラー 1368、読んだ後は成功だった。読む前の成功は公式の文書にないため、Q-025 の推奨は変えない。特権のない一般ユーザーのサーバーでも、相手のユーザーと主グループを読めた。呼び出し元が先に別のユーザーとして振る舞っていた場合は、控えたトークンで元に戻せた (Q-026 の材料)。識別子権限が 2^32 以上の SID の文字列は、Windows の出力と違っていたため、Q-011 の回答のとおり出力を合わせる。読み取りの範囲は決まっていないため、Q-028 で確認する |
 | 2026-12-24 16:43 | testfw の mock と内部関数への集約 | Windows のアクセス制御、名前付きパイプ、イベント ログの API 18 個の mock を testfw に加えた (testfw 82f9d4d)。`libcplat` の 6 ファイルで重複していた、トークンの識別子の取得と、所有者限定の権限の組み立てと確認を、内部関数 6 つに集約した (d4980c46)。公開 API、許可する主体、許可する権利は変えていない。cmk-lab3 で、集約だけの状態の 14 ディレクトリが成功した。Linux は、次の段階のプロセス間ロックの変更と合わせた状態で 10 ディレクトリの 397 件が成功した。集約だけの Linux の状態は CI で確かめる。差分は自分で読み、許可する主体と権利が変わらないことを確かめた。プロセス間ロックの変更は、Windows での確認中 |
 | 2026-12-24 17:53 | プロセス間ロックの所有者限定 | `cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` に `flags` を加え、所有者限定で作成し、開いた後に確かめるようにした (75c49796)。ディスクリプターは版 2 になり、`flags` を引き継ぐ。Linux の 10 ディレクトリの 276 件と、cmk-lab3 の 8 ディレクトリの 204 件が成功した。製品の処理を 1 か所ずつ外す確認を 32 通り行い、すべてでテストが失敗することを担当が確かめた。利用側の `string-catalog-sample` は、同じルートのコミットで変えた。残課題を 2 件、`261220-cplat-account-of-peer-and-owner-security-backlog.md` に記録した |
+| 2026-12-24 19:04 | Q-025 から Q-028 の回答の確認と検討用 Markdown の版 8 | すべて A を選択、補足なし。LADR-002、LADR-003、LADR-005 と最終仕様に反映した。未回答の質問はない。残りの実装 (SID の書式、接続相手の公開関数、名前付きパイプの作成関数と IPC、Windows の Unix ドメイン ソケットの削除、利用側の変更) を依頼する |
 
 ## 反映と検証の記録
 
