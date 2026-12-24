@@ -20,6 +20,7 @@
 
 #if defined(PLATFORM_WINDOWS)
 
+    #include <cplat/account/security_windows.h>
     #include <cplat/base/result.h>
     #include <cplat/base/windows_sdk.h>
     #include <cplat/crt/path.h>
@@ -123,8 +124,8 @@ static const wchar_t *cached_executable_path(void);
 /**
  *  @brief          現在のプロセスのユーザー SID を初回だけ取得し、キャッシュします。
  *
- *  プロセス トークンから TokenUser 情報を取得し、SID をキャッシュ バッファーへ
- *  格納します。取得に失敗した場合は s_user_sid を NULL のままとし、以後は再試行しません。
+ *  取得した SID は s_user_id に保持し、s_user_sid から参照します。\n
+ *  取得に失敗した場合は s_user_sid を NULL のままとし、以後は再試行しません。
  */
 static void init_user_sid_cache(void);
 
@@ -176,15 +177,8 @@ static wchar_t *s_executable_path = NULL;
  */
 static cplat_once_flag s_user_sid_once = {0};
 
-/*
- * TOKEN_USER 本体に続けて可変長 SID を格納するため、最大 SID サイズ分を確保する。
- * union により TOKEN_USER の境界整合を保証する。
- */
-static union
-{
-    TOKEN_USER token_user;
-    unsigned char bytes[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
-} s_user_sid_buffer;
+/* SID の実体。書き込みの間、s_user_sid が中を指す。 */
+static cplat_account_id s_user_id;
 static PSID s_user_sid = NULL;
 
 /* Doxygen コメントは、宣言に記載 */
@@ -607,22 +601,13 @@ static const wchar_t *cached_executable_path(void)
 
 static void init_user_sid_cache(void)
 {
-    HANDLE token = NULL;
-    DWORD needed = 0;
-
     s_user_sid = NULL;
 
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+    /* 取得できない場合は、ユーザーなしで書き込む (cached_user_sid の説明を参照)。 */
+    if (cplat_internal_account_id_from_process(&s_user_id, NULL) == CPLAT_OK)
     {
-        return;
+        s_user_sid = (PSID)s_user_id.value;
     }
-
-    if (GetTokenInformation(token, TokenUser, &s_user_sid_buffer, (DWORD)sizeof(s_user_sid_buffer), &needed))
-    {
-        s_user_sid = s_user_sid_buffer.token_user.User.Sid;
-    }
-
-    (void)CloseHandle(token); /* SID の取得を終えた後の解放で結果が変わらないため、戻り値は明示的に破棄する */
 }
 
 /* Doxygen コメントは、宣言に記載 */

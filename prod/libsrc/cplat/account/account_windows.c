@@ -24,6 +24,7 @@
 
     #include <cplat/account/account.h>
     #include <cplat/account/account_internal.h>
+    #include <cplat/account/security_windows.h>
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
     #include <cplat/crt/stdlib.h>
@@ -34,14 +35,6 @@
 
     /** 「ドメイン\名前」を組み立てる配列の要素数 [wchar_t] (終端 NUL を含む。区切りの 1 文字と終端を含む)。 */
     #define ACCOUNT_WINDOWS_FULL_NAME_WCHAR_COUNT ((ACCOUNT_WINDOWS_NAME_WCHAR_COUNT * 2U) + 1U)
-
-/** TokenUser と TokenPrimaryGroup の問い合わせ結果を受ける領域。SID の実体を同じ領域の後ろに収める。 */
-typedef union account_windows_token_buffer
-{
-    TOKEN_USER user;                                                         /**< TokenUser の結果。 */
-    TOKEN_PRIMARY_GROUP group;                                               /**< TokenPrimaryGroup の結果。 */
-    BYTE bytes[sizeof(TOKEN_USER) + sizeof(void *) + SECURITY_MAX_SID_SIZE]; /**< 領域の大きさを定める。 */
-} account_windows_token_buffer;
 
 /**
  *  @brief          現在のプロセスまたはスレッドのトークンを開きます。
@@ -54,17 +47,6 @@ typedef union account_windows_token_buffer
  *  (`ERROR_NO_TOKEN`) 場合は、プロセスのトークンへ切り替えます。それ以外のエラーは失敗です。
  */
 static int account_windows_open_token(cplat_account_current which, HANDLE *token_out, cplat_error *detail_out);
-
-/**
- *  @brief          トークンからユーザーまたはプライマリ グループの識別子を作ります。
- *  @param[in]      token      トークンのハンドル。
- *  @param[in]      kind       USER または GROUP。
- *  @param[out]     id_out     識別子の格納先。
- *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
- *  @return         @ref CPLAT_OK または失敗に対応する結果コードを返します。
- */
-static int account_windows_read_token(HANDLE token, cplat_account_kind kind, cplat_account_id *id_out,
-                                      cplat_error *detail_out);
 
 /**
  *  @brief          LookupAccountNameW() と LookupAccountSidW() が返す種別を、識別子の種別へ変換します。
@@ -99,7 +81,7 @@ int cplat_account_get_current(const cplat_account_kind kind, const cplat_account
         return ret;
     }
 
-    ret = account_windows_read_token(token, kind, id_out, detail_out);
+    ret = cplat_internal_account_id_from_token(token, kind, id_out, detail_out);
     (void)CloseHandle(token);
 
     return ret;
@@ -310,59 +292,6 @@ static int account_windows_open_token(const cplat_account_current which, HANDLE 
     }
 
     *token_out = token;
-
-    return cplat_internal_error_report_success(detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static int account_windows_read_token(HANDLE token, const cplat_account_kind kind, cplat_account_id *id_out,
-                                      cplat_error *detail_out)
-{
-    account_windows_token_buffer buffer;
-    TOKEN_INFORMATION_CLASS information_class = TokenUser;
-    PSID sid;
-    DWORD returned_size = 0U;
-    cplat_account_id id;
-    int ret;
-
-    memset(&buffer, 0, sizeof(buffer));
-
-    if (kind == CPLAT_ACCOUNT_KIND_GROUP)
-    {
-        information_class = TokenPrimaryGroup;
-    }
-
-    if (GetTokenInformation(token, information_class, &buffer, (DWORD)sizeof(buffer), &returned_size) == FALSE)
-    {
-        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
-    }
-
-    if (kind == CPLAT_ACCOUNT_KIND_GROUP)
-    {
-        sid = buffer.group.PrimaryGroup;
-    }
-    else
-    {
-        sid = buffer.user.User.Sid;
-    }
-
-    if (sid == NULL || IsValidSid(sid) == FALSE)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return CPLAT_ERR_UNKNOWN;
-    }
-
-    ret = cplat_internal_account_id_from_sid_bytes(sid, (size_t)GetLengthSid(sid), kind, &id);
-    if (ret != CPLAT_OK)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return ret;
-    }
-
-    *id_out = id;
 
     return cplat_internal_error_report_success(detail_out);
 }

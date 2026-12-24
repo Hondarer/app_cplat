@@ -26,18 +26,12 @@
     #include <cplat/account/account_internal.h>
     #include <cplat/account/account_token.h>
     #include <cplat/account/account_token_windows.h>
+    #include <cplat/account/security_windows.h>
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
     #include <cplat/crt/stdlib.h>
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/memory_lock.h>
-
-/** TokenUser の問い合わせ結果を受ける領域。SID の実体を同じ領域の後ろに収める。 */
-typedef union account_token_windows_user_buffer
-{
-    TOKEN_USER user;                                                         /**< TokenUser の結果。 */
-    BYTE bytes[sizeof(TOKEN_USER) + sizeof(void *) + SECURITY_MAX_SID_SIZE]; /**< 領域の大きさを定める。 */
-} account_token_windows_user_buffer;
 
 /** 資格情報の名前を分解した結果。文字列は UTF-16 で、cplat_free() で解放する。 */
 typedef struct account_token_windows_name
@@ -205,12 +199,6 @@ int cplat_account_token_from_id(const cplat_account_id *id, cplat_account_token 
 
 int cplat_account_token_get_id(const cplat_account_token *token, cplat_account_id *id_out, cplat_error *detail_out)
 {
-    account_token_windows_user_buffer buffer;
-    DWORD returned_size = 0U;
-    cplat_account_id id;
-    PSID sid;
-    int ret;
-
     if (token == NULL || id_out == NULL)
     {
         cplat_internal_error_record_success(detail_out);
@@ -218,32 +206,7 @@ int cplat_account_token_get_id(const cplat_account_token *token, cplat_account_i
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    memset(&buffer, 0, sizeof(buffer));
-
-    if (GetTokenInformation(token->handle, TokenUser, &buffer, (DWORD)sizeof(buffer), &returned_size) == FALSE)
-    {
-        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
-    }
-
-    sid = buffer.user.User.Sid;
-    if (sid == NULL || IsValidSid(sid) == FALSE)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return CPLAT_ERR_UNKNOWN;
-    }
-
-    ret = cplat_internal_account_id_from_sid_bytes(sid, (size_t)GetLengthSid(sid), CPLAT_ACCOUNT_KIND_USER, &id);
-    if (ret != CPLAT_OK)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return ret;
-    }
-
-    *id_out = id;
-
-    return cplat_internal_error_report_success(detail_out);
+    return cplat_internal_account_id_from_token(token->handle, CPLAT_ACCOUNT_KIND_USER, id_out, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */

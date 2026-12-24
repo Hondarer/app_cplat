@@ -22,10 +22,12 @@
     #include <cplat/base/result_internal.h>
 
 using testing::_;
+using testing::DoAll;
 using testing::Eq;
 using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
+using testing::SetArgPointee;
 
 namespace
 {
@@ -164,17 +166,6 @@ void free_record(void *ptr)
     }
 
     delegate_real_cplat_free(ptr);
-}
-
-/** GetTokenInformation() の mock の動作。TokenUser に S-1-5-21-1-2-3-1001 を設定して TRUE を返す。 */
-BOOL get_token_user(const char *, int, const char *, HANDLE, TOKEN_INFORMATION_CLASS, LPVOID info, DWORD, PDWORD)
-{
-    TOKEN_USER *user = static_cast<TOKEN_USER *>(info);
-
-    user->User.Sid = const_cast<BYTE *>(kDomainUserSid);
-    user->User.Attributes = 0U;
-
-    return TRUE;
 }
 
 /** 内容を使わない、ハンドルだけを持つトークンを作る。 */
@@ -762,7 +753,6 @@ TEST(accountTokenWindowsTest, from_id_returns_invalid_argument_when_token_out_is
 TEST(accountTokenWindowsTest, get_id_returns_user_id_from_token_user)
 {
     // Arrange
-    NiceMock<Mock_windows> mock_windows;                      // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;                          // [状態] - cplat の mock を用意する。
     cplat_account_token token = make_handle_token(kS4uToken); // [状態] - ハンドルだけを持つトークンを用意する。
     cplat_account_id id = make_filled_id();                   // [状態] - 出力先を、識別できる値で埋めて用意する。
@@ -770,10 +760,10 @@ TEST(accountTokenWindowsTest, get_id_returns_user_id_from_token_user)
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};        // [状態] - 詳細へ値を入れる。
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - GetTokenInformation() が TokenUser を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から、S-1-5-21-1-2-3-1001 の TOKEN_USER を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, Eq(kS4uToken), TokenUser, _, _, _))
-        .WillOnce(Invoke(get_token_user));
+    // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、トークンのハンドル、CPLAT_ACCOUNT_KIND_USER、&id、&detail を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-21-1-2-3-1001 の識別子を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kS4uToken, CPLAT_ACCOUNT_KIND_USER, &id, &detail))
+        .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
 
     // Act
     int actual_ret =
@@ -783,40 +773,30 @@ TEST(accountTokenWindowsTest, get_id_returns_user_id_from_token_user)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     // [確認_正常系] - id が S-1-5-21-1-2-3-1001 の USER の識別子であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 詳細がクリアされること。
 }
 
-// GetTokenInformation() が失敗した場合に、既定の対応の結果コードを返し、id_out を書き換えないことの確認
-TEST(accountTokenWindowsTest, get_id_reports_error_when_get_token_information_fails)
+// トークンから識別子を取得できない場合に、その結果コードを返し、id_out を書き換えないことの確認
+TEST(accountTokenWindowsTest, get_id_reports_error_when_reading_token_fails)
 {
     // Arrange
-    NiceMock<Mock_windows> mock_windows;                      // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;                          // [状態] - cplat の mock を用意する。
     cplat_account_token token = make_handle_token(kS4uToken); // [状態] - ハンドルだけを持つトークンを用意する。
     cplat_account_id id = make_filled_id();                   // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL}; // [状態] - 詳細へ値を入れる。
-    const int expected_ret =
-        cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED); // [状態] - 既定の対応の結果コードを求める。
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - GetTokenInformation() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _)).WillOnce(Return(FALSE));
-    // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_token() が、トークンのハンドルと CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から CPLAT_ERR_PERMISSION_DENIED を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kS4uToken, CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
 
     // Act
     int actual_ret =
-        cplat_account_token_get_id(&token, &id, &detail); // [手順] - cplat_account_token_get_id() を呼び出す。
+        cplat_account_token_get_id(&token, &id, nullptr); // [手順] - cplat_account_token_get_id() を呼び出す。
 
     // Assert
-    EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
-    EXPECT_TRUE(is_filled_id(id));       // [確認_異常系] - 出力先が書き換えられていないこと。
-    // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
-    EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
-    // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
+    // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+    EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
 // get_id の引数が不正な場合 (token が NULL) に INVALID_ARGUMENT を返すことの確認

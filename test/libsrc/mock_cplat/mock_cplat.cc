@@ -1033,6 +1033,15 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_account_token_windows_logon(_, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_account_token_windows_logon));
 
+    // cplat/account/security_windows.h (内部関数)
+    // 実関数へ委譲できない。int の mock は動作を設定しないと 0 (CPLAT_OK) を返すため、失敗を既定にする。
+    ON_CALL(*this, cplat_internal_account_id_from_token(_, _, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+    ON_CALL(*this, cplat_internal_account_id_from_process(_, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+    ON_CALL(*this, cplat_internal_security_init_owner_only_file(_, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+    ON_CALL(*this, cplat_internal_security_init_owner_only_pipe(_, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+    ON_CALL(*this, cplat_internal_security_init_elevated_output_pipe(_, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+    ON_CALL(*this, cplat_internal_security_verify_owner_only(_, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+
     // cplat/crt/wchar_conv.h
     ON_CALL(*this, cplat_utf8_to_wpath(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_utf8_to_wpath));
     ON_CALL(*this, cplat_utf8_to_wstr(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_utf8_to_wstr));

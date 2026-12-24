@@ -29,21 +29,15 @@
     /* 所有者だけの読み書きのパーミッション 8 進モード (rw-------)。 */
     #define CRT_FILE_OWNER_ONLY_MODE (0600)
 #elif defined(PLATFORM_WINDOWS)
+    #include <cplat/account/security_windows.h>
     #include <cplat/crt/native_path.h>
     #include <cplat/crt/stdlib.h>
     #include <cplat/win32/win32.h>
     #include <aclapi.h>
-    #include <sddl.h>
     #include <wchar.h>
 #endif /* PLATFORM_ */
 
 static int file_is_open(const cplat_file *file);
-#if defined(PLATFORM_WINDOWS)
-static int owner_only_read_user(PTOKEN_USER *user_out, cplat_error *detail_out);
-static int owner_only_build_descriptor(PSECURITY_DESCRIPTOR *sd_out, cplat_error *detail_out);
-static int owner_only_verify(HANDLE handle, cplat_error *detail_out);
-static int owner_only_sid_is_allowed(PSID sid, PSID user_sid);
-#endif /* PLATFORM_WINDOWS */
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -218,8 +212,7 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
         int has_write = (flags & CPLAT_FILE_OPEN_WRITE) != 0;
         int owner_only = (flags & CPLAT_FILE_OPEN_OWNER_ONLY) != 0;
         LARGE_INTEGER pos;
-        SECURITY_ATTRIBUTES sa = {0};
-        PSECURITY_DESCRIPTOR psd = NULL;
+        cplat_internal_security security;
 
         if (!has_read && !has_write)
         {
@@ -290,36 +283,23 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
             desired_access = GENERIC_READ;
         }
 
-        /*
-         * OWNER_ONLY の場合は、継承しない DACL で、実行ユーザー、Administrators、SYSTEM だけを許可して作成する。
-         * see: https://learn.microsoft.com/en-us/windows/win32/secauthz/security-descriptor-string-format
-         */
+        /* OWNER_ONLY の場合は、継承しない DACL で、実行ユーザー、Administrators、SYSTEM だけを許可して作成する。 */
         if (owner_only)
         {
-            const int sd_rc = owner_only_build_descriptor(&psd, detail_out);
+            const int security_rc = cplat_internal_security_init_owner_only_file(&security, 0, detail_out);
 
-            /* 作成後に GetSecurityInfo で DACL を読み直すため、READ_CONTROL を加える */
+            /* 作成後に DACL を読み直すため、READ_CONTROL を加える */
             desired_access |= READ_CONTROL;
 
-            if (sd_rc != CPLAT_OK)
+            if (security_rc != CPLAT_OK)
             {
                 cplat_free(wpath);
-                return sd_rc;
+                return security_rc;
             }
-
-            sa.nLength = (DWORD)sizeof(sa);
-            sa.lpSecurityDescriptor = psd;
-            sa.bInheritHandle = FALSE;
         }
 
-        file->handle =
-            CreateFileW(wpath, desired_access, share_mode, owner_only ? &sa : NULL, creation_disposition, file_flags, NULL);
-
-        if (psd != NULL)
-        {
-            (void)LocalFree(psd); /* 作成後は不要。LocalFree の戻り値は使わない */
-            psd = NULL;
-        }
+        file->handle = CreateFileW(wpath, desired_access, share_mode, owner_only ? &security.attributes : NULL,
+                                   creation_disposition, file_flags, NULL);
 
         if (!file_is_open(file))
         {
@@ -332,7 +312,7 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
         /* OWNER_ONLY の場合は、作成したファイルの DACL を読み直して確かめる */
         if (owner_only)
         {
-            const int verify_rc = owner_only_verify(file->handle, detail_out);
+            const int verify_rc = cplat_internal_security_verify_owner_only(file->handle, 0, detail_out);
 
             if (verify_rc != CPLAT_OK)
             {
@@ -763,220 +743,6 @@ static int file_is_open(const cplat_file *file)
     return file->handle != INVALID_HANDLE_VALUE;
 #endif /* PLATFORM_ */
 }
-
-#if defined(PLATFORM_WINDOWS)
-/*
- * プロセス トークンのユーザー (SID を含む) を読み取る。成功時は *user_out を cplat_free() で解放する。
- */
-static int owner_only_read_user(PTOKEN_USER *user_out, cplat_error *detail_out)
-{
-    HANDLE token = NULL;
-    DWORD needed = 0U;
-    PTOKEN_USER user;
-
-    *user_out = NULL;
-
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
-    {
-        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
-    }
-
-    (void)GetTokenInformation(token, TokenUser, NULL, 0U, &needed); /* 必要な大きさだけを得る */
-    if (needed == 0U)
-    {
-        const DWORD error_code = GetLastError();
-
-        (void)CloseHandle(token);
-        return cplat_internal_error_report_windows_error(detail_out, error_code);
-    }
-
-    user = (PTOKEN_USER)cplat_malloc((size_t)needed);
-    if (user == NULL)
-    {
-        (void)CloseHandle(token);
-        return cplat_internal_error_report_errno(detail_out, ENOMEM);
-    }
-
-    if (!GetTokenInformation(token, TokenUser, user, needed, &needed))
-    {
-        const DWORD error_code = GetLastError();
-
-        cplat_free(user);
-        (void)CloseHandle(token);
-        return cplat_internal_error_report_windows_error(detail_out, error_code);
-    }
-
-    (void)CloseHandle(token);
-    *user_out = user;
-
-    return CPLAT_OK;
-}
-
-/*
- * 継承しない DACL で、SYSTEM、Administrators、実行ユーザーにフル アクセスを許可する記述子を作る。
- * 成功時は *sd_out を LocalFree() で解放する。
- * 所有者の権利 (OW) ではなく実行ユーザーの SID を指定する。昇格したプロセスでは所有者が
- * Administrators になることがあり、実行ユーザーを確実に含めるためである。
- */
-static int owner_only_build_descriptor(PSECURITY_DESCRIPTOR *sd_out, cplat_error *detail_out)
-{
-    static const wchar_t prefix[] = L"D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;";
-    static const wchar_t suffix[] = L")";
-    PTOKEN_USER user = NULL;
-    LPWSTR sid_text = NULL;
-    wchar_t *sddl;
-    size_t sddl_len;
-    int rc;
-
-    *sd_out = NULL;
-
-    rc = owner_only_read_user(&user, detail_out);
-    if (rc != CPLAT_OK)
-    {
-        return rc;
-    }
-
-    if (!ConvertSidToStringSidW(user->User.Sid, &sid_text))
-    {
-        const DWORD error_code = GetLastError();
-
-        cplat_free(user);
-        return cplat_internal_error_report_windows_error(detail_out, error_code);
-    }
-
-    cplat_free(user);
-
-    sddl_len = wcslen(prefix) + wcslen(sid_text) + wcslen(suffix) + 1U;
-    sddl = (wchar_t *)cplat_malloc(sddl_len * sizeof(wchar_t));
-    if (sddl == NULL)
-    {
-        (void)LocalFree(sid_text);
-        return cplat_internal_error_report_errno(detail_out, ENOMEM);
-    }
-
-    (void)wcscpy_s(sddl, sddl_len, prefix);
-    (void)wcscat_s(sddl, sddl_len, sid_text);
-    (void)wcscat_s(sddl, sddl_len, suffix);
-    (void)LocalFree(sid_text);
-
-    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, sd_out, NULL))
-    {
-        const DWORD error_code = GetLastError();
-
-        cplat_free(sddl);
-        return cplat_internal_error_report_windows_error(detail_out, error_code);
-    }
-
-    cplat_free(sddl);
-
-    return CPLAT_OK;
-}
-
-/*
- * SID が、許可してよい 3 つ (実行ユーザー、Administrators、SYSTEM) のいずれかであれば 1 を返す。
- */
-static int owner_only_sid_is_allowed(PSID sid, PSID user_sid)
-{
-    BYTE buffer[SECURITY_MAX_SID_SIZE];
-    DWORD size;
-
-    if (EqualSid(sid, user_sid))
-    {
-        return 1;
-    }
-
-    size = (DWORD)sizeof(buffer);
-    if (CreateWellKnownSid(WinBuiltinAdministratorsSid, NULL, buffer, &size) && EqualSid(sid, buffer))
-    {
-        return 1;
-    }
-
-    size = (DWORD)sizeof(buffer);
-    if (CreateWellKnownSid(WinLocalSystemSid, NULL, buffer, &size) && EqualSid(sid, buffer))
-    {
-        return 1;
-    }
-
-    return 0;
-}
-
-/*
- * 作成したファイルの DACL が保護されていて (継承しない)、許可の ACE が 3 つの SID だけであることを確かめる。
- * DACL がない場合 (FAT など、権限を保持できないファイル システム) は CPLAT_ERR_UNSUPPORTED を返す。
- * see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo
- */
-static int owner_only_verify(HANDLE handle, cplat_error *detail_out)
-{
-    PSECURITY_DESCRIPTOR sd = NULL;
-    PACL dacl = NULL;
-    PTOKEN_USER user = NULL;
-    SECURITY_DESCRIPTOR_CONTROL control = 0U;
-    DWORD revision = 0U;
-    DWORD result;
-    DWORD index;
-    int rc;
-
-    result = GetSecurityInfo(handle, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, NULL, NULL, &dacl, NULL, &sd);
-    if (result != ERROR_SUCCESS)
-    {
-        return cplat_internal_error_report_windows_error(detail_out, result);
-    }
-
-    if (dacl == NULL)
-    {
-        (void)LocalFree(sd);
-        return cplat_internal_error_report_errno(detail_out, ENOTSUP);
-    }
-
-    if (!GetSecurityDescriptorControl(sd, &control, &revision) || (control & SE_DACL_PROTECTED) == 0U)
-    {
-        (void)LocalFree(sd);
-        return cplat_internal_error_report_errno(detail_out, EACCES);
-    }
-
-    rc = owner_only_read_user(&user, detail_out);
-    if (rc != CPLAT_OK)
-    {
-        (void)LocalFree(sd);
-        return rc;
-    }
-
-    for (index = 0U; index < (DWORD)dacl->AceCount; index++)
-    {
-        void *ace = NULL;
-        const ACE_HEADER *header;
-
-        if (!GetAce(dacl, index, &ace))
-        {
-            rc = cplat_internal_error_report_windows_error(detail_out, GetLastError());
-            break;
-        }
-
-        header = (const ACE_HEADER *)ace;
-        if (header->AceType == ACCESS_DENIED_ACE_TYPE)
-        {
-            continue; /* 拒否の ACE は読める範囲を広げない */
-        }
-
-        if (header->AceType != ACCESS_ALLOWED_ACE_TYPE ||
-            !owner_only_sid_is_allowed((PSID)&((ACCESS_ALLOWED_ACE *)ace)->SidStart, user->User.Sid))
-        {
-            rc = cplat_internal_error_report_errno(detail_out, EACCES);
-            break;
-        }
-    }
-
-    cplat_free(user);
-    (void)LocalFree(sd);
-
-    if (rc == CPLAT_OK)
-    {
-        return cplat_internal_error_report_success(detail_out);
-    }
-
-    return rc;
-}
-#endif /* PLATFORM_WINDOWS */
 
 /* Doxygen コメントは、宣言に記載 */
 

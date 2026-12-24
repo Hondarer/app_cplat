@@ -18,11 +18,13 @@
     #include <cplat/base/result_internal.h>
 
 using testing::_;
+using testing::DoAll;
 using testing::Eq;
 using testing::Invoke;
 using testing::IsNull;
 using testing::NiceMock;
 using testing::Return;
+using testing::SetArgPointee;
 using testing::StrEq;
 
 namespace
@@ -92,28 +94,6 @@ BOOL open_thread_token_ok(const char *, int, const char *, HANDLE, DWORD, BOOL, 
     return TRUE;
 }
 
-/** GetTokenInformation() の mock の動作。TokenUser に S-1-5-18 を設定して TRUE を返す。 */
-BOOL get_token_user(const char *, int, const char *, HANDLE, TOKEN_INFORMATION_CLASS, LPVOID info, DWORD, PDWORD)
-{
-    TOKEN_USER *user = static_cast<TOKEN_USER *>(info);
-
-    user->User.Sid = const_cast<BYTE *>(kSystemSid);
-    user->User.Attributes = 0U;
-
-    return TRUE;
-}
-
-/** GetTokenInformation() の mock の動作。TokenPrimaryGroup に S-1-5-21-1-2-3-513 を設定して TRUE を返す。 */
-BOOL get_token_primary_group(const char *, int, const char *, HANDLE, TOKEN_INFORMATION_CLASS, LPVOID info, DWORD,
-                             PDWORD)
-{
-    TOKEN_PRIMARY_GROUP *group = static_cast<TOKEN_PRIMARY_GROUP *>(info);
-
-    group->PrimaryGroup = const_cast<BYTE *>(kDomainGroupSid);
-
-    return TRUE;
-}
-
 /**
  *  LookupAccountNameW() の mock の動作。SID、ドメイン名、種別を設定して TRUE を返す。
  *  実機と同じく、成功したときは SID の容量 (sid_size) を更新しない。
@@ -165,10 +145,10 @@ TEST(accountWindowsTest, get_current_reads_user_from_process_token_for_real)
         .WillOnce(Invoke(open_process_token_ok));
     // [Pre-Assert確認_正常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
-    // [Pre-Assert確認_正常系] - GetTokenInformation() が TokenUser を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から、S-1-5-18 の TOKEN_USER を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kProcessToken, TokenUser, _, _, _))
-        .WillOnce(Invoke(get_token_user));
+    // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-18 の識別子を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - kProcessToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kProcessToken)).WillOnce(Return(TRUE));
@@ -207,10 +187,10 @@ TEST(accountWindowsTest, get_current_reads_group_from_process_token_for_real)
         .WillOnce(Invoke(open_process_token_ok));
     // [Pre-Assert確認_正常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
-    // [Pre-Assert確認_正常系] - GetTokenInformation() が TokenPrimaryGroup を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から、S-1-5-21-1-2-3-513 の TOKEN_PRIMARY_GROUP を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kProcessToken, TokenPrimaryGroup, _, _, _))
-        .WillOnce(Invoke(get_token_primary_group));
+    // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_GROUP を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-21-1-2-3-513 の識別子を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_GROUP, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - kProcessToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kProcessToken)).WillOnce(Return(TRUE));
@@ -249,10 +229,10 @@ TEST(accountWindowsTest, get_current_uses_thread_token_for_effective)
         .WillOnce(Invoke(open_thread_token_ok));
     // [Pre-Assert確認_正常系] - OpenProcessToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
-    // [Pre-Assert確認_正常系] - GetTokenInformation() が TokenUser を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から、S-1-5-18 の TOKEN_USER を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kThreadToken, TokenUser, _, _, _))
-        .WillOnce(Invoke(get_token_user));
+    // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kThreadToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-18 の識別子を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kThreadToken, CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - kThreadToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kThreadToken)).WillOnce(Return(TRUE));
@@ -295,10 +275,10 @@ TEST(accountWindowsTest, get_current_falls_back_to_process_token_when_thread_has
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
         .WillOnce(Invoke(open_process_token_ok));
-    // [Pre-Assert確認_正常系] - GetTokenInformation() が TokenUser を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から、S-1-5-18 の TOKEN_USER を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kProcessToken, TokenUser, _, _, _))
-        .WillOnce(Invoke(get_token_user));
+    // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-18 の識別子を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - kProcessToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kProcessToken)).WillOnce(Return(TRUE));
@@ -393,8 +373,8 @@ TEST(accountWindowsTest, get_current_fails_when_open_process_token_fails)
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
 
-// GetTokenInformation() が失敗した場合に失敗し、トークンを閉じることの確認
-TEST(accountWindowsTest, get_current_closes_token_when_get_token_information_fails)
+// トークンから識別子を取得できない場合に、その結果と詳細を返し、トークンを閉じることの確認
+TEST(accountWindowsTest, get_current_closes_token_when_reading_token_fails)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
@@ -402,20 +382,18 @@ TEST(accountWindowsTest, get_current_closes_token_when_get_token_information_fai
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
                           99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    const int expected_ret = cplat_internal_result_from_windows_error(
-        ERROR_ACCESS_DENIED); // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - OpenProcessToken() が TOKEN_QUERY を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
         .WillOnce(Invoke(open_process_token_ok));
-    // [Pre-Assert確認_異常系] - GetTokenInformation() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kProcessToken, TokenUser, _, _, _)).WillOnce(Return(FALSE));
-    // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、詳細を設定して CPLAT_ERR_PERMISSION_DENIED を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(DoAll(SetArgPointee<3>(cplat_error{CPLAT_ERROR_DOMAIN_WINDOWS, CPLAT_ERR_PERMISSION_DENIED,
+                                                     static_cast<unsigned long>(ERROR_ACCESS_DENIED)}),
+                        Return(CPLAT_ERR_PERMISSION_DENIED)));
     // [Pre-Assert確認_異常系] - kProcessToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kProcessToken)).WillOnce(Return(TRUE));
@@ -426,18 +404,19 @@ TEST(accountWindowsTest, get_current_closes_token_when_get_token_information_fai
         &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
 
     // Assert
-    // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED の既定の対応の結果コードであること。
-    EXPECT_EQ(expected_ret, actual_ret);
+    // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
-    EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが expected_ret であること。
+    // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, detail.result);
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
 
-// EFFECTIVE のスレッドのトークンで GetTokenInformation() が失敗した場合に、スレッドのトークンを閉じることの確認
-TEST(accountWindowsTest, get_current_closes_thread_token_when_get_token_information_fails)
+// EFFECTIVE のスレッドのトークンから識別子を取得できない場合に、スレッドのトークンを閉じることの確認
+TEST(accountWindowsTest, get_current_closes_thread_token_when_reading_token_fails)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
@@ -445,21 +424,18 @@ TEST(accountWindowsTest, get_current_closes_thread_token_when_get_token_informat
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
                           99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    const int expected_ret = cplat_internal_result_from_windows_error(
-        ERROR_ACCESS_DENIED); // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - OpenThreadToken() が TOKEN_QUERY と TRUE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から、スレッドのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), TRUE, _))
         .WillOnce(Invoke(open_thread_token_ok));
-    // [Pre-Assert確認_異常系] - GetTokenInformation() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から FALSE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, kThreadToken, TokenPrimaryGroup, _, _, _))
-        .WillOnce(Return(FALSE));
-    // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+    // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_token() が、kThreadToken と CPLAT_ACCOUNT_KIND_GROUP を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、詳細を設定して CPLAT_ERR_PERMISSION_DENIED を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kThreadToken, CPLAT_ACCOUNT_KIND_GROUP, _, _))
+        .WillOnce(DoAll(SetArgPointee<3>(cplat_error{CPLAT_ERROR_DOMAIN_WINDOWS, CPLAT_ERR_PERMISSION_DENIED,
+                                                     static_cast<unsigned long>(ERROR_ACCESS_DENIED)}),
+                        Return(CPLAT_ERR_PERMISSION_DENIED)));
     // [Pre-Assert確認_異常系] - kThreadToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kThreadToken)).WillOnce(Return(TRUE));
@@ -470,12 +446,13 @@ TEST(accountWindowsTest, get_current_closes_thread_token_when_get_token_informat
         &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
 
     // Assert
-    // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED の既定の対応の結果コードであること。
-    EXPECT_EQ(expected_ret, actual_ret);
+    // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
-    EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが expected_ret であること。
+    // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, detail.result);
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
@@ -657,7 +634,7 @@ TEST(accountWindowsTest, lookup_name_returns_unknown_when_sid_is_invalid)
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
     cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};               // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+                          99UL};             // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
     static const BYTE kInvalidSid[8] = {0U}; // [状態] - 版が 0 の不正な形の SID を用意する。
 
     // Pre-Assert

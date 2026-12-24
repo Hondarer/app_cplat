@@ -66,6 +66,7 @@ static_assert(CPLAT_PROCESS_HANDOVER_EXTRA_SIZE == 49U, "コンソール引き�
 #if defined(PLATFORM_LINUX)
     #include <unistd.h>
 #elif defined(PLATFORM_WINDOWS)
+    #include <cplat/account/security_windows.h>
     #include <cplat/base/windows_sdk.h>
     #include <cplat/win32/win32.h>
     #include <shellapi.h>
@@ -146,16 +147,6 @@ static_assert(CPLAT_ELEVATED_PIPE_NAME_WCHAR_COUNT <= CPLAT_ELEVATED_PIPE_NAME_A
               "pipe name must fit within CreateNamedPipeW limit");
 
 /**
- *  @brief          名前付きパイプへ設定するアクセス許可です。
- */
-typedef struct elevated_pipe_security
-{
-    SECURITY_ATTRIBUTES attributes; /**< CreateNamedPipeW() へ渡す属性です。descriptor を指します。 */
-    SECURITY_DESCRIPTOR descriptor; /**< dacl を持つセキュリティ記述子です。 */
-    PACL dacl;                      /**< 確保した DACL です。未確保の場合は NULL です。 */
-} elevated_pipe_security;
-
-/**
  *  @brief          昇格プロセスの出力を受け取る名前付きパイプ 1 本分の状態です。
  */
 typedef struct elevated_pipe_channel
@@ -232,19 +223,6 @@ static int generate_pipe_token(char *token_out, const size_t token_out_size);
  */
 static int build_pipe_name(wchar_t *pipe_name_out, const size_t pipe_name_cap, const char *token, const wchar_t *suffix,
                            const size_t suffix_chars_with_nul);
-
-/**
- *  @brief          名前付きパイプに設定する DACL と SECURITY_ATTRIBUTES を破棄します。
- *  @param[in,out]  sec 破棄するアクセス許可です。
- */
-static void dispose_pipe_security(elevated_pipe_security *sec);
-
-/**
- *  @brief          LocalSystem、Administrators、呼び出し元ユーザーへ許可を与える DACL を構築します。
- *  @param[out]     sec      構築したアクセス許可の格納先です。
- *  @return         成功した場合は 0、失敗した場合は -1 を返します。
- */
-static int init_pipe_security(elevated_pipe_security *sec);
 
 /**
  *  @brief          重複 I/O の取り消しと完了待機を行ってから、パイプとイベントを閉じます。
@@ -1125,7 +1103,7 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
 #if defined(PLATFORM_WINDOWS)
     {
         cplat_elevated_process_output_fn effective_output_fn;
-        elevated_pipe_security pipe_security;
+        cplat_internal_security pipe_security;
         elevated_pipe_channel stdout_ch;
         elevated_pipe_channel stderr_ch;
         char token[CPLAT_ELEVATED_PIPE_TOKEN_SIZE];
@@ -1190,7 +1168,7 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
          * Administrators グループへ書き込みを許可する。
          * see: https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights
          */
-        if (init_pipe_security(&pipe_security) != 0)
+        if (cplat_internal_security_init_elevated_output_pipe(&pipe_security, NULL) != CPLAT_OK)
         {
             *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
@@ -1210,7 +1188,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
         if (init_pipe_channel(&stdout_ch, CPLAT_ELEVATED_PROCESS_STREAM_STDOUT, stdout_pipe_name,
                               &pipe_security.attributes) != 0)
         {
-            dispose_pipe_security(&pipe_security);
             *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
@@ -1219,12 +1196,9 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
                               &pipe_security.attributes) != 0)
         {
             cancel_and_close_pipe_channel(&stdout_ch);
-            dispose_pipe_security(&pipe_security);
             *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
-
-        dispose_pipe_security(&pipe_security);
 
         base_arguments = "";
         separator = "";
@@ -1707,114 +1681,6 @@ static int build_pipe_name(wchar_t *pipe_name_out, const size_t pipe_name_cap, c
     }
 
     memcpy(pipe_name_out + pos, suffix, suffix_chars_with_nul * sizeof(wchar_t));
-
-    return 0;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static void dispose_pipe_security(elevated_pipe_security *sec)
-{
-    if (sec->dacl != NULL)
-    {
-        cplat_free(sec->dacl);
-        sec->dacl = NULL;
-    }
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static int init_pipe_security(elevated_pipe_security *sec)
-{
-    BYTE system_sid_buf[SECURITY_MAX_SID_SIZE];
-    BYTE admins_sid_buf[SECURITY_MAX_SID_SIZE];
-    DWORD system_sid_size = (DWORD)sizeof(system_sid_buf);
-    DWORD admins_sid_size = (DWORD)sizeof(admins_sid_buf);
-    HANDLE token = NULL;
-    DWORD user_info_size = 0;
-    TOKEN_USER *user_info = NULL;
-    PSID system_sid = (PSID)system_sid_buf;
-    PSID admins_sid = (PSID)admins_sid_buf;
-    PSID user_sid;
-    DWORD acl_size;
-    PACL dacl;
-
-    ZeroMemory(sec, sizeof(*sec));
-
-    if (!CreateWellKnownSid(WinLocalSystemSid, NULL, system_sid, &system_sid_size) ||
-        !CreateWellKnownSid(WinBuiltinAdministratorsSid, NULL, admins_sid, &admins_sid_size))
-    {
-        return -1;
-    }
-
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
-    {
-        return -1;
-    }
-
-    if (GetTokenInformation(token, TokenUser, NULL, 0, &user_info_size) ||
-        GetLastError() != ERROR_INSUFFICIENT_BUFFER || user_info_size == 0)
-    {
-        (void)CloseHandle(token); /* TokenUser サイズ取得の失敗の後始末のため、戻り値は明示的に破棄する */
-        return -1;
-    }
-
-    user_info = (TOKEN_USER *)cplat_malloc((size_t)user_info_size);
-    if (user_info == NULL)
-    {
-        (void)CloseHandle(token); /* メモリ確保失敗の後始末のため、戻り値は明示的に破棄する */
-        return -1;
-    }
-
-    if (!GetTokenInformation(token, TokenUser, user_info, user_info_size, &user_info_size))
-    {
-        cplat_free(user_info);
-        (void)CloseHandle(token); /* TokenUser 取得失敗の後始末のため、戻り値は明示的に破棄する */
-        return -1;
-    }
-
-    (void)CloseHandle(token); /* SID の取得を終えた後の解放で結果が変わらないため、戻り値は明示的に破棄する */
-
-    user_sid = user_info->User.Sid;
-    if (user_sid == NULL || !IsValidSid(user_sid))
-    {
-        cplat_free(user_info);
-        return -1;
-    }
-
-    acl_size = (DWORD)sizeof(ACL) + (3U * ((DWORD)sizeof(ACCESS_ALLOWED_ACE) - (DWORD)sizeof(DWORD))) +
-               GetLengthSid(system_sid) + GetLengthSid(admins_sid) + GetLengthSid(user_sid);
-    dacl = (PACL)cplat_malloc((size_t)acl_size);
-    if (dacl == NULL)
-    {
-        cplat_free(user_info);
-        return -1;
-    }
-
-    /*
-     * 昇格プロセスは、パイプを GENERIC_WRITE で開く。CreateFileW() は、指定に加えて FILE_READ_ATTRIBUTES も要求する。
-     * FILE_GENERIC_WRITE は FILE_READ_ATTRIBUTES を含まないため、両方を許可する。
-     * パイプの内容を読む権利 (FILE_READ_DATA) は与えない。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
-     * see: https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights
-     */
-    if (!InitializeAcl(dacl, acl_size, ACL_REVISION) ||
-        !AddAccessAllowedAce(dacl, ACL_REVISION, GENERIC_ALL, system_sid) ||
-        !AddAccessAllowedAce(dacl, ACL_REVISION, FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES, admins_sid) ||
-        !AddAccessAllowedAce(dacl, ACL_REVISION, GENERIC_ALL, user_sid) ||
-        !InitializeSecurityDescriptor(&sec->descriptor, SECURITY_DESCRIPTOR_REVISION) ||
-        !SetSecurityDescriptorDacl(&sec->descriptor, TRUE, dacl, FALSE))
-    {
-        cplat_free(dacl);
-        cplat_free(user_info);
-        return -1;
-    }
-
-    cplat_free(user_info);
-    sec->dacl = dacl;
-    sec->attributes.nLength = (DWORD)sizeof(sec->attributes);
-    sec->attributes.lpSecurityDescriptor = &sec->descriptor;
-    sec->attributes.bInheritHandle = FALSE;
 
     return 0;
 }

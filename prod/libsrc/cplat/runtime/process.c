@@ -60,6 +60,7 @@
 
 extern char **environ;
 #elif defined(PLATFORM_WINDOWS)
+    #include <cplat/account/security_windows.h>
     #include <cplat/base/windows_sdk.h>
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/memory_lock.h>
@@ -220,13 +221,6 @@ struct process_user_profile
 {
     HANDLE token;   /* 複製したトークン。読み込んでいない場合は NULL */
     HANDLE profile; /* LoadUserProfileW が返したプロファイル。読み込んでいない場合は NULL */
-};
-
-/** @brief TokenUser の問い合わせ結果を受ける領域です。SID の実体を同じ領域の後ろに収めます。 */
-union process_token_user_buffer
-{
-    TOKEN_USER user;
-    BYTE bytes[sizeof(TOKEN_USER) + sizeof(void *) + SECURITY_MAX_SID_SIZE];
 };
 
 /** @brief 資格情報の名前を分解し、UTF-16 へ変換した結果です。文字列は cplat_free() で解放します。 */
@@ -691,7 +685,7 @@ static int build_user_environment_block(const cplat_account_token *token, char *
  *  @param[out]     detail_out  エラー詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
- *  `GetTokenInformation(TokenUser)` と `LookupAccountSidW` で得たユーザー名を指定して `LoadUserProfileW` を呼び、
+ *  トークンのユーザーの SID から `LookupAccountSidW` で得たユーザー名を指定して `LoadUserProfileW` を呼び、
  *  `DuplicateHandle` で複製したトークンとプロファイルを保持します。失敗した場合は、読み込んだプロファイルを解放します。
  */
 static int load_user_profile(const cplat_account_token *token, struct process_user_profile *profile_out,
@@ -3203,10 +3197,9 @@ static int build_user_environment_block(const cplat_account_token *token, char *
 static int load_user_profile(const cplat_account_token *token, struct process_user_profile *profile_out,
                              cplat_error *detail_out)
 {
-    union process_token_user_buffer buffer;
+    cplat_account_id user;
     wchar_t user_name[PROCESS_ACCOUNT_NAME_WCHAR_COUNT];
     wchar_t domain_name[PROCESS_ACCOUNT_NAME_WCHAR_COUNT];
-    DWORD returned_size = 0U;
     DWORD user_name_size = PROCESS_ACCOUNT_NAME_WCHAR_COUNT;
     DWORD domain_name_size = PROCESS_ACCOUNT_NAME_WCHAR_COUNT;
     DWORD error_code;
@@ -3214,16 +3207,18 @@ static int load_user_profile(const cplat_account_token *token, struct process_us
     PROFILEINFOW info = {0};
     HANDLE current;
     HANDLE duplicated = NULL;
+    int ret;
 
     profile_out->token = NULL;
     profile_out->profile = NULL;
 
-    if (!GetTokenInformation(token->handle, TokenUser, &buffer, (DWORD)sizeof(buffer), &returned_size))
+    ret = cplat_internal_account_id_from_token(token->handle, CPLAT_ACCOUNT_KIND_USER, &user, detail_out);
+    if (ret != CPLAT_OK)
     {
-        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+        return ret;
     }
 
-    if (!LookupAccountSidW(NULL, buffer.user.User.Sid, user_name, &user_name_size, domain_name, &domain_name_size,
+    if (!LookupAccountSidW(NULL, (PSID)user.value, user_name, &user_name_size, domain_name, &domain_name_size,
                            &name_use))
     {
         return cplat_internal_error_report_windows_error(detail_out, GetLastError());

@@ -786,6 +786,14 @@ MOCK_CPLAT_LINK_IMPL(cplat_tracer_call_next_hook)
 // cplat/account/account_token_windows.h
 MOCK_CPLAT_LINK_IMPL(cplat_account_token_windows_logon)
 
+// cplat/account/security_windows.h (内部関数・hidden 可視性のため実関数への既定委譲なし)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_account_id_from_token)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_account_id_from_process)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_security_init_owner_only_file)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_security_init_owner_only_pipe)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_security_init_elevated_output_pipe)
+MOCK_CPLAT_LINK_IMPL(cplat_internal_security_verify_owner_only)
+
 // cplat/crt/wchar_conv.h
 MOCK_CPLAT_LINK_IMPL(cplat_utf8_to_wpath)
 MOCK_CPLAT_LINK_IMPL(cplat_utf8_to_wstr)
@@ -921,6 +929,12 @@ struct prompt_platform_context;
 #endif
 #if defined(PLATFORM_WINDOWS)
     #include <cplat/account/account_token_windows.h>
+    #if __has_include(<cplat/account/security_windows.h>)
+        #include <cplat/account/security_windows.h>
+    #else
+/* 他 app のビルドでは app/cplat/prod/include_internal が探索パスに入らないため前方宣言で受ける。 */
+typedef struct cplat_internal_security cplat_internal_security;
+    #endif
     #include <cplat/crt/wchar_conv.h>
     #include <cplat/runtime/process_priority_windows.h>
     #include <cplat/runtime/process_windows.h>
@@ -3205,6 +3219,16 @@ class Mock_cplat
     // cplat/account/account_token_windows.h
     MOCK_METHOD(int, cplat_account_token_windows_logon,
                 (const char *, const char *, cplat_account_token **, cplat_error *));
+
+    // cplat/account/security_windows.h (内部関数・hidden 可視性のため実関数への既定委譲なし。
+    // 保護の設定と確認の漏れが成功に見えないよう、動作を設定しない場合は失敗を返す)
+    MOCK_METHOD(int, cplat_internal_account_id_from_token,
+                (HANDLE, cplat_account_kind, cplat_account_id *, cplat_error *));
+    MOCK_METHOD(int, cplat_internal_account_id_from_process, (cplat_account_id *, cplat_error *));
+    MOCK_METHOD(int, cplat_internal_security_init_owner_only_file, (cplat_internal_security *, int, cplat_error *));
+    MOCK_METHOD(int, cplat_internal_security_init_owner_only_pipe, (cplat_internal_security *, cplat_error *));
+    MOCK_METHOD(int, cplat_internal_security_init_elevated_output_pipe, (cplat_internal_security *, cplat_error *));
+    MOCK_METHOD(int, cplat_internal_security_verify_owner_only, (HANDLE, int, cplat_error *));
 
     // cplat/crt/wchar_conv.h
     MOCK_METHOD(int, cplat_utf8_to_wpath, (wchar_t *, size_t, size_t *, const char *));

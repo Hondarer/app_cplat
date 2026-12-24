@@ -2,8 +2,11 @@
 # 統合テストはカバレッジの充足を目的としないため TEST_SRCS を宣言しない
 # 各ソースのカバレッジは対応する単体テストが担う
 # process.c が終了要求の中継の内部関数 (cplat_internal_shutdown_relay_*) を呼ぶため、shutdown.c も取り込む
+# file.c と process.c が Windows の所有者限定とトークンの内部関数を呼ぶため、account_security_windows.c と account_id.c も取り込む
 # see: framework/testfw/docs/how-to-test.md の「統合テストは TEST_SRCS を宣言しない」
 ADD_SRCS := \
+    $(MYAPP_DIR)/prod/libsrc/cplat/account/account_id.c \
+    $(MYAPP_DIR)/prod/libsrc/cplat/account/account_security_windows.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/crt/native_path.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/trace/tracer.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/runtime/process.c \

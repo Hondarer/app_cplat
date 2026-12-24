@@ -4,7 +4,6 @@
     // testfw.h が using namespace std; を行う前に Windows SDK の rpcndr.h (byte typedef) を取り込む。
     #include <cplat/base/windows_sdk.h>
     #include <shellapi.h>
-    #include <aclapi.h>
 #endif /* PLATFORM_WINDOWS */
 
 #include <testfw.h>
@@ -364,10 +363,10 @@ void setup_attach_output_pipes_mocks(Mock_windows &mock_windows, Mock_stdio &moc
 // [サブ手順終了]
 
 // [サブ手順 名前=elevatedProcessTest.setup_run_piped_base_mocks]
-// 未昇格・対話セッションの状態と、TokenUser の実委譲および偽プロセス破棄を設定する。
+// 未昇格・対話セッションの状態と、パイプのセキュリティ属性の組み立ておよび偽プロセス破棄を設定する。
 void setup_run_piped_base_mocks(Mock_cplat &mock_cplat, Mock_windows &mock_windows)
 {
-    // [状態] - GetTokenInformation() は TokenElevation で未昇格 (0) を返し、TokenUser 等は実物へ委譲するように既定動作を設定する。
+    // [状態] - GetTokenInformation() は TokenElevation で未昇格 (0) を返し、ほかは実物へ委譲するように既定動作を設定する。
     ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
         .WillByDefault(
             [](const char *file, const int line, const char *func, HANDLE token_handle,
@@ -392,6 +391,15 @@ void setup_run_piped_base_mocks(Mock_cplat &mock_cplat, Mock_windows &mock_windo
     ON_CALL(mock_windows, ProcessIdToSessionId(_, _, _, _, _)).WillByDefault(DoAll(SetArgPointee<4>(1U), Return(TRUE)));
     // [状態] - リンク用の fake ポインターを解放しないよう、cplat_process_dispose() を無効化する既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_dispose(_)).WillByDefault(Return());
+    // [状態] - cplat_internal_security_init_elevated_output_pipe() から、OS の既定の保護を指す属性を設定して CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_internal_security_init_elevated_output_pipe(_, _))
+        .WillByDefault(
+            [](cplat_internal_security *security, cplat_error *) -> int
+            {
+                std::memset(security, 0, sizeof(*security));
+                security->attributes.nLength = static_cast<DWORD>(sizeof(security->attributes));
+                return CPLAT_OK;
+            });
 }
 // [サブ手順終了]
 
@@ -1402,8 +1410,9 @@ TEST(elevatedProcessTest, run_piped_fails_when_random_bytes_cannot_be_generated)
     EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
 }
 
-// 名前付きパイプに BUILTIN\Administrators への書き込み許可 DACL が設定されることの確認
-TEST(elevatedProcessTest, run_piped_grants_write_access_to_administrators)
+// 2 つの出力パイプを、昇格した子プロセス向けのセキュリティ属性で作成することの確認
+// (属性が許可する主体と権利は、account/accountSecurityWindowsTest で確認する)
+TEST(elevatedProcessTest, run_piped_creates_pipes_with_elevated_output_security)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
@@ -1411,73 +1420,53 @@ TEST(elevatedProcessTest, run_piped_grants_write_access_to_administrators)
     NiceMock<Mock_shellapi> mock_shellapi;
     // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
     setup_run_piped_base_mocks(mock_cplat, mock_windows);
-    bool has_admin_write_ace = false;
+    LPSECURITY_ATTRIBUTES built_attributes = nullptr;
+    std::vector<LPSECURITY_ATTRIBUTES> passed_attributes;
     int exit_code = -1;
     int handled = 0;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_internal_security_init_elevated_output_pipe() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_security_init_elevated_output_pipe() から、属性の位置を記録し、OS の既定の保護を指す属性を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_security_init_elevated_output_pipe(_, _))
+        .WillOnce(
+            [&built_attributes](cplat_internal_security *security, cplat_error *) -> int
+            {
+                std::memset(security, 0, sizeof(*security));
+                security->attributes.nLength = static_cast<DWORD>(sizeof(security->attributes));
+                built_attributes = &security->attributes;
+                return CPLAT_OK;
+            });
+    // [Pre-Assert確認_正常系] - CreateNamedPipeW() が 2 回呼び出されること。
+    // [Pre-Assert手順] - CreateNamedPipeW() から、受け取った属性の位置を記録し、実物へ委譲する。
+    EXPECT_CALL(mock_windows, CreateNamedPipeW(_, _, _, _, _, _, _, _, _, _, _))
+        .Times(2)
+        .WillRepeatedly(
+            [&passed_attributes](const char *file, const int line, const char *func, LPCWSTR name, DWORD open_mode,
+                                 DWORD pipe_mode, DWORD max_instances, DWORD out_size, DWORD in_size, DWORD timeout,
+                                 LPSECURITY_ATTRIBUTES attributes) -> HANDLE
+            {
+                passed_attributes.push_back(attributes);
+                return delegate_real_CreateNamedPipeW(file, line, func, name, open_mode, pipe_mode, max_instances,
+                                                      out_size, in_size, timeout, attributes);
+            });
     // [Pre-Assert確認_正常系] - ShellExecuteExW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - パイプを開いて GetSecurityInfo() で DACL を検証する。
+    // [Pre-Assert手順] - ShellExecuteExW() から、2 本のパイプを開いて閉じ、TRUE を返す。
     EXPECT_CALL(mock_shellapi, ShellExecuteExW(_, _, _, _))
         .WillOnce(
-            [&has_admin_write_ace](const char *, const int, const char *, SHELLEXECUTEINFOW *exec_info) -> BOOL
+            [](const char *, const int, const char *, SHELLEXECUTEINFOW *exec_info) -> BOOL
             {
                 exec_info->hProcess = ::GetCurrentProcess();
                 const std::wstring token = extract_pipe_token_from_wide_params(exec_info->lpParameters);
-                const std::wstring out_name = L"\\\\.\\pipe\\cplat-elevated-" + token + L"-out";
-                const std::wstring err_name = L"\\\\.\\pipe\\cplat-elevated-" + token + L"-err";
-
-                HANDLE out_pipe = ::CreateFileW(out_name.c_str(), GENERIC_WRITE | READ_CONTROL, 0, nullptr,
-                                                OPEN_EXISTING, SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS, nullptr);
-                HANDLE err_pipe = ::CreateFileW(err_name.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                for (const wchar_t *suffix : {L"-out", L"-err"})
+                {
+                    const std::wstring name = L"\\\\.\\pipe\\cplat-elevated-" + token + suffix;
+                    HANDLE pipe = ::CreateFileW(name.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
                                                 SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS, nullptr);
-                if (out_pipe != INVALID_HANDLE_VALUE)
-                {
-                    PACL dacl = nullptr;
-                    PSECURITY_DESCRIPTOR sd = nullptr;
-                    if (::GetSecurityInfo(out_pipe, SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr,
-                                          &dacl, nullptr, &sd) == ERROR_SUCCESS &&
-                        dacl != nullptr)
+                    if (pipe != INVALID_HANDLE_VALUE)
                     {
-                        BYTE admins_sid_buf[SECURITY_MAX_SID_SIZE];
-                        DWORD admins_sid_size = static_cast<DWORD>(sizeof(admins_sid_buf));
-                        if (::CreateWellKnownSid(WinBuiltinAdministratorsSid, nullptr,
-                                                 static_cast<PSID>(admins_sid_buf), &admins_sid_size))
-                        {
-                            ACL_SIZE_INFORMATION acl_info = {};
-                            if (::GetAclInformation(dacl, &acl_info, sizeof(acl_info), AclSizeInformation))
-                            {
-                                for (DWORD i = 0; i < acl_info.AceCount; i++)
-                                {
-                                    LPVOID ace_ptr = nullptr;
-                                    if (::GetAce(dacl, i, &ace_ptr))
-                                    {
-                                        const auto *header = static_cast<const ACE_HEADER *>(ace_ptr);
-                                        if (header->AceType == ACCESS_ALLOWED_ACE_TYPE)
-                                        {
-                                            const auto *allowed = static_cast<const ACCESS_ALLOWED_ACE *>(ace_ptr);
-                                            const PSID ace_sid =
-                                                reinterpret_cast<PSID>(const_cast<DWORD *>(&allowed->SidStart));
-                                            if (::EqualSid(ace_sid, static_cast<PSID>(admins_sid_buf)) &&
-                                                allowed->Mask == (FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES))
-                                            {
-                                                has_admin_write_ace = true;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        ::CloseHandle(pipe);
                     }
-                    if (sd != nullptr)
-                    {
-                        ::LocalFree(sd);
-                    }
-                    ::CloseHandle(out_pipe);
-                }
-                if (err_pipe != INVALID_HANDLE_VALUE)
-                {
-                    ::CloseHandle(err_pipe);
                 }
                 return TRUE;
             });
@@ -1490,14 +1479,48 @@ TEST(elevatedProcessTest, run_piped_grants_write_access_to_administrators)
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, nullptr, nullptr, &exit_code,
-        &handled); // [手順] - DACL を検証する状態で cplat_elevated_process_run_piped() を呼び出す。
+        nullptr, nullptr, nullptr, &exit_code, &handled); // [手順] - cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
-    // [確認_正常系] - BUILTIN\Administrators へ、書き込みと属性の読み取りだけを許可する ACE があること。
-    EXPECT_TRUE(has_admin_write_ace);
+    ASSERT_NE(nullptr, built_attributes); // [確認_正常系] - 属性が組み立てられたこと。
+    // [確認_正常系] - 2 本のパイプの作成に、組み立てた属性が渡されること。
+    EXPECT_EQ((std::vector<LPSECURITY_ATTRIBUTES>{built_attributes, built_attributes}), passed_attributes);
+}
+
+// パイプのセキュリティ属性を組み立てられない場合に、パイプを作成せず、昇格プロセスを起動しないことの確認
+TEST(elevatedProcessTest, run_piped_fails_without_creating_pipe_when_security_fails)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_shellapi> mock_shellapi;
+    // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
+    setup_run_piped_base_mocks(mock_cplat, mock_windows);
+    int exit_code = -1;
+    int handled = -1;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_internal_security_init_elevated_output_pipe() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_security_init_elevated_output_pipe() から CPLAT_ERR_PERMISSION_DENIED を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_security_init_elevated_output_pipe(_, _))
+        .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
+    EXPECT_CALL(mock_windows, CreateNamedPipeW(_, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - CreateNamedPipeW() が呼び出されないこと。
+    EXPECT_CALL(mock_shellapi, ShellExecuteExW(_, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - ShellExecuteExW() が呼び出されないこと。
+
+    // Act
+    int actual_ret = cplat_elevated_process_run_piped(
+        nullptr, nullptr, nullptr, &exit_code,
+        &handled); // [手順] - 属性を組み立てられない状態で cplat_elevated_process_run_piped() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_EQ(0, handled);              // [確認_異常系] - handled が 0 であること。
 }
 
 // 起動した昇格プロセス以外の PID からのパイプ接続を拒否することの確認

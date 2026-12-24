@@ -46,6 +46,7 @@ using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
 using testing::StrEq;
+using testing::Truly;
 
 #if defined(PLATFORM_LINUX)
     #include <mock_grp.h>
@@ -3643,6 +3644,18 @@ static BOOL fill_process_information(LPPROCESS_INFORMATION info, HANDLE process_
     return TRUE;
 }
 
+/** S-1-5-21-1-2-3-<rid> の USER の識別子を作ります (テストの補助。確認は含みません)。 */
+static cplat_account_id make_user_id(uint8_t rid)
+{
+    const uint8_t sid[] = {1U, 5U, 0U, 0U, 0U, 0U, 0U, 5U, 21U, 0U, 0U,  0U, 1U, 0U,
+                           0U, 0U, 2U, 0U, 0U, 0U, 3U, 0U, 0U,  0U, rid, 0U, 0U, 0U};
+    cplat_account_id id = {};
+
+    (void)cplat_internal_account_id_from_sid_bytes(sid, sizeof(sid), CPLAT_ACCOUNT_KIND_USER, &id);
+
+    return id;
+}
+
 /** 環境変数ブロックを、項目の一覧へ分けます (テストの補助。確認は含みません)。 */
 static std::vector<std::wstring> split_environment_block(LPVOID block)
 {
@@ -5223,7 +5236,7 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
     HANDLE profile_handle = reinterpret_cast<HANDLE>(0x302);
     HANDLE process_handle = reinterpret_cast<HANDLE>(0x826);
     HANDLE thread_handle = reinterpret_cast<HANDLE>(0x827);
-    PSID fake_sid = reinterpret_cast<PSID>(0x700);
+    const cplat_account_id token_user = make_user_id(102U); // [状態] - S-1-5-21-1-2-3-102 の USER の識別子を作る。
     wchar_t user_block[] = L"USERVAR=user\0SHARED=base\0";
     DWORD profile_info_size = 0U;
     std::wstring profile_user_name;
@@ -5241,19 +5254,16 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
     options.identity.token = &token;
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - GetTokenInformation() がトークンのハンドルと TokenUser を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - GetTokenInformation() から、SID を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, GetTokenInformation(_, _, _, token_handle, TokenUser, _, _, _))
-        .WillOnce(
-            [fake_sid](const char *, const int, const char *, HANDLE, TOKEN_INFORMATION_CLASS, LPVOID information,
-                       DWORD, PDWORD)
-            {
-                static_cast<TOKEN_USER *>(information)->User.Sid = fake_sid;
-                return TRUE;
-            });
-    // [Pre-Assert確認_正常系] - LookupAccountSidW() が SID を指定して 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、起動対象のトークンのハンドルと CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-21-1-2-3-102 の識別子を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(token_handle, CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(token_user), Return(CPLAT_OK)));
+    // [Pre-Assert確認_正常系] - LookupAccountSidW() が、起動対象のユーザーの SID を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountSidW() から、ユーザー名 profile-user を設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, fake_sid, _, _, _, _, _))
+    EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _,
+                                                Truly([&token_user](PSID sid)
+                                                      { return EqualSid(sid, (PSID)token_user.value) != FALSE; }),
+                                                _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size, LPWSTR, LPDWORD,
                PSID_NAME_USE)
@@ -5362,8 +5372,9 @@ TEST(processTest, TokenStartReleasesProfileWhenCreateProcessFails)
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
     options.identity.token = &token;
-    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_internal_account_id_from_token(_, _, _, _))
+        .WillByDefault(DoAll(SetArgPointee<2>(make_user_id(102U)),
+                             Return(CPLAT_OK))); // [状態] - トークンのユーザーの取得を成功させる。
     ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
     ON_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _))
@@ -5441,8 +5452,9 @@ TEST(processTest, TokenFallbackUnloadsProfileAndUsesLogonWithProfile)
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
     options.identity.token = &token;
-    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_internal_account_id_from_token(_, _, _, _))
+        .WillByDefault(DoAll(SetArgPointee<2>(make_user_id(102U)),
+                             Return(CPLAT_OK))); // [状態] - トークンのユーザーの取得を成功させる。
     ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
     ON_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _))
@@ -5528,8 +5540,9 @@ TEST(processTest, TokenStartReportsProfileLoadFailures)
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
     options.identity.token = &token;
-    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - GetTokenInformation() から TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_internal_account_id_from_token(_, _, _, _))
+        .WillByDefault(DoAll(SetArgPointee<2>(make_user_id(102U)),
+                             Return(CPLAT_OK))); // [状態] - トークンのユーザーの取得を成功させる。
     ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
         .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
 
@@ -5584,6 +5597,51 @@ TEST(processTest, TokenStartReportsProfileLoadFailures)
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, duplicate_result);
     // [確認_異常系] - 環境の作成の失敗を、既定の対応の CPLAT_ERR_INVALID_ARGUMENT で返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, environment_result);
+    EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
+}
+
+// 起動対象のトークンからユーザーを取得できない場合に、プロファイルを読み込まずに失敗を返すことの確認
+TEST(processTest, TokenStartFailsWhenTokenUserIsUnavailable)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_userenv> mock_userenv;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_account_token token = {};
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    HANDLE token_handle = reinterpret_cast<HANDLE>(0x300);
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x928));
+    token.handle = token_handle;
+    options.argv = argv;
+    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
+    options.identity.token = &token;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_token() が、起動対象のトークンのハンドルと CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_account_id_from_token() から CPLAT_ERR_PERMISSION_DENIED を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(token_handle, CPLAT_ACCOUNT_KIND_USER, _, _))
+        .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
+    EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
+    EXPECT_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - LoadUserProfileW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が呼び出されないこと。
+
+    // Act
+    int result = cplat_process_start(
+        &options, &process); // [手順] - トークンのユーザーを取得できない状態で、フラグありの TOKEN を起動する。
+
+    // Assert
+    // [確認_異常系] - cplat_process_start() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, result);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
 }
 
