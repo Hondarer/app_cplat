@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-24 14:04:40 JST
+最終更新日時: 2026-12-24 16:43:01 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` (BL-002、BL-003、および採否確認対象の BL-020)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P08、P09、P10)。いずれも削除されている場合があります。
@@ -44,14 +44,14 @@
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート。2026-12-20 18:39 に承認)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後、`261220-cplat-ipc-test-completion`、`261220-cplat-fork-child-contract`、`261220-cplat-account-pam-verification` の順の実装の完了後。LADR-006、LADR-007)
     - ✅ 4.1. 先行 4 案件の完了と、重なるファイル (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`、両ライブラリの `exportTest`、`processTest`、`docs/functional-spec/account.md`、`docs/api-cheatsheet.md` など) の反映状況の確認
-    - ⏸️ 4.2. 公開ヘッダー (`app/cplat/prod/include/cplat.h`、新設の `cplat/net/socket_linux.h` と `cplat/net/named_pipe_windows.h`、`cplat/sync/sync.h`、`cplat/ipc/ipc.h`) の作成・更新
-    - ⏸️ 4.3. `libcplat` の内部ヘッダーと実装 (新設の `security_windows.h`、`account_security_windows.c`、`named_pipe_windows.c`、`account_windows.c`、`account_token_windows.c`、`socket_linux.c`、`file.c`、`elevated_process.c`、`process.c`、`sync_descriptor.h`、`sync_descriptor.c`、`sync_linux.c`、`sync_windows.c`、`trace_eventlog.c`、`trace_file.c`) の作成・更新
+    - 🔁️ 4.2. 公開ヘッダー (`app/cplat/prod/include/cplat.h`、新設の `cplat/net/socket_linux.h` と `cplat/net/named_pipe_windows.h`、`cplat/sync/sync.h`、`cplat/ipc/ipc.h`) の作成・更新
+    - 🔁️ 4.3. `libcplat` の内部ヘッダーと実装 (新設の `security_windows.h`、`account_security_windows.c`、`named_pipe_windows.c`、`account_windows.c`、`account_token_windows.c`、`socket_linux.c`、`file.c`、`elevated_process.c`、`process.c`、`sync_descriptor.h`、`sync_descriptor.c`、`sync_linux.c`、`sync_windows.c`、`trace_eventlog.c`、`trace_file.c`) の作成・更新
     - ⏸️ 4.4. `cplat_ipc` の内部処理と利用箇所 (`app/cplat/prod/libsrc/cplat_ipc/` の `ipc_endpoint.c`、`ipc_client.c`、`ipc_server.c`、`ipc_transport_unix_linux.c`、`ipc_transport_pipe_windows.c`、削除する `ipc_transport_unix_windows.c` と `ipc_win_security.c`、`app/cplat/prod/include_internal/cplat_ipc/`) の置き換え・整理
-    - ⏸️ 4.5. 利用側の変更 (`app/process-orchestration-sample/` の製品ソース、テスト、文書、`app/string-catalog-sample/` の `sample_filter_share_region.c` と `sampleFilterShareRegionClockTest.cc`)
-    - ⏸️ 4.6. エクスポート確認 (`app/cplat/test/src/libcplatTest/exportTest/exportTest.cc`、`libcplat_ipcTest/exportTest`) と `mock_cplat` (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`)、`stub_cplat/stub_sync_descriptor.c` の更新
-    - ⏸️ 4.7. 単体テストと結合テスト (最終仕様の「テストの追加と期待する結果」の各テスト。`syncTest`、`syncDescriptorTest`、`traceFileTest`、BL-020 の `accountIdTest`、新設の 3 ディレクトリ、IPC の各テスト) の更新
-    - ⏸️ 4.8. 正本ドキュメント (`app/cplat/docs/functional-spec/` の `account.md`、`crt.md`、`net.md`、`sync.md`、`ipc.md`、`docs/api-cheatsheet.md`、`docs/ipc-manual-verification.md` ほか) とコード コメントへの永続的知見の反映
-    - ⏸️ 4.9. 局所ビルドとテスト (最終仕様の表の 13 行)、`.warn` 確認、網羅計測 (Linux の `gcov`/`gcovr`、Windows の OpenCppCoverage と条件対応表・実機確認)、および `check_c_blank_lines.py` の確認
+    - 🔁️ 4.5. 利用側の変更 (`app/process-orchestration-sample/` の製品ソース、テスト、文書、`app/string-catalog-sample/` の `sample_filter_share_region.c` と `sampleFilterShareRegionClockTest.cc`)
+    - 🔁️ 4.6. エクスポート確認 (`app/cplat/test/src/libcplatTest/exportTest/exportTest.cc`、`libcplat_ipcTest/exportTest`) と `mock_cplat` (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`)、`stub_cplat/stub_sync_descriptor.c` の更新
+    - 🔁️ 4.7. 単体テストと結合テスト (最終仕様の「テストの追加と期待する結果」の各テスト。`syncTest`、`syncDescriptorTest`、`traceFileTest`、BL-020 の `accountIdTest`、新設の 3 ディレクトリ、IPC の各テスト) の更新
+    - 🔁️ 4.8. 正本ドキュメント (`app/cplat/docs/functional-spec/` の `account.md`、`crt.md`、`net.md`、`sync.md`、`ipc.md`、`docs/api-cheatsheet.md`、`docs/ipc-manual-verification.md` ほか) とコード コメントへの永続的知見の反映
+    - 🔁️ 4.9. 局所ビルドとテスト (最終仕様の表の 13 行)、`.warn` 確認、網羅計測 (Linux の `gcov`/`gcovr`、Windows の OpenCppCoverage と条件対応表・実機確認)、および `check_c_blank_lines.py` の確認
     - ⏸️ 4.10. 受入条件への適合確認 (CI を含む)
     - ⏸️ 4.11. 簡易 ADR (`lightadr.md`) の最終確認
     - ⏸️ 4.12. 残課題一覧 (`backlog.md`) の再構築と整理、対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の最終状態確認
@@ -153,6 +153,7 @@
 | 2026-12-24 13:43 | 実装の計画の作成の開始 | 先行の 4 案件の実装がすべて完了している (残りは成果物の承認だけ) ことを、それぞれの全体管理文書で確かめた。承認の後に cplat に入った変更との違いを調べ、実装の計画を作る作業を Opus 5.6 xhigh に委譲した。計画の間は、リポジトリのファイルを変えない |
 | 2026-12-24 13:56 | 実装の計画の確認と検討用 Markdown の版 6 | 最終仕様の骨格は、いまのソースにそのまま適用できることを確かめた。承認の後の修正で変わった点は、昇格用のパイプの Administrators の権限で、cplat 5f42b0bd の値を保つ (最終仕様の文面に戻すと、直した不具合が再発する)。最終仕様から決まらない 3 点を、Q-025 から Q-027 で確認する。コミットは testfw 1、cplat 7、ルート 3 に分け、サーバーの照合を、Windows の Unix ドメイン ソケットの削除より先に入れる。回答に依存しない部分 (testfw のモック、識別子のテスト、セキュリティ記述子の作成の集約、ロックの所有者限定) の実装と、cmk-lab3 での OS の動作の確認を始めた |
 | 2026-12-24 14:04 | 検証機での OS の動作の確認と検討用 Markdown の版 7 | cmk-lab3 (Windows 11 LTSC 24H2) で確かめた。`ImpersonateNamedPipeClient` は、いまの cplat のクライアントの接続の指定なら、1 バイトも読む前でも成功した。ほかの指定では、読む前はエラー 1368、読んだ後は成功だった。読む前の成功は公式の文書にないため、Q-025 の推奨は変えない。特権のない一般ユーザーのサーバーでも、相手のユーザーと主グループを読めた。呼び出し元が先に別のユーザーとして振る舞っていた場合は、控えたトークンで元に戻せた (Q-026 の材料)。識別子権限が 2^32 以上の SID の文字列は、Windows の出力と違っていたため、Q-011 の回答のとおり出力を合わせる。読み取りの範囲は決まっていないため、Q-028 で確認する |
+| 2026-12-24 16:43 | testfw の mock と内部関数への集約 | Windows のアクセス制御、名前付きパイプ、イベント ログの API 18 個の mock を testfw に加えた (testfw 82f9d4d)。`libcplat` の 6 ファイルで重複していた、トークンの識別子の取得と、所有者限定の権限の組み立てと確認を、内部関数 6 つに集約した (d4980c46)。公開 API、許可する主体、許可する権利は変えていない。cmk-lab3 で、集約だけの状態の 14 ディレクトリが成功した。Linux は、次の段階のプロセス間ロックの変更と合わせた状態で 10 ディレクトリの 397 件が成功した。集約だけの Linux の状態は CI で確かめる。差分は自分で読み、許可する主体と権利が変わらないことを確かめた。プロセス間ロックの変更は、Windows での確認中 |
 
 ## 反映と検証の記録
 
