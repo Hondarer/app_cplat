@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-24 19:04:44 JST
+最終更新日時: 2026-12-24 19:22:16 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md`、`261220-cplat-account-of-peer-and-owner-security-discussion.md`、`261220-cplat-account-of-peer-and-owner-security-lightadr.md` (削除あり)
@@ -455,15 +455,15 @@ Windows が合成 SID の作成 (`AllocateAndInitializeSid`) と文字列化 (`C
 出力に差があれば `prod/libsrc/cplat/account/account_id.c` の `account_id_format` を Windows の出力に合わせ、既存の往復テストの期待値も合わせます。  
 一致していれば書式を変更しません。
 
-Windows が作成または文字列化を拒否した場合は、MS-DTYP 2.4.2.1 の文法 (`"0x" 12HEXDIG`) による期待値 (例: `S-1-0x000100000000-5`) と比べます (see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dtyp/c92a27b1-c772-4fa7-a432-15df5f1b66a1)。  
-cplat の書式はこの文法のまま保ち、2^32 以上の識別子権限を拒否しません。  
+Windows が作成または文字列化を拒否した場合は、下に定める書式による期待値 (例: `S-1-0x100000000-5`) と比べます。  
+cplat は、2^32 以上の識別子権限を拒否しません。  
 どちらの経路で比べたかは `RecordProperty("sid_reference", "os")` または `RecordProperty("sid_reference", "grammar")` で結果に出し、テスト自体はどちらの経路でも成否を判定します。
 
 > [!NOTE]
 > 非対応環境のテストをテストごと無視する規範とは異なり、このテストは OS の結果で比較の基準を選び、両方の経路で合否を判定します。
 
 Windows 11 LTSC 24H2 では、2^32 以上の識別子権限が、先頭の 0 を付けない大文字の 16 進で出力されます (例: `S-1-0x100000000-5`)。  
-`account_id_format` は、両方の OS でこの書式にします。  
+`account_id_format` は、Windows のビルドで、この書式にします。Linux の識別子は 10 進の数値で、この書式の対象ではありません。  
 `cplat_account_id_from_string` は、`0x` の後の 1 から 12 桁を、大文字と小文字を区別せずに読み取り、13 桁以上を拒否します。
 
 このテストの対象は識別子の文字列表現です。  
