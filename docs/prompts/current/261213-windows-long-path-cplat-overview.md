@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-14 17:03:35 JST
+最終更新日時: 2026-12-24 19:08:41 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -220,6 +220,7 @@ Table: 対象の残課題
 | 2026-12-21 19:07 | 段階 11 の不具合の検出と修正の着手 | 継続案件 261220-lab-vm-verification の G2 で、検証機 (LongPathsEnabled=0) の `cplat_file_get_path_id()` と `cplat_path_is_same_file()` が約 250 文字以上の絶対パスで ERROR_PATH_NOT_FOUND になった (LongPathsEnabled=1 では成功)。2 関数が拡張パスの接頭辞を付けない `cplat_internal_full_path_from_utf8()` を使っていたため。最終仕様の「長いパスの扱い」に反するため、この案件として `cplat_internal_native_path_from_utf8()` に直し、Windows の単体テストの追加を agy に依頼した。FAT 系、ReFS、昇格、LongPathsEnabled=0 の単体テストと BL-024 の比較は成功 (詳細は G2 の完了後に「反映と検証の記録」へ記録する) |
 | 2026-12-21 19:44 | 段階 11 の確認と修正の確認 | 検証機での確認の表の 6 行を確かめた (Process Monitor は不要)。識別子の 2 関数の修正は、ホストの単体テストと検証機の再確認で成功した。結果は「反映と検証の記録」の段階 11 に記録した。修正を含む CI が残る |
 | 2026-12-22 10:53 | 段階 11 の完了 | 識別子の 2 関数の修正を含む CI (実行 50904315865) が成功し、段階 11 を完了とした |
+| 2026-12-24 19:08 | 段階 8 の着手の時期の変更 | porter の通信記録の案件の Q-148 の回答 (A) により、その案件の完了を待たずに段階 8 を始める。テストの共通のヘッダーを変えると porter のテストの多くが作り直しになるため、通信記録の担当の、いまの確認が終わった時点で着手する |
 
 ## 反映と検証の記録
 
