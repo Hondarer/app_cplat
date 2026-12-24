@@ -107,7 +107,8 @@
      *  公開 API はパスを UTF-8 で受け渡すため、長いパスを受け取る領域の大きさには本マクロを使用します。
      *  既存の @ref PLATFORM_PATH_SIZE と @ref PLATFORM_PATH_UTF8_SIZE の組と同じ使い分けです。\n
      *  この大きさの領域はヒープに確保し、スタックには置かないでください。
-     *  領域が足りない場合、パスを返す API は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。
+     *  領域が足りない場合、パスを返す API は @ref CPLAT_ERR_BUFFER_TOO_SMALL を返します。\n
+     *  返すパスは、長さによらず、接頭辞 (`\\?\`) を付けない `/` 区切りの形です。
      */
     #define PLATFORM_LONG_PATH_UTF8_SIZE 4096U
 #else /* !DOXYGEN */

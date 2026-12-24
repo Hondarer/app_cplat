@@ -24,6 +24,10 @@ Table: 全体の最小の版より新しい版が必要な Windows の機能
 |---|---|---|
 | コンソールの UTF-8 の扱い | Windows 10 1903 以降 | アプリケーション マニフェストの `activeCodePage=UTF-8` を使います。説明は [Windows における UTF-8 対応](../../../framework/makefw/docs/windows-utf8-console.md) です。 |
 
+長いパス (260 文字以上) は、cplat のパスを扱う機能では、OS の設定とマニフェストによらず扱えます。  
+cplat を通さない Windows の呼び出しで扱うには、OS の `LongPathsEnabled` を 1 にすることと、実行ファイルのマニフェストで `longPathAware` を宣言することの両方が必要です。makefw の既定のマニフェストは、これを宣言します。  
+子プロセスの作業ディレクトリには、cplat でも長いパスを指定できません。
+
 ### C ランタイムとライブラリ
 
 cplat は glibc 2.28 でも動作します。  
