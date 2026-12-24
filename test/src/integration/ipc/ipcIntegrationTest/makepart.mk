@@ -11,9 +11,7 @@ LIBS += cplat_ipc cplat
 ADD_SRCS += \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_endpoint.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_windows.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_win_security.c
+	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c
 
 ifdef PLATFORM_WINDOWS
     # ADD_SRCS の cplat_ipc のソースをテスト実行体へ直接定義する。

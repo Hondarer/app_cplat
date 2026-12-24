@@ -216,7 +216,6 @@ class ipcServerTest : public ::testing::Test
     {
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
-        ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
         ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = target;
@@ -247,7 +246,7 @@ TEST_F(ipcServerTest, StopReturnsTimeoutWhileDrainIsIncompleteThenCompletes)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
 
     // [状態確認] - cplat_ipc_internal_transport_get_ops() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, &g_real_ops, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(&g_real_ops, nullptr));
     cplat_ipc_internal_transport_ops drain_ops = *g_real_ops;
     drain_ops.reactor_drain = drain_timeout_once;
     const cplat_ipc_internal_transport_ops *original_ops = ipc_server_inject_swap_ops(
@@ -486,7 +485,7 @@ TEST_F(ipcServerTest, FinishHeaderPayloadAllocationFailure)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
 
     // [状態確認] - cplat_ipc_internal_transport_get_ops() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, &g_real_ops, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(&g_real_ops, nullptr));
     cplat_ipc_internal_transport_ops counting_ops = *g_real_ops;
     counting_ops.conn_recv_some = recv_some_counting;
     counting_ops.conn_close = close_recording;
@@ -543,7 +542,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
 
     // [状態確認] - cplat_ipc_internal_transport_get_ops() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, &ops, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(&ops, nullptr));
 
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
@@ -612,10 +611,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
 TEST_F(ipcServerTest, UnverifiedPeerIsDisconnectedWithoutResponse)
 {
     // Arrange
-    cplat_ipc_endpoint ep = make_endpoint("peer");
-#if defined(PLATFORM_WINDOWS)
-    ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE; // [状態] - Windows では、名前付きパイプを使う。
-#endif                                         /* PLATFORM_WINDOWS */
+    const cplat_ipc_endpoint ep = make_endpoint("peer");
     cplat_ipc_server_options options{};
     options.max_connections = 1U; // [状態] - 最大接続数を 1 にする。
     cplat_ipc_server *server = nullptr;
@@ -647,7 +643,7 @@ TEST_F(ipcServerTest, UnverifiedPeerIsDisconnectedWithoutResponse)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
 
     // [状態確認] - cplat_ipc_internal_transport_get_ops() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(ep.backend, &ops, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(&ops, nullptr));
 
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
@@ -711,7 +707,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotAfterIoTimeout)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
 
     // [状態確認] - cplat_ipc_internal_transport_get_ops() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, &ops, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(&ops, nullptr));
 
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
@@ -1076,7 +1072,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimeDifferenceFails)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
 
     // [状態確認] - cplat_ipc_internal_transport_get_ops() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, &ops, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(&ops, nullptr));
 
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
@@ -1141,7 +1137,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimespanCompareFails)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
 
     // [状態確認] - cplat_ipc_internal_transport_get_ops() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, &ops, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(&ops, nullptr));
 
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));

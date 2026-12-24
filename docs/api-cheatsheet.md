@@ -1036,9 +1036,9 @@ Table: Windows の期限付きの待機で使う OS の関数と時間切れの�
 | cplat API | 使う OS の関数 | 時間切れの細かさ |
 |---|---|---|
 | `cplat_sleep`、`cplat_local_lock_lock`、`cplat_interprocess_lock_lock`、`cplat_interprocess_rwlock_lock_shared` / `_lock_exclusive`、有効なソケットがない `cplat_socket_wait_readable_multi` | 高分解能のタイマー (`CreateWaitableTimerExW`、`SetWaitableTimer`、`WaitForMultipleObjects`) | OS の時計の刻みに左右されません。ロックは、1 ミリ秒と残り時間の短いほうの間隔で取得を試みます |
-| `cplat_thread_join`、`cplat_process_wait`、`cplat_process_run_sync`、`cplat_process_run_shell_sync`、`cplat_socket_watch_wait_readable_multi` / `_wait_writable` / `_send_all` / `_recv_all` / `_connect`、名前付きパイプの IPC の送受信 | 待つハンドルと高分解能のタイマーを、`WaitForMultipleObjects` で同時に待ちます | OS の時計の刻みに左右されません。終了や到着と時間切れが同時の場合は、終了や到着を返します |
+| `cplat_thread_join`、`cplat_process_wait`、`cplat_process_run_sync`、`cplat_process_run_shell_sync`、`cplat_socket_watch_wait_readable_multi` / `_wait_writable` / `_send_all` / `_recv_all` / `_connect`、IPC の送受信 | 待つハンドルと高分解能のタイマーを、`WaitForMultipleObjects` で同時に待ちます | OS の時計の刻みに左右されません。終了や到着と時間切れが同時の場合は、終了や到着を返します |
 | `cplat_condvar_wait`、`cplat_local_rwlock_lock_shared` / `_lock_exclusive` | `SleepConditionVariableSRW`、`SleepConditionVariableCS` | OS の時計の刻み (既定で約 15.6 ミリ秒) の分だけ遅れることがあります |
-| `cplat_socket_wait_readable` / `_wait_writable`、有効なソケットがある `cplat_socket_wait_readable_multi`、AF_UNIX の IPC の送受信 | `WSAPoll` | 同上 |
+| `cplat_socket_wait_readable` / `_wait_writable`、有効なソケットがある `cplat_socket_wait_readable_multi` | `WSAPoll` | 同上 |
 
 高分解能のタイマーの作成、設定、待機に失敗した場合は、OS のエラーに対応する結果コードを返します。`Sleep` による待機には切り替えません。
 
@@ -1328,7 +1328,8 @@ Table: サービス基盤における用途別 cplat API
 実行時の配置の選択: `app/cplat/prod/runtime-bundle.mk` を取り込む前に `CPLAT_RUNTIME_BUNDLE_IPC := 1` を設定した場合だけ、実行ファイルのディレクトリへ複製します。
 
 同一ホスト上のプロセス間で同期的に要求を送り、応答を受け取る汎用ローカル IPC 基盤です。  
-Linux は抽象名前空間の `AF_UNIX`、Windows は `AF_UNIX` を既定としつつ名前付きパイプも選択できます。
+Linux は抽象名前空間の Unix ドメイン ソケット、Windows は名前付きパイプを使用します。通信方式の指定はありません。  
+接続の両側が、相手のユーザーが自身と同じであることを確かめます。異なる場合と確かめられない場合、クライアントの関数は要求を送らずに `CPLAT_ERR_PERMISSION_DENIED` を返し、サーバーは応答を返さずに切断します。
 
 Table: プロセス間通信における用途別 cplat API
 
@@ -1344,7 +1345,7 @@ Table: プロセス間通信における用途別 cplat API
 | サーバーを停止し稼働中スレッドの終了を期限付きで待機する | `cplat_ipc_server_stop(server, timeout, detail_out)` |
 | サーバー ハンドルを破棄する (稼働中は期限なしで停止を待つ) | `cplat_ipc_server_dispose(server)` |
 
-主な型と定数: `cplat_ipc_endpoint`、`cplat_ipc_scope` (`CPLAT_IPC_SCOPE_USER` / `_SYSTEM` / `_CUSTOM`)、`cplat_ipc_backend` (`CPLAT_IPC_BACKEND_DEFAULT` / `_AF_UNIX` / `_NAMED_PIPE`)、`cplat_ipc_access_mode` (`CPLAT_IPC_ACCESS_CURRENT_USER` / `_GROUP` / `_AUTHENTICATED_USERS`)、`cplat_ipc_access_policy`、`cplat_ipc_client`、`cplat_ipc_server`、`cplat_ipc_handler_fn`、`cplat_ipc_server_options`、`CPLAT_IPC_DEFAULT_MAX_PAYLOAD_SIZE`、`CPLAT_IPC_DEFAULT_WORKER_COUNT`、`CPLAT_IPC_DEFAULT_MAX_CONNECTIONS`、`CPLAT_IPC_DEFAULT_IDLE_TIMEOUT_SECONDS`、`CPLAT_IPC_DEFAULT_IO_TIMEOUT_SECONDS`、`CPLAT_IPC_DEFAULT_STOP_TIMEOUT_SECONDS`、`CPLAT_IPC_MAX_HANDLERS`。
+主な型と定数: `cplat_ipc_endpoint`、`cplat_ipc_scope` (`CPLAT_IPC_SCOPE_USER` / `_SYSTEM` / `_CUSTOM`)、`cplat_ipc_access_mode` (`CPLAT_IPC_ACCESS_CURRENT_USER` / `_GROUP` / `_AUTHENTICATED_USERS`)、`cplat_ipc_access_policy`、`cplat_ipc_client`、`cplat_ipc_server`、`cplat_ipc_handler_fn`、`cplat_ipc_server_options`、`CPLAT_IPC_DEFAULT_MAX_PAYLOAD_SIZE`、`CPLAT_IPC_DEFAULT_WORKER_COUNT`、`CPLAT_IPC_DEFAULT_MAX_CONNECTIONS`、`CPLAT_IPC_DEFAULT_IDLE_TIMEOUT_SECONDS`、`CPLAT_IPC_DEFAULT_IO_TIMEOUT_SECONDS`、`CPLAT_IPC_DEFAULT_STOP_TIMEOUT_SECONDS`、`CPLAT_IPC_MAX_HANDLERS`。
 
 ### 共有ライブラリのロード/アンロード フック
 

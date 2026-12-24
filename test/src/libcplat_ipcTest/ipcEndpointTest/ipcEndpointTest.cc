@@ -24,7 +24,6 @@
 
 using testing::_;
 using testing::DoAll;
-using testing::EndsWith;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -95,7 +94,6 @@ class ipcEndpointTest : public ::testing::Test
         cplat_ipc_endpoint ep{};
 
         ep.scope = scope;
-        ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
         ep.target_name = "svc";
 
         if (scope == CPLAT_IPC_SCOPE_CUSTOM)
@@ -161,21 +159,6 @@ TEST_F(ipcEndpointTest, ResolveRejectsUnsupportedAndUnknownScope)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, unknown_rc); // [確認_異常系] - 未知のスコープを拒否すること。
     EXPECT_EQ('\0', system_resolved.address[0]);       // [確認_異常系] - SYSTEM では解決結果を空にすること。
     EXPECT_EQ('\0', unknown_resolved.address[0]);      // [確認_異常系] - 未知のスコープでは解決結果を空にすること。
-}
-
-// 通信方式の検査: 未知の通信方式は CPLAT_ERR_INVALID_ARGUMENT を返すことを確認する。
-TEST_F(ipcEndpointTest, ResolveRejectsUnknownBackend)
-{
-    // Arrange
-    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    ep.backend = out_of_range_enum<cplat_ipc_backend>();
-    cplat_ipc_internal_resolved_endpoint resolved{};
-
-    // Act
-    const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 未知の通信方式を拒否すること。
 }
 
 // 識別子の検査: 名前空間、インスタンス名、宛先名に使えない文字や空の宛先名がある場合に、
@@ -289,27 +272,6 @@ TEST_F(ipcEndpointTest, ResolveUsesDefaultNamespaceAndInstanceForNullOrEmpty)
 
 #if defined(PLATFORM_LINUX)
 
-// 通信方式 DEFAULT と AF_UNIX が、どちらも AF_UNIX へ解決されることを確認する。
-TEST_F(ipcEndpointTest, ResolveMapsDefaultBackendToAfUnix)
-{
-    // Arrange
-    cplat_ipc_endpoint default_ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    default_ep.backend = CPLAT_IPC_BACKEND_DEFAULT;
-    const cplat_ipc_endpoint af_unix_ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    cplat_ipc_internal_resolved_endpoint default_resolved{};
-    cplat_ipc_internal_resolved_endpoint af_unix_resolved{};
-
-    // Act
-    const int default_rc = cplat_ipc_internal_endpoint_resolve(&default_ep, &default_resolved, nullptr);
-    const int af_unix_rc = cplat_ipc_internal_endpoint_resolve(&af_unix_ep, &af_unix_resolved, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, default_rc);                                // [確認_正常系] - DEFAULT で解決できること。
-    EXPECT_EQ(CPLAT_OK, af_unix_rc);                                // [確認_正常系] - AF_UNIX で解決できること。
-    EXPECT_EQ(CPLAT_IPC_BACKEND_AF_UNIX, default_resolved.backend); // [確認_正常系] - DEFAULT が AF_UNIX になること。
-    EXPECT_EQ(CPLAT_IPC_BACKEND_AF_UNIX, af_unix_resolved.backend); // [確認_正常系] - AF_UNIX のままであること。
-}
-
 // USER スコープで、cplat-ipc-u<uid>-<ns>-<inst>-<target> の抽象名へ解決することを確認する。
 TEST_F(ipcEndpointTest, ResolveUserScopeBuildsAbstractName)
 {
@@ -331,22 +293,21 @@ TEST_F(ipcEndpointTest, ResolveUserScopeBuildsAbstractName)
     EXPECT_EQ("cplat-ipc-u" + uid_text + "-ns1-inst1-svc",
               std::string(resolved.address));        // [確認_正常系] - 実効 uid を含む抽象名になること。
     EXPECT_EQ(CPLAT_IPC_SCOPE_USER, resolved.scope); // [確認_正常系] - スコープを引き継ぐこと。
-    EXPECT_EQ('\0', resolved.parent_dir[0]);         // [確認_正常系] - 親ディレクトリが空であること。
     EXPECT_EQ(CPLAT_OK, default_rc);                 // [確認_正常系] - 既定の名前で解決できること。
     EXPECT_EQ(
         "cplat-ipc-u" + uid_text + "-cplat-ipc-default-svc",
         std::string(default_resolved.address)); // [確認_正常系] - 既定の名前空間とインスタンス名の抽象名になること。
 }
 
-// CUSTOM スコープで、cplat-ipc-c-<hash>-<ns>-<target> の抽象名へ解決し、
-// custom_dir が異なればハッシュが異なることを確認する。
+// CUSTOM スコープで、cplat-ipc-c-<hash>-<ns>-<target> の抽象名へ解決し、custom_dir が異なればハッシュが異なること、
+// Linux ではファイル名に使える '\\' を '/' と同じ文字として扱わないことを確認する。
 TEST_F(ipcEndpointTest, ResolveCustomScopeBuildsAbstractNameFromDirHash)
 {
     // Arrange
     cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
     ep.namespace_name = "ns1";
     cplat_ipc_endpoint other_ep = ep;
-    other_ep.custom_dir = "/var/tmp/cplat_ipc_endpoint_test_other";
+    other_ep.custom_dir = "\\var/tmp/cplat_ipc_endpoint_test"; // [状態] - '/' と '\\' の違いだけがあるパスにする。
     cplat_ipc_internal_resolved_endpoint resolved{};
     cplat_ipc_internal_resolved_endpoint other_resolved{};
 
@@ -387,21 +348,6 @@ TEST_F(ipcEndpointTest, ResolveCustomScopeChecksAbstractNameLengthBoundary)
     EXPECT_EQ(107U, std::strlen(exact_resolved.address)); // [確認_正常系] - 解決した名前が 107 バイトであること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_rc);       // [確認_異常系] - 108 バイトの名前を拒否すること。
     EXPECT_EQ('\0', over_resolved.address[0]);            // [確認_異常系] - 拒否した場合は、名前を空にすること。
-}
-
-// 名前付きパイプは Linux で使えないため、CPLAT_ERR_UNSUPPORTED を返すことを確認する。
-TEST_F(ipcEndpointTest, ResolveRejectsNamedPipeOnLinux)
-{
-    // Arrange
-    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE;
-    cplat_ipc_internal_resolved_endpoint resolved{};
-
-    // Act
-    const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, rc); // [確認_異常系] - 名前付きパイプを未サポートとして返すこと。
 }
 
 // USER スコープで、実効ユーザーの取得に失敗した場合に、その結果コードを返すことを確認する。
@@ -489,55 +435,18 @@ TEST_F(ipcEndpointTest, ResolveCustomScopeRejectsSnprintfFailure)
     EXPECT_EQ('\0', resolved.address[0]);      // [確認_異常系] - 名前を空にすること。
 }
 
-// 通信方式 DEFAULT と AF_UNIX の操作の表が、Linux の AF_UNIX の操作の表であることを確認する。
-TEST_F(ipcEndpointTest, GetOpsReturnsUnixLinuxOpsForDefaultAndAfUnix)
-{
-    // Arrange
-    const cplat_ipc_internal_transport_ops *default_ops = nullptr;
-    const cplat_ipc_internal_transport_ops *af_unix_ops = nullptr;
-
-    // Act
-    const int default_rc = cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_DEFAULT, &default_ops, nullptr);
-    const int af_unix_rc = cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, &af_unix_ops, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, default_rc); // [確認_正常系] - DEFAULT で取得できること。
-    EXPECT_EQ(CPLAT_OK, af_unix_rc); // [確認_正常系] - AF_UNIX で取得できること。
-    EXPECT_NE(nullptr, default_ops); // [確認_正常系] - DEFAULT の操作の表が NULL でないこと。
-    EXPECT_EQ(cplat_ipc_internal_transport_unix_linux_ops(),
-              default_ops); // [確認_正常系] - DEFAULT が Linux の AF_UNIX の表であること。
-    EXPECT_EQ(cplat_ipc_internal_transport_unix_linux_ops(),
-              af_unix_ops); // [確認_正常系] - AF_UNIX が Linux の AF_UNIX の表であること。
-}
-
-// 名前付きパイプの操作の表は Linux で取得できず、CPLAT_ERR_UNSUPPORTED を返し、NULL を返すことを確認する。
-TEST_F(ipcEndpointTest, GetOpsRejectsNamedPipeOnLinux)
-{
-    // Arrange
-    const cplat_ipc_internal_transport_ops *ops = reinterpret_cast<const cplat_ipc_internal_transport_ops *>(1);
-
-    // Act
-    const int rc = cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_NAMED_PIPE, &ops, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, rc); // [確認_異常系] - 名前付きパイプを未サポートとして返すこと。
-    EXPECT_EQ(nullptr, ops);              // [確認_異常系] - 操作の表を返さないこと。
-}
-
 #endif // PLATFORM_LINUX
 
 #if defined(PLATFORM_WINDOWS)
 
-// 名前付きパイプで、USER と CUSTOM のパイプ名へ解決し、書式化の失敗と一時ディレクトリの取得の失敗を返すことを確認する。
-TEST_F(ipcEndpointTest, ResolveNamedPipeBuildsPipeNames)
+// USER と CUSTOM のスコープで、それぞれの書式のパイプ名へ解決することを確認する。
+TEST_F(ipcEndpointTest, ResolveBuildsPipeNames)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     cplat_ipc_endpoint custom_ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
-    custom_ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE;
     custom_ep.namespace_name = "ns1";
     cplat_ipc_endpoint user_ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    user_ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE;
     user_ep.namespace_name = "ns1";
     user_ep.instance_name = "inst1";
     const std::string temp_dir = "C:/cplat_ipc_endpoint_test_temp";
@@ -556,29 +465,79 @@ TEST_F(ipcEndpointTest, ResolveNamedPipeBuildsPipeNames)
     const int user_rc = cplat_ipc_internal_endpoint_resolve(&user_ep, &user_resolved, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, custom_rc); // [確認_正常系] - CUSTOM で解決できること。
-    EXPECT_EQ(CPLAT_OK, user_rc);   // [確認_正常系] - USER で解決できること。
-    EXPECT_EQ(CPLAT_IPC_BACKEND_NAMED_PIPE,
-              custom_resolved.backend); // [確認_正常系] - 通信方式が名前付きパイプであること。
-    EXPECT_EQ(
-        "\\\\.\\pipe\\ns1-c-" + fnv1a_hex(custom_ep.custom_dir) + "-svc",
-        std::string(
-            custom_resolved.address)); // [確認_正常系] - CUSTOM のパイプ名に custom_dir のハッシュが含まれること。
-    EXPECT_EQ(
-        "\\\\.\\pipe\\ns1-u-" + fnv1a_hex(temp_dir) + "-inst1-svc",
-        std::string(
-            user_resolved.address)); // [確認_正常系] - USER のパイプ名に一時ディレクトリのハッシュが含まれること。
+    EXPECT_EQ(CPLAT_OK, custom_rc);                           // [確認_正常系] - CUSTOM で解決できること。
+    EXPECT_EQ(CPLAT_OK, user_rc);                             // [確認_正常系] - USER で解決できること。
+    EXPECT_EQ(CPLAT_IPC_SCOPE_CUSTOM, custom_resolved.scope); // [確認_正常系] - CUSTOM のスコープを引き継ぐこと。
+    EXPECT_EQ(CPLAT_IPC_SCOPE_USER, user_resolved.scope);     // [確認_正常系] - USER のスコープを引き継ぐこと。
+    // [確認_正常系] - CUSTOM のパイプ名に custom_dir のハッシュが含まれること。
+    EXPECT_EQ("\\\\.\\pipe\\ns1-c-" + fnv1a_hex(custom_ep.custom_dir) + "-svc", std::string(custom_resolved.address));
+    // [確認_正常系] - USER のパイプ名に一時ディレクトリのハッシュが含まれること。
+    EXPECT_EQ("\\\\.\\pipe\\ns1-u-" + fnv1a_hex(temp_dir) + "-inst1-svc", std::string(user_resolved.address));
 }
 
-// 名前付きパイプで、書式化に失敗した場合に CPLAT_ERR_BUFFER_TOO_SMALL を返すことを確認する。
-TEST_F(ipcEndpointTest, ResolveNamedPipeReturnsBufferTooSmallOnSnprintfFailure)
+// custom_dir の区切り文字だけが異なる場合は同じパイプ名へ解決し、大文字と小文字、末尾の区切り文字の有無が異なる場合は、
+// 別のパイプ名へ解決することを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcEndpointTest, ResolveTreatsBackslashAndSlashInCustomDirAsSame)
+{
+    // Arrange
+    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
+    const std::string expected = "\\\\.\\pipe\\cplat-ipc-c-" + fnv1a_hex("C:/work/ipc") + "-svc";
+    const char *const same_dirs[] = {"C:/work/ipc", "C:\\work\\ipc", "C:\\work/ipc"};
+    const char *const other_dirs[] = {"c:/work/ipc", "C:/work/ipc/", "C:\\work\\ipc\\"};
+    std::string same_names[3];
+    std::string other_names[3];
+
+    // Act
+    for (size_t i = 0U; i < 3U; ++i)
+    {
+        cplat_ipc_internal_resolved_endpoint resolved{};
+
+        ep.custom_dir = same_dirs[i];
+        // [状態確認] - 区切り文字だけが異なるパスを解決できること。
+        ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
+        same_names[i] = resolved.address;
+
+        ep.custom_dir = other_dirs[i];
+        // [状態確認] - 区切り文字のほかも異なるパスを解決できること。
+        ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
+        other_names[i] = resolved.address;
+    }
+
+    // Assert
+    EXPECT_EQ(expected, same_names[0]);        // [確認_正常系] - '/' だけのパスから求めた名前になること。
+    EXPECT_EQ(expected, same_names[1]);        // [確認_正常系] - '\\' だけのパスでも、同じ名前になること。
+    EXPECT_EQ(expected, same_names[2]);        // [確認_正常系] - '\\' と '/' が混ざるパスでも、同じ名前になること。
+    EXPECT_NE(expected, other_names[0]);       // [確認_正常系] - 大文字と小文字が異なる場合は、別の名前になること。
+    EXPECT_NE(expected, other_names[1]);       // [確認_正常系] - 末尾に区切り文字がある場合は、別の名前になること。
+    EXPECT_EQ(other_names[1], other_names[2]); // [確認_正常系] - 末尾の区切り文字の種類では、名前が変わらないこと。
+}
+
+// 解決済みのアドレスの領域より長い custom_dir でも、パイプ名へ解決できることを確認する。
+TEST_F(ipcEndpointTest, ResolveAcceptsLongCustomDir)
+{
+    // Arrange
+    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
+    const std::string long_dir = "C:/" + std::string(CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE * 2U, 'd');
+    ep.custom_dir = long_dir.c_str();
+    cplat_ipc_internal_resolved_endpoint resolved{};
+
+    // Act
+    const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 解決できること。
+    // [確認_正常系] - パス全体のハッシュを含む名前になること。
+    EXPECT_EQ("\\\\.\\pipe\\cplat-ipc-c-" + fnv1a_hex(long_dir) + "-svc", std::string(resolved.address));
+}
+
+// パイプ名の書式化に失敗した場合に、CPLAT_ERR_BUFFER_TOO_SMALL を返すことを確認する。
+TEST_F(ipcEndpointTest, ResolveReturnsBufferTooSmallOnPipeNameSnprintfFailure)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
-    cplat_ipc_endpoint custom_ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
-    custom_ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE;
-    cplat_ipc_endpoint user_ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    user_ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE;
+    const cplat_ipc_endpoint custom_ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
+    const cplat_ipc_endpoint user_ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
     cplat_ipc_internal_resolved_endpoint resolved{};
 
     // Pre-Assert
@@ -597,97 +556,8 @@ TEST_F(ipcEndpointTest, ResolveNamedPipeReturnsBufferTooSmallOnSnprintfFailure)
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, user_rc);   // [確認_異常系] - USER の書式化の失敗を返すこと。
 }
 
-// 一時ディレクトリの取得に失敗した場合に、その結果コードを返すことを確認する (名前付きパイプと AF_UNIX の USER)。
+// USER スコープで、一時ディレクトリの取得に失敗した場合に、その結果コードを返すことを確認する。
 TEST_F(ipcEndpointTest, ResolveUserScopeReturnsTempDirFailure)
-{
-    // Arrange
-    NiceMock<Mock_cplat> mock_cplat;
-    cplat_ipc_endpoint pipe_ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    pipe_ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE;
-    const cplat_ipc_endpoint unix_ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    cplat_ipc_internal_resolved_endpoint resolved{};
-
-    // Pre-Assert
-    // [Pre-Assert確認_異常系] - cplat_path_get_temp_dir() が 2 回呼び出されること。
-    // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat, cplat_path_get_temp_dir(_, _, _)).Times(2).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
-
-    // Act
-    const int pipe_rc = cplat_ipc_internal_endpoint_resolve(&pipe_ep, &resolved, nullptr);
-    const int unix_rc = cplat_ipc_internal_endpoint_resolve(&unix_ep, &resolved, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, pipe_rc); // [確認_異常系] - 名前付きパイプで取得の失敗の結果コードを返すこと。
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, unix_rc); // [確認_異常系] - AF_UNIX で取得の失敗の結果コードを返すこと。
-}
-
-// AF_UNIX の USER スコープで、<一時ディレクトリ>/<ns>/<inst>/<target>.sock へ解決することを確認する。
-TEST_F(ipcEndpointTest, ResolveUserScopeBuildsSocketPath)
-{
-    // Arrange
-    NiceMock<Mock_cplat> mock_cplat;
-    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
-    ep.namespace_name = "ns1";
-    ep.instance_name = "inst1";
-    const std::string temp_dir = "C:/cplat_ipc_endpoint_test_temp";
-    cplat_ipc_internal_resolved_endpoint resolved{};
-
-    // Pre-Assert
-    // [Pre-Assert確認_正常系] - cplat_path_get_temp_dir() が 1 回呼び出されること。
-    // [Pre-Assert手順] - 固定の一時ディレクトリを返す。
-    EXPECT_CALL(mock_cplat, cplat_path_get_temp_dir(_, _, _))
-        .WillOnce(
-            DoAll(SetArrayArgument<0>(temp_dir.c_str(), temp_dir.c_str() + temp_dir.size() + 1U), Return(CPLAT_OK)));
-
-    // Act
-    const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 解決できること。
-    EXPECT_EQ(temp_dir + "/ns1/inst1/svc.sock",
-              std::string(resolved.address)); // [確認_正常系] - ソケットのパスが一時ディレクトリの配下になること。
-    EXPECT_EQ(
-        temp_dir + "/ns1/inst1",
-        std::string(resolved.parent_dir)); // [確認_正常系] - 親ディレクトリがソケットのパスのディレクトリであること。
-}
-
-// AF_UNIX の CUSTOM スコープで、custom_dir の区切りを '/' へ揃えてソケットのパスへ解決することを確認する。
-TEST_F(ipcEndpointTest, ResolveCustomScopeNormalizesSeparators)
-{
-    // Arrange
-    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
-    ep.custom_dir = "C:\\cplat_ipc_endpoint_test\\dir";
-    cplat_ipc_internal_resolved_endpoint resolved{};
-
-    // Act
-    const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 解決できること。
-    EXPECT_EQ("C:/cplat_ipc_endpoint_test/dir/svc.sock",
-              std::string(resolved.address)); // [確認_正常系] - 区切りが '/' になること。
-    EXPECT_EQ("C:/cplat_ipc_endpoint_test/dir",
-              std::string(resolved.parent_dir)); // [確認_正常系] - 親ディレクトリが揃うこと。
-}
-
-// AF_UNIX の CUSTOM スコープで、custom_dir が作業領域に収まらない長さの場合に、CPLAT_ERR_INVALID_ARGUMENT を返すことを確認する。
-TEST_F(ipcEndpointTest, ResolveCustomScopeRejectsOversizedCustomDir)
-{
-    // Arrange
-    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
-    const std::string long_dir(CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE, 'd');
-    ep.custom_dir = long_dir.c_str();
-    cplat_ipc_internal_resolved_endpoint resolved{};
-
-    // Act
-    const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 領域の長さ以上の custom_dir を拒否すること。
-}
-
-// AF_UNIX の USER スコープで、ディレクトリの書式化に失敗した場合に、CPLAT_ERR_BUFFER_TOO_SMALL を返すことを確認する。
-TEST_F(ipcEndpointTest, ResolveUserScopeReturnsBufferTooSmallOnDirSnprintfFailure)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
@@ -695,81 +565,41 @@ TEST_F(ipcEndpointTest, ResolveUserScopeReturnsBufferTooSmallOnDirSnprintfFailur
     cplat_ipc_internal_resolved_endpoint resolved{};
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - 一時ディレクトリ、名前空間、インスタンス名をつないだディレクトリを書式化する cplat_snprintf() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_path_get_temp_dir() が 1 回呼び出されること。
     // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, EndsWith("/cplat-ipc/default"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+    EXPECT_CALL(mock_cplat, cplat_path_get_temp_dir(_, _, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
     const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 書式化の失敗を CPLAT_ERR_BUFFER_TOO_SMALL で返すこと。
-}
-
-// AF_UNIX で、ソケットのパスの書式化に失敗した場合に、CPLAT_ERR_INVALID_ARGUMENT を返すことを確認する。
-TEST_F(ipcEndpointTest, ResolveUnixSocketPathRejectsAddressSnprintfFailure)
-{
-    // Arrange
-    NiceMock<Mock_cplat> mock_cplat;
-    const cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
-    cplat_ipc_internal_resolved_endpoint resolved{};
-
-    // Pre-Assert
-    // [Pre-Assert確認_正常系] - custom_dir を作業領域と parent_dir へ写す cplat_snprintf() が 2 回呼び出されること。
-    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, StrEq("/var/tmp/cplat_ipc_endpoint_test"))).Times(2);
-    // [Pre-Assert確認_異常系] - ソケットのパス (末尾が .sock) を書式化する cplat_snprintf() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
-    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, EndsWith(".sock"))).WillOnce(Return(CPLAT_ERR_UNKNOWN));
-
-    // Act
-    const int rc = cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 書式化の失敗を引数不正として返すこと。
-}
-
-// 通信方式ごとの操作の表を取得し、DEFAULT と AF_UNIX が Windows の AF_UNIX、NAMED_PIPE が名前付きパイプの表であることを確認する。
-TEST_F(ipcEndpointTest, GetOpsReturnsOpsPerBackendOnWindows)
-{
-    // Arrange
-    const cplat_ipc_internal_transport_ops *default_ops = nullptr;
-    const cplat_ipc_internal_transport_ops *af_unix_ops = nullptr;
-    const cplat_ipc_internal_transport_ops *pipe_ops = nullptr;
-
-    // Act
-    const int default_rc = cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_DEFAULT, &default_ops, nullptr);
-    const int af_unix_rc = cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, &af_unix_ops, nullptr);
-    const int pipe_rc = cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_NAMED_PIPE, &pipe_ops, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, default_rc); // [確認_正常系] - DEFAULT で取得できること。
-    EXPECT_EQ(CPLAT_OK, af_unix_rc); // [確認_正常系] - AF_UNIX で取得できること。
-    EXPECT_EQ(CPLAT_OK, pipe_rc);    // [確認_正常系] - NAMED_PIPE で取得できること。
-    EXPECT_EQ(cplat_ipc_internal_transport_unix_windows_ops(),
-              default_ops); // [確認_正常系] - DEFAULT が Windows の AF_UNIX の表であること。
-    EXPECT_EQ(cplat_ipc_internal_transport_unix_windows_ops(),
-              af_unix_ops); // [確認_正常系] - AF_UNIX が Windows の AF_UNIX の表であること。
-    EXPECT_EQ(cplat_ipc_internal_transport_pipe_windows_ops(),
-              pipe_ops); // [確認_正常系] - NAMED_PIPE が名前付きパイプの表であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 取得の失敗の結果コードを返すこと。
 }
 
 #endif // PLATFORM_WINDOWS
 
-// 操作の表の取得の引数の検査: 格納先が NULL の場合と、未知の通信方式の場合に、CPLAT_ERR_INVALID_ARGUMENT を返し、
-// 未知の通信方式では NULL を返すことを確認する。
-TEST_F(ipcEndpointTest, GetOpsRejectsNullOutputAndUnknownBackend)
+// 実行中の OS の操作の表を返し、格納先が NULL の場合は CPLAT_ERR_INVALID_ARGUMENT を返すことを確認する。
+// cplat-req: id=CPLAT-IPC-COMP-002; uuid=29ed0a8c-a46b-4931-8ee0-91d829df239f
+TEST_F(ipcEndpointTest, GetOpsReturnsOpsOfRunningOs)
 {
     // Arrange
-    const cplat_ipc_internal_transport_ops *ops = reinterpret_cast<const cplat_ipc_internal_transport_ops *>(1);
+#if defined(PLATFORM_LINUX)
+    const cplat_ipc_internal_transport_ops *expected = cplat_ipc_internal_transport_unix_linux_ops();
+#else  /* PLATFORM_WINDOWS */
+    const cplat_ipc_internal_transport_ops *expected = cplat_ipc_internal_transport_pipe_windows_ops();
+#endif /* PLATFORM_LINUX */
+    const cplat_ipc_internal_transport_ops *ops = nullptr;
 
     // Act
-    const int null_rc = cplat_ipc_internal_transport_get_ops(CPLAT_IPC_BACKEND_AF_UNIX, nullptr, nullptr);
-    const int unknown_rc = cplat_ipc_internal_transport_get_ops(out_of_range_enum<cplat_ipc_backend>(), &ops, nullptr);
+    const int rc = cplat_ipc_internal_transport_get_ops(&ops, nullptr);
+    const int null_rc = cplat_ipc_internal_transport_get_ops(nullptr, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_rc);    // [確認_異常系] - 格納先が NULL の場合に拒否すること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, unknown_rc); // [確認_異常系] - 未知の通信方式を拒否すること。
-    EXPECT_EQ(nullptr, ops);                           // [確認_異常系] - 未知の通信方式では操作の表を返さないこと。
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 取得できること。
+    EXPECT_NE(nullptr, ops); // [確認_正常系] - 操作の表が NULL でないこと。
+    // [確認_正常系] - Linux では抽象名前空間の Unix ドメイン ソケット、Windows では名前付きパイプの表であること。
+    EXPECT_EQ(expected, ops);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_rc); // [確認_異常系] - 格納先が NULL の場合に拒否すること。
 }
 
 // 接続相手が自身と同じユーザーの場合だけ、CPLAT_OK を返すことを確認する。
@@ -852,19 +682,12 @@ TEST_F(ipcEndpointTest, VerifyPeerRejectsWhenPeerUserIsUnavailable)
 
 /*
  * 次の条件は、到達できない (how-to-test.md「到達できない条件への対処」手順 3)。
- * - prod/libsrc/cplat_ipc/ipc_endpoint.c の cplat_ipc_internal_transport_get_ops の、
+ * - prod/libsrc/cplat_ipc/ipc_endpoint.c の cplat_ipc_internal_endpoint_resolve と cplat_ipc_internal_transport_get_ops の、
  *   PLATFORM_LINUX でも PLATFORM_WINDOWS でもない環境の CPLAT_ERR_UNSUPPORTED を返す分岐:
  *   Linux と Windows 以外の OS では、このテストをビルドしないため。
  * - prod/libsrc/cplat_ipc/ipc_endpoint.c の is_valid_token の value == NULL の条件のうち、名前空間とインスタンス名が
  *   NULL の場合: 呼び出し元の cplat_ipc_internal_endpoint_resolve が、NULL と空を既定値へ置き換えた後に検査するため。
  *   宛先名が NULL の場合は、ResolveRejectsInvalidTokens で確認する。
- * - prod/libsrc/cplat_ipc/ipc_endpoint.c の cplat_ipc_internal_endpoint_resolve の、Windows 名前付きパイプ用の
- *   アドレス解決 (backend == AF_UNIX が偽になる分岐と、パイプ名の組み立て) を、Linux で実行する分岐:
- *   Linux では、NAMED_PIPE が先に CPLAT_ERR_UNSUPPORTED を返し、通信方式は常に AF_UNIX になるため到達できない。
- *   Windows では、ResolveNamedPipe* のテストで確認する。
- * - Windows で、resolve_unix_socket_path の custom_dir を base_dir へ写す cplat_snprintf() と、base_dir を
- *   parent_dir へ写す cplat_snprintf() が失敗する分岐: 直前の strlen() の検査で、写す文字列が宛先に収まることを
- *   確かめているため、書式化は失敗しない。
  */
 
 } // namespace

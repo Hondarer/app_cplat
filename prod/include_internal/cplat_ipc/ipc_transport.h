@@ -23,7 +23,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** @brief AF_UNIX の sun_path の容量 [byte] (終端 NUL を含む。Linux・Windows 共通)。 */
+/** @brief AF_UNIX の sun_path の容量 [byte] (終端 NUL を含む)。 */
 #define CPLAT_IPC_INTERNAL_UNIX_PATH_SIZE 108U
 
 /** @brief 抽象名前空間の AF_UNIX アドレス名の長さの上限 [byte] (終端 NUL を含まない。先頭の NUL を除く)。 */
@@ -40,21 +40,18 @@ extern "C"
     /** @brief 解決済みエンドポイント情報。 */
     typedef struct cplat_ipc_internal_resolved_endpoint
     {
-        cplat_ipc_backend backend; /**< 解決後の実バックエンド (AF_UNIX または NAMED_PIPE)。 */
-        cplat_ipc_scope scope;     /**< 元の空間スコープ。 */
-        char address
-            [CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE]; /**< 抽象名 (Linux)、ソケット パス (Windows の AF_UNIX)、パイプ名。 */
-        char parent_dir
-            [CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE]; /**< Windows の AF_UNIX 用の親ディレクトリ パス (不要時は空文字列)。 */
+        cplat_ipc_scope scope;                               /**< 元の空間スコープ。 */
+        uint32_t pad;                                        /**< 明示的アラインメント。 */
+        char address[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE]; /**< 抽象名 (Linux) またはパイプ名 (Windows)。 */
     } cplat_ipc_internal_resolved_endpoint;
 
-    /** @brief トランスポート接続ハンドル (バックエンド固有の不透明型)。 */
+    /** @brief トランスポート接続ハンドル (OS 固有の不透明型)。 */
     typedef struct cplat_ipc_internal_transport_conn cplat_ipc_internal_transport_conn;
 
-    /** @brief トランスポート リスナー ハンドル (バックエンド固有の不透明型)。 */
+    /** @brief トランスポート リスナー ハンドル (OS 固有の不透明型)。 */
     typedef struct cplat_ipc_internal_transport_listener cplat_ipc_internal_transport_listener;
 
-    /** @brief トランスポート I/O 多重化リアクター ハンドル (バックエンド固有の不透明型)。 */
+    /** @brief トランスポート I/O 多重化リアクター ハンドル (OS 固有の不透明型)。 */
     typedef struct cplat_ipc_internal_transport_reactor cplat_ipc_internal_transport_reactor;
 
     /** @brief リアクターが通知するイベント種別。 */
@@ -75,7 +72,7 @@ extern "C"
     } cplat_ipc_internal_reactor_event;
 
     /**
-     *  @brief          バックエンド別のトランスポート操作テーブル。
+     *  @brief          OS 別のトランスポート操作テーブル。
      *
      *  送受信と接続の各操作は、単調時計から計算した同じ期限を受け取ります。
      *  呼び出し全体の期限を 1 回だけ計算し、各段階へ渡すためです。
@@ -153,14 +150,13 @@ extern "C"
         void (*reactor_destroy)(cplat_ipc_internal_transport_reactor *reactor);
     } cplat_ipc_internal_transport_ops;
 
-    /** @brief 論理エンドポイントを検証し、バックエンド別の物理アドレスへ解決します。 */
+    /** @brief 論理エンドポイントを検証し、OS 別の物理アドレスへ解決します。 */
     int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
                                             cplat_ipc_internal_resolved_endpoint *resolved_out,
                                             cplat_error *detail_out);
 
-    /** @brief 指定バックエンドに対応するトランスポート操作テーブルを取得します。 */
-    int cplat_ipc_internal_transport_get_ops(cplat_ipc_backend backend,
-                                             const cplat_ipc_internal_transport_ops **ops_out, cplat_error *detail_out);
+    /** @brief 実行中の OS のトランスポート操作テーブルを取得します。 */
+    int cplat_ipc_internal_transport_get_ops(const cplat_ipc_internal_transport_ops **ops_out, cplat_error *detail_out);
 
     /**
      *  @brief          接続相手が、自身と同じユーザーであることを確かめます。
@@ -182,9 +178,6 @@ extern "C"
     /** @brief Linux の抽象名前空間の AF_UNIX トランスポートの操作テーブルを返します。 */
     const cplat_ipc_internal_transport_ops *cplat_ipc_internal_transport_unix_linux_ops(void);
 #elif defined(PLATFORM_WINDOWS)
-/** @brief Windows の AF_UNIX トランスポートの操作テーブルを返します。 */
-const cplat_ipc_internal_transport_ops *cplat_ipc_internal_transport_unix_windows_ops(void);
-
 /** @brief Windows の名前付きパイプ トランスポートの操作テーブルを返します。 */
 const cplat_ipc_internal_transport_ops *cplat_ipc_internal_transport_pipe_windows_ops(void);
 #endif /* PLATFORM_ */

@@ -31,6 +31,5 @@
 
 #include <cplat_ipc/ipc_protocol.h>
 #include <cplat_ipc/ipc_transport.h>
-#include <cplat_ipc/ipc_win_security.h>
 
 #endif /* CPLAT_IPC_INTERNAL_H */

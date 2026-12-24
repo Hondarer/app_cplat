@@ -35,34 +35,23 @@ std::atomic<uint32_t> g_seq{1U};
 namespace
 {
 
-// 空間スコープ、バックエンド非対応、およびアドレス長の上限を確認する。
+// 未対応の空間スコープの拒否と、Linux の抽象名前空間の名前の長さの上限を確認する。
 // cplat-req: id=CPLAT-IPC-CONS-002; uuid=08b7ed11-7030-4e96-ace2-d58e1e66da12
 TEST(ipcIntegrationTest, ScopeAndAddressLimit)
 {
     // Arrange & Act & Assert (SYSTEM スコープは未サポート)
     cplat_ipc_endpoint sys_ep{};
     sys_ep.scope = CPLAT_IPC_SCOPE_SYSTEM;
-    sys_ep.backend = CPLAT_IPC_BACKEND_DEFAULT;
     sys_ep.target_name = "parent";
     // [確認_異常系] - CPLAT_IPC_SCOPE_SYSTEM が CPLAT_ERR_UNSUPPORTED を返すこと。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED,
               cplat_ipc_call(&sys_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
 
 #if defined(PLATFORM_LINUX)
-    // Linux での NAMED_PIPE は未サポート
-    cplat_ipc_endpoint pipe_ep{};
-    pipe_ep.scope = CPLAT_IPC_SCOPE_USER;
-    pipe_ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE;
-    pipe_ep.target_name = "parent";
-    // [確認_異常系] - Linux で CPLAT_IPC_BACKEND_NAMED_PIPE が CPLAT_ERR_UNSUPPORTED を返すこと。
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED,
-              cplat_ipc_call(&pipe_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
-
     // 抽象名前空間の名前 (cplat-ipc-u<euid>-cplat-ipc-<instance>-<target>) が 107 バイトを超える場合は INVALID_ARGUMENT
     const std::string long_instance(100U, 'a');
     cplat_ipc_endpoint long_ep{};
     long_ep.scope = CPLAT_IPC_SCOPE_USER;
-    long_ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
     long_ep.namespace_name = "cplat-ipc";
     long_ep.instance_name = long_instance.c_str();
     long_ep.target_name = "target";
@@ -79,19 +68,6 @@ TEST(ipcIntegrationTest, ScopeAndAddressLimit)
     // [確認_異常系] - 107 バイトちょうどの名前が解決され、接続先不在で CPLAT_ERR_NOT_FOUND になること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
               cplat_ipc_call(&long_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
-#else
-    // Windows の AF_UNIX は、解決後のパスが UNIX_PATH_MAX (108 バイト) を超えると引数不正になる。
-    std::string long_dir(100U, 'a');
-    cplat_ipc_endpoint long_ep{};
-    long_ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
-    long_ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
-    long_ep.namespace_name = "cplat-ipc";
-    long_ep.instance_name = "inst";
-    long_ep.target_name = "target";
-    long_ep.custom_dir = long_dir.c_str();
-    // [確認_異常系] - AF_UNIX のパス長上限超過時に、Linux と同じ CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              cplat_ipc_call(&long_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
 #endif
 }
 
@@ -102,7 +78,6 @@ TEST(ipcIntegrationTest, AbstractNameLengthBoundaryIsCheckedByResolve)
     // Arrange
     cplat_ipc_endpoint ep{};
     ep.scope = CPLAT_IPC_SCOPE_USER;
-    ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
     ep.instance_name = "b";
     ep.target_name = "target";
     cplat_ipc_internal_resolved_endpoint resolved{};

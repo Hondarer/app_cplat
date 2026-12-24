@@ -11,6 +11,7 @@
 #endif
 #include <testfw.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -90,7 +91,7 @@ int block_handler(uint32_t method_id, const void *request_data, size_t request_s
     return CPLAT_OK;
 }
 
-class ipcIntegrationBackendTest : public ::testing::TestWithParam<cplat_ipc_backend>
+class ipcIntegrationBackendTest : public ::testing::Test
 {
   protected:
     void SetUp() override
@@ -115,7 +116,6 @@ class ipcIntegrationBackendTest : public ::testing::TestWithParam<cplat_ipc_back
     {
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
-        ep.backend = GetParam();
         ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = target;
@@ -129,7 +129,7 @@ class ipcIntegrationBackendTest : public ::testing::TestWithParam<cplat_ipc_back
 };
 
 // 単発接続および持続接続での空・小・大ペイロード往復を確認する。
-TEST_P(ipcIntegrationBackendTest, OneshotAndPersistentCalls)
+TEST_F(ipcIntegrationBackendTest, OneshotAndPersistentCalls)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("svc");
@@ -183,7 +183,7 @@ TEST_P(ipcIntegrationBackendTest, OneshotAndPersistentCalls)
 }
 
 // 同一持続ハンドルへの複数スレッド呼び出しと複数クライアント並行呼び出しを確認する。
-TEST_P(ipcIntegrationBackendTest, ConcurrentSharedPersistentAndMultiClients)
+TEST_F(ipcIntegrationBackendTest, ConcurrentSharedPersistentAndMultiClients)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("conc");
@@ -256,7 +256,7 @@ TEST_P(ipcIntegrationBackendTest, ConcurrentSharedPersistentAndMultiClients)
 }
 
 // ワーカー数を超えるアイドル持続接続が保持されていても新規要求が飢餓しないことを確認する。
-TEST_P(ipcIntegrationBackendTest, ManyIdlePersistentConnectionsDoNotStarveWorkers)
+TEST_F(ipcIntegrationBackendTest, ManyIdlePersistentConnectionsDoNotStarveWorkers)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("idle");
@@ -305,7 +305,7 @@ TEST_P(ipcIntegrationBackendTest, ManyIdlePersistentConnectionsDoNotStarveWorker
 
 // アイドル タイムアウト超過で持続接続がサーバー側から切断された後も、次の呼び出しで接続し直して成功することを確認する。
 // cplat-req: id=CPLAT-IPC-QUAL-004; uuid=759c4df6-1c38-4241-a3f1-ea5f2a1ebf21
-TEST_P(ipcIntegrationBackendTest, IdleTimeoutDisconnectsAndClientReconnects)
+TEST_F(ipcIntegrationBackendTest, IdleTimeoutDisconnectsAndClientReconnects)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("sweep");
@@ -346,7 +346,7 @@ TEST_P(ipcIntegrationBackendTest, IdleTimeoutDisconnectsAndClientReconnects)
 }
 
 // 異常系・境界条件 (不在、未登録メソッド、タイムアウト、バッファー不足と持続接続維持、二重起動拒否) を確認する。
-TEST_P(ipcIntegrationBackendTest, ErrorAndBoundaryCases)
+TEST_F(ipcIntegrationBackendTest, ErrorAndBoundaryCases)
 {
     // Arrange
     const cplat_ipc_endpoint missing_ep = make_endpoint("missing");
@@ -411,7 +411,7 @@ TEST_P(ipcIntegrationBackendTest, ErrorAndBoundaryCases)
 
 // 持続接続で応答待ちが期限切れになった後、次の呼び出しが前の要求の応答を受け取らないことを確認する。
 // cplat-req: id=CPLAT-IPC-FUNC-002; uuid=9ecd473c-7d5b-48c4-a91e-592f0e6ffd2a
-TEST_P(ipcIntegrationBackendTest, PersistentCallAfterTimeoutGetsOwnResponse)
+TEST_F(ipcIntegrationBackendTest, PersistentCallAfterTimeoutGetsOwnResponse)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("desync");
@@ -451,7 +451,7 @@ TEST_P(ipcIntegrationBackendTest, PersistentCallAfterTimeoutGetsOwnResponse)
 
 // timeout が、接続から応答の受信までの呼び出し全体の期限であることを確認する。
 // cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
-TEST_P(ipcIntegrationBackendTest, TimeoutCoversWholeCall)
+TEST_F(ipcIntegrationBackendTest, TimeoutCoversWholeCall)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("deadline");
@@ -476,7 +476,7 @@ TEST_P(ipcIntegrationBackendTest, TimeoutCoversWholeCall)
 }
 
 // IPC の待機時間は、無期限または正規形の非負時間だけを受け付ける。
-TEST_P(ipcIntegrationBackendTest, RejectsInvalidTimeoutSpans)
+TEST_F(ipcIntegrationBackendTest, RejectsInvalidTimeoutSpans)
 {
     const cplat_ipc_endpoint ep = make_endpoint("invalid-timeout");
     const cplat_timespan negative = span_ms(-1);
@@ -549,7 +549,7 @@ TEST_P(ipcIntegrationBackendTest, RejectsInvalidTimeoutSpans)
 // 処理側の関数の結果が status_out へ格納され、IPC 層の結果と区別されることを確認する。
 // cplat-req: id=CPLAT-IPC-FUNC-003; uuid=5d341b2a-5fbd-486e-8230-23bb30cf5da7
 // cplat-req: id=CPLAT-IPC-FUNC-010; uuid=2984f15f-4166-43be-9057-a93b568487a7
-TEST_P(ipcIntegrationBackendTest, HandlerStatusIsSeparatedFromIpcResult)
+TEST_F(ipcIntegrationBackendTest, HandlerStatusIsSeparatedFromIpcResult)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("status");
@@ -592,7 +592,7 @@ TEST_P(ipcIntegrationBackendTest, HandlerStatusIsSeparatedFromIpcResult)
 
 // 処理側の関数が戻らない場合に、停止が期限で CPLAT_ERR_TIMEOUT を返し、再度の停止で完了することを確認する。
 // cplat-req: id=CPLAT-IPC-FUNC-009; uuid=b629cd8a-e2af-4026-9fb2-805051a2e294
-TEST_P(ipcIntegrationBackendTest, ServerStopTimesOutWhileHandlerBlocks)
+TEST_F(ipcIntegrationBackendTest, ServerStopTimesOutWhileHandlerBlocks)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("stop");
@@ -627,7 +627,7 @@ TEST_P(ipcIntegrationBackendTest, ServerStopTimesOutWhileHandlerBlocks)
 
 // 同じ宛先のサーバーを同時に起動した場合に、1 つだけが成功することを確認する。
 // cplat-req: id=CPLAT-IPC-FUNC-008; uuid=3f0d903c-7626-491c-9006-faf69ac805ec
-TEST_P(ipcIntegrationBackendTest, ConcurrentServerStartAllowsOnlyOne)
+TEST_F(ipcIntegrationBackendTest, ConcurrentServerStartAllowsOnlyOne)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("race");
@@ -675,21 +675,6 @@ TEST_P(ipcIntegrationBackendTest, ConcurrentServerStartAllowsOnlyOne)
     }
 }
 
-const char *backend_name(cplat_ipc_backend backend)
-{
-    switch (backend)
-    {
-    case CPLAT_IPC_BACKEND_DEFAULT:
-        return "DEFAULT";
-    case CPLAT_IPC_BACKEND_AF_UNIX:
-        return "AF_UNIX";
-    case CPLAT_IPC_BACKEND_NAMED_PIPE:
-        return "NAMED_PIPE";
-    default:
-        return "UNKNOWN";
-    }
-}
-
 const char *error_domain_name(cplat_error_domain domain)
 {
     switch (domain)
@@ -711,20 +696,19 @@ const char *error_domain_name(cplat_error_domain domain)
     }
 }
 
-std::string format_ipc_failure(cplat_ipc_backend backend, int round, int index, int open_rc, const char *operation,
-                               int call_rc, const cplat_error &detail)
+std::string format_ipc_failure(int round, int index, int open_rc, const char *operation, int call_rc,
+                               const cplat_error &detail)
 {
     std::ostringstream out;
-    out << "backend=" << backend_name(backend) << "(" << static_cast<int>(backend) << ")"
-        << " round=" << round << " index=" << index << " open_rc=" << open_rc << "(" << cplat_result_to_string(open_rc)
+    out << "round=" << round << " index=" << index << " open_rc=" << open_rc << "(" << cplat_result_to_string(open_rc)
         << ")"
         << " op=" << operation << " rc=" << call_rc << "(" << cplat_result_to_string(call_rc) << ")";
 
     if (cplat_error_is_set(&detail) != 0)
     {
         out << " detail={domain=" << error_domain_name(detail.domain) << "(" << static_cast<int>(detail.domain)
-            << "), result=" << detail.result << "(" << cplat_result_to_string(detail.result) << "), code=" << detail.code
-            << "}";
+            << "), result=" << detail.result << "(" << cplat_result_to_string(detail.result)
+            << "), code=" << detail.code << "}";
     }
     else if (detail.result != CPLAT_OK)
     {
@@ -741,7 +725,7 @@ std::string format_ipc_failure(cplat_ipc_backend backend, int round, int index, 
 // 接続の失敗を見落とさないよう接続と要求の失敗を個別に集計し、送信直後の切断境界で返り得る
 // CPLAT_ERR_EOF も調査中は失敗として記録する (要求の再送は行わない)。
 // cplat-req: id=CPLAT-IPC-QUAL-002; uuid=9d696de9-3968-43ce-b0ed-472c47515827
-TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
+TEST_F(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("repeat");
@@ -770,7 +754,6 @@ TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
     int call_failures = 0;
     std::string open_diagnostics;
     std::string call_diagnostics;
-    const cplat_ipc_backend backend = GetParam();
 
     for (int round = 0; round < 10; ++round)
     {
@@ -790,7 +773,7 @@ TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
             else
             {
                 open_failures++;
-                open_diagnostics += format_ipc_failure(backend, round, i, open_rc, "open", open_rc, detail);
+                open_diagnostics += format_ipc_failure(round, i, open_rc, "open", open_rc, detail);
             }
         }
 
@@ -810,8 +793,7 @@ TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
             if (call_rc != CPLAT_OK)
             {
                 call_failures++;
-                call_diagnostics +=
-                    format_ipc_failure(backend, round, entry.index, entry.open_rc, "call", call_rc, detail);
+                call_diagnostics += format_ipc_failure(round, entry.index, entry.open_rc, "call", call_rc, detail);
             }
 
             cplat_ipc_client_close(entry.client);
@@ -828,10 +810,47 @@ TEST_P(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
 }
 
 #if defined(PLATFORM_WINDOWS)
-INSTANTIATE_TEST_SUITE_P(Backends, ipcIntegrationBackendTest,
-                         ::testing::Values(CPLAT_IPC_BACKEND_AF_UNIX, CPLAT_IPC_BACKEND_NAMED_PIPE));
-#else
-INSTANTIATE_TEST_SUITE_P(Backends, ipcIntegrationBackendTest, ::testing::Values(CPLAT_IPC_BACKEND_AF_UNIX));
+// custom_dir の区切り文字だけが異なるサーバーとクライアントが、同じ宛先で通信できることを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcIntegrationBackendTest, CustomDirSeparatorsReachSameServer)
+{
+    // Arrange
+    std::string backslash_dir = base_dir_;
+    std::string slash_dir = base_dir_;
+    std::replace(backslash_dir.begin(), backslash_dir.end(), '/', '\\');
+    std::replace(slash_dir.begin(), slash_dir.end(), '\\', '/');
+    ASSERT_NE(backslash_dir, slash_dir); // [状態確認] - 2 つのパスの表記が異なること。
+    cplat_ipc_endpoint server_ep = make_endpoint("sep");
+    server_ep.custom_dir = backslash_dir.c_str(); // [状態] - サーバーは、'\\' で区切ったパスを使う。
+    cplat_ipc_endpoint client_ep = make_endpoint("sep");
+    client_ep.custom_dir = slash_dir.c_str(); // [状態] - クライアントは、'/' で区切ったパスを使う。
+    cplat_ipc_server *server = nullptr;
+    cplat_ipc_server *second = nullptr;
+
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&server_ep, nullptr, &server, nullptr));
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+    // [状態確認] - '/' で区切ったパスのサーバーを生成できること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&client_ep, nullptr, &second, nullptr));
+
+    // Act
+    char response[8] = {};
+    size_t response_len = 0U;
+    const int call_rc = cplat_ipc_call(&client_ep, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
+                                       nullptr, span_ms(2000), nullptr);
+    const int second_rc = cplat_ipc_server_start(second, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, call_rc);         // [確認_正常系] - 区切り文字が異なるクライアントが、要求できること。
+    EXPECT_EQ('x', response[0]);          // [確認_正常系] - 応答を受け取ること。
+    EXPECT_EQ(CPLAT_ERR_BUSY, second_rc); // [確認_異常系] - 区切り文字が異なるサーバーを、二重起動として拒否すること。
+
+    cplat_ipc_server_dispose(second);
+    cplat_ipc_server_dispose(server);
+}
 #endif
 
 } // namespace

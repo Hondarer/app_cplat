@@ -11,26 +11,25 @@
  *  固定長バイナリ ヘッダー + 不透明バイト列ペイロードにより、上位層は任意のペイロード形式を利用できます。\n
  *  呼び出し元は用途に応じて単発接続 (@ref cplat_ipc_call) と持続接続 (@ref cplat_ipc_client_open /
  *  @ref cplat_ipc_client_call / @ref cplat_ipc_client_close) を選択できます。\n
- *  サーバー側は I/O 多重化 (`poll` / `WSAPoll` / Windows 名前付きパイプ IOCP) と固定数ワーカー スレッド プールにより、
+ *  サーバー側は I/O 多重化 (Linux は `poll`、Windows は I/O 完了ポート) と固定数ワーカー スレッド プールにより、
  *  待機中の持続接続と受信途中の接続がワーカー スレッドを占有しない構成とします。\n
  *  I/O スレッドが、接続ごとのバッファーへ非ブロッキングでフレームを受信し、フレームがそろった接続だけをワーカーへ渡します。
  *
- *  Table: スコープごとの保護
+ *  Table: OS ごとの通信方式と保護
  *
- *  | OS / バックエンド           | 対象と保護                                                                              |
- *  | --------------------------- | --------------------------------------------------------------------------------------- |
- *  | Linux の AF_UNIX            | 同じ実効 uid のプロセスだけが接続できます。接続の両側が `SO_PEERCRED` で相手を確認します。 |
- *  | Windows の名前付きパイプ    | 作成ユーザー、LocalSystem、Administrators だけがパイプを開けます。接続の両側が相手のユーザーを確認します。 |
- *  | Windows の AF_UNIX          | ソケット ファイルを置くディレクトリの ACL に加えて、接続の両側が相手のユーザーを確認します。 |
+ *  | OS      | 通信方式                             | 保護 |
+ *  | ------- | ------------------------------------ | ---- |
+ *  | Linux   | 抽象名前空間の Unix ドメイン ソケット | 接続の両側が、相手の実効ユーザーを確認します。 |
+ *  | Windows | 名前付きパイプ                       | 作成ユーザー、LocalSystem、Administrators だけがパイプを開けます。リモートからは接続できません。接続の両側が、相手のユーザーを確認します。 |
  *
  *  どちらの OS も、同じユーザーのプロセスだけと通信します。Linux の root、Windows の LocalSystem と Administrators も
  *  例外ではありません。\n
  *  クライアントは、サーバーのユーザーを確認できるまで要求を送りません。サーバーは、クライアントのユーザーを確認できるまで
  *  要求を解釈せず、確認できない相手には、応答を返さずに切断します。\n
- *  Windows の名前付きパイプのサーバーは、最初の 1 [byte] を受け取るまで相手のユーザーを識別できません。何も送らない相手は、
+ *  Windows のサーバーは、最初の 1 [byte] を受け取るまで相手のユーザーを識別できません。何も送らない相手は、
  *  @ref cplat_ipc_server_options の `idle_timeout` が経過するまで、同時接続数を 1 つ使います。\n
- *  Windows の AF_UNIX で USER スコープの保護は、作成ユーザーの一時ディレクトリの ACL に依存します。
- *  CUSTOM スコープでは、`custom_dir` に適切な場所を指定する責任を呼び出し側が持ちます。\n
+ *  ほかのユーザーが同じ宛先の名前を先に作ると、サーバーは `CPLAT_ERR_BUSY` で起動できません。この場合も、両側が相手の
+ *  ユーザーを確認するため、要求がほかのユーザーへ渡ることはありません。\n
  *  Linux の抽象名前空間は、ネットワーク名前空間ごとに分かれます。ネットワーク名前空間が異なる環境とは通信できません。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
@@ -89,15 +88,6 @@ extern "C"
     } cplat_ipc_scope;
     static_assert(sizeof(cplat_ipc_scope) == sizeof(int), "cplat_ipc_scope must be int-sized");
 
-    /** @brief 内部トランスポート バックエンド種別。 */
-    typedef enum cplat_ipc_backend
-    {
-        CPLAT_IPC_BACKEND_DEFAULT = 0,   /**< 各 OS の既定 (Linux / Windows ともに AF_UNIX)。 */
-        CPLAT_IPC_BACKEND_AF_UNIX = 1,   /**< Unix ドメイン ソケット (SOCK_STREAM)。 */
-        CPLAT_IPC_BACKEND_NAMED_PIPE = 2 /**< Windows 名前付きパイプ (Linux では CPLAT_ERR_UNSUPPORTED)。 */
-    } cplat_ipc_backend;
-    static_assert(sizeof(cplat_ipc_backend) == sizeof(int), "cplat_ipc_backend must be int-sized");
-
     /** @brief サーバー側エンドポイントのアクセス権ポリシー種別。 */
     typedef enum cplat_ipc_access_mode
     {
@@ -119,20 +109,20 @@ extern "C"
      *  @brief          IPC 接続先エンドポイントの論理指定。
      *
      *  `namespace_name`、`instance_name`、`target_name` には `[A-Za-z0-9_-]` のみ使用できます。\n
-     *  Linux の `AF_UNIX` では、抽象名前空間の名前 (USER は `cplat-ipc-u<euid>-<namespace>-<instance>-<target>`) が 107 バイト以下
+     *  Linux では、抽象名前空間の名前 (USER は `cplat-ipc-u<euid>-<namespace>-<instance>-<target>`) が 107 バイト以下
      *  である必要があります。超える場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。\n
-     *  Windows の `AF_UNIX` では解決後の UTF-8 パス長が 107 バイト以下である必要があります (`UNIX_PATH_MAX` = 108 バイト制約)。
-     *  超える場合は、Linux と同じく `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *  `custom_dir` は、宛先の名前の算出にだけ使います。ディレクトリの有無は確かめず、ファイルも作りません。\n
+     *  Windows では、`custom_dir` の `\` と `/` を同じ文字として扱います。大文字と小文字の違いと、末尾の区切り文字の有無は、
+     *  別の宛先として扱います。
      */
     typedef struct cplat_ipc_endpoint
     {
         cplat_ipc_scope scope;      /**< 空間スコープ。 */
-        cplat_ipc_backend backend;  /**< トランスポート バックエンド。 */
+        uint32_t pad;               /**< 明示的アラインメント。 */
         const char *namespace_name; /**< 名前空間 (NULL または空文字列時は既定 "cplat-ipc")。 */
         const char *instance_name;  /**< インスタンス識別子 (NULL または空文字列時は既定 "default")。 */
         const char *target_name;    /**< 宛先プロセス識別名 (NULL・空文字列不可)。 */
-        const char *
-            custom_dir; /**< CPLAT_IPC_SCOPE_CUSTOM 時のベース ディレクトリ (UTF-8。NULL と空文字列は不可)。Linux では名前の算出にだけ使う。 */
+        const char *custom_dir; /**< CPLAT_IPC_SCOPE_CUSTOM 時のベース ディレクトリ (UTF-8。NULL と空文字列は不可)。 */
     } cplat_ipc_endpoint;
 
     /** @brief 持続接続クライアント ハンドル (不透明型)。 */
@@ -214,12 +204,6 @@ extern "C"
      *  接続したサーバーのユーザーが自身と異なる場合と、サーバーのユーザーを取得できない場合は、要求を送らずに接続を閉じ、
      *  `CPLAT_ERR_PERMISSION_DENIED` を返します。
      *
-     *  Windows で Unix ドメイン ソケットを使う場合は、接続相手のプロセスのユーザーを確かめます。
-     *  相手のユーザーを調べられなかった場合は `CPLAT_ERR_UNSUPPORTED`、調べた結果が別のユーザーだった場合は
-     *  `CPLAT_ERR_PERMISSION_DENIED` を返し、どちらも接続しません。`CPLAT_ERR_UNSUPPORTED` には、確認に対応しない
-     *  Windows の版のほか、資源の不足などの一時的な失敗も含みます。確認に対応しない版では、@p endpoint の
-     *  `backend` に名前付きパイプ (`CPLAT_IPC_BACKEND_NAMED_PIPE`) を明示的に指定してください。
-     *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
@@ -241,12 +225,6 @@ extern "C"
      *
      *  接続したサーバーのユーザーが自身と異なる場合と、サーバーのユーザーを取得できない場合は、要求を送らずに接続を閉じ、
      *  `CPLAT_ERR_PERMISSION_DENIED` を返します。
-     *
-     *  Windows で Unix ドメイン ソケットを使う場合は、接続相手のプロセスのユーザーを確かめます。
-     *  相手のユーザーを調べられなかった場合は `CPLAT_ERR_UNSUPPORTED`、調べた結果が別のユーザーだった場合は
-     *  `CPLAT_ERR_PERMISSION_DENIED` を返し、どちらも接続しません。`CPLAT_ERR_UNSUPPORTED` には、確認に対応しない
-     *  Windows の版のほか、資源の不足などの一時的な失敗も含みます。確認に対応しない版では、@p endpoint の
-     *  `backend` に名前付きパイプ (`CPLAT_IPC_BACKEND_NAMED_PIPE`) を明示的に指定してください。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。

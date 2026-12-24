@@ -296,7 +296,7 @@ int CPLAT_IPC_API cplat_ipc_server_create(const cplat_ipc_endpoint *endpoint, co
         return rc;
     }
 
-    rc = cplat_ipc_internal_transport_get_ops(resolved.backend, &ops, detail_out);
+    rc = cplat_ipc_internal_transport_get_ops(&ops, detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;

@@ -21,9 +21,7 @@ ADD_SRCS += \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_endpoint.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_protocol.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_windows.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_win_security.c
+	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c
 
 # 期限の計算 (cplat_deadline_*) が呼ぶ cplat_monotonic_time_now() と cplat_monotonic_time_add_timespan() へ、
 # テストから失敗を注入するため、実装を取り込む。取り込まない場合、期限の計算は mock_cplat の既定の委譲で

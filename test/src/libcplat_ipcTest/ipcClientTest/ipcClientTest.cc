@@ -378,7 +378,6 @@ class ipcClientTest : public ::testing::Test
     {
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
-        ep.backend = CPLAT_IPC_BACKEND_AF_UNIX;
         ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = target;
@@ -1070,9 +1069,6 @@ TEST_F(ipcClientTest, CallDoesNotSendToUnverifiedServer)
 {
     // Arrange
     stop_server(); // [状態] - サーバーを停止して破棄し、mock を用意した後に起動し直せるようにする。
-#if defined(PLATFORM_WINDOWS)
-    endpoint_.backend = CPLAT_IPC_BACKEND_NAMED_PIPE; // [状態] - Windows では、名前付きパイプを使う。
-#endif                                                /* PLATFORM_WINDOWS */
     const std::vector<PeerAnswer> answers = unverified_answers();
     PeerScript script;
     NiceMock<Mock_cplat> mock_cplat;
@@ -1124,9 +1120,6 @@ TEST_F(ipcClientTest, ClientOpenRejectsUnverifiedServer)
 {
     // Arrange
     stop_server(); // [状態] - サーバーを停止して破棄し、mock を用意した後に起動し直せるようにする。
-#if defined(PLATFORM_WINDOWS)
-    endpoint_.backend = CPLAT_IPC_BACKEND_NAMED_PIPE; // [状態] - Windows では、名前付きパイプを使う。
-#endif                                                /* PLATFORM_WINDOWS */
     const std::vector<PeerAnswer> answers = unverified_answers();
     PeerScript script;
     NiceMock<Mock_cplat> mock_cplat;
@@ -1172,9 +1165,6 @@ TEST_F(ipcClientTest, ClientCallDoesNotSendAfterReconnectToUnverifiedServer)
 {
     // Arrange
     stop_server(); // [状態] - サーバーを停止して破棄し、mock を用意した後に起動し直せるようにする。
-#if defined(PLATFORM_WINDOWS)
-    endpoint_.backend = CPLAT_IPC_BACKEND_NAMED_PIPE; // [状態] - Windows では、名前付きパイプを使う。
-#endif                                                /* PLATFORM_WINDOWS */
     PeerScript script;
     NiceMock<Mock_cplat> mock_cplat;
     override_peer_account(mock_cplat, script.as_override());
@@ -1265,8 +1255,6 @@ TEST_F(ipcClientTest, ClientCloseAcceptsNullAndUnopenedClient)
  * 次の防御的な分岐は、公開 API 経由では到達できない
  * (how-to-test.md「到達できない条件への対処」手順 3)。
  * - cplat_ipc_call の cplat_ipc_internal_transport_get_ops の失敗の分岐 (rc != CPLAT_OK):
- *   直前の cplat_ipc_internal_endpoint_resolve が、成功した場合に resolved.backend を
- *   その環境で対応するバックエンド (Linux は AF_UNIX、Windows は AF_UNIX か名前付きパイプ) だけに
- *   定めるため、cplat_ipc_internal_transport_get_ops は必ず成功する。
+ *   格納先に NULL を渡さないため、対応する OS (Linux と Windows) では必ず成功する。
  *   どちらの関数も別の翻訳単位にあり、inject では失敗させられない。
  */

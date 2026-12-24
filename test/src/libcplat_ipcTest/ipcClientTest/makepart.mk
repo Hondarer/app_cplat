@@ -21,9 +21,7 @@ ADD_SRCS += \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_protocol.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_server.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_windows.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_win_security.c
+	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c
 
 ifdef PLATFORM_WINDOWS
     # cplat_ipc のソースをテスト実行体へ直接定義する (cplat の /DCPLAT_STATIC は test/makepart.mk が与える)。

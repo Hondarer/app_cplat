@@ -1,12 +1,9 @@
 #include <cplat/base/platform.h>
 
 #if defined(PLATFORM_WINDOWS)
-    /* winsock2.h を windows.h より先に取り込み、winsock.h との衝突を防ぐ。 */
     #ifndef WIN32_LEAN_AND_MEAN
         #define WIN32_LEAN_AND_MEAN
     #endif
-    #include <winsock2.h>
-    #include <afunix.h>
     #include <windows.h>
 #endif
 
@@ -44,61 +41,6 @@ struct RawExchange
     size_t sent = 0U;
     size_t received = 0U;
 };
-
-// Unix ドメイン ソケットのパスへ、トランスポートを通さずに接続し、要求を送って、応答を受け取る。
-RawExchange exchange_af_unix(const char *path, const uint8_t *request, size_t request_size, uint8_t *response,
-                             size_t response_size)
-{
-    RawExchange result;
-    WSADATA wsa_data;
-
-    if (WSAStartup(MAKEWORD(2, 2), &wsa_data) != 0)
-    {
-        return result;
-    }
-
-    SOCKET sock = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (sock != INVALID_SOCKET)
-    {
-        SOCKADDR_UN addr{};
-        addr.sun_family = AF_UNIX;
-        const size_t path_len = std::strlen(path);
-        const DWORD timeout_ms = kRawIoTimeoutMs;
-        (void)setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char *>(&timeout_ms),
-                         static_cast<int>(sizeof(timeout_ms)));
-
-        if (path_len < sizeof(addr.sun_path))
-        {
-            std::memcpy(addr.sun_path, path, path_len + 1U);
-        }
-
-        if ((addr.sun_path[0] != '\0') &&
-            (connect(sock, reinterpret_cast<const sockaddr *>(&addr), static_cast<int>(sizeof(addr))) == 0))
-        {
-            result.connected = true;
-            const int sent = send(sock, reinterpret_cast<const char *>(request), static_cast<int>(request_size), 0);
-            result.sent = (sent > 0) ? static_cast<size_t>(sent) : 0U;
-
-            while (result.received < response_size)
-            {
-                const int n = recv(sock, reinterpret_cast<char *>(response) + result.received,
-                                   static_cast<int>(response_size - result.received), 0);
-                if (n <= 0)
-                {
-                    break;
-                }
-
-                result.received += static_cast<size_t>(n);
-            }
-        }
-
-        closesocket(sock);
-    }
-
-    WSACleanup();
-
-    return result;
-}
 
 // 重ね合わせの読み込みまたは書き込みを 1 回行い、待ち時間まで完了を待つ。転送したバイト数を返す。
 DWORD pipe_io(HANDLE pipe, bool is_write, void *buf, DWORD size)
@@ -175,7 +117,7 @@ RawExchange exchange_named_pipe(const char *name, const uint8_t *request, size_t
     return result;
 }
 
-class ipcIntegrationWindowsRawTest : public ::testing::TestWithParam<cplat_ipc_backend>
+class ipcIntegrationWindowsRawTest : public ::testing::Test
 {
   protected:
     void SetUp() override
@@ -200,7 +142,6 @@ class ipcIntegrationWindowsRawTest : public ::testing::TestWithParam<cplat_ipc_b
     {
         cplat_ipc_endpoint ep{};
         ep.scope = CPLAT_IPC_SCOPE_CUSTOM;
-        ep.backend = GetParam();
         ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = target;
@@ -213,9 +154,9 @@ class ipcIntegrationWindowsRawTest : public ::testing::TestWithParam<cplat_ipc_b
     std::string instance_;
 };
 
-// 版の異なる要求の全体を送ったクライアントが、サーバー自身の版の版の不一致の応答を受け取ることを確認する。
+// 名前付きパイプへ版の異なる要求の全体を送ったクライアントが、サーバー自身の版の版の不一致の応答を受け取ることを確認する。
 // cplat-req: id=CPLAT-IPC-CONS-001; uuid=655b545e-e07c-44e0-836f-e3e08a47cded
-TEST_P(ipcIntegrationWindowsRawTest, VersionMismatchIsReported)
+TEST_F(ipcIntegrationWindowsRawTest, VersionMismatchIsReported)
 {
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("ver");
@@ -242,9 +183,7 @@ TEST_P(ipcIntegrationWindowsRawTest, VersionMismatchIsReported)
 
     // [手順] - トランスポートを通さずに接続し、版 1 の要求ヘッダーの全体を送って、応答を受け取る。
     const RawExchange exchange =
-        (GetParam() == CPLAT_IPC_BACKEND_NAMED_PIPE)
-            ? exchange_named_pipe(resolved.address, v1_header, sizeof(v1_header), resp, sizeof(resp))
-            : exchange_af_unix(resolved.address, v1_header, sizeof(v1_header), resp, sizeof(resp));
+        exchange_named_pipe(resolved.address, v1_header, sizeof(v1_header), resp, sizeof(resp));
 
     // Assert
     ASSERT_TRUE(exchange.connected);   // [確認_異常系] - 生の接続で接続できること。
@@ -262,9 +201,6 @@ TEST_P(ipcIntegrationWindowsRawTest, VersionMismatchIsReported)
 
     cplat_ipc_server_dispose(server);
 }
-
-INSTANTIATE_TEST_SUITE_P(Backends, ipcIntegrationWindowsRawTest,
-                         ::testing::Values(CPLAT_IPC_BACKEND_AF_UNIX, CPLAT_IPC_BACKEND_NAMED_PIPE));
 
 #endif // PLATFORM_WINDOWS
 

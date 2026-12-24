@@ -13,13 +13,6 @@ DEFINES += MOCK_CPLAT_ENABLE_CALLER
 # 標準関数と OS の API を mock へ置き換えるためにリンクする。
 LIBS += mock_cplat mock_libc
 
-# 対象のソースが使うほかの cplat_ipc のソースを、テスト実行体へ直接取り込む。
-# cplat_ipc の内部関数は共有ライブラリの外に見えず、実ライブラリもリンクしないため。
-# 置き換えのヘッダーは適用されないため、これらのソースの中の確保は、*_caller の注入の対象にならない。
-# 生成される .gitignore を OS で揃えるため、OS を問わず指定する。
-ADD_SRCS += \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_win_security.c
-
 ifdef PLATFORM_WINDOWS
     # cplat_ipc のソースをテスト実行体へ直接定義する (cplat の /DCPLAT_STATIC は test/makepart.mk が与える)。
     CFLAGS   += /DCPLAT_IPC_STATIC

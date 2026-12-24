@@ -132,7 +132,7 @@ int CPLAT_IPC_API cplat_ipc_call(const cplat_ipc_endpoint *endpoint, uint32_t me
         return rc;
     }
 
-    rc = cplat_ipc_internal_transport_get_ops(resolved.backend, &ops, detail_out);
+    rc = cplat_ipc_internal_transport_get_ops(&ops, detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;
@@ -189,7 +189,7 @@ int CPLAT_IPC_API cplat_ipc_client_open(const cplat_ipc_endpoint *endpoint, cpla
     rc = cplat_ipc_internal_endpoint_resolve(endpoint, &client->resolved, detail_out);
     if (rc == CPLAT_OK)
     {
-        rc = cplat_ipc_internal_transport_get_ops(client->resolved.backend, &client->ops, detail_out);
+        rc = cplat_ipc_internal_transport_get_ops(&client->ops, detail_out);
     }
 
     if (rc != CPLAT_OK)
