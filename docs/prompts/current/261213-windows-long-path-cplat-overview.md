@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-24 22:18:21 JST
+最終更新日時: 2026-12-25 03:38:15 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -64,7 +64,7 @@
         - ✅ 4.10.1. 長い TMP の対策 (LADR-015) の最終仕様の改訂 (「一時ディレクトリの取得」の節、契約の表、確認の表。前提合意版 9) と改訂部分の承認 (2026-12-14 12:14:33 JST に承認)
         - ✅ 4.10.2. 長い TMP の対策の実装 (`crt/temp_dir_windows.c`、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` の説明、テスト) と Linux の局所テスト (Linux は空の翻訳単位のため、既存の動作の確認として tempDirTest、tempFileTest、stdioTempTest、pathTest、elevatedProcessTest、consoleTest が成功。Windows のコンパイルとテストは 4.10.3)
         - ✅ 4.10.3. 長い TMP の対策の Windows での確認 (c-mod-sub-win。TMP が 261 文字以上で戻ること) と CI (Windows の確認は成功。CI 49206141673 は全ジョブが成功し、注釈と警告のアーティファクトはなし)
-        - ⏸️ 4.10.4. porter の行の確認 (段階 8 の後)
+        - ⚠️ 4.10.4. porter の行の確認 (段階 8 の後) (長い `TMP` での操作は合格。未確認: `porterSendRecvTest` の全件の成功。確認方法: `cplat_rename()` の修正の後に cmk-lab3 で動かし直す)
     - ✅ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
     - ⏸️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
     - ⏸️ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
@@ -224,6 +224,7 @@ Table: 対象の残課題
 | 2026-12-24 19:17 | 段階 8 の着手 | porter の通信記録の案件の、理由の 1 バイトの実装が `main` に入ったため、段階 8 (porter-test、テストの補助、結合テスト) を Opus 5.6 medium に依頼した |
 | 2026-12-24 22:06 | 段階 8 の実装 | porter-test の受信データの保存と、設定ファイルを作るテストの補助を、長いパスを扱える処理に変えた (porter 7f34683)。保存に失敗した場合は、原因を表示する。長い一時ディレクトリでの保存、表示、削除と、一時ディレクトリがない場合の結合テストを加えた。Linux の 4 ディレクトリの 165 件が成功し、処理を外す 8 通りの確認で、すべて対応するテストが失敗した。同じ種類の直し漏れ (`porterSendRecvTest.cc` の一時ファイル) と、テストが残すファイルの後始末を続けて直す。`libporter` の、通信記録の専用ファイルのパスの長さの上限は、通信記録の案件で直す。Windows は CI で確かめる |
 | 2026-12-24 22:18 | 段階 8 の直し漏れの修正 | `porterSendRecvTest.cc` と `porterTestOutputTracerTest.cc` などの一時ファイルを、長いパスを扱える処理に変え、受信したデータの保存先のファイルを試験の終わりに消すようにした (porter 1c9021f)。Linux の 2 ディレクトリの 156 件が成功し、一時ディレクトリに porter の試験のファイルが残らないことを確かめた。`app/porter/test` から、`GetTempPathA`、`GetTempFileNameA`、`mkstemp`、`/tmp` の固定はなくなった。名前や拡張子を決めている 4 か所は、標準ライブラリの一時ディレクトリの関数のまま残した |
+| 2026-12-25 03:38 | porter の行の確認 | cmk-lab3 (`LongPathsEnabled` は 0) で、`TMP` が 246、260、261、262、400、1,000 文字のときの porter-test の受信と保存、保存先の表示、書き込みに失敗した後の削除、原因の表示を確かめ、すべて合格した。`TMP` に一時ファイルは増えなかった。`porterSendRecvTest` は 85 件のうち 1 件が失敗した。原因は長いパスではなく、`cplat_rename()` が、開かれているファイルを置き換えられないことで、短いパスでも起きる。通信記録の案件 (`app/porter` の `261212-porter-packet-trace`) で直す |
 
 ## 反映と検証の記録
 
