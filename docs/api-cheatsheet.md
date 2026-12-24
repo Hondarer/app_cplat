@@ -253,6 +253,9 @@ Table: ファイル システム操作 API と cplat 代替ラッパーの差異
 最終更新日時の取得と設定は `cplat/crt/file.h` の `cplat_file_get_modified_timestamp` / `cplat_file_set_modified_timestamp` (ハンドル版) と `cplat_file_get_path_modified_timestamp` / `cplat_file_set_path_modified_timestamp` (パス版) を使用します。  
 `cplat_stat` の `st_mtime` が秒精度であるのに対し、これらは `cplat_utc_time` でサブ秒も扱います。秒部は同じ Unix epoch UTC です。
 
+ファイルの作り直しを検出するには、`cplat_file_get_id` (ハンドル版) と `cplat_file_get_path_id` (パス版) で `cplat_file_id` を取得し、`cplat_file_id_equals` で比べます。  
+`cplat_file_id` は、ボリュームの識別子 `volume` と、16 バイトのファイルの識別子 `index` の組です。同じ機械の中で比べるためだけに使い、保存や通信には使いません。Windows の FAT 系では、値が時間の経過で変わる場合があります。
+
 所有者だけが読み書きできる権限でファイルを作成するには、`cplat_file_open` のフラグに `CPLAT_FILE_OPEN_OWNER_ONLY | CPLAT_FILE_OPEN_CREATE_NEW | CPLAT_FILE_OPEN_CREATE` を指定します。  
 Linux ではモード 0600 で作成し、umask によらず 0600 にそろえて確かめます。Windows では継承しない DACL で、実行ユーザー、Administrators、SYSTEM だけを許可して作成し、作成後に確かめます。  
 権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返します。ファイル システムが権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。  
