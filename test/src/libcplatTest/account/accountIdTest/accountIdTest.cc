@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iostream>
 #include <string>
 
 namespace
@@ -1552,7 +1553,7 @@ TEST_P(accountIdOsSidTextTest, to_string_matches_os_text)
                                          static_cast<int>(sizeof(expected)), nullptr, nullptr));
         reference = "os";
     }
-    RecordProperty("sid_reference", reference); // [状態] - 比較に使った期待値の種類を結果に記録する。
+    std::cout << "sid_reference: " << reference << std::endl; // [状態] - 比較に使った期待値の種類を結果に記録する。
 
     // Act
     // [手順] - 識別子を指定して cplat_account_id_to_string() を呼び出す。
