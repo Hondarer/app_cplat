@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-25 04:37:43 JST
+最終更新日時: 2026-12-25 04:43:08 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -66,7 +66,7 @@
         - ✅ 4.10.3. 長い TMP の対策の Windows での確認 (c-mod-sub-win。TMP が 261 文字以上で戻ること) と CI (Windows の確認は成功。CI 49206141673 は全ジョブが成功し、注釈と警告のアーティファクトはなし)
         - ⚠️ 4.10.4. porter の行の確認 (段階 8 の後) (長い `TMP` での操作は合格。未確認: `porterSendRecvTest` の全件の成功。確認方法: `cplat_rename()` の修正の後に cmk-lab3 で動かし直す)
     - ✅ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
-    - ⏸️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
+    - 🔁️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
     - ⏸️ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート。推進計画の方針で、全案件の完了時にまとめて提示)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
@@ -226,6 +226,7 @@ Table: 対象の残課題
 | 2026-12-24 22:18 | 段階 8 の直し漏れの修正 | `porterSendRecvTest.cc` と `porterTestOutputTracerTest.cc` などの一時ファイルを、長いパスを扱える処理に変え、受信したデータの保存先のファイルを試験の終わりに消すようにした (porter 1c9021f)。Linux の 2 ディレクトリの 156 件が成功し、一時ディレクトリに porter の試験のファイルが残らないことを確かめた。`app/porter/test` から、`GetTempPathA`、`GetTempFileNameA`、`mkstemp`、`/tmp` の固定はなくなった。名前や拡張子を決めている 4 か所は、標準ライブラリの一時ディレクトリの関数のまま残した |
 | 2026-12-25 03:38 | porter の行の確認 | cmk-lab3 (`LongPathsEnabled` は 0) で、`TMP` が 246、260、261、262、400、1,000 文字のときの porter-test の受信と保存、保存先の表示、書き込みに失敗した後の削除、原因の表示を確かめ、すべて合格した。`TMP` に一時ファイルは増えなかった。`porterSendRecvTest` は 85 件のうち 1 件が失敗した。原因は長いパスではなく、`cplat_rename()` が、開かれているファイルを置き換えられないことで、短いパスでも起きる。通信記録の案件 (`app/porter` の `261212-porter-packet-trace`) で直す |
 | 2026-12-25 04:37 | 段階 8 の Windows での確認 | CI 51611405989 (ルート 3fe492a9、porter 798b2f8、cplat a16d4ae3) が成功した。porter は Linux 3 種で各 2,332 件、Windows で 2,190 件、cplat は Linux で各 3,233 件、Windows で 3,195 件で、失敗は 0 件。警告のまとめはなく、注釈は既知の 1 件 (文書の発行物の大きさ) だけだった。 |
+| 2026-12-25 04:43 | 知見の反映と決定の照合 | 最終仕様の反映の計画、簡易 ADR の 15 件の決定、受入条件、残課題を、ソースと文書に照合した (Sonnet 5.6 Medium に委譲)。決定とソースの食い違いはなかった。反映漏れのうち、`trace.md` の FAT 系での世代の更新、`prerequisites.md` の長いパスの設定、`path.h` の返すパスの形を加えた。`crt.md` のファイルの識別子と SYSTEM の一時ディレクトリ、`api-cheatsheet.md` の識別子の比較は、`cplat_rename()` の修正の後に加える。最終仕様の、改名した公開マクロの名前と、確定済みの U-4 の記載を直した。前回の porter の行の失敗が CI 51611405989 に出なかったのは、失敗したテストを加えたコミット (porter b046547) が、その CI の版に含まれないためである |
 
 ## 反映と検証の記録
 

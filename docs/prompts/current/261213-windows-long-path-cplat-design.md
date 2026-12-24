@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-24 19:17:34 JST
+最終更新日時: 2026-12-25 04:43:08 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 前提合意版: 9 (検討用 Markdown の版)
@@ -42,15 +42,9 @@ Table: 対象の残課題と対策
 | F07 | BL-025 | `mt -outputresource` の単独指定が、既存のマニフェストの `activeCodePage` を消す | [既定のマニフェスト](#既定のマニフェスト) |
 | F16 | BL-001 | 上限の検査が、Windows だけにある obj の成果物を短く数える | [パスの長さの上限の検査](#パスの長さの上限の検査) |
 
-## 未確定の事項
+## 接頭辞を付けても長さの制限を外せない操作
 
-次の事項は、実機の確認や調査の結果が出るまで決まりません。結果が出た時点で確定します。
-
-Table: 未確定の事項
-
-| 番号 | 事項 | 決まっていること | 決まっていないこと |
-| --- | --- | --- | --- |
-| U-4 | 接頭辞を付けても長さの制限を外せない操作の扱い | 該当の操作が見つかった場合は、制約として文書に記載すること | 該当の操作の有無 (子プロセスの作業ディレクトリの指定など)。[実装の最初に実機で確かめる事項](#実装の最初に実機で確かめる事項) の結果で確定します |
+実機で確かめた結果、該当するのは、子プロセスの作業ディレクトリの指定と、作業ディレクトリの変更です。前者を、cplat の制約として文書に記載します。cplat は、後者の API を提供しません。
 
 ## 公開 API の変更
 
@@ -98,15 +92,15 @@ Table: 拡張パスの上限のマクロ
 
 | マクロ | 意味 | Windows の値 | Linux の値 |
 | --- | --- | --- | --- |
-| `PLATFORM_LONG_PATH_MAX` | 長いパスを受け取る領域の要素数 (終端 NUL を含む) | 32768 (UTF-16 の要素数) | `PATH_MAX` |
-| `PLATFORM_LONG_PATH_UTF8_MAX` | 長いパスを UTF-8 で受け取る領域の大きさ [byte] (終端 NUL を含む) | 98304 (`PLATFORM_LONG_PATH_MAX` の 3 倍) | `PATH_MAX` |
+| `PLATFORM_LONG_PATH_WCHAR_COUNT` | 長いパスを受け取る領域の要素数 (終端 NUL を含む) | 32768 (UTF-16 の要素数) | `PATH_MAX` |
+| `PLATFORM_LONG_PATH_UTF8_SIZE` | 長いパスを UTF-8 で受け取る領域の大きさ [byte] (終端 NUL を含む) | 98304 (`PLATFORM_LONG_PATH_WCHAR_COUNT` の 3 倍) | `PATH_MAX` |
 
-- 公開 API はパスを UTF-8 で受け渡すため、利用側が領域の大きさに使うのは `PLATFORM_LONG_PATH_UTF8_MAX` です。既存の `PLATFORM_PATH_MAX` と `PLATFORM_PATH_UTF8_MAX` の組と同じ使い分けにします。
+- 公開 API はパスを UTF-8 で受け渡すため、利用側が領域の大きさに使うのは `PLATFORM_LONG_PATH_UTF8_SIZE` です。既存の `PLATFORM_PATH_SIZE` と `PLATFORM_PATH_UTF8_SIZE` の組と同じ使い分けにします。
 
-- `PLATFORM_PATH_MAX` と `PLATFORM_PATH_UTF8_MAX` の値と意味は変えません。意味は「Windows の従来の短いパスの上限」です。
+- `PLATFORM_PATH_SIZE` と `PLATFORM_PATH_UTF8_SIZE` の値と意味は変えません。意味は「Windows の従来の短いパスの上限」です。
 - 長いパスを受け取る利用側は、新しいマクロの大きさの領域をヒープに確保します。スタックには置きません。
 - 領域が足りない場合、パスを返す API は今と同じく `CPLAT_ERR_BUFFER_TOO_SMALL` を返します。
-- cplat の内部に 2 か所ある長いパス用の上限の定義 (`win32/file_api.c` と `runtime/process.c` の 32768 要素) は、`PLATFORM_LONG_PATH_MAX` へまとめます。
+- cplat の内部に 2 か所ある長いパス用の上限の定義 (`win32/file_api.c` と `runtime/process.c` の 32768 要素) は、`PLATFORM_LONG_PATH_WCHAR_COUNT` へまとめます。
 
 ### 既存の公開 API の契約の変更
 
@@ -114,8 +108,8 @@ Table: 既存の公開 API の契約の変更
 
 | API | 変更する契約 |
 | --- | --- |
-| crt のパスを受け取る API (`cplat_fopen()`、`cplat_freopen()`、`cplat_remove()`、`cplat_rename()`、`cplat_open()`、`cplat_access()`、`cplat_rmdir()`、`cplat_stat()`、`cplat_mkdir()`、`cplat_makedirs()`、`cplat_file_open()`、ファイルの日時の取得と設定、`cplat_file_get_path_id()`) | Windows でも拡張パスの上限までのパスを扱います。`PLATFORM_PATH_MAX` を超える場合に失敗する記載を削除します |
-| `cplat_path_get_full()`、`cplat_path_equal()` | Windows で、入力または結果が `PLATFORM_PATH_MAX` を超える場合に失敗する契約を廃止します。結果が `path_size` に収まらない場合だけ `CPLAT_ERR_BUFFER_TOO_SMALL` を返します |
+| crt のパスを受け取る API (`cplat_fopen()`、`cplat_freopen()`、`cplat_remove()`、`cplat_rename()`、`cplat_open()`、`cplat_access()`、`cplat_rmdir()`、`cplat_stat()`、`cplat_mkdir()`、`cplat_makedirs()`、`cplat_file_open()`、ファイルの日時の取得と設定、`cplat_file_get_path_id()`) | Windows でも拡張パスの上限までのパスを扱います。`PLATFORM_PATH_SIZE` を超える場合に失敗する記載を削除します |
+| `cplat_path_get_full()`、`cplat_path_equal()` | Windows で、入力または結果が `PLATFORM_PATH_SIZE` を超える場合に失敗する契約を廃止します。結果が `path_size` に収まらない場合だけ `CPLAT_ERR_BUFFER_TOO_SMALL` を返します |
 | `cplat_path_is_same_file()` | 長いパスも照会します。OS が長さで失敗した場合は `CPLAT_ERR_BUFFER_TOO_SMALL` を返し、「存在しない」と区別します。`FileIdInfo` を扱えないファイル システムでも判定します |
 | `cplat_file_get_id()`、`cplat_file_get_path_id()` | Windows で `FileIdInfo` の 128 ビットの識別子を返します。`cplat_file_get_path_id()` はディレクトリの識別子も返します |
 | `cplat_fopen_temp()` | `path_out` に、接頭辞のない通常の形のパスを返します。返したパスは、`cplat_remove()` などの cplat の API へそのまま渡せます。`DeleteFileW()` で削除するよう求める記載を削除します |
@@ -126,7 +120,7 @@ Table: 既存の公開 API の契約の変更
 
 - `app/cplat/test/include/mock_cplat.h` と `test/libsrc/mock_cplat/` に、`cplat_file_id_equals()` の mock を加えます。既定の動作は、実際の `libcplat` への委譲です。
 - `app/cplat/test/src/libcplatTest/exportTest/exportTest.cc` のエクスポートの表に、`cplat_file_id_equals()` を加えます。
-- `app/cplat/docs/api-cheatsheet.md` を、上の変更に合わせて改めます。対象は、`cplat_file_id_equals()` の追加、`PLATFORM_LONG_PATH_MAX` と `PLATFORM_LONG_PATH_UTF8_MAX` の追加、`cplat_fopen_temp()` の削除の制限の記載の削除です。
+- `app/cplat/docs/api-cheatsheet.md` を、上の変更に合わせて改めます。対象は、`cplat_file_id_equals()` の追加、`PLATFORM_LONG_PATH_WCHAR_COUNT` と `PLATFORM_LONG_PATH_UTF8_SIZE` の追加、`cplat_fopen_temp()` の削除の制限の記載の削除です。
 
 ## 長いパスの扱い
 
@@ -199,7 +193,7 @@ cplat のパスを返す API は、Windows の長いパスを、短いパスと�
 
 ### 対象の範囲
 
-cplat の製品コード全体を対象にします。固定長の領域 (`PLATFORM_PATH_MAX` 要素または `PLATFORM_PATH_UTF8_MAX` バイト) でパスを受ける箇所は、動的な確保へ改めます。
+cplat の製品コード全体を対象にします。固定長の領域 (`PLATFORM_PATH_SIZE` 要素または `PLATFORM_PATH_UTF8_SIZE` バイト) でパスを受ける箇所は、動的な確保へ改めます。
 
 Table: cplat の製品コードの対象
 
@@ -212,7 +206,7 @@ Table: cplat の製品コードの対象
 | console | `console/console.c` |
 | コマンド | `prod/src/cmd/compress-cli/`、`prod/src/cmd/eventlog-register/`、`prod/src/cmd/bench-io/` |
 
-- 作業の最初に、`PLATFORM_PATH_MAX`、`PLATFORM_PATH_UTF8_MAX`、`MAX_PATH` の利用箇所を検索し直し、上の表にない箇所も対象に加えます。
+- 作業の最初に、`PLATFORM_PATH_SIZE`、`PLATFORM_PATH_UTF8_SIZE`、`MAX_PATH` の利用箇所を検索し直し、上の表にない箇所も対象に加えます。
 - Linux の動作は変えません。Linux のパスの上限は、今と同じく `PATH_MAX` です。
 - OS の仕様で長さが `MAX_PATH` に限られる値 (ボリュームの名前、ファイル システムの名前、システム ディレクトリ) を受ける領域は、対象外です。
 - 接頭辞を付けても長さの制限を外せない操作が見つかった場合は、その操作を制約として文書に記載します (未確定の事項 U-4)。
@@ -327,7 +321,7 @@ Winsock の後始末は行わず、プロセスの終了時に OS の回収に�
 
 `app/porter/prod/src/cmd/porter-test/porter-test.c` の、受信データを保存する一時ファイルの扱いを改めます。
 
-- パスの領域は、`PLATFORM_LONG_PATH_UTF8_MAX` の大きさをヒープに確保します。
+- パスの領域は、`PLATFORM_LONG_PATH_UTF8_SIZE` の大きさをヒープに確保します。
 - `cplat_fopen_temp()` の詳細エラーを受け取り、保存に失敗した場合は原因を出力します。
 - 失敗時の削除を、CRT の `remove()` から `cplat_remove()` へ改めます。
 
@@ -572,7 +566,7 @@ Table: 検証機での確認
 
 - 対象の 8 件の残課題のそれぞれについて、この文書の対策が反映されていること。
 - [公開 API の変更](#公開-api-の変更) のとおりに、公開ヘッダー、mock、エクスポートのテスト、`api-cheatsheet.md` が一致していること。
-- cplat の製品コードと、対象のほかの app に、パスを `PLATFORM_PATH_MAX` または `PLATFORM_PATH_UTF8_MAX` の固定長の領域で受ける箇所が残っていないこと。残す箇所がある場合は、理由が文書に記載されていること。
+- cplat の製品コードと、対象のほかの app に、パスを `PLATFORM_PATH_SIZE` または `PLATFORM_PATH_UTF8_SIZE` の固定長の領域で受ける箇所が残っていないこと。残す箇所がある場合は、理由が文書に記載されていること。
 - `crt_check_wpath_length()` が残っていないこと。
 - [検証の環境と内容](#検証の環境と内容) の、Linux、Windows の一般ユーザーの環境、CI の検証が成功していること。
 - 検証機での確認が成功していること。
