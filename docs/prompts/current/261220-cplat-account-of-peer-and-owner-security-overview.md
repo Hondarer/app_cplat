@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-24 13:43:20 JST
+最終更新日時: 2026-12-24 13:56:19 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` (BL-002、BL-003、および採否確認対象の BL-020)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P08、P09、P10)。いずれも削除されている場合があります。
@@ -17,7 +17,7 @@
 
 作成日: 2026-12-20
 
-検討用 Markdown の版: 5
+検討用 Markdown の版: 6
 
 状態: 作業中
 
@@ -43,7 +43,7 @@
     - ✅ 3.2. 受入条件と整合性の確認 (簡易 ADR の LADR-001 から LADR-007 と最終仕様の照合)
     - ✅ 3.3. 最終仕様の承認の受付 (第 2 ゲート。2026-12-20 18:39 に承認)
 - 🔁️ 4. 承認された最終仕様に従った作業の実施 (先行案件 `261220-cplat-test-placement-exceptions` の完了後、`261220-cplat-ipc-test-completion`、`261220-cplat-fork-child-contract`、`261220-cplat-account-pam-verification` の順の実装の完了後。LADR-006、LADR-007)
-    - 🔁️ 4.1. 先行 4 案件の完了と、重なるファイル (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`、両ライブラリの `exportTest`、`processTest`、`docs/functional-spec/account.md`、`docs/api-cheatsheet.md` など) の反映状況の確認
+    - ✅ 4.1. 先行 4 案件の完了と、重なるファイル (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`、両ライブラリの `exportTest`、`processTest`、`docs/functional-spec/account.md`、`docs/api-cheatsheet.md` など) の反映状況の確認
     - ⏸️ 4.2. 公開ヘッダー (`app/cplat/prod/include/cplat.h`、新設の `cplat/net/socket_linux.h` と `cplat/net/named_pipe_windows.h`、`cplat/sync/sync.h`、`cplat/ipc/ipc.h`) の作成・更新
     - ⏸️ 4.3. `libcplat` の内部ヘッダーと実装 (新設の `security_windows.h`、`account_security_windows.c`、`named_pipe_windows.c`、`account_windows.c`、`account_token_windows.c`、`socket_linux.c`、`file.c`、`elevated_process.c`、`process.c`、`sync_descriptor.h`、`sync_descriptor.c`、`sync_linux.c`、`sync_windows.c`、`trace_eventlog.c`、`trace_file.c`) の作成・更新
     - ⏸️ 4.4. `cplat_ipc` の内部処理と利用箇所 (`app/cplat/prod/libsrc/cplat_ipc/` の `ipc_endpoint.c`、`ipc_client.c`、`ipc_server.c`、`ipc_transport_unix_linux.c`、`ipc_transport_pipe_windows.c`、削除する `ipc_transport_unix_windows.c` と `ipc_win_security.c`、`app/cplat/prod/include_internal/cplat_ipc/`) の置き換え・整理
@@ -119,6 +119,9 @@
 | [Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い) | 所有者限定で開く既存のロック ファイルが所有者限定でない場合の扱い | 解決済み | [Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い) | [LADR-004](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-004-所有者限定の指定とセキュリティ記述子) |
 | [Q-023](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-023-ディスクリプターから開くロックの所有者限定の扱い) | ディスクリプターから開くロックの所有者限定の扱い | 解決済み | [Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定)、[Q-022](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-022-所有者限定で開く既存のロック-ファイルが所有者限定でない場合の扱い) | [LADR-004](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-004-所有者限定の指定とセキュリティ記述子) |
 | [Q-024](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-024-ロックの-flags-の未定義のビットの扱い) | ロックの flags の未定義のビットの扱い | 解決済み | [Q-018](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-018-名前付きパイプの作成関数の引数)、[Q-019](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-019-プロセス間ロックへの所有者限定の指定) | [LADR-004](261220-cplat-account-of-peer-and-owner-security-lightadr.md#ladr-004-所有者限定の指定とセキュリティ記述子) |
+| [Q-025](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-025-windows-のサーバーが接続相手を確かめる時点) | Windows のサーバーが接続相手を確かめる時点 | 未回答 | なし | 未反映 |
+| [Q-026](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-026-相手のユーザーとしての振る舞いを解除できない場合) | 相手のユーザーとしての振る舞いを解除できない場合 | 未回答 | なし | 未反映 |
+| [Q-027](261220-cplat-account-of-peer-and-owner-security-discussion.md#q-027-custom_dir-の区切り文字の違いの扱い) | custom_dir の区切り文字の違いの扱い | 未回答 | なし | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -147,6 +150,7 @@
 | 2026-12-20 18:35 | 最終仕様の確定と第 2 ゲートの提示 | `261220-cplat-account-of-peer-and-owner-security-design.md` から「未確定の事項」の章を削除し、版 3 と版 4 の回答 (名前付きパイプの作成と排他、ソケットの接続相手の Linux 専用ヘッダー、ロックの所有者限定とディスクリプターの版 2、BL-020 の両経路のテスト)、利用側の変更、実装の順序を反映。第 2 ゲートの承認待ち |
 | 2026-12-20 18:39 | 第 2 ゲートの通過 | ユーザーが対話で最終仕様を承認 (「3 つの最終仕様を承認」)。作業 4 は先行案件の完了を待って着手する |
 | 2026-12-24 13:43 | 実装の計画の作成の開始 | 先行の 4 案件の実装がすべて完了している (残りは成果物の承認だけ) ことを、それぞれの全体管理文書で確かめた。承認の後に cplat に入った変更との違いを調べ、実装の計画を作る作業を Opus 5.6 xhigh に委譲した。計画の間は、リポジトリのファイルを変えない |
+| 2026-12-24 13:56 | 実装の計画の確認と検討用 Markdown の版 6 | 最終仕様の骨格は、いまのソースにそのまま適用できることを確かめた。承認の後の修正で変わった点は、昇格用のパイプの Administrators の権限で、cplat 5f42b0bd の値を保つ (最終仕様の文面に戻すと、直した不具合が再発する)。最終仕様から決まらない 3 点を、Q-025 から Q-027 で確認する。コミットは testfw 1、cplat 7、ルート 3 に分け、サーバーの照合を、Windows の Unix ドメイン ソケットの削除より先に入れる。回答に依存しない部分 (testfw のモック、識別子のテスト、セキュリティ記述子の作成の集約、ロックの所有者限定) の実装と、cmk-lab3 での OS の動作の確認を始めた |
 
 ## 反映と検証の記録
 
