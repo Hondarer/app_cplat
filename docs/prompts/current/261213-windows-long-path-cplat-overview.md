@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-25 04:43:08 JST
+最終更新日時: 2026-12-25 04:56:31 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -49,7 +49,7 @@
     - ✅ 3.1. `261213-windows-long-path-cplat-design.md` の作成 (対策元の残課題一覧へ確定方針と状態を反映。対策元の記録の訂正もここで扱う) (Fable が作成し、版 4 の回答を反映済み。作業 WBS の 4 を最終仕様の段階に合わせて見直し済み)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (対象の 8 件がすべて段階に割り当てられていること、未確定の事項が実機の結果待ちの 2 件だけであることを確認。対策元の残課題一覧の 8 件を「対応中」にし、最終仕様のパスを記録)
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 前提合意版 4 の最終仕様を 2026-12-13 09:29:12 JST に承認)
-- 🔁️ 4. 承認された最終仕様に従った作業の実施 (段階の番号と順序は最終仕様の「作業の段階と順序」に従う。各段階の完了時に対策元の残課題一覧の該当課題を更新)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (段階の番号と順序は最終仕様の「作業の段階と順序」に従う。各段階の完了時に対策元の残課題一覧の該当課題を更新)
     - ✅ 4.0. 段階 0: 実装の最初に実機で確かめる事項 (V-1 から V-6) の確認 (c-mod-sub-win)。あわせて、test-bed マシンの条件の確認を c-mod-sub-win に依頼 (結果は「反映と検証の記録」。V-3 は検証機で確認)
     - ✅ 4.1. 段階 1: パスの長さの上限の検査 (F16 BL-001: `framework/makefw/bin/check_windows_path_budget.py`、`bin_test/test_windows_long_path.py`、`docs/path-restrictions.md`)、既定のマニフェスト (BL-025: `standard.manifest`、`_flags.mk`、`docs/windows-utf8-console.md`、`docs/build-configurations.md`、`bin_test/test_build_signature.py`)、ルートの `app/makepart.mk` の書き換え (kiro-cli が実装。Linux と Windows (c-mod-sub-win) の確認を完了。mt.exe の長いパスの記載を実機の結果に合わせて修正)
     - ✅ 4.2. 段階 2: testfw の mock の追加 (`framework/testfw`。最終仕様の「testfw の mock の追加」の一覧)。testfw を変更している間は、テストを実行するほかの案件と並行させない (kiro-cli が実装し、Linux の testfw の make test が成功して push 済み。Windows でも testfw の make test (PASSED 16 個)、cplat の crt (472 件)、win32 (29 件)、trace (180 件) がすべて成功し、内容のある .warn なし)
@@ -60,14 +60,14 @@
     - ✅ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) (3 つの app の固定長のパスの領域をヒープの確保に改め、Linux と Windows の make と make test が成功 (ルート a7d73ec7))
     - ✅ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後 (両 OS で成功)
     - ✅ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024。c-mod-sub-win。対策は framework/makefw f2d9b2f0 で、マニフェストを EXE だけに埋め込み、文書は `framework/makefw/docs/path-restrictions.md`)
-    - 🔁️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49163919144 は全ジョブが成功。実機の確認は porter の行を除く 10 行のうち 9 行が問題なし。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと OS の一時ディレクトリの取得が戻らないことが分かり、対策を [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) で A (cplat で長い TMP を扱う) に決定。porter の行は段階 8 の後)
+    - ✅ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49163919144 は全ジョブが成功。実機の確認は porter の行を除く 10 行のうち 9 行が問題なし。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと OS の一時ディレクトリの取得が戻らないことが分かり、対策を [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) で A (cplat で長い TMP を扱う) に決定。porter の行は段階 8 の後)
         - ✅ 4.10.1. 長い TMP の対策 (LADR-015) の最終仕様の改訂 (「一時ディレクトリの取得」の節、契約の表、確認の表。前提合意版 9) と改訂部分の承認 (2026-12-14 12:14:33 JST に承認)
         - ✅ 4.10.2. 長い TMP の対策の実装 (`crt/temp_dir_windows.c`、`cplat_path_get_temp_dir()` と `cplat_fopen_temp()` の説明、テスト) と Linux の局所テスト (Linux は空の翻訳単位のため、既存の動作の確認として tempDirTest、tempFileTest、stdioTempTest、pathTest、elevatedProcessTest、consoleTest が成功。Windows のコンパイルとテストは 4.10.3)
         - ✅ 4.10.3. 長い TMP の対策の Windows での確認 (c-mod-sub-win。TMP が 261 文字以上で戻ること) と CI (Windows の確認は成功。CI 49206141673 は全ジョブが成功し、注釈と警告のアーティファクトはなし)
-        - ⚠️ 4.10.4. porter の行の確認 (段階 8 の後) (長い `TMP` での操作は合格。未確認: `porterSendRecvTest` の全件の成功。確認方法: `cplat_rename()` の修正の後に cmk-lab3 で動かし直す)
+        - ✅ 4.10.4. porter の行の確認 (段階 8 の後) (長い `TMP` での操作は合格。`cplat_rename()` の修正の後、`porterSendRecvTest` の 85 件がすべて成功)
     - ✅ 4.11. 段階 11: 検証機 (test-bed マシン) での確認 (エージェントが実施)。成功するまで案件を完了にしない
-    - 🔁️ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
-    - ⏸️ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
+    - ✅ 4.12. 正本の文書とコードのコメントへの知見の反映の確認 (最終仕様の「知見の反映の計画」)
+    - ✅ 4.13. 簡易 ADR の最終確認と、残課題一覧 (`261213-windows-long-path-cplat-backlog.md`) の再構築と整理 (範囲外とした API の記録、対策元の残課題一覧の最終状態の確定)
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート。推進計画の方針で、全案件の完了時にまとめて提示)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付 (「承認」または「完了」の受領によるスキル完了)
@@ -227,6 +227,7 @@ Table: 対象の残課題
 | 2026-12-25 03:38 | porter の行の確認 | cmk-lab3 (`LongPathsEnabled` は 0) で、`TMP` が 246、260、261、262、400、1,000 文字のときの porter-test の受信と保存、保存先の表示、書き込みに失敗した後の削除、原因の表示を確かめ、すべて合格した。`TMP` に一時ファイルは増えなかった。`porterSendRecvTest` は 85 件のうち 1 件が失敗した。原因は長いパスではなく、`cplat_rename()` が、開かれているファイルを置き換えられないことで、短いパスでも起きる。通信記録の案件 (`app/porter` の `261212-porter-packet-trace`) で直す |
 | 2026-12-25 04:37 | 段階 8 の Windows での確認 | CI 51611405989 (ルート 3fe492a9、porter 798b2f8、cplat a16d4ae3) が成功した。porter は Linux 3 種で各 2,332 件、Windows で 2,190 件、cplat は Linux で各 3,233 件、Windows で 3,195 件で、失敗は 0 件。警告のまとめはなく、注釈は既知の 1 件 (文書の発行物の大きさ) だけだった。 |
 | 2026-12-25 04:43 | 知見の反映と決定の照合 | 最終仕様の反映の計画、簡易 ADR の 15 件の決定、受入条件、残課題を、ソースと文書に照合した (Sonnet 5.6 Medium に委譲)。決定とソースの食い違いはなかった。反映漏れのうち、`trace.md` の FAT 系での世代の更新、`prerequisites.md` の長いパスの設定、`path.h` の返すパスの形を加えた。`crt.md` のファイルの識別子と SYSTEM の一時ディレクトリ、`api-cheatsheet.md` の識別子の比較は、`cplat_rename()` の修正の後に加える。最終仕様の、改名した公開マクロの名前と、確定済みの U-4 の記載を直した。前回の porter の行の失敗が CI 51611405989 に出なかったのは、失敗したテストを加えたコミット (porter b046547) が、その CI の版に含まれないためである |
+| 2026-12-25 04:56 | 知見の反映の完了と、残課題の整理 | 残っていた `crt.md` (ファイルの識別子の制約、長い `TMP` の扱い) と `api-cheatsheet.md` (`cplat_file_id`) を加えた (cplat 4730cb70)。cmk-lab3 で、`cplat_rename()` の修正の後に `porterSendRecvTest` の 85 件が成功し、porter の行の確認を終えた。簡易 ADR の決定はソースと一致していた。残課題は 1 件。対策元の 8 件の状態を「対応済み」にした。残りは、成果物の承認だけ |
 
 ## 反映と検証の記録
 

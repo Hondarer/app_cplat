@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-13 15:56:15 JST
+最終更新日時: 2026-12-25 04:56:31 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53T1R1GDcwNHSVt5a4a
 稼働 OS: Linux (WSL)
 上流文書: `261213-windows-long-path-cplat-overview.md` (全体管理文書)、`261213-windows-long-path-cplat-design.md` (最終仕様)、`261213-windows-long-path-cplat-discussion.md` (検討用 Markdown)、`261213-windows-long-path-cplat-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -15,9 +15,9 @@
 
 案件名: `windows-long-path-cplat`  
 作成日: `2026-12-13`  
-整理状態: 随時追記中
+整理状態: 整理済み
 
-この文書は、作業中に判明したものの、この案件では対策しない問題点を記録したものです。作業期間中は気付いた時点で随時追記し、第 3 ゲートの前に再構築して整理します。
+この文書は、作業中に判明したものの、この案件では対策しない問題点を記録したものです。
 
 ## 残課題一覧
 
