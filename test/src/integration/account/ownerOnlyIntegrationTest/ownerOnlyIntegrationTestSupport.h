@@ -128,13 +128,10 @@ inline std::string ace_text(unsigned int type, unsigned int flags, unsigned long
            " sid=" + sid;
 }
 
-/** ファイルの所有者、継承の停止の有無、すべての許可を文字列で返す。読めない場合は "?" を返す。 */
-inline std::string protection_of(const std::string &path)
+/** セキュリティ記述子の所有者、継承の停止の有無、すべての許可を文字列で返す。読めない場合は "?" を返す。 */
+inline std::string descriptor_text(PSECURITY_DESCRIPTOR descriptor)
 {
-    alignas(SECURITY_DESCRIPTOR) BYTE buffer[4096];
-    PSECURITY_DESCRIPTOR descriptor = reinterpret_cast<PSECURITY_DESCRIPTOR>(buffer);
     SECURITY_DESCRIPTOR_CONTROL control = 0U;
-    DWORD needed = 0U;
     DWORD revision = 0U;
     PSID owner = nullptr;
     PACL dacl = nullptr;
@@ -142,9 +139,7 @@ inline std::string protection_of(const std::string &path)
     BOOL defaulted = FALSE;
     std::vector<std::string> aces;
 
-    if (!GetFileSecurityA(path.c_str(), OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, descriptor,
-                          static_cast<DWORD>(sizeof(buffer)), &needed) ||
-        !GetSecurityDescriptorControl(descriptor, &control, &revision) ||
+    if (!GetSecurityDescriptorControl(descriptor, &control, &revision) ||
         !GetSecurityDescriptorOwner(descriptor, &owner, &defaulted) ||
         !GetSecurityDescriptorDacl(descriptor, &present, &dacl, &defaulted) || dacl == nullptr)
     {
@@ -167,6 +162,36 @@ inline std::string protection_of(const std::string &path)
 
     return "owner=" + sid_to_text(owner) + " protected=" + ((control & SE_DACL_PROTECTED) != 0 ? "1" : "0") +
            join_aces(aces);
+}
+
+/** ファイルの所有者と許可を、descriptor_text() の形で返す。読めない場合は "?" を返す。 */
+inline std::string protection_of(const std::string &path)
+{
+    alignas(SECURITY_DESCRIPTOR) BYTE buffer[4096];
+    DWORD needed = 0U;
+
+    if (!GetFileSecurityA(path.c_str(), OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, buffer,
+                          static_cast<DWORD>(sizeof(buffer)), &needed))
+    {
+        return "?";
+    }
+
+    return descriptor_text(buffer);
+}
+
+/** ハンドルが指す資源の所有者と許可を、descriptor_text() の形で返す。読めない場合は "?" を返す。 */
+inline std::string protection_of_handle(HANDLE handle)
+{
+    alignas(SECURITY_DESCRIPTOR) BYTE buffer[4096];
+    DWORD needed = 0U;
+
+    if (!GetKernelObjectSecurity(handle, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, buffer,
+                                 static_cast<DWORD>(sizeof(buffer)), &needed))
+    {
+        return "?";
+    }
+
+    return descriptor_text(buffer);
 }
 
 /** 所有者を設定しない場合の、新しいファイルの所有者 (トークンの既定の所有者) の SID の文字列を返す。 */
@@ -192,7 +217,7 @@ inline std::string default_owner_text()
     return text;
 }
 
-/** 所有者限定のファイルの、protection_of() の期待値を返す。owner_is_user が偽の場合の所有者は、OS の既定とする。 */
+/** 所有者限定の資源の、protection_of() の期待値を返す。owner_is_user が偽の場合の所有者は、OS の既定とする。 */
 inline std::string owner_only_protection(bool owner_is_user)
 {
     const std::string user = process_user_text();

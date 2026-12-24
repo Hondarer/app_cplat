@@ -25,6 +25,8 @@
  *  このアンブレラ ヘッダーには含まれていません。
  *  利用箇所を `#if defined(PLATFORM_*)` で明示する前提のもと、個別にインクルードしてください。
  *  - `<cplat/account/account_token_windows.h>` : Windows 専用 (名前とパスワードによる起動用トークン取得)。
+ *  - `<cplat/net/named_pipe_windows.h>` : Windows 専用 (名前付きパイプの作成と接続相手の識別)。
+ *  - `<cplat/net/socket_linux.h>` : Linux 専用 (ローカル ソケットの接続相手の識別)。
  *  - `<cplat/runtime/process_priority_linux.h>` : Linux 専用 (スケジューリングと優先度)。
  *  - `<cplat/runtime/process_priority_windows.h>` : Windows 専用 (プロセスとスレッドの優先度)。
  *  - `<cplat/runtime/process_windows.h>` : Windows 専用 (名前とパスワードによる子プロセス起動)。

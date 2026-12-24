@@ -517,6 +517,23 @@ Linux の `cplat_socket_send`/`cplat_socket_send_all` は、切断済みの接�
 `cplat_socket_close` は閉じる処理が失敗しても通知しません (直前エラーの保存と復元は行います)。  
 解除できる待機を伴うソケットを停止する場合は、`cplat_socket_wait_cancel_signal` で待機を解除し、登録を使うすべての呼び出しが戻った後に、`cplat_socket_watch_detach` で登録を解き、`cplat_socket_close` でソケットを閉じてから `cplat_socket_wait_cancel_dispose` で解除オブジェクトを破棄します。
 
+### ローカル接続の相手の識別と名前付きパイプ
+
+対象ヘッダー: `cplat/net/socket_linux.h` (Linux 専用)、`cplat/net/named_pipe_windows.h` (Windows 専用)
+
+どちらのヘッダーもアンブレラ ヘッダー `cplat.h` に含まれません。`#if defined(PLATFORM_LINUX)` または `#if defined(PLATFORM_WINDOWS)` の中で個別にインクルードします。
+
+Table: ローカル接続の相手の識別と名前付きパイプの API と cplat 代替関数
+
+| 生 API | cplat 代替 | 差異の要点 |
+|---|---|---|
+| `getsockopt(SO_PEERCRED)` (Linux) | `cplat_socket_linux_get_peer_account(sock, kind, id_out, detail_out)` | 接続済みの `AF_UNIX` のソケットの相手の実効 uid または実効 gid を `cplat_account_id` で返します。`SO_PEERCRED` が成功を返す、接続していないソケットと待ち受けのソケットも、失敗 (詳細は `ENOTCONN`) にします。`AF_UNIX` 以外は `CPLAT_ERR_UNSUPPORTED` です |
+| `ImpersonateNamedPipeClient()` + `OpenThreadToken()` + `RevertToSelf()` / `GetNamedPipeServerProcessId()` + `OpenProcess()` (Win32) | `cplat_named_pipe_get_peer_account(pipe, kind, id_out, detail_out)` | サーバー側とクライアント側のどちらのハンドルも渡せます。サーバー側では 1 [byte] 以上を読んだ後に呼び出します (読む前は `CPLAT_ERR_WOULD_BLOCK` で失敗する場合があります)。偽装を解除できない場合は、戻らずにプロセスを異常終了させます。クライアント側では PID の再利用の可能性が残ります |
+| `CreateNamedPipeW()` (Win32) | `cplat_named_pipe_create(name, flags, pipe_out, detail_out)` | 双方向のバイト ストリームを、重ね合わせ入出力で作成します。リモートからの接続は常に拒否し、ハンドルは継承しません。`CPLAT_NAMED_PIPE_OWNER_ONLY` は実行ユーザー、LocalSystem、Administrators だけに接続を許可し、`CPLAT_NAMED_PIPE_FIRST_INSTANCE` は同じ名前のパイプがあれば `CPLAT_ERR_BUSY` を返します |
+
+相手が自身と同じユーザーかは、`cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, ...)` の結果と `cplat_account_id_equals` で比べます。  
+比べる前に、両方の取得が `CPLAT_OK` であることを確かめてください。ゼロ初期化した識別子どうしは等しいと判定されます。
+
 ### プロセス内メモリ ロック
 
 対象ヘッダー: `cplat/runtime/memory_lock.h`
@@ -1374,6 +1391,7 @@ Table: 文字符号定数の一覧
 - 表示言語: `cplat_ui_language_get_tag`
 - モジュール: `cplat_module_get_basename`
 - アカウント: `cplat_account_get_current`、`cplat_account_lookup_name`、`cplat_account_get_name`、`cplat_account_id_to_string`、`cplat_account_id_from_string`、`cplat_account_id_equals`、`cplat_account_token_from_id`、`cplat_account_token_get_id`、`cplat_account_token_dispose`、`cplat_account_token_windows_logon` (Windows 専用)
+- ローカル接続: `cplat_socket_linux_get_peer_account` (Linux 専用)、`cplat_named_pipe_create` (Windows 専用)、`cplat_named_pipe_get_peer_account` (Windows 専用)
 - ログイン セッション: `cplat_session_id_from_string`、`cplat_session_id_equals`、`cplat_session_enumerate`、`cplat_session_get_active_console`、`cplat_session_token_open_user`、`cplat_session_process_start`、`cplat_session_windows_token_logon` (Windows 専用)、`cplat_session_windows_token_from_id` (Windows 専用)、`cplat_session_windows_token_open_elevated` (Windows 専用)
 - プロセス起動 (Windows 専用): `cplat_process_windows_start_with_logon`
 - サービス: `cplat_service_prepare_run`、`cplat_service_install`、`cplat_service_uninstall`、`cplat_service_run`、`cplat_service_run_console`、`cplat_service_wait_for_stop`、`cplat_service_stop_requested`、`cplat_service_request_stop`、`cplat_service_set_status_text`

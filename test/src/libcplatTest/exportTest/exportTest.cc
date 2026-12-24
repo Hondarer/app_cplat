@@ -66,6 +66,7 @@
 #if defined(PLATFORM_WINDOWS)
     #include <cplat/account/account_token_windows.h>
     #include <cplat/crt/wchar_conv.h>
+    #include <cplat/net/named_pipe_windows.h>
     #include <cplat/runtime/process_priority_windows.h>
     #include <cplat/runtime/process_windows.h>
     #include <cplat/session/session_windows.h>
@@ -73,6 +74,7 @@
     #include <cplat/trace/eventlog.h>
     #include <cplat/win32/win32.h>
 #elif defined(PLATFORM_LINUX)
+    #include <cplat/net/socket_linux.h>
     #include <cplat/runtime/process_priority_linux.h>
     #include <cplat/runtime/stack_limit_linux.h>
     #include <cplat/trace/syslog.h>
@@ -1300,6 +1302,12 @@
                      void(CPLAT_API *)(cplat_error * error, unsigned long error_code)) \
         EXPORT_ENTRY(cplat_error_capture_current_windows_error, void(CPLAT_API *)(cplat_error * error)) \
         EXPORT_ENTRY(cplat_error_get_windows_error, unsigned long(CPLAT_API *)(const cplat_error *error)) \
+        /* cplat/net/named_pipe_windows.h */ \
+        EXPORT_ENTRY(cplat_named_pipe_create, \
+                     int(CPLAT_API *)(const char *name, uint32_t flags, HANDLE *pipe_out, cplat_error *detail_out)) \
+        EXPORT_ENTRY(cplat_named_pipe_get_peer_account, \
+                     int(CPLAT_API *)(HANDLE pipe, cplat_account_kind kind, cplat_account_id * id_out, \
+                                      cplat_error * detail_out)) \
         /* cplat/runtime/process_priority_windows.h */ \
         EXPORT_ENTRY(cplat_process_priority_windows_set_class, \
                      int(CPLAT_API *)(uint32_t process_id, cplat_process_priority_windows_class priority_class, \
@@ -1415,6 +1423,10 @@
         EXPORT_ENTRY(StartServiceCtrlDispatcherU, BOOL(CPLAT_API *)(const SERVICE_TABLE_ENTRYU *lpServiceStartTable))
 #elif defined(PLATFORM_LINUX)
     #define CPLAT_EXPORT_TABLE_PLATFORM(EXPORT_ENTRY) \
+        /* cplat/net/socket_linux.h */ \
+        EXPORT_ENTRY(cplat_socket_linux_get_peer_account, \
+                     int(CPLAT_API *)(cplat_socket sock, cplat_account_kind kind, cplat_account_id * id_out, \
+                                      cplat_error * detail_out)) \
         /* cplat/runtime/process_priority_linux.h */ \
         EXPORT_ENTRY(cplat_process_priority_linux_set_policy, \
                      int(CPLAT_API *)(uint32_t thread_id, cplat_process_priority_linux_policy policy, \

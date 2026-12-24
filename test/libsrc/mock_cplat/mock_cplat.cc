@@ -1057,6 +1057,11 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_error_capture_current_windows_error));
     ON_CALL(*this, cplat_error_get_windows_error(_)).WillByDefault(Invoke(delegate_real_cplat_error_get_windows_error));
 
+    // cplat/net/named_pipe_windows.h
+    ON_CALL(*this, cplat_named_pipe_create(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_named_pipe_create));
+    ON_CALL(*this, cplat_named_pipe_get_peer_account(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_named_pipe_get_peer_account));
+
     // cplat/runtime/process_priority_windows.h
     ON_CALL(*this, cplat_process_priority_windows_set_class(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_process_priority_windows_set_class));
@@ -1135,6 +1140,14 @@ Mock_cplat::Mock_cplat()
 #endif /* PLATFORM_WINDOWS */
 
 #if defined(PLATFORM_LINUX)
+
+    // cplat/account/account_internal.h (内部関数)
+    // 実関数へ委譲できない。int の mock は動作を設定しないと 0 (CPLAT_OK) を返すため、失敗を既定にする。
+    ON_CALL(*this, cplat_internal_account_id_from_number(_, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+
+    // cplat/net/socket_linux.h
+    ON_CALL(*this, cplat_socket_linux_get_peer_account(_, _, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_socket_linux_get_peer_account));
 
     // cplat/runtime/process_priority_linux.h
     ON_CALL(*this, cplat_process_priority_linux_set_policy(_, _, _, _, _))

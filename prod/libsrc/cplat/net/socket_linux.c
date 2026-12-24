@@ -4,6 +4,8 @@
  *  @brief          cplat/net/socket.h が宣言する IPv4 ソケットの生成、接続、
  *                  送受信、待機を行う API の Linux 実装を提供します。
  *
+ *  cplat/net/socket_linux.h が宣言する、ローカル ソケットの接続相手を識別する API も実装します。
+ *
  *******************************************************************************
  */
 
@@ -20,11 +22,13 @@
     #include <sys/socket.h>
     #include <unistd.h>
 
+    #include <cplat/account/account_internal.h>
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
     #include <cplat/clock/deadline.h>
     #include <cplat/crt/unistd.h>
     #include <cplat/net/socket.h>
+    #include <cplat/net/socket_linux.h>
     #include <cplat/sync/sync.h>
 
 /**
@@ -51,6 +55,16 @@ static void endpoint_from_native(const struct sockaddr_in *native, cplat_ipv4_en
  *  @return         共通結果コードを返します。
  */
 static int set_int_option(cplat_socket sock, int level, int optname, int value, cplat_error *detail_out);
+
+/**
+ *  @brief          ソケットの階層 (`SOL_SOCKET`) のオプションから整数値を取得します。
+ *  @param[in]      sock       対象のソケット。
+ *  @param[in]      optname    オプション名。
+ *  @param[out]     value_out  取得した値の格納先。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+ *  @return         共通結果コードを返します。
+ */
+static int get_int_option(cplat_socket sock, int optname, int *value_out, cplat_error *detail_out);
 
 /**
  *  @brief          シグナルによる中断を吸収して poll を実行します。
@@ -879,6 +893,74 @@ int cplat_socket_wait_readable_multi(const cplat_socket *socks, const size_t cou
 
 /* Doxygen コメントは、宣言に記載 */
 
+int cplat_socket_linux_get_peer_account(const cplat_socket sock, const cplat_account_kind kind,
+                                        cplat_account_id *id_out, cplat_error *detail_out)
+{
+    struct ucred credential;
+    socklen_t credential_len = (socklen_t)sizeof(credential);
+    int domain = 0;
+    int listening = 0;
+    uint32_t number;
+    int ret;
+
+    if (sock == CPLAT_INVALID_SOCKET || id_out == NULL ||
+        (kind != CPLAT_ACCOUNT_KIND_USER && kind != CPLAT_ACCOUNT_KIND_GROUP))
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
+    }
+
+    /*
+     * SO_PEERCRED は、相手の資格を持たないソケットでも成功を返す。IPv4 などのソケットと、接続していない AF_UNIX の
+     * ソケットでは uid と gid が -1、待ち受けの AF_UNIX のソケットでは待ち受けた自身の uid と gid になる。
+     * 待ち受けのソケットを相手と取り違えないよう、種類と状態を先に確かめる。
+     * see: https://man7.org/linux/man-pages/man7/unix.7.html
+     * see: https://man7.org/linux/man-pages/man7/socket.7.html
+     */
+    ret = get_int_option(sock, SO_DOMAIN, &domain, detail_out);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (domain != AF_UNIX)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EOPNOTSUPP, CPLAT_ERR_UNSUPPORTED);
+    }
+
+    ret = get_int_option(sock, SO_ACCEPTCONN, &listening, detail_out);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    if (listening != 0)
+    {
+        return cplat_internal_error_report_errno(detail_out, ENOTCONN);
+    }
+
+    if (getsockopt((int)sock, SOL_SOCKET, SO_PEERCRED, &credential, &credential_len) != 0)
+    {
+        return cplat_internal_error_report_socket_errno(detail_out, errno);
+    }
+
+    if (credential.uid == (uid_t)-1 || credential.gid == (gid_t)-1)
+    {
+        return cplat_internal_error_report_errno(detail_out, ENOTCONN);
+    }
+
+    number = (kind == CPLAT_ACCOUNT_KIND_USER) ? (uint32_t)credential.uid : (uint32_t)credential.gid;
+
+    ret = cplat_internal_account_id_from_number(number, kind, id_out);
+    if (ret != CPLAT_OK)
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, ret);
+    }
+
+    return cplat_internal_error_report_success(detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 static void endpoint_to_native(const cplat_ipv4_endpoint *endpoint, struct sockaddr_in *native)
 {
     memset(native, 0, sizeof(*native));
@@ -906,6 +988,20 @@ static int set_int_option(cplat_socket sock, int level, int optname, int value, 
     }
 
     if (setsockopt((int)sock, level, optname, &value, (socklen_t)sizeof(value)) != 0)
+    {
+        return cplat_internal_error_report_socket_errno(detail_out, errno);
+    }
+
+    return cplat_internal_error_report_success(detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int get_int_option(cplat_socket sock, int optname, int *value_out, cplat_error *detail_out)
+{
+    socklen_t value_len = (socklen_t)sizeof(*value_out);
+
+    if (getsockopt((int)sock, SOL_SOCKET, optname, value_out, &value_len) != 0)
     {
         return cplat_internal_error_report_socket_errno(detail_out, errno);
     }

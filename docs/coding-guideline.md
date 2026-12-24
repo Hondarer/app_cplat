@@ -381,6 +381,9 @@ Table: プラットフォーム差異吸収における共通契約方針と具�
 `PLATFORM_*` による分岐も置きません。  
 利用側のライブラリがシステムのソケット ヘッダーに依存しなくなるため、モックだけで通信経路を差し替えた単体テストが成立します。
 
+片方の OS だけで働く API は、共通のヘッダーに分岐を置かず、`socket_linux.h` と `named_pipe_windows.h` のように、OS の接尾辞を付けた専用のヘッダーに置きます。  
+専用のヘッダーは、宣言の全体を `#if defined(PLATFORM_LINUX)` または `#if defined(PLATFORM_WINDOWS)` で囲い、共通のヘッダーとアンブレラ ヘッダーからは include しません。
+
 `struct sockaddr_in` を API 境界へ出しません。  
 アドレスとポートの受け渡しには `cplat_ipv4_endpoint` を使用し、`struct sockaddr_in` への変換は `net` の実装ファイル内部でのみ行います。
 

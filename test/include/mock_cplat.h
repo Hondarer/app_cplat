@@ -807,6 +807,10 @@ MOCK_CPLAT_LINK_IMPL(cplat_error_capture_windows_error)
 MOCK_CPLAT_LINK_IMPL(cplat_error_capture_current_windows_error)
 MOCK_CPLAT_LINK_IMPL(cplat_error_get_windows_error)
 
+// cplat/net/named_pipe_windows.h
+MOCK_CPLAT_LINK_IMPL(cplat_named_pipe_create)
+MOCK_CPLAT_LINK_IMPL(cplat_named_pipe_get_peer_account)
+
 // cplat/runtime/process_priority_windows.h
 MOCK_CPLAT_LINK_IMPL(cplat_process_priority_windows_set_class)
 MOCK_CPLAT_LINK_IMPL(cplat_process_priority_windows_get_class)
@@ -936,6 +940,7 @@ struct prompt_platform_context;
 typedef struct cplat_internal_security cplat_internal_security;
     #endif
     #include <cplat/crt/wchar_conv.h>
+    #include <cplat/net/named_pipe_windows.h>
     #include <cplat/runtime/process_priority_windows.h>
     #include <cplat/runtime/process_windows.h>
     #include <cplat/session/session_windows.h>
@@ -943,6 +948,7 @@ typedef struct cplat_internal_security cplat_internal_security;
     #include <cplat/trace/eventlog.h>
     #include <cplat/win32/win32.h>
 #elif defined(PLATFORM_LINUX)
+    #include <cplat/net/socket_linux.h>
     #include <cplat/runtime/process_priority_linux.h>
     #include <cplat/runtime/stack_limit_linux.h>
     #include <cplat/trace/syslog.h>
@@ -2131,6 +2137,12 @@ extern void delegate_real_cplat_error_capture_windows_error(cplat_error *error, 
 extern void delegate_real_cplat_error_capture_current_windows_error(cplat_error *error);
 extern unsigned long delegate_real_cplat_error_get_windows_error(const cplat_error *error);
 
+// cplat/net/named_pipe_windows.h
+extern int delegate_real_cplat_named_pipe_create(const char *name, uint32_t flags, HANDLE *pipe_out,
+                                                 cplat_error *detail_out);
+extern int delegate_real_cplat_named_pipe_get_peer_account(HANDLE pipe, cplat_account_kind kind,
+                                                           cplat_account_id *id_out, cplat_error *detail_out);
+
 // cplat/runtime/process_priority_windows.h
 extern int delegate_real_cplat_process_priority_windows_set_class(uint32_t process_id,
                                                                   cplat_process_priority_windows_class priority_class,
@@ -2233,6 +2245,10 @@ extern BOOL delegate_real_StartServiceCtrlDispatcherU(const SERVICE_TABLE_ENTRYU
 extern int delegate_real_cplat_syslog_test_fd_write(const char *buf, size_t nbytes);
 #endif
 #if defined(PLATFORM_LINUX)
+
+// cplat/net/socket_linux.h
+extern int delegate_real_cplat_socket_linux_get_peer_account(cplat_socket sock, cplat_account_kind kind,
+                                                             cplat_account_id *id_out, cplat_error *detail_out);
 
 // cplat/runtime/process_priority_linux.h
 extern int delegate_real_cplat_process_priority_linux_set_policy(uint32_t thread_id,
@@ -3245,6 +3261,11 @@ class Mock_cplat
     MOCK_METHOD(void, cplat_error_capture_current_windows_error, (cplat_error *));
     MOCK_METHOD(unsigned long, cplat_error_get_windows_error, (const cplat_error *));
 
+    // cplat/net/named_pipe_windows.h
+    MOCK_METHOD(int, cplat_named_pipe_create, (const char *, uint32_t, HANDLE *, cplat_error *));
+    MOCK_METHOD(int, cplat_named_pipe_get_peer_account,
+                (HANDLE, cplat_account_kind, cplat_account_id *, cplat_error *));
+
     // cplat/runtime/process_priority_windows.h
     MOCK_METHOD(int, cplat_process_priority_windows_set_class,
                 (uint32_t, cplat_process_priority_windows_class, cplat_error *));
@@ -3319,6 +3340,14 @@ class Mock_cplat
 #endif /* PLATFORM_WINDOWS */
 
 #if defined(PLATFORM_LINUX)
+
+    // cplat/account/account_internal.h (内部関数・hidden 可視性のため実関数への既定委譲なし。
+    // 相手の識別の漏れが成功に見えないよう、動作を設定しない場合は失敗を返す)
+    MOCK_METHOD(int, cplat_internal_account_id_from_number, (uint32_t, cplat_account_kind, cplat_account_id *));
+
+    // cplat/net/socket_linux.h
+    MOCK_METHOD(int, cplat_socket_linux_get_peer_account,
+                (cplat_socket, cplat_account_kind, cplat_account_id *, cplat_error *));
 
     // cplat/runtime/process_priority_linux.h
     MOCK_METHOD(int, cplat_process_priority_linux_set_policy,
