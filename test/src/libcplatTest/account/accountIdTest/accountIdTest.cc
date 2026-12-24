@@ -1,5 +1,8 @@
 /* Windows SDK のヘッダーを testfw.h の using namespace std より前に取り込み、byte のあいまいさを避ける。 */
 #include <cplat/account/account_internal.h>
+#if defined(PLATFORM_WINDOWS)
+    #include <sddl.h>
+#endif /* PLATFORM_WINDOWS */
 
 #include <testfw.h>
 #include <mock_cplat.h>
@@ -11,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace
 {
@@ -183,9 +187,9 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_exceeds_max)
 TEST(accountIdTest, to_string_accepts_nonzero_bytes_after_size)
 {
     // Arrange
-    cplat_account_id id = make_valid_id();              // [状態] - 有効な識別子を用意する。
-    id.value[sizeof(id.value) - 1U] = 0xFFU;            // [状態] - size より後ろの最後の位置へ 0 でない値を置く。
-    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0};        // [状態] - 出力先を用意する。
+    cplat_account_id id = make_valid_id();       // [状態] - 有効な識別子を用意する。
+    id.value[sizeof(id.value) - 1U] = 0xFFU;     // [状態] - size より後ろの最後の位置へ 0 でない値を置く。
+    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
 
     // Act
     int actual_ret = cplat_account_id_to_string(
@@ -330,8 +334,8 @@ TEST(accountIdTest, equals_returns_zero_when_value_differs)
 TEST(accountIdTest, equals_ignores_bytes_after_size)
 {
     // Arrange
-    cplat_account_id left = make_valid_id();  // [状態] - 1 つ目の識別子を用意する。
-    cplat_account_id right = make_valid_id(); // [状態] - 2 つ目の識別子を、1 つ目と同じ値で用意する。
+    cplat_account_id left = make_valid_id();       // [状態] - 1 つ目の識別子を用意する。
+    cplat_account_id right = make_valid_id();      // [状態] - 2 つ目の識別子を、1 つ目と同じ値で用意する。
     right.value[sizeof(right.value) - 1U] = 0xFFU; // [状態] - 2 つ目の size より後ろの最後の位置へ 0 でない値を置く。
 
     // Act
@@ -1035,8 +1039,8 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_32)
 
     // Act
     int actual_ret_parse = cplat_account_id_from_string(
-        &id, "S-1-0x000100000000-5",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-0x000100000000-5" を指定して cplat_account_id_from_string() を呼び出す。
+        &id, "S-1-0x100000000-5",
+        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-0x100000000-5" を指定して cplat_account_id_from_string() を呼び出す。
     int actual_ret_format = cplat_account_id_to_string(
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
@@ -1048,7 +1052,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_32)
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
-    EXPECT_STREQ("S-1-0x000100000000-5", text); // [確認_正常系] - text が "S-1-0x000100000000-5" であること。
+    EXPECT_STREQ("S-1-0x100000000-5", text); // [確認_正常系] - text が "S-1-0x100000000-5" であること。
 }
 
 // 識別子権限が 2^40 の SID の文字列が往復できることの確認
@@ -1060,8 +1064,8 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_40)
 
     // Act
     int actual_ret_parse = cplat_account_id_from_string(
-        &id, "S-1-0x010000000000-5",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-0x010000000000-5" を指定して cplat_account_id_from_string() を呼び出す。
+        &id, "S-1-0x10000000000-5",
+        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-0x10000000000-5" を指定して cplat_account_id_from_string() を呼び出す。
     int actual_ret_format = cplat_account_id_to_string(
         text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
 
@@ -1073,7 +1077,7 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_40)
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
-    EXPECT_STREQ("S-1-0x010000000000-5", text); // [確認_正常系] - text が "S-1-0x010000000000-5" であること。
+    EXPECT_STREQ("S-1-0x10000000000-5", text); // [確認_正常系] - text が "S-1-0x10000000000-5" であること。
 }
 
 // 副権限が 15 個の SID の文字列が往復できることの確認
@@ -1313,23 +1317,6 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_authority_
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
 }
 
-// 16 進の識別子権限が 11 桁の文字列で INVALID_ARGUMENT を返すことの確認
-TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_short_hex_authority)
-{
-    // Arrange
-    cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-
-    // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1-0x01000000000-5",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-0x01000000000-5" を指定して cplat_account_id_from_string() を呼び出す。
-
-    // Assert
-    // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
-    EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
-}
-
 // 10 進の数値だけの文字列で INVALID_ARGUMENT を返すことの確認
 TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_number)
 {
@@ -1413,5 +1400,184 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_sub_authority_count_
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
 }
+
+struct AuthorityTextParam
+{
+    const char *name;
+    const char *text;
+    const char *expected; // 正規の書式。受け付けない場合は nullptr
+};
+
+void PrintTo(const AuthorityTextParam &, std::ostream *);
+void PrintTo(const AuthorityTextParam &p, std::ostream *os)
+{
+    *os << "name: \"" << p.name << "\", text: \"" << p.text << "\", expected: ";
+    if (p.expected != nullptr)
+    {
+        *os << "\"" << p.expected << "\"";
+    }
+    else
+    {
+        *os << "NULL";
+    }
+}
+
+class accountIdAuthorityTextTest : public testing::TestWithParam<AuthorityTextParam>
+{
+};
+
+// 16 進の識別子権限を、桁数と大文字小文字によらずに読み取り、正規の書式で出力することの確認
+TEST_P(accountIdAuthorityTextTest, from_string_reads_hex_authority)
+{
+    // Arrange
+    cplat_account_id id = make_filled_id();      // [状態] - 出力先を、識別できる値で埋めて用意する。
+    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
+
+    // Act
+    // [手順] - 文字列を指定して cplat_account_id_from_string() を呼び出す。
+    const int actual_ret_parse = cplat_account_id_from_string(&id, GetParam().text, CPLAT_ACCOUNT_KIND_USER);
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    const int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
+
+    // Assert
+    // [確認_正常系 回数=PARAM] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+    // [確認_正常系 回数=PARAM] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_format);
+    EXPECT_STREQ(GetParam().expected, text); // [確認_正常系 回数=PARAM] - text が、正規の書式の文字列であること。
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    , accountIdAuthorityTextTest,
+    testing::Values(AuthorityTextParam{"twelve_digits", "S-1-0x000100000000-5", "S-1-0x100000000-5"},
+                    AuthorityTextParam{"nine_digits", "S-1-0x100000000-5", "S-1-0x100000000-5"},
+                    AuthorityTextParam{"eleven_digits", "S-1-0x01000000000-5", "S-1-0x1000000000-5"},
+                    AuthorityTextParam{"lower_case", "S-1-0xabcdef123456-5", "S-1-0xABCDEF123456-5"},
+                    AuthorityTextParam{"upper_case", "S-1-0xABCDEF123456-5", "S-1-0xABCDEF123456-5"},
+                    AuthorityTextParam{"mixed_case", "S-1-0xAbCdEf123456-5", "S-1-0xABCDEF123456-5"},
+                    AuthorityTextParam{"upper_case_prefix", "S-1-0X100000000-5", "S-1-0x100000000-5"},
+                    AuthorityTextParam{"maximum", "S-1-0xffffffffffff-5", "S-1-0xFFFFFFFFFFFF-5"},
+                    AuthorityTextParam{"one_digit", "S-1-0x5-18", "S-1-5-18"},
+                    AuthorityTextParam{"zero", "S-1-0x0-0", "S-1-0-0"},
+                    AuthorityTextParam{"below_2_pow_32", "S-1-0xFFFFFFFF-5", "S-1-4294967295-5"}),
+    [](const testing::TestParamInfo<AuthorityTextParam> &param_info) { return std::string(param_info.param.name); });
+
+class accountIdInvalidAuthorityTextTest : public testing::TestWithParam<AuthorityTextParam>
+{
+};
+
+// 16 進の識別子権限の書式が不正な文字列で INVALID_ARGUMENT を返すことの確認
+TEST_P(accountIdInvalidAuthorityTextTest, from_string_rejects_invalid_hex_authority)
+{
+    // Arrange
+    cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
+
+    // Act
+    // [手順] - 文字列を指定して cplat_account_id_from_string() を呼び出す。
+    const int actual_ret = cplat_account_id_from_string(&id, GetParam().text, CPLAT_ACCOUNT_KIND_USER);
+
+    // Assert
+    // [確認_異常系 回数=PARAM] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    EXPECT_TRUE(is_filled_id(id)); // [確認_異常系 回数=PARAM] - 出力先が書き換えられていないこと。
+}
+
+INSTANTIATE_TEST_SUITE_P(, accountIdInvalidAuthorityTextTest,
+                         testing::Values(AuthorityTextParam{"thirteen_digits", "S-1-0x1000000000000-5", nullptr},
+                                         AuthorityTextParam{"thirteen_digits_with_leading_zero",
+                                                            "S-1-0x0000100000000-5", nullptr},
+                                         AuthorityTextParam{"no_digit", "S-1-0x-5", nullptr},
+                                         AuthorityTextParam{"letter_after_f", "S-1-0x1G-5", nullptr},
+                                         AuthorityTextParam{"hex_without_prefix", "S-1-ABCDEF123456-5", nullptr},
+                                         AuthorityTextParam{"no_sub_authority", "S-1-0x100000000", nullptr}),
+                         [](const testing::TestParamInfo<AuthorityTextParam> &param_info)
+                         { return std::string(param_info.param.name); });
+
+struct AuthorityBytesParam
+{
+    const char *name;
+    SID_IDENTIFIER_AUTHORITY authority;
+    const char *expected;
+};
+
+void PrintTo(const AuthorityBytesParam &, std::ostream *);
+void PrintTo(const AuthorityBytesParam &p, std::ostream *os)
+{
+    *os << "name: \"" << p.name << "\", authority: {";
+    for (size_t i = 0U; i < sizeof(p.authority.Value); i++)
+    {
+        *os << (i == 0U ? "" : ", ") << static_cast<int>(p.authority.Value[i]);
+    }
+    *os << "}, expected: \"" << p.expected << "\"";
+}
+
+class accountIdOsSidTextTest : public testing::TestWithParam<AuthorityBytesParam>
+{
+};
+
+// 識別子権限が 2^32 の前後と、16 進に英字を含む SID の文字列表現が、OS の出力と一致することの確認
+TEST_P(accountIdOsSidTextTest, to_string_matches_os_text)
+{
+    // Arrange
+    SID_IDENTIFIER_AUTHORITY authority = GetParam().authority;
+    PSID sid = nullptr;
+    LPWSTR os_text = nullptr;
+    char expected[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0};
+    const char *reference = "grammar";
+    cplat_account_id id = {};
+    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0};
+    // [状態] - 副権限が 5 の SID のバイト列を用意する。
+    const uint8_t bytes[] = {1U,
+                             1U,
+                             authority.Value[0],
+                             authority.Value[1],
+                             authority.Value[2],
+                             authority.Value[3],
+                             authority.Value[4],
+                             authority.Value[5],
+                             5U,
+                             0U,
+                             0U,
+                             0U};
+    // [状態] - SID のバイト列から識別子を作る。
+    // [状態確認] - cplat_internal_account_id_from_sid_bytes() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_account_id_from_sid_bytes(bytes, sizeof(bytes), CPLAT_ACCOUNT_KIND_USER, &id));
+    (void)strcpy_s(expected, GetParam().expected); // [状態] - 定めた書式の文字列を期待値とする。
+    // [状態] - OS が SID を文字列にできる場合は、OS の出力を期待値とする。
+    if (AllocateAndInitializeSid(&authority, 1U, 5U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, &sid) &&
+        ConvertSidToStringSidW(sid, &os_text))
+    {
+        // [状態確認] - OS の出力を UTF-8 に変換できること。
+        ASSERT_NE(0, WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, os_text, -1, expected,
+                                         static_cast<int>(sizeof(expected)), nullptr, nullptr));
+        reference = "os";
+    }
+    RecordProperty("sid_reference", reference); // [状態] - 比較に使った期待値の種類を結果に記録する。
+
+    // Act
+    // [手順] - 識別子を指定して cplat_account_id_to_string() を呼び出す。
+    const int actual_ret = cplat_account_id_to_string(text, sizeof(text), &id);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系 回数=PARAM] - 戻り値が CPLAT_OK であること。
+    EXPECT_STREQ(expected, text);    // [確認_正常系 回数=PARAM] - 文字列の全体が、期待値と一致すること。
+
+    // Cleanup
+    (void)LocalFree(os_text);
+    if (sid != nullptr)
+    {
+        (void)FreeSid(sid);
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    , accountIdOsSidTextTest,
+    testing::Values(
+        AuthorityBytesParam{"below_2_pow_32", {{0U, 0U, 0xFFU, 0xFFU, 0xFFU, 0xFFU}}, "S-1-4294967295-5"},
+        AuthorityBytesParam{"exactly_2_pow_32", {{0U, 1U, 0U, 0U, 0U, 0U}}, "S-1-0x100000000-5"},
+        AuthorityBytesParam{"exactly_2_pow_40", {{1U, 0U, 0U, 0U, 0U, 0U}}, "S-1-0x10000000000-5"},
+        AuthorityBytesParam{"with_letters", {{0xABU, 0xCDU, 0xEFU, 0x12U, 0x34U, 0x56U}}, "S-1-0xABCDEF123456-5"},
+        AuthorityBytesParam{"maximum", {{0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU}}, "S-1-0xFFFFFFFFFFFF-5"}),
+    [](const testing::TestParamInfo<AuthorityBytesParam> &param_info) { return std::string(param_info.param.name); });
 
 #endif /* PLATFORM_ */

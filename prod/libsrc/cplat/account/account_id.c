@@ -43,8 +43,8 @@ static_assert(CPLAT_ACCOUNT_ID_VALUE_SIZE == 68U, "cplat: account id value size 
 /** Linux の識別子の長さ [byte]。 */
 #define ACCOUNT_NUMBER_SIZE 4U
 
-/** 識別子権限を 16 進で表す場合の長さ [byte] (終端 NUL を含まない)。 */
-#define ACCOUNT_SID_AUTHORITY_HEX_LEN 12U
+/** 識別子権限 (6 [byte]) を 16 進で表す場合の最大の桁数。 */
+#define ACCOUNT_SID_AUTHORITY_HEX_DIGITS_MAX 12U
 
 /** 10 進の数値の解析結果。 */
 typedef enum account_id_decimal_status
@@ -119,10 +119,21 @@ static account_id_decimal_status account_id_read_decimal(const char **cursor, ui
 static size_t account_id_append_decimal(char *text, size_t len, uint64_t value);
 
 /**
+ *  @brief          文字列の末尾へ、先頭の 0 を付けない大文字の 16 進の数値を追加します。
+ *  @param[in,out]  text   追加先。
+ *  @param[in]      len    追加前の文字数。
+ *  @param[in]      value  数値。
+ *  @return         追加後の文字数を返します。
+ */
+static size_t account_id_append_hex(char *text, size_t len, uint64_t value);
+
+/**
  *  @brief          SID の識別子権限を読み、読み取り位置を進めます。
  *  @param[in,out]  cursor        読み取り位置。
  *  @param[out]     authority_out 識別子権限の格納先。
  *  @return         読み取れた場合は 1、書式が不正な場合は 0 を返します。
+ *
+ *  16 進は 1 から 12 桁を読み取ります。13 桁目以降は読み取り位置に残るため、呼び出し元が不正な書式として扱います。
  */
 static int account_id_read_authority(const char **cursor, uint64_t *authority_out);
 #endif /* PLATFORM_WINDOWS */
@@ -342,7 +353,6 @@ static int account_id_is_sid_shape_valid(const uint8_t *sid, const size_t size)
 static size_t account_id_format(const cplat_account_id *id, char *text)
 {
 #if defined(PLATFORM_WINDOWS)
-    static const char hex_digits[] = "0123456789abcdef";
     uint64_t authority = 0U;
     size_t length = 0U;
     size_t count = id->value[1];
@@ -366,18 +376,16 @@ static size_t account_id_format(const cplat_account_id *id, char *text)
     }
     else
     {
+        /*
+         * Windows の ConvertSidToStringSidW() の出力に合わせ、先頭の 0 を付けない大文字の 16 進にする。
+         * see: https://learn.microsoft.com/en-us/windows/win32/api/sddl/nf-sddl-convertsidtostringsidw
+         */
         text[length] = '0';
         length++;
         text[length] = 'x';
         length++;
 
-        for (size_t i = 0U; i < ACCOUNT_SID_AUTHORITY_HEX_LEN; i++)
-        {
-            const unsigned int shift = (unsigned int)(4U * (ACCOUNT_SID_AUTHORITY_HEX_LEN - 1U - i));
-
-            text[length] = hex_digits[(authority >> shift) & 0xFU];
-            length++;
-        }
+        length = account_id_append_hex(text, length, authority);
     }
 
     for (size_t i = 0U; i < count; i++)
@@ -575,6 +583,31 @@ static size_t account_id_append_decimal(char *text, size_t len, uint64_t value)
 
 /* Doxygen コメントは、宣言に記載 */
 
+static size_t account_id_append_hex(char *text, size_t len, uint64_t value)
+{
+    static const char hex_digits[] = "0123456789ABCDEF";
+    char digits[16];
+    size_t digit_count = 0U;
+
+    do
+    {
+        digits[digit_count] = hex_digits[value & 0xFU];
+        digit_count++;
+        value >>= 4;
+    } while (value != 0U);
+
+    while (digit_count > 0U)
+    {
+        digit_count--;
+        text[len] = digits[digit_count];
+        len++;
+    }
+
+    return len;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 static int account_id_read_authority(const char **cursor, uint64_t *authority_out)
 {
     const char *position = *cursor;
@@ -582,11 +615,13 @@ static int account_id_read_authority(const char **cursor, uint64_t *authority_ou
 
     if (position[0] == '0' && (position[1] == 'x' || position[1] == 'X'))
     {
+        size_t digit_count = 0U;
+
         position += 2;
 
-        for (size_t i = 0U; i < ACCOUNT_SID_AUTHORITY_HEX_LEN; i++)
+        while (digit_count < ACCOUNT_SID_AUTHORITY_HEX_DIGITS_MAX)
         {
-            const char ch = position[i];
+            const char ch = *position;
             uint64_t nibble;
 
             if (ch >= '0' && ch <= '9')
@@ -603,13 +638,20 @@ static int account_id_read_authority(const char **cursor, uint64_t *authority_ou
             }
             else
             {
-                return 0;
+                break;
             }
 
             authority = ((authority << 4) | nibble);
+            digit_count++;
+            position++;
         }
 
-        *cursor = position + ACCOUNT_SID_AUTHORITY_HEX_LEN;
+        if (digit_count == 0U)
+        {
+            return 0;
+        }
+
+        *cursor = position;
         *authority_out = authority;
 
         return 1;
