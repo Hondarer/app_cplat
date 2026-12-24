@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-25 03:38:15 JST
+最終更新日時: 2026-12-25 04:37:43 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 上流文書: 推進計画 `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書、案件 P04)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。対策元の残課題一覧 `../../../../general/docs/prompts/current/261203-past-backlog-inventory-backlog.md` の BL-018、BL-019、BL-020、BL-021、BL-022、BL-024、BL-025、`../../../../../framework/makefw/docs/prompts/current/261205-makefw-windows-long-path-remaining-backlog.md` の BL-001。削除されている場合があります。
@@ -58,7 +58,7 @@
     - ✅ 4.5. 段階 5: 昇格プロセスの報告先のパス (BL-019: `runtime/elevated_process.c`、`elevated_process.h`、`elevatedProcessTest`) (動的な確保とテストは Windows で成功。前提合意版 6 の承認を受け、内部の後始末の段と資源の移行、Winsock の後始末の削除を段階 6 の確認の後に実装する) (内部の後始末の段と資源の移行、Winsock の後始末の削除を実装し、Linux と Windows の make と make test が成功 (app/cplat e12e8798))
     - ✅ 4.6. 段階 6: crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド) (Linux と Windows の make と make test が成功 (app/cplat c0db0cf7)。Windows で見つかった eventlog-register のコンパイル エラーとトレースの作成時の上限の直し漏れを修正) (追記: 確認から `test/src/cmd` が漏れており、CI で compress-cliTest の 1 件が失敗。テストを直し、Linux で `test/src/cmd` の全件が成功。ルート 002f8e46)
     - ✅ 4.7. 段階 7: ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) (3 つの app の固定長のパスの領域をヒープの確保に改め、Linux と Windows の make と make test が成功 (ルート a7d73ec7))
-    - ⚠️ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後 (Linux で成功。未確認: Windows。確認方法: porter の両方のコミットを含む CI の結果を見る)
+    - ✅ 4.8. 段階 8: porter-test、テストの補助、結合テスト (BL-020: `app/porter`)。porter の送受信トレースの案件の後 (両 OS で成功)
     - ✅ 4.9. 段階 9: DLL に依存する実行ファイルの起動の制約の調査と文書化 (BL-024。c-mod-sub-win。対策は framework/makefw f2d9b2f0 で、マニフェストを EXE だけに埋め込み、文書は `framework/makefw/docs/path-restrictions.md`)
     - 🔁️ 4.10. 段階 10: Windows の一般ユーザーの環境での確認 (c-mod-sub-win) と CI。成功した時点で、後続の案件の開始を推進計画に記録 (CI 49163919144 は全ジョブが成功。実機の確認は porter の行を除く 10 行のうち 9 行が問題なし。「一時ファイル」の行で、長いパスを宣言したプロセスでは TMP が 261 文字以上だと OS の一時ディレクトリの取得が戻らないことが分かり、対策を [Q-044](261213-windows-long-path-cplat-discussion.md#q-044-長い-tmp-で一時ディレクトリの取得が戻らない問題への対策) で A (cplat で長い TMP を扱う) に決定。porter の行は段階 8 の後)
         - ✅ 4.10.1. 長い TMP の対策 (LADR-015) の最終仕様の改訂 (「一時ディレクトリの取得」の節、契約の表、確認の表。前提合意版 9) と改訂部分の承認 (2026-12-14 12:14:33 JST に承認)
@@ -225,6 +225,7 @@ Table: 対象の残課題
 | 2026-12-24 22:06 | 段階 8 の実装 | porter-test の受信データの保存と、設定ファイルを作るテストの補助を、長いパスを扱える処理に変えた (porter 7f34683)。保存に失敗した場合は、原因を表示する。長い一時ディレクトリでの保存、表示、削除と、一時ディレクトリがない場合の結合テストを加えた。Linux の 4 ディレクトリの 165 件が成功し、処理を外す 8 通りの確認で、すべて対応するテストが失敗した。同じ種類の直し漏れ (`porterSendRecvTest.cc` の一時ファイル) と、テストが残すファイルの後始末を続けて直す。`libporter` の、通信記録の専用ファイルのパスの長さの上限は、通信記録の案件で直す。Windows は CI で確かめる |
 | 2026-12-24 22:18 | 段階 8 の直し漏れの修正 | `porterSendRecvTest.cc` と `porterTestOutputTracerTest.cc` などの一時ファイルを、長いパスを扱える処理に変え、受信したデータの保存先のファイルを試験の終わりに消すようにした (porter 1c9021f)。Linux の 2 ディレクトリの 156 件が成功し、一時ディレクトリに porter の試験のファイルが残らないことを確かめた。`app/porter/test` から、`GetTempPathA`、`GetTempFileNameA`、`mkstemp`、`/tmp` の固定はなくなった。名前や拡張子を決めている 4 か所は、標準ライブラリの一時ディレクトリの関数のまま残した |
 | 2026-12-25 03:38 | porter の行の確認 | cmk-lab3 (`LongPathsEnabled` は 0) で、`TMP` が 246、260、261、262、400、1,000 文字のときの porter-test の受信と保存、保存先の表示、書き込みに失敗した後の削除、原因の表示を確かめ、すべて合格した。`TMP` に一時ファイルは増えなかった。`porterSendRecvTest` は 85 件のうち 1 件が失敗した。原因は長いパスではなく、`cplat_rename()` が、開かれているファイルを置き換えられないことで、短いパスでも起きる。通信記録の案件 (`app/porter` の `261212-porter-packet-trace`) で直す |
+| 2026-12-25 04:37 | 段階 8 の Windows での確認 | CI 51611405989 (ルート 3fe492a9、porter 798b2f8、cplat a16d4ae3) が成功した。porter は Linux 3 種で各 2,332 件、Windows で 2,190 件、cplat は Linux で各 3,233 件、Windows で 3,195 件で、失敗は 0 件。警告のまとめはなく、注釈は既知の 1 件 (文書の発行物の大きさ) だけだった。 |
 
 ## 反映と検証の記録
 
