@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-24 19:22:16 JST
+最終更新日時: 2026-12-24 21:23:27 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` (BL-002、BL-003、および採否確認対象の BL-020)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P08、P09、P10)。いずれも削除されている場合があります。
@@ -157,6 +157,7 @@
 | 2026-12-24 17:53 | プロセス間ロックの所有者限定 | `cplat_interprocess_lock_open` と `cplat_interprocess_rwlock_open` に `flags` を加え、所有者限定で作成し、開いた後に確かめるようにした (75c49796)。ディスクリプターは版 2 になり、`flags` を引き継ぐ。Linux の 10 ディレクトリの 276 件と、cmk-lab3 の 8 ディレクトリの 204 件が成功した。製品の処理を 1 か所ずつ外す確認を 32 通り行い、すべてでテストが失敗することを担当が確かめた。利用側の `string-catalog-sample` は、同じルートのコミットで変えた。残課題を 2 件、`261220-cplat-account-of-peer-and-owner-security-backlog.md` に記録した |
 | 2026-12-24 19:04 | Q-025 から Q-028 の回答の確認と検討用 Markdown の版 8 | すべて A を選択、補足なし。LADR-002、LADR-003、LADR-005 と最終仕様に反映した。未回答の質問はない。残りの実装 (SID の書式、接続相手の公開関数、名前付きパイプの作成関数と IPC、Windows の Unix ドメイン ソケットの削除、利用側の変更) を依頼する |
 | 2026-12-24 19:22 | SID の書式 (BL-020) | 2^32 以上の識別子権限を、先頭の 0 を付けない大文字の 16 進で出力し、1 から 12 桁を読み取るようにした (b18b43b6)。`accountIdTest` は、Linux の 51 件と cmk-lab3 の 79 件が成功した。検証機では、2^32 の前後と英字を含む 5 件の値を OS の出力と比べて一致した。最終仕様のうち、OS が拒否した場合の期待値と、書式の対象の OS の記載を、決定に合わせて直した |
+| 2026-12-24 21:23 | 接続の相手の公開関数と IPC の両側の確認 | `cplat_socket_linux_get_peer_account`、`cplat_named_pipe_create`、`cplat_named_pipe_get_peer_account` を加えた (83d5c628)。IPC は、接続する側と受け付ける側の両方が、`cplat_ipc_internal_verify_peer` だけで相手を確かめる。Windows のサーバーは、最初の 1 バイトを受け取った後、要求を解釈する前に確かめ、確かめられない相手には何も返さずに閉じる (81df59b3)。公開関数の段階は Linux の 6 ディレクトリの 105 件と cmk-lab3 の 5 ディレクトリの 130 件、IPC の段階は Linux の 7 ディレクトリの 210 件と cmk-lab3 の 7 ディレクトリの 153 件が成功した。別のユーザーからの、版の違う要求に対して、応答が 0 バイトで、処理側の呼び出しが 0 回であることも確かめた。差分は自分で読み、偽装の解除の順序と、失敗したときの異常終了が、決定のとおりであることを確かめた。最終仕様の、何も送らない相手の期限の記載を、アイドル切断の期限に直した |
 
 ## 反映と検証の記録
 

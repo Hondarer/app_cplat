@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-24 19:22:16 JST
+最終更新日時: 2026-12-24 21:23:27 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md`、`261220-cplat-account-of-peer-and-owner-security-discussion.md`、`261220-cplat-account-of-peer-and-owner-security-lightadr.md` (削除あり)
@@ -141,7 +141,7 @@ Table: サーバーが接続相手を確かめる時点
 
 Windows の時点は、`ImpersonateNamedPipeClient` が、パイプから最後に読んだデータの相手を対象とするためです (see: https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-impersonatenamedpipeclient)。  
 確認に失敗した相手には、応答を返さずに切断します。  
-別のユーザーが何も送らずにいる場合は、受信の期限まで、接続の枠を 1 つ使います。接続できるのは、パイプの権限により、実行ユーザー、LocalSystem、Administrators だけです。
+別のユーザーが何も送らずにいる場合は、アイドル切断の期限 (`idle_timeout`、既定 30 秒) まで、接続の枠を 1 つ使います。接続できるのは、パイプの権限により、実行ユーザー、LocalSystem、Administrators だけです。
 
 ### 偽装の解除
 
