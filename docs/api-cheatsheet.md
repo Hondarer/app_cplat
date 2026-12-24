@@ -200,7 +200,7 @@ Table: 標準 I/O・ファイル操作 API と cplat 代替ラッパーの差異
 | `fread` | `cplat_fread(buffer, size, count, stream, detail_out)` | 同上 |
 | `fwrite` | `cplat_fwrite(buffer, size, count, stream, detail_out)` | 同上 |
 | `remove` / `_wremove` | `cplat_remove(path, detail_out)` | パスは UTF-8。不正な UTF-8 は置換せず、結果コード `CPLAT_ERR_INVALID_ENCODING` と詳細 `EILSEQ` で通知します。 |
-| `rename` / `_wrename` | `cplat_rename(oldpath, newpath, detail_out)` | どちらかのパスに不正な UTF-8 がある場合、置換せず結果コード `CPLAT_ERR_INVALID_ENCODING` と詳細 `EILSEQ` で通知します。 |
+| `rename` / `_wrename` / `MoveFileExW` | `cplat_rename(oldpath, newpath, detail_out)` | 既存のファイルを置き換えます。ディレクトリは空のディレクトリだけを置き換え、既存のファイルへの改名は失敗します。Windows でも、置き換え先が削除の共有を許して開かれている間に置き換えられます (`cplat_file_open` は許し、`cplat_fopen` は許しません。FAT32、exFAT、一部のネットワーク共有では失敗します)。どちらかのパスに不正な UTF-8 がある場合、置換せず結果コード `CPLAT_ERR_INVALID_ENCODING` と詳細 `EILSEQ` で通知します。 |
 | `fprintf` | `cplat_fprintf(stream, format, ...)` | 素通しに近いが `detail_out` 系 API との整合のため統一 |
 | `vfprintf` | `cplat_vfprintf(stream, format, args)` | 同上 |
 | `fseek` | `cplat_fseek(stream, offset, whence)` | `offset` が 64bit (`int64_t`) 対応 |

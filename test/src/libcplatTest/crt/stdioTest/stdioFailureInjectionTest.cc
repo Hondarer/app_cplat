@@ -514,7 +514,7 @@ TEST(stdioFailureInjectionTest, remove_and_rename_classify_file_operations)
 
 #if defined(PLATFORM_LINUX)
 // rename の OS 失敗が詳細エラーへ記録されることの確認
-// Windows の cplat_rename は MoveFileExW を呼ぶため、その mock が揃うまで Linux のみで検証する
+// Windows の OS の失敗は stdioRenameTest.cc で検証する
 TEST(stdioFailureInjectionTest, rename_reports_os_failure)
 {
     // Arrange

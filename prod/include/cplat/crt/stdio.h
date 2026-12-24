@@ -305,7 +305,7 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_remove(const char *path, cplat_error *detail_out);
 
     /**
-     *  @brief          UTF-8 パスのファイルを改名します (`rename` / `MoveFileExW` ラッパー)。
+     *  @brief          UTF-8 パスのファイルまたはディレクトリを改名します (`rename` / `SetFileInformationByHandle` ラッパー)。
      *  @param[in]      oldpath  変更前のパス (UTF-8)。NULL を渡してはなりません。
      *  @param[in]      newpath  変更後のパス (UTF-8)。NULL を渡してはなりません。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
@@ -313,8 +313,28 @@ extern "C"
      *                  NULL 以外を指定した場合、成功時は空の値を格納します。
      *  @return         成功時は 0、失敗時は -1 を返します。
      *
-     *  Windows では `MoveFileExW` に `MOVEFILE_REPLACE_EXISTING` を指定して呼び出すため、
-     *  @p newpath がすでに存在する場合は上書きします。\n
+     *  @p newpath にファイルがすでに存在する場合は、置き換えます。\n
+     *  @p oldpath がシンボリック リンクの場合は、リンク自体を改名します。\n
+     *  別のファイル システムまたはボリュームへの改名は失敗します。
+     *
+     *  置き換えるファイルがほかの処理で開かれていても、置き換えられます。
+     *  開いている側は、閉じるまで置き換え前の内容を読み書きできます。\n
+     *  Windows では、次の場合に、開かれているファイルの置き換えが失敗します。
+     *  - 開いている側が、削除の共有 (`FILE_SHARE_DELETE`) を許していない場合。
+     *    `cplat_file_open()` は許して開き、`cplat_fopen()` は許さずに開きます。
+     *  - ファイル システムが、開かれているファイルの置き換えに対応していない場合。
+     *    FAT32 と exFAT、一部のネットワーク共有が該当します。
+     *
+     *  Windows では、@p newpath のファイルが読み取り専用の場合も失敗します。
+     *
+     *  @p oldpath がディレクトリで、@p newpath がすでに存在する場合の結果は、次のとおりです。
+     *  - 空のディレクトリは、置き換えます。
+     *  - 空でないディレクトリへの改名は、@ref CPLAT_CAUSE_DIRECTORY_NOT_EMPTY で失敗します。
+     *  - ファイルへの改名は、@ref CPLAT_CAUSE_NOT_A_DIRECTORY で失敗します。
+     *
+     *  @p oldpath がファイルで、@p newpath がディレクトリの場合は失敗します。\n
+     *  Windows で、開かれているファイルの置き換えに対応していないファイル システムでは、
+     *  ディレクトリを既存の名前へ改名した場合の結果が、これらと異なることがあります。\n
      *  Windows でいずれかのパスに不正な UTF-8 が含まれる場合、@p detail_out に EILSEQ を記録し、結果コードは
      *  @ref CPLAT_ERR_INVALID_ENCODING になります。
      *
