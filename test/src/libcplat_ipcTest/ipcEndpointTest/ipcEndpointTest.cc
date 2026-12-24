@@ -10,6 +10,8 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
+#include "../cplat_ipc_test_peer_inject.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -25,6 +27,7 @@ using testing::DoAll;
 using testing::EndsWith;
 using testing::NiceMock;
 using testing::Return;
+using testing::SetArgPointee;
 using testing::SetArrayArgument;
 using testing::StartsWith;
 using testing::StrEq;
@@ -41,6 +44,46 @@ template <typename E> E out_of_range_enum()
     std::memcpy(&result, &value, sizeof(result));
 
     return result;
+}
+
+// 偽の conn_get_peer_user が返す結果と、呼び出しの記録。
+struct FakePeer
+{
+    const cplat_ipc_internal_transport_conn *last_conn;
+    int rc;
+    int calls;
+    cplat_account_id id;
+    int pad; // 明示的なアラインメント。
+};
+
+FakePeer g_peer{};
+
+// 偽の接続の実体。アドレスだけを使う。
+int g_fake_conn_token = 0;
+
+cplat_ipc_internal_transport_conn *fake_conn()
+{
+    return reinterpret_cast<cplat_ipc_internal_transport_conn *>(&g_fake_conn_token);
+}
+
+// 結果コードが失敗の場合も識別子を書き込み、結果コードを見ない実装を検出できるようにする。
+int fake_conn_get_peer_user(cplat_ipc_internal_transport_conn *conn, cplat_account_id *id_out, cplat_error *detail_out)
+{
+    (void)detail_out;
+    g_peer.calls++;
+    g_peer.last_conn = conn;
+    *id_out = g_peer.id;
+
+    return g_peer.rc;
+}
+
+// 接続相手のユーザーの取得だけを差し替えた操作の表を返す。
+cplat_ipc_internal_transport_ops fake_peer_ops()
+{
+    cplat_ipc_internal_transport_ops ops{};
+    ops.conn_get_peer_user = fake_conn_get_peer_user;
+
+    return ops;
 }
 
 class ipcEndpointTest : public ::testing::Test
@@ -727,6 +770,84 @@ TEST_F(ipcEndpointTest, GetOpsRejectsNullOutputAndUnknownBackend)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_rc);    // [確認_異常系] - 格納先が NULL の場合に拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, unknown_rc); // [確認_異常系] - 未知の通信方式を拒否すること。
     EXPECT_EQ(nullptr, ops);                           // [確認_異常系] - 未知の通信方式では操作の表を返さないこと。
+}
+
+// 接続相手が自身と同じユーザーの場合だけ、CPLAT_OK を返すことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcEndpointTest, VerifyPeerAcceptsOnlySameUser)
+{
+    // Arrange
+    const cplat_ipc_internal_transport_ops ops = fake_peer_ops();
+    g_peer = FakePeer{};
+    g_peer.id = self_user_id(); // [状態] - 接続相手を、自身と同じユーザーにする。
+    NiceMock<Mock_cplat> mock_cplat;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 実効ユーザーを指定した cplat_account_get_current() が 2 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, _, _))
+        .Times(2);
+
+    // Act
+    const int same_rc = cplat_ipc_internal_verify_peer(&ops, fake_conn(), nullptr);
+    const cplat_ipc_internal_transport_conn *same_conn = g_peer.last_conn;
+    g_peer.id.value[g_peer.id.size - 1U] ^= 1U; // [手順] - 接続相手を、識別子の最後のバイトだけが異なるユーザーにする。
+    const int other_rc = cplat_ipc_internal_verify_peer(&ops, fake_conn(), nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, same_rc);                     // [確認_正常系] - 同じユーザーを許可すること。
+    EXPECT_EQ(fake_conn(), same_conn);                // [確認_正常系] - 渡した接続の相手を問い合わせること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, other_rc); // [確認_異常系] - 異なるユーザーを拒否すること。
+}
+
+// 自身のユーザーを取得できない場合に、接続相手を許可しないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcEndpointTest, VerifyPeerRejectsWhenSelfUserIsUnavailable)
+{
+    // Arrange
+    const cplat_ipc_internal_transport_ops ops = fake_peer_ops();
+    const cplat_account_id zero{};
+    g_peer = FakePeer{}; // [状態] - 接続相手の取得は成功し、0 で初期化した識別子を返すようにする。
+    NiceMock<Mock_cplat> mock_cplat;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_account_get_current() が 2 回呼び出されること。
+    // [Pre-Assert手順] - どちらも接続相手と同じ値を書き込み、1 回目は CPLAT_ERR_UNKNOWN、2 回目は CPLAT_ERR_OUT_OF_MEMORY を返す。
+    EXPECT_CALL(mock_cplat, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(zero), Return(CPLAT_ERR_UNKNOWN)))
+        .WillOnce(DoAll(SetArgPointee<2>(zero), Return(CPLAT_ERR_OUT_OF_MEMORY)));
+
+    // Act
+    const int unknown_rc = cplat_ipc_internal_verify_peer(&ops, fake_conn(), nullptr);
+    const int memory_rc = cplat_ipc_internal_verify_peer(&ops, fake_conn(), nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, unknown_rc); // [確認_異常系] - 確かめられない相手を拒否すること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, memory_rc);      // [確認_異常系] - メモリの不足は、その結果コードを返すこと。
+}
+
+// 接続相手のユーザーを取得できない場合に、接続相手を許可しないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcEndpointTest, VerifyPeerRejectsWhenPeerUserIsUnavailable)
+{
+    // Arrange
+    const cplat_ipc_internal_transport_ops ops = fake_peer_ops();
+    g_peer = FakePeer{};
+    g_peer.id = self_user_id(); // [状態] - 接続相手の識別子は、自身と同じ値にする。
+
+    // Act
+    g_peer.rc = CPLAT_ERR_NOT_FOUND; // [手順] - 接続相手の取得を CPLAT_ERR_NOT_FOUND で失敗させる。
+    const int not_found_rc = cplat_ipc_internal_verify_peer(&ops, fake_conn(), nullptr);
+    g_peer.rc = CPLAT_ERR_OUT_OF_MEMORY; // [手順] - 接続相手の取得を CPLAT_ERR_OUT_OF_MEMORY で失敗させる。
+    const int memory_rc = cplat_ipc_internal_verify_peer(&ops, fake_conn(), nullptr);
+    g_peer.rc = CPLAT_ERR_WOULD_BLOCK; // [手順] - 接続相手を、データを受け取るまで識別できない状態にする。
+    const int would_block_rc = cplat_ipc_internal_verify_peer(&ops, fake_conn(), nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, not_found_rc); // [確認_異常系] - 確かめられない相手を拒否すること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, memory_rc);        // [確認_異常系] - メモリの不足は、その結果コードを返すこと。
+    // [確認_異常系] - 後で確かめ直す必要があることを、CPLAT_ERR_WOULD_BLOCK で返すこと。
+    EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, would_block_rc);
+    EXPECT_EQ(3, g_peer.calls); // [確認_異常系] - 確認のたびに、接続相手を 1 回ずつ問い合わせること。
 }
 
 /*

@@ -14,6 +14,7 @@
 #ifndef CPLAT_IPC_INTERNAL_IPC_TRANSPORT_H
 #define CPLAT_IPC_INTERNAL_IPC_TRANSPORT_H
 
+#include <cplat/account/account.h>
 #include <cplat/base/error.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/deadline.h>
@@ -95,6 +96,11 @@ extern "C"
      *  `reactor_destroy` は、`reactor_drain` が `CPLAT_OK` を返した後、または非同期の入出力を
      *  1 つも開始していないリアクターに対して呼びます。
      *
+     *  `conn_get_peer_user` は、接続相手のユーザーの識別子を取得します。
+     *  データを受け取るまで相手を識別できないトランスポートは、受け付けた接続からまだ 1 [byte] も
+     *  受け取っていない場合に `CPLAT_ERR_WOULD_BLOCK` を返します。
+     *  相手を許可するかは判断しません。判断は `cplat_ipc_internal_verify_peer` に 1 か所だけ置きます。
+     *
      *  `conn_shutdown_send` は、接続の送信側だけを閉じ、受信側は開いたままにします。
      *  未読のデータを残して接続を閉じると、接続のリセットとなり、先に送った応答が相手で失われる場合があります。
      *  応答の後に送信側を閉じ、相手が閉じるまで受信したデータを読み捨ててから閉じるために使います。
@@ -121,6 +127,8 @@ extern "C"
         int (*conn_recv_some)(cplat_ipc_internal_transport_conn *conn, void *buf, size_t capacity, size_t *received_out,
                               cplat_error *detail_out);
         int (*conn_peer_alive)(cplat_ipc_internal_transport_conn *conn);
+        int (*conn_get_peer_user)(cplat_ipc_internal_transport_conn *conn, cplat_account_id *id_out,
+                                  cplat_error *detail_out);
         int (*conn_shutdown_send)(cplat_ipc_internal_transport_conn *conn, cplat_error *detail_out);
         void (*conn_end_waits)(cplat_ipc_internal_transport_conn *conn);
         void (*conn_close)(cplat_ipc_internal_transport_conn *conn);
@@ -153,6 +161,22 @@ extern "C"
     /** @brief 指定バックエンドに対応するトランスポート操作テーブルを取得します。 */
     int cplat_ipc_internal_transport_get_ops(cplat_ipc_backend backend,
                                              const cplat_ipc_internal_transport_ops **ops_out, cplat_error *detail_out);
+
+    /**
+     *  @brief          接続相手が、自身と同じユーザーであることを確かめます。
+     *  @param[in]      ops        トランスポートの操作テーブル。
+     *  @param[in]      conn       対象の接続。
+     *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+     *  @retval         CPLAT_OK                    同じユーザーです。
+     *  @retval         CPLAT_ERR_WOULD_BLOCK       データを受け取るまで相手を識別できません。受け取った後に確かめ直してください。
+     *  @retval         CPLAT_ERR_PERMISSION_DENIED 異なるユーザーか、どちらかの識別子を取得できません。
+     *  @retval         CPLAT_ERR_OUT_OF_MEMORY     メモリを確保できません。
+     *
+     *  クライアントとサーバーの両方が、この関数だけで接続相手を確かめます。
+     *  `CPLAT_OK` 以外の場合は、相手のデータを解釈せず、相手へ何も送らないでください。
+     */
+    int cplat_ipc_internal_verify_peer(const cplat_ipc_internal_transport_ops *ops,
+                                       cplat_ipc_internal_transport_conn *conn, cplat_error *detail_out);
 
 #if defined(PLATFORM_LINUX)
     /** @brief Linux の抽象名前空間の AF_UNIX トランスポートの操作テーブルを返します。 */

@@ -54,7 +54,7 @@ typedef struct cplat_ipc_internal_conn_slot
     int in_worker;
     int reject_status; /* 受信中の要求へ返す IPC 層の判定。CPLAT_OK 以外の間は、ペイロードを読み捨てる。 */
     int discarding;    /* 版の不一致の応答を送り、送信側を閉じた後は 1。相手が閉じるまで受信を読み捨てる。 */
-    int pad;           /* 明示的なアラインメント。 */
+    int peer_verified; /* 相手が自身と同じユーザーであることを確かめた後は 1。0 の間は、受信したデータを解釈しない。 */
 } cplat_ipc_internal_conn_slot;
 
 typedef struct cplat_ipc_internal_worker_ctx
@@ -110,6 +110,9 @@ static void worker_thread(void *arg);
  *  @brief          受け付けた接続を空きスロットへ登録し、監視対象にします。
  *  @param[in,out]  server        対象のサーバー。
  *  @param[in]      accepted_conn 受け付けた接続。
+ *
+ *  @details        相手が異なるユーザーの接続と、相手を確かめられない接続は、スロットを使わずに閉じます。
+ *                  データを受け取るまで相手を識別できない接続は、確かめる前の接続として登録します。
  */
 static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_transport_conn *accepted_conn);
 
@@ -120,6 +123,7 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
  *
  *  @details        I/O スレッドが、非ブロッキングでフレームを組み立てます。
  *                  フレームがそろわない場合は、監視対象へ戻します。
+ *                  確かめる前の接続は、受信したデータを解釈する前に相手を確かめ、確かめられなければ何も送らずに閉じます。
  */
 static void handle_readable_event(cplat_ipc_server *server, cplat_ipc_internal_conn_slot *slot);
 
@@ -720,9 +724,18 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
 {
     uint32_t i;
     cplat_ipc_internal_conn_slot *free_slot = NULL;
+    int verify_rc;
 
     if (accepted_conn == NULL)
     {
+        return;
+    }
+
+    /* 相手の確認は OS への問い合わせを含むため、ロックの外で行う。 */
+    verify_rc = cplat_ipc_internal_verify_peer(server->ops, accepted_conn, NULL);
+    if ((verify_rc != CPLAT_OK) && (verify_rc != CPLAT_ERR_WOULD_BLOCK))
+    {
+        server->ops->conn_close(accepted_conn);
         return;
     }
 
@@ -760,6 +773,7 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
     free_slot->last_activity_time = monotonic_now();
     free_slot->in_use = 1;
     free_slot->in_worker = 0;
+    free_slot->peer_verified = (verify_rc == CPLAT_OK) ? 1 : 0;
     server->active_connections++;
 
     if (server->ops->reactor_add_conn(server->reactor, accepted_conn, free_slot, NULL) != CPLAT_OK)
@@ -775,7 +789,7 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
 static void handle_readable_event(cplat_ipc_server *server, cplat_ipc_internal_conn_slot *slot)
 {
     int complete = 0;
-    int rc;
+    int rc = CPLAT_OK;
 
     cplat_local_lock_lock(server->lock, cplat_timespan_infinity());
 
@@ -787,7 +801,20 @@ static void handle_readable_event(cplat_ipc_server *server, cplat_ipc_internal_c
 
     cplat_local_lock_unlock(server->lock);
 
-    rc = receive_frame_step(server, slot, &complete);
+    /*
+     * 受け付けの時点で確かめられなかった相手を、データを受け取ったいま確かめる。
+     * 確かめられない相手には、版の不一致などの応答も返さないよう、受信したデータを解釈する前に確かめる。
+     */
+    if (slot->peer_verified == 0)
+    {
+        rc = cplat_ipc_internal_verify_peer(server->ops, slot->conn, NULL);
+        slot->peer_verified = (rc == CPLAT_OK) ? 1 : 0;
+    }
+
+    if (rc == CPLAT_OK)
+    {
+        rc = receive_frame_step(server, slot, &complete);
+    }
 
     cplat_local_lock_lock(server->lock, cplat_timespan_infinity());
 

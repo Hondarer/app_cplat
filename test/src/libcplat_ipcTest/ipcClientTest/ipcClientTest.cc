@@ -13,6 +13,8 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
+#include "../cplat_ipc_test_peer_inject.h"
+
 #include "ipc_client.inject.h"
 
 #include <atomic>
@@ -290,6 +292,61 @@ class FakeServer
 
 #endif // PLATFORM_LINUX
 
+// クライアントが確かめる相手の取得の結果と、その場合にクライアントが返す結果コード。
+struct PeerAnswer
+{
+    cplat_account_id id;
+    int rc;
+    int expected_rc;
+};
+
+// 相手を同じユーザーと確かめられない、取得の結果の一覧を返す。
+std::vector<PeerAnswer> unverified_answers()
+{
+    return {
+        {other_user_id(), CPLAT_OK, CPLAT_ERR_PERMISSION_DENIED},             // 異なるユーザー
+        {self_user_id(), CPLAT_ERR_NOT_FOUND, CPLAT_ERR_PERMISSION_DENIED},   // 取得の失敗
+        {self_user_id(), CPLAT_ERR_WOULD_BLOCK, CPLAT_ERR_PERMISSION_DENIED}, // 接続の時点では識別できない
+        {self_user_id(), CPLAT_ERR_OUT_OF_MEMORY, CPLAT_ERR_OUT_OF_MEMORY},   // メモリの不足
+    };
+}
+
+// 作成したスレッド (クライアントを呼び出すスレッド) の取得だけに、set() で渡した結果を順に返す。
+// サーバーは同じプロセスの別のスレッドで動くため、サーバーの取得と、結果を返し終えた後の取得は、実体へ委ねる。
+class PeerScript
+{
+  public:
+    PeerScript() : owner_(std::this_thread::get_id()) {}
+
+    void set(const std::vector<PeerAnswer> &answers)
+    {
+        answers_ = answers;
+        next_ = 0U;
+    }
+
+    PeerOverride as_override()
+    {
+        return [this](cplat_account_id *id_out, int *rc_out)
+        {
+            if ((std::this_thread::get_id() != owner_) || (next_ >= answers_.size()))
+            {
+                return false;
+            }
+
+            *id_out = answers_[next_].id;
+            *rc_out = answers_[next_].rc;
+            next_++;
+
+            return true;
+        };
+    }
+
+  private:
+    std::vector<PeerAnswer> answers_;
+    std::thread::id owner_;
+    size_t next_ = 0U;
+};
+
 class ipcClientTest : public ::testing::Test
 {
   protected:
@@ -331,9 +388,9 @@ class ipcClientTest : public ::testing::Test
     }
 
     // endpoint_ でサーバーを生成し、処理側の関数を登録して起動する。
-    void start_server()
+    void start_server(const cplat_ipc_server_options *options = nullptr)
     {
-        ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&endpoint_, nullptr, &server_, nullptr));
+        ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&endpoint_, options, &server_, nullptr));
         ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server_, kMethodEcho, counting_handler, nullptr));
         ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server_, kMethodStatus, status_handler, nullptr));
         ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server_, kMethodBlock, blocking_handler, nullptr));
@@ -378,7 +435,7 @@ TEST_F(ipcClientTest, ClientOpenClientAllocationFailure)
 {
     // Arrange
     cplat_ipc_client *client = nullptr;
-    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
+    stop_server(); // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -401,7 +458,7 @@ TEST_F(ipcClientTest, ClientOpenLockCreateFailure)
 {
     // Arrange
     cplat_ipc_client *client = nullptr;
-    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
+    stop_server(); // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -751,7 +808,7 @@ TEST_F(ipcClientTest, ClientOpenReportsDeadlineOverflow)
 {
     // Arrange
     cplat_ipc_client *client = nullptr;
-    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
+    stop_server(); // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -776,7 +833,7 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenResolveFails)
     cplat_ipc_endpoint ep = endpoint_;
     ep.scope = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - エンドポイントの空間を共通サービス空間にする。
     cplat_ipc_client *client = nullptr;
-    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
+    stop_server(); // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -801,7 +858,7 @@ TEST_F(ipcClientTest, ClientOpenReturnsCurrentUserFailureOfResolve)
     cplat_ipc_endpoint ep = endpoint_;
     ep.scope = CPLAT_IPC_SCOPE_USER; // [状態] - エンドポイントの空間をユーザーの空間にする。
     cplat_ipc_client *client = nullptr;
-    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
+    stop_server(); // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -829,7 +886,7 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenConnectFails)
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("missing"); // [状態] - サーバーが待ち受けないエンドポイントを用意する。
     cplat_ipc_client *client = nullptr;
-    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
+    stop_server(); // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
@@ -1007,6 +1064,158 @@ TEST_F(ipcClientTest, ClientCallRetriesConnectAfterConnectFailure)
     EXPECT_EQ(1, g_handler_calls.load()); // [確認_正常系] - g_handler_calls.load() の戻り値が 1 であること。
 }
 
+// 単発の呼び出しが、異なるユーザーのサーバーと、確かめられないサーバーへ、要求を送らないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcClientTest, CallDoesNotSendToUnverifiedServer)
+{
+    // Arrange
+    stop_server(); // [状態] - サーバーを停止して破棄し、mock を用意した後に起動し直せるようにする。
+#if defined(PLATFORM_WINDOWS)
+    endpoint_.backend = CPLAT_IPC_BACKEND_NAMED_PIPE; // [状態] - Windows では、名前付きパイプを使う。
+#endif                                                /* PLATFORM_WINDOWS */
+    const std::vector<PeerAnswer> answers = unverified_answers();
+    PeerScript script;
+    NiceMock<Mock_cplat> mock_cplat;
+    override_peer_account(mock_cplat, script.as_override());
+    cplat_ipc_server_options options{};
+    options.max_connections =
+        static_cast<uint32_t>(answers.size()); // [状態] - 最大接続数を、拒否する回数と同じにする。
+    start_server(&options);                    // [状態] - mock を用意した後に、サーバーを起動し直す。
+    script.set(answers);                       // [状態] - クライアントのスレッドの取得だけに、answers を順に返す。
+    std::vector<int> rcs;
+    size_t response_len = 0U;
+    char response[8] = {};
+
+    // Act
+    for (size_t i = 0U; i < answers.size(); ++i)
+    {
+        // [手順] - 相手を確かめられない状態で、cplat_ipc_call() を呼び出す。
+        rcs.push_back(cplat_ipc_call(&endpoint_, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
+                                     nullptr, span_ms(2000), nullptr));
+    }
+
+    // [手順] - 相手を確かめられる状態で、cplat_ipc_call() を、成功するまで最長 3 秒呼び出す。
+    // 拒否した接続を閉じていれば、サーバーが切断を検出した後に、接続の枠が空く。
+    int verified_rc = CPLAT_ERR_UNKNOWN;
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    while ((verified_rc != CPLAT_OK) && (std::chrono::steady_clock::now() < limit))
+    {
+        verified_rc = cplat_ipc_call(&endpoint_, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
+                                     nullptr, span_ms(500), nullptr);
+    }
+
+    stop_server(); // [手順] - mock を破棄する前に、サーバーを停止して破棄する。
+
+    // Assert
+    for (size_t i = 0U; i < answers.size(); ++i)
+    {
+        // [確認_異常系] - 確かめられない相手への呼び出しを、answers の結果コードで拒否すること。
+        EXPECT_EQ(answers[i].expected_rc, rcs[i]) << "answers[" << i << "]";
+    }
+
+    EXPECT_EQ(CPLAT_OK,
+              verified_rc); // [確認_正常系] - 拒否した接続を閉じ、確かめられる相手への呼び出しが成功すること。
+    EXPECT_EQ(1, g_handler_calls.load()); // [確認_異常系] - 処理側へ届く要求が、確かめられた後の 1 つだけであること。
+}
+
+// 持続接続を開く関数が、異なるユーザーのサーバーと、確かめられないサーバーへの接続を返さないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcClientTest, ClientOpenRejectsUnverifiedServer)
+{
+    // Arrange
+    stop_server(); // [状態] - サーバーを停止して破棄し、mock を用意した後に起動し直せるようにする。
+#if defined(PLATFORM_WINDOWS)
+    endpoint_.backend = CPLAT_IPC_BACKEND_NAMED_PIPE; // [状態] - Windows では、名前付きパイプを使う。
+#endif                                                /* PLATFORM_WINDOWS */
+    const std::vector<PeerAnswer> answers = unverified_answers();
+    PeerScript script;
+    NiceMock<Mock_cplat> mock_cplat;
+    override_peer_account(mock_cplat, script.as_override());
+    script.set(answers); // [状態] - クライアントのスレッドの取得だけに、answers を順に返す。
+    std::vector<int> rcs;
+    std::vector<cplat_ipc_client *> clients;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が、失敗の回数だけ呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _))
+        .Times(static_cast<int>(answers.size()));
+
+    // Act
+    start_server(); // [手順] - mock を用意した後に、サーバーを起動し直す。
+
+    for (size_t i = 0U; i < answers.size(); ++i)
+    {
+        cplat_ipc_client *client = nullptr;
+
+        // [手順] - 相手を確かめられない状態で、cplat_ipc_client_open() を呼び出す。
+        rcs.push_back(cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+        clients.push_back(client);
+    }
+
+    stop_server(); // [手順] - mock を破棄する前に、サーバーを停止して破棄する。
+
+    // Assert
+    for (size_t i = 0U; i < answers.size(); ++i)
+    {
+        // [確認_異常系] - 確かめられない相手への接続を、answers の結果コードで拒否すること。
+        EXPECT_EQ(answers[i].expected_rc, rcs[i]) << "answers[" << i << "]";
+        EXPECT_EQ(nullptr, clients[i]); // [確認_異常系] - 持続接続を返さないこと。
+    }
+
+    EXPECT_EQ(0, g_handler_calls.load()); // [確認_異常系] - 処理側の関数を呼ばないこと。
+}
+
+// 接続し直した相手が、異なるユーザーのサーバーか、確かめられないサーバーの場合に、要求を送らず、
+// 確かめられた後の呼び出しで接続し直して成功することを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcClientTest, ClientCallDoesNotSendAfterReconnectToUnverifiedServer)
+{
+    // Arrange
+    stop_server(); // [状態] - サーバーを停止して破棄し、mock を用意した後に起動し直せるようにする。
+#if defined(PLATFORM_WINDOWS)
+    endpoint_.backend = CPLAT_IPC_BACKEND_NAMED_PIPE; // [状態] - Windows では、名前付きパイプを使う。
+#endif                                                /* PLATFORM_WINDOWS */
+    PeerScript script;
+    NiceMock<Mock_cplat> mock_cplat;
+    override_peer_account(mock_cplat, script.as_override());
+    start_server(); // [状態] - mock を用意した後に、サーバーを起動し直す。
+    cplat_ipc_client *client = nullptr;
+
+    // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+    stop_server();  // [状態] - サーバーを停止して破棄し、持続接続の相手を閉じる。
+    start_server(); // [状態] - 同じエンドポイントでサーバーを起動し直す。
+    const std::vector<PeerAnswer> answers = unverified_answers();
+    script.set(answers); // [状態] - クライアントのスレッドの取得だけに、answers を順に返す。
+    std::vector<int> rcs;
+    size_t response_len = 0U;
+    char response[8] = {};
+
+    // Act
+    for (size_t i = 0U; i < answers.size(); ++i)
+    {
+        // [手順] - 接続し直した相手を確かめられない状態で、cplat_ipc_client_call() を呼び出す。
+        rcs.push_back(cplat_ipc_client_call(client, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
+                                            nullptr, span_ms(2000), nullptr));
+    }
+
+    // [手順] - 相手を確かめられる状態で、cplat_ipc_client_call() を呼び出す。
+    const int verified_rc = cplat_ipc_client_call(client, kMethodEcho, "x", 1U, response, sizeof(response),
+                                                  &response_len, nullptr, span_ms(2000), nullptr);
+    cplat_ipc_client_close(client); // [手順] - 持続接続を閉じる。
+    stop_server();                  // [手順] - mock を破棄する前に、サーバーを停止して破棄する。
+
+    // Assert
+    for (size_t i = 0U; i < answers.size(); ++i)
+    {
+        // [確認_異常系] - 確かめられない相手への呼び出しを、answers の結果コードで拒否すること。
+        EXPECT_EQ(answers[i].expected_rc, rcs[i]) << "answers[" << i << "]";
+    }
+
+    EXPECT_EQ(CPLAT_OK, verified_rc);     // [確認_正常系] - 確かめられる相手への呼び出しが成功すること。
+    EXPECT_EQ(1, g_handler_calls.load()); // [確認_異常系] - 処理側へ届く要求が、確かめられた後の 1 つだけであること。
+}
+
 // 持続接続の呼び出しが期限切れで終わった場合に、接続を閉じ、その状態のクライアントを閉じられることを確認する。
 // cplat-req: id=CPLAT-IPC-QUAL-004; uuid=759c4df6-1c38-4241-a3f1-ea5f2a1ebf21
 TEST_F(ipcClientTest, ClientCallClosesConnectionAfterTimeout)
@@ -1033,7 +1242,7 @@ TEST_F(ipcClientTest, ClientCallClosesConnectionAfterTimeout)
 TEST_F(ipcClientTest, ClientCloseAcceptsNullAndUnopenedClient)
 {
     // Arrange
-    stop_server();  // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
+    stop_server(); // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
 
     // [状態] - inject で、ゼロ初期化したクライアントの領域を確保する。

@@ -5,11 +5,11 @@
     #define _HAS_STD_BYTE 0
     #include <testfw.h>
     #include <mock_cplat.h>
-    #include <mock_windows.h>
 
     #include <aclapi.h>
     #include <cplat/base/result.h>
     #include <cplat/clock/timespan.h>
+    #include <cplat/net/named_pipe_windows.h>
     #include <cplat/runtime/process.h>
     #include <cplat_ipc/ipc_transport.h>
 
@@ -24,6 +24,7 @@ using testing::_;
 using testing::AtLeast;
 using testing::Invoke;
 using testing::NiceMock;
+using testing::StrEq;
 
 namespace
 {
@@ -100,10 +101,10 @@ class ipcTransportPipeProtectionTest : public ::testing::Test
     cplat_ipc_internal_transport_conn *accepted_ = nullptr;
 };
 
-// パイプの DACL が、作成ユーザーと LocalSystem だけを許可し、継承を受けないことを確認する。
+// パイプの DACL が、作成ユーザー、LocalSystem、Administrators の 3 つだけにすべての権限を許可し、継承を受けないことを確認する。
 // see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo
 // cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
-TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
+TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorSystemAndAdministrators)
 {
     // Arrange
     // [状態確認] - 名前付きパイプのリスナーを開けること。
@@ -114,6 +115,10 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
     DWORD system_sid_size = sizeof(system_sid);
     // [状態確認] - LocalSystem の SID を作れること。
     ASSERT_TRUE(CreateWellKnownSid(WinLocalSystemSid, NULL, system_sid, &system_sid_size));
+    BYTE administrators_sid[SECURITY_MAX_SID_SIZE];
+    DWORD administrators_sid_size = sizeof(administrators_sid);
+    // [状態確認] - Administrators の SID を作れること。
+    ASSERT_TRUE(CreateWellKnownSid(WinBuiltinAdministratorsSid, NULL, administrators_sid, &administrators_sid_size));
     wchar_t wide_name[kResolvedAddrWcharCount];
     // [状態確認] - パイプ名を UTF-16 に変換できること。
     ASSERT_GT(MultiByteToWideChar(CP_UTF8, 0, resolved_.address, -1, wide_name, kResolvedAddrWcharCount), 0);
@@ -129,9 +134,10 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
     DWORD revision = 0U;
     const BOOL control_ok = (get_rc == ERROR_SUCCESS) && GetSecurityDescriptorControl(descriptor, &control, &revision);
     int ace_count = -1;
-    int allowed_count = 0;
+    int full_access_count = 0;
     int user_count = 0;
     int system_count = 0;
+    int administrators_count = 0;
     if ((get_rc == ERROR_SUCCESS) && (dacl != NULL))
     {
         ace_count = static_cast<int>(dacl->AceCount);
@@ -143,22 +149,18 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
                 continue;
             }
 
-            const ACE_HEADER *header = static_cast<ACE_HEADER *>(ace);
-            if (header->AceType != ACCESS_ALLOWED_ACE_TYPE)
+            const ACCESS_ALLOWED_ACE *allowed = static_cast<ACCESS_ALLOWED_ACE *>(ace);
+            if ((allowed->Header.AceType != ACCESS_ALLOWED_ACE_TYPE) || (allowed->Header.AceFlags != 0U) ||
+                (allowed->Mask != FILE_ALL_ACCESS))
             {
                 continue;
             }
 
-            allowed_count++;
+            full_access_count++;
             const PSID sid = reinterpret_cast<PSID>(&static_cast<ACCESS_ALLOWED_ACE *>(ace)->SidStart);
-            if (EqualSid(sid, user_sid.data()))
-            {
-                user_count++;
-            }
-            else if (EqualSid(sid, system_sid))
-            {
-                system_count++;
-            }
+            user_count += (EqualSid(sid, user_sid.data()) != FALSE) ? 1 : 0;
+            system_count += (EqualSid(sid, system_sid) != FALSE) ? 1 : 0;
+            administrators_count += (EqualSid(sid, administrators_sid) != FALSE) ? 1 : 0;
         }
     }
 
@@ -167,18 +169,21 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorAndLocalSystem)
 
     // Assert
     EXPECT_EQ(static_cast<DWORD>(ERROR_SUCCESS), get_rc); // [確認_正常系] - パイプのセキュリティ情報を取得できること。
-    EXPECT_EQ(2, ace_count);                              // [確認_正常系] - DACL の ACE が 2 つだけであること。
-    EXPECT_EQ(2, allowed_count);               // [確認_正常系] - 2 つの ACE が、どちらも許可の ACE であること。
+    EXPECT_EQ(3, ace_count);                              // [確認_正常系] - DACL の ACE が 3 つだけであること。
+    // [確認_正常系] - 3 つの ACE が、どれも継承に関わらない、すべての権限の許可であること。
+    EXPECT_EQ(3, full_access_count);
     EXPECT_EQ(1, user_count);                  // [確認_正常系] - 呼び出しプロセスのユーザーの SID を許可すること。
     EXPECT_EQ(1, system_count);                // [確認_正常系] - LocalSystem の SID を許可すること。
+    EXPECT_EQ(1, administrators_count);        // [確認_正常系] - Administrators の SID を許可すること。
     EXPECT_TRUE(control_ok);                   // [確認_正常系] - セキュリティ記述子の制御フラグを取得できること。
     EXPECT_NE(0, control & SE_DACL_PROTECTED); // [確認_正常系] - DACL が継承を受けない (保護されている) こと。
 }
 
-// パイプの全インスタンスを、リモートからの接続を拒否する指定で作ることを確認する。
-// see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createnamedpipea
+// パイプの全インスタンスを、所有者限定を指定した cplat_named_pipe_create() だけで作り、
+// 最初のインスタンスの指定を、最初の 1 つだけに付けることを確認する。
+// cplat_named_pipe_create() は、すべてのパイプを、リモートからの接続を拒否する指定で作る (確認は namedPipeWindowsTest)。
 // cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
-TEST_F(ipcTransportPipeProtectionTest, PipeRejectsRemoteClients)
+TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction)
 {
     // Arrange
     cplat_timespan wait_span{};
@@ -194,27 +199,27 @@ TEST_F(ipcTransportPipeProtectionTest, PipeRejectsRemoteClients)
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&connect_span, &connect_deadline));
     NiceMock<Mock_cplat> mock_cplat;
-    std::mutex modes_mutex;
-    std::vector<DWORD> pipe_modes;
+    std::mutex flags_mutex;
+    std::vector<uint32_t> create_flags;
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - CreateNamedPipeU() が 2 回以上呼び出されること。
-    // [Pre-Assert手順] - 指定されたパイプのモードを記録し、実体へ委ねる。
-    EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _))
+    // [Pre-Assert確認_正常系] - 解決済みのアドレスを指定した cplat_named_pipe_create() が 2 回以上呼び出されること。
+    // [Pre-Assert手順] - 指定されたフラグを記録し、実体へ委ねる。
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), _, _, _))
         .Times(AtLeast(2))
         .WillRepeatedly(Invoke(
-            [&modes_mutex, &pipe_modes](const char *name, DWORD open_mode, DWORD pipe_mode, DWORD max_instances,
-                                        DWORD out_size, DWORD in_size, DWORD default_timeout,
-                                        LPSECURITY_ATTRIBUTES attributes)
+            [&flags_mutex, &create_flags](const char *name, uint32_t flags, HANDLE *pipe_out, cplat_error *detail_out)
             {
                 {
-                    std::lock_guard<std::mutex> lock(modes_mutex);
-                    pipe_modes.push_back(pipe_mode);
+                    std::lock_guard<std::mutex> lock(flags_mutex);
+                    create_flags.push_back(flags);
                 }
 
-                return delegate_real_CreateNamedPipeU(name, open_mode, pipe_mode, max_instances, out_size, in_size,
-                                                      default_timeout, attributes);
+                return delegate_real_cplat_named_pipe_create(name, flags, pipe_out, detail_out);
             }));
+
+    // [Pre-Assert確認_異常系] - トランスポートが、CreateNamedPipeU() を直接呼び出さないこと。
+    EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     const int listen_rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
@@ -240,79 +245,15 @@ TEST_F(ipcTransportPipeProtectionTest, PipeRejectsRemoteClients)
     EXPECT_EQ(CPLAT_OK, reactor_rc); // [確認_正常系] - リアクターを作れること。
     EXPECT_EQ(CPLAT_OK, connect_rc); // [確認_正常系] - クライアントが接続できること。
     EXPECT_NE(nullptr, accepted_);   // [確認_正常系] - 接続を受け付け、次の受け付けのインスタンスを作ること。
-    std::lock_guard<std::mutex> lock(modes_mutex);
-    ASSERT_GE(pipe_modes.size(), 2U); // [確認_正常系] - 最初のインスタンスと、受け付けのインスタンスを作ること。
-    for (const DWORD mode : pipe_modes)
+    std::lock_guard<std::mutex> lock(flags_mutex);
+    ASSERT_GE(create_flags.size(), 2U); // [確認_正常系] - 最初のインスタンスと、受け付けのインスタンスを作ること。
+    // [確認_正常系] - 最初のインスタンスに、所有者限定と最初のインスタンスの指定を付けること。
+    EXPECT_EQ(CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, create_flags[0]);
+    for (size_t i = 1U; i < create_flags.size(); ++i)
     {
-        // [確認_正常系] - すべてのインスタンスでリモートからの接続を拒否すること。
-        EXPECT_NE(0U, mode & PIPE_REJECT_REMOTE_CLIENTS);
+        // [確認_正常系] - 2 つ目以降のインスタンスに、所有者限定だけを指定すること。
+        EXPECT_EQ(CPLAT_NAMED_PIPE_OWNER_ONLY, create_flags[i]);
     }
-}
-
-// クライアントが、別のユーザーのサーバー、またはサーバーのプロセスを確かめられない接続を拒否することを確認する。
-// see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeserverprocessid
-// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
-TEST_F(ipcTransportPipeProtectionTest, ClientRejectsServerOfDifferentUser)
-{
-    // Arrange
-    // [状態確認] - 名前付きパイプのリスナーを開けること。
-    ASSERT_EQ(CPLAT_OK, ops_->listener_open(&resolved_, nullptr, &listener_, nullptr));
-    // [状態確認] - リアクターを作れること (接続の受け付けを開始する)。
-    ASSERT_EQ(CPLAT_OK, ops_->reactor_create(listener_, 8U, &reactor_, nullptr));
-    cplat_timespan wait_span{};
-    // [状態] - 待機時間として 1000 ミリ秒を用意する。
-    // [状態確認] - cplat_timespan_from_milliseconds() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(1000, &wait_span));
-    cplat_timespan connect_span{};
-    // [状態] - 接続の待ち時間として 2000 ミリ秒を用意する。
-    // [状態確認] - cplat_timespan_from_milliseconds() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(2000, &connect_span));
-    cplat_deadline first_deadline{};
-    // [状態] - 1 回目の接続の期限を用意する。
-    // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&connect_span, &first_deadline));
-    NiceMock<Mock_windows> mock_windows;
-
-    // Pre-Assert
-    // [Pre-Assert確認_異常系] - GetNamedPipeServerProcessId() が 2 回呼び出されること。
-    // [Pre-Assert手順] - 1 回目は System プロセスの PID 4 を返し、2 回目は失敗 (FALSE) を返す。
-    EXPECT_CALL(mock_windows, GetNamedPipeServerProcessId(_, _, _, _, _))
-        .WillOnce(Invoke(
-            [](const char *, const int, const char *, HANDLE, PULONG server_process_id)
-            {
-                *server_process_id = 4U;
-                return TRUE;
-            }))
-        .WillOnce(Invoke(
-            [](const char *, const int, const char *, HANDLE, PULONG)
-            {
-                SetLastError(ERROR_ACCESS_DENIED);
-                return FALSE;
-            }));
-
-    // Act
-    cplat_ipc_internal_transport_conn *first_conn = nullptr;
-    const int first_rc = ops_->client_connect(&resolved_, first_deadline, &first_conn, nullptr);
-    cplat_ipc_internal_reactor_event events[4];
-    size_t count = 0U;
-    const int wait_rc = ops_->reactor_wait(reactor_, wait_span, events, 4U, &count, nullptr);
-    if ((wait_rc == CPLAT_OK) && (count == 1U) && (events[0].kind == CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT))
-    {
-        accepted_ = events[0].accepted_conn; // [手順] - 1 回目の接続を受け付けたサーバー側の接続を取り出す。
-    }
-
-    cplat_deadline second_deadline{};
-    // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&connect_span, &second_deadline));
-    cplat_ipc_internal_transport_conn *second_conn = nullptr;
-    const int second_rc = ops_->client_connect(&resolved_, second_deadline, &second_conn, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, first_rc); // [確認_異常系] - 別のユーザーのサーバーへの接続を拒否すること。
-    EXPECT_EQ(nullptr, first_conn);                   // [確認_異常系] - 接続ハンドルを返さないこと。
-    // [確認_異常系] - サーバーのプロセスを確かめられない接続を拒否すること。
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, second_rc);
-    EXPECT_EQ(nullptr, second_conn); // [確認_異常系] - 接続ハンドルを返さないこと。
 }
 
 } // namespace

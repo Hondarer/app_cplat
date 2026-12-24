@@ -48,6 +48,22 @@ static int validate_call_args(const void *request_data, size_t request_size, voi
                               size_t response_size);
 
 /**
+ *  @brief          サーバーへ接続し、相手が自身と同じユーザーであることを確かめます。
+ *  @param[in]      ops        トランスポートの操作テーブル。
+ *  @param[in]      resolved   解決済みのエンドポイント。
+ *  @param[in]      deadline   単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
+ *  @param[out]     conn_out   接続の格納先。成功した場合だけ書き換えます。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  @details        相手を確かめられない場合は、接続を閉じて `CPLAT_ERR_PERMISSION_DENIED` を返します。
+ *                  確認を省かないよう、接続するすべての処理がこの関数を使います。
+ */
+static int connect_to_peer(const cplat_ipc_internal_transport_ops *ops,
+                           const cplat_ipc_internal_resolved_endpoint *resolved, cplat_deadline deadline,
+                           cplat_ipc_internal_transport_conn **conn_out, cplat_error *detail_out);
+
+/**
  *  @brief          1 回の要求と応答を行い、接続を再利用できるかを @p reusable_out へ格納します。
  *  @param[in]      ops               トランスポートの操作テーブル。
  *  @param[in]      conn              対象の接続。
@@ -122,7 +138,7 @@ int CPLAT_IPC_API cplat_ipc_call(const cplat_ipc_endpoint *endpoint, uint32_t me
         return rc;
     }
 
-    rc = ops->client_connect(&resolved, deadline, &conn, detail_out);
+    rc = connect_to_peer(ops, &resolved, deadline, &conn, detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;
@@ -189,7 +205,7 @@ int CPLAT_IPC_API cplat_ipc_client_open(const cplat_ipc_endpoint *endpoint, cpla
         return rc;
     }
 
-    rc = client->ops->client_connect(&client->resolved, deadline, &client->conn, detail_out);
+    rc = connect_to_peer(client->ops, &client->resolved, deadline, &client->conn, detail_out);
     if (rc != CPLAT_OK)
     {
         cplat_local_lock_dispose(client->lock);
@@ -249,7 +265,7 @@ int CPLAT_IPC_API cplat_ipc_client_call(cplat_ipc_client *client, uint32_t metho
 
     if (client->conn == NULL)
     {
-        rc = client->ops->client_connect(&client->resolved, deadline, &client->conn, detail_out);
+        rc = connect_to_peer(client->ops, &client->resolved, deadline, &client->conn, detail_out);
         if (rc != CPLAT_OK)
         {
             cplat_local_lock_unlock(client->lock);
@@ -332,6 +348,35 @@ static int validate_call_args(const void *request_data, size_t request_size, voi
     {
         return CPLAT_ERR_LIMIT_EXCEEDED;
     }
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int connect_to_peer(const cplat_ipc_internal_transport_ops *ops,
+                           const cplat_ipc_internal_resolved_endpoint *resolved, cplat_deadline deadline,
+                           cplat_ipc_internal_transport_conn **conn_out, cplat_error *detail_out)
+{
+    cplat_ipc_internal_transport_conn *conn = NULL;
+    int rc;
+
+    rc = ops->client_connect(resolved, deadline, &conn, detail_out);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
+
+    rc = cplat_ipc_internal_verify_peer(ops, conn, detail_out);
+    if (rc != CPLAT_OK)
+    {
+        ops->conn_close(conn);
+
+        /* クライアントは要求を送るまで何も受け取らないため、後で確かめ直さず、確かめられない相手として扱う。 */
+        return (rc == CPLAT_ERR_WOULD_BLOCK) ? CPLAT_ERR_PERMISSION_DENIED : rc;
+    }
+
+    *conn_out = conn;
 
     return CPLAT_OK;
 }

@@ -139,6 +139,18 @@ static int unix_win_conn_recv_some(cplat_ipc_internal_transport_conn *conn, void
 static int unix_win_conn_peer_alive(cplat_ipc_internal_transport_conn *conn);
 
 /**
+ *  @brief          接続相手のユーザーの識別子として、自身の識別子を返します。
+ *  @param[in]      conn       対象の接続。
+ *  @param[out]     id_out     識別子の格納先。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  @details        この方式は、接続と受け付けの中で相手のユーザーが自身と同じことを確かめ、異なる接続を閉じています。
+ */
+static int unix_win_conn_get_peer_user(cplat_ipc_internal_transport_conn *conn, cplat_account_id *id_out,
+                                       cplat_error *detail_out);
+
+/**
  *  @brief          接続の送信側だけを閉じます。受信側は開いたままにします。
  *  @param[in]      conn       対象の接続。
  *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
@@ -360,11 +372,11 @@ static uint64_t fnv1a_64_bytes(const char *text, uint64_t seed);
 static int map_wsa_result(int wsa_err, cplat_error *detail_out);
 
 static const cplat_ipc_internal_transport_ops g_unix_win_ops = {
-    unix_win_client_connect,      unix_win_conn_send_all,      unix_win_conn_recv_all,  unix_win_conn_recv_some,
-    unix_win_conn_peer_alive,     unix_win_conn_shutdown_send, unix_win_conn_end_waits, unix_win_conn_close,
-    unix_win_listener_open,       unix_win_listener_close,     unix_win_reactor_create, unix_win_reactor_add_conn,
-    unix_win_reactor_remove_conn, unix_win_reactor_wait,       unix_win_reactor_wakeup, unix_win_reactor_drain,
-    unix_win_reactor_destroy};
+    unix_win_client_connect,   unix_win_conn_send_all,       unix_win_conn_recv_all,      unix_win_conn_recv_some,
+    unix_win_conn_peer_alive,  unix_win_conn_get_peer_user,  unix_win_conn_shutdown_send, unix_win_conn_end_waits,
+    unix_win_conn_close,       unix_win_listener_open,       unix_win_listener_close,     unix_win_reactor_create,
+    unix_win_reactor_add_conn, unix_win_reactor_remove_conn, unix_win_reactor_wait,       unix_win_reactor_wakeup,
+    unix_win_reactor_drain,    unix_win_reactor_destroy};
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -619,6 +631,16 @@ static int unix_win_conn_peer_alive(cplat_ipc_internal_transport_conn *conn)
     }
 
     return 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int unix_win_conn_get_peer_user(cplat_ipc_internal_transport_conn *conn, cplat_account_id *id_out,
+                                       cplat_error *detail_out)
+{
+    (void)conn;
+
+    return cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, id_out, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */

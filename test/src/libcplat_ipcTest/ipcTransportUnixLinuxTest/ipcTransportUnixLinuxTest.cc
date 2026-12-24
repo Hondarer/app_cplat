@@ -12,64 +12,58 @@ std::atomic<uint32_t> g_name_seq{1U};
 namespace
 {
 
-// クライアントは、接続先のサーバーの実効 uid が自身と異なる場合に CPLAT_ERR_PERMISSION_DENIED を返すことを確認する。
+// 接続した側と受け付けた側のどちらも、データを受け取る前に、接続相手の実効ユーザーを取得できることを確認する。
 // cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
-TEST_F(ipcTransportUnixLinuxTest, ClientRejectsServerWithDifferentUid)
+TEST_F(ipcTransportUnixLinuxTest, PeerUserIsAvailableOnBothEndsBeforeReceiving)
 {
     // Arrange
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
-    NiceMock<Mock_sys_socket> mock_socket;
-
-    // Pre-Assert
-    // [Pre-Assert確認_異常系] - SOL_SOCKET と SO_PEERCRED を指定した getsockopt() が 1 回呼び出されること。
-    // [Pre-Assert手順] - 相手の uid を自身と異なる値にして返す。
-    EXPECT_CALL(mock_socket, getsockopt(_, _, _, _, SOL_SOCKET, SO_PEERCRED, _, _))
-        .WillOnce(Invoke(getsockopt_with_other_uid));
+    connect_pair();  // [サブ手順参照 名前=ipcTransportUnixLinuxTest.connect_pair]
+    const cplat_account_id self = self_user_id();
+    cplat_account_id server_id{};
+    cplat_account_id client_id{};
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+    const int server_rc = ops_->conn_get_peer_user(client_, &server_id, nullptr);
+    const int client_rc = ops_->conn_get_peer_user(server_conn_, &client_id, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 実効 uid が異なるサーバーへの接続が拒否されること。
-    EXPECT_EQ(nullptr, client_);                // [確認_異常系] - 接続ハンドルを返さないこと。
+    EXPECT_EQ(CPLAT_OK, server_rc); // [確認_正常系] - 接続した側が、サーバーのユーザーを取得できること。
+    EXPECT_EQ(CPLAT_OK, client_rc); // [確認_正常系] - 受け付けた側が、クライアントのユーザーを取得できること。
+    // [確認_正常系] - サーバーのユーザーが、自身の実効ユーザーと一致すること。
+    EXPECT_NE(0, cplat_account_id_equals(&self, &server_id));
+    // [確認_正常系] - クライアントのユーザーが、自身の実効ユーザーと一致すること。
+    EXPECT_NE(0, cplat_account_id_equals(&self, &client_id));
 }
 
-// サーバーは、受け付けた接続の実効 uid が自身と異なる場合に、接続を閉じて受け付けのイベントを返さないことを確認する。
-// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
-TEST_F(ipcTransportUnixLinuxTest, ServerRejectsClientWithDifferentUid)
+// 接続相手の取得を、ユーザーの種別を指定した cplat_socket_linux_get_peer_account() に委ね、結果をそのまま返すことを確認する。
+TEST_F(ipcTransportUnixLinuxTest, PeerUserReturnsResultOfPublicFunction)
 {
     // Arrange
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
-    const int raw_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-    ASSERT_GE(raw_fd, 0); // [状態確認] - 生のソケットを作れること。
-    struct sockaddr_un addr{};
-    addr.sun_family = AF_UNIX;
-    const size_t name_len = std::strlen(resolved_.address);
-    std::memcpy(&addr.sun_path[1], resolved_.address, name_len);
-    // [状態確認] - 生のソケットで接続できること。
-    ASSERT_EQ(0, connect(raw_fd, reinterpret_cast<struct sockaddr *>(&addr),
-                         static_cast<socklen_t>(offsetof(struct sockaddr_un, sun_path) + 1U + name_len)));
-    NiceMock<Mock_sys_socket> mock_socket;
+    connect_pair();  // [サブ手順参照 名前=ipcTransportUnixLinuxTest.connect_pair]
+    const cplat_account_id other = other_user_id();
+    cplat_account_id id{};
+    cplat_error detail{};
+    NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - SOL_SOCKET と SO_PEERCRED を指定した getsockopt() が 1 回呼び出されること。
-    // [Pre-Assert手順] - 相手の uid を自身と異なる値にして返す。
-    EXPECT_CALL(mock_socket, getsockopt(_, _, _, _, SOL_SOCKET, SO_PEERCRED, _, _))
-        .WillOnce(Invoke(getsockopt_with_other_uid));
+    // [Pre-Assert確認_異常系] - 種別に CPLAT_ACCOUNT_KIND_USER を指定した cplat_socket_linux_get_peer_account() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 1 回目は異なるユーザーの識別子を返し、2 回目は CPLAT_ERR_UNSUPPORTED を返す。
+    EXPECT_CALL(mock_cplat, cplat_socket_linux_get_peer_account(_, CPLAT_ACCOUNT_KIND_USER, &id, &detail))
+        .WillOnce(DoAll(SetArgPointee<2>(other), Return(CPLAT_OK)))
+        .WillOnce(Return(CPLAT_ERR_UNSUPPORTED));
 
     // Act
-    cplat_ipc_internal_reactor_event events[4];
-    size_t count = 99U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
-    char byte = 0;
-    const ssize_t received = recv(raw_fd, &byte, 1U, 0);
+    const int other_rc = ops_->conn_get_peer_user(client_, &id, &detail);
+    const bool is_other = (cplat_account_id_equals(&other, &id) != 0);
+    const int failure_rc = ops_->conn_get_peer_user(client_, &id, &detail);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, rc);                  // [確認_異常系] - リアクターの待機は成功すること。
-    EXPECT_EQ(0U, count);                     // [確認_異常系] - 実効 uid が異なる接続の受け付けイベントを返さないこと。
-    EXPECT_EQ(0, static_cast<int>(received)); // [確認_異常系] - サーバーが接続を閉じ、クライアントが EOF を受けること。
-
-    close(raw_fd);
+    EXPECT_EQ(CPLAT_OK,
+              other_rc);   // [確認_正常系] - 異なるユーザーでも、取得した結果を返すこと (許可の判断をしないこと)。
+    EXPECT_TRUE(is_other); // [確認_正常系] - 取得した識別子を返すこと。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, failure_rc); // [確認_異常系] - 取得の失敗の結果コードを返すこと。
 }
 
 // accept4 が失敗した場合に、受け付けのイベントを返さずに待機を終えることを確認する。
@@ -712,26 +706,6 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectReportsSoError)
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc); // [確認_異常系] - ETIMEDOUT を CPLAT_ERR_TIMEOUT で返すこと。
     EXPECT_EQ(static_cast<unsigned long>(ETIMEDOUT), detail.code); // [確認_異常系] - 詳細エラーに接続の結果を残すこと。
     EXPECT_EQ(nullptr, client_);                                   // [確認_異常系] - 接続ハンドルを返さないこと。
-}
-
-// 接続先の実効 uid を取得できない場合に、接続を拒否することを確認する。
-TEST_F(ipcTransportUnixLinuxTest, ClientConnectPeerCredQueryFailure)
-{
-    // Arrange
-    open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
-    NiceMock<Mock_sys_socket> mock_socket;
-
-    // Pre-Assert
-    // [Pre-Assert確認_異常系] - SOL_SOCKET と SO_PEERCRED を指定した getsockopt() が 1 回呼び出されること。
-    // [Pre-Assert手順] - EPERM で失敗する。
-    EXPECT_CALL(mock_socket, getsockopt(_, _, _, _, SOL_SOCKET, SO_PEERCRED, _, _)).WillOnce(fail_with_errno(EPERM));
-
-    // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - EPERM を CPLAT_ERR_PERMISSION_DENIED で返すこと。
-    EXPECT_EQ(nullptr, client_);                // [確認_異常系] - 接続ハンドルを返さないこと。
 }
 
 // 抽象名前空間の名前が空の場合に CPLAT_ERR_INVALID_ARGUMENT を返すことを確認する。

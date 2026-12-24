@@ -21,6 +21,7 @@
     #include <cplat_ipc/ipc_transport.h>
 
     #include "../cplat_ipc_test_alloc_inject.h"
+    #include "../cplat_ipc_test_peer_inject.h"
     #include "ipc_transport_unix_linux.inject.h"
 
     #include <algorithm>
@@ -49,6 +50,7 @@ using testing::DoAll;
 using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
+using testing::SetArgPointee;
 using testing::StrEq;
 using testing::TestParamInfo;
 using testing::Values;
@@ -117,19 +119,6 @@ inline cplat_ipc_internal_resolved_endpoint make_resolved()
                   static_cast<unsigned>(cplat_process_get_pid()), static_cast<unsigned>(g_name_seq.fetch_add(1U)));
 
     return resolved;
-}
-
-// 実際の getsockopt を呼んだ後に、SO_PEERCRED の uid だけを自身と異なる値に書き換える。
-inline int getsockopt_with_other_uid(const char *file, const int line, const char *func, int sockfd, int level,
-                                     int optname, void *optval, socklen_t *optlen)
-{
-    const int rc = delegate_real_getsockopt(file, line, func, sockfd, level, optname, optval, optlen);
-    if ((rc == 0) && (level == SOL_SOCKET) && (optname == SO_PEERCRED))
-    {
-        static_cast<struct ucred *>(optval)->uid = geteuid() + 1U;
-    }
-
-    return rc;
 }
 
 class ipcTransportUnixLinuxTest : public ::testing::Test

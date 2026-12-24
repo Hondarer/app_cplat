@@ -17,6 +17,7 @@
 #if defined(PLATFORM_LINUX)
 
     #include <cplat/crt/stdlib.h>
+    #include <cplat/net/socket_linux.h>
     #include <cplat/sync/sync.h>
     #include <assert.h>
     #include <errno.h>
@@ -120,6 +121,18 @@ static int unix_linux_conn_recv_some(cplat_ipc_internal_transport_conn *conn, vo
  *  @return         再利用できる場合は 1、相手が切断したか想定外のデータがある場合は 0 を返します。
  */
 static int unix_linux_conn_peer_alive(cplat_ipc_internal_transport_conn *conn);
+
+/**
+ *  @brief          接続相手の実効ユーザーの識別子を取得します。
+ *  @param[in]      conn       対象の接続。
+ *  @param[out]     id_out     識別子の格納先。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  @details        接続した側と受け付けた側のどちらでも、接続の直後から取得できます。
+ */
+static int unix_linux_conn_get_peer_user(cplat_ipc_internal_transport_conn *conn, cplat_account_id *id_out,
+                                         cplat_error *detail_out);
 
 /**
  *  @brief          接続の送信側だけを閉じます。受信側は開いたままにします。
@@ -240,23 +253,14 @@ static void unix_linux_reactor_destroy(cplat_ipc_internal_transport_reactor *rea
 static int build_abstract_sockaddr(const char *name, struct sockaddr_un *addr_out, socklen_t *len_out);
 
 /**
- *  @brief          `SO_PEERCRED` で、相手の実効 uid が自身と同じであることを確かめます。
- *  @param[in]      fd 対象のファイル記述子。
- *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
- *
- *  @see            https://man7.org/linux/man-pages/man7/unix.7.html
- */
-static int verify_peer_uid(int fd);
-
-/**
- *  @brief          接続を 1 件受け付け、相手の実効 uid を確かめます。
+ *  @brief          接続を 1 件受け付けます。
  *  @param[in]      listener_fd 待ち受けのファイル記述子。
  *  @param[out]     conn_out    接続したハンドルの格納先。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  @details        `accept4` で、非ブロッキングと close-on-exec を、受け付けと同時に設定します。
  *                  受け付ける接続がなければ、`CPLAT_ERR_NOT_FOUND` を返します。
- *                  実効 uid が異なる相手の接続は閉じて、`CPLAT_ERR_PERMISSION_DENIED` を返します。
+ *                  相手は確かめません。利用側が `cplat_ipc_internal_verify_peer` で確かめます。
  *  @see            https://man7.org/linux/man-pages/man2/accept.2.html
  */
 static int accept_peer(int listener_fd, cplat_ipc_internal_transport_conn **conn_out);
@@ -280,12 +284,12 @@ static int wait_fd_ready(int fd, short events, cplat_deadline deadline, cplat_er
 static int map_errno_result(int err, cplat_error *detail_out);
 
 static const cplat_ipc_internal_transport_ops g_unix_linux_ops = {
-    unix_linux_client_connect,      unix_linux_conn_send_all,   unix_linux_conn_recv_all,
-    unix_linux_conn_recv_some,      unix_linux_conn_peer_alive, unix_linux_conn_shutdown_send,
-    unix_linux_conn_end_waits,      unix_linux_conn_close,      unix_linux_listener_open,
-    unix_linux_listener_close,      unix_linux_reactor_create,  unix_linux_reactor_add_conn,
-    unix_linux_reactor_remove_conn, unix_linux_reactor_wait,    unix_linux_reactor_wakeup,
-    unix_linux_reactor_drain,       unix_linux_reactor_destroy};
+    unix_linux_client_connect,     unix_linux_conn_send_all,       unix_linux_conn_recv_all,
+    unix_linux_conn_recv_some,     unix_linux_conn_peer_alive,     unix_linux_conn_get_peer_user,
+    unix_linux_conn_shutdown_send, unix_linux_conn_end_waits,      unix_linux_conn_close,
+    unix_linux_listener_open,      unix_linux_listener_close,      unix_linux_reactor_create,
+    unix_linux_reactor_add_conn,   unix_linux_reactor_remove_conn, unix_linux_reactor_wait,
+    unix_linux_reactor_wakeup,     unix_linux_reactor_drain,       unix_linux_reactor_destroy};
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -361,14 +365,6 @@ static int unix_linux_client_connect(const cplat_ipc_internal_resolved_endpoint 
             close(fd);
             return map_errno_result(err, detail_out);
         }
-    }
-
-    /* 接続先のサーバーが、自身と同じ実効ユーザーのプロセスであることを確かめる。 */
-    rc = verify_peer_uid(fd);
-    if (rc != CPLAT_OK)
-    {
-        close(fd);
-        return rc;
     }
 
     conn = (cplat_ipc_internal_transport_conn *)cplat_calloc(1U, sizeof(*conn));
@@ -555,6 +551,14 @@ static int unix_linux_conn_peer_alive(cplat_ipc_internal_transport_conn *conn)
     }
 
     return 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int unix_linux_conn_get_peer_user(cplat_ipc_internal_transport_conn *conn, cplat_account_id *id_out,
+                                         cplat_error *detail_out)
+{
+    return cplat_socket_linux_get_peer_account((cplat_socket)conn->fd, CPLAT_ACCOUNT_KIND_USER, id_out, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -883,7 +887,7 @@ static int unix_linux_reactor_wait(cplat_ipc_internal_transport_reactor *reactor
 
             if (accept_rc != CPLAT_OK)
             {
-                /* 実効ユーザーが異なる相手の接続は閉じて捨て、残りの接続の受け付けを続ける。 */
+                /* メモリを確保できなかった接続は閉じて捨て、残りの接続の受け付けを続ける。 */
                 continue;
             }
 
@@ -1017,28 +1021,10 @@ static int build_abstract_sockaddr(const char *name, struct sockaddr_un *addr_ou
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int verify_peer_uid(int fd)
-{
-    struct ucred cred;
-    socklen_t cred_len = (socklen_t)sizeof(cred);
-
-    memset(&cred, 0, sizeof(cred));
-
-    if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &cred_len) < 0)
-    {
-        return map_errno_result(errno, NULL);
-    }
-
-    return (cred.uid == geteuid()) ? CPLAT_OK : CPLAT_ERR_PERMISSION_DENIED;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
 static int accept_peer(int listener_fd, cplat_ipc_internal_transport_conn **conn_out)
 {
     cplat_ipc_internal_transport_conn *accepted = NULL;
     int client_fd;
-    int rc;
 
     *conn_out = NULL;
 
@@ -1050,13 +1036,6 @@ static int accept_peer(int listener_fd, cplat_ipc_internal_transport_conn **conn
     if (client_fd < 0)
     {
         return CPLAT_ERR_NOT_FOUND;
-    }
-
-    rc = verify_peer_uid(client_fd);
-    if (rc != CPLAT_OK)
-    {
-        close(client_fd);
-        return rc;
     }
 
     accepted = (cplat_ipc_internal_transport_conn *)cplat_calloc(1U, sizeof(*accepted));

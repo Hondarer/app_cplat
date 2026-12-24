@@ -9,11 +9,13 @@
 
     #include <cplat/base/result.h>
     #include <cplat/clock/timespan.h>
+    #include <cplat/net/named_pipe_windows.h>
     #include <cplat/runtime/process.h>
     #include <cplat_ipc/ipc_transport.h>
 
     #include "../../cplat_test_wait_timer.h"
     #include "../cplat_ipc_test_alloc_inject.h"
+    #include "../cplat_ipc_test_peer_inject.h"
 
     #include <algorithm>
     #include <atomic>
@@ -46,13 +48,6 @@ BOOL gqcs_timed_out(const char *, const int, const char *, HANDLE, LPDWORD, PULO
     SetLastError(WAIT_TIMEOUT);
 
     return FALSE;
-}
-
-// パイプのインスタンスの作成の失敗を返す。
-HANDLE create_named_pipe_fails(const char *, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, LPSECURITY_ATTRIBUTES)
-{
-    SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-    return INVALID_HANDLE_VALUE;
 }
 
 // ConnectNamedPipe の前にクライアントが接続済みだった場合の結果 (ERROR_PIPE_CONNECTED) を返す。
@@ -544,6 +539,137 @@ TEST_F(ipcTransportPipeTest, ClientConnectConnAllocationFailure)
     EXPECT_EQ(nullptr, client_);            // [確認_異常系] - 接続ハンドルを返さないこと。
 }
 
+// 最初のインスタンスの作成に失敗した場合に、その結果コードをそのまま返し、リスナーを返さないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-008; uuid=3f0d903c-7626-491c-9006-faf69ac805ec
+TEST_F(ipcTransportPipeTest, ListenerOpenReturnsPipeCreationFailure)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - 所有者限定と最初のインスタンスを指定した cplat_named_pipe_create() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 1 回目は CPLAT_ERR_BUSY、2 回目は CPLAT_ERR_OUT_OF_MEMORY を返す。
+    EXPECT_CALL(mock_cplat,
+                cplat_named_pipe_create(StrEq(resolved_.address),
+                                        CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, _, _))
+        .WillOnce(Return(CPLAT_ERR_BUSY))
+        .WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
+
+    // Act
+    const int busy_rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
+    const int memory_rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_BUSY, busy_rc); // [確認_異常系] - 稼働中を表す CPLAT_ERR_BUSY をそのまま返すこと。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
+              memory_rc);          // [確認_異常系] - ほかの失敗の結果コードを、BUSY に変えずに返すこと。
+    EXPECT_EQ(nullptr, listener_); // [確認_異常系] - リスナーを返さないこと。
+}
+
+// 同じアドレスのリスナーが開いている間は、2 つ目のリスナーを CPLAT_ERR_BUSY で拒否し、閉じた後は開けることを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-008; uuid=3f0d903c-7626-491c-9006-faf69ac805ec
+TEST_F(ipcTransportPipeTest, SecondListenerIsBusyUntilFirstIsClosed)
+{
+    // Arrange
+    cplat_ipc_internal_transport_listener *first = nullptr;
+    // [状態確認] - 1 つ目のリスナーを開けること。
+    ASSERT_EQ(CPLAT_OK, ops_->listener_open(&resolved_, nullptr, &first, nullptr));
+
+    // Act
+    const int busy_rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
+    const cplat_ipc_internal_transport_listener *busy_listener = listener_;
+    ops_->listener_close(first); // [手順] - 1 つ目のリスナーを閉じる。
+    const int reopen_rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_BUSY, busy_rc); // [確認_異常系] - 1 つ目が開いている間は、CPLAT_ERR_BUSY を返すこと。
+    EXPECT_EQ(nullptr, busy_listener);  // [確認_異常系] - 2 つ目のリスナーを返さないこと。
+    EXPECT_EQ(CPLAT_OK, reopen_rc);     // [確認_正常系] - 1 つ目を閉じた後は、同じアドレスで開けること。
+}
+
+// 受け付けた側は、データを受け取るまで相手を問い合わせず、受け取った後に接続した側のユーザーを取得できること、
+// 接続した側は、接続の直後に取得できることを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcTransportPipeTest, PeerUserIsAvailableToAcceptedSideAfterFirstByte)
+{
+    // Arrange
+    open_listener();     // [サブ手順参照 名前=ipcTransportPipeTest.open_listener]
+    connect_and_watch(); // [サブ手順参照 名前=ipcTransportPipeTest.connect_and_watch]
+    const cplat_account_id self = self_user_id();
+    cplat_account_id server_id{};
+    cplat_account_id early_id{};
+    cplat_account_id client_id{};
+    NiceMock<Mock_cplat> mock_cplat;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - 種別に CPLAT_ACCOUNT_KIND_USER を指定した cplat_named_pipe_get_peer_account() が 2 回だけ呼び出されること。
+    // [Pre-Assert手順] - 実体へ委ねる。
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_get_peer_account(_, CPLAT_ACCOUNT_KIND_USER, _, _))
+        .Times(2)
+        .WillRepeatedly(Invoke(delegate_real_cplat_named_pipe_get_peer_account));
+
+    // Act
+    const int server_rc = ops_->conn_get_peer_user(client_, &server_id, nullptr);
+    const int early_rc = ops_->conn_get_peer_user(server_conn_, &early_id, nullptr);
+    const char ping = 'p';
+    const int send_rc = ops_->conn_send_all(client_, &ping, 1U, deadline_after_ms(1000), nullptr);
+    cplat_ipc_internal_reactor_event events[4];
+    size_t count = 0U;
+    // [手順] - 受け付けた側が、読み取り可能のイベントを受け取る。
+    const int wait_rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int client_rc = ops_->conn_get_peer_user(server_conn_, &client_id, nullptr);
+    char received = 0;
+    size_t received_size = 0U;
+    const int recv_rc = ops_->conn_recv_some(server_conn_, &received, 1U, &received_size, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, server_rc); // [確認_正常系] - 接続した側が、サーバーのユーザーを取得できること。
+    // [確認_正常系] - サーバーのユーザーが、自身のユーザーと一致すること。
+    EXPECT_NE(0, cplat_account_id_equals(&self, &server_id));
+    // [確認_異常系] - 受け付けた側は、データを受け取るまで CPLAT_ERR_WOULD_BLOCK を返すこと。
+    EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, early_rc);
+    EXPECT_EQ(CPLAT_OK, send_rc); // [確認_正常系] - 接続した側が送信できること。
+    EXPECT_EQ(CPLAT_OK, wait_rc); // [確認_正常系] - リアクターの待機が成功すること。
+    ASSERT_EQ(1U, count);         // [確認_正常系] - イベントが 1 件届くこと。
+    // [確認_正常系] - 読み取り可能のイベントであること。
+    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, events[0].kind);
+    EXPECT_EQ(CPLAT_OK, client_rc); // [確認_正常系] - 受け付けた側が、クライアントのユーザーを取得できること。
+    // [確認_正常系] - クライアントのユーザーが、自身のユーザーと一致すること。
+    EXPECT_NE(0, cplat_account_id_equals(&self, &client_id));
+    EXPECT_EQ(CPLAT_OK, recv_rc); // [確認_正常系] - 相手を取得した後も、受信できること。
+    EXPECT_EQ(1U, received_size); // [確認_正常系] - 1 バイトを受け取ること。
+    EXPECT_EQ('p', received);     // [確認_正常系] - 送ったデータを受け取ること。
+}
+
+// 接続相手の取得の結果を、許可の判断をせずにそのまま返すことを確認する。
+TEST_F(ipcTransportPipeTest, PeerUserReturnsResultOfPublicFunction)
+{
+    // Arrange
+    open_listener();     // [サブ手順参照 名前=ipcTransportPipeTest.open_listener]
+    connect_and_watch(); // [サブ手順参照 名前=ipcTransportPipeTest.connect_and_watch]
+    const cplat_account_id other = other_user_id();
+    cplat_account_id id{};
+    cplat_error detail{};
+    NiceMock<Mock_cplat> mock_cplat;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - 渡した格納先を指定した cplat_named_pipe_get_peer_account() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 1 回目は異なるユーザーの識別子を返し、2 回目は CPLAT_ERR_PERMISSION_DENIED を返す。
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_get_peer_account(_, CPLAT_ACCOUNT_KIND_USER, &id, &detail))
+        .WillOnce(DoAll(SetArgPointee<2>(other), Return(CPLAT_OK)))
+        .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
+
+    // Act
+    const int other_rc = ops_->conn_get_peer_user(client_, &id, &detail);
+    const bool is_other = (cplat_account_id_equals(&other, &id) != 0);
+    const int failure_rc = ops_->conn_get_peer_user(client_, &id, &detail);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, other_rc);                      // [確認_正常系] - 異なるユーザーでも、取得した結果を返すこと。
+    EXPECT_TRUE(is_other);                              // [確認_正常系] - 取得した識別子を返すこと。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, failure_rc); // [確認_異常系] - 取得の失敗の結果コードを返すこと。
+}
+
 // リスナーの領域の確保に失敗した場合に、CPLAT_ERR_OUT_OF_MEMORY を返し、最初のインスタンスを閉じることを確認する。
 TEST_F(ipcTransportPipeTest, ListenerOpenListenerAllocationFailure)
 {
@@ -646,12 +772,12 @@ TEST_F(ipcTransportPipeTest, AcceptResumesAfterPipeInstanceCreationFailure)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - CreateNamedPipeU() が 2 回以上呼び出されること。
-    // [Pre-Assert手順] - 1 回目は失敗 (INVALID_HANDLE_VALUE) を返し、以後は実体へ委ねる。
-    EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _))
+    // [Pre-Assert確認_異常系] - 所有者限定だけを指定した cplat_named_pipe_create() が 2 回以上呼び出されること。
+    // [Pre-Assert手順] - 1 回目は CPLAT_ERR_OUT_OF_MEMORY を返し、以後は実体へ委ねる。
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), CPLAT_NAMED_PIPE_OWNER_ONLY, _, _))
         .Times(AtLeast(2))
-        .WillOnce(Invoke(create_named_pipe_fails))
-        .WillRepeatedly(Invoke(delegate_real_CreateNamedPipeU));
+        .WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY))
+        .WillRepeatedly(Invoke(delegate_real_cplat_named_pipe_create));
 
     // Act
     RecoveryResult result;
@@ -723,9 +849,9 @@ TEST_F(ipcTransportPipeTest, DrainDoesNotResumeStalledAccept)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - CreateNamedPipeU() が 1 回だけ呼び出されること。
-    // [Pre-Assert手順] - 失敗 (INVALID_HANDLE_VALUE) を返す。
-    EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _)).WillOnce(Invoke(create_named_pipe_fails));
+    // [Pre-Assert確認_異常系] - cplat_named_pipe_create() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - CPLAT_ERR_OUT_OF_MEMORY を返す。
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(_, _, _, _)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
 
     // Act
     cplat_ipc_internal_reactor_event events[4];

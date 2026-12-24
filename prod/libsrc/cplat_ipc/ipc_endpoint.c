@@ -1,7 +1,7 @@
 /**
  *******************************************************************************
  *  @file           ipc_endpoint.c
- *  @brief          論理エンドポイントを検証し、バックエンドごとの物理アドレスへ解決します。
+ *  @brief          論理エンドポイントを検証し、バックエンドごとの物理アドレスへ解決します。接続相手の確認も行います。
  *  @author         Tetsuo Honda
  *  @date           2026/11/27
  *
@@ -233,6 +233,42 @@ int cplat_ipc_internal_transport_get_ops(cplat_ipc_backend backend, const cplat_
     default:
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_ipc_internal_verify_peer(const cplat_ipc_internal_transport_ops *ops, cplat_ipc_internal_transport_conn *conn,
+                                   cplat_error *detail_out)
+{
+    cplat_account_id self;
+    cplat_account_id peer;
+    int rc;
+
+    /*
+     * 0 で初期化した識別子どうしは等しいと判定されるため、両方の取得が成功した場合だけ比べる。
+     * どちらかを取得できない場合は、同じユーザーと確かめられないため、異なるユーザーと同じく拒否する。
+     */
+    rc = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &self, detail_out);
+    if (rc == CPLAT_OK)
+    {
+        rc = ops->conn_get_peer_user(conn, &peer, detail_out);
+        if (rc == CPLAT_ERR_WOULD_BLOCK)
+        {
+            return rc;
+        }
+    }
+
+    if (rc == CPLAT_ERR_OUT_OF_MEMORY)
+    {
+        return rc;
+    }
+
+    if ((rc != CPLAT_OK) || (cplat_account_id_equals(&self, &peer) == 0))
+    {
+        return CPLAT_ERR_PERMISSION_DENIED;
+    }
+
+    return CPLAT_OK;
 }
 
 /* Doxygen コメントは、宣言に記載 */

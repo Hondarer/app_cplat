@@ -13,6 +13,7 @@
 #include <mock_cplat.h>
 
 #include "../cplat_ipc_test_alloc_inject.h"
+#include "../cplat_ipc_test_peer_inject.h"
 #include "ipc_server.inject.h"
 
 #include <algorithm>
@@ -601,6 +602,88 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
 
     // [確認_異常系] - 読み捨てた要求を処理側へ渡さず、処理側の呼び出しが解放の後の要求の 1 回だけであること。
     EXPECT_EQ(1, g_handler_calls.load());
+
+    cplat_ipc_server_dispose(server);
+}
+
+// 異なるユーザーの要求と、相手を確かめられない要求を、版の不一致の応答を含めて何も返さずに切断し、
+// 処理側へ渡さず、その後の同じユーザーの要求は処理することを、実際のトランスポートで確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-004; uuid=6b5b5c68-67d0-4361-a2ec-25856338ec7f
+TEST_F(ipcServerTest, UnverifiedPeerIsDisconnectedWithoutResponse)
+{
+    // Arrange
+    cplat_ipc_endpoint ep = make_endpoint("peer");
+#if defined(PLATFORM_WINDOWS)
+    ep.backend = CPLAT_IPC_BACKEND_NAMED_PIPE; // [状態] - Windows では、名前付きパイプを使う。
+#endif                                         /* PLATFORM_WINDOWS */
+    cplat_ipc_server_options options{};
+    options.max_connections = 1U; // [状態] - 最大接続数を 1 にする。
+    cplat_ipc_server *server = nullptr;
+    const cplat_ipc_internal_transport_ops *ops = nullptr;
+    cplat_ipc_internal_resolved_endpoint resolved{};
+    cplat_deadline deadline{};
+    const cplat_account_id self = self_user_id();
+    const cplat_account_id other = other_user_id();
+    std::atomic<int> peer_calls{0};
+    NiceMock<Mock_cplat> mock_cplat;
+
+    // [状態] - 接続相手の取得の、1 回目は異なるユーザーを返し、2 回目は自身と同じ識別子を書き込んだうえで失敗させ、以後は実体へ委ねる。
+    override_peer_account(mock_cplat,
+                          [&peer_calls, &self, &other](cplat_account_id *id_out, int *rc_out)
+                          {
+                              const int call = peer_calls.fetch_add(1);
+
+                              *id_out = (call == 0) ? other : self;
+                              *rc_out = (call == 0) ? CPLAT_OK : CPLAT_ERR_NOT_FOUND;
+
+                              return call < 2;
+                          });
+
+    // [状態確認] - サーバー生成が成功すること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, counting_echo_handler, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
+
+    // [状態確認] - cplat_ipc_internal_transport_get_ops() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(ep.backend, &ops, nullptr));
+
+    // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
+
+    const cplat_timespan timeout = span_ms(3000);
+    // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
+
+    // Act
+    int recv_rcs[2] = {CPLAT_OK, CPLAT_OK};
+    uint8_t received[2] = {0xEEU, 0xEEU};
+    for (int i = 0; i < 2; ++i)
+    {
+        cplat_ipc_internal_transport_conn *conn = nullptr;
+
+        // [手順] - トランスポートの操作で、サーバーへ接続する。
+        // [状態確認] - client_connect() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, ops->client_connect(&resolved, deadline, &conn, nullptr));
+
+        // [手順] - 版 1 の要求ヘッダーを送る。サーバーが先に切断した場合は、送信が失敗する。
+        (void)ops->conn_send_all(conn, kV1RequestHeader, sizeof(kV1RequestHeader), deadline, nullptr);
+
+        // [手順] - 応答の 1 バイト目を受け取ろうとする。
+        recv_rcs[i] = ops->conn_recv_all(conn, &received[i], 1U, deadline, nullptr);
+        ops->conn_close(conn);
+    }
+
+    const int same_user_rc = call_until_ok(ep, 3000); // [手順] - 同じユーザーとして、正しい要求を送る。
+
+    // Assert
+    EXPECT_NE(CPLAT_OK, recv_rcs[0]);          // [確認_異常系] - 異なるユーザーが、応答を受け取れないこと。
+    EXPECT_NE(CPLAT_ERR_TIMEOUT, recv_rcs[0]); // [確認_異常系] - 異なるユーザーの接続を、切断すること。
+    EXPECT_NE(CPLAT_OK, recv_rcs[1]);          // [確認_異常系] - 確かめられない相手が、応答を受け取れないこと。
+    EXPECT_NE(CPLAT_ERR_TIMEOUT, recv_rcs[1]); // [確認_異常系] - 確かめられない相手の接続を、切断すること。
+    EXPECT_EQ(CPLAT_OK, same_user_rc);         // [確認_正常系] - 同じユーザーの要求に、応答すること。
+    EXPECT_EQ(1, g_handler_calls.load());      // [確認_異常系] - 処理側の関数を、同じユーザーの要求だけで呼ぶこと。
 
     cplat_ipc_server_dispose(server);
 }

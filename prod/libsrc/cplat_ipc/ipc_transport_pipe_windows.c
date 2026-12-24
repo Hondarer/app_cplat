@@ -21,16 +21,15 @@
     #include <cplat/clock/timespan.h>
     #include <cplat/crt/stdlib.h>
     #include <cplat/crt/string.h>
+    #include <cplat/net/named_pipe_windows.h>
     #include <cplat/sync/atomic.h>
     #include <cplat/sync/sync.h>
     #include <cplat/sync/wait_timer_windows.h>
     #include <cplat/win32/win32.h>
-    #include <cplat_ipc/ipc_win_security.h>
     #include <stddef.h>
     #include <stdint.h>
     #include <string.h>
 
-    #define CPLAT_IPC_INTERNAL_PIPE_BUF_SIZE   65536U
     #define CPLAT_IPC_INTERNAL_IOCP_KEY_ACCEPT ((ULONG_PTR)1U)
     #define CPLAT_IPC_INTERNAL_IOCP_KEY_WAKEUP ((ULONG_PTR)2U)
 
@@ -58,6 +57,8 @@ struct cplat_ipc_internal_transport_conn
     int iocp_bound;
     int read_armed;
     int has_peek_byte;
+    int accepted; /* 待ち受けで受け付けた接続は 1、接続した側は 0 */
+    int received; /* 受け付けた接続が 1 [byte] 以上を受け取った後は 1 */
     uint8_t peek_byte;
     uint8_t pad[3];
 };
@@ -139,6 +140,20 @@ static int pipe_win_conn_recv_some(cplat_ipc_internal_transport_conn *conn, void
  *  @details        切断されているか、想定外の受信済みデータがある場合は、接続を再利用できないと判断します。
  */
 static int pipe_win_conn_peer_alive(cplat_ipc_internal_transport_conn *conn);
+
+/**
+ *  @brief          接続相手のユーザーの識別子を取得します。
+ *  @param[in]      conn       対象の接続。
+ *  @param[out]     id_out     識別子の格納先。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  @details        受け付けた側は、最後に読んだデータの相手を識別するため、まだ 1 [byte] も受け取っていない場合は
+ *                  OS へ問い合わせずに `CPLAT_ERR_WOULD_BLOCK` を返します。
+ *  @see            https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-impersonatenamedpipeclient
+ */
+static int pipe_win_conn_get_peer_user(cplat_ipc_internal_transport_conn *conn, cplat_account_id *id_out,
+                                       cplat_error *detail_out);
 
 /**
  *  @brief          接続の送信側だけを閉じる操作です。名前付きパイプでは、何もせずに成功を返します。
@@ -252,15 +267,6 @@ static int pipe_win_reactor_drain(cplat_ipc_internal_transport_reactor *reactor,
 static void pipe_win_reactor_destroy(cplat_ipc_internal_transport_reactor *reactor);
 
 /**
- *  @brief          作成ユーザーと LocalSystem だけに接続を許可する、名前付きパイプのインスタンスを作ります。
- *  @param[in]      address        解決済みのアドレス (UTF-8)。
- *  @param[in]      first_instance 0 以外なら最初のインスタンスとして作る。
- *  @param[out]     detail_out     詳細エラーの格納先。NULL 可。
- *  @return         作成したパイプのハンドルを返します。失敗した場合は `INVALID_HANDLE_VALUE` を返します。
- */
-static HANDLE create_pipe_instance(const char *address, int first_instance, cplat_error *detail_out);
-
-/**
  *  @brief          次の接続の受け付けを、IOCP で非同期に開始します。
  *  @param[in]      reactor       対象のリアクター。
  *  @param[in]      existing_pipe 受け付けに使う既存のパイプ。INVALID_HANDLE_VALUE の場合は新しく作る。
@@ -334,11 +340,11 @@ static int32_t atomic_fetch_or_i32(cplat_atomic_i32 *atomic, int32_t bits);
 static int32_t atomic_fetch_and_i32(cplat_atomic_i32 *atomic, int32_t mask);
 
 static const cplat_ipc_internal_transport_ops g_pipe_win_ops = {
-    pipe_win_client_connect,      pipe_win_conn_send_all,      pipe_win_conn_recv_all,  pipe_win_conn_recv_some,
-    pipe_win_conn_peer_alive,     pipe_win_conn_shutdown_send, pipe_win_conn_end_waits, pipe_win_conn_close,
-    pipe_win_listener_open,       pipe_win_listener_close,     pipe_win_reactor_create, pipe_win_reactor_add_conn,
-    pipe_win_reactor_remove_conn, pipe_win_reactor_wait,       pipe_win_reactor_wakeup, pipe_win_reactor_drain,
-    pipe_win_reactor_destroy};
+    pipe_win_client_connect,   pipe_win_conn_send_all,       pipe_win_conn_recv_all,      pipe_win_conn_recv_some,
+    pipe_win_conn_peer_alive,  pipe_win_conn_get_peer_user,  pipe_win_conn_shutdown_send, pipe_win_conn_end_waits,
+    pipe_win_conn_close,       pipe_win_listener_open,       pipe_win_listener_close,     pipe_win_reactor_create,
+    pipe_win_reactor_add_conn, pipe_win_reactor_remove_conn, pipe_win_reactor_wait,       pipe_win_reactor_wakeup,
+    pipe_win_reactor_drain,    pipe_win_reactor_destroy};
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -354,7 +360,6 @@ static int pipe_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
 {
     HANDLE handle = INVALID_HANDLE_VALUE;
     cplat_ipc_internal_transport_conn *conn = NULL;
-    ULONG server_pid = 0U;
     int rc;
 
     *conn_out = NULL;
@@ -403,24 +408,6 @@ static int pipe_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
 
             return map_win32_result(err, detail_out);
         }
-    }
-
-    /*
-     * 接続先のサーバーが、自身と同じユーザーのプロセスであることを確かめる。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeserverprocessid
-     */
-    if (!GetNamedPipeServerProcessId(handle, &server_pid))
-    {
-        cplat_error_capture_current_windows_error(detail_out);
-        CloseHandle(handle);
-        return CPLAT_ERR_PERMISSION_DENIED;
-    }
-
-    rc = cplat_ipc_internal_win_verify_process_user((DWORD)server_pid, detail_out);
-    if (rc != CPLAT_OK)
-    {
-        CloseHandle(handle);
-        return rc;
     }
 
     conn = (cplat_ipc_internal_transport_conn *)cplat_calloc(1U, sizeof(*conn));
@@ -579,6 +566,21 @@ static int pipe_win_conn_peer_alive(cplat_ipc_internal_transport_conn *conn)
 
 /* Doxygen コメントは、宣言に記載 */
 
+static int pipe_win_conn_get_peer_user(cplat_ipc_internal_transport_conn *conn, cplat_account_id *id_out,
+                                       cplat_error *detail_out)
+{
+    if ((conn->accepted != 0) && (conn->received == 0))
+    {
+        cplat_error_clear(detail_out);
+
+        return CPLAT_ERR_WOULD_BLOCK;
+    }
+
+    return cplat_named_pipe_get_peer_account(conn->handle, CPLAT_ACCOUNT_KIND_USER, id_out, detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 static int pipe_win_conn_shutdown_send(cplat_ipc_internal_transport_conn *conn, cplat_error *detail_out)
 {
     (void)conn;
@@ -639,11 +641,12 @@ static int pipe_win_listener_open(const cplat_ipc_internal_resolved_endpoint *re
         return CPLAT_ERR_UNSUPPORTED;
     }
 
-    first_pipe = create_pipe_instance(resolved->address, 1, detail_out);
-    if (first_pipe == INVALID_HANDLE_VALUE)
+    /* 最初のインスタンスとして作成し、同じ宛先のサーバーが稼働中なら CPLAT_ERR_BUSY で失敗させる。 */
+    rc = cplat_named_pipe_create(resolved->address, CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE,
+                                 &first_pipe, detail_out);
+    if (rc != CPLAT_OK)
     {
-        DWORD err = GetLastError();
-        return (err == ERROR_ACCESS_DENIED) ? CPLAT_ERR_BUSY : map_win32_result(err, detail_out);
+        return rc;
     }
 
     listener = (cplat_ipc_internal_transport_listener *)cplat_calloc(1U, sizeof(*listener));
@@ -881,6 +884,7 @@ static int pipe_win_reactor_wait(cplat_ipc_internal_transport_reactor *reactor, 
             if (conn != NULL)
             {
                 conn->handle = accepted_handle;
+                conn->accepted = 1;
                 cplat_internal_wait_timer_init(&conn->wait_timer);
                 conn->iocp_bound = 1;
                 memset(&events_out[0], 0, sizeof(events_out[0]));
@@ -948,6 +952,7 @@ static int pipe_win_reactor_wait(cplat_ipc_internal_transport_reactor *reactor, 
             if (ok && (bytes == 1U))
             {
                 conn->has_peek_byte = 1;
+                conn->received = 1;
                 events_out[0].kind = CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE;
             }
             else
@@ -1107,49 +1112,6 @@ static void pipe_win_reactor_destroy(cplat_ipc_internal_transport_reactor *react
 
 /* Doxygen コメントは、宣言に記載 */
 
-static HANDLE create_pipe_instance(const char *address, int first_instance, cplat_error *detail_out)
-{
-    DWORD open_mode = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED;
-    SECURITY_ATTRIBUTES attributes;
-    PSECURITY_DESCRIPTOR descriptor = NULL;
-    HANDLE pipe;
-    DWORD err;
-
-    /*
-     * 初回インスタンスに FILE_FLAG_FIRST_PIPE_INSTANCE を付与し、同一エンドポイントの二重起動を即時検出する。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createnamedpipea
-     */
-    if (first_instance != 0)
-    {
-        open_mode |= FILE_FLAG_FIRST_PIPE_INSTANCE;
-    }
-
-    /* 作成ユーザーと LocalSystem だけに接続を許可する。既定の権限は Everyone に読み取りを許可するため使わない。 */
-    if (cplat_ipc_internal_win_make_owner_security(1, &attributes, &descriptor, detail_out) != CPLAT_OK)
-    {
-        SetLastError(ERROR_INVALID_SECURITY_DESCR);
-        return INVALID_HANDLE_VALUE;
-    }
-
-    /* PIPE_REJECT_REMOTE_CLIENTS で、リモートからの接続を拒否する。 */
-    pipe = CreateNamedPipeU(
-        address, open_mode, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-        PIPE_UNLIMITED_INSTANCES, CPLAT_IPC_INTERNAL_PIPE_BUF_SIZE, CPLAT_IPC_INTERNAL_PIPE_BUF_SIZE, 0U, &attributes);
-    err = GetLastError();
-    LocalFree(descriptor);
-
-    if (pipe == INVALID_HANDLE_VALUE)
-    {
-        cplat_error_capture_windows_error(detail_out, (unsigned long)err);
-    }
-
-    SetLastError(err);
-
-    return pipe;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
 static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HANDLE existing_pipe,
                               cplat_error *detail_out)
 {
@@ -1157,10 +1119,12 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
 
     if (pipe == INVALID_HANDLE_VALUE)
     {
-        pipe = create_pipe_instance(reactor->listener->address, 0, detail_out);
-        if (pipe == INVALID_HANDLE_VALUE)
+        const int rc =
+            cplat_named_pipe_create(reactor->listener->address, CPLAT_NAMED_PIPE_OWNER_ONLY, &pipe, detail_out);
+
+        if (rc != CPLAT_OK)
         {
-            return map_win32_result(GetLastError(), detail_out);
+            return rc;
         }
     }
 
