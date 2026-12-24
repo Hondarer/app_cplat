@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-24 17:53:04 JST
+最終更新日時: 2026-12-25 02:47:52 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-account-of-peer-and-owner-security-overview.md`、`261220-cplat-account-of-peer-and-owner-security-design.md`、`261220-cplat-account-of-peer-and-owner-security-discussion.md`、`261220-cplat-account-of-peer-and-owner-security-lightadr.md` (削除あり)
@@ -15,7 +15,7 @@
 
 案件名: 他プロセス・接続相手アカウントと所有者属性  
 作成日: 2026-12-24  
-整理状態: 随時追記中
+整理状態: 整理済み
 
 ## 残課題一覧
 
@@ -28,7 +28,7 @@
 
 ### 概要と問題点
 
-- **現状の事象**: Windows で、同じユーザーでも、昇格していないクライアントは、昇格したサーバーに名前付きパイプで接続できません。クライアントがサーバーのユーザーを確かめるときに、`app/cplat/prod/libsrc/cplat_ipc/ipc_win_security.c` の `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, ...)` が `ERROR_ACCESS_DENIED` で失敗し、`CPLAT_ERR_PERMISSION_DENIED` を返します。
+- **現状の事象**: Windows で、同じユーザーでも、昇格していないクライアントは、昇格したサーバーに名前付きパイプで接続できません。クライアントがサーバーのユーザーを確かめるときに、`app/cplat/prod/libsrc/cplat/net/named_pipe_windows.c` の `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, ...)` が `ERROR_ACCESS_DENIED` で失敗し、`CPLAT_ERR_PERMISSION_DENIED` を返します。
 - **本来あるべき姿**: 接続を許すか、許さないことを機能仕様に明記します。どちらにするかは決めていません。
 
 ### 経緯と見送り理由

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-24 22:09:27 JST
+最終更新日時: 2026-12-25 02:47:52 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `../../../../process-orchestration-sample/docs/prompts/current/261205-process-orchestration-sample-backlog-phase3-backlog.md` (BL-002、BL-003、および採否確認対象の BL-020)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P08、P09、P10)。いずれも削除されている場合があります。
@@ -51,10 +51,10 @@
     - ✅ 4.6. エクスポート確認 (`app/cplat/test/src/libcplatTest/exportTest/exportTest.cc`、`libcplat_ipcTest/exportTest`) と `mock_cplat` (`app/cplat/test/include/mock_cplat.h`、`test/libsrc/mock_cplat/`)、`stub_cplat/stub_sync_descriptor.c` の更新
     - ✅ 4.7. 単体テストと結合テスト (最終仕様の「テストの追加と期待する結果」の各テスト。`syncTest`、`syncDescriptorTest`、`traceFileTest`、BL-020 の `accountIdTest`、新設の 3 ディレクトリ、IPC の各テスト) の更新
     - ✅ 4.8. 正本ドキュメント (`app/cplat/docs/functional-spec/` の `account.md`、`crt.md`、`net.md`、`sync.md`、`ipc.md`、`docs/api-cheatsheet.md`、`docs/ipc-manual-verification.md` ほか) とコード コメントへの永続的知見の反映
-    - 🔁️ 4.9. 局所ビルドとテスト (最終仕様の表の 13 行)、`.warn` 確認、網羅計測 (Linux の `gcov`/`gcovr`、Windows の OpenCppCoverage と条件対応表・実機確認)、および `check_c_blank_lines.py` の確認
-    - 🔁️ 4.10. 受入条件への適合確認 (CI を含む)
-    - ⏸️ 4.11. 簡易 ADR (`lightadr.md`) の最終確認
-    - ⏸️ 4.12. 残課題一覧 (`backlog.md`) の再構築と整理、対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の最終状態確認
+    - ✅ 4.9. 局所ビルドとテスト (最終仕様の表の 13 行)、`.warn` 確認、網羅計測 (Linux の `gcov`/`gcovr`、Windows の OpenCppCoverage と条件対応表・実機確認)、および `check_c_blank_lines.py` の確認
+    - ⚠️ 4.10. 受入条件への適合確認 (CI を含む) (残り: BL-020 の比較の経路が Windows の結果に出ること。確認方法: 309c5be4 を含む CI の `accountIdTest` の結果で `sid_reference` の行を見る)
+    - ✅ 4.11. 簡易 ADR (`lightadr.md`) の最終確認
+    - ✅ 4.12. 残課題一覧 (`backlog.md`) の再構築と整理、対策元 `261205-process-orchestration-sample-backlog-phase3-backlog.md` の最終状態確認
 - ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
     - ⏸️ 5.1. 成果物・検証結果・残課題の提示
     - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
@@ -159,7 +159,24 @@
 | 2026-12-24 19:22 | SID の書式 (BL-020) | 2^32 以上の識別子権限を、先頭の 0 を付けない大文字の 16 進で出力し、1 から 12 桁を読み取るようにした (b18b43b6)。`accountIdTest` は、Linux の 51 件と cmk-lab3 の 79 件が成功した。検証機では、2^32 の前後と英字を含む 5 件の値を OS の出力と比べて一致した。最終仕様のうち、OS が拒否した場合の期待値と、書式の対象の OS の記載を、決定に合わせて直した |
 | 2026-12-24 21:23 | 接続の相手の公開関数と IPC の両側の確認 | `cplat_socket_linux_get_peer_account`、`cplat_named_pipe_create`、`cplat_named_pipe_get_peer_account` を加えた (83d5c628)。IPC は、接続する側と受け付ける側の両方が、`cplat_ipc_internal_verify_peer` だけで相手を確かめる。Windows のサーバーは、最初の 1 バイトを受け取った後、要求を解釈する前に確かめ、確かめられない相手には何も返さずに閉じる (81df59b3)。公開関数の段階は Linux の 6 ディレクトリの 105 件と cmk-lab3 の 5 ディレクトリの 130 件、IPC の段階は Linux の 7 ディレクトリの 210 件と cmk-lab3 の 7 ディレクトリの 153 件が成功した。別のユーザーからの、版の違う要求に対して、応答が 0 バイトで、処理側の呼び出しが 0 回であることも確かめた。差分は自分で読み、偽装の解除の順序と、失敗したときの異常終了が、決定のとおりであることを確かめた。最終仕様の、何も送らない相手の期限の記載を、アイドル切断の期限に直した |
 | 2026-12-24 22:09 | Windows の Unix ドメイン ソケットの削除と利用側の変更 | Windows の IPC を名前付きパイプに固定し、方式の指定 (`backend`) と、Unix ドメイン ソケットの実装 2 本を削除した (abc19e6d)。`custom_dir` の区切り文字をそろえてから、パイプの名前を作る。実機検証の手順を改めた (763ab78c)。`process-orchestration-sample` から `--backend` を除き、同じルートのコミットに入れた。Linux の 9 ディレクトリの 241 件と、cmk-lab3 の 9 ディレクトリの 172 件が成功した。処理を外す確認は、この案件の全段階を通して見逃しがなかった。cmk-lab3 は元のコミットに戻した。残りは、両 OS の CI の確認、受入条件の判定、残課題の整理 |
+| 2026-12-25 02:47 | CI の確認、受入条件の判定、残課題の整理 | CI 51591849880 (ルート 4058db9f) が両 OS で成功した。cplat は Linux 3 種で各 3,233 件、Windows で 3,195 件、利用側を含むほかの app も失敗 0 件。警告のまとめはなく、注釈は既知の 1 件 (文書の発行物の大きさ) だけ。受入条件を照合し、BL-020 のテストがどちらの期待値と比べたかが、結果のファイルに出ていないことを見つけたため、標準出力に出すように直した (309c5be4。Linux の `accountIdTest` は 51 件成功)。この表示の Windows での確認だけが残る。簡易 ADR の 7 件の決定は、実装と一致していた。残課題は 2 件 |
 
 ## 反映と検証の記録
 
-未着手。作業後の対応箇所、検証結果、未完了項目を記録します。
+受入条件 (最終仕様の「受入条件と検証手順」) の判定は次のとおりです。
+
+Table: 受入条件の判定
+
+| 番号 | 判定 | 根拠 |
+| --- | --- | --- |
+| 1 | 満たす | 局所のビルドとテストは、Linux と cmk-lab3 で各段階に実施。全ディレクトリの結果は CI 51591849880 |
+| 2 | 残り 1 点 | 両 OS の対象のテストは失敗 0 件。BL-020 の比較の経路の表示を、次の CI の Windows の結果で確かめる |
+| 3 | 満たす | `orchestratorClientTest`、`orchestrationE2ETest` (両 OS で各 7 件)、`porterCancelFailureTest` (各 3 件)、`sampleFilterShareRegionTest` (各 5 件) が成功。`--backend` は残っていない |
+| 4 | 満たす | 廃止した名前と指定の検索で、該当なし。ロックの open の引数は、全体のビルドの成功で確認 |
+| 5 | 満たす | CI の警告のまとめなし。`check_c_blank_lines.py` の指摘 2 件は `sync_linux.c` の以前からの行で、この案件の変更ではない |
+| 6 | 満たす | 変更した Markdown は機械整形を実施 |
+| 7 | 満たす | CI 51591849880 が両 OS で成功 |
+
+網羅は CI の計測で確かめました。  
+Windows 専用の新しいソースは、`account_security_windows.c` が 102 行のすべて、`named_pipe_windows.c` が 81 行中 79 行です。残る 2 行は、偽装を解除できない場合と、元の偽装へ戻せない場合の、プロセスを終了する行です。  
+共通の処理の `ipc_endpoint.c` と `sync_descriptor.c` は、Linux で行と条件のすべてを通っています。`ipc_client.c` と `ipc_server.c` で通っていない行は、起きない前提の判定と、方式の取得の失敗です。
