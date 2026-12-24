@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 最終仕様 (design)
-最終更新日時: 2026-12-14 11:44:57 JST
+最終更新日時: 2026-12-24 19:17:34 JST
 最終更新エージェント: claude code (session_01KJc53T1R1GDcwNHSVt5a4a)
 稼働 OS: Linux (WSL)
 前提合意版: 9 (検討用 Markdown の版)
@@ -335,7 +335,7 @@ Winsock の後始末は行わず、プロセスの終了時に OS の回収に�
 
 - `app/porter/test/include/porter_test_helper.h` の、設定ファイルを作る処理 (`GetTempPathA()` と `GetTempFileNameA()`) を、長いパスを扱える方法 (cplat の一時ファイルの API) へ改めます。
 - `app/porter/test/src/integration/porterSendRecvTest` に、長い一時ディレクトリ (`TMP`) で porter-test が受信データを保存できることを確かめるテストを加えます。
-- porter の変更は、porter の送受信トレースの案件 (`261212-porter-packet-trace`) の後に行います。
+- porter の変更は、porter の送受信トレースの案件 (`261212-porter-packet-trace`) と、変更するファイルが重ならない時点で行います。
 
 ## 既定のマニフェスト
 
@@ -492,7 +492,7 @@ Table: 作業の段階
 | 5 | 昇格プロセスの報告先のパス、[内部の後始末の段](#内部の後始末の段) と資源の移行、Winsock の後始末の削除 | `app/cplat` | 段階 3 |
 | 6 | crt の外の cplat の製品コード (win32、runtime、trace、console、コマンド) | `app/cplat` | 段階 3 |
 | 7 | ほかの app (`app/override-sample`、`app/process-orchestration-sample`、`app/string-catalog-sample`) | ルート | 段階 3、段階 6 |
-| 8 | porter-test、テストの補助、結合テスト | `app/porter` | 段階 3。porter の送受信トレースの案件の後 |
+| 8 | porter-test、テストの補助、結合テスト | `app/porter` | 段階 3。porter の送受信トレースの案件と、変更するファイルが重ならない時点 |
 | 9 | DLL に依存する実行ファイルの起動の制約の調査、makefw の DLL へのマニフェストの埋め込みの停止、文書化 | `framework/makefw`、ルート | 段階 1 |
 | 10 | Windows の一般ユーザーの環境での確認と CI | 全体 | 段階 1 から 8 |
 | 11 | 検証機での確認 | 全体 | 段階 10、検証機の条件の確認 |
