@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-20 18:29:08 JST
+最終更新日時: 2026-12-26 15:31:30 JST
 最終更新エージェント: claude code (Opus 5.5) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261130-cplat-account-session-backlog.md` (BL-001)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (案件 P13)。いずれも削除されている場合があります。
@@ -19,7 +19,7 @@
 
 検討用 Markdown の版: 5
 
-状態: 作業中
+状態: 完了
 
 ## 作業 WBS と進捗管理
 
@@ -50,9 +50,9 @@
     - ✅ 4.6. 受入条件への適合確認 (両 OS の 6 ディレクトリと CI が成功。exportTest で公開宣言とエクスポートが一致。app/ の配下のソース、テスト、文書に旧名の 3 関数、`CPLAT_PROCESS_IDENTITY_CREDENTIAL`、`identity.kind`、`identity.name`、`identity.password` の参照なし。内容のある .warn は CI の docs-warns の 1 件で、修正済み)
     - ✅ 4.7. 簡易 ADR (`261220-cplat-account-pam-verification-lightadr.md`) の最終確認
     - ✅ 4.8. 残課題一覧 (`261220-cplat-account-pam-verification-backlog.md`) の再構築と整理、対策元 `261130-cplat-account-session-backlog.md` の BL-001 の最終状態の確認
-- 🔁️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
-    - ⏸️ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
+- ✅ 5. 成果物の承認の受付 (第 3 ゲート)
+    - ✅ 5.1. 成果物・検証結果・残課題の提示
+    - ✅ 5.2. 成果物の承認の受付 (第 3 ゲート・終了処理)
 
 ## 対象と参照資料
 
@@ -140,6 +140,7 @@ PAM を導入しないため、testfw の変更はありません。
 | 2026-12-21 16:41 | CI の起動 | porter の CI の完了後に、porter の Doxygen の修正とまとめて CI を起動した (結果は次の行に記録する) |
 | 2026-12-21 23:00 | CI の成功 | CI (実行 50753398002) が成功した。docs-warns の `@ref` の警告 1 件を直した (app/cplat a2a19800、ルート 2f1c2bff)。受入条件の確認に進む |
 | 2026-12-21 23:01 | 受入条件の確認と整理 | 受入条件に適合し、簡易 ADR の 7 件が解決済みの Q と一致することを確かめた。残課題一覧を整理済みにした (BL-001 の 1 件)。対策元の BL-001 は「対策不要」のまま。第 3 ゲートは、ほかの案件と合わせて提示する |
+| 2026-12-26 15:31 | 成果物の承認 (第 3 ゲート) | ユーザーが対話で「成果を承認します。」と回答し、24 件をまとめて承認した。案件を完了とした |
 
 ## 反映と検証の記録
 
