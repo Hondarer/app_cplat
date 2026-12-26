@@ -36,8 +36,11 @@ extern "C"
 /** 既定の期間内最大起動回数 (Linux)。 */
 #define CPLAT_SERVICE_DEFAULT_START_LIMIT_BURST 5U
 
-/** 既定の WatchdogSec [s] (Linux)。 */
+/** 既定のウォッチドッグの期限 [s]。 */
 #define CPLAT_SERVICE_DEFAULT_WATCHDOG_SEC 30U
+
+/** 進行のない確認が続いたときに、期限切れとする回数。確認の間隔は、期限をこの回数で割った長さとする (Windows)。 */
+#define CPLAT_SERVICE_WATCHDOG_STALL_LIMIT 4U
 
 /** 既定の PRESHUTDOWN 猶予 [ms] (Windows)。 */
 #define CPLAT_SERVICE_DEFAULT_PRESHUTDOWN_TIMEOUT_MS 30000U
@@ -48,7 +51,7 @@ extern "C"
         const char *run_args;                /**< 起動引数。NULL にはなりません。 */
         cplat_timespan restart_delay;        /**< 自動再起動遅延。0 以上の有限値。 */
         cplat_timespan start_limit_interval; /**< 起動回数集計期間。正の有限値。 */
-        cplat_timespan watchdog_timeout;     /**< 生存通知の期限。watchdog_enabled が 1 の場合だけ有効な正の有限値。 */
+        cplat_timespan watchdog_timeout;     /**< 進行の期限。watchdog_enabled が 1 の場合だけ有効な正の有限値。 */
         cplat_timespan preshutdown_timeout;  /**< PRESHUTDOWN 猶予。正の有限値。 */
         unsigned int start_limit_burst;      /**< 期間内最大起動回数。1 以上。 */
         int watchdog_enabled;                /**< 1: watchdog あり / 0: なし。 */
@@ -79,6 +82,16 @@ extern "C"
      *  @return         待機中または前回の確認以降に呼び出しがあった場合は 1、それ以外は 0 を返します。
      */
     int cplat_internal_service_on_run_made_progress(uint32_t *seen_count);
+
+    /**
+     *  @brief          進行のない確認が続いた回数を、今回の確認の結果で更新します。
+     *  @param[in]      stall_count  前回までに続いた回数。
+     *  @param[in]      monitoring   監視する期間 (起動の完了から停止の開始まで) の場合は非 0。
+     *  @param[in]      progressed   前回の確認以降に進行があった場合、または数え直す場合は非 0。
+     *  @return         今回の確認までに続いた回数を返します。監視する期間でない場合と、進行があった場合は 0 です。
+     *                  上限は @ref CPLAT_SERVICE_WATCHDOG_STALL_LIMIT です。
+     */
+    uint32_t cplat_internal_service_watchdog_next_stall_count(uint32_t stall_count, int monitoring, int progressed);
 
     /**
      *  @brief          現在アクティブな診断トレース出力先を返します。

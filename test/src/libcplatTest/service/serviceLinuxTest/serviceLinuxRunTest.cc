@@ -69,6 +69,11 @@ extern "C" int cplat_internal_service_linux_events_is_stopping(void)
     return events_phase == 2;
 }
 
+extern "C" int cplat_internal_service_linux_events_needs_watchdog_extension(void)
+{
+    return events_needs_watchdog_extension;
+}
+
 extern "C" void cplat_internal_service_linux_events_enter_running(void)
 {
     events_phase = 1;
@@ -237,6 +242,38 @@ TEST_F(serviceLinuxRunTest, ready_after_reload_keeps_running_phase)
     // [確認_正常系] - RELOADING=1 の後に READY=1 が届くこと。
     EXPECT_NE(-1, index_of(messages, "READY=1", static_cast<size_t>(reloading_index + 1)));
     EXPECT_EQ(1, g_phase_after_reload); // [確認_正常系] - 再読込完了後も動作中段階 (1) を維持すること。
+}
+
+// 休止中に再読込が完了した場合に READY=1 と期限の延長を 1 つの通知文で送ることの確認
+// [サブ手順参照 名前=serviceLinuxRunTest.SetUp]
+TEST_F(serviceLinuxRunTest, ready_after_reload_carries_watchdog_extension_while_sleeping)
+{
+    // Arrange
+    NotifySocket notify;
+    cplat_service_definition def = make_run_def(true);
+    int exit_code = -1;
+    ASSERT_TRUE(notify.is_ready()); // [状態確認] - 通知を受け取るソケットを準備できること。
+    g_on_run_action = [&def]()
+    {
+        events_needs_watchdog_extension = 1;
+        cplat_internal_service_dispatch_reload(&def);
+    }; // [状態] - on_run の実行中に休止し、休止中に再読込を行う状態とする。
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_internal_service_os_run(&def, &exit_code); // [手順] - 休止中に再読込を実行する。
+
+    // Assert
+    std::vector<std::string> messages = notify.receive_all();
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_internal_service_os_run() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 期限の延長が付かない READY=1 は、休止の前の 1 回だけであること。
+    EXPECT_EQ(1, count_of(messages, "READY=1"));
+    // [確認_正常系] - 再読込の後の READY=1 に、期限の延長が付くこと。
+    EXPECT_EQ(1, count_of(messages, "READY=1\nWATCHDOG_USEC=3153600000000000"));
+
+    // Cleanup
+    events_needs_watchdog_extension = 0;
 }
 
 // 通知の抑止と sd_notify() の失敗を記録するときに通知ロックを保持していないことの確認

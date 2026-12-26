@@ -1,6 +1,8 @@
 #ifndef SERVICE_LINUX_EVENTS_INJECT_H
 #define SERVICE_LINUX_EVENTS_INJECT_H
 
+#include <stdint.h>
+
 #include <cplat/service/service.h>
 
 #ifdef __cplusplus
@@ -12,6 +14,8 @@ extern "C"
     void *test_svc_linux_events_notify_lock(void);
     int test_svc_linux_events_get_join_timeout_ms(void);
     void test_svc_linux_events_run_watchdog_timer(void);
+    void test_svc_linux_events_set_watchdog(uint64_t timeout_usec, uint64_t interval_usec);
+    void test_svc_linux_events_reset_watchdog(void);
     void test_svc_linux_events_set_definition(const cplat_service_definition *def);
     void test_svc_linux_events_dispatch_event(const cplat_service_event_info *info);
     void test_svc_linux_events_set_bus(void *bus);

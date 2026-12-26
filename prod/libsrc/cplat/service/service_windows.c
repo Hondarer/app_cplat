@@ -37,6 +37,7 @@
     #include <cplat/service/service.h>
     #include <cplat/service/service_internal.h>
     #include <cplat/service/service_session_users.h>
+    #include <cplat/service/service_windows_watchdog.h>
     #include <cplat/session/session_id.h>
     #include <cplat/sync/sync.h>
     #include <cplat/win32/win32.h>
@@ -86,8 +87,10 @@ static SERVICE_STATUS_HANDLE s_status_handle = NULL;
 static SERVICE_STATUS s_status = {0};
 static cplat_local_lock *s_status_lock = NULL;
 static int s_callback_exit_code = 0;
+static int s_watchdog_start_failed = 0;
 
 static int check_admin_privilege(const char *operation_name);
+static void save_watchdog_timeout(const char *service_name, const DWORD timeout_ms);
 static int map_win32_install_error(const DWORD err);
 static int map_win32_uninstall_error(const DWORD err);
 static void lock_service_status(void);
@@ -99,6 +102,7 @@ static DWORD set_service_stopped_locked(const DWORD specific_exit_code, int *fai
 static void trace_service_status_failure(const DWORD state, const DWORD error, const int failed);
 static void set_service_status(const DWORD state, const DWORD controls, const DWORD checkpoint, const DWORD wait_hint);
 static void set_service_stopped(const DWORD specific_exit_code);
+static void begin_service_stop(void);
 static DWORD accepted_controls(void);
 static void write_dispatcher_error(const DWORD err);
 static void handle_power_event(const DWORD ev_type);
@@ -134,6 +138,7 @@ void cplat_internal_service_os_notify_ready(void)
     DWORD error = ERROR_SUCCESS;
     DWORD controls;
     int failed = 0;
+    int starting;
     int suppressed = 0;
 
     if (s_status_handle == NULL)
@@ -150,7 +155,14 @@ void cplat_internal_service_os_notify_ready(void)
     }
     else
     {
+        starting = (s_status.dwCurrentState != SERVICE_RUNNING) ? 1 : 0;
         error = set_service_status_locked(SERVICE_RUNNING, controls, 0, 0, &failed);
+
+        /* 再読込の完了でも呼ばれるため、実行中になったときだけ監視を始める。 */
+        if (starting != 0)
+        {
+            cplat_internal_service_windows_watchdog_enter_running();
+        }
     }
 
     unlock_service_status();
@@ -182,6 +194,7 @@ void cplat_internal_service_os_notify_stopping(void)
      * see: https://learn.microsoft.com/en-us/windows/win32/api/winsvc/ns-winsvc-service_status
      */
     lock_service_status();
+    cplat_internal_service_windows_watchdog_leave_running();
     error = set_service_status_locked(SERVICE_STOP_PENDING, 0, 2, SVC_ON_STOP_WAIT_HINT_MS, &failed);
     unlock_service_status();
 
@@ -237,6 +250,7 @@ int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit
     s_status_lock = status_lock;
     s_def = def;
     s_callback_exit_code = 0;
+    s_watchdog_start_failed = 0;
 
     (void)cplat_tracer_write(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_INFO, NULL,
                              "SCM ディスパッチャーに接続します...");
@@ -248,6 +262,10 @@ int cplat_internal_service_os_run(const cplat_service_definition *def, int *exit
         DWORD err = GetLastError();
         (void)cplat_internal_error_report_windows_error(NULL, err);
         write_dispatcher_error(err);
+        ret = CPLAT_ERR_UNKNOWN;
+    }
+    else if (s_watchdog_start_failed != 0)
+    {
         ret = CPLAT_ERR_UNKNOWN;
     }
     else if (exit_code_out != NULL)
@@ -275,6 +293,7 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     cplat_internal_service_install_settings settings;
     DWORD restart_delay_ms = 0;
     DWORD preshutdown_timeout_ms = 0;
+    DWORD watchdog_timeout_ms = 0;
     int ret;
 
     if (def->display_name == NULL || def->display_name[0] == '\0')
@@ -294,6 +313,11 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
     if (ret == CPLAT_OK && settings.disable_auto_restart == 0)
     {
         ret = timespan_to_dword_milliseconds(settings.restart_delay, &restart_delay_ms);
+    }
+
+    if (ret == CPLAT_OK && settings.watchdog_enabled != 0)
+    {
+        ret = timespan_to_dword_milliseconds(settings.watchdog_timeout, &watchdog_timeout_ms);
     }
 
     if (ret != CPLAT_OK)
@@ -445,6 +469,11 @@ int cplat_internal_service_os_install(const cplat_service_definition *def, const
             }
         }
 
+        if (settings.watchdog_enabled != 0)
+        {
+            save_watchdog_timeout(def->name, watchdog_timeout_ms);
+        }
+
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_INFO, NULL,
                                   "サービス '%s' を登録しました。", def->name);
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_INFO, NULL, "実行ファイル: %s",
@@ -589,6 +618,43 @@ static int check_admin_privilege(const char *operation_name)
     return CPLAT_OK;
 }
 
+static void save_watchdog_timeout(const char *service_name, const DWORD timeout_ms)
+{
+    wchar_t key_path[CPLAT_SERVICE_WINDOWS_WATCHDOG_KEY_PATH_WCHAR_COUNT];
+    HKEY key = NULL;
+    LSTATUS status;
+
+    /*
+     * SCM には生存監視の期限を登録する項目がないため、サービスのキーの Parameters に保存する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/services/database-of-installed-services
+     */
+    if (cplat_internal_service_windows_watchdog_make_key_path(
+            service_name, key_path, CPLAT_SERVICE_WINDOWS_WATCHDOG_KEY_PATH_WCHAR_COUNT) != CPLAT_OK)
+    {
+        status = ERROR_INVALID_NAME;
+    }
+    else
+    {
+        status = RegCreateKeyExW(HKEY_LOCAL_MACHINE, key_path, 0, NULL, REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, NULL,
+                                 &key, NULL);
+    }
+
+    if (status == ERROR_SUCCESS)
+    {
+        status = RegSetValueExW(key, CPLAT_SERVICE_WINDOWS_WATCHDOG_VALUE_NAME, 0, REG_DWORD, (const BYTE *)&timeout_ms,
+                                (DWORD)sizeof(timeout_ms));
+        (void)RegCloseKey(key);
+    }
+
+    if (status != ERROR_SUCCESS)
+    {
+        (void)cplat_tracer_writef(
+            cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+            "ウォッチドッグの期限を保存できません (エラー コード: %lu)。止まったサービスの検出は無効です。",
+            (unsigned long)status);
+    }
+}
+
 static int map_win32_install_error(const DWORD err)
 {
     if (err == ERROR_ACCESS_DENIED)
@@ -728,6 +794,19 @@ static void set_service_stopped(const DWORD specific_exit_code)
     trace_service_status_failure(SERVICE_STOPPED, error, failed);
 }
 
+static void begin_service_stop(void)
+{
+    DWORD error;
+    int failed;
+
+    lock_service_status();
+    cplat_internal_service_windows_watchdog_leave_running();
+    error = set_service_status_locked(SERVICE_STOP_PENDING, 0, 1, SVC_ON_RUN_RETURN_WAIT_HINT_MS, &failed);
+    unlock_service_status();
+
+    trace_service_status_failure(SERVICE_STOP_PENDING, error, failed);
+}
+
 static DWORD accepted_controls(void)
 {
     DWORD controls = SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN;
@@ -735,6 +814,12 @@ static DWORD accepted_controls(void)
     if (s_def != NULL && s_def->on_event != NULL)
     {
         controls |= SERVICE_ACCEPT_POWEREVENT | SERVICE_ACCEPT_SESSIONCHANGE | SERVICE_ACCEPT_PRESHUTDOWN;
+    }
+
+    /* 休止からの復帰でウォッチドッグの回数を数え直すため、on_event がなくても電源の通知を受け付ける。 */
+    if (cplat_internal_service_windows_watchdog_is_active() != 0)
+    {
+        controls |= SERVICE_ACCEPT_POWEREVENT;
     }
 
     if (s_def != NULL && s_def->on_reload != NULL)
@@ -774,6 +859,7 @@ static void handle_power_event(const DWORD ev_type)
     }
     else if (ev_type == PBT_APMRESUMEAUTOMATIC || ev_type == PBT_APMRESUMESUSPEND)
     {
+        cplat_internal_service_windows_watchdog_notify_resume();
         info.type = CPLAT_SERVICE_EVENT_POWER_RESUME;
         cplat_internal_service_dispatch_event(s_def, &info);
     }
@@ -1060,15 +1146,20 @@ static DWORD WINAPI service_ctrl_handler(DWORD ctrl, DWORD ev_type, LPVOID ev_da
 
     if (ctrl == SERVICE_CONTROL_STOP || ctrl == SERVICE_CONTROL_SHUTDOWN)
     {
-        set_service_status(SERVICE_STOP_PENDING, 0, 1, SVC_ON_RUN_RETURN_WAIT_HINT_MS);
+        begin_service_stop();
         cplat_service_request_stop();
     }
     else if (ctrl == SERVICE_CONTROL_PRESHUTDOWN)
     {
+        /* SCM から停止を要求されたため、on_event の実行中も監視しない。 */
+        lock_service_status();
+        cplat_internal_service_windows_watchdog_leave_running();
+        unlock_service_status();
+
         memset(&info, 0, sizeof(info));
         info.type = CPLAT_SERVICE_EVENT_PRESHUTDOWN;
         cplat_internal_service_dispatch_event(s_def, &info);
-        set_service_status(SERVICE_STOP_PENDING, 0, 1, SVC_ON_RUN_RETURN_WAIT_HINT_MS);
+        begin_service_stop();
         cplat_service_request_stop();
     }
     else if (ctrl == SERVICE_CONTROL_POWEREVENT)
@@ -1128,10 +1219,21 @@ static VOID WINAPI service_main(DWORD argc, LPWSTR *argv)
 
     set_service_status(SERVICE_START_PENDING, 0, 1, SVC_ON_START_WAIT_HINT_MS);
 
+    /* 監視の設定が正しくない場合は、Linux の必須の初期化の失敗と同じく、on_start を呼ばずに終了する。 */
+    if (cplat_internal_service_windows_watchdog_start(s_def->name) != CPLAT_OK)
+    {
+        s_watchdog_start_failed = 1;
+        set_service_stopped((DWORD)EXIT_FAILURE);
+        return;
+    }
+
     /* 制御ハンドラーが通知を受ける前 (開始中) に、既存のセッションのユーザーを記録する。 */
     record_initial_session_users();
 
     rc = cplat_internal_service_run_callbacks(s_def);
+
+    /* SERVICE_STOPPED を報告するとプロセスが終了し得るため、報告の前に監視のスレッドを終了させる。 */
+    cplat_internal_service_windows_watchdog_stop();
     cplat_internal_service_session_users_clear();
     s_callback_exit_code = rc;
     set_service_stopped((DWORD)rc);

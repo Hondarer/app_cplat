@@ -11,6 +11,7 @@ void *notification_lock()
 void reset_event_state()
 {
     test_svc_linux_events_reset_inhibit();
+    test_svc_linux_events_reset_watchdog();
     test_svc_linux_events_set_definition(nullptr);
 }
 } // namespace
@@ -444,6 +445,8 @@ TEST_F(serviceLinuxRunTest, watchdog_is_not_sent_after_stopping)
         cplat_internal_service_linux_events_notify_unlock();
         watchdog_thread.join();
     };
+    ON_CALL(mock_systemd_, sd_event_now(_, _, _, _, _, _))
+        .WillByDefault(Return(0)); // [状態] - 現在の時刻を取得できる状態とする。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - sd_event_source_set_time() が nullptr を指定して 1 回呼び出されること。

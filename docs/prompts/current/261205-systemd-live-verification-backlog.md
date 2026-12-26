@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-20 17:01:59 JST
+最終更新日時: 2026-12-26 23:04:01 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261205-systemd-live-verification-overview.md` (全体管理文書)、`261205-systemd-live-verification-design.md` (最終仕様)、`261205-systemd-live-verification-discussion.md` (検討用 Markdown)、`261205-systemd-live-verification-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
-下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。 継続案件 261220-lab-vm-verification (BL-002、BL-003、BL-004): `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-lightadr.md` (簡易 ADR)。
+下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。 継続案件 261220-lab-vm-verification (BL-002、BL-003、BL-004): `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-lightadr.md` (簡易 ADR)。、`261226-cplat-service-suspend-overview.md` (全体管理文書。未作成・削除あり)、`261226-cplat-service-suspend-design.md` (最終仕様)
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。
 -->
 
@@ -23,11 +23,11 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-001 | S7 の gdb のノンストップ モードによる確認の不成立 | 作業中摘出 | 中 | 未着手 |
-| BL-002 | S2 の start-limit-hit が systemd 239 で示されない | 作業中摘出 | 低 | 未着手 (systemd 252 でも同じ事象を確認済み。合否の指標の見直しは未着手) |
+| BL-001 | S7 の gdb のノンストップ モードによる確認の不成立 | 作業中摘出 | 中 | 対応済み (継続案件 261226-cplat-service-suspend) |
+| BL-002 | S2 の start-limit-hit が systemd 239 で示されない | 作業中摘出 | 低 | 対応済み (継続案件 261226-cplat-service-suspend) |
 | BL-003 | 実機でのサスペンドとシャットダウンの取り消しでのインヒビター ロックの確認 | 過去 backlog からの転記 | 低 | 対応済み (継続案件 261220-lab-vm-verification) |
 | BL-004 | Windows の SCM でのサービス基盤 API の実機確認 | 過去 backlog からの転記 | 中 | 完了 (継続案件 261220-lab-vm-verification) |
-| BL-005 | 長いサスペンドから戻った直後に、ウォッチドッグの期限切れでサービスが強制終了される | 継続案件での摘出 | 中 | 未着手 |
+| BL-005 | 長いサスペンドから戻った直後に、ウォッチドッグの期限切れでサービスが強制終了される | 継続案件での摘出 | 中 | 対応済み (継続案件 261226-cplat-service-suspend) |
 
 ## BL-001 S7 の gdb のノンストップ モードによる確認の不成立
 
@@ -53,6 +53,11 @@
 - **恒久対応案**: オール ストップ モードと `set scheduler-locking on` による方法を、S7 の確かめる方法として合意する別の案件を立て、参考の観察 (scratchpad の results.md の S7) を手順書の S7 に反映します。
 - SIGABRT の終了がコア ダンプとして記録されない件 (`DefaultLimitCORESoft=0`) は、最終仕様の「未確認の事項」のとおり、観察した事実として手順書に記録します。
 
+### 継続作業での経緯と対処
+
+- 2026-12-26: [261226-cplat-service-suspend](261226-cplat-service-suspend-overview.md) で検討を始めました。`gdb` を使わず、コールバックが戻らない確認用のサービスで確かめる方法を検討しています。
+- 2026-12-26: 「推奨される対応策」の `gdb` による方法は使わず、`on_reload` と `on_stop` が戻らない確認用のサービスで S7 を確かめる方法に改めました。30 秒の異常終了と 90 秒の強制終了の両方が合格しました。
+
 ## BL-002 S2 の start-limit-hit が systemd 239 で示されない
 
 ### 概要と問題点
@@ -74,6 +79,11 @@
 ### 推奨される対応策
 
 - **恒久対応案**: `start-limit-hit` が `Result` に出る systemd の版を一次資料で確かめ、239 では journal の `Start request repeated too quickly.` を指標にするなど、版ごとの判定の基準を合意して手順書を改めます。
+
+### 継続作業での経緯と対処
+
+- 2026-12-26: [261226-cplat-service-suspend](261226-cplat-service-suspend-overview.md) で検討を始めました。原因は systemd の版の違いではなく、手順書の期待の誤りでした。直前の起動の失敗が `Result` に残っている場合、systemd は `start-limit-hit` で上書きしません (v239、v252、v258 のソースで確認)。
+- 2026-12-26: S2 の合否は、起動の回数、journal の `Start request repeated too quickly.`、その後の起動の拒否で判定する手順に改めました。systemd 239 と 252 の両方で合格しました。
 
 ## BL-003 実機でのサスペンドとシャットダウンの取り消しでのインヒビター ロックの確認
 
@@ -143,3 +153,8 @@
 
 - **恒久対応案**: サスペンドの開始の通知 (`PrepareForSleep(true)`) を受けた時点で、`sd_notify()` の `WATCHDOG_USEC=` で期限を延ばし、終了の通知の後に元の期限へ戻して生存通知を送る案を、最初に検討します。`WATCHDOG_USEC=` を使える systemd の版と、開始の通知から復帰までの間に期限が過ぎないことを確かめます。対策しない場合は、制約として `service.h` と機能仕様に書きます。
 - **参考情報**: 継続案件の全体管理文書の「G4 実際のサスペンドとシャットダウンの取り消し」。see: https://www.freedesktop.org/software/systemd/man/latest/sd_notify.html
+
+### 継続作業での経緯と対処
+
+- 2026-12-26: [261226-cplat-service-suspend](261226-cplat-service-suspend-overview.md) で検討を始めました。
+- 2026-12-26: 休止の間だけウォッチドッグの期限を延ばし、復帰したら元に戻すようにしました。期限より長い休止の模擬 (S8) と実際の休止 (S9) で、サービスが終了されないことを確かめました。

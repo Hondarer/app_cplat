@@ -392,6 +392,24 @@ int cplat_internal_service_on_run_made_progress(uint32_t *seen_count)
 
 /* Doxygen コメントは、宣言に記載 */
 
+uint32_t cplat_internal_service_watchdog_next_stall_count(const uint32_t stall_count, const int monitoring,
+                                                          const int progressed)
+{
+    if ((monitoring == 0) || (progressed != 0))
+    {
+        return 0U;
+    }
+
+    if (stall_count >= CPLAT_SERVICE_WATCHDOG_STALL_LIMIT)
+    {
+        return CPLAT_SERVICE_WATCHDOG_STALL_LIMIT;
+    }
+
+    return stall_count + 1U;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 cplat_tracer *cplat_internal_service_get_tracer(void)
 {
     return s_tracer;

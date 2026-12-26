@@ -446,7 +446,6 @@ int cplat_session_process_start(const cplat_session_process_options *options, cp
 
     launch.token = options->token;
     launch.load_user_environment = ((options->flags & CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT) == 0U) ? 1 : 0;
-    launch.allow_token_fallback = 0;
     launch.desktop = (options->desktop != NULL) ? options->desktop : SESSION_WINDOWS_DEFAULT_DESKTOP;
     launch.session_env = NULL;
 

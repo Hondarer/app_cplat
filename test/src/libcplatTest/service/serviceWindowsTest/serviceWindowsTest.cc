@@ -23,6 +23,7 @@
     #include <cplat/service/service_internal.h>
     #include <cplat/service/service_session_users.h>
     #include "service_windows.inject.h"
+    #include "service_windows_watchdog.inject.h"
     #include "serviceWindowsTestSupport.h"
 
 using testing::_;
@@ -43,7 +44,23 @@ namespace
 bool g_status_lock_held = false;
 int g_reload_callback_count = 0;
 
-/** SetServiceStatus() に渡された状態、checkpoint、dwWaitHint、終了コードの記録。 */
+/** on_start の呼び出し回数。 */
+int g_start_callback_count = 0;
+
+/** on_run の中で行った、ウォッチドッグの進行の確認の結果。期限切れは 1。 */
+std::vector<int> g_watchdog_checks;
+
+/** RegSetValueExW() で保存されたウォッチドッグの期限 [ms] の記録。 */
+std::vector<DWORD> g_saved_watchdog_timeouts;
+
+/** レジストリの代役が返すキー。 */
+const HKEY k_fake_registry_key = reinterpret_cast<HKEY>(static_cast<uintptr_t>(0x5678));
+
+/** make_def() のサービスの、ウォッチドッグの期限を保存するキーのパスと値の名前。 */
+const wchar_t *const k_watchdog_key_path = L"SYSTEM\\CurrentControlSet\\Services\\test-win-svc\\Parameters";
+const wchar_t *const k_watchdog_value_name = L"CplatWatchdogTimeoutMilliseconds";
+
+/** SetServiceStatus() に渡された状態、checkpoint、dwWaitHint、終了コード、受け付ける通知の記録。 */
 struct ServiceStatusRecord
 {
     DWORD state;
@@ -51,6 +68,7 @@ struct ServiceStatusRecord
     DWORD wait_hint;
     DWORD win32_exit_code;
     DWORD service_specific_exit_code;
+    DWORD controls;
 };
 
 /** SetServiceStatus() の呼び出しを順に記録する。 */
@@ -94,6 +112,44 @@ extern "C"
         return 0;
     }
 
+    static int on_run_with_watchdog_checks(void *user_data)
+    {
+        (void)user_data;
+        for (int i = 0; i < 4; i++)
+        {
+            g_watchdog_checks.push_back(test_service_windows_watchdog_check());
+        }
+        (void)g_ctrl_handler(SERVICE_CONTROL_POWEREVENT, PBT_APMRESUMEAUTOMATIC, nullptr, nullptr);
+        for (int i = 0; i < 4; i++)
+        {
+            g_watchdog_checks.push_back(test_service_windows_watchdog_check());
+        }
+        (void)g_ctrl_handler(SERVICE_CONTROL_POWEREVENT, PBT_APMRESUMESUSPEND, nullptr, nullptr);
+        for (int i = 0; i < 5; i++)
+        {
+            g_watchdog_checks.push_back(test_service_windows_watchdog_check());
+        }
+        (void)g_ctrl_handler(SERVICE_CONTROL_STOP, 0, nullptr, nullptr);
+        for (int i = 0; i < 5; i++)
+        {
+            g_watchdog_checks.push_back(test_service_windows_watchdog_check());
+        }
+        return 0;
+    }
+
+    static int on_start_counts(void *user_data)
+    {
+        (void)user_data;
+        g_start_callback_count++;
+        return 0;
+    }
+
+    static void ignore_event(const cplat_service_event_info *info, void *user_data)
+    {
+        (void)info;
+        (void)user_data;
+    }
+
     static int on_start_fails(void *user_data)
     {
         (void)user_data;
@@ -113,9 +169,75 @@ extern "C"
     }
 }
 
+/** レジストリの読み書きを代役に置き換える。期限の値は存在しない状態とする。 */
+void replace_registry(NiceMock<Mock_windows> &mock_windows)
+{
+    g_saved_watchdog_timeouts.clear();
+    ON_CALL(mock_windows, RegCreateKeyExW(_, _, _, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(DoAll(SetArgPointee<10>(k_fake_registry_key), Return(ERROR_SUCCESS)));
+    ON_CALL(mock_windows, RegSetValueExW(_, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(
+            [](const char *, const int, const char *, HKEY, LPCWSTR, DWORD, DWORD, const BYTE *data,
+               DWORD data_size) -> LSTATUS
+            {
+                DWORD value = 0;
+                if (data_size == sizeof(value))
+                {
+                    std::memcpy(&value, data, sizeof(value));
+                }
+                g_saved_watchdog_timeouts.push_back(value);
+                return ERROR_SUCCESS;
+            }));
+    ON_CALL(mock_windows, RegCloseKey(_, _, _, _)).WillByDefault(Return(ERROR_SUCCESS));
+    ON_CALL(mock_windows, RegGetValueW(_, _, _, _, _, _, _, _, _, _)).WillByDefault(Return(ERROR_FILE_NOT_FOUND));
+}
+
+/** 保存されたウォッチドッグの期限を読み取れる状態とする。 */
+void set_saved_watchdog_timeout(NiceMock<Mock_windows> &mock_windows, const DWORD timeout_ms)
+{
+    ON_CALL(mock_windows, RegGetValueW(_, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke(
+            [timeout_ms](const char *, const int, const char *, HKEY, LPCWSTR, LPCWSTR, DWORD, LPDWORD, PVOID data,
+                         LPDWORD) -> LSTATUS
+            {
+                std::memcpy(data, &timeout_ms, sizeof(timeout_ms));
+                return ERROR_SUCCESS;
+            }));
+}
+
+/**
+ *  管理者権限で、サービスの登録に成功する状態とする。
+ *  SC_HANDLE はクライアント側の構造体を指すため、偽の値を CloseServiceHandle() へ渡すと不正なアクセスになる。
+ *  そのため、実在するサービスを状態の照会だけの権限で開いたハンドルを、登録したサービスの代わりに使う。
+ */
+void arrange_service_install(NiceMock<Mock_cplat> &mock_cplat, NiceMock<Mock_windows> &mock_windows)
+{
+    replace_registry(mock_windows);
+    ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+    ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
+        .WillByDefault(Invoke(
+            [](char *path, size_t size) -> int
+            {
+                (void)strncpy_s(path, size, "C:\\service-sample.exe", _TRUNCATE);
+                return CPLAT_OK;
+            }));
+    ON_CALL(mock_cplat, OpenSCManagerU(_, _, _))
+        .WillByDefault(Invoke([](const char *, const char *, DWORD) -> SC_HANDLE
+                              { return OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT); }));
+    ON_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillByDefault(Invoke([](SC_HANDLE scm, auto &&...) -> SC_HANDLE
+                              { return OpenServiceW(scm, L"EventLog", SERVICE_QUERY_STATUS); }));
+    ON_CALL(mock_cplat, ChangeServiceConfig2U(_, _, _)).WillByDefault(Return(TRUE));
+    ON_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, _, _, _)).WillByDefault(Return(TRUE));
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
+    ON_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+}
+
 void arrange_service_dispatch(NiceMock<Mock_cplat> &mock_cplat, NiceMock<Mock_windows> &mock_windows,
                               SERVICE_STATUS_HANDLE status_handle)
 {
+    replace_registry(mock_windows);
     g_status_records.clear();
     g_ctrl_handler = nullptr;
     ON_CALL(mock_cplat, cplat_local_lock_create(_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_create));
@@ -143,7 +265,8 @@ void arrange_service_dispatch(NiceMock<Mock_cplat> &mock_cplat, NiceMock<Mock_wi
             [](const char *, const int, const char *, SERVICE_STATUS_HANDLE, LPSERVICE_STATUS status) -> BOOL
             {
                 g_status_records.push_back({status->dwCurrentState, status->dwCheckPoint, status->dwWaitHint,
-                                            status->dwWin32ExitCode, status->dwServiceSpecificExitCode});
+                                            status->dwWin32ExitCode, status->dwServiceSpecificExitCode,
+                                            status->dwControlsAccepted});
                 return TRUE;
             }));
 }
@@ -332,6 +455,7 @@ TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
     DWORD preshutdown_timeout_ms = 0;
     DWORD restart_delay_ms = 0;
     DWORD action_count = 0;
+    replace_registry(mock_windows); // [状態] - レジストリの読み書きを代役に置き換える。
     /*
      * SC_HANDLE はクライアント側の構造体を指すため、偽の値を CloseServiceHandle() などへ渡すと不正なアクセスになる。
      * そのため、実在するサービスを状態の照会だけの権限で開いたハンドルを、登録したサービスの代わりに使う。
@@ -413,7 +537,9 @@ TEST(serviceWindowsTest, install_continues_when_description_setting_fails)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
     cplat_service_definition def = make_def();
+    replace_registry(mock_windows); // [状態] - レジストリの読み書きを代役に置き換える。
     /*
      * SC_HANDLE はクライアント側の構造体を指すため、偽の値を CloseServiceHandle() などへ渡すと不正なアクセスになる。
      * そのため、実在するサービスを状態の照会だけの権限で開いたハンドルを、登録したサービスの代わりに使う。
@@ -470,6 +596,283 @@ TEST(serviceWindowsTest, install_continues_when_description_setting_fails)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
+}
+
+// 登録で、ウォッチドッグの期限をミリ秒へ切り上げてサービスのキーへ保存することの確認
+TEST(serviceWindowsTest, install_saves_watchdog_timeout)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    cplat_service_definition def = make_def();
+    cplat_service_install_options options = {};
+    options.watchdog_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    options.watchdog_timeout.value = {1, 500000};      // [状態] - 期限を 1.0005 [s] とする設定を用意する。
+    arrange_service_install(mock_cplat, mock_windows); // [状態] - サービスの登録に成功する状態とする。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - RegCreateKeyExW() が、サービスの Parameters のキーと KEY_SET_VALUE を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - RegCreateKeyExW() から、代役のキーを設定して ERROR_SUCCESS を返す。
+    EXPECT_CALL(mock_windows, RegCreateKeyExW(_, _, _, HKEY_LOCAL_MACHINE, StrEq(k_watchdog_key_path), 0U, _,
+                                              REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, _, _, _))
+        .Times(2)
+        .WillRepeatedly(DoAll(SetArgPointee<10>(k_fake_registry_key), Return(ERROR_SUCCESS)));
+    // [Pre-Assert確認_正常系] - RegSetValueExW() が、期限の値の名前と REG_DWORD を指定して 2 回呼び出されること。
+    EXPECT_CALL(mock_windows,
+                RegSetValueExW(_, _, _, k_fake_registry_key, StrEq(k_watchdog_value_name), 0U, REG_DWORD, _, 4U))
+        .Times(2);
+    EXPECT_CALL(mock_windows, RegCloseKey(_, _, _, k_fake_registry_key))
+        .Times(2); // [Pre-Assert確認_正常系] - RegCloseKey() が 2 回呼び出されること。
+
+    // Act
+    int actual_default = cplat_service_install(&def, nullptr);    // [手順] - 既定の設定で登録する。
+    int actual_specified = cplat_service_install(&def, &options); // [手順] - 期限を指定して登録する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_default);   // [確認_正常系] - 既定の設定で登録に成功すること。
+    EXPECT_EQ(CPLAT_OK, actual_specified); // [確認_正常系] - 期限を指定した登録に成功すること。
+    // [確認_正常系] - 既定の 30000 [ms] と、切り上げた 1001 [ms] を保存すること。
+    EXPECT_EQ((std::vector<DWORD>{30000U, 1001U}), g_saved_watchdog_timeouts);
+}
+
+// ウォッチドッグを無効にした登録で、期限を保存しないことの確認
+TEST(serviceWindowsTest, install_does_not_save_disabled_watchdog)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    cplat_service_definition def = make_def();
+    cplat_service_install_options options = {};
+    options.watchdog_timeout.control = CPLAT_TIMESPAN_CONTROL_DISABLED; // [状態] - ウォッチドッグを無効とする。
+    arrange_service_install(mock_cplat, mock_windows);                  // [状態] - サービスの登録に成功する状態とする。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_windows, RegCreateKeyExW(_, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - RegCreateKeyExW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, RegSetValueExW(_, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - RegSetValueExW() が呼び出されないこと。
+
+    // Act
+    int actual_ret = cplat_service_install(&def, &options); // [手順] - cplat_service_install() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_install() の戻り値が CPLAT_OK であること。
+}
+
+// DWORD のミリ秒に収まらないウォッチドッグの期限を拒否し、サービスを登録しないことの確認
+TEST(serviceWindowsTest, install_rejects_watchdog_timeout_over_dword_milliseconds)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    cplat_service_definition def = make_def();
+    cplat_service_install_options options = {};
+    options.watchdog_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    // [状態] - UINT32_MAX [ms] を超える期限とする。
+    options.watchdog_timeout.value = {(int64_t)(UINT32_MAX / 1000U), 295000001};
+    arrange_service_install(mock_cplat, mock_windows); // [状態] - サービスの登録に成功する状態とする。
+
+    // Pre-Assert
+    EXPECT_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - CreateServiceU() が呼び出されないこと。
+
+    // Act
+    int actual_ret = cplat_service_install(&def, &options); // [手順] - cplat_service_install() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+    // [確認_異常系] - 期限を保存しないこと。
+    EXPECT_TRUE(g_saved_watchdog_timeouts.empty());
+}
+
+// ウォッチドッグの期限を保存できない場合に、WARNING を記録して登録を続けることの確認
+TEST(serviceWindowsTest, install_continues_when_watchdog_timeout_cannot_be_saved)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    cplat_service_definition def = make_def();
+    arrange_service_install(mock_cplat, mock_windows); // [状態] - サービスの登録に成功する状態とする。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - RegCreateKeyExW() が 2 回呼び出されること。
+    // [Pre-Assert手順] - 1 回目は ERROR_ACCESS_DENIED を返し、2 回目は代役のキーを設定して ERROR_SUCCESS を返す。
+    EXPECT_CALL(mock_windows, RegCreateKeyExW(_, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(Return(ERROR_ACCESS_DENIED))
+        .WillOnce(DoAll(SetArgPointee<10>(k_fake_registry_key), Return(ERROR_SUCCESS)));
+    // [Pre-Assert確認_異常系] - RegSetValueExW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - RegSetValueExW() から ERROR_NO_SYSTEM_RESOURCES を返す。
+    EXPECT_CALL(mock_windows, RegSetValueExW(_, _, _, _, _, _, _, _, _)).WillOnce(Return(ERROR_NO_SYSTEM_RESOURCES));
+    EXPECT_CALL(mock_windows, RegCloseKey(_, _, _, k_fake_registry_key))
+        .Times(1); // [Pre-Assert確認_異常系] - 作成したキーだけが閉じられること。
+    // [Pre-Assert確認_異常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(CPLAT_OK));
+    // [Pre-Assert確認_異常系] - エラー コード 5 (ERROR_ACCESS_DENIED) を含む WARNING が 1 回記録されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _,
+                                                   HasSubstr("ウォッチドッグの期限を保存できません (エラー コード: "
+                                                             "5)。止まったサービスの検出は無効です。")))
+        .WillOnce(Return(CPLAT_OK));
+    // [Pre-Assert確認_異常系] - エラー コード 1450 (ERROR_NO_SYSTEM_RESOURCES) を含む WARNING が 1 回記録されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _,
+                                                   HasSubstr("ウォッチドッグの期限を保存できません (エラー コード: "
+                                                             "1450)。止まったサービスの検出は無効です。")))
+        .WillOnce(Return(CPLAT_OK));
+
+    // Act
+    int actual_key_failure = cplat_service_install(&def, nullptr);   // [手順] - キーを作れない状態で登録する。
+    int actual_value_failure = cplat_service_install(&def, nullptr); // [手順] - 値を書き込めない状態で登録する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_key_failure);   // [確認_異常系] - キーを作れない場合も CPLAT_OK を返すこと。
+    EXPECT_EQ(CPLAT_OK, actual_value_failure); // [確認_異常系] - 値を書き込めない場合も CPLAT_OK を返すこと。
+}
+
+// on_event の有無と監視の有無の組み合わせごとに、受け付ける通知が正しいことの確認
+TEST(serviceWindowsTest, accepted_controls_depend_on_event_callback_and_watchdog)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x80));
+    const DWORD basic_controls = SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN;
+    const DWORD event_controls =
+        basic_controls | SERVICE_ACCEPT_POWEREVENT | SERVICE_ACCEPT_SESSIONCHANGE | SERVICE_ACCEPT_PRESHUTDOWN;
+    std::vector<DWORD> actual_controls;
+    std::vector<int> actual_results;
+    arrange_service_dispatch(mock_cplat, mock_windows,
+                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // Pre-Assert
+
+    // Act
+    for (int with_watchdog = 0; with_watchdog <= 1; with_watchdog++)
+    {
+        if (with_watchdog != 0)
+        {
+            set_saved_watchdog_timeout(mock_windows, 30000U);
+        }
+
+        for (int with_event = 0; with_event <= 1; with_event++)
+        {
+            cplat_service_definition def = make_def();
+            int exit_code = -1;
+            def.on_event = (with_event != 0) ? ignore_event : nullptr;
+            g_status_records.clear();
+            // [手順] - 監視の有無と on_event の有無を変えて、cplat_service_run() を呼び出す。
+            actual_results.push_back(cplat_service_run(&def, &exit_code));
+            actual_controls.push_back((g_status_records.size() >= 2U) ? g_status_records[1].controls : 0U);
+        }
+    }
+
+    // Assert
+    // [確認_正常系] - すべての組み合わせで cplat_service_run() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ((std::vector<int>{CPLAT_OK, CPLAT_OK, CPLAT_OK, CPLAT_OK}), actual_results);
+    // [確認_正常系] - 監視も on_event もない場合は、停止とシャットダウンだけを受け付けること。
+    EXPECT_EQ(basic_controls, actual_controls[0]);
+    // [確認_正常系] - 監視がなく on_event がある場合は、電源、セッション、PRESHUTDOWN も受け付けること。
+    EXPECT_EQ(event_controls, actual_controls[1]);
+    // [確認_正常系] - 監視があり on_event がない場合は、電源の通知だけを加えて受け付けること。
+    EXPECT_EQ(basic_controls | SERVICE_ACCEPT_POWEREVENT, actual_controls[2]);
+    // [確認_正常系] - 監視も on_event もある場合は、on_event がある場合と同じ通知を受け付けること。
+    EXPECT_EQ(event_controls, actual_controls[3]);
+}
+
+// 実行中の報告、復帰の通知、停止の要求が、ウォッチドッグの監視に反映されることの確認
+TEST(serviceWindowsTest, watchdog_follows_running_resume_and_stop)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x82));
+    cplat_service_definition def = make_def();
+    // [状態] - on_run の中で、進行の確認、復帰の通知、停止の要求を順に行う。
+    def.on_run = on_run_with_watchdog_checks;
+    int exit_code = -1;
+    g_watchdog_checks.clear();
+    arrange_service_dispatch(mock_cplat, mock_windows,
+                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    // [状態] - 監視のスレッドがテストの間に確認を行わない、長い期限とする。
+    set_saved_watchdog_timeout(mock_windows, 4000000U);
+
+    // Pre-Assert
+
+    // Act
+    int actual_ret = cplat_service_run(&def, &exit_code); // [手順] - cplat_service_run() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_run() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 2 種類の復帰の通知のどちらでも数え直し、その後の続けて 4 回目の確認だけが期限切れになり、
+    //                停止の要求の後は期限切れにならないこと。
+    EXPECT_EQ((std::vector<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0}), g_watchdog_checks);
+}
+
+// 保存されたウォッチドッグの期限を読み取れない場合に、on_start を呼ばずにサービスを終了することの確認
+TEST(serviceWindowsTest, run_fails_when_watchdog_timeout_is_invalid)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x81));
+    cplat_service_definition def = make_def();
+    def.on_start = on_start_counts;
+    int exit_code = -1;
+    g_start_callback_count = 0;
+    arrange_service_dispatch(mock_cplat, mock_windows,
+                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - RegGetValueW() が、サービスの Parameters のキー、期限の値の名前、REG_DWORD の制限を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - 1 回目は 0 を設定して ERROR_SUCCESS、2 回目は ERROR_UNSUPPORTED_TYPE、3 回目は ERROR_ACCESS_DENIED を返す。
+    EXPECT_CALL(mock_windows, RegGetValueW(_, _, _, HKEY_LOCAL_MACHINE, StrEq(k_watchdog_key_path),
+                                           StrEq(k_watchdog_value_name), RRF_RT_REG_DWORD, _, _, _))
+        .WillOnce(Invoke(
+            [](const char *, const int, const char *, HKEY, LPCWSTR, LPCWSTR, DWORD, LPDWORD, PVOID data,
+               LPDWORD) -> LSTATUS
+            {
+                std::memset(data, 0, sizeof(DWORD));
+                return ERROR_SUCCESS;
+            }))
+        .WillOnce(Return(ERROR_UNSUPPORTED_TYPE))
+        .WillOnce(Return(ERROR_ACCESS_DENIED));
+    EXPECT_CALL(mock_cplat, cplat_thread_create(_, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - 監視のスレッドを作らないこと。
+    // [Pre-Assert確認_異常系] - cplat_tracer_write_with_source() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).Times(AnyNumber());
+    // [Pre-Assert確認_異常系] - 期限の値が正しくない旨の ERROR が 2 回記録されること。
+    EXPECT_CALL(mock_cplat, cplat_tracer_write_with_source(_, CPLAT_TRACE_LEVEL_ERROR, _, _, _,
+                                                           HasSubstr("ウォッチドッグの期限の値が正しくありません。")))
+        .Times(2);
+    // [Pre-Assert確認_異常系] - 期限を読み取れない旨の ERROR が、エラー コード 5 で 1 回記録されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat,
+                cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _,
+                                       HasSubstr("ウォッチドッグの期限を読み取れません (エラー コード: 5)。")))
+        .WillOnce(Return(CPLAT_OK));
+
+    // Act
+    int actual_zero = cplat_service_run(&def, &exit_code);    // [手順] - 期限の値が 0 の状態で実行する。
+    int actual_type = cplat_service_run(&def, &exit_code);    // [手順] - 値の型が誤っている状態で実行する。
+    int actual_failure = cplat_service_run(&def, &exit_code); // [手順] - 読み取りに失敗する状態で実行する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_zero);    // [確認_異常系] - 値が 0 の場合に CPLAT_ERR_UNKNOWN を返すこと。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_type);    // [確認_異常系] - 型の誤りで CPLAT_ERR_UNKNOWN を返すこと。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_failure); // [確認_異常系] - 読み取りの失敗で CPLAT_ERR_UNKNOWN を返すこと。
+    EXPECT_EQ(0, g_start_callback_count);         // [確認_異常系] - on_start を呼び出さないこと。
+    ASSERT_EQ(6U, g_status_records.size());       // [確認_異常系] - 状態を 2 件ずつ報告すること。
+    for (size_t i = 0U; i < g_status_records.size(); i += 2U)
+    {
+        // [確認_異常系] - 1 件目の状態が SERVICE_START_PENDING であること。
+        EXPECT_EQ(static_cast<DWORD>(SERVICE_START_PENDING), g_status_records[i].state);
+        // [確認_異常系] - 2 件目の状態が SERVICE_STOPPED であること。
+        EXPECT_EQ(static_cast<DWORD>(SERVICE_STOPPED), g_status_records[i + 1U].state);
+        // [確認_異常系] - 2 件目が、サービス固有のエラーを報告すること。
+        EXPECT_EQ(static_cast<DWORD>(ERROR_SERVICE_SPECIFIC_ERROR), g_status_records[i + 1U].win32_exit_code);
+    }
 }
 
 // StartServiceCtrlDispatcherU 失敗時に CPLAT_ERR_UNKNOWN を返すことの確認

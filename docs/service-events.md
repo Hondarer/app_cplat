@@ -78,14 +78,14 @@ Table: セッションのイベントの付加情報
 ### ログオフのユーザーの扱い
 
 ログオフのイベントの `user` は、ログオンの時点 (またはサービスの開始の時点) に記録した値です。  
-ログオフの通知を受けた時点で OS からユーザーを得られるかどうかは、実機で未確認です。そのため、ログオフの時点には OS へ問い合わせた値を前提にしません。  
+ログオフの通知の時点では、Windows では OS から得るユーザー名が空で、Linux でもセッションのユーザーを取得できません。そのため、OS へ問い合わせた値ではなく、記録した値を使います。  
 記録がない場合と、ユーザーが不明な場合は、`kind` が `CPLAT_ACCOUNT_KIND_NONE` です。  
 記録は、サービスの開始の時点にユーザーのいるセッションから作り、ログオンのたびに更新し、ログオフの配送の後に除きます。
 
 ### Linux のロックの制約
 
 Linux のセッションのイベントは、systemd-logind のシグナル (`SessionNew`、`SessionRemoved`) と、セッションの `PropertiesChanged` (`Active`、`LockedHint`) から作ります。  
-WSL では、`SessionNew`、`SessionRemoved`、および `LockedHint` の `PropertiesChanged` が出ることを確認済みです。`Active` の `PropertiesChanged` と、`SessionRemoved` の時点でユーザーを得られるかどうかは、未確認です。
+`Active` の変化の通知 (`PropertiesChanged`) も届きます。`SessionRemoved` の時点では、セッションのユーザーを取得できません。
 
 ロックとロック解除は、デスクトップ環境が logind へロックの状態 (`LockedHint`) を伝えた場合だけ届きます。  
 伝えない環境では、画面をロックしても `CPLAT_SERVICE_EVENT_SESSION_LOCK` と `CPLAT_SERVICE_EVENT_SESSION_UNLOCK` は届きません。
@@ -101,7 +101,79 @@ WSL では、`SessionNew`、`SessionRemoved`、および `LockedHint` の `Prope
 - `on_start` の成功後から `on_run` が戻るまでの間に呼び出しを開始します。開始済みの呼び出しは `on_stop` と並行実行中の場合があります。
 - 動作段階の確認・更新と OS 通知は同一の通知ロック内で直列化し、停止中遷移後の `READY=1`・`RELOADING=1`・`WATCHDOG=1`・`SERVICE_RUNNING` を抑止します。`on_event`、`on_reload`、トレース出力は通知ロック外で実行します。
 
-## Linux 固有の動作と watchdog・動的 join 上限
+## ウォッチドッグ
+
+ウォッチドッグが有効なサービスでは、`on_run` の進行を期限まで確認できない場合に、サービスを異常終了させます。  
+既定の期限は 30 秒です。`cplat_service_install_options.watchdog_timeout` で変更または無効にできます。  
+期限は、登録するときに決まります。変える場合は、サービスを登録し直してください。
+
+### 進行の条件
+
+`on_run` は、`cplat_service_wait_for_stop()` から戻った後、期限の半分より短い時間で、次の `cplat_service_wait_for_stop()` を呼びます。既定の期限では 15 秒未満です。`on_run` の開始から最初の呼び出しまでも同じです。  
+時間のかかる処理では、途中で時間幅 0 の `cplat_service_wait_for_stop()` を呼びます。`cplat_service_stop_requested()` は、進行として数えません。
+
+Table: ウォッチドッグの動作
+
+| 項目 | Linux | Windows |
+|---|---|---|
+| 進行を確かめる間隔 | 期限の 1/4 | 期限の 1/4 |
+| 終了させるもの | systemd (`SIGABRT`) | cplat (`RaiseFailFastException()` によるプロセスの異常終了) |
+| 止まってから終了までの時間 | 期限の約 1.0 倍から 1.25 倍 | 期限の約 1.0 倍から 1.25 倍 |
+| 終了の後の再起動 | 登録のときの設定に従う (既定は 5 秒後) | 同左 |
+| 監視する期間 | 起動の完了から、停止の開始まで | 同左 |
+| 休止していた時間 | 期限に数えない | 期限に数えない |
+| `cplat_service_run_console()` | 監視しない | 監視しない |
+| 戻らない `on_event` と `on_reload` | 期限切れになる | 検出しない |
+
+- `disable_auto_restart` を指定したサービスは、異常終了した後、止まったままになります。
+- サービスが自分で `cplat_service_request_stop()` を呼んだ後、`on_run` が期限まで戻らない場合も、異常終了させます。
+
+### 休止の扱い (Linux)
+
+ウォッチドッグが有効なサービスは、`on_event` を登録していなくても、logind の休止の通知 (`PrepareForSleep`) を受け取り、休止の遅延のロックを取得します。  
+休止の開始の通知を受けると、`WATCHDOG_USEC=` を送信して期限を約 100 年に延ばしてから、`on_event` を呼びます。休止の終了の通知を受けると、期限を元の値に戻します。  
+`on_event` を登録していないサービスも、開始のときに logind の応答を待ちます。logind が応答しない場合は、開始が最大で約 10 秒遅れます。
+
+次の場合は、休止からの復帰の直後に終了される可能性が残ります。
+
+- コンテナーなど、logind に接続できない環境で動かす場合
+- logind から遅延のロックを取得できず、期限を延ばす前に休止が始まった場合
+- `on_event` または `on_reload` が長く戻らず、休止の開始の通知を処理できない場合
+- サービスの開始中または停止中に休止した場合。この間の期限 (`TimeoutStartSec=`、`TimeoutStopSec=`) は、ウォッチドッグとは別の期限です
+
+休止の間に logind が異常終了し、終了の通知が届かない場合は、次の休止の終了またはサービスの再起動まで、期限が延びたままになります。
+
+### 期限の保存と監視 (Windows)
+
+`cplat_service_install()` は、期限をサービスのレジストリ キーに保存します。SCM には、期限を登録する項目がないためです。
+
+```text
+HKLM\SYSTEM\CurrentControlSet\Services\<サービス名>\Parameters
+    CplatWatchdogTimeoutMilliseconds  REG_DWORD  30000
+```
+
+Table: サービスの開始のときに保存されている値と動作
+
+| 保存された値 | 動作 |
+|---|---|
+| 1 以上 | その期限で監視します。 |
+| なし | 監視しません。ウォッチドッグを無効にして登録したサービスと、期限を保存せずに登録したサービスが該当します。 |
+| 0、`REG_DWORD` 以外、読み取りの失敗 | ERROR を記録し、`on_start` を呼ばずに終了します。 |
+
+- `DWORD` のミリ秒に収まらない期限 (約 49.7 日を超える値) は、登録のときに `CPLAT_ERR_INVALID_ARGUMENT` で拒否します。
+- 期限の保存に失敗した場合は、WARNING を記録し、登録を続けます。このサービスは監視しません。
+- 監視のスレッドは、進行のない確認が続けて 4 回になると期限切れとします。時刻の差ではなく回数で数えるため、休止の長さだけでは期限切れになりません。
+- 休止からの復帰の通知 (`PBT_APMRESUMEAUTOMATIC`、`PBT_APMRESUMESUSPEND`) を受けると、回数を数え直します。このため、監視するサービスは、`on_event` を登録していなくても電源の通知を受け付けます。
+- 初めて進行のない確認が起きたときに WARNING を、期限切れのときに ERROR を記録します。`on_run` がトレースのロックを持ったまま止まった場合に備え、記録は別のスレッドで行い、1 秒以内に終わらなくてもプロセスを終了させます。
+- 監視と記録のスレッドは、`on_stop` が終わった後、SCM へ停止を報告する前に終了させます。30 秒以内に終わらない場合は、プロセスを異常終了させます。
+
+### モダン スタンバイの制限 (Windows)
+
+モダン スタンバイは、画面を消した低電力の状態で、プロセスを少しだけ動かし続ける Windows の休止の方式です。  
+この間、OS がサービスの実行を抑えるため、長い処理をしているサービスを、誤って終了させる可能性があります。避ける場合は、期限を長くするか、ウォッチドッグを無効にしてください。  
+モダン スタンバイでの動作と、復帰の通知がサービスに届くかどうかは、実機で未確認です。
+
+## Linux 固有の動作と動的 join 上限
 
 - `cplat_service_prepare_run()` はスレッド生成前・トレーサー開始前に呼び出し、`SIGHUP` をブロックします。
 - `cplat_service_install()` の既定オプション (`options == NULL` または `{0}`) は、`ExecStart=<exe> run`、`StartLimitIntervalSec=60`、`StartLimitBurst=5`、`Restart=on-failure`、`RestartSec=5`、`WatchdogSec=30`、`OOMScoreAdjust=-1000` (および systemd 248 以降で `ManagedOOMPreference=omit`) を生成します。
@@ -116,5 +188,5 @@ Table: `cplat` サービス機能の自動再起動の対応状況
 
 | 観点 | Linux | Windows |
 |---|---|---|
-| 異常終了時の自動再起動 | `disable_auto_restart == 0` のとき `Restart=on-failure` / `RestartSec=<遅延>`、`StartLimitIntervalSec=<期間>` / `StartLimitBurst=<回数>` を出力します。 | `disable_auto_restart == 0` のとき `SERVICE_CONFIG_FAILURE_ACTIONS` (`SC_ACTION_RESTART`、遅延をミリ秒へ切り上げ) と `SERVICE_CONFIG_FAILURE_ACTIONS_FLAG` (`fFailureActionsOnNonCrashFailures = TRUE`) を設定します。 |
+| 異常終了時 (ウォッチドッグの期限切れを含む) の自動再起動 | `disable_auto_restart == 0` のとき `Restart=on-failure` / `RestartSec=<遅延>`、`StartLimitIntervalSec=<期間>` / `StartLimitBurst=<回数>` を出力します。 | `disable_auto_restart == 0` のとき `SERVICE_CONFIG_FAILURE_ACTIONS` (`SC_ACTION_RESTART`、遅延をミリ秒へ切り上げ) と `SERVICE_CONFIG_FAILURE_ACTIONS_FLAG` (`fFailureActionsOnNonCrashFailures = TRUE`) を設定します。 |
 | 無効化 | `cplat_service_install_options.disable_auto_restart != 0` | `cplat_service_install_options.disable_auto_restart != 0` |

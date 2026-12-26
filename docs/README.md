@@ -131,6 +131,7 @@ cplat が前提とする環境と、アプリケーションへの制約は、[c
 - [表示言語の取得の設計](proposals/ui-language-design.md)
 - [アカウントとセッションの実機検証手順](account-session-manual-verification.md)
 - [systemd のサービスの実機検証手順](service-systemd-manual-verification.md)
+- [Windows のサービスの実機検証手順](service-windows-manual-verification.md)
 - [プロセス間通信の実機検証手順](ipc-manual-verification.md)
 
 ## 文書一覧

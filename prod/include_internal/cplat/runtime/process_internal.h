@@ -53,9 +53,9 @@ extern "C"
     {
         const cplat_account_token *token; /**< 起動先のユーザーのトークン。NULL は現在のユーザー。 */
         int load_user_environment;        /**< 0 以外: 起動先のユーザーのプロファイルと環境変数を用意する。 */
-        int allow_token_fallback; /**< Windows: 0 以外なら、特権不足のときに CreateProcessWithTokenW へ切り替える。 */
-        const char *desktop;      /**< Windows: STARTUPINFO の lpDesktop (UTF-8)。NULL は指定しない。 */
-        char *const *session_env; /**< Linux: 加える環境変数 (KEY=VALUE、NULL 終端)。NULL 可。 */
+        int unused;                       /**< 8 [byte] アラインメント用の明示パディングです。値は参照しません。 */
+        const char *desktop;              /**< Windows: STARTUPINFO の lpDesktop (UTF-8)。NULL は指定しない。 */
+        char *const *session_env;         /**< Linux: 加える環境変数 (KEY=VALUE、NULL 終端)。NULL 可。 */
     } cplat_internal_process_launch;
 
     /**
@@ -71,8 +71,7 @@ extern "C"
      *  Linux で `launch->token` を指定した場合は、子プロセスが `setgroups()`、`setresgid()`、`setresuid()` の順に
      *  ID を切り替えます。\n
      *  Windows で `launch->token` を指定した場合は、`CreateProcessAsUserW` で起動します。
-     *  `launch->allow_token_fallback` が 0 以外で、`ERROR_PRIVILEGE_NOT_HELD` で失敗した場合だけ、
-     *  `CreateProcessWithTokenW` で起動し直します。\n
+     *  呼び出し元に必要な特権がない場合は、@ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
      *  結果コードと詳細の対応は、トークンを指定した経路の OS の呼び出しの失敗では OS のエラーの既定の対応に
      *  従います。トークンを指定しない経路の失敗の結果コードは、変更の前と同じです。
      */

@@ -581,6 +581,36 @@ TEST_F(serviceTest, stop_abstraction_handles_timeout_request_and_progress)
     EXPECT_EQ(1, actual_req); // [確認_正常系] - cplat_service_stop_requested() の戻り値が 1 であること。
 }
 
+// 監視する期間に進行のない確認だけを数え、進行があった場合と監視しない期間では 0 に戻すことの確認
+TEST_F(serviceTest, watchdog_stall_count_increases_only_without_progress_while_monitoring)
+{
+    // Arrange
+    std::vector<uint32_t> counts;
+    uint32_t count = 0U;
+
+    // Pre-Assert
+
+    // Act
+    for (int i = 0; i < 5; i++)
+    {
+        count = cplat_internal_service_watchdog_next_stall_count(
+            count, 1, 0); // [手順] - 監視する期間で、進行のない確認を 5 回続ける。
+        counts.push_back(count);
+    }
+    uint32_t after_progress = cplat_internal_service_watchdog_next_stall_count(
+        3U, 1, 1); // [手順] - 進行のない確認が 3 回続いた後に、進行のある確認を行う。
+    uint32_t outside_monitoring = cplat_internal_service_watchdog_next_stall_count(
+        3U, 0, 0); // [手順] - 進行のない確認が 3 回続いた後に、監視しない期間で確認を行う。
+
+    // Assert
+    // [確認_正常系] - 回数が 1 ずつ増え、期限切れとする 4 回で止まること。
+    EXPECT_EQ((std::vector<uint32_t>{1U, 2U, 3U, 4U, 4U}), counts);
+    // [確認_正常系] - 期限切れとする回数が 4 であること。
+    EXPECT_EQ(4U, CPLAT_SERVICE_WATCHDOG_STALL_LIMIT);
+    EXPECT_EQ(0U, after_progress);     // [確認_正常系] - 進行があると 0 に戻ること。
+    EXPECT_EQ(0U, outside_monitoring); // [確認_正常系] - 監視しない期間では 0 に戻ること。
+}
+
 // 停止要求の待機に失敗した場合に、ERROR トレースを出してエラー コードを返し停止要求状態を変えないことの確認
 TEST_F(serviceTest, wait_for_stop_returns_error_when_wait_fails)
 {

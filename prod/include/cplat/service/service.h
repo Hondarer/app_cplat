@@ -90,19 +90,45 @@ extern "C"
      *  0 以外を返しても、後始末のため `on_stop` が呼ばれます。\n
      *  失敗値は 1 から 125 の範囲 (3 を除く) を推奨します。
      *
-     *  @par            Linux の watchdog との関係
-     *  systemd が watchdog を要求している場合 (unit の `WatchdogSec=`) は、本関数の進行を
-     *  watchdog 通知へ結び付けます。\n
-     *  サービス層は、本関数が cplat_service_wait_for_stop() で待機している間、および
-     *  cplat_service_wait_for_stop() の呼び出しを続けている間だけ `WATCHDOG=1` を送信します。\n
-     *  cplat_service_wait_for_stop() から戻った後は、watchdog 期限の半分より短い時間で
-     *  次の cplat_service_wait_for_stop() を呼び出してください
-     *  (既定の `WatchdogSec=30` の場合は 15 [s] 未満)。
+     *  @par            ウォッチドッグとの関係
+     *  ウォッチドッグが有効な場合 (既定) は、本関数の進行を期限
+     *  (@ref cplat_service_install_options の `watchdog_timeout`、既定 30 [s]) まで確認できないと、
+     *  サービスを異常終了させます。\n
+     *  本関数が cplat_service_wait_for_stop() で待機している間、および
+     *  cplat_service_wait_for_stop() の呼び出しを続けている間を、進行しているとみなします。\n
+     *  cplat_service_wait_for_stop() から戻った後は、期限の半分より短い時間で
+     *  次の cplat_service_wait_for_stop() を呼び出してください (既定の期限では 15 [s] 未満)。
      *  本関数の開始から最初の呼び出しまでも同様です。\n
+     *  時間のかかる処理では、途中で時間幅 0 の cplat_service_wait_for_stop() を呼び出してください。
+     *  cplat_service_stop_requested() は、進行として数えません。\n
      *  cplat_service_wait_for_stop() は本関数を実行しているスレッドから呼び出してください。\n
-     *  期限内に呼ばない場合は、systemd がサービスを失敗として `SIGABRT` で終了させ、
-     *  `Restart=on-failure` により再起動します。\n
-     *  Windows の SCM には同等の仕組みがないため、この条件は Linux だけに適用します。
+     *  監視するのは、OS へ起動の完了を通知してから、停止が始まるまでです。
+     *  cplat_service_request_stop() を呼び出した後も、本関数が戻るまでは監視を続けます。
+     *  cplat_service_run_console() で実行した場合は監視しません。
+     *
+     *  Table: 期限まで進行がない場合の動作
+     *
+     *  | 項目 | Linux | Windows |
+     *  | --- | --- | --- |
+     *  | 終了の方法 | systemd が `SIGABRT` で終了させます。 | cplat が ERROR を記録し、`RaiseFailFastException()` でプロセスを異常終了させます。 |
+     *  | 終了までの時間 | 期限の約 1.0 倍から 1.25 倍 | 期限の約 1.0 倍から 1.25 倍 |
+     *  | 終了の後の再起動 | 自動再起動の設定に従います。 | 自動再起動の設定に従います。 |
+     *  | 戻らない @ref cplat_service_on_event_fn と @ref cplat_service_on_reload_fn | 期限切れになります。 | 検出しません。 |
+     *
+     *  @par            休止とウォッチドッグ
+     *  OS が休止していた時間は期限に数えず、復帰した後に期限の全長を数え直します。\n
+     *  Linux では、次の場合に、休止からの復帰の直後に終了される可能性が残ります。
+     *  - コンテナーなど、systemd-logind に接続できない環境で動かす場合
+     *  - 休止の遅延のロックを logind から取得できず、期限を延ばす前に休止が始まった場合
+     *  - @ref cplat_service_on_event_fn または @ref cplat_service_on_reload_fn が長く戻らず、
+     *    休止の開始の通知を処理できない場合
+     *  - サービスの開始中または停止中に休止した場合
+     *
+     *  Windows のモダン スタンバイ (画面を消した低電力の状態で、プロセスを少しだけ動かし続ける休止の方式) では、
+     *  OS がサービスの実行を抑えるため、長い処理をしているサービスを誤って終了させる可能性があります。
+     *  避ける場合は、期限を長くするか、ウォッチドッグを無効にしてください。
+     *  モダン スタンバイでの動作と、復帰の通知がサービスに届くかどうかは、実機で未確認です。\n
+     *  see: https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/modern-standby
      *
      *  @param[in]      user_data   @ref cplat_service_definition に登録した任意ポインター。
      *  @return         成功時は 0、失敗時は 0 以外を返します。
@@ -265,7 +291,7 @@ extern "C"
         uint32_t
             _pad_watchdog_align8; /**< watchdog_timeout を 8 [byte] 境界に揃える明示パディングです。値は参照しません。 */
         cplat_timespan_setting
-            watchdog_timeout; /**< Linux: 生存通知の期限 (既定 30 [s])。無効は WatchdogSec= なし。時間幅 0 は指定不可。 */
+            watchdog_timeout; /**< on_run の進行がない場合に、サービスを異常終了させるまでの期限 (既定 30 [s])。無効も指定可。時間幅 0 は指定不可。 */
         cplat_timespan_setting
             preshutdown_timeout;    /**< Windows: PRESHUTDOWN 猶予 (既定 30 [s])。時間幅 0 と無効は指定不可。 */
         int disable_auto_restart;   /**< 0: 自動再起動あり (既定) / 非 0: 自動再起動なし。 */
@@ -314,7 +340,12 @@ extern "C"
      *  `start_limit_interval` に対して `((burst - 1) * restart_delay) >= start_limit_interval`
      *  が成り立つとき、または乗算の結果を表せないときは @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
      *  反映する時間幅が OS の単位 (Linux はマイクロ秒の符号なし 64 ビット、Windows はミリ秒の `DWORD`) で
-     *  表せない場合も @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  表せない場合も @ref CPLAT_ERR_INVALID_ARGUMENT を返します。Windows では、`watchdog_timeout` に
+     *  約 49.7 日を超える時間幅を指定した場合も該当します。\n
+     *  ウォッチドッグの期限は、登録するときに決まります。変える場合は、サービスを登録し直してください。\n
+     *  Windows では、期限をサービスのレジストリ キーの `Parameters` に保存します。保存に失敗した場合は、
+     *  WARNING を記録し、ウォッチドッグが無効のサービスとして登録して @ref CPLAT_OK を返します。
+     *  期限が保存されていないサービスは監視しません。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。
@@ -350,6 +381,8 @@ extern "C"
      *  Linux では `Type=notify` として常駐し、イベント監視スレッドを起動します。
      *  イベント監視スレッドの必須初期化に失敗した場合は `on_start` を呼ばず @ref CPLAT_ERR_UNKNOWN を返します。\n
      *  Windows では `StartServiceCtrlDispatcherU` で SCM ディスパッチャーへ接続します。
+     *  登録のときに保存したウォッチドッグの期限が正しくない場合、期限を読み取れない場合、または監視のスレッドを
+     *  作れない場合は、`on_start` を呼ばずにサービスを終了し、@ref CPLAT_ERR_UNKNOWN を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフではありません。
@@ -385,16 +418,26 @@ extern "C"
      *                  不正な時間幅または未初期化状態での呼び出しは @ref CPLAT_ERR_INVALID_ARGUMENT 、
      *                  期限計算の範囲超過は @ref CPLAT_ERR_OUT_OF_RANGE 、条件変数待機の失敗は対応する結果コードを返します。
      *
-     *  入口と出口で `on_run` の進行カウンターを更新します (Linux の watchdog 判定に使用)。
+     *  入口と出口で `on_run` の進行カウンターを更新します (ウォッチドッグの判定に使用)。
+     *  時間幅 0 の呼び出しも、進行として数えます。\n
+     *  @p timeout には、OS が休止として時計を止めた時間を含めません。時計を止めない休止では、
+     *  復帰の直後に @ref CPLAT_ERR_TIMEOUT を返すことがあります。
      *
      *  @par            使用例
      *  @code{.c}
      *  static int on_run(void *user_data)
      *  {
+     *      cplat_timespan interval;
+     *
      *      (void)user_data;
-     *      while (cplat_service_wait_for_stop(cplat_timespan_infinity()) == CPLAT_ERR_TIMEOUT)
+     *      if (cplat_timespan_from_seconds(1, &interval) != CPLAT_OK)
      *      {
-     *          // 周期処理
+     *          return 1;
+     *      }
+     *
+     *      while (cplat_service_wait_for_stop(interval) == CPLAT_ERR_TIMEOUT)
+     *      {
+     *          // 周期処理 (ウォッチドッグの期限の半分より短い時間で戻る)
      *      }
      *      return 0;
      *  }

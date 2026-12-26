@@ -71,6 +71,8 @@ TEST_F(serviceLinuxTest, watchdog_adjusts_join_timeout_dynamically)
     // [状態] - 停止処理の初期化をする。
     // [状態確認] - cplat_internal_service_stop_init() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init());
+    ON_CALL(mock_systemd, sd_bus_open_system(_, _, _, _))
+        .WillByDefault(Return(-ENOENT)); // [状態] - D-Bus に接続できない状態とする。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - sd_watchdog_enabled() が 2 回呼び出されること。

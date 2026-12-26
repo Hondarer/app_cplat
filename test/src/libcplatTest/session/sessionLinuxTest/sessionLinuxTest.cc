@@ -1148,8 +1148,7 @@ TEST(sessionLinuxTest, process_start_passes_launch_and_returns_process_when_succ
     EXPECT_EQ(static_cast<const cplat_account_token *>(&token), g_launch.launch.token);
     // [確認_正常系] - launch.load_user_environment が 1 であること。
     EXPECT_EQ(1, g_launch.launch.load_user_environment);
-    EXPECT_EQ(0, g_launch.launch.allow_token_fallback); // [確認_正常系] - launch.allow_token_fallback が 0 であること。
-    EXPECT_EQ(nullptr, g_launch.launch.desktop);        // [確認_正常系] - launch.desktop が NULL であること。
+    EXPECT_EQ(nullptr, g_launch.launch.desktop); // [確認_正常系] - launch.desktop が NULL であること。
     // [確認_正常系] - launch.session_env がトークンの配列であること。
     EXPECT_EQ(static_cast<char *const *>(session_env), g_launch.launch.session_env);
     EXPECT_EQ(nullptr, g_launch.process_out_on_entry); // [確認_正常系] - 代役の呼び出し時点で出力先が NULL であること。
@@ -1184,7 +1183,6 @@ TEST(sessionLinuxTest, process_start_disables_user_environment_when_flag_is_set)
     EXPECT_EQ(nullptr, g_launch.launch.session_env); // [確認_正常系] - launch.session_env が NULL であること。
     // [確認_正常系] - launch.token がオプションのトークンであること。
     EXPECT_EQ(static_cast<const cplat_account_token *>(&token), g_launch.launch.token);
-    EXPECT_EQ(0, g_launch.launch.allow_token_fallback); // [確認_正常系] - launch.allow_token_fallback が 0 であること。
 }
 
 // トークンが session_env を持たない場合に、launch.session_env が NULL になることの確認

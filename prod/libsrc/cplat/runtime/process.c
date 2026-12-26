@@ -82,8 +82,7 @@ static_assert(PLATFORM_LONG_PATH_WCHAR_COUNT > PLATFORM_PATH_WCHAR_COUNT,
               "long path buffer must exceed PLATFORM_PATH_WCHAR_COUNT");
 
 /*
- * CreateProcessWithTokenW と CreateProcessWithLogonW が受け付けるコマンド ラインの長さの上限 [wchar_t] (終端 NUL を含まない)。
- * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
+ * CreateProcessWithLogonW が受け付けるコマンド ラインの長さの上限 [wchar_t] (終端 NUL を含まない)。
  * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw
  */
     #define PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN 1024U
@@ -777,40 +776,17 @@ static int start_windows_process(const cplat_process_options *options, const cpl
  *  @param[in]      launch       内部の起動指定。
  *  @param[in]      res          起動のために確保した資源。
  *  @param[in]      startup      拡張した STARTUPINFO。
- *  @param[in,out]  profile      読み込んだプロファイル。`CreateProcessWithTokenW` へ切り替える場合に解放します。
  *  @param[out]     info_out     作成したプロセスの情報の格納先。
  *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  トークンがなければ `CreateProcessW`、あれば `CreateProcessAsUserW` を呼びます。
- *  `CreateProcessAsUserW` が `ERROR_PRIVILEGE_NOT_HELD` で失敗し、`allow_token_fallback` が 0 以外の場合だけ、
- *  `CreateProcessWithTokenW` で起動し直します。\n
+ *  呼び出し元に必要な特権がない場合 (`ERROR_PRIVILEGE_NOT_HELD`) は、`CPLAT_ERR_PERMISSION_DENIED` を返します。\n
  *  `res->job` が NULL でない場合は、`CREATE_NEW_PROCESS_GROUP` を指定します。ジョブへは、属性リストの
  *  `PROC_THREAD_ATTRIBUTE_JOB_LIST` で起動と同時に入れます。
  */
 static int create_launch_process(const cplat_internal_process_launch *launch, struct process_start_resources *res,
-                                 STARTUPINFOEXW *startup, struct process_user_profile *profile,
-                                 PROCESS_INFORMATION *info_out, cplat_error *detail_out);
-
-/**
- *  @brief          `CreateProcessWithTokenW` で、プロセスを作成します。
- *  @param[in]      launch       内部の起動指定。
- *  @param[in]      res          起動のために確保した資源。
- *  @param[in,out]  profile      読み込んだプロファイル。呼び出しの前に解放します。
- *  @param[out]     info_out     作成したプロセスの情報の格納先。
- *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
- *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
- *
- *  コマンド ラインが 1024 文字 (終端を除く) を超える場合は、`CPLAT_ERR_LIMIT_EXCEEDED` を返します。
- *  継承するハンドルの一覧を受け取らないため、`STARTUPINFOW` と `STARTF_USESTDHANDLES` だけを渡します。\n
- *  属性リストによるジョブの指定を受け付けないため、`res->job` が NULL でない場合は、`CREATE_SUSPENDED` で起動し、
- *  `AssignProcessToJobObject` で割り当ててから `ResumeThread` で再開します。割り当てまたは再開に失敗した場合は、
- *  起動したプロセスを終了させてエラーを返します。
- *  see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
- */
-static int create_process_with_token(const cplat_internal_process_launch *launch, struct process_start_resources *res,
-                                     struct process_user_profile *profile, PROCESS_INFORMATION *info_out,
-                                     cplat_error *detail_out);
+                                 STARTUPINFOEXW *startup, PROCESS_INFORMATION *info_out, cplat_error *detail_out);
 
 /**
  *  @brief          資格情報の名前をユーザー名とドメイン名に分け、UTF-16 へ変換します。
@@ -3581,7 +3557,7 @@ static int start_windows_process(const cplat_process_options *options, const cpl
         goto out_release_resources;
     }
 
-    ret = create_launch_process(launch, &res, &startup, &profile, &process_info, detail_out);
+    ret = create_launch_process(launch, &res, &startup, &process_info, detail_out);
     if (ret != CPLAT_OK)
     {
         goto out_release_resources;
@@ -3627,11 +3603,9 @@ out_release_resources:
 /* Doxygen コメントは、宣言に記載 */
 
 static int create_launch_process(const cplat_internal_process_launch *launch, struct process_start_resources *res,
-                                 STARTUPINFOEXW *startup, struct process_user_profile *profile,
-                                 PROCESS_INFORMATION *info_out, cplat_error *detail_out)
+                                 STARTUPINFOEXW *startup, PROCESS_INFORMATION *info_out, cplat_error *detail_out)
 {
     DWORD create_flags = EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT;
-    DWORD error_code;
 
     /*
      * 子孫の管理では、終了の依頼 (CTRL_BREAK_EVENT) をグループへ送れるよう、新しいプロセス グループで起動する。
@@ -3664,95 +3638,7 @@ static int create_launch_process(const cplat_internal_process_launch *launch, st
         return CPLAT_OK;
     }
 
-    error_code = GetLastError();
-
-    /* 特権が足りない場合だけ、CreateProcessWithTokenW へ切り替える。 */
-    if (error_code != ERROR_PRIVILEGE_NOT_HELD || launch->allow_token_fallback == 0)
-    {
-        return cplat_internal_error_report_windows_error(detail_out, error_code);
-    }
-
-    return create_process_with_token(launch, res, profile, info_out, detail_out);
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static int create_process_with_token(const cplat_internal_process_launch *launch, struct process_start_resources *res,
-                                     struct process_user_profile *profile, PROCESS_INFORMATION *info_out,
-                                     cplat_error *detail_out)
-{
-    STARTUPINFOW startup = {0};
-    DWORD logon_flags = 0U;
-    DWORD create_flags = CREATE_UNICODE_ENVIRONMENT;
-    DWORD error_code;
-
-    if (wcslen(res->command_line) > PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN)
-    {
-        cplat_internal_error_record_success(detail_out);
-        return CPLAT_ERR_LIMIT_EXCEEDED;
-    }
-
-    /* プロファイルは LOGON_WITH_PROFILE に任せるため、読み込み済みの場合は先に解放する。 */
-    unload_user_profile(profile);
-
-    if (launch->load_user_environment != 0)
-    {
-        logon_flags = LOGON_WITH_PROFILE;
-    }
-
-    startup.cb = (DWORD)sizeof(startup);
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.lpDesktop = res->desktop;
-    startup.hStdInput = res->stdio_handles[PROCESS_STDIO_INDEX_STDIN];
-    startup.hStdOutput = res->stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
-    startup.hStdError = res->stdio_handles[PROCESS_STDIO_INDEX_STDERR];
-
-    /*
-     * CreateProcessWithTokenW は属性リストによるジョブの指定を受け付けないため、一時停止した状態で起動し、
-     * ジョブへ割り当ててから再開する。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-assignprocesstojobobject
-     */
-    if (res->job != NULL)
-    {
-        create_flags |= CREATE_SUSPENDED | CREATE_NEW_PROCESS_GROUP;
-    }
-
-    if (!CreateProcessWithTokenW(launch->token->handle, logon_flags, res->application_name, res->command_line,
-                                 create_flags, res->environment_block, res->working_directory, &startup, info_out))
-    {
-        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
-    }
-
-    if (res->job == NULL)
-    {
-        return CPLAT_OK;
-    }
-
-    if (!AssignProcessToJobObject(res->job, info_out->hProcess))
-    {
-        error_code = GetLastError();
-    }
-    else if (ResumeThread(info_out->hThread) == (DWORD)-1)
-    {
-        error_code = GetLastError();
-    }
-    else
-    {
-        return CPLAT_OK;
-    }
-
-    /*
-     * 一時停止のまま残さないよう、起動したプロセスを終了させてからエラーを返す。後始末の経路であり、
-     * 失敗を伝える先がないため、戻り値は明示的に破棄する。
-     */
-    (void)TerminateProcess(info_out->hProcess, EXIT_FAILURE);
-    (void)CloseHandle(info_out->hThread);
-    (void)CloseHandle(info_out->hProcess);
-    info_out->hThread = NULL;
-    info_out->hProcess = NULL;
-
-    return cplat_internal_error_report_windows_error(detail_out, error_code);
+    return cplat_internal_error_report_windows_error(detail_out, GetLastError());
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -4220,7 +4106,6 @@ static int start_with_options(const cplat_process_options *options, const char *
 
     launch.token = options->identity.token;
     launch.load_user_environment = (options->identity.flags & CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U;
-    launch.allow_token_fallback = 1;
 
     return process_start_impl(options, &launch, shell_command, process_out, NULL);
 }

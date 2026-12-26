@@ -17,6 +17,7 @@
 
     #include <assert.h>
     #include <fcntl.h>
+    #include <inttypes.h>
     #include <signal.h>
     #include <stdint.h>
     #include <stdlib.h>
@@ -51,6 +52,9 @@
 
     /** logind の Inhibit の呼び出しの期限 [ms]。 */
     #define SVC_INHIBIT_CALL_TIMEOUT_MS 10000U
+
+    /** 期限を戻す通知文 (WATCHDOG_USEC=<64 ビットの 10 進数>) のバッファーの容量 [byte] (終端 NUL を含む)。 */
+    #define SVC_WATCHDOG_MESSAGE_SIZE 64U
 
     /** 起動時に同期で呼ぶ Inhibit の回数 (sleep と shutdown)。 */
     #define SVC_INHIBIT_STARTUP_CALL_COUNT 2U
@@ -139,13 +143,14 @@ typedef struct svc_linux_events_ctx
     cplat_local_lock *init_lock;
     cplat_condvar *init_cv;
     cplat_local_lock *notify_lock;
+    uint64_t watchdog_timeout_usec; /**< ウォッチドッグの期限 [us]。0 は無効。 */
     uint64_t watchdog_interval_usec;
     uint32_t watchdog_seen_count;
     int watchdog_warned;
     svc_linux_events_init_state init_state;
     int stop_fd;
     int join_timeout_ms;
-    int pad;
+    int sleeping; /**< 休止の開始の通知を受けてから、終了の通知を受けるまでは 1。通知ロックで保護する。 */
     svc_inhibit_lock inhibit_sleep;
     svc_inhibit_lock inhibit_shutdown;
 } svc_linux_events_ctx;
@@ -161,6 +166,7 @@ static void request_inhibit_lock_async(svc_inhibit_lock *lock);
 static void release_inhibit_lock(svc_inhibit_lock *lock);
 static void release_inhibit_locks(void);
 static void dispatch_event_while_running(const cplat_service_event_info *info);
+static void update_sleep_state(int sleeping);
 static void handle_prepare_for_sleep(int starting);
 static void handle_prepare_for_shutdown(int starting);
 static int on_prepare_for_sleep(sd_bus_message *m, void *userdata, sd_bus_error *ret_error);
@@ -182,6 +188,8 @@ static int on_stop_requested(sd_event_source *source, int fd, uint32_t revents, 
 static int on_reload_requested(sd_event_source *source, const struct signalfd_siginfo *info, void *userdata);
 static int on_watchdog_timer(sd_event_source *source, uint64_t usec, void *userdata);
 static int setup_watchdog_timer(void);
+static void subscribe_manager_signal(const char *member, sd_bus_message_handler_t handler);
+static void subscribe_service_events(void);
 static void setup_bus_monitoring(void);
 static void notify_init_state(const svc_linux_events_init_state state);
 static void release_event_loop(void);
@@ -199,6 +207,7 @@ static svc_linux_events_ctx s_ctx = {NULL,
                                      NULL,
                                      NULL,
                                      NULL,
+                                     0U,
                                      0U,
                                      0U,
                                      0,
@@ -275,6 +284,13 @@ int cplat_internal_service_linux_events_is_stopping(void)
 
 /* Doxygen コメントは、宣言に記載 */
 
+int cplat_internal_service_linux_events_needs_watchdog_extension(void)
+{
+    return ((s_ctx.sleeping != 0) && (s_ctx.watchdog_timeout_usec != 0U)) ? 1 : 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_internal_service_linux_events_start(const cplat_service_definition *def)
 {
     int result;
@@ -293,6 +309,8 @@ int cplat_internal_service_linux_events_start(const cplat_service_definition *de
     s_ctx.def = def;
     s_ctx.init_state = SVC_LINUX_EVENTS_INIT_PENDING;
     s_ctx.join_timeout_ms = SVC_EVENTS_JOIN_TIMEOUT_MAX_MS;
+    s_ctx.watchdog_timeout_usec = 0U;
+    s_ctx.sleeping = 0;
     cplat_atomic_store_i32(&s_loop_failed, 0, CPLAT_MEMORY_ORDER_RELEASE);
 
     if ((cplat_local_lock_create(&s_ctx.notify_lock) != CPLAT_OK) || (s_ctx.notify_lock == NULL))
@@ -667,6 +685,12 @@ static void dispatch_event_while_running(const cplat_service_event_info *info)
 {
     int running;
 
+    /* on_event のないサービスは、ウォッチドッグの期限を延ばすためだけに休止の通知を受け取る。 */
+    if (s_ctx.def->on_event == NULL)
+    {
+        return;
+    }
+
     cplat_internal_service_linux_events_notify_lock();
     running = cplat_internal_service_linux_events_is_running();
     cplat_internal_service_linux_events_notify_unlock();
@@ -681,11 +705,60 @@ static void dispatch_event_while_running(const cplat_service_event_info *info)
     cplat_internal_service_dispatch_event(s_ctx.def, info);
 }
 
+static void update_sleep_state(const int sleeping)
+{
+    char message[SVC_WATCHDOG_MESSAGE_SIZE];
+    char err_msg[ERR_MSG_SIZE];
+    int result = 0;
+
+    cplat_internal_service_linux_events_notify_lock();
+    s_ctx.sleeping = sleeping;
+
+    /*
+     * systemd は、起動の途中でも WATCHDOG_USEC= を受け取ると監視を始めるため、動作中の段階だけで送る。
+     * 開始中に休止した場合は、READY=1 の送信で期限を延ばす。
+     * see: https://www.freedesktop.org/software/systemd/man/latest/sd_notify.html
+     */
+    if ((s_ctx.watchdog_timeout_usec != 0U) && (cplat_internal_service_linux_events_is_running() != 0))
+    {
+        if (sleeping != 0)
+        {
+            result = cplat_internal_service_linux_sd_notify_send(CPLAT_SERVICE_LINUX_WATCHDOG_EXTENSION);
+        }
+        else
+        {
+            (void)cplat_snprintf(message, sizeof(message), "WATCHDOG_USEC=%" PRIu64, s_ctx.watchdog_timeout_usec);
+            result = cplat_internal_service_linux_sd_notify_send(message);
+        }
+    }
+
+    cplat_internal_service_linux_events_notify_unlock();
+
+    if (result < 0)
+    {
+        format_errno_message(-result, err_msg, sizeof(err_msg));
+
+        if (sleeping != 0)
+        {
+            (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                      "休止の前にウォッチドッグの期限を延ばせません: %s", err_msg);
+        }
+        else
+        {
+            (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                      "休止の後にウォッチドッグの期限を戻せません: %s", err_msg);
+        }
+    }
+}
+
 static void handle_prepare_for_sleep(int starting)
 {
     cplat_service_event_info info;
 
     memset(&info, 0, sizeof(info));
+
+    /* on_event の処理中にシステムが休止しても期限切れにならないように、on_event より先に期限を変える。 */
+    update_sleep_state((starting != 0) ? 1 : 0);
 
     if (starting != 0)
     {
@@ -1128,6 +1201,7 @@ static int on_reload_requested(sd_event_source *source, const struct signalfd_si
 
 static int on_watchdog_timer(sd_event_source *source, uint64_t usec, void *userdata)
 {
+    uint64_t now = 0U;
     int rc;
     int running;
     int progressed;
@@ -1137,6 +1211,7 @@ static int on_watchdog_timer(sd_event_source *source, uint64_t usec, void *userd
     int trace_stall = 0;
     char err_msg[ERR_MSG_SIZE];
 
+    (void)usec;
     (void)userdata;
 
     progressed = cplat_internal_service_on_run_made_progress(&s_ctx.watchdog_seen_count);
@@ -1174,7 +1249,16 @@ static int on_watchdog_timer(sd_event_source *source, uint64_t usec, void *userd
                                   "WATCHDOG=1 の送信に失敗しました: %s", err_msg);
     }
 
-    rc = sd_event_source_set_time(source, usec + s_ctx.watchdog_interval_usec);
+    /*
+     * 次の確認は、予定していた時刻 (usec) ではなく現在の時刻から数える。
+     * CLOCK_MONOTONIC が進む休止の後に、溜まった確認がまとめて実行されるのを防ぐためである。
+     */
+    rc = sd_event_now(s_ctx.event, CLOCK_MONOTONIC, &now);
+    if (rc >= 0)
+    {
+        rc = sd_event_source_set_time(source, now + s_ctx.watchdog_interval_usec);
+    }
+
     if (rc >= 0)
     {
         rc = sd_event_source_set_enabled(source, SD_EVENT_ONESHOT);
@@ -1227,6 +1311,7 @@ static int setup_watchdog_timer(void)
         s_ctx.join_timeout_ms = (int)watchdog_ms;
     }
 
+    s_ctx.watchdog_timeout_usec = watchdog_usec;
     s_ctx.watchdog_interval_usec = watchdog_usec / SVC_WATCHDOG_CHECK_DIVISOR;
     s_ctx.watchdog_warned = 0;
 
@@ -1252,57 +1337,28 @@ static int setup_watchdog_timer(void)
     return 0;
 }
 
-static void setup_bus_monitoring(void)
+static void subscribe_manager_signal(const char *member, sd_bus_message_handler_t handler)
 {
     char err_msg[ERR_MSG_SIZE];
     int rc;
 
-    rc = sd_bus_open_system(&s_ctx.bus);
+    rc = sd_bus_match_signal(s_ctx.bus, NULL, LOGIND_SERVICE, LOGIND_OBJECT, LOGIND_INTERFACE, member, handler, NULL);
     if (rc < 0)
     {
         format_errno_message(-rc, err_msg, sizeof(err_msg));
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
-                                  "D-Bus (system bus) に接続できないため電源・セッション イベントは無効です: %s",
-                                  err_msg);
-        s_ctx.bus = NULL;
-        return;
+                                  "%s の購読に失敗しました: %s", member, err_msg);
     }
+}
 
-    rc = sd_bus_match_signal(s_ctx.bus, NULL, LOGIND_SERVICE, LOGIND_OBJECT, LOGIND_INTERFACE, "PrepareForSleep",
-                             on_prepare_for_sleep, NULL);
-    if (rc < 0)
-    {
-        format_errno_message(-rc, err_msg, sizeof(err_msg));
-        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
-                                  "PrepareForSleep の購読に失敗しました: %s", err_msg);
-    }
+static void subscribe_service_events(void)
+{
+    char err_msg[ERR_MSG_SIZE];
+    int rc;
 
-    rc = sd_bus_match_signal(s_ctx.bus, NULL, LOGIND_SERVICE, LOGIND_OBJECT, LOGIND_INTERFACE, "PrepareForShutdown",
-                             on_prepare_for_shutdown, NULL);
-    if (rc < 0)
-    {
-        format_errno_message(-rc, err_msg, sizeof(err_msg));
-        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
-                                  "PrepareForShutdown の購読に失敗しました: %s", err_msg);
-    }
-
-    rc = sd_bus_match_signal(s_ctx.bus, NULL, LOGIND_SERVICE, LOGIND_OBJECT, LOGIND_INTERFACE, "SessionNew",
-                             on_session_new, NULL);
-    if (rc < 0)
-    {
-        format_errno_message(-rc, err_msg, sizeof(err_msg));
-        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
-                                  "SessionNew の購読に失敗しました: %s", err_msg);
-    }
-
-    rc = sd_bus_match_signal(s_ctx.bus, NULL, LOGIND_SERVICE, LOGIND_OBJECT, LOGIND_INTERFACE, "SessionRemoved",
-                             on_session_removed, NULL);
-    if (rc < 0)
-    {
-        format_errno_message(-rc, err_msg, sizeof(err_msg));
-        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
-                                  "SessionRemoved の購読に失敗しました: %s", err_msg);
-    }
+    subscribe_manager_signal("PrepareForShutdown", on_prepare_for_shutdown);
+    subscribe_manager_signal("SessionNew", on_session_new);
+    subscribe_manager_signal("SessionRemoved", on_session_removed);
 
     /* パスは指定せず、セッションのパスかどうかはハンドラーで判定する。 */
     rc = sd_bus_match_signal(s_ctx.bus, NULL, LOGIND_SERVICE, NULL, DBUS_PROPERTIES_INTERFACE, "PropertiesChanged",
@@ -1315,17 +1371,70 @@ static void setup_bus_monitoring(void)
     }
 
     record_existing_sessions();
+}
+
+static void setup_bus_monitoring(void)
+{
+    char err_msg[ERR_MSG_SIZE];
+    int events_enabled = (s_ctx.def->on_event != NULL) ? 1 : 0;
+    int rc;
+
+    rc = sd_bus_open_system(&s_ctx.bus);
+    if (rc < 0)
+    {
+        format_errno_message(-rc, err_msg, sizeof(err_msg));
+
+        if (events_enabled != 0)
+        {
+            (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                      "D-Bus (system bus) に接続できないため電源・セッション イベントは無効です: %s",
+                                      err_msg);
+        }
+        else
+        {
+            (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                      "D-Bus (system bus) に接続できないため、休止の間のウォッチドッグの期限の"
+                                      "延長は無効です: %s",
+                                      err_msg);
+        }
+
+        s_ctx.bus = NULL;
+        return;
+    }
+
+    subscribe_manager_signal("PrepareForSleep", on_prepare_for_sleep);
+
+    if (events_enabled != 0)
+    {
+        subscribe_service_events();
+    }
 
     acquire_inhibit_lock_sync(&s_ctx.inhibit_sleep);
-    acquire_inhibit_lock_sync(&s_ctx.inhibit_shutdown);
+
+    if (events_enabled != 0)
+    {
+        acquire_inhibit_lock_sync(&s_ctx.inhibit_shutdown);
+    }
 
     rc = sd_bus_attach_event(s_ctx.bus, s_ctx.event, SD_EVENT_PRIORITY_NORMAL);
     if (rc < 0)
     {
         format_errno_message(-rc, err_msg, sizeof(err_msg));
-        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
-                                  "D-Bus をイベント ループに接続できないため電源・セッション イベントは無効です: %s",
-                                  err_msg);
+
+        if (events_enabled != 0)
+        {
+            (void)cplat_tracer_writef(
+                cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                "D-Bus をイベント ループに接続できないため電源・セッション イベントは無効です: %s", err_msg);
+        }
+        else
+        {
+            (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_WARNING, NULL,
+                                      "D-Bus をイベント ループに接続できないため、休止の間のウォッチドッグの期限の"
+                                      "延長は無効です: %s",
+                                      err_msg);
+        }
+
         release_inhibit_locks();
         sd_bus_flush_close_unref(s_ctx.bus);
         s_ctx.bus = NULL;
@@ -1432,7 +1541,8 @@ static void events_thread_func(void *arg)
         return;
     }
 
-    if (s_ctx.def->on_event != NULL)
+    /* on_event のないサービスも、休止の間のウォッチドッグの期限を延ばすため、休止の通知を受け取る。 */
+    if ((s_ctx.def->on_event != NULL) || (s_ctx.watchdog_timeout_usec != 0U))
     {
         setup_bus_monitoring();
     }

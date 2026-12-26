@@ -124,7 +124,7 @@ class NotifySocket
     std::vector<std::string> messages_;
 };
 
-int index_of(const std::vector<std::string> &messages, const std::string &message, const size_t from = 0U)
+inline int index_of(const std::vector<std::string> &messages, const std::string &message, const size_t from = 0U)
 {
     for (size_t i = from; i < messages.size(); i++)
     {
@@ -136,7 +136,7 @@ int index_of(const std::vector<std::string> &messages, const std::string &messag
     return -1;
 }
 
-int count_of(const std::vector<std::string> &messages, const std::string &message)
+inline int count_of(const std::vector<std::string> &messages, const std::string &message)
 {
     return static_cast<int>(std::count(messages.begin(), messages.end(), message));
 }
@@ -222,6 +222,8 @@ class ServiceLinuxRunBase : public ::testing::Test
         g_close_calls = 0;
         (void)::unsetenv("WATCHDOG_USEC"); // [状態] - watchdog を要求しない状態とする。
         (void)::unsetenv("WATCHDOG_PID");  // [状態] - watchdog の対象のプロセスを限定しない状態とする。
+        ON_CALL(mock_systemd_, sd_bus_open_system(_, _, _, _))
+            .WillByDefault(Return(-ENOENT)); // [状態] - D-Bus に接続できない状態とする。
         install_real_sync_defaults();
         ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init()); // [状態確認] - 停止抽象を初期化できること。
         // [状態確認] - テスト開始前のシグナル マスクを保存できること。

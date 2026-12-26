@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-20 17:01:59 JST
+最終更新日時: 2026-12-26 23:04:01 JST
 最終更新エージェント: claude code (Opus 5.5、セッション c-mod-main-wsl)
 稼働 OS: Linux (WSL)
 上流文書: `261201-clock-time-types-followup-overview.md` (全体管理文書)、`261201-clock-time-types-followup-design.md` (最終仕様)、`261201-clock-time-types-followup-discussion.md` (検討用 Markdown)、`261201-clock-time-types-followup-lightadr.md` (簡易 ADR)、`261129-clock-time-types-backlog.md` (転記元の残課題一覧)。いずれも未作成の場合や、削除されている場合があります。
-下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)、`261205-service-dispatcher-testfw-mock-lightadr.md` (簡易 ADR)、`261205-service-dispatcher-testfw-mock-design.md` (最終仕様)。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。 継続案件 261220-lab-vm-verification (BL-001): `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-lightadr.md` (簡易 ADR)。
+下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。 継続案件 (BL-003): `261205-service-dispatcher-testfw-mock-overview.md` (全体管理文書)、`261205-service-dispatcher-testfw-mock-discussion.md` (検討用 Markdown)、`261205-service-dispatcher-testfw-mock-lightadr.md` (簡易 ADR)、`261205-service-dispatcher-testfw-mock-design.md` (最終仕様)。 推進計画 (261211-remaining-backlog-plan): `../../../../general/docs/prompts/current/261211-remaining-backlog-plan-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261211-remaining-backlog-plan-design.md` (最終仕様)。 継続案件 261220-lab-vm-verification (BL-001): `../../../../general/docs/prompts/current/261220-lab-vm-verification-overview.md` (全体管理文書)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-discussion.md` (検討用 Markdown)、`../../../../general/docs/prompts/current/261220-lab-vm-verification-lightadr.md` (簡易 ADR)。、`261226-cplat-service-suspend-overview.md` (全体管理文書。未作成・削除あり)、`261226-cplat-service-suspend-design.md` (最終仕様)
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業でこのファイルの残課題を対策する場合は、項目を削除せず、状態と経緯を更新してください。
 -->
 
@@ -31,7 +31,7 @@ Table: 残課題一覧
 | BL-001 | システム休止を伴う待機の実機確認が未実施 | 過去 backlog からの転記 | 低 | 完了 (継続案件 261220-lab-vm-verification) |
 | BL-002 | 送出可能キャッシュの格納、fallback、単調時刻の読み取りが旧版の 2 倍を超える | 作業中の気付き (性能測定) | 低 | 未着手 (保留) |
 | BL-003 | serviceApiTest の StartServiceCtrlDispatcherW が testfw の mock でなく自前の fake のまま | 作業中の気付き (外部関数の mock の方針) | 低 | 対応済み (継続案件 261205-service-dispatcher-testfw-mock) |
-| BL-004 | OS が休止の間も単調時計を進める環境があることが、契約に書かれていない | 継続案件での摘出 | 低 | 未着手 |
+| BL-004 | OS が休止の間も単調時計を進める環境があることが、契約に書かれていない | 継続案件での摘出 | 低 | 対応済み (継続案件 261226-cplat-service-suspend) |
 
 ## BL-001 システム休止を伴う待機の実機確認が未実施
 
@@ -186,3 +186,8 @@ Table: 残課題一覧
 
 - **恒久対応案**: `docs/functional-spec/clock.md` の要件の文と「前提と制約」、`monotonic_time.h` の説明、`docs/functional-spec/sync.md` の期限の説明に、OS が休止とみなした時間だけを除くことを書きます。実装は変えません。
 - **参考情報**: 継続案件の全体管理文書の「G5 時計の休止」。see: https://github.com/torvalds/linux/blob/v5.14/kernel/time/tick-common.c
+
+### 継続作業での経緯と対処
+
+- 2026-12-26: [261226-cplat-service-suspend](261226-cplat-service-suspend-overview.md) で検討を始めました。
+- 2026-12-26: 公開ヘッダー、機能仕様、API の一覧に、時計を止めない休止では、休止の時間も経過に含まれることを書きました。実装は変えていません。

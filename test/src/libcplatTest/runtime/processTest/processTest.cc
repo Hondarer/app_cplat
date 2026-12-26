@@ -5053,8 +5053,8 @@ TEST(processTest, TokenStartPassesTokenHandleToCreateProcessAsUser)
     cplat_process_dispose(process);
 }
 
-// CreateProcessAsUserW が ERROR_PRIVILEGE_NOT_HELD で失敗した場合だけ、CreateProcessWithTokenW で起動し直すことの確認
-TEST(processTest, TokenStartFallsBackToCreateProcessWithTokenOnPrivilegeNotHeld)
+// CreateProcessAsUserW が ERROR_PRIVILEGE_NOT_HELD で失敗した場合に、CreateProcessWithTokenW を呼ばずに CPLAT_ERR_PERMISSION_DENIED を返すことの確認
+TEST(processTest, TokenStartReportsPermissionDeniedWithoutPrivilege)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
@@ -5065,10 +5065,6 @@ TEST(processTest, TokenStartFallsBackToCreateProcessWithTokenOnPrivilegeNotHeld)
     char arg0[] = "C:\\Windows\\System32\\cmd.exe";
     char *argv[] = {arg0, nullptr};
     HANDLE token_handle = reinterpret_cast<HANDLE>(0x300);
-    HANDLE process_handle = reinterpret_cast<HANDLE>(0x822);
-    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x823);
-    DWORD startup_size = 0U;
-    DWORD startup_flags = 0U;
 
     set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x921));
     token.handle = token_handle;
@@ -5079,26 +5075,15 @@ TEST(processTest, TokenStartFallsBackToCreateProcessWithTokenOnPrivilegeNotHeld)
     options.identity.token = &token; // [状態] - フラグなしの TOKEN を指定する。
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - CreateProcessAsUserW() がトークンのハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
     EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, token_handle, _, _, _, _, _, _, _, _, _, _))
         .WillOnce(Return(FALSE));
-    // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_PRIVILEGE_NOT_HELD を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD));
-    // [Pre-Assert確認_正常系] - CreateProcessWithTokenW() がトークンのハンドル、ログオン フラグ 0、Unicode 環境のフラグを指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateProcessWithTokenW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
-    EXPECT_CALL(mock_windows,
-                CreateProcessWithTokenW(_, _, _, token_handle, 0U, _, _, CREATE_UNICODE_ENVIRONMENT, _, _, _, _))
-        .WillOnce(
-            [&startup_size, &startup_flags, process_handle,
-             thread_handle](const char *, const int, const char *, HANDLE, DWORD, LPCWSTR, LPWSTR, DWORD, LPVOID,
-                            LPCWSTR, LPSTARTUPINFOW startup, LPPROCESS_INFORMATION info)
-            {
-                startup_size = startup->cb;
-                startup_flags = startup->dwFlags;
-                return fill_process_information(info, process_handle, thread_handle);
-            });
+    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
 
     // Act
     int result = cplat_process_start(
@@ -5106,18 +5091,13 @@ TEST(processTest, TokenStartFallsBackToCreateProcessWithTokenOnPrivilegeNotHeld)
         &process); // [手順] - CreateProcessAsUserW() が特権不足で失敗する状態で cplat_process_start() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
-    EXPECT_NE(nullptr, process); // [確認_正常系] - process が nullptr 以外であること。
-    // [確認_正常系] - STARTUPINFO の cb が STARTUPINFOW の大きさであること。(継承ハンドルの一覧を渡さないことの確認)
-    EXPECT_EQ(sizeof(STARTUPINFOW), startup_size);
-    EXPECT_NE(0U, startup_flags & STARTF_USESTDHANDLES); // [確認_正常系] - STARTF_USESTDHANDLES を指定すること。
-
-    // Cleanup
-    cplat_process_dispose(process);
+    // [確認_異常系] - cplat_process_start() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, result);
+    EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
 }
 
-// CreateProcessAsUserW が特権不足以外で失敗した場合に、CreateProcessWithTokenW を呼ばないことの確認
-TEST(processTest, TokenStartDoesNotFallBackOnOtherErrors)
+// CreateProcessAsUserW が特権不足以外で失敗した場合に、既定の対応の結果コードを返すことの確認
+TEST(processTest, TokenStartReportsOtherErrors)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
@@ -5157,8 +5137,8 @@ TEST(processTest, TokenStartDoesNotFallBackOnOtherErrors)
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
 }
 
-// CreateProcessWithTokenW へ切り替える前のコマンド ラインが、1025 文字で拒否され、1024 文字で起動することの確認
-TEST(processTest, TokenFallbackChecksCommandLineLength)
+// トークンを指定した起動が、1024 文字を超えるコマンド ラインを CreateProcessAsUserW へ渡すことの確認
+TEST(processTest, TokenStartAcceptsCommandLineLongerThan1024Characters)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
@@ -5166,55 +5146,43 @@ TEST(processTest, TokenFallbackChecksCommandLineLength)
     cplat_account_token token = {};
     cplat_process_options options = {};
     cplat_process *process = nullptr;
-    cplat_process *started_process = nullptr;
-    std::string long_argument = make_long_argument(1025U);
-    std::string limit_argument = make_long_argument(1024U);
+    std::string long_argument = make_long_argument(1025U); // [状態] - 1025 文字のコマンド ラインを用意する。
     char *long_argv[] = {&long_argument[0], nullptr};
-    char *limit_argv[] = {&limit_argument[0], nullptr};
     HANDLE process_handle = reinterpret_cast<HANDLE>(0x824);
     HANDLE thread_handle = reinterpret_cast<HANDLE>(0x825);
+    size_t command_line_len = 0U;
 
     set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x923));
     token.handle = reinterpret_cast<HANDLE>(0x300);
+    options.argv = long_argv;
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.identity.token = &token; // [状態] - フラグなしの TOKEN を指定する。
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が 2 回呼び出されること。
-    // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
+    // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateProcessAsUserW() から、コマンド ラインの長さを記録し、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .WillOnce(Return(FALSE))
-        .WillOnce(Return(FALSE));
-    // [Pre-Assert確認_正常系] - GetLastError() が 2 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から ERROR_PRIVILEGE_NOT_HELD を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD))
-        .WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD));
-    // [Pre-Assert確認_正常系] - CreateProcessWithTokenW() が 1 回だけ呼び出されること。(1025 文字の場合は呼び出されないことの確認)
-    // [Pre-Assert手順] - CreateProcessWithTokenW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
-        .WillOnce([process_handle, thread_handle](const char *, const int, const char *, HANDLE, DWORD, LPCWSTR, LPWSTR,
-                                                  DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
-                  { return fill_process_information(info, process_handle, thread_handle); });
+        .WillOnce(
+            [&command_line_len, process_handle, thread_handle](
+                const char *, const int, const char *, HANDLE, LPCWSTR, LPWSTR command_line, LPSECURITY_ATTRIBUTES,
+                LPSECURITY_ATTRIBUTES, BOOL, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+            {
+                command_line_len = wcslen(command_line);
+                return fill_process_information(info, process_handle, thread_handle);
+            });
 
     // Act
-    options.argv = long_argv;
-    int long_result = cplat_process_start(&options, &process); // [手順] - 1025 文字のコマンド ラインで起動する。
-    options.argv = limit_argv;
-    int limit_result =
-        cplat_process_start(&options, &started_process); // [手順] - 1024 文字のコマンド ラインで起動する。
+    int result = cplat_process_start(&options, &process); // [手順] - 1025 文字のコマンド ラインで起動する。
 
     // Assert
-    // [確認_異常系] - 1025 文字で CPLAT_ERR_LIMIT_EXCEEDED を返すこと。
-    EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, long_result);
-    EXPECT_EQ(nullptr, process);         // [確認_異常系] - 1025 文字の場合に process が nullptr であること。
-    EXPECT_EQ(CPLAT_OK, limit_result);   // [確認_正常系] - 1024 文字で CPLAT_OK を返すこと。
-    EXPECT_NE(nullptr, started_process); // [確認_正常系] - 1024 文字の場合に process が nullptr 以外であること。
+    EXPECT_EQ(CPLAT_OK, result);        // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    EXPECT_NE(nullptr, process);        // [確認_正常系] - process が nullptr 以外であること。
+    EXPECT_EQ(1025U, command_line_len); // [確認_正常系] - 渡したコマンド ラインが 1025 文字であること。
 
     // Cleanup
-    cplat_process_dispose(started_process);
+    cplat_process_dispose(process);
 }
 
 // フラグありの TOKEN の起動が、プロファイルの読み込み、ユーザーの環境の作成、env_overrides の適用を行い、破棄で解放することの確認
@@ -5422,98 +5390,6 @@ TEST(processTest, TokenStartReleasesProfileWhenCreateProcessFails)
     // [確認_異常系] - 既定の対応の CPLAT_ERR_PERMISSION_DENIED を返すこと。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, result);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
-}
-
-// 特権不足で CreateProcessWithTokenW へ切り替える場合に、読み込み済みのプロファイルを先に解放し、LOGON_WITH_PROFILE を指定することの確認
-TEST(processTest, TokenFallbackUnloadsProfileAndUsesLogonWithProfile)
-{
-    // Arrange
-    NiceMock<Mock_windows> mock_windows;
-    NiceMock<Mock_userenv> mock_userenv;
-    NiceMock<Mock_cplat> mock_cplat;
-    cplat_account_token token = {};
-    cplat_process_options options = {};
-    cplat_process *process = nullptr;
-    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
-    char *argv[] = {arg0, nullptr};
-    HANDLE token_handle = reinterpret_cast<HANDLE>(0x300);
-    HANDLE duplicated_handle = reinterpret_cast<HANDLE>(0x301);
-    HANDLE profile_handle = reinterpret_cast<HANDLE>(0x302);
-    HANDLE process_handle = reinterpret_cast<HANDLE>(0x828);
-    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x829);
-    wchar_t user_block[] = L"USERVAR=user\0";
-    std::vector<std::wstring> environment_entries;
-
-    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x926));
-    token.handle = token_handle;
-    options.argv = argv;
-    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    options.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT; // [状態] - ユーザーの環境を用意する。
-    options.identity.token = &token;
-    ON_CALL(mock_cplat, cplat_internal_account_id_from_token(_, _, _, _))
-        .WillByDefault(DoAll(SetArgPointee<2>(make_user_id(102U)),
-                             Return(CPLAT_OK))); // [状態] - トークンのユーザーの取得を成功させる。
-    ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
-    ON_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _))
-        .WillByDefault(
-            [profile_handle](const char *, const int, const char *, HANDLE, LPPROFILEINFOW info)
-            {
-                info->hProfile = profile_handle;
-                return TRUE;
-            }); // [状態] - プロファイルの読み込みを成功させる。
-    ON_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(
-            DoAll(SetArgPointee<6>(duplicated_handle), Return(TRUE))); // [状態] - トークンの複製を成功させる。
-    ON_CALL(mock_userenv, CreateEnvironmentBlock(_, _, _, _, _, _))
-        .WillByDefault(DoAll(
-            SetArgPointee<3>(static_cast<LPVOID>(user_block)),
-            Return(
-                TRUE))); // [状態] - CreateEnvironmentBlock() から環境ブロックを設定して TRUE を返すように既定動作を設定する。
-    ON_CALL(mock_userenv, DestroyEnvironmentBlock(_, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - DestroyEnvironmentBlock() から TRUE を返すように既定動作を設定する。
-
-    // Pre-Assert
-    // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
-    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
-    testing::InSequence sequence;
-    // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が最初に 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
-    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).WillOnce(Return(FALSE));
-    // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から ERROR_PRIVILEGE_NOT_HELD を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD));
-    // [Pre-Assert確認_正常系] - UnloadUserProfile() が CreateProcessWithTokenW() の前に 1 回呼び出されること。
-    // [Pre-Assert手順] - UnloadUserProfile() から TRUE を返す。
-    EXPECT_CALL(mock_userenv, UnloadUserProfile(_, _, _, duplicated_handle, profile_handle)).WillOnce(Return(TRUE));
-    // [Pre-Assert確認_正常系] - CreateProcessWithTokenW() がトークンのハンドルと LOGON_WITH_PROFILE を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateProcessWithTokenW() から、環境変数ブロックの項目を記録し、プロセス ハンドルを設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, token_handle, LOGON_WITH_PROFILE, _, _,
-                                                      CREATE_UNICODE_ENVIRONMENT, _, _, _, _))
-        .WillOnce(
-            [&environment_entries, process_handle, thread_handle](const char *, const int, const char *, HANDLE, DWORD,
-                                                                  LPCWSTR, LPWSTR, DWORD, LPVOID block, LPCWSTR,
-                                                                  LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
-            {
-                environment_entries = split_environment_block(block);
-                return fill_process_information(info, process_handle, thread_handle);
-            });
-
-    // Act
-    int result = cplat_process_start(
-        &options,
-        &process); // [手順] - CreateProcessAsUserW() が特権不足で失敗する状態で、フラグありの TOKEN を起動する。
-    cplat_process_dispose(
-        process); // [手順] - プロセス ハンドルを破棄する。(UnloadUserProfile() が重ねて呼び出されないことの確認)
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
-    // [確認_正常系] - 切り替えた後も、ユーザーの環境変数を渡すこと。
-    EXPECT_NE(environment_entries.end(),
-              std::find(environment_entries.begin(), environment_entries.end(), std::wstring(L"USERVAR=user")));
 }
 
 // プロファイルの読み込みの各段階の失敗を報告し、読み込み済みのプロファイルを解放することの確認
@@ -6420,127 +6296,6 @@ TEST(processTest, OutputCallbackReportsCreatePipeFailure)
     EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
 }
 
-// CreateProcessWithTokenW の経路で、一時停止、割り当て、再開の順に OS の関数を呼ぶことの確認
-TEST(processTest, ManagedTokenFallbackSuspendsAssignsAndResumes)
-{
-    // Arrange
-    NiceMock<Mock_windows> mock_windows;
-    NiceMock<Mock_cplat> mock_cplat;
-    cplat_account_token token = {};
-    cplat_process_options options = {};
-    cplat_process *process = nullptr;
-    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
-    char *argv[] = {arg0, nullptr};
-    HANDLE token_handle = reinterpret_cast<HANDLE>(0x970);
-    HANDLE job_handle = reinterpret_cast<HANDLE>(0x971);
-    HANDLE process_handle = reinterpret_cast<HANDLE>(0x972);
-    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x973);
-
-    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x974));
-    token.handle = token_handle;
-    options.argv = argv;
-    options.identity.token = &token;
-    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
-
-    // Pre-Assert
-    // [Pre-Assert確認_正常系] - CreateJobObjectW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
-    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _)).WillOnce(Return(job_handle));
-    // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
-    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, token_handle, _, _, _, _, _, _, _, _, _, _))
-        .WillOnce(Return(FALSE));
-    // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から ERROR_PRIVILEGE_NOT_HELD を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD));
-    {
-        testing::InSequence sequence;
-        // [Pre-Assert確認_正常系] - CreateProcessWithTokenW() が CREATE_SUSPENDED と CREATE_NEW_PROCESS_GROUP を指定して 1 回呼び出されること。
-        // [Pre-Assert手順] - CreateProcessWithTokenW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
-        EXPECT_CALL(mock_windows,
-                    CreateProcessWithTokenW(_, _, _, token_handle, 0U, _, _,
-                                            CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | CREATE_NEW_PROCESS_GROUP, _,
-                                            _, _, _))
-            .WillOnce(
-                [process_handle, thread_handle](const char *, const int, const char *, HANDLE, DWORD, LPCWSTR, LPWSTR,
-                                                DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
-                { return fill_process_information(info, process_handle, thread_handle); });
-        // [Pre-Assert確認_正常系] - 続いて AssignProcessToJobObject() が 1 回呼び出されること。
-        // [Pre-Assert手順] - AssignProcessToJobObject() から TRUE を返す。
-        EXPECT_CALL(mock_windows, AssignProcessToJobObject(_, _, _, job_handle, process_handle)).WillOnce(Return(TRUE));
-        // [Pre-Assert確認_正常系] - 続いて ResumeThread() が 1 回呼び出されること。
-        // [Pre-Assert手順] - ResumeThread() から 1 を返す。
-        EXPECT_CALL(mock_windows, ResumeThread(_, _, _, thread_handle)).WillOnce(Return(1U));
-    }
-
-    // Act
-    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
-
-    // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
-
-    // Cleanup
-    cplat_process_dispose(process);
-}
-
-// CreateProcessWithTokenW の経路で、ジョブへの割り当てに失敗すると、起動したプロセスを終了させることの確認
-TEST(processTest, ManagedTokenFallbackTerminatesProcessWhenAssignFails)
-{
-    // Arrange
-    NiceMock<Mock_windows> mock_windows;
-    NiceMock<Mock_cplat> mock_cplat;
-    cplat_account_token token = {};
-    cplat_process_options options = {};
-    cplat_process *process = nullptr;
-    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
-    char *argv[] = {arg0, nullptr};
-    HANDLE token_handle = reinterpret_cast<HANDLE>(0x980);
-    HANDLE process_handle = reinterpret_cast<HANDLE>(0x982);
-    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x983);
-
-    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x984));
-    token.handle = token_handle;
-    options.argv = argv;
-    options.identity.token = &token;
-    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
-
-    // Pre-Assert
-    // [Pre-Assert確認_異常系] - CreateJobObjectW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
-    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _)).WillOnce(Return(reinterpret_cast<HANDLE>(0x981)));
-    // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
-    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).WillOnce(Return(FALSE));
-    // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_PRIVILEGE_NOT_HELD、2 回目は ERROR_ACCESS_DENIED を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD))
-        .WillOnce(Return(ERROR_ACCESS_DENIED));
-    // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateProcessWithTokenW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
-    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
-        .WillOnce([process_handle, thread_handle](const char *, const int, const char *, HANDLE, DWORD, LPCWSTR, LPWSTR,
-                                                  DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
-                  { return fill_process_information(info, process_handle, thread_handle); });
-    // [Pre-Assert確認_異常系] - AssignProcessToJobObject() が 1 回呼び出されること。
-    // [Pre-Assert手順] - AssignProcessToJobObject() から FALSE を返す。
-    EXPECT_CALL(mock_windows, AssignProcessToJobObject(_, _, _, _, process_handle)).WillOnce(Return(FALSE));
-    EXPECT_CALL(mock_windows, ResumeThread(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - ResumeThread() が呼び出されないこと。
-    // [Pre-Assert確認_異常系] - TerminateProcess() が起動したプロセスを指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
-    EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, static_cast<UINT>(EXIT_FAILURE)))
-        .WillOnce(Return(TRUE));
-
-    // Act
-    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
-
-    // Assert
-    // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED に対応する結果コードであること。
-    EXPECT_EQ(cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED), result);
-    EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
-}
-
 // CreateProcessWithLogonW の経路と子孫の管理の組み合わせが、起動せずに CPLAT_ERR_UNSUPPORTED になることの確認
 TEST(processTest, CredentialWithDescendantsIsUnsupported)
 {
@@ -6572,72 +6327,6 @@ TEST(processTest, CredentialWithDescendantsIsUnsupported)
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, start_result); // [確認_正常系] - 起動が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(nullptr, process);                    // [確認_正常系] - process が nullptr のままであること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 非対応時も詳細がクリアされること。
-}
-
-// CreateProcessWithTokenW の経路で、再開に失敗すると、起動したプロセスを終了させてエラーを返すことの確認
-TEST(processTest, ManagedTokenFallbackTerminatesProcessWhenResumeFails)
-{
-    // Arrange
-    NiceMock<Mock_windows> mock_windows;
-    NiceMock<Mock_cplat> mock_cplat;
-    cplat_account_token token = {};
-    cplat_process_options options = {};
-    cplat_process *process = nullptr;
-    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
-    char *argv[] = {arg0, nullptr};
-    HANDLE token_handle = reinterpret_cast<HANDLE>(0x990);
-    HANDLE job_handle = reinterpret_cast<HANDLE>(0x991);
-    HANDLE process_handle = reinterpret_cast<HANDLE>(0x992);
-    HANDLE thread_handle = reinterpret_cast<HANDLE>(0x993);
-
-    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x994));
-    token.handle = token_handle;
-    options.argv = argv;
-    options.identity.token = &token;
-    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - TOKEN と子孫の管理を指定する。
-
-    // Pre-Assert
-    // [Pre-Assert確認_異常系] - CreateJobObjectW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
-    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _)).WillOnce(Return(job_handle));
-    // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が 1 回呼び出されること。
-    // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
-    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, token_handle, _, _, _, _, _, _, _, _, _, _))
-        .WillOnce(Return(FALSE));
-    // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
-    // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_PRIVILEGE_NOT_HELD、2 回目は ERROR_NOT_ENOUGH_MEMORY を返す。
-    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
-        .WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD))
-        .WillOnce(Return(ERROR_NOT_ENOUGH_MEMORY));
-
-    {
-        testing::InSequence sequence;
-        // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が 1 回呼び出されること。
-        // [Pre-Assert手順] - CreateProcessWithTokenW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
-        EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, token_handle, _, _, _, _, _, _, _, _))
-            .WillOnce(
-                [process_handle, thread_handle](const char *, const int, const char *, HANDLE, DWORD, LPCWSTR, LPWSTR,
-                                                DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
-                { return fill_process_information(info, process_handle, thread_handle); });
-        // [Pre-Assert確認_異常系] - 続いて AssignProcessToJobObject() が 1 回呼び出されること。
-        // [Pre-Assert手順] - AssignProcessToJobObject() から TRUE を返す。
-        EXPECT_CALL(mock_windows, AssignProcessToJobObject(_, _, _, job_handle, process_handle)).WillOnce(Return(TRUE));
-        // [Pre-Assert確認_異常系] - 続いて ResumeThread() が 1 回呼び出されること。
-        // [Pre-Assert手順] - ResumeThread() から (DWORD)-1 を返す。
-        EXPECT_CALL(mock_windows, ResumeThread(_, _, _, thread_handle)).WillOnce(Return(static_cast<DWORD>(-1)));
-        // [Pre-Assert確認_異常系] - 続いて TerminateProcess() が起動したプロセスを指定して 1 回呼び出されること。
-        // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
-        EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, static_cast<UINT>(EXIT_FAILURE)))
-            .WillOnce(Return(TRUE));
-    }
-
-    // Act
-    int result = cplat_process_start(&options, &process); // [手順] - cplat_process_start() を呼び出す。
-
-    // Assert
-    // [確認_異常系] - cplat_process_start() の戻り値が ERROR_NOT_ENOUGH_MEMORY に対応する結果コードであること。
-    EXPECT_EQ(cplat_internal_result_from_windows_error(ERROR_NOT_ENOUGH_MEMORY), result);
-    EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
 }
 
 /** 補助のプロセスの役を指定する、コマンド ラインの第 1 引数の接頭辞です。 */

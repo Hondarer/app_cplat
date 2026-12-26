@@ -2,7 +2,7 @@
 
 この手順書は、`cplat` のサービス基盤 (`cplat/service/service.h`) と systemd の連携を、systemd が動く Linux の実機で確かめる手順をまとめます。  
 単体テストでは `sd_notify()`、sd-bus、`systemctl` を mock に置き換えるため、systemd が通知をどう扱うか、生成した unit がどう動くかは実機でしか確かめられません。  
-各項目 (S1 から S7) は、操作するコマンドと期待する表示を示します。手順どおりに操作すれば、合否を判定できます。
+各項目 (S1 から S9) は、操作するコマンドと期待する表示を示します。手順どおりに操作すれば、合否を判定できます。
 
 ## 目的
 
@@ -11,16 +11,19 @@ Table: 検証項目と確かめること
 | 項目 | 確かめること |
 |---|---|
 | S1 | `install` が生成した unit の内容と、`start`、watchdog の継続、`OOMScoreAdjust`、`reload`、`stop`、`uninstall` の一連の操作 |
-| S2 | 起動に失敗し続けるサービスが、起動回数の制限 (`start-limit-hit`) で止まり、`reset-failed` で再び起動できること |
+| S2 | 起動に失敗し続けるサービスが、起動回数の制限で止まり、`reset-failed` で再び起動できること |
 | S3 | 起動の失敗の記録、watchdog の途絶による `SIGABRT` と再起動、`ExecReload=` のない unit のリロードの拒否 |
 | S4 | `STOPPING=1` の後に届いた通知 (`READY=1`、`RELOADING=1`、`WATCHDOG=1`) を systemd がどう扱うか |
 | S5 | インヒビター ロックの要求の期限切れ、取り消し、fd の複製、サスペンドとシャットダウンの開始と終了での解放と再取得 |
 | S6 | 通知のソケットが詰まり、`sd_notify()` がブロックした状態での、リロードと停止の待ち時間 |
-| S7 | イベント監視スレッドの回収が 30 秒の期限を超えた場合の異常終了と、回収の待機も止まった場合の 90 秒の `SIGKILL` |
+| S7 | イベント監視スレッドの回収が 30 秒の期限を超えた場合の異常終了と、停止処理が戻らない場合の 90 秒の `SIGKILL` |
+| S8 | 休止の間は watchdog の期限が延び、復帰の後は元の期限で監視されること (偽の logind とプロセスの一時停止による模擬) |
+| S9 | 実際の休止で、期限より長く休止しても、復帰の後にサービスが終了されないこと |
 
 S4 は、systemd の動作を観察して記録する項目です。事前に定めた期待する結果はなく、3 通りの通知のすべてで状態と watchdog の扱いを記録できれば合格とします。  
 S6 も、待ち時間を実測して記録する項目です。リロードと停止のそれぞれで、待ち時間 (または測定の上限の超過) を記録できれば合格とします。  
-この手順書は、Windows の SCM の確認と、実際のサスペンドを伴う確認を扱いません。
+S9 は、実際に OS を休止させます。休止させてよい機器で、復帰の操作ができる場合に実施します。  
+Windows の SCM の確認は、[Windows のサービスの実機検証手順](service-windows-manual-verification.md) で扱います。
 
 ## 必要な環境
 
@@ -29,13 +32,16 @@ S6 も、待ち時間を実測して記録する項目です。リロードと�
     - 名前が `cplat-verify-` で始まるテスト用の unit の作成、起動、停止、リロード、`reset-failed`、削除。`systemd-run` による一時 unit も、同じ接頭辞の名前を付けます。
     - 確認用プログラムの `install` と `uninstall` の実行。
     - `journalctl` と `coredumpctl` による記録の読み取り。
+    - S7 での、`systemctl kill` による `cplat-verify-hangreload` への `SIGHUP` の送信。
+    - S8 での、確認用プログラムのプロセスへの `SIGSTOP` と `SIGCONT` の送信。
+    - S9 での `systemctl suspend`。
     - 確認の間に `systemd-coredump` が保存した確認用プログラムのコア ダンプのファイルの削除 (後始末)。
 - `gcc`、`systemd-run`、`busctl`、`systemd-inhibit`、`journalctl`、`coredumpctl`、`dbus-daemon`、`gdb`。
 - 開発用のヘッダー `/usr/include/systemd/sd-bus.h`、`sd-daemon.h`、`sd-event.h` と、`libsystemd` の開発用のリンク (`-lsystemd`)。
 - 検証の対象とする `libcplat` を、リポジトリ ルートで `make -C app/cplat` によりビルドしてあること。確認の途中で `cplat` を作り直さないでください。確認用プログラムが参照するライブラリが変わるためです。
 
 実 logind の停止、OS の設定 (`/etc/systemd/system.conf`、`/etc/systemd/coredump.conf`、`core_pattern`) の変更、再起動は行いません。  
-確認には実時間の待ちを含みます。S1 で約 70 秒、S2 で約 30 秒、S3 で約 50 秒、S4 で約 4 分、S6 で約 5 分、S7 で約 2 分 30 秒です。
+確認には実時間の待ちを含みます。S1 で約 70 秒、S2 で約 30 秒、S3 で約 50 秒、S4 で約 4 分、S6 で約 5 分、S7 で約 2 分 30 秒、S8 で約 5 分、S9 で約 2 分です。
 
 ## 準備
 
@@ -47,7 +53,7 @@ S6 も、待ち時間を実測して記録する項目です。リロードと�
 
 ```bash
 export REPO=/home/user/c-modernization-kit    # リポジトリのルート
-export WORK=$(mktemp -d /tmp/cplatverify.XXXXXX)
+export WORK=$(mktemp -d /var/tmp/cplatverify.XXXXXX)
 echo "$WORK"
 ```
 
@@ -60,8 +66,8 @@ Table: 確認用プログラムの役割
 
 | プログラム | 役割 | 使う API | 使う項目 |
 |---|---|---|---|
-| `svcverify` | 条件ごとのサービスの定義を持ち、`install`、`uninstall`、`run` を実行する | `cplat` の公開ヘッダー | S1、S2、S3、S5、S6、S7 |
-| `fakelogind` | 専用のバスで `org.freedesktop.login1` の名前を取得する偽の logind。`Inhibit` に応答しないモード (`noreply`) と、fd を返すモード (`fd`) を持つ。シグナルの指示で `PrepareForSleep` と `PrepareForShutdown` を送る | sd-bus (`libsystemd`) | S5 |
+| `svcverify` | 条件ごとのサービスの定義を持ち、`install`、`uninstall`、`run` を実行する | `cplat` の公開ヘッダー | S1、S2、S3、S5、S6、S7、S8、S9 |
+| `fakelogind` | 専用のバスで `org.freedesktop.login1` の名前を取得する偽の logind。`Inhibit` に応答しないモード (`noreply`) と、fd を返すモード (`fd`) を持つ。シグナルの指示で `PrepareForSleep` と `PrepareForShutdown` を送る | sd-bus (`libsystemd`) | S5、S8 |
 | `notifytool` | サービス基盤を通さずに `sd_notify()` を直接呼ぶ (`notify`)。受信しない Unix データグラム ソケットを作り、受信の待ち行列を満たして保持する (`clog`) | `sd-daemon.h` とソケットの標準の API | S4、S6 |
 
 `svcverify` は、実行ファイルの名前で条件を選びます。  
@@ -76,9 +82,13 @@ Table: `svcverify` の条件と実行ファイルの名前
 | すぐ失敗する | `svcverify-failstart` | `cplat-verify-failstart` | `on_start` が失敗 (10) を返す |
 | `on_run` が止まる | `svcverify-stall` | `cplat-verify-stall` | `on_run` が `cplat_service_wait_for_stop()` を呼ばずに、1 秒ごとに停止の要求を確かめて待ち続ける |
 | `on_reload` なし | `svcverify-noreload` | `cplat-verify-noreload` | 正常の定義から `on_reload` を除く |
+| `on_event` なし | `svcverify-noevent` | `cplat-verify-noevent` | 正常の定義から `on_event` を除く |
+| `on_reload` が戻らない | `svcverify-hangreload` | `cplat-verify-hangreload` | 正常の定義の `on_reload` が、100 秒戻らない |
+| `on_stop` が戻らない | `svcverify-hangstop` | `cplat-verify-hangstop` | 正常の定義の `on_stop` が、戻らない |
 
 `svcverify` は、`install` で `cplat_service_install()` に既定の登録オプション (NULL) を渡します。  
-すべての条件で `on_event` を持ちます。サービス基盤は、`on_event` がある場合に限り、logind のシグナルの購読とインヒビター ロックの取得を行うためです。  
+`noevent` のほかの条件は、`on_event` を持ちます。サービス基盤は、`on_event` がある場合に、休止、シャットダウン、セッションの通知を購読し、休止とシャットダウンのインヒビター ロックを取得します。  
+`on_event` がない場合は、watchdog が有効なときに限り、休止の通知の購読と、休止のロックの取得だけを行います。  
 `on_reload` は、呼び出しの記録に続けて、自身の `/proc/self/fd` の一覧を表示します。S5 の fd の複製の確認に使います。  
 コールバックの呼び出しは、行頭に UNIX 時刻 (秒、ミリ秒まで) を付けて、標準エラー出力へ ASCII で出力します。サービス基盤のトレースも、標準エラー出力へ出します。unit として動く場合は journal に記録されます。
 
@@ -97,15 +107,29 @@ gcc -std=gnu11 -Wall -Wextra -O1 \
     -Wl,-rpath,"$REPO/app/openssl/prod/lib"
 gcc -std=gnu11 -Wall -Wextra -O1 fakelogind.c -o fakelogind -lsystemd
 gcc -std=gnu11 -Wall -Wextra -O1 notifytool.c -o notifytool -lsystemd
-for c in normal failstart stall noreload; do cp svcverify "svcverify-$c"; done
+for c in normal failstart stall noreload noevent hangreload hangstop; do cp svcverify "svcverify-$c"; done
 ./svcverify-normal
 ```
 
-警告なしでビルドでき、最後のコマンドが `usage: svcverify-<normal|failstart|stall|noreload> <install|uninstall|run>` を表示すれば成功です。
+警告なしでビルドでき、最後のコマンドが `usage: svcverify-<normal|failstart|stall|noreload|noevent|hangreload|hangstop> <install|uninstall|run>` を表示すれば成功です。
+
+### SELinux の確認とラベルの変更
+
+`getenforce` で、SELinux の状態を確かめます。  
+`Enforcing` の場合は、systemd から起動する実行ファイルのラベルを変えます。一時ディレクトリに作った実行ファイルは、そのままでは systemd から起動できないためです。
+
+```bash
+if [ "$(getenforce 2>/dev/null)" = "Enforcing" ]; then
+    chcon -t bin_t "$WORK"/svcverify-* "$WORK/notifytool"
+    ls -Z "$WORK"/svcverify-* "$WORK/notifytool"
+fi
+```
+
+`Enforcing` の場合は、一覧のすべてのファイルのラベルが `bin_t` であれば成功です。`Permissive`、`Disabled`、または `getenforce` がない場合は、変更は不要です。
 
 ### 専用のバスの起動
 
-S5 の (1)、(2)、(4) は、実 logind の代わりに、一般ユーザーの権限で起動した `dbus-daemon` の専用のバスと `fakelogind` を使います。実 logind は止めません。  
+S5 の (1)、(2)、(4) と S8 は、実 logind の代わりに、一般ユーザーの権限で起動した `dbus-daemon` の専用のバスと `fakelogind` を使います。実 logind は止めません。  
 サービス基盤は `sd_bus_open_system()` でバスへ接続し、sd-bus はこの関数で環境変数 `DBUS_SYSTEM_BUS_ADDRESS` が指すバスへ接続します。  
 `DBUS_SYSTEM_BUS_ADDRESS` は、`svcverify` と `fakelogind` を起動するコマンドだけに付けます。シェルで `export` すると、`systemctl` などのコマンドも専用のバスへ接続してしまうためです。
 
@@ -216,7 +240,7 @@ Table: S1 の操作と期待する結果
     sleep 30
     systemctl show -p ActiveState,SubState,Result,NRestarts cplat-verify-failstart
     systemctl status cplat-verify-failstart --no-pager
-    sudo journalctl -u cplat-verify-failstart --since "$since" --no-pager -o short-precise | grep -E 'Starting|start-limit|repeated'
+    sudo journalctl -u cplat-verify-failstart --since "$since" --no-pager -o short-precise | grep -E 'Starting|repeated'
     ```
 
 3. 止まった状態での起動が拒否されることと、`reset-failed` の後に受け付けられることを確かめます。
@@ -238,10 +262,13 @@ Table: S1 の操作と期待する結果
 
 合否の判定は、次のとおりです。
 
-- 再起動が繰り返され、最初の起動から約 20 秒 (再起動の遅延 5 秒の 4 回分) で止まる。journal の起動の記録が 5 回である。
-- 止まった状態で、`systemctl show -p Result` が `start-limit-hit` を示す。
-- その状態での `systemctl start` が拒否される (`Start request repeated too quickly` などの記録と、0 以外の終了コード)。
+- 再起動が繰り返され、最初の起動から約 26 秒 (再起動の遅延 5 秒の 5 回分と、起動にかかる時間) で止まる。journal の起動の記録が 5 回である。
+- 止まった状態で、`systemctl show` が `ActiveState=failed` と `Result=exit-code` を示す。
+- journal に `Start request repeated too quickly.` が記録される。
+- その状態での `systemctl start` が拒否される (0 以外の終了コード)。
 - `systemctl reset-failed` の後は、`systemctl start` が再び受け付けられ、起動の記録が journal に増える (起動は同じ条件で失敗する)。
+
+systemd は、直前の起動の失敗の結果 (`exit-code`) を、起動回数の制限の結果で上書きしません。このため、`Result` ではなく journal の記録で、制限による停止を確かめます。
 
 ### S3 起動の失敗、watchdog、リロードの拒否
 
@@ -436,7 +463,7 @@ kill -TERM "$FAKE"; wait "$FAKE"
 - サスペンドの開始で `lock #1 (sleep) released` が記録され、サスペンドの終了で `Inhibit #3 what=sleep` が記録される。
 - シャットダウンの開始で `lock #2 (shutdown) released` が記録され、シャットダウンの取り消しで `Inhibit #4 what=shutdown` が記録される。
 
-実際にサスペンドできる Linux での (4) の確認は、この手順書の範囲外です。
+実際の休止は、S9 で確かめます。
 
 ### S6 通知のソケットが詰まった状態での待ち時間
 
@@ -497,112 +524,158 @@ kill -TERM "$FAKE"; wait "$FAKE"
 
 ### S7 イベント監視スレッドの回収の期限の超過
 
-`cplat-verify-normal` を unit として起動し、`gdb` をノンストップ モード (`set non-stop on`) で接続して、イベント監視スレッドを止めた状態で停止を要求します。製品のコードは変えません。  
-unit のプロセスは root で動くため、`gdb` も `systemd-run` の一時 unit (`cplat-verify-gdb`) として root で動かします。  
-`gdb` は、接続後にスレッドのバック トレースでメイン スレッドとイベント監視スレッド (`events_thread_func` を含むスレッド) の 2 つを特定し、イベント監視スレッドを止めたままメイン スレッドだけを再開します。  
-停止の要求 (`SIGTERM`) は、プロセスへのシグナルのため、止めたスレッドではなく、動いているメイン スレッドへ届きます。  
-`SIGTERM`、`SIGHUP`、`SIGPIPE`、`SIGCONT`、`SIGABRT` は、`gdb` で止めずにプロセスへ渡します (`handle <シグナル> nostop pass`)。systemd は、停止のシグナル (`SIGTERM`) の直後に `SIGCONT` も送るため、`SIGCONT` も指定します。  
-`gdb` は、スレッドを止めた直後に `systemctl stop --no-block cplat-verify-normal` を実行します。watchdog の期限 (30 秒) と停止の要求の間隔を、短く一定にするためです。  
-90 秒の経路では、さらに、メイン スレッドが回収の待機 (`cplat_thread_join()`) に入った時点で、メイン スレッドも止めます。
+コールバックが戻らないサービスを停止し、停止の処理が期限で打ち切られることを、2 つの条件で確かめます。
 
-1. `gdb` のスクリプトを作ります。`$hold_join` が 0 の場合は 30 秒の経路、1 の場合は 90 秒の経路です。
+- `hangreload`: `on_reload` が 100 秒戻りません。`on_reload` を実行しているイベント監視スレッドを回収できないため、サービス基盤が 30 秒でプロセスを異常終了させます。
+- `hangstop`: `on_stop` が戻りません。systemd が、停止の期限 (`TimeoutStopSec=`、既定 90 秒) で `SIGKILL` を送ります。
 
-    ```bash
-    cat > "$WORK/s7.gdb" <<'EOF'
-    set pagination off
-    set confirm off
-    set print thread-events off
-    handle SIGTERM nostop noprint pass
-    handle SIGHUP nostop noprint pass
-    handle SIGPIPE nostop noprint pass
-    handle SIGCONT nostop noprint pass
-    handle SIGABRT nostop print pass
-    python
-    import subprocess
-    import time
+S4 で確かめたとおり、`STOPPING=1` の後は watchdog の期限が働きません。そのため、どちらの条件でも、停止を始めた後に watchdog の期限切れは起きません。
 
-    def stamp(text):
-        print("[%.3f] s7: %s" % (time.time(), text), flush=True)
-
-    inferior = gdb.selected_inferior()
-    gdb.execute("interrupt -a")
-    time.sleep(0.5)
-    events = None
-    main = None
-    for thread in inferior.threads():
-        thread.switch()
-        names = []
-        frame = gdb.newest_frame()
-        while frame is not None:
-            names.append(str(frame.name()))
-            frame = frame.older()
-        stamp("thread %d (LWP %d): %s" % (thread.num, thread.ptid[1], " <- ".join(names[:6])))
-        if "events_thread_func" in names:
-            events = thread
-        elif "main" in names:
-            main = thread
-
-    if events is None or main is None or len(inferior.threads()) != 2:
-        raise gdb.GdbError("expected only the main thread and the event monitoring thread")
-
-    if int(gdb.parse_and_eval("$hold_join")) != 0:
-        gdb.execute("break cplat_thread_join thread %d" % main.num)
-
-    main.switch()
-    subprocess.run(["systemctl", "stop", "--no-block", "cplat-verify-normal"], check=False)
-    stamp("systemctl stop --no-block requested; only the main thread %d resumes" % main.num)
-    end
-    continue
-    python
-    stamp("the main thread stopped or the process ended")
-    if int(gdb.parse_and_eval("$hold_join")) != 0:
-        gdb.execute("bt 6")
-        stamp("holding the join for 100 s")
-        time.sleep(100)
-        stamp("hold finished")
-    end
-    EOF
-    ```
-
-2. 30 秒の経路: 登録して起動し、`gdb` を接続します。`gdb` が終わった後に、journal と状態を確かめます。
+1. `hangreload`: 登録して起動します。`SIGHUP` を送った直後に停止し、journal と状態を確かめます。
 
     ```bash
     since=$(date '+%F %T')
-    sudo "$WORK/svcverify-normal" install
-    sudo systemctl start cplat-verify-normal
-    PID=$(systemctl show -p MainPID --value cplat-verify-normal)
-    sudo systemd-run --unit=cplat-verify-gdb --pipe --wait --collect \
-        gdb -nx -batch -ex 'set non-stop on' -ex "attach $PID" -ex 'set $hold_join = 0' -x "$WORK/s7.gdb"
-    systemctl show -p ActiveState,SubState,Result cplat-verify-normal
-    sudo journalctl -u cplat-verify-normal --since "$since" --no-pager -o short-precise | tail -n 20
+    sudo "$WORK/svcverify-hangreload" install
+    sudo systemctl start cplat-verify-hangreload
+    sudo systemctl kill --signal=HUP cplat-verify-hangreload
+    sleep 1
+    date '+%T.%N'; sudo systemctl stop cplat-verify-hangreload; date '+%T.%N'
+    systemctl show -p ActiveState,SubState,Result cplat-verify-hangreload
+    sudo journalctl -u cplat-verify-hangreload --since "$since" --no-pager -o short-precise | tail -n 20
     sudo coredumpctl list --no-pager | grep svcverify
+    sudo systemctl reset-failed cplat-verify-hangreload 2>/dev/null
+    sudo "$WORK/svcverify-hangreload" uninstall
     ```
 
-3. 90 秒の経路: 再び起動し、`$hold_join` を 1 にして `gdb` を接続します。
+2. `hangstop`: 登録して起動し、停止します。journal と状態を確かめます。
 
     ```bash
     since=$(date '+%F %T')
-    sudo systemctl reset-failed cplat-verify-normal 2>/dev/null
-    sudo systemctl start cplat-verify-normal
-    PID=$(systemctl show -p MainPID --value cplat-verify-normal)
-    sudo systemd-run --unit=cplat-verify-gdb --pipe --wait --collect \
-        gdb -nx -batch -ex 'set non-stop on' -ex "attach $PID" -ex 'set $hold_join = 1' -x "$WORK/s7.gdb"
-    systemctl show -p ActiveState,SubState,Result cplat-verify-normal
-    sudo journalctl -u cplat-verify-normal --since "$since" --no-pager -o short-precise | tail -n 20
-    sudo systemctl reset-failed cplat-verify-normal 2>/dev/null
-    sudo "$WORK/svcverify-normal" uninstall
+    sudo "$WORK/svcverify-hangstop" install
+    sudo systemctl start cplat-verify-hangstop
+    date '+%T.%N'; sudo systemctl stop cplat-verify-hangstop; date '+%T.%N'
+    systemctl show -p ActiveState,SubState,Result cplat-verify-hangstop
+    sudo journalctl -u cplat-verify-hangstop --since "$since" --no-pager -o short-precise | tail -n 20
+    sudo systemctl reset-failed cplat-verify-hangstop 2>/dev/null
+    sudo "$WORK/svcverify-hangstop" uninstall
     ```
 
 Table: S7 の確認と期待する結果
 
-| 確認 | 期待する結果 |
+| 条件 | 期待する結果 |
 |---|---|
-| 30 秒の経路 | 停止の要求から約 30 秒で、プロセスが `SIGABRT` で終了する (journal の `code=dumped, status=6/ABRT` または `code=killed, status=6/ABRT`)。トレースに、イベント監視スレッドが期限内に終了しない旨 (`イベント監視スレッドが 30000 [ms] 以内に終了しないため`) が記録される |
-| 90 秒の経路 | 停止の要求から約 90 秒で、systemd が `SIGKILL` を送る (journal の `State 'stop-sigterm' timed out. Killing.` などの停止の期限切れの記録) |
+| `hangreload` | journal に `on_reload` の呼び出しが記録される。停止の要求から約 30 秒で、プロセスが `SIGABRT` で終了する (journal の `code=dumped, status=6/ABRT` または `code=killed, status=6/ABRT`)。トレースに、イベント監視スレッドが期限内に終了しない旨 (`イベント監視スレッドが 30000 [ms] 以内に終了しないため`) が記録される |
+| `hangstop` | journal に `on_stop` の呼び出しが記録される。停止の要求から約 90 秒で、systemd が `SIGKILL` を送り (journal の `State 'stop-sigterm' timed out. Killing.` などの停止の期限切れの記録)、プロセスが `SIGKILL` で終了する (`code=killed, status=9/KILL`) |
 
-コア ダンプは、OS の設定を変えずに確かめます。`coredumpctl list` に記録されれば、それを証跡にします。記録されない場合は、journal の `SIGABRT` による終了の記録を証跡にし、採取されなかった理由を記録します。  
-結果には、`gdb` で止めたスレッドと、`gdb` に指定したシグナルの扱いを明記します。  
-90 秒の経路では、`gdb` がプロセスを追跡している間、プロセスの終了は `gdb` が回収するまで systemd へ通知されません。`SIGKILL` の送信は journal の停止の期限切れの記録で、プロセスの終了の通知は `gdb` の終了の後の記録で確かめます。
+コア ダンプは、OS の設定を変えずに確かめます。`coredumpctl list` に記録されれば、それを証跡にします。記録されない場合は、journal の `SIGABRT` による終了の記録を証跡にし、採取されなかった理由を記録します。
+
+### S8 休止の間の期限の延長
+
+偽の logind (`fakelogind`) で休止の開始と終了を通知し、休止の間にプロセスが止まることを `SIGSTOP` で模擬します。OS は休止させません。  
+`svcverify` は、`systemd-run` の一時 unit (`cplat-verify-suspend`) として起動します。専用のバスのアドレスを、`--setenv` でサービスだけに渡すためです。  
+`on_event` のあるサービス (`normal`) と、ないサービス (`noevent`) の両方で行います。
+
+1. 確認用の関数を定義します。
+
+    ```bash
+    s8_show() {
+        echo "$(date +%T) $1: $(systemctl show -p ActiveState,SubState,NRestarts,MainPID cplat-verify-suspend | tr '\n' ' ')"
+    }
+    s8_case() {
+        local condition=$1 since fake pid
+        since=$(date '+%F %T')
+        DBUS_SYSTEM_BUS_ADDRESS="$BUS" "$WORK/fakelogind" fd 2> "$WORK/s8-$condition-fake.log" & fake=$!
+        sleep 1
+        sudo systemd-run --unit=cplat-verify-suspend -p Type=notify -p WatchdogSec=30s \
+            -p Restart=on-failure -p RestartSec=5 --setenv=DBUS_SYSTEM_BUS_ADDRESS="$BUS" \
+            "$WORK/svcverify-$condition" run
+        s8_show "started"
+        pid=$(systemctl show -p MainPID --value cplat-verify-suspend)
+
+        kill -USR1 "$fake"; sleep 1          # 休止の開始を通知する
+        sudo kill -STOP "$pid"; sleep 40     # 期限より長く止める
+        sudo kill -CONT "$pid"
+        kill -USR2 "$fake"; sleep 2          # 休止の終了を通知する
+        s8_show "resumed"
+        sleep 40                             # 復帰の後も、期限より長く動き続ける
+        s8_show "running"
+
+        sudo kill -STOP "$pid"; sleep 45     # 通知をせずに止める
+        s8_show "stalled"
+
+        sudo journalctl -u cplat-verify-suspend --since "$since" --no-pager -o short-precise
+        sudo systemctl stop cplat-verify-suspend
+        sudo systemctl reset-failed cplat-verify-suspend 2>/dev/null
+        kill -TERM "$fake"; wait "$fake"
+        cat "$WORK/s8-$condition-fake.log"
+    }
+    ```
+
+2. 2 つの条件で実行します。
+
+    ```bash
+    s8_case normal
+    s8_case noevent
+    ```
+
+合否の判定は、2 つの条件のそれぞれで、次のすべてを満たすことです。
+
+- `resumed` と `running` の表示が、`ActiveState=active`、`NRestarts=0` で、メイン PID が `started` の表示から変わらない。
+- `stalled` の表示が `NRestarts=1` で、メイン PID が変わる。journal に `Watchdog timeout` が 1 回だけ記録される。
+- `fakelogind` の記録で、`Inhibit` の要求が、`normal` では起動時に `sleep` と `shutdown` の 2 つ、`noevent` では `sleep` だけである。どちらも、休止の開始で `sleep` のロックが解放され、休止の終了で再び要求される。
+- `normal` の journal に、休止の開始 (`on_event type=1`) と終了 (`on_event type=2`) が記録される。
+
+### S9 実際の休止
+
+実 logind と `systemctl suspend` を使い、期限より長く休止させます。`on_event` のあるサービス (`normal`) と、ないサービス (`noevent`) を同時に動かします。
+
+> [!WARNING]
+> この手順は OS を休止させます。ほかの作業に使っている機器では実施しないでください。リモートの接続は切れます。復帰は、画面のキー入力などで行います。
+
+1. 登録して起動し、メイン PID と、取得したロックを記録します。
+
+    ```bash
+    since=$(date '+%F %T')
+    for c in normal noevent; do
+        sudo "$WORK/svcverify-$c" install
+        sudo systemctl start "cplat-verify-$c"
+        systemctl show -p Id,ActiveState,NRestarts,MainPID "cplat-verify-$c" | tee "$WORK/s9-$c-before.txt"
+    done
+    systemd-inhibit --list --no-pager
+    ```
+
+2. 休止させます。40 秒より長く待ってから、復帰させます。
+
+    ```bash
+    date '+%F %T'; sudo systemctl suspend
+    ```
+
+3. 復帰の後、40 秒待ってから、状態と休止の長さを確かめます。
+
+    ```bash
+    sleep 40
+    for c in normal noevent; do
+        cat "$WORK/s9-$c-before.txt"
+        systemctl show -p Id,ActiveState,NRestarts,MainPID "cplat-verify-$c"
+        sudo journalctl -u "cplat-verify-$c" --since "$since" --no-pager -o short-precise
+    done
+    sudo journalctl -k --since "$since" --no-pager -o short-precise | grep -E 'PM: suspend (entry|exit)'
+    ```
+
+4. 停止して、登録を解除します。
+
+    ```bash
+    for c in normal noevent; do
+        sudo systemctl stop "cplat-verify-$c"
+        sudo "$WORK/svcverify-$c" uninstall
+    done
+    ```
+
+合否の判定は、次のとおりです。
+
+- カーネルの記録または手元の時計で、休止が 40 秒より長い。
+- 2 つのサービスの両方が `ActiveState=active`、`NRestarts=0` で、メイン PID が休止の前から変わらない。
+- `normal` の journal に、休止の開始 (`on_event type=1`) と終了 (`on_event type=2`) が記録される。
 
 ## 後始末
 
@@ -653,22 +726,25 @@ Table: 確認済みの環境
 | OS | Oracle Linux Server 8.10 (カーネル `6.18.58.1-microsoft-standard-WSL2`) |
 | systemd | 239 (`239-82.0.13.el8_10.19`)。PID 1 として動作。`DefaultTimeoutStopUSec=1min 30s`、`DefaultLimitCORE=infinity`、`DefaultLimitCORESoft=0` |
 | WSL か実機か | WSL2 |
-| OS (S2 の systemd 252) | Oracle Linux Server 9.9 (カーネル `5.14.0-741.37.1.el9_9.x86_64`)。SELinux は `Enforcing` |
-| systemd (S2 の systemd 252) | 252 (`252-79.0.1.el9_9.1`)。PID 1 として動作。`DefaultTimeoutStopUSec=1min 30s`、`DefaultLimitCORE=infinity`、`DefaultLimitCORESoft=infinity` |
-| WSL か実機か (S2 の systemd 252) | Hyper-V の仮想マシン |
+| OS (systemd 252) | Oracle Linux Server 9.9 (カーネル `5.14.0-741.37.1.el9_9.x86_64`)。SELinux は `Enforcing` |
+| systemd (systemd 252) | 252 (`252-79.0.1.el9_9.1`)。PID 1 として動作。`DefaultTimeoutStopUSec=1min 30s`、`DefaultLimitCORE=infinity`、`DefaultLimitCORESoft=infinity` |
+| WSL か実機か (systemd 252) | Hyper-V の仮想マシン |
 
 Table: 確認の結果
 
 | 項目 | 環境 | 合否 | 観察した値 |
 |---|---|---|---|
 | S1 | Oracle Linux 8.10 (WSL2、systemd 239) | 合格 | 7 操作すべて期待どおり。`install` は `/etc/systemd/system/cplat-verify-normal.service` (`StartLimitIntervalSec=60`、`StartLimitBurst=5`、`Type=notify`、`ExecReload=/bin/kill -HUP $MAINPID`、`Restart=on-failure`、`RestartSec=5`、`WatchdogSec=30`、`OOMScoreAdjust=-1000`、`WantedBy=multi-user.target`、時間の値は単位なしの秒表記) を作成し、`is-enabled` は `enabled`。`start` で `active (running)`、`/proc/<PID>/oom_score_adj` は `-1000`。起動から 65 秒後も `active (running)`、`NRestarts=0`、メイン PID 不変。`reload` で `on_reload` が journal に記録されメイン PID 不変。`stop` で `inactive (dead)`、`Result=success`。`uninstall` で unit のファイルと symlink を削除し `list-unit-files` は 0 件 |
-| S2 | Oracle Linux 8.10 (WSL2、systemd 239) | 一部不合格 | 起動 (`Starting`) は約 5.25 秒間隔で 5 回 (`on_start returns 10`、`status=10/n/a`、`Failed with result 'exit-code'`)。6 回目の起動の要求 (最初の起動から約 26.0 秒、`restart counter is at 5`) で journal に `Start request repeated too quickly.` が記録されて停止。止まった状態の `Result` は `start-limit-hit` ではなく `exit-code` のまま (`ActiveState=failed`、`NRestarts=5`)。止まった状態での `systemctl start` の拒否 (終了コード 1、プロセスは起動されない) と、`reset-failed` の後の起動の受け付けは合格 |
-| S2 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252) | 一部不合格 | systemd 239 と同じ結果。起動 (`Starting`) は約 5.25 秒間隔で 5 回 (`on_start returns 10`、`status=10/n/a`、`Failed with result 'exit-code'`)。最初の起動から約 26.2 秒で journal に `Start request repeated too quickly.` が記録されて停止。止まった状態の `Result` は `start-limit-hit` ではなく `exit-code` のまま (`ActiveState=failed`、`NRestarts=5`)。止まった状態での `systemctl start` は終了コード 1 で拒否され、起動の記録は増えない (5 回のまま)。`reset-failed` の後の `systemctl start` は受け付けられ、起動の記録が 6 回に増える (同じ条件で失敗)。SELinux が `Enforcing` のため、`$WORK` (`/tmp` の配下、`user_tmp_t`) の実行ファイルを systemd が起動できず `status=203/EXEC` (`Permission denied`) になった。`chcon -t bin_t` で実行ファイルのラベルを変えて確認した。扱い: 合否の指標の見直しを残課題とした |
+| S1 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252) | 合格 | 7 操作すべて期待どおり。unit の内容は、OL8 の値に `ManagedOOMPreference=omit` が加わる。`is-enabled` は `enabled`、`/proc/<PID>/oom_score_adj` は `-1000`。起動から 65 秒後も `active (running)`、`NRestarts=0`、メイン PID 不変。`reload` で `on_reload` が記録されメイン PID 不変。`stop` で `inactive (dead)`、`Result=success`。`uninstall` で unit のファイルと symlink を削除し `list-unit-files` は 0 件。SELinux は `Enforcing` で、`/var/tmp` の実行ファイルのラベルを `bin_t` に変えて起動できた |
+| S2 | Oracle Linux 8.10 (WSL2、systemd 239) | 合格 | 起動 (`Starting`) は約 5.2 秒間隔で 5 回。最初の起動から約 26.1 秒で journal に `Start request repeated too quickly.` が記録されて停止し、`ActiveState=failed`、`Result=exit-code`、`NRestarts=5`。止まった状態での `systemctl start` は終了コード 1 で拒否され、起動の記録は増えない (journal に `Start request repeated too quickly.` が再び記録される)。`reset-failed` の後の `systemctl start` は受け付けられ、起動の記録が 6 回に増える (同じ条件で失敗) |
+| S2 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252) | 合格 | 起動 (`Starting`) は約 5.2 秒間隔で 5 回。最初の起動から約 26.0 秒で journal に `Start request repeated too quickly.` が記録されて停止し、`ActiveState=failed`、`Result=exit-code`、`NRestarts=5`。止まった状態での `systemctl start` は終了コード 1 で拒否された。`reset-failed` の後の `systemctl start` は受け付けられ、起動の記録が増える (同じ条件で失敗) |
 | S3 | Oracle Linux 8.10 (WSL2、systemd 239) | 合格 | 起動の失敗: `READY=1` の前に `Main process exited, code=exited, status=10/n/a` と `Failed with result 'exit-code'.` を記録。watchdog の途絶: `READY=1` から 30.01 秒で `Watchdog timeout (limit 30s)!`、`SIGABRT` (`code=killed, status=6/ABRT`)、`Result=watchdog`。5 秒後に再起動し `NRestarts=1`、メイン PID が変化。`DefaultLimitCORESoft=0` のためコア ダンプは採取されず (`coredumpctl list` は `No coredumps found.`)、journal の `SIGABRT` の終了の記録を証跡にした。`ExecReload=` なしのリロード: `grep -c '^ExecReload='` は `0`、`systemctl reload` は終了コード 3 で拒否され、`active (running)`、メイン PID 不変 |
 | S4 | Oracle Linux 8.10 (WSL2、systemd 239) | 合格 | 一時 unit の条件は `Type=notify`、`WatchdogSec=10s`。4 通り (`READY=1`、`RELOADING=1`、`WATCHDOG=1` 14 回、通知なし) のすべてで、`STOPPING=1` の後に `deactivating (stop-sigterm)` へ移り、後続の通知で状態は変わらず journal にも通知の記録は出ない。`WATCHDOG=1` なしで 44 秒経過しても watchdog の期限切れは起きず、プロセス終了で `inactive (dead)`、`Result=success` |
 | S5 | Oracle Linux 8.10 (WSL2、systemd 239) | 合格 | (1) 偽の logind (`noreply`): 起動時の同期 `Inhibit` 2 回が各約 10.0 秒で期限切れとなり約 20.1 秒で `on_start` へ進行。運転中の `PrepareForSleep(false)` 後の非同期 `Inhibit` は 10.20 秒後に `org.freedesktop.DBus.Error.NoReply` をトレースに記録。(2) 偽の logind (`noreply`): `PrepareForSleep(false)` の 3.0 秒後に `PrepareForSleep(true)` で取り消し、10 秒経過後も応答エラーや fd 保存の記録は増えない。(3) 実 logind: `systemd-inhibit --list` に `sleep` と `shutdown` の `delay` ロック 2 件が表示され、リロード時の `/proc/self/fd` に `/run/systemd/inhibit/<番号>.ref` が番号 3 以上 (fd 10、11) で 2 つ残存。停止後に一覧から消滅。(4) 偽の logind (`fd`)、シグナルの模擬: `PrepareForSleep(true)` と `PrepareForShutdown(true)` で各 fd が解放され、`PrepareForSleep(false)` と `PrepareForShutdown(false)` で各 `Inhibit` が再実行された |
 | S6 | Oracle Linux 8.10 (WSL2、systemd 239、systemd 外のプロセス) | 合格 | 受信の待ち行列を 513 件で満たした状態で確認。リロード (`SIGHUP`): イベント監視スレッドが `sendmsg` (`RELOADING=1` の送信) でブロックし、120 秒を超えて待ち続ける (`on_reload` 未呼び出し)。受信再開から約 0.001 秒後に `on_reload` と `RELOADING=1`・`READY=1` の受信を確認。停止 (`SIGTERM`): メイン スレッドが `sendmsg` (`STOPPING=1` の送信) でブロックし、120 秒を超えて待ち続ける。受信再開から約 0.004 秒後に `STOPPING=1` の受信、`on_stop`、プロセス終了を確認 |
-| S7 | Oracle Linux 8.10 (WSL2、systemd 239) | 未確認 | この環境では、ノンストップ モードで `continue` がほかのスレッドの停止の通知で戻り、プロセスの終了まで待てなかった |
+| S7 | Oracle Linux 8.10 (WSL2、systemd 239) | 合格 | `hangreload`: `on_reload` の呼び出しの後、停止の要求から 30.08 秒で `systemctl stop` が戻った。`イベント監視スレッドが 30000 [ms] 以内に終了しないため` のトレースと、`SIGABRT` による終了 (`code=killed, status=6/ABRT`) を記録し、`Result=signal`。`hangstop`: `on_stop` の呼び出しの後、停止の要求から 90.07 秒で `systemctl stop` が戻った。`State 'stop-sigterm' timed out. Killing.` と、`SIGKILL` による終了 (`code=killed, status=9/KILL`) を記録し、`Result=timeout`。どちらも watchdog の期限切れは起きない。`DefaultLimitCORESoft=0` のためコア ダンプは採取されず (`coredumpctl list` は `No coredumps found.`)、journal の終了の記録を証跡にした |
+| S8 | Oracle Linux 8.10 (WSL2、systemd 239) | 合格 | `normal` と `noevent` の両方で、休止の開始の通知の後にプロセスを 40 秒止めても終了されず、復帰の後の 40 秒も `active (running)`、`NRestarts=0`、メイン PID 不変。通知をせずに止めると、`Watchdog timeout (limit 30s)!` が 1 回記録され、`SIGABRT` で終了し、約 5 秒後に再起動して `NRestarts=1`。起動時の `Inhibit` は、`normal` が `sleep` と `shutdown` の 2 つ、`noevent` が `sleep` だけ。休止の開始で `sleep` のロックが解放され、終了で再び要求された。`normal` の journal に `on_event type=1` と `type=2` を記録 |
+| S9 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252) | 合格 | 休止の方式は `s2idle` (この環境で使える唯一の方式)。カーネルの記録で、20:36:41.4 の `PM: suspend entry (s2idle)` から 20:38:20.7 の `PM: suspend exit` まで 99.2 秒休止した (watchdog の期限は 30 秒)。画面のキー入力で復帰し、復帰から約 44 秒の時点で、`normal` と `noevent` の両方が `ActiveState=active`、`NRestarts=0`、メイン PID 不変。`normal` の journal に `on_event type=1` と `type=2` を記録。復帰の後に、休止のロックが再び取得されていることを `systemd-inhibit --list` で確認 |
 
 ## 付録 確認用プログラムのソース
 
@@ -698,6 +774,7 @@ Table: 確認の結果
 
 #define FAILSTART_EXIT_CODE 10
 #define STALL_SLEEP_SECONDS 1
+#define HANG_RELOAD_SECONDS 100
 #define FD_TARGET_SIZE      256
 #define LOG_LINE_SIZE       1024
 
@@ -706,7 +783,10 @@ typedef enum condition
     CONDITION_NORMAL,
     CONDITION_FAILSTART,
     CONDITION_STALL,
-    CONDITION_NORELOAD
+    CONDITION_NORELOAD,
+    CONDITION_NOEVENT,
+    CONDITION_HANGRELOAD,
+    CONDITION_HANGSTOP
 } condition;
 
 static int select_condition(const char *argv0, condition *cond_out, const char **name_out);
@@ -732,7 +812,8 @@ int main(int argc, char *argv[])
 
     if ((argc != 2) || (select_condition(argv[0], &s_condition, &name) != 0))
     {
-        (void)fprintf(stderr, "usage: svcverify-<normal|failstart|stall|noreload> <install|uninstall|run>\n");
+        (void)fprintf(stderr, "usage: svcverify-<normal|failstart|stall|noreload|noevent|hangreload|hangstop> "
+                              "<install|uninstall|run>\n");
         return EXIT_FAILURE;
     }
 
@@ -755,7 +836,7 @@ int main(int argc, char *argv[])
     def.on_start = on_start;
     def.on_run = on_run;
     def.on_stop = on_stop;
-    def.on_event = on_event;
+    def.on_event = (s_condition == CONDITION_NOEVENT) ? NULL : on_event;
     def.on_reload = (s_condition == CONDITION_NORELOAD) ? NULL : on_reload;
     def.tracer = tracer;
 
@@ -791,6 +872,21 @@ static int select_condition(const char *argv0, condition *cond_out, const char *
     {
         *cond_out = CONDITION_NORELOAD;
         *name_out = "cplat-verify-noreload";
+    }
+    else if (strcmp(base, "svcverify-noevent") == 0)
+    {
+        *cond_out = CONDITION_NOEVENT;
+        *name_out = "cplat-verify-noevent";
+    }
+    else if (strcmp(base, "svcverify-hangreload") == 0)
+    {
+        *cond_out = CONDITION_HANGRELOAD;
+        *name_out = "cplat-verify-hangreload";
+    }
+    else if (strcmp(base, "svcverify-hangstop") == 0)
+    {
+        *cond_out = CONDITION_HANGSTOP;
+        *name_out = "cplat-verify-hangstop";
     }
     else
     {
@@ -884,6 +980,16 @@ static int on_stop(void *user_data)
 
     log_line("on_stop");
 
+    if (s_condition == CONDITION_HANGSTOP)
+    {
+        log_line("on_stop hangs");
+
+        for (;;)
+        {
+            (void)sleep(1);
+        }
+    }
+
     return 0;
 }
 
@@ -900,6 +1006,20 @@ static void on_reload(void *user_data)
 
     log_line("on_reload");
     list_own_fds();
+
+    if (s_condition == CONDITION_HANGRELOAD)
+    {
+        cplat_timespan hang_time;
+
+        log_line("on_reload hangs for %d s", HANG_RELOAD_SECONDS);
+
+        if (cplat_timespan_from_seconds(HANG_RELOAD_SECONDS, &hang_time) == CPLAT_OK)
+        {
+            (void)cplat_sleep(hang_time);
+        }
+
+        log_line("on_reload returns");
+    }
 }
 
 static void list_own_fds(void)

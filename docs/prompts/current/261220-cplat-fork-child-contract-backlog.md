@@ -1,11 +1,11 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-21 02:33:55 JST
+最終更新日時: 2026-12-26 22:47:56 JST
 最終更新エージェント: claude code (Opus 5.5、委譲先のサブエージェント) / セッション ID: session_01KJc53TUGH5Ji1XgS4Kgsn6
 稼働 OS: Linux (WSL)
 上流文書: `261220-cplat-fork-child-contract-overview.md`、`261220-cplat-fork-child-contract-design.md`、`261220-cplat-fork-child-contract-discussion.md`、`261220-cplat-fork-child-contract-lightadr.md` (削除あり)
-下流文書: (この残課題一覧を対策する継続作業の生成物パスを追記。未作成・削除あり)
+下流文書: `261226-cplat-service-suspend-overview.md` (全体管理文書。未作成・削除あり)
 再開手順: 作業前に agree-before-implement スキル (`SKILL.md`) を読み込んでください (正規のスキル配置先に見つからない場合は、ワークスペースや環境内のパスから探索してください)。「整理状態」が「随時追記中」なら第 3 ゲート前に整理します。残課題を対策する場合は新規案件として開始し、このファイルは削除せず継続作業の進行に合わせて随時更新します。
 -->
 
@@ -21,7 +21,7 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| [BL-001](#bl-001-付録の-cplatverify-の-service-events-と-m9-の手順の実機での未確認) | 付録の cplatverify の service-events と M9 の手順の実機での未確認 | 検討時見送り | 中 / 中 | 未着手 |
+| [BL-001](#bl-001-付録の-cplatverify-の-service-events-と-m9-の手順の実機での未確認) | 付録の cplatverify の service-events と M9 の手順の実機での未確認 | 検討時見送り | 中 / 中 | 完了 (M9 は 2026-12-22 に両 OS で合格。継続案件 261220-lab-vm-verification) |
 | [BL-002](#bl-002-processtest-の-windows-専用の区間に残る共通の補助と同じ補助関数) | processTest の Windows 専用の区間に残る共通の補助と同じ補助関数 | 作業中摘出 | 低 / 低 | 未着手 |
 | [BL-003](#bl-003-fork-の子の契約の公開の経路を直接確かめるテストの不足) | fork の子の契約の公開の経路を直接確かめるテストの不足 | 作業中摘出 | 低 / 低 | 未着手 |
 
@@ -47,6 +47,10 @@
 
 - **恒久対応案**: `261220-lab-vm-verification` の W14 の M9 の前に、付録のソースを両 OS でビルドし、`service-events` の起動と停止だけを先に確かめます。手順の誤りが見つかった場合は、`account-session-manual-verification.md` の付録と M9 の手順を直します。
 - **参考情報**: 最終仕様の「account-session の手動検証を cplat 単独で完結させる変更」、[LADR-004](261220-cplat-fork-child-contract-lightadr.md#ladr-004-account-session-の検証用サービス)、`app/cplat/docs/prompts/current/261130-cplat-account-session-backlog.md` の BL-002。
+
+### 継続作業での経緯と対処
+
+- 2026-12-26: [261226-cplat-service-suspend](261226-cplat-service-suspend-overview.md) の調査で、M9 の実機での確認が 2026-12-22 に両 OS で合格していることを確かめました。根拠は `app/cplat/docs/account-session-manual-verification.md` の「結果の記録」です。Linux の確認は、付録のプログラムに `cplat_service_prepare_run()` を加えた複製で行いました。付録そのものの修正は、`261220-lab-vm-verification` の BL-004 で扱います。
 
 ## BL-002 processTest の Windows 専用の区間に残る共通の補助と同じ補助関数
 

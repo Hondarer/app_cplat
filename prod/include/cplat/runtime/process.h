@@ -243,8 +243,8 @@ extern "C"
      *                                              含みます。
      *  @retval         CPLAT_ERR_UNSUPPORTED       Windows で、`shell_route` が NEVER のままバッチ ファイルを
      *                                              指定しました。
-     *  @retval         CPLAT_ERR_LIMIT_EXCEEDED    Windows で、`CreateProcessWithTokenW` に渡すコマンド ラインが
-     *                                              1024 文字を超えています。
+     *  @retval         CPLAT_ERR_PERMISSION_DENIED Windows で、`identity.token` を指定した起動に必要な特権が、
+     *                                              呼び出し元にありません。プログラムは起動しません。
      *  @return         上記以外の失敗時は、結果コードを返します。
      *
      *  Windows では @p options 内の引数、環境変数上書き、作業ディレクトリを UTF-16 へ厳密に変換します。
@@ -260,19 +260,18 @@ extern "C"
      *  | 指定 | Linux | Windows |
      *  | --- | --- | --- |
      *  | `token` が NULL (ゼロ初期化の既定) | 現在のユーザーで起動します。 | 現在のユーザーで `CreateProcessW` により起動します。 |
-     *  | `token` が NULL 以外 | 子プロセスが `setgroups()`、`setresgid()`、`setresuid()` の順に ID を切り替えてから、作業ディレクトリの変更、標準入出力の設定、`execve()` を行います。切り替えに失敗した子プロセスは、標準エラー出力に失敗した関数名と errno を含む診断を書き、終了コード 127 で終了します。この場合も親の本関数は @ref CPLAT_OK を返します。親は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方を持つ必要があります。 | `CreateProcessAsUserW` で起動します。`ERROR_PRIVILEGE_NOT_HELD` で失敗した場合だけ、`CreateProcessWithTokenW` で起動し直します。後者は、呼び出し元のセッションで起動します。 |
-     *  | フラグ LOAD_USER_ENVIRONMENT | 環境変数 `HOME`、`USER`、`LOGNAME`、`SHELL` を、トークンのユーザーの値にします。 | `LoadUserProfileW` でプロファイルを読み込み、`CreateEnvironmentBlock` でユーザーの環境変数を作ります。`CreateProcessWithTokenW` へ切り替えた場合は、`LOGON_WITH_PROFILE` を指定します。 |
+     *  | `token` が NULL 以外 | 子プロセスが `setgroups()`、`setresgid()`、`setresuid()` の順に ID を切り替えてから、作業ディレクトリの変更、標準入出力の設定、`execve()` を行います。切り替えに失敗した子プロセスは、標準エラー出力に失敗した関数名と errno を含む診断を書き、終了コード 127 で終了します。この場合も親の本関数は @ref CPLAT_OK を返します。親は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方を持つ必要があります。 | `CreateProcessAsUserW` で起動します。呼び出し元に「プロセス レベル トークンの置き換え」(`SeAssignPrimaryTokenPrivilege`) の特権が必要です。必要な特権がない場合は @ref CPLAT_ERR_PERMISSION_DENIED を返します。 |
+     *  | フラグ LOAD_USER_ENVIRONMENT | 環境変数 `HOME`、`USER`、`LOGNAME`、`SHELL` を、トークンのユーザーの値にします。 | `LoadUserProfileW` でプロファイルを読み込み、`CreateEnvironmentBlock` でユーザーの環境変数を作ります。 |
      *
      *  環境変数は、基になる環境 (フラグありはユーザーの環境、なしは親の環境)、@p options の `env_overrides` の順に、
      *  後のものが勝ちます。\n
      *  トークンは、本関数から戻った後も呼び出し側が所有し、@ref cplat_account_token_dispose で破棄します。
      *  同じトークンを複数の起動に使えます。\n
-     *  Windows の `CreateProcessWithTokenW` は、継承するハンドルの一覧を受け取らず、
-     *  コマンド ラインが 1024 文字までです。これを呼ぶ前に、組み立てたコマンド ラインが 1024 文字
-     *  (終端を除く) を超える場合は @ref CPLAT_ERR_LIMIT_EXCEEDED を返します。\n
-     *  Windows で名前とパスワードを指定して起動する場合は、`<cplat/runtime/process_windows.h>` の
-     *  `cplat_process_windows_start_with_logon()` を使用してください。
-     *  see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
+     *  Windows でトークンを指定した起動は、通常の設定では LocalSystem のサービスから使えます。
+     *  管理者として実行したプロセスと一般ユーザーのプロセスは、必要な特権を持ちません。
+     *  これらのプロセスから起動する場合は、`<cplat/runtime/process_windows.h>` の
+     *  `cplat_process_windows_start_with_logon()` に名前とパスワードを指定してください。
+     *  see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessasuserw
      *  see: https://man7.org/linux/man-pages/man2/setresuid.2.html
      *
      *  @par            Linux のコマンドの探索

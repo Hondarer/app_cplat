@@ -12,7 +12,7 @@ Table: 検証項目と対象環境
 |---|---|---|
 | M1 | Windows、Linux | 現在のユーザーの識別子と名前が OS のツールの表示と一致し、名前と識別子の変換が往復する |
 | M2 | Windows の LocalSystem のサービス | パスワードによるログオンと S4U のトークンで、コンソールのプログラムを対象のユーザーとして起動できる。フラグありの場合に `USERPROFILE` が対象のユーザーの値になる |
-| M3 | Windows の一般ユーザー | 名前とパスワードの指定で起動でき、誤ったパスワードで `CPLAT_ERR_PERMISSION_DENIED` になる |
+| M3 | Windows の一般ユーザーと、管理者として実行したプロセス | 名前とパスワードの指定で起動でき、誤ったパスワードで `CPLAT_ERR_PERMISSION_DENIED` になる。管理者のプロセスからのトークンでの起動は `CPLAT_ERR_PERMISSION_DENIED` になる |
 | M4 | Linux の root | 識別子から得たトークンで起動したプロセスの uid、gid、補助グループが `id <ユーザー>` と一致する。root 以外では子プロセスが 127 で終了する |
 | M5 | Windows のサービスとログイン中のユーザー | セッションの列挙が `query session` と一致し、ログイン中のユーザーの画面にメモ帳が表示される |
 | M6 | Windows、UAC が有効な管理者のセッション | LIMITED の整合性レベルが Medium、ELEVATED が High になり、確認画面が出ない。管理者でないセッションの ELEVATED は `CPLAT_ERR_NOT_FOUND` になる |
@@ -59,7 +59,7 @@ Linux では、次のとおりにします。
 
 ```bash
 export REPO=/home/user/c-modernization-kit    # リポジトリのルート
-export WORK=$(mktemp -d /tmp/cplatverify.XXXXXX)
+export WORK=$(mktemp -d /var/tmp/cplatverify.XXXXXX)
 echo "$WORK"
 ```
 
@@ -132,6 +132,18 @@ gcc -std=gnu11 -Wall -Wextra -O1 \
 ```
 
 警告なしでビルドでき、最後のコマンドが `whoami: PASS` で終われば成功です。
+
+`getenforce` で、SELinux の状態を確かめます。  
+`Enforcing` の場合は、systemd から起動する実行ファイルのラベルを変えます。一時ディレクトリに作った実行ファイルは、そのままでは systemd から起動できないためです。
+
+```bash
+if [ "$(getenforce 2>/dev/null)" = "Enforcing" ]; then
+    chcon -t bin_t "$WORK/cplatverify"
+    ls -Z "$WORK/cplatverify"
+fi
+```
+
+`Enforcing` の場合は、表示されたラベルが `bin_t` であれば成功です。`Permissive`、`Disabled`、または `getenforce` がない場合は、変更は不要です。
 
 #### Windows
 
@@ -350,9 +362,9 @@ USERPROFILE=C:\Users\cplatv1
 Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 20 | Where-Object { $_.Message -match 'cplatv1' } | Select-Object TimeCreated, Id
 ```
 
-### M3 一般ユーザーが、名前とパスワードで別のユーザーとして起動する (Windows)
+### M3 一般ユーザーと管理者が、名前とパスワードで別のユーザーとして起動する (Windows)
 
-前提は、`cplatv1` と `cplatv2` が作成済みであることです。管理者でない `cplatv2` でコンソールにサインインし、非管理者の PowerShell を開いて実行します。  
+前提は、`cplatv1` と `cplatv2` が作成済みであることです。手順 1 と 2 は、管理者でない `cplatv2` でコンソールにサインインし、非管理者の PowerShell を開いて実行します。手順 3 から 5 は、管理者のユーザーでサインインし、管理者として実行した PowerShell で実行します。  
 この経路は、Secondary Logon (`seclogon`) サービスが動いている必要があります。失敗する場合は、`Get-Service seclogon` で状態を確認します。
 
 1. 前回の出力を消し、正しいパスワードで起動します。
@@ -370,7 +382,28 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 20 | Whe
     Test-Path C:\cplatverify\m3-ng.txt
     ```
 
-`cred` 方式はトークンを取得しないため、トークンの行は出ません。期待する表示は、手順 1 で次の 2 つ、手順 2 で 3 つ目です。
+3. 管理者として実行した PowerShell で、パスワードによるログオンのトークンを指定して起動します。
+
+    ```powershell
+    C:\cplatverify\cplatverify.exe start logon --user cplatv1 --password 'Cplat-Verify-1' --stdio null -- C:\Windows\System32\cmd.exe /c "whoami /user > C:\cplatverify\m3-admin-token.txt"
+    Test-Path C:\cplatverify\m3-admin-token.txt
+    ```
+
+4. 同じ PowerShell で、名前とパスワードを指定して起動します。
+
+    ```powershell
+    C:\cplatverify\cplatverify.exe start cred --user cplatv1 --password 'Cplat-Verify-1' --stdio null -- C:\Windows\System32\cmd.exe /c "whoami /user > C:\cplatverify\m3-admin-cred.txt"
+    Get-Content C:\cplatverify\m3-admin-cred.txt
+    ```
+
+5. 同じ PowerShell で、`--stdio null` を付けずに起動し、子の標準出力と標準エラー出力を受け取ります。
+
+    ```powershell
+    $out = C:\cplatverify\cplatverify.exe start cred --user cplatv1 --password 'Cplat-Verify-1' -- C:\Windows\System32\cmd.exe /c "whoami /user & echo STDERR-LINE 1>&2" 2>&1 | ForEach-Object { "$($_.GetType().Name): $_" }
+    $out
+    ```
+
+`cred` 方式はトークンを取得しないため、トークンの行は出ません。期待する表示は、手順 1 で次の 2 つ、手順 2 で 3 つ目です。手順 4 は、手順 1 と同じ表示です。
 
 ```text
 process_windows_start_with_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
@@ -389,10 +422,24 @@ process_windows_start_with_logon: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail
 False
 ```
 
+手順 3 は、トークンの取得に成功し、起動だけが権限不足になります。
+
+```text
+account_token_windows_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
+...
+process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED)
+False
+```
+
 合否の判定は、次のとおりです。
 
 - 手順 1 が `process_windows_start_with_logon: result=0 (CPLAT_OK)` と `exit_code=0` を表示し、`m3-ok.txt` の `User Name` が `cplatv1` である。
 - 手順 2 が `process_windows_start_with_logon: result=-4 (CPLAT_ERR_PERMISSION_DENIED)` を表示し、`m3-ng.txt` が作られない (`False`)。
+- 手順 3 が `process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED)` を表示し、`m3-admin-token.txt` が作られない (`False`)。
+- 手順 4 が `process_windows_start_with_logon: result=0 (CPLAT_OK)` と `exit_code=0` を表示し、`m3-admin-cred.txt` の `User Name` が `cplatv1` である。
+- 手順 5 の `$out` に、`User Name` が `cplatv1` の `String:` の行と、`ErrorRecord: STDERR-LINE` の行がある。
+
+管理者のアカウントに「プロセス レベル トークンの置き換え」の特権を与えている場合は、手順 3 の起動が成功します。通常の設定の機器で確かめてください。
 
 ### M4 Linux の root が、識別子から得たトークンで起動し、id コマンドの表示と一致する (Linux)
 
@@ -544,7 +591,7 @@ C:\cplatverify\m6-elevated.txt:11:Mandatory Label\High Mandatory Level    Label 
 
 ```text
 target_session=2
-session_windows_token_open_elevated: result=-6 (CPLAT_ERR_NOT_FOUND) detail.domain=2 detail.code=...
+session_windows_token_open_elevated: result=-6 (CPLAT_ERR_NOT_FOUND) detail.domain=0 detail.code=0
 service_run: done result=1
 False
 ```
@@ -875,12 +922,15 @@ Table: 結果の記録の様式
 | M1 (Windows) | 2026-12-21 (LocalSystem の再実施は 2026-12-22) | Windows 11 Enterprise LTSC 24H2 (10.0.26100、Hyper-V の仮想マシン)、ドメインの参加なし | 合格 | 一般ユーザー、名前の指定、LocalSystem (`S-1-5-18`、`NT AUTHORITY\SYSTEM`) のすべてで `whoami: PASS`。最初の実施では、名前からの識別子の取得が常に失敗し、LocalSystem の往復も失敗したため、cplat を修正して再実施した |
 | M2 | 2026-12-21 | Windows 11 Enterprise LTSC 24H2 (10.0.26100、Hyper-V の仮想マシン)、ドメインの参加なし | 合格 | `logon`、`from-id --load-env`、`from-id` のすべてが `CPLAT_OK`、`exit_code=0`。ユーザーと SID は `Get-LocalUser` と一致。`USERPROFILE` は、前の 2 つが `C:\Users\cplatv1`、`--load-env` なしの `from-id` が systemprofile。M1 の不具合 (名前からの識別子の取得の失敗) は `from-id` にも影響するため、cplat の修正の後の版で確認した |
 | M3 | 2026-12-22 | Windows 11 Enterprise LTSC 24H2 (10.0.26100、Hyper-V の仮想マシン)、ドメインの参加なし | 合格 | 標準ユーザーから、正しいパスワードで cplatv1 として起動。誤ったパスワードは `CPLAT_ERR_PERMISSION_DENIED` (-4)、詳細は 2/1326 |
+| M3 (管理者からの起動) | 2026-12-26 | Windows 11 Enterprise LTSC 24H2 (10.0.26100、Hyper-V の仮想マシン)、ドメインの参加なし | 合格 | 昇格した `cmk` のデスクトップのセッションで、手順 3 と 4 を実施。`start logon` は、トークンの取得が `CPLAT_OK`、`process_start` が `CPLAT_ERR_PERMISSION_DENIED` (-4) で、`m3-admin-token.txt` は作られない。`start cred` は `CPLAT_OK`、`exit_code=0` で、`m3-admin-cred.txt` のユーザーは `cplatv1`。加えて、昇格した親が作った 2 本のパイプを `CPLAT_PROCESS_STDIO_NATIVE_HANDLE` で指定する専用のプログラムと、手順 5 の親の標準ハンドルの継承の両方で、子の標準出力と標準エラー出力を別々に受け取れることを確認。SSH のセッションでは、起動は `CPLAT_OK` だが、子が出力の前に終了するため、出力の受け取りは確認できていない (cplat を使わない .NET の起動でも、子は `0xC0000142` で終了) |
 | M4 |  |  |  |  |
 | M5 | 2026-12-22 | Windows 11 Enterprise LTSC 24H2 (10.0.26100、Hyper-V の仮想マシン)、ドメインの参加なし | 合格 | `sessions` の一覧と `active_console=3` が `query session` と一致。メモ帳は、ログイン中のユーザーのセッションに、そのユーザーを所有者として表示 |
 | M6 | 2026-12-22 | Windows 11 Enterprise LTSC 24H2 (10.0.26100、Hyper-V の仮想マシン)、ドメインの参加なし | 合格 | LIMITED は Medium、ELEVATED は High で、UAC の確認画面は出ない。管理者でないセッションの ELEVATED は `CPLAT_ERR_NOT_FOUND` (-6) でファイルは作られない。手順 4 の `detail` は 0/0 で、手順書の表示の例 (`detail.domain=2`) と異なるが、判定の条件には含まれない |
 | M7 | 2026-12-22 | Windows 11 Enterprise LTSC 24H2 (10.0.26100、Hyper-V の仮想マシン)、ドメインの参加なし | 合格 | `logon` と `from-id` の両方 (`--load-env` のありとなし) で、cplatv1 のメモ帳がログイン中のユーザーのセッションに表示。`account-logon` は `CPLAT_ERR_PERMISSION_DENIED` (-4) で、メモ帳は増えない |
 | M8 | 2026-12-22 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252、GNOME)、ドメインの参加なし | 合格 | Wayland と Xorg の両方のセッションで、`sessions` の ID、ユーザー、`active_console` が `loginctl` と一致。Wayland は、環境変数を補わずに `gnome-calculator` がログイン中のユーザーの画面に表示された。Xorg は、補わない場合は `cannot open display` (終了コード 1)、`DISPLAY=:0` を補うと起動し、`DISPLAY` と `XAUTHORITY` を補った起動で画面の表示を確認。`XAUTHORITY` だけでは起動しない。子の所有者はセッションのユーザーで、`XDG_SESSION_ID`、`XDG_RUNTIME_DIR`、`DBUS_SESSION_BUS_ADDRESS`、`HOME`、`USER` はセッションのユーザーの値。時間切れの表示は `wait: result=-12 ((other))` で、手順書の `(CPLAT_ERR_TIMEOUT)` と異なるが、判定の条件には含まれない。SELinux が `Enforcing` のため、検証用のプログラムは `/tmp` ではなく `/var/tmp` の配下に置き、ラベルを `bin_t` に変えて確認した |
 | M9 (Linux) | 2026-12-22 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252、GNOME)、ドメインの参加なし | 合格 | `SESSION_UNLOCK`、`SESSION_DISCONNECT`、`SESSION_LOGON`、`SESSION_LOGOFF`、`SESSION_CONNECT`、`SESSION_LOCK`、`SESSION_UNLOCK` が、操作の順に 1 行ずつ出た。セッション識別子は `systemd-logind` の記録と、`user=` は `id -u` と一致。`SESSION_LOGOFF` にもユーザーの識別子が入る。付録のプログラムは `service-events` で `cplat_service_prepare_run()` を呼ばず、そのままではサービスを開始できないため、呼び出しを加えた複製で確認。検証用のプログラムの場所とラベルは M8 と同じ |
+| M9 (Linux、起動と停止だけ) | 2026-12-26 | Oracle Linux 8.10 (WSL2、systemd 239)、ドメインの参加なし | 合格 | 付録のソースを変えずにビルドし、手順 1 の `systemd-run` で `active (running)`、`NRestarts=0`。手順 3 の停止は終了コード 0 で、`Result=success`、一時的なサービスは残らない。手順 2 の画面の操作は行っていない |
+| M9 (Linux、起動と停止、SSH のログオンとログオフ) | 2026-12-26 | Oracle Linux 9.9 (Hyper-V の仮想マシン、systemd 252、GNOME)、ドメインの参加なし | 合格 | 付録のソースを変えずにビルドし、SELinux が `Enforcing` の状態で、手順書の `chcon` の後に手順 1 の `systemd-run` で `active (running)`。SSH の接続と切断で `SESSION_LOGON` と `SESSION_LOGOFF` が順に 1 行ずつ出て、`session=` は `systemd-logind` の記録と、`user=` は `id -u` と一致。停止は `Result=success`。仮想端末の切り替えと画面のロックは行っていない |
 | M9 (Windows) | 2026-12-22 | Windows 11 Enterprise LTSC 24H2 (10.0.26100、Hyper-V の仮想マシン)、ドメインの参加なし | 合格 | `SESSION_LOGON`、`SESSION_LOCK`、`SESSION_UNLOCK`、`SESSION_LOGOFF` (cplatv1 の SID を伴う)、`SESSION_DISCONNECT`、`SESSION_CONNECT` が、OS のログのセッションの番号とユーザーに一致。ユーザーの切り替えの際に、元のセッションの `SESSION_LOCK` と、戻る際の `SESSION_UNLOCK` も届く。ログオフの後の切断と、サインインの画面だけのセッションは `user=-` |
 
 ## 付録 検証用プログラム cplatverify のソース
@@ -954,6 +1004,8 @@ static const char *result_name(int result)
         return "CPLAT_ERR_BUFFER_TOO_SMALL";
     case CPLAT_ERR_LIMIT_EXCEEDED:
         return "CPLAT_ERR_LIMIT_EXCEEDED";
+    case CPLAT_ERR_TIMEOUT:
+        return "CPLAT_ERR_TIMEOUT";
     default:
         return "(other)";
     }
@@ -1665,10 +1717,20 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IONBF, 0);
     if (argc >= 4 && strcmp(argv[1], "service") == 0)
     {
+        /* スレッドを作る前の、単一スレッドの段階で呼ぶ。 */
+        if (cplat_service_prepare_run() != CPLAT_OK)
+        {
+            return 1;
+        }
         return cmd_service(argv[2], argv[3]);
     }
     if (argc >= 3 && strcmp(argv[1], "service-events") == 0)
     {
+        /* スレッドを作る前の、単一スレッドの段階で呼ぶ。 */
+        if (cplat_service_prepare_run() != CPLAT_OK)
+        {
+            return 1;
+        }
         return cmd_service_events(argv[2]);
     }
     return dispatch(&argv[1], argc - 1);

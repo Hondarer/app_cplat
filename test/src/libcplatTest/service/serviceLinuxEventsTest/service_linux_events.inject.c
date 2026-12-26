@@ -34,6 +34,19 @@ void test_svc_linux_events_run_watchdog_timer(void)
     (void)on_watchdog_timer(s_ctx.watchdog_source, 0U, NULL);
 }
 
+void test_svc_linux_events_set_watchdog(uint64_t timeout_usec, uint64_t interval_usec)
+{
+    s_ctx.watchdog_timeout_usec = timeout_usec;
+    s_ctx.watchdog_interval_usec = interval_usec;
+}
+
+void test_svc_linux_events_reset_watchdog(void)
+{
+    s_ctx.watchdog_timeout_usec = 0U;
+    s_ctx.watchdog_interval_usec = 0U;
+    s_ctx.sleeping = 0;
+}
+
 void test_svc_linux_events_set_definition(const cplat_service_definition *def)
 {
     s_ctx.def = def;

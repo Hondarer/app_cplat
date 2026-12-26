@@ -402,7 +402,7 @@ Table: 時間幅・時刻点の API 群
 | ローカル日時 | `cplat_local_time_from_civil` / `from_civil_with_ambiguous` / `from_utc` / `now` / `get_*` / `complete` / `set_ambiguous` | UTC と年月日時分秒を保持し、必要な属性を OS の時刻規則で補完します。重複する時刻の先後は `cplat_local_time_ambiguous` (`CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER` / `_LATER`) で指定します |
 | 暦補助 | `cplat_local_time_add_timespan` / `subtract_timespan` / `add_days` / `add_months` / `add_years` / `difference` / `compare` / `equals` / `get_day_of_year`、`cplat_calendar_days_in_month` / `is_leap_year` | 固定時間幅の演算と暦の加算を使い分けます。 |
 
-Linux の単調時刻は `CLOCK_MONOTONIC`、Windows は `QueryUnbiasedInterruptTimePrecise` を使い、OS の休止時間を除きます。通常のスレッド待機中は時計が進みます。UTC の取得は Linux の `CLOCK_REALTIME` と Windows の `GetSystemTimePreciseAsFileTime` の値を Unix/POSIX epoch へ変換し、どちらも 1 マイクロ秒より細かい値を返します。
+Linux の単調時刻は `CLOCK_MONOTONIC`、Windows は `QueryUnbiasedInterruptTimePrecise` を使います。通常のスレッド待機中は進み、OS が休止として時計を止めた時間を含めない単調時刻を提供します。時計を止めない休止では、休止の時間も経過に含まれ、休止より短い待機は復帰の直後に終わります。どちらになるかは、機器、OS、休止の方式によります。UTC の取得は Linux の `CLOCK_REALTIME` と Windows の `GetSystemTimePreciseAsFileTime` の値を Unix/POSIX epoch へ変換し、どちらも 1 マイクロ秒より細かい値を返します。
 
 時間幅と時刻点の各型は 16 バイト、ローカル日時型は 40 バイトです。OS・CRT・C++ 標準ライブラリとの境界では、各 API の型と単位へ値として変換し、異なる構造体ポインターをキャストしません。
 
@@ -1230,7 +1230,7 @@ Table: 起動ユーザーの指定 (`cplat_process_identity`) と Windows 専用
 | 指定 | Linux | Windows |
 |---|---|---|
 | `identity.token == NULL` (ゼロ初期化の既定) | 現在のユーザーで起動する | 同左 |
-| `identity.token != NULL` | 子プロセスで補助グループ、gid、uid の順に切り替える。起動する側は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方が必要。切り替えに失敗した子は標準エラー出力に診断を書き、終了コード 127 で終了する (親は `CPLAT_OK`) | `CreateProcessAsUserW` で起動する。`ERROR_PRIVILEGE_NOT_HELD` の場合だけ `CreateProcessWithTokenW` で起動し直す |
+| `identity.token != NULL` | 子プロセスで補助グループ、gid、uid の順に切り替える。起動する側は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方が必要。切り替えに失敗した子は標準エラー出力に診断を書き、終了コード 127 で終了する (親は `CPLAT_OK`) | `CreateProcessAsUserW` で起動する。呼び出し元に `SeAssignPrimaryTokenPrivilege` が必要 (LocalSystem のサービスなど)。必要な特権がない場合は `CPLAT_ERR_PERMISSION_DENIED` |
 | `CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT` (`token != NULL` のとき) | `HOME`、`USER`、`LOGNAME`、`SHELL` を起動先のユーザーの値にする | プロファイルと環境変数を用意する |
 | `cplat_process_windows_start_with_logon` (Windows 専用) | 提供しない (`PLATFORM_WINDOWS` のみ宣言) | `CreateProcessWithLogonW` で起動する。LocalSystem からは使えない。`CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE` で `LOGON_WITH_PROFILE` を指定する。子孫までの終了とは併用不可 |
 
@@ -1239,10 +1239,10 @@ OS の差と注意点:
 - 識別子の文字列は OS 固有の書式で、OS 間で互換性がありません。昇格の有無は識別子から判定できません。管理者権限の判定は、[管理者権限の確認と昇格](#管理者権限の確認と昇格) の `cplat_elevated_process_is_elevated` を使います。
 - Windows 専用のヘッダー (`cplat/account/account_token_windows.h`、`cplat/runtime/process_windows.h`) は、`#if defined(PLATFORM_WINDOWS)` の中でのみインクルード・呼び出しを行います。`cplat.h` には含まれません。
 - Linux の `cplat_account_token_from_id` は取得時に特権を検査しませんが、起動時に root または `CAP_SETUID` と `CAP_SETGID` の両方が必要です。
-- Windows の `cplat_account_token_windows_logon` は取得に特別な権限が不要ですが、取得したトークンでの起動には特権が必要です。
-- Windows で `cplat_account_token_from_id` が得るトークンは、パスワードを持たないため、ネットワーク資源、DPAPI、EFS へのアクセスに制約があります。呼び出し元に `SeTcbPrivilege` が必要です (LocalSystem のサービスなど)。
+- Windows の `cplat_account_token_windows_logon` は取得に特別な権限が不要ですが、取得したトークンでの起動には `SeAssignPrimaryTokenPrivilege` が必要です。管理者として実行したプロセスと一般ユーザーのプロセスからは、`cplat_process_windows_start_with_logon` を使います。
+- Windows で `cplat_account_token_from_id` が得るトークンは、パスワードを持たないため、別の機器のネットワーク共有を使えません。DPAPI と EFS は、同じユーザーが先にパスワードでログオンしていれば使える場合がありますが、再起動の直後は失敗します。呼び出し元に `SeTcbPrivilege` が必要です (LocalSystem のサービスなど)。
 - トークンは `cplat_process_start()` へ渡した後も呼び出し側が所有し、`cplat_account_token_dispose` で破棄します。同じトークンを複数の起動に使えます。
-- Windows の `CreateProcessWithTokenW` と `CreateProcessWithLogonW` の経路は、コマンド ラインが 1024 文字を超えると `CPLAT_ERR_LIMIT_EXCEEDED` を返します。
+- Windows の `cplat_process_windows_start_with_logon` は、コマンド ラインが 1024 文字を超えると `CPLAT_ERR_LIMIT_EXCEEDED` を返します。
 - `cplat_process_dispose` は、Windows でプロファイルを読み込んだ場合に解放します。子プロセスの終了を待ってから破棄してください。
 - `cplat_process_windows_start_with_logon` に同期実行版とシェル コマンド文字列版はありません。終了を待つ場合は返したハンドルを `cplat_process_wait` と `cplat_process_get_exit_code` に渡します。
 
@@ -1280,17 +1280,17 @@ Table: セッション上の起動の OS の差
 | セッション識別子 | logind のセッション ID (63 文字まで。超えるセッションは列挙に含めない) | 10 進のセッション番号 |
 | `cplat_session_token_open_user` | セッションのユーザーの通常のトークンを返す | `SeTcbPrivilege` が必要。通常のトークンを返す |
 | `cplat_session_windows_token_open_elevated` (Windows 専用) | 提供しない (`PLATFORM_WINDOWS` のみ宣言) | `SeTcbPrivilege` が必要。昇格版を持たないユーザーは `CPLAT_ERR_NOT_FOUND` |
-| `cplat_session_process_start` | トークンのユーザーへ ID を切り替えて起動する。起動する側は root、または `CAP_SETUID` と `CAP_SETGID` が必要。`desktop` は NULL を指定する | `CreateProcessAsUserW` で起動する。`desktop` が NULL の場合は `winsta0\default` |
+| `cplat_session_process_start` | トークンのユーザーへ ID を切り替えて起動する。起動する側は root、または `CAP_SETUID` と `CAP_SETGID` が必要。`desktop` は NULL を指定する | `CreateProcessAsUserW` で起動する。`SeAssignPrimaryTokenPrivilege` が必要。`desktop` が NULL の場合は `winsta0\default` |
 
 OS の差と注意点:
 
 - `process.identity` は全体をゼロのままにします。ユーザーはトークンで決まります。
 - `cplat_session_process_start` は、対象のセッション向けに `cplat_session_token_open_user` (Windows では `session_windows.h` の 3 関数を含む) で得たトークンだけを受け付けます。`cplat_account_token_*` で得たトークンや別のセッション向けのトークンは `CPLAT_ERR_PERMISSION_DENIED`、NULL は `CPLAT_ERR_INVALID_ARGUMENT` です。
 - 既定では、起動先のユーザーのプロファイルと環境変数を用意します。`CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT` で無効にできます。
-- Linux の子プロセスには、`XDG_SESSION_ID`、`XDG_RUNTIME_DIR`、`DBUS_SESSION_BUS_ADDRESS`、`DISPLAY` (得られる場合) を、`HOME`、`USER`、`LOGNAME`、`SHELL` に加えて渡します。`WAYLAND_DISPLAY` と `XAUTHORITY` は加えないため、必要な場合は `process.env_overrides` で指定します。
+- Linux の子プロセスには、`XDG_SESSION_ID`、`XDG_RUNTIME_DIR`、`DBUS_SESSION_BUS_ADDRESS`、`DISPLAY` (得られる場合) を、`HOME`、`USER`、`LOGNAME`、`SHELL` に加えて渡します。`WAYLAND_DISPLAY` と `XAUTHORITY` は加えません。不足する環境変数は `process.env_overrides` で指定します。GNOME の Xorg のセッションでは `DISPLAY` の指定が必要で、`XAUTHORITY` は不要でした。GNOME の Wayland のセッションでは、追加の指定なしで表示できました (Oracle Linux 9.9、systemd 252 で確認)。
 - Windows で別ユーザーのプロセスが同じデスクトップに描画している間は、プロセスの間の分離が弱くなります (ウィンドウ メッセージやクリップボードで互いに操作できます)。
 - `cplat_session_windows_token_open_elevated` で得た昇格トークンでの起動は、UAC の確認画面を出さずに管理者権限の GUI を起動します。信頼できない呼び出し元へ渡さないでください。
-- Windows で `cplat_session_windows_token_from_id` が得るトークンは、パスワードを持たないため、ネットワーク資源、DPAPI、EFS へのアクセスに制約があります。
+- Windows で `cplat_session_windows_token_from_id` が得るトークンには、パスワードなしのトークン (`cplat_account_token_from_id`) と同じ制約があります。別の機器のネットワーク共有は使えず、DPAPI と EFS は再起動の直後に失敗します。
 
 自プロセスの昇格との使い分け:
 
@@ -1313,16 +1313,24 @@ Table: サービス基盤における用途別 cplat API
 | 用途 | cplat API |
 |---|---|
 | Linux の常駐実行前に `SIGHUP` をブロックする (スレッド・トレーサー開始前に呼び出し) | `cplat_service_prepare_run()` |
-| OS へサービスを登録する (自動昇格なし、`options` は NULL 可) | `cplat_service_install(def, options)` |
+| OS へサービスを登録する (自動昇格なし、`options` は NULL 可。ウォッチドッグの期限もここで決まる) | `cplat_service_install(def, options)` |
 | OS からサービスを停止・解除する (自動昇格なし) | `cplat_service_uninstall(def)` |
 | OS サービス マネージャー管理下で常駐実行する | `cplat_service_run(def, exit_code_out)` |
 | フォアグラウンドのコンソール モードで実行する | `cplat_service_run_console(def, exit_code_out)` |
-| 停止要求が届くか指定時間まで待機する (`CPLAT_OK` / `CPLAT_ERR_TIMEOUT`) | `cplat_service_wait_for_stop(timeout)` |
+| 停止要求が届くか指定時間まで待機する (`CPLAT_OK` / `CPLAT_ERR_TIMEOUT`)。`on_run` の進行として数える | `cplat_service_wait_for_stop(timeout)` |
 | 停止要求済みかを即時判定する (`1` / `0`) | `cplat_service_stop_requested()` |
 | 停止を要求し待機中スレッドへ通知する (べき等) | `cplat_service_request_stop()` |
 | サービスの状態テキストを通知する (Linux は `sd_notify("STATUS=...")`) | `cplat_service_set_status_text(text)` |
 
 主な型と定数: `cplat_service_definition`、`cplat_service_install_options`、`cplat_service_event_type` (`CPLAT_SERVICE_EVENT_POWER_SUSPEND` / `_POWER_RESUME` / `_SESSION_LOGON` / `_SESSION_LOGOFF` / `_PRESHUTDOWN` / `_SESSION_CONNECT` / `_SESSION_DISCONNECT` / `_SESSION_LOCK` / `_SESSION_UNLOCK`)、`cplat_service_event_info` (`type`、`flags`、`session_id`、`user`。値型で、コールバックから戻った後もコピーして保持できる。セッションのイベント以外は `flags` が 0、`session_id` が空文字列、`user` の `kind` が `CPLAT_ACCOUNT_KIND_NONE`)、`CPLAT_SERVICE_EVENT_FLAG_REMOTE` (リモートからのセッション)、`cplat_service_on_start_fn`、`cplat_service_on_run_fn`、`cplat_service_on_stop_fn`、`cplat_service_on_event_fn`、`cplat_service_on_reload_fn`。
+
+ウォッチドッグの注意点:
+
+- 両 OS とも、`on_run` の進行を期限 (`cplat_service_install_options.watchdog_timeout`、既定 30 秒) まで確認できない場合に、サービスを異常終了させます。その後の再起動は、自動再起動の設定に従います。
+- `on_run` は、`cplat_service_wait_for_stop` から戻った後、期限の半分より短い時間で次の `cplat_service_wait_for_stop` を呼びます。時間のかかる処理では、途中で時間幅 0 の `cplat_service_wait_for_stop` を呼びます。`cplat_service_stop_requested` は、進行として数えません。
+- Windows の `cplat_service_install` は、`DWORD` のミリ秒に収まらない期限 (約 49.7 日を超える値) に `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+- Windows の `cplat_service_run` は、登録のときに保存した期限が正しくない場合や、監視を始められない場合に、`on_start` を呼ばずに `CPLAT_ERR_UNKNOWN` を返します。
+- 休止していた時間は期限に数えません。logind に接続できない環境と、Windows のモダン スタンバイの制限は、[サービス イベントのタイミング](service-events.md#ウォッチドッグ) を参照してください。
 
 ### プロセス間通信 (ipc)
 

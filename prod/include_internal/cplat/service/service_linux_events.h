@@ -26,6 +26,14 @@ extern "C"
     #endif /* __cplusplus */
 
     /**
+     *  @brief          休止の間、ウォッチドッグの期限を実用上切れない長さ (約 100 年) へ延ばす通知文。
+     *
+     *  systemd 239 は、0 を受け取っても動作中のタイマーを止めないため、0 と無限は使いません。\n
+     *  see: https://www.freedesktop.org/software/systemd/man/latest/sd_notify.html
+     */
+    #define CPLAT_SERVICE_LINUX_WATCHDOG_EXTENSION "WATCHDOG_USEC=3153600000000000"
+
+    /**
      *  @brief          イベント監視スレッドを起動します。
      *  @param[in]      def  サービス定義。NULL の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
      *  @return         成功時は @ref CPLAT_OK 、必須初期化失敗時は @ref CPLAT_ERR_UNKNOWN を返します。
@@ -83,6 +91,13 @@ extern "C"
      *  @return         停止中の場合は 1、それ以外は 0。
      */
     int cplat_internal_service_linux_events_is_stopping(void);
+
+    /**
+     *  @brief          通知ロック保持下で、休止のためにウォッチドッグの期限を延ばす必要があるかを返します。
+     *  @return         休止の開始の通知を受けた後、終了の通知を受ける前で、かつウォッチドッグが有効な場合は 1、
+     *                  それ以外は 0。
+     */
+    int cplat_internal_service_linux_events_needs_watchdog_extension(void);
 
     #ifdef __cplusplus
 }

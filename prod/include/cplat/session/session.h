@@ -221,15 +221,20 @@ extern "C"
      *    `XDG_RUNTIME_DIR`、`DBUS_SESSION_BUS_ADDRESS`、`DISPLAY` (logind から得られた場合だけ) です。
      *    @ref CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT を指定した場合は、いずれも加えません。\n
      *    `WAYLAND_DISPLAY` と `XAUTHORITY` は logind から得られないため加えません。
-     *    Wayland のセッションや、`XAUTHORITY` が必要な X11 のセッションで GUI を起動する場合は、
-     *    利用側が `env_overrides` で指定してください。
-     *  - Windows: `CreateProcessAsUserW()` だけで起動します
-     *    (`CreateProcessWithTokenW()` は、呼び出し元のセッションで起動するため使いません)。
+     *    GUI の表示に必要な環境変数が不足する場合は、利用側が `env_overrides` で指定してください。\n
+     *    Oracle Linux 9.9 (systemd 252) の GNOME で確認した結果は次のとおりです。
+     *    Xorg のセッションでは、`DISPLAY` の指定が必要で、`XAUTHORITY` は不要でした。
+     *    Wayland のセッションでは、追加の指定なしで表示できました。
+     *  - Windows: `CreateProcessAsUserW()` で起動します。
      *    `lpDesktop` に `desktop` (NULL は `winsta0\default`) を指定します。
      *
      *  @par            必要な権限
      *  - Linux: root、または `CAP_SETUID` と `CAP_SETGID` が必要です。
-     *  - Windows: 呼び出し元に `SeAssignPrimaryTokenPrivilege` などが必要です。
+     *  - Windows: 呼び出し元に「プロセス レベル トークンの置き換え」(`SeAssignPrimaryTokenPrivilege`) の
+     *    特権が必要です (LocalSystem のサービスなど)。必要な特権がない場合は
+     *    @ref CPLAT_ERR_PERMISSION_DENIED を返します。別のユーザーとして起動するだけで、
+     *    セッションを指定しない場合は、`<cplat/runtime/process_windows.h>` の
+     *    `cplat_process_windows_start_with_logon()` を管理者または一般ユーザーのプロセスから使えます。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n

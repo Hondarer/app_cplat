@@ -268,7 +268,15 @@ void cplat_internal_service_os_notify_ready(void)
     }
     else
     {
-        result = cplat_internal_service_linux_sd_notify_send("READY=1");
+        /*
+         * 休止中に READY=1 だけを送ると、systemd が元の期限で監視を始めるため、期限を延ばす通知も同じ通知文で送る。
+         * systemd は、1 つの通知文の中で READY=1 を先に処理する。
+         * see: https://github.com/systemd/systemd/blob/v239/src/core/service.c
+         */
+        result = cplat_internal_service_linux_sd_notify_send(
+            (cplat_internal_service_linux_events_needs_watchdog_extension() != 0)
+                ? "READY=1\n" CPLAT_SERVICE_LINUX_WATCHDOG_EXTENSION
+                : "READY=1");
         cplat_internal_service_linux_events_enter_running();
     }
 

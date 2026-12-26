@@ -96,7 +96,9 @@ extern "C"
      *  引数が NULL の場合、@p session_id が空または形式不正の場合、@p id の `kind` が
      *  @ref CPLAT_ACCOUNT_KIND_USER 以外の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
      *  対象のセッションのログオン SID を加えたトークンを、S4U ログオンで得ます。\n
-     *  S4U ログオンの制約は @ref cplat_account_token_from_id と同じです。\n
+     *  パスワードを持たないため、別の機器のネットワーク共有は使えません。
+     *  DPAPI と EFS は、同じユーザーが先にパスワードでログオンしていれば使える場合がありますが、
+     *  再起動の直後は失敗します。\n
      *  成功時は @ref cplat_session_process_start へ渡せます。
      *
      *  @par            必要な権限

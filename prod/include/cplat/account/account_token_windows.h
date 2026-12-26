@@ -18,8 +18,12 @@
  *
  *  @par            必要な権限
  *  トークンの取得には特別な権限は不要です。\n
- *  取得したトークンを使って子プロセスを起動する場合には、`SeAssignPrimaryTokenPrivilege` または
- *  `SeImpersonatePrivilege` などの特権が必要です。
+ *  取得したトークンを @ref cplat_process_start へ渡して子プロセスを起動する場合は、呼び出し元に
+ *  「プロセス レベル トークンの置き換え」(`SeAssignPrimaryTokenPrivilege`) の特権が必要です。
+ *  通常の設定では、LocalSystem のサービスが該当します。必要な特権がない場合は
+ *  @ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
+ *  管理者として実行したプロセスまたは一般ユーザーのプロセスから起動する場合は、トークンを取得せずに、
+ *  `<cplat/runtime/process_windows.h>` の `cplat_process_windows_start_with_logon()` を使用してください。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
  *
@@ -78,7 +82,8 @@ extern "C"
      *  UTF-16 へ変換したパスワードは、使用後に `cplat_secure_zero()` で消去してから解放します。
      *
      *  @par            必要な権限
-     *  トークンの取得には特別な権限は不要です。取得したトークンでの起動には特権が必要です。
+     *  トークンの取得には特別な権限は不要です。取得したトークンでの起動には特権が必要です
+     *  (ファイルの先頭の「必要な権限」を参照してください)。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
