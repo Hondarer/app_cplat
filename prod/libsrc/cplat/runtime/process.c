@@ -540,7 +540,7 @@ static int wide_buffer_append_text(wide_buffer *buf, const wchar_t *text);
  *
  *  Microsoft が公開している ArgvQuote と同じ手順で、子プロセスの C ランタイムと CommandLineToArgvW が
  *  元の引数へ分け直せるように書き換える。空の引数と、空白、タブ、改行、垂直タブ、二重引用符を含む引数は
- *  二重引用符で囲む。二重引用符の直前の n 個のバックスラッシュは 2n 個にして `\"` を続け、引数の末尾の
+ *  二重引用符で囲む。二重引用符の直前の n 個のバックスラッシュは 2n + 1 個にし、引数の末尾の
  *  n 個のバックスラッシュは閉じる二重引用符の前で 2n 個にする。それ以外の位置のバックスラッシュはそのまま書く。
  *  see: https://learn.microsoft.com/en-us/archive/blogs/twistylittlepassagesallalike/everyone-quotes-command-line-arguments-the-wrong-way
  *  see: https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-commandlinetoargvw
